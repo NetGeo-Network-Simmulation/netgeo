@@ -47,6 +47,7 @@ beforeAll(async () => {
   await loadBootAssets(nodeFetch);
   await loadBrandAssets([
     'chassis-cisco-c9300-48p-nm8x', 'chassis-huawei-ma5800-x2',
+    'chassis-huawei-s5735-l48t4s-a-v2',
   ], nodeFetch);
 });
 
@@ -148,6 +149,22 @@ describe('draw-call budget (Sesi LOD tuning, 78-device dense scenario)', () => {
       expect(hits.count).toBe(56);
       expect(hits.userData.portMap).toHaveLength(56);
       expect(countDrawable(built.root)).toBeLessThan(150);
+    } finally { disposeScene(built); }
+  });
+
+  it('keeps the 53-port S5735-L48T4S-A-V2 visual below ten draw calls', () => {
+    const sw: DeviceDef = {
+      id: 's5735', u: 1, h: 1, kind: 'switch', brand: 'Huawei',
+      model: 'CloudEngine S5735-L48T4S-A-V2', accent: 0x6f7478, chassis: 0x5f6468,
+      ports: 52, bodyWidthM: 0.442, bodyDepthM: 0.22,
+      chassisAsset: 'chassis-huawei-s5735-l48t4s-a-v2',
+    };
+    const built = buildScene({
+      racks: [{ key: 'rack-a', enclosure: 'apc', devices: [sw] }], links: [],
+    });
+    try {
+      expect(countDrawable(built.root.getObjectByName('chassis')!)).toBeLessThan(10);
+      expect((built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh).count).toBe(52);
     } finally { disposeScene(built); }
   });
 

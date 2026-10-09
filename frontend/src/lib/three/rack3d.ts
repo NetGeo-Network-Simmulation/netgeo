@@ -1161,6 +1161,15 @@ export function buildScene(opts: BuildOptions): BuiltScene {
             x: 0.158 + col * 0.0152, y, w: 0.014, h: 0.00895,
           });
         }
+      } else if (def.chassisAsset === 'chassis-huawei-s5735-l48t4s-a-v2') {
+        // Huawei numbers top to bottom, then left to right, from 1/0/1; the
+        // 4 SFP (2x2 block) continue that walk. Mirrors the Blender builder.
+        for (let col = 0; col < 24; col++) for (const y of [0.0082, -0.0082]) anchors.push({
+          x: -0.2075 + col * 0.013 + Math.floor(col / 6) * 0.006, y, w: 0.0119, h: 0.0091,
+        });
+        for (let col = 0; col < 2; col++) for (const y of [0.0082, -0.0082]) anchors.push({
+          x: 0.1335 + col * 0.015, y, w: 0.0134, h: 0.0085,
+        });
       }
       const proxyCount = Math.min(def.ports, anchors.length);
       if (proxyCount > 0) {

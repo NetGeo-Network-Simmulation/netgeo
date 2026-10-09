@@ -22,7 +22,7 @@ beforeAll(async () => {
   await loadBrandAssets([
   'chassis-mikrotik-ccr2004', 'chassis-mikrotik-crs317',
   'chassis-mikrotik-rb5009-k79', 'chassis-cisco-c9300-48p-nm8x',
-  'chassis-huawei-ma5800-x2',
+  'chassis-huawei-ma5800-x2', 'chassis-huawei-s5735-l48t4s-a-v2',
 ], nodeFetch, new Set(['chassis-mikrotik-rb5009-k79']));
 });
 
@@ -68,6 +68,46 @@ describe('rack3d Blender chassis envelope', () => {
       expect(Object.keys(built.registry.devices['ma5800-x2']!.portRefs)).toHaveLength(0);
       expect(built.root.getObjectByName('port-hit-instanced')).toBeFalsy();
       expect(built.root.getObjectByName('front-plate')).toBeFalsy();
+    } finally { disposeScene(built); }
+  });
+
+  it('resolves the S5735-L48T4S-A-V2 pack to its curated 442 x 220 mm entry', () => {
+    const pack = {
+      id: 'switches:huawei-s5735-l48t4s-a-v2', name: 'Huawei CloudEngine S5735-L48T4S-A-V2',
+      category: 'switches', description: '', builtin: true, vendor: 'Huawei',
+      ports: [{ count: 48, type: 'eth' }, { count: 4, type: 'sfp' }],
+      physical: { ru: 1, form_factor: '1U-fixed' },
+    } satisfies CatalogEntry;
+    const resolved = resolveDeviceType('vrp', 'switch', [], pack);
+    expect(resolved.slug).toBe('huawei-s5735-l48t4s-a-v2');
+    expect(resolved.chassisMm).toEqual({ widthMm: 442, depthMm: 220 });
+    expect(resolved.front.portZones.flatMap((zone) => zone.ports).map((p) => [p.type, p.count]))
+      .toEqual([['rj45', 48], ['sfp', 4], ['console-rj45', 1]]);
+    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-huawei-s5735-l48t4s-a-v2');
+  });
+
+  it('anchors the S5735 ports top to bottom, then left to right, from 1/0/1', () => {
+    const built = build({
+      ...base, id: 's5735', h: 1, kind: 'switch', brand: 'Huawei',
+      model: 'CloudEngine S5735-L48T4S-A-V2', chassisAsset: 'chassis-huawei-s5735-l48t4s-a-v2',
+      bodyWidthM: 0.442, bodyDepthM: 0.22, ports: 52,
+    });
+    try {
+      const refs = built.registry.devices.s5735!.portRefs;
+      expect(Object.keys(refs)).toHaveLength(52);
+      const hits = built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh;
+      expect(hits.count).toBe(52);
+      expect(hits.userData.portMap[51]).toEqual({ dev: 's5735', port: 51 });
+      // 1/0/1 top-left, 1/0/2 directly below it, 1/0/3 top of the next column.
+      expect(refs[0]!.y).toBeGreaterThan(refs[1]!.y);
+      expect(refs[1]!.x).toBeCloseTo(refs[0]!.x, 6);
+      expect(refs[2]!.x).toBeGreaterThan(refs[0]!.x);
+      expect(refs[2]!.y).toBeCloseTo(refs[0]!.y, 6);
+      // The last RJ45 (48) is bottom of column 24; SFP 49 starts to its right.
+      expect(refs[47]!.y).toBeLessThan(refs[46]!.y);
+      expect(refs[48]!.x).toBeGreaterThan(refs[47]!.x);
+      expect(refs[48]!.y).toBeGreaterThan(refs[49]!.y);
+      expect(refs[50]!.x).toBeGreaterThan(refs[48]!.x);
     } finally { disposeScene(built); }
   });
 

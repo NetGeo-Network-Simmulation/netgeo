@@ -5,23 +5,32 @@
   "categories": [
     "switches"
   ],
-  "device_count": 16,
+  "device_count": 17,
   "assets": {
     "chassis-cisco-c9300-48p-nm8x": {
       "body": "/3d/brands/cisco/c9300-48p-nm8x.glb"
+    },
+    "chassis-huawei-s5735-l48t4s-a-v2": {
+      "body": "/3d/brands/huawei/s5735-l48t4s-a-v2.glb"
     }
   },
   "provenance": [
     { "source": "NetGeo Blender-built C9300-48P/NM-8X chassis", "note": "Geometry authored for NetGeo; no vendor mesh or logo" },
+    { "source": "NetGeo Blender-built Huawei S5735-L48T4S-A-V2 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. Huawei and CloudEngine are Huawei trademarks used only to identify the device." },
     { "scope": "cisco-c9300-48p-access", "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html", "note": "Reference for the C9300-48P installed depth with the default 715W power supply only." },
     { "scope": "cisco-c9300-48p-access", "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html", "note": "Reference for ports, the default 715W PSU and blank second bay, 437W available PoE, FAN-T2, CAB-SPWR-30CM, and chassis arrangement facts only." },
     { "scope": "cisco-c9300-48p-access", "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-power-supply.html", "note": "Reference for PWR-C1-715WAC-P installation and power-supply bay facts only." },
     { "scope": "cisco-c9300-48p-access", "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-switch.html", "note": "Reference for ACC-KIT-T1 and 4PT-KIT-T2 accessory identities only; no dimensions are inferred." },
     { "scope": "cisco-c9300-48p-access", "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-network-module.html", "note": "Reference for C9300-NM-8X eight SFP+ slots only." },
-    { "scope": "cisco-c9300-48p-access", "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-swit-ser-cte-en.html", "note": "Reference for STACK-T1-50CM identity only; no accessory dimensions or stacking behavior are inferred." }
+    { "scope": "cisco-c9300-48p-access", "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-swit-ser-cte-en.html", "note": "Reference for STACK-T1-50CM identity only; no accessory dimensions or stacking behavior are inferred." },
+    { "scope": "huawei-s5735-l48t4s-a-v2", "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/268e53f4/s5735-l48t4s-a-v2-98012033", "note": "V for the port inventory and zone order, rear layout, built-in PSU, airflow, power and weight. LED order, port pitch, fan position and ear shape are UNVERIFIED." },
+    { "scope": "huawei-s5735-l48t4s-a-v2", "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/884016b/port-numbering-conventions", "note": "V for the top-to-bottom then left-to-right numbering rule from 1/0/1." },
+    { "scope": "huawei-s5735-l48t4s-a-v2", "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/a75e5938/s5735-l48p4xe-a-v2-98012120", "note": "V for the PWR, SYS, MST and ID indicator names, read from the sibling entry that the SKU page references." },
+    { "scope": "huawei-s5735-l48t4s-a-v2", "source": "https://e.huawei.com/marketingcloud/pep/asset/20000001/Material/3806582b8d6846818d595b690a272f06/M3T1A590N1221517521435349002/Huawei%20CloudEngine%20S5735-L-V2%20Series%20Switches%20Datasheet.pdf", "note": "V for the 43.6 x 442 x 220 mm body, 1U height and one fan." }
   ],
   "licenses": [
-    { "name": "Apache-2.0", "scope": "NetGeo-authored chassis GLB" }
+    { "name": "Apache-2.0", "scope": "NetGeo-authored chassis GLB" },
+    { "name": "Apache-2.0", "scope": "NetGeo-authored Huawei S5735-L48T4S-A-V2 chassis GLB" }
   ],
   "rights_note": "Cisco and Catalyst product names are Cisco trademarks used to identify the device. Technical specifications are factual references attributed in provenance; NetGeo does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, texture, or documentation text is included.",
   "enabled_by_default": true,

@@ -1403,6 +1403,38 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#6F7478', chassis: '#5F6468', label: 'Huawei', badge: 'stripe' },
   },
 
+  // ── Huawei CloudEngine S5735-L48T4S-A-V2 (1U fixed access switch) ──
+  {
+    slug: 'huawei-s5735-l48t4s-a-v2',
+    manufacturer: 'Huawei',
+    model: 'CloudEngine S5735-L48T4S-A-V2',
+    uHeight: 1,
+    // V: Huawei datasheet labels H x W x D as 43.6 x 442 x 220mm (body width,
+    // ears excluded).
+    chassisMm: { widthMm: 442, depthMm: 220 },
+    front: {
+      // V (hardware description, Figure 4-136): 48 RJ45 in two rows, a 2x2
+      // block of 4 SFP to their right, then the console. Zone order matches
+      // the pack's interface order; the console is not an interface.
+      portZones: [
+        { ports: [{ type: 'rj45', count: 48 }], rows: 2, align: 'fill' },
+        { ports: [{ type: 'sfp', count: 4 }], rows: 2, align: 'right', widthFraction: 0.07 },
+        { ports: [{ type: 'console-rj45', count: 1 }], rows: 1, align: 'right', widthFraction: 0.04 },
+      ],
+      // LED names are V; their left-to-right order is UNVERIFIED.
+      leds: [
+        { label: 'PWR', color: 'green', position: 'left' },
+        { label: 'SYS', color: 'green', position: 'left' },
+        { label: 'MST', color: 'green', position: 'left' },
+        { label: 'ID', color: 'blue', position: 'left' },
+      ],
+    },
+    // V: ground screw and AC inlet; the PSU is built in, so no PSU bay.
+    rear: { blocks: [{ type: 'ground-lug' }, { type: 'iec-inlet' }] },
+    // Brand colours/art are UNVERIFIED; keep a neutral authored chassis.
+    brand: { accent: '#6F7478', chassis: '#5F6468', label: 'Huawei', badge: 'stripe' },
+  },
+
   // ── VSOL V5600X7 (OLT chassis) ──────────────────────────────────────────
   {
     slug: 'vsol-v5600x7',

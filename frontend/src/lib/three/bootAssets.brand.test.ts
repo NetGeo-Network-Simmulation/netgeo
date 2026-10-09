@@ -70,6 +70,16 @@ describe('optional device brand assets', () => {
     list.mockRestore();
     invalidatePackAssetRegistry();
   });
+  it('resolves the Huawei S5735 GLB from the enabled pack manifest on demand', async () => {
+    const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/switches/manifest.json'), 'utf8'));
+    const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
+    invalidatePackAssetRegistry();
+    await loadBrandAssets(['chassis-huawei-s5735-l48t4s-a-v2'], nodeFetch);
+    expect(fetched).toContain(manifest.assets['chassis-huawei-s5735-l48t4s-a-v2'].body);
+    expect(getVisualChassis('chassis-huawei-s5735-l48t4s-a-v2')).toBeDefined();
+    list.mockRestore();
+    invalidatePackAssetRegistry();
+  });
   it('resolves the Huawei OLT GLB from the enabled pack manifest on demand', async () => {
     const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/olt/manifest.json'), 'utf8'));
     const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);

@@ -200,7 +200,20 @@ def export_glb(obj, filename):
 
 def painted_box(name, dims, centre, material, rgb, metallic=0.0):
     """Small material-preserving visual part; positions use Blender X/Y/Z."""
-    obj = cube_at(name, *dims, *centre)
+    return paint(cube_at(name, *dims, *centre), material, rgb, metallic)
+
+
+def painted_cylinder(name, radius, depth, centre, material, rgb, metallic=0.0):
+    """Cylinder whose axis runs along Blender Y (front/back), e.g. a button."""
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=radius, depth=depth,
+                                        location=centre, rotation=(math.pi / 2, 0, 0))
+    obj = bpy.context.object
+    obj.name = name
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    return paint(obj, material, rgb, metallic)
+
+
+def paint(obj, material, rgb, metallic=0.0):
     mat = bpy.data.materials.get(material)
     if mat is None:
         mat = bpy.data.materials.new(material)
@@ -741,6 +754,103 @@ def build_huawei_ma5800_x2():
         render_device_preview('ma5800-x2-rear.png', 0.65)
 
 
+def build_huawei_s5735_l48t4s_a_v2():
+    """Huawei CloudEngine S5735-L48T4S-A-V2, 1U fixed-port access switch.
+
+    Primary sources (Huawei, all V unless noted):
+    * CloudEngine S5700 Hardware Description EDOC1100277349, entry
+      S5735-L48T4S-A-V2 (98012033), Table 4-419..4-421, Figure 4-136:
+      https://support.huawei.com/enterprise/en/doc/EDOC1100277349/268e53f4/s5735-l48t4s-a-v2-98012033
+      48 RJ45 in two rows, a 2x2 block of 4 SFP to their right, then the
+      console, then MODE/PNP buttons; rear ground screw (left), AC inlet
+      (right), built-in AC PSU, airflow left to right.
+    * Port numbering conventions (top to bottom, then left to right from 1/0/1):
+      https://support.huawei.com/enterprise/en/doc/EDOC1100277349/884016b/port-numbering-conventions
+    * Datasheet S5735-L-V2: 43.6(H) x 442(W) x 220(D)mm, body width.
+
+    UNVERIFIED, so generic: exact port pitch and offsets, the PWR/SYS/MST/ID
+    LED order (drawn as one generic cluster), the 19-inch ear shape (EIA-310
+    482.6mm face width) and the AC inlet size. No fan grille is drawn because
+    the doc gives no position. No logo, text, photo, CAD or texture.
+
+    Shell sits BETWEEN the front and rear panels (C9300 lesson), so every
+    front and rear cue reaches its outer plane instead of being buried.
+    """
+    clear_scene()
+    w, d, h = 0.442, 0.220, 0.0436
+    f0, r0 = -d / 2, d / 2            # outer front / rear planes
+    steel = (0.34, 0.36, 0.37)
+    panel = (0.12, 0.13, 0.14)
+    metal = (0.36, 0.38, 0.40)
+    shadow = (0.004, 0.005, 0.006)
+    gold = (0.54, 0.37, 0.14)
+
+    painted_box('s5735-shell', (w, d - 0.006, h), (0, 0, 0),
+                's5735-steel', steel, 0.45)
+    painted_box('s5735-front-panel', (w, 0.002, h), (0, f0 + 0.002, 0),
+                's5735-panel', panel, 0.32)    # y in [f0+0.001, f0+0.003]
+    painted_box('s5735-rear-panel', (w, 0.002, h), (0, r0 - 0.002, 0),
+                's5735-panel', panel, 0.32)    # y in [r0-0.003, r0-0.001]
+    ear_w = (0.4826 - w) / 2
+    for sign, side in ((-1, 'left'), (1, 'right')):
+        painted_box(f's5735-{side}-ear', (ear_w, 0.003, h),
+                    (sign * (w / 2 + ear_w / 2), f0 + 0.0015, 0),
+                    's5735-steel', steel, 0.45)
+
+    face = f0 + 0.001                  # front panel's outer face
+    rows = (0.0082, -0.0082)           # top, bottom
+    # 48 RJ45, 24 columns in 4 groups of 6. Huawei numbers top to bottom, then
+    # left to right: port n sits in column (n-1)//2, row (n-1)%2 (0 = top).
+    for n in range(1, 49):
+        col, row = divmod(n - 1, 2)
+        x = -0.2075 + col * 0.0130 + (col // 6) * 0.006
+        z = rows[row]
+        painted_box(f'ge-{n}-bezel', (0.0119, 0.0010, 0.0091), (x, face - 0.0001, z),
+                    's5735-nickel', metal, 0.52)
+        painted_box(f'ge-{n}-mouth', (0.0100, 0.0008, 0.0072), (x, f0 + 0.0006, z),
+                    's5735-shadow', shadow)
+        painted_box(f'ge-{n}-contacts', (0.0070, 0.0004, 0.0012), (x, f0 + 0.0002, z - 0.0020),
+                    's5735-gold', gold, 0.55)
+    # 4 SFP in a 2x2 block, same top-to-bottom then left-to-right order.
+    for j in range(4):
+        col, row = divmod(j, 2)
+        x = 0.1335 + col * 0.0150
+        z = rows[row]
+        painted_box(f'sfp-{j + 1}-cage', (0.0134, 0.0010, 0.0085), (x, face - 0.0001, z),
+                    's5735-nickel', metal, 0.52)
+        painted_box(f'sfp-{j + 1}-mouth', (0.0116, 0.0008, 0.0062), (x, f0 + 0.0006, z),
+                    's5735-shadow', shadow)
+    # Console (RJ45, top row), then the MODE (top) and PNP (below) buttons.
+    painted_box('console-bezel', (0.0119, 0.0010, 0.0091), (0.1765, face - 0.0001, rows[0]),
+                's5735-nickel', metal, 0.52)
+    painted_box('console-mouth', (0.0100, 0.0008, 0.0072), (0.1765, f0 + 0.0006, rows[0]),
+                's5735-shadow', shadow)
+    for name, z in (('mode', rows[0]), ('pnp', rows[1])):
+        painted_cylinder(f'btn-{name}', 0.0024, 0.0012, (0.2015, f0 + 0.0006, z),
+                         's5735-button', (0.20, 0.21, 0.22), 0.25)
+    # PWR/SYS/MST/ID: order UNVERIFIED, so one generic cluster of four dots.
+    for i in range(4):
+        painted_box(f'led-generic-{i}', (0.0022, 0.0006, 0.0022),
+                    (0.1695 + i * 0.0035, f0 + 0.0003, rows[1]),
+                    's5735-led', (0.30, 0.52, 0.40))
+
+    # Rear, seen from behind as Huawei's figure shows it (so model +X is the
+    # viewer's left): ground screw left, AC inlet right, strap hole beside it.
+    # The PSU is built in, so there are no bays. Rear cues protrude 1mm past
+    # the panel face, to the exact outer rear plane.
+    painted_cylinder('rear-ground-screw', 0.0035, 0.0030, (0.2075, r0 - 0.0015, 0),
+                     's5735-gold', gold, 0.55)
+    painted_box('rear-strap-hole', (0.006, 0.0030, 0.004), (-0.150, r0 - 0.0015, 0),
+                's5735-shadow', shadow)
+    painted_box('rear-ac-inlet', (0.028, 0.0025, 0.020), (-0.1855, r0 - 0.00175, 0),
+                's5735-inlet', (0.015, 0.016, 0.018), 0.2)
+    painted_box('rear-ac-inlet-pins', (0.016, 0.0006, 0.009), (-0.1855, r0 - 0.0003, 0),
+                's5735-shadow', shadow)
+
+    compact_scene_by_material('s5735')
+    export_visual_glb('brands/huawei/s5735-l48t4s-a-v2.glb')
+
+
 def build_cisco_c9300_48p_nm8x():
     """Catalyst C9300-48P + C9300-NM-8X, authored from primary specs.
 
@@ -1005,6 +1115,7 @@ if __name__ == '__main__':
         render_rb5009_preview()
     build_cisco_c9300_48p_nm8x()
     build_huawei_ma5800_x2()
+    build_huawei_s5735_l48t4s_a_v2()
     build_rj11_cage()
     build_cabinet_outdoor()
     build_monopole()

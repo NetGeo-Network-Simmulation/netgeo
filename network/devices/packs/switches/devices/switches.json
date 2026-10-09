@@ -1044,6 +1044,179 @@
         "form_factor": "1U-rackmount"
       },
       "datasheet_note": "Broadcom BCM56870 Trident 3, 3.2Tbps full duplex, forwarding 1.52Bpps, CPU Intel Xeon D-1518, 16GB DDR4, 64GB SSD, ONIE preloaded, kompatibel SONiC/NOS open source & komersial (edge-core.com PDF resmi, V). Sebelumnya sempat dipilih untuk pack routers, DIKELUARKAN dari sana atas koreksi leader (ini switch DC ToR 32x100G, bukan router) — tidak duplikat lintas-kategori. 'mgmt-sfp+{n}' adalah 2x port SFP+ 10G KHUSUS manajemen (bukan uplink data), fisik SFP+ tapi fungsi mgmt per datasheet resmi."
+    },
+    {
+      "id": "huawei-s5735-l48t4s-a-v2",
+      "display_name": "Huawei CloudEngine S5735-L48T4S-A-V2 (48GE + 4SFP access switch)",
+      "vendor": "Huawei",
+      "vendor_options": [
+        "Huawei"
+      ],
+      "kind": "switch",
+      "subcategory": "access-l3",
+      "tags": [
+        "campus",
+        "access",
+        "l3",
+        "huawei",
+        "cloudengine",
+        "s5735",
+        "s5735-l-v2",
+        "48-port",
+        "1u"
+      ],
+      "icon": {
+        "name": "switch-access",
+        "emoji": "🔀"
+      },
+      "nos": [
+        "vrp",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": false,
+        "image": null,
+        "ram_mb": null
+      },
+      "ports": [
+        {
+          "pattern": "GigabitEthernet1/0/{n}",
+          "count": 48,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "poe": false,
+          "role": "access",
+          "note": "Two rows, numbered top to bottom then left to right from 1/0/1 (Huawei port numbering rule). The console RJ45 and MODE/PNP buttons are not interfaces."
+        },
+        {
+          "pattern": "GigabitEthernet1/0/{n}",
+          "count": 4,
+          "type": "sfp",
+          "speed_mbps": 1000,
+          "role": "uplink",
+          "note": "2x2 block right of the RJ45 ports; n = 49..52 is derived from the numbering rule, not quoted (UNVERIFIED)."
+        }
+      ],
+      "power": {
+        "typical_w": 36.15,
+        "max_w": 43.3,
+        "psu": "built-in AC module (fixed, not pluggable)",
+        "feed": "AC 100-240V"
+      },
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-fixed",
+        "width_mm": 442,
+        "depth_mm": 220,
+        "height_mm": 43.6,
+        "weight_g": 2710,
+        "fans": 1,
+        "airflow": "left-to-right",
+        "console_ports": 1,
+        "buttons": [
+          "MODE",
+          "PNP"
+        ],
+        "pluggable_psu": false
+      },
+      "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://e.huawei.com/marketingcloud/pep/asset/20000001/Material/3806582b8d6846818d595b690a272f06/M3T1A590N1221517521435349002/Huawei%20CloudEngine%20S5735-L-V2%20Series%20Switches%20Datasheet.pdf",
+          "note": "43.6 x 442 x 220 mm (H x W x D), axes labelled; 442 is the body width without ears."
+        },
+        "form_factor_1u": {
+          "status": "V",
+          "source": "https://e.huawei.com/marketingcloud/pep/asset/20000001/Material/3806582b8d6846818d595b690a272f06/M3T1A590N1221517521435349002/Huawei%20CloudEngine%20S5735-L-V2%20Series%20Switches%20Datasheet.pdf"
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/268e53f4/s5735-l48t4s-a-v2-98012033",
+          "note": "48 RJ45, 4 SFP, 1 console RJ45, MODE and PNP buttons; no PoE, USB, management Ethernet or stack port."
+        },
+        "port_zone_order": {
+          "status": "V",
+          "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/268e53f4/s5735-l48t4s-a-v2-98012033",
+          "note": "Figure 4-136 callouts: RJ45 in two rows, SFP 2x2 block, console, MODE/PNP."
+        },
+        "port_numbering_rule": {
+          "status": "V",
+          "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/884016b/port-numbering-conventions",
+          "note": "Numbered top to bottom then left to right, starting from 1/0/1."
+        },
+        "port_ordinal_to_cell_mapping": {
+          "status": "UNVERIFIED",
+          "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/884016b/port-numbering-conventions",
+          "note": "Column-by-column reading of the rule (1 top, 2 bottom, 3 top...); the doc draws no per-port numbers for this SKU."
+        },
+        "sfp_port_numbers": {
+          "status": "UNVERIFIED",
+          "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/884016b/port-numbering-conventions",
+          "note": "GE1/0/49..52 derived from the rule, not quoted."
+        },
+        "port_pitch_and_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/268e53f4/s5735-l48t4s-a-v2-98012033",
+          "note": "Proportional visual cue only."
+        },
+        "led_names": {
+          "status": "V",
+          "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/a75e5938/s5735-l48p4xe-a-v2-98012120",
+          "note": "PWR, SYS, MST, ID taken from the sibling entry S5735-L48P4XE-A-V2 that this SKU's page references; the PoE LED is excluded."
+        },
+        "led_order": {
+          "status": "UNVERIFIED",
+          "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/268e53f4/s5735-l48t4s-a-v2-98012033",
+          "note": "Left-to-right order and position are not stated; drawn as one generic cluster."
+        },
+        "rear_layout": {
+          "status": "V",
+          "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/268e53f4/s5735-l48t4s-a-v2-98012033",
+          "note": "Ground screw at the left end and AC socket at the right end of the rear panel, with a cable-strap hole beside the socket."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/268e53f4/s5735-l48t4s-a-v2-98012033",
+          "note": "Built-in AC module; pluggable power modules are not supported."
+        },
+        "airflow": {
+          "status": "V",
+          "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/268e53f4/s5735-l48t4s-a-v2-98012033",
+          "note": "Air flows in from the left side and exhausts from the right side."
+        },
+        "fan_count": {
+          "status": "V",
+          "source": "https://e.huawei.com/marketingcloud/pep/asset/20000001/Material/3806582b8d6846818d595b690a272f06/M3T1A590N1221517521435349002/Huawei%20CloudEngine%20S5735-L-V2%20Series%20Switches%20Datasheet.pdf",
+          "note": "1 fan module."
+        },
+        "fan_position": {
+          "status": "UNVERIFIED",
+          "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/268e53f4/s5735-l48t4s-a-v2-98012033",
+          "note": "Not labelled in the doc, so no fan grille is drawn."
+        },
+        "power_consumption": {
+          "status": "V",
+          "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/268e53f4/s5735-l48t4s-a-v2-98012033",
+          "note": "Typical 36.15 W, maximum 43.3 W, input 90-264 V AC."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/268e53f4/s5735-l48t4s-a-v2-98012033",
+          "note": "2.71 kg. The datasheet's 3.59 kg is the packaged weight."
+        },
+        "rack_ears": {
+          "status": "UNVERIFIED",
+          "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/268e53f4/s5735-l48t4s-a-v2-98012033",
+          "note": "Generic EIA-310 482.6 mm ear plates; Huawei's kit shape and size are not read."
+        },
+        "brand_colours": {
+          "status": "UNVERIFIED",
+          "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/268e53f4/s5735-l48t4s-a-v2-98012033",
+          "note": "Neutral authored chassis colours."
+        }
+      },
+      "datasheet_note": "S5735-L48T4S-A-V2: 48x GE RJ45 + 4x GE SFP, no PoE, one fan, built-in AC PSU, left-to-right airflow (Huawei CloudEngine S5700 Hardware Description EDOC1100277349 and S5735-L-V2 datasheet, V for stated fields). LED order, port pitch, fan position and ear shape are UNVERIFIED."
     }
   ],
   "_notes": "Migrated from network/devices/library/switches.json (v1) — ids stay bare here, the loader (backend/app/api/device_types.py) prefixes with 'switches:' when merging into the registry. capabilities_ref dropped (no capabilities.md consumer exists). snmp_oids left absent — the loader's _device_json_to_type() already falls back to the generic IF-MIB set (_IF_MIB_OIDS) when a device has none."

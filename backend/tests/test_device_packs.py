@@ -32,7 +32,7 @@ def _isolate_user_pack_state(monkeypatch, tmp_path):
 _REAL_PACKS = {
     "olt": 12,
     "routers": 13,
-    "switches": 16,
+    "switches": 17,
     "firewalls": 11,
     "onu": 11,
     "wireless-ap": 11,
@@ -103,6 +103,31 @@ def test_ma5800_x2_uses_only_primary_per_field_provenance():
     manifest = next(pack for pack in dt.list_packs() if pack["id"] == "olt")
     assert manifest["assets"]["chassis-huawei-ma5800-x2"]["body"] == (
         "/3d/brands/huawei/ma5800-x2.glb"
+    )
+
+
+def test_s5735_v2_pack_entry_has_per_field_provenance_and_exact_envelope():
+    source = json.loads((dt._PACKS_DIR / "switches" / "devices" / "switches.json").read_text(encoding="utf-8"))
+    entry = next(item for item in source["devices"] if item["id"] == "huawei-s5735-l48t4s-a-v2")
+    fields = entry["field_provenance"]
+    assert {item["status"] for item in fields.values()} <= {"V", "V(2nd)", "UNVERIFIED"}
+    assert all(item["source"].startswith(("https://support.huawei.com/", "https://e.huawei.com/"))
+               for item in fields.values())
+    for name in ("led_order", "fan_position", "port_pitch_and_offsets", "rack_ears",
+                 "port_ordinal_to_cell_mapping", "sfp_port_numbers"):
+        assert fields[name]["status"] == "UNVERIFIED"
+    assert fields["port_numbering_rule"]["status"] == "V"
+    assert [(p["type"], p["count"]) for p in entry["ports"]] == [("eth", 48), ("sfp", 4)]
+
+    device = next(d for d in dt._load_enabled_pack_devices()
+                  if d.id == "switches:huawei-s5735-l48t4s-a-v2")
+    assert device.vendor == "Huawei"
+    assert (device.physical["ru"], device.physical["width_mm"], device.physical["depth_mm"],
+            device.physical["height_mm"]) == (1, 442, 220, 43.6)
+    assert device.physical["pluggable_psu"] is False
+    manifest = next(pack for pack in dt.list_packs() if pack["id"] == "switches")
+    assert manifest["assets"]["chassis-huawei-s5735-l48t4s-a-v2"]["body"] == (
+        "/3d/brands/huawei/s5735-l48t4s-a-v2.glb"
     )
 
 

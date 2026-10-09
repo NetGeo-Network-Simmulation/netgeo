@@ -228,6 +228,37 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     expect(new THREE.Box3().setFromObject(blades!).max.z).toBeCloseTo(box.max.z, 4);
   });
 
+  it('loads the S5735-L48T4S-A-V2 exact envelope with ports and rear cues on the outer planes', async () => {
+    const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/switches/manifest.json'), 'utf8'));
+    const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
+    invalidatePackAssetRegistry();
+    await loadBrandAssets(['chassis-huawei-s5735-l48t4s-a-v2'], nodeFetch);
+    list.mockRestore();
+    expect(chassisFamilyForDeviceSlug('huawei-s5735-l48t4s-a-v2')).toBe('chassis-huawei-s5735-l48t4s-a-v2');
+    const scene = getVisualChassis('chassis-huawei-s5735-l48t4s-a-v2')!;
+    const box = new THREE.Box3().setFromObject(scene);
+    const size = box.getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(0.4826, 3);
+    expect(size.y).toBeCloseTo(0.0436, 4);
+    expect(size.z).toBeCloseTo(0.220, 4);
+    const withMaterial = (name: string) => {
+      let found: THREE.Mesh | undefined;
+      scene.traverse((obj) => {
+        const material = (obj as THREE.Mesh).material;
+        const materials = Array.isArray(material) ? material : [material];
+        if (materials.some((entry) => entry?.name === name)) found = obj as THREE.Mesh;
+      });
+      return found!;
+    };
+    // 48 RJ45 + 4 SFP + 1 console bezel, 24 vertices per box.
+    expect(withMaterial('s5735-nickel').geometry.getAttribute('position').count).toBe(53 * 24);
+    // Nothing is buried in the shell: port bezels stand within 1mm of the
+    // front plane and the AC inlet stands within 1mm of the rear plane.
+    expect(new THREE.Box3().setFromObject(withMaterial('s5735-nickel')).max.z).toBeGreaterThan(box.max.z - 0.001);
+    expect(new THREE.Box3().setFromObject(withMaterial('s5735-inlet')).min.z).toBeLessThan(box.min.z + 0.001);
+    expect(scene.getObjectByName('rear-psu-1-pwr-c1-715wac-p')).toBeUndefined();
+  });
+
   // Slice port-fxs: RJ-11 6P voice jack cage — narrower/shorter than the
   // 8P8C rj45 cross-section above (see build_rj11_cage() in
   // tools/blender/build_assets.py for the sourced 9.85/6.60mm numbers).
