@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import asyncio
 import os
-import subprocess
 import struct
+import subprocess
 import threading
 import time
 from types import SimpleNamespace
@@ -14,10 +14,9 @@ import pytest
 
 from app.exceptions.base import Conflict, NotFound, SimulationError
 from app.models import Interface, Link, Node, Project, Topology
-from app.services.emul_lab import CaptureSession, EmulLabManager
-from app.services.emul_lab import get_emul_lab_manager
-from engine.emulation.podman_adaptor import PodmanAdaptor, socket_reachable
+from app.services.emul_lab import CaptureSession, EmulLabManager, get_emul_lab_manager
 from engine.emulation.kinds import FRR_CAPTURE_IMAGE
+from engine.emulation.podman_adaptor import PodmanAdaptor, socket_reachable
 from engine.netstack.device import Device
 
 
@@ -363,11 +362,13 @@ async def test_real_rootless_capture_contains_icmp_and_cleans():
         assert "tcpdump" not in adaptor._exec(container, ["ps", "-o", "args"])[1]
     finally:
         await manager.shutdown_all()
-        assert not subprocess.run(
+        assert not (await asyncio.to_thread(
+            subprocess.run,
             ["podman", "ps", "-a", "--filter", "label=netgeo.managed=true", "--format", "{{.Names}}"],
             capture_output=True, text=True, check=True,
-        ).stdout.strip()
-        assert not subprocess.run(
+        )).stdout.strip()
+        assert not (await asyncio.to_thread(
+            subprocess.run,
             ["podman", "network", "ls", "--filter", "label=netgeo.managed=true", "--format", "{{.Name}}"],
             capture_output=True, text=True, check=True,
-        ).stdout.strip()
+        )).stdout.strip()

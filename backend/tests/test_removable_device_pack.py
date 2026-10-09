@@ -10,11 +10,12 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
+from fastapi import HTTPException
+
 from app.api import device_types as dt
 from app.models import Node
 from app.services.device_pack_archive import install_archive
 from app.store.memory import MemoryRepository
-from fastapi import HTTPException
 
 
 def test_c9300_pack_build_install_lifecycle(tmp_path, monkeypatch):

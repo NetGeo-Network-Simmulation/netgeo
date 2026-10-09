@@ -506,7 +506,7 @@ class PodmanAdaptor(EmulationAdaptor):
             finally:
                 try:
                     self._exec(container, ["rm", "-f", path])
-                except Exception:
+                except Exception:  # noqa: BLE001 - best-effort cleanup; any podman/exec error is logged, never masks the result
                     logger.warning("capture file cleanup failed for node=%s", node_id)
 
     def stop_capture(self, node_id: str, path: str) -> None:

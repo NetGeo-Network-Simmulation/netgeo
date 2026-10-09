@@ -6,6 +6,8 @@ import subprocess
 from unittest.mock import AsyncMock, Mock
 
 import pytest
+from fastapi.testclient import TestClient
+
 from app.main import app
 from app.models import ConfigArtifact
 from app.services.emul_lab import EmulLabManager, get_emul_lab_manager
@@ -16,8 +18,6 @@ from engine.emulation.podman_adaptor import (
     socket_reachable,
 )
 from engine.netstack.device import Device
-from fastapi.testclient import TestClient
-
 from tests.conftest import make_auth_headers, make_test_token
 
 

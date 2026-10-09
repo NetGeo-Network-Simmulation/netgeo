@@ -11,6 +11,8 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.exceptions.base import Conflict, NotFound, SimulationError
+from app.models import NodeMode, Topology
 from engine.emulation.podman_adaptor import (
     CONTAINER_PREFIX,
     LINK_NETWORK_PREFIX,
@@ -19,9 +21,6 @@ from engine.emulation.podman_adaptor import (
 )
 from engine.model import InterfaceModel, LinkModel
 from engine.netstack.device import Device
-
-from app.exceptions.base import Conflict, NotFound, SimulationError
-from app.models import NodeMode, Topology
 
 if os.name == "posix" and hasattr(os, "getuid"):
     _runtime_dir = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"))
@@ -285,7 +284,7 @@ class EmulLabManager:
             session.state = "stopping"
             try:
                 await worker  # keep this node occupied until the Podman exec really ends
-            except Exception:
+            except Exception:  # noqa: BLE001, S110 - worker failure is irrelevant; the timeout error below is reported
                 pass
             if session.state == "stopping":
                 session.error = "TimeoutError"
@@ -325,10 +324,10 @@ class EmulLabManager:
                     asyncio.shield(worker),
                     timeout=CAPTURE_IO_GRACE_SECONDS,
                 )
-            except Exception:
+            except Exception:  # noqa: BLE001 - any stop failure/timeout must still drain the worker below
                 try:
                     await worker  # no later stop can race a new capture on this node
-                except Exception:
+                except Exception:  # noqa: BLE001, S110 - teardown must finish whatever podman raised
                     pass  # destroy still removes owned container; timeout caps tcpdump at 15s
         if session.task:
             await session.task
