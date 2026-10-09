@@ -227,6 +227,33 @@
         "ru": 1,
         "form_factor": "1U-fixed"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
+          "note": "Datasheet: 1 RU."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
+          "note": "32 x 100G QSFP28 (also 40G); no native 1G/10G/25G ports."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
+          "note": "pack value 350 W is not confirmed: Cisco publishes PSU ratings and BTU figures, not a typical system wattage for the 9500-32C; awaiting data decision."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
+          "note": "pack value 950 W conflicts with the supported PSU rating of 1600 W (V; no system maximum is published): https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/hardware/install/b_catalyst_9500_hig/9500_technical-specifications.html; awaiting data decision."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
+          "note": "2 PSU slots, C9K-PWR-1600WAC-R / C9K-PWR-1600WDC-R (AC or DC), 5 fans."
+        }
+      },
       "datasheet_note": "32x100G distribution/aggregation L3; EVPN-VXLAN capable."
     },
     {
@@ -282,6 +309,33 @@
       "physical": {
         "ru": 1,
         "form_factor": "1U-fixed"
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
+          "note": "Datasheet: 1RU."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
+          "note": "48 x SFP28 25GbE and 8 x QSFP100, plus management and console."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
+          "note": "pack value 250 W conflicts with source 124 W (V, datasheet) and 165 W (V, quick start guide https://www.arista.com/assets/data/pdf/qsg/qsg-books/QS_7050_1RU_Gen3.pdf); awaiting data decision."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
+          "note": "pack value 500 W conflicts with source 301 W (V, datasheet) and 345 W (V, quick start guide https://www.arista.com/assets/data/pdf/qsg/qsg-books/QS_7050_1RU_Gen3.pdf); awaiting data decision."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
+          "note": "2 hot-swap PSUs (1+1), AC or DC; the two primary documents disagree on wattage but not on redundancy."
+        }
       },
       "datasheet_note": "48x25G server-facing + 8x100G uplink; ToR DC spine-leaf, cEOS emulasi."
     },
@@ -441,6 +495,33 @@
         "ru": 1,
         "form_factor": "1U-fixed"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/CRS326-24Splus2QplusRM_250749.pdf",
+          "note": "Brochure: 443 x 200 x 44 mm; 1U is derived from the 44 mm height."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/CRS326-24Splus2QplusRM_250749.pdf",
+          "note": "24 x SFP+ 10G and 2 x QSFP+ 40G; pack omits the 10/100 management port, USB and serial console."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/CRS326-24Splus2QplusRM_250749.pdf",
+          "note": "pack value 60 W is not confirmed: the brochure gives only a maximum and a figure without add-ons (42 W); awaiting data decision."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/CRS326-24Splus2QplusRM_250749.pdf",
+          "note": "pack value 90 W conflicts with source 69 W (V): https://cdn.mikrotik.com/web-assets/product_files/CRS326-24Splus2QplusRM_250749.pdf; awaiting data decision"
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/CRS326-24Splus2QplusRM_250749.pdf",
+          "note": "2 hot-swap AC inputs/PSU slots, redundant supply: yes."
+        }
+      },
       "datasheet_note": "Aggregation budget ISP; L3 hardware offload terbatas vs carrier."
     },
     {
@@ -498,6 +579,33 @@
         "ru": 1,
         "form_factor": "1U-fixed"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://apps.juniper.net/hct/product/QFX5120-48Y/hwspecs",
+          "note": "Hardware Compatibility Tool: form factor 1 U."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://apps.juniper.net/hct/product/QFX5120-48Y/hwspecs",
+          "note": "48 x SFP28 (1/10/25GbE) and 8 x QSFP28 (40/100GbE) uplinks, plus management and console."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/qfx5120/qfx5120.pdf",
+          "note": "pack value 185 W matches the HCT average (V: https://apps.juniper.net/hct/product/QFX5120-48Y/hwspecs) but conflicts with the hardware guide typical 155 W (V: https://www.juniper.net/documentation/us/en/hardware/qfx5120/qfx5120.pdf); awaiting data decision."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/qfx5120/qfx5120.pdf",
+          "note": "283 W maximum (AC PSU, 40 C, optics, 100% IMIX)."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/qfx5120/qfx5120.pdf",
+          "note": "2 x 650 W, 1+1 redundancy, AC or DC."
+        }
+      },
       "datasheet_note": "48x SFP28 (1/10/25GbE) downlink + 8x QSFP28 (40/100GbE) uplink; dual redundant 1+1 hot-swap 650W PSU; 4+1 fan. Power dari datasheet resmi Juniper (typical 185W/max 283W, AC, 25C/40C ambient)."
     },
     {
@@ -553,6 +661,28 @@
       "physical": {
         "ru": 1,
         "form_factor": "1U-fixed"
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://techspecs.ui.com/unifi/switching/usw-pro-48",
+          "note": "Techspecs page: rack mount 1U."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://dl.ui.com/ds/usw-pro-ds.pdf",
+          "note": "48 x RJ-45 10/100/1000 and 4 x SFP+ 1/10G, no PoE."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://dl.ui.com/ds/usw-pro-ds.pdf",
+          "note": "60 W maximum consumption; no typical figure is published and the pack leaves typical_w unset."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://dl.ui.com/ds/usw-pro-ds.pdf",
+          "note": "Single internal AC/DC 60 W supply plus USP-RPS DC input."
+        }
       },
       "datasheet_note": "48x RJ45 GbE + 4x SFP+ 10G; PSU internal 60W tetap (non-PoE, non-modular), switching capacity 176Gbps/88Gbps non-blocking. Vendor (techspecs.ui.com) hanya mempublikasikan 'Max. Power Consumption 60W' — tidak ada angka typical terpisah, jadi typical_w sengaja tidak diisi (bukan ditebak)."
     },

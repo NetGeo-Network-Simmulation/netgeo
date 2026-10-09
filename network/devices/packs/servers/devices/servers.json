@@ -70,6 +70,33 @@
         "ru": 2,
         "form_factor": "2U-rackmount"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/chassis-dimensions?guid=guid-04578793-7445-43f5-acc4-a0b11f85eb5f&lang=en-us",
+          "note": "Installation and Service Manual: 2U chassis, height 86.8 mm."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-id/poweredge-r760/per760_ism_pub/nic-port-specifications?guid=guid-b3ef72f1-d9d0-44b6-8b8c-a6656f93e044&lang=en-us",
+          "note": "Configuration dependent: optional LOM 2 x 1GbE, OCP NIC 3.0 up to 25GbE and 100GbE x2. The pack lists one possible configuration; none of its port classes contradicts the manual."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "pack value 400 W is not confirmed: Dell publishes no single system wattage (depends on CPU/GPU/drive configuration); awaiting data decision."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "pack value 1100 W is not confirmed: 1100 W is one PSU rating, not a system maximum; awaiting data decision."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Up to 2 PSUs, 700 W to 3200 W, AC or DC."
+        }
+      },
       "datasheet_note": "R760 dual-socket; NIC 1G mgmt + 25G/100G data; host emulasi NOS container."
     },
     {

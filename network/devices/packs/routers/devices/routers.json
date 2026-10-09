@@ -121,6 +121,33 @@
         "ru": 1,
         "form_factor": "1U-fixed"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf",
+          "note": "Hardware guide: approximately 1 U, height 1.72 in."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf",
+          "note": "4 rate-selectable QSFP28/QSFP+ (100/40 GbE) and 8 SFP+ 10 GbE ports."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf",
+          "note": "pack value 350 W conflicts with source 240 W (V): https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf; awaiting data decision"
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf",
+          "note": "pack value 750 W conflicts with source 280 W at 55 C (V): https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf; awaiting data decision"
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf",
+          "note": "2 x 650 W hot-swap, 1+1 redundancy, AC (100-240 V) or DC (-40 to -72 V)."
+        }
+      },
       "datasheet_note": "MX204: 4x100G + 8x10G, full Internet table mampu; PE/peering ringkas."
     },
     {
@@ -263,6 +290,33 @@
       "physical": {
         "ru": 1,
         "form_factor": "1U-modular"
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/4000-series-integrated-services-routers-isr/datasheet-c78-732542.html",
+          "note": "Datasheet: rack height 1 RU."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/4000-series-integrated-services-routers-isr/datasheet-c78-732542.html",
+          "note": "3 onboard GE ports (2 RJ-45 based and 2 SFP based, one RJ-45/SFP pair shares media); pack lists 2 eth + 1 sfp. Management port and NIM/SM-X slots are not in the pack."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/4000-series-integrated-services-routers-isr/datasheet-c78-732542.html",
+          "note": "pack value 80 W is not confirmed: the typical-power row of the datasheet table has 6 values for 7 columns, so the 4331 column is ambiguous (36 or 42 W); awaiting data decision."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/4000-series-integrated-services-routers-isr/datasheet-c78-732542.html",
+          "note": "250 W maximum without PoE."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/4000-series-integrated-services-routers-isr/datasheet-c78-732542.html",
+          "note": "Single internal AC supply, 100-240 V; PoE and DC (24-60 V) variants exist."
+        }
       },
       "datasheet_note": "ISR 4331 aggregate throughput ~100Mbps→300Mbps (lisensi perf)."
     },

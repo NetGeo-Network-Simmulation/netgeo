@@ -56,6 +56,33 @@
         "ru": 1,
         "form_factor": "1U-fixed"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "UNVERIFIED",
+          "source": "https://www.paloaltonetworks.com/apps/pan/public/downloadResource?pagePath=/content/pan/en_US/resources/datasheets/pa-3200-series",
+          "note": "pack value 1 conflicts with source 2 RU (V): https://www.paloaltonetworks.com/apps/pan/public/downloadResource?pagePath=/content/pan/en_US/resources/datasheets/pa-3200-series; awaiting data decision."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://www.paloaltonetworks.com/apps/pan/public/downloadResource?pagePath=/content/pan/en_US/resources/datasheets/pa-3200-series",
+          "note": "pack lists 12 eth + 4 sfp at 10 Gbps; source (V) has 12 RJ-45 + 4 SFP at 1G + 4 SFP/SFP+ at 1G/10G, plus MGT, HA1-A/B and HSCI (https://docs.paloaltonetworks.com/hardware/pa-3200-hardware-reference/pa-3220-series-overview/front-panel-3200-series); awaiting data decision."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-3200-hardware-reference/pa-3200-series-specifications/electrical-specs-pa-3200-series",
+          "note": "pack value 150 W conflicts with source 195 W average (V): https://docs.paloaltonetworks.com/hardware/pa-3200-hardware-reference/pa-3200-series-specifications/electrical-specs-pa-3200-series; awaiting data decision"
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-3200-hardware-reference/pa-3200-series-specifications/electrical-specs-pa-3200-series",
+          "note": "pack value 300 W conflicts with source 240 W AC / 228 W DC (V): https://docs.paloaltonetworks.com/hardware/pa-3200-hardware-reference/pa-3200-series-specifications/electrical-specs-pa-3200-series; awaiting data decision"
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-3200-hardware-reference/pa-3200-series-specifications/electrical-specs-pa-3200-series",
+          "note": "2 x 650 W, AC or DC; the second supply provides redundancy."
+        }
+      },
       "datasheet_note": "PA-3220 ~5Gbps threat-prevention; NGFW perimeter enterprise."
     },
     {
@@ -111,6 +138,33 @@
       "physical": {
         "ru": 1,
         "form_factor": "1U-fixed"
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V(2nd)",
+          "source": "https://www.enbitcon.de/media/53/68/e4/1608022341/fortigate-100f-serie.pdf?ts=1611321282",
+          "note": "Reseller copy of the official datasheet: rack mount, 1 RU."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/42d64717-83f1-11e9-81a4-00505692583a/FG-100F-QSG.pdf",
+          "note": "pack lists 22 eth + 4 sfp at 10 Gbps; source (V) has 18 dedicated GE RJ-45 + 4 shared RJ-45/SFP pairs, 4 SFP at 1G and 2 SFP+ at 10G: https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/42d64717-83f1-11e9-81a4-00505692583a/FG-100F-QSG.pdf; awaiting data decision. The 22 eth count matches."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.enbitcon.de/media/53/68/e4/1608022341/fortigate-100f-serie.pdf?ts=1611321282",
+          "note": "pack value 40 W conflicts with source 35.1 W (V(2nd)): https://www.enbitcon.de/media/53/68/e4/1608022341/fortigate-100f-serie.pdf?ts=1611321282; awaiting data decision"
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.enbitcon.de/media/53/68/e4/1608022341/fortigate-100f-serie.pdf?ts=1611321282",
+          "note": "pack value 60 W conflicts with source 38.7 W (V(2nd)): https://www.enbitcon.de/media/53/68/e4/1608022341/fortigate-100f-serie.pdf?ts=1611321282; awaiting data decision"
+        },
+        "psu": {
+          "status": "UNVERIFIED",
+          "source": "https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/42d64717-83f1-11e9-81a4-00505692583a/FG-100F-QSG.pdf",
+          "note": "pack value 'single' conflicts with source dual non-hot-swap AC supplies (V): https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/42d64717-83f1-11e9-81a4-00505692583a/FG-100F-QSG.pdf; awaiting data decision."
+        }
       },
       "datasheet_note": "FortiGate 100F: SP5 ASIC, threat-prot ~1Gbps; SMB/branch + SD-WAN."
     },
