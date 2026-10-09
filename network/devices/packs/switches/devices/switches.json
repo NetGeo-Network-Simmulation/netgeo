@@ -629,6 +629,38 @@
         "ru": 1,
         "form_factor": "1U-fixed"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://media.dlink.eu/support/products/dgs/dgs-3630/documentation/dgs-3630_man_reva2_2-25_eu_multi_20220610.pdf",
+          "note": "Installation guide: 441 x 380 x 44 mm, 19-inch, 1 U."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://media.dlink.eu/support/products/dgs/dgs-3630/documentation/dgs-3630_man_reva2_2-25_eu_multi_20220610.pdf",
+          "note": "44 RJ45 PoE, 4 combo RJ45/SFP, 4 SFP+; MGMT/console/USB are on the rear panel. Row layout is not in the guide text."
+        },
+        "power_typical_w": {
+          "status": "V",
+          "source": "https://www.dlink.com/en/products/dgs-3630-52pc-52-port-layer-3-stackable-managed-gigabit-poe-switch",
+          "note": "Research section cites the product page and the installation guide together; the per-figure page is not itemised."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://www.dlink.com/en/products/dgs-3630-52pc-52-port-layer-3-stackable-managed-gigabit-poe-switch",
+          "note": "Same note as power_typical_w."
+        },
+        "poe_budget_w": {
+          "status": "V",
+          "source": "https://www.dlink.com/en/products/dgs-3630-52pc-52-port-layer-3-stackable-managed-gigabit-poe-switch",
+          "note": "370 W, IEEE 802.3af/at."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://media.dlink.eu/support/products/dgs/dgs-3630/documentation/dgs-3630_man_reva2_2-25_eu_multi_20220610.pdf",
+          "note": "AC connector plus RPS outlet on the rear panel; optional external RPS (DPS-700)."
+        }
+      },
       "datasheet_note": "L3 stackable access (hingga 9 unit/432 port via DAC), switching capacity 176Gbps, forwarding 130.95Mpps, VLAN 802.1Q+GVRP, STP/RSTP/MSTP, OSPF/BGP/IS-IS, MPLS L2VPN/L3VPN, OpenFlow 1.3 (dlink.com resmi, V). PoE 370W budget IEEE 802.3af/at (bukan bt). 4 port 'combo{n}' adalah port fisik combo RJ45/SFP (satu port, dua media, salah satu aktif) — direpresentasikan sisi RJ45. MGMT/console/console-USB/USB ada di REAR panel (V, manual resmi), bukan front."
     },
     {
@@ -703,6 +735,38 @@
         "ru": 1,
         "form_factor": "1U-fixed"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.downloads.netgear.com/files/GDC/datasheet/en/M4300.pdf",
+          "note": "Datasheet: Height 1U - 1.73 inches (4.4 cm)."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.downloads.netgear.com/files/GDC/M4300/M4300_HIG_EN.pdf",
+          "note": "Front: 48 PoE+ RJ45, 2 x 10GBASE-T, 2 x SFP+, OOB port; RS232 console is on the rear. Row layout is UNVERIFIED but is not stored in the pack."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.netgear.com/business/wired/switches/fully-managed/m4300-52g-poe-plus-550w-psu/",
+          "note": "Vendor publishes only a max/worst-case figure; pack leaves typical_w null."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://www.netgear.com/business/wired/switches/fully-managed/m4300-52g-poe-plus-550w-psu/",
+          "note": "865 W max power consumption."
+        },
+        "poe_budget_w": {
+          "status": "V",
+          "source": "https://www.netgear.com/business/wired/switches/fully-managed/m4300-52g-poe-plus-550w-psu/",
+          "note": "480 W with one PSU; per-PSU budgets are in HIG Table 7."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.downloads.netgear.com/files/GDC/M4300/M4300_HIG_EN.pdf",
+          "note": "Back panel: PSU1 with AC connector and a bay for PSU2, RPS interface."
+        }
+      },
       "datasheet_note": "Switching fabric 176Gbps, PoE budget 480W (1 PSU) hingga 1440W (dual PSU EPS mode 220V), NSF hitless failover, VLAN, PVST+/RSTP interop (netgear.com resmi, V). typical_w tidak diisi — datasheet hanya publikasikan angka 'max, worst case'. OOB mgmt port ada di FRONT; RS232 console ada di REAR."
     },
     {
@@ -767,6 +831,33 @@
       "physical": {
         "ru": 1,
         "form_factor": "1U-fixed"
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://web.archive.org/web/20260118100832/https://www.zyxel.com/global/en/products/switch/28-port-gbe-l3-aggregation-switch-with-4-sfp-uplink-xgs4600-series/specifications",
+          "note": "Spec table: 441 x 360 x 44 mm (WxDxH); the 1U value is derived from the 44 mm height. Source is a Wayback snapshot of the official page (https form of the research URL)."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://download.zyxel.com/XGS4600-52F/user_guide/XGS4600-52F_V4.60_Ed1.pdf",
+          "note": "User guide 3.1/3.2: 48 SFP, 4 SFP+, front RJ45 OOB management port; console on the rear. Row layout is UNVERIFIED but is not stored in the pack."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://web.archive.org/web/20260118100832/https://www.zyxel.com/global/en/products/switch/28-port-gbe-l3-aggregation-switch-with-4-sfp-uplink-xgs4600-series/specifications",
+          "note": "No typical figure published in the sources opened; pack leaves typical_w null."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://web.archive.org/web/20260118100832/https://www.zyxel.com/global/en/products/switch/28-port-gbe-l3-aggregation-switch-with-4-sfp-uplink-xgs4600-series/specifications",
+          "note": "Max consumption 70.16 W."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://download.zyxel.com/XGS4600-52F/user_guide/XGS4600-52F_V4.60_Ed1.pdf",
+          "note": "Two PSU slots (PWR/PWR2) per the LED table; vendor gives no PSU watt rating."
+        }
       },
       "datasheet_note": "Switching capacity 176Gbps, forwarding 130.9Mpps, MAC table 32K, L3 forwarding 8K IPv4/4K IPv6, routing table 12K, tanpa PoE (zyxel.com resmi via Wayback snapshot, V). 48 port SFP murni fiber (BUKAN RJ45 combo seperti varian -32/-32F sekeluarga). MGMT ada di FRONT, console ada di REAR — kebalikan pola varian -32/-32F."
     },
@@ -834,6 +925,37 @@
       "physical": {
         "ru": 1,
         "form_factor": "1U-fixed"
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.al-enterprise.com/-/media/assets/internet/documents/omniswitch-6560-6560e-datasheet-en.pdf",
+          "note": "Datasheet matrix: height 4.4 cm, 1 U, 19-inch."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.al-enterprise.com/-/media/assets/internet/documents/omniswitch-6560-6560e-datasheet-en.pdf",
+          "note": "48 RJ45 PoE+, 2 SFP (1G), 4 SFP+ (1G/10G), USB, console. Left-to-right order is UNVERIFIED but is not stored in the pack."
+        },
+        "power_typical_w": {
+          "status": "V",
+          "source": "https://www.al-enterprise.com/-/media/assets/internet/documents/omniswitch-6560-6560e-datasheet-en.pdf"
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://www.al-enterprise.com/-/media/assets/internet/documents/omniswitch-6560-6560e-datasheet-en.pdf",
+          "note": "920 W is the primary PoE PSU rating."
+        },
+        "poe_budget_w": {
+          "status": "V",
+          "source": "https://www.al-enterprise.com/-/media/assets/internet/documents/omniswitch-6560-6560e-datasheet-en.pdf",
+          "note": "815 W with one PSU; up to 1645 W with two."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.al-enterprise.com/-/media/assets/internet/documents/omniswitch-6560-6560e-datasheet-en.pdf",
+          "note": "Primary slide-in PSU plus an optional backup slot. Rear/front position is not stated in the datasheet."
+        }
       },
       "datasheet_note": "Switching capacity 216Gbps, throughput 160.7Mpps, MACsec di semua port, stacking 320Gbps (Virtual Chassis hingga 8 unit), IEEE 802.1D STP (al-enterprise.com PDF resmi, V). PoE budget hingga 1645W dengan 2 PSU (920W x2, EPS load-sharing) — poe_budget_w di sini 815W untuk 1 PSU. LED jenis V, warna TIDAK dicantumkan datasheet (marketing-tier) — derived."
     },
@@ -909,6 +1031,37 @@
         "ru": 1,
         "form_factor": "1U-fixed"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61729-ds-icx-7150.pdf",
+          "note": "Datasheet dimensions table: 440 (W), 370 (D), 43.65 (H) mm."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61729-ds-icx-7150.pdf",
+          "note": "48 PoE+ RJ45, 2 RJ45 uplink, 4 SFP/SFP+, OOB management, console, USB. Row layout is UNVERIFIED but is not stored in the pack."
+        },
+        "power_typical_w": {
+          "status": "V",
+          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61729-ds-icx-7150.pdf",
+          "note": "47 W is quoted at 10% traffic with full PoE load, per the official table."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61729-ds-icx-7150.pdf"
+        },
+        "poe_budget_w": {
+          "status": "V",
+          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61729-ds-icx-7150.pdf",
+          "note": "370 W."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61729-ds-icx-7150.pdf",
+          "note": "Single integrated PSU rated 525 W AC."
+        }
+      },
       "datasheet_note": "DISCONTINUED 15 Januari 2026 — dicatat eksplisit per halaman produk resmi ruckusnetworks.com (V), dipilih tetap karena data teknis paling lengkap/terverifikasi di antara kandidat Ruckus lain. Switching capacity 180Gbps, forwarding 134Mpps, stacking hingga 12 unit via SFP+ (480Gbps agregat), silent-mode fan-off menurunkan PoE budget ke 150W (ruckusnetworks.com PDF resmi, V)."
     },
     {
@@ -976,6 +1129,33 @@
         "ru": 1,
         "form_factor": "1U-rackmount"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/aurora_610_manual_en.pdf",
+          "note": "Installation manual: 1 RU, 482 x 440 x 44 mm (DxWxH)."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/aurora_610_manual_en.pdf",
+          "note": "Front: 48 SFP28, 8 QSFP28. Rear: management RJ45, console, USB."
+        },
+        "power_typical_w": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/aurora_610_manual_en.pdf",
+          "note": "Typical 350 W system draw."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/aurora_610_manual_en.pdf",
+          "note": "Maximum 415 W system draw."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/aurora_610_manual_en.pdf",
+          "note": "1+1 redundant 800 W 80+ Platinum. The manual text reads \"80W\", treated as a typo by the research, not silently corrected there."
+        }
+      },
       "datasheet_note": "ASIC Intel/Barefoot Tofino BFN-T10-032D-020 2.0Tbps, CPU Xeon D-1257, 16GB DDR4 ECC, 128GB SSD, NOS kompatibel Open Network Linux + SONiC (ONIE bootloader) (netbergtw.com manual resmi, V). Data port di FRONT, PSU/fan/mgmt/console/USB di REAR — konvensi DC ToR standar, V eksplisit manual."
     },
     {
@@ -1042,6 +1222,33 @@
       "physical": {
         "ru": 1,
         "form_factor": "1U-rackmount"
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.edge-core.com/_upload/images/DCS204_AS7726-32X_DS_R07_20230717.pdf",
+          "note": "Datasheet: compact 1RU; 43.84 x 51.5 x 4.35 cm."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.edge-core.com/_upload/images/DCS204_AS7726-32X_DS_R07_20230717.pdf",
+          "note": "32 QSFP28, 1 RJ45 management, 2 SFP+ 10G management; all ports on the front."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.edge-core.com/_upload/images/DCS204_AS7726-32X_DS_R07_20230717.pdf",
+          "note": "Typical draw is not published; pack leaves typical_w null."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://www.edge-core.com/_upload/images/DCS204_AS7726-32X_DS_R07_20230717.pdf",
+          "note": "550 W maximum, whole system."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.edge-core.com/_upload/images/DCS204_AS7726-32X_DS_R07_20230717.pdf",
+          "note": "Two redundant, load-sharing, hot-swappable AC or -48 VDC PSUs; per-unit capacity not stated."
+        }
       },
       "datasheet_note": "Broadcom BCM56870 Trident 3, 3.2Tbps full duplex, forwarding 1.52Bpps, CPU Intel Xeon D-1518, 16GB DDR4, 64GB SSD, ONIE preloaded, kompatibel SONiC/NOS open source & komersial (edge-core.com PDF resmi, V). Sebelumnya sempat dipilih untuk pack routers, DIKELUARKAN dari sana atas koreksi leader (ini switch DC ToR 32x100G, bukan router) — tidak duplikat lintas-kategori. 'mgmt-sfp+{n}' adalah 2x port SFP+ 10G KHUSUS manajemen (bukan uplink data), fisik SFP+ tapi fungsi mgmt per datasheet resmi."
     },
