@@ -5,6 +5,7 @@ import asyncio
 import os
 import struct
 import subprocess
+import sys
 import threading
 import time
 from types import SimpleNamespace
@@ -18,6 +19,14 @@ from app.services.emul_lab import CaptureSession, EmulLabManager, get_emul_lab_m
 from engine.emulation.kinds import FRR_CAPTURE_IMAGE
 from engine.emulation.podman_adaptor import PodmanAdaptor, socket_reachable
 from engine.netstack.device import Device
+
+needs_linux_capture = pytest.mark.skipif(
+    sys.platform != "linux", reason="EmulLabManager.start_capture rejects non-Linux hosts (rootless Podman is Linux-only)"
+)
+needs_fcntl_lease = pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="EmulLabManager.acquire_lease needs the POSIX fcntl lease and refuses to start on Windows by design (rootless Podman is Linux-only)",
+)
 
 
 def topology(project="capture-test", interface="a-if"):
@@ -48,6 +57,7 @@ async def test_capture_rejects_wrong_node_interface_project_and_duration(monkeyp
         await manager.capture_status(topology("other"), "unknown")
 
 
+@needs_linux_capture
 @pytest.mark.asyncio
 async def test_capture_missing_image_and_non_linux_are_unsupported(monkeypatch):
     manager = EmulLabManager()
@@ -64,6 +74,7 @@ async def test_capture_missing_image_and_non_linux_are_unsupported(monkeypatch):
         await manager.start_capture(topo, "a", "a-if")
 
 
+@needs_linux_capture
 @pytest.mark.asyncio
 async def test_capture_session_result_cancel_rebuild_and_stale_lease(monkeypatch):
     manager = EmulLabManager()
@@ -112,6 +123,7 @@ async def test_capture_session_result_cancel_rebuild_and_stale_lease(monkeypatch
     manager._lease_fd = None
 
 
+@needs_fcntl_lease
 @pytest.mark.asyncio
 @pytest.mark.parametrize("stop_fails", [False, True])
 async def test_shutdown_erases_active_session_even_when_signal_fails(stop_fails):
@@ -138,6 +150,7 @@ async def test_shutdown_erases_active_session_even_when_signal_fails(stop_fails)
     manager._lease_fd = None
 
 
+@needs_linux_capture
 @pytest.mark.asyncio
 async def test_timed_out_capture_keeps_node_occupied_until_worker_exits(monkeypatch):
     manager = EmulLabManager()
@@ -174,6 +187,7 @@ async def test_timed_out_capture_keeps_node_occupied_until_worker_exits(monkeypa
     manager._lease_fd = None
 
 
+@needs_linux_capture
 @pytest.mark.asyncio
 async def test_timed_out_stop_keeps_node_occupied_until_stop_exits(monkeypatch):
     manager = EmulLabManager()

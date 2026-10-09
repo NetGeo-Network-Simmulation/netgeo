@@ -31,7 +31,7 @@ def test_c9300_pack_build_install_lifecycle(tmp_path, monkeypatch):
     assert outputs[0].read_bytes() == outputs[1].read_bytes()
     with zipfile.ZipFile(outputs[0]) as archive:
         manifest = json.loads(archive.read("manifest.json"))
-        source = json.loads((repo_root / "network/devices/packs/switches/devices/switches.json").read_text())
+        source = json.loads((repo_root / "network/devices/packs/switches/devices/switches.json").read_text(encoding="utf-8"))
         device = json.loads(archive.read("devices/c9300-48p-nm8x.json"))["devices"][0]
         assert device == next(item for item in source["devices"] if item["id"] == device["id"])
         assert device["physical"]["depth_mm"] == 488
@@ -271,7 +271,7 @@ def test_concurrent_pack_toggles_keep_every_override(tmp_path, monkeypatch):
     monkeypatch.setattr(dt, "_load_pack_overrides", slow_read)
     with ThreadPoolExecutor(max_workers=10) as pool:
         list(pool.map(lambda index: dt._set_pack_enabled(f"pack-{index}", True), range(20)))
-    data = json.loads((root / "enabled.json").read_text())
+    data = json.loads((root / "enabled.json").read_text(encoding="utf-8"))
     assert len(data["overrides"]) == 20
     assert all(data["overrides"].values())
     assert not list(root.glob(".enabled.json.*.tmp"))

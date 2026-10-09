@@ -12,6 +12,7 @@ from __future__ import annotations
 import subprocess
 import sys
 from ipaddress import IPv4Address, IPv4Network
+from pathlib import Path
 
 from engine.netstack.frames import (
     PROTO_ICMP,
@@ -126,11 +127,11 @@ print(",".join(results))
 
 
 def _run_with_hashseed(seed: str) -> str:
-    backend_dir = str(__file__).rsplit("/tests/", 1)[0]
+    backend_dir = str(Path(__file__).resolve().parents[1])
     script = _SUBPROCESS_SCRIPT.format(backend_dir=backend_dir)
     out = subprocess.run(
         [sys.executable, "-c", script],
-        env={"PYTHONHASHSEED": seed, "PATH": __import__("os").environ.get("PATH", "")},
+        env={**__import__("os").environ, "PYTHONHASHSEED": seed},  # full env: Windows asyncio needs SYSTEMROOT
         capture_output=True, text=True, check=True, cwd=backend_dir,
     )
     return out.stdout.strip()

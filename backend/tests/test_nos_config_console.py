@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import subprocess
+import sys
 from unittest.mock import AsyncMock, Mock
 
 import pytest
@@ -20,7 +21,13 @@ from engine.emulation.podman_adaptor import (
 from engine.netstack.device import Device
 from tests.conftest import make_auth_headers, make_test_token
 
+needs_fcntl_lease = pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="EmulLabManager.acquire_lease needs the POSIX fcntl lease and refuses to start on Windows by design (rootless Podman is Linux-only)",
+)
 
+
+@needs_fcntl_lease
 def test_adaptor_rejects_unowned_container_before_exec():
     manager = get_emul_lab_manager()
     manager.acquire_lease()
@@ -52,6 +59,7 @@ def test_adaptor_requires_lease_before_container_lookup():
     adaptor._client.containers.get.assert_not_called()
 
 
+@needs_fcntl_lease
 def test_local_manager_lease_is_sufficient():
     manager = EmulLabManager()
     manager.acquire_lease()
