@@ -85,3 +85,5 @@ If oracle tests earn a place in CI later (a nightly job, or promotion into
 the required gate the way `podman-smoke` itself was promoted — see the
 memory vault's nos-emulation-track-plan N-2b bar), add a new workflow step
 rather than folding them into `podman-smoke`'s `-m podman` selector.
+
+**CI:** `.github/workflows/oracle.yml` (`oracle-conformance`, `workflow_dispatch` + weekly + push to `main`) runs `pytest -m oracle -q` alone in its own job. It is not a required check and must not join `podman-smoke`. Oracle tests have no REQUIRE flag and skip without podman, so the workflow asserts the podman socket is reachable first.
