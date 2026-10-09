@@ -108,7 +108,9 @@ async def test_pack_device_type_carries_vendor_ports_physical(client):
     assert sw["vendor"] == "Cisco"
     assert sw["physical"] == {
         "ru": 1, "form_factor": "1U-stackable-19in-rackmount",
-        "width_mm": 445, "depth_mm": 488, "height_mm": 44,
+        "width_mm": 445, "depth_mm": 449,
+        "depth_basis": "installed rack depth with the default 715W power supply",
+        "height_mm": 44,
     }
     assert sw["ports"], "pack device must carry its ports[] through to the API"
     assert all("type" in p and "count" in p for p in sw["ports"])

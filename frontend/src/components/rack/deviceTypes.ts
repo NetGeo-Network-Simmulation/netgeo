@@ -273,9 +273,8 @@ export const DEVICE_TYPES: DeviceType[] = [
     model: 'Catalyst 9300-48P',
     nos: 'ios',
     uHeight: 1,
-    // V, Cisco hardware installation guide: 1.73 x 17.5 x 19.2in
-    // (44 x 445 x 488mm), with default PSU/fan FRUs installed.
-    chassisMm: { widthMm: 445, depthMm: 488 },
+    // V, Cisco Catalyst 9300 data sheet: 44 x 445 x 449mm installed.
+    chassisMm: { widthMm: 445, depthMm: 449 },
     front: {
       portZones: [
         {

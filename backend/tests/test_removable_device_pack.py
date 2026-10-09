@@ -30,12 +30,28 @@ def test_c9300_pack_build_install_lifecycle(tmp_path, monkeypatch):
     assert outputs[0].read_bytes() == outputs[1].read_bytes()
     with zipfile.ZipFile(outputs[0]) as archive:
         manifest = json.loads(archive.read("manifest.json"))
-        source = json.loads((repo_root / "network/devices/packs/switches/devices/switches.json").read_text())
+        source = json.loads((repo_root / "network/devices/packs/switches/devices/switches.json").read_text(encoding="utf-8"))
         device = json.loads(archive.read("devices/c9300-48p-nm8x.json"))["devices"][0]
         assert device == next(item for item in source["devices"] if item["id"] == device["id"])
-        assert device["physical"]["depth_mm"] == 488
+        assert device["physical"]["depth_mm"] == 449
         assert device["physical"]["width_mm"] == 445
         assert device["physical"]["height_mm"] == 44
+        assert device["power"]["installed_psu_capacity_w"] == 715
+        assert device["power"]["poe_budget_w"] == 437
+        assert device["default_assembly"]["power_supply_bays"] == [
+            {"bay": 1, "sku": "PWR-C1-715WAC-P", "capacity_w": 715, "state": "installed"},
+            {"bay": 2, "state": "blank"},
+        ]
+        accessories = device["verified_accessories"]
+        assert [item["sku"] for item in accessories] == [
+            "ACC-KIT-T1", "4PT-KIT-T2", "FAN-T2", "STACK-T1-50CM", "CAB-SPWR-30CM",
+        ]
+        assert all(item["metadata_only"] is True and item["dimensional_mesh"] is False
+                   for item in accessories)
+        by_sku = {item["sku"]: item for item in accessories}
+        assert by_sku["STACK-T1-50CM"]["source"].endswith("nb-06-cat9300-swit-ser-cte-en.html")
+        assert by_sku["CAB-SPWR-30CM"]["source"].endswith("Product-overview.html")
+        assert by_sku["CAB-SPWR-30CM"]["behavior_model"] is False
         assert [port["count"] for port in device["ports"]] == [48, 8]
         assert device["network_module"] == "C9300-NM-8X"
         assert all(entry["sha256"] == hashlib.sha256(archive.read(entry["path"])).hexdigest()

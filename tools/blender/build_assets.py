@@ -670,20 +670,25 @@ def build_chassis_mikrotik_crs328():
 def build_cisco_c9300_48p_nm8x():
     """Catalyst C9300-48P + C9300-NM-8X, authored from primary specs.
 
-    Cisco verifies 44 x 445 x 488mm, 48 front 1G PoE+ ports, front UID/
-    status/USB mini-B/USB-A, the modular uplink bay, rear 3 fans + 2 PSUs,
-    console/mgmt and StackWise/StackPower. The NM-8X guide verifies 8 SFP+
-    slots. Sources:
-    https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/
-    hardware/install/b_c9300_hig/technical-specs.html
+    Cisco verifies a 44 x 445 x 409mm chassis and 449mm installed depth with
+    the default 715W PSU, plus 48 front 1G PoE+ ports, front UID/status/USB
+    mini-B/USB-A, the modular uplink bay, three fan modules, one default
+    PWR-C1-715WAC-P, a blank second PSU bay, console/mgmt and StackWise/
+    StackPower connectors. The NM-8X guide verifies 8 SFP+ slots. Sources:
+    https://www.cisco.com/c/en/us/products/collateral/switches/
+    catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html
     https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/
     hardware/install/b_c9300_hig/Product-overview.html
+    https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/
+    hardware/install/b_c9300_hig/Installing-a-power-supply.html
     https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/
     hardware/install/b_c9300_hig/Installing-a-network-module.html
 
     Exact unpublished offsets, perforation pitch and bracket fold depth are
-    proportional visual cues. The chassis envelope is exact; separate ears
-    extend it to the EIA-310 482.6mm face width. No logo/CAD is imported.
+    proportional visual cues. The chassis-only depth and default installed
+    assembly envelope are exact; separate ears extend it to the EIA-310
+    482.6mm face width. Accessory SKUs have no dimensional meshes and the
+    connectors have no StackPower behavior. No logo/CAD is imported.
     """
     clear_scene()
     dark = (0.045, 0.052, 0.058)
@@ -691,10 +696,13 @@ def build_cisco_c9300_48p_nm8x():
     metal = (0.36, 0.38, 0.40)
     gold = (0.54, 0.37, 0.14)
     blue = (0.05, 0.34, 0.55)
-    # Keep every front/rear cue inside the official 488mm overall depth.
-    # The body alone establishes the exact [-244,+244]mm envelope.
-    front_y, rear_y = -0.2395, 0.2395
-    painted_box('c9300-48p-chassis', (0.445, 0.488, 0.044), (0, 0, 0),
+    # The data sheet separates the 409mm chassis-only depth from the 449mm
+    # installed depth with the default 715W PSU. The PSU extension below is
+    # derived from that 40mm difference; its other offsets remain visual cues.
+    # Shift the asymmetric assembly 20mm forward so its full 449mm envelope
+    # stays centred on the origin expected by rack3d's anchor alignment.
+    front_y, rear_y = -0.220, 0.180
+    painted_box('c9300-48p-chassis', (0.445, 0.409, 0.044), (0, -0.020, 0),
                 'c9300-black-steel', dark, 0.48)
     painted_box('c9300-front-panel', (0.445, 0.002, 0.044),
                 (0, front_y, 0), 'c9300-face', face, 0.42)
@@ -743,15 +751,17 @@ def build_cisco_c9300_48p_nm8x():
                     (-0.208 + (i % 2) * 0.005, front_y - 0.0027,
                      0.012 - (i // 2) * 0.005), 'led-green', (0.04, 0.55, 0.23))
 
-    # Rear replaceable units: 3 fan trays, two PSUs, stack/mgmt cues.
+    # Default rear assembly: three generic fan cues, one 715W PSU and blank
+    # bay 2. FAN-T2 remains metadata-only because its dimensions are unverified.
     painted_box('c9300-rear-panel', (0.445, 0.002, 0.044),
                 (0, rear_y, 0), 'c9300-face', face, 0.42)
     for i in range(3):
         painted_box(f'rear-fan-{i+1}', (0.046, 0.003, 0.034),
                     (-0.183 + i * 0.050, rear_y + 0.002, 0), 'fan-dark', (0.08, 0.09, 0.10))
-    for i in range(2):
-        painted_box(f'rear-psu-{i+1}', (0.079, 0.003, 0.034),
-                    (0.174 - i * 0.083, rear_y + 0.002, 0), 'psu-dark', (0.12, 0.13, 0.14), 0.4)
+    painted_box('rear-psu-1-pwr-c1-715wac-p', (0.079, 0.040, 0.034),
+                (0.174, 0.2045, 0), 'psu-dark', (0.12, 0.13, 0.14), 0.4)
+    painted_box('rear-psu-2-blank', (0.079, 0.003, 0.034),
+                (0.091, rear_y + 0.002, 0), 'psu-blank', (0.07, 0.075, 0.08), 0.2)
     for i, x in enumerate((-0.020, 0.003, 0.026)):
         painted_box(f'rear-stack-mgmt-{i}', (0.017, 0.003, 0.012),
                     (x, rear_y + 0.002, -0.008), 'port-shadow', (0.004, 0.005, 0.006))

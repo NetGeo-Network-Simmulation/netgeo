@@ -127,7 +127,7 @@ describe('draw-call budget (Sesi LOD tuning, 78-device dense scenario)', () => {
     const c9300: DeviceDef = {
       id: 'c9300', u: 1, h: 1, kind: 'switch', brand: 'Cisco',
       model: 'Catalyst 9300-48P', accent: 0x2f7fb8, ports: 56,
-      bodyWidthM: 0.445, bodyDepthM: 0.488,
+      bodyWidthM: 0.445, bodyDepthM: 0.449,
       chassisAsset: 'chassis-cisco-c9300-48p-nm8x',
       portGroups: [{ type: 'rj45', count: 48 }, { type: 'sfp28', count: 8 }],
     };

@@ -64,7 +64,7 @@ async def test_port_admin_and_poe_toggle_round_trips_via_node_patch(client):
 def test_device_type_exposes_poe_budget_when_pack_publishes_it():
     devices = dt._load_enabled_pack_devices()
     c9300 = next(d for d in devices if d.id == "switches:cisco-c9300-48p-access")
-    assert c9300.poe_budget_w == 740
+    assert c9300.poe_budget_w == 437
 
 
 def test_device_type_poe_budget_is_none_when_pack_omits_it():
@@ -83,5 +83,5 @@ async def test_get_device_types_serializes_poe_budget_field(client):
     resp = await client.get("/api/device-types")
     assert resp.status_code == 200
     by_id = {d["id"]: d for d in resp.json()}
-    assert by_id["switches:cisco-c9300-48p-access"]["poe_budget_w"] == 740
+    assert by_id["switches:cisco-c9300-48p-access"]["poe_budget_w"] == 437
     assert by_id["switches:cisco-c9500-distribution"]["poe_budget_w"] is None

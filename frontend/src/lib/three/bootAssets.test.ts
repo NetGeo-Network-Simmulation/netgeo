@@ -167,7 +167,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     expect(size.z).toBeCloseTo(0.300, 3);
   });
 
-  it('loads the official C9300-48P chassis envelope with separate 19-inch ears', async () => {
+  it('loads the installed-depth C9300-48P chassis with one PSU and a blank bay', async () => {
     const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/switches/manifest.json'), 'utf8'));
     const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
     invalidatePackAssetRegistry();
@@ -180,10 +180,17 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     const bodySize = new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3());
     expect(bodySize.x).toBeCloseTo(0.445, 3);
     expect(bodySize.y).toBeCloseTo(0.044, 3);
-    expect(bodySize.z).toBeCloseTo(0.488, 3);
-    const fullSize = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
+    expect(bodySize.z).toBeCloseTo(0.409, 3);
+    const fullBox = new THREE.Box3().setFromObject(scene);
+    const fullSize = fullBox.getSize(new THREE.Vector3());
+    const fullCenter = fullBox.getCenter(new THREE.Vector3());
     expect(fullSize.x).toBeCloseTo(0.4826, 3);
-    expect(fullSize.z).toBeCloseTo(0.488, 4);
+    expect(fullSize.z).toBeCloseTo(0.449, 4);
+    expect(fullCenter.z).toBeCloseTo(0, 4);
+    expect(fullBox.min.z).toBeCloseTo(-0.2245, 4);
+    expect(fullBox.max.z).toBeCloseTo(0.2245, 4);
+    expect(scene.getObjectByName('rear-psu-1-pwr-c1-715wac-p')).toBeDefined();
+    expect(scene.getObjectByName('rear-psu-2-blank')).toBeDefined();
   });
 
   // Slice port-fxs: RJ-11 6P voice jack cage — narrower/shorter than the

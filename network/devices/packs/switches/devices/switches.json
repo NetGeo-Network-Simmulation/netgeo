@@ -48,21 +48,78 @@
         }
       ],
       "power": {
-        "typical_w": 200,
-        "max_w": 1100,
-        "psu": "redundant",
+        "psu": "single PWR-C1-715WAC-P; bay 2 blank",
         "feed": "AC",
-        "poe_budget_w": 740
+        "installed_psu_capacity_w": 715,
+        "poe_budget_w": 437
       },
       "physical": {
         "ru": 1,
         "form_factor": "1U-stackable-19in-rackmount",
         "width_mm": 445,
-        "depth_mm": 488,
+        "depth_mm": 449,
+        "depth_basis": "installed rack depth with the default 715W power supply",
         "height_mm": 44
       },
+      "default_assembly": {
+        "power_supply_bays": [
+          {
+            "bay": 1,
+            "sku": "PWR-C1-715WAC-P",
+            "capacity_w": 715,
+            "state": "installed"
+          },
+          {
+            "bay": 2,
+            "state": "blank"
+          }
+        ],
+        "fan_trays": {
+          "sku": "FAN-T2",
+          "count": 3
+        }
+      },
+      "verified_accessories": [
+        {
+          "sku": "ACC-KIT-T1",
+          "kind": "rack-mount accessory kit",
+          "metadata_only": true,
+          "dimensional_mesh": false,
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-switch.html"
+        },
+        {
+          "sku": "4PT-KIT-T2",
+          "kind": "four-point rack-mount kit",
+          "metadata_only": true,
+          "dimensional_mesh": false,
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-switch.html"
+        },
+        {
+          "sku": "FAN-T2",
+          "kind": "fan module",
+          "metadata_only": true,
+          "dimensional_mesh": false,
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html"
+        },
+        {
+          "sku": "STACK-T1-50CM",
+          "kind": "StackWise cable",
+          "metadata_only": true,
+          "dimensional_mesh": false,
+          "behavior_model": false,
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-swit-ser-cte-en.html"
+        },
+        {
+          "sku": "CAB-SPWR-30CM",
+          "kind": "StackPower cable",
+          "metadata_only": true,
+          "dimensional_mesh": false,
+          "behavior_model": false,
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html"
+        }
+      ],
       "network_module": "C9300-NM-8X",
-      "datasheet_note": "Catalyst 9300 stackable access; PoE+ 740W; uplink modular 8x10G."
+      "datasheet_note": "Catalyst 9300 stackable access; default C9300-48P assembly has one 715W PWR-C1-715WAC-P in bay 1, bay 2 blank, 437W available PoE, and modular 8x10G uplinks. Accessory entries are metadata-only; dimensional accessory meshes and StackPower behavior are deferred pending primary-source verification."
     },
     {
       "id": "aruba-2930f-access",
