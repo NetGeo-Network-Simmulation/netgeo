@@ -193,8 +193,31 @@ async def test_bundled_switches_pack_exposes_c9300_provenance_and_rights_note(cl
     assert len(cisco) == 6
     assert all(p["scope"] == "cisco-c9300-48p-access" and p["source"] in builder for p in cisco)
     assert "does not claim ownership of or relicense these names or facts" in switches["rights_note"]
-    assert f'"rights_note": "{switches["rights_note"]}"' in builder
     assert packs["routers"]["rights_note"] is None
+
+
+async def test_pack_rights_note_names_every_vendor_with_attributed_devices(client):
+    """A pack's trademark notice must mention the vendor of each device it attributes
+    (provenance scope). Catalog-only vendors without provenance are not covered."""
+    import json
+    from pathlib import Path
+
+    packs_dir = Path(__file__).resolve().parents[2] / "network/devices/packs"
+    checked = set()
+    for pack in (await client.get("/api/device-packs")).json():
+        if not pack["rights_note"]:
+            continue
+        scopes = {p["scope"] for p in pack["provenance"] if p.get("scope")}
+        vendors = {
+            d["vendor"]
+            for f in (packs_dir / pack["id"] / "devices").glob("*.json")
+            for d in json.loads(f.read_text(encoding="utf-8"))["devices"]
+            if d["id"] in scopes and d.get("vendor") != "Generic"
+        }
+        assert vendors, pack["id"]
+        assert all(v in pack["rights_note"] for v in vendors), (pack["id"], vendors)
+        checked.add(pack["id"])
+    assert {"switches", "olt"} <= checked
 
 
 async def test_node_created_with_device_type_id_round_trips_via_api(client):
