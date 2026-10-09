@@ -34,6 +34,7 @@ export type ChassisFamily =
   | 'chassis-mikrotik-crs328'
   | 'chassis-mikrotik-rb5009-k79'
   | 'chassis-cisco-c9300-48p-nm8x'
+  | 'chassis-huawei-ma5800-x2'
   | `${string}:${string}`;
 export type AssetFamily = BootFamily | CageFamily | EnclosureFamily | StructureFamily | ChassisFamily;
 
@@ -99,6 +100,7 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'mikrotik-rb5009ug-s-in': 'chassis-mikrotik-rb5009-k79',
   'cisco-c9300-48p-access': 'chassis-cisco-c9300-48p-nm8x',
   'cisco-c9300-48p': 'chassis-cisco-c9300-48p-nm8x',
+  'huawei-ma5800-x2': 'chassis-huawei-ma5800-x2',
 };
 
 export function chassisFamilyForDeviceSlug(slug: string): ChassisFamily | undefined {
@@ -191,7 +193,9 @@ export function loadBrandAssets(
         const gltfs = await Promise.all(urls.map(async (url) => (
           new GLTFLoader().parseAsync(await fetchArrayBuffer(url), '')
         )));
-        if (fam === 'chassis-mikrotik-rb5009-k79' || fam === 'chassis-cisco-c9300-48p-nm8x') {
+        if (fam === 'chassis-mikrotik-rb5009-k79'
+          || fam === 'chassis-cisco-c9300-48p-nm8x'
+          || fam === 'chassis-huawei-ma5800-x2') {
           if (appendAccessory) accessoryCache[fam] = gltfs[0]!.scene;
           else {
             visualCache[fam] = gltfs[0]!.scene;

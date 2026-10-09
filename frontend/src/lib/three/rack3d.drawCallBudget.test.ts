@@ -39,10 +39,15 @@ async function nodeFetch(url: string): Promise<ArrayBuffer> {
 // tested, transient state — see rack3d.cageInstancing.test.ts /
 // rack3d.instancing.test.ts).
 beforeAll(async () => {
-  const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/switches/manifest.json'), 'utf8'));
-  vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
+  const switches = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/switches/manifest.json'), 'utf8'));
+  const olt = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/olt/manifest.json'), 'utf8'));
+  vi.spyOn(devicePacksApi, 'list').mockResolvedValue([
+    { ...switches, enabled: true }, { ...olt, enabled: true },
+  ]);
   await loadBootAssets(nodeFetch);
-  await loadBrandAssets(['chassis-cisco-c9300-48p-nm8x'], nodeFetch);
+  await loadBrandAssets([
+    'chassis-cisco-c9300-48p-nm8x', 'chassis-huawei-ma5800-x2',
+  ], nodeFetch);
 });
 
 function dev(id: string, u: number, h: number, kind: DeviceDef['kind'], portGroups?: { type: NonNullable<DeviceDef['ptype']>; count: number }[]): DeviceDef {
@@ -143,6 +148,23 @@ describe('draw-call budget (Sesi LOD tuning, 78-device dense scenario)', () => {
       expect(hits.count).toBe(56);
       expect(hits.userData.portMap).toHaveLength(56);
       expect(countDrawable(built.root)).toBeLessThan(150);
+    } finally { disposeScene(built); }
+  });
+
+  it('keeps the blank-blade MA5800-X2 visual below ten draw calls', () => {
+    const olt: DeviceDef = {
+      id: 'ma5800-x2', u: 1, h: 2, kind: 'olt', brand: 'Huawei',
+      model: 'SmartAX MA5800-X2', accent: 0x6f7478, chassis: 0x5f6468,
+      ports: 0, bodyWidthM: 0.442, bodyDepthM: 0.2687,
+      chassisAsset: 'chassis-huawei-ma5800-x2',
+    };
+    const built = buildScene({
+      racks: [{ key: 'rack-a', enclosure: 'apc', devices: [olt] }], links: [],
+    });
+    try {
+      const chassis = built.root.getObjectByName('chassis')!;
+      expect(countDrawable(chassis)).toBeLessThan(10);
+      expect(built.root.getObjectByName('port-hit-instanced')).toBeFalsy();
     } finally { disposeScene(built); }
   });
 });

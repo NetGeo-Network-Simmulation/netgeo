@@ -205,6 +205,29 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     expect(scene.getObjectByName('rear-psu-2-blank')).toBeDefined();
   });
 
+  it('loads the MA5800-X2 verified body and IEC-ear envelope without buried blades', async () => {
+    const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/olt/manifest.json'), 'utf8'));
+    const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
+    invalidatePackAssetRegistry();
+    await loadBrandAssets(['chassis-huawei-ma5800-x2'], nodeFetch);
+    list.mockRestore();
+    expect(chassisFamilyForDeviceSlug('huawei-ma5800-x2')).toBe('chassis-huawei-ma5800-x2');
+    const scene = getVisualChassis('chassis-huawei-ma5800-x2')!;
+    const box = new THREE.Box3().setFromObject(scene);
+    const size = box.getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(0.4826, 3);
+    expect(size.y).toBeCloseTo(0.0881, 4);
+    expect(size.z).toBeCloseTo(0.2687, 4);
+    let blades: THREE.Object3D | undefined;
+    scene.traverse((obj) => {
+      const material = (obj as THREE.Mesh).material;
+      const materials = Array.isArray(material) ? material : [material];
+      if (materials.some((entry) => entry?.name === 'ma5800-x2-generic-blades')) blades = obj;
+    });
+    expect(blades).toBeDefined();
+    expect(new THREE.Box3().setFromObject(blades!).max.z).toBeCloseTo(box.max.z, 4);
+  });
+
   // Slice port-fxs: RJ-11 6P voice jack cage — narrower/shorter than the
   // 8P8C rj45 cross-section above (see build_rj11_cage() in
   // tools/blender/build_assets.py for the sourced 9.85/6.60mm numbers).

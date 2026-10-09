@@ -14,11 +14,15 @@ async function nodeFetch(url: string): Promise<ArrayBuffer> {
 }
 
 beforeAll(async () => {
-  const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/switches/manifest.json'), 'utf8'));
-  vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
+  const switches = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/switches/manifest.json'), 'utf8'));
+  const olt = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/olt/manifest.json'), 'utf8'));
+  vi.spyOn(devicePacksApi, 'list').mockResolvedValue([
+    { ...switches, enabled: true }, { ...olt, enabled: true },
+  ]);
   await loadBrandAssets([
   'chassis-mikrotik-ccr2004', 'chassis-mikrotik-crs317',
   'chassis-mikrotik-rb5009-k79', 'chassis-cisco-c9300-48p-nm8x',
+  'chassis-huawei-ma5800-x2',
 ], nodeFetch, new Set(['chassis-mikrotik-rb5009-k79']));
 });
 
@@ -36,6 +40,37 @@ const base: DeviceDef = {
 };
 
 describe('rack3d Blender chassis envelope', () => {
+  it('resolves the port-unverified MA5800-X2 to its verified curated envelope', () => {
+    const pack = {
+      id: 'olt:huawei-ma5800-x2', name: 'Huawei SmartAX MA5800-X2',
+      category: 'fiber', description: '', builtin: true, vendor: 'Huawei',
+      physical: { ru: 2, form_factor: 'olt-chassis-2u' },
+    } satisfies CatalogEntry;
+    const resolved = resolveDeviceType('vrp', 'olt', [], pack);
+    expect(resolved.slug).toBe('huawei-ma5800-x2');
+    expect(resolved.chassisMm).toEqual({ widthMm: 442, depthMm: 268.7 });
+    expect(resolved.front.portZones).toEqual([]);
+    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-huawei-ma5800-x2');
+  });
+
+  it('uses the full MA5800-X2 visual without inventing cable anchors', () => {
+    const built = build({
+      ...base, id: 'ma5800-x2', h: 2, kind: 'olt', brand: 'Huawei',
+      model: 'SmartAX MA5800-X2', chassisAsset: 'chassis-huawei-ma5800-x2',
+      bodyWidthM: 0.442, bodyDepthM: 0.2687, ports: 0,
+    });
+    try {
+      const chassis = built.root.getObjectByName('chassis')!;
+      const size = new THREE.Box3().setFromObject(chassis).getSize(new THREE.Vector3());
+      expect(size.x).toBeCloseTo(0.4826, 3);
+      expect(size.y).toBeCloseTo(0.0881, 4);
+      expect(size.z).toBeCloseTo(0.2687, 4);
+      expect(Object.keys(built.registry.devices['ma5800-x2']!.portRefs)).toHaveLength(0);
+      expect(built.root.getObjectByName('port-hit-instanced')).toBeFalsy();
+      expect(built.root.getObjectByName('front-plate')).toBeFalsy();
+    } finally { disposeScene(built); }
+  });
+
   it('resolves the C9300 pack alias to the corrected 449mm/NM-8X catalog entry', () => {
     const pack = {
       id: 'switches:cisco-c9300-48p-access', name: 'Cisco Catalyst 9300-48P',

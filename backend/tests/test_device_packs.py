@@ -30,7 +30,7 @@ def _isolate_user_pack_state(monkeypatch, tmp_path):
 # (network/devices/packs/<id>/manifest.json is the source of truth; this list
 # just needs to stay in sync so the parametrized test below is meaningful).
 _REAL_PACKS = {
-    "olt": 11,
+    "olt": 12,
     "routers": 13,
     "switches": 16,
     "firewalls": 11,
@@ -47,14 +47,15 @@ def test_real_olt_pack_is_enabled_by_default_and_merges_into_device_types():
     olt = next((p for p in packs if p["id"] == "olt"), None)
     assert olt is not None, "olt pack manifest not discovered"
     assert olt["enabled"] is True
-    assert olt["device_count"] == 11
+    assert olt["device_count"] == 12
 
     devices = dt._load_enabled_pack_devices()
     olt_devices = [d for d in devices if d.id.startswith("olt:")]
-    assert len(olt_devices) == 11
+    assert len(olt_devices) == 12
     ids = {d.id for d in olt_devices}
     assert ids == {
         "olt:huawei-ma5800-x7-chassis",
+        "olt:huawei-ma5800-x2",
         "olt:zte-c320-pizzabox",
         "olt:nokia-isam-fx-olt",
         "olt:vsol-v5600x7",
@@ -73,6 +74,36 @@ def test_real_olt_pack_is_enabled_by_default_and_merges_into_device_types():
     assert huawei.power_watts_idle == 1200
     assert huawei.power_watts_max == 3000
     assert huawei.snmp_oids == dt._IF_MIB_OIDS
+
+    x2 = next(d for d in olt_devices if d.id == "olt:huawei-ma5800-x2")
+    assert x2.ports is None  # fitted cards/port layout are UNVERIFIED
+    assert x2.physical == {
+        "ru": 2,
+        "form_factor": "olt-chassis-2u",
+        "width_mm": 442,
+        "depth_mm": 268.7,
+        "height_mm": 88.1,
+        "width_with_iec_ears_mm": 482.6,
+        "width_with_etsi_ears_mm": 535,
+        "weight_g_max": 9400,
+        "rack_ears": "IEC 482.6mm / ETSI 535mm optional",
+    }
+
+
+def test_ma5800_x2_uses_only_primary_per_field_provenance():
+    source = json.loads((dt._PACKS_DIR / "olt" / "devices" / "olt.json").read_text(encoding="utf-8"))
+    x2 = next(item for item in source["devices"] if item["id"] == "huawei-ma5800-x2")
+    fields = x2["field_provenance"]
+    assert set(item["status"] for item in fields.values()) <= {"V", "V(2nd)", "UNVERIFIED"}
+    assert {item["source"] for item in fields.values()} == {
+        "https://e.huawei.com/en/products/optical-access/ma5800"
+    }
+    assert fields["card_layout"]["status"] == "UNVERIFIED"
+    assert fields["leds"]["status"] == "UNVERIFIED"
+    manifest = next(pack for pack in dt.list_packs() if pack["id"] == "olt")
+    assert manifest["assets"]["chassis-huawei-ma5800-x2"]["body"] == (
+        "/3d/brands/huawei/ma5800-x2.glb"
+    )
 
 
 def test_rb5009_pack_has_nine_network_ports_and_k79_mount():

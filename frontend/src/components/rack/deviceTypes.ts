@@ -1382,6 +1382,27 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#E60012', chassis: '#17171A', label: 'Hitachi Vantara', badge: 'stripe' },
   },
 
+  // ── Huawei SmartAX MA5800-X2 (compact OLT chassis) ─────────────
+  {
+    slug: 'huawei-ma5800-x2',
+    manufacturer: 'Huawei',
+    model: 'SmartAX MA5800-X2',
+    uHeight: 2,
+    // V: Huawei labels the body dimensions W x D x H as
+    // 442 x 268.7 x 88.1mm, explicitly excluding mounting ears.
+    chassisMm: { widthMm: 442, depthMm: 268.7 },
+    front: {
+      // Slot identities/counts are V, but card selection, port population,
+      // X-Y layout and LEDs are UNVERIFIED. The full Blender visual therefore
+      // uses generic blank blades and exposes no invented cable anchors.
+      portZones: [],
+      leds: [],
+    },
+    rear: { blocks: [] },
+    // Brand colours/art are UNVERIFIED; keep a neutral authored chassis.
+    brand: { accent: '#6F7478', chassis: '#5F6468', label: 'Huawei', badge: 'stripe' },
+  },
+
   // ── VSOL V5600X7 (OLT chassis) ──────────────────────────────────────────
   {
     slug: 'vsol-v5600x7',
@@ -4163,7 +4184,7 @@ export function resolveDeviceType(
   ifaces?: Interface[],
   packDeviceType?: CatalogEntry | null,
 ): DeviceType {
-  if (packDeviceType?.ports?.length) {
+  if (packDeviceType) {
     const built = buildFromPack(packDeviceType, kind);
     if (built) return built;
   }

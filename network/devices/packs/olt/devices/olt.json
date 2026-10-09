@@ -39,6 +39,60 @@
       "datasheet_note": "MA5800-X7: chassis OLT carrier; combo GPON+XGS-PON; uplink 10/100G; DC-48V."
     },
     {
+      "id": "huawei-ma5800-x2",
+      "display_name": "Huawei SmartAX MA5800-X2 (Compact OLT Chassis)",
+      "vendor": "Huawei",
+      "vendor_options": ["Huawei"],
+      "kind": "olt",
+      "subcategory": "olt-chassis-compact",
+      "tags": ["ftth", "gpon", "xgs-pon", "huawei", "ma5800", "x2", "2u"],
+      "icon": { "name": "olt-chassis", "emoji": "🏢" },
+      "nos": ["vrp", "forgeos"],
+      "default_mode": "sim",
+      "emulation": { "available": false, "image": null, "ram_mb": null },
+      "slots": {
+        "control": [3, 4],
+        "service_or_uplink": [1, 2],
+        "power": [0],
+        "universal_interface_board": false
+      },
+      "capacity": {
+        "gpon_family_ports_max": 32,
+        "ge_fe_ports_max": 96,
+        "ge_10ge_ports_max": 16
+      },
+      "power": {
+        "typical_w": null,
+        "max_w": null,
+        "max_current_a": { "dc": 20, "ac": 8 },
+        "psu": "power board slot 0, DC -48/-60V or AC 110/220V",
+        "feed": "DC-48V-or-AC"
+      },
+      "physical": {
+        "ru": 2,
+        "form_factor": "olt-chassis-2u",
+        "width_mm": 442,
+        "depth_mm": 268.7,
+        "height_mm": 88.1,
+        "width_with_iec_ears_mm": 482.6,
+        "width_with_etsi_ears_mm": 535,
+        "weight_g_max": 9400,
+        "rack_ears": "IEC 482.6mm / ETSI 535mm optional"
+      },
+      "field_provenance": {
+        "dimensions": { "status": "V", "source": "https://e.huawei.com/en/products/optical-access/ma5800" },
+        "rack_ears": { "status": "V", "source": "https://e.huawei.com/en/products/optical-access/ma5800" },
+        "weight": { "status": "V", "source": "https://e.huawei.com/en/products/optical-access/ma5800" },
+        "slot_identities": { "status": "V", "source": "https://e.huawei.com/en/products/optical-access/ma5800" },
+        "capacity": { "status": "V", "source": "https://e.huawei.com/en/products/optical-access/ma5800" },
+        "input_current_voltage": { "status": "V", "source": "https://e.huawei.com/en/products/optical-access/ma5800" },
+        "card_layout": { "status": "UNVERIFIED", "source": "https://e.huawei.com/en/products/optical-access/ma5800" },
+        "leds": { "status": "UNVERIFIED", "source": "https://e.huawei.com/en/products/optical-access/ma5800" },
+        "wattage": { "status": "UNVERIFIED", "source": "https://e.huawei.com/en/products/optical-access/ma5800" }
+      },
+      "datasheet_note": "MA5800-X2: 2 service/uplink slots, 2 control slots and 1 power slot; up to 32 PON ports. Card layout, LEDs and wattage are UNVERIFIED, so no fixed port inventory is asserted (e.huawei.com MA5800 series page, V for stated fields)."
+    },
+    {
       "id": "zte-c320-pizzabox",
       "display_name": "ZTE ZXA10 C320 (OLT Pizzabox GPON)",
       "vendor": "ZTE",

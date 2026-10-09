@@ -1162,28 +1162,30 @@ export function buildScene(opts: BuildOptions): BuiltScene {
           });
         }
       }
-      const proxyMat = track(new THREE.MeshBasicMaterial({
-        transparent: true, opacity: 0, depthWrite: false,
-      }));
       const proxyCount = Math.min(def.ports, anchors.length);
-      const proxies = new THREE.InstancedMesh(
-        track(new THREE.BoxGeometry(1, 1, 1)), proxyMat, proxyCount,
-      );
-      proxies.name = 'port-hit-instanced';
-      const proxyMatrix = new THREE.Matrix4();
-      for (let i = 0; i < proxyCount; i++) {
-        const anchor = anchors[i]!;
-        proxyMatrix.compose(
-          new THREE.Vector3(anchor.x, anchor.y, faceZ + 0.003),
-          new THREE.Quaternion(), new THREE.Vector3(anchor.w, anchor.h, 0.002),
+      if (proxyCount > 0) {
+        const proxyMat = track(new THREE.MeshBasicMaterial({
+          transparent: true, opacity: 0, depthWrite: false,
+        }));
+        const proxies = new THREE.InstancedMesh(
+          track(new THREE.BoxGeometry(1, 1, 1)), proxyMat, proxyCount,
         );
-        proxies.setMatrixAt(i, proxyMatrix);
-        portRefs[i] = new THREE.Vector3(anchor.x, anchor.y, faceZ + 0.01);
+        proxies.name = 'port-hit-instanced';
+        const proxyMatrix = new THREE.Matrix4();
+        for (let i = 0; i < proxyCount; i++) {
+          const anchor = anchors[i]!;
+          proxyMatrix.compose(
+            new THREE.Vector3(anchor.x, anchor.y, faceZ + 0.003),
+            new THREE.Quaternion(), new THREE.Vector3(anchor.w, anchor.h, 0.002),
+          );
+          proxies.setMatrixAt(i, proxyMatrix);
+          portRefs[i] = new THREE.Vector3(anchor.x, anchor.y, faceZ + 0.01);
+        }
+        proxies.instanceMatrix.needsUpdate = true;
+        proxies.userData.portMap = anchors.slice(0, proxyCount)
+          .map((_, port) => ({ dev: def.id, port }));
+        g.add(proxies);
       }
-      proxies.instanceMatrix.needsUpdate = true;
-      proxies.userData.portMap = anchors.slice(0, proxyCount)
-        .map((_, port) => ({ dev: def.id, port }));
-      g.add(proxies);
       g.position.y = devY;
       registry.devices[def.id] = { def, group: g, rackKey, portRefs, faceZ };
       return g;

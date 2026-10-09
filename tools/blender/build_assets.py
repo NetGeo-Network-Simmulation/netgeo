@@ -44,7 +44,9 @@ import math
 import sys
 from mathutils import Vector
 
-OUT_DIR = os.path.normpath(os.path.join(os.path.dirname(bpy.data.filepath or __file__), '..', '..', 'frontend', 'public', '3d'))
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.realpath(__file__)), '..', '..'))
+OUT_DIR = os.path.join(PROJECT_ROOT, 'frontend', 'public', '3d')
+QA_DIR = os.path.join(PROJECT_ROOT, '.qa')
 
 
 def clear_scene():
@@ -667,6 +669,78 @@ def build_chassis_mikrotik_crs328():
     )
 
 
+def render_device_preview(filename, camera_y):
+    """Render a local QA view of the current device scene."""
+    scene = bpy.context.scene
+    scene.render.engine = 'BLENDER_WORKBENCH'
+    scene.display.shading.light = 'STUDIO'
+    scene.display.shading.studio_light = 'paint.sl'
+    scene.display.shading.show_shadows = True
+    scene.display.shading.show_cavity = True
+    scene.display.shading.cavity_type = 'WORLD'
+    scene.render.resolution_x, scene.render.resolution_y = 1400, 700
+    scene.render.resolution_percentage = 100
+    scene.world.color = (0.025, 0.025, 0.025)
+    bpy.ops.object.camera_add(location=(0.46, camera_y, 0.25))
+    camera = bpy.context.object
+    camera.name = 'qa-camera'
+    camera.rotation_euler = (Vector((0, 0, 0)) - camera.location).to_track_quat('-Z', 'Y').to_euler()
+    camera.data.type = 'ORTHO'
+    camera.data.ortho_scale = 0.58
+    scene.camera = camera
+    os.makedirs(QA_DIR, exist_ok=True)
+    scene.render.filepath = os.path.join(QA_DIR, filename)
+    bpy.ops.render.render(write_still=True)
+    bpy.data.objects.remove(camera, do_unlink=True)
+
+
+def build_huawei_ma5800_x2():
+    """SmartAX MA5800-X2 from Huawei's labeled series specification.
+
+    Primary source: https://e.huawei.com/en/products/optical-access/ma5800
+    verifies a 442(W) x 268.7(D) x 88.1(H)mm body excluding ears, plus
+    482.6mm IEC ear width. It verifies five slot identities (power 0,
+    service/uplink 1-2, control 3-4), but not fitted cards, port positions or
+    LEDs. The front therefore uses five blank generic blades: no logo, text,
+    port, LED, photo, CAD or texture is copied or invented.
+    """
+    clear_scene()
+    w, d, h = 0.442, 0.2687, 0.0881
+    front_y, rear_y = -d / 2 + 0.0015, d / 2 - 0.001
+    steel = (0.34, 0.36, 0.37)
+    panel = (0.12, 0.13, 0.14)
+    blade = (0.24, 0.26, 0.27)
+
+    # Panels stay inside the verified body envelope; every front cue reaches
+    # the front plane instead of being occluded by the shell.
+    painted_box('ma5800-x2-shell', (w, d - 0.004, h), (0, 0, 0),
+                'ma5800-x2-steel', steel, 0.45)
+    painted_box('ma5800-x2-front-panel', (w, 0.001, h), (0, front_y, 0),
+                'ma5800-x2-panel', panel, 0.32)
+    painted_box('ma5800-x2-rear-panel', (w, 0.002, h), (0, rear_y, 0),
+                'ma5800-x2-panel', panel, 0.32)
+
+    ear_w = (0.4826 - w) / 2
+    for sign, side in ((-1, 'left'), (1, 'right')):
+        painted_box(f'ma5800-x2-{side}-iec-ear', (ear_w, 0.003, h),
+                    (sign * (w / 2 + ear_w / 2), -d / 2 + 0.0015, 0),
+                    'ma5800-x2-steel', steel, 0.45)
+
+    margin, gap = 0.015, 0.004
+    blade_w = (w - 2 * margin - 4 * gap) / 5
+    for index in range(5):
+        x = -w / 2 + margin + blade_w / 2 + index * (blade_w + gap)
+        painted_box(f'ma5800-x2-generic-slot-{index}',
+                    (blade_w, 0.001, h - 0.018), (x, -d / 2 + 0.0005, 0),
+                    'ma5800-x2-generic-blades', blade, 0.38)
+
+    compact_scene_by_material('ma5800-x2')
+    export_visual_glb('brands/huawei/ma5800-x2.glb')
+    if '--preview-ma5800-x2' in sys.argv:
+        render_device_preview('ma5800-x2-front.png', -0.65)
+        render_device_preview('ma5800-x2-rear.png', 0.65)
+
+
 def build_cisco_c9300_48p_nm8x():
     """Catalyst C9300-48P + C9300-NM-8X, authored from primary specs.
 
@@ -930,6 +1004,7 @@ if __name__ == '__main__':
     if '--preview-rb5009' in sys.argv:
         render_rb5009_preview()
     build_cisco_c9300_48p_nm8x()
+    build_huawei_ma5800_x2()
     build_rj11_cage()
     build_cabinet_outdoor()
     build_monopole()
