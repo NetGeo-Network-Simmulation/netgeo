@@ -13,7 +13,18 @@ from __future__ import annotations
 import json
 
 import pytest
+
 from app.api import device_types as dt
+
+
+@pytest.fixture(autouse=True)
+def _isolate_user_pack_state(monkeypatch, tmp_path):
+    """Never touch ~/.config/netgeo/device-packs or the bundled state file."""
+    user = tmp_path / "user-packs"
+    monkeypatch.setattr(dt, "_USER_PACKS_DIR", user)
+    monkeypatch.setattr(dt, "_USER_PACKS_STATE_FILE", user / "enabled.json")
+    monkeypatch.setattr(dt, "_PACKS_STATE_FILE", tmp_path / "packs_enabled.json")
+
 
 # Every real pack under network/devices/packs/ and its expected device_count
 # (network/devices/packs/<id>/manifest.json is the source of truth; this list
@@ -116,6 +127,20 @@ async def test_pack_device_type_carries_vendor_ports_physical(client):
     assert all("type" in p and "count" in p for p in sw["ports"])
 
 
+async def test_bundled_switches_pack_exposes_c9300_provenance_and_rights_note(client):
+    from pathlib import Path
+
+    builder = (Path(__file__).resolve().parents[2] / "scripts/build_c9300_pack.py").read_text(encoding="utf-8")
+    packs = {p["id"]: p for p in (await client.get("/api/device-packs")).json()}
+    switches = packs["switches"]
+    cisco = [p for p in switches["provenance"] if p["source"].startswith("https://www.cisco.com/")]
+    assert len(cisco) == 6
+    assert all(p["scope"] == "cisco-c9300-48p-access" and p["source"] in builder for p in cisco)
+    assert "does not claim ownership of or relicense these names or facts" in switches["rights_note"]
+    assert f'"rights_note": "{switches["rights_note"]}"' in builder
+    assert packs["routers"]["rights_note"] is None
+
+
 async def test_node_created_with_device_type_id_round_trips_via_api(client):
     """N4: POST /nodes with device_type_id (the device-library create path,
     frontend/src/lib/mapDeploy.ts deployAt()) stores and returns it, and it
@@ -195,6 +220,30 @@ async def test_disable_then_enable_routers_pack_via_api(client, monkeypatch, tmp
     resp = await client.get("/api/device-types")
     ids = {d["id"] for d in resp.json()}
     assert "routers:cisco-asr9006-core" in ids
+
+
+def test_save_pack_overrides_replaces_closed_tempfile_without_residue(tmp_path):
+    state_file = tmp_path / "enabled.json"
+
+    dt._save_pack_overrides({"demo": True}, state_file)
+
+    assert json.loads(state_file.read_text(encoding="utf-8")) == {"overrides": {"demo": True}}
+    assert list(tmp_path.glob(".enabled.json.*.tmp")) == []
+
+
+def test_save_pack_overrides_cleans_temp_when_replace_fails(monkeypatch, tmp_path):
+    state_file = tmp_path / "enabled.json"
+    state_file.write_text('{"overrides": {"demo": false}}\n', encoding="utf-8")
+
+    def fail_replace(_temporary, _target):
+        raise PermissionError("replace failed")
+
+    monkeypatch.setattr(dt.Path, "replace", fail_replace)
+    with pytest.raises(PermissionError, match="replace failed"):
+        dt._save_pack_overrides({"demo": True}, state_file)
+
+    assert json.loads(state_file.read_text(encoding="utf-8")) == {"overrides": {"demo": False}}
+    assert list(tmp_path.glob(".enabled.json.*.tmp")) == []
 
 
 def test_readonly_bundled_pack_override_uses_user_state(monkeypatch, tmp_path):

@@ -199,14 +199,16 @@ def _save_pack_overrides(overrides: dict[str, bool], path: Path | None = None) -
     with _PACKS_LOCK:
         path = path or _USER_PACKS_STATE_FILE
         path.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", prefix=f".{path.name}.",
-                                         suffix=".tmp", dir=path.parent, delete=False) as output:
-            temporary = Path(output.name)
-            try:
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", prefix=f".{path.name}.",
+                                             suffix=".tmp", dir=path.parent, delete=False) as output:
+                temporary = Path(output.name)
                 output.write(json.dumps({"overrides": overrides}, indent=2) + "\n")
                 output.flush()
-                temporary.replace(path)
-            finally:
+            temporary.replace(path)
+        finally:
+            if temporary is not None:
                 temporary.unlink(missing_ok=True)
 
 
@@ -299,6 +301,7 @@ class DevicePack(BaseModel):
     dependencies: list[str] = []
     provenance: list[dict] = []
     licenses: list[dict] = []
+    rights_note: str | None = None
     assets: dict[str, dict] = {}
     removable: bool = False
 
