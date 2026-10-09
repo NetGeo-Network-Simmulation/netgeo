@@ -56,6 +56,10 @@ jobs:
         working-directory: backend
         run: ruff check .
 
+      - name: Lint packaging (ruff)
+        if: steps.changed.outputs.run == 'true'
+        run: ruff check packaging
+
       - name: Test (pytest)
         if: steps.changed.outputs.run == 'true'
         working-directory: backend

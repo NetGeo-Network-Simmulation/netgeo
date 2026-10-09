@@ -203,7 +203,7 @@ class _FrontendOnlyHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self) -> None:
         path = urlsplit(self.path).path
-        if path == "/api" or path.startswith("/api/") or path.startswith("/ws"):
+        if path == "/api" or path.startswith(("/api/", "/ws")):
             self.send_error(404)
             return
         target = Path(self.directory) / path.lstrip("/")
@@ -634,7 +634,7 @@ class _WindowBridge:
                 from gi.repository import GLib
 
                 GLib.idle_add(fn)
-        except Exception:
+        except Exception:  # noqa: BLE001, S110
             pass  # ponytail: marshal failed to schedule (e.g. `gi` missing —
             # never bundled, so the GTK branch is only ever reachable on a
             # source run with system GTK installed) — skip the op, never run
@@ -838,6 +838,7 @@ def _button_layout() -> dict:
             capture_output=True,
             text=True,
             timeout=2,
+            check=False,
             env=_system_subprocess_env(),
         )
     except (OSError, subprocess.SubprocessError):
@@ -951,7 +952,7 @@ def _try_webview(url: str, control_path: Path | None = None) -> bool:
         from gi.repository import GLib
 
         GLib.set_prgname("netgeo")
-    except Exception:
+    except Exception:  # noqa: BLE001, S110
         pass  # ponytail: cosmetic only (taskbar grouping) — never fatal
 
     icon_path = ICONS_DIR / "netgeo-256.png"
@@ -1037,11 +1038,11 @@ def _try_webview(url: str, control_path: Path | None = None) -> bool:
         # marshaling needed for the evaluate_js() call itself).
         window.events.maximized += lambda: window.evaluate_js("window.dispatchEvent(new Event('netgeo:maximize'))")
         window.events.restored += lambda: window.evaluate_js("window.dispatchEvent(new Event('netgeo:restore'))")
-    except Exception:
+    except Exception:  # noqa: BLE001, S110
         pass  # ponytail: best-effort corner-rounding sync only, never fatal
     try:
         webview.start(icon=str(icon_path) if icon_path.is_file() else None)
-    except Exception as exc:  # webview.errors.WebViewException when GTK/Qt missing
+    except Exception as exc:  # noqa: BLE001 - webview.errors.WebViewException when GTK/Qt missing; last-resort fallback to browser
         print(_webview_unavailable(exc), file=sys.stderr)
         return False
     return True
@@ -1071,7 +1072,7 @@ def _run_webview_in_subprocess(url: str, control_path: Path | None = None) -> bo
     if control_path is not None:
         child_args.extend(["--control-file", str(control_path)])
     try:
-        result = subprocess.run(_relaunch_argv() + child_args)
+        result = subprocess.run(_relaunch_argv() + child_args, check=False)
     except OSError as exc:
         print(_webview_unavailable(exc), file=sys.stderr)
         return False
