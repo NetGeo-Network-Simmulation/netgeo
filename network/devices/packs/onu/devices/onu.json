@@ -73,6 +73,33 @@
         "tx_power_dbm": 2.0,
         "pon_class": "GPON Class B+/C+"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://e.huawei.com/en/products/optical-terminal/optixstar-eg8145x6-10",
+          "note": "Desktop ONT (0 RU); the official page lists the regional variant EG8145X6-10."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-terminal/optixstar-eg8145x6-10",
+          "note": "GPON uplink and 4 x GE match source (V); pack omits the POTS and USB ports; pack wlan speed 1774 Mbps is not published by vendor; variant EG8145X6-10."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-terminal/optixstar-eg8145x6-10",
+          "note": "pack value 10 W is not confirmed: typical power is not published by vendor (source gives 6 W static, V)."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://e.huawei.com/en/products/optical-terminal/optixstar-eg8145x6-10",
+          "note": "18 W maximum."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://e.huawei.com/en/products/optical-terminal/optixstar-eg8145x6-10",
+          "note": "AC adapter 100-240 V, 50/60 Hz; system supply 11-14 V DC 1.5 A."
+        }
+      },
       "datasheet_note": "ONT HGU residential populer; AX Wi-Fi 6; 4x GE LAN."
     },
     {

@@ -209,6 +209,33 @@
         "ru": 1,
         "form_factor": "1U-rackmount"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/CCR2004-1G-12S2XS_250452.pdf",
+          "note": "Brochure: 443 x 224 x 44 mm; 1U derived from the 44 mm height, rackmount bracket included."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/CCR2004-1G-12S2XS_250452.pdf",
+          "note": "pack value qsfp28-{n} conflicts with source SFP28 cages, not QSFP28 (V): https://mikrotik.com/product/ccr2004_1g_12s_2xs; counts and speeds (1 x GbE, 12 x SFP+, 2 x 25G) match; awaiting data decision."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/CCR2004-1G-12S2XS_250452.pdf",
+          "note": "pack value 45 W is not confirmed: typical power is not published by vendor (31 W is the figure without add-ons)."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/CCR2004-1G-12S2XS_250452.pdf",
+          "note": "pack value 60 W conflicts with source 49 W (V, brochure): https://cdn.mikrotik.com/web-assets/product_files/CCR2004-1G-12S2XS_250452.pdf; the product page states 60 W: https://mikrotik.com/product/ccr2004_1g_12s_2xs; awaiting data decision."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/ccr2004_1g_12s_2xs",
+          "note": "2 AC inputs 100-240 V, dual redundant supply per product text."
+        }
+      },
       "datasheet_note": "CCR2004: ISP budget edge; full table butuh RAM cukup (RouterOSv7)."
     },
     {
@@ -236,6 +263,28 @@
       ],
       "power": { "max_w": 25, "feed": "DC/PoE" },
       "physical": { "ru": 1, "form_factor": "K-79 1U adapter; device body 220x125x22mm" },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/rb5009ug_s_in",
+          "note": "Desktop natively (0 RU); 1U only via the K-79 rack adapter (up to four units per 1U), as the pack form_factor states."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/rb5009ug_s_in",
+          "note": "7 x 1G RJ-45, 1 x 2.5G RJ-45, 1 x SFP+ 10G; the source does not state which port number is the 2.5G one; pack omits the USB 3.0 type A port."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/rb5009ug_s_in",
+          "note": "25 W maximum, 14 W without add-ons."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/rb5009ug_s_in",
+          "note": "DC jack or 2-pin terminal 24-57 V, or PoE-in 802.3af/at 24-57 V; one active supply, no redundant PSU."
+        }
+      },
       "datasheet_note": "RB5009 body 220x125x22mm, 7x1G + 1x2.5G + 1xSFP+ and USB-A: https://mikrotik.com/product/rb5009ug_s_in (V). K-79 supports up to four units in 1U: https://mikrotik.com/product/rb5009_mount and https://cdn.mikrotik.com/web-assets/product_files/K79_230513.pdf (V). Bracket thickness, holes and port pitch are proportional visual art, not measured dimensions."
     },
     {

@@ -68,6 +68,33 @@
         "ru": 0,
         "form_factor": "ceiling-mount"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://techspecs.ui.com/unifi/wifi/u6-pro",
+          "note": "Ceiling/wall-mount access point (0 RU)."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://techspecs.ui.com/unifi/wifi/u6-pro",
+          "note": "1 x GbE RJ-45 (PoE-in); 2.4 GHz 2x2 at 573.5 Mbps and 5 GHz 4x4 at 4.8 Gbps."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://techspecs.ui.com/unifi/wifi/u6-pro",
+          "note": "pack value 9 W is not confirmed: typical power is not published by vendor."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://techspecs.ui.com/unifi/wifi/u6-pro",
+          "note": "13 W maximum."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://techspecs.ui.com/unifi/wifi/u6-pro",
+          "note": "PoE, 44-57 V DC."
+        }
+      },
       "datasheet_note": "U6 Pro: 2x2 2.4G + 4x4 5G Wi-Fi 6; uplink GbE PoE."
     },
     {
@@ -218,6 +245,33 @@
         "ru": 0,
         "form_factor": "ceiling-mount"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://techspecs.ui.com/unifi/wifi/u7-pro",
+          "note": "Ceiling/wall-mount access point (0 RU)."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://techspecs.ui.com/unifi/wifi/u7-pro",
+          "note": "pack value eth0 type sfp conflicts with source 1 x 1/2.5 GbE RJ-45 (V): https://techspecs.ui.com/unifi/wifi/u7-pro; radios 688 / 4300 / 5800 Mbps match; awaiting data decision."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://techspecs.ui.com/unifi/wifi/u7-pro",
+          "note": "pack value 16 W is not confirmed: typical power is not published by vendor."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://techspecs.ui.com/unifi/wifi/u7-pro",
+          "note": "pack value 22 W conflicts with source 21 W (V): https://techspecs.ui.com/unifi/wifi/u7-pro; awaiting data decision."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://techspecs.ui.com/unifi/wifi/u7-pro",
+          "note": "PoE+, 44-57 V DC."
+        }
+      },
       "datasheet_note": "U7 Pro: tri-band Wi-Fi 7, 6GHz 320MHz + MLO; uplink 2.5GbE PoE+."
     },
     {
@@ -283,6 +337,33 @@
       "physical": {
         "ru": 0,
         "form_factor": "ceiling-mount"
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf",
+          "note": "Ceiling-mount access point, 228 x 48 mm (0 RU)."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf",
+          "note": "pack value 1 Ethernet port conflicts with source 2 x Gigabit Ethernet (V; ether1 PoE-in, ether2 passive PoE-out): https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf; pack radio speeds 574 / 1200 Mbps are not published by vendor; awaiting data decision."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf",
+          "note": "pack value 7 W is not confirmed: typical power is not published by vendor."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf",
+          "note": "pack value 11 W conflicts with source 36 W with PoE-out (V; 11 W applies only without add-ons): https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf; awaiting data decision."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf",
+          "note": "PoE-in 802.3af/at 18-57 V or DC jack; 48 V 0.95 A adapter included."
+        }
       },
       "datasheet_note": "cAP ax: Wi-Fi 6 budget, CAPsMAN-managed; cocok deployment ISP/hotspot."
     },

@@ -124,6 +124,33 @@
         "max_subscribers_estimate": 1024,
         "tx_power_dbm": { "gpon_class_c+": 5.0 }
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V(2nd)",
+          "source": "https://cdn.allnet.de/media/dc/42/fa/1737102841/b140e31953065a853b4a06c82b0d7bd7.pdf",
+          "note": "Third-party copy of the ZTE datasheet: shelf 86.1 mm (H) = 2U; no ZTE-hosted URL was reachable."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://cdn.allnet.de/media/dc/42/fa/1737102841/b140e31953065a853b4a06c82b0d7bd7.pdf",
+          "note": "pack values uplink-100ge x 2 and uplink-10ge x 4 conflict with source 1 x 10GE per switch/control card (2 cards) and no 100GE port (V(2nd)): https://cdn.allnet.de/media/dc/42/fa/1737102841/b140e31953065a853b4a06c82b0d7bd7.pdf; GPON card capacity (2 cards, 8 or 16 ports each) is consistent; awaiting data decision."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://cdn.allnet.de/media/dc/42/fa/1737102841/b140e31953065a853b4a06c82b0d7bd7.pdf",
+          "note": "pack value 150 W is not confirmed: typical power is not published by vendor."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://cdn.allnet.de/media/dc/42/fa/1737102841/b140e31953065a853b4a06c82b0d7bd7.pdf",
+          "note": "pack value 300 W conflicts with source under 180 W for a full GTGH GPON configuration (V(2nd)): https://cdn.allnet.de/media/dc/42/fa/1737102841/b140e31953065a853b4a06c82b0d7bd7.pdf; awaiting data decision."
+        },
+        "psu": {
+          "status": "V(2nd)",
+          "source": "https://cdn.allnet.de/media/dc/42/fa/1737102841/b140e31953065a853b4a06c82b0d7bd7.pdf",
+          "note": "DC -48 to -60 V or AC 100-240 V input, redundant DC input supported."
+        }
+      },
       "datasheet_note": "C320 pizzabox 2-slot; cocok metro/POP kecil; sangat populer di ISP regional. Pack ini memodelkan kartu GTGH/GTGO GPON saja; kartu XG-PON (GTXO) tidak dimodelkan dan XG-PON != XGS-PON."
     },
     {
