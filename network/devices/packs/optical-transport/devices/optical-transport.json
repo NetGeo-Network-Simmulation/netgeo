@@ -450,6 +450,33 @@
           "metro_dp_16qam": 2300
         }
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://fujitsu.com/ca/en/Images/1FINITY-T310.pdf",
+          "note": "Datasheet: system configuration 1RU blade. The vendor states the 483 mm width is 19 in or 23 in with mounting rails, so it is not a bare body width. Document read from a Wayback snapshot dated 2021-02-28 of the Fujitsu Canada mirror."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://fujitsu.com/ca/en/Images/1FINITY-T310.pdf",
+          "note": "2 x CFP2-ACO coherent network ports (modelled as qsfp, an approximation), 20 x SFP+ client, 1 x 10/100 RJ-45 LMP, 2 x GbE SFP LCN. Left-to-right order is UNVERIFIED and not stored."
+        },
+        "power_typical_w": {
+          "status": "V",
+          "source": "https://fujitsu.com/ca/en/Images/1FINITY-T310.pdf",
+          "note": "224 W typical per the datasheet power table."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://fujitsu.com/ca/en/Images/1FINITY-T310.pdf",
+          "note": "Only the typical figure is stated; pack leaves max_w null."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://fujitsu.com/ca/en/Images/1FINITY-T310.pdf",
+          "note": "-48 VDC nominal (-40 to -57 VDC), dual-feed fixed DC PSU."
+        }
+      },
       "datasheet_note": "1FINITY T310: 20x10G client -> 2x100G/200G network coherent, reach 3000km (DP-QPSK)/2300km (DP-16QAM) SMF-28 ULL, OSNR min 11dB/19dB (fujitsu.com/ca/en datasheet resmi via Wayback 2021-02-28, V, dokumen bertanggal 2018 versi 1.0/R1.2/02.18). Dimensi lebar 483mm EKSPLISIT dinyatakan vendor sbg 'W=19in with mounting rails', bukan body polos -- chassisMm TIDAK diisi di deviceTypes.ts, lihat komentar di sana."
     },
     {
@@ -535,6 +562,33 @@
           "dp_qpsk_100g": 3500,
           "dp_8qam_150g": 1500,
           "dp_16qam_200g": 800
+        }
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.adtran.com/-/media/adva-main-site/resources/data-sheets/pdfs/fsp-3000-cloudconnect.pdf",
+          "note": "SH1R shelf: 800 Gbit/s system in a single 1RU shelf; 430 x 540 mm (540 mm includes the front cover)."
+        },
+        "port_inventory": {
+          "status": "V(2nd)",
+          "source": "https://www.adtran.com/-/media/adva-main-site/resources/data-sheets/pdfs/fsp-3000-cloudconnect.pdf",
+          "note": "Representative software-defined 400G transponder card: 4 x 100GbE/OTU4 QSFP28 client, 2 x 100G/150G/200G DWDM network (pluggable form factor UNVERIFIED, modelled as qsfp), RJ-45 management and serial console (per-shelf count of 1 or 2 UNVERIFIED). Only V(2nd) is claimed because the network-side type is an estimate."
+        },
+        "power_typical_w": {
+          "status": "V",
+          "source": "https://www.adtran.com/-/media/adva-main-site/resources/data-sheets/pdfs/fsp-3000-cloudconnect.pdf",
+          "note": "Typical / maximum power of 380 W / 460 W for the SH1R shelf."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://www.adtran.com/-/media/adva-main-site/resources/data-sheets/pdfs/fsp-3000-cloudconnect.pdf",
+          "note": "Typical / maximum power of 380 W / 460 W for the SH1R shelf."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.adtran.com/-/media/adva-main-site/resources/data-sheets/pdfs/fsp-3000-cloudconnect.pdf",
+          "note": "AC/DC redundant PSU with front-to-rear airflow and redundant plug-in fans."
         }
       },
       "datasheet_note": "FSP 3000 CloudConnect SH1R: 2 slot traffic + 2 slot manajemen, kapasitas hingga 800Gbit/s per shelf (techgardens.com mirror datasheet resmi ADVA 2017, V(2nd), kop surat (c) ADVA Optical Networking verbatim). Dimensi depth 540mm* -- tanda bintang vendor berarti 'with front cover', BUKAN body polos -- lihat komentar chassisMm di deviceTypes.ts. Adtran sudah ada di pack OLT (brand sama, kategori produk beda)."
