@@ -94,7 +94,7 @@ def test_ma5800_x2_uses_only_primary_per_field_provenance():
     source = json.loads((dt._PACKS_DIR / "olt" / "devices" / "olt.json").read_text(encoding="utf-8"))
     x2 = next(item for item in source["devices"] if item["id"] == "huawei-ma5800-x2")
     fields = x2["field_provenance"]
-    assert set(item["status"] for item in fields.values()) <= {"V", "V(2nd)", "UNVERIFIED"}
+    assert {item["status"] for item in fields.values()} <= {"V", "V(2nd)", "UNVERIFIED"}
     assert {item["source"] for item in fields.values()} == {
         "https://e.huawei.com/en/products/optical-access/ma5800"
     }
