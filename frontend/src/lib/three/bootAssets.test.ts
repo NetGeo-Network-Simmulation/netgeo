@@ -177,10 +177,22 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     expect(chassisFamilyForDeviceSlug('cisco-c9300-48p-access')).toBe('chassis-cisco-c9300-48p-nm8x');
     const scene = getVisualChassis('chassis-cisco-c9300-48p-nm8x')!;
     const body = scene.getObjectByName('c9300-48p-chassis')!;
-    const bodySize = new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3());
+    const bodyBox = new THREE.Box3().setFromObject(body);
+    const bodySize = bodyBox.getSize(new THREE.Vector3());
     expect(bodySize.x).toBeCloseTo(0.445, 3);
     expect(bodySize.y).toBeCloseTo(0.044, 3);
-    expect(bodySize.z).toBeCloseTo(0.409, 3);
+    expect(bodySize.z).toBeCloseTo(0.405, 3);
+    let panels: THREE.Object3D | undefined;
+    scene.traverse((obj) => {
+      const material = (obj as THREE.Mesh).material;
+      const materials = Array.isArray(material) ? material : [material];
+      if (materials.some((entry) => entry?.name === 'c9300-face')) panels = obj;
+    });
+    const panelBox = new THREE.Box3().setFromObject(panels!);
+    expect(panelBox.min.z).toBeCloseTo(bodyBox.min.z - 0.002, 4);
+    expect(panelBox.max.z).toBeCloseTo(bodyBox.max.z + 0.002, 4);
+    const chassisSize = bodyBox.clone().union(panelBox).getSize(new THREE.Vector3());
+    expect(chassisSize.z).toBeCloseTo(0.409, 4);
     const fullBox = new THREE.Box3().setFromObject(scene);
     const fullSize = fullBox.getSize(new THREE.Vector3());
     const fullCenter = fullBox.getCenter(new THREE.Vector3());

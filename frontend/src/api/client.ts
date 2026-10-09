@@ -1087,6 +1087,7 @@ export interface DevicePack {
   device_count: number;
   enabled_by_default: boolean;
   source_note: string;
+  rights_note?: string;
   enabled: boolean;
   type?: 'core' | 'vendor' | 'accessory' | 'nos';
   provenance?: { source: string; note?: string }[];

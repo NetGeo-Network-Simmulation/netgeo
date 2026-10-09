@@ -985,6 +985,7 @@ function DevicePacksSection() {
                 </p>
                 {p.provenance?.map((entry, i) => <p key={`source-${i}`} className="text-[11px] text-fg/45">Source: {entry.source}{entry.note ? ` · ${entry.note}` : ''}</p>)}
                 {p.licenses?.map((entry, i) => <p key={`license-${i}`} className="text-[11px] text-fg/45">License: {entry.name}{entry.scope ? ` · ${entry.scope}` : ''}</p>)}
+                {p.rights_note && <p className="text-[11px] text-fg/45">Rights: {p.rights_note}</p>}
               </div>
               {p.removable && <button type="button" disabled={uninstall.isPending} onClick={() => { if (window.confirm(`Uninstall ${p.name}?`)) uninstall.mutate(p.id); }} className="mr-2 rounded-md border border-danger/30 px-2 py-1.5 text-xs text-danger">Uninstall</button>}
               <button

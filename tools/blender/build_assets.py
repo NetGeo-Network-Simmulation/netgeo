@@ -701,8 +701,11 @@ def build_cisco_c9300_48p_nm8x():
     # derived from that 40mm difference; its other offsets remain visual cues.
     # Shift the asymmetric assembly 20mm forward so its full 449mm envelope
     # stays centred on the origin expected by rack3d's anchor alignment.
-    front_y, rear_y = -0.220, 0.180
-    painted_box('c9300-48p-chassis', (0.445, 0.409, 0.044), (0, -0.020, 0),
+    # The 409mm chassis depth includes both 2mm panels. Keep the shell between
+    # them so it cannot occlude their ports while preserving the exact bounds.
+    front_y, rear_y = -0.2235, 0.1835
+    front_surface_y = -0.2245
+    painted_box('c9300-48p-chassis', (0.445, 0.405, 0.044), (0, -0.020, 0),
                 'c9300-black-steel', dark, 0.48)
     painted_box('c9300-front-panel', (0.445, 0.002, 0.044),
                 (0, front_y, 0), 'c9300-face', face, 0.42)
@@ -711,7 +714,7 @@ def build_cisco_c9300_48p_nm8x():
     ear_w = (0.4826 - 0.445) / 2
     for sign, side in ((-1, 'left'), (1, 'right')):
         pierced_k79_plate(f'c9300-{side}-rack-ear', (ear_w, 0.003, 0.044),
-                          (sign * (0.445 / 2 + ear_w / 2), front_y, 0),
+                          (sign * (0.445 / 2 + ear_w / 2), front_surface_y + 0.0015, 0),
                           [(sign * 0.233, z, 0.007, 0.005)
                            for z in (-0.014, 0.014)])
 
@@ -723,32 +726,32 @@ def build_cisco_c9300_48p_nm8x():
             n = row * 24 + col + 1
             x = -0.172 + col * pitch
             painted_box(f'ge-{n}-bezel', (0.0119, 0.0015, 0.0091),
-                        (x, front_y - 0.0018, z), 'port-nickel', metal, 0.52)
+                        (x, front_surface_y + 0.00075, z), 'port-nickel', metal, 0.52)
             painted_box(f'ge-{n}-mouth', (0.0108, 0.001, 0.0078),
-                        (x, front_y - 0.0027, z), 'port-shadow', (0.004, 0.005, 0.006))
+                        (x, front_surface_y + 0.0005, z), 'port-shadow', (0.004, 0.005, 0.006))
             painted_box(f'ge-{n}-contacts', (0.0078, 0.0005, 0.0012),
-                        (x, front_y - 0.0033, z - 0.0023), 'contact-gold', gold, 0.55)
+                        (x, front_surface_y + 0.00025, z - 0.0023), 'contact-gold', gold, 0.55)
 
     # C9300-NM-8X modular card: 8 SFP+ slots, two rows of four.
     painted_box('c9300-nm8x-module', (0.069, 0.0022, 0.036),
-                (0.181, front_y - 0.0015, 0), 'nm8x-panel', (0.10, 0.11, 0.12), 0.5)
+                (0.181, front_surface_y + 0.0011, 0), 'nm8x-panel', (0.10, 0.11, 0.12), 0.5)
     for row, z in enumerate((0.008, -0.008)):
         for col in range(4):
             n = row * 4 + col + 1
             x = 0.158 + col * 0.0152
             painted_box(f'nm8x-sfp-{n}', (0.014, 0.0014, 0.00895),
-                        (x, front_y - 0.003, z), 'port-nickel', metal, 0.52)
+                        (x, front_surface_y + 0.0007, z), 'port-nickel', metal, 0.52)
             painted_box(f'nm8x-sfp-{n}-mouth', (0.0128, 0.0008, 0.0078),
-                        (x, front_y - 0.004, z), 'port-shadow', (0.004, 0.005, 0.006))
+                        (x, front_surface_y + 0.0004, z), 'port-shadow', (0.004, 0.005, 0.006))
 
     # Front service controls. Geometry follows component type/count only.
     painted_box('front-usb-mini-b', (0.007, 0.0014, 0.0045),
-                (-0.207, front_y - 0.002, -0.008), 'usb-blue', blue)
+                (-0.207, front_surface_y + 0.0007, -0.008), 'usb-blue', blue)
     painted_box('front-usb-a', (0.010, 0.0014, 0.0047),
-                (-0.194, front_y - 0.002, -0.008), 'usb-blue', blue)
+                (-0.194, front_surface_y + 0.0007, -0.008), 'usb-blue', blue)
     for i in range(5):
         painted_box(f'front-status-{i}', (0.0018, 0.0008, 0.0018),
-                    (-0.208 + (i % 2) * 0.005, front_y - 0.0027,
+                    (-0.208 + (i % 2) * 0.005, front_surface_y + 0.0004,
                      0.012 - (i // 2) * 0.005), 'led-green', (0.04, 0.55, 0.23))
 
     # Default rear assembly: three generic fan cues, one 715W PSU and blank
