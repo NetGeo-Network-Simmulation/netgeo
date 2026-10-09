@@ -199,6 +199,33 @@
       ],
       "power": { "typical_w": null, "max_w": null, "psu": "dual redundant (AC or DC)", "feed": "AC/DC (dual-option)" },
       "physical": { "ru": 1, "form_factor": "1U-modular-2slot", "service_slots": 2 },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://cdatatec.com/products/expandable-olt-fd1700s/",
+          "note": "Official product page: 1U 19-inch standard box, 440 x 375 x 44 mm."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://cdatatec.com/products/expandable-olt-fd1700s/",
+          "note": "Representative configuration: one 16-port GPON card (8/16/24/32 options) plus 4 x 1G/10G SFP/SFP+ uplinks. Left-to-right order is UNVERIFIED and not stored."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://cdatatec.com/products/expandable-olt-fd1700s/",
+          "note": "Research lists watt figures as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://cdatatec.com/products/expandable-olt-fd1700s/",
+          "note": "Research lists watt figures as UNVERIFIED; pack leaves it null."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://cdatatec.com/products/expandable-olt-fd1700s/",
+          "note": "Dual redundant module, AC 100-240V or DC -40 to -72V."
+        }
+      },
       "datasheet_note": "FD1700S: backplane 400 Gbps, split ratio GPON 1:128 hingga 4.096 ONU total pada konfigurasi maksimum 32xGPON. Konfigurasi representatif di sini pakai 1 kartu 16-port, bukan maksimum 32-port (cdatatec.com, V)."
     },
     {
@@ -242,6 +269,33 @@
       ],
       "power": { "typical_w": null, "max_w": null, "psu": "dual A/B redundant", "feed": "DC (-43.75 to -59.9VDC)" },
       "physical": { "ru": 14, "form_factor": "modular-chassis", "service_slots": 13 },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://digicomm.com/wp-content/uploads/2023/01/V14-V16-OLT_DataSheet.pdf",
+          "note": "Datasheet collateral (reseller-hosted copy of the DZS document) states 14U explicitly in the ordering label."
+        },
+        "port_inventory": {
+          "status": "V(2nd)",
+          "source": "https://digicomm.com/wp-content/uploads/2023/01/V14-V16-OLT_DataSheet.pdf",
+          "note": "16-port GPON card is stated by the datasheet; the 2 x QSFP28 + 4 x SFP28 + 2 x GE uplink split is derived from the aggregate single-central-blade figure and the GE medium is UNVERIFIED, so only V(2nd) is claimed for the whole entry."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://digicomm.com/wp-content/uploads/2023/01/V14-V16-OLT_DataSheet.pdf",
+          "note": "No system watt figure found for the V14/V16; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://digicomm.com/wp-content/uploads/2023/01/V14-V16-OLT_DataSheet.pdf",
+          "note": "No system watt figure found for the V14/V16; pack leaves it null."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://digicomm.com/wp-content/uploads/2023/01/V14-V16-OLT_DataSheet.pdf",
+          "note": "DC only, -43.75 to -59.9 VDC, dual A/B redundant feeds."
+        }
+      },
       "datasheet_note": "Velocity V14: kartu XCelerate System-on-a-Card, mode single-central-blade (1 slot switch pusat + 13 slot subscriber). chassisMm dihilangkan di deviceTypes.ts — label vendor W×H×D tak konsisten matematis dengan 14U (digicomm.com PDF resmi DZS, V)."
     },
     {
@@ -263,6 +317,28 @@
       ],
       "power": { "typical_w": 186, "max_w": null, "psu": "-48VDC redundant", "feed": "DC" },
       "physical": { "ru": 2, "form_factor": "disaggregated-fixed", "service_slots": 0 },
+      "field_provenance": {
+        "port_inventory": {
+          "status": "V",
+          "source": "https://adtran.com/-/media/adtran/resources/data-sheets/pdfs/sdx-6000-series.pdf",
+          "note": "16 x Combo PON, 4 x 100GbE, 4 x 10GbE. Console/mgmt ports are UNVERIFIED and not stored."
+        },
+        "power_typical_w": {
+          "status": "V",
+          "source": "https://adtran.com/-/media/adtran/resources/data-sheets/pdfs/sdx-6000-series.pdf",
+          "note": "186 W is labelled typical power consumption WITHOUT optics at 25 C; do not read it as a with-optics figure."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://adtran.com/-/media/adtran/resources/data-sheets/pdfs/sdx-6000-series.pdf",
+          "note": "No maximum figure in the family overview; pack leaves it null."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://adtran.com/-/media/adtran/resources/data-sheets/pdfs/sdx-6000-series.pdf",
+          "note": "-48 VDC redundant."
+        }
+      },
       "datasheet_note": "SDX 6320: vendor menyatakan ~1.5RU (225x387x66mm); ru dibulatkan ke 2 di sini karena physical.ru feeds directly into DeviceType.uHeight (frontend/src/components/rack/deviceTypes.ts buildFromPack()), yang dipakai sebagai span slot RU bilangan bulat. typical_w 186W berlabel 'without optics @25C', bukan max. Subscriber count klaim marketing 'over 2.000' (adtran.com PDF resmi, V)."
     },
     {
@@ -284,6 +360,33 @@
       ],
       "power": { "typical_w": null, "max_w": null, "psu": "UNVERIFIED (chassis; per-kartu XG801 typ 90W / max 130W)", "feed": "UNVERIFIED (chassis)" },
       "physical": { "ru": 1, "form_factor": "modular-chassis-small", "service_slots": 2 },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://calix.com/products/platform/intelligent-access/systems/axos-e7-2.html",
+          "note": "Product page: chassis scalable from 1RU to 10RU; 1RU is the representative base configuration. Chassis mm dimensions are UNVERIFIED (login-gated) and not stored."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://calix.com/products/platform/intelligent-access/systems/axos-e7-2.html",
+          "note": "Two XG801 cards: 2 x 8 selectable PON ports, 2 x 4 SFP+, 4 uplinks modelled as qsfp although the datasheet says QSFP-DD (approximation). Card data from the XG801 collateral hosted on telecomcauliffe.com."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://calix.com/products/platform/intelligent-access/systems/axos-e7-2.html",
+          "note": "Chassis figure UNVERIFIED; only per-card typical 90 W is stated (not stored)."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://calix.com/products/platform/intelligent-access/systems/axos-e7-2.html",
+          "note": "Chassis figure UNVERIFIED; only per-card max 130 W is stated (not stored)."
+        },
+        "psu": {
+          "status": "UNVERIFIED",
+          "source": "https://calix.com/products/platform/intelligent-access/systems/axos-e7-2.html",
+          "note": "Chassis PSU details are UNVERIFIED in the research."
+        }
+      },
       "datasheet_note": "AXOS E7-2 + XG801: chassis skalabel 1RU-10RU, konfigurasi dasar representatif = 2 slot terisi kartu XG801. Uplink QSFP-DD (100GE/40GE) direpresentasikan type qsfp (approximate, schema tak punya QSFP-DD terpisah). chassisMm dihilangkan di deviceTypes.ts — datasheet chassis lengkap terkunci login (calix.com, V untuk data kartu)."
     },
     {
