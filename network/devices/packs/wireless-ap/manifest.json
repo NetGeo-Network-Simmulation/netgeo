@@ -6,6 +6,7 @@
     "wireless-ap"
   ],
   "device_count": 11,
+  "rights_note": "Product names and trademarks of Araknis Networks, Cambium Networks, Cisco, EnGenius, Grandstream, Hikvision, MikroTik, Peplink, Tenda and Ubiquiti are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
   "enabled_by_default": true,
   "source_note": "Migrated from network/devices/library/wireless-ap.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4. +7 SKU 2026-09-06 (research/3d-device-specs-wireless-ap.md): Grandstream GWN7660, EnGenius ECW230, Araknis AN-520-AP-I, Cambium XV3-8, Hikvision DS-3WAP622E-SI, Peplink AP One AX, Tenda i27."
 }

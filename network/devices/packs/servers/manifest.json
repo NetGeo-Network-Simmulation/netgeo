@@ -6,6 +6,7 @@
     "servers"
   ],
   "device_count": 9,
+  "rights_note": "Product names and trademarks of Dell, Hitachi Vantara, Inspur, Lenovo, Pure Storage, QCT and Wiwynn are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
   "enabled_by_default": true,
   "source_note": "Migrated from network/devices/library/servers.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4."
 }
