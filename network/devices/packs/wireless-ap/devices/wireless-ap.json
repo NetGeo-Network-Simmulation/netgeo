@@ -346,6 +346,28 @@
       },
       "wifi_standard": "Wi-Fi 6 (802.11ax)",
       "radios": "2x2:2 dual-band (2.4GHz + 5GHz), MU-MIMO DL/UL OFDMA",
+      "field_provenance": {
+        "port_inventory": {
+          "status": "V",
+          "source": "https://grandstream.com/hubfs/Product_Documentation/gwn76xx_usermanual.pdf",
+          "note": "User manual Table 14: NET/PoE port and NET port, both 10/100/1000. Reset pinhole and Kensington lock are not data ports."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://grandstream.com/hubfs/Product_Documentation/GWN7660/Datasheet_GWN7660_English.pdf",
+          "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://grandstream.com/hubfs/Product_Documentation/GWN7660/Datasheet_GWN7660_English.pdf",
+          "note": "9 W max per the official datasheet (rev 3.2023.05) cited by the research."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://grandstream.com/hubfs/Product_Documentation/GWN7660/Datasheet_GWN7660_English.pdf",
+          "note": "PoE-powered, 802.3af/802.3at."
+        }
+      },
       "datasheet_note": "GWN7660: 1.77Gbps PHY agregat, 500+ klien konkuren, controller-less embedded web UI ATAU GWN.Cloud (gratis, unlimited AP) ATAU GWN Manager on-prem (hingga 3.000 AP) — 3 mode manajemen (grandstream.com datasheet+manual resmi, V)."
     },
     {
@@ -401,6 +423,28 @@
       },
       "wifi_standard": "Wi-Fi 6 (802.11ax)",
       "radios": "4x4:4 dual-band (2.4GHz + 5GHz), PHY hingga 4.8Gbps agregat (angka agregat marketing — bukan throughput riil)",
+      "field_provenance": {
+        "port_inventory": {
+          "status": "V",
+          "source": "https://engeniustech.com/wp-content/uploads/2024/01/ECW230-Datasheet.pdf",
+          "note": "Single 2.5GE PoE+ port; DC jack and reset button are not data ports."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://engeniustech.com/wp-content/uploads/2024/01/ECW230-Datasheet.pdf",
+          "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://engeniustech.com/wp-content/uploads/2024/01/ECW230-Datasheet.pdf",
+          "note": "The datasheet does not state a consumption figure; pack leaves max_w null."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://engeniustech.com/wp-content/uploads/2024/01/ECW230-Datasheet.pdf",
+          "note": "PoE 802.3at input, or 12 VDC / 2 A adapter via the DC jack."
+        }
+      },
       "datasheet_note": "ECW230: EnGenius Cloud management, tier Basic gratis tanpa lisensi per-AP, tier Pro US$50/tahun/perangkat; antena internal omni-directional 4x 2.4GHz + 4x 5GHz 6dBi (engeniustech.com PDF resmi, V)."
     },
     {
@@ -463,6 +507,28 @@
       },
       "wifi_standard": "Wi-Fi 6 (802.11ax)",
       "radios": "2x2 SU/MU-MIMO dual-band; measured throughput 2.4GHz 425Mbps / 5GHz 1700Mbps (angka 'measured' bukan PHY teoretis)",
+      "field_provenance": {
+        "port_inventory": {
+          "status": "V",
+          "source": "https://snapav.com/wcsstore/ExtendedSitesCatalogAssetStore/attachments/documents/Networking/Cutsheets/AN-520-AP-I_Datasheet_Final.pdf",
+          "note": "One 2.5G BASE-T and one 1G BASE-T; the datasheet does not say which RJ45 takes PoE, so the pack's eth0 uplink role is not itemised."
+        },
+        "power_typical_w": {
+          "status": "V",
+          "source": "https://snapav.com/wcsstore/ExtendedSitesCatalogAssetStore/attachments/documents/Networking/Cutsheets/AN-520-AP-I_Datasheet_Final.pdf",
+          "note": "14.45 W with DC 12 V / 3 A at full functionality (datasheet power breakdown)."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://snapav.com/wcsstore/ExtendedSitesCatalogAssetStore/attachments/documents/Networking/Cutsheets/AN-520-AP-I_Datasheet_Final.pdf",
+          "note": "15.28 W with 802.3at PoE+ at full functionality (datasheet power breakdown)."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://snapav.com/wcsstore/ExtendedSitesCatalogAssetStore/attachments/documents/Networking/Cutsheets/AN-520-AP-I_Datasheet_Final.pdf",
+          "note": "PoE 802.3af/at or DC 12 V / 3 A adapter."
+        }
+      },
       "datasheet_note": "AN-520-AP-I: hingga 254 klien/AP, 8 SSID/AP, dikelola via OvrC. Power consumption breakdown per-mode (802.3at full=15.28W, 802.3af dgn radio 2.4GHz 1x1+port kedua mati=12.26W) (snapav.com PDF resmi, V)."
     },
     {
@@ -526,6 +592,28 @@
       },
       "wifi_standard": "Wi-Fi 6 (802.11ax)",
       "radios": "5GHz 8x8 SDR (atau dual 4x4) + 2.4GHz 4x4 + radio scan dedicated 1x1 (tri-radio) + BLE 4.1; PHY 5GHz 4.804Gbps / 2.4GHz 1.147Gbps",
+      "field_provenance": {
+        "port_inventory": {
+          "status": "V",
+          "source": "https://brandcentral.cambiumnetworks.com/m/71fbeee37504d804/original/XV3-8-Wi-Fi-6-Access-Point-Data-Sheet.pdf",
+          "note": "One 802.3bz port (100/1000/2500/5000 Mbps as written in the datasheet) and one 10/100/1000 port; USB 3.0 is not stored."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://brandcentral.cambiumnetworks.com/m/71fbeee37504d804/original/XV3-8-Wi-Fi-6-Access-Point-Data-Sheet.pdf",
+          "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://brandcentral.cambiumnetworks.com/m/71fbeee37504d804/original/XV3-8-Wi-Fi-6-Access-Point-Data-Sheet.pdf",
+          "note": "35 W max with 802.3bt and USB + BLE active."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://brandcentral.cambiumnetworks.com/m/71fbeee37504d804/original/XV3-8-Wi-Fi-6-Access-Point-Data-Sheet.pdf",
+          "note": "PoE 802.3bt (35 W), 802.3at with USB and BLE disabled, or 12 VDC 2.1 mm barrel."
+        }
+      },
       "datasheet_note": "XV3-8: dikelola cnMaestro (cloud/on-prem/standalone AP, gratis termasuk harga unit) atau XMS-Cloud. Mount options: wall, ceiling T-bar dengan locking bracket, ceiling tile plate (brandcentral.cambiumnetworks.com PDF resmi, V)."
     },
     {
@@ -635,6 +723,28 @@
       },
       "wifi_standard": "Wi-Fi 6 (802.11ax)",
       "radios": "4x4 MU-MIMO dual-band; PHY 2.4GHz 1.148Gbps / 5GHz 2.4Gbps, channel width hingga 80MHz",
+      "field_provenance": {
+        "port_inventory": {
+          "status": "V",
+          "source": "https://download.peplink.com/resources/pepwave_ap_one_ax_datasheet.pdf",
+          "note": "Single 2.5 Multigigabit Ethernet port with PoE 802.3at input (injector sold separately) or 12 V DC."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://download.peplink.com/resources/pepwave_ap_one_ax_datasheet.pdf",
+          "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://download.peplink.com/resources/pepwave_ap_one_ax_datasheet.pdf",
+          "note": "23 W as given in the research pack-JSON block for the datasheet-verified SKU; the per-figure line is not itemised."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://download.peplink.com/resources/pepwave_ap_one_ax_datasheet.pdf",
+          "note": "PoE 802.3at via separate injector, or 12 V adapter."
+        }
+      },
       "datasheet_note": "AP One AX: dikelola InControl2 (cloud, disertakan gratis dengan pembelian unit) ATAU Peplink AP Controller (opsi terpisah, bentuk fisik/rackmount TIDAK diverifikasi). 256 klien rekomendasi/radio, 16 SSID/radio (download.peplink.com PDF+manual resmi, V)."
     },
     {
@@ -690,6 +800,28 @@
       },
       "wifi_standard": "Wi-Fi 6 (802.11ax)",
       "radios": "dual-band 2.4GHz/5GHz, 2x antena 4dBi, hingga 256 klien maks/60 direkomendasikan",
+      "field_provenance": {
+        "port_inventory": {
+          "status": "V",
+          "source": "https://static.tenda.com.cn/tdeweb/downloads/eg/i27V1.0_Datasheet.pdf",
+          "note": "One 10/100/1000 Ethernet port with PoE; Reset is a button, not a port."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://static.tenda.com.cn/tdeweb/downloads/eg/i27V1.0_Datasheet.pdf",
+          "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://static.tenda.com.cn/tdeweb/downloads/eg/i27V1.0_Datasheet.pdf",
+          "note": "14.8 W max power consumption."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://static.tenda.com.cn/tdeweb/downloads/eg/i27V1.0_Datasheet.pdf",
+          "note": "PoE 802.3af or 48 V / 0.8 A passive PoE."
+        }
+      },
       "datasheet_note": "i27: dikelola Tenda CloudFi (cloud, gratis) atau AC controller hardware terpisah (static.tenda.com.cn PDF resmi, V)."
     }
   ]
