@@ -66,6 +66,8 @@ const BUILTIN_NOS = [
   { key: 'sros', label: 'Nokia SR-OS', description: 'Service Router OS' },
   { key: 'frr', label: 'FRRouting (FRR)', description: 'Free Range Routing daemon' },
   { key: 'vrp', label: 'Huawei VRP', description: 'Versatile Routing Platform' },
+  { key: 'ovs', label: 'Open vSwitch (OVS)', description: 'Emulated L2 switch' },
+  { key: 'bird', label: 'BIRD', description: 'Emulated routing daemon' },
 ];
 
 export function SettingsPanel() {

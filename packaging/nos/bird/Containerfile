@@ -1,0 +1,13 @@
+# alpine:3.22 pinned by multi-arch index digest (same digest as packaging/nos/ovs;
+# the tag moves, the digest does not).
+FROM docker.io/library/alpine@sha256:5291449c3df73caf6ed85e649dec1b9e818b39a5d8c871e97afc13e9cd5e8fa8
+
+# BIRD 3.1.4 (Alpine 3.22 community, GPL-2.0-or-later; index checked 2026-10-10).
+# Installed once at local build time, never in a running lab. If Alpine supersedes
+# -r0 the build fails loudly; bump the pin and re-review rather than dropping it.
+RUN apk add --no-cache bird=3.1.4-r0
+
+COPY entrypoint.sh /usr/local/bin/netgeo-bird-entrypoint
+RUN chmod 0755 /usr/local/bin/netgeo-bird-entrypoint
+
+ENTRYPOINT ["/usr/local/bin/netgeo-bird-entrypoint"]

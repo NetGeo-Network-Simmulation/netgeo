@@ -14,9 +14,12 @@ from pathlib import Path
 from app.core.config import get_settings
 from app.exceptions.base import Conflict, NotFound, SimulationError
 from app.models import NodeMode, Topology
+from engine.emulation.ip_alloc import segment_plan
+from engine.emulation.kinds import KINDS, is_routing
 from engine.emulation.podman_adaptor import (
     CONTAINER_PREFIX,
     LINK_NETWORK_PREFIX,
+    LocalImageMissing,
     PodmanAdaptor,
     QuotaExceeded,
     socket_reachable,
@@ -46,6 +49,8 @@ class EmulQuotaExceeded(SimulationError):
 
 
 CAPTURE_IO_GRACE_SECONDS = 5
+OVS_UNSUPPORTED = "console/capture not supported for ovs nodes yet"
+BIRD_CAPTURE_UNSUPPORTED = "capture not supported for bird nodes: the capture image is FRR-only"
 
 
 @dataclass
@@ -167,7 +172,7 @@ class EmulLabManager:
         containers = [c for c in client.containers.list(all=True)
                       if c.name.startswith(CONTAINER_PREFIX)
                       and owned(c.labels)
-                      and (c.labels or {}).get("netgeo.kind") == "frr"]
+                      and (c.labels or {}).get("netgeo.kind") in KINDS]
         errors = []
         for network in networks:
             try:
@@ -221,6 +226,11 @@ class EmulLabManager:
         await self._destroy(pid)
         if topo.project.mode != "pure-emul" or any(n.mode != NodeMode.emul for n in topo.nodes):
             raise SimulationError("mixed-mode forwarding unsupported: all lab nodes must be emulated")
+        for n in topo.nodes:
+            if str(n.nos) == "ovs" and str(n.kind) != "switch":
+                raise SimulationError(f"node {n.name!r}: nos=ovs is an L2 switch, kind must be 'switch'")
+            if str(n.nos) == "bird" and str(n.kind) != "router":
+                raise SimulationError(f"node {n.name!r}: nos=bird is a router daemon, kind must be 'router'")
         settings = get_settings()
         adaptor = PodmanAdaptor(
             project_id=pid, lab_id=fingerprint[:16], lease_guard=self._holds_lease,
@@ -237,24 +247,43 @@ class EmulLabManager:
                 nodes.append(node.id)  # also clean a partially created container
                 await adaptor.spawn(Device(name=node.name, node_id=node.id, nos=str(node.nos), mode="emul"))
             ifaces = {i.id: (node, i) for node in topo.nodes for i in node.interfaces}
+            try:
+                plan = self._segment_plan(topo)
+            except ValueError as exc:
+                raise SimulationError(str(exc)) from exc
             for link in topo.links:
                 if link.a_iface not in ifaces or link.b_iface not in ifaces:
                     raise SimulationError(f"emulation link {link.id!r} has an unknown endpoint")
                 a_node, a = ifaces[link.a_iface]
                 b_node, b = ifaces[link.b_iface]
                 links.append(link.id)  # clean a partially created network
+                members = {node_id: ip for (node_id, link_id), ip in plan.items() if link_id == link.id}
                 await adaptor.wire_link(
                     LinkModel(id=link.id, a_iface=a.id, b_iface=b.id),
                     InterfaceModel(id=a.id, node_id=a_node.id, name=a.name),
                     InterfaceModel(id=b.id, node_id=b_node.id, name=b.name),
+                    **({"segment_addresses": members} if members else {}),
                 )
         except QuotaExceeded as exc:
             await self._destroy(pid)
             raise EmulQuotaExceeded(str(exc)) from exc
+        except LocalImageMissing as exc:
+            await self._destroy(pid)
+            raise SimulationError(str(exc)) from exc
         except Exception:
             await self._destroy(pid)
             raise
         return adaptor
+
+    @staticmethod
+    def _segment_plan(topo: Topology) -> dict[tuple[str, str], str]:
+        """Pure function of the topology, so ping can recompute it instead of storing it."""
+        owner = {i.id: n.id for n in topo.nodes for i in n.interfaces}
+        return segment_plan(
+            [n.id for n in topo.nodes if str(n.nos) == "ovs"],
+            [(l.id, owner[l.a_iface], owner[l.b_iface]) for l in topo.links
+             if l.a_iface in owner and l.b_iface in owner],
+        )
 
     @staticmethod
     def _fingerprint(topo: Topology) -> str:
@@ -271,6 +300,10 @@ class EmulLabManager:
 
     async def start_capture(self, topo: Topology, node_id: str, interface_id: str, duration: int = 15) -> str:
         pid = topo.project.id
+        if any(n.id == node_id and str(n.nos) == "ovs" for n in topo.nodes):
+            raise SimulationError(OVS_UNSUPPORTED)
+        if any(n.id == node_id and str(n.nos) == "bird" for n in topo.nodes):
+            raise SimulationError(BIRD_CAPTURE_UNSUPPORTED)
         if sys.platform != "linux":
             raise SimulationError("emulated capture unsupported: rootless Podman requires Linux")
         if not 1 <= duration <= 15:
@@ -369,44 +402,53 @@ class EmulLabManager:
         self._captures.pop(capture_id, None)
 
     async def ping(self, topo: Topology, src_id: str, dst_id: str, link_id: str, count: int) -> dict:
+        """``link_id`` is the destination's link: its direct /29 address, or its
+        address in the shared OVS segment when that link hangs off a switch."""
         pid = topo.project.id
         async with self._lock(pid):
             adaptor = await self._get(topo)
-            dest_ip = await adaptor.link_address(dst_id, link_id)
+            segment_ip = self._segment_plan(topo).get((dst_id, link_id))
+            dest_ip = segment_ip.split("/")[0] if segment_ip else await adaptor.link_address(dst_id, link_id)
             result = await adaptor.ping(src_id, dest_ip, count=count)
             return {**result, "src": src_id, "dst": dst_id, "path": "emulation"}
 
     async def push_config(self, topo: Topology, node_id: str, content: str, fmt: str) -> dict:
         async with self._lock(topo.project.id):
-            if not self._is_frr_target(topo, node_id):
-                raise SimulationError("configuration target must be an FRR node in a pure-emul project")
+            if not self._is_routing_target(topo, node_id):
+                raise SimulationError("configuration target must be an FRR node or a BIRD node in a pure-emul project")
             adaptor = await self._get(topo)
             return await adaptor.push_config(node_id, content, fmt)
 
     @staticmethod
-    def _is_frr_target(topo: Topology, node_id: str) -> bool:
+    def _require_routing(topo: Topology, node_id: str, what: str) -> None:
+        node = next((n for n in topo.nodes if n.id == node_id), None)
+        if node is not None and str(node.nos) == "ovs":
+            raise SimulationError(OVS_UNSUPPORTED)
+        if not EmulLabManager._is_routing_target(topo, node_id):
+            raise SimulationError(f"{what} target must be an FRR node or a BIRD node in a pure-emul project")
+
+    @staticmethod
+    def _is_routing_target(topo: Topology, node_id: str) -> bool:
         return topo.project.mode == "pure-emul" and any(
-            n.id == node_id and n.mode == NodeMode.emul and str(n.nos) == "frr" for n in topo.nodes
+            n.id == node_id and n.mode == NodeMode.emul and is_routing(n.nos) for n in topo.nodes
         )
 
     async def command(self, topo: Topology, node_id: str, command: str) -> str:
         async with self._lock(topo.project.id):
-            if not self._is_frr_target(topo, node_id):
-                raise SimulationError("console target must be an FRR node in a pure-emul project")
+            self._require_routing(topo, node_id, "console")
             adaptor = await self._get(topo)
             return await adaptor.command(node_id, command)
 
     def pty_supported(self, topo: Topology, node_id: str) -> bool:
         """Advertised in the console banner; False means command-per-request only."""
-        return self._is_frr_target(topo, node_id) and socket_reachable()
+        return self._is_routing_target(topo, node_id) and socket_reachable()
 
     async def open_pty(self, topo: Topology, node_id: str, cols: int = 80, rows: int = 24) -> PtySession:
         """Open the node's one interactive session. Holds the project lock only to
         open it, never for the session's lifetime. Ends with the lab (``_destroy``)."""
         pid = topo.project.id
         async with self._lock(pid):
-            if not self._is_frr_target(topo, node_id):
-                raise SimulationError("console target must be an FRR node in a pure-emul project")
+            self._require_routing(topo, node_id, "console")
             adaptor = await self._get(topo)  # first: a rebuild closes a stale session
             key = (pid, node_id)
             if key in self._ptys:

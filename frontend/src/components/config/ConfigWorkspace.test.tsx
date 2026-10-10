@@ -53,7 +53,7 @@ beforeEach(() => {
 });
 afterEach(() => { act(() => root.unmount()); container.remove(); });
 
-describe('Config Center FRR apply', () => {
+describe('Config Center emulated apply', () => {
   it.each(['dark', 'light'] as const)('applies once and opens the existing console in %s', async (theme) => {
     useUiStore.getState().setTheme(theme);
     const button = await mount();
@@ -77,14 +77,34 @@ describe('Config Center FRR apply', () => {
     api.mode = 'pure-emul'; api.nodes[0]!.nos = 'ios';
     button = await mount();
     expect(button.disabled).toBe(true);
-    expect(container.textContent).toContain('Select an FRRouting device.');
+    expect(container.textContent).toContain('Select an FRR or BIRD device.');
+  });
+
+  it('applies to a BIRD router and labels the button neutrally', async () => {
+    api.nodes[0]!.nos = 'bird';
+    api.artifacts[0]!.vendor = 'bird';
+    const button = await mount();
+    expect(button.disabled).toBe(false);
+    expect(button.textContent).toContain('Apply to lab');
+    await act(async () => { button.click(); await Promise.resolve(); });
+    expect(api.apply).toHaveBeenCalledWith('p1', 'n1', 'a1');
+  });
+
+  it('rejects an FRR config on a BIRD node and an OVS switch', async () => {
+    api.nodes[0]!.nos = 'bird';
+    expect((await mount()).disabled).toBe(true);
+    expect(container.textContent).toContain('Requires a stored BIRD CLI config.');
+    act(() => root.unmount()); container.remove();
+    api.nodes[0]!.nos = 'ovs';
+    expect((await mount()).disabled).toBe(true);
+    expect(container.textContent).toContain('Select an FRR or BIRD device.');
   });
 
   it('sanitizes failures', async () => {
     api.apply.mockRejectedValue(new Error('password secret'));
     const button = await mount();
     await act(async () => { button.click(); await Promise.resolve(); });
-    expect(container.textContent).toContain('Check the FRR lab and backend logs');
+    expect(container.textContent).toContain('Check the lab and backend logs');
     expect(container.textContent).not.toContain('password secret');
   });
 
@@ -113,6 +133,6 @@ describe('Config Center FRR apply', () => {
     api.artifacts[0]!.format = 'yaml';
     const button = await mount();
     expect(button.disabled).toBe(true);
-    expect(container.textContent).toContain('Requires a stored FRR CLI config.');
+    expect(container.textContent).toContain('Requires a stored FRRouting CLI config.');
   });
 });

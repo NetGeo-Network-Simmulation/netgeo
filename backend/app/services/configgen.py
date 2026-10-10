@@ -39,6 +39,7 @@ _TEMPLATE_MAP: dict[str, str] = {
     "routeros": "mikrotik_routeros.j2",
     "vyos": "vyos.j2",
     "frr": "frr.j2",
+    "bird": "bird.j2",
     "forgeos": "forgeos.j2",
     # Nokia SR OS — MD-CLI hierarchical flat-path syntax
     "sros": "nokia_sros.j2",

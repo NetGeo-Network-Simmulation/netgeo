@@ -31,6 +31,7 @@ import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
 import { Select } from '@/components/ui/Select';
 import { HScrollToolbar } from '@/components/shell/HScrollToolbar';
 import { cn } from '@/lib/cn';
+import { isEmulatedRouterNos } from '@/lib/emulNos';
 
 type Tab = 'running' | 'diff' | 'export';
 
@@ -46,6 +47,8 @@ const NOS_LABEL: Record<Nos, string> = {
   sros: 'Nokia SR-OS',
   frr: 'FRRouting',
   vrp: 'Huawei VRP',
+  ovs: 'Open vSwitch',
+  bird: 'BIRD',
 };
 
 // Target dialects for Export — mirrors ConsolePanel's render-vendor list.
@@ -127,9 +130,9 @@ export function ConfigWorkspace() {
   const pendingApply = applyState?.status === 'applying';
   const applyReason = project?.mode !== 'pure-emul' ? 'Requires a pure-emul project.'
     : selected?.mode !== 'emul' ? 'Select an emulated device.'
-    : selected.nos !== 'frr' ? 'Select an FRRouting device.'
+    : !isEmulatedRouterNos(selected.nos) ? 'Select an FRR or BIRD device.'
     : !artifact ? 'Generate and store a config first.'
-    : artifact.vendor.toLowerCase() !== 'frr' || artifact.format !== 'cli' ? 'Requires a stored FRR CLI config.'
+    : artifact.vendor.toLowerCase() !== selected.nos || artifact.format !== 'cli' ? `Requires a stored ${NOS_LABEL[selected.nos]} CLI config.`
     : null;
 
   const apply = async () => {
@@ -143,7 +146,7 @@ export function ConfigWorkspace() {
       if (selectionKey.current === key && selectionVersion.current === version) setApplyState({ key, version, status: 'applied' });
     } catch {
       // Backend/runtime failures may contain config text; never display server details.
-      if (selectionKey.current === key && selectionVersion.current === version) setApplyState({ key, version, status: 'failed', error: 'Apply failed. Check the FRR lab and backend logs, then retry.' });
+      if (selectionKey.current === key && selectionVersion.current === version) setApplyState({ key, version, status: 'failed', error: 'Apply failed. Check the lab and backend logs, then retry.' });
     } finally {
       applying.current = false;
       if (selectionKey.current !== key || selectionVersion.current !== version) {
@@ -217,13 +220,13 @@ export function ConfigWorkspace() {
           <HScrollToolbar className="flex-1 gap-3">
             {tab === 'running' && <>
               <button onClick={() => void apply()} disabled={!!applyReason || pendingApply}
-                title={pendingApply && !currentApply ? 'Finish applying to the previous selection first.' : applyReason ?? 'Apply stored FRR CLI config to the lab'}
+                title={pendingApply && !currentApply ? 'Finish applying to the previous selection first.' : applyReason ?? 'Apply stored CLI config to the lab'}
                 aria-describedby="config-apply-status"
                 className="flex shrink-0 items-center gap-1.5 rounded-full border border-accent/40 px-3 py-1.5 text-xs font-medium text-accent transition-colors hover:bg-accent/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50">
                 {pendingApply ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
                   : currentApply?.status === 'failed' ? <AlertCircle className="h-3.5 w-3.5" aria-hidden />
                   : <Check className="h-3.5 w-3.5" aria-hidden />}
-                Apply to FRR lab
+                Apply to lab
               </button>
               <span id="config-apply-status" role="status" className="shrink-0 text-xs text-fg/65">
                 {pendingApply ? currentApply ? 'Applying' : 'Applying to previous selection…' : applyReason ?? (currentApply?.status === 'applied' ? 'Applied' : currentApply?.status === 'failed' ? 'Failed' : 'Ready')}

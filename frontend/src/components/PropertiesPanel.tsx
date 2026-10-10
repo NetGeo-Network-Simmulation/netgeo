@@ -31,6 +31,8 @@ const BUILTIN_NOS: { value: string; label: string }[] = [
   { value: 'sros', label: 'Nokia SR-OS' },
   { value: 'frr', label: 'FRRouting' },
   { value: 'vrp', label: 'Huawei VRP' },
+  { value: 'ovs', label: 'Open vSwitch' },
+  { value: 'bird', label: 'BIRD' },
 ];
 
 // Status → brand token (design tokens, not the old iOS palette). Hex values so

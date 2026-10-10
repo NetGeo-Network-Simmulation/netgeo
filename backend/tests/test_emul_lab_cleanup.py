@@ -112,7 +112,7 @@ async def test_ping_uses_destination_observed_link_address(monkeypatch):
 
     manager = EmulLabManager()
     monkeypatch.setattr(manager, "_get", fake_get)
-    result = await manager.ping(SimpleNamespace(project=SimpleNamespace(id="p")), "src", "dst", "link", 2)
+    result = await manager.ping(SimpleNamespace(project=SimpleNamespace(id="p"), nodes=[], links=[]), "src", "dst", "link", 2)
     assert calls == [
         ("address", "dst", "link"),
         ("ping", "src", "10.201.0.4", 2),

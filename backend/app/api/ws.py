@@ -23,7 +23,7 @@ from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 
 from app.api.deps import get_current_user_ws
-from app.exceptions.base import Conflict
+from app.exceptions.base import Conflict, SimulationError
 from app.services import netlab as netlab_service
 from app.services import wireless as wsvc
 from app.services.emul_lab import get_emul_lab_manager
@@ -340,9 +340,11 @@ async def ws_console(
                         )
                         prompt = session.prompt
             except Exception as exc:
-                if emulated:
-                    logger.warning("FRR console failed for node=%s: %s", node_id, type(exc).__name__)
-                    output = "% FRR console unavailable; check node/lab status\n"
+                if emulated and isinstance(exc, SimulationError):  # our own bounded text, e.g. ovs unsupported
+                    output = f"% {exc.message}\n"
+                elif emulated:
+                    logger.warning("emulated console failed for node=%s: %s", node_id, type(exc).__name__)
+                    output = "% console unavailable; check node/lab status\n"
                 else:
                     logger.exception("console command failed for node=%s", node_id)
                     output = "% internal error executing command\n"
