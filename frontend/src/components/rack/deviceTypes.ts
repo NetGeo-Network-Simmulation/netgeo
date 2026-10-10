@@ -363,6 +363,29 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#E24B2D', chassis: '#5C6062', label: 'Ruijie', badge: 'stripe' },
   },
 
+  // Baicells Neutrino430 indoor eNodeB
+  {
+    slug: 'baicells-neutrino430',
+    manufacturer: 'Baicells',
+    model: 'Neutrino430',
+    uHeight: 2, // shelf clearance in NetGeo; not a vendor RU claim.
+    rackMounted: false,
+    chassisMm: { widthMm: 220, depthMm: 220 },
+    front: {
+      portZones: [
+        { ports: [{ type: 'rj45', count: 1, poe: true, label: 'WAN/PoE+' }, { type: 'sfp', count: 1, label: 'OPT' }], rows: 1, align: 'right' },
+      ],
+      leds: [
+        { label: 'PWR', color: 'green', position: 'above' },
+        { label: 'CELL2', color: 'green', position: 'above' },
+        { label: 'CELL1', color: 'green', position: 'above' },
+        { label: 'ALM', color: 'red', position: 'above' },
+      ],
+    },
+    rear: { blocks: [] },
+    brand: { accent: '#5D8F63', chassis: '#C2C4C0', label: 'Baicells', badge: 'corner' },
+  },
+
   {
     slug: 'mikrotik-crs317-1g-16splus-rm',
     manufacturer: 'MikroTik',

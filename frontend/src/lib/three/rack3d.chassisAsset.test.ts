@@ -19,10 +19,12 @@ beforeAll(async () => {
   const routers = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/routers/manifest.json'), 'utf8'));
   const firewalls = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/firewalls/manifest.json'), 'utf8'));
   const servers = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/servers/manifest.json'), 'utf8'));
+  const cellSite = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/cell-site/manifest.json'), 'utf8'));
   vi.spyOn(devicePacksApi, 'list').mockResolvedValue([
     { ...switches, enabled: true }, { ...olt, enabled: true }, { ...routers, enabled: true },
     { ...firewalls, enabled: true },
     { ...servers, enabled: true },
+    { ...cellSite, enabled: true },
   ]);
   await loadBrandAssets([
   'chassis-mikrotik-ccr2004', 'chassis-mikrotik-crs317',
@@ -34,6 +36,7 @@ beforeAll(async () => {
   'chassis-supermicro-sys-111c-nr',
   'chassis-gigabyte-r263-s30-aah2',
   'chassis-ruijie-rg-nbr6215-e',
+  'chassis-baicells-neutrino430',
 ], nodeFetch, new Set(['chassis-mikrotik-rb5009-k79']));
 });
 
@@ -271,6 +274,28 @@ describe('rack3d Blender chassis envelope', () => {
       const refs = built.registry.devices.nbr6215!.portRefs;
       expect(Object.keys(refs)).toHaveLength(10);
       expect(refs[8]!.x).toBeGreaterThan(refs[9]!.x);
+    } finally { disposeScene(built); }
+  });
+
+  it('keeps Neutrino430 off rack ears and anchors WAN/PoE+ plus OPT', () => {
+    const pack = {
+      id: 'cell-site:baicells-neutrino430', name: 'Baicells Neutrino430',
+      category: 'router', description: '', builtin: true, vendor: 'Baicells',
+      ports: [{ count: 1, type: 'eth' }, { count: 1, type: 'sfp' }],
+      physical: { ru: 0, form_factor: 'ceiling-wall-enb' },
+    } satisfies CatalogEntry;
+    const resolved = resolveDeviceType('forgeos', 'router', [], pack);
+    expect(resolved.rackMounted).toBe(false);
+    expect(resolved.chassisMm).toEqual({ widthMm: 220, depthMm: 220 });
+    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-baicells-neutrino430');
+
+    const built = build({
+      ...base, id: 'neutrino430', brand: 'Baicells', model: 'Neutrino430', rackMounted: false,
+      chassisAsset: 'chassis-baicells-neutrino430', bodyWidthM: 0.220, bodyDepthM: 0.220, ports: 2,
+    });
+    try {
+      expect(built.root.getObjectByName('rack-ear')).toBeFalsy();
+      expect(Object.keys(built.registry.devices.neutrino430!.portRefs)).toHaveLength(2);
     } finally { disposeScene(built); }
   });
 

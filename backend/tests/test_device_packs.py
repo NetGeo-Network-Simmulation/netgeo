@@ -37,7 +37,7 @@ _REAL_PACKS = {
     "onu": 11,
     "wireless-ap": 11,
     "optical-transport": 7,
-    "cell-site": 10,
+    "cell-site": 11,
     "servers": 11,
 }
 

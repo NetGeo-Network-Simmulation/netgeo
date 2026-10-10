@@ -1193,6 +1193,9 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         // Pack order is 1G SFP then 10G SFP+, opposite the physical left-right order.
         anchors.push({ x: 0.149, y: -0.003, w: 0.014, h: 0.0085 });
         anchors.push({ x: 0.130, y: -0.003, w: 0.014, h: 0.0085 });
+      } else if (def.chassisAsset === 'chassis-baicells-neutrino430') {
+        anchors.push({ x: 0.018, y: 0, w: 0.012, h: 0.009 });
+        anchors.push({ x: 0.050, y: 0, w: 0.014, h: 0.0085 });
       } else if (def.chassisAsset === 'chassis-cisco-c9300-48p-nm8x') {
         for (const y of [0.0082, -0.0082]) {
           for (let col = 0; col < 24; col++) anchors.push({

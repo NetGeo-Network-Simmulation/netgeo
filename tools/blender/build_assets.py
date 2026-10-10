@@ -1323,6 +1323,64 @@ def build_ruijie_rg_nbr6215_e():
         render_device_preview('ruijie-nbr6215-rear-ports.png', 0.55, 0.54)
 
 
+def build_baicells_neutrino430():
+    """Baicells Neutrino430 indoor eNodeB from primary installation data.
+
+    V: 220 x 220 x 48 mm; four face indicators ordered PWR/CELL2/CELL1/ALM;
+    one edge strip ordered 12V DC, GPS SMA, WAN/PoE+ and OPT SFP:
+      https://www.baicells.com/hubfs/Baicells%20Neutrino430%20Indoor%20eNB%20Installation%20Guide-BaiBLQ_5.0.x-01-1.pdf
+    Which physical edge carries the strip and passive-cooling interpretation
+    remain UNVERIFIED. No logo, text, CAD, photo or texture.
+    """
+    clear_scene()
+    w, d, h = 0.220, 0.220, 0.048
+    f0 = -d / 2
+    case, panel = (0.76, 0.77, 0.75), (0.18, 0.19, 0.19)
+    nickel, shadow = (0.38, 0.40, 0.41), (0.004, 0.005, 0.006)
+    green, red = (0.20, 0.68, 0.30), (0.76, 0.10, 0.08)
+
+    painted_box('neutrino430-shell', (w - 0.002, d - 0.002, h),
+                (0, 0, 0), 'neutrino430-case', case, 0.08)
+    # Round vented-face cue is visual observation only; it sits proud of the
+    # top plane so no coplanar faces can z-fight into shards.
+    painted_cylinder('neutrino430-round-face', 0.082, 0.0008,
+                     (0, -0.010, h / 2 + 0.0004), 'neutrino430-panel', panel, 0.12)
+    # The cylinder helper points along Y; rotate this top-face cue after creation.
+    face = bpy.context.object
+    face.rotation_euler = (math.pi / 2, 0, 0)
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    for index, x in enumerate((-0.018, -0.006, 0.006, 0.018)):
+        painted_box(f'neutrino430-led-{index}', (0.004, 0.006, 0.0006),
+                    (x, -0.078, h / 2 + 0.0003),
+                    'neutrino430-red' if index == 3 else 'neutrino430-green',
+                    red if index == 3 else green)
+
+    # One thin edge is selected as the authored edge-strip orientation; the
+    # source verifies order but not which edge relative to the LED face.
+    painted_box('neutrino430-edge-panel', (0.150, 0.002, h - 0.010),
+                (0.020, f0 + 0.002, 0), 'neutrino430-panel', panel, 0.12)
+    painted_cylinder('neutrino430-dc-in', 0.005, 0.0012,
+                     (-0.035, f0 + 0.0006, 0), 'neutrino430-shadow', shadow)
+    painted_cylinder('neutrino430-gps-sma', 0.004, 0.0016,
+                     (-0.012, f0 + 0.0008, 0), 'neutrino430-nickel', nickel, 0.52)
+    for name, x, width, height in (
+        ('wan-poe', 0.018, 0.012, 0.009), ('opt-sfp', 0.050, 0.014, 0.0085),
+    ):
+        painted_box(f'neutrino430-{name}-bezel', (width, 0.0010, height),
+                    (x, f0 + 0.0009, 0), 'neutrino430-nickel', nickel, 0.52)
+        painted_box(f'neutrino430-{name}-mouth', (width - 0.002, 0.0008, height - 0.002),
+                    (x, f0 + 0.0004, 0), 'neutrino430-shadow', shadow)
+    # Verified two-part mounting system, represented by a neutral back plate.
+    painted_box('neutrino430-mount-plate', (0.130, 0.130, 0.002),
+                (0, 0, -h / 2 + 0.001), 'neutrino430-mount', (0.52, 0.53, 0.52), 0.30)
+
+    compact_scene_by_material('neutrino430')
+    export_visual_glb('brands/baicells/neutrino430.glb')
+    if '--preview-baicells-neutrino430' in sys.argv:
+        render_device_preview('baicells-neutrino430-edge-ports.png', -0.38, 0.29)
+        render_device_preview('baicells-neutrino430-rear.png', 0.38, 0.29)
+
+
 def build_cisco_c9300_48p_nm8x():
     """Catalyst C9300-48P + C9300-NM-8X, authored from primary specs.
 
@@ -1594,6 +1652,7 @@ if __name__ == '__main__':
     build_supermicro_sys_111c_nr()
     build_gigabyte_r263_s30_aah2()
     build_ruijie_rg_nbr6215_e()
+    build_baicells_neutrino430()
     build_rj11_cage()
     build_cabinet_outdoor()
     build_monopole()
