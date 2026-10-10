@@ -5,13 +5,16 @@
   "categories": [
     "routers"
   ],
-  "device_count": 15,
+  "device_count": 16,
   "assets": {
     "chassis-mikrotik-ccr2116-12g-4splus": {
       "body": "/3d/brands/mikrotik/ccr2116-12g-4splus.glb"
     },
     "chassis-mikrotik-hex-rb750gr3": {
       "body": "/3d/brands/mikrotik/hex-rb750gr3.glb"
+    },
+    "chassis-ruijie-rg-nbr6215-e": {
+      "body": "/3d/brands/ruijie/rg-nbr6215-e.glb"
     }
   },
   "provenance": [
@@ -52,9 +55,24 @@
       "scope": "mikrotik-hex-rb750gr3",
       "source": "https://manual.mikrotik.com/hardware/hex/",
       "note": "V for desktop/wall installation, reset and Mode controls, DC and passive PoE-in powering."
+    },
+    {
+      "source": "NetGeo Blender-built Ruijie Reyee RG-NBR6215-E chassis",
+      "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."
+    },
+    {
+      "scope": "ruijie-rg-nbr6215-e",
+      "source": "https://eo-sgp-cos.ruijie.com/Document/pdf/2024/9/19/RG-NBR6000%20Series%20Router%20Datasheet-20240919.pdf",
+      "note": "V for dimensions and port inventory; the mislabeled dimension axis is corrected from the physical values."
+    },
+    {
+      "scope": "ruijie-rg-nbr6215-e",
+      "source": "https://eo-sgp-cos.ruijie.com/Document/pdf/2024/1/17/Ruijie%20Reyee%20RG-NBR-E%20Series%20Routers%20Hardware%20Installation%20and%20Reference%20Guide%20V1.2.pdf",
+      "note": "V for panel zoning, indicators, power and SATA bay; copper name-to-socket mapping and exact offsets remain UNVERIFIED."
     }
   ],
-  "rights_note": "Product names and trademarks of Cisco, DrayTek, Extreme, Huawei, Juniper, MikroTik, TP-Link, Ubiquiti, UfiSpace and VyOS are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
+  "licenses": [{"name": "Apache-2.0", "scope": "NetGeo-authored Ruijie Reyee RG-NBR6215-E chassis GLB"}],
+  "rights_note": "Product names and trademarks of Cisco, DrayTek, Extreme, Huawei, Juniper, MikroTik, Ruijie, TP-Link, Ubiquiti, UfiSpace and VyOS are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
   "enabled_by_default": true,
   "source_note": "Migrated from network/devices/library/routers.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4."
 }

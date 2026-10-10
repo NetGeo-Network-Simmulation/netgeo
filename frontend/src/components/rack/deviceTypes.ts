@@ -249,6 +249,143 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#73766F', chassis: '#E4E5E0', label: 'MikroTik', badge: 'stripe' },
   },
 
+  // Forcepoint N60L desktop NGFW + LTE
+  {
+    slug: 'forcepoint-n60l',
+    manufacturer: 'Forcepoint',
+    model: 'N60L',
+    uHeight: 1, // shelf placement in NetGeo; the vendor makes no RU claim.
+    rackMounted: false,
+    chassisMm: { widthMm: 225, depthMm: 150 },
+    front: {
+      // Rev D verifies one front USB; SIM and indicators remain GLB-only cues.
+      // Network and console sockets are on the rear, so their logical anchors
+      // are mapped to the authored rear-facing panel in rack3d.
+      portZones: [
+        { ports: [{ type: 'rj45', count: 4 }], rows: 2, align: 'left' },
+        { ports: [{ type: 'console-rj45', count: 1 }], rows: 1, align: 'right' },
+      ],
+      leds: [
+        { label: 'STATUS', color: 'green', position: 'right' },
+        { label: 'MGMT', color: 'green', position: 'right' },
+        { label: 'HA', color: 'green', position: 'right' },
+        { label: 'LTE', color: 'amber', position: 'right' },
+        { label: 'PWR', color: 'green', position: 'right' },
+        { label: 'SSD', color: 'green', position: 'right' },
+      ],
+    },
+    rear: { blocks: [] },
+    brand: { accent: '#69747A', chassis: '#3B3D40', label: 'Forcepoint', badge: 'stripe' },
+  },
+
+  // Supermicro SuperServer SYS-111C-NR
+  {
+    slug: 'supermicro-sys-111c-nr',
+    manufacturer: 'Supermicro',
+    model: 'SYS-111C-NR',
+    uHeight: 1,
+    chassisMm: { widthMm: 437, depthMm: 597 },
+    isFullDepth: true,
+    front: {
+      portZones: [
+        { ports: [{ type: 'drive-sff', count: 10 }], rows: 2, align: 'fill', order: 'column-major' },
+        { ports: [{ type: 'usb', count: 2 }], rows: 1, align: 'right', widthFraction: 0.08 },
+      ],
+      leds: [
+        { label: 'INFO', color: 'blue', position: 'right' },
+        { label: 'NIC', color: 'green', position: 'right' },
+        { label: 'HDD', color: 'blue', position: 'right' },
+        { label: 'PWR', color: 'green', position: 'right' },
+      ],
+      isServerBezel: true,
+    },
+    rear: {
+      blocks: [
+        { type: 'psu-slot', count: 2 },
+        { type: 'port-zone', portZone: { ports: [{ type: 'mgmt-rj45', count: 1 }], rows: 1, align: 'left' } },
+      ],
+    },
+    brand: { accent: '#2F5E9E', chassis: '#777A7C', label: 'Supermicro', badge: 'corner' },
+  },
+
+  // Gigabyte R263-S30-AAH2
+  {
+    slug: 'gigabyte-r263-s30-aah2',
+    manufacturer: 'Gigabyte',
+    model: 'R263-S30-AAH2',
+    uHeight: 2,
+    chassisMm: { widthMm: 438, depthMm: 710 },
+    isFullDepth: true,
+    front: {
+      portZones: [
+        { ports: [{ type: 'drive-lff', count: 12 }], rows: 2, align: 'fill', order: 'column-major' },
+        { ports: [{ type: 'usb', count: 2 }], rows: 2, align: 'right', widthFraction: 0.06 },
+      ],
+      leds: [
+        { label: 'PWR', color: 'green', position: 'left' },
+        { label: 'ID', color: 'blue', position: 'left' },
+        { label: 'HDD', color: 'green', position: 'left' },
+        { label: 'SYS', color: 'amber', position: 'left' },
+        { label: 'LAN1', color: 'green', position: 'left' },
+        { label: 'LAN2', color: 'green', position: 'left' },
+      ],
+      isServerBezel: true,
+    },
+    rear: {
+      blocks: [
+        { type: 'psu-slot', count: 2 },
+        { type: 'port-zone', portZone: { ports: [{ type: 'mgmt-rj45', count: 1 }, { type: 'rj45', count: 1 }], rows: 1, align: 'left' } },
+      ],
+    },
+    brand: { accent: '#2C8C9E', chassis: '#707476', label: 'Gigabyte', badge: 'corner' },
+  },
+
+  // Ruijie Reyee RG-NBR6215-E
+  {
+    slug: 'ruijie-rg-nbr6215-e',
+    manufacturer: 'Ruijie',
+    model: 'RG-NBR6215-E',
+    uHeight: 1,
+    chassisMm: { widthMm: 440, depthMm: 200 },
+    front: {
+      portZones: [
+        { ports: [{ type: 'console-rj45', count: 1 }, { type: 'usb', count: 2 }], rows: 2, align: 'left', widthFraction: 0.13 },
+        { ports: [{ type: 'rj45', count: 8 }], rows: 1, align: 'fill' },
+        { ports: [{ type: 'sfp+', count: 1 }, { type: 'sfp', count: 1 }], rows: 1, align: 'right', widthFraction: 0.10 },
+      ],
+      leds: [
+        { label: 'SATA', color: 'green', position: 'left' },
+        { label: 'PWR', color: 'green', position: 'left' },
+        { label: 'SYS', color: 'green', position: 'left' },
+      ],
+    },
+    rear: { blocks: [{ type: 'iec-inlet' }, { type: 'ground-lug' }] },
+    brand: { accent: '#E24B2D', chassis: '#5C6062', label: 'Ruijie', badge: 'stripe' },
+  },
+
+  // Baicells Neutrino430 indoor eNodeB
+  {
+    slug: 'baicells-neutrino430',
+    manufacturer: 'Baicells',
+    model: 'Neutrino430',
+    uHeight: 2, // shelf clearance in NetGeo; not a vendor RU claim.
+    rackMounted: false,
+    chassisMm: { widthMm: 220, depthMm: 220 },
+    front: {
+      portZones: [
+        { ports: [{ type: 'rj45', count: 1, poe: true, label: 'WAN/PoE+' }, { type: 'sfp', count: 1, label: 'OPT' }], rows: 1, align: 'right' },
+      ],
+      leds: [
+        { label: 'PWR', color: 'green', position: 'above' },
+        { label: 'CELL2', color: 'green', position: 'above' },
+        { label: 'CELL1', color: 'green', position: 'above' },
+        { label: 'ALM', color: 'red', position: 'above' },
+      ],
+    },
+    rear: { blocks: [] },
+    brand: { accent: '#5D8F63', chassis: '#C2C4C0', label: 'Baicells', badge: 'corner' },
+  },
+
   {
     slug: 'mikrotik-crs317-1g-16splus-rm',
     manufacturer: 'MikroTik',

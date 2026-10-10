@@ -111,6 +111,56 @@ describe('optional device brand assets', () => {
     list.mockRestore();
     invalidatePackAssetRegistry();
   });
+  it('resolves the Forcepoint N60L GLB from the enabled firewalls pack on demand', async () => {
+    const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/firewalls/manifest.json'), 'utf8'));
+    const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
+    invalidatePackAssetRegistry();
+    await loadBrandAssets(['chassis-forcepoint-n60l'], nodeFetch);
+    expect(fetched).toContain(manifest.assets['chassis-forcepoint-n60l'].body);
+    expect(getVisualChassis('chassis-forcepoint-n60l')).toBeDefined();
+    list.mockRestore();
+    invalidatePackAssetRegistry();
+  });
+  it('resolves the Supermicro SYS-111C-NR GLB from the enabled servers pack on demand', async () => {
+    const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/servers/manifest.json'), 'utf8'));
+    const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
+    invalidatePackAssetRegistry();
+    await loadBrandAssets(['chassis-supermicro-sys-111c-nr'], nodeFetch);
+    expect(fetched).toContain(manifest.assets['chassis-supermicro-sys-111c-nr'].body);
+    expect(getVisualChassis('chassis-supermicro-sys-111c-nr')).toBeDefined();
+    list.mockRestore();
+    invalidatePackAssetRegistry();
+  });
+  it('resolves the Gigabyte R263-S30-AAH2 GLB from the enabled servers pack on demand', async () => {
+    const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/servers/manifest.json'), 'utf8'));
+    const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
+    invalidatePackAssetRegistry();
+    await loadBrandAssets(['chassis-gigabyte-r263-s30-aah2'], nodeFetch);
+    expect(fetched).toContain(manifest.assets['chassis-gigabyte-r263-s30-aah2'].body);
+    expect(getVisualChassis('chassis-gigabyte-r263-s30-aah2')).toBeDefined();
+    list.mockRestore();
+    invalidatePackAssetRegistry();
+  });
+  it('resolves the Ruijie RG-NBR6215-E GLB from the enabled routers pack on demand', async () => {
+    const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/routers/manifest.json'), 'utf8'));
+    const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
+    invalidatePackAssetRegistry();
+    await loadBrandAssets(['chassis-ruijie-rg-nbr6215-e'], nodeFetch);
+    expect(fetched).toContain(manifest.assets['chassis-ruijie-rg-nbr6215-e'].body);
+    expect(getVisualChassis('chassis-ruijie-rg-nbr6215-e')).toBeDefined();
+    list.mockRestore();
+    invalidatePackAssetRegistry();
+  });
+  it('resolves the Baicells Neutrino430 GLB from the enabled cell-site pack on demand', async () => {
+    const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/cell-site/manifest.json'), 'utf8'));
+    const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
+    invalidatePackAssetRegistry();
+    await loadBrandAssets(['chassis-baicells-neutrino430'], nodeFetch);
+    expect(fetched).toContain(manifest.assets['chassis-baicells-neutrino430'].body);
+    expect(getVisualChassis('chassis-baicells-neutrino430')).toBeDefined();
+    list.mockRestore();
+    invalidatePackAssetRegistry();
+  });
   it('resolves the Huawei OLT GLB from the enabled pack manifest on demand', async () => {
     const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/olt/manifest.json'), 'utf8'));
     const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);

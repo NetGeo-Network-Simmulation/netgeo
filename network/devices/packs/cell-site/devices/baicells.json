@@ -1,0 +1,38 @@
+{
+  "$schema": "netgeo.device.v2",
+  "category": "cell-site",
+  "devices": [
+    {
+      "id": "baicells-neutrino430",
+      "display_name": "Baicells Neutrino430 indoor eNodeB",
+      "vendor": "Baicells",
+      "vendor_options": ["Baicells"],
+      "kind": "router",
+      "subcategory": "indoor-enodeb",
+      "tags": ["ran", "enodeb", "lte-tdd", "cbrs", "b48", "indoor", "baicells"],
+      "icon": {"name": "cell-site-small", "emoji": "📡"},
+      "nos": ["ran-os", "forgeos"],
+      "default_mode": "sim",
+      "emulation": {"available": false, "image": null, "ram_mb": null},
+      "ports": [
+        {"pattern": "wan-poe", "count": 1, "type": "eth", "speed_mbps": 1000, "poe": true, "role": "uplink"},
+        {"pattern": "opt", "count": 1, "type": "sfp", "speed_mbps": 1000, "role": "backhaul"}
+      ],
+      "power": {"typical_w": null, "max_w": 20, "psu": "12V DC 2A adapter or PoE+ 802.3at", "feed": "DC 12V / PoE 48V 0.6A"},
+      "physical": {"ru": 0, "form_factor": "ceiling-wall-enb", "width_mm": 220, "depth_mm": 220, "height_mm": 48, "weight_g": 1500, "mount": "ceiling T-bar 9/16 or 15/16 inch, or wall"},
+      "field_provenance": {
+        "dimensions": {"status": "V", "source": "https://www.baicells.com/hubfs/Neutrino430%20eNB%20Data%20Sheet-BaiBLQ_5.0.x-01-1.pdf", "note": "Labelled H x W x D dimensions are 220 x 220 x 48 mm; weight is 1.5 kg."},
+        "form_factor": {"status": "V", "source": "https://www.baicells.com/hubfs/Baicells%20Neutrino430%20Indoor%20eNB%20Installation%20Guide-BaiBLQ_5.0.x-01-1.pdf", "note": "Indoor ceiling T-bar or wall installation with a two-part mounting plate."},
+        "port_inventory": {"status": "V", "source": "https://www.baicells.com/hubfs/Baicells%20Neutrino430%20Indoor%20eNB%20Installation%20Guide-BaiBLQ_5.0.x-01-1.pdf", "note": "WAN/PoE+ GbE, OPT SFP, 12 V DC input and optional GPS SMA."},
+        "edge_strip_order": {"status": "V", "source": "https://www.baicells.com/hubfs/Baicells%20Neutrino430%20Indoor%20eNB%20Installation%20Guide-BaiBLQ_5.0.x-01-1.pdf", "note": "The interface strip order is PWR, GPS, WAN/PoE+, OPT."},
+        "edge_orientation": {"status": "UNVERIFIED", "source": "https://www.baicells.com/hubfs/Baicells%20Neutrino430%20Indoor%20eNB%20Installation%20Guide-BaiBLQ_5.0.x-01-1.pdf", "note": "The source does not establish which edge carries the strip relative to the LED face; the authored orientation is representative."},
+        "leds": {"status": "V", "source": "https://www.baicells.com/hubfs/Baicells%20Neutrino430%20Indoor%20eNB%20Installation%20Guide-BaiBLQ_5.0.x-01-1.pdf", "note": "PWR, CELL2, CELL1 and ALM order and colours are V; the copied CELL state wording is not reinterpreted."},
+        "cooling": {"status": "UNVERIFIED", "source": "https://www.baicells.com/hubfs/Baicells%20Neutrino430%20Indoor%20eNB%20Installation%20Guide-BaiBLQ_5.0.x-01-1.pdf", "note": "No fan is stated. The round vent-face cue is a visual observation, not a passive-cooling claim."},
+        "power": {"status": "V", "source": "https://www.baicells.com/hubfs/Neutrino430%20eNB%20Data%20Sheet-BaiBLQ_5.0.x-01-1.pdf", "note": "20 W maximum; 12 V DC 2 A adapter or PoE+ 802.3at."},
+        "exact_offsets": {"status": "UNVERIFIED", "source": "https://www.baicells.com/hubfs/Baicells%20Neutrino430%20Indoor%20eNB%20Installation%20Guide-BaiBLQ_5.0.x-01-1.pdf", "note": "Connector pitch and small offsets are proportional visual cues."},
+        "brand_art": {"status": "UNVERIFIED", "source": "https://www.baicells.com/neutrino430", "note": "Neutral authored materials; no logo, copied artwork, photo, texture or CAD."}
+      },
+      "datasheet_note": "Neutrino430: two carriers, 4x250 mW, 2CC carrier aggregation or dual-cell 128+128 users, Band 48 3550-3700 MHz (Baicells primary sources, V for stated fields)."
+    }
+  ]
+}

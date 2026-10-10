@@ -699,6 +699,99 @@
           }
         },
       "datasheet_note": "VSP One Block 24/26/28: 3,96PBe dalam 2U, hingga 32x FC host port (Gen 7 Fibre Channel, TIDAK dienumerasi di ports[] karena belum ada tipe port 'fc' di kosakata pack), scale-out hingga 65 node, 256GB/s Fibre bandwidth, jaminan 100% Data Availability + 4:1 data reduction (hitachivantara.com PDF resmi x2, V). chassisMm, front bay count, dan LED tidak terverifikasi -- lihat deviceTypes.ts untuk rincian."
+    },
+    {
+      "id": "supermicro-sys-111c-nr",
+      "display_name": "Supermicro SuperServer SYS-111C-NR",
+      "vendor": "Supermicro",
+      "vendor_options": ["Supermicro"],
+      "kind": "server",
+      "subcategory": "server-1u",
+      "tags": ["server", "1u", "x13", "supermicro", "nvme", "single-socket", "ocp3"],
+      "icon": {"name": "server", "emoji": "🖥️"},
+      "nos": ["linux", "forgeos"],
+      "default_mode": "sim",
+      "emulation": {"available": false, "image": null, "ram_mb": null},
+      "ports": [
+        {"pattern": "ipmi0", "count": 1, "type": "eth", "speed_mbps": 1000, "role": "mgmt"},
+        {"pattern": "usb{n}", "count": 4, "type": "usb", "role": "aux"},
+        {"pattern": "vga0", "count": 1, "type": "vga", "role": "mgmt"},
+        {"pattern": "com0", "count": 1, "type": "console", "role": "mgmt"}
+      ],
+      "power": {"typical_w": null, "max_w": null, "psu": "2x860W redundant 1+1 Titanium", "feed": "AC 100-240V / 240VDC"},
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-rackmount",
+        "width_mm": 437,
+        "depth_mm": 597,
+        "height_mm": 43,
+        "weight_g": 11300,
+        "drive_bays_2_5in": 10,
+        "fans": 6,
+        "psu_slots": 2,
+        "aiom_slots": 2,
+        "pcie5_x16_fhhl_slots": 2
+      },
+      "field_provenance": {
+        "dimensions": {"status": "V", "source": "https://www.supermicro.com/en/products/system/up/1u/sys-111c-nr", "note": "Labelled dimensions: 437 mm width, 597 mm depth and 43 mm height; 11.3 kg net weight."},
+        "rack_units": {"status": "V", "source": "https://www.supermicro.com/en/products/system/up/1u/sys-111c-nr", "note": "Product page states 1U rackmount."},
+        "drive_bays": {"status": "V", "source": "https://www.supermicro.com/manuals/superserver/1U/MNL-2493.pdf", "note": "Ten 2.5-inch hot-swap bays in a 2x5 grid, numbered column-major with the lower bay first."},
+        "port_inventory": {"status": "V", "source": "https://www.supermicro.com/en/products/system/up/1u/sys-111c-nr", "note": "Dedicated 1GbE IPMI, four USB, VGA and COM; data NICs are supplied by two AIOM OCP 3.0 slots."},
+        "panel_arrangement": {"status": "V", "source": "https://www.supermicro.com/manuals/superserver/1U/MNL-2493.pdf", "note": "Figures 1-1 through 1-3 verify front bay/control layout and rear PWS/slot/service-zone ordering."},
+        "leds": {"status": "V", "source": "https://www.supermicro.com/manuals/superserver/1U/MNL-2493.pdf", "note": "Manual verifies control, drive, LAN and PSU indicator names, colours and behaviour."},
+        "cooling": {"status": "V", "source": "https://www.supermicro.com/manuals/superserver/1U/MNL-2493.pdf", "note": "Six internal system fans; exact positions are UNVERIFIED and not modelled."},
+        "power": {"status": "V", "source": "https://www.supermicro.com/en/products/system/up/1u/sys-111c-nr", "note": "Two redundant hot-swap 860 W Titanium supplies; whole-system typical and maximum draw are not published."},
+        "exact_offsets": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/manuals/superserver/1U/MNL-2493.pdf", "note": "The authored connector pitch and small service-I/O offsets are proportional visual cues."},
+        "brand_art": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/en/products/system/up/1u/sys-111c-nr", "note": "Neutral black-front/silver-body materials; no logo, copied artwork, photo, texture or CAD."}
+      },
+      "datasheet_note": "SYS-111C-NR: X13SEDW-F, one Intel Xeon Scalable socket, 10 hot-swap bays and 2 AIOM OCP 3.0 slots (Supermicro primary sources, V for stated fields)."
+    },
+    {
+      "id": "gigabyte-r263-s30-aah2",
+      "display_name": "Gigabyte R263-S30-AAH2",
+      "vendor": "Gigabyte",
+      "vendor_options": ["Gigabyte"],
+      "kind": "server",
+      "subcategory": "server-2u",
+      "tags": ["server", "2u", "gigabyte", "r263", "xeon", "single-socket", "ocp3"],
+      "icon": {"name": "server", "emoji": "🖥️"},
+      "nos": ["linux", "forgeos"],
+      "default_mode": "sim",
+      "emulation": {"available": false, "image": null, "ram_mb": null},
+      "ports": [
+        {"pattern": "lan0", "count": 1, "type": "eth", "speed_mbps": 1000, "role": "data"},
+        {"pattern": "mlan0", "count": 1, "type": "eth", "speed_mbps": 1000, "role": "mgmt"},
+        {"pattern": "usb{n}", "count": 4, "type": "usb", "role": "aux"},
+        {"pattern": "mdp0", "count": 1, "type": "mini-dp", "role": "mgmt"}
+      ],
+      "power": {"typical_w": null, "max_w": null, "psu": "2x1300W redundant 1+1 Titanium", "feed": "AC 100-240V"},
+      "physical": {
+        "ru": 2,
+        "form_factor": "2U-rackmount",
+        "width_mm": 438,
+        "depth_mm": 710,
+        "height_mm": 87.5,
+        "weight_g": 26000,
+        "drive_bays_3_5_or_2_5in": 12,
+        "fans": 4,
+        "psu_slots": 2,
+        "ocp3_slots": 2,
+        "pcie5_fhhl_slots": 4,
+        "rails": "2-section rail kit"
+      },
+      "field_provenance": {
+        "dimensions": {"status": "V", "source": "https://www.gigabyte.com/Enterprise/Rack-Server/R263-S30-AAH2", "note": "Labelled W x H x D dimensions are 438 x 87.5 x 710 mm; net weight is 26 kg."},
+        "rack_units": {"status": "V", "source": "https://www.gigabyte.com/Enterprise/Rack-Server/R263-S30-AAH2", "note": "Product page states 2U rackmount."},
+        "drive_bays": {"status": "V", "source": "https://download.gigabyte.com/FileList/Manual/server_manual_R263-S30_e_v1.0.pdf", "note": "Twelve front SATA/SAS bays in a 4x3 grid, numbered column-major with the top bay first."},
+        "port_inventory": {"status": "V", "source": "https://www.gigabyte.com/Enterprise/Rack-Server/R263-S30-AAH2", "note": "Rear LAN, MLAN, two USB and Mini DisplayPort; two additional USB ports are front-mounted."},
+        "panel_arrangement": {"status": "V", "source": "https://download.gigabyte.com/FileList/Manual/server_manual_R263-S30_e_v1.0.pdf", "note": "Figures 2-1 through 2-4 verify front and AAH2 rear zone order, including PSU2 then PSU1."},
+        "leds": {"status": "V", "source": "https://download.gigabyte.com/FileList/Manual/server_manual_R263-S30_e_v1.0.pdf", "note": "Manual verifies front control, LAN, ID and PSU indicator names, colours and behaviour."},
+        "cooling": {"status": "V", "source": "https://download.gigabyte.com/FileList/DataSheet/GIGABYTE%20R263-S30-AAH2_datasheet.pdf", "note": "Four 80 x 80 x 38 mm fans; exact positions are UNVERIFIED and not modelled."},
+        "power": {"status": "V", "source": "https://download.gigabyte.com/FileList/DataSheet/GIGABYTE%20R263-S30-AAH2_datasheet.pdf", "note": "1+1 redundant 1300 W 80 PLUS Titanium; whole-system typical and maximum draw are not published."},
+        "exact_offsets": {"status": "UNVERIFIED", "source": "https://download.gigabyte.com/FileList/Manual/server_manual_R263-S30_e_v1.0.pdf", "note": "The authored connector pitch and small service-I/O offsets are proportional visual cues."},
+        "brand_art": {"status": "UNVERIFIED", "source": "https://www.gigabyte.com/Enterprise/Rack-Server/R263-S30-AAH2", "note": "Neutral authored materials; no logo, copied artwork, photo, texture or CAD."}
+      },
+      "datasheet_note": "R263-S30-AAH2: MS33-DC0, one 4th/5th Gen Intel Xeon Scalable socket, 16 DDR5 DIMM slots and C741 chipset (Gigabyte primary sources, V for stated fields)."
     }
   ]
 }

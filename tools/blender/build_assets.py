@@ -38,10 +38,11 @@ on the ground/pad rather than keying off a cable tip. Each part is still
 authored with its vertical extent along local Z (base at Z=0), so the same
 +Y-up export rotation lands it upright with the base at Y=0.
 """
-import bpy
-import os
 import math
+import os
 import sys
+
+import bpy
 from mathutils import Vector
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.realpath(__file__)), '..', '..'))
@@ -682,7 +683,7 @@ def build_chassis_mikrotik_crs328():
     )
 
 
-def render_device_preview(filename, camera_y):
+def render_device_preview(filename, camera_y, ortho_scale=0.58):
     """Render a local QA view of the current device scene."""
     scene = bpy.context.scene
     scene.render.engine = 'BLENDER_WORKBENCH'
@@ -699,7 +700,7 @@ def render_device_preview(filename, camera_y):
     camera.name = 'qa-camera'
     camera.rotation_euler = (Vector((0, 0, 0)) - camera.location).to_track_quat('-Z', 'Y').to_euler()
     camera.data.type = 'ORTHO'
-    camera.data.ortho_scale = 0.58
+    camera.data.ortho_scale = ortho_scale
     scene.camera = camera
     os.makedirs(QA_DIR, exist_ok=True)
     scene.render.filepath = os.path.join(QA_DIR, filename)
@@ -1158,6 +1159,376 @@ def build_fs_s5860_48sc():
     export_visual_glb('brands/fs-com/s5860-48sc.glb')
 
 
+def build_forcepoint_n60l():
+    """Forcepoint N60L desktop NGFW, authored from the Rev D hardware guide.
+
+    V: 225 x 150 x 44 mm; front SIM, USB and indicator groups; rear 2x2
+    Ethernet, console/USB, DC, power, ground and two LTE antenna connectors:
+      https://help.forcepoint.com/docs/ngfw/hw/ngfw_hg_desktop_60_rev_0_d_en-us.pdf
+    LED colours are V(2nd) from the N60 Rev B guide, except LTE colour which
+    remains UNVERIFIED. Exact offsets and vent pitch are proportional cues.
+    No vendor artwork, text, CAD, photo or texture is used.
+    """
+    clear_scene()
+    w, d, h = 0.225, 0.150, 0.044
+    f0, r0 = -d / 2, d / 2
+    case = (0.23, 0.24, 0.25)
+    panel = (0.08, 0.085, 0.09)
+    nickel = (0.37, 0.39, 0.40)
+    shadow = (0.004, 0.005, 0.006)
+    green, amber = (0.20, 0.68, 0.30), (0.88, 0.48, 0.08)
+
+    painted_box('n60l-shell', (w, d - 0.006, h), (0, 0, 0), 'n60l-case', case, 0.32)
+    painted_box('n60l-front-panel', (w - 0.010, 0.002, h - 0.006),
+                (0, f0 + 0.002, 0), 'n60l-panel', panel, 0.18)
+    painted_box('n60l-rear-panel', (w - 0.010, 0.002, h - 0.006),
+                (0, r0 - 0.002, 0), 'n60l-panel', panel, 0.18)
+    # V side ventilation presence; pitch/count are proportional.
+    for side in (-1, 1):
+        for index in range(7):
+            painted_box(f'n60l-side-vent-{side}-{index}', (0.0004, 0.010, 0.0025),
+                        (side * (w / 2 + 0.0002), -0.030 + index * 0.010, 0),
+                        'n60l-shadow', shadow)
+
+    # Front: Nano-SIM, USB, Ethernet indicator matrix, STATUS/MGMT/HA, LTE/PWR/SSD.
+    painted_box('n60l-sim-slot', (0.020, 0.0008, 0.0023),
+                (-0.090, f0 + 0.0004, 0), 'n60l-shadow', shadow)
+    painted_box('n60l-front-usb-bezel', (0.014, 0.0010, 0.008),
+                (-0.061, f0 + 0.0009, 0), 'n60l-nickel', nickel, 0.52)
+    painted_box('n60l-front-usb-mouth', (0.0118, 0.0008, 0.0058),
+                (-0.061, f0 + 0.0004, 0), 'n60l-shadow', shadow)
+    for col, x in enumerate((-0.025, -0.010)):
+        for row, z in enumerate((0.013, 0.0045, -0.0045, -0.013)):
+            painted_box(f'n60l-eth-led-{col}-{row}', (0.0025, 0.0006, 0.0025),
+                        (x, f0 + 0.0003, z), 'n60l-led-green', green)
+    for index, z in enumerate((0.010, 0, -0.010)):
+        painted_box(f'n60l-status-led-{index}', (0.0027, 0.0006, 0.0027),
+                    (0.030, f0 + 0.0003, z), 'n60l-led-green', green)
+    for index, z in enumerate((0.013, 0, -0.013)):
+        painted_box(f'n60l-right-led-{index}', (0.0027, 0.0006, 0.0027),
+                    (0.072, f0 + 0.0003, z),
+                    'n60l-led-amber' if index == 0 else 'n60l-led-green', amber if index == 0 else green)
+
+    def rear_socket(name, x, z, width=0.012, height=0.009):
+        painted_box(f'{name}-bezel', (width, 0.0010, height),
+                    (x, r0 - 0.0009, z), 'n60l-nickel', nickel, 0.52)
+        painted_box(f'{name}-mouth', (width - 0.002, 0.0008, height - 0.002),
+                    (x, r0 - 0.0004, z), 'n60l-shadow', shadow)
+
+    painted_cylinder('n60l-ground', 0.003, 0.002, (-0.098, r0 - 0.001, -0.011),
+                     'n60l-nickel', nickel, 0.52)
+    painted_cylinder('n60l-dc-in', 0.0042, 0.0012, (-0.078, r0 - 0.0006, -0.006),
+                     'n60l-shadow', shadow)
+    for col, x in enumerate((-0.047, -0.031)):
+        for row, z in enumerate((0.007, -0.007)):
+            rear_socket(f'n60l-ether-{col}-{row}', x, z)
+    rear_socket('n60l-console', 0.006, 0.007)
+    rear_socket('n60l-rear-usb', 0.006, -0.007, 0.014, 0.008)
+    painted_cylinder('n60l-power-button', 0.004, 0.0012, (0.083, r0 - 0.0006, -0.006),
+                     'n60l-button', (0.20, 0.21, 0.22), 0.25)
+    for index, x in enumerate((-0.098, 0.098)):
+        painted_cylinder(f'n60l-lte-{index}', 0.004, 0.004, (x, r0 - 0.002, 0.014),
+                         'n60l-nickel', nickel, 0.52)
+
+    compact_scene_by_material('n60l')
+    export_visual_glb('brands/forcepoint/n60l.glb')
+    if '--preview-forcepoint-n60l' in sys.argv:
+        render_device_preview('forcepoint-n60l-front-ports.png', -0.34, 0.29)
+        render_device_preview('forcepoint-n60l-rear-ports.png', 0.34, 0.29)
+
+
+def build_supermicro_sys_111c_nr():
+    """Supermicro SYS-111C-NR 1U server from the primary user manual.
+
+    V: 437 x 597 x 43 mm; ten 2.5-inch bays (2x5, column-major with lower
+    ordinal first), right control panel and USB; rear dual PSU, FHHL/AIOM
+    zones and BMC/VGA/USB/COM service strip:
+      https://www.supermicro.com/manuals/superserver/1U/MNL-2493.pdf
+      https://www.supermicro.com/en/products/system/up/1u/sys-111c-nr
+    Exact offsets are proportional. No logo, text, CAD, photo or texture.
+    """
+    clear_scene()
+    w, d, h = 0.437, 0.597, 0.043
+    f0, r0 = -d / 2, d / 2
+    silver, black = (0.46, 0.48, 0.49), (0.055, 0.060, 0.065)
+    carrier, nickel = (0.13, 0.14, 0.15), (0.38, 0.40, 0.41)
+    shadow, blue = (0.004, 0.005, 0.006), (0.12, 0.32, 0.72)
+
+    painted_box('sys111-shell', (w, d - 0.006, h), (0, 0, 0), 'sys111-silver', silver, 0.55)
+    painted_box('sys111-front-panel', (w, 0.002, h), (0, f0 + 0.002, 0),
+                'sys111-black', black, 0.20)
+    painted_box('sys111-rear-panel', (w, 0.002, h), (0, r0 - 0.002, 0),
+                'sys111-black', black, 0.20)
+    ear_w = (0.4826 - w) / 2
+    for sign, side in ((-1, 'left'), (1, 'right')):
+        painted_box(f'sys111-{side}-ear', (ear_w, 0.003, h),
+                    (sign * (w / 2 + ear_w / 2), f0 + 0.0015, 0),
+                    'sys111-black', black, 0.20)
+
+    # Figure 1-1: five columns, bottom ordinal first in each column.
+    for col in range(5):
+        for row, z in enumerate((-0.010, 0.010)):
+            bay = col * 2 + row
+            x = -0.160 + col * 0.069
+            painted_box(f'sys111-bay-{bay}-carrier', (0.064, 0.0012, 0.0175),
+                        (x, f0 + 0.0009, z), 'sys111-carrier', carrier, 0.28)
+            painted_box(f'sys111-bay-{bay}-handle', (0.050, 0.0006, 0.003),
+                        (x, f0 + 0.0003, z - 0.005), 'sys111-nickel', nickel, 0.52)
+    # Right control panel and two front USB 2.0 sockets.
+    for index, x in enumerate((0.178, 0.186, 0.194, 0.202)):
+        painted_box(f'sys111-control-led-{index}', (0.0025, 0.0006, 0.0025),
+                    (x, f0 + 0.0003, 0.011),
+                    'sys111-led-blue' if index == 0 else 'sys111-led-green',
+                    blue if index == 0 else (0.20, 0.68, 0.30))
+    for index, x in enumerate((0.181, 0.199)):
+        painted_cylinder(f'sys111-control-button-{index}', 0.003, 0.0012,
+                         (x, f0 + 0.0006, 0), 'sys111-button', (0.18, 0.19, 0.20), 0.25)
+    for index, x in enumerate((0.181, 0.199)):
+        painted_box(f'sys111-front-usb-{index}-bezel', (0.012, 0.0010, 0.0068),
+                    (x, f0 + 0.0009, -0.011), 'sys111-nickel', nickel, 0.52)
+        painted_box(f'sys111-front-usb-{index}-mouth', (0.0098, 0.0008, 0.0048),
+                    (x, f0 + 0.0004, -0.011), 'sys111-shadow', shadow)
+
+    # Figure 1-3 rear, viewed from behind: PWS1/PWS2, slot2/A2, service I/O,
+    # then slot1/A1. Internal fan count is V but position is not, so omitted.
+    for index, x in enumerate((-0.188, -0.142), 1):
+        painted_box(f'sys111-pws-{index}', (0.041, 0.0025, 0.034),
+                    (x, r0 - 0.00175, 0), 'sys111-psu', (0.18, 0.19, 0.20), 0.42)
+        painted_box(f'sys111-pws-{index}-inlet', (0.020, 0.0006, 0.015),
+                    (x, r0 - 0.0003, 0), 'sys111-shadow', shadow)
+    for side, x in (('left', -0.075), ('right', 0.155)):
+        painted_box(f'sys111-{side}-fhhl', (0.085, 0.0020, 0.014),
+                    (x, r0 - 0.001, 0.010), 'sys111-slot', carrier, 0.30)
+        painted_box(f'sys111-{side}-aiom', (0.085, 0.0020, 0.014),
+                    (x, r0 - 0.001, -0.010), 'sys111-slot', carrier, 0.30)
+    # BMC LAN and service connectors; exact vertical offsets are proportional.
+    painted_box('sys111-bmc-bezel', (0.012, 0.0010, 0.009),
+                (0.018, r0 - 0.0009, 0.008), 'sys111-nickel', nickel, 0.52)
+    painted_box('sys111-bmc-mouth', (0.010, 0.0008, 0.007),
+                (0.018, r0 - 0.0004, 0.008), 'sys111-shadow', shadow)
+    painted_box('sys111-vga', (0.018, 0.0010, 0.008),
+                (0.040, r0 - 0.0009, -0.006), 'sys111-blue', blue, 0.30)
+    for index, z in enumerate((0.007, -0.007)):
+        painted_box(f'sys111-rear-usb-{index}', (0.013, 0.0010, 0.007),
+                    (0.063, r0 - 0.0009, z), 'sys111-nickel', nickel, 0.52)
+    painted_box('sys111-com', (0.019, 0.0010, 0.009),
+                (0.087, r0 - 0.0009, 0), 'sys111-nickel', nickel, 0.52)
+    painted_cylinder('sys111-uid-reset', 0.0025, 0.0012,
+                     (0.102, r0 - 0.0006, 0), 'sys111-led-blue', blue)
+
+    compact_scene_by_material('sys111')
+    export_visual_glb('brands/supermicro/sys-111c-nr.glb')
+    if '--preview-supermicro-sys111' in sys.argv:
+        render_device_preview('supermicro-sys111-front-ports.png', -0.75, 0.54)
+        render_device_preview('supermicro-sys111-rear-ports.png', 0.75, 0.54)
+
+
+def build_gigabyte_r263_s30_aah2():
+    """Gigabyte R263-S30-AAH2 2U server from primary product/manual data.
+
+    V: 438 x 710 x 87.5 mm; 12 front bays in a 4x3 column-major grid;
+    front control/USB; rear PSU2/PSU1, OCP/PCIe zones and mDP/USB/MLAN/LAN:
+      https://www.gigabyte.com/Enterprise/Rack-Server/R263-S30-AAH2
+      https://download.gigabyte.com/FileList/Manual/server_manual_R263-S30_e_v1.0.pdf
+    Exact offsets are proportional. No logo, text, CAD, photo or texture.
+    """
+    clear_scene()
+    w, d, h = 0.438, 0.710, 0.0875
+    f0, r0 = -d / 2, d / 2
+    silver, black = (0.43, 0.45, 0.46), (0.050, 0.055, 0.060)
+    carrier, nickel = (0.12, 0.13, 0.14), (0.38, 0.40, 0.41)
+    shadow, green, amber = (0.004, 0.005, 0.006), (0.20, 0.68, 0.30), (0.88, 0.48, 0.08)
+
+    painted_box('r263-shell', (w, d - 0.006, h), (0, 0, 0), 'r263-silver', silver, 0.55)
+    painted_box('r263-front-panel', (w, 0.002, h), (0, f0 + 0.002, 0), 'r263-black', black, 0.20)
+    painted_box('r263-rear-panel', (w, 0.002, h), (0, r0 - 0.002, 0), 'r263-black', black, 0.20)
+    ear_w = (0.4826 - w) / 2
+    for sign, side in ((-1, 'left'), (1, 'right')):
+        painted_box(f'r263-{side}-ear', (ear_w, 0.003, h),
+                    (sign * (w / 2 + ear_w / 2), f0 + 0.0015, 0),
+                    'r263-black', black, 0.20)
+
+    # Figure 2-1: HDD0..2 in column one, then 3..5, etc., top first.
+    for col in range(4):
+        for row, z in enumerate((0.027, 0, -0.027)):
+            bay = col * 3 + row
+            x = -0.132 + col * 0.085
+            painted_box(f'r263-bay-{bay}-carrier', (0.079, 0.0012, 0.0235),
+                        (x, f0 + 0.0009, z), 'r263-carrier', carrier, 0.28)
+            painted_box(f'r263-bay-{bay}-handle', (0.062, 0.0006, 0.0032),
+                        (x, f0 + 0.0003, z - 0.007), 'r263-nickel', nickel, 0.52)
+    # Left 2x4 control field and right stacked USB.
+    for row, z in enumerate((0.027, 0.009, -0.009, -0.027)):
+        for col, x in enumerate((-0.204, -0.196)):
+            colour = green if (row + col) % 3 else amber
+            painted_box(f'r263-control-{row}-{col}', (0.003, 0.0006, 0.003),
+                        (x, f0 + 0.0003, z), 'r263-green' if colour == green else 'r263-amber', colour)
+    for index, z in enumerate((0.012, -0.012)):
+        painted_box(f'r263-front-usb-{index}-bezel', (0.013, 0.0010, 0.007),
+                    (0.204, f0 + 0.0009, z), 'r263-nickel', nickel, 0.52)
+        painted_box(f'r263-front-usb-{index}-mouth', (0.0108, 0.0008, 0.005),
+                    (0.204, f0 + 0.0004, z), 'r263-shadow', shadow)
+
+    # Rear: PSU2 then PSU1 at left. Expansion zoning follows Figure 2-2-2.
+    for index, x in enumerate((-0.187, -0.131), 1):
+        painted_box(f'r263-psu-{3-index}', (0.050, 0.0025, 0.072),
+                    (x, r0 - 0.00175, 0), 'r263-psu', (0.18, 0.19, 0.20), 0.42)
+        painted_box(f'r263-psu-{3-index}-inlet', (0.023, 0.0006, 0.018),
+                    (x, r0 - 0.0003, -0.018), 'r263-shadow', shadow)
+    for col, x in enumerate((0.122, 0.177)):
+        for row, z in enumerate((0.027, 0.009, -0.009)):
+            painted_box(f'r263-slot-{col}-{row}', (0.048, 0.0020, 0.014),
+                        (x, r0 - 0.001, z), 'r263-slot', carrier, 0.30)
+    for side, x in (('slot7', -0.020), ('slot6', 0.095)):
+        painted_box(f'r263-{side}-ocp', (0.060, 0.0020, 0.018),
+                    (x, r0 - 0.001, -0.030), 'r263-slot', carrier, 0.30)
+    painted_box('r263-mini-dp', (0.011, 0.0010, 0.005),
+                (0.018, r0 - 0.0009, -0.030), 'r263-nickel', nickel, 0.52)
+    for index, z in enumerate((-0.024, -0.036)):
+        painted_box(f'r263-rear-usb-{index}', (0.012, 0.0010, 0.006),
+                    (0.034, r0 - 0.0009, z), 'r263-nickel', nickel, 0.52)
+    for name, x in (('mlan', 0.052), ('lan', 0.068)):
+        painted_box(f'r263-{name}-bezel', (0.012, 0.0010, 0.009),
+                    (x, r0 - 0.0009, -0.030), 'r263-nickel', nickel, 0.52)
+        painted_box(f'r263-{name}-mouth', (0.010, 0.0008, 0.007),
+                    (x, r0 - 0.0004, -0.030), 'r263-shadow', shadow)
+    painted_cylinder('r263-rear-id', 0.0025, 0.0012,
+                     (0.082, r0 - 0.0006, -0.030), 'r263-blue', (0.12, 0.32, 0.72))
+
+    compact_scene_by_material('r263')
+    export_visual_glb('brands/gigabyte/r263-s30-aah2.glb')
+    if '--preview-gigabyte-r263' in sys.argv:
+        render_device_preview('gigabyte-r263-front-ports.png', -0.88, 0.55)
+        render_device_preview('gigabyte-r263-rear-ports.png', 0.88, 0.55)
+
+
+def build_ruijie_rg_nbr6215_e():
+    """Ruijie Reyee RG-NBR6215-E 1U security router from primary guides.
+
+    V: 440 x 200 x 43.6 mm; front LED/reset/console/USB, eight copper ports,
+    SFP+/SFP; rear AC/switch/SATA/blanks/ground:
+      https://eo-sgp-cos.ruijie.com/Document/pdf/2024/1/17/Ruijie%20Reyee%20RG-NBR-E%20Series%20Routers%20Hardware%20Installation%20and%20Reference%20Guide%20V1.2.pdf
+    Copper interface name-to-position mapping and exact offsets are
+    UNVERIFIED. No logo, text, CAD, photo or texture.
+    """
+    clear_scene()
+    w, d, h = 0.440, 0.200, 0.0436
+    f0, r0 = -d / 2, d / 2
+    steel, panel = (0.36, 0.38, 0.39), (0.075, 0.080, 0.085)
+    nickel, shadow = (0.38, 0.40, 0.41), (0.004, 0.005, 0.006)
+    green, orange = (0.20, 0.68, 0.30), (0.92, 0.38, 0.06)
+
+    painted_box('nbr6215-shell', (w, d - 0.006, h), (0, 0, 0), 'nbr6215-steel', steel, 0.46)
+    painted_box('nbr6215-front-panel', (w, 0.002, h), (0, f0 + 0.002, 0), 'nbr6215-panel', panel, 0.22)
+    painted_box('nbr6215-rear-panel', (w, 0.002, h), (0, r0 - 0.002, 0), 'nbr6215-panel', panel, 0.22)
+    ear_w = (0.4826 - w) / 2
+    for sign, side in ((-1, 'left'), (1, 'right')):
+        painted_box(f'nbr6215-{side}-ear', (ear_w, 0.003, h),
+                    (sign * (w / 2 + ear_w / 2), f0 + 0.0015, 0),
+                    'nbr6215-steel', steel, 0.46)
+
+    for index, z in enumerate((0.010, 0, -0.010)):
+        painted_box(f'nbr6215-status-led-{index}', (0.0026, 0.0006, 0.0026),
+                    (-0.204, f0 + 0.0003, z), 'nbr6215-green', green)
+    painted_cylinder('nbr6215-reset', 0.0016, 0.0010,
+                     (-0.188, f0 + 0.0005, 0), 'nbr6215-shadow', shadow)
+
+    def socket(name, x, z, width=0.012, height=0.009):
+        painted_box(f'{name}-bezel', (width, 0.0010, height),
+                    (x, f0 + 0.0009, z), 'nbr6215-nickel', nickel, 0.52)
+        painted_box(f'{name}-mouth', (width - 0.002, 0.0008, height - 0.002),
+                    (x, f0 + 0.0004, z), 'nbr6215-shadow', shadow)
+
+    socket('nbr6215-console', -0.170, 0)
+    for index, z in enumerate((0.007, -0.007)):
+        socket(f'nbr6215-usb-{index}', -0.150, z, 0.014, 0.008)
+    rj45_xs = [-0.115 + index * 0.029 for index in range(8)]
+    for index, x in enumerate(rj45_xs):
+        socket(f'nbr6215-copper-{index}', x, -0.003)
+        painted_box(f'nbr6215-link-{index}', (0.0023, 0.0006, 0.0023),
+                    (x - 0.002, f0 + 0.0003, 0.012), 'nbr6215-green', green)
+        painted_box(f'nbr6215-speed-{index}', (0.0023, 0.0006, 0.0023),
+                    (x + 0.002, f0 + 0.0003, 0.012), 'nbr6215-orange', orange)
+    socket('nbr6215-sfpplus', 0.130, -0.003, 0.014, 0.0085)
+    socket('nbr6215-sfp', 0.149, -0.003, 0.014, 0.0085)
+
+    painted_box('nbr6215-rear-ac', (0.028, 0.0025, 0.020),
+                (-0.195, r0 - 0.00175, 0), 'nbr6215-shadow', shadow)
+    painted_box('nbr6215-rear-rocker', (0.015, 0.0020, 0.018),
+                (-0.165, r0 - 0.001, 0), 'nbr6215-button', (0.16, 0.17, 0.18), 0.25)
+    painted_box('nbr6215-sata-slot', (0.090, 0.0020, 0.030),
+                (-0.090, r0 - 0.001, 0), 'nbr6215-slot', (0.20, 0.21, 0.22), 0.35)
+    for index, x in enumerate((0.015, 0.095)):
+        painted_box(f'nbr6215-rear-blank-{index}', (0.070, 0.0020, 0.030),
+                    (x, r0 - 0.001, 0), 'nbr6215-steel', steel, 0.46)
+    painted_cylinder('nbr6215-ground', 0.0035, 0.0025,
+                     (0.207, r0 - 0.00125, 0), 'nbr6215-nickel', nickel, 0.52)
+
+    compact_scene_by_material('nbr6215')
+    export_visual_glb('brands/ruijie/rg-nbr6215-e.glb')
+    if '--preview-ruijie-nbr6215' in sys.argv:
+        render_device_preview('ruijie-nbr6215-front-ports.png', -0.55, 0.54)
+        render_device_preview('ruijie-nbr6215-rear-ports.png', 0.55, 0.54)
+
+
+def build_baicells_neutrino430():
+    """Baicells Neutrino430 indoor eNodeB from primary installation data.
+
+    V: 220 x 220 x 48 mm; four face indicators ordered PWR/CELL2/CELL1/ALM;
+    one edge strip ordered 12V DC, GPS SMA, WAN/PoE+ and OPT SFP:
+      https://www.baicells.com/hubfs/Baicells%20Neutrino430%20Indoor%20eNB%20Installation%20Guide-BaiBLQ_5.0.x-01-1.pdf
+    Which physical edge carries the strip and passive-cooling interpretation
+    remain UNVERIFIED. No logo, text, CAD, photo or texture.
+    """
+    clear_scene()
+    w, d, h = 0.220, 0.220, 0.048
+    f0 = -d / 2
+    case, panel = (0.76, 0.77, 0.75), (0.18, 0.19, 0.19)
+    nickel, shadow = (0.38, 0.40, 0.41), (0.004, 0.005, 0.006)
+    green, red = (0.20, 0.68, 0.30), (0.76, 0.10, 0.08)
+
+    painted_box('neutrino430-shell', (w - 0.002, d - 0.002, h),
+                (0, 0, 0), 'neutrino430-case', case, 0.08)
+    # Round vented-face cue is visual observation only; it sits proud of the
+    # top plane so no coplanar faces can z-fight into shards.
+    painted_cylinder('neutrino430-round-face', 0.082, 0.0008,
+                     (0, -0.010, h / 2 + 0.0004), 'neutrino430-panel', panel, 0.12)
+    # The cylinder helper points along Y; rotate this top-face cue after creation.
+    face = bpy.context.object
+    face.rotation_euler = (math.pi / 2, 0, 0)
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    for index, x in enumerate((-0.018, -0.006, 0.006, 0.018)):
+        painted_box(f'neutrino430-led-{index}', (0.004, 0.006, 0.0006),
+                    (x, -0.078, h / 2 + 0.0003),
+                    'neutrino430-red' if index == 3 else 'neutrino430-green',
+                    red if index == 3 else green)
+
+    # One thin edge is selected as the authored edge-strip orientation; the
+    # source verifies order but not which edge relative to the LED face.
+    painted_box('neutrino430-edge-panel', (0.150, 0.002, h - 0.010),
+                (0.020, f0 + 0.002, 0), 'neutrino430-panel', panel, 0.12)
+    painted_cylinder('neutrino430-dc-in', 0.005, 0.0012,
+                     (-0.035, f0 + 0.0006, 0), 'neutrino430-shadow', shadow)
+    painted_cylinder('neutrino430-gps-sma', 0.004, 0.0016,
+                     (-0.012, f0 + 0.0008, 0), 'neutrino430-nickel', nickel, 0.52)
+    for name, x, width, height in (
+        ('wan-poe', 0.018, 0.012, 0.009), ('opt-sfp', 0.050, 0.014, 0.0085),
+    ):
+        painted_box(f'neutrino430-{name}-bezel', (width, 0.0010, height),
+                    (x, f0 + 0.0009, 0), 'neutrino430-nickel', nickel, 0.52)
+        painted_box(f'neutrino430-{name}-mouth', (width - 0.002, 0.0008, height - 0.002),
+                    (x, f0 + 0.0004, 0), 'neutrino430-shadow', shadow)
+    # Verified two-part mounting system, represented by a neutral back plate.
+    painted_box('neutrino430-mount-plate', (0.130, 0.130, 0.002),
+                (0, 0, -h / 2 + 0.001), 'neutrino430-mount', (0.52, 0.53, 0.52), 0.30)
+
+    compact_scene_by_material('neutrino430')
+    export_visual_glb('brands/baicells/neutrino430.glb')
+    if '--preview-baicells-neutrino430' in sys.argv:
+        render_device_preview('baicells-neutrino430-edge-ports.png', -0.38, 0.29)
+        render_device_preview('baicells-neutrino430-rear.png', 0.38, 0.29)
+
+
 def build_cisco_c9300_48p_nm8x():
     """Catalyst C9300-48P + C9300-NM-8X, authored from primary specs.
 
@@ -1428,6 +1799,11 @@ if __name__ == '__main__':
     build_fs_s5860_48sc()
     build_mikrotik_ccr2116_12g_4splus()
     build_mikrotik_hex_rb750gr3()
+    build_forcepoint_n60l()
+    build_supermicro_sys_111c_nr()
+    build_gigabyte_r263_s30_aah2()
+    build_ruijie_rg_nbr6215_e()
+    build_baicells_neutrino430()
     build_rj11_cage()
     build_cabinet_outdoor()
     build_monopole()

@@ -18,8 +18,14 @@ beforeAll(async () => {
   const switches = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/switches/manifest.json'), 'utf8'));
   const olt = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/olt/manifest.json'), 'utf8'));
   const routers = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/routers/manifest.json'), 'utf8'));
+  const firewalls = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/firewalls/manifest.json'), 'utf8'));
+  const servers = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/servers/manifest.json'), 'utf8'));
+  const cellSite = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/cell-site/manifest.json'), 'utf8'));
   vi.spyOn(devicePacksApi, 'list').mockResolvedValue([
     { ...switches, enabled: true }, { ...olt, enabled: true }, { ...routers, enabled: true },
+    { ...firewalls, enabled: true },
+    { ...servers, enabled: true },
+    { ...cellSite, enabled: true },
   ]);
   await loadBrandAssets([
   'chassis-mikrotik-ccr2004', 'chassis-mikrotik-crs317',
@@ -28,6 +34,11 @@ beforeAll(async () => {
   'chassis-mikrotik-ccr2116-12g-4splus',
   'chassis-mikrotik-hex-rb750gr3',
   ...SWITCH_CONVERSIONS.map((c) => c.family),
+  'chassis-forcepoint-n60l',
+  'chassis-supermicro-sys-111c-nr',
+  'chassis-gigabyte-r263-s30-aah2',
+  'chassis-ruijie-rg-nbr6215-e',
+  'chassis-baicells-neutrino430',
 ], nodeFetch, new Set(['chassis-mikrotik-rb5009-k79']));
 });
 
@@ -211,6 +222,120 @@ describe('rack3d Blender chassis envelope', () => {
         if (last >= 0) expect(refs[last + 1]!.x).toBeGreaterThan(refs[last]!.x);
         last += count;
       }
+    } finally { disposeScene(built); }
+  });
+
+  it('keeps Forcepoint N60L on a shelf and anchors four rear Ethernet ports plus console', () => {
+    const pack = {
+      id: 'firewalls:forcepoint-n60l', name: 'Forcepoint N60L',
+      category: 'firewall', description: '', builtin: true, vendor: 'Forcepoint',
+      ports: [{ count: 4, type: 'eth' }, { count: 1, type: 'console' }, { count: 2, type: 'usb' }],
+      physical: { ru: 0, form_factor: 'desktop-or-wall-mount' },
+    } satisfies CatalogEntry;
+    const resolved = resolveDeviceType('forgeos', 'firewall', [], pack);
+    expect(resolved.rackMounted).toBe(false);
+    expect(resolved.chassisMm).toEqual({ widthMm: 225, depthMm: 150 });
+    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-forcepoint-n60l');
+
+    const built = build({
+      ...base, id: 'n60l', kind: 'fw', brand: 'Forcepoint', model: 'N60L',
+      rackMounted: false, chassisAsset: 'chassis-forcepoint-n60l',
+      bodyWidthM: 0.225, bodyDepthM: 0.150, ports: 5,
+    });
+    try {
+      expect(built.root.getObjectByName('rack-ear')).toBeFalsy();
+      expect(Object.keys(built.registry.devices.n60l!.portRefs)).toHaveLength(5);
+      expect((built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh).count).toBe(5);
+    } finally { disposeScene(built); }
+  });
+
+  it('loads SYS-111C-NR at its exact 1U envelope and anchors only fixed BMC Ethernet', () => {
+    const pack = {
+      id: 'servers:supermicro-sys-111c-nr', name: 'Supermicro SYS-111C-NR',
+      category: 'server', description: '', builtin: true, vendor: 'Supermicro',
+      ports: [{ count: 1, type: 'eth' }, { count: 4, type: 'usb' }, { count: 1, type: 'vga' }, { count: 1, type: 'console' }],
+      physical: { ru: 1, form_factor: '1U-rackmount' },
+    } satisfies CatalogEntry;
+    const resolved = resolveDeviceType('forgeos', 'server', [], pack);
+    expect(resolved.chassisMm).toEqual({ widthMm: 437, depthMm: 597 });
+    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-supermicro-sys-111c-nr');
+
+    const built = build({
+      ...base, id: 'sys111', kind: 'server', brand: 'Supermicro', model: 'SYS-111C-NR',
+      chassisAsset: 'chassis-supermicro-sys-111c-nr', bodyWidthM: 0.437, bodyDepthM: 0.597, ports: 1,
+    });
+    try {
+      const size = new THREE.Box3().setFromObject(built.root.getObjectByName('chassis')!).getSize(new THREE.Vector3());
+      expect(size.x).toBeCloseTo(0.483, 3); // V body plus generic EIA ear plates.
+      expect(size.y).toBeCloseTo(0.043, 3);
+      expect(size.z).toBeCloseTo(0.597, 3);
+      expect(Object.keys(built.registry.devices.sys111!.portRefs)).toHaveLength(1);
+    } finally { disposeScene(built); }
+  });
+
+  it('loads R263-S30-AAH2 at its exact 2U envelope and preserves LAN then MLAN ordinals', () => {
+    const pack = {
+      id: 'servers:gigabyte-r263-s30-aah2', name: 'Gigabyte R263-S30-AAH2',
+      category: 'server', description: '', builtin: true, vendor: 'Gigabyte',
+      ports: [{ count: 1, type: 'eth' }, { count: 1, type: 'eth' }, { count: 4, type: 'usb' }, { count: 1, type: 'mini-dp' }],
+      physical: { ru: 2, form_factor: '2U-rackmount' },
+    } satisfies CatalogEntry;
+    const resolved = resolveDeviceType('forgeos', 'server', [], pack);
+    expect(resolved.chassisMm).toEqual({ widthMm: 438, depthMm: 710 });
+    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-gigabyte-r263-s30-aah2');
+
+    const built = build({
+      ...base, id: 'r263', h: 2, kind: 'server', brand: 'Gigabyte', model: 'R263-S30-AAH2',
+      chassisAsset: 'chassis-gigabyte-r263-s30-aah2', bodyWidthM: 0.438, bodyDepthM: 0.710, ports: 2,
+    });
+    try {
+      const refs = built.registry.devices.r263!.portRefs;
+      expect(Object.keys(refs)).toHaveLength(2);
+      expect(refs[0]!.x).toBeGreaterThan(refs[1]!.x);
+    } finally { disposeScene(built); }
+  });
+
+  it('loads RG-NBR6215-E and anchors all eight copper plus two optical interfaces', () => {
+    const pack = {
+      id: 'routers:ruijie-rg-nbr6215-e', name: 'Ruijie Reyee RG-NBR6215-E',
+      category: 'router', description: '', builtin: true, vendor: 'Ruijie',
+      ports: [{ count: 1, type: 'eth' }, { count: 1, type: 'eth' }, { count: 6, type: 'eth' }, { count: 1, type: 'sfp' }, { count: 1, type: 'sfp' }],
+      physical: { ru: 1, form_factor: '1U-rackmount' },
+    } satisfies CatalogEntry;
+    const resolved = resolveDeviceType('forgeos', 'router', [], pack);
+    expect(resolved.chassisMm).toEqual({ widthMm: 440, depthMm: 200 });
+    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-ruijie-rg-nbr6215-e');
+
+    const built = build({
+      ...base, id: 'nbr6215', brand: 'Ruijie', model: 'RG-NBR6215-E',
+      chassisAsset: 'chassis-ruijie-rg-nbr6215-e', bodyWidthM: 0.440, bodyDepthM: 0.200, ports: 10,
+    });
+    try {
+      const refs = built.registry.devices.nbr6215!.portRefs;
+      expect(Object.keys(refs)).toHaveLength(10);
+      expect(refs[8]!.x).toBeGreaterThan(refs[9]!.x);
+    } finally { disposeScene(built); }
+  });
+
+  it('keeps Neutrino430 off rack ears and anchors WAN/PoE+ plus OPT', () => {
+    const pack = {
+      id: 'cell-site:baicells-neutrino430', name: 'Baicells Neutrino430',
+      category: 'router', description: '', builtin: true, vendor: 'Baicells',
+      ports: [{ count: 1, type: 'eth' }, { count: 1, type: 'sfp' }],
+      physical: { ru: 0, form_factor: 'ceiling-wall-enb' },
+    } satisfies CatalogEntry;
+    const resolved = resolveDeviceType('forgeos', 'router', [], pack);
+    expect(resolved.rackMounted).toBe(false);
+    expect(resolved.chassisMm).toEqual({ widthMm: 220, depthMm: 220 });
+    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-baicells-neutrino430');
+
+    const built = build({
+      ...base, id: 'neutrino430', brand: 'Baicells', model: 'Neutrino430', rackMounted: false,
+      chassisAsset: 'chassis-baicells-neutrino430', bodyWidthM: 0.220, bodyDepthM: 0.220, ports: 2,
+    });
+    try {
+      expect(built.root.getObjectByName('rack-ear')).toBeFalsy();
+      expect(Object.keys(built.registry.devices.neutrino430!.portRefs)).toHaveLength(2);
     } finally { disposeScene(built); }
   });
 

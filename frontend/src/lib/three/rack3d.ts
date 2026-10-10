@@ -1183,6 +1183,35 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         for (const x of [-0.027, -0.0135, 0, 0.0135, 0.027]) anchors.push({
           x, y: -0.001, w: 0.012, h: 0.0085,
         });
+      } else if (def.chassisAsset === 'chassis-forcepoint-n60l') {
+        // Logical pack order is Ethernet 0..3 then console. The connectors
+        // are rear-facing in the authored GLB; these transparent anchors use
+        // the matching X/Y layout while preserving catalog ordinals.
+        for (const x of [-0.047, -0.031]) for (const y of [0.007, -0.007]) anchors.push({
+          x, y, w: 0.012, h: 0.009,
+        });
+        anchors.push({ x: 0.006, y: 0.007, w: 0.012, h: 0.009 });
+      } else if (def.chassisAsset === 'chassis-supermicro-sys-111c-nr') {
+        // Only the dedicated BMC LAN is a fixed network interface; AIOM data
+        // ports depend on optional modules and are intentionally not invented.
+        anchors.push({ x: 0.018, y: 0.008, w: 0.012, h: 0.009 });
+      } else if (def.chassisAsset === 'chassis-gigabyte-r263-s30-aah2') {
+        // Pack order is fixed LAN then management LAN; the manual's rear strip
+        // places MLAN left of LAN, so ordinal zero deliberately starts right.
+        anchors.push({ x: 0.068, y: -0.030, w: 0.012, h: 0.009 });
+        anchors.push({ x: 0.052, y: -0.030, w: 0.012, h: 0.009 });
+      } else if (def.chassisAsset === 'chassis-ruijie-rg-nbr6215-e') {
+        // The exact copper name-to-socket mapping is UNVERIFIED; keep the
+        // logical WAN/LAN/switchable sequence in a stable left-to-right walk.
+        for (let index = 0; index < 8; index++) anchors.push({
+          x: -0.115 + index * 0.029, y: -0.003, w: 0.012, h: 0.009,
+        });
+        // Pack order is 1G SFP then 10G SFP+, opposite the physical left-right order.
+        anchors.push({ x: 0.149, y: -0.003, w: 0.014, h: 0.0085 });
+        anchors.push({ x: 0.130, y: -0.003, w: 0.014, h: 0.0085 });
+      } else if (def.chassisAsset === 'chassis-baicells-neutrino430') {
+        anchors.push({ x: 0.018, y: 0, w: 0.012, h: 0.009 });
+        anchors.push({ x: 0.050, y: 0, w: 0.014, h: 0.0085 });
       } else if (def.chassisAsset === 'chassis-cisco-c9300-48p-nm8x') {
         for (const y of [0.0082, -0.0082]) {
           for (let col = 0; col < 24; col++) anchors.push({
