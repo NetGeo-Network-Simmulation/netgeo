@@ -222,6 +222,33 @@
         "ru": 5,
         "form_factor": "modular-chassis"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-5400-hardware-reference/pa-5400-series-firewall-specifications/pa-5400-series-firewall-physical-specifications",
+          "note": "Physical specifications: 5U chassis (modular: networking cards, data processing cards, management card)."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://docs.paloaltonetworks.com/content/techdocs/en_US/hardware/pa-5400-hardware-reference/pa-5400-series-module-and-interface-card-information/pa-5400-series-networking-card-nc/pa-5400-nc-a/pa-5400-nc-a-component-descriptions.html",
+          "note": "pack value 8 x SFP28 25G conflicts with source per networking card NC-A: 12 x SFP+ 1G/10G + 4 x RJ-45 1G/10G + 2 x QSFP+/QSFP28 40/100G, no native SFP28 (V): https://docs.paloaltonetworks.com/content/techdocs/en_US/hardware/pa-5400-hardware-reference/pa-5400-series-module-and-interface-card-information/pa-5400-series-networking-card-nc/pa-5400-nc-a/pa-5400-nc-a-component-descriptions.html; pack 4 x QSFP 100G matches 2 cards x 2 QSFP; awaiting data decision."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-5400-hardware-reference/pa-5400-series-firewall-specifications/pa-5400-series-firewall-electrical-specifications",
+          "note": "pack value 1500 W is not confirmed: system consumption is not published by vendor (varies by configuration)."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-5400-hardware-reference/pa-5400-series-firewall-specifications/pa-5400-series-firewall-electrical-specifications",
+          "note": "pack value 3000 W is not confirmed: a single system maximum is not published by vendor; component ratings sum to 2760 W for 1 NC + 5 DPC (derived, not a vendor figure)."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-5400-hardware-reference/pa-5400-series-firewall-specifications/pa-5400-series-firewall-electrical-specifications",
+          "note": "2 to 4 x 2200 W AC/DC power supplies (AC 2200 W at 200 VAC, 1200 W at 100 VAC; DC -48 to -60 V)."
+        }
+      },
       "datasheet_note": "PA-5450 modular DC NGFW; threat-prot puluhan Gbps; segmentasi DC."
     },
     {

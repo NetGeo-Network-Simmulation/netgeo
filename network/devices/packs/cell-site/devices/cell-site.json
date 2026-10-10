@@ -238,6 +238,33 @@
         "cell_capacity_dl_gbps": 0.3,
         "fronthaul": "integrated"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/ltap_lte6_kit",
+          "note": "Outdoor IP54 unit, 170 x 162 x 40 mm (0 RU)."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/product/ltap_lte6_kit",
+          "note": "pack value wlan1 866 Mbps conflicts with source 2.4 GHz 802.11b/g/n 300 Mbit/s with no 5 GHz radio (V): https://mikrotik.com/product/ltap_lte6_kit; lte1 Cat-6 300 Mbps and 1 x GbE match (values are those of the LtAP LTE6 kit; the LtAP LTE kit is Cat-4); awaiting data decision."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/product/ltap_lte6_kit",
+          "note": "pack value 8 W is not confirmed: typical power is not published by vendor."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/product/ltap_lte6_kit",
+          "note": "pack value 14 W conflicts with source maximum 24 W, 12 W without attachments (V): https://mikrotik.com/product/ltap_lte6_kit; awaiting data decision."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/ltap_lte6_kit",
+          "note": "Single unit with three DC inputs: jack 12-30 V, vehicle 12-27 V, passive PoE-in 12-30 V."
+        }
+      },
       "datasheet_note": "FWA/small-cell budget untuk last-mile rural; bukan macro RAN."
     },
     {

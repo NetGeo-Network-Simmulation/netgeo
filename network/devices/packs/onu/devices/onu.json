@@ -170,6 +170,33 @@
         "tx_power_dbm": 2.0,
         "pon_class": "GPON Class B+/C+ (typical ITU-T G.984.2 range; ZTE datasheet has no per-unit optical table)"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/z/C3MpDV.html",
+          "note": "Desktop/upright ONT, 130 mm x 35 mm x 210 mm (W*D*H); not rack mounted (0 RU)."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/z/C3MpDV.html",
+          "note": "GPON WAN and 4 x GE LAN match; pack wlan 2402 Mbps is not confirmed: per-band Wi-Fi rate is not published by vendor (2x2 802.11ax at 2.4 and 5 GHz, 160 MHz at 5 GHz); FXS and USB ports exist but are not modelled in the pack."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/z/C3MpDV.html",
+          "note": "pack value 12 W is not confirmed: power consumption is not published by vendor."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/z/C3MpDV.html",
+          "note": "pack value 18 W is not confirmed: power consumption is not published by vendor; 12 V x 1.5 A adapter rating = 18 W is a supply limit (derived), not a consumption figure."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/z/C3MpDV.html",
+          "note": "External AC adapter, 12 V DC, 1.5 A."
+        }
+      },
       "datasheet_note": "ONT GPON AX3000 Wi-Fi 6, bukan XGS-PON; 4x GE LAN (tidak ada port 10GE); juga 1x FXS + 1x USB2.0 (belum dimodelkan)."
     },
     {

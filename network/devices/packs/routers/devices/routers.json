@@ -64,6 +64,33 @@
         "form_factor": "modular-chassis",
         "slots": 6
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/data_sheet_c78-501767.html",
+          "note": "Datasheet: height 17.50 in (444.5 mm) = 10 RU; chassis has 4 line-card slots + 2 RSP slots (6 physical slots, matches pack slots 6)."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/data_sheet_c78-501767.html",
+          "note": "pack ports (8 x 10GE, 8 x 100GE, 2 x 400GE on slots 0/0, 0/1, 0/2) are not confirmed: the chassis has no fixed ports, the port set is defined by the installed line cards (not published at chassis level); the pack numbering assumes 3 card slots while the chassis has 4 line-card slots + 2 RSP."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/data_sheet_c78-501767.html",
+          "note": "pack value 1400 W is not confirmed: system power is not published by vendor (Cisco refers to its power calculator)."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/data_sheet_c78-501767.html",
+          "note": "pack value 3000 W is not confirmed: system power is not published by vendor; 3000 W equals one v2 3 kW AC power module output, not a system consumption figure."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/data_sheet_c78-501767.html",
+          "note": "One power tray with up to 4 hot-swap modules (v2: 3 kW AC or 2.1 kW DC; v1 up to 3 modules); AC 200-240 V, DC -40 to -72 V."
+        }
+      },
       "datasheet_note": "ASR 9000 family P/PE core; figure mewakili kelas, verifikasi line-card."
     },
     {
@@ -472,6 +499,33 @@
       "physical": {
         "ru": 2,
         "form_factor": "2U-modular"
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://e.huawei.com/gr/products/routers/ne40e",
+          "note": "NE40E-M2K: 88.1 mm x 442 mm x 220 mm (2 U)."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/gr/products/routers/ne40e",
+          "note": "pack ports (4 x 100GE + 24 x 10GE) are not confirmed: the chassis has 2 subcard slots and the port set depends on the subcards, which the page does not list (not published by vendor)."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/gr/products/routers/ne40e",
+          "note": "pack value 600 W conflicts with source maximum 309 W (AC) / 271 W (DC) (V): https://e.huawei.com/gr/products/routers/ne40e; typical power is not published by vendor; awaiting data decision."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/gr/products/routers/ne40e",
+          "note": "pack value 1200 W conflicts with source 309 W (AC) / 271 W (DC) (V): https://e.huawei.com/gr/products/routers/ne40e; awaiting data decision."
+        },
+        "psu": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/gr/products/routers/ne40e",
+          "note": "pack value redundant is not confirmed: the source lists AC and DC power variants (pack feed AC/DC) but PSU redundancy is not published by vendor."
+        }
       },
       "datasheet_note": "NE40E metro edge/BNG; emulasi VRP tidak umum tersedia (sim-only)."
     },

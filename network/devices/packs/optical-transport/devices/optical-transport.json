@@ -221,6 +221,33 @@
         "channels": "16ch DWDM 100GHz atau 8ch CWDM 20nm",
         "amplifier": "opsional EDFA terpisah"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf",
+          "note": "DCP-M8-PAM4 datasheet size 440 mm x 510 mm x 1RU matches pack ru 1; only this field matches, the entry does not match the named product (Smartoptics DCP-M is an active open line system, not a passive mux); awaiting data decision."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf",
+          "note": "pack value 16 x qsfp 100G channels + 1 x qsfp 1.6T line conflicts with source 8 (DCP-M8) or 40 (DCP-M40) DWDM client LC ports + 1 LC line port (V): https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf; the entry does not match the named product (Smartoptics DCP-M is an active open line system, not a passive mux); awaiting data decision."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf",
+          "note": "pack value 0 W conflicts with source typical 45 W (V): https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf; the entry does not match the named product (Smartoptics DCP-M is an active open line system, not a passive mux); awaiting data decision."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf",
+          "note": "pack value 5 W conflicts with source 65 W at power-up (V): https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf; the entry does not match the named product (Smartoptics DCP-M is an active open line system, not a passive mux); awaiting data decision."
+        },
+        "psu": {
+          "status": "UNVERIFIED",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf",
+          "note": "pack value passive conflicts with source 2 x hot-swap AC/DC PSUs and a redundant fan unit (V): https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf; the entry does not match the named product (Smartoptics DCP-M is an active open line system, not a passive mux); awaiting data decision."
+        }
+      },
       "datasheet_note": "Mux pasif murah untuk DCI/metro pendek; tanpa amplifikasi aktif (hitung budget!)."
     },
     {

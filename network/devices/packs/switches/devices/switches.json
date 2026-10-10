@@ -524,6 +524,33 @@
         "ru": 2,
         "form_factor": "2U-fixed"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+          "note": "SN5000 2U switch systems, 88 mm (H) x 438 mm (W) x 720 mm (D), 19 in rack."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+          "note": "pack value 64 x qsfp 400G mixes two products (V): SN5600 = 64 x OSFP up to 800G + 1 x SFP28 and 51.2 Tbps (the 51.2 Tbps in the pack note); SN5400 = 64 x QSFP56-DD up to 400G + 2 x SFP28 and 25.6 Tbps (the 400G port count): https://networking-docs.nvidia.com/sn5000hw/specifications; awaiting data decision on SN5600 vs SN5400."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+          "note": "pack value 1000 W conflicts with source SN5600 typical 940 W (V) (SN5400 typical is 670 W): https://networking-docs.nvidia.com/sn5000hw/specifications; awaiting data decision."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+          "note": "pack value 1800 W is not confirmed: maximum power is not published by vendor."
+        },
+        "psu": {
+          "status": "UNVERIFIED",
+          "source": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+          "note": "pack feed AC/DC conflicts with source AC high line 200-264 VAC, 1x or 2x supplies (V): https://networking-docs.nvidia.com/sn5000hw/specifications; the 210-300 VDC input exists only on China models; awaiting data decision."
+        }
+      },
       "datasheet_note": "64x400G (51.2Tbps) spine kelas AI/HPC; SONiC/Cumulus."
     },
     {

@@ -170,6 +170,33 @@
         "ru": 0,
         "form_factor": "ceiling-mount"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9166-series-access-points/catalyst-9166-series-access-points-ds.html",
+          "note": "Ceiling-mount access point, 241.3 x 241.3 x 56.9 mm (0 RU)."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9166-series-access-points/catalyst-9166-series-access-points-ds.html",
+          "note": "pack value eth0 type sfp conflicts with source 1 x 100M/1G/2.5G/5G Multigigabit RJ-45 (V): https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9166-series-access-points/catalyst-9166-series-access-points-ds.html; pack radio-6g 2400 Mbps conflicts with the per-band rate derived from the source (about 4804 Mbps, 4x4 HE160; vendor publishes only the combined 7.78 Gbps); radio-2g4 575 and radio-5g 2400 match the derived 574 / 2402 Mbps; awaiting data decision."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9166-series-access-points/catalyst-9166-series-access-points-ds.html",
+          "note": "pack value 20 W is not confirmed: typical power is not published by vendor."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9166-series-access-points/catalyst-9166-series-access-points-ds.html",
+          "note": "pack value 30 W differs from source 30.5 W with 802.3bt/UPOE (V): https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9166-series-access-points/catalyst-9166-series-access-points-ds.html; 25.5 W with 802.3at; awaiting data decision."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9166-series-access-points/catalyst-9166-series-access-points-ds.html",
+          "note": "PoE powered: 802.3bt/UPOE 30.5 W, 802.3at 25.5 W, 802.3af 14.0 W (staging only); optional DC input."
+        }
+      },
       "datasheet_note": "C9166 tri-radio Wi-Fi 6E (6GHz); uplink mGig 5G; high-density enterprise."
     },
     {

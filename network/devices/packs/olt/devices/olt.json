@@ -36,6 +36,33 @@
         "max_subscribers_estimate": 8192,
         "tx_power_dbm": { "gpon_class_b+": 3.0, "xgs_n1": 4.0 }
       },
+      "field_provenance": {
+        "ru": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "pack value 8 RU conflicts with source height 263.9 mm (V) = about 6 RU (the page does not state '6U' for X7): https://e.huawei.com/en/products/optical-access/ma5800; awaiting data decision."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "pack values service_slots 8, max_pon_boards 8, max_pon_ports 128 conflict with source 7 service slots (slots 1-7) and max 112 PON ports (V): https://e.huawei.com/en/products/optical-access/ma5800; uplink 4 x 100GE + 8 x 10GE matches control board MPLH only; awaiting data decision."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "pack value 1200 W is not confirmed: power consumption is not published by vendor."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "pack value 3000 W is not confirmed: power consumption is not published by vendor; the 40 A maximum input current at -48 V (about 1.9 kW) is a current limit, not a consumption figure."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Dual backup DC power boards (slots 10, 11), operating range -38.4 to -72 V DC, nominal -48/-60 V, maximum input current 40 A."
+        }
+      },
       "datasheet_note": "MA5800-X7: chassis OLT carrier; combo GPON+XGS-PON; uplink 10/100G; DC-48V."
     },
     {
@@ -184,6 +211,33 @@
         "subscribers_per_pon_typical": 64,
         "max_subscribers_estimate": 14336,
         "tx_power_dbm": { "gpon_class_b+": 3.0, "xgs_n2": 6.0 }
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "UNVERIFIED",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "pack value 12 RU conflicts with source FX-16 14 RU (height 622.5 mm, ETSI) (V): https://onestore.nokia.com/asset/f/194448/; ANSI datasheet gives about 14 RU: https://onestore.nokia.com/asset/185352; awaiting data decision."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "pack values max_pon_boards 14 / max_pon_ports 224 conflict with source 16 LT slots and 256 GPON ports (V): https://onestore.nokia.com/asset/f/194448/; service_slots 16 matches; pack uplink 8 x 100GE is not confirmed (NT FANT-F gives SFP+ 160 Gb/s, FANT-G CFP4 360 Gb/s); awaiting data decision."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "pack value 1500 W is not confirmed: power consumption is not published by vendor."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "pack value 3500 W is not confirmed: power consumption is not published by vendor."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "-48/-60 V DC nominal, fully redundant dual feed (branch A and B)."
+        }
       },
       "datasheet_note": "Nokia 7360 ISAM FX tier-1 carrier OLT; densitas PON tinggi; XGS-PON ready."
     },
