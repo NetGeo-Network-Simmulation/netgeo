@@ -17,6 +17,7 @@ import { useUiStore } from '@/store/uiStore';
 import { configsApi, type ConfigDiff } from '@/api/client';
 import { cn } from '@/lib/cn';
 import { Select } from '@/components/ui/Select';
+import { emulUnavailable } from '@/lib/emulNos';
 
 // Vendors the backend can render/diff to (mirrors configgen._TEMPLATE_MAP; the
 // server is authoritative and 422s on anything it lacks a template for).
@@ -64,6 +65,8 @@ export function ConsolePanel() {
       </div>
     );
   }
+
+  const unavailable = node?.mode === 'emul' ? emulUnavailable(node.nos, 'console') : null;
 
   const run = (raw: string) => {
     const c = raw.trim();
@@ -191,7 +194,9 @@ export function ConsolePanel() {
             ref={scrollRef}
             className="ng-scroll flex-1 overflow-auto px-3 py-2 leading-relaxed text-emerald-200/90"
           >
-            {lines.length === 0 ? (
+            {unavailable ? (
+              <p role="status" className="text-warning">{unavailable}</p>
+            ) : lines.length === 0 ? (
               <p className="text-fg/30">Connecting to {node?.nos.toUpperCase()} console…</p>
             ) : (
               lines.map((l, i) => (
@@ -209,6 +214,7 @@ export function ConsolePanel() {
               onChange={(e) => setCmd(e.target.value)}
               onKeyDown={onKeyDown}
               autoFocus
+              disabled={!!unavailable}
               spellCheck={false}
               autoComplete="off"
               aria-label="Console command input"

@@ -26,7 +26,9 @@ export type Nos =
   | 'vyos'
   | 'sros'
   | 'frr'
-  | 'vrp';
+  | 'vrp'
+  | 'ovs'
+  | 'bird';
 
 export type NodeMode = 'sim' | 'emul';
 export type NodeStatus = 'stopped' | 'booting' | 'running' | 'degraded' | 'error';
