@@ -42,6 +42,9 @@ export type ChassisFamily =
   | 'chassis-draytek-vigor3912'
   | 'chassis-supermicro-sys-111c-nr'
   | 'chassis-gigabyte-r263-s30-aah2'
+  | 'chassis-inspur-nf5280g7'
+  | 'chassis-qct-d55q-2u'
+  | 'chassis-wiwynn-sv328r'
   | 'chassis-ruijie-rg-nbr6215-e'
   | 'chassis-baicells-neutrino430'
   | 'chassis-cisco-c9300-48p-nm8x'
@@ -108,6 +111,7 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-panduit-dp246x88tgy', 'chassis-panduit-dp48688tgy', 'chassis-corning-cch-01u',
   'chassis-hubersuhner-lisa-1u-right', 'chassis-rittal-pdu-7955-255', 'chassis-panduit-wmpfse',
   'chassis-forcepoint-n60l', 'chassis-supermicro-sys-111c-nr', 'chassis-gigabyte-r263-s30-aah2',
+  'chassis-inspur-nf5280g7', 'chassis-qct-d55q-2u', 'chassis-wiwynn-sv328r',
   'chassis-paloalto-pa3410', 'chassis-paloalto-pa5550', 'chassis-fortinet-fg120g',
   'chassis-draytek-vigor3912',
   'chassis-ruijie-rg-nbr6215-e', 'chassis-baicells-neutrino430',
@@ -147,6 +151,9 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'draytek-vigor-3912': 'chassis-draytek-vigor3912',
   'supermicro-sys-111c-nr': 'chassis-supermicro-sys-111c-nr',
   'gigabyte-r263-s30-aah2': 'chassis-gigabyte-r263-s30-aah2',
+  'inspur-nf5280g7': 'chassis-inspur-nf5280g7',
+  'qct-quantagrid-d55q-2u': 'chassis-qct-d55q-2u',
+  'wiwynn-sv328r': 'chassis-wiwynn-sv328r',
   'ruijie-rg-nbr6215-e': 'chassis-ruijie-rg-nbr6215-e',
   'baicells-neutrino430': 'chassis-baicells-neutrino430',
   'cisco-c9300-48p-access': 'chassis-cisco-c9300-48p-nm8x',

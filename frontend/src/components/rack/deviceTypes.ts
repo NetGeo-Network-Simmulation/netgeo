@@ -718,15 +718,14 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#0559C7', chassis: '#101317', label: 'Ubiquiti', badge: 'stripe' },
   },
 
-  // ── Fortinet FortiGate-100F ────────────────────────────────────────────────
+  // ── Fortinet FortiGate 120G ────────────────────────────────────────────────
   {
-    slug: 'fortinet-fortigate-100f',
+    slug: 'fortinet-fortigate-120g-utm',
     manufacturer: 'Fortinet',
-    model: 'FortiGate-100F',
+    model: 'FortiGate 120G',
     nos: undefined,
     uHeight: 1,
-    // §8.1 V(2nd) (reseller aggregate, cross-checked): compact appliance,
-    // shallowest chassis of the 9 curated models.
+    // V (Fortinet 120G series datasheet): 44 x 432 x 254 mm H x W x D.
     chassisMm: { widthMm: 432, depthMm: 254 },
     front: {
       portZones: [
@@ -737,18 +736,18 @@ export const DEVICE_TYPES: DeviceType[] = [
           widthFraction: 0.05,
         },
         {
-          ports: [{ type: 'rj45', count: 14 }, { type: 'rj45', count: 2, label: 'WAN' }],
+          ports: [{ type: 'rj45', count: 16 }],
           rows: 1,
           align: 'fill',
         },
         {
-          ports: [{ type: 'sfp', count: 4, label: 'DMZ' }],
+          ports: [{ type: 'sfp', count: 8 }],
           rows: 1,
           align: 'right',
           widthFraction: 0.13,
         },
         {
-          ports: [{ type: 'sfp+', count: 2, label: 'HA' }],
+          ports: [{ type: 'sfp+', count: 4, label: 'X1-X4' }],
           rows: 1,
           align: 'right',
           widthFraction: 0.08,
@@ -760,8 +759,7 @@ export const DEVICE_TYPES: DeviceType[] = [
       ],
     },
     rear: {
-      // docs/design/24-DEVICE-PHYSICAL-SPEC.md §9 (V(2nd), community.fortinet.com):
-      // dual PSU internal fixed (non-hot-swap) = 2x IEC C14, not 1 PSU + 1 inlet.
+      // Vendor datasheet: dual fixed AC supplies, 1+1 and not hot-swappable.
       blocks: [
         { type: 'iec-inlet', count: 2 },
       ],
@@ -1318,23 +1316,21 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#E2231A', chassis: '#1A1A1A', label: 'Lenovo', badge: 'stripe' },
   },
 
-  // ── Inspur NF5280M5 (2U server) ───────────────────────────────────────────
+  // ── Inspur NF5280G7 (2U server) ───────────────────────────────────────────
   {
-    slug: 'inspur-nf5280m5',
+    slug: 'inspur-nf5280g7',
     manufacturer: 'Inspur',
-    model: 'NF5280M5',
+    model: 'NF5280G7',
     uHeight: 2,
     isFullDepth: true,
-    // §8.1 V (research/3d-device-specs-server.md §2, PDF resmi inspur.com):
-    // "Dimension（W×H×D）: 435mm×87mm×779.5mm".
-    chassisMm: { widthMm: 435, depthMm: 779.5 },
+    // V (IEIT SYSTEMS product page): body 435 x 87 x 800 mm W x H x D.
+    chassisMm: { widthMm: 435, depthMm: 800 },
     front: {
       portZones: [
         {
-          // V (PDF resmi, tabel teks — UNVERIFIED urutan X-Y, PDF tanpa
-          // diagram bergambar). Konfigurasi representatif: 25x SFF. Varian
-          // lain yang ADA tapi TIDAK dimodelkan: 12x LFF 3.5".
-          ports: [{ type: 'drive-sff', count: 25 }],
+          // Vendor lists several front storage configurations. 24x SFF is
+          // selected as the representative configuration.
+          ports: [{ type: 'drive-sff', count: 24 }],
           rows: 1,
           align: 'fill',
         },
@@ -1345,9 +1341,7 @@ export const DEVICE_TYPES: DeviceType[] = [
           widthFraction: 0.08,
         },
       ],
-      // V untuk keberadaannya (PDF resmi, tabel "I/O Interface"), TAPI
-      // warna TIDAK disebutkan di datasheet ini — placeholder putih netral,
-      // bukan tebakan warna asli.
+      // Exact LED colour and offset are UNVERIFIED.
       leds: [{ label: 'UID', color: 'white', position: 'left' }],
       isServerBezel: true,
     },
@@ -1357,10 +1351,7 @@ export const DEVICE_TYPES: DeviceType[] = [
         {
           type: 'port-zone',
           portZone: {
-            // mgmt-rj45: BMC dedicated 1GbE, V. OCP 25G + PHY 1G/10G slot
-            // bersifat MODULAR (jumlah/jenis port aktual baru diketahui
-            // setelah kartu terpasang) — TIDAK digambar sebagai PortSpec
-            // tetap (research §gap-2).
+            // Dedicated 1GbE BMC is V; optional OCP cards are not drawn.
             ports: [{ type: 'mgmt-rj45', count: 1 }],
             rows: 1,
             align: 'left',
@@ -1374,22 +1365,20 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#1C1C1E', chassis: '#1C1C1E', label: 'Inspur', badge: 'stripe' },
   },
 
-  // ── QCT QuantaGrid D52BQ-2U (2U server) ───────────────────────────────────
+  // ── QCT QuantaGrid D55Q-2U (2U server) ────────────────────────────────────
   {
-    slug: 'qct-quantagrid-d52bq-2u',
+    slug: 'qct-quantagrid-d55q-2u',
     manufacturer: 'QCT',
-    model: 'QuantaGrid D52BQ-2U',
+    model: 'QuantaGrid D55Q-2U',
     uHeight: 2,
     isFullDepth: true,
-    // §8.1 V (research/3d-device-specs-server.md §3, dikonfirmasi identik
-    // di qct.io product page DAN PDF datasheet resmi mirror hyperscalers.com):
-    // "W x H x D (mm): 440 x 87.5 x 780".
-    chassisMm: { widthMm: 440, depthMm: 780 },
+    // V (qct.io product page): 447 x 87.5 x 780 mm W x H x D.
+    chassisMm: { widthMm: 447, depthMm: 780 },
     front: {
       portZones: [
         {
-          // V — 5 varian SKU backplane berbeda dalam satu model, dipilih
-          // SKU#4 sebagai representasi (paling padat/umum): 24x SFF depan.
+          // V count from the current portfolio's 24-drive NVMe option;
+          // exact pitch/offset remain UNVERIFIED.
           ports: [{ type: 'drive-sff', count: 24 }],
           rows: 1,
           align: 'fill',
@@ -1401,9 +1390,7 @@ export const DEVICE_TYPES: DeviceType[] = [
           widthFraction: 0.08,
         },
       ],
-      // V untuk keberadaannya ("Front I/O: Power/ID/Status LEDs", generik
-      // 3 LED tanpa breakdown warna per-fungsi) — warna UNVERIFIED,
-      // placeholder putih netral, bukan tebakan warna asli.
+      // Colour and exact position are UNVERIFIED.
       leds: [{ label: 'STATUS', color: 'white', position: 'left' }],
       isServerBezel: true,
     },
@@ -1413,9 +1400,7 @@ export const DEVICE_TYPES: DeviceType[] = [
         {
           type: 'port-zone',
           portZone: {
-            // mgmt-rj45: dedicated LOM GbE mgmt, V. NIC 10G RJ45 mezzanine
-            // OCP bersifat OPSIONAL/MODULAR — TIDAK digambar sebagai
-            // PortSpec tetap (research §gap-2, bukan bawaan wajib).
+            // Dedicated 1GbE management is V; optional OCP cards are omitted.
             ports: [{ type: 'mgmt-rj45', count: 1 }],
             rows: 1,
             align: 'left',
@@ -1431,20 +1416,20 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#1D1D1F', chassis: '#1D1D1F', label: 'QCT', badge: 'stripe' },
   },
 
-  // ── Wiwynn SV300G3 (1U server, 19-inch konvensional) ──────────────────────
+  // ── Wiwynn SV328R (2U server, 19-inch conventional) ───────────────────────
   {
-    slug: 'wiwynn-sv300g3',
+    slug: 'wiwynn-sv328r',
     manufacturer: 'Wiwynn',
-    model: 'SV300G3',
-    uHeight: 1,
-    // §8.1 V (research/3d-device-specs-server.md §4, wiwynn.com/products
-    // /19-inch/sv300g3, dibuka langsung): "43.5 (H) × 436 (W) × 710 (D) (mm)".
-    chassisMm: { widthMm: 436, depthMm: 710 },
+    model: 'SV328R',
+    uHeight: 2,
+    isFullDepth: true,
+    // V (Wiwynn product page): 87 x 438 x 770.2 mm H x W x D.
+    chassisMm: { widthMm: 438, depthMm: 770.2 },
     front: {
       portZones: [
         {
-          // V: "Ten 2.5″ hot-plug drive bays".
-          ports: [{ type: 'drive-sff', count: 10 }],
+          // V: 24 front-access 2.5-inch U.2 hot-plug bays.
+          ports: [{ type: 'drive-sff', count: 24 }],
           rows: 1,
           align: 'fill',
         },
@@ -1455,11 +1440,8 @@ export const DEVICE_TYPES: DeviceType[] = [
           widthFraction: 0.06,
         },
       ],
-      // LED UNVERIFIED total — halaman resmi hanya menyebut 3 tombol
-      // PWR/UID/Reset, dikonfirmasi ulang eksplisit TIDAK ada LED status/
-      // HDD/network terpisah untuk model ini. Pola minimal generik dipakai
-      // sebagai gantinya (preseden askey-rtf6105vw).
-      leds: [{ label: 'PWR', color: 'green', position: 'left' }],
+      // Buttons are V; colour and exact offset are UNVERIFIED.
+      leds: [{ label: 'PWR', color: 'white', position: 'left' }],
       isServerBezel: true,
     },
     rear: {
@@ -1468,13 +1450,8 @@ export const DEVICE_TYPES: DeviceType[] = [
         {
           type: 'port-zone',
           portZone: {
-            // mgmt-rj45: dedicated GbE BMC port, V. rj45: rear I/O standar
-            // 1x, V (tetap, bukan modular — beda dari slot OCP v2.0 opsional
-            // yang juga ada di model ini tapi tidak digambar).
-            ports: [
-              { type: 'mgmt-rj45', count: 1 },
-              { type: 'rj45', count: 1 },
-            ],
+            // Dedicated GbE BMC is V; the optional OCP NIC is omitted.
+            ports: [{ type: 'mgmt-rj45', count: 1 }],
             rows: 1,
             align: 'left',
           },
@@ -3210,25 +3187,19 @@ export const DEVICE_TYPES: DeviceType[] = [
   // dikonversi ke pack `switches`, bukan `routers`, untuk hindari duplikat
   // lintas-kategori.
 
-  // ── DrayTek Vigor 3910 ────────────────────────────────────────────────────
+  // ── DrayTek Vigor 3912 ────────────────────────────────────────────────────
   {
-    slug: 'draytek-vigor-3910',
+    slug: 'draytek-vigor-3912',
     manufacturer: 'DrayTek',
-    model: 'Vigor 3910',
+    model: 'Vigor 3912',
     uHeight: 1,
-    // §8.1 V (datasheet resmi DrayTek): 443x285x45mm, chassis body (BUKAN
-    // 482,6mm lebar rail).
+    // V (DrayTek product page): 443 x 285 x 45 mm; literal 1U is UNVERIFIED.
     chassisMm: { widthMm: 443, depthMm: 285 },
     front: {
       portZones: [
         {
           ports: [
             { type: 'usb', count: 2 },
-            // V isi/jumlah dari Quick Start Guide resmi; dokumen menyebut
-            // "Console Connector / Console Flat Cable" — bentuk fisik kabel
-            // pipih mirip RJ45 tapi pinout tak dikonfirmasi eksplisit di
-            // teks. DIASUMSIKAN console-rj45, bukan V penuh untuk detail
-            // konektor (research §1.A).
             { type: 'console-rj45', count: 1 },
           ],
           rows: 1,
