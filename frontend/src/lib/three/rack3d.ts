@@ -53,8 +53,12 @@ export const RACK_SPECS: Record<string, RackSpec> = {
   hpe: { label: 'HPE G2 Enterprise 42U', u: 42, w: 600, d: 1075, h: 2015, frame: 0x3d3f45, door: true, exit: 'rear' },
   vertiv: { label: 'Vertiv VR3350', u: 42, w: 600, d: 1100, h: 2000, frame: 0x363639, door: true, exit: 'side' },
   eaton: { label: 'Eaton RE 42U', u: 42, w: 600, d: 1000, h: 2000, frame: 0x393a3e, door: true, exit: 'side' },
-  rittal: { label: 'Rittal TS IT 42U', u: 42, w: 600, d: 1000, h: 2000, frame: 0x4c4f52, door: true, exit: 'top' },
-  cpi: { label: 'Chatsworth two-post 45U', u: 45, w: 500, d: 76, h: 2134, frame: 0x525356, door: false, exit: 'side' },
+  // TS IT 5508.110 exterior envelope (technical sheet), not the rounded
+  // 600 x 1000 x 2000 nominal catalog size.
+  rittal: { label: 'Rittal TS IT 5508.110', u: 42, w: 597, d: 1024, h: 1998.5, frame: 0x4c4f52, door: true, exit: 'top' },
+  // ZetaFrame ZA12-A1000-71. The previous two-post 55053-703 entry used its
+  // 76mm channel-profile depth as the whole rack footprint and rendered flat.
+  cpi: { label: 'CPI ZetaFrame ZA12-A1000-71', u: 42, w: 600, d: 1000, h: 2017, frame: 0x525356, door: true, exit: 'top' },
   // Outdoor weatherproof cabinet (NG-PH3D outdoor-placement vocabulary) —
   // Rittal TS 8 Type 3R, SKU 8608548, NEMA 3R rated, 600x800x2000mm
   // (rittal.com product page, V). Matches backend
