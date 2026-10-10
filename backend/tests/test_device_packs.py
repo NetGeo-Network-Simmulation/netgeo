@@ -39,6 +39,7 @@ _REAL_PACKS = {
     "optical-transport": 7,
     "cell-site": 10,
     "servers": 9,
+    "passive": 6,
 }
 
 
@@ -224,6 +225,19 @@ def test_rb5009_pack_has_nine_network_ports_and_k79_mount():
     assert sum(port["count"] for port in rb.ports) == 9
     assert [port["speed_mbps"] for port in rb.ports] == [10000, 2500] + [1000] * 7
     assert "K-79" in rb.physical["form_factor"]
+
+
+def test_passive_devices_have_class_and_ru_matches_height():
+    devices = [d for d in dt._load_enabled_pack_devices() if d.id.startswith("passive:")]
+    assert {d.device_class for d in devices} == {
+        "patch-panel-copper", "patch-panel-fiber", "pdu", "cable-manager",
+    }
+    for d in devices:
+        assert d.category == "passive" and d.device_class
+        # 1U = 44.45 mm; vendors round or shave a little, so allow 3.5 mm.
+        assert abs(d.physical["height_mm"] - d.physical["ru"] * 44.45) <= 3.5, d.id
+        # a PDU's delivery capacity must not leak into its own power draw
+        assert d.power_watts_max is None
 
 
 @pytest.mark.parametrize("pack_id,expected_count", sorted(_REAL_PACKS.items()))
