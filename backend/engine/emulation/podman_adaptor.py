@@ -75,6 +75,17 @@ DEFAULT_MAX_NODES_PER_PROJECT = 10
 DEFAULT_RAM_BUDGET_MB = 1536
 
 
+class LocalImageMissing(RuntimeError):
+    """Spawn refused: a local-build-only kind (e.g. ovs) has no image built yet."""
+
+    def __init__(self, kind: str, image: str) -> None:
+        super().__init__(
+            f"kind {kind!r} unsupported in this environment: local image {image!r} is not built. "
+            f"Build it from packaging/nos/{kind}/Containerfile (see its README); "
+            "NetGeo never pulls it."
+        )
+
+
 class ImageNotLocal(RuntimeError):
     """Raised for EULA-gated kinds whose image the user must fetch themselves."""
 
@@ -221,6 +232,8 @@ class PodmanAdaptor(EmulationAdaptor):
         if not client.images.exists(image):
             if image == FRR_CAPTURE_IMAGE:
                 raise RuntimeError("local FRR capture image disappeared before lab startup")
+            if image.startswith("localhost/"):  # local-build-only kind: never pulled
+                raise LocalImageMissing(kind, image)
             if not spec.bundlable:
                 raise ImageNotLocal(kind, spec.image)
             client.images.pull(spec.image)
@@ -264,18 +277,18 @@ class PodmanAdaptor(EmulationAdaptor):
         except NotFound:
             pass
 
-    def _owned_container(self, node_id: str, client=None):
+    def _owned_container(self, node_id: str, client=None, kind: str = "frr"):
         if not self._labels.get("netgeo.project") or not self._labels.get("netgeo.lab"):
             raise PermissionError("a project lab is required for console/config access")
         if self._lease_guard is None or not self._lease_guard():
             raise PermissionError("NetGeo emulation lease is required")
         container = (client or self._get_client()).containers.get(f"{CONTAINER_PREFIX}{node_id}")
         container.reload()
-        expected = {**self._labels, "netgeo.kind": "frr"}
+        expected = {**self._labels, "netgeo.kind": kind}
         if any((container.labels or {}).get(k) != v for k, v in expected.items()):
             raise PermissionError("container ownership mismatch")
         if container.status != "running":
-            raise RuntimeError("FRR container is not running")
+            raise RuntimeError(f"{kind.upper()} container is not running")
         return container
 
     @staticmethod
@@ -443,6 +456,44 @@ class PodmanAdaptor(EmulationAdaptor):
         container_b = client.containers.get(f"{CONTAINER_PREFIX}{b.node_id}")
         network.connect(container_a, ipv4_address=ip_a)
         network.connect(container_b, ipv4_address=ip_b)
+        # An ovs endpoint is a switch port, not an L3 interface: hand its new
+        # interface to br0. FRR endpoints are untouched.
+        for container, node_id, address in ((container_a, a.node_id, ip_a), (container_b, b.node_id, ip_b)):
+            if (container.labels or {}).get("netgeo.kind") == "ovs":
+                await asyncio.to_thread(self._ovs_add_port, node_id, address)
+
+    def _ovs_add_port(self, node_id: str, address: str) -> None:
+        container = self._owned_container(node_id, kind="ovs")
+        for _ in range(20):  # ovsdb-server/ovs-vswitchd come up a moment after start
+            if self._exec(container, ["ovs-vsctl", "--timeout=2", "br-exists", "br0"])[0] == 0:
+                break
+            time.sleep(0.5)
+        else:
+            raise RuntimeError("OVS bridge br0 did not become ready")
+        interface = self._interface_by_address(container, address)
+        # A switch port must not answer for itself at L3.
+        # ponytail: ports are not removed in destroy_link; a stale port is
+        # harmless (lab teardown removes the container) and add-port is --may-exist.
+        for argv in (["ip", "addr", "flush", "dev", interface],
+                     ["ovs-vsctl", "--timeout=10", "--may-exist", "add-port", "br0", interface]):
+            if self._exec(container, argv)[0]:
+                raise RuntimeError("OVS port attach failed")
+
+    @classmethod
+    def _interface_by_address(cls, container, address: str) -> str:
+        code, output = cls._exec(container, ["ip", "-4", "addr", "show"])
+        if code:
+            raise RuntimeError("container interface discovery failed")
+        current = None
+        for line in output.splitlines():
+            match = re.match(r"^\d+: ([^:@]+)(?:@[^:]+)?:", line)
+            if match:
+                current = match.group(1)
+            if current and re.search(rf"\binet {re.escape(address)}/\d+\b", line):
+                if not re.fullmatch(r"[a-zA-Z0-9_.-]{1,15}", current):
+                    break
+                return current
+        raise RuntimeError("container interface for link address unavailable")
 
     async def destroy_link(self, link_id: str) -> None:
         client = self._get_client()
@@ -522,19 +573,7 @@ class PodmanAdaptor(EmulationAdaptor):
         labels = (network.attrs or {}).get("labels") or (network.attrs or {}).get("Labels") or {}
         if any(labels.get(k) != v for k, v in {**self._labels, "netgeo.link": link_id}.items()):
             raise PermissionError("link ownership mismatch")
-        code, output = self._exec(container, ["ip", "-4", "addr", "show"])
-        if code:
-            raise RuntimeError("container interface discovery failed")
-        current = None
-        for line in output.splitlines():
-            match = re.match(r"^\d+: ([^:@]+)(?:@[^:]+)?:", line)
-            if match:
-                current = match.group(1)
-            if current and re.search(rf"\binet {re.escape(address)}/\d+\b", line):
-                if not re.fullmatch(r"[a-zA-Z0-9_.-]{1,15}", current):
-                    break
-                return current
-        raise RuntimeError("container interface for link address unavailable")
+        return self._interface_by_address(container, address)
 
     def capture_pcap(self, node_id: str, interface: str, path: str, duration: int) -> bytes:
         with PodmanClient(base_url=f"unix://{SOCKET_PATH}", timeout=duration + 5) as client:

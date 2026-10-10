@@ -14,9 +14,11 @@ from pathlib import Path
 from app.core.config import get_settings
 from app.exceptions.base import Conflict, NotFound, SimulationError
 from app.models import NodeMode, Topology
+from engine.emulation.kinds import KINDS
 from engine.emulation.podman_adaptor import (
     CONTAINER_PREFIX,
     LINK_NETWORK_PREFIX,
+    LocalImageMissing,
     PodmanAdaptor,
     QuotaExceeded,
     socket_reachable,
@@ -167,7 +169,7 @@ class EmulLabManager:
         containers = [c for c in client.containers.list(all=True)
                       if c.name.startswith(CONTAINER_PREFIX)
                       and owned(c.labels)
-                      and (c.labels or {}).get("netgeo.kind") == "frr"]
+                      and (c.labels or {}).get("netgeo.kind") in KINDS]
         errors = []
         for network in networks:
             try:
@@ -251,6 +253,9 @@ class EmulLabManager:
         except QuotaExceeded as exc:
             await self._destroy(pid)
             raise EmulQuotaExceeded(str(exc)) from exc
+        except LocalImageMissing as exc:
+            await self._destroy(pid)
+            raise SimulationError(str(exc)) from exc
         except Exception:
             await self._destroy(pid)
             raise

@@ -61,6 +61,15 @@ jobs:
             -f packaging/nos/frr-capture/Containerfile packaging/nos/frr-capture
           podman image exists localhost/netgeo/frr-capture:10.7.0
 
+      # Non-blocking: local Open vSwitch image (N-4). Never pushed anywhere; the
+      # e2e proof below skips itself when this build did not produce the image.
+      - name: Build local OVS image
+        continue-on-error: true
+        run: |
+          podman build -t localhost/netgeo/ovs:2.17.12 \
+            -f packaging/nos/ovs/Containerfile packaging/nos/ovs
+          podman image exists localhost/netgeo/ovs:2.17.12
+
       # Non-blocking: SBOM of the local capture image, for the publication
       # review only. Nothing is pushed to any registry. syft reads a saved
       # archive because the image lives in podman storage, not a docker daemon.
@@ -101,4 +110,11 @@ jobs:
           NETGEO_REQUIRE_CAPTURE_PROOF: "1"
         run: |
           python -c 'from engine.emulation.podman_adaptor import socket_reachable; assert socket_reachable()'
-          pytest -m podman -q
+          pytest -m podman -q --ignore=tests/test_ovs_e2e.py
+
+      # Non-blocking until it has gone green on a Linux runner (same promotion
+      # bar N-2b used); the required podman-smoke result is the step above.
+      - name: OVS switch proof (two FRR nodes through OVS)
+        working-directory: backend
+        continue-on-error: true
+        run: pytest tests/test_ovs_e2e.py -q -rs
