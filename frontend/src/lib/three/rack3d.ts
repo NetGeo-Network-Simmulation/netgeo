@@ -1167,6 +1167,14 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         for (const x of [-0.027, -0.0135, 0, 0.0135, 0.027]) anchors.push({
           x, y: -0.001, w: 0.012, h: 0.0085,
         });
+      } else if (def.chassisAsset === 'chassis-forcepoint-n60l') {
+        // Logical pack order is Ethernet 0..3 then console. The connectors
+        // are rear-facing in the authored GLB; these transparent anchors use
+        // the matching X/Y layout while preserving catalog ordinals.
+        for (const x of [-0.047, -0.031]) for (const y of [0.007, -0.007]) anchors.push({
+          x, y, w: 0.012, h: 0.009,
+        });
+        anchors.push({ x: 0.006, y: 0.007, w: 0.012, h: 0.009 });
       } else if (def.chassisAsset === 'chassis-cisco-c9300-48p-nm8x') {
         for (const y of [0.0082, -0.0082]) {
           for (let col = 0; col < 24; col++) anchors.push({

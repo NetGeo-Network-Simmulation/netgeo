@@ -924,6 +924,94 @@
         }
       },
       "datasheet_note": "8200 MAX: CPU Intel Atom C3758R 8-core + QAT/AES-NI, RAM 16GB, storage NVMe SSD (shop.netgate.com + docs.netgate.com, V)."
+    },
+    {
+      "id": "forcepoint-n60l",
+      "display_name": "Forcepoint N60L (APP-60C2 desktop NGFW + LTE)",
+      "vendor": "Forcepoint",
+      "vendor_options": ["Forcepoint"],
+      "kind": "firewall",
+      "subcategory": "branch-ngfw",
+      "tags": ["firewall", "ngfw", "sd-wan", "lte", "desktop", "branch"],
+      "icon": {"name": "firewall", "emoji": "🧱"},
+      "nos": ["forcepoint-ngfw", "forgeos"],
+      "default_mode": "sim",
+      "emulation": {"available": false, "image": null, "ram_mb": null},
+      "ports": [
+        {"pattern": "eth{n}", "count": 4, "type": "eth", "speed_mbps": 1000, "role": "access"},
+        {"pattern": "console-rj45", "count": 1, "type": "console", "role": "mgmt"},
+        {"pattern": "usb{n}", "count": 2, "type": "usb", "role": "aux", "note": "One front and one rear USB port; the front SIM and LTE antenna connectors are not network ports."}
+      ],
+      "power": {
+        "typical_w": 15,
+        "max_w": 22,
+        "psu": "external AC adapter (40 W), optional second adapter",
+        "feed": "AC 100-240V to DC 12V"
+      },
+      "physical": {
+        "ru": 0,
+        "form_factor": "desktop-or-wall-mount",
+        "width_mm": 225,
+        "depth_mm": 150,
+        "height_mm": 44,
+        "wall_mount": true,
+        "rack_kit": "optional bracket; RU not stated",
+        "sim_slots": 1,
+        "lte_antenna_connectors": 2
+      },
+      "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://forcepoint.com/resources/datasheets/forcepoint-ngfw-60-series-appliance",
+          "note": "Physical table gives 225 x 44 x 150 mm in W x H x D order."
+        },
+        "form_factor": {
+          "status": "V",
+          "source": "https://help.forcepoint.com/docs/ngfw/hw/ngfw_hg_desktop_60_rev_0_d_en-us.pdf",
+          "note": "Desktop appliance with wall mounting and an optional rack bracket; no rack-unit claim is published."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://help.forcepoint.com/docs/ngfw/hw/ngfw_hg_desktop_60_rev_0_d_en-us.pdf",
+          "note": "Four 1 GbE RJ45, one RJ45 console, two USB, one Nano-SIM tray, DC input and two LTE antenna connectors."
+        },
+        "panel_arrangement": {
+          "status": "V",
+          "source": "https://help.forcepoint.com/docs/ngfw/hw/ngfw_hg_desktop_60_rev_0_d_en-us.pdf",
+          "note": "Rev D callouts verify the front and rear zone order; exact pitch and offsets remain proportional visual cues."
+        },
+        "led_names": {
+          "status": "V",
+          "source": "https://help.forcepoint.com/docs/ngfw/hw/ngfw_hg_desktop_60_rev_0_d_en-us.pdf",
+          "note": "Ethernet Activity/Link, STATUS, MGMT, HA, LTE, PWR and SSD names and grouping."
+        },
+        "led_colours": {
+          "status": "V(2nd)",
+          "source": "https://help.forcepoint.com/docs/ngfw/hw/ngfw_hg_desktop_60_b_en-us.pdf",
+          "note": "N60 Rev B supplies colours for shared LEDs; LTE colour is absent and remains UNVERIFIED."
+        },
+        "lte_led_colour": {
+          "status": "UNVERIFIED",
+          "source": "https://help.forcepoint.com/docs/ngfw/hw/ngfw_hg_desktop_60_rev_0_d_en-us.pdf",
+          "note": "The guide names the LTE indicator but publishes no colour; the neutral amber cue is authored, not factual."
+        },
+        "cooling": {
+          "status": "UNVERIFIED",
+          "source": "https://help.forcepoint.com/docs/ngfw/hw/ngfw_hg_desktop_60_rev_0_d_en-us.pdf",
+          "note": "Side vents are V; fan presence is not stated, so no fan is modelled."
+        },
+        "power": {
+          "status": "V",
+          "source": "https://forcepoint.com/resources/datasheets/forcepoint-ngfw-60-series-appliance",
+          "note": "15 W typical, 22 W maximum; 40 W external adapter feeding 12 V DC."
+        },
+        "brand_art": {
+          "status": "UNVERIFIED",
+          "source": "https://help.forcepoint.com/docs/ngfw/hw/ngfw_hg_desktop_60_rev_0_d_en-us.pdf",
+          "note": "Neutral authored colours; no logo, copied artwork, photo, texture or CAD."
+        }
+      },
+      "datasheet_note": "N60L: NGFW 350 Mbps, firewall 2 Gbps, IPsec 1 Gbps and LTE bands B1-B66 (Forcepoint primary sources, V for stated fields)."
     }
   ],
   "_notes": "Migrated from network/devices/library/firewalls.json (v1) — ids stay bare here, the loader (backend/app/api/device_types.py) prefixes with 'firewalls:' when merging into the registry. capabilities_ref dropped (no capabilities.md consumer exists). snmp_oids left absent — the loader's _device_json_to_type() already falls back to the generic IF-MIB set (_IF_MIB_OIDS) when a device has none."

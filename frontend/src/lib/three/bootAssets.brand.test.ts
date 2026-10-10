@@ -100,6 +100,16 @@ describe('optional device brand assets', () => {
     list.mockRestore();
     invalidatePackAssetRegistry();
   });
+  it('resolves the Forcepoint N60L GLB from the enabled firewalls pack on demand', async () => {
+    const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/firewalls/manifest.json'), 'utf8'));
+    const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
+    invalidatePackAssetRegistry();
+    await loadBrandAssets(['chassis-forcepoint-n60l'], nodeFetch);
+    expect(fetched).toContain(manifest.assets['chassis-forcepoint-n60l'].body);
+    expect(getVisualChassis('chassis-forcepoint-n60l')).toBeDefined();
+    list.mockRestore();
+    invalidatePackAssetRegistry();
+  });
   it('resolves the Huawei OLT GLB from the enabled pack manifest on demand', async () => {
     const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/olt/manifest.json'), 'utf8'));
     const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);

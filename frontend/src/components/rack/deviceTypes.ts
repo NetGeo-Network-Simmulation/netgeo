@@ -249,6 +249,35 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#73766F', chassis: '#E4E5E0', label: 'MikroTik', badge: 'stripe' },
   },
 
+  // Forcepoint N60L desktop NGFW + LTE
+  {
+    slug: 'forcepoint-n60l',
+    manufacturer: 'Forcepoint',
+    model: 'N60L',
+    uHeight: 1, // shelf placement in NetGeo; the vendor makes no RU claim.
+    rackMounted: false,
+    chassisMm: { widthMm: 225, depthMm: 150 },
+    front: {
+      // Rev D verifies one front USB; SIM and indicators remain GLB-only cues.
+      // Network and console sockets are on the rear, so their logical anchors
+      // are mapped to the authored rear-facing panel in rack3d.
+      portZones: [
+        { ports: [{ type: 'rj45', count: 4 }], rows: 2, align: 'left' },
+        { ports: [{ type: 'console-rj45', count: 1 }], rows: 1, align: 'right' },
+      ],
+      leds: [
+        { label: 'STATUS', color: 'green', position: 'right' },
+        { label: 'MGMT', color: 'green', position: 'right' },
+        { label: 'HA', color: 'green', position: 'right' },
+        { label: 'LTE', color: 'amber', position: 'right' },
+        { label: 'PWR', color: 'green', position: 'right' },
+        { label: 'SSD', color: 'green', position: 'right' },
+      ],
+    },
+    rear: { blocks: [] },
+    brand: { accent: '#69747A', chassis: '#3B3D40', label: 'Forcepoint', badge: 'stripe' },
+  },
+
   {
     slug: 'mikrotik-crs317-1g-16splus-rm',
     manufacturer: 'MikroTik',

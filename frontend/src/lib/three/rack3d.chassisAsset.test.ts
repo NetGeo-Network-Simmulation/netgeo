@@ -17,8 +17,10 @@ beforeAll(async () => {
   const switches = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/switches/manifest.json'), 'utf8'));
   const olt = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/olt/manifest.json'), 'utf8'));
   const routers = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/routers/manifest.json'), 'utf8'));
+  const firewalls = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/firewalls/manifest.json'), 'utf8'));
   vi.spyOn(devicePacksApi, 'list').mockResolvedValue([
     { ...switches, enabled: true }, { ...olt, enabled: true }, { ...routers, enabled: true },
+    { ...firewalls, enabled: true },
   ]);
   await loadBrandAssets([
   'chassis-mikrotik-ccr2004', 'chassis-mikrotik-crs317',
@@ -26,6 +28,7 @@ beforeAll(async () => {
   'chassis-huawei-ma5800-x2', 'chassis-huawei-s5735-l48t4s-a-v2',
   'chassis-mikrotik-ccr2116-12g-4splus',
   'chassis-mikrotik-hex-rb750gr3',
+  'chassis-forcepoint-n60l',
 ], nodeFetch, new Set(['chassis-mikrotik-rb5009-k79']));
 });
 
@@ -170,6 +173,30 @@ describe('rack3d Blender chassis envelope', () => {
       expect(size.z).toBeCloseTo(0.089, 3);
       expect(built.root.getObjectByName('rack-ear')).toBeFalsy();
       expect(Object.keys(built.registry.devices.hex!.portRefs)).toHaveLength(5);
+      expect((built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh).count).toBe(5);
+    } finally { disposeScene(built); }
+  });
+
+  it('keeps Forcepoint N60L on a shelf and anchors four rear Ethernet ports plus console', () => {
+    const pack = {
+      id: 'firewalls:forcepoint-n60l', name: 'Forcepoint N60L',
+      category: 'firewall', description: '', builtin: true, vendor: 'Forcepoint',
+      ports: [{ count: 4, type: 'eth' }, { count: 1, type: 'console' }, { count: 2, type: 'usb' }],
+      physical: { ru: 0, form_factor: 'desktop-or-wall-mount' },
+    } satisfies CatalogEntry;
+    const resolved = resolveDeviceType('forgeos', 'firewall', [], pack);
+    expect(resolved.rackMounted).toBe(false);
+    expect(resolved.chassisMm).toEqual({ widthMm: 225, depthMm: 150 });
+    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-forcepoint-n60l');
+
+    const built = build({
+      ...base, id: 'n60l', kind: 'fw', brand: 'Forcepoint', model: 'N60L',
+      rackMounted: false, chassisAsset: 'chassis-forcepoint-n60l',
+      bodyWidthM: 0.225, bodyDepthM: 0.150, ports: 5,
+    });
+    try {
+      expect(built.root.getObjectByName('rack-ear')).toBeFalsy();
+      expect(Object.keys(built.registry.devices.n60l!.portRefs)).toHaveLength(5);
       expect((built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh).count).toBe(5);
     } finally { disposeScene(built); }
   });

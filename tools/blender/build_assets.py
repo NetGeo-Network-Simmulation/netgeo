@@ -38,10 +38,11 @@ on the ground/pad rather than keying off a cable tip. Each part is still
 authored with its vertical extent along local Z (base at Z=0), so the same
 +Y-up export rotation lands it upright with the base at Y=0.
 """
-import bpy
-import os
 import math
+import os
 import sys
+
+import bpy
 from mathutils import Vector
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.realpath(__file__)), '..', '..'))
@@ -682,7 +683,7 @@ def build_chassis_mikrotik_crs328():
     )
 
 
-def render_device_preview(filename, camera_y):
+def render_device_preview(filename, camera_y, ortho_scale=0.58):
     """Render a local QA view of the current device scene."""
     scene = bpy.context.scene
     scene.render.engine = 'BLENDER_WORKBENCH'
@@ -699,7 +700,7 @@ def render_device_preview(filename, camera_y):
     camera.name = 'qa-camera'
     camera.rotation_euler = (Vector((0, 0, 0)) - camera.location).to_track_quat('-Z', 'Y').to_euler()
     camera.data.type = 'ORTHO'
-    camera.data.ortho_scale = 0.58
+    camera.data.ortho_scale = ortho_scale
     scene.camera = camera
     os.makedirs(QA_DIR, exist_ok=True)
     scene.render.filepath = os.path.join(QA_DIR, filename)
@@ -1010,6 +1011,84 @@ def build_mikrotik_hex_rb750gr3():
         render_device_preview('hex-rear.png', 0.27)
 
 
+def build_forcepoint_n60l():
+    """Forcepoint N60L desktop NGFW, authored from the Rev D hardware guide.
+
+    V: 225 x 150 x 44 mm; front SIM, USB and indicator groups; rear 2x2
+    Ethernet, console/USB, DC, power, ground and two LTE antenna connectors:
+      https://help.forcepoint.com/docs/ngfw/hw/ngfw_hg_desktop_60_rev_0_d_en-us.pdf
+    LED colours are V(2nd) from the N60 Rev B guide, except LTE colour which
+    remains UNVERIFIED. Exact offsets and vent pitch are proportional cues.
+    No vendor artwork, text, CAD, photo or texture is used.
+    """
+    clear_scene()
+    w, d, h = 0.225, 0.150, 0.044
+    f0, r0 = -d / 2, d / 2
+    case = (0.23, 0.24, 0.25)
+    panel = (0.08, 0.085, 0.09)
+    nickel = (0.37, 0.39, 0.40)
+    shadow = (0.004, 0.005, 0.006)
+    green, amber = (0.20, 0.68, 0.30), (0.88, 0.48, 0.08)
+
+    painted_box('n60l-shell', (w, d - 0.006, h), (0, 0, 0), 'n60l-case', case, 0.32)
+    painted_box('n60l-front-panel', (w - 0.010, 0.002, h - 0.006),
+                (0, f0 + 0.002, 0), 'n60l-panel', panel, 0.18)
+    painted_box('n60l-rear-panel', (w - 0.010, 0.002, h - 0.006),
+                (0, r0 - 0.002, 0), 'n60l-panel', panel, 0.18)
+    # V side ventilation presence; pitch/count are proportional.
+    for side in (-1, 1):
+        for index in range(7):
+            painted_box(f'n60l-side-vent-{side}-{index}', (0.0004, 0.010, 0.0025),
+                        (side * (w / 2 + 0.0002), -0.030 + index * 0.010, 0),
+                        'n60l-shadow', shadow)
+
+    # Front: Nano-SIM, USB, Ethernet indicator matrix, STATUS/MGMT/HA, LTE/PWR/SSD.
+    painted_box('n60l-sim-slot', (0.020, 0.0008, 0.0023),
+                (-0.090, f0 + 0.0004, 0), 'n60l-shadow', shadow)
+    painted_box('n60l-front-usb-bezel', (0.014, 0.0010, 0.008),
+                (-0.061, f0 + 0.0009, 0), 'n60l-nickel', nickel, 0.52)
+    painted_box('n60l-front-usb-mouth', (0.0118, 0.0008, 0.0058),
+                (-0.061, f0 + 0.0004, 0), 'n60l-shadow', shadow)
+    for col, x in enumerate((-0.025, -0.010)):
+        for row, z in enumerate((0.013, 0.0045, -0.0045, -0.013)):
+            painted_box(f'n60l-eth-led-{col}-{row}', (0.0025, 0.0006, 0.0025),
+                        (x, f0 + 0.0003, z), 'n60l-led-green', green)
+    for index, z in enumerate((0.010, 0, -0.010)):
+        painted_box(f'n60l-status-led-{index}', (0.0027, 0.0006, 0.0027),
+                    (0.030, f0 + 0.0003, z), 'n60l-led-green', green)
+    for index, z in enumerate((0.013, 0, -0.013)):
+        painted_box(f'n60l-right-led-{index}', (0.0027, 0.0006, 0.0027),
+                    (0.072, f0 + 0.0003, z),
+                    'n60l-led-amber' if index == 0 else 'n60l-led-green', amber if index == 0 else green)
+
+    def rear_socket(name, x, z, width=0.012, height=0.009):
+        painted_box(f'{name}-bezel', (width, 0.0010, height),
+                    (x, r0 - 0.0009, z), 'n60l-nickel', nickel, 0.52)
+        painted_box(f'{name}-mouth', (width - 0.002, 0.0008, height - 0.002),
+                    (x, r0 - 0.0004, z), 'n60l-shadow', shadow)
+
+    painted_cylinder('n60l-ground', 0.003, 0.002, (-0.098, r0 - 0.001, -0.011),
+                     'n60l-nickel', nickel, 0.52)
+    painted_cylinder('n60l-dc-in', 0.0042, 0.0012, (-0.078, r0 - 0.0006, -0.006),
+                     'n60l-shadow', shadow)
+    for col, x in enumerate((-0.047, -0.031)):
+        for row, z in enumerate((0.007, -0.007)):
+            rear_socket(f'n60l-ether-{col}-{row}', x, z)
+    rear_socket('n60l-console', 0.006, 0.007)
+    rear_socket('n60l-rear-usb', 0.006, -0.007, 0.014, 0.008)
+    painted_cylinder('n60l-power-button', 0.004, 0.0012, (0.083, r0 - 0.0006, -0.006),
+                     'n60l-button', (0.20, 0.21, 0.22), 0.25)
+    for index, x in enumerate((-0.098, 0.098)):
+        painted_cylinder(f'n60l-lte-{index}', 0.004, 0.004, (x, r0 - 0.002, 0.014),
+                         'n60l-nickel', nickel, 0.52)
+
+    compact_scene_by_material('n60l')
+    export_visual_glb('brands/forcepoint/n60l.glb')
+    if '--preview-forcepoint-n60l' in sys.argv:
+        render_device_preview('forcepoint-n60l-front-ports.png', -0.34, 0.29)
+        render_device_preview('forcepoint-n60l-rear-ports.png', 0.34, 0.29)
+
+
 def build_cisco_c9300_48p_nm8x():
     """Catalyst C9300-48P + C9300-NM-8X, authored from primary specs.
 
@@ -1277,6 +1356,7 @@ if __name__ == '__main__':
     build_huawei_s5735_l48t4s_a_v2()
     build_mikrotik_ccr2116_12g_4splus()
     build_mikrotik_hex_rb750gr3()
+    build_forcepoint_n60l()
     build_rj11_cage()
     build_cabinet_outdoor()
     build_monopole()
