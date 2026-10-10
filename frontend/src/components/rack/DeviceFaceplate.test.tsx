@@ -11,6 +11,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { NodeModel } from '@/api/types';
 import { DeviceFaceplate, frontPortFractions, LED_FILL } from './DeviceFaceplate';
 import { DEVICE_TYPES, type Led } from './deviceTypes';
+import { SWITCH_CONVERSIONS } from '@/lib/three/switchConversions.fixture';
 
 function node(id: string, nos: NodeModel['nos'], ifaceCount: number): NodeModel {
   return {
@@ -119,6 +120,28 @@ describe('DeviceFaceplate two-row port numbering', () => {
     expect(p49.x).toBeCloseTo(p50.x);
     expect(p49.y).toBeLessThan(p50.y);
     expect(p51.x).toBeGreaterThan(p49.x);
+  });
+
+  it.each(SWITCH_CONVERSIONS)('maps $slug interfaces top-to-bottom, then left-to-right, matching its 3D anchors', (c) => {
+    const total = c.zoneCounts.reduce((a, b) => a + b, 0);
+    const id = `switches:${c.slug}`;
+    const n = { ...node('sw', 'forgeos', total), device_type_id: id };
+    const deviceTypesById = new Map([[id, {
+      id, name: c.name, category: 'wired', description: '', builtin: true, vendor: c.vendor,
+      ports: c.packPorts.map((p) => ({ pattern: 'p{n}', count: p.count, type: p.type, speed_mbps: 1000 })),
+      physical: { ru: 1, form_factor: '1U-fixed' },
+    }]]);
+    const points = frontPortFractions(n, 1, deviceTypesById);
+    const point = (i: number) => points.get(`sw-if${i}`)!;
+    expect(point(0).x).toBeCloseTo(point(1).x);
+    expect(point(0).y).toBeLessThan(point(1).y);
+    expect(point(2).x).toBeGreaterThan(point(0).x);
+    expect(point(2).y).toBeCloseTo(point(0).y);
+    let last = -1;
+    for (const count of c.zoneCounts) {
+      if (last >= 0) expect(point(last + 1).x).toBeGreaterThan(point(last).x);
+      last += count;
+    }
   });
 
   it('keeps the C9300 faceplate row-major to match its existing 3D anchors', () => {

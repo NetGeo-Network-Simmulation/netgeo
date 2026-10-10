@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { getBootGeometry, getVisualChassis, invalidatePackAssetRegistry, loadBootAssets, loadBrandAssets } from './bootAssets';
 import { devicePacksApi, http } from '@/api/client';
 import { buildScene, disposeScene } from './rack3d';
+import { SWITCH_CONVERSIONS } from './switchConversions.fixture';
 
 const fetched: string[] = [];
 async function nodeFetch(url: string): Promise<ArrayBuffer> {
@@ -97,6 +98,16 @@ describe('optional device brand assets', () => {
     await loadBrandAssets(['chassis-mikrotik-hex-rb750gr3'], nodeFetch);
     expect(fetched).toContain(manifest.assets['chassis-mikrotik-hex-rb750gr3'].body);
     expect(getVisualChassis('chassis-mikrotik-hex-rb750gr3')).toBeDefined();
+    list.mockRestore();
+    invalidatePackAssetRegistry();
+  });
+  it.each(SWITCH_CONVERSIONS)('resolves the $slug GLB from the enabled pack manifest on demand', async ({ family }) => {
+    const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/switches/manifest.json'), 'utf8'));
+    const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
+    invalidatePackAssetRegistry();
+    await loadBrandAssets([family], nodeFetch);
+    expect(fetched).toContain(manifest.assets[family].body);
+    expect(getVisualChassis(family)).toBeDefined();
     list.mockRestore();
     invalidatePackAssetRegistry();
   });

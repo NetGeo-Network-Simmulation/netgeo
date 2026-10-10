@@ -1010,6 +1010,95 @@ def build_mikrotik_hex_rb750gr3():
         render_device_preview('hex-rear.png', 0.27)
 
 
+_SW_STEEL = (0.34, 0.36, 0.37)
+_SW_PANEL = (0.12, 0.13, 0.14)
+_SW_METAL = (0.36, 0.38, 0.40)
+_SW_SHADOW = (0.004, 0.005, 0.006)
+_SW_GOLD = (0.54, 0.37, 0.14)
+_SW_ROWS = (0.0082, -0.0082)       # top, bottom
+
+
+def switch_body(prefix, w, d, h):
+    """Rack switch body shared by the generic-panel builders below.
+
+    The shell sits BETWEEN the front and rear panels (C9300 lesson), so every
+    bezel, inlet and fan stands proud of a panel face instead of being
+    coplanar with, or buried in, the shell. Returns the outer front/rear
+    planes (f0, r0). Ears are generic EIA-310 482.6mm plates (UNVERIFIED).
+    """
+    clear_scene()
+    f0, r0 = -d / 2, d / 2
+    painted_box(f'{prefix}-shell', (w, d - 0.006, h), (0, 0, 0), f'{prefix}-steel', _SW_STEEL, 0.45)
+    for name, y in (('front', f0 + 0.002), ('rear', r0 - 0.002)):
+        painted_box(f'{prefix}-{name}-panel', (w, 0.002, h), (0, y, 0),
+                    f'{prefix}-panel', _SW_PANEL, 0.32)     # face 1mm in from the plane
+    ear_w = (0.4826 - w) / 2
+    for sign, side in ((-1, 'left'), (1, 'right')):
+        painted_box(f'{prefix}-{side}-ear', (ear_w, 0.003, h),
+                    (sign * (w / 2 + ear_w / 2), f0 + 0.0015, 0),
+                    f'{prefix}-steel', _SW_STEEL, 0.45)
+    return f0, r0
+
+
+def switch_socket(prefix, name, edge, side, x, z, width, height, contacts=False):
+    """Bezel + dark mouth (+ gold contacts) on the front (side=+1, edge=f0) or
+    rear (side=-1, edge=r0) panel. Each layer stands 0.2-0.6mm proud of the one
+    behind it, and the bezel is narrower than any pitch it is used with."""
+    painted_box(f'{name}-bezel', (width, 0.0010, height), (x, edge + side * 0.0009, z),
+                f'{prefix}-nickel', _SW_METAL, 0.52)
+    painted_box(f'{name}-mouth', (width - 0.0019, 0.0008, height - 0.0019),
+                (x, edge + side * 0.0006, z), f'{prefix}-shadow', _SW_SHADOW)
+    if contacts:
+        painted_box(f'{name}-contacts', (0.0070, 0.0004, 0.0012),
+                    (x, edge + side * 0.0002, z - 0.0020), f'{prefix}-gold', _SW_GOLD, 0.55)
+
+
+def switch_grid(prefix, name, f0, count, x0, pitch, width, height,
+                gap_every=0, gap=0.0, contacts=False):
+    """Two-row field numbered top to bottom, then left to right (column-major),
+    with an optional extra gap after every `gap_every` columns."""
+    for i in range(count):
+        col, row = divmod(i, 2)
+        x = x0 + col * pitch + (col // gap_every * gap if gap_every else 0)
+        switch_socket(prefix, f'{name}-{i + 1}', f0, 1, x, _SW_ROWS[row], width, height, contacts)
+
+
+def switch_led(prefix, f0, x, z):
+    painted_box('led-generic', (0.0022, 0.0006, 0.0022), (x, f0 + 0.0003, z),
+                f'{prefix}-led', (0.30, 0.52, 0.40))
+
+
+def switch_inlet(prefix, r0, x):
+    painted_box('rear-ac-inlet', (0.028, 0.0025, 0.020), (x, r0 - 0.00175, 0),
+                f'{prefix}-inlet', (0.015, 0.016, 0.018), 0.2)
+    painted_box('rear-ac-inlet-pins', (0.016, 0.0006, 0.009), (x, r0 - 0.0003, 0),
+                f'{prefix}-shadow', _SW_SHADOW)
+
+
+def build_tplink_sg3428x():
+    """TP-Link Omada SG3428X, 1U fanless L2+ managed switch.
+
+    V (TP-Link SG3428X V1.30 datasheet, 6 pages, W x D x H labelled):
+    440 x 180 x 44 mm body; 24 RJ45 10/100/1000, 4 SFP+ 1/10G, one RJ45 console
+    and one Micro-USB console; fanless; AC input:
+      https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf
+
+    UNVERIFIED, so generic: which panel each port sits on, port pitch and
+    offsets, SFP+ block shape, numbering walk, console side, LED names and
+    order, AC inlet position and the ear shape. No logo, photo, CAD or texture.
+    """
+    f0, r0 = switch_body('sg3428x', 0.440, 0.180, 0.044)
+    switch_grid('sg3428x', 'ge', f0, 24, -0.195, 0.014, 0.0119, 0.0091,
+                gap_every=6, gap=0.006, contacts=True)
+    switch_grid('sg3428x', 'sfpplus', f0, 4, 0.150, 0.0155, 0.0134, 0.0085)
+    switch_socket('sg3428x', 'console-rj45', f0, 1, 0.040, _SW_ROWS[0], 0.0119, 0.0091, True)
+    switch_socket('sg3428x', 'console-micro-usb', f0, 1, 0.040, _SW_ROWS[1], 0.0080, 0.0035)
+    switch_led('sg3428x', f0, 0.0775, _SW_ROWS[0])
+    switch_inlet('sg3428x', r0, -0.180)     # fanless (V): no grille drawn
+    compact_scene_by_material('sg3428x')
+    export_visual_glb('brands/tp-link/omada-sg3428x.glb')
+
+
 def build_cisco_c9300_48p_nm8x():
     """Catalyst C9300-48P + C9300-NM-8X, authored from primary specs.
 
@@ -1275,6 +1364,7 @@ if __name__ == '__main__':
     build_cisco_c9300_48p_nm8x()
     build_huawei_ma5800_x2()
     build_huawei_s5735_l48t4s_a_v2()
+    build_tplink_sg3428x()
     build_mikrotik_ccr2116_12g_4splus()
     build_mikrotik_hex_rb750gr3()
     build_rj11_cage()

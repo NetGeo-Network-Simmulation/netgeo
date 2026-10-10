@@ -1510,6 +1510,31 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#6F7478', chassis: '#5F6468', label: 'Huawei', badge: 'stripe' },
   },
 
+  // ── TP-Link Omada SG3428X (1U fanless L2+ switch) ──
+  {
+    slug: 'tplink-omada-sg3428x',
+    manufacturer: 'TP-Link',
+    model: 'Omada SG3428X',
+    uHeight: 1,
+    // V: datasheet labels W x D x H as 440 x 180 x 44 mm (body width).
+    chassisMm: { widthMm: 440, depthMm: 180 },
+    front: {
+      // V: 24 RJ45 and 4 SFP+. Which panel carries them, their positions and
+      // the numbering walk are UNVERIFIED; this is a generic two-row layout.
+      // The RJ45 and Micro-USB consoles are not interfaces.
+      portZones: [
+        { ports: [{ type: 'rj45', count: 24 }], rows: 2, align: 'fill', order: 'column-major' },
+        { ports: [{ type: 'sfp+', count: 4 }], rows: 2, align: 'right', widthFraction: 0.07, order: 'column-major' },
+        { ports: [{ type: 'console-rj45', count: 1 }], rows: 1, align: 'right', widthFraction: 0.04 },
+      ],
+      // LED names are UNVERIFIED; one generic power indicator.
+      leds: [{ label: 'PWR', color: 'green', position: 'left' }],
+    },
+    // Fanless (V) with a built-in AC supply; inlet position is UNVERIFIED.
+    rear: { blocks: [{ type: 'iec-inlet' }] },
+    brand: { accent: '#6F7478', chassis: '#5F6468', label: 'TP-Link', badge: 'stripe' },
+  },
+
   // ── VSOL V5600X7 (OLT chassis) ──────────────────────────────────────────
   {
     slug: 'vsol-v5600x7',

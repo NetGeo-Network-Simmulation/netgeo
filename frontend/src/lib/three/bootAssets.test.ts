@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { chassisFamilyForDeviceSlug, invalidatePackAssetRegistry, loadAssetFamilies, loadBootAssets, loadBrandAssets, getBootGeometry, getVisualChassis } from './bootAssets';
 import { devicePacksApi } from '@/api/client';
+import { SWITCH_CONVERSIONS } from './switchConversions.fixture';
 
 async function nodeFetch(url: string): Promise<ArrayBuffer> {
   const file = path.resolve(__dirname, '../../../public', url.replace(/^\//, ''));
@@ -314,6 +315,38 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     expect(new THREE.Box3().setFromObject(withMaterial('hex-nickel')).max.z)
       .toBeGreaterThan(box.max.z - 0.001);
     expect(withMaterial('hex-led')).toBeDefined();
+  });
+
+  it.each(SWITCH_CONVERSIONS)('loads the $slug exact envelope with ports and rear cues on the outer planes', async (c) => {
+    const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/switches/manifest.json'), 'utf8'));
+    const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
+    invalidatePackAssetRegistry();
+    await loadBrandAssets([c.family], nodeFetch);
+    list.mockRestore();
+    expect(chassisFamilyForDeviceSlug(c.slug)).toBe(c.family);
+    const scene = getVisualChassis(c.family)!;
+    const box = new THREE.Box3().setFromObject(scene);
+    const size = box.getSize(new THREE.Vector3());
+    // Generic 482.6 mm ear plates widen the labelled body width.
+    expect(size.x).toBeCloseTo(0.4826, 3);
+    expect(size.y).toBeCloseTo(c.heightM, 4);
+    expect(size.z).toBeCloseTo(c.depthM, 4);
+    const withMaterial = (name: string) => {
+      let found: THREE.Mesh | undefined;
+      scene.traverse((obj) => {
+        const material = (obj as THREE.Mesh).material;
+        const materials = Array.isArray(material) ? material : [material];
+        if (materials.some((entry) => entry?.name === name)) found = obj as THREE.Mesh;
+      });
+      return found!;
+    };
+    // One 24-vertex bezel box per socket.
+    const nickel = withMaterial(`${c.prefix}-nickel`);
+    expect(nickel.geometry.getAttribute('position').count).toBe(c.nickelBoxes * 24);
+    // Nothing is buried in the shell: bezels stand within 1mm of the front
+    // plane and the rear cues within 1mm of the rear plane.
+    expect(new THREE.Box3().setFromObject(nickel).max.z).toBeGreaterThan(box.max.z - 0.001);
+    expect(new THREE.Box3().setFromObject(withMaterial(c.rearMaterial)).min.z).toBeLessThan(box.min.z + 0.001);
   });
 
   // Slice port-fxs: RJ-11 6P voice jack cage — narrower/shorter than the

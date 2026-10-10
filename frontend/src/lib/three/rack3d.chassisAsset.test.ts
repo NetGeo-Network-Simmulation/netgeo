@@ -6,6 +6,7 @@ import { devicePacksApi, type DeviceType as CatalogEntry } from '@/api/client';
 import { resolveDeviceType } from '@/components/rack/deviceTypes';
 import { chassisFamilyForDeviceSlug, loadBrandAssets } from './bootAssets';
 import { buildScene, disposeScene, type DeviceDef } from './rack3d';
+import { SWITCH_CONVERSIONS } from './switchConversions.fixture';
 
 async function nodeFetch(url: string): Promise<ArrayBuffer> {
   const file = path.resolve(__dirname, '../../../public', url.replace(/^\//, ''));
@@ -26,6 +27,7 @@ beforeAll(async () => {
   'chassis-huawei-ma5800-x2', 'chassis-huawei-s5735-l48t4s-a-v2',
   'chassis-mikrotik-ccr2116-12g-4splus',
   'chassis-mikrotik-hex-rb750gr3',
+  ...SWITCH_CONVERSIONS.map((c) => c.family),
 ], nodeFetch, new Set(['chassis-mikrotik-rb5009-k79']));
 });
 
@@ -171,6 +173,44 @@ describe('rack3d Blender chassis envelope', () => {
       expect(built.root.getObjectByName('rack-ear')).toBeFalsy();
       expect(Object.keys(built.registry.devices.hex!.portRefs)).toHaveLength(5);
       expect((built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh).count).toBe(5);
+    } finally { disposeScene(built); }
+  });
+
+  it.each(SWITCH_CONVERSIONS)('resolves the $slug pack to its curated envelope and zones', (c) => {
+    const pack = {
+      id: `switches:${c.slug}`, name: c.name, category: 'switches', description: '', builtin: true,
+      vendor: c.vendor, ports: c.packPorts, physical: { ru: 1, form_factor: '1U-fixed' },
+    } satisfies CatalogEntry;
+    const resolved = resolveDeviceType('forgeos', 'switch', [], pack);
+    expect(resolved.slug).toBe(c.slug);
+    expect(resolved.chassisMm).toEqual({ widthMm: Math.round(c.widthM * 1000), depthMm: Math.round(c.depthM * 1000) });
+    expect(resolved.front.portZones.flatMap((zone) => zone.ports).map((p) => [p.type, p.count])).toEqual(c.zones);
+    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe(c.family);
+  });
+
+  it.each(SWITCH_CONVERSIONS)('anchors $slug ports top to bottom, then left to right', (c) => {
+    const total = c.zoneCounts.reduce((a, b) => a + b, 0);
+    const built = build({
+      ...base, id: 'sw', h: 1, kind: 'switch', brand: c.vendor, model: c.model, chassisAsset: c.family,
+      bodyWidthM: c.widthM, bodyDepthM: c.depthM, ports: total,
+    });
+    try {
+      const refs = built.registry.devices.sw!.portRefs;
+      expect(Object.keys(refs)).toHaveLength(total);
+      const hits = built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh;
+      expect(hits.count).toBe(total);
+      expect(hits.userData.portMap[total - 1]).toEqual({ dev: 'sw', port: total - 1 });
+      // Ordinal 1 top-left, 2 directly below it, 3 top of the next column.
+      expect(refs[0]!.y).toBeGreaterThan(refs[1]!.y);
+      expect(refs[1]!.x).toBeCloseTo(refs[0]!.x, 6);
+      expect(refs[2]!.x).toBeGreaterThan(refs[0]!.x);
+      expect(refs[2]!.y).toBeCloseTo(refs[0]!.y, 6);
+      // Each following zone starts to the right of the previous zone's last port.
+      let last = -1;
+      for (const count of c.zoneCounts) {
+        if (last >= 0) expect(refs[last + 1]!.x).toBeGreaterThan(refs[last]!.x);
+        last += count;
+      }
     } finally { disposeScene(built); }
   });
 

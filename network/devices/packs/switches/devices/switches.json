@@ -1675,6 +1675,151 @@
         }
       },
       "datasheet_note": "S5735-L48T4S-A-V2: 48x GE RJ45 + 4x GE SFP, no PoE, one fan, built-in AC PSU, left-to-right airflow (Huawei CloudEngine S5700 Hardware Description EDOC1100277349 and S5735-L-V2 datasheet, V for stated fields). LED order, port pitch, fan position and ear shape are UNVERIFIED."
+    },
+    {
+      "id": "tplink-omada-sg3428x",
+      "display_name": "TP-Link Omada SG3428X (24GE + 4SFP+ L2+ managed switch)",
+      "vendor": "TP-Link",
+      "vendor_options": [
+        "TP-Link"
+      ],
+      "kind": "switch",
+      "subcategory": "access-l2",
+      "tags": [
+        "campus",
+        "access",
+        "l2",
+        "tp-link",
+        "omada",
+        "sg3428x",
+        "24-port",
+        "10g-uplink",
+        "fanless",
+        "1u"
+      ],
+      "icon": {
+        "name": "switch-access",
+        "emoji": "🔀"
+      },
+      "nos": [
+        "omada",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": false,
+        "image": null,
+        "ram_mb": null
+      },
+      "ports": [
+        {
+          "pattern": "gi1/0/{n}",
+          "count": 24,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "poe": false,
+          "role": "access",
+          "note": "10/100/1000 RJ45. The interface name pattern is a convention guess (UNVERIFIED). The RJ45 and Micro-USB console ports are not interfaces."
+        },
+        {
+          "pattern": "te1/0/{n}",
+          "count": 4,
+          "type": "sfp+",
+          "speed_mbps": 10000,
+          "role": "uplink",
+          "note": "1/10GE SFP+ slots. The interface name pattern is a convention guess (UNVERIFIED)."
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": 23.6,
+        "standby_w": 8.67,
+        "psu": "built-in AC",
+        "feed": "AC 100-240V 50/60Hz"
+      },
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-fixed",
+        "width_mm": 440,
+        "depth_mm": 180,
+        "height_mm": 44,
+        "fans": 0,
+        "console_ports": 2,
+        "pluggable_psu": false
+      },
+      "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf",
+          "note": "Dimensions (W x D x H) 440 x 180 x 44 mm, axes labelled; 440 is the body width, not ear to ear. The omadanetworks.com SG3428X page carries the same label."
+        },
+        "rack_units": {
+          "status": "V",
+          "source": "https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf",
+          "note": "1U is derived from the labelled 44 mm (1.7 in) height; the table does not print '1U'."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf",
+          "note": "24 RJ45 10/100/1000, 4 SFP+ 1/10GE slots, 1 RJ45 console, 1 Micro-USB console; no PoE."
+        },
+        "fan_count": {
+          "status": "V",
+          "source": "https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf",
+          "note": "Fanless, so no grille is drawn."
+        },
+        "power_consumption": {
+          "status": "V",
+          "source": "https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf",
+          "note": "AC 100-240 V 50/60 Hz, max 23.6 W (110 V / 60 Hz), standby 8.67 W. No typical figure is published."
+        },
+        "interface_names": {
+          "status": "UNVERIFIED",
+          "source": "https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf",
+          "note": "gi1/0/{n} and te1/0/{n} are convention guesses; the datasheet does not name CLI interfaces."
+        },
+        "port_panel_side": {
+          "status": "UNVERIFIED",
+          "source": "https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf",
+          "note": "Which panel carries the data ports and each console is not stated; all are drawn on the front as a generic placement."
+        },
+        "port_ordinal_to_cell_mapping": {
+          "status": "UNVERIFIED",
+          "source": "https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf",
+          "note": "Two rows numbered top to bottom then left to right is a generic assumption."
+        },
+        "port_pitch_and_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf",
+          "note": "Proportional visual cue only, including the 2x2 SFP+ block."
+        },
+        "led_names_and_order": {
+          "status": "UNVERIFIED",
+          "source": "https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf",
+          "note": "The datasheet lists no indicators; one generic power dot is drawn."
+        },
+        "rear_layout": {
+          "status": "UNVERIFIED",
+          "source": "https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf",
+          "note": "AC inlet position is a generic placement."
+        },
+        "weight": {
+          "status": "UNVERIFIED",
+          "source": "https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf",
+          "note": "Not in the datasheet; a reseller figure is not used."
+        },
+        "rack_ears": {
+          "status": "UNVERIFIED",
+          "source": "https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf",
+          "note": "Generic EIA-310 482.6 mm ear plates; the kit shape is not read."
+        },
+        "brand_colours": {
+          "status": "UNVERIFIED",
+          "source": "https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf",
+          "note": "Neutral authored chassis colours."
+        }
+      },
+      "datasheet_note": "SG3428X (V1.30 datasheet): 24x GbE RJ45 + 4x 1/10GE SFP+, fanless, no PoE, 128 Gbps switching, 95.23 Mpps forwarding. Not the SG3428 (4x SFP) or SG3428X-M2 (2.5G RJ45). Port panel side, pitch, LEDs, rear layout, ears and weight are UNVERIFIED."
     }
   ],
   "_notes": "Migrated from network/devices/library/switches.json (v1) — ids stay bare here, the loader (backend/app/api/device_types.py) prefixes with 'switches:' when merging into the registry. capabilities_ref dropped (no capabilities.md consumer exists). snmp_oids left absent — the loader's _device_json_to_type() already falls back to the generic IF-MIB set (_IF_MIB_OIDS) when a device has none."

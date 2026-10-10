@@ -25,6 +25,7 @@ import * as THREE from 'three';
 import { buildScene, disposeScene, type BuildOptions, type DeviceDef, type LinkDef } from './rack3d';
 import { loadBootAssets, loadBrandAssets } from './bootAssets';
 import { devicePacksApi } from '@/api/client';
+import { SWITCH_CONVERSIONS } from './switchConversions.fixture';
 
 async function nodeFetch(url: string): Promise<ArrayBuffer> {
   const file = path.resolve(__dirname, '../../../public', url.replace(/^\//, ''));
@@ -49,7 +50,7 @@ beforeAll(async () => {
   await loadBrandAssets([
     'chassis-cisco-c9300-48p-nm8x', 'chassis-huawei-ma5800-x2',
     'chassis-huawei-s5735-l48t4s-a-v2', 'chassis-mikrotik-ccr2116-12g-4splus',
-    'chassis-mikrotik-hex-rb750gr3',
+    'chassis-mikrotik-hex-rb750gr3', ...SWITCH_CONVERSIONS.map((c) => c.family),
   ], nodeFetch);
 });
 
@@ -167,6 +168,22 @@ describe('draw-call budget (Sesi LOD tuning, 78-device dense scenario)', () => {
     try {
       expect(countDrawable(built.root.getObjectByName('chassis')!)).toBeLessThan(10);
       expect((built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh).count).toBe(52);
+    } finally { disposeScene(built); }
+  });
+
+  it.each(SWITCH_CONVERSIONS)('keeps the $slug visual below ten draw calls', (c) => {
+    const ports = c.zoneCounts.reduce((a, b) => a + b, 0);
+    const sw: DeviceDef = {
+      id: 'sw', u: 1, h: 1, kind: 'switch', brand: c.vendor, model: c.model,
+      accent: 0x6f7478, chassis: 0x5f6468, ports, bodyWidthM: c.widthM, bodyDepthM: c.depthM,
+      chassisAsset: c.family,
+    };
+    const built = buildScene({
+      racks: [{ key: 'rack-a', enclosure: 'apc', devices: [sw] }], links: [],
+    });
+    try {
+      expect(countDrawable(built.root.getObjectByName('chassis')!)).toBeLessThan(10);
+      expect((built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh).count).toBe(ports);
     } finally { disposeScene(built); }
   });
 
