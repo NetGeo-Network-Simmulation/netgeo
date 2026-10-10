@@ -59,6 +59,9 @@ class Nos(str, Enum):
     sros = "sros"
     frr = "frr"
     vrp = "vrp"
+    # Open vSwitch L2 switch. Real only as an emulated node (mode=emul, kind=switch);
+    # in pure-sim it is just a label on the ordinary sim Switch, like every other NOS.
+    ovs = "ovs"
 
 
 class NodeMode(str, Enum):

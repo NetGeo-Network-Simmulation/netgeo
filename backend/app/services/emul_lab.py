@@ -48,6 +48,7 @@ class EmulQuotaExceeded(SimulationError):
 
 
 CAPTURE_IO_GRACE_SECONDS = 5
+OVS_UNSUPPORTED = "console/capture not supported for ovs nodes yet"
 
 
 @dataclass
@@ -223,6 +224,9 @@ class EmulLabManager:
         await self._destroy(pid)
         if topo.project.mode != "pure-emul" or any(n.mode != NodeMode.emul for n in topo.nodes):
             raise SimulationError("mixed-mode forwarding unsupported: all lab nodes must be emulated")
+        for n in topo.nodes:
+            if str(n.nos) == "ovs" and str(n.kind) != "switch":
+                raise SimulationError(f"node {n.name!r}: nos=ovs is an L2 switch, kind must be 'switch'")
         settings = get_settings()
         adaptor = PodmanAdaptor(
             project_id=pid, lab_id=fingerprint[:16], lease_guard=self._holds_lease,
@@ -276,6 +280,8 @@ class EmulLabManager:
 
     async def start_capture(self, topo: Topology, node_id: str, interface_id: str, duration: int = 15) -> str:
         pid = topo.project.id
+        if any(n.id == node_id and str(n.nos) == "ovs" for n in topo.nodes):
+            raise SimulationError(OVS_UNSUPPORTED)
         if sys.platform != "linux":
             raise SimulationError("emulated capture unsupported: rootless Podman requires Linux")
         if not 1 <= duration <= 15:
@@ -373,10 +379,15 @@ class EmulLabManager:
             await session.task
         self._captures.pop(capture_id, None)
 
-    async def ping(self, topo: Topology, src_id: str, dst_id: str, link_id: str, count: int) -> dict:
+    async def ping(self, topo: Topology, src_id: str, dst_id: str, link_id: str, count: int,
+                   src_link_id: str | None = None) -> dict:
+        """``link_id`` is the destination's link. ``src_link_id`` is set only when
+        the pair is joined through ovs switches rather than directly linked."""
         pid = topo.project.id
         async with self._lock(pid):
             adaptor = await self._get(topo)
+            if src_link_id:
+                await adaptor.join_segment(src_id, src_link_id, link_id)
             dest_ip = await adaptor.link_address(dst_id, link_id)
             result = await adaptor.ping(src_id, dest_ip, count=count)
             return {**result, "src": src_id, "dst": dst_id, "path": "emulation"}
@@ -389,6 +400,14 @@ class EmulLabManager:
             return await adaptor.push_config(node_id, content, fmt)
 
     @staticmethod
+    def _require_frr(topo: Topology, node_id: str, what: str) -> None:
+        node = next((n for n in topo.nodes if n.id == node_id), None)
+        if node is not None and str(node.nos) == "ovs":
+            raise SimulationError(OVS_UNSUPPORTED)
+        if not EmulLabManager._is_frr_target(topo, node_id):
+            raise SimulationError(f"{what} target must be an FRR node in a pure-emul project")
+
+    @staticmethod
     def _is_frr_target(topo: Topology, node_id: str) -> bool:
         return topo.project.mode == "pure-emul" and any(
             n.id == node_id and n.mode == NodeMode.emul and str(n.nos) == "frr" for n in topo.nodes
@@ -396,8 +415,7 @@ class EmulLabManager:
 
     async def command(self, topo: Topology, node_id: str, command: str) -> str:
         async with self._lock(topo.project.id):
-            if not self._is_frr_target(topo, node_id):
-                raise SimulationError("console target must be an FRR node in a pure-emul project")
+            self._require_frr(topo, node_id, "console")
             adaptor = await self._get(topo)
             return await adaptor.command(node_id, command)
 
@@ -410,8 +428,7 @@ class EmulLabManager:
         open it, never for the session's lifetime. Ends with the lab (``_destroy``)."""
         pid = topo.project.id
         async with self._lock(pid):
-            if not self._is_frr_target(topo, node_id):
-                raise SimulationError("console target must be an FRR node in a pure-emul project")
+            self._require_frr(topo, node_id, "console")
             adaptor = await self._get(topo)  # first: a rebuild closes a stale session
             key = (pid, node_id)
             if key in self._ptys:

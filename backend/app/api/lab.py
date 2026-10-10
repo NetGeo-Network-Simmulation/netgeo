@@ -8,6 +8,7 @@ synchronous — it is offloaded to a worker thread to keep the event loop live.
 
 from __future__ import annotations
 
+from collections import deque
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
@@ -191,11 +192,40 @@ def _direct_link(topo: Topology, a: Node, b: Node) -> Link | None:
     return None
 
 
-async def _emul_ping(topo: Topology, src: Node, dst: Node, link: Link, count: int) -> dict:
+def _switched_links(topo: Topology, a: Node, b: Node) -> tuple[Link, Link] | None:
+    """``(a's link, b's link)`` when ``a`` and ``b`` reach each other through a
+    chain of ovs switches only (BFS over ovs nodes), else ``None``."""
+    owner = {i.id: n for n in topo.nodes for i in n.interfaces}
+    adj: dict[str, list[tuple[Link, Node]]] = {}
+    for link in topo.links:
+        x, y = owner.get(link.a_iface), owner.get(link.b_iface)
+        if x and y:
+            adj.setdefault(x.id, []).append((link, y))
+            adj.setdefault(y.id, []).append((link, x))
+    seen = {a.id}
+    queue = deque()
+    for link, n in adj.get(a.id, []):
+        if str(n.nos) == "ovs" and n.id not in seen:
+            seen.add(n.id)
+            queue.append((n, link))
+    while queue:
+        switch, first = queue.popleft()
+        for link, n in adj.get(switch.id, []):
+            if n.id == b.id:
+                return first, link
+            if str(n.nos) == "ovs" and n.id not in seen:
+                seen.add(n.id)
+                queue.append((n, first))
+    return None
+
+
+async def _emul_ping(topo: Topology, src: Node, dst: Node, link: Link, count: int,
+                     src_link: Link | None = None) -> dict:
     """Ping over the project's living FRR lab; no DES journal is recorded."""
     from app.services.emul_lab import get_emul_lab_manager
     try:
-        return await get_emul_lab_manager().ping(topo, src.id, dst.id, link.id, count)
+        return await get_emul_lab_manager().ping(
+            topo, src.id, dst.id, link.id, count, src_link.id if src_link else None)
     except SimulationError:
         raise
     except Exception as exc:
@@ -217,13 +247,19 @@ async def lab_ping(
                 f"dst={body.dst!r} is not a mode=emul node in this project (N-5 scope: "
                 "both endpoints must be emulated)"
             )
+        if str(src_node.nos) != "frr" or str(dst_node.nos) != "frr":
+            raise SimulationError("emulated ping endpoints must be FRR nodes; ovs switches have no IP")
         link = _direct_link(topo, src_node, dst_node)
+        src_link = None
         if link is None:
-            raise SimulationError(
-                f"no direct link between {src_node.name!r} and {dst_node.name!r}: "
-                "multi-hop emulation ping is out of scope (N-5)"
-            )
-        return await _emul_ping(topo, src_node, dst_node, link, min(body.count, 50))
+            switched = _switched_links(topo, src_node, dst_node)
+            if switched is None:
+                raise SimulationError(
+                    f"no direct link or ovs-switched path between {src_node.name!r} and "
+                    f"{dst_node.name!r}: other multi-hop emulation ping is out of scope (N-5)"
+                )
+            src_link, link = switched
+        return await _emul_ping(topo, src_node, dst_node, link, min(body.count, 50), src_link)
     if src_node is not None and any(n.mode == NodeMode.emul for n in topo.nodes):
         raise SimulationError("mixed-mode forwarding unsupported: sim-to-emul ping")
 
