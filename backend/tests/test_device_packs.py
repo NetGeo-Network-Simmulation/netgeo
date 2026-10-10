@@ -145,6 +145,79 @@ def test_every_pack_field_provenance_uses_known_status_and_https_for_verified():
     assert sum("field_provenance" in device for device in switches["devices"]) >= 8
 
 
+def _all_pack_devices():
+    return {
+        device["id"]: device
+        for path in dt._PACKS_DIR.glob("*/devices/*.json")
+        for device in json.loads(path.read_text(encoding="utf-8"))["devices"]
+    }
+
+
+_DECIDED_2026_10_10 = {
+    "ericsson-baseband-6648-gnb", "mikrotik-ltap-fwa", "paloalto-pa3220-ngfw", "fortinet-fortigate-100f-utm",
+    "paloalto-pa5450-dc-ngfw", "barracuda-cloudgen-f400", "huawei-ma5800-x7-chassis", "zte-c320-pizzabox",
+    "nokia-isam-fx-olt", "raisecom-iscom6860", "iskratel-lumia-t14", "fiberhome-sfu-onu", "ciena-6500-dwdm",
+    "nokia-1830-pss-roadm", "smartoptics-dcp-m-mux", "ekinops-ekinops360-c200hc", "juniper-mx204-edge",
+    "mikrotik-ccr2004-1g-12s-2xs", "huawei-ne40e-edge", "aruba-2930f-access", "cisco-c9500-distribution",
+    "arista-7050sx3-leaf", "arista-7060cx-spine", "nvidia-sn5600-spine-400g", "mikrotik-crs326-l3",
+    "juniper-qfx5120-48y", "cisco-c9166-wifi6e", "ubiquiti-u7-pro-wifi7", "mikrotik-cap-ax-wifi6",
+    "hikvision-ds-3wap622e-si",
+}
+
+
+def test_no_decided_pack_device_still_awaits_a_data_decision():
+    devices = _all_pack_devices()
+    assert _DECIDED_2026_10_10 <= devices.keys()
+    pending = [
+        (device_id, name)
+        for device_id, device in devices.items()
+        if device_id in _DECIDED_2026_10_10
+        for name, item in device.get("field_provenance", {}).items()
+        if "awaiting data decision" in item.get("note", "")
+    ]
+    assert pending == []
+
+
+def test_pack_values_corrected_to_primary_sources_2026_10_10():
+    devices = _all_pack_devices()
+
+    def ports(device_id):
+        return [(p["pattern"], p["count"], p["type"], p["speed_mbps"]) for p in devices[device_id]["ports"]]
+
+    pa = devices["paloalto-pa3220-ngfw"]
+    assert pa["physical"]["ru"] == 2
+    assert (pa["power"]["typical_w"], pa["power"]["max_w"]) == (195, 240)
+    assert ports("paloalto-pa3220-ngfw") == [
+        ("ethernet1/{n}", 12, "eth", 1000),
+        ("ethernet1/sfp{n}", 4, "sfp", 1000),
+        ("ethernet1/sfpplus{n}", 4, "sfp", 10000),
+    ]
+    assert ("port-sfp{n}", 4, "sfp", 1000) in ports("fortinet-fortigate-100f-utm")
+    assert ("x{n}", 2, "sfp", 10000) in ports("fortinet-fortigate-100f-utm")
+    assert ports("mikrotik-ccr2004-1g-12s-2xs")[-1] == ("sfp28-{n}", 2, "sfp28", 25000)
+    assert ports("nvidia-sn5600-spine-400g") == [
+        ("swp{n}", 64, "qsfp", 800000),
+        ("swp65", 1, "sfp28", 25000),
+    ]
+    assert devices["nvidia-sn5600-spine-400g"]["power"]["typical_w"] == 940
+    assert [p["count"] for p in devices["mikrotik-cap-ax-wifi6"]["ports"] if p["type"] == "eth"] == [1, 1]
+    for device_id in ("cisco-c9166-wifi6e", "ubiquiti-u7-pro-wifi7"):
+        assert next(p for p in devices[device_id]["ports"] if p["pattern"] == "eth0")["type"] == "eth"
+    # source gives only a maximum below the old typical -> typical removed, not guessed
+    for device_id, max_w in (("huawei-ne40e-edge", 309), ("fiberhome-sfu-onu", 2.6)):
+        power = devices[device_id]["power"]
+        assert power["typical_w"] is None and power["max_w"] == max_w
+        assert devices[device_id]["field_provenance"]["power_typical_w"]["status"] == "UNVERIFIED"
+    # model ambiguity resolved by naming the documented shelf
+    assert devices["ciena-6500-dwdm"]["physical"]["ru"] == 13 and "D14" in devices["ciena-6500-dwdm"]["display_name"]
+    assert devices["nokia-1830-pss-roadm"]["physical"]["ru"] == 14 and "PSS-32" in devices["nokia-1830-pss-roadm"]["display_name"]
+    dcp = devices["smartoptics-dcp-m-mux"]
+    assert (dcp["power"]["typical_w"], dcp["power"]["max_w"]) == (45, 65)
+    assert [p["count"] for p in dcp["ports"] if p["role"] == "dwdm-client"] == [8]
+    # Raisecom sources contradict each other: deliberately unchanged
+    assert devices["raisecom-iscom6860"]["physical"]["ru"] == 6
+
+
 def test_rb5009_pack_has_nine_network_ports_and_k79_mount():
     rb = next(d for d in dt._load_enabled_pack_devices()
               if d.id == "routers:mikrotik-rb5009ug-s-in")

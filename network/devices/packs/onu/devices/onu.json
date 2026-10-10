@@ -248,8 +248,8 @@
         }
       ],
       "power": {
-        "typical_w": 5,
-        "max_w": 8,
+        "typical_w": null,
+        "max_w": 2.6,
         "psu": "single",
         "feed": "AC-adapter"
       },
@@ -263,38 +263,38 @@
         "tx_power_dbm": 2.0,
         "pon_class": "GPON Class B+"
       },
-        "field_provenance": {
-          "ru": {
-            "status": "V",
-            "source": "https://en.fiberhome.com/FASInformation/20240124/46083.html",
-            "note": "Desktop ONT, 27.5 x 112 x 112 mm (H/W/D as labelled), not rack mounted (0 RU); model AN5506-01A."
-          },
-          "port_inventory": {
-            "status": "V",
-            "source": "https://en.fiberhome.com/FASInformation/20240124/46083.html",
-            "note": "GPON uplink and 1 x GE downlink."
-          },
-          "ftth_optics": {
-            "status": "UNVERIFIED",
-            "source": "https://en.fiberhome.com/FASInformation/20240124/46083.html",
-            "note": "pack rx_sensitivity -27 dBm / tx 2 dBm / Class B+ are not confirmed: the vendor page publishes no optical table: https://en.fiberhome.com/FASInformation/20240124/46083.html."
-          },
-          "power_typical_w": {
-            "status": "UNVERIFIED",
-            "source": "https://en.fiberhome.com/FASInformation/20240124/46083.html",
-            "note": "pack value 5 W conflicts with source power consumption <=2.6 W (V): https://en.fiberhome.com/FASInformation/20240124/46083.html; awaiting data decision."
-          },
-          "power_max_w": {
-            "status": "UNVERIFIED",
-            "source": "https://en.fiberhome.com/FASInformation/20240124/46083.html",
-            "note": "pack value 8 W conflicts with source power consumption <=2.6 W (V): https://en.fiberhome.com/FASInformation/20240124/46083.html; 8 W is the figure of the sibling HG6142A on the same page; awaiting data decision."
-          },
-          "psu": {
-            "status": "V",
-            "source": "https://en.fiberhome.com/FASInformation/20240124/46083.html",
-            "note": "External adapter, input AC 100-240 V, output 12 V DC / 0.5 A."
-          }
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://en.fiberhome.com/FASInformation/20240124/46083.html",
+          "note": "Desktop ONT, 27.5 x 112 x 112 mm (H/W/D as labelled), not rack mounted (0 RU); model AN5506-01A."
         },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://en.fiberhome.com/FASInformation/20240124/46083.html",
+          "note": "GPON uplink and 1 x GE downlink."
+        },
+        "ftth_optics": {
+          "status": "UNVERIFIED",
+          "source": "https://en.fiberhome.com/FASInformation/20240124/46083.html",
+          "note": "pack rx_sensitivity -27 dBm / tx 2 dBm / Class B+ are not confirmed: the vendor page publishes no optical table: https://en.fiberhome.com/FASInformation/20240124/46083.html."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://en.fiberhome.com/FASInformation/20240124/46083.html",
+          "note": "not published by vendor; removed 2026-10-10 because it exceeded the published maximum (pack value 5 W vs source power consumption <=2.6 W)."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://en.fiberhome.com/FASInformation/20240124/46083.html",
+          "note": "corrected 2026-10-10 from 8 W to 2.6 W; source power consumption <=2.6 W (V): https://en.fiberhome.com/FASInformation/20240124/46083.html; 8 W was the figure of the sibling HG6142A on the same page."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://en.fiberhome.com/FASInformation/20240124/46083.html",
+          "note": "External adapter, input AC 100-240 V, output 12 V DC / 0.5 A."
+        }
+      },
       "datasheet_note": "SFU ONU bridge-mode 1xGE; murah; dipasangkan dengan router CPE terpisah."
     },
     {

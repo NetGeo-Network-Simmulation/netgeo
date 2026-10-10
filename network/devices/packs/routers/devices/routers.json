@@ -139,8 +139,8 @@
         }
       ],
       "power": {
-        "typical_w": 350,
-        "max_w": 750,
+        "typical_w": 240,
+        "max_w": 280,
         "psu": "redundant",
         "feed": "AC/DC"
       },
@@ -160,14 +160,14 @@
           "note": "4 rate-selectable QSFP28/QSFP+ (100/40 GbE) and 8 SFP+ 10 GbE ports."
         },
         "power_typical_w": {
-          "status": "UNVERIFIED",
+          "status": "V",
           "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf",
-          "note": "pack value 350 W conflicts with source 240 W (V): https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf; awaiting data decision"
+          "note": "corrected 2026-10-10 from 350 W to 240 W; source typical 240 W (V): https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf."
         },
         "power_max_w": {
-          "status": "UNVERIFIED",
+          "status": "V",
           "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf",
-          "note": "pack value 750 W conflicts with source 280 W at 55 C (V): https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf; awaiting data decision"
+          "note": "corrected 2026-10-10 from 750 W to 280 W; source maximum 280 W at 55 C (V): https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf."
         },
         "psu": {
           "status": "V",
@@ -220,7 +220,7 @@
           "speed_mbps": 10000
         },
         {
-          "pattern": "qsfp28-{n}",
+          "pattern": "sfp28-{n}",
           "count": 2,
           "type": "sfp28",
           "speed_mbps": 25000
@@ -243,9 +243,9 @@
           "note": "Brochure: 443 x 224 x 44 mm; 1U derived from the 44 mm height, rackmount bracket included."
         },
         "port_inventory": {
-          "status": "UNVERIFIED",
+          "status": "V",
           "source": "https://cdn.mikrotik.com/web-assets/product_files/CCR2004-1G-12S2XS_250452.pdf",
-          "note": "pack value qsfp28-{n} conflicts with source SFP28 cages, not QSFP28 (V): https://mikrotik.com/product/ccr2004_1g_12s_2xs; counts and speeds (1 x GbE, 12 x SFP+, 2 x 25G) match; awaiting data decision."
+          "note": "corrected 2026-10-10 from qsfp28-{n} to sfp28-{n}; source (V): SFP28 cages, not QSFP28; counts and speeds (1 x GbE, 12 x SFP+, 2 x 25G) match: https://mikrotik.com/product/ccr2004_1g_12s_2xs."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
@@ -255,7 +255,7 @@
         "power_max_w": {
           "status": "UNVERIFIED",
           "source": "https://cdn.mikrotik.com/web-assets/product_files/CCR2004-1G-12S2XS_250452.pdf",
-          "note": "pack value 60 W conflicts with source 49 W (V, brochure): https://cdn.mikrotik.com/web-assets/product_files/CCR2004-1G-12S2XS_250452.pdf; the product page states 60 W: https://mikrotik.com/product/ccr2004_1g_12s_2xs; awaiting data decision."
+          "note": "pack value 60 W conflicts with source 49 W (V, brochure): https://cdn.mikrotik.com/web-assets/product_files/CCR2004-1G-12S2XS_250452.pdf; the product page states 60 W: https://mikrotik.com/product/ccr2004_1g_12s_2xs; reviewed 2026-10-10: left unchanged (two vendor documents disagree and the pack value 60 W matches the product page (V) while the brochure says 49 W)."
         },
         "psu": {
           "status": "V",
@@ -767,8 +767,8 @@
         }
       ],
       "power": {
-        "typical_w": 600,
-        "max_w": 1200,
+        "typical_w": null,
+        "max_w": 309,
         "psu": "redundant",
         "feed": "AC/DC"
       },
@@ -790,12 +790,12 @@
         "power_typical_w": {
           "status": "UNVERIFIED",
           "source": "https://e.huawei.com/gr/products/routers/ne40e",
-          "note": "pack value 600 W conflicts with source maximum 309 W (AC) / 271 W (DC) (V): https://e.huawei.com/gr/products/routers/ne40e; typical power is not published by vendor; awaiting data decision."
+          "note": "not published by vendor; removed 2026-10-10 because it exceeded the published maximum (pack value 600 W vs source maximum 309 W AC / 271 W DC)."
         },
         "power_max_w": {
-          "status": "UNVERIFIED",
+          "status": "V",
           "source": "https://e.huawei.com/gr/products/routers/ne40e",
-          "note": "pack value 1200 W conflicts with source 309 W (AC) / 271 W (DC) (V): https://e.huawei.com/gr/products/routers/ne40e; awaiting data decision."
+          "note": "corrected 2026-10-10 from 1200 W to 309 W; source 309 W (AC) / 271 W (DC) (V): https://e.huawei.com/gr/products/routers/ne40e; the larger AC figure is stored because the pack feed is AC/DC."
         },
         "psu": {
           "status": "UNVERIFIED",

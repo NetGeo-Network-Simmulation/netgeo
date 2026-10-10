@@ -1882,16 +1882,14 @@ export const DEVICE_TYPES: DeviceType[] = [
     slug: 'iskratel-lumia-t14',
     manufacturer: 'Iskratel',
     model: 'Lumia T14',
-    // V ("S&T Iskratel" via mirror hfctechnics.hu PDF resmi): "14 slots,
-    // 14U", termasuk 1U dicadangkan untuk pendinginan. Brand kini bagian
-    // Kontron d.o.o. sejak rebrand 2023/2024.
-    uHeight: 14,
-    // §8.1 chassisMm HILANGKAN — dua red flag di sumber (research/
-    // 3d-device-specs-olt.md §8): (1) lebar mentah 482.6mm = persis 19 inci,
-    // kemungkinan besar faceplate+rack-ears, bukan chassis body murni; (2)
-    // tinggi mentah 572mm tak cocok matematis dengan "14U" yang dinyatakan
-    // vendor sendiri (572/44.45≈12.87). Tidak diselesaikan/ditebak — 3D
-    // builder pakai fallback generic body size.
+    // V (leaflet seri Lumia, kolom T14, koreksi 2026-10-10 dari 14U): "Height
+    // 578 mm (13U)", 14 slot. Brand kini bagian Kontron d.o.o. sejak rebrand
+    // 2023/2024.
+    uHeight: 13,
+    // §8.1 chassisMm HILANGKAN — lebar mentah 482.6mm = persis 19 inci,
+    // kemungkinan besar faceplate+rack-ears, bukan chassis body murni, dan
+    // sumber tidak membedakan body vs telinga. Tidak ditebak — 3D builder
+    // pakai fallback generic body size.
     front: {
       portZones: [
         {
@@ -1924,7 +1922,8 @@ export const DEVICE_TYPES: DeviceType[] = [
       ],
     },
     rear: {
-      // V: dual-rail DC redundant, -42 to -60VDC.
+      // V: leaflet T14 supply -42 to -60 VDC and/or 100 to 240 VAC; dual-rail
+      // redundancy is not stated there (UNVERIFIED), two slots kept as drawn.
       blocks: [
         { type: 'psu-slot', count: 2 },
       ],
@@ -2876,7 +2875,9 @@ export const DEVICE_TYPES: DeviceType[] = [
     slug: 'hikvision-ds-3wap622e-si',
     manufacturer: 'Hikvision',
     model: 'DS-3WAP622E-SI',
-    uHeight: 1,
+    // Ceiling/wall/desktop unit, not rack mounted: 0 RU, matches pack ru 0
+    // (corrected 2026-10-10 from 1).
+    uHeight: 0,
     // §8.1 V, datasheet resmi via arsip Wayback Machine (assets.hikvision.com,
     // akses langsung 403/S3 AccessDenied — konten tetap terbitan Hikvision):
     // "Product Dimensions (W x H x D): 220 mm x 220 mm x 39 mm".

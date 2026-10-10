@@ -45,7 +45,7 @@
         },
         {
           "pattern": "cpri-eth-{n}",
-          "count": 6,
+          "count": 12,
           "type": "sfp28",
           "speed_mbps": 25000,
           "role": "fronthaul-eCPRI"
@@ -59,13 +59,13 @@
         }
       ],
       "power": {
-        "typical_w": 700,
-        "max_w": 1500,
+        "typical_w": 310,
+        "max_w": 340,
         "psu": "dc",
         "feed": "DC-48V"
       },
       "physical": {
-        "ru": 3,
+        "ru": 1,
         "form_factor": "baseband-unit"
       },
       "radio": {
@@ -80,38 +80,38 @@
         "cell_capacity_dl_gbps": 3.0,
         "fronthaul": "eCPRI / Split 7.2"
       },
-        "field_provenance": {
-          "ru": {
-            "status": "UNVERIFIED",
-            "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
-            "note": "pack value 3 RU conflicts with source Baseband 6648 = 1U 19-inch, 352 mm depth (V(2nd), Ericsson description document hosted by a reseller): https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf; awaiting data decision."
-          },
-          "port_inventory": {
-            "status": "UNVERIFIED",
-            "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
-            "note": "pack cpri-eth 6 x SFP28 conflicts with source 12 radio ports CPRI/eCPRI (V(2nd)): https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf; backhaul 2 x QSFP 100G is not confirmed (TN A offers QSFP+/QSFP28 as 4 x 10G / 4 x 25G); pack nr-radio-{n} typed 'wifi' has no source basis (no Wi-Fi interface; pack vocabulary limit); awaiting data decision."
-          },
-          "radio": {
-            "status": "UNVERIFIED",
-            "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
-            "note": "pack radio table (n78, 64T64R, 3 sectors) is not a baseband attribute and is not confirmed by this baseband description document (V(2nd)): https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf; awaiting data decision."
-          },
-          "power_typical_w": {
-            "status": "UNVERIFIED",
-            "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
-            "note": "pack value 700 W conflicts with source typical 310 W (V(2nd)): https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf; awaiting data decision."
-          },
-          "power_max_w": {
-            "status": "UNVERIFIED",
-            "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
-            "note": "pack value 1500 W conflicts with source maximum 340 W (V(2nd)): https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf; awaiting data decision."
-          },
-          "psu": {
-            "status": "V(2nd)",
-            "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
-            "note": "-48 V DC supply."
-          }
+      "field_provenance": {
+        "ru": {
+          "status": "V(2nd)",
+          "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
+          "note": "corrected 2026-10-10 from 3 RU to 1 RU; Baseband 6648 = 1U 19-inch, 352 mm depth (V(2nd), Ericsson description document hosted by a reseller)."
         },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
+          "note": "corrected 2026-10-10 from 6 x cpri-eth to 12 x cpri-eth; source lists 12 radio ports CPRI/eCPRI (V(2nd)). Still unverified and left as is: the SFP28 25G type/speed of those radio ports, backhaul 2 x QSFP 100G (TN A offers QSFP+/QSFP28 as 4 x 10G / 4 x 25G), and nr-radio-{n} typed wifi (no Wi-Fi interface exists; pack vocabulary limit)."
+        },
+        "radio": {
+          "status": "UNVERIFIED",
+          "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
+          "note": "pack radio table (n78, 64T64R, 3 sectors) is not a baseband attribute and is not confirmed by this baseband description document (V(2nd)): https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf; reviewed 2026-10-10: left unchanged (not contradicted, only unconfirmed: the radio table is not a baseband attribute and the description document does not confirm it)."
+        },
+        "power_typical_w": {
+          "status": "V(2nd)",
+          "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
+          "note": "corrected 2026-10-10 from 700 W to 310 W; source typical 310 W, without SFP/GPS and with fans (V(2nd))."
+        },
+        "power_max_w": {
+          "status": "V(2nd)",
+          "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
+          "note": "corrected 2026-10-10 from 1500 W to 340 W; source maximum 340 W, without SFP/GPS and with fans (V(2nd))."
+        },
+        "psu": {
+          "status": "V(2nd)",
+          "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
+          "note": "-48 V DC supply."
+        }
+      },
       "datasheet_note": "Baseband 6648 5G; eCPRI fronthaul ke RRU; backhaul IP 10/100G."
     },
     {
@@ -271,8 +271,10 @@
           "pattern": "wlan{n}",
           "count": 1,
           "type": "wifi",
-          "speed_mbps": 866,
-          "role": "radio-wifi"
+          "speed_mbps": 300,
+          "role": "radio-wifi",
+          "band": "2.4GHz",
+          "wifi_standard": "802.11b/g/n (Wi-Fi 4)"
         },
         {
           "pattern": "ether{n}",
@@ -284,7 +286,7 @@
       ],
       "power": {
         "typical_w": 8,
-        "max_w": 14,
+        "max_w": 24,
         "psu": "single",
         "feed": "PoE/DC"
       },
@@ -304,9 +306,9 @@
           "note": "Outdoor IP54 unit, 170 x 162 x 40 mm (0 RU)."
         },
         "port_inventory": {
-          "status": "UNVERIFIED",
+          "status": "V",
           "source": "https://mikrotik.com/product/ltap_lte6_kit",
-          "note": "pack value wlan1 866 Mbps conflicts with source 2.4 GHz 802.11b/g/n 300 Mbit/s with no 5 GHz radio (V): https://mikrotik.com/product/ltap_lte6_kit; lte1 Cat-6 300 Mbps and 1 x GbE match (values are those of the LtAP LTE6 kit; the LtAP LTE kit is Cat-4); awaiting data decision."
+          "note": "corrected 2026-10-10 from wlan1 866 Mbps to wlan1 300 Mbps (2.4 GHz 802.11b/g/n, no 5 GHz radio); source (V): https://mikrotik.com/product/ltap_lte6_kit; lte1 Cat-6 300 Mbps and 1 x GbE match (values are those of the LtAP LTE6 kit; the LtAP LTE kit is Cat-4)."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
@@ -314,9 +316,9 @@
           "note": "pack value 8 W is not confirmed: typical power is not published by vendor."
         },
         "power_max_w": {
-          "status": "UNVERIFIED",
+          "status": "V",
           "source": "https://mikrotik.com/product/ltap_lte6_kit",
-          "note": "pack value 14 W conflicts with source maximum 24 W, 12 W without attachments (V): https://mikrotik.com/product/ltap_lte6_kit; awaiting data decision."
+          "note": "corrected 2026-10-10 from 14 W to 24 W; source maximum 24 W, 12 W without attachments (V): https://mikrotik.com/product/ltap_lte6_kit."
         },
         "psu": {
           "status": "V",

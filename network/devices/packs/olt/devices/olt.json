@@ -27,25 +27,25 @@
         "ifHCInOctets": "1.3.6.1.2.1.31.1.1.1.6"
       },
       "power": { "typical_w": 1200, "max_w": 3000, "psu": "redundant-dc", "feed": "DC-48V" },
-      "physical": { "ru": 8, "form_factor": "modular-chassis", "service_slots": 8 },
+      "physical": { "ru": 6, "form_factor": "modular-chassis", "service_slots": 7 },
       "ftth": {
         "pon_ports_per_board": 16,
-        "max_pon_boards": 8,
-        "max_pon_ports": 128,
+        "max_pon_boards": 7,
+        "max_pon_ports": 112,
         "subscribers_per_pon_typical": 64,
-        "max_subscribers_estimate": 8192,
+        "max_subscribers_estimate": 7168,
         "tx_power_dbm": { "gpon_class_b+": 3.0, "xgs_n1": 4.0 }
       },
       "field_provenance": {
         "ru": {
-          "status": "UNVERIFIED",
+          "status": "V",
           "source": "https://e.huawei.com/en/products/optical-access/ma5800",
-          "note": "pack value 8 RU conflicts with source height 263.9 mm (V) = about 6 RU (the page does not state '6U' for X7): https://e.huawei.com/en/products/optical-access/ma5800; awaiting data decision."
+          "note": "corrected 2026-10-10 from 8 RU to 6 RU; source height 263.9 mm (V) = about 6 RU (the page does not state 6U for X7): https://e.huawei.com/en/products/optical-access/ma5800."
         },
         "port_inventory": {
-          "status": "UNVERIFIED",
+          "status": "V",
           "source": "https://e.huawei.com/en/products/optical-access/ma5800",
-          "note": "pack values service_slots 8, max_pon_boards 8, max_pon_ports 128 conflict with source 7 service slots (slots 1-7) and max 112 PON ports (V): https://e.huawei.com/en/products/optical-access/ma5800; uplink 4 x 100GE + 8 x 10GE matches control board MPLH only; awaiting data decision."
+          "note": "corrected 2026-10-10 from service_slots 8, max_pon_boards 8, max_pon_ports 128 to service_slots 7, max_pon_boards 7, max_pon_ports 112; source (V): 7 service slots (slots 1-7) and max 112 PON ports (7 x 16); max_subscribers_estimate recomputed 8192 -> 7168 (112 x 64 typical); uplink 4 x 100GE + 8 x 10GE matches control board MPLH only: https://e.huawei.com/en/products/optical-access/ma5800."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
@@ -133,15 +133,16 @@
       "emulation": { "available": false, "image": null, "ram_mb": null },
       "ports": [
         { "pattern": "gpon0/1/{n}", "count": 16, "type": "gpon", "speed_mbps": 2488, "pon_standard": "GPON", "split_max": 128, "split_recommended": 64 },
-        { "pattern": "uplink-10ge{n}", "count": 4, "type": "sfp", "speed_mbps": 10000 },
-        { "pattern": "uplink-100ge{n}", "count": 2, "type": "qsfp", "speed_mbps": 100000 }
+        { "pattern": "uplink-10ge{n}", "count": 2, "type": "sfp", "speed_mbps": 10000, "note": "1 x 10GE per switch/control card (2 cards)" },
+        { "pattern": "uplink-ge-sfp{n}", "count": 2, "type": "sfp", "speed_mbps": 1000, "note": "1 x GE optical per switch/control card" },
+        { "pattern": "uplink-ge-rj45{n}", "count": 2, "type": "eth", "speed_mbps": 1000, "note": "1 x GE electrical per switch/control card" }
       ],
       "snmp_oids": {
         "sysUpTime": "1.3.6.1.2.1.1.3.0",
         "ifOperStatus": "1.3.6.1.2.1.2.2.1.8",
         "ifHCInOctets": "1.3.6.1.2.1.31.1.1.1.6"
       },
-      "power": { "typical_w": 150, "max_w": 300, "psu": "dual-dc", "feed": "DC-48V/AC" },
+      "power": { "typical_w": 150, "max_w": 180, "psu": "dual-dc", "feed": "DC-48V/AC" },
       "physical": { "ru": 2, "form_factor": "2U-fixed", "service_slots": 2 },
       "ftth": {
         "pon_ports_per_board": 8,
@@ -158,9 +159,9 @@
           "note": "Third-party copy of the ZTE datasheet: shelf 86.1 mm (H) = 2U; no ZTE-hosted URL was reachable."
         },
         "port_inventory": {
-          "status": "UNVERIFIED",
+          "status": "V(2nd)",
           "source": "https://cdn.allnet.de/media/dc/42/fa/1737102841/b140e31953065a853b4a06c82b0d7bd7.pdf",
-          "note": "pack values uplink-100ge x 2 and uplink-10ge x 4 conflict with source 1 x 10GE per switch/control card (2 cards) and no 100GE port (V(2nd)): https://cdn.allnet.de/media/dc/42/fa/1737102841/b140e31953065a853b4a06c82b0d7bd7.pdf; GPON card capacity (2 cards, 8 or 16 ports each) is consistent; awaiting data decision."
+          "note": "corrected 2026-10-10 from uplink-10ge x 4 + uplink-100ge x 2 to uplink-10ge x 2 + GE uplinks x 2 optical + x 2 electrical, no 100GE; source (V(2nd)): 1 x 10GE, 1 x GE optical and 1 x GE electrical per switch/control card (2 cards), no 100GE port; GPON card capacity (2 cards, 8 or 16 ports each) is consistent: https://cdn.allnet.de/media/dc/42/fa/1737102841/b140e31953065a853b4a06c82b0d7bd7.pdf."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
@@ -168,9 +169,9 @@
           "note": "pack value 150 W is not confirmed: typical power is not published by vendor."
         },
         "power_max_w": {
-          "status": "UNVERIFIED",
+          "status": "V(2nd)",
           "source": "https://cdn.allnet.de/media/dc/42/fa/1737102841/b140e31953065a853b4a06c82b0d7bd7.pdf",
-          "note": "pack value 300 W conflicts with source under 180 W for a full GTGH GPON configuration (V(2nd)): https://cdn.allnet.de/media/dc/42/fa/1737102841/b140e31953065a853b4a06c82b0d7bd7.pdf; awaiting data decision."
+          "note": "corrected 2026-10-10 from 300 W to 180 W; source under 180 W for a full GTGH GPON configuration (V(2nd)): https://cdn.allnet.de/media/dc/42/fa/1737102841/b140e31953065a853b4a06c82b0d7bd7.pdf."
         },
         "psu": {
           "status": "V(2nd)",
@@ -203,25 +204,25 @@
         "ifHCInOctets": "1.3.6.1.2.1.31.1.1.1.6"
       },
       "power": { "typical_w": 1500, "max_w": 3500, "psu": "redundant-dc", "feed": "DC-48V" },
-      "physical": { "ru": 12, "form_factor": "modular-chassis", "service_slots": 16 },
+      "physical": { "ru": 14, "form_factor": "modular-chassis", "service_slots": 16 },
       "ftth": {
         "pon_ports_per_board": 16,
-        "max_pon_boards": 14,
-        "max_pon_ports": 224,
+        "max_pon_boards": 16,
+        "max_pon_ports": 256,
         "subscribers_per_pon_typical": 64,
-        "max_subscribers_estimate": 14336,
+        "max_subscribers_estimate": 16384,
         "tx_power_dbm": { "gpon_class_b+": 3.0, "xgs_n2": 6.0 }
       },
       "field_provenance": {
         "ru": {
-          "status": "UNVERIFIED",
+          "status": "V",
           "source": "https://onestore.nokia.com/asset/f/194448/",
-          "note": "pack value 12 RU conflicts with source FX-16 14 RU (height 622.5 mm, ETSI) (V): https://onestore.nokia.com/asset/f/194448/; ANSI datasheet gives about 14 RU: https://onestore.nokia.com/asset/185352; awaiting data decision."
+          "note": "corrected 2026-10-10 from 12 RU to 14 RU; source FX-16 14 RU (height 622.5 mm, ETSI) (V): https://onestore.nokia.com/asset/f/194448/; ANSI datasheet gives about 14 RU: https://onestore.nokia.com/asset/185352."
         },
         "port_inventory": {
           "status": "UNVERIFIED",
           "source": "https://onestore.nokia.com/asset/f/194448/",
-          "note": "pack values max_pon_boards 14 / max_pon_ports 224 conflict with source 16 LT slots and 256 GPON ports (V): https://onestore.nokia.com/asset/f/194448/; service_slots 16 matches; pack uplink 8 x 100GE is not confirmed (NT FANT-F gives SFP+ 160 Gb/s, FANT-G CFP4 360 Gb/s); awaiting data decision."
+          "note": "corrected 2026-10-10 from max_pon_boards 14 / max_pon_ports 224 to max_pon_boards 16 / max_pon_ports 256; source (V): 16 LT slots and 256 GPON ports (16 x 16): https://onestore.nokia.com/asset/f/194448/; service_slots 16 matches; max_subscribers_estimate recomputed 14336 -> 16384 (256 x 64 typical). Still unverified and left as is: uplink 8 x 100GE (NT FANT-F gives SFP+ 160 Gb/s, FANT-G CFP4 360 Gb/s)."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
@@ -528,102 +529,196 @@
       "id": "raisecom-iscom6860",
       "display_name": "Raisecom ISCOM6860 (OLT Chassis Multi-PON)",
       "vendor": "Raisecom",
-      "vendor_options": ["Raisecom"],
+      "vendor_options": [
+        "Raisecom"
+      ],
       "kind": "olt",
       "subcategory": "chassis",
-      "tags": ["ftth", "gpon", "epon", "10g-epon", "xg-pon1", "carrier", "china-usa-dual-hq"],
-      "icon": { "name": "olt-chassis", "emoji": "🏢" },
-      "nos": ["olt-firmware", "forgeos"],
-      "default_mode": "sim",
-      "emulation": { "available": false, "image": null, "ram_mb": null },
-      "ports": [
-        { "pattern": "gpon-svc{n}", "count": 16, "type": "gpon", "speed_mbps": 2488, "pon_standard": "GPON (chassis mendukung EPON/10G-EPON/XG-PON1/XG-PON2 via kartu berbeda, tidak dimodelkan bersamaan di representasi ini)", "split_max": 128 },
-        { "pattern": "uplink-sfp{n}", "count": 8, "type": "sfp", "speed_mbps": 10000 }
+      "tags": [
+        "ftth",
+        "gpon",
+        "epon",
+        "10g-epon",
+        "xg-pon1",
+        "carrier",
+        "china-usa-dual-hq"
       ],
-      "power": { "typical_w": null, "max_w": null, "psu": "dual DC, 1+1 redundant", "feed": "DC (-38.4 to -57.6VDC)" },
-      "physical": { "ru": 6, "form_factor": "modular-chassis", "service_slots": 7 },
-        "field_provenance": {
-          "ru": {
-            "status": "UNVERIFIED",
-            "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-            "note": "pack value 6 RU / 443 x 237 x 266 mm matches only Rel_02 (V(2nd) mirror: 443 x 237 x 266 mm (6U): https://www.unicorsa.com.ar/Raisecom/Datasheet/RC_DS_ISCOM6860%20(Rel_02).pdf) and conflicts with the newest primary Rel_04 (V): 13U, 440(L) x 233(W) x 578.5(H) mm including air outlet frame (the Rel_04 highlights also say '6U', so the document is self-inconsistent): https://www.raisecom.com/?attachment_id=44573&download=1; awaiting data decision."
-          },
-          "chassis_dimensions": {
-            "status": "UNVERIFIED",
-            "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-            "note": "pack value 6 RU / 443 x 237 x 266 mm matches only Rel_02 (V(2nd) mirror: 443 x 237 x 266 mm (6U): https://www.unicorsa.com.ar/Raisecom/Datasheet/RC_DS_ISCOM6860%20(Rel_02).pdf) and conflicts with the newest primary Rel_04 (V): 13U, 440(L) x 233(W) x 578.5(H) mm including air outlet frame (the Rel_04 highlights also say '6U', so the document is self-inconsistent): https://www.raisecom.com/?attachment_id=44573&download=1; awaiting data decision."
-          },
-          "port_inventory": {
-            "status": "UNVERIFIED",
-            "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-            "note": "pack uplink 8 x SFP+ 10G is not confirmed: source Rel_04 (V) lists 10GE uplink cards XP4A 4 x SFP+ / XP2A 2 x SFP+ in slot 10 and 8 does not appear; 13 slots = 2 SMC + 7 general service cards (service_slots 7 matches), 112 PON ports, GPON split 1:128 matches: https://www.raisecom.com/?attachment_id=44573&download=1; awaiting data decision."
-          },
-          "power_typical_w": {
-            "status": "UNVERIFIED",
-            "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-            "note": "pack value null: typical power is not published by vendor."
-          },
-          "power_max_w": {
-            "status": "UNVERIFIED",
-            "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-            "note": "pack value null is not contradicted, but the pack datasheet_note cites '<1000 W' (Rel_02 V(2nd): https://www.unicorsa.com.ar/Raisecom/Datasheet/RC_DS_ISCOM6860%20(Rel_02).pdf) while the newest primary Rel_04 (V) states consumption <900 W: https://www.raisecom.com/?attachment_id=44573&download=1; awaiting data decision."
-          },
-          "psu": {
-            "status": "V",
-            "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-            "note": "Dual DC power, -48 V nominal (-38.4 to -57.6 V DC)."
-          }
+      "icon": {
+        "name": "olt-chassis",
+        "emoji": "🏢"
+      },
+      "nos": [
+        "olt-firmware",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": false,
+        "image": null,
+        "ram_mb": null
+      },
+      "ports": [
+        {
+          "pattern": "gpon-svc{n}",
+          "count": 16,
+          "type": "gpon",
+          "speed_mbps": 2488,
+          "pon_standard": "GPON (chassis mendukung EPON/10G-EPON/XG-PON1/XG-PON2 via kartu berbeda, tidak dimodelkan bersamaan di representasi ini)",
+          "split_max": 128
         },
+        {
+          "pattern": "uplink-sfp{n}",
+          "count": 8,
+          "type": "sfp",
+          "speed_mbps": 10000
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null,
+        "psu": "dual DC, 1+1 redundant",
+        "feed": "DC (-38.4 to -57.6VDC)"
+      },
+      "physical": {
+        "ru": 6,
+        "form_factor": "modular-chassis",
+        "service_slots": 7
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "UNVERIFIED",
+          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
+          "note": "pack value 6 RU / 443 x 237 x 266 mm matches only Rel_02 (V(2nd) mirror: 443 x 237 x 266 mm (6U): https://www.unicorsa.com.ar/Raisecom/Datasheet/RC_DS_ISCOM6860%20(Rel_02).pdf) and conflicts with the newest primary Rel_04 (V): 13U, 440(L) x 233(W) x 578.5(H) mm including air outlet frame (the Rel_04 highlights also say '6U', so the document is self-inconsistent): https://www.raisecom.com/?attachment_id=44573&download=1; reviewed 2026-10-10: left unchanged (sources contradict each other: Rel_02 mirror says 6U 443 x 237 x 266 mm, Rel_04 primary says 13U 440 x 233 x 578.5 mm and its own highlights say 6U; no single value can be chosen)."
+        },
+        "chassis_dimensions": {
+          "status": "UNVERIFIED",
+          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
+          "note": "pack value 6 RU / 443 x 237 x 266 mm matches only Rel_02 (V(2nd) mirror: 443 x 237 x 266 mm (6U): https://www.unicorsa.com.ar/Raisecom/Datasheet/RC_DS_ISCOM6860%20(Rel_02).pdf) and conflicts with the newest primary Rel_04 (V): 13U, 440(L) x 233(W) x 578.5(H) mm including air outlet frame (the Rel_04 highlights also say '6U', so the document is self-inconsistent): https://www.raisecom.com/?attachment_id=44573&download=1; reviewed 2026-10-10: left unchanged (sources contradict each other: Rel_02 mirror says 6U 443 x 237 x 266 mm, Rel_04 primary says 13U 440 x 233 x 578.5 mm and its own highlights say 6U; no single value can be chosen)."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
+          "note": "pack uplink 8 x SFP+ 10G is not confirmed: source Rel_04 (V) lists 10GE uplink cards XP4A 4 x SFP+ / XP2A 2 x SFP+ in slot 10 and 8 does not appear; 13 slots = 2 SMC + 7 general service cards (service_slots 7 matches), 112 PON ports, GPON split 1:128 matches: https://www.raisecom.com/?attachment_id=44573&download=1; reviewed 2026-10-10: left unchanged (not contradicted, only unconfirmed: uplink 8 x SFP+ 10G does not appear in the datasheet (uplink cards are XP4A 4 x SFP+ / XP2A 2 x SFP+))."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
+          "note": "pack value null: typical power is not published by vendor."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
+          "note": "pack value null is not contradicted, but the pack datasheet_note cites '<1000 W' (Rel_02 V(2nd): https://www.unicorsa.com.ar/Raisecom/Datasheet/RC_DS_ISCOM6860%20(Rel_02).pdf) while the newest primary Rel_04 (V) states consumption <900 W: https://www.raisecom.com/?attachment_id=44573&download=1; reviewed 2026-10-10: left unchanged (pack value is null; the datasheet gives < 900 W (Rel_04) / < 1000 W (Rel_02) for a fully equipped system, which is not a per-chassis maximum, so no value is stored)."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
+          "note": "Dual DC power, -48 V nominal (-38.4 to -57.6 V DC)."
+        }
+      },
       "datasheet_note": "ISCOM6860: total konsumsi daya <1000W untuk sistem TERPASANG PENUH (bukan per-kartu, tidak dipakai sebagai max_w di sini). Kapasitas maksimum: GPON 112 interface/14.336 ONU per chassis penuh (unicorsa.com.ar mirror PDF resmi Raisecom, V)."
     },
     {
       "id": "iskratel-lumia-t14",
       "display_name": "Iskratel Lumia T14 (OLT Chassis 50G-PON)",
       "vendor": "Iskratel",
-      "vendor_options": ["Iskratel"],
+      "vendor_options": [
+        "Iskratel"
+      ],
       "kind": "olt",
       "subcategory": "chassis",
-      "tags": ["ftth", "gpon", "xgs-pon", "50g-pon", "combo-pon", "carrier", "eu", "slovenia", "kontron"],
-      "icon": { "name": "olt-chassis", "emoji": "🏢" },
-      "nos": ["olt-firmware", "forgeos"],
-      "default_mode": "sim",
-      "emulation": { "available": false, "image": null, "ram_mb": null },
-      "ports": [
-        { "pattern": "combo-pon{n}", "count": 16, "type": "gpon", "speed_mbps": 9953, "pon_standard": "Combo GPON/XGS-PON (varian kartu 25G/50G-PON juga tersedia, tidak dimodelkan di representasi ini)", "split_max": 128 },
-        { "pattern": "uplink-qsfp28{n}", "count": 2, "type": "qsfp", "speed_mbps": 100000 },
-        { "pattern": "uplink-sfp28{n}", "count": 4, "type": "sfp28", "speed_mbps": 25000 },
-        { "pattern": "uplink-sfp{n}", "count": 2, "type": "sfp", "speed_mbps": 1000 }
+      "tags": [
+        "ftth",
+        "gpon",
+        "xgs-pon",
+        "50g-pon",
+        "combo-pon",
+        "carrier",
+        "eu",
+        "slovenia",
+        "kontron"
       ],
-      "power": { "typical_w": 1755, "max_w": null, "psu": "dual-rail DC redundant", "feed": "DC (-42 to -60VDC)" },
-      "physical": { "ru": 14, "form_factor": "modular-chassis", "service_slots": 13 },
-        "field_provenance": {
-          "ru": {
-            "status": "UNVERIFIED",
-            "source": "https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf",
-            "note": "pack value 14 RU conflicts with source height 578 mm (13U) (V, series leaflet, T14 column): https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf; width 482.6 mm (19 in as labelled), depth 290 mm; awaiting data decision."
-          },
-          "port_inventory": {
-            "status": "UNVERIFIED",
-            "source": "https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf",
-            "note": "pack 2 x SFP 1G uplink is not confirmed by the leaflet (V): https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf; matches in single-central mode: 13 customer blades + 1 central (service_slots 13), 208 combo ports (13 x 16), 2 x 100GE and 4 x 25GE uplinks; the T14 datasheet itself is behind a lead-capture form; awaiting data decision."
-          },
-          "power_typical_w": {
-            "status": "UNVERIFIED",
-            "source": "https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf",
-            "note": "pack value 1755 W is not confirmed: it appears only in the T14 datasheet (behind a lead-capture form); the leaflet publishes no watt figure: https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf."
-          },
-          "power_max_w": {
-            "status": "UNVERIFIED",
-            "source": "https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf",
-            "note": "pack value null: maximum power is not published by vendor."
-          },
-          "psu": {
-            "status": "UNVERIFIED",
-            "source": "https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf",
-            "note": "pack feed DC only (-42 to -60 VDC) conflicts with source supply -42 V DC to -60 V DC and/or 100 V AC to 240 V AC (V): https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf; dual-rail redundancy is not stated in the leaflet; awaiting data decision."
-          }
+      "icon": {
+        "name": "olt-chassis",
+        "emoji": "🏢"
+      },
+      "nos": [
+        "olt-firmware",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": false,
+        "image": null,
+        "ram_mb": null
+      },
+      "ports": [
+        {
+          "pattern": "combo-pon{n}",
+          "count": 16,
+          "type": "gpon",
+          "speed_mbps": 9953,
+          "pon_standard": "Combo GPON/XGS-PON (varian kartu 25G/50G-PON juga tersedia, tidak dimodelkan di representasi ini)",
+          "split_max": 128
         },
-      "datasheet_note": "Lumia T14: teknologi 50G-PON next-gen; typical_w 1755W adalah FULL chassis (12xC16T+1xP300T), bukan per konfigurasi representatif 1-kartu. chassisMm dihilangkan di deviceTypes.ts — lebar 482.6mm = persis 19in (kemungkinan faceplate) DAN tinggi mentah 572mm tak cocok matematis dengan 14U (dua red flag). Nama badan hukum era transisi 'S&T Iskratel' kini Kontron d.o.o. sejak 2023/2024 (mirror hfctechnics.hu PDF resmi, V)."
+        {
+          "pattern": "uplink-qsfp28{n}",
+          "count": 2,
+          "type": "qsfp",
+          "speed_mbps": 100000
+        },
+        {
+          "pattern": "uplink-sfp28{n}",
+          "count": 4,
+          "type": "sfp28",
+          "speed_mbps": 25000
+        },
+        {
+          "pattern": "uplink-sfp{n}",
+          "count": 2,
+          "type": "sfp",
+          "speed_mbps": 1000
+        }
+      ],
+      "power": {
+        "typical_w": 1755,
+        "max_w": null,
+        "psu": "dual-rail DC redundant",
+        "feed": "DC (-42 to -60VDC) and/or AC (100 to 240VAC)"
+      },
+      "physical": {
+        "ru": 13,
+        "form_factor": "modular-chassis",
+        "service_slots": 13
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf",
+          "note": "corrected 2026-10-10 from 14 RU to 13 RU; source height 578 mm (13U) (V, series leaflet, T14 column): https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf; width 482.6 mm (19 in as labelled), depth 290 mm."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf",
+          "note": "pack 2 x SFP 1G uplink is not confirmed by the leaflet (V): https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf; matches in single-central mode: 13 customer blades + 1 central (service_slots 13), 208 combo ports (13 x 16), 2 x 100GE and 4 x 25GE uplinks; the T14 datasheet itself is behind a lead-capture form; reviewed 2026-10-10: left unchanged (not contradicted, only unconfirmed: 2 x SFP 1G uplink is not in the leaflet)."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf",
+          "note": "pack value 1755 W is not confirmed: it appears only in the T14 datasheet (behind a lead-capture form); the leaflet publishes no watt figure: https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf",
+          "note": "pack value null: maximum power is not published by vendor."
+        },
+        "psu": {
+          "status": "UNVERIFIED",
+          "source": "https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf",
+          "note": "corrected 2026-10-10 from feed DC only (-42 to -60VDC) to feed DC (-42 to -60VDC) and/or AC (100 to 240VAC); source supply -42 V DC to -60 V DC and/or 100 V AC to 240 V AC (V): https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf. Still unverified and left as is: dual-rail redundancy is not stated in the leaflet."
+        }
+      },
+      "datasheet_note": "Lumia T14: teknologi 50G-PON next-gen; typical_w 1755W adalah FULL chassis (12xC16T+1xP300T), bukan per konfigurasi representatif 1-kartu. chassisMm dihilangkan di deviceTypes.ts — lebar 482.6mm = persis 19in (kemungkinan faceplate); koreksi 2026-10-10: leaflet seri Lumia kolom T14 memberi tinggi 578 mm (13U), bukan 14U/572 mm. Nama badan hukum era transisi 'S&T Iskratel' kini Kontron d.o.o. sejak 2023/2024 (mirror hfctechnics.hu PDF resmi, V)."
     }
   ]
 }

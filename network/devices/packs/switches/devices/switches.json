@@ -195,7 +195,7 @@
       ],
       "power": {
         "typical_w": 150,
-        "max_w": 740,
+        "max_w": 459,
         "psu": "single",
         "feed": "AC",
         "poe_budget_w": 370
@@ -221,9 +221,9 @@
           "note": "pack value 150 W is not confirmed: typical power is not published by vendor (source gives 48.6 W idle, V(2nd))."
         },
         "power_max_w": {
-          "status": "UNVERIFIED",
+          "status": "V(2nd)",
           "source": "https://securewirelessworks.com/datasheets/switches/DS_2930FSwitchSeries.pdf",
-          "note": "pack value 740 W conflicts with source 459 W (V(2nd)): https://securewirelessworks.com/datasheets/switches/DS_2930FSwitchSeries.pdf; 740 W is the PoE budget of the JL557A/JL558A models; awaiting data decision."
+          "note": "corrected 2026-10-10 from 740 W to 459 W; source 459 W (V(2nd)): https://securewirelessworks.com/datasheets/switches/DS_2930FSwitchSeries.pdf; 740 W is the PoE budget of the JL557A/JL558A models."
         },
         "psu": {
           "status": "V(2nd)",
@@ -300,12 +300,12 @@
         "power_typical_w": {
           "status": "UNVERIFIED",
           "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
-          "note": "pack value 350 W is not confirmed: Cisco publishes PSU ratings and BTU figures, not a typical system wattage for the 9500-32C; awaiting data decision."
+          "note": "pack value 350 W is not confirmed: Cisco publishes PSU ratings and BTU figures, not a typical system wattage for the 9500-32C; reviewed 2026-10-10: left unchanged (not contradicted, only unconfirmed: typical power is not published by vendor)."
         },
         "power_max_w": {
           "status": "UNVERIFIED",
           "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
-          "note": "pack value 950 W conflicts with the supported PSU rating of 1600 W (V; no system maximum is published): https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/hardware/install/b_catalyst_9500_hig/9500_technical-specifications.html; awaiting data decision."
+          "note": "pack value 950 W conflicts with the supported PSU rating of 1600 W (V; no system maximum is published): https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/hardware/install/b_catalyst_9500_hig/9500_technical-specifications.html; reviewed 2026-10-10: left unchanged (the only source figure is the supported PSU rating of 1600 W, which is capacity and not a system maximum; no system maximum is published)."
         },
         "psu": {
           "status": "V",
@@ -383,12 +383,12 @@
         "power_typical_w": {
           "status": "UNVERIFIED",
           "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
-          "note": "pack value 250 W conflicts with source 124 W (V, datasheet) and 165 W (V, quick start guide https://www.arista.com/assets/data/pdf/qsg/qsg-books/QS_7050_1RU_Gen3.pdf); awaiting data decision."
+          "note": "pack value 250 W conflicts with source 124 W (V, datasheet) and 165 W (V, quick start guide https://www.arista.com/assets/data/pdf/qsg/qsg-books/QS_7050_1RU_Gen3.pdf); reviewed 2026-10-10: left unchanged (two primary Arista documents disagree (datasheet 124 W typical / 301 W maximum, quick start guide 165 W / 345 W) and the pack value matches neither; no single source value can be chosen)."
         },
         "power_max_w": {
           "status": "UNVERIFIED",
           "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
-          "note": "pack value 500 W conflicts with source 301 W (V, datasheet) and 345 W (V, quick start guide https://www.arista.com/assets/data/pdf/qsg/qsg-books/QS_7050_1RU_Gen3.pdf); awaiting data decision."
+          "note": "pack value 500 W conflicts with source 301 W (V, datasheet) and 345 W (V, quick start guide https://www.arista.com/assets/data/pdf/qsg/qsg-books/QS_7050_1RU_Gen3.pdf); reviewed 2026-10-10: left unchanged (two primary Arista documents disagree (datasheet 124 W typical / 301 W maximum, quick start guide 165 W / 345 W) and the pack value matches neither; no single source value can be chosen)."
         },
         "psu": {
           "status": "V",
@@ -437,8 +437,8 @@
         }
       ],
       "power": {
-        "typical_w": 350,
-        "max_w": 600,
+        "typical_w": 187,
+        "max_w": 333,
         "psu": "redundant",
         "feed": "AC/DC"
       },
@@ -458,14 +458,14 @@
           "note": "32 x QSFP100 (100G); pack omits the 2 x SFP+ 10G and the management port."
         },
         "power_typical_w": {
-          "status": "UNVERIFIED",
+          "status": "V",
           "source": "https://www.arista.com/assets/data/pdf/Datasheets/7060X_7260X_DS.pdf",
-          "note": "pack value 350 W conflicts with source 187 W (V): https://www.arista.com/assets/data/pdf/Datasheets/7060X_7260X_DS.pdf; awaiting data decision."
+          "note": "corrected 2026-10-10 from 350 W to 187 W; source typical 187 W (V): https://www.arista.com/assets/data/pdf/Datasheets/7060X_7260X_DS.pdf."
         },
         "power_max_w": {
-          "status": "UNVERIFIED",
+          "status": "V",
           "source": "https://www.arista.com/assets/data/pdf/Datasheets/7060X_7260X_DS.pdf",
-          "note": "pack value 600 W conflicts with source 333 W (V): https://www.arista.com/assets/data/pdf/Datasheets/7060X_7260X_DS.pdf; 600 W approaches 2 x 500 W PSU capacity, not consumption; awaiting data decision."
+          "note": "corrected 2026-10-10 from 600 W to 333 W; source maximum 333 W (V): https://www.arista.com/assets/data/pdf/Datasheets/7060X_7260X_DS.pdf; 600 W approached the 2 x 500 W PSU capacity, not consumption."
         },
         "psu": {
           "status": "V",
@@ -511,14 +511,22 @@
           "pattern": "swp{n}",
           "count": 64,
           "type": "qsfp",
-          "speed_mbps": 400000
+          "speed_mbps": 800000,
+          "note": "OSFP cages up to 800G (10/25/50/100/200/400/800G); the pack port-type vocabulary has no osfp type, qsfp is the closest"
+        },
+        {
+          "pattern": "swp65",
+          "count": 1,
+          "type": "sfp28",
+          "speed_mbps": 25000,
+          "note": "SFP28 1/10/25G (management/uplink)"
         }
       ],
       "power": {
-        "typical_w": 1000,
+        "typical_w": 940,
         "max_w": 1800,
-        "psu": "redundant",
-        "feed": "AC/DC"
+        "psu": "single or dual",
+        "feed": "AC"
       },
       "physical": {
         "ru": 2,
@@ -531,14 +539,14 @@
           "note": "SN5000 2U switch systems, 88 mm (H) x 438 mm (W) x 720 mm (D), 19 in rack."
         },
         "port_inventory": {
-          "status": "UNVERIFIED",
+          "status": "V",
           "source": "https://networking-docs.nvidia.com/sn5000hw/specifications",
-          "note": "pack value 64 x qsfp 400G mixes two products (V): SN5600 = 64 x OSFP up to 800G + 1 x SFP28 and 51.2 Tbps (the 51.2 Tbps in the pack note); SN5400 = 64 x QSFP56-DD up to 400G + 2 x SFP28 and 25.6 Tbps (the 400G port count): https://networking-docs.nvidia.com/sn5000hw/specifications; awaiting data decision on SN5600 vs SN5400."
+          "note": "corrected 2026-10-10 from 64 x qsfp 400G to 64 x OSFP 800G + 1 x SFP28; identity kept as SN5600 (51.2 Tbps); source (V): SN5600 = 64 x OSFP up to 800G + 1 x SFP28 (SN5400 would be 64 x QSFP56-DD 400G + 2 x SFP28, 25.6 Tbps): https://networking-docs.nvidia.com/sn5000hw/specifications."
         },
         "power_typical_w": {
-          "status": "UNVERIFIED",
+          "status": "V",
           "source": "https://networking-docs.nvidia.com/sn5000hw/specifications",
-          "note": "pack value 1000 W conflicts with source SN5600 typical 940 W (V) (SN5400 typical is 670 W): https://networking-docs.nvidia.com/sn5000hw/specifications; awaiting data decision."
+          "note": "corrected 2026-10-10 from 1000 W to 940 W; source SN5600 typical 940 W (V) (SN5400 typical is 670 W): https://networking-docs.nvidia.com/sn5000hw/specifications."
         },
         "power_max_w": {
           "status": "UNVERIFIED",
@@ -546,12 +554,12 @@
           "note": "pack value 1800 W is not confirmed: maximum power is not published by vendor."
         },
         "psu": {
-          "status": "UNVERIFIED",
+          "status": "V",
           "source": "https://networking-docs.nvidia.com/sn5000hw/specifications",
-          "note": "pack feed AC/DC conflicts with source AC high line 200-264 VAC, 1x or 2x supplies (V): https://networking-docs.nvidia.com/sn5000hw/specifications; the 210-300 VDC input exists only on China models; awaiting data decision."
+          "note": "corrected 2026-10-10 from redundant, feed AC/DC to single or dual, feed AC; source (V): AC high line 200-264 VAC, 1x or 2x supplies; the 210-300 VDC input exists only on China models: https://networking-docs.nvidia.com/sn5000hw/specifications."
         }
       },
-      "datasheet_note": "64x400G (51.2Tbps) spine kelas AI/HPC; SONiC/Cumulus."
+      "datasheet_note": "64 x OSFP 800G + 1 x SFP28 (51.2Tbps) spine kelas AI/HPC; SONiC/Cumulus."
     },
     {
       "id": "mikrotik-crs326-l3",
@@ -600,7 +608,7 @@
       ],
       "power": {
         "typical_w": 60,
-        "max_w": 90,
+        "max_w": 69,
         "psu": "dual",
         "feed": "AC"
       },
@@ -622,12 +630,12 @@
         "power_typical_w": {
           "status": "UNVERIFIED",
           "source": "https://cdn.mikrotik.com/web-assets/product_files/CRS326-24Splus2QplusRM_250749.pdf",
-          "note": "pack value 60 W is not confirmed: the brochure gives only a maximum and a figure without add-ons (42 W); awaiting data decision."
+          "note": "pack value 60 W is not confirmed: the brochure gives only a maximum and a figure without add-ons (42 W); reviewed 2026-10-10: left unchanged (not contradicted, only unconfirmed: the brochure gives only a maximum and a figure without add-ons)."
         },
         "power_max_w": {
-          "status": "UNVERIFIED",
+          "status": "V",
           "source": "https://cdn.mikrotik.com/web-assets/product_files/CRS326-24Splus2QplusRM_250749.pdf",
-          "note": "pack value 90 W conflicts with source 69 W (V): https://cdn.mikrotik.com/web-assets/product_files/CRS326-24Splus2QplusRM_250749.pdf; awaiting data decision"
+          "note": "corrected 2026-10-10 from 90 W to 69 W; source 69 W (V): https://cdn.mikrotik.com/web-assets/product_files/CRS326-24Splus2QplusRM_250749.pdf."
         },
         "psu": {
           "status": "V",
@@ -706,7 +714,7 @@
         "power_typical_w": {
           "status": "UNVERIFIED",
           "source": "https://www.juniper.net/documentation/us/en/hardware/qfx5120/qfx5120.pdf",
-          "note": "pack value 185 W matches the HCT average (V: https://apps.juniper.net/hct/product/QFX5120-48Y/hwspecs) but conflicts with the hardware guide typical 155 W (V: https://www.juniper.net/documentation/us/en/hardware/qfx5120/qfx5120.pdf); awaiting data decision."
+          "note": "pack value 185 W matches the HCT average (V: https://apps.juniper.net/hct/product/QFX5120-48Y/hwspecs) but conflicts with the hardware guide typical 155 W (V: https://www.juniper.net/documentation/us/en/hardware/qfx5120/qfx5120.pdf); reviewed 2026-10-10: left unchanged (two primary Juniper sources disagree: the pack value 185 W matches the HCT average while the hardware guide gives typical 155 W)."
         },
         "power_max_w": {
           "status": "V",
