@@ -174,6 +174,49 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#E4002B', chassis: '#EFEDE6', label: 'MikroTik', badge: 'stripe' },
   },
 
+  // MikroTik CCR2116-12G-4S+
+  {
+    slug: 'mikrotik-ccr2116-12g-4splus',
+    manufacturer: 'MikroTik',
+    model: 'CCR2116-12G-4S+',
+    nos: undefined,
+    uHeight: 1,
+    // Numeric triple is V; W/D/H mapping is an official-image observation,
+    // explicitly not V because MikroTik does not label the axes.
+    chassisMm: { widthMm: 443, depthMm: 199 },
+    front: {
+      // Official imagery shows the SFP+ field left of the Ethernet field.
+      // Exact pitch/offsets and service-socket placement are proportional.
+      portZones: [
+        { ports: [{ type: 'sfp+', count: 4 }], rows: 1, align: 'left', widthFraction: 0.15 },
+        { ports: [{ type: 'rj45', count: 12 }], rows: 2, align: 'fill' },
+        {
+          ports: [
+            { type: 'mgmt-rj45', count: 1 },
+            { type: 'console-rj45', count: 1 },
+          ],
+          rows: 1,
+          align: 'right',
+          widthFraction: 0.10,
+        },
+      ],
+      // Names are V; order, position and colors remain UNVERIFIED.
+      leds: [
+        { label: 'PWR1', color: 'green', position: 'right' },
+        { label: 'PWR2', color: 'green', position: 'right' },
+        { label: 'FAULT', color: 'amber', position: 'right' },
+        { label: 'USER', color: 'green', position: 'right' },
+      ],
+    },
+    rear: {
+      blocks: [
+        { type: 'psu-slot', count: 2 },
+        { type: 'fan-tray', count: 4 },
+      ],
+    },
+    brand: { accent: '#E4002B', chassis: '#EFEDE6', label: 'MikroTik', badge: 'stripe' },
+  },
+
   // ── MikroTik CRS317-1G-16S+RM ──────────────────────────────────────────────
   {
     slug: 'mikrotik-crs317-1g-16splus-rm',

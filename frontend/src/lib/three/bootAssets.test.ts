@@ -259,6 +259,36 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     expect(scene.getObjectByName('rear-psu-1-pwr-c1-715wac-p')).toBeUndefined();
   });
 
+  it('loads the CCR2116 exact envelope with visible front and rear hardware', async () => {
+    const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/routers/manifest.json'), 'utf8'));
+    const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
+    invalidatePackAssetRegistry();
+    await loadBrandAssets(['chassis-mikrotik-ccr2116-12g-4splus'], nodeFetch);
+    list.mockRestore();
+    const scene = getVisualChassis('chassis-mikrotik-ccr2116-12g-4splus')!;
+    const box = new THREE.Box3().setFromObject(scene);
+    const size = box.getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(0.4826, 3);
+    expect(size.y).toBeCloseTo(0.044, 4);
+    expect(size.z).toBeCloseTo(0.199, 4);
+    const withMaterial = (name: string) => {
+      let found: THREE.Mesh | undefined;
+      scene.traverse((obj) => {
+        const material = (obj as THREE.Mesh).material;
+        const materials = Array.isArray(material) ? material : [material];
+        if (materials.some((entry) => entry?.name === name)) found = obj as THREE.Mesh;
+      });
+      return found!;
+    };
+    // 4 SFP+ + 12 data RJ45 + MGMT + console + USB bezels.
+    expect(withMaterial('ccr2116-nickel').geometry.getAttribute('position').count).toBe(19 * 24);
+    expect(new THREE.Box3().setFromObject(withMaterial('ccr2116-nickel')).max.z)
+      .toBeGreaterThan(box.max.z - 0.001);
+    expect(new THREE.Box3().setFromObject(withMaterial('ccr2116-psu')).min.z)
+      .toBeLessThan(box.min.z + 0.001);
+    expect(scene.getObjectByName('m2-access-panel')).toBeDefined();
+  });
+
   // Slice port-fxs: RJ-11 6P voice jack cage — narrower/shorter than the
   // 8P8C rj45 cross-section above (see build_rj11_cage() in
   // tools/blender/build_assets.py for the sourced 9.85/6.60mm numbers).

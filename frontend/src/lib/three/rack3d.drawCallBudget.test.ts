@@ -41,13 +41,14 @@ async function nodeFetch(url: string): Promise<ArrayBuffer> {
 beforeAll(async () => {
   const switches = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/switches/manifest.json'), 'utf8'));
   const olt = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/olt/manifest.json'), 'utf8'));
+  const routers = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/routers/manifest.json'), 'utf8'));
   vi.spyOn(devicePacksApi, 'list').mockResolvedValue([
-    { ...switches, enabled: true }, { ...olt, enabled: true },
+    { ...switches, enabled: true }, { ...olt, enabled: true }, { ...routers, enabled: true },
   ]);
   await loadBootAssets(nodeFetch);
   await loadBrandAssets([
     'chassis-cisco-c9300-48p-nm8x', 'chassis-huawei-ma5800-x2',
-    'chassis-huawei-s5735-l48t4s-a-v2',
+    'chassis-huawei-s5735-l48t4s-a-v2', 'chassis-mikrotik-ccr2116-12g-4splus',
   ], nodeFetch);
 });
 
@@ -165,6 +166,22 @@ describe('draw-call budget (Sesi LOD tuning, 78-device dense scenario)', () => {
     try {
       expect(countDrawable(built.root.getObjectByName('chassis')!)).toBeLessThan(10);
       expect((built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh).count).toBe(52);
+    } finally { disposeScene(built); }
+  });
+
+  it('keeps the CCR2116 visual and 18 hit targets below twelve draw calls', () => {
+    const router: DeviceDef = {
+      id: 'ccr2116', u: 1, h: 1, kind: 'switch', brand: 'MikroTik',
+      model: 'CCR2116-12G-4S+', accent: 0xe4002b, chassis: 0xefede6,
+      ports: 18, bodyWidthM: 0.443, bodyDepthM: 0.199,
+      chassisAsset: 'chassis-mikrotik-ccr2116-12g-4splus',
+    };
+    const built = buildScene({
+      racks: [{ key: 'rack-a', enclosure: 'apc', devices: [router] }], links: [],
+    });
+    try {
+      expect(countDrawable(built.root.getObjectByName('chassis')!)).toBeLessThan(12);
+      expect((built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh).count).toBe(18);
     } finally { disposeScene(built); }
   });
 

@@ -33,6 +33,7 @@ export type ChassisFamily =
   | 'chassis-mikrotik-crs317'
   | 'chassis-mikrotik-crs328'
   | 'chassis-mikrotik-rb5009-k79'
+  | 'chassis-mikrotik-ccr2116-12g-4splus'
   | 'chassis-cisco-c9300-48p-nm8x'
   | 'chassis-huawei-ma5800-x2'
   | 'chassis-huawei-s5735-l48t4s-a-v2'
@@ -99,6 +100,7 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'mikrotik-crs317-1g-16splus-rm': 'chassis-mikrotik-crs317',
   'mikrotik-crs328-24p-4splus-rm': 'chassis-mikrotik-crs328',
   'mikrotik-rb5009ug-s-in': 'chassis-mikrotik-rb5009-k79',
+  'mikrotik-ccr2116-12g-4splus': 'chassis-mikrotik-ccr2116-12g-4splus',
   'cisco-c9300-48p-access': 'chassis-cisco-c9300-48p-nm8x',
   'cisco-c9300-48p': 'chassis-cisco-c9300-48p-nm8x',
   'huawei-ma5800-x2': 'chassis-huawei-ma5800-x2',
@@ -196,6 +198,7 @@ export function loadBrandAssets(
           new GLTFLoader().parseAsync(await fetchArrayBuffer(url), '')
         )));
         if (fam === 'chassis-mikrotik-rb5009-k79'
+          || fam === 'chassis-mikrotik-ccr2116-12g-4splus'
           || fam === 'chassis-cisco-c9300-48p-nm8x'
           || fam === 'chassis-huawei-ma5800-x2'
           || fam === 'chassis-huawei-s5735-l48t4s-a-v2') {

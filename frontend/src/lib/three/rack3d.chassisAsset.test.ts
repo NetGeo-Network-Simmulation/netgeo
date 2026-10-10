@@ -16,13 +16,15 @@ async function nodeFetch(url: string): Promise<ArrayBuffer> {
 beforeAll(async () => {
   const switches = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/switches/manifest.json'), 'utf8'));
   const olt = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/olt/manifest.json'), 'utf8'));
+  const routers = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/routers/manifest.json'), 'utf8'));
   vi.spyOn(devicePacksApi, 'list').mockResolvedValue([
-    { ...switches, enabled: true }, { ...olt, enabled: true },
+    { ...switches, enabled: true }, { ...olt, enabled: true }, { ...routers, enabled: true },
   ]);
   await loadBrandAssets([
   'chassis-mikrotik-ccr2004', 'chassis-mikrotik-crs317',
   'chassis-mikrotik-rb5009-k79', 'chassis-cisco-c9300-48p-nm8x',
   'chassis-huawei-ma5800-x2', 'chassis-huawei-s5735-l48t4s-a-v2',
+  'chassis-mikrotik-ccr2116-12g-4splus',
 ], nodeFetch, new Set(['chassis-mikrotik-rb5009-k79']));
 });
 
@@ -108,6 +110,37 @@ describe('rack3d Blender chassis envelope', () => {
       expect(refs[48]!.x).toBeGreaterThan(refs[47]!.x);
       expect(refs[48]!.y).toBeGreaterThan(refs[49]!.y);
       expect(refs[50]!.x).toBeGreaterThan(refs[48]!.x);
+    } finally { disposeScene(built); }
+  });
+
+  it('resolves and anchors all CCR2116 network and console ports', () => {
+    const pack = {
+      id: 'routers:mikrotik-ccr2116-12g-4splus', name: 'MikroTik CCR2116-12G-4S+',
+      category: 'router', description: '', builtin: true, vendor: 'MikroTik',
+      ports: [
+        { count: 12, type: 'eth' }, { count: 1, type: 'eth' },
+        { count: 4, type: 'sfp' }, { count: 1, type: 'console' },
+      ],
+      physical: { ru: 1, form_factor: '1U-rackmount' },
+    } satisfies CatalogEntry;
+    const resolved = resolveDeviceType('routeros', 'router', [], pack);
+    expect(resolved.chassisMm).toEqual({ widthMm: 443, depthMm: 199 });
+    expect(resolved.front.portZones.flatMap((zone) => zone.ports).map((p) => [p.type, p.count]))
+      .toEqual([['sfp+', 4], ['rj45', 12], ['mgmt-rj45', 1], ['console-rj45', 1]]);
+    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-mikrotik-ccr2116-12g-4splus');
+
+    const built = build({
+      ...base, id: 'ccr2116', model: 'CCR2116-12G-4S+',
+      chassisAsset: 'chassis-mikrotik-ccr2116-12g-4splus',
+      bodyWidthM: 0.443, bodyDepthM: 0.199, ports: 18,
+    });
+    try {
+      const refs = built.registry.devices.ccr2116!.portRefs;
+      expect(Object.keys(refs)).toHaveLength(18);
+      expect(refs[0]!.x).toBeCloseTo(refs[1]!.x, 6);
+      expect(refs[0]!.y).toBeGreaterThan(refs[1]!.y);
+      expect(refs[13]!.x).toBeLessThan(refs[12]!.x); // SFP+ field left of MGMT.
+      expect((built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh).count).toBe(18);
     } finally { disposeScene(built); }
   });
 

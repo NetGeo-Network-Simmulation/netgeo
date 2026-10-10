@@ -851,6 +851,96 @@ def build_huawei_s5735_l48t4s_a_v2():
     export_visual_glb('brands/huawei/s5735-l48t4s-a-v2.glb')
 
 
+def build_mikrotik_ccr2116_12g_4splus():
+    """MikroTik CCR2116-12G-4S+, authored from primary vendor evidence.
+
+    MikroTik publishes 443 x 199 x 44 mm without axis labels. Official product
+    imagery makes the W/D/H mapping and panel sides a visual observation, not
+    V: a shallow 1U body, four SFP+ cages left of the Ethernet field, with two
+    PSU slots and the cooling field at the rear. Inventory is V from:
+      https://mikrotik.com/product/ccr2116_12g_4splus
+      https://cdn.mikrotik.com/web-assets/product_files/CCR2116-12G-4S_260316.pdf
+      https://manual.mikrotik.com/hardware/ccr2116-12g-4s-plus/
+
+    Exact pitch, offsets, ear shape, colors and the internal M.2 access cover
+    are proportional cues. No vendor logo, image, CAD or texture is copied.
+    """
+    clear_scene()
+    w, d, h = 0.443, 0.199, 0.044
+    f0, r0 = -d / 2, d / 2
+    warm_white = (0.73, 0.72, 0.69)
+    panel = (0.12, 0.13, 0.14)
+    metal = (0.36, 0.38, 0.40)
+    shadow = (0.004, 0.005, 0.006)
+    gold = (0.54, 0.37, 0.14)
+
+    # Keep the shell between the face panels so every connector remains on an
+    # outer plane instead of being hidden inside a solid chassis.
+    painted_box('ccr2116-shell', (w, d - 0.006, h), (0, 0, 0),
+                'ccr2116-warm-white', warm_white, 0.42)
+    painted_box('ccr2116-front-panel', (w, 0.002, h), (0, f0 + 0.002, 0),
+                'ccr2116-panel', panel, 0.30)
+    painted_box('ccr2116-rear-panel', (w, 0.002, h), (0, r0 - 0.002, 0),
+                'ccr2116-panel', panel, 0.30)
+    ear_w = (0.4826 - w) / 2
+    for sign, side in ((-1, 'left'), (1, 'right')):
+        painted_box(f'ccr2116-{side}-ear', (ear_w, 0.003, h),
+                    (sign * (w / 2 + ear_w / 2), f0 + 0.0015, 0),
+                    'ccr2116-warm-white', warm_white, 0.42)
+
+    face = f0 + 0.001
+    rows = (0.0082, -0.0082)
+
+    def front_socket(name, x, z, width, height, material='ccr2116-nickel'):
+        painted_box(f'{name}-bezel', (width, 0.0010, height),
+                    (x, face - 0.0001, z), material, metal, 0.52)
+        painted_box(f'{name}-mouth', (width - 0.0018, 0.0008, height - 0.0018),
+                    (x, f0 + 0.0006, z), 'ccr2116-shadow', shadow)
+
+    # Visual observation from the official front image: SFP+ field left,
+    # Ethernet field to its right. Inventory is V; exact pitch is not.
+    for index, x in enumerate((-0.190, -0.1745, -0.159, -0.1435), 1):
+        front_socket(f'sfpplus-{index}', x, 0, 0.0134, 0.0085)
+    for index in range(12):
+        col, row = divmod(index, 2)
+        x = -0.111 + col * 0.0150
+        front_socket(f'ether-{index + 1}', x, rows[row], 0.0119, 0.0091)
+    front_socket('ether-13-mgmt', -0.006, rows[0], 0.0119, 0.0091)
+    front_socket('console-rj45', 0.013, rows[0], 0.0119, 0.0091)
+    front_socket('usb3-type-a', 0.032, rows[0], 0.0130, 0.0070)
+
+    # Manual verifies four names, but not colors, order or exact positions.
+    for index, name in enumerate(('pwr1', 'pwr2', 'fault', 'user')):
+        painted_box(f'led-{name}', (0.0022, 0.0006, 0.0022),
+                    (0.057 + index * 0.004, f0 + 0.0003, rows[1]),
+                    'ccr2116-led', (0.30, 0.52, 0.40))
+
+    # The M.2 slot is internal (V). This flush top cover is only an access cue
+    # and stays inside the verified 44 mm envelope.
+    painted_box('m2-access-panel', (0.095, 0.080, 0.0005),
+                (0.110, 0.010, h / 2 - 0.00025),
+                'ccr2116-m2-cover', (0.62, 0.61, 0.58), 0.42)
+
+    # Rear inventory: two PSU slots and four fans. Their arrangement is a
+    # visual observation from vendor imagery; dimensions are proportional.
+    for index, x in enumerate((-0.156, -0.095), 1):
+        painted_box(f'rear-psu-slot-{index}', (0.052, 0.0025, 0.034),
+                    (x, r0 - 0.00175, 0), 'ccr2116-psu', (0.20, 0.21, 0.22), 0.45)
+        painted_box(f'rear-psu-inlet-{index}', (0.022, 0.0006, 0.017),
+                    (x, r0 - 0.0003, 0), 'ccr2116-shadow', shadow)
+    for index, x in enumerate((-0.025, 0.035, 0.095, 0.155), 1):
+        painted_cylinder(f'rear-fan-{index}', 0.016, 0.0025,
+                         (x, r0 - 0.00125, 0), 'ccr2116-fan', (0.16, 0.17, 0.18), 0.35)
+        painted_cylinder(f'rear-fan-hub-{index}', 0.004, 0.0006,
+                         (x, r0 - 0.0003, 0), 'ccr2116-gold', gold, 0.55)
+
+    compact_scene_by_material('ccr2116')
+    export_visual_glb('brands/mikrotik/ccr2116-12g-4splus.glb')
+    if '--preview-ccr2116' in sys.argv:
+        render_device_preview('ccr2116-front.png', -0.62)
+        render_device_preview('ccr2116-rear.png', 0.62)
+
+
 def build_cisco_c9300_48p_nm8x():
     """Catalyst C9300-48P + C9300-NM-8X, authored from primary specs.
 
@@ -1116,6 +1206,7 @@ if __name__ == '__main__':
     build_cisco_c9300_48p_nm8x()
     build_huawei_ma5800_x2()
     build_huawei_s5735_l48t4s_a_v2()
+    build_mikrotik_ccr2116_12g_4splus()
     build_rj11_cage()
     build_cabinet_outdoor()
     build_monopole()

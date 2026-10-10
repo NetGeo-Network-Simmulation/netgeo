@@ -1150,6 +1150,17 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       if (def.chassisAsset === 'chassis-mikrotik-rb5009-k79') {
         for (const x of [-0.083, -0.039, -0.0197, -0.0004, 0.0189,
           0.0382, 0.0575, 0.0768, 0.0961]) anchors.push({ x, y: 0, w: 0.016, h: 0.014 });
+      } else if (def.chassisAsset === 'chassis-mikrotik-ccr2116-12g-4splus') {
+        // Logical order follows the routers pack: ether1..12, ether13/MGMT,
+        // SFP+1..4, then console. Positions mirror the Blender visual.
+        for (let col = 0; col < 6; col++) for (const y of [0.0082, -0.0082]) anchors.push({
+          x: -0.111 + col * 0.015, y, w: 0.0119, h: 0.0091,
+        });
+        anchors.push({ x: -0.006, y: 0.0082, w: 0.0119, h: 0.0091 });
+        for (const x of [-0.190, -0.1745, -0.159, -0.1435]) anchors.push({
+          x, y: 0, w: 0.0134, h: 0.0085,
+        });
+        anchors.push({ x: 0.013, y: 0.0082, w: 0.0119, h: 0.0091 });
       } else if (def.chassisAsset === 'chassis-cisco-c9300-48p-nm8x') {
         for (const y of [0.0082, -0.0082]) {
           for (let col = 0; col < 24; col++) anchors.push({

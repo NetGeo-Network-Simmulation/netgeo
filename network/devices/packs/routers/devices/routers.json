@@ -185,6 +185,155 @@
       "datasheet_note": "CCR2004: ISP budget edge; full table butuh RAM cukup (RouterOSv7)."
     },
     {
+      "id": "mikrotik-ccr2116-12g-4splus",
+      "display_name": "MikroTik CCR2116-12G-4S+",
+      "vendor": "MikroTik",
+      "vendor_options": [
+        "MikroTik"
+      ],
+      "kind": "router",
+      "subcategory": "isp-edge-router",
+      "tags": [
+        "router",
+        "mikrotik",
+        "ccr2116",
+        "1u",
+        "routeros7",
+        "10g",
+        "isp"
+      ],
+      "icon": {
+        "name": "router-edge",
+        "emoji": "🛜"
+      },
+      "nos": [
+        "routeros",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": false
+      },
+      "ports": [
+        {
+          "pattern": "ether{n}",
+          "count": 12,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "role": "data"
+        },
+        {
+          "pattern": "ether13",
+          "count": 1,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "role": "mgmt",
+          "note": "Dedicated CPU-connected management/boot Ethernet port."
+        },
+        {
+          "pattern": "sfp-sfpplus{n}",
+          "count": 4,
+          "type": "sfp",
+          "speed_mbps": 10000,
+          "role": "uplink"
+        },
+        {
+          "pattern": "console0",
+          "count": 1,
+          "type": "console",
+          "role": "mgmt"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": 83,
+        "idle_max_w": 60,
+        "psu": "2 slot, dual-redundant AC",
+        "feed": "AC 100-240V, 47-63Hz"
+      },
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-rackmount",
+        "width_mm": 443,
+        "depth_mm": 199,
+        "height_mm": 44,
+        "fans": 4,
+        "psu_slots": 2,
+        "console_ports": 1,
+        "usb3_ports": 1,
+        "m2_slots": 1,
+        "leds": [
+          "PWR1",
+          "PWR2",
+          "FAULT",
+          "USER"
+        ]
+      },
+      "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/ccr2116_12g_4splus",
+          "note": "MikroTik publishes 443 x 199 x 44 mm without naming the axes."
+        },
+        "dimension_axis_mapping": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/product/ccr2116_12g_4splus",
+          "note": "Visual observation, not V: official product imagery shows 443 mm as body width, 199 mm as depth and 44 mm as 1U height."
+        },
+        "form_factor_1u": {
+          "status": "V",
+          "source": "https://manual.mikrotik.com/hardware/ccr2116-12g-4s-plus/",
+          "note": "The manual verifies rack mounting with the supplied 1U ears."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/ccr2116_12g_4splus",
+          "note": "13 Gigabit Ethernet (12 switch-chip data ports plus one CPU-connected management port), 4 SFP+ and one RJ45 serial console."
+        },
+        "front_port_arrangement": {
+          "status": "UNVERIFIED",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/CCR2116-12G-4S_260316.pdf",
+          "note": "Visual observation, not V: the official front image places the 4 SFP+ field left of the Ethernet field; exact pitch and offsets are proportional art cues."
+        },
+        "rear_arrangement": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/product/ccr2116_12g_4splus",
+          "note": "Visual observation, not V: the two PSU slots and cooling field are rear-facing; exact offsets are proportional art cues."
+        },
+        "led_names": {
+          "status": "V",
+          "source": "https://manual.mikrotik.com/hardware/ccr2116-12g-4s-plus/",
+          "note": "PWR1, PWR2, FAULT and USER; colors, order and exact positions are UNVERIFIED."
+        },
+        "m2_slot": {
+          "status": "V",
+          "source": "https://manual.mikrotik.com/hardware/ccr2116-12g-4s-plus/",
+          "note": "One internal PCIe Gen 3 x4 M.2 slot; the top access-panel cue is visual only."
+        },
+        "usb3": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/CCR2116-12G-4S_260316.pdf",
+          "note": "One USB 3.0 Type-A port; placement is UNVERIFIED."
+        },
+        "power": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/ccr2116_12g_4splus",
+          "note": "Two redundant AC inputs/PSU slots, 100-240V at 47-63Hz, 83W maximum and 60W maximum without attachments."
+        },
+        "cooling": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/ccr2116_12g_4splus",
+          "note": "Four fans; their rear placement and pitch are visual observations, not V."
+        },
+        "brand_art": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/product/ccr2116_12g_4splus",
+          "note": "The shipped GLB uses a neutral warm-white chassis with no logo, copied color value, photo, texture or CAD."
+        }
+      },
+      "datasheet_note": "CCR2116-12G-4S+: 12 switched GbE data ports plus 1 CPU-connected GbE management port, 4 SFP+, RJ45 console, USB 3 and one internal M.2 slot; dual AC PSU slots (MikroTik product page, brochure and manual, V inventory; axis and panel mapping are visual observations, not V)."
+    },
+    {
       "id": "mikrotik-rb5009ug-s-in",
       "display_name": "MikroTik RB5009UG+S+IN",
       "vendor": "MikroTik",
