@@ -23,6 +23,7 @@ from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 
 from app.api.deps import get_current_user_ws
+from app.exceptions.base import Conflict
 from app.services import netlab as netlab_service
 from app.services import wireless as wsvc
 from app.services.emul_lab import get_emul_lab_manager
@@ -137,6 +138,86 @@ async def ws_topology(
 # ---------------------------------------------------------------------------
 
 
+async def _pty_bridge(ws: WebSocket, session) -> str:
+    """Pump bytes both ways until the PTY ends, a limit trips, or the client leaves.
+
+    Returns why the PTY ended; raises WebSocketDisconnect if the client left.
+    The session is always closed on the way out (that ends the exec).
+    """
+
+    async def pump_out() -> None:
+        async for text in session.output():
+            await ws.send_json({"type": "output", "text": text})
+
+    async def pump_in() -> None:
+        while True:
+            raw = await ws.receive_text()
+            if raw == "ping":
+                await ws.send_text("pong")
+                continue
+            try:
+                msg = json.loads(raw)
+            except json.JSONDecodeError:
+                continue
+            kind = msg.get("type") if isinstance(msg, dict) else None
+            if kind == "input":
+                await session.write(str(msg.get("data", "")))
+            elif kind == "resize":
+                await session.resize(*_term_size(msg))
+            elif kind == "pty_close":
+                return
+
+    tasks = [asyncio.create_task(pump_out()), asyncio.create_task(pump_in())]
+    try:
+        done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+        for t in done:
+            t.result()
+    finally:
+        for t in tasks:
+            t.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await t
+        session.close()
+    return session.reason or "closed"
+
+
+async def _run_pty(ws: WebSocket, repo, node, msg: dict, pty_ok: bool) -> None:
+    """Handle pty_open. Any refusal is a ``pty_error`` frame and the console stays
+    in command-per-request mode, so the client can keep working either way."""
+
+    async def refuse(reason: str) -> None:
+        await ws.send_json({"type": "pty_error", "reason": reason})
+
+    if not pty_ok:
+        return await refuse("interactive console unavailable for this node; using command mode")
+    try:
+        topo = await repo.topology(node.project_id)
+        if not any(n.id == node.id for n in topo.nodes):
+            raise ValueError("node no longer belongs to project")
+        session = await get_emul_lab_manager().open_pty(topo, node.id, *_term_size(msg))
+    except Conflict as exc:
+        return await refuse(exc.message)
+    except Exception as exc:  # noqa: BLE001 - podman/socket/lease trouble must degrade, never crash the console
+        logger.warning("PTY open failed for node=%s: %s", node.id, type(exc).__name__)
+        return await refuse("interactive console unavailable; using command mode")
+    await ws.send_json({"type": "pty_open", "ok": True})
+    try:
+        reason = await _pty_bridge(ws, session)
+    except WebSocketDisconnect:
+        raise
+    except Exception as exc:  # noqa: BLE001 - treat any pump failure as the session ending
+        logger.warning("PTY bridge failed for node=%s: %s", node.id, type(exc).__name__)
+        reason = "connection error"
+    await ws.send_json({"type": "pty_closed", "reason": reason})
+
+
+def _term_size(msg: dict) -> tuple[int, int]:
+    def clamp(v, default):
+        return min(max(v, 1), 500) if isinstance(v, int) and not isinstance(v, bool) else default
+
+    return clamp(msg.get("cols"), 80), clamp(msg.get("rows"), 24)
+
+
 @router.websocket("/ws/console/{node_id}")
 async def ws_console(
     ws: WebSocket,
@@ -204,12 +285,19 @@ async def ws_console(
             session = None
 
     prompt = session.prompt if session else f"{node.name}> "
+    # Opt-in interactive PTY: advertised here, started by the client's pty_open.
+    # Everything else about the protocol is unchanged for clients that ignore it.
+    pty_ok = False
+    if emulated:
+        with contextlib.suppress(Exception):
+            pty_ok = get_emul_lab_manager().pty_supported(await repo.topology(node.project_id), node_id)
     with contextlib.suppress(WebSocketDisconnect, Exception):
         await ws.send_json(
             {
                 "type": "banner",
                 "text": f"{node.name} ({node.nos}) console — NetGeo\nType ? for help.\n",
                 "prompt": prompt,
+                "pty": pty_ok,
             }
         )
 
@@ -228,6 +316,9 @@ async def ws_console(
                 payload = json.loads(raw)
                 if isinstance(payload, dict) and payload.get("type") == "input":
                     cmd = str(payload.get("data", ""))
+                elif isinstance(payload, dict) and payload.get("type") == "pty_open":
+                    await _run_pty(ws, repo, node, payload, pty_ok)
+                    continue
             except json.JSONDecodeError:
                 pass
             try:
