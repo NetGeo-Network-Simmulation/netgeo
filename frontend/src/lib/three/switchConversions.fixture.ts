@@ -24,4 +24,13 @@ export const SWITCH_CONVERSIONS: SwitchConversion[] = [
     // 24 RJ45 + 4 SFP+ + RJ45 console + Micro-USB console.
     prefix: 'sg3428x', nickelBoxes: 30, rearMaterial: 'sg3428x-inlet',
   },
+  {
+    slug: 'alliedtelesis-x230-28gp', family: 'chassis-alliedtelesis-x230-28gp', vendor: 'Allied Telesis',
+    model: 'x230-28GP', name: 'Allied Telesis x230-28GP',
+    widthM: 0.440, depthM: 0.290, heightM: 0.044,
+    packPorts: [{ count: 24, type: 'eth' }, { count: 4, type: 'sfp' }], zoneCounts: [24, 4],
+    zones: [['rj45', 24], ['sfp', 4], ['console-rj45', 1]],
+    // 24 RJ45 + 4 SFP + console + SD slot.
+    prefix: 'x230', nickelBoxes: 30, rearMaterial: 'x230-inlet',
+  },
 ];

@@ -1099,6 +1099,31 @@ def build_tplink_sg3428x():
     export_visual_glb('brands/tp-link/omada-sg3428x.glb')
 
 
+def build_alliedtelesis_x230_28gp():
+    """Allied Telesis x230-28GP, 1U L3 edge PoE+ switch.
+
+    V (Allied Telesis x230 Series datasheet, physical table with Width, Depth,
+    Height columns): 440 x 290 x 44 mm; 24 RJ45 10/100/1000T PoE+, 4 SFP,
+    a front console port and an SD/SDHC slot; internal AC PSU; fans present:
+      https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf
+
+    UNVERIFIED, so generic: port positions and numbering walk, SFP block
+    shape, console connector type, SD slot position, LED names, fan count and
+    position (no grille drawn), AC inlet position and ear shape (the datasheet
+    lists no rack kit for the x230-28). No logo, photo, CAD or texture.
+    """
+    f0, r0 = switch_body('x230', 0.440, 0.290, 0.044)
+    switch_grid('x230', 'ge', f0, 24, -0.195, 0.014, 0.0119, 0.0091,
+                gap_every=6, gap=0.006, contacts=True)
+    switch_grid('x230', 'sfp', f0, 4, 0.150, 0.0155, 0.0134, 0.0085)
+    switch_socket('x230', 'console', f0, 1, 0.040, _SW_ROWS[0], 0.0119, 0.0091, True)
+    switch_socket('x230', 'sd-slot', f0, 1, 0.040, _SW_ROWS[1], 0.0140, 0.0030)
+    switch_led('x230', f0, 0.0775, _SW_ROWS[0])
+    switch_inlet('x230', r0, -0.180)
+    compact_scene_by_material('x230')
+    export_visual_glb('brands/allied-telesis/x230-28gp.glb')
+
+
 def build_cisco_c9300_48p_nm8x():
     """Catalyst C9300-48P + C9300-NM-8X, authored from primary specs.
 
@@ -1365,6 +1390,7 @@ if __name__ == '__main__':
     build_huawei_ma5800_x2()
     build_huawei_s5735_l48t4s_a_v2()
     build_tplink_sg3428x()
+    build_alliedtelesis_x230_28gp()
     build_mikrotik_ccr2116_12g_4splus()
     build_mikrotik_hex_rb750gr3()
     build_rj11_cage()

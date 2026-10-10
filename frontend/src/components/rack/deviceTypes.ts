@@ -1535,6 +1535,32 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#6F7478', chassis: '#5F6468', label: 'TP-Link', badge: 'stripe' },
   },
 
+  // ── Allied Telesis x230-28GP (1U L3 edge PoE+ switch) ──
+  {
+    slug: 'alliedtelesis-x230-28gp',
+    manufacturer: 'Allied Telesis',
+    model: 'x230-28GP',
+    uHeight: 1,
+    // V: datasheet physical table (Width, Depth, Height) gives 440 x 290 x 44 mm.
+    chassisMm: { widthMm: 440, depthMm: 290 },
+    front: {
+      // V: 24 PoE+ RJ45, 4 SFP, a console port and an SD slot. Panel side,
+      // positions, numbering walk and the console connector type are
+      // UNVERIFIED (generic two-row layout); the SD slot has no PortType and
+      // is drawn only in the 3D model. The console is not an interface.
+      portZones: [
+        { ports: [{ type: 'rj45', count: 24, poe: true }], rows: 2, align: 'fill', order: 'column-major' },
+        { ports: [{ type: 'sfp', count: 4 }], rows: 2, align: 'right', widthFraction: 0.07, order: 'column-major' },
+        { ports: [{ type: 'console-rj45', count: 1 }], rows: 1, align: 'right', widthFraction: 0.04 },
+      ],
+      // LED names are UNVERIFIED; one generic power indicator.
+      leds: [{ label: 'PWR', color: 'green', position: 'left' }],
+    },
+    // Internal AC supply (V); inlet position and fan layout are UNVERIFIED.
+    rear: { blocks: [{ type: 'iec-inlet' }] },
+    brand: { accent: '#6F7478', chassis: '#5F6468', label: 'Allied Telesis', badge: 'stripe' },
+  },
+
   // ── VSOL V5600X7 (OLT chassis) ──────────────────────────────────────────
   {
     slug: 'vsol-v5600x7',

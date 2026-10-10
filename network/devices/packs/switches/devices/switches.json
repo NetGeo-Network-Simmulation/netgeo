@@ -1820,6 +1820,173 @@
         }
       },
       "datasheet_note": "SG3428X (V1.30 datasheet): 24x GbE RJ45 + 4x 1/10GE SFP+, fanless, no PoE, 128 Gbps switching, 95.23 Mpps forwarding. Not the SG3428 (4x SFP) or SG3428X-M2 (2.5G RJ45). Port panel side, pitch, LEDs, rear layout, ears and weight are UNVERIFIED."
+    },
+    {
+      "id": "alliedtelesis-x230-28gp",
+      "display_name": "Allied Telesis x230-28GP (24GE PoE+ + 4SFP L3 edge switch)",
+      "vendor": "Allied Telesis",
+      "vendor_options": [
+        "Allied Telesis"
+      ],
+      "kind": "switch",
+      "subcategory": "access-l3",
+      "tags": [
+        "campus",
+        "access",
+        "l3",
+        "poe",
+        "poe+",
+        "allied-telesis",
+        "x230",
+        "28-port",
+        "1u"
+      ],
+      "icon": {
+        "name": "switch-access",
+        "emoji": "🔀"
+      },
+      "nos": [
+        "alliedware-plus",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": false,
+        "image": null,
+        "ram_mb": null
+      },
+      "ports": [
+        {
+          "pattern": "ge{n}",
+          "count": 24,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "poe": "poe+",
+          "role": "access",
+          "note": "10/100/1000T, all PoE+. The interface name pattern is a convention guess (UNVERIFIED). The console port and SD slot are not interfaces."
+        },
+        {
+          "pattern": "sfp{n}",
+          "count": 4,
+          "type": "sfp",
+          "speed_mbps": 1000,
+          "role": "uplink",
+          "note": "100/1000X SFP uplinks. The interface name pattern is a convention guess (UNVERIFIED)."
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": 520,
+        "idle_max_w": 37,
+        "poe_budget_w": 370,
+        "psu": "internal AC",
+        "feed": "AC"
+      },
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-fixed",
+        "width_mm": 440,
+        "depth_mm": 290,
+        "height_mm": 44,
+        "weight_g": 4700,
+        "fans_present": true,
+        "console_ports": 1,
+        "sd_slot": true,
+        "pluggable_psu": false
+      },
+      "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
+          "note": "Physical table columns Width, Depth, Height give 440 x 290 x 44 mm for the x230-28GP; 440 is the body width, not ear to ear. The table is garbled in layout-mode text extraction and was read in raw mode."
+        },
+        "rack_units": {
+          "status": "V",
+          "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
+          "note": "1U is derived from the labelled 44 mm height; the table does not print '1U'."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
+          "note": "4.7 kg for the x230-28GP row."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
+          "note": "24 RJ45 10/100/1000T PoE+, 4 SFP 100/1000X, a front console port and an SD/SDHC card slot."
+        },
+        "poe_budget": {
+          "status": "V",
+          "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
+          "note": "370 W PoE budget (24 ports at 15 W or 12 ports at 30 W)."
+        },
+        "power_consumption": {
+          "status": "V",
+          "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
+          "note": "37 W maximum without PoE load, 520 W maximum with full PoE+ load."
+        },
+        "fan_presence": {
+          "status": "V",
+          "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
+          "note": "Active cooling: 34 dBA without PoE, 42 dBA at full load. Fan count and position are not stated, so no grille is drawn."
+        },
+        "interface_names": {
+          "status": "UNVERIFIED",
+          "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
+          "note": "ge{n} and sfp{n} are convention guesses; the datasheet does not name CLI interfaces."
+        },
+        "port_panel_side": {
+          "status": "UNVERIFIED",
+          "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
+          "note": "No panel drawing is readable; ports, console and SD slot are drawn on the front as a generic placement."
+        },
+        "port_ordinal_to_cell_mapping": {
+          "status": "UNVERIFIED",
+          "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
+          "note": "Two rows numbered top to bottom then left to right is a generic assumption."
+        },
+        "port_pitch_and_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
+          "note": "Proportional visual cue only, including the 2x2 SFP block."
+        },
+        "console_connector": {
+          "status": "UNVERIFIED",
+          "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
+          "note": "The datasheet names a console port but not its connector type; drawn as a generic RJ45-sized socket."
+        },
+        "sd_slot_position": {
+          "status": "UNVERIFIED",
+          "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
+          "note": "Presence is V; its position and size are a generic cue."
+        },
+        "led_names_and_order": {
+          "status": "UNVERIFIED",
+          "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
+          "note": "The datasheet lists no indicators (only an eco-mode switch-off and a find-me blink); one generic power dot is drawn."
+        },
+        "rear_layout": {
+          "status": "UNVERIFIED",
+          "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
+          "note": "AC inlet position is a generic placement."
+        },
+        "input_voltage": {
+          "status": "UNVERIFIED",
+          "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
+          "note": "Only the US/UK/no-cord power cable variants are listed."
+        },
+        "rack_ears": {
+          "status": "UNVERIFIED",
+          "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
+          "note": "No rack-mount bracket is listed for the x230-28; generic EIA-310 482.6 mm ear plates are drawn."
+        },
+        "brand_colours": {
+          "status": "UNVERIFIED",
+          "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
+          "note": "Neutral authored chassis colours."
+        }
+      },
+      "datasheet_note": "x230-28GP: 24x GbE PoE+ (370 W budget) + 4x SFP, 56 Gbps switching fabric, 41.7 Mpps forwarding, 256 MB DDR, AlliedWare Plus (Allied Telesis x230 Series datasheet, V for stated fields). Port panel side, pitch, console connector, LEDs, fan count, rear layout and rack kit are UNVERIFIED."
     }
   ],
   "_notes": "Migrated from network/devices/library/switches.json (v1) — ids stay bare here, the loader (backend/app/api/device_types.py) prefixes with 'switches:' when merging into the registry. capabilities_ref dropped (no capabilities.md consumer exists). snmp_oids left absent — the loader's _device_json_to_type() already falls back to the generic IF-MIB set (_IF_MIB_OIDS) when a device has none."

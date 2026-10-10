@@ -32,7 +32,7 @@ def _isolate_user_pack_state(monkeypatch, tmp_path):
 _REAL_PACKS = {
     "olt": 12,
     "routers": 15,
-    "switches": 18,
+    "switches": 19,
     "firewalls": 11,
     "onu": 11,
     "wireless-ap": 11,
@@ -136,6 +136,9 @@ _SWITCH_CONVERSIONS = [
     ("tplink-omada-sg3428x", "TP-Link", ("https://static.tp-link.com/", "https://www.omadanetworks.com/"),
      (440, 180, 44), [("eth", 24), ("sfp+", 4)], "chassis-tplink-omada-sg3428x",
      "/3d/brands/tp-link/omada-sg3428x.glb", ("port_panel_side", "led_names_and_order", "rack_ears")),
+    ("alliedtelesis-x230-28gp", "Allied Telesis", ("https://www.alliedtelesis.com/",),
+     (440, 290, 44), [("eth", 24), ("sfp", 4)], "chassis-alliedtelesis-x230-28gp",
+     "/3d/brands/allied-telesis/x230-28gp.glb", ("port_panel_side", "led_names_and_order", "rack_ears")),
 ]
 
 
