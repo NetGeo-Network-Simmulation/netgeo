@@ -964,15 +964,18 @@ def build_mikrotik_hex_rb750gr3():
     nickel = (0.38, 0.40, 0.41)
     shadow = (0.004, 0.005, 0.006)
 
-    # Exact verified envelope. A neutral case replaces all vendor artwork.
-    painted_box('hex-shell', (w, d, h), (0, 0, 0),
-                'hex-neutral-case', case, 0.05)
-    painted_box('hex-front-panel', (w - 0.010, 0.0012, h - 0.007),
-                (0, f0 + 0.0006, -0.001), 'hex-panel', panel, 0.10)
+    # Painted solids never boolean-cut, so no two faces may share a plane
+    # (that z-fights into shards, see the S5735 lesson). The shell is trimmed
+    # so every cue sits proud of it; the envelope stays w x d x h exactly, set
+    # by the outermost front mouths, side mouths and top LEDs.
+    painted_box('hex-shell', (w - 0.0016, d - 0.002, h - 0.0004),
+                (0, 0.001, -0.0002), 'hex-neutral-case', case, 0.05)
+    painted_box('hex-front-panel', (w - 0.010, 0.002, h - 0.007),
+                (0, f0 + 0.002, -0.001), 'hex-panel', panel, 0.10)  # y [f0+0.001, f0+0.003]
 
-    def front_socket(name, x, width=0.0140, height=0.0105):
+    def front_socket(name, x, width=0.0125, height=0.0105):
         painted_box(f'{name}-bezel', (width, 0.0010, height),
-                    (x, f0 + 0.0005, -0.001), 'hex-nickel', nickel, 0.52)
+                    (x, f0 + 0.0009, -0.001), 'hex-nickel', nickel, 0.52)
         painted_box(f'{name}-mouth', (width - 0.0020, 0.0008, height - 0.0020),
                     (x, f0 + 0.0004, -0.001), 'hex-shadow', shadow)
 
@@ -980,15 +983,15 @@ def build_mikrotik_hex_rb750gr3():
     # cable-facing panel. Exact pitch and offsets are visual, not measured.
     for index, x in enumerate((-0.027, -0.0135, 0, 0.0135, 0.027), 1):
         front_socket(f'ether-{index}', x)
-    painted_cylinder('dc-jack-rim', 0.0046, 0.0012,
-                     (-0.046, f0 + 0.0006, -0.001), 'hex-nickel', nickel, 0.52)
+    painted_cylinder('dc-jack-rim', 0.0046, 0.0010,
+                     (-0.046, f0 + 0.0009, -0.001), 'hex-nickel', nickel, 0.52)
     painted_cylinder('dc-jack-mouth', 0.0028, 0.0008,
                      (-0.046, f0 + 0.0004, -0.001), 'hex-shadow', shadow)
 
     # The product page verifies one USB-A port and microSD slot; their side
     # placement and exact offsets are visual observations from official images.
-    painted_box('usb2-type-a-bezel', (0.0012, 0.0140, 0.0080),
-                (w / 2 - 0.0006, 0.010, -0.001), 'hex-nickel', nickel, 0.52)
+    painted_box('usb2-type-a-bezel', (0.0008, 0.0140, 0.0080),
+                (w / 2 - 0.0008, 0.010, -0.001), 'hex-nickel', nickel, 0.52)
     painted_box('usb2-type-a-mouth', (0.0008, 0.0118, 0.0058),
                 (w / 2 - 0.0004, 0.010, -0.001), 'hex-shadow', shadow)
     painted_box('microsd-slot', (0.0008, 0.0130, 0.0018),
