@@ -7,20 +7,20 @@ sysname {{ hostname }}
 #
 {% for if in interfaces %}
 interface {{ if.name }}
-{%- if if.ip %}
+{% if if.ip %}
  ip address {{ if.ip[0] | ip_only }} {{ if.ip[0] | cidr_to_mask }}
-{%- else %}
+{% else %}
  undo ip address
-{%- endif %}
+{% endif %}
  undo shutdown
 #
 {% endfor %}
 {% if ospf %}
 ospf {{ ospf.process_id | default(1) }} router-id {{ ospf.router_id }}
-{%- for net in ospf.networks | default([]) %}
+{% for net in ospf.networks | default([]) %}
  area {{ net.area }}
   network {{ net.prefix }}
-{%- endfor %}
+{% endfor %}
 #
 {% endif %}
 {% if isis %}
@@ -32,20 +32,20 @@ isis {{ ospf.process_id | default(1) if ospf else 1 }}
 {% if bgp %}
 bgp {{ bgp.asn }}
  router-id {{ bgp.router_id }}
-{%- for nb in bgp.neighbors | default([]) %}
+{% for nb in bgp.neighbors | default([]) %}
  peer {{ nb.ip }} as-number {{ nb.remote_as }}
-{%- if nb.description %}
+{% if nb.description %}
  peer {{ nb.ip }} description {{ nb.description }}
-{%- endif %}
-{%- endfor %}
+{% endif %}
+{% endfor %}
  #
  ipv4-family unicast
-{%- for nb in bgp.neighbors | default([]) %}
+{% for nb in bgp.neighbors | default([]) %}
   peer {{ nb.ip }} enable
-{%- endfor %}
-{%- for net in bgp.networks | default([]) %}
+{% endfor %}
+{% for net in bgp.networks | default([]) %}
   network {{ net }}
-{%- endfor %}
+{% endfor %}
  #
 #
 {% endif %}
@@ -55,12 +55,12 @@ ip route-static {{ r.prefix }} {{ r.next_hop }}
 {% for vrf in vrfs %}
 ip vpn-instance {{ vrf.name }}
  route-distinguisher {{ vrf.rd }}
-{%- for rt in vrf.import | default([]) %}
+{% for rt in vrf.import | default([]) %}
  vpn-target {{ rt }} import-extcommunity
-{%- endfor %}
-{%- for rt in vrf.export | default([]) %}
+{% endfor %}
+{% for rt in vrf.export | default([]) %}
  vpn-target {{ rt }} export-extcommunity
-{%- endfor %}
+{% endfor %}
 #
 {% endfor %}
 {% for vlan in vlans %}

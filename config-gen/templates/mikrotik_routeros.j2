@@ -9,35 +9,35 @@
 {% endfor %}
 {% for vrf in vrfs %}
 /ip vrf add name={{ vrf.name }} interfaces="" route-distinguisher={{ vrf.rd }}
-{%- for rt in vrf.import | default([]) %}
+{% for rt in vrf.import | default([]) %}
 /routing bgp vrf-import-rt add vrf={{ vrf.name }} route-target={{ rt }}
-{%- endfor %}
-{%- for rt in vrf.export | default([]) %}
+{% endfor %}
+{% for rt in vrf.export | default([]) %}
 /routing bgp vrf-export-rt add vrf={{ vrf.name }} route-target={{ rt }}
-{%- endfor %}
+{% endfor %}
 {% endfor %}
 {% for if in interfaces %}
-{%- if if.ip %}
+{% if if.ip %}
 /ip address add address={{ if.ip[0] }} interface={{ if.name }}
-{%- endif %}
+{% endif %}
 {% endfor %}
 {% if evpn %}
-{%- for vni in evpn.vnis | default([]) %}
+{% for vni in evpn.vnis | default([]) %}
 /interface vxlan add name=vxlan{{ vni.vni }} vni={{ vni.vni }} interface=bridge
 /interface bridge port add bridge=bridge interface=vxlan{{ vni.vni }} pvid={{ vni.vlan }}
-{%- endfor %}
+{% endfor %}
 {% endif %}
 {% if ospf %}
 /routing ospf instance add name=default version=2 router-id={{ ospf.router_id }}
-{%- for net in ospf.networks | default([]) %}
+{% for net in ospf.networks | default([]) %}
 /routing ospf network add network={{ net.prefix }} area={{ net.area_name | default('backbone') }}
-{%- endfor %}
+{% endfor %}
 {% endif %}
 {% if bgp %}
 /routing bgp connection
-{%- for nb in bgp.neighbors | default([]) %}
+{% for nb in bgp.neighbors | default([]) %}
 add name=peer-{{ loop.index }} remote.address={{ nb.ip }} remote.as={{ nb.remote_as }} as={{ bgp.asn }} router-id={{ bgp.router_id }}
-{%- endfor %}
+{% endfor %}
 {% endif %}
 {% for r in static_routes %}
 /ip route add dst-address={{ r.prefix }} gateway={{ r.next_hop }}

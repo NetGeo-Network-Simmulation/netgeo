@@ -6,16 +6,16 @@
 /configure system location "NetGeo-managed"
 {% for if in interfaces %}
 /configure router interface "{{ if.name }}"
-{%- if if.ip %}
+{% if if.ip %}
 /configure router interface "{{ if.name }}" ipv4 primary address {{ if.ip[0] | ip_only }} prefix-length {{ if.ip[0] | prefixlen }}
-{%- endif %}
+{% endif %}
 /configure router interface "{{ if.name }}" no shutdown
 {% endfor %}
 {% if ospf %}
 /configure router ospf 0 router-id {{ ospf.router_id }}
-{%- for net in ospf.networks | default([]) %}
+{% for net in ospf.networks | default([]) %}
 /configure router ospf 0 area {{ net.area }} interface "{{ net.interface | default('system') }}" no shutdown
-{%- endfor %}
+{% endfor %}
 /configure router ospf 0 no shutdown
 {% endif %}
 {% if isis %}
@@ -26,12 +26,12 @@
 {% if bgp %}
 /configure router bgp router-id {{ bgp.router_id }}
 /configure router bgp autonomous-system {{ bgp.asn }}
-{%- for nb in bgp.neighbors | default([]) %}
+{% for nb in bgp.neighbors | default([]) %}
 /configure router bgp neighbor {{ nb.ip }} peer-as {{ nb.remote_as }}
-{%- if nb.description %}
+{% if nb.description %}
 /configure router bgp neighbor {{ nb.ip }} description "{{ nb.description }}"
-{%- endif %}
-{%- endfor %}
+{% endif %}
+{% endfor %}
 /configure router bgp no shutdown
 {% endif %}
 {% for r in static_routes %}
@@ -40,8 +40,8 @@
 {% for vrf in vrfs %}
 /configure service vprn {{ vrf.name | replace(' ','-') }} customer 1
 /configure service vprn {{ vrf.name | replace(' ','-') }} route-distinguisher {{ vrf.rd }}
-{%- for rt in vrf.import | default([]) %}
+{% for rt in vrf.import | default([]) %}
 /configure service vprn {{ vrf.name | replace(' ','-') }} vrf-import policy "import-{{ rt | replace(':','-') }}"
-{%- endfor %}
+{% endfor %}
 /configure service vprn {{ vrf.name | replace(' ','-') }} no shutdown
 {% endfor %}

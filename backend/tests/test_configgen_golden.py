@@ -11,6 +11,7 @@ Then review the git diff of the goldens like any other code change.
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -33,12 +34,10 @@ CASES = {
 # xfail-known: text in the frozen goldens that is WRONG for the real device.
 # vendor -> [(exact substring of the golden, item, why)]. `item` is the number in
 # research/nos-vendor-fidelity-plan-2026-10-10.md §1.5; 0 = new finding NOT in the
-# audit: whitespace control (`{%-` + trim_blocks) in the templates glues what must
-# be separate lines together, so most dialects are not even line-structured.
+# audit (item 0, glued lines, is fixed: test_one_statement_per_line guards it).
 # Not asserted as correct: test_known_wrong_lines_still_frozen only checks the text
 # is still present, so fixing it forces removing the entry (next to the golden diff).
 _IOS = [
-    ("interface Loopback0 ip address 10.255.255.1 255.255.255.255 mtu 1500", 0, "glued lines"),
     ("network 10.255.255.1/32 area 0", 1, "IOS wants network <ip> <wildcard> area"),
     ("ip route 192.168.100.0/24 10.0.20.2", 2, "IOS wants <ip> <netmask>"),
     ("vrf definition CUST-A", 3, "no address-family ipv4, no vrf forwarding on interface"),
@@ -49,30 +48,22 @@ KNOWN_WRONG: dict[str, list[tuple[str, int, str]]] = {
     "iosxr": _XR_NX,
     "nxos": _XR_NX,
     "junos": [
-        ("10.255.255.1/32set interfaces Loopback0 mtu 1500", 0, "glued lines"),
         ("vrf-import 65000:100", 5, "vrf-import takes a policy name, not an RT"),
         ("set protocols bgp group ext neighbor 10.255.255.2 peer-as 65000", 6, "group lacks type external/export policy"),
     ],
-    "eos": [("interface Loopback0   no switchport", 0, "glued lines")],
     "routeros": [
-        ("route-distinguisher=65000:100/routing bgp vrf-import-rt add", 0, "glued lines"),
         ("/routing ospf network add network=10.255.255.1/32", 8, "menu absent in v7"),
-        ("/routing bgp connectionadd name=peer-1", 9, "v7 needs instance + local.role (and a missing space)"),
+        ("/routing bgp connection\nadd name=peer-1", 9, "v7 needs instance + local.role"),
         ('/ip vrf add name=CUST-A interfaces="" route-distinguisher=65000:100', 10, "v7 RD/RT live in /routing/bgp/vpn"),
     ],
-    "vyos": [("'65000:100'set vrf name CUST-A", 0, "glued lines")],
-    "frr": [("ospf router-id 10.255.255.1 network 10.255.255.1/32 area 0 network", 0, "glued lines; vtysh -b would reject")],
     "bird": [('interface "eth*"', 18, "all links in the first area; BGP not rendered")],
     "sros": [
-        ('"Loopback0"/configure router interface "Loopback0" ipv4', 0, "glued lines"),
         ('/configure router interface "Loopback0"', 12, 'MD-CLI wants router "Base" interface'),
     ],
     "vrp": [
-        ("interface Loopback0 ip address 10.255.255.1 255.255.255.255 undo shutdown", 0, "glued lines"),
-        ("network 10.255.255.1/32 area 0", 13, "OSPF network wants wildcard"),
+        ("area 0\n  network 10.255.255.1/32", 13, "OSPF network wants wildcard"),
         ("ip route-static 192.168.100.0/24 10.0.20.2", 13, "route-static wants mask"),
     ],
-    "forgeos": [("mtu: 1500    addresses: [10.255.255.1/32]  - name:", 0, "glued lines; not valid YAML")],
 }
 
 
@@ -153,3 +144,31 @@ def test_version_override_reaches_header_and_frr_template():
 def test_version_is_not_injectable(bad: str):
     with pytest.raises(configgen.ConfigGenError):
         configgen.render(_node(*CASES["frr"]), "frr", version=bad)
+
+
+# dialect -> regex that must match at most once per line (a second hit = two
+# statements glued onto one line). Bird is brace/semicolon delimited, so it only
+# gets the generic checks.
+_CISCO_LIKE = re.compile(
+    r"(?:^|\s)(?:interface \S|router (?:ospf|bgp|isis)|(?<!no )ip address \d|mtu \d|"
+    r"no shutdown|exit-address-family|exit-vrf|address-family \w|network \d|"
+    r"route-target (?:import|export)|vlan \d+|hostname |vrf definition)"
+)
+_ONE_PER_LINE = {
+    **dict.fromkeys(("ios", "iosxr", "nxos", "eos", "frr", "vrp"), _CISCO_LIKE),
+    **dict.fromkeys(("junos", "vyos"), re.compile(r"(?:^|\s)set (?:system|interfaces|protocols|routing|vrf|policy)")),
+    "routeros": re.compile(r"/(?:ip|routing|interface|system)"),
+    "sros": re.compile(r"/configure\s"),
+}
+
+
+@pytest.mark.parametrize("example", sorted(p.stem for p in _EXAMPLES.glob("*.yaml")))
+@pytest.mark.parametrize("vendor", sorted(CASES))
+def test_one_statement_per_line(vendor: str, example: str):
+    out = configgen.render(_node(example, "x"), vendor)
+    rx = _ONE_PER_LINE.get(vendor)
+    for line in out.splitlines():
+        if rx and not line.lstrip().startswith(("!", "#")):
+            assert len(rx.findall(line)) <= 1, f"{vendor}: two statements on one line: {line!r}"
+    if vendor == "forgeos":
+        assert isinstance(yaml.safe_load(out), dict), "forgeos output must be valid YAML"

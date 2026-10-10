@@ -15,10 +15,10 @@ vrf instance {{ vrf.name }}
 {% endfor %}
 {% for if in interfaces %}
 interface {{ if.name }}
-{%- if if.ip %}
+{% if if.ip %}
    no switchport
    ip address {{ if.ip[0] }}
-{%- endif %}
+{% endif %}
    mtu {{ if.mtu }}
    no shutdown
 !
@@ -33,54 +33,54 @@ router isis {{ isis.area_tag | default('CORE') }}
    net {{ isis.net }}
    is-type {{ isis.level | default('level-2') }}
 !
-{%- for ifc in isis.interfaces | default([]) %}
+{% for ifc in isis.interfaces | default([]) %}
 interface {{ ifc.name }}
    isis enable {{ isis.area_tag | default('CORE') }}
    isis metric {{ ifc.metric | default(10) }}
-{%- if (ifc.circuit_type | default('broadcast')) == 'p2p' %}
+{% if (ifc.circuit_type | default('broadcast')) == 'p2p' %}
    isis network point-to-point
-{%- endif %}
+{% endif %}
 !
 {% endfor %}
 {% endif %}
 {% if bgp %}
 router bgp {{ bgp.asn }}
    router-id {{ bgp.router_id }}
-{%- for nb in bgp.neighbors | default([]) %}
+{% for nb in bgp.neighbors | default([]) %}
    neighbor {{ nb.ip }} remote-as {{ nb.remote_as }}
-{%- if nb.evpn | default(false) %}
+{% if nb.evpn | default(false) %}
    neighbor {{ nb.ip }} send-community extended
-{%- endif %}
-{%- endfor %}
-{%- if evpn %}
+{% endif %}
+{% endfor %}
+{% if evpn %}
    address-family evpn
-{%- for nb in bgp.neighbors | default([]) %}
-{%- if nb.evpn | default(false) %}
+{% for nb in bgp.neighbors | default([]) %}
+{% if nb.evpn | default(false) %}
       neighbor {{ nb.ip }} activate
-{%- endif %}
-{%- endfor %}
-{%- endif %}
-{%- for vrf in vrfs %}
+{% endif %}
+{% endfor %}
+{% endif %}
+{% for vrf in vrfs %}
    vrf {{ vrf.name }}
       rd {{ vrf.rd }}
-{%- for rt in vrf.import | default([]) %}
+{% for rt in vrf.import | default([]) %}
       route-target import evpn {{ rt }}
       route-target import vpn-ipv4 {{ rt }}
-{%- endfor %}
-{%- for rt in vrf.export | default([]) %}
+{% endfor %}
+{% for rt in vrf.export | default([]) %}
       route-target export evpn {{ rt }}
       route-target export vpn-ipv4 {{ rt }}
-{%- endfor %}
-{%- endfor %}
+{% endfor %}
+{% endfor %}
 !
 {% endif %}
 {% if evpn %}
 interface Vxlan1
    vxlan source-interface Loopback0
    vxlan udp-port 4789
-{%- for vni in evpn.vnis | default([]) %}
+{% for vni in evpn.vnis | default([]) %}
    vxlan vlan {{ vni.vlan }} vni {{ vni.vni }}
-{%- endfor %}
+{% endfor %}
 !
 {% endif %}
 {% for r in static_routes %}
@@ -90,11 +90,11 @@ ip route {{ r.prefix }} {{ r.next_hop }}
 interface {{ fhrp.interface }}
    vrrp {{ fhrp.group }} priority-level {{ fhrp.priority | default(100) }}
    vrrp {{ fhrp.group }} ipv4 {{ fhrp.vip }}
-{%- if fhrp.preempt | default(true) %}
+{% if fhrp.preempt | default(true) %}
    vrrp {{ fhrp.group }} preempt
-{%- else %}
+{% else %}
    no vrrp {{ fhrp.group }} preempt
-{%- endif %}
+{% endif %}
    no shutdown
 !
 {% endif %}
