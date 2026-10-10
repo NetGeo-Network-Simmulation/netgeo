@@ -1237,6 +1237,122 @@ def build_forcepoint_n60l():
         render_device_preview('forcepoint-n60l-rear-ports.png', 0.34, 0.29)
 
 
+def _refresh_rear_psus(prefix, r0, count, x0, pitch, height=0.036):
+    """Simple rear power-module cues; dimensions/offsets are not vendor claims."""
+    for index in range(count):
+        x = x0 + index * pitch
+        painted_box(f'{prefix}-psu-{index + 1}', (0.060, 0.0025, height),
+                    (x, r0 - 0.00175, 0), f'{prefix}-inlet', (0.015, 0.016, 0.018), 0.2)
+        painted_box(f'{prefix}-psu-{index + 1}-pins', (0.018, 0.0006, 0.010),
+                    (x, r0 - 0.0003, 0), f'{prefix}-shadow', _SW_SHADOW)
+
+
+def build_paloalto_pa3410():
+    """PA-3410 current-series 1RU NGFW from Palo Alto's hardware reference.
+
+    V: 434.9 x 361.4 x 43.2 mm W x D x H; 12 multigig RJ-45,
+    10 SFP/SFP+ and 4 SFP28 data ports; two load-sharing supplies.
+    Panel grouping follows the official front-panel diagram. Exact offsets,
+    ear geometry and colours are proportional/UNVERIFIED. No vendor artwork.
+    """
+    f0, r0 = switch_body('pa3410', 0.4349, 0.3614, 0.0432)
+    switch_grid('pa3410', 'rj45', f0, 12, -0.190, 0.0142, 0.0119, 0.0091, contacts=True)
+    switch_grid('pa3410', 'sfpplus', f0, 10, -0.090, 0.0152, 0.0134, 0.0085)
+    switch_grid('pa3410', 'sfp28', f0, 4, 0.018, 0.0152, 0.0134, 0.0085)
+    switch_socket('pa3410', 'mgt', f0, 1, 0.083, _SW_ROWS[0], 0.0119, 0.0091, True)
+    switch_socket('pa3410', 'console', f0, 1, 0.083, _SW_ROWS[1], 0.0090, 0.0040)
+    for index, z in enumerate((0.010, 0, -0.010)):
+        switch_led('pa3410', f0, 0.125 + index * 0.008, z)
+    _refresh_rear_psus('pa3410', r0, 2, -0.105, 0.075)
+    compact_scene_by_material('pa3410')
+    export_visual_glb('brands/paloalto/pa-3410.glb')
+    if '--preview-sku-refresh' in sys.argv:
+        render_device_preview('sku-refresh-pa-3410.png', -0.66, 0.53)
+
+
+def build_paloalto_pa5550():
+    """PA-5550 current-series 3RU NGFW from Palo Alto's hardware reference.
+
+    V: 439.4 x 756.9 x 132.1 mm W x D x H; 16 SFP28, 16 QSFP28 and
+    4 QSFP-DD data ports; four load-sharing power bays. The official component
+    view verifies the front groups. Exact offsets/colours are UNVERIFIED.
+    """
+    f0, r0 = switch_body('pa5550', 0.4394, 0.7569, 0.1321)
+    for i in range(16):
+        row, col = divmod(i, 8)
+        switch_socket('pa5550', f'sfp28-{i + 1}', f0, 1,
+                      -0.192 + col * 0.020, 0.042 - row * 0.018, 0.0155, 0.010)
+    for i in range(16):
+        row, col = divmod(i, 8)
+        switch_socket('pa5550', f'qsfp28-{i + 1}', f0, 1,
+                      -0.192 + col * 0.020, 0.002 - row * 0.020, 0.0175, 0.012)
+    for i, x in enumerate((-0.005, 0.020, 0.045, 0.070)):
+        switch_socket('pa5550', f'qsfpdd-{i + 1}', f0, 1, x, -0.043, 0.020, 0.014)
+    switch_socket('pa5550', 'mgt-a', f0, 1, 0.125, 0.024, 0.0134, 0.0085)
+    switch_socket('pa5550', 'mgt-b', f0, 1, 0.125, 0.006, 0.0134, 0.0085)
+    for index, z in enumerate((0.040, 0.025, 0.010, -0.005)):
+        switch_led('pa5550', f0, 0.180, z)
+    _refresh_rear_psus('pa5550', r0, 4, -0.120, 0.078, 0.090)
+    compact_scene_by_material('pa5550')
+    export_visual_glb('brands/paloalto/pa-5550.glb')
+    if '--preview-sku-refresh' in sys.argv:
+        render_device_preview('sku-refresh-pa-5550.png', -1.08, 0.76)
+
+
+def build_fortinet_fg120g():
+    """FortiGate 120G from Fortinet's primary series datasheet.
+
+    V: 432 x 254 x 44 mm W x D x H; 16 GE RJ-45 data, 8 GE SFP and
+    4 10GE SFP+ ports; dual internal AC supplies. The datasheet panel diagram
+    verifies the group order. Exact offsets/colours are UNVERIFIED.
+    """
+    f0, r0 = switch_body('fg120g', 0.432, 0.254, 0.044)
+    switch_grid('fg120g', 'ge', f0, 16, -0.190, 0.0142, 0.0119, 0.0091, contacts=True)
+    switch_grid('fg120g', 'sfp', f0, 8, -0.055, 0.0152, 0.0134, 0.0085)
+    switch_grid('fg120g', 'sfpplus', f0, 4, 0.020, 0.0152, 0.0134, 0.0085)
+    switch_socket('fg120g', 'mgmt', f0, 1, 0.090, _SW_ROWS[0], 0.0119, 0.0091, True)
+    switch_socket('fg120g', 'ha', f0, 1, 0.090, _SW_ROWS[1], 0.0119, 0.0091, True)
+    for index, z in enumerate((0.010, 0, -0.010)):
+        switch_led('fg120g', f0, 0.135, z)
+    _refresh_rear_psus('fg120g', r0, 2, -0.070, 0.078)
+    compact_scene_by_material('fg120g')
+    export_visual_glb('brands/fortinet/fg-120g.glb')
+    if '--preview-sku-refresh' in sys.argv:
+        render_device_preview('sku-refresh-fg-120g.png', -0.55, 0.52)
+
+
+def build_draytek_vigor3912():
+    """DrayTek Vigor3912 current enterprise gateway from its vendor page.
+
+    V: 443 x 285 x 45 mm W x D x H; 2 SFP+, 2 2.5GbE, 4 switchable GbE
+    and 4 fixed GbE ports; one AC input. Official imagery verifies front-panel
+    grouping; exact offsets and the 1RU label are UNVERIFIED. No vendor art.
+    """
+    f0, r0 = switch_body('vigor3912', 0.443, 0.285, 0.045)
+    for i, x in enumerate((-0.170, -0.151)):
+        switch_socket('vigor3912', f'sfpplus-{i + 1}', f0, 1, x, 0, 0.0155, 0.009)
+    for i, x in enumerate((-0.122, -0.105)):
+        switch_socket('vigor3912', f'2p5ge-{i + 1}', f0, 1, x, 0, 0.0125, 0.0095, True)
+    for i in range(8):
+        switch_socket('vigor3912', f'ge-{i + 1}', f0, 1,
+                      -0.073 + i * 0.017, 0, 0.0125, 0.0095, True)
+    switch_socket('vigor3912', 'console', f0, 1, 0.080, 0.012, 0.0119, 0.0091, True)
+    for index, x in enumerate((0.115, 0.125, 0.135)):
+        switch_led('vigor3912', f0, x, -0.010)
+    switch_inlet('vigor3912', r0, -0.165)
+    compact_scene_by_material('vigor3912')
+    export_visual_glb('brands/draytek/vigor3912.glb')
+    if '--preview-sku-refresh' in sys.argv:
+        render_device_preview('sku-refresh-vigor3912.png', -0.58, 0.53)
+
+
+def build_sku_refresh_assets():
+    build_paloalto_pa3410()
+    build_paloalto_pa5550()
+    build_fortinet_fg120g()
+    build_draytek_vigor3912()
+
+
 def build_supermicro_sys_111c_nr():
     """Supermicro SYS-111C-NR 1U server from the primary user manual.
 
@@ -1909,6 +2025,10 @@ if __name__ == '__main__':
         build_passive_assets()
         print('done')
         raise SystemExit(0)
+    if '--only-sku-refresh' in sys.argv:
+        build_sku_refresh_assets()
+        print('done')
+        raise SystemExit(0)
     build_rj45()
     build_lc()
     build_sfp_lc()
@@ -1936,6 +2056,7 @@ if __name__ == '__main__':
     build_mikrotik_ccr2116_12g_4splus()
     build_mikrotik_hex_rb750gr3()
     build_forcepoint_n60l()
+    build_sku_refresh_assets()
     build_supermicro_sys_111c_nr()
     build_gigabyte_r263_s30_aah2()
     build_ruijie_rg_nbr6215_e()

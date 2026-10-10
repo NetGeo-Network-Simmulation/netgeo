@@ -7,16 +7,27 @@
   ],
   "device_count": 12,
   "assets": {
-    "chassis-forcepoint-n60l": {"body": "/3d/brands/forcepoint/n60l.glb"}
+    "chassis-forcepoint-n60l": {"body": "/3d/brands/forcepoint/n60l.glb"},
+    "chassis-paloalto-pa3410": {"body": "/3d/brands/paloalto/pa-3410.glb"},
+    "chassis-paloalto-pa5550": {"body": "/3d/brands/paloalto/pa-5550.glb"},
+    "chassis-fortinet-fg120g": {"body": "/3d/brands/fortinet/fg-120g.glb"}
   },
   "provenance": [
     {"source": "NetGeo Blender-built Forcepoint N60L chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
     {"scope": "forcepoint-n60l", "source": "https://help.forcepoint.com/docs/ngfw/hw/ngfw_hg_desktop_60_rev_0_d_en-us.pdf", "note": "V for panel layout, port inventory, LED names, mounting and side vents."},
     {"scope": "forcepoint-n60l", "source": "https://forcepoint.com/resources/datasheets/forcepoint-ngfw-60-series-appliance", "note": "V for the 225 x 44 x 150 mm W x H x D envelope and power figures."},
-    {"scope": "forcepoint-n60l", "source": "https://help.forcepoint.com/docs/ngfw/hw/ngfw_hg_desktop_60_b_en-us.pdf", "note": "V(2nd) for colours and behaviour of LEDs shared with N60; LTE colour remains UNVERIFIED."}
+    {"scope": "forcepoint-n60l", "source": "https://help.forcepoint.com/docs/ngfw/hw/ngfw_hg_desktop_60_b_en-us.pdf", "note": "V(2nd) for colours and behaviour of LEDs shared with N60; LTE colour remains UNVERIFIED."},
+    {"source": "NetGeo Blender-built PA-3410, PA-5550 and FortiGate 120G chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
+    {"scope": "paloalto-pa3410-ngfw", "source": "https://docs.paloaltonetworks.com/hardware/pa-3400-hardware-reference/pa-3400-series-overview/front-panel-3400-series", "note": "V for front-panel data-port groups and panel layout; exact millimetre offsets are UNVERIFIED."},
+    {"scope": "paloalto-pa3410-ngfw", "source": "https://docs.paloaltonetworks.com/hardware/pa-3400-hardware-reference/pa-3400-series-specifications/physical-specs-pa-3400-series", "note": "V for 1RU and 43.2 x 434.9 x 361.4 mm H x W x D."},
+    {"scope": "paloalto-pa3410-ngfw", "source": "https://docs.paloaltonetworks.com/hardware/pa-3400-hardware-reference/pa-3400-series-specifications/electrical-specs-pa-3400-series", "note": "V for average/maximum power and redundant AC/DC supplies."},
+    {"scope": "paloalto-pa5550-dc-ngfw", "source": "https://docs.paloaltonetworks.com/hardware/pa-5500-hardware-reference/pa-5500-series-firewall-overview/pa-5500-series-firewall-components", "note": "V for front-panel data-port groups and panel layout; exact millimetre offsets are UNVERIFIED."},
+    {"scope": "paloalto-pa5550-dc-ngfw", "source": "https://docs.paloaltonetworks.com/hardware/pa-5500-hardware-reference/pa-5500-series-firewall-specifications/pa-5500-series-firewall-physical-specifications", "note": "V for 3RU and 132.1 x 439.4 x 756.9 mm H x W x D."},
+    {"scope": "paloalto-pa5550-dc-ngfw", "source": "https://docs.paloaltonetworks.com/hardware/pa-5500-hardware-reference/pa-5500-series-firewall-specifications/pa-5500-series-firewall-electrical-specifications", "note": "V for average/maximum power and load-sharing AC/DC supplies."},
+    {"scope": "fortinet-fortigate-120g-utm", "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-120g-series.pdf", "note": "V for 1RU dimensions, front-panel port groups, average/maximum power and dual AC supplies; exact millimetre offsets are UNVERIFIED."}
   ],
-  "licenses": [{"name": "Apache-2.0", "scope": "NetGeo-authored Forcepoint N60L chassis GLB"}],
+  "licenses": [{"name": "Apache-2.0", "scope": "NetGeo-authored Forcepoint N60L, Palo Alto PA-3410/PA-5550 and FortiGate 120G chassis GLBs"}],
   "rights_note": "Product names and trademarks of Barracuda Networks, Check Point, Forcepoint, Fortinet, Hillstone Networks, Netgate, Palo Alto Networks, SonicWall, Sophos, Stormshield and WatchGuard are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
   "enabled_by_default": true,
-  "source_note": "Migrated from network/devices/library/firewalls.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4. Note: paloalto-pa3220-ngfw is EOL upstream (successor PA-3410); migrated verbatim, no SKU swap — successor spec not yet verified."
+  "source_note": "Migrated from network/devices/library/firewalls.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4. EoS PA-3220, PA-5450 and FG-100F entries were replaced by current primary-source-verified successors on 2026-10-10."
 }

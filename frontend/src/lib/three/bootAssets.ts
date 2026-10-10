@@ -36,6 +36,10 @@ export type ChassisFamily =
   | 'chassis-mikrotik-ccr2116-12g-4splus'
   | 'chassis-mikrotik-hex-rb750gr3'
   | 'chassis-forcepoint-n60l'
+  | 'chassis-paloalto-pa3410'
+  | 'chassis-paloalto-pa5550'
+  | 'chassis-fortinet-fg120g'
+  | 'chassis-draytek-vigor3912'
   | 'chassis-supermicro-sys-111c-nr'
   | 'chassis-gigabyte-r263-s30-aah2'
   | 'chassis-ruijie-rg-nbr6215-e'
@@ -104,6 +108,8 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-panduit-dp246x88tgy', 'chassis-panduit-dp48688tgy', 'chassis-corning-cch-01u',
   'chassis-hubersuhner-lisa-1u-right', 'chassis-rittal-pdu-7955-255', 'chassis-panduit-wmpfse',
   'chassis-forcepoint-n60l', 'chassis-supermicro-sys-111c-nr', 'chassis-gigabyte-r263-s30-aah2',
+  'chassis-paloalto-pa3410', 'chassis-paloalto-pa5550', 'chassis-fortinet-fg120g',
+  'chassis-draytek-vigor3912',
   'chassis-ruijie-rg-nbr6215-e', 'chassis-baicells-neutrino430',
   'chassis-tplink-omada-sg3428x', 'chassis-alliedtelesis-x230-28gp', 'chassis-fs-s5860-48sc',
 ]);
@@ -135,6 +141,10 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'mikrotik-ccr2116-12g-4splus': 'chassis-mikrotik-ccr2116-12g-4splus',
   'mikrotik-hex-rb750gr3': 'chassis-mikrotik-hex-rb750gr3',
   'forcepoint-n60l': 'chassis-forcepoint-n60l',
+  'paloalto-pa3410-ngfw': 'chassis-paloalto-pa3410',
+  'paloalto-pa5550-dc-ngfw': 'chassis-paloalto-pa5550',
+  'fortinet-fortigate-120g-utm': 'chassis-fortinet-fg120g',
+  'draytek-vigor-3912': 'chassis-draytek-vigor3912',
   'supermicro-sys-111c-nr': 'chassis-supermicro-sys-111c-nr',
   'gigabyte-r263-s30-aah2': 'chassis-gigabyte-r263-s30-aah2',
   'ruijie-rg-nbr6215-e': 'chassis-ruijie-rg-nbr6215-e',

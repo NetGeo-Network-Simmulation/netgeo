@@ -3,8 +3,8 @@
   "category": "firewalls",
   "devices": [
     {
-      "id": "paloalto-pa3220-ngfw",
-      "display_name": "Palo Alto PA-3220 (NGFW)",
+      "id": "paloalto-pa3410-ngfw",
+      "display_name": "Palo Alto PA-3410 (NGFW)",
       "vendor": "Palo Alto Networks",
       "vendor_options": [
         "Palo Alto Networks"
@@ -37,64 +37,66 @@
           "pattern": "ethernet1/{n}",
           "count": 12,
           "type": "eth",
-          "speed_mbps": 1000
-        },
-        {
-          "pattern": "ethernet1/sfp{n}",
-          "count": 4,
-          "type": "sfp",
-          "speed_mbps": 1000
+          "speed_mbps": 10000,
+          "note": "RJ-45 10M/100M/1G/2.5G/5G/10G (ports 1-12)"
         },
         {
           "pattern": "ethernet1/sfpplus{n}",
-          "count": 4,
+          "count": 10,
           "type": "sfp",
           "speed_mbps": 10000,
-          "note": "SFP/SFP+ cage, 1G/10G by transceiver (ports 17-20)"
+          "note": "SFP/SFP+ 1G/10G (ports 13-22)"
+        },
+        {
+          "pattern": "ethernet1/sfp28-{n}",
+          "count": 4,
+          "type": "sfp28",
+          "speed_mbps": 25000,
+          "note": "SFP/SFP+/SFP28 1G/10G/25G (ports 23-26)"
         }
       ],
       "power": {
-        "typical_w": 195,
-        "max_w": 240,
+        "typical_w": 133,
+        "max_w": 170,
         "psu": "redundant",
         "feed": "AC"
       },
       "physical": {
-        "ru": 2,
-        "form_factor": "2U-fixed"
+        "ru": 1,
+        "form_factor": "1U-fixed, 434.9x361.4x43.2mm"
       },
       "field_provenance": {
         "ru": {
           "status": "V",
-          "source": "https://www.paloaltonetworks.com/apps/pan/public/downloadResource?pagePath=/content/pan/en_US/resources/datasheets/pa-3200-series",
-          "note": "corrected 2026-10-10 from 1 RU to 2 RU; source (V): PA-3200 series datasheet, 2U / 19 in rack; form_factor updated to 2U-fixed."
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-3400-hardware-reference/pa-3400-series-specifications/physical-specs-pa-3400-series",
+          "note": "V: 1RU; 43.2 x 434.9 x 361.4 mm H x W x D, including rear protrusions."
         },
         "port_inventory": {
           "status": "V",
-          "source": "https://www.paloaltonetworks.com/apps/pan/public/downloadResource?pagePath=/content/pan/en_US/resources/datasheets/pa-3200-series",
-          "note": "corrected 2026-10-10 from 12 eth + 4 sfp at 10 Gbps to 12 RJ-45 + 4 SFP at 1G + 4 SFP/SFP+ at 1G/10G; source (V): https://docs.paloaltonetworks.com/hardware/pa-3200-hardware-reference/pa-3220-series-overview/front-panel-3200-series; pack omits MGT, HA1-A/B and HSCI."
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-3400-hardware-reference/pa-3400-series-overview/front-panel-3400-series",
+          "note": "V: 12 multigig RJ-45, 10 SFP/SFP+ and 4 SFP28 data ports. MGT, HA1-A/B and HSCI are service/HA ports and are not topology interfaces."
         },
         "power_typical_w": {
           "status": "V",
-          "source": "https://docs.paloaltonetworks.com/hardware/pa-3200-hardware-reference/pa-3200-series-specifications/electrical-specs-pa-3200-series",
-          "note": "corrected 2026-10-10 from 150 W to 195 W; source average 195 W (V): https://docs.paloaltonetworks.com/hardware/pa-3200-hardware-reference/pa-3200-series-specifications/electrical-specs-pa-3200-series."
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-3400-hardware-reference/pa-3400-series-specifications/electrical-specs-pa-3400-series",
+          "note": "V: PA-3410 average power consumption is 133 W."
         },
         "power_max_w": {
           "status": "V",
-          "source": "https://docs.paloaltonetworks.com/hardware/pa-3200-hardware-reference/pa-3200-series-specifications/electrical-specs-pa-3200-series",
-          "note": "corrected 2026-10-10 from 300 W to 240 W; source 240 W AC / 228 W DC (V): https://docs.paloaltonetworks.com/hardware/pa-3200-hardware-reference/pa-3200-series-specifications/electrical-specs-pa-3200-series."
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-3400-hardware-reference/pa-3400-series-specifications/electrical-specs-pa-3400-series",
+          "note": "V: PA-3410 maximum power consumption is 170 W."
         },
         "psu": {
           "status": "V",
-          "source": "https://docs.paloaltonetworks.com/hardware/pa-3200-hardware-reference/pa-3200-series-specifications/electrical-specs-pa-3200-series",
-          "note": "2 x 650 W, AC or DC; the second supply provides redundancy."
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-3400-hardware-reference/pa-3400-series-specifications/electrical-specs-pa-3400-series",
+          "note": "V: two load-sharing 450 W AC or DC supplies; either supply can carry the firewall for full redundancy."
         }
       },
-      "datasheet_note": "PA-3220 ~5Gbps threat-prevention; NGFW perimeter enterprise."
+      "datasheet_note": "PA-3410 current PA-3400-series 1RU NGFW; successor refresh for the EoS PA-3220."
     },
     {
-      "id": "fortinet-fortigate-100f-utm",
-      "display_name": "FortiGate 100F (NGFW/UTM)",
+      "id": "fortinet-fortigate-120g-utm",
+      "display_name": "FortiGate 120G (NGFW/UTM)",
       "vendor": "Fortinet",
       "vendor_options": [
         "Fortinet"
@@ -125,66 +127,66 @@
       "ports": [
         {
           "pattern": "port{n}",
-          "count": 22,
+          "count": 16,
           "type": "eth",
           "speed_mbps": 1000
         },
         {
           "pattern": "port-sfp{n}",
-          "count": 4,
+          "count": 8,
           "type": "sfp",
           "speed_mbps": 1000
         },
         {
           "pattern": "x{n}",
-          "count": 2,
+          "count": 4,
           "type": "sfp",
           "speed_mbps": 10000,
-          "note": "SFP+ 10G (X1, X2; FortiLink)"
+          "note": "SFP+ 10G (X1-X4; FortiLink by default)"
         }
       ],
       "power": {
-        "typical_w": 35.1,
-        "max_w": 38.7,
+        "typical_w": 38,
+        "max_w": 40,
         "psu": "dual",
         "feed": "AC"
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed, 432x254x44mm"
       },
       "field_provenance": {
         "ru": {
-          "status": "V(2nd)",
-          "source": "https://www.enbitcon.de/media/53/68/e4/1608022341/fortigate-100f-serie.pdf?ts=1611321282",
-          "note": "Reseller copy of the official datasheet: rack mount, 1 RU."
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-120g-series.pdf",
+          "note": "V: 1RU rackmount; 44 x 432 x 254 mm H x W x D."
         },
         "port_inventory": {
           "status": "V",
-          "source": "https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/42d64717-83f1-11e9-81a4-00505692583a/FG-100F-QSG.pdf",
-          "note": "corrected 2026-10-10 from 4 sfp at 10 Gbps to 4 SFP at 1G + 2 SFP+ at 10G; source (V, Quick Start Guide): 18 dedicated GE RJ-45 + 4 shared RJ-45/SFP pairs, 4 SFP 1G and 2 SFP+ 10G (X1, X2): https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/42d64717-83f1-11e9-81a4-00505692583a/FG-100F-QSG.pdf."
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-120g-series.pdf",
+          "note": "V: 16 accelerated GE RJ-45 data ports, 8 accelerated GE SFP slots and 4 accelerated 10GE SFP+ FortiLink slots. The two GE management/HA ports are omitted from topology interfaces."
         },
         "power_typical_w": {
-          "status": "V(2nd)",
-          "source": "https://www.enbitcon.de/media/53/68/e4/1608022341/fortigate-100f-serie.pdf?ts=1611321282",
-          "note": "corrected 2026-10-10 from 40 W to 35.1 W; source average 35.1 W (V(2nd)): https://www.enbitcon.de/media/53/68/e4/1608022341/fortigate-100f-serie.pdf?ts=1611321282."
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-120g-series.pdf",
+          "note": "V: FortiGate 120G average power consumption is 38 W."
         },
         "power_max_w": {
-          "status": "V(2nd)",
-          "source": "https://www.enbitcon.de/media/53/68/e4/1608022341/fortigate-100f-serie.pdf?ts=1611321282",
-          "note": "corrected 2026-10-10 from 60 W to 38.7 W; source maximum 38.7 W (V(2nd)): https://www.enbitcon.de/media/53/68/e4/1608022341/fortigate-100f-serie.pdf?ts=1611321282."
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-120g-series.pdf",
+          "note": "V: FortiGate 120G maximum power consumption is 40 W."
         },
         "psu": {
           "status": "V",
-          "source": "https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/42d64717-83f1-11e9-81a4-00505692583a/FG-100F-QSG.pdf",
-          "note": "corrected 2026-10-10 from 'single' to 'dual' (2 internal AC supplies, non-hot-swap); source (V): https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/42d64717-83f1-11e9-81a4-00505692583a/FG-100F-QSG.pdf."
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-120g-series.pdf",
+          "note": "V: default 1+1 redundant dual AC supplies; not hot-swappable."
         }
       },
-      "datasheet_note": "FortiGate 100F: SP5 ASIC, threat-prot ~1Gbps; SMB/branch + SD-WAN."
+      "datasheet_note": "FortiGate 120G current 1RU NGFW/SD-WAN appliance; successor refresh for the EoS FG-100F."
     },
     {
-      "id": "paloalto-pa5450-dc-ngfw",
-      "display_name": "Palo Alto PA-5450 (DC NGFW)",
+      "id": "paloalto-pa5550-dc-ngfw",
+      "display_name": "Palo Alto PA-5550 (DC NGFW)",
       "vendor": "Palo Alto Networks",
       "vendor_options": [
         "Palo Alto Networks"
@@ -215,64 +217,64 @@
       "ports": [
         {
           "pattern": "ethernet1/{n}",
-          "count": 24,
-          "type": "sfp",
-          "speed_mbps": 10000,
-          "note": "SFP+ 1G/10G, 12 per NC-A x 2 NC"
+          "count": 16,
+          "type": "sfp28",
+          "speed_mbps": 25000,
+          "note": "SFP+/SFP28 10G/25G; 1G SFP is not supported"
         },
         {
           "pattern": "ethernet1/qsfp{n}",
-          "count": 4,
+          "count": 16,
           "type": "qsfp",
           "speed_mbps": 100000,
-          "note": "QSFP+/QSFP28 40/100G, 2 per NC-A x 2 NC"
+          "note": "QSFP28 40G/100G"
         },
         {
-          "pattern": "ethernet1/rj45-{n}",
-          "count": 8,
-          "type": "eth",
-          "speed_mbps": 10000,
-          "note": "RJ-45 1G/10G, 4 per NC-A x 2 NC"
+          "pattern": "ethernet1/qsfpdd{n}",
+          "count": 4,
+          "type": "qsfp",
+          "speed_mbps": 400000,
+          "note": "QSFP-DD 40G/100G/400G"
         }
       ],
       "power": {
-        "typical_w": 1500,
-        "max_w": 3000,
+        "typical_w": 2100,
+        "max_w": 3100,
         "psu": "redundant",
         "feed": "AC/DC"
       },
       "physical": {
-        "ru": 5,
-        "form_factor": "modular-chassis"
+        "ru": 3,
+        "form_factor": "3U-fixed, 439.4x756.9x132.1mm"
       },
       "field_provenance": {
         "ru": {
           "status": "V",
-          "source": "https://docs.paloaltonetworks.com/hardware/pa-5400-hardware-reference/pa-5400-series-firewall-specifications/pa-5400-series-firewall-physical-specifications",
-          "note": "Physical specifications: 5U chassis (modular: networking cards, data processing cards, management card)."
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-5500-hardware-reference/pa-5500-series-firewall-specifications/pa-5500-series-firewall-physical-specifications",
+          "note": "V: PA-5550 is 3RU; 132.1 x 439.4 x 756.9 mm H x W x D."
         },
         "port_inventory": {
           "status": "V",
-          "source": "https://docs.paloaltonetworks.com/content/techdocs/en_US/hardware/pa-5400-hardware-reference/pa-5400-series-module-and-interface-card-information/pa-5400-series-networking-card-nc/pa-5400-nc-a/pa-5400-nc-a-component-descriptions.html",
-          "note": "corrected 2026-10-10 from 8 x SFP28 25G + 4 x QSFP 100G to 24 x SFP+ 10G + 8 x RJ-45 10G + 4 x QSFP 100G; source (V) per networking card NC-A: 12 x SFP+ 1G/10G + 4 x RJ-45 1G/10G + 2 x QSFP+/QSFP28 40/100G, no native SFP28; modelled with 2 NC-A cards, which matches the 4 QSFP already in the pack: https://docs.paloaltonetworks.com/content/techdocs/en_US/hardware/pa-5400-hardware-reference/pa-5400-series-module-and-interface-card-information/pa-5400-series-networking-card-nc/pa-5400-nc-a/pa-5400-nc-a-component-descriptions.html."
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-5500-hardware-reference/pa-5500-series-firewall-overview/pa-5500-series-firewall-components",
+          "note": "V: PA-5550 front panel has 16 SFP28 10/25G, 16 QSFP28 40/100G and 4 QSFP-DD 40/100/400G data ports. HSCI, management and logging ports are omitted from topology interfaces."
         },
         "power_typical_w": {
-          "status": "UNVERIFIED",
-          "source": "https://docs.paloaltonetworks.com/hardware/pa-5400-hardware-reference/pa-5400-series-firewall-specifications/pa-5400-series-firewall-electrical-specifications",
-          "note": "pack value 1500 W is not confirmed: system consumption is not published by vendor (varies by configuration)."
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-5500-hardware-reference/pa-5500-series-firewall-specifications/pa-5500-series-firewall-electrical-specifications",
+          "note": "V: PA-5540 through PA-5580 average power consumption is 2100 W."
         },
         "power_max_w": {
-          "status": "UNVERIFIED",
-          "source": "https://docs.paloaltonetworks.com/hardware/pa-5400-hardware-reference/pa-5400-series-firewall-specifications/pa-5400-series-firewall-electrical-specifications",
-          "note": "pack value 3000 W is not confirmed: a single system maximum is not published by vendor; component ratings sum to 2760 W for 1 NC + 5 DPC (derived, not a vendor figure)."
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-5500-hardware-reference/pa-5500-series-firewall-specifications/pa-5500-series-firewall-electrical-specifications",
+          "note": "V: PA-5540 through PA-5580 theoretical maximum is 3100 W for facility and UPS sizing."
         },
         "psu": {
           "status": "V",
-          "source": "https://docs.paloaltonetworks.com/hardware/pa-5400-hardware-reference/pa-5400-series-firewall-specifications/pa-5400-series-firewall-electrical-specifications",
-          "note": "2 to 4 x 2200 W AC/DC power supplies (AC 2200 W at 200 VAC, 1200 W at 100 VAC; DC -48 to -60 V)."
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-5500-hardware-reference/pa-5500-series-firewall-specifications/pa-5500-series-firewall-electrical-specifications",
+          "note": "V: up to four load-sharing 2700 W AC or DC supplies; 2+2 redundancy on high-line AC, or 3+1 on low-line AC."
         }
       },
-      "datasheet_note": "PA-5450 modular DC NGFW; threat-prot puluhan Gbps; segmentasi DC."
+      "datasheet_note": "PA-5550 current PA-5500-series 3RU high-throughput NGFW; successor refresh for the PA-5450."
     },
     {
       "id": "checkpoint-quantum-spark-1800",
