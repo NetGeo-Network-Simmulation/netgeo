@@ -334,6 +334,133 @@
       "datasheet_note": "CCR2116-12G-4S+: 12 switched GbE data ports plus 1 CPU-connected GbE management port, 4 SFP+, RJ45 console, USB 3 and one internal M.2 slot; dual AC PSU slots (MikroTik product page, brochure and manual, V inventory; axis and panel mapping are visual observations, not V)."
     },
     {
+      "id": "mikrotik-hex-rb750gr3",
+      "display_name": "MikroTik hEX RB750Gr3",
+      "vendor": "MikroTik",
+      "vendor_options": [
+        "MikroTik"
+      ],
+      "kind": "router",
+      "subcategory": "soho-router",
+      "tags": [
+        "router",
+        "mikrotik",
+        "hex",
+        "rb750gr3",
+        "desktop",
+        "5x-gbe"
+      ],
+      "icon": {
+        "name": "router-edge",
+        "emoji": "🛼"
+      },
+      "nos": [
+        "routeros",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": false
+      },
+      "ports": [
+        {
+          "pattern": "ether{n}",
+          "count": 5,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "role": "data",
+          "note": "ether1 is the default WAN and accepts passive PoE-in at 8-30V."
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": 10,
+        "idle_max_w": 5,
+        "psu": "external adapter 24V 0.38A (9W)",
+        "feed": "DC 8-30V or passive PoE-in on ether1"
+      },
+      "physical": {
+        "ru": 1,
+        "form_factor": "desktop-or-wall-mount",
+        "width_mm": 113,
+        "depth_mm": 89,
+        "height_mm": 28,
+        "cooling": "passive",
+        "usb2_ports": 1,
+        "microsd_slots": 1,
+        "dc_jacks": 1,
+        "shelf_ru_convention": true
+      },
+      "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/RB750Gr3",
+          "note": "MikroTik publishes 113 x 89 x 28 mm without naming the axes."
+        },
+        "dimension_axis_mapping": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/product/RB750Gr3",
+          "note": "Visual observation, not V: official imagery shows 113 mm as width, 89 mm as depth and 28 mm as height."
+        },
+        "form_factor": {
+          "status": "V",
+          "source": "https://manual.mikrotik.com/hardware/hex/",
+          "note": "Desktop or wall installation; it has no rack ears. The one-RU value is only NetGeo shelf occupancy, not a vendor rack-height claim."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/RB750Gr3",
+          "note": "Five 10/100/1000 Ethernet ports; ether1 also accepts passive PoE-in."
+        },
+        "front_port_arrangement": {
+          "status": "UNVERIFIED",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/hEX_250130.pdf",
+          "note": "Visual observation, not V: official product imagery shows five Ethernet sockets on the cable-facing panel; exact pitch and offsets are proportional art cues."
+        },
+        "usb2": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/RB750Gr3",
+          "note": "One full-size USB 2.0 Type-A port; side placement is a visual observation, not V."
+        },
+        "microsd": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/RB750Gr3",
+          "note": "One microSD slot; side placement is a visual observation, not V."
+        },
+        "power": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/RB750Gr3",
+          "note": "DC jack and passive PoE-in accept 8-30V; maximum consumption is 10W or 5W without attachments."
+        },
+        "dc_jack_arrangement": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/product/RB750Gr3",
+          "note": "Visual observation, not V: official imagery places the DC jack left of the five Ethernet sockets."
+        },
+        "leds": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/product/RB750Gr3",
+          "note": "Visual observation, not V: top indicators are represented without claiming measured offsets or verified colors."
+        },
+        "controls": {
+          "status": "V",
+          "source": "https://manual.mikrotik.com/hardware/hex/",
+          "note": "Reset and configurable Mode buttons are present; exact positions are UNVERIFIED."
+        },
+        "cooling": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/RB750Gr3",
+          "note": "Passive cooling."
+        },
+        "brand_art": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/product/RB750Gr3",
+          "note": "The shipped GLB uses a neutral light case with no logo, copied color value, photo, texture or CAD."
+        }
+      },
+      "datasheet_note": "hEX RB750Gr3: five GbE ports, USB 2.0 Type-A, microSD, DC jack plus passive PoE-in and passive cooling (MikroTik product page, brochure and manual, V inventory; axis and panel mapping are visual observations, not V)."
+    },
+    {
       "id": "mikrotik-rb5009ug-s-in",
       "display_name": "MikroTik RB5009UG+S+IN",
       "vendor": "MikroTik",

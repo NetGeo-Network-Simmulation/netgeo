@@ -1161,6 +1161,12 @@ export function buildScene(opts: BuildOptions): BuiltScene {
           x, y: 0, w: 0.0134, h: 0.0085,
         });
         anchors.push({ x: 0.013, y: 0.0082, w: 0.0119, h: 0.0091 });
+      } else if (def.chassisAsset === 'chassis-mikrotik-hex-rb750gr3') {
+        // Logical order follows the routers pack: ether1..5. Positions mirror
+        // the Blender visual; USB and DC remain non-cableable visual sockets.
+        for (const x of [-0.027, -0.0135, 0, 0.0135, 0.027]) anchors.push({
+          x, y: -0.001, w: 0.012, h: 0.0085,
+        });
       } else if (def.chassisAsset === 'chassis-cisco-c9300-48p-nm8x') {
         for (const y of [0.0082, -0.0082]) {
           for (let col = 0; col < 24; col++) anchors.push({

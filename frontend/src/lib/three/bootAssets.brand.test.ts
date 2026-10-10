@@ -90,6 +90,16 @@ describe('optional device brand assets', () => {
     list.mockRestore();
     invalidatePackAssetRegistry();
   });
+  it('resolves the hEX GLB from the enabled routers pack on demand', async () => {
+    const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/routers/manifest.json'), 'utf8'));
+    const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
+    invalidatePackAssetRegistry();
+    await loadBrandAssets(['chassis-mikrotik-hex-rb750gr3'], nodeFetch);
+    expect(fetched).toContain(manifest.assets['chassis-mikrotik-hex-rb750gr3'].body);
+    expect(getVisualChassis('chassis-mikrotik-hex-rb750gr3')).toBeDefined();
+    list.mockRestore();
+    invalidatePackAssetRegistry();
+  });
   it('resolves the Huawei OLT GLB from the enabled pack manifest on demand', async () => {
     const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/olt/manifest.json'), 'utf8'));
     const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);

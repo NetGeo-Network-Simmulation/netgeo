@@ -49,6 +49,7 @@ beforeAll(async () => {
   await loadBrandAssets([
     'chassis-cisco-c9300-48p-nm8x', 'chassis-huawei-ma5800-x2',
     'chassis-huawei-s5735-l48t4s-a-v2', 'chassis-mikrotik-ccr2116-12g-4splus',
+    'chassis-mikrotik-hex-rb750gr3',
   ], nodeFetch);
 });
 
@@ -182,6 +183,22 @@ describe('draw-call budget (Sesi LOD tuning, 78-device dense scenario)', () => {
     try {
       expect(countDrawable(built.root.getObjectByName('chassis')!)).toBeLessThan(12);
       expect((built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh).count).toBe(18);
+    } finally { disposeScene(built); }
+  });
+
+  it('keeps the hEX desktop visual and five hit targets below twelve draw calls', () => {
+    const router: DeviceDef = {
+      id: 'hex', u: 1, h: 1, kind: 'switch', brand: 'MikroTik',
+      model: 'hEX RB750Gr3', accent: 0x73766f, chassis: 0xe4e5e0,
+      ports: 5, bodyWidthM: 0.113, bodyDepthM: 0.089, rackMounted: false,
+      chassisAsset: 'chassis-mikrotik-hex-rb750gr3',
+    };
+    const built = buildScene({
+      racks: [{ key: 'rack-a', enclosure: 'apc', devices: [router] }], links: [],
+    });
+    try {
+      expect(countDrawable(built.root.getObjectByName('chassis')!)).toBeLessThan(12);
+      expect((built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh).count).toBe(5);
     } finally { disposeScene(built); }
   });
 

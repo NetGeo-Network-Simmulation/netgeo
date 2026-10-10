@@ -25,6 +25,7 @@ beforeAll(async () => {
   'chassis-mikrotik-rb5009-k79', 'chassis-cisco-c9300-48p-nm8x',
   'chassis-huawei-ma5800-x2', 'chassis-huawei-s5735-l48t4s-a-v2',
   'chassis-mikrotik-ccr2116-12g-4splus',
+  'chassis-mikrotik-hex-rb750gr3',
 ], nodeFetch, new Set(['chassis-mikrotik-rb5009-k79']));
 });
 
@@ -141,6 +142,35 @@ describe('rack3d Blender chassis envelope', () => {
       expect(refs[0]!.y).toBeGreaterThan(refs[1]!.y);
       expect(refs[13]!.x).toBeLessThan(refs[12]!.x); // SFP+ field left of MGMT.
       expect((built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh).count).toBe(18);
+    } finally { disposeScene(built); }
+  });
+
+  it('keeps hEX on a shelf without rack ears and anchors all five ports', () => {
+    const pack = {
+      id: 'routers:mikrotik-hex-rb750gr3', name: 'MikroTik hEX RB750Gr3',
+      category: 'router', description: '', builtin: true, vendor: 'MikroTik',
+      ports: [{ count: 5, type: 'eth' }],
+      physical: { ru: 1, form_factor: 'desktop-or-wall-mount' },
+    } satisfies CatalogEntry;
+    const resolved = resolveDeviceType('routeros', 'router', [], pack);
+    expect(resolved.rackMounted).toBe(false);
+    expect(resolved.chassisMm).toEqual({ widthMm: 113, depthMm: 89 });
+    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-mikrotik-hex-rb750gr3');
+
+    const built = build({
+      ...base, id: 'hex', model: 'hEX RB750Gr3', rackMounted: false,
+      chassisAsset: 'chassis-mikrotik-hex-rb750gr3',
+      bodyWidthM: 0.113, bodyDepthM: 0.089, ports: 5,
+    });
+    try {
+      const chassis = built.root.getObjectByName('chassis')!;
+      const size = new THREE.Box3().setFromObject(chassis).getSize(new THREE.Vector3());
+      expect(size.x).toBeCloseTo(0.113, 3);
+      expect(size.y).toBeCloseTo(0.028, 3);
+      expect(size.z).toBeCloseTo(0.089, 3);
+      expect(built.root.getObjectByName('rack-ear')).toBeFalsy();
+      expect(Object.keys(built.registry.devices.hex!.portRefs)).toHaveLength(5);
+      expect((built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh).count).toBe(5);
     } finally { disposeScene(built); }
   });
 

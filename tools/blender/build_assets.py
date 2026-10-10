@@ -941,6 +941,72 @@ def build_mikrotik_ccr2116_12g_4splus():
         render_device_preview('ccr2116-rear.png', 0.62)
 
 
+def build_mikrotik_hex_rb750gr3():
+    """MikroTik hEX RB750Gr3 desktop router from primary vendor evidence.
+
+    MikroTik publishes 113 x 89 x 28 mm without axis labels. Official product
+    imagery and the vendor brochure make the W/D/H mapping and cable-facing
+    panel a visual observation, not V: a shallow white desktop case with five
+    Ethernet ports, the DC jack at their left, top indicators and side USB.
+    Inventory is V from:
+      https://mikrotik.com/product/RB750Gr3
+      https://cdn.mikrotik.com/web-assets/product_files/hEX_250130.pdf
+      https://manual.mikrotik.com/hardware/hex/
+
+    Port pitch, offsets, case bevels, LED positions and colours are
+    proportional cues. No vendor logo, image, CAD or texture is copied.
+    """
+    clear_scene()
+    w, d, h = 0.113, 0.089, 0.028
+    f0 = -d / 2
+    case = (0.78, 0.79, 0.76)
+    panel = (0.17, 0.18, 0.18)
+    nickel = (0.38, 0.40, 0.41)
+    shadow = (0.004, 0.005, 0.006)
+
+    # Exact verified envelope. A neutral case replaces all vendor artwork.
+    painted_box('hex-shell', (w, d, h), (0, 0, 0),
+                'hex-neutral-case', case, 0.05)
+    painted_box('hex-front-panel', (w - 0.010, 0.0012, h - 0.007),
+                (0, f0 + 0.0006, -0.001), 'hex-panel', panel, 0.10)
+
+    def front_socket(name, x, width=0.0140, height=0.0105):
+        painted_box(f'{name}-bezel', (width, 0.0010, height),
+                    (x, f0 + 0.0005, -0.001), 'hex-nickel', nickel, 0.52)
+        painted_box(f'{name}-mouth', (width - 0.0020, 0.0008, height - 0.0020),
+                    (x, f0 + 0.0004, -0.001), 'hex-shadow', shadow)
+
+    # Official product/brochure imagery shows the five RJ45 sockets on the
+    # cable-facing panel. Exact pitch and offsets are visual, not measured.
+    for index, x in enumerate((-0.027, -0.0135, 0, 0.0135, 0.027), 1):
+        front_socket(f'ether-{index}', x)
+    painted_cylinder('dc-jack-rim', 0.0046, 0.0012,
+                     (-0.046, f0 + 0.0006, -0.001), 'hex-nickel', nickel, 0.52)
+    painted_cylinder('dc-jack-mouth', 0.0028, 0.0008,
+                     (-0.046, f0 + 0.0004, -0.001), 'hex-shadow', shadow)
+
+    # The product page verifies one USB-A port and microSD slot; their side
+    # placement and exact offsets are visual observations from official images.
+    painted_box('usb2-type-a-bezel', (0.0012, 0.0140, 0.0080),
+                (w / 2 - 0.0006, 0.010, -0.001), 'hex-nickel', nickel, 0.52)
+    painted_box('usb2-type-a-mouth', (0.0008, 0.0118, 0.0058),
+                (w / 2 - 0.0004, 0.010, -0.001), 'hex-shadow', shadow)
+    painted_box('microsd-slot', (0.0008, 0.0130, 0.0018),
+                (-w / 2 + 0.0004, 0.012, -0.004), 'hex-shadow', shadow)
+
+    # Product imagery exposes PWR/USR plus one indicator per Ethernet port.
+    # Names/positions/colors are visual observations, not V specification.
+    for index, x in enumerate((-0.040, -0.032, -0.020, -0.010, 0, 0.010, 0.020)):
+        painted_box(f'led-{index}', (0.0023, 0.0023, 0.0006),
+                    (x, -0.029, h / 2 - 0.0003), 'hex-led', (0.34, 0.56, 0.38))
+
+    compact_scene_by_material('hex')
+    export_visual_glb('brands/mikrotik/hex-rb750gr3.glb')
+    if '--preview-hex' in sys.argv:
+        render_device_preview('hex-front.png', -0.27)
+        render_device_preview('hex-rear.png', 0.27)
+
+
 def build_cisco_c9300_48p_nm8x():
     """Catalyst C9300-48P + C9300-NM-8X, authored from primary specs.
 
@@ -1207,6 +1273,7 @@ if __name__ == '__main__':
     build_huawei_ma5800_x2()
     build_huawei_s5735_l48t4s_a_v2()
     build_mikrotik_ccr2116_12g_4splus()
+    build_mikrotik_hex_rb750gr3()
     build_rj11_cage()
     build_cabinet_outdoor()
     build_monopole()

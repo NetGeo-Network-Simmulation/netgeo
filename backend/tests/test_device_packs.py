@@ -31,7 +31,7 @@ def _isolate_user_pack_state(monkeypatch, tmp_path):
 # just needs to stay in sync so the parametrized test below is meaningful).
 _REAL_PACKS = {
     "olt": 12,
-    "routers": 14,
+    "routers": 15,
     "switches": 17,
     "firewalls": 11,
     "onu": 11,

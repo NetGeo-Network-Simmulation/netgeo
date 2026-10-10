@@ -218,6 +218,37 @@ export const DEVICE_TYPES: DeviceType[] = [
   },
 
   // ── MikroTik CRS317-1G-16S+RM ──────────────────────────────────────────────
+  // MikroTik hEX RB750Gr3
+  {
+    slug: 'mikrotik-hex-rb750gr3',
+    manufacturer: 'MikroTik',
+    model: 'hEX RB750Gr3',
+    nos: undefined,
+    // One shelf slot in NetGeo, not a vendor RU claim. Never add rack ears.
+    uHeight: 1,
+    rackMounted: false,
+    // Numeric triple is V; W/D/H mapping is an official-image observation,
+    // explicitly not V because MikroTik does not label the axes.
+    chassisMm: { widthMm: 113, depthMm: 89 },
+    front: {
+      // Official imagery shows five cable-facing RJ45 ports. Exact pitch and
+      // offsets are proportional; USB and DC are non-network visual sockets.
+      portZones: [
+        { ports: [{ type: 'rj45', count: 5 }], rows: 1, align: 'fill' },
+      ],
+      // Labels, placement and colors are visual observations, not V facts.
+      leds: [
+        { label: 'PWR', color: 'green', position: 'above' },
+        { label: 'USR', color: 'green', position: 'above' },
+        ...Array.from({ length: 5 }, (_, index) => ({
+          label: String(index + 1), color: 'green' as const, position: 'above' as const,
+        })),
+      ],
+    },
+    rear: { blocks: [] },
+    brand: { accent: '#73766F', chassis: '#E4E5E0', label: 'MikroTik', badge: 'stripe' },
+  },
+
   {
     slug: 'mikrotik-crs317-1g-16splus-rm',
     manufacturer: 'MikroTik',
