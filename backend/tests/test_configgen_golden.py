@@ -76,6 +76,8 @@ def test_every_template_and_nos_has_a_target_row():
         assert t["oracle"] in {"batfish", "vtysh", "birdp", "none"}, key
         assert t["comment"] in {"!", "#"}, key
         assert isinstance(t["doc_urls"], list), key
+        if key != "forgeos":  # native intent echo has no vendor release
+            assert t["release_notes"].startswith("https://"), key
 
 
 @pytest.mark.parametrize("vendor", sorted(CASES))

@@ -1,4 +1,6 @@
-# PROVISIONAL targets — confirm with Surya
+# Target registry. Policy (Surya, 2026-10-10): track each vendor's LATEST release, not LTS.
+# Versions read from primary vendor pages on 2026-10-10. Rows still marked `# PROVISIONAL`
+# could not be fully verified from a primary source; the reason sits on the row.
 #
 # Target registry for config-gen: one row per `nos` key of configgen._TEMPLATE_MAP
 # (12 keys, 12 templates; ios/iosxr/nxos each have their own cisco_*.j2 since Slice 1.3).
@@ -6,6 +8,7 @@
 #   vendor    display name used in the `target:` header of every rendered config
 #   version   default target version (override per request via `version`)
 #   comment   this dialect's line-comment leader, used for the header
+#   release_notes  vendor page (release notes / release list / download page) the version was read from
 #   doc_urls  primary vendor documentation for the dialect. Only URLs cited in
 #             research/nos-vendor-fidelity-plan-2026-10-10.md; `[]` + TODO = none
 #             cited yet. Never invent a URL.
@@ -15,26 +18,30 @@
 targets:
   ios:
     vendor: Cisco IOS-XE
-    version: "17.12"
+    version: "26.2.1"  # Cisco series page: 26.2.1 released 2026-08-31 (17.18.x is the older train)
+    release_notes: https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-26/products-release-notes-list.html
     comment: "!"
     doc_urls:
       - https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/m_ospf-i1.html
     oracle: batfish
   iosxr:
     vendor: Cisco IOS-XR
-    version: "7.11"
+    version: "26.3.1"  # XRv 9000 release-notes list: 26.3.1 dated 2026-09-11
+    release_notes: https://www.cisco.com/c/en/us/support/routers/ios-xrv-9000-router/products-release-notes-list.html
     comment: "!"
     doc_urls: []  # TODO: no IOS-XR primary doc cited in the plan
     oracle: batfish
   nxos:
     vendor: Cisco NX-OS
-    version: "10.4"
+    version: "10.6(4)M"  # Nexus 9000 release-notes list: 10.6(4)M dated 2026-08-17 (10.6(3s)F of 08-23 is a special build)
+    release_notes: https://www.cisco.com/c/en/us/support/switches/nexus-9000-series-switches/products-release-notes-list.html
     comment: "!"
     doc_urls: []  # TODO: no NX-OS primary doc cited in the plan
     oracle: batfish
   junos:
     vendor: Juniper Junos
-    version: "23.4"
+    version: "26.2R1"  # PROVISIONAL: juniper.net page for 26.2R1 exists but its body is JS-rendered and the release index 404s, so "newest" is not proven
+    release_notes: https://www.juniper.net/documentation/rne/us/en/release-notes/Junos%20OS/26.2R1
     comment: "#"
     doc_urls:  # plan cites the 13.1 pages; re-check against 23.4
       - https://juniper.net/documentation/en_US/junos13.1/topics/reference/configuration-statement/vrf-import-edit-routing-instances-vp.html
@@ -42,13 +49,15 @@ targets:
     oracle: batfish
   eos:
     vendor: Arista EOS
-    version: "4.32"
+    version: "4.36.2F"  # arista.com EOS user manual is titled 4.36.2F; release notes are login-gated
+    release_notes: https://www.arista.com/en/um-eos
     comment: "!"
     doc_urls: []  # TODO: no EOS primary doc cited in the plan
     oracle: batfish
   routeros:
     vendor: MikroTik RouterOS
-    version: "7.24.5"
+    version: "7.24.5"  # forum: 7.24.5 [stable] 2026-09-29 (7.25rc1 is testing, 7.23.8 is long-term)
+    release_notes: https://forum.mikrotik.com/t/7-24-5-stable-is-released/273494
     comment: "#"
     doc_urls:
       - https://manual.mikrotik.com/docs/cli-reference/routing/ospf/interface-template
@@ -60,32 +69,40 @@ targets:
     oracle: none  # Batfish has no RouterOS parser
   vrp:
     vendor: Huawei VRP
-    version: V800R022
+    version: V800R025C10SPC500  # PROVISIONAL: support.huawei.com is JS-rendered, version seen only in search-index titles (NetEngine 8000 V800R025C10SPC500 guide, 2026-07-07); a V800R026 mention is unresolved
+    release_notes: https://support.huawei.com/enterprise/en/routers/ne40e-pid-15837
     comment: "#"
-    doc_urls: []  # TODO: Huawei primary docs not reachable; Surya to collect manually
+    doc_urls:  # syntax cross-checks, facts only
+      - https://support.huawei.com/enterprise/en/doc/EDOC1100332364/e667a19a/example-for-configuring-basic-ospf-functions
+      - https://support.huawei.com/enterprise/en/doc/EDOC1100125833/bcd36635/ipv4-static-route-configuration
+      - https://support.huawei.com/enterprise/en/doc/EDOC1100335695/4189dec8/bgp-mpls-ip-vpn-configuration
     oracle: none  # Batfish has no VRP parser
   sros:
     vendor: Nokia SR OS
-    version: "24.10"
+    version: "26.7.R1"  # Nokia release-info page: SR OS 26.7.R1, 2026-07-09
+    release_notes: https://documentation.nokia.com/sr/26-7/7750-sr/html/product/release-info.html
     comment: "#"
     doc_urls: []  # TODO: no Nokia primary doc cited in the plan
     oracle: batfish
   vyos:
     vendor: VyOS
-    version: "1.4"
+    version: "1.5.1"  # VyOS blog 2026-09-07: 1.5.1 (circinus); rolling has no version number
+    release_notes: https://blog.vyos.io/vyos-1.5.1-lts-released-security-fixes-bgp-enhancements-and-automated-upgrades
     comment: "#"
     doc_urls:
       - https://docs.vyos.io/
     oracle: batfish
   frr:
     vendor: FRR
-    version: "10.7"  # matches the emulated image quay.io/frrouting/frr:10.7.0
+    version: "10.7.1"  # GitHub release frr-10.7.1 (marked Latest); the emulated image is still frr:10.7.0
+    release_notes: https://github.com/FRRouting/frr/releases/tag/frr-10.7.1
     comment: "!"
     doc_urls: []  # TODO: no FRR doc URL cited in the plan
     oracle: vtysh
   bird:
     vendor: BIRD
-    version: "3.1"
+    version: "3.3.3"  # bird.nic.cz download page: 3.3.3 released 2026-10-02 (2.x branch: 2.19.3)
+    release_notes: https://bird.nic.cz/en/download/
     comment: "#"
     doc_urls: []  # TODO: no BIRD doc URL cited in the plan
     oracle: birdp

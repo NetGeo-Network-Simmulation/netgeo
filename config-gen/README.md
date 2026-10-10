@@ -112,8 +112,9 @@ satu file `.j2` baru di folder ini (punya `network-engineer`) — lihat §4 untu
 
 ## 1b. Registri target (`targets.yaml`) dan golden
 
-> **PROVISIONAL** — versi di bawah belum dikonfirmasi Surya (berkas diberi header
-> `# PROVISIONAL targets — confirm with Surya`).
+> Kebijakan Surya (2026-10-10): lacak rilis TERBARU tiap vendor, bukan LTS. Versi dibaca dari
+> halaman primer vendor; baris yang masih bertanda `# PROVISIONAL` belum terverifikasi penuh
+> (alasannya ada di baris itu).
 
 `targets.yaml` memetakan tiap kunci `nos` di `_TEMPLATE_MAP` ke satu target:
 
@@ -121,13 +122,14 @@ satu file `.j2` baru di folder ini (punya `network-engineer`) — lihat §4 untu
 |---|---|
 | `vendor` | nama tampilan, dipakai di header `target:` |
 | `version` | versi default; dapat ditimpa per request lewat `GenerateConfigRequest.version` / `render(..., version=)` |
+| `release_notes` | halaman vendor (release notes / daftar rilis) tempat `version` dibaca |
 | `comment` | pembuka komentar dialek (`!` atau `#`) untuk header |
 | `doc_urls` | dokumentasi primer vendor; hanya URL yang tercantum di rencana fidelitas, `[]` + `TODO` bila belum ada. Jangan mengarang URL |
 | `oracle` | cara validasi: `batfish` (belum terpasang, Slice 1.2), `vtysh` (FRR, ada), `birdp` (BIRD, ada), `none` |
 
 Setiap keluaran `configgen.render()` diawali satu baris `<komentar> target: <vendor> <versi>`
-(mis. `! target: FRR 10.7`). `frr.j2` memakai versi yang sama untuk `frr version`. Versi
-divalidasi (`[A-Za-z0-9._-]{1,32}`) karena masuk ke baris config. Berkas ini dikemas ke bundel
+(mis. `! target: FRR 10.7.1`). `frr.j2` memakai versi yang sama untuk `frr version`. Versi
+divalidasi (`[A-Za-z0-9._()-]{1,32}`) karena masuk ke baris config. Berkas ini dikemas ke bundel
 native (`packaging/netgeo.spec`, `packaging/linux/build-in-container.sh`).
 
 Golden: `backend/tests/golden/<nos>/<kasus>.cfg` membekukan keluaran SAAT INI dari intent di

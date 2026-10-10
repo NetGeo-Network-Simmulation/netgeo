@@ -64,7 +64,7 @@ def targets() -> dict[str, dict]:
 
 # The version lands in a comment line and in ``frr version``: no whitespace or
 # newlines, or a request could smuggle extra config lines.
-_VERSION_RE = re.compile(r"[A-Za-z0-9._-]{1,32}")
+_VERSION_RE = re.compile(r"[A-Za-z0-9._()-]{1,32}")
 
 
 def _cidr_to_mask(cidr: str) -> str:
