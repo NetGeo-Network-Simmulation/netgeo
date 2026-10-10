@@ -308,6 +308,38 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#2F5E9E', chassis: '#777A7C', label: 'Supermicro', badge: 'corner' },
   },
 
+  // Gigabyte R263-S30-AAH2
+  {
+    slug: 'gigabyte-r263-s30-aah2',
+    manufacturer: 'Gigabyte',
+    model: 'R263-S30-AAH2',
+    uHeight: 2,
+    chassisMm: { widthMm: 438, depthMm: 710 },
+    isFullDepth: true,
+    front: {
+      portZones: [
+        { ports: [{ type: 'drive-lff', count: 12 }], rows: 2, align: 'fill', order: 'column-major' },
+        { ports: [{ type: 'usb', count: 2 }], rows: 2, align: 'right', widthFraction: 0.06 },
+      ],
+      leds: [
+        { label: 'PWR', color: 'green', position: 'left' },
+        { label: 'ID', color: 'blue', position: 'left' },
+        { label: 'HDD', color: 'green', position: 'left' },
+        { label: 'SYS', color: 'amber', position: 'left' },
+        { label: 'LAN1', color: 'green', position: 'left' },
+        { label: 'LAN2', color: 'green', position: 'left' },
+      ],
+      isServerBezel: true,
+    },
+    rear: {
+      blocks: [
+        { type: 'psu-slot', count: 2 },
+        { type: 'port-zone', portZone: { ports: [{ type: 'mgmt-rj45', count: 1 }, { type: 'rj45', count: 1 }], rows: 1, align: 'left' } },
+      ],
+    },
+    brand: { accent: '#2C8C9E', chassis: '#707476', label: 'Gigabyte', badge: 'corner' },
+  },
+
   {
     slug: 'mikrotik-crs317-1g-16splus-rm',
     manufacturer: 'MikroTik',

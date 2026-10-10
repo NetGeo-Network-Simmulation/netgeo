@@ -32,6 +32,7 @@ beforeAll(async () => {
   'chassis-mikrotik-hex-rb750gr3',
   'chassis-forcepoint-n60l',
   'chassis-supermicro-sys-111c-nr',
+  'chassis-gigabyte-r263-s30-aah2',
 ], nodeFetch, new Set(['chassis-mikrotik-rb5009-k79']));
 });
 
@@ -225,6 +226,28 @@ describe('rack3d Blender chassis envelope', () => {
       expect(size.y).toBeCloseTo(0.043, 3);
       expect(size.z).toBeCloseTo(0.597, 3);
       expect(Object.keys(built.registry.devices.sys111!.portRefs)).toHaveLength(1);
+    } finally { disposeScene(built); }
+  });
+
+  it('loads R263-S30-AAH2 at its exact 2U envelope and preserves LAN then MLAN ordinals', () => {
+    const pack = {
+      id: 'servers:gigabyte-r263-s30-aah2', name: 'Gigabyte R263-S30-AAH2',
+      category: 'server', description: '', builtin: true, vendor: 'Gigabyte',
+      ports: [{ count: 1, type: 'eth' }, { count: 1, type: 'eth' }, { count: 4, type: 'usb' }, { count: 1, type: 'mini-dp' }],
+      physical: { ru: 2, form_factor: '2U-rackmount' },
+    } satisfies CatalogEntry;
+    const resolved = resolveDeviceType('forgeos', 'server', [], pack);
+    expect(resolved.chassisMm).toEqual({ widthMm: 438, depthMm: 710 });
+    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-gigabyte-r263-s30-aah2');
+
+    const built = build({
+      ...base, id: 'r263', h: 2, kind: 'server', brand: 'Gigabyte', model: 'R263-S30-AAH2',
+      chassisAsset: 'chassis-gigabyte-r263-s30-aah2', bodyWidthM: 0.438, bodyDepthM: 0.710, ports: 2,
+    });
+    try {
+      const refs = built.registry.devices.r263!.portRefs;
+      expect(Object.keys(refs)).toHaveLength(2);
+      expect(refs[0]!.x).toBeGreaterThan(refs[1]!.x);
     } finally { disposeScene(built); }
   });
 

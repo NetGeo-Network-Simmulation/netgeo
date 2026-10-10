@@ -37,6 +37,7 @@ export type ChassisFamily =
   | 'chassis-mikrotik-hex-rb750gr3'
   | 'chassis-forcepoint-n60l'
   | 'chassis-supermicro-sys-111c-nr'
+  | 'chassis-gigabyte-r263-s30-aah2'
   | 'chassis-cisco-c9300-48p-nm8x'
   | 'chassis-huawei-ma5800-x2'
   | 'chassis-huawei-s5735-l48t4s-a-v2'
@@ -107,6 +108,7 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'mikrotik-hex-rb750gr3': 'chassis-mikrotik-hex-rb750gr3',
   'forcepoint-n60l': 'chassis-forcepoint-n60l',
   'supermicro-sys-111c-nr': 'chassis-supermicro-sys-111c-nr',
+  'gigabyte-r263-s30-aah2': 'chassis-gigabyte-r263-s30-aah2',
   'cisco-c9300-48p-access': 'chassis-cisco-c9300-48p-nm8x',
   'cisco-c9300-48p': 'chassis-cisco-c9300-48p-nm8x',
   'huawei-ma5800-x2': 'chassis-huawei-ma5800-x2',
@@ -208,6 +210,7 @@ export function loadBrandAssets(
           || fam === 'chassis-mikrotik-hex-rb750gr3'
           || fam === 'chassis-forcepoint-n60l'
           || fam === 'chassis-supermicro-sys-111c-nr'
+          || fam === 'chassis-gigabyte-r263-s30-aah2'
           || fam === 'chassis-cisco-c9300-48p-nm8x'
           || fam === 'chassis-huawei-ma5800-x2'
           || fam === 'chassis-huawei-s5735-l48t4s-a-v2') {

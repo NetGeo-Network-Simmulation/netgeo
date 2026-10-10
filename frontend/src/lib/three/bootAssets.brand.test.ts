@@ -120,6 +120,16 @@ describe('optional device brand assets', () => {
     list.mockRestore();
     invalidatePackAssetRegistry();
   });
+  it('resolves the Gigabyte R263-S30-AAH2 GLB from the enabled servers pack on demand', async () => {
+    const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/servers/manifest.json'), 'utf8'));
+    const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
+    invalidatePackAssetRegistry();
+    await loadBrandAssets(['chassis-gigabyte-r263-s30-aah2'], nodeFetch);
+    expect(fetched).toContain(manifest.assets['chassis-gigabyte-r263-s30-aah2'].body);
+    expect(getVisualChassis('chassis-gigabyte-r263-s30-aah2')).toBeDefined();
+    list.mockRestore();
+    invalidatePackAssetRegistry();
+  });
   it('resolves the Huawei OLT GLB from the enabled pack manifest on demand', async () => {
     const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/olt/manifest.json'), 'utf8'));
     const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);

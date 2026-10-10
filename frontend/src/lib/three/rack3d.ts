@@ -1179,6 +1179,11 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         // Only the dedicated BMC LAN is a fixed network interface; AIOM data
         // ports depend on optional modules and are intentionally not invented.
         anchors.push({ x: 0.018, y: 0.008, w: 0.012, h: 0.009 });
+      } else if (def.chassisAsset === 'chassis-gigabyte-r263-s30-aah2') {
+        // Pack order is fixed LAN then management LAN; the manual's rear strip
+        // places MLAN left of LAN, so ordinal zero deliberately starts right.
+        anchors.push({ x: 0.068, y: -0.030, w: 0.012, h: 0.009 });
+        anchors.push({ x: 0.052, y: -0.030, w: 0.012, h: 0.009 });
       } else if (def.chassisAsset === 'chassis-cisco-c9300-48p-nm8x') {
         for (const y of [0.0082, -0.0082]) {
           for (let col = 0; col < 24; col++) anchors.push({
