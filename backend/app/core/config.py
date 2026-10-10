@@ -66,6 +66,13 @@ class Settings(BaseSettings):
     MAX_EMUL_NODES_PER_PROJECT: int = 10
     EMUL_RAM_BUDGET_MB: int = 1536
 
+    # Interactive FRR console (PTY). One session per node; an idle or overlong
+    # session is closed so a forgotten browser tab cannot pin a vtysh forever.
+    # The buffer caps one read/one input chunk (output is not queued beyond it).
+    EMUL_PTY_IDLE_TIMEOUT_S: int = 300
+    EMUL_PTY_MAX_SECONDS: int = 3600
+    EMUL_PTY_MAX_BUFFER_BYTES: int = 65536
+
     # Security headers
     ENABLE_HSTS: bool = False
 

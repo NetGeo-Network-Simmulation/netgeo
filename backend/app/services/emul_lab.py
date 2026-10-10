@@ -21,6 +21,7 @@ from engine.emulation.podman_adaptor import (
     QuotaExceeded,
     socket_reachable,
 )
+from engine.emulation.pty_exec import PtySession
 from engine.model import InterfaceModel, LinkModel
 from engine.netstack.device import Device
 
@@ -67,6 +68,7 @@ class EmulLabManager:
         self._lease_fd: int | None = None
         self._lease_pid: int | None = None
         self._captures: dict[str, CaptureSession] = {}
+        self._ptys: dict[tuple[str, str], PtySession] = {}
 
     def _holds_lease(self) -> bool:
         return self._lease_fd is not None and self._lease_pid == os.getpid()
@@ -182,6 +184,9 @@ class EmulLabManager:
         return len(containers)
 
     async def _destroy(self, project_id: str) -> None:
+        for (pid, _), pty in list(self._ptys.items()):
+            if pid == project_id:
+                pty.close()
         for capture_id, session in list(self._captures.items()):
             if session.project_id == project_id:
                 await self.cancel_capture(project_id, capture_id)
@@ -373,23 +378,48 @@ class EmulLabManager:
 
     async def push_config(self, topo: Topology, node_id: str, content: str, fmt: str) -> dict:
         async with self._lock(topo.project.id):
-            if topo.project.mode != "pure-emul" or not any(
-                n.id == node_id and n.mode == NodeMode.emul and str(n.nos) == "frr"
-                for n in topo.nodes
-            ):
+            if not self._is_frr_target(topo, node_id):
                 raise SimulationError("configuration target must be an FRR node in a pure-emul project")
             adaptor = await self._get(topo)
             return await adaptor.push_config(node_id, content, fmt)
 
+    @staticmethod
+    def _is_frr_target(topo: Topology, node_id: str) -> bool:
+        return topo.project.mode == "pure-emul" and any(
+            n.id == node_id and n.mode == NodeMode.emul and str(n.nos) == "frr" for n in topo.nodes
+        )
+
     async def command(self, topo: Topology, node_id: str, command: str) -> str:
         async with self._lock(topo.project.id):
-            if topo.project.mode != "pure-emul" or not any(
-                n.id == node_id and n.mode == NodeMode.emul and str(n.nos) == "frr"
-                for n in topo.nodes
-            ):
+            if not self._is_frr_target(topo, node_id):
                 raise SimulationError("console target must be an FRR node in a pure-emul project")
             adaptor = await self._get(topo)
             return await adaptor.command(node_id, command)
+
+    def pty_supported(self, topo: Topology, node_id: str) -> bool:
+        """Advertised in the console banner; False means command-per-request only."""
+        return self._is_frr_target(topo, node_id) and socket_reachable()
+
+    async def open_pty(self, topo: Topology, node_id: str, cols: int = 80, rows: int = 24) -> PtySession:
+        """Open the node's one interactive session. Holds the project lock only to
+        open it, never for the session's lifetime. Ends with the lab (``_destroy``)."""
+        pid = topo.project.id
+        async with self._lock(pid):
+            if not self._is_frr_target(topo, node_id):
+                raise SimulationError("console target must be an FRR node in a pure-emul project")
+            adaptor = await self._get(topo)  # first: a rebuild closes a stale session
+            key = (pid, node_id)
+            if key in self._ptys:
+                raise Conflict("an interactive console is already open for this node")
+            exe = await adaptor.open_pty(node_id, cols, rows)
+            settings = get_settings()
+            session = PtySession(
+                exe, settings.EMUL_PTY_IDLE_TIMEOUT_S, settings.EMUL_PTY_MAX_SECONDS,
+                settings.EMUL_PTY_MAX_BUFFER_BYTES,
+                on_close=lambda s: self._ptys.pop(key, None) if self._ptys.get(key) is s else None,
+            )
+            self._ptys[key] = session
+            return session
 
 
 _manager = EmulLabManager()

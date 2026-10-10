@@ -3,7 +3,8 @@ the rootless Podman REST socket (``podman-py``).
 
 One Podman network per link uses explicit static IPs. FRR configuration and
 single-command console operations are scoped to labeled, leased containers.
-The legacy PTY ``attach_console`` hook remains unsupported.
+Interactive consoles use :meth:`open_pty` (raw Upgrade client, ``pty_exec``);
+the legacy ``attach_console`` hook remains unsupported.
 """
 from __future__ import annotations
 
@@ -29,6 +30,7 @@ from engine.emulation.adaptor import (
 )
 from engine.emulation.ip_alloc import link_subnet
 from engine.emulation.kinds import FRR_CAPTURE_IMAGE, KINDS
+from engine.emulation.pty_exec import PtyExec, unix_connector
 from engine.model import InterfaceModel, LinkModel
 from engine.netstack.device import Device
 
@@ -419,6 +421,14 @@ class PodmanAdaptor(EmulationAdaptor):
         if code:
             raise RuntimeError("FRR console command failed")
         return output
+
+    async def open_pty(self, node_id: str, cols: int = 80, rows: int = 24) -> PtyExec:
+        """Interactive ``vtysh`` on a real PTY, behind the same lease/ownership checks."""
+        def open_() -> PtyExec:
+            container = self._owned_container(node_id)
+            return PtyExec.open(container.id, ["vtysh"], cols, rows, unix_connector(SOCKET_PATH))
+
+        return await asyncio.to_thread(open_)
 
     async def wire_link(self, link: LinkModel, a: InterfaceModel, b: InterfaceModel) -> None:
         client = self._get_client()
