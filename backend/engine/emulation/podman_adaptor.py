@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import asyncio
 import io
-import ipaddress
 import logging
 import os
 import re
@@ -18,7 +17,6 @@ import socket as _socket
 import tarfile
 import time
 import uuid
-import zlib
 from collections import Counter, defaultdict
 from collections.abc import Callable
 
@@ -445,7 +443,10 @@ class PodmanAdaptor(EmulationAdaptor):
 
         return await asyncio.to_thread(open_)
 
-    async def wire_link(self, link: LinkModel, a: InterfaceModel, b: InterfaceModel) -> None:
+    async def wire_link(self, link: LinkModel, a: InterfaceModel, b: InterfaceModel,
+                        segment_addresses: dict[str, str] | None = None) -> None:
+        """``segment_addresses`` maps node id to the ``ip/prefix`` it takes in the shared
+        OVS segment this link joins (see ``ip_alloc.segment_plan``)."""
         client = self._get_client()
         cidr, gateway, ip_a, ip_b = link_subnet(link.id)
         network = client.networks.create(
@@ -463,6 +464,16 @@ class PodmanAdaptor(EmulationAdaptor):
         for container, node_id, address in ((container_a, a.node_id, ip_a), (container_b, b.node_id, ip_b)):
             if (container.labels or {}).get("netgeo.kind") == "ovs":
                 await asyncio.to_thread(self._ovs_add_port, node_id, address)
+            elif node_id in (segment_addresses or {}):
+                await asyncio.to_thread(self._add_segment_address, node_id, address, segment_addresses[node_id])
+
+    def _add_segment_address(self, node_id: str, link_address: str, cidr: str) -> None:
+        # Added beside the link /29 (podman needs that subnet per link network, and
+        # capture_interface finds the interface by it); the /29 stays, unused.
+        container = self._owned_container(node_id)
+        interface = self._interface_by_address(container, link_address)
+        if self._exec(container, ["ip", "addr", "add", cidr, "dev", interface])[0]:
+            raise RuntimeError("OVS segment address setup failed")
 
     def _ovs_add_port(self, node_id: str, address: str) -> None:
         container = self._owned_container(node_id, kind="ovs")
@@ -560,28 +571,6 @@ class PodmanAdaptor(EmulationAdaptor):
             return address
 
         return await asyncio.to_thread(read)
-
-    async def join_segment(self, node_id: str, own_link_id: str, peer_link_id: str) -> None:
-        """Make ``node_id`` on-link with the far end of an ovs-switched segment.
-
-        Each link is its own /29, so two nodes joined only through an ovs switch
-        share no subnet. Give this node a second address inside the peer's /29
-        on its own link interface; ``replace`` makes repeat pings idempotent.
-
-        ponytail: 3 spare host slots per /29, picked by node-id hash, so two
-        sources can collide on one peer subnet. A per-segment allocator if that bites.
-        """
-        def join() -> None:
-            interface = self.capture_interface(node_id, own_link_id)
-            net = ipaddress.ip_network(link_subnet(peer_link_id)[0])
-            spare = list(net.hosts())[3:]  # .1 gateway, .2/.3 the link's own endpoints
-            address = spare[zlib.crc32(node_id.encode()) % len(spare)]
-            code, _ = self._exec(self._owned_container(node_id),
-                                 ["ip", "addr", "replace", f"{address}/{net.prefixlen}", "dev", interface])
-            if code:
-                raise RuntimeError("switched-segment address setup failed")
-
-        await asyncio.to_thread(join)
 
     def capture_interface(self, node_id: str, link_id: str) -> str:
         """Resolve a stored link to the actual interface in its owned container."""

@@ -53,8 +53,8 @@ async def test_two_frr_nodes_ping_across_ovs_switch(client):
             "project_id": pid, "a_iface": router["interfaces"][0]["id"], "b_iface": sw["interfaces"][port]["id"]})
         assert link.status_code == 201, link.text
     try:
-        # The lab API gives r1 an on-link address in r2's /29; only L2
-        # forwarding through br0 can make this succeed.
+        # Both routers got an address in one shared segment subnet at wire
+        # time; only L2 forwarding through br0 can make this succeed.
         result = {}
         for _ in range(5):  # first frames can be lost while ARP and the MAC table settle
             resp = await client.post(f"/api/lab/{pid}/ping", json={"src": "r1", "dst": "r2", "count": 3})

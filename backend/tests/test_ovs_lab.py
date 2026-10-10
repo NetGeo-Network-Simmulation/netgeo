@@ -13,7 +13,7 @@ from app.exceptions.base import SimulationError
 from app.models import Nos
 from app.services.emul_lab import OVS_UNSUPPORTED, EmulLabManager, get_emul_lab_manager
 from app.store import get_repo
-from engine.emulation.ip_alloc import link_subnet
+from engine.emulation.ip_alloc import link_subnet, segment_plan
 from engine.emulation.kinds import KINDS
 from tests.test_emul_quota import FakeClient, FakeContainer, adaptor_with
 
@@ -130,7 +130,7 @@ async def test_pure_sim_ovs_switch_is_just_a_sim_switch(client):
 
 
 async def test_lab_with_two_frr_one_ovs_spawns_three_and_adds_both_ports(client, lab):
-    pid, r1, r2, sw, _l1, l2 = await _star(client)
+    pid, r1, r2, sw, _l1, _l2 = await _star(client)
     resp = await client.post(f"/api/lab/{pid}/ping", json={"src": "r1", "dst": "r2", "count": 2})
     assert resp.status_code == 200, resp.text
     assert resp.json()["path"] == "emulation" and resp.json()["received"] == 2
@@ -143,16 +143,46 @@ async def test_lab_with_two_frr_one_ovs_spawns_three_and_adds_both_ports(client,
         ["ovs-vsctl", "--timeout=10", "--may-exist", "add-port", "br0", "eth1"],
     ]
 
-    # r1 got an address inside r2's link /29, so the ping is on-link through br0
+    # Both FRR ends took an address in ONE shared subnet at wire time; the ping
+    # simply targets r2's segment address. Nothing is configured at ping time.
     r1_box, r2_box = (lab.store[f"netgeo-{n['id']}"] for n in (r1, r2))
-    added = [e for e in r1_box.execs if e[:3] == ["ip", "addr", "replace"]]
-    assert len(added) == 1
-    address, prefix = added[0][3].split("/")
-    assert prefix == "29" and ipaddress.ip_address(address) in ipaddress.ip_network(link_subnet(l2["id"])[0])
+    seg = {n["id"]: _segment_cidrs(lab, n["id"]) for n in (r1, r2)}
+    (a1,), (a2,) = seg[r1["id"]], seg[r2["id"]]
+    assert a1.network == a2.network and a1.network.prefixlen == 30 and a1 != a2
+    assert not any(e[:3] == ["ip", "addr", "replace"] for e in r1_box.execs + r2_box.execs)
     ping = next(e for e in r1_box.execs if e[0] == "ping")
-    r2_address = r2_box.attrs["NetworkSettings"]["Networks"][f"netgeo-link-{l2['id']}"]["IPAddress"]
-    assert ping[-1] == r2_address != address
+    assert ping[-1] == str(a2.ip)
     assert not any(e[0] == "ovs-vsctl" for e in r1_box.execs + r2_box.execs)  # FRR nodes untouched
+
+
+def _segment_cidrs(lab, node_id):
+    """Segment addresses wired onto a node, in wire order."""
+    box = lab.store[f"netgeo-{node_id}"]
+    return [ipaddress.ip_interface(e[3]) for e in box.execs if e[:3] == ["ip", "addr", "add"]]
+
+
+async def test_three_frr_on_one_switch_get_unique_ordered_addresses(client, lab):
+    pid = (await client.post("/api/projects", json={"name": "OvsThree"})).json()["id"]
+    sw = await _node(client, pid, "sw", "switch", "ovs", ports=("p1", "p2", "p3"))
+    routers = [await _node(client, pid, f"r{i}", "router", "frr") for i in range(3)]
+    links = [await _link(client, pid, r["interfaces"][0]["id"], sw["interfaces"][i]["id"])
+             for i, r in enumerate(routers)]
+    resp = await client.post(f"/api/lab/{pid}/ping", json={"src": "r0", "dst": "r2", "count": 1})
+    assert resp.status_code == 200, resp.text
+
+    addrs = {r["id"]: _segment_cidrs(lab, r["id"]) for r in routers}
+    assert all(len(v) == 1 for v in addrs.values())
+    ips = [v[0] for v in addrs.values()]
+    assert len({i.ip for i in ips}) == 3 and len({i.network for i in ips}) == 1
+    assert ips[0].network.prefixlen == 29  # 3 members: smallest block with 3 hosts
+    # hosts are handed out in (node id, link id) order, starting at .1
+    order = sorted((r["id"], link["id"]) for r, link in zip(routers, links, strict=True))
+    by_node = {r["id"]: addrs[r["id"]][0].ip for r in routers}
+    assert [by_node[n] for n, _ in order] == sorted(by_node.values())
+    assert min(by_node.values()) == ips[0].network.network_address + 1
+    # and the same lab plans identically again
+    topo = await get_repo().topology(pid)
+    assert EmulLabManager._segment_plan(topo) == EmulLabManager._segment_plan(topo)
 
 
 async def test_ping_endpoint_must_be_frr(client, lab):
@@ -169,18 +199,25 @@ async def test_ping_without_switched_path_still_rejected(client, lab):
     assert resp.status_code == 422 and "multi-hop" in resp.text
 
 
-async def test_ping_through_two_chained_ovs(client, lab):
+async def test_two_switch_chain_is_one_segment(client, lab):
     pid = (await client.post("/api/projects", json={"name": "OvsChain"})).json()["id"]
     r1 = await _node(client, pid, "r1", "router", "frr")
     r2 = await _node(client, pid, "r2", "router", "frr")
-    s1 = await _node(client, pid, "s1", "switch", "ovs", ports=("p1", "p2"))
+    r3 = await _node(client, pid, "r3", "router", "frr")
+    s1 = await _node(client, pid, "s1", "switch", "ovs", ports=("p1", "p2", "p3"))
     s2 = await _node(client, pid, "s2", "switch", "ovs", ports=("p1", "p2"))
     await _link(client, pid, r1["interfaces"][0]["id"], s1["interfaces"][0]["id"])
+    await _link(client, pid, r3["interfaces"][0]["id"], s1["interfaces"][2]["id"])
     await _link(client, pid, s1["interfaces"][1]["id"], s2["interfaces"][0]["id"])
     await _link(client, pid, s2["interfaces"][1]["id"], r2["interfaces"][0]["id"])
     resp = await client.post(f"/api/lab/{pid}/ping", json={"src": "r1", "dst": "r2", "count": 1})
     assert resp.status_code == 200, resp.text
-    assert len(lab.store) == 4
+    assert len(lab.store) == 5
+    ips = [_segment_cidrs(lab, r["id"])[0] for r in (r1, r2, r3)]
+    assert len({i.network for i in ips}) == 1 and len({i.ip for i in ips}) == 3  # one subnet, no clash
+    assert ips[0].network.prefixlen == 29  # 3 members -> smallest block with 3 hosts
+    ping = next(e for e in lab.store[f"netgeo-{r1['id']}"].execs if e[0] == "ping")
+    assert ping[-1] == str(ips[1].ip)
 
 
 async def test_ovs_node_must_be_kind_switch(client, lab):
@@ -208,3 +245,32 @@ async def test_console_and_capture_on_ovs_are_clear_4xx(client, lab):
             await call
     assert not manager.pty_supported(topo, sw["id"])
     assert not lab.store  # refused without building a lab
+
+
+# --- pure plan: determinism and collision freedom ----------------------------
+def test_segment_plan_is_order_independent_and_collision_free():
+    links = [("l1", "r1", "s1"), ("l2", "r2", "s1"), ("l3", "s1", "s2"), ("l4", "r3", "s2"),
+             ("l5", "r4", "s3"), ("l6", "r5", "s3"), ("l7", "r1", "r6"),  # s3: its own segment; l7 direct
+             ("l8", "r7", "s4")]
+    plan = segment_plan({"s1", "s2", "s3", "s4"}, links)
+    assert plan == segment_plan(["s4", "s3", "s2", "s1"], list(reversed(links)))
+    assert set(plan) == {("r1", "l1"), ("r2", "l2"), ("r3", "l4"), ("r4", "l5"), ("r5", "l6"), ("r7", "l8")}
+    ips = {k: ipaddress.ip_interface(v) for k, v in plan.items()}
+    assert len({i.ip for i in ips.values()}) == len(ips)  # no duplicate address anywhere
+    assert ips[("r1", "l1")].network == ips[("r2", "l2")].network == ips[("r3", "l4")].network  # s1+s2 chain
+    assert ips[("r4", "l5")].network == ips[("r5", "l6")].network != ips[("r1", "l1")].network
+    nets = sorted({i.network for i in ips.values()})
+    assert all(not a.overlaps(b) for a in nets for b in nets if a != b)  # segments never overlap
+    assert not any(n.overlaps(ipaddress.ip_network(link_subnet("l7")[0])) for n in nets)  # nor the /29 pool
+    # members take hosts in (node id, link id) order from .1
+    assert [str(ips[k].ip) for k in sorted(k for k in ips if ips[k].network == ips[("r1", "l1")].network)] == [
+        str(ips[("r1", "l1")].network.network_address + h) for h in (1, 2, 3)]
+
+
+def test_segment_plan_sizes_blocks_and_rejects_exhaustion():
+    members = [(f"l{i}", f"r{i:02}", "s") for i in range(5)]
+    plan = segment_plan(["s"], members)
+    assert {ipaddress.ip_interface(v).network.prefixlen for v in plan.values()} == {29}  # 5 hosts -> /29
+    assert segment_plan(["s"], []) == {}
+    with pytest.raises(ValueError, match="too many"):
+        segment_plan(["s"], [(f"l{i}", f"r{i}", "s") for i in range(70000)])
