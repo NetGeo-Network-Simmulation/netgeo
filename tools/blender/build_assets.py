@@ -1254,6 +1254,75 @@ def build_gigabyte_r263_s30_aah2():
         render_device_preview('gigabyte-r263-rear-ports.png', 0.88, 0.55)
 
 
+def build_ruijie_rg_nbr6215_e():
+    """Ruijie Reyee RG-NBR6215-E 1U security router from primary guides.
+
+    V: 440 x 200 x 43.6 mm; front LED/reset/console/USB, eight copper ports,
+    SFP+/SFP; rear AC/switch/SATA/blanks/ground:
+      https://eo-sgp-cos.ruijie.com/Document/pdf/2024/1/17/Ruijie%20Reyee%20RG-NBR-E%20Series%20Routers%20Hardware%20Installation%20and%20Reference%20Guide%20V1.2.pdf
+    Copper interface name-to-position mapping and exact offsets are
+    UNVERIFIED. No logo, text, CAD, photo or texture.
+    """
+    clear_scene()
+    w, d, h = 0.440, 0.200, 0.0436
+    f0, r0 = -d / 2, d / 2
+    steel, panel = (0.36, 0.38, 0.39), (0.075, 0.080, 0.085)
+    nickel, shadow = (0.38, 0.40, 0.41), (0.004, 0.005, 0.006)
+    green, orange = (0.20, 0.68, 0.30), (0.92, 0.38, 0.06)
+
+    painted_box('nbr6215-shell', (w, d - 0.006, h), (0, 0, 0), 'nbr6215-steel', steel, 0.46)
+    painted_box('nbr6215-front-panel', (w, 0.002, h), (0, f0 + 0.002, 0), 'nbr6215-panel', panel, 0.22)
+    painted_box('nbr6215-rear-panel', (w, 0.002, h), (0, r0 - 0.002, 0), 'nbr6215-panel', panel, 0.22)
+    ear_w = (0.4826 - w) / 2
+    for sign, side in ((-1, 'left'), (1, 'right')):
+        painted_box(f'nbr6215-{side}-ear', (ear_w, 0.003, h),
+                    (sign * (w / 2 + ear_w / 2), f0 + 0.0015, 0),
+                    'nbr6215-steel', steel, 0.46)
+
+    for index, z in enumerate((0.010, 0, -0.010)):
+        painted_box(f'nbr6215-status-led-{index}', (0.0026, 0.0006, 0.0026),
+                    (-0.204, f0 + 0.0003, z), 'nbr6215-green', green)
+    painted_cylinder('nbr6215-reset', 0.0016, 0.0010,
+                     (-0.188, f0 + 0.0005, 0), 'nbr6215-shadow', shadow)
+
+    def socket(name, x, z, width=0.012, height=0.009):
+        painted_box(f'{name}-bezel', (width, 0.0010, height),
+                    (x, f0 + 0.0009, z), 'nbr6215-nickel', nickel, 0.52)
+        painted_box(f'{name}-mouth', (width - 0.002, 0.0008, height - 0.002),
+                    (x, f0 + 0.0004, z), 'nbr6215-shadow', shadow)
+
+    socket('nbr6215-console', -0.170, 0)
+    for index, z in enumerate((0.007, -0.007)):
+        socket(f'nbr6215-usb-{index}', -0.150, z, 0.014, 0.008)
+    rj45_xs = [-0.115 + index * 0.029 for index in range(8)]
+    for index, x in enumerate(rj45_xs):
+        socket(f'nbr6215-copper-{index}', x, -0.003)
+        painted_box(f'nbr6215-link-{index}', (0.0023, 0.0006, 0.0023),
+                    (x - 0.002, f0 + 0.0003, 0.012), 'nbr6215-green', green)
+        painted_box(f'nbr6215-speed-{index}', (0.0023, 0.0006, 0.0023),
+                    (x + 0.002, f0 + 0.0003, 0.012), 'nbr6215-orange', orange)
+    socket('nbr6215-sfpplus', 0.130, -0.003, 0.014, 0.0085)
+    socket('nbr6215-sfp', 0.149, -0.003, 0.014, 0.0085)
+
+    painted_box('nbr6215-rear-ac', (0.028, 0.0025, 0.020),
+                (-0.195, r0 - 0.00175, 0), 'nbr6215-shadow', shadow)
+    painted_box('nbr6215-rear-rocker', (0.015, 0.0020, 0.018),
+                (-0.165, r0 - 0.001, 0), 'nbr6215-button', (0.16, 0.17, 0.18), 0.25)
+    painted_box('nbr6215-sata-slot', (0.090, 0.0020, 0.030),
+                (-0.090, r0 - 0.001, 0), 'nbr6215-slot', (0.20, 0.21, 0.22), 0.35)
+    for index, x in enumerate((0.015, 0.095)):
+        painted_box(f'nbr6215-rear-blank-{index}', (0.070, 0.0020, 0.030),
+                    (x, r0 - 0.001, 0), 'nbr6215-steel', steel, 0.46)
+    painted_cylinder('nbr6215-ground', 0.0035, 0.0025,
+                     (0.207, r0 - 0.00125, 0), 'nbr6215-nickel', nickel, 0.52)
+
+    compact_scene_by_material('nbr6215')
+    export_visual_glb('brands/ruijie/rg-nbr6215-e.glb')
+    if '--preview-ruijie-nbr6215' in sys.argv:
+        render_device_preview('ruijie-nbr6215-front-ports.png', -0.55, 0.54)
+        render_device_preview('ruijie-nbr6215-rear-ports.png', 0.55, 0.54)
+
+
 def build_cisco_c9300_48p_nm8x():
     """Catalyst C9300-48P + C9300-NM-8X, authored from primary specs.
 
@@ -1524,6 +1593,7 @@ if __name__ == '__main__':
     build_forcepoint_n60l()
     build_supermicro_sys_111c_nr()
     build_gigabyte_r263_s30_aah2()
+    build_ruijie_rg_nbr6215_e()
     build_rj11_cage()
     build_cabinet_outdoor()
     build_monopole()

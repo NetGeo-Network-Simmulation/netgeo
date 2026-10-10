@@ -33,6 +33,7 @@ beforeAll(async () => {
   'chassis-forcepoint-n60l',
   'chassis-supermicro-sys-111c-nr',
   'chassis-gigabyte-r263-s30-aah2',
+  'chassis-ruijie-rg-nbr6215-e',
 ], nodeFetch, new Set(['chassis-mikrotik-rb5009-k79']));
 });
 
@@ -248,6 +249,28 @@ describe('rack3d Blender chassis envelope', () => {
       const refs = built.registry.devices.r263!.portRefs;
       expect(Object.keys(refs)).toHaveLength(2);
       expect(refs[0]!.x).toBeGreaterThan(refs[1]!.x);
+    } finally { disposeScene(built); }
+  });
+
+  it('loads RG-NBR6215-E and anchors all eight copper plus two optical interfaces', () => {
+    const pack = {
+      id: 'routers:ruijie-rg-nbr6215-e', name: 'Ruijie Reyee RG-NBR6215-E',
+      category: 'router', description: '', builtin: true, vendor: 'Ruijie',
+      ports: [{ count: 1, type: 'eth' }, { count: 1, type: 'eth' }, { count: 6, type: 'eth' }, { count: 1, type: 'sfp' }, { count: 1, type: 'sfp' }],
+      physical: { ru: 1, form_factor: '1U-rackmount' },
+    } satisfies CatalogEntry;
+    const resolved = resolveDeviceType('forgeos', 'router', [], pack);
+    expect(resolved.chassisMm).toEqual({ widthMm: 440, depthMm: 200 });
+    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-ruijie-rg-nbr6215-e');
+
+    const built = build({
+      ...base, id: 'nbr6215', brand: 'Ruijie', model: 'RG-NBR6215-E',
+      chassisAsset: 'chassis-ruijie-rg-nbr6215-e', bodyWidthM: 0.440, bodyDepthM: 0.200, ports: 10,
+    });
+    try {
+      const refs = built.registry.devices.nbr6215!.portRefs;
+      expect(Object.keys(refs)).toHaveLength(10);
+      expect(refs[8]!.x).toBeGreaterThan(refs[9]!.x);
     } finally { disposeScene(built); }
   });
 

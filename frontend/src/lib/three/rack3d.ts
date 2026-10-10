@@ -1184,6 +1184,15 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         // places MLAN left of LAN, so ordinal zero deliberately starts right.
         anchors.push({ x: 0.068, y: -0.030, w: 0.012, h: 0.009 });
         anchors.push({ x: 0.052, y: -0.030, w: 0.012, h: 0.009 });
+      } else if (def.chassisAsset === 'chassis-ruijie-rg-nbr6215-e') {
+        // The exact copper name-to-socket mapping is UNVERIFIED; keep the
+        // logical WAN/LAN/switchable sequence in a stable left-to-right walk.
+        for (let index = 0; index < 8; index++) anchors.push({
+          x: -0.115 + index * 0.029, y: -0.003, w: 0.012, h: 0.009,
+        });
+        // Pack order is 1G SFP then 10G SFP+, opposite the physical left-right order.
+        anchors.push({ x: 0.149, y: -0.003, w: 0.014, h: 0.0085 });
+        anchors.push({ x: 0.130, y: -0.003, w: 0.014, h: 0.0085 });
       } else if (def.chassisAsset === 'chassis-cisco-c9300-48p-nm8x') {
         for (const y of [0.0082, -0.0082]) {
           for (let col = 0; col < 24; col++) anchors.push({

@@ -1,0 +1,41 @@
+{
+  "$schema": "netgeo.device.v2",
+  "category": "routers",
+  "devices": [
+    {
+      "id": "ruijie-rg-nbr6215-e",
+      "display_name": "Ruijie Reyee RG-NBR6215-E",
+      "vendor": "Ruijie",
+      "vendor_options": ["Ruijie"],
+      "kind": "router",
+      "subcategory": "branch-router-security",
+      "tags": ["router", "security-router", "reyee", "cloud-managed", "ruijie", "1u"],
+      "icon": {"name": "router-edge", "emoji": "🌐"},
+      "nos": ["rgos", "forgeos"],
+      "default_mode": "sim",
+      "emulation": {"available": false, "image": null, "ram_mb": null},
+      "ports": [
+        {"pattern": "wan0", "count": 1, "type": "eth", "speed_mbps": 1000, "role": "wan"},
+        {"pattern": "lan0", "count": 1, "type": "eth", "speed_mbps": 1000, "role": "lan"},
+        {"pattern": "ge{n}", "count": 6, "type": "eth", "speed_mbps": 1000, "role": "lan-wan-switchable"},
+        {"pattern": "sfp0", "count": 1, "type": "sfp", "speed_mbps": 1000, "role": "wan-or-lan"},
+        {"pattern": "sfpplus0", "count": 1, "type": "sfp", "speed_mbps": 10000, "role": "uplink"}
+      ],
+      "power": {"typical_w": null, "max_w": 25, "psu": "single internal AC", "feed": "AC 100-240V 50/60Hz"},
+      "physical": {"ru": 1, "form_factor": "1U-rackmount", "width_mm": 440, "depth_mm": 200, "height_mm": 43.6, "hdd_bay": "optional 1TB SATA, not hot-swappable", "fans_present": true},
+      "field_provenance": {
+        "dimensions": {"status": "V", "source": "https://eo-sgp-cos.ruijie.com/Document/pdf/2024/9/19/RG-NBR6000%20Series%20Router%20Datasheet-20240919.pdf", "note": "The source mislabels its numeric order; 440 x 43.6 x 200 mm resolves to W x H x D, excluding foot pads."},
+        "rack_units": {"status": "V", "source": "https://eo-sgp-cos.ruijie.com/Document/pdf/2024/1/17/Ruijie%20Reyee%20RG-NBR-E%20Series%20Routers%20Hardware%20Installation%20and%20Reference%20Guide%20V1.2.pdf", "note": "Rack-mounted 43.6 mm chassis with two brackets in the box."},
+        "port_inventory": {"status": "V", "source": "https://eo-sgp-cos.ruijie.com/Document/pdf/2024/9/19/RG-NBR6000%20Series%20Router%20Datasheet-20240919.pdf", "note": "Eight 1GbE copper ports, one 1G SFP and one 10G SFP+."},
+        "panel_arrangement": {"status": "V", "source": "https://eo-sgp-cos.ruijie.com/Document/pdf/2024/1/17/Ruijie%20Reyee%20RG-NBR-E%20Series%20Routers%20Hardware%20Installation%20and%20Reference%20Guide%20V1.2.pdf", "note": "Figures 1-5 and 1-6 verify the front zone and rear AC/SATA/blank/ground order."},
+        "copper_name_mapping": {"status": "UNVERIFIED", "source": "https://eo-sgp-cos.ruijie.com/Document/pdf/2024/1/17/Ruijie%20Reyee%20RG-NBR-E%20Series%20Routers%20Hardware%20Installation%20and%20Reference%20Guide%20V1.2.pdf", "note": "The raster labels are too small to map WAN0/LAN0/switchable names to exact left-to-right sockets."},
+        "leds": {"status": "V", "source": "https://eo-sgp-cos.ruijie.com/Document/pdf/2024/1/17/Ruijie%20Reyee%20RG-NBR-E%20Series%20Routers%20Hardware%20Installation%20and%20Reference%20Guide%20V1.2.pdf", "note": "PWR, SYS, SATA and per-port link/speed names, colours and behaviour."},
+        "cooling": {"status": "V", "source": "https://eo-sgp-cos.ruijie.com/Document/pdf/2024/1/17/Ruijie%20Reyee%20RG-NBR-E%20Series%20Routers%20Hardware%20Installation%20and%20Reference%20Guide%20V1.2.pdf", "note": "A fan is stated, but count and position are UNVERIFIED; no grille is modelled."},
+        "power": {"status": "V", "source": "https://eo-sgp-cos.ruijie.com/Document/pdf/2024/1/17/Ruijie%20Reyee%20RG-NBR-E%20Series%20Routers%20Hardware%20Installation%20and%20Reference%20Guide%20V1.2.pdf", "note": "Internal 100-240 V AC supply and less than 25 W consumption."},
+        "exact_offsets": {"status": "UNVERIFIED", "source": "https://eo-sgp-cos.ruijie.com/Document/pdf/2024/1/17/Ruijie%20Reyee%20RG-NBR-E%20Series%20Routers%20Hardware%20Installation%20and%20Reference%20Guide%20V1.2.pdf", "note": "Connector pitch and small offsets are proportional visual cues."},
+        "brand_art": {"status": "UNVERIFIED", "source": "https://reyee.ruijie.com/en-global/products/reyee-router/nbr-series/nbr6215-e/", "note": "Neutral authored materials; no logo, copied artwork, photo, texture or CAD."}
+      },
+      "datasheet_note": "RG-NBR6215-E: 2.5 Gbps throughput, 1,500 clients, quad-core 1.2 GHz CPU, 2 GB RAM and 8 GB eMMC (Ruijie primary sources, V for stated fields)."
+    }
+  ]
+}

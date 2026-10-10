@@ -340,6 +340,29 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#2C8C9E', chassis: '#707476', label: 'Gigabyte', badge: 'corner' },
   },
 
+  // Ruijie Reyee RG-NBR6215-E
+  {
+    slug: 'ruijie-rg-nbr6215-e',
+    manufacturer: 'Ruijie',
+    model: 'RG-NBR6215-E',
+    uHeight: 1,
+    chassisMm: { widthMm: 440, depthMm: 200 },
+    front: {
+      portZones: [
+        { ports: [{ type: 'console-rj45', count: 1 }, { type: 'usb', count: 2 }], rows: 2, align: 'left', widthFraction: 0.13 },
+        { ports: [{ type: 'rj45', count: 8 }], rows: 1, align: 'fill' },
+        { ports: [{ type: 'sfp+', count: 1 }, { type: 'sfp', count: 1 }], rows: 1, align: 'right', widthFraction: 0.10 },
+      ],
+      leds: [
+        { label: 'SATA', color: 'green', position: 'left' },
+        { label: 'PWR', color: 'green', position: 'left' },
+        { label: 'SYS', color: 'green', position: 'left' },
+      ],
+    },
+    rear: { blocks: [{ type: 'iec-inlet' }, { type: 'ground-lug' }] },
+    brand: { accent: '#E24B2D', chassis: '#5C6062', label: 'Ruijie', badge: 'stripe' },
+  },
+
   {
     slug: 'mikrotik-crs317-1g-16splus-rm',
     manufacturer: 'MikroTik',
