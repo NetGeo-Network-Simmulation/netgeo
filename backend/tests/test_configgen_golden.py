@@ -37,16 +37,7 @@ CASES = {
 # audit (item 0, glued lines, is fixed: test_one_statement_per_line guards it).
 # Not asserted as correct: test_known_wrong_lines_still_frozen only checks the text
 # is still present, so fixing it forces removing the entry (next to the golden diff).
-_IOS = [
-    ("network 10.255.255.1/32 area 0", 1, "IOS wants network <ip> <wildcard> area"),
-    ("ip route 192.168.100.0/24 10.0.20.2", 2, "IOS wants <ip> <netmask>"),
-    ("vrf definition CUST-A", 3, "no address-family ipv4, no vrf forwarding on interface"),
-]
-_XR_NX = [*_IOS, ("router ospf 1", 4, "IOS template reused; XR/NX-OS use their own model")]
 KNOWN_WRONG: dict[str, list[tuple[str, int, str]]] = {
-    "ios": _IOS,
-    "iosxr": _XR_NX,
-    "nxos": _XR_NX,
     "junos": [
         ("vrf-import 65000:100", 5, "vrf-import takes a policy name, not an RT"),
         ("set protocols bgp group ext neighbor 10.255.255.2 peer-as 65000", 6, "group lacks type external/export policy"),
@@ -87,7 +78,7 @@ def _node(example: str, case: str) -> Node:
 def test_every_template_and_nos_has_a_target_row():
     assert set(configgen.targets()) == set(configgen._TEMPLATE_MAP) == set(CASES)
     on_disk = {p.name for p in configgen._TEMPLATE_DIR.glob("*.j2")}
-    assert {configgen._TEMPLATE_MAP[k] for k in configgen.targets()} == on_disk  # 10 templates
+    assert {configgen._TEMPLATE_MAP[k] for k in configgen.targets()} == on_disk  # 12 templates
     for key, t in configgen.targets().items():
         assert t["oracle"] in {"batfish", "vtysh", "birdp", "none"}, key
         assert t["comment"] in {"!", "#"}, key
@@ -172,3 +163,90 @@ def test_one_statement_per_line(vendor: str, example: str):
             assert len(rx.findall(line)) <= 1, f"{vendor}: two statements on one line: {line!r}"
     if vendor == "forgeos":
         assert isinstance(yaml.safe_load(out), dict), "forgeos output must be valid YAML"
+
+
+# --- Cisco dialects (Slice 1.3): CIDR must never reach IOS-XE network / ip route ---
+_CIDR_IN_IOS = re.compile(r"^\s*(?:network|ip route) \d+\.\d+\.\d+\.\d+/\d+", re.MULTILINE)
+
+
+def _rich_cisco_node(nos: str) -> Node:
+    """PE1 plus the intent branches the golden example leaves empty."""
+    node = _node(*_PE)
+    node.nos = nos
+    node.intent = {
+        **node.intent,
+        "bgp": {
+            **node.intent["bgp"],
+            "networks": ["172.16.4.9/24"],  # host bits set on purpose: must be masked
+            "neighbors": [
+                *node.intent["bgp"]["neighbors"],
+                {"ip": "10.0.12.2", "remote_as": 65001},
+            ],
+        },
+        "vrfs": [{**node.intent["vrfs"][0], "interfaces": ["GigabitEthernet0/1"]}],
+        "isis": {"net": "49.0001.0100.0000.0001.00", "interfaces": [{"name": "GigabitEthernet0/0", "circuit_type": "p2p"}]},
+        "fhrp": {"interface": "GigabitEthernet0/0", "group": 1, "vip": "10.0.12.254"},
+    }
+    return node
+
+
+def test_cisco_filters():
+    f = configgen._env().filters
+    assert f["cidr_to_wildcard"]("10.0.12.0/30") == "0.0.0.3"
+    assert f["cidr_to_wildcard"]("0.0.0.0/0") == "255.255.255.255"
+    assert f["cidr_to_wildcard"]("32") == "0.0.0.0"
+    assert f["net_addr"]("172.16.4.9/24") == "172.16.4.0"
+    assert f["area_id"](0) == "0.0.0.0" and f["area_id"](10) == "0.0.0.10" and f["area_id"]("0.0.0.5") == "0.0.0.5"
+
+
+@pytest.mark.parametrize("example", sorted(p.stem for p in _EXAMPLES.glob("*.yaml")))
+def test_iosxe_never_emits_cidr_in_network_or_route(example: str):
+    assert not _CIDR_IN_IOS.search(configgen.render(_node(example, "x"), "ios"))
+    assert not _CIDR_IN_IOS.search(configgen.render(_rich_cisco_node("ios"), "ios"))
+
+
+def test_iosxe_rich_intent():
+    out = configgen.render(_rich_cisco_node("ios"), "ios")
+    for line in (
+        " network 10.0.12.0 0.0.0.3 area 0",
+        "  network 172.16.4.0 mask 255.255.255.0",
+        "ip route 192.168.100.0 255.255.255.0 10.0.20.2",
+        " is-type level-2-only",  # IOS has no plain `level-2`
+        " address-family ipv4\n  route-target import 65000:100",
+    ):
+        assert line in out
+    assert "interface GigabitEthernet0/1\n vrf forwarding CUST-A\n no ip address" in out
+
+
+def test_iosxr_rich_intent():
+    out = configgen.render(_rich_cisco_node("iosxr"), "iosxr")
+    for line in (
+        "router ospf 1\n router-id 10.255.255.1\n area 0\n  interface Loopback0\n  !\n  interface GigabitEthernet0/0",
+        "  network 172.16.4.0/24",
+        "router static\n address-family ipv4 unicast\n  192.168.100.0/24 10.0.20.2",
+        "vrf CUST-A\n address-family ipv4 unicast\n  import route-target\n   65000:100",
+        " vrf CUST-A\n  rd 65000:100",
+        "interface GigabitEthernet0/1\n vrf CUST-A\n",
+        "  remote-as 65001\n  address-family ipv4 unicast\n   route-policy PASS in",
+        "route-policy PASS\n  pass\nend-policy",
+        " is-type level-2-only",
+        "router hsrp\n interface GigabitEthernet0/0\n  address-family ipv4\n   hsrp 1\n    address 10.0.12.254",
+    ):
+        assert line in out
+    assert "route-policy PASS" not in configgen.render(_node(*_PE), "iosxr")  # iBGP only: none needed
+
+
+def test_nxos_rich_intent():
+    out = configgen.render(_rich_cisco_node("nxos"), "nxos")
+    for line in (
+        "feature ospf\nfeature bgp\nfeature isis\nfeature hsrp\n",
+        "  ip router ospf 1 area 0.0.0.0",
+        "    network 172.16.4.0/24",
+        "ip route 192.168.100.0/24 10.0.20.2",
+        "vrf context CUST-A\n  rd 65000:100\n  address-family ipv4 unicast\n    route-target import 65000:100",
+        "interface GigabitEthernet0/1\n  vrf member CUST-A\n",
+        "interface GigabitEthernet0/0\n  ip router isis 1",
+        "  hsrp 1\n    ip 10.0.12.254",
+    ):
+        assert line in out
+    assert "bgp router-id" not in out  # NX-OS: `router-id`

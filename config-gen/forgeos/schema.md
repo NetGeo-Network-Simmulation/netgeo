@@ -91,7 +91,7 @@ bgp:
 
 ```yaml
 ospf:
-  process_id: int                # opsional, default 1 (hanya dipakai cisco_ios.j2/arista_eos.j2; junos/vyos/frr tidak punya konsep process-id terpisah)
+  process_id: int                # opsional, default 1 (hanya dipakai cisco_iosxe.j2/cisco_iosxr.j2/cisco_nxos.j2/arista_eos.j2; junos/vyos/frr tidak punya konsep process-id terpisah)
   router_id: "a.b.c.d"           # wajib
   networks:                      # opsional — daftar network+area
     - prefix: "a.b.c.d/nn"
@@ -129,7 +129,7 @@ isis:
       circuit_type: p2p|broadcast    # opsional, default broadcast
 ```
 
-> **Status implementasi (update 2026-06-24)**: dirender di `cisco_ios.j2`, `junos.j2`,
+> **Status implementasi (update 2026-06-24)**: dirender di `cisco_iosxe.j2/cisco_iosxr.j2/cisco_nxos.j2`, `junos.j2`,
 > `arista_eos.j2`, `vyos.j2`, `frr.j2`, `forgeos.j2`. **Tidak** dirender di
 > `mikrotik_routeros.j2` — disengaja, RouterOS tidak punya daemon IS-IS sama sekali (gap
 > vendor-capability, bukan gap template; lihat `../README.md` §3).
@@ -144,10 +144,11 @@ vrfs:
     rd: "asn:nn" | "ip:nn"        # wajib — Route Distinguisher
     import: ["asn:nn", ...]      # opsional — Route Target import list
     export: ["asn:nn", ...]      # opsional — Route Target export list
+    interfaces: ["nama", ...]    # opsional — interface yang masuk VRF (`vrf forwarding`/`vrf`/`vrf member`); tanpa ini interface tetap di global
 ```
 
 **Dipakai oleh**: semua 7 template (update 2026-06-24 — `arista_eos.j2`, `mikrotik_routeros.j2`,
-`vyos.j2`, `frr.j2`, `forgeos.j2` ditambahkan; sebelumnya hanya `cisco_ios.j2`/`junos.j2`). Lihat
+`vyos.j2`, `frr.j2`, `forgeos.j2` ditambahkan; sebelumnya hanya `cisco_iosxe.j2/cisco_iosxr.j2/cisco_nxos.j2`/`junos.j2`). Lihat
 `../README.md` §3 untuk detail sintaks per vendor (mis. EOS pakai `vrf instance` + per-VRF
 `router bgp ... vrf`, FRR pakai `vrf` stanza + per-VRF `router bgp ... vrf` yang butuh `bgp`
 intent terisi).
@@ -172,7 +173,7 @@ vlans:
 ```
 
 **Dipakai oleh**: `arista_eos.j2`, `mikrotik_routeros.j2` (`/interface vlan`), `vyos.j2`
-(`vif` sub-interface), `forgeos.j2` (ringkas). **Tidak** dirender di `cisco_ios.j2`/`junos.j2`
+(`vif` sub-interface), `forgeos.j2` (ringkas). **Tidak** dirender di `cisco_iosxe.j2/cisco_iosxr.j2/cisco_nxos.j2`/`junos.j2`
 (belum perlu kasus pakai L2VLAN murni di skenario yang ada) maupun `frr.j2` (VLAN adalah konsep
 Linux kernel/bridge, bukan sesuatu yang dikonfigurasi via `vtysh`/`frr.conf` — lihat
 `../README.md` §3).
@@ -202,7 +203,7 @@ evpn:
 (`set interfaces vxlan vxlan0 vni-to-vlan`), `frr.j2` (level BGP saja —
 `address-family l2vpn evpn` + `advertise-all-vni`; data-plane VXLAN tetap di Linux kernel/`ip
 link`, di luar `frr.conf`), `forgeos.j2` (render ringkas: jumlah VNI saja). **Tidak** dirender di
-`cisco_ios.j2`/`junos.j2` — EVPN asli NX-OS (`nv overlay`) dan Junos (`routing-instances ...
+`cisco_iosxe.j2/cisco_iosxr.j2/cisco_nxos.j2`/`junos.j2` — EVPN asli NX-OS (`nv overlay`) dan Junos (`routing-instances ...
 instance-type evpn`) punya model config yang signifikan berbeda dari baseline IOS classic/Junos
 `set` yang dipakai kedua template ini; menambahnya benar butuh varian template vendor terpisah,
 dicatat sbg roadmap Fase 3 (lihat `NEEDS.md`).
@@ -227,11 +228,11 @@ fhrp:
   group: int                      # wajib — group/VRID number
   vip: "a.b.c.d"                  # wajib — Virtual IP
   priority: int                   # opsional, default 100
-  preempt: true|false             # opsional, default true (hanya dipakai cisco_ios.j2)
+  preempt: true|false             # opsional, default true (hanya dipakai cisco_iosxe.j2/cisco_iosxr.j2/cisco_nxos.j2)
   local_ip: "a.b.c.d/nn"          # opsional — dipakai junos.j2 (Junos butuh IP lokal + vrrp-group dalam satu baris `set`)
 ```
 
-**Dipakai oleh**: `cisco_ios.j2` (gaya `standby`, lihat README catatan — secara teknis ini sintaks
+**Dipakai oleh**: `cisco_iosxe.j2/cisco_iosxr.j2/cisco_nxos.j2` (gaya `standby`, lihat README catatan — secara teknis ini sintaks
 HSRP meski field generik bernama `fhrp`; untuk VRRP murni di Cisco perlu varian `vrrp` command,
 dicatat sbg item lanjutan), `junos.j2` (vrrp-group asli), `mikrotik_routeros.j2` (`/interface
 vrrp` asli), `arista_eos.j2` (update 2026-06-24 — native `vrrp <grp> priority-level`/`vrrp <grp>
@@ -262,7 +263,7 @@ static_routes:
     next_hop: "a.b.c.d"           # wajib
 ```
 
-**Dipakai oleh**: `cisco_ios.j2`, `junos.j2`, `mikrotik_routeros.j2`, `vyos.j2`, `frr.j2`. Belum
+**Dipakai oleh**: `cisco_iosxe.j2/cisco_iosxr.j2/cisco_nxos.j2`, `junos.j2`, `mikrotik_routeros.j2`, `vyos.j2`, `frr.j2`. Belum
 dirender di `arista_eos.j2`, `forgeos.j2` (gap minor — static route jarang jadi fokus skenario
 EVPN/L3VPN yang sudah dipetakan ke kedua template ini, tapi tetap dicatat).
 

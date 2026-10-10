@@ -19,6 +19,7 @@ import difflib
 import re
 import sys
 from functools import lru_cache
+from ipaddress import ip_interface, ip_network
 from pathlib import Path
 
 import yaml
@@ -34,9 +35,9 @@ _TEMPLATE_DIR = _CONFIGGEN_DIR / "templates"
 
 # node.nos / requested vendor -> template filename
 _TEMPLATE_MAP: dict[str, str] = {
-    "ios": "cisco_ios.j2",
-    "iosxr": "cisco_ios.j2",
-    "nxos": "cisco_ios.j2",
+    "ios": "cisco_iosxe.j2",
+    "iosxr": "cisco_iosxr.j2",
+    "nxos": "cisco_nxos.j2",
     "junos": "junos.j2",
     "eos": "arista_eos.j2",
     "routeros": "mikrotik_routeros.j2",
@@ -75,6 +76,40 @@ def _cidr_to_mask(cidr: str) -> str:
     return ".".join(str((mask >> (8 * i)) & 0xFF) for i in (3, 2, 1, 0))
 
 
+def _cidr_to_wildcard(cidr: str) -> str:
+    """'10.0.12.0/30' or '30' -> Cisco wildcard '0.0.0.3' (inverted netmask)."""
+
+    return ".".join(str(255 - int(o)) for o in _cidr_to_mask(cidr).split("."))
+
+
+def _net_addr(cidr: str) -> str:
+    """'10.0.12.1/30' -> network address '10.0.12.0' (host bits cleared)."""
+
+    return str(ip_network(cidr, strict=False).network_address)
+
+
+def _area_id(area) -> str:
+    """OSPF area 0 -> '0.0.0.0' (NX-OS running-config form); dotted input is kept."""
+
+    return area if "." in str(area) else str(ip_interface(int(area)).ip)
+
+
+def _ospf_areas(networks, interfaces) -> list[tuple]:
+    """[(area, [interface names])] for dialects that enable OSPF per interface
+    (IOS-XR, NX-OS) instead of IOS's ``network`` statements. An interface joins
+    the first ``network`` whose prefix contains its first address."""
+
+    areas: dict = {}
+    taken: set[str] = set()
+    for net in networks or []:
+        prefix = ip_network(net["prefix"], strict=False)
+        for ifc in interfaces:
+            if ifc["name"] not in taken and ifc["ip"] and ip_interface(ifc["ip"][0]).ip in prefix:
+                taken.add(ifc["name"])
+                areas.setdefault(net["area"], []).append(ifc["name"])
+    return list(areas.items())
+
+
 def _ip_only(cidr: str) -> str:
     return cidr.split("/")[0]
 
@@ -98,6 +133,10 @@ def _env() -> SandboxedEnvironment:
         autoescape=False,
     )
     env.filters["cidr_to_mask"] = _cidr_to_mask
+    env.filters["cidr_to_wildcard"] = _cidr_to_wildcard
+    env.filters["net_addr"] = _net_addr
+    env.filters["area_id"] = _area_id
+    env.filters["ospf_areas"] = _ospf_areas
     env.filters["ip_only"] = _ip_only
     env.filters["prefixlen"] = _prefixlen
     return env

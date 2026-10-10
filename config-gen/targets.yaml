@@ -1,7 +1,7 @@
 # PROVISIONAL targets — confirm with Surya
 #
 # Target registry for config-gen: one row per `nos` key of configgen._TEMPLATE_MAP
-# (12 keys, 10 templates; ios/iosxr/nxos share cisco_ios.j2 until Slice 1.3).
+# (12 keys, 12 templates; ios/iosxr/nxos each have their own cisco_*.j2 since Slice 1.3).
 #
 #   vendor    display name used in the `target:` header of every rendered config
 #   version   default target version (override per request via `version`)
