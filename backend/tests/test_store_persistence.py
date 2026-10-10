@@ -7,6 +7,9 @@ from __future__ import annotations
 
 import json
 import os
+import sys
+
+import pytest
 
 from app.models import Node, Site
 from app.store.memory import MemoryRepository
@@ -147,6 +150,10 @@ async def test_node_mount_persists_across_restart(tmp_path):
     assert got_node.mount.height_agl_m == 9.0
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="Windows has no POSIX mode bits: os.chmod(0o600) only toggles read-only and st_mode reads back 0o666",
+)
 async def test_state_file_is_atomic_and_0600(tmp_path):
     state_file = tmp_path / "state.json"
     repo = MemoryRepository(state_path=state_file)

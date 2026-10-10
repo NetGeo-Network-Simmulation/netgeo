@@ -6,6 +6,7 @@ beberapa target NOS nyata melalui template Jinja2 di ``config-gen/templates/``.
 from __future__ import annotations
 
 import pytest
+
 from app.models import Interface, Node
 from app.services import configgen
 

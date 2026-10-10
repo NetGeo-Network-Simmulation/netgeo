@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import asyncio
 import os
-import subprocess
 import struct
+import subprocess
+import sys
 import threading
 import time
 from types import SimpleNamespace
@@ -14,11 +15,18 @@ import pytest
 
 from app.exceptions.base import Conflict, NotFound, SimulationError
 from app.models import Interface, Link, Node, Project, Topology
-from app.services.emul_lab import CaptureSession, EmulLabManager
-from app.services.emul_lab import get_emul_lab_manager
-from engine.emulation.podman_adaptor import PodmanAdaptor, socket_reachable
+from app.services.emul_lab import CaptureSession, EmulLabManager, get_emul_lab_manager
 from engine.emulation.kinds import FRR_CAPTURE_IMAGE
+from engine.emulation.podman_adaptor import PodmanAdaptor, socket_reachable
 from engine.netstack.device import Device
+
+needs_linux_capture = pytest.mark.skipif(
+    sys.platform != "linux", reason="EmulLabManager.start_capture rejects non-Linux hosts (rootless Podman is Linux-only)"
+)
+needs_fcntl_lease = pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="EmulLabManager.acquire_lease needs the POSIX fcntl lease and refuses to start on Windows by design (rootless Podman is Linux-only)",
+)
 
 
 def topology(project="capture-test", interface="a-if"):
@@ -49,6 +57,7 @@ async def test_capture_rejects_wrong_node_interface_project_and_duration(monkeyp
         await manager.capture_status(topology("other"), "unknown")
 
 
+@needs_linux_capture
 @pytest.mark.asyncio
 async def test_capture_missing_image_and_non_linux_are_unsupported(monkeypatch):
     manager = EmulLabManager()
@@ -65,6 +74,7 @@ async def test_capture_missing_image_and_non_linux_are_unsupported(monkeypatch):
         await manager.start_capture(topo, "a", "a-if")
 
 
+@needs_linux_capture
 @pytest.mark.asyncio
 async def test_capture_session_result_cancel_rebuild_and_stale_lease(monkeypatch):
     manager = EmulLabManager()
@@ -113,6 +123,7 @@ async def test_capture_session_result_cancel_rebuild_and_stale_lease(monkeypatch
     manager._lease_fd = None
 
 
+@needs_fcntl_lease
 @pytest.mark.asyncio
 @pytest.mark.parametrize("stop_fails", [False, True])
 async def test_shutdown_erases_active_session_even_when_signal_fails(stop_fails):
@@ -139,6 +150,7 @@ async def test_shutdown_erases_active_session_even_when_signal_fails(stop_fails)
     manager._lease_fd = None
 
 
+@needs_linux_capture
 @pytest.mark.asyncio
 async def test_timed_out_capture_keeps_node_occupied_until_worker_exits(monkeypatch):
     manager = EmulLabManager()
@@ -175,6 +187,7 @@ async def test_timed_out_capture_keeps_node_occupied_until_worker_exits(monkeypa
     manager._lease_fd = None
 
 
+@needs_linux_capture
 @pytest.mark.asyncio
 async def test_timed_out_stop_keeps_node_occupied_until_stop_exits(monkeypatch):
     manager = EmulLabManager()
@@ -363,11 +376,13 @@ async def test_real_rootless_capture_contains_icmp_and_cleans():
         assert "tcpdump" not in adaptor._exec(container, ["ps", "-o", "args"])[1]
     finally:
         await manager.shutdown_all()
-        assert not subprocess.run(
+        assert not (await asyncio.to_thread(
+            subprocess.run,
             ["podman", "ps", "-a", "--filter", "label=netgeo.managed=true", "--format", "{{.Names}}"],
             capture_output=True, text=True, check=True,
-        ).stdout.strip()
-        assert not subprocess.run(
+        )).stdout.strip()
+        assert not (await asyncio.to_thread(
+            subprocess.run,
             ["podman", "network", "ls", "--filter", "label=netgeo.managed=true", "--format", "{{.Name}}"],
             capture_output=True, text=True, check=True,
-        ).stdout.strip()
+        )).stdout.strip()

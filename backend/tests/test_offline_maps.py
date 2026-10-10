@@ -249,10 +249,12 @@ async def test_configured_path_that_does_not_exist_is_unavailable(client, tmp_pa
 def _mbtiles_bytes() -> bytes:
     """A minimal-but-valid MBTiles file, as raw bytes (for upload)."""
     import tempfile
+    from pathlib import Path
 
-    with tempfile.NamedTemporaryFile(suffix=".mbtiles") as f:
-        _make_mbtiles(f.name)
-        return open(f.name, "rb").read()
+    # TemporaryDirectory, not NamedTemporaryFile: Windows cannot reopen a still-open temp file by name.
+    with tempfile.TemporaryDirectory() as d:
+        _make_mbtiles(Path(d) / "t.mbtiles")
+        return (Path(d) / "t.mbtiles").read_bytes()
 
 
 async def test_upload_installs_and_status_reflects_it(client, tmp_path, monkeypatch):

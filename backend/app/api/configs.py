@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 from typing import Annotated
 
-from engine.emulation.podman_adaptor import PodmanSocketUnreachable
 from fastapi import APIRouter, Depends, Query
 
 from app.api.deps import repo, translate_not_found
@@ -15,6 +14,7 @@ from app.services import configgen
 from app.services.emul_lab import EmulationLeaseUnavailable, get_emul_lab_manager
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
+from engine.emulation.podman_adaptor import PodmanSocketUnreachable
 
 router = APIRouter(tags=["configs"])
 logger = logging.getLogger(__name__)

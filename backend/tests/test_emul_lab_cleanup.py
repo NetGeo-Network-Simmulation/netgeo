@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -11,12 +12,18 @@ import pytest
 from app.models import Interface, Link, Node, Project, Topology
 from app.services.emul_lab import EmulationLeaseUnavailable, EmulLabManager
 
+needs_fcntl_lease = pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="EmulLabManager.acquire_lease needs the POSIX fcntl lease and refuses to start on Windows by design (rootless Podman is Linux-only)",
+)
+
 
 @pytest.fixture(autouse=True)
 def _isolated_lease(monkeypatch, tmp_path):
     monkeypatch.setattr("app.services.emul_lab.LEASE_PATH", tmp_path / "netgeo-emulation.lock")
 
 
+@needs_fcntl_lease
 async def test_failed_wire_cleans_partial_network_and_nodes(monkeypatch):
     events = []
 
@@ -60,6 +67,7 @@ async def test_failed_wire_cleans_partial_network_and_nodes(monkeypatch):
     manager.release_lease()
 
 
+@needs_fcntl_lease
 async def test_storing_config_does_not_recreate_live_lab(monkeypatch):
     spawned = []
 
@@ -114,6 +122,7 @@ async def test_ping_uses_destination_observed_link_address(monkeypatch):
     }
 
 
+@needs_fcntl_lease
 async def test_shutdown_attempts_every_project_after_failure():
     events = []
 
@@ -138,6 +147,7 @@ async def test_shutdown_attempts_every_project_after_failure():
     assert "good" not in manager._labs
 
 
+@needs_fcntl_lease
 async def test_reconciler_only_touches_labeled_netgeo_resources(monkeypatch):
     events = []
     owned = {"netgeo.managed": "true", "netgeo.project": "p", "netgeo.lab": "lab"}
@@ -174,6 +184,7 @@ async def test_reconciler_only_touches_labeled_netgeo_resources(monkeypatch):
     await manager.shutdown_all()
 
 
+@needs_fcntl_lease
 async def test_second_manager_cannot_reconcile_or_spawn_until_lease_released(monkeypatch):
     calls = []
     monkeypatch.setattr("app.services.emul_lab.socket_reachable", lambda: True)
@@ -207,6 +218,7 @@ async def test_second_manager_cannot_reconcile_or_spawn_until_lease_released(mon
     second.release_lease()
 
 
+@needs_fcntl_lease
 def test_lease_excludes_a_second_process(tmp_path):
     owner = EmulLabManager()
     owner.acquire_lease()
@@ -229,7 +241,8 @@ import asyncio
 import builtins
 import os
 
-del os.getuid
+if hasattr(os, 'getuid'):
+    del os.getuid
 original_import = builtins.__import__
 def no_fcntl(name, *args, **kwargs):
     if name == "fcntl":
@@ -253,5 +266,6 @@ async def check():
 
 asyncio.run(check())
 """
-    result = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, check=False)
+    result = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, check=False,
+                            cwd=Path(__file__).resolve().parents[1])
     assert result.returncode == 0, result.stderr

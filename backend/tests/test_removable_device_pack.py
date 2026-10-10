@@ -10,11 +10,12 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
+from fastapi import HTTPException
+
 from app.api import device_types as dt
 from app.models import Node
 from app.services.device_pack_archive import install_archive
 from app.store.memory import MemoryRepository
-from fastapi import HTTPException
 
 
 def test_c9300_pack_build_install_lifecycle(tmp_path, monkeypatch):
@@ -286,7 +287,7 @@ def test_concurrent_pack_toggles_keep_every_override(tmp_path, monkeypatch):
     monkeypatch.setattr(dt, "_load_pack_overrides", slow_read)
     with ThreadPoolExecutor(max_workers=10) as pool:
         list(pool.map(lambda index: dt._set_pack_enabled(f"pack-{index}", True), range(20)))
-    data = json.loads((root / "enabled.json").read_text())
+    data = json.loads((root / "enabled.json").read_text(encoding="utf-8"))
     assert len(data["overrides"]) == 20
     assert all(data["overrides"].values())
     assert not list(root.glob(".enabled.json.*.tmp"))

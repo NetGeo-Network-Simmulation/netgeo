@@ -7,6 +7,7 @@ had to be invented. ``flow_key_v6`` uses the identical byte layout as
 from __future__ import annotations
 
 from ipaddress import IPv6Address, IPv6Network
+from pathlib import Path
 
 from engine.netstack.frames import (
     PROTO_ICMPV6,
@@ -116,13 +117,13 @@ for i in range(30):
     results.append(str(r.lookup6(pkt.dst, flow_key_v6(pkt)).next_hop))
 print(",".join(results))
 """
-    backend_dir = str(__file__).rsplit("/tests/", 1)[0]
+    backend_dir = str(Path(__file__).resolve().parents[1])
     script = script.format(backend_dir=backend_dir)
 
     def run(seed: str) -> str:
         out = subprocess.run(
             [sys.executable, "-c", script],
-            env={"PYTHONHASHSEED": seed, "PATH": os.environ.get("PATH", "")},
+            env={**os.environ, "PYTHONHASHSEED": seed},  # full env: Windows asyncio needs SYSTEMROOT
             capture_output=True, text=True, check=True, cwd=backend_dir,
         )
         return out.stdout.strip()

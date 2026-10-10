@@ -15,6 +15,7 @@ from __future__ import annotations
 from ipaddress import IPv4Address
 
 import pytest
+
 from engine.netstack import Network
 from engine.netstack.device import Host
 from engine.netstack.frames import (
