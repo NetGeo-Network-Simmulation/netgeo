@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import * as THREE from 'three';
-import { getBootGeometry, getVisualChassis, invalidatePackAssetRegistry, loadBootAssets, loadBrandAssets } from './bootAssets';
+import { chassisFamilyForDeviceSlug, getBootGeometry, getVisualChassis, invalidatePackAssetRegistry, loadBootAssets, loadBrandAssets } from './bootAssets';
 import { devicePacksApi, http } from '@/api/client';
 import { buildScene, disposeScene } from './rack3d';
 import { SWITCH_CONVERSIONS } from './switchConversions.fixture';
@@ -16,6 +16,24 @@ async function nodeFetch(url: string): Promise<ArrayBuffer> {
 }
 
 describe('optional device brand assets', () => {
+  it('loads all six passive rack visuals with verified rack envelopes', async () => {
+    const fixtures = [
+      ['passive:panduit-dp246x88tgy', 'chassis-panduit-dp246x88tgy', 0.4826, 0.0437],
+      ['passive:panduit-dp48688tgy', 'chassis-panduit-dp48688tgy', 0.4826, 0.0881],
+      ['passive:corning-cch-01u', 'chassis-corning-cch-01u', 0.4826, 0.04711],
+      ['passive:hubersuhner-lisa-1u-right', 'chassis-hubersuhner-lisa-1u-right', 0.4826, 0.0436],
+      ['passive:rittal-pdu-7955-255', 'chassis-rittal-pdu-7955-255', 0.4826, 0.044],
+      ['passive:panduit-wmpfse', 'chassis-panduit-wmpfse', 0.483, 0.044],
+    ] as const;
+    await loadBrandAssets(fixtures.map(([, family]) => family), nodeFetch);
+    for (const [slug, family, width, height] of fixtures) {
+      expect(chassisFamilyForDeviceSlug(slug)).toBe(family);
+      const visual = getVisualChassis(family)!;
+      const size = new THREE.Box3().setFromObject(visual).getSize(new THREE.Vector3());
+      expect(size.x).toBeCloseTo(width, 3);
+      expect(size.y).toBeCloseTo(height, 3);
+    }
+  });
   it('loads an arbitrary installed family lazily and falls back when disabled', async () => {
     const body = '/api/device-packs/sample/assets/body.glb';
     const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{

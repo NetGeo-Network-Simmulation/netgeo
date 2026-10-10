@@ -1,0 +1,380 @@
+{
+  "$schema": "netgeo.device.v2",
+  "category": "passive",
+  "devices": [
+    {
+      "id": "panduit-dp246x88tgy",
+      "display_name": "Panduit DP6A 24-port Cat 6A patch panel 1RU (DP246X88TGY)",
+      "vendor": "Panduit",
+      "kind": "patch",
+      "class": "patch-panel-copper",
+      "subcategory": "patch-panel",
+      "tags": [
+        "passive",
+        "patch-panel",
+        "copper",
+        "rack-mount",
+        "cat6a"
+      ],
+      "ports": [
+        {
+          "pattern": "port{n}",
+          "count": 24,
+          "type": "eth",
+          "connector": "rj45",
+          "category": "6A",
+          "shielded": false,
+          "role": "patch"
+        }
+      ],
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-19in-patch-panel",
+        "width_mm": 482.6,
+        "height_mm": 43.7
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.panduit.com/content/dam/panduit/en/products/media/6/46/846/9846/111489846.pdf",
+          "note": "Spec sheet lists DP246X88TGY as 24-port, 1 RU."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.panduit.com/content/dam/panduit/en/products/media/6/46/846/9846/111489846.pdf",
+          "note": "24 x RJ45 (DRJ6X88TGBL jacks), Cat 6A / Class EA, unshielded, punchdown; PoE up to 100 W per the spec sheet."
+        },
+        "width_mm": {
+          "status": "V",
+          "source": "https://www.panduit.com/content/dam/panduit/en/products/media/6/46/846/9846/111489846.pdf",
+          "note": "Drawing marks 19.0 in [482.6]; EIA 19 in or 23 in rack (23 in with optional bracket)."
+        },
+        "height_mm": {
+          "status": "V",
+          "source": "https://www.panduit.com/content/dam/panduit/en/products/media/6/46/846/9846/111489846.pdf",
+          "note": "Drawing marks 1.72 in [43.7]."
+        },
+        "depth_mm": {
+          "status": "UNVERIFIED",
+          "source": "https://www.panduit.com/content/dam/panduit/en/products/media/6/46/846/9846/111489846.pdf",
+          "note": "Flat variant appears to be 1.17 in [29.6] but the drawing axes are unlabelled. Read from the drawing text layout (axes unlabelled); width 19.0 in and height 1.72/3.47 in are unambiguous 1RU/2RU, depth is the remaining figure. Not stored; the angled variant is a different SKU (4.75 in)."
+        }
+      },
+      "datasheet_note": "DP246X88TGY: passive unshielded (UTP) punchdown panel, flat variant. No power, no SNMP."
+    },
+    {
+      "id": "panduit-dp48688tgy",
+      "display_name": "Panduit DP6 PLUS 48-port Cat 6 patch panel 2RU (DP48688TGY)",
+      "vendor": "Panduit",
+      "kind": "patch",
+      "class": "patch-panel-copper",
+      "subcategory": "patch-panel",
+      "tags": [
+        "passive",
+        "patch-panel",
+        "copper",
+        "rack-mount",
+        "cat6"
+      ],
+      "ports": [
+        {
+          "pattern": "port{n}",
+          "count": 48,
+          "type": "eth",
+          "connector": "rj45",
+          "category": "6",
+          "shielded": false,
+          "role": "patch"
+        }
+      ],
+      "physical": {
+        "ru": 2,
+        "form_factor": "2U-19in-patch-panel",
+        "width_mm": 482.6,
+        "height_mm": 88.1
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.panduit.com/content/dam/panduit/en/products/media/0/40/840/9840/111489840.pdf",
+          "note": "Spec sheet lists DP48688TGY as 48-port, 2 RU."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.panduit.com/content/dam/panduit/en/products/media/0/40/840/9840/111489840.pdf",
+          "note": "48 x RJ45, Cat 6 / Class E (1 to 250 MHz), unshielded 22-26 AWG, 110 punchdown; PoE up to 100 W per the spec sheet."
+        },
+        "width_mm": {
+          "status": "V",
+          "source": "https://www.panduit.com/content/dam/panduit/en/products/media/0/40/840/9840/111489840.pdf",
+          "note": "Drawing marks 19.0 in [482.6]; EIA 19 in or 23 in rack (23 in with optional bracket)."
+        },
+        "height_mm": {
+          "status": "V",
+          "source": "https://www.panduit.com/content/dam/panduit/en/products/media/0/40/840/9840/111489840.pdf",
+          "note": "Drawing marks 3.47 in [88.1]."
+        },
+        "depth_mm": {
+          "status": "UNVERIFIED",
+          "source": "https://www.panduit.com/content/dam/panduit/en/products/media/0/40/840/9840/111489840.pdf",
+          "note": "Flat variant appears to be 1.17 in [29.6] but the drawing axes are unlabelled. Read from the drawing text layout (axes unlabelled); width 19.0 in and height 1.72/3.47 in are unambiguous 1RU/2RU, depth is the remaining figure. Not stored; the angled variant is a different SKU (4.75 in)."
+        }
+      },
+      "datasheet_note": "DP48688TGY: passive unshielded (UTP) punchdown panel, flat variant. No power, no SNMP."
+    },
+    {
+      "id": "corning-cch-01u",
+      "display_name": "Corning CCH-01U Closet Connector Housing (1U)",
+      "vendor": "Corning",
+      "kind": "odf",
+      "class": "patch-panel-fiber",
+      "subcategory": "fiber-housing",
+      "tags": [
+        "passive",
+        "fiber",
+        "odf",
+        "rack-mount"
+      ],
+      "ports": [
+        {
+          "pattern": "fiber-port{n}",
+          "count": 24,
+          "type": "fiber-port",
+          "role": "patch"
+        }
+      ],
+      "capacity": {
+        "fiber_count": 48,
+        "module_slots": 2
+      },
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-fiber-housing-19in-or-23in",
+        "height_mm": 47.11,
+        "depth_mm": 433
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://ecatalog.corning.com/optical-communications/US/en/Fiber-Optic-Hardware/Housings/Closet-Connector-Housing-(CCH)/p/CCH-01U",
+          "note": "Catalog: Height Unit 1 U."
+        },
+        "height_mm": {
+          "status": "V",
+          "source": "https://ecatalog.corning.com/optical-communications/US/en/Fiber-Optic-Hardware/Housings/Closet-Connector-Housing-(CCH)/p/CCH-01U",
+          "note": "Catalog: Height 47.11 mm (1.85 in)."
+        },
+        "depth_mm": {
+          "status": "V",
+          "source": "https://ecatalog.corning.com/optical-communications/US/en/Fiber-Optic-Hardware/Housings/Closet-Connector-Housing-(CCH)/p/CCH-01U",
+          "note": "Catalog: Depth 433 mm (17.05 in)."
+        },
+        "width_mm": {
+          "status": "UNVERIFIED",
+          "source": "https://ecatalog.corning.com/optical-communications/US/en/Fiber-Optic-Hardware/Housings/Closet-Connector-Housing-(CCH)/p/CCH-01U",
+          "note": "Catalog gives 496.5 mm (19.55 in) without saying body vs mounting ears; not stored."
+        },
+        "port_count": {
+          "status": "V",
+          "source": "https://ecatalog.corning.com/optical-communications/US/en/Fiber-Optic-Hardware/Housings/Closet-Connector-Housing-(CCH)/p/CCH-01U",
+          "note": "Catalog: Number of Ports 24, Fiber Count 48, Number of Modules/Panels 2."
+        },
+        "adapter_type": {
+          "status": "UNVERIFIED",
+          "source": "https://ecatalog.corning.com/optical-communications/US/en/Fiber-Optic-Hardware/Housings/Closet-Connector-Housing-(CCH)/p/CCH-01U",
+          "note": "LC vs SC is not stated on the housing page; it depends on the installed CCH panel, so the port type stays a generic fiber-port."
+        }
+      },
+      "datasheet_note": "CCH-01U: 19 in or 23 in rack, slidable front/rear access, painted steel with polycarbonate tray. Passive; no power."
+    },
+    {
+      "id": "hubersuhner-lisa-1u-right",
+      "display_name": "HUBER+SUHNER LISA chassis right 1U (85109680)",
+      "vendor": "HUBER+SUHNER",
+      "kind": "odf",
+      "class": "patch-panel-fiber",
+      "subcategory": "fiber-chassis",
+      "tags": [
+        "passive",
+        "fiber",
+        "odf",
+        "rack-mount",
+        "lc",
+        "mtp"
+      ],
+      "ports": [
+        {
+          "pattern": "lc-duplex{n}",
+          "count": 36,
+          "type": "lc",
+          "duplex": true,
+          "role": "patch",
+          "capacity_basis": "maximum per height unit, not installed"
+        }
+      ],
+      "capacity": {
+        "fibers_max": 72,
+        "cassette_slots": 2
+      },
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-fiber-chassis-rear-mount",
+        "height_mm": 43.6,
+        "depth_mm": 264
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.hubersuhner.com/en/shop/product/fiber-cable-management/chassis/85109680/lisa-chassis-right-1u",
+          "note": "Product page: Rack height unit 1 U."
+        },
+        "height_mm": {
+          "status": "V",
+          "source": "https://www.hubersuhner.com/en/shop/product/fiber-cable-management/chassis/85109680/lisa-chassis-right-1u",
+          "note": "Product page: Dimensions (LxWxH) 264mm x 501mm x 43.6mm; H = 43.6."
+        },
+        "depth_mm": {
+          "status": "V",
+          "source": "https://www.hubersuhner.com/en/shop/product/fiber-cable-management/chassis/85109680/lisa-chassis-right-1u",
+          "note": "L of the LxWxH label is taken as depth (264 mm), following the research note; the vendor does not use the word depth."
+        },
+        "width_mm": {
+          "status": "UNVERIFIED",
+          "source": "https://www.hubersuhner.com/en/shop/product/fiber-cable-management/chassis/85109680/lisa-chassis-right-1u",
+          "note": "Label W = 501 mm exceeds the 482.6 mm rack width, likely including ears; the vendor does not separate body from ears. Not stored."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.hubersuhner.com/en/shop/product/fiber-cable-management/chassis/85109680/lisa-chassis-right-1u",
+          "note": "Up to 72 fibers / 36 duplex LC ports per height unit; 2 cassettes. Maximum capacity, not an installed configuration."
+        }
+      },
+      "datasheet_note": "LISA chassis (right), rear mounting, steel/aluminium, 1.2 kg. Left variants not covered."
+    },
+    {
+      "id": "rittal-pdu-7955-255",
+      "display_name": "Rittal PDU 1U metered 8 x C13 (DK 7955.255)",
+      "vendor": "Rittal",
+      "kind": "pdu",
+      "class": "pdu",
+      "subcategory": "rack-pdu",
+      "tags": [
+        "passive",
+        "pdu",
+        "power",
+        "metered",
+        "snmp",
+        "rack-mount"
+      ],
+      "ports": [
+        {
+          "pattern": "outlet{n}",
+          "count": 8,
+          "type": "c13",
+          "role": "power-outlet",
+          "switchable": true
+        },
+        {
+          "pattern": "input{n}",
+          "count": 1,
+          "type": "c20",
+          "role": "power-input"
+        }
+      ],
+      "pdu": {
+        "metered": true,
+        "rated_current_a": 16,
+        "distribution_capacity_w": 3680,
+        "capacity_basis": "at 230 V"
+      },
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-horizontal-pdu-19in-via-kit",
+        "width_mm": 440,
+        "height_mm": 44,
+        "depth_mm": 135
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.rittal.com/pdf-creator/variant/sg-en/7955255",
+          "note": "Data sheet height 44 mm: a 1U horizontal unit mounted in a 19 in rack with the mounting kit."
+        },
+        "width_mm": {
+          "status": "V",
+          "source": "https://www.rittal.com/pdf-creator/variant/sg-en/7955255",
+          "note": "Data sheet: Width 440 mm (body, narrower than 482.6 mm)."
+        },
+        "height_mm": {
+          "status": "V",
+          "source": "https://www.rittal.com/pdf-creator/variant/sg-en/7955255",
+          "note": "Data sheet: Height 44 mm."
+        },
+        "depth_mm": {
+          "status": "V",
+          "source": "https://www.rittal.com/pdf-creator/variant/sg-en/7955255",
+          "note": "Data sheet: Depth 135 mm."
+        },
+        "outlets": {
+          "status": "V",
+          "source": "https://www.rittal.com/pdf-creator/variant/sg-en/7955255",
+          "note": "8 x IEC/EN 60320 C13, switchable per module slot; input IEC/EN 60320 C20."
+        },
+        "pdu_rating": {
+          "status": "V",
+          "source": "https://www.rittal.com/pdf-creator/variant/sg-en/7955255",
+          "note": "Rated current max 16 A; total distribution 3,680 W at 230 V. This is delivery capacity, not the PDU's own draw, so power.max_w is deliberately absent."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.rittal.com/pdf-creator/variant/sg-en/7955255",
+          "note": "The PDU's own consumption is not stated."
+        }
+      },
+      "datasheet_note": "Metering per phase or slot (V, A, Hz, kW, kWh); OLED display; RJ45 10/100 web server plus sensor port; HTTP(S), SSH, SNMP v1/v2c/v3, OPC-UA, Syslog, NTP. RJ45 port counts are not modelled."
+    },
+    {
+      "id": "panduit-wmpfse",
+      "display_name": "Panduit PatchLink Horizontal Cable Manager 1RU front-only (WMPFSE)",
+      "vendor": "Panduit",
+      "kind": "duct",
+      "class": "cable-manager",
+      "subcategory": "horizontal-cable-manager",
+      "tags": [
+        "passive",
+        "cable-manager",
+        "rack-mount"
+      ],
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-horizontal-cable-manager-19in",
+        "width_mm": 483,
+        "height_mm": 44,
+        "depth_mm": 94
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.panduit.com/content/dam/panduit/en/products/media/6/16/616/9616/111759616.pdf",
+          "note": "Spec table row 1 RU."
+        },
+        "width_mm": {
+          "status": "V",
+          "source": "https://www.panduit.com/content/dam/panduit/en/products/media/6/16/616/9616/111759616.pdf",
+          "note": "Table column Width 19.0 in (483 mm)."
+        },
+        "height_mm": {
+          "status": "V",
+          "source": "https://www.panduit.com/content/dam/panduit/en/products/media/6/16/616/9616/111759616.pdf",
+          "note": "Table column Height 1.7 in (44 mm)."
+        },
+        "depth_mm": {
+          "status": "V",
+          "source": "https://www.panduit.com/content/dam/panduit/en/products/media/6/16/616/9616/111759616.pdf",
+          "note": "Table column Depth 3.7 in (94 mm) for the front-only WMPFSE. Row-to-value pairing was read from extracted PDF text order and cross-checked against the other rows."
+        }
+      },
+      "datasheet_note": "Molded plastic, two-way hinged cover, integrated bend-radius control, UL 2416, max operating 60 C. Front-only variant."
+    }
+  ]
+}

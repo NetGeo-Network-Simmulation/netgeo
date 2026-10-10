@@ -45,6 +45,13 @@ const KIND_MAP: Partial<Record<NodeKind, DeviceKind>> = {
   olt: 'olt',
 };
 
+const PASSIVE_KIND_BY_CLASS: Record<string, DeviceKind> = {
+  'patch-panel-copper': 'patch',
+  'patch-panel-fiber': 'odf',
+  pdu: 'pdu',
+  'cable-manager': 'duct',
+};
+
 /** Catalog port type → rack3d's coarser port-type set. Exported for direct
  *  unit testing (plantAdapter.ptypeMap.test.ts) — `fxs` (RJ-11 voice) must
  *  never collapse into 'rj45' (physically a different, smaller connector;
@@ -62,6 +69,9 @@ export const PTYPE_MAP: Record<CatalogPortType, PortType> = {
   usb: 'rj45',
   'drive-sff': 'bay',
   'drive-lff': 'bay',
+  lc: 'lc',
+  c13: 'bay',
+  c20: 'bay',
   fxs: 'fxs',
 };
 
@@ -170,7 +180,8 @@ function adaptRackDevices(
       id: node.id,
       u: start,
       h: span,
-      kind: KIND_MAP[node.kind] ?? 'switch',
+      kind: (pack?.device_class && PASSIVE_KIND_BY_CLASS[pack.device_class])
+        || KIND_MAP[node.kind] || 'switch',
       brand: dt.brand.label,
       model: dt.model,
       accent: hexNum(dt.brand.accent, 0x847e75),
@@ -183,8 +194,12 @@ function adaptRackDevices(
       // get the same "approximate shape" marker (faceTexture()'s dashed
       // hachure border).
       generic: dt.slug.startsWith('generic-') || isUnverifiedCuratedSeed,
-      bodyWidthM: dt.chassisMm ? dt.chassisMm.widthMm / 1000 : undefined,
-      bodyDepthM: dt.chassisMm ? dt.chassisMm.depthMm / 1000 : undefined,
+      bodyWidthM: pack?.physical?.width_mm != null
+        ? pack.physical.width_mm / 1000
+        : dt.chassisMm ? dt.chassisMm.widthMm / 1000 : undefined,
+      bodyDepthM: pack?.physical?.depth_mm != null
+        ? pack.physical.depth_mm / 1000
+        : dt.chassisMm ? dt.chassisMm.depthMm / 1000 : undefined,
       rackMounted: dt.rackMounted,
       chassisAsset: pack?.chassis_asset?.includes(':')
         ? pack.chassis_asset as `${string}:${string}`

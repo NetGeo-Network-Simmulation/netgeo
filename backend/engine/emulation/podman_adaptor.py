@@ -3,7 +3,8 @@ the rootless Podman REST socket (``podman-py``).
 
 One Podman network per link uses explicit static IPs. FRR configuration and
 single-command console operations are scoped to labeled, leased containers.
-The legacy PTY ``attach_console`` hook remains unsupported.
+Interactive consoles use :meth:`open_pty` (raw Upgrade client, ``pty_exec``);
+the legacy ``attach_console`` hook remains unsupported.
 """
 from __future__ import annotations
 
@@ -29,6 +30,7 @@ from engine.emulation.adaptor import (
 )
 from engine.emulation.ip_alloc import link_subnet
 from engine.emulation.kinds import FRR_CAPTURE_IMAGE, KINDS
+from engine.emulation.pty_exec import PtyExec, unix_connector
 from engine.model import InterfaceModel, LinkModel
 from engine.netstack.device import Device
 
@@ -62,6 +64,15 @@ class PodmanSocketUnreachable(RuntimeError):
 
 class UnknownKind(RuntimeError):
     pass
+
+
+class QuotaExceeded(RuntimeError):
+    """Spawn refused: per-project node cap or host RAM budget would be exceeded."""
+
+
+# Defaults mirror app.core.config; EmulLabManager passes the live settings in.
+DEFAULT_MAX_NODES_PER_PROJECT = 10
+DEFAULT_RAM_BUDGET_MB = 1536
 
 
 class ImageNotLocal(RuntimeError):
@@ -145,8 +156,12 @@ class PodmanAdaptor(EmulationAdaptor):
     def __init__(
         self, project_id: str | None = None, lab_id: str | None = None,
         lease_guard: Callable[[], bool] | None = None,
+        max_nodes_per_project: int = DEFAULT_MAX_NODES_PER_PROJECT,
+        ram_budget_mb: int = DEFAULT_RAM_BUDGET_MB,
     ) -> None:
         self._client = None  # lazy: only import/connect podman on first use
+        self._max_nodes = max_nodes_per_project
+        self._ram_budget_mb = ram_budget_mb
         self._lease_guard = lease_guard
         self._labels = {"netgeo.managed": "true"}
         self.capture_enabled = False
@@ -167,6 +182,33 @@ class PodmanAdaptor(EmulationAdaptor):
         self.capture_enabled = self._get_client().images.exists(FRR_CAPTURE_IMAGE)
         return self.capture_enabled
 
+    def _check_quota(self, client, mem_limit_mb: int) -> None:
+        """Refuse before create when this node would break the node cap or RAM budget.
+
+        ponytail: check-then-create is not atomic across projects (labs spawn
+        under a per-project lock only); add a global spawn lock if two labs
+        starting at once ever overshoot the budget.
+        """
+        live = client.containers.list(all=True, filters={"label": "netgeo.managed=true"})
+        project = self._labels.get("netgeo.project")
+        if project:
+            used = sum((c.labels or {}).get("netgeo.project") == project for c in live)
+            if used + 1 > self._max_nodes:
+                raise QuotaExceeded(
+                    f"emulation quota reached: project already has {used} of "
+                    f"{self._max_nodes} emulated nodes (MAX_EMUL_NODES_PER_PROJECT)"
+                )
+        # Only containers that can hold RAM count; a stopped one frees its cgroup.
+        reserved = sum(
+            KINDS[k].mem_limit_mb if (k := (c.labels or {}).get("netgeo.kind")) in KINDS else 0
+            for c in live if c.status in ("running", "created", "paused")
+        )
+        if reserved + mem_limit_mb > self._ram_budget_mb:
+            raise QuotaExceeded(
+                f"emulation RAM budget exceeded: {reserved} MB reserved + {mem_limit_mb} MB "
+                f"for this node > {self._ram_budget_mb} MB (EMUL_RAM_BUDGET_MB)"
+            )
+
     async def spawn(self, device: Device) -> EmulatedNodeHandle:
         kind = device.nos
         spec = KINDS.get(kind)
@@ -174,6 +216,7 @@ class PodmanAdaptor(EmulationAdaptor):
             raise UnknownKind(f"unregistered emulation kind {kind!r}")
 
         client = self._get_client()
+        self._check_quota(client, spec.mem_limit_mb)
         image = FRR_CAPTURE_IMAGE if kind == "frr" and self.capture_enabled else spec.image
         if not client.images.exists(image):
             if image == FRR_CAPTURE_IMAGE:
@@ -378,6 +421,14 @@ class PodmanAdaptor(EmulationAdaptor):
         if code:
             raise RuntimeError("FRR console command failed")
         return output
+
+    async def open_pty(self, node_id: str, cols: int = 80, rows: int = 24) -> PtyExec:
+        """Interactive ``vtysh`` on a real PTY, behind the same lease/ownership checks."""
+        def open_() -> PtyExec:
+            container = self._owned_container(node_id)
+            return PtyExec.open(container.id, ["vtysh"], cols, rows, unix_connector(SOCKET_PATH))
+
+        return await asyncio.to_thread(open_)
 
     async def wire_link(self, link: LinkModel, a: InterfaceModel, b: InterfaceModel) -> None:
         client = self._get_client()

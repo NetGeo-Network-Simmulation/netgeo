@@ -1019,7 +1019,14 @@ export interface DeviceType {
   ports?:
     | { pattern?: string; count: number; type: string; speed_mbps?: number; role?: string; poe?: boolean }[]
     | null;
-  physical?: { ru?: number; form_factor?: string } | null;
+  physical?: {
+    ru?: number;
+    form_factor?: string;
+    width_mm?: number;
+    height_mm?: number;
+    depth_mm?: number;
+  } | null;
+  device_class?: 'patch-panel-copper' | 'patch-panel-fiber' | 'pdu' | 'cable-manager' | string | null;
   chassis_asset?: string | null;
 }
 

@@ -46,6 +46,12 @@ export type ChassisFamily =
   | 'chassis-tplink-omada-sg3428x'
   | 'chassis-alliedtelesis-x230-28gp'
   | 'chassis-fs-s5860-48sc'
+  | 'chassis-panduit-dp246x88tgy'
+  | 'chassis-panduit-dp48688tgy'
+  | 'chassis-corning-cch-01u'
+  | 'chassis-hubersuhner-lisa-1u-right'
+  | 'chassis-rittal-pdu-7955-255'
+  | 'chassis-panduit-wmpfse'
   | `${string}:${string}`;
 export type AssetFamily = BootFamily | CageFamily | EnclosureFamily | StructureFamily | ChassisFamily;
 
@@ -83,7 +89,24 @@ const BRAND_URLS: Partial<Record<ChassisFamily, { body: string; rackmountAccesso
     body: '/3d/brands/mikrotik/rb5009ug-s-in.glb',
     rackmountAccessory: '/3d/brands/mikrotik/k79-rackmount.glb',
   },
+  'chassis-panduit-dp246x88tgy': { body: '/3d/brands/passive/panduit-dp246x88tgy.glb' },
+  'chassis-panduit-dp48688tgy': { body: '/3d/brands/passive/panduit-dp48688tgy.glb' },
+  'chassis-corning-cch-01u': { body: '/3d/brands/passive/corning-cch-01u.glb' },
+  'chassis-hubersuhner-lisa-1u-right': { body: '/3d/brands/passive/hubersuhner-lisa-1u-right.glb' },
+  'chassis-rittal-pdu-7955-255': { body: '/3d/brands/passive/rittal-pdu-7955-255.glb' },
+  'chassis-panduit-wmpfse': { body: '/3d/brands/passive/panduit-wmpfse.glb' },
 };
+/** Families whose GLB is a full visual chassis (own materials, ports, brackets),
+ *  kept as a scene in `visualCache`; all others merge into one geometry. */
+const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
+  'chassis-mikrotik-rb5009-k79', 'chassis-mikrotik-ccr2116-12g-4splus', 'chassis-mikrotik-hex-rb750gr3',
+  'chassis-cisco-c9300-48p-nm8x', 'chassis-huawei-ma5800-x2', 'chassis-huawei-s5735-l48t4s-a-v2',
+  'chassis-panduit-dp246x88tgy', 'chassis-panduit-dp48688tgy', 'chassis-corning-cch-01u',
+  'chassis-hubersuhner-lisa-1u-right', 'chassis-rittal-pdu-7955-255', 'chassis-panduit-wmpfse',
+  'chassis-forcepoint-n60l', 'chassis-supermicro-sys-111c-nr', 'chassis-gigabyte-r263-s30-aah2',
+  'chassis-ruijie-rg-nbr6215-e', 'chassis-baicells-neutrino430',
+  'chassis-tplink-omada-sg3428x', 'chassis-alliedtelesis-x230-28gp', 'chassis-fs-s5860-48sc',
+]);
 let packAssetRegistry: Promise<Record<string, { body: string; rackmountAccessory?: string }>> | undefined;
 const dynamicFamilies = new Set<ChassisFamily>();
 export function invalidatePackAssetRegistry(): void {
@@ -123,6 +146,12 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'tplink-omada-sg3428x': 'chassis-tplink-omada-sg3428x',
   'alliedtelesis-x230-28gp': 'chassis-alliedtelesis-x230-28gp',
   'fs-s5860-48sc': 'chassis-fs-s5860-48sc',
+  'passive:panduit-dp246x88tgy': 'chassis-panduit-dp246x88tgy',
+  'passive:panduit-dp48688tgy': 'chassis-panduit-dp48688tgy',
+  'passive:corning-cch-01u': 'chassis-corning-cch-01u',
+  'passive:hubersuhner-lisa-1u-right': 'chassis-hubersuhner-lisa-1u-right',
+  'passive:rittal-pdu-7955-255': 'chassis-rittal-pdu-7955-255',
+  'passive:panduit-wmpfse': 'chassis-panduit-wmpfse',
 };
 
 export function chassisFamilyForDeviceSlug(slug: string): ChassisFamily | undefined {
@@ -215,20 +244,7 @@ export function loadBrandAssets(
         const gltfs = await Promise.all(urls.map(async (url) => (
           new GLTFLoader().parseAsync(await fetchArrayBuffer(url), '')
         )));
-        if (fam === 'chassis-mikrotik-rb5009-k79'
-          || fam === 'chassis-mikrotik-ccr2116-12g-4splus'
-          || fam === 'chassis-mikrotik-hex-rb750gr3'
-          || fam === 'chassis-forcepoint-n60l'
-          || fam === 'chassis-supermicro-sys-111c-nr'
-          || fam === 'chassis-gigabyte-r263-s30-aah2'
-          || fam === 'chassis-ruijie-rg-nbr6215-e'
-          || fam === 'chassis-baicells-neutrino430'
-          || fam === 'chassis-cisco-c9300-48p-nm8x'
-          || fam === 'chassis-huawei-ma5800-x2'
-          || fam === 'chassis-huawei-s5735-l48t4s-a-v2'
-          || fam === 'chassis-tplink-omada-sg3428x'
-          || fam === 'chassis-alliedtelesis-x230-28gp'
-          || fam === 'chassis-fs-s5860-48sc') {
+        if (VISUAL_CHASSIS.has(fam)) {
           if (appendAccessory) accessoryCache[fam] = gltfs[0]!.scene;
           else {
             visualCache[fam] = gltfs[0]!.scene;

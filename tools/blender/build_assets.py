@@ -1635,6 +1635,138 @@ def build_cisco_c9300_48p_nm8x():
     export_visual_glb('brands/cisco/c9300-48p-nm8x.glb')
 
 
+# ─── Passive rack infrastructure pack (Batch C3) ────────────────────────────
+# Dimensions and capacity come from the primary-source URLs preserved on each
+# device in network/devices/packs/passive/devices/passive.json. Geometry is
+# authored here from scratch; no logo, image, CAD, texture, or vendor artwork
+# is imported. Front-panel offsets are identification cues from official
+# imagery, not measurement claims. Every cue sits proud of the shell so there
+# are no coplanar faces, and this slice deliberately uses no booleans.
+
+def passive_rack_ears(prefix, body_w, depth, height, material, rgb):
+    ear_w = (0.4826 - body_w) / 2
+    if ear_w <= 0:
+        return
+    front_y = -depth / 2 - 0.0015
+    for sign, side in ((-1, 'left'), (1, 'right')):
+        painted_box(f'{prefix}-{side}-ear', (ear_w, 0.003, height),
+                    (sign * (body_w / 2 + ear_w / 2), front_y, 0),
+                    material, rgb, 0.45)
+
+
+def build_panduit_patch_panel(sku, ports, height):
+    clear_scene()
+    body_w = 0.437
+    # The vendor drawing leaves the 29.6mm axis unlabeled. It is used only as
+    # an explicit proportional depth cue, never promoted into catalog data.
+    depth = 0.0296
+    dark, steel, mouth = (0.08, 0.085, 0.09), (0.28, 0.30, 0.32), (0.005, 0.006, 0.008)
+    painted_box(f'{sku}-body', (body_w, depth, height), (0, 0, 0),
+                f'{sku}-steel', steel, 0.45)
+    passive_rack_ears(sku, body_w, depth, height, f'{sku}-steel', steel)
+    rows = 1 if ports == 24 else 2
+    columns = ports // rows
+    pitch = 0.0148
+    for index in range(ports):
+        row, col = divmod(index, columns)
+        x = (col - (columns - 1) / 2) * pitch
+        z = 0 if rows == 1 else (0.018 if row == 0 else -0.018)
+        painted_box(f'{sku}-port-{index + 1}-bezel', (0.0122, 0.0012, 0.0105),
+                    (x, -depth / 2 - 0.0010, z), f'{sku}-bezel', dark)
+        painted_box(f'{sku}-port-{index + 1}-mouth', (0.0098, 0.0010, 0.0075),
+                    (x, -depth / 2 - 0.0021, z), f'{sku}-mouth', mouth)
+    compact_scene_by_material(sku)
+    export_visual_glb(f'brands/passive/{sku}.glb')
+    if '--render-passive' in sys.argv:
+        render_device_preview(f'passive-{sku}.png', -0.60)
+
+
+def build_corning_cch_01u():
+    clear_scene()
+    sku, body_w, depth, height = 'corning-cch-01u', 0.437, 0.433, 0.04711
+    steel, panel, handle = (0.25, 0.27, 0.29), (0.11, 0.12, 0.13), (0.55, 0.58, 0.60)
+    painted_box(f'{sku}-body', (body_w, depth, height), (0, 0, 0), f'{sku}-steel', steel, 0.5)
+    passive_rack_ears(sku, body_w, depth, height, f'{sku}-steel', steel)
+    # The housing page verifies two module/panel positions but not the adapter
+    # type installed, so both bays remain honest blank plates (no fake LC/SC).
+    for index, x in enumerate((-0.105, 0.105), start=1):
+        painted_box(f'{sku}-blank-module-{index}', (0.188, 0.002, 0.027),
+                    (x, -depth / 2 - 0.0016, 0), f'{sku}-panel', panel, 0.25)
+    painted_box(f'{sku}-drawer-handle', (0.070, 0.008, 0.007),
+                (0, -depth / 2 - 0.006, -0.016), f'{sku}-handle', handle, 0.65)
+    compact_scene_by_material(sku)
+    export_visual_glb(f'brands/passive/{sku}.glb')
+    if '--render-passive' in sys.argv:
+        render_device_preview(f'passive-{sku}.png', -0.72)
+
+
+def build_hubersuhner_lisa_1u():
+    clear_scene()
+    sku, body_w, depth, height = 'hubersuhner-lisa-1u-right', 0.437, 0.264, 0.0436
+    steel, cassette, latch = (0.68, 0.70, 0.70), (0.16, 0.18, 0.19), (0.78, 0.42, 0.10)
+    painted_box(f'{sku}-body', (body_w, depth, height), (0, 0, 0), f'{sku}-steel', steel, 0.45)
+    passive_rack_ears(sku, body_w, depth, height, f'{sku}-steel', steel)
+    # Two verified cassette positions; 36 duplex LC is maximum capacity, not
+    # installed inventory, so the cassettes stay closed instead of faking ports.
+    for index, x in enumerate((-0.102, 0.102), start=1):
+        painted_box(f'{sku}-cassette-{index}', (0.184, 0.003, 0.026),
+                    (x, -depth / 2 - 0.0018, 0), f'{sku}-cassette', cassette, 0.25)
+        painted_box(f'{sku}-cassette-{index}-latch', (0.010, 0.003, 0.010),
+                    (x + 0.078, -depth / 2 - 0.0036, 0), f'{sku}-latch', latch)
+    compact_scene_by_material(sku)
+    export_visual_glb(f'brands/passive/{sku}.glb')
+    if '--render-passive' in sys.argv:
+        render_device_preview(f'passive-{sku}.png', -0.64)
+
+
+def build_rittal_pdu_7955_255():
+    clear_scene()
+    sku, body_w, depth, height = 'rittal-pdu-7955-255', 0.440, 0.135, 0.044
+    body, socket, screen = (0.07, 0.08, 0.09), (0.015, 0.018, 0.022), (0.12, 0.52, 0.62)
+    painted_box(f'{sku}-body', (body_w, depth, height), (0, 0, 0), f'{sku}-body-mat', body, 0.4)
+    passive_rack_ears(sku, body_w, depth, height, f'{sku}-body-mat', body)
+    for index in range(8):
+        x = -0.151 + index * 0.043
+        painted_box(f'{sku}-c13-{index + 1}', (0.030, 0.003, 0.026),
+                    (x, -depth / 2 - 0.002, 0), f'{sku}-socket', socket)
+        painted_box(f'{sku}-c13-{index + 1}-mouth', (0.014, 0.001, 0.011),
+                    (x, -depth / 2 - 0.0041, 0), f'{sku}-mouth', (0.002, 0.003, 0.004))
+    painted_box(f'{sku}-oled', (0.039, 0.002, 0.022),
+                (0.187, -depth / 2 - 0.002, 0), f'{sku}-screen', screen)
+    compact_scene_by_material(sku)
+    export_visual_glb(f'brands/passive/{sku}.glb')
+    if '--render-passive' in sys.argv:
+        render_device_preview(f'passive-{sku}.png', -0.58)
+
+
+def build_panduit_wmpfse():
+    clear_scene()
+    sku, width, depth, height = 'panduit-wmpfse', 0.483, 0.094, 0.044
+    black, shadow = (0.055, 0.06, 0.065), (0.01, 0.012, 0.014)
+    painted_box(f'{sku}-body', (width, depth, height), (0, 0, 0), f'{sku}-body-mat', black)
+    # Hinged front cover plus ten visible finger gaps: offsets are visual cues,
+    # while the verified 483 x 94 x 44mm envelope remains untouched.
+    painted_box(f'{sku}-front-cover', (0.455, 0.010, 0.030),
+                (0, -depth / 2 - 0.005, 0), f'{sku}-cover', black)
+    for index in range(10):
+        x = -0.2025 + index * 0.045
+        painted_box(f'{sku}-finger-gap-{index + 1}', (0.009, 0.002, 0.022),
+                    (x, -depth / 2 - 0.011, 0), f'{sku}-gap', shadow)
+    compact_scene_by_material(sku)
+    export_visual_glb(f'brands/passive/{sku}.glb')
+    if '--render-passive' in sys.argv:
+        render_device_preview(f'passive-{sku}.png', -0.60)
+
+
+def build_passive_assets():
+    build_panduit_patch_panel('panduit-dp246x88tgy', 24, 0.0437)
+    build_panduit_patch_panel('panduit-dp48688tgy', 48, 0.0881)
+    build_corning_cch_01u()
+    build_hubersuhner_lisa_1u()
+    build_rittal_pdu_7955_255()
+    build_panduit_wmpfse()
+
+
 # ─── RJ-11/RJ-14 (6P6C) voice/FXS jack cage shell (Sesi port-fxs) ──────────
 # 6-position modular connector is physically SMALLER than the 8-position
 # 8P8C/RJ45 above and NOT interchangeable with it (keputusan Surya
@@ -1773,6 +1905,10 @@ def build_lattice3():
 
 
 if __name__ == '__main__':
+    if '--only-passive' in sys.argv:
+        build_passive_assets()
+        print('done')
+        raise SystemExit(0)
     build_rj45()
     build_lc()
     build_sfp_lc()
@@ -1804,6 +1940,7 @@ if __name__ == '__main__':
     build_gigabyte_r263_s30_aah2()
     build_ruijie_rg_nbr6215_e()
     build_baicells_neutrino430()
+    build_passive_assets()
     build_rj11_cage()
     build_cabinet_outdoor()
     build_monopole()

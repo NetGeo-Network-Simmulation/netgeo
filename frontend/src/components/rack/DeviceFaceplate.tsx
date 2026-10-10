@@ -147,6 +147,27 @@ function renderPort(
     );
   }
 
+  if (pt === 'lc') {
+    const rad = Math.min(r.w, r.h) * 0.24;
+    return (
+      <g key={key}>
+        <circle cx={cx - rad * 0.65} cy={cy} r={rad} fill="#10243a" stroke="#60a5fa" strokeWidth="0.5" />
+        <circle cx={cx + rad * 0.65} cy={cy} r={rad} fill="#10243a" stroke="#60a5fa" strokeWidth="0.5" />
+      </g>
+    );
+  }
+
+  if (pt === 'c13' || pt === 'c20') {
+    return (
+      <g key={key}>
+        <rect x={r.x} y={r.y + r.h * 0.08} width={r.w} height={r.h * 0.84} rx="0.7"
+          fill="#111827" stroke="#94a3b8" strokeWidth="0.5" />
+        <rect x={cx - r.w * 0.2} y={cy - r.h * 0.18} width={r.w * 0.4} height={r.h * 0.36}
+          rx="0.3" fill="#020617" />
+      </g>
+    );
+  }
+
   if (pt === 'console-rj45' || pt === 'console-usb') {
     const isUsb = pt === 'console-usb';
     return (

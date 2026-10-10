@@ -30,7 +30,7 @@ export function ConsolePanel() {
   const projectId = useUiStore((s) => s.projectId);
   const node = nodeId ? nodes.get(nodeId) : null;
 
-  const { lines, prompt, state, send } = useConsoleChannel(nodeId);
+  const { lines, prompt, state, send, ptyState, openPty, sendPtyInput, resizePty } = useConsoleChannel(nodeId);
   const [cmd, setCmd] = useState('');
   const [history, setHistory] = useState<string[]>([]);
   const [histIdx, setHistIdx] = useState(-1); // -1 = composing a fresh line
@@ -39,6 +39,11 @@ export function ConsolePanel() {
   const [busy, setBusy] = useState<null | 'diff' | 'export'>(null);
   const [err, setErr] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const terminalSize = () => ({
+    cols: Math.max(20, Math.floor((scrollRef.current?.clientWidth ?? 640) / 7.6)),
+    rows: Math.max(5, Math.floor((scrollRef.current?.clientHeight ?? 360) / 18)),
+  });
 
   // A new device is a new session — drop history/diff/errors.
   useEffect(() => {
@@ -52,6 +57,28 @@ export function ConsolePanel() {
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
   }, [lines.length]);
+
+  useEffect(() => {
+    if (ptyState !== 'available' || state !== 'open') return;
+    const { cols, rows } = terminalSize();
+    openPty(cols, rows);
+  }, [openPty, ptyState, state]);
+
+  useEffect(() => {
+    const target = scrollRef.current;
+    if (ptyState !== 'open' || !target || typeof ResizeObserver === 'undefined') return;
+    let previous = '';
+    const observer = new ResizeObserver(() => {
+      const { cols, rows } = terminalSize();
+      const next = `${cols}x${rows}`;
+      if (next !== previous) {
+        previous = next;
+        resizePty(cols, rows);
+      }
+    });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [ptyState, resizePty]);
 
   if (!nodeId) {
     return (
@@ -80,6 +107,21 @@ export function ConsolePanel() {
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (ptyState === 'open') {
+      const control = e.ctrlKey
+        ? ({ c: '\x03', d: '\x04', l: '\x0c', z: '\x1a' } as Record<string, string>)[e.key.toLowerCase()]
+        : undefined;
+      const sequence = control ?? ({
+        Enter: '\r', Backspace: '\x7f', Tab: '\t', ArrowUp: '\x1b[A', ArrowDown: '\x1b[B',
+        ArrowRight: '\x1b[C', ArrowLeft: '\x1b[D', Escape: '\x1b', Delete: '\x1b[3~',
+        Home: '\x1b[H', End: '\x1b[F', PageUp: '\x1b[5~', PageDown: '\x1b[6~',
+      } as Record<string, string>)[e.key];
+      if (sequence) {
+        e.preventDefault();
+        sendPtyInput(sequence);
+      }
+      return;
+    }
     if (e.key === 'ArrowUp') {
       e.preventDefault();
       if (!history.length) return;
@@ -142,6 +184,9 @@ export function ConsolePanel() {
     <div className="flex h-full flex-col bg-recess/40 font-mono text-[12.5px]">
       <div className="flex items-center gap-2 border-b border-fg/10 px-3 py-1 text-[11px] text-fg/50">
         <span className="text-fg/70">{node?.name ?? nodeId}</span>
+        <span className="rounded border border-fg/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-fg/50">
+          {ptyState === 'open' ? 'PTY' : ptyState === 'opening' ? 'PTY…' : 'command'}
+        </span>
         <span className={state === 'open' ? 'text-success' : 'text-warning'}>● {state}</span>
 
         <div className="ml-auto flex items-center gap-1.5">
@@ -203,17 +248,26 @@ export function ConsolePanel() {
           </div>
 
           <form onSubmit={onSubmit} className="flex items-center gap-2 border-t border-fg/10 px-3 py-2">
-            <span className="shrink-0 text-accent-soft">{prompt || `${node?.name ?? 'device'}>`}</span>
+            {ptyState !== 'open' && (
+              <span className="shrink-0 text-accent-soft">{prompt || `${node?.name ?? 'device'}>`}</span>
+            )}
             <input
               value={cmd}
-              onChange={(e) => setCmd(e.target.value)}
+              onChange={(e) => {
+                if (ptyState === 'open') {
+                  if (e.target.value) sendPtyInput(e.target.value);
+                  setCmd('');
+                } else {
+                  setCmd(e.target.value);
+                }
+              }}
               onKeyDown={onKeyDown}
               autoFocus
               spellCheck={false}
               autoComplete="off"
-              aria-label="Console command input"
+              aria-label={ptyState === 'open' ? 'Interactive terminal input' : 'Console command input'}
               className="w-full bg-transparent text-emerald-100 outline-none placeholder:text-fg/30"
-              placeholder="↑ history · Tab complete · ? help"
+              placeholder={ptyState === 'open' ? 'Interactive PTY · Ctrl+C supported' : '↑ history · Tab complete · ? help'}
             />
           </form>
         </>

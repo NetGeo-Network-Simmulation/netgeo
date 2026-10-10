@@ -1,0 +1,95 @@
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ConsoleEvent } from '@/api/types';
+import type { ConnState } from '@/api/ws';
+import { plainPtyText, useConsoleChannel, type ConsoleSession } from './useConsoleChannel';
+
+class FakeChannel {
+  sent: unknown[] = [];
+  messages = new Set<(event: ConsoleEvent) => void>();
+  states = new Set<(state: ConnState) => void>();
+  connect() { return this; }
+  close() {}
+  send(payload: unknown) { this.sent.push(payload); }
+  onMessage(listener: (event: ConsoleEvent) => void) {
+    this.messages.add(listener);
+    return () => this.messages.delete(listener);
+  }
+  onState(listener: (state: ConnState) => void) {
+    this.states.add(listener);
+    return () => this.states.delete(listener);
+  }
+  emit(event: ConsoleEvent) { this.messages.forEach((listener) => listener(event)); }
+  emitState(state: ConnState) { this.states.forEach((listener) => listener(state)); }
+}
+
+let channel: FakeChannel;
+vi.mock('@/api/ws', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/api/ws')>();
+  return { ...original, consoleChannel: () => (channel = new FakeChannel()) };
+});
+
+afterEach(() => {
+  document.body.innerHTML = '';
+});
+
+describe('useConsoleChannel PTY negotiation', () => {
+  it('opens, streams, resizes and closes PTY, then falls back to command mode', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    let session: ConsoleSession | undefined;
+    function Harness() {
+      session = useConsoleChannel('node-1');
+      return null;
+    }
+
+    await act(async () => root.render(<Harness />));
+    act(() => {
+      channel.emitState('open');
+      channel.emit({ type: 'banner', text: 'FRR\n', prompt: 'r1> ', pty: true });
+    });
+    expect(session!.ptyState).toBe('available');
+    act(() => session!.openPty(100, 30));
+    expect(channel.sent).toContainEqual({ type: 'pty_open', cols: 100, rows: 30 });
+    expect(session!.ptyState).toBe('opening');
+
+    act(() => {
+      channel.emit({ type: 'pty_open', ok: true });
+      channel.emit({ type: 'output', text: '\x1b[32mr1#\x1b[0m\r' });
+      session!.sendPtyInput('show ip route\r');
+      session!.resizePty(132, 43);
+    });
+    expect(session!.ptyState).toBe('open');
+    expect(session!.lines.join('\n')).toContain('r1#');
+    expect(channel.sent).toContainEqual({ type: 'input', data: 'show ip route\r' });
+    expect(channel.sent).toContainEqual({ type: 'resize', cols: 132, rows: 43 });
+
+    act(() => channel.emit({ type: 'pty_closed', reason: 'idle timeout' }));
+    expect(session!.ptyState).toBe('command');
+    expect(session!.lines.join('\n')).toContain('using command mode');
+    await act(async () => root.unmount());
+  });
+
+  it('strips ANSI control sequences for the dependency-free terminal view', () => {
+    expect(plainPtyText('\x1b[31merror\x1b[0m\r\nnext\r')).toBe('error\nnext\n');
+  });
+
+  it('sends pty_close before a live terminal channel is torn down', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    let session: ConsoleSession | undefined;
+    function Harness() {
+      session = useConsoleChannel('node-2');
+      return null;
+    }
+    await act(async () => root.render(<Harness />));
+    act(() => channel.emit({ type: 'banner', text: '', pty: true }));
+    act(() => session!.openPty(80, 24));
+    act(() => channel.emit({ type: 'pty_open', ok: true }));
+    await act(async () => root.unmount());
+    expect(channel.sent).toContainEqual({ type: 'pty_close' });
+  });
+});

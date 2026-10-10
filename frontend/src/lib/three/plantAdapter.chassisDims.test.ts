@@ -45,6 +45,23 @@ describe('plantAdapter — per-SKU chassis dimensions (§8.1)', () => {
     const adapted = adaptTopology(topology, ['r1'], new Map([[catalog.id, catalog]]))!;
     expect(adapted.racks[0]!.devices[0]!.chassisAsset).toBe('sample:novel-switch');
   });
+  it('uses passive device_class, verified dimensions and static Blender asset', () => {
+    const mounted = { ...node('pdu', 'forgeos', 1), device_type_id: 'passive:rittal-pdu-7955-255' };
+    const catalog: CatalogEntry = {
+      id: 'passive:rittal-pdu-7955-255', name: 'Rittal PDU 7955.255',
+      category: 'passive', icon: 'pdu', description: '', builtin: true, vendor: 'Rittal',
+      device_class: 'pdu',
+      physical: { ru: 1, form_factor: '1U-horizontal-pdu-19in-via-kit', width_mm: 440, depth_mm: 135 },
+      ports: [{ pattern: 'outlet{n}', count: 8, type: 'c13' }],
+    };
+    const topology: Topology = { nodes: [mounted], links: [], racks: [rack] };
+    const adapted = adaptTopology(topology, ['r1'], new Map([[catalog.id, catalog]]))!;
+    const device = adapted.racks[0]!.devices[0]!;
+    expect(device.kind).toBe('pdu');
+    expect(device.bodyWidthM).toBeCloseTo(0.440, 5);
+    expect(device.bodyDepthM).toBeCloseTo(0.135, 5);
+    expect(device.chassisAsset).toBe('chassis-rittal-pdu-7955-255');
+  });
   it('a model with verified chassisMm (MikroTik CRS317) gets real body dims and no approximate marker', () => {
     const topology: Topology = { nodes: [node('n1', 'routeros', 1)], links: [], racks: [rack] };
     const adapted = adaptTopology(topology, ['r1'])!;

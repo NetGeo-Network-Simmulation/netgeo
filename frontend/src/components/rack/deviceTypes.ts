@@ -31,6 +31,9 @@ export type PortType =
   | 'usb'
   | 'drive-sff'
   | 'drive-lff'
+  | 'lc'
+  | 'c13'
+  | 'c20'
   // RJ-11/RJ-14 (6P) analog voice/FXS jack — physically a 6-position modular
   // connector, NOT an 8-position RJ45 (research/3d-device-specs-onu.md
   // §gap-1, keputusan Surya 2026-09-06): must render + map distinctly, never
@@ -4436,6 +4439,10 @@ function genericFor(nos: Nos, kind: NodeKind): DeviceType {
  *  rack connector to draw, so it's simply omitted from the faceplate. */
 const PACK_PORT_TYPE_MAP: Partial<Record<string, PortType>> = {
   eth: 'rj45',
+  lc: 'lc',
+  'fiber-port': 'lc',
+  c13: 'c13',
+  c20: 'c20',
   sfp: 'sfp',
   sfp28: 'sfp28',
   qsfp: 'qsfp28',
@@ -4468,7 +4475,7 @@ function buildFromPack(pack: CatalogEntry, kind: NodeKind): DeviceType | null {
       align: 'fill',
     });
   }
-  if (portZones.length === 0) return null;
+  if (portZones.length === 0 && !pack.device_class) return null;
 
   const vendorStyle = pack.vendor
     ? DEVICE_TYPES.find((dt) => dt.manufacturer.toLowerCase() === pack.vendor!.toLowerCase())?.brand
@@ -4479,6 +4486,9 @@ function buildFromPack(pack: CatalogEntry, kind: NodeKind): DeviceType | null {
     manufacturer: pack.vendor ?? 'Unknown',
     model: pack.name,
     uHeight: pack.physical?.ru ?? 1,
+    chassisMm: pack.physical?.width_mm && pack.physical?.depth_mm
+      ? { widthMm: pack.physical.width_mm, depthMm: pack.physical.depth_mm }
+      : undefined,
     front: {
       portZones,
       leds: [{ label: 'PWR', color: 'green', position: 'left' }],
