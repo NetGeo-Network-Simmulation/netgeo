@@ -68,6 +68,33 @@
         "ru": 0,
         "form_factor": "ceiling-mount"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://techspecs.ui.com/unifi/wifi/u6-pro",
+          "note": "Ceiling/wall-mount access point (0 RU)."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://techspecs.ui.com/unifi/wifi/u6-pro",
+          "note": "1 x GbE RJ-45 (PoE-in); 2.4 GHz 2x2 at 573.5 Mbps and 5 GHz 4x4 at 4.8 Gbps."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://techspecs.ui.com/unifi/wifi/u6-pro",
+          "note": "pack value 9 W is not confirmed: typical power is not published by vendor."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://techspecs.ui.com/unifi/wifi/u6-pro",
+          "note": "13 W maximum."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://techspecs.ui.com/unifi/wifi/u6-pro",
+          "note": "PoE, 44-57 V DC."
+        }
+      },
       "datasheet_note": "U6 Pro: 2x2 2.4G + 4x4 5G Wi-Fi 6; uplink GbE PoE."
     },
     {
@@ -142,6 +169,33 @@
       "physical": {
         "ru": 0,
         "form_factor": "ceiling-mount"
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9166-series-access-points/catalyst-9166-series-access-points-ds.html",
+          "note": "Ceiling-mount access point, 241.3 x 241.3 x 56.9 mm (0 RU)."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9166-series-access-points/catalyst-9166-series-access-points-ds.html",
+          "note": "pack value eth0 type sfp conflicts with source 1 x 100M/1G/2.5G/5G Multigigabit RJ-45 (V): https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9166-series-access-points/catalyst-9166-series-access-points-ds.html; pack radio-6g 2400 Mbps conflicts with the per-band rate derived from the source (about 4804 Mbps, 4x4 HE160; vendor publishes only the combined 7.78 Gbps); radio-2g4 575 and radio-5g 2400 match the derived 574 / 2402 Mbps; awaiting data decision."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9166-series-access-points/catalyst-9166-series-access-points-ds.html",
+          "note": "pack value 20 W is not confirmed: typical power is not published by vendor."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9166-series-access-points/catalyst-9166-series-access-points-ds.html",
+          "note": "pack value 30 W differs from source 30.5 W with 802.3bt/UPOE (V): https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9166-series-access-points/catalyst-9166-series-access-points-ds.html; 25.5 W with 802.3at; awaiting data decision."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9166-series-access-points/catalyst-9166-series-access-points-ds.html",
+          "note": "PoE powered: 802.3bt/UPOE 30.5 W, 802.3at 25.5 W, 802.3af 14.0 W (staging only); optional DC input."
+        }
       },
       "datasheet_note": "C9166 tri-radio Wi-Fi 6E (6GHz); uplink mGig 5G; high-density enterprise."
     },
@@ -218,6 +272,33 @@
         "ru": 0,
         "form_factor": "ceiling-mount"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://techspecs.ui.com/unifi/wifi/u7-pro",
+          "note": "Ceiling/wall-mount access point (0 RU)."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://techspecs.ui.com/unifi/wifi/u7-pro",
+          "note": "pack value eth0 type sfp conflicts with source 1 x 1/2.5 GbE RJ-45 (V): https://techspecs.ui.com/unifi/wifi/u7-pro; radios 688 / 4300 / 5800 Mbps match; awaiting data decision."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://techspecs.ui.com/unifi/wifi/u7-pro",
+          "note": "pack value 16 W is not confirmed: typical power is not published by vendor."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://techspecs.ui.com/unifi/wifi/u7-pro",
+          "note": "pack value 22 W conflicts with source 21 W (V): https://techspecs.ui.com/unifi/wifi/u7-pro; awaiting data decision."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://techspecs.ui.com/unifi/wifi/u7-pro",
+          "note": "PoE+, 44-57 V DC."
+        }
+      },
       "datasheet_note": "U7 Pro: tri-band Wi-Fi 7, 6GHz 320MHz + MLO; uplink 2.5GbE PoE+."
     },
     {
@@ -284,6 +365,33 @@
         "ru": 0,
         "form_factor": "ceiling-mount"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf",
+          "note": "Ceiling-mount access point, 228 x 48 mm (0 RU)."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf",
+          "note": "pack value 1 Ethernet port conflicts with source 2 x Gigabit Ethernet (V; ether1 PoE-in, ether2 passive PoE-out): https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf; pack radio speeds 574 / 1200 Mbps are not published by vendor; awaiting data decision."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf",
+          "note": "pack value 7 W is not confirmed: typical power is not published by vendor."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf",
+          "note": "pack value 11 W conflicts with source 36 W with PoE-out (V; 11 W applies only without add-ons): https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf; awaiting data decision."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf",
+          "note": "PoE-in 802.3af/at 18-57 V or DC jack; 48 V 0.95 A adapter included."
+        }
+      },
       "datasheet_note": "cAP ax: Wi-Fi 6 budget, CAPsMAN-managed; cocok deployment ISP/hotspot."
     },
     {
@@ -346,6 +454,28 @@
       },
       "wifi_standard": "Wi-Fi 6 (802.11ax)",
       "radios": "2x2:2 dual-band (2.4GHz + 5GHz), MU-MIMO DL/UL OFDMA",
+      "field_provenance": {
+        "port_inventory": {
+          "status": "V",
+          "source": "https://grandstream.com/hubfs/Product_Documentation/gwn76xx_usermanual.pdf",
+          "note": "User manual Table 14: NET/PoE port and NET port, both 10/100/1000. Reset pinhole and Kensington lock are not data ports."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://grandstream.com/hubfs/Product_Documentation/GWN7660/Datasheet_GWN7660_English.pdf",
+          "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://grandstream.com/hubfs/Product_Documentation/GWN7660/Datasheet_GWN7660_English.pdf",
+          "note": "9 W max per the official datasheet (rev 3.2023.05) cited by the research."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://grandstream.com/hubfs/Product_Documentation/GWN7660/Datasheet_GWN7660_English.pdf",
+          "note": "PoE-powered, 802.3af/802.3at."
+        }
+      },
       "datasheet_note": "GWN7660: 1.77Gbps PHY agregat, 500+ klien konkuren, controller-less embedded web UI ATAU GWN.Cloud (gratis, unlimited AP) ATAU GWN Manager on-prem (hingga 3.000 AP) — 3 mode manajemen (grandstream.com datasheet+manual resmi, V)."
     },
     {
@@ -401,6 +531,28 @@
       },
       "wifi_standard": "Wi-Fi 6 (802.11ax)",
       "radios": "4x4:4 dual-band (2.4GHz + 5GHz), PHY hingga 4.8Gbps agregat (angka agregat marketing — bukan throughput riil)",
+      "field_provenance": {
+        "port_inventory": {
+          "status": "V",
+          "source": "https://engeniustech.com/wp-content/uploads/2024/01/ECW230-Datasheet.pdf",
+          "note": "Single 2.5GE PoE+ port; DC jack and reset button are not data ports."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://engeniustech.com/wp-content/uploads/2024/01/ECW230-Datasheet.pdf",
+          "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://engeniustech.com/wp-content/uploads/2024/01/ECW230-Datasheet.pdf",
+          "note": "The datasheet does not state a consumption figure; pack leaves max_w null."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://engeniustech.com/wp-content/uploads/2024/01/ECW230-Datasheet.pdf",
+          "note": "PoE 802.3at input, or 12 VDC / 2 A adapter via the DC jack."
+        }
+      },
       "datasheet_note": "ECW230: EnGenius Cloud management, tier Basic gratis tanpa lisensi per-AP, tier Pro US$50/tahun/perangkat; antena internal omni-directional 4x 2.4GHz + 4x 5GHz 6dBi (engeniustech.com PDF resmi, V)."
     },
     {
@@ -463,6 +615,28 @@
       },
       "wifi_standard": "Wi-Fi 6 (802.11ax)",
       "radios": "2x2 SU/MU-MIMO dual-band; measured throughput 2.4GHz 425Mbps / 5GHz 1700Mbps (angka 'measured' bukan PHY teoretis)",
+      "field_provenance": {
+        "port_inventory": {
+          "status": "V",
+          "source": "https://snapav.com/wcsstore/ExtendedSitesCatalogAssetStore/attachments/documents/Networking/Cutsheets/AN-520-AP-I_Datasheet_Final.pdf",
+          "note": "One 2.5G BASE-T and one 1G BASE-T; the datasheet does not say which RJ45 takes PoE, so the pack's eth0 uplink role is not itemised."
+        },
+        "power_typical_w": {
+          "status": "V",
+          "source": "https://snapav.com/wcsstore/ExtendedSitesCatalogAssetStore/attachments/documents/Networking/Cutsheets/AN-520-AP-I_Datasheet_Final.pdf",
+          "note": "14.45 W with DC 12 V / 3 A at full functionality (datasheet power breakdown)."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://snapav.com/wcsstore/ExtendedSitesCatalogAssetStore/attachments/documents/Networking/Cutsheets/AN-520-AP-I_Datasheet_Final.pdf",
+          "note": "15.28 W with 802.3at PoE+ at full functionality (datasheet power breakdown)."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://snapav.com/wcsstore/ExtendedSitesCatalogAssetStore/attachments/documents/Networking/Cutsheets/AN-520-AP-I_Datasheet_Final.pdf",
+          "note": "PoE 802.3af/at or DC 12 V / 3 A adapter."
+        }
+      },
       "datasheet_note": "AN-520-AP-I: hingga 254 klien/AP, 8 SSID/AP, dikelola via OvrC. Power consumption breakdown per-mode (802.3at full=15.28W, 802.3af dgn radio 2.4GHz 1x1+port kedua mati=12.26W) (snapav.com PDF resmi, V)."
     },
     {
@@ -526,6 +700,28 @@
       },
       "wifi_standard": "Wi-Fi 6 (802.11ax)",
       "radios": "5GHz 8x8 SDR (atau dual 4x4) + 2.4GHz 4x4 + radio scan dedicated 1x1 (tri-radio) + BLE 4.1; PHY 5GHz 4.804Gbps / 2.4GHz 1.147Gbps",
+      "field_provenance": {
+        "port_inventory": {
+          "status": "V",
+          "source": "https://brandcentral.cambiumnetworks.com/m/71fbeee37504d804/original/XV3-8-Wi-Fi-6-Access-Point-Data-Sheet.pdf",
+          "note": "One 802.3bz port (100/1000/2500/5000 Mbps as written in the datasheet) and one 10/100/1000 port; USB 3.0 is not stored."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://brandcentral.cambiumnetworks.com/m/71fbeee37504d804/original/XV3-8-Wi-Fi-6-Access-Point-Data-Sheet.pdf",
+          "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://brandcentral.cambiumnetworks.com/m/71fbeee37504d804/original/XV3-8-Wi-Fi-6-Access-Point-Data-Sheet.pdf",
+          "note": "35 W max with 802.3bt and USB + BLE active."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://brandcentral.cambiumnetworks.com/m/71fbeee37504d804/original/XV3-8-Wi-Fi-6-Access-Point-Data-Sheet.pdf",
+          "note": "PoE 802.3bt (35 W), 802.3at with USB and BLE disabled, or 12 VDC 2.1 mm barrel."
+        }
+      },
       "datasheet_note": "XV3-8: dikelola cnMaestro (cloud/on-prem/standalone AP, gratis termasuk harga unit) atau XMS-Cloud. Mount options: wall, ceiling T-bar dengan locking bracket, ceiling tile plate (brandcentral.cambiumnetworks.com PDF resmi, V)."
     },
     {
@@ -581,6 +777,33 @@
       },
       "wifi_standard": "Wi-Fi 6 (802.11ax)",
       "radios": "2x2 MU-MIMO dual-band (mengoreksi klaim marketing 'four-flow'/4x4 di halaman produk)",
+        "field_provenance": {
+          "ru": {
+            "status": "UNVERIFIED",
+            "source": "https://www.hikvision.com/en/products/transmission/wireless-access-point/celling-ap/ds-3wap622e-si/",
+            "note": "pack value 1 RU conflicts with source: ceiling/wall/desktop-mount unit, 220 x 220 x 39 mm (W x H x D as labelled), not rack mounted (V): https://www.hikvision.com/en/products/transmission/wireless-access-point/celling-ap/ds-3wap622e-si/; awaiting data decision."
+          },
+          "port_inventory": {
+            "status": "V",
+            "source": "https://www.hikvision.com/en/products/transmission/wireless-access-point/celling-ap/ds-3wap622e-si/",
+            "note": "1 x 2.5 Gigabit RJ45 uplink port with PoE."
+          },
+          "power_typical_w": {
+            "status": "UNVERIFIED",
+            "source": "https://www.hikvision.com/en/products/transmission/wireless-access-point/celling-ap/ds-3wap622e-si/",
+            "note": "pack value null: typical power is not published by vendor."
+          },
+          "power_max_w": {
+            "status": "V",
+            "source": "https://www.hikvision.com/en/products/transmission/wireless-access-point/celling-ap/ds-3wap622e-si/",
+            "note": "Power consumption max. 13.5 W."
+          },
+          "psu": {
+            "status": "V",
+            "source": "https://www.hikvision.com/en/products/transmission/wireless-access-point/celling-ap/ds-3wap622e-si/",
+            "note": "IEEE 802.3af/at PoE or 12 VDC 1.5 A adapter."
+          }
+        },
       "datasheet_note": "DS-3WAP622E-SI: 'centralized AC management' — wajib access controller (AC) terpusat untuk upgrade firmware, bukan cloud/app consumer-style; tidak ada mode standalone murni yang disebutkan (assets.hikvision.com PDF resmi via arsip Wayback, V)."
     },
     {
@@ -635,6 +858,28 @@
       },
       "wifi_standard": "Wi-Fi 6 (802.11ax)",
       "radios": "4x4 MU-MIMO dual-band; PHY 2.4GHz 1.148Gbps / 5GHz 2.4Gbps, channel width hingga 80MHz",
+      "field_provenance": {
+        "port_inventory": {
+          "status": "V",
+          "source": "https://download.peplink.com/resources/pepwave_ap_one_ax_datasheet.pdf",
+          "note": "Single 2.5 Multigigabit Ethernet port with PoE 802.3at input (injector sold separately) or 12 V DC."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://download.peplink.com/resources/pepwave_ap_one_ax_datasheet.pdf",
+          "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://download.peplink.com/resources/pepwave_ap_one_ax_datasheet.pdf",
+          "note": "23 W as given in the research pack-JSON block for the datasheet-verified SKU; the per-figure line is not itemised."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://download.peplink.com/resources/pepwave_ap_one_ax_datasheet.pdf",
+          "note": "PoE 802.3at via separate injector, or 12 V adapter."
+        }
+      },
       "datasheet_note": "AP One AX: dikelola InControl2 (cloud, disertakan gratis dengan pembelian unit) ATAU Peplink AP Controller (opsi terpisah, bentuk fisik/rackmount TIDAK diverifikasi). 256 klien rekomendasi/radio, 16 SSID/radio (download.peplink.com PDF+manual resmi, V)."
     },
     {
@@ -690,6 +935,28 @@
       },
       "wifi_standard": "Wi-Fi 6 (802.11ax)",
       "radios": "dual-band 2.4GHz/5GHz, 2x antena 4dBi, hingga 256 klien maks/60 direkomendasikan",
+      "field_provenance": {
+        "port_inventory": {
+          "status": "V",
+          "source": "https://static.tenda.com.cn/tdeweb/downloads/eg/i27V1.0_Datasheet.pdf",
+          "note": "One 10/100/1000 Ethernet port with PoE; Reset is a button, not a port."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://static.tenda.com.cn/tdeweb/downloads/eg/i27V1.0_Datasheet.pdf",
+          "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://static.tenda.com.cn/tdeweb/downloads/eg/i27V1.0_Datasheet.pdf",
+          "note": "14.8 W max power consumption."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://static.tenda.com.cn/tdeweb/downloads/eg/i27V1.0_Datasheet.pdf",
+          "note": "PoE 802.3af or 48 V / 0.8 A passive PoE."
+        }
+      },
       "datasheet_note": "i27: dikelola Tenda CloudFi (cloud, gratis) atau AC controller hardware terpisah (static.tenda.com.cn PDF resmi, V)."
     }
   ]

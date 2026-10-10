@@ -56,6 +56,33 @@
         "ru": 1,
         "form_factor": "1U-fixed"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "UNVERIFIED",
+          "source": "https://www.paloaltonetworks.com/apps/pan/public/downloadResource?pagePath=/content/pan/en_US/resources/datasheets/pa-3200-series",
+          "note": "pack value 1 conflicts with source 2 RU (V): https://www.paloaltonetworks.com/apps/pan/public/downloadResource?pagePath=/content/pan/en_US/resources/datasheets/pa-3200-series; awaiting data decision."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://www.paloaltonetworks.com/apps/pan/public/downloadResource?pagePath=/content/pan/en_US/resources/datasheets/pa-3200-series",
+          "note": "pack lists 12 eth + 4 sfp at 10 Gbps; source (V) has 12 RJ-45 + 4 SFP at 1G + 4 SFP/SFP+ at 1G/10G, plus MGT, HA1-A/B and HSCI (https://docs.paloaltonetworks.com/hardware/pa-3200-hardware-reference/pa-3220-series-overview/front-panel-3200-series); awaiting data decision."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-3200-hardware-reference/pa-3200-series-specifications/electrical-specs-pa-3200-series",
+          "note": "pack value 150 W conflicts with source 195 W average (V): https://docs.paloaltonetworks.com/hardware/pa-3200-hardware-reference/pa-3200-series-specifications/electrical-specs-pa-3200-series; awaiting data decision"
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-3200-hardware-reference/pa-3200-series-specifications/electrical-specs-pa-3200-series",
+          "note": "pack value 300 W conflicts with source 240 W AC / 228 W DC (V): https://docs.paloaltonetworks.com/hardware/pa-3200-hardware-reference/pa-3200-series-specifications/electrical-specs-pa-3200-series; awaiting data decision"
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-3200-hardware-reference/pa-3200-series-specifications/electrical-specs-pa-3200-series",
+          "note": "2 x 650 W, AC or DC; the second supply provides redundancy."
+        }
+      },
       "datasheet_note": "PA-3220 ~5Gbps threat-prevention; NGFW perimeter enterprise."
     },
     {
@@ -112,6 +139,33 @@
         "ru": 1,
         "form_factor": "1U-fixed"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V(2nd)",
+          "source": "https://www.enbitcon.de/media/53/68/e4/1608022341/fortigate-100f-serie.pdf?ts=1611321282",
+          "note": "Reseller copy of the official datasheet: rack mount, 1 RU."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/42d64717-83f1-11e9-81a4-00505692583a/FG-100F-QSG.pdf",
+          "note": "pack lists 22 eth + 4 sfp at 10 Gbps; source (V) has 18 dedicated GE RJ-45 + 4 shared RJ-45/SFP pairs, 4 SFP at 1G and 2 SFP+ at 10G: https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/42d64717-83f1-11e9-81a4-00505692583a/FG-100F-QSG.pdf; awaiting data decision. The 22 eth count matches."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.enbitcon.de/media/53/68/e4/1608022341/fortigate-100f-serie.pdf?ts=1611321282",
+          "note": "pack value 40 W conflicts with source 35.1 W (V(2nd)): https://www.enbitcon.de/media/53/68/e4/1608022341/fortigate-100f-serie.pdf?ts=1611321282; awaiting data decision"
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.enbitcon.de/media/53/68/e4/1608022341/fortigate-100f-serie.pdf?ts=1611321282",
+          "note": "pack value 60 W conflicts with source 38.7 W (V(2nd)): https://www.enbitcon.de/media/53/68/e4/1608022341/fortigate-100f-serie.pdf?ts=1611321282; awaiting data decision"
+        },
+        "psu": {
+          "status": "UNVERIFIED",
+          "source": "https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/42d64717-83f1-11e9-81a4-00505692583a/FG-100F-QSG.pdf",
+          "note": "pack value 'single' conflicts with source dual non-hot-swap AC supplies (V): https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/42d64717-83f1-11e9-81a4-00505692583a/FG-100F-QSG.pdf; awaiting data decision."
+        }
+      },
       "datasheet_note": "FortiGate 100F: SP5 ASIC, threat-prot ~1Gbps; SMB/branch + SD-WAN."
     },
     {
@@ -167,6 +221,33 @@
       "physical": {
         "ru": 5,
         "form_factor": "modular-chassis"
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-5400-hardware-reference/pa-5400-series-firewall-specifications/pa-5400-series-firewall-physical-specifications",
+          "note": "Physical specifications: 5U chassis (modular: networking cards, data processing cards, management card)."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://docs.paloaltonetworks.com/content/techdocs/en_US/hardware/pa-5400-hardware-reference/pa-5400-series-module-and-interface-card-information/pa-5400-series-networking-card-nc/pa-5400-nc-a/pa-5400-nc-a-component-descriptions.html",
+          "note": "pack value 8 x SFP28 25G conflicts with source per networking card NC-A: 12 x SFP+ 1G/10G + 4 x RJ-45 1G/10G + 2 x QSFP+/QSFP28 40/100G, no native SFP28 (V): https://docs.paloaltonetworks.com/content/techdocs/en_US/hardware/pa-5400-hardware-reference/pa-5400-series-module-and-interface-card-information/pa-5400-series-networking-card-nc/pa-5400-nc-a/pa-5400-nc-a-component-descriptions.html; pack 4 x QSFP 100G matches 2 cards x 2 QSFP; awaiting data decision."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-5400-hardware-reference/pa-5400-series-firewall-specifications/pa-5400-series-firewall-electrical-specifications",
+          "note": "pack value 1500 W is not confirmed: system consumption is not published by vendor (varies by configuration)."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-5400-hardware-reference/pa-5400-series-firewall-specifications/pa-5400-series-firewall-electrical-specifications",
+          "note": "pack value 3000 W is not confirmed: a single system maximum is not published by vendor; component ratings sum to 2760 W for 1 NC + 5 DPC (derived, not a vendor figure)."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-5400-hardware-reference/pa-5400-series-firewall-specifications/pa-5400-series-firewall-electrical-specifications",
+          "note": "2 to 4 x 2200 W AC/DC power supplies (AC 2200 W at 200 VAC, 1200 W at 100 VAC; DC -48 to -60 V)."
+        }
       },
       "datasheet_note": "PA-5450 modular DC NGFW; threat-prot puluhan Gbps; segmentasi DC."
     },
@@ -230,6 +311,33 @@
         "ru": 1,
         "form_factor": "1U-fixed"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.checkpoint.com/resources/datasheet-4532/datasheet-quantum-spark-16001800",
+          "note": "Datasheet: 430 x 300 x 44.2 mm, 1U."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.checkpoint.com/resources/datasheet-4532/datasheet-quantum-spark-16001800",
+          "note": "Research pack-JSON block: 18 RJ45 LAN, 2 WAN SFP, 1 DMZ SFP+ modelled as sfp28 10G placeholder. Front panel from sc1.checkpoint.com (no full URL in the research). Combo SFP/RJ45 and the dedicated EXT RJ45 are not separate pack entries."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.checkpoint.com/resources/datasheet-4532/datasheet-quantum-spark-16001800",
+          "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://www.checkpoint.com/resources/datasheet-4532/datasheet-quantum-spark-16001800",
+          "note": "93.6 W per brand research b03 section 1; the research notes this is PSU capacity (two 150 W PSUs), not measured draw."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.checkpoint.com/resources/datasheet-4532/datasheet-quantum-spark-16001800",
+          "note": "Redundant PSU on the 1800 (single on the 1600); Power Redundancy LED."
+        }
+      },
       "datasheet_note": "Quantum Spark 1800: FW 7.5Gbps, Threat Prevention 2Gbps, IPS 5.5Gbps (checkpoint.com datasheet-4532, V)."
     },
     {
@@ -291,6 +399,33 @@
         "ru": 1,
         "form_factor": "1U-fixed"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.sophos.com/en-us/products/next-gen-firewall/xgs-1u-distributed-edge-firewalls",
+          "note": "Operating Instructions (docs.sophos.com, no full URL given): 1U rackmount, 438 x 405 x 44 mm. Product page is the research's brand-level link."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.sophos.com/en-us/products/next-gen-firewall/xgs-1u-distributed-edge-firewalls",
+          "note": "8 x RJ45 LAN, F1-F2 SFP+ (modelled as sfp28 10G placeholder), F3-F4 SFP; the Flexi Port expansion bay is not stored."
+        },
+        "power_typical_w": {
+          "status": "V",
+          "source": "https://www.sophos.com/en-us/products/next-gen-firewall/xgs-1u-distributed-edge-firewalls",
+          "note": "50 W is the idle figure in the Operating Instructions table."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://www.sophos.com/en-us/products/next-gen-firewall/xgs-1u-distributed-edge-firewalls",
+          "note": "201 W full load per the Operating Instructions table."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.sophos.com/en-us/products/next-gen-firewall/xgs-1u-distributed-edge-firewalls",
+          "note": "Internal AC-DC auto-ranging 100-240 VAC; external redundant PSU optional."
+        }
+      },
       "datasheet_note": "XGS 3300: FW 58Gbps, IPS 14Gbps, NGFW/threat 12.5Gbps (sophos.com, V)."
     },
     {
@@ -346,6 +481,33 @@
         "ru": 1,
         "form_factor": "1U-fixed"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://assets-cms.sonicwall.com/v3/assets/blt281ecbfc2563bf9b/bltb19b75a4357c6947/689f94a8e5797f7898f7f035/Gen_7_NSa_Datasheet_(1)_-_0815.pdf",
+          "note": "Gen 7 NSa datasheet: form factor 1RU, 43 x 32.5 x 4.5 cm."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://assets-cms.sonicwall.com/v3/assets/blt281ecbfc2563bf9b/bltb19b75a4357c6947/689f94a8e5797f7898f7f035/Gen_7_NSa_Datasheet_(1)_-_0815.pdf",
+          "note": "16 x 1 GbE, 3 x 10 GbE SFP/SFP+ (modelled as sfp28 10G placeholder); console, mgmt and USB not stored."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://assets-cms.sonicwall.com/v3/assets/blt281ecbfc2563bf9b/bltb19b75a4357c6947/689f94a8e5797f7898f7f035/Gen_7_NSa_Datasheet_(1)_-_0815.pdf",
+          "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://assets-cms.sonicwall.com/v3/assets/blt281ecbfc2563bf9b/bltb19b75a4357c6947/689f94a8e5797f7898f7f035/Gen_7_NSa_Datasheet_(1)_-_0815.pdf",
+          "note": "21.5 W converted from the 73.32 BTU total heat dissipation in the datasheet system specifications."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://assets-cms.sonicwall.com/v3/assets/blt281ecbfc2563bf9b/bltb19b75a4357c6947/689f94a8e5797f7898f7f035/Gen_7_NSa_Datasheet_(1)_-_0815.pdf",
+          "note": "Optional redundant power adapter slot shown on the front-panel diagram."
+        }
+      },
       "datasheet_note": "NSa 2700: FW inspection 5.5Gbps, threat prevention 3.0Gbps (SonicWall datasheet via blueally.com mirror, V(2nd))."
     },
     {
@@ -395,6 +557,33 @@
         "ru": 1,
         "form_factor": "1U-fixed"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.watchguard.com/help/docs/hardware%20guides/Firebox_M370_470_570_670_Hardware_Guide.pdf",
+          "note": "Hardware Guide: 1U, 428 x 320 x 44 mm for all models."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.watchguard.com/help/docs/hardware%20guides/Firebox_M370_470_570_670_Hardware_Guide.pdf",
+          "note": "8 x 1000Base-TX RJ45 (interfaces 0-7); console RJ45 and 2 USB 3.0 are not stored."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.watchguard.com/help/docs/hardware%20guides/Firebox_M370_470_570_670_Hardware_Guide.pdf",
+          "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "V(2nd)",
+          "source": "https://www.watchguard.com/wgrd-products/appliances-compare/15016/26071",
+          "note": "75 W / 256 BTU max consumption comes from the separate performance datasheet (earlier V(2nd) pass), not the Hardware Guide; the Hardware Guide only gives the 220 W PSU rating."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.watchguard.com/help/docs/hardware%20guides/Firebox_M370_470_570_670_Hardware_Guide.pdf",
+          "note": "Single 220 W PSU, 100-240V. PSU position (front/rear) is UNVERIFIED but not stored."
+        }
+      },
       "datasheet_note": "Firebox M370: FW throughput UDP1518 8Gbps, UTM full-scan 1.7Gbps (WatchGuard datasheet via bechtle.com mirror, V(2nd))."
     },
     {
@@ -442,6 +631,33 @@
       "physical": {
         "ru": 1,
         "form_factor": "1U-fixed"
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://assets.barracuda.com/assets/docs/dms/Barracuda_NextGen_Firewall_F_DS_US.pdf",
+          "note": "Datasheet form factor: 1U rackmount. chassisMm is UNVERIFIED (conflicting secondary figures) and not stored."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://assets.barracuda.com/assets/docs/dms/Barracuda_NextGen_Firewall_F_DS_US.pdf",
+          "note": "8 x 1GbE copper on the F400 STD; the F20 variant adds 4 SFP and is not stored."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://assets.barracuda.com/assets/docs/dms/Barracuda_NextGen_Firewall_F_DS_US.pdf",
+          "note": "Research lists watt figures as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://assets.barracuda.com/assets/docs/dms/Barracuda_NextGen_Firewall_F_DS_US.pdf",
+          "note": "Research lists watt figures as UNVERIFIED; pack leaves it null."
+        },
+        "psu": {
+          "status": "UNVERIFIED",
+          "source": "https://assets.barracuda.com/assets/docs/dms/Barracuda_NextGen_Firewall_F_DS_US.pdf",
+          "note": "Research states a single internal PSU without a per-field evidence status and with the wattage UNVERIFIED, so no V is claimed."
+        }
       },
       "datasheet_note": "F400 STD: FW 7.1Gbps, VPN 2.3Gbps, NGFW 2.2Gbps (assets.barracuda.com datasheet, V)."
     },
@@ -492,6 +708,33 @@
         "ru": 1,
         "form_factor": "1U-fixed"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.hillstonenet.com/wp-content/uploads/Hillstone_A-Series_V5.5R10_EN.pdf",
+          "note": "Datasheet V5.5R10: 436 x 320 x 44 mm, 1U."
+        },
+        "port_inventory": {
+          "status": "V(2nd)",
+          "source": "https://www.hillstonenet.com/wp-content/uploads/Hillstone_A-Series_V5.5R10_EN.pdf",
+          "note": "8 x GE (GE0-7) plus MGT, console, 2 USB per Hardware Reference Manual snippets on manualslib (no URL given, direct fetch failed), hence V(2nd). The datasheet link is the research's primary source for the SKU."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.hillstonenet.com/wp-content/uploads/Hillstone_A-Series_V5.5R10_EN.pdf",
+          "note": "Research lists watt figures as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.hillstonenet.com/wp-content/uploads/Hillstone_A-Series_V5.5R10_EN.pdf",
+          "note": "Research lists watt figures as UNVERIFIED; pack leaves it null."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.hillstonenet.com/wp-content/uploads/Hillstone_A-Series_V5.5R10_EN.pdf",
+          "note": "Redundant dual AC PSU available for the A2000/A2600 class and up (brand research b03 section 7)."
+        }
+      },
       "datasheet_note": "SG-6000-A2600-IN: FW 5Gbps, NGFW 2.5Gbps, IPsec VPN 3Gbps (hillstonenet.com V5.5R10 datasheet, V)."
     },
     {
@@ -540,6 +783,33 @@
       "physical": {
         "ru": 1,
         "form_factor": "1U-fixed-modular"
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.stormshield.com/products/sn2100/",
+          "note": "Product page height 44.45 mm; the 1U label is derived from the dimension (the page states no RU)."
+        },
+        "port_inventory": {
+          "status": "V(2nd)",
+          "source": "https://www.stormshield.com/products/sn2100/",
+          "note": "2 x 1GbE fixed per b03 section 8; port detail was reconfirmed only through search snippets of documentation.stormshield.eu (direct fetch failed). The 3 modular slots are not stored."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.stormshield.com/products/sn2100/",
+          "note": "Research lists watt figures as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.stormshield.com/products/sn2100/",
+          "note": "Research lists watt figures as UNVERIFIED; pack leaves it null."
+        },
+        "psu": {
+          "status": "V(2nd)",
+          "source": "https://www.stormshield.com/products/sn2100/",
+          "note": "Single IEC C14 power port confirmed only via a documentation.stormshield.eu search snippet."
+        }
       },
       "datasheet_note": "SN2100: FW 1518B-UDP 72.3Gbps, IPS 37.9Gbps, IPsec VPN AES-GCM256 17.1Gbps (stormshield.com, V). 2x1GbE fixed + 3 slot modular RJ45/fiber (tak dimodelkan sbg ports tetap)."
     },
@@ -602,6 +872,33 @@
       "physical": {
         "ru": 1,
         "form_factor": "1U-fixed"
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://shop.netgate.com/products/8200-max-pfsense",
+          "note": "Shop page: 19 x 10 x 1.75 in; the pfSense hardware overview (docs.netgate.com) states pre-assembled 1U rack mount configuration."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://shop.netgate.com/products/8200-max-pfsense",
+          "note": "4 x 2.5 GbE LAN, 2 x 1 GbE SFP combo WAN, 2 x 10G SFP+ WAN (modelled as sfp28 10G placeholder). Left-to-right order is UNVERIFIED and not stored."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://shop.netgate.com/products/8200-max-pfsense",
+          "note": "Research lists measured draw as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://shop.netgate.com/products/8200-max-pfsense",
+          "note": "60 W is the external 12V 5A adapter rating, not a measured maximum draw (research pack-JSON block stores it as max_w)."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://shop.netgate.com/products/8200-max-pfsense",
+          "note": "External 12V 5A (60 W) PSU with locking barrel connector."
+        }
       },
       "datasheet_note": "8200 MAX: CPU Intel Atom C3758R 8-core + QAT/AES-NI, RAM 16GB, storage NVMe SSD (shop.netgate.com + docs.netgate.com, V)."
     }

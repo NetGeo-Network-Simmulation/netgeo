@@ -80,6 +80,33 @@
         "amplifier": "EDFA inline + Raman opsional",
         "roadm": "WSS-based, colorless/directionless/contentionless (CDC) opsional"
       },
+        "field_provenance": {
+          "ru": {
+            "status": "UNVERIFIED",
+            "source": "https://media.ciena.com/documents/6500-D14_S14_DS.pdf",
+            "note": "pack does not name a shelf/model; candidates per b11: 6500-D14/S14 = 13RU, 577 x 443 x 280 mm (H x W x D as labelled), 14 service card-carrying slots, D14 redundant DC max 60 A / S14 redundant DC max 2 x 50 A (V: https://media.ciena.com/documents/6500-D14_S14_DS.pdf), also D2 (2 RU), D7/S8, S32, T12/T24 (not read); pack ru 14 conflicts with D14/S14 13RU; awaiting data decision."
+          },
+          "port_inventory": {
+            "status": "UNVERIFIED",
+            "source": "https://media.ciena.com/documents/6500-D14_S14_DS.pdf",
+            "note": "pack does not name a shelf/model; candidates per b11: 6500-D14/S14 = 13RU, 577 x 443 x 280 mm (H x W x D as labelled), 14 service card-carrying slots, D14 redundant DC max 60 A / S14 redundant DC max 2 x 50 A (V: https://media.ciena.com/documents/6500-D14_S14_DS.pdf), also D2 (2 RU), D7/S8, S32, T12/T24 (not read); the pack port set (8 x 100G + 4 x 400G client, 8 x 400G line) depends on installed cards per slot and is not published at chassis level; awaiting data decision."
+          },
+          "power_typical_w": {
+            "status": "UNVERIFIED",
+            "source": "https://media.ciena.com/documents/6500-D14_S14_DS.pdf",
+            "note": "pack does not name a shelf/model; candidates per b11: 6500-D14/S14 = 13RU, 577 x 443 x 280 mm (H x W x D as labelled), 14 service card-carrying slots, D14 redundant DC max 60 A / S14 redundant DC max 2 x 50 A (V: https://media.ciena.com/documents/6500-D14_S14_DS.pdf), also D2 (2 RU), D7/S8, S32, T12/T24 (not read); pack value 800 W is not confirmed: system consumption is not published by vendor; awaiting data decision."
+          },
+          "power_max_w": {
+            "status": "UNVERIFIED",
+            "source": "https://media.ciena.com/documents/6500-D14_S14_DS.pdf",
+            "note": "pack does not name a shelf/model; candidates per b11: 6500-D14/S14 = 13RU, 577 x 443 x 280 mm (H x W x D as labelled), 14 service card-carrying slots, D14 redundant DC max 60 A / S14 redundant DC max 2 x 50 A (V: https://media.ciena.com/documents/6500-D14_S14_DS.pdf), also D2 (2 RU), D7/S8, S32, T12/T24 (not read); pack value 2500 W is not confirmed: the source gives maximum supply current (amps), not watts; awaiting data decision."
+          },
+          "psu": {
+            "status": "UNVERIFIED",
+            "source": "https://media.ciena.com/documents/6500-D14_S14_DS.pdf",
+            "note": "pack does not name a shelf/model; candidates per b11: 6500-D14/S14 = 13RU, 577 x 443 x 280 mm (H x W x D as labelled), 14 service card-carrying slots, D14 redundant DC max 60 A / S14 redundant DC max 2 x 50 A (V: https://media.ciena.com/documents/6500-D14_S14_DS.pdf), also D2 (2 RU), D7/S8, S32, T12/T24 (not read); pack redundant DC / -48 V is model-specific and cannot be tied to a shelf; awaiting data decision."
+          }
+        },
       "datasheet_note": "Ciena 6500 platform DWDM/OTN backbone & metro; coherent 100/400G per lambda."
     },
     {
@@ -155,6 +182,33 @@
         "roadm_degrees": 8,
         "wss": "1x20 / 1x32 WSS"
       },
+        "field_provenance": {
+          "ru": {
+            "status": "UNVERIFIED",
+            "source": "https://www.nokia.com/asset/f/213394/",
+            "note": "pack does not name a shelf/model; candidates per b11: PSS-4II 2 RU (87.5 mm), PSS-8 3 RU (133 mm), PSS-16II 8 RU (DC) / 9 RU (AC/DC), PSS-32 14 RU (622 mm), none is 11 RU (V: https://www.nokia.com/asset/f/213394/); PSS-36/PSS-64 not read; pack ru 11 matches no listed shelf; awaiting data decision."
+          },
+          "port_inventory": {
+            "status": "UNVERIFIED",
+            "source": "https://www.nokia.com/asset/f/213394/",
+            "note": "pack does not name a shelf/model; candidates per b11: PSS-4II 2 RU (87.5 mm), PSS-8 3 RU (133 mm), PSS-16II 8 RU (DC) / 9 RU (AC/DC), PSS-32 14 RU (622 mm), none is 11 RU (V: https://www.nokia.com/asset/f/213394/); PSS-36/PSS-64 not read; full slots 2 / 4 / 8 / 16 respectively; the pack port set (16 x 100G client, 8 x 200G line, 20 add/drop) depends on installed cards and is not published at shelf level; awaiting data decision."
+          },
+          "power_typical_w": {
+            "status": "UNVERIFIED",
+            "source": "https://www.nokia.com/asset/f/213394/",
+            "note": "pack does not name a shelf/model; candidates per b11: PSS-4II 2 RU (87.5 mm), PSS-8 3 RU (133 mm), PSS-16II 8 RU (DC) / 9 RU (AC/DC), PSS-32 14 RU (622 mm), none is 11 RU (V: https://www.nokia.com/asset/f/213394/); PSS-36/PSS-64 not read; pack value 600 W is not confirmed: power is not published by vendor in this document; awaiting data decision."
+          },
+          "power_max_w": {
+            "status": "UNVERIFIED",
+            "source": "https://www.nokia.com/asset/f/213394/",
+            "note": "pack does not name a shelf/model; candidates per b11: PSS-4II 2 RU (87.5 mm), PSS-8 3 RU (133 mm), PSS-16II 8 RU (DC) / 9 RU (AC/DC), PSS-32 14 RU (622 mm), none is 11 RU (V: https://www.nokia.com/asset/f/213394/); PSS-36/PSS-64 not read; pack value 1800 W is not confirmed: power is not published by vendor in this document; awaiting data decision."
+          },
+          "psu": {
+            "status": "UNVERIFIED",
+            "source": "https://www.nokia.com/asset/f/213394/",
+            "note": "pack does not name a shelf/model; candidates per b11: PSS-4II 2 RU (87.5 mm), PSS-8 3 RU (133 mm), PSS-16II 8 RU (DC) / 9 RU (AC/DC), PSS-32 14 RU (622 mm), none is 11 RU (V: https://www.nokia.com/asset/f/213394/); PSS-36/PSS-64 not read; pack redundant DC / -48 V is model-specific and cannot be tied to a shelf; awaiting data decision."
+          }
+        },
       "datasheet_note": "Nokia 1830 PSS ROADM metro; multi-degree WSS; add/drop fleksibel."
     },
     {
@@ -220,6 +274,33 @@
         "insertion_loss_db": 3.5,
         "channels": "16ch DWDM 100GHz atau 8ch CWDM 20nm",
         "amplifier": "opsional EDFA terpisah"
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf",
+          "note": "DCP-M8-PAM4 datasheet size 440 mm x 510 mm x 1RU matches pack ru 1; only this field matches, the entry does not match the named product (Smartoptics DCP-M is an active open line system, not a passive mux); awaiting data decision."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf",
+          "note": "pack value 16 x qsfp 100G channels + 1 x qsfp 1.6T line conflicts with source 8 (DCP-M8) or 40 (DCP-M40) DWDM client LC ports + 1 LC line port (V): https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf; the entry does not match the named product (Smartoptics DCP-M is an active open line system, not a passive mux); awaiting data decision."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf",
+          "note": "pack value 0 W conflicts with source typical 45 W (V): https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf; the entry does not match the named product (Smartoptics DCP-M is an active open line system, not a passive mux); awaiting data decision."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf",
+          "note": "pack value 5 W conflicts with source 65 W at power-up (V): https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf; the entry does not match the named product (Smartoptics DCP-M is an active open line system, not a passive mux); awaiting data decision."
+        },
+        "psu": {
+          "status": "UNVERIFIED",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf",
+          "note": "pack value passive conflicts with source 2 x hot-swap AC/DC PSUs and a redundant fan unit (V): https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf; the entry does not match the named product (Smartoptics DCP-M is an active open line system, not a passive mux); awaiting data decision."
+        }
       },
       "datasheet_note": "Mux pasif murah untuk DCI/metro pendek; tanpa amplifikasi aktif (hitung budget!)."
     },
@@ -306,6 +387,33 @@
         "line_rate_per_lambda_gbps": 10.709,
         "channels": "Tunable C-band & L-band, grid 50GHz ITU-T G.694.1"
       },
+        "field_provenance": {
+          "ru": {
+            "status": "V(2nd)",
+            "source": "https://fccid.io/ANATEL/00127-09-01757/MANUAL-REV_8/95B6AF98-6026-4DCB-80DD-DF7FDCEDCF61/PDF",
+            "note": "Technical manual (Portuguese, ANATEL filing mirror), section 4.2.2: 1U = 44.45 mm height x 440 mm width x 242.4 mm depth."
+          },
+          "port_inventory": {
+            "status": "UNVERIFIED",
+            "source": "https://fccid.io/ANATEL/00127-09-01757/MANUAL-REV_8/95B6AF98-6026-4DCB-80DD-DF7FDCEDCF61/PDF",
+            "note": "8 SFP client ports and 2 network OTU2 10.709 Gb/s interfaces match (V(2nd)): https://fccid.io/ANATEL/00127-09-01757/MANUAL-REV_8/95B6AF98-6026-4DCB-80DD-DF7FDCEDCF61/PDF; pack console0 and mgmt-eth0 were not re-verified and are the pack's own interpretation of the GL and DCN ports; awaiting data decision."
+          },
+          "power_typical_w": {
+            "status": "UNVERIFIED",
+            "source": "https://fccid.io/ANATEL/00127-09-01757/MANUAL-REV_8/95B6AF98-6026-4DCB-80DD-DF7FDCEDCF61/PDF",
+            "note": "pack value null: typical power is not published by vendor."
+          },
+          "power_max_w": {
+            "status": "V(2nd)",
+            "source": "https://fccid.io/ANATEL/00127-09-01757/MANUAL-REV_8/95B6AF98-6026-4DCB-80DD-DF7FDCEDCF61/PDF",
+            "note": "Derived, not a vendor watt figure: the manual gives maximum 900 mA at -48 V, and 900 mA x 48 V = 43.2 W."
+          },
+          "psu": {
+            "status": "V(2nd)",
+            "source": "https://fccid.io/ANATEL/00127-09-01757/MANUAL-REV_8/95B6AF98-6026-4DCB-80DD-DF7FDCEDCF61/PDF",
+            "note": "-48 VDC supply (manual range -36 to -60 V), maximum consumption 900 mA; the pack 'single' PSU is not separately stated."
+          }
+        },
       "datasheet_note": "Combiner 10Gb/s ODU-XC 8x2 G.709: 8 client (protocol-agnostic via SFP) -> 2 network OTU2 tunable C/L-band 50GHz; sensitivitas -24dBm pasca-FEC, OSNR 17dB; power -48VDC min-60V/maks-36V, konsumsi maks 900mA => derived 43.2W (manual teknis resmi Padtec REV 8 via filing ANATEL Brasil, V)."
     },
     {
@@ -363,6 +471,33 @@
       "optical": {
         "channels": "1G-800G per kartu, evergreen hingga 38Tbps agregat platform (kartu servis tidak dimodelkan di sini)"
       },
+        "field_provenance": {
+          "ru": {
+            "status": "V",
+            "source": "https://www.ekinops.com/images/resources/datasheets/02ds-ekinops360_chassis-ekinops.pdf",
+            "note": "Height 2RU (87 mm), width 442 mm, depth 269 mm (DC version) / 442 mm (AC version). Read from the Wayback raw capture (id_) of the vendor URL: https://web.archive.org/web/20251212165249id_/https://www.ekinops.com/images/resources/datasheets/02ds-ekinops360_chassis-ekinops.pdf (data sheet V.12, 10/2025); the live vendor URL returns 403 from the research machine."
+          },
+          "port_inventory": {
+            "status": "UNVERIFIED",
+            "source": "https://www.ekinops.com/images/resources/datasheets/02ds-ekinops360_chassis-ekinops.pdf",
+            "note": "pack mgmt-eth0 x 1 is not confirmed: the data sheet names the management card PM_MNGT4-2 but gives no port count; pack datasheet_note '6 service slots + 1 management slot' conflicts with source Slot Count 6 (total); awaiting data decision. Read from the Wayback raw capture (id_) of the vendor URL: https://web.archive.org/web/20251212165249id_/https://www.ekinops.com/images/resources/datasheets/02ds-ekinops360_chassis-ekinops.pdf (data sheet V.12, 10/2025); the live vendor URL returns 403 from the research machine."
+          },
+          "power_typical_w": {
+            "status": "UNVERIFIED",
+            "source": "https://www.ekinops.com/images/resources/datasheets/02ds-ekinops360_chassis-ekinops.pdf",
+            "note": "pack value 60 W equals source empty-chassis DC consumption (72 W for AC), not a typical loaded figure; typical power is not published by vendor; awaiting data decision. Read from the Wayback raw capture (id_) of the vendor URL: https://web.archive.org/web/20251212165249id_/https://www.ekinops.com/images/resources/datasheets/02ds-ekinops360_chassis-ekinops.pdf (data sheet V.12, 10/2025); the live vendor URL returns 403 from the research machine."
+          },
+          "power_max_w": {
+            "status": "V",
+            "source": "https://www.ekinops.com/images/resources/datasheets/02ds-ekinops360_chassis-ekinops.pdf",
+            "note": "Power consumption (max. loaded) 500 W. Read from the Wayback raw capture (id_) of the vendor URL: https://web.archive.org/web/20251212165249id_/https://www.ekinops.com/images/resources/datasheets/02ds-ekinops360_chassis-ekinops.pdf (data sheet V.12, 10/2025); the live vendor URL returns 403 from the research machine."
+          },
+          "psu": {
+            "status": "UNVERIFIED",
+            "source": "https://www.ekinops.com/images/resources/datasheets/02ds-ekinops360_chassis-ekinops.pdf",
+            "note": "pack redundant dual-feed is not confirmed: source gives -48 VDC or optional AC supply without stating dual-feed redundancy; supply types match. Read from the Wayback raw capture (id_) of the vendor URL: https://web.archive.org/web/20251212165249id_/https://www.ekinops.com/images/resources/datasheets/02ds-ekinops360_chassis-ekinops.pdf (data sheet V.12, 10/2025); the live vendor URL returns 403 from the research machine."
+          }
+        },
       "datasheet_note": "EKINOPS360 C200HC: 6 slot service/photonic + 1 slot management (PM_MNGT4-2), line rate 1G-800G per kartu (datasheet resmi V.12, 10/2025, via Wayback Machine karena ekinops.com 403 semua path langsung, V). Port aktual = chassis kosong + 1 kartu manajemen representatif -- lihat catatan di ports[]."
     },
     {
@@ -450,6 +585,33 @@
           "metro_dp_16qam": 2300
         }
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://fujitsu.com/ca/en/Images/1FINITY-T310.pdf",
+          "note": "Datasheet: system configuration 1RU blade. The vendor states the 483 mm width is 19 in or 23 in with mounting rails, so it is not a bare body width. Document read from a Wayback snapshot dated 2021-02-28 of the Fujitsu Canada mirror."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://fujitsu.com/ca/en/Images/1FINITY-T310.pdf",
+          "note": "2 x CFP2-ACO coherent network ports (modelled as qsfp, an approximation), 20 x SFP+ client, 1 x 10/100 RJ-45 LMP, 2 x GbE SFP LCN. Left-to-right order is UNVERIFIED and not stored."
+        },
+        "power_typical_w": {
+          "status": "V",
+          "source": "https://fujitsu.com/ca/en/Images/1FINITY-T310.pdf",
+          "note": "224 W typical per the datasheet power table."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://fujitsu.com/ca/en/Images/1FINITY-T310.pdf",
+          "note": "Only the typical figure is stated; pack leaves max_w null."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://fujitsu.com/ca/en/Images/1FINITY-T310.pdf",
+          "note": "-48 VDC nominal (-40 to -57 VDC), dual-feed fixed DC PSU."
+        }
+      },
       "datasheet_note": "1FINITY T310: 20x10G client -> 2x100G/200G network coherent, reach 3000km (DP-QPSK)/2300km (DP-16QAM) SMF-28 ULL, OSNR min 11dB/19dB (fujitsu.com/ca/en datasheet resmi via Wayback 2021-02-28, V, dokumen bertanggal 2018 versi 1.0/R1.2/02.18). Dimensi lebar 483mm EKSPLISIT dinyatakan vendor sbg 'W=19in with mounting rails', bukan body polos -- chassisMm TIDAK diisi di deviceTypes.ts, lihat komentar di sana."
     },
     {
@@ -535,6 +697,33 @@
           "dp_qpsk_100g": 3500,
           "dp_8qam_150g": 1500,
           "dp_16qam_200g": 800
+        }
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.adtran.com/-/media/adva-main-site/resources/data-sheets/pdfs/fsp-3000-cloudconnect.pdf",
+          "note": "SH1R shelf: 800 Gbit/s system in a single 1RU shelf; 430 x 540 mm (540 mm includes the front cover)."
+        },
+        "port_inventory": {
+          "status": "V(2nd)",
+          "source": "https://www.adtran.com/-/media/adva-main-site/resources/data-sheets/pdfs/fsp-3000-cloudconnect.pdf",
+          "note": "Representative software-defined 400G transponder card: 4 x 100GbE/OTU4 QSFP28 client, 2 x 100G/150G/200G DWDM network (pluggable form factor UNVERIFIED, modelled as qsfp), RJ-45 management and serial console (per-shelf count of 1 or 2 UNVERIFIED). Only V(2nd) is claimed because the network-side type is an estimate."
+        },
+        "power_typical_w": {
+          "status": "V",
+          "source": "https://www.adtran.com/-/media/adva-main-site/resources/data-sheets/pdfs/fsp-3000-cloudconnect.pdf",
+          "note": "Typical / maximum power of 380 W / 460 W for the SH1R shelf."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://www.adtran.com/-/media/adva-main-site/resources/data-sheets/pdfs/fsp-3000-cloudconnect.pdf",
+          "note": "Typical / maximum power of 380 W / 460 W for the SH1R shelf."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.adtran.com/-/media/adva-main-site/resources/data-sheets/pdfs/fsp-3000-cloudconnect.pdf",
+          "note": "AC/DC redundant PSU with front-to-rear airflow and redundant plug-in fans."
         }
       },
       "datasheet_note": "FSP 3000 CloudConnect SH1R: 2 slot traffic + 2 slot manajemen, kapasitas hingga 800Gbit/s per shelf (techgardens.com mirror datasheet resmi ADVA 2017, V(2nd), kop surat (c) ADVA Optical Networking verbatim). Dimensi depth 540mm* -- tanda bintang vendor berarti 'with front cover', BUKAN body polos -- lihat komentar chassisMm di deviceTypes.ts. Adtran sudah ada di pack OLT (brand sama, kategori produk beda)."

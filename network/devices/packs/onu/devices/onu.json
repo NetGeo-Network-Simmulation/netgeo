@@ -73,6 +73,33 @@
         "tx_power_dbm": 2.0,
         "pon_class": "GPON Class B+/C+"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://e.huawei.com/en/products/optical-terminal/optixstar-eg8145x6-10",
+          "note": "Desktop ONT (0 RU); the official page lists the regional variant EG8145X6-10."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-terminal/optixstar-eg8145x6-10",
+          "note": "GPON uplink and 4 x GE match source (V); pack omits the POTS and USB ports; pack wlan speed 1774 Mbps is not published by vendor; variant EG8145X6-10."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-terminal/optixstar-eg8145x6-10",
+          "note": "pack value 10 W is not confirmed: typical power is not published by vendor (source gives 6 W static, V)."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://e.huawei.com/en/products/optical-terminal/optixstar-eg8145x6-10",
+          "note": "18 W maximum."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://e.huawei.com/en/products/optical-terminal/optixstar-eg8145x6-10",
+          "note": "AC adapter 100-240 V, 50/60 Hz; system supply 11-14 V DC 1.5 A."
+        }
+      },
       "datasheet_note": "ONT HGU residential populer; AX Wi-Fi 6; 4x GE LAN."
     },
     {
@@ -143,6 +170,33 @@
         "tx_power_dbm": 2.0,
         "pon_class": "GPON Class B+/C+ (typical ITU-T G.984.2 range; ZTE datasheet has no per-unit optical table)"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/z/C3MpDV.html",
+          "note": "Desktop/upright ONT, 130 mm x 35 mm x 210 mm (W*D*H); not rack mounted (0 RU)."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/z/C3MpDV.html",
+          "note": "GPON WAN and 4 x GE LAN match; pack wlan 2402 Mbps is not confirmed: per-band Wi-Fi rate is not published by vendor (2x2 802.11ax at 2.4 and 5 GHz, 160 MHz at 5 GHz); FXS and USB ports exist but are not modelled in the pack."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/z/C3MpDV.html",
+          "note": "pack value 12 W is not confirmed: power consumption is not published by vendor."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/z/C3MpDV.html",
+          "note": "pack value 18 W is not confirmed: power consumption is not published by vendor; 12 V x 1.5 A adapter rating = 18 W is a supply limit (derived), not a consumption figure."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/z/C3MpDV.html",
+          "note": "External AC adapter, 12 V DC, 1.5 A."
+        }
+      },
       "datasheet_note": "ONT GPON AX3000 Wi-Fi 6, bukan XGS-PON; 4x GE LAN (tidak ada port 10GE); juga 1x FXS + 1x USB2.0 (belum dimodelkan)."
     },
     {
@@ -209,6 +263,38 @@
         "tx_power_dbm": 2.0,
         "pon_class": "GPON Class B+"
       },
+        "field_provenance": {
+          "ru": {
+            "status": "V",
+            "source": "https://en.fiberhome.com/FASInformation/20240124/46083.html",
+            "note": "Desktop ONT, 27.5 x 112 x 112 mm (H/W/D as labelled), not rack mounted (0 RU); model AN5506-01A."
+          },
+          "port_inventory": {
+            "status": "V",
+            "source": "https://en.fiberhome.com/FASInformation/20240124/46083.html",
+            "note": "GPON uplink and 1 x GE downlink."
+          },
+          "ftth_optics": {
+            "status": "UNVERIFIED",
+            "source": "https://en.fiberhome.com/FASInformation/20240124/46083.html",
+            "note": "pack rx_sensitivity -27 dBm / tx 2 dBm / Class B+ are not confirmed: the vendor page publishes no optical table: https://en.fiberhome.com/FASInformation/20240124/46083.html."
+          },
+          "power_typical_w": {
+            "status": "UNVERIFIED",
+            "source": "https://en.fiberhome.com/FASInformation/20240124/46083.html",
+            "note": "pack value 5 W conflicts with source power consumption <=2.6 W (V): https://en.fiberhome.com/FASInformation/20240124/46083.html; awaiting data decision."
+          },
+          "power_max_w": {
+            "status": "UNVERIFIED",
+            "source": "https://en.fiberhome.com/FASInformation/20240124/46083.html",
+            "note": "pack value 8 W conflicts with source power consumption <=2.6 W (V): https://en.fiberhome.com/FASInformation/20240124/46083.html; 8 W is the figure of the sibling HG6142A on the same page; awaiting data decision."
+          },
+          "psu": {
+            "status": "V",
+            "source": "https://en.fiberhome.com/FASInformation/20240124/46083.html",
+            "note": "External adapter, input AC 100-240 V, output 12 V DC / 0.5 A."
+          }
+        },
       "datasheet_note": "SFU ONU bridge-mode 1xGE; murah; dipasangkan dengan router CPE terpisah."
     },
     {
@@ -280,6 +366,23 @@
       "physical": {
         "ru": 1,
         "form_factor": "desktop"
+      },
+      "field_provenance": {
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://fccid.io/WNA-GN630V/User-Manual/User-manual-6811598.pdf",
+          "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://fccid.io/WNA-GN630V/User-Manual/User-manual-6811598.pdf",
+          "note": "Research pack-JSON block leaves max_w null; the 12 V / 1.5 A adapter rating (18 W) is not a measured draw."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://fccid.io/WNA-GN630V/User-Manual/User-manual-6811598.pdf",
+          "note": "FCC Quick Installation Guide: rated power input 12 VDC / 1.5 A (DC jack on the rear panel)."
+        }
       },
       "datasheet_note": "GN630V: GPON Class B+ with BOB, optical budget 20km, ITU-T G.984.x/G.988 (en.skyworthdigital.com, V untuk port/LED). chassisMm V(2nd), single-source, belum re-verifiable — lihat deviceTypes.ts. 2x FXS RJ-11 (voice) dimodelkan sbg PortType/pack-type baru; shelf/desktop, bukan RU rak."
     },
@@ -354,6 +457,28 @@
         "ru": 1,
         "form_factor": "desktop"
       },
+      "field_provenance": {
+        "port_inventory": {
+          "status": "V",
+          "source": "https://gl-com.com/Products_Details/GL-X822U-MTK.html",
+          "note": "Official product page: 1 PON (GPON/EPON dual-mode, SC/APC), 4 x GbE, 1 FXS, 2 USB (USB not stored). Left-to-right order is UNVERIFIED and not stored."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://gl-com.com/Products_Details/GL-X822U-MTK.html",
+          "note": "Vendor states only '<18W' without a typical/max split."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://gl-com.com/Products_Details/GL-X822U-MTK.html",
+          "note": "'<18W' power consumption from the official product page, stored as max_w 18."
+        },
+        "psu": {
+          "status": "UNVERIFIED",
+          "source": "https://gl-com.com/Products_Details/GL-X822U-MTK.html",
+          "note": "Research gives only AC input 100-240 V; an external adapter is not stated, so no V is claimed."
+        }
+      },
       "datasheet_note": "GL-X822U-MTK: jarak transmisi 0-20km, RX sensitivity -27dBm, suhu operasi -20~+50°C (gl-com.com, V, dibuka langsung). 1x FXS RJ-11 (voice) dimodelkan sbg PortType/pack-type baru; shelf/desktop, bukan RU rak."
     },
     {
@@ -417,6 +542,28 @@
       "physical": {
         "ru": 1,
         "form_factor": "desktop"
+      },
+      "field_provenance": {
+        "port_inventory": {
+          "status": "V",
+          "source": "https://us.comtrend.com/wp-content/uploads/2023/12/Comtrend_Datasheet-GRG-4361_V1.1.pdf",
+          "note": "1 XGS-PON (SC/APC), 1 x 10GE LAN, 1 FXS RJ-11; datasheet V1.1 and V3.0 agree. Order is UNVERIFIED and not stored."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://us.comtrend.com/wp-content/uploads/2023/12/Comtrend_Datasheet-GRG-4361_V1.1.pdf",
+          "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://us.comtrend.com/wp-content/uploads/2023/12/Comtrend_Datasheet-GRG-4361_V1.1.pdf",
+          "note": "Only the 12 VDC / 1.0 A adapter rating is published; pack leaves max_w null."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://us.comtrend.com/wp-content/uploads/2023/12/Comtrend_Datasheet-GRG-4361_V1.1.pdf",
+          "note": "12 VDC / 1.0 A input per the brand research b05 section 3."
+        }
       },
       "datasheet_note": "GRG-4361: DS/US 9.95328/9.95328 Gbps simetris, Tx 4-7dBm/Rx -28dBm, jarak 20km, ITU-T G.9807.1+G.988 (us.comtrend.com PDF resmi, V). LED vendor berlabel 'GPON' meski device ini XGS-PON — anomali penamaan vendor sendiri, tidak dikoreksi. Rating adapter 12VDC/1.0A (bukan konsumsi terukur). 1x FXS RJ-11 (voice) dimodelkan sbg PortType/pack-type baru; shelf/desktop, bukan RU rak."
     },
@@ -491,6 +638,33 @@
         "ru": 1,
         "form_factor": "rack-or-wall-shelf"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V(2nd)",
+          "source": "https://us.hitrontech.com/wp-content/uploads/2023/10/DS-NOVA2208.pdf",
+          "note": "44.5 mm height is about 1U but the vendor never states 1U and the 250 mm width is not a 19 in chassis; uHeight 1 is a rough shelf estimate."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://us.hitrontech.com/wp-content/uploads/2023/10/DS-NOVA2208.pdf",
+          "note": "1 selectable-PON port, 1 x 1/2.5/5/10GBASE-T uplink, 8 x 100/1000/2500BASE-T LAN, 8 FXS RJ-11. Order is UNVERIFIED and not stored."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://us.hitrontech.com/wp-content/uploads/2023/10/DS-NOVA2208.pdf",
+          "note": "Vendor gives one 36 W figure without a typical/max split."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://us.hitrontech.com/wp-content/uploads/2023/10/DS-NOVA2208.pdf",
+          "note": "36 W power consumption (single figure), stored as max_w."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://us.hitrontech.com/wp-content/uploads/2023/10/DS-NOVA2208.pdf",
+          "note": "12 VDC input; internal IEC320-C14 inlet with ON/OFF switch."
+        }
+      },
       "datasheet_note": "NOVA2208: TX 1270nm/7dBm max, RX 1577nm/-29dBm sensitivity max, DOCSIS DPoE 2.0 compliant (us.hitrontech.com PDF resmi, V). Lebar chassis 250mm — BUKAN 19in full-width, dipasang lewat bracket/shelf parsial (lihat deviceTypes.ts). 8x FXS RJ-11 (voice) dimodelkan sbg PortType/pack-type baru — jumlah terbanyak di batch ini. Berat: vendor sendiri menulis 'TBD'."
     },
     {
@@ -563,6 +737,28 @@
         "ru": 1,
         "form_factor": "desktop-or-wall-mount"
       },
+      "field_provenance": {
+        "port_inventory": {
+          "status": "V",
+          "source": "https://newserv.actiontec.com/wp-content/uploads/2024/10/AEI-XG-99M_DataSheet_V1.pdf",
+          "note": "1 XGS-PON, 1 x 10G Base-T, 1 x 10/100/1000 Base-T, up to 2 FXS; MoCA is not modelled. The live URL refused connections; the datasheet was read from a Wayback snapshot dated 2024-12-03."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://newserv.actiontec.com/wp-content/uploads/2024/10/AEI-XG-99M_DataSheet_V1.pdf",
+          "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://newserv.actiontec.com/wp-content/uploads/2024/10/AEI-XG-99M_DataSheet_V1.pdf",
+          "note": "'<18W' consumption, stored as max_w 18."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://newserv.actiontec.com/wp-content/uploads/2024/10/AEI-XG-99M_DataSheet_V1.pdf",
+          "note": "+16 V via external adapter."
+        }
+      },
       "datasheet_note": "XG-99M: Class N1 (ITU-T G.9807, bukan skema huruf B+/C+/C++ GPON), launch power +4~+9dBm, sensitivity -28dBm, overload -9dBm (newserv.actiontec.com via Wayback Machine snapshot 2024-12-03 — URL live connection-refused, bukan bukti dokumen hilang; V). 2x FXS RJ-11 (voice) dimodelkan sbg PortType/pack-type baru; 1x interface MoCA masih tidak dimodelkan — tak ada PortType yang cocok."
     },
     {
@@ -623,6 +819,28 @@
       "physical": {
         "ru": 1,
         "form_factor": "desktop-or-wall-mount"
+      },
+      "field_provenance": {
+        "port_inventory": {
+          "status": "V(2nd)",
+          "source": "https://amt.com/wp-content/uploads/2024/10/DS_FXA530Z_N670_EN.pdf",
+          "note": "1 XGS-PON (SC/APC) and 1 x 10G RJ45, data-only. Vendor-authored datasheet hosted on the AMT distributor mirror; vantiva.com has no SKU page."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://amt.com/wp-content/uploads/2024/10/DS_FXA530Z_N670_EN.pdf",
+          "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "V(2nd)",
+          "source": "https://amt.com/wp-content/uploads/2024/10/DS_FXA530Z_N670_EN.pdf",
+          "note": "12 W is the 12 V x 1 A adapter rating, not a measured consumption."
+        },
+        "psu": {
+          "status": "V(2nd)",
+          "source": "https://amt.com/wp-content/uploads/2024/10/DS_FXA530Z_N670_EN.pdf",
+          "note": "12 V DC nominal, 1 A, external adapter."
+        }
       },
       "datasheet_note": "FXA530Z (platform N670): DS 1577nm/-8 to -28dBm, US 1270nm/+4 to +9dBm, BBF.247 certified, OMCI ITU-T G.984.4+G.988, AES-128 (amt.com distributor mirror PDF resmi Vantiva, V(2nd) — bukan domain vantiva.com langsung). Nama rebrand Technicolor→Vantiva efektif 27 Sep 2022. LED di dua panel berbeda (depan: Power/PON/LAN; belakang: Ethernet Link/Speed) — lihat deviceTypes.ts."
     },
@@ -697,6 +915,28 @@
       "physical": {
         "ru": 1,
         "form_factor": "desktop"
+      },
+      "field_provenance": {
+        "port_inventory": {
+          "status": "V",
+          "source": "https://fccid.io/O6ZBGW320/User-Manual/User-Manual-4522445.pdf",
+          "note": "Install and Operation Guide section 5-1: SFP/SFP+ GPON/XGS-PON cage, WAN RJ-45, 3 x GbE, 1 x 2.5G/5GBASE-T, 1 FXS RJ-14, USB 2.0 (USB not stored). All ports are on the rear panel. Manual read from a Wayback snapshot of the fccid.io filing."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://fccid.io/O6ZBGW320/User-Manual/User-Manual-4522445.pdf",
+          "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://fccid.io/O6ZBGW320/User-Manual/User-Manual-4522445.pdf",
+          "note": "Pack leaves max_w null; the research pack-JSON block derives 48 W from the 12 V x 4 A adapter rating (not a measured draw)."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://fccid.io/O6ZBGW320/User-Manual/User-Manual-4522445.pdf",
+          "note": "Section 5-2: listed direct plug-in AC/DC adapter rated 12 V 4 A DC."
+        }
       },
       "datasheet_note": "BGW320-500: dibuat/di-file Humax (FCC grantee O6Z), dipasarkan berbranding AT&T — branding disebutkan apa adanya, tidak disembunyikan. Chassis 200x100mm, tinggi 188/191mm (via FCC filing PDF manual, dokumen asli Humax, V(2nd)). CATATAN GAP SUMBER: bagian riset detail per-SKU untuk device ini hilang dari catatan riset (hanya baris ringkasan tersisa) — jenis PON, speed per-port WAN, dan warna LED TIDAK bisa dikutip presisi; ditandai UNVERIFIED/null apa adanya, bukan ditebak. LAN 2.5/5G port ambigu di sumber (dicatat 2500 sbg batas bawah). 1x FXS RJ-11 (voice) dimodelkan sbg PortType/pack-type baru; 1x USB belum dimodelkan."
     },
@@ -776,6 +1016,28 @@
       "physical": {
         "ru": 1,
         "form_factor": "desktop"
+      },
+      "field_provenance": {
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.askey.com.tw/product-technology-data/0/17/",
+          "note": "Official datasheet: 1 PON (10G EPON or XGS-PON, selectable vs simultaneous UNVERIFIED), 4 x GbE, 4 x 2.5G, 2 FXS. Order is V(2nd) from a Movistar forum and not stored. chassisMm and LEDs are UNVERIFIED."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.askey.com.tw/product-technology-data/0/17/",
+          "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://www.askey.com.tw/product-technology-data/0/17/",
+          "note": "42 W is the 12 VDC x 3.5 A adapter rating, not a measured consumption."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.askey.com.tw/product-technology-data/0/17/",
+          "note": "100-240 V AC input, 12 VDC 3.5 A output (external adapter)."
+        }
       },
       "datasheet_note": "RTF6105VW: agregat throughput 'up to 4Gbps Ethernet + 2.5Gbps over ODN' (angka marketing, bukan per-port). Anomali suhu operasi vendor '-50°C to 40°C' dicatat apa adanya, tidak dikoreksi (askey.com.tw PDF resmi, V untuk port/power). chassisMm dan LED TIDAK terverifikasi sama sekali — 4 jalur pencarian buntu, lihat deviceTypes.ts. 2x FXS RJ-11 (voice) dimodelkan sbg PortType/pack-type baru."
     }

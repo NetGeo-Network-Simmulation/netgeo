@@ -131,6 +131,20 @@ def test_s5735_v2_pack_entry_has_per_field_provenance_and_exact_envelope():
     )
 
 
+def test_every_pack_field_provenance_uses_known_status_and_https_for_verified():
+    entries = [
+        (device["id"], name, item)
+        for path in dt._PACKS_DIR.glob("*/devices/*.json")
+        for device in json.loads(path.read_text(encoding="utf-8"))["devices"]
+        for name, item in device.get("field_provenance", {}).items()
+    ]
+    assert entries
+    assert all(item["status"] in {"V", "V(2nd)", "UNVERIFIED"} for _, _, item in entries)
+    assert all(item["source"].startswith("https://") for _, _, item in entries if item["status"] == "V")
+    switches = json.loads((dt._PACKS_DIR / "switches" / "devices" / "switches.json").read_text(encoding="utf-8"))
+    assert sum("field_provenance" in device for device in switches["devices"]) >= 8
+
+
 def test_rb5009_pack_has_nine_network_ports_and_k79_mount():
     rb = next(d for d in dt._load_enabled_pack_devices()
               if d.id == "routers:mikrotik-rb5009ug-s-in")

@@ -80,6 +80,38 @@
         "cell_capacity_dl_gbps": 3.0,
         "fronthaul": "eCPRI / Split 7.2"
       },
+        "field_provenance": {
+          "ru": {
+            "status": "UNVERIFIED",
+            "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
+            "note": "pack value 3 RU conflicts with source Baseband 6648 = 1U 19-inch, 352 mm depth (V(2nd), Ericsson description document hosted by a reseller): https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf; awaiting data decision."
+          },
+          "port_inventory": {
+            "status": "UNVERIFIED",
+            "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
+            "note": "pack cpri-eth 6 x SFP28 conflicts with source 12 radio ports CPRI/eCPRI (V(2nd)): https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf; backhaul 2 x QSFP 100G is not confirmed (TN A offers QSFP+/QSFP28 as 4 x 10G / 4 x 25G); pack nr-radio-{n} typed 'wifi' has no source basis (no Wi-Fi interface; pack vocabulary limit); awaiting data decision."
+          },
+          "radio": {
+            "status": "UNVERIFIED",
+            "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
+            "note": "pack radio table (n78, 64T64R, 3 sectors) is not a baseband attribute and is not confirmed by this baseband description document (V(2nd)): https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf; awaiting data decision."
+          },
+          "power_typical_w": {
+            "status": "UNVERIFIED",
+            "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
+            "note": "pack value 700 W conflicts with source typical 310 W (V(2nd)): https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf; awaiting data decision."
+          },
+          "power_max_w": {
+            "status": "UNVERIFIED",
+            "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
+            "note": "pack value 1500 W conflicts with source maximum 340 W (V(2nd)): https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf; awaiting data decision."
+          },
+          "psu": {
+            "status": "V(2nd)",
+            "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
+            "note": "-48 V DC supply."
+          }
+        },
       "datasheet_note": "Baseband 6648 5G; eCPRI fronthaul ke RRU; backhaul IP 10/100G."
     },
     {
@@ -167,6 +199,33 @@
         "cell_capacity_dl_gbps": 2.4,
         "fronthaul": "CPRI / eCPRI"
       },
+        "field_provenance": {
+          "ru": {
+            "status": "V",
+            "source": "https://e.huawei.com/en/products/wireless/base-station/dbs5900",
+            "note": "86 x 442 x 310 mm (H x W x D as labelled) = about 2U (derived; the page does not state '2U')."
+          },
+          "port_inventory": {
+            "status": "UNVERIFIED",
+            "source": "https://e.huawei.com/en/products/wireless/base-station/dbs5900",
+            "note": "pack 12 x CPRI SFP28 + 4 x backhaul SFP is not confirmed: the page lists boards (UMPT, UBBP, USCU, FANf, UPEUe), not port counts (not published by vendor); pack lte/nr-radio-{n} typed 'wifi' has no source basis (no Wi-Fi interface; pack vocabulary limit): https://e.huawei.com/en/products/wireless/base-station/dbs5900."
+          },
+          "power_typical_w": {
+            "status": "UNVERIFIED",
+            "source": "https://e.huawei.com/en/products/wireless/base-station/dbs5900",
+            "note": "pack value 600 W is not confirmed: BBU power consumption is not published by vendor; the 337 W on the page belongs to the RRU5901."
+          },
+          "power_max_w": {
+            "status": "UNVERIFIED",
+            "source": "https://e.huawei.com/en/products/wireless/base-station/dbs5900",
+            "note": "pack value 1300 W is not confirmed: BBU power consumption is not published by vendor; the 2100 W on the page is heat dissipation capability with a FANf, not a consumption figure."
+          },
+          "psu": {
+            "status": "V",
+            "source": "https://e.huawei.com/en/products/wireless/base-station/dbs5900",
+            "note": "UPEUe input -48 V DC (range -38.4 to -57 V)."
+          }
+        },
       "datasheet_note": "BBU5900 multi-mode 4G/5G; banyak dipakai operator; backhaul 10G."
     },
     {
@@ -238,6 +297,33 @@
         "cell_capacity_dl_gbps": 0.3,
         "fronthaul": "integrated"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/ltap_lte6_kit",
+          "note": "Outdoor IP54 unit, 170 x 162 x 40 mm (0 RU)."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/product/ltap_lte6_kit",
+          "note": "pack value wlan1 866 Mbps conflicts with source 2.4 GHz 802.11b/g/n 300 Mbit/s with no 5 GHz radio (V): https://mikrotik.com/product/ltap_lte6_kit; lte1 Cat-6 300 Mbps and 1 x GbE match (values are those of the LtAP LTE6 kit; the LtAP LTE kit is Cat-4); awaiting data decision."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/product/ltap_lte6_kit",
+          "note": "pack value 8 W is not confirmed: typical power is not published by vendor."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/product/ltap_lte6_kit",
+          "note": "pack value 14 W conflicts with source maximum 24 W, 12 W without attachments (V): https://mikrotik.com/product/ltap_lte6_kit; awaiting data decision."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/ltap_lte6_kit",
+          "note": "Single unit with three DC inputs: jack 12-30 V, vehicle 12-27 V, passive PoE-in 12-30 V."
+        }
+      },
       "datasheet_note": "FWA/small-cell budget untuk last-mile rural; bukan macro RAN."
     },
     {
@@ -292,6 +378,33 @@
         "ru": 0,
         "form_factor": "pole-mount"
       },
+        "field_provenance": {
+          "ru": {
+            "status": "V",
+            "source": "https://cdn.prod.website-files.com/665f1b4b8eba5127ca955ccd/66f5617093fe23afc928b998_RAN650_n78_Datasheet_v1.3.pdf",
+            "note": "Outdoor IP65 encased unit, 310 x 310 x 108 mm (L x W x H as labelled), not rack mounted (0 RU); the datasheet says only 'mounting bracket', so pole-mount vs wall-mount is not confirmed."
+          },
+          "port_inventory": {
+            "status": "V",
+            "source": "https://cdn.prod.website-files.com/665f1b4b8eba5127ca955ccd/66f5617093fe23afc928b998_RAN650_n78_Datasheet_v1.3.pdf",
+            "note": "2 x 10 GbE SFP+ (one port enabled in the current HW revision), 4 x N-type, 1 x GPS."
+          },
+          "power_typical_w": {
+            "status": "V",
+            "source": "https://cdn.prod.website-files.com/665f1b4b8eba5127ca955ccd/66f5617093fe23afc928b998_RAN650_n78_Datasheet_v1.3.pdf",
+            "note": "Power consumption 100 W (typical)."
+          },
+          "power_max_w": {
+            "status": "UNVERIFIED",
+            "source": "https://cdn.prod.website-files.com/665f1b4b8eba5127ca955ccd/66f5617093fe23afc928b998_RAN650_n78_Datasheet_v1.3.pdf",
+            "note": "pack value null: maximum power is not published by vendor."
+          },
+          "psu": {
+            "status": "V",
+            "source": "https://cdn.prod.website-files.com/665f1b4b8eba5127ca955ccd/66f5617093fe23afc928b998_RAN650_n78_Datasheet_v1.3.pdf",
+            "note": "DC feed, -48 V."
+          }
+        },
       "datasheet_note": "RAN650 n78 O-RU: outdoor IP65, encased enclosure (BUKAN rackmount); TX +37dBm/antenna (hingga 5W), 4x4 MIMO via antena eksternal (4x N-type female — tak ada padanan tipe pack), GPS (1x SMA — tak ada padanan), sync GPS+IEEE-1588v2 PTP, suhu operasi -33~+55C. Datasheet tak spesifik pole vs wall — form_factor pole-mount dipilih sbg representasi non-rack tunggal. cdn.prod.website-files.com PDF resmi Benetel Rev 1.3."
     },
     {
@@ -354,6 +467,33 @@
         "ru": 3,
         "form_factor": "rackmount"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://solid.com/wp-content/uploads/2025/10/SOLiD-Data-Sheet-ALLIANCE-nBIU-v1.0c.pdf",
+          "note": "Datasheet Rev 1.0 (Oct 2025): 482.6 x 132.5 x 455.0 mm, 19 in rack, 3U."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://solid.com/wp-content/uploads/2025/10/SOLiD-Data-Sheet-ALLIANCE-nBIU-v1.0c.pdf",
+          "note": "Up to 16 fixed LC/APC optical connectors (2 x 8-port optical modules) modelled as sfp, plus a management RJ45. USB-A and up to 32 QMA RF ports are not stored. Left-to-right order is UNVERIFIED."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://solid.com/wp-content/uploads/2025/10/SOLiD-Data-Sheet-ALLIANCE-nBIU-v1.0c.pdf",
+          "note": "Only the full-load maximum is published; pack leaves typical_w null."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://solid.com/wp-content/uploads/2025/10/SOLiD-Data-Sheet-ALLIANCE-nBIU-v1.0c.pdf",
+          "note": "400 W maximum system consumption at full load (distinct from the 700-800 W PSU capacity)."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://solid.com/wp-content/uploads/2025/10/SOLiD-Data-Sheet-ALLIANCE-nBIU-v1.0c.pdf",
+          "note": "nMPSU: AC 110/220 V gives 800 W total output, DC -48 V gives 700 W total output."
+        }
+      },
       "datasheet_note": "nBIU: rackmount 19in/3U (satu-satunya SKU rackmount di batch cell-site ini — headend DAS indoor, bukan radio outdoor), berat total maks ~28kg fully loaded; kompatibel REL6 remote units (eROU<1W, N2ROU 2W, MROU 5W, HROU 20W, MPROU 5-20W); band FDD 700/850/1900/AWS/2600 + TDD 3450-3980MHz (34_CA/C-band); hingga 8x nMDBU per chassis; 1x USB-A management + hingga 32x QMA RF (UL/DL) tidak punya tipe pack. solid.com PDF resmi Rev 1.0 Okt 2025."
     },
     {
@@ -400,6 +540,28 @@
       "physical": {
         "ru": 0,
         "form_factor": "strand-mount"
+      },
+      "field_provenance": {
+        "port_inventory": {
+          "status": "V",
+          "source": "https://fccid.io/PIDAT2200",
+          "note": "Installation Guide section 5.3 (FCC ID PIDAT2200, quasi-primary): a single F-type coax connector carries power and DOCSIS 3.1 data, so there are no RJ45/SFP ports and the pack list is empty. The URL is the filing index; the research does not give the document path."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://fccid.io/PIDAT2200",
+          "note": "Only an upper bound of under 95 W is published; pack leaves typical_w null."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://fccid.io/PIDAT2200",
+          "note": "Under 95 W consumption (upper bound), stored as max_w 95. The URL is the filing index; the research does not give the document path."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://fccid.io/PIDAT2200",
+          "note": "Powered over coax from the HFC network, AC quasi-sine 44-89 VAC. The URL is the filing index."
+        }
       },
       "datasheet_note": "AirStrand 2200 (AT22-N48-S): satu-satunya SKU batch ini dengan nol port digital konvensional — interface tunggal 1x konektor F-type (coax RF) membawa power+data DOCSIS3.1 sekaligus, tak punya padanan tipe pack (ports kosong dengan sengaja). Dipasang menggantung di kabel strand HFC/CATV. Antena dual-sector dual 2x2 SBA, EIRP maks 44,5dBm (single)/42,5dBm (dual), operasi -40~+60C, IP65/IP67. fccid.io mirror Installation Guide resmi Airspan P/N DUG01287 Rev A2 Okt 2021."
     },
@@ -457,6 +619,28 @@
         "ru": 0,
         "form_factor": "pole-mount"
       },
+      "field_provenance": {
+        "port_inventory": {
+          "status": "V",
+          "source": "https://fccid.io/A3LMT6402-48A",
+          "note": "Installation Manual v1.0 Table 1 (FCC ID A3LMT6402-48A, quasi-primary): CPRI 10 Gbps x 6 ports, duplex (eCPRI hardware-ready), modelled as sfp. Port order is UNVERIFIED. The URL is the filing index; the research does not give the document path."
+        },
+        "power_typical_w": {
+          "status": "V",
+          "source": "https://fccid.io/A3LMT6402-48A",
+          "note": "700 W for LTE at 100% load per Table 1. The URL is the filing index."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://fccid.io/A3LMT6402-48A",
+          "note": "750 W for NR at 100% load per Table 1. The URL is the filing index."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://fccid.io/A3LMT6402-48A",
+          "note": "Input -48 V DC (-38 to -57 V DC). The URL is the filing index."
+        }
+      },
       "datasheet_note": "MT6402-48A: instalasi Pole mount ATAU Wall mount (keduanya eksplisit di Installation Manual — form_factor pole-mount dipilih sbg representasi non-rack tunggal); IBW/OBW 150/60MHz, 64T64R 128 elemen antena, 12W/47dBm-EIRP-per-10MHz, IP65; 1x DC -48V power connector + 1x grounding point tidak punya tipe pack. fccid.io mirror Installation Manual resmi Samsung Electronics v1.0 2019."
     },
     {
@@ -512,6 +696,28 @@
       "physical": {
         "ru": 0,
         "form_factor": "wall-mount"
+      },
+      "field_provenance": {
+        "port_inventory": {
+          "status": "V",
+          "source": "https://fccid.io/2AWAS-910-00085",
+          "note": "Hardware Installation Manual v1.0 (FCC ID 2AWAS-910-00085, quasi-primary): two fronthaul optical SFP ports supporting 10G and 25G Ethernet, modelled as sfp28. RF, AISG and alarm connectors are not stored. The URL is the filing index; the research does not give the document path."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://fccid.io/2AWAS-910-00085",
+          "note": "The manual gives only 40 W TX RF output per port, not electrical consumption; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://fccid.io/2AWAS-910-00085",
+          "note": "The manual gives only 40 W TX RF output per port, not electrical consumption; pack leaves it null."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://fccid.io/2AWAS-910-00085",
+          "note": "-48 V DC input per the diagram and text. The URL is the filing index."
+        }
       },
       "datasheet_note": "B12 4T4R (MR44EA): FCC ID 2AWAS-910-00085, wall mounting (back/side) via bracket radio+bracket pole; Band 12 (3GPP), TX 729-745MHz/RX 699-715MHz, FDD, 4x4 MIMO dual TRX, 40W per port TX RF output (BUKAN konsumsi listrik — konsumsi watt UNVERIFIED, tidak digabung keliru); RF 4x4 MIMO (konektor UNVERIFIED) + 1x AISG v3.0 + 4x dry-contact alarm tidak punya tipe pack. fccid.io mirror Hardware Installation Manual resmi Mavenir Systems Inc v1.0 2021."
     },
@@ -578,6 +784,28 @@
         "ru": 0,
         "form_factor": "pole-mount"
       },
+      "field_provenance": {
+        "port_inventory": {
+          "status": "V",
+          "source": "https://fccid.io/PX8CWS-4240-71",
+          "note": "User Guide Tables 1.3.1/1.3.2 (FCC ID PX8CWS-4240-71, quasi-primary): 2 x SFP+ eCPRI (OP1, OP2) and a DEBUG/OMT Mini-USB Ethernet interface for LMT with no speed stated. RF, GPS and AISG connectors are not stored. The URL is the filing index; the research does not give the document path."
+        },
+        "power_typical_w": {
+          "status": "V",
+          "source": "https://fccid.io/PX8CWS-4240-71",
+          "note": "200 W typical, 4 carriers at 43 dBm per carrier (User Guide Table 2.5.2.1). The URL is the filing index."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://fccid.io/PX8CWS-4240-71",
+          "note": "297 W maximum (User Guide Table 2.5.2.1). The URL is the filing index."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://fccid.io/PX8CWS-4240-71",
+          "note": "Input -48 V DC (-36 to -57 V DC) (Table 2.5.1.1). The URL is the filing index."
+        }
+      },
       "datasheet_note": "CWS-4240-71: FCC ID PX8CWS-4240-71, instalasi pole-mount ATAU wall-mount (keduanya eksplisit, Section 3.3.1a/b — form_factor pole-mount dipilih sbg representasi non-rack tunggal). Konektor RF eksak (tak ada padanan tipe pack — SKU paling terdampak gap ini di batch): 2x ANT (4.3-10 female), 1x GPS (N-type female), 1x AISG/MON (DB-15). Anomali penamaan internal dokumen 'ENB35A77R'/'ENB25A77R' dicatat, tidak dikoreksi. fccid.io mirror User Guide resmi Comba Telecom Ltd v1-0-1 Okt 2019."
     },
     {
@@ -639,6 +867,28 @@
       "physical": {
         "ru": 0,
         "form_factor": "pole-mount"
+      },
+      "field_provenance": {
+        "port_inventory": {
+          "status": "V(2nd)",
+          "source": "https://fccid.io/2AI7FR42841",
+          "note": "User Manual Table 1-1 (FCC ID 2AI7FR42841, quasi-primary): OPS and OPM optical ports, 10G SFP+ recommended. The DEBUG maintenance interface being RJ45/Ethernet is an inference from IP-based GUI access, so only V(2nd) is claimed for the entry. The URL is the filing index; the research does not give the document path."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://fccid.io/2AI7FR42841",
+          "note": "The manual gives neither input voltage nor watt consumption; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://fccid.io/2AI7FR42841",
+          "note": "The manual gives neither input voltage nor watt consumption; pack leaves it null."
+        },
+        "psu": {
+          "status": "UNVERIFIED",
+          "source": "https://fccid.io/2AI7FR42841",
+          "note": "Integrated DC feed is assumed from the RRU category and not confirmed in the text."
+        }
       },
       "datasheet_note": "CrossFire X2RU (DRRU-R428): FCC ID 2AI7FR42841, mounting type (pole/wall) TIDAK disebutkan di manual — form_factor pole-mount dipakai sbg representasi non-rack default (kategori RRU outdoor standalone dikonfirmasi dari diagram koneksi ke 4x4 MIMO antenna eksternal + GPS antenna terpisah). chassisMm juga UNVERIFIED (dihilangkan di deviceTypes.ts). Band operasi 2496-2690MHz (LTE Band 41); 4x CH (RF antena, konektor UNVERIFIED) + 1x ALARM + 1x RET (reserved) tidak punya tipe pack. fccid.io mirror User Manual resmi Parallel Wireless Inc."
     }

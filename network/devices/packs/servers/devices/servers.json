@@ -70,6 +70,33 @@
         "ru": 2,
         "form_factor": "2U-rackmount"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/chassis-dimensions?guid=guid-04578793-7445-43f5-acc4-a0b11f85eb5f&lang=en-us",
+          "note": "Installation and Service Manual: 2U chassis, height 86.8 mm."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-id/poweredge-r760/per760_ism_pub/nic-port-specifications?guid=guid-b3ef72f1-d9d0-44b6-8b8c-a6656f93e044&lang=en-us",
+          "note": "Configuration dependent: optional LOM 2 x 1GbE, OCP NIC 3.0 up to 25GbE and 100GbE x2. The pack lists one possible configuration; none of its port classes contradicts the manual."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "pack value 400 W is not confirmed: Dell publishes no single system wattage (depends on CPU/GPU/drive configuration); awaiting data decision."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "pack value 1100 W is not confirmed: 1100 W is one PSU rating, not a system maximum; awaiting data decision."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Up to 2 PSUs, 700 W to 3200 W, AC or DC."
+        }
+      },
       "datasheet_note": "R760 dual-socket; NIC 1G mgmt + 25G/100G data; host emulasi NOS container."
     },
     {
@@ -233,6 +260,23 @@
         "ru": 2,
         "form_factor": "2U-rackmount"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_mechanical",
+          "note": "Mechanical specifications: 2U, 87 mm height, 445 mm width without rack latches."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_mechanical",
+          "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_mechanical",
+          "note": "The datasheet gives no watt figure, only multiple wattages with Platinum/Titanium; pack leaves it null."
+        }
+      },
       "datasheet_note": "SR650 V4: 2x Intel Xeon 6 (hingga 86 core/350W TDP), hingga 32x TruDDR5 RDIMM/8TB, hingga 10x PCIe Gen5 + 2x OCP 3.0 slot modular (pubs.lenovo.com, V). Power watt UNVERIFIED (datasheet hanya sebut 'multiple wattages Platinum/Titanium')."
     },
     {
@@ -298,6 +342,33 @@
         "ru": 2,
         "form_factor": "2U-rackmount"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://inspur.com/eportal/fileDir/defaultCurSite/resource/cms/2020/08/2020081414060237143.pdf",
+          "note": "Datasheet: 2U 2-socket rack server, 435 x 87 x 779.5 mm."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://inspur.com/eportal/fileDir/defaultCurSite/resource/cms/2020/08/2020081414060237143.pdf",
+          "note": "BMC RJ45 1 Gbps, OCP 25Gb with 1-2 interfaces, PHY 1G/10G with 2-4 interfaces; the pack's 2 x 25G and 4 x 10G are representative picks from those ranges."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://inspur.com/eportal/fileDir/defaultCurSite/resource/cms/2020/08/2020081414060237143.pdf",
+          "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://inspur.com/eportal/fileDir/defaultCurSite/resource/cms/2020/08/2020081414060237143.pdf",
+          "note": "The datasheet states Single/Dual PSU 1+1 redundant without watt figures; pack leaves it null."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://inspur.com/eportal/fileDir/defaultCurSite/resource/cms/2020/08/2020081414060237143.pdf",
+          "note": "Single or dual PSU option, 1+1 redundant."
+        }
+      },
       "datasheet_note": "NF5280M5: dual-socket Xeon Scalable, hingga 4x dual-width GPU atau 8x single-width GPU, 9x PCIe3.0 + 1x OCP/PHY slot (inspur.com PDF resmi, V). Power watt UNVERIFIED (PDF hanya sebut 'Single/Dual PSU 1+1 redundant' tanpa angka watt)."
     },
     {
@@ -356,6 +427,33 @@
         "ru": 2,
         "form_factor": "2U-rackmount"
       },
+        "field_provenance": {
+          "ru": {
+            "status": "V",
+            "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGrid-D52BQ-2U",
+            "note": "Form factor 2U, 440 x 87.5 x 780 mm (W x H x D as labelled); the page carries an EOL notice."
+          },
+          "port_inventory": {
+            "status": "UNVERIFIED",
+            "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGrid-D52BQ-2U",
+            "note": "pack nic-10g x 4 is not confirmed as standard: source lists only optional OCP NICs (X557 10G RJ45, X527 10G SFP+, I357 1G RJ45), not bundled (V): https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGrid-D52BQ-2U; mgmt-eth0 1 GbE matches (dedicated GbE management port); awaiting data decision."
+          },
+          "power_typical_w": {
+            "status": "UNVERIFIED",
+            "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGrid-D52BQ-2U",
+            "note": "pack value null: typical power is not published by vendor."
+          },
+          "power_max_w": {
+            "status": "UNVERIFIED",
+            "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGrid-D52BQ-2U",
+            "note": "pack value 1200 W is not confirmed: system consumption is not published by vendor; 1200 W is the rating of the optional 1200 W PSU, not a system consumption figure."
+          },
+          "psu": {
+            "status": "V",
+            "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGrid-D52BQ-2U",
+            "note": "Redundant 1+1 Platinum/Titanium 800 W / 1200 W PSU."
+          }
+        },
       "datasheet_note": "D52BQ-2U: dual Intel Xeon Scalable (TDP 205W), 24 DIMM slot hingga 3TB DDR4-2666, hingga 10 slot ekspansi PCIe Gen3; NIC 10G RJ45 mezzanine OCP opsional, bukan bawaan wajib (qct.io + PDF datasheet resmi identik, V)."
     },
     {
@@ -414,6 +512,33 @@
       "physical": {
         "ru": 1,
         "form_factor": "1U-rackmount"
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://wiwynn.com/products/19-inch/sv300g3",
+          "note": "Product page: 1U rack, 43.5 (H) x 436 (W) x 710 (D) mm."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://wiwynn.com/products/19-inch/sv300g3",
+          "note": "Dedicated GbE BMC port plus a rear RJ45 standard I/O port."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://wiwynn.com/products/19-inch/sv300g3",
+          "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://wiwynn.com/products/19-inch/sv300g3",
+          "note": "1600 W is derived by the research from 2 x 800 W PSU ratings, not a measured consumption; the vendor publishes no consumption figure."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://wiwynn.com/products/19-inch/sv300g3",
+          "note": "2 x 800 W, 1+1 redundant."
+        }
       },
       "datasheet_note": "SV300G3: 2x PCIe x16 full-height + 2x PCIe x16 mezzanine slot, 2x OCP v2.0 NIC mezzanine slot opsional, M.2 PCIe 3.0 x4 (wiwynn.com, V). max_w derived dari 2x800W PSU rating, bukan konsumsi terukur."
     },
@@ -475,6 +600,33 @@
         "ru": 3,
         "form_factor": "3U-rackmount (scale-out hingga 9U dengan DirectFlash Shelf eksternal)"
       },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://everpuredata.com/content/dam/pdf/en/datasheets/ds-flasharray-x.pdf",
+          "note": "Datasheet: 3U base chassis (3U-9U with expansion shelves)."
+        },
+        "port_inventory": {
+          "status": "V(2nd)",
+          "source": "https://netboxlabs.com/ndx/purestorage/purestorage-flasharray-x70-r5/",
+          "note": "2 x 1000base-t management and ct0/ct1 eth0/eth1 10gbase-t from the NetBox community database (CC0); modular host ports are not enumerated."
+        },
+        "power_typical_w": {
+          "status": "V",
+          "source": "https://everpuredata.com/content/dam/pdf/en/datasheets/ds-flasharray-x.pdf",
+          "note": "1,370 W typical from the '1,370-1,616 watts (3U) typical-peak' line for X70 R5; the NetBox per-inlet 808 W figure corroborates."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://everpuredata.com/content/dam/pdf/en/datasheets/ds-flasharray-x.pdf",
+          "note": "1,616 W peak from the same datasheet line; NetBox gives 1616 W max per inlet."
+        },
+        "psu": {
+          "status": "V(2nd)",
+          "source": "https://netboxlabs.com/ndx/purestorage/purestorage-flasharray-x70-r5/",
+          "note": "2 x IEC 60320-C20 inlets, redundant, from the NetBox community database."
+        }
+      },
       "datasheet_note": "FlashArray//X70 R5: hingga 2,5PB/2,2PiB effective capacity, hingga 658TB raw, NVMe-oF (FC/RoCE/TCP), 99,9999% availability (everpuredata.com PDF resmi + netboxlabs.com CC0, V + V(2nd) terkorroborasi). Host port FC/Ethernet 10-100G data path utama bersifat modular (kartu HBA), tidak dienumerasi. Rebrand Pure Storage->Everpure efektif 23 Feb 2026."
     },
     {
@@ -519,6 +671,33 @@
         "ru": 2,
         "form_factor": "2U-rackmount"
       },
+        "field_provenance": {
+          "ru": {
+            "status": "V",
+            "source": "https://www.hitachivantara.com/en-us/pdf/datasheet/hitachi-virtual-storage-platform-one-block-datasheet.pdf",
+            "note": "32 host ports in 2 rack units; specification sheet gives 2U, 87 mm (3.5 in) height, 852 mm (33.6 in) depth: https://www.hitachivantara.com/content/dam/hvac/pdfs/specifications/virtual-storage-platform-one-block-specifications.pdf; chassis width is not recorded (only a nominal rack figure is published)."
+          },
+          "port_inventory": {
+            "status": "UNVERIFIED",
+            "source": "https://www.hitachivantara.com/en-us/pdf/datasheet/hitachi-virtual-storage-platform-one-block-datasheet.pdf",
+            "note": "pack ports [] is a vocabulary limit (no fc port type), not a vendor figure; source states up to 32 FC / FC-NVMe host ports (V): https://www.hitachivantara.com/en-us/pdf/datasheet/hitachi-virtual-storage-platform-one-block-datasheet.pdf; awaiting data decision."
+          },
+          "power_typical_w": {
+            "status": "UNVERIFIED",
+            "source": "https://www.hitachivantara.com/en-us/pdf/datasheet/hitachi-virtual-storage-platform-one-block-datasheet.pdf",
+            "note": "pack value null: typical power is not published by vendor."
+          },
+          "power_max_w": {
+            "status": "UNVERIFIED",
+            "source": "https://www.hitachivantara.com/en-us/pdf/datasheet/hitachi-virtual-storage-platform-one-block-datasheet.pdf",
+            "note": "pack value null: maximum power is not published by vendor."
+          },
+          "psu": {
+            "status": "UNVERIFIED",
+            "source": "https://www.hitachivantara.com/en-us/pdf/datasheet/hitachi-virtual-storage-platform-one-block-datasheet.pdf",
+            "note": "pack value redundant / AC feed is not confirmed: PSU redundancy and feed type are not stated in the cited datasheet or specification sheet (https://www.hitachivantara.com/content/dam/hvac/pdfs/specifications/virtual-storage-platform-one-block-specifications.pdf)."
+          }
+        },
       "datasheet_note": "VSP One Block 24/26/28: 3,96PBe dalam 2U, hingga 32x FC host port (Gen 7 Fibre Channel, TIDAK dienumerasi di ports[] karena belum ada tipe port 'fc' di kosakata pack), scale-out hingga 65 node, 256GB/s Fibre bandwidth, jaminan 100% Data Availability + 4:1 data reduction (hitachivantara.com PDF resmi x2, V). chassisMm, front bay count, dan LED tidak terverifikasi -- lihat deviceTypes.ts untuk rincian."
     }
   ]
