@@ -11,12 +11,14 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.core.config import get_settings
 from app.exceptions.base import Conflict, NotFound, SimulationError
 from app.models import NodeMode, Topology
 from engine.emulation.podman_adaptor import (
     CONTAINER_PREFIX,
     LINK_NETWORK_PREFIX,
     PodmanAdaptor,
+    QuotaExceeded,
     socket_reachable,
 )
 from engine.model import InterfaceModel, LinkModel
@@ -33,6 +35,13 @@ else:
 
 class EmulationLeaseUnavailable(SimulationError):
     pass
+
+
+class EmulQuotaExceeded(SimulationError):
+    # A SimulationError subclass so lab.py's `except SimulationError: raise`
+    # lets it through unwrapped; the AppException handler renders the 429.
+    status_code = 429
+    code = "EMUL_QUOTA_EXCEEDED"
 
 
 CAPTURE_IO_GRACE_SECONDS = 5
@@ -117,15 +126,27 @@ class EmulLabManager:
         if errors:
             raise SimulationError("emulation shutdown cleanup failed: " + "; ".join(errors))
 
-    async def reconcile_stale(self) -> None:
+    async def prune(self) -> int:
+        """Manual reconcile: drop live in-memory labs first so none caches a dead container."""
+        for project_id in list(self._labs):
+            await self.destroy(project_id)
+        return await self.reconcile_stale()
+
+    async def reconcile_stale(self) -> int:
         """Remove only our labeled containers and link networks after a forced exit.
 
         Names and all three ownership labels must match. Older/unlabeled
-        resources and other Podman workloads are never touched.
+        resources and other Podman workloads are never touched. Returns the
+        number of containers removed; 0 (no-op) when Podman is unreachable.
+
+        ponytail: assumes a single-process backend. Lab state is in-memory, so
+        every labeled container is an orphan at startup; the lease below makes
+        a second process refuse instead of racing. Revisit if the backend ever
+        runs multi-worker.
         """
         self.acquire_lease()
         if not socket_reachable():
-            return
+            return 0
         adaptor = PodmanAdaptor()
         client = adaptor._get_client()
 
@@ -158,6 +179,7 @@ class EmulLabManager:
                 errors.append(f"container {container.name}: {exc}")
         if errors:
             raise SimulationError("stale NetGeo cleanup failed: " + "; ".join(errors))
+        return len(containers)
 
     async def _destroy(self, project_id: str) -> None:
         for capture_id, session in list(self._captures.items()):
@@ -194,7 +216,12 @@ class EmulLabManager:
         await self._destroy(pid)
         if topo.project.mode != "pure-emul" or any(n.mode != NodeMode.emul for n in topo.nodes):
             raise SimulationError("mixed-mode forwarding unsupported: all lab nodes must be emulated")
-        adaptor = PodmanAdaptor(project_id=pid, lab_id=fingerprint[:16], lease_guard=self._holds_lease)
+        settings = get_settings()
+        adaptor = PodmanAdaptor(
+            project_id=pid, lab_id=fingerprint[:16], lease_guard=self._holds_lease,
+            max_nodes_per_project=settings.MAX_EMUL_NODES_PER_PROJECT,
+            ram_budget_mb=settings.EMUL_RAM_BUDGET_MB,
+        )
         if hasattr(adaptor, "use_local_capture_image"):
             adaptor.use_local_capture_image()
         nodes: list[str] = []
@@ -216,6 +243,9 @@ class EmulLabManager:
                     InterfaceModel(id=a.id, node_id=a_node.id, name=a.name),
                     InterfaceModel(id=b.id, node_id=b_node.id, name=b.name),
                 )
+        except QuotaExceeded as exc:
+            await self._destroy(pid)
+            raise EmulQuotaExceeded(str(exc)) from exc
         except Exception:
             await self._destroy(pid)
             raise

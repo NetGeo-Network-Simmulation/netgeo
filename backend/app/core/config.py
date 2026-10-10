@@ -58,6 +58,14 @@ class Settings(BaseSettings):
     # Emulation backend: "null" | "containerlab" | "docker"
     EMULATION_BACKEND: str = "null"
 
+    # Emulation quotas (N-7). Node cap is per project; the RAM budget is the sum
+    # of mem_limit_mb over every live NetGeo container on the host. 1536 MB is
+    # ~16 FRR nodes at their 96 MB limit (real use is ~28 MB each), small enough
+    # to leave a laptop with 8 GB usable, and one full 10-node project (960 MB)
+    # still fits beside a second small lab. Raise it on dedicated hosts.
+    MAX_EMUL_NODES_PER_PROJECT: int = 10
+    EMUL_RAM_BUDGET_MB: int = 1536
+
     # Security headers
     ENABLE_HSTS: bool = False
 
