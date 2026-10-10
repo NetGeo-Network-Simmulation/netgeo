@@ -199,7 +199,7 @@ export function resolveCableProfile(
 }
 
 export type PortType = 'rj45' | 'sfp28' | 'qsfp28' | 'bay' | 'lc' | 'pon' | 'mpo' | 'fxs';
-export type DeviceKind = 'odf' | 'patch' | 'duct' | 'switch' | 'fw' | 'server' | 'olt';
+export type DeviceKind = 'odf' | 'patch' | 'duct' | 'pdu' | 'switch' | 'fw' | 'server' | 'olt';
 
 export interface DeviceDef {
   id: string;
@@ -1187,6 +1187,15 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         for (let col = 0; col < 2; col++) for (const y of [0.0082, -0.0082]) anchors.push({
           x: 0.1335 + col * 0.015, y, w: 0.0134, h: 0.0085,
         });
+      }
+      // Pack-provided visual chassis without a hand-authored anchor table
+      // still use the same catalog-driven layout as the procedural faceplate.
+      // This keeps passive patch/ODF/PDU ports cableable without pretending
+      // decorative Blender sockets are the topology's source of truth.
+      if (anchors.length === 0 && def.ports > 0) {
+        for (const port of portLayout(def, panelW)) {
+          anchors.push({ x: port.x, y: port.y, w: port.w, h: h * 0.3 });
+        }
       }
       const proxyCount = Math.min(def.ports, anchors.length);
       if (proxyCount > 0) {

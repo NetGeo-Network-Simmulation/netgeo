@@ -125,6 +125,9 @@ export function rackSiteForView(viewSiteId: string, explicitSite: string | null)
 const KIND_BY_ICON: Record<string, NodeKind> = {
   router: 'router', switch: 'switch', host: 'host', ap: 'ap', cpe: 'cpe',
   olt: 'olt', firewall: 'firewall', fw: 'firewall', server: 'server', cloud: 'cloud',
+  // NodeKind has no passive values. Catalog identity/device_class drive rack
+  // rendering; `switch` is only the persisted topology container.
+  patch: 'switch', odf: 'switch', duct: 'switch', pdu: 'switch',
 };
 
 export function Rack3DElevationPanel() {

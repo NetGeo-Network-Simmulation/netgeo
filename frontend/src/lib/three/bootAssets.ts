@@ -38,6 +38,12 @@ export type ChassisFamily =
   | 'chassis-cisco-c9300-48p-nm8x'
   | 'chassis-huawei-ma5800-x2'
   | 'chassis-huawei-s5735-l48t4s-a-v2'
+  | 'chassis-panduit-dp246x88tgy'
+  | 'chassis-panduit-dp48688tgy'
+  | 'chassis-corning-cch-01u'
+  | 'chassis-hubersuhner-lisa-1u-right'
+  | 'chassis-rittal-pdu-7955-255'
+  | 'chassis-panduit-wmpfse'
   | `${string}:${string}`;
 export type AssetFamily = BootFamily | CageFamily | EnclosureFamily | StructureFamily | ChassisFamily;
 
@@ -75,6 +81,12 @@ const BRAND_URLS: Partial<Record<ChassisFamily, { body: string; rackmountAccesso
     body: '/3d/brands/mikrotik/rb5009ug-s-in.glb',
     rackmountAccessory: '/3d/brands/mikrotik/k79-rackmount.glb',
   },
+  'chassis-panduit-dp246x88tgy': { body: '/3d/brands/passive/panduit-dp246x88tgy.glb' },
+  'chassis-panduit-dp48688tgy': { body: '/3d/brands/passive/panduit-dp48688tgy.glb' },
+  'chassis-corning-cch-01u': { body: '/3d/brands/passive/corning-cch-01u.glb' },
+  'chassis-hubersuhner-lisa-1u-right': { body: '/3d/brands/passive/hubersuhner-lisa-1u-right.glb' },
+  'chassis-rittal-pdu-7955-255': { body: '/3d/brands/passive/rittal-pdu-7955-255.glb' },
+  'chassis-panduit-wmpfse': { body: '/3d/brands/passive/panduit-wmpfse.glb' },
 };
 let packAssetRegistry: Promise<Record<string, { body: string; rackmountAccessory?: string }>> | undefined;
 const dynamicFamilies = new Set<ChassisFamily>();
@@ -107,6 +119,12 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'cisco-c9300-48p': 'chassis-cisco-c9300-48p-nm8x',
   'huawei-ma5800-x2': 'chassis-huawei-ma5800-x2',
   'huawei-s5735-l48t4s-a-v2': 'chassis-huawei-s5735-l48t4s-a-v2',
+  'passive:panduit-dp246x88tgy': 'chassis-panduit-dp246x88tgy',
+  'passive:panduit-dp48688tgy': 'chassis-panduit-dp48688tgy',
+  'passive:corning-cch-01u': 'chassis-corning-cch-01u',
+  'passive:hubersuhner-lisa-1u-right': 'chassis-hubersuhner-lisa-1u-right',
+  'passive:rittal-pdu-7955-255': 'chassis-rittal-pdu-7955-255',
+  'passive:panduit-wmpfse': 'chassis-panduit-wmpfse',
 };
 
 export function chassisFamilyForDeviceSlug(slug: string): ChassisFamily | undefined {
