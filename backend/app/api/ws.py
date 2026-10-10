@@ -343,8 +343,8 @@ async def ws_console(
                 if emulated and isinstance(exc, SimulationError):  # our own bounded text, e.g. ovs unsupported
                     output = f"% {exc.message}\n"
                 elif emulated:
-                    logger.warning("FRR console failed for node=%s: %s", node_id, type(exc).__name__)
-                    output = "% FRR console unavailable; check node/lab status\n"
+                    logger.warning("emulated console failed for node=%s: %s", node_id, type(exc).__name__)
+                    output = "% console unavailable; check node/lab status\n"
                 else:
                     logger.exception("console command failed for node=%s", node_id)
                     output = "% internal error executing command\n"

@@ -15,7 +15,7 @@ from app.core.config import get_settings
 from app.exceptions.base import Conflict, NotFound, SimulationError
 from app.models import NodeMode, Topology
 from engine.emulation.ip_alloc import segment_plan
-from engine.emulation.kinds import KINDS
+from engine.emulation.kinds import KINDS, is_routing
 from engine.emulation.podman_adaptor import (
     CONTAINER_PREFIX,
     LINK_NETWORK_PREFIX,
@@ -50,6 +50,7 @@ class EmulQuotaExceeded(SimulationError):
 
 CAPTURE_IO_GRACE_SECONDS = 5
 OVS_UNSUPPORTED = "console/capture not supported for ovs nodes yet"
+BIRD_CAPTURE_UNSUPPORTED = "capture not supported for bird nodes: the capture image is FRR-only"
 
 
 @dataclass
@@ -228,6 +229,8 @@ class EmulLabManager:
         for n in topo.nodes:
             if str(n.nos) == "ovs" and str(n.kind) != "switch":
                 raise SimulationError(f"node {n.name!r}: nos=ovs is an L2 switch, kind must be 'switch'")
+            if str(n.nos) == "bird" and str(n.kind) != "router":
+                raise SimulationError(f"node {n.name!r}: nos=bird is a router daemon, kind must be 'router'")
         settings = get_settings()
         adaptor = PodmanAdaptor(
             project_id=pid, lab_id=fingerprint[:16], lease_guard=self._holds_lease,
@@ -299,6 +302,8 @@ class EmulLabManager:
         pid = topo.project.id
         if any(n.id == node_id and str(n.nos) == "ovs" for n in topo.nodes):
             raise SimulationError(OVS_UNSUPPORTED)
+        if any(n.id == node_id and str(n.nos) == "bird" for n in topo.nodes):
+            raise SimulationError(BIRD_CAPTURE_UNSUPPORTED)
         if sys.platform != "linux":
             raise SimulationError("emulated capture unsupported: rootless Podman requires Linux")
         if not 1 <= duration <= 15:
@@ -409,41 +414,41 @@ class EmulLabManager:
 
     async def push_config(self, topo: Topology, node_id: str, content: str, fmt: str) -> dict:
         async with self._lock(topo.project.id):
-            if not self._is_frr_target(topo, node_id):
-                raise SimulationError("configuration target must be an FRR node in a pure-emul project")
+            if not self._is_routing_target(topo, node_id):
+                raise SimulationError("configuration target must be an FRR node or a BIRD node in a pure-emul project")
             adaptor = await self._get(topo)
             return await adaptor.push_config(node_id, content, fmt)
 
     @staticmethod
-    def _require_frr(topo: Topology, node_id: str, what: str) -> None:
+    def _require_routing(topo: Topology, node_id: str, what: str) -> None:
         node = next((n for n in topo.nodes if n.id == node_id), None)
         if node is not None and str(node.nos) == "ovs":
             raise SimulationError(OVS_UNSUPPORTED)
-        if not EmulLabManager._is_frr_target(topo, node_id):
-            raise SimulationError(f"{what} target must be an FRR node in a pure-emul project")
+        if not EmulLabManager._is_routing_target(topo, node_id):
+            raise SimulationError(f"{what} target must be an FRR node or a BIRD node in a pure-emul project")
 
     @staticmethod
-    def _is_frr_target(topo: Topology, node_id: str) -> bool:
+    def _is_routing_target(topo: Topology, node_id: str) -> bool:
         return topo.project.mode == "pure-emul" and any(
-            n.id == node_id and n.mode == NodeMode.emul and str(n.nos) == "frr" for n in topo.nodes
+            n.id == node_id and n.mode == NodeMode.emul and is_routing(n.nos) for n in topo.nodes
         )
 
     async def command(self, topo: Topology, node_id: str, command: str) -> str:
         async with self._lock(topo.project.id):
-            self._require_frr(topo, node_id, "console")
+            self._require_routing(topo, node_id, "console")
             adaptor = await self._get(topo)
             return await adaptor.command(node_id, command)
 
     def pty_supported(self, topo: Topology, node_id: str) -> bool:
         """Advertised in the console banner; False means command-per-request only."""
-        return self._is_frr_target(topo, node_id) and socket_reachable()
+        return self._is_routing_target(topo, node_id) and socket_reachable()
 
     async def open_pty(self, topo: Topology, node_id: str, cols: int = 80, rows: int = 24) -> PtySession:
         """Open the node's one interactive session. Holds the project lock only to
         open it, never for the session's lifetime. Ends with the lab (``_destroy``)."""
         pid = topo.project.id
         async with self._lock(pid):
-            self._require_frr(topo, node_id, "console")
+            self._require_routing(topo, node_id, "console")
             adaptor = await self._get(topo)  # first: a rebuild closes a stale session
             key = (pid, node_id)
             if key in self._ptys:

@@ -22,6 +22,7 @@ from app.models import Link, Node, NodeMode, Topology, project_capabilities
 from app.services import netlab, notify
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
+from engine.emulation.kinds import is_routing
 
 router = APIRouter(prefix="/lab", tags=["lab"])
 _EMUL_CAPTURE_REASON = (
@@ -240,8 +241,8 @@ async def lab_ping(
                 f"dst={body.dst!r} is not a mode=emul node in this project (N-5 scope: "
                 "both endpoints must be emulated)"
             )
-        if str(src_node.nos) != "frr" or str(dst_node.nos) != "frr":
-            raise SimulationError("emulated ping endpoints must be FRR nodes; ovs switches have no IP")
+        if not (is_routing(src_node.nos) and is_routing(dst_node.nos)):
+            raise SimulationError("emulated ping endpoints must be FRR or BIRD nodes; ovs switches have no IP")
         link = _direct_link(topo, src_node, dst_node)
         if link is None:
             link = _switched_link(topo, src_node, dst_node)

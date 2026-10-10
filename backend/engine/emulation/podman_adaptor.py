@@ -29,7 +29,7 @@ from engine.emulation.adaptor import (
     EmulationStatus,
 )
 from engine.emulation.ip_alloc import link_subnet
-from engine.emulation.kinds import FRR_CAPTURE_IMAGE, KINDS
+from engine.emulation.kinds import FRR_CAPTURE_IMAGE, KINDS, ROUTING_KINDS
 from engine.emulation.pty_exec import PtyExec, unix_connector
 from engine.model import InterfaceModel, LinkModel
 from engine.netstack.device import Device
@@ -37,6 +37,8 @@ from engine.netstack.device import Device
 SOCKET_PATH = f"/run/user/{os.getuid()}/podman/podman.sock" if hasattr(os, "getuid") else ""
 CONTAINER_PREFIX = "netgeo-"
 LINK_NETWORK_PREFIX = "netgeo-link-"
+BIRD_CONF = "/etc/bird.conf"
+BIRD_SOCKET = "/run/bird.ctl"  # explicit in the entrypoint, so birdc never guesses
 logger = logging.getLogger(__name__)
 
 
@@ -277,18 +279,19 @@ class PodmanAdaptor(EmulationAdaptor):
         except NotFound:
             pass
 
-    def _owned_container(self, node_id: str, client=None, kind: str = "frr"):
+    def _owned_container(self, node_id: str, client=None, kind: str | tuple[str, ...] = "frr"):
         if not self._labels.get("netgeo.project") or not self._labels.get("netgeo.lab"):
             raise PermissionError("a project lab is required for console/config access")
         if self._lease_guard is None or not self._lease_guard():
             raise PermissionError("NetGeo emulation lease is required")
         container = (client or self._get_client()).containers.get(f"{CONTAINER_PREFIX}{node_id}")
         container.reload()
-        expected = {**self._labels, "netgeo.kind": kind}
-        if any((container.labels or {}).get(k) != v for k, v in expected.items()):
+        labels = container.labels or {}
+        kinds = (kind,) if isinstance(kind, str) else kind
+        if any(labels.get(k) != v for k, v in self._labels.items()) or labels.get("netgeo.kind") not in kinds:
             raise PermissionError("container ownership mismatch")
         if container.status != "running":
-            raise RuntimeError(f"{kind.upper()} container is not running")
+            raise RuntimeError(f"{labels['netgeo.kind'].upper()} container is not running")
         return container
 
     @staticmethod
@@ -319,10 +322,12 @@ class PodmanAdaptor(EmulationAdaptor):
 
     def _push_config(self, node_id: str, config: str, fmt: str = "cli") -> dict:
         if fmt != "cli":
-            raise ValueError("FRR supports CLI configuration only")
+            raise ValueError("only CLI configuration text is supported")
         if not config.strip() or "\x00" in config or len(config.encode()) > 1024 * 1024:
-            raise ValueError("FRR configuration must be nonempty UTF-8 text under 1 MiB")
-        container = self._owned_container(node_id)
+            raise ValueError("configuration must be nonempty UTF-8 text under 1 MiB")
+        container = self._owned_container(node_id, kind=ROUTING_KINDS)
+        if container.labels["netgeo.kind"] == "bird":
+            return self._push_bird(container, config)
         before_code, before = self._exec(container, ["vtysh", "-c", "show running-config"])
         if before_code:
             raise RuntimeError("FRR running state unavailable before apply")
@@ -423,23 +428,67 @@ class PodmanAdaptor(EmulationAdaptor):
             if cleanup_failed and applied:
                 result["cleanup_verified"] = False
 
+    def _push_bird(self, container, config: str) -> dict:
+        """Validate with ``bird -p`` before touching /etc/bird.conf, then reload with
+        ``birdc configure``; a failed reload puts the previous file back."""
+        birdc = ["birdc", "-s", BIRD_SOCKET]
+        temporary = f".netgeo-{uuid.uuid4().hex}.conf"
+        staged, saved = f"/etc/{temporary}", f"/etc/{temporary}.backup"
+        moved = had_original = False
+        try:
+            with io.BytesIO() as archive:
+                with tarfile.open(fileobj=archive, mode="w") as tar:
+                    payload = config.encode()
+                    info = tarfile.TarInfo(temporary)
+                    info.size = len(payload)
+                    info.mode = 0o600
+                    tar.addfile(info, io.BytesIO(payload))
+                if not container.put_archive("/etc", archive.getvalue()):
+                    raise RuntimeError("BIRD configuration upload failed")
+            if self._exec(container, ["bird", "-p", "-c", staged])[0]:
+                raise RuntimeError("BIRD rejected configuration")
+            had_original = self._exec(container, ["test", "-f", BIRD_CONF])[0] == 0
+            if had_original and self._exec(container, ["cp", "-p", BIRD_CONF, saved])[0]:
+                raise RuntimeError("BIRD configuration backup failed")
+            if self._exec(container, ["mv", staged, BIRD_CONF])[0]:
+                raise RuntimeError("BIRD configuration staging failed")
+            moved = True
+            code, output = self._exec(container, [*birdc, "configure"])
+            if code or not ("Reconfigured" in output or "Reconfiguration in progress" in output):
+                raise RuntimeError("BIRD rejected configuration")
+            if self._exec(container, [*birdc, "show", "status"])[0]:
+                raise RuntimeError("BIRD running state verification failed")
+            return {"applied": True, "verified": True}
+        except Exception:
+            if moved:
+                restore = ["mv", saved, BIRD_CONF] if had_original else ["rm", "-f", BIRD_CONF]
+                if self._exec(container, restore)[0] == 0:
+                    self._exec(container, [*birdc, "configure"])
+            raise
+        finally:
+            self._exec(container, ["rm", "-f", staged, saved])
+
     async def command(self, node_id: str, command: str) -> str:
         return await asyncio.to_thread(self._command, node_id, command)
 
     def _command(self, node_id: str, command: str) -> str:
         if not command.strip() or len(command) > 4096 or any(c in command for c in "\r\n\x00"):
             raise ValueError("one nonempty console command per request is required")
-        container = self._owned_container(node_id)
-        code, output = self._exec(container, ["vtysh", "-c", command])
+        container = self._owned_container(node_id, kind=ROUTING_KINDS)
+        kind = container.labels["netgeo.kind"]
+        # birdc joins its arguments back into one command line.
+        argv = ["birdc", "-s", BIRD_SOCKET, *command.split()] if kind == "bird" else ["vtysh", "-c", command]
+        code, output = self._exec(container, argv)
         if code:
-            raise RuntimeError("FRR console command failed")
+            raise RuntimeError(f"{kind.upper()} console command failed")
         return output
 
     async def open_pty(self, node_id: str, cols: int = 80, rows: int = 24) -> PtyExec:
-        """Interactive ``vtysh`` on a real PTY, behind the same lease/ownership checks."""
+        """Interactive ``vtysh`` (``birdc`` for bird) on a real PTY, behind the same lease/ownership checks."""
         def open_() -> PtyExec:
-            container = self._owned_container(node_id)
-            return PtyExec.open(container.id, ["vtysh"], cols, rows, unix_connector(SOCKET_PATH))
+            container = self._owned_container(node_id, kind=ROUTING_KINDS)
+            shell = ["birdc", "-s", BIRD_SOCKET] if container.labels["netgeo.kind"] == "bird" else ["vtysh"]
+            return PtyExec.open(container.id, shell, cols, rows, unix_connector(SOCKET_PATH))
 
         return await asyncio.to_thread(open_)
 
@@ -470,7 +519,7 @@ class PodmanAdaptor(EmulationAdaptor):
     def _add_segment_address(self, node_id: str, link_address: str, cidr: str) -> None:
         # Added beside the link /29 (podman needs that subnet per link network, and
         # capture_interface finds the interface by it); the /29 stays, unused.
-        container = self._owned_container(node_id)
+        container = self._owned_container(node_id, kind=ROUTING_KINDS)
         interface = self._interface_by_address(container, link_address)
         if self._exec(container, ["ip", "addr", "add", cidr, "dev", interface])[0]:
             raise RuntimeError("OVS segment address setup failed")
@@ -560,7 +609,7 @@ class PodmanAdaptor(EmulationAdaptor):
     async def link_address(self, node_id: str, link_id: str) -> str:
         """Read the address Podman actually assigned to this link endpoint."""
         def read() -> str:
-            container = self._owned_container(node_id)
+            container = self._owned_container(node_id, kind=ROUTING_KINDS)
             container.reload()
             network = ((container.attrs.get("NetworkSettings") or {}).get("Networks") or {}).get(
                 f"{LINK_NETWORK_PREFIX}{link_id}", {}

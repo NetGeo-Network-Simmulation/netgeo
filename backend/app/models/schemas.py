@@ -62,6 +62,9 @@ class Nos(str, Enum):
     # Open vSwitch L2 switch. Real only as an emulated node (mode=emul, kind=switch);
     # in pure-sim it is just a label on the ordinary sim Switch, like every other NOS.
     ovs = "ovs"
+    # BIRD routing daemon. Real only as an emulated router (mode=emul, kind=router);
+    # in pure-sim it is a label on the ordinary sim router, like frr.
+    bird = "bird"
 
 
 class NodeMode(str, Enum):

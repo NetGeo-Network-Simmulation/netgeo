@@ -14,6 +14,7 @@ from app.services import configgen
 from app.services.emul_lab import EmulationLeaseUnavailable, get_emul_lab_manager
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
+from engine.emulation.kinds import is_routing
 from engine.emulation.podman_adaptor import PodmanSocketUnreachable
 
 router = APIRouter(tags=["configs"])
@@ -48,17 +49,17 @@ async def apply_config(
     if artifact is None or artifact.node_id != node_id:
         raise ConfigApplyFailed("artifact does not belong to node")
     if (topo.project.mode != "pure-emul" or str(node.mode) != "emul"
-            or str(node.nos) != "frr" or artifact.vendor.lower() != "frr"
+            or not is_routing(node.nos) or artifact.vendor.lower() != str(node.nos)
             or str(artifact.format) != "cli"):
-        raise ConfigApplyFailed("only CLI FRR artifacts for pure-emul FRR nodes can be applied")
+        raise ConfigApplyFailed("only CLI artifacts of the node's own FRR or BIRD kind can be applied to pure-emul nodes")
     try:
         result = await get_emul_lab_manager().push_config(topo, node_id, artifact.content, "cli")
     except (EmulationLeaseUnavailable, PodmanSocketUnreachable) as exc:
         raise ConfigApplyFailed(str(exc)) from exc
     except Exception as exc:
         # Podman/vtysh exceptions can contain full configuration or passwords.
-        logger.warning("FRR apply failed for project=%s node=%s: %s", project_id, node_id, type(exc).__name__)
-        raise ConfigApplyFailed("FRR apply or verification failed; inspect local backend/runtime logs") from exc
+        logger.warning("%s apply failed for project=%s node=%s: %s", node.nos, project_id, node_id, type(exc).__name__)
+        raise ConfigApplyFailed("apply or verification failed; inspect local backend/runtime logs") from exc
     return {"project_id": project_id, "node_id": node_id, "artifact_id": artifact_id, **result}
 
 

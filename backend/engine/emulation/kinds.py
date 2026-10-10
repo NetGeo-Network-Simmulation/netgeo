@@ -39,7 +39,24 @@ KINDS: dict[str, KindSpec] = {
         mem_limit_mb=128,
         caps=["NET_ADMIN", "NET_RAW"],
     ),
+    # Built locally from packaging/nos/bird/Containerfile (BIRD 3.1.4, GPLv2+).
+    # NET_ADMIN syncs routes to the kernel, NET_RAW covers OSPF's raw sockets.
+    "bird": KindSpec(
+        image="localhost/netgeo/bird:3.1.4",
+        license_class="free",
+        bundlable=False,
+        mem_limit_mb=64,
+        caps=["NET_ADMIN", "NET_RAW"],
+    ),
 }
+
+# Kinds that are L3 routers with an in-container shell: they take pings, config
+# pushes and a console. Anything else (ovs) is a switch with no IP of its own.
+ROUTING_KINDS = ("frr", "bird")
+
+
+def is_routing(nos) -> bool:
+    return str(nos) in ROUTING_KINDS
 
 # Built locally from packaging/nos/frr-capture/Containerfile. Never pulled by NetGeo.
 FRR_CAPTURE_IMAGE = "localhost/netgeo/frr-capture:10.7.0"
