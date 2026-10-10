@@ -19,7 +19,9 @@ _VERSION = re.compile(r"^\d+\.\d+\.\d+$")
 _TYPES = {"core", "vendor", "accessory", "nos"}
 _PORT_TYPES = {"eth", "sfp", "sfp+", "sfp28", "qsfp", "wifi", "gpon", "serial", "console", "xfp", "voice",
                # passive rack infrastructure (passive pack)
-               "lc", "fiber-port", "c13", "c20"}
+               "lc", "fiber-port", "c13", "c20",
+               # auxiliary front/rear connectors (firewall/server packs)
+               "usb", "vga", "mini-dp"}
 MAX_ARCHIVE = 64 * 1024 * 1024
 MAX_UNPACKED = 128 * 1024 * 1024
 
