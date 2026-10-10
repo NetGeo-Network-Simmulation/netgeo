@@ -1175,6 +1175,10 @@ export function buildScene(opts: BuildOptions): BuiltScene {
           x, y, w: 0.012, h: 0.009,
         });
         anchors.push({ x: 0.006, y: 0.007, w: 0.012, h: 0.009 });
+      } else if (def.chassisAsset === 'chassis-supermicro-sys-111c-nr') {
+        // Only the dedicated BMC LAN is a fixed network interface; AIOM data
+        // ports depend on optional modules and are intentionally not invented.
+        anchors.push({ x: 0.018, y: 0.008, w: 0.012, h: 0.009 });
       } else if (def.chassisAsset === 'chassis-cisco-c9300-48p-nm8x') {
         for (const y of [0.0082, -0.0082]) {
           for (let col = 0; col < 24; col++) anchors.push({

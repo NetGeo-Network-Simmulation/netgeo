@@ -278,6 +278,36 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#69747A', chassis: '#3B3D40', label: 'Forcepoint', badge: 'stripe' },
   },
 
+  // Supermicro SuperServer SYS-111C-NR
+  {
+    slug: 'supermicro-sys-111c-nr',
+    manufacturer: 'Supermicro',
+    model: 'SYS-111C-NR',
+    uHeight: 1,
+    chassisMm: { widthMm: 437, depthMm: 597 },
+    isFullDepth: true,
+    front: {
+      portZones: [
+        { ports: [{ type: 'drive-sff', count: 10 }], rows: 2, align: 'fill', order: 'column-major' },
+        { ports: [{ type: 'usb', count: 2 }], rows: 1, align: 'right', widthFraction: 0.08 },
+      ],
+      leds: [
+        { label: 'INFO', color: 'blue', position: 'right' },
+        { label: 'NIC', color: 'green', position: 'right' },
+        { label: 'HDD', color: 'blue', position: 'right' },
+        { label: 'PWR', color: 'green', position: 'right' },
+      ],
+      isServerBezel: true,
+    },
+    rear: {
+      blocks: [
+        { type: 'psu-slot', count: 2 },
+        { type: 'port-zone', portZone: { ports: [{ type: 'mgmt-rj45', count: 1 }], rows: 1, align: 'left' } },
+      ],
+    },
+    brand: { accent: '#2F5E9E', chassis: '#777A7C', label: 'Supermicro', badge: 'corner' },
+  },
+
   {
     slug: 'mikrotik-crs317-1g-16splus-rm',
     manufacturer: 'MikroTik',

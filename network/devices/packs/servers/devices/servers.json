@@ -699,6 +699,52 @@
           }
         },
       "datasheet_note": "VSP One Block 24/26/28: 3,96PBe dalam 2U, hingga 32x FC host port (Gen 7 Fibre Channel, TIDAK dienumerasi di ports[] karena belum ada tipe port 'fc' di kosakata pack), scale-out hingga 65 node, 256GB/s Fibre bandwidth, jaminan 100% Data Availability + 4:1 data reduction (hitachivantara.com PDF resmi x2, V). chassisMm, front bay count, dan LED tidak terverifikasi -- lihat deviceTypes.ts untuk rincian."
+    },
+    {
+      "id": "supermicro-sys-111c-nr",
+      "display_name": "Supermicro SuperServer SYS-111C-NR",
+      "vendor": "Supermicro",
+      "vendor_options": ["Supermicro"],
+      "kind": "server",
+      "subcategory": "server-1u",
+      "tags": ["server", "1u", "x13", "supermicro", "nvme", "single-socket", "ocp3"],
+      "icon": {"name": "server", "emoji": "🖥️"},
+      "nos": ["linux", "forgeos"],
+      "default_mode": "sim",
+      "emulation": {"available": false, "image": null, "ram_mb": null},
+      "ports": [
+        {"pattern": "ipmi0", "count": 1, "type": "eth", "speed_mbps": 1000, "role": "mgmt"},
+        {"pattern": "usb{n}", "count": 4, "type": "usb", "role": "aux"},
+        {"pattern": "vga0", "count": 1, "type": "vga", "role": "mgmt"},
+        {"pattern": "com0", "count": 1, "type": "console", "role": "mgmt"}
+      ],
+      "power": {"typical_w": null, "max_w": null, "psu": "2x860W redundant 1+1 Titanium", "feed": "AC 100-240V / 240VDC"},
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-rackmount",
+        "width_mm": 437,
+        "depth_mm": 597,
+        "height_mm": 43,
+        "weight_g": 11300,
+        "drive_bays_2_5in": 10,
+        "fans": 6,
+        "psu_slots": 2,
+        "aiom_slots": 2,
+        "pcie5_x16_fhhl_slots": 2
+      },
+      "field_provenance": {
+        "dimensions": {"status": "V", "source": "https://www.supermicro.com/en/products/system/up/1u/sys-111c-nr", "note": "Labelled dimensions: 437 mm width, 597 mm depth and 43 mm height; 11.3 kg net weight."},
+        "rack_units": {"status": "V", "source": "https://www.supermicro.com/en/products/system/up/1u/sys-111c-nr", "note": "Product page states 1U rackmount."},
+        "drive_bays": {"status": "V", "source": "https://www.supermicro.com/manuals/superserver/1U/MNL-2493.pdf", "note": "Ten 2.5-inch hot-swap bays in a 2x5 grid, numbered column-major with the lower bay first."},
+        "port_inventory": {"status": "V", "source": "https://www.supermicro.com/en/products/system/up/1u/sys-111c-nr", "note": "Dedicated 1GbE IPMI, four USB, VGA and COM; data NICs are supplied by two AIOM OCP 3.0 slots."},
+        "panel_arrangement": {"status": "V", "source": "https://www.supermicro.com/manuals/superserver/1U/MNL-2493.pdf", "note": "Figures 1-1 through 1-3 verify front bay/control layout and rear PWS/slot/service-zone ordering."},
+        "leds": {"status": "V", "source": "https://www.supermicro.com/manuals/superserver/1U/MNL-2493.pdf", "note": "Manual verifies control, drive, LAN and PSU indicator names, colours and behaviour."},
+        "cooling": {"status": "V", "source": "https://www.supermicro.com/manuals/superserver/1U/MNL-2493.pdf", "note": "Six internal system fans; exact positions are UNVERIFIED and not modelled."},
+        "power": {"status": "V", "source": "https://www.supermicro.com/en/products/system/up/1u/sys-111c-nr", "note": "Two redundant hot-swap 860 W Titanium supplies; whole-system typical and maximum draw are not published."},
+        "exact_offsets": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/manuals/superserver/1U/MNL-2493.pdf", "note": "The authored connector pitch and small service-I/O offsets are proportional visual cues."},
+        "brand_art": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/en/products/system/up/1u/sys-111c-nr", "note": "Neutral black-front/silver-body materials; no logo, copied artwork, photo, texture or CAD."}
+      },
+      "datasheet_note": "SYS-111C-NR: X13SEDW-F, one Intel Xeon Scalable socket, 10 hot-swap bays and 2 AIOM OCP 3.0 slots (Supermicro primary sources, V for stated fields)."
     }
   ]
 }

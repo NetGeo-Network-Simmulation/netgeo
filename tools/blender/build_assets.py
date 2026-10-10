@@ -1089,6 +1089,92 @@ def build_forcepoint_n60l():
         render_device_preview('forcepoint-n60l-rear-ports.png', 0.34, 0.29)
 
 
+def build_supermicro_sys_111c_nr():
+    """Supermicro SYS-111C-NR 1U server from the primary user manual.
+
+    V: 437 x 597 x 43 mm; ten 2.5-inch bays (2x5, column-major with lower
+    ordinal first), right control panel and USB; rear dual PSU, FHHL/AIOM
+    zones and BMC/VGA/USB/COM service strip:
+      https://www.supermicro.com/manuals/superserver/1U/MNL-2493.pdf
+      https://www.supermicro.com/en/products/system/up/1u/sys-111c-nr
+    Exact offsets are proportional. No logo, text, CAD, photo or texture.
+    """
+    clear_scene()
+    w, d, h = 0.437, 0.597, 0.043
+    f0, r0 = -d / 2, d / 2
+    silver, black = (0.46, 0.48, 0.49), (0.055, 0.060, 0.065)
+    carrier, nickel = (0.13, 0.14, 0.15), (0.38, 0.40, 0.41)
+    shadow, blue = (0.004, 0.005, 0.006), (0.12, 0.32, 0.72)
+
+    painted_box('sys111-shell', (w, d - 0.006, h), (0, 0, 0), 'sys111-silver', silver, 0.55)
+    painted_box('sys111-front-panel', (w, 0.002, h), (0, f0 + 0.002, 0),
+                'sys111-black', black, 0.20)
+    painted_box('sys111-rear-panel', (w, 0.002, h), (0, r0 - 0.002, 0),
+                'sys111-black', black, 0.20)
+    ear_w = (0.4826 - w) / 2
+    for sign, side in ((-1, 'left'), (1, 'right')):
+        painted_box(f'sys111-{side}-ear', (ear_w, 0.003, h),
+                    (sign * (w / 2 + ear_w / 2), f0 + 0.0015, 0),
+                    'sys111-black', black, 0.20)
+
+    # Figure 1-1: five columns, bottom ordinal first in each column.
+    for col in range(5):
+        for row, z in enumerate((-0.010, 0.010)):
+            bay = col * 2 + row
+            x = -0.160 + col * 0.069
+            painted_box(f'sys111-bay-{bay}-carrier', (0.064, 0.0012, 0.0175),
+                        (x, f0 + 0.0009, z), 'sys111-carrier', carrier, 0.28)
+            painted_box(f'sys111-bay-{bay}-handle', (0.050, 0.0006, 0.003),
+                        (x, f0 + 0.0003, z - 0.005), 'sys111-nickel', nickel, 0.52)
+    # Right control panel and two front USB 2.0 sockets.
+    for index, x in enumerate((0.178, 0.186, 0.194, 0.202)):
+        painted_box(f'sys111-control-led-{index}', (0.0025, 0.0006, 0.0025),
+                    (x, f0 + 0.0003, 0.011),
+                    'sys111-led-blue' if index == 0 else 'sys111-led-green',
+                    blue if index == 0 else (0.20, 0.68, 0.30))
+    for index, x in enumerate((0.181, 0.199)):
+        painted_cylinder(f'sys111-control-button-{index}', 0.003, 0.0012,
+                         (x, f0 + 0.0006, 0), 'sys111-button', (0.18, 0.19, 0.20), 0.25)
+    for index, x in enumerate((0.181, 0.199)):
+        painted_box(f'sys111-front-usb-{index}-bezel', (0.012, 0.0010, 0.0068),
+                    (x, f0 + 0.0009, -0.011), 'sys111-nickel', nickel, 0.52)
+        painted_box(f'sys111-front-usb-{index}-mouth', (0.0098, 0.0008, 0.0048),
+                    (x, f0 + 0.0004, -0.011), 'sys111-shadow', shadow)
+
+    # Figure 1-3 rear, viewed from behind: PWS1/PWS2, slot2/A2, service I/O,
+    # then slot1/A1. Internal fan count is V but position is not, so omitted.
+    for index, x in enumerate((-0.188, -0.142), 1):
+        painted_box(f'sys111-pws-{index}', (0.041, 0.0025, 0.034),
+                    (x, r0 - 0.00175, 0), 'sys111-psu', (0.18, 0.19, 0.20), 0.42)
+        painted_box(f'sys111-pws-{index}-inlet', (0.020, 0.0006, 0.015),
+                    (x, r0 - 0.0003, 0), 'sys111-shadow', shadow)
+    for side, x in (('left', -0.075), ('right', 0.155)):
+        painted_box(f'sys111-{side}-fhhl', (0.085, 0.0020, 0.014),
+                    (x, r0 - 0.001, 0.010), 'sys111-slot', carrier, 0.30)
+        painted_box(f'sys111-{side}-aiom', (0.085, 0.0020, 0.014),
+                    (x, r0 - 0.001, -0.010), 'sys111-slot', carrier, 0.30)
+    # BMC LAN and service connectors; exact vertical offsets are proportional.
+    painted_box('sys111-bmc-bezel', (0.012, 0.0010, 0.009),
+                (0.018, r0 - 0.0009, 0.008), 'sys111-nickel', nickel, 0.52)
+    painted_box('sys111-bmc-mouth', (0.010, 0.0008, 0.007),
+                (0.018, r0 - 0.0004, 0.008), 'sys111-shadow', shadow)
+    painted_box('sys111-vga', (0.018, 0.0010, 0.008),
+                (0.040, r0 - 0.0009, -0.006), 'sys111-blue', blue, 0.30)
+    for index, z in enumerate((0.007, -0.007)):
+        painted_box(f'sys111-rear-usb-{index}', (0.013, 0.0010, 0.007),
+                    (0.063, r0 - 0.0009, z), 'sys111-nickel', nickel, 0.52)
+    painted_box('sys111-com', (0.019, 0.0010, 0.009),
+                (0.087, r0 - 0.0009, 0), 'sys111-nickel', nickel, 0.52)
+    painted_cylinder('sys111-uid-reset', 0.0025, 0.0012,
+                     (0.102, r0 - 0.0006, 0), 'sys111-led-blue', blue)
+
+    compact_scene_by_material('sys111')
+    export_visual_glb('brands/supermicro/sys-111c-nr.glb')
+    if '--preview-supermicro-sys111' in sys.argv:
+        render_device_preview('supermicro-sys111-front-ports.png', -0.75, 0.54)
+        render_device_preview('supermicro-sys111-rear-ports.png', 0.75, 0.54)
+
+
 def build_cisco_c9300_48p_nm8x():
     """Catalyst C9300-48P + C9300-NM-8X, authored from primary specs.
 
@@ -1357,6 +1443,7 @@ if __name__ == '__main__':
     build_mikrotik_ccr2116_12g_4splus()
     build_mikrotik_hex_rb750gr3()
     build_forcepoint_n60l()
+    build_supermicro_sys_111c_nr()
     build_rj11_cage()
     build_cabinet_outdoor()
     build_monopole()

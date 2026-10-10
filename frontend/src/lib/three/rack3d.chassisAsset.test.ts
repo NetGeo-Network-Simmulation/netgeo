@@ -18,9 +18,11 @@ beforeAll(async () => {
   const olt = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/olt/manifest.json'), 'utf8'));
   const routers = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/routers/manifest.json'), 'utf8'));
   const firewalls = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/firewalls/manifest.json'), 'utf8'));
+  const servers = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/servers/manifest.json'), 'utf8'));
   vi.spyOn(devicePacksApi, 'list').mockResolvedValue([
     { ...switches, enabled: true }, { ...olt, enabled: true }, { ...routers, enabled: true },
     { ...firewalls, enabled: true },
+    { ...servers, enabled: true },
   ]);
   await loadBrandAssets([
   'chassis-mikrotik-ccr2004', 'chassis-mikrotik-crs317',
@@ -29,6 +31,7 @@ beforeAll(async () => {
   'chassis-mikrotik-ccr2116-12g-4splus',
   'chassis-mikrotik-hex-rb750gr3',
   'chassis-forcepoint-n60l',
+  'chassis-supermicro-sys-111c-nr',
 ], nodeFetch, new Set(['chassis-mikrotik-rb5009-k79']));
 });
 
@@ -198,6 +201,30 @@ describe('rack3d Blender chassis envelope', () => {
       expect(built.root.getObjectByName('rack-ear')).toBeFalsy();
       expect(Object.keys(built.registry.devices.n60l!.portRefs)).toHaveLength(5);
       expect((built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh).count).toBe(5);
+    } finally { disposeScene(built); }
+  });
+
+  it('loads SYS-111C-NR at its exact 1U envelope and anchors only fixed BMC Ethernet', () => {
+    const pack = {
+      id: 'servers:supermicro-sys-111c-nr', name: 'Supermicro SYS-111C-NR',
+      category: 'server', description: '', builtin: true, vendor: 'Supermicro',
+      ports: [{ count: 1, type: 'eth' }, { count: 4, type: 'usb' }, { count: 1, type: 'vga' }, { count: 1, type: 'console' }],
+      physical: { ru: 1, form_factor: '1U-rackmount' },
+    } satisfies CatalogEntry;
+    const resolved = resolveDeviceType('forgeos', 'server', [], pack);
+    expect(resolved.chassisMm).toEqual({ widthMm: 437, depthMm: 597 });
+    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-supermicro-sys-111c-nr');
+
+    const built = build({
+      ...base, id: 'sys111', kind: 'server', brand: 'Supermicro', model: 'SYS-111C-NR',
+      chassisAsset: 'chassis-supermicro-sys-111c-nr', bodyWidthM: 0.437, bodyDepthM: 0.597, ports: 1,
+    });
+    try {
+      const size = new THREE.Box3().setFromObject(built.root.getObjectByName('chassis')!).getSize(new THREE.Vector3());
+      expect(size.x).toBeCloseTo(0.483, 3); // V body plus generic EIA ear plates.
+      expect(size.y).toBeCloseTo(0.043, 3);
+      expect(size.z).toBeCloseTo(0.597, 3);
+      expect(Object.keys(built.registry.devices.sys111!.portRefs)).toHaveLength(1);
     } finally { disposeScene(built); }
   });
 
