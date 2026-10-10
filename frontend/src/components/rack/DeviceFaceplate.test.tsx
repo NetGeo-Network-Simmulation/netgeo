@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { NodeModel } from '@/api/types';
-import { DeviceFaceplate, LED_FILL } from './DeviceFaceplate';
+import { DeviceFaceplate, frontPortFractions, LED_FILL } from './DeviceFaceplate';
 import { DEVICE_TYPES, type Led } from './deviceTypes';
 
 function node(id: string, nos: NodeModel['nos'], ifaceCount: number): NodeModel {
@@ -91,6 +91,54 @@ describe('DeviceFaceplate approximate-shape marker', () => {
       <DeviceFaceplate node={packNode} span={1} face="front" />,
     );
     expect(fallbackHtml).not.toBe(packHtml);
+  });
+});
+
+describe('DeviceFaceplate two-row port numbering', () => {
+  it('maps Huawei interfaces top-to-bottom, then left-to-right, matching its 3D anchors', () => {
+    const n = { ...node('sw-huawei', 'forgeos', 52), device_type_id: 'switches:huawei-s5735-l48t4s-a-v2' };
+    const deviceTypesById = new Map([
+      ['switches:huawei-s5735-l48t4s-a-v2', {
+        id: 'switches:huawei-s5735-l48t4s-a-v2', name: 'Huawei S5735-L48T4S-A-V2',
+        category: 'wired', description: '', builtin: true, vendor: 'Huawei',
+        ports: [
+          { pattern: 'GigabitEthernet1/0/{n}', count: 48, type: 'eth', speed_mbps: 1000 },
+          { pattern: 'GigabitEthernet1/0/{n}', count: 4, type: 'sfp', speed_mbps: 1000 },
+        ],
+        physical: { ru: 1, form_factor: '1U-fixed' },
+      }],
+    ]);
+
+    const points = frontPortFractions(n, 1, deviceTypesById);
+    const point = (i: number) => points.get(`sw-huawei-if${i}`)!;
+    const [p1, p2, p3, p49, p50, p51] = [point(0), point(1), point(2), point(48), point(49), point(50)];
+    expect(p1.x).toBeCloseTo(p2.x);
+    expect(p1.y).toBeLessThan(p2.y);
+    expect(p3.x).toBeGreaterThan(p1.x);
+    expect(p3.y).toBeCloseTo(p1.y);
+    expect(p49.x).toBeCloseTo(p50.x);
+    expect(p49.y).toBeLessThan(p50.y);
+    expect(p51.x).toBeGreaterThan(p49.x);
+  });
+
+  it('keeps the C9300 faceplate row-major to match its existing 3D anchors', () => {
+    const n = { ...node('sw-c9300', 'forgeos', 56), device_type_id: 'switches:cisco-c9300-48p-access' };
+    const deviceTypesById = new Map([
+      ['switches:cisco-c9300-48p-access', {
+        id: 'switches:cisco-c9300-48p-access', name: 'Cisco Catalyst 9300 48p',
+        category: 'wired', description: '', builtin: true, vendor: 'Cisco',
+        ports: [{ pattern: 'GigabitEthernet1/0/{n}', count: 48, type: 'eth', speed_mbps: 1000 }],
+        physical: { ru: 1, form_factor: '1U-fixed' },
+      }],
+    ]);
+
+    const points = frontPortFractions(n, 1, deviceTypesById);
+    const point = (i: number) => points.get(`sw-c9300-if${i}`)!;
+    const [p1, p2, p25] = [point(2), point(3), point(26)];
+    expect(p2.x).toBeGreaterThan(p1.x);
+    expect(p2.y).toBeCloseTo(p1.y);
+    expect(p25.x).toBeCloseTo(p1.x);
+    expect(p25.y).toBeGreaterThan(p1.y);
   });
 });
 

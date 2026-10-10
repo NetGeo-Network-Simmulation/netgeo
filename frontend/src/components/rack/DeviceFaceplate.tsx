@@ -95,6 +95,7 @@ function distributeRects(
   y1: number,
   rows: 1 | 2,
   gap = 1.5,
+  order: PortZone['order'] = 'row-major',
 ): PortRect[] {
   if (count <= 0) return [];
   const perRow = Math.ceil(count / rows);
@@ -103,12 +104,11 @@ function distributeRects(
   const cellH = (y1 - y0) / usedRows;
   const pw = Math.max(2, cellW - gap);
   const ph = Math.max(2, cellH - gap);
-  return Array.from({ length: count }, (_, i) => ({
-    x: x0 + (i % perRow) * cellW,
-    y: y0 + Math.floor(i / perRow) * cellH,
-    w: pw,
-    h: ph,
-  }));
+  return Array.from({ length: count }, (_, i) => {
+    const row = order === 'column-major' ? i % rows : Math.floor(i / perRow);
+    const col = order === 'column-major' ? Math.floor(i / rows) : i % perRow;
+    return { x: x0 + col * cellW, y: y0 + row * cellH, w: pw, h: ph };
+  });
 }
 
 /** Render a single port rectangle into SVG elements. */
@@ -343,7 +343,7 @@ function renderFront(
 
   for (const { zone, zx0, zx1 } of laidOut) {
     for (const spec of zone.ports) {
-      const rects = distributeRects(spec.count, zx0, zx1, panelY0, panelY1, zone.rows, 1.5);
+      const rects = distributeRects(spec.count, zx0, zx1, panelY0, panelY1, zone.rows, 1.5, zone.order);
       for (let i = 0; i < rects.length; i++) {
         const r = rects[i]!;
         // Ordinal position of this port on the faceplate maps 1:1 to the
@@ -557,7 +557,7 @@ export function frontPortFractions(
   let portIdx = 0;
   for (const { zone, zx0, zx1 } of laidOut) {
     for (const spec of zone.ports) {
-      const rects = distributeRects(spec.count, zx0, zx1, panelY0, panelY1, zone.rows, 1.5);
+      const rects = distributeRects(spec.count, zx0, zx1, panelY0, panelY1, zone.rows, 1.5, zone.order);
       for (const r of rects) {
         const iface = node.interfaces?.[portIdx];
         portIdx++;

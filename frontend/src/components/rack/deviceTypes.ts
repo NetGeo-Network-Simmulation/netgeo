@@ -49,6 +49,7 @@ export interface PortZone {
   rows: 1 | 2;
   align: 'left' | 'right' | 'fill';
   widthFraction?: number; // 0–1; overrides auto-sizing when set
+  order?: 'row-major' | 'column-major'; // interface ordinal walk; defaults to row-major
 }
 
 export interface RearBlock {
@@ -1417,8 +1418,8 @@ export const DEVICE_TYPES: DeviceType[] = [
       // block of 4 SFP to their right, then the console. Zone order matches
       // the pack's interface order; the console is not an interface.
       portZones: [
-        { ports: [{ type: 'rj45', count: 48 }], rows: 2, align: 'fill' },
-        { ports: [{ type: 'sfp', count: 4 }], rows: 2, align: 'right', widthFraction: 0.07 },
+        { ports: [{ type: 'rj45', count: 48 }], rows: 2, align: 'fill', order: 'column-major' },
+        { ports: [{ type: 'sfp', count: 4 }], rows: 2, align: 'right', widthFraction: 0.07, order: 'column-major' },
         { ports: [{ type: 'console-rj45', count: 1 }], rows: 1, align: 'right', widthFraction: 0.04 },
       ],
       // LED names are V; their left-to-right order is UNVERIFIED.
