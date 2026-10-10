@@ -10,8 +10,10 @@ Then review the git diff of the goldens like any other code change.
 """
 from __future__ import annotations
 
+import json
 import os
 import re
+import shlex
 from pathlib import Path
 
 import pytest
@@ -42,18 +44,9 @@ KNOWN_WRONG: dict[str, list[tuple[str, int, str]]] = {
         ("vrf-import 65000:100", 5, "vrf-import takes a policy name, not an RT"),
         ("set protocols bgp group ext neighbor 10.255.255.2 peer-as 65000", 6, "group lacks type external/export policy"),
     ],
-    "routeros": [
-        ("/routing ospf network add network=10.255.255.1/32", 8, "menu absent in v7"),
-        ("/routing bgp connection\nadd name=peer-1", 9, "v7 needs instance + local.role"),
-        ('/ip vrf add name=CUST-A interfaces="" route-distinguisher=65000:100', 10, "v7 RD/RT live in /routing/bgp/vpn"),
-    ],
     "bird": [('interface "eth*"', 18, "all links in the first area; BGP not rendered")],
     "sros": [
         ('/configure router interface "Loopback0"', 12, 'MD-CLI wants router "Base" interface'),
-    ],
-    "vrp": [
-        ("area 0\n  network 10.255.255.1/32", 13, "OSPF network wants wildcard"),
-        ("ip route-static 192.168.100.0/24 10.0.20.2", 13, "route-static wants mask"),
     ],
 }
 
@@ -250,3 +243,112 @@ def test_nxos_rich_intent():
     ):
         assert line in out
     assert "bgp router-id" not in out  # NX-OS: `router-id`
+
+
+# --- RouterOS 7 + Huawei VRP (Slice 1.5) ---
+def _rich_node(nos: str, **extra) -> Node:
+    """Cisco rich node plus a second OSPF area, a named area, a VLAN and a VRF static route."""
+    node = _rich_cisco_node(nos)
+    i = node.intent
+    node.intent = {
+        **i,
+        "ospf": {**i["ospf"], "networks": [
+            *i["ospf"]["networks"],
+            {"prefix": "10.0.30.5/30", "area": 10},  # host bits set on purpose
+            {"prefix": "10.0.40.0/30", "area": "0.0.0.7", "area_name": "branch"},
+        ]},
+        "static_routes": [*i["static_routes"], {"prefix": "172.20.0.0/16", "next_hop": "10.0.20.2", "vrf": "CUST-A"}],
+        "vlans": [{"id": 10, "name": "WEB"}],
+        **extra,
+    }
+    return node
+
+
+def test_routeros_rich_intent():
+    out = configgen.render(_rich_node("routeros"), "routeros")  # registry default version
+    for line in (
+        ("/interface bridge add name=bridge vlan-filtering=yes\n"
+        "/interface bridge vlan add bridge=bridge vlan-ids=10 tagged=bridge\n"
+        '/interface vlan add name=vlan10 vlan-id=10 interface=bridge comment="WEB"'),
+        "/ip vrf add name=CUST-A interfaces=GigabitEthernet0/1",
+        # OSPF multi-area: one /area per distinct area, one interface-template per network
+        ("/routing ospf instance add name=default version=2 router-id=10.255.255.1\n"
+        "/routing ospf area add name=backbone area-id=0.0.0.0 instance=default\n"
+        "/routing ospf area add name=area10 area-id=0.0.0.10 instance=default\n"
+        "/routing ospf area add name=branch area-id=0.0.0.7 instance=default"),
+        "/routing ospf interface-template add area=area10 networks=10.0.30.4/30",
+        "/routing ospf interface-template add area=branch networks=10.0.40.0/30",
+        # eBGP + iBGP: explicit instance (7.20+), role follows remote-as
+        "/routing bgp instance add name=default as=65000 router-id=10.255.255.1",
+        "/ip firewall address-list add list=bgp-networks address=172.16.4.0/24",
+        ("/routing bgp connection add name=peer-1 instance=default remote.address=10.255.255.2 "
+        'remote.as=65000 local.role=ibgp output.network=bgp-networks comment="iBGP to PE2 (RR or full-mesh)"'),
+        ("/routing bgp connection add name=peer-2 instance=default remote.address=10.0.12.2 "
+        "remote.as=65001 local.role=ebgp output.network=bgp-networks"),
+        # VRF: RD/RT live in /routing bgp vpn, static route resolves inside the VRF
+        ("/routing bgp vpn add name=vpn-CUST-A instance=default vrf=CUST-A route-distinguisher=65000:100 label-allocation-policy=per-vrf "
+        "import.route-targets=65000:100 export.route-targets=65000:100"),
+        ("/ip route add dst-address=192.168.100.0/24 gateway=10.0.20.2\n"
+        "/ip route add dst-address=172.20.0.0/16 gateway=10.0.20.2@CUST-A routing-table=CUST-A"),
+    ):
+        assert line in out, line
+    assert out.index("/routing bgp instance") < out.index("/routing bgp connection")
+    assert "router-id=10.255.255.1 remote.address" not in out  # router-id lives on the instance
+    for gone in ("/routing ospf network", "vrf-import-rt", "vrf-export-rt", 'interfaces=""'):
+        assert gone not in out
+
+
+def test_routeros_vrf_without_interfaces_is_not_emitted_half_built():
+    out = configgen.render(_node(*_PE), "routeros")  # golden example: VRF carries no interfaces
+    assert "# VRF CUST-A not rendered" in out
+    assert "/ip vrf add" not in out and "/routing bgp vpn" not in out
+
+
+_ROS_ORACLE = json.loads((configgen._CONFIGGEN_DIR / "oracles" / "routeros-7.json").read_text(encoding="utf-8"))
+
+
+def _ros_lint(text: str) -> list[str]:
+    """Lint-grade (NOT device acceptance): every `/menu add|set k=v` line uses a known menu and known keys."""
+    bad = []
+    for line in text.splitlines():
+        if not line.startswith("/"):
+            continue
+        toks = shlex.split(line)
+        verb = next((n for n, t in enumerate(toks) if t in ("add", "set")), None)
+        menu = " ".join(toks[:verb]) if verb else line
+        if verb is None or menu not in _ROS_ORACLE["menus"]:
+            bad.append(f"unknown menu: {line}")
+            continue
+        known = {*_ROS_ORACLE["menus"][menu], *_ROS_ORACLE["common"]}
+        bad += [f"{menu}: unknown key {t!r}" for t in toks[verb + 1:] if t.partition("=")[0] not in known or "=" not in t]
+    return bad
+
+
+def test_routeros_oracle_catches_a_v6_style_line():
+    assert _ros_lint("/routing ospf network add network=10.0.0.0/24 area=backbone")
+    assert _ros_lint("/ip vrf add name=A interfaces=ether1 route-distinguisher=1:1")
+    assert not _ros_lint("/ip vrf add name=A interfaces=ether1")
+
+
+@pytest.mark.parametrize("example", sorted(p.stem for p in _EXAMPLES.glob("*.yaml")))
+def test_routeros_output_passes_static_oracle(example: str):
+    assert _ros_lint(configgen.render(_node(example, "x"), "routeros")) == []
+    assert _ros_lint(configgen.render(_rich_node("routeros"), "routeros")) == []
+
+
+def test_vrp_rich_intent():
+    out = configgen.render(_rich_node("vrp"), "vrp")
+    for line in (
+        ("ospf 1 router-id 10.255.255.1\n area 0\n  network 10.255.255.1 0.0.0.0\n  network 10.0.12.0 0.0.0.3\n"
+        " area 10\n  network 10.0.30.4 0.0.0.3\n area 0.0.0.7\n  network 10.0.40.0 0.0.0.3"),
+        "  network 172.16.4.0 255.255.255.0",  # under `ipv4-family unicast`
+        " ipv4-family unicast\n  peer 10.255.255.2 enable",
+        ("ip vpn-instance CUST-A\n ipv4-family\n  route-distinguisher 65000:100\n"
+        "  vpn-target 65000:100 import-extcommunity\n  vpn-target 65000:100 export-extcommunity"),
+        "interface GigabitEthernet0/1\n ip binding vpn-instance CUST-A\n undo ip address",
+        "ip route-static 192.168.100.0 255.255.255.0 10.0.20.2",
+        "ip route-static vpn-instance CUST-A 172.20.0.0 255.255.0.0 10.0.20.2",
+    ):
+        assert line in out, line
+    assert out.index("ip vpn-instance CUST-A") < out.index("interface Loopback0")  # instance before binding
+    assert not re.search(r"^\s*network \d+\.\d+\.\d+\.\d+/\d+|^ip route-static \S+/\d+", out, re.MULTILINE)

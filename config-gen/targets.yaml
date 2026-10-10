@@ -48,7 +48,7 @@ targets:
     oracle: batfish
   routeros:
     vendor: MikroTik RouterOS
-    version: "7.16"
+    version: "7.24.5"
     comment: "#"
     doc_urls:
       - https://manual.mikrotik.com/docs/cli-reference/routing/ospf/interface-template
