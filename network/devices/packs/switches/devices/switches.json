@@ -1987,6 +1987,153 @@
         }
       },
       "datasheet_note": "x230-28GP: 24x GbE PoE+ (370 W budget) + 4x SFP, 56 Gbps switching fabric, 41.7 Mpps forwarding, 256 MB DDR, AlliedWare Plus (Allied Telesis x230 Series datasheet, V for stated fields). Port panel side, pitch, console connector, LEDs, fan count, rear layout and rack kit are UNVERIFIED."
+    },
+    {
+      "id": "fs-s5860-48sc",
+      "display_name": "FS.com S5860-48SC (48x 10G SFP+ + 8x 100G QSFP28 L3 aggregation switch)",
+      "vendor": "FS.com",
+      "vendor_options": [
+        "FS.com"
+      ],
+      "kind": "switch",
+      "subcategory": "aggregation",
+      "tags": [
+        "datacenter",
+        "aggregation",
+        "l3",
+        "10g",
+        "100g-uplink",
+        "stackable",
+        "fs",
+        "s5860",
+        "1u"
+      ],
+      "icon": {
+        "name": "switch-access",
+        "emoji": "🔀"
+      },
+      "nos": [
+        "fsos",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": false,
+        "image": null,
+        "ram_mb": null
+      },
+      "ports": [
+        {
+          "pattern": "sfp+{n}",
+          "count": 48,
+          "type": "sfp+",
+          "speed_mbps": 10000,
+          "role": "access",
+          "note": "1G/10G SFP+ downlinks. The interface name pattern is a convention guess (UNVERIFIED)."
+        },
+        {
+          "pattern": "qsfp28-{n}",
+          "count": 8,
+          "type": "qsfp",
+          "speed_mbps": 100000,
+          "role": "uplink",
+          "note": "40G/100G QSFP28 slots. The interface name pattern is a convention guess (UNVERIFIED)."
+        },
+        {
+          "pattern": "mgmt-eth0",
+          "count": 1,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "role": "mgmt",
+          "note": "Dedicated management port; the datasheet gives no speed, 1G is an assumption (UNVERIFIED). The RJ45 console and USB port are not interfaces."
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": 300,
+        "psu": "dual 1+1 redundant hot-swap AC, rated 550 W",
+        "feed": "AC 100-240V 50-60Hz"
+      },
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-fixed",
+        "width_mm": 442,
+        "depth_mm": 387,
+        "height_mm": 44,
+        "fans": 4,
+        "console_ports": 1,
+        "mgmt_ports": 1,
+        "usb_ports": 1,
+        "pluggable_psu": true
+      },
+      "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "Physical table Dimensions (HxWxD) for the S5860-48SC: 1.73 x 17.4 x 15.24 in, 44 x 442 x 387 mm; 442 is the body width, not ear to ear."
+        },
+        "rack_units": {
+          "status": "V",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "Rack units (RU) row: 1 RU."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "48 x 1G/10G SFP+, 8 x 40G/100G QSFP28, 1 management port, 1 console port (RJ-45-to-DB9 cable) and 1 USB port."
+        },
+        "power_consumption": {
+          "status": "V",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "Max. power consumption 300 W; power supply rated 550 W; rated input 100-240 VAC, 50-60 Hz."
+        },
+        "fan_count": {
+          "status": "V",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "4 hot-swappable fans (3+1 redundancy), front-to-back airflow; two hot-swappable 1+1 AC supplies."
+        },
+        "interface_names": {
+          "status": "UNVERIFIED",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "sfp+{n}, qsfp28-{n} and mgmt-eth0 are convention guesses; the datasheet does not name CLI interfaces."
+        },
+        "port_panel_side": {
+          "status": "UNVERIFIED",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "No panel drawing is readable; ports are drawn on the front and the USB port on the rear as a generic placement."
+        },
+        "port_ordinal_to_cell_mapping": {
+          "status": "UNVERIFIED",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "Two rows numbered top to bottom then left to right is a generic assumption."
+        },
+        "port_pitch_and_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "Proportional visual cue only, including the 2 x 4 QSFP28 block and the management/console column."
+        },
+        "led_names_and_order": {
+          "status": "UNVERIFIED",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "The datasheet has no LED section; one generic power dot is drawn on the 2D faceplate and none in 3D."
+        },
+        "rear_layout": {
+          "status": "UNVERIFIED",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "PSU and fan counts are V; their positions and sizes are generic."
+        },
+        "rack_ears": {
+          "status": "UNVERIFIED",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "The datasheet lists no rack-mount bracket; generic EIA-310 482.6 mm ear plates are drawn."
+        },
+        "brand_colours": {
+          "status": "UNVERIFIED",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "Neutral authored chassis colours."
+        }
+      },
+      "datasheet_note": "S5860-48SC: Broadcom BCM56873, stacking supported, FSOS (FS S5860 Series datasheet, 2022, V for stated fields). Weight is not recorded because the weight column is ambiguous between models. Port panel side, pitch, LEDs, PSU/fan positions and rack kit are UNVERIFIED."
     }
   ],
   "_notes": "Migrated from network/devices/library/switches.json (v1) — ids stay bare here, the loader (backend/app/api/device_types.py) prefixes with 'switches:' when merging into the registry. capabilities_ref dropped (no capabilities.md consumer exists). snmp_oids left absent — the loader's _device_json_to_type() already falls back to the generic IF-MIB set (_IF_MIB_OIDS) when a device has none."

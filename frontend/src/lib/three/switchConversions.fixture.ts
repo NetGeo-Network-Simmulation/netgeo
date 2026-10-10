@@ -33,4 +33,14 @@ export const SWITCH_CONVERSIONS: SwitchConversion[] = [
     // 24 RJ45 + 4 SFP + console + SD slot.
     prefix: 'x230', nickelBoxes: 30, rearMaterial: 'x230-inlet',
   },
+  {
+    slug: 'fs-s5860-48sc', family: 'chassis-fs-s5860-48sc', vendor: 'FS.com',
+    model: 'S5860-48SC', name: 'FS.com S5860-48SC',
+    widthM: 0.442, depthM: 0.387, heightM: 0.044,
+    packPorts: [{ count: 48, type: 'sfp+' }, { count: 8, type: 'qsfp' }, { count: 1, type: 'eth' }],
+    zoneCounts: [48, 8, 1],
+    zones: [['sfp+', 48], ['qsfp28', 8], ['mgmt-rj45', 1], ['console-rj45', 1]],
+    // 48 SFP+ + 8 QSFP28 + mgmt + console on the front, USB on the rear.
+    prefix: 'fs5860', nickelBoxes: 59, rearMaterial: 'fs5860-inlet',
+  },
 ];

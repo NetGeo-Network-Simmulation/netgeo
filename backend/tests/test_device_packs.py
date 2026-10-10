@@ -32,7 +32,7 @@ def _isolate_user_pack_state(monkeypatch, tmp_path):
 _REAL_PACKS = {
     "olt": 12,
     "routers": 15,
-    "switches": 19,
+    "switches": 20,
     "firewalls": 11,
     "onu": 11,
     "wireless-ap": 11,
@@ -139,6 +139,9 @@ _SWITCH_CONVERSIONS = [
     ("alliedtelesis-x230-28gp", "Allied Telesis", ("https://www.alliedtelesis.com/",),
      (440, 290, 44), [("eth", 24), ("sfp", 4)], "chassis-alliedtelesis-x230-28gp",
      "/3d/brands/allied-telesis/x230-28gp.glb", ("port_panel_side", "led_names_and_order", "rack_ears")),
+    ("fs-s5860-48sc", "FS.com", ("https://img-en.fs.com/",),
+     (442, 387, 44), [("sfp+", 48), ("qsfp", 8), ("eth", 1)], "chassis-fs-s5860-48sc",
+     "/3d/brands/fs-com/s5860-48sc.glb", ("port_panel_side", "led_names_and_order", "rack_ears")),
 ]
 
 

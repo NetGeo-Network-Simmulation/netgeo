@@ -686,6 +686,10 @@ const TWO_ROW_GRIDS: Record<string, [number, number, number, number, number, num
   'chassis-alliedtelesis-x230-28gp': [
     [24, -0.195, 0.014, 6, 0.006, 0.0119, 0.0091], [4, 0.150, 0.0155, 0, 0, 0.0134, 0.0085],
   ],
+  'chassis-fs-s5860-48sc': [
+    [48, -0.2125, 0.0132, 8, 0.003, 0.0122, 0.0085], [8, 0.1285, 0.0178, 0, 0, 0.0165, 0.0085],
+    [1, 0.2035, 0, 0, 0, 0.0119, 0.0091],
+  ],
 };
 
 export function buildScene(opts: BuildOptions): BuiltScene {

@@ -1124,6 +1124,40 @@ def build_alliedtelesis_x230_28gp():
     export_visual_glb('brands/allied-telesis/x230-28gp.glb')
 
 
+def build_fs_s5860_48sc():
+    """FS.com S5860-48SC, 1U L3 aggregation switch.
+
+    V (FS S5860 Series datasheet, physical table with Dimensions H x W x D):
+    44 x 442 x 387 mm; 48 SFP+ 1/10G, 8 QSFP28, one mgmt RJ45, one RJ45
+    console and one USB port; two hot-swap PSUs and four hot-swap fan modules:
+      https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf
+
+    UNVERIFIED, so generic: which panel each port sits on (the USB is drawn on
+    the rear), port pitch and offsets, QSFP28 block shape, numbering walk, LED
+    names, PSU/fan module positions and sizes, and the ear shape. No logo,
+    photo, CAD or texture.
+    """
+    f0, r0 = switch_body('fs5860', 0.442, 0.387, 0.044)
+    switch_grid('fs5860', 'sfpplus', f0, 48, -0.2125, 0.0132, 0.0122, 0.0085,
+                gap_every=8, gap=0.003)
+    switch_grid('fs5860', 'qsfp28', f0, 8, 0.1285, 0.0178, 0.0165, 0.0085)
+    switch_socket('fs5860', 'mgmt', f0, 1, 0.2035, _SW_ROWS[0], 0.0119, 0.0091, True)
+    switch_socket('fs5860', 'console', f0, 1, 0.2035, _SW_ROWS[1], 0.0119, 0.0091, True)
+    switch_socket('fs5860', 'usb', r0, -1, 0.190, 0.0, 0.0145, 0.0065)
+    for i, x in enumerate((-0.170, -0.090)):                   # 2 PSUs (V)
+        painted_box(f'psu-{i + 1}', (0.070, 0.0025, 0.040), (x, r0 - 0.00175, 0),
+                    'fs5860-inlet', (0.015, 0.016, 0.018), 0.2)
+        painted_box(f'psu-{i + 1}-pins', (0.016, 0.0006, 0.009), (x + 0.020, r0 - 0.0003, 0),
+                    'fs5860-shadow', _SW_SHADOW)
+    for i, x in enumerate((0.0, 0.050, 0.100, 0.150)):         # 4 fans (V)
+        painted_box(f'fan-{i + 1}', (0.040, 0.0025, 0.040), (x, r0 - 0.00175, 0),
+                    'fs5860-inlet', (0.015, 0.016, 0.018), 0.2)
+        painted_box(f'fan-{i + 1}-grille', (0.032, 0.0006, 0.032), (x, r0 - 0.0003, 0),
+                    'fs5860-shadow', _SW_SHADOW)
+    compact_scene_by_material('fs5860')
+    export_visual_glb('brands/fs-com/s5860-48sc.glb')
+
+
 def build_cisco_c9300_48p_nm8x():
     """Catalyst C9300-48P + C9300-NM-8X, authored from primary specs.
 
@@ -1391,6 +1425,7 @@ if __name__ == '__main__':
     build_huawei_s5735_l48t4s_a_v2()
     build_tplink_sg3428x()
     build_alliedtelesis_x230_28gp()
+    build_fs_s5860_48sc()
     build_mikrotik_ccr2116_12g_4splus()
     build_mikrotik_hex_rb750gr3()
     build_rj11_cage()

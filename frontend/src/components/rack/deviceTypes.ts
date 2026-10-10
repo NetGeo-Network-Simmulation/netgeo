@@ -1561,6 +1561,33 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#6F7478', chassis: '#5F6468', label: 'Allied Telesis', badge: 'stripe' },
   },
 
+  // ── FS.com S5860-48SC (1U L3 aggregation switch) ──
+  {
+    slug: 'fs-s5860-48sc',
+    manufacturer: 'FS.com',
+    model: 'S5860-48SC',
+    uHeight: 1,
+    // V: datasheet gives H x W x D 44 x 442 x 387 mm (body width).
+    chassisMm: { widthMm: 442, depthMm: 387 },
+    front: {
+      // V: 48 SFP+, 8 QSFP28, a management port and an RJ45 console (plus a
+      // USB port, drawn only in the 3D model). Panel side, positions and the
+      // numbering walk are UNVERIFIED (generic two-row layout). The console is
+      // not an interface.
+      portZones: [
+        { ports: [{ type: 'sfp+', count: 48 }], rows: 2, align: 'fill', order: 'column-major' },
+        { ports: [{ type: 'qsfp28', count: 8 }], rows: 2, align: 'right', widthFraction: 0.09, order: 'column-major' },
+        { ports: [{ type: 'mgmt-rj45', count: 1 }], rows: 1, align: 'right', widthFraction: 0.03 },
+        { ports: [{ type: 'console-rj45', count: 1 }], rows: 1, align: 'right', widthFraction: 0.03 },
+      ],
+      // LED names are UNVERIFIED; one generic power indicator.
+      leds: [{ label: 'PWR', color: 'green', position: 'left' }],
+    },
+    // V: two hot-swap AC supplies and four hot-swap fans; positions UNVERIFIED.
+    rear: { blocks: [{ type: 'psu-slot', count: 2 }, { type: 'fan-tray', count: 4 }] },
+    brand: { accent: '#6F7478', chassis: '#5F6468', label: 'FS.com', badge: 'stripe' },
+  },
+
   // ── VSOL V5600X7 (OLT chassis) ──────────────────────────────────────────
   {
     slug: 'vsol-v5600x7',
