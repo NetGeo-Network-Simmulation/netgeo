@@ -100,6 +100,11 @@ class DeviceType(BaseModel):
         default=None, description="Rack-unit height / form factor straight from the pack JSON"
     )
     chassis_asset: str | None = Field(default=None, description="Pack-scoped visual asset family")
+    device_class: str | None = Field(
+        default=None,
+        description="Passive-infrastructure class from the pack JSON's `class` "
+                    "(patch-panel-copper, patch-panel-fiber, pdu, cable-manager)",
+    )
 
 
 class DeviceTypeCreate(BaseModel):
@@ -161,6 +166,7 @@ _KIND_CATEGORY = {
     "router": "wired", "switch": "wired", "ap": "wireless",
     "olt": "fiber", "onu": "fiber",
     "firewall": "security", "server": "infrastructure", "cloud": "infrastructure",
+    "patch": "passive", "odf": "passive", "duct": "passive", "pdu": "passive",
 }
 
 
@@ -253,6 +259,7 @@ def _device_json_to_type(pack_id: str, dev: dict, manifest: dict | None = None) 
         vendor=dev.get("vendor"),
         ports=dev.get("ports"),
         physical=dev.get("physical"),
+        device_class=dev.get("class"),
         chassis_asset=family if manifest and family in _pack_asset_urls(manifest) else None,
     )
 
