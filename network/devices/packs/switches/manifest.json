@@ -5,18 +5,30 @@
   "categories": [
     "switches"
   ],
-  "device_count": 17,
+  "device_count": 20,
   "assets": {
     "chassis-cisco-c9300-48p-nm8x": {
       "body": "/3d/brands/cisco/c9300-48p-nm8x.glb"
     },
     "chassis-huawei-s5735-l48t4s-a-v2": {
       "body": "/3d/brands/huawei/s5735-l48t4s-a-v2.glb"
+    },
+    "chassis-tplink-omada-sg3428x": {
+      "body": "/3d/brands/tp-link/omada-sg3428x.glb"
+    },
+    "chassis-alliedtelesis-x230-28gp": {
+      "body": "/3d/brands/allied-telesis/x230-28gp.glb"
+    },
+    "chassis-fs-s5860-48sc": {
+      "body": "/3d/brands/fs-com/s5860-48sc.glb"
     }
   },
   "provenance": [
     { "source": "NetGeo Blender-built C9300-48P/NM-8X chassis", "note": "Geometry authored for NetGeo; no vendor mesh or logo" },
     { "source": "NetGeo Blender-built Huawei S5735-L48T4S-A-V2 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. Huawei and CloudEngine are Huawei trademarks used only to identify the device." },
+    { "source": "NetGeo Blender-built TP-Link Omada SG3428X chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. TP-Link and Omada are TP-Link trademarks used only to identify the device." },
+    { "source": "NetGeo Blender-built Allied Telesis x230-28GP chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. Allied Telesis and x230 are Allied Telesis trademarks used only to identify the device." },
+    { "source": "NetGeo Blender-built FS.com S5860-48SC chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. FS.com and S5860 are FS.com trademarks used only to identify the device." },
     { "scope": "cisco-c9300-48p-access", "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html", "note": "Reference for the C9300-48P installed depth with the default 715W power supply only." },
     { "scope": "cisco-c9300-48p-access", "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html", "note": "Reference for ports, the default 715W PSU and blank second bay, 437W available PoE, FAN-T2, CAB-SPWR-30CM, and chassis arrangement facts only." },
     { "scope": "cisco-c9300-48p-access", "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-power-supply.html", "note": "Reference for PWR-C1-715WAC-P installation and power-supply bay facts only." },
@@ -26,13 +38,20 @@
     { "scope": "huawei-s5735-l48t4s-a-v2", "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/268e53f4/s5735-l48t4s-a-v2-98012033", "note": "V for the port inventory and zone order, rear layout, built-in PSU, airflow, power and weight. LED order, port pitch, fan position and ear shape are UNVERIFIED." },
     { "scope": "huawei-s5735-l48t4s-a-v2", "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/884016b/port-numbering-conventions", "note": "V for the top-to-bottom then left-to-right numbering rule from 1/0/1." },
     { "scope": "huawei-s5735-l48t4s-a-v2", "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/a75e5938/s5735-l48p4xe-a-v2-98012120", "note": "V for the PWR, SYS, MST and ID indicator names, read from the sibling entry that the SKU page references." },
-    { "scope": "huawei-s5735-l48t4s-a-v2", "source": "https://e.huawei.com/marketingcloud/pep/asset/20000001/Material/3806582b8d6846818d595b690a272f06/M3T1A590N1221517521435349002/Huawei%20CloudEngine%20S5735-L-V2%20Series%20Switches%20Datasheet.pdf", "note": "V for the 43.6 x 442 x 220 mm body, 1U height and one fan." }
+    { "scope": "huawei-s5735-l48t4s-a-v2", "source": "https://e.huawei.com/marketingcloud/pep/asset/20000001/Material/3806582b8d6846818d595b690a272f06/M3T1A590N1221517521435349002/Huawei%20CloudEngine%20S5735-L-V2%20Series%20Switches%20Datasheet.pdf", "note": "V for the 43.6 x 442 x 220 mm body, 1U height and one fan." },
+    { "scope": "tplink-omada-sg3428x", "source": "https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf", "note": "V for the 440 x 180 x 44 mm (W x D x H) body, port inventory, fanless build and power figures. Port panel side, pitch, numbering walk, LEDs, rear layout, ear shape and weight are UNVERIFIED." },
+    { "scope": "tplink-omada-sg3428x", "source": "https://www.omadanetworks.com/us/business-networking/omada-switch-access-plus/sg3428x/", "note": "Cross-check that the product page carries the same W x D x H dimension label." },
+    { "scope": "alliedtelesis-x230-28gp", "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf", "note": "V for the 440 x 290 x 44 mm (W x D x H) body, 4.7 kg weight, port inventory, PoE budget and power figures. Port panel side, pitch, numbering walk, console connector, LEDs, fan count, rear layout and rack kit are UNVERIFIED." },
+    { "scope": "fs-s5860-48sc", "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf", "note": "V for the 44 x 442 x 387 mm (H x W x D) body, 1 RU, port inventory (48 SFP+, 8 QSFP28, management, console, USB), 4 hot-swap fans, dual 1+1 AC supplies and the 300 W maximum consumption. Port panel side, pitch, numbering walk, LEDs, PSU and fan positions, rack kit and weight are UNVERIFIED." }
   ],
   "licenses": [
     { "name": "Apache-2.0", "scope": "NetGeo-authored chassis GLB" },
-    { "name": "Apache-2.0", "scope": "NetGeo-authored Huawei S5735-L48T4S-A-V2 chassis GLB" }
+    { "name": "Apache-2.0", "scope": "NetGeo-authored Huawei S5735-L48T4S-A-V2 chassis GLB" },
+    { "name": "Apache-2.0", "scope": "NetGeo-authored TP-Link Omada SG3428X chassis GLB" },
+    { "name": "Apache-2.0", "scope": "NetGeo-authored Allied Telesis x230-28GP chassis GLB" },
+    { "name": "Apache-2.0", "scope": "NetGeo-authored FS.com S5860-48SC chassis GLB" }
   ],
-  "rights_note": "Product names and trademarks of Alcatel-Lucent Enterprise, Arista, Cisco, D-Link, Edgecore, HPE Aruba, Huawei, Juniper, MikroTik, Netberg, Netgear, NVIDIA, RUCKUS, Ubiquiti, Zyxel, Catalyst and CloudEngine are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
+  "rights_note": "Product names and trademarks of Alcatel-Lucent Enterprise, Allied Telesis, Arista, Cisco, D-Link, Edgecore, FS.com, HPE Aruba, Huawei, Juniper, MikroTik, Netberg, Netgear, NVIDIA, RUCKUS, TP-Link, Ubiquiti, Zyxel, Catalyst, CloudEngine, Omada, S5860 and x230 are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
   "enabled_by_default": true,
   "source_note": "Migrated from network/devices/library/switches.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4."
 }

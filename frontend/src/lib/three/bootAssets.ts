@@ -38,6 +38,9 @@ export type ChassisFamily =
   | 'chassis-cisco-c9300-48p-nm8x'
   | 'chassis-huawei-ma5800-x2'
   | 'chassis-huawei-s5735-l48t4s-a-v2'
+  | 'chassis-tplink-omada-sg3428x'
+  | 'chassis-alliedtelesis-x230-28gp'
+  | 'chassis-fs-s5860-48sc'
   | `${string}:${string}`;
 export type AssetFamily = BootFamily | CageFamily | EnclosureFamily | StructureFamily | ChassisFamily;
 
@@ -107,6 +110,9 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'cisco-c9300-48p': 'chassis-cisco-c9300-48p-nm8x',
   'huawei-ma5800-x2': 'chassis-huawei-ma5800-x2',
   'huawei-s5735-l48t4s-a-v2': 'chassis-huawei-s5735-l48t4s-a-v2',
+  'tplink-omada-sg3428x': 'chassis-tplink-omada-sg3428x',
+  'alliedtelesis-x230-28gp': 'chassis-alliedtelesis-x230-28gp',
+  'fs-s5860-48sc': 'chassis-fs-s5860-48sc',
 };
 
 export function chassisFamilyForDeviceSlug(slug: string): ChassisFamily | undefined {
@@ -204,7 +210,10 @@ export function loadBrandAssets(
           || fam === 'chassis-mikrotik-hex-rb750gr3'
           || fam === 'chassis-cisco-c9300-48p-nm8x'
           || fam === 'chassis-huawei-ma5800-x2'
-          || fam === 'chassis-huawei-s5735-l48t4s-a-v2') {
+          || fam === 'chassis-huawei-s5735-l48t4s-a-v2'
+          || fam === 'chassis-tplink-omada-sg3428x'
+          || fam === 'chassis-alliedtelesis-x230-28gp'
+          || fam === 'chassis-fs-s5860-48sc') {
           if (appendAccessory) accessoryCache[fam] = gltfs[0]!.scene;
           else {
             visualCache[fam] = gltfs[0]!.scene;

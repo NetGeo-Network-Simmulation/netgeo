@@ -1510,6 +1510,84 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#6F7478', chassis: '#5F6468', label: 'Huawei', badge: 'stripe' },
   },
 
+  // ── TP-Link Omada SG3428X (1U fanless L2+ switch) ──
+  {
+    slug: 'tplink-omada-sg3428x',
+    manufacturer: 'TP-Link',
+    model: 'Omada SG3428X',
+    uHeight: 1,
+    // V: datasheet labels W x D x H as 440 x 180 x 44 mm (body width).
+    chassisMm: { widthMm: 440, depthMm: 180 },
+    front: {
+      // V: 24 RJ45 and 4 SFP+. Which panel carries them, their positions and
+      // the numbering walk are UNVERIFIED; this is a generic two-row layout.
+      // The RJ45 and Micro-USB consoles are not interfaces.
+      portZones: [
+        { ports: [{ type: 'rj45', count: 24 }], rows: 2, align: 'fill', order: 'column-major' },
+        { ports: [{ type: 'sfp+', count: 4 }], rows: 2, align: 'right', widthFraction: 0.07, order: 'column-major' },
+        { ports: [{ type: 'console-rj45', count: 1 }], rows: 1, align: 'right', widthFraction: 0.04 },
+      ],
+      // LED names are UNVERIFIED; one generic power indicator.
+      leds: [{ label: 'PWR', color: 'green', position: 'left' }],
+    },
+    // Fanless (V) with a built-in AC supply; inlet position is UNVERIFIED.
+    rear: { blocks: [{ type: 'iec-inlet' }] },
+    brand: { accent: '#6F7478', chassis: '#5F6468', label: 'TP-Link', badge: 'stripe' },
+  },
+
+  // ── Allied Telesis x230-28GP (1U L3 edge PoE+ switch) ──
+  {
+    slug: 'alliedtelesis-x230-28gp',
+    manufacturer: 'Allied Telesis',
+    model: 'x230-28GP',
+    uHeight: 1,
+    // V: datasheet physical table (Width, Depth, Height) gives 440 x 290 x 44 mm.
+    chassisMm: { widthMm: 440, depthMm: 290 },
+    front: {
+      // V: 24 PoE+ RJ45, 4 SFP, a console port and an SD slot. Panel side,
+      // positions, numbering walk and the console connector type are
+      // UNVERIFIED (generic two-row layout); the SD slot has no PortType and
+      // is drawn only in the 3D model. The console is not an interface.
+      portZones: [
+        { ports: [{ type: 'rj45', count: 24, poe: true }], rows: 2, align: 'fill', order: 'column-major' },
+        { ports: [{ type: 'sfp', count: 4 }], rows: 2, align: 'right', widthFraction: 0.07, order: 'column-major' },
+        { ports: [{ type: 'console-rj45', count: 1 }], rows: 1, align: 'right', widthFraction: 0.04 },
+      ],
+      // LED names are UNVERIFIED; one generic power indicator.
+      leds: [{ label: 'PWR', color: 'green', position: 'left' }],
+    },
+    // Internal AC supply (V); inlet position and fan layout are UNVERIFIED.
+    rear: { blocks: [{ type: 'iec-inlet' }] },
+    brand: { accent: '#6F7478', chassis: '#5F6468', label: 'Allied Telesis', badge: 'stripe' },
+  },
+
+  // ── FS.com S5860-48SC (1U L3 aggregation switch) ──
+  {
+    slug: 'fs-s5860-48sc',
+    manufacturer: 'FS.com',
+    model: 'S5860-48SC',
+    uHeight: 1,
+    // V: datasheet gives H x W x D 44 x 442 x 387 mm (body width).
+    chassisMm: { widthMm: 442, depthMm: 387 },
+    front: {
+      // V: 48 SFP+, 8 QSFP28, a management port and an RJ45 console (plus a
+      // USB port, drawn only in the 3D model). Panel side, positions and the
+      // numbering walk are UNVERIFIED (generic two-row layout). The console is
+      // not an interface.
+      portZones: [
+        { ports: [{ type: 'sfp+', count: 48 }], rows: 2, align: 'fill', order: 'column-major' },
+        { ports: [{ type: 'qsfp28', count: 8 }], rows: 2, align: 'right', widthFraction: 0.09, order: 'column-major' },
+        { ports: [{ type: 'mgmt-rj45', count: 1 }], rows: 1, align: 'right', widthFraction: 0.03 },
+        { ports: [{ type: 'console-rj45', count: 1 }], rows: 1, align: 'right', widthFraction: 0.03 },
+      ],
+      // LED names are UNVERIFIED; one generic power indicator.
+      leds: [{ label: 'PWR', color: 'green', position: 'left' }],
+    },
+    // V: two hot-swap AC supplies and four hot-swap fans; positions UNVERIFIED.
+    rear: { blocks: [{ type: 'psu-slot', count: 2 }, { type: 'fan-tray', count: 4 }] },
+    brand: { accent: '#6F7478', chassis: '#5F6468', label: 'FS.com', badge: 'stripe' },
+  },
+
   // ── VSOL V5600X7 (OLT chassis) ──────────────────────────────────────────
   {
     slug: 'vsol-v5600x7',

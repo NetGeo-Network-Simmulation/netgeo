@@ -32,7 +32,7 @@ def _isolate_user_pack_state(monkeypatch, tmp_path):
 _REAL_PACKS = {
     "olt": 12,
     "routers": 15,
-    "switches": 17,
+    "switches": 20,
     "firewalls": 11,
     "onu": 11,
     "wireless-ap": 11,
@@ -129,6 +129,46 @@ def test_s5735_v2_pack_entry_has_per_field_provenance_and_exact_envelope():
     assert manifest["assets"]["chassis-huawei-s5735-l48t4s-a-v2"]["body"] == (
         "/3d/brands/huawei/s5735-l48t4s-a-v2.glb"
     )
+
+
+# Labelled-axis V envelopes converted to generic-panel Blender GLBs (batch C1).
+_SWITCH_CONVERSIONS = [
+    ("tplink-omada-sg3428x", "TP-Link", ("https://static.tp-link.com/", "https://www.omadanetworks.com/"),
+     (440, 180, 44), [("eth", 24), ("sfp+", 4)], "chassis-tplink-omada-sg3428x",
+     "/3d/brands/tp-link/omada-sg3428x.glb", ("port_panel_side", "led_names_and_order", "rack_ears")),
+    ("alliedtelesis-x230-28gp", "Allied Telesis", ("https://www.alliedtelesis.com/",),
+     (440, 290, 44), [("eth", 24), ("sfp", 4)], "chassis-alliedtelesis-x230-28gp",
+     "/3d/brands/allied-telesis/x230-28gp.glb", ("port_panel_side", "led_names_and_order", "rack_ears")),
+    ("fs-s5860-48sc", "FS.com", ("https://img-en.fs.com/",),
+     (442, 387, 44), [("sfp+", 48), ("qsfp", 8), ("eth", 1)], "chassis-fs-s5860-48sc",
+     "/3d/brands/fs-com/s5860-48sc.glb", ("port_panel_side", "led_names_and_order", "rack_ears")),
+]
+
+
+@pytest.mark.parametrize(
+    "device_id,vendor,hosts,dims,ports,asset,body,unverified", _SWITCH_CONVERSIONS,
+)
+def test_converted_switch_has_per_field_provenance_and_exact_envelope(
+    device_id, vendor, hosts, dims, ports, asset, body, unverified,
+):
+    source = json.loads((dt._PACKS_DIR / "switches" / "devices" / "switches.json").read_text(encoding="utf-8"))
+    entry = next(item for item in source["devices"] if item["id"] == device_id)
+    fields = entry["field_provenance"]
+    assert {item["status"] for item in fields.values()} <= {"V", "V(2nd)", "UNVERIFIED"}
+    assert all(item["source"].startswith(hosts) for item in fields.values())
+    assert fields["dimensions"]["status"] == "V"
+    for name in unverified:
+        assert fields[name]["status"] == "UNVERIFIED"
+    assert [(p["type"], p["count"]) for p in entry["ports"]] == ports
+
+    device = next(d for d in dt._load_enabled_pack_devices() if d.id == f"switches:{device_id}")
+    assert device.vendor == vendor
+    assert (device.physical["ru"], device.physical["width_mm"], device.physical["depth_mm"],
+            device.physical["height_mm"]) == (1, *dims)
+    manifest = next(pack for pack in dt.list_packs() if pack["id"] == "switches")
+    assert manifest["assets"][asset]["body"] == body
+    assert vendor.lower() in manifest["rights_note"].lower()
+    assert any(item.get("scope") == device_id for item in manifest["provenance"])
 
 
 def test_every_pack_field_provenance_uses_known_status_and_https_for_verified():
