@@ -88,6 +88,14 @@ const BRAND_URLS: Partial<Record<ChassisFamily, { body: string; rackmountAccesso
   'chassis-rittal-pdu-7955-255': { body: '/3d/brands/passive/rittal-pdu-7955-255.glb' },
   'chassis-panduit-wmpfse': { body: '/3d/brands/passive/panduit-wmpfse.glb' },
 };
+/** Families whose GLB is a full visual chassis (own materials, ports, brackets),
+ *  kept as a scene in `visualCache`; all others merge into one geometry. */
+const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
+  'chassis-mikrotik-rb5009-k79', 'chassis-mikrotik-ccr2116-12g-4splus', 'chassis-mikrotik-hex-rb750gr3',
+  'chassis-cisco-c9300-48p-nm8x', 'chassis-huawei-ma5800-x2', 'chassis-huawei-s5735-l48t4s-a-v2',
+  'chassis-panduit-dp246x88tgy', 'chassis-panduit-dp48688tgy', 'chassis-corning-cch-01u',
+  'chassis-hubersuhner-lisa-1u-right', 'chassis-rittal-pdu-7955-255', 'chassis-panduit-wmpfse',
+]);
 let packAssetRegistry: Promise<Record<string, { body: string; rackmountAccessory?: string }>> | undefined;
 const dynamicFamilies = new Set<ChassisFamily>();
 export function invalidatePackAssetRegistry(): void {
@@ -217,12 +225,7 @@ export function loadBrandAssets(
         const gltfs = await Promise.all(urls.map(async (url) => (
           new GLTFLoader().parseAsync(await fetchArrayBuffer(url), '')
         )));
-        if (fam === 'chassis-mikrotik-rb5009-k79'
-          || fam === 'chassis-mikrotik-ccr2116-12g-4splus'
-          || fam === 'chassis-mikrotik-hex-rb750gr3'
-          || fam === 'chassis-cisco-c9300-48p-nm8x'
-          || fam === 'chassis-huawei-ma5800-x2'
-          || fam === 'chassis-huawei-s5735-l48t4s-a-v2') {
+        if (VISUAL_CHASSIS.has(fam)) {
           if (appendAccessory) accessoryCache[fam] = gltfs[0]!.scene;
           else {
             visualCache[fam] = gltfs[0]!.scene;
