@@ -427,6 +427,33 @@
         "ru": 2,
         "form_factor": "2U-rackmount"
       },
+        "field_provenance": {
+          "ru": {
+            "status": "V",
+            "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGrid-D52BQ-2U",
+            "note": "Form factor 2U, 440 x 87.5 x 780 mm (W x H x D as labelled); the page carries an EOL notice."
+          },
+          "port_inventory": {
+            "status": "UNVERIFIED",
+            "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGrid-D52BQ-2U",
+            "note": "pack nic-10g x 4 is not confirmed as standard: source lists only optional OCP NICs (X557 10G RJ45, X527 10G SFP+, I357 1G RJ45), not bundled (V): https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGrid-D52BQ-2U; mgmt-eth0 1 GbE matches (dedicated GbE management port); awaiting data decision."
+          },
+          "power_typical_w": {
+            "status": "UNVERIFIED",
+            "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGrid-D52BQ-2U",
+            "note": "pack value null: typical power is not published by vendor."
+          },
+          "power_max_w": {
+            "status": "UNVERIFIED",
+            "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGrid-D52BQ-2U",
+            "note": "pack value 1200 W is not confirmed: system consumption is not published by vendor; 1200 W is the rating of the optional 1200 W PSU, not a system consumption figure."
+          },
+          "psu": {
+            "status": "V",
+            "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGrid-D52BQ-2U",
+            "note": "Redundant 1+1 Platinum/Titanium 800 W / 1200 W PSU."
+          }
+        },
       "datasheet_note": "D52BQ-2U: dual Intel Xeon Scalable (TDP 205W), 24 DIMM slot hingga 3TB DDR4-2666, hingga 10 slot ekspansi PCIe Gen3; NIC 10G RJ45 mezzanine OCP opsional, bukan bawaan wajib (qct.io + PDF datasheet resmi identik, V)."
     },
     {
@@ -644,6 +671,33 @@
         "ru": 2,
         "form_factor": "2U-rackmount"
       },
+        "field_provenance": {
+          "ru": {
+            "status": "V",
+            "source": "https://www.hitachivantara.com/en-us/pdf/datasheet/hitachi-virtual-storage-platform-one-block-datasheet.pdf",
+            "note": "32 host ports in 2 rack units; specification sheet gives 2U, 87 mm (3.5 in) height, 852 mm (33.6 in) depth: https://www.hitachivantara.com/content/dam/hvac/pdfs/specifications/virtual-storage-platform-one-block-specifications.pdf; chassis width is not recorded (only a nominal rack figure is published)."
+          },
+          "port_inventory": {
+            "status": "UNVERIFIED",
+            "source": "https://www.hitachivantara.com/en-us/pdf/datasheet/hitachi-virtual-storage-platform-one-block-datasheet.pdf",
+            "note": "pack ports [] is a vocabulary limit (no fc port type), not a vendor figure; source states up to 32 FC / FC-NVMe host ports (V): https://www.hitachivantara.com/en-us/pdf/datasheet/hitachi-virtual-storage-platform-one-block-datasheet.pdf; awaiting data decision."
+          },
+          "power_typical_w": {
+            "status": "UNVERIFIED",
+            "source": "https://www.hitachivantara.com/en-us/pdf/datasheet/hitachi-virtual-storage-platform-one-block-datasheet.pdf",
+            "note": "pack value null: typical power is not published by vendor."
+          },
+          "power_max_w": {
+            "status": "UNVERIFIED",
+            "source": "https://www.hitachivantara.com/en-us/pdf/datasheet/hitachi-virtual-storage-platform-one-block-datasheet.pdf",
+            "note": "pack value null: maximum power is not published by vendor."
+          },
+          "psu": {
+            "status": "UNVERIFIED",
+            "source": "https://www.hitachivantara.com/en-us/pdf/datasheet/hitachi-virtual-storage-platform-one-block-datasheet.pdf",
+            "note": "pack value redundant / AC feed is not confirmed: PSU redundancy and feed type are not stated in the cited datasheet or specification sheet (https://www.hitachivantara.com/content/dam/hvac/pdfs/specifications/virtual-storage-platform-one-block-specifications.pdf)."
+          }
+        },
       "datasheet_note": "VSP One Block 24/26/28: 3,96PBe dalam 2U, hingga 32x FC host port (Gen 7 Fibre Channel, TIDAK dienumerasi di ports[] karena belum ada tipe port 'fc' di kosakata pack), scale-out hingga 65 node, 256GB/s Fibre bandwidth, jaminan 100% Data Availability + 4:1 data reduction (hitachivantara.com PDF resmi x2, V). chassisMm, front bay count, dan LED tidak terverifikasi -- lihat deviceTypes.ts untuk rincian."
     }
   ]

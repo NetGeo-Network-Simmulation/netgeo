@@ -80,6 +80,38 @@
         "cell_capacity_dl_gbps": 3.0,
         "fronthaul": "eCPRI / Split 7.2"
       },
+        "field_provenance": {
+          "ru": {
+            "status": "UNVERIFIED",
+            "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
+            "note": "pack value 3 RU conflicts with source Baseband 6648 = 1U 19-inch, 352 mm depth (V(2nd), Ericsson description document hosted by a reseller): https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf; awaiting data decision."
+          },
+          "port_inventory": {
+            "status": "UNVERIFIED",
+            "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
+            "note": "pack cpri-eth 6 x SFP28 conflicts with source 12 radio ports CPRI/eCPRI (V(2nd)): https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf; backhaul 2 x QSFP 100G is not confirmed (TN A offers QSFP+/QSFP28 as 4 x 10G / 4 x 25G); pack nr-radio-{n} typed 'wifi' has no source basis (no Wi-Fi interface; pack vocabulary limit); awaiting data decision."
+          },
+          "radio": {
+            "status": "UNVERIFIED",
+            "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
+            "note": "pack radio table (n78, 64T64R, 3 sectors) is not a baseband attribute and is not confirmed by this baseband description document (V(2nd)): https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf; awaiting data decision."
+          },
+          "power_typical_w": {
+            "status": "UNVERIFIED",
+            "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
+            "note": "pack value 700 W conflicts with source typical 310 W (V(2nd)): https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf; awaiting data decision."
+          },
+          "power_max_w": {
+            "status": "UNVERIFIED",
+            "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
+            "note": "pack value 1500 W conflicts with source maximum 340 W (V(2nd)): https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf; awaiting data decision."
+          },
+          "psu": {
+            "status": "V(2nd)",
+            "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
+            "note": "-48 V DC supply."
+          }
+        },
       "datasheet_note": "Baseband 6648 5G; eCPRI fronthaul ke RRU; backhaul IP 10/100G."
     },
     {
@@ -167,6 +199,33 @@
         "cell_capacity_dl_gbps": 2.4,
         "fronthaul": "CPRI / eCPRI"
       },
+        "field_provenance": {
+          "ru": {
+            "status": "V",
+            "source": "https://e.huawei.com/en/products/wireless/base-station/dbs5900",
+            "note": "86 x 442 x 310 mm (H x W x D as labelled) = about 2U (derived; the page does not state '2U')."
+          },
+          "port_inventory": {
+            "status": "UNVERIFIED",
+            "source": "https://e.huawei.com/en/products/wireless/base-station/dbs5900",
+            "note": "pack 12 x CPRI SFP28 + 4 x backhaul SFP is not confirmed: the page lists boards (UMPT, UBBP, USCU, FANf, UPEUe), not port counts (not published by vendor); pack lte/nr-radio-{n} typed 'wifi' has no source basis (no Wi-Fi interface; pack vocabulary limit): https://e.huawei.com/en/products/wireless/base-station/dbs5900."
+          },
+          "power_typical_w": {
+            "status": "UNVERIFIED",
+            "source": "https://e.huawei.com/en/products/wireless/base-station/dbs5900",
+            "note": "pack value 600 W is not confirmed: BBU power consumption is not published by vendor; the 337 W on the page belongs to the RRU5901."
+          },
+          "power_max_w": {
+            "status": "UNVERIFIED",
+            "source": "https://e.huawei.com/en/products/wireless/base-station/dbs5900",
+            "note": "pack value 1300 W is not confirmed: BBU power consumption is not published by vendor; the 2100 W on the page is heat dissipation capability with a FANf, not a consumption figure."
+          },
+          "psu": {
+            "status": "V",
+            "source": "https://e.huawei.com/en/products/wireless/base-station/dbs5900",
+            "note": "UPEUe input -48 V DC (range -38.4 to -57 V)."
+          }
+        },
       "datasheet_note": "BBU5900 multi-mode 4G/5G; banyak dipakai operator; backhaul 10G."
     },
     {
@@ -319,6 +378,33 @@
         "ru": 0,
         "form_factor": "pole-mount"
       },
+        "field_provenance": {
+          "ru": {
+            "status": "V",
+            "source": "https://cdn.prod.website-files.com/665f1b4b8eba5127ca955ccd/66f5617093fe23afc928b998_RAN650_n78_Datasheet_v1.3.pdf",
+            "note": "Outdoor IP65 encased unit, 310 x 310 x 108 mm (L x W x H as labelled), not rack mounted (0 RU); the datasheet says only 'mounting bracket', so pole-mount vs wall-mount is not confirmed."
+          },
+          "port_inventory": {
+            "status": "V",
+            "source": "https://cdn.prod.website-files.com/665f1b4b8eba5127ca955ccd/66f5617093fe23afc928b998_RAN650_n78_Datasheet_v1.3.pdf",
+            "note": "2 x 10 GbE SFP+ (one port enabled in the current HW revision), 4 x N-type, 1 x GPS."
+          },
+          "power_typical_w": {
+            "status": "V",
+            "source": "https://cdn.prod.website-files.com/665f1b4b8eba5127ca955ccd/66f5617093fe23afc928b998_RAN650_n78_Datasheet_v1.3.pdf",
+            "note": "Power consumption 100 W (typical)."
+          },
+          "power_max_w": {
+            "status": "UNVERIFIED",
+            "source": "https://cdn.prod.website-files.com/665f1b4b8eba5127ca955ccd/66f5617093fe23afc928b998_RAN650_n78_Datasheet_v1.3.pdf",
+            "note": "pack value null: maximum power is not published by vendor."
+          },
+          "psu": {
+            "status": "V",
+            "source": "https://cdn.prod.website-files.com/665f1b4b8eba5127ca955ccd/66f5617093fe23afc928b998_RAN650_n78_Datasheet_v1.3.pdf",
+            "note": "DC feed, -48 V."
+          }
+        },
       "datasheet_note": "RAN650 n78 O-RU: outdoor IP65, encased enclosure (BUKAN rackmount); TX +37dBm/antenna (hingga 5W), 4x4 MIMO via antena eksternal (4x N-type female — tak ada padanan tipe pack), GPS (1x SMA — tak ada padanan), sync GPS+IEEE-1588v2 PTP, suhu operasi -33~+55C. Datasheet tak spesifik pole vs wall — form_factor pole-mount dipilih sbg representasi non-rack tunggal. cdn.prod.website-files.com PDF resmi Benetel Rev 1.3."
     },
     {

@@ -777,6 +777,33 @@
       },
       "wifi_standard": "Wi-Fi 6 (802.11ax)",
       "radios": "2x2 MU-MIMO dual-band (mengoreksi klaim marketing 'four-flow'/4x4 di halaman produk)",
+        "field_provenance": {
+          "ru": {
+            "status": "UNVERIFIED",
+            "source": "https://www.hikvision.com/en/products/transmission/wireless-access-point/celling-ap/ds-3wap622e-si/",
+            "note": "pack value 1 RU conflicts with source: ceiling/wall/desktop-mount unit, 220 x 220 x 39 mm (W x H x D as labelled), not rack mounted (V): https://www.hikvision.com/en/products/transmission/wireless-access-point/celling-ap/ds-3wap622e-si/; awaiting data decision."
+          },
+          "port_inventory": {
+            "status": "V",
+            "source": "https://www.hikvision.com/en/products/transmission/wireless-access-point/celling-ap/ds-3wap622e-si/",
+            "note": "1 x 2.5 Gigabit RJ45 uplink port with PoE."
+          },
+          "power_typical_w": {
+            "status": "UNVERIFIED",
+            "source": "https://www.hikvision.com/en/products/transmission/wireless-access-point/celling-ap/ds-3wap622e-si/",
+            "note": "pack value null: typical power is not published by vendor."
+          },
+          "power_max_w": {
+            "status": "V",
+            "source": "https://www.hikvision.com/en/products/transmission/wireless-access-point/celling-ap/ds-3wap622e-si/",
+            "note": "Power consumption max. 13.5 W."
+          },
+          "psu": {
+            "status": "V",
+            "source": "https://www.hikvision.com/en/products/transmission/wireless-access-point/celling-ap/ds-3wap622e-si/",
+            "note": "IEEE 802.3af/at PoE or 12 VDC 1.5 A adapter."
+          }
+        },
       "datasheet_note": "DS-3WAP622E-SI: 'centralized AC management' — wajib access controller (AC) terpusat untuk upgrade firmware, bukan cloud/app consumer-style; tidak ada mode standalone murni yang disebutkan (assets.hikvision.com PDF resmi via arsip Wayback, V)."
     },
     {

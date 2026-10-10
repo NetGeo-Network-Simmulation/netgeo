@@ -260,6 +260,33 @@
       ],
       "power": { "typical_w": null, "max_w": null, "psu": "DC only (-48V, no AC option per ordering info)", "feed": "DC" },
       "physical": { "ru": 6, "form_factor": "modular-chassis", "service_slots": 7 },
+        "field_provenance": {
+          "ru": {
+            "status": "V",
+            "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
+            "note": "Chassis 442 x 299 x 266.7 mm (L*W*H as labelled, without mounting ears); 266.7 mm height = about 6 RU (derived; the datasheet does not state '6U')."
+          },
+          "port_inventory": {
+            "status": "V",
+            "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
+            "note": "Service slots 1-4 and 7-9 (7 slots), CSMU in slots 5-6; CBG1601 card = 16 x GPON; CSMUX701 uplink = 8 x GE(SFP)/10GE(SFP+) + 1 x QSFP28."
+          },
+          "power_typical_w": {
+            "status": "UNVERIFIED",
+            "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
+            "note": "pack value null: typical power is not published by vendor."
+          },
+          "power_max_w": {
+            "status": "UNVERIFIED",
+            "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
+            "note": "pack value null: maximum power is not published by vendor."
+          },
+          "psu": {
+            "status": "V",
+            "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
+            "note": "Power supply DC -48 V (power card PDX701)."
+          }
+        },
       "datasheet_note": "V5600X7: backplane 3.920 Gbps; konfigurasi representatif = 1x kartu CBG1601 16-port GPON di slot 1 dari 7 slot servis (bukan konfigurasi maksimum 112 port); kartu combo CBXG08C01 (GPON+XG-PON+XGS-PON) tidak dimodelkan (vsolcn.com V5600X-Series-Datasheet-V1.0-EN, V)."
     },
     {
@@ -328,6 +355,33 @@
       ],
       "power": { "typical_w": null, "max_w": 100, "psu": "single hot-swap (varian AC atau varian DC terpisah)", "feed": "AC atau DC (SKU beda, bukan dual-otomatis)" },
       "physical": { "ru": 1, "form_factor": "1U-fixed", "service_slots": 0 },
+        "field_provenance": {
+          "ru": {
+            "status": "V",
+            "source": "https://bdcom.cn/index.php?a=file_down&c=index&f=%2Fuploadfile%2F2023%2F0824%2F20230824031333858.pdf&m=content&t=GP3600-8CGP",
+            "note": "1U height, 440 x 270 x 44 mm (axes not labelled in the extracted table). Read from the Wayback raw capture (id_) of the vendor URL: https://web.archive.org/web/20250323182459id_/https://www.bdcom.cn/index.php?m=content&c=index&a=file_down&f=/uploadfile/2023/0824/20230824031333858.pdf&t=GP3600-8CGP ; the live vendor URL is blocked (WAF challenge) from the research machine."
+          },
+          "port_inventory": {
+            "status": "V",
+            "source": "https://bdcom.cn/index.php?a=file_down&c=index&f=%2Fuploadfile%2F2023%2F0824%2F20230824031333858.pdf&m=content&t=GP3600-8CGP",
+            "note": "8 combo XG(S)-PON/GPON ports (PON modules sold separately), 8 x 10G SFP+, 2 x 100G QSFP28; split up to 1:256; the pack 9953 Mbps PON speed is the XGS-PON combo rate (derived). Read from the Wayback raw capture (id_) of the vendor URL: https://web.archive.org/web/20250323182459id_/https://www.bdcom.cn/index.php?m=content&c=index&a=file_down&f=/uploadfile/2023/0824/20230824031333858.pdf&t=GP3600-8CGP ; the live vendor URL is blocked (WAF challenge) from the research machine."
+          },
+          "power_typical_w": {
+            "status": "UNVERIFIED",
+            "source": "https://bdcom.cn/index.php?a=file_down&c=index&f=%2Fuploadfile%2F2023%2F0824%2F20230824031333858.pdf&m=content&t=GP3600-8CGP",
+            "note": "pack value null: typical power is not published by vendor."
+          },
+          "power_max_w": {
+            "status": "V",
+            "source": "https://bdcom.cn/index.php?a=file_down&c=index&f=%2Fuploadfile%2F2023%2F0824%2F20230824031333858.pdf&m=content&t=GP3600-8CGP",
+            "note": "Max. consumption 100 W (341 BTU/hr, consistent). Read from the Wayback raw capture (id_) of the vendor URL: https://web.archive.org/web/20250323182459id_/https://www.bdcom.cn/index.php?m=content&c=index&a=file_down&f=/uploadfile/2023/0824/20230824031333858.pdf&t=GP3600-8CGP ; the live vendor URL is blocked (WAF challenge) from the research machine."
+          },
+          "psu": {
+            "status": "UNVERIFIED",
+            "source": "https://bdcom.cn/index.php?a=file_down&c=index&f=%2Fuploadfile%2F2023%2F0824%2F20230824031333858.pdf&m=content&t=GP3600-8CGP",
+            "note": "pack single hot-swap PSU is not confirmed: source gives AC 100-240 V / DC 36-72 V with 2 power slots; voltage ranges match; awaiting data decision. Read from the Wayback raw capture (id_) of the vendor URL: https://web.archive.org/web/20250323182459id_/https://www.bdcom.cn/index.php?m=content&c=index&a=file_down&f=/uploadfile/2023/0824/20230824031333858.pdf&t=GP3600-8CGP ; the live vendor URL is blocked (WAF challenge) from the research machine."
+          }
+        },
       "datasheet_note": "GP3600-8CGP: backplane 800 Gbps, split ratio combo hingga 1:256, standar ITU-T G.984/G.987/G.988 (bdcom.cn PDF resmi, V)."
     },
     {
@@ -488,6 +542,38 @@
       ],
       "power": { "typical_w": null, "max_w": null, "psu": "dual DC, 1+1 redundant", "feed": "DC (-38.4 to -57.6VDC)" },
       "physical": { "ru": 6, "form_factor": "modular-chassis", "service_slots": 7 },
+        "field_provenance": {
+          "ru": {
+            "status": "UNVERIFIED",
+            "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
+            "note": "pack value 6 RU / 443 x 237 x 266 mm matches only Rel_02 (V(2nd) mirror: 443 x 237 x 266 mm (6U): https://www.unicorsa.com.ar/Raisecom/Datasheet/RC_DS_ISCOM6860%20(Rel_02).pdf) and conflicts with the newest primary Rel_04 (V): 13U, 440(L) x 233(W) x 578.5(H) mm including air outlet frame (the Rel_04 highlights also say '6U', so the document is self-inconsistent): https://www.raisecom.com/?attachment_id=44573&download=1; awaiting data decision."
+          },
+          "chassis_dimensions": {
+            "status": "UNVERIFIED",
+            "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
+            "note": "pack value 6 RU / 443 x 237 x 266 mm matches only Rel_02 (V(2nd) mirror: 443 x 237 x 266 mm (6U): https://www.unicorsa.com.ar/Raisecom/Datasheet/RC_DS_ISCOM6860%20(Rel_02).pdf) and conflicts with the newest primary Rel_04 (V): 13U, 440(L) x 233(W) x 578.5(H) mm including air outlet frame (the Rel_04 highlights also say '6U', so the document is self-inconsistent): https://www.raisecom.com/?attachment_id=44573&download=1; awaiting data decision."
+          },
+          "port_inventory": {
+            "status": "UNVERIFIED",
+            "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
+            "note": "pack uplink 8 x SFP+ 10G is not confirmed: source Rel_04 (V) lists 10GE uplink cards XP4A 4 x SFP+ / XP2A 2 x SFP+ in slot 10 and 8 does not appear; 13 slots = 2 SMC + 7 general service cards (service_slots 7 matches), 112 PON ports, GPON split 1:128 matches: https://www.raisecom.com/?attachment_id=44573&download=1; awaiting data decision."
+          },
+          "power_typical_w": {
+            "status": "UNVERIFIED",
+            "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
+            "note": "pack value null: typical power is not published by vendor."
+          },
+          "power_max_w": {
+            "status": "UNVERIFIED",
+            "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
+            "note": "pack value null is not contradicted, but the pack datasheet_note cites '<1000 W' (Rel_02 V(2nd): https://www.unicorsa.com.ar/Raisecom/Datasheet/RC_DS_ISCOM6860%20(Rel_02).pdf) while the newest primary Rel_04 (V) states consumption <900 W: https://www.raisecom.com/?attachment_id=44573&download=1; awaiting data decision."
+          },
+          "psu": {
+            "status": "V",
+            "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
+            "note": "Dual DC power, -48 V nominal (-38.4 to -57.6 V DC)."
+          }
+        },
       "datasheet_note": "ISCOM6860: total konsumsi daya <1000W untuk sistem TERPASANG PENUH (bukan per-kartu, tidak dipakai sebagai max_w di sini). Kapasitas maksimum: GPON 112 interface/14.336 ONU per chassis penuh (unicorsa.com.ar mirror PDF resmi Raisecom, V)."
     },
     {
@@ -510,6 +596,33 @@
       ],
       "power": { "typical_w": 1755, "max_w": null, "psu": "dual-rail DC redundant", "feed": "DC (-42 to -60VDC)" },
       "physical": { "ru": 14, "form_factor": "modular-chassis", "service_slots": 13 },
+        "field_provenance": {
+          "ru": {
+            "status": "UNVERIFIED",
+            "source": "https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf",
+            "note": "pack value 14 RU conflicts with source height 578 mm (13U) (V, series leaflet, T14 column): https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf; width 482.6 mm (19 in as labelled), depth 290 mm; awaiting data decision."
+          },
+          "port_inventory": {
+            "status": "UNVERIFIED",
+            "source": "https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf",
+            "note": "pack 2 x SFP 1G uplink is not confirmed by the leaflet (V): https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf; matches in single-central mode: 13 customer blades + 1 central (service_slots 13), 208 combo ports (13 x 16), 2 x 100GE and 4 x 25GE uplinks; the T14 datasheet itself is behind a lead-capture form; awaiting data decision."
+          },
+          "power_typical_w": {
+            "status": "UNVERIFIED",
+            "source": "https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf",
+            "note": "pack value 1755 W is not confirmed: it appears only in the T14 datasheet (behind a lead-capture form); the leaflet publishes no watt figure: https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf."
+          },
+          "power_max_w": {
+            "status": "UNVERIFIED",
+            "source": "https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf",
+            "note": "pack value null: maximum power is not published by vendor."
+          },
+          "psu": {
+            "status": "UNVERIFIED",
+            "source": "https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf",
+            "note": "pack feed DC only (-42 to -60 VDC) conflicts with source supply -42 V DC to -60 V DC and/or 100 V AC to 240 V AC (V): https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf; dual-rail redundancy is not stated in the leaflet; awaiting data decision."
+          }
+        },
       "datasheet_note": "Lumia T14: teknologi 50G-PON next-gen; typical_w 1755W adalah FULL chassis (12xC16T+1xP300T), bukan per konfigurasi representatif 1-kartu. chassisMm dihilangkan di deviceTypes.ts — lebar 482.6mm = persis 19in (kemungkinan faceplate) DAN tinggi mentah 572mm tak cocok matematis dengan 14U (dua red flag). Nama badan hukum era transisi 'S&T Iskratel' kini Kontron d.o.o. sejak 2023/2024 (mirror hfctechnics.hu PDF resmi, V)."
     }
   ]
