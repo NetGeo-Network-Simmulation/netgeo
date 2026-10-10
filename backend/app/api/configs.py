@@ -72,7 +72,7 @@ async def generate_config(
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc
     try:
-        artifact = configgen.build_artifact(node, body.vendor)
+        artifact = configgen.build_artifact(node, body.vendor, body.version)
     except configgen.ConfigGenError as exc:
         raise ConfigGenFailed(str(exc)) from exc
     await r.add_config(artifact)

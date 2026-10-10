@@ -13,6 +13,7 @@
 ```
 config-gen/
 ├── README.md                      ← dokumen ini
+├── targets.yaml                   ← registri target per `nos`: vendor, versi, doc_urls, oracle (lihat §1b)
 ├── templates/                     ← template Jinja2 flat per-vendor (BUKAN subfolder per-vendor)
 │   ├── cisco_ios.j2                 (dipakai utk nos: ios, iosxr, nxos)
 │   ├── junos.j2                     (dipakai utk nos: junos)
@@ -20,6 +21,9 @@ config-gen/
 │   ├── mikrotik_routeros.j2         (dipakai utk nos: routeros)
 │   ├── vyos.j2                      (dipakai utk nos: vyos)
 │   ├── frr.j2                       (dipakai utk nos: frr)
+│   ├── bird.j2                      (dipakai utk nos: bird)
+│   ├── nokia_sros.j2                (dipakai utk nos: sros)
+│   ├── huawei_vrp.j2                (dipakai utk nos: vrp)
 │   └── forgeos.j2                   (dipakai utk nos: forgeos — native, vendor-neutral)
 └── forgeos/
     ├── schema.md                   ← skema intent YAML ForgeOS (sub-tree bgp/ospf/isis/vrfs/...)
@@ -94,11 +98,41 @@ Langkah konkret (selaras `backend/app/services/configgen.py`):
 | `routeros` | `mikrotik_routeros.j2` | MikroTik RouterOS, gaya script `/path add ...` |
 | `vyos` | `vyos.j2` | VyOS, gaya `set` (mirip Junos, beda namespace) |
 | `frr` | `frr.j2` | FRRouting — default NOS open-source untuk mode `emul` |
+| `bird` | `bird.j2` | BIRD 3 — router-id, kernel, static, OSPFv2 satu area; belum ada BGP |
+| `sros` | `nokia_sros.j2` | Nokia SR OS, MD-CLI flat path |
+| `vrp` | `huawei_vrp.j2` | Huawei VRP |
 | `forgeos` | `forgeos.j2` | Native ForgeOS — render *vendor-neutral* berupa echo terstruktur dari intent itu sendiri |
 
+Total: 12 kunci `nos`, **10 template** (`ios`/`iosxr`/`nxos` berbagi `cisco_ios.j2`).
 Jika `vendor` tidak ada di tabel ini, `configgen.render()` melempar `ConfigGenError`. Menambah
 vendor baru = menambah satu baris di `_TEMPLATE_MAP` (punya `backend-network-sim-architect`) +
 satu file `.j2` baru di folder ini (punya `network-engineer`) — lihat §4 untuk checklist.
+
+## 1b. Registri target (`targets.yaml`) dan golden
+
+> **PROVISIONAL** — versi di bawah belum dikonfirmasi Surya (berkas diberi header
+> `# PROVISIONAL targets — confirm with Surya`).
+
+`targets.yaml` memetakan tiap kunci `nos` di `_TEMPLATE_MAP` ke satu target:
+
+| Kolom | Arti |
+|---|---|
+| `vendor` | nama tampilan, dipakai di header `target:` |
+| `version` | versi default; dapat ditimpa per request lewat `GenerateConfigRequest.version` / `render(..., version=)` |
+| `comment` | pembuka komentar dialek (`!` atau `#`) untuk header |
+| `doc_urls` | dokumentasi primer vendor; hanya URL yang tercantum di rencana fidelitas, `[]` + `TODO` bila belum ada. Jangan mengarang URL |
+| `oracle` | cara validasi: `batfish` (belum terpasang, Slice 1.2), `vtysh` (FRR, ada), `birdp` (BIRD, ada), `none` |
+
+Setiap keluaran `configgen.render()` diawali satu baris `<komentar> target: <vendor> <versi>`
+(mis. `! target: FRR 10.7`). `frr.j2` memakai versi yang sama untuk `frr version`. Versi
+divalidasi (`[A-Za-z0-9._-]{1,32}`) karena masuk ke baris config. Berkas ini dikemas ke bundel
+native (`packaging/netgeo.spec`, `packaging/linux/build-in-container.sh`).
+
+Golden: `backend/tests/golden/<nos>/<kasus>.cfg` membekukan keluaran SAAT INI dari intent di
+`forgeos/examples/`, termasuk baris yang diketahui salah (daftar `KNOWN_WRONG` di
+`backend/tests/test_configgen_golden.py`, mengacu nomor audit §1.5 rencana fidelitas).
+`<kasus>.cfg.src` mencatat URL dokumen primer. Setelah perubahan template yang disengaja:
+`NETGEO_UPDATE_GOLDEN=1 pytest tests/test_configgen_golden.py`, lalu tinjau diff golden.
 
 ## 2. Mengapa Jinja2 `SandboxedEnvironment`, bukan `Environment` biasa
 
@@ -111,9 +145,11 @@ mencegah Server-Side Template Injection (SSTI) — lihat `security/hardening-gui
 - **Jangan** memakai filter/global Jinja2 yang membuka akses ke objek Python arbitrer
   (`__class__`, `__globals__`, dll — sandbox sudah memblokir, tapi tetap hindari pola yang
   bergantung padanya).
-- `StrictUndefined` aktif — mengakses key intent yang tidak ada **akan error**, bukan diam-diam
-  jadi string kosong. Karena itu setiap akses field opsional **wajib** memakai `| default(...)`
-  atau dibungkus `{% if %}` (lihat semua template yang sudah ada — pola ini konsisten dipakai).
+- Environment memakai `ChainableUndefined` (bukan `StrictUndefined`): key intent yang tidak ada
+  **tidak** error, merender string kosong, dan rantai atribut (`a.b.c`) pada nilai hilang juga
+  aman. Konsekuensinya salah ketik nama field tidak ketahuan saat render, jadi setiap akses field
+  opsional tetap **wajib** memakai `| default(...)` atau dibungkus `{% if %}`, dan keluaran dijaga
+  oleh golden test (`backend/tests/golden/`, lihat §1b).
 - Tiga filter custom terdaftar di `_env()`:
 
 | Filter | Fungsi | Contoh |
@@ -223,7 +259,7 @@ untuk peta lengkap field intent → baris config per vendor sebagai acuan saat m
 
 **Menambah fitur (field intent baru)**:
 1. Definisikan dulu strukturnya di `forgeos/schema.md`.
-2. Tambahkan ke semua 7 template yang relevan (atau catat sebagai gap di §3 tabel atas jika belum sempat).
+2. Tambahkan ke semua 10 template yang relevan (atau catat sebagai gap di §3 tabel atas jika belum sempat).
 3. Update `forgeos/mappings/intent-to-vendor-mapping.md` dengan baris pemetaan baru.
 4. Jika field butuh muncul di `_context()` (belum ada key-nya), catat kebutuhan di `NEEDS.md` untuk `backend-network-sim-architect`.
 
@@ -235,8 +271,10 @@ untuk peta lengkap field intent → baris config per vendor sebagai acuan saat m
   user input, harus disanitasi di layer `backend` sebelum masuk context; ini dicatat sbg item
   koordinasi ke `security-pentest-debugger`, lihat `security/hardening-guide.md`).
 - Jangan pernah menaruh kredensial/password default di template (`enable secret`, SNMP community,
-  dll) — biarkan field tersebut wajib diisi dari intent, error jika kosong (manfaatkan
-  `StrictUndefined`), supaya tidak ada config "siap pakai" dengan password lemah ter-hardcode.
+  dll) — biarkan field tersebut wajib diisi dari intent, error jika kosong (tolak
+  di layer backend bila kosong), supaya tidak ada config "siap pakai" dengan password lemah ter-hardcode. Karena undefined tidak
+  error (lihat §2), kewajiban itu harus dicek eksplisit (`{% if %}`/validasi di layer backend),
+  tidak bisa mengandalkan sandbox.
 
 ## Lihat Juga
 
@@ -246,4 +284,6 @@ untuk peta lengkap field intent → baris config per vendor sebagai acuan saat m
 - `../network/protocols/README.md` — matriks dukungan protokol level-engine (lebih luas dari yang
   sudah ter-render template, lihat gap di §3 di atas).
 - `../network/protocols/scenarios/` — skenario yang dipakai sebagai sumber contoh intent.
-- `NEEDS.md` (folder ini) — kebutuhan ke `backend-network-sim-architect` & `security-pentest-debugger`.
+- `NEEDS.md` — dirujuk beberapa bagian di atas, tetapi berkas ini **tidak ada** di pohon `config-gen/`
+  (temuan audit 2026-10-10); catat kebutuhan baru ke handoff, bukan ke berkas itu.
+- `targets.yaml` dan `backend/tests/golden/` — registri target dan golden (§1b).

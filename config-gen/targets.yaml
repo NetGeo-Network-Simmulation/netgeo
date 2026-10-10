@@ -1,0 +1,97 @@
+# PROVISIONAL targets — confirm with Surya
+#
+# Target registry for config-gen: one row per `nos` key of configgen._TEMPLATE_MAP
+# (12 keys, 10 templates; ios/iosxr/nxos share cisco_ios.j2 until Slice 1.3).
+#
+#   vendor    display name used in the `target:` header of every rendered config
+#   version   default target version (override per request via `version`)
+#   comment   this dialect's line-comment leader, used for the header
+#   doc_urls  primary vendor documentation for the dialect. Only URLs cited in
+#             research/nos-vendor-fidelity-plan-2026-10-10.md; `[]` + TODO = none
+#             cited yet. Never invent a URL.
+#   oracle    how output is validated: batfish | vtysh | birdp | none
+#             (batfish/none are aspirations until Slice 1.2; vtysh/birdp exist
+#             in engine/emulation/podman_adaptor.py)
+targets:
+  ios:
+    vendor: Cisco IOS-XE
+    version: "17.12"
+    comment: "!"
+    doc_urls:
+      - https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/m_ospf-i1.html
+    oracle: batfish
+  iosxr:
+    vendor: Cisco IOS-XR
+    version: "7.11"
+    comment: "!"
+    doc_urls: []  # TODO: no IOS-XR primary doc cited in the plan
+    oracle: batfish
+  nxos:
+    vendor: Cisco NX-OS
+    version: "10.4"
+    comment: "!"
+    doc_urls: []  # TODO: no NX-OS primary doc cited in the plan
+    oracle: batfish
+  junos:
+    vendor: Juniper Junos
+    version: "23.4"
+    comment: "#"
+    doc_urls:  # plan cites the 13.1 pages; re-check against 23.4
+      - https://juniper.net/documentation/en_US/junos13.1/topics/reference/configuration-statement/vrf-import-edit-routing-instances-vp.html
+      - https://juniper.net/documentation/en_US/junos13.1/topics/reference/configuration-statement/vrf-target-edit-routing-instances-vp.html
+    oracle: batfish
+  eos:
+    vendor: Arista EOS
+    version: "4.32"
+    comment: "!"
+    doc_urls: []  # TODO: no EOS primary doc cited in the plan
+    oracle: batfish
+  routeros:
+    vendor: MikroTik RouterOS
+    version: "7.16"
+    comment: "#"
+    doc_urls:
+      - https://manual.mikrotik.com/docs/cli-reference/routing/ospf/interface-template
+      - https://manual.mikrotik.com/docs/cli-reference/routing/ospf/area
+      - https://manual.mikrotik.com/docs/cli-reference/routing/bgp/connection
+      - https://manual.mikrotik.com/docs/cli-reference/routing/bgp/instance
+      - https://manual.mikrotik.com/docs/cli-reference/routing/bgp/vpn
+      - https://manual.mikrotik.com/docs/cli-reference/ip/vrf
+    oracle: none  # Batfish has no RouterOS parser
+  vrp:
+    vendor: Huawei VRP
+    version: V800R022
+    comment: "#"
+    doc_urls: []  # TODO: Huawei primary docs not reachable; Surya to collect manually
+    oracle: none  # Batfish has no VRP parser
+  sros:
+    vendor: Nokia SR OS
+    version: "24.10"
+    comment: "#"
+    doc_urls: []  # TODO: no Nokia primary doc cited in the plan
+    oracle: batfish
+  vyos:
+    vendor: VyOS
+    version: "1.4"
+    comment: "#"
+    doc_urls:
+      - https://docs.vyos.io/
+    oracle: batfish
+  frr:
+    vendor: FRR
+    version: "10.7"  # matches the emulated image quay.io/frrouting/frr:10.7.0
+    comment: "!"
+    doc_urls: []  # TODO: no FRR doc URL cited in the plan
+    oracle: vtysh
+  bird:
+    vendor: BIRD
+    version: "3.1"
+    comment: "#"
+    doc_urls: []  # TODO: no BIRD doc URL cited in the plan
+    oracle: birdp
+  forgeos:
+    vendor: ForgeOS
+    version: native  # vendor-neutral intent echo, not a versioned NOS
+    comment: "#"
+    doc_urls: []
+    oracle: none

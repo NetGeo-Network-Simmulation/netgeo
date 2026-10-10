@@ -550,6 +550,7 @@ class ConfigArtifact(_Base):
 class GenerateConfigRequest(_Base):
     node_id: str
     vendor: str | None = None     # default: derive from node.nos
+    version: str | None = None    # default: the target registry's version for the vendor
 
 
 class SimulateRequest(_Base):

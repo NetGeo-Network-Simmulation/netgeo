@@ -16,9 +16,12 @@ security/hardening-guide.md §4 (SSTI mitigation).
 from __future__ import annotations
 
 import difflib
+import re
 import sys
+from functools import lru_cache
 from pathlib import Path
 
+import yaml
 from jinja2 import ChainableUndefined
 from jinja2.sandbox import SandboxedEnvironment
 
@@ -50,6 +53,17 @@ _TEMPLATE_MAP: dict[str, str] = {
 
 class ConfigGenError(RuntimeError):
     """Raised when no template/strategy exists for a vendor."""
+
+
+@lru_cache(maxsize=1)
+def targets() -> dict[str, dict]:
+    """``config-gen/targets.yaml``: per-nos vendor name, default version, comment leader."""
+    return yaml.safe_load((_CONFIGGEN_DIR / "targets.yaml").read_text(encoding="utf-8"))["targets"]
+
+
+# The version lands in a comment line and in ``frr version``: no whitespace or
+# newlines, or a request could smuggle extra config lines.
+_VERSION_RE = re.compile(r"[A-Za-z0-9._-]{1,32}")
 
 
 def _cidr_to_mask(cidr: str) -> str:
@@ -89,7 +103,7 @@ def _env() -> SandboxedEnvironment:
     return env
 
 
-def _context(node: Node) -> dict:
+def _context(node: Node, version: str) -> dict:
     """Normalize a node + ForgeOS intent into a flat render context.
 
     The intent (if present) is the high-level, vendor-neutral description; node
@@ -101,6 +115,7 @@ def _context(node: Node) -> dict:
         "hostname": node.name,
         "kind": node.kind,
         "nos": node.nos,
+        "target_version": version,
         # ponytail: PATCH /nodes stores interfaces as raw dicts (model_copy
         # doesn't re-validate), so tolerate dict-or-model here.
         "interfaces": [i.model_dump() if hasattr(i, "model_dump") else dict(i) for i in node.interfaces],
@@ -125,18 +140,26 @@ def generate(node: Node) -> str:  # convenience: native vendor
     return render(node, node.nos)
 
 
-def render(node: Node, vendor: str) -> str:
-    """Render ``node`` to ``vendor`` CLI text."""
+def render(node: Node, vendor: str, version: str | None = None) -> str:
+    """Render ``node`` to ``vendor`` CLI text, headed by ``target: <vendor> <version>``.
+
+    ``version`` defaults to the target registry's version for ``vendor``.
+    """
     vendor = vendor.lower()
     template_name = _TEMPLATE_MAP.get(vendor)
     if template_name is None:
         raise ConfigGenError(f"no template for vendor '{vendor}'")
+    target = targets()[vendor]
+    version = version or str(target["version"])
+    if not _VERSION_RE.fullmatch(version):
+        raise ConfigGenError(f"invalid target version '{version}'")
     if not (_TEMPLATE_DIR / template_name).exists():
         raise ConfigGenError(
             f"template '{template_name}' missing under {_TEMPLATE_DIR}"
         )
     tmpl = _env().get_template(template_name)
-    return tmpl.render(**_context(node)).rstrip() + "\n"
+    header = f"{target['comment']} target: {target['vendor']} {version}\n"
+    return header + tmpl.render(**_context(node, version)).rstrip() + "\n"
 
 
 def config_diff(old: str, new: str, name: str = "config") -> str:
@@ -170,9 +193,11 @@ def export_project(nodes: list[Node], vendor: str | None) -> dict[str, str]:
     return out
 
 
-def build_artifact(node: Node, requested_vendor: str | None) -> ConfigArtifact:
+def build_artifact(
+    node: Node, requested_vendor: str | None, version: str | None = None
+) -> ConfigArtifact:
     vendor = vendor_for(node, requested_vendor)
-    content = render(node, vendor)
+    content = render(node, vendor, version)
     return ConfigArtifact(
         id=new_id(),
         node_id=node.id,

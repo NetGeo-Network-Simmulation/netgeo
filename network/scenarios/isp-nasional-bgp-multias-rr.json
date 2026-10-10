@@ -9,8 +9,8 @@
   },
   "_comment": "AS privat: 65001 (ISP utama), 64512 (upstream Tier-1 simulasi), 65530 (IX route-server), 65101 (CE-CORP-A), 65102 (CE-CORP-B). Demi keterbacaan contoh hanya 4 dari 8 PE dituliskan penuh; PE-05..PE-08 mengikuti pola identik (lihat _pe_pattern).",
   "nodes": [
-    { "id": "isp-rr-01", "name": "RR-01 (cluster-id 1.1.1.1)", "kind": "router", "nos": "ios-xr", "mode": "emul", "x": 500, "y": 150, "interfaces": ["isp-rr-01-lo0"], "config_ref": null, "status": "planned" },
-    { "id": "isp-rr-02", "name": "RR-02 (cluster-id 1.1.1.1)", "kind": "router", "nos": "ios-xr", "mode": "emul", "x": 600, "y": 150, "interfaces": ["isp-rr-02-lo0"], "config_ref": null, "status": "planned" },
+    { "id": "isp-rr-01", "name": "RR-01 (cluster-id 1.1.1.1)", "kind": "router", "nos": "iosxr", "mode": "emul", "x": 500, "y": 150, "interfaces": ["isp-rr-01-lo0"], "config_ref": null, "status": "planned" },
+    { "id": "isp-rr-02", "name": "RR-02 (cluster-id 1.1.1.1)", "kind": "router", "nos": "iosxr", "mode": "emul", "x": 600, "y": 150, "interfaces": ["isp-rr-02-lo0"], "config_ref": null, "status": "planned" },
 
     { "id": "isp-pe-edge-01", "name": "PE-EDGE-01 (jkt, upstream-A)", "kind": "router", "nos": "junos", "mode": "emul", "x": 400, "y": 100, "interfaces": ["isp-pe-edge-01-lo0", "isp-pe-edge-01-up", "isp-pe-edge-01-rr1", "isp-pe-edge-01-rr2"], "config_ref": null, "status": "planned" },
     { "id": "isp-pe-edge-02", "name": "PE-EDGE-02 (sby, upstream-B)", "kind": "router", "nos": "junos", "mode": "emul", "x": 700, "y": 100, "interfaces": ["isp-pe-edge-02-lo0", "isp-pe-edge-02-up", "isp-pe-edge-02-rr1", "isp-pe-edge-02-rr2"], "config_ref": null, "status": "planned" },
@@ -19,17 +19,17 @@
 
     { "id": "ix-route-server", "name": "IX-NODE (route-server, AS65530)", "kind": "router", "nos": "forgeos", "mode": "sim", "x": 850, "y": 50, "interfaces": ["ix-route-server-pe3"], "config_ref": null, "status": "planned" },
 
-    { "id": "isp-pe-01", "name": "PE-01 (jkt)", "kind": "router", "nos": "ios-xr", "mode": "emul", "x": 300, "y": 250, "interfaces": ["isp-pe-01-lo0", "isp-pe-01-rr1", "isp-pe-01-rr2", "isp-pe-01-ce"], "config_ref": null, "status": "planned" },
-    { "id": "isp-pe-02", "name": "PE-02 (jkt-2, backup CORP-A)", "kind": "router", "nos": "ios-xr", "mode": "emul", "x": 380, "y": 250, "interfaces": ["isp-pe-02-lo0", "isp-pe-02-rr1", "isp-pe-02-rr2", "isp-pe-02-ce"], "config_ref": null, "status": "planned" },
-    { "id": "isp-pe-03", "name": "PE-03 (bdg, peering IX)", "kind": "router", "nos": "ios-xr", "mode": "emul", "x": 460, "y": 250, "interfaces": ["isp-pe-03-lo0", "isp-pe-03-rr1", "isp-pe-03-rr2", "isp-pe-03-ix"], "config_ref": null, "status": "planned" },
-    { "id": "isp-pe-04", "name": "PE-04 (mdn, CORP-B)", "kind": "router", "nos": "ios-xr", "mode": "emul", "x": 540, "y": 250, "interfaces": ["isp-pe-04-lo0", "isp-pe-04-rr1", "isp-pe-04-rr2", "isp-pe-04-ce"], "config_ref": null, "status": "planned" },
+    { "id": "isp-pe-01", "name": "PE-01 (jkt)", "kind": "router", "nos": "iosxr", "mode": "emul", "x": 300, "y": 250, "interfaces": ["isp-pe-01-lo0", "isp-pe-01-rr1", "isp-pe-01-rr2", "isp-pe-01-ce"], "config_ref": null, "status": "planned" },
+    { "id": "isp-pe-02", "name": "PE-02 (jkt-2, backup CORP-A)", "kind": "router", "nos": "iosxr", "mode": "emul", "x": 380, "y": 250, "interfaces": ["isp-pe-02-lo0", "isp-pe-02-rr1", "isp-pe-02-rr2", "isp-pe-02-ce"], "config_ref": null, "status": "planned" },
+    { "id": "isp-pe-03", "name": "PE-03 (bdg, peering IX)", "kind": "router", "nos": "iosxr", "mode": "emul", "x": 460, "y": 250, "interfaces": ["isp-pe-03-lo0", "isp-pe-03-rr1", "isp-pe-03-rr2", "isp-pe-03-ix"], "config_ref": null, "status": "planned" },
+    { "id": "isp-pe-04", "name": "PE-04 (mdn, CORP-B)", "kind": "router", "nos": "iosxr", "mode": "emul", "x": 540, "y": 250, "interfaces": ["isp-pe-04-lo0", "isp-pe-04-rr1", "isp-pe-04-rr2", "isp-pe-04-ce"], "config_ref": null, "status": "planned" },
 
     { "id": "ce-corp-a", "name": "CE-CORP-A (AS65101, multihomed)", "kind": "router", "nos": "vyos", "mode": "sim", "x": 300, "y": 350, "interfaces": ["ce-corp-a-pe01", "ce-corp-a-pe02"], "config_ref": null, "status": "planned" },
     { "id": "ce-corp-b", "name": "CE-CORP-B (AS65102, single-homed)", "kind": "router", "nos": "vyos", "mode": "sim", "x": 540, "y": 350, "interfaces": ["ce-corp-b-pe04"], "config_ref": null, "status": "planned" }
   ],
   "_pe_pattern": {
     "_keterangan": "PE-05..PE-08 (kota bdg/dps/mks/lainnya) mengulang pola PE-01..04: lo0 + 2x sesi iBGP ke RR-01/RR-02 + 1 akses CE atau IX. Total 8 PE + 2 RR + 2 PE-edge + 1 upstream + 1 IX + 2 CE = 16 node infrastruktur inti; spesifikasi mengatakan skala 32 node -- sisanya diisi oleh CE pelanggan tambahan (single & multihomed) dan node IX peer kedua per pola yang sama, diringkas di sini demi keterbacaan dokumen.",
-    "template_node": { "id": "isp-pe-{N}", "kind": "router", "nos": "ios-xr", "mode": "emul", "interfaces": ["isp-pe-{N}-lo0", "isp-pe-{N}-rr1", "isp-pe-{N}-rr2"] }
+    "template_node": { "id": "isp-pe-{N}", "kind": "router", "nos": "iosxr", "mode": "emul", "interfaces": ["isp-pe-{N}-lo0", "isp-pe-{N}-rr1", "isp-pe-{N}-rr2"] }
   },
   "interfaces": [
     { "id": "isp-rr-01-lo0", "node_id": "isp-rr-01", "name": "Loopback0", "type": "eth", "ip": ["203.0.113.1/32"], "mac": null, "speed": 0, "mtu": 1500, "peer_link_id": null },
