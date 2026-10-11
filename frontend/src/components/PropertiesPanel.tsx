@@ -29,6 +29,7 @@ const BUILTIN_NOS: { value: string; label: string }[] = [
   { value: 'routeros', label: 'MikroTik RouterOS' },
   { value: 'vyos', label: 'VyOS' },
   { value: 'sros', label: 'Nokia SR-OS' },
+  { value: 'srl', label: 'Nokia SR Linux' },
   { value: 'frr', label: 'FRRouting' },
   { value: 'vrp', label: 'Huawei VRP' },
   { value: 'ovs', label: 'Open vSwitch' },

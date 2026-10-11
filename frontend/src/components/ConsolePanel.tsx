@@ -22,7 +22,7 @@ import { emulUnavailable } from '@/lib/emulNos';
 // Vendors the backend can render/diff to (mirrors configgen._TEMPLATE_MAP; the
 // server is authoritative and 422s on anything it lacks a template for).
 // "native" → each node's own NOS. ponytail: static list, resync if templates change.
-const VENDORS = ['native', 'ios', 'junos', 'eos', 'routeros', 'vyos', 'frr', 'forgeos', 'sros', 'vrp'];
+const VENDORS = ['native', 'ios', 'junos', 'eos', 'routeros', 'vyos', 'frr', 'forgeos', 'sros', 'srl', 'vrp'];
 const VENDOR_OPTIONS = VENDORS.map((v) => ({ value: v, label: v }));
 
 export function ConsolePanel() {
