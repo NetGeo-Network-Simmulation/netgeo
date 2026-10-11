@@ -120,75 +120,164 @@
       "datasheet_note": "MA5800-X2: 2 service/uplink slots, 2 control slots and 1 power slot; up to 32 PON ports. Card layout, LEDs and wattage are UNVERIFIED, so no fixed port inventory is asserted (e.huawei.com MA5800 series page, V for stated fields)."
     },
     {
-      "id": "zte-c320-pizzabox",
-      "display_name": "ZTE ZXA10 C320 (OLT Pizzabox GPON)",
+      "id": "zte-zxa10-c620",
+      "display_name": "ZTE ZXA10 C620 (2U GPON/XGS-PON OLT)",
       "vendor": "ZTE",
-      "vendor_options": ["ZTE"],
+      "vendor_options": [
+        "ZTE"
+      ],
       "kind": "olt",
-      "subcategory": "pizzabox",
-      "tags": ["ftth", "gpon", "compact", "isp", "metro"],
-      "icon": { "name": "olt-pizzabox", "emoji": "🍕" },
-      "nos": ["zxr-os", "forgeos"],
+      "subcategory": "olt-chassis-compact",
+      "tags": [
+        "ftth",
+        "gpon",
+        "xgs-pon",
+        "compact",
+        "isp",
+        "metro",
+        "2u",
+        "titan"
+      ],
+      "icon": {
+        "name": "olt-chassis",
+        "emoji": "🏢"
+      },
+      "nos": [
+        "zxr-os",
+        "forgeos"
+      ],
       "default_mode": "sim",
-      "emulation": { "available": false, "image": null, "ram_mb": null },
+      "emulation": {
+        "available": false,
+        "image": null,
+        "ram_mb": null
+      },
       "ports": [
-        { "pattern": "gpon0/1/{n}", "count": 16, "type": "gpon", "speed_mbps": 2488, "pon_standard": "GPON", "split_max": 128, "split_recommended": 64 },
-        { "pattern": "uplink-10ge{n}", "count": 2, "type": "sfp", "speed_mbps": 10000, "note": "1 x 10GE per switch/control card (2 cards)" },
-        { "pattern": "uplink-ge-sfp{n}", "count": 2, "type": "sfp", "speed_mbps": 1000, "note": "1 x GE optical per switch/control card" },
-        { "pattern": "uplink-ge-rj45{n}", "count": 2, "type": "eth", "speed_mbps": 1000, "note": "1 x GE electrical per switch/control card" }
+        {
+          "pattern": "gpon0/1/{n}",
+          "count": 32,
+          "type": "gpon",
+          "speed_mbps": 2488,
+          "pon_standard": "GPON",
+          "note": "2 service slots x 16 PON ports; card type is selectable, modelled as GPON cards"
+        },
+        {
+          "pattern": "uplink-10ge{n}",
+          "count": 8,
+          "type": "sfp+",
+          "speed_mbps": 10000,
+          "note": "4 x 10GE/GE per switch/control card (2 cards)"
+        }
       ],
       "snmp_oids": {
         "sysUpTime": "1.3.6.1.2.1.1.3.0",
         "ifOperStatus": "1.3.6.1.2.1.2.2.1.8",
         "ifHCInOctets": "1.3.6.1.2.1.31.1.1.1.6"
       },
-      "power": { "typical_w": 150, "max_w": 180, "psu": "dual-dc", "feed": "DC-48V/AC" },
-      "physical": { "ru": 2, "form_factor": "2U-fixed", "service_slots": 2 },
+      "power": {
+        "typical_w": null,
+        "max_w": null,
+        "max_current_a": {
+          "dc": 15,
+          "ac": 8
+        },
+        "psu": "2 power boards, DC -48/-60 V (+/-20%) or AC 110/220 V",
+        "feed": "DC-48V/AC"
+      },
+      "physical": {
+        "ru": 2,
+        "form_factor": "olt-chassis-2u",
+        "width_mm": 482.6,
+        "depth_mm": 283.5,
+        "height_mm": 88.1,
+        "weight_g_empty": 3930,
+        "weight_g_max": 13000,
+        "service_slots": 2
+      },
       "ftth": {
-        "pon_ports_per_board": 8,
+        "pon_ports_per_board": 16,
         "max_pon_boards": 2,
-        "max_pon_ports": 16,
+        "max_pon_ports": 32,
         "subscribers_per_pon_typical": 64,
-        "max_subscribers_estimate": 1024,
-        "tx_power_dbm": { "gpon_class_c+": 5.0 }
+        "max_subscribers_estimate": 2048
       },
       "field_provenance": {
+        "model_replacement": {
+          "status": "V",
+          "source": "https://support.zte.com.cn/support/news/NewsDetail.aspx?newsId=1023324",
+          "note": "ZTE notice 'EOM Announcement for ZXA10 C300/C350/C320 Product' (2022-02-10): C320 end of marketing 2020-12-31, last-time-buy spare parts 2025-12-31, end of service 2029-12-31; the C320 row names ZXA10 C620 as the substitute."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/product_index/optical_access_en/pon-olt/zxa10/zxa10-c620.html",
+          "note": "88.1 mm x 482.6 mm x 283.5 mm (H x W); 482.6 mm is the stated width and is not documented as body-only."
+        },
         "ru": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "Vendor page: 'a 2U high PON OLT'."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/product_index/optical_access_en/pon-olt/zxa10/zxa10-c620.html",
+          "note": "Empty chassis 3.93 kg; full configuration under 13 kg."
+        },
+        "pon_ports": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "2 service slots; 16 x GPON/XG-PON/XGS-PON/Combo PON/Any-PON ports per card; up to 32 PON ports for 2,048 FTTH users (the 2,048 figure is the vendor's)."
+        },
+        "uplink_ports_per_card": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "4 x 10GE/GE uplink per switch/control card."
+        },
+        "control_card_count": {
           "status": "V(2nd)",
-          "source": "https://cdn.allnet.de/media/dc/42/fa/1737102841/b140e31953065a853b4a06c82b0d7bd7.pdf",
-          "note": "Third-party copy of the ZTE datasheet: shelf 86.1 mm (H) = 2U; no ZTE-hosted URL was reachable."
+          "source": "https://en.cdr.pl/p9144,zte-c620-olt-terminal-without-pon-board-2x-spuf-control-boards-2x-psrf-dc.html",
+          "note": "Retailer listing of the ZTE shelf: 2 x SPUF switch/control boards, 2 x PSRF DC power boards, 1 fan board; ZTE's own pages do not state the card count."
         },
         "port_inventory": {
           "status": "V(2nd)",
-          "source": "https://cdn.allnet.de/media/dc/42/fa/1737102841/b140e31953065a853b4a06c82b0d7bd7.pdf",
-          "note": "corrected 2026-10-10 from uplink-10ge x 4 + uplink-100ge x 2 to uplink-10ge x 2 + GE uplinks x 2 optical + x 2 electrical, no 100GE; source (V(2nd)): 1 x 10GE, 1 x GE optical and 1 x GE electrical per switch/control card (2 cards), no 100GE port; GPON card capacity (2 cards, 8 or 16 ports each) is consistent: https://cdn.allnet.de/media/dc/42/fa/1737102841/b140e31953065a853b4a06c82b0d7bd7.pdf."
+          "source": "https://en.cdr.pl/p9144,zte-c620-olt-terminal-without-pon-board-2x-spuf-control-boards-2x-psrf-dc.html",
+          "note": "32 PON ports (V, ZTE) and 8 uplinks = 4 per card (V, ZTE) x 2 control cards (V(2nd), retailer); GPON card type is modelled, XG-PON/XGS-PON/Combo/Any-PON cards are not."
+        },
+        "input_current_voltage": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/product_index/optical_access_en/pon-olt/zxa10/zxa10-c620.html",
+          "note": "DC -48 V or -60 V (+/-20%), -38.4 to -72 V; AC 110 V (100-127 V) or 220 V (200-240 V); work current DC 15 A, AC 8 A."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
-          "source": "https://cdn.allnet.de/media/dc/42/fa/1737102841/b140e31953065a853b4a06c82b0d7bd7.pdf",
-          "note": "pack value 150 W is not confirmed: typical power is not published by vendor."
+          "source": "https://www.zte.com.cn/global/product_index/optical_access_en/pon-olt/zxa10/zxa10-c620.html",
+          "note": "No typical power is published on the ZTE C620 pages."
         },
         "power_max_w": {
-          "status": "V(2nd)",
-          "source": "https://cdn.allnet.de/media/dc/42/fa/1737102841/b140e31953065a853b4a06c82b0d7bd7.pdf",
-          "note": "corrected 2026-10-10 from 300 W to 180 W; source under 180 W for a full GTGH GPON configuration (V(2nd)): https://cdn.allnet.de/media/dc/42/fa/1737102841/b140e31953065a853b4a06c82b0d7bd7.pdf."
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/product_index/optical_access_en/pon-olt/zxa10/zxa10-c620.html",
+          "note": "No maximum power in watts is published on the ZTE C620 pages; only the 15 A DC / 8 A AC work current is."
         },
         "psu": {
           "status": "V(2nd)",
-          "source": "https://cdn.allnet.de/media/dc/42/fa/1737102841/b140e31953065a853b4a06c82b0d7bd7.pdf",
-          "note": "DC -48 to -60 V or AC 100-240 V input, redundant DC input supported."
+          "source": "https://en.cdr.pl/p9144,zte-c620-olt-terminal-without-pon-board-2x-spuf-control-boards-2x-psrf-dc.html",
+          "note": "Two power boards (retailer listing); input voltage ranges are V from ZTE."
+        },
+        "slot_layout": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "Slot order and faceplate positions are not published; the Blender chassis draws generic blanks."
         }
       },
-      "datasheet_note": "C320 pizzabox 2-slot; cocok metro/POP kecil; sangat populer di ISP regional. Pack ini memodelkan kartu GTGH/GTGO GPON saja; kartu XG-PON (GTXO) tidak dimodelkan dan XG-PON != XGS-PON."
+      "datasheet_note": "ZXA10 C620 (TITAN platform, 2U): replaces the end-of-sale C320 per ZTE's EOM notice. Pack models 16-port GPON service cards and the 10GE/GE uplinks; XG-PON/XGS-PON/Combo/Any-PON cards exist but are not modelled (XG-PON != XGS-PON). Power in watts is UNVERIFIED."
     },
     {
-      "id": "nokia-isam-fx-olt",
-      "display_name": "Nokia 7360 ISAM FX (OLT Chassis)",
+      "id": "nokia-lightspan-fx-olt",
+      "display_name": "Nokia Lightspan FX-16 (ex-7360 ISAM FX) OLT Chassis",
       "vendor": "Nokia",
       "vendor_options": ["Nokia"],
       "kind": "olt",
       "subcategory": "chassis",
-      "tags": ["ftth", "gpon", "xgs-pon", "carrier", "tier-1", "chassis"],
+      "tags": ["ftth", "gpon", "xgs-pon", "carrier", "tier-1", "chassis", "lightspan", "fx-16"],
       "icon": { "name": "olt-chassis", "emoji": "🏢" },
       "nos": ["sr-os", "forgeos"],
       "default_mode": "sim",
@@ -214,6 +303,11 @@
         "tx_power_dbm": { "gpon_class_b+": 3.0, "xgs_n2": 6.0 }
       },
       "field_provenance": {
+        "model_name": {
+          "status": "V",
+          "source": "https://www.nokia.com/broadband-access/gigabit-fiber/lightspan-fx-fiber-olt/",
+          "note": "renamed 2026-10-11 from '7360 ISAM FX' to Lightspan FX: Nokia's product page 'Lightspan FX fiber OLT' lists the FX-4, FX-8 and FX-16 shelves (16/8/4 line-termination slots plus 2 redundant network card slots) and supports an 'ISAM release' (SNMP/MIB) and a 'Lightspan release' (NETCONF/YANG); the datasheet still titled '7360 ISAM FX' is the same series; no end-of-sale notice found. Pack values are the FX-16 shelf."
+        },
         "ru": {
           "status": "V",
           "source": "https://onestore.nokia.com/asset/f/194448/",
@@ -240,7 +334,7 @@
           "note": "-48/-60 V DC nominal, fully redundant dual feed (branch A and B)."
         }
       },
-      "datasheet_note": "Nokia 7360 ISAM FX tier-1 carrier OLT; densitas PON tinggi; XGS-PON ready."
+      "datasheet_note": "Nokia Lightspan FX-16 tier-1 carrier OLT (current name of the 7360 ISAM FX series; the platform runs an ISAM release (SNMP/MIB) and a Lightspan release (NETCONF/YANG)); densitas PON tinggi; XGS-PON ready."
     },
     {
       "id": "vsol-v5600x7",

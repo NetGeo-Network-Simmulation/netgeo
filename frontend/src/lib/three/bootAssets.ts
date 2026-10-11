@@ -55,6 +55,12 @@ export type ChassisFamily =
   | 'chassis-h3c-s6530x-48y8c'
   | 'chassis-netapp-aff-a90'
   | 'chassis-ibm-flashsystem-5600'
+  | 'chassis-ceragon-ip-50gp'
+  | 'chassis-radwin-jet-duo-5ghz'
+  | 'chassis-tarana-g2-base-node'
+  | 'chassis-mimosa-b6x-backhaul'
+  | 'chassis-sangfor-athena-nsf-7500a-i'
+  | 'chassis-zte-zxa10-c620'
   | 'chassis-inspur-nf5280g7'
   | 'chassis-qct-d55q-2u'
   | 'chassis-wiwynn-sv328r'
@@ -126,6 +132,9 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-forcepoint-n60l', 'chassis-supermicro-sys-112c-tn', 'chassis-gigabyte-r264-s30-aav1',
   'chassis-moxa-mds-g4028-l3-4xgs', 'chassis-h3c-s6530x-48y8c',
   'chassis-netapp-aff-a90', 'chassis-ibm-flashsystem-5600',
+  'chassis-ceragon-ip-50gp', 'chassis-radwin-jet-duo-5ghz',
+  'chassis-tarana-g2-base-node', 'chassis-mimosa-b6x-backhaul',
+  'chassis-sangfor-athena-nsf-7500a-i', 'chassis-zte-zxa10-c620',
   'chassis-inspur-nf5280g7', 'chassis-qct-d55q-2u', 'chassis-wiwynn-sv328r',
   'chassis-paloalto-pa3410', 'chassis-paloalto-pa5550', 'chassis-fortinet-fg120g',
   'chassis-draytek-vigor3912',
@@ -182,6 +191,12 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'h3c-s6530x-48y8c': 'chassis-h3c-s6530x-48y8c',
   'netapp-aff-a90': 'chassis-netapp-aff-a90',
   'ibm-flashsystem-5600': 'chassis-ibm-flashsystem-5600',
+  'ceragon-ip-50gp': 'chassis-ceragon-ip-50gp',
+  'radwin-jet-duo-5ghz': 'chassis-radwin-jet-duo-5ghz',
+  'tarana-g2-base-node': 'chassis-tarana-g2-base-node',
+  'mimosa-b6x-backhaul': 'chassis-mimosa-b6x-backhaul',
+  'sangfor-athena-nsf-7500a-i': 'chassis-sangfor-athena-nsf-7500a-i',
+  'zte-zxa10-c620': 'chassis-zte-zxa10-c620',
   'inspur-nf5280g7': 'chassis-inspur-nf5280g7',
   'qct-quantagrid-d55q-2u': 'chassis-qct-d55q-2u',
   'wiwynn-sv328r': 'chassis-wiwynn-sv328r',

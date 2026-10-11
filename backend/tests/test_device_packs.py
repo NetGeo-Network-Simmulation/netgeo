@@ -30,13 +30,13 @@ def _isolate_user_pack_state(monkeypatch, tmp_path):
 # just needs to stay in sync so the parametrized test below is meaningful).
 _REAL_PACKS = {
     "olt": 12,
-    "routers": 16,
+    "routers": 17,
     "switches": 22,
-    "firewalls": 12,
+    "firewalls": 13,
     "onu": 11,
     "wireless-ap": 11,
     "optical-transport": 7,
-    "cell-site": 11,
+    "cell-site": 14,
     "servers": 13,
     "passive": 6,
 }
@@ -56,8 +56,8 @@ def test_real_olt_pack_is_enabled_by_default_and_merges_into_device_types():
     assert ids == {
         "olt:huawei-ma5800-x7-chassis",
         "olt:huawei-ma5800-x2",
-        "olt:zte-c320-pizzabox",
-        "olt:nokia-isam-fx-olt",
+        "olt:zte-zxa10-c620",
+        "olt:nokia-lightspan-fx-olt",
         "olt:vsol-v5600x7",
         "olt:cdata-fd1700s",
         "olt:bdcom-gp3600-8cgp",
@@ -195,8 +195,8 @@ def _all_pack_devices():
 
 _DECIDED_2026_10_10 = {
     "ericsson-baseband-6648-gnb", "mikrotik-ltap-lte7-fwa", "paloalto-pa3410-ngfw", "fortinet-fortigate-120g-utm",
-    "paloalto-pa5550-dc-ngfw", "draytek-vigor-3912", "barracuda-cloudgen-f400", "huawei-ma5800-x7-chassis", "zte-c320-pizzabox",
-    "nokia-isam-fx-olt", "raisecom-iscom6860", "iskratel-lumia-t14", "fiberhome-sfu-onu", "ciena-6500-dwdm",
+    "paloalto-pa5550-dc-ngfw", "draytek-vigor-3912", "barracuda-cloudgen-f400c", "huawei-ma5800-x7-chassis", "zte-zxa10-c620",
+    "nokia-lightspan-fx-olt", "raisecom-iscom6860", "iskratel-lumia-t14", "fiberhome-sfu-onu", "ciena-6500-dwdm",
     "nokia-1830-pss-roadm", "smartoptics-dcp-m-mux", "ekinops-ekinops360-c200hc", "juniper-mx204-edge",
     "mikrotik-ccr2004-1g-12s-2xs", "huawei-ne40e-edge", "aruba-2930f-access", "cisco-c9500-distribution",
     "arista-7050sx3-48yc8c-leaf", "arista-7050cx3-32c-spine", "nvidia-sn5600-spine-400g", "mikrotik-crs326-l3",
@@ -225,6 +225,7 @@ def test_end_of_sale_skus_stay_out_of_every_pack():
         "sonicwall-nsa-2700", "stormshield-sn2100", "netberg-aurora-610", "ruckus-icx7150-48p", "mikrotik-ltap-fwa",
         "inspur-nf5280m5", "qct-quantagrid-d52bq-2u", "wiwynn-sv300g3",
         "supermicro-sys-111c-nr", "gigabyte-r263-s30-aah2",
+        "zte-c320-pizzabox", "nokia-isam-fx-olt", "barracuda-cloudgen-f400",
     }
     assert gone.isdisjoint(_all_pack_devices())
 
@@ -343,6 +344,113 @@ def test_batch4_successor_and_new_skus_match_their_provenance():
                 assert status(device_id, field) == "UNVERIFIED", (device_id, field)
 
 
+def test_batch5_devices_match_primary_source_values():
+    devices = _all_pack_devices()
+
+    def ports(device_id):
+        return [(p["pattern"], p["count"], p["type"], p["speed_mbps"])
+                for p in devices[device_id]["ports"]]
+
+    expected = {  # id: (ru, typical_w, max_w, ports)
+        "ceragon-ip-50gp": (1, None, None, [
+            ("sfp28-{n}", 2, "sfp28", 25000), ("sfpplus-{n}", 6, "sfp+", 10000),
+            ("radio-sfpplus-{n}", 4, "sfp+", 10000)]),
+        "radwin-jet-duo-5ghz": (0, None, 55, [
+            ("wan-poe0", 1, "eth", 1000), ("wan-sfp0", 1, "sfp", 1000)]),
+        "tarana-g2-base-node": (0, 420, 460, [
+            ("data-sfp{n}", 2, "sfp+", 10000), ("data-eth0", 1, "eth", 1000),
+            ("mgmt-eth0", 1, "eth", 1000)]),
+        "mimosa-b6x-backhaul": (0, None, 30, [
+            ("fiber-sfpplus{n}", 2, "sfp+", 10000), ("eth0", 1, "eth", 1000)]),
+        "sangfor-athena-nsf-7500a-i": (2, None, 860, [
+            ("ge-{n}", 8, "eth", 1000), ("sfp-{n}", 8, "sfp", 1000),
+            ("sfpplus-{n}", 8, "sfp+", 10000), ("mgmt-eth0", 1, "eth", 1000),
+            ("console0", 1, "console", None)]),
+    }
+    for device_id, (ru, typical, max_w, port_list) in expected.items():
+        device = devices[device_id]
+        assert device["physical"]["ru"] == ru, device_id
+        assert (device["power"]["typical_w"], device["power"]["max_w"]) == (typical, max_w), device_id
+        assert ports(device_id) == port_list, device_id
+        assert device["field_provenance"]["port_inventory"]["status"] == "V", device_id
+
+    assert devices["ceragon-ip-50gp"]["field_provenance"]["dimensions"]["status"] == "UNVERIFIED"
+    for device_id in ("radwin-jet-duo-5ghz", "mimosa-b6x-backhaul", "sangfor-athena-nsf-7500a-i"):
+        assert devices[device_id]["field_provenance"]["power_typical_w"]["status"] == "UNVERIFIED"
+    for device_id in ("radwin-jet-duo-5ghz", "tarana-g2-base-node", "mimosa-b6x-backhaul",
+                      "sangfor-athena-nsf-7500a-i"):
+        assert devices[device_id]["field_provenance"]["power_max_w"]["status"] == "V"
+
+
+def test_batch6_successor_and_renamed_skus_match_their_provenance():
+    devices = _all_pack_devices()
+
+    def ports(device_id):
+        return [(p["pattern"], p["count"], p["type"], p["speed_mbps"]) for p in devices[device_id]["ports"]]
+
+    def status(device_id, field):
+        return devices[device_id]["field_provenance"][field]["status"]
+
+    # ZTE C620 replaces the end-of-sale C320 named in ZTE's EOM notice
+    c620 = devices["zte-zxa10-c620"]
+    assert c620["display_name"].startswith("ZTE ZXA10 C620")
+    assert c620["field_provenance"]["model_replacement"]["source"].startswith("https://support.zte.com.cn/")
+    assert ports("zte-zxa10-c620") == [
+        ("gpon0/1/{n}", 32, "gpon", 2488), ("uplink-10ge{n}", 8, "sfp+", 10000)]
+    assert c620["physical"] == {
+        "ru": 2, "form_factor": "olt-chassis-2u", "width_mm": 482.6, "depth_mm": 283.5,
+        "height_mm": 88.1, "weight_g_empty": 3930, "weight_g_max": 13000, "service_slots": 2}
+    assert (c620["power"]["typical_w"], c620["power"]["max_w"]) == (None, None)
+    assert c620["power"]["max_current_a"] == {"dc": 15, "ac": 8}
+    assert c620["ftth"]["max_pon_ports"] == 32 and c620["ftth"]["max_subscribers_estimate"] == 2048
+    for field in ("dimensions", "ru", "weight", "pon_ports", "uplink_ports_per_card", "input_current_voltage"):
+        assert status("zte-zxa10-c620", field) == "V", field
+        assert c620["field_provenance"][field]["source"].startswith("https://www.zte.com.cn/")
+    # only a retailer states two control cards, so the total uplink count is second-hand
+    for field in ("control_card_count", "port_inventory", "psu"):
+        assert status("zte-zxa10-c620", field) == "V(2nd)", field
+    for field in ("power_typical_w", "power_max_w", "slot_layout"):
+        assert status("zte-zxa10-c620", field) == "UNVERIFIED", field
+
+    nokia = devices["nokia-lightspan-fx-olt"]
+    assert "Lightspan FX" in nokia["display_name"] and "ISAM" in nokia["display_name"]
+    assert nokia["field_provenance"]["model_name"]["status"] == "V"
+    assert nokia["field_provenance"]["model_name"]["source"].startswith("https://www.nokia.com/")
+
+    # F400C: Product Overview v6.3 hardware facts p.33 (standard model)
+    f400c = devices["barracuda-cloudgen-f400c"]
+    assert f400c["display_name"].endswith("F400C")
+    assert ports("barracuda-cloudgen-f400c") == [
+        ("eth{n}", 8, "eth", 1000), ("sfp{n}", 4, "sfp", 1000), ("sfpplus{n}", 2, "sfp+", 10000),
+        ("usb{n}", 2, "usb", None), ("console0", 1, "console", None)]
+    assert (f400c["power"]["typical_w"], f400c["power"]["max_w"]) == (None, 192)
+    assert f400c["power"]["psu"].startswith("single internal")
+    assert (f400c["physical"]["ru"], f400c["physical"]["width_mm"], f400c["physical"]["depth_mm"],
+            f400c["physical"]["height_mm"]) == (1, 440, 440, 44)
+    for field in ("ru", "dimensions", "port_inventory", "power_max_w", "psu"):
+        assert status("barracuda-cloudgen-f400c", field) == "V", field
+    assert status("barracuda-cloudgen-f400c", "power_typical_w") == "UNVERIFIED"
+
+    # ASR 9006: chassis kept, only the power-bundle notes name the current V2 PIDs
+    asr = devices["cisco-asr9006-core"]
+    assert asr["physical"]["ru"] == 10
+    bundle = asr["field_provenance"]["power_bundle"]
+    assert bundle["status"] == "V" and "eos-eol-notice-c51-731882" in bundle["source"]
+    for pid in ("ASR-9006-AC-V2", "ASR-9006-DC-V2"):
+        assert pid in bundle["note"] and pid in asr["datasheet_note"]
+    assert "ASR-9006-AC-V2" in asr["field_provenance"]["power_max_w"]["note"]
+
+    olt = next(pack for pack in dt.list_packs() if pack["id"] == "olt")
+    assert olt["assets"]["chassis-zte-zxa10-c620"]["body"] == "/3d/brands/zte/zxa10-c620.glb"
+    assert (dt._PACKS_DIR.parent.parent.parent / "frontend/public/3d/brands/zte/zxa10-c620.glb").is_file()
+    assert any(item.get("scope") == "zte-zxa10-c620" for item in olt["provenance"])
+    assert any(item.get("scope") == "nokia-lightspan-fx-olt" for item in olt["provenance"])
+    firewalls = next(pack for pack in dt.list_packs() if pack["id"] == "firewalls")
+    assert "barracuda" in firewalls["rights_note"].lower()
+    assert any(item.get("scope") == "barracuda-cloudgen-f400c" for item in firewalls["provenance"])
+    assert "zte" in olt["rights_note"].lower() and "nokia" in olt["rights_note"].lower()
+
+
 def test_pack_values_corrected_to_primary_sources_2026_10_10():
     devices = _all_pack_devices()
 
@@ -459,7 +567,7 @@ async def test_get_device_types_includes_enabled_pack_devices(client):
     resp = await client.get("/api/device-types")
     assert resp.status_code == 200
     ids = {d["id"] for d in resp.json()}
-    assert "olt:zte-c320-pizzabox" in ids
+    assert "olt:zte-zxa10-c620" in ids
     assert "routers:cisco-asr9006-core" in ids
     assert "servers:dell-r760-server" in ids
     # Built-in generic OLT fallback must still be present alongside the pack.
@@ -651,7 +759,7 @@ async def test_disable_then_enable_olt_pack_via_api(client, monkeypatch, tmp_pat
 
     resp = await client.get("/api/device-types")
     ids = {d["id"] for d in resp.json()}
-    assert "olt:zte-c320-pizzabox" not in ids
+    assert "olt:zte-zxa10-c620" not in ids
 
     resp = await client.post("/api/device-packs/olt/enable")
     assert resp.status_code == 200
@@ -659,7 +767,7 @@ async def test_disable_then_enable_olt_pack_via_api(client, monkeypatch, tmp_pat
 
     resp = await client.get("/api/device-types")
     ids = {d["id"] for d in resp.json()}
-    assert "olt:zte-c320-pizzabox" in ids
+    assert "olt:zte-zxa10-c620" in ids
 
 
 async def test_enable_unknown_pack_404s(client):

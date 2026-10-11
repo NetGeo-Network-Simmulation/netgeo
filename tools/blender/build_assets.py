@@ -1574,6 +1574,124 @@ def build_sku_refresh4_assets():
     _refresh4_finish('ibm-fs5600', 'brands/ibm/flashsystem-5600.glb', -1.12, 1.16)
 
 
+def _batch5_finish(prefix, filename, camera_y, preview_scale):
+    """Export one neutral, from-scratch batch-5 chassis and optional QA render."""
+    compact_scene_by_material(prefix)
+    export_visual_glb(filename)
+    if '--preview-pack-batch5' in sys.argv:
+        render_device_preview(f'pack-batch5-{prefix}.png', camera_y, preview_scale)
+
+
+def _batch5_outdoor_shell(prefix, dimensions, panel=(0.18, 0.20, 0.22)):
+    """Pole-mount enclosure; rear rails are visual mounting cues, not vendor CAD."""
+    w, d, h = dimensions
+    _refresh4_shell(prefix, dimensions, panel, ears=False)
+    for sign in (-1, 1):
+        painted_box(f'{prefix}-rear-rail-{sign}', (w * 0.12, 0.018, h * 0.72),
+                    (sign * w * 0.28, d / 2 + 0.009, 0),
+                    f'{prefix}-mount', (0.28, 0.30, 0.31), 0.45)
+    return -d / 2
+
+
+def build_pack_batch5_assets():
+    """Five current vendor devices, using only boxes and published/marked envelopes."""
+    # Ceragon IP-50GP: only 1RU is published; width/depth are explicitly UNVERIFIED.
+    _, _, _, f0, r0 = _refresh4_shell('ceragon-ip50gp', (0.440, 0.250, 0.044))
+    for index in range(6):
+        switch_socket('ceragon-ip50gp', f'ceragon-ip50gp-sfpplus-{index}', f0, 1,
+                      -0.155 + index * 0.025, 0, 0.0130, 0.0090, False)
+    for index in range(2):
+        switch_socket('ceragon-ip50gp', f'ceragon-ip50gp-sfp28-{index}', f0, 1,
+                      0.020 + index * 0.026, 0, 0.0130, 0.0090, False)
+    for index in range(4):
+        switch_socket('ceragon-ip50gp', f'ceragon-ip50gp-radio-{index}', f0, 1,
+                      0.095 + index * 0.025, 0, 0.0130, 0.0090, False)
+    _refresh_rear_psus('ceragon-ip50gp', r0, 2, -0.145, 0.070, 0.032)
+    _batch5_finish('ceragon-ip50gp', 'brands/ceragon/ip-50gp.glb', -0.52, 0.62)
+
+    # RADWIN publishes weight but not dimensions; envelope is intentionally approximate.
+    f0 = _batch5_outdoor_shell('radwin-jet-duo', (0.300, 0.160, 0.500), (0.78, 0.79, 0.77))
+    painted_box('radwin-jet-duo-face', (0.270, 0.0020, 0.440),
+                (0, f0 - 0.001, 0), 'radwin-jet-duo-face', (0.72, 0.73, 0.71), 0.55)
+    switch_socket('radwin-jet-duo', 'radwin-jet-duo-eth', f0, 1,
+                  -0.020, -0.205, 0.0119, 0.0091, True)
+    switch_socket('radwin-jet-duo', 'radwin-jet-duo-sfp', f0, 1,
+                  0.020, -0.205, 0.0130, 0.0090, False)
+    _batch5_finish('radwin-jet-duo', 'brands/radwin/jet-duo-5ghz.glb', -0.82, 1.15)
+
+    # Tarana G2: 621.9 x 482.1 x 153.3 mm W x H x D.
+    f0 = _batch5_outdoor_shell('tarana-g2', (0.6219, 0.1533, 0.4821), (0.74, 0.75, 0.73))
+    painted_box('tarana-g2-fan', (0.220, 0.016, 0.060),
+                (0, 0.1533 / 2 + 0.008, -0.185), 'tarana-g2-fan', (0.22, 0.24, 0.25), 0.40)
+    for index, x in enumerate((-0.050, -0.016, 0.018, 0.052)):
+        switch_socket('tarana-g2', f'tarana-g2-data-{index}', f0, 1,
+                      x, -0.205, 0.0130 if index < 2 else 0.0119, 0.0090, index >= 2)
+    _batch5_finish('tarana-g2', 'brands/tarana/g2-base-node.glb', -0.88, 1.18)
+
+    # Mimosa B6x: 167 x 89 x 290 mm W x D x H.
+    f0 = _batch5_outdoor_shell('mimosa-b6x', (0.167, 0.089, 0.290), (0.82, 0.82, 0.80))
+    painted_box('mimosa-b6x-radio-face', (0.145, 0.0020, 0.250),
+                (0, f0 - 0.001, 0), 'mimosa-b6x-face', (0.75, 0.75, 0.73), 0.55)
+    for index, x in enumerate((-0.025, 0, 0.025)):
+        switch_socket('mimosa-b6x', f'mimosa-b6x-port-{index}', f0, 1,
+                      x, -0.122, 0.0130 if index < 2 else 0.0119, 0.0090, index == 2)
+    _batch5_finish('mimosa-b6x', 'brands/mimosa/b6x-backhaul.glb', -0.52, 0.75)
+
+    # Sangfor Athena NSF-7500A-I: 2U, 440 x 600 x 89 mm.
+    _, _, _, f0, r0 = _refresh4_shell('sangfor-nsf7500', (0.440, 0.600, 0.089),
+                                      (0.08, 0.09, 0.10))
+    for index in range(8):
+        switch_socket('sangfor-nsf7500', f'sangfor-nsf7500-ge-{index}', f0, 1,
+                      -0.165 + index * 0.021, 0.018, 0.0119, 0.0091, True)
+        switch_socket('sangfor-nsf7500', f'sangfor-nsf7500-sfp-{index}', f0, 1,
+                      -0.165 + index * 0.021, -0.018, 0.0130, 0.0090, False)
+    for index in range(8):
+        switch_socket('sangfor-nsf7500', f'sangfor-nsf7500-sfpplus-{index}', f0, 1,
+                      0.025 + index * 0.021, 0, 0.0130, 0.0090, False)
+    _refresh_rear_psus('sangfor-nsf7500', r0, 2, -0.160, 0.070, 0.065)
+    _batch5_finish('sangfor-nsf7500', 'brands/sangfor/athena-nsf-7500a-i.glb', -0.90, 0.96)
+
+
+def _batch6_blade(prefix, name, f0, x, width, height=0.076):
+    """Blank slot faceplate, 0.2 mm proud of the front panel; sockets sit 0.4 mm
+    further out, so no cue shares a plane with the shell or another part."""
+    painted_box(f'{prefix}-{name}', (width, 0.0006, height), (x, f0 + 0.0011, 0),
+                f'{prefix}-blade', (0.20, 0.22, 0.23), 0.30)
+
+
+def build_pack_batch6_assets():
+    """ZTE ZXA10 C620, 2U: 88.1 x 482.6 x 283.5 mm H x W x D (zte.com.cn, V).
+
+    V: 2 service slots x 16 PON ports and 4 x 10GE/GE uplink per switch/control
+    card. UNVERIFIED, so generic: slot order and positions, card widths, socket
+    pitch, colours. No logo, photo, CAD or texture; no booleans.
+    """
+    w, d, h = 0.4826, 0.2835, 0.0881
+    _, _, _, f0, r0 = _refresh4_shell('zte-c620', (w, d, h), (0.07, 0.08, 0.09), ears=False)
+    for name, x, width in (('svc-1', -0.180, 0.112), ('svc-2', -0.064, 0.112),
+                           ('psu-1', 0.040, 0.046), ('psu-2', 0.090, 0.046),
+                           ('ctrl-1', 0.1605, 0.050), ('ctrl-2', 0.2145, 0.050)):
+        _batch6_blade('zte-c620', name, f0, x, width)
+    for card, x0 in enumerate((-0.180, -0.064)):
+        for index in range(16):
+            col, row = index % 8, index // 8
+            switch_socket('zte-c620', f'zte-c620-pon-{card}-{index}', f0, 1,
+                          x0 + (col - 3.5) * 0.0125, 0.012 - row * 0.024, 0.0095, 0.0085, False)
+    for x in (0.040, 0.090):
+        painted_box(f'zte-c620-psu-handle-{x}', (0.030, 0.0006, 0.006), (x, f0 + 0.0003, 0),
+                    'zte-c620-handle', (0.10, 0.11, 0.12), 0.25)
+    for card, x0 in enumerate((0.1605, 0.2145)):
+        for index in range(4):
+            col, row = index % 2, index // 2
+            switch_socket('zte-c620', f'zte-c620-up-{card}-{index}', f0, 1,
+                          x0 + (col - 0.5) * 0.0230, 0.012 - row * 0.024, 0.0134, 0.0085, False)
+    _refresh_rear_psus('zte-c620', r0, 2, -0.100, 0.130, 0.036)
+    compact_scene_by_material('zte-c620')
+    export_visual_glb('brands/zte/zxa10-c620.glb')
+    if '--preview-pack-batch6' in sys.argv:
+        render_device_preview('pack-batch6-zte-c620.png', -0.62, 0.62)
+
+
 def build_refresh_server(name, filename, dimensions, source, accent, preview_scale=0.55):
     """Build a 24-bay 2U successor without vendor artwork or unsourced detail.
 
@@ -2175,6 +2293,14 @@ if __name__ == '__main__':
         build_sku_refresh4_assets()
         print('done')
         raise SystemExit(0)
+    if '--only-pack-batch5' in sys.argv:
+        build_pack_batch5_assets()
+        print('done')
+        raise SystemExit(0)
+    if '--only-pack-batch6' in sys.argv:
+        build_pack_batch6_assets()
+        print('done')
+        raise SystemExit(0)
     build_rj45()
     build_lc()
     build_sfp_lc()
@@ -2204,6 +2330,8 @@ if __name__ == '__main__':
     build_forcepoint_n60l()
     build_sku_refresh_assets()
     build_sku_refresh4_assets()
+    build_pack_batch5_assets()
+    build_pack_batch6_assets()
     build_sku_refresh2_assets()
     build_sku_refresh3_assets()
     build_ruijie_rg_nbr6215_e()

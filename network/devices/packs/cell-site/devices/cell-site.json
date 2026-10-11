@@ -893,6 +893,88 @@
         }
       },
       "datasheet_note": "CrossFire X2RU (DRRU-R428): FCC ID 2AI7FR42841, mounting type (pole/wall) TIDAK disebutkan di manual — form_factor pole-mount dipakai sbg representasi non-rack default (kategori RRU outdoor standalone dikonfirmasi dari diagram koneksi ke 4x4 MIMO antenna eksternal + GPS antenna terpisah). chassisMm juga UNVERIFIED (dihilangkan di deviceTypes.ts). Band operasi 2496-2690MHz (LTE Band 41); 4x CH (RF antena, konektor UNVERIFIED) + 1x ALARM + 1x RET (reserved) tidak punya tipe pack. fccid.io mirror User Manual resmi Parallel Wireless Inc."
+    },
+    {
+      "id": "radwin-jet-duo-5ghz",
+      "display_name": "RADWIN JET DUO 5 GHz",
+      "vendor": "RADWIN",
+      "vendor_options": ["RADWIN"],
+      "kind": "router",
+      "subcategory": "cell-site",
+      "tags": ["ptmp", "5ghz", "beamforming", "pole-mount", "wisp"],
+      "icon": {"name": "cell-site", "emoji": "📡"},
+      "nos": ["radwin-os", "forgeos"],
+      "default_mode": "sim",
+      "emulation": {"available": false, "image": null, "ram_mb": null},
+      "ports": [
+        {"pattern": "wan-poe0", "count": 1, "type": "eth", "speed_mbps": 1000, "poe": "poe-in", "role": "uplink"},
+        {"pattern": "wan-sfp0", "count": 1, "type": "sfp", "speed_mbps": 1000, "role": "uplink"}
+      ],
+      "power": {"typical_w": null, "max_w": 55, "psu": "PoE", "feed": "PoE"},
+      "physical": {"ru": 0, "form_factor": "pole-mount", "width_mm": 300, "depth_mm": 160},
+      "field_provenance": {
+        "dimensions": {"status": "UNVERIFIED", "source": "https://www.radwin.com/web/content/2788?unique=66991b92edc8cb391961337c72d291cb5dc16761", "note": "Vendor brochure publishes 4.9 kg but no dimensions; the 300 x 160 mm visual envelope is an authored approximation."},
+        "port_inventory": {"status": "V", "source": "https://www.radwin.com/web/content/2788?unique=66991b92edc8cb391961337c72d291cb5dc16761", "note": "100/1000 Mbps RJ45 PoE and 1 Gbps full-duplex SFP."},
+        "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.radwin.com/web/content/2788?unique=66991b92edc8cb391961337c72d291cb5dc16761", "note": "Typical draw is not published; pack leaves it null."},
+        "power_max_w": {"status": "V", "source": "https://www.radwin.com/web/content/2788?unique=66991b92edc8cb391961337c72d291cb5dc16761", "note": "JET DUO maximum power consumption is 55 W."},
+        "psu": {"status": "V", "source": "https://www.radwin.com/web/content/2788?unique=66991b92edc8cb391961337c72d291cb5dc16761", "note": "Power feeding is provided over PoE or a RADWIN PoE switch."}
+      },
+      "datasheet_note": "Dual-carrier 5 GHz PtMP base station, 1.5 Gbps aggregate, integrated beamforming antenna and GPS; up to 128 subscriber units."
+    },
+    {
+      "id": "tarana-g2-base-node",
+      "display_name": "Tarana G2 Base Node",
+      "vendor": "Tarana",
+      "vendor_options": ["Tarana"],
+      "kind": "router",
+      "subcategory": "cell-site",
+      "tags": ["ngfwa", "ptmp", "multiband", "pole-mount", "g2"],
+      "icon": {"name": "cell-site", "emoji": "📡"},
+      "nos": ["tarana-os", "forgeos"],
+      "default_mode": "sim",
+      "emulation": {"available": false, "image": null, "ram_mb": null},
+      "ports": [
+        {"pattern": "data-sfp{n}", "count": 2, "type": "sfp+", "speed_mbps": 10000, "role": "data"},
+        {"pattern": "data-eth0", "count": 1, "type": "eth", "speed_mbps": 1000, "role": "data"},
+        {"pattern": "mgmt-eth0", "count": 1, "type": "eth", "speed_mbps": 1000, "role": "management"}
+      ],
+      "power": {"typical_w": 420, "max_w": 460, "psu": "single DC feed", "feed": "-48VDC"},
+      "physical": {"ru": 0, "form_factor": "pole-mount", "width_mm": 621.9, "depth_mm": 153.3},
+      "field_provenance": {
+        "dimensions": {"status": "V", "source": "https://resourcesapi.taranawireless.com/storage/resource_files/documentation/1765240715_IG-BN-2025-12-08.pdf", "note": "G2 base node: 621.9 x 482.1 x 153.3 mm (W x H x D), 23.7 kg."},
+        "port_inventory": {"status": "V", "source": "https://resourcesapi.taranawireless.com/storage/resource_files/documentation/1765240715_IG-BN-2025-12-08.pdf", "note": "Two SFP+ data ports, one Gigabit Ethernet data port and one Gigabit Ethernet management port; only one data port is active at a time."},
+        "power_typical_w": {"status": "V", "source": "https://resourcesapi.taranawireless.com/storage/resource_files/documentation/1765240715_IG-BN-2025-12-08.pdf", "note": "G2 uses about 420 W."},
+        "power_max_w": {"status": "V", "source": "https://resourcesapi.taranawireless.com/storage/resource_files/documentation/1765240715_IG-BN-2025-12-08.pdf", "note": "G2 uses 460 W under high load."},
+        "psu": {"status": "V", "source": "https://resourcesapi.taranawireless.com/storage/resource_files/documentation/1765240715_IG-BN-2025-12-08.pdf", "note": "Two-pin OCTIS -48 VDC power interface."}
+      },
+      "datasheet_note": "G2 ngFWA base node: 6.4 Gbps per sector and up to 512 subscribers; neutral authored enclosure only."
+    },
+    {
+      "id": "mimosa-b6x-backhaul",
+      "display_name": "Mimosa B6x Backhaul Radio",
+      "vendor": "Mimosa",
+      "vendor_options": ["Mimosa"],
+      "kind": "router",
+      "subcategory": "cell-site",
+      "tags": ["ptp", "6ghz", "backhaul", "pole-mount", "ip67"],
+      "icon": {"name": "cell-site-small", "emoji": "📡"},
+      "nos": ["mimosa-os", "forgeos"],
+      "default_mode": "sim",
+      "emulation": {"available": false, "image": null, "ram_mb": null},
+      "ports": [
+        {"pattern": "fiber-sfpplus{n}", "count": 2, "type": "sfp+", "speed_mbps": 10000, "role": "uplink"},
+        {"pattern": "eth0", "count": 1, "type": "eth", "speed_mbps": 1000, "poe": "poe-in", "role": "uplink"}
+      ],
+      "power": {"typical_w": null, "max_w": 30, "psu": "passive PoE or DC", "feed": "48-56V passive PoE"},
+      "physical": {"ru": 0, "form_factor": "pole-mount", "width_mm": 167, "depth_mm": 89},
+      "field_provenance": {
+        "dimensions": {"status": "V", "source": "https://mimosa.co/sites/default/files/2025-11/Mimosa-Radisys-B6x-DS-11-2025.pdf", "note": "290 x 167 x 89 mm (H x W x D), 1.7 kg, pole straps."},
+        "port_inventory": {"status": "V", "source": "https://mimosa.co/sites/default/files/2025-11/Mimosa-Radisys-B6x-DS-11-2025.pdf", "note": "Two 10 Gbps SFP+ cages and one 10/100/1000BASE-T PoE port."},
+        "power_typical_w": {"status": "UNVERIFIED", "source": "https://mimosa.co/sites/default/files/2025-11/Mimosa-Radisys-B6x-DS-11-2025.pdf", "note": "Typical draw is not published; pack leaves it null."},
+        "power_max_w": {"status": "V", "source": "https://mimosa.co/sites/default/files/2025-11/Mimosa-Radisys-B6x-DS-11-2025.pdf", "note": "30 W maximum power consumption."},
+        "psu": {"status": "V", "source": "https://mimosa.co/sites/default/files/2025-11/Mimosa-Radisys-B6x-DS-11-2025.pdf", "note": "Passive PoE 48-56 V or separate DC port."}
+      },
+      "datasheet_note": "4x4 MU-MIMO modular PtP radio, up to 3.0 Gbps IP aggregate; N5-X twist-on antenna interface is not represented as a cableable port."
     }
   ]
 }
