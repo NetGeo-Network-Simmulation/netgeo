@@ -100,7 +100,7 @@ targets:
       - https://documentation.nokia.com/acg/23-7-2/books/md-cli-part-i/m1005-ldporsvp-md-cli.html
       - https://documentation.nokia.com/acg/23-10-2/books/md-cli-part-i/m1140-ebgp-route-static-md-cli.html
       - https://documentation.nokia.com/sr/22-10-5/books/MD-CLI%20Command%20Reference%20Guide/port-port_0.html  # port admin-state, ethernet mode (22.10.5 tree)
-    oracle: batfish
+    oracle: none  # Batfish has no SR OS parser (file format UNKNOWN; its RANCID types sros/sros-md are unsupported)
   srl:
     vendor: Nokia SR Linux
     version: "26.7.2"  # github.com/nokia/srlinux-container-image releases: 26.7.2-519 (2026-08-27) is the newest; 25.10.x/26.3.x are older trains

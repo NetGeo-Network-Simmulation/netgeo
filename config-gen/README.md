@@ -127,7 +127,7 @@ satu file `.j2` baru di folder ini (punya `network-engineer`) — lihat §4 untu
 | `release_notes` | halaman vendor (release notes / daftar rilis) tempat `version` dibaca |
 | `comment` | pembuka komentar dialek (`!` atau `#`) untuk header |
 | `doc_urls` | dokumentasi primer vendor yang benar-benar dibaca; ditulis semua ke sidecar `.cfg.src` golden; `[]` + `TODO` bila belum ada. Jangan mengarang URL |
-| `oracle` | cara validasi: `batfish` (belum terpasang, Slice 1.2), `vtysh` (FRR, ada), `birdp` (BIRD, ada), `none` |
+| `oracle` | cara validasi: `batfish` (ada: `backend/tests/test_batfish_oracle.py`; tanpa parser SR OS, RouterOS, VRP), `vtysh` (FRR, ada), `birdp` (BIRD, ada), `none` |
 
 Setiap keluaran `configgen.render()` diawali satu baris `<komentar> target: <vendor> <versi>`
 (mis. `! target: FRR 10.7.1`). `frr.j2` memakai versi yang sama untuk `frr version`. Versi
