@@ -35,6 +35,8 @@ export type ModalId =
   | 'updates'
   | 'userMenu';
 
+export type SettingsSection = 'general' | 'runtime' | 'nos' | 'devices' | 'packs' | 'account';
+
 /** The workspace views that own a URL path (all of them). ViewMode === path slug,
  *  so the map is the identity — but listing them keeps the parse total + typed. */
 const VIEW_PATHS: readonly ViewMode[] = [
@@ -79,6 +81,7 @@ interface UiState {
 
   /** The one open modal, or null. Exclusive by construction (design 12-UI §2.3). */
   activeModal: ModalId | null;
+  settingsSection: SettingsSection;
 
   /** Pending "select + center this node in topology" request (BUG-08). Held in
    *  the store (not a window event) so it survives the workspace switch when
@@ -106,6 +109,7 @@ interface UiState {
   setDrawerHeight: (h: number) => void;
 
   openModal: (id: ModalId) => void;
+  openSettings: (section?: SettingsSection) => void;
   closeModal: () => void;
 
   setFocusNode: (id: string | null) => void;
@@ -126,6 +130,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   drawerTab: 'console',
   drawerHeight: 320,
   activeModal: null,
+  settingsSection: 'general',
   focusNodeId: null,
 
   setTheme: (mode) => {
@@ -170,7 +175,11 @@ export const useUiStore = create<UiState>((set, get) => ({
   setDrawerHeight: (drawerHeight) => set({ drawerHeight: Math.max(160, Math.min(720, drawerHeight)) }),
 
   // Single slot → opening any modal evicts the previous one; two can never stack.
-  openModal: (activeModal) => set({ activeModal }),
+  openModal: (activeModal) => set((state) => ({
+    activeModal,
+    settingsSection: activeModal === 'settings' ? 'general' : state.settingsSection,
+  })),
+  openSettings: (settingsSection = 'general') => set({ activeModal: 'settings', settingsSection }),
   closeModal: () => set({ activeModal: null }),
 
   setFocusNode: (focusNodeId) => set({ focusNodeId }),
