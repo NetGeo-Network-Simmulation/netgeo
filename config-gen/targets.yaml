@@ -49,6 +49,7 @@ targets:
       - https://juniper.net/documentation/en_US/junos13.2/topics/example/ospf-single-area-configuring.html
       - https://juniper.net/documentation/en_US/junos13.1/topics/example/logical-systems-ibgp.html
       - https://juniper.net/documentation/en_US/junos13.1/topics/usage-guidelines/vpns-configuring-policies-for-the-vrf-table-on-pe-routers-in-vpns.html
+      - https://www.juniper.net/documentation/us/en/software/junos/interfaces-fundamentals/topics/topic-map/media-mtu.html  # media mtu 1514 vs protocol mtu 1500 (read 2026-10-11)
     oracle: batfish
   eos:
     vendor: Arista EOS
@@ -98,6 +99,7 @@ targets:
       - https://documentation.nokia.com/sr/26-3/7750-sr/books/peering-quick-reference/hardware-configuration.html
       - https://documentation.nokia.com/acg/23-7-2/books/md-cli-part-i/m1005-ldporsvp-md-cli.html
       - https://documentation.nokia.com/acg/23-10-2/books/md-cli-part-i/m1140-ebgp-route-static-md-cli.html
+      - https://documentation.nokia.com/sr/22-10-5/books/MD-CLI%20Command%20Reference%20Guide/port-port_0.html  # port admin-state, ethernet mode (22.10.5 tree)
     oracle: batfish
   vyos:
     vendor: VyOS
@@ -111,6 +113,7 @@ targets:
       - https://docs.vyos.io/en/circinus/configuration/vrf/index.html
       - https://docs.vyos.io/en/circinus/configuration/interfaces/loopback.html
       - https://docs.vyos.io/en/circinus/configexamples/l3vpn-hub-and-spoke.html
+      - https://docs.vyos.io/en/circinus/configuration/protocols/isis.html
     oracle: batfish
   frr:
     vendor: FRR

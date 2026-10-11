@@ -62,6 +62,9 @@ router bgp {{ bgp.asn }}
    router-id {{ bgp.router_id }}
 {% for nb in bgp.neighbors | default([]) %}
    neighbor {{ nb.ip }} remote-as {{ nb.remote_as }}
+{% if nb.remote_as == bgp.asn and source_if %}
+   neighbor {{ nb.ip }} update-source {{ source_if }}
+{% endif %}
 {% if nb.evpn | default(false) %}
    neighbor {{ nb.ip }} send-community extended
 {% endif %}

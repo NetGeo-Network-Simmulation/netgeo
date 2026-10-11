@@ -276,7 +276,7 @@ def test_routeros_rich_intent():
         "/routing bgp instance add name=default as=65000 router-id=10.255.255.1",
         "/ip firewall address-list add list=bgp-networks address=172.16.4.0/24",
         ("/routing bgp connection add name=peer-1 instance=default remote.address=10.255.255.2 "
-        'remote.as=65000 local.role=ibgp output.network=bgp-networks comment="iBGP to PE2 (RR or full-mesh)"'),
+        'remote.as=65000 local.role=ibgp local.address=10.255.255.1 output.network=bgp-networks comment="iBGP to PE2 (RR or full-mesh)"'),
         ("/routing bgp connection add name=peer-2 instance=default remote.address=10.0.12.2 "
         "remote.as=65001 local.role=ebgp output.network=bgp-networks"),
         # VRF: RD/RT live in /routing bgp vpn, static route resolves inside the VRF
@@ -339,7 +339,7 @@ def test_vrp_rich_intent():
         " ipv4-family unicast\n  peer 10.255.255.2 enable",
         ("ip vpn-instance CUST-A\n ipv4-family\n  route-distinguisher 65000:100\n"
         "  vpn-target 65000:100 import-extcommunity\n  vpn-target 65000:100 export-extcommunity"),
-        "interface GigabitEthernet0/0/1\n ip binding vpn-instance CUST-A\n undo ip address",
+        "interface GigabitEthernet0/0/1\n ip binding vpn-instance CUST-A\n undo shutdown",
         "ip route-static 192.168.100.0 255.255.255.0 10.0.20.2",
         "ip route-static vpn-instance CUST-A 172.20.0.0 255.255.0.0 10.0.20.2",
     ):
@@ -614,7 +614,8 @@ def test_cisco_style_names_are_rebuilt_for_the_family(vendor: str):
 def test_sros_binds_a_real_port_for_every_physical_interface():
     out = configgen.render(_rich_node("sros"), "sros")
     assert '/configure router "Base" interface "1/1/1" port 1/1/1' in out
-    assert '/configure router "Base" interface "1/1/2" port 1/1/2' in out
+    assert '/configure router "Base" interface "1/1/2" port 1/1/2' not in out  # 1/1/2 is a VPRN member (Slice 1.7)
+    assert '/configure router "Base" interface "1/1/2" port 1/1/2' in configgen.render(_node(*_PE), "sros")
     assert "port <port-id>" not in out and 'interface "system" port' not in out
 
 
@@ -629,7 +630,7 @@ def test_intent_references_follow_the_rename():
         _rich_node("junos"), "junos").splitlines()
     n = _rich_node("vyos")
     lines = configgen.render(n, "vyos").splitlines()
-    assert "set interfaces ethernet eth0 ip router isis" in lines
+    assert "set protocols isis interface eth0" in lines
     assert "set high-availability vrrp group VRRP-1 interface 'eth0'" in lines
     assert n.intent["fhrp"]["interface"] == "GigabitEthernet0/0"  # the node's intent is not mutated
 
@@ -663,3 +664,123 @@ def test_real_pack_device_supplies_ports_for_its_own_nos():
     assert "set interfaces et-0/0/0 unit 0 family inet address 10.0.12.1/30" in configgen.render(node, "junos")
     # a NOS the device does not run falls back to the template table
     assert "set interfaces ethernet eth0 address '10.0.12.1/30'" in configgen.render(node, "vyos")
+
+
+# --- Pasteability (Slice 1.7): the config must come up on a factory-default box ---
+def _render_rich(vendor: str) -> str:
+    return configgen.render(_rich_node(vendor), vendor)
+
+
+def test_sros_ports_are_enabled_before_the_router_interface_binds_them():
+    out = _render_rich("sros")
+    lines = out.splitlines()
+    for port in ("1/1/1", "1/1/2"):
+        assert f"/configure port {port} admin-state enable" in lines
+    assert lines.index("/configure port 1/1/1 admin-state enable") < lines.index(
+        '/configure router "Base" interface "1/1/1" port 1/1/1')
+    assert "/configure port system" not in out and "/configure port lo" not in out  # loopbacks have no port
+    assert "ethernet mode" in out and "/configure port 1/1/1 ethernet mode" not in out  # network is the default
+
+
+def test_sros_vprn_member_port_is_access_mode_and_its_interface_is_a_sap_in_the_vprn():
+    out = _render_rich("sros")
+    lines = out.splitlines()
+    assert "/configure port 1/1/2 ethernet mode access" in lines
+    assert '/configure service vprn "CUST-A" interface "1/1/2" sap 1/1/2' in lines
+    assert '/configure service vprn "CUST-A" interface "1/1/2" admin-state enable' in lines
+    assert not [ln for ln in lines if ln.startswith('/configure router "Base" interface "1/1/2"')]
+
+
+def test_sros_cage_port_enables_its_connector_but_never_guesses_the_breakout():
+    n = _node(*_PE)
+    n.interfaces[1].speed = 100000
+    out = configgen.render(n, "sros")
+    assert "/configure port 1/1/c1 admin-state enable" in out and "/configure port 1/1/c1/1 admin-state enable" in out
+    assert "breakout" not in out.replace("breakout is hardware-specific", "")
+
+
+def test_iosxe_declares_a_vrf_before_an_interface_uses_it():
+    out = _render_rich("ios")
+    assert out.index("vrf definition CUST-A") < out.index(" vrf forwarding CUST-A")
+    assert out.index("vrf definition CUST-A") < out.index("interface Loopback0")
+
+
+def test_vrf_static_routes_stay_in_their_vrf_on_the_cisco_dialects():
+    ios, xr, nx = (_render_rich(v) for v in ("ios", "iosxr", "nxos"))
+    assert "ip route vrf CUST-A 172.20.0.0 255.255.0.0 10.0.20.2" in ios
+    assert "ip route 172.20.0.0" not in ios and "ip route 192.168.100.0 255.255.255.0 10.0.20.2" in ios
+    assert " vrf CUST-A\n  address-family ipv4 unicast\n   172.20.0.0/16 10.0.20.2" in xr.split("router static")[1]
+    assert "\n  172.20.0.0/16" not in xr and "  192.168.100.0/24 10.0.20.2" in xr
+    assert "vrf context CUST-A\n  rd 65000:100\n  ip route 172.20.0.0/16 10.0.20.2\n  address-family ipv4 unicast" in nx
+    assert "\nip route 172.20.0.0" not in nx and "ip route 192.168.100.0/24 10.0.20.2" in nx
+
+
+def test_iosxr_header_says_to_commit_and_the_paste_has_no_commit_line():
+    out = configgen.render(_node(*_PE), "iosxr")
+    assert "! Apply: `configure`, paste, then `commit`" in out
+    assert "\ncommit\n" not in out
+
+
+# vendor -> the line carrying the iBGP update source (RouterOS: local.address on the connection)
+_UPDATE_SOURCE = {
+    "ios": " neighbor 10.255.255.2 update-source Loopback0",
+    "iosxr": "  update-source Loopback0",
+    "nxos": "    update-source loopback0",
+    "eos": "   neighbor 10.255.255.2 update-source Loopback0",
+    "frr": " neighbor 10.255.255.2 update-source lo",
+    "vrp": " peer 10.255.255.2 connect-interface LoopBack0",
+    "vyos": "set protocols bgp neighbor 10.255.255.2 update-source 'lo'",
+}
+
+
+@pytest.mark.parametrize("vendor", sorted(_UPDATE_SOURCE))
+def test_ibgp_is_sourced_from_the_router_id_loopback_and_ebgp_is_not(vendor: str):
+    lines = _render_rich(vendor).splitlines()
+    assert _UPDATE_SOURCE[vendor] in lines
+    assert sum(("update-source" in ln or "connect-interface" in ln) for ln in lines) == 1  # not the eBGP peer
+
+
+def test_routeros_ibgp_connection_sets_local_address_but_ebgp_does_not():
+    conns = [ln for ln in _render_rich("routeros").splitlines() if ln.startswith("/routing bgp connection")]
+    assert "local.address=10.255.255.1" in conns[0] and "local.role=ibgp" in conns[0]
+    assert "local.address" not in conns[1] and "local.role=ebgp" in conns[1]
+
+
+def test_no_update_source_when_no_interface_owns_the_router_id():
+    n = _rich_node("ios")
+    n.interfaces[0].ip = ["10.255.255.9/32"]
+    assert "update-source" not in configgen.render(n, "ios")
+
+
+def test_junos_mtu_is_the_media_mtu_so_ip_mtu_1500_renders_1514():
+    out = configgen.render(_node(*_PE), "junos")
+    assert "set interfaces ge-0/0/0 mtu 1514" in out and "set interfaces ge-0/0/1 mtu 1514" in out
+    assert "mtu 1500" not in out and "lo0 mtu" not in out
+    n = _node(*_PE)
+    n.interfaces[1].mtu = 9000
+    assert "set interfaces ge-0/0/0 mtu 9014" in configgen.render(n, "junos")
+    assert any(ln.startswith("# Fresh box") for ln in out.splitlines())  # credentials are never generated
+    assert "set system root-authentication" not in out
+
+
+def test_junos_isis_interfaces_carry_family_iso():
+    lines = _render_rich("junos").splitlines()
+    assert "set interfaces ge-0/0/0 unit 0 family iso" in lines
+    assert "set interfaces lo0 unit 0 family iso address 49.0001.0100.0000.0001.00" in lines
+    assert "set interfaces ge-0/0/1 unit 0 family iso" not in lines  # not an IS-IS interface
+
+
+def test_vrp_isis_is_enabled_per_interface_and_blank_ports_have_nothing_to_undo():
+    out = _render_rich("vrp")
+    assert "interface GigabitEthernet0/0/0\n ip address 10.0.12.1 255.255.255.252\n isis enable 1\n undo shutdown" in out
+    assert "isis enable" not in configgen.render(_node(*_PE), "vrp")
+    assert "undo ip address" not in out and "undo ip address" not in configgen.render(_node(*_PE), "vrp")
+
+
+def test_vyos_isis_uses_protocols_isis_interface_not_ip_router_isis():
+    lines = _render_rich("vyos").splitlines()
+    for line in ("set protocols isis interface eth0", "set protocols isis level 'level-2'",
+                 "set protocols isis interface eth0 network point-to-point"):
+        assert line in lines, line
+    out = "\n".join(lines)
+    assert "ip router isis" not in out and "level-capability" not in out

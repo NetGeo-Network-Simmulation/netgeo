@@ -8,6 +8,10 @@
     NOTE: RouterOS has no native IS-IS daemon, so `isis` intent is intentionally
     not rendered here (vendor capability gap, not a template omission — see
     config-gen/README.md §3).
+    Assumes a router reset with `/system reset-configuration no-defaults=yes`: the factory
+    defconf bridges the LAN ports and installs a firewall/NAT this config does not account
+    for (UNVERIFIED which defconf rules apply per model; ports are enabled by default).
+    iBGP to a loopback sets `local.address` (the update source).
     Names arrive already native (app/services/ifnames.py): etherN, and loopbacks as an
     empty bridge (RouterOS has no loopback type), created before they get an address. -#}
 {%- macro area_name(net) -%}
@@ -58,7 +62,7 @@
 {% endfor %}
 /routing bgp instance add name=default as={{ bgp.asn }} router-id={{ bgp.router_id }}
 {% for nb in bgp.neighbors | default([]) %}
-/routing bgp connection add name=peer-{{ loop.index }} instance=default remote.address={{ nb.ip }} remote.as={{ nb.remote_as }} local.role={{ 'ibgp' if nb.remote_as == bgp.asn else 'ebgp' }}{{ ' output.network=bgp-networks' if bgp.networks else '' }}{{ ' comment="' ~ nb.description ~ '"' if nb.description else '' }}
+/routing bgp connection add name=peer-{{ loop.index }} instance=default remote.address={{ nb.ip }} remote.as={{ nb.remote_as }} local.role={{ 'ibgp' if nb.remote_as == bgp.asn else 'ebgp' }}{{ ' local.address=' ~ bgp.router_id if nb.remote_as == bgp.asn and source_if else '' }}{{ ' output.network=bgp-networks' if bgp.networks else '' }}{{ ' comment="' ~ nb.description ~ '"' if nb.description else '' }}
 {% endfor %}
 {% for vrf in vrfs if vrf.interfaces %}
 /routing bgp vpn add name=vpn-{{ vrf.name }} instance=default vrf={{ vrf.name }} route-distinguisher={{ vrf.rd }} label-allocation-policy=per-vrf{{ ' import.route-targets=' ~ vrf.import | join(',') if vrf.import else '' }}{{ ' export.route-targets=' ~ vrf.export | join(',') if vrf.export else '' }}

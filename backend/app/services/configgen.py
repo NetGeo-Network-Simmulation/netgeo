@@ -188,7 +188,23 @@ def _context(node: Node, version: str, vendor: str | None = None) -> dict:
     fhrp = intent.get("fhrp")
     if fhrp and fhrp.get("interface"):
         fhrp = {**fhrp, "interface": nm(fhrp["interface"])}
+    # Derived (no schema change): the loopback owning the BGP router-id sources iBGP;
+    # VRFs + an iBGP neighbor mean an MPLS L3VPN PE, so those neighbors carry VPNv4 and
+    # the IGP-facing, non-VRF ports run a label transport (LDP).
+    bgp = intent.get("bgp") or {}
+    rid = bgp.get("router_id")
+    source_if = next((i["name"] for i in interfaces
+                      if i["loopback"] and any(_ip_only(a) == rid for a in i["ip"])), None)
+    vpn_peers = [n["ip"] for n in bgp.get("neighbors") or [] if n.get("remote_as") == bgp.get("asn")] if vrfs else []
+    loopbacks = {i["name"] for i in interfaces if i["loopback"]}
+    in_vrf = {n for v in vrfs for n in v.get("interfaces", [])}
+    igp = [n for _, names in _ospf_areas((intent.get("ospf") or {}).get("networks"), interfaces) for n in names]
+    igp += [c["name"] for c in (isis or {}).get("interfaces", [])]
+    mpls_ifaces = [n for n in dict.fromkeys(igp) if n not in loopbacks | in_vrf] if vpn_peers else []
     return {
+        "source_if": source_if,
+        "vpn_peers": vpn_peers,
+        "mpls_ifaces": mpls_ifaces,
         "hostname": node.name,
         "kind": node.kind,
         "nos": node.nos,

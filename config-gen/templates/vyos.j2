@@ -3,7 +3,9 @@
     (app/services/ifnames.py): `lo` is the built-in loopback, extra loopbacks are `dummy dum<N>`, ports ethN.
     BGP: 1.4+ `system-as`; every neighbor needs an explicit address-family to exchange routes.
     VRF L3VPN BGP lines render only when `bgp` is present (they need the global BGP instance).
-    UNVERIFIED: ISIS block below is untouched by the 1.5 pass. -#}
+    IS-IS: an interface joins IS-IS with `set protocols isis interface <name>` and the level is
+    `protocols isis level` (docs.vyos.io circinus isis page); `ip router isis` is not VyOS.
+    iBGP to a loopback needs `update-source`. -#}
 {% macro vif(name) -%}
 {{ 'loopback lo' if name == 'lo' else 'dummy ' ~ name if name.startswith('dum') else 'ethernet ' ~ name }}
 {%- endmacro %}
@@ -51,9 +53,9 @@ set protocols ospf area '{{ net.area }}' network '{{ net.prefix | net_addr }}/{{
 {% endif %}
 {% if isis %}
 set protocols isis net '{{ isis.net }}'
-set protocols isis level-capability '{{ isis.level | default('level-2') }}'
+set protocols isis level '{{ isis.level | default('level-2') }}'
 {% for ifc in isis.interfaces | default([]) %}
-set interfaces {{ vif(ifc.name) }} ip router isis
+set protocols isis interface {{ ifc.name }}
 set protocols isis interface {{ ifc.name }} metric '{{ ifc.metric | default(10) }}'
 {% if (ifc.circuit_type | default('broadcast')) == 'p2p' %}
 set protocols isis interface {{ ifc.name }} network point-to-point
@@ -65,6 +67,9 @@ set protocols bgp system-as '{{ bgp.asn }}'
 set protocols bgp parameters router-id '{{ bgp.router_id }}'
 {% for nb in bgp.neighbors | default([]) %}
 set protocols bgp neighbor {{ nb.ip }} remote-as '{{ nb.remote_as }}'
+{% if nb.remote_as == bgp.asn and source_if %}
+set protocols bgp neighbor {{ nb.ip }} update-source '{{ source_if }}'
+{% endif %}
 set protocols bgp neighbor {{ nb.ip }} address-family ipv4-unicast
 {% if nb.description %}
 set protocols bgp neighbor {{ nb.ip }} description '{{ nb.description }}'

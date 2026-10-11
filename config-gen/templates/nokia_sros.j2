@@ -6,7 +6,17 @@
     Interface names arrive already native (app/services/ifnames.py): the Base-router
     interface label is the port id itself (1/1/3, 1/1/c1/1) and is bound with
     `port <same id>`; loopback 0 is the `system` interface, others get `loopback true`.
-    UNVERIFIED (not found in the 26.7 docs): vrf-target import-community/export-community
+    Ports: a physical port is down until `/configure port <id> admin-state enable` (the
+    peering quick-reference guide enables it that way before binding the router interface), so
+    every port gets that line first. Port `ethernet mode` defaults to network, which is what a
+    Base-router interface needs, so it is not rendered; only a VPRN member port needs
+    `ethernet mode access` (its interface is a SAP). Cage ports (`1/1/c1/1`) also need their
+    connector enabled and broken out for the optic (e.g. `connector breakout c1-100g`): the
+    breakout is hardware-specific and is NOT generated. The card/MDA must already be provisioned.
+    VPRN member interfaces live under the VPRN (`interface ... sap`), not in the Base router.
+    UNVERIFIED (not found in the 26.7 docs): the null-encap SAP id form `sap <port>` (docs show
+    `sap 1/1/10:1`), `ethernet mode` default of network (stated for 7750 SR in the interface
+    guide, not re-read for 26.7), vrf-target import-community/export-community
     (seen only in 23.10 MD-CLI guide), `loopback true` on extra Base-router loopbacks,
     ISIS interface-type point-to-point (not rendered), bgp.networks (needs a prefix-list and
     export policy, not rendered). -#}
@@ -16,7 +26,18 @@
 {% if ospf or bgp %}
 /configure router "Base" router-id {{ (ospf or bgp).router_id }}
 {% endif %}
-{% for if in interfaces %}
+{% set vprn_if = namespace(names=[]) %}
+{% for v in vrfs %}{% set vprn_if.names = vprn_if.names + (v.interfaces | default([])) %}{% endfor %}
+{% for if in interfaces if not if.loopback %}
+{% if '/c' in if.name %}
+/configure port {{ if.name.rsplit('/', 1)[0] }} admin-state enable
+{% endif %}
+/configure port {{ if.name }} admin-state enable
+{% if if.name in vprn_if.names %}
+/configure port {{ if.name }} ethernet mode access
+{% endif %}
+{% endfor %}
+{% for if in interfaces if if.name not in vprn_if.names %}
 {% if if.ip %}
 /configure router "Base" interface "{{ if.name }}" ipv4 primary address {{ if.ip[0] | ip_only }} prefix-length {{ if.ip[0] | prefixlen }}
 {% endif %}
@@ -94,6 +115,13 @@
 {% if imp | length > 1 or exp | length > 1 %}
 # vprn "{{ v }}": only the first route-target per direction is rendered (more need a vrf-import/vrf-export policy)
 {% endif %}
+{% for if in interfaces if if.name in (vrf.interfaces | default([])) %}
+{% if if.ip %}
+/configure service vprn "{{ v }}" interface "{{ if.name }}" ipv4 primary address {{ if.ip[0] | ip_only }} prefix-length {{ if.ip[0] | prefixlen }}
+{% endif %}
+/configure service vprn "{{ v }}" interface "{{ if.name }}" sap {{ if.name }}
+/configure service vprn "{{ v }}" interface "{{ if.name }}" admin-state enable
+{% endfor %}
 {% for r in static_routes if r.vrf == vrf.name %}
 /configure service vprn "{{ v }}" static-routes route {{ r.prefix }} route-type unicast next-hop "{{ r.next_hop }}" admin-state enable
 {% endfor %}

@@ -53,6 +53,9 @@ router bgp {{ bgp.asn }}
 {% endif %}
 {% for nb in bgp.neighbors | default([]) %}
  neighbor {{ nb.ip }} remote-as {{ nb.remote_as }}
+{% if nb.remote_as == bgp.asn and source_if %}
+ neighbor {{ nb.ip }} update-source {{ source_if }}
+{% endif %}
 {% endfor %}
  address-family ipv4 unicast
 {% for nb in bgp.neighbors | default([]) %}
