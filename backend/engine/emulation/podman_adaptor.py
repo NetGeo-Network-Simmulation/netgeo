@@ -551,7 +551,7 @@ class PodmanAdaptor(EmulationAdaptor):
         (the group the VyOS docs use for config scripts): configure, set..., commit, save."""
         script = self._vyos_script(config)
         for _ in range(int(KINDS["vyos"].boot_timeout_s / 0.5)):
-            code, state = self._exec(container, ["systemctl", "is-system-running"])
+            _, state = self._exec(container, ["systemctl", "is-system-running"])
             if state.strip() in ("running", "degraded"):  # degraded = booted with a failed unit
                 break
             time.sleep(0.5)

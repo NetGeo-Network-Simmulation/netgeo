@@ -152,7 +152,8 @@ def test_push_uploads_a_private_script_and_runs_it_as_vyattacfg_then_cleans_up(m
     monkeypatch.setattr(podman_adaptor.time, "sleep", lambda _s: None)
     assert pushed(box) == {"applied": True, "saved": True}
     (path, data), = box.uploads
-    member = tarfile.open(fileobj=io.BytesIO(data)).getmembers()[0]
+    with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+        member = tar.getmembers()[0]
     assert path == "/tmp" and member.mode == 0o700 and member.name.startswith(".netgeo-")
     run = next(a for a in box.execs if a[0] == "sg")
     assert run[:3] == ["sg", "vyattacfg", "-c"] and run[3] == f"/bin/vbash /tmp/{member.name}"

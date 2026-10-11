@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 
 import pytest
+
 from app.api import device_types as dt
 
 
