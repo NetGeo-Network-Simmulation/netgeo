@@ -44,7 +44,7 @@ interface {{ if.name }}
 {% if if.ip %}
   ip address {{ if.ip[0] }}
 {% endif %}
-{% if not if.name.lower().startswith('loopback') %}
+{% if not if.loopback %}
   mtu {{ if.mtu }}
 {% endif %}
 {% if ospf %}

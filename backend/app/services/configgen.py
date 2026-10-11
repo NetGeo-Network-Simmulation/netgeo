@@ -27,6 +27,7 @@ from jinja2 import ChainableUndefined
 from jinja2.sandbox import SandboxedEnvironment
 
 from app.models import ConfigArtifact, ConfigFormat, Node
+from app.services.ifnames import _LOOPBACK, native_name, pack_port_names
 from app.utils.ids import new_id
 
 # repo-root/config-gen/templates  (backend/app/services/ -> ../../../config-gen)
@@ -142,30 +143,65 @@ def _env() -> SandboxedEnvironment:
     return env
 
 
-def _context(node: Node, version: str) -> dict:
+def _pack_ports(device_type_id: str | None, vendor: str) -> list[tuple[str, int]]:
+    """Port names of the pack device a node was created from, when that device runs
+    ``vendor``. [] for hand-built nodes, disabled packs and devices of another NOS."""
+    if not device_type_id:
+        return []
+    # ponytail: lazy import, the pack registry lives in the API layer; move it to a
+    # service module if a second service needs it.
+    from app.api.device_types import _load_enabled_pack_devices
+
+    dev = next((d for d in _load_enabled_pack_devices() if d.id == device_type_id), None)
+    return pack_port_names(dev.ports, vendor) if dev and vendor in (dev.nos or []) else []
+
+
+def _context(node: Node, version: str, vendor: str | None = None) -> dict:
     """Normalize a node + ForgeOS intent into a flat render context.
 
     The intent (if present) is the high-level, vendor-neutral description; node
     fields provide the physical reality (interfaces, names). Templates read from
     this single dict so every vendor template sees the same inputs.
+
+    Interface names are rewritten once here to the target NOS's native form (see
+    :mod:`app.services.ifnames`), in ``interfaces`` and in every intent reference
+    (vrfs[].interfaces, isis.interfaces[].name, fhrp.interface), so templates
+    never translate names themselves. Each interface also gets ``loopback``.
     """
+    vendor = vendor or node.nos
     intent = node.intent or {}
+    # ponytail: PATCH /nodes stores interfaces as raw dicts (model_copy
+    # doesn't re-validate), so tolerate dict-or-model here.
+    raw = [i.model_dump() if hasattr(i, "model_dump") else dict(i) for i in node.interfaces]
+    speeds = {i["name"]: i.get("speed", 1000) for i in raw}
+    ports = _pack_ports(node.device_type_id, vendor)
+
+    def nm(name: str) -> str:
+        return native_name(name, vendor, speeds.get(name, 1000), ports)
+
+    interfaces = [{**i, "name": nm(i["name"]), "loopback": bool(_LOOPBACK.fullmatch(i["name"]))} for i in raw]
+    vrfs = [{**v, "interfaces": [nm(n) for n in v["interfaces"]]} if v.get("interfaces") else v
+            for v in intent.get("vrfs", [])]
+    isis = intent.get("isis")
+    if isis and isis.get("interfaces"):
+        isis = {**isis, "interfaces": [{**c, "name": nm(c["name"])} for c in isis["interfaces"]]}
+    fhrp = intent.get("fhrp")
+    if fhrp and fhrp.get("interface"):
+        fhrp = {**fhrp, "interface": nm(fhrp["interface"])}
     return {
         "hostname": node.name,
         "kind": node.kind,
         "nos": node.nos,
         "target_version": version,
-        # ponytail: PATCH /nodes stores interfaces as raw dicts (model_copy
-        # doesn't re-validate), so tolerate dict-or-model here.
-        "interfaces": [i.model_dump() if hasattr(i, "model_dump") else dict(i) for i in node.interfaces],
+        "interfaces": interfaces,
         # intent sub-trees (see config-gen/forgeos/schema.md)
         "bgp": intent.get("bgp"),
         "ospf": intent.get("ospf"),
-        "isis": intent.get("isis"),
-        "vrfs": intent.get("vrfs", []),
+        "isis": isis,
+        "vrfs": vrfs,
         "vlans": intent.get("vlans", []),
         "evpn": intent.get("evpn"),
-        "fhrp": intent.get("fhrp"),
+        "fhrp": fhrp,
         "static_routes": intent.get("static_routes", []),
         "intent": intent,
     }
@@ -198,7 +234,7 @@ def render(node: Node, vendor: str, version: str | None = None) -> str:
         )
     tmpl = _env().get_template(template_name)
     header = f"{target['comment']} target: {target['vendor']} {version}\n"
-    return header + tmpl.render(**_context(node, version)).rstrip() + "\n"
+    return header + tmpl.render(**_context(node, version, vendor)).rstrip() + "\n"
 
 
 def config_diff(old: str, new: str, name: str = "config") -> str:

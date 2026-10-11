@@ -43,7 +43,7 @@ interface {{ if.name }}
 {% if if.ip %}
  ipv4 address {{ if.ip[0] | ip_only }} {{ if.ip[0] | cidr_to_mask }}
 {% endif %}
-{% if not if.name.lower().startswith('loopback') %}
+{% if not if.loopback %}
  mtu {{ if.mtu + 14 }}
 {% endif %}
  no shutdown

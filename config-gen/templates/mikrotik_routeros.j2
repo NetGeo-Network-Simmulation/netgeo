@@ -7,7 +7,9 @@
     page says it is no longer derived from router-id. No pre-7.20 branch.
     NOTE: RouterOS has no native IS-IS daemon, so `isis` intent is intentionally
     not rendered here (vendor capability gap, not a template omission — see
-    config-gen/README.md §3). -#}
+    config-gen/README.md §3).
+    Names arrive already native (app/services/ifnames.py): etherN, and loopbacks as an
+    empty bridge (RouterOS has no loopback type), created before they get an address. -#}
 {%- macro area_name(net) -%}
 {{ net.area_name or ('backbone' if (net.area | area_id) == '0.0.0.0' else 'area' ~ (net.area | string | replace('.', '_'))) }}
 {%- endmacro -%}
@@ -21,6 +23,9 @@
 /interface vlan add name=vlan{{ vlan.id }} vlan-id={{ vlan.id }} interface=bridge comment="{{ vlan.name | default('VLAN' ~ vlan.id) }}"
 {% endfor %}
 {% for if in interfaces %}
+{% if if.loopback %}
+/interface bridge add name={{ if.name }} comment=loopback
+{% endif %}
 {% if if.ip %}
 /ip address add address={{ if.ip[0] }} interface={{ if.name }}
 {% endif %}

@@ -21,6 +21,7 @@ import yaml
 
 from app.models import Interface, Node
 from app.services import configgen
+from app.services.ifnames import native_name, pack_port_names
 
 _GOLDEN = Path(__file__).parent / "golden"
 _EXAMPLES = configgen._CONFIGGEN_DIR / "forgeos" / "examples"
@@ -201,22 +202,22 @@ def test_iosxe_rich_intent():
         " address-family ipv4\n  route-target import 65000:100",
     ):
         assert line in out
-    assert "interface GigabitEthernet0/1\n vrf forwarding CUST-A\n no ip address" in out
+    assert "interface GigabitEthernet0/0/1\n vrf forwarding CUST-A\n no ip address" in out
 
 
 def test_iosxr_rich_intent():
     out = configgen.render(_rich_cisco_node("iosxr"), "iosxr")
     for line in (
-        "router ospf 1\n router-id 10.255.255.1\n area 0\n  interface Loopback0\n  !\n  interface GigabitEthernet0/0",
+        "router ospf 1\n router-id 10.255.255.1\n area 0\n  interface Loopback0\n  !\n  interface GigabitEthernet0/0/0/0",
         "  network 172.16.4.0/24",
         "router static\n address-family ipv4 unicast\n  192.168.100.0/24 10.0.20.2",
         "vrf CUST-A\n address-family ipv4 unicast\n  import route-target\n   65000:100",
         " vrf CUST-A\n  rd 65000:100",
-        "interface GigabitEthernet0/1\n vrf CUST-A\n",
+        "interface GigabitEthernet0/0/0/1\n vrf CUST-A\n",
         "  remote-as 65001\n  address-family ipv4 unicast\n   route-policy PASS in",
         "route-policy PASS\n  pass\nend-policy",
         " is-type level-2-only",
-        "router hsrp\n interface GigabitEthernet0/0\n  address-family ipv4\n   hsrp 1\n    address 10.0.12.254",
+        "router hsrp\n interface GigabitEthernet0/0/0/0\n  address-family ipv4\n   hsrp 1\n    address 10.0.12.254",
     ):
         assert line in out
     assert "route-policy PASS" not in configgen.render(_node(*_PE), "iosxr")  # iBGP only: none needed
@@ -230,8 +231,8 @@ def test_nxos_rich_intent():
         "    network 172.16.4.0/24",
         "ip route 192.168.100.0/24 10.0.20.2",
         "vrf context CUST-A\n  rd 65000:100\n  address-family ipv4 unicast\n    route-target import 65000:100",
-        "interface GigabitEthernet0/1\n  vrf member CUST-A\n",
-        "interface GigabitEthernet0/0\n  ip router isis 1",
+        "interface Ethernet1/2\n  no switchport\n  vrf member CUST-A\n",
+        "interface Ethernet1/1\n  ip router isis 1",
         "  hsrp 1\n    ip 10.0.12.254",
     ):
         assert line in out
@@ -263,7 +264,7 @@ def test_routeros_rich_intent():
         ("/interface bridge add name=bridge vlan-filtering=yes\n"
         "/interface bridge vlan add bridge=bridge vlan-ids=10 tagged=bridge\n"
         '/interface vlan add name=vlan10 vlan-id=10 interface=bridge comment="WEB"'),
-        "/ip vrf add name=CUST-A interfaces=GigabitEthernet0/1",
+        "/ip vrf add name=CUST-A interfaces=ether2",
         # OSPF multi-area: one /area per distinct area, one interface-template per network
         ("/routing ospf instance add name=default version=2 router-id=10.255.255.1\n"
         "/routing ospf area add name=backbone area-id=0.0.0.0 instance=default\n"
@@ -338,12 +339,12 @@ def test_vrp_rich_intent():
         " ipv4-family unicast\n  peer 10.255.255.2 enable",
         ("ip vpn-instance CUST-A\n ipv4-family\n  route-distinguisher 65000:100\n"
         "  vpn-target 65000:100 import-extcommunity\n  vpn-target 65000:100 export-extcommunity"),
-        "interface GigabitEthernet0/1\n ip binding vpn-instance CUST-A\n undo ip address",
+        "interface GigabitEthernet0/0/1\n ip binding vpn-instance CUST-A\n undo ip address",
         "ip route-static 192.168.100.0 255.255.255.0 10.0.20.2",
         "ip route-static vpn-instance CUST-A 172.20.0.0 255.255.0.0 10.0.20.2",
     ):
         assert line in out, line
-    assert out.index("ip vpn-instance CUST-A") < out.index("interface Loopback0")  # instance before binding
+    assert out.index("ip vpn-instance CUST-A") < out.index("interface LoopBack0")  # instance before binding
     assert not re.search(r"^\s*network \d+\.\d+\.\d+\.\d+/\d+|^ip route-static \S+/\d+", out, re.MULTILINE)
 
 
@@ -355,7 +356,7 @@ def test_junos_rich_intent():
         "set routing-options router-id 10.255.255.1",
         "set routing-options autonomous-system 65000",
         "set protocols ospf area 0.0.0.0 interface lo0.0 passive",
-        "set protocols ospf area 0.0.0.0 interface GigabitEthernet0/0.0",
+        "set protocols ospf area 0.0.0.0 interface ge-0/0/0.0",
         "set protocols bgp group IBGP type internal",
         "set protocols bgp group IBGP local-address 10.255.255.1",
         "set protocols bgp group IBGP neighbor 10.255.255.2",
@@ -366,11 +367,11 @@ def test_junos_rich_intent():
         "set policy-options policy-statement NETGEO-NETWORKS term 1 from route-filter 172.16.4.0/24 exact",
         "set routing-instances CUST-A instance-type vrf",
         "set routing-instances CUST-A route-distinguisher 65000:100",
-        "set routing-instances CUST-A interface GigabitEthernet0/1.0",
+        "set routing-instances CUST-A interface ge-0/0/1.0",
         "set routing-instances CUST-A vrf-target target:65000:100",
         "set routing-instances CUST-A routing-options static route 172.20.0.0/16 next-hop 10.0.20.2",
         "set routing-options static route 192.168.100.0/24 next-hop 10.0.20.2",
-        "set interfaces GigabitEthernet0/0 unit 0 family inet address 10.0.12.1/30 vrrp-group 1 virtual-address 10.0.12.254",
+        "set interfaces ge-0/0/0 unit 0 family inet address 10.0.12.1/30 vrrp-group 1 virtual-address 10.0.12.254",
     ):
         assert line in out.splitlines(), line
     for gone in ("vrf-import 65000", "vrf-export 65000", "protocols ospf router-id", "bgp group ext ", "interface all", "0.0.0.0/24"):
@@ -440,7 +441,8 @@ def test_sros_rich_intent():
     for line in (
         '/configure router "Base" router-id 10.255.255.1',
         '/configure router "Base" interface "system" ipv4 primary address 10.255.255.1 prefix-length 32',
-        '/configure router "Base" interface "GigabitEthernet0/0" ipv4 primary address 10.0.12.1 prefix-length 30',
+        '/configure router "Base" interface "1/1/1" ipv4 primary address 10.0.12.1 prefix-length 30',
+        '/configure router "Base" interface "1/1/1" port 1/1/1',
         '/configure router "Base" ospf 0 admin-state enable',
         '/configure router "Base" ospf 0 area 0.0.0.0 interface "system"',
         '/configure router "Base" autonomous-system 65000',
@@ -461,7 +463,7 @@ def test_sros_rich_intent():
     assert not re.search(r'^/configure router (?!"Base")', out, re.MULTILINE)  # MD-CLI needs router "Base"
     for gone in ("no shutdown", "vrf-import policy", "vprn CUST-A", "ospf 0 router-id"):
         assert gone not in out, gone
-    assert "# no port binding" in out  # intent carries no port id: asked for, not invented
+    assert "# no port binding" not in out  # the port id now comes from the naming map
 
 
 def test_vyos_rich_intent():
@@ -481,7 +483,7 @@ def test_vyos_rich_intent():
         "set vrf name CUST-A protocols bgp address-family ipv4-unicast import vpn",
         "set vrf name CUST-A protocols bgp address-family ipv4-unicast export vpn",
         "set vrf name CUST-A protocols static route 172.20.0.0/16 next-hop '10.0.20.2'",
-        "set interfaces ethernet GigabitEthernet0/1 vrf 'CUST-A'",
+        "set interfaces ethernet eth1 vrf 'CUST-A'",
         "set protocols static route 192.168.100.0/24 next-hop '10.0.20.2'",
     ):
         assert line in lines, line
@@ -531,3 +533,133 @@ def test_frr_vrf_and_ebgp_syntax():
         assert line in out.splitlines(), line
     assert "route-target" not in out
     assert "ebgp-requires-policy" not in configgen.render(_node(*_PE), "frr")  # iBGP only
+
+
+# --- Interface naming (Slice 1.6): intent carries Cisco names, the target NOS gets native ones ---
+@pytest.mark.parametrize(("name", "nos", "speed", "want"), [
+    # ports: GigabitEthernet0/1 is ordinal 1; 1-based dialects add one
+    ("GigabitEthernet0/1", "ios", 1000, "GigabitEthernet0/0/1"),  # 2-component is classic IOS, not XE
+    ("GigabitEthernet0/0/1", "ios", 1000, "GigabitEthernet0/0/1"),  # already native: untouched
+    ("GigabitEthernet0/1", "iosxr", 1000, "GigabitEthernet0/0/0/1"),
+    ("GigabitEthernet0/1", "nxos", 1000, "Ethernet1/2"),
+    ("GigabitEthernet0/1", "junos", 1000, "ge-0/0/1"),
+    ("GigabitEthernet0/1", "eos", 1000, "Ethernet2"),
+    ("GigabitEthernet0/1", "routeros", 1000, "ether2"),
+    ("GigabitEthernet0/1", "vrp", 1000, "GigabitEthernet0/0/1"),
+    ("GigabitEthernet0/1", "sros", 1000, "1/1/2"),
+    ("GigabitEthernet0/1", "vyos", 1000, "eth1"),
+    ("GigabitEthernet0/1", "frr", 1000, "eth1"),
+    ("GigabitEthernet0/1", "bird", 1000, "eth1"),
+    ("GigabitEthernet0/1", "forgeos", 1000, "GigabitEthernet0/1"),  # intent echo keeps names
+    # speed tiers
+    ("eth0", "ios", 10000, "TenGigabitEthernet0/0/0"),
+    ("eth0", "ios", 25000, "TwentyFiveGigE0/0/0"),
+    ("eth0", "ios", 100000, "HundredGigE0/0/0"),
+    ("eth3", "iosxr", 10000, "TenGigE0/0/0/3"),
+    ("eth3", "junos", 10000, "xe-0/0/3"),
+    ("eth3", "junos", 100000, "et-0/0/3"),
+    ("eth3", "vrp", 10000, "10GE0/0/3"),
+    ("eth0", "sros", 100000, "1/1/c1/1"),
+    ("eth0", "sros", 10000, "1/1/1"),
+    # other dialects' names read back to an ordinal
+    ("ge-0/0/4", "ios", 1000, "GigabitEthernet0/0/4"),
+    ("Ethernet1/5", "junos", 1000, "ge-0/0/4"),  # NX-OS is 1-based
+    ("ether3", "eos", 1000, "Ethernet3"),
+    ("1/1/c2/1", "vyos", 1000, "eth1"),
+    ("Ethernet3", "nxos", 1000, "Ethernet1/3"),  # EOS Ethernet3 is not an NX-OS name
+    # loopbacks
+    ("Loopback0", "ios", 1000, "Loopback0"),
+    ("Loopback0", "nxos", 1000, "loopback0"),
+    ("Loopback0", "junos", 1000, "lo0"),
+    ("Loopback2", "junos", 1000, "lo0.2"),
+    ("Loopback0", "vrp", 1000, "LoopBack0"),
+    ("Loopback0", "routeros", 1000, "lobridge"),
+    ("Loopback0", "sros", 1000, "system"),
+    ("Loopback2", "sros", 1000, "lo2"),
+    ("Loopback0", "vyos", 1000, "lo"),
+    ("Loopback2", "vyos", 1000, "dum2"),
+    ("Loopback0", "frr", 1000, "lo"),
+    ("lo0", "ios", 1000, "Loopback0"),
+    # not a physical port: passes through
+    ("Vlan10", "junos", 1000, "Vlan10"),
+    ("mgmt0", "vyos", 1000, "mgmt0"),
+])
+def test_native_name_table(name, nos, speed, want):
+    assert native_name(name, nos, speed) == want
+
+
+def test_native_names_are_idempotent():
+    for nos in ("ios", "iosxr", "nxos", "junos", "eos", "routeros", "vrp", "sros", "vyos", "frr", "bird"):
+        for src in ("GigabitEthernet0/0", "eth5", "Loopback0", "Loopback3"):
+            once = native_name(src, nos, 10000)
+            assert native_name(once, nos, 10000) == once, (nos, src, once)
+
+
+@pytest.mark.parametrize("vendor", ["junos", "vyos", "sros", "routeros", "eos", "frr", "bird"])
+def test_no_cisco_names_leak_into_other_vendors(vendor: str):
+    example, case = CASES[vendor]
+    for node in (_node(example, case), _rich_node(vendor)):
+        out = configgen.render(node, vendor)
+        assert "GigabitEthernet" not in out, vendor
+        assert vendor == "eos" or "Loopback" not in out, vendor  # EOS spells it Loopback0 too
+
+
+@pytest.mark.parametrize("vendor", ["iosxr", "vrp", "nxos"])
+def test_cisco_style_names_are_rebuilt_for_the_family(vendor: str):
+    out = configgen.render(_rich_node(vendor), vendor)
+    assert not re.search(r"GigabitEthernet0/[01]$", out, re.MULTILINE), vendor  # not the 2-component form
+    assert "interface Loopback0" not in out or vendor == "iosxr"
+
+
+def test_sros_binds_a_real_port_for_every_physical_interface():
+    out = configgen.render(_rich_node("sros"), "sros")
+    assert '/configure router "Base" interface "1/1/1" port 1/1/1' in out
+    assert '/configure router "Base" interface "1/1/2" port 1/1/2' in out
+    assert "port <port-id>" not in out and 'interface "system" port' not in out
+
+
+def test_routeros_loopback_is_an_empty_bridge_created_before_its_address():
+    lines = configgen.render(_node(*_PE), "routeros").splitlines()
+    assert lines.index("/interface bridge add name=lobridge comment=loopback") < lines.index(
+        "/ip address add address=10.255.255.1/32 interface=lobridge")
+
+
+def test_intent_references_follow_the_rename():
+    assert "set protocols isis interface ge-0/0/0.0 level 2 metric 10" in configgen.render(
+        _rich_node("junos"), "junos").splitlines()
+    n = _rich_node("vyos")
+    lines = configgen.render(n, "vyos").splitlines()
+    assert "set interfaces ethernet eth0 ip router isis" in lines
+    assert "set high-availability vrrp group VRRP-1 interface 'eth0'" in lines
+    assert n.intent["fhrp"]["interface"] == "GigabitEthernet0/0"  # the node's intent is not mutated
+
+
+def test_pack_port_names_use_pack_numbering():
+    asr = [{"pattern": "TenGigE0/0/0/{n}", "count": 2, "speed_mbps": 10000},
+           {"pattern": "HundredGigE0/1/0/{n}", "count": 2, "speed_mbps": 100000}]
+    assert pack_port_names(asr, "iosxr") == [
+        ("TenGigE0/0/0/0", 10000), ("TenGigE0/0/0/1", 10000),
+        ("HundredGigE0/1/0/0", 100000), ("HundredGigE0/1/0/1", 100000)]
+    ros = [{"pattern": "ether{n}", "count": 2, "speed_mbps": 1000}, {"pattern": "console0", "count": 1}]
+    assert pack_port_names(ros, "routeros") == [("ether1", 1000), ("ether2", 1000)]  # base 1, console skipped
+    assert pack_port_names(asr, "junos") == []  # not native for that NOS
+
+
+def test_pack_port_naming_beats_the_template(monkeypatch):
+    ports = pack_port_names([{"pattern": "TenGigE0/0/0/{n}", "count": 4, "speed_mbps": 10000}], "iosxr")
+    monkeypatch.setattr(configgen, "_pack_ports", lambda dtid, vendor: ports if dtid == "routers:cisco-asr9006-core" else [])
+    node = _node(*_PE)
+    node.nos = "iosxr"
+    assert "interface GigabitEthernet0/0/0/0" in configgen.render(node, "iosxr")  # no pack: template
+    node.device_type_id = "routers:cisco-asr9006-core"
+    out = configgen.render(node, "iosxr")
+    assert "interface TenGigE0/0/0/0\n" in out and "interface TenGigE0/0/0/1\n" in out
+    assert "GigabitEthernet0/0/0" not in out
+
+
+def test_real_pack_device_supplies_ports_for_its_own_nos():
+    node = _node(*_PE)
+    node.device_type_id = "routers:juniper-mx204-edge"
+    assert "set interfaces et-0/0/0 unit 0 family inet address 10.0.12.1/30" in configgen.render(node, "junos")
+    # a NOS the device does not run falls back to the template table
+    assert "set interfaces ethernet eth0 address '10.0.12.1/30'" in configgen.render(node, "vyos")
