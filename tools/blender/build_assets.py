@@ -1518,6 +1518,84 @@ def build_gigabyte_r263_s30_aah2():
         render_device_preview('gigabyte-r263-rear-ports.png', 0.88, 0.55)
 
 
+def build_refresh_server(name, filename, dimensions, source, accent):
+    """Build a 24-bay 2U successor without vendor artwork or unsourced detail.
+
+    Exact bay pitch, control offsets and rear zoning are proportional cues.
+    """
+    clear_scene()
+    w, d, h = dimensions
+    f0, r0 = -d / 2, d / 2
+    steel, panel = (0.39, 0.41, 0.42), (0.045, 0.050, 0.055)
+    carrier, shadow = (0.13, 0.14, 0.15), (0.003, 0.004, 0.005)
+
+    painted_box(f'{name}-shell', (w, d - 0.006, h), (0, 0, 0),
+                f'{name}-steel', steel, 0.52)
+    painted_box(f'{name}-front-panel', (w, 0.002, h), (0, f0 + 0.002, 0),
+                f'{name}-panel', panel, 0.22)
+    painted_box(f'{name}-rear-panel', (w, 0.002, h), (0, r0 - 0.002, 0),
+                f'{name}-panel', panel, 0.22)
+    ear_w = (0.4826 - w) / 2
+    for sign, side in ((-1, 'left'), (1, 'right')):
+        painted_box(f'{name}-{side}-ear', (ear_w, 0.003, h),
+                    (sign * (w / 2 + ear_w / 2), f0 + 0.0015, 0),
+                    f'{name}-panel', panel, 0.22)
+
+    drive_left, drive_right = -w / 2 + 0.010, w / 2 - 0.055
+    pitch_x = (drive_right - drive_left) / 8
+    for col in range(8):
+        for row, z in enumerate((0.027, 0, -0.027)):
+            bay = col * 3 + row
+            x = drive_left + (col + 0.5) * pitch_x
+            painted_box(f'{name}-bay-{bay}', (pitch_x * 0.86, 0.0012, 0.021),
+                        (x, f0 + 0.0009, z), f'{name}-carrier', carrier, 0.28)
+            painted_box(f'{name}-bay-{bay}-handle', (pitch_x * 0.62, 0.0006, 0.003),
+                        (x, f0 + 0.0003, z - 0.006), f'{name}-accent', accent, 0.30)
+    for index, z in enumerate((0.025, 0.010, -0.005)):
+        painted_box(f'{name}-control-{index}', (0.003, 0.0006, 0.003),
+                    (w / 2 - 0.027, f0 + 0.0003, z), f'{name}-accent', accent)
+    for index, z in enumerate((-0.020, -0.034)):
+        painted_box(f'{name}-front-usb-{index}', (0.012, 0.0010, 0.006),
+                    (w / 2 - 0.027, f0 + 0.0009, z), f'{name}-shadow', shadow)
+
+    for index, x in enumerate((-w / 2 + 0.042, -w / 2 + 0.098), 1):
+        painted_box(f'{name}-psu-{index}', (0.050, 0.0025, 0.072),
+                    (x, r0 - 0.00175, 0), f'{name}-psu', (0.18, 0.19, 0.20), 0.42)
+        painted_box(f'{name}-psu-{index}-inlet', (0.023, 0.0006, 0.018),
+                    (x, r0 - 0.0003, -0.018), f'{name}-shadow', shadow)
+    for col, x in enumerate((-0.025, 0.055, 0.135, 0.195)):
+        for row, z in enumerate((0.024, 0, -0.024)):
+            painted_box(f'{name}-slot-{col}-{row}', (0.065, 0.0020, 0.015),
+                        (x, r0 - 0.001, z), f'{name}-carrier', carrier, 0.30)
+    painted_box(f'{name}-mgmt', (0.013, 0.0010, 0.010),
+                (-0.155, r0 - 0.0009, 0.025), f'{name}-accent', accent, 0.30)
+
+    compact_scene_by_material(name)
+    export_visual_glb(filename)
+    if '--preview-sku-refresh2' in sys.argv:
+        render_device_preview(f'sku-refresh2-{name}.png', -2.5, 0.55)
+    print('source', source)
+
+
+def build_sku_refresh2_assets():
+    build_refresh_server(
+        'inspur-nf5280g7', 'brands/inspur/nf5280g7.glb',
+        (0.435, 0.800, 0.087), 'https://en.ieisystem.com/product/server/11232.html',
+        (0.10, 0.38, 0.72),
+    )
+    build_refresh_server(
+        'qct-d55q-2u', 'brands/qct/d55q-2u.glb',
+        (0.447, 0.780, 0.0875),
+        'https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U',
+        (0.10, 0.55, 0.38),
+    )
+    build_refresh_server(
+        'wiwynn-sv328r', 'brands/wiwynn/sv328r.glb',
+        (0.438, 0.7702, 0.087), 'https://www.wiwynn.com/products/19-inch/sv328r',
+        (0.16, 0.43, 0.70),
+    )
+
+
 def build_ruijie_rg_nbr6215_e():
     """Ruijie Reyee RG-NBR6215-E 1U security router from primary guides.
 
@@ -2029,6 +2107,10 @@ if __name__ == '__main__':
         build_sku_refresh_assets()
         print('done')
         raise SystemExit(0)
+    if '--only-sku-refresh2' in sys.argv:
+        build_sku_refresh2_assets()
+        print('done')
+        raise SystemExit(0)
     build_rj45()
     build_lc()
     build_sfp_lc()
@@ -2059,6 +2141,7 @@ if __name__ == '__main__':
     build_sku_refresh_assets()
     build_supermicro_sys_111c_nr()
     build_gigabyte_r263_s30_aah2()
+    build_sku_refresh2_assets()
     build_ruijie_rg_nbr6215_e()
     build_baicells_neutrino430()
     build_passive_assets()

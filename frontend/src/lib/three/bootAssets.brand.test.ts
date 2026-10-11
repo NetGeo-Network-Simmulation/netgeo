@@ -159,6 +159,21 @@ describe('optional device brand assets', () => {
     list.mockRestore();
     invalidatePackAssetRegistry();
   });
+  it.each([
+    ['inspur-nf5280g7', 'chassis-inspur-nf5280g7'],
+    ['qct-quantagrid-d55q-2u', 'chassis-qct-d55q-2u'],
+    ['wiwynn-sv328r', 'chassis-wiwynn-sv328r'],
+  ] as const)('resolves refreshed server %s from the enabled servers pack', async (slug, family) => {
+    const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/servers/manifest.json'), 'utf8'));
+    const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
+    invalidatePackAssetRegistry();
+    await loadBrandAssets([family], nodeFetch);
+    expect(chassisFamilyForDeviceSlug(slug)).toBe(family);
+    expect(fetched).toContain(manifest.assets[family].body);
+    expect(getVisualChassis(family)).toBeDefined();
+    list.mockRestore();
+    invalidatePackAssetRegistry();
+  });
   it('resolves the Ruijie RG-NBR6215-E GLB from the enabled routers pack on demand', async () => {
     const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/routers/manifest.json'), 'utf8'));
     const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
