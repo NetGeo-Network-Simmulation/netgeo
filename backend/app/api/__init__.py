@@ -19,6 +19,7 @@ from app.api import (
     configs,
     device_types,
     education,
+    emulation_images,
     fiber,
     lab,
     links,
@@ -68,3 +69,4 @@ api_router.include_router(lab.router, dependencies=_require_auth)
 api_router.include_router(education.router, dependencies=_require_auth)   # NG-EDU-01/02
 api_router.include_router(maps.router, dependencies=_require_auth)   # OFFLINE-MAP-1
 api_router.include_router(admin.router, dependencies=_require_auth)   # N-7
+api_router.include_router(emulation_images.router, dependencies=_require_auth)   # BYOI

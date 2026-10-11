@@ -29,7 +29,12 @@ from engine.emulation.adaptor import (
     EmulationStatus,
 )
 from engine.emulation.ip_alloc import link_subnet
-from engine.emulation.kinds import FRR_CAPTURE_IMAGE, KINDS, ROUTING_KINDS
+from engine.emulation.kinds import (  # noqa: F401 (BIRD_SOCKET re-export)
+    BIRD_SOCKET,
+    FRR_CAPTURE_IMAGE,
+    KINDS,
+    routing_kinds,
+)
 from engine.emulation.pty_exec import PtyExec, unix_connector
 from engine.model import InterfaceModel, LinkModel
 from engine.netstack.device import Device
@@ -38,8 +43,24 @@ SOCKET_PATH = f"/run/user/{os.getuid()}/podman/podman.sock" if hasattr(os, "getu
 CONTAINER_PREFIX = "netgeo-"
 LINK_NETWORK_PREFIX = "netgeo-link-"
 BIRD_CONF = "/etc/bird.conf"
-BIRD_SOCKET = "/run/bird.ctl"  # explicit in the entrypoint, so birdc never guesses
 logger = logging.getLogger(__name__)
+
+
+# Push strategies by name (KindSpec.push_strategy): fn(adaptor, node_id, container, config) -> result.
+PUSH_STRATEGIES: dict[str, Callable] = {}
+
+
+# A VyOS config line is run as shell text: plain set/delete words only, no control chars or
+# shell metacharacters (single quotes allowed, balanced; the template quotes values with them).
+_VYOS_LINE = r"(set|delete) [^\x00-\x1f$`;&|<>\\(){}\"!]*"
+
+
+def push_strategy(name: str) -> Callable:
+    def register(fn: Callable) -> Callable:
+        PUSH_STRATEGIES[name] = fn
+        return fn
+
+    return register
 
 
 def socket_reachable(path: str = SOCKET_PATH) -> bool:
@@ -83,7 +104,7 @@ class LocalImageMissing(RuntimeError):
     def __init__(self, kind: str, image: str) -> None:
         super().__init__(
             f"kind {kind!r} unsupported in this environment: local image {image!r} is not built. "
-            f"Build it from packaging/nos/{kind}/Containerfile (see its README); "
+            f"Build it as described in packaging/nos/{kind}/README.md; "
             "NetGeo never pulls it."
         )
 
@@ -94,8 +115,9 @@ class ImageNotLocal(RuntimeError):
     def __init__(self, kind: str, image: str) -> None:
         super().__init__(
             f"kind {kind!r} needs image {image!r}, which is not present locally. "
-            f"NetGeo never pulls EULA-gated images — download it yourself per the "
-            f"vendor's license (see docs/byoi/{kind}.md), then `podman pull {image}`."
+            "NetGeo never pulls EULA-gated images: obtain it yourself under the vendor's license, "
+            "load it into podman, then register it and acknowledge the EULA "
+            f"(POST /api/emulation/images; see packaging/nos/{kind}/README.md)."
         )
 
 
@@ -103,7 +125,7 @@ def _parse_busybox_ping(output: str, sent: int) -> dict:
     """Parse Alpine/busybox ``ping -c`` output (the FRR image's shell) into
     the shape ``PingReport.as_dict()`` uses for sim-mode pings."""
     rtts = [round(float(m), 3) for m in re.findall(r"time=([\d.]+)\s*ms", output)]
-    m = re.search(r"(\d+) packets transmitted, (\d+) packets received", output)
+    m = re.search(r"(\d+) packets transmitted, (\d+)(?: packets)? received", output)  # busybox / iputils
     received = int(m.group(2)) if m else len(rtts)
     return {
         "sent": sent,
@@ -171,8 +193,11 @@ class PodmanAdaptor(EmulationAdaptor):
         lease_guard: Callable[[], bool] | None = None,
         max_nodes_per_project: int = DEFAULT_MAX_NODES_PER_PROJECT,
         ram_budget_mb: int = DEFAULT_RAM_BUDGET_MB,
+        image_overrides: dict[str, str] | None = None,
     ) -> None:
         self._client = None  # lazy: only import/connect podman on first use
+        # kind -> user-registered image ID, for EULA kinds (BYOI); see app.services.byoi.
+        self._image_overrides = image_overrides or {}
         self._max_nodes = max_nodes_per_project
         self._ram_budget_mb = ram_budget_mb
         self._lease_guard = lease_guard
@@ -230,17 +255,25 @@ class PodmanAdaptor(EmulationAdaptor):
 
         client = self._get_client()
         self._check_quota(client, spec.mem_limit_mb)
-        image = FRR_CAPTURE_IMAGE if kind == "frr" and self.capture_enabled else spec.image
+        if spec.requires_ack:  # BYOI: only the user's own acknowledged image, by ID
+            image = self._image_overrides.get(kind)
+            if image is None:
+                raise RuntimeError(f"kind {kind!r} needs a user-registered image (BYOI)")
+        else:
+            image = spec.capture_image if spec.capture_image and self.capture_enabled else spec.image
         if not client.images.exists(image):
-            if image == FRR_CAPTURE_IMAGE:
+            if image == spec.capture_image:
                 raise RuntimeError("local FRR capture image disappeared before lab startup")
             if image.startswith("localhost/"):  # local-build-only kind: never pulled
                 raise LocalImageMissing(kind, image)
-            if not spec.bundlable:
-                raise ImageNotLocal(kind, spec.image)
+            if spec.requires_ack or not spec.bundlable:  # EULA images are never pulled, whatever bundlable says
+                raise ImageNotLocal(kind, image)
             client.images.pull(spec.image)
 
         name = f"{CONTAINER_PREFIX}{device.node_id}"
+        binds = {p: {"bind": p, "mode": "ro"} for p in spec.ro_binds}
+        extra = {k: v for k, v in (("devices", list(spec.devices)), ("sysctls", spec.sysctls),
+                                   ("privileged", spec.privileged), ("volumes", binds)) if v}
         container = client.containers.create(
             image,
             name=name,
@@ -252,6 +285,7 @@ class PodmanAdaptor(EmulationAdaptor):
             # bridge, not the rootless default (pasta) — pasta-mode containers
             # can't join the extra per-link networks wire_link() attaches (N-3).
             network_mode="bridge",
+            **extra,
         )
         container.start()
         container.reload()
@@ -305,7 +339,7 @@ class PodmanAdaptor(EmulationAdaptor):
         # Restart resets daemon state, making the file a replacement instead
         # of vtysh -b's additive merge. Podman keeps container networks.
         container.restart()
-        for _ in range(20):
+        for _ in range(int(KINDS["frr"].boot_timeout_s / 0.5)):
             code, daemons = cls._exec(container, ["vtysh", "-c", "show daemons"])
             if code == 0 and {"mgmtd", "zebra", "staticd"}.issubset(daemons.split()):
                 return
@@ -321,13 +355,18 @@ class PodmanAdaptor(EmulationAdaptor):
         return await asyncio.to_thread(self._push_config, node_id, config, fmt)
 
     def _push_config(self, node_id: str, config: str, fmt: str = "cli") -> dict:
-        if fmt != "cli":
+        if fmt not in {KINDS[k].config_format for k in routing_kinds()}:
             raise ValueError("only CLI configuration text is supported")
         if not config.strip() or "\x00" in config or len(config.encode()) > 1024 * 1024:
             raise ValueError("configuration must be nonempty UTF-8 text under 1 MiB")
-        container = self._owned_container(node_id, kind=ROUTING_KINDS)
-        if container.labels["netgeo.kind"] == "bird":
-            return self._push_bird(container, config)
+        container = self._owned_container(node_id, kind=routing_kinds())
+        spec = KINDS[container.labels["netgeo.kind"]]
+        if fmt != spec.config_format:
+            raise ValueError(f"only {spec.config_format.upper()} configuration text is supported")
+        return PUSH_STRATEGIES[spec.push_strategy](self, node_id, container, config)
+
+    @push_strategy("frr-vtysh")
+    def _push_frr(self, node_id: str, container, config: str) -> dict:
         before_code, before = self._exec(container, ["vtysh", "-c", "show running-config"])
         if before_code:
             raise RuntimeError("FRR running state unavailable before apply")
@@ -428,10 +467,12 @@ class PodmanAdaptor(EmulationAdaptor):
             if cleanup_failed and applied:
                 result["cleanup_verified"] = False
 
-    def _push_bird(self, container, config: str) -> dict:
+    @push_strategy("bird-birdc")
+    def _push_bird(self, node_id: str, container, config: str) -> dict:
         """Validate with ``bird -p`` before touching /etc/bird.conf, then reload with
         ``birdc configure``; a failed reload puts the previous file back."""
-        birdc = ["birdc", "-s", BIRD_SOCKET]
+        spec = KINDS["bird"]
+        birdc = list(spec.console_cmd)
         temporary = f".netgeo-{uuid.uuid4().hex}.conf"
         staged, saved = f"/etc/{temporary}", f"/etc/{temporary}.backup"
         moved = had_original = False
@@ -445,7 +486,7 @@ class PodmanAdaptor(EmulationAdaptor):
                     tar.addfile(info, io.BytesIO(payload))
                 if not container.put_archive("/etc", archive.getvalue()):
                     raise RuntimeError("BIRD configuration upload failed")
-            if self._exec(container, ["bird", "-p", "-c", staged])[0]:
+            if self._exec(container, [a.format(path=staged) for a in spec.validate_cmd])[0]:
                 raise RuntimeError("BIRD rejected configuration")
             had_original = self._exec(container, ["test", "-f", BIRD_CONF])[0] == 0
             if had_original and self._exec(container, ["cp", "-p", BIRD_CONF, saved])[0]:
@@ -468,17 +509,66 @@ class PodmanAdaptor(EmulationAdaptor):
         finally:
             self._exec(container, ["rm", "-f", staged, saved])
 
+    @staticmethod
+    def _vyos_script(config: str) -> str:
+        """vbash script that loads ``set``/``delete`` lines. The text runs as shell, so anything
+        but plain config lines is refused up front (no quoting rules to get wrong)."""
+        lines = [ln.strip() for ln in config.splitlines()]
+        lines = [ln for ln in lines if ln and not ln.startswith("#")]
+        for ln in lines:
+            if not re.fullmatch(_VYOS_LINE, ln) or ln.count("'") % 2:
+                raise ValueError("VyOS configuration accepts only plain set/delete lines")
+        if not lines:
+            raise ValueError("VyOS configuration has no set/delete lines")
+        # Failure paths follow docs.vyos.io/en/1.5/cli.html ("exit discard", commit, save).
+        # UNVERIFIED on a live VyOS: that a failed commit/save makes these `||` branches fire.
+        return "\n".join([
+            "#!/bin/vbash",
+            "source /opt/vyatta/etc/functions/script-template",
+            "configure", *lines,
+            "commit || { exit discard; exit 1; }",
+            "save || { exit; exit 1; }",
+            "exit", ""])
+
+    @push_strategy("vyos-vbash")
+    def _push_vyos(self, node_id: str, container, config: str) -> dict:
+        """Wait for systemd to finish booting, then run the vbash script under ``vyattacfg``
+        (the group the VyOS docs use for config scripts): configure, set..., commit, save."""
+        script = self._vyos_script(config)
+        for _ in range(int(KINDS["vyos"].boot_timeout_s / 0.5)):
+            code, state = self._exec(container, ["systemctl", "is-system-running"])
+            if state.strip() in ("running", "degraded"):  # degraded = booted with a failed unit
+                break
+            time.sleep(0.5)
+        else:
+            raise RuntimeError("VyOS did not finish booting")
+        name = f".netgeo-{uuid.uuid4().hex}.sh"
+        staged = f"/tmp/{name}"
+        try:
+            with io.BytesIO() as archive:
+                with tarfile.open(fileobj=archive, mode="w") as tar:
+                    payload = script.encode()
+                    info = tarfile.TarInfo(name)
+                    info.size = len(payload)
+                    info.mode = 0o700
+                    tar.addfile(info, io.BytesIO(payload))
+                if not container.put_archive("/tmp", archive.getvalue()):
+                    raise RuntimeError("VyOS configuration upload failed")
+            if self._exec(container, ["sg", "vyattacfg", "-c", f"/bin/vbash {staged}"])[0]:
+                raise RuntimeError("VyOS rejected configuration")
+            return {"applied": True, "saved": True}
+        finally:
+            self._exec(container, ["rm", "-f", staged])
+
     async def command(self, node_id: str, command: str) -> str:
         return await asyncio.to_thread(self._command, node_id, command)
 
     def _command(self, node_id: str, command: str) -> str:
         if not command.strip() or len(command) > 4096 or any(c in command for c in "\r\n\x00"):
             raise ValueError("one nonempty console command per request is required")
-        container = self._owned_container(node_id, kind=ROUTING_KINDS)
+        container = self._owned_container(node_id, kind=routing_kinds())
         kind = container.labels["netgeo.kind"]
-        # birdc joins its arguments back into one command line.
-        argv = ["birdc", "-s", BIRD_SOCKET, *command.split()] if kind == "bird" else ["vtysh", "-c", command]
-        code, output = self._exec(container, argv)
+        code, output = self._exec(container, KINDS[kind].oneshot_argv(command))
         if code:
             raise RuntimeError(f"{kind.upper()} console command failed")
         return output
@@ -486,8 +576,9 @@ class PodmanAdaptor(EmulationAdaptor):
     async def open_pty(self, node_id: str, cols: int = 80, rows: int = 24) -> PtyExec:
         """Interactive ``vtysh`` (``birdc`` for bird) on a real PTY, behind the same lease/ownership checks."""
         def open_() -> PtyExec:
-            container = self._owned_container(node_id, kind=ROUTING_KINDS)
-            shell = ["birdc", "-s", BIRD_SOCKET] if container.labels["netgeo.kind"] == "bird" else ["vtysh"]
+            container = self._owned_container(node_id, kind=routing_kinds())
+            spec = KINDS[container.labels["netgeo.kind"]]
+            shell = list(spec.pty_cmd or spec.console_cmd)
             return PtyExec.open(container.id, shell, cols, rows, unix_connector(SOCKET_PATH))
 
         return await asyncio.to_thread(open_)
@@ -519,14 +610,14 @@ class PodmanAdaptor(EmulationAdaptor):
     def _add_segment_address(self, node_id: str, link_address: str, cidr: str) -> None:
         # Added beside the link /29 (podman needs that subnet per link network, and
         # capture_interface finds the interface by it); the /29 stays, unused.
-        container = self._owned_container(node_id, kind=ROUTING_KINDS)
+        container = self._owned_container(node_id, kind=routing_kinds())
         interface = self._interface_by_address(container, link_address)
         if self._exec(container, ["ip", "addr", "add", cidr, "dev", interface])[0]:
             raise RuntimeError("OVS segment address setup failed")
 
     def _ovs_add_port(self, node_id: str, address: str) -> None:
         container = self._owned_container(node_id, kind="ovs")
-        for _ in range(20):  # ovsdb-server/ovs-vswitchd come up a moment after start
+        for _ in range(int(KINDS["ovs"].boot_timeout_s / 0.5)):  # ovsdb-server/ovs-vswitchd come up a moment after start
             if self._exec(container, ["ovs-vsctl", "--timeout=2", "br-exists", "br0"])[0] == 0:
                 break
             time.sleep(0.5)
@@ -609,7 +700,7 @@ class PodmanAdaptor(EmulationAdaptor):
     async def link_address(self, node_id: str, link_id: str) -> str:
         """Read the address Podman actually assigned to this link endpoint."""
         def read() -> str:
-            container = self._owned_container(node_id, kind=ROUTING_KINDS)
+            container = self._owned_container(node_id, kind=routing_kinds())
             container.reload()
             network = ((container.attrs.get("NetworkSettings") or {}).get("Networks") or {}).get(
                 f"{LINK_NETWORK_PREFIX}{link_id}", {}

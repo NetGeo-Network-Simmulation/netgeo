@@ -21,6 +21,7 @@ from app.core.config import get_settings
 from app.core.security import decode_access_token
 from app.exceptions.base import NotFound as ApiNotFound
 from app.exceptions.base import Unauthorized
+from app.services.byoi import acting_user
 from app.store import MemoryRepository, get_repo
 from app.store import NotFound as StoreNotFound
 
@@ -62,6 +63,7 @@ async def get_current_user(
     except ValueError as exc:
         logger.debug("JWT validation failed: %s", exc)
         raise Unauthorized(str(exc)) from exc
+    acting_user.set(claims.get("sub"))  # read by the BYOI gate in EmulLabManager
     return claims
 
 
@@ -76,4 +78,6 @@ async def get_current_user_ws(token: str) -> dict:
     WebSocket with code 4401 BEFORE calling ``ws.accept()``.
     """
     settings = get_settings()
-    return decode_access_token(token, settings.SECRET_KEY)
+    claims = decode_access_token(token, settings.SECRET_KEY)
+    acting_user.set(claims.get("sub"))
+    return claims

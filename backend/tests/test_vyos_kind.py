@@ -1,0 +1,195 @@
+"""The ``vyos`` kind: local-only registry entry, run flags, config push and the no-pull rule.
+
+No podman and no VyOS image on the authoring host: every container below is a recording
+fake, so these tests prove NetGeo's own logic only. Whether a real VyOS boots, accepts the
+script and saves it is UNVERIFIED (see packaging/nos/vyos/README.md).
+"""
+from __future__ import annotations
+
+import io
+import tarfile
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from app.models import Nos
+from engine.emulation import podman_adaptor
+from engine.emulation.kinds import KINDS, VYOS_OPMODE, is_routing
+from engine.emulation.podman_adaptor import (
+    PUSH_STRATEGIES,
+    LocalImageMissing,
+    PodmanAdaptor,
+    _parse_busybox_ping,
+)
+from engine.netstack.device import Device
+from tests.test_emul_quota import FakeClient, FakeContainer, adaptor_with
+
+PACKAGING = Path(__file__).resolve().parents[2] / "packaging" / "nos"
+SET_LINES = "set system host-name 'r1'\nset interfaces ethernet eth1 address '10.0.0.1/29'\n"
+
+
+def vyos_device():
+    return Device(name="v1", node_id="v1", nos="vyos", mode="emul")
+
+
+class VyosBox(FakeContainer):
+    """Scriptable container: `states` feeds `systemctl is-system-running`, `fail` is an argv prefix."""
+
+    def __init__(self, states=("running",), fail=None):
+        super().__init__("netgeo-v1", {"netgeo.managed": "true", "netgeo.project": "p",
+                                       "netgeo.lab": "l", "netgeo.kind": "vyos"})
+        self.states, self.fail = list(states), fail
+        self.execs: list[list[str]] = []
+        self.uploads: list[tuple[str, bytes]] = []
+
+    def put_archive(self, path, data):
+        self.uploads.append((path, data))
+        return True
+
+    def exec_run(self, argv, demux=False):
+        self.execs.append(list(argv))
+        if argv[0] == "systemctl":
+            return 1, ((self.states.pop(0) if len(self.states) > 1 else self.states[0]).encode(), None)
+        if self.fail and argv[:len(self.fail)] == self.fail:
+            return 1, (b"", b"boom")
+        return 0, (b"", None)
+
+
+def pushed(box, config=SET_LINES):
+    adaptor = adaptor_with(FakeClient([box]), lease_guard=lambda: True)
+    return adaptor._push_config("v1", config)
+
+
+# --- registry ------------------------------------------------------------------
+def test_vyos_is_a_valid_nos_and_routing_kind_built_locally_never_bundled():
+    spec = KINDS["vyos"]
+    assert Nos("vyos") is Nos.vyos and is_routing("vyos")
+    assert spec.image.startswith("localhost/netgeo/vyos:")  # produced by packaging/nos/vyos/build.sh
+    assert spec.license_class == "free" and not spec.bundlable and not spec.requires_ack
+    assert spec.push_strategy in PUSH_STRATEGIES and spec.boot_timeout_s >= 60
+    assert (spec.privileged, spec.ro_binds) == (True, ("/lib/modules",))  # as docs.vyos.io runs it
+
+
+def test_oneshot_keeps_user_words_as_arguments_never_shell_text():
+    argv = KINDS["vyos"].oneshot_argv("show interfaces; rm -rf /")
+    assert argv[:4] == list(VYOS_OPMODE) and argv[4:] == ["show", "interfaces;", "rm", "-rf", "/"]
+    assert "run \"$@\"" in VYOS_OPMODE[2] and "$" not in " ".join(argv[4:])
+    assert KINDS["vyos"].pty_cmd == ("su", "-", "vyos")
+
+
+def test_packaging_recipe_exists_and_names_the_kind_tag():
+    build = (PACKAGING / "vyos" / "build.sh").read_text(encoding="utf-8")
+    assert KINDS["vyos"].image in build
+    readme = (PACKAGING / "vyos" / "README.md").read_text(encoding="utf-8")
+    assert "LTS" in readme and "never downloads" in readme.replace("**", "")
+
+
+# --- spawn / no-pull -----------------------------------------------------------------
+async def test_spawn_vyos_passes_privileged_and_readonly_modules_bind():
+    created = {}
+
+    class Recording(FakeClient):
+        def create(self, image, name, labels, **kw):
+            created.update(image=image, **kw)
+            return super().create(image, name, labels)
+
+    await adaptor_with(Recording()).spawn(vyos_device())
+    assert created["image"] == KINDS["vyos"].image and created["privileged"] is True
+    assert created["volumes"] == {"/lib/modules": {"bind": "/lib/modules", "mode": "ro"}}
+    assert created["mem_limit"] == f"{KINDS['vyos'].mem_limit_mb}m"
+
+
+async def test_missing_local_vyos_image_is_refused_and_never_pulled():
+    client = FakeClient()
+    client.images = type("I", (), {
+        "exists": staticmethod(lambda _: False),
+        "pull": staticmethod(lambda _: pytest.fail("VyOS must never be pulled")),
+    })()
+    with pytest.raises(LocalImageMissing, match="unsupported.*packaging/nos/vyos"):
+        await adaptor_with(client).spawn(vyos_device())
+    assert not client.store  # refused before create
+
+
+# --- config script -----------------------------------------------------------------------
+def test_script_wraps_set_lines_in_configure_commit_save_and_drops_comments():
+    script = PodmanAdaptor._vyos_script("# Generated by NetGeo\n\n" + SET_LINES + "delete protocols static\n")
+    lines = script.splitlines()
+    assert lines[:3] == ["#!/bin/vbash", "source /opt/vyatta/etc/functions/script-template", "configure"]
+    assert lines[3:6] == ["set system host-name 'r1'", "set interfaces ethernet eth1 address '10.0.0.1/29'",
+                          "delete protocols static"]
+    assert lines[-3].startswith("commit") and lines[-2].startswith("save") and lines[-1] == "exit"
+    assert "Generated" not in script
+
+
+@pytest.mark.parametrize("bad", [
+    "set x; rm -rf /", "set a $(id)", "set a `id`", "set a 'b", "set a | cat", "set a > /tmp/x",
+    "commit", "run show version", "configure", "set a \\", "set a \"b\"", "set a &", "set a {b}",
+])
+def test_script_refuses_anything_but_plain_set_delete_lines(bad):
+    with pytest.raises(ValueError, match="plain set/delete"):
+        PodmanAdaptor._vyos_script(SET_LINES + bad + "\n")
+
+
+def test_script_needs_at_least_one_line():
+    with pytest.raises(ValueError, match="no set/delete"):
+        PodmanAdaptor._vyos_script("# only a comment\n\n")
+
+
+def test_the_rendered_vyos_template_passes_the_filter():
+    """The generator's real output (only descriptions with odd characters would be refused)."""
+    from app.services import configgen
+
+    text = (Path(configgen.__file__).resolve().parents[3] / "config-gen" / "templates" / "vyos.j2").read_text(encoding="utf-8")
+    sets = [ln for ln in text.splitlines() if ln.startswith("set ") and "{{" not in ln and "{%" not in ln]
+    assert sets  # static lines of the template are plain
+    PodmanAdaptor._vyos_script("\n".join(sets))
+
+
+# --- push --------------------------------------------------------------------------------
+def test_push_uploads_a_private_script_and_runs_it_as_vyattacfg_then_cleans_up(monkeypatch):
+    box = VyosBox(states=("starting", "running"))
+    monkeypatch.setattr(podman_adaptor.time, "sleep", lambda _s: None)
+    assert pushed(box) == {"applied": True, "saved": True}
+    (path, data), = box.uploads
+    member = tarfile.open(fileobj=io.BytesIO(data)).getmembers()[0]
+    assert path == "/tmp" and member.mode == 0o700 and member.name.startswith(".netgeo-")
+    run = next(a for a in box.execs if a[0] == "sg")
+    assert run[:3] == ["sg", "vyattacfg", "-c"] and run[3] == f"/bin/vbash /tmp/{member.name}"
+    assert box.execs[-1] == ["rm", "-f", f"/tmp/{member.name}"]
+    assert [a[0] for a in box.execs].count("systemctl") == 2  # waited for the second poll
+
+
+def test_degraded_systemd_still_counts_as_booted():
+    assert pushed(VyosBox(states=("degraded",)))["applied"] is True
+
+
+def test_push_fails_when_the_script_fails_and_still_removes_it():
+    box = VyosBox(fail=["sg"])
+    with pytest.raises(RuntimeError, match="VyOS rejected configuration"):
+        pushed(box)
+    assert box.execs[-1][:2] == ["rm", "-f"]
+
+
+def test_push_gives_up_if_vyos_never_finishes_booting(monkeypatch):
+    monkeypatch.setitem(KINDS, "vyos", replace(KINDS["vyos"], boot_timeout_s=1.0))
+    monkeypatch.setattr(podman_adaptor.time, "sleep", lambda _s: None)
+    box = VyosBox(states=("starting",))
+    with pytest.raises(RuntimeError, match="did not finish booting"):
+        pushed(box)
+    assert not box.uploads and all(a[0] == "systemctl" for a in box.execs)
+
+
+def test_unsafe_config_is_refused_before_touching_the_container():
+    box = VyosBox()
+    with pytest.raises(ValueError, match="plain set/delete"):
+        pushed(box, "set a; reboot")
+    assert not box.execs and not box.uploads
+
+
+# --- ping parsing (Debian iputils, the VyOS userland) ----------------------------------------
+def test_iputils_ping_summary_is_parsed_like_busybox():
+    out = ("64 bytes from 10.0.0.2: icmp_seq=1 ttl=64 time=0.31 ms\n"
+           "--- 10.0.0.2 ping statistics ---\n3 packets transmitted, 2 received, 33% packet loss, time 2003ms\n")
+    result = _parse_busybox_ping(out, 3)
+    assert (result["sent"], result["received"], result["loss_pct"]) == (3, 2, 33.3)

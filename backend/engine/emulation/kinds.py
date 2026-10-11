@@ -2,7 +2,7 @@
 
 A kind not listed here does not exist as far as NetGeo is concerned — that is
 the license guard, not a runtime blocklist (see test_kinds.py). EULA-gated
-images (vJunos, SR Linux, cEOS-lab, cRPD, RouterOS CHR, VyOS rolling) get
+images (vJunos, SR Linux, cEOS-lab, cRPD, RouterOS CHR) get
 added later with ``bundlable=False``: NetGeo validates they're already present
 locally but never pulls them itself.
 """
@@ -11,14 +11,55 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
+BIRD_SOCKET = "/run/bird.ctl"  # explicit in the entrypoint, so birdc never guesses
+
+# Built locally from packaging/nos/frr-capture/Containerfile. Never pulled by NetGeo.
+FRR_CAPTURE_IMAGE = "localhost/netgeo/frr-capture:10.7.0"
+
+# Op-mode one-shot for VyOS: `run "$@"` keeps the user's words as arguments, never shell text.
+# UNVERIFIED on a live VyOS: script-template/`run` per docs.vyos.io/en/1.5/automation/command-scripting.html.
+VYOS_OPMODE = ("vbash", "-c", 'source /opt/vyatta/etc/functions/script-template; run "$@"', "netgeo")
+
 
 @dataclass(frozen=True, slots=True)
 class KindSpec:
+    """Everything the adaptor needs to know about a kind, so it never branches on a name.
+
+    A routing kind (takes config pushes and a console) sets ``push_strategy`` to a key
+    of ``podman_adaptor.PUSH_STRATEGIES`` and ``console_cmd`` to its CLI argv; a switch
+    kind (ovs) leaves both empty. Adding a kind = one entry here + one push strategy.
+
+    A ``requires_ack`` (EULA) kind has ``image=""``: it runs only the image the acting
+    user registered and acknowledged (``app.services.byoi``), by ID, never pulled.
+    """
+
     image: str
     license_class: Literal["free", "eula"]
     bundlable: bool
     mem_limit_mb: int
     caps: list[str] = field(default_factory=list)
+    console_cmd: tuple[str, ...] = ()  # interactive CLI argv, also the prefix of one-shot commands
+    oneshot_flag: str | None = None  # "-c" => [*console_cmd, "-c", cmd]; None => cmd words appended
+    config_format: str = "cli"
+    push_strategy: str | None = None
+    validate_cmd: tuple[str, ...] = ()  # offline config check; "{path}" is the staged file
+    devices: tuple[str, ...] = ()  # host devices handed to the container (e.g. /dev/net/tun)
+    sysctls: dict[str, str] = field(default_factory=dict)
+    boot_timeout_s: float = 10.0  # how long to wait for the NOS to become ready
+    capture_image: str | None = None  # opt-in local image carrying tcpdump
+    pty_cmd: tuple[str, ...] = ()  # interactive console argv when it differs from console_cmd
+    privileged: bool = False  # only where the vendor docs require it (rootless: bounded by the user namespace)
+    ro_binds: tuple[str, ...] = ()  # host paths bind-mounted read-only at the same path
+
+    @property
+    def requires_ack(self) -> bool:
+        """EULA-class images are usable only after the user acknowledged the EULA (BYOI)."""
+        return self.license_class == "eula"
+
+    def oneshot_argv(self, command: str) -> list[str]:
+        # birdc (no flag) joins its arguments back into one command line.
+        extra = [self.oneshot_flag, command] if self.oneshot_flag else command.split()
+        return [*self.console_cmd, *extra]
 
 
 KINDS: dict[str, KindSpec] = {
@@ -28,6 +69,10 @@ KINDS: dict[str, KindSpec] = {
         bundlable=True,
         mem_limit_mb=96,
         caps=["NET_ADMIN", "NET_RAW", "SYS_ADMIN"],
+        console_cmd=("vtysh",),
+        oneshot_flag="-c",
+        push_strategy="frr-vtysh",
+        capture_image=FRR_CAPTURE_IMAGE,
     ),
     # Built locally from packaging/nos/ovs/Containerfile (userspace netdev datapath,
     # so no kernel module). bundlable=False: NetGeo never pulls it. NET_ADMIN +
@@ -47,16 +92,39 @@ KINDS: dict[str, KindSpec] = {
         bundlable=False,
         mem_limit_mb=64,
         caps=["NET_ADMIN", "NET_RAW"],
+        console_cmd=("birdc", "-s", BIRD_SOCKET),
+        push_strategy="bird-birdc",
+        validate_cmd=("bird", "-p", "-c", "{path}"),
+    ),
+    # Built locally from a user-supplied rolling ISO by packaging/nos/vyos/build.sh. Never
+    # pulled, never bundled: binary redistribution rights are UNVERIFIED. The run flags
+    # (privileged + /lib/modules) are the ones docs.vyos.io/en/1.5/installation/virtual/docker.html
+    # runs it with; it boots systemd (/sbin/init), hence the long boot timeout.
+    # UNVERIFIED: mem_limit_mb is a guess; VyOS publishes no container minimum.
+    "vyos": KindSpec(
+        image="localhost/netgeo/vyos:rolling",
+        license_class="free",
+        bundlable=False,
+        mem_limit_mb=512,
+        console_cmd=VYOS_OPMODE,
+        pty_cmd=("su", "-", "vyos"),
+        push_strategy="vyos-vbash",
+        privileged=True,
+        ro_binds=("/lib/modules",),
+        boot_timeout_s=120.0,
     ),
 }
 
-# Kinds that are L3 routers with an in-container shell: they take pings, config
-# pushes and a console. Anything else (ovs) is a switch with no IP of its own.
-ROUTING_KINDS = ("frr", "bird")
+
+def routing_kinds() -> tuple[str, ...]:
+    """Kinds that are L3 routers with an in-container shell: they take pings, config
+    pushes and a console. Anything else (ovs) is a switch with no IP of its own."""
+    return tuple(name for name, spec in KINDS.items() if spec.push_strategy)
+
+
+ROUTING_KINDS = routing_kinds()  # built-ins only; use routing_kinds() when kinds can be added
 
 
 def is_routing(nos) -> bool:
-    return str(nos) in ROUTING_KINDS
-
-# Built locally from packaging/nos/frr-capture/Containerfile. Never pulled by NetGeo.
-FRR_CAPTURE_IMAGE = "localhost/netgeo/frr-capture:10.7.0"
+    spec = KINDS.get(str(nos))
+    return bool(spec and spec.push_strategy)
