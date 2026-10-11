@@ -93,6 +93,36 @@ describe('DeviceFaceplate approximate-shape marker', () => {
     );
     expect(fallbackHtml).not.toBe(packHtml);
   });
+
+  it('renders pack POTS and USB connectors as distinct physical ports', () => {
+    const ontNode: NodeModel = {
+      ...node('ont-pack', 'forgeos', 2),
+      kind: 'host',
+      device_type_id: 'onu:huawei-eg8145x6-ont',
+    };
+    const deviceTypesById = new Map([
+      ['onu:huawei-eg8145x6-ont', {
+        id: 'onu:huawei-eg8145x6-ont',
+        name: 'Huawei OptiXstar EG8145X6-10',
+        category: 'host',
+        description: '',
+        builtin: true,
+        vendor: 'Huawei',
+        ports: [
+          { pattern: 'fxs0', count: 1, type: 'voice' },
+          { pattern: 'usb0', count: 1, type: 'usb' },
+        ],
+        physical: { ru: 0, form_factor: 'desktop', width_mm: 195, depth_mm: 125 },
+      }],
+    ]);
+
+    const html = renderToStaticMarkup(
+      <DeviceFaceplate node={ontNode} span={1} face="front" deviceTypesById={deviceTypesById} />,
+    );
+
+    expect(html).toContain('#8a6a2a'); // RJ-11/POTS amber outline
+    expect(html).toContain('#5050a0'); // USB outline
+  });
 });
 
 describe('DeviceFaceplate two-row port numbering', () => {

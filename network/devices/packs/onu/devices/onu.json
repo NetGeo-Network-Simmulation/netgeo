@@ -5,7 +5,7 @@
   "devices": [
     {
       "id": "huawei-eg8145x6-ont",
-      "display_name": "Huawei EG8145X6 (ONT GPON, Wi-Fi 6)",
+      "display_name": "Huawei OptiXstar EG8145X6-10 (ONT GPON, Wi-Fi 6)",
       "vendor": "Huawei",
       "vendor_options": [
         "Huawei"
@@ -53,19 +53,45 @@
           "pattern": "wlan{n}",
           "count": 1,
           "type": "wifi",
-          "speed_mbps": 1774,
-          "wifi_standard": "Wi-Fi 6 (802.11ax)"
+          "speed_mbps": null,
+          "wifi_standard": "Wi-Fi 6 (802.11ax), dual-band 2.4/5 GHz, 2x2 MIMO, 160 MHz"
+        },
+        {
+          "pattern": "fxs0",
+          "count": 1,
+          "type": "voice",
+          "role": "pots"
+        },
+        {
+          "pattern": "usb0",
+          "count": 1,
+          "type": "usb",
+          "role": "aux"
         }
       ],
       "power": {
-        "typical_w": 10,
+        "typical_w": 6,
         "max_w": 18,
-        "psu": "single",
+        "psu": "single external adapter, 100-240V AC to 11-14V DC 1.5A",
         "feed": "AC-adapter"
       },
       "physical": {
         "ru": 0,
-        "form_factor": "desktop"
+        "form_factor": "desktop",
+        "width_mm": 195,
+        "depth_mm": 125,
+        "height_mm": 35,
+        "weight_g": 372,
+        "leds": [
+          "Power",
+          "PON",
+          "LOS",
+          "LAN",
+          "TEL",
+          "USB",
+          "WLAN",
+          "WPS"
+        ]
       },
       "ftth": {
         "rx_sensitivity_dbm": -28.0,
@@ -74,20 +100,30 @@
         "pon_class": "GPON Class B+/C+"
       },
       "field_provenance": {
+        "model": {
+          "status": "V",
+          "source": "https://e.huawei.com/en/products/optical-terminal/optixstar-eg8145x6-10",
+          "note": "The current Huawei Enterprise page identifies the documented regional model exactly as OptiXstar EG8145X6-10. The stable pack id is retained to avoid breaking saved projects."
+        },
         "ru": {
           "status": "V",
           "source": "https://e.huawei.com/en/products/optical-terminal/optixstar-eg8145x6-10",
-          "note": "Desktop ONT (0 RU); the official page lists the regional variant EG8145X6-10."
+          "note": "Desktop ONT (0 RU)."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://e.huawei.com/en/products/optical-terminal/optixstar-eg8145x6-10",
+          "note": "Official H x W x D is 35 x 195 x 125 mm without external antennas and pads; weight is about 372 g."
         },
         "port_inventory": {
-          "status": "UNVERIFIED",
+          "status": "V",
           "source": "https://e.huawei.com/en/products/optical-terminal/optixstar-eg8145x6-10",
-          "note": "GPON uplink and 4 x GE match source (V); pack omits the POTS and USB ports; pack wlan speed 1774 Mbps is not published by vendor; variant EG8145X6-10."
+          "note": "Official NNI/UNI inventory: GPON, 4 x GE, 1 x POTS, dual-band 2.4/5 GHz Wi-Fi, and 1 x USB. Vendor does not publish a Wi-Fi Mbps figure, so speed_mbps stays null."
         },
         "power_typical_w": {
-          "status": "UNVERIFIED",
+          "status": "V",
           "source": "https://e.huawei.com/en/products/optical-terminal/optixstar-eg8145x6-10",
-          "note": "pack value 10 W is not confirmed: typical power is not published by vendor (source gives 6 W static, V)."
+          "note": "Vendor publishes 6 W static consumption; typical_w is the pack/API field closest to idle/static power."
         },
         "power_max_w": {
           "status": "V",
@@ -98,9 +134,14 @@
           "status": "V",
           "source": "https://e.huawei.com/en/products/optical-terminal/optixstar-eg8145x6-10",
           "note": "AC adapter 100-240 V, 50/60 Hz; system supply 11-14 V DC 1.5 A."
+        },
+        "ftth_optics": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-terminal/optixstar-eg8145x6-10",
+          "note": "The public Huawei page confirms GPON but does not publish connector type, Rx sensitivity/overload, Tx power, or optical class; existing simulation values are retained but are not claimed as vendor-verified."
         }
       },
-      "datasheet_note": "ONT HGU residential populer; AX Wi-Fi 6; 4x GE LAN."
+      "datasheet_note": "OptiXstar EG8145X6-10 residential GPON HGU; Wi-Fi 6 2x2 MIMO at 2.4/5 GHz; 4x GE, 1x POTS, and 1x USB. Optical sensitivity/overload/transmit figures remain unverified because Huawei's public product page does not publish them."
     },
     {
       "id": "zte-f6600p-ont",
