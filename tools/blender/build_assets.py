@@ -1692,6 +1692,114 @@ def build_pack_batch6_assets():
         render_device_preview('pack-batch6-zte-c620.png', -0.62, 0.62)
 
 
+def _batch7_finish(prefix, filename, camera_y, preview_scale):
+    """Export one batch-7 chassis and, when requested, its local QA render."""
+    compact_scene_by_material(prefix)
+    export_visual_glb(filename)
+    if '--preview-pack-batch7' in sys.argv:
+        render_device_preview(f'pack-batch7-{prefix}.png', camera_y, preview_scale)
+
+
+def build_pack_batch7_assets():
+    """Seven R1 conversion devices from primary-source envelopes; no booleans."""
+    # Netberg Aurora 830: 32 QSFP-DD data cages, four SFP+ management cages,
+    # two RJ45 management ports, two PSUs and six fans. Exact offsets are cues.
+    _, _, _, f0, r0 = _refresh4_shell('netberg-aurora830', (0.440, 0.650, 0.044))
+    switch_grid('netberg-aurora830', 'qsfpdd', f0, 32, -0.205, 0.0195,
+                0.0178, 0.0090)
+    switch_grid('netberg-aurora830', 'sfpplus', f0, 4, 0.118, 0.0160,
+                0.0140, 0.0085)
+    for index, x in enumerate((0.172, 0.188)):
+        switch_socket('netberg-aurora830', f'mgmt-{index}', f0, 1, x, 0,
+                      0.0119, 0.0091, True)
+    _refresh_rear_psus('netberg-aurora830', r0, 2, -0.170, 0.075, 0.032)
+    for index, x in enumerate((-0.030, 0.010, 0.050, 0.090, 0.130, 0.170)):
+        painted_box(f'netberg-aurora830-fan-{index}', (0.032, 0.0025, 0.032),
+                    (x, r0 - 0.00175, 0), 'netberg-aurora830-fan',
+                    (0.15, 0.16, 0.17), 0.30)
+    _batch7_finish('netberg-aurora830', 'brands/netberg/aurora-830.glb', -0.92, 0.78)
+
+    # RUCKUS ICX7850-32Q: 32 QSFP28, dual PSUs and six fan modules.
+    _, _, _, f0, r0 = _refresh4_shell('ruckus-icx7850', (0.440, 0.4445, 0.0437))
+    switch_grid('ruckus-icx7850', 'qsfp28', f0, 32, -0.195, 0.0190,
+                0.0172, 0.0090)
+    _refresh_rear_psus('ruckus-icx7850', r0, 2, -0.170, 0.075, 0.032)
+    for index, x in enumerate((-0.030, 0.010, 0.050, 0.090, 0.130, 0.170)):
+        painted_box(f'ruckus-icx7850-fan-{index}', (0.032, 0.0025, 0.032),
+                    (x, r0 - 0.00175, 0), 'ruckus-icx7850-fan',
+                    (0.15, 0.16, 0.17), 0.30)
+    _batch7_finish('ruckus-icx7850', 'brands/ruckus/icx7850-32q.glb', -0.68, 0.66)
+
+    # DrayTek VigorSwitch Q2200x (non-PoE): two banks of eight 2.5GbE and
+    # four SFP+ cages. The similar PQ2200xb PoE badge/budget is not modelled.
+    _, _, _, f0, r0 = _refresh4_shell('draytek-q2200x', (0.440, 0.205, 0.044))
+    switch_grid('draytek-q2200x', '2p5ge', f0, 16, -0.165, 0.0150,
+                0.0125, 0.0095, contacts=True)
+    switch_grid('draytek-q2200x', 'sfpplus', f0, 4, 0.090, 0.0160,
+                0.0140, 0.0085)
+    switch_socket('draytek-q2200x', 'console', f0, 1, 0.155, 0,
+                  0.0119, 0.0091, True)
+    switch_inlet('draytek-q2200x', r0, -0.170)
+    _batch7_finish('draytek-q2200x', 'brands/draytek/vigorswitch-q2200x.glb', -0.48, 0.56)
+
+    # WatchGuard Firebox M695: shared family envelope, denser M695 port mix.
+    _, _, _, f0, r0 = _refresh4_shell('watchguard-m695', (0.310, 0.440, 0.044))
+    switch_grid('watchguard-m695', '2p5ge', f0, 12, -0.135, 0.0142,
+                0.0119, 0.0091, contacts=True)
+    switch_grid('watchguard-m695', '10ge-rj45', f0, 2, -0.035, 0.0142,
+                0.0119, 0.0091, contacts=True)
+    switch_grid('watchguard-m695', 'sfp', f0, 4, 0.010, 0.0152,
+                0.0134, 0.0085)
+    switch_grid('watchguard-m695', 'sfpplus', f0, 4, 0.070, 0.0152,
+                0.0134, 0.0085)
+    _refresh_rear_psus('watchguard-m695', r0, 2, -0.080, 0.075, 0.032)
+    _batch7_finish('watchguard-m695', 'brands/watchguard/firebox-m695.glb', -0.68, 0.58)
+
+    # RUCKUS R770: square ceiling AP radome; service ports are on the underside.
+    clear_scene()
+    w, d, h = 0.233, 0.233, 0.059
+    f0 = -d / 2
+    painted_box('ruckus-r770-radome', (w, d - 0.006, h), (0, 0, 0),
+                'ruckus-r770-case', (0.82, 0.83, 0.80), 0.08)
+    painted_box('ruckus-r770-underpanel', (w - 0.018, 0.003, h - 0.012),
+                (0, f0 + 0.0015, 0), 'ruckus-r770-panel', (0.19, 0.20, 0.21), 0.18)
+    switch_socket('ruckus-r770', 'multigig-poe', f0, 1, -0.022, 0,
+                  0.0119, 0.0091, True)
+    switch_socket('ruckus-r770', 'gigabit', f0, 1, 0.022, 0,
+                  0.0119, 0.0091, True)
+    _batch7_finish('ruckus-r770', 'brands/ruckus/r770.glb', -0.46, 0.36)
+
+    # Moxa EDR-G9010-VPN-2MGSFP: upright DIN enclosure, no rack ears.
+    _, _, _, f0, r0 = _refresh4_shell('moxa-edr-g9010', (0.058, 0.105, 0.135),
+                                      (0.12, 0.13, 0.14), ears=False)
+    for index in range(8):
+        col, row = divmod(index, 4)
+        switch_socket('moxa-edr-g9010', f'ge-{index}', f0, 1,
+                      -0.014 + col * 0.028, 0.041 - row * 0.024,
+                      0.0110, 0.0090, True)
+    for index, z in enumerate((-0.039, -0.057)):
+        switch_socket('moxa-edr-g9010', f'mgsfp-{index}', f0, 1, 0, z,
+                      0.0130, 0.0090, False)
+    painted_box('moxa-edr-g9010-din-clip', (0.030, 0.008, 0.050),
+                (0, r0 + 0.004, 0), 'moxa-edr-g9010-clip', (0.28, 0.30, 0.31), 0.45)
+    _batch7_finish('moxa-edr-g9010', 'brands/moxa/edr-g9010-vpn-2mgsfp.glb', -0.31, 0.30)
+
+    # Ericsson Router 6671: three published front data-port groups.
+    _, _, _, f0, r0 = _refresh4_shell('ericsson-router6671', (0.444, 0.250, 0.044))
+    switch_grid('ericsson-router6671', 'sfp28', f0, 12, -0.185, 0.0152,
+                0.0134, 0.0085)
+    switch_grid('ericsson-router6671', 'sfpplus', f0, 4, -0.075, 0.0152,
+                0.0134, 0.0085)
+    switch_grid('ericsson-router6671', 'combo', f0, 4, 0.005, 0.0152,
+                0.0134, 0.0085)
+    for index, x in enumerate((0.110, 0.122, 0.134)):
+        switch_led('ericsson-router6671', f0, x, 0)
+    painted_box('ericsson-router6671-rear-fan-zone', (0.150, 0.0025, 0.032),
+                (0.100, r0 - 0.00175, 0), 'ericsson-router6671-fan',
+                (0.15, 0.16, 0.17), 0.30)
+    _batch7_finish('ericsson-router6671', 'brands/ericsson/router-6671.glb', -0.52, 0.58)
+
+
 def build_refresh_server(name, filename, dimensions, source, accent, preview_scale=0.55):
     """Build a 24-bay 2U successor without vendor artwork or unsourced detail.
 
@@ -2301,6 +2409,10 @@ if __name__ == '__main__':
         build_pack_batch6_assets()
         print('done')
         raise SystemExit(0)
+    if '--only-pack-batch7' in sys.argv:
+        build_pack_batch7_assets()
+        print('done')
+        raise SystemExit(0)
     build_rj45()
     build_lc()
     build_sfp_lc()
@@ -2332,6 +2444,7 @@ if __name__ == '__main__':
     build_sku_refresh4_assets()
     build_pack_batch5_assets()
     build_pack_batch6_assets()
+    build_pack_batch7_assets()
     build_sku_refresh2_assets()
     build_sku_refresh3_assets()
     build_ruijie_rg_nbr6215_e()

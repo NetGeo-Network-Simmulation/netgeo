@@ -451,6 +451,96 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#E1262F', chassis: '#5E6265', label: 'H3C', badge: 'corner' },
   },
 
+  // Pack batch 7: current R1 devices with primary-source envelopes/inventory.
+  {
+    slug: 'netberg-aurora-830', manufacturer: 'Netberg', model: 'Aurora 830', uHeight: 1,
+    chassisMm: { widthMm: 440, depthMm: 650 }, isFullDepth: true,
+    front: {
+      portZones: [
+        { ports: [{ type: 'qsfp28', count: 32, label: '400G QSFP-DD' }], rows: 2, align: 'fill', order: 'column-major' },
+        { ports: [{ type: 'sfp+', count: 4, label: 'TD4 / CPU' }], rows: 2, align: 'right', widthFraction: 0.12 },
+        { ports: [{ type: 'mgmt-rj45', count: 2 }], rows: 1, align: 'right', widthFraction: 0.08 },
+      ],
+      leds: [{ label: 'SYSTEM', color: 'green', position: 'left' }],
+    },
+    rear: { blocks: [{ type: 'psu-slot', count: 2 }, { type: 'fan-tray', count: 6 }] },
+    brand: { accent: '#3AA0FF', chassis: '#202225', label: 'Netberg', badge: 'stripe' },
+  },
+  {
+    slug: 'ruckus-icx7850-32q', manufacturer: 'RUCKUS', model: 'ICX 7850-32Q', uHeight: 1,
+    chassisMm: { widthMm: 440, depthMm: 444.5 }, isFullDepth: true,
+    front: {
+      portZones: [{ ports: [{ type: 'qsfp28', count: 32 }], rows: 2, align: 'fill', order: 'column-major' }],
+      leds: [{ label: 'SYSTEM', color: 'green', position: 'left' }],
+    },
+    rear: { blocks: [{ type: 'psu-slot', count: 2 }, { type: 'fan-tray', count: 6 }] },
+    brand: { accent: '#8DC63F', chassis: '#1D1D1D', label: 'RUCKUS', badge: 'stripe' },
+  },
+  {
+    slug: 'draytek-vigorswitch-q2200x', manufacturer: 'DrayTek', model: 'VigorSwitch Q2200x', uHeight: 1,
+    chassisMm: { widthMm: 440, depthMm: 205 },
+    front: {
+      portZones: [
+        { ports: [{ type: 'rj45', count: 16, label: '2.5GbE' }], rows: 2, align: 'fill' },
+        { ports: [{ type: 'sfp+', count: 4, label: '10G' }], rows: 2, align: 'right', widthFraction: 0.13 },
+        { ports: [{ type: 'console-rj45', count: 1 }], rows: 1, align: 'left', widthFraction: 0.06 },
+      ],
+      leds: [{ label: 'SYS', color: 'green', position: 'left' }],
+    },
+    rear: { blocks: [{ type: 'iec-inlet' }] },
+    brand: { accent: '#D0021B', chassis: '#E8E8E8', label: 'DrayTek', badge: 'stripe' },
+  },
+  {
+    slug: 'watchguard-firebox-m695', manufacturer: 'WatchGuard', model: 'Firebox M695', uHeight: 1,
+    chassisMm: { widthMm: 310, depthMm: 440 },
+    front: {
+      portZones: [
+        { ports: [{ type: 'rj45', count: 12, label: '2.5GbE' }, { type: 'rj45', count: 2, label: '10GbE' }], rows: 2, align: 'fill' },
+        { ports: [{ type: 'sfp', count: 4, label: '1G' }, { type: 'sfp+', count: 4, label: '10G' }], rows: 2, align: 'right', widthFraction: 0.28 },
+        { ports: [{ type: 'console-rj45', count: 1 }, { type: 'usb', count: 2 }], rows: 1, align: 'left', widthFraction: 0.10 },
+      ],
+      leds: [{ label: 'PWR', color: 'green', position: 'left' }, { label: 'ARM', color: 'green', position: 'left' }],
+    },
+    rear: { blocks: [{ type: 'iec-inlet', count: 2 }, { type: 'fan-tray', count: 1 }] },
+    brand: { accent: '#CC0000', chassis: '#8B0000', label: 'WatchGuard', badge: 'stripe' },
+  },
+  {
+    slug: 'ruckus-r770', manufacturer: 'RUCKUS', model: 'R770', uHeight: 1, rackMounted: false,
+    chassisMm: { widthMm: 233, depthMm: 233 },
+    front: {
+      portZones: [{ ports: [{ type: 'rj45', count: 1, label: '10GbE PoE', poe: true }, { type: 'rj45', count: 1, label: '1GbE' }], rows: 1, align: 'fill' }],
+      leds: [{ label: 'STATUS', color: 'green', position: 'left' }],
+    },
+    rear: { blocks: [{ type: 'psu-slot', count: 1 }] },
+    brand: { accent: '#8DC63F', chassis: '#D1D3CF', label: 'RUCKUS', badge: 'corner' },
+  },
+  {
+    slug: 'moxa-edr-g9010-vpn-2mgsfp', manufacturer: 'Moxa', model: 'EDR-G9010-VPN-2MGSFP', uHeight: 1, rackMounted: false,
+    chassisMm: { widthMm: 58, depthMm: 105 },
+    front: {
+      portZones: [
+        { ports: [{ type: 'rj45', count: 8 }], rows: 2, align: 'fill' },
+        { ports: [{ type: 'sfp', count: 2, label: '1/2.5G' }], rows: 2, align: 'right', widthFraction: 0.35 },
+      ],
+      leds: [{ label: 'PWR', color: 'green', position: 'left' }],
+    },
+    rear: { blocks: [{ type: 'ground-lug' }] },
+    brand: { accent: '#D05A28', chassis: '#31363A', label: 'Moxa', badge: 'stripe' },
+  },
+  {
+    slug: 'ericsson-router-6671', manufacturer: 'Ericsson', model: 'Router 6671', uHeight: 1,
+    chassisMm: { widthMm: 444, depthMm: 250 },
+    front: {
+      portZones: [
+        { ports: [{ type: 'sfp28', count: 12, label: '1/10/25GE' }], rows: 2, align: 'fill' },
+        { ports: [{ type: 'sfp+', count: 4, label: '1/10GE' }, { type: 'sfp', count: 4, label: '1GE COMBO' }], rows: 2, align: 'right', widthFraction: 0.28 },
+      ],
+      leds: [{ label: 'STATUS', color: 'green', position: 'left' }],
+    },
+    rear: { blocks: [{ type: 'fan-tray', count: 1 }] },
+    brand: { accent: '#0082F0', chassis: '#D8DADC', label: 'Ericsson', badge: 'stripe' },
+  },
+
   // NetApp AFF A90 HA controller shelf.
   {
     slug: 'netapp-aff-a90',

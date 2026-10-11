@@ -1103,6 +1103,67 @@
         "psu": {"status": "V", "source": "https://www.sangfor.com/sites/default/files/2025-07/sangfor-athena-ngfw_product-brochure.pdf", "note": "Dual AC supplies."}
       },
       "datasheet_note": "Current Athena NGFW flagship in the published hardware table: 150 Gbps firewall and 50 Gbps NGFW throughput."
+    },
+    {
+      "id": "watchguard-firebox-m695",
+      "display_name": "WatchGuard Firebox M695",
+      "vendor": "WatchGuard",
+      "vendor_options": ["WatchGuard"],
+      "kind": "firewall",
+      "subcategory": "ngfw",
+      "tags": ["ngfw", "enterprise", "multigig", "10g", "1u"],
+      "icon": {"name": "firewall", "emoji": "\ud83e\uddf1"},
+      "nos": ["fireware", "forgeos"],
+      "default_mode": "sim",
+      "emulation": {"available": false, "image": null, "ram_mb": null},
+      "ports": [
+        {"pattern": "eth{n}", "count": 12, "type": "eth", "speed_mbps": 2500, "role": "data"},
+        {"pattern": "10gbase-t-{n}", "count": 2, "type": "eth", "speed_mbps": 10000, "role": "data"},
+        {"pattern": "sfp-{n}", "count": 4, "type": "sfp", "speed_mbps": 1000, "role": "data"},
+        {"pattern": "sfpplus-{n}", "count": 4, "type": "sfp+", "speed_mbps": 10000, "role": "data"}
+      ],
+      "power": {"typical_w": null, "max_w": null, "psu": "internal 135 W supply; optional 250 W redundant CRPS", "feed": "AC"},
+      "physical": {"ru": 1, "form_factor": "1U-rackmount", "width_mm": 310, "depth_mm": 440, "height_mm": 44, "weight_g": 4900, "console_ports": 1, "usb_ports": 2},
+      "field_provenance": {
+        "dimensions": {"status": "V", "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html", "note": "310 x 440 x 44 mm (W x D x H), 4.9 kg, rackmount 1U."},
+        "port_inventory": {"status": "V", "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html", "note": "12 x 2.5GbE RJ45, 2 x 10GbE RJ45, 4 x 1G SFP, 4 x 10G SFP+, serial and two USB ports."},
+        "psu_and_fans": {"status": "V", "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html", "note": "Internal 135 W supply, optional non-hot-swap 250 W redundant CRPS and variable-speed external fans. Ratings are not draw figures."},
+        "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html", "note": "Typical draw is not published; pack leaves it null."},
+        "power_max_w": {"status": "UNVERIFIED", "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html", "note": "PSU output ratings are not maximum device draw; pack leaves it null."},
+        "leds": {"status": "V", "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html", "note": "Power, Arm/Disarm, Storage and per-port activity/link/speed indicators."},
+        "panel_offsets": {"status": "UNVERIFIED", "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html", "note": "Published group order is followed; exact pitch, offsets, colours and rack ears are proportional cues."}
+      },
+      "datasheet_note": "Firebox M695 current platform; the denser M695 port inventory is kept distinct from the M395 layout."
+    },
+    {
+      "id": "moxa-edr-g9010-vpn-2mgsfp",
+      "display_name": "Moxa EDR-G9010-VPN-2MGSFP",
+      "vendor": "Moxa",
+      "vendor_options": ["Moxa"],
+      "kind": "firewall",
+      "subcategory": "industrial-secure-router",
+      "tags": ["industrial", "din-rail", "vpn", "firewall", "multigig"],
+      "icon": {"name": "firewall", "emoji": "\ud83e\uddf1"},
+      "nos": ["moxa-edr", "forgeos"],
+      "default_mode": "sim",
+      "emulation": {"available": false, "image": null, "ram_mb": null},
+      "ports": [
+        {"pattern": "ge{n}", "count": 8, "type": "eth", "speed_mbps": 1000, "role": "data"},
+        {"pattern": "mgsfp-{n}", "count": 2, "type": "sfp", "speed_mbps": 2500, "role": "uplink", "note": "1/2.5G multi-gig SFP; CLI naming is UNVERIFIED."}
+      ],
+      "power": {"typical_w": null, "max_w": 16.8, "psu": "12/24/48 VDC terminal input", "feed": "DC"},
+      "physical": {"ru": 0, "form_factor": "DIN-rail with optional wall kit", "width_mm": 58, "depth_mm": 105, "height_mm": 135, "weight_g": 1030},
+      "field_provenance": {
+        "dimensions": {"status": "V", "source": "https://www.moxa.com/en/products/industrial-network-infrastructure/network-security-appliance/edr-g9010-series/edr-g9010-vpn-2mgsfp", "note": "58 x 105 x 135 mm remapped to W x D x H for upright DIN orientation; 1.03 kg."},
+        "mounting": {"status": "V", "source": "https://www.moxa.com/en/products/industrial-network-infrastructure/network-security-appliance/edr-g9010-series/edr-g9010-vpn-2mgsfp", "note": "DIN-rail with optional wall-mount kit; non-rack device uses ru 0."},
+        "port_inventory": {"status": "V", "source": "https://www.moxa.com/en/products/industrial-network-infrastructure/network-security-appliance/edr-g9010-series/edr-g9010-vpn-2mgsfp", "note": "8 x Gigabit RJ45 and 2 x 1/2.5G SFP; reset and DI/alarm are not network ports."},
+        "power_max_w": {"status": "V", "source": "https://www.moxa.com/en/products/industrial-network-infrastructure/network-security-appliance/edr-g9010-series/edr-g9010-vpn-2mgsfp", "note": "16.8 W is derived from published input current at 24 V (0.70 A) or 48 V (0.35 A)."},
+        "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.moxa.com/en/products/industrial-network-infrastructure/network-security-appliance/edr-g9010-series/edr-g9010-vpn-2mgsfp", "note": "Typical draw is not published; pack leaves it null."},
+        "rear_power_layout": {"status": "UNVERIFIED", "source": "https://www.moxa.com/getmedia/dd5f9f88-00e4-4264-877a-a982410f8ea3/moxa-edr-g9010-series-datasheet-v2.1.pdf", "note": "Terminal/ground presence is published, but precise placement is not stored; the GLB draws only a generic DIN clip."},
+        "leds": {"status": "UNVERIFIED", "source": "https://www.moxa.com/getmedia/dd5f9f88-00e4-4264-877a-a982410f8ea3/moxa-edr-g9010-series-datasheet-v2.1.pdf", "note": "A complete LED legend was not verified; the curated faceplate uses one generic power indicator."},
+        "panel_offsets": {"status": "UNVERIFIED", "source": "https://www.moxa.com/getmedia/dd5f9f88-00e4-4264-877a-a982410f8ea3/moxa-edr-g9010-series-datasheet-v2.1.pdf", "note": "Port pitch, offsets, DIN clip shape and neutral colours are proportional cues."}
+      },
+      "datasheet_note": "Current compact industrial secure router/firewall; maximum wattage is explicitly recorded as a derivation from vendor input-current figures."
     }
   ],
   "_notes": "Migrated from network/devices/library/firewalls.json (v1) — ids stay bare here, the loader (backend/app/api/device_types.py) prefixes with 'firewalls:' when merging into the registry. capabilities_ref dropped (no capabilities.md consumer exists). snmp_oids left absent — the loader's _device_json_to_type() already falls back to the generic IF-MIB set (_IF_MIB_OIDS) when a device has none."

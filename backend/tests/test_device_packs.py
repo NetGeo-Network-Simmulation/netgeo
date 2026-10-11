@@ -13,7 +13,6 @@ from __future__ import annotations
 import json
 
 import pytest
-
 from app.api import device_types as dt
 
 
@@ -31,11 +30,11 @@ def _isolate_user_pack_state(monkeypatch, tmp_path):
 # just needs to stay in sync so the parametrized test below is meaningful).
 _REAL_PACKS = {
     "olt": 12,
-    "routers": 17,
-    "switches": 22,
-    "firewalls": 13,
+    "routers": 18,
+    "switches": 25,
+    "firewalls": 15,
     "onu": 11,
-    "wireless-ap": 11,
+    "wireless-ap": 12,
     "optical-transport": 7,
     "cell-site": 14,
     "servers": 13,
@@ -192,6 +191,41 @@ def _all_pack_devices():
         for path in dt._PACKS_DIR.glob("*/devices/*.json")
         for device in json.loads(path.read_text(encoding="utf-8"))["devices"]
     }
+
+
+def test_pack_batch7_values_assets_and_primary_provenance():
+    devices = _all_pack_devices()
+    expected = {
+        "netberg-aurora-830": ((1, 440, 650, 44), [("qsfp", 32, 400000), ("sfp+", 2, 10000), ("sfp+", 2, 10000), ("eth", 2, 1000)]),
+        "ruckus-icx7850-32q": ((1, 440, 444.5, 43.7), [("qsfp", 32, 100000)]),
+        "draytek-vigorswitch-q2200x": ((1, 440, 205, 44), [("eth", 16, 2500), ("sfp+", 4, 10000)]),
+        "watchguard-firebox-m695": ((1, 310, 440, 44), [("eth", 12, 2500), ("eth", 2, 10000), ("sfp", 4, 1000), ("sfp+", 4, 10000)]),
+        "ruckus-r770": ((0, 233, 233, 59), [("eth", 1, 10000), ("eth", 1, 1000)]),
+        "moxa-edr-g9010-vpn-2mgsfp": ((0, 58, 105, 135), [("eth", 8, 1000), ("sfp", 2, 2500)]),
+        "ericsson-router-6671": ((1, 444, 250, 44), [("sfp28", 12, 25000), ("sfp+", 4, 10000), ("sfp", 4, 1000)]),
+    }
+    for device_id, (physical, ports) in expected.items():
+        device = devices[device_id]
+        assert (device["physical"]["ru"], device["physical"]["width_mm"],
+                device["physical"]["depth_mm"], device["physical"]["height_mm"]) == physical
+        assert [(p["type"], p["count"], p["speed_mbps"]) for p in device["ports"]] == ports
+        assert all(item["source"].startswith("https://") for item in device["field_provenance"].values())
+        assert {item["status"] for item in device["field_provenance"].values()} <= {"V", "V(2nd)", "UNVERIFIED"}
+
+    manifests = {pack["id"]: pack for pack in dt.list_packs()}
+    assets = {
+        "switches": ("chassis-netberg-aurora830", "chassis-ruckus-icx7850-32q", "chassis-draytek-q2200x"),
+        "firewalls": ("chassis-watchguard-m695", "chassis-moxa-edr-g9010"),
+        "wireless-ap": ("chassis-ruckus-r770",),
+        "routers": ("chassis-ericsson-router6671",),
+    }
+    for pack_id, families in assets.items():
+        manifest = manifests[pack_id]
+        assert all(family in manifest["assets"] for family in families)
+    assert "draytek" in manifests["switches"]["rights_note"].lower()
+    assert "moxa" in manifests["firewalls"]["rights_note"].lower()
+    assert "ruckus" in manifests["wireless-ap"]["rights_note"].lower()
+    assert "ericsson" in manifests["routers"]["rights_note"].lower()
 
 
 _DECIDED_2026_10_10 = {

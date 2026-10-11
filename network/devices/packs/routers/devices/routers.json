@@ -1341,6 +1341,39 @@
         "psu": {"status": "V", "source": "https://www.ceragon.com/products/ip-50gp", "note": "Dual power feed."}
       },
       "datasheet_note": "Current 1RU split-mount aggregation unit: up to 198 Gbps networking and 40 Gbps Layer-1 aggregation."
+    },
+    {
+      "id": "ericsson-router-6671",
+      "display_name": "Ericsson Router 6671",
+      "vendor": "Ericsson",
+      "vendor_options": ["Ericsson"],
+      "kind": "router",
+      "subcategory": "cell-site-router",
+      "tags": ["mobile-transport", "cell-site", "25g", "carrier", "1u"],
+      "icon": {"name": "router-edge", "emoji": "\ud83c\udf10"},
+      "nos": ["ericsson-router-os", "forgeos"],
+      "default_mode": "sim",
+      "emulation": {"available": false, "image": null, "ram_mb": null},
+      "ports": [
+        {"pattern": "sfp28-{n}", "count": 12, "type": "sfp28", "speed_mbps": 25000, "role": "transport", "note": "1/10/25GE group; CLI naming is UNVERIFIED."},
+        {"pattern": "sfpplus-{n}", "count": 4, "type": "sfp+", "speed_mbps": 10000, "role": "transport", "note": "1/10GE group; CLI naming is UNVERIFIED."},
+        {"pattern": "combo-{n}", "count": 4, "type": "sfp", "speed_mbps": 1000, "role": "access", "note": "Each position is one 1GE combo SFP/RJ45 interface, represented once as SFP rather than double-counted."}
+      ],
+      "power": {"typical_w": null, "max_w": null, "psu": "feed arrangement not published in cited primary sources", "feed": null},
+      "physical": {"ru": 1, "form_factor": "1U 19-inch hardened rackmount", "width_mm": 444, "depth_mm": 250, "height_mm": 44, "weight_g": 4100, "redundant_fans": true},
+      "field_provenance": {
+        "dimensions": {"status": "V", "source": "https://www.ericsson.com/en/portfolio/networks/ericsson-radio-system/mobile-transport/router/router-6671", "note": "44 x 444 x 250 mm (H x W x D), 4.1 kg, 1RU 19-inch rackmount."},
+        "port_inventory": {"status": "V", "source": "https://www.ericsson.com/en/mobile-transport/latest-5g-transport", "note": "12 x 1/10/25GE, 4 x 1/10GE and 4 x 1GE combo SFP/RJ45; combo positions are not double-counted."},
+        "cooling": {"status": "V", "source": "https://www.ericsson.com/4959a8/assets/global/eridoc/1747456/1-28701-FGC1014277UEN.pdf", "note": "Redundant fans with RPM control; number and exact rear placement are not published."},
+        "psu": {"status": "UNVERIFIED", "source": "https://www.ericsson.com/4959a8/assets/global/eridoc/1747456/1-28701-FGC1014277UEN.pdf", "note": "Power-feed count and rating are not published in the cited sources."},
+        "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.ericsson.com/4959a8/assets/global/eridoc/1747456/1-28701-FGC1014277UEN.pdf", "note": "No numeric typical draw is published; pack leaves it null."},
+        "power_max_w": {"status": "UNVERIFIED", "source": "https://www.ericsson.com/4959a8/assets/global/eridoc/1747456/1-28701-FGC1014277UEN.pdf", "note": "No numeric maximum draw is published; pack leaves it null."},
+        "rear_layout": {"status": "UNVERIFIED", "source": "https://www.ericsson.com/en/portfolio/networks/ericsson-radio-system/mobile-transport/router/router-6671", "note": "Rear I/O is not mapped; the GLB draws only a generic fan zone."},
+        "leds": {"status": "UNVERIFIED", "source": "https://www.ericsson.com/4959a8/assets/global/eridoc/1747456/1-28701-FGC1014277UEN.pdf", "note": "A complete LED legend is not published; the curated faceplate uses generic status indicators."},
+        "panel_offsets": {"status": "UNVERIFIED", "source": "https://www.ericsson.com/4959a8/assets/global/eridoc/1747456/1-28701-FGC1014277UEN.pdf", "note": "Published front zoning is followed; exact cutout dimensions, pitch, colours and rack ears are proportional cues."},
+        "interface_names": {"status": "UNVERIFIED", "source": "https://www.ericsson.com/en/mobile-transport/latest-5g-transport", "note": "Pack patterns are conventions; the product page does not publish CLI names."}
+      },
+      "datasheet_note": "Router 6671 is a current hardened 1RU cell-site router; wattage and PSU topology intentionally remain null/UNVERIFIED."
     }
   ],
   "_notes": "Migrated from network/devices/library/routers.json (v1) — ids stay bare here, the loader (backend/app/api/device_types.py) prefixes with 'routers:' when merging into the registry. capabilities_ref dropped (no capabilities.md consumer exists). snmp_oids left absent — the loader's _device_json_to_type() already falls back to the generic IF-MIB set (_IF_MIB_OIDS) when a device has none."

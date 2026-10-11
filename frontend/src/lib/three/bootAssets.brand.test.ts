@@ -16,6 +16,31 @@ async function nodeFetch(url: string): Promise<ArrayBuffer> {
 }
 
 describe('optional device brand assets', () => {
+  it('aligns every pack-batch-7 slug, manifest family and Blender GLB', async () => {
+    const fixtures = [
+      ['switches', 'netberg-aurora-830', 'chassis-netberg-aurora830'],
+      ['switches', 'ruckus-icx7850-32q', 'chassis-ruckus-icx7850-32q'],
+      ['switches', 'draytek-vigorswitch-q2200x', 'chassis-draytek-q2200x'],
+      ['firewalls', 'watchguard-firebox-m695', 'chassis-watchguard-m695'],
+      ['wireless-ap', 'ruckus-r770', 'chassis-ruckus-r770'],
+      ['firewalls', 'moxa-edr-g9010-vpn-2mgsfp', 'chassis-moxa-edr-g9010'],
+      ['routers', 'ericsson-router-6671', 'chassis-ericsson-router6671'],
+    ] as const;
+    const manifests = await Promise.all([...new Set(fixtures.map(([pack]) => pack))].map(async (pack) => ({
+      ...JSON.parse(await readFile(path.resolve(__dirname, `../../../../network/devices/packs/${pack}/manifest.json`), 'utf8')),
+      enabled: true,
+    })));
+    const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue(manifests);
+    invalidatePackAssetRegistry();
+    await loadBrandAssets(fixtures.map(([, , family]) => family), nodeFetch);
+    for (const [pack, slug, family] of fixtures) {
+      expect(chassisFamilyForDeviceSlug(slug)).toBe(family);
+      expect(fetched).toContain(manifests.find((manifest) => manifest.id === pack)!.assets[family].body);
+      expect(getVisualChassis(family)).toBeDefined();
+    }
+    list.mockRestore();
+    invalidatePackAssetRegistry();
+  });
   it('loads all six passive rack visuals with verified rack envelopes', async () => {
     const fixtures = [
       ['passive:panduit-dp246x88tgy', 'chassis-panduit-dp246x88tgy', 0.4826, 0.0437],

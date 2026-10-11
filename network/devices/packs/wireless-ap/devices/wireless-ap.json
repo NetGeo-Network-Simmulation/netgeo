@@ -967,6 +967,36 @@
         }
       },
       "datasheet_note": "i27: dikelola Tenda CloudFi (cloud, gratis) atau AC controller hardware terpisah (static.tenda.com.cn PDF resmi, V)."
+    },
+    {
+      "id": "ruckus-r770",
+      "display_name": "RUCKUS R770 (Wi-Fi 7)",
+      "vendor": "RUCKUS",
+      "vendor_options": ["RUCKUS"],
+      "kind": "ap",
+      "subcategory": "wifi-ap",
+      "tags": ["wireless-ap", "wifi7", "802.11be", "enterprise", "ceiling-mount", "poe-powered"],
+      "icon": {"name": "ap-wifi", "emoji": "\ud83d\udcf6"},
+      "nos": ["ruckus-unleashed", "forgeos"],
+      "default_mode": "sim",
+      "emulation": {"available": false, "image": null, "ram_mb": null},
+      "ports": [
+        {"pattern": "eth0", "count": 1, "type": "eth", "speed_mbps": 10000, "poe": true, "role": "uplink", "note": "100M/1/2.5/5/10GbE PoE-capable port."},
+        {"pattern": "eth1", "count": 1, "type": "eth", "speed_mbps": 1000, "role": "secondary"}
+      ],
+      "power": {"typical_w": 32, "max_w": 40, "psu": "802.3bt/PoH/uPoE or optional 48 V 0.75 A adapter", "feed": "PoE-or-DC"},
+      "physical": {"ru": 0, "form_factor": "ceiling-or-wall-mount", "width_mm": 233, "depth_mm": 233, "height_mm": 59, "weight_g": 1360},
+      "wifi_standard": "Wi-Fi 7 (802.11be)",
+      "radios": "tri-band enterprise AP; internal antenna system",
+      "field_provenance": {
+        "dimensions": {"status": "V", "source": "https://es.ruckusnetworks.com/globalassets/digizuite/986963-ds-ruckus-r770-pa-118269-en.pdf", "note": "233 x 233 x 59 mm and 1.36 kg."},
+        "mounting": {"status": "V", "source": "https://www.ruckusnetworks.com/products/wireless-access-points/r770/", "note": "Ceiling/wall bracket device, not rackmount; ru 0 follows pack convention."},
+        "port_inventory": {"status": "V", "source": "https://es.ruckusnetworks.com/globalassets/digizuite/986963-ds-ruckus-r770-pa-118269-en.pdf", "note": "One 100M/1/2.5/5/10GbE PoE port and one 1GbE port; USB and IoT interfaces are not stored as network ports."},
+        "power": {"status": "V", "source": "https://es.ruckusnetworks.com/globalassets/digizuite/986963-ds-ruckus-r770-pa-118269-en.pdf", "note": "32 W average/RMS and 40 W peak/LLDP with 802.3bt/PoH/uPoE; optional 48 V 0.75 A adapter."},
+        "leds": {"status": "UNVERIFIED", "source": "https://es.ruckusnetworks.com/globalassets/digizuite/986963-ds-ruckus-r770-pa-118269-en.pdf", "note": "The datasheet does not publish a complete LED legend; the curated entry uses one generic status indicator."},
+        "panel_offsets": {"status": "UNVERIFIED", "source": "https://es.ruckusnetworks.com/globalassets/digizuite/986963-ds-ruckus-r770-pa-118269-en.pdf", "note": "Underside port offsets, bracket geometry, corner radius and neutral authored colours are proportional cues."}
+      },
+      "datasheet_note": "R770 current Wi-Fi 7 enterprise AP; the two Ethernet ports remain on the underside/service side rather than a fictitious rack front."
     }
   ]
 }
