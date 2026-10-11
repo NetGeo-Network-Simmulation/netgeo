@@ -94,6 +94,9 @@ class Settings(BaseSettings):
     # JSON file where MemoryRepository state (projects/nodes/links/...) is
     # persisted across restarts (S2 PERSIST-01). Empty = disabled (in-memory only).
     NETGEO_STATE_STORE: str = "~/.config/netgeo/state.json"
+    # JSON file for bring-your-own-image rows and per-user EULA acknowledgements
+    # (BYOI). Kept apart from state.json so project archives can never carry it.
+    NETGEO_IMAGES_STORE: str = "~/.config/netgeo/emulation-images.json"
 
     # MBTiles file to serve raster map tiles from when present (OFFLINE-MAP-1,
     # native full-offline distribution variant). Auto-detected at this default

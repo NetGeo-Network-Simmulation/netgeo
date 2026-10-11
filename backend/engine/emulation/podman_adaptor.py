@@ -187,8 +187,11 @@ class PodmanAdaptor(EmulationAdaptor):
         lease_guard: Callable[[], bool] | None = None,
         max_nodes_per_project: int = DEFAULT_MAX_NODES_PER_PROJECT,
         ram_budget_mb: int = DEFAULT_RAM_BUDGET_MB,
+        image_overrides: dict[str, str] | None = None,
     ) -> None:
         self._client = None  # lazy: only import/connect podman on first use
+        # kind -> user-registered image ID, for EULA kinds (BYOI); see app.services.byoi.
+        self._image_overrides = image_overrides or {}
         self._max_nodes = max_nodes_per_project
         self._ram_budget_mb = ram_budget_mb
         self._lease_guard = lease_guard
@@ -246,14 +249,19 @@ class PodmanAdaptor(EmulationAdaptor):
 
         client = self._get_client()
         self._check_quota(client, spec.mem_limit_mb)
-        image = spec.capture_image if spec.capture_image and self.capture_enabled else spec.image
+        if spec.requires_ack:  # BYOI: only the user's own acknowledged image, by ID
+            image = self._image_overrides.get(kind)
+            if image is None:
+                raise RuntimeError(f"kind {kind!r} needs a user-registered image (BYOI)")
+        else:
+            image = spec.capture_image if spec.capture_image and self.capture_enabled else spec.image
         if not client.images.exists(image):
             if image == spec.capture_image:
                 raise RuntimeError("local FRR capture image disappeared before lab startup")
             if image.startswith("localhost/"):  # local-build-only kind: never pulled
                 raise LocalImageMissing(kind, image)
-            if not spec.bundlable:
-                raise ImageNotLocal(kind, spec.image)
+            if spec.requires_ack or not spec.bundlable:  # EULA images are never pulled, whatever bundlable says
+                raise ImageNotLocal(kind, image)
             client.images.pull(spec.image)
 
         name = f"{CONTAINER_PREFIX}{device.node_id}"

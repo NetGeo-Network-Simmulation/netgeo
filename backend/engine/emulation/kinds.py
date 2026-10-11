@@ -24,6 +24,9 @@ class KindSpec:
     A routing kind (takes config pushes and a console) sets ``push_strategy`` to a key
     of ``podman_adaptor.PUSH_STRATEGIES`` and ``console_cmd`` to its CLI argv; a switch
     kind (ovs) leaves both empty. Adding a kind = one entry here + one push strategy.
+
+    A ``requires_ack`` (EULA) kind has ``image=""``: it runs only the image the acting
+    user registered and acknowledged (``app.services.byoi``), by ID, never pulled.
     """
 
     image: str

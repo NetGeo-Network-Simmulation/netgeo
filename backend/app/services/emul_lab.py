@@ -14,6 +14,7 @@ from pathlib import Path
 from app.core.config import get_settings
 from app.exceptions.base import Conflict, NotFound, SimulationError
 from app.models import NodeMode, Topology
+from app.services import byoi
 from engine.emulation.ip_alloc import segment_plan
 from engine.emulation.kinds import KINDS, is_routing
 from engine.emulation.podman_adaptor import (
@@ -215,7 +216,16 @@ class EmulLabManager:
             raise SimulationError(f"emulation cleanup failed: {errors[0]}")
         self._labs.pop(project_id, None)
 
+    @staticmethod
+    def _byoi_images(topo: Topology) -> dict[str, str]:
+        """kind -> image ID for every EULA kind in ``topo``; refuses unless the acting
+        user registered an image and acknowledged its EULA. Checked on every call, so a
+        lab built by one user is not usable by another who has not acknowledged."""
+        kinds = {str(n.nos) for n in topo.nodes if (s := KINDS.get(str(n.nos))) and s.requires_ack}
+        return byoi.get_registry().resolve(byoi.acting_user.get(), kinds) if kinds else {}
+
     async def _get(self, topo: Topology) -> PodmanAdaptor:
+        images = self._byoi_images(topo)
         if not self._holds_lease():
             await self.reconcile_stale()
         pid = topo.project.id
@@ -236,7 +246,11 @@ class EmulLabManager:
             project_id=pid, lab_id=fingerprint[:16], lease_guard=self._holds_lease,
             max_nodes_per_project=settings.MAX_EMUL_NODES_PER_PROJECT,
             ram_budget_mb=settings.EMUL_RAM_BUDGET_MB,
+            **({"image_overrides": images} if images else {}),
         )
+        for kind, image_id in images.items():
+            byoi.audit.info("byoi.lab.up user=%s project=%s kind=%s image_id=%s",
+                            byoi.acting_user.get(), pid, kind, image_id)
         if hasattr(adaptor, "use_local_capture_image"):
             adaptor.use_local_capture_image()
         nodes: list[str] = []
