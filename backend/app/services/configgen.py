@@ -16,13 +16,18 @@ security/hardening-guide.md §4 (SSTI mitigation).
 from __future__ import annotations
 
 import difflib
+import re
 import sys
+from functools import lru_cache
+from ipaddress import ip_interface, ip_network
 from pathlib import Path
 
+import yaml
 from jinja2 import ChainableUndefined
 from jinja2.sandbox import SandboxedEnvironment
 
 from app.models import ConfigArtifact, ConfigFormat, Node
+from app.services.ifnames import _LOOPBACK, native_name, pack_port_names
 from app.utils.ids import new_id
 
 # repo-root/config-gen/templates  (backend/app/services/ -> ../../../config-gen)
@@ -31,9 +36,9 @@ _TEMPLATE_DIR = _CONFIGGEN_DIR / "templates"
 
 # node.nos / requested vendor -> template filename
 _TEMPLATE_MAP: dict[str, str] = {
-    "ios": "cisco_ios.j2",
-    "iosxr": "cisco_ios.j2",
-    "nxos": "cisco_ios.j2",
+    "ios": "cisco_iosxe.j2",
+    "iosxr": "cisco_iosxr.j2",
+    "nxos": "cisco_nxos.j2",
     "junos": "junos.j2",
     "eos": "arista_eos.j2",
     "routeros": "mikrotik_routeros.j2",
@@ -52,6 +57,17 @@ class ConfigGenError(RuntimeError):
     """Raised when no template/strategy exists for a vendor."""
 
 
+@lru_cache(maxsize=1)
+def targets() -> dict[str, dict]:
+    """``config-gen/targets.yaml``: per-nos vendor name, default version, comment leader."""
+    return yaml.safe_load((_CONFIGGEN_DIR / "targets.yaml").read_text(encoding="utf-8"))["targets"]
+
+
+# The version lands in a comment line and in ``frr version``: no whitespace or
+# newlines, or a request could smuggle extra config lines.
+_VERSION_RE = re.compile(r"[A-Za-z0-9._()-]{1,32}")
+
+
 def _cidr_to_mask(cidr: str) -> str:
     """'10.0.0.1/24' or '24' -> dotted netmask '255.255.255.0'."""
 
@@ -59,6 +75,40 @@ def _cidr_to_mask(cidr: str) -> str:
     bits = int(prefix)
     mask = (0xFFFFFFFF << (32 - bits)) & 0xFFFFFFFF
     return ".".join(str((mask >> (8 * i)) & 0xFF) for i in (3, 2, 1, 0))
+
+
+def _cidr_to_wildcard(cidr: str) -> str:
+    """'10.0.12.0/30' or '30' -> Cisco wildcard '0.0.0.3' (inverted netmask)."""
+
+    return ".".join(str(255 - int(o)) for o in _cidr_to_mask(cidr).split("."))
+
+
+def _net_addr(cidr: str) -> str:
+    """'10.0.12.1/30' -> network address '10.0.12.0' (host bits cleared)."""
+
+    return str(ip_network(cidr, strict=False).network_address)
+
+
+def _area_id(area) -> str:
+    """OSPF area 0 -> '0.0.0.0' (NX-OS running-config form); dotted input is kept."""
+
+    return area if "." in str(area) else str(ip_interface(int(area)).ip)
+
+
+def _ospf_areas(networks, interfaces) -> list[tuple]:
+    """[(area, [interface names])] for dialects that enable OSPF per interface
+    (IOS-XR, NX-OS) instead of IOS's ``network`` statements. An interface joins
+    the first ``network`` whose prefix contains its first address."""
+
+    areas: dict = {}
+    taken: set[str] = set()
+    for net in networks or []:
+        prefix = ip_network(net["prefix"], strict=False)
+        for ifc in interfaces:
+            if ifc["name"] not in taken and ifc["ip"] and ip_interface(ifc["ip"][0]).ip in prefix:
+                taken.add(ifc["name"])
+                areas.setdefault(net["area"], []).append(ifc["name"])
+    return list(areas.items())
 
 
 def _ip_only(cidr: str) -> str:
@@ -84,34 +134,90 @@ def _env() -> SandboxedEnvironment:
         autoescape=False,
     )
     env.filters["cidr_to_mask"] = _cidr_to_mask
+    env.filters["cidr_to_wildcard"] = _cidr_to_wildcard
+    env.filters["net_addr"] = _net_addr
+    env.filters["area_id"] = _area_id
+    env.filters["ospf_areas"] = _ospf_areas
     env.filters["ip_only"] = _ip_only
     env.filters["prefixlen"] = _prefixlen
     return env
 
 
-def _context(node: Node) -> dict:
+def _pack_ports(device_type_id: str | None, vendor: str) -> list[tuple[str, int]]:
+    """Port names of the pack device a node was created from, when that device runs
+    ``vendor``. [] for hand-built nodes, disabled packs and devices of another NOS."""
+    if not device_type_id:
+        return []
+    # ponytail: lazy import, the pack registry lives in the API layer; move it to a
+    # service module if a second service needs it.
+    from app.api.device_types import _load_enabled_pack_devices
+
+    dev = next((d for d in _load_enabled_pack_devices() if d.id == device_type_id), None)
+    return pack_port_names(dev.ports, vendor) if dev and vendor in (dev.nos or []) else []
+
+
+def _context(node: Node, version: str, vendor: str | None = None) -> dict:
     """Normalize a node + ForgeOS intent into a flat render context.
 
     The intent (if present) is the high-level, vendor-neutral description; node
     fields provide the physical reality (interfaces, names). Templates read from
     this single dict so every vendor template sees the same inputs.
+
+    Interface names are rewritten once here to the target NOS's native form (see
+    :mod:`app.services.ifnames`), in ``interfaces`` and in every intent reference
+    (vrfs[].interfaces, isis.interfaces[].name, fhrp.interface), so templates
+    never translate names themselves. Each interface also gets ``loopback``.
     """
+    vendor = vendor or node.nos
     intent = node.intent or {}
+    # ponytail: PATCH /nodes stores interfaces as raw dicts (model_copy
+    # doesn't re-validate), so tolerate dict-or-model here.
+    raw = [i.model_dump() if hasattr(i, "model_dump") else dict(i) for i in node.interfaces]
+    speeds = {i["name"]: i.get("speed", 1000) for i in raw}
+    ports = _pack_ports(node.device_type_id, vendor)
+
+    def nm(name: str) -> str:
+        return native_name(name, vendor, speeds.get(name, 1000), ports)
+
+    interfaces = [{**i, "name": nm(i["name"]), "loopback": bool(_LOOPBACK.fullmatch(i["name"]))} for i in raw]
+    vrfs = [{**v, "interfaces": [nm(n) for n in v["interfaces"]]} if v.get("interfaces") else v
+            for v in intent.get("vrfs", [])]
+    isis = intent.get("isis")
+    if isis and isis.get("interfaces"):
+        isis = {**isis, "interfaces": [{**c, "name": nm(c["name"])} for c in isis["interfaces"]]}
+    fhrp = intent.get("fhrp")
+    if fhrp and fhrp.get("interface"):
+        fhrp = {**fhrp, "interface": nm(fhrp["interface"])}
+    # Derived (no schema change): the loopback owning the BGP router-id sources iBGP;
+    # VRFs + an iBGP neighbor mean an MPLS L3VPN PE, so those neighbors carry VPNv4 and
+    # the IGP-facing, non-VRF ports run a label transport (LDP).
+    bgp = intent.get("bgp") or {}
+    rid = bgp.get("router_id")
+    source_if = next((i["name"] for i in interfaces
+                      if i["loopback"] and any(_ip_only(a) == rid for a in i["ip"])), None)
+    vpn_peers = [n["ip"] for n in bgp.get("neighbors") or [] if n.get("remote_as") == bgp.get("asn")] if vrfs else []
+    loopbacks = {i["name"] for i in interfaces if i["loopback"]}
+    in_vrf = {n for v in vrfs for n in v.get("interfaces", [])}
+    igp = [n for _, names in _ospf_areas((intent.get("ospf") or {}).get("networks"), interfaces) for n in names]
+    igp += [c["name"] for c in (isis or {}).get("interfaces", [])]
+    mpls_ifaces = [n for n in dict.fromkeys(igp) if n not in loopbacks | in_vrf] if vpn_peers else []
     return {
+        "source_if": source_if,
+        "vpn_peers": vpn_peers,
+        "mpls_ifaces": mpls_ifaces,
         "hostname": node.name,
         "kind": node.kind,
         "nos": node.nos,
-        # ponytail: PATCH /nodes stores interfaces as raw dicts (model_copy
-        # doesn't re-validate), so tolerate dict-or-model here.
-        "interfaces": [i.model_dump() if hasattr(i, "model_dump") else dict(i) for i in node.interfaces],
+        "target_version": version,
+        "interfaces": interfaces,
         # intent sub-trees (see config-gen/forgeos/schema.md)
         "bgp": intent.get("bgp"),
         "ospf": intent.get("ospf"),
-        "isis": intent.get("isis"),
-        "vrfs": intent.get("vrfs", []),
+        "isis": isis,
+        "vrfs": vrfs,
         "vlans": intent.get("vlans", []),
         "evpn": intent.get("evpn"),
-        "fhrp": intent.get("fhrp"),
+        "fhrp": fhrp,
         "static_routes": intent.get("static_routes", []),
         "intent": intent,
     }
@@ -125,18 +231,26 @@ def generate(node: Node) -> str:  # convenience: native vendor
     return render(node, node.nos)
 
 
-def render(node: Node, vendor: str) -> str:
-    """Render ``node`` to ``vendor`` CLI text."""
+def render(node: Node, vendor: str, version: str | None = None) -> str:
+    """Render ``node`` to ``vendor`` CLI text, headed by ``target: <vendor> <version>``.
+
+    ``version`` defaults to the target registry's version for ``vendor``.
+    """
     vendor = vendor.lower()
     template_name = _TEMPLATE_MAP.get(vendor)
     if template_name is None:
         raise ConfigGenError(f"no template for vendor '{vendor}'")
+    target = targets()[vendor]
+    version = version or str(target["version"])
+    if not _VERSION_RE.fullmatch(version):
+        raise ConfigGenError(f"invalid target version '{version}'")
     if not (_TEMPLATE_DIR / template_name).exists():
         raise ConfigGenError(
             f"template '{template_name}' missing under {_TEMPLATE_DIR}"
         )
     tmpl = _env().get_template(template_name)
-    return tmpl.render(**_context(node)).rstrip() + "\n"
+    header = f"{target['comment']} target: {target['vendor']} {version}\n"
+    return header + tmpl.render(**_context(node, version, vendor)).rstrip() + "\n"
 
 
 def config_diff(old: str, new: str, name: str = "config") -> str:
@@ -170,9 +284,11 @@ def export_project(nodes: list[Node], vendor: str | None) -> dict[str, str]:
     return out
 
 
-def build_artifact(node: Node, requested_vendor: str | None) -> ConfigArtifact:
+def build_artifact(
+    node: Node, requested_vendor: str | None, version: str | None = None
+) -> ConfigArtifact:
     vendor = vendor_for(node, requested_vendor)
-    content = render(node, vendor)
+    content = render(node, vendor, version)
     return ConfigArtifact(
         id=new_id(),
         node_id=node.id,

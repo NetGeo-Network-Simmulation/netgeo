@@ -13,13 +13,19 @@
 ```
 config-gen/
 ├── README.md                      ← dokumen ini
+├── targets.yaml                   ← registri target per `nos`: vendor, versi, doc_urls, oracle (lihat §1b)
 ├── templates/                     ← template Jinja2 flat per-vendor (BUKAN subfolder per-vendor)
-│   ├── cisco_ios.j2                 (dipakai utk nos: ios, iosxr, nxos)
+│   ├── cisco_iosxe.j2               (dipakai utk nos: ios — IOS-XE 17.x)
+│   ├── cisco_iosxr.j2               (dipakai utk nos: iosxr — IOS-XR 7.x)
+│   ├── cisco_nxos.j2                (dipakai utk nos: nxos — NX-OS 10.x)
 │   ├── junos.j2                     (dipakai utk nos: junos)
 │   ├── arista_eos.j2                (dipakai utk nos: eos)
 │   ├── mikrotik_routeros.j2         (dipakai utk nos: routeros)
 │   ├── vyos.j2                      (dipakai utk nos: vyos)
 │   ├── frr.j2                       (dipakai utk nos: frr)
+│   ├── bird.j2                      (dipakai utk nos: bird)
+│   ├── nokia_sros.j2                (dipakai utk nos: sros)
+│   ├── huawei_vrp.j2                (dipakai utk nos: vrp)
 │   └── forgeos.j2                   (dipakai utk nos: forgeos — native, vendor-neutral)
 └── forgeos/
     ├── schema.md                   ← skema intent YAML ForgeOS (sub-tree bgp/ospf/isis/vrfs/...)
@@ -86,19 +92,51 @@ Langkah konkret (selaras `backend/app/services/configgen.py`):
 
 | `nos` / vendor diminta | Template file | Catatan |
 |---|---|---|
-| `ios` | `cisco_ios.j2` | Cisco IOS classic |
-| `iosxr` | `cisco_ios.j2` | Baseline v0.1 — dipetakan sama dgn IOS (sintaks cukup dekat utk fitur dasar; divergensi XR sejati seperti `commit`-model belum dimodelkan, lihat roadmap) |
-| `nxos` | `cisco_ios.j2` | Baseline v0.1 — sama alasannya dengan IOS-XR |
-| `junos` | `junos.j2` | Juniper Junos, gaya `set` |
+| `ios` | `cisco_iosxe.j2` | Cisco IOS-XE 17.x — `network <ip> <wildcard> area`, `network <ip> mask <netmask>`, `ip route <ip> <netmask> <nh>`, RT di dalam `address-family ipv4` VRF |
+| `iosxr` | `cisco_iosxr.j2` | Cisco IOS-XR 7.x — hierarkis (`router ospf` / `area` / `interface`, `router static`, `router bgp` + `address-family`), CIDR; bentuk running-config, `commit` dilakukan operator |
+| `nxos` | `cisco_nxos.j2` | Cisco NX-OS 10.x — `feature ospf/bgp/isis/hsrp`, `ip router ospf <tag> area <a>` per interface, `ip route <cidr>` |
+| `junos` | `junos.j2` | Juniper Junos 26.2, gaya `set` (BGP group per remote AS, `vrf-target`) |
 | `eos` | `arista_eos.j2` | Arista EOS — satu-satunya template dengan blok EVPN-VXLAN aktif (lihat §3) |
 | `routeros` | `mikrotik_routeros.j2` | MikroTik RouterOS, gaya script `/path add ...` |
-| `vyos` | `vyos.j2` | VyOS, gaya `set` (mirip Junos, beda namespace) |
+| `vyos` | `vyos.j2` | VyOS 1.5, gaya `set` (`system-as`, `address-family` per neighbor, L3VPN lewat `rd/rt vpn`) |
 | `frr` | `frr.j2` | FRRouting — default NOS open-source untuk mode `emul` |
+| `bird` | `bird.j2` | BIRD 3.3 — router-id, device/direct/kernel, static, OSPFv2 per area, BGP per neighbor |
+| `sros` | `nokia_sros.j2` | Nokia SR OS 26.7, MD-CLI (bukan classic CLI) flat path `/configure router "Base" ...` |
+| `vrp` | `huawei_vrp.j2` | Huawei VRP |
 | `forgeos` | `forgeos.j2` | Native ForgeOS — render *vendor-neutral* berupa echo terstruktur dari intent itu sendiri |
 
+Total: 12 kunci `nos`, **12 template** (satu per kunci sejak Slice 1.3; `ios`/`iosxr`/`nxos` tidak lagi berbagi template).
 Jika `vendor` tidak ada di tabel ini, `configgen.render()` melempar `ConfigGenError`. Menambah
 vendor baru = menambah satu baris di `_TEMPLATE_MAP` (punya `backend-network-sim-architect`) +
 satu file `.j2` baru di folder ini (punya `network-engineer`) — lihat §4 untuk checklist.
+
+## 1b. Registri target (`targets.yaml`) dan golden
+
+> Kebijakan Surya (2026-10-10): lacak rilis TERBARU tiap vendor, bukan LTS. Versi dibaca dari
+> halaman primer vendor; baris yang masih bertanda `# PROVISIONAL` belum terverifikasi penuh
+> (alasannya ada di baris itu).
+
+`targets.yaml` memetakan tiap kunci `nos` di `_TEMPLATE_MAP` ke satu target:
+
+| Kolom | Arti |
+|---|---|
+| `vendor` | nama tampilan, dipakai di header `target:` |
+| `version` | versi default; dapat ditimpa per request lewat `GenerateConfigRequest.version` / `render(..., version=)` |
+| `release_notes` | halaman vendor (release notes / daftar rilis) tempat `version` dibaca |
+| `comment` | pembuka komentar dialek (`!` atau `#`) untuk header |
+| `doc_urls` | dokumentasi primer vendor yang benar-benar dibaca; ditulis semua ke sidecar `.cfg.src` golden; `[]` + `TODO` bila belum ada. Jangan mengarang URL |
+| `oracle` | cara validasi: `batfish` (belum terpasang, Slice 1.2), `vtysh` (FRR, ada), `birdp` (BIRD, ada), `none` |
+
+Setiap keluaran `configgen.render()` diawali satu baris `<komentar> target: <vendor> <versi>`
+(mis. `! target: FRR 10.7.1`). `frr.j2` memakai versi yang sama untuk `frr version`. Versi
+divalidasi (`[A-Za-z0-9._()-]{1,32}`) karena masuk ke baris config. Berkas ini dikemas ke bundel
+native (`packaging/netgeo.spec`, `packaging/linux/build-in-container.sh`).
+
+Golden: `backend/tests/golden/<nos>/<kasus>.cfg` membekukan keluaran SAAT INI dari intent di
+`forgeos/examples/`, termasuk baris yang diketahui salah (daftar `KNOWN_WRONG` di
+`backend/tests/test_configgen_golden.py`, mengacu nomor audit §1.5 rencana fidelitas).
+`<kasus>.cfg.src` mencatat URL dokumen primer. Setelah perubahan template yang disengaja:
+`NETGEO_UPDATE_GOLDEN=1 pytest tests/test_configgen_golden.py`, lalu tinjau diff golden.
 
 ## 2. Mengapa Jinja2 `SandboxedEnvironment`, bukan `Environment` biasa
 
@@ -111,19 +149,25 @@ mencegah Server-Side Template Injection (SSTI) — lihat `security/hardening-gui
 - **Jangan** memakai filter/global Jinja2 yang membuka akses ke objek Python arbitrer
   (`__class__`, `__globals__`, dll — sandbox sudah memblokir, tapi tetap hindari pola yang
   bergantung padanya).
-- `StrictUndefined` aktif — mengakses key intent yang tidak ada **akan error**, bukan diam-diam
-  jadi string kosong. Karena itu setiap akses field opsional **wajib** memakai `| default(...)`
-  atau dibungkus `{% if %}` (lihat semua template yang sudah ada — pola ini konsisten dipakai).
-- Tiga filter custom terdaftar di `_env()`:
+- Environment memakai `ChainableUndefined` (bukan `StrictUndefined`): key intent yang tidak ada
+  **tidak** error, merender string kosong, dan rantai atribut (`a.b.c`) pada nilai hilang juga
+  aman. Konsekuensinya salah ketik nama field tidak ketahuan saat render, jadi setiap akses field
+  opsional tetap **wajib** memakai `| default(...)` atau dibungkus `{% if %}`, dan keluaran dijaga
+  oleh golden test (`backend/tests/golden/`, lihat §1b).
+- Filter custom terdaftar di `_env()` (tiga dasar + filter Cisco Slice 1.3):
 
 | Filter | Fungsi | Contoh |
 |---|---|---|
-| `cidr_to_mask` | `"10.0.0.1/24"` → `"255.255.255.0"` (dotted netmask) | dipakai `cisco_ios.j2` utk sintaks `ip address <ip> <mask>` |
+| `cidr_to_mask` | `"10.0.0.1/24"` → `"255.255.255.0"` (dotted netmask) | dipakai `cisco_iosxe.j2`/`cisco_iosxr.j2` utk sintaks `ip address <ip> <mask>`; juga dasar `network <ip> mask <mask>` IOS-XE |
 | `ip_only` | `"10.0.0.1/24"` → `"10.0.0.1"` | dipakai saat vendor butuh IP & mask/prefix terpisah |
 | `prefixlen` | `"10.0.0.1/24"` → `"24"` | komplemen `ip_only`, untuk vendor yang butuh prefix length terpisah |
+| `cidr_to_wildcard` | `"10.0.12.0/30"` → `"0.0.0.3"` | wildcard OSPF IOS-XE (`network <ip> <wildcard> area N`) |
+| `net_addr` | `"172.16.4.9/24"` → `"172.16.4.0"` | bersihkan host-bit sebelum `network`/`ip route` |
+| `area_id` | `0` → `"0.0.0.0"` | bentuk running-config area OSPF NX-OS |
+| `ospf_areas` | `networks \| ospf_areas(interfaces)` → `[(area, [nama interface])]` | XR/NX-OS mengaktifkan OSPF per interface, bukan per `network`; interface masuk area dari `network` pertama yang memuat alamat pertamanya |
 
 Junos/VyOS/RouterOS/EOS umumnya menerima format CIDR langsung (`10.0.0.1/24`) jadi tidak perlu
-filter ini; Cisco IOS classic butuh format `<ip> <netmask>` sehingga `cisco_ios.j2` memakainya.
+filter ini; Cisco IOS-XE butuh format `<ip> <netmask>` sehingga `cisco_iosxe.j2` memakainya. IOS-XR dan NX-OS menerima CIDR di `network`/`route`, jadi hanya perlu `net_addr`.
 
 ## 3. Status & Cakupan Fitur per Template (kondisi aktual saat ini)
 
@@ -131,7 +175,7 @@ Tabel ini mencerminkan **apa yang benar-benar dirender** oleh tiap `.j2` saat in
 matriks protokol di `../network/protocols/README.md` tapi mempersempit ke "apa yang sudah ada
 baris Jinja-nya", bukan "apa yang didukung engine simulasi secara konsep".
 
-| Field intent | cisco_ios | junos | arista_eos | mikrotik_routeros | vyos | frr | forgeos |
+| Field intent | cisco_iosxe / cisco_iosxr / cisco_nxos | junos | arista_eos | mikrotik_routeros | vyos | frr | forgeos |
 |---|---|---|---|---|---|---|---|
 | `interfaces[]` (IP, MTU) | ✅ | ✅ | ✅ (+ no switchport) | ✅ (IP saja) | ✅ | ✅ | ✅ |
 | `vlans[]` | — | — | ✅ | ✅ (`/interface vlan`) | ✅ (`vif`) | — (lihat catatan FRR di bawah) | ✅ (ringkas) |
@@ -152,11 +196,11 @@ yang disengaja** (bukan baris Jinja yang terlewat) — dijelaskan satu per satu 
 - `isis` di `mikrotik_routeros.j2` — RouterOS (semua versi, termasuk v7) tidak punya daemon IS-IS
   sama sekali; tidak ada baris CLI yang valid untuk ini, jadi sengaja tidak dirender (lihat komentar
   di kepala file template).
-- `evpn` di `cisco_ios.j2`/`junos.j2` — EVPN-VXLAN asli di NX-OS (`nv overlay`, `evpn` submode) dan
+- `evpn` di `cisco_iosxe.j2`/`cisco_iosxr.j2`/`cisco_nxos.j2`/`junos.j2` — EVPN-VXLAN asli di NX-OS (`nv overlay`, `evpn` submode) dan
   Junos (`routing-instances ... instance-type evpn`, `switch-options`) punya model konfigurasi yang
   jauh berbeda dari baseline IOS classic/Junos `set` yang dipakai template ini saat ini; menambahnya
-  dengan benar butuh template/cabang vendor terpisah (mis. `cisco_nxos.j2` sendiri, bukan dibagi
-  dengan `cisco_ios.j2`) — dicatat sbg roadmap Fase 3, lihat `NEEDS.md`.
+  dengan benar butuh template/cabang vendor terpisah (`cisco_nxos.j2` kini terpisah sejak Slice 1.3, tetapi blok `nv overlay`/`evpn`
+  belum ditulis) — dicatat sbg roadmap Fase 3, lihat `NEEDS.md`.
 - `fhrp` di `frr.j2` — **lihat sub-bagian "FRR + keepalived" di bawah.**
 - `fhrp` di `forgeos.j2` — native ForgeOS echo belum memodelkan FHRP secara ringkas; gap minor,
   tidak memblokir skenario manapun saat ini.
@@ -223,7 +267,7 @@ untuk peta lengkap field intent → baris config per vendor sebagai acuan saat m
 
 **Menambah fitur (field intent baru)**:
 1. Definisikan dulu strukturnya di `forgeos/schema.md`.
-2. Tambahkan ke semua 7 template yang relevan (atau catat sebagai gap di §3 tabel atas jika belum sempat).
+2. Tambahkan ke semua 10 template yang relevan (atau catat sebagai gap di §3 tabel atas jika belum sempat).
 3. Update `forgeos/mappings/intent-to-vendor-mapping.md` dengan baris pemetaan baru.
 4. Jika field butuh muncul di `_context()` (belum ada key-nya), catat kebutuhan di `NEEDS.md` untuk `backend-network-sim-architect`.
 
@@ -235,8 +279,10 @@ untuk peta lengkap field intent → baris config per vendor sebagai acuan saat m
   user input, harus disanitasi di layer `backend` sebelum masuk context; ini dicatat sbg item
   koordinasi ke `security-pentest-debugger`, lihat `security/hardening-guide.md`).
 - Jangan pernah menaruh kredensial/password default di template (`enable secret`, SNMP community,
-  dll) — biarkan field tersebut wajib diisi dari intent, error jika kosong (manfaatkan
-  `StrictUndefined`), supaya tidak ada config "siap pakai" dengan password lemah ter-hardcode.
+  dll) — biarkan field tersebut wajib diisi dari intent, error jika kosong (tolak
+  di layer backend bila kosong), supaya tidak ada config "siap pakai" dengan password lemah ter-hardcode. Karena undefined tidak
+  error (lihat §2), kewajiban itu harus dicek eksplisit (`{% if %}`/validasi di layer backend),
+  tidak bisa mengandalkan sandbox.
 
 ## Lihat Juga
 
@@ -246,4 +292,6 @@ untuk peta lengkap field intent → baris config per vendor sebagai acuan saat m
 - `../network/protocols/README.md` — matriks dukungan protokol level-engine (lebih luas dari yang
   sudah ter-render template, lihat gap di §3 di atas).
 - `../network/protocols/scenarios/` — skenario yang dipakai sebagai sumber contoh intent.
-- `NEEDS.md` (folder ini) — kebutuhan ke `backend-network-sim-architect` & `security-pentest-debugger`.
+- `NEEDS.md` — dirujuk beberapa bagian di atas, tetapi berkas ini **tidak ada** di pohon `config-gen/`
+  (temuan audit 2026-10-10); catat kebutuhan baru ke handoff, bukan ke berkas itu.
+- `targets.yaml` dan `backend/tests/golden/` — registri target dan golden (§1b).

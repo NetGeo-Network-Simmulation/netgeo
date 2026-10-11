@@ -8,7 +8,6 @@ itself is faked. The ``podman`` test is skipped without a rootless socket
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import json
 import socket
 import threading
@@ -76,9 +75,12 @@ class FakePodman:
             extra = b"\r\nContent-Type: application/vnd.docker.raw-stream" if b"200" in self.start_status else b""
             # greeting rides in the same packet as the head: must not be lost
             s.sendall(self.start_status + extra + b"\r\n\r\n" + self.greeting)
-            while data := s.recv(4096):
-                self.received += data
-                s.sendall(b"echo:" + data)
+            try:
+                while data := s.recv(4096):
+                    self.received += data
+                    s.sendall(b"echo:" + data)
+            except OSError:  # peer shutdown surfaces as a reset on Windows: still a close
+                pass
             self.pty_closed.set()
             s.close()
         elif "/resize" in path:
@@ -166,19 +168,19 @@ async def test_idle_timeout_closes_exec():
 
 @pytest.mark.asyncio
 async def test_max_duration_closes_even_when_active():
-    fake = FakePodman()
-    session = fake.session(max_seconds=0.6, idle_timeout=30)
-
-    async def chatter() -> None:
-        with contextlib.suppress(ConnectionError, OSError):
-            while not session.closed:
-                await session.write("x")
-                await asyncio.sleep(0.1)
-
-    task = asyncio.create_task(chatter())
-    async for _ in session.output():
-        pass
-    await task
+    """Driven by an injected clock: no wall-clock sleeps, so load cannot flake it."""
+    fake, now = FakePodman(), [0.0]
+    session = PtySession(fake.exec_open(), idle_timeout=1000, max_seconds=10, max_buffer=4096, clock=lambda: now[0])
+    reader = Reader(session)
+    await reader.until("r1# ")
+    await session.write("x")  # active: traffic keeps flowing...
+    await reader.until("echo:x")
+    now[0] = 10.0  # ...but the duration cap is reached
+    await session.write("y")  # wakes the pending recv so the loop re-reads the clock
+    async def drain() -> None:
+        async for _ in reader.it:
+            pass
+    await asyncio.wait_for(drain(), 5)
     assert session.reason == "max session duration reached"
     assert fake.pty_closed.wait(5)
 

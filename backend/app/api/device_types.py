@@ -100,6 +100,7 @@ class DeviceType(BaseModel):
         default=None, description="Rack-unit height / form factor straight from the pack JSON"
     )
     chassis_asset: str | None = Field(default=None, description="Pack-scoped visual asset family")
+    nos: list[str] | None = Field(default=None, description="NOS keys the pack device runs, straight from the pack JSON")
     device_class: str | None = Field(
         default=None,
         description="Passive-infrastructure class from the pack JSON's `class` "
@@ -258,6 +259,7 @@ def _device_json_to_type(pack_id: str, dev: dict, manifest: dict | None = None) 
         snmp_oids=dev.get("snmp_oids") or _IF_MIB_OIDS,
         vendor=dev.get("vendor"),
         ports=dev.get("ports"),
+        nos=dev.get("nos"),
         physical=dev.get("physical"),
         device_class=dev.get("class"),
         chassis_asset=family if manifest and family in _pack_asset_urls(manifest) else None,

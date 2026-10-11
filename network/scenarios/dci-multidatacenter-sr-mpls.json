@@ -13,11 +13,11 @@
     { "id": "dc2-border-leaf-b1", "name": "DC2-SBY-BORDER-LEAF", "kind": "router", "nos": "junos", "mode": "emul", "x": 600, "y": 100, "interfaces": ["dc2-border-leaf-b1-dci"], "config_ref": null, "status": "planned" },
     { "id": "dc3-border-leaf-c1", "name": "DC3-BDG-BORDER-LEAF", "kind": "router", "nos": "junos", "mode": "emul", "x": 1000, "y": 200, "interfaces": ["dc3-border-leaf-c1-dci"], "config_ref": null, "status": "planned" },
 
-    { "id": "dci-pe-01", "name": "PE-DCI-01 (jkt-pop)", "kind": "router", "nos": "ios-xr", "mode": "emul", "x": 200, "y": 320, "interfaces": ["dci-pe-01-lo0", "dci-pe-01-dc1", "dci-pe-01-p1"], "config_ref": null, "status": "planned" },
-    { "id": "dci-pe-02", "name": "PE-DCI-02 (bdg-pop)", "kind": "router", "nos": "ios-xr", "mode": "emul", "x": 1000, "y": 320, "interfaces": ["dci-pe-02-lo0", "dci-pe-02-dc3", "dci-pe-02-p2"], "config_ref": null, "status": "planned" },
+    { "id": "dci-pe-01", "name": "PE-DCI-01 (jkt-pop)", "kind": "router", "nos": "iosxr", "mode": "emul", "x": 200, "y": 320, "interfaces": ["dci-pe-01-lo0", "dci-pe-01-dc1", "dci-pe-01-p1"], "config_ref": null, "status": "planned" },
+    { "id": "dci-pe-02", "name": "PE-DCI-02 (bdg-pop)", "kind": "router", "nos": "iosxr", "mode": "emul", "x": 1000, "y": 320, "interfaces": ["dci-pe-02-lo0", "dci-pe-02-dc3", "dci-pe-02-p2"], "config_ref": null, "status": "planned" },
 
-    { "id": "dci-p-transit-01", "name": "P-TRANSIT-01 (jkt-bdg)", "kind": "router", "nos": "ios-xr", "mode": "emul", "x": 450, "y": 320, "interfaces": ["dci-p-transit-01-lo0", "dci-p-transit-01-pe1", "dci-p-transit-01-p2", "dci-p-transit-01-dc2"], "config_ref": null, "status": "planned" },
-    { "id": "dci-p-transit-02", "name": "P-TRANSIT-02 (sby-bdg)", "kind": "router", "nos": "ios-xr", "mode": "emul", "x": 750, "y": 320, "interfaces": ["dci-p-transit-02-lo0", "dci-p-transit-02-p1", "dci-p-transit-02-pe2", "dci-p-transit-02-dc2b"], "config_ref": null, "status": "planned" },
+    { "id": "dci-p-transit-01", "name": "P-TRANSIT-01 (jkt-bdg)", "kind": "router", "nos": "iosxr", "mode": "emul", "x": 450, "y": 320, "interfaces": ["dci-p-transit-01-lo0", "dci-p-transit-01-pe1", "dci-p-transit-01-p2", "dci-p-transit-01-dc2"], "config_ref": null, "status": "planned" },
+    { "id": "dci-p-transit-02", "name": "P-TRANSIT-02 (sby-bdg)", "kind": "router", "nos": "iosxr", "mode": "emul", "x": 750, "y": 320, "interfaces": ["dci-p-transit-02-lo0", "dci-p-transit-02-p1", "dci-p-transit-02-pe2", "dci-p-transit-02-dc2b"], "config_ref": null, "status": "planned" },
 
     { "id": "dci-sr-pce", "name": "SR-PCE Controller (path computation, opsional)", "kind": "server", "nos": "forgeos", "mode": "sim", "x": 600, "y": 420, "interfaces": ["dci-sr-pce-mgmt"], "config_ref": null, "status": "planned" }
   ],

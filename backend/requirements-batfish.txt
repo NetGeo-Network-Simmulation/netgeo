@@ -1,0 +1,3 @@
+# Test-only: Batfish parse oracle (tests/test_batfish_oracle.py). NOT installed by the app.
+# Paired with the container tag in tests/batfish_support.py (IMAGE): bump both together.
+pybatfish==2025.7.7.2423

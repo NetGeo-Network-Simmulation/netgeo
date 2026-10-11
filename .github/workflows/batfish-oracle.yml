@@ -1,0 +1,65 @@
+# =============================================================================
+# NetGeo CI — Batfish parse oracle for generated vendor configs
+# =============================================================================
+# Proves the frozen goldens (backend/tests/golden/<vendor>/) parse as real vendor
+# syntax for every target whose `oracle: batfish` in config-gen/targets.yaml.
+# Batfish runs as a service container; NETGEO_BATFISH_REQUIRED=1 turns the
+# local "skip when Batfish is unavailable" into a hard failure so this job can
+# never go green while testing nothing.
+#
+# Keep the image tag/digest in sync with backend/tests/batfish_support.py (IMAGE)
+# and pybatfish in backend/requirements-batfish.txt.
+name: batfish-oracle
+
+on:
+  pull_request:
+    paths:
+      - "config-gen/**"
+      - "backend/app/services/configgen.py"
+      - "backend/tests/golden/**"
+      - "backend/tests/batfish_support.py"
+      - "backend/tests/test_batfish_oracle.py"
+      - "backend/requirements-batfish.txt"
+      - ".github/workflows/batfish-oracle.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: batfish-oracle-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  batfish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      batfish:
+        image: batfish/allinone:2025.07.07.2423@sha256:09817554db90e2f2674b72562c2d659427094187de0a3dfc23534ab58bf26207
+        ports:
+          - 9996:9996
+          - 9997:9997
+
+    env:
+      NETGEO_BATFISH_HOST: localhost
+      NETGEO_BATFISH_REQUIRED: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-batfish.txt
+
+      - name: Install dependencies
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-batfish.txt
+
+      - name: Test (pytest tests/test_batfish_oracle.py)
+        working-directory: backend
+        run: pytest tests/test_batfish_oracle.py -q -p no:cacheprovider -rs

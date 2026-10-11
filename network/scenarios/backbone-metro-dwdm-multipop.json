@@ -9,12 +9,12 @@
   },
   "_comment_addressing": "IP loopback pakai TEST-NET3 203.0.113.0/24 (RFC5737), link P2P pakai 192.0.2.0/24. AS privat 65001 dipakai untuk seluruh backbone (single-AS, IS-IS internal).",
   "nodes": [
-    { "id": "jkt-core-01", "name": "JKT-CORE-01", "kind": "router", "nos": "ios-xr", "mode": "emul", "x": 400, "y": 300, "interfaces": ["jkt-core-01-lo0", "jkt-core-01-et0-0-0", "jkt-core-01-et0-0-1", "jkt-core-01-et0-0-2"], "config_ref": null, "status": "planned" },
-    { "id": "jkt-core-02", "name": "JKT-CORE-02 (N+1)", "kind": "router", "nos": "ios-xr", "mode": "emul", "x": 460, "y": 300, "interfaces": ["jkt-core-02-lo0", "jkt-core-02-et0-0-0", "jkt-core-02-et0-0-1"], "config_ref": null, "status": "planned" },
+    { "id": "jkt-core-01", "name": "JKT-CORE-01", "kind": "router", "nos": "iosxr", "mode": "emul", "x": 400, "y": 300, "interfaces": ["jkt-core-01-lo0", "jkt-core-01-et0-0-0", "jkt-core-01-et0-0-1", "jkt-core-01-et0-0-2"], "config_ref": null, "status": "planned" },
+    { "id": "jkt-core-02", "name": "JKT-CORE-02 (N+1)", "kind": "router", "nos": "iosxr", "mode": "emul", "x": 460, "y": 300, "interfaces": ["jkt-core-02-lo0", "jkt-core-02-et0-0-0", "jkt-core-02-et0-0-1"], "config_ref": null, "status": "planned" },
     { "id": "jkt-roadm-01", "name": "JKT-ROADM-01 (Ring-A)", "kind": "router", "nos": "forgeos", "mode": "sim", "x": 400, "y": 250, "interfaces": ["jkt-roadm-01-w1", "jkt-roadm-01-w2"], "config_ref": null, "status": "planned" },
     { "id": "jkt-roadm-02", "name": "JKT-ROADM-02 (Ring-B)", "kind": "router", "nos": "forgeos", "mode": "sim", "x": 460, "y": 250, "interfaces": ["jkt-roadm-02-w1", "jkt-roadm-02-w2"], "config_ref": null, "status": "planned" },
 
-    { "id": "bdg-core-01", "name": "BDG-CORE-01", "kind": "router", "nos": "ios-xr", "mode": "emul", "x": 250, "y": 400, "interfaces": ["bdg-core-01-lo0", "bdg-core-01-et0-0-0", "bdg-core-01-et0-0-1"], "config_ref": null, "status": "planned" },
+    { "id": "bdg-core-01", "name": "BDG-CORE-01", "kind": "router", "nos": "iosxr", "mode": "emul", "x": 250, "y": 400, "interfaces": ["bdg-core-01-lo0", "bdg-core-01-et0-0-0", "bdg-core-01-et0-0-1"], "config_ref": null, "status": "planned" },
     { "id": "bdg-roadm-01", "name": "BDG-ROADM-01", "kind": "router", "nos": "forgeos", "mode": "sim", "x": 250, "y": 350, "interfaces": ["bdg-roadm-01-w1", "bdg-roadm-01-w2"], "config_ref": null, "status": "planned" },
     { "id": "bdg-agg-01", "name": "BDG-AGG-01", "kind": "switch", "nos": "vyos", "mode": "sim", "x": 250, "y": 450, "interfaces": ["bdg-agg-01-et1", "bdg-agg-01-et2"], "config_ref": null, "status": "planned" },
 
@@ -22,7 +22,7 @@
     { "id": "sby-roadm-01", "name": "SBY-ROADM-01", "kind": "router", "nos": "forgeos", "mode": "sim", "x": 600, "y": 350, "interfaces": ["sby-roadm-01-w1", "sby-roadm-01-w2"], "config_ref": null, "status": "planned" },
     { "id": "sby-agg-01", "name": "SBY-AGG-01", "kind": "switch", "nos": "vyos", "mode": "sim", "x": 600, "y": 450, "interfaces": ["sby-agg-01-et1", "sby-agg-01-et2"], "config_ref": null, "status": "planned" },
 
-    { "id": "mdn-core-01", "name": "MDN-CORE-01", "kind": "router", "nos": "ios-xr", "mode": "emul", "x": 250, "y": 200, "interfaces": ["mdn-core-01-lo0", "mdn-core-01-et0-0-0", "mdn-core-01-et0-0-1"], "config_ref": null, "status": "planned" },
+    { "id": "mdn-core-01", "name": "MDN-CORE-01", "kind": "router", "nos": "iosxr", "mode": "emul", "x": 250, "y": 200, "interfaces": ["mdn-core-01-lo0", "mdn-core-01-et0-0-0", "mdn-core-01-et0-0-1"], "config_ref": null, "status": "planned" },
     { "id": "mdn-roadm-01", "name": "MDN-ROADM-01", "kind": "router", "nos": "forgeos", "mode": "sim", "x": 250, "y": 250, "interfaces": ["mdn-roadm-01-w1", "mdn-roadm-01-w2"], "config_ref": null, "status": "planned" },
     { "id": "mdn-agg-01", "name": "MDN-AGG-01", "kind": "switch", "nos": "vyos", "mode": "sim", "x": 250, "y": 150, "interfaces": ["mdn-agg-01-et1"], "config_ref": null, "status": "planned" },
 
@@ -30,7 +30,7 @@
     { "id": "dps-roadm-01", "name": "DPS-ROADM-01", "kind": "router", "nos": "forgeos", "mode": "sim", "x": 550, "y": 450, "interfaces": ["dps-roadm-01-w1", "dps-roadm-01-w2"], "config_ref": null, "status": "planned" },
     { "id": "dps-agg-01", "name": "DPS-AGG-01", "kind": "switch", "nos": "vyos", "mode": "sim", "x": 550, "y": 550, "interfaces": ["dps-agg-01-et1"], "config_ref": null, "status": "planned" },
 
-    { "id": "mks-core-01", "name": "MKS-CORE-01", "kind": "router", "nos": "ios-xr", "mode": "emul", "x": 700, "y": 500, "interfaces": ["mks-core-01-lo0", "mks-core-01-et0-0-0", "mks-core-01-et0-0-1"], "config_ref": null, "status": "planned" },
+    { "id": "mks-core-01", "name": "MKS-CORE-01", "kind": "router", "nos": "iosxr", "mode": "emul", "x": 700, "y": 500, "interfaces": ["mks-core-01-lo0", "mks-core-01-et0-0-0", "mks-core-01-et0-0-1"], "config_ref": null, "status": "planned" },
     { "id": "mks-roadm-01", "name": "MKS-ROADM-01", "kind": "router", "nos": "forgeos", "mode": "sim", "x": 700, "y": 450, "interfaces": ["mks-roadm-01-w1", "mks-roadm-01-w2"], "config_ref": null, "status": "planned" },
     { "id": "mks-agg-01", "name": "MKS-AGG-01", "kind": "switch", "nos": "vyos", "mode": "sim", "x": 700, "y": 550, "interfaces": ["mks-agg-01-et1"], "config_ref": null, "status": "planned" }
   ],

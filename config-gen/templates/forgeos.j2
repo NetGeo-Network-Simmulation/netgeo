@@ -12,9 +12,9 @@ interfaces:
   - name: {{ if.name }}
     type: {{ if.type }}
     mtu: {{ if.mtu }}
-{%- if if.ip %}
+{% if if.ip %}
     addresses: [{{ if.ip | join(', ') }}]
-{%- endif %}
+{% endif %}
 {% endfor %}
 {% if ospf %}
 routing:
@@ -22,38 +22,42 @@ routing:
     router_id: {{ ospf.router_id }}
 {% endif %}
 {% if isis %}
-{% if not ospf %}routing:{% endif %}
+{% if not ospf %}
+routing:
+{% endif %}
   isis:
     net: {{ isis.net }}
     level: {{ isis.level | default('level-2') }}
     interfaces: {{ isis.interfaces | default([]) | length }}
 {% endif %}
 {% if bgp %}
-{% if not ospf and not isis %}routing:{% endif %}
+{% if not ospf and not isis %}
+routing:
+{% endif %}
   bgp:
     asn: {{ bgp.asn }}
     router_id: {{ bgp.router_id }}
     neighbors:
-{%- for nb in bgp.neighbors | default([]) %}
+{% for nb in bgp.neighbors | default([]) %}
       - peer: {{ nb.ip }}
         remote_as: {{ nb.remote_as }}
-{%- endfor %}
+{% endfor %}
 {% endif %}
 {% if vlans %}
 vlans:
-{%- for vlan in vlans %}
+{% for vlan in vlans %}
   - id: {{ vlan.id }}
     name: {{ vlan.name | default('VLAN' ~ vlan.id) }}
-{%- endfor %}
+{% endfor %}
 {% endif %}
 {% if vrfs %}
 vrfs:
-{%- for vrf in vrfs %}
+{% for vrf in vrfs %}
   - name: {{ vrf.name }}
     rd: {{ vrf.rd }}
     import: [{{ vrf.import | default([]) | join(', ') }}]
     export: [{{ vrf.export | default([]) | join(', ') }}]
-{%- endfor %}
+{% endfor %}
 {% endif %}
 {% if evpn %}
 overlay:
