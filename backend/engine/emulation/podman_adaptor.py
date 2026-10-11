@@ -54,6 +54,19 @@ PUSH_STRATEGIES: dict[str, Callable] = {}
 # shell metacharacters (single quotes allowed, balanced; the template quotes values with them).
 _VYOS_LINE = r"(set|delete) [^\x00-\x1f$`;&|<>\\(){}\"!]*"
 
+# SR Linux config is fed to a CLI session (not a shell), so the risk is other CLI commands
+# (`bash`, `quit`, `commit`): only flat `set /` / `delete /` lines pass, with no control
+# characters, pipes or shell metacharacters (parentheses and brackets are fine in descriptions).
+_SRL_LINE = r"(set|delete) /[^\x00-\x1f$`;&|<>\\]*"
+SRL_CLI = "/opt/srlinux/bin/sr_cli"  # absolute path, as containerlab calls it
+# Readiness probes, as containerlab's srl node polls them (nodes/srl/srl.go `Ready`).
+_SRL_MGMT_STATE = "info from state system app-management application mgmt_server state | grep running"
+_SRL_READY_FILE = "/etc/opt/srlinux/devices/app_ephemeral.mgmt_server.ready_for_config"
+# UNVERIFIED on a live SR Linux: the wording of CLI errors. Any of these words in the output of
+# a load or commit fails the push, on top of a nonzero exit and a missing success line.
+_SRL_ERROR = re.compile(r"(?im)\b(error|invalid|unknown|failed|rejected)\b")
+_SRL_COMMITTED = "All changes have been committed"  # `commit now` output, 26.7 config-basics guide
+
 
 def push_strategy(name: str) -> Callable:
     def register(fn: Callable) -> Callable:
@@ -273,7 +286,9 @@ class PodmanAdaptor(EmulationAdaptor):
         name = f"{CONTAINER_PREFIX}{device.node_id}"
         binds = {p: {"bind": p, "mode": "ro"} for p in spec.ro_binds}
         extra = {k: v for k, v in (("devices", list(spec.devices)), ("sysctls", spec.sysctls),
-                                   ("privileged", spec.privileged), ("volumes", binds)) if v}
+                                   ("privileged", spec.privileged), ("volumes", binds),
+                                   ("command", list(spec.command)), ("environment", spec.env),
+                                   ("user", spec.user)) if v}
         container = client.containers.create(
             image,
             name=name,
@@ -559,6 +574,65 @@ class PodmanAdaptor(EmulationAdaptor):
             return {"applied": True, "saved": True}
         finally:
             self._exec(container, ["rm", "-f", staged])
+
+    @staticmethod
+    def _srl_lines(config: str) -> list[str]:
+        """The `set /` / `delete /` lines of ``config``: comments and blanks dropped, anything
+        else refused up front (see ``_SRL_LINE``)."""
+        lines = [ln.strip() for ln in config.splitlines()]
+        lines = [ln for ln in lines if ln and not ln.startswith("#")]
+        for ln in lines:
+            if not re.fullmatch(_SRL_LINE, ln) or ln.count('"') % 2:
+                raise ValueError("SR Linux configuration accepts only plain set/delete lines")
+        if not lines:
+            raise ValueError("SR Linux configuration has no set/delete lines")
+        return lines
+
+    def _srl_session(self, container, lines: list[str]) -> tuple[int, str]:
+        """Run ``lines`` through ``sr_cli -ed`` (containerlab's candidate-mode script entry) from
+        a private file inside the container, and remove the file again."""
+        name = f".netgeo-{uuid.uuid4().hex}.cli"
+        staged = f"/tmp/{name}"
+        try:
+            with io.BytesIO() as archive:
+                with tarfile.open(fileobj=archive, mode="w") as tar:
+                    payload = "\n".join(lines).encode() + b"\n"
+                    info = tarfile.TarInfo(name)
+                    info.size = len(payload)
+                    info.mode = 0o600
+                    tar.addfile(info, io.BytesIO(payload))
+                if not container.put_archive("/tmp", archive.getvalue()):
+                    raise RuntimeError("SR Linux configuration upload failed")
+            return self._exec(container, ["bash", "-c", f"{SRL_CLI} -ed < {staged}"])
+        finally:
+            self._exec(container, ["rm", "-f", staged])
+
+    @push_strategy("srl-sr_cli")
+    def _push_srl(self, node_id: str, container, config: str) -> dict:
+        """Wait for the management server, dry-run the lines with ``commit validate`` (then
+        ``discard now``), and only if that is clean load them again and ``commit now``."""
+        lines = self._srl_lines(config)
+        for _ in range(int(KINDS["srl"].boot_timeout_s / 0.5)):
+            if "running" in self._exec(container, [SRL_CLI, "-d", _SRL_MGMT_STATE])[1] and (
+                    "loaded initial configuration" in self._exec(container, ["cat", _SRL_READY_FILE])[1]):
+                break
+            time.sleep(0.5)
+        else:
+            raise RuntimeError("SR Linux did not finish booting")
+        try:
+            code, out = self._srl_session(container, [*lines, "commit validate", "discard now"])
+            if code or _SRL_ERROR.search(out):
+                raise RuntimeError("SR Linux rejected configuration")
+            code, out = self._srl_session(container, [*lines, "commit now"])
+            if code or _SRL_ERROR.search(out) or _SRL_COMMITTED not in out:
+                raise RuntimeError("SR Linux commit failed")
+        except Exception:
+            try:  # a failed commit leaves the shared candidate behind
+                self._exec(container, ["bash", "-c", f"{SRL_CLI} -ed discard now"])
+            except Exception:  # noqa: BLE001 - cleanup must not mask the push failure
+                logger.warning("SR Linux candidate discard failed for node=%s", node_id)
+            raise
+        return {"applied": True, "validated": True}
 
     async def command(self, node_id: str, command: str) -> str:
         return await asyncio.to_thread(self._command, node_id, command)

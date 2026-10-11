@@ -1,0 +1,4 @@
+# Test-only: offline SR Linux config oracle (tests/test_srl_yang.py), BSD-style pyang. NOT installed by the app.
+# Also needs a checkout of nokia/srlinux-yang-models at the srl release in config-gen/targets.yaml
+# (git clone --depth 1 --branch v26.7.2 ...) and NETGEO_SRL_YANG_DIR pointing at it.
+pyang==2.7.1

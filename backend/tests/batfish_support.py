@@ -37,6 +37,7 @@ class Analysis:
     """Per-snapshot results. DataFrames are pybatfish answer frames."""
 
     status: dict[str, str]  # config file basename -> PASSED / PARTIALLY_UNRECOGNIZED / FAILED / ...
+    formats: dict[str, str]  # config file basename -> the format Batfish actually parsed it as (e.g. ARISTA)
     warnings: list[dict] = field(default_factory=list)  # parseWarning rows: file, line, text, comment
     issues: list[dict] = field(default_factory=list)  # initIssues rows: type, details
     questions: object = None  # callable(name) -> DataFrame, bound to this snapshot
@@ -93,23 +94,34 @@ def connect():
     raise BatfishUnavailable(f"Batfish did not become ready in {STARTUP_SECONDS}s: {last}")
 
 
-def analyze(bf, name: str, configs: dict[str, Path]) -> Analysis:
-    """Load ``configs`` ({file name: path}, one file per device) as ``configs/`` of a fresh snapshot."""
+def analyze(bf, name: str, configs: dict[str, Path], fmt: str, comment: str) -> Analysis:
+    """Load ``configs`` ({file name: path}, one file per device) as ``configs/`` of a fresh snapshot.
+
+    Batfish guesses the vendor from content that a device's own ``show running-config`` carries
+    (``! device: ... EOS-4``, ``set system config-management``, ``end-policy``) but a generated paste-in
+    config does not, so it would silently parse EOS/XR/VyOS with the wrong grammar. Every file therefore
+    gets Batfish's explicit ``BATFISH-FORMAT`` marker (a comment in every dialect, ``comment`` is the
+    dialect's comment char) and the caller asserts the format Batfish reports back.
+    """
     with tempfile.TemporaryDirectory() as tmp:
         snap = Path(tmp) / name
         (snap / "configs").mkdir(parents=True)
         for fname, src in configs.items():
-            shutil.copyfile(src, snap / "configs" / fname)
+            text = Path(src).read_text(encoding="utf-8")
+            body = "\n".join([f"{comment} BATFISH-FORMAT: {fmt}", text])
+            (snap / "configs" / fname).write_text(body, encoding="utf-8", newline="\n")
         bf.set_network("netgeo-golden")
         bf.init_snapshot(str(snap), name=name, overwrite=True)
 
     def ask(question: str, **kw):
         return getattr(bf.q, question)(**kw).answer(snapshot=name).frame()
 
-    status = {Path(r.File_Name).name: str(r.Status) for r in ask("fileParseStatus").itertuples()}
+    parsed = ask("fileParseStatus")
+    status = {Path(r.File_Name).name: str(r.Status) for r in parsed.itertuples()}
+    formats = {Path(r.File_Name).name: str(r.File_Format) for r in parsed.itertuples()}
     warnings = [
-        {"file": Path(str(r.Filename)).name, "line": r.Line, "text": str(r.Text), "comment": str(r.Comment)}
+        {"file": Path(str(r.Filename)).name, "line": r.Line - 1, "text": str(r.Text), "comment": str(r.Comment)}
         for r in ask("parseWarning").itertuples()
     ]
     issues = [{"type": str(r.Type), "details": str(r.Details)} for r in ask("initIssues").itertuples()]
-    return Analysis(status=status, warnings=warnings, issues=issues, questions=ask)
+    return Analysis(status=status, formats=formats, warnings=warnings, issues=issues, questions=ask)

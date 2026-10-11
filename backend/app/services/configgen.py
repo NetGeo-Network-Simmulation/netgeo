@@ -48,6 +48,8 @@ _TEMPLATE_MAP: dict[str, str] = {
     "forgeos": "forgeos.j2",
     # Nokia SR OS — MD-CLI hierarchical flat-path syntax
     "sros": "nokia_sros.j2",
+    # Nokia SR Linux — flat `set / ...` CLI
+    "srl": "nokia_srlinux.j2",
     # Huawei VRP — VRP CLI syntax
     "vrp": "huawei_vrp.j2",
 }

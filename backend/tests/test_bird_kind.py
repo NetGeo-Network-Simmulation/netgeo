@@ -100,7 +100,7 @@ def box_adaptor(box):
 # --- registry / enum ---------------------------------------------------------
 def test_bird_is_a_valid_nos_and_routing_kind():
     assert Nos("bird") is Nos.bird and "bird" in KINDS
-    assert ROUTING_KINDS == ("frr", "bird", "vyos")
+    assert ROUTING_KINDS == ("frr", "bird", "vyos", "srl")
     assert is_routing("bird") and is_routing(Nos.frr.value) and not is_routing("ovs")
 
 

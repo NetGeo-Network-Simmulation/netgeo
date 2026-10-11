@@ -25,6 +25,7 @@ config-gen/
 │   ├── frr.j2                       (dipakai utk nos: frr)
 │   ├── bird.j2                      (dipakai utk nos: bird)
 │   ├── nokia_sros.j2                (dipakai utk nos: sros)
+│   ├── nokia_srlinux.j2             (dipakai utk nos: srl — Nokia SR Linux, BUKAN SR OS)
 │   ├── huawei_vrp.j2                (dipakai utk nos: vrp)
 │   └── forgeos.j2                   (dipakai utk nos: forgeos — native, vendor-neutral)
 └── forgeos/
@@ -102,10 +103,11 @@ Langkah konkret (selaras `backend/app/services/configgen.py`):
 | `frr` | `frr.j2` | FRRouting — default NOS open-source untuk mode `emul` |
 | `bird` | `bird.j2` | BIRD 3.3 — router-id, device/direct/kernel, static, OSPFv2 per area, BGP per neighbor |
 | `sros` | `nokia_sros.j2` | Nokia SR OS 26.7, MD-CLI (bukan classic CLI) flat path `/configure router "Base" ...` |
+| `srl` | `nokia_srlinux.j2` | Nokia SR Linux 26.7, CLI flat `set / ...` (bukan MD-CLI SR OS); port `ethernet-1/N`, loopback 0 = `system0`; divalidasi offline terhadap model YANG Nokia (`tests/test_srl_yang.py`, oracle `yang`) |
 | `vrp` | `huawei_vrp.j2` | Huawei VRP |
 | `forgeos` | `forgeos.j2` | Native ForgeOS — render *vendor-neutral* berupa echo terstruktur dari intent itu sendiri |
 
-Total: 12 kunci `nos`, **12 template** (satu per kunci sejak Slice 1.3; `ios`/`iosxr`/`nxos` tidak lagi berbagi template).
+Total: 13 kunci `nos`, **13 template** (satu per kunci sejak Slice 1.3; `ios`/`iosxr`/`nxos` tidak lagi berbagi template).
 Jika `vendor` tidak ada di tabel ini, `configgen.render()` melempar `ConfigGenError`. Menambah
 vendor baru = menambah satu baris di `_TEMPLATE_MAP` (punya `backend-network-sim-architect`) +
 satu file `.j2` baru di folder ini (punya `network-engineer`) — lihat §4 untuk checklist.
@@ -125,7 +127,7 @@ satu file `.j2` baru di folder ini (punya `network-engineer`) — lihat §4 untu
 | `release_notes` | halaman vendor (release notes / daftar rilis) tempat `version` dibaca |
 | `comment` | pembuka komentar dialek (`!` atau `#`) untuk header |
 | `doc_urls` | dokumentasi primer vendor yang benar-benar dibaca; ditulis semua ke sidecar `.cfg.src` golden; `[]` + `TODO` bila belum ada. Jangan mengarang URL |
-| `oracle` | cara validasi: `batfish` (belum terpasang, Slice 1.2), `vtysh` (FRR, ada), `birdp` (BIRD, ada), `none` |
+| `oracle` | cara validasi: `batfish` (ada: `backend/tests/test_batfish_oracle.py`; tanpa parser SR OS, RouterOS, VRP), `vtysh` (FRR, ada), `birdp` (BIRD, ada), `none` |
 
 Setiap keluaran `configgen.render()` diawali satu baris `<komentar> target: <vendor> <versi>`
 (mis. `! target: FRR 10.7.1`). `frr.j2` memakai versi yang sama untuk `frr version`. Versi

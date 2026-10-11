@@ -31,7 +31,9 @@ _LOOPBACK = re.compile(r"(?i)(?:loopback|lo|system)(\d*)")
 #   26.2); RouterOS has no loopback type, the MikroTik wiki says to use an empty bridge
 #   (name `lobridge` from the wiki; a built-in `lo` may exist, so it is avoided);
 #   FRR/BIRD extra loopbacks `dummy<N>` (Linux dummy module, not an FRR doc); SR OS
-#   extra loopbacks `lo<N>` are free-text interface labels.
+#   extra loopbacks `lo<N>` are free-text interface labels. SR Linux (26.7 interfaces guide,
+#   read 2026-10-11): one `system0` interface (subinterface 0 only) plus `lo<N>`, N 0..255;
+#   index 0 maps to `system0` (the router identity), so a native `lo0` is read as index 0.
 _LOOPBACKS: dict[str, tuple[str, str]] = {
     "ios": ("Loopback0", "Loopback{n}"),
     "iosxr": ("Loopback0", "Loopback{n}"),
@@ -41,6 +43,7 @@ _LOOPBACKS: dict[str, tuple[str, str]] = {
     "routeros": ("lobridge", "lobridge{n}"),
     "vrp": ("LoopBack0", "LoopBack{n}"),
     "sros": ("system", "lo{n}"),
+    "srl": ("system0", "lo{n}"),
     "vyos": ("lo", "dum{n}"),
     "frr": ("lo", "dummy{n}"),
     "bird": ("lo", "dummy{n}"),
@@ -55,6 +58,8 @@ _LOOPBACKS: dict[str, tuple[str, str]] = {
 # EOS `EthernetN`; VRP GigabitEthernet / 10GE / 25GE / 100GE; SR OS direct ports
 # slot/mda/port, cage ports slot/mda/cN/port (Nokia interface guide 23.3, and the 26.3
 # peering guide binding `interface "x" port 1/1/c1/1`); VyOS/Linux `ethN`.
+# SR Linux: `ethernet-<linecard>/<port>` (1-based ports on linecard 1; containerlab 'kinds/srl'
+# page, read 2026-10-11). The in-container Linux names (`e1-N`) are not CLI names.
 # UNVERIFIED: the 0/0/ slot prefix is a fixed-form default; IOS-XR FortyGigE; VRP 40GE
 #   and its first-port number (AR routers start at 0, S-series at 1); which 7750 cards
 #   use cN cages for >=40G on 26.x; RouterOS keeps `etherN` for every speed (SFP+ cages
@@ -73,6 +78,7 @@ _PHYSICAL: dict[str, tuple[int, list[tuple[int, str]]]] = {
     "vrp": (0, [(0, "GigabitEthernet0/0/{n}"), (10000, "10GE0/0/{n}"), (25000, "25GE0/0/{n}"),
                 (40000, "40GE0/0/{n}"), (100000, "100GE0/0/{n}")]),
     "sros": (1, [(0, "1/1/{n}"), (40000, "1/1/c{n}/1")]),
+    "srl": (1, [(0, "ethernet-1/{n}")]),
     "vyos": (0, [(0, "eth{n}")]),
     "frr": (0, [(0, "eth{n}")]),
     "bird": (0, [(0, "eth{n}")]),
@@ -89,6 +95,7 @@ _NATIVE: dict[str, re.Pattern] = {k: re.compile(v) for k, v in {
     "routeros": r"ether\d+|sfp(?:-sfpplus|28-)?\d+|qsfpplus\d+-\d+",
     "vrp": r"(?:GigabitEthernet|\d+GE)\d+(?:/\d+){2}",
     "sros": r"\d+/\d+/(?:c\d+/)?\d+",
+    "srl": r"ethernet-\d+/\d+(?:/\d+)?",
     "vyos": r"eth\d+",
     "frr": r"eth\d+",
     "bird": r"eth\d+",
@@ -101,9 +108,10 @@ _PHYSICAL_SRC = re.compile(
     r"|\d+ge\d+(?:/\d+)*"
     r"|(?:ge|xe|et)-\d+/\d+/\d+"
     r"|\d+/\d+/c?\d+(?:/\d+)?"
+    r"|ethernet-\d+/\d+(?:/\d+)?"
 )
 _SROS_SRC = re.compile(r"\d+/\d+/c?(\d+)(?:/\d+)?")
-_ONE_BASED = re.compile(r"(?i)ethernet\d+(?:/\d+)?|ether\d+")
+_ONE_BASED = re.compile(r"(?i)ethernet\d+(?:/\d+)?|ether\d+|ethernet-\d+/\d+(?:/\d+)?")
 
 
 def _ordinal(name: str) -> int:
