@@ -36,6 +36,18 @@ class FakeContainer:
         self.removed = True
 
 
+class _SparseContainer:
+    """What podman-py hands back from list() without sparse=False."""
+
+    def __init__(self, inner):
+        self._inner = inner
+
+    status = property(lambda self: "running"["State"])  # TypeError, as in podman-py
+
+    def __getattr__(self, name):
+        return getattr(self._inner, name)
+
+
 class FakeClient:
     def __init__(self, containers=()):
         self.store = {c.name: c for c in containers}
@@ -43,7 +55,11 @@ class FakeClient:
         self.networks = type("N", (), {"list": staticmethod(list)})()
         self.containers = self
 
-    def list(self, all=False, filters=None, **_):
+    def list(self, all=False, filters=None, sparse=True, **_):
+        # podman-py >=5.8 lists sparsely by default; a sparse Container.status
+        # raises TypeError because attrs["State"] is a plain string there.
+        if sparse:
+            return [_SparseContainer(c) for c in self.store.values()]
         return list(self.store.values())
 
     def create(self, image, name, labels, **_):

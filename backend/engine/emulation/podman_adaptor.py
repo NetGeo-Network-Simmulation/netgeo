@@ -240,7 +240,10 @@ class PodmanAdaptor(EmulationAdaptor):
         under a per-project lock only); add a global spawn lock if two labs
         starting at once ever overshoot the budget.
         """
-        live = client.containers.list(all=True, filters={"label": "netgeo.managed=true"})
+        # sparse=False: podman-py >=5.8 lists sparsely by default, and a sparse
+        # Container.status raises TypeError (attrs["State"] is a plain string).
+        live = client.containers.list(
+            all=True, sparse=False, filters={"label": "netgeo.managed=true"})
         project = self._labels.get("netgeo.project")
         if project:
             used = sum((c.labels or {}).get("netgeo.project") == project for c in live)
