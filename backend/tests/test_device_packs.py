@@ -31,13 +31,13 @@ def _isolate_user_pack_state(monkeypatch, tmp_path):
 # just needs to stay in sync so the parametrized test below is meaningful).
 _REAL_PACKS = {
     "olt": 12,
-    "routers": 16,
+    "routers": 17,
     "switches": 22,
-    "firewalls": 12,
+    "firewalls": 13,
     "onu": 11,
     "wireless-ap": 11,
     "optical-transport": 7,
-    "cell-site": 11,
+    "cell-site": 14,
     "servers": 13,
     "passive": 6,
 }
@@ -342,6 +342,44 @@ def test_batch4_successor_and_new_skus_match_their_provenance():
         for field, value in (("power_typical_w", typical), ("power_max_w", max_w)):
             if value is None or device_id == "ibm-flashsystem-5600" and field == "power_typical_w":
                 assert status(device_id, field) == "UNVERIFIED", (device_id, field)
+
+
+def test_batch5_devices_match_primary_source_values():
+    devices = _all_pack_devices()
+
+    def ports(device_id):
+        return [(p["pattern"], p["count"], p["type"], p["speed_mbps"])
+                for p in devices[device_id]["ports"]]
+
+    expected = {  # id: (ru, typical_w, max_w, ports)
+        "ceragon-ip-50gp": (1, None, None, [
+            ("sfp28-{n}", 2, "sfp28", 25000), ("sfpplus-{n}", 6, "sfp+", 10000),
+            ("radio-sfpplus-{n}", 4, "sfp+", 10000)]),
+        "radwin-jet-duo-5ghz": (0, None, 55, [
+            ("wan-poe0", 1, "eth", 1000), ("wan-sfp0", 1, "sfp", 1000)]),
+        "tarana-g2-base-node": (0, 420, 460, [
+            ("data-sfp{n}", 2, "sfp+", 10000), ("data-eth0", 1, "eth", 1000),
+            ("mgmt-eth0", 1, "eth", 1000)]),
+        "mimosa-b6x-backhaul": (0, None, 30, [
+            ("fiber-sfpplus{n}", 2, "sfp+", 10000), ("eth0", 1, "eth", 1000)]),
+        "sangfor-athena-nsf-7500a-i": (2, None, 860, [
+            ("ge-{n}", 8, "eth", 1000), ("sfp-{n}", 8, "sfp", 1000),
+            ("sfpplus-{n}", 8, "sfp+", 10000), ("mgmt-eth0", 1, "eth", 1000),
+            ("console0", 1, "console", None)]),
+    }
+    for device_id, (ru, typical, max_w, port_list) in expected.items():
+        device = devices[device_id]
+        assert device["physical"]["ru"] == ru, device_id
+        assert (device["power"]["typical_w"], device["power"]["max_w"]) == (typical, max_w), device_id
+        assert ports(device_id) == port_list, device_id
+        assert device["field_provenance"]["port_inventory"]["status"] == "V", device_id
+
+    assert devices["ceragon-ip-50gp"]["field_provenance"]["dimensions"]["status"] == "UNVERIFIED"
+    for device_id in ("radwin-jet-duo-5ghz", "mimosa-b6x-backhaul", "sangfor-athena-nsf-7500a-i"):
+        assert devices[device_id]["field_provenance"]["power_typical_w"]["status"] == "UNVERIFIED"
+    for device_id in ("radwin-jet-duo-5ghz", "tarana-g2-base-node", "mimosa-b6x-backhaul",
+                      "sangfor-athena-nsf-7500a-i"):
+        assert devices[device_id]["field_provenance"]["power_max_w"]["status"] == "V"
 
 
 def test_pack_values_corrected_to_primary_sources_2026_10_10():
