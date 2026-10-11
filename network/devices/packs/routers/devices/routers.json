@@ -1307,6 +1307,35 @@
         }
       },
       "datasheet_note": "V — Ubiquiti Datasheet UDM-Pro resmi (dl.ubnt.com). IDS/IPS throughput 3,5 Gbps (diukur iPerf3). Detail protokol routing dinamis (BGP/OSPF) TIDAK dicantumkan di datasheet ini. NOS: UniFi OS, firmware tertutup, bukan white-box."
+    },
+    {
+      "id": "ceragon-ip-50gp",
+      "display_name": "Ceragon IP-50GP",
+      "vendor": "Ceragon",
+      "vendor_options": ["Ceragon"],
+      "kind": "router",
+      "subcategory": "transport-router",
+      "tags": ["microwave", "aggregation", "25gbe", "1u", "carrier"],
+      "icon": {"name": "router", "emoji": "🛠️"},
+      "nos": ["ceraos", "forgeos"],
+      "default_mode": "sim",
+      "emulation": {"available": false, "image": null, "ram_mb": null},
+      "ports": [
+        {"pattern": "sfp28-{n}", "count": 2, "type": "sfp28", "speed_mbps": 25000, "role": "user"},
+        {"pattern": "sfpplus-{n}", "count": 6, "type": "sfp+", "speed_mbps": 10000, "role": "user"},
+        {"pattern": "radio-sfpplus-{n}", "count": 4, "type": "sfp+", "speed_mbps": 10000, "role": "radio"}
+      ],
+      "power": {"typical_w": null, "max_w": null, "psu": "dual-feed DC", "feed": "DC"},
+      "physical": {"ru": 1, "form_factor": "1U rackmount", "width_mm": 440, "depth_mm": 250},
+      "field_provenance": {
+        "ru": {"status": "V", "source": "https://www.ceragon.com/products/ip-50gp", "note": "Compact 1RU indoor unit."},
+        "dimensions": {"status": "UNVERIFIED", "source": "https://www.ceragon.com/products/ip-50gp", "note": "Vendor page publishes 1RU but no width or depth; 440 x 250 mm visual envelope is authored."},
+        "port_inventory": {"status": "V", "source": "https://www.ceragon.com/products/ip-50gp", "note": "2 x 1/10/25 GbE SFP28, 6 x 1/10 GbE SFP+ and 4 radio ports. Radio connectors are represented as SFP+ because the pack has no BBU port type."},
+        "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.ceragon.com/products/ip-50gp", "note": "Typical draw is not published; pack leaves it null."},
+        "power_max_w": {"status": "UNVERIFIED", "source": "https://www.ceragon.com/products/ip-50gp", "note": "Maximum draw is not published; pack leaves it null."},
+        "psu": {"status": "V", "source": "https://www.ceragon.com/products/ip-50gp", "note": "Dual power feed."}
+      },
+      "datasheet_note": "Current 1RU split-mount aggregation unit: up to 198 Gbps networking and 40 Gbps Layer-1 aggregation."
     }
   ],
   "_notes": "Migrated from network/devices/library/routers.json (v1) — ids stay bare here, the loader (backend/app/api/device_types.py) prefixes with 'routers:' when merging into the registry. capabilities_ref dropped (no capabilities.md consumer exists). snmp_oids left absent — the loader's _device_json_to_type() already falls back to the generic IF-MIB set (_IF_MIB_OIDS) when a device has none."

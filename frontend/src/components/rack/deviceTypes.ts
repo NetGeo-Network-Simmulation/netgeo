@@ -343,6 +343,53 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#2C8C9E', chassis: '#707476', label: 'Gigabyte', badge: 'corner' },
   },
 
+  // Batch 5 transport, fixed-wireless and security chassis.
+  {
+    slug: 'ceragon-ip-50gp', manufacturer: 'Ceragon', model: 'IP-50GP', uHeight: 1,
+    front: {
+      portZones: [
+        { ports: [{ type: 'sfp+', count: 6 }], rows: 1, align: 'fill' },
+        { ports: [{ type: 'sfp28', count: 2 }, { type: 'sfp+', count: 4, label: 'RADIO' }], rows: 1, align: 'right', widthFraction: 0.36 },
+      ],
+      leds: [{ label: 'PWR', color: 'green', position: 'left' }],
+    },
+    rear: { blocks: [{ type: 'psu-slot', count: 2 }] },
+    brand: { accent: '#E67E22', chassis: '#4B4F52', label: 'Ceragon', badge: 'stripe' },
+  },
+  {
+    slug: 'radwin-jet-duo-5ghz', manufacturer: 'RADWIN', model: 'JET DUO 5 GHz', uHeight: 1, rackMounted: false,
+    front: { portZones: [{ ports: [{ type: 'rj45', count: 1 }, { type: 'sfp', count: 1 }], rows: 1, align: 'right' }], leds: [{ label: 'PWR', color: 'green', position: 'left' }] },
+    rear: { blocks: [{ type: 'ground-lug' }] },
+    brand: { accent: '#F28C28', chassis: '#B9BBB8', label: 'RADWIN', badge: 'corner' },
+  },
+  {
+    slug: 'tarana-g2-base-node', manufacturer: 'Tarana', model: 'G2 Base Node', uHeight: 1, rackMounted: false,
+    chassisMm: { widthMm: 621.9, depthMm: 153.3 },
+    front: { portZones: [{ ports: [{ type: 'sfp+', count: 2 }, { type: 'rj45', count: 2 }], rows: 1, align: 'right' }], leds: [{ label: 'STATUS', color: 'green', position: 'left' }] },
+    rear: { blocks: [{ type: 'ground-lug' }, { type: 'fan-tray', count: 1 }] },
+    brand: { accent: '#F15A29', chassis: '#B8BAB7', label: 'Tarana', badge: 'stripe' },
+  },
+  {
+    slug: 'mimosa-b6x-backhaul', manufacturer: 'Mimosa', model: 'B6x', uHeight: 1, rackMounted: false,
+    chassisMm: { widthMm: 167, depthMm: 89 },
+    front: { portZones: [{ ports: [{ type: 'sfp+', count: 2 }, { type: 'rj45', count: 1 }], rows: 1, align: 'right' }], leds: [{ label: 'PWR', color: 'green', position: 'left' }] },
+    rear: { blocks: [{ type: 'ground-lug' }] },
+    brand: { accent: '#43A047', chassis: '#C8C8C5', label: 'Mimosa', badge: 'corner' },
+  },
+  {
+    slug: 'sangfor-athena-nsf-7500a-i', manufacturer: 'Sangfor', model: 'Athena NSF-7500A-I', uHeight: 2,
+    chassisMm: { widthMm: 440, depthMm: 600 }, isFullDepth: true,
+    front: {
+      portZones: [
+        { ports: [{ type: 'rj45', count: 8 }, { type: 'sfp', count: 8 }], rows: 2, align: 'fill', order: 'column-major' },
+        { ports: [{ type: 'sfp+', count: 8 }], rows: 1, align: 'right', widthFraction: 0.30 },
+      ],
+      leds: [{ label: 'STATUS', color: 'green', position: 'left' }],
+    },
+    rear: { blocks: [{ type: 'psu-slot', count: 2 }] },
+    brand: { accent: '#D9272E', chassis: '#25282A', label: 'Sangfor', badge: 'stripe' },
+  },
+
   // Moxa MDS-G4028-L3-4XGS-T — optional rack kit; 115 mm chassis requires 3U clearance.
   {
     slug: 'moxa-mds-g4028-l3-4xgs',

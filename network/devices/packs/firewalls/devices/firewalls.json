@@ -1026,6 +1026,36 @@
         }
       },
       "datasheet_note": "N60L: NGFW 350 Mbps, firewall 2 Gbps, IPsec 1 Gbps and LTE bands B1-B66 (Forcepoint primary sources, V for stated fields)."
+    },
+    {
+      "id": "sangfor-athena-nsf-7500a-i",
+      "display_name": "Sangfor Athena NGFW NSF-7500A-I",
+      "vendor": "Sangfor",
+      "vendor_options": ["Sangfor"],
+      "kind": "firewall",
+      "subcategory": "ngfw",
+      "tags": ["ngfw", "athena", "2u", "enterprise", "flagship"],
+      "icon": {"name": "firewall", "emoji": "🛡️"},
+      "nos": ["sangfor-os", "forgeos"],
+      "default_mode": "sim",
+      "emulation": {"available": false, "image": null, "ram_mb": null},
+      "ports": [
+        {"pattern": "ge-{n}", "count": 8, "type": "eth", "speed_mbps": 1000, "role": "data"},
+        {"pattern": "sfp-{n}", "count": 8, "type": "sfp", "speed_mbps": 1000, "role": "data"},
+        {"pattern": "sfpplus-{n}", "count": 8, "type": "sfp+", "speed_mbps": 10000, "role": "data"},
+        {"pattern": "mgmt-eth0", "count": 1, "type": "eth", "speed_mbps": 1000, "role": "management"},
+        {"pattern": "console0", "count": 1, "type": "console", "speed_mbps": null, "role": "console"}
+      ],
+      "power": {"typical_w": null, "max_w": 860, "psu": "dual AC", "feed": "AC"},
+      "physical": {"ru": 2, "form_factor": "2U rackmount, 440 x 600 x 89 mm", "width_mm": 440, "depth_mm": 600},
+      "field_provenance": {
+        "dimensions": {"status": "V", "source": "https://www.sangfor.com/sites/default/files/2025-07/sangfor-athena-ngfw_product-brochure.pdf", "note": "2U, 600 x 440 x 89 mm (D x W x H), 24 kg."},
+        "port_inventory": {"status": "V", "source": "https://www.sangfor.com/sites/default/files/2025-07/sangfor-athena-ngfw_product-brochure.pdf", "note": "8 x GbE copper, 8 x 1G SFP, 8 x 10G SFP+, four populated of six expansion slots, one management interface and one RJ45 serial console."},
+        "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.sangfor.com/sites/default/files/2025-07/sangfor-athena-ngfw_product-brochure.pdf", "note": "Typical draw is not published; pack leaves it null."},
+        "power_max_w": {"status": "V", "source": "https://www.sangfor.com/sites/default/files/2025-07/sangfor-athena-ngfw_product-brochure.pdf", "note": "860 W maximum power consumption."},
+        "psu": {"status": "V", "source": "https://www.sangfor.com/sites/default/files/2025-07/sangfor-athena-ngfw_product-brochure.pdf", "note": "Dual AC supplies."}
+      },
+      "datasheet_note": "Current Athena NGFW flagship in the published hardware table: 150 Gbps firewall and 50 Gbps NGFW throughput."
     }
   ],
   "_notes": "Migrated from network/devices/library/firewalls.json (v1) — ids stay bare here, the loader (backend/app/api/device_types.py) prefixes with 'firewalls:' when merging into the registry. capabilities_ref dropped (no capabilities.md consumer exists). snmp_oids left absent — the loader's _device_json_to_type() already falls back to the generic IF-MIB set (_IF_MIB_OIDS) when a device has none."

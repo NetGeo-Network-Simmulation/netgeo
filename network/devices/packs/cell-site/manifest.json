@@ -5,20 +5,27 @@
   "categories": [
     "cell-site"
   ],
-  "device_count": 11,
+  "device_count": 13,
   "assets": {
     "chassis-baicells-neutrino430": {"body": "/3d/brands/baicells/neutrino430.glb"},
-    "chassis-mikrotik-ltap-lte7": {"body": "/3d/brands/mikrotik/ltap-lte7-kit.glb"}
+    "chassis-mikrotik-ltap-lte7": {"body": "/3d/brands/mikrotik/ltap-lte7-kit.glb"},
+    "chassis-radwin-jet-duo-5ghz": {"body": "/3d/brands/radwin/jet-duo-5ghz.glb"},
+    "chassis-tarana-g2-base-node": {"body": "/3d/brands/tarana/g2-base-node.glb"},
+    "chassis-mimosa-b6x-backhaul": {"body": "/3d/brands/mimosa/b6x-backhaul.glb"}
   },
   "provenance": [
     {"source": "NetGeo Blender-built MikroTik LtAP LTE7 kit chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
     {"scope": "mikrotik-ltap-lte7-fwa", "source": "https://mikrotik.com/product/ltap_lte7_kit", "note": "V for dimensions, LTE/Wi-Fi/Ethernet inventory and power. Exact visible offsets, edge assignment and colours are UNVERIFIED."},
     {"source": "NetGeo Blender-built Baicells Neutrino430 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
     {"scope": "baicells-neutrino430", "source": "https://www.baicells.com/hubfs/Neutrino430%20eNB%20Data%20Sheet-BaiBLQ_5.0.x-01-1.pdf", "note": "V for dimensions, weight, radio characteristics and maximum power."},
-    {"scope": "baicells-neutrino430", "source": "https://www.baicells.com/hubfs/Baicells%20Neutrino430%20Indoor%20eNB%20Installation%20Guide-BaiBLQ_5.0.x-01-1.pdf", "note": "V for interface/LED order and mounting; edge orientation, cooling interpretation and exact offsets remain UNVERIFIED."}
+    {"scope": "baicells-neutrino430", "source": "https://www.baicells.com/hubfs/Baicells%20Neutrino430%20Indoor%20eNB%20Installation%20Guide-BaiBLQ_5.0.x-01-1.pdf", "note": "V for interface/LED order and mounting; edge orientation, cooling interpretation and exact offsets remain UNVERIFIED."},
+    {"source": "NetGeo Blender-built RADWIN JET DUO, Tarana G2 and Mimosa B6x chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
+    {"scope": "radwin-jet-duo-5ghz", "source": "https://www.radwin.com/web/content/2788?unique=66991b92edc8cb391961337c72d291cb5dc16761", "note": "V for ports, weight and maximum power; dimensions and exact visual offsets are UNVERIFIED."},
+    {"scope": "tarana-g2-base-node", "source": "https://resourcesapi.taranawireless.com/storage/resource_files/documentation/1765240715_IG-BN-2025-12-08.pdf", "note": "V for dimensions, ports and power; exact offsets and neutral authored colours are visual cues."},
+    {"scope": "mimosa-b6x-backhaul", "source": "https://mimosa.co/sites/default/files/2025-11/Mimosa-Radisys-B6x-DS-11-2025.pdf", "note": "V for dimensions, ports, mounting and maximum power; exact offsets and neutral authored colours are visual cues."}
   ],
-  "licenses": [{"name": "Apache-2.0", "scope": "NetGeo-authored Baicells Neutrino430 and MikroTik LtAP LTE7 chassis GLBs"}],
-  "rights_note": "Product names and trademarks of Airspan, Baicells, Benetel, Comba, Ericsson, Huawei, Mavenir, MikroTik, Parallel Wireless, Samsung and SOLiD are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
+  "licenses": [{"name": "Apache-2.0", "scope": "NetGeo-authored Baicells Neutrino430, MikroTik LtAP LTE7, RADWIN JET DUO, Tarana G2 and Mimosa B6x chassis GLBs"}],
+  "rights_note": "Product names and trademarks of Airspan, Baicells, Benetel, Comba, Ericsson, Huawei, Mavenir, MikroTik, Mimosa, Parallel Wireless, RADWIN, Samsung, SOLiD and Tarana are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
   "enabled_by_default": true,
   "source_note": "Migrated from network/devices/library/cell-site.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4."
 }
