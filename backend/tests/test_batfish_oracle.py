@@ -12,7 +12,7 @@ snapshot (hostnames collide across vendors, so one snapshot per vendor) and chec
 
 Not here: ``sros``. Batfish has no Nokia SR OS parser (a SR OS file is FILE_FORMAT "UNKNOWN",
 RANCID types ``sros``/``sros-md`` are on its unsupported list), so ``targets.yaml`` says
-``oracle: none`` for it, like RouterOS and VRP.
+``oracle: yang`` for it (offline, ``test_sros_yang.py``); RouterOS and VRP are ``none``.
 
 Needs Batfish (see ``batfish_support``). Locally the module SKIPs without it; CI sets
 ``NETGEO_BATFISH_REQUIRED=1`` so a missing oracle FAILS instead of silently testing nothing.
