@@ -20,6 +20,7 @@ from engine.emulation.kinds import KINDS, is_routing
 from engine.emulation.podman_adaptor import (
     CONTAINER_PREFIX,
     LINK_NETWORK_PREFIX,
+    ImageNotLocal,
     LocalImageMissing,
     PodmanAdaptor,
     QuotaExceeded,
@@ -281,7 +282,7 @@ class EmulLabManager:
         except QuotaExceeded as exc:
             await self._destroy(pid)
             raise EmulQuotaExceeded(str(exc)) from exc
-        except LocalImageMissing as exc:
+        except (LocalImageMissing, ImageNotLocal) as exc:
             await self._destroy(pid)
             raise SimulationError(str(exc)) from exc
         except Exception:

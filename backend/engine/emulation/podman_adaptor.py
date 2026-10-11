@@ -104,7 +104,7 @@ class LocalImageMissing(RuntimeError):
     def __init__(self, kind: str, image: str) -> None:
         super().__init__(
             f"kind {kind!r} unsupported in this environment: local image {image!r} is not built. "
-            f"Build it from packaging/nos/{kind}/Containerfile (see its README); "
+            f"Build it as described in packaging/nos/{kind}/README.md; "
             "NetGeo never pulls it."
         )
 
@@ -115,8 +115,9 @@ class ImageNotLocal(RuntimeError):
     def __init__(self, kind: str, image: str) -> None:
         super().__init__(
             f"kind {kind!r} needs image {image!r}, which is not present locally. "
-            f"NetGeo never pulls EULA-gated images — download it yourself per the "
-            f"vendor's license (see docs/byoi/{kind}.md), then `podman pull {image}`."
+            "NetGeo never pulls EULA-gated images: obtain it yourself under the vendor's license, "
+            "load it into podman, then register it and acknowledge the EULA "
+            f"(POST /api/emulation/images; see packaging/nos/{kind}/README.md)."
         )
 
 
