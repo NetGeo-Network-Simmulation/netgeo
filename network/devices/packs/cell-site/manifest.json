@@ -6,13 +6,18 @@
     "cell-site"
   ],
   "device_count": 11,
-  "assets": {"chassis-baicells-neutrino430": {"body": "/3d/brands/baicells/neutrino430.glb"}},
+  "assets": {
+    "chassis-baicells-neutrino430": {"body": "/3d/brands/baicells/neutrino430.glb"},
+    "chassis-mikrotik-ltap-lte7": {"body": "/3d/brands/mikrotik/ltap-lte7-kit.glb"}
+  },
   "provenance": [
+    {"source": "NetGeo Blender-built MikroTik LtAP LTE7 kit chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
+    {"scope": "mikrotik-ltap-lte7-fwa", "source": "https://mikrotik.com/product/ltap_lte7_kit", "note": "V for dimensions, LTE/Wi-Fi/Ethernet inventory and power. Exact visible offsets, edge assignment and colours are UNVERIFIED."},
     {"source": "NetGeo Blender-built Baicells Neutrino430 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
     {"scope": "baicells-neutrino430", "source": "https://www.baicells.com/hubfs/Neutrino430%20eNB%20Data%20Sheet-BaiBLQ_5.0.x-01-1.pdf", "note": "V for dimensions, weight, radio characteristics and maximum power."},
     {"scope": "baicells-neutrino430", "source": "https://www.baicells.com/hubfs/Baicells%20Neutrino430%20Indoor%20eNB%20Installation%20Guide-BaiBLQ_5.0.x-01-1.pdf", "note": "V for interface/LED order and mounting; edge orientation, cooling interpretation and exact offsets remain UNVERIFIED."}
   ],
-  "licenses": [{"name": "Apache-2.0", "scope": "NetGeo-authored Baicells Neutrino430 chassis GLB"}],
+  "licenses": [{"name": "Apache-2.0", "scope": "NetGeo-authored Baicells Neutrino430 and MikroTik LtAP LTE7 chassis GLBs"}],
   "rights_note": "Product names and trademarks of Airspan, Baicells, Benetel, Comba, Ericsson, Huawei, Mavenir, MikroTik, Parallel Wireless, Samsung and SOLiD are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
   "enabled_by_default": true,
   "source_note": "Migrated from network/devices/library/cell-site.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4."

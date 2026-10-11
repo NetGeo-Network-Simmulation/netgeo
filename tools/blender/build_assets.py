@@ -1237,169 +1237,419 @@ def build_forcepoint_n60l():
         render_device_preview('forcepoint-n60l-rear-ports.png', 0.34, 0.29)
 
 
-def build_supermicro_sys_111c_nr():
-    """Supermicro SYS-111C-NR 1U server from the primary user manual.
+def _refresh_rear_psus(prefix, r0, count, x0, pitch, height=0.036):
+    """Simple rear power-module cues; dimensions/offsets are not vendor claims."""
+    for index in range(count):
+        x = x0 + index * pitch
+        painted_box(f'{prefix}-psu-{index + 1}', (0.060, 0.0025, height),
+                    (x, r0 - 0.00175, 0), f'{prefix}-inlet', (0.015, 0.016, 0.018), 0.2)
+        painted_box(f'{prefix}-psu-{index + 1}-pins', (0.018, 0.0006, 0.010),
+                    (x, r0 - 0.0003, 0), f'{prefix}-shadow', _SW_SHADOW)
 
-    V: 437 x 597 x 43 mm; ten 2.5-inch bays (2x5, column-major with lower
-    ordinal first), right control panel and USB; rear dual PSU, FHHL/AIOM
-    zones and BMC/VGA/USB/COM service strip:
-      https://www.supermicro.com/manuals/superserver/1U/MNL-2493.pdf
-      https://www.supermicro.com/en/products/system/up/1u/sys-111c-nr
-    Exact offsets are proportional. No logo, text, CAD, photo or texture.
+
+def build_paloalto_pa3410():
+    """PA-3410 current-series 1RU NGFW from Palo Alto's hardware reference.
+
+    V: 434.9 x 361.4 x 43.2 mm W x D x H; 12 multigig RJ-45,
+    10 SFP/SFP+ and 4 SFP28 data ports; two load-sharing supplies.
+    Panel grouping follows the official front-panel diagram. Exact offsets,
+    ear geometry and colours are proportional/UNVERIFIED. No vendor artwork.
+    """
+    f0, r0 = switch_body('pa3410', 0.4349, 0.3614, 0.0432)
+    switch_grid('pa3410', 'rj45', f0, 12, -0.190, 0.0142, 0.0119, 0.0091, contacts=True)
+    switch_grid('pa3410', 'sfpplus', f0, 10, -0.090, 0.0152, 0.0134, 0.0085)
+    switch_grid('pa3410', 'sfp28', f0, 4, 0.018, 0.0152, 0.0134, 0.0085)
+    switch_socket('pa3410', 'mgt', f0, 1, 0.083, _SW_ROWS[0], 0.0119, 0.0091, True)
+    switch_socket('pa3410', 'console', f0, 1, 0.083, _SW_ROWS[1], 0.0090, 0.0040)
+    for index, z in enumerate((0.010, 0, -0.010)):
+        switch_led('pa3410', f0, 0.125 + index * 0.008, z)
+    _refresh_rear_psus('pa3410', r0, 2, -0.105, 0.075)
+    compact_scene_by_material('pa3410')
+    export_visual_glb('brands/paloalto/pa-3410.glb')
+    if '--preview-sku-refresh' in sys.argv:
+        render_device_preview('sku-refresh-pa-3410.png', -0.66, 0.53)
+
+
+def build_paloalto_pa5550():
+    """PA-5550 current-series 3RU NGFW from Palo Alto's hardware reference.
+
+    V: 439.4 x 756.9 x 132.1 mm W x D x H; 16 SFP28, 16 QSFP28 and
+    4 QSFP-DD data ports; four load-sharing power bays. The official component
+    view verifies the front groups. Exact offsets/colours are UNVERIFIED.
+    """
+    f0, r0 = switch_body('pa5550', 0.4394, 0.7569, 0.1321)
+    for i in range(16):
+        row, col = divmod(i, 8)
+        switch_socket('pa5550', f'sfp28-{i + 1}', f0, 1,
+                      -0.192 + col * 0.020, 0.042 - row * 0.018, 0.0155, 0.010)
+    for i in range(16):
+        row, col = divmod(i, 8)
+        switch_socket('pa5550', f'qsfp28-{i + 1}', f0, 1,
+                      -0.192 + col * 0.020, 0.002 - row * 0.020, 0.0175, 0.012)
+    for i, x in enumerate((-0.005, 0.020, 0.045, 0.070)):
+        switch_socket('pa5550', f'qsfpdd-{i + 1}', f0, 1, x, -0.043, 0.020, 0.014)
+    switch_socket('pa5550', 'mgt-a', f0, 1, 0.125, 0.024, 0.0134, 0.0085)
+    switch_socket('pa5550', 'mgt-b', f0, 1, 0.125, 0.006, 0.0134, 0.0085)
+    for index, z in enumerate((0.040, 0.025, 0.010, -0.005)):
+        switch_led('pa5550', f0, 0.180, z)
+    _refresh_rear_psus('pa5550', r0, 4, -0.120, 0.078, 0.090)
+    compact_scene_by_material('pa5550')
+    export_visual_glb('brands/paloalto/pa-5550.glb')
+    if '--preview-sku-refresh' in sys.argv:
+        render_device_preview('sku-refresh-pa-5550.png', -1.08, 0.76)
+
+
+def build_fortinet_fg120g():
+    """FortiGate 120G from Fortinet's primary series datasheet.
+
+    V: 432 x 254 x 44 mm W x D x H; 16 GE RJ-45 data, 8 GE SFP and
+    4 10GE SFP+ ports; dual internal AC supplies. The datasheet panel diagram
+    verifies the group order. Exact offsets/colours are UNVERIFIED.
+    """
+    f0, r0 = switch_body('fg120g', 0.432, 0.254, 0.044)
+    switch_grid('fg120g', 'ge', f0, 16, -0.190, 0.0142, 0.0119, 0.0091, contacts=True)
+    switch_grid('fg120g', 'sfp', f0, 8, -0.055, 0.0152, 0.0134, 0.0085)
+    switch_grid('fg120g', 'sfpplus', f0, 4, 0.020, 0.0152, 0.0134, 0.0085)
+    switch_socket('fg120g', 'mgmt', f0, 1, 0.090, _SW_ROWS[0], 0.0119, 0.0091, True)
+    switch_socket('fg120g', 'ha', f0, 1, 0.090, _SW_ROWS[1], 0.0119, 0.0091, True)
+    for index, z in enumerate((0.010, 0, -0.010)):
+        switch_led('fg120g', f0, 0.135, z)
+    _refresh_rear_psus('fg120g', r0, 2, -0.070, 0.078)
+    compact_scene_by_material('fg120g')
+    export_visual_glb('brands/fortinet/fg-120g.glb')
+    if '--preview-sku-refresh' in sys.argv:
+        render_device_preview('sku-refresh-fg-120g.png', -0.55, 0.52)
+
+
+def build_draytek_vigor3912():
+    """DrayTek Vigor3912 current enterprise gateway from its vendor page.
+
+    V: 443 x 285 x 45 mm W x D x H; 2 SFP+, 2 2.5GbE, 4 switchable GbE
+    and 4 fixed GbE ports; one AC input. Official imagery verifies front-panel
+    grouping; exact offsets and the 1RU label are UNVERIFIED. No vendor art.
+    """
+    f0, r0 = switch_body('vigor3912', 0.443, 0.285, 0.045)
+    for i, x in enumerate((-0.205, -0.190)):
+        switch_socket('vigor3912', f'usb-{i + 1}', f0, 1, x, 0, 0.012, 0.006)
+    painted_box('vigor3912-reset', (0.0025, 0.0006, 0.0025),
+                (-0.179, f0 + 0.0003, 0), 'vigor3912-shadow', _SW_SHADOW)
+    switch_socket('vigor3912', 'console', f0, 1, -0.168, 0, 0.0119, 0.0091, True)
+    for i, x in enumerate((-0.142, -0.123)):
+        switch_socket('vigor3912', f'sfpplus-{i + 1}', f0, 1, x, 0, 0.0155, 0.009)
+    for i, x in enumerate((-0.094, -0.077)):
+        switch_socket('vigor3912', f'2p5ge-{i + 1}', f0, 1, x, 0, 0.0125, 0.0095, True)
+    for i in range(8):
+        switch_socket('vigor3912', f'ge-{i + 1}', f0, 1,
+                      -0.045 + i * 0.017, 0, 0.0125, 0.0095, True)
+    for index, x in enumerate((0.115, 0.125, 0.135)):
+        switch_led('vigor3912', f0, x, -0.010)
+    switch_inlet('vigor3912', r0, -0.165)
+    compact_scene_by_material('vigor3912')
+    export_visual_glb('brands/draytek/vigor3912.glb')
+    if '--preview-sku-refresh' in sys.argv:
+        render_device_preview('sku-refresh-vigor3912.png', -0.58, 0.53)
+
+
+def build_sku_refresh_assets():
+    build_paloalto_pa3410()
+    build_paloalto_pa5550()
+    build_fortinet_fg120g()
+    build_draytek_vigor3912()
+
+
+def _refresh3_rack_chassis(prefix, filename, dimensions, groups, psus=1, preview_scale=0.62):
+    """Minimal primary-spec chassis for refresh batch 3.
+
+    `groups` is (name, count, width, height, pitch, contacts). Port pitch,
+    offsets, colours and generic rack ears remain UNVERIFIED visual cues.
+    The verified envelope and inventory stay exact; no vendor art is used.
+    """
+    w, d, h = dimensions
+    f0, r0 = switch_body(prefix, w, d, h)
+    total = sum(((count + 1) // 2) * pitch + 0.008 for _, count, _, _, pitch, _ in groups)
+    cursor = -min(w * 0.46, total / 2)
+    for name, count, width, height, pitch, contacts in groups:
+        switch_grid(prefix, name, f0, count, cursor, pitch, width, height, contacts=contacts)
+        cursor += ((count + 1) // 2) * pitch + 0.008
+    for index, z in enumerate((0.010, 0, -0.010)):
+        switch_led(prefix, f0, min(w * 0.44, cursor + 0.010), z)
+    if psus == 1:
+        switch_inlet(prefix, r0, -w * 0.36)
+    else:
+        _refresh_rear_psus(prefix, r0, psus, -w * 0.30, min(0.080, w * 0.18))
+    compact_scene_by_material(prefix)
+    export_visual_glb(filename)
+    if '--preview-sku-refresh3' in sys.argv:
+        render_device_preview(f'sku-refresh3-{prefix}.png', -max(0.60, d + 0.22), preview_scale)
+
+
+def build_sku_refresh3_assets():
+    """Nine current successors from primary vendor specifications.
+
+    Cisco's 2026 EoL notice supersedes the assignment lead C8200-1N-4T and
+    names C8235-E-G2 as its migration product, so the latest secure-router
+    successor is modelled here. Exact source URLs live in the pack manifests
+    and the batch-3 research note.
+    """
+    _refresh3_rack_chassis('c8235-e-g2', 'brands/cisco/c8235-e-g2.glb',
+                           (0.4382, 0.3000, 0.0439),
+                           [('mgig', 2, 0.0119, 0.0091, 0.0142, True),
+                            ('sfpplus', 2, 0.0134, 0.0085, 0.0152, False)], psus=1)
+    _refresh3_rack_chassis('arista-48yc8c', 'brands/arista/7050sx3-48yc8c.glb',
+                           (0.440, 0.468, 0.044),
+                           [('sfp28', 48, 0.0122, 0.0085, 0.0132, False),
+                            ('qsfp100', 8, 0.0165, 0.0085, 0.0178, False)], psus=2)
+    _refresh3_rack_chassis('arista-32c', 'brands/arista/7050cx3-32c.glb',
+                           (0.440, 0.4064, 0.044),
+                           [('qsfp100', 32, 0.0165, 0.0090, 0.0178, False),
+                            ('sfpplus', 2, 0.0134, 0.0085, 0.0152, False)], psus=2)
+    _refresh3_rack_chassis('watchguard-m395', 'brands/watchguard/firebox-m395.glb',
+                           (0.310, 0.440, 0.044),
+                           [('2p5ge', 12, 0.0119, 0.0091, 0.0142, True),
+                            ('sfp', 2, 0.0134, 0.0085, 0.0152, False),
+                            ('sfpplus', 2, 0.0134, 0.0085, 0.0152, False)], psus=2)
+    _refresh3_rack_chassis('sonicwall-nsa2800', 'brands/sonicwall/nsa-2800.glb',
+                           (0.430, 0.325, 0.045),
+                           [('ge', 16, 0.0119, 0.0091, 0.0142, True),
+                            ('sfpplus', 3, 0.0134, 0.0085, 0.0152, False)], psus=2)
+    _refresh3_rack_chassis('stormshield-sn2200', 'brands/stormshield/sn2200.glb',
+                           (0.443, 0.610, 0.04445),
+                           [('mgmt', 2, 0.0119, 0.0091, 0.0142, True),
+                            ('module', 8, 0.0134, 0.0085, 0.0152, False)], psus=2, preview_scale=0.70)
+    _refresh3_rack_chassis('netberg-aurora615', 'brands/netberg/aurora-615.glb',
+                           (0.440, 0.470, 0.044),
+                           [('sfp28', 48, 0.0122, 0.0085, 0.0132, False),
+                            ('qsfp28', 8, 0.0165, 0.0085, 0.0178, False)], psus=2)
+    _refresh3_rack_chassis('ruckus-icx8200-48p', 'brands/ruckus/icx8200-48p.glb',
+                           (0.440, 0.370, 0.044),
+                           [('ge-poe', 48, 0.0119, 0.0091, 0.0142, True),
+                            ('sfp28', 4, 0.0134, 0.0085, 0.0152, False)], psus=1)
+
+    clear_scene()
+    w, d, h = 0.170, 0.162, 0.040
+    f0, r0 = -d / 2, d / 2
+    painted_box('ltap-lte7-shell', (w, d - 0.006, h), (0, 0, 0),
+                'ltap-lte7-case', (0.28, 0.29, 0.27), 0.60)
+    painted_box('ltap-lte7-front', (w - 0.010, 0.004, h - 0.006),
+                (0, f0 + 0.002, 0), 'ltap-lte7-panel', (0.10, 0.11, 0.10), 0.35)
+    switch_socket('ltap-lte7', 'ether1', f0, 1, -0.050, 0, 0.0119, 0.0091, True)
+    painted_cylinder('ltap-lte7-dc', 0.004, 0.0012, (-0.020, f0 + 0.0006, 0),
+                     'ltap-lte7-shadow', _SW_SHADOW)
+    for index, x in enumerate((0.015, 0.026, 0.037, 0.048)):
+        switch_led('ltap-lte7', f0, x, 0)
+    painted_box('ltap-lte7-rear', (w - 0.010, 0.004, h - 0.006),
+                (0, r0 - 0.002, 0), 'ltap-lte7-panel', (0.10, 0.11, 0.10), 0.35)
+    compact_scene_by_material('ltap-lte7')
+    export_visual_glb('brands/mikrotik/ltap-lte7-kit.glb')
+    if '--preview-sku-refresh3' in sys.argv:
+        render_device_preview('sku-refresh3-mikrotik-ltap-lte7.png', -0.42, 0.30)
+
+
+def _refresh4_shell(prefix, dimensions, panel=(0.045, 0.050, 0.055), ears=True):
+    """Verified outer envelope with neutral panels; generic EIA ears unless `ears` is False."""
+    clear_scene()
+    w, d, h = dimensions
+    f0, r0 = -d / 2, d / 2
+    painted_box(f'{prefix}-shell', (w, d - 0.006, h), (0, 0, 0),
+                f'{prefix}-steel', (0.37, 0.39, 0.40), 0.52)
+    painted_box(f'{prefix}-front', (w, 0.002, h), (0, f0 + 0.002, 0),
+                f'{prefix}-panel', panel, 0.22)
+    painted_box(f'{prefix}-rear', (w, 0.002, h), (0, r0 - 0.002, 0),
+                f'{prefix}-panel', panel, 0.22)
+    ear_w = max(0.001, (0.4826 - w) / 2)
+    for sign, side in ((-1, 'left'), (1, 'right')) if ears else ():
+        painted_box(f'{prefix}-{side}-ear', (ear_w, 0.003, h),
+                    (sign * (w / 2 + ear_w / 2), f0 + 0.0015, 0),
+                    f'{prefix}-panel', panel, 0.22)
+    return w, d, h, f0, r0
+
+
+def _refresh4_drive_grid(prefix, f0, count, cols, width, height, x0, z0, pitch_x, pitch_z):
+    """Front carrier cues; every bezel is narrower than its pitch."""
+    for index in range(count):
+        col, row = index % cols, index // cols
+        x, z = x0 + col * pitch_x, z0 - row * pitch_z
+        painted_box(f'{prefix}-drive-{index}', (width, 0.0012, height),
+                    (x, f0 + 0.0009, z), f'{prefix}-carrier', (0.13, 0.14, 0.15), 0.28)
+        painted_box(f'{prefix}-drive-{index}-handle', (width * 0.70, 0.0006, 0.0025),
+                    (x, f0 + 0.0003, z - height * 0.28),
+                    f'{prefix}-accent', (0.12, 0.42, 0.68), 0.30)
+
+
+def _refresh4_finish(prefix, filename, camera_y, preview_scale):
+    compact_scene_by_material(prefix)
+    export_visual_glb(filename)
+    if '--preview-sku-refresh4' in sys.argv:
+        render_device_preview(f'sku-refresh4-{prefix}.png', camera_y, preview_scale)
+
+
+def build_sku_refresh4_assets():
+    """Six current devices, authored from primary-spec envelopes without booleans."""
+    # Supermicro SYS-112C-TN: 12 front bays; optional data NICs are not drawn.
+    _w, _d, _h, f0, r0 = _refresh4_shell('supermicro-sys112', (0.437, 0.747, 0.043))
+    _refresh4_drive_grid('supermicro-sys112', f0, 12, 12, 0.027, 0.029,
+                         -0.172, 0, 0.029, 0)
+    for index, z in enumerate((0.010, 0, -0.010)):
+        switch_led('supermicro-sys112', f0, 0.188, z)
+    _refresh_rear_psus('supermicro-sys112', r0, 2, -0.175, 0.065, 0.032)
+    switch_socket('supermicro-sys112', 'supermicro-sys112-bmc', r0, -1, 0.060, 0, 0.0119, 0.0091, True)
+    _refresh4_finish('supermicro-sys112', 'brands/supermicro/sys-112c-tn.glb', -0.98, 1.05)
+
+    # Gigabyte R264-S30-AAV1: 12 large drive carriers in a 4x3 field.
+    _w, _d, _h, f0, r0 = _refresh4_shell('gigabyte-r264', (0.438, 0.710, 0.0875))
+    _refresh4_drive_grid('gigabyte-r264', f0, 12, 4, 0.079, 0.0235,
+                         -0.132, 0.027, 0.085, 0.027)
+    _refresh_rear_psus('gigabyte-r264', r0, 2, -0.185, 0.060, 0.070)
+    switch_socket('gigabyte-r264', 'gigabyte-r264-mlan', r0, -1, 0.050, -0.025, 0.0119, 0.0091, True)
+    switch_socket('gigabyte-r264', 'gigabyte-r264-lan', r0, -1, 0.068, -0.025, 0.0119, 0.0091, True)
+    _refresh4_finish('gigabyte-r264', 'brands/gigabyte/r264-s30-aav1.glb', -0.94, 1.00)
+
+    # Moxa MDS-G4028-L3-4XGS: bare 296 mm compact chassis (281 mm base + dual power
+    # modules), drawn without the optional RK-3U-02 kit because its drawing is
+    # not published as readable text. Front per the QIG panel photo: embedded
+    # control/uplink block (four SFP+, 2x2) at left, then six vertical 4-port modules.
+    _w, _d, _h, f0, r0 = _refresh4_shell('moxa-mds4028', (0.296, 0.16325, 0.115),
+                                         (0.11, 0.12, 0.13), ears=False)
+    painted_box('moxa-mds4028-control', (0.120, 0.0012, 0.100),
+                (-0.088, f0 + 0.0009, 0), 'moxa-mds4028-module', (0.19, 0.21, 0.22), 0.35)
+    for index in range(4):
+        switch_socket('moxa-mds4028', f'moxa-mds4028-sfpplus-{index}', f0, 1,
+                      -0.100 + (index % 2) * 0.030, 0.020 - (index // 2) * 0.040,
+                      0.0130, 0.0090, False)
+    for module in range(6):
+        mx = -0.004 + module * 0.0225
+        painted_box(f'moxa-mds4028-module-{module}', (0.0195, 0.0012, 0.100),
+                    (mx, f0 + 0.0009, 0), 'moxa-mds4028-module', (0.19, 0.21, 0.22), 0.35)
+        for port in range(4):
+            switch_socket('moxa-mds4028', f'moxa-mds4028-module-{module}-ge-{port}', f0, 1,
+                          mx, 0.036 - port * 0.024, 0.0119, 0.0091, True)
+    _refresh_rear_psus('moxa-mds4028', r0, 2, -0.055, 0.075, 0.050)
+    _refresh4_finish('moxa-mds4028', 'brands/moxa/mds-g4028-l3-4xgs.glb', -0.42, 0.60)
+
+    # H3C S6530X-48Y8C: 48 SFP28 (2x24) and 8 QSFP28 (2x4).
+    _w, _d, _h, f0, r0 = _refresh4_shell('h3c-s6530x', (0.440, 0.400, 0.044))
+    for index in range(48):
+        col, row = index // 2, index % 2
+        switch_socket('h3c-s6530x', f'h3c-s6530x-sfp28-{index}', f0, 1,
+                      -0.183 + col * 0.0131, 0.010 - row * 0.020,
+                      0.0117, 0.0080, False)
+    for index in range(8):
+        col, row = index // 2, index % 2
+        switch_socket('h3c-s6530x', f'h3c-s6530x-qsfp28-{index}', f0, 1,
+                      0.145 + col * 0.0180, 0.010 - row * 0.020,
+                      0.0162, 0.0088, False)
+    _refresh_rear_psus('h3c-s6530x', r0, 2, 0.125, 0.070, 0.032)
+    for index, x in enumerate((-0.155, -0.105, -0.055, -0.005, 0.045)):
+        painted_box(f'h3c-s6530x-fan-{index}', (0.043, 0.002, 0.032),
+                    (x, r0 - 0.001, 0), 'h3c-s6530x-fan', (0.16, 0.17, 0.18), 0.30)
+    _refresh4_finish('h3c-s6530x', 'brands/h3c/s6530x-48y8c.glb', -0.66, 0.76)
+
+    # NetApp AFF A90: 48 front drive slots in a 12x4 field, dual controllers rear.
+    _w, _d, _h, f0, r0 = _refresh4_shell('netapp-aff-a90', (0.447, 0.8763, 0.1778),
+                                         (0.055, 0.060, 0.065))
+    _refresh4_drive_grid('netapp-aff-a90', f0, 48, 12, 0.030, 0.034,
+                         -0.172, 0.057, 0.0315, 0.038)
+    for controller, z in enumerate((0.047, -0.047)):
+        painted_box(f'netapp-aff-a90-controller-{controller}', (0.260, 0.002, 0.075),
+                    (0.040, r0 - 0.001, z), 'netapp-aff-a90-controller', (0.12, 0.14, 0.16), 0.30)
+        for port in range(2):
+            switch_socket('netapp-aff-a90', f'netapp-aff-a90-cluster-{controller}-{port}', r0, -1,
+                          -0.030 + port * 0.020, z, 0.0162, 0.0090, False)
+        switch_socket('netapp-aff-a90', f'netapp-aff-a90-mgmt-{controller}', r0, -1,
+                      0.025, z, 0.0119, 0.0091, True)
+    _refresh_rear_psus('netapp-aff-a90', r0, 2, -0.180, 0.075, 0.070)
+    _refresh4_finish('netapp-aff-a90', 'brands/netapp/aff-a90.glb', -1.12, 1.18)
+
+    # IBM FlashSystem 5600: 12 narrow EDSFF carriers and two rear node zones.
+    _, _, _, f0, r0 = _refresh4_shell('ibm-fs5600', (0.482, 0.876, 0.0427),
+                                      (0.060, 0.065, 0.070))
+    _refresh4_drive_grid('ibm-fs5600', f0, 12, 12, 0.027, 0.029,
+                         -0.172, 0, 0.0312, 0)
+    for node, x in enumerate((-0.090, 0.090)):
+        painted_box(f'ibm-fs5600-node-{node}', (0.160, 0.002, 0.032),
+                    (x, r0 - 0.001, 0), 'ibm-fs5600-node', (0.13, 0.15, 0.17), 0.30)
+        for port in range(2):
+            switch_socket('ibm-fs5600', f'ibm-fs5600-iscsi-{node}-{port}', r0, -1,
+                          x - 0.012 + port * 0.024, 0, 0.0130, 0.0085, False)
+    _refresh4_finish('ibm-fs5600', 'brands/ibm/flashsystem-5600.glb', -1.12, 1.16)
+
+
+def build_refresh_server(name, filename, dimensions, source, accent, preview_scale=0.55):
+    """Build a 24-bay 2U successor without vendor artwork or unsourced detail.
+
+    Exact bay pitch, control offsets and rear zoning are proportional cues.
     """
     clear_scene()
-    w, d, h = 0.437, 0.597, 0.043
+    w, d, h = dimensions
     f0, r0 = -d / 2, d / 2
-    silver, black = (0.46, 0.48, 0.49), (0.055, 0.060, 0.065)
-    carrier, nickel = (0.13, 0.14, 0.15), (0.38, 0.40, 0.41)
-    shadow, blue = (0.004, 0.005, 0.006), (0.12, 0.32, 0.72)
+    steel, panel = (0.39, 0.41, 0.42), (0.045, 0.050, 0.055)
+    carrier, shadow = (0.13, 0.14, 0.15), (0.003, 0.004, 0.005)
 
-    painted_box('sys111-shell', (w, d - 0.006, h), (0, 0, 0), 'sys111-silver', silver, 0.55)
-    painted_box('sys111-front-panel', (w, 0.002, h), (0, f0 + 0.002, 0),
-                'sys111-black', black, 0.20)
-    painted_box('sys111-rear-panel', (w, 0.002, h), (0, r0 - 0.002, 0),
-                'sys111-black', black, 0.20)
+    painted_box(f'{name}-shell', (w, d - 0.006, h), (0, 0, 0),
+                f'{name}-steel', steel, 0.52)
+    painted_box(f'{name}-front-panel', (w, 0.002, h), (0, f0 + 0.002, 0),
+                f'{name}-panel', panel, 0.22)
+    painted_box(f'{name}-rear-panel', (w, 0.002, h), (0, r0 - 0.002, 0),
+                f'{name}-panel', panel, 0.22)
     ear_w = (0.4826 - w) / 2
     for sign, side in ((-1, 'left'), (1, 'right')):
-        painted_box(f'sys111-{side}-ear', (ear_w, 0.003, h),
+        painted_box(f'{name}-{side}-ear', (ear_w, 0.003, h),
                     (sign * (w / 2 + ear_w / 2), f0 + 0.0015, 0),
-                    'sys111-black', black, 0.20)
+                    f'{name}-panel', panel, 0.22)
 
-    # Figure 1-1: five columns, bottom ordinal first in each column.
-    for col in range(5):
-        for row, z in enumerate((-0.010, 0.010)):
-            bay = col * 2 + row
-            x = -0.160 + col * 0.069
-            painted_box(f'sys111-bay-{bay}-carrier', (0.064, 0.0012, 0.0175),
-                        (x, f0 + 0.0009, z), 'sys111-carrier', carrier, 0.28)
-            painted_box(f'sys111-bay-{bay}-handle', (0.050, 0.0006, 0.003),
-                        (x, f0 + 0.0003, z - 0.005), 'sys111-nickel', nickel, 0.52)
-    # Right control panel and two front USB 2.0 sockets.
-    for index, x in enumerate((0.178, 0.186, 0.194, 0.202)):
-        painted_box(f'sys111-control-led-{index}', (0.0025, 0.0006, 0.0025),
-                    (x, f0 + 0.0003, 0.011),
-                    'sys111-led-blue' if index == 0 else 'sys111-led-green',
-                    blue if index == 0 else (0.20, 0.68, 0.30))
-    for index, x in enumerate((0.181, 0.199)):
-        painted_cylinder(f'sys111-control-button-{index}', 0.003, 0.0012,
-                         (x, f0 + 0.0006, 0), 'sys111-button', (0.18, 0.19, 0.20), 0.25)
-    for index, x in enumerate((0.181, 0.199)):
-        painted_box(f'sys111-front-usb-{index}-bezel', (0.012, 0.0010, 0.0068),
-                    (x, f0 + 0.0009, -0.011), 'sys111-nickel', nickel, 0.52)
-        painted_box(f'sys111-front-usb-{index}-mouth', (0.0098, 0.0008, 0.0048),
-                    (x, f0 + 0.0004, -0.011), 'sys111-shadow', shadow)
-
-    # Figure 1-3 rear, viewed from behind: PWS1/PWS2, slot2/A2, service I/O,
-    # then slot1/A1. Internal fan count is V but position is not, so omitted.
-    for index, x in enumerate((-0.188, -0.142), 1):
-        painted_box(f'sys111-pws-{index}', (0.041, 0.0025, 0.034),
-                    (x, r0 - 0.00175, 0), 'sys111-psu', (0.18, 0.19, 0.20), 0.42)
-        painted_box(f'sys111-pws-{index}-inlet', (0.020, 0.0006, 0.015),
-                    (x, r0 - 0.0003, 0), 'sys111-shadow', shadow)
-    for side, x in (('left', -0.075), ('right', 0.155)):
-        painted_box(f'sys111-{side}-fhhl', (0.085, 0.0020, 0.014),
-                    (x, r0 - 0.001, 0.010), 'sys111-slot', carrier, 0.30)
-        painted_box(f'sys111-{side}-aiom', (0.085, 0.0020, 0.014),
-                    (x, r0 - 0.001, -0.010), 'sys111-slot', carrier, 0.30)
-    # BMC LAN and service connectors; exact vertical offsets are proportional.
-    painted_box('sys111-bmc-bezel', (0.012, 0.0010, 0.009),
-                (0.018, r0 - 0.0009, 0.008), 'sys111-nickel', nickel, 0.52)
-    painted_box('sys111-bmc-mouth', (0.010, 0.0008, 0.007),
-                (0.018, r0 - 0.0004, 0.008), 'sys111-shadow', shadow)
-    painted_box('sys111-vga', (0.018, 0.0010, 0.008),
-                (0.040, r0 - 0.0009, -0.006), 'sys111-blue', blue, 0.30)
-    for index, z in enumerate((0.007, -0.007)):
-        painted_box(f'sys111-rear-usb-{index}', (0.013, 0.0010, 0.007),
-                    (0.063, r0 - 0.0009, z), 'sys111-nickel', nickel, 0.52)
-    painted_box('sys111-com', (0.019, 0.0010, 0.009),
-                (0.087, r0 - 0.0009, 0), 'sys111-nickel', nickel, 0.52)
-    painted_cylinder('sys111-uid-reset', 0.0025, 0.0012,
-                     (0.102, r0 - 0.0006, 0), 'sys111-led-blue', blue)
-
-    compact_scene_by_material('sys111')
-    export_visual_glb('brands/supermicro/sys-111c-nr.glb')
-    if '--preview-supermicro-sys111' in sys.argv:
-        render_device_preview('supermicro-sys111-front-ports.png', -0.75, 0.54)
-        render_device_preview('supermicro-sys111-rear-ports.png', 0.75, 0.54)
-
-
-def build_gigabyte_r263_s30_aah2():
-    """Gigabyte R263-S30-AAH2 2U server from primary product/manual data.
-
-    V: 438 x 710 x 87.5 mm; 12 front bays in a 4x3 column-major grid;
-    front control/USB; rear PSU2/PSU1, OCP/PCIe zones and mDP/USB/MLAN/LAN:
-      https://www.gigabyte.com/Enterprise/Rack-Server/R263-S30-AAH2
-      https://download.gigabyte.com/FileList/Manual/server_manual_R263-S30_e_v1.0.pdf
-    Exact offsets are proportional. No logo, text, CAD, photo or texture.
-    """
-    clear_scene()
-    w, d, h = 0.438, 0.710, 0.0875
-    f0, r0 = -d / 2, d / 2
-    silver, black = (0.43, 0.45, 0.46), (0.050, 0.055, 0.060)
-    carrier, nickel = (0.12, 0.13, 0.14), (0.38, 0.40, 0.41)
-    shadow, green, amber = (0.004, 0.005, 0.006), (0.20, 0.68, 0.30), (0.88, 0.48, 0.08)
-
-    painted_box('r263-shell', (w, d - 0.006, h), (0, 0, 0), 'r263-silver', silver, 0.55)
-    painted_box('r263-front-panel', (w, 0.002, h), (0, f0 + 0.002, 0), 'r263-black', black, 0.20)
-    painted_box('r263-rear-panel', (w, 0.002, h), (0, r0 - 0.002, 0), 'r263-black', black, 0.20)
-    ear_w = (0.4826 - w) / 2
-    for sign, side in ((-1, 'left'), (1, 'right')):
-        painted_box(f'r263-{side}-ear', (ear_w, 0.003, h),
-                    (sign * (w / 2 + ear_w / 2), f0 + 0.0015, 0),
-                    'r263-black', black, 0.20)
-
-    # Figure 2-1: HDD0..2 in column one, then 3..5, etc., top first.
-    for col in range(4):
+    drive_left, drive_right = -w / 2 + 0.010, w / 2 - 0.055
+    pitch_x = (drive_right - drive_left) / 8
+    for col in range(8):
         for row, z in enumerate((0.027, 0, -0.027)):
             bay = col * 3 + row
-            x = -0.132 + col * 0.085
-            painted_box(f'r263-bay-{bay}-carrier', (0.079, 0.0012, 0.0235),
-                        (x, f0 + 0.0009, z), 'r263-carrier', carrier, 0.28)
-            painted_box(f'r263-bay-{bay}-handle', (0.062, 0.0006, 0.0032),
-                        (x, f0 + 0.0003, z - 0.007), 'r263-nickel', nickel, 0.52)
-    # Left 2x4 control field and right stacked USB.
-    for row, z in enumerate((0.027, 0.009, -0.009, -0.027)):
-        for col, x in enumerate((-0.204, -0.196)):
-            colour = green if (row + col) % 3 else amber
-            painted_box(f'r263-control-{row}-{col}', (0.003, 0.0006, 0.003),
-                        (x, f0 + 0.0003, z), 'r263-green' if colour == green else 'r263-amber', colour)
-    for index, z in enumerate((0.012, -0.012)):
-        painted_box(f'r263-front-usb-{index}-bezel', (0.013, 0.0010, 0.007),
-                    (0.204, f0 + 0.0009, z), 'r263-nickel', nickel, 0.52)
-        painted_box(f'r263-front-usb-{index}-mouth', (0.0108, 0.0008, 0.005),
-                    (0.204, f0 + 0.0004, z), 'r263-shadow', shadow)
+            x = drive_left + (col + 0.5) * pitch_x
+            painted_box(f'{name}-bay-{bay}', (pitch_x * 0.86, 0.0012, 0.021),
+                        (x, f0 + 0.0009, z), f'{name}-carrier', carrier, 0.28)
+            painted_box(f'{name}-bay-{bay}-handle', (pitch_x * 0.62, 0.0006, 0.003),
+                        (x, f0 + 0.0003, z - 0.006), f'{name}-accent', accent, 0.30)
+    for index, z in enumerate((0.025, 0.010, -0.005)):
+        painted_box(f'{name}-control-{index}', (0.003, 0.0006, 0.003),
+                    (w / 2 - 0.027, f0 + 0.0003, z), f'{name}-accent', accent)
+    for index, z in enumerate((-0.020, -0.034)):
+        painted_box(f'{name}-front-usb-{index}', (0.012, 0.0010, 0.006),
+                    (w / 2 - 0.027, f0 + 0.0009, z), f'{name}-shadow', shadow)
 
-    # Rear: PSU2 then PSU1 at left. Expansion zoning follows Figure 2-2-2.
-    for index, x in enumerate((-0.187, -0.131), 1):
-        painted_box(f'r263-psu-{3-index}', (0.050, 0.0025, 0.072),
-                    (x, r0 - 0.00175, 0), 'r263-psu', (0.18, 0.19, 0.20), 0.42)
-        painted_box(f'r263-psu-{3-index}-inlet', (0.023, 0.0006, 0.018),
-                    (x, r0 - 0.0003, -0.018), 'r263-shadow', shadow)
-    for col, x in enumerate((0.122, 0.177)):
-        for row, z in enumerate((0.027, 0.009, -0.009)):
-            painted_box(f'r263-slot-{col}-{row}', (0.048, 0.0020, 0.014),
-                        (x, r0 - 0.001, z), 'r263-slot', carrier, 0.30)
-    for side, x in (('slot7', -0.020), ('slot6', 0.095)):
-        painted_box(f'r263-{side}-ocp', (0.060, 0.0020, 0.018),
-                    (x, r0 - 0.001, -0.030), 'r263-slot', carrier, 0.30)
-    painted_box('r263-mini-dp', (0.011, 0.0010, 0.005),
-                (0.018, r0 - 0.0009, -0.030), 'r263-nickel', nickel, 0.52)
-    for index, z in enumerate((-0.024, -0.036)):
-        painted_box(f'r263-rear-usb-{index}', (0.012, 0.0010, 0.006),
-                    (0.034, r0 - 0.0009, z), 'r263-nickel', nickel, 0.52)
-    for name, x in (('mlan', 0.052), ('lan', 0.068)):
-        painted_box(f'r263-{name}-bezel', (0.012, 0.0010, 0.009),
-                    (x, r0 - 0.0009, -0.030), 'r263-nickel', nickel, 0.52)
-        painted_box(f'r263-{name}-mouth', (0.010, 0.0008, 0.007),
-                    (x, r0 - 0.0004, -0.030), 'r263-shadow', shadow)
-    painted_cylinder('r263-rear-id', 0.0025, 0.0012,
-                     (0.082, r0 - 0.0006, -0.030), 'r263-blue', (0.12, 0.32, 0.72))
+    for index, x in enumerate((-w / 2 + 0.042, -w / 2 + 0.098), 1):
+        painted_box(f'{name}-psu-{index}', (0.050, 0.0025, 0.072),
+                    (x, r0 - 0.00175, 0), f'{name}-psu', (0.18, 0.19, 0.20), 0.42)
+        painted_box(f'{name}-psu-{index}-inlet', (0.023, 0.0006, 0.018),
+                    (x, r0 - 0.0003, -0.018), f'{name}-shadow', shadow)
+    for col, x in enumerate((-0.025, 0.055, 0.135, 0.195)):
+        for row, z in enumerate((0.024, 0, -0.024)):
+            painted_box(f'{name}-slot-{col}-{row}', (0.065, 0.0020, 0.015),
+                        (x, r0 - 0.001, z), f'{name}-carrier', carrier, 0.30)
+    painted_box(f'{name}-mgmt', (0.013, 0.0010, 0.010),
+                (-0.155, r0 - 0.0009, 0.025), f'{name}-accent', accent, 0.30)
 
-    compact_scene_by_material('r263')
-    export_visual_glb('brands/gigabyte/r263-s30-aah2.glb')
-    if '--preview-gigabyte-r263' in sys.argv:
-        render_device_preview('gigabyte-r263-front-ports.png', -0.88, 0.55)
-        render_device_preview('gigabyte-r263-rear-ports.png', 0.88, 0.55)
+    compact_scene_by_material(name)
+    export_visual_glb(filename)
+    if '--preview-sku-refresh2' in sys.argv:
+        render_device_preview(f'sku-refresh2-{name}.png', -2.5, preview_scale)
+    print('source', source)
+
+
+def build_sku_refresh2_assets():
+    build_refresh_server(
+        'inspur-nf5280g7', 'brands/inspur/nf5280g7.glb',
+        (0.435, 0.800, 0.087), 'https://en.ieisystem.com/product/server/11232.html',
+        (0.10, 0.38, 0.72),
+    )
+    build_refresh_server(
+        'qct-d55q-2u', 'brands/qct/d55q-2u.glb',
+        (0.447, 0.780, 0.0875),
+        'https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U',
+        (0.10, 0.55, 0.38),
+    )
+    build_refresh_server(
+        'wiwynn-sv328r', 'brands/wiwynn/sv328r.glb',
+        (0.438, 0.7702, 0.087), 'https://www.wiwynn.com/products/19-inch/sv328r',
+        (0.16, 0.43, 0.70), 0.62,
+    )
 
 
 def build_ruijie_rg_nbr6215_e():
@@ -1909,6 +2159,22 @@ if __name__ == '__main__':
         build_passive_assets()
         print('done')
         raise SystemExit(0)
+    if '--only-sku-refresh' in sys.argv:
+        build_sku_refresh_assets()
+        print('done')
+        raise SystemExit(0)
+    if '--only-sku-refresh2' in sys.argv:
+        build_sku_refresh2_assets()
+        print('done')
+        raise SystemExit(0)
+    if '--only-sku-refresh3' in sys.argv:
+        build_sku_refresh3_assets()
+        print('done')
+        raise SystemExit(0)
+    if '--only-sku-refresh4' in sys.argv:
+        build_sku_refresh4_assets()
+        print('done')
+        raise SystemExit(0)
     build_rj45()
     build_lc()
     build_sfp_lc()
@@ -1936,8 +2202,10 @@ if __name__ == '__main__':
     build_mikrotik_ccr2116_12g_4splus()
     build_mikrotik_hex_rb750gr3()
     build_forcepoint_n60l()
-    build_supermicro_sys_111c_nr()
-    build_gigabyte_r263_s30_aah2()
+    build_sku_refresh_assets()
+    build_sku_refresh4_assets()
+    build_sku_refresh2_assets()
+    build_sku_refresh3_assets()
     build_ruijie_rg_nbr6215_e()
     build_baicells_neutrino430()
     build_passive_assets()

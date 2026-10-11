@@ -35,8 +35,12 @@ beforeAll(async () => {
   'chassis-mikrotik-hex-rb750gr3',
   ...SWITCH_CONVERSIONS.map((c) => c.family),
   'chassis-forcepoint-n60l',
-  'chassis-supermicro-sys-111c-nr',
-  'chassis-gigabyte-r263-s30-aah2',
+  'chassis-supermicro-sys-112c-tn',
+  'chassis-gigabyte-r264-s30-aav1',
+  'chassis-moxa-mds-g4028-l3-4xgs',
+  'chassis-h3c-s6530x-48y8c',
+  'chassis-netapp-aff-a90',
+  'chassis-ibm-flashsystem-5600',
   'chassis-ruijie-rg-nbr6215-e',
   'chassis-baicells-neutrino430',
 ], nodeFetch, new Set(['chassis-mikrotik-rb5009-k79']));
@@ -249,51 +253,79 @@ describe('rack3d Blender chassis envelope', () => {
     } finally { disposeScene(built); }
   });
 
-  it('loads SYS-111C-NR at its exact 1U envelope and anchors only fixed BMC Ethernet', () => {
+  it('loads SYS-112C-TN at its exact 1U envelope and anchors only fixed BMC Ethernet', () => {
     const pack = {
-      id: 'servers:supermicro-sys-111c-nr', name: 'Supermicro SYS-111C-NR',
+      id: 'servers:supermicro-sys-112c-tn', name: 'Supermicro SYS-112C-TN',
       category: 'server', description: '', builtin: true, vendor: 'Supermicro',
-      ports: [{ count: 1, type: 'eth' }, { count: 4, type: 'usb' }, { count: 1, type: 'vga' }, { count: 1, type: 'console' }],
+      ports: [{ count: 1, type: 'eth' }, { count: 3, type: 'usb' }, { count: 1, type: 'mini-dp' }],
       physical: { ru: 1, form_factor: '1U-rackmount' },
     } satisfies CatalogEntry;
     const resolved = resolveDeviceType('forgeos', 'server', [], pack);
-    expect(resolved.chassisMm).toEqual({ widthMm: 437, depthMm: 597 });
-    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-supermicro-sys-111c-nr');
+    expect(resolved.chassisMm).toEqual({ widthMm: 437, depthMm: 747 });
+    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-supermicro-sys-112c-tn');
 
     const built = build({
-      ...base, id: 'sys111', kind: 'server', brand: 'Supermicro', model: 'SYS-111C-NR',
-      chassisAsset: 'chassis-supermicro-sys-111c-nr', bodyWidthM: 0.437, bodyDepthM: 0.597, ports: 1,
+      ...base, id: 'sys112', kind: 'server', brand: 'Supermicro', model: 'SYS-112C-TN',
+      chassisAsset: 'chassis-supermicro-sys-112c-tn', bodyWidthM: 0.437, bodyDepthM: 0.747, ports: 1,
     });
     try {
       const size = new THREE.Box3().setFromObject(built.root.getObjectByName('chassis')!).getSize(new THREE.Vector3());
       expect(size.x).toBeCloseTo(0.483, 3); // V body plus generic EIA ear plates.
       expect(size.y).toBeCloseTo(0.043, 3);
-      expect(size.z).toBeCloseTo(0.597, 3);
-      expect(Object.keys(built.registry.devices.sys111!.portRefs)).toHaveLength(1);
+      expect(size.z).toBeCloseTo(0.747, 3);
+      expect(Object.keys(built.registry.devices.sys112!.portRefs)).toHaveLength(1);
     } finally { disposeScene(built); }
   });
 
-  it('loads R263-S30-AAH2 at its exact 2U envelope and preserves LAN then MLAN ordinals', () => {
+  it('loads R264-S30-AAV1 at its exact 2U envelope and preserves LAN then MLAN ordinals', () => {
     const pack = {
-      id: 'servers:gigabyte-r263-s30-aah2', name: 'Gigabyte R263-S30-AAH2',
+      id: 'servers:gigabyte-r264-s30-aav1', name: 'Gigabyte R264-S30-AAV1',
       category: 'server', description: '', builtin: true, vendor: 'Gigabyte',
       ports: [{ count: 1, type: 'eth' }, { count: 1, type: 'eth' }, { count: 4, type: 'usb' }, { count: 1, type: 'mini-dp' }],
       physical: { ru: 2, form_factor: '2U-rackmount' },
     } satisfies CatalogEntry;
     const resolved = resolveDeviceType('forgeos', 'server', [], pack);
     expect(resolved.chassisMm).toEqual({ widthMm: 438, depthMm: 710 });
-    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-gigabyte-r263-s30-aah2');
+    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-gigabyte-r264-s30-aav1');
 
     const built = build({
-      ...base, id: 'r263', h: 2, kind: 'server', brand: 'Gigabyte', model: 'R263-S30-AAH2',
-      chassisAsset: 'chassis-gigabyte-r263-s30-aah2', bodyWidthM: 0.438, bodyDepthM: 0.710, ports: 2,
+      ...base, id: 'r264', h: 2, kind: 'server', brand: 'Gigabyte', model: 'R264-S30-AAV1',
+      chassisAsset: 'chassis-gigabyte-r264-s30-aav1', bodyWidthM: 0.438, bodyDepthM: 0.710, ports: 2,
     });
     try {
-      const refs = built.registry.devices.r263!.portRefs;
+      const refs = built.registry.devices.r264!.portRefs;
       expect(Object.keys(refs)).toHaveLength(2);
       expect(refs[0]!.x).toBeGreaterThan(refs[1]!.x);
     } finally { disposeScene(built); }
   });
+
+  it.each([
+    ['switches:moxa-mds-g4028-l3-4xgs', 'Moxa', 'MDS-G4028-L3-4XGS-T', 3, 296, 163.25, 'chassis-moxa-mds-g4028-l3-4xgs', 28],
+    ['switches:h3c-s6530x-48y8c', 'H3C', 'S6530X-48Y8C', 1, 440, 400, 'chassis-h3c-s6530x-48y8c', 57],
+    ['servers:netapp-aff-a90', 'NetApp', 'AFF A90', 4, 447, 876.3, 'chassis-netapp-aff-a90', 6],
+    ['servers:ibm-flashsystem-5600', 'IBM', 'FlashSystem 5600', 1, 482, 876, 'chassis-ibm-flashsystem-5600', 4],
+  ] as const)('loads batch-4 chassis %s with its verified envelope and fixed ports',
+    (id, vendor, model, ru, widthMm, depthMm, family, ports) => {
+      const pack = {
+        id, name: `${vendor} ${model}`,
+        category: id.startsWith('switches:') ? 'switch' : 'server',
+        description: '', builtin: true, vendor,
+        ports: [{ count: ports, type: 'eth' }],
+        physical: { ru, form_factor: `${ru}U-rackmount` },
+      } satisfies CatalogEntry;
+      const resolved = resolveDeviceType('forgeos', id.startsWith('switches:') ? 'switch' : 'server', [], pack);
+      expect(resolved.chassisMm).toEqual({ widthMm, depthMm });
+      expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe(family);
+
+      const built = build({
+        ...base, id, h: ru, kind: pack.category === 'switch' ? 'switch' : 'server',
+        brand: vendor, model, chassisAsset: family, bodyWidthM: widthMm / 1000,
+        bodyDepthM: depthMm / 1000, ports,
+      });
+      try {
+        expect(Object.keys(built.registry.devices[id]!.portRefs)).toHaveLength(ports);
+      } finally { disposeScene(built); }
+    });
 
   it('loads RG-NBR6215-E and anchors all eight copper plus two optical interfaces', () => {
     const pack = {

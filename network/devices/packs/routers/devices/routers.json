@@ -591,8 +591,8 @@
       "datasheet_note": "RB5009 body 220x125x22mm, 7x1G + 1x2.5G + 1xSFP+ and USB-A: https://mikrotik.com/product/rb5009ug_s_in (V). K-79 supports up to four units in 1U: https://mikrotik.com/product/rb5009_mount and https://cdn.mikrotik.com/web-assets/product_files/K79_230513.pdf (V). Bracket thickness, holes and port pitch are proportional visual art, not measured dimensions."
     },
     {
-      "id": "cisco-isr4331-access",
-      "display_name": "Cisco ISR 4331 (IOS-XE)",
+      "id": "cisco-c8235-e-g2-access",
+      "display_name": "Cisco C8235-E-G2 Secure Router (IOS-XE)",
       "vendor": "Cisco",
       "vendor_options": [
         "Cisco"
@@ -621,23 +621,23 @@
       },
       "ports": [
         {
-          "pattern": "GigabitEthernet0/0/{n}",
+          "pattern": "TwoPointFiveGigE0/0/{n}",
           "count": 2,
           "type": "eth",
-          "speed_mbps": 1000
+          "speed_mbps": 2500
         },
         {
           "pattern": "GigabitEthernet0/0/{n}-sfp",
-          "count": 1,
+          "count": 2,
           "type": "sfp",
-          "speed_mbps": 1000
+          "speed_mbps": 10000
         }
       ],
       "power": {
-        "typical_w": 80,
-        "max_w": 250,
-        "psu": "single",
-        "feed": "AC"
+        "typical_w": 34.2,
+        "max_w": 140,
+        "psu": "internal AC; optional external secondary AC-DC/DC-DC",
+        "feed": "AC/DC"
       },
       "physical": {
         "ru": 1,
@@ -646,31 +646,31 @@
       "field_provenance": {
         "ru": {
           "status": "V",
-          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/4000-series-integrated-services-routers-isr/datasheet-c78-732542.html",
-          "note": "Datasheet: rack height 1 RU."
+          "source": "https://www.cisco.com/c/dam/en/us/products/collateral/routers/secure-routers/8200-series-secure-routers-ds.pdf",
+          "note": "Current datasheet: 1 RU and 438.2 x 300 x 43.9 mm W x D x H. C8235-E-G2 replaces the C8200-1N-4T lead because Cisco EOL15955 now names C8235-E-G2 as its migration product."
         },
         "port_inventory": {
           "status": "V",
-          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/4000-series-integrated-services-routers-isr/datasheet-c78-732542.html",
-          "note": "3 onboard GE ports (2 RJ-45 based and 2 SFP based, one RJ-45/SFP pair shares media); pack lists 2 eth + 1 sfp. Management port and NIM/SM-X slots are not in the pack."
+          "source": "https://www.cisco.com/c/dam/en/us/products/collateral/routers/secure-routers/8200-series-secure-routers-ds.pdf",
+          "note": "2 x 2.5GE Multigigabit RJ-45 and 2 x 1/10GE SFP+ WAN ports. OOB management, console, NIM, PIM and storage are not logical data ports in the pack."
         },
         "power_typical_w": {
-          "status": "UNVERIFIED",
-          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/4000-series-integrated-services-routers-isr/datasheet-c78-732542.html",
-          "note": "pack value 80 W is not confirmed: the typical-power row of the datasheet table has 6 values for 7 columns, so the 4331 column is ambiguous (36 or 42 W); awaiting data decision."
+          "status": "V",
+          "source": "https://www.cisco.com/c/dam/en/us/products/collateral/routers/secure-routers/8200-series-secure-routers-ds.pdf",
+          "note": "34.20 W typical for C8235-E-G2/C8231-E-G2."
         },
         "power_max_w": {
-          "status": "V",
-          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/4000-series-integrated-services-routers-isr/datasheet-c78-732542.html",
-          "note": "250 W maximum without PoE."
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/dam/en/us/products/collateral/routers/secure-routers/8200-series-secure-routers-ds.pdf",
+          "note": "140 W is the default internal AC power supply rating, not the maximum device draw; the datasheet publishes only typical power (34.20 W). Value kept as the PSU ceiling only."
         },
         "psu": {
           "status": "V",
-          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/4000-series-integrated-services-routers-isr/datasheet-c78-732542.html",
-          "note": "Single internal AC supply, 100-240 V; PoE and DC (24-60 V) variants exist."
+          "source": "https://www.cisco.com/c/dam/en/us/products/collateral/routers/secure-routers/8200-series-secure-routers-ds.pdf",
+          "note": "140 W internal AC default; optional 150 W external AC-DC or DC-DC secondary supply."
         }
       },
-      "datasheet_note": "ISR 4331 aggregate throughput ~100Mbps→300Mbps (lisensi perf)."
+      "datasheet_note": "Latest verified migration chain: ISR4331 -> C8200-1N-4T -> C8235-E-G2. Cisco announced C8200-1N-4T EoS on 2026-07-27, so NetGeo tracks the named current migration product."
     },
     {
       "id": "vyos-virtual-router",
@@ -870,8 +870,8 @@
       "datasheet_note": "CPE generik untuk sisi pelanggan FTTH/SMB; profil ringan."
     },
     {
-      "id": "draytek-vigor-3910",
-      "display_name": "DrayTek Vigor 3910",
+      "id": "draytek-vigor-3912",
+      "display_name": "DrayTek Vigor 3912",
       "vendor": "DrayTek",
       "vendor_options": [
         "DrayTek"
@@ -927,7 +927,7 @@
       "power": {
         "typical_w": null,
         "max_w": 35,
-        "psu": "internal fixed AC, non-redundant (HA via unit kedua)",
+        "psu": "internal AC (redundancy unpublished; HA via unit kedua)",
         "feed": "AC 100-240V 50/60Hz"
       },
       "physical": {
@@ -936,32 +936,32 @@
       },
       "field_provenance": {
         "ru": {
-          "status": "V",
-          "source": "https://www.draytek.co.uk/support/downloads/vigor-3910",
-          "note": "Research: 45 mm height is consistent with 1U; the document does not state 1U literally. Chassis 443 x 285 x 45 mm."
+          "status": "UNVERIFIED",
+          "source": "https://www.draytek.com/products/vigor3912/",
+          "note": "V dimensions: 443 x 285 x 45 mm, with rack-mount brackets in the box. The page does not state 1U literally and 45 mm exceeds the nominal 44.45 mm rack unit, so the RU label remains UNVERIFIED."
         },
         "port_inventory": {
           "status": "V",
-          "source": "https://www.draytek.co.uk/support/downloads/vigor-3910",
-          "note": "Quick Start Guide connector table: 2 SFP+ (P1-P2), 2 x 2.5GBase-T (P3-P4), 8 x GbE (P5-P12). Left-to-right order is inferred and not stored in the pack."
+          "source": "https://www.draytek.com/products/vigor3912/",
+          "note": "V: 2 x 10G/2.5G/1G SFP+, 2 x 2.5GBase-T, 4 x switchable Gigabit Ethernet and 4 x fixed Gigabit Ethernet. The official panel diagram verifies the groups; exact millimetre offsets remain UNVERIFIED."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
-          "source": "https://www.draytek.co.uk/support/downloads/vigor-3910",
-          "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
+          "source": "https://www.draytek.com/products/vigor3912/",
+          "note": "UNVERIFIED: the primary vendor page publishes only maximum consumption, so typical_w remains null."
         },
         "power_max_w": {
           "status": "V",
-          "source": "https://www.draytek.co.uk/support/downloads/vigor-3910",
-          "note": "35 W from the official datasheet cited by the research (direct datasheet link: https://www.draytek.co.uk/support/downloads/vigor-3910/send/773-vigor-3910/1742-datasheet-vigor3910)."
+          "source": "https://www.draytek.com/products/vigor3912/",
+          "note": "V: maximum power consumption is 35 W."
         },
         "psu": {
-          "status": "V",
-          "source": "https://www.draytek.co.uk/support/downloads/vigor-3910",
-          "note": "Research pack-JSON section: internal fixed AC, non-redundant; AC 100-240V 50/60Hz."
+          "status": "UNVERIFIED",
+          "source": "https://www.draytek.com/products/vigor3912/",
+          "note": "V: AC 100-240 V input at 0.5-0.7 A. PSU construction and redundancy are not published, so the pack models only the single visible AC inlet."
         }
       },
-      "datasheet_note": "V — DrayTek Vigor 3910 Datasheet resmi + Quick Start Guide resmi. RIP/OSPF/BGP didukung; tidak ada IS-IS/MPLS/SR/VXLAN (sesuai kelas SMB gateway). Firmware DrayOS tertutup, bukan white-box."
+      "datasheet_note": "V — DrayTek Vigor3912 product page and panel diagram. Current 10G enterprise gateway and direct successor refresh for the EoS Vigor3910; DrayOS is closed firmware, not white-box."
     },
     {
       "id": "tplink-omada-er8411",

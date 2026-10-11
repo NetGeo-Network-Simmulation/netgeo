@@ -5,8 +5,12 @@
   "categories": [
     "switches"
   ],
-  "device_count": 20,
+  "device_count": 22,
   "assets": {
+    "chassis-arista-7050sx3-48yc8c": {"body": "/3d/brands/arista/7050sx3-48yc8c.glb"},
+    "chassis-arista-7050cx3-32c": {"body": "/3d/brands/arista/7050cx3-32c.glb"},
+    "chassis-netberg-aurora615": {"body": "/3d/brands/netberg/aurora-615.glb"},
+    "chassis-ruckus-icx8200-48p": {"body": "/3d/brands/ruckus/icx8200-48p.glb"},
     "chassis-cisco-c9300-48p-nm8x": {
       "body": "/3d/brands/cisco/c9300-48p-nm8x.glb"
     },
@@ -21,14 +25,27 @@
     },
     "chassis-fs-s5860-48sc": {
       "body": "/3d/brands/fs-com/s5860-48sc.glb"
-    }
+    },
+    "chassis-moxa-mds-g4028-l3-4xgs": {"body": "/3d/brands/moxa/mds-g4028-l3-4xgs.glb"},
+    "chassis-h3c-s6530x-48y8c": {"body": "/3d/brands/h3c/s6530x-48y8c.glb"}
   },
   "provenance": [
+    {"source": "NetGeo Blender-built Arista 7050SX3-48YC8C, Arista 7050CX3-32C, Netberg Aurora 615 and RUCKUS ICX 8200-48P chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
+    {"scope": "arista-7050sx3-48yc8c-leaf", "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf", "note": "V for dimensions, 48x25G + 8x100G ports, power and redundant supplies; exact offsets and colours are UNVERIFIED."},
+    {"scope": "arista-7050cx3-32c-spine", "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf", "note": "V for dimensions, 32x100G + 2x10G ports, power and redundant supplies; exact offsets and colours are UNVERIFIED."},
+    {"scope": "netberg-aurora-615", "source": "https://netbergtw.com/products/aurora-615/", "note": "V for dimensions, ports, power and cooling. Mapping from Aurora 610 is inferred from equal port class; Netberg states no successor."},
+    {"scope": "netberg-aurora-615", "source": "https://netbergtw.com/wp-content/uploads/Files/aurora_615_manual_en.pdf", "note": "V for front/rear panel grouping; exact offsets and colours are UNVERIFIED."},
+    {"scope": "ruckus-icx8200-48p", "source": "https://www.ruckusnetworks.com/globalassets/digizuite/993200-RUCKUS-ICX-8200-Switch-Data-Sheet.pdf", "note": "V for dimensions, ports, power and PoE. Mapping from ICX 7150-48P is inferred; RUCKUS states no successor in the EoS notice."},
     { "source": "NetGeo Blender-built C9300-48P/NM-8X chassis", "note": "Geometry authored for NetGeo; no vendor mesh or logo" },
     { "source": "NetGeo Blender-built Huawei S5735-L48T4S-A-V2 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. Huawei and CloudEngine are Huawei trademarks used only to identify the device." },
     { "source": "NetGeo Blender-built TP-Link Omada SG3428X chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. TP-Link and Omada are TP-Link trademarks used only to identify the device." },
     { "source": "NetGeo Blender-built Allied Telesis x230-28GP chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. Allied Telesis and x230 are Allied Telesis trademarks used only to identify the device." },
     { "source": "NetGeo Blender-built FS.com S5860-48SC chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. FS.com and S5860 are FS.com trademarks used only to identify the device." },
+    { "source": "NetGeo Blender-built Moxa MDS-G4028-L3-4XGS chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture." },
+    { "scope": "moxa-mds-g4028-l3-4xgs", "source": "https://moxa.com/en/products/industrial-network-infrastructure/ethernet-switches/layer-3-managed-switches/mds-g4028-l3-4xgs-series", "note": "V for four fixed 10GbE ports, six hot-swap interface slots supporting up to 24 Gigabit ports, two power slots, rack-mount option and 296 x 115 x 163.25 mm dimensions with dual supplies." },
+    { "scope": "moxa-mds-g4028-l3-4xgs", "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet-v1.3.pdf", "note": "V for 3.79 kg weight and 57.5 W maximum draw; selected copper/SFP module mix and exact panel offsets are UNVERIFIED." },
+    { "source": "NetGeo Blender-built H3C S6530X-48Y8C chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture." },
+    { "scope": "h3c-s6530x-48y8c", "source": "https://www.h3c.com/en/Support/Resource_Center/EN/Switches/Catalog/S6530/S6530X/Technical_Documents/Product_Literature/Hardware_Information___Specifications/H3C-31117/202601/2740948_294551_0.htm", "note": "V for 44 x 440 x 400 mm dimensions, 7.6 kg maximum weight, 48 SFP28 and 8 QSFP28 ports, rear service layout, dual power slots, five fans and 227 W full-load draw." },
     { "scope": "cisco-c9300-48p-access", "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html", "note": "Reference for the C9300-48P installed depth with the default 715W power supply only." },
     { "scope": "cisco-c9300-48p-access", "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html", "note": "Reference for ports, the default 715W PSU and blank second bay, 437W available PoE, FAN-T2, CAB-SPWR-30CM, and chassis arrangement facts only." },
     { "scope": "cisco-c9300-48p-access", "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-power-supply.html", "note": "Reference for PWR-C1-715WAC-P installation and power-supply bay facts only." },
@@ -45,13 +62,15 @@
     { "scope": "fs-s5860-48sc", "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf", "note": "V for the 44 x 442 x 387 mm (H x W x D) body, 1 RU, port inventory (48 SFP+, 8 QSFP28, management, console, USB), 4 hot-swap fans, dual 1+1 AC supplies and the 300 W maximum consumption. Port panel side, pitch, numbering walk, LEDs, PSU and fan positions, rack kit and weight are UNVERIFIED." }
   ],
   "licenses": [
-    { "name": "Apache-2.0", "scope": "NetGeo-authored chassis GLB" },
+    { "name": "Apache-2.0", "scope": "NetGeo-authored chassis GLBs including Arista 7050X3, Netberg Aurora 615 and RUCKUS ICX 8200-48P" },
     { "name": "Apache-2.0", "scope": "NetGeo-authored Huawei S5735-L48T4S-A-V2 chassis GLB" },
     { "name": "Apache-2.0", "scope": "NetGeo-authored TP-Link Omada SG3428X chassis GLB" },
     { "name": "Apache-2.0", "scope": "NetGeo-authored Allied Telesis x230-28GP chassis GLB" },
-    { "name": "Apache-2.0", "scope": "NetGeo-authored FS.com S5860-48SC chassis GLB" }
+    { "name": "Apache-2.0", "scope": "NetGeo-authored FS.com S5860-48SC chassis GLB" },
+    { "name": "Apache-2.0", "scope": "NetGeo-authored Moxa MDS-G4028-L3-4XGS chassis GLB" },
+    { "name": "Apache-2.0", "scope": "NetGeo-authored H3C S6530X-48Y8C chassis GLB" }
   ],
-  "rights_note": "Product names and trademarks of Alcatel-Lucent Enterprise, Allied Telesis, Arista, Cisco, D-Link, Edgecore, FS.com, HPE Aruba, Huawei, Juniper, MikroTik, Netberg, Netgear, NVIDIA, RUCKUS, TP-Link, Ubiquiti, Zyxel, Catalyst, CloudEngine, Omada, S5860 and x230 are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
+  "rights_note": "Product names and trademarks of Alcatel-Lucent Enterprise, Allied Telesis, Arista, Cisco, D-Link, Edgecore, FS.com, H3C, HPE Aruba, Huawei, Juniper, MikroTik, Moxa, Netberg, Netgear, NVIDIA, RUCKUS, TP-Link, Ubiquiti, Zyxel, Catalyst, CloudEngine, Comware, MDS, Omada, S5860 and x230 are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
   "enabled_by_default": true,
   "source_note": "Migrated from network/devices/library/switches.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4."
 }

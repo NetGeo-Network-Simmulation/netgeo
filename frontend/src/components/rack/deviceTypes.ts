@@ -281,18 +281,18 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#69747A', chassis: '#3B3D40', label: 'Forcepoint', badge: 'stripe' },
   },
 
-  // Supermicro SuperServer SYS-111C-NR
+  // Supermicro SuperServer SYS-112C-TN
   {
-    slug: 'supermicro-sys-111c-nr',
+    slug: 'supermicro-sys-112c-tn',
     manufacturer: 'Supermicro',
-    model: 'SYS-111C-NR',
+    model: 'SYS-112C-TN',
     uHeight: 1,
-    chassisMm: { widthMm: 437, depthMm: 597 },
+    chassisMm: { widthMm: 437, depthMm: 747 },
     isFullDepth: true,
     front: {
       portZones: [
-        { ports: [{ type: 'drive-sff', count: 10 }], rows: 2, align: 'fill', order: 'column-major' },
-        { ports: [{ type: 'usb', count: 2 }], rows: 1, align: 'right', widthFraction: 0.08 },
+        { ports: [{ type: 'drive-sff', count: 12 }], rows: 1, align: 'fill' },
+        { ports: [{ type: 'usb', count: 3 }], rows: 1, align: 'right', widthFraction: 0.08 },
       ],
       leds: [
         { label: 'INFO', color: 'blue', position: 'right' },
@@ -311,11 +311,11 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#2F5E9E', chassis: '#777A7C', label: 'Supermicro', badge: 'corner' },
   },
 
-  // Gigabyte R263-S30-AAH2
+  // Gigabyte R264-S30-AAV1
   {
-    slug: 'gigabyte-r263-s30-aah2',
+    slug: 'gigabyte-r264-s30-aav1',
     manufacturer: 'Gigabyte',
-    model: 'R263-S30-AAH2',
+    model: 'R264-S30-AAV1',
     uHeight: 2,
     chassisMm: { widthMm: 438, depthMm: 710 },
     isFullDepth: true,
@@ -341,6 +341,93 @@ export const DEVICE_TYPES: DeviceType[] = [
       ],
     },
     brand: { accent: '#2C8C9E', chassis: '#707476', label: 'Gigabyte', badge: 'corner' },
+  },
+
+  // Moxa MDS-G4028-L3-4XGS-T — optional rack kit; 115 mm chassis requires 3U clearance.
+  {
+    slug: 'moxa-mds-g4028-l3-4xgs',
+    manufacturer: 'Moxa',
+    model: 'MDS-G4028-L3-4XGS-T',
+    uHeight: 3,
+    chassisMm: { widthMm: 296, depthMm: 163.25 },
+    front: {
+      portZones: [
+        { ports: [{ type: 'rj45', count: 24 }], rows: 2, align: 'fill' },
+        { ports: [{ type: 'sfp+', count: 4 }], rows: 2, align: 'right', widthFraction: 0.10 },
+      ],
+      leds: [{ label: 'STATE', color: 'green', position: 'right' }],
+    },
+    rear: { blocks: [{ type: 'psu-slot', count: 2 }] },
+    brand: { accent: '#D05A28', chassis: '#31363A', label: 'Moxa', badge: 'stripe' },
+  },
+
+  // H3C S6530X-48Y8C campus aggregation.
+  {
+    slug: 'h3c-s6530x-48y8c',
+    manufacturer: 'H3C',
+    model: 'S6530X-48Y8C',
+    uHeight: 1,
+    chassisMm: { widthMm: 440, depthMm: 400 },
+    isFullDepth: true,
+    front: {
+      portZones: [
+        { ports: [{ type: 'sfp28', count: 48 }], rows: 2, align: 'fill', order: 'column-major' },
+        { ports: [{ type: 'qsfp28', count: 8 }], rows: 2, align: 'right', widthFraction: 0.18, order: 'column-major' },
+      ],
+      leds: [{ label: 'SYS', color: 'green', position: 'right' }],
+    },
+    rear: {
+      blocks: [
+        { type: 'port-zone', portZone: { ports: [{ type: 'mgmt-rj45', count: 1 }], rows: 1, align: 'left' } },
+        { type: 'fan-tray', count: 5 },
+        { type: 'psu-slot', count: 2 },
+      ],
+    },
+    brand: { accent: '#E1262F', chassis: '#5E6265', label: 'H3C', badge: 'corner' },
+  },
+
+  // NetApp AFF A90 HA controller shelf.
+  {
+    slug: 'netapp-aff-a90',
+    manufacturer: 'NetApp',
+    model: 'AFF A90',
+    uHeight: 4,
+    chassisMm: { widthMm: 447, depthMm: 876.3 },
+    isFullDepth: true,
+    front: {
+      portZones: [{ ports: [{ type: 'drive-sff', count: 48 }], rows: 2, align: 'fill' }],
+      leds: [{ label: 'STATUS', color: 'green', position: 'right' }],
+      isServerBezel: true,
+    },
+    rear: {
+      blocks: [
+        { type: 'psu-slot', count: 2 },
+        { type: 'port-zone', portZone: { ports: [{ type: 'mgmt-rj45', count: 2 }, { type: 'qsfp28', count: 4 }], rows: 2, align: 'fill' } },
+      ],
+    },
+    brand: { accent: '#2A6EBB', chassis: '#676C70', label: 'NetApp', badge: 'stripe' },
+  },
+
+  // IBM Storage FlashSystem 5600.
+  {
+    slug: 'ibm-flashsystem-5600',
+    manufacturer: 'IBM',
+    model: 'FlashSystem 5600',
+    uHeight: 1,
+    chassisMm: { widthMm: 482, depthMm: 876 },
+    isFullDepth: true,
+    front: {
+      portZones: [{ ports: [{ type: 'drive-sff', count: 12 }], rows: 1, align: 'fill' }],
+      leds: [{ label: 'STATUS', color: 'green', position: 'right' }],
+      isServerBezel: true,
+    },
+    rear: {
+      blocks: [
+        { type: 'psu-slot', count: 2 },
+        { type: 'port-zone', portZone: { ports: [{ type: 'sfp28', count: 4 }], rows: 1, align: 'fill' } },
+      ],
+    },
+    brand: { accent: '#0F62FE', chassis: '#5F6468', label: 'IBM', badge: 'corner' },
   },
 
   // Ruijie Reyee RG-NBR6215-E
@@ -718,15 +805,14 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#0559C7', chassis: '#101317', label: 'Ubiquiti', badge: 'stripe' },
   },
 
-  // ── Fortinet FortiGate-100F ────────────────────────────────────────────────
+  // ── Fortinet FortiGate 120G ────────────────────────────────────────────────
   {
-    slug: 'fortinet-fortigate-100f',
+    slug: 'fortinet-fortigate-120g-utm',
     manufacturer: 'Fortinet',
-    model: 'FortiGate-100F',
+    model: 'FortiGate 120G',
     nos: undefined,
     uHeight: 1,
-    // §8.1 V(2nd) (reseller aggregate, cross-checked): compact appliance,
-    // shallowest chassis of the 9 curated models.
+    // V (Fortinet 120G series datasheet): 44 x 432 x 254 mm H x W x D.
     chassisMm: { widthMm: 432, depthMm: 254 },
     front: {
       portZones: [
@@ -737,18 +823,18 @@ export const DEVICE_TYPES: DeviceType[] = [
           widthFraction: 0.05,
         },
         {
-          ports: [{ type: 'rj45', count: 14 }, { type: 'rj45', count: 2, label: 'WAN' }],
+          ports: [{ type: 'rj45', count: 16 }],
           rows: 1,
           align: 'fill',
         },
         {
-          ports: [{ type: 'sfp', count: 4, label: 'DMZ' }],
+          ports: [{ type: 'sfp', count: 8 }],
           rows: 1,
           align: 'right',
           widthFraction: 0.13,
         },
         {
-          ports: [{ type: 'sfp+', count: 2, label: 'HA' }],
+          ports: [{ type: 'sfp+', count: 4, label: 'X1-X4' }],
           rows: 1,
           align: 'right',
           widthFraction: 0.08,
@@ -760,8 +846,7 @@ export const DEVICE_TYPES: DeviceType[] = [
       ],
     },
     rear: {
-      // docs/design/24-DEVICE-PHYSICAL-SPEC.md §9 (V(2nd), community.fortinet.com):
-      // dual PSU internal fixed (non-hot-swap) = 2x IEC C14, not 1 PSU + 1 inlet.
+      // Vendor datasheet: dual fixed AC supplies, 1+1 and not hot-swappable.
       blocks: [
         { type: 'iec-inlet', count: 2 },
       ],
@@ -902,15 +987,14 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#DC271E', chassis: '#0D0D0D', label: 'Sophos', badge: 'stripe' },
   },
 
-  // ── SonicWall NSa 2700 ──────────────────────────────────────────────────
+  // ── SonicWall NSa 2800 ──────────────────────────────────────────────────
   {
-    slug: 'sonicwall-nsa-2700',
+    slug: 'sonicwall-nsa-2800',
     manufacturer: 'SonicWall',
-    model: 'NSa 2700',
+    model: 'NSa 2800',
     nos: undefined,
     uHeight: 1,
-    // §8.1 V(2nd) (SonicWall datasheet via cdn.blueally.com mirror, dibuka &
-    // di-pdftotext sesi ini): "43 x 32.5 x 4.5 (cm)".
+    // V (SonicWall Gen 8 primary datasheet): 430 x 325 x 45 mm, 1U.
     chassisMm: { widthMm: 430, depthMm: 325 },
     front: {
       portZones: [
@@ -950,31 +1034,38 @@ export const DEVICE_TYPES: DeviceType[] = [
       ],
     },
     rear: {
-      // V(2nd): PSU rated 60W, redundant PSU is an optional add-on (default
-      // config is single).
+      // V: 90W adapter plus optional redundant adapter.
       blocks: [
-        { type: 'iec-inlet', count: 1 },
+        { type: 'iec-inlet', count: 2 },
       ],
     },
     brand: { accent: '#FF6600', chassis: '#111111', label: 'SonicWall', badge: 'stripe' },
   },
 
-  // ── WatchGuard Firebox M370 ─────────────────────────────────────────────
+  // ── WatchGuard Firebox M395 ─────────────────────────────────────────────
   {
-    slug: 'watchguard-firebox-m370',
+    slug: 'watchguard-firebox-m395',
     manufacturer: 'WatchGuard',
-    model: 'Firebox M370',
+    model: 'Firebox M395',
     nos: undefined,
     uHeight: 1,
-    // §8.1 V(2nd) (Firebox M270 & M370 datasheet via media.bechtle.com
-    // mirror): "17” x 1.75” x 12.08” (431 x 44 x 307 mm)" for M370.
-    chassisMm: { widthMm: 431, depthMm: 307 },
+    // V (current WatchGuard hardware guide): 310 x 440 x 44 mm, 1U.
+    chassisMm: { widthMm: 310, depthMm: 440 },
     front: {
       portZones: [
         {
-          ports: [{ type: 'rj45', count: 8 }],
-          rows: 1,
+          ports: [{ type: 'rj45', count: 12, label: '2.5 GbE' }],
+          rows: 2,
           align: 'fill',
+        },
+        {
+          ports: [
+            { type: 'sfp', count: 2, label: '1G' },
+            { type: 'sfp+', count: 2, label: '10G' },
+          ],
+          rows: 1,
+          align: 'right',
+          widthFraction: 0.18,
         },
         {
           ports: [{ type: 'console-rj45', count: 1, label: 'SRL' }],
@@ -997,13 +1088,10 @@ export const DEVICE_TYPES: DeviceType[] = [
       ],
     },
     rear: {
-      // Catatan implementasi: datasheet menempatkan PSU & fan di FRONT
-      // panel appliance ini (bukan rear seperti device rackmount lain di
-      // NetGeo) — V(2nd) untuk fakta itu, tapi tetap dimodelkan sebagai
-      // iec-inlet di rear.blocks sesuai konvensi skema (derived placement,
-      // bukan klaim vendor bahwa inlet ada di belakang).
+      // V: internal supply plus optional redundant CRPS; rear placement is
+      // represented using the schema's power-block convention.
       blocks: [
-        { type: 'iec-inlet', count: 1 },
+        { type: 'iec-inlet', count: 2 },
       ],
     },
     brand: { accent: '#CC0000', chassis: '#8B0000', label: 'WatchGuard', badge: 'stripe' },
@@ -1098,21 +1186,19 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#0072BC', chassis: '#1C1C1C', label: 'Hillstone', badge: 'stripe' },
   },
 
-  // ── Stormshield SN2100 ──────────────────────────────────────────────────
+  // ── Stormshield SN-L-Series-2200 ────────────────────────────────────────
   {
-    slug: 'stormshield-sn2100',
+    slug: 'stormshield-sn2200',
     manufacturer: 'Stormshield',
-    model: 'SN2100',
+    model: 'SN-L-Series-2200',
     nos: undefined,
     uHeight: 1,
-    // §8.1 V (stormshield.com/products/sn2100 halaman resmi, dibuka
-    // langsung): "44,45x443x610 mm" tinggi x lebar x kedalaman — 1U
-    // full-depth (kedalaman jauh melebihi device rackmount lain di batch).
+    // V (Stormshield current product page): 44.45 x 443 x 610 mm H x W x D.
     chassisMm: { widthMm: 443, depthMm: 610 },
     front: {
       portZones: [
         {
-          ports: [{ type: 'rj45', count: 2, label: 'Fixed 1GbE' }],
+          ports: [{ type: 'rj45', count: 2, label: 'Fixed 2.5GbE' }],
           rows: 1,
           align: 'fill',
         },
@@ -1143,9 +1229,9 @@ export const DEVICE_TYPES: DeviceType[] = [
       ],
     },
     rear: {
-      // V(2nd): 1x power port IEC-60320-C14, single PSU.
+      // V: redundant hot-swappable supplies.
       blocks: [
-        { type: 'iec-inlet', count: 1 },
+        { type: 'iec-inlet', count: 2 },
       ],
     },
     brand: { accent: '#FF6A13', chassis: '#1A1A1A', label: 'Stormshield', badge: 'stripe' },
@@ -1318,23 +1404,21 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#E2231A', chassis: '#1A1A1A', label: 'Lenovo', badge: 'stripe' },
   },
 
-  // ── Inspur NF5280M5 (2U server) ───────────────────────────────────────────
+  // ── Inspur NF5280G7 (2U server) ───────────────────────────────────────────
   {
-    slug: 'inspur-nf5280m5',
+    slug: 'inspur-nf5280g7',
     manufacturer: 'Inspur',
-    model: 'NF5280M5',
+    model: 'NF5280G7',
     uHeight: 2,
     isFullDepth: true,
-    // §8.1 V (research/3d-device-specs-server.md §2, PDF resmi inspur.com):
-    // "Dimension（W×H×D）: 435mm×87mm×779.5mm".
-    chassisMm: { widthMm: 435, depthMm: 779.5 },
+    // V (IEIT SYSTEMS product page): body 435 x 87 x 800 mm W x H x D.
+    chassisMm: { widthMm: 435, depthMm: 800 },
     front: {
       portZones: [
         {
-          // V (PDF resmi, tabel teks — UNVERIFIED urutan X-Y, PDF tanpa
-          // diagram bergambar). Konfigurasi representatif: 25x SFF. Varian
-          // lain yang ADA tapi TIDAK dimodelkan: 12x LFF 3.5".
-          ports: [{ type: 'drive-sff', count: 25 }],
+          // Vendor lists several front storage configurations. 24x SFF is
+          // selected as the representative configuration.
+          ports: [{ type: 'drive-sff', count: 24 }],
           rows: 1,
           align: 'fill',
         },
@@ -1345,9 +1429,7 @@ export const DEVICE_TYPES: DeviceType[] = [
           widthFraction: 0.08,
         },
       ],
-      // V untuk keberadaannya (PDF resmi, tabel "I/O Interface"), TAPI
-      // warna TIDAK disebutkan di datasheet ini — placeholder putih netral,
-      // bukan tebakan warna asli.
+      // Exact LED colour and offset are UNVERIFIED.
       leds: [{ label: 'UID', color: 'white', position: 'left' }],
       isServerBezel: true,
     },
@@ -1357,10 +1439,7 @@ export const DEVICE_TYPES: DeviceType[] = [
         {
           type: 'port-zone',
           portZone: {
-            // mgmt-rj45: BMC dedicated 1GbE, V. OCP 25G + PHY 1G/10G slot
-            // bersifat MODULAR (jumlah/jenis port aktual baru diketahui
-            // setelah kartu terpasang) — TIDAK digambar sebagai PortSpec
-            // tetap (research §gap-2).
+            // Dedicated 1GbE BMC is V; optional OCP cards are not drawn.
             ports: [{ type: 'mgmt-rj45', count: 1 }],
             rows: 1,
             align: 'left',
@@ -1374,22 +1453,20 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#1C1C1E', chassis: '#1C1C1E', label: 'Inspur', badge: 'stripe' },
   },
 
-  // ── QCT QuantaGrid D52BQ-2U (2U server) ───────────────────────────────────
+  // ── QCT QuantaGrid D55Q-2U (2U server) ────────────────────────────────────
   {
-    slug: 'qct-quantagrid-d52bq-2u',
+    slug: 'qct-quantagrid-d55q-2u',
     manufacturer: 'QCT',
-    model: 'QuantaGrid D52BQ-2U',
+    model: 'QuantaGrid D55Q-2U',
     uHeight: 2,
     isFullDepth: true,
-    // §8.1 V (research/3d-device-specs-server.md §3, dikonfirmasi identik
-    // di qct.io product page DAN PDF datasheet resmi mirror hyperscalers.com):
-    // "W x H x D (mm): 440 x 87.5 x 780".
-    chassisMm: { widthMm: 440, depthMm: 780 },
+    // V (qct.io product page): 447 x 87.5 x 780 mm W x H x D.
+    chassisMm: { widthMm: 447, depthMm: 780 },
     front: {
       portZones: [
         {
-          // V — 5 varian SKU backplane berbeda dalam satu model, dipilih
-          // SKU#4 sebagai representasi (paling padat/umum): 24x SFF depan.
+          // V count from the current portfolio's 24-drive NVMe option;
+          // exact pitch/offset remain UNVERIFIED.
           ports: [{ type: 'drive-sff', count: 24 }],
           rows: 1,
           align: 'fill',
@@ -1401,9 +1478,7 @@ export const DEVICE_TYPES: DeviceType[] = [
           widthFraction: 0.08,
         },
       ],
-      // V untuk keberadaannya ("Front I/O: Power/ID/Status LEDs", generik
-      // 3 LED tanpa breakdown warna per-fungsi) — warna UNVERIFIED,
-      // placeholder putih netral, bukan tebakan warna asli.
+      // Colour and exact position are UNVERIFIED.
       leds: [{ label: 'STATUS', color: 'white', position: 'left' }],
       isServerBezel: true,
     },
@@ -1413,9 +1488,7 @@ export const DEVICE_TYPES: DeviceType[] = [
         {
           type: 'port-zone',
           portZone: {
-            // mgmt-rj45: dedicated LOM GbE mgmt, V. NIC 10G RJ45 mezzanine
-            // OCP bersifat OPSIONAL/MODULAR — TIDAK digambar sebagai
-            // PortSpec tetap (research §gap-2, bukan bawaan wajib).
+            // Dedicated 1GbE management is V; optional OCP cards are omitted.
             ports: [{ type: 'mgmt-rj45', count: 1 }],
             rows: 1,
             align: 'left',
@@ -1431,20 +1504,20 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#1D1D1F', chassis: '#1D1D1F', label: 'QCT', badge: 'stripe' },
   },
 
-  // ── Wiwynn SV300G3 (1U server, 19-inch konvensional) ──────────────────────
+  // ── Wiwynn SV328R (2U server, 19-inch conventional) ───────────────────────
   {
-    slug: 'wiwynn-sv300g3',
+    slug: 'wiwynn-sv328r',
     manufacturer: 'Wiwynn',
-    model: 'SV300G3',
-    uHeight: 1,
-    // §8.1 V (research/3d-device-specs-server.md §4, wiwynn.com/products
-    // /19-inch/sv300g3, dibuka langsung): "43.5 (H) × 436 (W) × 710 (D) (mm)".
-    chassisMm: { widthMm: 436, depthMm: 710 },
+    model: 'SV328R',
+    uHeight: 2,
+    isFullDepth: true,
+    // V (Wiwynn product page): 87 x 438 x 770.2 mm H x W x D.
+    chassisMm: { widthMm: 438, depthMm: 770.2 },
     front: {
       portZones: [
         {
-          // V: "Ten 2.5″ hot-plug drive bays".
-          ports: [{ type: 'drive-sff', count: 10 }],
+          // V: 24 front-access 2.5-inch U.2 hot-plug bays.
+          ports: [{ type: 'drive-sff', count: 24 }],
           rows: 1,
           align: 'fill',
         },
@@ -1455,11 +1528,8 @@ export const DEVICE_TYPES: DeviceType[] = [
           widthFraction: 0.06,
         },
       ],
-      // LED UNVERIFIED total — halaman resmi hanya menyebut 3 tombol
-      // PWR/UID/Reset, dikonfirmasi ulang eksplisit TIDAK ada LED status/
-      // HDD/network terpisah untuk model ini. Pola minimal generik dipakai
-      // sebagai gantinya (preseden askey-rtf6105vw).
-      leds: [{ label: 'PWR', color: 'green', position: 'left' }],
+      // Buttons are V; colour and exact offset are UNVERIFIED.
+      leds: [{ label: 'PWR', color: 'white', position: 'left' }],
       isServerBezel: true,
     },
     rear: {
@@ -1468,13 +1538,8 @@ export const DEVICE_TYPES: DeviceType[] = [
         {
           type: 'port-zone',
           portZone: {
-            // mgmt-rj45: dedicated GbE BMC port, V. rj45: rear I/O standar
-            // 1x, V (tetap, bukan modular — beda dari slot OCP v2.0 opsional
-            // yang juga ada di model ini tapi tidak digambar).
-            ports: [
-              { type: 'mgmt-rj45', count: 1 },
-              { type: 'rj45', count: 1 },
-            ],
+            // Dedicated GbE BMC is V; the optional OCP NIC is omitted.
+            ports: [{ type: 'mgmt-rj45', count: 1 }],
             rows: 1,
             align: 'left',
           },
@@ -3210,25 +3275,19 @@ export const DEVICE_TYPES: DeviceType[] = [
   // dikonversi ke pack `switches`, bukan `routers`, untuk hindari duplikat
   // lintas-kategori.
 
-  // ── DrayTek Vigor 3910 ────────────────────────────────────────────────────
+  // ── DrayTek Vigor 3912 ────────────────────────────────────────────────────
   {
-    slug: 'draytek-vigor-3910',
+    slug: 'draytek-vigor-3912',
     manufacturer: 'DrayTek',
-    model: 'Vigor 3910',
+    model: 'Vigor 3912',
     uHeight: 1,
-    // §8.1 V (datasheet resmi DrayTek): 443x285x45mm, chassis body (BUKAN
-    // 482,6mm lebar rail).
+    // V (DrayTek product page): 443 x 285 x 45 mm; literal 1U is UNVERIFIED.
     chassisMm: { widthMm: 443, depthMm: 285 },
     front: {
       portZones: [
         {
           ports: [
             { type: 'usb', count: 2 },
-            // V isi/jumlah dari Quick Start Guide resmi; dokumen menyebut
-            // "Console Connector / Console Flat Cable" — bentuk fisik kabel
-            // pipih mirip RJ45 tapi pinout tak dikonfirmasi eksplisit di
-            // teks. DIASUMSIKAN console-rj45, bukan V penuh untuk detail
-            // konektor (research §1.A).
             { type: 'console-rj45', count: 1 },
           ],
           rows: 1,
@@ -3256,7 +3315,8 @@ export const DEVICE_TYPES: DeviceType[] = [
       ],
     },
     rear: {
-      blocks: [{ type: 'iec-inlet' }], // internal fixed AC, non-redundant
+      // The vendor publishes the AC input but not PSU construction or redundancy.
+      blocks: [{ type: 'iec-inlet' }],
     },
     // brand: derived — DrayTek belum ada foto produk detail diperiksa pass ini.
     brand: { accent: '#D0021B', chassis: '#E8E8E8', label: 'DrayTek', badge: 'stripe' },
@@ -3760,19 +3820,13 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#5C2D91', chassis: '#1B1B1D', label: 'Alcatel-Lucent Enterprise', badge: 'stripe' },
   },
 
-  // ── RUCKUS (Belden) ICX 7150-48P ───────────────────────────────────────────
+  // ── RUCKUS ICX 8200-48P ────────────────────────────────────────────────────
   {
-    slug: 'ruckus-icx7150-48p',
+    slug: 'ruckus-icx8200-48p',
     manufacturer: 'RUCKUS',
-    model: 'ICX 7150-48P',
+    model: 'ICX 8200-48P',
     uHeight: 1,
-    // EOL — dicatat eksplisit, tidak disembunyikan: seri ICX 7150
-    // discontinued 15 Januari 2026 per halaman produk resmi
-    // ruckusnetworks.com (V). Dipilih tetap karena data teknis paling
-    // lengkap/terverifikasi di antara kandidat Ruckus lain.
-    //
-    // §8.1 V (Datasheet resmi ruckusnetworks.com, tabel Dimensions):
-    // "440 (W), 370 (D), 43.65 (H)" mm.
+    // V (current RUCKUS datasheet): 440 x 370 x 44 mm, 1U.
     chassisMm: { widthMm: 440, depthMm: 370 },
     front: {
       portZones: [
@@ -3782,13 +3836,7 @@ export const DEVICE_TYPES: DeviceType[] = [
           align: 'fill',
         },
         {
-          ports: [{ type: 'rj45', count: 2, label: 'UPLINK' }],
-          rows: 1,
-          align: 'right',
-          widthFraction: 0.08,
-        },
-        {
-          ports: [{ type: 'sfp+', count: 4 }],
+          ports: [{ type: 'sfp28', count: 4 }],
           rows: 1,
           align: 'right',
           widthFraction: 0.14,
@@ -3824,20 +3872,18 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#8DC63F', chassis: '#1D1D1D', label: 'RUCKUS', badge: 'stripe' },
   },
 
-  // ── Netberg Aurora 610 ─────────────────────────────────────────────────────
+  // ── Netberg Aurora 615 ─────────────────────────────────────────────────────
   {
-    slug: 'netberg-aurora-610',
+    slug: 'netberg-aurora-615',
     manufacturer: 'Netberg',
-    model: 'Aurora 610',
+    model: 'Aurora 615',
     // NOS: Open Network Linux / SONiC (ONIE) — tidak ada di union `Nos`
     // (routers.ts API types), diomit sebagaimana NOS proprietary/white-box
     // lain di batch ini (lihat extreme-slx-9740-40c).
     uHeight: 1,
     isFullDepth: true,
-    // §8.1 V (Manual instalasi resmi netbergtw.com, tabel Specification):
-    // "Dimensions (DxWxH): 482 x 440 x 44 mm" — 482mm di sini adalah DEPTH
-    // (bukan width/lebar rail 19"), width tetap 440mm konsisten pola batch.
-    chassisMm: { widthMm: 440, depthMm: 482 },
+    // V (Netberg current product page): 470 x 440 x 44 mm D x W x H.
+    chassisMm: { widthMm: 440, depthMm: 470 },
     front: {
       // Data port di FRONT (konvensi DC ToR standar) — V eksplisit figure
       // manual §3.2/3.3. Mgmt/console/USB ada di REAR (lihat blok rear),
@@ -3861,7 +3907,7 @@ export const DEVICE_TYPES: DeviceType[] = [
     },
     rear: {
       blocks: [
-        { type: 'psu-slot', count: 2 }, // 1+1 redundant hot-swap, 800W 80+ Platinum
+        { type: 'psu-slot', count: 2 }, // 1+1 redundant, 600W 80+ Platinum
         { type: 'fan-tray', count: 4 }, // N+1
         {
           // Keputusan leader: mgmt/console REAR (konvensi DC ToR) — V

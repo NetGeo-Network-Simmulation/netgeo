@@ -7,6 +7,9 @@
   ],
   "device_count": 16,
   "assets": {
+    "chassis-cisco-c8235-e-g2": {
+      "body": "/3d/brands/cisco/c8235-e-g2.glb"
+    },
     "chassis-mikrotik-ccr2116-12g-4splus": {
       "body": "/3d/brands/mikrotik/ccr2116-12g-4splus.glb"
     },
@@ -15,9 +18,26 @@
     },
     "chassis-ruijie-rg-nbr6215-e": {
       "body": "/3d/brands/ruijie/rg-nbr6215-e.glb"
+    },
+    "chassis-draytek-vigor3912": {
+      "body": "/3d/brands/draytek/vigor3912.glb"
     }
   },
   "provenance": [
+    {
+      "source": "NetGeo Blender-built Cisco C8235-E-G2 chassis",
+      "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."
+    },
+    {
+      "scope": "cisco-c8235-e-g2-access",
+      "source": "https://www.cisco.com/c/dam/en/us/products/collateral/routers/secure-routers/8200-series-secure-routers-ds.pdf",
+      "note": "V for 1RU envelope, WAN port inventory, panel zoning, power and supplies; exact offsets, colours and generic ear geometry are UNVERIFIED."
+    },
+    {
+      "scope": "cisco-c8235-e-g2-access",
+      "source": "https://spg.xgslb-v3.cisco.com/c/en/us/products/collateral/networking/sdwan-routers/catalyst-8000-edge-platforms/catalyst-c8300-2n2s-4t2x-6t-1n-4t-c8200l-eol.html",
+      "note": "Cisco EOL15955 names C8235-E-G2 as the migration product for the now-announced-EoL C8200-1N-4T; this supersedes the audit lead."
+    },
     {
       "source": "NetGeo Blender-built MikroTik CCR2116-12G-4S+ chassis",
       "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. MikroTik and CCR are trademarks used only to identify the device."
@@ -69,9 +89,18 @@
       "scope": "ruijie-rg-nbr6215-e",
       "source": "https://eo-sgp-cos.ruijie.com/Document/pdf/2024/1/17/Ruijie%20Reyee%20RG-NBR-E%20Series%20Routers%20Hardware%20Installation%20and%20Reference%20Guide%20V1.2.pdf",
       "note": "V for panel zoning, indicators, power and SATA bay; copper name-to-socket mapping and exact offsets remain UNVERIFIED."
+    },
+    {
+      "source": "NetGeo Blender-built DrayTek Vigor3912 chassis",
+      "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."
+    },
+    {
+      "scope": "draytek-vigor-3912",
+      "source": "https://www.draytek.com/products/vigor3912/",
+      "note": "V for the 443 x 285 x 45 mm envelope, port groups, 35 W maximum, AC input and official panel layout. Exact millimetre offsets and the 1RU label remain UNVERIFIED."
     }
   ],
-  "licenses": [{"name": "Apache-2.0", "scope": "NetGeo-authored Ruijie Reyee RG-NBR6215-E chassis GLB"}],
+  "licenses": [{"name": "Apache-2.0", "scope": "NetGeo-authored Cisco C8235-E-G2, Ruijie Reyee RG-NBR6215-E and DrayTek Vigor3912 chassis GLBs"}],
   "rights_note": "Product names and trademarks of Cisco, DrayTek, Extreme, Huawei, Juniper, MikroTik, Ruijie, TP-Link, Ubiquiti, UfiSpace and VyOS are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
   "enabled_by_default": true,
   "source_note": "Migrated from network/devices/library/routers.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4."

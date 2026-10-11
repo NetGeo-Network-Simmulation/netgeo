@@ -32,13 +32,13 @@ def _isolate_user_pack_state(monkeypatch, tmp_path):
 _REAL_PACKS = {
     "olt": 12,
     "routers": 16,
-    "switches": 20,
+    "switches": 22,
     "firewalls": 12,
     "onu": 11,
     "wireless-ap": 11,
     "optical-transport": 7,
     "cell-site": 11,
-    "servers": 11,
+    "servers": 13,
     "passive": 6,
 }
 
@@ -195,12 +195,12 @@ def _all_pack_devices():
 
 
 _DECIDED_2026_10_10 = {
-    "ericsson-baseband-6648-gnb", "mikrotik-ltap-fwa", "paloalto-pa3220-ngfw", "fortinet-fortigate-100f-utm",
-    "paloalto-pa5450-dc-ngfw", "barracuda-cloudgen-f400", "huawei-ma5800-x7-chassis", "zte-c320-pizzabox",
+    "ericsson-baseband-6648-gnb", "mikrotik-ltap-lte7-fwa", "paloalto-pa3410-ngfw", "fortinet-fortigate-120g-utm",
+    "paloalto-pa5550-dc-ngfw", "draytek-vigor-3912", "barracuda-cloudgen-f400", "huawei-ma5800-x7-chassis", "zte-c320-pizzabox",
     "nokia-isam-fx-olt", "raisecom-iscom6860", "iskratel-lumia-t14", "fiberhome-sfu-onu", "ciena-6500-dwdm",
     "nokia-1830-pss-roadm", "smartoptics-dcp-m-mux", "ekinops-ekinops360-c200hc", "juniper-mx204-edge",
     "mikrotik-ccr2004-1g-12s-2xs", "huawei-ne40e-edge", "aruba-2930f-access", "cisco-c9500-distribution",
-    "arista-7050sx3-leaf", "arista-7060cx-spine", "nvidia-sn5600-spine-400g", "mikrotik-crs326-l3",
+    "arista-7050sx3-48yc8c-leaf", "arista-7050cx3-32c-spine", "nvidia-sn5600-spine-400g", "mikrotik-crs326-l3",
     "juniper-qfx5120-48y", "cisco-c9166-wifi6e", "ubiquiti-u7-pro-wifi7", "mikrotik-cap-ax-wifi6",
     "hikvision-ds-3wap622e-si",
 }
@@ -219,22 +219,170 @@ def test_no_decided_pack_device_still_awaits_a_data_decision():
     assert pending == []
 
 
+def test_end_of_sale_skus_stay_out_of_every_pack():
+    gone = {
+        "paloalto-pa3220-ngfw", "paloalto-pa5450-dc-ngfw", "fortinet-fortigate-100f-utm", "draytek-vigor-3910",
+        "cisco-isr4331-access", "arista-7050sx3-leaf", "arista-7060cx-spine", "watchguard-firebox-m370",
+        "sonicwall-nsa-2700", "stormshield-sn2100", "netberg-aurora-610", "ruckus-icx7150-48p", "mikrotik-ltap-fwa",
+        "inspur-nf5280m5", "qct-quantagrid-d52bq-2u", "wiwynn-sv300g3",
+        "supermicro-sys-111c-nr", "gigabyte-r263-s30-aah2",
+    }
+    assert gone.isdisjoint(_all_pack_devices())
+
+
+def test_batch3_successor_values_match_their_provenance():
+    devices = _all_pack_devices()
+
+    def ports(device_id):
+        return [(p["pattern"], p["count"], p["type"], p["speed_mbps"]) for p in devices[device_id]["ports"]]
+
+    def status(device_id, field):
+        return devices[device_id]["field_provenance"][field]["status"]
+
+    expected = {  # id: (ru, typical_w, max_w, ports)
+        "cisco-c8235-e-g2-access": (1, 34.2, 140, [
+            ("TwoPointFiveGigE0/0/{n}", 2, "eth", 2500), ("GigabitEthernet0/0/{n}-sfp", 2, "sfp", 10000)]),
+        "arista-7050sx3-48yc8c-leaf": (1, 119, 290, [
+            ("Ethernet{n}", 48, "sfp28", 25000), ("Ethernet{n}/uplink", 8, "qsfp", 100000)]),
+        "arista-7050cx3-32c-spine": (1, 165, 334, [
+            ("Ethernet{n}", 32, "qsfp", 100000), ("Ethernet{n}/sfpplus", 2, "sfp", 10000)]),
+        "watchguard-firebox-m395": (1, None, 135, [
+            ("eth{n}", 12, "eth", 2500), ("sfp-{n}", 2, "sfp", 1000), ("sfpplus-{n}", 2, "sfp", 10000)]),
+        "sonicwall-nsa-2800": (1, None, 52.8, [
+            ("x{n}", 16, "eth", 1000), ("x{n}-sfpplus", 3, "sfp28", 10000)]),
+        "stormshield-sn2200": (1, None, None, [("eth{n}", 2, "eth", 2500)]),
+        "netberg-aurora-615": (1, 300, 480, [
+            ("sfp28-{n}", 48, "sfp28", 25000), ("qsfp28-{n}", 8, "qsfp", 100000), ("mgmt-eth0", 1, "eth", 1000)]),
+        "ruckus-icx8200-48p": (1, 49, 451, [
+            ("eth{n}", 48, "eth", 1000), ("sfp28-{n}", 4, "sfp28", 25000), ("mgmt-eth0", 1, "eth", 1000)]),
+        "mikrotik-ltap-lte7-fwa": (0, 8, 24, [
+            ("lte1", 1, "wifi", 300), ("wlan{n}", 1, "wifi", 300), ("ether{n}", 1, "eth", 1000)]),
+    }
+    for device_id, (ru, typical, max_w, port_list) in expected.items():
+        device = devices[device_id]
+        assert device["physical"]["ru"] == ru, device_id
+        assert status(device_id, "ru") == "V", device_id
+        assert (device["power"]["typical_w"], device["power"]["max_w"]) == (typical, max_w), device_id
+        assert ports(device_id) == port_list, device_id
+        assert status(device_id, "port_inventory") == "V", device_id
+        # a null watt figure must be marked UNVERIFIED, never silently absent
+        for field, value in (("power_typical_w", typical), ("power_max_w", max_w)):
+            if value is None:
+                assert status(device_id, field) == "UNVERIFIED", (device_id, field)
+    # LtAP LTE7: the 8 W typical is a pack value the vendor does not publish
+    assert status("mikrotik-ltap-lte7-fwa", "power_typical_w") == "UNVERIFIED"
+    assert status("mikrotik-ltap-lte7-fwa", "power_max_w") == "V"
+    # max_w is maximum device draw: a PSU output rating is not, so it stays UNVERIFIED
+    for device_id in ("watchguard-firebox-m395", "cisco-c8235-e-g2-access"):
+        assert status(device_id, "power_max_w") == "UNVERIFIED", device_id
+    assert devices["ruckus-icx8200-48p"]["power"]["poe_budget_w"] == 370
+
+
+def test_batch4_successor_and_new_skus_match_their_provenance():
+    devices = _all_pack_devices()
+
+    def ports(device_id):
+        return [(p["pattern"], p["count"], p["type"], p["speed_mbps"])
+                for p in devices[device_id]["ports"] if "speed_mbps" in p]
+
+    def aux(device_id):  # speedless connectors (usb, mini-dp)
+        return [(p["pattern"], p["count"], p["type"]) for p in devices[device_id]["ports"] if "speed_mbps" not in p]
+
+    def status(device_id, field):
+        return devices[device_id]["field_provenance"][field]["status"]
+
+    expected = {  # id: (ru, typical_w, max_w, psu, ports with speed, speedless ports)
+        "supermicro-sys-112c-tn": (1, None, None, "2x1000W redundant 1+1 Titanium",
+                                   [("bmc0", 1, "eth", 1000)], [("usb{n}", 3, "usb"), ("mdp0", 1, "mini-dp")]),
+        "gigabyte-r264-s30-aav1": (2, None, None, "2x1600W redundant 1+1 Titanium",
+                                   [("lan0", 1, "eth", 1000), ("mlan0", 1, "eth", 1000)],
+                                   [("usb{n}", 4, "usb"), ("mdp0", 1, "mini-dp")]),
+        "moxa-mds-g4028-l3-4xgs": (3, None, 57.5, None,
+                                   [("ge{n}", 24, "eth", 1000), ("xge{n}", 4, "sfp+", 10000)], []),
+        "h3c-s6530x-48y8c": (1, None, 227, None,
+                             [("Twenty-FiveGigE1/0/{n}", 48, "sfp28", 25000),
+                              ("HundredGigE1/0/{n}", 8, "qsfp", 100000),
+                              ("M-GigabitEthernet0/0/0", 1, "eth", 1000)], []),
+        "netapp-aff-a90": (4, 2434, 3209, None,
+                           [("mgmt-{a|b}", 2, "eth", 1000), ("cluster-ha-{n}", 4, "eth", 100000)], []),
+        "ibm-flashsystem-5600": (1, 661, None, "2x1500W redundant", [("iscsi{n}", 4, "eth", 25000)], []),
+    }
+    for device_id, (ru, typical, max_w, psu, port_list, aux_list) in expected.items():
+        device = devices[device_id]
+        assert device["physical"]["ru"] == ru, device_id
+        assert (device["power"]["typical_w"], device["power"]["max_w"]) == (typical, max_w), device_id
+        if psu:
+            assert device["power"]["psu"] == psu, device_id
+        assert ports(device_id) == port_list, device_id
+        assert aux(device_id) == aux_list, device_id
+        assert status(device_id, "power") == "V", device_id
+    # rack height: V via the "rack_units" field where the vendor states it, else via the V dimensions
+    for device_id in ("supermicro-sys-112c-tn", "gigabyte-r264-s30-aav1"):
+        assert status(device_id, "rack_units") == "V", device_id
+    for device_id in ("h3c-s6530x-48y8c", "netapp-aff-a90", "ibm-flashsystem-5600"):
+        assert status(device_id, "dimensions") == "V", device_id
+    # Moxa states no RU: 3U is an inference and must stay marked as such
+    assert status("moxa-mds-g4028-l3-4xgs", "rack_units") == "UNVERIFIED"
+    assert status("moxa-mds-g4028-l3-4xgs", "module_mix") == "UNVERIFIED"
+    assert status("moxa-mds-g4028-l3-4xgs", "port_inventory") == "V"
+    # IBM port population is configurable, so the 4x25GbE pack figure is a marked representative
+    assert status("ibm-flashsystem-5600", "port_inventory") == "UNVERIFIED"
+    assert status("h3c-s6530x-48y8c", "port_inventory") == "V"
+    assert status("h3c-s6530x-48y8c", "interface_names") == "UNVERIFIED"
+    for device_id in ("supermicro-sys-112c-tn", "gigabyte-r264-s30-aav1"):
+        assert status(device_id, "port_inventory") == "V", device_id
+        assert status(device_id, "exact_offsets") == "UNVERIFIED", device_id
+        assert status(device_id, "brand_art") == "UNVERIFIED", device_id
+    assert status("supermicro-sys-112c-tn", "leds") == "UNVERIFIED"
+    assert status("gigabyte-r264-s30-aav1", "leds") == "V"
+    for device_id in ("moxa-mds-g4028-l3-4xgs", "h3c-s6530x-48y8c", "netapp-aff-a90", "ibm-flashsystem-5600"):
+        assert status(device_id, "panel_offsets") == "UNVERIFIED", device_id
+    # a null watt figure is marked UNVERIFIED per field; IBM's 661 W is a measured example, not typical
+    for device_id, (_ru, typical, max_w, *_rest) in expected.items():
+        for field, value in (("power_typical_w", typical), ("power_max_w", max_w)):
+            if value is None or device_id == "ibm-flashsystem-5600" and field == "power_typical_w":
+                assert status(device_id, field) == "UNVERIFIED", (device_id, field)
+
+
 def test_pack_values_corrected_to_primary_sources_2026_10_10():
     devices = _all_pack_devices()
 
     def ports(device_id):
         return [(p["pattern"], p["count"], p["type"], p["speed_mbps"]) for p in devices[device_id]["ports"]]
 
-    pa = devices["paloalto-pa3220-ngfw"]
-    assert pa["physical"]["ru"] == 2
-    assert (pa["power"]["typical_w"], pa["power"]["max_w"]) == (195, 240)
-    assert ports("paloalto-pa3220-ngfw") == [
-        ("ethernet1/{n}", 12, "eth", 1000),
-        ("ethernet1/sfp{n}", 4, "sfp", 1000),
-        ("ethernet1/sfpplus{n}", 4, "sfp", 10000),
+    pa = devices["paloalto-pa3410-ngfw"]
+    assert pa["physical"]["ru"] == 1
+    assert (pa["power"]["typical_w"], pa["power"]["max_w"]) == (133, 170)
+    assert ports("paloalto-pa3410-ngfw") == [
+        ("ethernet1/{n}", 12, "eth", 10000),
+        ("ethernet1/sfpplus{n}", 10, "sfp", 10000),
+        ("ethernet1/sfp28-{n}", 4, "sfp28", 25000),
     ]
-    assert ("port-sfp{n}", 4, "sfp", 1000) in ports("fortinet-fortigate-100f-utm")
-    assert ("x{n}", 2, "sfp", 10000) in ports("fortinet-fortigate-100f-utm")
+    pa5 = devices["paloalto-pa5550-dc-ngfw"]
+    assert pa5["physical"]["ru"] == 3
+    assert (pa5["power"]["typical_w"], pa5["power"]["max_w"]) == (2100, 3100)
+    assert ports("paloalto-pa5550-dc-ngfw") == [
+        ("ethernet1/{n}", 16, "sfp28", 25000),
+        ("ethernet1/qsfp{n}", 16, "qsfp", 100000),
+        ("ethernet1/qsfpdd{n}", 4, "qsfp", 400000),
+    ]
+    fg = devices["fortinet-fortigate-120g-utm"]
+    assert fg["physical"]["ru"] == 1
+    assert (fg["power"]["typical_w"], fg["power"]["max_w"]) == (38, 40)
+    assert ports("fortinet-fortigate-120g-utm") == [
+        ("port{n}", 16, "eth", 1000),
+        ("port-sfp{n}", 8, "sfp", 1000),
+        ("x{n}", 4, "sfp", 10000),
+    ]
+    # Vigor 3912: 45 mm is not a literal 1U and the page never says "1U", so RU stays UNVERIFIED;
+    # only the maximum power is published, so typical is null rather than guessed.
+    dray = devices["draytek-vigor-3912"]
+    assert dray["field_provenance"]["ru"]["status"] == "UNVERIFIED"
+    assert dray["power"]["typical_w"] is None and dray["power"]["max_w"] == 35
+    assert dray["field_provenance"]["power_typical_w"]["status"] == "UNVERIFIED"
+    assert [(p["type"], p["count"], p["speed_mbps"]) for p in dray["ports"]] == [
+        ("sfp", 2, 10000), ("eth", 2, 2500), ("eth", 4, 1000), ("eth", 4, 1000),
+    ]
     assert ports("mikrotik-ccr2004-1g-12s-2xs")[-1] == ("sfp28-{n}", 2, "sfp28", 25000)
     assert ports("nvidia-sn5600-spine-400g") == [
         ("swp{n}", 64, "qsfp", 800000),

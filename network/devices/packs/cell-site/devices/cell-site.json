@@ -229,8 +229,8 @@
       "datasheet_note": "BBU5900 multi-mode 4G/5G; banyak dipakai operator; backhaul 10G."
     },
     {
-      "id": "mikrotik-ltap-fwa",
-      "display_name": "MikroTik LtAP LTE (Fixed Wireless / Small Cell)",
+      "id": "mikrotik-ltap-lte7-fwa",
+      "display_name": "MikroTik LtAP LTE7 kit (Fixed Wireless / Small Cell)",
       "vendor": "MikroTik",
       "vendor_options": [
         "MikroTik"
@@ -265,7 +265,7 @@
           "type": "wifi",
           "speed_mbps": 300,
           "role": "radio-lte",
-          "tech": "4G LTE Cat-6"
+            "tech": "4G LTE Cat-7"
         },
         {
           "pattern": "wlan{n}",
@@ -295,34 +295,34 @@
         "form_factor": "outdoor-cpe"
       },
       "radio": {
-        "generation": "4G LTE Cat-6 + Wi-Fi",
+        "generation": "4G LTE Cat-7 + Wi-Fi",
         "cell_capacity_dl_gbps": 0.3,
         "fronthaul": "integrated"
       },
       "field_provenance": {
         "ru": {
           "status": "V",
-          "source": "https://mikrotik.com/product/ltap_lte6_kit",
+          "source": "https://mikrotik.com/product/ltap_lte7_kit",
           "note": "Outdoor IP54 unit, 170 x 162 x 40 mm (0 RU)."
         },
         "port_inventory": {
           "status": "V",
-          "source": "https://mikrotik.com/product/ltap_lte6_kit",
-          "note": "corrected 2026-10-10 from wlan1 866 Mbps to wlan1 300 Mbps (2.4 GHz 802.11b/g/n, no 5 GHz radio); source (V): https://mikrotik.com/product/ltap_lte6_kit; lte1 Cat-6 300 Mbps and 1 x GbE match (values are those of the LtAP LTE6 kit; the LtAP LTE kit is Cat-4)."
+          "source": "https://mikrotik.com/product/ltap_lte7_kit",
+          "note": "LTE Cat-7 (300 Mbps down/100 Mbps up), 2.4 GHz 802.11b/g/n up to 300 Mbps and 1 x GbE. MikroTik describes LTE7 as the new upgrade to the discontinued LTE6 kit."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
-          "source": "https://mikrotik.com/product/ltap_lte6_kit",
+          "source": "https://mikrotik.com/product/ltap_lte7_kit",
           "note": "pack value 8 W is not confirmed: typical power is not published by vendor."
         },
         "power_max_w": {
           "status": "V",
-          "source": "https://mikrotik.com/product/ltap_lte6_kit",
+          "source": "https://mikrotik.com/product/ltap_lte7_kit",
           "note": "corrected 2026-10-10 from 14 W to 24 W; source maximum 24 W, 12 W without attachments (V): https://mikrotik.com/product/ltap_lte6_kit."
         },
         "psu": {
           "status": "V",
-          "source": "https://mikrotik.com/product/ltap_lte6_kit",
+          "source": "https://mikrotik.com/product/ltap_lte7_kit",
           "note": "Single unit with three DC inputs: jack 12-30 V, vehicle 12-27 V, passive PoE-in 12-30 V."
         }
       },

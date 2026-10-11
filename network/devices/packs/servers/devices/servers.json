@@ -280,8 +280,8 @@
       "datasheet_note": "SR650 V4: 2x Intel Xeon 6 (hingga 86 core/350W TDP), hingga 32x TruDDR5 RDIMM/8TB, hingga 10x PCIe Gen5 + 2x OCP 3.0 slot modular (pubs.lenovo.com, V). Power watt UNVERIFIED (datasheet hanya sebut 'multiple wattages Platinum/Titanium')."
     },
     {
-      "id": "inspur-nf5280m5",
-      "display_name": "Inspur NF5280M5 (2U Rack Server)",
+      "id": "inspur-nf5280g7",
+      "display_name": "Inspur NF5280G7 (2U Rack Server)",
       "vendor": "Inspur",
       "vendor_options": [
         "Inspur"
@@ -321,21 +321,14 @@
           "pattern": "ocp-nic{n}",
           "count": 2,
           "type": "eth",
-          "speed_mbps": 25000,
-          "role": "data-nic"
-        },
-        {
-          "pattern": "phy-nic{n}",
-          "count": 4,
-          "type": "eth",
-          "speed_mbps": 10000,
+          "speed_mbps": 100000,
           "role": "data-nic"
         }
       ],
       "power": {
         "typical_w": null,
         "max_w": null,
-        "psu": "redundant (1+1, single or dual option)",
+        "psu": "redundant (1+1, 800W/1300W/1600W/2000W/2700W CRPS options)",
         "feed": "AC"
       },
       "physical": {
@@ -345,35 +338,35 @@
       "field_provenance": {
         "ru": {
           "status": "V",
-          "source": "https://inspur.com/eportal/fileDir/defaultCurSite/resource/cms/2020/08/2020081414060237143.pdf",
-          "note": "Datasheet: 2U 2-socket rack server, 435 x 87 x 779.5 mm."
+          "source": "https://en.ieisystem.com/product/server/11232.html",
+          "note": "Vendor product page: 2U rack server, 435 x 87 x 800 mm without mounting ears; 482.4 x 87 x 828.4 mm with mounting ears."
         },
         "port_inventory": {
           "status": "V",
-          "source": "https://inspur.com/eportal/fileDir/defaultCurSite/resource/cms/2020/08/2020081414060237143.pdf",
-          "note": "BMC RJ45 1 Gbps, OCP 25Gb with 1-2 interfaces, PHY 1G/10G with 2-4 interfaces; the pack's 2 x 25G and 4 x 10G are representative picks from those ranges."
+          "source": "https://en.ieisystem.com/product/server/11232.html",
+          "note": "Dedicated 1GbE management port is integrated. Two optional hot-pluggable OCP 3.0 modules support vendor-listed speeds from 1G through 400G; the pack uses a representative 2 x 100G configuration."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
-          "source": "https://inspur.com/eportal/fileDir/defaultCurSite/resource/cms/2020/08/2020081414060237143.pdf",
+          "source": "https://en.ieisystem.com/product/server/11232.html",
           "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
         },
         "power_max_w": {
           "status": "UNVERIFIED",
-          "source": "https://inspur.com/eportal/fileDir/defaultCurSite/resource/cms/2020/08/2020081414060237143.pdf",
-          "note": "The datasheet states Single/Dual PSU 1+1 redundant without watt figures; pack leaves it null."
+          "source": "https://en.ieisystem.com/product/server/11232.html",
+          "note": "The vendor publishes PSU ratings, not measured system consumption; pack leaves max_w null."
         },
         "psu": {
           "status": "V",
-          "source": "https://inspur.com/eportal/fileDir/defaultCurSite/resource/cms/2020/08/2020081414060237143.pdf",
-          "note": "Single or dual PSU option, 1+1 redundant."
+          "source": "https://en.ieisystem.com/product/server/11232.html",
+          "note": "1+1 redundant CRPS options are 800W, 1300W, 1600W, 2000W and 2700W."
         }
       },
-      "datasheet_note": "NF5280M5: dual-socket Xeon Scalable, hingga 4x dual-width GPU atau 8x single-width GPU, 9x PCIe3.0 + 1x OCP/PHY slot (inspur.com PDF resmi, V). Power watt UNVERIFIED (PDF hanya sebut 'Single/Dual PSU 1+1 redundant' tanpa angka watt)."
+      "datasheet_note": "NF5280G7: dual 4th/5th Gen Intel Xeon Scalable, 32 DDR5 DIMM, hingga 45 drive 2,5 inci atau 20 drive 3,5 inci, dan hingga 20 slot PCIe (IEIT SYSTEMS, V). Konsumsi daya sistem UNVERIFIED; angka vendor adalah rating PSU."
     },
     {
-      "id": "qct-quantagrid-d52bq-2u",
-      "display_name": "QCT QuantaGrid D52BQ-2U (2U Rack Server)",
+      "id": "qct-quantagrid-d55q-2u",
+      "display_name": "QCT QuantaGrid D55Q-2U (2U Rack Server)",
       "vendor": "QCT",
       "vendor_options": [
         "QCT"
@@ -410,17 +403,17 @@
           "role": "mgmt"
         },
         {
-          "pattern": "nic-10g{n}",
-          "count": 4,
+          "pattern": "ocp-nic{n}",
+          "count": 2,
           "type": "eth",
-          "speed_mbps": 10000,
+          "speed_mbps": 100000,
           "role": "data-nic"
         }
       ],
       "power": {
         "typical_w": null,
-        "max_w": 1200,
-        "psu": "redundant (1+1 hot-plug, 800W/1200W Platinum/Titanium)",
+        "max_w": null,
+        "psu": "redundant (1+1 hot-plug, Titanium; rating UNVERIFIED)",
         "feed": "AC"
       },
       "physical": {
@@ -428,37 +421,37 @@
         "form_factor": "2U-rackmount"
       },
         "field_provenance": {
-          "ru": {
-            "status": "V",
-            "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGrid-D52BQ-2U",
-            "note": "Form factor 2U, 440 x 87.5 x 780 mm (W x H x D as labelled); the page carries an EOL notice."
-          },
-          "port_inventory": {
-            "status": "UNVERIFIED",
-            "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGrid-D52BQ-2U",
-            "note": "pack nic-10g x 4 is not confirmed as standard: source lists only optional OCP NICs (X557 10G RJ45, X527 10G SFP+, I357 1G RJ45), not bundled (V): https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGrid-D52BQ-2U; mgmt-eth0 1 GbE matches (dedicated GbE management port); awaiting data decision."
-          },
-          "power_typical_w": {
-            "status": "UNVERIFIED",
-            "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGrid-D52BQ-2U",
-            "note": "pack value null: typical power is not published by vendor."
-          },
-          "power_max_w": {
-            "status": "UNVERIFIED",
-            "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGrid-D52BQ-2U",
-            "note": "pack value 1200 W is not confirmed: system consumption is not published by vendor; 1200 W is the rating of the optional 1200 W PSU, not a system consumption figure."
-          },
-          "psu": {
-            "status": "V",
-            "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGrid-D52BQ-2U",
-            "note": "Redundant 1+1 Platinum/Titanium 800 W / 1200 W PSU."
-          }
+        "ru": {
+          "status": "V",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "Vendor product page: 2U, 447 x 87.5 x 780 mm (17.6 x 3.4 x 30.7 in, W x H x D). No EOL label on the page."
         },
-      "datasheet_note": "D52BQ-2U: dual Intel Xeon Scalable (TDP 205W), 24 DIMM slot hingga 3TB DDR4-2666, hingga 10 slot ekspansi PCIe Gen3; NIC 10G RJ45 mezzanine OCP opsional, bukan bawaan wajib (qct.io + PDF datasheet resmi identik, V)."
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "Dedicated 1GbE management port and two OCP 3.0 SFF slots are V (portfolio; the product page lists one rear RJ45 and two OCP slots up to 400Gb). The installed card is configuration-dependent, so 2 x 100G is a representative pick and UNVERIFIED."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "Typical power is not published; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "Vendor lists PSU ratings, not system consumption; pack leaves max_w null."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "1+1 redundant hot-plug 80 Plus Titanium. The spec table lists 1600/2000/2700/3200 W while the overview lists 800/1600/2000/2700 W, so the individual rating is UNVERIFIED."
+        }
+      },
+      "datasheet_note": "D55Q-2U: general-purpose 2U dengan dua Intel Xeon 6 hingga 350W, 32 DDR5 RDIMM atau 16 MRDIMM, empat pilihan storage depan, dedicated 1GbE management dan dua slot OCP 3.0 (qct.io product page 447 x 87,5 x 780 mm + QCT portfolio v16, V). Rating PSU individual dan kecepatan kartu OCP UNVERIFIED."
     },
     {
-      "id": "wiwynn-sv300g3",
-      "display_name": "Wiwynn SV300G3 (1U Rack Server)",
+      "id": "wiwynn-sv328r",
+      "display_name": "Wiwynn SV328R (2U Rack Server)",
       "vendor": "Wiwynn",
       "vendor_options": [
         "Wiwynn"
@@ -470,7 +463,7 @@
         "compute",
         "datacenter",
         "odm-hyperscale",
-        "rack-1u",
+        "rack-2u",
         "white-box"
       ],
       "icon": {
@@ -496,51 +489,51 @@
           "role": "mgmt"
         },
         {
-          "pattern": "eth0",
+          "pattern": "ocp-nic0",
           "count": 1,
           "type": "eth",
-          "speed_mbps": 1000,
+          "speed_mbps": 200000,
           "role": "data-nic"
         }
       ],
       "power": {
         "typical_w": null,
-        "max_w": 1600,
-        "psu": "redundant (1+1, 800W)",
+        "max_w": null,
+        "psu": "2 x CRPS, redundant (rating UNVERIFIED)",
         "feed": "AC"
       },
       "physical": {
-        "ru": 1,
-        "form_factor": "1U-rackmount"
+        "ru": 2,
+        "form_factor": "2U-rackmount"
       },
       "field_provenance": {
         "ru": {
           "status": "V",
-          "source": "https://wiwynn.com/products/19-inch/sv300g3",
-          "note": "Product page: 1U rack, 43.5 (H) x 436 (W) x 710 (D) mm."
+          "source": "https://www.wiwynn.com/products/19-inch/sv328r",
+          "note": "Vendor product page: 2U rack, 87 x 438 x 770.2 mm (H x W x D)."
         },
         "port_inventory": {
           "status": "V",
-          "source": "https://wiwynn.com/products/19-inch/sv300g3",
-          "note": "Dedicated GbE BMC port plus a rear RJ45 standard I/O port."
+          "source": "https://www.wiwynn.com/products/19-inch/sv328r",
+          "note": "One dedicated GbE BMC port and one OCP NIC 3.0 x16 slot; the vendor states compatibility with networking cards up to 200GbE."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
-          "source": "https://wiwynn.com/products/19-inch/sv300g3",
+          "source": "https://www.wiwynn.com/products/19-inch/sv328r",
           "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
         },
         "power_max_w": {
           "status": "UNVERIFIED",
-          "source": "https://wiwynn.com/products/19-inch/sv300g3",
-          "note": "1600 W is derived by the research from 2 x 800 W PSU ratings, not a measured consumption; the vendor publishes no consumption figure."
+          "source": "https://www.wiwynn.com/products/19-inch/sv328r",
+          "note": "The vendor publishes neither PSU rating nor measured system consumption; pack leaves max_w null."
         },
         "psu": {
           "status": "V",
-          "source": "https://wiwynn.com/products/19-inch/sv300g3",
-          "note": "2 x 800 W, 1+1 redundant."
+          "source": "https://www.wiwynn.com/products/19-inch/sv328r",
+          "note": "Vendor specifies two redundant CRPS units; their rating is not published."
         }
       },
-      "datasheet_note": "SV300G3: 2x PCIe x16 full-height + 2x PCIe x16 mezzanine slot, 2x OCP v2.0 NIC mezzanine slot opsional, M.2 PCIe 3.0 x4 (wiwynn.com, V). max_w derived dari 2x800W PSU rating, bukan konsumsi terukur."
+      "datasheet_note": "SV328R: dual Ampere Altra 80-core, 32 DDR4 DIMM, 24 U.2 hot-plug NVMe/SATA bays, delapan slot PCIe 4.0 dan satu OCP NIC 3.0 (Wiwynn, V). Hubungan penerus langsung dari SV300G3 dan rating daya tetap UNVERIFIED."
     },
     {
       "id": "pure-flasharray-x70-r5",
@@ -701,59 +694,60 @@
       "datasheet_note": "VSP One Block 24/26/28: 3,96PBe dalam 2U, hingga 32x FC host port (Gen 7 Fibre Channel, TIDAK dienumerasi di ports[] karena belum ada tipe port 'fc' di kosakata pack), scale-out hingga 65 node, 256GB/s Fibre bandwidth, jaminan 100% Data Availability + 4:1 data reduction (hitachivantara.com PDF resmi x2, V). chassisMm, front bay count, dan LED tidak terverifikasi -- lihat deviceTypes.ts untuk rincian."
     },
     {
-      "id": "supermicro-sys-111c-nr",
-      "display_name": "Supermicro SuperServer SYS-111C-NR",
+      "id": "supermicro-sys-112c-tn",
+      "display_name": "Supermicro SuperServer SYS-112C-TN",
       "vendor": "Supermicro",
       "vendor_options": ["Supermicro"],
       "kind": "server",
       "subcategory": "server-1u",
-      "tags": ["server", "1u", "x13", "supermicro", "nvme", "single-socket", "ocp3"],
+      "tags": ["server", "1u", "x14", "supermicro", "nvme", "single-socket", "ocp3", "clouddc"],
       "icon": {"name": "server", "emoji": "🖥️"},
       "nos": ["linux", "forgeos"],
       "default_mode": "sim",
       "emulation": {"available": false, "image": null, "ram_mb": null},
       "ports": [
-        {"pattern": "ipmi0", "count": 1, "type": "eth", "speed_mbps": 1000, "role": "mgmt"},
-        {"pattern": "usb{n}", "count": 4, "type": "usb", "role": "aux"},
-        {"pattern": "vga0", "count": 1, "type": "vga", "role": "mgmt"},
-        {"pattern": "com0", "count": 1, "type": "console", "role": "mgmt"}
+        {"pattern": "bmc0", "count": 1, "type": "eth", "speed_mbps": 1000, "role": "mgmt"},
+        {"pattern": "usb{n}", "count": 3, "type": "usb", "role": "aux"},
+        {"pattern": "mdp0", "count": 1, "type": "mini-dp", "role": "mgmt"}
       ],
-      "power": {"typical_w": null, "max_w": null, "psu": "2x860W redundant 1+1 Titanium", "feed": "AC 100-240V / 240VDC"},
+      "power": {"typical_w": null, "max_w": null, "psu": "2x1000W redundant 1+1 Titanium", "feed": "AC 100-240V"},
       "physical": {
         "ru": 1,
         "form_factor": "1U-rackmount",
         "width_mm": 437,
-        "depth_mm": 597,
+        "depth_mm": 747,
         "height_mm": 43,
-        "weight_g": 11300,
-        "drive_bays_2_5in": 10,
-        "fans": 6,
+        "weight_g": 14100,
+        "drive_bays_2_5in": 12,
+        "fans": 8,
         "psu_slots": 2,
-        "aiom_slots": 2,
+        "aiom_slots": 1,
         "pcie5_x16_fhhl_slots": 2
       },
       "field_provenance": {
-        "dimensions": {"status": "V", "source": "https://www.supermicro.com/en/products/system/up/1u/sys-111c-nr", "note": "Labelled dimensions: 437 mm width, 597 mm depth and 43 mm height; 11.3 kg net weight."},
-        "rack_units": {"status": "V", "source": "https://www.supermicro.com/en/products/system/up/1u/sys-111c-nr", "note": "Product page states 1U rackmount."},
-        "drive_bays": {"status": "V", "source": "https://www.supermicro.com/manuals/superserver/1U/MNL-2493.pdf", "note": "Ten 2.5-inch hot-swap bays in a 2x5 grid, numbered column-major with the lower bay first."},
-        "port_inventory": {"status": "V", "source": "https://www.supermicro.com/en/products/system/up/1u/sys-111c-nr", "note": "Dedicated 1GbE IPMI, four USB, VGA and COM; data NICs are supplied by two AIOM OCP 3.0 slots."},
-        "panel_arrangement": {"status": "V", "source": "https://www.supermicro.com/manuals/superserver/1U/MNL-2493.pdf", "note": "Figures 1-1 through 1-3 verify front bay/control layout and rear PWS/slot/service-zone ordering."},
-        "leds": {"status": "V", "source": "https://www.supermicro.com/manuals/superserver/1U/MNL-2493.pdf", "note": "Manual verifies control, drive, LAN and PSU indicator names, colours and behaviour."},
-        "cooling": {"status": "V", "source": "https://www.supermicro.com/manuals/superserver/1U/MNL-2493.pdf", "note": "Six internal system fans; exact positions are UNVERIFIED and not modelled."},
-        "power": {"status": "V", "source": "https://www.supermicro.com/en/products/system/up/1u/sys-111c-nr", "note": "Two redundant hot-swap 860 W Titanium supplies; whole-system typical and maximum draw are not published."},
-        "exact_offsets": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/manuals/superserver/1U/MNL-2493.pdf", "note": "The authored connector pitch and small service-I/O offsets are proportional visual cues."},
-        "brand_art": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/en/products/system/up/1u/sys-111c-nr", "note": "Neutral black-front/silver-body materials; no logo, copied artwork, photo, texture or CAD."}
+        "dimensions": {"status": "V", "source": "https://www.supermicro.com/support/manuals/product/system/sys-112c-tn/Content/appendix/system-specifications-sys-112c-tn.htm", "note": "437 x 43 x 747 mm (W x H x D); net weight 14.1 kg."},
+        "rack_units": {"status": "V", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "Product page states 1U rackmount."},
+        "drive_bays": {"status": "V", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "Option B provides twelve front hot-swap 2.5-inch PCIe 5.0 NVMe/SAS/SATA bays."},
+        "port_inventory": {"status": "V", "source": "https://www.supermicro.com/support/manuals/product/system/sys-112c-tn/Content/appendix/system-specifications-sys-112c-tn.htm", "note": "One dedicated BMC LAN, two USB Type-A, one USB Type-C/UART and one Mini DisplayPort; optional AIOM data ports are not invented."},
+        "panel_arrangement": {"status": "V", "source": "https://www.supermicro.com/support/manuals/product/system/sys-112c-tn/Content/introduction/chassis-features/rear-view-sys-112c-tn.htm", "note": "Vendor manual verifies the rear service-zone grouping."},
+        "leds": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "Exact LED order and offsets are not stated; authored indicators are visual cues."},
+        "cooling": {"status": "V", "source": "https://www.supermicro.com/en/products/system/datasheet/sys-112c-tn", "note": "Up to eight counter-rotating 40 x 40 x 56 mm fans; internal positions are not modelled."},
+        "power": {"status": "V", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "Two redundant 1000 W Titanium supplies; whole-system draw is not published."},
+        "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "pack leaves typical_w null: Supermicro publishes only the 1000 W PSU rating; system draw depends on the CPU/DIMM/drive configuration."},
+        "power_max_w": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "pack leaves max_w null: the 2x1000 W Titanium figure is a PSU rating, not maximum device draw; no whole-system maximum is published."},
+        "exact_offsets": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/support/manuals/product/system/sys-112c-tn/Content/introduction/chassis-features/rear-view-sys-112c-tn.htm", "note": "Connector pitch and small service-I/O offsets are proportional visual cues."},
+        "brand_art": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "Neutral authored materials; no logo, copied artwork, photo, texture or CAD."}
       },
-      "datasheet_note": "SYS-111C-NR: X13SEDW-F, one Intel Xeon Scalable socket, 10 hot-swap bays and 2 AIOM OCP 3.0 slots (Supermicro primary sources, V for stated fields)."
+      "datasheet_note": "SYS-112C-TN: current X14 CloudDC 1U successor, with Intel Xeon 6700/6500, twelve front bays and one AIOM slot (Supermicro primary sources)."
     },
     {
-      "id": "gigabyte-r263-s30-aah2",
-      "display_name": "Gigabyte R263-S30-AAH2",
+      "id": "gigabyte-r264-s30-aav1",
+      "display_name": "Gigabyte R264-S30-AAV1",
       "vendor": "Gigabyte",
       "vendor_options": ["Gigabyte"],
       "kind": "server",
       "subcategory": "server-2u",
-      "tags": ["server", "2u", "gigabyte", "r263", "xeon", "single-socket", "ocp3"],
+      "tags": ["server", "2u", "gigabyte", "r264", "xeon-6", "single-socket", "ocp3"],
       "icon": {"name": "server", "emoji": "🖥️"},
       "nos": ["linux", "forgeos"],
       "default_mode": "sim",
@@ -764,34 +758,91 @@
         {"pattern": "usb{n}", "count": 4, "type": "usb", "role": "aux"},
         {"pattern": "mdp0", "count": 1, "type": "mini-dp", "role": "mgmt"}
       ],
-      "power": {"typical_w": null, "max_w": null, "psu": "2x1300W redundant 1+1 Titanium", "feed": "AC 100-240V"},
+      "power": {"typical_w": null, "max_w": null, "psu": "2x1600W redundant 1+1 Titanium", "feed": "AC 100-240V"},
       "physical": {
         "ru": 2,
         "form_factor": "2U-rackmount",
         "width_mm": 438,
         "depth_mm": 710,
         "height_mm": 87.5,
-        "weight_g": 26000,
+        "weight_g": 18400,
         "drive_bays_3_5_or_2_5in": 12,
         "fans": 4,
         "psu_slots": 2,
-        "ocp3_slots": 2,
-        "pcie5_fhhl_slots": 4,
+        "ocp3_slots": 1,
+        "pcie5_fhhl_slots": 1,
         "rails": "2-section rail kit"
       },
       "field_provenance": {
-        "dimensions": {"status": "V", "source": "https://www.gigabyte.com/Enterprise/Rack-Server/R263-S30-AAH2", "note": "Labelled W x H x D dimensions are 438 x 87.5 x 710 mm; net weight is 26 kg."},
-        "rack_units": {"status": "V", "source": "https://www.gigabyte.com/Enterprise/Rack-Server/R263-S30-AAH2", "note": "Product page states 2U rackmount."},
-        "drive_bays": {"status": "V", "source": "https://download.gigabyte.com/FileList/Manual/server_manual_R263-S30_e_v1.0.pdf", "note": "Twelve front SATA/SAS bays in a 4x3 grid, numbered column-major with the top bay first."},
-        "port_inventory": {"status": "V", "source": "https://www.gigabyte.com/Enterprise/Rack-Server/R263-S30-AAH2", "note": "Rear LAN, MLAN, two USB and Mini DisplayPort; two additional USB ports are front-mounted."},
-        "panel_arrangement": {"status": "V", "source": "https://download.gigabyte.com/FileList/Manual/server_manual_R263-S30_e_v1.0.pdf", "note": "Figures 2-1 through 2-4 verify front and AAH2 rear zone order, including PSU2 then PSU1."},
-        "leds": {"status": "V", "source": "https://download.gigabyte.com/FileList/Manual/server_manual_R263-S30_e_v1.0.pdf", "note": "Manual verifies front control, LAN, ID and PSU indicator names, colours and behaviour."},
-        "cooling": {"status": "V", "source": "https://download.gigabyte.com/FileList/DataSheet/GIGABYTE%20R263-S30-AAH2_datasheet.pdf", "note": "Four 80 x 80 x 38 mm fans; exact positions are UNVERIFIED and not modelled."},
-        "power": {"status": "V", "source": "https://download.gigabyte.com/FileList/DataSheet/GIGABYTE%20R263-S30-AAH2_datasheet.pdf", "note": "1+1 redundant 1300 W 80 PLUS Titanium; whole-system typical and maximum draw are not published."},
-        "exact_offsets": {"status": "UNVERIFIED", "source": "https://download.gigabyte.com/FileList/Manual/server_manual_R263-S30_e_v1.0.pdf", "note": "The authored connector pitch and small service-I/O offsets are proportional visual cues."},
-        "brand_art": {"status": "UNVERIFIED", "source": "https://www.gigabyte.com/Enterprise/Rack-Server/R263-S30-AAH2", "note": "Neutral authored materials; no logo, copied artwork, photo, texture or CAD."}
+        "dimensions": {"status": "V", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "438 x 87.5 x 710 mm (W x H x D), 2U, 18.4 kg net."},
+        "rack_units": {"status": "V", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "Product page states 2U rackmount."},
+        "drive_bays": {"status": "V", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "Twelve front hot-swap 3.5/2.5-inch Gen5 NVMe/SATA/SAS-4 bays."},
+        "port_inventory": {"status": "V", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "Rear 1GbE LAN, management LAN, two USB and Mini-DP; two additional USB ports are front-mounted."},
+        "panel_arrangement": {"status": "V", "source": "https://download.gigabyte.com/FileList/Manual/server_manual_e_R264-S30-AAV1_v1.0.pdf.pdf", "note": "Vendor manual verifies front and rear panel grouping."},
+        "leds": {"status": "V", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "Product specification lists power, ID, LAN, storage and system-status controls and indicators."},
+        "cooling": {"status": "V", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "Four 80 x 80 x 38 mm fans; internal positions are not modelled."},
+        "power": {"status": "V", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "1+1 redundant 1600 W 80 PLUS Titanium; rating is not whole-system draw."},
+        "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "pack leaves typical_w null: Gigabyte publishes only the 1600 W PSU rating; system draw depends on the configuration."},
+        "power_max_w": {"status": "UNVERIFIED", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "pack leaves max_w null: the 2x1600 W Titanium figure is a PSU rating, not maximum device draw; no whole-system maximum is published."},
+        "exact_offsets": {"status": "UNVERIFIED", "source": "https://download.gigabyte.com/FileList/Manual/server_manual_e_R264-S30-AAV1_v1.0.pdf.pdf", "note": "Connector pitch and small service-I/O offsets are proportional visual cues."},
+        "brand_art": {"status": "UNVERIFIED", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "Neutral authored materials; no logo, copied artwork, photo, texture or CAD."}
       },
-      "datasheet_note": "R263-S30-AAH2: MS33-DC0, one 4th/5th Gen Intel Xeon Scalable socket, 16 DDR5 DIMM slots and C741 chipset (Gigabyte primary sources, V for stated fields)."
+      "datasheet_note": "R264-S30-AAV1: current Xeon 6 2U single-socket equivalent to the removed R263-S30-AAH2 (Gigabyte primary sources)."
+    },
+    {
+      "id": "netapp-aff-a90",
+      "display_name": "NetApp AFF A90 (4U HA All-Flash Array)",
+      "vendor": "NetApp",
+      "vendor_options": ["NetApp"],
+      "kind": "server",
+      "subcategory": "all-flash-san",
+      "tags": ["storage", "all-flash", "nvme", "ontap", "ha", "4u", "netapp"],
+      "icon": {"name": "storage-array", "emoji": "💾"},
+      "nos": ["ontap", "forgeos"],
+      "default_mode": "sim",
+      "emulation": {"available": false, "image": null, "ram_mb": null},
+      "ports": [
+        {"pattern": "mgmt-{a|b}", "count": 2, "type": "eth", "speed_mbps": 1000, "role": "mgmt"},
+        {"pattern": "cluster-ha-{n}", "count": 4, "type": "eth", "speed_mbps": 100000, "role": "cluster-ha"}
+      ],
+      "power": {"typical_w": 2434, "max_w": 3209, "psu": "redundant hot-swappable", "feed": "AC or DC; do not mix input types"},
+      "physical": {"ru": 4, "form_factor": "4U-rackmount HA pair", "width_mm": 447, "depth_mm": 876.3, "height_mm": 177.8, "weight_g": 53500, "drive_slots": 48, "controllers": 2},
+      "field_provenance": {
+        "dimensions": {"status": "V", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/a90-key-specifications.html", "note": "4U, 17.6-inch (447 mm) body width, 34.5-inch (876.3 mm) depth and 53.5 kg weight."},
+        "drive_slots": {"status": "V", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/a90-key-specifications.html", "note": "Single chassis HA pair with 48 drive slots and two hot-swappable controllers."},
+        "port_inventory": {"status": "V", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/install-cable.html", "note": "Two controller management ports and four fixed 100GbE cluster/HA ports. Host adapter population is configurable and omitted."},
+        "power": {"status": "V", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/a90-key-specifications.html", "note": "Vendor lists 8304 BTU/h typical and 10948 BTU/h worst case; converted at 3.412 BTU/h per watt and rounded to 2434/3209 W."},
+        "panel_offsets": {"status": "UNVERIFIED", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/install-hardware.html", "note": "Drive pitch, rear card population and neutral authored colours are proportional visual cues; no vendor artwork is copied."}
+      },
+      "datasheet_note": "AFF A90 flagship A-series controller shelf: 4U HA pair, 48 drive slots and ONTAP (NetApp primary documentation)."
+    },
+    {
+      "id": "ibm-flashsystem-5600",
+      "display_name": "IBM Storage FlashSystem 5600",
+      "vendor": "IBM",
+      "vendor_options": ["IBM"],
+      "kind": "server",
+      "subcategory": "all-flash-san",
+      "tags": ["storage", "all-flash", "nvme", "storage-virtualize", "ha", "1u", "ibm"],
+      "icon": {"name": "storage-array", "emoji": "💾"},
+      "nos": ["storage-virtualize", "forgeos"],
+      "default_mode": "sim",
+      "emulation": {"available": false, "image": null, "ram_mb": null},
+      "ports": [
+        {"pattern": "iscsi{n}", "count": 4, "type": "eth", "speed_mbps": 25000, "role": "storage", "note": "Representative standard 25GbE configuration; adapter count is configurable and UNVERIFIED."}
+      ],
+      "power": {"typical_w": 661, "max_w": null, "psu": "2x1500W redundant", "feed": "AC 100-127V or 200-240V"},
+      "physical": {"ru": 1, "form_factor": "1U-rackmount control enclosure", "width_mm": 482, "depth_mm": 876, "height_mm": 42.7, "weight_g": 18600, "nvme_edsff_slots": 12, "node_canisters": 2, "psu_slots": 2},
+      "field_provenance": {
+        "dimensions": {"status": "V", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.3?topic=hardware-control-enclosure-environmental-requirements", "note": "42.7 x 482 x 876 mm (H x W x D), 18.6 kg fully configured."},
+        "drive_slots": {"status": "V", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.2?topic=5600-system-overview", "note": "Twelve front NVMe EDSFF slots, two node canisters and two supplies."},
+        "port_inventory": {"status": "UNVERIFIED", "source": "https://www.ibm.com/products/flashsystem-5600", "note": "10/25GbE is standard and the enclosure supports up to 16 I/O ports; the four-port 25GbE pack configuration is representative, not a fixed base population."},
+        "power": {"status": "V", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.3?topic=hardware-control-enclosure-environmental-requirements", "note": "661 W measured example for 12 FCMs and four 32G FC adapters; each redundant PSU is rated 1500 W. No maximum system draw is published."},
+        "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.3?topic=hardware-control-enclosure-environmental-requirements", "note": "pack value 661 W is not a typical rating: IBM lists it as a measured example for 12 FCMs and four 32G FC adapters; no typical figure is published."},
+        "power_max_w": {"status": "UNVERIFIED", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.3?topic=hardware-control-enclosure-environmental-requirements", "note": "pack leaves max_w null: IBM publishes no maximum system draw; each redundant PSU is rated 1500 W."},
+        "panel_offsets": {"status": "UNVERIFIED", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.2?topic=5600-system-overview", "note": "Front/rear grouping is vendor-illustrated; exact pitch and neutral authored colours are visual cues."}
+      },
+      "datasheet_note": "FlashSystem 5600 current 1U entry NVMe array with 12 FCM/SSD slots and active-active node canisters (IBM primary documentation)."
     }
   ]
 }

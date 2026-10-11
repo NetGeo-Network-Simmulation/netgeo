@@ -316,8 +316,8 @@
       "datasheet_note": "32x100G distribution/aggregation L3; EVPN-VXLAN capable."
     },
     {
-      "id": "arista-7050sx3-leaf",
-      "display_name": "Arista 7050SX3-48YC8 (Leaf/ToR)",
+      "id": "arista-7050sx3-48yc8c-leaf",
+      "display_name": "Arista 7050SX3-48YC8C (Leaf/ToR)",
       "vendor": "Arista",
       "vendor_options": [
         "Arista"
@@ -360,8 +360,8 @@
         }
       ],
       "power": {
-        "typical_w": 250,
-        "max_w": 500,
+        "typical_w": 119,
+        "max_w": 290,
         "psu": "redundant",
         "feed": "AC/DC"
       },
@@ -373,7 +373,7 @@
         "ru": {
           "status": "V",
           "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
-          "note": "Datasheet: 1RU."
+          "note": "Datasheet: 1RU, 440 x 44 x 468 mm W x H x D. The C-suffix model is the vendor-listed successor in the 7050SX3-48YC8 EoS notice."
         },
         "port_inventory": {
           "status": "V",
@@ -381,14 +381,14 @@
           "note": "48 x SFP28 25GbE and 8 x QSFP100, plus management and console."
         },
         "power_typical_w": {
-          "status": "UNVERIFIED",
+          "status": "V",
           "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
-          "note": "pack value 250 W conflicts with source 124 W (V, datasheet) and 165 W (V, quick start guide https://www.arista.com/assets/data/pdf/qsg/qsg-books/QS_7050_1RU_Gen3.pdf); reviewed 2026-10-10: left unchanged (two primary Arista documents disagree (datasheet 124 W typical / 301 W maximum, quick start guide 165 W / 345 W) and the pack value matches neither; no single source value can be chosen)."
+          "note": "119 W typical for DCS-7050SX3-48YC8C in the current datasheet."
         },
         "power_max_w": {
-          "status": "UNVERIFIED",
+          "status": "V",
           "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
-          "note": "pack value 500 W conflicts with source 301 W (V, datasheet) and 345 W (V, quick start guide https://www.arista.com/assets/data/pdf/qsg/qsg-books/QS_7050_1RU_Gen3.pdf); reviewed 2026-10-10: left unchanged (two primary Arista documents disagree (datasheet 124 W typical / 301 W maximum, quick start guide 165 W / 345 W) and the pack value matches neither; no single source value can be chosen)."
+          "note": "290 W maximum for DCS-7050SX3-48YC8C in the current datasheet."
         },
         "psu": {
           "status": "V",
@@ -399,8 +399,8 @@
       "datasheet_note": "48x25G server-facing + 8x100G uplink; ToR DC spine-leaf, cEOS emulasi."
     },
     {
-      "id": "arista-7060cx-spine",
-      "display_name": "Arista 7060CX-32S (Spine)",
+      "id": "arista-7050cx3-32c-spine",
+      "display_name": "Arista 7050CX3-32C (Spine)",
       "vendor": "Arista",
       "vendor_options": [
         "Arista"
@@ -434,11 +434,17 @@
           "count": 32,
           "type": "qsfp",
           "speed_mbps": 100000
+        },
+        {
+          "pattern": "Ethernet{n}/sfpplus",
+          "count": 2,
+          "type": "sfp",
+          "speed_mbps": 10000
         }
       ],
       "power": {
-        "typical_w": 187,
-        "max_w": 333,
+        "typical_w": 165,
+        "max_w": 334,
         "psu": "redundant",
         "feed": "AC/DC"
       },
@@ -449,27 +455,27 @@
       "field_provenance": {
         "ru": {
           "status": "V",
-          "source": "https://www.arista.com/assets/data/pdf/Datasheets/7060X_7260X_DS.pdf",
-          "note": "Datasheet: 1RU system."
+          "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
+          "note": "Current datasheet: 1RU, 440 x 44 x 406.4 mm W x H x D. Arista's 7060CX EoS notice names the 7050CX3-32 series as replacement."
         },
         "port_inventory": {
           "status": "V",
-          "source": "https://www.arista.com/assets/data/pdf/Datasheets/7060X_7260X_DS.pdf",
-          "note": "32 x QSFP100 (100G); pack omits the 2 x SFP+ 10G and the management port."
+          "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
+          "note": "32 x QSFP100 plus 2 x SFP+; management and console are not logical data ports in the pack."
         },
         "power_typical_w": {
           "status": "V",
-          "source": "https://www.arista.com/assets/data/pdf/Datasheets/7060X_7260X_DS.pdf",
-          "note": "corrected 2026-10-10 from 350 W to 187 W; source typical 187 W (V): https://www.arista.com/assets/data/pdf/Datasheets/7060X_7260X_DS.pdf."
+          "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
+          "note": "165 W typical for DCS-7050CX3-32C."
         },
         "power_max_w": {
           "status": "V",
-          "source": "https://www.arista.com/assets/data/pdf/Datasheets/7060X_7260X_DS.pdf",
-          "note": "corrected 2026-10-10 from 600 W to 333 W; source maximum 333 W (V): https://www.arista.com/assets/data/pdf/Datasheets/7060X_7260X_DS.pdf; 600 W approached the 2 x 500 W PSU capacity, not consumption."
+          "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
+          "note": "334 W maximum for DCS-7050CX3-32C."
         },
         "psu": {
           "status": "V",
-          "source": "https://www.arista.com/assets/data/pdf/Datasheets/7060X_7260X_DS.pdf",
+          "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
           "note": "2 x 500 W hot-swap PSUs, 1+1, AC or DC; 4 fans N+1."
         }
       },
@@ -1211,8 +1217,8 @@
       "datasheet_note": "Switching capacity 216Gbps, throughput 160.7Mpps, MACsec di semua port, stacking 320Gbps (Virtual Chassis hingga 8 unit), IEEE 802.1D STP (al-enterprise.com PDF resmi, V). PoE budget hingga 1645W dengan 2 PSU (920W x2, EPS load-sharing) — poe_budget_w di sini 815W untuk 1 PSU. LED jenis V, warna TIDAK dicantumkan datasheet (marketing-tier) — derived."
     },
     {
-      "id": "ruckus-icx7150-48p",
-      "display_name": "RUCKUS ICX 7150-48P (EOL 2026-01-15)",
+      "id": "ruckus-icx8200-48p",
+      "display_name": "RUCKUS ICX 8200-48P",
       "vendor": "RUCKUS",
       "vendor_options": [
         "RUCKUS"
@@ -1224,7 +1230,7 @@
         "access",
         "poe",
         "stackable",
-        "eol-2026"
+        "25g-uplink"
       ],
       "icon": {
         "name": "switch-access",
@@ -1250,17 +1256,10 @@
           "role": "access"
         },
         {
-          "pattern": "eth-uplink{n}",
-          "count": 2,
-          "type": "eth",
-          "speed_mbps": 1000,
-          "role": "uplink"
-        },
-        {
-          "pattern": "sfp+{n}",
+          "pattern": "sfp28-{n}",
           "count": 4,
-          "type": "sfp",
-          "speed_mbps": 10000,
+          "type": "sfp28",
+          "speed_mbps": 25000,
           "role": "uplink"
         },
         {
@@ -1272,8 +1271,8 @@
         }
       ],
       "power": {
-        "typical_w": 47,
-        "max_w": 491,
+        "typical_w": 49,
+        "max_w": 451,
         "psu": "single integrated, rated 525W AC",
         "feed": "AC (C14 inlet)",
         "poe_budget_w": 370
@@ -1285,39 +1284,40 @@
       "field_provenance": {
         "ru": {
           "status": "V",
-          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61729-ds-icx-7150.pdf",
-          "note": "Datasheet dimensions table: 440 (W), 370 (D), 43.65 (H) mm."
+          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/993200-RUCKUS-ICX-8200-Switch-Data-Sheet.pdf",
+          "note": "Datasheet: 1U, 440 x 370 x 44 mm W x D x H. The 7150-to-8200 mapping is inferred from current portfolio equivalence, not stated by RUCKUS."
         },
         "port_inventory": {
           "status": "V",
-          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61729-ds-icx-7150.pdf",
-          "note": "48 PoE+ RJ45, 2 RJ45 uplink, 4 SFP/SFP+, OOB management, console, USB. Row layout is UNVERIFIED but is not stored in the pack."
+          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/993200-RUCKUS-ICX-8200-Switch-Data-Sheet.pdf",
+          "note": "48 x 1GbE PoE RJ45 and 4 x SFP28 (1/10/25GbE), plus OOB management, serial console and USB. Exact row layout is UNVERIFIED."
         },
         "power_typical_w": {
           "status": "V",
-          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61729-ds-icx-7150.pdf",
-          "note": "47 W is quoted at 10% traffic with full PoE load, per the official table."
+          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/993200-RUCKUS-ICX-8200-Switch-Data-Sheet.pdf",
+          "note": "49 W at 10% traffic with no PoE load."
         },
         "power_max_w": {
           "status": "V",
-          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61729-ds-icx-7150.pdf"
+          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/993200-RUCKUS-ICX-8200-Switch-Data-Sheet.pdf",
+          "note": "451 W at 100% traffic and full PoE load."
         },
         "poe_budget_w": {
           "status": "V",
-          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61729-ds-icx-7150.pdf",
+          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/993200-RUCKUS-ICX-8200-Switch-Data-Sheet.pdf",
           "note": "370 W."
         },
         "psu": {
           "status": "V",
-          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61729-ds-icx-7150.pdf",
+          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/993200-RUCKUS-ICX-8200-Switch-Data-Sheet.pdf",
           "note": "Single integrated PSU rated 525 W AC."
         }
       },
-      "datasheet_note": "DISCONTINUED 15 Januari 2026 — dicatat eksplisit per halaman produk resmi ruckusnetworks.com (V), dipilih tetap karena data teknis paling lengkap/terverifikasi di antara kandidat Ruckus lain. Switching capacity 180Gbps, forwarding 134Mpps, stacking hingga 12 unit via SFP+ (480Gbps agregat), silent-mode fan-off menurunkan PoE budget ke 150W (ruckusnetworks.com PDF resmi, V)."
+      "datasheet_note": "Current ICX 8200-48P: 296 Gbps switching, 370 W PoE budget and up to 12-switch stacking. Mapping from ICX 7150-48P is explicitly recorded as inferred, not vendor-stated."
     },
     {
-      "id": "netberg-aurora-610",
-      "display_name": "Netberg Aurora 610 (Tofino DC ToR)",
+      "id": "netberg-aurora-615",
+      "display_name": "Netberg Aurora 615 (Teralynx 5 DC ToR)",
       "vendor": "Netberg",
       "vendor_options": [
         "Netberg"
@@ -1328,8 +1328,7 @@
         "datacenter",
         "dc-tor",
         "white-box",
-        "p4-programmable",
-        "tofino",
+        "teralynx-5",
         "onie",
         "sonic"
       ],
@@ -1371,10 +1370,10 @@
         }
       ],
       "power": {
-        "typical_w": 350,
-        "max_w": 415,
-        "psu": "redundant 1+1 hot-swap, 800W 80+ Platinum (AC) atau -40~-60V DC opsional",
-        "feed": "AC 100-240V atau HVDC 240V atau DC -40~-60V"
+        "typical_w": 300,
+        "max_w": 480,
+        "psu": "redundant 1+1, 600W 80+ Platinum AC",
+        "feed": "AC 100-240V"
       },
       "physical": {
         "ru": 1,
@@ -1383,31 +1382,31 @@
       "field_provenance": {
         "ru": {
           "status": "V",
-          "source": "https://netbergtw.com/wp-content/uploads/Files/aurora_610_manual_en.pdf",
-          "note": "Installation manual: 1 RU, 482 x 440 x 44 mm (DxWxH)."
+          "source": "https://netbergtw.com/products/aurora-615/",
+          "note": "Vendor product page: 1 RU, 470 x 440 x 44 mm D x W x H. Aurora 615 is an inferred equal-port successor; Netberg's EoL notice does not name it."
         },
         "port_inventory": {
           "status": "V",
-          "source": "https://netbergtw.com/wp-content/uploads/Files/aurora_610_manual_en.pdf",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/aurora_615_manual_en.pdf",
           "note": "Front: 48 SFP28, 8 QSFP28. Rear: management RJ45, console, USB."
         },
         "power_typical_w": {
           "status": "V",
-          "source": "https://netbergtw.com/wp-content/uploads/Files/aurora_610_manual_en.pdf",
-          "note": "Typical 350 W system draw."
+          "source": "https://netbergtw.com/products/aurora-615/",
+          "note": "Typical 300 W system draw."
         },
         "power_max_w": {
           "status": "V",
-          "source": "https://netbergtw.com/wp-content/uploads/Files/aurora_610_manual_en.pdf",
-          "note": "Maximum 415 W system draw."
+          "source": "https://netbergtw.com/products/aurora-615/",
+          "note": "Maximum 480 W with optics."
         },
         "psu": {
           "status": "V",
-          "source": "https://netbergtw.com/wp-content/uploads/Files/aurora_610_manual_en.pdf",
-          "note": "1+1 redundant 800 W 80+ Platinum. The manual text reads \"80W\", treated as a typo by the research, not silently corrected there."
+          "source": "https://netbergtw.com/products/aurora-615/",
+          "note": "600 W 1+1 redundant 80+ Platinum AC supplies."
         }
       },
-      "datasheet_note": "ASIC Intel/Barefoot Tofino BFN-T10-032D-020 2.0Tbps, CPU Xeon D-1257, 16GB DDR4 ECC, 128GB SSD, NOS kompatibel Open Network Linux + SONiC (ONIE bootloader) (netbergtw.com manual resmi, V). Data port di FRONT, PSU/fan/mgmt/console/USB di REAR — konvensi DC ToR standar, V eksplisit manual."
+      "datasheet_note": "Aurora 615 uses Marvell Teralynx 5 (2.4 Tbps), 16 GB DDR4 and 128 GB M.2 SSD; SONiC-ready with ONIE. Mapping from Aurora 610 is inferred from equal 48x25G + 8x100G port class, not vendor-stated."
     },
     {
       "id": "edgecore-as7726-32x",
@@ -2134,6 +2133,65 @@
         }
       },
       "datasheet_note": "S5860-48SC: Broadcom BCM56873, stacking supported, FSOS (FS S5860 Series datasheet, 2022, V for stated fields). Weight is not recorded because the weight column is ambiguous between models. Port panel side, pitch, LEDs, PSU/fan positions and rack kit are UNVERIFIED."
+    },
+    {
+      "id": "moxa-mds-g4028-l3-4xgs",
+      "display_name": "Moxa MDS-G4028-L3-4XGS-T (Modular Industrial L3 Switch)",
+      "vendor": "Moxa",
+      "vendor_options": ["Moxa"],
+      "kind": "switch",
+      "subcategory": "industrial-aggregation-l3",
+      "tags": ["industrial", "aggregation", "l3", "modular", "moxa", "mx-nos", "10g", "rackmount"],
+      "icon": {"name": "switch-distribution", "emoji": "🔀"},
+      "nos": ["mx-nos", "forgeos"],
+      "default_mode": "sim",
+      "emulation": {"available": false, "image": null, "ram_mb": null},
+      "ports": [
+        {"pattern": "ge{n}", "count": 24, "type": "eth", "speed_mbps": 1000, "role": "access", "note": "Representative six-module copper population; modules can instead be SFP or PoE, so medium and exact module mix are UNVERIFIED."},
+        {"pattern": "xge{n}", "count": 4, "type": "sfp+", "speed_mbps": 10000, "role": "uplink"}
+      ],
+      "power": {"typical_w": null, "max_w": 57.5, "psu": "two hot-swappable LV/HV module slots; dual modules supported", "feed": "24/48VDC or 110/220VAC/VDC, module-dependent"},
+      "physical": {"ru": 3, "form_factor": "compact modular chassis with optional 19-inch rack kit", "width_mm": 296, "depth_mm": 163.25, "height_mm": 115, "weight_g": 3790, "interface_module_slots": 6, "power_module_slots": 2},
+      "field_provenance": {
+        "dimensions": {"status": "V", "source": "https://moxa.com/en/products/industrial-network-infrastructure/ethernet-switches/layer-3-managed-switches/mds-g4028-l3-4xgs-series", "note": "281 x 115 x 163.25 mm base chassis, 296 mm wide with dual PWR-HV/LV-P48-A power modules (vendor page and QIG dimension drawing); vendor lists optional rack mounting (RK-3U-02, drawing not published as text). The GLB models the bare 296 mm compact chassis without rack ears."},
+        "rack_units": {"status": "UNVERIFIED", "source": "https://moxa.com/en/products/industrial-network-infrastructure/ethernet-switches/layer-3-managed-switches/mds-g4028-l3-4xgs-series", "note": "Vendor does not state RU; 115 mm requires 3U clearance in a 19-inch rack with the optional RK-3U-02 kit (kit geometry not published as text, so the 3D model omits it)."},
+        "port_inventory": {"status": "V", "source": "https://moxa.com/en/products/industrial-network-infrastructure/ethernet-switches/layer-3-managed-switches/mds-g4028-l3-4xgs-series", "note": "Four embedded 10GbE ports plus six slots supporting up to 24 Gigabit ports."},
+        "module_mix": {"status": "UNVERIFIED", "source": "https://moxa.com/en/products/industrial-network-infrastructure/ethernet-switches/layer-3-managed-switches/mds-g4028-l3-4xgs-series", "note": "The pack chooses six four-port copper modules; RJ45, SFP and PoE modules are all vendor-supported."},
+        "power": {"status": "V", "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet-v1.3.pdf", "note": "57.5 W maximum at 220 VAC for the highest-density non-PoE configuration; dual power modules provide redundancy."},
+        "power_typical_w": {"status": "UNVERIFIED", "source": "https://moxa.com/en/products/industrial-network-infrastructure/ethernet-switches/layer-3-managed-switches/mds-g4028-l3-4xgs-series", "note": "pack leaves typical_w null: Moxa publishes only maximum consumption (57.5 W at 220 VAC, fully slotted with the highest-power modules); typical draw depends on the module mix."},
+        "panel_offsets": {"status": "UNVERIFIED", "source": "https://moxa.com/en/products/industrial-network-infrastructure/ethernet-switches/layer-3-managed-switches/mds-g4028-l3-4xgs-series", "note": "Front layout follows the vendor QIG panel photo (embedded 4x SFP+ control block at left, six vertical 4-port module columns); module widths, port pitch and neutral authored colours are proportional visual cues, and the power modules are drawn on the rear as a generic cue."}
+      },
+      "datasheet_note": "MDS-G4028-L3-4XGS-T: current modular industrial Layer 3 platform with four 10GbE uplinks and up to 24 Gigabit ports (Moxa primary sources)."
+    },
+    {
+      "id": "h3c-s6530x-48y8c",
+      "display_name": "H3C S6530X-48Y8C (48x25G + 8x100G Campus Aggregation Switch)",
+      "vendor": "H3C",
+      "vendor_options": ["H3C"],
+      "kind": "switch",
+      "subcategory": "campus-aggregation-l3",
+      "tags": ["campus", "aggregation", "l3", "h3c", "comware", "25g", "100g", "1u"],
+      "icon": {"name": "switch-distribution", "emoji": "🔀"},
+      "nos": ["comware", "forgeos"],
+      "default_mode": "sim",
+      "emulation": {"available": false, "image": null, "ram_mb": null},
+      "ports": [
+        {"pattern": "Twenty-FiveGigE1/0/{n}", "count": 48, "type": "sfp28", "speed_mbps": 25000, "role": "aggregation"},
+        {"pattern": "HundredGigE1/0/{n}", "count": 8, "type": "qsfp", "speed_mbps": 100000, "role": "uplink"},
+        {"pattern": "M-GigabitEthernet0/0/0", "count": 1, "type": "eth", "speed_mbps": 1000, "role": "mgmt"}
+      ],
+      "power": {"typical_w": null, "max_w": 227, "psu": "two hot-swappable slots; power modules ordered separately", "feed": "AC/HVDC or -48VDC, module-dependent"},
+      "physical": {"ru": 1, "form_factor": "1U-rackmount", "width_mm": 440, "depth_mm": 400, "height_mm": 44, "weight_g": 7600, "psu_slots": 2, "fan_tray_slots": 5},
+      "field_provenance": {
+        "dimensions": {"status": "V", "source": "https://www.h3c.com/en/Support/Resource_Center/EN/Switches/Catalog/S6530/S6530X/Technical_Documents/Product_Literature/Hardware_Information___Specifications/H3C-31117/202601/2740948_294551_0.htm", "note": "44 x 440 x 400 mm (H x W x D), at most 7.6 kg."},
+        "port_inventory": {"status": "V", "source": "https://www.h3c.com/en/Support/Resource_Center/EN/Switches/Catalog/S6530/S6530X/Technical_Documents/Product_Literature/Hardware_Information___Specifications/H3C-31117/202601/2740948_294551_0.htm", "note": "48 SFP28, 8 QSFP28, one management Ethernet, one serial console and one USB port."},
+        "panel_arrangement": {"status": "V", "source": "https://www.h3c.com/en/Support/Resource_Center/EN/Switches/Catalog/S6530/S6530X/Technical_Documents/Product_Literature/Hardware_Information___Specifications/H3C-31117/202601/2740948_294551_0.htm", "note": "Figures 2-1 and 2-3 identify the front optical field and rear management, five fan trays and two PSU slots."},
+        "power": {"status": "V", "source": "https://www.h3c.com/en/Support/Resource_Center/EN/Switches/Catalog/S6530/S6530X/Technical_Documents/Product_Literature/Hardware_Information___Specifications/H3C-31117/202601/2740948_294551_0.htm", "note": "227 W full-load with dual inputs. Static no-load is not used as typical_w. Chassis ships without power modules."},
+        "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.h3c.com/en/Support/Resource_Center/EN/Switches/Catalog/S6530/S6530X/Technical_Documents/Product_Literature/Hardware_Information___Specifications/H3C-31117/202601/2740948_294551_0.htm", "note": "pack leaves typical_w null: H3C publishes 227 W full-load with dual inputs and a static no-load figure, neither of which is a typical draw."},
+        "interface_names": {"status": "UNVERIFIED", "source": "https://www.h3c.com/en/Support/Resource_Center/EN/Switches/Catalog/S6530/S6530X/Technical_Documents/Product_Literature/Hardware_Information___Specifications/H3C-31117/202601/2740948_294551_0.htm", "note": "Port counts and media are verified; CLI pattern strings are conventional and not quoted by this hardware guide."},
+        "panel_offsets": {"status": "UNVERIFIED", "source": "https://www.h3c.com/en/Support/Resource_Center/EN/Switches/Catalog/S6530/S6530X/Technical_Documents/Product_Literature/Hardware_Information___Specifications/H3C-31117/202601/2740948_294551_0.htm", "note": "Exact optical pitch, ear shape and neutral authored colours are proportional visual cues."}
+      },
+      "datasheet_note": "S6530X-48Y8C: current 1U campus aggregation switch with 48x25GbE and 8x100GbE under Comware (H3C primary hardware guide)."
     }
   ],
   "_notes": "Migrated from network/devices/library/switches.json (v1) — ids stay bare here, the loader (backend/app/api/device_types.py) prefixes with 'switches:' when merging into the registry. capabilities_ref dropped (no capabilities.md consumer exists). snmp_oids left absent — the loader's _device_json_to_type() already falls back to the generic IF-MIB set (_IF_MIB_OIDS) when a device has none."

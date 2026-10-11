@@ -139,23 +139,48 @@ describe('optional device brand assets', () => {
     list.mockRestore();
     invalidatePackAssetRegistry();
   });
-  it('resolves the Supermicro SYS-111C-NR GLB from the enabled servers pack on demand', async () => {
+  it.each([
+    ['supermicro-sys-112c-tn', 'chassis-supermicro-sys-112c-tn'],
+    ['gigabyte-r264-s30-aav1', 'chassis-gigabyte-r264-s30-aav1'],
+    ['netapp-aff-a90', 'chassis-netapp-aff-a90'],
+    ['ibm-flashsystem-5600', 'chassis-ibm-flashsystem-5600'],
+  ] as const)('resolves batch-4 server/storage %s from the enabled servers pack', async (slug, family) => {
     const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/servers/manifest.json'), 'utf8'));
     const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
     invalidatePackAssetRegistry();
-    await loadBrandAssets(['chassis-supermicro-sys-111c-nr'], nodeFetch);
-    expect(fetched).toContain(manifest.assets['chassis-supermicro-sys-111c-nr'].body);
-    expect(getVisualChassis('chassis-supermicro-sys-111c-nr')).toBeDefined();
+    await loadBrandAssets([family], nodeFetch);
+    expect(chassisFamilyForDeviceSlug(slug)).toBe(family);
+    expect(fetched).toContain(manifest.assets[family].body);
+    expect(getVisualChassis(family)).toBeDefined();
     list.mockRestore();
     invalidatePackAssetRegistry();
   });
-  it('resolves the Gigabyte R263-S30-AAH2 GLB from the enabled servers pack on demand', async () => {
+  it.each([
+    ['moxa-mds-g4028-l3-4xgs', 'chassis-moxa-mds-g4028-l3-4xgs'],
+    ['h3c-s6530x-48y8c', 'chassis-h3c-s6530x-48y8c'],
+  ] as const)('resolves batch-4 switch %s from the enabled switches pack', async (slug, family) => {
+    const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/switches/manifest.json'), 'utf8'));
+    const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
+    invalidatePackAssetRegistry();
+    await loadBrandAssets([family], nodeFetch);
+    expect(chassisFamilyForDeviceSlug(slug)).toBe(family);
+    expect(fetched).toContain(manifest.assets[family].body);
+    expect(getVisualChassis(family)).toBeDefined();
+    list.mockRestore();
+    invalidatePackAssetRegistry();
+  });
+  it.each([
+    ['inspur-nf5280g7', 'chassis-inspur-nf5280g7'],
+    ['qct-quantagrid-d55q-2u', 'chassis-qct-d55q-2u'],
+    ['wiwynn-sv328r', 'chassis-wiwynn-sv328r'],
+  ] as const)('resolves refreshed server %s from the enabled servers pack', async (slug, family) => {
     const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/servers/manifest.json'), 'utf8'));
     const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
     invalidatePackAssetRegistry();
-    await loadBrandAssets(['chassis-gigabyte-r263-s30-aah2'], nodeFetch);
-    expect(fetched).toContain(manifest.assets['chassis-gigabyte-r263-s30-aah2'].body);
-    expect(getVisualChassis('chassis-gigabyte-r263-s30-aah2')).toBeDefined();
+    await loadBrandAssets([family], nodeFetch);
+    expect(chassisFamilyForDeviceSlug(slug)).toBe(family);
+    expect(fetched).toContain(manifest.assets[family].body);
+    expect(getVisualChassis(family)).toBeDefined();
     list.mockRestore();
     invalidatePackAssetRegistry();
   });

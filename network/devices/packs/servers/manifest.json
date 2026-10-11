@@ -5,25 +5,48 @@
   "categories": [
     "servers"
   ],
-  "device_count": 11,
+  "device_count": 13,
   "assets": {
-    "chassis-supermicro-sys-111c-nr": {"body": "/3d/brands/supermicro/sys-111c-nr.glb"},
-    "chassis-gigabyte-r263-s30-aah2": {"body": "/3d/brands/gigabyte/r263-s30-aah2.glb"}
+    "chassis-supermicro-sys-112c-tn": {"body": "/3d/brands/supermicro/sys-112c-tn.glb"},
+    "chassis-gigabyte-r264-s30-aav1": {"body": "/3d/brands/gigabyte/r264-s30-aav1.glb"},
+    "chassis-netapp-aff-a90": {"body": "/3d/brands/netapp/aff-a90.glb"},
+    "chassis-ibm-flashsystem-5600": {"body": "/3d/brands/ibm/flashsystem-5600.glb"},
+    "chassis-inspur-nf5280g7": {"body": "/3d/brands/inspur/nf5280g7.glb"},
+    "chassis-qct-d55q-2u": {"body": "/3d/brands/qct/d55q-2u.glb"},
+    "chassis-wiwynn-sv328r": {"body": "/3d/brands/wiwynn/sv328r.glb"}
   },
   "provenance": [
-    {"source": "NetGeo Blender-built Supermicro SYS-111C-NR chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
-    {"scope": "supermicro-sys-111c-nr", "source": "https://www.supermicro.com/en/products/system/up/1u/sys-111c-nr", "note": "V for labelled dimensions, weight, form factor, port inventory and dual 860 W PSU."},
-    {"scope": "supermicro-sys-111c-nr", "source": "https://www.supermicro.com/manuals/superserver/1U/MNL-2493.pdf", "note": "V for the front/rear layout, bay numbering, LED behaviour and six-fan count; exact small offsets remain UNVERIFIED."},
-    {"source": "NetGeo Blender-built Gigabyte R263-S30-AAH2 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
-    {"scope": "gigabyte-r263-s30-aah2", "source": "https://www.gigabyte.com/Enterprise/Rack-Server/R263-S30-AAH2", "note": "V for labelled dimensions, weight, form factor and port inventory."},
-    {"scope": "gigabyte-r263-s30-aah2", "source": "https://download.gigabyte.com/FileList/Manual/server_manual_R263-S30_e_v1.0.pdf", "note": "V for front/rear layout, bay numbering and LED behaviour; exact small offsets remain UNVERIFIED."},
-    {"scope": "gigabyte-r263-s30-aah2", "source": "https://download.gigabyte.com/FileList/DataSheet/GIGABYTE%20R263-S30-AAH2_datasheet.pdf", "note": "V for fan count and 1+1 redundant 1300 W Titanium PSU."}
+    {"source": "NetGeo Blender-built Supermicro SYS-112C-TN chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
+    {"scope": "supermicro-sys-112c-tn", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "V for 1U form, 12 front bays, service I/O and redundant 1000 W Titanium supplies."},
+    {"scope": "supermicro-sys-112c-tn", "source": "https://www.supermicro.com/support/manuals/product/system/sys-112c-tn/Content/appendix/system-specifications-sys-112c-tn.htm", "note": "V for 437 x 43 x 747 mm dimensions, 14.1 kg net weight, eight fans, expansion slots and fixed port inventory; exact small offsets remain UNVERIFIED."},
+    {"source": "NetGeo Blender-built Gigabyte R264-S30-AAV1 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
+    {"scope": "gigabyte-r264-s30-aav1", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "V for 438 x 87.5 x 710 mm dimensions, 18.4 kg net weight, 12 front bays, service I/O, four fans and 1+1 redundant 1600 W Titanium supplies."},
+    {"scope": "gigabyte-r264-s30-aav1", "source": "https://download.gigabyte.com/FileList/Manual/server_manual_e_R264-S30-AAV1_v1.0.pdf.pdf", "note": "V for the front and rear panel grouping; exact small offsets remain UNVERIFIED."},
+    {"source": "NetGeo Blender-built NetApp AFF A90 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
+    {"scope": "netapp-aff-a90", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/a90-key-specifications.html", "note": "V for the 4U HA-pair chassis, 48 drive slots, 447 mm width, 876 mm depth, 53.5 kg weight, power figures and redundant hot-swap supplies."},
+    {"scope": "netapp-aff-a90", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/install-cable.html", "note": "V for two management ports and four fixed 100GbE cluster/HA connections; host adapters are configurable and omitted."},
+    {"source": "NetGeo Blender-built IBM FlashSystem 5600 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
+    {"scope": "ibm-flashsystem-5600", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.2?topic=5600-system-overview", "note": "V for the 1U control enclosure, 12 front NVMe EDSFF slots, two node canisters and two power supplies."},
+    {"scope": "ibm-flashsystem-5600", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.3?topic=hardware-control-enclosure-environmental-requirements", "note": "V for 42.7 x 482 x 876 mm dimensions, 18.6 kg configured weight, 661 W example draw and redundant 1500 W supplies."},
+    {"scope": "ibm-flashsystem-5600", "source": "https://www.ibm.com/products/flashsystem-5600", "note": "V for 10/25GbE standard connectivity and up to 16 I/O ports; the pack uses a representative four-port 25GbE configuration marked UNVERIFIED."},
+    {"source": "NetGeo Blender-built Inspur NF5280G7 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
+    {"scope": "inspur-nf5280g7", "source": "https://en.ieisystem.com/product/server/11232.html", "note": "V for 2U form, labelled dimensions, configurable drive count, service I/O, management port and 1+1 CRPS options; exact panel offsets remain UNVERIFIED."},
+    {"source": "NetGeo Blender-built QCT QuantaGrid D55Q-2U chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
+    {"scope": "qct-quantagrid-d55q-2u", "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U", "note": "V for 2U form, 447 x 87.5 x 780 mm dimensions, 24 x 2.5-inch NVMe option, 1+1 redundant hot-plug PSU and OCP 3.0 slots; individual PSU rating and exact panel offsets remain UNVERIFIED."},
+    {"scope": "qct-quantagrid-d55q-2u", "source": "https://go.qct.io/wp-content/uploads/2025/06/QCT-product-portfolio_v16_20250610s.pdf", "note": "V for general-purpose 2U positioning, dedicated 1GbE management port, two OCP 3.0 SFF slots and storage SKUs."},
+    {"source": "NetGeo Blender-built Wiwynn SV328R chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
+    {"scope": "wiwynn-sv328r", "source": "https://www.wiwynn.com/products/19-inch/sv328r", "note": "V for 2U dimensions, 24 front U.2 bays, service I/O, management port and two redundant CRPS units; exact panel offsets and PSU rating remain UNVERIFIED."}
   ],
   "licenses": [
-    {"name": "Apache-2.0", "scope": "NetGeo-authored Supermicro SYS-111C-NR chassis GLB"},
-    {"name": "Apache-2.0", "scope": "NetGeo-authored Gigabyte R263-S30-AAH2 chassis GLB"}
+    {"name": "Apache-2.0", "scope": "NetGeo-authored Supermicro SYS-112C-TN chassis GLB"},
+    {"name": "Apache-2.0", "scope": "NetGeo-authored Gigabyte R264-S30-AAV1 chassis GLB"},
+    {"name": "Apache-2.0", "scope": "NetGeo-authored NetApp AFF A90 chassis GLB"},
+    {"name": "Apache-2.0", "scope": "NetGeo-authored IBM FlashSystem 5600 chassis GLB"},
+    {"name": "Apache-2.0", "scope": "NetGeo-authored Inspur NF5280G7 chassis GLB"},
+    {"name": "Apache-2.0", "scope": "NetGeo-authored QCT QuantaGrid D55Q-2U chassis GLB"},
+    {"name": "Apache-2.0", "scope": "NetGeo-authored Wiwynn SV328R chassis GLB"}
   ],
-  "rights_note": "Product names and trademarks of Dell, Gigabyte, Hitachi Vantara, Inspur, Lenovo, Pure Storage, QCT, Supermicro and Wiwynn are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
+  "rights_note": "Product names and trademarks of Dell, Gigabyte, Hitachi Vantara, IBM, Inspur (IEIT SYSTEMS), Lenovo, NetApp, Pure Storage, QCT, Supermicro and Wiwynn are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
   "enabled_by_default": true,
   "source_note": "Migrated from network/devices/library/servers.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4."
 }
