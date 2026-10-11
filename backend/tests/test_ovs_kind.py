@@ -154,3 +154,8 @@ async def test_reconciler_also_removes_orphaned_ovs(monkeypatch):
     monkeypatch.setattr("app.services.emul_lab.PodmanAdaptor", lambda **_: adaptor_with(FakeClient([sw])))
     assert await manager.reconcile_stale() == 1
     assert sw.removed
+
+
+def test_ovs_kind_gets_the_tun_device():
+    # live-proved: without /dev/net/tun ovs-vswitchd cannot create br0 (internal port is a tap)
+    assert KINDS["ovs"].devices == ("/dev/net/tun",)

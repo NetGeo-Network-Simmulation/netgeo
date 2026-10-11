@@ -79,13 +79,16 @@ KINDS: dict[str, KindSpec] = {
     ),
     # Built locally from packaging/nos/ovs/Containerfile (userspace netdev datapath,
     # so no kernel module). bundlable=False: NetGeo never pulls it. NET_ADMIN +
-    # NET_RAW cover AF_PACKET ports; no SYS_ADMIN, no tun device.
+    # NET_RAW cover AF_PACKET ports; no SYS_ADMIN. /dev/net/tun is required even for
+    # the netdev datapath: br0's own internal port is a tap, and without it
+    # ovs-vswitchd fails to create the bridge at all (live-proved, rootless podman).
     "ovs": KindSpec(
         image="localhost/netgeo/ovs:2.17.12",
         license_class="free",
         bundlable=False,
         mem_limit_mb=128,
         caps=["NET_ADMIN", "NET_RAW"],
+        devices=("/dev/net/tun",),
     ),
     # Built locally from packaging/nos/bird/Containerfile (BIRD 3.1.4, GPLv2+).
     # NET_ADMIN syncs routes to the kernel, NET_RAW covers OSPF's raw sockets.
