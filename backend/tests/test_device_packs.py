@@ -13,7 +13,6 @@ from __future__ import annotations
 import json
 
 import pytest
-
 from app.api import device_types as dt
 
 
@@ -397,6 +396,19 @@ def test_pack_values_corrected_to_primary_sources_2026_10_10():
         power = devices[device_id]["power"]
         assert power["typical_w"] is None and power["max_w"] == max_w
         assert devices[device_id]["field_provenance"]["power_typical_w"]["status"] == "UNVERIFIED"
+    huawei_ont = devices["huawei-eg8145x6-ont"]
+    assert huawei_ont["display_name"] == "Huawei OptiXstar EG8145X6-10 (ONT GPON, Wi-Fi 6)"
+    assert (huawei_ont["power"]["typical_w"], huawei_ont["power"]["max_w"]) == (6, 18)
+    assert tuple(huawei_ont["physical"][key] for key in ("ru", "width_mm", "depth_mm", "height_mm", "weight_g")) == (
+        0, 195, 125, 35, 372,
+    )
+    assert [(p["pattern"], p["count"], p["type"], p.get("speed_mbps")) for p in huawei_ont["ports"]] == [
+        ("pon0", 1, "gpon", 2488),
+        ("lan{n}", 4, "eth", 1000),
+        ("wlan{n}", 1, "wifi", None),
+        ("fxs0", 1, "voice", None),
+        ("usb0", 1, "usb", None),
+    ]
     # model ambiguity resolved by naming the documented shelf
     assert devices["ciena-6500-dwdm"]["physical"]["ru"] == 13 and "D14" in devices["ciena-6500-dwdm"]["display_name"]
     assert devices["nokia-1830-pss-roadm"]["physical"]["ru"] == 14 and "PSS-32" in devices["nokia-1830-pss-roadm"]["display_name"]

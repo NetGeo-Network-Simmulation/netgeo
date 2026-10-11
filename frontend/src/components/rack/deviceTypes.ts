@@ -4494,6 +4494,7 @@ const PACK_PORT_TYPE_MAP: Partial<Record<string, PortType>> = {
   qsfp: 'qsfp28',
   gpon: 'pon',
   voice: 'fxs', // RJ-11 FXS/POTS line, added for the ONU voice-port batch
+  usb: 'usb',
 };
 
 /** Build a real DeviceType from a pack-sourced /api/device-types entry
