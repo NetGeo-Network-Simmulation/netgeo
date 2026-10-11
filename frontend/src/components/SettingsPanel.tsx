@@ -5,7 +5,7 @@
  *   2. Network OS — manage built-in NOS list + add custom NOS/images
  *   3. Account — username display, sign-out
  */
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Cpu,
@@ -21,7 +21,7 @@ import {
   Boxes,
   Wifi,
 } from 'lucide-react';
-import { useUiStore } from '@/store/uiStore';
+import { useUiStore, type SettingsSection } from '@/store/uiStore';
 import { useAuthStore } from '@/store/authStore';
 import { useNosStore, type CustomNosEntry } from '@/store/nosStore';
 import { devicePacksApi, mapsApi, type ApiError, type DevicePack } from '@/api/client';
@@ -29,6 +29,7 @@ import { invalidatePackAssetRegistry } from '@/lib/three/bootAssets';
 import { cn } from '@/lib/cn';
 import { Select } from '@/components/ui/Select';
 import { ConfirmDialog } from '@/components/shell/ConfirmDialog';
+import { ByoiImagesPanel } from '@/components/byoi/ByoiImagesPanel';
 import {
   type DistributionMode,
   applyRuntimeProfile,
@@ -42,9 +43,7 @@ import {
 
 const SPEED_OPTIONS = [0.5, 1, 2, 4, 8].map((s) => ({ value: String(s), label: `${s}×` }));
 
-type Section = 'general' | 'runtime' | 'nos' | 'devices' | 'packs' | 'account';
-
-const SECTIONS: { key: Section; label: string; icon: typeof Cpu }[] = [
+const SECTIONS: { key: SettingsSection; label: string; icon: typeof Cpu }[] = [
   { key: 'general', label: 'General', icon: Monitor },
   { key: 'runtime', label: 'Runtime', icon: Wifi },
   { key: 'nos', label: 'Network OS', icon: Package },
@@ -71,7 +70,9 @@ const BUILTIN_NOS = [
 ];
 
 export function SettingsPanel() {
-  const [activeSection, setActiveSection] = useState<Section>('general');
+  const settingsSection = useUiStore((state) => state.settingsSection);
+  const [activeSection, setActiveSection] = useState<SettingsSection>(settingsSection);
+  useEffect(() => setActiveSection(settingsSection), [settingsSection]);
 
   return (
     <div className="flex h-full">
@@ -504,6 +505,8 @@ function NosSection() {
 
   return (
     <div className="space-y-6">
+      <ByoiImagesPanel />
+
       <SectionHeading>Built-in Network Operating Systems</SectionHeading>
       <p className="text-xs text-fg/45">
         These NOS entries are built into NetGeo and cannot be removed.

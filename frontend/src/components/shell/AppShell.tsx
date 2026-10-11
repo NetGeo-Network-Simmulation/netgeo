@@ -28,6 +28,7 @@ import { SimulationDock } from '@/components/SimulationDock';
 import { TwinWorkspace } from '@/components/twin/TwinWorkspace';
 import { FiberWorkspace } from '@/components/fiber/FiberWorkspace';
 import { PlantWorkspace } from '@/components/plant/PlantWorkspace';
+import { ByoiActionNotice } from '@/components/byoi/ByoiActionNotice';
 
 // Education Lab is a self-contained workspace (author editor + student runner);
 // lazy so its bundle stays out of the initial load until the module is opened.
@@ -263,6 +264,7 @@ export function AppShell({ projectName, conn }: { projectName: string; conn: Con
       <StatusBar conn={conn} />
       <CommandPalette />
       <ModalLayer />
+      <ByoiActionNotice />
     </div>
   );
 }

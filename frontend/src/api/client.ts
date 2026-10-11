@@ -146,6 +146,9 @@ http.interceptors.response.use(
       code: envError?.code,
       detail: envError?.detail ?? data?.detail ?? data,
     };
+    if (apiError.code === 'BYOI_IMAGE_REQUIRED' || apiError.code === 'BYOI_ACK_REQUIRED') {
+      window.dispatchEvent(new CustomEvent('netgeo:byoi-required', { detail: apiError.code }));
+    }
     return Promise.reject(apiError);
   },
 );
@@ -1116,6 +1119,40 @@ export const devicePacksApi = {
   },
   uninstall: (id: string) =>
     http.delete(`/device-packs/${id}`).then((r) => r.data),
+};
+
+/* ---------------------- Bring-your-own NOS images ----------------------- */
+export interface EulaAcknowledgement {
+  user: string;
+  time: string;
+  text_hash: string;
+  url: string;
+}
+
+export interface EmulationImage {
+  id: string;
+  owner: string;
+  image_ref: string;
+  image_id: string;
+  digest: string;
+  kind: string;
+  license_class: string;
+  registered: string;
+  eula_ack: EulaAcknowledgement | null;
+}
+
+export const emulationImagesApi = {
+  list: () => http.get<EmulationImage[]>('/emulation/images').then((r) => r.data),
+  register: (image_ref: string, kind: string) =>
+    http.post<EmulationImage>('/emulation/images', { image_ref, kind }).then((r) => r.data),
+  acknowledge: (id: string, text: string, url: string) =>
+    http
+      .post<EmulationImage>(`/emulation/images/${encodeURIComponent(id)}/ack`, {
+        accepted: true,
+        text,
+        url,
+      })
+      .then((r) => r.data),
 };
 
 /* --------------------------- Host system / NICs -------------------------- */
