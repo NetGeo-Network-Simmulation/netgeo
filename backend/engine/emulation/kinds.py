@@ -2,9 +2,9 @@
 
 A kind not listed here does not exist as far as NetGeo is concerned — that is
 the license guard, not a runtime blocklist (see test_kinds.py). EULA-gated
-images (vJunos, SR Linux, cEOS-lab, cRPD, RouterOS CHR) get
-added later with ``bundlable=False``: NetGeo validates they're already present
-locally but never pulls them itself.
+images (vJunos, cEOS-lab, cRPD, RouterOS CHR) get added later
+with ``bundlable=False``: NetGeo validates they're already present locally but
+never pulls them itself. SR Linux (``srl``) is the first such kind.
 """
 from __future__ import annotations
 
@@ -50,6 +50,9 @@ class KindSpec:
     pty_cmd: tuple[str, ...] = ()  # interactive console argv when it differs from console_cmd
     privileged: bool = False  # only where the vendor docs require it (rootless: bounded by the user namespace)
     ro_binds: tuple[str, ...] = ()  # host paths bind-mounted read-only at the same path
+    command: tuple[str, ...] = ()  # container start command, when the image's own CMD is not enough
+    env: dict[str, str] = field(default_factory=dict)
+    user: str | None = None  # "uid:gid" the container runs as
 
     @property
     def requires_ack(self) -> bool:
@@ -112,6 +115,35 @@ KINDS: dict[str, KindSpec] = {
         privileged=True,
         ro_binds=("/lib/modules",),
         boot_timeout_s=120.0,
+    ),
+    # Nokia SR Linux (NOT SR OS): bring-your-own-image only. No image tag here: the user
+    # registers a local image and acknowledges its EULA (app.services.byoi), and the adaptor
+    # runs that image ID, never pulling. The run recipe is containerlab's SR Linux node
+    # (nodes/srl/srl.go): privileged, root, SRLINUX=1, six sysctls, the sr_linux start command
+    # (the `touch /.dockerenv` is its fix for non-Docker runtimes), no extra devices. Its host
+    # floor is SSSE3, 2 vCPU and 2 GB available memory, hence mem_limit_mb; boot_timeout_s is
+    # its readiness budget. sr_cli is the CLI. Nothing here has run under rootless podman:
+    # see packaging/nos/srl/README.md.
+    "srl": KindSpec(
+        image="",
+        license_class="eula",
+        bundlable=False,
+        mem_limit_mb=2048,
+        console_cmd=("sr_cli",),
+        push_strategy="srl-sr_cli",
+        privileged=True,
+        user="0:0",
+        env={"SRLINUX": "1"},
+        command=("sudo", "-E", "bash", "-c", "touch /.dockerenv && /opt/srlinux/bin/sr_linux"),
+        sysctls={
+            "net.ipv4.ip_forward": "0",
+            "net.ipv6.conf.all.disable_ipv6": "0",
+            "net.ipv6.conf.all.accept_dad": "0",
+            "net.ipv6.conf.default.accept_dad": "0",
+            "net.ipv6.conf.all.autoconf": "0",
+            "net.ipv6.conf.default.autoconf": "0",
+        },
+        boot_timeout_s=300.0,
     ),
 }
 
