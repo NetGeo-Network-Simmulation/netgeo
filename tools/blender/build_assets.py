@@ -1652,6 +1652,46 @@ def build_pack_batch5_assets():
     _batch5_finish('sangfor-nsf7500', 'brands/sangfor/athena-nsf-7500a-i.glb', -0.90, 0.96)
 
 
+def _batch6_blade(prefix, name, f0, x, width, height=0.076):
+    """Blank slot faceplate, 0.2 mm proud of the front panel; sockets sit 0.4 mm
+    further out, so no cue shares a plane with the shell or another part."""
+    painted_box(f'{prefix}-{name}', (width, 0.0006, height), (x, f0 + 0.0011, 0),
+                f'{prefix}-blade', (0.20, 0.22, 0.23), 0.30)
+
+
+def build_pack_batch6_assets():
+    """ZTE ZXA10 C620, 2U: 88.1 x 482.6 x 283.5 mm H x W x D (zte.com.cn, V).
+
+    V: 2 service slots x 16 PON ports and 4 x 10GE/GE uplink per switch/control
+    card. UNVERIFIED, so generic: slot order and positions, card widths, socket
+    pitch, colours. No logo, photo, CAD or texture; no booleans.
+    """
+    w, d, h = 0.4826, 0.2835, 0.0881
+    _, _, _, f0, r0 = _refresh4_shell('zte-c620', (w, d, h), (0.07, 0.08, 0.09), ears=False)
+    for name, x, width in (('svc-1', -0.180, 0.112), ('svc-2', -0.064, 0.112),
+                           ('psu-1', 0.040, 0.046), ('psu-2', 0.090, 0.046),
+                           ('ctrl-1', 0.1605, 0.050), ('ctrl-2', 0.2145, 0.050)):
+        _batch6_blade('zte-c620', name, f0, x, width)
+    for card, x0 in enumerate((-0.180, -0.064)):
+        for index in range(16):
+            col, row = index % 8, index // 8
+            switch_socket('zte-c620', f'zte-c620-pon-{card}-{index}', f0, 1,
+                          x0 + (col - 3.5) * 0.0125, 0.012 - row * 0.024, 0.0095, 0.0085, False)
+    for x in (0.040, 0.090):
+        painted_box(f'zte-c620-psu-handle-{x}', (0.030, 0.0006, 0.006), (x, f0 + 0.0003, 0),
+                    'zte-c620-handle', (0.10, 0.11, 0.12), 0.25)
+    for card, x0 in enumerate((0.1605, 0.2145)):
+        for index in range(4):
+            col, row = index % 2, index // 2
+            switch_socket('zte-c620', f'zte-c620-up-{card}-{index}', f0, 1,
+                          x0 + (col - 0.5) * 0.0230, 0.012 - row * 0.024, 0.0134, 0.0085, False)
+    _refresh_rear_psus('zte-c620', r0, 2, -0.100, 0.130, 0.036)
+    compact_scene_by_material('zte-c620')
+    export_visual_glb('brands/zte/zxa10-c620.glb')
+    if '--preview-pack-batch6' in sys.argv:
+        render_device_preview('pack-batch6-zte-c620.png', -0.62, 0.62)
+
+
 def build_refresh_server(name, filename, dimensions, source, accent, preview_scale=0.55):
     """Build a 24-bay 2U successor without vendor artwork or unsourced detail.
 
@@ -2257,6 +2297,10 @@ if __name__ == '__main__':
         build_pack_batch5_assets()
         print('done')
         raise SystemExit(0)
+    if '--only-pack-batch6' in sys.argv:
+        build_pack_batch6_assets()
+        print('done')
+        raise SystemExit(0)
     build_rj45()
     build_lc()
     build_sfp_lc()
@@ -2287,6 +2331,7 @@ if __name__ == '__main__':
     build_sku_refresh_assets()
     build_sku_refresh4_assets()
     build_pack_batch5_assets()
+    build_pack_batch6_assets()
     build_sku_refresh2_assets()
     build_sku_refresh3_assets()
     build_ruijie_rg_nbr6215_e()

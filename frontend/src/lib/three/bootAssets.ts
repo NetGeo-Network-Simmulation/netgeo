@@ -60,6 +60,7 @@ export type ChassisFamily =
   | 'chassis-tarana-g2-base-node'
   | 'chassis-mimosa-b6x-backhaul'
   | 'chassis-sangfor-athena-nsf-7500a-i'
+  | 'chassis-zte-zxa10-c620'
   | 'chassis-inspur-nf5280g7'
   | 'chassis-qct-d55q-2u'
   | 'chassis-wiwynn-sv328r'
@@ -133,7 +134,7 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-netapp-aff-a90', 'chassis-ibm-flashsystem-5600',
   'chassis-ceragon-ip-50gp', 'chassis-radwin-jet-duo-5ghz',
   'chassis-tarana-g2-base-node', 'chassis-mimosa-b6x-backhaul',
-  'chassis-sangfor-athena-nsf-7500a-i',
+  'chassis-sangfor-athena-nsf-7500a-i', 'chassis-zte-zxa10-c620',
   'chassis-inspur-nf5280g7', 'chassis-qct-d55q-2u', 'chassis-wiwynn-sv328r',
   'chassis-paloalto-pa3410', 'chassis-paloalto-pa5550', 'chassis-fortinet-fg120g',
   'chassis-draytek-vigor3912',
@@ -195,6 +196,7 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'tarana-g2-base-node': 'chassis-tarana-g2-base-node',
   'mimosa-b6x-backhaul': 'chassis-mimosa-b6x-backhaul',
   'sangfor-athena-nsf-7500a-i': 'chassis-sangfor-athena-nsf-7500a-i',
+  'zte-zxa10-c620': 'chassis-zte-zxa10-c620',
   'inspur-nf5280g7': 'chassis-inspur-nf5280g7',
   'qct-quantagrid-d55q-2u': 'chassis-qct-d55q-2u',
   'wiwynn-sv328r': 'chassis-wiwynn-sv328r',

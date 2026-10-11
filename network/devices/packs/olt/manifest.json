@@ -7,9 +7,26 @@
   "assets": {
     "chassis-huawei-ma5800-x2": {
       "body": "/3d/brands/huawei/ma5800-x2.glb"
+    },
+    "chassis-zte-zxa10-c620": {
+      "body": "/3d/brands/zte/zxa10-c620.glb"
     }
   },
   "provenance": [
+    {
+      "source": "NetGeo Blender-built ZTE ZXA10 C620 chassis",
+      "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. Slot order and faceplate offsets are UNVERIFIED generic cues."
+    },
+    {
+      "scope": "zte-zxa10-c620",
+      "source": "https://www.zte.com.cn/global/product_index/optical_access_en/pon-olt/zxa10/zxa10-c620.html",
+      "note": "V for 88.1 x 482.6 x 283.5 mm, weight and input voltage/current; PON ports (2 x 16) and 4 x 10GE/GE uplink per card are V on https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html; the 2-card count is V(2nd); power in watts is UNVERIFIED. Replaces the end-of-sale C320 per https://support.zte.com.cn/support/news/NewsDetail.aspx?newsId=1023324."
+    },
+    {
+      "scope": "nokia-lightspan-fx-olt",
+      "source": "https://www.nokia.com/broadband-access/gigabit-fiber/lightspan-fx-fiber-olt/",
+      "note": "V for the current Lightspan FX name (ex-7360 ISAM FX) and the FX-4/FX-8/FX-16 shelves; pack values are the FX-16 shelf from https://onestore.nokia.com/asset/f/194448/."
+    },
     {
       "scope": "huawei-ma5800-x2",
       "source": "https://e.huawei.com/en/products/optical-access/ma5800",
@@ -17,7 +34,7 @@
     }
   ],
   "licenses": [
-    { "name": "Apache-2.0", "scope": "NetGeo-authored MA5800-X2 chassis GLB" }
+    { "name": "Apache-2.0", "scope": "NetGeo-authored MA5800-X2 and ZTE ZXA10 C620 chassis GLBs" }
   ],
   "rights_note": "Product names and trademarks of Adtran, BDCOM, C-DATA, Calix, DZS, Huawei, Iskratel, Nokia, Raisecom, VSOL, ZTE and SmartAX are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
   "enabled_by_default": true,

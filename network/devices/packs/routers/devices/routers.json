@@ -83,15 +83,20 @@
         "power_max_w": {
           "status": "UNVERIFIED",
           "source": "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/data_sheet_c78-501767.html",
-          "note": "pack value 3000 W is not confirmed: system power is not published by vendor; 3000 W equals one v2 3 kW AC power module output, not a system consumption figure."
+          "note": "pack value 3000 W is not confirmed: system power is not published by vendor; 3000 W equals one V2 3 kW AC power module output (ASR-9006-AC-V2), not a system consumption figure."
+        },
+        "power_bundle": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/eos-eol-notice-c51-731882.html",
+          "note": "Cisco EoL/EoS notice for ASR 9000 Version 1 Power Bundles (announced 2014-05-15, end of sale 2014-11-13, last date of support 2019-11-30): ASR-9006-AC and ASR-9006-DC are replaced by ASR-9006-AC-V2 and ASR-9006-DC-V2, and the notice states the ASR 9006 and 9010 chassis continue their regular support. Chassis kept; the pack names the V2 PIDs. No end-of-sale notice for the chassis was found."
         },
         "psu": {
           "status": "V",
           "source": "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/data_sheet_c78-501767.html",
-          "note": "One power tray with up to 4 hot-swap modules (v2: 3 kW AC or 2.1 kW DC; v1 up to 3 modules); AC 200-240 V, DC -40 to -72 V."
+          "note": "One power tray with up to 4 hot-swap modules (V2 bundles ASR-9006-AC-V2 / ASR-9006-DC-V2: 3 kW AC or 2.1 kW DC; the V1 bundles up to 3 modules are end of sale); AC 200-240 V, DC -40 to -72 V."
         }
       },
-      "datasheet_note": "ASR 9000 family P/PE core; figure mewakili kelas, verifikasi line-card."
+      "datasheet_note": "ASR 9000 family P/PE core; figure mewakili kelas, verifikasi line-card. Chassis is current; power bundles are the V2 PIDs ASR-9006-AC-V2 / ASR-9006-DC-V2 (the V1 bundles are end of sale)."
     },
     {
       "id": "juniper-mx204-edge",

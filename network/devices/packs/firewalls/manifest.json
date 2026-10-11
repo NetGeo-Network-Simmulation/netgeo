@@ -17,6 +17,7 @@
     "chassis-sangfor-athena-nsf-7500a-i": {"body": "/3d/brands/sangfor/athena-nsf-7500a-i.glb"}
   },
   "provenance": [
+    {"scope": "barracuda-cloudgen-f400c", "source": "https://assets.barracuda.com/assets/docs/dms/OV_CloudGen-Firewall_US.pdf", "note": "V for the F400C standard model name, 1U 440 x 440 x 44 mm, port inventory, single internal supply and 192 W maximum (Product Overview v6.3, hardware facts p.33); typical power is UNVERIFIED."},
     {"source": "NetGeo Blender-built SonicWall NSa 2800, WatchGuard Firebox M395 and Stormshield SN2200 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
     {"scope": "sonicwall-nsa-2800", "source": "https://assets.contentstack.io/v3/assets/blt281ecbfc2563bf9b/bltad109943c00ece45/689f9574de3cf478102b4750/FY26_Q3_Gen_8_NSa_Datasheet_Update_0729_-1_-_0815.pdf", "note": "V for dimensions, ports, maximum power and optional redundant adapter; exact offsets and colours are UNVERIFIED."},
     {"scope": "watchguard-firebox-m395", "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html", "note": "V for dimensions, ports and supply arrangement; exact offsets and colours are UNVERIFIED."},

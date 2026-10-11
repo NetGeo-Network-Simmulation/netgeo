@@ -390,6 +390,24 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#D9272E', chassis: '#25282A', label: 'Sangfor', badge: 'stripe' },
   },
 
+  // Batch 6: ZTE C620 replaces the end-of-sale C320 (ZTE notice names it the substitute).
+  {
+    slug: 'zte-zxa10-c620', manufacturer: 'ZTE', model: 'ZXA10 C620', uHeight: 2,
+    // V: zte.com.cn lists 88.1 x 482.6 x 283.5 mm H x W x D.
+    chassisMm: { widthMm: 482.6, depthMm: 283.5 },
+    front: {
+      // V: 2 service slots x 16 PON ports, 4 x 10GE/GE uplink per switch/control
+      // card (2 cards, V(2nd)); slot order and positions are UNVERIFIED.
+      portZones: [
+        { ports: [{ type: 'pon', count: 32 }], rows: 2, align: 'left', widthFraction: 0.47 },
+        { ports: [{ type: 'sfp+', count: 8, label: 'UPLINK' }], rows: 2, align: 'right', widthFraction: 0.22 },
+      ],
+      leds: [{ label: 'PWR', color: 'green', position: 'left' }],
+    },
+    rear: { blocks: [{ type: 'psu-slot', count: 2 }] },
+    brand: { accent: '#0072CE', chassis: '#2A2D30', label: 'ZTE', badge: 'stripe' },
+  },
+
   // Moxa MDS-G4028-L3-4XGS-T — optional rack kit; 115 mm chassis requires 3U clearance.
   {
     slug: 'moxa-mds-g4028-l3-4xgs',
@@ -1144,35 +1162,33 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#CC0000', chassis: '#8B0000', label: 'WatchGuard', badge: 'stripe' },
   },
 
-  // ── Barracuda CloudGen Firewall F400 ───────────────────────────────────
+  // ── Barracuda CloudGen Firewall F400C (standard model) ─────────────────
   {
-    slug: 'barracuda-cloudgen-f400',
+    slug: 'barracuda-cloudgen-f400c',
     manufacturer: 'Barracuda Networks',
-    model: 'CloudGen Firewall F400',
+    model: 'CloudGen Firewall F400C',
     nos: undefined,
     uHeight: 1,
-    // §8.1 chassisMm HILANGKAN — dua sumber sekunder kontradiktif (SHI Gov
-    // "17.3x17.3x1.7in" ~439x439x43mm vs snippet lain "42.6x39.6x4.4cm"
-    // 426x396x44mm, selisih terlalu besar untuk rounding); datasheet resmi
-    // assets.barracuda.com tak memuat dimensi fisik. 3D builder pakai
-    // fallback generic body size, bukan angka tebakan.
+    // V: Product Overview v6.3 (hardware facts, p.33) "440 x 440 x 44 mm"
+    // (W x D x H); the generic 3D body is sized from it, no Blender asset.
+    chassisMm: { widthMm: 440, depthMm: 440 },
     front: {
+      // V: 8x 1GbE copper, 4x 1GbE SFP, 2x 10GbE SFP+ (panel 1-8, 9-12, A1-A2).
+      // USB 3.0 x2 and the RJ45 console are service sockets, not network ports.
       portZones: [
-        {
-          ports: [{ type: 'rj45', count: 8, label: 'LAN/WAN' }],
-          rows: 1,
-          align: 'fill',
-        },
+        { ports: [{ type: 'rj45', count: 8, label: 'LAN/WAN' }], rows: 1, align: 'fill' },
+        { ports: [{ type: 'sfp', count: 4 }], rows: 1, align: 'right', widthFraction: 0.20 },
+        { ports: [{ type: 'sfp+', count: 2 }], rows: 1, align: 'right', widthFraction: 0.10 },
       ],
-      // UNVERIFIED: tak ada tabel LED di datasheet performa yang terbaca —
-      // pola minimal seperti entri UNVERIFIED lain.
+      // UNVERIFIED: the overview publishes no LED table.
       leds: [
         { label: 'PWR', color: 'green', position: 'left' },
         { label: 'STATUS', color: 'green', position: 'left' },
       ],
     },
     rear: {
-      // Power watt UNVERIFIED, PSU single internal — V untuk single/internal.
+      // V: standard model has one internal 100-240 V AC supply (the F20 variant
+      // has dual hot-swap supplies and is not stored).
       blocks: [
         { type: 'iec-inlet', count: 1 },
       ],

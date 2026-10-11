@@ -624,8 +624,8 @@
       "datasheet_note": "Firebox M395 current platform; all stored physical, port and power-supply fields come from WatchGuard's current hardware guide."
     },
     {
-      "id": "barracuda-cloudgen-f400",
-      "display_name": "Barracuda CloudGen Firewall F400",
+      "id": "barracuda-cloudgen-f400c",
+      "display_name": "Barracuda CloudGen Firewall F400C",
       "vendor": "Barracuda Networks",
       "vendor_options": [
         "Barracuda Networks"
@@ -656,47 +656,94 @@
           "pattern": "eth{n}",
           "count": 8,
           "type": "eth",
-          "speed_mbps": 1000
+          "speed_mbps": 1000,
+          "role": "data"
+        },
+        {
+          "pattern": "sfp{n}",
+          "count": 4,
+          "type": "sfp",
+          "speed_mbps": 1000,
+          "role": "data"
+        },
+        {
+          "pattern": "sfpplus{n}",
+          "count": 2,
+          "type": "sfp+",
+          "speed_mbps": 10000,
+          "role": "data"
+        },
+        {
+          "pattern": "usb{n}",
+          "count": 2,
+          "type": "usb",
+          "speed_mbps": null,
+          "role": "service"
+        },
+        {
+          "pattern": "console0",
+          "count": 1,
+          "type": "console",
+          "speed_mbps": null,
+          "role": "console"
         }
       ],
       "power": {
         "typical_w": null,
-        "max_w": null,
-        "psu": "single",
+        "max_w": 192,
+        "max_current_a": {
+          "ac_120v": 14,
+          "ac_230v": 7
+        },
+        "psu": "single internal, AC 100-240 V 50-60 Hz",
         "feed": "AC"
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U rack mount, 440 x 440 x 44 mm",
+        "width_mm": 440,
+        "depth_mm": 440,
+        "height_mm": 44,
+        "weight_g": 8400
       },
       "field_provenance": {
+        "model_name": {
+          "status": "V",
+          "source": "https://assets.barracuda.com/assets/docs/dms/OV_CloudGen-Firewall_US.pdf",
+          "note": "renamed 2026-10-11 from F400 to F400C: Product Overview v6.3 (Copyright 2026) lists 'F400C standard model' and 'F400C.F20' and no model without the C; the previous pack used the older 'NextGen Firewall F' datasheet."
+        },
         "ru": {
           "status": "V",
-          "source": "https://assets.barracuda.com/assets/docs/dms/Barracuda_NextGen_Firewall_F_DS_US.pdf",
-          "note": "Datasheet form factor: 1U rackmount. chassisMm is UNVERIFIED (conflicting secondary figures) and not stored."
+          "source": "https://assets.barracuda.com/assets/docs/dms/OV_CloudGen-Firewall_US.pdf",
+          "note": "Hardware facts, F400C standard model (p.33): form factor '1U rack mount'."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://assets.barracuda.com/assets/docs/dms/OV_CloudGen-Firewall_US.pdf",
+          "note": "Hardware facts p.33: appliance 440 x 440 x 44 mm (W x D x H), 17.3 x 17.3 x 1.7 in; appliance weight 8.4 kg."
         },
         "port_inventory": {
           "status": "V",
-          "source": "https://assets.barracuda.com/assets/docs/dms/Barracuda_NextGen_Firewall_F_DS_US.pdf",
-          "note": "8 x 1GbE copper on the F400 STD; the F20 variant adds 4 SFP and is not stored."
+          "source": "https://assets.barracuda.com/assets/docs/dms/OV_CloudGen-Firewall_US.pdf",
+          "note": "Hardware facts p.33, read with pdftotext -raw (labels and values stay paired; -layout mixes the columns): copper 1 GbE 8x, SFP 1 GbE 4x, SFP+ 10 GbE 2x, USB 3.0 2x, serial/console 1x RJ45; the panel diagram labels ports 1-8, 9-12 and A1-A2 (8+4+2). The F20 variant has the same interface counts (p.34) and is not stored."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
-          "source": "https://assets.barracuda.com/assets/docs/dms/Barracuda_NextGen_Firewall_F_DS_US.pdf",
-          "note": "Research lists watt figures as UNVERIFIED; pack leaves it null."
+          "source": "https://assets.barracuda.com/assets/docs/dms/OV_CloudGen-Firewall_US.pdf",
+          "note": "The overview publishes maximum power draw only; pack leaves typical null."
         },
         "power_max_w": {
-          "status": "UNVERIFIED",
-          "source": "https://assets.barracuda.com/assets/docs/dms/Barracuda_NextGen_Firewall_F_DS_US.pdf",
-          "note": "Research lists watt figures as UNVERIFIED; pack leaves it null."
+          "status": "V",
+          "source": "https://assets.barracuda.com/assets/docs/dms/OV_CloudGen-Firewall_US.pdf",
+          "note": "Hardware facts p.33: standard model maximum power draw 192 W (14 A at 120 V, 7 A at 230 V); the F20 variant is 208 W (p.34)."
         },
         "psu": {
-          "status": "UNVERIFIED",
-          "source": "https://assets.barracuda.com/assets/docs/dms/Barracuda_NextGen_Firewall_F_DS_US.pdf",
-          "note": "Research states a single internal PSU without a per-field evidence status and with the wattage UNVERIFIED, so no V is claimed."
+          "status": "V",
+          "source": "https://assets.barracuda.com/assets/docs/dms/OV_CloudGen-Firewall_US.pdf",
+          "note": "Hardware facts p.33: standard model single internal AC supply, 100-240 V, 50-60 Hz, auto sense; the F20 variant has dual hot-swap supplies (p.34) and is not stored."
         }
       },
-      "datasheet_note": "F400 STD: FW 7.1Gbps, VPN 2.3Gbps, NGFW 2.2Gbps (assets.barracuda.com datasheet, V)."
+      "datasheet_note": "F400C standard model (firmware 10.5.x): firewall 17.1 Gbps, SD-WAN AES-128 4.7 Gbps, IPS 5.5 Gbps, NGFW 4.8 Gbps, threat protection 4.2 Gbps, 600,000 concurrent sessions (Product Overview v6.3 hardware facts, V)."
     },
     {
       "id": "hillstone-sg-6000-a2600-in",
