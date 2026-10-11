@@ -2176,7 +2176,7 @@
       "emulation": {"available": false, "image": null, "ram_mb": null},
       "ports": [
         {"pattern": "Twenty-FiveGigE1/0/{n}", "count": 48, "type": "sfp28", "speed_mbps": 25000, "role": "aggregation"},
-        {"pattern": "HundredGigE1/0/{n}", "count": 8, "type": "qsfp28", "speed_mbps": 100000, "role": "uplink"},
+        {"pattern": "HundredGigE1/0/{n}", "count": 8, "type": "qsfp", "speed_mbps": 100000, "role": "uplink"},
         {"pattern": "M-GigabitEthernet0/0/0", "count": 1, "type": "eth", "speed_mbps": 1000, "role": "mgmt"}
       ],
       "power": {"typical_w": null, "max_w": 227, "psu": "two hot-swappable slots; power modules ordered separately", "feed": "AC/HVDC or -48VDC, module-dependent"},

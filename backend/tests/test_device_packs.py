@@ -32,13 +32,13 @@ def _isolate_user_pack_state(monkeypatch, tmp_path):
 _REAL_PACKS = {
     "olt": 12,
     "routers": 16,
-    "switches": 20,
+    "switches": 22,
     "firewalls": 12,
     "onu": 11,
     "wireless-ap": 11,
     "optical-transport": 7,
     "cell-site": 11,
-    "servers": 11,
+    "servers": 13,
     "passive": 6,
 }
 
@@ -225,6 +225,7 @@ def test_end_of_sale_skus_stay_out_of_every_pack():
         "cisco-isr4331-access", "arista-7050sx3-leaf", "arista-7060cx-spine", "watchguard-firebox-m370",
         "sonicwall-nsa-2700", "stormshield-sn2100", "netberg-aurora-610", "ruckus-icx7150-48p", "mikrotik-ltap-fwa",
         "inspur-nf5280m5", "qct-quantagrid-d52bq-2u", "wiwynn-sv300g3",
+        "supermicro-sys-111c-nr", "gigabyte-r263-s30-aah2",
     }
     assert gone.isdisjoint(_all_pack_devices())
 
@@ -272,6 +273,67 @@ def test_batch3_successor_values_match_their_provenance():
     assert status("mikrotik-ltap-lte7-fwa", "power_typical_w") == "UNVERIFIED"
     assert status("mikrotik-ltap-lte7-fwa", "power_max_w") == "V"
     assert devices["ruckus-icx8200-48p"]["power"]["poe_budget_w"] == 370
+
+
+def test_batch4_successor_and_new_skus_match_their_provenance():
+    devices = _all_pack_devices()
+
+    def ports(device_id):
+        return [(p["pattern"], p["count"], p["type"], p["speed_mbps"])
+                for p in devices[device_id]["ports"] if "speed_mbps" in p]
+
+    def aux(device_id):  # speedless connectors (usb, mini-dp)
+        return [(p["pattern"], p["count"], p["type"]) for p in devices[device_id]["ports"] if "speed_mbps" not in p]
+
+    def status(device_id, field):
+        return devices[device_id]["field_provenance"][field]["status"]
+
+    expected = {  # id: (ru, typical_w, max_w, psu, ports with speed, speedless ports)
+        "supermicro-sys-112c-tn": (1, None, None, "2x1000W redundant 1+1 Titanium",
+                                   [("bmc0", 1, "eth", 1000)], [("usb{n}", 3, "usb"), ("mdp0", 1, "mini-dp")]),
+        "gigabyte-r264-s30-aav1": (2, None, None, "2x1600W redundant 1+1 Titanium",
+                                   [("lan0", 1, "eth", 1000), ("mlan0", 1, "eth", 1000)],
+                                   [("usb{n}", 4, "usb"), ("mdp0", 1, "mini-dp")]),
+        "moxa-mds-g4028-l3-4xgs": (3, None, 57.5, None,
+                                   [("ge{n}", 24, "eth", 1000), ("xge{n}", 4, "sfp+", 10000)], []),
+        "h3c-s6530x-48y8c": (1, None, 227, None,
+                             [("Twenty-FiveGigE1/0/{n}", 48, "sfp28", 25000),
+                              ("HundredGigE1/0/{n}", 8, "qsfp", 100000),
+                              ("M-GigabitEthernet0/0/0", 1, "eth", 1000)], []),
+        "netapp-aff-a90": (4, 2434, 3209, None,
+                           [("mgmt-{a|b}", 2, "eth", 1000), ("cluster-ha-{n}", 4, "eth", 100000)], []),
+        "ibm-flashsystem-5600": (1, 661, None, "2x1500W redundant", [("iscsi{n}", 4, "eth", 25000)], []),
+    }
+    for device_id, (ru, typical, max_w, psu, port_list, aux_list) in expected.items():
+        device = devices[device_id]
+        assert device["physical"]["ru"] == ru, device_id
+        assert (device["power"]["typical_w"], device["power"]["max_w"]) == (typical, max_w), device_id
+        if psu:
+            assert device["power"]["psu"] == psu, device_id
+        assert ports(device_id) == port_list, device_id
+        assert aux(device_id) == aux_list, device_id
+        assert status(device_id, "power") == "V", device_id
+    # rack height: V via the "rack_units" field where the vendor states it, else via the V dimensions
+    for device_id in ("supermicro-sys-112c-tn", "gigabyte-r264-s30-aav1"):
+        assert status(device_id, "rack_units") == "V", device_id
+    for device_id in ("h3c-s6530x-48y8c", "netapp-aff-a90", "ibm-flashsystem-5600"):
+        assert status(device_id, "dimensions") == "V", device_id
+    # Moxa states no RU: 3U is an inference and must stay marked as such
+    assert status("moxa-mds-g4028-l3-4xgs", "rack_units") == "UNVERIFIED"
+    assert status("moxa-mds-g4028-l3-4xgs", "module_mix") == "UNVERIFIED"
+    assert status("moxa-mds-g4028-l3-4xgs", "port_inventory") == "V"
+    # IBM port population is configurable, so the 4x25GbE pack figure is a marked representative
+    assert status("ibm-flashsystem-5600", "port_inventory") == "UNVERIFIED"
+    assert status("h3c-s6530x-48y8c", "port_inventory") == "V"
+    assert status("h3c-s6530x-48y8c", "interface_names") == "UNVERIFIED"
+    for device_id in ("supermicro-sys-112c-tn", "gigabyte-r264-s30-aav1"):
+        assert status(device_id, "port_inventory") == "V", device_id
+        assert status(device_id, "exact_offsets") == "UNVERIFIED", device_id
+        assert status(device_id, "brand_art") == "UNVERIFIED", device_id
+    assert status("supermicro-sys-112c-tn", "leds") == "UNVERIFIED"
+    assert status("gigabyte-r264-s30-aav1", "leds") == "V"
+    for device_id in ("moxa-mds-g4028-l3-4xgs", "h3c-s6530x-48y8c", "netapp-aff-a90", "ibm-flashsystem-5600"):
+        assert status(device_id, "panel_offsets") == "UNVERIFIED", device_id
 
 
 def test_pack_values_corrected_to_primary_sources_2026_10_10():
