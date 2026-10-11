@@ -75,7 +75,7 @@ interface {{ ifc.name }}
   ip router isis 1
   isis metric {{ ifc.metric | default(10) }}
 {% if (ifc.circuit_type | default('broadcast')) == 'p2p' %}
-  isis network point-to-point
+  medium p2p
 {% endif %}
 !
 {% endfor %}
