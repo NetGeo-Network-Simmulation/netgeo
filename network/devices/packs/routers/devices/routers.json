@@ -927,7 +927,7 @@
       "power": {
         "typical_w": null,
         "max_w": 35,
-        "psu": "internal fixed AC, non-redundant (HA via unit kedua)",
+        "psu": "internal AC (redundancy unpublished; HA via unit kedua)",
         "feed": "AC 100-240V 50/60Hz"
       },
       "physical": {
@@ -956,9 +956,9 @@
           "note": "V: maximum power consumption is 35 W."
         },
         "psu": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://www.draytek.com/products/vigor3912/",
-          "note": "V: AC 100-240 V input at 0.5-0.7 A. Redundancy is not published; the pack conservatively models one fixed internal AC supply."
+          "note": "V: AC 100-240 V input at 0.5-0.7 A. PSU construction and redundancy are not published, so the pack models only the single visible AC inlet."
         }
       },
       "datasheet_note": "V — DrayTek Vigor3912 product page and panel diagram. Current 10G enterprise gateway and direct successor refresh for the EoS Vigor3910; DrayOS is closed firmware, not white-box."
