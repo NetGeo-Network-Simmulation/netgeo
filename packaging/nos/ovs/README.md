@@ -16,7 +16,7 @@ NetGeo uses this image only when it already exists locally. Without it, a lab co
 
 ## Capabilities
 
-`NET_ADMIN` + `NET_RAW` only (the kind registry in `backend/engine/emulation/kinds.py`): the netdev datapath reads and writes ports over `AF_PACKET`. No `SYS_ADMIN`, no `--privileged`, no `/dev/net/tun`. Without a tun device, `br0`'s own local port cannot be created, so the switch has no management IP of its own; forwarding between the wired ports does not need it.
+`NET_ADMIN` + `NET_RAW` only (the kind registry in `backend/engine/emulation/kinds.py`): the netdev datapath reads and writes ports over `AF_PACKET`. No `SYS_ADMIN`, no `--privileged`. The kind also hands the container the host's `/dev/net/tun` (`devices`): `br0`'s own internal port is a tap, and without the device `ovs-vswitchd` fails to create the bridge at all (`failed to create bridge br0`), so no port forwards. The switch still has no management IP of its own.
 
 ## Licence and publication
 
