@@ -2,7 +2,7 @@
 
 A kind not listed here does not exist as far as NetGeo is concerned — that is
 the license guard, not a runtime blocklist (see test_kinds.py). EULA-gated
-images (vJunos, SR Linux, cEOS-lab, cRPD, RouterOS CHR, VyOS rolling) get
+images (vJunos, SR Linux, cEOS-lab, cRPD, RouterOS CHR) get
 added later with ``bundlable=False``: NetGeo validates they're already present
 locally but never pulls them itself.
 """
@@ -15,6 +15,10 @@ BIRD_SOCKET = "/run/bird.ctl"  # explicit in the entrypoint, so birdc never gues
 
 # Built locally from packaging/nos/frr-capture/Containerfile. Never pulled by NetGeo.
 FRR_CAPTURE_IMAGE = "localhost/netgeo/frr-capture:10.7.0"
+
+# Op-mode one-shot for VyOS: `run "$@"` keeps the user's words as arguments, never shell text.
+# UNVERIFIED on a live VyOS: script-template/`run` per docs.vyos.io/en/1.5/automation/command-scripting.html.
+VYOS_OPMODE = ("vbash", "-c", 'source /opt/vyatta/etc/functions/script-template; run "$@"', "netgeo")
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +47,9 @@ class KindSpec:
     sysctls: dict[str, str] = field(default_factory=dict)
     boot_timeout_s: float = 10.0  # how long to wait for the NOS to become ready
     capture_image: str | None = None  # opt-in local image carrying tcpdump
+    pty_cmd: tuple[str, ...] = ()  # interactive console argv when it differs from console_cmd
+    privileged: bool = False  # only where the vendor docs require it (rootless: bounded by the user namespace)
+    ro_binds: tuple[str, ...] = ()  # host paths bind-mounted read-only at the same path
 
     @property
     def requires_ack(self) -> bool:
@@ -88,6 +95,23 @@ KINDS: dict[str, KindSpec] = {
         console_cmd=("birdc", "-s", BIRD_SOCKET),
         push_strategy="bird-birdc",
         validate_cmd=("bird", "-p", "-c", "{path}"),
+    ),
+    # Built locally from a user-supplied rolling ISO by packaging/nos/vyos/build.sh. Never
+    # pulled, never bundled: binary redistribution rights are UNVERIFIED. The run flags
+    # (privileged + /lib/modules) are the ones docs.vyos.io/en/1.5/installation/virtual/docker.html
+    # runs it with; it boots systemd (/sbin/init), hence the long boot timeout.
+    # UNVERIFIED: mem_limit_mb is a guess; VyOS publishes no container minimum.
+    "vyos": KindSpec(
+        image="localhost/netgeo/vyos:rolling",
+        license_class="free",
+        bundlable=False,
+        mem_limit_mb=512,
+        console_cmd=VYOS_OPMODE,
+        pty_cmd=("su", "-", "vyos"),
+        push_strategy="vyos-vbash",
+        privileged=True,
+        ro_binds=("/lib/modules",),
+        boot_timeout_s=120.0,
     ),
 }
 

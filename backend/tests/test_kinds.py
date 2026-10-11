@@ -26,7 +26,7 @@ def test_no_cisco_kind_registered():
 
 # --- declarative dispatch (slice 2.1) -----------------------------------------
 def test_every_routing_kind_has_a_registered_push_strategy_and_console():
-    assert routing_kinds() == ("frr", "bird")
+    assert routing_kinds() == ("frr", "bird", "vyos")
     for name in routing_kinds():
         assert KINDS[name].push_strategy in PUSH_STRATEGIES, name
         assert KINDS[name].console_cmd, name
@@ -94,7 +94,7 @@ async def test_builtin_kinds_pass_no_devices_or_sysctls_to_create():
             return super().create(image, name, labels)
 
     await adaptor_with(Client()).spawn(Device(name="r1", node_id="r1", nos="frr", mode="emul"))
-    assert "devices" not in created and "sysctls" not in created
+    assert not {"devices", "sysctls", "privileged", "volumes"} & created.keys()
 
 
 async def test_unsupported_config_format_is_rejected_before_any_container_lookup():

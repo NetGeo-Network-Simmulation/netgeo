@@ -50,6 +50,11 @@ logger = logging.getLogger(__name__)
 PUSH_STRATEGIES: dict[str, Callable] = {}
 
 
+# A VyOS config line is run as shell text: plain set/delete words only, no control chars or
+# shell metacharacters (single quotes allowed, balanced; the template quotes values with them).
+_VYOS_LINE = r"(set|delete) [^\x00-\x1f$`;&|<>\\(){}\"!]*"
+
+
 def push_strategy(name: str) -> Callable:
     def register(fn: Callable) -> Callable:
         PUSH_STRATEGIES[name] = fn
@@ -119,7 +124,7 @@ def _parse_busybox_ping(output: str, sent: int) -> dict:
     """Parse Alpine/busybox ``ping -c`` output (the FRR image's shell) into
     the shape ``PingReport.as_dict()`` uses for sim-mode pings."""
     rtts = [round(float(m), 3) for m in re.findall(r"time=([\d.]+)\s*ms", output)]
-    m = re.search(r"(\d+) packets transmitted, (\d+) packets received", output)
+    m = re.search(r"(\d+) packets transmitted, (\d+)(?: packets)? received", output)  # busybox / iputils
     received = int(m.group(2)) if m else len(rtts)
     return {
         "sent": sent,
@@ -265,7 +270,9 @@ class PodmanAdaptor(EmulationAdaptor):
             client.images.pull(spec.image)
 
         name = f"{CONTAINER_PREFIX}{device.node_id}"
-        extra = {k: v for k, v in (("devices", list(spec.devices)), ("sysctls", spec.sysctls)) if v}
+        binds = {p: {"bind": p, "mode": "ro"} for p in spec.ro_binds}
+        extra = {k: v for k, v in (("devices", list(spec.devices)), ("sysctls", spec.sysctls),
+                                   ("privileged", spec.privileged), ("volumes", binds)) if v}
         container = client.containers.create(
             image,
             name=name,
@@ -501,6 +508,57 @@ class PodmanAdaptor(EmulationAdaptor):
         finally:
             self._exec(container, ["rm", "-f", staged, saved])
 
+    @staticmethod
+    def _vyos_script(config: str) -> str:
+        """vbash script that loads ``set``/``delete`` lines. The text runs as shell, so anything
+        but plain config lines is refused up front (no quoting rules to get wrong)."""
+        lines = [ln.strip() for ln in config.splitlines()]
+        lines = [ln for ln in lines if ln and not ln.startswith("#")]
+        for ln in lines:
+            if not re.fullmatch(_VYOS_LINE, ln) or ln.count("'") % 2:
+                raise ValueError("VyOS configuration accepts only plain set/delete lines")
+        if not lines:
+            raise ValueError("VyOS configuration has no set/delete lines")
+        # Failure paths follow docs.vyos.io/en/1.5/cli.html ("exit discard", commit, save).
+        # UNVERIFIED on a live VyOS: that a failed commit/save makes these `||` branches fire.
+        return "\n".join([
+            "#!/bin/vbash",
+            "source /opt/vyatta/etc/functions/script-template",
+            "configure", *lines,
+            "commit || { exit discard; exit 1; }",
+            "save || { exit; exit 1; }",
+            "exit", ""])
+
+    @push_strategy("vyos-vbash")
+    def _push_vyos(self, node_id: str, container, config: str) -> dict:
+        """Wait for systemd to finish booting, then run the vbash script under ``vyattacfg``
+        (the group the VyOS docs use for config scripts): configure, set..., commit, save."""
+        script = self._vyos_script(config)
+        for _ in range(int(KINDS["vyos"].boot_timeout_s / 0.5)):
+            code, state = self._exec(container, ["systemctl", "is-system-running"])
+            if state.strip() in ("running", "degraded"):  # degraded = booted with a failed unit
+                break
+            time.sleep(0.5)
+        else:
+            raise RuntimeError("VyOS did not finish booting")
+        name = f".netgeo-{uuid.uuid4().hex}.sh"
+        staged = f"/tmp/{name}"
+        try:
+            with io.BytesIO() as archive:
+                with tarfile.open(fileobj=archive, mode="w") as tar:
+                    payload = script.encode()
+                    info = tarfile.TarInfo(name)
+                    info.size = len(payload)
+                    info.mode = 0o700
+                    tar.addfile(info, io.BytesIO(payload))
+                if not container.put_archive("/tmp", archive.getvalue()):
+                    raise RuntimeError("VyOS configuration upload failed")
+            if self._exec(container, ["sg", "vyattacfg", "-c", f"/bin/vbash {staged}"])[0]:
+                raise RuntimeError("VyOS rejected configuration")
+            return {"applied": True, "saved": True}
+        finally:
+            self._exec(container, ["rm", "-f", staged])
+
     async def command(self, node_id: str, command: str) -> str:
         return await asyncio.to_thread(self._command, node_id, command)
 
@@ -518,7 +576,8 @@ class PodmanAdaptor(EmulationAdaptor):
         """Interactive ``vtysh`` (``birdc`` for bird) on a real PTY, behind the same lease/ownership checks."""
         def open_() -> PtyExec:
             container = self._owned_container(node_id, kind=routing_kinds())
-            shell = list(KINDS[container.labels["netgeo.kind"]].console_cmd)
+            spec = KINDS[container.labels["netgeo.kind"]]
+            shell = list(spec.pty_cmd or spec.console_cmd)
             return PtyExec.open(container.id, shell, cols, rows, unix_connector(SOCKET_PATH))
 
         return await asyncio.to_thread(open_)
