@@ -1353,6 +1353,94 @@ def build_sku_refresh_assets():
     build_draytek_vigor3912()
 
 
+def _refresh3_rack_chassis(prefix, filename, dimensions, groups, psus=1, preview_scale=0.62):
+    """Minimal primary-spec chassis for refresh batch 3.
+
+    `groups` is (name, count, width, height, pitch, contacts). Port pitch,
+    offsets, colours and generic rack ears remain UNVERIFIED visual cues.
+    The verified envelope and inventory stay exact; no vendor art is used.
+    """
+    w, d, h = dimensions
+    f0, r0 = switch_body(prefix, w, d, h)
+    total = sum(((count + 1) // 2) * pitch + 0.008 for _, count, _, _, pitch, _ in groups)
+    cursor = -min(w * 0.46, total / 2)
+    for name, count, width, height, pitch, contacts in groups:
+        switch_grid(prefix, name, f0, count, cursor, pitch, width, height, contacts=contacts)
+        cursor += ((count + 1) // 2) * pitch + 0.008
+    for index, z in enumerate((0.010, 0, -0.010)):
+        switch_led(prefix, f0, min(w * 0.44, cursor + 0.010), z)
+    if psus == 1:
+        switch_inlet(prefix, r0, -w * 0.36)
+    else:
+        _refresh_rear_psus(prefix, r0, psus, -w * 0.30, min(0.080, w * 0.18))
+    compact_scene_by_material(prefix)
+    export_visual_glb(filename)
+    if '--preview-sku-refresh3' in sys.argv:
+        render_device_preview(f'sku-refresh3-{prefix}.png', -max(0.60, d + 0.22), preview_scale)
+
+
+def build_sku_refresh3_assets():
+    """Nine current successors from primary vendor specifications.
+
+    Cisco's 2026 EoL notice supersedes the assignment lead C8200-1N-4T and
+    names C8235-E-G2 as its migration product, so the latest secure-router
+    successor is modelled here. Exact source URLs live in the pack manifests
+    and the batch-3 research note.
+    """
+    _refresh3_rack_chassis('c8235-e-g2', 'brands/cisco/c8235-e-g2.glb',
+                           (0.4382, 0.3000, 0.0439),
+                           [('mgig', 2, 0.0119, 0.0091, 0.0142, True),
+                            ('sfpplus', 2, 0.0134, 0.0085, 0.0152, False)], psus=1)
+    _refresh3_rack_chassis('arista-48yc8c', 'brands/arista/7050sx3-48yc8c.glb',
+                           (0.440, 0.468, 0.044),
+                           [('sfp28', 48, 0.0122, 0.0085, 0.0132, False),
+                            ('qsfp100', 8, 0.0165, 0.0085, 0.0178, False)], psus=2)
+    _refresh3_rack_chassis('arista-32c', 'brands/arista/7050cx3-32c.glb',
+                           (0.440, 0.4064, 0.044),
+                           [('qsfp100', 32, 0.0165, 0.0090, 0.0178, False),
+                            ('sfpplus', 2, 0.0134, 0.0085, 0.0152, False)], psus=2)
+    _refresh3_rack_chassis('watchguard-m395', 'brands/watchguard/firebox-m395.glb',
+                           (0.310, 0.440, 0.044),
+                           [('2p5ge', 12, 0.0119, 0.0091, 0.0142, True),
+                            ('sfp', 2, 0.0134, 0.0085, 0.0152, False),
+                            ('sfpplus', 2, 0.0134, 0.0085, 0.0152, False)], psus=2)
+    _refresh3_rack_chassis('sonicwall-nsa2800', 'brands/sonicwall/nsa-2800.glb',
+                           (0.430, 0.325, 0.045),
+                           [('ge', 16, 0.0119, 0.0091, 0.0142, True),
+                            ('sfpplus', 3, 0.0134, 0.0085, 0.0152, False)], psus=2)
+    _refresh3_rack_chassis('stormshield-sn2200', 'brands/stormshield/sn2200.glb',
+                           (0.443, 0.610, 0.04445),
+                           [('mgmt', 2, 0.0119, 0.0091, 0.0142, True),
+                            ('module', 8, 0.0134, 0.0085, 0.0152, False)], psus=2, preview_scale=0.70)
+    _refresh3_rack_chassis('netberg-aurora615', 'brands/netberg/aurora-615.glb',
+                           (0.440, 0.470, 0.044),
+                           [('sfp28', 48, 0.0122, 0.0085, 0.0132, False),
+                            ('qsfp28', 8, 0.0165, 0.0085, 0.0178, False)], psus=2)
+    _refresh3_rack_chassis('ruckus-icx8200-48p', 'brands/ruckus/icx8200-48p.glb',
+                           (0.440, 0.370, 0.044),
+                           [('ge-poe', 48, 0.0119, 0.0091, 0.0142, True),
+                            ('sfp28', 4, 0.0134, 0.0085, 0.0152, False)], psus=1)
+
+    clear_scene()
+    w, d, h = 0.170, 0.162, 0.040
+    f0, r0 = -d / 2, d / 2
+    painted_box('ltap-lte7-shell', (w, d - 0.006, h), (0, 0, 0),
+                'ltap-lte7-case', (0.28, 0.29, 0.27), 0.60)
+    painted_box('ltap-lte7-front', (w - 0.010, 0.004, h - 0.006),
+                (0, f0 + 0.002, 0), 'ltap-lte7-panel', (0.10, 0.11, 0.10), 0.35)
+    switch_socket('ltap-lte7', 'ether1', f0, 1, -0.050, 0, 0.0119, 0.0091, True)
+    painted_cylinder('ltap-lte7-dc', 0.004, 0.0012, (-0.020, f0 + 0.0006, 0),
+                     'ltap-lte7-shadow', _SW_SHADOW)
+    for index, x in enumerate((0.015, 0.026, 0.037, 0.048)):
+        switch_led('ltap-lte7', f0, x, 0)
+    painted_box('ltap-lte7-rear', (w - 0.010, 0.004, h - 0.006),
+                (0, r0 - 0.002, 0), 'ltap-lte7-panel', (0.10, 0.11, 0.10), 0.35)
+    compact_scene_by_material('ltap-lte7')
+    export_visual_glb('brands/mikrotik/ltap-lte7-kit.glb')
+    if '--preview-sku-refresh3' in sys.argv:
+        render_device_preview('sku-refresh3-mikrotik-ltap-lte7.png', -0.42, 0.30)
+
+
 def build_supermicro_sys_111c_nr():
     """Supermicro SYS-111C-NR 1U server from the primary user manual.
 
@@ -2111,6 +2199,10 @@ if __name__ == '__main__':
         build_sku_refresh2_assets()
         print('done')
         raise SystemExit(0)
+    if '--only-sku-refresh3' in sys.argv:
+        build_sku_refresh3_assets()
+        print('done')
+        raise SystemExit(0)
     build_rj45()
     build_lc()
     build_sfp_lc()
@@ -2142,6 +2234,7 @@ if __name__ == '__main__':
     build_supermicro_sys_111c_nr()
     build_gigabyte_r263_s30_aah2()
     build_sku_refresh2_assets()
+    build_sku_refresh3_assets()
     build_ruijie_rg_nbr6215_e()
     build_baicells_neutrino430()
     build_passive_assets()

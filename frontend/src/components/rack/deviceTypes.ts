@@ -900,15 +900,14 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#DC271E', chassis: '#0D0D0D', label: 'Sophos', badge: 'stripe' },
   },
 
-  // ── SonicWall NSa 2700 ──────────────────────────────────────────────────
+  // ── SonicWall NSa 2800 ──────────────────────────────────────────────────
   {
-    slug: 'sonicwall-nsa-2700',
+    slug: 'sonicwall-nsa-2800',
     manufacturer: 'SonicWall',
-    model: 'NSa 2700',
+    model: 'NSa 2800',
     nos: undefined,
     uHeight: 1,
-    // §8.1 V(2nd) (SonicWall datasheet via cdn.blueally.com mirror, dibuka &
-    // di-pdftotext sesi ini): "43 x 32.5 x 4.5 (cm)".
+    // V (SonicWall Gen 8 primary datasheet): 430 x 325 x 45 mm, 1U.
     chassisMm: { widthMm: 430, depthMm: 325 },
     front: {
       portZones: [
@@ -948,31 +947,38 @@ export const DEVICE_TYPES: DeviceType[] = [
       ],
     },
     rear: {
-      // V(2nd): PSU rated 60W, redundant PSU is an optional add-on (default
-      // config is single).
+      // V: 90W adapter plus optional redundant adapter.
       blocks: [
-        { type: 'iec-inlet', count: 1 },
+        { type: 'iec-inlet', count: 2 },
       ],
     },
     brand: { accent: '#FF6600', chassis: '#111111', label: 'SonicWall', badge: 'stripe' },
   },
 
-  // ── WatchGuard Firebox M370 ─────────────────────────────────────────────
+  // ── WatchGuard Firebox M395 ─────────────────────────────────────────────
   {
-    slug: 'watchguard-firebox-m370',
+    slug: 'watchguard-firebox-m395',
     manufacturer: 'WatchGuard',
-    model: 'Firebox M370',
+    model: 'Firebox M395',
     nos: undefined,
     uHeight: 1,
-    // §8.1 V(2nd) (Firebox M270 & M370 datasheet via media.bechtle.com
-    // mirror): "17” x 1.75” x 12.08” (431 x 44 x 307 mm)" for M370.
-    chassisMm: { widthMm: 431, depthMm: 307 },
+    // V (current WatchGuard hardware guide): 310 x 440 x 44 mm, 1U.
+    chassisMm: { widthMm: 310, depthMm: 440 },
     front: {
       portZones: [
         {
-          ports: [{ type: 'rj45', count: 8 }],
-          rows: 1,
+          ports: [{ type: 'rj45', count: 12, label: '2.5 GbE' }],
+          rows: 2,
           align: 'fill',
+        },
+        {
+          ports: [
+            { type: 'sfp', count: 2, label: '1G' },
+            { type: 'sfp+', count: 2, label: '10G' },
+          ],
+          rows: 1,
+          align: 'right',
+          widthFraction: 0.18,
         },
         {
           ports: [{ type: 'console-rj45', count: 1, label: 'SRL' }],
@@ -995,13 +1001,10 @@ export const DEVICE_TYPES: DeviceType[] = [
       ],
     },
     rear: {
-      // Catatan implementasi: datasheet menempatkan PSU & fan di FRONT
-      // panel appliance ini (bukan rear seperti device rackmount lain di
-      // NetGeo) — V(2nd) untuk fakta itu, tapi tetap dimodelkan sebagai
-      // iec-inlet di rear.blocks sesuai konvensi skema (derived placement,
-      // bukan klaim vendor bahwa inlet ada di belakang).
+      // V: internal supply plus optional redundant CRPS; rear placement is
+      // represented using the schema's power-block convention.
       blocks: [
-        { type: 'iec-inlet', count: 1 },
+        { type: 'iec-inlet', count: 2 },
       ],
     },
     brand: { accent: '#CC0000', chassis: '#8B0000', label: 'WatchGuard', badge: 'stripe' },
@@ -1096,21 +1099,19 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#0072BC', chassis: '#1C1C1C', label: 'Hillstone', badge: 'stripe' },
   },
 
-  // ── Stormshield SN2100 ──────────────────────────────────────────────────
+  // ── Stormshield SN-L-Series-2200 ────────────────────────────────────────
   {
-    slug: 'stormshield-sn2100',
+    slug: 'stormshield-sn2200',
     manufacturer: 'Stormshield',
-    model: 'SN2100',
+    model: 'SN-L-Series-2200',
     nos: undefined,
     uHeight: 1,
-    // §8.1 V (stormshield.com/products/sn2100 halaman resmi, dibuka
-    // langsung): "44,45x443x610 mm" tinggi x lebar x kedalaman — 1U
-    // full-depth (kedalaman jauh melebihi device rackmount lain di batch).
+    // V (Stormshield current product page): 44.45 x 443 x 610 mm H x W x D.
     chassisMm: { widthMm: 443, depthMm: 610 },
     front: {
       portZones: [
         {
-          ports: [{ type: 'rj45', count: 2, label: 'Fixed 1GbE' }],
+          ports: [{ type: 'rj45', count: 2, label: 'Fixed 2.5GbE' }],
           rows: 1,
           align: 'fill',
         },
@@ -1141,9 +1142,9 @@ export const DEVICE_TYPES: DeviceType[] = [
       ],
     },
     rear: {
-      // V(2nd): 1x power port IEC-60320-C14, single PSU.
+      // V: redundant hot-swappable supplies.
       blocks: [
-        { type: 'iec-inlet', count: 1 },
+        { type: 'iec-inlet', count: 2 },
       ],
     },
     brand: { accent: '#FF6A13', chassis: '#1A1A1A', label: 'Stormshield', badge: 'stripe' },
@@ -3731,19 +3732,13 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#5C2D91', chassis: '#1B1B1D', label: 'Alcatel-Lucent Enterprise', badge: 'stripe' },
   },
 
-  // ── RUCKUS (Belden) ICX 7150-48P ───────────────────────────────────────────
+  // ── RUCKUS ICX 8200-48P ────────────────────────────────────────────────────
   {
-    slug: 'ruckus-icx7150-48p',
+    slug: 'ruckus-icx8200-48p',
     manufacturer: 'RUCKUS',
-    model: 'ICX 7150-48P',
+    model: 'ICX 8200-48P',
     uHeight: 1,
-    // EOL — dicatat eksplisit, tidak disembunyikan: seri ICX 7150
-    // discontinued 15 Januari 2026 per halaman produk resmi
-    // ruckusnetworks.com (V). Dipilih tetap karena data teknis paling
-    // lengkap/terverifikasi di antara kandidat Ruckus lain.
-    //
-    // §8.1 V (Datasheet resmi ruckusnetworks.com, tabel Dimensions):
-    // "440 (W), 370 (D), 43.65 (H)" mm.
+    // V (current RUCKUS datasheet): 440 x 370 x 44 mm, 1U.
     chassisMm: { widthMm: 440, depthMm: 370 },
     front: {
       portZones: [
@@ -3753,13 +3748,7 @@ export const DEVICE_TYPES: DeviceType[] = [
           align: 'fill',
         },
         {
-          ports: [{ type: 'rj45', count: 2, label: 'UPLINK' }],
-          rows: 1,
-          align: 'right',
-          widthFraction: 0.08,
-        },
-        {
-          ports: [{ type: 'sfp+', count: 4 }],
+          ports: [{ type: 'sfp28', count: 4 }],
           rows: 1,
           align: 'right',
           widthFraction: 0.14,
@@ -3795,20 +3784,18 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#8DC63F', chassis: '#1D1D1D', label: 'RUCKUS', badge: 'stripe' },
   },
 
-  // ── Netberg Aurora 610 ─────────────────────────────────────────────────────
+  // ── Netberg Aurora 615 ─────────────────────────────────────────────────────
   {
-    slug: 'netberg-aurora-610',
+    slug: 'netberg-aurora-615',
     manufacturer: 'Netberg',
-    model: 'Aurora 610',
+    model: 'Aurora 615',
     // NOS: Open Network Linux / SONiC (ONIE) — tidak ada di union `Nos`
     // (routers.ts API types), diomit sebagaimana NOS proprietary/white-box
     // lain di batch ini (lihat extreme-slx-9740-40c).
     uHeight: 1,
     isFullDepth: true,
-    // §8.1 V (Manual instalasi resmi netbergtw.com, tabel Specification):
-    // "Dimensions (DxWxH): 482 x 440 x 44 mm" — 482mm di sini adalah DEPTH
-    // (bukan width/lebar rail 19"), width tetap 440mm konsisten pola batch.
-    chassisMm: { widthMm: 440, depthMm: 482 },
+    // V (Netberg current product page): 470 x 440 x 44 mm D x W x H.
+    chassisMm: { widthMm: 440, depthMm: 470 },
     front: {
       // Data port di FRONT (konvensi DC ToR standar) — V eksplisit figure
       // manual §3.2/3.3. Mgmt/console/USB ada di REAR (lihat blok rear),
@@ -3832,7 +3819,7 @@ export const DEVICE_TYPES: DeviceType[] = [
     },
     rear: {
       blocks: [
-        { type: 'psu-slot', count: 2 }, // 1+1 redundant hot-swap, 800W 80+ Platinum
+        { type: 'psu-slot', count: 2 }, // 1+1 redundant, 600W 80+ Platinum
         { type: 'fan-tray', count: 4 }, // N+1
         {
           // Keputusan leader: mgmt/console REAR (konvensi DC ToR) — V

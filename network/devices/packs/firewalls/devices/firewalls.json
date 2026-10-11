@@ -454,8 +454,8 @@
       "datasheet_note": "XGS 3300: FW 58Gbps, IPS 14Gbps, NGFW/threat 12.5Gbps (sophos.com, V)."
     },
     {
-      "id": "sonicwall-nsa-2700",
-      "display_name": "SonicWall NSa 2700",
+      "id": "sonicwall-nsa-2800",
+      "display_name": "SonicWall NSa 2800",
       "vendor": "SonicWall",
       "vendor_options": [
         "SonicWall"
@@ -466,7 +466,7 @@
         "ngfw",
         "mid-enterprise",
         "sd-wan",
-        "gen7"
+        "gen8"
       ],
       "icon": {
         "name": "firewall",
@@ -498,7 +498,7 @@
       ],
       "power": {
         "typical_w": null,
-        "max_w": 21.5,
+        "max_w": 52.8,
         "psu": "redundant (optional)",
         "feed": "AC"
       },
@@ -509,35 +509,35 @@
       "field_provenance": {
         "ru": {
           "status": "V",
-          "source": "https://assets-cms.sonicwall.com/v3/assets/blt281ecbfc2563bf9b/bltb19b75a4357c6947/689f94a8e5797f7898f7f035/Gen_7_NSa_Datasheet_(1)_-_0815.pdf",
-          "note": "Gen 7 NSa datasheet: form factor 1RU, 43 x 32.5 x 4.5 cm."
+          "source": "https://assets.contentstack.io/v3/assets/blt281ecbfc2563bf9b/bltad109943c00ece45/689f9574de3cf478102b4750/FY26_Q3_Gen_8_NSa_Datasheet_Update_0729_-1_-_0815.pdf",
+          "note": "Gen 8 NSa datasheet: 1RU, 430 x 325 x 45 mm W x D x H. SonicWall's retirement notice directs NSa 2700 users to NSa 2800 or above."
         },
         "port_inventory": {
           "status": "V",
-          "source": "https://assets-cms.sonicwall.com/v3/assets/blt281ecbfc2563bf9b/bltb19b75a4357c6947/689f94a8e5797f7898f7f035/Gen_7_NSa_Datasheet_(1)_-_0815.pdf",
-          "note": "16 x 1 GbE, 3 x 10 GbE SFP/SFP+ (modelled as sfp28 10G placeholder); console, mgmt and USB not stored."
+          "source": "https://assets.contentstack.io/v3/assets/blt281ecbfc2563bf9b/bltad109943c00ece45/689f9574de3cf478102b4750/FY26_Q3_Gen_8_NSa_Datasheet_Update_0729_-1_-_0815.pdf",
+          "note": "16 x 1GbE copper and 3 x 10G SFP/SFP+; console, management and USB are not logical data ports in the pack."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
-          "source": "https://assets-cms.sonicwall.com/v3/assets/blt281ecbfc2563bf9b/bltb19b75a4357c6947/689f94a8e5797f7898f7f035/Gen_7_NSa_Datasheet_(1)_-_0815.pdf",
+          "source": "https://assets.contentstack.io/v3/assets/blt281ecbfc2563bf9b/bltad109943c00ece45/689f9574de3cf478102b4750/FY26_Q3_Gen_8_NSa_Datasheet_Update_0729_-1_-_0815.pdf",
           "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
         },
         "power_max_w": {
           "status": "V",
-          "source": "https://assets-cms.sonicwall.com/v3/assets/blt281ecbfc2563bf9b/bltb19b75a4357c6947/689f94a8e5797f7898f7f035/Gen_7_NSa_Datasheet_(1)_-_0815.pdf",
-          "note": "21.5 W converted from the 73.32 BTU total heat dissipation in the datasheet system specifications."
+          "source": "https://assets.contentstack.io/v3/assets/blt281ecbfc2563bf9b/bltad109943c00ece45/689f9574de3cf478102b4750/FY26_Q3_Gen_8_NSa_Datasheet_Update_0729_-1_-_0815.pdf",
+          "note": "52.8 W maximum power consumption; 90 W adapter rating."
         },
         "psu": {
           "status": "V",
-          "source": "https://assets-cms.sonicwall.com/v3/assets/blt281ecbfc2563bf9b/bltb19b75a4357c6947/689f94a8e5797f7898f7f035/Gen_7_NSa_Datasheet_(1)_-_0815.pdf",
+          "source": "https://assets.contentstack.io/v3/assets/blt281ecbfc2563bf9b/bltad109943c00ece45/689f9574de3cf478102b4750/FY26_Q3_Gen_8_NSa_Datasheet_Update_0729_-1_-_0815.pdf",
           "note": "Optional redundant power adapter slot shown on the front-panel diagram."
         }
       },
-      "datasheet_note": "NSa 2700: FW inspection 5.5Gbps, threat prevention 3.0Gbps (SonicWall datasheet via blueally.com mirror, V(2nd))."
+      "datasheet_note": "NSa 2800 Gen 8: 8 Gbps firewall inspection and 6 Gbps threat prevention, from SonicWall's current primary datasheet."
     },
     {
-      "id": "watchguard-firebox-m370",
-      "display_name": "WatchGuard Firebox M370",
+      "id": "watchguard-firebox-m395",
+      "display_name": "WatchGuard Firebox M395",
       "vendor": "WatchGuard",
       "vendor_options": [
         "WatchGuard"
@@ -567,15 +567,27 @@
       "ports": [
         {
           "pattern": "eth{n}",
-          "count": 8,
+          "count": 12,
           "type": "eth",
+          "speed_mbps": 2500
+        },
+        {
+          "pattern": "sfp-{n}",
+          "count": 2,
+          "type": "sfp",
           "speed_mbps": 1000
+        },
+        {
+          "pattern": "sfpplus-{n}",
+          "count": 2,
+          "type": "sfp",
+          "speed_mbps": 10000
         }
       ],
       "power": {
         "typical_w": null,
-        "max_w": 75,
-        "psu": "single",
+        "max_w": 135,
+        "psu": "internal with optional redundant 250W CRPS",
         "feed": "AC"
       },
       "physical": {
@@ -585,31 +597,31 @@
       "field_provenance": {
         "ru": {
           "status": "V",
-          "source": "https://www.watchguard.com/help/docs/hardware%20guides/Firebox_M370_470_570_670_Hardware_Guide.pdf",
-          "note": "Hardware Guide: 1U, 428 x 320 x 44 mm for all models."
+          "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html",
+          "note": "Current hardware guide: 1U, 310 x 440 x 44 mm W x D x H for M395."
         },
         "port_inventory": {
           "status": "V",
-          "source": "https://www.watchguard.com/help/docs/hardware%20guides/Firebox_M370_470_570_670_Hardware_Guide.pdf",
-          "note": "8 x 1000Base-TX RJ45 (interfaces 0-7); console RJ45 and 2 USB 3.0 are not stored."
+          "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html",
+          "note": "12 x 2.5G RJ45, 2 x 1G SFP and 2 x 10G SFP+/SFP; serial console and USB are not logical data ports in the pack."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
-          "source": "https://www.watchguard.com/help/docs/hardware%20guides/Firebox_M370_470_570_670_Hardware_Guide.pdf",
+          "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html",
           "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
         },
         "power_max_w": {
-          "status": "V(2nd)",
-          "source": "https://www.watchguard.com/wgrd-products/appliances-compare/15016/26071",
-          "note": "75 W / 256 BTU max consumption comes from the separate performance datasheet (earlier V(2nd) pass), not the Hardware Guide; the Hardware Guide only gives the 220 W PSU rating."
+          "status": "V",
+          "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html",
+          "note": "135 W internal supply output rating; the guide does not publish a separate maximum device draw."
         },
         "psu": {
           "status": "V",
-          "source": "https://www.watchguard.com/help/docs/hardware%20guides/Firebox_M370_470_570_670_Hardware_Guide.pdf",
-          "note": "Single 220 W PSU, 100-240V. PSU position (front/rear) is UNVERIFIED but not stored."
+          "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html",
+          "note": "Internal supply plus optional 250 W common redundant PSU; the redundant module is not hot swappable."
         }
       },
-      "datasheet_note": "Firebox M370: FW throughput UDP1518 8Gbps, UTM full-scan 1.7Gbps (WatchGuard datasheet via bechtle.com mirror, V(2nd))."
+      "datasheet_note": "Firebox M395 current platform; all stored physical, port and power-supply fields come from WatchGuard's current hardware guide."
     },
     {
       "id": "barracuda-cloudgen-f400",
@@ -763,8 +775,8 @@
       "datasheet_note": "SG-6000-A2600-IN: FW 5Gbps, NGFW 2.5Gbps, IPsec VPN 3Gbps (hillstonenet.com V5.5R10 datasheet, V)."
     },
     {
-      "id": "stormshield-sn2100",
-      "display_name": "Stormshield SN2100",
+      "id": "stormshield-sn2200",
+      "display_name": "Stormshield SN-L-Series-2200",
       "vendor": "Stormshield",
       "vendor_options": [
         "Stormshield"
@@ -796,13 +808,13 @@
           "pattern": "eth{n}",
           "count": 2,
           "type": "eth",
-          "speed_mbps": 1000
+          "speed_mbps": 2500
         }
       ],
       "power": {
         "typical_w": null,
         "max_w": null,
-        "psu": "single (IEC C14)",
+        "psu": "redundant hot-swappable",
         "feed": "AC"
       },
       "physical": {
@@ -812,31 +824,31 @@
       "field_provenance": {
         "ru": {
           "status": "V",
-          "source": "https://www.stormshield.com/products/sn2100/",
-          "note": "Product page height 44.45 mm; the 1U label is derived from the dimension (the page states no RU)."
+          "source": "https://www.stormshield.com/products/sn-l-series-2200/",
+          "note": "Product page: 44.45 x 443 x 610 mm H x W x D. Mapping from SN2100 is inferred from the current SN-L class; Stormshield's lifecycle guide names no successor."
         },
         "port_inventory": {
-          "status": "V(2nd)",
-          "source": "https://www.stormshield.com/products/sn2100/",
-          "note": "2 x 1GbE fixed per b03 section 8; port detail was reconfirmed only through search snippets of documentation.stormshield.eu (direct fetch failed). The 3 modular slots are not stored."
+          "status": "V",
+          "source": "https://www.stormshield.com/products/sn-l-series-2200/",
+          "note": "Minimum configuration exposes 2 x 2.5GBASE-T and three optional network modules; optional interfaces are not fabricated as fixed logical ports."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
-          "source": "https://www.stormshield.com/products/sn2100/",
+          "source": "https://www.stormshield.com/products/sn-l-series-2200/",
           "note": "Research lists watt figures as UNVERIFIED; pack leaves it null."
         },
         "power_max_w": {
           "status": "UNVERIFIED",
-          "source": "https://www.stormshield.com/products/sn2100/",
+          "source": "https://www.stormshield.com/products/sn-l-series-2200/",
           "note": "Research lists watt figures as UNVERIFIED; pack leaves it null."
         },
         "psu": {
-          "status": "V(2nd)",
-          "source": "https://www.stormshield.com/products/sn2100/",
-          "note": "Single IEC C14 power port confirmed only via a documentation.stormshield.eu search snippet."
+          "status": "V",
+          "source": "https://www.stormshield.com/products/sn-l-series-2200/",
+          "note": "Redundant hot-swappable power supplies; wattage is not published, so power values remain null."
         }
       },
-      "datasheet_note": "SN2100: FW 1518B-UDP 72.3Gbps, IPS 37.9Gbps, IPsec VPN AES-GCM256 17.1Gbps (stormshield.com, V). 2x1GbE fixed + 3 slot modular RJ45/fiber (tak dimodelkan sbg ports tetap)."
+      "datasheet_note": "SN2200: 115 Gbps firewall, 53.1 Gbps IPS and 23.7 Gbps IPsec. Mapping from SN2100 is inferred and recorded as such."
     },
     {
       "id": "netgate-8200-max",

@@ -40,6 +40,15 @@ export type ChassisFamily =
   | 'chassis-paloalto-pa5550'
   | 'chassis-fortinet-fg120g'
   | 'chassis-draytek-vigor3912'
+  | 'chassis-cisco-c8235-e-g2'
+  | 'chassis-arista-7050sx3-48yc8c'
+  | 'chassis-arista-7050cx3-32c'
+  | 'chassis-watchguard-m395'
+  | 'chassis-sonicwall-nsa2800'
+  | 'chassis-stormshield-sn2200'
+  | 'chassis-netberg-aurora615'
+  | 'chassis-ruckus-icx8200-48p'
+  | 'chassis-mikrotik-ltap-lte7'
   | 'chassis-supermicro-sys-111c-nr'
   | 'chassis-gigabyte-r263-s30-aah2'
   | 'chassis-inspur-nf5280g7'
@@ -114,6 +123,9 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-inspur-nf5280g7', 'chassis-qct-d55q-2u', 'chassis-wiwynn-sv328r',
   'chassis-paloalto-pa3410', 'chassis-paloalto-pa5550', 'chassis-fortinet-fg120g',
   'chassis-draytek-vigor3912',
+  'chassis-cisco-c8235-e-g2', 'chassis-arista-7050sx3-48yc8c', 'chassis-arista-7050cx3-32c',
+  'chassis-watchguard-m395', 'chassis-sonicwall-nsa2800', 'chassis-stormshield-sn2200',
+  'chassis-netberg-aurora615', 'chassis-ruckus-icx8200-48p', 'chassis-mikrotik-ltap-lte7',
   'chassis-ruijie-rg-nbr6215-e', 'chassis-baicells-neutrino430',
   'chassis-tplink-omada-sg3428x', 'chassis-alliedtelesis-x230-28gp', 'chassis-fs-s5860-48sc',
 ]);
@@ -149,6 +161,15 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'paloalto-pa5550-dc-ngfw': 'chassis-paloalto-pa5550',
   'fortinet-fortigate-120g-utm': 'chassis-fortinet-fg120g',
   'draytek-vigor-3912': 'chassis-draytek-vigor3912',
+  'cisco-c8235-e-g2-access': 'chassis-cisco-c8235-e-g2',
+  'arista-7050sx3-48yc8c-leaf': 'chassis-arista-7050sx3-48yc8c',
+  'arista-7050cx3-32c-spine': 'chassis-arista-7050cx3-32c',
+  'watchguard-firebox-m395': 'chassis-watchguard-m395',
+  'sonicwall-nsa-2800': 'chassis-sonicwall-nsa2800',
+  'stormshield-sn2200': 'chassis-stormshield-sn2200',
+  'netberg-aurora-615': 'chassis-netberg-aurora615',
+  'ruckus-icx8200-48p': 'chassis-ruckus-icx8200-48p',
+  'mikrotik-ltap-lte7-fwa': 'chassis-mikrotik-ltap-lte7',
   'supermicro-sys-111c-nr': 'chassis-supermicro-sys-111c-nr',
   'gigabyte-r263-s30-aah2': 'chassis-gigabyte-r263-s30-aah2',
   'inspur-nf5280g7': 'chassis-inspur-nf5280g7',

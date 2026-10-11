@@ -7,6 +7,10 @@
   ],
   "device_count": 20,
   "assets": {
+    "chassis-arista-7050sx3-48yc8c": {"body": "/3d/brands/arista/7050sx3-48yc8c.glb"},
+    "chassis-arista-7050cx3-32c": {"body": "/3d/brands/arista/7050cx3-32c.glb"},
+    "chassis-netberg-aurora615": {"body": "/3d/brands/netberg/aurora-615.glb"},
+    "chassis-ruckus-icx8200-48p": {"body": "/3d/brands/ruckus/icx8200-48p.glb"},
     "chassis-cisco-c9300-48p-nm8x": {
       "body": "/3d/brands/cisco/c9300-48p-nm8x.glb"
     },
@@ -24,6 +28,12 @@
     }
   },
   "provenance": [
+    {"source": "NetGeo Blender-built Arista 7050SX3-48YC8C, Arista 7050CX3-32C, Netberg Aurora 615 and RUCKUS ICX 8200-48P chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
+    {"scope": "arista-7050sx3-48yc8c-leaf", "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf", "note": "V for dimensions, 48x25G + 8x100G ports, power and redundant supplies; exact offsets and colours are UNVERIFIED."},
+    {"scope": "arista-7050cx3-32c-spine", "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf", "note": "V for dimensions, 32x100G + 2x10G ports, power and redundant supplies; exact offsets and colours are UNVERIFIED."},
+    {"scope": "netberg-aurora-615", "source": "https://netbergtw.com/products/aurora-615/", "note": "V for dimensions, ports, power and cooling. Mapping from Aurora 610 is inferred from equal port class; Netberg states no successor."},
+    {"scope": "netberg-aurora-615", "source": "https://netbergtw.com/wp-content/uploads/Files/aurora_615_manual_en.pdf", "note": "V for front/rear panel grouping; exact offsets and colours are UNVERIFIED."},
+    {"scope": "ruckus-icx8200-48p", "source": "https://www.ruckusnetworks.com/globalassets/digizuite/993200-RUCKUS-ICX-8200-Switch-Data-Sheet.pdf", "note": "V for dimensions, ports, power and PoE. Mapping from ICX 7150-48P is inferred; RUCKUS states no successor in the EoS notice."},
     { "source": "NetGeo Blender-built C9300-48P/NM-8X chassis", "note": "Geometry authored for NetGeo; no vendor mesh or logo" },
     { "source": "NetGeo Blender-built Huawei S5735-L48T4S-A-V2 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. Huawei and CloudEngine are Huawei trademarks used only to identify the device." },
     { "source": "NetGeo Blender-built TP-Link Omada SG3428X chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. TP-Link and Omada are TP-Link trademarks used only to identify the device." },
@@ -45,7 +55,7 @@
     { "scope": "fs-s5860-48sc", "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf", "note": "V for the 44 x 442 x 387 mm (H x W x D) body, 1 RU, port inventory (48 SFP+, 8 QSFP28, management, console, USB), 4 hot-swap fans, dual 1+1 AC supplies and the 300 W maximum consumption. Port panel side, pitch, numbering walk, LEDs, PSU and fan positions, rack kit and weight are UNVERIFIED." }
   ],
   "licenses": [
-    { "name": "Apache-2.0", "scope": "NetGeo-authored chassis GLB" },
+    { "name": "Apache-2.0", "scope": "NetGeo-authored chassis GLBs including Arista 7050X3, Netberg Aurora 615 and RUCKUS ICX 8200-48P" },
     { "name": "Apache-2.0", "scope": "NetGeo-authored Huawei S5735-L48T4S-A-V2 chassis GLB" },
     { "name": "Apache-2.0", "scope": "NetGeo-authored TP-Link Omada SG3428X chassis GLB" },
     { "name": "Apache-2.0", "scope": "NetGeo-authored Allied Telesis x230-28GP chassis GLB" },

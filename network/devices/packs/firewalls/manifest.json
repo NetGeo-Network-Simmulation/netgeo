@@ -7,12 +7,19 @@
   ],
   "device_count": 12,
   "assets": {
+    "chassis-sonicwall-nsa2800": {"body": "/3d/brands/sonicwall/nsa-2800.glb"},
+    "chassis-watchguard-m395": {"body": "/3d/brands/watchguard/firebox-m395.glb"},
+    "chassis-stormshield-sn2200": {"body": "/3d/brands/stormshield/sn2200.glb"},
     "chassis-forcepoint-n60l": {"body": "/3d/brands/forcepoint/n60l.glb"},
     "chassis-paloalto-pa3410": {"body": "/3d/brands/paloalto/pa-3410.glb"},
     "chassis-paloalto-pa5550": {"body": "/3d/brands/paloalto/pa-5550.glb"},
     "chassis-fortinet-fg120g": {"body": "/3d/brands/fortinet/fg-120g.glb"}
   },
   "provenance": [
+    {"source": "NetGeo Blender-built SonicWall NSa 2800, WatchGuard Firebox M395 and Stormshield SN2200 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
+    {"scope": "sonicwall-nsa-2800", "source": "https://assets.contentstack.io/v3/assets/blt281ecbfc2563bf9b/bltad109943c00ece45/689f9574de3cf478102b4750/FY26_Q3_Gen_8_NSa_Datasheet_Update_0729_-1_-_0815.pdf", "note": "V for dimensions, ports, maximum power and optional redundant adapter; exact offsets and colours are UNVERIFIED."},
+    {"scope": "watchguard-firebox-m395", "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html", "note": "V for dimensions, ports and supply arrangement; exact offsets and colours are UNVERIFIED."},
+    {"scope": "stormshield-sn2200", "source": "https://www.stormshield.com/products/sn-l-series-2200/", "note": "V for dimensions, minimum connectivity and redundant supplies. Mapping from SN2100 is inferred because the lifecycle guide names no successor; optional module layout is a generic cue."},
     {"source": "NetGeo Blender-built Forcepoint N60L chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
     {"scope": "forcepoint-n60l", "source": "https://help.forcepoint.com/docs/ngfw/hw/ngfw_hg_desktop_60_rev_0_d_en-us.pdf", "note": "V for panel layout, port inventory, LED names, mounting and side vents."},
     {"scope": "forcepoint-n60l", "source": "https://forcepoint.com/resources/datasheets/forcepoint-ngfw-60-series-appliance", "note": "V for the 225 x 44 x 150 mm W x H x D envelope and power figures."},
@@ -26,7 +33,7 @@
     {"scope": "paloalto-pa5550-dc-ngfw", "source": "https://docs.paloaltonetworks.com/hardware/pa-5500-hardware-reference/pa-5500-series-firewall-specifications/pa-5500-series-firewall-electrical-specifications", "note": "V for average/maximum power and load-sharing AC/DC supplies."},
     {"scope": "fortinet-fortigate-120g-utm", "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-120g-series.pdf", "note": "V for 1RU dimensions, front-panel port groups, average/maximum power and dual AC supplies; exact millimetre offsets are UNVERIFIED."}
   ],
-  "licenses": [{"name": "Apache-2.0", "scope": "NetGeo-authored Forcepoint N60L, Palo Alto PA-3410/PA-5550 and FortiGate 120G chassis GLBs"}],
+  "licenses": [{"name": "Apache-2.0", "scope": "NetGeo-authored Forcepoint N60L, Palo Alto PA-3410/PA-5550, FortiGate 120G, SonicWall NSa 2800, WatchGuard M395 and Stormshield SN2200 chassis GLBs"}],
   "rights_note": "Product names and trademarks of Barracuda Networks, Check Point, Forcepoint, Fortinet, Hillstone Networks, Netgate, Palo Alto Networks, SonicWall, Sophos, Stormshield and WatchGuard are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
   "enabled_by_default": true,
   "source_note": "Migrated from network/devices/library/firewalls.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4. EoS PA-3220, PA-5450 and FG-100F entries were replaced by current primary-source-verified successors on 2026-10-10."
