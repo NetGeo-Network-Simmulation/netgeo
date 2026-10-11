@@ -3,7 +3,7 @@
 # could not be fully verified from a primary source; the reason sits on the row.
 #
 # Target registry for config-gen: one row per `nos` key of configgen._TEMPLATE_MAP
-# (12 keys, 12 templates; ios/iosxr/nxos each have their own cisco_*.j2 since Slice 1.3).
+# (13 keys, 13 templates; ios/iosxr/nxos each have their own cisco_*.j2 since Slice 1.3).
 #
 #   vendor    display name used in the `target:` header of every rendered config
 #   version   default target version (override per request via `version`)
@@ -12,9 +12,9 @@
 #   doc_urls  primary vendor documentation for the dialect, written to each golden's
 #             .cfg.src sidecar. Only pages actually read; `[]` + TODO = none read yet.
 #             Never invent a URL.
-#   oracle    how output is validated: batfish | vtysh | birdp | none
-#             (batfish/none are aspirations until Slice 1.2; vtysh/birdp exist
-#             in engine/emulation/podman_adaptor.py)
+#   oracle    how output is validated: batfish | vtysh | birdp | yang | none
+#             (vtysh/birdp exist in engine/emulation/podman_adaptor.py; yang = flat paths
+#             checked offline against nokia/srlinux-yang-models, tests/test_srl_yang.py)
 targets:
   ios:
     vendor: Cisco IOS-XE
@@ -101,6 +101,22 @@ targets:
       - https://documentation.nokia.com/acg/23-10-2/books/md-cli-part-i/m1140-ebgp-route-static-md-cli.html
       - https://documentation.nokia.com/sr/22-10-5/books/MD-CLI%20Command%20Reference%20Guide/port-port_0.html  # port admin-state, ethernet mode (22.10.5 tree)
     oracle: batfish
+  srl:
+    vendor: Nokia SR Linux
+    version: "26.7.2"  # github.com/nokia/srlinux-container-image releases: 26.7.2-519 (2026-08-27) is the newest; 25.10.x/26.3.x are older trains
+    release_notes: https://github.com/nokia/srlinux-container-image/releases/tag/26.7.2-519
+    comment: "#"
+    doc_urls:  # SR Linux 26.7 docs, read 2026-10-11 (config paths also checked against nokia/srlinux-yang-models v26.7.2)
+      - https://documentation.nokia.com/srlinux/26-7/books/routing-protocols/bgp.html
+      - https://documentation.nokia.com/srlinux/26-7/books/routing-protocols/route-policies.html
+      - https://documentation.nokia.com/srlinux/26-7/books/routing-protocols/ospf.html
+      - https://documentation.nokia.com/srlinux/26-7/books/config-basics/network-instances.html
+      - https://documentation.nokia.com/srlinux/26-7/books/interfaces/interfaces.html
+      - https://documentation.nokia.com/srlinux/26-7/books/interfaces/subinterfaces.html
+      - https://documentation.nokia.com/srlinux/26-7/books/vpn-services/ip-vpn-services.html
+      - https://documentation.nokia.com/srlinux/26-7/books/config-basics/configuration-management.html
+      - https://github.com/nokia/srlinux-yang-models/tree/v26.7.2
+    oracle: yang
   vyos:
     vendor: VyOS
     version: "1.5.1"  # VyOS blog 2026-09-07: 1.5.1 (circinus); rolling has no version number

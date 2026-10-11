@@ -57,6 +57,8 @@ class Nos(str, Enum):
     routeros = "routeros"
     vyos = "vyos"
     sros = "sros"
+    # Nokia SR Linux (NOT SR OS). Emulated only through a user-supplied image (BYOI, eula class).
+    srl = "srl"
     frr = "frr"
     vrp = "vrp"
     # Open vSwitch L2 switch. Real only as an emulated node (mode=emul, kind=switch);

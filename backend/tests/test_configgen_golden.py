@@ -30,7 +30,7 @@ _EXAMPLES = configgen._CONFIGGEN_DIR / "forgeos" / "examples"
 _PE = ("pe-router-bgp-ospf", "pe1")
 CASES = {
     "ios": _PE, "iosxr": _PE, "nxos": _PE, "junos": _PE, "routeros": _PE, "vyos": _PE,
-    "frr": _PE, "bird": _PE, "sros": _PE, "vrp": _PE, "forgeos": _PE,
+    "frr": _PE, "bird": _PE, "sros": _PE, "srl": _PE, "vrp": _PE, "forgeos": _PE,
     "eos": ("leaf-evpn-vxlan", "leaf1"),
 }
 
@@ -63,9 +63,9 @@ def _node(example: str, case: str) -> Node:
 def test_every_template_and_nos_has_a_target_row():
     assert set(configgen.targets()) == set(configgen._TEMPLATE_MAP) == set(CASES)
     on_disk = {p.name for p in configgen._TEMPLATE_DIR.glob("*.j2")}
-    assert {configgen._TEMPLATE_MAP[k] for k in configgen.targets()} == on_disk  # 12 templates
+    assert {configgen._TEMPLATE_MAP[k] for k in configgen.targets()} == on_disk  # 13 templates
     for key, t in configgen.targets().items():
-        assert t["oracle"] in {"batfish", "vtysh", "birdp", "none"}, key
+        assert t["oracle"] in {"batfish", "vtysh", "birdp", "yang", "none"}, key
         assert t["comment"] in {"!", "#"}, key
         assert isinstance(t["doc_urls"], list), key
         if key != "forgeos":  # native intent echo has no vendor release
@@ -137,6 +137,7 @@ _ONE_PER_LINE = {
     **dict.fromkeys(("junos", "vyos"), re.compile(r"(?:^|\s)set (?:system|interfaces|protocols|routing|vrf|policy)")),
     "routeros": re.compile(r"/(?:ip|routing|interface|system)"),
     "sros": re.compile(r"/configure\s"),
+    "srl": re.compile(r"(?:^|\s)set /\s"),
 }
 
 
@@ -464,6 +465,59 @@ def test_sros_rich_intent():
     for gone in ("no shutdown", "vrf-import policy", "vprn CUST-A", "ospf 0 router-id"):
         assert gone not in out, gone
     assert "# no port binding" not in out  # the port id now comes from the naming map
+
+
+def test_srl_rich_intent():
+    out = configgen.render(_rich_node("srl"), "srl")
+    lines = out.splitlines()
+    for line in (
+        "set / system name host-name PE1",
+        "set / interface system0 subinterface 0 ipv4 address 10.255.255.1/32",
+        "set / network-instance default interface system0.0",
+        "set / interface ethernet-1/1 admin-state enable",
+        "set / interface ethernet-1/1 subinterface 0 ipv4 admin-state enable",  # defaults to disable
+        "set / interface ethernet-1/1 subinterface 0 ipv4 address 10.0.12.1/30",
+        "set / interface ethernet-1/1 subinterface 0 ip-mtu 1500",
+        "set / network-instance default interface ethernet-1/1.0",
+        "set / network-instance default protocols ospf instance NETGEO admin-state enable",
+        "set / network-instance default protocols ospf instance NETGEO version ospf-v2",
+        "set / network-instance default protocols ospf instance NETGEO router-id 10.255.255.1",
+        "set / network-instance default protocols ospf instance NETGEO area 0.0.0.0 interface system0.0 passive true",
+        "set / network-instance default protocols ospf instance NETGEO area 0.0.0.0 interface ethernet-1/1.0 admin-state enable",
+        "set / network-instance default protocols bgp autonomous-system 65000",
+        "set / network-instance default protocols bgp afi-safi ipv4-unicast admin-state enable",  # defaults to disable
+        "set / network-instance default protocols bgp group IBGP peer-as 65000",
+        "set / network-instance default protocols bgp group IBGP import-policy [ NETGEO-ACCEPT-ALL ]",
+        "set / network-instance default protocols bgp group IBGP export-policy [ NETGEO-ACCEPT-ALL ]",
+        "set / network-instance default protocols bgp group IBGP transport local-address 10.255.255.1",
+        "set / network-instance default protocols bgp neighbor 10.255.255.2 peer-group IBGP",
+        "set / network-instance default protocols bgp group EBGP-65001 peer-as 65001",
+        "set / network-instance default protocols bgp group EBGP-65001 export-policy [ NETGEO-ACCEPT-ALL ]",
+        "set / network-instance default protocols bgp neighbor 10.0.12.2 peer-group EBGP-65001",
+        "set / routing-policy policy NETGEO-ACCEPT-ALL default-action policy-result accept",
+        "set / network-instance default static-routes route 192.168.100.0/24 next-hop-group NH-10-0-20-2",
+        "set / network-instance default next-hop-groups group NH-10-0-20-2 nexthop 1 ip-address 10.0.20.2",
+        "set / network-instance CUST-A type ip-vrf",
+        "set / network-instance CUST-A interface ethernet-1/2.0",
+        "set / network-instance CUST-A protocols bgp-vpn bgp-instance 1 route-distinguisher rd 65000:100",
+        "set / network-instance CUST-A protocols bgp-vpn bgp-instance 1 route-target export-rt target:65000:100",
+        "set / network-instance CUST-A static-routes route 172.20.0.0/16 next-hop-group NH-10-0-20-2",
+    ):
+        assert line in lines, line
+    # SR Linux is not SR OS, IOS or Junos: none of their syntax may leak in
+    for gone in ("/configure", "router ospf", "ip address", "interface Loopback", "interface GigabitEthernet",
+                 "system-as", "set protocols", "set interfaces", "network 10.", " mask ", "0.0.0.0/24"):
+        assert gone not in out, gone
+    assert "ethernet-1/2 subinterface 0 ipv4" not in out  # the VRF port has no address
+    assert not any(ln.startswith("set / interface system0 admin-state") for ln in lines)  # system0 cannot be disabled
+
+
+def test_srl_native_interface_names():
+    assert native_name("Loopback0", "srl") == "system0" and native_name("Loopback3", "srl") == "lo3"
+    assert native_name("GigabitEthernet0/2", "srl") == "ethernet-1/3"
+    assert native_name("Ethernet10", "srl", 100000) == "ethernet-1/10"
+    assert native_name("ethernet-1/7", "srl") == "ethernet-1/7"  # already native
+    assert native_name("ethernet-1/3", "ios") == "GigabitEthernet0/0/2"  # and readable from the other side
 
 
 def test_vyos_rich_intent():
