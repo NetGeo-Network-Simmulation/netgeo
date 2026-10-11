@@ -5,7 +5,7 @@
   "categories": [
     "firewalls"
   ],
-  "device_count": 13,
+  "device_count": 15,
   "assets": {
     "chassis-sonicwall-nsa2800": {"body": "/3d/brands/sonicwall/nsa-2800.glb"},
     "chassis-watchguard-m395": {"body": "/3d/brands/watchguard/firebox-m395.glb"},
@@ -14,7 +14,9 @@
     "chassis-paloalto-pa3410": {"body": "/3d/brands/paloalto/pa-3410.glb"},
     "chassis-paloalto-pa5550": {"body": "/3d/brands/paloalto/pa-5550.glb"},
     "chassis-fortinet-fg120g": {"body": "/3d/brands/fortinet/fg-120g.glb"},
-    "chassis-sangfor-athena-nsf-7500a-i": {"body": "/3d/brands/sangfor/athena-nsf-7500a-i.glb"}
+    "chassis-sangfor-athena-nsf-7500a-i": {"body": "/3d/brands/sangfor/athena-nsf-7500a-i.glb"},
+    "chassis-watchguard-m695": {"body": "/3d/brands/watchguard/firebox-m695.glb"},
+    "chassis-moxa-edr-g9010": {"body": "/3d/brands/moxa/edr-g9010-vpn-2mgsfp.glb"}
   },
   "provenance": [
     {"scope": "barracuda-cloudgen-f400c", "source": "https://assets.barracuda.com/assets/docs/dms/OV_CloudGen-Firewall_US.pdf", "note": "V for the F400C standard model name, 1U 440 x 440 x 44 mm, port inventory, single internal supply and 192 W maximum (Product Overview v6.3, hardware facts p.33); typical power is UNVERIFIED."},
@@ -35,10 +37,14 @@
     {"scope": "paloalto-pa5550-dc-ngfw", "source": "https://docs.paloaltonetworks.com/hardware/pa-5500-hardware-reference/pa-5500-series-firewall-specifications/pa-5500-series-firewall-electrical-specifications", "note": "V for average/maximum power and load-sharing AC/DC supplies."},
     {"scope": "fortinet-fortigate-120g-utm", "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-120g-series.pdf", "note": "V for 1RU dimensions, front-panel port groups, average/maximum power and dual AC supplies; exact millimetre offsets are UNVERIFIED."},
     {"source": "NetGeo Blender-built Sangfor Athena NSF-7500A-I chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
-    {"scope": "sangfor-athena-nsf-7500a-i", "source": "https://www.sangfor.com/sites/default/files/2025-07/sangfor-athena-ngfw_product-brochure.pdf", "note": "V for 2U dimensions, interface inventory, maximum power and dual supplies; exact offsets and neutral authored colours are visual cues."}
+    {"scope": "sangfor-athena-nsf-7500a-i", "source": "https://www.sangfor.com/sites/default/files/2025-07/sangfor-athena-ngfw_product-brochure.pdf", "note": "V for 2U dimensions, interface inventory, maximum power and dual supplies; exact offsets and neutral authored colours are visual cues."},
+    {"source": "NetGeo Blender-built WatchGuard Firebox M695 and Moxa EDR-G9010-VPN-2MGSFP chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
+    {"scope": "watchguard-firebox-m695", "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html", "note": "V for dimensions, weight, ports, LEDs and supply/fan arrangement; typical/maximum draw and exact offsets are UNVERIFIED."},
+    {"scope": "moxa-edr-g9010-vpn-2mgsfp", "source": "https://www.moxa.com/en/products/industrial-network-infrastructure/network-security-appliance/edr-g9010-series/edr-g9010-vpn-2mgsfp", "note": "V for dimensions, weight, DIN mounting, ports, DC input and 16.8 W derived maximum; exact offsets, LED legend and rear terminal placement are UNVERIFIED."},
+    {"scope": "moxa-edr-g9010-vpn-2mgsfp", "source": "https://www.moxa.com/getmedia/dd5f9f88-00e4-4264-877a-a982410f8ea3/moxa-edr-g9010-series-datasheet-v2.1.pdf", "note": "Primary drawing reference for authored grouping; no vendor artwork is included."}
   ],
-  "licenses": [{"name": "Apache-2.0", "scope": "NetGeo-authored Forcepoint N60L, Palo Alto PA-3410/PA-5550, FortiGate 120G, Sangfor Athena NSF-7500A-I, SonicWall NSa 2800, WatchGuard M395 and Stormshield SN2200 chassis GLBs"}],
-  "rights_note": "Product names and trademarks of Barracuda Networks, Check Point, Forcepoint, Fortinet, Hillstone Networks, Netgate, Palo Alto Networks, Sangfor, SonicWall, Sophos, Stormshield and WatchGuard are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
+  "licenses": [{"name": "Apache-2.0", "scope": "NetGeo-authored Forcepoint N60L, Palo Alto PA-3410/PA-5550, FortiGate 120G, Sangfor Athena NSF-7500A-I, SonicWall NSa 2800, WatchGuard M395/M695, Moxa EDR-G9010-VPN-2MGSFP and Stormshield SN2200 chassis GLBs"}],
+  "rights_note": "Product names and trademarks of Barracuda Networks, Check Point, Forcepoint, Fortinet, Hillstone Networks, Moxa, Netgate, Palo Alto Networks, Sangfor, SonicWall, Sophos, Stormshield and WatchGuard are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
   "enabled_by_default": true,
   "source_note": "Migrated from network/devices/library/firewalls.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4. EoS PA-3220, PA-5450 and FG-100F entries were replaced by current primary-source-verified successors on 2026-10-10."
 }

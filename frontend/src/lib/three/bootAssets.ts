@@ -72,6 +72,13 @@ export type ChassisFamily =
   | 'chassis-tplink-omada-sg3428x'
   | 'chassis-alliedtelesis-x230-28gp'
   | 'chassis-fs-s5860-48sc'
+  | 'chassis-netberg-aurora830'
+  | 'chassis-ruckus-icx7850-32q'
+  | 'chassis-draytek-q2200x'
+  | 'chassis-watchguard-m695'
+  | 'chassis-ruckus-r770'
+  | 'chassis-moxa-edr-g9010'
+  | 'chassis-ericsson-router6671'
   | 'chassis-panduit-dp246x88tgy'
   | 'chassis-panduit-dp48688tgy'
   | 'chassis-corning-cch-01u'
@@ -143,6 +150,9 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-netberg-aurora615', 'chassis-ruckus-icx8200-48p', 'chassis-mikrotik-ltap-lte7',
   'chassis-ruijie-rg-nbr6215-e', 'chassis-baicells-neutrino430',
   'chassis-tplink-omada-sg3428x', 'chassis-alliedtelesis-x230-28gp', 'chassis-fs-s5860-48sc',
+  'chassis-netberg-aurora830', 'chassis-ruckus-icx7850-32q', 'chassis-draytek-q2200x',
+  'chassis-watchguard-m695', 'chassis-ruckus-r770', 'chassis-moxa-edr-g9010',
+  'chassis-ericsson-router6671',
 ]);
 let packAssetRegistry: Promise<Record<string, { body: string; rackmountAccessory?: string }>> | undefined;
 const dynamicFamilies = new Set<ChassisFamily>();
@@ -209,6 +219,13 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'tplink-omada-sg3428x': 'chassis-tplink-omada-sg3428x',
   'alliedtelesis-x230-28gp': 'chassis-alliedtelesis-x230-28gp',
   'fs-s5860-48sc': 'chassis-fs-s5860-48sc',
+  'netberg-aurora-830': 'chassis-netberg-aurora830',
+  'ruckus-icx7850-32q': 'chassis-ruckus-icx7850-32q',
+  'draytek-vigorswitch-q2200x': 'chassis-draytek-q2200x',
+  'watchguard-firebox-m695': 'chassis-watchguard-m695',
+  'ruckus-r770': 'chassis-ruckus-r770',
+  'moxa-edr-g9010-vpn-2mgsfp': 'chassis-moxa-edr-g9010',
+  'ericsson-router-6671': 'chassis-ericsson-router6671',
   'passive:panduit-dp246x88tgy': 'chassis-panduit-dp246x88tgy',
   'passive:panduit-dp48688tgy': 'chassis-panduit-dp48688tgy',
   'passive:corning-cch-01u': 'chassis-corning-cch-01u',
