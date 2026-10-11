@@ -153,14 +153,16 @@ class PtySession:
     """
 
     def __init__(self, exe, idle_timeout: float, max_seconds: float, max_buffer: int,
-                 on_close: Callable[[PtySession], None] | None = None) -> None:
+                 on_close: Callable[[PtySession], None] | None = None,
+                 clock: Callable[[], float] = time.monotonic) -> None:
         self._exe = exe
         self._sock = exe.sock
         self._sock.setblocking(False)
         self._pending = exe.pending
         self.idle_timeout, self.max_seconds, self.max_buffer = idle_timeout, max_seconds, max_buffer
         self._on_close = on_close
-        self._start = self._last = time.monotonic()
+        self._clock = clock  # injectable so tests drive the limits without sleeping
+        self._start = self._last = clock()
         self._decoder = codecs.getincrementaldecoder("utf-8")("replace")
         self._reading = False
         self.closed = False
@@ -174,7 +176,7 @@ class PtySession:
                 if self._pending:
                     data, self._pending = self._pending[: self.max_buffer], self._pending[self.max_buffer:]
                 else:
-                    now = time.monotonic()
+                    now = self._clock()
                     wait = min(self._last + self.idle_timeout - now, self._start + self.max_seconds - now)
                     if wait <= 0:
                         self.reason = ("max session duration reached" if now >= self._start + self.max_seconds
@@ -190,7 +192,7 @@ class PtySession:
                     if not data:
                         self.reason = self.reason or await self._exit_reason()
                         return
-                self._last = time.monotonic()
+                self._last = self._clock()
                 if text := self._decoder.decode(data):
                     yield text
         finally:
@@ -210,7 +212,7 @@ class PtySession:
             raise ConnectionError("PTY session closed")
         if len(data) > self.max_buffer:
             raise ValueError("input chunk too large")
-        self._last = time.monotonic()
+        self._last = self._clock()
         await asyncio.wait_for(asyncio.get_running_loop().sock_sendall(self._sock, data), 5)
 
     async def resize(self, cols: int, rows: int) -> None:
