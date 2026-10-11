@@ -660,9 +660,9 @@
           "note": "34.20 W typical for C8235-E-G2/C8231-E-G2."
         },
         "power_max_w": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://www.cisco.com/c/dam/en/us/products/collateral/routers/secure-routers/8200-series-secure-routers-ds.pdf",
-          "note": "140 W is the default internal AC supply rating; the source does not publish a separate maximum device draw."
+          "note": "140 W is the default internal AC power supply rating, not the maximum device draw; the datasheet publishes only typical power (34.20 W). Value kept as the PSU ceiling only."
         },
         "psu": {
           "status": "V",

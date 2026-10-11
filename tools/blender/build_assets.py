@@ -1445,8 +1445,8 @@ def build_sku_refresh3_assets():
         render_device_preview('sku-refresh3-mikrotik-ltap-lte7.png', -0.42, 0.30)
 
 
-def _refresh4_shell(prefix, dimensions, panel=(0.045, 0.050, 0.055)):
-    """Verified outer envelope with neutral panels and generic EIA ears."""
+def _refresh4_shell(prefix, dimensions, panel=(0.045, 0.050, 0.055), ears=True):
+    """Verified outer envelope with neutral panels; generic EIA ears unless `ears` is False."""
     clear_scene()
     w, d, h = dimensions
     f0, r0 = -d / 2, d / 2
@@ -1457,7 +1457,7 @@ def _refresh4_shell(prefix, dimensions, panel=(0.045, 0.050, 0.055)):
     painted_box(f'{prefix}-rear', (w, 0.002, h), (0, r0 - 0.002, 0),
                 f'{prefix}-panel', panel, 0.22)
     ear_w = max(0.001, (0.4826 - w) / 2)
-    for sign, side in ((-1, 'left'), (1, 'right')):
+    for sign, side in ((-1, 'left'), (1, 'right')) if ears else ():
         painted_box(f'{prefix}-{side}-ear', (ear_w, 0.003, h),
                     (sign * (w / 2 + ear_w / 2), f0 + 0.0015, 0),
                     f'{prefix}-panel', panel, 0.22)
@@ -1504,20 +1504,25 @@ def build_sku_refresh4_assets():
     switch_socket('gigabyte-r264', 'gigabyte-r264-lan', r0, -1, 0.068, -0.025, 0.0119, 0.0091, True)
     _refresh4_finish('gigabyte-r264', 'brands/gigabyte/r264-s30-aav1.glb', -0.94, 1.00)
 
-    # Moxa modular industrial switch: six four-port copper modules + four SFP+.
+    # Moxa MDS-G4028-L3-4XGS: bare 296 mm compact chassis (281 mm base + dual power
+    # modules), drawn without the optional RK-3U-02 kit because its drawing is
+    # not published as readable text. Front per the QIG panel photo: embedded
+    # control/uplink block (four SFP+, 2x2) at left, then six vertical 4-port modules.
     _w, _d, _h, f0, r0 = _refresh4_shell('moxa-mds4028', (0.296, 0.16325, 0.115),
-                                         (0.11, 0.12, 0.13))
+                                         (0.11, 0.12, 0.13), ears=False)
+    painted_box('moxa-mds4028-control', (0.120, 0.0012, 0.100),
+                (-0.088, f0 + 0.0009, 0), 'moxa-mds4028-module', (0.19, 0.21, 0.22), 0.35)
+    for index in range(4):
+        switch_socket('moxa-mds4028', f'moxa-mds4028-sfpplus-{index}', f0, 1,
+                      -0.100 + (index % 2) * 0.030, 0.020 - (index // 2) * 0.040,
+                      0.0130, 0.0090, False)
     for module in range(6):
-        col, row = module % 3, module // 3
-        mx, mz = -0.083 + col * 0.059, 0.026 - row * 0.052
-        painted_box(f'moxa-mds4028-module-{module}', (0.052, 0.0012, 0.043),
-                    (mx, f0 + 0.0009, mz), 'moxa-mds4028-module', (0.19, 0.21, 0.22), 0.35)
+        mx = -0.004 + module * 0.0225
+        painted_box(f'moxa-mds4028-module-{module}', (0.0195, 0.0012, 0.100),
+                    (mx, f0 + 0.0009, 0), 'moxa-mds4028-module', (0.19, 0.21, 0.22), 0.35)
         for port in range(4):
             switch_socket('moxa-mds4028', f'moxa-mds4028-module-{module}-ge-{port}', f0, 1,
-                          mx - 0.018 + port * 0.012, mz, 0.0102, 0.0082, True)
-    for index, z in enumerate((0.034, 0.011, -0.012, -0.035)):
-        switch_socket('moxa-mds4028', f'moxa-mds4028-sfpplus-{index}', f0, 1, 0.112, z,
-                      0.0130, 0.0090, False)
+                          mx, 0.036 - port * 0.024, 0.0119, 0.0091, True)
     _refresh_rear_psus('moxa-mds4028', r0, 2, -0.055, 0.075, 0.050)
     _refresh4_finish('moxa-mds4028', 'brands/moxa/mds-g4028-l3-4xgs.glb', -0.42, 0.60)
 
@@ -1567,171 +1572,6 @@ def build_sku_refresh4_assets():
             switch_socket('ibm-fs5600', f'ibm-fs5600-iscsi-{node}-{port}', r0, -1,
                           x - 0.012 + port * 0.024, 0, 0.0130, 0.0085, False)
     _refresh4_finish('ibm-fs5600', 'brands/ibm/flashsystem-5600.glb', -1.12, 1.16)
-
-
-def build_supermicro_sys_111c_nr():
-    """Supermicro SYS-111C-NR 1U server from the primary user manual.
-
-    V: 437 x 597 x 43 mm; ten 2.5-inch bays (2x5, column-major with lower
-    ordinal first), right control panel and USB; rear dual PSU, FHHL/AIOM
-    zones and BMC/VGA/USB/COM service strip:
-      https://www.supermicro.com/manuals/superserver/1U/MNL-2493.pdf
-      https://www.supermicro.com/en/products/system/up/1u/sys-111c-nr
-    Exact offsets are proportional. No logo, text, CAD, photo or texture.
-    """
-    clear_scene()
-    w, d, h = 0.437, 0.597, 0.043
-    f0, r0 = -d / 2, d / 2
-    silver, black = (0.46, 0.48, 0.49), (0.055, 0.060, 0.065)
-    carrier, nickel = (0.13, 0.14, 0.15), (0.38, 0.40, 0.41)
-    shadow, blue = (0.004, 0.005, 0.006), (0.12, 0.32, 0.72)
-
-    painted_box('sys111-shell', (w, d - 0.006, h), (0, 0, 0), 'sys111-silver', silver, 0.55)
-    painted_box('sys111-front-panel', (w, 0.002, h), (0, f0 + 0.002, 0),
-                'sys111-black', black, 0.20)
-    painted_box('sys111-rear-panel', (w, 0.002, h), (0, r0 - 0.002, 0),
-                'sys111-black', black, 0.20)
-    ear_w = (0.4826 - w) / 2
-    for sign, side in ((-1, 'left'), (1, 'right')):
-        painted_box(f'sys111-{side}-ear', (ear_w, 0.003, h),
-                    (sign * (w / 2 + ear_w / 2), f0 + 0.0015, 0),
-                    'sys111-black', black, 0.20)
-
-    # Figure 1-1: five columns, bottom ordinal first in each column.
-    for col in range(5):
-        for row, z in enumerate((-0.010, 0.010)):
-            bay = col * 2 + row
-            x = -0.160 + col * 0.069
-            painted_box(f'sys111-bay-{bay}-carrier', (0.064, 0.0012, 0.0175),
-                        (x, f0 + 0.0009, z), 'sys111-carrier', carrier, 0.28)
-            painted_box(f'sys111-bay-{bay}-handle', (0.050, 0.0006, 0.003),
-                        (x, f0 + 0.0003, z - 0.005), 'sys111-nickel', nickel, 0.52)
-    # Right control panel and two front USB 2.0 sockets.
-    for index, x in enumerate((0.178, 0.186, 0.194, 0.202)):
-        painted_box(f'sys111-control-led-{index}', (0.0025, 0.0006, 0.0025),
-                    (x, f0 + 0.0003, 0.011),
-                    'sys111-led-blue' if index == 0 else 'sys111-led-green',
-                    blue if index == 0 else (0.20, 0.68, 0.30))
-    for index, x in enumerate((0.181, 0.199)):
-        painted_cylinder(f'sys111-control-button-{index}', 0.003, 0.0012,
-                         (x, f0 + 0.0006, 0), 'sys111-button', (0.18, 0.19, 0.20), 0.25)
-    for index, x in enumerate((0.181, 0.199)):
-        painted_box(f'sys111-front-usb-{index}-bezel', (0.012, 0.0010, 0.0068),
-                    (x, f0 + 0.0009, -0.011), 'sys111-nickel', nickel, 0.52)
-        painted_box(f'sys111-front-usb-{index}-mouth', (0.0098, 0.0008, 0.0048),
-                    (x, f0 + 0.0004, -0.011), 'sys111-shadow', shadow)
-
-    # Figure 1-3 rear, viewed from behind: PWS1/PWS2, slot2/A2, service I/O,
-    # then slot1/A1. Internal fan count is V but position is not, so omitted.
-    for index, x in enumerate((-0.188, -0.142), 1):
-        painted_box(f'sys111-pws-{index}', (0.041, 0.0025, 0.034),
-                    (x, r0 - 0.00175, 0), 'sys111-psu', (0.18, 0.19, 0.20), 0.42)
-        painted_box(f'sys111-pws-{index}-inlet', (0.020, 0.0006, 0.015),
-                    (x, r0 - 0.0003, 0), 'sys111-shadow', shadow)
-    for side, x in (('left', -0.075), ('right', 0.155)):
-        painted_box(f'sys111-{side}-fhhl', (0.085, 0.0020, 0.014),
-                    (x, r0 - 0.001, 0.010), 'sys111-slot', carrier, 0.30)
-        painted_box(f'sys111-{side}-aiom', (0.085, 0.0020, 0.014),
-                    (x, r0 - 0.001, -0.010), 'sys111-slot', carrier, 0.30)
-    # BMC LAN and service connectors; exact vertical offsets are proportional.
-    painted_box('sys111-bmc-bezel', (0.012, 0.0010, 0.009),
-                (0.018, r0 - 0.0009, 0.008), 'sys111-nickel', nickel, 0.52)
-    painted_box('sys111-bmc-mouth', (0.010, 0.0008, 0.007),
-                (0.018, r0 - 0.0004, 0.008), 'sys111-shadow', shadow)
-    painted_box('sys111-vga', (0.018, 0.0010, 0.008),
-                (0.040, r0 - 0.0009, -0.006), 'sys111-blue', blue, 0.30)
-    for index, z in enumerate((0.007, -0.007)):
-        painted_box(f'sys111-rear-usb-{index}', (0.013, 0.0010, 0.007),
-                    (0.063, r0 - 0.0009, z), 'sys111-nickel', nickel, 0.52)
-    painted_box('sys111-com', (0.019, 0.0010, 0.009),
-                (0.087, r0 - 0.0009, 0), 'sys111-nickel', nickel, 0.52)
-    painted_cylinder('sys111-uid-reset', 0.0025, 0.0012,
-                     (0.102, r0 - 0.0006, 0), 'sys111-led-blue', blue)
-
-    compact_scene_by_material('sys111')
-    export_visual_glb('brands/supermicro/sys-111c-nr.glb')
-    if '--preview-supermicro-sys111' in sys.argv:
-        render_device_preview('supermicro-sys111-front-ports.png', -0.75, 0.54)
-        render_device_preview('supermicro-sys111-rear-ports.png', 0.75, 0.54)
-
-
-def build_gigabyte_r263_s30_aah2():
-    """Gigabyte R263-S30-AAH2 2U server from primary product/manual data.
-
-    V: 438 x 710 x 87.5 mm; 12 front bays in a 4x3 column-major grid;
-    front control/USB; rear PSU2/PSU1, OCP/PCIe zones and mDP/USB/MLAN/LAN:
-      https://www.gigabyte.com/Enterprise/Rack-Server/R263-S30-AAH2
-      https://download.gigabyte.com/FileList/Manual/server_manual_R263-S30_e_v1.0.pdf
-    Exact offsets are proportional. No logo, text, CAD, photo or texture.
-    """
-    clear_scene()
-    w, d, h = 0.438, 0.710, 0.0875
-    f0, r0 = -d / 2, d / 2
-    silver, black = (0.43, 0.45, 0.46), (0.050, 0.055, 0.060)
-    carrier, nickel = (0.12, 0.13, 0.14), (0.38, 0.40, 0.41)
-    shadow, green, amber = (0.004, 0.005, 0.006), (0.20, 0.68, 0.30), (0.88, 0.48, 0.08)
-
-    painted_box('r263-shell', (w, d - 0.006, h), (0, 0, 0), 'r263-silver', silver, 0.55)
-    painted_box('r263-front-panel', (w, 0.002, h), (0, f0 + 0.002, 0), 'r263-black', black, 0.20)
-    painted_box('r263-rear-panel', (w, 0.002, h), (0, r0 - 0.002, 0), 'r263-black', black, 0.20)
-    ear_w = (0.4826 - w) / 2
-    for sign, side in ((-1, 'left'), (1, 'right')):
-        painted_box(f'r263-{side}-ear', (ear_w, 0.003, h),
-                    (sign * (w / 2 + ear_w / 2), f0 + 0.0015, 0),
-                    'r263-black', black, 0.20)
-
-    # Figure 2-1: HDD0..2 in column one, then 3..5, etc., top first.
-    for col in range(4):
-        for row, z in enumerate((0.027, 0, -0.027)):
-            bay = col * 3 + row
-            x = -0.132 + col * 0.085
-            painted_box(f'r263-bay-{bay}-carrier', (0.079, 0.0012, 0.0235),
-                        (x, f0 + 0.0009, z), 'r263-carrier', carrier, 0.28)
-            painted_box(f'r263-bay-{bay}-handle', (0.062, 0.0006, 0.0032),
-                        (x, f0 + 0.0003, z - 0.007), 'r263-nickel', nickel, 0.52)
-    # Left 2x4 control field and right stacked USB.
-    for row, z in enumerate((0.027, 0.009, -0.009, -0.027)):
-        for col, x in enumerate((-0.204, -0.196)):
-            colour = green if (row + col) % 3 else amber
-            painted_box(f'r263-control-{row}-{col}', (0.003, 0.0006, 0.003),
-                        (x, f0 + 0.0003, z), 'r263-green' if colour == green else 'r263-amber', colour)
-    for index, z in enumerate((0.012, -0.012)):
-        painted_box(f'r263-front-usb-{index}-bezel', (0.013, 0.0010, 0.007),
-                    (0.204, f0 + 0.0009, z), 'r263-nickel', nickel, 0.52)
-        painted_box(f'r263-front-usb-{index}-mouth', (0.0108, 0.0008, 0.005),
-                    (0.204, f0 + 0.0004, z), 'r263-shadow', shadow)
-
-    # Rear: PSU2 then PSU1 at left. Expansion zoning follows Figure 2-2-2.
-    for index, x in enumerate((-0.187, -0.131), 1):
-        painted_box(f'r263-psu-{3-index}', (0.050, 0.0025, 0.072),
-                    (x, r0 - 0.00175, 0), 'r263-psu', (0.18, 0.19, 0.20), 0.42)
-        painted_box(f'r263-psu-{3-index}-inlet', (0.023, 0.0006, 0.018),
-                    (x, r0 - 0.0003, -0.018), 'r263-shadow', shadow)
-    for col, x in enumerate((0.122, 0.177)):
-        for row, z in enumerate((0.027, 0.009, -0.009)):
-            painted_box(f'r263-slot-{col}-{row}', (0.048, 0.0020, 0.014),
-                        (x, r0 - 0.001, z), 'r263-slot', carrier, 0.30)
-    for side, x in (('slot7', -0.020), ('slot6', 0.095)):
-        painted_box(f'r263-{side}-ocp', (0.060, 0.0020, 0.018),
-                    (x, r0 - 0.001, -0.030), 'r263-slot', carrier, 0.30)
-    painted_box('r263-mini-dp', (0.011, 0.0010, 0.005),
-                (0.018, r0 - 0.0009, -0.030), 'r263-nickel', nickel, 0.52)
-    for index, z in enumerate((-0.024, -0.036)):
-        painted_box(f'r263-rear-usb-{index}', (0.012, 0.0010, 0.006),
-                    (0.034, r0 - 0.0009, z), 'r263-nickel', nickel, 0.52)
-    for name, x in (('mlan', 0.052), ('lan', 0.068)):
-        painted_box(f'r263-{name}-bezel', (0.012, 0.0010, 0.009),
-                    (x, r0 - 0.0009, -0.030), 'r263-nickel', nickel, 0.52)
-        painted_box(f'r263-{name}-mouth', (0.010, 0.0008, 0.007),
-                    (x, r0 - 0.0004, -0.030), 'r263-shadow', shadow)
-    painted_cylinder('r263-rear-id', 0.0025, 0.0012,
-                     (0.082, r0 - 0.0006, -0.030), 'r263-blue', (0.12, 0.32, 0.72))
-
-    compact_scene_by_material('r263')
-    export_visual_glb('brands/gigabyte/r263-s30-aah2.glb')
-    if '--preview-gigabyte-r263' in sys.argv:
-        render_device_preview('gigabyte-r263-front-ports.png', -0.88, 0.55)
-        render_device_preview('gigabyte-r263-rear-ports.png', 0.88, 0.55)
 
 
 def build_refresh_server(name, filename, dimensions, source, accent, preview_scale=0.55):

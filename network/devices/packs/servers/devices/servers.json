@@ -733,6 +733,8 @@
         "leds": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "Exact LED order and offsets are not stated; authored indicators are visual cues."},
         "cooling": {"status": "V", "source": "https://www.supermicro.com/en/products/system/datasheet/sys-112c-tn", "note": "Up to eight counter-rotating 40 x 40 x 56 mm fans; internal positions are not modelled."},
         "power": {"status": "V", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "Two redundant 1000 W Titanium supplies; whole-system draw is not published."},
+        "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "pack leaves typical_w null: Supermicro publishes only the 1000 W PSU rating; system draw depends on the CPU/DIMM/drive configuration."},
+        "power_max_w": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "pack leaves max_w null: the 2x1000 W Titanium figure is a PSU rating, not maximum device draw; no whole-system maximum is published."},
         "exact_offsets": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/support/manuals/product/system/sys-112c-tn/Content/introduction/chassis-features/rear-view-sys-112c-tn.htm", "note": "Connector pitch and small service-I/O offsets are proportional visual cues."},
         "brand_art": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "Neutral authored materials; no logo, copied artwork, photo, texture or CAD."}
       },
@@ -780,6 +782,8 @@
         "leds": {"status": "V", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "Product specification lists power, ID, LAN, storage and system-status controls and indicators."},
         "cooling": {"status": "V", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "Four 80 x 80 x 38 mm fans; internal positions are not modelled."},
         "power": {"status": "V", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "1+1 redundant 1600 W 80 PLUS Titanium; rating is not whole-system draw."},
+        "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "pack leaves typical_w null: Gigabyte publishes only the 1600 W PSU rating; system draw depends on the configuration."},
+        "power_max_w": {"status": "UNVERIFIED", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "pack leaves max_w null: the 2x1600 W Titanium figure is a PSU rating, not maximum device draw; no whole-system maximum is published."},
         "exact_offsets": {"status": "UNVERIFIED", "source": "https://download.gigabyte.com/FileList/Manual/server_manual_e_R264-S30-AAV1_v1.0.pdf.pdf", "note": "Connector pitch and small service-I/O offsets are proportional visual cues."},
         "brand_art": {"status": "UNVERIFIED", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "Neutral authored materials; no logo, copied artwork, photo, texture or CAD."}
       },
@@ -834,6 +838,8 @@
         "drive_slots": {"status": "V", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.2?topic=5600-system-overview", "note": "Twelve front NVMe EDSFF slots, two node canisters and two supplies."},
         "port_inventory": {"status": "UNVERIFIED", "source": "https://www.ibm.com/products/flashsystem-5600", "note": "10/25GbE is standard and the enclosure supports up to 16 I/O ports; the four-port 25GbE pack configuration is representative, not a fixed base population."},
         "power": {"status": "V", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.3?topic=hardware-control-enclosure-environmental-requirements", "note": "661 W measured example for 12 FCMs and four 32G FC adapters; each redundant PSU is rated 1500 W. No maximum system draw is published."},
+        "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.3?topic=hardware-control-enclosure-environmental-requirements", "note": "pack value 661 W is not a typical rating: IBM lists it as a measured example for 12 FCMs and four 32G FC adapters; no typical figure is published."},
+        "power_max_w": {"status": "UNVERIFIED", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.3?topic=hardware-control-enclosure-environmental-requirements", "note": "pack leaves max_w null: IBM publishes no maximum system draw; each redundant PSU is rated 1500 W."},
         "panel_offsets": {"status": "UNVERIFIED", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.2?topic=5600-system-overview", "note": "Front/rear grouping is vendor-illustrated; exact pitch and neutral authored colours are visual cues."}
       },
       "datasheet_note": "FlashSystem 5600 current 1U entry NVMe array with 12 FCM/SSD slots and active-active node canisters (IBM primary documentation)."

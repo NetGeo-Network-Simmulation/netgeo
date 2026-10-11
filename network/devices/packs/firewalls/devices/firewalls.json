@@ -611,9 +611,9 @@
           "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
         },
         "power_max_w": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html",
-          "note": "135 W internal supply output rating; the guide does not publish a separate maximum device draw."
+          "note": "135 W (12 V at 11.25 A) is the internal power supply output rating, not the maximum device draw; the hardware guide publishes no maximum power consumption. Value kept as the PSU ceiling only."
         },
         "psu": {
           "status": "V",
