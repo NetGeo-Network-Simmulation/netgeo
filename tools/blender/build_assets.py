@@ -1329,14 +1329,18 @@ def build_draytek_vigor3912():
     grouping; exact offsets and the 1RU label are UNVERIFIED. No vendor art.
     """
     f0, r0 = switch_body('vigor3912', 0.443, 0.285, 0.045)
-    for i, x in enumerate((-0.170, -0.151)):
+    for i, x in enumerate((-0.205, -0.190)):
+        switch_socket('vigor3912', f'usb-{i + 1}', f0, 1, x, 0, 0.012, 0.006)
+    painted_box('vigor3912-reset', (0.0025, 0.0006, 0.0025),
+                (-0.179, f0 + 0.0003, 0), 'vigor3912-shadow', _SW_SHADOW)
+    switch_socket('vigor3912', 'console', f0, 1, -0.168, 0, 0.0119, 0.0091, True)
+    for i, x in enumerate((-0.142, -0.123)):
         switch_socket('vigor3912', f'sfpplus-{i + 1}', f0, 1, x, 0, 0.0155, 0.009)
-    for i, x in enumerate((-0.122, -0.105)):
+    for i, x in enumerate((-0.094, -0.077)):
         switch_socket('vigor3912', f'2p5ge-{i + 1}', f0, 1, x, 0, 0.0125, 0.0095, True)
     for i in range(8):
         switch_socket('vigor3912', f'ge-{i + 1}', f0, 1,
-                      -0.073 + i * 0.017, 0, 0.0125, 0.0095, True)
-    switch_socket('vigor3912', 'console', f0, 1, 0.080, 0.012, 0.0119, 0.0091, True)
+                      -0.045 + i * 0.017, 0, 0.0125, 0.0095, True)
     for index, x in enumerate((0.115, 0.125, 0.135)):
         switch_led('vigor3912', f0, x, -0.010)
     switch_inlet('vigor3912', r0, -0.165)
@@ -1606,7 +1610,7 @@ def build_gigabyte_r263_s30_aah2():
         render_device_preview('gigabyte-r263-rear-ports.png', 0.88, 0.55)
 
 
-def build_refresh_server(name, filename, dimensions, source, accent):
+def build_refresh_server(name, filename, dimensions, source, accent, preview_scale=0.55):
     """Build a 24-bay 2U successor without vendor artwork or unsourced detail.
 
     Exact bay pitch, control offsets and rear zoning are proportional cues.
@@ -1661,7 +1665,7 @@ def build_refresh_server(name, filename, dimensions, source, accent):
     compact_scene_by_material(name)
     export_visual_glb(filename)
     if '--preview-sku-refresh2' in sys.argv:
-        render_device_preview(f'sku-refresh2-{name}.png', -2.5, 0.55)
+        render_device_preview(f'sku-refresh2-{name}.png', -2.5, preview_scale)
     print('source', source)
 
 
@@ -1680,7 +1684,7 @@ def build_sku_refresh2_assets():
     build_refresh_server(
         'wiwynn-sv328r', 'brands/wiwynn/sv328r.glb',
         (0.438, 0.7702, 0.087), 'https://www.wiwynn.com/products/19-inch/sv328r',
-        (0.16, 0.43, 0.70),
+        (0.16, 0.43, 0.70), 0.62,
     )
 
 

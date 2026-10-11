@@ -3228,7 +3228,8 @@ export const DEVICE_TYPES: DeviceType[] = [
       ],
     },
     rear: {
-      blocks: [{ type: 'iec-inlet' }], // internal fixed AC, non-redundant
+      // The vendor publishes the AC input but not PSU construction or redundancy.
+      blocks: [{ type: 'iec-inlet' }],
     },
     // brand: derived — DrayTek belum ada foto produk detail diperiksa pass ini.
     brand: { accent: '#D0021B', chassis: '#E8E8E8', label: 'DrayTek', badge: 'stripe' },
