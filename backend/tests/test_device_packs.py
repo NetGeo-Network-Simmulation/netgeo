@@ -272,6 +272,9 @@ def test_batch3_successor_values_match_their_provenance():
     # LtAP LTE7: the 8 W typical is a pack value the vendor does not publish
     assert status("mikrotik-ltap-lte7-fwa", "power_typical_w") == "UNVERIFIED"
     assert status("mikrotik-ltap-lte7-fwa", "power_max_w") == "V"
+    # max_w is maximum device draw: a PSU output rating is not, so it stays UNVERIFIED
+    for device_id in ("watchguard-firebox-m395", "cisco-c8235-e-g2-access"):
+        assert status(device_id, "power_max_w") == "UNVERIFIED", device_id
     assert devices["ruckus-icx8200-48p"]["power"]["poe_budget_w"] == 370
 
 
@@ -334,6 +337,11 @@ def test_batch4_successor_and_new_skus_match_their_provenance():
     assert status("gigabyte-r264-s30-aav1", "leds") == "V"
     for device_id in ("moxa-mds-g4028-l3-4xgs", "h3c-s6530x-48y8c", "netapp-aff-a90", "ibm-flashsystem-5600"):
         assert status(device_id, "panel_offsets") == "UNVERIFIED", device_id
+    # a null watt figure is marked UNVERIFIED per field; IBM's 661 W is a measured example, not typical
+    for device_id, (_ru, typical, max_w, *_rest) in expected.items():
+        for field, value in (("power_typical_w", typical), ("power_max_w", max_w)):
+            if value is None or device_id == "ibm-flashsystem-5600" and field == "power_typical_w":
+                assert status(device_id, field) == "UNVERIFIED", (device_id, field)
 
 
 def test_pack_values_corrected_to_primary_sources_2026_10_10():
