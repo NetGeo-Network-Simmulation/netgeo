@@ -4,6 +4,8 @@
 !
 hostname {{ hostname }}
 !
+ip routing
+!
 {% for vlan in vlans %}
 vlan {{ vlan.id }}
    name {{ vlan.name | default('VLAN' ~ vlan.id) }}
@@ -12,20 +14,32 @@ vlan {{ vlan.id }}
 {% for vrf in vrfs %}
 vrf instance {{ vrf.name }}
 !
+ip routing vrf {{ vrf.name }}
+!
 {% endfor %}
 {% for if in interfaces %}
 interface {{ if.name }}
-{% if if.ip %}
+{% if if.name.startswith('Ethernet') and if.ip %}
    no switchport
+{% endif %}
+{% for v in vrfs if if.name in (v.interfaces | default([])) %}
+   vrf {{ v.name }}
+{% endfor %}
+{% if if.ip %}
    ip address {{ if.ip[0] }}
 {% endif %}
+{% if not if.name.lower().startswith('loopback') %}
    mtu {{ if.mtu }}
+{% endif %}
    no shutdown
 !
 {% endfor %}
 {% if ospf %}
 router ospf {{ ospf.process_id | default(1) }}
    router-id {{ ospf.router_id }}
+{% for net in ospf.networks | default([]) %}
+   network {{ net.prefix | net_addr }}/{{ net.prefix | prefixlen }} area {{ net.area }}
+{% endfor %}
 !
 {% endif %}
 {% if isis %}
@@ -51,6 +65,9 @@ router bgp {{ bgp.asn }}
 {% if nb.evpn | default(false) %}
    neighbor {{ nb.ip }} send-community extended
 {% endif %}
+{% endfor %}
+{% for net in bgp.networks | default([]) %}
+   network {{ net }}
 {% endfor %}
 {% if evpn %}
    address-family evpn
@@ -84,7 +101,7 @@ interface Vxlan1
 !
 {% endif %}
 {% for r in static_routes %}
-ip route {{ r.prefix }} {{ r.next_hop }}
+ip route {{ 'vrf ' ~ r.vrf ~ ' ' if r.vrf }}{{ r.prefix }} {{ r.next_hop }}
 {% endfor %}
 {% if fhrp %}
 interface {{ fhrp.interface }}

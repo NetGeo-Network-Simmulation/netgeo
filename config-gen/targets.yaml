@@ -9,9 +9,9 @@
 #   version   default target version (override per request via `version`)
 #   comment   this dialect's line-comment leader, used for the header
 #   release_notes  vendor page (release notes / release list / download page) the version was read from
-#   doc_urls  primary vendor documentation for the dialect. Only URLs cited in
-#             research/nos-vendor-fidelity-plan-2026-10-10.md; `[]` + TODO = none
-#             cited yet. Never invent a URL.
+#   doc_urls  primary vendor documentation for the dialect, written to each golden's
+#             .cfg.src sidecar. Only pages actually read; `[]` + TODO = none read yet.
+#             Never invent a URL.
 #   oracle    how output is validated: batfish | vtysh | birdp | none
 #             (batfish/none are aspirations until Slice 1.2; vtysh/birdp exist
 #             in engine/emulation/podman_adaptor.py)
@@ -43,16 +43,24 @@ targets:
     version: "26.2R1"  # PROVISIONAL: juniper.net page for 26.2R1 exists but its body is JS-rendered and the release index 404s, so "newest" is not proven
     release_notes: https://www.juniper.net/documentation/rne/us/en/release-notes/Junos%20OS/26.2R1
     comment: "#"
-    doc_urls:  # plan cites the 13.1 pages; re-check against 23.4
-      - https://juniper.net/documentation/en_US/junos13.1/topics/reference/configuration-statement/vrf-import-edit-routing-instances-vp.html
+    doc_urls:  # read 2026-10-11; the 26.2 pages are JS-rendered, so statements are checked against 13.x references plus the current cRPD L3VPN page
       - https://juniper.net/documentation/en_US/junos13.1/topics/reference/configuration-statement/vrf-target-edit-routing-instances-vp.html
+      - https://www.juniper.net/documentation/jp/ja/software/crpd/crpd-deployment/topics/topic-map/l3-overlay-vrf-support-crpd.html
+      - https://juniper.net/documentation/en_US/junos13.2/topics/example/ospf-single-area-configuring.html
+      - https://juniper.net/documentation/en_US/junos13.1/topics/example/logical-systems-ibgp.html
+      - https://juniper.net/documentation/en_US/junos13.1/topics/usage-guidelines/vpns-configuring-policies-for-the-vrf-table-on-pe-routers-in-vpns.html
     oracle: batfish
   eos:
     vendor: Arista EOS
     version: "4.36.2F"  # arista.com EOS user manual is titled 4.36.2F; release notes are login-gated
     release_notes: https://www.arista.com/en/um-eos
     comment: "!"
-    doc_urls: []  # TODO: no EOS primary doc cited in the plan
+    doc_urls:  # EOS 4.36.2F user manual, read 2026-10-11
+      - https://www.arista.com/en/um-eos/eos-open-shortest-path-first-version-2
+      - https://www.arista.com/en/um-eos/eos-border-gateway-protocol-bgp
+      - https://www.arista.com/en/um-eos/eos-sample-configurations
+      - https://www.arista.com/en/um-eos/eos-evpn-and-vcs-commands
+      - https://www.arista.com/en/um-eos/eos-ipv4
     oracle: batfish
   routeros:
     vendor: MikroTik RouterOS
@@ -82,29 +90,45 @@ targets:
     version: "26.7.R1"  # Nokia release-info page: SR OS 26.7.R1, 2026-07-09
     release_notes: https://documentation.nokia.com/sr/26-7/7750-sr/html/product/release-info.html
     comment: "#"
-    doc_urls: []  # TODO: no Nokia primary doc cited in the plan
+    doc_urls:  # MD-CLI, read 2026-10-11; OSPF and static/BGP-group examples come from the 23.x MD-CLI advanced guide (26.7 has none)
+      - https://documentation.nokia.com/sr/26-7/7x50-shared/router-configuration/ip-router-configuration.html
+      - https://documentation.nokia.com/sr/26-7/7x50-shared/unicast-routing-protocols/bgp.html
+      - https://documentation.nokia.com/sr/26-7/7x50-shared/unicast-routing-protocols/is-is.html
+      - https://documentation.nokia.com/sr/26-7/7x50-shared/layer-3-services/vprn-service.html
+      - https://documentation.nokia.com/sr/26-3/7750-sr/books/peering-quick-reference/hardware-configuration.html
+      - https://documentation.nokia.com/acg/23-7-2/books/md-cli-part-i/m1005-ldporsvp-md-cli.html
+      - https://documentation.nokia.com/acg/23-10-2/books/md-cli-part-i/m1140-ebgp-route-static-md-cli.html
     oracle: batfish
   vyos:
     vendor: VyOS
     version: "1.5.1"  # VyOS blog 2026-09-07: 1.5.1 (circinus); rolling has no version number
     release_notes: https://blog.vyos.io/vyos-1.5.1-lts-released-security-fixes-bgp-enhancements-and-automated-upgrades
     comment: "#"
-    doc_urls:
-      - https://docs.vyos.io/
+    doc_urls:  # VyOS 1.5.x (circinus) docs, read 2026-10-11
+      - https://docs.vyos.io/en/circinus/configuration/protocols/bgp.html
+      - https://docs.vyos.io/en/circinus/configuration/protocols/ospf.html
+      - https://docs.vyos.io/en/circinus/configuration/protocols/static.html
+      - https://docs.vyos.io/en/circinus/configuration/vrf/index.html
+      - https://docs.vyos.io/en/circinus/configuration/interfaces/loopback.html
+      - https://docs.vyos.io/en/circinus/configexamples/l3vpn-hub-and-spoke.html
     oracle: batfish
   frr:
     vendor: FRR
     version: "10.7.1"  # GitHub release frr-10.7.1 (marked Latest); the emulated image is still frr:10.7.0
     release_notes: https://github.com/FRRouting/frr/releases/tag/frr-10.7.1
     comment: "!"
-    doc_urls: []  # TODO: no FRR doc URL cited in the plan
+    doc_urls:  # stable-10.7 docs, read 2026-10-11
+      - https://docs.frrouting.org/en/stable-10.7/bgp.html
+      - https://docs.frrouting.org/en/stable-10.7/ospfd.html
+      - https://docs.frrouting.org/en/stable-10.7/static.html
     oracle: vtysh
   bird:
     vendor: BIRD
     version: "3.3.3"  # bird.nic.cz download page: 3.3.3 released 2026-10-02 (2.x branch: 2.19.3)
     release_notes: https://bird.nic.cz/en/download/
     comment: "#"
-    doc_urls: []  # TODO: no BIRD doc URL cited in the plan
+    doc_urls:  # BIRD 3.3.3 user guide, read 2026-10-11
+      - https://bird.nic.cz/doc/bird-3.3.3.html
     oracle: birdp
   forgeos:
     vendor: ForgeOS

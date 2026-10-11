@@ -95,13 +95,13 @@ Langkah konkret (selaras `backend/app/services/configgen.py`):
 | `ios` | `cisco_iosxe.j2` | Cisco IOS-XE 17.x — `network <ip> <wildcard> area`, `network <ip> mask <netmask>`, `ip route <ip> <netmask> <nh>`, RT di dalam `address-family ipv4` VRF |
 | `iosxr` | `cisco_iosxr.j2` | Cisco IOS-XR 7.x — hierarkis (`router ospf` / `area` / `interface`, `router static`, `router bgp` + `address-family`), CIDR; bentuk running-config, `commit` dilakukan operator |
 | `nxos` | `cisco_nxos.j2` | Cisco NX-OS 10.x — `feature ospf/bgp/isis/hsrp`, `ip router ospf <tag> area <a>` per interface, `ip route <cidr>` |
-| `junos` | `junos.j2` | Juniper Junos, gaya `set` |
+| `junos` | `junos.j2` | Juniper Junos 26.2, gaya `set` (BGP group per remote AS, `vrf-target`) |
 | `eos` | `arista_eos.j2` | Arista EOS — satu-satunya template dengan blok EVPN-VXLAN aktif (lihat §3) |
 | `routeros` | `mikrotik_routeros.j2` | MikroTik RouterOS, gaya script `/path add ...` |
-| `vyos` | `vyos.j2` | VyOS, gaya `set` (mirip Junos, beda namespace) |
+| `vyos` | `vyos.j2` | VyOS 1.5, gaya `set` (`system-as`, `address-family` per neighbor, L3VPN lewat `rd/rt vpn`) |
 | `frr` | `frr.j2` | FRRouting — default NOS open-source untuk mode `emul` |
-| `bird` | `bird.j2` | BIRD 3 — router-id, kernel, static, OSPFv2 satu area; belum ada BGP |
-| `sros` | `nokia_sros.j2` | Nokia SR OS, MD-CLI flat path |
+| `bird` | `bird.j2` | BIRD 3.3 — router-id, device/direct/kernel, static, OSPFv2 per area, BGP per neighbor |
+| `sros` | `nokia_sros.j2` | Nokia SR OS 26.7, MD-CLI (bukan classic CLI) flat path `/configure router "Base" ...` |
 | `vrp` | `huawei_vrp.j2` | Huawei VRP |
 | `forgeos` | `forgeos.j2` | Native ForgeOS — render *vendor-neutral* berupa echo terstruktur dari intent itu sendiri |
 
@@ -124,7 +124,7 @@ satu file `.j2` baru di folder ini (punya `network-engineer`) — lihat §4 untu
 | `version` | versi default; dapat ditimpa per request lewat `GenerateConfigRequest.version` / `render(..., version=)` |
 | `release_notes` | halaman vendor (release notes / daftar rilis) tempat `version` dibaca |
 | `comment` | pembuka komentar dialek (`!` atau `#`) untuk header |
-| `doc_urls` | dokumentasi primer vendor; hanya URL yang tercantum di rencana fidelitas, `[]` + `TODO` bila belum ada. Jangan mengarang URL |
+| `doc_urls` | dokumentasi primer vendor yang benar-benar dibaca; ditulis semua ke sidecar `.cfg.src` golden; `[]` + `TODO` bila belum ada. Jangan mengarang URL |
 | `oracle` | cara validasi: `batfish` (belum terpasang, Slice 1.2), `vtysh` (FRR, ada), `birdp` (BIRD, ada), `none` |
 
 Setiap keluaran `configgen.render()` diawali satu baris `<komentar> target: <vendor> <versi>`

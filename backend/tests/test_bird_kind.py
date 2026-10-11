@@ -318,7 +318,7 @@ async def test_api_apply_pushes_the_generated_bird_template(client, lab):
     text = art.json()["content"]
     assert art.json()["vendor"] == "bird"
     assert "router id 1.1.1.1;" in text and "route 192.0.2.0/24 via 10.0.0.2;" in text
-    assert "protocol ospf v2 netgeo" in text and "area 0 {" in text
+    assert "protocol ospf v2 netgeo" in text and "area 0.0.0.0 {" in text
 
     resp = await client.post(f"/api/projects/{pid}/nodes/{node['id']}/configs/{art.json()['id']}/apply")
     assert resp.status_code == 200, resp.text

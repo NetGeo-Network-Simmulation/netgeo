@@ -39,16 +39,7 @@ CASES = {
 # audit (item 0, glued lines, is fixed: test_one_statement_per_line guards it).
 # Not asserted as correct: test_known_wrong_lines_still_frozen only checks the text
 # is still present, so fixing it forces removing the entry (next to the golden diff).
-KNOWN_WRONG: dict[str, list[tuple[str, int, str]]] = {
-    "junos": [
-        ("vrf-import 65000:100", 5, "vrf-import takes a policy name, not an RT"),
-        ("set protocols bgp group ext neighbor 10.255.255.2 peer-as 65000", 6, "group lacks type external/export policy"),
-    ],
-    "bird": [('interface "eth*"', 18, "all links in the first area; BGP not rendered")],
-    "sros": [
-        ('/configure router interface "Loopback0"', 12, 'MD-CLI wants router "Base" interface'),
-    ],
-}
+KNOWN_WRONG: dict[str, list[tuple[str, int, str]]] = {}
 
 
 def _node(example: str, case: str) -> Node:
@@ -92,7 +83,7 @@ def test_golden(vendor: str):
         golden.parent.mkdir(parents=True, exist_ok=True)
         golden.write_text(out, encoding="utf-8", newline="\n")
         src.write_text(
-            "\n".join(t["doc_urls"][:1] or ["TODO: no primary doc URL cited in config-gen/targets.yaml"]) + "\n",
+            "\n".join(t["doc_urls"] or ["TODO: no primary doc URL cited in config-gen/targets.yaml"]) + "\n",
             encoding="utf-8", newline="\n",
         )
     assert out == golden.read_text(encoding="utf-8"), f"{vendor}: set NETGEO_UPDATE_GOLDEN=1 to refresh"
@@ -354,3 +345,189 @@ def test_vrp_rich_intent():
         assert line in out, line
     assert out.index("ip vpn-instance CUST-A") < out.index("interface Loopback0")  # instance before binding
     assert not re.search(r"^\s*network \d+\.\d+\.\d+\.\d+/\d+|^ip route-static \S+/\d+", out, re.MULTILINE)
+
+
+# --- Junos 26.2, Arista EOS 4.36, SR OS 26.7 MD-CLI, VyOS 1.5, BIRD 3.3, FRR 10.7 (Slice 1.4) ---
+def test_junos_rich_intent():
+    out = configgen.render(_rich_node("junos"), "junos")
+    for line in (
+        "set interfaces lo0 unit 0 family inet address 10.255.255.1/32",
+        "set routing-options router-id 10.255.255.1",
+        "set routing-options autonomous-system 65000",
+        "set protocols ospf area 0.0.0.0 interface lo0.0 passive",
+        "set protocols ospf area 0.0.0.0 interface GigabitEthernet0/0.0",
+        "set protocols bgp group IBGP type internal",
+        "set protocols bgp group IBGP local-address 10.255.255.1",
+        "set protocols bgp group IBGP neighbor 10.255.255.2",
+        "set protocols bgp group EBGP-65001 type external",
+        "set protocols bgp group EBGP-65001 peer-as 65001",
+        "set protocols bgp group EBGP-65001 neighbor 10.0.12.2",
+        "set protocols bgp group IBGP export NETGEO-NETWORKS",
+        "set policy-options policy-statement NETGEO-NETWORKS term 1 from route-filter 172.16.4.0/24 exact",
+        "set routing-instances CUST-A instance-type vrf",
+        "set routing-instances CUST-A route-distinguisher 65000:100",
+        "set routing-instances CUST-A interface GigabitEthernet0/1.0",
+        "set routing-instances CUST-A vrf-target target:65000:100",
+        "set routing-instances CUST-A routing-options static route 172.20.0.0/16 next-hop 10.0.20.2",
+        "set routing-options static route 192.168.100.0/24 next-hop 10.0.20.2",
+        "set interfaces GigabitEthernet0/0 unit 0 family inet address 10.0.12.1/30 vrrp-group 1 virtual-address 10.0.12.254",
+    ):
+        assert line in out.splitlines(), line
+    for gone in ("vrf-import 65000", "vrf-export 65000", "protocols ospf router-id", "bgp group ext ", "interface all", "0.0.0.0/24"):
+        assert gone not in out, gone
+    sets = [ln for ln in out.splitlines() if ln.startswith("set ")]
+    assert len(sets) == len(set(sets))  # the old template repeated `area 0 interface all`
+    assert "set interfaces lo0 mtu" not in out
+
+
+def test_junos_route_targets_one_or_many():
+    def render_vrf(**vrf) -> str:
+        n = _rich_node("junos")
+        n.intent = {**n.intent, "vrfs": [{**n.intent["vrfs"][0], **vrf}]}
+        return configgen.render(n, "junos")
+
+    split = render_vrf(**{"import": ["65000:1"], "export": ["65000:2"]})
+    assert "vrf-target import target:65000:1" in split and "vrf-target export target:65000:2" in split
+    assert "vrf-target target:" not in split
+    many = render_vrf(**{"import": ["65000:1", "65000:3"], "export": ["65000:2", "65000:4"]})
+    for line in (
+        "set policy-options community CUST-A-IMP2 members target:65000:3",
+        "set policy-options policy-statement CUST-A-IMPORT term 2 from community CUST-A-IMP2",
+        "set policy-options policy-statement CUST-A-IMPORT term reject-rest then reject",
+        "set routing-instances CUST-A vrf-import CUST-A-IMPORT",
+        "set policy-options policy-statement CUST-A-EXPORT term 1 then community add CUST-A-EXP2",
+        "set routing-instances CUST-A vrf-export CUST-A-EXPORT",
+    ):
+        assert line in many.splitlines(), line
+    assert "vrf-target" not in many
+
+
+def test_eos_rich_intent():
+    out = configgen.render(_rich_node("eos"), "eos")
+    lines = out.splitlines()
+    for line in (
+        "ip routing",
+        "vrf instance CUST-A",
+        "ip routing vrf CUST-A",
+        "   network 10.255.255.1/32 area 0",
+        "   network 10.0.30.4/30 area 10",  # host bits cleared
+        "   network 172.16.4.9/24",
+        "   neighbor 10.0.12.2 remote-as 65001",
+        "   vrf CUST-A",
+        "      rd 65000:100",
+        "ip route 192.168.100.0/24 10.0.20.2",
+        "ip route vrf CUST-A 172.20.0.0/16 10.0.20.2",
+    ):
+        assert line in lines, line
+    assert lines.index("ip routing") < lines.index("vrf instance CUST-A") < lines.index("ip routing vrf CUST-A")
+    assert "vrf definition" not in out
+
+
+def test_eos_vrf_interface_and_loopback_rules():
+    n = _rich_node("eos")
+    n.interfaces[2].name = "Ethernet3"
+    n.interfaces[2].ip = ["10.0.50.1/30"]
+    n.intent = {**n.intent, "vrfs": [{**n.intent["vrfs"][0], "interfaces": ["Ethernet3"]}]}
+    out = configgen.render(n, "eos")
+    assert "interface Ethernet3\n   no switchport\n   vrf CUST-A\n   ip address 10.0.50.1/30\n" in out  # vrf before address
+    lo = configgen.render(_node("leaf-evpn-vxlan", "leaf1"), "eos").split("interface Ethernet1")[0]
+    assert "no switchport" not in lo and "mtu" not in lo  # loopbacks take neither
+
+
+def test_sros_rich_intent():
+    out = configgen.render(_rich_node("sros"), "sros")
+    lines = out.splitlines()
+    for line in (
+        '/configure router "Base" router-id 10.255.255.1',
+        '/configure router "Base" interface "system" ipv4 primary address 10.255.255.1 prefix-length 32',
+        '/configure router "Base" interface "GigabitEthernet0/0" ipv4 primary address 10.0.12.1 prefix-length 30',
+        '/configure router "Base" ospf 0 admin-state enable',
+        '/configure router "Base" ospf 0 area 0.0.0.0 interface "system"',
+        '/configure router "Base" autonomous-system 65000',
+        '/configure router "Base" bgp group "IBGP" peer-as 65000',
+        '/configure router "Base" bgp group "IBGP" local-address "10.255.255.1"',
+        '/configure router "Base" bgp neighbor "10.255.255.2" group "IBGP"',
+        '/configure router "Base" bgp group "EBGP-65001" peer-as 65001',
+        '/configure router "Base" bgp group "EBGP-65001" ebgp-default-reject-policy import false',
+        '/configure router "Base" static-routes route 192.168.100.0/24 route-type unicast next-hop "10.0.20.2" admin-state enable',
+        '/configure router "Base" isis 0 area-address [49.0001]',
+        '/configure router "Base" isis 0 system-id 0100.0000.0001',
+        '/configure service vprn "CUST-A" service-id 101',
+        '/configure service vprn "CUST-A" bgp-ipvpn mpls route-distinguisher "65000:100"',
+        '/configure service vprn "CUST-A" bgp-ipvpn mpls vrf-target community "target:65000:100"',
+        '/configure service vprn "CUST-A" static-routes route 172.20.0.0/16 route-type unicast next-hop "10.0.20.2" admin-state enable',
+    ):
+        assert line in lines, line
+    assert not re.search(r'^/configure router (?!"Base")', out, re.MULTILINE)  # MD-CLI needs router "Base"
+    for gone in ("no shutdown", "vrf-import policy", "vprn CUST-A", "ospf 0 router-id"):
+        assert gone not in out, gone
+    assert "# no port binding" in out  # intent carries no port id: asked for, not invented
+
+
+def test_vyos_rich_intent():
+    out = configgen.render(_rich_node("vyos"), "vyos")
+    lines = out.splitlines()
+    for line in (
+        "set interfaces loopback lo address '10.255.255.1/32'",
+        "set protocols bgp system-as '65000'",
+        "set protocols bgp neighbor 10.255.255.2 address-family ipv4-unicast",
+        "set protocols bgp neighbor 10.255.255.2 description 'iBGP to PE2 (RR or full-mesh)'",
+        "set protocols bgp address-family ipv4-unicast network '172.16.4.0/24'",
+        "set protocols ospf area '10' network '10.0.30.4/30'",
+        "set vrf name CUST-A table 101",
+        "set vrf name CUST-A protocols bgp address-family ipv4-unicast rd vpn export '65000:100'",
+        "set vrf name CUST-A protocols bgp address-family ipv4-unicast route-target vpn import '65000:100'",
+        "set vrf name CUST-A protocols bgp address-family ipv4-unicast route-target vpn export '65000:100'",
+        "set vrf name CUST-A protocols bgp address-family ipv4-unicast import vpn",
+        "set vrf name CUST-A protocols bgp address-family ipv4-unicast export vpn",
+        "set vrf name CUST-A protocols static route 172.20.0.0/16 next-hop '10.0.20.2'",
+        "set interfaces ethernet GigabitEthernet0/1 vrf 'CUST-A'",
+        "set protocols static route 192.168.100.0/24 next-hop '10.0.20.2'",
+    ):
+        assert line in lines, line
+    assert "ethernet Loopback" not in out
+    assert not re.search(r"set protocols bgp \d", out)  # pre-1.4 `bgp <asn>`
+    assert "protocols bgp route-distinguisher" not in out and "route-target import" not in out
+
+
+def test_bird_rich_intent():
+    out = configgen.render(_rich_node("bird"), "bird")
+    for line in (
+        "router id 10.255.255.1;",
+        "protocol device { }",
+        "protocol direct {\n  ipv4;\n}",
+        "protocol kernel {\n  ipv4 { import none; export all; };\n}",
+        "protocol static {\n  ipv4;\n  route 192.168.100.0/24 via 10.0.20.2;\n}",
+        "protocol ospf v2 netgeo {",
+        "  area 0.0.0.0 {",
+        '    interface "*" 10.255.255.1/32 { stub yes; };',
+        '    interface "*" 10.0.12.0/30 { type broadcast; };',
+        '  area 0.0.0.10 {\n    interface "*" 10.0.30.4/30 { type broadcast; };',  # host bits cleared
+        '  area 0.0.0.7 {\n    interface "*" 10.0.40.0/30 { type broadcast; };',
+        "protocol bgp peer_10_255_255_2 {",
+        "  local 10.255.255.1 as 65000;",  # iBGP: loopback as source
+        "  neighbor 10.255.255.2 as 65000;",
+        "  local as 65000;\n  neighbor 10.0.12.2 as 65001;\n  ipv4 { import all; export all; };",  # eBGP
+    ):
+        assert line in out, line
+    assert 'interface "eth*"' not in out and "172.20.0.0" not in out  # VRF routes are not rendered
+    assert out.count("{") == out.count("}")
+
+
+def test_frr_vrf_and_ebgp_syntax():
+    out = configgen.render(_rich_node("frr"), "frr")
+    for line in (
+        "router bgp 65000 vrf CUST-A",
+        "  label vpn export auto",
+        "  rd vpn export 65000:100",
+        "  rt vpn import 65000:100",
+        "  rt vpn export 65000:100",
+        "  import vpn",
+        "  export vpn",
+        " no bgp ebgp-requires-policy",
+        " network 10.0.30.4/30 area 10",
+        "ip route 172.20.0.0/16 10.0.20.2 vrf CUST-A",
+    ):
+        assert line in out.splitlines(), line
+    assert "route-target" not in out
+    assert "ebgp-requires-policy" not in configgen.render(_node(*_PE), "frr")  # iBGP only
