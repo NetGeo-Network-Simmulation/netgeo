@@ -195,12 +195,12 @@ def _all_pack_devices():
 
 
 _DECIDED_2026_10_10 = {
-    "ericsson-baseband-6648-gnb", "mikrotik-ltap-fwa", "paloalto-pa3410-ngfw", "fortinet-fortigate-120g-utm",
+    "ericsson-baseband-6648-gnb", "mikrotik-ltap-lte7-fwa", "paloalto-pa3410-ngfw", "fortinet-fortigate-120g-utm",
     "paloalto-pa5550-dc-ngfw", "draytek-vigor-3912", "barracuda-cloudgen-f400", "huawei-ma5800-x7-chassis", "zte-c320-pizzabox",
     "nokia-isam-fx-olt", "raisecom-iscom6860", "iskratel-lumia-t14", "fiberhome-sfu-onu", "ciena-6500-dwdm",
     "nokia-1830-pss-roadm", "smartoptics-dcp-m-mux", "ekinops-ekinops360-c200hc", "juniper-mx204-edge",
     "mikrotik-ccr2004-1g-12s-2xs", "huawei-ne40e-edge", "aruba-2930f-access", "cisco-c9500-distribution",
-    "arista-7050sx3-leaf", "arista-7060cx-spine", "nvidia-sn5600-spine-400g", "mikrotik-crs326-l3",
+    "arista-7050sx3-48yc8c-leaf", "arista-7050cx3-32c-spine", "nvidia-sn5600-spine-400g", "mikrotik-crs326-l3",
     "juniper-qfx5120-48y", "cisco-c9166-wifi6e", "ubiquiti-u7-pro-wifi7", "mikrotik-cap-ax-wifi6",
     "hikvision-ds-3wap622e-si",
 }
@@ -220,8 +220,58 @@ def test_no_decided_pack_device_still_awaits_a_data_decision():
 
 
 def test_end_of_sale_skus_stay_out_of_every_pack():
-    gone = {"paloalto-pa3220-ngfw", "paloalto-pa5450-dc-ngfw", "fortinet-fortigate-100f-utm", "draytek-vigor-3910"}
+    gone = {
+        "paloalto-pa3220-ngfw", "paloalto-pa5450-dc-ngfw", "fortinet-fortigate-100f-utm", "draytek-vigor-3910",
+        "cisco-isr4331-access", "arista-7050sx3-leaf", "arista-7060cx-spine", "watchguard-firebox-m370",
+        "sonicwall-nsa-2700", "stormshield-sn2100", "netberg-aurora-610", "ruckus-icx7150-48p", "mikrotik-ltap-fwa",
+        "inspur-nf5280m5", "qct-quantagrid-d52bq-2u", "wiwynn-sv300g3",
+    }
     assert gone.isdisjoint(_all_pack_devices())
+
+
+def test_batch3_successor_values_match_their_provenance():
+    devices = _all_pack_devices()
+
+    def ports(device_id):
+        return [(p["pattern"], p["count"], p["type"], p["speed_mbps"]) for p in devices[device_id]["ports"]]
+
+    def status(device_id, field):
+        return devices[device_id]["field_provenance"][field]["status"]
+
+    expected = {  # id: (ru, typical_w, max_w, ports)
+        "cisco-c8235-e-g2-access": (1, 34.2, 140, [
+            ("TwoPointFiveGigE0/0/{n}", 2, "eth", 2500), ("GigabitEthernet0/0/{n}-sfp", 2, "sfp", 10000)]),
+        "arista-7050sx3-48yc8c-leaf": (1, 119, 290, [
+            ("Ethernet{n}", 48, "sfp28", 25000), ("Ethernet{n}/uplink", 8, "qsfp", 100000)]),
+        "arista-7050cx3-32c-spine": (1, 165, 334, [
+            ("Ethernet{n}", 32, "qsfp", 100000), ("Ethernet{n}/sfpplus", 2, "sfp", 10000)]),
+        "watchguard-firebox-m395": (1, None, 135, [
+            ("eth{n}", 12, "eth", 2500), ("sfp-{n}", 2, "sfp", 1000), ("sfpplus-{n}", 2, "sfp", 10000)]),
+        "sonicwall-nsa-2800": (1, None, 52.8, [
+            ("x{n}", 16, "eth", 1000), ("x{n}-sfpplus", 3, "sfp28", 10000)]),
+        "stormshield-sn2200": (1, None, None, [("eth{n}", 2, "eth", 2500)]),
+        "netberg-aurora-615": (1, 300, 480, [
+            ("sfp28-{n}", 48, "sfp28", 25000), ("qsfp28-{n}", 8, "qsfp", 100000), ("mgmt-eth0", 1, "eth", 1000)]),
+        "ruckus-icx8200-48p": (1, 49, 451, [
+            ("eth{n}", 48, "eth", 1000), ("sfp28-{n}", 4, "sfp28", 25000), ("mgmt-eth0", 1, "eth", 1000)]),
+        "mikrotik-ltap-lte7-fwa": (0, 8, 24, [
+            ("lte1", 1, "wifi", 300), ("wlan{n}", 1, "wifi", 300), ("ether{n}", 1, "eth", 1000)]),
+    }
+    for device_id, (ru, typical, max_w, port_list) in expected.items():
+        device = devices[device_id]
+        assert device["physical"]["ru"] == ru, device_id
+        assert status(device_id, "ru") == "V", device_id
+        assert (device["power"]["typical_w"], device["power"]["max_w"]) == (typical, max_w), device_id
+        assert ports(device_id) == port_list, device_id
+        assert status(device_id, "port_inventory") == "V", device_id
+        # a null watt figure must be marked UNVERIFIED, never silently absent
+        for field, value in (("power_typical_w", typical), ("power_max_w", max_w)):
+            if value is None:
+                assert status(device_id, field) == "UNVERIFIED", (device_id, field)
+    # LtAP LTE7: the 8 W typical is a pack value the vendor does not publish
+    assert status("mikrotik-ltap-lte7-fwa", "power_typical_w") == "UNVERIFIED"
+    assert status("mikrotik-ltap-lte7-fwa", "power_max_w") == "V"
+    assert devices["ruckus-icx8200-48p"]["power"]["poe_budget_w"] == 370
 
 
 def test_pack_values_corrected_to_primary_sources_2026_10_10():
