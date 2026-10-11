@@ -5,7 +5,7 @@
   "categories": [
     "routers"
   ],
-  "device_count": 16,
+  "device_count": 17,
   "assets": {
     "chassis-cisco-c8235-e-g2": {
       "body": "/3d/brands/cisco/c8235-e-g2.glb"

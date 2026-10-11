@@ -5,7 +5,7 @@
   "categories": [
     "cell-site"
   ],
-  "device_count": 13,
+  "device_count": 14,
   "assets": {
     "chassis-baicells-neutrino430": {"body": "/3d/brands/baicells/neutrino430.glb"},
     "chassis-mikrotik-ltap-lte7": {"body": "/3d/brands/mikrotik/ltap-lte7-kit.glb"},
