@@ -1195,15 +1195,47 @@ export function buildScene(opts: BuildOptions): BuiltScene {
           x, y, w: 0.012, h: 0.009,
         });
         anchors.push({ x: 0.006, y: 0.007, w: 0.012, h: 0.009 });
-      } else if (def.chassisAsset === 'chassis-supermicro-sys-111c-nr') {
+      } else if (def.chassisAsset === 'chassis-supermicro-sys-112c-tn') {
         // Only the dedicated BMC LAN is a fixed network interface; AIOM data
         // ports depend on optional modules and are intentionally not invented.
-        anchors.push({ x: 0.018, y: 0.008, w: 0.012, h: 0.009 });
-      } else if (def.chassisAsset === 'chassis-gigabyte-r263-s30-aah2') {
+        anchors.push({ x: 0.060, y: 0, w: 0.012, h: 0.009 });
+      } else if (def.chassisAsset === 'chassis-gigabyte-r264-s30-aav1') {
         // Pack order is fixed LAN then management LAN; the manual's rear strip
         // places MLAN left of LAN, so ordinal zero deliberately starts right.
-        anchors.push({ x: 0.068, y: -0.030, w: 0.012, h: 0.009 });
-        anchors.push({ x: 0.052, y: -0.030, w: 0.012, h: 0.009 });
+        anchors.push({ x: 0.068, y: -0.025, w: 0.012, h: 0.009 });
+        anchors.push({ x: 0.050, y: -0.025, w: 0.012, h: 0.009 });
+      } else if (def.chassisAsset === 'chassis-moxa-mds-g4028-l3-4xgs') {
+        // Representative pack order: six four-port copper modules, then four
+        // embedded 10GbE SFP+ uplinks. The module medium is UNVERIFIED.
+        for (let module = 0; module < 6; module++) {
+          const col = module % 3; const row = Math.floor(module / 3);
+          for (let port = 0; port < 4; port++) anchors.push({
+            x: -0.101 + col * 0.059 + port * 0.012,
+            y: 0.026 - row * 0.052, w: 0.0102, h: 0.0082,
+          });
+        }
+        for (const y of [0.034, 0.011, -0.012, -0.035]) anchors.push({
+          x: 0.112, y, w: 0.013, h: 0.009,
+        });
+      } else if (def.chassisAsset === 'chassis-h3c-s6530x-48y8c') {
+        for (let index = 0; index < 48; index++) anchors.push({
+          x: -0.183 + Math.floor(index / 2) * 0.0131,
+          y: index % 2 === 0 ? 0.010 : -0.010, w: 0.0117, h: 0.008,
+        });
+        for (let index = 0; index < 8; index++) anchors.push({
+          x: 0.145 + Math.floor(index / 2) * 0.018,
+          y: index % 2 === 0 ? 0.010 : -0.010, w: 0.0162, h: 0.0088,
+        });
+        anchors.push({ x: -0.190, y: 0, w: 0.012, h: 0.009 });
+      } else if (def.chassisAsset === 'chassis-netapp-aff-a90') {
+        for (const y of [0.047, -0.047]) anchors.push({ x: 0.025, y, w: 0.012, h: 0.009 });
+        for (const y of [0.047, -0.047]) for (const x of [-0.030, -0.010]) anchors.push({
+          x, y, w: 0.0162, h: 0.009,
+        });
+      } else if (def.chassisAsset === 'chassis-ibm-flashsystem-5600') {
+        for (const x of [-0.102, -0.078, 0.078, 0.102]) anchors.push({
+          x, y: 0, w: 0.013, h: 0.0085,
+        });
       } else if (def.chassisAsset === 'chassis-ruijie-rg-nbr6215-e') {
         // The exact copper name-to-socket mapping is UNVERIFIED; keep the
         // logical WAN/LAN/switchable sequence in a stable left-to-right walk.

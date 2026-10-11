@@ -281,18 +281,18 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#69747A', chassis: '#3B3D40', label: 'Forcepoint', badge: 'stripe' },
   },
 
-  // Supermicro SuperServer SYS-111C-NR
+  // Supermicro SuperServer SYS-112C-TN
   {
-    slug: 'supermicro-sys-111c-nr',
+    slug: 'supermicro-sys-112c-tn',
     manufacturer: 'Supermicro',
-    model: 'SYS-111C-NR',
+    model: 'SYS-112C-TN',
     uHeight: 1,
-    chassisMm: { widthMm: 437, depthMm: 597 },
+    chassisMm: { widthMm: 437, depthMm: 747 },
     isFullDepth: true,
     front: {
       portZones: [
-        { ports: [{ type: 'drive-sff', count: 10 }], rows: 2, align: 'fill', order: 'column-major' },
-        { ports: [{ type: 'usb', count: 2 }], rows: 1, align: 'right', widthFraction: 0.08 },
+        { ports: [{ type: 'drive-sff', count: 12 }], rows: 1, align: 'fill' },
+        { ports: [{ type: 'usb', count: 3 }], rows: 1, align: 'right', widthFraction: 0.08 },
       ],
       leds: [
         { label: 'INFO', color: 'blue', position: 'right' },
@@ -311,11 +311,11 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#2F5E9E', chassis: '#777A7C', label: 'Supermicro', badge: 'corner' },
   },
 
-  // Gigabyte R263-S30-AAH2
+  // Gigabyte R264-S30-AAV1
   {
-    slug: 'gigabyte-r263-s30-aah2',
+    slug: 'gigabyte-r264-s30-aav1',
     manufacturer: 'Gigabyte',
-    model: 'R263-S30-AAH2',
+    model: 'R264-S30-AAV1',
     uHeight: 2,
     chassisMm: { widthMm: 438, depthMm: 710 },
     isFullDepth: true,
@@ -341,6 +341,93 @@ export const DEVICE_TYPES: DeviceType[] = [
       ],
     },
     brand: { accent: '#2C8C9E', chassis: '#707476', label: 'Gigabyte', badge: 'corner' },
+  },
+
+  // Moxa MDS-G4028-L3-4XGS-T — optional rack kit; 115 mm chassis requires 3U clearance.
+  {
+    slug: 'moxa-mds-g4028-l3-4xgs',
+    manufacturer: 'Moxa',
+    model: 'MDS-G4028-L3-4XGS-T',
+    uHeight: 3,
+    chassisMm: { widthMm: 296, depthMm: 163.25 },
+    front: {
+      portZones: [
+        { ports: [{ type: 'rj45', count: 24 }], rows: 2, align: 'fill' },
+        { ports: [{ type: 'sfp+', count: 4 }], rows: 2, align: 'right', widthFraction: 0.10 },
+      ],
+      leds: [{ label: 'STATE', color: 'green', position: 'right' }],
+    },
+    rear: { blocks: [{ type: 'psu-slot', count: 2 }] },
+    brand: { accent: '#D05A28', chassis: '#31363A', label: 'Moxa', badge: 'stripe' },
+  },
+
+  // H3C S6530X-48Y8C campus aggregation.
+  {
+    slug: 'h3c-s6530x-48y8c',
+    manufacturer: 'H3C',
+    model: 'S6530X-48Y8C',
+    uHeight: 1,
+    chassisMm: { widthMm: 440, depthMm: 400 },
+    isFullDepth: true,
+    front: {
+      portZones: [
+        { ports: [{ type: 'sfp28', count: 48 }], rows: 2, align: 'fill', order: 'column-major' },
+        { ports: [{ type: 'qsfp28', count: 8 }], rows: 2, align: 'right', widthFraction: 0.18, order: 'column-major' },
+      ],
+      leds: [{ label: 'SYS', color: 'green', position: 'right' }],
+    },
+    rear: {
+      blocks: [
+        { type: 'port-zone', portZone: { ports: [{ type: 'mgmt-rj45', count: 1 }], rows: 1, align: 'left' } },
+        { type: 'fan-tray', count: 5 },
+        { type: 'psu-slot', count: 2 },
+      ],
+    },
+    brand: { accent: '#E1262F', chassis: '#5E6265', label: 'H3C', badge: 'corner' },
+  },
+
+  // NetApp AFF A90 HA controller shelf.
+  {
+    slug: 'netapp-aff-a90',
+    manufacturer: 'NetApp',
+    model: 'AFF A90',
+    uHeight: 4,
+    chassisMm: { widthMm: 447, depthMm: 876.3 },
+    isFullDepth: true,
+    front: {
+      portZones: [{ ports: [{ type: 'drive-sff', count: 48 }], rows: 2, align: 'fill' }],
+      leds: [{ label: 'STATUS', color: 'green', position: 'right' }],
+      isServerBezel: true,
+    },
+    rear: {
+      blocks: [
+        { type: 'psu-slot', count: 2 },
+        { type: 'port-zone', portZone: { ports: [{ type: 'mgmt-rj45', count: 2 }, { type: 'qsfp28', count: 4 }], rows: 2, align: 'fill' } },
+      ],
+    },
+    brand: { accent: '#2A6EBB', chassis: '#676C70', label: 'NetApp', badge: 'stripe' },
+  },
+
+  // IBM Storage FlashSystem 5600.
+  {
+    slug: 'ibm-flashsystem-5600',
+    manufacturer: 'IBM',
+    model: 'FlashSystem 5600',
+    uHeight: 1,
+    chassisMm: { widthMm: 482, depthMm: 876 },
+    isFullDepth: true,
+    front: {
+      portZones: [{ ports: [{ type: 'drive-sff', count: 12 }], rows: 1, align: 'fill' }],
+      leds: [{ label: 'STATUS', color: 'green', position: 'right' }],
+      isServerBezel: true,
+    },
+    rear: {
+      blocks: [
+        { type: 'psu-slot', count: 2 },
+        { type: 'port-zone', portZone: { ports: [{ type: 'sfp28', count: 4 }], rows: 1, align: 'fill' } },
+      ],
+    },
+    brand: { accent: '#0F62FE', chassis: '#5F6468', label: 'IBM', badge: 'corner' },
   },
 
   // Ruijie Reyee RG-NBR6215-E

@@ -1445,6 +1445,130 @@ def build_sku_refresh3_assets():
         render_device_preview('sku-refresh3-mikrotik-ltap-lte7.png', -0.42, 0.30)
 
 
+def _refresh4_shell(prefix, dimensions, panel=(0.045, 0.050, 0.055)):
+    """Verified outer envelope with neutral panels and generic EIA ears."""
+    clear_scene()
+    w, d, h = dimensions
+    f0, r0 = -d / 2, d / 2
+    painted_box(f'{prefix}-shell', (w, d - 0.006, h), (0, 0, 0),
+                f'{prefix}-steel', (0.37, 0.39, 0.40), 0.52)
+    painted_box(f'{prefix}-front', (w, 0.002, h), (0, f0 + 0.002, 0),
+                f'{prefix}-panel', panel, 0.22)
+    painted_box(f'{prefix}-rear', (w, 0.002, h), (0, r0 - 0.002, 0),
+                f'{prefix}-panel', panel, 0.22)
+    ear_w = max(0.001, (0.4826 - w) / 2)
+    for sign, side in ((-1, 'left'), (1, 'right')):
+        painted_box(f'{prefix}-{side}-ear', (ear_w, 0.003, h),
+                    (sign * (w / 2 + ear_w / 2), f0 + 0.0015, 0),
+                    f'{prefix}-panel', panel, 0.22)
+    return w, d, h, f0, r0
+
+
+def _refresh4_drive_grid(prefix, f0, count, cols, width, height, x0, z0, pitch_x, pitch_z):
+    """Front carrier cues; every bezel is narrower than its pitch."""
+    for index in range(count):
+        col, row = index % cols, index // cols
+        x, z = x0 + col * pitch_x, z0 - row * pitch_z
+        painted_box(f'{prefix}-drive-{index}', (width, 0.0012, height),
+                    (x, f0 + 0.0009, z), f'{prefix}-carrier', (0.13, 0.14, 0.15), 0.28)
+        painted_box(f'{prefix}-drive-{index}-handle', (width * 0.70, 0.0006, 0.0025),
+                    (x, f0 + 0.0003, z - height * 0.28),
+                    f'{prefix}-accent', (0.12, 0.42, 0.68), 0.30)
+
+
+def _refresh4_finish(prefix, filename, camera_y, preview_scale):
+    compact_scene_by_material(prefix)
+    export_visual_glb(filename)
+    if '--preview-sku-refresh4' in sys.argv:
+        render_device_preview(f'sku-refresh4-{prefix}.png', camera_y, preview_scale)
+
+
+def build_sku_refresh4_assets():
+    """Six current devices, authored from primary-spec envelopes without booleans."""
+    # Supermicro SYS-112C-TN: 12 front bays; optional data NICs are not drawn.
+    _w, _d, _h, f0, r0 = _refresh4_shell('supermicro-sys112', (0.437, 0.747, 0.043))
+    _refresh4_drive_grid('supermicro-sys112', f0, 12, 12, 0.027, 0.029,
+                         -0.172, 0, 0.029, 0)
+    for index, z in enumerate((0.010, 0, -0.010)):
+        switch_led('supermicro-sys112', f0, 0.188, z)
+    _refresh_rear_psus('supermicro-sys112', r0, 2, -0.175, 0.065, 0.032)
+    switch_socket('supermicro-sys112', 'supermicro-sys112-bmc', r0, -1, 0.060, 0, 0.0119, 0.0091, True)
+    _refresh4_finish('supermicro-sys112', 'brands/supermicro/sys-112c-tn.glb', -0.98, 1.05)
+
+    # Gigabyte R264-S30-AAV1: 12 large drive carriers in a 4x3 field.
+    _w, _d, _h, f0, r0 = _refresh4_shell('gigabyte-r264', (0.438, 0.710, 0.0875))
+    _refresh4_drive_grid('gigabyte-r264', f0, 12, 4, 0.079, 0.0235,
+                         -0.132, 0.027, 0.085, 0.027)
+    _refresh_rear_psus('gigabyte-r264', r0, 2, -0.185, 0.060, 0.070)
+    switch_socket('gigabyte-r264', 'gigabyte-r264-mlan', r0, -1, 0.050, -0.025, 0.0119, 0.0091, True)
+    switch_socket('gigabyte-r264', 'gigabyte-r264-lan', r0, -1, 0.068, -0.025, 0.0119, 0.0091, True)
+    _refresh4_finish('gigabyte-r264', 'brands/gigabyte/r264-s30-aav1.glb', -0.94, 1.00)
+
+    # Moxa modular industrial switch: six four-port copper modules + four SFP+.
+    _w, _d, _h, f0, r0 = _refresh4_shell('moxa-mds4028', (0.296, 0.16325, 0.115),
+                                         (0.11, 0.12, 0.13))
+    for module in range(6):
+        col, row = module % 3, module // 3
+        mx, mz = -0.083 + col * 0.059, 0.026 - row * 0.052
+        painted_box(f'moxa-mds4028-module-{module}', (0.052, 0.0012, 0.043),
+                    (mx, f0 + 0.0009, mz), 'moxa-mds4028-module', (0.19, 0.21, 0.22), 0.35)
+        for port in range(4):
+            switch_socket('moxa-mds4028', f'moxa-mds4028-module-{module}-ge-{port}', f0, 1,
+                          mx - 0.018 + port * 0.012, mz, 0.0102, 0.0082, True)
+    for index, z in enumerate((0.034, 0.011, -0.012, -0.035)):
+        switch_socket('moxa-mds4028', f'moxa-mds4028-sfpplus-{index}', f0, 1, 0.112, z,
+                      0.0130, 0.0090, False)
+    _refresh_rear_psus('moxa-mds4028', r0, 2, -0.055, 0.075, 0.050)
+    _refresh4_finish('moxa-mds4028', 'brands/moxa/mds-g4028-l3-4xgs.glb', -0.42, 0.60)
+
+    # H3C S6530X-48Y8C: 48 SFP28 (2x24) and 8 QSFP28 (2x4).
+    _w, _d, _h, f0, r0 = _refresh4_shell('h3c-s6530x', (0.440, 0.400, 0.044))
+    for index in range(48):
+        col, row = index // 2, index % 2
+        switch_socket('h3c-s6530x', f'h3c-s6530x-sfp28-{index}', f0, 1,
+                      -0.183 + col * 0.0131, 0.010 - row * 0.020,
+                      0.0117, 0.0080, False)
+    for index in range(8):
+        col, row = index // 2, index % 2
+        switch_socket('h3c-s6530x', f'h3c-s6530x-qsfp28-{index}', f0, 1,
+                      0.145 + col * 0.0180, 0.010 - row * 0.020,
+                      0.0162, 0.0088, False)
+    _refresh_rear_psus('h3c-s6530x', r0, 2, 0.125, 0.070, 0.032)
+    for index, x in enumerate((-0.155, -0.105, -0.055, -0.005, 0.045)):
+        painted_box(f'h3c-s6530x-fan-{index}', (0.043, 0.002, 0.032),
+                    (x, r0 - 0.001, 0), 'h3c-s6530x-fan', (0.16, 0.17, 0.18), 0.30)
+    _refresh4_finish('h3c-s6530x', 'brands/h3c/s6530x-48y8c.glb', -0.66, 0.76)
+
+    # NetApp AFF A90: 48 front drive slots in a 12x4 field, dual controllers rear.
+    _w, _d, _h, f0, r0 = _refresh4_shell('netapp-aff-a90', (0.447, 0.8763, 0.1778),
+                                         (0.055, 0.060, 0.065))
+    _refresh4_drive_grid('netapp-aff-a90', f0, 48, 12, 0.030, 0.034,
+                         -0.172, 0.057, 0.0315, 0.038)
+    for controller, z in enumerate((0.047, -0.047)):
+        painted_box(f'netapp-aff-a90-controller-{controller}', (0.260, 0.002, 0.075),
+                    (0.040, r0 - 0.001, z), 'netapp-aff-a90-controller', (0.12, 0.14, 0.16), 0.30)
+        for port in range(2):
+            switch_socket('netapp-aff-a90', f'netapp-aff-a90-cluster-{controller}-{port}', r0, -1,
+                          -0.030 + port * 0.020, z, 0.0162, 0.0090, False)
+        switch_socket('netapp-aff-a90', f'netapp-aff-a90-mgmt-{controller}', r0, -1,
+                      0.025, z, 0.0119, 0.0091, True)
+    _refresh_rear_psus('netapp-aff-a90', r0, 2, -0.180, 0.075, 0.070)
+    _refresh4_finish('netapp-aff-a90', 'brands/netapp/aff-a90.glb', -1.12, 1.18)
+
+    # IBM FlashSystem 5600: 12 narrow EDSFF carriers and two rear node zones.
+    _, _, _, f0, r0 = _refresh4_shell('ibm-fs5600', (0.482, 0.876, 0.0427),
+                                      (0.060, 0.065, 0.070))
+    _refresh4_drive_grid('ibm-fs5600', f0, 12, 12, 0.027, 0.029,
+                         -0.172, 0, 0.0312, 0)
+    for node, x in enumerate((-0.090, 0.090)):
+        painted_box(f'ibm-fs5600-node-{node}', (0.160, 0.002, 0.032),
+                    (x, r0 - 0.001, 0), 'ibm-fs5600-node', (0.13, 0.15, 0.17), 0.30)
+        for port in range(2):
+            switch_socket('ibm-fs5600', f'ibm-fs5600-iscsi-{node}-{port}', r0, -1,
+                          x - 0.012 + port * 0.024, 0, 0.0130, 0.0085, False)
+    _refresh4_finish('ibm-fs5600', 'brands/ibm/flashsystem-5600.glb', -1.12, 1.16)
+
+
 def build_supermicro_sys_111c_nr():
     """Supermicro SYS-111C-NR 1U server from the primary user manual.
 
@@ -2207,6 +2331,10 @@ if __name__ == '__main__':
         build_sku_refresh3_assets()
         print('done')
         raise SystemExit(0)
+    if '--only-sku-refresh4' in sys.argv:
+        build_sku_refresh4_assets()
+        print('done')
+        raise SystemExit(0)
     build_rj45()
     build_lc()
     build_sfp_lc()
@@ -2235,8 +2363,7 @@ if __name__ == '__main__':
     build_mikrotik_hex_rb750gr3()
     build_forcepoint_n60l()
     build_sku_refresh_assets()
-    build_supermicro_sys_111c_nr()
-    build_gigabyte_r263_s30_aah2()
+    build_sku_refresh4_assets()
     build_sku_refresh2_assets()
     build_sku_refresh3_assets()
     build_ruijie_rg_nbr6215_e()
