@@ -195,8 +195,8 @@ def _all_pack_devices():
 
 
 _DECIDED_2026_10_10 = {
-    "ericsson-baseband-6648-gnb", "mikrotik-ltap-fwa", "paloalto-pa3220-ngfw", "fortinet-fortigate-100f-utm",
-    "paloalto-pa5450-dc-ngfw", "barracuda-cloudgen-f400", "huawei-ma5800-x7-chassis", "zte-c320-pizzabox",
+    "ericsson-baseband-6648-gnb", "mikrotik-ltap-fwa", "paloalto-pa3410-ngfw", "fortinet-fortigate-120g-utm",
+    "paloalto-pa5550-dc-ngfw", "draytek-vigor-3912", "barracuda-cloudgen-f400", "huawei-ma5800-x7-chassis", "zte-c320-pizzabox",
     "nokia-isam-fx-olt", "raisecom-iscom6860", "iskratel-lumia-t14", "fiberhome-sfu-onu", "ciena-6500-dwdm",
     "nokia-1830-pss-roadm", "smartoptics-dcp-m-mux", "ekinops-ekinops360-c200hc", "juniper-mx204-edge",
     "mikrotik-ccr2004-1g-12s-2xs", "huawei-ne40e-edge", "aruba-2930f-access", "cisco-c9500-distribution",
@@ -219,22 +219,50 @@ def test_no_decided_pack_device_still_awaits_a_data_decision():
     assert pending == []
 
 
+def test_end_of_sale_skus_stay_out_of_every_pack():
+    gone = {"paloalto-pa3220-ngfw", "paloalto-pa5450-dc-ngfw", "fortinet-fortigate-100f-utm", "draytek-vigor-3910"}
+    assert gone.isdisjoint(_all_pack_devices())
+
+
 def test_pack_values_corrected_to_primary_sources_2026_10_10():
     devices = _all_pack_devices()
 
     def ports(device_id):
         return [(p["pattern"], p["count"], p["type"], p["speed_mbps"]) for p in devices[device_id]["ports"]]
 
-    pa = devices["paloalto-pa3220-ngfw"]
-    assert pa["physical"]["ru"] == 2
-    assert (pa["power"]["typical_w"], pa["power"]["max_w"]) == (195, 240)
-    assert ports("paloalto-pa3220-ngfw") == [
-        ("ethernet1/{n}", 12, "eth", 1000),
-        ("ethernet1/sfp{n}", 4, "sfp", 1000),
-        ("ethernet1/sfpplus{n}", 4, "sfp", 10000),
+    pa = devices["paloalto-pa3410-ngfw"]
+    assert pa["physical"]["ru"] == 1
+    assert (pa["power"]["typical_w"], pa["power"]["max_w"]) == (133, 170)
+    assert ports("paloalto-pa3410-ngfw") == [
+        ("ethernet1/{n}", 12, "eth", 10000),
+        ("ethernet1/sfpplus{n}", 10, "sfp", 10000),
+        ("ethernet1/sfp28-{n}", 4, "sfp28", 25000),
     ]
-    assert ("port-sfp{n}", 4, "sfp", 1000) in ports("fortinet-fortigate-100f-utm")
-    assert ("x{n}", 2, "sfp", 10000) in ports("fortinet-fortigate-100f-utm")
+    pa5 = devices["paloalto-pa5550-dc-ngfw"]
+    assert pa5["physical"]["ru"] == 3
+    assert (pa5["power"]["typical_w"], pa5["power"]["max_w"]) == (2100, 3100)
+    assert ports("paloalto-pa5550-dc-ngfw") == [
+        ("ethernet1/{n}", 16, "sfp28", 25000),
+        ("ethernet1/qsfp{n}", 16, "qsfp", 100000),
+        ("ethernet1/qsfpdd{n}", 4, "qsfp", 400000),
+    ]
+    fg = devices["fortinet-fortigate-120g-utm"]
+    assert fg["physical"]["ru"] == 1
+    assert (fg["power"]["typical_w"], fg["power"]["max_w"]) == (38, 40)
+    assert ports("fortinet-fortigate-120g-utm") == [
+        ("port{n}", 16, "eth", 1000),
+        ("port-sfp{n}", 8, "sfp", 1000),
+        ("x{n}", 4, "sfp", 10000),
+    ]
+    # Vigor 3912: 45 mm is not a literal 1U and the page never says "1U", so RU stays UNVERIFIED;
+    # only the maximum power is published, so typical is null rather than guessed.
+    dray = devices["draytek-vigor-3912"]
+    assert dray["field_provenance"]["ru"]["status"] == "UNVERIFIED"
+    assert dray["power"]["typical_w"] is None and dray["power"]["max_w"] == 35
+    assert dray["field_provenance"]["power_typical_w"]["status"] == "UNVERIFIED"
+    assert [(p["type"], p["count"], p["speed_mbps"]) for p in dray["ports"]] == [
+        ("sfp", 2, 10000), ("eth", 2, 2500), ("eth", 4, 1000), ("eth", 4, 1000),
+    ]
     assert ports("mikrotik-ccr2004-1g-12s-2xs")[-1] == ("sfp28-{n}", 2, "sfp28", 25000)
     assert ports("nvidia-sn5600-spine-400g") == [
         ("swp{n}", 64, "qsfp", 800000),
