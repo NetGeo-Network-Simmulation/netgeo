@@ -173,8 +173,10 @@ def _rich_cisco_node(nos: str) -> Node:
         },
         "vrfs": [{**node.intent["vrfs"][0], "interfaces": ["GigabitEthernet0/1"]}],
         "isis": {"net": "49.0001.0100.0000.0001.00", "interfaces": [{"name": "GigabitEthernet0/0", "circuit_type": "p2p"}]},
-        "fhrp": {"interface": "GigabitEthernet0/0", "group": 1, "vip": "10.0.12.254"},
+        # the VIP must sit inside the interface's own subnet (a /30 has no room): a dedicated /24 LAN port
+        "fhrp": {"interface": "GigabitEthernet0/2", "group": 1, "vip": "10.0.60.254"},
     }
+    node.interfaces.append(Interface(id="if-lan", node_id=node.id, name="GigabitEthernet0/2", type="eth", ip=["10.0.60.1/24"], mtu=1500))
     return node
 
 
@@ -218,7 +220,7 @@ def test_iosxr_rich_intent():
         "  remote-as 65001\n  address-family ipv4 unicast\n   route-policy PASS in",
         "route-policy PASS\n  pass\nend-policy",
         " is-type level-2-only",
-        "router hsrp\n interface GigabitEthernet0/0/0/0\n  address-family ipv4\n   hsrp 1\n    address 10.0.12.254",
+        "router hsrp\n interface GigabitEthernet0/0/0/2\n  address-family ipv4\n   hsrp 1\n    address 10.0.60.254",
     ):
         assert line in out
     assert "route-policy PASS" not in configgen.render(_node(*_PE), "iosxr")  # iBGP only: none needed
@@ -234,10 +236,21 @@ def test_nxos_rich_intent():
         "vrf context CUST-A\n  rd 65000:100\n  address-family ipv4 unicast\n    route-target import 65000:100",
         "interface Ethernet1/2\n  no switchport\n  vrf member CUST-A\n",
         "interface Ethernet1/1\n  ip router isis 1",
-        "  hsrp 1\n    ip 10.0.12.254",
+        "  hsrp 1\n    ip 10.0.60.254",
     ):
         assert line in out
     assert "bgp router-id" not in out  # NX-OS: `router-id`
+    # IS-IS p2p on NX-OS is `medium p2p` (Unicast Routing guide, "Configure IS-IS on an Interface")
+    assert "interface Ethernet1/1\n  ip router isis 1\n  isis metric 10\n  medium p2p" in out
+    assert "isis network point-to-point" not in out
+
+
+def test_fhrp_on_a_vlan_interface_is_skipped_where_the_dialect_has_none():
+    leaf = _node("leaf-evpn-vxlan", "x")  # fhrp on SVI `Vlan10`, which is not one of the node's interfaces
+    junos = configgen.render(leaf, "junos")
+    assert "0.0.0.0/24" not in junos and "# vrrp-group 10 skipped" in junos  # no invented address
+    xr = configgen.render(leaf, "iosxr")
+    assert "! hsrp 10 skipped" in xr and "router hsrp" not in xr
 
 
 # --- RouterOS 7 + Huawei VRP (Slice 1.5) ---
@@ -372,7 +385,7 @@ def test_junos_rich_intent():
         "set routing-instances CUST-A vrf-target target:65000:100",
         "set routing-instances CUST-A routing-options static route 172.20.0.0/16 next-hop 10.0.20.2",
         "set routing-options static route 192.168.100.0/24 next-hop 10.0.20.2",
-        "set interfaces ge-0/0/0 unit 0 family inet address 10.0.12.1/30 vrrp-group 1 virtual-address 10.0.12.254",
+        "set interfaces ge-0/0/2 unit 0 family inet address 10.0.60.1/24 vrrp-group 1 virtual-address 10.0.60.254",
     ):
         assert line in out.splitlines(), line
     for gone in ("vrf-import 65000", "vrf-export 65000", "protocols ospf router-id", "bgp group ext ", "interface all", "0.0.0.0/24"):
@@ -685,8 +698,8 @@ def test_intent_references_follow_the_rename():
     n = _rich_node("vyos")
     lines = configgen.render(n, "vyos").splitlines()
     assert "set protocols isis interface eth0" in lines
-    assert "set high-availability vrrp group VRRP-1 interface 'eth0'" in lines
-    assert n.intent["fhrp"]["interface"] == "GigabitEthernet0/0"  # the node's intent is not mutated
+    assert "set high-availability vrrp group VRRP-1 interface 'eth2'" in lines
+    assert n.intent["fhrp"]["interface"] == "GigabitEthernet0/2"  # the node's intent is not mutated
 
 
 def test_pack_port_names_use_pack_numbering():

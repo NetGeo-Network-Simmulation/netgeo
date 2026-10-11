@@ -139,7 +139,10 @@ router static
 {% endfor %}
 !
 {% endif %}
-{% if fhrp %}
+{% if fhrp and fhrp.interface.lower().startswith('vlan') %}
+! hsrp {{ fhrp.group }} skipped: IOS-XR has no VLAN interface ({{ fhrp.interface }}); HSRP goes on a physical port or a BVI
+!
+{% elif fhrp %}
 router hsrp
  interface {{ fhrp.interface }}
   address-family ipv4

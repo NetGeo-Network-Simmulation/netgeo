@@ -25,6 +25,7 @@ export type Nos =
   | 'routeros'
   | 'vyos'
   | 'sros'
+  | 'srl'
   | 'frr'
   | 'vrp'
   | 'ovs'

@@ -45,6 +45,7 @@ const NOS_LABEL: Record<Nos, string> = {
   routeros: 'MikroTik RouterOS',
   vyos: 'VyOS',
   sros: 'Nokia SR-OS',
+  srl: 'Nokia SR Linux',
   frr: 'FRRouting',
   vrp: 'Huawei VRP',
   ovs: 'Open vSwitch',
@@ -61,6 +62,7 @@ const EXPORT_VENDORS = [
   { id: 'vyos', label: 'VyOS' },
   { id: 'frr', label: 'FRRouting' },
   { id: 'sros', label: 'Nokia SR-OS' },
+  { id: 'srl', label: 'Nokia SR Linux' },
   { id: 'vrp', label: 'Huawei VRP' },
 ];
 
@@ -130,7 +132,7 @@ export function ConfigWorkspace() {
   const pendingApply = applyState?.status === 'applying';
   const applyReason = project?.mode !== 'pure-emul' ? 'Requires a pure-emul project.'
     : selected?.mode !== 'emul' ? 'Select an emulated device.'
-    : !isEmulatedRouterNos(selected.nos) ? 'Select an FRR or BIRD device.'
+    : !isEmulatedRouterNos(selected.nos) ? 'Select an FRR, BIRD, VyOS or SR Linux device.'
     : !artifact ? 'Generate and store a config first.'
     : artifact.vendor.toLowerCase() !== selected.nos || artifact.format !== 'cli' ? `Requires a stored ${NOS_LABEL[selected.nos]} CLI config.`
     : null;

@@ -131,7 +131,11 @@ set routing-options static route {{ r.prefix }} next-hop {{ r.next_hop }}
 {% endfor %}
 {% if fhrp %}
 {% set fi = interfaces | selectattr('name', 'eq', fhrp.interface) | first | default({}) %}
-{% set fip = fhrp.local_ip | default((fi.ip | default([]) | first) or '0.0.0.0/24') %}
+{% set fip = fhrp.local_ip | default((fi.ip | default([]) | first) or '') %}
+{% if fip %}
 set interfaces {{ fhrp.interface }} unit 0 family inet address {{ fip }} vrrp-group {{ fhrp.group }} virtual-address {{ fhrp.vip }}
 set interfaces {{ fhrp.interface }} unit 0 family inet address {{ fip }} vrrp-group {{ fhrp.group }} priority {{ fhrp.priority | default(100) }}
+{% else %}
+# vrrp-group {{ fhrp.group }} skipped: Junos VRRP sits on an address of {{ fhrp.interface }}, which has none here (set fhrp.local_ip, or use an IRB unit)
+{% endif %}
 {% endif %}

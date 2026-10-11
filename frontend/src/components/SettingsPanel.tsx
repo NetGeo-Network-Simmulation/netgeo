@@ -63,6 +63,7 @@ const BUILTIN_NOS = [
   { key: 'routeros', label: 'MikroTik RouterOS', description: 'Embedded router OS' },
   { key: 'vyos', label: 'VyOS', description: 'Open-source network OS' },
   { key: 'sros', label: 'Nokia SR-OS', description: 'Service Router OS' },
+  { key: 'srl', label: 'Nokia SR Linux', description: 'SR Linux (bring your own image)' },
   { key: 'frr', label: 'FRRouting (FRR)', description: 'Free Range Routing daemon' },
   { key: 'vrp', label: 'Huawei VRP', description: 'Versatile Routing Platform' },
   { key: 'ovs', label: 'Open vSwitch (OVS)', description: 'Emulated L2 switch' },

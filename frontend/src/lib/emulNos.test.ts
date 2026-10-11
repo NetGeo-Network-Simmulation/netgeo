@@ -3,7 +3,7 @@ import { emulUnavailable, isEmulatedRouterNos } from './emulNos';
 
 describe('emulNos', () => {
   it('recognises emulated router NOS only', () => {
-    expect(['frr', 'bird'].every(isEmulatedRouterNos)).toBe(true);
+    expect(['frr', 'bird', 'vyos', 'srl'].every(isEmulatedRouterNos)).toBe(true);
     expect(['ovs', 'ios', undefined].some((n) => isEmulatedRouterNos(n))).toBe(false);
   });
   it('gates console/capture like the backend', () => {

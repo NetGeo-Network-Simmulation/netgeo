@@ -14,7 +14,8 @@
 #             Never invent a URL.
 #   oracle    how output is validated: batfish | vtysh | birdp | yang | none
 #             (vtysh/birdp exist in engine/emulation/podman_adaptor.py; yang = flat paths
-#             checked offline against nokia/srlinux-yang-models, tests/test_srl_yang.py)
+#             checked offline against nokia/srlinux-yang-models, tests/test_srl_yang.py;
+#             SR OS MD-CLI against nokia/7x50_YangModels, tests/test_sros_yang.py)
 targets:
   ios:
     vendor: Cisco IOS-XE
@@ -100,7 +101,7 @@ targets:
       - https://documentation.nokia.com/acg/23-7-2/books/md-cli-part-i/m1005-ldporsvp-md-cli.html
       - https://documentation.nokia.com/acg/23-10-2/books/md-cli-part-i/m1140-ebgp-route-static-md-cli.html
       - https://documentation.nokia.com/sr/22-10-5/books/MD-CLI%20Command%20Reference%20Guide/port-port_0.html  # port admin-state, ethernet mode (22.10.5 tree)
-    oracle: none  # Batfish has no SR OS parser (file format UNKNOWN; its RANCID types sros/sros-md are unsupported)
+    oracle: yang  # Batfish has no SR OS parser (file format UNKNOWN; RANCID sros/sros-md unsupported); paths checked offline against nokia/7x50_YangModels sros_26.7.r1, tests/test_sros_yang.py
   srl:
     vendor: Nokia SR Linux
     version: "26.7.2"  # github.com/nokia/srlinux-container-image releases: 26.7.2-519 (2026-08-27) is the newest; 25.10.x/26.3.x are older trains
