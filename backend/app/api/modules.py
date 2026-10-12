@@ -1,0 +1,138 @@
+"""Slot modules, transceivers and the rack power budget (MODULES.md).
+
+GET    /api/module-types                       — module catalogue of the enabled packs
+GET    /api/nodes/{id}/modules                 — slots / cages / installed list / warnings
+GET    /api/nodes/{id}/modules/compatible      — ?slot_id= | ?port= (&include_incompatible=1)
+POST   /api/nodes/{id}/modules                 — install {part, slot_id?|port?, licenses?}
+DELETE /api/nodes/{id}/modules                 — remove ?slot_id= | ?port=
+
+Installing a slot module adds its ports to ``node.interfaces`` (``module_ref`` =
+slot id); removing it deletes them (refused while cabled). Rules and error codes
+live in ``app/services/modules.py``; the node is persisted with one
+``update_node`` call (atomic state.json write in the store).
+"""
+from __future__ import annotations
+
+import logging
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, Field, ValidationError as PydanticValidationError
+
+from app.api import device_types as dt
+from app.api.deps import repo, translate_not_found
+from app.exceptions.base import ValidationError
+from app.models import Node
+from app.services import notify
+from app.services.modules import (
+    Catalog,
+    ModuleError,
+    ModuleType,
+    compatible_modules,
+    install_module,
+    install_transceiver,
+    node_state,
+    remove_module,
+    remove_transceiver,
+)
+from app.store import MemoryRepository
+from app.store import NotFound as StoreNotFound
+
+router = APIRouter(tags=["modules"])
+logger = logging.getLogger(__name__)
+
+
+class InstallRequest(BaseModel):
+    part: str
+    slot_id: str | None = Field(default=None, description="Target slot; omit to auto-place (PSU/fan/NIC)")
+    port: str | None = Field(default=None, description="Cage interface name for a transceiver/DAC/AOC")
+    licenses: list[str] = Field(default_factory=list, description="Activated licence names (un-gates ports)")
+
+
+def load_catalog() -> Catalog:
+    out: Catalog = {}
+    for raw in dt._load_enabled_pack_modules():
+        try:
+            out[raw["part"]] = ModuleType.model_validate(raw)
+        except PydanticValidationError as exc:
+            logger.warning("module %s skipped: %s", raw.get("part"), exc)
+    return out
+
+
+def _device(node: Node) -> "dt.DeviceType | None":
+    return next((d for d in dt._load_enabled_pack_devices() if d.id == node.device_type_id), None)
+
+
+async def _node(r: MemoryRepository, node_id: str) -> Node:
+    try:
+        return await r.get_node(node_id)
+    except StoreNotFound as exc:
+        raise translate_not_found(exc) from exc
+
+
+def _need_device(node: Node) -> "dt.DeviceType":
+    device = _device(node)
+    if device is None:
+        raise ModuleError("unknown_device", f"{node.name} has no pack device (device_type_id "
+                          f"{node.device_type_id!r}) to install modules into", 409)
+    return device
+
+
+async def _save(r: MemoryRepository, new: Node) -> dict:
+    saved = await r.update_node(new.id, {"installed_modules": new.installed_modules,
+                                         "interfaces": new.interfaces})
+    await notify.node_changed(r, saved)
+    return {"node": saved, "modules": node_state(saved, _device(saved), load_catalog())}
+
+
+@router.get("/module-types", response_model=list[ModuleType])
+async def list_module_types(category: str | None = None, pack: str | None = None) -> list[ModuleType]:
+    return [m for m in load_catalog().values()
+            if (category is None or m.category == category) and (pack is None or m.pack_id == pack)]
+
+
+@router.get("/nodes/{node_id}/modules")
+async def get_node_modules(node_id: str, r: Annotated[MemoryRepository, Depends(repo)]) -> dict:
+    node = await _node(r, node_id)
+    return node_state(node, _device(node), load_catalog())
+
+
+@router.get("/nodes/{node_id}/modules/compatible")
+async def get_compatible_modules(
+    node_id: str, r: Annotated[MemoryRepository, Depends(repo)],
+    slot_id: str | None = None, port: str | None = None,
+    include_incompatible: Annotated[bool, Query()] = False,
+) -> list[dict]:
+    if (slot_id is None) == (port is None):
+        raise ValidationError("give exactly one of slot_id / port")
+    node = await _node(r, node_id)
+    return compatible_modules(node, _need_device(node), load_catalog(), slot_id=slot_id, port=port,
+                              include_incompatible=include_incompatible)
+
+
+@router.post("/nodes/{node_id}/modules", status_code=201)
+async def install(node_id: str, body: InstallRequest, r: Annotated[MemoryRepository, Depends(repo)]) -> dict:
+    if body.slot_id is not None and body.port is not None:
+        raise ValidationError("give slot_id or port, not both")
+    node = await _node(r, node_id)
+    device, catalog = _need_device(node), load_catalog()
+    if body.port is not None:
+        new = install_transceiver(node, device, catalog, body.part, body.port)
+    else:
+        new = install_module(node, device, catalog, body.part, body.slot_id, body.licenses)
+    return await _save(r, new)
+
+
+@router.delete("/nodes/{node_id}/modules")
+async def remove(node_id: str, r: Annotated[MemoryRepository, Depends(repo)],
+                 slot_id: str | None = None, port: str | None = None) -> dict:
+    if (slot_id is None) == (port is None):
+        raise ValidationError("give exactly one of slot_id / port")
+    node = await _node(r, node_id)
+    device, catalog = _need_device(node), load_catalog()
+    if port is not None:
+        new = remove_transceiver(node, device, catalog, port)
+    else:
+        cabled = {i for link in r._links.values() for i in (link.a_iface, link.b_iface)}
+        new = remove_module(node, device, catalog, slot_id, cabled)
+    return await _save(r, new)

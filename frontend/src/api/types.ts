@@ -58,6 +58,10 @@ export interface Interface {
    *  the backend defaults old interfaces to enabled/no-PoE. */
   admin_enabled: boolean;
   poe_enabled: boolean;
+  /** Slot id whose installed module owns this port (null/absent = fixed chassis port). */
+  module_ref?: string | null;
+  /** Licence name that must be activated before the port passes traffic. */
+  license_gate?: string | null;
 }
 
 /** Where a cloud node attaches to the real world. Persisted in `intent.uplink`. */
@@ -124,6 +128,20 @@ export interface NodeModel {
    *  ceiling + install height. null for every node before this field existed
    *  or for a racked/plain-canvas node. */
   mount?: NodeMount | null;
+  /** Slot modules + cage transceivers (backend: network/devices/packs/MODULES.md).
+   *  null = untouched (the device's default_module slots apply). Written only via
+   *  POST/DELETE /api/nodes/{id}/modules, never through the node PATCH. */
+  installed_modules?: InstalledModule[] | null;
+}
+
+/** One pluggable part on a node: a slot module (`slot_id`) or a cage transceiver (`port`). */
+export interface InstalledModule {
+  part: string;
+  slot_id: string | null;
+  port: string | null;
+  occupies: string[];
+  licenses: string[];
+  prev_speed: number | null;
 }
 
 /** A detected host network adapter (GET /api/system/interfaces). */

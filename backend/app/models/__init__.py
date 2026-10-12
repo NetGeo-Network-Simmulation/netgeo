@@ -37,6 +37,7 @@ from app.models.schemas import (  # noqa: F401
     GradeSubmit,
     IfaceType,
     ImportSnapshot,
+    InstalledModule,
     Interface,
     Link,
     LinkBudgetRequest,
