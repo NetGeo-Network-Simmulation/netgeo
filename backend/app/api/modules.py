@@ -5,6 +5,7 @@ GET    /api/nodes/{id}/modules                 — slots / cages / installed lis
 GET    /api/nodes/{id}/modules/compatible      — ?slot_id= | ?port= (&include_incompatible=1)
 POST   /api/nodes/{id}/modules                 — install {part, slot_id?|port?, licenses?}
 DELETE /api/nodes/{id}/modules                 — remove ?slot_id= | ?port=
+GET    /api/racks/{id}/power                   — typical/max W, BTU/h, PSU redundancy
 
 Installing a slot module adds its ports to ``node.interfaces`` (``module_ref`` =
 slot id); removing it deletes them (refused while cabled). Rules and error codes
@@ -35,6 +36,7 @@ from app.services.modules import (
     remove_module,
     remove_transceiver,
 )
+from app.services.rack_power import rack_power
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
 
@@ -136,3 +138,14 @@ async def remove(node_id: str, r: Annotated[MemoryRepository, Depends(repo)],
         cabled = {i for link in r._links.values() for i in (link.a_iface, link.b_iface)}
         new = remove_module(node, device, catalog, slot_id, cabled)
     return await _save(r, new)
+
+
+@router.get("/racks/{rack_id}/power")
+async def get_rack_power(rack_id: str, r: Annotated[MemoryRepository, Depends(repo)]) -> dict:
+    try:
+        rack = await r.get_rack(rack_id)
+    except StoreNotFound as exc:
+        raise translate_not_found(exc) from exc
+    nodes = [n for n in r._nodes.values() if n.rack_id == rack_id]
+    devices = {d.id: d for d in dt._load_enabled_pack_devices()}
+    return rack_power(rack, nodes, devices, load_catalog())
