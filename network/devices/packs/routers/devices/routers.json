@@ -36,21 +36,22 @@
       "ports": [
         {
           "pattern": "TenGigE0/0/0/{n}",
-          "count": 8,
+          "count": 24,
           "type": "sfp",
+          "cage": "sfp+",
           "speed_mbps": 10000
         },
         {
-          "pattern": "HundredGigE0/1/0/{n}",
-          "count": 8,
-          "type": "qsfp",
-          "speed_mbps": 100000
+          "pattern": "MgmtEth0/RSP0/CPU0/{n}",
+          "count": 2,
+          "type": "eth",
+          "speed_mbps": 1000
         },
         {
-          "pattern": "FourHundredGigE0/2/0/{n}",
+          "pattern": "MgmtEth0/RSP1/CPU0/{n}",
           "count": 2,
-          "type": "qsfp",
-          "speed_mbps": 400000
+          "type": "eth",
+          "speed_mbps": 1000
         }
       ],
       "power": {
@@ -66,12 +67,12 @@
         "rsp_slots": 2
       },
       "slots": [
-        {"id": "lc0", "slot_type": "line-card", "position": "front", "form_factor": "ASR9K-LC", "name_prefix": "0/0", "accepts": ["linecard"]},
+        {"id": "lc0", "slot_type": "line-card", "position": "front", "form_factor": "ASR9K-LC", "name_prefix": "0/0", "accepts": ["linecard"], "default_module": "A9K-24X10GE-1G-SE"},
         {"id": "lc1", "slot_type": "line-card", "position": "front", "form_factor": "ASR9K-LC", "name_prefix": "0/1", "accepts": ["linecard"]},
         {"id": "lc2", "slot_type": "line-card", "position": "front", "form_factor": "ASR9K-LC", "name_prefix": "0/2", "accepts": ["linecard"]},
         {"id": "lc3", "slot_type": "line-card", "position": "front", "form_factor": "ASR9K-LC", "name_prefix": "0/3", "accepts": ["linecard"]},
-        {"id": "rsp0", "slot_type": "rsp", "position": "front", "form_factor": "ASR9K-RSP", "name_prefix": "RSP0", "accepts": ["rsp"]},
-        {"id": "rsp1", "slot_type": "rsp", "position": "front", "form_factor": "ASR9K-RSP", "name_prefix": "RSP1", "accepts": ["rsp"]}
+        {"id": "rsp0", "slot_type": "rsp", "position": "front", "form_factor": "ASR9K-RSP", "name_prefix": "0/RSP0", "accepts": ["rsp"], "default_module": "A9K-RSP5-SE"},
+        {"id": "rsp1", "slot_type": "rsp", "position": "front", "form_factor": "ASR9K-RSP", "name_prefix": "0/RSP1", "accepts": ["rsp"], "default_module": "A9K-RSP5-SE"}
       ],
       "field_provenance": {
         "slots": {
@@ -87,7 +88,7 @@
         "port_inventory": {
           "status": "UNVERIFIED",
           "source": "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/data_sheet_c78-501767.html",
-          "note": "pack ports (8 x 10GE, 8 x 100GE, 2 x 400GE on slots 0/0, 0/1, 0/2) are not confirmed: the chassis has no fixed ports, the port set is defined by the installed line cards (not published at chassis level); the pack numbering assumes 3 card slots while the chassis has 4 line-card slots + 2 RSP."
+          "note": "The chassis has no fixed data ports: they come from the installed line cards (modules pack). The pack's ports mirror the default assembly so a fresh node has interfaces: lc0 = A9K-24X10GE-1G-SE (24 x 10GE, V on the line-card data sheet) and the two RSP5 management LAN ports per RSP (V count, see the RSP5 data sheet); the interface names follow the IOS XR <rack>/<slot>/<instance>/<port> convention and are UNVERIFIED. The earlier example ports (TenGigE0/0/0/n x8, HundredGigE0/1/0/n x8, FourHundredGigE0/2/0/n x2) were removed."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",

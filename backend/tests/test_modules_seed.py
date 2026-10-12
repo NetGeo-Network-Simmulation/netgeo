@@ -210,9 +210,28 @@ def test_asr9006_models_line_cards_and_rsp_separately():
     names = [i.name for i in out.interfaces if i.module_ref == "lc3"]
     assert (len(names), names[0], names[-1]) == (24, "TenGigE0/3/0/0", "TenGigE0/3/0/23")
     assert code(inst, node, "cisco-asr9006-core", "A9K-RSP5-SE", "lc0") == "wrong_category"
-    assert inst(node, "cisco-asr9006-core", "A9K-RSP5-SE", "rsp0").installed_modules[-1].slot_id == "rsp0"
-    # the pack's UNVERIFIED example fixed ports occupy the 0/0..0/2 names; an installed card must not silently duplicate them
-    assert code(inst, node, "cisco-asr9006-core", "A9K-24X10GE-1G-SE", "lc0") == "interface_name_conflict"
+
+
+def test_asr9006_ports_come_from_line_cards_not_fixed_examples():
+    d = dev("cisco-asr9006-core")
+    # pack ports = default assembly only: lc0 24 x 10GE + two RSP5 mgmt ports per RSP; the old 100GE/400GE examples are gone
+    assert [(p["pattern"], p["count"]) for p in d.ports] == [("TenGigE0/0/0/{n}", 24), ("MgmtEth0/RSP0/CPU0/{n}", 2), ("MgmtEth0/RSP1/CPU0/{n}", 2)]
+    defaults = {s["id"]: s["default_module"] for s in d.slots if s.get("default_module")}
+    assert defaults == {"lc0": "A9K-24X10GE-1G-SE", "rsp0": "A9K-RSP5-SE", "rsp1": "A9K-RSP5-SE"}
+    assert all(CAT[p].field_provenance["ports"]["status"] == "V" for p in set(defaults.values()))
+    node = build("cisco-asr9006-core")
+    assert len(node.interfaces) == 28
+    # a default-assembly node: lc0 is occupied until its card is pulled
+    assert code(inst, node, "cisco-asr9006-core", "A9K-4X100GE-QSFP28", "lc0") == "slot_occupied"
+    # lc1/lc2 take cards with no name conflict; lc0 does too once the default card is removed
+    node = inst(node, "cisco-asr9006-core", "A9K-4X100GE-QSFP28", "lc1")
+    node = inst(node, "cisco-asr9006-core", "A9K-24X10GE-1G-SE", "lc2")
+    node = remove_module(node, dev("cisco-asr9006-core"), CAT, "lc0", set())
+    assert not any(i.name.startswith("TenGigE0/0/0/") for i in node.interfaces)
+    node = inst(node, "cisco-asr9006-core", "A9K-4X100GE-QSFP28", "lc0")
+    got = {i.name for i in node.interfaces if i.module_ref in ("lc0", "lc1", "lc2")}
+    assert "HundredGigE0/0/0/3" in got and "HundredGigE0/1/0/0" in got and "TenGigE0/2/0/23" in got
+    assert {"MgmtEth0/RSP0/CPU0/0", "MgmtEth0/RSP1/CPU0/1"} <= {i.name for i in node.interfaces if i.module_ref in ("rsp0", "rsp1")}
 
 
 def test_gigabyte_r264_has_two_ocp_slots_per_the_manual():
