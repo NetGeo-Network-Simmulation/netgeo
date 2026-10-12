@@ -1,0 +1,98 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "JPSU-650W-AC-AO",
+      "display_name": "Juniper JPSU-650W-AC-AO (650 W AC power supply)",
+      "vendor": "Juniper",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 650
+      },
+      "compatible_hosts": [
+        "device:juniper-mx204-edge"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf",
+          "note": "650 W AC, 100-240 V; efficiency not published in the guide."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf"
+        }
+      }
+    },
+    {
+      "part": "JPSU-650W-DC-AFO",
+      "display_name": "Juniper JPSU-650W-DC-AFO (650 W DC power supply)",
+      "vendor": "Juniper",
+      "category": "psu",
+      "input": "dc",
+      "power": {
+        "rated_w": 650
+      },
+      "compatible_hosts": [
+        "device:juniper-mx204-edge"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf",
+          "note": "650 W, -40 to -72 V DC."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf"
+        }
+      }
+    },
+    {
+      "part": "JNP-FAN-1RU",
+      "display_name": "Juniper JNP-FAN-1RU (fan module)",
+      "vendor": "Juniper",
+      "category": "fan",
+      "airflow": "front-to-back",
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:juniper-mx204-edge"
+      ],
+      "field_provenance": {
+        "airflow": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf"
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf",
+          "note": "Fan wattage not published separately."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf"
+        }
+      }
+    },
+    {
+      "part": "JNP-PWR-BLNK-1",
+      "display_name": "Juniper JNP-PWR-BLNK-1 (PSU blank panel)",
+      "vendor": "Juniper",
+      "category": "blank",
+      "compatible_hosts": [
+        "device:juniper-mx204-edge"
+      ],
+      "field_provenance": {
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf",
+          "note": "A single-PSU system uses the blank panel in the empty bay."
+        }
+      }
+    }
+  ]
+}

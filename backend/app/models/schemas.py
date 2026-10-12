@@ -132,6 +132,11 @@ class Interface(_Base):
     # links.py already uses for peer_link_id — no new endpoint needed.
     admin_enabled: bool = True
     poe_enabled: bool = False
+    # Modules (network/devices/packs/MODULES.md): id of the slot whose installed
+    # module owns this port (None = fixed chassis port), and the licence name that
+    # must be activated before the port may pass traffic (None = ungated).
+    module_ref: str | None = None
+    license_gate: str | None = None
 
 
 class Radio(_Base):
@@ -152,6 +157,18 @@ class Radio(_Base):
     # engine.wireless still takes height as an explicit per-call parameter
     # (tx_height_m/rx_height_m), so this field is not yet read by the engine.
     height_agl_m: float = 6.0
+
+
+class InstalledModule(_Base):
+    """One pluggable part installed on a node (MODULES.md): either a slot module
+    (``slot_id`` set) or a transceiver/DAC/AOC in a cage port (``port`` set)."""
+
+    part: str
+    slot_id: str | None = None
+    port: str | None = None            # interface name of the cage
+    occupies: list[str] = Field(default_factory=list)   # every slot id used (consumes > 1)
+    licenses: list[str] = Field(default_factory=list)   # activated licence names
+    prev_speed: int | None = None      # cage interface speed to restore on removal (Mbps)
 
 
 class NodeMount(_Base):
@@ -208,6 +225,10 @@ class Node(_Base):
     # plain map/canvas placement); existing nodes predate this field and
     # load as None.
     mount: NodeMount | None = None
+    # Installed slot modules + cage transceivers. None = never touched, the
+    # device's `default_module` slots apply (services/modules.py); [] = explicitly
+    # empty. Written only by the modules API, so NodeCreate/NodeUpdate omit it.
+    installed_modules: list[InstalledModule] | None = None
 
 
 class NodeCreate(_Base):

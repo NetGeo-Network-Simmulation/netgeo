@@ -119,7 +119,20 @@
         }
       ],
       "network_module": "C9300-NM-8X",
+      "slots": [
+        {"id": "nm", "slot_type": "network-module", "position": "front", "form_factor": "C9300-NM", "name_prefix": "1/1", "must_be_filled": true, "blank_part": "C9300-NM-BLANK", "default_module": "C9300-NM-8X", "accepts": ["netmodule", "blank"]},
+        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PWR-C1-715WAC-P", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]},
+        {"id": "fan1", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-T2", "accepts": ["fan"]},
+        {"id": "fan2", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-T2", "accepts": ["fan"]},
+        {"id": "fan3", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-T2", "accepts": ["fan"]}
+      ],
       "field_provenance": {
+        "slots": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html",
+          "note": "One uplink network-module slot (must stay filled: BLANK when no uplink), 2 PSU bays (default assembly: bay 1 PWR-C1-715WAC-P, bay 2 blank) and 3 FAN-T2. The slot count of one is derived from the guide's wording 'the uplink slot'; the C9300-NM family is for C9300 only (C9300X has its own NM family)."
+        },
         "ru": {
           "status": "V",
           "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html",

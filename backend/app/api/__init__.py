@@ -24,6 +24,7 @@ from app.api import (
     lab,
     links,
     maps,
+    modules,
     nodes,
     physical,
     projects,
@@ -51,6 +52,7 @@ api_router.include_router(auth.router)
 # ---- Protected (JWT required) ----------------------------------------------
 api_router.include_router(projects.router, dependencies=_require_auth)
 api_router.include_router(nodes.router, dependencies=_require_auth)
+api_router.include_router(modules.router, dependencies=_require_auth)   # slots / transceivers / rack power
 api_router.include_router(links.router, dependencies=_require_auth)
 api_router.include_router(physical.router, dependencies=_require_auth)
 api_router.include_router(fiber.router, dependencies=_require_auth)

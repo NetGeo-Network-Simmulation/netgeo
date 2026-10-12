@@ -1,0 +1,188 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "4XC7A08238",
+      "display_name": "Lenovo ThinkSystem Broadcom 57414 10/25GbE SFP28 2-port PCIe",
+      "vendor": "Lenovo",
+      "category": "nic-pcie",
+      "form_factor": "pcie",
+      "width": "full",
+      "ports": [
+        {
+          "pattern": "ens{slot}f{n}",
+          "count": 2,
+          "type": "sfp28",
+          "cage": "sfp28",
+          "speed_mbps": 25000
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:lenovo-sr650-v4"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference"
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference",
+          "note": "Marked supported for SR650 V4 in the adapter reference."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference",
+          "note": "OS interface names are NetGeo-assigned (ens<slot>f<port>); Linux predictable names depend on the PCI topology."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference",
+          "note": "Adapter wattage is not in the reference table."
+        }
+      }
+    },
+    {
+      "part": "4XC7A62580",
+      "display_name": "Lenovo ThinkSystem Mellanox ConnectX-6 Lx 10/25GbE SFP28 2-port PCIe (low profile)",
+      "vendor": "Lenovo",
+      "category": "nic-pcie",
+      "form_factor": "pcie",
+      "width": "full",
+      "ports": [
+        {
+          "pattern": "ens{slot}f{n}",
+          "count": 2,
+          "type": "sfp28",
+          "cage": "sfp28",
+          "speed_mbps": 25000
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:lenovo-sr650-v4"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference"
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference",
+          "note": "Marked supported for SR650 V4 in the adapter reference."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference",
+          "note": "OS interface names are NetGeo-assigned (ens<slot>f<port>); Linux predictable names depend on the PCI topology."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference",
+          "note": "Adapter wattage is not in the reference table."
+        }
+      },
+      "lanes": 8,
+      "gen": 4
+    },
+    {
+      "part": "4XC7A81883",
+      "display_name": "Lenovo ThinkSystem NVIDIA ConnectX-7 NDR200/200GbE QSFP112 2-port PCIe Gen5 x16",
+      "vendor": "Lenovo",
+      "category": "nic-pcie",
+      "form_factor": "pcie",
+      "width": "full",
+      "ports": [
+        {
+          "pattern": "ens{slot}f{n}",
+          "count": 2,
+          "type": "qsfp",
+          "cage": "qsfp112",
+          "speed_mbps": 200000
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:lenovo-sr650-v4"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference"
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference",
+          "note": "Marked supported for SR650 V4 in the adapter reference."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference",
+          "note": "OS interface names are NetGeo-assigned (ens<slot>f<port>); Linux predictable names depend on the PCI topology."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference",
+          "note": "Adapter wattage is not in the reference table."
+        }
+      },
+      "lanes": 16,
+      "gen": 5
+    },
+    {
+      "part": "4XC7A08235",
+      "display_name": "Lenovo ThinkSystem Broadcom 5719 1GbE RJ45 4-port OCP 3.0",
+      "vendor": "Lenovo",
+      "category": "nic-ocp",
+      "form_factor": "ocp3",
+      "width": "full",
+      "ports": [
+        {
+          "pattern": "ens{slot}f{n}",
+          "count": 4,
+          "type": "eth",
+          "speed_mbps": 1000
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:lenovo-sr650-v4"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference"
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference",
+          "note": "Marked supported for SR650 V4 in the adapter reference."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference",
+          "note": "OS interface names are NetGeo-assigned (ens<slot>f<port>); Linux predictable names depend on the PCI topology."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference",
+          "note": "Adapter wattage is not in the reference table."
+        }
+      }
+    }
+  ]
+}

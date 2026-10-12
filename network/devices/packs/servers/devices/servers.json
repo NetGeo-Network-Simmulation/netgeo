@@ -260,7 +260,28 @@
         "ru": 2,
         "form_factor": "2U-rackmount"
       },
+      "slots": [
+        {"id": "r1s1", "slot_type": "pcie", "position": "rear", "group": "r1", "form_factor": "pcie", "lanes": 16, "height": "lp", "accepts": ["nic-pcie"]},
+        {"id": "r1s2", "slot_type": "pcie", "position": "rear", "group": "r1", "form_factor": "pcie", "lanes": 16, "height": "lp", "accepts": ["nic-pcie"]},
+        {"id": "r2s1", "slot_type": "pcie", "position": "rear", "group": "r2", "form_factor": "pcie", "lanes": 16, "height": "fh", "accepts": ["nic-pcie"]},
+        {"id": "r2s2", "slot_type": "pcie", "position": "rear", "group": "r2", "form_factor": "pcie", "lanes": 16, "height": "fh", "accepts": ["nic-pcie"]},
+        {"id": "r2s3", "slot_type": "pcie", "position": "rear", "group": "r2", "form_factor": "pcie", "lanes": 8, "height": "fh", "accepts": ["nic-pcie"]},
+        {"id": "r3s1", "slot_type": "pcie", "position": "rear", "group": "r3", "form_factor": "pcie", "lanes": 16, "height": "fh", "accepts": ["nic-pcie"]},
+        {"id": "r3s2", "slot_type": "pcie", "position": "rear", "group": "r3", "form_factor": "pcie", "lanes": 16, "height": "fh", "accepts": ["nic-pcie"]},
+        {"id": "r3s3", "slot_type": "pcie", "position": "rear", "group": "r3", "form_factor": "pcie", "lanes": 8, "height": "fh", "accepts": ["nic-pcie"]},
+        {"id": "r4s1", "slot_type": "pcie", "position": "rear", "group": "r4", "form_factor": "pcie", "lanes": 16, "height": "lp", "accepts": ["nic-pcie"]},
+        {"id": "r4s2", "slot_type": "pcie", "position": "rear", "group": "r4", "form_factor": "pcie", "lanes": 16, "height": "lp", "accepts": ["nic-pcie"]},
+        {"id": "ocp1", "slot_type": "ocp3", "position": "rear", "form_factor": "ocp3", "lanes": 8, "accepts": ["nic-ocp"]},
+        {"id": "ocp2", "slot_type": "ocp3", "position": "rear", "form_factor": "ocp3", "lanes": 8, "accepts": ["nic-ocp"]},
+        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]}
+      ],
       "field_provenance": {
+        "slots": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "Risers 1 and 4 (low-profile, 2 slots each) and 2 and 3 (full-height, 2 x16 + 1 x8 each); risers 3 and 4 need a second processor. Riser 1/4 slots are x8 or x16 by configuration (x16 recorded as the ceiling). Two OCP 3.0 slots: x8 by default, x16 with the enablement cable. Two hot-swap PSU bays; PSU part numbers and the fan population are not in the catalogue (UNVERIFIED)."
+        },
         "ru": {
           "status": "V",
           "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_mechanical",
@@ -769,11 +790,16 @@
         "drive_bays_3_5_or_2_5in": 12,
         "fans": 4,
         "psu_slots": 2,
-        "ocp3_slots": 1,
+        "ocp3_slots": 2,
         "pcie5_fhhl_slots": 1,
         "rails": "2-section rail kit"
       },
       "field_provenance": {
+        "ocp3_slots": {
+          "status": "V",
+          "source": "https://download.gigabyte.com/FileList/Manual/server_manual_e_R264-S30-AAV1_v1.0.pdf.pdf",
+          "note": "Corrected 1 -> 2. Manual specification: riser CRS201C = 1 x FHHL PCIe Gen5 x16 + 2 x OCP NIC 3.0 Gen5 x16 (one supports NC-SI, the second is 'disabled for NVMe'); the rear view lists two 'OCP 3.0 Slot (Option/SFF)' items and the board drawing two OCP 3.0 connectors (PCIe Gen5 x16). SLOT2 and SLOT10 exist only on specific models."
+        },
         "dimensions": {"status": "V", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "438 x 87.5 x 710 mm (W x H x D), 2U, 18.4 kg net."},
         "rack_units": {"status": "V", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "Product page states 2U rackmount."},
         "drive_bays": {"status": "V", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "Twelve front hot-swap 3.5/2.5-inch Gen5 NVMe/SATA/SAS-4 bays."},
