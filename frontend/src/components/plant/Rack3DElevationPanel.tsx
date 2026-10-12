@@ -24,7 +24,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Cable, DoorClosed, Move, Plus, Server, SlidersHorizontal, Tag, X, Zap } from 'lucide-react';
+import { AlertTriangle, Boxes, Cable, DoorClosed, Move, Plus, Server, SlidersHorizontal, Tag, X, Zap } from 'lucide-react';
 import * as THREE from 'three';
 import type { NodeKind, Rack } from '@/api/types';
 import { deviceTypesApi, linksApi, nodesApi, physicalApi, projectsApi, type ApiError, type DeviceType } from '@/api/client';
@@ -38,6 +38,7 @@ import { loadAssetFamilies, loadBrandAssets } from '@/lib/three/bootAssets';
 import { mountElevationM, structureSpecFor } from '@/lib/three/outdoorPlacement';
 import { RackDevicePicker } from './RackDevicePicker';
 import { UnrackedDevicesPanel } from './UnrackedDevicesPanel';
+import { ModuleHardwarePanel } from './ModuleHardwarePanel';
 import { Select } from '@/components/ui/Select';
 import {
   adaptTopology,
@@ -314,6 +315,7 @@ export function Rack3DElevationPanel() {
   const [labels, setLabels] = useState(false);
   const [anim, setAnim] = useState(true);
   const [enclosuresOpen, setEnclosuresOpen] = useState(false);
+  const [hardwareOpen, setHardwareOpen] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
   const selNode = useMemo(
     () => (sel ? (topoQ.data?.nodes ?? []).find((n) => n.id === sel) ?? null : null),
@@ -1215,12 +1217,22 @@ export function Rack3DElevationPanel() {
           <button
             type="button"
             className={cn(btn(enclosuresOpen), 'shrink-0')}
-            onClick={() => setEnclosuresOpen((open) => !open)}
+            onClick={() => { setEnclosuresOpen((open) => !open); setHardwareOpen(false); }}
             disabled={viewRacks.length === 0}
             aria-expanded={enclosuresOpen}
             aria-controls="rack-enclosure-panel"
           >
             <SlidersHorizontal className="size-3.5" /> Enclosure
+          </button>
+          <button
+            type="button"
+            className={cn(btn(hardwareOpen), 'shrink-0')}
+            onClick={() => { setHardwareOpen((open) => !open); setEnclosuresOpen(false); }}
+            aria-expanded={hardwareOpen}
+            aria-controls="rack-hardware-panel"
+            title={selNode ? `Manage modules for ${selNode.name}` : 'Select a device to manage its modules'}
+          >
+            <Boxes className="size-3.5" /> Modules & power
           </button>
           <div className="mx-1 h-5 w-px shrink-0 bg-fg/10" />
           <button type="button" className={cn(btn(face === 'front'), 'shrink-0')} onClick={() => setFace('front')}>Depan</button>
@@ -1388,6 +1400,18 @@ export function Rack3DElevationPanel() {
             })}
           </div>
         </section>
+      )}
+
+      {hardwareOpen && projectId && (
+        <div id="rack-hardware-panel">
+          <ModuleHardwarePanel
+            node={selNode}
+            deviceType={selNode?.device_type_id ? deviceTypesById.get(selNode.device_type_id) : undefined}
+            racks={viewRacks}
+            projectId={projectId}
+            onClose={() => setHardwareOpen(false)}
+          />
+        </div>
       )}
 
       {devicePicker && (
