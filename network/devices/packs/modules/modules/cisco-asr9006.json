@@ -103,6 +103,14 @@
       "category": "rsp",
       "form_factor": "ASR9K-RSP",
       "width": "full",
+      "ports": [
+        {
+          "pattern": "MgmtEth{slot}/CPU0/{n}",
+          "count": 2,
+          "type": "eth",
+          "speed_mbps": 1000
+        }
+      ],
       "compatible_hosts": [
         "device:cisco-asr9006-core"
       ],
@@ -113,13 +121,23 @@
       "field_provenance": {
         "compatibility": {
           "status": "V",
-          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/datasheet-c78-738704.html",
-          "note": "ASR 9006 takes two RSPs; RSP5 is the generation named for the gen5 line cards."
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/datasheet-c78-741128.html",
+          "note": "ASR 9006 takes two RSPs; the RSP5 data sheet names the ASR 9006 among the chassis its switch fabric architecture serves (no separate compatibility list)."
         },
         "power": {
           "status": "UNVERIFIED",
           "source": "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/datasheet-c78-738704.html",
           "note": "Cisco does not publish per-card power on the data sheets (it refers to its power calculator)."
+        },
+        "ports": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/datasheet-c78-741128.html",
+          "note": "Two 100/1000BASE-T (RJ-45) LAN management ports; the RSP also has one console and one auxiliary port, not modelled as interfaces."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/datasheet-c78-741128.html",
+          "note": "IOS XR names the RSP management ports MgmtEth<rack>/RSP<n>/CPU0/<port>; the data sheet does not use these labels."
         }
       }
     }
