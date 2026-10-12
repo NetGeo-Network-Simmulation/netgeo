@@ -69,8 +69,11 @@ function button(text: string) {
 }
 
 async function waitForText(text: string) {
-  await act(async () => {
-    await vi.waitFor(() => expect(container!.textContent).toContain(text));
+  // React batches updates until act() exits, so a waitFor *inside* act never
+  // sees React Query's resolved state. Poll outside, flushing via small acts.
+  await vi.waitFor(async () => {
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(container!.textContent).toContain(text);
   });
 }
 
