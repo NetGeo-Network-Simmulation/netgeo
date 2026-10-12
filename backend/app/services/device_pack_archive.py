@@ -22,6 +22,17 @@ _PORT_TYPES = {"eth", "sfp", "sfp+", "sfp28", "qsfp", "wifi", "gpon", "serial", 
                "lc", "fiber-port", "c13", "c20",
                # auxiliary front/rear connectors (firewall/server packs)
                "usb", "vga", "mini-dp"}
+# --- slots / modules (network/devices/packs/MODULES.md) ------------------------
+_SLOT_ID = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")
+_PART = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+/=-]{0,63}$")
+_HOST_REF = re.compile(r"^(?:\*|device:[a-z0-9-]+(?::[a-z0-9-]+)?|slot_type:[a-z0-9-]+|vendor:\S.*)$")
+SLOT_WIDTHS = {"half": 1, "full": 2, "double": 4}
+_SLOT_POSITIONS = {"front", "rear", "top", "side", "internal"}
+MODULE_CATEGORIES = {"nim", "hwic", "pim", "sm", "netmodule", "linecard", "rsp", "mpa", "pon-board",
+                     "nic-pcie", "nic-ocp", "transceiver", "dac", "aoc", "psu", "fan", "blank"}
+CAGE_MODULES = {"transceiver", "dac", "aoc"}
+CAGE_FAMILIES = {"sfp", "sfp+", "sfp28", "sfp56", "qsfp+", "qsfp28", "qsfp56", "qsfp112", "qsfp-dd", "osfp", "xfp"}
+_PROVENANCE_STATUS = {"V", "UNVERIFIED"}
 MAX_ARCHIVE = 64 * 1024 * 1024
 MAX_UNPACKED = 128 * 1024 * 1024
 
@@ -30,6 +41,173 @@ def _safe_path(name: str) -> bool:
     return bool(name) and not name.startswith("/") and "\\" not in name and all(
         part not in ("", ".", "..") for part in name.split("/")
     )
+
+
+def _check_ports(ports: object, bad, *, module: bool = False) -> None:
+    if not isinstance(ports, list):
+        bad("ports must be a list")
+        return
+    for port in ports:
+        if not isinstance(port, dict):
+            bad("port must be an object")
+            continue
+        if not (port.get("pattern") or port.get("name")):
+            bad("port without pattern/name")
+        if port.get("type") and (not isinstance(port["type"], str) or port["type"] not in _PORT_TYPES):
+            bad(f"unknown port type '{port['type']}'")
+        if "count" in port and (not isinstance(port["count"], int) or isinstance(port["count"], bool) or port["count"] < 1):
+            bad(f"bad port count {port.get('count')!r}")
+        if port.get("cage") is not None and port["cage"] not in CAGE_FAMILIES:
+            bad(f"unknown cage family {port['cage']!r}")
+        if module:
+            if not isinstance(port.get("pattern"), str):
+                bad("module port needs a pattern")
+            if "base" in port and (not isinstance(port["base"], int) or isinstance(port["base"], bool) or port["base"] < 0):
+                bad(f"bad port base {port['base']!r}")
+            if port.get("license") is not None and not (isinstance(port["license"], str) and port["license"].strip()):
+                bad("port license must be a non-empty string")
+
+
+def _positive(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0
+
+
+def _check_slots(dev: dict, bad) -> None:
+    """Optional ``slots[]`` on a device (additive; absent = fixed-config device)."""
+    slots = dev.get("slots")
+    if slots is None or isinstance(slots, dict):
+        return  # absent, or the legacy ad hoc slot map (huawei-ma5800-x2) - ignored
+    if not isinstance(slots, list):
+        bad("slots must be a list")
+        return
+    seen: set[str] = set()
+    for slot in slots:
+        if not isinstance(slot, dict):
+            bad("slot must be an object")
+            continue
+        sid = slot.get("id")
+        if not isinstance(sid, str) or not _SLOT_ID.fullmatch(sid):
+            bad(f"invalid slot id {sid!r}")
+        elif sid in seen:
+            bad(f"duplicate slot id '{sid}'")
+        else:
+            seen.add(sid)
+        if not isinstance(slot.get("slot_type"), str) or not slot["slot_type"].strip():
+            bad(f"slot '{sid}': slot_type required")
+        if slot.get("width", "full") not in SLOT_WIDTHS:
+            bad(f"slot '{sid}': bad width {slot.get('width')!r}")
+        if slot.get("position") is not None and slot["position"] not in _SLOT_POSITIONS:
+            bad(f"slot '{sid}': bad position {slot['position']!r}")
+        accepts = slot.get("accepts")
+        if (not isinstance(accepts, list) or not accepts
+                or any(a not in MODULE_CATEGORIES for a in accepts)):
+            bad(f"slot '{sid}': accepts must be a non-empty list of module categories")
+        for key in ("name_prefix", "form_factor", "group", "default_module", "blank_part"):
+            if key in slot and not (isinstance(slot[key], str) and slot[key].strip()):
+                bad(f"slot '{sid}': {key} must be a non-empty string")
+        if "lanes" in slot and not (isinstance(slot["lanes"], int) and not isinstance(slot["lanes"], bool) and slot["lanes"] > 0):
+            bad(f"slot '{sid}': lanes must be int > 0")
+        if "must_be_filled" in slot and not isinstance(slot["must_be_filled"], bool):
+            bad(f"slot '{sid}': must_be_filled must be bool")
+
+
+def _check_hosts(module: dict, bad) -> None:
+    for key in ("compatible_hosts", "incompatible_hosts"):
+        refs = module.get(key)
+        if refs is None:
+            continue
+        if not isinstance(refs, list) or any(not isinstance(r, str) or not _HOST_REF.fullmatch(r) for r in refs):
+            bad(f"{key} must be a list of 'device:<id>' | 'slot_type:<t>' | 'vendor:<v>' | '*'")
+
+
+def check_module(pack_id: str, fname: str, module: object, findings: list[str]) -> None:
+    """Structural checks for one ``modules/*.json`` entry (MODULES.md)."""
+    label = module.get("part", "?") if isinstance(module, dict) else "?"
+    def bad(message: str) -> None:
+        findings.append(f"{pack_id}/{fname}: module {label}: {message}")
+    if not isinstance(module, dict):
+        bad("module must be an object")
+        return
+    if not isinstance(module.get("part"), str) or not _PART.fullmatch(module["part"]):
+        bad("invalid part number")
+    for key in ("display_name", "vendor"):
+        if not isinstance(module.get(key), str) or not module[key].strip():
+            bad(f"missing required field '{key}'")
+    category = module.get("category")
+    if category not in MODULE_CATEGORIES:
+        bad(f"unknown category {category!r}")
+    if module.get("width", "full") not in SLOT_WIDTHS:
+        bad(f"bad width {module.get('width')!r}")
+    if "consumes" in module and not (isinstance(module["consumes"], int) and not isinstance(module["consumes"], bool)
+                                     and 1 <= module["consumes"] <= 8):
+        bad("consumes must be int 1..8")
+    if "form_factor" in module and not (isinstance(module["form_factor"], str) and module["form_factor"].strip()):
+        bad("form_factor must be a non-empty string")
+    _check_ports(module.get("ports", []), bad, module=True)
+    if category in CAGE_MODULES:
+        if module.get("form_factor") not in CAGE_FAMILIES:
+            bad("transceiver form_factor must be a cage family")
+        if not _positive(module.get("speed_mbps")):
+            bad("transceiver speed_mbps required")
+        if module.get("ports"):
+            bad("transceivers do not provide ports")
+    power = module.get("power")
+    if power is not None:
+        if not isinstance(power, dict):
+            bad("power must be an object")
+        else:
+            for key in ("typical_w", "max_w", "rated_w"):
+                if power.get(key) is not None and not _positive(power[key]):
+                    bad(f"power.{key} must be > 0 or null")
+            if category == "psu" and not _positive(power.get("rated_w")):
+                bad("psu needs power.rated_w")
+            if power.get("efficiency") is not None and not (isinstance(power["efficiency"], (int, float))
+                                                            and 0 < power["efficiency"] <= 1):
+                bad("power.efficiency must be in (0, 1]")
+    elif category == "psu":
+        bad("psu needs power.rated_w")
+    if module.get("airflow") is not None and module["airflow"] not in ("front-to-back", "back-to-front", "side"):
+        bad("airflow must be front-to-back | back-to-front | side")
+    _check_hosts(module, bad)
+    provenance = module.get("field_provenance")
+    if not isinstance(provenance, dict) or not provenance:
+        bad("field_provenance required")
+    else:
+        for field, entry in provenance.items():
+            if (not isinstance(entry, dict) or entry.get("status") not in _PROVENANCE_STATUS
+                    or not isinstance(entry.get("source"), str) or not entry["source"].strip()):
+                bad(f"field_provenance.{field} needs status V|UNVERIFIED and a source")
+
+
+def validate_module_documents(pack_id: str, documents: dict[str, bytes], declared_count: object) -> set[str]:
+    """Validate ``modules/*.json``; returns the part numbers. ``declared_count`` is
+    the manifest's optional ``module_count`` (None = not declared)."""
+    findings: list[str] = []
+    parts: set[str] = set()
+    count = 0
+    for name, raw in documents.items():
+        try:
+            data = json.loads(raw)
+        except (UnicodeError, ValueError, RecursionError) as exc:
+            raise ValueError(f"Unreadable module JSON: {name}") from exc
+        if not isinstance(data, dict) or data.get("$schema") != "netgeo.modules.v1":
+            raise ValueError(f"Invalid module schema: {name}")
+        modules = data.get("modules")
+        if not isinstance(modules, list) or not modules:
+            raise ValueError(f"Empty module list: {name}")
+        for module in modules:
+            check_module(pack_id, name, module, findings)
+            if isinstance(module, dict) and isinstance(module.get("part"), str):
+                if module["part"] in parts:
+                    findings.append(f"Duplicate module part: {module['part']}")
+                parts.add(module["part"])
+            count += 1
+    if findings:
+        raise ValueError("; ".join(findings))
+    if declared_count is not None and (not isinstance(declared_count, int) or isinstance(declared_count, bool)
+                                       or declared_count != count):
+        raise ValueError(f"module_count {declared_count!r} != actual {count}")
+    return parts
 
 
 def check_device(pack_id: str, fname: str, dev: object, findings: list[str]) -> None:
@@ -47,20 +225,8 @@ def check_device(pack_id: str, fname: str, dev: object, findings: list[str]) -> 
         bad("invalid stable device id")
     if dev.get("pack_id", pack_id) != pack_id:
         bad("mismatched pack id")
-    ports = dev.get("ports", [])
-    if not isinstance(ports, list):
-        bad("ports must be a list")
-        ports = []
-    for port in ports:
-        if not isinstance(port, dict):
-            bad("port must be an object")
-            continue
-        if not (port.get("pattern") or port.get("name")):
-            bad("port without pattern/name")
-        if port.get("type") and (not isinstance(port["type"], str) or port["type"] not in _PORT_TYPES):
-            bad(f"unknown port type '{port['type']}'")
-        if "count" in port and (not isinstance(port["count"], int) or isinstance(port["count"], bool) or port["count"] < 1):
-            bad(f"bad port count {port.get('count')!r}")
+    _check_ports(dev.get("ports", []), bad)
+    _check_slots(dev, bad)
     chassis = dev.get("chassis")
     if chassis is not None:
         if not isinstance(chassis, dict) or not isinstance(chassis.get("ru"), int) or chassis["ru"] < 0:
@@ -87,8 +253,9 @@ def check_device(pack_id: str, fname: str, dev: object, findings: list[str]) -> 
             bad("optical_budget block without rx_sensitivity_dbm")
 
 
-def validate_device_documents(pack_id: str, documents: dict[str, bytes], declared_count: object) -> set[str]:
-    if not documents:
+def validate_device_documents(pack_id: str, documents: dict[str, bytes], declared_count: object,
+                              *, allow_empty: bool = False) -> set[str]:
+    if not documents and not allow_empty:
         raise ValueError("Pack must contain devices/*.json")
     findings: list[str] = []
     ids: set[str] = set()
@@ -354,7 +521,14 @@ def validate_manifest(manifest: dict, files: dict[str, tuple[int, str]],
         declared.add(name)
     if set(files) != declared:
         raise ValueError("Archive contains undeclared files")
-    ids = validate_device_documents(pack_id, documents, manifest.get("device_count"))
+    module_docs = {k: v for k, v in documents.items() if k.startswith("modules/")}
+    device_docs = {k: v for k, v in documents.items() if k not in module_docs}
+    ids = validate_device_documents(pack_id, device_docs, manifest.get("device_count"),
+                                    allow_empty=bool(module_docs))
+    if module_docs:
+        validate_module_documents(pack_id, module_docs, manifest.get("module_count"))
+    elif manifest.get("module_count") not in (None, 0):
+        raise ValueError("module_count declared but pack has no modules/*.json")
     assets = manifest.get("assets", [])
     if not isinstance(assets, list):
         raise TypeError("Invalid assets")
@@ -397,7 +571,8 @@ def install_archive(source: Path, destination: Path, installed_ids: set[str]) ->
                 continue
             digest = hashlib.sha256()
             with archive.open(info) as stream:
-                collect = info.filename.startswith("devices/") and info.filename.endswith(".json") or info.filename in asset_paths
+                collect = (info.filename.startswith(("devices/", "modules/")) and info.filename.endswith(".json")
+                           or info.filename in asset_paths)
                 chunks = [] if collect else None
                 while chunk := stream.read(1024 * 1024):
                     digest.update(chunk)

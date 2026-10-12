@@ -106,6 +106,17 @@ class DeviceType(BaseModel):
         description="Passive-infrastructure class from the pack JSON's `class` "
                     "(patch-panel-copper, patch-panel-fiber, pdu, cable-manager)",
     )
+    # Modular devices (network/devices/packs/MODULES.md): pass-through of the pack
+    # JSON's `slots[]` (NIM/line-card/PCIe/OCP/PSU/fan bays). None for fixed-config
+    # devices and for the legacy dict-shaped `slots` map.
+    slots: list[dict] | None = Field(
+        default=None, description="Pluggable slots straight from the pack JSON's slots[]"
+    )
+    # Provenance status ("V" | "UNVERIFIED") of the power figures above, from the
+    # pack's field_provenance — the rack power budget never counts UNVERIFIED watts.
+    power_provenance: dict[str, str] | None = Field(
+        default=None, description="{'typical_w': status, 'max_w': status} when the pack records it"
+    )
 
 
 class DeviceTypeCreate(BaseModel):
@@ -263,7 +274,16 @@ def _device_json_to_type(pack_id: str, dev: dict, manifest: dict | None = None) 
         physical=dev.get("physical"),
         device_class=dev.get("class"),
         chassis_asset=family if manifest and family in _pack_asset_urls(manifest) else None,
+        slots=dev["slots"] if isinstance(dev.get("slots"), list) else None,
+        power_provenance=_power_provenance(dev),
     )
+
+
+def _power_provenance(dev: dict) -> dict[str, str] | None:
+    prov = dev.get("field_provenance") or {}
+    out = {key: prov[f"power_{key}"]["status"] for key in ("typical_w", "max_w")
+           if isinstance(prov.get(f"power_{key}"), dict) and prov[f"power_{key}"].get("status")}
+    return out or None
 
 
 def _load_enabled_pack_devices() -> list[DeviceType]:
@@ -296,12 +316,35 @@ def _load_enabled_pack_devices() -> list[DeviceType]:
     return out
 
 
+def _load_enabled_pack_modules() -> list[dict]:
+    """Raw ``modules/*.json`` entries of every enabled pack (MODULES.md), each tagged
+    with its ``pack_id``. First definition of a part number wins across packs."""
+    overrides = _load_pack_overrides()
+    out: list[dict] = []
+    seen: set[str] = set()
+    for pack_dir, manifest in _iter_pack_manifests():
+        if not _pack_enabled(manifest["id"], manifest, overrides):
+            continue
+        for module_file in sorted((pack_dir / "modules").glob("*.json")):
+            try:
+                data = json.loads(module_file.read_text(encoding="utf-8"))
+            except (json.JSONDecodeError, OSError) as exc:
+                logger.warning("device pack %s: invalid %s: %s", manifest["id"], module_file.name, exc)
+                continue
+            for module in data.get("modules", []):
+                if isinstance(module, dict) and module.get("part") and module["part"] not in seen:
+                    seen.add(module["part"])
+                    out.append({**module, "pack_id": manifest["id"]})
+    return out
+
+
 class DevicePack(BaseModel):
     id: str
     name: str
     version: str = "0.0.0"
     categories: list[str] = []
     device_count: int = 0
+    module_count: int = 0   # modules/*.json entries (MODULES.md)
     enabled_by_default: bool = False
     source_note: str = ""
     enabled: bool
