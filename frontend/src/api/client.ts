@@ -18,6 +18,7 @@ import type {
   GradeSubmit,
   HostInterface,
   InternetStatus,
+  InstalledModule,
   LinkModel,
   NodeModel,
   PlantReport,
@@ -1031,6 +1032,83 @@ export interface DeviceType {
   } | null;
   device_class?: 'patch-panel-copper' | 'patch-panel-fiber' | 'pdu' | 'cable-manager' | string | null;
   chassis_asset?: string | null;
+  /** Physical expansion bays. null means the device is fixed-configuration. */
+  slots?: DeviceSlot[] | null;
+  power_provenance?: Record<string, string> | null;
+}
+
+export interface DeviceSlot {
+  id: string;
+  slot_type: string;
+  width?: 'half' | 'full' | 'double';
+  position?: 'front' | 'rear' | 'top' | 'side' | 'internal';
+  accepts: string[];
+  form_factor?: string | null;
+  lanes?: number | null;
+  name_prefix?: string | null;
+  group?: string | null;
+  default_module?: string | null;
+  must_be_filled?: boolean;
+  blank_part?: string | null;
+}
+
+export interface ModuleType {
+  part: string;
+  display_name: string;
+  vendor: string;
+  category: string;
+  form_factor?: string | null;
+  width: string;
+  consumes: number;
+  lanes?: number | null;
+  speed_mbps?: number | null;
+  airflow?: string | null;
+  ports: { pattern?: string; count?: number; type?: string; speed_mbps?: number; cage?: string }[];
+  power?: { typical_w?: number | null; max_w?: number | null; rated_w?: number | null } | null;
+  field_provenance: Record<string, { status?: string; source?: string; note?: string }>;
+  pack_id?: string | null;
+  pmd?: string | null;
+  reach_m?: number | Record<string, number> | null;
+  connector?: string | null;
+}
+
+export interface ModuleStateSlot extends DeviceSlot {
+  state: 'empty' | 'installed' | 'consumed';
+  part?: string | null;
+  consumed_by?: string | null;
+}
+
+export interface ModuleStateCage {
+  port: string;
+  cage: string;
+  speed_mbps: number;
+  max_speed_mbps: number;
+  part?: string | null;
+}
+
+export interface NodeModuleState {
+  slots: ModuleStateSlot[];
+  cages: ModuleStateCage[];
+  installed_modules: InstalledModule[];
+  warnings: string[];
+}
+
+export interface CompatibleModule {
+  module: ModuleType;
+  ok: boolean;
+  code?: string;
+  reason?: string;
+}
+
+export interface RackPowerReport {
+  rack_id: string;
+  rack: string;
+  node_count: number;
+  totals: { typical_w: number; max_w: number; typical_btu_h: number; max_btu_h: number; psu_capacity_w: number };
+  redundancy: Record<'redundant' | 'non-redundant' | 'insufficient' | 'unknown' | 'unmodeled', number>;
+  nodes: { node_id: string; name: string; typical_w: number; max_w: number; psu: { status: string; capacity_w: number | null; load_w: number | null; n_plus_1: boolean | null; two_n: boolean | null } }[];
+  unknown: { node_id?: string; node?: string; item?: string; field: string; reason: string; claimed_w?: number }[];
+  unknown_count: number;
 }
 
 export interface DeviceTypeCreate {
@@ -1081,6 +1159,23 @@ export const deviceTypesApi = {
       })
       .then((r) => r.data);
   },
+};
+
+export const modulesApi = {
+  list: (params?: { category?: string; pack?: string }) =>
+    http.get<ModuleType[]>('/module-types', { params }).then((r) => r.data),
+  state: (nodeId: string) =>
+    http.get<NodeModuleState>(`/nodes/${encodeURIComponent(nodeId)}/modules`).then((r) => r.data),
+  compatible: (nodeId: string, target: { slot_id?: string; port?: string }, includeIncompatible = true) =>
+    http.get<CompatibleModule[]>(`/nodes/${encodeURIComponent(nodeId)}/modules/compatible`, {
+      params: { ...target, include_incompatible: includeIncompatible ? 1 : 0 },
+    }).then((r) => r.data),
+  install: (nodeId: string, body: { part: string; slot_id?: string; port?: string; licenses?: string[] }) =>
+    http.post<{ node: NodeModel; modules: NodeModuleState }>(`/nodes/${encodeURIComponent(nodeId)}/modules`, body).then((r) => r.data),
+  remove: (nodeId: string, target: { slot_id?: string; port?: string }) =>
+    http.delete<{ node: NodeModel; modules: NodeModuleState }>(`/nodes/${encodeURIComponent(nodeId)}/modules`, { params: target }).then((r) => r.data),
+  rackPower: (rackId: string) =>
+    http.get<RackPowerReport>(`/racks/${encodeURIComponent(rackId)}/power`).then((r) => r.data),
 };
 
 /* --------------------------- Device library packs ------------------------ */
