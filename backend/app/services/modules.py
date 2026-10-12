@@ -44,7 +44,7 @@ class ModuleType(BaseModel):
     form_factor: str | None = None
     width: str = "full"
     consumes: int = 1
-    lanes: int | None = None
+    lanes: int | None = None               # PCIe lanes of a card (optical lanes, informational, for cage modules)
     speed_mbps: int | None = None          # cage modules
     airflow: str | None = None             # fans
     ports: list[dict] = Field(default_factory=list)
@@ -220,6 +220,7 @@ def check_slot_install(device: "DeviceType", slot: dict, module: ModuleType,
 
 def pick_slot(device: "DeviceType", module: ModuleType, installed: list[InstalledModule]) -> dict:
     """First free slot that takes ``module`` (auto-placement when the caller names no slot)."""
+    check_host(device, module)
     candidates = [s for s in device.slots or [] if module.category in s["accepts"]]
     for slot in candidates:
         try:

@@ -1,0 +1,261 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "C9300-NM-4G",
+      "display_name": "Cisco C9300-NM-4G (4 x 1GE SFP uplink module)",
+      "vendor": "Cisco",
+      "category": "netmodule",
+      "form_factor": "C9300-NM",
+      "width": "full",
+      "ports": [
+        {
+          "pattern": "GigabitEthernet{slot}/{n}",
+          "base": 1,
+          "count": 4,
+          "type": "sfp",
+          "cage": "sfp",
+          "speed_mbps": 1000
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "vendor:Cisco"
+      ],
+      "incompatible_hosts": [],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-network-module.html"
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-network-module.html",
+          "note": "C9300-NM-* are for C9300 only (not C9300X, not C9300L)."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-network-module.html",
+          "note": "Port numbering (slot 1/1, ports from 1) follows the pack's existing C9300 uplink names, not a Cisco table."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-network-module.html",
+          "note": "Cisco publishes no per-module wattage on the pages read."
+        }
+      }
+    },
+    {
+      "part": "C9300-NM-8X",
+      "display_name": "Cisco C9300-NM-8X (8 x 10GE SFP+ uplink module)",
+      "vendor": "Cisco",
+      "category": "netmodule",
+      "form_factor": "C9300-NM",
+      "width": "full",
+      "ports": [
+        {
+          "pattern": "TenGigabitEthernet{slot}/{n}",
+          "base": 1,
+          "count": 8,
+          "type": "sfp+",
+          "cage": "sfp+",
+          "speed_mbps": 10000
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "vendor:Cisco"
+      ],
+      "incompatible_hosts": [],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-network-module.html"
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-network-module.html",
+          "note": "C9300-NM-* are for C9300 only (not C9300X, not C9300L)."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-network-module.html",
+          "note": "Port numbering (slot 1/1, ports from 1) follows the pack's existing C9300 uplink names, not a Cisco table."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-network-module.html",
+          "note": "Cisco publishes no per-module wattage on the pages read."
+        }
+      }
+    },
+    {
+      "part": "C9300-NM-2Q",
+      "display_name": "Cisco C9300-NM-2Q (2 x 40GE QSFP+ uplink module)",
+      "vendor": "Cisco",
+      "category": "netmodule",
+      "form_factor": "C9300-NM",
+      "width": "full",
+      "ports": [
+        {
+          "pattern": "FortyGigabitEthernet{slot}/{n}",
+          "base": 1,
+          "count": 2,
+          "type": "qsfp",
+          "cage": "qsfp+",
+          "speed_mbps": 40000
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "vendor:Cisco"
+      ],
+      "incompatible_hosts": [],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-network-module.html"
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-network-module.html",
+          "note": "C9300-NM-* are for C9300 only (not C9300X, not C9300L)."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-network-module.html",
+          "note": "Port numbering (slot 1/1, ports from 1) follows the pack's existing C9300 uplink names, not a Cisco table."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-network-module.html",
+          "note": "Cisco publishes no per-module wattage on the pages read."
+        }
+      }
+    },
+    {
+      "part": "C9300-NM-2Y",
+      "display_name": "Cisco C9300-NM-2Y (2 x 25GE SFP28 uplink module)",
+      "vendor": "Cisco",
+      "category": "netmodule",
+      "form_factor": "C9300-NM",
+      "width": "full",
+      "ports": [
+        {
+          "pattern": "TwentyFiveGigE{slot}/{n}",
+          "base": 1,
+          "count": 2,
+          "type": "sfp28",
+          "cage": "sfp28",
+          "speed_mbps": 25000
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "vendor:Cisco"
+      ],
+      "incompatible_hosts": [],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-network-module.html"
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-network-module.html",
+          "note": "C9300-NM-* are for C9300 only (not C9300X, not C9300L)."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-network-module.html",
+          "note": "Port numbering (slot 1/1, ports from 1) follows the pack's existing C9300 uplink names, not a Cisco table."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-network-module.html",
+          "note": "Cisco publishes no per-module wattage on the pages read."
+        }
+      }
+    },
+    {
+      "part": "C9300-NM-BLANK",
+      "display_name": "Cisco C9300-NM-BLANK (uplink slot filler)",
+      "vendor": "Cisco",
+      "category": "blank",
+      "form_factor": "C9300-NM",
+      "width": "full",
+      "compatible_hosts": [
+        "vendor:Cisco"
+      ],
+      "field_provenance": {
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-network-module.html",
+          "note": "Required for EMC, thermal and airflow when no uplink module is fitted."
+        }
+      }
+    },
+    {
+      "part": "PWR-C1-715WAC-P",
+      "display_name": "Cisco PWR-C1-715WAC-P (715 W AC PoE power supply)",
+      "vendor": "Cisco",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 715
+      },
+      "compatible_hosts": [
+        "device:cisco-c9300-48p-access"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html",
+          "note": "715 W rating; efficiency class not read."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html",
+          "note": "Default PSU of the C9300-48P assembly; the per-SKU PSU matrix beyond this is UNVERIFIED and not seeded."
+        }
+      }
+    },
+    {
+      "part": "FAN-T2",
+      "display_name": "Cisco FAN-T2 (hot-swap fan module, 12 V)",
+      "vendor": "Cisco",
+      "category": "fan",
+      "compatible_hosts": [
+        "device:cisco-c9300-48p-access"
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html",
+          "note": "Fan wattage and airflow direction are not stated on the page read."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html",
+          "note": "Three FAN-T2 per switch, hot-swap."
+        }
+      }
+    }
+  ]
+}

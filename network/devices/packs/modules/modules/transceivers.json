@@ -1,0 +1,723 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "GLC-SX-MMD",
+      "display_name": "Cisco GLC-SX-MMD (1000BASE-SX)",
+      "vendor": "Cisco",
+      "category": "transceiver",
+      "form_factor": "sfp",
+      "speed_mbps": 1000,
+      "pmd": "1000BASE-SX",
+      "pmd_family": "ieee",
+      "part_numbers": [
+        "GLC-SX-MMD"
+      ],
+      "connector": "lc-duplex",
+      "power": {
+        "typical_w": null,
+        "max_w": 1.0
+      },
+      "compatible_hosts": [
+        "vendor:Cisco"
+      ],
+      "host_policy": "vendor_coded",
+      "field_provenance": {
+        "standard": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/gigabit-ethernet-gbic-sfp-modules/datasheet-c78-366584.html"
+        },
+        "power": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/gigabit-ethernet-gbic-sfp-modules/datasheet-c78-366584.html"
+        },
+        "coding": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-network-module.html",
+          "note": "Cisco states only supported Cisco transceivers are for use in its switches (C9300 hardware installation guide); NetGeo models Cisco-branded optics as Cisco-coded."
+        },
+        "reach": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/gigabit-ethernet-gbic-sfp-modules/datasheet-c78-366584.html",
+          "note": "Vendor claims up to 1000 m on OM3/OM4; not an IEEE figure."
+        }
+      },
+      "wavelength_nm": 850,
+      "reach_m": {
+        "om1": 275,
+        "om2": 550
+      },
+      "dom": true
+    },
+    {
+      "part": "GLC-LH-SMD",
+      "display_name": "Cisco GLC-LH-SMD (1000BASE-LX10)",
+      "vendor": "Cisco",
+      "category": "transceiver",
+      "form_factor": "sfp",
+      "speed_mbps": 1000,
+      "pmd": "1000BASE-LX10",
+      "pmd_family": "ieee",
+      "part_numbers": [
+        "GLC-LH-SMD"
+      ],
+      "connector": "lc-duplex",
+      "power": {
+        "typical_w": null,
+        "max_w": 1.0
+      },
+      "compatible_hosts": [
+        "vendor:Cisco"
+      ],
+      "host_policy": "vendor_coded",
+      "field_provenance": {
+        "standard": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/gigabit-ethernet-gbic-sfp-modules/datasheet-c78-366584.html"
+        },
+        "power": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/gigabit-ethernet-gbic-sfp-modules/datasheet-c78-366584.html"
+        }
+      },
+      "wavelength_nm": 1310,
+      "reach_m": {
+        "os2": 10000,
+        "om2": 550
+      },
+      "dom": true
+    },
+    {
+      "part": "SFP-10G-SR-S",
+      "display_name": "Cisco SFP-10G-SR-S (10GBASE-SR)",
+      "vendor": "Cisco",
+      "category": "transceiver",
+      "form_factor": "sfp+",
+      "speed_mbps": 10000,
+      "pmd": "10GBASE-SR",
+      "pmd_family": "ieee",
+      "part_numbers": [
+        "SFP-10G-SR-S"
+      ],
+      "connector": "lc-duplex",
+      "power": {
+        "typical_w": null,
+        "max_w": 1.0
+      },
+      "compatible_hosts": [
+        "vendor:Cisco"
+      ],
+      "host_policy": "vendor_coded",
+      "field_provenance": {
+        "standard": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html"
+        },
+        "power": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html"
+        }
+      },
+      "wavelength_nm": 850,
+      "reach_m": {
+        "om3": 300,
+        "om4": 400
+      }
+    },
+    {
+      "part": "SFP-10G-LR-S",
+      "display_name": "Cisco SFP-10G-LR-S (10GBASE-LR)",
+      "vendor": "Cisco",
+      "category": "transceiver",
+      "form_factor": "sfp+",
+      "speed_mbps": 10000,
+      "pmd": "10GBASE-LR",
+      "pmd_family": "ieee",
+      "part_numbers": [
+        "SFP-10G-LR-S"
+      ],
+      "connector": "lc-duplex",
+      "power": {
+        "typical_w": null,
+        "max_w": 1.0
+      },
+      "compatible_hosts": [
+        "vendor:Cisco"
+      ],
+      "host_policy": "vendor_coded",
+      "field_provenance": {
+        "standard": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html"
+        },
+        "power": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html"
+        }
+      },
+      "wavelength_nm": 1310,
+      "reach_m": {
+        "os2": 10000
+      }
+    },
+    {
+      "part": "SFP-25G-SR-S",
+      "display_name": "Cisco SFP-25G-SR-S (25GBASE-SR)",
+      "vendor": "Cisco",
+      "category": "transceiver",
+      "form_factor": "sfp28",
+      "speed_mbps": 25000,
+      "pmd": "25GBASE-SR",
+      "pmd_family": "ieee",
+      "part_numbers": [
+        "SFP-25G-SR-S"
+      ],
+      "connector": "lc-duplex",
+      "power": {
+        "typical_w": null,
+        "max_w": 1.2
+      },
+      "compatible_hosts": [
+        "vendor:Cisco"
+      ],
+      "host_policy": "vendor_coded",
+      "field_provenance": {
+        "standard": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/datasheet-c78-736950.html"
+        },
+        "power": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/datasheet-c78-736950.html"
+        }
+      },
+      "wavelength_nm": 850,
+      "reach_m": {
+        "om3": 70,
+        "om4": 100
+      },
+      "fec_required": "rs-fec"
+    },
+    {
+      "part": "QSFP-100G-SR4-S",
+      "display_name": "Cisco QSFP-100G-SR4-S (100GBASE-SR4)",
+      "vendor": "Cisco",
+      "category": "transceiver",
+      "form_factor": "qsfp28",
+      "speed_mbps": 100000,
+      "pmd": "100GBASE-SR4",
+      "pmd_family": "ieee",
+      "part_numbers": [
+        "QSFP-100G-SR4-S"
+      ],
+      "connector": "mpo-12",
+      "power": {
+        "typical_w": null,
+        "max_w": 3.5
+      },
+      "compatible_hosts": [
+        "vendor:Cisco"
+      ],
+      "host_policy": "vendor_coded",
+      "field_provenance": {
+        "standard": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/datasheet-c78-736282.html"
+        },
+        "power": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/datasheet-c78-736282.html"
+        }
+      },
+      "wavelength_nm": 850,
+      "reach_m": {
+        "om3": 70,
+        "om4": 100
+      }
+    },
+    {
+      "part": "QSFP-100G-LR4-S",
+      "display_name": "Cisco QSFP-100G-LR4-S (100GBASE-LR4)",
+      "vendor": "Cisco",
+      "category": "transceiver",
+      "form_factor": "qsfp28",
+      "speed_mbps": 100000,
+      "pmd": "100GBASE-LR4",
+      "pmd_family": "ieee",
+      "part_numbers": [
+        "QSFP-100G-LR4-S"
+      ],
+      "connector": "lc-duplex",
+      "power": {
+        "typical_w": null,
+        "max_w": 4.0
+      },
+      "compatible_hosts": [
+        "vendor:Cisco"
+      ],
+      "host_policy": "vendor_coded",
+      "field_provenance": {
+        "standard": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/datasheet-c78-736282.html"
+        },
+        "power": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/datasheet-c78-736282.html"
+        }
+      },
+      "wavelength_nm": 1295,
+      "reach_m": {
+        "os2": 10000
+      },
+      "wavelength_note": "LAN-WDM 1295-1309 nm, 4 lanes"
+    },
+    {
+      "part": "QSFP-100G-DR",
+      "display_name": "Arista QSFP-100G-DR (100GBASE-DR)",
+      "vendor": "Arista",
+      "category": "transceiver",
+      "form_factor": "qsfp28",
+      "speed_mbps": 100000,
+      "pmd": "100GBASE-DR",
+      "pmd_family": "ieee",
+      "part_numbers": [
+        "QSFP-100G-DR"
+      ],
+      "connector": "lc-duplex",
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [],
+      "host_policy": "any",
+      "field_provenance": {
+        "standard": {
+          "status": "V",
+          "source": "https://www.arista.com/assets/data/pdf/Transceiver-Guide.pdf"
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.arista.com/assets/data/pdf/Transceiver-Guide.pdf",
+          "note": "Wattage not published for this part in the source read."
+        }
+      },
+      "wavelength_nm": 1310,
+      "reach_m": {
+        "os2": 500
+      },
+      "lanes": 1,
+      "note": "Single 100G PAM4 lane; not the 4 x 25G PSM4 MSA part."
+    },
+    {
+      "part": "S+85DLC03D",
+      "display_name": "MikroTik S+85DLC03D (10GBASE-SR)",
+      "vendor": "MikroTik",
+      "category": "transceiver",
+      "form_factor": "sfp+",
+      "speed_mbps": 10000,
+      "pmd": "10GBASE-SR",
+      "pmd_family": "ieee",
+      "part_numbers": [
+        "S+85DLC03D"
+      ],
+      "connector": "lc-duplex",
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [],
+      "host_policy": "any",
+      "field_provenance": {
+        "standard": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/Splus85DLC03D"
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/product/Splus85DLC03D",
+          "note": "Wattage not published for this part in the source read."
+        }
+      },
+      "wavelength_nm": 850,
+      "reach_m": {
+        "om3": 300
+      },
+      "speeds_mbps": [
+        1000,
+        10000
+      ]
+    },
+    {
+      "part": "S+31DLC10D",
+      "display_name": "MikroTik S+31DLC10D (10GBASE-LR)",
+      "vendor": "MikroTik",
+      "category": "transceiver",
+      "form_factor": "sfp+",
+      "speed_mbps": 10000,
+      "pmd": "10GBASE-LR",
+      "pmd_family": "ieee",
+      "part_numbers": [
+        "S+31DLC10D"
+      ],
+      "connector": "lc-duplex",
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [],
+      "host_policy": "any",
+      "field_provenance": {
+        "standard": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/s_31dlc10d"
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/product/s_31dlc10d",
+          "note": "Wattage not published for this part in the source read."
+        }
+      },
+      "wavelength_nm": 1310,
+      "reach_m": {
+        "os2": 10000
+      },
+      "speeds_mbps": [
+        1000,
+        10000
+      ],
+      "dom": true
+    },
+    {
+      "part": "S-85DLC05D",
+      "display_name": "MikroTik S-85DLC05D (1000BASE-SX)",
+      "vendor": "MikroTik",
+      "category": "transceiver",
+      "form_factor": "sfp",
+      "speed_mbps": 1000,
+      "pmd": "1000BASE-SX",
+      "pmd_family": "ieee",
+      "part_numbers": [
+        "S-85DLC05D"
+      ],
+      "connector": "lc-duplex",
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [],
+      "host_policy": "any",
+      "field_provenance": {
+        "standard": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/S-85DLC05D-180"
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/product/S-85DLC05D-180",
+          "note": "Wattage not published for this part in the source read."
+        }
+      },
+      "wavelength_nm": 850,
+      "reach_m": {
+        "om2": 550
+      },
+      "dom": true
+    },
+    {
+      "part": "S-31DLC20D",
+      "display_name": "MikroTik S-31DLC20D (1000BASE-LX)",
+      "vendor": "MikroTik",
+      "category": "transceiver",
+      "form_factor": "sfp",
+      "speed_mbps": 1000,
+      "pmd": "1000BASE-LX",
+      "pmd_family": "ieee",
+      "part_numbers": [
+        "S-31DLC20D"
+      ],
+      "connector": "lc-duplex",
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [],
+      "host_policy": "any",
+      "field_provenance": {
+        "standard": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/S-31DLC20D-181"
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/product/S-31DLC20D-181",
+          "note": "Wattage not published for this part in the source read."
+        }
+      },
+      "wavelength_nm": 1310,
+      "reach_m": {
+        "os2": 20000
+      },
+      "dom": true,
+      "note": "20 km vendor reach, above 1000BASE-LX10."
+    },
+    {
+      "part": "S+RJ10",
+      "display_name": "MikroTik S+RJ10 (10GBASE-T)",
+      "vendor": "MikroTik",
+      "category": "transceiver",
+      "form_factor": "sfp+",
+      "speed_mbps": 10000,
+      "pmd": "10GBASE-T",
+      "pmd_family": "ieee",
+      "part_numbers": [
+        "S+RJ10"
+      ],
+      "connector": "rj45",
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [],
+      "host_policy": "any",
+      "field_provenance": {
+        "standard": {
+          "status": "V",
+          "source": "https://mikrotik.com/products/group/sfp-qsfp"
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/products/group/sfp-qsfp",
+          "note": "Wattage not published for this part in the source read."
+        }
+      },
+      "reach_m": {
+        "cat6a": 100
+      },
+      "speeds_mbps": [
+        10,
+        100,
+        1000,
+        2500,
+        5000,
+        10000
+      ]
+    },
+    {
+      "part": "XS+31LC10D",
+      "display_name": "MikroTik XS+31LC10D (25GBASE-LR)",
+      "vendor": "MikroTik",
+      "category": "transceiver",
+      "form_factor": "sfp28",
+      "speed_mbps": 25000,
+      "pmd": "25GBASE-LR",
+      "pmd_family": "ieee",
+      "part_numbers": [
+        "XS+31LC10D"
+      ],
+      "connector": "lc-duplex",
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [],
+      "host_policy": "any",
+      "field_provenance": {
+        "standard": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/xs_31lc10d"
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/product/xs_31lc10d",
+          "note": "Wattage not published for this part in the source read."
+        }
+      },
+      "wavelength_nm": 1310,
+      "reach_m": {
+        "os2": 10000
+      },
+      "speeds_mbps": [
+        1000,
+        10000,
+        25000
+      ]
+    },
+    {
+      "part": "XQ+85MP01D",
+      "display_name": "MikroTik XQ+85MP01D (100GBASE-SR4)",
+      "vendor": "MikroTik",
+      "category": "transceiver",
+      "form_factor": "qsfp28",
+      "speed_mbps": 100000,
+      "pmd": "100GBASE-SR4",
+      "pmd_family": "ieee",
+      "part_numbers": [
+        "XQ+85MP01D"
+      ],
+      "connector": "mpo-12",
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [],
+      "host_policy": "any",
+      "field_provenance": {
+        "standard": {
+          "status": "V",
+          "source": "https://mikrotik.com/products/group/sfp-qsfp"
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/products/group/sfp-qsfp",
+          "note": "Wattage not published for this part in the source read."
+        }
+      },
+      "wavelength_nm": 850,
+      "reach_m": {
+        "om4": 100
+      }
+    },
+    {
+      "part": "SFP-H10GB-CU1M",
+      "display_name": "Cisco SFP-H10GB-CU1M (10G passive twinax DAC, 1 m)",
+      "vendor": "Cisco",
+      "category": "dac",
+      "form_factor": "sfp+",
+      "speed_mbps": 10000,
+      "pmd": "10GSFP+Cu",
+      "pmd_family": "ieee",
+      "part_numbers": [
+        "SFP-H10GB-CU1M"
+      ],
+      "connector": "none",
+      "power": {
+        "typical_w": null,
+        "max_w": 0.1
+      },
+      "compatible_hosts": [
+        "vendor:Cisco"
+      ],
+      "host_policy": "vendor_coded",
+      "field_provenance": {
+        "standard": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html"
+        },
+        "power": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html"
+        }
+      },
+      "reach_m": {
+        "cable": 1
+      },
+      "passive": true
+    },
+    {
+      "part": "SFP-10G-AOC1M",
+      "display_name": "Cisco SFP-10G-AOC1M (10G active optical cable, 1 m)",
+      "vendor": "Cisco",
+      "category": "aoc",
+      "form_factor": "sfp+",
+      "speed_mbps": 10000,
+      "pmd": "10G-AOC",
+      "pmd_family": "ieee",
+      "part_numbers": [
+        "SFP-10G-AOC1M"
+      ],
+      "connector": "none",
+      "power": {
+        "typical_w": null,
+        "max_w": 1.0
+      },
+      "compatible_hosts": [
+        "vendor:Cisco"
+      ],
+      "host_policy": "vendor_coded",
+      "field_provenance": {
+        "standard": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html"
+        },
+        "power": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html"
+        }
+      },
+      "reach_m": {
+        "cable": 1
+      }
+    },
+    {
+      "part": "XS+DA0001",
+      "display_name": "MikroTik XS+DA0001 (25G SFP28 DAC, 1 m)",
+      "vendor": "MikroTik",
+      "category": "dac",
+      "form_factor": "sfp28",
+      "speed_mbps": 25000,
+      "pmd": "25GBASE-CR",
+      "pmd_family": "ieee",
+      "part_numbers": [
+        "XS+DA0001"
+      ],
+      "connector": "none",
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [],
+      "host_policy": "any",
+      "field_provenance": {
+        "standard": {
+          "status": "V",
+          "source": "https://mikrotik.com/products/group/sfp-qsfp"
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/products/group/sfp-qsfp",
+          "note": "Wattage not published for this part in the source read."
+        }
+      },
+      "reach_m": {
+        "cable": 1
+      },
+      "passive": true
+    },
+    {
+      "part": "XQ+DA0001",
+      "display_name": "MikroTik XQ+DA0001 (100G QSFP28 DAC, 1 m)",
+      "vendor": "MikroTik",
+      "category": "dac",
+      "form_factor": "qsfp28",
+      "speed_mbps": 100000,
+      "pmd": "100GBASE-CR4",
+      "pmd_family": "ieee",
+      "part_numbers": [
+        "XQ+DA0001"
+      ],
+      "connector": "none",
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [],
+      "host_policy": "any",
+      "field_provenance": {
+        "standard": {
+          "status": "V",
+          "source": "https://mikrotik.com/products/group/sfp-qsfp"
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/products/group/sfp-qsfp",
+          "note": "Wattage not published for this part in the source read."
+        }
+      },
+      "reach_m": {
+        "cable": 1
+      },
+      "passive": true
+    }
+  ]
+}

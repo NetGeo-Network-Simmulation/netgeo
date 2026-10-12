@@ -1,0 +1,42 @@
+{
+  "id": "modules",
+  "name": "Modules, transceivers and FRUs",
+  "version": "1.0.0",
+  "categories": [
+    "modules"
+  ],
+  "device_count": 0,
+  "module_count": 44,
+  "assets": {},
+  "provenance": [
+    {
+      "source": "https://www.cisco.com/c/en/us/products/collateral/routers/secure-routers/8200-series-secure-routers-ds.html",
+      "note": "Cisco Catalyst 8200 NIMs, Catalyst 9300 network modules, PSU and fan, ASR 9006 cards: Cisco data sheets and installation guides cited per field in each module's field_provenance."
+    },
+    {
+      "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference",
+      "note": "Lenovo SR650 V4 adapters (V entries only)."
+    },
+    {
+      "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf",
+      "note": "MX204 PSU, fan and blank FRUs."
+    },
+    {
+      "source": "https://mikrotik.com/products/group/sfp-qsfp",
+      "note": "MikroTik S+/XS+/XQ+ optics and DACs."
+    },
+    {
+      "source": "https://www.arista.com/assets/data/pdf/Transceiver-Guide.pdf",
+      "note": "Arista QSFP-100G-DR."
+    }
+  ],
+  "licenses": [
+    {
+      "name": "Apache-2.0",
+      "scope": "NetGeo module data arrangement; vendor facts are attributed per field"
+    }
+  ],
+  "rights_note": "Part numbers and product names are the property of their respective owners and identify the parts only. Specifications are factual references attributed per field; NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. Fields marked UNVERIFIED were not confirmed against a vendor primary source and must not be relied on.",
+  "enabled_by_default": true,
+  "source_note": "Seed set for the slot/module schema (network/devices/packs/MODULES.md); research: modules-compat-m1, server-tech-landscape-s1, transceiver-cable-library-t1 (2026-10-12)."
+}

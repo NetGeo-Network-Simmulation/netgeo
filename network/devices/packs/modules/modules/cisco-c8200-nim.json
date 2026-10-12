@@ -1,0 +1,335 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "C-NIM-WAN-2X",
+      "display_name": "Cisco C-NIM-WAN-2X (2 x SFP/SFP+ WAN NIM)",
+      "vendor": "Cisco",
+      "category": "nim",
+      "form_factor": "NIM",
+      "width": "full",
+      "consumes": 1,
+      "ports": [
+        {
+          "pattern": "TenGigabitEthernet{slot}/{n}",
+          "count": 2,
+          "type": "sfp",
+          "cage": "sfp+",
+          "speed_mbps": 10000
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:cisco-c8235-e-g2-access"
+      ],
+      "incompatible_hosts": [],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/networking/sdwan-routers/8000-secure-routers/ethernet-wan-modules-ds.html"
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/networking/sdwan-routers/8000-secure-routers/ethernet-wan-modules-ds.html"
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/networking/sdwan-routers/8000-secure-routers/ethernet-wan-modules-ds.html",
+          "note": "Interface naming (slot/subslot numbering) is a NetGeo convention, not read from a Cisco document."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/networking/sdwan-routers/8000-secure-routers/ethernet-wan-modules-ds.html",
+          "note": "Cisco publishes no per-module wattage on the data sheets read."
+        }
+      },
+      "min_release": "IOS XE 17.18.1"
+    },
+    {
+      "part": "C-NIM-WAN-4S",
+      "display_name": "Cisco C-NIM-WAN-4S (4 x SFP WAN NIM)",
+      "vendor": "Cisco",
+      "category": "nim",
+      "form_factor": "NIM",
+      "width": "full",
+      "consumes": 1,
+      "ports": [
+        {
+          "pattern": "GigabitEthernet{slot}/{n}",
+          "count": 4,
+          "type": "sfp",
+          "cage": "sfp",
+          "speed_mbps": 1000
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:cisco-c8235-e-g2-access"
+      ],
+      "incompatible_hosts": [],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/networking/sdwan-routers/8000-secure-routers/ethernet-wan-modules-ds.html"
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/networking/sdwan-routers/8000-secure-routers/ethernet-wan-modules-ds.html"
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/networking/sdwan-routers/8000-secure-routers/ethernet-wan-modules-ds.html",
+          "note": "Interface naming (slot/subslot numbering) is a NetGeo convention, not read from a Cisco document."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/networking/sdwan-routers/8000-secure-routers/ethernet-wan-modules-ds.html",
+          "note": "Cisco publishes no per-module wattage on the data sheets read."
+        },
+        "media_note": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/networking/sdwan-routers/8000-secure-routers/ethernet-wan-modules-ds.html",
+          "note": "Data sheet is internally inconsistent: text says 100BASE-FX/1000BASE-X SFP, table says 100/1000M BASE-T. Only the 4 x SFP cage count is used."
+        }
+      },
+      "min_release": "IOS XE 17.18.1"
+    },
+    {
+      "part": "C-NIM-1M",
+      "display_name": "Cisco C-NIM-1M (1 x mGig RJ-45 WAN NIM, UPOE+)",
+      "vendor": "Cisco",
+      "category": "nim",
+      "form_factor": "NIM",
+      "width": "full",
+      "consumes": 1,
+      "ports": [
+        {
+          "pattern": "TwoPointFiveGigE{slot}/{n}",
+          "count": 1,
+          "type": "eth",
+          "speed_mbps": 2500
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:cisco-c8235-e-g2-access"
+      ],
+      "incompatible_hosts": [],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/catalyst-8000-gigabit-ethernet-wan-modules-ds.html"
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/catalyst-8000-gigabit-ethernet-wan-modules-ds.html"
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/networking/sdwan-routers/8000-secure-routers/ethernet-wan-modules-ds.html",
+          "note": "Interface naming (slot/subslot numbering) is a NetGeo convention, not read from a Cisco document."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/networking/sdwan-routers/8000-secure-routers/ethernet-wan-modules-ds.html",
+          "note": "Cisco publishes no per-module wattage on the data sheets read."
+        }
+      },
+      "min_release": "IOS XE 17.6.1",
+      "poe_w": 90
+    },
+    {
+      "part": "C-NIM-8T",
+      "display_name": "Cisco C-NIM-8T (8 x 10/100/1000 RJ-45 switched LAN/WAN NIM)",
+      "vendor": "Cisco",
+      "category": "nim",
+      "form_factor": "NIM",
+      "width": "full",
+      "consumes": 1,
+      "ports": [
+        {
+          "pattern": "GigabitEthernet{slot}/{n}",
+          "count": 8,
+          "type": "eth",
+          "speed_mbps": 1000
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:cisco-c8235-e-g2-access"
+      ],
+      "incompatible_hosts": [],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/catalyst-8000-series-gigabit-ethernet-lan-wan-modules-ds.html"
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/catalyst-8000-series-gigabit-ethernet-lan-wan-modules-ds.html"
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/networking/sdwan-routers/8000-secure-routers/ethernet-wan-modules-ds.html",
+          "note": "Interface naming (slot/subslot numbering) is a NetGeo convention, not read from a Cisco document."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/networking/sdwan-routers/8000-secure-routers/ethernet-wan-modules-ds.html",
+          "note": "Cisco publishes no per-module wattage on the data sheets read."
+        }
+      }
+    },
+    {
+      "part": "NIM-2T",
+      "display_name": "Cisco NIM-2T (2 x serial NIM)",
+      "vendor": "Cisco",
+      "category": "nim",
+      "form_factor": "NIM",
+      "width": "full",
+      "consumes": 1,
+      "ports": [
+        {
+          "pattern": "Serial{slot}/{n}",
+          "count": 2,
+          "type": "serial",
+          "speed_mbps": 8
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:cisco-c8235-e-g2-access"
+      ],
+      "incompatible_hosts": [],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/4000-series-integrated-services-routers-isr/datasheet-c78-732155.html"
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/guide-c07-744100.html"
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/networking/sdwan-routers/8000-secure-routers/ethernet-wan-modules-ds.html",
+          "note": "Interface naming (slot/subslot numbering) is a NetGeo convention, not read from a Cisco document."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/networking/sdwan-routers/8000-secure-routers/ethernet-wan-modules-ds.html",
+          "note": "Cisco publishes no per-module wattage on the data sheets read."
+        }
+      }
+    },
+    {
+      "part": "NIM-4T",
+      "display_name": "Cisco NIM-4T (4 x serial NIM)",
+      "vendor": "Cisco",
+      "category": "nim",
+      "form_factor": "NIM",
+      "width": "full",
+      "consumes": 1,
+      "ports": [
+        {
+          "pattern": "Serial{slot}/{n}",
+          "count": 4,
+          "type": "serial",
+          "speed_mbps": 8
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:cisco-c8235-e-g2-access"
+      ],
+      "incompatible_hosts": [],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/4000-series-integrated-services-routers-isr/datasheet-c78-732155.html"
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/guide-c07-744100.html"
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/networking/sdwan-routers/8000-secure-routers/ethernet-wan-modules-ds.html",
+          "note": "Interface naming (slot/subslot numbering) is a NetGeo convention, not read from a Cisco document."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/networking/sdwan-routers/8000-secure-routers/ethernet-wan-modules-ds.html",
+          "note": "Cisco publishes no per-module wattage on the data sheets read."
+        }
+      }
+    },
+    {
+      "part": "C-NIM-1X",
+      "display_name": "Cisco C-NIM-1X (1 x SFP/SFP+ WAN NIM, Catalyst 8300 only)",
+      "vendor": "Cisco",
+      "category": "nim",
+      "form_factor": "NIM",
+      "width": "full",
+      "consumes": 1,
+      "ports": [
+        {
+          "pattern": "TenGigabitEthernet{slot}/{n}",
+          "count": 1,
+          "type": "sfp",
+          "cage": "sfp+",
+          "speed_mbps": 10000
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "vendor:Cisco"
+      ],
+      "incompatible_hosts": [
+        "device:cisco-c8235-e-g2-access"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/catalyst-8000-gigabit-ethernet-wan-modules-ds.html"
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/catalyst-8000-gigabit-ethernet-wan-modules-ds.html"
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/networking/sdwan-routers/8000-secure-routers/ethernet-wan-modules-ds.html",
+          "note": "Interface naming (slot/subslot numbering) is a NetGeo convention, not read from a Cisco document."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/networking/sdwan-routers/8000-secure-routers/ethernet-wan-modules-ds.html",
+          "note": "Cisco publishes no per-module wattage on the data sheets read."
+        }
+      },
+      "min_release": "IOS XE 17.3.2"
+    }
+  ]
+}
