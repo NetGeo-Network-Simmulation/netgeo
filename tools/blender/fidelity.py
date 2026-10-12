@@ -1,0 +1,485 @@
+"""Fidelity standard (Blender half): geometry builder, port primitives, vendor skins.
+
+Imported by `fidelity_devices.py`; `fidelity_spec.py` holds the shared data and
+`fidelity_textures.py` draws the committed textures. See FIDELITY.md.
+
+Rules every primitive follows
+  * no booleans: openings are real holes in a triangulated face plate and every
+    opening gets its own walls and back wall;
+  * no coplanar faces: raised parts stand 0.3-0.8 mm proud of what is behind
+    them, hidden back faces are never emitted;
+  * a bezel is always narrower than the port pitch it is used at;
+  * small parts point their UVs at one palette swatch, so a whole device is
+    three draw calls: `face` (atlas), `shell` (plain powder coat), `detail`
+    (palette: connectors, LEDs, ears, modules).
+Lengths are millimetres here; `Model.finish` scales to metres. Front panels sit
+at -Y (side=-1), rear panels at +Y (side=+1); +X right, +Z up.
+"""
+import math
+import os
+import sys
+from itertools import pairwise
+
+import bmesh
+import bpy
+from mathutils import Vector
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import fidelity_spec as spec
+
+TEX_DIR = os.path.join(os.path.dirname(os.path.realpath(__file__)), 'textures')
+
+
+# ─── polygon helpers (all in the panel's x/z plane, counter-clockwise) ───────
+def ccw(poly):
+    area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(poly, poly[1:] + poly[:1]))
+    return poly if area > 0 else poly[::-1]
+
+
+def rect_poly(x, z, w, h, chamfer=0.0):
+    a, b = w / 2, h / 2
+    c = min(chamfer, a, b)
+    pts = [(-a + c, -b), (a - c, -b), (a, -b + c), (a, b - c), (a - c, b), (-a + c, b), (-a, b - c), (-a, -b + c)]
+    if not c:
+        pts = [(-a, -b), (a, -b), (a, b), (-a, b)]
+    return ccw([(x + px, z + pz) for px, pz in pts])
+
+
+def circle_poly(x, z, r, n=16):
+    return [(x + r * math.cos(2 * math.pi * i / n), z + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+
+
+def stadium_poly(x, z, w, h, n=6):
+    """Slot with semicircular ends (w >= h)."""
+    r, half = h / 2, (w - h) / 2
+    pts = [(x + half + r * math.sin(math.pi * i / n), z + r * math.cos(math.pi * i / n)) for i in range(n + 1)]
+    pts += [(x - half - r * math.sin(math.pi * i / n), z - r * math.cos(math.pi * i / n)) for i in range(n + 1)]
+    return ccw(pts)
+
+
+def rj45_poly(x, z, w, h, notch_w=3.4, notch_h=1.3):
+    """RJ45 opening: body rectangle with the plug-latch notch above its centre."""
+    a, b, n = w / 2, h / 2, notch_w / 2
+    return [(x - a, z - b), (x + a, z - b), (x + a, z + b), (x + n, z + b), (x + n, z + b + notch_h),
+            (x - n, z + b + notch_h), (x - n, z + b), (x - a, z + b)]
+
+
+# ─── geometry accumulator ────────────────────────────────────────────────────
+class Model:
+    """Collects faces per (material, part) in mm and emits one object each."""
+
+    def __init__(self, prefix, sku):
+        self.prefix, self.sku, self.meshes, self.part = prefix, sku, {}, None
+        for obj in list(bpy.data.objects):
+            bpy.data.objects.remove(obj, do_unlink=True)
+        for mesh in list(bpy.data.meshes):
+            if not mesh.users:
+                bpy.data.meshes.remove(mesh)
+        for material in list(bpy.data.materials):
+            if not material.users:
+                bpy.data.materials.remove(material)
+
+    def _bm(self, mat):
+        key = (mat, self.part)
+        if key not in self.meshes:
+            bm = bmesh.new()
+            bm.loops.layers.uv.new('UVMap')
+            self.meshes[key] = bm
+        return self.meshes[key]
+
+    def face(self, mat, pts, uv, want=None):
+        pts = [Vector(p) for p in pts]
+        normal = sum(((a - pts[0]).cross(b - pts[0]) for a, b in pairwise(pts[1:])), Vector())
+        if want is not None and normal.dot(want) < 0:
+            pts.reverse()
+        bm = self._bm(mat)
+        f = bm.faces.new([bm.verts.new(p) for p in pts])
+        layer = bm.loops.layers.uv.active
+        for loop in f.loops:
+            loop[layer].uv = uv(*loop.vert.co) if callable(uv) else uv
+        return f
+
+    def quad(self, sw, pts, want=None):
+        return self.face('detail', pts, spec.swatch_uv(sw), want)
+
+    def fill(self, mat, loops, level, nsign, uv, plane='y'):
+        """Triangulate an outer loop with holes lying in one plane (y=level or z=level)."""
+        bm = self._bm(mat)
+        axis = 1 if plane == 'y' else 2
+        edges = []
+        for loop in loops:
+            vs = [bm.verts.new((a, level, b) if plane == 'y' else (a, b, level)) for a, b in loop]
+            edges += [bm.edges.new((vs[i], vs[(i + 1) % len(vs)])) for i in range(len(vs))]
+        faces = [g for g in bmesh.ops.triangle_fill(bm, edges=edges)['geom'] if isinstance(g, bmesh.types.BMFace)]
+        bmesh.ops.reverse_faces(bm, faces=[f for f in faces if f.normal[axis] * nsign < 0])
+        layer = bm.loops.layers.uv.active
+        for f in faces:
+            for loop in f.loops:
+                loop[layer].uv = uv(*loop.vert.co) if callable(uv) else spec.swatch_uv(uv) if isinstance(uv, str) else uv
+        return faces
+
+    def wall(self, sw, loop, y0, y1, inward):
+        """Strip of quads along `loop` between two y levels, facing into (hole) or out of (skirt) the loop."""
+        for (x0, z0), (x1, z1) in zip(loop, loop[1:] + loop[:1]):
+            dx, dz = x1 - x0, z1 - z0
+            n = Vector((-dz, 0, dx) if inward else (dz, 0, -dx))
+            self.quad(sw, [(x0, y0, z0), (x1, y0, z1), (x1, y1, z1), (x0, y1, z0)], n)
+
+    def box(self, sw, c, s, skip=''):
+        """Axis-aligned box centred on c; `skip` lists hidden faces like '-y +z'."""
+        (cx, cy, cz), (hx, hy, hz) = c, (s[0] / 2, s[1] / 2, s[2] / 2)
+        sides = {'-x': (-1, 0, 0), '+x': (1, 0, 0), '-y': (0, -1, 0), '+y': (0, 1, 0), '-z': (0, 0, -1), '+z': (0, 0, 1)}
+        for tag, n in sides.items():
+            if tag in skip:
+                continue
+            u = (0, 0, 1) if n[2] == 0 else (1, 0, 0)
+            v = Vector(n).cross(Vector(u))
+            corners = [(cx + n[0] * hx + (a * u[0] * hx + b * v[0] * hx), cy + n[1] * hy + (a * u[1] * hy + b * v[1] * hy),
+                        cz + n[2] * hz + (a * u[2] * hz + b * v[2] * hz)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            self.quad(sw, corners, Vector(n))
+
+    def frustum(self, sw_side, sw_top, x, y, z, r0, r1, height, side, n=10):
+        """Disc-shaped part (button, LED, screw head) standing `height` out of the plane y, outward = side."""
+        ring0 = [(x + r0 * math.cos(2 * math.pi * i / n), z + r0 * math.sin(2 * math.pi * i / n)) for i in range(n)]
+        ring1 = [(x + r1 * math.cos(2 * math.pi * i / n), z + r1 * math.sin(2 * math.pi * i / n)) for i in range(n)]
+        y1 = y + side * height
+        for i in range(n):
+            (a0, b0), (a1, b1), (c0, d0), (c1, d1) = ring0[i], ring0[(i + 1) % n], ring1[i], ring1[(i + 1) % n]
+            mid = ((a0 + a1) / 2 - x, 0, (b0 + b1) / 2 - z)
+            self.quad(sw_side, [(a0, y, b0), (a1, y, b1), (c1, y1, d1), (c0, y1, d0)], Vector(mid))
+        self.face('detail', [(a, y1, b) for a, b in ring1], spec.swatch_uv(sw_top), Vector((0, side, 0)))
+
+    # ─── export ──────────────────────────────────────────────────────────────
+    def finish(self, materials, names=None):
+        """Create one scene object per (material, part), scaled to metres. Returns the objects."""
+        objs = []
+        for (mat, part), bm in self.meshes.items():
+            bmesh.ops.scale(bm, vec=(.001, .001, .001), verts=bm.verts)
+            name = part or (names or {}).get(mat) or f'{self.prefix}-{mat}'
+            mesh = bpy.data.meshes.new(name)
+            bm.to_mesh(mesh)
+            bm.free()
+            mesh.materials.append(materials[mat])
+            obj = bpy.data.objects.new(name, mesh)
+            bpy.context.scene.collection.objects.link(obj)
+            objs.append(obj)
+        return objs
+
+
+class Plane:
+    """A plane of constant y that parts stand on: side=-1 faces the front, +1 the rear."""
+
+    def __init__(self, m, y, side):
+        self.m, self.y, self.side = m, y, side
+
+    def out(self, d):
+        return self.y + self.side * d
+
+    def inn(self, d):
+        return self.y - self.side * d
+
+    @property
+    def back(self):
+        """Face token of a box on this plane that points into the chassis (never visible)."""
+        return '+y' if self.side < 0 else '-y'
+
+    @property
+    def ends(self):
+        return '+y -y'
+
+
+class Panel(Plane):
+    """A front or rear plate: collects holes, then builds the textured plate and its skirt."""
+
+    def __init__(self, m, y, side, uv, W, H, skirt=2.0, chamfer=.8):
+        super().__init__(m, y, side)
+        self.uv, self.W, self.H, self.skirt, self.holes = uv, W, H, skirt, []
+        self.outer = rect_poly(0, 0, W, H, chamfer=chamfer)
+
+    def hole(self, poly):
+        self.holes.append(ccw(poly))
+        return self.holes[-1]
+
+    def build(self):
+        outer = self.outer
+        self.m.fill('face', [outer] + self.holes, self.y, self.side, self.uv)
+        for (x0, z0), (x1, z1) in zip(outer, outer[1:] + outer[:1]):
+            dx, dz = x1 - x0, z1 - z0
+            self.m.face('face', [(x0, self.y, z0), (x1, self.y, z1), (x1, self.inn(self.skirt), z1), (x0, self.inn(self.skirt), z0)],
+                        self.uv, Vector((dz, 0, -dx)))
+
+
+# ─── port primitives ─────────────────────────────────────────────────────────
+def _opening(p, poly, x, z, w, h, ring_sw, proud, depth, wall_sw='cavity-wall', back_sw='cavity'):
+    """Raised frame (w x h around `poly`), walls down `depth`, dark back wall.
+    The plate gets a hole equal to `poly`, so nothing is coplanar or buried."""
+    hole = p.hole(poly)
+    outer = rect_poly(x, z, w, h)
+    top = p.out(proud)
+    p.m.fill('detail', [outer, hole], top, p.side, ring_sw)
+    p.m.wall(ring_sw, outer, p.y, top, inward=False)
+    p.m.wall(wall_sw, hole, top, p.inn(depth), inward=True)
+    p.m.fill('detail', [hole], p.inn(depth), p.side, back_sw)
+    return top
+
+
+def led(p, x, z, sw='led-off', r=.95, proud=.45):
+    """Status / power / fan LED: a small domed lens (emissive swatch when lit)."""
+    p.m.frustum(sw, sw, x, p.y, z, r, r * .72, proud, p.side, n=8)
+
+
+def button(p, x, z, r=2.4):
+    p.m.frustum('button', 'button', x, p.y, z, r, r * .82, .9, p.side, n=14)
+
+
+def screw(p, x, z, r=1.6, proud=.7):
+    p.m.frustum('screw', 'screw', x, p.y, z, r, r * .85, proud, p.side, n=10)
+    top = p.out(proud + .12)
+    p.m.box('screw-slot', (x, top, z), (r * 1.5, .1, .35), skip=p.back)
+
+
+def rj45(p, x, z, w=11.9, h=9.1, leds=None, surround=None, contacts=True):
+    """8P8C jack: shielded frame, latch notch, comb-and-contacts hint, optional link/activity LED windows."""
+    t, nh = .65, 1.3
+    ow, oh = w - 2 * t, h - 2 * t - nh
+    poly = rj45_poly(x, z + (h / 2 - t - nh - oh / 2), ow, oh, notch_h=nh)
+    _opening(p, poly, x, z, w, h, surround or 'nickel', .6, 8.0)
+    if contacts:
+        for i in range(8):
+            cx = x + (i - 3.5) * 1.02
+            p.m.box('contact-gold', (cx, p.inn(5.2), z + h / 2 - t - nh - .5), (.38, 3.4, .9), skip='+y -y +z')
+        p.m.box('jack-tongue', (x, p.inn(5.6), z - h / 2 + t + .4), (ow - 1.2, 5.2, .8), skip='-z +y')
+    for sign, sw in zip((-1, 1), leds or ()):
+        p.m.box(sw, (x + sign * (w / 2 - t - 1.3), p.out(.75), z + h / 2 - t * .55 - .2), (1.5, .3, .9), skip=p.back)
+
+
+def sfp_cage(p, x, z, w=13.4, h=8.5, quad=False, populated=None, pull='pull-blue', depth=11.0):
+    """SFP / SFP+ / SFP28 (quad=False) or QSFP / QSFP28 / QSFP-DD (quad=True) cage.
+    Metal lip frame, dark interior with EMI spring fingers and a card-edge slot at
+    the back; `populated` = 'lc' or 'dac' seats a transceiver with a pull tab."""
+    t = .4
+    poly = rect_poly(x, z, w - 2 * t, h - 2 * t, chamfer=.7)
+    top = _opening(p, poly, x, z, w, h, 'cage', .5, depth)
+    fingers = 7 if quad else 5
+    for s in (1, -1):
+        edge = z + s * (h / 2 - t)
+        for i in range(fingers):
+            fx = x + (i - (fingers - 1) / 2) * ((w - 4) / max(1, fingers - 1)) * .86
+            p.m.quad('cage-spring', [(fx - .55, top, edge), (fx + .55, top, edge), (fx + .55, p.inn(3.6), edge - s * .9),
+                                     (fx - .55, p.inn(3.6), edge - s * .9)], Vector((0, 0, -s)))
+    p.m.box('card-slot', (x, p.inn(depth - .3), z - h * .12), (w * .62, .1, 1.1), skip=p.back)
+    if populated:
+        sx, sz = w - 2 * t - .5, h - 2 * t - .5
+        p.m.box('transceiver', (x, p.out(1.4 + .4), z), (sx, 2.2, sz), skip=p.back)
+        for sgn in ((-1, 1) if populated == 'lc' else ()):
+            p.m.frustum('bore', 'bore', x + sgn * min(3.1, w * .24), p.out(1.8), z + .3, 1.15, 1.0, .1, p.side, n=8)
+        p.m.box(pull, (x, p.out(2.4), z - sz / 2 - 2.6), (sx * .75, .5, 5.0), skip=p.back)
+
+
+def qsfp_cage(p, x, z, w=17.2, h=9.0, **kw):
+    sfp_cage(p, x, z, w, h, quad=True, **kw)
+
+
+def usb_a(p, x, z, w=13.0, h=7.0, tongue='usb-blue'):
+    t = .6
+    _opening(p, rect_poly(x, z, w - 2 * t, h - 2 * t), x, z, w, h, 'nickel', .5, 9.0)
+    p.m.box(tongue, (x, p.inn(5.6), z - .5), (w - 2 * t - 2.2, 6.0, 1.5), skip='+y')
+
+
+def socket(p, x, z, w, h, ring='nickel-dark', depth=8.0):
+    """Plain shielded rectangular opening (StackWise, StackPower, SD slot, generic proprietary ports)."""
+    t = .6
+    _opening(p, rect_poly(x, z, w - 2 * t, h - 2 * t), x, z, w, h, ring, .5, depth)
+
+
+def usb_c(p, x, z, w=9.6, h=3.9):
+    t = .55
+    _opening(p, stadium_poly(x, z, w - 2 * t, h - 2 * t), x, z, w, h, 'nickel', .5, 6.5)
+    p.m.box('usb-black', (x, p.inn(4.2), z), (w - 2 * t - 2.6, 4.4, .5), skip='+y')
+
+
+def micro_usb(p, x, z, w=7.8, h=3.4):
+    poly = [(x - 2.5, z - 1.1), (x + 2.5, z - 1.1), (x + 3.3, z - .3), (x + 3.3, z + 1.1), (x - 3.3, z + 1.1), (x - 3.3, z - .3)]
+    _opening(p, poly, x, z, w, h, 'nickel', .5, 5.5)
+
+
+def rj45_console(p, x, z, w=11.9, h=9.1):
+    """Cisco-style console RJ45: light blue surround."""
+    rj45(p, x, z, w, h, surround='console-blue')
+
+
+def reset_pinhole(p, x, z, r=.8):
+    hole = p.hole(circle_poly(x, z, r, 10))
+    ring = circle_poly(x, z, r * 2.2, 10)
+    top = p.out(.35)
+    p.m.fill('detail', [ring, hole], top, p.side, 'nickel')
+    p.m.wall('nickel', ring, p.y, top, inward=False)
+    p.m.wall('cavity-wall', hole, top, p.inn(3.2), inward=True)
+    p.m.fill('detail', [hole], p.inn(3.2), p.side, 'cavity')
+
+
+def fan_tray(p, x, z, w=34.0, h=34.0, r=14.5, blades=7):
+    """Hot-swap fan module: raised housing, round opening, seven blades on a hub,
+    two grille rings and a cross spoke standing a hair proud of the housing."""
+    top = p.out(.9)
+    hole = p.hole(circle_poly(x, z, r, 20))
+    outer = rect_poly(x, z, w, h, chamfer=1.2)
+    p.m.fill('detail', [outer, hole], top, p.side, 'psu-body')
+    p.m.wall('psu-body', outer, p.y, top, inward=False)
+    p.m.wall('cavity-wall', hole, top, p.inn(11), inward=True)
+    p.m.fill('detail', [hole], p.inn(11), p.side, 'cavity')
+    yb = p.inn(5)
+    hub = circle_poly(x, z, 4.6, 12)
+    p.m.fill('detail', [hub], p.inn(3.2), p.side, 'fan-hub')
+    p.m.wall('fan-hub', hub, p.inn(3.2), yb, inward=False)
+    for k in range(blades):
+        a0 = 2 * math.pi * k / blades
+        pts = [(x + 4.4 * math.cos(a0), yb, z + 4.4 * math.sin(a0)),
+               (x + (r - .8) * math.cos(a0 + .12), yb, z + (r - .8) * math.sin(a0 + .12)),
+               (x + (r - .8) * math.cos(a0 + .55), yb, z + (r - .8) * math.sin(a0 + .55)),
+               (x + 4.4 * math.cos(a0 + .75), yb, z + 4.4 * math.sin(a0 + .75))]
+        p.m.quad('fan-blade', pts, Vector((0, p.side, 0)))
+    for rr in (r * .42, r * .74):
+        ring_o, ring_i = circle_poly(x, z, rr + .35, 20), circle_poly(x, z, rr - .35, 20)
+        p.m.fill('detail', [ring_o, ring_i], top, p.side, 'fan-grille')
+    for ang in (0, math.pi / 2):
+        c, s = math.cos(ang), math.sin(ang)
+        p.m.box('fan-grille', (x, p.out(1.2), z), (abs(c) * 2 * r + abs(s) * .8, .3, abs(s) * 2 * r + abs(c) * .8), skip=p.back)
+
+
+def psu_module(p, x, z, w, h, proud, inlet=True):
+    """Power-supply module: body block, vented end face, IEC C14 inlet with pins,
+    two status LEDs and a grab handle. `proud` is how far it stands out of the plate."""
+    top = p.out(proud)
+    p.m.box('psu-body', (x, p.y + p.side * proud / 2, z), (w, proud, h), skip=p.ends)
+    end = rect_poly(x, z, w, h)
+    holes = []
+    if inlet:
+        c14 = ccw([(x + w * .14 + a, z + b) for a, b in ((-12, 7.5), (-12, -2.5), (-8.5, -7.5), (8.5, -7.5), (12, -2.5), (12, 7.5))])
+        holes.append(c14)
+    for i in range(5):
+        holes.append(rect_poly(x - w * .30, z + (i - 2) * 3.8, w * .26, 1.5))
+    p.m.fill('detail', [end] + holes, top, p.side, 'psu-body')
+    for loop in holes:
+        p.m.wall('cavity-wall', loop, top, p.out(proud - 4.5), inward=True)
+        p.m.fill('detail', [loop], p.out(proud - 4.5), p.side, 'cavity')
+    if inlet:
+        for dx, dz in ((-6, 3.2), (6, 3.2), (0, -3.6)):
+            p.m.box('pin', (x + w * .14 + dx, p.out(proud - 3), z + dz), (1.8, 3, 1.0), skip=p.back)
+    p.m.frustum('led-green', 'led-green', x + w * .14 - 6.5, top, z + h * .38, .9, .65, .4, p.side, n=8)
+    p.m.frustum('led-off', 'led-off', x + w * .14 + 6.5, top, z + h * .38, .9, .65, .4, p.side, n=8)
+    hx = x + w * .14
+    for sgn in (-1, 1):
+        p.m.box('psu-handle', (hx + sgn * 12, p.out(proud + 2.2), z - h * .38), (2.0, 4.4, 2.2), skip=p.back)
+    p.m.box('psu-handle', (hx, p.out(proud + 4.4), z - h * .38), (26, 2.0, 2.4), skip=p.back)
+
+
+def blank_plate(p, x, z, w, h, proud=3.0):
+    top = p.out(proud)
+    p.m.box('blank-plate', (x, p.y + p.side * proud / 2, z), (w, proud, h), skip=p.back)
+    for sgn in (-1, 1):
+        screw(Plane(p.m, top, p.side), x + sgn * (w / 2 - 5), z, r=1.7)
+
+
+def rack_ear(m, side, y, W, ear_w, H, sw='ear-silver', flange=55.0, thick=3.0):
+    """19-inch ear: front plate with two slotted mounting holes, rounded-edge skirt and the
+    side flange that bolts to the chassis. `side` = -1 (left) / +1 (right); y is the front plane."""
+    x0, x1 = side * W / 2, side * (W / 2 + ear_w)
+    outer = rect_poly((x0 + x1) / 2, 0, ear_w, H, chamfer=1.5)
+    xc = side * (W / 2 + ear_w * .56)
+    slots = [stadium_poly(xc, zc, 9.6, 5.6) for zc in (-H * .30, H * .30)] if H > 30 else [stadium_poly(xc, 0, 9.6, 5.6)]
+    m.fill('detail', [outer] + [ccw(s) for s in slots], y, -1, sw)
+    m.fill('detail', [outer] + [ccw(s) for s in slots], y + thick, 1, sw)
+    m.wall('ear-edge', outer, y, y + thick, inward=False)
+    for s in slots:
+        m.wall('ear-edge', ccw(s), y, y + thick, inward=True)
+    m.box(sw, (side * (W / 2 + .75), y + thick + flange / 2, 0), (1.5, flange, H - 1.0), skip='-y ' + ('+x' if side < 0 else '-x'))
+
+
+def logo(p, sku):
+    """Put the vendor mark on its own `logo` object/material so the app can hide it."""
+    _, _, x, z, height = next(item for item in sku['front'] if item[0] == 'logo')
+    width = height * spec.SKINS[sku['skin']]['logo_aspect']
+    y = p.out(.16)
+    p.m.part = 'logo'
+    p.m.face('logo', [(x, y, z - height / 2), (x + width, y, z - height / 2),
+                      (x + width, y, z + height / 2), (x, y, z + height / 2)],
+             lambda px, py, pz: ((px - x) / width, (pz - z) / height + .5), Vector((0, p.side, 0)))
+    p.m.part = None
+
+
+# ─── materials ───────────────────────────────────────────────────────────────
+def _srgb_to_linear(c):
+    c /= 255
+    return c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4
+
+
+def _image(name, path, colorspace='sRGB'):
+    img = bpy.data.images.load(path, check_existing=True)
+    img.colorspace_settings.name = colorspace
+    img.pack()
+    img.name = name
+    return img
+
+
+def _tex(nodes, img, location, interp='Linear'):
+    node = nodes.new('ShaderNodeTexImage')
+    node.image, node.interpolation, node.location = img, interp, location
+    return node
+
+
+def make_materials(prefix, skin_name):
+    """PBR materials: face atlas, powder-coat shell, palette details and togglable logo."""
+    skin = spec.SKINS[skin_name]
+    mats = {}
+
+    def new(name):
+        mat = bpy.data.materials.new(f'{prefix}-{name}')
+        mat.use_nodes = True
+        bsdf = mat.node_tree.nodes['Principled BSDF']
+        return mat, bsdf, mat.node_tree
+
+    mat, bsdf, tree = new('face')
+    tex = _tex(tree.nodes, _image(f'{prefix}-face', os.path.join(TEX_DIR, f'{prefix}-face.png')), (-400, 200))
+    tree.links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
+    bsdf.inputs['Roughness'].default_value, bsdf.inputs['Metallic'].default_value = skin['face_rough'], skin['face_metal']
+    mats['face'] = mat
+
+    mat, bsdf, tree = new('steel')
+    bsdf.inputs['Base Color'].default_value = (*(_srgb_to_linear(c) for c in skin['shell']), 1)
+    bsdf.inputs['Roughness'].default_value, bsdf.inputs['Metallic'].default_value = skin['shell_rough'], skin['shell_metal']
+    mats['shell'] = mat
+
+    mat, bsdf, tree = new('detail')
+    color = _tex(tree.nodes, _image('palette-color', os.path.join(TEX_DIR, 'palette-color.png')), (-700, 300), 'Closest')
+    orm = _tex(tree.nodes, _image('palette-orm', os.path.join(TEX_DIR, 'palette-orm.png'), 'Non-Color'), (-700, 0), 'Closest')
+    emit = _tex(tree.nodes, _image('palette-emit', os.path.join(TEX_DIR, 'palette-emit.png')), (-700, -300), 'Closest')
+    split = tree.nodes.new('ShaderNodeSeparateColor')
+    split.location = (-400, 0)
+    tree.links.new(orm.outputs['Color'], split.inputs['Color'])
+    tree.links.new(color.outputs['Color'], bsdf.inputs['Base Color'])
+    tree.links.new(split.outputs['Green'], bsdf.inputs['Roughness'])
+    tree.links.new(split.outputs['Blue'], bsdf.inputs['Metallic'])
+    tree.links.new(emit.outputs['Color'], bsdf.inputs['Emission Color'])
+    bsdf.inputs['Emission Strength'].default_value = 1.0
+    mats['detail'] = mat
+
+    mat, bsdf, tree = new('logo')
+    mat.name = 'logo'
+    tex = _tex(tree.nodes, _image(f'{prefix}-logo', os.path.join(TEX_DIR, f'{prefix}-logo.png')), (-400, 200))
+    tree.links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
+    tree.links.new(tex.outputs['Alpha'], bsdf.inputs['Alpha'])
+    bsdf.inputs['Roughness'].default_value = .45
+    mats['logo'] = mat
+    return mats
+
+
+def export(objs, path):
+    bpy.ops.object.select_all(action='DESELECT')
+    for obj in objs:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format='GLB', export_apply=True,
+                              export_yup=True, export_image_format='AUTO')
+    print('wrote', path, os.path.getsize(path), 'bytes')

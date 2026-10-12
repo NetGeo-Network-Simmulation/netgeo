@@ -12,7 +12,8 @@
     "chassis-netberg-aurora615": {"body": "/3d/brands/netberg/aurora-615.glb"},
     "chassis-ruckus-icx8200-48p": {"body": "/3d/brands/ruckus/icx8200-48p.glb"},
     "chassis-cisco-c9300-48p-nm8x": {
-      "body": "/3d/brands/cisco/c9300-48p-nm8x.glb"
+      "body": "/3d/brands/cisco/c9300-48p-nm8x.glb",
+      "trademark_pending": true
     },
     "chassis-huawei-s5735-l48t4s-a-v2": {
       "body": "/3d/brands/huawei/s5735-l48t4s-a-v2.glb"
@@ -29,7 +30,7 @@
     "chassis-moxa-mds-g4028-l3-4xgs": {"body": "/3d/brands/moxa/mds-g4028-l3-4xgs.glb"},
     "chassis-h3c-s6530x-48y8c": {"body": "/3d/brands/h3c/s6530x-48y8c.glb"},
     "chassis-netberg-aurora830": {"body": "/3d/brands/netberg/aurora-830.glb"},
-    "chassis-ruckus-icx7850-32q": {"body": "/3d/brands/ruckus/icx7850-32q.glb"},
+    "chassis-ruckus-icx7850-32q": {"body": "/3d/brands/ruckus/icx7850-32q.glb", "trademark_pending": true},
     "chassis-draytek-q2200x": {"body": "/3d/brands/draytek/vigorswitch-q2200x.glb"}
   },
   "provenance": [
@@ -39,7 +40,7 @@
     {"scope": "netberg-aurora-615", "source": "https://netbergtw.com/products/aurora-615/", "note": "V for dimensions, ports, power and cooling. Mapping from Aurora 610 is inferred from equal port class; Netberg states no successor."},
     {"scope": "netberg-aurora-615", "source": "https://netbergtw.com/wp-content/uploads/Files/aurora_615_manual_en.pdf", "note": "V for front/rear panel grouping; exact offsets and colours are UNVERIFIED."},
     {"scope": "ruckus-icx8200-48p", "source": "https://www.ruckusnetworks.com/globalassets/digizuite/993200-RUCKUS-ICX-8200-Switch-Data-Sheet.pdf", "note": "V for dimensions, ports, power and PoE. Mapping from ICX 7150-48P is inferred; RUCKUS states no successor in the EoS notice."},
-    { "source": "NetGeo Blender-built C9300-48P/NM-8X chassis", "note": "Geometry authored for NetGeo; no vendor mesh or logo" },
+    { "source": "NetGeo Blender-built C9300-48P/NM-8X chassis", "note": "Geometry and the togglable logo texture are authored for NetGeo; no vendor mesh, photo, CAD or texture is embedded. Logo permission is pending." },
     { "source": "NetGeo Blender-built Huawei S5735-L48T4S-A-V2 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. Huawei and CloudEngine are Huawei trademarks used only to identify the device." },
     { "source": "NetGeo Blender-built TP-Link Omada SG3428X chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. TP-Link and Omada are TP-Link trademarks used only to identify the device." },
     { "source": "NetGeo Blender-built Allied Telesis x230-28GP chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. Allied Telesis and x230 are Allied Telesis trademarks used only to identify the device." },
@@ -63,7 +64,7 @@
     { "scope": "tplink-omada-sg3428x", "source": "https://www.omadanetworks.com/us/business-networking/omada-switch-access-plus/sg3428x/", "note": "Cross-check that the product page carries the same W x D x H dimension label." },
     { "scope": "alliedtelesis-x230-28gp", "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf", "note": "V for the 440 x 290 x 44 mm (W x D x H) body, 4.7 kg weight, port inventory, PoE budget and power figures. Port panel side, pitch, numbering walk, console connector, LEDs, fan count, rear layout and rack kit are UNVERIFIED." },
     { "scope": "fs-s5860-48sc", "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf", "note": "V for the 44 x 442 x 387 mm (H x W x D) body, 1 RU, port inventory (48 SFP+, 8 QSFP28, management, console, USB), 4 hot-swap fans, dual 1+1 AC supplies and the 300 W maximum consumption. Port panel side, pitch, numbering walk, LEDs, PSU and fan positions, rack kit and weight are UNVERIFIED." },
-    { "source": "NetGeo Blender-built Netberg Aurora 830, RUCKUS ICX 7850-32Q and DrayTek VigorSwitch Q2200x chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture." },
+    { "source": "NetGeo Blender-built Netberg Aurora 830, RUCKUS ICX 7850-32Q and DrayTek VigorSwitch Q2200x chassis", "note": "Geometry is authored for NetGeo. The ICX 7850 uses a togglable self-made logo texture with permission pending; no vendor mesh, photo, CAD or texture is embedded." },
     { "scope": "netberg-aurora-830", "source": "https://netbergtw.com/products/aurora-830/", "note": "V for dimensions, 32x400G plus management inventory, typical power and rear module counts; exact offsets and maximum draw are UNVERIFIED." },
     { "scope": "netberg-aurora-830", "source": "https://netbergtw.com/wp-content/uploads/Files/aurora_830_manual_en.pdf", "note": "V for panel grouping; exact cage pitch, offsets, colours and ear geometry are UNVERIFIED." },
     { "scope": "ruckus-icx7850-32q", "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61734-ds-icx-7850.pdf", "note": "V for dimensions, weight, 32xQSFP28 inventory, typical/maximum power, two supplies and six fans; exact offsets and LED legend are UNVERIFIED." },
@@ -80,7 +81,7 @@
     { "name": "Apache-2.0", "scope": "NetGeo-authored H3C S6530X-48Y8C chassis GLB" },
     { "name": "Apache-2.0", "scope": "NetGeo-authored Netberg Aurora 830, RUCKUS ICX 7850-32Q and DrayTek VigorSwitch Q2200x chassis GLBs" }
   ],
-  "rights_note": "Product names and trademarks of Alcatel-Lucent Enterprise, Allied Telesis, Arista, Cisco, D-Link, DrayTek, Edgecore, FS.com, H3C, HPE Aruba, Huawei, Juniper, MikroTik, Moxa, Netberg, Netgear, NVIDIA, RUCKUS, TP-Link, Ubiquiti, Zyxel, Catalyst, CloudEngine, Comware, MDS, Omada, S5860 and x230 are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
+  "rights_note": "Product names and trademarks of Alcatel-Lucent Enterprise, Allied Telesis, Arista, Cisco, D-Link, DrayTek, Edgecore, FS.com, H3C, HPE Aruba, Huawei, Juniper, MikroTik, Moxa, Netberg, Netgear, NVIDIA, RUCKUS, TP-Link, Ubiquiti, Zyxel, Catalyst, CloudEngine, Comware, MDS, Omada, S5860 and x230 are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor photo, CAD or documentation text is included. Each asset marked trademark_pending includes a vendor logo; permission is pending, and it is not licensed under Apache-2.0.",
   "enabled_by_default": true,
   "source_note": "Migrated from network/devices/library/switches.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4."
 }
