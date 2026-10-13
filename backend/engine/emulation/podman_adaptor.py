@@ -386,6 +386,8 @@ class PodmanAdaptor(EmulationAdaptor):
             container.stop()
         except (NotFound, APIError):
             pass
+        except ValueError:  # podman 5.8 answers stop on an already-exited container with an empty body (JSONDecodeError)
+            pass
         try:
             container.remove(force=True)
         except NotFound:
