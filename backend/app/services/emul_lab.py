@@ -14,7 +14,7 @@ from pathlib import Path
 from app.core.config import get_settings
 from app.exceptions.base import Conflict, NotFound, SimulationError
 from app.models import NodeMode, Topology
-from app.services import byoi
+from app.services import byoi, configgen
 from engine.emulation.ip_alloc import segment_plan
 from engine.emulation.kinds import KINDS, is_routing
 from engine.emulation.podman_adaptor import (
@@ -271,12 +271,13 @@ class EmulLabManager:
                     raise SimulationError(f"emulation link {link.id!r} has an unknown endpoint")
                 a_node, a = ifaces[link.a_iface]
                 b_node, b = ifaces[link.b_iface]
+                a_name, b_name = (self._port_name(n, i) for n, i in ((a_node, a), (b_node, b)))
                 links.append(link.id)  # clean a partially created network
                 members = {node_id: ip for (node_id, link_id), ip in plan.items() if link_id == link.id}
                 await adaptor.wire_link(
                     LinkModel(id=link.id, a_iface=a.id, b_iface=b.id),
-                    InterfaceModel(id=a.id, node_id=a_node.id, name=a.name),
-                    InterfaceModel(id=b.id, node_id=b_node.id, name=b.name),
+                    InterfaceModel(id=a.id, node_id=a_node.id, name=a_name),
+                    InterfaceModel(id=b.id, node_id=b_node.id, name=b_name),
                     **({"segment_addresses": members} if members else {}),
                 )
         except QuotaExceeded as exc:
@@ -289,6 +290,14 @@ class EmulLabManager:
             await self._destroy(pid)
             raise
         return adaptor
+
+    @staticmethod
+    def _port_name(node, iface) -> str:
+        """The interface name the adaptor wires. A kind that renames its data ports at the
+        container (SR Linux, `ethernet-1/N` -> `e1-N`) needs the same native name config-gen
+        writes into its config, or the config would configure a port that is not there."""
+        spec = KINDS.get(str(node.nos))
+        return configgen.native_names(node)[iface.id] if spec and spec.port_name else iface.name
 
     @staticmethod
     def _segment_plan(topo: Topology) -> dict[tuple[str, str], str]:

@@ -7,6 +7,7 @@ podman, accepts the script and commits it is UNVERIFIED (see packaging/nos/srl/R
 from __future__ import annotations
 
 import io
+import json
 import re
 import tarfile
 from dataclasses import replace
@@ -16,7 +17,8 @@ import pytest
 
 from app.models import Nos
 from engine.emulation import podman_adaptor
-from engine.emulation.kinds import KINDS, is_routing, routing_kinds
+from engine.emulation.ip_alloc import link_subnet
+from engine.emulation.kinds import KINDS, is_routing, routing_kinds, srl_port_name
 from engine.emulation.podman_adaptor import (
     PUSH_STRATEGIES,
     SRL_CLI,
@@ -25,6 +27,7 @@ from engine.emulation.podman_adaptor import (
     QuotaExceeded,
     UnknownKind,
 )
+from engine.model import InterfaceModel, LinkModel
 from engine.netstack.device import Device
 from tests.test_byoi import (  # noqa: F401  (fixtures are used by name)
     IMAGE_ID,
@@ -289,3 +292,153 @@ def test_unsafe_config_is_refused_before_touching_the_container():
     with pytest.raises(ValueError, match="plain set/delete"):
         pushed(box, "set / a; bash")
     assert not box.execs and not box.files
+
+
+# --- data-port wiring --------------------------------------------------------------------------
+@pytest.mark.parametrize(("native", "linux"), [
+    ("ethernet-1/1", "e1-1"), ("ethernet-1/32", "e1-32"), ("ethernet-2/7", "e2-7"),
+    ("ethernet-1/3/2", "e1-3-2"),  # breakout form: UNVERIFIED against a real breakout port
+])
+def test_native_port_name_maps_to_the_linux_interface_sr_linux_looks_for(native, linux):
+    assert srl_port_name(native) == linux
+    assert KINDS["srl"].port_name is srl_port_name
+    assert all(spec.port_name is None for name, spec in KINDS.items() if name != "srl")
+
+
+@pytest.mark.parametrize("name", ["eth0", "system0", "lo1", "GigabitEthernet0/0", "ethernet-1", "ethernet-1/x"])
+def test_anything_but_a_native_data_port_is_refused(name):
+    with pytest.raises(ValueError, match="ethernet-<slot>/<port>"):
+        srl_port_name(name)
+
+
+class WiredContainer(FakeContainer):
+    """Answers `ip -4 addr show` with the address the last connect gave it, and the SR Linux readiness probes."""
+
+    def __init__(self, name, kind, tools=("python3",)):
+        super().__init__(name, {"netgeo.managed": "true", "netgeo.project": "p", "netgeo.lab": "l",
+                                "netgeo.kind": kind})
+        self.address, self.execs, self.tools = None, [], tools
+
+    def exec_run(self, argv, demux=False):
+        self.execs.append(list(argv))
+        if argv[:2] == ["ip", "-4"]:
+            return 0, (f"2: eth1@if9: <UP> mtu 1500\n    inet {self.address}/29 scope global eth1\n".encode(), None)
+        if argv[:2] == ["timeout", "10"]:
+            return 0, (b"running\n", None)
+        if argv[0] == "cat":
+            return 0, (b"loaded initial configuration\n", None)
+        return (0 if argv[0] in self.tools else 127), (b"", None)
+
+
+class NamedNetwork:
+    name = "netgeo-link-l1"
+
+    def connect(self, container, ipv4_address):
+        container.address = ipv4_address
+
+
+class ApiClient(FakeClient):
+    def __init__(self, containers):
+        super().__init__(containers)
+        self.posts: list[tuple[str, dict]] = []
+        self.networks = type("N", (), {"create": staticmethod(lambda *a, **k: NamedNetwork())})()
+        client = self
+
+        class _Api:
+            @staticmethod
+            def post(path, data, headers):
+                body = json.loads(data)
+                client.posts.append((path, body))
+                for c in client.store.values():
+                    if c.id == body["container"]:
+                        c.address = body["static_ips"][0]
+                return type("R", (), {"raise_for_status": staticmethod(lambda: None)})()
+
+        self.api = _Api()
+
+
+def _wire(adaptor, a_node, a_name, b_node, b_name, link="l1"):
+    return adaptor.wire_link(
+        LinkModel(id=link, a_iface="ia", b_iface="ib"),
+        InterfaceModel(id="ia", node_id=a_node, name=a_name),
+        InterfaceModel(id="ib", node_id=b_node, name=b_name),
+    )
+
+
+async def test_an_sr_linux_endpoint_is_attached_under_its_e1_n_name_after_it_is_ready():
+    frr, srl = WiredContainer("netgeo-r1", "frr"), WiredContainer("netgeo-s1", "srl")
+    client = ApiClient([frr, srl])
+    adaptor = adaptor_with(client, lease_guard=lambda: True)
+    await _wire(adaptor, "r1", "eth1", "s1", "ethernet-1/2")
+
+    _, _, ip_a, ip_b = link_subnet("l1")
+    assert client.posts == [("/networks/netgeo-link-l1/connect",
+                             {"container": "netgeo-s1", "static_ips": [ip_b], "interface_name": "e1-2"})]
+    assert frr.address == ip_a  # the FRR end went through podman-py's connect, as before
+    assert any(a[:2] == ["timeout", "10"] for a in srl.execs)  # readiness was checked before the hot-plug
+
+
+async def test_the_linux_peer_of_an_sr_linux_port_gets_tx_checksum_offload_turned_off():
+    frr, srl = WiredContainer("netgeo-r1", "frr"), WiredContainer("netgeo-s1", "srl")
+    adaptor = adaptor_with(ApiClient([frr, srl]), lease_guard=lambda: True)
+    await _wire(adaptor, "r1", "eth1", "s1", "ethernet-1/1")
+
+    tx_off = [a for a in frr.execs if a[0] == "python3"]
+    assert len(tx_off) == 1 and tx_off[0][1] == "-c" and tx_off[0][-1] == "eth1"
+    assert [a for a in frr.execs if a[0] == "ethtool"] == [["ethtool", "-K", "eth1", "tx", "off"]]  # tried first
+    assert not [a for a in srl.execs if a[0] in ("ethtool", "python3")]  # SR Linux's own end is its datapath
+    assert adaptor._srl_links == {"l1"}
+
+
+async def test_without_ethtool_or_python_the_wiring_still_succeeds_and_says_so(caplog):
+    bird = WiredContainer("netgeo-b1", "bird", tools=())
+    adaptor = adaptor_with(ApiClient([bird, WiredContainer("netgeo-s1", "srl")]), lease_guard=lambda: True)
+    with caplog.at_level("WARNING"):
+        await _wire(adaptor, "b1", "eth1", "s1", "ethernet-1/1")
+    assert "TX checksum offload left on" in caplog.text
+
+
+async def test_a_link_between_other_kinds_is_wired_exactly_as_before():
+    r1, r2 = WiredContainer("netgeo-r1", "frr"), WiredContainer("netgeo-r2", "frr")
+    client = ApiClient([r1, r2])
+    adaptor = adaptor_with(client, lease_guard=lambda: True)
+    await _wire(adaptor, "r1", "eth1", "r2", "eth1")
+    assert not client.posts and adaptor._srl_links == set()
+    assert not [a for c in (r1, r2) for a in c.execs if a[0] in ("ethtool", "python3")]
+
+
+async def test_a_name_that_is_not_a_data_port_is_refused_before_anything_is_attached():
+    srl = WiredContainer("netgeo-s1", "srl")
+    client = ApiClient([WiredContainer("netgeo-r1", "frr"), srl])
+    with pytest.raises(ValueError, match="ethernet-<slot>/<port>"):
+        await _wire(adaptor_with(client, lease_guard=lambda: True), "r1", "eth1", "s1", "system0")
+    assert not client.posts
+
+
+def test_offload_is_redone_after_a_restart_only_for_links_that_touch_sr_linux():
+    frr = WiredContainer("netgeo-r1", "frr")
+    frr.attrs = {"NetworkSettings": {"Networks": {"netgeo-link-l1": {"IPAddress": "10.201.1.2"},
+                                                  "netgeo-link-other": {"IPAddress": "10.201.9.2"}}}}
+    frr.address = "10.201.1.2"
+    adaptor = adaptor_with(FakeClient([frr]), lease_guard=lambda: True)
+
+    adaptor._tx_off_links(frr)
+    assert not frr.execs  # no SR Linux link in this lab: nothing to redo, FRR pushes behave as before
+
+    adaptor._srl_links = {"l1"}
+    adaptor._tx_off_links(frr)
+    assert [a[-1] for a in frr.execs if a[0] == "python3"] == ["eth1"]  # only l1, not the unrelated link
+
+
+def test_the_lab_wires_the_name_config_gen_writes_for_an_sr_linux_port_and_leaves_other_kinds_alone():
+    from app.models import Interface, Node
+    from app.services.emul_lab import EmulLabManager
+
+    def node(nos, *names):
+        return Node(id="n", project_id="p", name="n", kind="router", nos=nos,
+                    interfaces=[Interface(id=f"i{k}", node_id="n", name=n) for k, n in enumerate(names)])
+
+    srl = node("srl", "GigabitEthernet0/0", "ethernet-1/7", "eth3")
+    assert [EmulLabManager._port_name(srl, i) for i in srl.interfaces] == ["ethernet-1/1", "ethernet-1/7", "ethernet-1/4"]
+    frr = node("frr", "GigabitEthernet0/0")
+    assert EmulLabManager._port_name(frr, frr.interfaces[0]) == "GigabitEthernet0/0"  # untouched

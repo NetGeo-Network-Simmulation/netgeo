@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import io
+import json
 import logging
 import os
 import re
@@ -74,6 +75,19 @@ _SRL_COMMITTED = "All changes have been committed"  # `commit now` output, 26.7 
 # the management server's own.
 _SRL_MGMT_LOG = "/var/log/srlinux/debug/sr_mgmt_server.log"
 _SRL_BOOT_COMMIT_FAILED = "Commit of initial factory configuration failed"
+
+
+# A Linux interface facing an SR Linux port must have TX checksum offload off. SR Linux's datapath
+# reads raw frames and never completes a partial checksum, so every TCP segment from a kernel-stack
+# peer (BGP!) is dropped while ICMP, checksummed in software, still passes (live-proved with FRR).
+# containerlab does the same, `ethtool -K <if> tx off`. The FRR image has python3 but no ethtool,
+# hence the ioctl fallback: ETHTOOL_STXCSUM (0x17) = 0 via SIOCETHTOOL (0x8946), stdlib only.
+_TX_OFF_PY = (
+    "import ctypes,fcntl,socket,struct,sys;"
+    "b=ctypes.create_string_buffer(struct.pack('II',0x17,0));"
+    "s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);"
+    "fcntl.ioctl(s.fileno(),0x8946,struct.pack('16sP',sys.argv[1].encode(),ctypes.addressof(b)))"
+)
 
 
 def push_strategy(name: str) -> Callable:
@@ -222,6 +236,7 @@ class PodmanAdaptor(EmulationAdaptor):
         self._max_nodes = max_nodes_per_project
         self._ram_budget_mb = ram_budget_mb
         self._lease_guard = lease_guard
+        self._srl_links: set[str] = set()  # link ids with an SR Linux endpoint; see _tx_off_links
         self._labels = {"netgeo.managed": "true"}
         self.capture_enabled = False
         if project_id:
@@ -429,6 +444,7 @@ class PodmanAdaptor(EmulationAdaptor):
                 if argv[0] == "mv":
                     moved = True
             code, _ = self._apply_file(container)
+            self._tx_off_links(container)
             if code:
                 raise RuntimeError("FRR rejected configuration")
             code, running = self._exec(container, ["vtysh", "-c", "show running-config"])
@@ -458,10 +474,12 @@ class PodmanAdaptor(EmulationAdaptor):
                 try:
                     if had_original:
                         rollback_code, _ = self._apply_file(container)
+                        self._tx_off_links(container)
                         if rollback_code:
                             raise RuntimeError("rollback reload returned a nonzero status")
                     else:
                         self._restart_ready(container)
+                        self._tx_off_links(container)
                     code, restored = self._exec(container, ["vtysh", "-c", "show running-config"])
                     if code or not _running_contains(before, restored):
                         raise RuntimeError("previous running state was not restored")
@@ -689,16 +707,23 @@ class PodmanAdaptor(EmulationAdaptor):
         OVS segment this link joins (see ``ip_alloc.segment_plan``)."""
         client = self._get_client()
         cidr, gateway, ip_a, ip_b = link_subnet(link.id)
+        container_a = client.containers.get(f"{CONTAINER_PREFIX}{a.node_id}")
+        container_b = client.containers.get(f"{CONTAINER_PREFIX}{b.node_id}")
+        ends = ((container_a, a, ip_a), (container_b, b, ip_b))
+        names = [self._linux_name(c, e.name) for c, e, _ in ends]  # refuse a bad port name before attaching anything
         network = client.networks.create(
             f"{LINK_NETWORK_PREFIX}{link.id}",
             driver="bridge",
             labels={**self._labels, "netgeo.link": link.id},
             ipam={"Config": [{"Subnet": cidr, "Gateway": gateway}]},
         )
-        container_a = client.containers.get(f"{CONTAINER_PREFIX}{a.node_id}")
-        container_b = client.containers.get(f"{CONTAINER_PREFIX}{b.node_id}")
-        network.connect(container_a, ipv4_address=ip_a)
-        network.connect(container_b, ipv4_address=ip_b)
+        for (container, _, ip), name in zip(ends, names):
+            await self._connect(network, container, name, ip)
+        if any(self._port_kind(c) for c, _, _ in ends):
+            self._srl_links.add(link.id)
+            for container, _, ip in ends:
+                if not self._port_kind(container):
+                    await asyncio.to_thread(self._tx_off, container, ip)
         # An ovs endpoint is a switch port, not an L3 interface: hand its new
         # interface to br0. FRR endpoints are untouched.
         for container, node_id, address in ((container_a, a.node_id, ip_a), (container_b, b.node_id, ip_b)):
@@ -706,6 +731,58 @@ class PodmanAdaptor(EmulationAdaptor):
                 await asyncio.to_thread(self._ovs_add_port, node_id, address)
             elif node_id in (segment_addresses or {}):
                 await asyncio.to_thread(self._add_segment_address, node_id, address, segment_addresses[node_id])
+
+    @staticmethod
+    def _linux_name(container, port: str) -> str | None:
+        """The Linux interface name a kind demands for data port ``port`` (SR Linux: ``e1-N``),
+        or None when podman's own ``ethN`` will do."""
+        spec = KINDS.get((container.labels or {}).get("netgeo.kind", ""))
+        return spec.port_name(port) if spec and spec.port_name else None
+
+    async def _connect(self, network, container, linux_name: str | None, ip: str) -> None:
+        """Attach ``container`` to a link network at ``ip``. A kind that names its own ports
+        (SR Linux) only sees them under those Linux names, so the interface is created with
+        ``linux_name``; podman-py's ``connect`` cannot name the interface, hence the libpod
+        request it would send plus ``interface_name``."""
+        if linux_name is None:
+            network.connect(container, ipv4_address=ip)
+            return
+        # Hot-plug only once SR Linux is up: ports present while it boots crash its datapath
+        # (sr_xdp_lc SRL_ASSERT in pkt_buf.c, live-proved); ports added afterwards are picked up.
+        await asyncio.to_thread(self._srl_wait_ready, container)
+        response = self._get_client().api.post(
+            f"/networks/{network.name}/connect",
+            data=json.dumps({"container": container.id, "static_ips": [ip], "interface_name": linux_name}),
+            headers={"Content-type": "application/json"},
+        )
+        response.raise_for_status()
+
+    @staticmethod
+    def _port_kind(container) -> bool:
+        """True for a kind that names its own data ports (SR Linux)."""
+        spec = KINDS.get((container.labels or {}).get("netgeo.kind", ""))
+        return bool(spec and spec.port_name)
+
+    def _tx_off(self, container, address: str) -> None:
+        """Turn TX checksum offload off on the container interface that carries ``address``."""
+        interface = self._interface_by_address(container, address)
+        for argv in (["ethtool", "-K", interface, "tx", "off"], ["python3", "-c", _TX_OFF_PY, interface]):
+            if self._exec(container, argv)[0] == 0:
+                return
+        # ponytail: best effort, an image with neither tool (BIRD, OVS) keeps TCP to SR Linux broken
+        logger.warning("TX checksum offload left on for %s on %s: no ethtool or python3", interface, container.name)
+
+    def _tx_off_links(self, container) -> None:
+        """Redo :meth:`_tx_off` for this container's SR Linux links; a restart recreates the
+        interfaces (and may change their addresses), and with it the offload setting."""
+        if not self._srl_links or self._port_kind(container):
+            return
+        container.reload()
+        networks = (container.attrs.get("NetworkSettings") or {}).get("Networks") or {}
+        for link_id in self._srl_links:
+            address = (networks.get(f"{LINK_NETWORK_PREFIX}{link_id}") or {}).get("IPAddress")
+            if address:
+                self._tx_off(container, address)
 
     def _add_segment_address(self, node_id: str, link_address: str, cidr: str) -> None:
         # Added beside the link /29 (podman needs that subnet per link network, and
@@ -750,6 +827,7 @@ class PodmanAdaptor(EmulationAdaptor):
 
     async def destroy_link(self, link_id: str) -> None:
         client = self._get_client()
+        self._srl_links.discard(link_id)
         network_name = f"{LINK_NETWORK_PREFIX}{link_id}"
         try:
             network = client.networks.get(network_name)

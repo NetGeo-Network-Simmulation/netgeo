@@ -225,6 +225,11 @@ def _context(node: Node, version: str, vendor: str | None = None) -> dict:
     }
 
 
+def native_names(node: Node, vendor: str | None = None) -> dict[str, str]:
+    """Interface id -> the name :func:`render` writes for it on ``vendor`` (default: the node's NOS)."""
+    return {i["id"]: i["name"] for i in _context(node, "", vendor)["interfaces"]}
+
+
 def vendor_for(node: Node, requested: str | None) -> str:
     return (requested or node.nos or "forgeos").lower()
 
