@@ -510,6 +510,9 @@ _OLT_BOARD_FILES = {
     'huawei-ma5800-boards.json': ('huawei', 38, 229.9, 120),
     'zte-zxa10-c620-boards.json': ('zte', 82, 54.1, 100),
     'nokia-lightspan-fx-boards.json': ('nokia', 23, 588.5, 120),
+    'vsol-v5600x7-boards.json': ('huawei', 38, 232.7, 120),
+    'raisecom-iscom6860-boards.json': ('huawei', 38, 232, 120),
+    'calix-axos-e7-2-boards.json': ('nokia', 200, 54, 100),
 }
 
 
