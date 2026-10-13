@@ -159,10 +159,46 @@ def build_icx7850(out):
     return _finish(m, sku, front, rear, out)
 
 
+def _rollout_r2(key, out):
+    """Data-driven R2 rack device using the shared merged primitives."""
+    sku = spec.SKUS[key]()
+    m = fx.Model(sku['prefix'], sku)
+    f0, r0 = -sku['L'] / 2, sku['L'] / 2
+    front, rear = _chassis(m, sku, f0, r0)
+    _ears(m, sku, f0, spec.SKINS[sku['skin']]['ear'])
+    for kind, points in sku.get('ports', {}).items():
+        for x, z in points:
+            if kind == 'rj45':
+                fx.rj45(front, x, z, leds=('led-off', 'led-off'))
+            elif kind in ('sfp', 'sfp28'):
+                fx.sfp_cage(front, x, z, 13.4, 8.5)
+            else:
+                fx.qsfp_cage(front, x, z)
+    for kind, x, z, w, h in sku.get('bays', ()):
+        fx.blank_plate(front, x, z, w, h, 2.5)
+    anchors = []
+    for i, x in enumerate(sku.get('rear_frus', {}).get('psu', ()), 1):
+        rear.hole(fx.rect_poly(x, 0, 68, 34))
+        anchors.append((f'psu_bay_{i}', (x, r0, 0)))
+    for i, x in enumerate(sku.get('rear_frus', {}).get('fan', ()), 1):
+        rear.hole(fx.rect_poly(x, 0, 40, 34))
+        anchors.append((f'fan_bay_{i}', (x, r0, 0)))
+    for x in (-sku['W'] / 2 + 10, sku['W'] / 2 - 10):
+        fx.screw(front, x, sku['H'] / 2 - 6, r=1.25)
+        fx.screw(front, x, -sku['H'] / 2 + 6, r=1.25)
+    return _finish(m, sku, front, rear, out, anchors=anchors)
+
+
+def _r2(key):
+    return lambda out: _rollout_r2(key, out)
+
+
 BUILDERS = {
     'c9300': (build_c9300, os.path.join('brands', 'cisco', 'c9300-48p-nm8x.glb')),
     'ccr2116': (build_ccr2116, os.path.join('brands', 'mikrotik', 'ccr2116-12g-4splus.glb')),
     'icx7850': (build_icx7850, os.path.join('brands', 'ruckus', 'icx7850-32q.glb')),
+    'arista-7050sx3': (_r2('arista-7050sx3'), os.path.join('brands', 'arista', '7050sx3-48yc8c.glb')),
+    'arista-7050cx3': (_r2('arista-7050cx3'), os.path.join('brands', 'arista', '7050cx3-32c.glb')),
 }
 
 
@@ -193,6 +229,18 @@ MODULE_BUILDERS = {
     'jpsu-650w-dc-afo': ('psu', 74, 34, 180, False),
     'jnp-pwr-blnk-1': ('blank', 74, 34, 5, False),
     'jnp-fan-1ru': ('fan', 48, 34, 90, False),
+    'pwr-500ac-f': ('psu', 68, 34, 180, True),
+    'pwr-500ac-r': ('psu', 68, 34, 180, True),
+    'pwr-500-dc-f': ('psu', 68, 34, 180, False),
+    'pwr-500-dc-r': ('psu', 68, 34, 180, False),
+    'fan-7000h-f': ('fan', 40, 34, 14.5, False),
+    'fan-7000h-r': ('fan', 40, 34, 14.5, False),
+    'pwr-511-ac-red': ('psu', 68, 34, 180, True),
+    'pwr-511-ac-blue': ('psu', 68, 34, 180, True),
+    'pwr-511-dc-red': ('psu', 68, 34, 180, False),
+    'pwr-511-dc-blue': ('psu', 68, 34, 180, False),
+    'fan-7011m-f': ('fan', 40, 34, 14.5, False),
+    'fan-7011m-r': ('fan', 40, 34, 14.5, False),
 }
 
 

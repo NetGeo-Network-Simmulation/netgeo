@@ -13,6 +13,18 @@ export const MODULE_ASSET_URLS: Readonly<Record<string, string>> = {
   'JPSU-650W-DC-AFO': '/3d/modules/jpsu-650w-dc-afo.glb',
   'JNP-PWR-BLNK-1': '/3d/modules/jnp-pwr-blnk-1.glb',
   'JNP-FAN-1RU': '/3d/modules/jnp-fan-1ru.glb',
+  'PWR-500AC-F': '/3d/modules/pwr-500ac-f.glb',
+  'PWR-500AC-R': '/3d/modules/pwr-500ac-r.glb',
+  'PWR-500-DC-F': '/3d/modules/pwr-500-dc-f.glb',
+  'PWR-500-DC-R': '/3d/modules/pwr-500-dc-r.glb',
+  'FAN-7000H-F': '/3d/modules/fan-7000h-f.glb',
+  'FAN-7000H-R': '/3d/modules/fan-7000h-r.glb',
+  'PWR-511-AC-RED': '/3d/modules/pwr-511-ac-red.glb',
+  'PWR-511-AC-BLUE': '/3d/modules/pwr-511-ac-blue.glb',
+  'PWR-511-DC-RED': '/3d/modules/pwr-511-dc-red.glb',
+  'PWR-511-DC-BLUE': '/3d/modules/pwr-511-dc-blue.glb',
+  'FAN-7011M-F': '/3d/modules/fan-7011m-f.glb',
+  'FAN-7011M-R': '/3d/modules/fan-7011m-r.glb',
 };
 
 const cache = new Map<string, THREE.Group>();

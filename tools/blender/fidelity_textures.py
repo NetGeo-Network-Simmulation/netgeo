@@ -158,6 +158,8 @@ def logo_texture(sku):
         draw.rectangle((35, 45, 165, 175), fill=accent)
         draw.text((100, 112), 'M', font=font('arialbd', 105), fill=(255, 255, 255, 255), anchor='mm')
         draw.text((195, 112), 'MikroTik', font=font('arialbd', 116), fill=ink, anchor='lm')
+    elif name == 'arista':
+        draw.text((512, 128), 'arista', font=font('arialbd', 132), fill=ink, anchor='mm')
     else:
         draw.rectangle((46, 34, 305, 53), fill=accent)
         draw.text((42, 139), 'RUCKUS', font=font('arialbd', 124), fill=accent, anchor='lm')

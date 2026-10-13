@@ -74,6 +74,13 @@ def swatch_uv(name):
 # `ear` / `ink` / `accent` / `font` / `logo` drive texture drawing and ears.
 # ---------------------------------------------------------------------------
 SKINS = {
+    'arista': {
+        'shell': (214, 215, 210), 'shell_rough': .52, 'shell_metal': .28,
+        'face': (226, 227, 222), 'face_rough': .46, 'face_metal': .24,
+        'rear': (194, 196, 194), 'top': (208, 210, 206), 'brushed': .010,
+        'ink': (34, 39, 43), 'ink_dim': (90, 96, 100), 'accent': (36, 91, 136),
+        'ear': 'ear-white', 'font': 'arialbd', 'logo': 'arista', 'logo_aspect': 4.2,
+    },
     'cisco': {
         'shell': (34, 36, 40), 'shell_rough': .58, 'shell_metal': .30,
         'face': (46, 50, 56), 'face_rough': .40, 'face_metal': .32,
@@ -228,4 +235,37 @@ def icx7850():
             'qsfp': q, 'front': front, 'rear': rear, 'top': top}
 
 
-SKUS = {'c9300': c9300, 'ccr2116': ccr2116, 'icx7850': icx7850}
+def _grid(count, cols, x0, x1, z=0):
+    rows = math.ceil(count / cols)
+    return [(x0 + (x1 - x0) * (i % cols) / max(cols - 1, 1),
+             z + (rows - 1 - 2 * (i // cols)) * 6.2) for i in range(count)]
+
+
+def _rack(prefix, skin, W, H, L, model, ports, rear_frus=None, bays=()):
+    front = [('logo', skin, -W / 2 + 12, H / 2 - 7, 5.0),
+             ('text', W / 2 - 10, H / 2 - 7, model, 2.1, 'r', 'ink')]
+    rear = []
+    for kind, pts in ports.items():
+        for i, (x, z) in enumerate(pts, 1):
+            front.append(('text', x, z + (6.8 if z >= 0 else -6.8), str(i), 1.15, 'c', 'ink_dim'))
+    top = [('vents', -W * .42, -L * .34, W * .42, L * .34, 7, 3.0, 'slot')]
+    return {'prefix': prefix, 'skin': skin, 'W': W, 'H': H, 'L': L, 'ports': ports,
+            'front': front, 'rear': rear, 'top': top, 'rear_frus': rear_frus or {}, 'bays': bays}
+
+
+def arista_7050sx3():
+    return _rack('arista-7050sx3', 'arista', 440, 44, 468, '7050SX3-48YC8C',
+                 {'sfp28': _grid(48, 24, -185, 100), 'qsfp': _grid(8, 4, 128, 192)},
+                 {'psu': (-174, -98), 'fan': (12, 62)})
+
+
+def arista_7050cx3():
+    return _rack('arista-7050cx3', 'arista', 440, 44, 406.4, '7050CX3-32C',
+                 {'qsfp': _grid(32, 16, -175, 112), 'sfp': _grid(2, 2, 152, 170)},
+                 {'psu': (-174, -98), 'fan': (10, 56, 102, 148)})
+
+
+SKUS = {
+    'c9300': c9300, 'ccr2116': ccr2116, 'icx7850': icx7850,
+    'arista-7050sx3': arista_7050sx3, 'arista-7050cx3': arista_7050cx3,
+}

@@ -7,8 +7,8 @@
   ],
   "device_count": 25,
   "assets": {
-    "chassis-arista-7050sx3-48yc8c": {"body": "/3d/brands/arista/7050sx3-48yc8c.glb"},
-    "chassis-arista-7050cx3-32c": {"body": "/3d/brands/arista/7050cx3-32c.glb"},
+    "chassis-arista-7050sx3-48yc8c": {"body": "/3d/brands/arista/7050sx3-48yc8c.glb", "trademark_pending": true},
+    "chassis-arista-7050cx3-32c": {"body": "/3d/brands/arista/7050cx3-32c.glb", "trademark_pending": true},
     "chassis-netberg-aurora615": {"body": "/3d/brands/netberg/aurora-615.glb"},
     "chassis-ruckus-icx8200-48p": {"body": "/3d/brands/ruckus/icx8200-48p.glb"},
     "chassis-cisco-c9300-48p-nm8x": {
