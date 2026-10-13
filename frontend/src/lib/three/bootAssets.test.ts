@@ -355,6 +355,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     },
     { slug: 'ubiquiti-udm-pro', family: 'chassis-ubiquiti-udm-pro', pack: 'routers', w: 0.4826, h: 0.0437, l: 0.2856, bays: [] },
     { slug: 'ubiquiti-usw-pro-48', family: 'chassis-ubiquiti-usw-pro-48', pack: 'switches', w: 0.4826, h: 0.044, l: 0.285, bays: [] },
+    { slug: 'aruba-2930f-access', family: 'chassis-aruba-2930f', pack: 'switches', w: 0.4826, h: 0.0439, l: 0.3042, bays: [] },
     { slug: 'ubiquiti-u6-pro-wifi6', family: 'chassis-ubiquiti-u6-pro', pack: 'wireless-ap', w: 0.197, h: 0.035, l: 0.197, bays: [] },
     { slug: 'ubiquiti-u7-pro-wifi7', family: 'chassis-ubiquiti-u7-pro', pack: 'wireless-ap', w: 0.206, h: 0.046, l: 0.206, bays: [] },
   ];

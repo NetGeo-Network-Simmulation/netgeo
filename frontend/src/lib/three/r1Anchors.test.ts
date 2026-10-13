@@ -16,6 +16,7 @@ describe('R1 and R3 fidelity port anchors', () => {
         'chassis-paloalto-pa5550': 36,
         'chassis-ubiquiti-udm-pro': 11,
         'chassis-ubiquiti-usw-pro-48': 52,
+        'chassis-aruba-2930f': 52,
       });
   });
 

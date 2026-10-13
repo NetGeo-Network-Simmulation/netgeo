@@ -152,6 +152,13 @@ SKINS = {
         'ink': (52, 56, 62), 'ink_dim': (150, 154, 158), 'accent': (0, 111, 255),
         'ear': 'ear-white', 'font': 'arial', 'logo': 'ubiquiti', 'logo_aspect': 4.2,
     },
+    'aruba': {
+        'shell': (30, 32, 35), 'shell_rough': .62, 'shell_metal': .30,
+        'face': (40, 42, 46), 'face_rough': .40, 'face_metal': .30,
+        'rear': (72, 75, 80), 'top': (46, 48, 52), 'brushed': .016,
+        'ink': (240, 242, 244), 'ink_dim': (150, 154, 160), 'accent': (255, 131, 0),
+        'ear': 'ear-black', 'font': 'arialbd', 'logo': 'aruba', 'logo_aspect': 3.4,
+    },
     'zte': {
         'shell': (214, 215, 212), 'shell_rough': .50, 'shell_metal': .30,
         'face': (230, 231, 228), 'face_rough': .46, 'face_metal': .24,
@@ -675,6 +682,21 @@ def ubiquiti_usw_pro_48():
         'rear_parts': [('iec', 150, 0), ('rps', 110, 0)]}
 
 
+def aruba_2930f():
+    # JL256A 48G PoE+ 4SFP+: 1RU, 442.5 x 304.2 x 43.9 mm (HPE datasheet). Brand + LED cluster + console at the left, 48 RJ-45, 4 SFP+.
+    names = ('GLOBAL', 'UID', 'SPEED', 'PoE', 'USR')
+    extras = [(('led-green' if i == 0 else 'led-off'), -213 + 8 * i, -3.5, name, -8.0) for i, name in enumerate(names)]
+    extras += [('button', -213, -15.5, '', 0), ('rj45n', -199, -15.5, '', 0), ('micro', -183, -15.5, '', 0),
+               ('reset', -172, -15.5, '', 0)]
+    brand = {'logo': (-216, 12.0, 4.6), 'title': (-216, 5.6, 2.0, 'l'), 'line': None}
+    return _rack('aruba-2930f', 'aruba', 442.5, 43.9, 304.2, 'Aruba 2930F JL256A', [
+        ('rj45', _grid(48, -158, pitch=12.9, gap_every=12, gap=3.5), 1), ('sfp', _grid(4, 162, pitch=15.4), 49)],
+        brand=brand, extras=extras) | {
+        'screws': False,
+        'rear': [('text', 170, 12.4, 'AC', 1.5, 'c', 'ink'), ('vents', -190, -16, 120, 16, 6, 3.0, 'slot')],
+        'rear_parts': [('iec', 170, 0)]}
+
+
 def _unifi_ap(prefix, W, H, model):
     # Ceiling disc, diameter x height from techspecs; one RJ-45 uplink on the rim, mark in the centre of the face.
     brand = {'logo': (-17, 0, 8.0), 'title': (0, 0, 1, 'l'), 'line': None}
@@ -706,4 +728,5 @@ SKUS = {
     'paloalto-pa3410': paloalto_pa3410, 'paloalto-pa5550': paloalto_pa5550,
     'ubiquiti-udm-pro': ubiquiti_udm_pro, 'ubiquiti-usw-pro-48': ubiquiti_usw_pro_48,
     'ubiquiti-u6-pro': ubiquiti_u6_pro, 'ubiquiti-u7-pro': ubiquiti_u7_pro,
+    'aruba-2930f': aruba_2930f,
 }

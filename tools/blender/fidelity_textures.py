@@ -193,6 +193,9 @@ def logo_texture(sku):
         draw.ellipse((70, 56, 200, 186), outline=accent, width=12)
         draw.text((135, 124), 'U', font=font('arialbd', 84), fill=accent, anchor='mm')
         draw.text((235, 128), 'UBIQUITI', font=font('arialbd', 112), fill=(24, 28, 34, 255), anchor='lm')
+    elif name == 'aruba':
+        draw.text((512, 118), 'aruba', font=font('arialbd', 150), fill=ink, anchor='mm')
+        draw.rectangle((300, 206, 724, 220), fill=accent)
     else:
         draw.rectangle((46, 34, 305, 53), fill=accent)
         draw.text((42, 139), 'RUCKUS', font=font('arialbd', 124), fill=accent, anchor='lm')

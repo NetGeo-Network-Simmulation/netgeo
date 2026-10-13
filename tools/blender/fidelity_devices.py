@@ -358,6 +358,7 @@ BUILDERS = {
     'ubiquiti-usw-pro-48': (_rollout('ubiquiti-usw-pro-48'), os.path.join('brands', 'ubiquiti', 'usw-pro-48.glb')),
     'ubiquiti-u6-pro': (_rollout('ubiquiti-u6-pro'), os.path.join('brands', 'ubiquiti', 'u6-pro.glb')),
     'ubiquiti-u7-pro': (_rollout('ubiquiti-u7-pro'), os.path.join('brands', 'ubiquiti', 'u7-pro.glb')),
+    'aruba-2930f': (_rollout('aruba-2930f'), os.path.join('brands', 'hpe-aruba', '2930f-48g-poe-4sfpp.glb')),
 }
 
 

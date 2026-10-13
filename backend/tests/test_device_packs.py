@@ -669,18 +669,19 @@ def test_trademark_pending_assets_have_scoped_logo_rights_notice():
     # Every chassis GLB that carries a drawn vendor logo (pilots + R1 + R2 + R3 rollouts).
     assert sorted(key for manifest in manifests for key, asset in manifest.get("assets", {}).items()
                   if asset.get("trademark_pending")) == [
-        "chassis-arista-7050cx3-32c", "chassis-arista-7050sx3-48yc8c", "chassis-cisco-asr9006",
-        "chassis-cisco-c8235-e-g2", "chassis-cisco-c9166", "chassis-cisco-c9300-48p-nm8x",
-        "chassis-cisco-c9500-32c", "chassis-fortinet-fg120g", "chassis-huawei-bbu5900",
-        "chassis-huawei-eg8145x6-10", "chassis-huawei-ma5800-x2", "chassis-huawei-ma5800-x7",
-        "chassis-huawei-ne40e-m2k", "chassis-huawei-s5735-l48t4s-a-v2", "chassis-juniper-mx204",
-        "chassis-juniper-qfx5120-48y", "chassis-mikrotik-cap-ax", "chassis-mikrotik-ccr2004",
-        "chassis-mikrotik-ccr2116-12g-4splus", "chassis-mikrotik-crs326-24s-2q",
-        "chassis-mikrotik-hex-rb750gr3", "chassis-mikrotik-ltap-lte7",
-        "chassis-mikrotik-rb5009-k79", "chassis-nokia-1830-pss32", "chassis-nokia-lightspan-fx16",
-        "chassis-paloalto-pa3410", "chassis-paloalto-pa5550", "chassis-ruckus-icx7850-32q",
-        "chassis-ubiquiti-u6-pro", "chassis-ubiquiti-u7-pro", "chassis-ubiquiti-udm-pro",
-        "chassis-ubiquiti-usw-pro-48", "chassis-zte-f6600p", "chassis-zte-zxa10-c620",
+        "chassis-arista-7050cx3-32c", "chassis-arista-7050sx3-48yc8c", "chassis-aruba-2930f",
+        "chassis-cisco-asr9006", "chassis-cisco-c8235-e-g2", "chassis-cisco-c9166",
+        "chassis-cisco-c9300-48p-nm8x", "chassis-cisco-c9500-32c", "chassis-fortinet-fg120g",
+        "chassis-huawei-bbu5900", "chassis-huawei-eg8145x6-10", "chassis-huawei-ma5800-x2",
+        "chassis-huawei-ma5800-x7", "chassis-huawei-ne40e-m2k", "chassis-huawei-s5735-l48t4s-a-v2",
+        "chassis-juniper-mx204", "chassis-juniper-qfx5120-48y", "chassis-mikrotik-cap-ax",
+        "chassis-mikrotik-ccr2004", "chassis-mikrotik-ccr2116-12g-4splus",
+        "chassis-mikrotik-crs326-24s-2q", "chassis-mikrotik-hex-rb750gr3",
+        "chassis-mikrotik-ltap-lte7", "chassis-mikrotik-rb5009-k79", "chassis-nokia-1830-pss32",
+        "chassis-nokia-lightspan-fx16", "chassis-paloalto-pa3410", "chassis-paloalto-pa5550",
+        "chassis-ruckus-icx7850-32q", "chassis-ubiquiti-u6-pro", "chassis-ubiquiti-u7-pro",
+        "chassis-ubiquiti-udm-pro", "chassis-ubiquiti-usw-pro-48", "chassis-zte-f6600p",
+        "chassis-zte-zxa10-c620",
     ]
     for manifest, asset in pending:
         assert asset["trademark_pending"] is True
