@@ -29,6 +29,21 @@ export const MODULE_ASSET_URLS: Readonly<Record<string, string>> = {
   'H902PILA': '/3d/modules/h902pila.glb',
   'CR5B2PWRAC01': '/3d/modules/cr5b2pwrac01.glb',
   'CR5B2PWRDC01': '/3d/modules/cr5b2pwrdc01.glb',
+  'A9K-24X10GE-1G-SE': '/3d/modules/a9k-24x10ge-1g-se.glb',
+  'A9K-4X100GE-QSFP28': '/3d/modules/a9k-4x100ge-qsfp28.glb',
+  'A9K-RSP5-SE': '/3d/modules/a9k-rsp5-se.glb',
+  'C-NIM-WAN-2X': '/3d/modules/c-nim-wan-2x.glb',
+  'C-NIM-WAN-4S': '/3d/modules/c-nim-wan-4s.glb',
+  'C-NIM-1M': '/3d/modules/c-nim-1m.glb',
+  'C-NIM-8T': '/3d/modules/c-nim-8t.glb',
+  'NIM-2T': '/3d/modules/nim-2t.glb',
+  'NIM-4T': '/3d/modules/nim-4t.glb',
+  'C-NIM-1X': '/3d/modules/c-nim-1x.glb',
+  'C9300-NM-4G': '/3d/modules/c9300-nm-4g.glb',
+  'C9300-NM-8X': '/3d/modules/c9300-nm-8x.glb',
+  'C9300-NM-2Q': '/3d/modules/c9300-nm-2q.glb',
+  'C9300-NM-2Y': '/3d/modules/c9300-nm-2y.glb',
+  'C9300-NM-BLANK': '/3d/modules/c9300-nm-blank.glb',
 };
 
 const cache = new Map<string, THREE.Group>();
@@ -43,7 +58,7 @@ export function emptyModuleFor(chassis: string | undefined, slotId: string): str
 
 export function moduleAnchor(slotId: string): string | undefined {
   const match = /^(psu|fan)(\d+)$/.exec(slotId);
-  return match ? `${match[1]}_bay_${match[2]}` : undefined;
+  return match ? `${match[1]}_bay_${match[2]}` : `slot_${slotId}`;
 }
 
 export function loadModuleAssets(

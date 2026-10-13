@@ -169,6 +169,7 @@ function adaptRackDevices(
       if (!moduleAnchor(slot.id)) return [];
       const explicit = node.installed_modules?.find((module) => module.slot_id === slot.id)?.part;
       const part = explicit ?? (node.installed_modules == null ? slot.default_module : undefined)
+        ?? slot.blank_part
         ?? emptyModuleFor(chassisAsset, slot.id);
       return part ? [{ slotId: slot.id, part }] : [];
     });
