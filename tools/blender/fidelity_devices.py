@@ -333,6 +333,38 @@ def _rollout(key):
     return lambda out: _build_rollout(key, out)
 
 
+def _build_server(key, out):
+    sku = spec.SKUS[key]()
+    m = fx.Model(sku['prefix'], sku)
+    f0, r0 = -sku['L'] / 2, sku['L'] / 2
+    front, rear = _chassis(m, sku, f0, r0)
+    if sku['W'] < 480:
+        _ears(m, sku, f0, spec.SKINS[sku['skin']]['ear'])
+    _extras(front, sku['extras'])
+    for _, x, z, w, h, _ in sku['bays']:
+        fx.blank_plate(front, x, z, w, h, .1, sw='psu-body')
+        fx.led(front, x + w / 2 - 3, z + h / 2 - 3, 'led-green', r=.55)
+        m.box('psu-handle', (x, f0 - .05, z - h * .30), (w * .62, .1, 1.8), skip='-y')
+    anchors = []
+    for i, bay in enumerate(sku['rear_frus'].get('psu', ()), 1):
+        x, z = bay if isinstance(bay, tuple) else (bay, 0)
+        rear.hole(fx.rect_poly(x, z, *sku['psu_wh']))
+        anchors.append((f'psu_bay_{i}', (x, r0, z)))
+    for slot_id, x, z, w, h in sku.get('rear_slots', ()):
+        rear.hole(fx.rect_poly(x, z, w, h, chamfer=.6))
+        anchors.append((f'slot_{slot_id}', (x, r0, z)))
+    fx.rj45(rear, sku['W'] / 2 - 28, -sku['H'] / 2 + 12, leds=('led-green', 'led-off'))
+    fx.usb_a(rear, sku['W'] / 2 - 48, -sku['H'] / 2 + 12)
+    for x in (-sku['W'] / 2 + 10, sku['W'] / 2 - 10):
+        fx.screw(front, x, sku['H'] / 2 - 6, r=1.25)
+        fx.screw(front, x, -sku['H'] / 2 + 6, r=1.25)
+    return _finish(m, sku, front, rear, out, anchors=anchors)
+
+
+def _server(key):
+    return lambda out: _build_server(key, out)
+
+
 BUILDERS = {
     'c9300': (build_c9300, os.path.join('brands', 'cisco', 'c9300-48p-nm8x.glb')),
     'c8235': (_rollout('c8235'), os.path.join('brands', 'cisco', 'c8235-e-g2.glb')),
@@ -369,6 +401,17 @@ BUILDERS = {
     'ubiquiti-u6-pro': (_rollout('ubiquiti-u6-pro'), os.path.join('brands', 'ubiquiti', 'u6-pro.glb')),
     'ubiquiti-u7-pro': (_rollout('ubiquiti-u7-pro'), os.path.join('brands', 'ubiquiti', 'u7-pro.glb')),
     'aruba-2930f': (_rollout('aruba-2930f'), os.path.join('brands', 'hpe-aruba', '2930f-48g-poe-4sfpp.glb')),
+    'dell-r760': (_server('dell-r760'), os.path.join('brands', 'dell', 'poweredge-r760.glb')),
+    'lenovo-sr650-v4': (_server('lenovo-sr650-v4'), os.path.join('brands', 'lenovo', 'sr650-v4.glb')),
+    'supermicro-sys112': (_server('supermicro-sys112'), os.path.join('brands', 'supermicro', 'sys-112c-tn.glb')),
+    'gigabyte-r264': (_server('gigabyte-r264'), os.path.join('brands', 'gigabyte', 'r264-s30-aav1.glb')),
+    'inspur-nf5280g7': (_server('inspur-nf5280g7'), os.path.join('brands', 'inspur', 'nf5280g7.glb')),
+    'qct-d55q-2u': (_server('qct-d55q-2u'), os.path.join('brands', 'qct', 'd55q-2u.glb')),
+    'wiwynn-sv328r': (_server('wiwynn-sv328r'), os.path.join('brands', 'wiwynn', 'sv328r.glb')),
+    'netapp-aff-a90': (_server('netapp-aff-a90'), os.path.join('brands', 'netapp', 'aff-a90.glb')),
+    'ibm-fs5600': (_server('ibm-fs5600'), os.path.join('brands', 'ibm', 'flashsystem-5600.glb')),
+    'pure-x70-r5': (_server('pure-x70-r5'), os.path.join('brands', 'pure', 'flasharray-x70-r5.glb')),
+    'hitachi-vsp-one': (_server('hitachi-vsp-one'), os.path.join('brands', 'hitachi', 'vsp-one-block.glb')),
 }
 
 
@@ -538,6 +581,12 @@ for _filename, (_skin, _width, _height, _depth) in _OLT_BOARD_FILES.items():
                     'label': _module_spec['part'], 'width': _width, 'height': _height,
                     'depth': _depth, 'ports': _olt_ports(_module_spec), 'skin': _skin,
                 })
+
+# Server/storage CRPS records are already curated in the pack. One neutral
+# CRPS envelope covers the standard hot-swap bay; labels remain in metadata.
+with open(os.path.join(_OLT_MODULE_DIR, 'server-storage-psu.json'), encoding='utf-8') as _source:
+    for _module_spec in json.load(_source)['modules']:
+        MODULE_BUILDERS[_module_spec['part'].lower()] = ('psu', 68, 34, 180, _module_spec.get('feed', 'AC') != 'DC')
 
 MODULE_BUILDERS.update({
     'ma5800-x7-blank': ('board', {'label': '', 'width': 38, 'height': 229.9, 'depth': 5, 'ports': [], 'skin': 'huawei'}),

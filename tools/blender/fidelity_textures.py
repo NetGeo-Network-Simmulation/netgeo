@@ -196,9 +196,11 @@ def logo_texture(sku):
     elif name == 'aruba':
         draw.text((512, 118), 'aruba', font=font('arialbd', 150), fill=ink, anchor='mm')
         draw.rectangle((300, 206, 724, 220), fill=accent)
-    else:
+    elif name == 'ruckus':
         draw.rectangle((46, 34, 305, 53), fill=accent)
         draw.text((42, 139), 'RUCKUS', font=font('arialbd', 124), fill=accent, anchor='lm')
+    else:
+        draw.text((512, 128), name.upper(), font=font('arialbd', 118), fill=accent, anchor='mm')
     image.save(os.path.join(OUT, f"{sku['prefix']}-logo.png"), optimize=True)
 
 
