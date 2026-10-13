@@ -65,7 +65,7 @@ def build_c9300(out):
     sku = spec.c9300()
     m = fx.Model(sku['prefix'], sku)
     f0, r0 = -224.5, 184.5
-    front, rear = _chassis(m, sku, f0, r0, rear_outset=40.0)
+    front, rear = _chassis(m, sku, f0, r0)  # bare chassis: rear features stay inside the 409 mm envelope
     _ears(m, sku, f0, spec.SKINS['cisco']['ear'])
     for x, z in sku['rj45']:
         fx.rj45(front, x, z)
@@ -170,7 +170,8 @@ def _module(out, kind, width, height, depth, inlet=True):
     """Standalone rear FRU, origin at its host bay's exterior face."""
     sku = spec.c9300()
     m = fx.Model('c9300', sku)
-    panel = fx.Panel(m, 0, 1, lambda x, y, z: spec.swatch_uv('psu-body'), width, height)
+    # y=0.1 puts the recessed (inn .1) PSU/blank face exactly on the bay anchor; fans draw from y=0.
+    panel = fx.Panel(m, 0 if kind == 'fan' else .1, 1, lambda x, y, z: spec.swatch_uv('psu-body'), width, height)
     if kind == 'psu':
         fx.psu_module(panel, 0, 0, width, height, depth, inlet=inlet)
     elif kind == 'fan':
