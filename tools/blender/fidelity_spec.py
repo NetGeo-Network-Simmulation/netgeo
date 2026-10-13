@@ -95,6 +95,13 @@ SKINS = {
         'ink': (28, 29, 31), 'ink_dim': (96, 98, 100), 'accent': (224, 28, 52),
         'ear': 'ear-white', 'font': 'arialbd', 'logo': 'mikrotik', 'logo_aspect': 4.2,
     },
+    'nokia': {
+        'shell': (180, 183, 184), 'shell_rough': .46, 'shell_metal': .42,
+        'face': (205, 208, 207), 'face_rough': .42, 'face_metal': .34,
+        'rear': (110, 114, 116), 'top': (191, 194, 194), 'brushed': .014,
+        'ink': (36, 42, 48), 'ink_dim': (96, 102, 106), 'accent': (18, 82, 156),
+        'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'nokia', 'logo_aspect': 4.6,
+    },
     'juniper': {
         'shell': (177, 181, 184), 'shell_rough': .42, 'shell_metal': .46,
         'face': (78, 82, 86), 'face_rough': .40, 'face_metal': .35,
@@ -489,6 +496,14 @@ def huawei_eg8145():
                {'logo': (-82, 10, 5), 'title': (82, 10, 2.5, 'r'), 'line': None}, chamfer=5.0)
 
 
+def nokia_lightspan_fx16():
+    return _modular_shelf('nokia-lightspan-fx16', 'nokia', 497.4, 622.5, 280, 'Lightspan FX-16', 16) | {'ears': False}
+
+
+def nokia_1830_pss32():
+    return _modular_shelf('nokia-1830-pss32', 'nokia', 439, 622, 279, '1830 PSS-32', 16)
+
+
 def arista_7050sx3():
     return _rack('arista-7050sx3', 'arista', 440, 44, 468, '7050SX3-48YC8C', [
         ('sfp28', _grid(48, -185, 100), 1), ('qsfp', _grid(8, 128, 192), 49)], 0,
@@ -510,5 +525,6 @@ SKUS = {
     'huawei-bbu5900': huawei_bbu5900, 'huawei-ma5800-x7': huawei_ma5800_x7,
     'huawei-ma5800-x2': huawei_ma5800_x2, 'huawei-ne40e': huawei_ne40e,
     'huawei-s5735': huawei_s5735, 'huawei-eg8145': huawei_eg8145,
+    'nokia-lightspan-fx16': nokia_lightspan_fx16, 'nokia-1830-pss32': nokia_1830_pss32,
     'arista-7050sx3': arista_7050sx3, 'arista-7050cx3': arista_7050cx3,
 }

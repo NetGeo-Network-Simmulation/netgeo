@@ -15,6 +15,10 @@
     },
     "chassis-zte-zxa10-c620": {
       "body": "/3d/brands/zte/zxa10-c620.glb"
+    },
+    "chassis-nokia-lightspan-fx16": {
+      "body": "/3d/brands/nokia/lightspan-fx16.glb",
+      "trademark_pending": true
     }
   },
   "provenance": [

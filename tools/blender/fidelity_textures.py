@@ -168,6 +168,8 @@ def logo_texture(sku):
         draw.rectangle((670, 78, 695, 174), fill=accent)
     elif name == 'huawei':
         draw.text((512, 128), 'HUAWEI', font=font('arialbd', 122), fill=accent, anchor='mm')
+    elif name == 'nokia':
+        draw.text((512, 128), 'NOKIA', font=font('arialbd', 124), fill=accent, anchor='mm')
     else:
         draw.rectangle((46, 34, 305, 53), fill=accent)
         draw.text((42, 139), 'RUCKUS', font=font('arialbd', 124), fill=accent, anchor='lm')
