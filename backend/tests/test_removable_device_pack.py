@@ -237,7 +237,7 @@ def test_asset_served_only_when_declared_and_enabled(tmp_path, monkeypatch):
         asyncio.run(dt.device_pack_asset("sample", "body.glb"))
     assert error.value.status_code == 404
     manifest = asyncio.run(dt.list_device_packs())[0]
-    assert manifest.assets["sample:novel-switch"]["body"] == "/api/device-packs/sample/assets/body.glb"
+    assert manifest.assets["sample:novel-switch"].body == "/api/device-packs/sample/assets/body.glb"
     device = next(d for d in asyncio.run(dt.list_device_types()) if d.id == "sample:novel-switch")
     assert device.chassis_asset == "sample:novel-switch"
 
