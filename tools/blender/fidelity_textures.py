@@ -148,6 +148,16 @@ def face_atlas(sku):
     print('wrote', sku['prefix'], img.size)
 
 
+def wordmark(draw, parts, size, cy=128, face='arialbd'):
+    """Centre a run of differently coloured text pieces on the 1024 px logo canvas."""
+    f = font(face, size)
+    widths = [draw.textlength(text, font=f) for text, _ in parts]
+    x = 512 - sum(widths) / 2
+    for (text, color), width in zip(parts, widths):
+        draw.text((x, cy), text, font=f, fill=color, anchor='lm')
+        x += width
+
+
 def logo_texture(sku):
     """Render a transparent, hand-drawn vendor mark for a separately togglable mesh."""
     skin = spec.SKINS[sku['skin']]
@@ -199,6 +209,8 @@ def logo_texture(sku):
     elif name == 'ruckus':
         draw.rectangle((46, 34, 305, 53), fill=accent)
         draw.text((42, 139), 'RUCKUS', font=font('arialbd', 124), fill=accent, anchor='lm')
+    elif name == 'tplink':
+        wordmark(draw, (('TP-', accent), ('Link', ink)), 170)
     else:
         draw.text((512, 128), name.upper(), font=font('arialbd', 118), fill=accent, anchor='mm')
     image.save(os.path.join(OUT, f"{sku['prefix']}-logo.png"), optimize=True)

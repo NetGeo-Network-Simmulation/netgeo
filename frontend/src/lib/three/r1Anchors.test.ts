@@ -17,6 +17,8 @@ describe('R1 and R3 fidelity port anchors', () => {
         'chassis-ubiquiti-udm-pro': 11,
         'chassis-ubiquiti-usw-pro-48': 52,
         'chassis-aruba-2930f': 52,
+        'chassis-tplink-omada-sg3428x': 28,
+        'chassis-tplink-omada-er8411': 11,
       });
   });
 

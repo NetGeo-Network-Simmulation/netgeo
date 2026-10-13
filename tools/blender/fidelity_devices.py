@@ -290,6 +290,16 @@ def _build_rollout(key, out):
     for kind, x, z in sku.get('rear_parts', ()):
         if kind == 'iec':
             fx.iec_inlet(rear, x, z)
+        elif kind == 'console':
+            fx.rj45_console(rear, x, z)
+        elif kind == 'rj45':
+            fx.rj45(rear, x, z, leds=('led-green', 'led-off'))
+        elif kind == 'micro':
+            fx.micro_usb(rear, x, z)
+        elif kind == 'usb':
+            fx.usb_a(rear, x, z, 13, 7)
+        elif kind == 'din':  # DIN-rail channel
+            fx.socket(rear, x, z, 50, 35.5, depth=6)
         else:  # 'rps': external redundant-supply DC input
             fx.socket(rear, x, z, 14, 8)
     if sku.get('screws', True):
@@ -412,6 +422,8 @@ BUILDERS = {
     'ibm-fs5600': (_server('ibm-fs5600'), os.path.join('brands', 'ibm', 'flashsystem-5600.glb')),
     'pure-x70-r5': (_server('pure-x70-r5'), os.path.join('brands', 'pure', 'flasharray-x70-r5.glb')),
     'hitachi-vsp-one': (_server('hitachi-vsp-one'), os.path.join('brands', 'hitachi', 'vsp-one-block.glb')),
+    'tplink-er8411': (_rollout('tplink-er8411'), os.path.join('brands', 'tp-link', 'omada-er8411.glb')),
+    'tplink-sg3428x': (_rollout('tplink-sg3428x'), os.path.join('brands', 'tp-link', 'omada-sg3428x.glb')),
 }
 
 

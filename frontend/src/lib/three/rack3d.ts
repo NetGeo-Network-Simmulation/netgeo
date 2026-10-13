@@ -690,9 +690,6 @@ export function assetFamiliesForScene(
  *  [count, x0, pitch, gapEvery, gap, w, h] in metres, mirroring the Blender
  *  builders in tools/blender/build_assets.py (zones in interface order). */
 const TWO_ROW_GRIDS: Record<string, [number, number, number, number, number, number, number][]> = {
-  'chassis-tplink-omada-sg3428x': [
-    [24, -0.195, 0.014, 6, 0.006, 0.0119, 0.0091], [4, 0.150, 0.0155, 0, 0, 0.0134, 0.0085],
-  ],
   'chassis-alliedtelesis-x230-28gp': [
     [24, -0.195, 0.014, 6, 0.006, 0.0119, 0.0091], [4, 0.150, 0.0155, 0, 0, 0.0134, 0.0085],
   ],

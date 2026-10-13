@@ -159,6 +159,13 @@ SKINS = {
         'ink': (240, 242, 244), 'ink_dim': (150, 154, 160), 'accent': (255, 131, 0),
         'ear': 'ear-black', 'font': 'arialbd', 'logo': 'aruba', 'logo_aspect': 3.4,
     },
+    'tplink': {
+        'shell': (30, 32, 36), 'shell_rough': .60, 'shell_metal': .32,
+        'face': (44, 47, 52), 'face_rough': .42, 'face_metal': .30,
+        'rear': (78, 82, 88), 'top': (52, 55, 60), 'brushed': .016,
+        'ink': (238, 241, 243), 'ink_dim': (154, 162, 170), 'accent': (46, 182, 200),
+        'ear': 'ear-black', 'font': 'arialbd', 'logo': 'tplink', 'logo_aspect': 4.0,
+    },
     'zte': {
         'shell': (214, 215, 212), 'shell_rough': .50, 'shell_metal': .30,
         'face': (230, 231, 228), 'face_rough': .46, 'face_metal': .24,
@@ -799,6 +806,73 @@ def pure_x70_r5(): return _server('pure-x70-r5', 'pure', 482.6, 130.5, 762, 'Fla
 def hitachi_vsp_one(): return _server('hitachi-vsp-one', 'hitachi', 482.6, 87, 852, 'VSP One Block', 24, 12, psus=0)
 
 
+# ---------------------------------------------------------------------------
+# R4a rollout: TP-Link, Netgear, D-Link, Zyxel, RUCKUS, H3C, Allied Telesis, FS.com, Moxa.
+# Envelopes are the pack's vendor-verified numbers; offsets, colours and LED order are proportional cues.
+# ---------------------------------------------------------------------------
+def _led_row(x0, z, names, label_z, pitch=8., lit=1):
+    return [('led-green' if i < lit else 'led-off', x0 + pitch * i, z, n, label_z) for i, n in enumerate(names)]
+
+
+def tplink_er8411():
+    # 1RU, 440 x 220 x 44 mm (datasheet). Status LEDs, console, two USB and reset at the left; Port1-2 SFP+, Port3 SFP, Port4-11 GbE.
+    extras = _led_row(-208, 8.2, ('PWR', 'SYS', 'WAN', 'LAN', 'USB', 'FAN'), 3.4, lit=2)
+    extras += [('console', -205, -8.2, 'CONSOLE', -15.0), ('usb', -187, -8.2, 'USB1', -15.0),
+               ('usb', -169, -8.2, 'USB2', -15.0), ('reset', -153, -8.2, 'RESET', -15.0)]
+    notes = [_divider(-146), ('text', -120, 7.6, 'SFP+', 1.3, 'c', 'ink_dim'), ('text', -96, 7.6, 'SFP', 1.3, 'c', 'ink_dim'),
+             ('text', -43.25, 19.6, 'WAN / LAN', 1.4, 'c', 'ink_dim'), ('text', 20, -13.2, 'Omada Gigabit VPN Router', 1.9, 'l', 'ink_dim')]
+    brand = {'logo': (20, 9.0, 5.6), 'title': (20, -3.2, 3.6, 'l'), 'line': (20, -8.0, 200)}
+    return _rack('tplink-er8411', 'tplink', 440, 44, 220, 'ER8411', [
+        ('sfp', [(-128, 0), (-112, 0), (-96, 0)], 1), ('rj45', _grid(8, -66, pitch=15.5), 4)],
+        brand=brand, extras=extras, notes=notes) | {
+        'screws': False,
+        'rear': [('text', 175, 12.4, 'AC 1', 1.5, 'c', 'ink'), ('text', 125, 12.4, 'AC 2', 1.5, 'c', 'ink'),
+                 ('vents', -200, -16, 90, 16, 6, 3.0, 'slot')],
+        'rear_parts': [('iec', 175, 0), ('iec', 125, 0)]}
+
+
+def tplink_sg3428x():
+    # 1RU, 440 x 180 x 44 mm, fanless, no PoE. Generic power dot + RJ45 and Micro-USB console at the left, 24 GbE (a gap every 6 columns), 4 SFP+.
+    extras = [('led-green', -210, 8.2, 'PWR', 3.4), ('led-off', -202, 8.2, 'SYS', 3.4),
+              ('console', -207, -8.2, 'CONSOLE', -15.0), ('micro', -190, -8.2, 'MICRO-USB', -15.0)]
+    notes = [_divider(-180), ('text', 158, 19.6, 'SFP+', 1.4, 'c', 'ink_dim'), ('text', 30, -13.2, '24-Port Gigabit L2+ Managed Switch', 1.9, 'l', 'ink_dim')]
+    brand = {'logo': (30, 9.0, 5.6), 'title': (30, -3.2, 3.6, 'l'), 'line': (30, -8.0, 120)}
+    return _rack('tplink-sg3428x', 'tplink', 440, 44, 180, 'SG3428X', [
+        ('rj45', _grid(24, -165, pitch=13.6, gap_every=6, gap=5.0), 1), ('sfp', _grid(4, 150, pitch=16.0), 25)],
+        brand=brand, extras=extras, notes=notes) | {
+        'screws': False,
+        'rear': [('text', 170, 12.4, 'AC IN', 1.5, 'c', 'ink')], 'rear_parts': [('iec', 170, 0)]}
+
+
+
+def _anchors(*groups):
+    """Click-to-connect order = the pack's interface order: groups of (kind, points) walked in sequence."""
+    return [(x, z, kind) for kind, points in groups for x, z in points]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 SKUS = {
     'c9300': c9300, 'c8235': c8235, 'c9500': c9500, 'asr9006': asr9006, 'c9166': c9166,
     'mx204': mx204, 'qfx5120': qfx5120,
@@ -821,4 +895,5 @@ SKUS = {
     'inspur-nf5280g7': inspur_nf5280, 'qct-d55q-2u': qct_d55q, 'wiwynn-sv328r': wiwynn_sv328r,
     'netapp-aff-a90': netapp_aff_a90, 'ibm-fs5600': ibm_fs5600,
     'pure-x70-r5': pure_x70_r5, 'hitachi-vsp-one': hitachi_vsp_one,
+    'tplink-er8411': tplink_er8411, 'tplink-sg3428x': tplink_sg3428x,'dlink-dgs3630': dlink_dgs3630, 'zyxel-xgs4600': zyxel_xgs4600,'ruckus-r770': ruckus_r770,'allied-x230': allied_x230, 'fs-s5860': fs_s5860,'moxa-edr-g9010': moxa_edr_g9010,
 }

@@ -2069,6 +2069,11 @@
         "pluggable_psu": false
       },
       "field_provenance": {
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf",
+          "note": "Port pitch, gap positions, console offsets and the generic rear inlet are proportional authored cues."
+        },
         "dimensions": {
           "status": "V",
           "source": "https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf",
@@ -2117,7 +2122,7 @@
         "led_names_and_order": {
           "status": "UNVERIFIED",
           "source": "https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf",
-          "note": "The datasheet lists no indicators; one generic power dot is drawn."
+          "note": "The datasheet lists no indicators; generic power and system dots are drawn."
         },
         "rear_layout": {
           "status": "UNVERIFIED",
