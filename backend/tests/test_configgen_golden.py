@@ -480,8 +480,46 @@ def test_sros_rich_intent():
     assert "# no port binding" not in out  # the port id now comes from the naming map
 
 
+_SRL_VPN = (
+    "set / network-instance default protocols bgp afi-safi l3vpn-ipv4-unicast admin-state enable",
+    "set / network-instance CUST-A protocols bgp-ipvpn bgp-instance 1 admin-state enable",
+    "set / network-instance CUST-A protocols bgp-vpn bgp-instance 1 route-distinguisher rd 65000:100",
+    "set / network-instance CUST-A protocols bgp-vpn bgp-instance 1 route-target import-rt target:65000:100",
+    "set / network-instance CUST-A protocols bgp-vpn bgp-instance 1 route-target export-rt target:65000:100",
+)
+
+
+def _srl_pe(nos_type: str | None) -> Node:
+    node = _node(*_PE)
+    node.nos, node.nos_type = "srl", nos_type
+    return node
+
+
+def test_srl_l3vpn_lines_follow_the_chassis():
+    default = configgen.render(_srl_pe(None), "srl").splitlines()  # the image default, 7220 IXR-D3L, has no ipvpn
+    assert not [ln for ln in default if any(k in ln for k in ("l3vpn-ipv4-unicast", "bgp-ipvpn", "bgp-vpn")) and ln[0] != "#"]
+    assert sum(ln.startswith("# L3VPN") and "ixr-d3l" in ln for ln in default) == 1
+    assert "set / network-instance CUST-A type ip-vrf" in default  # the VRF itself stays
+    for t in ("ixr-6", "ixr-6e", "ixr-6e-gen3-qsfpdd"):
+        out = configgen.render(_srl_pe(t), "srl").splitlines()
+        assert all(v in out for v in _SRL_VPN), t
+        assert not any(ln.startswith("# L3VPN") for ln in out), t
+    golden = _GOLDEN / "srl" / "pe1-ixr-6e.cfg"  # the PE golden with its VPN lines, on an IP-VPN chassis
+    out = configgen.render(_srl_pe("ixr-6e"), "srl")
+    if os.environ.get("NETGEO_UPDATE_GOLDEN"):
+        golden.write_text(out, encoding="utf-8", newline="\n")
+    assert out == golden.read_text(encoding="utf-8")
+
+
+def test_srl_unknown_chassis_is_a_config_error():
+    with pytest.raises(configgen.ConfigGenError, match="unknown SR Linux type"):
+        configgen.render(_srl_pe("ixr-nope"), "srl")
+
+
 def test_srl_rich_intent():
-    out = configgen.render(_rich_node("srl"), "srl")
+    node = _rich_node("srl")
+    node.nos_type = "ixr-6e"  # the chassis with the ipvpn feature, so the VPN lines are part of the output
+    out = configgen.render(node, "srl")
     lines = out.splitlines()
     for line in (
         "set / system name host-name PE1",

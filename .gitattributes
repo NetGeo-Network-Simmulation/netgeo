@@ -1,0 +1,4 @@
+# Shell scripts and container recipes run on Linux: a CRLF checkout on Windows breaks the shebang
+# ("exec ...: No such file or directory"), as it did for the BIRD image entrypoint.
+*.sh text eol=lf
+Containerfile text eol=lf

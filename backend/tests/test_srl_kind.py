@@ -14,15 +14,27 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+import yaml
 
 from app.models import Nos
 from engine.emulation import podman_adaptor
 from engine.emulation.ip_alloc import link_subnet
-from engine.emulation.kinds import KINDS, is_routing, routing_kinds, srl_port_name
+from engine.emulation.kinds import (
+    KINDS,
+    SRL_CHASSIS,
+    SRL_DEFAULT_TYPE,
+    check_nos_type,
+    is_routing,
+    routing_kinds,
+    srl_chassis,
+    srl_port_name,
+    srl_topology,
+)
 from engine.emulation.podman_adaptor import (
     PUSH_STRATEGIES,
     SRL_CLI,
     ImageNotLocal,
+    LicenseMissing,
     PodmanAdaptor,
     QuotaExceeded,
     UnknownKind,
@@ -120,6 +132,71 @@ async def test_spawn_runs_the_pinned_image_id_with_the_documented_flags():
     assert seen["sysctls"] == spec.sysctls and seen["environment"] == {"SRLINUX": "1"}
     assert seen["command"] == list(spec.command) and seen["mem_limit"] == "2048m"
     assert "devices" not in seen and "volumes" not in seen
+
+
+class _Recording(FakeClient):
+    """Remembers create() kwargs and every put_archive() as {path: text}."""
+
+    def __init__(self):
+        super().__init__()
+        self.seen, self.files = {}, {}
+
+    def create(self, image, name, labels, **kw):
+        self.seen.update(kw)
+        container = super().create(image, name, labels)
+
+        def put_archive(directory, data):
+            with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+                for member in tar.getmembers():
+                    self.files[f"{directory}/{member.name}"] = tar.extractfile(member).read().decode()
+            return True
+
+        container.put_archive = put_archive
+        return container
+
+
+async def test_a_chosen_chassis_is_written_as_the_topology_file_before_the_node_starts():
+    client = _Recording()
+    node = Device(name="s1", node_id="s1", nos="srl", mode="emul", nos_type="ixr-d2l")
+    await adaptor_with(client, ram_budget_mb=4096, image_overrides={"srl": IMAGE_ID}).spawn(node)
+    topo = yaml.safe_load(client.files["/tmp/topology.yml"])
+    assert topo["chassis_configuration"]["chassis_type"] == 72 and topo["modular"] is False
+    assert re.fullmatch(r"1a:b0(:[0-9a-f]{2}){4}", topo["chassis_configuration"]["base_mac"])
+    assert "volumes" not in client.seen  # nothing is bind-mounted without a licence
+
+
+async def test_the_default_chassis_writes_no_topology_file_and_two_nodes_get_two_macs():
+    client = _Recording()
+    await adaptor_with(client, ram_budget_mb=4096, image_overrides={"srl": IMAGE_ID}).spawn(SRL)
+    assert client.files == {}  # the image's own default (7220 IXR-D3L, measured)
+    assert srl_topology("ixr-d3l", "a") != srl_topology("ixr-d3l", "b")
+
+
+async def test_a_licensed_chassis_is_refused_without_a_licence_file_and_mounts_it_with_one():
+    node = Device(name="s1", node_id="s1", nos="srl", mode="emul", nos_type="ixr-6e")
+    client = _Recording()
+    with pytest.raises(LicenseMissing, match="EMUL_SRL_LICENSE_FILE"):
+        await adaptor_with(client, ram_budget_mb=4096, image_overrides={"srl": IMAGE_ID}).spawn(node)
+    assert not client.store  # refused before anything was created
+    await adaptor_with(client, ram_budget_mb=4096, image_overrides={"srl": IMAGE_ID},
+                       srl_license="/home/u/license.key").spawn(node)
+    assert client.seen["volumes"] == {"/home/u/license.key": {"bind": "/opt/srlinux/etc/license.key", "mode": "ro"}}
+    assert yaml.safe_load(client.files["/tmp/topology.yml"])["modular"] is True
+
+
+def test_nos_type_is_only_valid_for_a_known_srl_chassis():
+    check_nos_type("srl", None), check_nos_type("ios", None), check_nos_type("srl", "ixr-6e")
+    with pytest.raises(ValueError, match="only defined for srl"):
+        check_nos_type("frr", "ixr-d3l")
+    with pytest.raises(ValueError, match="unknown SR Linux type"):
+        check_nos_type("srl", "ixr-nope")
+
+
+def test_only_the_7250_types_claim_ipvpn_and_the_measured_d_types_have_none():
+    assert {t for t, c in SRL_CHASSIS.items() if c.ipvpn} == {"ixr-6", "ixr-6e", "ixr-6e-gen3-qsfpdd"}
+    assert all(c.licensed for c in SRL_CHASSIS.values() if c.ipvpn)  # none of them runs unlicensed
+    assert not any(c.licensed for t, c in SRL_CHASSIS.items() if t.startswith("ixr-d"))
+    assert SRL_DEFAULT_TYPE in SRL_CHASSIS and not srl_chassis(None).ipvpn
 
 
 async def test_the_default_ram_budget_refuses_srl_and_says_which_setting_to_raise():
@@ -442,3 +519,18 @@ def test_the_lab_wires_the_name_config_gen_writes_for_an_sr_linux_port_and_leave
     assert [EmulLabManager._port_name(srl, i) for i in srl.interfaces] == ["ethernet-1/1", "ethernet-1/7", "ethernet-1/4"]
     frr = node("frr", "GigabitEthernet0/0")
     assert EmulLabManager._port_name(frr, frr.interfaces[0]) == "GigabitEthernet0/0"  # untouched
+
+
+async def test_nos_type_round_trips_via_the_node_api_and_bad_pairs_are_422(client):
+    pid = (await client.post("/api/projects", json={"name": "p"})).json()["id"]
+    body = {"project_id": pid, "name": "s1", "kind": "router", "nos": "srl"}
+    assert (await client.post("/api/nodes", json={**body, "nos_type": "ixr-nope"})).status_code == 422
+    assert (await client.post("/api/nodes", json={**body, "nos": "frr", "nos_type": "ixr-6e"})).status_code == 422
+    node = (await client.post("/api/nodes", json={**body, "nos_type": "ixr-6e"})).json()
+    assert node["nos_type"] == "ixr-6e"
+    renamed = await client.patch(f"/api/nodes/{node['id']}", json={"name": "s2"})
+    assert renamed.json()["nos_type"] == "ixr-6e"  # an unrelated PATCH keeps it
+    assert (await client.patch(f"/api/nodes/{node['id']}", json={"nos": "frr"})).status_code == 422  # would orphan it
+    assert (await client.patch(f"/api/nodes/{node['id']}", json={"nos_type": "ixr-d3l"})).json()["nos_type"] == "ixr-d3l"
+    cleared = await client.patch(f"/api/nodes/{node['id']}", json={"nos": "frr", "nos_type": None})
+    assert (cleared.json()["nos"], cleared.json()["nos_type"]) == ("frr", None)

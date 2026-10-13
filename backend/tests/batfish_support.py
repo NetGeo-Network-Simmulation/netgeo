@@ -6,7 +6,8 @@ FAIL in CI (``NETGEO_BATFISH_REQUIRED=1``).
 
 Service discovery order:
   1. a Batfish already listening on ``NETGEO_BATFISH_HOST`` (default ``localhost``) :9996/:9997
-     (the CI service container, or one the developer started by hand);
+     (the CI service container, or one the developer started by hand); when the variable is set
+     the Batfish is waited for (up to ``STARTUP_SECONDS``), never replaced;
   2. else start ``IMAGE`` with podman or docker, publish both ports, remove it on exit.
 """
 from __future__ import annotations
@@ -77,11 +78,14 @@ def connect():
         from pybatfish.client.session import Session
     except ImportError as e:
         raise BatfishUnavailable(f"pybatfish not installed (pip install -r requirements-batfish.txt): {e}") from e
-    host = os.environ.get("NETGEO_BATFISH_HOST", "localhost")
-    if not _reachable(host):
-        if host != "localhost":
-            raise BatfishUnavailable(f"NETGEO_BATFISH_HOST={host} is not answering on {PORTS}")
-        _start_container()
+    # An explicit NETGEO_BATFISH_HOST (the CI service container) is only waited for below: a service
+    # container is still booting when the first step runs, and starting a second one would fight it
+    # for the ports. Without it, use a local Batfish if one answers, else start our own.
+    host = os.environ.get("NETGEO_BATFISH_HOST")
+    if host is None:
+        host = "localhost"
+        if not _reachable(host):
+            _start_container()
     deadline, last = time.monotonic() + STARTUP_SECONDS, None
     while time.monotonic() < deadline:
         try:
@@ -91,7 +95,7 @@ def connect():
         except Exception as e:  # noqa: BLE001 - service still booting
             last = e
             time.sleep(3)
-    raise BatfishUnavailable(f"Batfish did not become ready in {STARTUP_SECONDS}s: {last}")
+    raise BatfishUnavailable(f"Batfish on {host} did not become ready in {STARTUP_SECONDS}s: {last}")
 
 
 def analyze(bf, name: str, configs: dict[str, Path], fmt: str, comment: str) -> Analysis:

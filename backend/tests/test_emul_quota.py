@@ -90,6 +90,19 @@ def device(n):
     return Device(name=f"r{n}", node_id=f"n{n}", nos="frr", mode="emul")
 
 
+async def test_destroy_removes_a_container_that_already_exited():
+    """podman 5.8 answers stop on an exited container with an empty body, which podman-py
+    raises as a JSON ValueError; a crashed node must still be removable (live: bird entrypoint failed)."""
+
+    class Exited(FakeContainer):
+        def stop(self):
+            raise ValueError("Expecting value: line 1 column 1 (char 0)")
+
+    gone = Exited("netgeo-x", {})
+    await adaptor_with(FakeClient([gone])).destroy("x")
+    assert gone.removed
+
+
 async def test_spawn_refused_at_project_node_cap():
     client = FakeClient([owned("netgeo-a")])
     adaptor = adaptor_with(client, max_nodes_per_project=1)

@@ -64,7 +64,7 @@ jobs:
           pip install -r requirements.txt
 
       - name: Pull FRR image
-        run: podman pull quay.io/frrouting/frr:10.7.0
+        run: podman pull quay.io/frrouting/frr:10.7.1
 
       # Oracle tests have no REQUIRE flag and skip silently without podman, so
       # fail here instead of reporting a green run that tested nothing.

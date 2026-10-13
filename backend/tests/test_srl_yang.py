@@ -124,11 +124,18 @@ def schema() -> Schema:
     return Schema(root)
 
 
-def test_golden_passes_the_yang_models(schema):
-    assert schema.errors((_GOLDEN / "srl" / "pe1.cfg").read_text(encoding="utf-8")) == []
+def _ipvpn(node):
+    node.nos_type = "ixr-6e"  # a chassis with the ipvpn feature, so the bgp-ipvpn / bgp-vpn lines are rendered
+    return node
 
 
-@pytest.mark.parametrize("make", [lambda: _rich_node("srl"), lambda: _node("leaf-evpn-vxlan", "x")])
+@pytest.mark.parametrize("golden", ["pe1.cfg", "pe1-ixr-6e.cfg"])  # the second one carries the L3VPN lines
+def test_golden_passes_the_yang_models(schema, golden):
+    assert schema.errors((_GOLDEN / "srl" / golden).read_text(encoding="utf-8")) == []
+
+
+@pytest.mark.parametrize("make", [lambda: _rich_node("srl"), lambda: _ipvpn(_rich_node("srl")),
+                                  lambda: _node("leaf-evpn-vxlan", "x")])
 def test_other_intents_pass_the_yang_models(schema, make):
     assert schema.errors(configgen.render(make(), "srl")) == []
 

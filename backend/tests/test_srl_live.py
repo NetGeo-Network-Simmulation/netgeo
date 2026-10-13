@@ -7,6 +7,7 @@ skipped otherwise. Measured live (WSL2 Fedora 44, podman 5.8.7, 26.7.2): ready ~
 from __future__ import annotations
 
 import asyncio
+import os
 import time
 from pathlib import Path
 
@@ -20,14 +21,8 @@ from tests.srl_live_support import memory_mb, remove_lab, skip_no_srl, srl_image
 pytestmark = [pytest.mark.podman, skip_no_srl]
 
 NODE = "srl-live-a"
-GOLDEN = Path(__file__).parent / "golden" / "srl" / "pe1.cfg"
-# The default chassis (7220 IXR-D3L) does not have the `ipvpn` feature, so it refuses these.
-IPVPN = ("l3vpn-ipv4-unicast", "bgp-ipvpn", "bgp-vpn")
-
-
-def _golden(with_ipvpn: bool) -> str:
-    lines = GOLDEN.read_text(encoding="utf-8").splitlines()
-    return "\n".join(ln for ln in lines if with_ipvpn or not any(k in ln for k in IPVPN))
+GOLDEN = Path(__file__).parent / "golden" / "srl" / "pe1.cfg"  # no VPN lines: the default chassis has no ipvpn
+GOLDEN_IPVPN = Path(__file__).parent / "golden" / "srl" / "pe1-ixr-6e.cfg"  # the same PE with its VPN lines
 
 
 @pytest.fixture(scope="module")
@@ -53,7 +48,7 @@ def test_boots_to_ready_inside_its_budget(srl):
 
 async def test_the_generated_golden_commits_and_shows_in_info_flat(srl):
     adaptor, _ = srl
-    assert await adaptor.push_config(NODE, _golden(with_ipvpn=False)) == {"applied": True, "validated": True}
+    assert await adaptor.push_config(NODE, GOLDEN.read_text(encoding="utf-8")) == {"applied": True, "validated": True}
 
     assert "set / system name host-name PE1" in await adaptor.command(NODE, "info flat system name")
     port = await adaptor.command(NODE, "info flat interface ethernet-1/1")
@@ -74,7 +69,7 @@ def test_commit_now_answers_with_the_success_line(srl):
 async def test_l3vpn_needs_an_ipvpn_capable_chassis_and_the_default_one_says_so(srl):
     adaptor, _ = srl
     with pytest.raises(RuntimeError, match=r"rejected configuration: .*l3vpn-ipv4-unicast"):
-        await adaptor.push_config(NODE, _golden(with_ipvpn=True))
+        await adaptor.push_config(NODE, GOLDEN_IPVPN.read_text(encoding="utf-8"))
 
 
 async def test_a_rejected_config_changes_nothing_and_the_next_push_still_works(srl):
@@ -85,3 +80,37 @@ async def test_a_rejected_config_changes_nothing_and_the_next_push_still_works(s
     assert "host-name PE1" in await adaptor.command(NODE, "info flat system name")  # PE9 never landed
     assert await adaptor.push_config(NODE, "set / system name host-name PE2") == {"applied": True, "validated": True}
     assert "host-name PE2" in await adaptor.command(NODE, "info flat system name")
+
+
+@pytest.fixture
+def boot():
+    """boot(nos_type, license=None) -> (adaptor, node id) of a freshly started node of that chassis."""
+    nodes = []
+
+    def _boot(nos_type, license=None):
+        node = f"srl-live-{nos_type}"
+        nodes.append(node)
+        adaptor = PodmanAdaptor(project_id="srl-live", lab_id=nos_type, lease_guard=lambda: True, ram_budget_mb=4096,
+                                image_overrides={"srl": srl_image_id()}, srl_license=license)
+        asyncio.run(adaptor.spawn(Device(name=nos_type, node_id=node, nos="srl", mode="emul", nos_type=nos_type)))
+        adaptor._srl_wait_ready(adaptor._owned_container(node, kind="srl"))
+        return adaptor, node
+
+    yield _boot
+    remove_lab(nodes, [])
+
+
+@pytest.mark.parametrize(("nos_type", "platform"), [("ixr-d2l", "7220 IXR-D2L"), ("ixr-d5", "7220 IXR-D5")])
+async def test_a_chosen_chassis_is_the_platform_the_node_reports_and_takes_the_golden(boot, nos_type, platform):
+    adaptor, node = await asyncio.to_thread(boot, nos_type)
+    assert platform in await adaptor.command(node, "info from state platform chassis type")
+    assert await adaptor.push_config(node, GOLDEN.read_text(encoding="utf-8")) == {"applied": True, "validated": True}
+
+
+@pytest.mark.skipif(not os.environ.get("NETGEO_SRL_LICENSE_FILE"),
+                    reason="IP-VPN chassis need a Nokia licence: set NETGEO_SRL_LICENSE_FILE to your own licence file")
+async def test_an_ipvpn_chassis_commits_the_golden_with_its_vpn_lines(boot):
+    adaptor, node = await asyncio.to_thread(boot, "ixr-6e", os.environ["NETGEO_SRL_LICENSE_FILE"])
+    assert await adaptor.push_config(node, GOLDEN_IPVPN.read_text(encoding="utf-8")) == {"applied": True, "validated": True}
+    vrf = await adaptor.command(node, "info flat network-instance CUST-A protocols bgp-vpn")
+    assert "route-distinguisher rd 65000:100" in vrf

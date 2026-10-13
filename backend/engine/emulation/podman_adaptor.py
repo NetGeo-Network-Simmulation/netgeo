@@ -34,7 +34,11 @@ from engine.emulation.kinds import (  # noqa: F401 (BIRD_SOCKET re-export)
     BIRD_SOCKET,
     FRR_CAPTURE_IMAGE,
     KINDS,
+    SRL_LICENSE_PATH,
+    SRL_TOPOLOGY_PATH,
     routing_kinds,
+    srl_chassis,
+    srl_topology,
 )
 from engine.emulation.pty_exec import PtyExec, unix_connector
 from engine.model import InterfaceModel, LinkModel
@@ -144,6 +148,17 @@ class LocalImageMissing(RuntimeError):
         )
 
 
+class LicenseMissing(RuntimeError):
+    """Spawn refused: the node's chassis only runs with a vendor licence file the user did not provide."""
+
+    def __init__(self, nos_type: str) -> None:
+        super().__init__(
+            f"SR Linux type {nos_type!r} needs a Nokia licence: without one sr_linux kills the whole node "
+            "(measured: 'license is in violation'). Obtain a licence from Nokia and set EMUL_SRL_LICENSE_FILE "
+            "to the file's path, or use a 7220 IXR-D type (see packaging/nos/srl/README.md)."
+        )
+
+
 class ImageNotLocal(RuntimeError):
     """Raised for EULA-gated kinds whose image the user must fetch themselves."""
 
@@ -229,8 +244,10 @@ class PodmanAdaptor(EmulationAdaptor):
         max_nodes_per_project: int = DEFAULT_MAX_NODES_PER_PROJECT,
         ram_budget_mb: int = DEFAULT_RAM_BUDGET_MB,
         image_overrides: dict[str, str] | None = None,
+        srl_license: str | None = None,
     ) -> None:
         self._client = None  # lazy: only import/connect podman on first use
+        self._srl_license = srl_license  # the user's own Nokia licence file, mounted read-only into SR Linux nodes
         # kind -> user-registered image ID, for EULA kinds (BYOI); see app.services.byoi.
         self._image_overrides = image_overrides or {}
         self._max_nodes = max_nodes_per_project
@@ -294,6 +311,8 @@ class PodmanAdaptor(EmulationAdaptor):
 
         client = self._get_client()
         self._check_quota(client, spec.mem_limit_mb)
+        if kind == "srl" and srl_chassis(device.nos_type).licensed and not self._srl_license:
+            raise LicenseMissing(device.nos_type)
         if spec.requires_ack:  # BYOI: only the user's own acknowledged image, by ID
             image = self._image_overrides.get(kind)
             if image is None:
@@ -311,6 +330,8 @@ class PodmanAdaptor(EmulationAdaptor):
 
         name = f"{CONTAINER_PREFIX}{device.node_id}"
         binds = {p: {"bind": p, "mode": "ro"} for p in spec.ro_binds}
+        if kind == "srl" and self._srl_license:
+            binds[self._srl_license] = {"bind": SRL_LICENSE_PATH, "mode": "ro"}
         extra = {k: v for k, v in (("devices", list(spec.devices)), ("sysctls", spec.sysctls),
                                    ("privileged", spec.privileged), ("volumes", binds),
                                    ("command", list(spec.command)), ("environment", spec.env),
@@ -328,6 +349,8 @@ class PodmanAdaptor(EmulationAdaptor):
             network_mode="bridge",
             **extra,
         )
+        if kind == "srl" and device.nos_type:  # the chassis; no file = the image's own default
+            self._put_file(container, SRL_TOPOLOGY_PATH, srl_topology(device.nos_type, device.node_id))
         container.start()
         container.reload()
         return EmulatedNodeHandle(
@@ -339,6 +362,20 @@ class PodmanAdaptor(EmulationAdaptor):
             meta={"name": name, "kind": kind},
         )
 
+    @staticmethod
+    def _put_file(container, path: str, text: str) -> None:
+        """Write ``text`` to ``path`` in a created (not yet started) container."""
+        directory, _, name = path.rpartition("/")
+        with io.BytesIO() as archive:
+            with tarfile.open(fileobj=archive, mode="w") as tar:
+                payload = text.encode()
+                info = tarfile.TarInfo(name)
+                info.size = len(payload)
+                info.mode = 0o644
+                tar.addfile(info, io.BytesIO(payload))
+            if not container.put_archive(directory or "/", archive.getvalue()):
+                raise RuntimeError(f"could not write {path} into the container")
+
     async def destroy(self, node_id: str) -> None:
         client = self._get_client()
         try:
@@ -348,6 +385,8 @@ class PodmanAdaptor(EmulationAdaptor):
         try:
             container.stop()
         except (NotFound, APIError):
+            pass
+        except ValueError:  # podman 5.8 answers stop on an already-exited container with an empty body (JSONDecodeError)
             pass
         try:
             container.remove(force=True)

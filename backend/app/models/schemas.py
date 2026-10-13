@@ -193,6 +193,9 @@ class Node(_Base):
     name: str
     kind: NodeKind = NodeKind.router
     nos: Nos = Nos.forgeos
+    # Hardware variant of the NOS, as containerlab's `type`: for srl the chassis (ixr-d3l, ixr-6e, ...,
+    # engine.emulation.kinds.SRL_CHASSIS). None = the NOS default. Decides which config the box accepts.
+    nos_type: str | None = None
     mode: NodeMode = NodeMode.sim
     x: float = 0.0
     y: float = 0.0
@@ -236,6 +239,7 @@ class NodeCreate(_Base):
     name: str
     kind: NodeKind = NodeKind.router
     nos: Nos = Nos.forgeos
+    nos_type: str | None = None
     mode: NodeMode = NodeMode.sim
     x: float = 0.0
     y: float = 0.0
@@ -252,6 +256,7 @@ class NodeCreate(_Base):
 class NodeUpdate(_Base):
     name: str | None = None
     nos: Nos | None = None
+    nos_type: str | None = None
     mode: NodeMode | None = None
     x: float | None = None
     y: float | None = None

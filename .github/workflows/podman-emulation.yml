@@ -53,13 +53,13 @@ jobs:
           pip install -r requirements.txt
 
       - name: Pull FRR image
-        run: podman pull quay.io/frrouting/frr:10.7.0
+        run: podman pull quay.io/frrouting/frr:10.7.1
 
       - name: Build local FRR capture image
         run: |
-          podman build -t localhost/netgeo/frr-capture:10.7.0 \
+          podman build -t localhost/netgeo/frr-capture:10.7.1 \
             -f packaging/nos/frr-capture/Containerfile packaging/nos/frr-capture
-          podman image exists localhost/netgeo/frr-capture:10.7.0
+          podman image exists localhost/netgeo/frr-capture:10.7.1
 
       # Non-blocking: local Open vSwitch image (N-4). Never pushed anywhere; the
       # e2e proof below skips itself when this build did not produce the image.
@@ -75,8 +75,8 @@ jobs:
       - name: Build local BIRD image
         continue-on-error: true
         run: |
-          podman build -t localhost/netgeo/bird:3.1.4             -f packaging/nos/bird/Containerfile packaging/nos/bird
-          podman image exists localhost/netgeo/bird:3.1.4
+          podman build -t localhost/netgeo/bird:3.3.3 -f packaging/nos/bird/Containerfile packaging/nos/bird
+          podman image exists localhost/netgeo/bird:3.3.3
 
       # Non-blocking: SBOM of the local capture image, for the publication
       # review only. Nothing is pushed to any registry. syft reads a saved
@@ -84,7 +84,7 @@ jobs:
       - name: SBOM of FRR capture image
         id: sbom
         continue-on-error: true
-        run: podman save --format docker-archive -o frr-capture.tar localhost/netgeo/frr-capture:10.7.0
+        run: podman save --format docker-archive -o frr-capture.tar localhost/netgeo/frr-capture:10.7.1
 
       - uses: anchore/sbom-action@v0.20.0
         if: steps.sbom.outcome == 'success'
@@ -98,7 +98,7 @@ jobs:
       - name: Dump capture image package list
         continue-on-error: true
         run: |
-          podman run --rm --entrypoint sh localhost/netgeo/frr-capture:10.7.0 \
+          podman run --rm --entrypoint sh localhost/netgeo/frr-capture:10.7.1 \
             -c 'apk info -vv; cat /etc/alpine-release' > frr-capture-apk.txt
 
       - name: Upload SBOM artifact
