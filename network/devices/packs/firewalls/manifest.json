@@ -16,7 +16,7 @@
     "chassis-fortinet-fg120g": {"body": "/3d/brands/fortinet/fg-120g.glb", "trademark_pending": true},
     "chassis-sangfor-athena-nsf-7500a-i": {"body": "/3d/brands/sangfor/athena-nsf-7500a-i.glb"},
     "chassis-watchguard-m695": {"body": "/3d/brands/watchguard/firebox-m695.glb"},
-    "chassis-moxa-edr-g9010": {"body": "/3d/brands/moxa/edr-g9010-vpn-2mgsfp.glb"}
+    "chassis-moxa-edr-g9010": {"body": "/3d/brands/moxa/edr-g9010-vpn-2mgsfp.glb", "trademark_pending": true}
   },
   "provenance": [
     {"scope": "barracuda-cloudgen-f400c", "source": "https://assets.barracuda.com/assets/docs/dms/OV_CloudGen-Firewall_US.pdf", "note": "V for the F400C standard model name, 1U 440 x 440 x 44 mm, port inventory, single internal supply and 192 W maximum (Product Overview v6.3, hardware facts p.33); typical power is UNVERIFIED."},
@@ -39,7 +39,7 @@
     {"scope": "fortinet-fortigate-120g-utm", "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-120g-series.pdf", "note": "V for 1RU dimensions, front-panel port groups, average/maximum power and dual AC supplies; exact millimetre offsets are UNVERIFIED."},
     {"source": "NetGeo Blender-built Sangfor Athena NSF-7500A-I chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
     {"scope": "sangfor-athena-nsf-7500a-i", "source": "https://www.sangfor.com/sites/default/files/2025-07/sangfor-athena-ngfw_product-brochure.pdf", "note": "V for 2U dimensions, interface inventory, maximum power and dual supplies; exact offsets and neutral authored colours are visual cues."},
-    {"source": "NetGeo Blender-built WatchGuard Firebox M695 and Moxa EDR-G9010-VPN-2MGSFP chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
+    {"source": "NetGeo Blender-built WatchGuard Firebox M695 and Moxa EDR-G9010-VPN-2MGSFP chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The Moxa mark on the EDR-G9010 is a generated re-drawing on a separate logo mesh (trademark_pending)."},
     {"scope": "watchguard-firebox-m695", "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html", "note": "V for dimensions, weight, ports, LEDs and supply/fan arrangement; typical/maximum draw and exact offsets are UNVERIFIED."},
     {"scope": "moxa-edr-g9010-vpn-2mgsfp", "source": "https://www.moxa.com/en/products/industrial-network-infrastructure/network-security-appliance/edr-g9010-series/edr-g9010-vpn-2mgsfp", "note": "V for dimensions, weight, DIN mounting, ports, DC input and 16.8 W derived maximum; exact offsets, LED legend and rear terminal placement are UNVERIFIED."},
     {"scope": "moxa-edr-g9010-vpn-2mgsfp", "source": "https://www.moxa.com/getmedia/dd5f9f88-00e4-4264-877a-a982410f8ea3/moxa-edr-g9010-series-datasheet-v2.1.pdf", "note": "Primary drawing reference for authored grouping; no vendor artwork is included."}

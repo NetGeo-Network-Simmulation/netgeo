@@ -435,6 +435,8 @@ BUILDERS = {
     'h3c-s6530x': (_rollout('h3c-s6530x'), os.path.join('brands', 'h3c', 's6530x-48y8c.glb')),
     'allied-x230': (_rollout('allied-x230'), os.path.join('brands', 'allied-telesis', 'x230-28gp.glb')),
     'fs-s5860': (_rollout('fs-s5860'), os.path.join('brands', 'fs-com', 's5860-48sc.glb')),
+    'moxa-mds-g4028': (_rollout('moxa-mds-g4028'), os.path.join('brands', 'moxa', 'mds-g4028-l3-4xgs.glb')),
+    'moxa-edr-g9010': (_rollout('moxa-edr-g9010'), os.path.join('brands', 'moxa', 'edr-g9010-vpn-2mgsfp.glb')),
 }
 
 
@@ -558,6 +560,10 @@ MODULE_BUILDERS = {
     'psr450-12d': ('psu', 68, 34, 180, False),
     'lspm1fansa-sn': ('fan', 38, 34, 14),
     'lspm1fansb-sn': ('fan', 38, 34, 14),
+    'pwr-hv-p48-a': ('psu', 66, 50, 110, True),
+    'pwr-lv-p48-a': ('psu', 66, 50, 110, False),
+    'pwr-hv-np': ('psu', 66, 50, 110, True),
+    'pwr-lv-np': ('psu', 66, 50, 110, False),
     'h901pila': ('psu', 68, 60, 180, False),
     'h902pila': ('psu', 68, 60, 180, False),
     'cr5b2pwrac01': ('psu', 68, 60, 180, True),

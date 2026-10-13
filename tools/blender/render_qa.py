@@ -94,12 +94,14 @@ def shoot(view):
         cam.data.type = 'ORTHO'
         span = {'front': w * 1.03, 'zoomL': w * .36, 'zoomC': w * .36, 'zoomR': w * .36}[view]
         cx = centre.x + {'front': 0, 'zoomL': -w * .32, 'zoomC': 0, 'zoomR': w * .32}[view]
-        cam.data.ortho_scale = span
         cam.location = (cx, lo.y - 1, centre.z)
         cam.rotation_euler = (math.pi / 2, 0, 0)
         res_x = round(args.width * (1 if view == 'front' else .75))
-        scene.render.resolution_x = res_x
-        scene.render.resolution_y = round(res_x * (size.z * 1.35) / span) if view == 'front' else round(res_x * (size.z * 1.9) / span)
+        res_y = round(res_x * (size.z * (1.35 if view == 'front' else 1.9)) / span)
+        if res_y > args.width:  # tall, narrow devices (DIN-rail units): keep the frame no taller than it is wide
+            res_x, res_y = round(res_x * args.width / res_y), args.width
+        scene.render.resolution_x, scene.render.resolution_y = res_x, res_y
+        cam.data.ortho_scale = span * max(1, res_y / res_x)  # Blender applies ortho_scale to the longer image side
     else:
         # Product-shot front three-quarter: low elevation, ~35 degrees off the faceplate, looking a little
         # in front of the centre so the faceplate dominates; the camera backs off until the whole bbox fits.

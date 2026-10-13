@@ -215,6 +215,13 @@ SKINS = {
         'ink': (240, 242, 244), 'ink_dim': (156, 162, 168), 'accent': (0, 156, 98),
         'ear': 'ear-black', 'font': 'arialbd', 'logo': 'fs', 'logo_aspect': 4.0,
     },
+    'moxa': {
+        'shell': (36, 40, 43), 'shell_rough': .58, 'shell_metal': .36,
+        'face': (50, 55, 59), 'face_rough': .42, 'face_metal': .32,
+        'rear': (86, 91, 96), 'top': (58, 63, 67), 'brushed': .016,
+        'ink': (240, 242, 244), 'ink_dim': (162, 168, 174), 'accent': (222, 86, 36),
+        'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'moxa', 'logo_aspect': 4.0,
+    },
     'zte': {
         'shell': (214, 215, 212), 'shell_rough': .50, 'shell_metal': .30,
         'face': (230, 231, 228), 'face_rough': .46, 'face_metal': .24,
@@ -1031,8 +1038,40 @@ def fs_s5860():
         'rear_frus': {'psu': [-175, -100], 'fan': fans}, 'psu_wh': (68, 34), 'fan_wh': (40, 34)}
 
 
+def moxa_mds_g4028():
+    # 296 x 115 x 163.25 mm bare chassis (QIG drawing). Left control block: 2x2 SFP+ (xge1-4), console, USB, LEDs; six vertical 4-port interface modules; two power modules at the rear.
+    mod_x = [-2 + 25 * m for m in range(6)]
+    ge = [(x, z) for x in mod_x for z in (36, 12, -12, -36)]
+    xge = [(-104, 8.5), (-104, -8.5), (-88, 8.5), (-88, -8.5)]
+    extras = _led_row(-140, 24, ('PWR1', 'PWR2', 'FAULT', 'MSTR'), 19.4, pitch=11, lit=2)
+    extras += [('console', -140, -34, 'CONSOLE', -41.0), ('usb', -122, -34, 'USB', -41.0), ('reset', -102, -34, 'RESET', -41.0)]
+    notes = [_divider(-20), ('text', -121, 0, '10G', 1.4, 'c', 'ink_dim')]
+    notes += [('frame', x - 11.5, -49, x + 11.5, 49, .35, 'ink_dim') for x in mod_x]
+    notes += [('text', x, 53, f'IM{i + 1}', 1.5, 'c', 'ink_dim') for i, x in enumerate(mod_x)]
+    notes += [('text', x, z - 7.4, str(n + 1), 1.25, 'c', 'ink') for n, (x, z) in enumerate(ge)]
+    notes += [('text', x, z + (7.0 if z > 0 else -7.0), f'X{n + 1}', 1.25, 'c', 'ink') for n, (x, z) in enumerate(xge)]
+    brand = {'logo': (-140, 46, 5.6), 'title': (-140, 37.0, 2.6, 'l'), 'line': None}
+    sku = _rack('moxa-mds-g4028', 'moxa', 296, 115, 163.25, 'MDS-G4028-L3-4XGS', [], brand=brand, extras=extras, notes=notes)
+    return sku | {
+        'screws': False, 'ports': {'rj45': ge, 'sfp': xge}, 'anchors': _anchors(('rj45', ge), ('sfp', xge)),
+        'rear': [('text', -65, 31, 'PWR 1', 1.5, 'c', 'ink'), ('text', 15, 31, 'PWR 2', 1.5, 'c', 'ink'),
+                 ('vents', 70, -45, 140, 45, 7, 3.2, 'slot')],
+        'rear_frus': {'psu': [-65, 15]}, 'psu_wh': (66, 50)}
 
 
+def moxa_edr_g9010():
+    # Upright DIN-rail unit, 58 (W) x 105 (D) x 135 (H) mm (datasheet). Eight GbE in two columns of four, two SFP below, LEDs on top; DC terminal block and DIN channel at the back.
+    rj = [(x, z) for x in (-14, 14) for z in (30, 9, -12, -33)]
+    sfp = [(0, -49), (0, -62)]
+    extras = _led_row(-18, 45, ('PWR1', 'PWR2', 'STA', 'FLT'), 41, pitch=12, lit=1)
+    notes = [('text', x, z - 7.2, str(n + 1), 1.2, 'c', 'ink') for n, (x, z) in enumerate(rj)]
+    notes += [('text', 19, z, f'SFP{n + 1}', 1.2, 'c', 'ink') for n, (_, z) in enumerate(sfp)]
+    brand = {'logo': (-9, 60, 4.4), 'title': (0, 53, 2.2, 'c'), 'line': None}
+    sku = _rack('moxa-edr-g9010', 'moxa', 58, 135, 105, 'EDR-G9010', [], brand=brand, extras=extras, notes=notes)
+    return sku | {
+        'screws': False, 'atlas_w': 512, 'ports': {'rj45': rj, 'sfp': sfp}, 'anchors': _anchors(('rj45', rj), ('sfp', sfp)),
+        'rear': [('text', 0, 50, 'DIN RAIL', 1.5, 'c', 'ink')], 'rear_parts': [('din', 0, 0)],
+        'top': [('vents', -20, -35, 20, 35, 6, 3.0, 'slot')]}
 
 
 
@@ -1061,5 +1100,6 @@ SKUS = {
     'tplink-er8411': tplink_er8411, 'tplink-sg3428x': tplink_sg3428x,
     'netgear-m4300': netgear_m4300, 'dlink-dgs3630': dlink_dgs3630, 'zyxel-xgs4600': zyxel_xgs4600,
     'ruckus-icx8200': ruckus_icx8200, 'ruckus-r770': ruckus_r770,
-    'h3c-s6530x': h3c_s6530x, 'allied-x230': allied_x230, 'fs-s5860': fs_s5860,'moxa-edr-g9010': moxa_edr_g9010,
+    'h3c-s6530x': h3c_s6530x, 'allied-x230': allied_x230, 'fs-s5860': fs_s5860,
+    'moxa-mds-g4028': moxa_mds_g4028, 'moxa-edr-g9010': moxa_edr_g9010,
 }

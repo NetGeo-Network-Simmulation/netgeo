@@ -1220,19 +1220,6 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         // places MLAN left of LAN, so ordinal zero deliberately starts right.
         anchors.push({ x: 0.068, y: -0.025, w: 0.012, h: 0.009 });
         anchors.push({ x: 0.050, y: -0.025, w: 0.012, h: 0.009 });
-      } else if (def.chassisAsset === 'chassis-moxa-mds-g4028-l3-4xgs') {
-        // Representative pack order: six four-port copper modules, then four
-        // embedded 10GbE SFP+ uplinks. The module medium is UNVERIFIED.
-        for (let module = 0; module < 6; module++) {
-          const col = module % 3; const row = Math.floor(module / 3);
-          for (let port = 0; port < 4; port++) anchors.push({
-            x: -0.101 + col * 0.059 + port * 0.012,
-            y: 0.026 - row * 0.052, w: 0.0102, h: 0.0082,
-          });
-        }
-        for (const y of [0.034, 0.011, -0.012, -0.035]) anchors.push({
-          x: 0.112, y, w: 0.013, h: 0.009,
-        });
       } else if (def.chassisAsset === 'chassis-netapp-aff-a90') {
         for (const y of [0.047, -0.047]) anchors.push({ x: 0.025, y, w: 0.012, h: 0.009 });
         for (const y of [0.047, -0.047]) for (const x of [-0.030, -0.010]) anchors.push({

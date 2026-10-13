@@ -54,3 +54,12 @@ describe('FS S5860 FRU assets', () => {
     expect(MODULE_ASSET_URLS['FS-S5860-48SC-FAN']).toBe('/3d/modules/fs-s5860-48sc-fan.glb');
   });
 });
+
+describe('Moxa MDS-G4028 FRU assets', () => {
+  it('maps the pack PSU and fan parts to generated GLBs', () => {
+    expect(MODULE_ASSET_URLS['PWR-HV-P48-A']).toBe('/3d/modules/pwr-hv-p48-a.glb');
+    expect(MODULE_ASSET_URLS['PWR-LV-P48-A']).toBe('/3d/modules/pwr-lv-p48-a.glb');
+    expect(MODULE_ASSET_URLS['PWR-HV-NP']).toBe('/3d/modules/pwr-hv-np.glb');
+    expect(MODULE_ASSET_URLS['PWR-LV-NP']).toBe('/3d/modules/pwr-lv-np.glb');
+  });
+});

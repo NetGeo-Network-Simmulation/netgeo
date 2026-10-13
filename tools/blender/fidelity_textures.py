@@ -224,6 +224,8 @@ def logo_texture(sku):
         wordmark(draw, (('Allied ', ink), ('Telesis', accent)), 118)
     elif name == 'fs':
         wordmark(draw, (('FS', accent), ('.COM', ink)), 176)
+    elif name == 'moxa':
+        wordmark(draw, (('MOXA', accent),), 190)
     else:
         draw.text((512, 128), name.upper(), font=font('arialbd', 118), fill=accent, anchor='mm')
     image.save(os.path.join(OUT, f"{sku['prefix']}-logo.png"), optimize=True)
