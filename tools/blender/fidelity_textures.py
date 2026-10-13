@@ -158,6 +158,10 @@ def logo_texture(sku):
         draw.rectangle((35, 45, 165, 175), fill=accent)
         draw.text((100, 112), 'M', font=font('arialbd', 105), fill=(255, 255, 255, 255), anchor='mm')
         draw.text((195, 112), 'MikroTik', font=font('arialbd', 116), fill=ink, anchor='lm')
+    elif name == 'juniper':
+        draw.text((55, 128), 'JUNIPER', font=font('arialbd', 118), fill=ink, anchor='lm')
+        draw.rectangle((625, 54, 650, 198), fill=accent)
+        draw.rectangle((670, 78, 695, 174), fill=accent)
     else:
         draw.rectangle((46, 34, 305, 53), fill=accent)
         draw.text((42, 139), 'RUCKUS', font=font('arialbd', 124), fill=accent, anchor='lm')

@@ -88,6 +88,13 @@ SKINS = {
         'ink': (28, 29, 31), 'ink_dim': (96, 98, 100), 'accent': (224, 28, 52),
         'ear': 'ear-white', 'font': 'arialbd', 'logo': 'mikrotik', 'logo_aspect': 4.2,
     },
+    'juniper': {
+        'shell': (177, 181, 184), 'shell_rough': .42, 'shell_metal': .46,
+        'face': (78, 82, 86), 'face_rough': .40, 'face_metal': .35,
+        'rear': (58, 61, 65), 'top': (184, 188, 190), 'brushed': .014,
+        'ink': (241, 243, 244), 'ink_dim': (174, 180, 184), 'accent': (92, 166, 46),
+        'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'juniper', 'logo_aspect': 4.4,
+    },
     'ruckus': {
         'shell': (26, 27, 30), 'shell_rough': .62, 'shell_metal': .30,
         'face': (36, 38, 42), 'face_rough': .38, 'face_metal': .34,
@@ -228,4 +235,102 @@ def icx7850():
             'qsfp': q, 'front': front, 'rear': rear, 'top': top}
 
 
-SKUS = {'c9300': c9300, 'ccr2116': ccr2116, 'icx7850': icx7850}
+def _grid(count, x0, x1, rows=2, z=8.2):
+    cols = math.ceil(count / rows)
+    pitch = (x1 - x0) / max(1, cols - 1)
+    return [(x0 + (i // rows) * pitch, (z, -z)[i % rows]) for i in range(count)]
+
+
+def _rack(prefix, skin, W, H, L, model, groups, logo_x=132):
+    """Compact data-only rack SKU used by the R1 rollout builders."""
+    ports = {}
+    logo_z = min(9.5, H / 2 - 4)
+    front = [('logo', skin, logo_x, logo_z, 6.0), ('text', logo_x, -3.5, model, 3.0, 'l', 'ink'),
+             ('line', logo_x, -8.5, W / 2 - 8, -8.5, .45, 'accent')]
+    for kind, points, start in groups:
+        ports.setdefault(kind, []).extend(points)
+        _numbers(front, points, start=start, size=1.25, zoff=15.7, slit_off=13.8,
+                 slit_w=3.0 if kind == 'rj45' else 4.2)
+    rear = [('text', -W / 2 + 18, 15.5, 'FAN / POWER', 1.4, 'l', 'ink_dim')]
+    top = [('vents', -W / 2 + 18, -L / 2 + 20, W / 2 - 18, L / 2 - 20, 7, 3.2, 'slot'),
+           ('rect', W / 2 - 112, -L / 2 + 18, W / 2 - 18, -L / 2 + 52, 'sticker'),
+           ('text', W / 2 - 65, -L / 2 + 35, model, 2.2, 'c', 'ink_dark')]
+    return {'prefix': prefix, 'skin': skin, 'W': W, 'H': H, 'L': L, 'ports': ports,
+            'front': front, 'rear': rear, 'top': top}
+
+
+def c8235():
+    return _rack('c8235-e-g2', 'cisco', 438.2, 43.9, 300, 'C8235-E-G2', [
+        ('rj45', [(-72, 0), (-54, 0)], 1), ('sfp', [(-28, 0), (-10, 0)], 1)], 92)
+
+
+def c9500():
+    return _rack('c9500-32c', 'cisco', 444.5, 43.9, 538.5, 'Catalyst 9500-32C',
+                 [('qsfp', _grid(32, -196, 92), 1)], 125)
+
+
+def asr9006():
+    # Four line-card and two RSP bays; ports are supplied by installed modules.
+    return _rack('asr9006', 'cisco', 444.5, 441, 738, 'ASR 9006', [], 105) | {
+        'bays': [('line-card', -142 + i * 72, 58, 64, 300) for i in range(4)]
+                + [('rsp', 146 + i * 45, 58, 38, 300) for i in range(2)]}
+
+
+def mx204():
+    return _rack('mx204', 'juniper', 447, 43.7, 470, 'MX204', [
+        ('sfp', _grid(8, -142, -72), 1), ('qsfp', _grid(4, -42, 18), 0)], 92) | {
+        'rear_frus': {'psu': [128, 205], 'fan': [-90, -35, 20]}}
+
+
+def qfx5120():
+    return _rack('qfx5120-48y', 'juniper', 441, 43.7, 520, 'QFX5120-48Y', [
+        ('sfp', _grid(48, -194, 82), 1), ('qsfp', _grid(8, 108, 190), 49)], 150)
+
+
+def ccr2004():
+    return _rack('ccr2004', 'mikrotik', 443, 44, 224, 'CCR2004-1G-12S+2XS', [
+        ('sfp', _grid(12, -188, -80), 1), ('sfp28', [(-54, 8.2), (-54, -8.2)], 13),
+        ('rj45', [(-25, 8.2), (-25, -8.2)], 1)], 80)
+
+
+def crs326():
+    return _rack('crs326-24s-2q', 'mikrotik', 443, 44, 200, 'CRS326-24S+2Q+RM', [
+        ('sfp', _grid(24, -188, 42), 1), ('qsfp', [(72, 8.2), (72, -8.2)], 25),
+        ('rj45', [(101, 0)], 1)], 126)
+
+
+def rb5009():
+    return _rack('rb5009', 'mikrotik', 220, 22, 125, 'RB5009UG+S+IN', [
+        ('sfp', [(-82, 0)], 1), ('rj45', _grid(8, -50, 75, rows=1, z=0), 1)], 36)
+
+
+def hex_rb750():
+    return _rack('hex-rb750gr3', 'mikrotik', 113, 28, 89, 'hEX', [
+        ('rj45', _grid(5, -27, 27, rows=1, z=-1), 1)], 25)
+
+
+def _ap(prefix, skin, W, H, L, model, ports):
+    sku = _rack(prefix, skin, W, H, L, model, [('rj45', ports, 1)], W * .12)
+    sku['ap'] = True
+    return sku
+
+
+def c9166():
+    return _ap('c9166', 'cisco', 241.3, 56.9, 241.3, 'Catalyst 9166', [(0, -12)])
+
+
+def cap_ax():
+    return _ap('cap-ax', 'mikrotik', 228, 48, 228, 'cAP ax', [(-10, -10), (10, -10)]) | {'round': True}
+
+
+def ltap():
+    return _ap('ltap-lte7', 'mikrotik', 170, 40, 162, 'LtAP LTE7', [(0, -8)])
+
+
+SKUS = {
+    'c9300': c9300, 'c8235': c8235, 'c9500': c9500, 'asr9006': asr9006, 'c9166': c9166,
+    'mx204': mx204, 'qfx5120': qfx5120,
+    'ccr2004': ccr2004, 'ccr2116': ccr2116, 'crs326': crs326, 'rb5009': rb5009,
+    'hex': hex_rb750, 'cap-ax': cap_ax, 'ltap': ltap,
+    'icx7850': icx7850,
+}

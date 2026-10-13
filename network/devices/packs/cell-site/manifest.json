@@ -8,7 +8,7 @@
   "device_count": 14,
   "assets": {
     "chassis-baicells-neutrino430": {"body": "/3d/brands/baicells/neutrino430.glb"},
-    "chassis-mikrotik-ltap-lte7": {"body": "/3d/brands/mikrotik/ltap-lte7-kit.glb"},
+    "chassis-mikrotik-ltap-lte7": {"body": "/3d/brands/mikrotik/ltap-lte7-kit.glb", "trademark_pending": true},
     "chassis-radwin-jet-duo-5ghz": {"body": "/3d/brands/radwin/jet-duo-5ghz.glb"},
     "chassis-tarana-g2-base-node": {"body": "/3d/brands/tarana/g2-base-node.glb"},
     "chassis-mimosa-b6x-backhaul": {"body": "/3d/brands/mimosa/b6x-backhaul.glb"}
@@ -25,7 +25,7 @@
     {"scope": "mimosa-b6x-backhaul", "source": "https://mimosa.co/sites/default/files/2025-11/Mimosa-Radisys-B6x-DS-11-2025.pdf", "note": "V for dimensions, ports, mounting and maximum power; exact offsets and neutral authored colours are visual cues."}
   ],
   "licenses": [{"name": "Apache-2.0", "scope": "NetGeo-authored Baicells Neutrino430, MikroTik LtAP LTE7, RADWIN JET DUO, Tarana G2 and Mimosa B6x chassis GLBs"}],
-  "rights_note": "Product names and trademarks of Airspan, Baicells, Benetel, Comba, Ericsson, Huawei, Mavenir, MikroTik, Mimosa, Parallel Wireless, RADWIN, Samsung, SOLiD and Tarana are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
+  "rights_note": "Product names and trademarks of Airspan, Baicells, Benetel, Comba, Ericsson, Huawei, Mavenir, MikroTik, Mimosa, Parallel Wireless, RADWIN, Samsung, SOLiD and Tarana are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor photo, CAD or documentation text is included. Each asset marked trademark_pending includes a vendor logo; permission is pending, and it is not licensed under Apache-2.0.",
   "enabled_by_default": true,
   "source_note": "Migrated from network/devices/library/cell-site.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4."
 }

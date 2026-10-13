@@ -468,17 +468,20 @@ def make_materials(prefix, skin_name):
         return mat, bsdf, mat.node_tree
 
     mat, bsdf, tree = new('face')
+    mat.diffuse_color = (*(_srgb_to_linear(c) for c in skin['face']), 1)
     tex = _tex(tree.nodes, _image(f'{prefix}-face', os.path.join(TEX_DIR, f'{prefix}-face.png')), (-400, 200))
     tree.links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
     bsdf.inputs['Roughness'].default_value, bsdf.inputs['Metallic'].default_value = skin['face_rough'], skin['face_metal']
     mats['face'] = mat
 
     mat, bsdf, tree = new('steel')
+    mat.diffuse_color = (*(_srgb_to_linear(c) for c in skin['shell']), 1)
     bsdf.inputs['Base Color'].default_value = (*(_srgb_to_linear(c) for c in skin['shell']), 1)
     bsdf.inputs['Roughness'].default_value, bsdf.inputs['Metallic'].default_value = skin['shell_rough'], skin['shell_metal']
     mats['shell'] = mat
 
     mat, bsdf, tree = new('detail')
+    mat.diffuse_color = (.18, .2, .22, 1)
     color = _tex(tree.nodes, _image('palette-color', os.path.join(TEX_DIR, 'palette-color.png')), (-700, 300), 'Closest')
     orm = _tex(tree.nodes, _image('palette-orm', os.path.join(TEX_DIR, 'palette-orm.png'), 'Non-Color'), (-700, 0), 'Closest')
     emit = _tex(tree.nodes, _image('palette-emit', os.path.join(TEX_DIR, 'palette-emit.png')), (-700, -300), 'Closest')
@@ -494,6 +497,7 @@ def make_materials(prefix, skin_name):
 
     mat, bsdf, tree = new('logo')
     mat.name = 'logo'
+    mat.diffuse_color = (*(_srgb_to_linear(c) for c in skin['accent']), 1)
     tex = _tex(tree.nodes, _image(f'{prefix}-logo', os.path.join(TEX_DIR, f'{prefix}-logo.png')), (-400, 200))
     tree.links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
     tree.links.new(tex.outputs['Alpha'], bsdf.inputs['Alpha'])
