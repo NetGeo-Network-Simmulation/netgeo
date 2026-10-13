@@ -15,6 +15,9 @@
       "body": "/3d/brands/cisco/c9300-48p-nm8x.glb",
       "trademark_pending": true
     },
+    "chassis-cisco-c9500-32c": {"body": "/3d/brands/cisco/c9500-32c.glb", "trademark_pending": true},
+    "chassis-juniper-qfx5120-48y": {"body": "/3d/brands/juniper/qfx5120-48y.glb", "trademark_pending": true},
+    "chassis-mikrotik-crs326-24s-2q": {"body": "/3d/brands/mikrotik/crs326-24s-2q.glb", "trademark_pending": true},
     "chassis-huawei-s5735-l48t4s-a-v2": {
       "body": "/3d/brands/huawei/s5735-l48t4s-a-v2.glb"
     },

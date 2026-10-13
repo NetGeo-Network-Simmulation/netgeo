@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { getBootGeometry, getVisualChassis, type AssetFamily, type BootFamily, type CageFamily, type ChassisFamily, type StructureFamily } from './bootAssets';
 import { getModuleAsset, moduleAnchor } from './moduleAssets';
+import { R1_PORT_ANCHORS } from './r1Anchors';
 
 /* ─── Real-world geometry (EIA-310): 1U = 44.45 mm, 19" panel = 482.6 mm ─── */
 export const U = 0.04445;
@@ -1196,7 +1197,9 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       const faceZ = rack.d / 2 - 0.088;
       const portRefs: Record<number, THREE.Vector3> = {};
       const anchors: { x: number; y: number; w: number; h: number }[] = [];
-      if (def.chassisAsset === 'chassis-mikrotik-rb5009-k79') {
+      if (def.chassisAsset && R1_PORT_ANCHORS[def.chassisAsset]) {
+        for (const [x, y, w, h] of R1_PORT_ANCHORS[def.chassisAsset]!) anchors.push({ x, y, w, h });
+      } else if (def.chassisAsset === 'chassis-mikrotik-rb5009-k79') {
         for (const x of [-0.083, -0.039, -0.0197, -0.0004, 0.0189,
           0.0382, 0.0575, 0.0768, 0.0961]) anchors.push({ x, y: 0, w: 0.016, h: 0.014 });
       } else if (def.chassisAsset === 'chassis-mikrotik-ccr2116-12g-4splus') {

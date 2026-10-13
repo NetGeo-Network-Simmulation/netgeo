@@ -1,12 +1,15 @@
 """QA renderer: import a committed GLB (the exact bytes the app loads) and render evidence PNGs.
 
-  blender --background --python tools/blender/render_qa.py -- <file.glb> <out-prefix> [view ...]
+Run it through the memory-safe runner (one Blender at a time, thread cap, RAM guard):
+
+  python tools/blender/run_blender.py render <file.glb> <out-prefix> [view ...] [--width 1600] [--samples 16]
 
 Views: front (straight-on, orthographic), 34 (front three-quarter, auto-fitted), rear34,
 zoomL / zoomC / zoomR (orthographic close-ups of the left / centre / right third).
 Eevee with a gradient studio world and three softboxes gives PBR metals
 something to reflect. Output: <out-prefix>-<view>.png.
 """
+import argparse
 import math
 import sys
 from pathlib import Path
@@ -15,12 +18,19 @@ import bpy
 from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
-glb, prefix, *views = sys.argv[sys.argv.index('--') + 1:]
-views = views or ['front', '34']
+ap = argparse.ArgumentParser()
+ap.add_argument('glb')
+ap.add_argument('prefix')
+ap.add_argument('views', nargs='*', default=['front', '34'])
+ap.add_argument('--width', type=int, default=1600, help='render width in px for front/3-4 views (zooms use 0.75x)')
+ap.add_argument('--samples', type=int, default=16, help='Eevee TAA render samples')
+args = ap.parse_args(sys.argv[sys.argv.index('--') + 1:])
+glb, prefix, views = args.glb, args.prefix, args.views
 output_dir = Path(prefix).resolve().parent
 output_dir.mkdir(parents=True, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.context.preferences.edit.undo_steps = 0
 bpy.context.preferences.filepaths.temporary_directory = str(output_dir)
 bpy.ops.import_scene.gltf(filepath=glb)
 meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH']
@@ -30,9 +40,11 @@ hi = Vector(max(c[i] for c in corners) for i in range(3))
 centre, size = (lo + hi) / 2, hi - lo
 
 scene = bpy.context.scene
-# Blender 4.2-4.5 call Eevee 'BLENDER_EEVEE_NEXT'; 5.x went back to 'BLENDER_EEVEE'.
-scene.render.engine = 'BLENDER_EEVEE_NEXT' if 'BLENDER_EEVEE_NEXT' in scene.render.bl_rna.properties['engine'].enum_items else 'BLENDER_EEVEE'
-scene.eevee.taa_render_samples = 16
+# Blender 4.2-4.5 call Eevee 'BLENDER_EEVEE_NEXT'; 5.x (verified on 5.2.2) went back to 'BLENDER_EEVEE'.
+scene.render.engine = ('BLENDER_EEVEE_NEXT' if 'BLENDER_EEVEE_NEXT' in scene.render.bl_rna.properties['engine'].enum_items
+                       else 'BLENDER_EEVEE')
+scene.eevee.taa_render_samples = args.samples
+scene.eevee.shadow_pool_size = '128'  # default 512 MB of shadow atlas; three softboxes need a fraction
 scene.render.image_settings.file_format = 'PNG'
 scene.view_settings.view_transform = 'AgX'
 scene.view_settings.exposure = -0.7
@@ -83,7 +95,7 @@ def shoot(view):
         cam.data.ortho_scale = span
         cam.location = (cx, lo.y - 1, centre.z)
         cam.rotation_euler = (math.pi / 2, 0, 0)
-        res_x = 2400 if view == 'front' else 1800
+        res_x = round(args.width * (1 if view == 'front' else .75))
         scene.render.resolution_x = res_x
         scene.render.resolution_y = round(res_x * (size.z * 1.35) / span) if view == 'front' else round(res_x * (size.z * 1.9) / span)
     else:
@@ -93,7 +105,7 @@ def shoot(view):
         sign = 1 if view == '34' else -1
         aim = Vector((centre.x, centre.y - sign * size.y * .12, centre.z))
         way = Vector((-.5 * sign, -.86 * sign, .22)).normalized()
-        scene.render.resolution_x, scene.render.resolution_y = 1800, 990
+        scene.render.resolution_x, scene.render.resolution_y = args.width, round(args.width * .55)
         dist = size.x * .6
         for _ in range(200):
             cam.location = aim + way * dist

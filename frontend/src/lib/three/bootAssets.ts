@@ -36,6 +36,13 @@ export type ChassisFamily =
   | 'chassis-mikrotik-rb5009-k79'
   | 'chassis-mikrotik-ccr2116-12g-4splus'
   | 'chassis-mikrotik-hex-rb750gr3'
+  | 'chassis-mikrotik-crs326-24s-2q'
+  | 'chassis-mikrotik-cap-ax'
+  | 'chassis-cisco-asr9006'
+  | 'chassis-cisco-c9500-32c'
+  | 'chassis-cisco-c9166'
+  | 'chassis-juniper-mx204'
+  | 'chassis-juniper-qfx5120-48y'
   | 'chassis-forcepoint-n60l'
   | 'chassis-paloalto-pa3410'
   | 'chassis-paloalto-pa5550'
@@ -116,13 +123,20 @@ const URLS: Record<Exclude<AssetFamily, ChassisFamily>, string> = {
 // Brand packs are optional. A Plant mount fetches the shared connector and
 // cabinet assets above; only a visible SKU requests its brand GLB below.
 const BRAND_URLS: Partial<Record<ChassisFamily, { body: string; rackmountAccessory?: string }>> = {
-  'chassis-mikrotik-ccr2004': { body: '/3d/chassis-mikrotik-ccr2004.glb' },
+  'chassis-mikrotik-ccr2004': { body: '/3d/brands/mikrotik/ccr2004-1g-12s-2xs.glb' },
   'chassis-mikrotik-crs317': { body: '/3d/chassis-mikrotik-crs317.glb' },
   'chassis-mikrotik-crs328': { body: '/3d/chassis-mikrotik-crs328.glb' },
   'chassis-mikrotik-rb5009-k79': {
     body: '/3d/brands/mikrotik/rb5009ug-s-in.glb',
     rackmountAccessory: '/3d/brands/mikrotik/k79-rackmount.glb',
   },
+  'chassis-mikrotik-crs326-24s-2q': { body: '/3d/brands/mikrotik/crs326-24s-2q.glb' },
+  'chassis-mikrotik-cap-ax': { body: '/3d/brands/mikrotik/cap-ax.glb' },
+  'chassis-cisco-asr9006': { body: '/3d/brands/cisco/asr9006.glb' },
+  'chassis-cisco-c9500-32c': { body: '/3d/brands/cisco/c9500-32c.glb' },
+  'chassis-cisco-c9166': { body: '/3d/brands/cisco/c9166.glb' },
+  'chassis-juniper-mx204': { body: '/3d/brands/juniper/mx204.glb' },
+  'chassis-juniper-qfx5120-48y': { body: '/3d/brands/juniper/qfx5120-48y.glb' },
   'chassis-panduit-dp246x88tgy': { body: '/3d/brands/passive/panduit-dp246x88tgy.glb' },
   'chassis-panduit-dp48688tgy': { body: '/3d/brands/passive/panduit-dp48688tgy.glb' },
   'chassis-corning-cch-01u': { body: '/3d/brands/passive/corning-cch-01u.glb' },
@@ -134,6 +148,9 @@ const BRAND_URLS: Partial<Record<ChassisFamily, { body: string; rackmountAccesso
  *  kept as a scene in `visualCache`; all others merge into one geometry. */
 const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-mikrotik-rb5009-k79', 'chassis-mikrotik-ccr2116-12g-4splus', 'chassis-mikrotik-hex-rb750gr3',
+  'chassis-mikrotik-ccr2004', 'chassis-mikrotik-crs326-24s-2q', 'chassis-mikrotik-cap-ax',
+  'chassis-cisco-asr9006', 'chassis-cisco-c9500-32c', 'chassis-cisco-c9166',
+  'chassis-juniper-mx204', 'chassis-juniper-qfx5120-48y',
   'chassis-cisco-c9300-48p-nm8x', 'chassis-huawei-ma5800-x2', 'chassis-huawei-s5735-l48t4s-a-v2',
   'chassis-panduit-dp246x88tgy', 'chassis-panduit-dp48688tgy', 'chassis-corning-cch-01u',
   'chassis-hubersuhner-lisa-1u-right', 'chassis-rittal-pdu-7955-255', 'chassis-panduit-wmpfse',
@@ -182,6 +199,13 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'mikrotik-rb5009ug-s-in': 'chassis-mikrotik-rb5009-k79',
   'mikrotik-ccr2116-12g-4splus': 'chassis-mikrotik-ccr2116-12g-4splus',
   'mikrotik-hex-rb750gr3': 'chassis-mikrotik-hex-rb750gr3',
+  'mikrotik-crs326-l3': 'chassis-mikrotik-crs326-24s-2q',
+  'mikrotik-cap-ax-wifi6': 'chassis-mikrotik-cap-ax',
+  'cisco-asr9006-core': 'chassis-cisco-asr9006',
+  'cisco-c9500-distribution': 'chassis-cisco-c9500-32c',
+  'cisco-c9166-wifi6e': 'chassis-cisco-c9166',
+  'juniper-mx204-edge': 'chassis-juniper-mx204',
+  'juniper-qfx5120-48y': 'chassis-juniper-qfx5120-48y',
   'forcepoint-n60l': 'chassis-forcepoint-n60l',
   'paloalto-pa3410-ngfw': 'chassis-paloalto-pa3410',
   'paloalto-pa5550-dc-ngfw': 'chassis-paloalto-pa5550',
