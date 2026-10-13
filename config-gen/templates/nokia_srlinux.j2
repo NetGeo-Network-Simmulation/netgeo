@@ -11,6 +11,9 @@
     system0 takes no admin-state line: the interfaces guide says it cannot be disabled.
     MTU: the intent MTU is an IP MTU, so it lands on `subinterface 0 ip-mtu` (containerlab uses the
     same leaf); the port `mtu` (L2, default 9232) is left alone.
+    L3VPN lines (`afi-safi l3vpn-ipv4-unicast`, `bgp-ipvpn`, `bgp-vpn`) are written only when the node's chassis
+    has the `ipvpn` feature (`srl_ipvpn`, from nos_type, kinds.SRL_CHASSIS): the default 7220 IXR-D3L refuses
+    them (measured), so there they are replaced by one comment line.
     UNVERIFIED (YANG-model only, no prose example in the 26.7 docs): `protocols bgp-vpn bgp-instance 1`
     route-distinguisher / route-target (the IP-VPN guide shows both blocks empty), `protocols
     bgp-ipvpn bgp-instance 1 admin-state`, OSPF `passive`, BGP group `transport local-address`.
@@ -63,7 +66,7 @@ set / network-instance default protocols bgp admin-state enable
 set / network-instance default protocols bgp autonomous-system {{ bgp.asn }}
 set / network-instance default protocols bgp router-id {{ bgp.router_id }}
 set / network-instance default protocols bgp afi-safi ipv4-unicast admin-state enable
-{% if vpn_peers %}
+{% if vpn_peers and srl_ipvpn %}
 set / network-instance default protocols bgp afi-safi l3vpn-ipv4-unicast admin-state enable
 {% endif %}
 {% for asn, nbs in bgp.neighbors | default([]) | groupby('remote_as') %}
@@ -89,6 +92,9 @@ set / network-instance default next-hop-groups group NH-{{ nh | replace('.', '-'
 {% for r in base_routes %}
 set / network-instance default static-routes route {{ r.prefix }} next-hop-group NH-{{ r.next_hop | replace('.', '-') | replace(':', '-') }}
 {% endfor %}
+{% if vrfs and bgp and not srl_ipvpn %}
+# L3VPN (bgp-ipvpn, bgp-vpn, l3vpn-ipv4-unicast) omitted: SR Linux type {{ srl_type }} has no ipvpn feature; set the node's nos_type to an IP-VPN chassis (e.g. ixr-6e)
+{% endif %}
 {% for vrf in vrfs %}
 {% set v = vrf.name | replace(' ', '-') %}
 {% set imp = vrf.import | default([]) %}
@@ -98,7 +104,7 @@ set / network-instance {{ v }} admin-state enable
 {% for if in interfaces if if.name in (vrf.interfaces | default([])) %}
 set / network-instance {{ v }} interface {{ sub(if.name) }}
 {% endfor %}
-{% if bgp %}
+{% if bgp and srl_ipvpn %}
 set / network-instance {{ v }} protocols bgp-ipvpn bgp-instance 1 admin-state enable
 set / network-instance {{ v }} protocols bgp-vpn bgp-instance 1 route-distinguisher rd {{ vrf.rd }}
 {% if imp %}

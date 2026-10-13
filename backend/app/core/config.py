@@ -65,6 +65,9 @@ class Settings(BaseSettings):
     # still fits beside a second small lab. Raise it on dedicated hosts.
     MAX_EMUL_NODES_PER_PROJECT: int = 10
     EMUL_RAM_BUDGET_MB: int = 1536
+    # Path of the user's own Nokia SR Linux licence file (never shipped). Mounted read-only into every
+    # SR Linux node; required by the 7250 IXR types (the ones with IP-VPN). Empty = none.
+    EMUL_SRL_LICENSE_FILE: str = ""
 
     # Interactive FRR console (PTY). One session per node; an idle or overlong
     # session is closed so a forgotten browser tab cannot pin a vtysh forever.

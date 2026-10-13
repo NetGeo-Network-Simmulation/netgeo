@@ -32,6 +32,88 @@ def srl_port_name(name: str) -> str:
     return "e" + "-".join(g for g in m.groups() if g)
 
 
+SRL_TOPOLOGY_PATH = "/tmp/topology.yml"  # where sr_linux reads its chassis definition (containerlab mounts it there)
+SRL_LICENSE_PATH = "/opt/srlinux/etc/license.key"  # where sr_linux reads a Nokia licence (containerlab nodes/srl)
+SRL_DEFAULT_TYPE = "ixr-d3l"  # what the image runs when no topology file is given (measured: "7220 IXR-D3L")
+
+
+@dataclass(frozen=True, slots=True)
+class SrlChassis:
+    """One SR Linux ``type`` (containerlab's name for it). ``topology`` is the body of the file
+    sr_linux reads from ``SRL_TOPOLOGY_PATH`` (minus ``base_mac``); the numbers are Nokia's
+    chassis/card/MDA ids, copied from containerlab ``nodes/srl/topology/*.yml`` (BSD-3-Clause,
+    (c) Nokia). ``ipvpn``: the platform has the ``ipvpn`` feature, so ``bgp-ipvpn`` and
+    ``l3vpn-ipv4-unicast`` commit (SR Linux 26.7 VPN Services Guide, 'IP-VPN services are
+    supported on 7250 IXR Gen 2, Gen 2c+, Gen 3 and 7730 SXR'). ``licensed``: sr_linux refuses
+    to run it without a Nokia licence file."""
+
+    topology: dict
+    ipvpn: bool = False
+    licensed: bool = False
+
+
+def _fixed(chassis: int, cpm: int, card: int, mda: int, **kw) -> SrlChassis:
+    return SrlChassis({"modular": False, "chassis_configuration": {"chassis_type": chassis, "cpm_card_type": cpm},
+                       "slot_configuration": {1: {"card_type": card, "mda_type": mda}}}, **kw)
+
+
+def _modular(name: str, mode: str, imm: str, card: int, mda: int) -> SrlChassis:
+    return SrlChassis({"modular": True, "chassis_name": name, "chassis_mode": mode, "cpm": "cpm4-ixr", "imm": imm,
+                       "chassis_configuration": {"chassis_type": 68, "cpm_card_type": 184},
+                       "slot_configuration": {1: {"card_type": card, "mda_type": mda}}}, ipvpn=True, licensed=True)
+
+
+# MEASURED (rootless podman 5.8.7, image 26.7.2, no licence): every 7220 IXR-D type below boots and
+# reports its own platform; none of them has `ipvpn` (commit refuses l3vpn-ipv4-unicast). The 7250
+# types are the IP-VPN ones per Nokia's docs, but sr_app_mgr kills the whole node ("killing all apps
+# since license is in violation", read in the node's log for ixr-6, ixr-6e and ixr-6e-gen3) without a
+# licence, so they were never seen running: UNVERIFIED live. ixr-10 and the 7220 IXR-H* types also
+# exit at start-up for a reason that was not read, and are left out.
+SRL_CHASSIS: dict[str, SrlChassis] = {
+    "ixr-d1": _fixed(64, 175, 175, 196),
+    "ixr-d2": _fixed(65, 176, 176, 195),
+    "ixr-d2l": _fixed(72, 187, 187, 208),
+    "ixr-d3": _fixed(66, 177, 177, 194),
+    "ixr-d3l": _fixed(73, 188, 188, 202),
+    "ixr-d4": _fixed(78, 189, 189, 210),
+    "ixr-d5": _fixed(71, 190, 190, 201),
+    "ixr-6": _fixed(42, 69, 127, 36, ipvpn=True, licensed=True),
+    "ixr-6e": _modular("7250 IXR-6e-gen2cp", "GEN2CP_ONLY", "imm36-400g-qsfpdd", 182, 199),
+    "ixr-6e-gen3-qsfpdd": _modular("7250 IXR-6e-gen3", "GEN3_ONLY", "imm3-36-800g-qsfpdd", 52, 11),
+}
+
+
+def srl_chassis(nos_type: str | None) -> SrlChassis:
+    """The chassis for a node's ``nos_type`` (None = what the image runs by default)."""
+    try:
+        return SRL_CHASSIS[nos_type or SRL_DEFAULT_TYPE]
+    except KeyError:
+        raise ValueError(f"unknown SR Linux type {nos_type!r}; one of {', '.join(SRL_CHASSIS)}") from None
+
+
+def check_nos_type(nos: str, nos_type: str | None) -> None:
+    """Raise ValueError unless ``nos_type`` (a node's optional hardware variant) is valid for ``nos``."""
+    if nos_type is None:
+        return
+    if nos != "srl":
+        raise ValueError(f"nos_type is only defined for srl, not {nos!r}")
+    srl_chassis(nos_type)
+
+
+def srl_topology(nos_type: str | None, node_id: str) -> str:
+    """Content of ``SRL_TOPOLOGY_PATH`` for a node: its chassis plus a base MAC derived from the node
+    id (locally administered, unicast), so two SR Linux nodes never share one."""
+    import hashlib
+
+    import yaml
+
+    digest = hashlib.sha256(node_id.encode()).digest()
+    mac = ":".join(f"{b:02x}" for b in (0x1A, 0xB0, *digest[:4]))
+    topo = dict(srl_chassis(nos_type).topology)
+    topo["chassis_configuration"] = {**topo["chassis_configuration"], "base_mac": mac}
+    return yaml.safe_dump(topo, sort_keys=False)
+
+
 # Op-mode one-shot for VyOS: `run "$@"` keeps the user's words as arguments, never shell text.
 # UNVERIFIED on a live VyOS: script-template/`run` per docs.vyos.io/en/1.5/automation/command-scripting.html.
 VYOS_OPMODE = ("vbash", "-c", 'source /opt/vyatta/etc/functions/script-template; run "$@"', "netgeo")

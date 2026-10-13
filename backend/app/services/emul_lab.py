@@ -21,6 +21,7 @@ from engine.emulation.podman_adaptor import (
     CONTAINER_PREFIX,
     LINK_NETWORK_PREFIX,
     ImageNotLocal,
+    LicenseMissing,
     LocalImageMissing,
     PodmanAdaptor,
     QuotaExceeded,
@@ -246,7 +247,7 @@ class EmulLabManager:
         adaptor = PodmanAdaptor(
             project_id=pid, lab_id=fingerprint[:16], lease_guard=self._holds_lease,
             max_nodes_per_project=settings.MAX_EMUL_NODES_PER_PROJECT,
-            ram_budget_mb=settings.EMUL_RAM_BUDGET_MB,
+            ram_budget_mb=settings.EMUL_RAM_BUDGET_MB, srl_license=settings.EMUL_SRL_LICENSE_FILE or None,
             **({"image_overrides": images} if images else {}),
         )
         for kind, image_id in images.items():
@@ -260,7 +261,8 @@ class EmulLabManager:
         try:
             for node in topo.nodes:
                 nodes.append(node.id)  # also clean a partially created container
-                await adaptor.spawn(Device(name=node.name, node_id=node.id, nos=str(node.nos), mode="emul"))
+                await adaptor.spawn(Device(name=node.name, node_id=node.id, nos=str(node.nos), mode="emul",
+                                           nos_type=node.nos_type))
             ifaces = {i.id: (node, i) for node in topo.nodes for i in node.interfaces}
             try:
                 plan = self._segment_plan(topo)
@@ -283,7 +285,7 @@ class EmulLabManager:
         except QuotaExceeded as exc:
             await self._destroy(pid)
             raise EmulQuotaExceeded(str(exc)) from exc
-        except (LocalImageMissing, ImageNotLocal) as exc:
+        except (LocalImageMissing, ImageNotLocal, LicenseMissing) as exc:
             await self._destroy(pid)
             raise SimulationError(str(exc)) from exc
         except Exception:

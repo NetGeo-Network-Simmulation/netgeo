@@ -78,10 +78,13 @@ class Device:
         node_id: str | None = None,
         nos: str = "forgeos",
         mode: str = "sim",
+        nos_type: str | None = None,
     ) -> None:
         self.name = name
         self.node_id = node_id or name
         self.nos = nos
+        # Hardware variant of the NOS (SR Linux chassis, e.g. "ixr-d3l"); None = the NOS default.
+        self.nos_type = nos_type
         # "sim" (default, pure Python DES) or "emul" (backed by a real NOS
         # container via engine.emulation — see kinds.py). Not to be confused
         # with `kind` above, which is the simulated device *category*

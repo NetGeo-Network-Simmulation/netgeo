@@ -29,6 +29,7 @@ from jinja2.sandbox import SandboxedEnvironment
 from app.models import ConfigArtifact, ConfigFormat, Node
 from app.services.ifnames import _LOOPBACK, native_name, pack_port_names
 from app.utils.ids import new_id
+from engine.emulation.kinds import SRL_DEFAULT_TYPE, srl_chassis
 
 # repo-root/config-gen/templates  (backend/app/services/ -> ../../../config-gen)
 _CONFIGGEN_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[3])) / "config-gen"
@@ -203,7 +204,14 @@ def _context(node: Node, version: str, vendor: str | None = None) -> dict:
     igp = [n for _, names in _ospf_areas((intent.get("ospf") or {}).get("networks"), interfaces) for n in names]
     igp += [c["name"] for c in (isis or {}).get("interfaces", [])]
     mpls_ifaces = [n for n in dict.fromkeys(igp) if n not in loopbacks | in_vrf] if vpn_peers else []
+    srl_type = (node.nos_type if node.nos == "srl" else None) or SRL_DEFAULT_TYPE
+    try:
+        srl_ipvpn = srl_chassis(srl_type).ipvpn
+    except ValueError as exc:  # a hand-edited state file; the API refuses it
+        raise ConfigGenError(str(exc)) from exc
     return {
+        "srl_type": srl_type,
+        "srl_ipvpn": srl_ipvpn,
         "source_if": source_if,
         "vpn_peers": vpn_peers,
         "mpls_ifaces": mpls_ifaces,

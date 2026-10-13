@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.deps import repo, translate_not_found
 from app.models import Node, NodeCreate, NodeUpdate
@@ -13,12 +13,21 @@ from app.services import notify
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
 from app.utils.ids import new_id
+from engine.emulation.kinds import check_nos_type
 
 router = APIRouter(tags=["nodes"])
 
 
+def _check_nos_type(nos, nos_type) -> None:
+    try:
+        check_nos_type(str(nos), nos_type)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
 @router.post("/nodes", response_model=Node, status_code=201)
 async def create_node(body: NodeCreate, r: Annotated[MemoryRepository, Depends(repo)]):
+    _check_nos_type(body.nos, body.nos_type)
     nid = new_id()
     ifaces = [
         i if i.id else i.model_copy(update={"id": new_id(), "node_id": nid})
@@ -32,6 +41,7 @@ async def create_node(body: NodeCreate, r: Annotated[MemoryRepository, Depends(r
         name=body.name,
         kind=body.kind,
         nos=body.nos,
+        nos_type=body.nos_type,
         mode=body.mode,
         x=body.x,
         y=body.y,
@@ -60,8 +70,15 @@ async def get_node(node_id: str, r: Annotated[MemoryRepository, Depends(repo)]):
 async def update_node(
     node_id: str, patch: NodeUpdate, r: Annotated[MemoryRepository, Depends(repo)]
 ):
+    fields = patch.model_dump(exclude_unset=True)
+    if "nos" in fields or "nos_type" in fields:  # validate the pair as it will be stored
+        try:
+            current = await r.get_node(node_id)
+        except StoreNotFound as exc:
+            raise translate_not_found(exc) from exc
+        _check_nos_type(fields.get("nos") or current.nos, fields.get("nos_type", current.nos_type))
     try:
-        updated = await r.update_node(node_id, patch.model_dump(exclude_unset=True))
+        updated = await r.update_node(node_id, fields)
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc
     await notify.node_changed(r, updated)
