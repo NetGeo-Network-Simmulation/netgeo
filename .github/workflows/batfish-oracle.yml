@@ -7,6 +7,11 @@
 # local "skip when Batfish is unavailable" into a hard failure so this job can
 # never go green while testing nothing.
 #
+# NETGEO_BATFISH_HOST is set on purpose: backend/tests/batfish_support.py then only WAITS for the
+# service container (up to 180 s, it is still booting when the first step runs) and never starts
+# a second Batfish that would fight it for the ports. The test prepends Batfish's BATFISH-FORMAT
+# marker to every config and asserts the grammar Batfish reports back.
+#
 # Keep the image tag/digest in sync with backend/tests/batfish_support.py (IMAGE)
 # and pybatfish in backend/requirements-batfish.txt.
 name: batfish-oracle
