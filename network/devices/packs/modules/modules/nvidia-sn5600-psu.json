@@ -1,0 +1,74 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "930-9SPSU-00RA-00B",
+      "display_name": "NVIDIA 930-9SPSU-00RA-00B (3 kW AC power supply, C2P airflow)",
+      "vendor": "NVIDIA",
+      "category": "psu",
+      "input": "ac",
+      "airflow": "front-to-back",
+      "power": {
+        "rated_w": 3000
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:nvidia-sn5600-spine-400g"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://networking-docs.nvidia.com/sn5000hw/accessory-and-replacement-parts",
+          "note": "'NVIDIA power supply unit, 3KW AC, C2P airflow, for 64x800G switch, power cord included' (SN5400, SN5600)."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+          "note": "AC high line 200-264 VAC, 16 A, 50/60 Hz; the 210-300 VDC input exists only on China models."
+        },
+        "airflow": {
+          "status": "V",
+          "source": "https://networking-docs.nvidia.com/sn5000hw/accessory-and-replacement-parts",
+          "note": "C2P = connector-to-power airflow, i.e. cold air in at the port (connector) side."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://networking-docs.nvidia.com/sn5000hw/fru-replacements",
+          "note": "Either unit may be extracted without shutdown, except PSUs of revision S3 or below on the SN5400/SN5600, which need a shutdown."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://networking-docs.nvidia.com/sn5000hw/accessory-and-replacement-parts"
+        }
+      }
+    },
+    {
+      "part": "930-9SFAN-00RM-00A",
+      "display_name": "NVIDIA 930-9SFAN-00RM-00A (fan unit, C2P airflow)",
+      "vendor": "NVIDIA",
+      "category": "fan",
+      "airflow": "front-to-back",
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:nvidia-sn5600-spine-400g"
+      ],
+      "field_provenance": {
+        "airflow": {
+          "status": "V",
+          "source": "https://networking-docs.nvidia.com/sn5000hw/accessory-and-replacement-parts",
+          "note": "C2P = connector-to-power airflow; must match the PSU airflow."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://networking-docs.nvidia.com/sn5000hw/fru-replacements",
+          "note": "3+1 fan module redundancy: three modules needed, one redundant; two rotors per module."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://networking-docs.nvidia.com/sn5000hw/accessory-and-replacement-parts",
+          "note": "Fits SN5400 and SN5600 (SN5600D and SN5610 use different fan units)."
+        }
+      }
+    }
+  ]
+}

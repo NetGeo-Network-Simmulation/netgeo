@@ -1,0 +1,50 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "OS6560-BP-PX",
+      "display_name": "Alcatel-Lucent Enterprise OS6560-BP-PX (920 W AC power supply)",
+      "vendor": "Alcatel-Lucent Enterprise",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 920,
+        "efficiency": 0.89
+      },
+      "hot_swap": true,
+      "dimensions_raw": "4.0 cm x 7.3 cm x 18.5 cm (axes not labelled by the vendor)",
+      "weight_kg": 1.05,
+      "poe_budget_w": 815,
+      "compatible_hosts": [
+        "device:ale-os6560-p48x4"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.al-enterprise.com/-/media/assets/internet/documents/omniswitch-6560-6560e-datasheet-en.pdf",
+          "note": "'Modular 920-W AC PoE power supply'; max output 920 W / 16.88 A. Dimensions 4.0 x 7.3 x 18.5 cm (axes not labelled) are recorded in dimensions_raw."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.al-enterprise.com/-/media/assets/internet/documents/omniswitch-6560-6560e-datasheet-en.pdf",
+          "note": "90-136 VAC / 13 A and 180-264 VAC / 6.5 A."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://www.al-enterprise.com/-/media/assets/internet/documents/omniswitch-6560-6560e-datasheet-en.pdf",
+          "note": "89% (datasheet power supply table)."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.al-enterprise.com/-/media/assets/internet/documents/omniswitch-6560-6560e-datasheet-en.pdf",
+          "note": "'All OmniSwitch 6560 models support 1+1 hot-swappable power supplies'."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.al-enterprise.com/-/media/assets/internet/documents/omniswitch-6560-6560e-datasheet-en.pdf",
+          "note": "Primary and backup supply for one 48-port PoE switch (P48X4); the 150/300/600 W units target non-PoE or 24-port models."
+        }
+      }
+    }
+  ]
+}

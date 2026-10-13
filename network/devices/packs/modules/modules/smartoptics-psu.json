@@ -1,0 +1,114 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "DCP-2-PSU-AC-FB",
+      "display_name": "Smartoptics DCP-2-PSU-AC-FB (AC power supply, rating unpublished)",
+      "vendor": "Smartoptics",
+      "category": "psu",
+      "input": "ac",
+      "airflow": "front-to-back",
+      "power": {
+        "rated_w": null
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:smartoptics-dcp-m-mux"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m40-pam4-erplus.pdf",
+          "note": "The datasheet lists the PSU as an accessory without a wattage."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf",
+          "note": "AC 100-240 V (DCP-M8 datasheet)."
+        },
+        "airflow": {
+          "status": "V",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m40-pam4-erplus.pdf",
+          "note": "FB = front-to-back."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf",
+          "note": "'2 x Power supplies: Single/dual feeding. Hot swappable.'"
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m40-pam4-erplus.pdf"
+        }
+      }
+    },
+    {
+      "part": "DCP-2-PSU-DC-FB",
+      "display_name": "Smartoptics DCP-2-PSU-DC-FB (DC power supply, rating unpublished)",
+      "vendor": "Smartoptics",
+      "category": "psu",
+      "input": "dc",
+      "airflow": "front-to-back",
+      "power": {
+        "rated_w": null
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:smartoptics-dcp-m-mux"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m40-pam4-erplus.pdf",
+          "note": "The datasheet lists the PSU as an accessory without a wattage."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf",
+          "note": "DC -40 to -72 V (DCP-M8 datasheet)."
+        },
+        "airflow": {
+          "status": "V",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m40-pam4-erplus.pdf",
+          "note": "FB = front-to-back."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf",
+          "note": "'2 x Power supplies: Single/dual feeding. Hot swappable.'"
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m40-pam4-erplus.pdf"
+        }
+      }
+    },
+    {
+      "part": "DCP-2-FAN-FB",
+      "display_name": "Smartoptics DCP-2-FAN-FB (fan module)",
+      "vendor": "Smartoptics",
+      "category": "fan",
+      "airflow": "front-to-back",
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:smartoptics-dcp-m-mux"
+      ],
+      "field_provenance": {
+        "airflow": {
+          "status": "V",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m40-pam4-erplus.pdf",
+          "note": "FB = front-to-back."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf",
+          "note": "'1 x Fan unit: Redundant plugin. Hot swappable.'"
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m40-pam4-erplus.pdf"
+        }
+      }
+    }
+  ]
+}

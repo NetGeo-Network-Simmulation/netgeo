@@ -121,11 +121,59 @@ speed to the transceiver speed and removal restores it.
 
 ### PSU and fan FRUs
 
-`psu`: `power.rated_w` (required), optional `power.efficiency`, `input`
-(`ac`/`dc`), `poe_budget_w`. `fan`: optional `airflow`
-(`front-to-back` / `back-to-front` / `side`). Both install into slots like any
-module; a device with N PSU slots takes at most N PSUs (`psu_bays_full`).
-Redundancy is computed by the rack budget, not stored.
+`psu`: `power.rated_w` (required key), optional `power.efficiency` (0..1, only when the vendor prints a
+percentage), `input`, `poe_budget_w`. `fan`: optional `airflow`. Both install into slots like any module;
+a device with N PSU slots takes at most N PSUs (`psu_bays_full`). Redundancy (N+1 / 2N) is computed by the
+rack budget from the installed ratings, not stored.
+
+PSU descriptive fields (all optional except `input` on new data; each has a `field_provenance` entry of the
+same name, `power` covers `rated_w` and `efficiency` keeps its own entry):
+
+| field | values / meaning |
+|---|---|
+| `input` | `ac`, `dc`, `hvdc` or `ac-hvdc` (a single supply taking either mains AC or HVDC). The voltage ranges go in the provenance note |
+| `airflow` | `front-to-back` / `back-to-front` / `side`, read as port side to PSU side: cold air entering at the port side is `front-to-back` (Arista F/RED, Juniper AO/AFO, NVIDIA C2P); the reverse is `back-to-front` (Arista R/BLUE, Juniper AI/AFI). The vendor label stays in the provenance note |
+| `efficiency_rating` | the published scheme as text (`Platinum`, `Titanium`, `80 PLUS Platinum`); never invented, and `power.efficiency` is only set when a percentage is printed |
+| `hot_swap` | `true` / `false`, only when the vendor says so (MikroTik's internal open-frame supplies are `false`) |
+| `dimensions_mm` | `{w,h,d}` only when the vendor labels the axes; unlabelled figures go in `dimensions_raw` |
+| `part_numbers[]` | secondary vendor codes (Edgecore/Huawei SKUs next to the part used as `part`) |
+
+`rated_w` may be an explicit `null` only together with `field_provenance.power.status: UNVERIFIED` (the
+vendor lists the supply but publishes no wattage). The rack budget reports such a supply under `unknown`
+(`rated_w`, `unverified`) and does not count it. A wattage is never estimated. A PSU whose vendor does not
+print a part number gets a NetGeo placeholder id plus `field_provenance.part_number: UNVERIFIED` explaining it.
+
+**PSU bays on a device.** A device with hot-swappable (or tool-replaceable) supplies lists them as
+`slot_type: psu` slots (`accepts: ["psu"]`, plus `"blank"` and `blank_part` when the vendor sells a cover).
+Each bay is satisfied in one of three ways, and the test suite enforces it:
+
+1. `default_module`: the supply shipped in the vendor's standard configuration;
+2. `blank_part`: no default, the bay ships covered by that blank;
+3. neither: the device must carry `field_provenance.psu_default` with status `UNVERIFIED` and a note saying why
+   the default is unknown (ships without PSUs, SKU choice, blank part not published).
+
+A blank is never counted as a PSU. When a chassis has several blank-accepting slot types (C9300: uplink module
+and PSU), the PSU blank and the PSU slots share a `form_factor` token (`C9300-PSU`) so the uplink slot does not
+offer the PSU blank. Device `field_provenance` keys: `psu_slots` (bay count, position, hot-swap), `psu_default`
+(shipped population), `fan_slots` (fan module count). `position` is omitted when the vendor does not say where
+the bays are.
+
+**Devices without PSU bays** carry a `power_supply` note instead (also exposed by the device API as
+`power_supply`): `kind` (`fixed-internal`, `external-adapter`, `poe`, `dc-input`, `integrated-dc`,
+`power-over-coax`, `shelf-feed`, `internal-unspecified`, `internal-optional-redundant`,
+`hot-swap-bays-unmodelled`), optional `count`, `input`, `rated_w` (only a wattage the vendor prints),
+`redundant` and a free `note`, with a `field_provenance.power_supply` entry. `internal-unspecified` and
+`hot-swap-bays-unmodelled` mean the supply is redundant or modular but the vendor data is too thin to model
+bays (no count, no part number or no rating); they are the follow-up list. A device has either PSU bays or a
+`power_supply` note, never both. Virtual machines and passive panels have neither.
+
+**Servers and storage.** CRPS server supplies (Dell, Inspur, QCT, Wiwynn, Supermicro, Gigabyte, Lenovo) and the IBM and
+NetApp array supplies live in `modules/server-storage-psu.json`. Vendors that sell several wattages (Dell, Inspur, QCT,
+Lenovo) have no `default_module`, so the bays are empty until the user picks a supply (`psu_default` UNVERIFIED states
+why). Where the vendor prints no wattage (Wiwynn CRPS, NetApp AFF A90) the module carries `rated_w: null` and the rack
+budget lists it under `unknown`. Server fan FRUs are not modelled: none of these vendors publishes fan airflow direction
+or fan part numbers on the pages read. Module provenance takes `V` or `UNVERIFIED` only; a rating read only from a reseller is held `UNVERIFIED` (Gigabyte
+R264-S30, whose vendor page answers HTTP 403). Device-level bay provenance (`psu_slots`, `psu_default`) may use `V(2nd)`.
 
 ## 3. Install rules (error codes)
 
@@ -151,5 +199,5 @@ standard error envelope `{"success": false, "error": {"code", "message"}}`.
 
 Out of scope (later phases, schema leaves room): breakout of a cage into
 sub-ports, modules that carry slots (MPA bays, PON-board SFP cages as slots),
-stacking/StackPower accessories, mixed-PSU rules (Lenovo "same watt/part"), and
+stacking/StackPower accessories, mixed-PSU rules (Lenovo "same watt/part"; the pack data does not stop mixing AC/DC or airflow directions in one chassis), and
 `enabled_when` conditions (CPU 2 for risers).

@@ -1,0 +1,50 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "RPD2151-48S48",
+      "display_name": "Raisecom RPD2151-48S48 (-48 VDC power supply card, rating unpublished)",
+      "vendor": "Raisecom",
+      "category": "psu",
+      "input": "dc",
+      "power": {
+        "rated_w": null
+      },
+      "compatible_hosts": [
+        "device:raisecom-iscom6860"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
+          "note": "The datasheet lists the card ('DC -48V power supply card, working in slot 11-12') without a wattage."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
+          "note": "-48 VDC nominal (-38.4 to -57.6 VDC)."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.raisecom.com/?attachment_id=44573&download=1"
+        }
+      }
+    },
+    {
+      "part": "ISCOM6860-10-FANS381",
+      "display_name": "Raisecom ISCOM6860-10-FANS381 (intelligent fan module, slot 13)",
+      "vendor": "Raisecom",
+      "category": "fan",
+      "compatible_hosts": [
+        "device:raisecom-iscom6860"
+      ],
+      "field_provenance": {
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
+          "note": "The chassis ISCOM6860-10 is ordered without the fan module; airflow direction is not stated."
+        }
+      }
+    }
+  ]
+}

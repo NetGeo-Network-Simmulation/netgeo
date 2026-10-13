@@ -1,0 +1,153 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "YM-2651Y-B01R",
+      "display_name": "Edgecore YM-2651Y B01R (650 W AC power supply FRU, front-to-back)",
+      "vendor": "Edgecore",
+      "category": "psu",
+      "input": "ac",
+      "airflow": "front-to-back",
+      "power": {
+        "rated_w": 650
+      },
+      "hot_swap": true,
+      "part_numbers": [
+        "F0TZZ5654019A"
+      ],
+      "compatible_hosts": [
+        "device:edgecore-as7726-32x"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.edge-core.com/wp-content/uploads/2023/08/DCS204-AS7726-32X-DS-R07.pdf",
+          "note": "'YM-2651Y, B01R F0TZZ5654019A 650 W AC Power Supply FRU Front-to-Back Airflow'."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.edge-core.com/wp-content/uploads/2023/08/DCS204-AS7726-32X-DS-R07.pdf",
+          "note": "AC input 100-240 VAC (system level, datasheet)."
+        },
+        "airflow": {
+          "status": "V",
+          "source": "https://www.edge-core.com/wp-content/uploads/2023/08/DCS204-AS7726-32X-DS-R07.pdf",
+          "note": "Front-to-back airflow."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.edge-core.com/wp-content/uploads/2023/08/DCS204-AS7726-32X-DS-R07.pdf",
+          "note": "PSUs are redundant, load-sharing and hot-swappable (datasheet)."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.edge-core.com/wp-content/uploads/2023/08/DCS204-AS7726-32X-DS-R07.pdf"
+        }
+      }
+    },
+    {
+      "part": "YM-2651Y-C01R",
+      "display_name": "Edgecore YM-2651Y C01R (650 W AC power supply FRU, back-to-front)",
+      "vendor": "Edgecore",
+      "category": "psu",
+      "input": "ac",
+      "airflow": "back-to-front",
+      "power": {
+        "rated_w": 650
+      },
+      "hot_swap": true,
+      "part_numbers": [
+        "F0TZZ5654020A"
+      ],
+      "compatible_hosts": [
+        "device:edgecore-as7726-32x"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.edge-core.com/wp-content/uploads/2023/08/DCS204-AS7726-32X-DS-R07.pdf",
+          "note": "'YM-2651Y, C01R F0TZZ5654020A 650 W AC Power Supply FRU Back-to-Front Airflow'."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.edge-core.com/wp-content/uploads/2023/08/DCS204-AS7726-32X-DS-R07.pdf",
+          "note": "AC input 100-240 VAC (system level, datasheet)."
+        },
+        "airflow": {
+          "status": "V",
+          "source": "https://www.edge-core.com/wp-content/uploads/2023/08/DCS204-AS7726-32X-DS-R07.pdf",
+          "note": "Back-to-front airflow."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.edge-core.com/wp-content/uploads/2023/08/DCS204-AS7726-32X-DS-R07.pdf",
+          "note": "PSUs are redundant, load-sharing and hot-swappable (datasheet)."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.edge-core.com/wp-content/uploads/2023/08/DCS204-AS7726-32X-DS-R07.pdf"
+        }
+      }
+    },
+    {
+      "part": "FAN-1U-1x1C-F",
+      "display_name": "Edgecore FAN-1U-1x1C-F (fan module)",
+      "vendor": "Edgecore",
+      "category": "fan",
+      "airflow": "front-to-back",
+      "hot_swap": true,
+      "part_numbers": [
+        "F0TAO6632000A"
+      ],
+      "compatible_hosts": [
+        "device:edgecore-as7726-32x"
+      ],
+      "field_provenance": {
+        "airflow": {
+          "status": "V",
+          "source": "https://www.edge-core.com/wp-content/uploads/2023/08/DCS204-AS7726-32X-DS-R07.pdf",
+          "note": "Front-to-back airflow."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.edge-core.com/wp-content/uploads/2023/08/DCS204-AS7726-32X-DS-R07.pdf",
+          "note": "Hot-swappable fan modules, 5+1 redundant."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.edge-core.com/wp-content/uploads/2023/08/DCS204-AS7726-32X-DS-R07.pdf"
+        }
+      }
+    },
+    {
+      "part": "FAN-1U-1x1C-B2",
+      "display_name": "Edgecore FAN-1U-1x1C-B2 (fan module)",
+      "vendor": "Edgecore",
+      "category": "fan",
+      "airflow": "back-to-front",
+      "hot_swap": true,
+      "part_numbers": [
+        "F0TZZ7632000A"
+      ],
+      "compatible_hosts": [
+        "device:edgecore-as7726-32x"
+      ],
+      "field_provenance": {
+        "airflow": {
+          "status": "V",
+          "source": "https://www.edge-core.com/wp-content/uploads/2023/08/DCS204-AS7726-32X-DS-R07.pdf",
+          "note": "Back-to-front airflow."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.edge-core.com/wp-content/uploads/2023/08/DCS204-AS7726-32X-DS-R07.pdf",
+          "note": "Hot-swappable fan modules, 5+1 redundant."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.edge-core.com/wp-content/uploads/2023/08/DCS204-AS7726-32X-DS-R07.pdf"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "PSM-C550WAC",
+      "display_name": "FS PSM-C550WAC (550 W AC power supply)",
+      "vendor": "FS",
+      "category": "psu",
+      "input": "ac",
+      "airflow": "front-to-back",
+      "power": {
+        "rated_w": 550,
+        "efficiency": 0.92
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:fs-s5860-48sc"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "'Power max rating 550W' for the 48SC column; the module is named in the installation guide."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "Rated 100-240 VAC 50-60 Hz; maximum 90-264 VAC or 192-288 VDC (HVDC) (datasheet)."
+        },
+        "airflow": {
+          "status": "V",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "S5860-48SC airflow is front-to-back; power and fan modules with different airflow must not be mixed (guide)."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "92% at 230 VAC, 50% load (datasheet Table 2, 48SC column)."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://resource.fs.com/mall/doc/20230817151543nnf05v.pdf",
+          "note": "Guide: 1+1 power modules are hot-swappable while the other module is supplying power."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf"
+        }
+      }
+    },
+    {
+      "part": "FS-S5860-48SC-FAN",
+      "display_name": "FS S5860-48SC fan module",
+      "vendor": "FS",
+      "category": "fan",
+      "airflow": "front-to-back",
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:fs-s5860-48sc"
+      ],
+      "field_provenance": {
+        "airflow": {
+          "status": "V",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "Front-to-back (datasheet Table 2)."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://resource.fs.com/mall/doc/20230817151543nnf05v.pdf",
+          "note": "Guide: fan modules are hot-swappable FRUs."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "FS does not print a fan module part number in the datasheet or guide; the part id is a NetGeo placeholder."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "4 hot-swappable fans, 3+1 redundancy (datasheet Table 2)."
+        }
+      }
+    }
+  ]
+}

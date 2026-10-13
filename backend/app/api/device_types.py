@@ -112,6 +112,11 @@ class DeviceType(BaseModel):
     slots: list[dict] | None = Field(
         default=None, description="Pluggable slots straight from the pack JSON's slots[]"
     )
+    # Devices whose PSU is NOT a modelled bay (fixed internal, external adapter, PoE, shelf feed): the pack JSON's `power_supply`
+    # note, verbatim ({kind, count, input, rated_w, redundant, note}). None for modular devices and when the pack has none.
+    power_supply: dict | None = Field(
+        default=None, description="Pack JSON power_supply note for non-modular PSUs (MODULES.md section 2)"
+    )
     # Provenance status ("V" | "UNVERIFIED") of the power figures above, from the
     # pack's field_provenance — the rack power budget never counts UNVERIFIED watts.
     power_provenance: dict[str, str] | None = Field(
@@ -277,6 +282,7 @@ def _device_json_to_type(pack_id: str, dev: dict, manifest: dict | None = None) 
         chassis_asset=family if manifest and family in _pack_asset_urls(manifest) else None,
         slots=dev["slots"] if isinstance(dev.get("slots"), list) else None,
         power_provenance=_power_provenance(dev),
+        power_supply=dev["power_supply"] if isinstance(dev.get("power_supply"), dict) else None,
     )
 
 

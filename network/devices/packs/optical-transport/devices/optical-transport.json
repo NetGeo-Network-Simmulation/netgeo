@@ -67,6 +67,13 @@
         "psu": "redundant-dc",
         "feed": "DC-48V"
       },
+      "power_supply": {
+        "kind": "shelf-feed",
+        "count": 2,
+        "input": "dc",
+        "redundant": true,
+        "note": "Redundant DC feeds, 60 A maximum (6500-D14 data sheet); the -48 V nominal feed is not stated."
+      },
       "physical": {
         "ru": 13,
         "form_factor": "modular-chassis",
@@ -109,6 +116,11 @@
           "status": "UNVERIFIED",
           "source": "https://media.ciena.com/documents/6500-D14_S14_DS.pdf",
           "note": "shelf set to 6500-D14: source (V) lists redundant DC, max 60 A, which matches pack redundant DC; the -48 V nominal feed is not stated in the source; reviewed 2026-10-10: left unchanged."
+        },
+        "power_supply": {
+          "status": "UNVERIFIED",
+          "source": "https://media.ciena.com/documents/6500-D14_S14_DS.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "Ciena 6500-D14 shelf (13 RU, 577 x 443 x 280 mm H x W x D, 14 service card-carrying slots); platform DWDM/OTN backbone & metro; coherent 100/400G per lambda."
@@ -173,6 +185,11 @@
         "psu": "redundant-dc",
         "feed": "DC-48V"
       },
+      "power_supply": {
+        "kind": "internal-unspecified",
+        "redundant": true,
+        "note": "Redundant AC/DC power and redundant fans (1830 PSS data sheet, 'redundant AC/DC power'); the PSS-32 module count and ratings are not published."
+      },
       "physical": {
         "ru": 14,
         "form_factor": "modular-chassis",
@@ -214,6 +231,11 @@
           "status": "UNVERIFIED",
           "source": "https://www.nokia.com/asset/f/213394/",
           "note": "pack redundant DC / -48 V is not stated for PSS-32 in this document; shelf set to PSS-32 on 2026-10-10; reviewed 2026-10-10: left unchanged (not contradicted, only unconfirmed)."
+        },
+        "power_supply": {
+          "status": "UNVERIFIED",
+          "source": "https://www.nokia.com/asset/f/213394/",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "Nokia 1830 PSS-32 shelf (14 RU, 622 x 439 x 279 mm H x W x D); ROADM metro; multi-degree WSS; add/drop fleksibel."
@@ -292,6 +314,11 @@
         "link_loss_db_max": 18,
         "reach_km_max": 80
       },
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"]},
+        {"id": "fan1", "slot_type": "fan", "group": "cooling", "accepts": ["fan"]}
+      ],
       "field_provenance": {
         "ru": {
           "status": "V",
@@ -317,6 +344,21 @@
           "status": "V",
           "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf",
           "note": "corrected 2026-10-10 from passive to 2 x hot-swap AC/DC + redundant fan unit; source (V): 2 hot-swap AC/DC PSUs and a redundant hot-swap fan unit; AC 100-240 V, DC -40 to -72 V: https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf",
+          "note": "Two hot-swappable power supplies (single/dual feeding) and one redundant plug-in fan unit; position is not stated."
+        },
+        "psu_default": {
+          "status": "UNVERIFIED",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf",
+          "note": "The datasheet states two supplies but not the AC/DC SKU default or any wattage; no default module is set."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf",
+          "note": "One redundant plug-in, hot-swappable fan unit."
         }
       },
       "datasheet_note": "Smartoptics DCP-M8-PAM4 (R4.5): active 1RU open line system with built-in amplification, 8 LC client channels + 1 LC line port, 45 W typical / 65 W at power-up, 2 hot-swap PSUs; not a passive mux. Entry rewritten 2026-10-10 (id kept)."
@@ -396,6 +438,13 @@
         "psu": "single (DC terminal, konektor belakang)",
         "feed": "DC-48V"
       },
+      "power_supply": {
+        "kind": "dc-input",
+        "count": 1,
+        "input": "dc",
+        "redundant": false,
+        "note": "-48 VDC supply (manual range -36 to -60 V), maximum consumption 900 mA (reseller/FCC copy of the manual, V(2nd))."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "1U-standalone"
@@ -429,6 +478,11 @@
             "status": "V(2nd)",
             "source": "https://fccid.io/ANATEL/00127-09-01757/MANUAL-REV_8/95B6AF98-6026-4DCB-80DD-DF7FDCEDCF61/PDF",
             "note": "-48 VDC supply (manual range -36 to -60 V), maximum consumption 900 mA; the pack 'single' PSU is not separately stated."
+          },
+          "power_supply": {
+            "status": "V(2nd)",
+            "source": "https://fccid.io/ANATEL/00127-09-01757/MANUAL-REV_8/95B6AF98-6026-4DCB-80DD-DF7FDCEDCF61/PDF",
+            "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
           }
         },
       "datasheet_note": "Combiner 10Gb/s ODU-XC 8x2 G.709: 8 client (protocol-agnostic via SFP) -> 2 network OTU2 tunable C/L-band 50GHz; sensitivitas -24dBm pasca-FEC, OSNR 17dB; power -48VDC min-60V/maks-36V, konsumsi maks 900mA => derived 43.2W (manual teknis resmi Padtec REV 8 via filing ANATEL Brasil, V)."
@@ -481,6 +535,10 @@
         "psu": "redundant (-48VDC dual-feed atau opsi AC)",
         "feed": "DC-48V"
       },
+      "power_supply": {
+        "kind": "internal-unspecified",
+        "note": "-48 VDC or optional AC supply; redundant dual-feed is not confirmed."
+      },
       "physical": {
         "ru": 2,
         "form_factor": "modular-chassis"
@@ -513,6 +571,11 @@
           "status": "UNVERIFIED",
           "source": "https://www.ekinops.com/images/resources/datasheets/02ds-ekinops360_chassis-ekinops.pdf",
           "note": "pack redundant dual-feed is not confirmed: source gives -48 VDC or optional AC supply without stating dual-feed redundancy; supply types match. Read from the Wayback raw capture (id_) of the vendor URL: https://web.archive.org/web/20251212165249id_/https://www.ekinops.com/images/resources/datasheets/02ds-ekinops360_chassis-ekinops.pdf (data sheet V.12, 10/2025); the live vendor URL returns 403 from the research machine."
+        },
+        "power_supply": {
+          "status": "UNVERIFIED",
+          "source": "https://www.ekinops.com/images/resources/datasheets/02ds-ekinops360_chassis-ekinops.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "EKINOPS360 C200HC: 6 slot total (Slot Count 6; kartu manajemen PM_MNGT4-2), line rate 1G-800G per kartu (datasheet resmi V.12, 10/2025, via Wayback Machine karena ekinops.com 403 semua path langsung, V). Port aktual = chassis kosong + 1 kartu manajemen representatif -- lihat catatan di ports[]."
@@ -591,6 +654,13 @@
         "psu": "dual-feed (redundant, fixed DC)",
         "feed": "DC-48V (-40 to -57VDC)"
       },
+      "power_supply": {
+        "kind": "fixed-internal",
+        "count": 2,
+        "input": "dc",
+        "redundant": true,
+        "note": "Dual-feed fixed DC supply, -48 VDC nominal (-40 to -57 V); not a removable module."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "1U-blade-standalone-capable"
@@ -627,6 +697,11 @@
           "status": "V",
           "source": "https://fujitsu.com/ca/en/Images/1FINITY-T310.pdf",
           "note": "-48 VDC nominal (-40 to -57 VDC), dual-feed fixed DC PSU."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://fujitsu.com/ca/en/Images/1FINITY-T310.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "1FINITY T310: 20x10G client -> 2x100G/200G network coherent, reach 3000km (DP-QPSK)/2300km (DP-16QAM) SMF-28 ULL, OSNR min 11dB/19dB (fujitsu.com/ca/en datasheet resmi via Wayback 2021-02-28, V, dokumen bertanggal 2018 versi 1.0/R1.2/02.18). Dimensi lebar 483mm EKSPLISIT dinyatakan vendor sbg 'W=19in with mounting rails', bukan body polos -- chassisMm TIDAK diisi di deviceTypes.ts, lihat komentar di sana."
@@ -705,6 +780,11 @@
         "psu": "redundant (AC/DC)",
         "feed": "AC-or-DC"
       },
+      "power_supply": {
+        "kind": "internal-unspecified",
+        "redundant": true,
+        "note": "AC/DC redundant PSU with front-to-rear airflow and redundant plug-in fans (datasheet); the unit count, part numbers and ratings are not published."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "modular-1U-shelf"
@@ -741,6 +821,11 @@
           "status": "V",
           "source": "https://www.adtran.com/-/media/adva-main-site/resources/data-sheets/pdfs/fsp-3000-cloudconnect.pdf",
           "note": "AC/DC redundant PSU with front-to-rear airflow and redundant plug-in fans."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://www.adtran.com/-/media/adva-main-site/resources/data-sheets/pdfs/fsp-3000-cloudconnect.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "FSP 3000 CloudConnect SH1R: 2 slot traffic + 2 slot manajemen, kapasitas hingga 800Gbit/s per shelf (techgardens.com mirror datasheet resmi ADVA 2017, V(2nd), kop surat (c) ADVA Optical Networking verbatim). Dimensi depth 540mm* -- tanda bintang vendor berarti 'with front cover', BUKAN body polos -- lihat komentar chassisMm di deviceTypes.ts. Adtran sudah ada di pack OLT (brand sama, kategori produk beda)."

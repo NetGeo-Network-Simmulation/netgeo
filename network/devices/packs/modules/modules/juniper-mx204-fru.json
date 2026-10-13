@@ -10,8 +10,11 @@
       "power": {
         "rated_w": 650
       },
+      "airflow": "front-to-back",
+      "hot_swap": true,
       "compatible_hosts": [
-        "device:juniper-mx204-edge"
+        "device:juniper-mx204-edge",
+        "device:juniper-qfx5120-48y"
       ],
       "field_provenance": {
         "power": {
@@ -22,6 +25,26 @@
         "compatibility": {
           "status": "V",
           "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf"
+        },
+        "airflow": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/qfx5120/qfx5120.pdf",
+          "note": "AO = air out: front-to-back (QFX5120 hardware guide, Table 23; MX204 airflow is also front-to-back)."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/qfx5120/qfx5120.pdf",
+          "note": "Hot-insertable and hot-removable when the second PSU is installed and running (QFX5120 hardware guide)."
+        },
+        "compatibility_qfx5120": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/qfx5120/qfx5120.pdf",
+          "note": "Listed for QFX5120-32C/48T/48Y as the 650 W AC air-out supply (Table 8); the input range is 100-240 VAC, 6 A (Table 29)."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf",
+          "note": "AC 100-240 V (MX204 hardware guide)."
         }
       }
     },
@@ -34,8 +57,11 @@
       "power": {
         "rated_w": 650
       },
+      "airflow": "front-to-back",
+      "hot_swap": true,
       "compatible_hosts": [
-        "device:juniper-mx204-edge"
+        "device:juniper-mx204-edge",
+        "device:juniper-qfx5120-48y"
       ],
       "field_provenance": {
         "power": {
@@ -46,6 +72,26 @@
         "compatibility": {
           "status": "V",
           "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf"
+        },
+        "airflow": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/qfx5120/qfx5120.pdf",
+          "note": "AFO = airflow out: front-to-back (QFX5120 hardware guide, Table 23)."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/qfx5120/qfx5120.pdf",
+          "note": "Hot-insertable and hot-removable when the second PSU is installed and running (QFX5120 hardware guide)."
+        },
+        "compatibility_qfx5120": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/qfx5120/qfx5120.pdf",
+          "note": "Listed for QFX5120-32C/48T/48Y as the 650 W DC air-out supply; rated -48 to -60 VDC, operating -40.8 to -72 VDC, 10.5 A max (Table 39)."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf",
+          "note": "DC -40 to -72 V (MX204 hardware guide)."
         }
       }
     },

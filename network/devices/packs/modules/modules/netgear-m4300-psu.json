@@ -1,0 +1,65 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "APS550W",
+      "display_name": "NETGEAR APS550W (550 W AC power supply)",
+      "vendor": "NETGEAR",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 550
+      },
+      "compatible_hosts": [
+        "device:netgear-m4300-52g-poe-plus"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.netgear.com/business/wired/switches/accessories/aps550w/",
+          "note": "Netgear titles it a 550 W modular PSU and lists 'up to 575 W output power at 110/220 V AC'; 550 W is recorded."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.netgear.com/business/wired/switches/accessories/aps550w/",
+          "note": "110-240 VAC, C14 connector."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.netgear.com/business/wired/switches/accessories/aps550w/",
+          "note": "Additional PSU for M4300-28G-PoE+ (GSM4328PA) and M4300-52G-PoE+ (GSM4352PA); APS550W and APS1000W are not mixed (forum advice, not Netgear text)."
+        }
+      }
+    },
+    {
+      "part": "APS1000W",
+      "display_name": "NETGEAR APS1000W (910 W AC power supply)",
+      "vendor": "NETGEAR",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 910
+      },
+      "compatible_hosts": [
+        "device:netgear-m4300-52g-poe-plus"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.netgear.com/ca-en/business/wired/switches/accessories/aps1000w/",
+          "note": "'Up to 640 W output power at 110 V AC' and 'up to 910 W at 220 V AC'; 910 W (220 V) is recorded, 640 W applies at 110 V. The '1000W' in the name is not an output rating."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.netgear.com/ca-en/business/wired/switches/accessories/aps1000w/",
+          "note": "110-240 VAC, C15 connector."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.netgear.com/ca-en/business/wired/switches/accessories/aps1000w/",
+          "note": "Additional PSU for M4300-28G-PoE+ (GSM4328PB) and M4300-52G-PoE+ (GSM4352PB)."
+        }
+      }
+    }
+  ]
+}

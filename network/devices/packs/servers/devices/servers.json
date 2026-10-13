@@ -70,7 +70,13 @@
         "ru": 2,
         "form_factor": "2U-rackmount"
       },
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"]}
+      ],
       "field_provenance": {
+        "psu_slots": {"status": "V", "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us", "note": "'supports up to two AC or DC power supply units (PSUs)'. Rear position and hot-swap are not stated on that page, so none is set."},
+        "psu_default": {"status": "UNVERIFIED", "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us", "note": "The R760 is configured per order from 700 W to 3200 W (AC, HVDC, -48 V DC); the manual names no standard supply and no PSU blank, so no default_module or blank_part is set. Select one of the DELL-R760-PSU-* modules."},
         "ru": {
           "status": "V",
           "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/chassis-dimensions?guid=guid-04578793-7445-43f5-acc4-a0b11f85eb5f&lang=en-us",
@@ -277,6 +283,8 @@
         {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]}
       ],
       "field_provenance": {
+        "psu_slots": {"status": "V", "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server", "note": "'Up to two hot-swap redundant AC power supplies'; the bays are at the rear (existing slot record)."},
+        "psu_default": {"status": "UNVERIFIED", "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical", "note": "Ten CRPS / CRPS Premium models (800-3200 W; AC, HVAC/HVDC, -48 V dc) are orderable and the preconfigured models vary (for example 2x 800W PT); no single standard supply or PSU blank is named, so no default is set. Lenovo requires same wattage, vendor and part number across the installed CRPS supplies (mixing is not enforced in the pack)."},
         "slots": {
           "status": "V",
           "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
@@ -356,7 +364,14 @@
         "ru": 2,
         "form_factor": "2U-rackmount"
       },
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"]}
+      ],
       "field_provenance": {
+        "psu_slots": {"status": "V", "source": "https://en.ieisystem.com/product/server/11232.html", "note": "'CRPS standard PSUs with 1+1 redundancy' = two supplies; the page prints neither a bay count nor a position."},
+        "psu_default": {"status": "UNVERIFIED", "source": "https://en.ieisystem.com/product/server/11232.html", "note": "Five CRPS options (800-2700 W); the page names no standard configuration and no PSU blank, so no default is set."},
+        "fan_slots": {"status": "V", "source": "https://en.ieisystem.com/product/server/11232.html", "note": "'6 hot-swappable N+1 redundant dual-rotor fans'. No fan FRU is modelled: airflow direction and fan part numbers are not published on the page."},
         "ru": {
           "status": "V",
           "source": "https://en.ieisystem.com/product/server/11232.html",
@@ -441,7 +456,14 @@
         "ru": 2,
         "form_factor": "2U-rackmount"
       },
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"]}
+      ],
         "field_provenance": {
+          "psu_slots": {"status": "V", "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U", "note": "'1+1 ... redundant hot-plug' power supplies = two bays; position is not stated."},
+          "psu_default": {"status": "UNVERIFIED", "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U", "note": "The 800/1600/2000/2700/3200 W options are not reconciled on the page and no standard supply or PSU blank is named, so no default is set."},
+          "fan_slots": {"status": "V", "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U", "note": "'(6) hot-swap dual rotor fans'. No fan FRU is modelled: airflow direction and part numbers are not published on the page."},
         "ru": {
           "status": "V",
           "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
@@ -527,7 +549,13 @@
         "ru": 2,
         "form_factor": "2U-rackmount"
       },
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "WIWYNN-SV328R-CRPS", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "default_module": "WIWYNN-SV328R-CRPS", "accepts": ["psu"]}
+      ],
       "field_provenance": {
+        "psu_slots": {"status": "V", "source": "https://www.wiwynn.com/products/19-inch/sv328r", "note": "'2 x CRPS form factor, redundant'; position and hot-plug are not stated."},
+        "psu_default": {"status": "V", "source": "https://www.wiwynn.com/products/19-inch/sv328r", "note": "Both bays ship with the vendor's CRPS supply; its wattage is not published, so the default module's rated_w is null (UNVERIFIED)."},
         "ru": {
           "status": "V",
           "source": "https://www.wiwynn.com/products/19-inch/sv328r",
@@ -614,7 +642,9 @@
         "ru": 3,
         "form_factor": "3U-rackmount (scale-out hingga 9U dengan DirectFlash Shelf eksternal)"
       },
+      "power_supply": {"kind": "internal-unspecified", "count": 2, "input": "ac", "redundant": true, "note": "Two IEC 60320-C20 inlets, redundant; the Everpure datasheet prints no PSU wattage, part number or hot-swap statement, so no bays are modelled."},
       "field_provenance": {
+        "power_supply": {"status": "V(2nd)", "source": "https://netboxlabs.com/ndx/purestorage/purestorage-flasharray-x70-r5/", "note": "2 x IEC 60320-C20 inlets, redundant (NetBox community database); the primary datasheet gives only whole-system typical/peak power."},
         "ru": {
           "status": "V",
           "source": "https://everpuredata.com/content/dam/pdf/en/datasheets/ds-flasharray-x.pdf",
@@ -685,7 +715,9 @@
         "ru": 2,
         "form_factor": "2U-rackmount"
       },
+      "power_supply": {"kind": "internal-unspecified", "note": "The datasheet and specification sheet publish no PSU count, rating, input type or hot-swap statement; no bays are modelled and none is inferred."},
         "field_provenance": {
+          "power_supply": {"status": "UNVERIFIED", "source": "https://www.hitachivantara.com/en-us/pdf/datasheet/hitachi-virtual-storage-platform-one-block-datasheet.pdf", "note": "PSU redundancy and feed type are not stated in the cited datasheet or specification sheet."},
           "ru": {
             "status": "V",
             "source": "https://www.hitachivantara.com/en-us/pdf/datasheet/hitachi-virtual-storage-platform-one-block-datasheet.pdf",
@@ -745,7 +777,14 @@
         "aiom_slots": 1,
         "pcie5_x16_fhhl_slots": 2
       },
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "SUPERMICRO-SYS-112C-TN-PSU-1000W", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "default_module": "SUPERMICRO-SYS-112C-TN-PSU-1000W", "accepts": ["psu"]}
+      ],
       "field_provenance": {
+        "psu_slots": {"status": "V", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "'2x 1000W Redundant (1 + 1)' supplies; position and hot-swap are not stated on the product page."},
+        "psu_default": {"status": "V", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "The listed configuration is 2 x 1000 W Titanium."},
+        "fan_slots": {"status": "V", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "Up to six counter-rotating 40x40x56 mm PWM fans plus two optional. No fan FRU is modelled: airflow direction is not published."},
         "dimensions": {"status": "V", "source": "https://www.supermicro.com/support/manuals/product/system/sys-112c-tn/Content/appendix/system-specifications-sys-112c-tn.htm", "note": "437 x 43 x 747 mm (W x H x D); net weight 14.1 kg."},
         "rack_units": {"status": "V", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "Product page states 1U rackmount."},
         "drive_bays": {"status": "V", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "Option B provides twelve front hot-swap 2.5-inch PCIe 5.0 NVMe/SAS/SATA bays."},
@@ -794,7 +833,13 @@
         "pcie5_fhhl_slots": 1,
         "rails": "2-section rail kit"
       },
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "GIGABYTE-R264-S30-PSU-1600W", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "GIGABYTE-R264-S30-PSU-1600W", "accepts": ["psu"]}
+      ],
       "field_provenance": {
+        "psu_slots": {"status": "V(2nd)", "source": "https://local.itcreations.com/gigabyte/gigabyte-r264-s30-server", "note": "Reseller page: dual redundant PSUs at the rear. The vendor page https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1 returned HTTP 403 in this session."},
+        "psu_default": {"status": "V(2nd)", "source": "https://local.itcreations.com/gigabyte/gigabyte-r264-s30-server", "note": "2 x 1600 W 80 Plus Titanium as listed; hot-swap and CRPS form factor are not confirmed."},
         "ocp3_slots": {
           "status": "V",
           "source": "https://download.gigabyte.com/FileList/Manual/server_manual_e_R264-S30-AAV1_v1.0.pdf.pdf",
@@ -833,7 +878,15 @@
       ],
       "power": {"typical_w": 2434, "max_w": 3209, "psu": "redundant hot-swappable", "feed": "AC or DC; do not mix input types"},
       "physical": {"ru": 4, "form_factor": "4U-rackmount HA pair", "width_mm": 447, "depth_mm": 876.3, "height_mm": 177.8, "weight_g": 53500, "drive_slots": 48, "controllers": 2},
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "group": "power-ctrl1", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "group": "power-ctrl1", "accepts": ["psu"]},
+        {"id": "psu3", "slot_type": "psu", "group": "power-ctrl2", "accepts": ["psu"]},
+        {"id": "psu4", "slot_type": "psu", "group": "power-ctrl2", "accepts": ["psu"]}
+      ],
       "field_provenance": {
+        "psu_slots": {"status": "V", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/chassis-replace-move-hardware.html", "note": "'all four power supply units (PSUs), two per controller'; the supplies sit in the controller modules (hot-swappable per the PSU replacement guide). Chassis position is not stated."},
+        "psu_default": {"status": "UNVERIFIED", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/power-supply-replace.html", "note": "AC and DC PSU variants exist (do not mix input types) and NetApp prints no PSU part number or wattage; the SKU's input type is unknown, so no default is set."},
         "dimensions": {"status": "V", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/a90-key-specifications.html", "note": "4U, 17.6-inch (447 mm) body width, 34.5-inch (876.3 mm) depth and 53.5 kg weight."},
         "drive_slots": {"status": "V", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/a90-key-specifications.html", "note": "Single chassis HA pair with 48 drive slots and two hot-swappable controllers."},
         "port_inventory": {"status": "V", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/install-cable.html", "note": "Two controller management ports and four fixed 100GbE cluster/HA ports. Host adapter population is configurable and omitted."},
@@ -859,7 +912,13 @@
       ],
       "power": {"typical_w": 661, "max_w": null, "psu": "2x1500W redundant", "feed": "AC 100-127V or 200-240V"},
       "physical": {"ru": 1, "form_factor": "1U-rackmount control enclosure", "width_mm": 482, "depth_mm": 876, "height_mm": 42.7, "weight_g": 18600, "nvme_edsff_slots": 12, "node_canisters": 2, "psu_slots": 2},
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "03GH925", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "default_module": "03GH925", "accepts": ["psu"]}
+      ],
       "field_provenance": {
+        "psu_slots": {"status": "V", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.2?topic=5600-system-overview", "note": "System overview: two node canisters and two supplies; position and hot-swap are not stated on that page."},
+        "psu_default": {"status": "V", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.3?topic=hardware-control-enclosure-environmental-requirements", "note": "The enclosure ships with the 1500 W auto-ranging PSU 03GH925."},
         "dimensions": {"status": "V", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.3?topic=hardware-control-enclosure-environmental-requirements", "note": "42.7 x 482 x 876 mm (H x W x D), 18.6 kg fully configured."},
         "drive_slots": {"status": "V", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.2?topic=5600-system-overview", "note": "Twelve front NVMe EDSFF slots, two node canisters and two supplies."},
         "port_inventory": {"status": "UNVERIFIED", "source": "https://www.ibm.com/products/flashsystem-5600", "note": "10/25GbE is standard and the enclosure supports up to 16 I/O ports; the four-port 25GbE pack configuration is representative, not a fixed base population."},

@@ -111,6 +111,14 @@ def _check_slots(dev: dict, bad) -> None:
             bad(f"slot '{sid}': must_be_filled must be bool")
 
 
+PSU_INPUTS = {"ac", "dc", "hvdc", "ac-hvdc"}
+
+
+def _unverified_power(module: dict) -> bool:
+    entry = (module.get("field_provenance") or {}).get("power")
+    return isinstance(entry, dict) and entry.get("status") == "UNVERIFIED"
+
+
 def _check_hosts(module: dict, bad) -> None:
     for key in ("compatible_hosts", "incompatible_hosts"):
         refs = module.get(key)
@@ -159,7 +167,9 @@ def check_module(pack_id: str, fname: str, module: object, findings: list[str]) 
             for key in ("typical_w", "max_w", "rated_w"):
                 if power.get(key) is not None and not _positive(power[key]):
                     bad(f"power.{key} must be > 0 or null")
-            if category == "psu" and not _positive(power.get("rated_w")):
+            if category == "psu" and not _positive(power.get("rated_w")) and not (
+                    "rated_w" in power and _unverified_power(module)):
+                # a rating the vendor does not publish is an explicit null with UNVERIFIED power provenance, never a guess
                 bad("psu needs power.rated_w")
             if power.get("efficiency") is not None and not (isinstance(power["efficiency"], (int, float))
                                                             and 0 < power["efficiency"] <= 1):
@@ -168,6 +178,8 @@ def check_module(pack_id: str, fname: str, module: object, findings: list[str]) 
         bad("psu needs power.rated_w")
     if module.get("airflow") is not None and module["airflow"] not in ("front-to-back", "back-to-front", "side"):
         bad("airflow must be front-to-back | back-to-front | side")
+    if module.get("input") is not None and module["input"] not in PSU_INPUTS:
+        bad(f"input must be one of {sorted(PSU_INPUTS)}")
     _check_hosts(module, bad)
     provenance = module.get("field_provenance")
     if not isinstance(provenance, dict) or not provenance:

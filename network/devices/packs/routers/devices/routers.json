@@ -72,7 +72,13 @@
         {"id": "lc2", "slot_type": "line-card", "position": "front", "form_factor": "ASR9K-LC", "name_prefix": "0/2", "accepts": ["linecard"]},
         {"id": "lc3", "slot_type": "line-card", "position": "front", "form_factor": "ASR9K-LC", "name_prefix": "0/3", "accepts": ["linecard"]},
         {"id": "rsp0", "slot_type": "rsp", "position": "front", "form_factor": "ASR9K-RSP", "name_prefix": "0/RSP0", "accepts": ["rsp"], "default_module": "A9K-RSP5-SE"},
-        {"id": "rsp1", "slot_type": "rsp", "position": "front", "form_factor": "ASR9K-RSP", "name_prefix": "0/RSP1", "accepts": ["rsp"], "default_module": "A9K-RSP5-SE"}
+        {"id": "rsp1", "slot_type": "rsp", "position": "front", "form_factor": "ASR9K-RSP", "name_prefix": "0/RSP1", "accepts": ["rsp"], "default_module": "A9K-RSP5-SE"},
+        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]},
+        {"id": "psu3", "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]},
+        {"id": "psu4", "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]},
+        {"id": "fan1", "slot_type": "fan", "position": "rear", "group": "cooling", "accepts": ["fan"]},
+        {"id": "fan2", "slot_type": "fan", "position": "rear", "group": "cooling", "accepts": ["fan"]}
       ],
       "field_provenance": {
         "slots": {
@@ -109,6 +115,21 @@
           "status": "V",
           "source": "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/data_sheet_c78-501767.html",
           "note": "One power tray with up to 4 hot-swap modules (V2 bundles ASR-9006-AC-V2 / ASR-9006-DC-V2: 3 kW AC or 2.1 kW DC; the V1 bundles up to 3 modules are end of sale); AC 200-240 V, DC -40 to -72 V."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/iosxr/asr9000/hardware-install/overview-reference/b-asr9k-overview-reference-guide/b-asr9k-overview-reference-guide_chapter_01.html",
+          "note": "One power tray (PEM V2) holds up to four power modules; the overview guide is inconsistent for AC ('each tray only holds three') so four bays are modelled and the AC count is UNVERIFIED. The ASR 9006 does not take V3 modules."
+        },
+        "psu_default": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/data_sheet_c78-501767.html",
+          "note": "The data sheet does not state how many power modules ship with the ASR-9006-AC-V2 / ASR-9006-DC-V2 bundles, so no default module is set. Module ratings are per module (3 kW AC, 2.1 kW DC)."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/data_sheet_c78-501767.html",
+          "note": "Two fan trays (ASR-9006-FAN or ASR-9006-FAN-V2), six fans each; no default is set because the bundle's tray version is not stated."
         }
       },
       "datasheet_note": "ASR 9000 family P/PE core; figure mewakili kelas, verifikasi line-card. Chassis is current; power bundles are the V2 PIDs ASR-9006-AC-V2 / ASR-9006-DC-V2 (the V1 bundles are end of sale)."
@@ -171,8 +192,8 @@
         "form_factor": "1U-fixed"
       },
       "slots": [
-        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "JPSU-650W-AC-AO", "accepts": ["psu", "blank"]},
-        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "JPSU-650W-AC-AO", "accepts": ["psu", "blank"]},
+        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "JPSU-650W-AC-AO", "blank_part": "JNP-PWR-BLNK-1", "accepts": ["psu", "blank"]},
+        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "JPSU-650W-AC-AO", "blank_part": "JNP-PWR-BLNK-1", "accepts": ["psu", "blank"]},
         {"id": "fan1", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "JNP-FAN-1RU", "accepts": ["fan"]},
         {"id": "fan2", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "JNP-FAN-1RU", "accepts": ["fan"]},
         {"id": "fan3", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "JNP-FAN-1RU", "accepts": ["fan"]}
@@ -207,6 +228,21 @@
           "status": "V",
           "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf",
           "note": "2 x 650 W hot-swap, 1+1 redundancy, AC (100-240 V) or DC (-40 to -72 V)."
+        },
+        "psu_default": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf",
+          "note": "Ships with two JPSU-650W-AC-AO (AC build; the guide also lists the DC AFO model). JNP-PWR-BLNK-1 fills a bay when a single PSU is used."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf",
+          "note": "Two hot-swap PSU bays (1+1); one PSU carries the full load and a single-PSU system uses the JNP-PWR-BLNK-1 blank in the empty bay."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf",
+          "note": "Three fan modules (JNP-FAN-1RU), front-to-back airflow; all must be active in a full configuration."
         }
       },
       "datasheet_note": "MX204: 4x100G + 8x10G, full Internet table mampu; PE/peering ringkas."
@@ -266,6 +302,13 @@
         "psu": "dual",
         "feed": "AC"
       },
+      "power_supply": {
+        "kind": "internal-unspecified",
+        "count": 2,
+        "input": "ac",
+        "redundant": true,
+        "note": "Two AC inputs (100-240 V), 'dual redundant power supply'; MikroTik does not say whether the supplies are internal or removable and prints no part number."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "1U-rackmount"
@@ -295,6 +338,11 @@
           "status": "V",
           "source": "https://mikrotik.com/product/ccr2004_1g_12s_2xs",
           "note": "2 AC inputs 100-240 V, dual redundant supply per product text."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/ccr2004_1g_12s_2xs",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "CCR2004: ISP budget edge; full table butuh RAM cukup (RouterOSv7)."
@@ -386,8 +434,8 @@
         ]
       },
       "slots": [
-        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]},
-        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]}
+        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "UP1302C-12", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "UP1302C-12", "accepts": ["psu"]}
       ],
       "field_provenance": {
         "slots": {
@@ -454,6 +502,16 @@
           "status": "UNVERIFIED",
           "source": "https://mikrotik.com/product/ccr2116_12g_4splus",
           "note": "The shipped GLB uses a neutral warm-white chassis with no logo, copied color value, photo, texture or CAD."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/ccr2116_12g_4splus",
+          "note": "'Number of PSU slots: 2' and 'dual redundant power supply'. The supplies are internal open-frame units (not hot-swappable); rear placement is kept from the earlier slot data."
+        },
+        "psu_default": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/up1302c_12",
+          "note": "Both slots hold the UP1302C-12 spare-part model (inferred from the spare-part page); the earlier 'no PSU module' gap is closed with the wattage derived from 12 V x 10.8 A."
         }
       },
       "datasheet_note": "CCR2116-12G-4S+: 12 switched GbE data ports plus 1 CPU-connected GbE management port, 4 SFP+, RJ45 console, USB 3 and one internal M.2 slot; dual AC PSU slots (MikroTik product page, brochure and manual, V inventory; axis and panel mapping are visual observations, not V)."
@@ -503,6 +561,14 @@
         "idle_max_w": 5,
         "psu": "external adapter 24V 0.38A (9W)",
         "feed": "DC 8-30V or passive PoE-in on ether1"
+      },
+      "power_supply": {
+        "kind": "external-adapter",
+        "count": 1,
+        "input": "dc",
+        "rated_w": 9,
+        "redundant": false,
+        "note": "External 24 V 0.38 A adapter (9 W); DC input 8-30 V or passive PoE-in on ether1."
       },
       "physical": {
         "ru": 1,
@@ -581,6 +647,11 @@
           "status": "UNVERIFIED",
           "source": "https://mikrotik.com/product/RB750Gr3",
           "note": "The shipped GLB uses a neutral light case with no logo, copied color value, photo, texture or CAD."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/RB750Gr3",
+          "note": "Status and source reused from this device's `power` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "hEX RB750Gr3: five GbE ports, USB 2.0 Type-A, microSD, DC jack plus passive PoE-in and passive cooling (MikroTik product page, brochure and manual, V inventory; axis and panel mapping are visual observations, not V)."
@@ -609,6 +680,13 @@
         { "pattern": "ether8", "count": 1, "type": "eth", "speed_mbps": 1000 }
       ],
       "power": { "max_w": 25, "feed": "DC/PoE" },
+      "power_supply": {
+        "kind": "dc-input",
+        "count": 1,
+        "input": "dc",
+        "redundant": false,
+        "note": "DC jack or 2-pin terminal 24-57 V, or PoE-in 802.3af/at; one active supply, no redundant PSU."
+      },
       "physical": { "ru": 1, "form_factor": "K-79 1U adapter; device body 220x125x22mm" },
       "field_provenance": {
         "ru": {
@@ -630,6 +708,11 @@
           "status": "V",
           "source": "https://mikrotik.com/product/rb5009ug_s_in",
           "note": "DC jack or 2-pin terminal 24-57 V, or PoE-in 802.3af/at 24-57 V; one active supply, no redundant PSU."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/rb5009ug_s_in",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "RB5009 body 220x125x22mm, 7x1G + 1x2.5G + 1xSFP+ and USB-A: https://mikrotik.com/product/rb5009ug_s_in (V). K-79 supports up to four units in 1U: https://mikrotik.com/product/rb5009_mount and https://cdn.mikrotik.com/web-assets/product_files/K79_230513.pdf (V). Bracket thickness, holes and port pitch are proportional visual art, not measured dimensions."
@@ -684,6 +767,14 @@
         "psu": "internal AC; optional external secondary AC-DC/DC-DC",
         "feed": "AC/DC"
       },
+      "power_supply": {
+        "kind": "fixed-internal",
+        "count": 1,
+        "input": "ac",
+        "rated_w": 140,
+        "redundant": false,
+        "note": "140 W internal AC supply by default; an optional 150 W external AC-DC or DC-DC secondary supply connects for PoE/redundancy. The internal supply is not a bay."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "1U-modular"
@@ -722,6 +813,11 @@
           "status": "V",
           "source": "https://www.cisco.com/c/dam/en/us/products/collateral/routers/secure-routers/8200-series-secure-routers-ds.pdf",
           "note": "140 W internal AC default; optional 150 W external AC-DC or DC-DC secondary supply."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/dam/en/us/products/collateral/routers/secure-routers/8200-series-secure-routers-ds.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "Latest verified migration chain: ISR4331 -> C8200-1N-4T -> C8235-E-G2. Cisco announced C8200-1N-4T EoS on 2026-07-27, so NetGeo tracks the named current migration product."
@@ -830,6 +926,10 @@
         "ru": 2,
         "form_factor": "2U-modular"
       },
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "CR5B2PWRAC01", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "default_module": "CR5B2PWRAC01", "accepts": ["psu"]}
+      ],
       "field_provenance": {
         "ru": {
           "status": "V",
@@ -855,6 +955,16 @@
           "status": "UNVERIFIED",
           "source": "https://e.huawei.com/gr/products/routers/ne40e",
           "note": "pack value redundant is not confirmed: the source lists AC and DC power variants (pack feed AC/DC) but PSU redundancy is not published by vendor."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://info.support.huawei.com/info-finder/vue/search-center/en/enterprise/Routers/CR5B0BKP039102351TQD001-pid-22854129/hardwarecenter",
+          "note": "Two power boxes: the NE40E-M2K-B datasheet copy lists 'Redundant power supply 1+1, AC/DC/HVDC' and a basic configuration with '2*AC Power/Fan Box' (that copy is V(2nd)); the 700 W FRU codes come from the Huawei hardware center. Position and hot-swap are not stated. Taken from the M2 research (modules-compat-m2-2026-10-13), which read the Huawei hardware center; the page is a JavaScript app and was not re-read here."
+        },
+        "psu_default": {
+          "status": "V",
+          "source": "https://info.support.huawei.com/info-finder/vue/search-center/en/enterprise/Routers/CR5B0BKP039102351TQD001-pid-22854129/hardwarecenter",
+          "note": "The AC basic configuration includes two AC power boxes (CR5PM2KBAS97); the DC basic configuration includes two DC boxes."
         }
       },
       "datasheet_note": "NE40E metro edge/BNG; emulasi VRP tidak umum tersedia (sim-only)."
@@ -917,11 +1027,26 @@
         "psu": "single",
         "feed": "AC-adapter"
       },
+      "power_supply": {
+        "kind": "external-adapter",
+        "count": 1,
+        "input": "dc",
+        "redundant": false,
+        "note": "Pack class estimate ('single', AC adapter); no vendor source."
+      },
       "physical": {
         "ru": 0,
         "form_factor": "desktop"
       },
-      "datasheet_note": "CPE generik untuk sisi pelanggan FTTH/SMB; profil ringan."
+      "datasheet_note": "CPE generik untuk sisi pelanggan FTTH/SMB; profil ringan.",
+      "field_provenance": {
+        "power_supply": {
+          "status": "UNVERIFIED",
+          "source": "pack power.psu text",
+          "note": "No dedicated provenance entry exists for the supply; the pack's power.psu text is the only record."
+        }
+      
+      }
     },
     {
       "id": "draytek-vigor-3912",
@@ -984,6 +1109,12 @@
         "psu": "internal AC (redundancy unpublished; HA via unit kedua)",
         "feed": "AC 100-240V 50/60Hz"
       },
+      "power_supply": {
+        "kind": "fixed-internal",
+        "count": 1,
+        "input": "ac",
+        "note": "Internal AC supply 100-240 V at 0.5-0.7 A; construction and redundancy are not published (HA is via a second unit)."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "1U rackmount, 443x285x45mm"
@@ -1013,6 +1144,11 @@
           "status": "UNVERIFIED",
           "source": "https://www.draytek.com/products/vigor3912/",
           "note": "V: AC 100-240 V input at 0.5-0.7 A. PSU construction and redundancy are not published, so the pack models only the single visible AC inlet."
+        },
+        "power_supply": {
+          "status": "UNVERIFIED",
+          "source": "https://www.draytek.com/products/vigor3912/",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "V — DrayTek Vigor3912 product page and panel diagram. Current 10G enterprise gateway and direct successor refresh for the EoS Vigor3910; DrayOS is closed firmware, not white-box."
@@ -1073,6 +1209,13 @@
         "psu": "2x fixed AC (redundant, non hot-swap FRU)",
         "feed": "AC 100-240VAC 50/60Hz"
       },
+      "power_supply": {
+        "kind": "fixed-internal",
+        "count": 2,
+        "input": "ac",
+        "redundant": true,
+        "note": "Two fixed AC supplies, redundant, not hot-swap FRUs; AC 100-240 V 50/60 Hz."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "1U rackmount, 440x220x44mm, 2 fan"
@@ -1102,6 +1245,11 @@
           "status": "V",
           "source": "https://static.tp-link.com/upload/product-overview/2025/202511/20251117/ER8411(UN)1.20_Datasheet.pdf",
           "note": "Research pack-JSON section: 2 x fixed AC (redundant, not hot-swap FRU); AC 100-240V 50/60Hz."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://static.tp-link.com/upload/product-overview/2025/202511/20251117/ER8411(UN)1.20_Datasheet.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "V — TP-Link Omada ER8411 Datasheet v1.20 resmi + Installation Guide resmi. RIP/OSPF hanya di Standalone Mode; tidak ada BGP/IS-IS/MPLS/SR/VXLAN. Firmware Omada tertutup, bukan white-box."
@@ -1160,6 +1308,14 @@
         "ru": 2,
         "form_factor": "2U rackmount, 436x609.6x87.7mm, berat 15,19kg tanpa FRU"
       },
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"]},
+        {"id": "fan1", "slot_type": "fan", "group": "cooling", "accepts": ["fan"]},
+        {"id": "fan2", "slot_type": "fan", "group": "cooling", "accepts": ["fan"]},
+        {"id": "fan3", "slot_type": "fan", "group": "cooling", "accepts": ["fan"]},
+        {"id": "fan4", "slot_type": "fan", "group": "cooling", "accepts": ["fan"]}
+      ],
       "field_provenance": {
         "ru": {
           "status": "V",
@@ -1185,6 +1341,21 @@
           "status": "V",
           "source": "https://www.ufispace.com/files/1g/UfiSpace-S9600-72XC-Hardware-Installation-Guide.pdf",
           "note": "Research: 1+1 hot-swap redundant, capacity 1300 W, AC 100-240V or DC -48V (separate PSU models)."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://www.ufispace.com/files/1g/UfiSpace-S9600-72XC-Hardware-Installation-Guide.pdf",
+          "note": "PSU: 1+1 redundant, hot-swappable, field-replaceable unit (AC 100-240 V or DC -40 to -75 V versions); fans: 3+1 redundant, hot-swappable FRUs, front-to-back airflow. Position is not stated in the text read."
+        },
+        "psu_default": {
+          "status": "UNVERIFIED",
+          "source": "https://www.ufispace.com/files/1g/UfiSpace-S9600-72XC-Hardware-Installation-Guide.pdf",
+          "note": "'The PSU comes pre-installed' but the guide prints no PSU part number or wattage (the 1300 W figure is the facility circuit reserve, not a PSU rating); no module is catalogued."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://www.ufispace.com/files/1g/UfiSpace-S9600-72XC-Hardware-Installation-Guide.pdf",
+          "note": "Fan modules: 3+1 redundant (four) hot-swappable FRUs, pre-installed; the module part number is not printed."
         }
       },
       "datasheet_note": "V — UfiSpace S9600-72XC Datasheet resmi + Hardware Installation Guide resmi (rev R1.8, tabel dimensi melabeli chassis \"S9701-82DC\" — nama part internal ODM identik). Mendukung full SRv6; BGP/OSPF/IS-IS/VXLAN bergantung NOS pihak ketiga yang di-load via ONIE (white-box, tidak ada NOS bundel tetap)."
@@ -1237,6 +1408,16 @@
         "ru": 1,
         "form_factor": "1U rackmount, 450x640x43.1mm, berat unpackaged 10,55kg (13,62kg dgn 2 PSU AC)"
       },
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "XN-ACPWR-1600W-F", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "default_module": "XN-ACPWR-1600W-F", "accepts": ["psu"]},
+        {"id": "fan1", "slot_type": "fan", "group": "cooling", "default_module": "XN-FAN-003-F", "accepts": ["fan"]},
+        {"id": "fan2", "slot_type": "fan", "group": "cooling", "default_module": "XN-FAN-003-F", "accepts": ["fan"]},
+        {"id": "fan3", "slot_type": "fan", "group": "cooling", "default_module": "XN-FAN-003-F", "accepts": ["fan"]},
+        {"id": "fan4", "slot_type": "fan", "group": "cooling", "default_module": "XN-FAN-003-F", "accepts": ["fan"]},
+        {"id": "fan5", "slot_type": "fan", "group": "cooling", "default_module": "XN-FAN-003-F", "accepts": ["fan"]},
+        {"id": "fan6", "slot_type": "fan", "group": "cooling", "default_module": "XN-FAN-003-F", "accepts": ["fan"]}
+      ],
       "field_provenance": {
         "ru": {
           "status": "V",
@@ -1262,6 +1443,21 @@
           "status": "V",
           "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/downloads/slx9740-installguide.pdf",
           "note": "Research: 1600 W AC/DC PSU capacity per unit, up to 2 PSU on the base 40C."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-E1E1AFAF-728B-4F4E-A53D-4A20DFCC0BCC.shtml",
+          "note": "The 9740-40C base unit has two PSU slots (the 9740-80C has four). Hot-swap and position are not stated on the page."
+        },
+        "psu_default": {
+          "status": "V",
+          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-E1E1AFAF-728B-4F4E-A53D-4A20DFCC0BCC.shtml",
+          "note": "SLX9740-40C-AC-F ships two AC power supplies and six fan modules; the bare SLX9740-40C ships none."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-E1E1AFAF-728B-4F4E-A53D-4A20DFCC0BCC.shtml",
+          "note": "Six fan slots on the 40C; the AC-F variant ships with all six populated."
         }
       },
       "datasheet_note": "V — Extreme SLX 9740 Data Sheet resmi + Hardware Installation Guide resmi (9036696-01). BGP/OSPF/IS-IS + EVPN-VXLAN + MPLS/VPLS didukung eksplisit sebagai fitur tetap (bukan tergantung NOS pihak ketiga). 40C (1U) dipilih atas 80C (2U) sebagai konfigurasi acuan."
@@ -1329,6 +1525,14 @@
         "psu": "internal AC/DC 50W, non-redundant (redundansi via aksesori eksternal USP-RPS)",
         "feed": "AC 100-240V 50/60Hz + opsi DC input dari USP-RPS"
       },
+      "power_supply": {
+        "kind": "fixed-internal",
+        "count": 1,
+        "input": "ac",
+        "rated_w": 50,
+        "redundant": false,
+        "note": "Internal AC/DC 50 W, non-redundant; redundancy is via the external USP-RPS accessory (DC input)."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "1U rackmount, 442.4x43.7x285.6mm, berat 3,9kg"
@@ -1358,6 +1562,11 @@
           "status": "V",
           "source": "https://dl.ubnt.com/ds/udm-pro.pdf",
           "note": "Internal AC/DC 50 W, non-redundant; redundancy via the external USP-RPS accessory."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://dl.ubnt.com/ds/udm-pro.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "V — Ubiquiti Datasheet UDM-Pro resmi (dl.ubnt.com). IDS/IPS throughput 3,5 Gbps (diukur iPerf3). Detail protokol routing dinamis (BGP/OSPF) TIDAK dicantumkan di datasheet ini. NOS: UniFi OS, firmware tertutup, bukan white-box."
@@ -1380,6 +1589,13 @@
         {"pattern": "radio-sfpplus-{n}", "count": 4, "type": "sfp+", "speed_mbps": 10000, "role": "radio"}
       ],
       "power": {"typical_w": null, "max_w": null, "psu": "dual-feed DC", "feed": "DC"},
+      "power_supply": {
+        "kind": "fixed-internal",
+        "count": 2,
+        "input": "dc",
+        "redundant": true,
+        "note": "Dual power feed, DC; the feed is a chassis input, not a PSU module."
+      },
       "physical": {"ru": 1, "form_factor": "1U rackmount", "width_mm": 440, "depth_mm": 250},
       "field_provenance": {
         "ru": {"status": "V", "source": "https://www.ceragon.com/products/ip-50gp", "note": "Compact 1RU indoor unit."},
@@ -1387,7 +1603,12 @@
         "port_inventory": {"status": "V", "source": "https://www.ceragon.com/products/ip-50gp", "note": "2 x 1/10/25 GbE SFP28, 6 x 1/10 GbE SFP+ and 4 radio ports. Radio connectors are represented as SFP+ because the pack has no BBU port type."},
         "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.ceragon.com/products/ip-50gp", "note": "Typical draw is not published; pack leaves it null."},
         "power_max_w": {"status": "UNVERIFIED", "source": "https://www.ceragon.com/products/ip-50gp", "note": "Maximum draw is not published; pack leaves it null."},
-        "psu": {"status": "V", "source": "https://www.ceragon.com/products/ip-50gp", "note": "Dual power feed."}
+        "psu": {"status": "V", "source": "https://www.ceragon.com/products/ip-50gp", "note": "Dual power feed."},
+        "power_supply": {
+          "status": "V",
+          "source": "https://www.ceragon.com/products/ip-50gp",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        }
       },
       "datasheet_note": "Current 1RU split-mount aggregation unit: up to 198 Gbps networking and 40 Gbps Layer-1 aggregation."
     },
@@ -1409,6 +1630,10 @@
         {"pattern": "combo-{n}", "count": 4, "type": "sfp", "speed_mbps": 1000, "role": "access", "note": "Each position is one 1GE combo SFP/RJ45 interface, represented once as SFP rather than double-counted."}
       ],
       "power": {"typical_w": null, "max_w": null, "psu": "feed arrangement not published in cited primary sources", "feed": null},
+      "power_supply": {
+        "kind": "fixed-internal",
+        "note": "Power-feed count and rating are not published in the cited sources; the M2 research reads dual redundant feeds as internal (no FRU part)."
+      },
       "physical": {"ru": 1, "form_factor": "1U 19-inch hardened rackmount", "width_mm": 444, "depth_mm": 250, "height_mm": 44, "weight_g": 4100, "redundant_fans": true},
       "field_provenance": {
         "dimensions": {"status": "V", "source": "https://www.ericsson.com/en/portfolio/networks/ericsson-radio-system/mobile-transport/router/router-6671", "note": "44 x 444 x 250 mm (H x W x D), 4.1 kg, 1RU 19-inch rackmount."},
@@ -1420,7 +1645,12 @@
         "rear_layout": {"status": "UNVERIFIED", "source": "https://www.ericsson.com/en/portfolio/networks/ericsson-radio-system/mobile-transport/router/router-6671", "note": "Rear I/O is not mapped; the GLB draws only a generic fan zone."},
         "leds": {"status": "UNVERIFIED", "source": "https://www.ericsson.com/4959a8/assets/global/eridoc/1747456/1-28701-FGC1014277UEN.pdf", "note": "A complete LED legend is not published; the curated faceplate uses generic status indicators."},
         "panel_offsets": {"status": "UNVERIFIED", "source": "https://www.ericsson.com/4959a8/assets/global/eridoc/1747456/1-28701-FGC1014277UEN.pdf", "note": "Published front zoning is followed; exact cutout dimensions, pitch, colours and rack ears are proportional cues."},
-        "interface_names": {"status": "UNVERIFIED", "source": "https://www.ericsson.com/en/mobile-transport/latest-5g-transport", "note": "Pack patterns are conventions; the product page does not publish CLI names."}
+        "interface_names": {"status": "UNVERIFIED", "source": "https://www.ericsson.com/en/mobile-transport/latest-5g-transport", "note": "Pack patterns are conventions; the product page does not publish CLI names."},
+        "power_supply": {
+          "status": "UNVERIFIED",
+          "source": "https://www.ericsson.com/4959a8/assets/global/eridoc/1747456/1-28701-FGC1014277UEN.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        }
       },
       "datasheet_note": "Router 6671 is a current hardened 1RU cell-site router; wattage and PSU topology intentionally remain null/UNVERIFIED."
     }
