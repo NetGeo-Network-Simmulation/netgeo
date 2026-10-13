@@ -7,6 +7,7 @@
   ],
   "device_count": 18,
   "assets": {
+    "chassis-huawei-ne40e-m2k": {"body": "/3d/brands/huawei/ne40e-m2k.glb", "trademark_pending": true},
     "chassis-cisco-c8235-e-g2": {
       "body": "/3d/brands/cisco/c8235-e-g2.glb",
       "trademark_pending": true

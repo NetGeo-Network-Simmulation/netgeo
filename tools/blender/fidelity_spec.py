@@ -102,6 +102,13 @@ SKINS = {
         'ink': (241, 243, 244), 'ink_dim': (174, 180, 184), 'accent': (92, 166, 46),
         'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'juniper', 'logo_aspect': 4.4,
     },
+    'huawei': {
+        'shell': (188, 190, 188), 'shell_rough': .48, 'shell_metal': .38,
+        'face': (218, 219, 216), 'face_rough': .44, 'face_metal': .30,
+        'rear': (132, 135, 136), 'top': (202, 204, 201), 'brushed': .012,
+        'ink': (44, 47, 48), 'ink_dim': (105, 108, 109), 'accent': (198, 18, 38),
+        'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'huawei', 'logo_aspect': 4.0,
+    },
     'ruckus': {
         'shell': (26, 27, 30), 'shell_rough': .62, 'shell_metal': .30,
         'face': (36, 38, 42), 'face_rough': .38, 'face_metal': .34,
@@ -436,6 +443,52 @@ def ltap():
     return _ap('ltap-lte7', 'mikrotik', 170, 40, 162, 'LtAP LTE7', [(-62, -8)], brand, extras, chamfer=5.0)
 
 
+def _modular_shelf(prefix, skin, W, H, L, model, slots, service_start=1, rear_frus=None):
+    gap, margin = 3.0, 18.0
+    slot_w = (W - 2 * margin - gap * (slots - 1)) / slots
+    bays = [('card', -W / 2 + margin + slot_w / 2 + i * (slot_w + gap), -4,
+             slot_w, H - 34, f'{service_start + i}') for i in range(slots)]
+    sku = _rack(prefix, skin, W, H, L, model, [], logo_x=-W / 2 + 18,
+                brand={'logo': (-W / 2 + 16, H / 2 - 11, 6),
+                       'title': (-W / 2 + 42, H / 2 - 11, 3.0, 'l'), 'line': None}, bays=bays)
+    sku['rear_frus'] = rear_frus or {}
+    return sku
+
+
+def huawei_bbu5900():
+    return _modular_shelf('huawei-bbu5900', 'huawei', 442, 86, 310, 'BBU5900', 8)
+
+
+def huawei_ma5800_x7():
+    return _modular_shelf('huawei-ma5800-x7', 'huawei', 442, 263.9, 268.7, 'MA5800-X7', 9,
+                          rear_frus={'psu': [-80, 80]})
+
+
+def huawei_ma5800_x2():
+    return _modular_shelf('huawei-ma5800-x2', 'huawei', 442, 88.1, 268.7, 'MA5800-X2', 4, service_start=0)
+
+
+def huawei_ne40e():
+    sku = _modular_shelf('huawei-ne40e-m2k', 'huawei', 442, 88.1, 220, 'NE40E-M2K', 2,
+                         rear_frus={'psu': [-80, 80]})
+    sku['ports'] = {'qsfp': _grid(4, -170, pitch=20, rows=2), 'sfp': _grid(24, -75, pitch=13.2)}
+    return sku
+
+
+def huawei_s5735():
+    extras = [('console', 170, -8, 'CON', -15), ('led-green', 190, 8, 'SYS', 3),
+              ('led-off', 200, 8, 'MST', 3)]
+    return _rack('huawei-s5735', 'huawei', 442, 43.6, 220, 'CloudEngine S5735-L48T4S-A-V2', [
+        ('rj45', _grid(48, -195, 108), 1), ('sfp', _grid(4, 130, pitch=18), 49)], 0,
+        strip=True, extras=extras)
+
+
+def huawei_eg8145():
+    return _ap('huawei-eg8145x6', 'huawei', 195, 35, 125, 'OptiXstar EG8145X6-10',
+               _grid(4, -34, pitch=22, rows=1, z=0),
+               {'logo': (-82, 10, 5), 'title': (82, 10, 2.5, 'r'), 'line': None}, chamfer=5.0)
+
+
 def arista_7050sx3():
     return _rack('arista-7050sx3', 'arista', 440, 44, 468, '7050SX3-48YC8C', [
         ('sfp28', _grid(48, -185, 100), 1), ('qsfp', _grid(8, 128, 192), 49)], 0,
@@ -454,5 +507,8 @@ SKUS = {
     'ccr2004': ccr2004, 'ccr2116': ccr2116, 'crs326': crs326, 'rb5009': rb5009,
     'hex': hex_rb750, 'cap-ax': cap_ax, 'ltap': ltap,
     'icx7850': icx7850,
+    'huawei-bbu5900': huawei_bbu5900, 'huawei-ma5800-x7': huawei_ma5800_x7,
+    'huawei-ma5800-x2': huawei_ma5800_x2, 'huawei-ne40e': huawei_ne40e,
+    'huawei-s5735': huawei_s5735, 'huawei-eg8145': huawei_eg8145,
     'arista-7050sx3': arista_7050sx3, 'arista-7050cx3': arista_7050cx3,
 }

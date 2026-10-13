@@ -19,7 +19,8 @@
     "chassis-juniper-qfx5120-48y": {"body": "/3d/brands/juniper/qfx5120-48y.glb", "trademark_pending": true},
     "chassis-mikrotik-crs326-24s-2q": {"body": "/3d/brands/mikrotik/crs326-24s-2q.glb", "trademark_pending": true},
     "chassis-huawei-s5735-l48t4s-a-v2": {
-      "body": "/3d/brands/huawei/s5735-l48t4s-a-v2.glb"
+      "body": "/3d/brands/huawei/s5735-l48t4s-a-v2.glb",
+      "trademark_pending": true
     },
     "chassis-tplink-omada-sg3428x": {
       "body": "/3d/brands/tp-link/omada-sg3428x.glb"

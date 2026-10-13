@@ -219,7 +219,7 @@ def _build_rollout(key, out):
         front, rear = _ap_shell(m, sku, f0, r0)
     else:
         front, rear = _chassis(m, sku, f0, r0)
-        if sku['W'] > 300:
+        if sku.get('ears', sku['W'] > 300):
             _ears(m, sku, f0, spec.SKINS[sku['skin']]['ear'])
     for kind, points in sku.get('ports', {}).items():
         for x, z in points:
@@ -303,6 +303,12 @@ BUILDERS = {
     'cap-ax': (_rollout('cap-ax'), os.path.join('brands', 'mikrotik', 'cap-ax.glb')),
     'ltap': (_rollout('ltap'), os.path.join('brands', 'mikrotik', 'ltap-lte7-kit.glb')),
     'icx7850': (build_icx7850, os.path.join('brands', 'ruckus', 'icx7850-32q.glb')),
+    'huawei-bbu5900': (_rollout('huawei-bbu5900'), os.path.join('brands', 'huawei', 'bbu5900.glb')),
+    'huawei-ma5800-x7': (_rollout('huawei-ma5800-x7'), os.path.join('brands', 'huawei', 'ma5800-x7.glb')),
+    'huawei-ma5800-x2': (_rollout('huawei-ma5800-x2'), os.path.join('brands', 'huawei', 'ma5800-x2.glb')),
+    'huawei-ne40e': (_rollout('huawei-ne40e'), os.path.join('brands', 'huawei', 'ne40e-m2k.glb')),
+    'huawei-s5735': (_rollout('huawei-s5735'), os.path.join('brands', 'huawei', 's5735-l48t4s-a-v2.glb')),
+    'huawei-eg8145': (_rollout('huawei-eg8145'), os.path.join('brands', 'huawei', 'eg8145x6-10.glb')),
     'arista-7050sx3': (_rollout('arista-7050sx3'), os.path.join('brands', 'arista', '7050sx3-48yc8c.glb')),
     'arista-7050cx3': (_rollout('arista-7050cx3'), os.path.join('brands', 'arista', '7050cx3-32c.glb')),
 }
@@ -347,6 +353,10 @@ MODULE_BUILDERS = {
     'pwr-511-dc-blue': ('psu', 68, 34, 180, False),
     'fan-7011m-f': ('fan', 40, 34, 14.5, False),
     'fan-7011m-r': ('fan', 40, 34, 14.5, False),
+    'h901pila': ('psu', 68, 60, 180, False),
+    'h902pila': ('psu', 68, 60, 180, False),
+    'cr5b2pwrac01': ('psu', 68, 60, 180, True),
+    'cr5b2pwrdc01': ('psu', 68, 60, 180, False),
 }
 
 

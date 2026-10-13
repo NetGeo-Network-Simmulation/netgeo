@@ -25,6 +25,10 @@ export const MODULE_ASSET_URLS: Readonly<Record<string, string>> = {
   'PWR-511-DC-BLUE': '/3d/modules/pwr-511-dc-blue.glb',
   'FAN-7011M-F': '/3d/modules/fan-7011m-f.glb',
   'FAN-7011M-R': '/3d/modules/fan-7011m-r.glb',
+  'H901PILA': '/3d/modules/h901pila.glb',
+  'H902PILA': '/3d/modules/h902pila.glb',
+  'CR5B2PWRAC01': '/3d/modules/cr5b2pwrac01.glb',
+  'CR5B2PWRDC01': '/3d/modules/cr5b2pwrdc01.glb',
 };
 
 const cache = new Map<string, THREE.Group>();
