@@ -8,6 +8,8 @@ never pulls them itself. SR Linux (``srl``) is the first such kind.
 """
 from __future__ import annotations
 
+import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -15,6 +17,20 @@ BIRD_SOCKET = "/run/bird.ctl"  # explicit in the entrypoint, so birdc never gues
 
 # Built locally from packaging/nos/frr-capture/Containerfile. Never pulled by NetGeo.
 FRR_CAPTURE_IMAGE = "localhost/netgeo/frr-capture:10.7.0"
+
+_SRL_PORT = re.compile(r"ethernet-(\d+)/(\d+)(?:/(\d+))?")
+
+
+def srl_port_name(name: str) -> str:
+    """Linux interface SR Linux maps to a CLI port: ``ethernet-1/3`` -> ``e1-3``, breakout
+    ``ethernet-1/3/2`` -> ``e1-3-2`` (containerlab kinds/srl page: ports are `e1-N`; the breakout form
+    is UNVERIFIED, nothing here can run a breakout port). Takes
+    the native name (``app.services.ifnames``); anything else is not a data port."""
+    m = _SRL_PORT.fullmatch(name)
+    if not m:
+        raise ValueError(f"SR Linux data port must be named ethernet-<slot>/<port>, got {name!r}")
+    return "e" + "-".join(g for g in m.groups() if g)
+
 
 # Op-mode one-shot for VyOS: `run "$@"` keeps the user's words as arguments, never shell text.
 # UNVERIFIED on a live VyOS: script-template/`run` per docs.vyos.io/en/1.5/automation/command-scripting.html.
@@ -53,6 +69,7 @@ class KindSpec:
     command: tuple[str, ...] = ()  # container start command, when the image's own CMD is not enough
     env: dict[str, str] = field(default_factory=dict)
     user: str | None = None  # "uid:gid" the container runs as
+    port_name: Callable[[str], str] | None = None  # native port name -> in-container Linux interface name; None = podman's ethN
 
     @property
     def requires_ack(self) -> bool:
@@ -147,6 +164,7 @@ KINDS: dict[str, KindSpec] = {
             "net.ipv6.conf.default.autoconf": "0",
         },
         boot_timeout_s=300.0,
+        port_name=srl_port_name,
     ),
 }
 
