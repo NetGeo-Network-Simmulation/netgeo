@@ -23,7 +23,7 @@ import {
   type ModuleType,
   type RackPowerReport,
 } from '@/api/client';
-import type { NodeModel, Rack } from '@/api/types';
+import type { NodeModel, Rack, Topology } from '@/api/types';
 import { cn } from '@/lib/cn';
 
 type Target = { kind: 'slot'; id: string } | { kind: 'cage'; id: string };
@@ -115,14 +115,18 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
       queryClient.invalidateQueries({ queryKey: ['rack-power'] }),
     ]);
   };
+  const updateNode = (updated: NodeModel) => queryClient.setQueryData<Topology>(
+    ['topology', projectId],
+    (current) => current ? { ...current, nodes: current.nodes.map((item) => item.id === updated.id ? updated : item) } : current,
+  );
   const install = useMutation({
     mutationFn: (part: string) => modulesApi.install(node!.id, { part, ...targetParams(target!) }),
-    onSuccess: async () => { setMessage('Hardware terpasang. Port node dan rack budget diperbarui.'); await refresh(); },
+    onSuccess: async ({ node: updated }) => { updateNode(updated); setMessage('Hardware terpasang. Port node dan rack budget diperbarui.'); await refresh(); },
     onError: (error) => setMessage(apiMessage(error)),
   });
   const remove = useMutation({
     mutationFn: (removeTarget: Target) => modulesApi.remove(node!.id, targetParams(removeTarget)),
-    onSuccess: async () => { setMessage('Hardware dilepas.'); await refresh(); },
+    onSuccess: async ({ node: updated }) => { updateNode(updated); setMessage('Hardware dilepas.'); await refresh(); },
     onError: (error) => setMessage(apiMessage(error)),
   });
 

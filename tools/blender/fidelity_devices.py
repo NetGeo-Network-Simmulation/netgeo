@@ -9,6 +9,7 @@ re-drawings (trademark_pending).
 """
 import os
 
+import bpy
 import fidelity as fx
 import fidelity_spec as spec
 from mathutils import Vector
@@ -43,12 +44,18 @@ def _ears(m, sku, f0, sw):
         fx.rack_ear(m, side, f0, W, (482.6 - W) / 2, H, sw)
 
 
-def _finish(m, sku, front, rear, out, names=None):
+def _finish(m, sku, front, rear, out, names=None, anchors=()):
     fx.logo(front, sku)
     for p in (front, rear):
         p.build()
     mats = fx.make_materials(sku['prefix'], sku['skin'])
     objs = m.finish(mats, names)
+    for name, location in anchors:
+        anchor = bpy.data.objects.new(name, None)
+        anchor.empty_display_type = 'PLAIN_AXES'
+        anchor.location = Vector(location) * .001
+        bpy.context.scene.collection.objects.link(anchor)
+        objs.append(anchor)
     fx.export(objs, out)
     return objs
 
@@ -71,8 +78,9 @@ def build_c9300(out):
     fx.button(front, -216, -8, 2.3)
     fx.micro_usb(front, -207, -8, 7.4, 3.8)
     fx.usb_a(front, -194, -8, 10.5, 5.4, tongue='usb-white')
-    for x in (-183, -133, -83):
-        fx.fan_tray(rear, x, 0, 46, 34, 14.5)
+    fan_x = (-183, -133, -83)
+    for x in fan_x:
+        rear.hole(fx.rect_poly(x, 0, 46, 34))
     fx.rj45_console(rear, -50, 8.5)
     fx.rj45(rear, -37, 8.5)
     fx.usb_a(rear, -23, 8.5, 13, 7)
@@ -83,12 +91,12 @@ def build_c9300(out):
         fx.socket(rear, 41, z, 9, 6.4)
     for z in (6, -6):
         fx.screw(rear, -216, z, r=1.8)
-    m.part = 'rear-psu-2-blank'
-    fx.blank_plate(rear, 91, 0, 79, 34)
-    m.part = 'rear-psu-1-pwr-c1-715wac-p'
-    fx.psu_module(rear, 174.5, 0, 79, 34, 40.0)
-    m.part = None
-    return _finish(m, sku, front, rear, out, {'shell': 'c9300-48p-chassis'})
+    psu_x = (174.5, 91)
+    for x in psu_x:
+        rear.hole(fx.rect_poly(x, 0, 79, 34))
+    anchors = [(f'psu_bay_{i + 1}', (x, r0 + 40, 0)) for i, x in enumerate(psu_x)]
+    anchors += [(f'fan_bay_{i + 1}', (x, r0 + 14.5, 0)) for i, x in enumerate(fan_x)]
+    return _finish(m, sku, front, rear, out, {'shell': 'c9300-48p-chassis'}, anchors)
 
 
 def build_ccr2116(out):
@@ -156,3 +164,38 @@ BUILDERS = {
     'ccr2116': (build_ccr2116, os.path.join('brands', 'mikrotik', 'ccr2116-12g-4splus.glb')),
     'icx7850': (build_icx7850, os.path.join('brands', 'ruckus', 'icx7850-32q.glb')),
 }
+
+
+def _module(out, kind, width, height, depth, inlet=True):
+    """Standalone rear FRU, origin at its host bay's exterior face."""
+    sku = spec.c9300()
+    m = fx.Model('c9300', sku)
+    panel = fx.Panel(m, 0, 1, lambda x, y, z: spec.swatch_uv('psu-body'), width, height)
+    if kind == 'psu':
+        fx.psu_module(panel, 0, 0, width, height, depth, inlet=inlet)
+    elif kind == 'fan':
+        fx.fan_tray(panel, 0, 0, width, height, depth)
+    else:
+        fx.blank_plate(panel, 0, 0, width, height, min(depth, 5))
+    objs = m.finish(fx.make_materials('c9300', 'cisco'))
+    fx.export(objs, out)
+
+
+MODULE_BUILDERS = {
+    'pwr-c1-715wac-p': ('psu', 79, 34, 40, True),
+    'pwr-c1-715wac': ('psu', 79, 34, 40, True),
+    'pwr-c1-1100wac-p': ('psu', 79, 34, 40, True),
+    'pwr-c1-1100wac': ('psu', 79, 34, 40, True),
+    'pwr-c1-blank': ('blank', 79, 34, 5, False),
+    'fan-t2': ('fan', 46, 34, 14.5, False),
+    'jpsu-650w-ac-ao': ('psu', 74, 34, 180, True),
+    'jpsu-650w-dc-afo': ('psu', 74, 34, 180, False),
+    'jnp-pwr-blnk-1': ('blank', 74, 34, 5, False),
+    'jnp-fan-1ru': ('fan', 48, 34, 90, False),
+}
+
+
+def build_module_assets(out_dir, only=()):
+    for key, args in MODULE_BUILDERS.items():
+        if not only or key in only:
+            _module(os.path.join(out_dir, f'{key}.glb'), *args)

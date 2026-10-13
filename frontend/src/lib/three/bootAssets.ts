@@ -17,6 +17,7 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { devicePacksApi, http } from '@/api/client';
 
@@ -280,7 +281,7 @@ export function loadAssetFamilies(
     return response.arrayBuffer();
   },
 ): Promise<void> {
-  const loader = new GLTFLoader();
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   return Promise.all([...new Set(families)].map((fam) => {
     const url = URLS[fam];
     if (!url || cache[fam]) return Promise.resolve();
@@ -322,7 +323,7 @@ export function loadBrandAssets(
           ? [source.rackmountAccessory!]
           : [source.body, ...(needsAccessory && source.rackmountAccessory ? [source.rackmountAccessory] : [])];
         const gltfs = await Promise.all(urls.map(async (url) => (
-          new GLTFLoader().parseAsync(await fetchArrayBuffer(url), '')
+          new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await fetchArrayBuffer(url), '')
         )));
         if (VISUAL_CHASSIS.has(fam)) {
           if (appendAccessory) accessoryCache[fam] = gltfs[0]!.scene;
