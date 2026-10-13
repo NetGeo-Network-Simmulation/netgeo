@@ -49,15 +49,71 @@ export const MODULE_ASSET_URLS: Readonly<Record<string, string>> = {
   'C9300-NM-2Q': '/3d/modules/c9300-nm-2q.glb',
   'C9300-NM-2Y': '/3d/modules/c9300-nm-2y.glb',
   'C9300-NM-BLANK': '/3d/modules/c9300-nm-blank.glb',
+  'H901GPHF': '/3d/modules/h901gphf.glb',
+  'H901GPSF': '/3d/modules/h901gpsf.glb',
+  'H901XGHD': '/3d/modules/h901xghd.glb',
+  'H901XSED': '/3d/modules/h901xsed.glb',
+  'H901TWED': '/3d/modules/h901twed.glb',
+  'H901CGCD': '/3d/modules/h901cgcd.glb',
+  'H901XSHF': '/3d/modules/h901xshf.glb',
+  'H901XGSF': '/3d/modules/h901xgsf.glb',
+  'H901CSHF': '/3d/modules/h901cshf.glb',
+  'H901CGHF': '/3d/modules/h901cghf.glb',
+  'H901FLHF': '/3d/modules/h901flhf.glb',
+  'H901NXED': '/3d/modules/h901nxed.glb',
+  'H901OXHD': '/3d/modules/h901oxhd.glb',
+  'H901OGHK': '/3d/modules/h901oghk.glb',
+  'H901OXEG': '/3d/modules/h901oxeg.glb',
+  'H902NCEB01': '/3d/modules/h902nceb01.glb',
+  'H901CIUA': '/3d/modules/h901ciua.glb',
+  'H901MPLA': '/3d/modules/h901mpla.glb',
+  'H901MPLB': '/3d/modules/h901mplb.glb',
+  'H901MPSC': '/3d/modules/h901mpsc.glb',
+  'HUAWEI-MA5800-MPLH': '/3d/modules/huawei-ma5800-mplh.glb',
+  'H901PISA': '/3d/modules/h901pisa.glb',
+  'H901PISB': '/3d/modules/h901pisb.glb',
+  'H901FMMA': '/3d/modules/h901fmma.glb',
+  'H901FMSA': '/3d/modules/h901fmsa.glb',
+  'ZTE-C620-GPON16': '/3d/modules/zte-c620-gpon16.glb',
+  'ZTE-C620-XGPON16': '/3d/modules/zte-c620-xgpon16.glb',
+  'ZTE-C620-XGSPON16': '/3d/modules/zte-c620-xgspon16.glb',
+  'ZTE-C620-COMBO-XGPON-GPON16': '/3d/modules/zte-c620-combo-xgpon-gpon16.glb',
+  'ZTE-C620-COMBO-XGSPON-GPON16': '/3d/modules/zte-c620-combo-xgspon-gpon16.glb',
+  'ZTE-C620-ANYPON16': '/3d/modules/zte-c620-anypon16.glb',
+  'ZTE-C620-P2P-10GE16': '/3d/modules/zte-c620-p2p-10ge16.glb',
+  'SPUF': '/3d/modules/spuf.glb',
+  'PSRF': '/3d/modules/psrf.glb',
+  'ZTE-C620-FAN': '/3d/modules/zte-c620-fan.glb',
+  'FWLT-C': '/3d/modules/fwlt-c.glb',
+  'FWLT-B': '/3d/modules/fwlt-b.glb',
+  'FANT-F': '/3d/modules/fant-f.glb',
+  'FANT-G': '/3d/modules/fant-g.glb',
+  'FANT-H': '/3d/modules/fant-h.glb',
+  'CSMUX701': '/3d/modules/csmux701.glb',
+  'CBG1601': '/3d/modules/cbg1601.glb',
+  'CBXG08C01': '/3d/modules/cbxg08c01.glb',
+  'ISCOM6800-SMCA': '/3d/modules/iscom6800-smca.glb',
+  'ISCOM6800-GP16': '/3d/modules/iscom6800-gp16.glb',
+  'ISCOM6800-XP2A': '/3d/modules/iscom6800-xp2a.glb',
+  'XG801': '/3d/modules/xg801.glb',
+  'MA5800-X7-BLANK': '/3d/modules/ma5800-x7-blank.glb',
+  'MA5800-X2-BLANK': '/3d/modules/ma5800-x2-blank.glb',
+  'C620-BLANK': '/3d/modules/c620-blank.glb',
+  'LIGHTSPAN-FX16-BLANK': '/3d/modules/lightspan-fx16-blank.glb',
 };
 
 const cache = new Map<string, THREE.Group>();
 const inflight = new Map<string, Promise<void>>();
 
 export function emptyModuleFor(chassis: string | undefined, slotId: string): string | undefined {
-  if (!slotId.startsWith('psu')) return undefined;
-  if (chassis === 'chassis-cisco-c9300-48p-nm8x') return 'PWR-C1-BLANK';
-  if (chassis === 'chassis-juniper-mx204') return 'JNP-PWR-BLNK-1';
+  if (slotId.startsWith('psu')) {
+    if (chassis === 'chassis-cisco-c9300-48p-nm8x') return 'PWR-C1-BLANK';
+    if (chassis === 'chassis-juniper-mx204') return 'JNP-PWR-BLNK-1';
+  }
+  if (chassis === 'chassis-huawei-ma5800-x7' && !/^(psu|fan)/.test(slotId)) return 'MA5800-X7-BLANK';
+  if (chassis === 'chassis-huawei-ma5800-x2' && !/^(psu|fan)/.test(slotId)) return 'MA5800-X2-BLANK';
+  if (chassis === 'chassis-zte-zxa10-c620' && !/^(psu|fan)/.test(slotId)) return 'C620-BLANK';
+  if (chassis === 'chassis-nokia-lightspan-fx16' && !slotId.startsWith('fan')) return 'LIGHTSPAN-FX16-BLANK';
   return undefined;
 }
 

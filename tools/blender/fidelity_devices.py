@@ -7,6 +7,7 @@ inventories and port counts are the vendor-verified numbers already documented i
 No vendor photo, CAD or artwork is read or embedded; the logos are vector
 re-drawings (trademark_pending).
 """
+import json
 import math
 import os
 
@@ -51,10 +52,13 @@ def _finish(m, sku, front, rear, out, names=None, anchors=()):
         p.build()
     mats = fx.make_materials(sku['prefix'], sku['skin'])
     objs = m.finish(mats, names)
-    for name, location in anchors:
+    for anchor_spec in anchors:
+        name, location, *scale = anchor_spec
         anchor = bpy.data.objects.new(name, None)
         anchor.empty_display_type = 'PLAIN_AXES'
         anchor.location = Vector(location) * .001
+        if scale:
+            anchor.scale = Vector(scale[0])
         bpy.context.scene.collection.objects.link(anchor)
         objs.append(anchor)
     fx.export(objs, out)
@@ -267,6 +271,12 @@ def _build_rollout(key, out):
             anchors.append(('slot_nim0', (x, f0 + .1, z)))
         else:
             fx.blank_plate(front, x, z, w, h, 2.5, sw='ear-silver' if kind == 'hdd' else 'blank-plate')
+    for slot_id, x, z, w, h in sku.get('module_slots', []):
+        front.hole(fx.rect_poly(x, z, w, h, chamfer=.6))
+        for rail_z in (z - h / 2 + 2, z + h / 2 - 2):
+            m.box('nickel-dark', (x, f0 + 2.8, rail_z), (w - 2, 5.6, 2), skip='+y')
+        base_w, base_h = sku.get('module_base', (w, h))
+        anchors.append((f'slot_{slot_id}', (x, f0 + .1, z), (w / base_w, 1, h / base_h)))
     frus = sku.get('rear_frus', {})
     psu_wh, fan_wh = sku.get('psu_wh', (68, 34)), sku.get('fan_wh', (sku.get('fan_width', 44), 34))
     for i, bay in enumerate(frus.get('psu', []), 1):
@@ -492,6 +502,49 @@ MODULE_BUILDERS = {
     'c9300-nm-2y': ('board', {'label': 'C9300-NM-2Y', 'width': 69, 'height': 36, 'depth': 40, 'ports': [('sfp', 2)]}),
     'c9300-nm-blank': ('board', {'label': 'C9300-NM-BLANK', 'width': 69, 'height': 36, 'depth': 5, 'ports': []}),
 }
+
+
+_OLT_MODULE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+                               'network', 'devices', 'packs', 'modules', 'modules')
+_OLT_BOARD_FILES = {
+    'huawei-ma5800-boards.json': ('huawei', 38, 229.9, 120),
+    'zte-zxa10-c620-boards.json': ('zte', 82, 54.1, 100),
+    'nokia-lightspan-fx-boards.json': ('nokia', 23, 588.5, 120),
+    'vsol-v5600x7-boards.json': ('huawei', 38, 232.7, 120),
+    'raisecom-iscom6860-boards.json': ('huawei', 38, 232, 120),
+    'calix-axos-e7-2-boards.json': ('nokia', 200, 54, 100),
+}
+
+
+def _olt_ports(module):
+    """Flatten pack port groups into the primitive names used by board GLBs."""
+    aliases = {'gpon': 'sfp', 'sfp+': 'sfp', 'qsfp-dd': 'qsfp'}
+    return [(aliases.get(port.get('type'), port.get('type')), port['count'])
+            for port in module.get('ports', ())]
+
+
+for _filename, (_skin, _width, _height, _depth) in _OLT_BOARD_FILES.items():
+    with open(os.path.join(_OLT_MODULE_DIR, _filename), encoding='utf-8') as _source:
+        for _module_spec in json.load(_source)['modules']:
+            _key = _module_spec['part'].lower()
+            _category = _module_spec['category']
+            if _category in ('psu', 'fan'):
+                MODULE_BUILDERS[_key] = (
+                    'fan' if _category == 'fan' else 'psu', _width, min(_height, 60),
+                    min(_width, _height) * .35 if _category == 'fan' else min(_depth, 90), False,
+                )
+            else:
+                MODULE_BUILDERS[_key] = ('board', {
+                    'label': _module_spec['part'], 'width': _width, 'height': _height,
+                    'depth': _depth, 'ports': _olt_ports(_module_spec), 'skin': _skin,
+                })
+
+MODULE_BUILDERS.update({
+    'ma5800-x7-blank': ('board', {'label': '', 'width': 38, 'height': 229.9, 'depth': 5, 'ports': [], 'skin': 'huawei'}),
+    'ma5800-x2-blank': ('board', {'label': '', 'width': 82, 'height': 54.1, 'depth': 5, 'ports': [], 'skin': 'huawei'}),
+    'c620-blank': ('board', {'label': '', 'width': 82, 'height': 54.1, 'depth': 5, 'ports': [], 'skin': 'zte'}),
+    'lightspan-fx16-blank': ('board', {'label': '', 'width': 23, 'height': 588.5, 'depth': 5, 'ports': [], 'skin': 'nokia'}),
+})
 
 
 def build_module_assets(out_dir, only=()):

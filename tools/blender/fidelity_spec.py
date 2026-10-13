@@ -507,17 +507,38 @@ def _modular_shelf(prefix, skin, W, H, L, model, slots, service_start=1, rear_fr
     return sku
 
 
+def _olt_shelf(prefix, skin, W, H, L, model, slot_ids, slot_width, rear_frus=None, module_base=None):
+    """Modular OLT shell with removable front boards in declared vendor order."""
+    sku = _modular_shelf(prefix, skin, W, H, L, model, 1, rear_frus=rear_frus)
+    sku['bays'] = []
+    gap = 3.0
+    start = -(len(slot_ids) * slot_width + (len(slot_ids) - 1) * gap) / 2 + slot_width / 2
+    sku['module_slots'] = [
+        (slot_id, start + i * (slot_width + gap), -4, slot_width, H - 34)
+        for i, slot_id in enumerate(slot_ids)
+    ]
+    sku['module_base'] = module_base or (slot_width, H - 34)
+    return sku
+
+
 def huawei_bbu5900():
     return _modular_shelf('huawei-bbu5900', 'huawei', 442, 86, 310, 'BBU5900', 8)
 
 
 def huawei_ma5800_x7():
-    return _modular_shelf('huawei-ma5800-x7', 'huawei', 442, 263.9, 268.7, 'MA5800-X7', 9,
-                          rear_frus={'psu': [-80, 80]})
+    return _olt_shelf(
+        'huawei-ma5800-x7', 'huawei', 442, 263.9, 268.7, 'MA5800-X7',
+        ('gpio', 'svc1', 'svc2', 'svc3', 'svc4', 'svc5', 'svc6', 'svc7', 'ctl1', 'ctl2'), 38,
+        rear_frus={'psu': [-80, 80], 'fan': [0]},
+    )
 
 
 def huawei_ma5800_x2():
-    return _modular_shelf('huawei-ma5800-x2', 'huawei', 442, 88.1, 268.7, 'MA5800-X2', 4, service_start=0)
+    return _olt_shelf(
+        'huawei-ma5800-x2', 'huawei', 442, 88.1, 268.7, 'MA5800-X2',
+        ('svc1', 'svc2', 'ctl1', 'ctl2'), 82,
+        rear_frus={'psu': [0], 'fan': [86]}, module_base=(38, 229.9),
+    )
 
 
 def huawei_ne40e():
@@ -542,7 +563,11 @@ def huawei_eg8145():
 
 
 def nokia_lightspan_fx16():
-    return _modular_shelf('nokia-lightspan-fx16', 'nokia', 497.4, 622.5, 280, 'Lightspan FX-16', 16) | {'ears': False}
+    return _olt_shelf(
+        'nokia-lightspan-fx16', 'nokia', 497.4, 622.5, 280, 'Lightspan FX-16',
+        tuple(f'lt{i}' for i in range(1, 17)) + ('nta', 'ntb'), 23,
+        rear_frus={'fan': [0]},
+    ) | {'ears': False}
 
 
 def nokia_1830_pss32():
@@ -550,7 +575,11 @@ def nokia_1830_pss32():
 
 
 def zte_c620():
-    return _modular_shelf('zte-zxa10-c620', 'zte', 442, 88.1, 283.5, 'ZXA10 C620', 4)
+    return _olt_shelf(
+        'zte-zxa10-c620', 'zte', 442, 88.1, 283.5, 'ZXA10 C620',
+        ('svc1', 'svc2', 'ctl1', 'ctl2'), 82,
+        rear_frus={'psu': [-82, 0], 'fan': [86]},
+    )
 
 
 def zte_f6600p():
