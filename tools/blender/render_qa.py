@@ -2,7 +2,7 @@
 
   blender --background --python tools/blender/render_qa.py -- <file.glb> <out-prefix> [view ...]
 
-Views: front (straight-on, orthographic), 34 (front three-quarter), rear34,
+Views: front (straight-on, orthographic), 34 (front three-quarter, auto-fitted), rear34,
 zoomL / zoomC / zoomR (orthographic close-ups of the left / centre / right third).
 Eevee with a gradient studio world and three softboxes gives PBR metals
 something to reflect. Output: <out-prefix>-<view>.png.
@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 import bpy
+from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
 glb, prefix, *views = sys.argv[sys.argv.index('--') + 1:]
@@ -29,7 +30,9 @@ hi = Vector(max(c[i] for c in corners) for i in range(3))
 centre, size = (lo + hi) / 2, hi - lo
 
 scene = bpy.context.scene
-scene.render.engine = 'BLENDER_EEVEE'
+# Blender 4.2-4.5 call Eevee 'BLENDER_EEVEE_NEXT'; 5.x went back to 'BLENDER_EEVEE'.
+scene.render.engine = 'BLENDER_EEVEE_NEXT' if 'BLENDER_EEVEE_NEXT' in scene.render.bl_rna.properties['engine'].enum_items else 'BLENDER_EEVEE'
+scene.eevee.taa_render_samples = 16
 scene.render.image_settings.file_format = 'PNG'
 scene.view_settings.view_transform = 'AgX'
 scene.view_settings.exposure = -0.7
@@ -84,11 +87,22 @@ def shoot(view):
         scene.render.resolution_x = res_x
         scene.render.resolution_y = round(res_x * (size.z * 1.35) / span) if view == 'front' else round(res_x * (size.z * 1.9) / span)
     else:
+        # Product-shot front three-quarter: low elevation, ~35 degrees off the faceplate, looking a little
+        # in front of the centre so the faceplate dominates; the camera backs off until the whole bbox fits.
         cam.data.lens = 55
         sign = 1 if view == '34' else -1
-        cam.location = centre + Vector((-.36 * sign, -.62 * sign, .26))
-        cam.rotation_euler = (centre + Vector((0, 0, 0)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+        aim = Vector((centre.x, centre.y - sign * size.y * .12, centre.z))
+        way = Vector((-.5 * sign, -.86 * sign, .22)).normalized()
         scene.render.resolution_x, scene.render.resolution_y = 1800, 990
+        dist = size.x * .6
+        for _ in range(200):
+            cam.location = aim + way * dist
+            cam.rotation_euler = (aim - cam.location).to_track_quat('-Z', 'Y').to_euler()
+            bpy.context.view_layer.update()
+            pts = [world_to_camera_view(scene, cam, c) for c in corners]
+            if all(.05 < p.x < .95 and .06 < p.y < .94 and p.z > 0 for p in pts):
+                break
+            dist *= 1.03
     scene.render.filepath = str(Path(f'{prefix}-{view}.png').resolve())
     bpy.ops.render.render(write_still=True)
     bpy.data.objects.remove(cam, do_unlink=True)

@@ -14,7 +14,7 @@ import fidelity_spec as spec
 from mathutils import Vector
 
 
-def _chassis(m, sku, f0, r0, ch=.8, top_hole=None):
+def _chassis(m, sku, f0, r0, ch=.8, top_hole=None, rear_outset=0.0):
     """Plates, skirts and the chamfered shell tub. Returns (front, rear) panels.
     The shell stops 2 mm inside the plates (their skirts close the gap), so no
     face is coplanar with another. `top_hole` = (x, y, w, l) leaves a recess for a cover."""
@@ -33,7 +33,7 @@ def _chassis(m, sku, f0, r0, ch=.8, top_hole=None):
                              (s * (hx - ch), ya, sz * hz)], (0, 0), Vector((s, 0, sz)))
     m.face('shell', [(-hx + ch, ya, -hz), (hx - ch, ya, -hz), (hx - ch, yb, -hz), (-hx + ch, yb, -hz)], (0, 0), Vector((0, 0, -1)))
     front = fx.Panel(m, f0, -1, lambda x, y, z: spec.uv_front(sku, x, z), W, H)
-    rear = fx.Panel(m, r0, 1, lambda x, y, z: spec.uv_rear(sku, x, z), W, H)
+    rear = fx.Panel(m, r0, 1, lambda x, y, z: spec.uv_rear(sku, x, z), W, H, outset=rear_outset)
     return front, rear
 
 
@@ -58,7 +58,7 @@ def build_c9300(out):
     sku = spec.c9300()
     m = fx.Model(sku['prefix'], sku)
     f0, r0 = -224.5, 184.5
-    front, rear = _chassis(m, sku, f0, r0)
+    front, rear = _chassis(m, sku, f0, r0, rear_outset=40.0)
     _ears(m, sku, f0, spec.SKINS['cisco']['ear'])
     for x, z in sku['rj45']:
         fx.rj45(front, x, z)
@@ -123,7 +123,7 @@ def build_ccr2116(out):
         m.quad('cavity-wall', [(xa, ya, hz), (xb, yb, hz), (xb, yb, hz - .3), (xa, ya, hz - .3)], Vector((yb - ya, xa - xb, 0)))
     for sx in (-1, 1):
         for sy in (-1, 1):
-            m.box('screw', (x + sx * (w / 2 - 5), y + sy * (l / 2 - 5), hz - .3 + .3), (3.0, 3.0, .6), skip='-z')
+            m.box('screw', (x + sx * (w / 2 - 5), y + sy * (l / 2 - 5), hz - .4), (3.0, 3.0, .4), skip='-z')
     m.part = None
     return _finish(m, sku, front, rear, out)
 

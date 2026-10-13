@@ -128,7 +128,9 @@ def uv_rear(sku, x, z):      # seen from behind, so x runs the other way
 
 
 def uv_top(sku, x, y):       # seen from above, front edge at the bottom of the image
-    return _uv(sku, 'top', (x + sku['W'] / 2) / sku['W'], (sku['L'] / 2 - y) / sku['L'])
+    # `yc`: y of the top plate's centre when the chassis is not centred on y=0 (C9300 has a 40 mm PSU overhang);
+    # without it the front strip maps outside 0..1 and wraps onto the front-face atlas.
+    return _uv(sku, 'top', (x + sku['W'] / 2) / sku['W'], (sku['L'] / 2 - (y - sku.get('yc', 0))) / sku['L'])
 
 
 # ---------------------------------------------------------------------------
@@ -157,7 +159,7 @@ def c9300():
     W, H, L = 445, 44, 405
     rj45 = [(-172 + c * 12.9, (8.2, -8.2)[r]) for r in range(2) for c in range(24)]
     sfpp = [(158 + c * 15.2, (8., -8.)[r]) for r in range(2) for c in range(4)]
-    front = [('logo', 'cisco', -218, 17.2, 5.0), ('text', -206.5, 17.2, 'Catalyst 9300 Series', 2.3, 'l', 'ink')]
+    front = [('logo', 'cisco', -218, 17.2, 5.0), ('text', -202.5, 17.2, 'Catalyst 9300 Series', 1.8, 'l', 'ink')]
     _numbers(front, rj45)
     for g in range(2):
         for s in (1, -1):
@@ -177,7 +179,7 @@ def c9300():
             ('text', 9.5, 15.2, 'STACKWISE-480', 1.3, 'c', 'ink'), ('text', 41, 15.2, 'STACKPOWER', 1.3, 'c', 'ink')]
     top = [('vents', -190, -150, 190, -20, 6, 3.0, 'slot'), ('vents', -190, 20, 190, 160, 6, 3.0, 'slot'),
            ('rect', 70, -120, 165, -80, 'sticker'), ('text', 117.5, -100, 'Catalyst 9300-48P', 2.4, 'c', 'ink_dark')]
-    return {'prefix': 'c9300', 'skin': 'cisco', 'W': W, 'H': H, 'L': L,
+    return {'prefix': 'c9300', 'skin': 'cisco', 'W': W, 'H': H, 'L': L, 'yc': -20.,
             'rj45': rj45, 'sfpp': sfpp, 'front': front, 'rear': rear, 'top': top}
 
 

@@ -191,9 +191,9 @@ class Plane:
 class Panel(Plane):
     """A front or rear plate: collects holes, then builds the textured plate and its skirt."""
 
-    def __init__(self, m, y, side, uv, W, H, skirt=2.0, chamfer=.8):
+    def __init__(self, m, y, side, uv, W, H, skirt=2.0, chamfer=.8, outset=0.0):
         super().__init__(m, y, side)
-        self.uv, self.W, self.H, self.skirt, self.holes = uv, W, H, skirt, []
+        self.uv, self.W, self.H, self.skirt, self.outset, self.holes = uv, W, H, skirt, outset, []
         self.outer = rect_poly(0, 0, W, H, chamfer=chamfer)
 
     def hole(self, poly):
@@ -205,17 +205,18 @@ class Panel(Plane):
         self.m.fill('face', [outer] + self.holes, self.y, self.side, self.uv)
         for (x0, z0), (x1, z1) in zip(outer, outer[1:] + outer[:1]):
             dx, dz = x1 - x0, z1 - z0
-            self.m.face('face', [(x0, self.y, z0), (x1, self.y, z1), (x1, self.inn(self.skirt), z1), (x0, self.inn(self.skirt), z0)],
-                        self.uv, Vector((dz, 0, -dx)))
+            self.m.quad('psu-body', [(x0, self.y, z0), (x1, self.y, z1),
+                                     (x1, self.inn(self.skirt), z1), (x0, self.inn(self.skirt), z0)],
+                        Vector((dz, 0, -dx)))
 
 
 # ─── port primitives ─────────────────────────────────────────────────────────
 def _opening(p, poly, x, z, w, h, ring_sw, proud, depth, wall_sw='cavity-wall', back_sw='cavity'):
-    """Raised frame (w x h around `poly`), walls down `depth`, dark back wall.
-    The plate gets a hole equal to `poly`, so nothing is coplanar or buried."""
-    hole = p.hole(poly)
+    """Recessed frame, cavity walls and back wall within the permitted envelope."""
     outer = rect_poly(x, z, w, h)
-    top = p.out(proud)
+    recessed = p.outset <= 0
+    hole = p.hole(outer if recessed else poly)
+    top = p.inn(.1) if recessed else p.out(min(proud, p.outset))
     p.m.fill('detail', [outer, hole], top, p.side, ring_sw)
     p.m.wall(ring_sw, outer, p.y, top, inward=False)
     p.m.wall(wall_sw, hole, top, p.inn(depth), inward=True)
@@ -225,16 +226,28 @@ def _opening(p, poly, x, z, w, h, ring_sw, proud, depth, wall_sw='cavity-wall', 
 
 def led(p, x, z, sw='led-off', r=.95, proud=.45):
     """Status / power / fan LED: a small domed lens (emissive swatch when lit)."""
-    p.m.frustum(sw, sw, x, p.y, z, r, r * .72, proud, p.side, n=8)
+    base = p.y
+    if isinstance(p, Panel) and p.outset <= 0:
+        p.hole(circle_poly(x, z, r * 1.08, 10))
+        base = p.inn(proud + .1)
+    p.m.frustum(sw, sw, x, base, z, r, r * .72, proud, p.side, n=8)
 
 
 def button(p, x, z, r=2.4):
-    p.m.frustum('button', 'button', x, p.y, z, r, r * .82, .9, p.side, n=14)
+    base = p.y
+    if isinstance(p, Panel) and p.outset <= 0:
+        p.hole(circle_poly(x, z, r * 1.08, 16))
+        base = p.inn(1.0)
+    p.m.frustum('button', 'button', x, base, z, r, r * .82, .9, p.side, n=14)
 
 
 def screw(p, x, z, r=1.6, proud=.7):
-    p.m.frustum('screw', 'screw', x, p.y, z, r, r * .85, proud, p.side, n=10)
-    top = p.out(proud + .12)
+    base = p.y
+    if isinstance(p, Panel) and p.outset <= 0:
+        p.hole(circle_poly(x, z, r * 1.08, 12))
+        base = p.inn(proud + .1)
+    p.m.frustum('screw', 'screw', x, base, z, r, r * .85, proud, p.side, n=10)
+    top = base + p.side * (proud + .05)
     p.m.box('screw-slot', (x, top, z), (r * 1.5, .1, .35), skip=p.back)
 
 
@@ -250,7 +263,8 @@ def rj45(p, x, z, w=11.9, h=9.1, leds=None, surround=None, contacts=True):
             p.m.box('contact-gold', (cx, p.inn(5.2), z + h / 2 - t - nh - .5), (.38, 3.4, .9), skip='+y -y +z')
         p.m.box('jack-tongue', (x, p.inn(5.6), z - h / 2 + t + .4), (ow - 1.2, 5.2, .8), skip='-z +y')
     for sign, sw in zip((-1, 1), leds or ()):
-        p.m.box(sw, (x + sign * (w / 2 - t - 1.3), p.out(.75), z + h / 2 - t * .55 - .2), (1.5, .3, .9), skip=p.back)
+        y = p.inn(.05) if p.outset <= 0 else p.out(min(.75, p.outset))
+        p.m.box(sw, (x + sign * (w / 2 - t - 1.3), y, z + h / 2 - t * .55 - .2), (1.5, .1, .9), skip=p.back)
 
 
 def sfp_cage(p, x, z, w=13.4, h=8.5, quad=False, populated=None, pull='pull-blue', depth=11.0):
@@ -309,9 +323,10 @@ def rj45_console(p, x, z, w=11.9, h=9.1):
 
 
 def reset_pinhole(p, x, z, r=.8):
-    hole = p.hole(circle_poly(x, z, r, 10))
     ring = circle_poly(x, z, r * 2.2, 10)
-    top = p.out(.35)
+    recessed = p.outset <= 0
+    hole = p.hole(ring if recessed else circle_poly(x, z, r, 10))
+    top = p.inn(.1) if recessed else p.out(min(.35, p.outset))
     p.m.fill('detail', [ring, hole], top, p.side, 'nickel')
     p.m.wall('nickel', ring, p.y, top, inward=False)
     p.m.wall('cavity-wall', hole, top, p.inn(3.2), inward=True)
@@ -321,9 +336,11 @@ def reset_pinhole(p, x, z, r=.8):
 def fan_tray(p, x, z, w=34.0, h=34.0, r=14.5, blades=7):
     """Hot-swap fan module: raised housing, round opening, seven blades on a hub,
     two grille rings and a cross spoke standing a hair proud of the housing."""
-    top = p.out(.9)
-    hole = p.hole(circle_poly(x, z, r, 20))
     outer = rect_poly(x, z, w, h, chamfer=1.2)
+    recessed = p.outset <= 0
+    top = p.inn(.1) if recessed else p.out(min(.9, p.outset))
+    hole = circle_poly(x, z, r, 20)
+    p.hole(outer if recessed else hole)
     p.m.fill('detail', [outer, hole], top, p.side, 'psu-body')
     p.m.wall('psu-body', outer, p.y, top, inward=False)
     p.m.wall('cavity-wall', hole, top, p.inn(11), inward=True)
@@ -344,15 +361,19 @@ def fan_tray(p, x, z, w=34.0, h=34.0, r=14.5, blades=7):
         p.m.fill('detail', [ring_o, ring_i], top, p.side, 'fan-grille')
     for ang in (0, math.pi / 2):
         c, s = math.cos(ang), math.sin(ang)
-        p.m.box('fan-grille', (x, p.out(1.2), z), (abs(c) * 2 * r + abs(s) * .8, .3, abs(s) * 2 * r + abs(c) * .8), skip=p.back)
+        grille = p.inn(.05) if recessed else p.out(min(1.2, p.outset))
+        p.m.box('fan-grille', (x, grille, z), (abs(c) * 2 * r + abs(s) * .8, .1, abs(s) * 2 * r + abs(c) * .8), skip=p.back)
 
 
 def psu_module(p, x, z, w, h, proud, inlet=True):
     """Power-supply module: body block, vented end face, IEC C14 inlet with pins,
     two status LEDs and a grab handle. `proud` is how far it stands out of the plate."""
-    top = p.out(proud)
-    p.m.box('psu-body', (x, p.y + p.side * proud / 2, z), (w, proud, h), skip=p.ends)
     end = rect_poly(x, z, w, h)
+    p.hole(end)
+    allowed = min(proud, p.outset)
+    top = p.out(allowed) if allowed else p.inn(.1)
+    inner = top - p.side * proud
+    p.m.box('psu-body', (x, (top + inner) / 2, z), (w, proud, h), skip=p.ends)
     holes = []
     if inlet:
         c14 = ccw([(x + w * .14 + a, z + b) for a, b in ((-12, 7.5), (-12, -2.5), (-8.5, -7.5), (8.5, -7.5), (12, -2.5), (12, 7.5))])
@@ -361,24 +382,29 @@ def psu_module(p, x, z, w, h, proud, inlet=True):
         holes.append(rect_poly(x - w * .30, z + (i - 2) * 3.8, w * .26, 1.5))
     p.m.fill('detail', [end] + holes, top, p.side, 'psu-body')
     for loop in holes:
-        p.m.wall('cavity-wall', loop, top, p.out(proud - 4.5), inward=True)
-        p.m.fill('detail', [loop], p.out(proud - 4.5), p.side, 'cavity')
+        p.m.wall('cavity-wall', loop, top, top - p.side * 4.5, inward=True)
+        p.m.fill('detail', [loop], top - p.side * 4.5, p.side, 'cavity')
     if inlet:
         for dx, dz in ((-6, 3.2), (6, 3.2), (0, -3.6)):
-            p.m.box('pin', (x + w * .14 + dx, p.out(proud - 3), z + dz), (1.8, 3, 1.0), skip=p.back)
-    p.m.frustum('led-green', 'led-green', x + w * .14 - 6.5, top, z + h * .38, .9, .65, .4, p.side, n=8)
-    p.m.frustum('led-off', 'led-off', x + w * .14 + 6.5, top, z + h * .38, .9, .65, .4, p.side, n=8)
+            p.m.box('pin', (x + w * .14 + dx, top - p.side * 3, z + dz), (1.8, 3, 1.0), skip=p.back)
+    for lx, sw in ((x + w * .14 - 6.5, 'led-green'), (x + w * .14 + 6.5, 'led-off')):
+        p.m.frustum(sw, sw, lx, top - p.side * .4, z + h * .38, .9, .65, .4, p.side, n=8)
     hx = x + w * .14
     for sgn in (-1, 1):
-        p.m.box('psu-handle', (hx + sgn * 12, p.out(proud + 2.2), z - h * .38), (2.0, 4.4, 2.2), skip=p.back)
-    p.m.box('psu-handle', (hx, p.out(proud + 4.4), z - h * .38), (26, 2.0, 2.4), skip=p.back)
+        p.m.box('psu-handle', (hx + sgn * 12, top - p.side * 2.2, z - h * .38), (2.0, 4.4, 2.2), skip=p.back)
+    p.m.box('psu-handle', (hx, top - p.side, z - h * .38), (26, 2.0, 2.4), skip=p.back)
 
 
 def blank_plate(p, x, z, w, h, proud=3.0):
-    top = p.out(proud)
-    p.m.box('blank-plate', (x, p.y + p.side * proud / 2, z), (w, proud, h), skip=p.back)
+    outer = rect_poly(x, z, w, h)
+    p.hole(outer)
+    allowed = min(proud, p.outset)
+    top = p.out(allowed) if allowed else p.inn(.1)
+    inner = top - p.side * proud
+    p.m.box('blank-plate', (x, (top + inner) / 2, z), (w, proud, h), skip=p.back)
+    screw_plane = Plane(p.m, top - p.side * .8, p.side)
     for sgn in (-1, 1):
-        screw(Plane(p.m, top, p.side), x + sgn * (w / 2 - 5), z, r=1.7)
+        screw(screw_plane, x + sgn * (w / 2 - 5), z, r=1.7)
 
 
 def rack_ear(m, side, y, W, ear_w, H, sw='ear-silver', flange=55.0, thick=3.0):
@@ -400,7 +426,9 @@ def logo(p, sku):
     """Put the vendor mark on its own `logo` object/material so the app can hide it."""
     _, _, x, z, height = next(item for item in sku['front'] if item[0] == 'logo')
     width = height * spec.SKINS[sku['skin']]['logo_aspect']
-    y = p.out(.16)
+    y = p.out(min(.16, p.outset)) if p.outset else p.inn(.1)
+    if not p.outset:
+        p.hole(rect_poly(x + width / 2, z, width, height))
     p.m.part = 'logo'
     p.m.face('logo', [(x, y, z - height / 2), (x + width, y, z - height / 2),
                       (x + width, y, z + height / 2), (x, y, z + height / 2)],
