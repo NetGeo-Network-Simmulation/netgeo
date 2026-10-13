@@ -11,7 +11,7 @@ import path from 'node:path';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { chassisFamilyForDeviceSlug, invalidatePackAssetRegistry, loadAssetFamilies, loadBootAssets, loadBrandAssets, getBootGeometry, getVisualChassis } from './bootAssets';
+import { chassisFamilyForDeviceSlug, invalidatePackAssetRegistry, loadAssetFamilies, loadBootAssets, loadBrandAssets, getBootGeometry, getVisualChassis, type ChassisFamily } from './bootAssets';
 import { devicePacksApi } from '@/api/client';
 import { SWITCH_CONVERSIONS } from './switchConversions.fixture';
 
@@ -344,6 +344,37 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
   // Slice port-fxs: RJ-11 6P voice jack cage — narrower/shorter than the
   // 8P8C rj45 cross-section above (see build_rj11_cage() in
   // tools/blender/build_assets.py for the sourced 9.85/6.60mm numbers).
+  // R3 fidelity rollout (Fortinet, Palo Alto, Ubiquiti, HPE Aruba): exact pack envelopes, a separate logo mesh,
+  // data-driven bay anchors and a detail mesh that stands on the outer planes.
+  const R3: { slug: string; family: string; pack: string; w: number; h: number; l: number; bays: string[] }[] = [
+    { slug: 'fortinet-fortigate-120g-utm', family: 'chassis-fortinet-fg120g', pack: 'firewalls', w: 0.4826, h: 0.044, l: 0.254, bays: [] },
+    {
+      slug: 'paloalto-pa5550-dc-ngfw', family: 'chassis-paloalto-pa5550', pack: 'firewalls', w: 0.4826, h: 0.1321, l: 0.7569,
+      bays: ['psu_bay_1', 'psu_bay_2', 'psu_bay_3', 'psu_bay_4', 'fan_bay_1', 'fan_bay_2', 'fan_bay_3', 'fan_bay_4', 'fan_bay_5'],
+    },
+  ];
+  it.each(R3)('loads the $slug R3 fidelity chassis with its exact envelope, logo mesh and bay anchors', async (c) => {
+    const manifest = JSON.parse(await readFile(path.resolve(__dirname, `../../../../network/devices/packs/${c.pack}/manifest.json`), 'utf8'));
+    const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
+    invalidatePackAssetRegistry();
+    await loadBrandAssets([c.family as ChassisFamily], nodeFetch);
+    list.mockRestore();
+    expect(chassisFamilyForDeviceSlug(c.slug)).toBe(c.family);
+    expect(manifest.assets[c.family].trademark_pending).toBe(true);
+    const scene = getVisualChassis(c.family as ChassisFamily)!;
+    const size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
+    // Meshopt quantisation moves a 757 mm chassis by a few tenths of a millimetre, so compare to the nearest 0.5 mm.
+    expect(size.x).toBeCloseTo(c.w, 3);
+    expect(size.y).toBeCloseTo(c.h, 3);
+    expect(size.z).toBeCloseTo(c.l, 3);
+    const logo = scene.getObjectByName('logo') as THREE.Mesh;
+    expect((logo.material as THREE.Material).name).toBe('logo');
+    for (const bay of c.bays) expect(scene.getObjectByName(bay), bay).toBeDefined();
+    let meshes = 0;
+    scene.traverse((obj) => { if ((obj as THREE.Mesh).isMesh) meshes += 1; });
+    expect(meshes).toBe(4); // face atlas, shell, merged detail, logo
+  });
+
   it('rj11 jack cage parses and is narrower/shorter than the 8P8C rj45 cross-section', async () => {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const rj11Buf = await nodeFetch('/3d/cage-rj11.glb');

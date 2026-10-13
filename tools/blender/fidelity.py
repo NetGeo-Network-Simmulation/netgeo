@@ -306,6 +306,24 @@ def socket(p, x, z, w, h, ring='nickel-dark', depth=8.0):
     _opening(p, rect_poly(x, z, w - 2 * t, h - 2 * t), x, z, w, h, ring, .5, depth)
 
 
+def iec_inlet(p, x, z, w=24.0, h=13.0):
+    """Fixed-supply IEC C14 inlet: shielded opening with three pins."""
+    socket(p, x, z, w, h, depth=9.0)
+    for dx, dz in ((-6, 2), (6, 2), (0, -2.4)):
+        p.m.box('pin', (x + dx, p.inn(6), z + dz), (1.8, 3.5, 1.0), skip=p.back)
+
+
+def lcm(p, x, z, w=30.0, h=18.0):
+    """Small front display: a flush plastic bezel around a recessed black glass (nothing stands past the plate)."""
+    outer, inner = rect_poly(x, z, w, h), rect_poly(x, z, w - 3.0, h - 3.0)
+    p.hole(outer)
+    top = p.inn(.1)
+    p.m.fill('detail', [outer, inner], top, p.side, 'jack-plastic')
+    p.m.wall('jack-plastic', outer, p.y, top, inward=False)
+    p.m.wall('cavity-wall', inner, top, p.inn(1.2), inward=True)
+    p.m.fill('detail', [inner], p.inn(1.2), p.side, 'card-slot')
+
+
 def usb_c(p, x, z, w=9.6, h=3.9):
     t = .55
     _opening(p, stadium_poly(x, z, w - 2 * t, h - 2 * t), x, z, w, h, 'nickel', .5, 6.5)
@@ -395,13 +413,13 @@ def psu_module(p, x, z, w, h, proud, inlet=True):
     p.m.box('psu-handle', (hx, top - p.side, z - h * .38), (26, 2.0, 2.4), skip=p.back)
 
 
-def blank_plate(p, x, z, w, h, proud=3.0):
+def blank_plate(p, x, z, w, h, proud=3.0, sw='blank-plate'):
     outer = rect_poly(x, z, w, h)
     p.hole(outer)
     allowed = min(proud, p.outset)
     top = p.out(allowed) if allowed else p.inn(.1)
     inner = top - p.side * proud
-    p.m.box('blank-plate', (x, (top + inner) / 2, z), (w, proud, h), skip=p.back)
+    p.m.box(sw, (x, (top + inner) / 2, z), (w, proud, h), skip=p.back)
     screw_plane = Plane(p.m, top - p.side * .8, p.side)
     for sgn in (-1, 1):
         screw(screw_plane, x + sgn * (w / 2 - 5), z, r=1.7)

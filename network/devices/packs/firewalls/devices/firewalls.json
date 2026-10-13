@@ -174,9 +174,17 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed, 432x254x44mm"
+        "form_factor": "1U-fixed, 432x254x44mm",
+        "width_mm": 432,
+        "depth_mm": 254,
+        "height_mm": 44
       },
       "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-120g-series.pdf",
+          "note": "44 x 432 x 254 mm H x W x D, 1RU."
+        },
         "ru": {
           "status": "V",
           "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-120g-series.pdf",

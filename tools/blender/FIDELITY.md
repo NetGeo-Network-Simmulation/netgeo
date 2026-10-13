@@ -10,6 +10,7 @@ draws the committed texture atlases without copying vendor photos or artwork.
 - `sfp_cage` / `qsfp_cage`: recessed cage, EMI lip/fingers, card slot, and optional transceiver/pull tab.
 - `usb_a`, `usb_c`, `micro_usb`, `rj45_console`, `reset_pinhole`, `led`, `button`, `screw`.
 - `psu_module`, `fan_tray`, `blank_plate`, and `rack_ear` for removable rear parts and mounting hardware.
+- `iec_inlet` (fixed-supply C14 inlet) and `lcm` (small front display bezel).
 
 All dimensions are millimetres. Front is `-Y`, rear is `+Y`, `+X` is right,
 and `+Z` is up. Primitives cut real panel openings, use no booleans, and must

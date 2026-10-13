@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { R1_PORT_ANCHORS } from './r1Anchors';
 
-describe('R1 fidelity port anchors', () => {
+describe('R1 and R3 fidelity port anchors', () => {
   it('matches each device-pack logical port count', () => {
     expect(Object.fromEntries(Object.entries(R1_PORT_ANCHORS).map(([family, anchors]) => [family, anchors.length])))
       .toEqual({
@@ -11,6 +11,7 @@ describe('R1 fidelity port anchors', () => {
         'chassis-juniper-qfx5120-48y': 56,
         'chassis-mikrotik-ccr2004': 15,
         'chassis-mikrotik-crs326-24s-2q': 26,
+        'chassis-fortinet-fg120g': 28,
       });
   });
 

@@ -90,6 +90,11 @@ class Plate:
         self.d.rounded_rectangle([px - a, py - b + r * .4, px + a, py + b + r * .4], radius=min(a, b), fill=rim)
         self.d.rounded_rectangle([px - a, py - b, px + a, py + b], radius=min(a, b), fill=(9, 10, 11))
 
+    def ring(self, x, z, r, w, color):
+        px, py = self.px(x, z)
+        self.d.ellipse([px - r * self.k, py - r * self.k, px + r * self.k, py + r * self.k], outline=color,
+                       width=max(1, round(w * self.k)))
+
     def vents(self, x0, z0, x1, z1, pitch, d, kind, rim):
         row = 0
         z = z0 + pitch / 2
@@ -120,6 +125,8 @@ class Plate:
                 self.rect(a[0] - a[2] / 2, a[1] - a[3] / 2, a[0] + a[2] / 2, a[1] + a[3] / 2, (10, 24, 16))
             elif kind == 'vents':
                 self.vents(*a[:4], a[4], a[5], a[6], rim)
+            elif kind == 'ring':
+                self.ring(a[0], a[1], a[2], a[3], colors[a[4]])
 
     def paste(self, atlas_img):
         x, y, w, h = self.box
@@ -145,8 +152,8 @@ def logo_texture(sku):
     """Render a transparent, hand-drawn vendor mark for a separately togglable mesh."""
     skin = spec.SKINS[sku['skin']]
     name = skin['logo']
-    # MikroTik's ink is dark, so the mark carries a backing in the face colour (it would vanish on the logo recess).
-    image = Image.new('RGBA', (1024, 256), (*skin['face'], 255) if name == 'mikrotik' else (0, 0, 0, 0))
+    # MikroTik / Ubiquiti ink is dark, so the mark carries a backing in the face colour (it would vanish on the logo recess).
+    image = Image.new('RGBA', (1024, 256), (*skin['face'], 255) if name in ('mikrotik', 'ubiquiti', 'fortinet', 'paloalto', 'aruba') else (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
     accent = (*skin['accent'], 255)
     ink = (*skin['ink'], 255)
@@ -172,6 +179,12 @@ def logo_texture(sku):
         draw.text((512, 128), 'NOKIA', font=font('arialbd', 124), fill=accent, anchor='mm')
     elif name == 'zte':
         draw.text((512, 128), 'ZTE', font=font('arialbd', 132), fill=accent, anchor='mm')
+    elif name == 'fortinet':
+        for row in range(3):
+            for col in range(3):
+                if (row + col) % 2 == 0 or row == 0:
+                    draw.rectangle((70 + col * 52, 62 + row * 44, 70 + col * 52 + 44, 62 + row * 44 + 38), fill=accent)
+        draw.text((260, 128), 'FORTINET', font=font('arialbd', 112), fill=ink, anchor='lm')
     else:
         draw.rectangle((46, 34, 305, 53), fill=accent)
         draw.text((42, 139), 'RUCKUS', font=font('arialbd', 124), fill=accent, anchor='lm')

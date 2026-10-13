@@ -168,6 +168,14 @@ def _extras(front, items):
             fx.led(front, x, z, kind)
         elif kind == 'rj45':
             fx.rj45(front, x, z, leds=('led-off', 'led-off'))
+        elif kind == 'rj45n':
+            fx.rj45(front, x, z)
+        elif kind == 'micro':
+            fx.micro_usb(front, x, z)
+        elif kind == 'button':
+            fx.button(front, x, z, 2.1)
+        elif kind == 'lcm':
+            fx.lcm(front, x, z)
         elif kind == 'console':
             fx.rj45_console(front, x, z)
         elif kind == 'usb':
@@ -198,27 +206,30 @@ def _build_rollout(key, out):
         rx, ry, hz = sku['W'] / 2, sku['L'] / 2, sku['H'] / 2
         seg = 128  # 64 showed visible flat-shading bands on the side wall
         ring = [(rx * math.cos(2 * math.pi * i / seg), ry * math.sin(2 * math.pi * i / seg)) for i in range(seg)]
-        logo_w, logo_h = 70, 16
-        logo_hole = fx.rect_poly(0, 20, logo_w, logo_h)
+        logo_x, logo_y, logo_w, logo_h = sku.get('round_logo', (0, 20, 70, 16))
+        pw = 18 * (len(sku.get('ports', {}).get('rj45', ())) or 2) + 6  # port plate: 42 mm for the two-port cAP ax
+        logo_hole = fx.rect_poly(logo_x, logo_y, logo_w, logo_h)
         m.fill('face', [ring, logo_hole], hz, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
         m.fill('shell', [ring], -hz, -1, spec.swatch_uv('ear-white'), plane='z')
         for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
-            if min(y0, y1) < -ry + 2 and abs((x0 + x1) / 2) < 24:
+            if min(y0, y1) < -ry + 2 and abs((x0 + x1) / 2) < pw / 2 + 3:
                 continue
             m.face('shell', [(x0, y0, -hz), (x1, y1, -hz), (x1, y1, hz), (x0, y0, hz)],
                    (0, 0), Vector((x0 + x1, y0 + y1, 0)))
         m.part = 'logo'
-        m.face('logo', [(-logo_w / 2, 20 - logo_h / 2, hz), (logo_w / 2, 20 - logo_h / 2, hz),
-                        (logo_w / 2, 20 + logo_h / 2, hz), (-logo_w / 2, 20 + logo_h / 2, hz)],
-               lambda x, y, z: ((x / logo_w) + .5, (y - 20) / logo_h + .5), Vector((0, 0, 1)))
+        m.face('logo', [(logo_x - logo_w / 2, logo_y - logo_h / 2, hz), (logo_x + logo_w / 2, logo_y - logo_h / 2, hz),
+                        (logo_x + logo_w / 2, logo_y + logo_h / 2, hz), (logo_x - logo_w / 2, logo_y + logo_h / 2, hz)],
+               lambda x, y, z: (((x - logo_x) / logo_w) + .5, (y - logo_y) / logo_h + .5), Vector((0, 0, 1)))
         m.part = None
-        port_panel = fx.Panel(m, -ry + .5, -1, spec.swatch_uv('ear-white'), 42, 22, chamfer=4)
-        for x in (-10, 10):
-            fx.rj45(port_panel, x, 0, leds=('led-off', 'led-off'))
+        count = len(sku.get('ports', {}).get('rj45', ())) or 2
+        port_panel = fx.Panel(m, -ry + .5, -1, spec.swatch_uv('ear-white'), pw, 22, chamfer=4)
+        for i in range(count):
+            fx.rj45(port_panel, (i - (count - 1) / 2) * 20, 0, leds=('led-off', 'led-off'))
         port_panel.build()
-        for z in (-17.5, 17.5):
-            m.box('ear-white', (0, -ry + 1, z), (48, 2, 13), skip='+y')
-        for x in (-23, 23):
+        margin = hz - 11  # frame height above and below the 22 mm port plate (13 mm on the cAP ax)
+        for z in (-(11 + margin / 2), 11 + margin / 2):
+            m.box('ear-white', (0, -ry + 1, z), (pw + 6, 2, margin), skip='+y')
+        for x in (-(pw / 2 + 2), pw / 2 + 2):
             m.box('ear-white', (x, -ry + 1, 0), (4, 2, 22), skip='+y')
         objs = m.finish(fx.make_materials(sku['prefix'], sku['skin']))
         fx.export(objs, out)
@@ -244,6 +255,8 @@ def _build_rollout(key, out):
                 fx.rj45(front, x, z, leds=('led-off', 'led-off'))
             elif kind in ('sfp', 'sfp28'):
                 fx.sfp_cage(front, x, z, 13.4, 8.5)
+            elif kind == 'qsfpdd':
+                fx.qsfp_cage(front, x, z, 18.4, 10.2)
             else:
                 fx.qsfp_cage(front, x, z)
     _extras(front, sku.get('extras', ()))
@@ -253,14 +266,22 @@ def _build_rollout(key, out):
             front.hole(fx.rect_poly(x, z, w, h, chamfer=.8))
             anchors.append(('slot_nim0', (x, f0 + .1, z)))
         else:
-            fx.blank_plate(front, x, z, w, h, 2.5)
+            fx.blank_plate(front, x, z, w, h, 2.5, sw='ear-silver' if kind == 'hdd' else 'blank-plate')
     frus = sku.get('rear_frus', {})
-    for i, x in enumerate(frus.get('psu', []), 1):
-        rear.hole(fx.rect_poly(x, 0, 68, 34))
-        anchors.append((f'psu_bay_{i}', (x, r0, 0)))
-    for i, x in enumerate(frus.get('fan', []), 1):
-        rear.hole(fx.rect_poly(x, 0, sku.get('fan_width', 44), 34))
-        anchors.append((f'fan_bay_{i}', (x, r0, 0)))
+    psu_wh, fan_wh = sku.get('psu_wh', (68, 34)), sku.get('fan_wh', (sku.get('fan_width', 44), 34))
+    for i, bay in enumerate(frus.get('psu', []), 1):
+        x, z = bay if isinstance(bay, tuple) else (bay, 0)
+        rear.hole(fx.rect_poly(x, z, *psu_wh))
+        anchors.append((f'psu_bay_{i}', (x, r0, z)))
+    for i, bay in enumerate(frus.get('fan', []), 1):
+        x, z = bay if isinstance(bay, tuple) else (bay, 0)
+        rear.hole(fx.rect_poly(x, z, *fan_wh))
+        anchors.append((f'fan_bay_{i}', (x, r0, z)))
+    for kind, x, z in sku.get('rear_parts', ()):
+        if kind == 'iec':
+            fx.iec_inlet(rear, x, z)
+        else:  # 'rps': external redundant-supply DC input
+            fx.socket(rear, x, z, 14, 8)
     if sku.get('screws', True):
         for x in (-sku['W'] / 2 + 10, sku['W'] / 2 - 10):
             fx.screw(front, x, sku['H'] / 2 - 6, r=1.25)
@@ -330,6 +351,7 @@ BUILDERS = {
     'zte-f6600p': (_rollout('zte-f6600p'), os.path.join('brands', 'zte', 'f6600p.glb')),
     'arista-7050sx3': (_rollout('arista-7050sx3'), os.path.join('brands', 'arista', '7050sx3-48yc8c.glb')),
     'arista-7050cx3': (_rollout('arista-7050cx3'), os.path.join('brands', 'arista', '7050cx3-32c.glb')),
+    'fortinet-fg120g': (_rollout('fortinet-fg120g'), os.path.join('brands', 'fortinet', 'fg-120g.glb')),
 }
 
 
