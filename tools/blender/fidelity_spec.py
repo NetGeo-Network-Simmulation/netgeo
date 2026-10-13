@@ -166,6 +166,13 @@ SKINS = {
         'ink': (238, 241, 243), 'ink_dim': (154, 162, 170), 'accent': (46, 182, 200),
         'ear': 'ear-black', 'font': 'arialbd', 'logo': 'tplink', 'logo_aspect': 4.0,
     },
+    'netgear': {
+        'shell': (26, 28, 30), 'shell_rough': .60, 'shell_metal': .32,
+        'face': (40, 42, 45), 'face_rough': .42, 'face_metal': .30,
+        'rear': (74, 77, 82), 'top': (48, 50, 54), 'brushed': .016,
+        'ink': (238, 241, 243), 'ink_dim': (152, 158, 164), 'accent': (112, 190, 62),
+        'ear': 'ear-black', 'font': 'arialbd', 'logo': 'netgear', 'logo_aspect': 4.0,
+    },
     'zte': {
         'shell': (214, 215, 212), 'shell_rough': .50, 'shell_metal': .30,
         'face': (230, 231, 228), 'face_rough': .46, 'face_metal': .24,
@@ -850,6 +857,22 @@ def _anchors(*groups):
     return [(x, z, kind) for kind, points in groups for x, z in points]
 
 
+def netgear_m4300():
+    # 1RU, 440 x 388 x 44 mm (datasheet). Front: OOB + LEDs at the left, 48 PoE+ GbE, 2 x 10GBASE-T, 2 x SFP+; RS232 console, RPS and PSU1/PSU2 are at the rear.
+    extras = [('rj45', -206, 8.2, 'OOB', 15.7), ('led-green', -208, -8.2, 'PWR', -13.6),
+              ('led-off', -200, -8.2, 'FAN', -13.6), ('led-off', -192, -8.2, 'TEMP', -13.6)]
+    notes = [_divider(-183), ('text', 137, 19.6, '10G', 1.4, 'c', 'ink_dim'), ('text', 155, 19.6, 'SFP+', 1.4, 'c', 'ink_dim')]
+    brand = {'logo': (178, 6.2, 4.8), 'title': (178, -3.6, 2.0, 'l'), 'line': None}
+    sku = _rack('netgear-m4300', 'netgear', 440, 44, 388, 'M4300-52G-PoE+', [
+        ('rj45', _grid(48, -166, pitch=12.4, gap_every=12, gap=4.0), 1), ('rj45', [(137, 8.2), (137, -8.2)], 49),
+        ('sfp', [(155, 8.2), (155, -8.2)], 51)], brand=brand, extras=extras, notes=notes)
+    return sku | {
+        'screws': False, 'anchors': _anchors(('rj45', sku['ports']['rj45']), ('sfp', sku['ports']['sfp']), ('rj45', [(-206, 8.2)])),
+        'rear': [('text', -160, 20.2, 'PSU 1', 1.5, 'c', 'ink'), ('text', -70, 20.2, 'PSU 2', 1.5, 'c', 'ink'),
+                 ('text', 20, 15.2, 'CONSOLE', 1.3, 'c', 'ink'), ('text', 80, 15.2, 'RPS', 1.3, 'c', 'ink'),
+                 ('vents', 110, -16, 205, 16, 6, 3.0, 'slot')],
+        'rear_parts': [('console', 20, 0), ('rps', 80, 0)],
+        'rear_frus': {'psu': [-160, -70]}, 'psu_wh': (68, 34)}
 
 
 
@@ -895,5 +918,6 @@ SKUS = {
     'inspur-nf5280g7': inspur_nf5280, 'qct-d55q-2u': qct_d55q, 'wiwynn-sv328r': wiwynn_sv328r,
     'netapp-aff-a90': netapp_aff_a90, 'ibm-fs5600': ibm_fs5600,
     'pure-x70-r5': pure_x70_r5, 'hitachi-vsp-one': hitachi_vsp_one,
-    'tplink-er8411': tplink_er8411, 'tplink-sg3428x': tplink_sg3428x,'dlink-dgs3630': dlink_dgs3630, 'zyxel-xgs4600': zyxel_xgs4600,'ruckus-r770': ruckus_r770,'allied-x230': allied_x230, 'fs-s5860': fs_s5860,'moxa-edr-g9010': moxa_edr_g9010,
+    'tplink-er8411': tplink_er8411, 'tplink-sg3428x': tplink_sg3428x,
+    'netgear-m4300': netgear_m4300, 'dlink-dgs3630': dlink_dgs3630, 'zyxel-xgs4600': zyxel_xgs4600,'ruckus-r770': ruckus_r770,'allied-x230': allied_x230, 'fs-s5860': fs_s5860,'moxa-edr-g9010': moxa_edr_g9010,
 }

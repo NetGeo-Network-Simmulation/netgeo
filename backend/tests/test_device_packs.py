@@ -690,7 +690,7 @@ def test_trademark_pending_assets_have_scoped_logo_rights_notice():
         "chassis-ibm-flashsystem-5600", "chassis-inspur-nf5280g7", "chassis-lenovo-sr650-v4",
         "chassis-netapp-aff-a90", "chassis-pure-flasharray-x70-r5", "chassis-qct-d55q-2u",
         "chassis-supermicro-sys-112c-tn", "chassis-wiwynn-sv328r",
-        "chassis-tplink-omada-er8411", "chassis-tplink-omada-sg3428x",
+        "chassis-tplink-omada-er8411", "chassis-tplink-omada-sg3428x", "chassis-netgear-m4300-52g-poe-plus",
     ])
     for manifest, asset in pending:
         assert asset["trademark_pending"] is True

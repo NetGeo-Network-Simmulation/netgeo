@@ -137,6 +137,8 @@ export const MODULE_ASSET_URLS: Readonly<Record<string, string>> = {
   '03GH925': '/3d/modules/03gh925.glb',
   'NETAPP-AFF-A90-PSU-AC': '/3d/modules/netapp-aff-a90-psu-ac.glb',
   'NETAPP-AFF-A90-PSU-DC': '/3d/modules/netapp-aff-a90-psu-dc.glb',
+  'APS550W': '/3d/modules/aps550w.glb',
+  'APS1000W': '/3d/modules/aps1000w.glb',
 };
 
 const cache = new Map<string, THREE.Group>();

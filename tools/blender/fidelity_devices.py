@@ -424,6 +424,7 @@ BUILDERS = {
     'hitachi-vsp-one': (_server('hitachi-vsp-one'), os.path.join('brands', 'hitachi', 'vsp-one-block.glb')),
     'tplink-er8411': (_rollout('tplink-er8411'), os.path.join('brands', 'tp-link', 'omada-er8411.glb')),
     'tplink-sg3428x': (_rollout('tplink-sg3428x'), os.path.join('brands', 'tp-link', 'omada-sg3428x.glb')),
+    'netgear-m4300': (_rollout('netgear-m4300'), os.path.join('brands', 'netgear', 'm4300-52g-poe-plus.glb')),
 }
 
 
@@ -532,6 +533,8 @@ MODULE_BUILDERS = {
     'pwr-511-dc-blue': ('psu', 68, 34, 180, False),
     'fan-7011m-f': ('fan', 40, 34, 14.5, False),
     'fan-7011m-r': ('fan', 40, 34, 14.5, False),
+    'aps550w': ('psu', 68, 34, 170, True),
+    'aps1000w': ('psu', 68, 34, 170, True),
     'h901pila': ('psu', 68, 60, 180, False),
     'h902pila': ('psu', 68, 60, 180, False),
     'cr5b2pwrac01': ('psu', 68, 60, 180, True),

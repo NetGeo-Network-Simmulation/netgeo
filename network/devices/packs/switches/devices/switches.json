@@ -1192,13 +1192,26 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed",
+        "width_mm": 440,
+        "depth_mm": 388,
+        "height_mm": 44
       },
       "slots": [
         {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "APS550W", "accepts": ["psu"]},
         {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]}
       ],
       "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.downloads.netgear.com/files/GDC/datasheet/en/M4300.pdf",
+          "note": "Datasheet dimensions table: 440 x 388 x 44 mm (W x D x H) for the M4300-52G-PoE+; the non-PoE sibling is shallower, so this is a per-model body measurement."
+        },
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://www.downloads.netgear.com/files/GDC/datasheet/en/M4300.pdf",
+          "note": "Port pitch, gap positions, OOB and LED offsets are proportional authored cues; the rear console, RPS interface and PSU bay positions follow the hardware installation guide description only."
+        },
         "ru": {
           "status": "V",
           "source": "https://www.downloads.netgear.com/files/GDC/datasheet/en/M4300.pdf",

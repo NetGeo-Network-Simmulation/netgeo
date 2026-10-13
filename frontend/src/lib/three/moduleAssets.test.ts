@@ -23,3 +23,10 @@ describe('server and storage PSU assets', () => {
     expect(MODULE_ASSET_URLS['NETAPP-AFF-A90-PSU-DC']).toBe('/3d/modules/netapp-aff-a90-psu-dc.glb');
   });
 });
+
+describe('Netgear M4300 FRU assets', () => {
+  it('maps the pack PSU and fan parts to generated GLBs', () => {
+    expect(MODULE_ASSET_URLS['APS550W']).toBe('/3d/modules/aps550w.glb');
+    expect(MODULE_ASSET_URLS['APS1000W']).toBe('/3d/modules/aps1000w.glb');
+  });
+});

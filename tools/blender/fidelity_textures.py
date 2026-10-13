@@ -211,6 +211,9 @@ def logo_texture(sku):
         draw.text((42, 139), 'RUCKUS', font=font('arialbd', 124), fill=accent, anchor='lm')
     elif name == 'tplink':
         wordmark(draw, (('TP-', accent), ('Link', ink)), 170)
+    elif name == 'netgear':
+        wordmark(draw, (('NETGEAR', ink),), 150)
+        draw.rectangle((330, 206, 694, 216), fill=accent)
     else:
         draw.text((512, 128), name.upper(), font=font('arialbd', 118), fill=accent, anchor='mm')
     image.save(os.path.join(OUT, f"{sku['prefix']}-logo.png"), optimize=True)

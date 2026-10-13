@@ -73,6 +73,7 @@ export type ChassisFamily =
   | 'chassis-qct-d55q-2u'
   | 'chassis-wiwynn-sv328r'
   | 'chassis-dell-r760'
+  | 'chassis-netgear-m4300-52g-poe-plus'
   | 'chassis-tplink-omada-er8411'
   | 'chassis-lenovo-sr650-v4'
   | 'chassis-pure-flasharray-x70-r5'
@@ -184,6 +185,7 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-inspur-nf5280g7', 'chassis-qct-d55q-2u', 'chassis-wiwynn-sv328r',
   'chassis-dell-r760', 'chassis-lenovo-sr650-v4', 'chassis-pure-flasharray-x70-r5', 'chassis-hitachi-vsp-one-block',
   'chassis-tplink-omada-er8411',
+  'chassis-netgear-m4300-52g-poe-plus',
   'chassis-paloalto-pa3410', 'chassis-paloalto-pa5550', 'chassis-fortinet-fg120g',
   'chassis-draytek-vigor3912',
   'chassis-cisco-c8235-e-g2', 'chassis-arista-7050sx3-48yc8c', 'chassis-arista-7050cx3-32c',
@@ -263,6 +265,7 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'lenovo-sr650-v4': 'chassis-lenovo-sr650-v4',
   'pure-flasharray-x70-r5': 'chassis-pure-flasharray-x70-r5',
   'hitachi-vsp-one-block': 'chassis-hitachi-vsp-one-block',
+  'netgear-m4300-52g-poe-plus': 'chassis-netgear-m4300-52g-poe-plus',
   'tplink-omada-er8411': 'chassis-tplink-omada-er8411',
   'ruijie-rg-nbr6215-e': 'chassis-ruijie-rg-nbr6215-e',
   'baicells-neutrino430': 'chassis-baicells-neutrino430',
