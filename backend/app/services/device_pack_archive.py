@@ -286,6 +286,9 @@ def validate_device_documents(pack_id: str, documents: dict[str, bytes], declare
     return ids
 
 
+_MESHOPT = ("EXT_meshopt_compression", "KHR_meshopt_compression")
+
+
 def validate_glb(raw: bytes, name: str) -> None:
     def invalid(reason: str) -> None:
         raise ValueError(f"Invalid GLB {reason}: {name}")
@@ -336,7 +339,10 @@ def validate_glb(raw: bytes, name: str) -> None:
             pending.extend(value.values())
         elif isinstance(value, list):
             pending.extend(value)
-    if any(metadata.get(key) for key in ("extensionsRequired", "animations", "skins", "cameras")):
+    # meshopt is the only required extension; the frontend loader always sets MeshoptDecoder.
+    required = metadata.get("extensionsRequired") or []
+    if (not isinstance(required, list) or any(item not in _MESHOPT for item in required)
+            or any(metadata.get(key) for key in ("animations", "skins", "cameras"))):
         invalid("unsupported chassis feature")
 
     scenes = array(metadata, "scenes")
@@ -345,19 +351,34 @@ def validate_glb(raw: bytes, name: str) -> None:
     accessors = array(metadata, "accessors")
     views = array(metadata, "bufferViews")
     buffers = array(metadata, "buffers")
-    if len(buffers) != 1 or not isinstance(buffers[0], dict):
+    # Buffer 0 is the embedded BIN chunk. A second buffer is only meshopt's virtual
+    # (decoded-size) fallback: it has no data, so views may reference it for size only.
+    if not 1 <= len(buffers) <= 2 or not all(isinstance(item, dict) for item in buffers):
         invalid("embedded buffer")
-    buffer_size = buffers[0].get("byteLength")
-    if not isinstance(buffer_size, int) or isinstance(buffer_size, bool) or buffer_size <= 0 or buffer_size > bin_length or bin_length - buffer_size > 3:
+    sizes = [item.get("byteLength") for item in buffers]
+    if any(not isinstance(size, int) or isinstance(size, bool) or size <= 0 for size in sizes):
         invalid("buffer length")
-    for view in views:
-        if not isinstance(view, dict) or view.get("buffer") != 0:
-            invalid("buffer view")
+    buffer_size = sizes[0]
+    if buffer_size > bin_length or bin_length - buffer_size > 3:
+        invalid("buffer length")
+
+    def in_bounds(view: dict, limit: int) -> bool:
         offset, size = view.get("byteOffset", 0), view.get("byteLength")
-        if (not isinstance(offset, int) or isinstance(offset, bool) or offset < 0
-                or not isinstance(size, int) or isinstance(size, bool) or size <= 0
-                or offset + size > buffer_size):
+        return (isinstance(offset, int) and not isinstance(offset, bool) and offset >= 0
+                and isinstance(size, int) and not isinstance(size, bool) and size > 0
+                and offset + size <= limit)
+
+    for view in views:
+        if not isinstance(view, dict) or view.get("buffer") not in range(len(buffers)) or isinstance(view["buffer"], bool):
+            invalid("buffer view")
+        if not in_bounds(view, sizes[view["buffer"]]):
             invalid("buffer view bounds")
+        extensions = view.get("extensions", {})
+        if not isinstance(extensions, dict) or any(key not in _MESHOPT for key in extensions):
+            invalid("buffer view extension")
+        for compressed in extensions.values():
+            if not isinstance(compressed, dict) or compressed.get("buffer") != 0 or not in_bounds(compressed, buffer_size):
+                invalid("meshopt buffer view")
     component_sizes = {5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4}
     component_counts = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT2": 4, "MAT3": 9, "MAT4": 16}
     for accessor in accessors:

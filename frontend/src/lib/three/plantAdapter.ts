@@ -17,6 +17,7 @@ import type { DeviceType as CatalogEntry } from '@/api/client';
 import { frontPortFractions, frontPortList } from '@/components/rack/DeviceFaceplate';
 import { DEVICE_TYPES, resolveDeviceType, type PortType as CatalogPortType } from '@/components/rack/deviceTypes';
 import { chassisFamilyForDeviceSlug } from './bootAssets';
+import { emptyModuleFor, moduleAnchor } from './moduleAssets';
 import {
   devicePortWorld,
   RACK_SPECS,
@@ -161,6 +162,16 @@ function adaptRackDevices(
 
     const pack = node.device_type_id ? deviceTypesById?.get(node.device_type_id) : undefined;
     const dt = resolveDeviceType(node.nos, node.kind, node.interfaces, pack);
+    const chassisAsset = pack?.chassis_asset?.includes(':')
+      ? pack.chassis_asset as `${string}:${string}`
+      : chassisFamilyForDeviceSlug(dt.slug);
+    const moduleMounts = (pack?.slots ?? []).flatMap((slot) => {
+      if (!moduleAnchor(slot.id)) return [];
+      const explicit = node.installed_modules?.find((module) => module.slot_id === slot.id)?.part;
+      const part = explicit ?? (node.installed_modules == null ? slot.default_module : undefined)
+        ?? emptyModuleFor(chassisAsset, slot.id);
+      return part ? [{ slotId: slot.id, part }] : [];
+    });
     // True when `dt` is one of deviceTypes.ts's curated 9 real-model seeds
     // (not a generic-* fallback, not a pack-sourced buildFromPack() entry)
     // but its dimensions are UNVERIFIED (no `chassisMm`) — e.g.
@@ -201,10 +212,9 @@ function adaptRackDevices(
         ? pack.physical.depth_mm / 1000
         : dt.chassisMm ? dt.chassisMm.depthMm / 1000 : undefined,
       rackMounted: dt.rackMounted,
-      chassisAsset: pack?.chassis_asset?.includes(':')
-        ? pack.chassis_asset as `${string}:${string}`
-        : chassisFamilyForDeviceSlug(dt.slug),
+      chassisAsset,
       hasLcd: dt.front.hasLcd,
+      moduleMounts,
     });
   }
   return { devices, ordinals, ifaceByDevPort };

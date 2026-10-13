@@ -10,6 +10,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { chassisFamilyForDeviceSlug, invalidatePackAssetRegistry, loadAssetFamilies, loadBootAssets, loadBrandAssets, getBootGeometry, getVisualChassis } from './bootAssets';
 import { devicePacksApi } from '@/api/client';
 import { SWITCH_CONVERSIONS } from './switchConversions.fixture';
@@ -100,7 +101,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
   // rack3d.cageInstancing.test.ts for the instancing behaviour). This test
   // only proves the raw pipeline output's own dimensions.
   it('cage shells parse and match their verified footprint', async () => {
-    const loader = new GLTFLoader();
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const sfpBuf = await nodeFetch('/3d/cage-sfp.glb');
     const sfpGltf = await loader.parseAsync(sfpBuf, '');
     const sfpBox = new THREE.Box3().setFromObject(sfpGltf.scene);
@@ -168,7 +169,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     expect(size.z).toBeCloseTo(0.300, 3);
   });
 
-  it('loads the installed-depth C9300-48P chassis with one PSU and a blank bay', async () => {
+  it('loads the C9300-48P bare chassis with data-driven PSU and fan anchors', async () => {
     const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/switches/manifest.json'), 'utf8'));
     const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
     invalidatePackAssetRegistry();
@@ -196,14 +197,12 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     expect(chassisSize.z).toBeCloseTo(0.409, 4);
     const fullBox = new THREE.Box3().setFromObject(scene);
     const fullSize = fullBox.getSize(new THREE.Vector3());
-    const fullCenter = fullBox.getCenter(new THREE.Vector3());
     expect(fullSize.x).toBeCloseTo(0.4826, 3);
-    expect(fullSize.z).toBeCloseTo(0.449, 4);
-    expect(fullCenter.z).toBeCloseTo(0, 4);
-    expect(fullBox.min.z).toBeCloseTo(-0.2245, 4);
-    expect(fullBox.max.z).toBeCloseTo(0.2245, 4);
-    expect(scene.getObjectByName('rear-psu-1-pwr-c1-715wac-p')).toBeDefined();
-    expect(scene.getObjectByName('rear-psu-2-blank')).toBeDefined();
+    expect(fullSize.z).toBeCloseTo(0.409, 3);
+    for (const anchor of ['psu_bay_1', 'psu_bay_2', 'fan_bay_1', 'fan_bay_2', 'fan_bay_3']) {
+      expect(scene.getObjectByName(anchor), anchor).toBeDefined();
+    }
+    expect(scene.getObjectByName('rear-psu-1-pwr-c1-715wac-p')).toBeUndefined();
     const logo = scene.getObjectByName('logo') as THREE.Mesh;
     expect(logo).toBeDefined();
     expect((logo.material as THREE.Material).name).toBe('logo');
@@ -349,7 +348,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
   // 8P8C rj45 cross-section above (see build_rj11_cage() in
   // tools/blender/build_assets.py for the sourced 9.85/6.60mm numbers).
   it('rj11 jack cage parses and is narrower/shorter than the 8P8C rj45 cross-section', async () => {
-    const loader = new GLTFLoader();
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const rj11Buf = await nodeFetch('/3d/cage-rj11.glb');
     const rj11Gltf = await loader.parseAsync(rj11Buf, '');
     const rj11Box = new THREE.Box3().setFromObject(rj11Gltf.scene);
@@ -367,7 +366,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
   // rendered into the scene, see build_cabinet_outdoor() in
   // tools/blender/build_assets.py for the sourced 600x800x2000mm numbers).
   it('outdoor cabinet parses and matches the Rittal TS 8 Type 3R footprint', async () => {
-    const loader = new GLTFLoader();
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const buf = await nodeFetch('/3d/cabinet-outdoor.glb');
     const gltf = await loader.parseAsync(buf, '');
     const box = new THREE.Box3().setFromObject(gltf.scene);
@@ -387,7 +386,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
   // render time, not a vendor dimension claim. Loader-only, not yet
   // rendered (Slice 6).
   it('tower structures parse at their normalized unit height', async () => {
-    const loader = new GLTFLoader();
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     for (const file of ['tower-monopole.glb', 'tower-lattice4.glb', 'tower-lattice3.glb']) {
       const buf = await nodeFetch(`/3d/${file}`);
       const gltf = await loader.parseAsync(buf, '');

@@ -97,7 +97,7 @@ SKINS = {
     },
 }
 
-ATLAS_W = 3072          # px; front and rear plates are drawn at ATLAS_W / plate width
+ATLAS_W = 1024          # compact vendor atlas; still ~2.3 px/mm on a 445 mm faceplate
 TOP_PX_PER_MM = 1.5     # the top plate is only seen obliquely, so it gets less texture
 
 

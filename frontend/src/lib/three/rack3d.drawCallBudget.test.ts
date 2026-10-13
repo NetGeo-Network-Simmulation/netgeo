@@ -104,10 +104,10 @@ function countDrawable(root: THREE.Object3D): number {
 }
 
 describe('draw-call budget (Sesi LOD tuning, 78-device dense scenario)', () => {
-  it('stays under the 3000 near-LOD draw-call budget', () => {
+  it('stays under the tightened 2200 near-LOD draw-call budget', () => {
     const built = buildScene(denseScenario());
     try {
-      expect(countDrawable(built.root)).toBeLessThan(3000);
+      expect(countDrawable(built.root)).toBeLessThan(2200);
     } finally {
       disposeScene(built);
     }

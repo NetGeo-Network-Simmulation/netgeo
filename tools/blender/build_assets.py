@@ -2183,6 +2183,7 @@ def build_fidelity_assets(only=()):
     for key, (build, rel) in fidelity_devices.BUILDERS.items():
         if not only or key in only:
             build(os.path.join(OUT_DIR, rel))
+    fidelity_devices.build_module_assets(os.path.join(OUT_DIR, 'modules'), only)
 
 
 if __name__ == '__main__':

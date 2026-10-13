@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { devicePacksApi, type DeviceType as CatalogEntry } from '@/api/client';
 import { resolveDeviceType } from '@/components/rack/deviceTypes';
 import { chassisFamilyForDeviceSlug, loadBrandAssets } from './bootAssets';
+import { loadModuleAssets } from './moduleAssets';
 import { buildScene, disposeScene, type DeviceDef } from './rack3d';
 import { SWITCH_CONVERSIONS } from './switchConversions.fixture';
 
@@ -44,6 +45,7 @@ beforeAll(async () => {
   'chassis-ruijie-rg-nbr6215-e',
   'chassis-baicells-neutrino430',
 ], nodeFetch, new Set(['chassis-mikrotik-rb5009-k79']));
+  await loadModuleAssets(['PWR-C1-715WAC-P', 'PWR-C1-BLANK', 'FAN-T2'], nodeFetch);
 });
 
 function build(device: DeviceDef) {
@@ -520,12 +522,18 @@ describe('rack3d Blender chassis envelope', () => {
       chassisAsset: 'chassis-cisco-c9300-48p-nm8x',
       bodyWidthM: 0.445, bodyDepthM: 0.449, ports: 56,
       portGroups: [{ type: 'rj45', count: 48 }, { type: 'sfp28', count: 8 }],
+      moduleMounts: [
+        { slotId: 'psu1', part: 'PWR-C1-715WAC-P' }, { slotId: 'psu2', part: 'PWR-C1-BLANK' },
+        { slotId: 'fan1', part: 'FAN-T2' }, { slotId: 'fan2', part: 'FAN-T2' }, { slotId: 'fan3', part: 'FAN-T2' },
+      ],
     });
     try {
       const chassis = built.root.getObjectByName('chassis')!;
       const size = new THREE.Box3().setFromObject(chassis).getSize(new THREE.Vector3());
       expect(size.x).toBeCloseTo(0.4826, 3);
       expect(size.z).toBeCloseTo(0.449, 4);
+      expect(chassis.getObjectByName('module-psu1-PWR-C1-715WAC-P')).toBeDefined();
+      expect(chassis.getObjectByName('module-psu2-PWR-C1-BLANK')).toBeDefined();
       expect(Object.keys(built.registry.devices.c9300!.portRefs)).toHaveLength(56);
       expect(built.registry.devices.c9300!.portRefs[0]!.y).toBeCloseTo(0.0082, 4);
       expect(built.registry.devices.c9300!.portRefs[47]!.y).toBeCloseTo(-0.0082, 4);

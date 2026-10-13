@@ -509,5 +509,6 @@ def export(objs, path):
     bpy.context.view_layer.objects.active = objs[0]
     os.makedirs(os.path.dirname(path), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format='GLB', export_apply=True,
-                              export_yup=True, export_image_format='AUTO')
+                              export_yup=True, export_image_format='AUTO',
+                              export_meshopt_compression_enable=True)
     print('wrote', path, os.path.getsize(path), 'bytes')

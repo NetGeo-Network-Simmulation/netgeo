@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { getBootGeometry, getVisualChassis, type AssetFamily, type BootFamily, type CageFamily, type ChassisFamily, type StructureFamily } from './bootAssets';
+import { getModuleAsset, moduleAnchor } from './moduleAssets';
 
 /* ─── Real-world geometry (EIA-310): 1U = 44.45 mm, 19" panel = 482.6 mm ─── */
 export const U = 0.04445;
@@ -241,6 +242,8 @@ export interface DeviceDef {
   /** True only for deviceTypes.ts entries with `front.hasLcd` (§8.2 V(2nd) —
    *  currently just ubiquiti-usw-pro-48) — draws a small LCD touchscreen. */
   hasLcd?: boolean;
+  /** Rear FRUs resolved from node state/default slots; mounted at named GLB anchors. */
+  moduleMounts?: { slotId: string; part: string }[];
 }
 
 export interface LinkDef {
@@ -322,6 +325,8 @@ export interface Registry {
    *  res, so hiding the 3D detail on top of it reads as one continuous
    *  simplification, not a pop). */
   fineDetail: THREE.Object3D[];
+  /** One baked-faceplate box per authored chassis, visible only in far LOD. */
+  coarseDetail: THREE.Object3D[];
 }
 
 function mat(name: string, color: number, opts: THREE.MeshStandardMaterialParameters = {}) {
@@ -699,7 +704,7 @@ const TWO_ROW_GRIDS: Record<string, [number, number, number, number, number, num
 export function buildScene(opts: BuildOptions): BuiltScene {
   const mats = makeMaterials();
   const registry: Registry = {
-    racks: {}, devices: {}, cables: [], fans: [], packets: [], labels: [], doors: [], disposables: [], fineDetail: [],
+    racks: {}, devices: {}, cables: [], fans: [], packets: [], labels: [], doors: [], disposables: [], fineDetail: [], coarseDetail: [],
   };
   const root = new THREE.Group();
   root.name = 'netgeo-physical-plant';
@@ -1157,6 +1162,30 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     body.position.set(0, 0, rack.d / 2 - 0.09 - depth / 2);
     body.userData.dev = def.id;
     if (visualChassis) body.traverse((part) => { part.userData.dev = def.id; });
+    if (visualChassis) {
+      for (const mount of def.moduleMounts ?? []) {
+        const anchorName = moduleAnchor(mount.slotId);
+        const anchor = anchorName ? body.getObjectByName(anchorName) : undefined;
+        const asset = getModuleAsset(mount.part);
+        if (anchor && asset) {
+          const module = asset.clone(true);
+          module.name = `module-${mount.slotId}-${mount.part}`;
+          module.userData.dev = def.id;
+          module.userData.slot = mount.slotId;
+          anchor.add(module);
+        }
+      }
+      const farMat = track(new THREE.MeshStandardMaterial({ color: lift(baseHex), roughness: 0.58, metalness: 0.25 }));
+      farMat.name = `chassis-lod-far-${def.id}`;
+      farMat.map = track(faceTexture(def, false));
+      const farBody = box(bodyW, h, depth, farMat, 'chassis-lod-far');
+      farBody.position.copy(body.position);
+      farBody.visible = false;
+      farBody.userData.dev = def.id;
+      g.add(farBody);
+      registry.fineDetail.push(body);
+      registry.coarseDetail.push(farBody);
+    }
     g.add(body);
     if (visualChassis) {
       // Full visual chassis own their ports, metal and rack brackets. Their
@@ -1501,8 +1530,9 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     const rearPlate = box(panelW - 0.006, h - 0.0018, 0.003, rearMat, 'rear-plate');
     rearPlate.position.set(0, 0, rearZ - 0.0015);
     rearPlate.userData.dev = def.id;
+    rearPlate.visible = !visualChassis;
     g.add(rearPlate);
-    if (rackMounted && (def.kind === 'server' || def.kind === 'switch' || def.kind === 'olt')) {
+    if (!visualChassis && rackMounted && (def.kind === 'server' || def.kind === 'switch' || def.kind === 'olt')) {
       const psus = def.h >= 2 ? 2 : def.kind === 'server' ? 2 : 1;
       for (let i = 0; i < psus; i++) {
         const psu = box(0.096, h * (def.h >= 2 ? 0.42 : 0.76), 0.01, mats.bezel, 'psu-module');
@@ -1539,7 +1569,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     }
 
     // rear fans (they spin)
-    if (rackMounted && (def.kind === 'switch' || def.kind === 'server' || def.kind === 'olt')) {
+    if (!visualChassis && rackMounted && (def.kind === 'switch' || def.kind === 'server' || def.kind === 'olt')) {
       const fanCount = def.h >= 2 ? 4 : 2;
       for (let i = 0; i < fanCount; i++) {
         const hub = new THREE.Group();
@@ -2759,6 +2789,7 @@ export const LOD_FAR_SPAN_M = 1.2;
 export function applyLod(registry: Registry, spanHeightM: number) {
   const detailed = spanHeightM < LOD_FAR_SPAN_M;
   for (const o of registry.fineDetail) o.visible = detailed;
+  for (const o of registry.coarseDetail) o.visible = !detailed;
 }
 
 /** One animation step: fans spin, packets crawl their curve. */

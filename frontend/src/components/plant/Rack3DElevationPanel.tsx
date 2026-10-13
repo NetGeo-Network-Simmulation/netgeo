@@ -35,6 +35,7 @@ import { cn } from '@/lib/cn';
 import { autoName } from '@/lib/mapDeploy';
 import { nodeWatts, overLengthCables, unplacedNodes, wattsByIconMap, wattsToBtu } from '@/lib/plant';
 import { loadAssetFamilies, loadBrandAssets } from '@/lib/three/bootAssets';
+import { loadModuleAssets } from '@/lib/three/moduleAssets';
 import { mountElevationM, structureSpecFor } from '@/lib/three/outdoorPlacement';
 import { RackDevicePicker } from './RackDevicePicker';
 import { UnrackedDevicesPanel } from './UnrackedDevicesPanel';
@@ -269,10 +270,13 @@ export function Rack3DElevationPanel() {
     const rackmountAccessories = new Set(adapted.racks.flatMap((rack) =>
       rack.devices.flatMap((device) => device.rackMounted && device.chassisAsset === 'chassis-mikrotik-rb5009-k79'
         ? [device.chassisAsset] : [])));
+    const moduleParts = adapted.racks.flatMap((rack) =>
+      rack.devices.flatMap((device) => device.moduleMounts?.map((mount) => mount.part) ?? []));
     let live = true;
     Promise.all([
       loadAssetFamilies(assetFamiliesForScene(adapted)),
       loadBrandAssets(families, undefined, rackmountAccessories),
+      loadModuleAssets(moduleParts),
     ])
       .then(() => { if (live) setAssetsLoaded((loaded) => !loaded); })
       .catch(() => {});
