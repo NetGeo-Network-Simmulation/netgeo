@@ -74,6 +74,13 @@ def swatch_uv(name):
 # `ear` / `ink` / `accent` / `font` / `logo` drive texture drawing and ears.
 # ---------------------------------------------------------------------------
 SKINS = {
+    'arista': {
+        'shell': (214, 215, 210), 'shell_rough': .52, 'shell_metal': .28,
+        'face': (226, 227, 222), 'face_rough': .46, 'face_metal': .24,
+        'rear': (194, 196, 194), 'top': (208, 210, 206), 'brushed': .010,
+        'ink': (34, 39, 43), 'ink_dim': (90, 96, 100), 'accent': (36, 91, 136),
+        'ear': 'ear-white', 'font': 'arialbd', 'logo': 'arista', 'logo_aspect': 4.2,
+    },
     'cisco': {
         'shell': (34, 36, 40), 'shell_rough': .58, 'shell_metal': .30,
         'face': (46, 50, 56), 'face_rough': .40, 'face_metal': .32,
@@ -88,6 +95,13 @@ SKINS = {
         'ink': (28, 29, 31), 'ink_dim': (96, 98, 100), 'accent': (224, 28, 52),
         'ear': 'ear-white', 'font': 'arialbd', 'logo': 'mikrotik', 'logo_aspect': 4.2,
     },
+    'nokia': {
+        'shell': (180, 183, 184), 'shell_rough': .46, 'shell_metal': .42,
+        'face': (205, 208, 207), 'face_rough': .42, 'face_metal': .34,
+        'rear': (110, 114, 116), 'top': (191, 194, 194), 'brushed': .014,
+        'ink': (36, 42, 48), 'ink_dim': (96, 102, 106), 'accent': (18, 82, 156),
+        'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'nokia', 'logo_aspect': 4.6,
+    },
     'juniper': {
         'shell': (177, 181, 184), 'shell_rough': .42, 'shell_metal': .46,
         'face': (78, 82, 86), 'face_rough': .40, 'face_metal': .35,
@@ -95,12 +109,26 @@ SKINS = {
         'ink': (241, 243, 244), 'ink_dim': (174, 180, 184), 'accent': (92, 166, 46),
         'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'juniper', 'logo_aspect': 4.4,
     },
+    'huawei': {
+        'shell': (188, 190, 188), 'shell_rough': .48, 'shell_metal': .38,
+        'face': (218, 219, 216), 'face_rough': .44, 'face_metal': .30,
+        'rear': (132, 135, 136), 'top': (202, 204, 201), 'brushed': .012,
+        'ink': (44, 47, 48), 'ink_dim': (105, 108, 109), 'accent': (198, 18, 38),
+        'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'huawei', 'logo_aspect': 4.0,
+    },
     'ruckus': {
         'shell': (26, 27, 30), 'shell_rough': .62, 'shell_metal': .30,
         'face': (36, 38, 42), 'face_rough': .38, 'face_metal': .34,
         'rear': (58, 60, 65), 'top': (44, 46, 50), 'brushed': .020,
         'ink': (240, 241, 243), 'ink_dim': (150, 154, 160), 'accent': (244, 112, 28),
         'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'ruckus', 'logo_aspect': 4.4,
+    },
+    'zte': {
+        'shell': (214, 215, 212), 'shell_rough': .50, 'shell_metal': .30,
+        'face': (230, 231, 228), 'face_rough': .46, 'face_metal': .24,
+        'rear': (156, 158, 158), 'top': (218, 220, 217), 'brushed': .010,
+        'ink': (42, 46, 48), 'ink_dim': (102, 106, 108), 'accent': (21, 92, 160),
+        'ear': 'ear-white', 'font': 'arialbd', 'logo': 'zte', 'logo_aspect': 2.8,
     },
 }
 
@@ -363,7 +391,7 @@ def mx204():
 
 def qfx5120():
     return _rack('qfx5120-48y', 'juniper', 441, 43.7, 520, 'QFX5120-48Y', [
-        ('sfp28', _qfx_sfp(), 0), ('qsfp', _grid(8, 148, pitch=19.4), 48)], -214.5, strip=True)
+        ('sfp28', _qfx_sfp(), 0), ('qsfp', _grid(8, 148, pitch=19.4), 48)], 70, strip=True)
 
 
 def ccr2004():
@@ -429,10 +457,93 @@ def ltap():
     return _ap('ltap-lte7', 'mikrotik', 170, 40, 162, 'LtAP LTE7', [(-62, -8)], brand, extras, chamfer=5.0)
 
 
+def _modular_shelf(prefix, skin, W, H, L, model, slots, service_start=1, rear_frus=None):
+    gap, margin = 3.0, 18.0
+    slot_w = (W - 2 * margin - gap * (slots - 1)) / slots
+    bays = [('card', -W / 2 + margin + slot_w / 2 + i * (slot_w + gap), -4,
+             slot_w, H - 34, f'{service_start + i}') for i in range(slots)]
+    sku = _rack(prefix, skin, W, H, L, model, [], logo_x=-W / 2 + 18,
+                brand={'logo': (-W / 2 + 16, H / 2 - 11, 6),
+                       'title': (-W / 2 + 42, H / 2 - 11, 3.0, 'l'), 'line': None}, bays=bays)
+    sku['rear_frus'] = rear_frus or {}
+    return sku
+
+
+def huawei_bbu5900():
+    return _modular_shelf('huawei-bbu5900', 'huawei', 442, 86, 310, 'BBU5900', 8)
+
+
+def huawei_ma5800_x7():
+    return _modular_shelf('huawei-ma5800-x7', 'huawei', 442, 263.9, 268.7, 'MA5800-X7', 9,
+                          rear_frus={'psu': [-80, 80]})
+
+
+def huawei_ma5800_x2():
+    return _modular_shelf('huawei-ma5800-x2', 'huawei', 442, 88.1, 268.7, 'MA5800-X2', 4, service_start=0)
+
+
+def huawei_ne40e():
+    sku = _modular_shelf('huawei-ne40e-m2k', 'huawei', 442, 88.1, 220, 'NE40E-M2K', 2,
+                         rear_frus={'psu': [-80, 80]})
+    sku['ports'] = {'qsfp': _grid(4, -170, pitch=20, rows=2), 'sfp': _grid(24, -75, pitch=13.2)}
+    return sku
+
+
+def huawei_s5735():
+    extras = [('console', 170, -8, 'CON', -15), ('led-green', 190, 8, 'SYS', 3),
+              ('led-off', 200, 8, 'MST', 3)]
+    return _rack('huawei-s5735', 'huawei', 442, 43.6, 220, 'CloudEngine S5735-L48T4S-A-V2', [
+        ('rj45', _grid(48, -195, 108), 1), ('sfp', _grid(4, 130, pitch=18), 49)], 0,
+        strip=True, extras=extras)
+
+
+def huawei_eg8145():
+    return _ap('huawei-eg8145x6', 'huawei', 195, 35, 125, 'OptiXstar EG8145X6-10',
+               _grid(4, -34, pitch=22, rows=1, z=0),
+               {'logo': (-82, 10, 5), 'title': (82, 10, 2.5, 'r'), 'line': None}, chamfer=5.0)
+
+
+def nokia_lightspan_fx16():
+    return _modular_shelf('nokia-lightspan-fx16', 'nokia', 497.4, 622.5, 280, 'Lightspan FX-16', 16) | {'ears': False}
+
+
+def nokia_1830_pss32():
+    return _modular_shelf('nokia-1830-pss32', 'nokia', 439, 622, 279, '1830 PSS-32', 16)
+
+
+def zte_c620():
+    return _modular_shelf('zte-zxa10-c620', 'zte', 442, 88.1, 283.5, 'ZXA10 C620', 4)
+
+
+def zte_f6600p():
+    ports = _grid(4, -36, pitch=24, rows=1, z=-54) + [(0, -78)]
+    extras = [('led-green', -42 + i * 12, 72, label, 64) for i, label in enumerate(('PWR', 'PON', 'LOS', 'LAN'))]
+    return _ap('zte-f6600p', 'zte', 130, 210, 35, 'ZXHN F6600P', ports,
+               {'logo': (-48, 92, 7), 'title': (48, 92, 3.0, 'r'), 'line': None}, extras, chamfer=7.0)
+
+
+def arista_7050sx3():
+    return _rack('arista-7050sx3', 'arista', 440, 44, 468, '7050SX3-48YC8C', [
+        ('sfp28', _grid(48, -185, 100), 1), ('qsfp', _grid(8, 128, 192), 49)], 0,
+        strip=True) | {'rear_frus': {'psu': [-174, -98], 'fan': [12, 62]}, 'fan_width': 40}
+
+
+def arista_7050cx3():
+    return _rack('arista-7050cx3', 'arista', 440, 44, 406.4, '7050CX3-32C', [
+        ('qsfp', _grid(32, -175, 112), 1), ('sfp', _grid(2, 152, 170), 33)], 0,
+        strip=True) | {'rear_frus': {'psu': [-174, -98], 'fan': [10, 56, 102, 148]}, 'fan_width': 40}
+
+
 SKUS = {
     'c9300': c9300, 'c8235': c8235, 'c9500': c9500, 'asr9006': asr9006, 'c9166': c9166,
     'mx204': mx204, 'qfx5120': qfx5120,
     'ccr2004': ccr2004, 'ccr2116': ccr2116, 'crs326': crs326, 'rb5009': rb5009,
     'hex': hex_rb750, 'cap-ax': cap_ax, 'ltap': ltap,
     'icx7850': icx7850,
+    'huawei-bbu5900': huawei_bbu5900, 'huawei-ma5800-x7': huawei_ma5800_x7,
+    'huawei-ma5800-x2': huawei_ma5800_x2, 'huawei-ne40e': huawei_ne40e,
+    'huawei-s5735': huawei_s5735, 'huawei-eg8145': huawei_eg8145,
+    'nokia-lightspan-fx16': nokia_lightspan_fx16, 'nokia-1830-pss32': nokia_1830_pss32,
+    'zte-c620': zte_c620, 'zte-f6600p': zte_f6600p,
+    'arista-7050sx3': arista_7050sx3, 'arista-7050cx3': arista_7050cx3,
 }

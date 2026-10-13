@@ -1,0 +1,13 @@
+[
+  {
+    "file": "frontend/public/3d/brands/mikrotik/cap-ax.glb",
+    "kb": 47.7,
+    "triangles": 764,
+    "draw_calls": 4,
+    "bbox_mm": [
+      227.91,
+      228.03,
+      47.97
+    ]
+  }
+]

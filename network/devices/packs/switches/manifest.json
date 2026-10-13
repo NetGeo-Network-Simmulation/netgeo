@@ -7,8 +7,8 @@
   ],
   "device_count": 25,
   "assets": {
-    "chassis-arista-7050sx3-48yc8c": {"body": "/3d/brands/arista/7050sx3-48yc8c.glb"},
-    "chassis-arista-7050cx3-32c": {"body": "/3d/brands/arista/7050cx3-32c.glb"},
+    "chassis-arista-7050sx3-48yc8c": {"body": "/3d/brands/arista/7050sx3-48yc8c.glb", "trademark_pending": true},
+    "chassis-arista-7050cx3-32c": {"body": "/3d/brands/arista/7050cx3-32c.glb", "trademark_pending": true},
     "chassis-netberg-aurora615": {"body": "/3d/brands/netberg/aurora-615.glb"},
     "chassis-ruckus-icx8200-48p": {"body": "/3d/brands/ruckus/icx8200-48p.glb"},
     "chassis-cisco-c9300-48p-nm8x": {
@@ -19,7 +19,8 @@
     "chassis-juniper-qfx5120-48y": {"body": "/3d/brands/juniper/qfx5120-48y.glb", "trademark_pending": true},
     "chassis-mikrotik-crs326-24s-2q": {"body": "/3d/brands/mikrotik/crs326-24s-2q.glb", "trademark_pending": true},
     "chassis-huawei-s5735-l48t4s-a-v2": {
-      "body": "/3d/brands/huawei/s5735-l48t4s-a-v2.glb"
+      "body": "/3d/brands/huawei/s5735-l48t4s-a-v2.glb",
+      "trademark_pending": true
     },
     "chassis-tplink-omada-sg3428x": {
       "body": "/3d/brands/tp-link/omada-sg3428x.glb"

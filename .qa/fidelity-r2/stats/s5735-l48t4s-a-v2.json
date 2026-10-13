@@ -1,0 +1,13 @@
+[
+  {
+    "file": "frontend/public/3d/brands/huawei/s5735-l48t4s-a-v2.glb",
+    "kb": 110.3,
+    "triangles": 5597,
+    "draw_calls": 4,
+    "bbox_mm": [
+      482.67,
+      219.97,
+      43.7
+    ]
+  }
+]

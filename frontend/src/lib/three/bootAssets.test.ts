@@ -15,6 +15,16 @@ import { chassisFamilyForDeviceSlug, invalidatePackAssetRegistry, loadAssetFamil
 import { devicePacksApi } from '@/api/client';
 import { SWITCH_CONVERSIONS } from './switchConversions.fixture';
 
+/** Vertices of `mesh` within 1 mm of its own front (`max`) or rear (`min`) z extreme. */
+function verticesWithin(mesh: THREE.Mesh, side: 'max' | 'min'): number {
+  const z = mesh.geometry.getAttribute('position');
+  let ext = side === 'max' ? -Infinity : Infinity;
+  for (let i = 0; i < z.count; i++) ext = side === 'max' ? Math.max(ext, z.getZ(i)) : Math.min(ext, z.getZ(i));
+  let n = 0;
+  for (let i = 0; i < z.count; i++) if (Math.abs(z.getZ(i) - ext) < 0.001) n++;
+  return n;
+}
+
 async function nodeFetch(url: string): Promise<ArrayBuffer> {
   const file = path.resolve(__dirname, '../../../public', url.replace(/^\//, ''));
   const buf = await readFile(file);
@@ -219,14 +229,14 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     expect(size.x).toBeCloseTo(0.4826, 3);
     expect(size.y).toBeCloseTo(0.0881, 4);
     expect(size.z).toBeCloseTo(0.2687, 4);
-    let blades: THREE.Object3D | undefined;
-    scene.traverse((obj) => {
-      const material = (obj as THREE.Mesh).material;
-      const materials = Array.isArray(material) ? material : [material];
-      if (materials.some((entry) => entry?.name === 'ma5800-x2-generic-blades')) blades = obj;
-    });
-    expect(blades).toBeDefined();
-    expect(new THREE.Box3().setFromObject(blades!).max.z).toBeCloseTo(box.max.z, 4);
+    // Fidelity GLBs merge every small part (card blades, handles, screws) into
+    // one palette-textured `-detail` mesh: it must stand on the front plane,
+    // not sit buried inside the shell.
+    const detail = scene.getObjectByName('huawei-ma5800-x2-detail') as THREE.Mesh;
+    expect(detail).toBeDefined();
+    // 4 service blades, a front-plane quad each.
+    expect(verticesWithin(detail, 'max')).toBeGreaterThanOrEqual(4 * 4);
+    expect(new THREE.Box3().setFromObject(detail).max.z).toBeCloseTo(box.max.z, 4);
   });
 
   it('loads the S5735-L48T4S-A-V2 exact envelope with ports and rear cues on the outer planes', async () => {
@@ -242,21 +252,17 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     expect(size.x).toBeCloseTo(0.4826, 3);
     expect(size.y).toBeCloseTo(0.0436, 4);
     expect(size.z).toBeCloseTo(0.220, 4);
-    const withMaterial = (name: string) => {
-      let found: THREE.Mesh | undefined;
-      scene.traverse((obj) => {
-        const material = (obj as THREE.Mesh).material;
-        const materials = Array.isArray(material) ? material : [material];
-        if (materials.some((entry) => entry?.name === name)) found = obj as THREE.Mesh;
-      });
-      return found!;
-    };
-    // 48 RJ45 + 4 SFP + 1 console bezel, 24 vertices per box.
-    expect(withMaterial('s5735-nickel').geometry.getAttribute('position').count).toBe(53 * 24);
-    // Nothing is buried in the shell: port bezels stand within 1mm of the
-    // front plane and the AC inlet stands within 1mm of the rear plane.
-    expect(new THREE.Box3().setFromObject(withMaterial('s5735-nickel')).max.z).toBeGreaterThan(box.max.z - 0.001);
-    expect(new THREE.Box3().setFromObject(withMaterial('s5735-inlet')).min.z).toBeLessThan(box.min.z + 0.001);
+    // Nothing is buried in the shell: the merged detail mesh (48 RJ45 + 4 SFP +
+    // console bezels on the front, AC inlet on the back) stands within 1mm of
+    // both outer planes.
+    const detail = scene.getObjectByName('huawei-s5735-detail') as THREE.Mesh;
+    expect(detail).toBeDefined();
+    // 53 front bezels (48 RJ45 + 4 SFP + console), a front-plane quad each; AC inlet on the back.
+    expect(verticesWithin(detail, 'max')).toBeGreaterThanOrEqual(53 * 4);
+    expect(verticesWithin(detail, 'min')).toBeGreaterThanOrEqual(4);
+    const detailBox = new THREE.Box3().setFromObject(detail);
+    expect(detailBox.max.z).toBeGreaterThan(box.max.z - 0.001);
+    expect(detailBox.min.z).toBeLessThan(box.min.z + 0.001);
     expect(scene.getObjectByName('rear-psu-1-pwr-c1-715wac-p')).toBeUndefined();
   });
 

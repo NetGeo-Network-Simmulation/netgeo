@@ -23,5 +23,11 @@ def measure(path):
     }
 
 
-paths = sys.argv[sys.argv.index('--') + 1:]
-print(json.dumps([measure(path) for path in paths], indent=2))
+args = sys.argv[sys.argv.index('--') + 1:]
+output = args[args.index('--output') + 1] if '--output' in args else None
+paths = args[:args.index('--output')] if output else args
+report = json.dumps([measure(path) for path in paths], indent=2)
+if output:
+    with open(output, 'w', encoding='utf-8') as handle:
+        handle.write(report + '\n')
+print(report)

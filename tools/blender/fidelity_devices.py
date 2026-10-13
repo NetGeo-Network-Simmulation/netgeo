@@ -202,6 +202,8 @@ def _build_rollout(key, out):
         m.fill('face', [ring, logo_hole], hz, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
         m.fill('shell', [ring], -hz, -1, spec.swatch_uv('ear-white'), plane='z')
         for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
+            if min(y0, y1) < -ry + 2 and abs((x0 + x1) / 2) < 24:
+                continue
             m.face('shell', [(x0, y0, -hz), (x1, y1, -hz), (x1, y1, hz), (x0, y0, hz)],
                    (0, 0), Vector((x0 + x1, y0 + y1, 0)))
         m.part = 'logo'
@@ -209,8 +211,14 @@ def _build_rollout(key, out):
                         (logo_w / 2, 20 + logo_h / 2, hz), (-logo_w / 2, 20 + logo_h / 2, hz)],
                lambda x, y, z: ((x / logo_w) + .5, (y - 20) / logo_h + .5), Vector((0, 0, 1)))
         m.part = None
-        for i, x in enumerate((-10, 10), 1):
-            m.box('cavity', (x, -ry + 4, -hz + 3), (12, 8, 6))
+        port_panel = fx.Panel(m, -ry + .5, -1, spec.swatch_uv('ear-white'), 42, 22, chamfer=4)
+        for x in (-10, 10):
+            fx.rj45(port_panel, x, 0, leds=('led-off', 'led-off'))
+        port_panel.build()
+        for z in (-17.5, 17.5):
+            m.box('ear-white', (0, -ry + 1, z), (48, 2, 13), skip='+y')
+        for x in (-23, 23):
+            m.box('ear-white', (x, -ry + 1, 0), (4, 2, 22), skip='+y')
         objs = m.finish(fx.make_materials(sku['prefix'], sku['skin']))
         fx.export(objs, out)
         return objs
@@ -219,8 +227,16 @@ def _build_rollout(key, out):
         front, rear = _ap_shell(m, sku, f0, r0)
     else:
         front, rear = _chassis(m, sku, f0, r0)
-        if sku['W'] > 300:
+        if sku.get('ears', sku['W'] > 300):
             _ears(m, sku, f0, spec.SKINS[sku['skin']]['ear'])
+    if key == 'rb5009':
+        for i in range(21):
+            x = -103 + i * 10.3
+            m.box('psu-body', (x, 20, 9), (3.3, 73, 4), skip='-z')
+        fx.socket(front, -100, 0, 7, 8, depth=5)
+        fx.usb_a(front, -61, 0, 12, 7)
+        m.box('contact-gold', (-61, f0 + 3.8, -1.8), (8.5, 5.5, 1.1), skip='+y -z')
+        m.box('led-green', (sku['W'] / 2 - .5, 30, -1), (1, 10, 8), skip='+x')
     for kind, points in sku.get('ports', {}).items():
         for x, z in points:
             if kind == 'rj45':
@@ -238,7 +254,7 @@ def _build_rollout(key, out):
         rear.hole(fx.rect_poly(x, 0, 68, 34))
         anchors.append((f'psu_bay_{i}', (x, r0, 0)))
     for i, x in enumerate(frus.get('fan', []), 1):
-        rear.hole(fx.rect_poly(x, 0, 44, 34))
+        rear.hole(fx.rect_poly(x, 0, sku.get('fan_width', 44), 34))
         anchors.append((f'fan_bay_{i}', (x, r0, 0)))
     if sku.get('screws', True):
         for x in (-sku['W'] / 2 + 10, sku['W'] / 2 - 10):
@@ -303,6 +319,18 @@ BUILDERS = {
     'cap-ax': (_rollout('cap-ax'), os.path.join('brands', 'mikrotik', 'cap-ax.glb')),
     'ltap': (_rollout('ltap'), os.path.join('brands', 'mikrotik', 'ltap-lte7-kit.glb')),
     'icx7850': (build_icx7850, os.path.join('brands', 'ruckus', 'icx7850-32q.glb')),
+    'huawei-bbu5900': (_rollout('huawei-bbu5900'), os.path.join('brands', 'huawei', 'bbu5900.glb')),
+    'huawei-ma5800-x7': (_rollout('huawei-ma5800-x7'), os.path.join('brands', 'huawei', 'ma5800-x7.glb')),
+    'huawei-ma5800-x2': (_rollout('huawei-ma5800-x2'), os.path.join('brands', 'huawei', 'ma5800-x2.glb')),
+    'huawei-ne40e': (_rollout('huawei-ne40e'), os.path.join('brands', 'huawei', 'ne40e-m2k.glb')),
+    'huawei-s5735': (_rollout('huawei-s5735'), os.path.join('brands', 'huawei', 's5735-l48t4s-a-v2.glb')),
+    'huawei-eg8145': (_rollout('huawei-eg8145'), os.path.join('brands', 'huawei', 'eg8145x6-10.glb')),
+    'nokia-lightspan-fx16': (_rollout('nokia-lightspan-fx16'), os.path.join('brands', 'nokia', 'lightspan-fx16.glb')),
+    'nokia-1830-pss32': (_rollout('nokia-1830-pss32'), os.path.join('brands', 'nokia', '1830-pss32.glb')),
+    'zte-c620': (_rollout('zte-c620'), os.path.join('brands', 'zte', 'zxa10-c620.glb')),
+    'zte-f6600p': (_rollout('zte-f6600p'), os.path.join('brands', 'zte', 'f6600p.glb')),
+    'arista-7050sx3': (_rollout('arista-7050sx3'), os.path.join('brands', 'arista', '7050sx3-48yc8c.glb')),
+    'arista-7050cx3': (_rollout('arista-7050cx3'), os.path.join('brands', 'arista', '7050cx3-32c.glb')),
 }
 
 
@@ -333,6 +361,22 @@ MODULE_BUILDERS = {
     'jpsu-650w-dc-afo': ('psu', 74, 34, 180, False),
     'jnp-pwr-blnk-1': ('blank', 74, 34, 5, False),
     'jnp-fan-1ru': ('fan', 48, 34, 90, False),
+    'pwr-500ac-f': ('psu', 68, 34, 180, True),
+    'pwr-500ac-r': ('psu', 68, 34, 180, True),
+    'pwr-500-dc-f': ('psu', 68, 34, 180, False),
+    'pwr-500-dc-r': ('psu', 68, 34, 180, False),
+    'fan-7000h-f': ('fan', 40, 34, 14.5, False),
+    'fan-7000h-r': ('fan', 40, 34, 14.5, False),
+    'pwr-511-ac-red': ('psu', 68, 34, 180, True),
+    'pwr-511-ac-blue': ('psu', 68, 34, 180, True),
+    'pwr-511-dc-red': ('psu', 68, 34, 180, False),
+    'pwr-511-dc-blue': ('psu', 68, 34, 180, False),
+    'fan-7011m-f': ('fan', 40, 34, 14.5, False),
+    'fan-7011m-r': ('fan', 40, 34, 14.5, False),
+    'h901pila': ('psu', 68, 60, 180, False),
+    'h902pila': ('psu', 68, 60, 180, False),
+    'cr5b2pwrac01': ('psu', 68, 60, 180, True),
+    'cr5b2pwrdc01': ('psu', 68, 60, 180, False),
 }
 
 

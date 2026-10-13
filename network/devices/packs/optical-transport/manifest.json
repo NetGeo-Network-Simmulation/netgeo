@@ -6,7 +6,10 @@
     "optical-transport"
   ],
   "device_count": 7,
-  "rights_note": "Product names and trademarks of Adtran, Ciena, Ekinops, Fujitsu, Nokia, Padtec and Smartoptics are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
+  "assets": {
+    "chassis-nokia-1830-pss32": {"body": "/3d/brands/nokia/1830-pss32.glb", "trademark_pending": true}
+  },
+  "rights_note": "Product names and trademarks of Adtran, Ciena, Ekinops, Fujitsu, Nokia, Padtec and Smartoptics are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor photo, CAD or documentation text is included. Each asset marked trademark_pending includes a vendor logo; permission is pending, and it is not licensed under Apache-2.0.",
   "enabled_by_default": true,
   "source_note": "Migrated from network/devices/library/optical-transport.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4."
 }

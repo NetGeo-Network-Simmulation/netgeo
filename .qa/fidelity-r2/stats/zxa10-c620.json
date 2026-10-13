@@ -1,0 +1,13 @@
+[
+  {
+    "file": "frontend/public/3d/brands/zte/zxa10-c620.glb",
+    "kb": 49.7,
+    "triangles": 956,
+    "draw_calls": 4,
+    "bbox_mm": [
+      482.67,
+      283.45,
+      88.13
+    ]
+  }
+]

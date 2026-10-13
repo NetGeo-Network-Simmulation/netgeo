@@ -1,0 +1,13 @@
+[
+  {
+    "file": "frontend/public/3d/brands/nokia/1830-pss32.glb",
+    "kb": 83.4,
+    "triangles": 2060,
+    "draw_calls": 4,
+    "bbox_mm": [
+      482.42,
+      278.93,
+      622.07
+    ]
+  }
+]
