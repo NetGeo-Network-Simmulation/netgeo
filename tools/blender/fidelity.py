@@ -516,3 +516,12 @@ def export(objs, path):
                               export_yup=True, export_image_format='AUTO',
                               export_meshopt_compression_enable=True)
     print('wrote', path, os.path.getsize(path), 'bytes')
+    release()
+
+
+def release():
+    """Drop every datablock (incl. the packed texture images) so the next build starts from an empty file."""
+    for coll in (bpy.data.objects, bpy.data.meshes, bpy.data.materials, bpy.data.images):
+        for block in list(coll):
+            coll.remove(block)
+    bpy.data.orphans_purge(do_recursive=True)
