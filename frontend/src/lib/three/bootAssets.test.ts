@@ -144,16 +144,14 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     await loadBrandAssets(['chassis-mikrotik-ccr2004'], nodeFetch);
     const family = chassisFamilyForDeviceSlug('mikrotik-ccr2004-1g-12s-2xs');
     expect(family).toBe('chassis-mikrotik-ccr2004');
-    const geometry = getBootGeometry(family!)!;
-    geometry.computeBoundingBox();
-    const size = new THREE.Vector3();
-    geometry.boundingBox!.getSize(size);
-    // Official product page + brochure: 443 x 224 x 44 mm.
-    expect(size.x).toBeCloseTo(0.443, 3);
+    const scene = getVisualChassis(family!)!;
+    const size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
+    // Official product page + brochure: 443 mm body in a 482.6 mm rack-ear envelope.
+    expect(size.x).toBeCloseTo(0.4826, 3);
     expect(size.y).toBeCloseTo(0.044, 3);
     expect(size.z).toBeCloseTo(0.224, 3);
-    // Vent booleans make this more than the old plain 12-triangle cube.
-    expect(geometry.getAttribute('position').count).toBeGreaterThan(24);
+    expect(scene.getObjectByName('ccr2004-detail')).toBeDefined();
+    expect(scene.getObjectByName('logo')).toBeDefined();
   });
 
   it('loads the verified CRS328 case envelope with its deeper 300 mm body', async () => {
@@ -297,19 +295,12 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     expect(size.x).toBeCloseTo(0.113, 4);
     expect(size.y).toBeCloseTo(0.028, 4);
     expect(size.z).toBeCloseTo(0.089, 4);
-    const withMaterial = (name: string) => {
-      let found: THREE.Mesh | undefined;
-      scene.traverse((obj) => {
-        const material = (obj as THREE.Mesh).material;
-        const materials = Array.isArray(material) ? material : [material];
-        if (materials.some((entry) => entry?.name === name)) found = obj as THREE.Mesh;
-      });
-      return found!;
-    };
-    expect(withMaterial('hex-nickel')).toBeDefined();
-    expect(new THREE.Box3().setFromObject(withMaterial('hex-nickel')).max.z)
+    const detail = scene.getObjectByName('hex-rb750gr3-detail')!;
+    expect(detail).toBeDefined();
+    expect(new THREE.Box3().setFromObject(detail).max.z)
       .toBeGreaterThan(box.max.z - 0.001);
-    expect(withMaterial('hex-led')).toBeDefined();
+    const logo = scene.getObjectByName('logo') as THREE.Mesh;
+    expect((logo.material as THREE.Material).name).toBe('logo');
   });
 
   it.each(SWITCH_CONVERSIONS)('loads the $slug exact envelope with ports and rear cues on the outer planes', async (c) => {

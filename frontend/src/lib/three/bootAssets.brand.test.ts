@@ -265,17 +265,11 @@ describe('optional device brand assets', () => {
     const size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
     expect(size.x).toBeCloseTo(0.4826, 3);
     expect(size.y).toBeCloseTo(0.04445, 3);
-    // The unit itself is 125 mm deep; raised front sockets make the complete
-    // visual assembly slightly deeper than the published chassis envelope.
-    const caseMesh = scene.getObjectByName('rb5009-anodized-chassis') as THREE.Mesh;
+    // R1 rollout: the data-driven RB5009 is one merged shell/face/detail/logo set (no per-part meshes).
+    const caseMesh = scene.getObjectByName('rb5009-shell') as THREE.Mesh;
     const caseSize = new THREE.Box3().setFromObject(caseMesh).getSize(new THREE.Vector3());
     expect(caseSize.x).toBeCloseTo(0.220, 3);
-    expect(caseSize.z).toBeCloseTo(0.125, 3);
-    const bodyEnvelope = new THREE.Box3().setFromObject(caseMesh);
-    for (let i = 0; i < 21; i++) {
-      bodyEnvelope.union(new THREE.Box3().setFromObject(scene.getObjectByName(`heatsink-top-${i}`)!));
-    }
-    expect(bodyEnvelope.getSize(new THREE.Vector3()).y).toBeCloseTo(0.022, 3);
+    expect(new THREE.Box3().setFromObject(desktopAfterMount).getSize(new THREE.Vector3()).z).toBeCloseTo(0.125, 3);
     const names: string[] = [];
     const materials = new Set<string>();
     scene.traverse((obj) => {
@@ -284,21 +278,16 @@ describe('optional device brand assets', () => {
         for (const mat of Array.isArray(obj.material) ? obj.material : [obj.material]) materials.add(mat.name);
       }
     });
-    expect(names.filter((name) => /^ether\d+-.*-mouth$/.test(name))).toHaveLength(8);
-    expect(names).toContain('sfpplus-1-mouth');
-    expect(names).toContain('usb-a-3-mouth');
-    expect(names).toContain('dc-input-mouth');
-    expect(names).toContain('side-2pin-terminal');
+    expect(names).toEqual(expect.arrayContaining(['rb5009-shell', 'rb5009-face', 'rb5009-detail', 'logo']));
     expect(names).toContain('k79-left-ear');
     expect(names).toContain('k79-right-ear');
-    expect(names.filter((name) => name.startsWith('heatsink-top-'))).toHaveLength(21);
     const ear = scene.getObjectByName('k79-left-ear') as THREE.Mesh;
     const ray = new THREE.Raycaster(new THREE.Vector3(-0.229, 0.015, 0.1),
       new THREE.Vector3(0, 0, -1));
     expect(ray.intersectObject(ear).length).toBe(0); // punched rack slot
     ray.set(new THREE.Vector3(-0.200, 0, 0.1), new THREE.Vector3(0, 0, -1));
     expect(ray.intersectObject(ear).length).toBeGreaterThan(0);
-    expect(materials.size).toBeGreaterThanOrEqual(5);
+    expect(materials.size).toBeGreaterThanOrEqual(4);
   });
   it('keeps optional brand failures out of the critical scene load', async () => {
     let attempts = 0;

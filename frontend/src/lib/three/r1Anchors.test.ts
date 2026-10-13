@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { R1_PORT_ANCHORS } from './r1Anchors';
+
+describe('R1 fidelity port anchors', () => {
+  it('matches each device-pack logical port count', () => {
+    expect(Object.fromEntries(Object.entries(R1_PORT_ANCHORS).map(([family, anchors]) => [family, anchors.length])))
+      .toEqual({
+        'chassis-cisco-c8235-e-g2': 4,
+        'chassis-cisco-c9500-32c': 32,
+        'chassis-juniper-mx204': 12,
+        'chassis-juniper-qfx5120-48y': 56,
+        'chassis-mikrotik-ccr2004': 15,
+        'chassis-mikrotik-crs326-24s-2q': 26,
+      });
+  });
+
+  it('keeps every clickable area unique and non-zero', () => {
+    for (const anchors of Object.values(R1_PORT_ANCHORS)) {
+      expect(new Set(anchors.map(([x, y]) => `${x}:${y}`)).size).toBe(anchors.length);
+      for (const [, , width, height] of anchors) {
+        expect(width).toBeGreaterThan(0);
+        expect(height).toBeGreaterThan(0);
+      }
+    }
+  });
+});

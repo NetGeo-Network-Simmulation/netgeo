@@ -88,6 +88,13 @@ SKINS = {
         'ink': (28, 29, 31), 'ink_dim': (96, 98, 100), 'accent': (224, 28, 52),
         'ear': 'ear-white', 'font': 'arialbd', 'logo': 'mikrotik', 'logo_aspect': 4.2,
     },
+    'juniper': {
+        'shell': (177, 181, 184), 'shell_rough': .42, 'shell_metal': .46,
+        'face': (78, 82, 86), 'face_rough': .40, 'face_metal': .35,
+        'rear': (58, 61, 65), 'top': (184, 188, 190), 'brushed': .014,
+        'ink': (241, 243, 244), 'ink_dim': (174, 180, 184), 'accent': (92, 166, 46),
+        'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'juniper', 'logo_aspect': 4.4,
+    },
     'ruckus': {
         'shell': (26, 27, 30), 'shell_rough': .62, 'shell_metal': .30,
         'face': (36, 38, 42), 'face_rough': .38, 'face_metal': .34,
@@ -228,4 +235,204 @@ def icx7850():
             'qsfp': q, 'front': front, 'rear': rear, 'top': top}
 
 
-SKUS = {'c9300': c9300, 'ccr2116': ccr2116, 'icx7850': icx7850}
+def _grid(count, x0, x1=None, rows=2, z=8.2, pitch=None, gap_every=0, gap=0.0):
+    """Port centres, column-major (top then bottom). Either x0..x1 or an explicit pitch; `gap` is added every `gap_every` columns."""
+    cols = math.ceil(count / rows)
+    pitch = pitch if pitch is not None else (x1 - x0) / max(1, cols - 1)
+    return [(x0 + (i // rows) * pitch + (((i // rows) // gap_every) * gap if gap_every else 0), (z, -z)[i % rows])
+            for i in range(count)]
+
+
+def _rack(prefix, skin, W, H, L, model, groups, logo_x=132, brand=None, strip=False, extras=(), notes=(), bays=()):
+    """Compact data-driven SKU used by the R1 rollout builders.
+    brand: {'logo': (x, z, h), 'title': (x, z, size, anchor), 'line': (x0, z, x1) | None} overrides the default block;
+    strip=True puts a small logo + title in the top strip above a dense two-row port field.
+    extras: (kind, x, z, label, label_z) rows for console / mgmt / USB / reset / LED parts (kind 'led-*' for LEDs).
+    bays: (kind, x, z, w, h, label) blank NIM / PIM style slot covers."""
+    aspect = SKINS[skin]['logo_aspect']
+    if strip:
+        h, lz = 3.8, H / 2 - 3.2
+        brand = {'logo': (logo_x, lz, h), 'title': (logo_x + h * aspect + 3, lz, 2.6, 'l'), 'line': None}
+    elif brand is None:
+        brand = {'logo': (logo_x, min(9.5, H / 2 - 4), 6.0), 'title': (logo_x, -3.5, 3.0, 'l'),
+                 'line': (logo_x, -8.5, W / 2 - 8)}
+    lx, lz, lh = brand['logo']
+    tx, tz, ts, ta = brand['title']
+    front = [('logo', skin, lx, lz, lh), ('text', tx, tz, model, ts, ta, 'ink')]
+    if brand.get('line'):
+        x0, z0, x1 = brand['line']
+        front.append(('line', x0, z0, x1, z0, .45, 'accent'))
+    ports = {}
+    for kind, points, start in groups:
+        ports.setdefault(kind, []).extend(points)
+        rows = {z for _, z in points}
+        if len(rows) > 1:
+            zoff = max(abs(z) for z in rows) + 7.5
+            _numbers(front, points, start=start, size=1.25, zoff=zoff, slit_off=zoff - 1.9,
+                     slit_w=3.0 if kind == 'rj45' else 4.2)
+        else:
+            front += [('text', x, z - 7.0, str(start + i), 1.25, 'c', 'ink') for i, (x, z) in enumerate(points)]
+    for kind, x, z, label, label_z in extras:
+        if label:
+            front.append(('text', x, label_z, label, 1.2, 'c', 'ink_dim'))
+    for _, x, z, w, h, label in bays:
+        front.append(('text', x, z + h / 2 + 2.6, label, 1.4, 'c', 'ink_dim'))
+    front += list(notes)
+    rear = [('text', -W / 2 + 18, min(15.5, H / 2 - 3), 'FAN / POWER', 1.4, 'l', 'ink_dim')]
+    top = [('vents', -W / 2 + 18, -L / 2 + 20, W / 2 - 18, L / 2 - 20, 7, 3.2, 'slot'),
+           ('rect', W / 2 - 112, -L / 2 + 18, W / 2 - 18, -L / 2 + 52, 'sticker'),
+           ('text', W / 2 - 65, -L / 2 + 35, model, 2.2, 'c', 'ink_dark')]
+    return {'prefix': prefix, 'skin': skin, 'W': W, 'H': H, 'L': L, 'ports': ports,
+            'front': front, 'rear': rear, 'top': top, 'extras': list(extras),
+            'bays': [b[:5] for b in bays], 'screws': not strip and H >= 30}
+
+
+def _divider(x, h=19.0):
+    return ('line', x, -h, x, h, .3, 'ink_dim')
+
+
+def c8235():
+    # 1U-modular: console/USB/LED cluster, 2x 2.5GE RJ45, 2x SFP+, one NIM and one PIM cover (Cisco 8200 datasheet).
+    extras = [('console', -205, 8.2, 'CON', 15.7), ('usb', -189, 8.2, 'USB', 15.7), ('usbc', -174, 8.2, 'USB-C', 15.7),
+              ('reset', -162, 8.2, 'RST', 15.7),
+              ('led-green', -205, -8.2, 'SYS', -13.6), ('led-green', -197, -8.2, 'ACT', -13.6),
+              ('led-off', -189, -8.2, 'ALM', -13.6), ('led-green', -181, -8.2, 'PWR', -13.6)]
+    notes = [_divider(-153), ('text', -121, 13.2, '2.5GE', 1.4, 'c', 'ink_dim'), ('text', -79, 13.2, 'SFP+', 1.4, 'c', 'ink_dim')]
+    return _rack('c8235-e-g2', 'cisco', 438.2, 43.9, 300, 'C8235-E-G2', [
+        ('rj45', [(-130, 0), (-112, 0)], 0), ('sfp', [(-88, 0), (-70, 0)], 0)], 140,
+        extras=extras, notes=notes, bays=[('nim', -10, 0, 100, 34, 'NIM 0/1'), ('pim', 80, 0, 56, 34, 'PIM 0/2')])
+
+
+def c9500():
+    extras = [('led-green', 130, -14.4, '', 0), ('led-green', 138, -14.4, '', 0), ('led-off', 146, -14.4, '', 0),
+              ('rj45', 166, -14.4, 'MGMT', -20.6), ('console', 181, -14.4, 'CON', -20.6), ('usb', 197, -14.4, 'USB', -20.6)]
+    return _rack('c9500-32c', 'cisco', 444.5, 43.9, 538.5, 'Catalyst 9500-32C',
+                 [('qsfp', _grid(32, -196, 92), 1)], 125, extras=extras)
+
+
+def _asr_cards():
+    names = ('RSP0', 'RSP1', 'LC0', 'LC1', 'LC2', 'LC3')
+    return [('rsp' if i < 2 else 'lc24' if i == 2 else 'blank', -160 + 64 * i, n) for i, n in enumerate(names)]
+
+
+def asr9006():
+    """10RU modular chassis: fan-tray band, six vertical card slots (2 RSP + 4 line cards, left to right) in a cage,
+    air-filter band. Ports come from the installed modules (A9K-RSP5-SE x2, A9K-24X10GE-1G-SE in LC0; LC1-3 empty)."""
+    sku = _rack('asr9006', 'cisco', 444.5, 441, 738, 'ASR 9006', [], 0, brand={
+        'logo': (-196, -188, 13.0), 'title': (-150, -188, 5.5, 'l'), 'line': (-150, -197, 10)})
+    front = sku['front']
+    cards = _asr_cards()
+    for kind, cx, name in cards:
+        front += [('rect', cx - 30, -144, cx + 30, 144, 'card'), ('text', cx, -126, name, 2.2, 'c', 'ink')]
+        if kind == 'rsp':
+            front += [('text', cx, 126, 'RSP5-SE', 1.9, 'c', 'ink')]
+            for i, label in enumerate(('MGMT0', 'MGMT1', 'CON', 'AUX')):
+                front.append(('text', cx + 19, 100 - 15 * i, label, 1.1, 'c', 'ink_dim'))
+            front += [('text', cx + 19, 40, 'USB', 1.1, 'c', 'ink_dim')]
+            for i, label in enumerate(('PWR', 'ACT', 'ALM', 'SYNC')):
+                front.append(('text', cx - 16 + i * 10.7, 9, label, 1.0, 'c', 'ink_dim'))
+        elif kind == 'lc24':
+            front += [('text', cx, 126, 'A9K-24X10GE', 1.7, 'c', 'ink')]
+            for r in range(12):
+                for c in (0, 1):
+                    front.append(('text', cx + (-22 if c == 0 else 22), 106 - 19 * r, str(2 * r + c), 1.2, 'c', 'ink'))
+        else:
+            front += [('vents', cx - 22, -108, cx + 22, 108, 6, 3.0, 'slot'), ('text', cx, 126, 'FILLER', 1.5, 'c', 'ink_dim')]
+    front += [('vents', -190, 164, 190, 210, 6, 3.0, 'slot'), ('text', -170, 154, 'FAN TRAY', 1.6, 'l', 'ink_dim'),
+              ('vents', 40, -214, 195, -166, 6, 3.0, 'slot'), ('text', 40, -160, 'AIR FILTER', 1.6, 'l', 'ink_dim')]
+    sku['cards'] = cards
+    sku['bays'] = []
+    return sku
+
+
+def _qfx_sfp():
+    return _grid(48, -211.5, pitch=13.9, gap_every=6, gap=2.5)
+
+
+def mx204():
+    # RE cluster at the left (console, mgmt, USB, alarm LEDs), 4x QSFP28 (PIC0) and 8x SFP+ (PIC1), blank right half with the mark.
+    extras = [('console', -207, 8.2, 'CON', 15.7), ('rj45', -191, 8.2, 'MGMT', 15.7), ('usb', -174, 8.2, 'USB', 15.7),
+              ('led-off', -207, -8.2, 'ALM', -13.6), ('led-green', -199, -8.2, 'SYS', -13.6),
+              ('led-green', -191, -8.2, 'PWR', -13.6)]
+    notes = [_divider(-158), ('text', -130, 19.4, 'QSFP28', 1.4, 'c', 'ink_dim'),
+             ('text', -64.75, 19.4, 'SFP+', 1.4, 'c', 'ink_dim')]
+    return _rack('mx204', 'juniper', 447, 43.7, 470, 'MX204', [
+        ('qsfp', _grid(4, -140, pitch=20), 0), ('sfp', _grid(8, -88, pitch=15.5), 0)], 92,
+        extras=extras, notes=notes) | {'rear_frus': {'psu': [128, 205], 'fan': [-90, -35, 20]}}
+
+
+def qfx5120():
+    return _rack('qfx5120-48y', 'juniper', 441, 43.7, 520, 'QFX5120-48Y', [
+        ('sfp28', _qfx_sfp(), 0), ('qsfp', _grid(8, 148, pitch=19.4), 48)], -214.5, strip=True)
+
+
+def ccr2004():
+    # Pack: ether1 + 12 SFP+ + 2 SFP28; the second RJ45 is the serial console.
+    extras = [('console', -28, -8.2, 'CON', -15.0), ('led-green', 3, 8.2, 'PWR', 3.4), ('led-off', 11, 8.2, 'USER', 3.4),
+              ('usb', 28, -8.2, 'USB', -15.0)]
+    return _rack('ccr2004', 'mikrotik', 443, 44, 224, 'CCR2004-1G-12S+2XS', [
+        ('sfp', _grid(12, -190, pitch=16.0), 1), ('sfp28', [(-77, 8.2), (-77, -8.2)], 13),
+        ('rj45', [(-28, 8.2)], 1)], 70, extras=extras)
+
+
+def crs326():
+    # Pack: 24 SFP+ and 2 QSFP+ only; the RJ45 is the serial console (not a data port).
+    extras = [('console', 36, 8.2, 'CON', 15.7), ('led-green', 52, 8.2, 'PWR', 3.4), ('led-off', 60, 8.2, 'USER', 3.4)]
+    return _rack('crs326-24s-2q', 'mikrotik', 443, 44, 200, 'CRS326-24S+2Q+RM', [
+        ('sfp', _grid(24, -188, pitch=15.6), 1), ('qsfp', [(4, 8.2), (4, -8.2)], 25)], 100, extras=extras)
+
+
+def rb5009():
+    # 220x22 mm body: SFP+ at the left, eight RJ45 in one row, USB 3.0 + LEDs to the right; mark in the top strip.
+    brand = {'logo': (-104, 8.0, 4.6), 'title': (104, 7.2, 2.6, 'r'), 'line': None}
+    extras = [('led-green', -101, 3.4, '', 0), ('led-off', -101, -3.4, '', 0)]
+    # Port x match the hand-authored click anchors in rack3d.ts (SFP+ at -83, eight RJ45 from -39 at 19.3 mm pitch).
+    return _rack('rb5009', 'mikrotik', 220, 22, 125, 'RB5009UG+S+IN', [
+        ('sfp', [(-83, 0)], 1), ('rj45', _grid(8, -39, pitch=19.3, rows=1, z=0), 1)], brand=brand, extras=extras)
+
+
+def hex_rb750():
+    brand = {'logo': (-52, 10.2, 4.4), 'title': (52, 10.2, 3.0, 'r'), 'line': None}
+    extras = [('usb', 43, -1, 'USB', 7.0)]
+    return _rack('hex-rb750gr3', 'mikrotik', 113, 28, 89, 'hEX', [
+        ('rj45', _grid(5, -27, pitch=13.5, rows=1, z=-1), 1)], brand=brand, extras=extras)
+
+
+def _ap(prefix, skin, W, H, L, model, ports, brand, extras=(), notes=(), chamfer=12.0, vents=()):
+    sku = _rack(prefix, skin, W, H, L, model, [('rj45', ports, 0)] if ports else [], brand=brand, extras=extras, notes=notes)
+    sku['front'] += list(vents)
+    sku['ap'], sku['chamfer'], sku['rear'] = True, chamfer, []  # the logo recess looks straight into the rear plate
+    return sku
+
+
+def c9166():
+    # Ceiling AP (underside shown on the front plate): mGig PoE port, console RJ45, status LED, reset, vented grille.
+    brand = {'logo': (-100, 12.0, 6.5), 'title': (-100, 1.0, 3.6, 'l'), 'line': (-100, -4.0, 20)}
+    extras = [('console', 38, -7, 'CON', 2.0), ('led-green', 94, 11, 'STATUS', 5.0), ('reset', 94, -11, 'RST', -17.0)]
+    return _ap('c9166', 'cisco', 241.3, 56.9, 241.3, 'Catalyst 9166', [(62, -7)], brand, extras,
+               notes=[('text', 62, 2.0, 'MGIG', 1.4, 'c', 'ink_dim')],
+               vents=[('vents', -108, -24, -20, -9, 5, 2.4, 'slot')], chamfer=14.0)
+
+
+def cap_ax():
+    return _ap('cap-ax', 'mikrotik', 228, 48, 228, 'cAP ax', [(-10, -10), (10, -10)],
+               {'logo': (-35, 20, 6), 'title': (-35, 20, 1, 'l'), 'line': None}) | {'round': True}
+
+
+def ltap():
+    # LtAP LTE7 kit: ETH1, USB, two SIM slots, reset and signal LEDs on the left; mark and model on the right.
+    brand = {'logo': (26, 9.0, 6.0), 'title': (26, -3.5, 3.2, 'l'), 'line': (26, -8.5, 77)}
+    extras = [('usb', -40, -8, 'USB', -15.2), ('sim', -22, -8, 'SIM1', -15.2), ('sim', -6, -8, 'SIM2', -15.2),
+              ('reset', 9, -8, 'RST', -15.2),
+              ('led-green', -62, 9, 'PWR', 4.8), ('led-off', -54, 9, 'USER', 4.8), ('led-off', -46, 9, 'LTE', 4.8),
+              ('led-off', -38, 9, '', 0), ('led-off', -30, 9, '', 0)]
+    return _ap('ltap-lte7', 'mikrotik', 170, 40, 162, 'LtAP LTE7', [(-62, -8)], brand, extras, chamfer=5.0)
+
+
+SKUS = {
+    'c9300': c9300, 'c8235': c8235, 'c9500': c9500, 'asr9006': asr9006, 'c9166': c9166,
+    'mx204': mx204, 'qfx5120': qfx5120,
+    'ccr2004': ccr2004, 'ccr2116': ccr2116, 'crs326': crs326, 'rb5009': rb5009,
+    'hex': hex_rb750, 'cap-ax': cap_ax, 'ltap': ltap,
+    'icx7850': icx7850,
+}

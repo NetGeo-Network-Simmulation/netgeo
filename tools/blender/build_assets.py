@@ -45,6 +45,7 @@ import sys
 import bpy
 from mathutils import Vector
 
+bpy.context.preferences.edit.undo_steps = 0  # no undo history: every build is a one-way trip
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import fidelity_devices
 
@@ -2187,6 +2188,9 @@ def build_fidelity_assets(only=()):
 
 
 if __name__ == '__main__':
+    if '--list-fidelity' in sys.argv:  # keys for tools/blender/run_blender.py
+        print('FIDELITY_KEYS', *fidelity_devices.BUILDERS, *fidelity_devices.MODULE_BUILDERS)
+        raise SystemExit(0)
     if '--only-fidelity' in sys.argv:
         build_fidelity_assets(sys.argv[sys.argv.index('--only-fidelity') + 1:])
         print('done')

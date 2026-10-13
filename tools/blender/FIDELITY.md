@@ -35,8 +35,32 @@ Regenerate textures before Blender builds:
 
 ```powershell
 python tools/blender/fidelity_textures.py
-blender --background --python tools/blender/build_assets.py -- --only-fidelity
+python tools/blender/run_blender.py build            # every fidelity GLB, or: build c9300 mx204 ...
 ```
+
+## Running Blender safely
+
+The machine has little RAM and several agents share it, so never call `blender` directly.
+Always go through `tools/blender/run_blender.py`:
+
+```powershell
+python tools/blender/run_blender.py build [key ...]
+python tools/blender/run_blender.py render <glb> <out-prefix> front 34 [--width 1600] [--samples 16]
+python tools/blender/run_blender.py script <script.py> [args ...]
+```
+
+- **One Blender at a time, machine-wide.** The runner takes an exclusive lock
+  (`netgeo-blender.lock` in the user temp dir). A second run prints who holds it and waits;
+  it gives up after `--lock-timeout` (default 1800 s). Do not start Blender by any other route
+  while another agent may be using it.
+- **One short-lived process per SKU** (`--group N` for N keys per process), `--background --factory-startup`,
+  so memory goes back to the OS between SKUs. Build scripts disable undo and `release()` every datablock after each export.
+- **Thread cap:** `-t` defaults to `min(4, cores/2)`; override with `--threads`. The child runs at below-normal priority.
+- **RAM guard:** `--max-ram-mb` (default 3072) kills the Blender process and exits 3 if its working set
+  is exceeded (needs `psutil`; without it the guard is off and the runner warns). Builds peak near 0.2 GB;
+  an Eevee QA render sits at about 1.3-1.6 GB however small the image, so never run two at once.
+- **QA renders use Eevee** (`BLENDER_EEVEE` on Blender 5.x), 1600 px wide, 16 samples by default.
+  Raise `--width`/`--samples` only for a final close-up.
 
 ## Rollout checklist
 

@@ -7,6 +7,7 @@ inventories and port counts are the vendor-verified numbers already documented i
 No vendor photo, CAD or artwork is read or embedded; the logos are vector
 re-drawings (trademark_pending).
 """
+import math
 import os
 
 import bpy
@@ -159,9 +160,148 @@ def build_icx7850(out):
     return _finish(m, sku, front, rear, out)
 
 
+def _extras(front, items):
+    """Console / mgmt / USB / reset / SIM / LED parts listed in the SKU spec (kind 'led-*' = status LED)."""
+    for kind, x, z, *_ in items:
+        if kind.startswith('led'):
+            fx.led(front, x, z, kind)
+        elif kind == 'rj45':
+            fx.rj45(front, x, z, leds=('led-off', 'led-off'))
+        elif kind == 'console':
+            fx.rj45_console(front, x, z)
+        elif kind == 'usb':
+            fx.usb_a(front, x, z, 13, 7)
+        elif kind == 'usbc':
+            fx.usb_c(front, x, z)
+        elif kind == 'reset':
+            fx.reset_pinhole(front, x, z)
+        elif kind == 'sim':
+            fx.socket(front, x, z, 13, 3.6, depth=5)
+
+
+def _ap_shell(m, sku, f0, r0):
+    """Chamfered-corner housing for APs / CPEs: the walls follow the front plate outline, so nothing overhangs."""
+    c, outer = sku['chamfer'], fx.rect_poly(0, 0, sku['W'], sku['H'], chamfer=sku['chamfer'])
+    for (x0, z0), (x1, z1) in zip(outer, outer[1:] + outer[:1]):
+        m.face('shell', [(x0, f0 + 2, z0), (x1, f0 + 2, z1), (x1, r0 - 2, z1), (x0, r0 - 2, z0)], (0, 0),
+               Vector((z1 - z0, 0, x0 - x1)))
+    return (fx.Panel(m, f0, -1, lambda x, y, z: spec.uv_front(sku, x, z), sku['W'], sku['H'], chamfer=c),
+            fx.Panel(m, r0, 1, lambda x, y, z: spec.uv_rear(sku, x, z), sku['W'], sku['H'], chamfer=c))
+
+
+def _build_rollout(key, out):
+    """Build one R1 data-driven SKU with the same merged primitive library as the pilots."""
+    sku = spec.SKUS[key]()
+    m = fx.Model(sku['prefix'], sku)
+    if sku.get('round'):
+        rx, ry, hz = sku['W'] / 2, sku['L'] / 2, sku['H'] / 2
+        seg = 128  # 64 showed visible flat-shading bands on the side wall
+        ring = [(rx * math.cos(2 * math.pi * i / seg), ry * math.sin(2 * math.pi * i / seg)) for i in range(seg)]
+        logo_w, logo_h = 70, 16
+        logo_hole = fx.rect_poly(0, 20, logo_w, logo_h)
+        m.fill('face', [ring, logo_hole], hz, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
+        m.fill('shell', [ring], -hz, -1, spec.swatch_uv('ear-white'), plane='z')
+        for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
+            m.face('shell', [(x0, y0, -hz), (x1, y1, -hz), (x1, y1, hz), (x0, y0, hz)],
+                   (0, 0), Vector((x0 + x1, y0 + y1, 0)))
+        m.part = 'logo'
+        m.face('logo', [(-logo_w / 2, 20 - logo_h / 2, hz), (logo_w / 2, 20 - logo_h / 2, hz),
+                        (logo_w / 2, 20 + logo_h / 2, hz), (-logo_w / 2, 20 + logo_h / 2, hz)],
+               lambda x, y, z: ((x / logo_w) + .5, (y - 20) / logo_h + .5), Vector((0, 0, 1)))
+        m.part = None
+        for i, x in enumerate((-10, 10), 1):
+            m.box('cavity', (x, -ry + 4, -hz + 3), (12, 8, 6))
+        objs = m.finish(fx.make_materials(sku['prefix'], sku['skin']))
+        fx.export(objs, out)
+        return objs
+    f0, r0 = -sku['L'] / 2, sku['L'] / 2
+    if sku.get('ap'):
+        front, rear = _ap_shell(m, sku, f0, r0)
+    else:
+        front, rear = _chassis(m, sku, f0, r0)
+        if sku['W'] > 300:
+            _ears(m, sku, f0, spec.SKINS[sku['skin']]['ear'])
+    for kind, points in sku.get('ports', {}).items():
+        for x, z in points:
+            if kind == 'rj45':
+                fx.rj45(front, x, z, leds=('led-off', 'led-off'))
+            elif kind in ('sfp', 'sfp28'):
+                fx.sfp_cage(front, x, z, 13.4, 8.5)
+            else:
+                fx.qsfp_cage(front, x, z)
+    _extras(front, sku.get('extras', ()))
+    for kind, x, z, w, h in sku.get('bays', []):
+        fx.blank_plate(front, x, z, w, h, 2.5)
+    anchors = []
+    frus = sku.get('rear_frus', {})
+    for i, x in enumerate(frus.get('psu', []), 1):
+        rear.hole(fx.rect_poly(x, 0, 68, 34))
+        anchors.append((f'psu_bay_{i}', (x, r0, 0)))
+    for i, x in enumerate(frus.get('fan', []), 1):
+        rear.hole(fx.rect_poly(x, 0, 44, 34))
+        anchors.append((f'fan_bay_{i}', (x, r0, 0)))
+    if sku.get('screws', True):
+        for x in (-sku['W'] / 2 + 10, sku['W'] / 2 - 10):
+            fx.screw(front, x, sku['H'] / 2 - 6, r=1.25)
+            fx.screw(front, x, -sku['H'] / 2 + 6, r=1.25)
+    return _finish(m, sku, front, rear, out, anchors=anchors)
+
+
+def build_asr9006(out):
+    """ASR 9006: fan-tray band, a recessed card cage holding two RSPs and four line-card slots, air-filter band.
+    Cards are real panels set 4 mm behind the plate: ejector levers, RJ45/USB on the RSPs, 24 SFP+ on LC0."""
+    sku = spec.asr9006()
+    m = fx.Model(sku['prefix'], sku)
+    f0, r0 = -sku['L'] / 2, sku['L'] / 2
+    front, rear = _chassis(m, sku, f0, r0)
+    _ears(m, sku, f0, spec.SKINS['cisco']['ear'])
+    fx.socket(front, 0, 0, 396, 304, depth=90)
+    cards = []
+    for kind, cx, _ in sku['cards']:
+        card = fx.Panel(m, f0 + 4, -1, lambda x, y, z: spec.uv_front(sku, x, z), sku['W'], sku['H'], skirt=14)
+        card.outer = fx.rect_poly(cx, 0, 60, 288, chamfer=1.0)
+        if kind == 'rsp':
+            for i in range(4):
+                (fx.rj45_console if i == 2 else fx.rj45)(card, cx - 8, 100 - 15 * i)
+            fx.usb_a(card, cx - 8, 40, 13, 7)
+            for i, sw in enumerate(('led-green', 'led-green', 'led-off', 'led-off')):
+                fx.led(card, cx - 16 + i * 10.7, 15, sw)
+        elif kind == 'lc24':
+            for r in range(12):
+                for c in (0, 1):
+                    fx.sfp_cage(card, cx + (-8 if c == 0 else 8), 106 - 19 * r, 13.4, 8.5)
+            for i, sw in enumerate(('led-green', 'led-green', 'led-off')):
+                fx.led(card, cx - 10 + i * 10, -113, sw)
+        for z in (137.5, -137.5):
+            m.box('nickel-dark', (cx, f0 + 3.2, z), (40, 1.6, 7), skip='+y')
+        cards.append(card)
+    fx.logo(front, sku)
+    for p in [front, rear, *cards]:
+        p.build()
+    objs = m.finish(fx.make_materials(sku['prefix'], sku['skin']))
+    fx.export(objs, out)
+    return objs
+
+
+def _rollout(key):
+    return lambda out: _build_rollout(key, out)
+
+
 BUILDERS = {
     'c9300': (build_c9300, os.path.join('brands', 'cisco', 'c9300-48p-nm8x.glb')),
+    'c8235': (_rollout('c8235'), os.path.join('brands', 'cisco', 'c8235-e-g2.glb')),
+    'c9500': (_rollout('c9500'), os.path.join('brands', 'cisco', 'c9500-32c.glb')),
+    'asr9006': (build_asr9006, os.path.join('brands', 'cisco', 'asr9006.glb')),
+    'c9166': (_rollout('c9166'), os.path.join('brands', 'cisco', 'c9166.glb')),
+    'mx204': (_rollout('mx204'), os.path.join('brands', 'juniper', 'mx204.glb')),
+    'qfx5120': (_rollout('qfx5120'), os.path.join('brands', 'juniper', 'qfx5120-48y.glb')),
+    'ccr2004': (_rollout('ccr2004'), os.path.join('brands', 'mikrotik', 'ccr2004-1g-12s-2xs.glb')),
     'ccr2116': (build_ccr2116, os.path.join('brands', 'mikrotik', 'ccr2116-12g-4splus.glb')),
+    'crs326': (_rollout('crs326'), os.path.join('brands', 'mikrotik', 'crs326-24s-2q.glb')),
+    'rb5009': (_rollout('rb5009'), os.path.join('brands', 'mikrotik', 'rb5009ug-s-in.glb')),
+    'hex': (_rollout('hex'), os.path.join('brands', 'mikrotik', 'hex-rb750gr3.glb')),
+    'cap-ax': (_rollout('cap-ax'), os.path.join('brands', 'mikrotik', 'cap-ax.glb')),
+    'ltap': (_rollout('ltap'), os.path.join('brands', 'mikrotik', 'ltap-lte7-kit.glb')),
     'icx7850': (build_icx7850, os.path.join('brands', 'ruckus', 'icx7850-32q.glb')),
 }
 
