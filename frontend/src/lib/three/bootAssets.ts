@@ -44,6 +44,8 @@ export type ChassisFamily =
   | 'chassis-juniper-mx204'
   | 'chassis-juniper-qfx5120-48y'
   | 'chassis-forcepoint-n60l'
+  | 'chassis-paloalto-pa3410'
+  | 'chassis-paloalto-pa5550'
   | 'chassis-fortinet-fg120g'
   | 'chassis-draytek-vigor3912'
   | 'chassis-cisco-c8235-e-g2'
@@ -215,6 +217,8 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'juniper-mx204-edge': 'chassis-juniper-mx204',
   'juniper-qfx5120-48y': 'chassis-juniper-qfx5120-48y',
   'forcepoint-n60l': 'chassis-forcepoint-n60l',
+  'paloalto-pa3410-ngfw': 'chassis-paloalto-pa3410',
+  'paloalto-pa5550-dc-ngfw': 'chassis-paloalto-pa5550',
   'fortinet-fortigate-120g-utm': 'chassis-fortinet-fg120g',
   'draytek-vigor-3912': 'chassis-draytek-vigor3912',
   'cisco-c8235-e-g2-access': 'chassis-cisco-c8235-e-g2',

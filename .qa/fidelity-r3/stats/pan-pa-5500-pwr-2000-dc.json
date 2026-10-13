@@ -1,0 +1,13 @@
+[
+  {
+    "file": "frontend/public/3d/modules/pan-pa-5500-pwr-2000-dc.glb",
+    "kb": 6.0,
+    "triangles": 164,
+    "draw_calls": 1,
+    "bbox_mm": [
+      66.41,
+      219.97,
+      55.91
+    ]
+  }
+]

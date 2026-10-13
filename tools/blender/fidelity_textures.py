@@ -185,6 +185,10 @@ def logo_texture(sku):
                 if (row + col) % 2 == 0 or row == 0:
                     draw.rectangle((70 + col * 52, 62 + row * 44, 70 + col * 52 + 44, 62 + row * 44 + 38), fill=accent)
         draw.text((260, 128), 'FORTINET', font=font('arialbd', 112), fill=ink, anchor='lm')
+    elif name == 'paloalto':
+        draw.text((512, 100), 'paloalto', font=font('arialbd', 120), fill=ink, anchor='mm')
+        draw.rectangle((330, 176, 694, 186), fill=accent)
+        draw.text((512, 218), 'NETWORKS', font=font('arialbd', 44), fill=ink, anchor='mm')
     else:
         draw.rectangle((46, 34, 305, 53), fill=accent)
         draw.text((42, 139), 'RUCKUS', font=font('arialbd', 124), fill=accent, anchor='lm')

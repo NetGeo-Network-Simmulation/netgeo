@@ -348,6 +348,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
   // data-driven bay anchors and a detail mesh that stands on the outer planes.
   const R3: { slug: string; family: string; pack: string; w: number; h: number; l: number; bays: string[] }[] = [
     { slug: 'fortinet-fortigate-120g-utm', family: 'chassis-fortinet-fg120g', pack: 'firewalls', w: 0.4826, h: 0.044, l: 0.254, bays: [] },
+    { slug: 'paloalto-pa3410-ngfw', family: 'chassis-paloalto-pa3410', pack: 'firewalls', w: 0.4826, h: 0.0432, l: 0.3614, bays: ['psu_bay_1', 'psu_bay_2'] },
     {
       slug: 'paloalto-pa5550-dc-ngfw', family: 'chassis-paloalto-pa5550', pack: 'firewalls', w: 0.4826, h: 0.1321, l: 0.7569,
       bays: ['psu_bay_1', 'psu_bay_2', 'psu_bay_3', 'psu_bay_4', 'fan_bay_1', 'fan_bay_2', 'fan_bay_3', 'fan_bay_4', 'fan_bay_5'],

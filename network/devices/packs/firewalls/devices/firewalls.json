@@ -63,13 +63,21 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed, 434.9x361.4x43.2mm"
+        "form_factor": "1U-fixed, 434.9x361.4x43.2mm",
+        "width_mm": 434.9,
+        "depth_mm": 361.4,
+        "height_mm": 43.2
       },
       "slots": [
         {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PAN-PA3400-PSU-AC-450W", "accepts": ["psu"]},
         {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PAN-PA3400-PSU-AC-450W", "accepts": ["psu"]}
       ],
       "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-3400-hardware-reference/pa-3400-series-specifications/physical-specs-pa-3400-series",
+          "note": "43.2 x 434.9 x 361.4 mm H x W x D, 1RU."
+        },
         "ru": {
           "status": "V",
           "source": "https://docs.paloaltonetworks.com/hardware/pa-3400-hardware-reference/pa-3400-series-specifications/physical-specs-pa-3400-series",
@@ -279,7 +287,10 @@
       },
       "physical": {
         "ru": 3,
-        "form_factor": "3U-fixed, 439.4x756.9x132.1mm"
+        "form_factor": "3U-fixed, 439.4x756.9x132.1mm",
+        "width_mm": 439.4,
+        "depth_mm": 756.9,
+        "height_mm": 132.1
       },
       "slots": [
         {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PAN-PA-5500-PWR-2700-AC", "accepts": ["psu"]},
@@ -293,6 +304,11 @@
         {"id": "fan5", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "PAN-PA-FAN-2RU-A", "accepts": ["fan"]}
       ],
       "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-5500-hardware-reference/pa-5500-series-firewall-specifications/pa-5500-series-firewall-physical-specifications",
+          "note": "132.1 x 439.4 x 756.9 mm H x W x D, 3RU."
+        },
         "ru": {
           "status": "V",
           "source": "https://docs.paloaltonetworks.com/hardware/pa-5500-hardware-reference/pa-5500-series-firewall-specifications/pa-5500-series-firewall-physical-specifications",

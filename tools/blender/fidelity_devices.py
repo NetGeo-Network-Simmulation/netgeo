@@ -352,6 +352,8 @@ BUILDERS = {
     'arista-7050sx3': (_rollout('arista-7050sx3'), os.path.join('brands', 'arista', '7050sx3-48yc8c.glb')),
     'arista-7050cx3': (_rollout('arista-7050cx3'), os.path.join('brands', 'arista', '7050cx3-32c.glb')),
     'fortinet-fg120g': (_rollout('fortinet-fg120g'), os.path.join('brands', 'fortinet', 'fg-120g.glb')),
+    'paloalto-pa3410': (_rollout('paloalto-pa3410'), os.path.join('brands', 'paloalto', 'pa-3410.glb')),
+    'paloalto-pa5550': (_rollout('paloalto-pa5550'), os.path.join('brands', 'paloalto', 'pa-5550.glb')),
 }
 
 
@@ -464,6 +466,11 @@ MODULE_BUILDERS = {
     'h902pila': ('psu', 68, 60, 180, False),
     'cr5b2pwrac01': ('psu', 68, 60, 180, True),
     'cr5b2pwrdc01': ('psu', 68, 60, 180, False),
+    'pan-pa3400-psu-ac-450w': ('psu', 68, 34, 180, True),
+    'pan-pa3400-psu-dc-450w': ('psu', 68, 34, 180, False),
+    'pan-pa-5500-pwr-2700-ac': ('psu', 66, 56, 220, True),
+    'pan-pa-5500-pwr-2000-dc': ('psu', 66, 56, 220, False),
+    'pan-pa-fan-2ru-a': ('fan', 40, 56, 17, False),
     'a9k-24x10ge-1g-se': ('board', {'label': 'A9K-24X10GE-1G-SE', 'width': 60, 'height': 288, 'depth': 90, 'ports': [('sfp', 24)]}),
     'a9k-4x100ge-qsfp28': ('board', {'label': 'A9K-4X100GE-QSFP28', 'width': 60, 'height': 288, 'depth': 90, 'ports': [('qsfp', 4)]}),
     'a9k-rsp5-se': ('board', {'label': 'A9K-RSP5-SE', 'width': 60, 'height': 288, 'depth': 90, 'ports': [('rj45', 2)]}),

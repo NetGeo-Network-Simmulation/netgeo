@@ -12,6 +12,8 @@ describe('R1 and R3 fidelity port anchors', () => {
         'chassis-mikrotik-ccr2004': 15,
         'chassis-mikrotik-crs326-24s-2q': 26,
         'chassis-fortinet-fg120g': 28,
+        'chassis-paloalto-pa3410': 26,
+        'chassis-paloalto-pa5550': 36,
       });
   });
 
