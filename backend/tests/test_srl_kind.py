@@ -185,6 +185,7 @@ class SrlBox(FakeContainer):
         super().__init__("netgeo-s1", {"netgeo.managed": "true", "netgeo.project": "p",
                                        "netgeo.lab": "l", "netgeo.kind": "srl"})
         self.runs, self.ready = list(runs), ready
+        self.boot_log = "Finish  Commit of initial factory configuration finished successfully in 5776 milliseconds"
         self.polls = 0
         self.execs: list[list[str]] = []
         self.files: dict[str, str] = {}
@@ -199,18 +200,20 @@ class SrlBox(FakeContainer):
 
     def exec_run(self, argv, demux=False):
         self.execs.append(list(argv))
-        if argv[0] == SRL_CLI and "-d" in argv:  # mgmt_server state
+        if argv[:2] == ["timeout", "10"] and argv[2] == SRL_CLI:  # mgmt_server state probe
             self.polls += 1
             return 0, (self.ready[0].encode() if self.polls > 1 else b"starting\n", None)
         if argv[0] == "cat":
             return 0, (self.ready[1].encode(), None)
+        if argv[0] == "grep":  # the management server's log
+            return 0, (self.boot_log.encode(), None)
         if argv[0] == "bash":
             command = argv[2]
-            if "discard now" in command and "<" not in command:
+            if "discard now" in command and "<" not in command:  # the cleanup run
                 return 0, (b"", None)
             self.scripts.append(self.files[command.split("< ")[1]].splitlines())
             out = self.runs.pop(0)
-            return (1 if out.startswith("EXIT") else 0), (out.encode(), None)
+            return (124 if out == "TIMEOUT" else 1 if out.startswith("EXIT") else 0), (out.encode(), None)
         return 0, (b"", None)
 
 
@@ -230,7 +233,7 @@ def test_push_waits_for_ready_then_validates_before_it_commits():
     lines = SET_LINES.splitlines()
     assert box.scripts == [[*lines, "commit validate", "discard now"], [*lines, "commit now"]]
     runs = [a for a in box.execs if a[0] == "bash"]
-    assert all(a[1] == "-c" and re.fullmatch(rf"{SRL_CLI} -ed < /tmp/\.netgeo-[0-9a-f]{{32}}\.cli", a[2]) for a in runs)
+    assert all(a[1] == "-c" and re.fullmatch(rf"timeout 120 {SRL_CLI} -ed < /tmp/\.netgeo-[0-9a-f]{{32}}\.cli", a[2]) for a in runs)
     removed = [a for a in box.execs if a[:2] == ["rm", "-f"]]
     assert sorted(a[2] for a in removed) == sorted(box.files)  # no script is left behind
     assert box.execs.index(next(a for a in box.execs if a[0] == "cat")) < box.execs.index(runs[0])
@@ -249,7 +252,28 @@ def test_a_failed_commit_raises_and_discards_the_candidate(commit_out):
     box = SrlBox(runs=["", commit_out])
     with pytest.raises(RuntimeError, match="SR Linux commit failed"):
         pushed(box)
-    assert any(a[0] == "bash" and a[2] == f"{SRL_CLI} -ed discard now" for a in box.execs)
+    assert any(a[0] == "bash" and a[2] == f"timeout 30 {SRL_CLI} -ed discard now" for a in box.execs)
+
+
+def test_a_hung_sr_cli_is_cut_off_with_a_clear_error_and_the_candidate_is_discarded():
+    box = SrlBox(runs=["", "TIMEOUT"])
+    with pytest.raises(RuntimeError, match=r"SR Linux commit failed: sr_cli did not return within 120 s"):
+        pushed(box)
+    assert any(a[0] == "bash" and a[2] == f"timeout 30 {SRL_CLI} -ed discard now" for a in box.execs)
+
+
+def test_the_cli_error_line_is_part_of_the_rejection():
+    box = SrlBox(runs=["At line 24: Parsing error: While parsing 'afi-safi': Wrong value\n"])
+    with pytest.raises(RuntimeError, match=r"rejected configuration: At line 24: Parsing error: While parsing 'afi-safi'"):
+        pushed(box)
+
+
+def test_a_node_whose_own_first_commit_failed_is_refused_instead_of_hanging_later():
+    box = SrlBox()
+    box.boot_log = "Finish  Commit of initial factory configuration failed in 33016 milliseconds"
+    with pytest.raises(RuntimeError, match="first commit failed while booting"):
+        pushed(box)
+    assert not box.scripts  # nothing was loaded into it
 
 
 def test_push_gives_up_if_sr_linux_never_finishes_booting(monkeypatch):
@@ -257,7 +281,7 @@ def test_push_gives_up_if_sr_linux_never_finishes_booting(monkeypatch):
     box = SrlBox(ready=("starting\n", ""))
     with pytest.raises(RuntimeError, match="did not finish booting"):
         pushed(box)
-    assert not box.files and all(a[0] in (SRL_CLI, "cat") for a in box.execs)
+    assert not box.files and all(a[0] in ("timeout", "cat") for a in box.execs)
 
 
 def test_unsafe_config_is_refused_before_touching_the_container():

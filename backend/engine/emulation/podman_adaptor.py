@@ -59,6 +59,9 @@ _VYOS_LINE = r"(set|delete) [^\x00-\x1f$`;&|<>\\(){}\"!]*"
 # characters, pipes or shell metacharacters (parentheses and brackets are fine in descriptions).
 _SRL_LINE = r"(set|delete) /[^\x00-\x1f$`;&|<>\\]*"
 SRL_CLI = "/opt/srlinux/bin/sr_cli"  # absolute path, as containerlab calls it
+# sr_cli does not always come back: live, one `commit now` in five applied the config and then never
+# returned (candidate session left open), so every sr_cli run is bounded by coreutils `timeout`.
+SRL_CLI_TIMEOUT_S = 120
 # Readiness probes, as containerlab's srl node polls them (nodes/srl/srl.go `Ready`).
 _SRL_MGMT_STATE = "info from state system app-management application mgmt_server state | grep running"
 _SRL_READY_FILE = "/etc/opt/srlinux/devices/app_ephemeral.mgmt_server.ready_for_config"
@@ -66,6 +69,11 @@ _SRL_READY_FILE = "/etc/opt/srlinux/devices/app_ephemeral.mgmt_server.ready_for_
 # a load or commit fails the push, on top of a nonzero exit and a missing success line.
 _SRL_ERROR = re.compile(r"(?im)\b(error|invalid|unknown|failed|rejected)\b")
 _SRL_COMMITTED = "All changes have been committed"  # `commit now` output, 26.7 config-basics guide
+# On a busy host SR Linux's own first commit can time out ("failed in 33016 milliseconds", seen live with
+# three containers booting at once); a node in that state later hangs on `commit now`. The log line is
+# the management server's own.
+_SRL_MGMT_LOG = "/var/log/srlinux/debug/sr_mgmt_server.log"
+_SRL_BOOT_COMMIT_FAILED = "Commit of initial factory configuration failed"
 
 
 def push_strategy(name: str) -> Callable:
@@ -606,32 +614,47 @@ class PodmanAdaptor(EmulationAdaptor):
                     tar.addfile(info, io.BytesIO(payload))
                 if not container.put_archive("/tmp", archive.getvalue()):
                     raise RuntimeError("SR Linux configuration upload failed")
-            return self._exec(container, ["bash", "-c", f"{SRL_CLI} -ed < {staged}"])
+            return self._exec(container, ["bash", "-c", f"timeout {SRL_CLI_TIMEOUT_S} {SRL_CLI} -ed < {staged}"])
         finally:
             self._exec(container, ["rm", "-f", staged])
+
+    def _srl_wait_ready(self, container) -> None:
+        """Block until the management server runs and has loaded its startup configuration."""
+        for _ in range(int(KINDS["srl"].boot_timeout_s / 0.5)):
+            if "running" in self._exec(container, ["timeout", "10", SRL_CLI, "-d", _SRL_MGMT_STATE])[1] and (
+                    "loaded initial configuration" in self._exec(container, ["cat", _SRL_READY_FILE])[1]):
+                if _SRL_BOOT_COMMIT_FAILED in self._exec(container, ["grep", "-h", _SRL_BOOT_COMMIT_FAILED, _SRL_MGMT_LOG])[1]:
+                    raise RuntimeError("SR Linux's first commit failed while booting (is the host too busy?): "
+                                       "remove the node and start it again")
+                return
+            time.sleep(0.5)
+        raise RuntimeError("SR Linux did not finish booting")
+
+    @staticmethod
+    def _srl_reason(code: int, out: str) -> str:
+        """The CLI's own first error line (e.g. ``At line 24: Parsing error: ...``), bounded: it
+        quotes only the user's pushed config and the device's model, so it is safe to show."""
+        if code == 124:  # coreutils timeout
+            return f"sr_cli did not return within {SRL_CLI_TIMEOUT_S} s"
+        lines = [ln.strip() for ln in out.splitlines() if ln.strip()]
+        return next((ln for ln in lines if _SRL_ERROR.search(ln)), lines[0] if lines else "no output")[:300]
 
     @push_strategy("srl-sr_cli")
     def _push_srl(self, node_id: str, container, config: str) -> dict:
         """Wait for the management server, dry-run the lines with ``commit validate`` (then
         ``discard now``), and only if that is clean load them again and ``commit now``."""
         lines = self._srl_lines(config)
-        for _ in range(int(KINDS["srl"].boot_timeout_s / 0.5)):
-            if "running" in self._exec(container, [SRL_CLI, "-d", _SRL_MGMT_STATE])[1] and (
-                    "loaded initial configuration" in self._exec(container, ["cat", _SRL_READY_FILE])[1]):
-                break
-            time.sleep(0.5)
-        else:
-            raise RuntimeError("SR Linux did not finish booting")
+        self._srl_wait_ready(container)
         try:
             code, out = self._srl_session(container, [*lines, "commit validate", "discard now"])
             if code or _SRL_ERROR.search(out):
-                raise RuntimeError("SR Linux rejected configuration")
+                raise RuntimeError(f"SR Linux rejected configuration: {self._srl_reason(code, out)}")
             code, out = self._srl_session(container, [*lines, "commit now"])
             if code or _SRL_ERROR.search(out) or _SRL_COMMITTED not in out:
-                raise RuntimeError("SR Linux commit failed")
+                raise RuntimeError(f"SR Linux commit failed: {self._srl_reason(code, out)}")
         except Exception:
             try:  # a failed commit leaves the shared candidate behind
-                self._exec(container, ["bash", "-c", f"{SRL_CLI} -ed discard now"])
+                self._exec(container, ["bash", "-c", f"timeout 30 {SRL_CLI} -ed discard now"])
             except Exception:  # noqa: BLE001 - cleanup must not mask the push failure
                 logger.warning("SR Linux candidate discard failed for node=%s", node_id)
             raise
