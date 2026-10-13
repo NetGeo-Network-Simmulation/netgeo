@@ -216,6 +216,8 @@ def logo_texture(sku):
         draw.rectangle((330, 206, 694, 216), fill=accent)
     elif name == 'dlink':
         wordmark(draw, (('D-', accent), ('Link', ink)), 170)
+    elif name == 'zyxel':
+        wordmark(draw, (('ZYXEL', accent),), 170)
     else:
         draw.text((512, 128), name.upper(), font=font('arialbd', 118), fill=accent, anchor='mm')
     image.save(os.path.join(OUT, f"{sku['prefix']}-logo.png"), optimize=True)

@@ -426,6 +426,7 @@ BUILDERS = {
     'tplink-sg3428x': (_rollout('tplink-sg3428x'), os.path.join('brands', 'tp-link', 'omada-sg3428x.glb')),
     'netgear-m4300': (_rollout('netgear-m4300'), os.path.join('brands', 'netgear', 'm4300-52g-poe-plus.glb')),
     'dlink-dgs3630': (_rollout('dlink-dgs3630'), os.path.join('brands', 'd-link', 'dgs-3630-52pc.glb')),
+    'zyxel-xgs4600': (_rollout('zyxel-xgs4600'), os.path.join('brands', 'zyxel', 'xgs4600-52f.glb')),
 }
 
 

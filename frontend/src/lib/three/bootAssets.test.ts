@@ -316,6 +316,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     { slug: 'tplink-omada-sg3428x', family: 'chassis-tplink-omada-sg3428x', pack: 'switches', w: 0.4826, h: 0.044, l: 0.18, bays: [] },
     { slug: 'netgear-m4300-52g-poe-plus', family: 'chassis-netgear-m4300-52g-poe-plus', pack: 'switches', w: 0.4826, h: 0.044, l: 0.388, bays: ['psu_bay_1', 'psu_bay_2'] },
     { slug: 'dlink-dgs-3630-52pc', family: 'chassis-dlink-dgs-3630-52pc', pack: 'switches', w: 0.4826, h: 0.044, l: 0.38, bays: [] },
+    { slug: 'zyxel-xgs4600-52f', family: 'chassis-zyxel-xgs4600-52f', pack: 'switches', w: 0.4826, h: 0.044, l: 0.36, bays: [] },
   ];
   it.each(R4A)('loads the $slug R4a fidelity chassis with its exact envelope, logo mesh and bay anchors', async (c) => {
     const manifest = JSON.parse(await readFile(path.resolve(__dirname, `../../../../network/devices/packs/${c.pack}/manifest.json`), 'utf8'));

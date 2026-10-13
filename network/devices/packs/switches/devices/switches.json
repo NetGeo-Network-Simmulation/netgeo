@@ -1336,9 +1336,22 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed",
+        "width_mm": 441,
+        "depth_mm": 360,
+        "height_mm": 44
       },
       "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://web.archive.org/web/20260118100832/https://www.zyxel.com/global/en/products/switch/28-port-gbe-l3-aggregation-switch-with-4-sfp-uplink-xgs4600-series/specifications",
+          "note": "Specification table: 441 x 360 x 44 mm (W x D x H); the 32-port siblings are 270 mm deep, so this is a per-model body measurement."
+        },
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://web.archive.org/web/20260118100832/https://www.zyxel.com/global/en/products/switch/28-port-gbe-l3-aggregation-switch-with-4-sfp-uplink-xgs4600-series/specifications",
+          "note": "Cage pitch, LED order, the stack ID window and the two rear power inlets are proportional authored cues; the user guide prints no millimetre layout and no PSU part numbers."
+        },
         "ru": {
           "status": "V",
           "source": "https://web.archive.org/web/20260118100832/https://www.zyxel.com/global/en/products/switch/28-port-gbe-l3-aggregation-switch-with-4-sfp-uplink-xgs4600-series/specifications",

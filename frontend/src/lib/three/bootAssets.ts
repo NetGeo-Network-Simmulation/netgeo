@@ -73,6 +73,7 @@ export type ChassisFamily =
   | 'chassis-qct-d55q-2u'
   | 'chassis-wiwynn-sv328r'
   | 'chassis-dell-r760'
+  | 'chassis-zyxel-xgs4600-52f'
   | 'chassis-dlink-dgs-3630-52pc'
   | 'chassis-netgear-m4300-52g-poe-plus'
   | 'chassis-tplink-omada-er8411'
@@ -188,6 +189,7 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-tplink-omada-er8411',
   'chassis-netgear-m4300-52g-poe-plus',
   'chassis-dlink-dgs-3630-52pc',
+  'chassis-zyxel-xgs4600-52f',
   'chassis-paloalto-pa3410', 'chassis-paloalto-pa5550', 'chassis-fortinet-fg120g',
   'chassis-draytek-vigor3912',
   'chassis-cisco-c8235-e-g2', 'chassis-arista-7050sx3-48yc8c', 'chassis-arista-7050cx3-32c',
@@ -267,6 +269,7 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'lenovo-sr650-v4': 'chassis-lenovo-sr650-v4',
   'pure-flasharray-x70-r5': 'chassis-pure-flasharray-x70-r5',
   'hitachi-vsp-one-block': 'chassis-hitachi-vsp-one-block',
+  'zyxel-xgs4600-52f': 'chassis-zyxel-xgs4600-52f',
   'dlink-dgs-3630-52pc': 'chassis-dlink-dgs-3630-52pc',
   'netgear-m4300-52g-poe-plus': 'chassis-netgear-m4300-52g-poe-plus',
   'tplink-omada-er8411': 'chassis-tplink-omada-er8411',

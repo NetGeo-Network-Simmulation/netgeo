@@ -7,6 +7,7 @@
   ],
   "device_count": 25,
   "assets": {
+    "chassis-zyxel-xgs4600-52f": {"body": "/3d/brands/zyxel/xgs4600-52f.glb", "trademark_pending": true},
     "chassis-dlink-dgs-3630-52pc": {"body": "/3d/brands/d-link/dgs-3630-52pc.glb", "trademark_pending": true},
     "chassis-netgear-m4300-52g-poe-plus": {"body": "/3d/brands/netgear/m4300-52g-poe-plus.glb", "trademark_pending": true},
     "chassis-aruba-2930f": {"body": "/3d/brands/hpe-aruba/2930f-48g-poe-4sfpp.glb", "trademark_pending": true},
@@ -40,6 +41,7 @@
     "chassis-draytek-q2200x": {"body": "/3d/brands/draytek/vigorswitch-q2200x.glb"}
   },
   "provenance": [
+    {"source": "NetGeo Blender-built Zyxel XGS4600-52F chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The Zyxel mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED and rear offsets are UNVERIFIED."},
     {"source": "NetGeo Blender-built D-Link DGS-3630-52PC chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The D-Link mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED and rear offsets are UNVERIFIED."},
     {"source": "NetGeo Blender-built Netgear M4300-52G-PoE+ chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The Netgear mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED and rear offsets are UNVERIFIED."},
     {"source": "NetGeo Blender-built HPE Aruba 2930F JL256A chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The HPE Aruba mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED and rear offsets are UNVERIFIED."},

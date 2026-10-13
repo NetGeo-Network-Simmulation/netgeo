@@ -180,6 +180,13 @@ SKINS = {
         'ink': (240, 242, 244), 'ink_dim': (158, 164, 170), 'accent': (0, 150, 214),
         'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'dlink', 'logo_aspect': 4.0,
     },
+    'zyxel': {
+        'shell': (22, 23, 26), 'shell_rough': .60, 'shell_metal': .34,
+        'face': (32, 34, 37), 'face_rough': .40, 'face_metal': .32,
+        'rear': (70, 73, 78), 'top': (40, 42, 46), 'brushed': .018,
+        'ink': (240, 242, 244), 'ink_dim': (150, 156, 162), 'accent': (238, 118, 35),
+        'ear': 'ear-black', 'font': 'arialbd', 'logo': 'zyxel', 'logo_aspect': 4.0,
+    },
     'zte': {
         'shell': (214, 215, 212), 'shell_rough': .50, 'shell_metal': .30,
         'face': (230, 231, 228), 'face_rough': .46, 'face_metal': .24,
@@ -215,12 +222,13 @@ TOP_PX_PER_MM = 1.5     # the top plate is only seen obliquely, so it gets less 
 
 def atlas(sku):
     """Pixel regions (x, y, w, h; y from the top) of the front, rear and top plates."""
-    s = ATLAS_W / sku['W']
+    aw = sku.get('atlas_w', ATLAS_W)  # tall, narrow devices (a DIN-rail unit) take a narrower atlas so it stays small
+    s = aw / sku['W']
     fh = math.ceil(sku['H'] * s)
     tw, th = round(sku['W'] * TOP_PX_PER_MM), round(sku['L'] * TOP_PX_PER_MM)
     height = -(-(2 * fh + th) // 4) * 4
-    return {'size': (ATLAS_W, height), 's': s,
-            'front': (0, 0, ATLAS_W, fh), 'rear': (0, fh, ATLAS_W, fh), 'top': (0, 2 * fh, tw, th)}
+    return {'size': (aw, height), 's': s,
+            'front': (0, 0, aw, fh), 'rear': (0, fh, aw, fh), 'top': (0, 2 * fh, tw, th)}
 
 
 def _uv(sku, region, a, b):
@@ -903,6 +911,21 @@ def dlink_dgs3630():
                        ('rps', 125, 0), ('iec', 175, 0)]}
 
 
+def zyxel_xgs4600():
+    # 1RU, 441 x 360 x 44 mm (spec table). Front: LEDs + stack ID window at the left, 48 SFP in two rows, 4 SFP+, OOB RJ45 at the right; console is at the rear, two PSU slots.
+    extras = [('led-blue', -212, 8.2, 'LOC', 3.4), ('led-green', -205, 8.2, 'MST', 3.4), ('led-green', -198, 8.2, 'PWR', 3.4),
+              ('led-green', -191, 8.2, 'SYS', 3.4), ('rj45', 204, 8.2, 'MGMT', 15.7)]
+    notes = [_divider(-185), ('rect', -213, -12.5, -198, -3.5, 'face_inset'), ('text', -205.5, -8, '1', 2.6, 'c', 'ink'),
+             ('text', -205.5, -15.2, 'ID', 1.2, 'c', 'ink_dim'), ('text', 178, 19.6, 'SFP+', 1.4, 'c', 'ink_dim')]
+    sfp = _grid(48, -176, pitch=14.3)
+    sfpp = _grid(4, 170, pitch=16.0)
+    sku = _rack('zyxel-xgs4600', 'zyxel', 441, 44, 360, 'XGS4600-52F', [('sfp', sfp, 1), ('sfp', sfpp, 49)],
+                logo_x=-132, strip=True, extras=extras, notes=notes)
+    return sku | {
+        'screws': False, 'anchors': _anchors(('sfp', sfp), ('sfp', sfpp), ('rj45', [(204, 8.2)])),
+        'rear': [('text', -190, 15.2, 'CONSOLE', 1.3, 'c', 'ink'), ('text', 150, 12.4, 'PWR 1', 1.5, 'c', 'ink'),
+                 ('text', 190, 12.4, 'PWR 2', 1.5, 'c', 'ink'), ('vents', -150, -16, 100, 16, 6, 3.0, 'slot')],
+        'rear_parts': [('console', -190, 0), ('iec', 150, 0), ('iec', 190, 0)]}
 
 
 
