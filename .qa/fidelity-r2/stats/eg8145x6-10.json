@@ -1,0 +1,13 @@
+[
+  {
+    "file": "frontend/public/3d/brands/huawei/eg8145x6-10.glb",
+    "kb": 42.7,
+    "triangles": 680,
+    "draw_calls": 4,
+    "bbox_mm": [
+      194.95,
+      125.0,
+      35.03
+    ]
+  }
+]

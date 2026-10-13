@@ -1,0 +1,13 @@
+[
+  {
+    "file": "frontend/public/3d/brands/arista/7050cx3-32c.glb",
+    "kb": 87.7,
+    "triangles": 2542,
+    "draw_calls": 4,
+    "bbox_mm": [
+      482.67,
+      406.49,
+      43.95
+    ]
+  }
+]

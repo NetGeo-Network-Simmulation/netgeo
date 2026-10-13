@@ -1,0 +1,13 @@
+[
+  {
+    "file": "frontend/public/3d/modules/pwr-500-dc-f.glb",
+    "kb": 6.0,
+    "triangles": 164,
+    "draw_calls": 1,
+    "bbox_mm": [
+      68.36,
+      180.05,
+      34.18
+    ]
+  }
+]

@@ -202,6 +202,8 @@ def _build_rollout(key, out):
         m.fill('face', [ring, logo_hole], hz, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
         m.fill('shell', [ring], -hz, -1, spec.swatch_uv('ear-white'), plane='z')
         for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
+            if min(y0, y1) < -ry + 2 and abs((x0 + x1) / 2) < 24:
+                continue
             m.face('shell', [(x0, y0, -hz), (x1, y1, -hz), (x1, y1, hz), (x0, y0, hz)],
                    (0, 0), Vector((x0 + x1, y0 + y1, 0)))
         m.part = 'logo'
@@ -209,8 +211,14 @@ def _build_rollout(key, out):
                         (logo_w / 2, 20 + logo_h / 2, hz), (-logo_w / 2, 20 + logo_h / 2, hz)],
                lambda x, y, z: ((x / logo_w) + .5, (y - 20) / logo_h + .5), Vector((0, 0, 1)))
         m.part = None
-        for i, x in enumerate((-10, 10), 1):
-            m.box('cavity', (x, -ry + 4, -hz + 3), (12, 8, 6))
+        port_panel = fx.Panel(m, -ry + .5, -1, spec.swatch_uv('ear-white'), 42, 22, chamfer=4)
+        for x in (-10, 10):
+            fx.rj45(port_panel, x, 0, leds=('led-off', 'led-off'))
+        port_panel.build()
+        for z in (-17.5, 17.5):
+            m.box('ear-white', (0, -ry + 1, z), (48, 2, 13), skip='+y')
+        for x in (-23, 23):
+            m.box('ear-white', (x, -ry + 1, 0), (4, 2, 22), skip='+y')
         objs = m.finish(fx.make_materials(sku['prefix'], sku['skin']))
         fx.export(objs, out)
         return objs
@@ -221,6 +229,14 @@ def _build_rollout(key, out):
         front, rear = _chassis(m, sku, f0, r0)
         if sku.get('ears', sku['W'] > 300):
             _ears(m, sku, f0, spec.SKINS[sku['skin']]['ear'])
+    if key == 'rb5009':
+        for i in range(21):
+            x = -103 + i * 10.3
+            m.box('psu-body', (x, 20, 9), (3.3, 73, 4), skip='-z')
+        fx.socket(front, -100, 0, 7, 8, depth=5)
+        fx.usb_a(front, -61, 0, 12, 7)
+        m.box('contact-gold', (-61, f0 + 3.8, -1.8), (8.5, 5.5, 1.1), skip='+y -z')
+        m.box('led-green', (sku['W'] / 2 - .5, 30, -1), (1, 10, 8), skip='+x')
     for kind, points in sku.get('ports', {}).items():
         for x, z in points:
             if kind == 'rj45':

@@ -391,7 +391,7 @@ def mx204():
 
 def qfx5120():
     return _rack('qfx5120-48y', 'juniper', 441, 43.7, 520, 'QFX5120-48Y', [
-        ('sfp28', _qfx_sfp(), 0), ('qsfp', _grid(8, 148, pitch=19.4), 48)], -214.5, strip=True)
+        ('sfp28', _qfx_sfp(), 0), ('qsfp', _grid(8, 148, pitch=19.4), 48)], 70, strip=True)
 
 
 def ccr2004():

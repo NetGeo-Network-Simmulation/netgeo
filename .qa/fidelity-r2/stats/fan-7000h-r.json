@@ -1,0 +1,13 @@
+[
+  {
+    "file": "frontend/public/3d/modules/fan-7000h-r.glb",
+    "kb": 6.5,
+    "triangles": 250,
+    "draw_calls": 1,
+    "bbox_mm": [
+      40.04,
+      11.23,
+      34.18
+    ]
+  }
+]
