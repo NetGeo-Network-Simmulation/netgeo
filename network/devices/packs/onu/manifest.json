@@ -7,7 +7,8 @@
   ],
   "device_count": 11,
   "assets": {
-    "chassis-huawei-eg8145x6-10": {"body": "/3d/brands/huawei/eg8145x6-10.glb", "trademark_pending": true}
+    "chassis-huawei-eg8145x6-10": {"body": "/3d/brands/huawei/eg8145x6-10.glb", "trademark_pending": true},
+    "chassis-zte-f6600p": {"body": "/3d/brands/zte/f6600p.glb", "trademark_pending": true}
   },
   "rights_note": "Product names and trademarks of Actiontec Electronics, Askey Computer Corp., Comtrend, FiberHome, GL-COM, Hitron Technologies, Huawei, Humax, Skyworth Digital, Vantiva and ZTE are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor photo, CAD or documentation text is included. Each asset marked trademark_pending includes a vendor logo; permission is pending, and it is not licensed under Apache-2.0.",
   "enabled_by_default": true,

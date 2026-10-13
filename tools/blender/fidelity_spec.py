@@ -123,6 +123,13 @@ SKINS = {
         'ink': (240, 241, 243), 'ink_dim': (150, 154, 160), 'accent': (244, 112, 28),
         'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'ruckus', 'logo_aspect': 4.4,
     },
+    'zte': {
+        'shell': (214, 215, 212), 'shell_rough': .50, 'shell_metal': .30,
+        'face': (230, 231, 228), 'face_rough': .46, 'face_metal': .24,
+        'rear': (156, 158, 158), 'top': (218, 220, 217), 'brushed': .010,
+        'ink': (42, 46, 48), 'ink_dim': (102, 106, 108), 'accent': (21, 92, 160),
+        'ear': 'ear-white', 'font': 'arialbd', 'logo': 'zte', 'logo_aspect': 2.8,
+    },
 }
 
 ATLAS_W = 1024          # compact vendor atlas; still ~2.3 px/mm on a 445 mm faceplate
@@ -504,6 +511,17 @@ def nokia_1830_pss32():
     return _modular_shelf('nokia-1830-pss32', 'nokia', 439, 622, 279, '1830 PSS-32', 16)
 
 
+def zte_c620():
+    return _modular_shelf('zte-zxa10-c620', 'zte', 442, 88.1, 283.5, 'ZXA10 C620', 4)
+
+
+def zte_f6600p():
+    ports = _grid(4, -36, pitch=24, rows=1, z=-54) + [(0, -78)]
+    extras = [('led-green', -42 + i * 12, 72, label, 64) for i, label in enumerate(('PWR', 'PON', 'LOS', 'LAN'))]
+    return _ap('zte-f6600p', 'zte', 130, 210, 35, 'ZXHN F6600P', ports,
+               {'logo': (-48, 92, 7), 'title': (48, 92, 3.0, 'r'), 'line': None}, extras, chamfer=7.0)
+
+
 def arista_7050sx3():
     return _rack('arista-7050sx3', 'arista', 440, 44, 468, '7050SX3-48YC8C', [
         ('sfp28', _grid(48, -185, 100), 1), ('qsfp', _grid(8, 128, 192), 49)], 0,
@@ -526,5 +544,6 @@ SKUS = {
     'huawei-ma5800-x2': huawei_ma5800_x2, 'huawei-ne40e': huawei_ne40e,
     'huawei-s5735': huawei_s5735, 'huawei-eg8145': huawei_eg8145,
     'nokia-lightspan-fx16': nokia_lightspan_fx16, 'nokia-1830-pss32': nokia_1830_pss32,
+    'zte-c620': zte_c620, 'zte-f6600p': zte_f6600p,
     'arista-7050sx3': arista_7050sx3, 'arista-7050cx3': arista_7050cx3,
 }

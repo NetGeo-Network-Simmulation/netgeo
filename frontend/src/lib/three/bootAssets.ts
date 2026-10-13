@@ -83,6 +83,7 @@ export type ChassisFamily =
   | 'chassis-huawei-eg8145x6-10'
   | 'chassis-nokia-lightspan-fx16'
   | 'chassis-nokia-1830-pss32'
+  | 'chassis-zte-f6600p'
   | 'chassis-tplink-omada-sg3428x'
   | 'chassis-alliedtelesis-x230-28gp'
   | 'chassis-fs-s5860-48sc'
@@ -160,6 +161,7 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-cisco-c9300-48p-nm8x', 'chassis-huawei-ma5800-x2', 'chassis-huawei-s5735-l48t4s-a-v2',
   'chassis-huawei-bbu5900', 'chassis-huawei-ma5800-x7', 'chassis-huawei-ne40e-m2k', 'chassis-huawei-eg8145x6-10',
   'chassis-nokia-lightspan-fx16', 'chassis-nokia-1830-pss32',
+  'chassis-zte-f6600p',
   'chassis-panduit-dp246x88tgy', 'chassis-panduit-dp48688tgy', 'chassis-corning-cch-01u',
   'chassis-hubersuhner-lisa-1u-right', 'chassis-rittal-pdu-7955-255', 'chassis-panduit-wmpfse',
   'chassis-forcepoint-n60l', 'chassis-supermicro-sys-112c-tn', 'chassis-gigabyte-r264-s30-aav1',
@@ -240,6 +242,7 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'mimosa-b6x-backhaul': 'chassis-mimosa-b6x-backhaul',
   'sangfor-athena-nsf-7500a-i': 'chassis-sangfor-athena-nsf-7500a-i',
   'zte-zxa10-c620': 'chassis-zte-zxa10-c620',
+  'zte-f6600p-ont': 'chassis-zte-f6600p',
   'inspur-nf5280g7': 'chassis-inspur-nf5280g7',
   'qct-quantagrid-d55q-2u': 'chassis-qct-d55q-2u',
   'wiwynn-sv328r': 'chassis-wiwynn-sv328r',
