@@ -1,0 +1,158 @@
+"""High-fidelity device builders on the fidelity library (Cisco C9300-48P, MikroTik CCR2116, Ruckus ICX 7850-32Q).
+
+Port coordinates come from `fidelity_spec` so the Blender geometry, the silkscreen
+texture and the click-to-connect anchors in rack3d.ts all agree. Envelopes,
+inventories and port counts are the vendor-verified numbers already documented in
+`build_assets.py`; offsets, colours and decorative parts are proportional cues.
+No vendor photo, CAD or artwork is read or embedded; the logos are vector
+re-drawings (trademark_pending).
+"""
+import os
+
+import fidelity as fx
+import fidelity_spec as spec
+from mathutils import Vector
+
+
+def _chassis(m, sku, f0, r0, ch=.8, top_hole=None, rear_outset=0.0):
+    """Plates, skirts and the chamfered shell tub. Returns (front, rear) panels.
+    The shell stops 2 mm inside the plates (their skirts close the gap), so no
+    face is coplanar with another. `top_hole` = (x, y, w, l) leaves a recess for a cover."""
+    W, H = sku['W'], sku['H']
+    hx, hz, ya, yb = W / 2, H / 2, f0 + 2, r0 - 2
+    plate = [(-hx + ch, ya), (hx - ch, ya), (hx - ch, yb), (-hx + ch, yb)]
+    holes = []
+    if top_hole:
+        x, y, w, l = top_hole
+        holes = [fx.rect_poly(x, y, w, l)]
+    m.fill('face', [plate] + holes, hz, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
+    for s in (-1, 1):
+        m.face('shell', [(s * hx, ya, -hz + ch), (s * hx, yb, -hz + ch), (s * hx, yb, hz - ch), (s * hx, ya, hz - ch)], (0, 0), Vector((s, 0, 0)))
+        for sz in (-1, 1):
+            m.face('shell', [(s * hx, ya, sz * (hz - ch)), (s * hx, yb, sz * (hz - ch)), (s * (hx - ch), yb, sz * hz),
+                             (s * (hx - ch), ya, sz * hz)], (0, 0), Vector((s, 0, sz)))
+    m.face('shell', [(-hx + ch, ya, -hz), (hx - ch, ya, -hz), (hx - ch, yb, -hz), (-hx + ch, yb, -hz)], (0, 0), Vector((0, 0, -1)))
+    front = fx.Panel(m, f0, -1, lambda x, y, z: spec.uv_front(sku, x, z), W, H)
+    rear = fx.Panel(m, r0, 1, lambda x, y, z: spec.uv_rear(sku, x, z), W, H, outset=rear_outset)
+    return front, rear
+
+
+def _ears(m, sku, f0, sw):
+    W, H = sku['W'], sku['H']
+    for side in (-1, 1):
+        fx.rack_ear(m, side, f0, W, (482.6 - W) / 2, H, sw)
+
+
+def _finish(m, sku, front, rear, out, names=None):
+    fx.logo(front, sku)
+    for p in (front, rear):
+        p.build()
+    mats = fx.make_materials(sku['prefix'], sku['skin'])
+    objs = m.finish(mats, names)
+    fx.export(objs, out)
+    return objs
+
+
+def build_c9300(out):
+    """Catalyst C9300-48P + C9300-NM-8X: 48 RJ45 (two rows of 24), 8 SFP+ module, USB/console/LED cluster, rear fans + PSU."""
+    sku = spec.c9300()
+    m = fx.Model(sku['prefix'], sku)
+    f0, r0 = -224.5, 184.5
+    front, rear = _chassis(m, sku, f0, r0, rear_outset=40.0)
+    _ears(m, sku, f0, spec.SKINS['cisco']['ear'])
+    for x, z in sku['rj45']:
+        fx.rj45(front, x, z)
+    for x, z in sku['sfpp']:
+        fx.sfp_cage(front, x, z, 14.0, 8.95)
+    for x in (148.7, 213.3):
+        fx.screw(front, x, 0, r=1.45)
+    for x, sw in zip((-216, -208, -200, -192, -184), ('led-green', 'led-green', 'led-off', 'led-off', 'led-off')):
+        fx.led(front, x, 7.2, sw)
+    fx.button(front, -216, -8, 2.3)
+    fx.micro_usb(front, -207, -8, 7.4, 3.8)
+    fx.usb_a(front, -194, -8, 10.5, 5.4, tongue='usb-white')
+    for x in (-183, -133, -83):
+        fx.fan_tray(rear, x, 0, 46, 34, 14.5)
+    fx.rj45_console(rear, -50, 8.5)
+    fx.rj45(rear, -37, 8.5)
+    fx.usb_a(rear, -23, 8.5, 13, 7)
+    fx.led(rear, -50, -9, 'led-off')
+    for x in (-2.5, 22):
+        fx.socket(rear, x, 0, 22, 9.5)
+    for z in (8, -8):
+        fx.socket(rear, 41, z, 9, 6.4)
+    for z in (6, -6):
+        fx.screw(rear, -216, z, r=1.8)
+    m.part = 'rear-psu-2-blank'
+    fx.blank_plate(rear, 91, 0, 79, 34)
+    m.part = 'rear-psu-1-pwr-c1-715wac-p'
+    fx.psu_module(rear, 174.5, 0, 79, 34, 40.0)
+    m.part = None
+    return _finish(m, sku, front, rear, out, {'shell': 'c9300-48p-chassis'})
+
+
+def build_ccr2116(out):
+    """CCR2116-12G-4S+: 4 SFP+, 12 RJ45 with link LEDs, MGMT, console, USB, status LEDs, top M.2 cover, rear 2 PSU + 4 fans."""
+    sku = spec.ccr2116()
+    m = fx.Model(sku['prefix'], sku)
+    f0, r0 = -99.5, 99.5
+    cover = (110, 10, 95, 80)
+    front, rear = _chassis(m, sku, f0, r0, top_hole=cover)
+    _ears(m, sku, f0, spec.SKINS['mikrotik']['ear'])
+    for x, z in sku['sfp']:
+        fx.sfp_cage(front, x, z, 13.4, 8.5)
+    for x, z in sku['eth']:
+        fx.rj45(front, x, z, leds=('led-off', 'led-off'))
+    fx.rj45(front, -6, 8.2, leds=('led-off', 'led-off'))
+    fx.rj45(front, 13, 8.2)
+    fx.usb_a(front, 32, 8.2, 13, 7)
+    for x, sw in zip((48, 58, 68, 78), ('led-green', 'led-off', 'led-off', 'led-off')):
+        fx.led(front, x, -8.2, sw)
+    fx.button(front, 92, -8.2, 2.1)
+    for x in (-25, 35, 95, 155):
+        fx.fan_tray(rear, x, 0, 40, 36, 14.5)
+    m.part = 'rear-psu-1'
+    fx.psu_module(rear, -156, 0, 52, 34, 2.5)
+    m.part = 'rear-psu-2'
+    fx.psu_module(rear, -95, 0, 52, 34, 2.5)
+    m.part = 'm2-access-panel'
+    hz = sku['H'] / 2
+    x, y, w, l = cover
+    m.fill('detail', [fx.rect_poly(x, y, w, l)], hz - .3, 1, 'sticker', plane='z')
+    for (xa, ya), (xb, yb) in zip(fx.rect_poly(x, y, w, l), fx.rect_poly(x, y, w, l)[1:] + fx.rect_poly(x, y, w, l)[:1]):
+        m.quad('cavity-wall', [(xa, ya, hz), (xb, yb, hz), (xb, yb, hz - .3), (xa, ya, hz - .3)], Vector((yb - ya, xa - xb, 0)))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            m.box('screw', (x + sx * (w / 2 - 5), y + sy * (l / 2 - 5), hz - .4), (3.0, 3.0, .4), skip='-z')
+    m.part = None
+    return _finish(m, sku, front, rear, out)
+
+
+def build_icx7850(out):
+    """RUCKUS ICX 7850-32Q: 32 QSFP28 in two rows of 16, mgmt/console/USB cluster, rear 2 PSU + 6 fan trays."""
+    sku = spec.icx7850()
+    m = fx.Model(sku['prefix'], sku)
+    f0, r0 = -222.25, 222.25
+    front, rear = _chassis(m, sku, f0, r0)
+    _ears(m, sku, f0, spec.SKINS['ruckus']['ear'])
+    for x, z in sku['qsfp']:
+        fx.qsfp_cage(front, x, z)
+    fx.led(front, -208, 19.2, 'led-green')
+    fx.led(front, -198, 19.2, 'led-off')
+    fx.rj45(front, -208, 8.2, leds=('led-off', 'led-off'))
+    fx.rj45_console(front, -192, 8.2)
+    fx.usb_a(front, -208, -8.2, 13, 7)
+    fx.usb_c(front, -193, -8.2)
+    fx.reset_pinhole(front, -177, -8.2)
+    for x in (-170, -95):
+        fx.psu_module(rear, x, 0, 60, 36, 2.5)
+    for i in range(6):
+        fx.fan_tray(rear, -30 + i * 40, 0, 34, 36, 14.5)
+    return _finish(m, sku, front, rear, out)
+
+
+BUILDERS = {
+    'c9300': (build_c9300, os.path.join('brands', 'cisco', 'c9300-48p-nm8x.glb')),
+    'ccr2116': (build_ccr2116, os.path.join('brands', 'mikrotik', 'ccr2116-12g-4splus.glb')),
+    'icx7850': (build_icx7850, os.path.join('brands', 'ruckus', 'icx7850-32q.glb')),
+}

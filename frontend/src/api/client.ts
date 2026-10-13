@@ -1197,7 +1197,7 @@ export interface DevicePack {
   type?: 'core' | 'vendor' | 'accessory' | 'nos';
   provenance?: { source: string; note?: string }[];
   licenses?: { name: string; scope?: string }[];
-  assets?: Record<string, { body: string; rackmountAccessory?: string }>;
+  assets?: Record<string, { body: string; rackmountAccessory?: string; trademark_pending?: boolean }>;
   removable?: boolean;
 }
 

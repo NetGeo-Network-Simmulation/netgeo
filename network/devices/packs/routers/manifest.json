@@ -11,7 +11,8 @@
       "body": "/3d/brands/cisco/c8235-e-g2.glb"
     },
     "chassis-mikrotik-ccr2116-12g-4splus": {
-      "body": "/3d/brands/mikrotik/ccr2116-12g-4splus.glb"
+      "body": "/3d/brands/mikrotik/ccr2116-12g-4splus.glb",
+      "trademark_pending": true
     },
     "chassis-mikrotik-hex-rb750gr3": {
       "body": "/3d/brands/mikrotik/hex-rb750gr3.glb"
@@ -55,7 +56,7 @@
     },
     {
       "source": "NetGeo Blender-built MikroTik CCR2116-12G-4S+ chassis",
-      "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. MikroTik and CCR are trademarks used only to identify the device."
+      "note": "Geometry and the togglable logo texture are authored for NetGeo; no vendor mesh, photo, CAD or texture is embedded. MikroTik and CCR are trademarks used only to identify the device; logo permission is pending."
     },
     {
       "scope": "mikrotik-ccr2116-12g-4splus",
@@ -135,7 +136,7 @@
     }
   ],
   "licenses": [{"name": "Apache-2.0", "scope": "NetGeo-authored Ceragon IP-50GP, Cisco C8235-E-G2, Ericsson Router 6671, Ruijie Reyee RG-NBR6215-E and DrayTek Vigor3912 chassis GLBs"}],
-  "rights_note": "Product names and trademarks of Ceragon, Cisco, DrayTek, Ericsson, Extreme, Huawei, Juniper, MikroTik, Ruijie, TP-Link, Ubiquiti, UfiSpace and VyOS are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
+  "rights_note": "Product names and trademarks of Ceragon, Cisco, DrayTek, Ericsson, Extreme, Huawei, Juniper, MikroTik, Ruijie, TP-Link, Ubiquiti, UfiSpace and VyOS are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor photo, CAD or documentation text is included. Each asset marked trademark_pending includes a vendor logo; permission is pending, and it is not licensed under Apache-2.0.",
   "enabled_by_default": true,
   "source_note": "Migrated from network/devices/library/routers.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4."
 }

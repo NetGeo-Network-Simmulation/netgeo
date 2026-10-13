@@ -532,10 +532,17 @@ def validate_manifest(manifest: dict, files: dict[str, tuple[int, str]],
     assets = manifest.get("assets", [])
     if not isinstance(assets, list):
         raise TypeError("Invalid assets")
+    pending_logo = any(isinstance(asset, dict) and asset.get("trademark_pending") is True for asset in assets)
+    rights_note = manifest.get("rights_note", "")
+    logo_notice = ("includes a vendor logo", "permission is pending", "not licensed under Apache-2.0")
+    if pending_logo != all(text in rights_note for text in logo_notice):
+        raise ValueError("trademark_pending assets require the vendor-logo rights notice")
     bound: set[str] = set()
     for asset in assets:
         if not isinstance(asset, dict):
             raise TypeError("Invalid asset")
+        if not isinstance(asset.get("trademark_pending", False), bool):
+            raise TypeError("Invalid trademark_pending flag")
         device_id, path = asset.get("device_id"), asset.get("path")
         if asset.get("kind") != "chassis-glb" or device_id not in ids or device_id in bound:
             raise ValueError("Invalid asset kind or device binding")

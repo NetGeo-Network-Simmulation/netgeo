@@ -45,6 +45,9 @@ import sys
 import bpy
 from mathutils import Vector
 
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import fidelity_devices
+
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.realpath(__file__)), '..', '..'))
 OUT_DIR = os.path.join(PROJECT_ROOT, 'frontend', 'public', '3d')
 QA_DIR = os.path.join(PROJECT_ROOT, '.qa')
@@ -852,96 +855,6 @@ def build_huawei_s5735_l48t4s_a_v2():
     export_visual_glb('brands/huawei/s5735-l48t4s-a-v2.glb')
 
 
-def build_mikrotik_ccr2116_12g_4splus():
-    """MikroTik CCR2116-12G-4S+, authored from primary vendor evidence.
-
-    MikroTik publishes 443 x 199 x 44 mm without axis labels. Official product
-    imagery makes the W/D/H mapping and panel sides a visual observation, not
-    V: a shallow 1U body, four SFP+ cages left of the Ethernet field, with two
-    PSU slots and the cooling field at the rear. Inventory is V from:
-      https://mikrotik.com/product/ccr2116_12g_4splus
-      https://cdn.mikrotik.com/web-assets/product_files/CCR2116-12G-4S_260316.pdf
-      https://manual.mikrotik.com/hardware/ccr2116-12g-4s-plus/
-
-    Exact pitch, offsets, ear shape, colors and the internal M.2 access cover
-    are proportional cues. No vendor logo, image, CAD or texture is copied.
-    """
-    clear_scene()
-    w, d, h = 0.443, 0.199, 0.044
-    f0, r0 = -d / 2, d / 2
-    warm_white = (0.73, 0.72, 0.69)
-    panel = (0.12, 0.13, 0.14)
-    metal = (0.36, 0.38, 0.40)
-    shadow = (0.004, 0.005, 0.006)
-    gold = (0.54, 0.37, 0.14)
-
-    # Keep the shell between the face panels so every connector remains on an
-    # outer plane instead of being hidden inside a solid chassis.
-    painted_box('ccr2116-shell', (w, d - 0.006, h), (0, 0, 0),
-                'ccr2116-warm-white', warm_white, 0.42)
-    painted_box('ccr2116-front-panel', (w, 0.002, h), (0, f0 + 0.002, 0),
-                'ccr2116-panel', panel, 0.30)
-    painted_box('ccr2116-rear-panel', (w, 0.002, h), (0, r0 - 0.002, 0),
-                'ccr2116-panel', panel, 0.30)
-    ear_w = (0.4826 - w) / 2
-    for sign, side in ((-1, 'left'), (1, 'right')):
-        painted_box(f'ccr2116-{side}-ear', (ear_w, 0.003, h),
-                    (sign * (w / 2 + ear_w / 2), f0 + 0.0015, 0),
-                    'ccr2116-warm-white', warm_white, 0.42)
-
-    face = f0 + 0.001
-    rows = (0.0082, -0.0082)
-
-    def front_socket(name, x, z, width, height, material='ccr2116-nickel'):
-        painted_box(f'{name}-bezel', (width, 0.0010, height),
-                    (x, face - 0.0001, z), material, metal, 0.52)
-        painted_box(f'{name}-mouth', (width - 0.0018, 0.0008, height - 0.0018),
-                    (x, f0 + 0.0006, z), 'ccr2116-shadow', shadow)
-
-    # Visual observation from the official front image: SFP+ field left,
-    # Ethernet field to its right. Inventory is V; exact pitch is not.
-    for index, x in enumerate((-0.190, -0.1745, -0.159, -0.1435), 1):
-        front_socket(f'sfpplus-{index}', x, 0, 0.0134, 0.0085)
-    for index in range(12):
-        col, row = divmod(index, 2)
-        x = -0.111 + col * 0.0150
-        front_socket(f'ether-{index + 1}', x, rows[row], 0.0119, 0.0091)
-    front_socket('ether-13-mgmt', -0.006, rows[0], 0.0119, 0.0091)
-    front_socket('console-rj45', 0.013, rows[0], 0.0119, 0.0091)
-    front_socket('usb3-type-a', 0.032, rows[0], 0.0130, 0.0070)
-
-    # Manual verifies four names, but not colors, order or exact positions.
-    for index, name in enumerate(('pwr1', 'pwr2', 'fault', 'user')):
-        painted_box(f'led-{name}', (0.0022, 0.0006, 0.0022),
-                    (0.057 + index * 0.004, f0 + 0.0003, rows[1]),
-                    'ccr2116-led', (0.30, 0.52, 0.40))
-
-    # The M.2 slot is internal (V). This flush top cover is only an access cue
-    # and stays inside the verified 44 mm envelope.
-    painted_box('m2-access-panel', (0.095, 0.080, 0.0005),
-                (0.110, 0.010, h / 2 - 0.00025),
-                'ccr2116-m2-cover', (0.62, 0.61, 0.58), 0.42)
-
-    # Rear inventory: two PSU slots and four fans. Their arrangement is a
-    # visual observation from vendor imagery; dimensions are proportional.
-    for index, x in enumerate((-0.156, -0.095), 1):
-        painted_box(f'rear-psu-slot-{index}', (0.052, 0.0025, 0.034),
-                    (x, r0 - 0.00175, 0), 'ccr2116-psu', (0.20, 0.21, 0.22), 0.45)
-        painted_box(f'rear-psu-inlet-{index}', (0.022, 0.0006, 0.017),
-                    (x, r0 - 0.0003, 0), 'ccr2116-shadow', shadow)
-    for index, x in enumerate((-0.025, 0.035, 0.095, 0.155), 1):
-        painted_cylinder(f'rear-fan-{index}', 0.016, 0.0025,
-                         (x, r0 - 0.00125, 0), 'ccr2116-fan', (0.16, 0.17, 0.18), 0.35)
-        painted_cylinder(f'rear-fan-hub-{index}', 0.004, 0.0006,
-                         (x, r0 - 0.0003, 0), 'ccr2116-gold', gold, 0.55)
-
-    compact_scene_by_material('ccr2116')
-    export_visual_glb('brands/mikrotik/ccr2116-12g-4splus.glb')
-    if '--preview-ccr2116' in sys.argv:
-        render_device_preview('ccr2116-front.png', -0.62)
-        render_device_preview('ccr2116-rear.png', 0.62)
-
-
 def build_mikrotik_hex_rb750gr3():
     """MikroTik hEX RB750Gr3 desktop router from primary vendor evidence.
 
@@ -1719,17 +1632,6 @@ def build_pack_batch7_assets():
                     (0.15, 0.16, 0.17), 0.30)
     _batch7_finish('netberg-aurora830', 'brands/netberg/aurora-830.glb', -0.92, 0.78)
 
-    # RUCKUS ICX7850-32Q: 32 QSFP28, dual PSUs and six fan modules.
-    _, _, _, f0, r0 = _refresh4_shell('ruckus-icx7850', (0.440, 0.4445, 0.0437))
-    switch_grid('ruckus-icx7850', 'qsfp28', f0, 32, -0.195, 0.0190,
-                0.0172, 0.0090)
-    _refresh_rear_psus('ruckus-icx7850', r0, 2, -0.170, 0.075, 0.032)
-    for index, x in enumerate((-0.030, 0.010, 0.050, 0.090, 0.130, 0.170)):
-        painted_box(f'ruckus-icx7850-fan-{index}', (0.032, 0.0025, 0.032),
-                    (x, r0 - 0.00175, 0), 'ruckus-icx7850-fan',
-                    (0.15, 0.16, 0.17), 0.30)
-    _batch7_finish('ruckus-icx7850', 'brands/ruckus/icx7850-32q.glb', -0.68, 0.66)
-
     # DrayTek VigorSwitch Q2200x (non-PoE): two banks of eight 2.5GbE and
     # four SFP+ cages. The similar PQ2200xb PoE badge/budget is not modelled.
     _, _, _, f0, r0 = _refresh4_shell('draytek-q2200x', (0.440, 0.205, 0.044))
@@ -2005,112 +1907,6 @@ def build_baicells_neutrino430():
         render_device_preview('baicells-neutrino430-rear.png', 0.38, 0.29)
 
 
-def build_cisco_c9300_48p_nm8x():
-    """Catalyst C9300-48P + C9300-NM-8X, authored from primary specs.
-
-    Cisco verifies a 44 x 445 x 409mm chassis and 449mm installed depth with
-    the default 715W PSU, plus 48 front 1G PoE+ ports, front UID/status/USB
-    mini-B/USB-A, the modular uplink bay, three fan modules, one default
-    PWR-C1-715WAC-P, a blank second PSU bay, console/mgmt and StackWise/
-    StackPower connectors. The NM-8X guide verifies 8 SFP+ slots. Sources:
-    https://www.cisco.com/c/en/us/products/collateral/switches/
-    catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html
-    https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/
-    hardware/install/b_c9300_hig/Product-overview.html
-    https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/
-    hardware/install/b_c9300_hig/Installing-a-power-supply.html
-    https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/
-    hardware/install/b_c9300_hig/Installing-a-network-module.html
-
-    Exact unpublished offsets, perforation pitch and bracket fold depth are
-    proportional visual cues. The chassis-only depth and default installed
-    assembly envelope are exact; separate ears extend it to the EIA-310
-    482.6mm face width. Accessory SKUs have no dimensional meshes and the
-    connectors have no StackPower behavior. No logo/CAD is imported.
-    """
-    clear_scene()
-    dark = (0.045, 0.052, 0.058)
-    face = (0.075, 0.082, 0.088)
-    metal = (0.36, 0.38, 0.40)
-    gold = (0.54, 0.37, 0.14)
-    blue = (0.05, 0.34, 0.55)
-    # The data sheet separates the 409mm chassis-only depth from the 449mm
-    # installed depth with the default 715W PSU. The PSU extension below is
-    # derived from that 40mm difference; its other offsets remain visual cues.
-    # Shift the asymmetric assembly 20mm forward so its full 449mm envelope
-    # stays centred on the origin expected by rack3d's anchor alignment.
-    # The 409mm chassis depth includes both 2mm panels. Keep the shell between
-    # them so it cannot occlude their ports while preserving the exact bounds.
-    front_y, rear_y = -0.2235, 0.1835
-    front_surface_y = -0.2245
-    painted_box('c9300-48p-chassis', (0.445, 0.405, 0.044), (0, -0.020, 0),
-                'c9300-black-steel', dark, 0.48)
-    painted_box('c9300-front-panel', (0.445, 0.002, 0.044),
-                (0, front_y, 0), 'c9300-face', face, 0.42)
-
-    # Separate 19-inch mounting brackets with real through-slots.
-    ear_w = (0.4826 - 0.445) / 2
-    for sign, side in ((-1, 'left'), (1, 'right')):
-        pierced_k79_plate(f'c9300-{side}-rack-ear', (ear_w, 0.003, 0.044),
-                          (sign * (0.445 / 2 + ear_w / 2), front_surface_y + 0.0015, 0),
-                          [(sign * 0.233, z, 0.007, 0.005)
-                           for z in (-0.014, 0.014)])
-
-    # 48 copper ports, two rows of 24. Offsets/pitch are proportional cues;
-    # connector envelopes are Molex-derived, while count/order are Cisco V.
-    pitch = 0.0129
-    for row, z in enumerate((0.0082, -0.0082)):
-        for col in range(24):
-            n = row * 24 + col + 1
-            x = -0.172 + col * pitch
-            painted_box(f'ge-{n}-bezel', (0.0119, 0.0015, 0.0091),
-                        (x, front_surface_y + 0.00075, z), 'port-nickel', metal, 0.52)
-            painted_box(f'ge-{n}-mouth', (0.0108, 0.001, 0.0078),
-                        (x, front_surface_y + 0.0005, z), 'port-shadow', (0.004, 0.005, 0.006))
-            painted_box(f'ge-{n}-contacts', (0.0078, 0.0005, 0.0012),
-                        (x, front_surface_y + 0.00025, z - 0.0023), 'contact-gold', gold, 0.55)
-
-    # C9300-NM-8X modular card: 8 SFP+ slots, two rows of four.
-    painted_box('c9300-nm8x-module', (0.069, 0.0022, 0.036),
-                (0.181, front_surface_y + 0.0011, 0), 'nm8x-panel', (0.10, 0.11, 0.12), 0.5)
-    for row, z in enumerate((0.008, -0.008)):
-        for col in range(4):
-            n = row * 4 + col + 1
-            x = 0.158 + col * 0.0152
-            painted_box(f'nm8x-sfp-{n}', (0.014, 0.0014, 0.00895),
-                        (x, front_surface_y + 0.0007, z), 'port-nickel', metal, 0.52)
-            painted_box(f'nm8x-sfp-{n}-mouth', (0.0128, 0.0008, 0.0078),
-                        (x, front_surface_y + 0.0004, z), 'port-shadow', (0.004, 0.005, 0.006))
-
-    # Front service controls. Geometry follows component type/count only.
-    painted_box('front-usb-mini-b', (0.007, 0.0014, 0.0045),
-                (-0.207, front_surface_y + 0.0007, -0.008), 'usb-blue', blue)
-    painted_box('front-usb-a', (0.010, 0.0014, 0.0047),
-                (-0.194, front_surface_y + 0.0007, -0.008), 'usb-blue', blue)
-    for i in range(5):
-        painted_box(f'front-status-{i}', (0.0018, 0.0008, 0.0018),
-                    (-0.208 + (i % 2) * 0.005, front_surface_y + 0.0004,
-                     0.012 - (i // 2) * 0.005), 'led-green', (0.04, 0.55, 0.23))
-
-    # Default rear assembly: three generic fan cues, one 715W PSU and blank
-    # bay 2. FAN-T2 remains metadata-only because its dimensions are unverified.
-    painted_box('c9300-rear-panel', (0.445, 0.002, 0.044),
-                (0, rear_y, 0), 'c9300-face', face, 0.42)
-    for i in range(3):
-        painted_box(f'rear-fan-{i+1}', (0.046, 0.003, 0.034),
-                    (-0.183 + i * 0.050, rear_y + 0.002, 0), 'fan-dark', (0.08, 0.09, 0.10))
-    painted_box('rear-psu-1-pwr-c1-715wac-p', (0.079, 0.040, 0.034),
-                (0.174, 0.2045, 0), 'psu-dark', (0.12, 0.13, 0.14), 0.4)
-    painted_box('rear-psu-2-blank', (0.079, 0.003, 0.034),
-                (0.091, rear_y + 0.002, 0), 'psu-blank', (0.07, 0.075, 0.08), 0.2)
-    for i, x in enumerate((-0.020, 0.003, 0.026)):
-        painted_box(f'rear-stack-mgmt-{i}', (0.017, 0.003, 0.012),
-                    (x, rear_y + 0.002, -0.008), 'port-shadow', (0.004, 0.005, 0.006))
-
-    compact_scene_by_material('c9300-48p')
-    export_visual_glb('brands/cisco/c9300-48p-nm8x.glb')
-
-
 # ─── Passive rack infrastructure pack (Batch C3) ────────────────────────────
 # Dimensions and capacity come from the primary-source URLs preserved on each
 # device in network/devices/packs/passive/devices/passive.json. Geometry is
@@ -2380,7 +2176,20 @@ def build_lattice3():
     build_lattice_tower(3, 'tower-lattice3', 'tower-lattice3.glb')
 
 
+def build_fidelity_assets(only=()):
+    """High-fidelity pilots (Cisco C9300-48P, MikroTik CCR2116, Ruckus ICX 7850-32Q).
+
+    Textures come from tools/blender/textures (regenerate with fidelity_textures.py)."""
+    for key, (build, rel) in fidelity_devices.BUILDERS.items():
+        if not only or key in only:
+            build(os.path.join(OUT_DIR, rel))
+
+
 if __name__ == '__main__':
+    if '--only-fidelity' in sys.argv:
+        build_fidelity_assets(sys.argv[sys.argv.index('--only-fidelity') + 1:])
+        print('done')
+        raise SystemExit(0)
     if '--only-passive' in sys.argv:
         build_passive_assets()
         print('done')
@@ -2431,13 +2240,12 @@ if __name__ == '__main__':
     build_rb5009_k79()
     if '--preview-rb5009' in sys.argv:
         render_rb5009_preview()
-    build_cisco_c9300_48p_nm8x()
     build_huawei_ma5800_x2()
     build_huawei_s5735_l48t4s_a_v2()
     build_tplink_sg3428x()
     build_alliedtelesis_x230_28gp()
     build_fs_s5860_48sc()
-    build_mikrotik_ccr2116_12g_4splus()
+    build_fidelity_assets()
     build_mikrotik_hex_rb750gr3()
     build_forcepoint_n60l()
     build_sku_refresh_assets()

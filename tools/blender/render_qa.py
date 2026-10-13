@@ -1,0 +1,112 @@
+"""QA renderer: import a committed GLB (the exact bytes the app loads) and render evidence PNGs.
+
+  blender --background --python tools/blender/render_qa.py -- <file.glb> <out-prefix> [view ...]
+
+Views: front (straight-on, orthographic), 34 (front three-quarter, auto-fitted), rear34,
+zoomL / zoomC / zoomR (orthographic close-ups of the left / centre / right third).
+Eevee with a gradient studio world and three softboxes gives PBR metals
+something to reflect. Output: <out-prefix>-<view>.png.
+"""
+import math
+import sys
+from pathlib import Path
+
+import bpy
+from bpy_extras.object_utils import world_to_camera_view
+from mathutils import Vector
+
+glb, prefix, *views = sys.argv[sys.argv.index('--') + 1:]
+views = views or ['front', '34']
+output_dir = Path(prefix).resolve().parent
+output_dir.mkdir(parents=True, exist_ok=True)
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.context.preferences.filepaths.temporary_directory = str(output_dir)
+bpy.ops.import_scene.gltf(filepath=glb)
+meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH']
+corners = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
+lo = Vector(min(c[i] for c in corners) for i in range(3))
+hi = Vector(max(c[i] for c in corners) for i in range(3))
+centre, size = (lo + hi) / 2, hi - lo
+
+scene = bpy.context.scene
+# Blender 4.2-4.5 call Eevee 'BLENDER_EEVEE_NEXT'; 5.x went back to 'BLENDER_EEVEE'.
+scene.render.engine = 'BLENDER_EEVEE_NEXT' if 'BLENDER_EEVEE_NEXT' in scene.render.bl_rna.properties['engine'].enum_items else 'BLENDER_EEVEE'
+scene.eevee.taa_render_samples = 16
+scene.render.image_settings.file_format = 'PNG'
+scene.view_settings.view_transform = 'AgX'
+scene.view_settings.exposure = -0.7
+
+world = bpy.data.worlds.new('studio')
+scene.world = world
+world.use_nodes = True
+nodes, links = world.node_tree.nodes, world.node_tree.links
+coord, ramp, bg = nodes.new('ShaderNodeTexCoord'), nodes.new('ShaderNodeValToRGB'), nodes['Background']
+sep = nodes.new('ShaderNodeSeparateXYZ')
+links.new(coord.outputs['Generated'], sep.inputs['Vector'])
+links.new(sep.outputs['Z'], ramp.inputs['Fac'])
+ramp.color_ramp.elements[0].color = (.05, .05, .06, 1)
+ramp.color_ramp.elements[1].color = (.85, .88, .92, 1)
+links.new(ramp.outputs['Color'], bg.inputs['Color'])
+bg.inputs['Strength'].default_value = .45
+
+
+def softbox(name, loc, energy, scale):
+    bpy.ops.object.light_add(type='AREA', location=loc)
+    light = bpy.context.object
+    light.name, light.data.energy, light.data.size = name, energy, scale
+    light.rotation_euler = (centre - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+
+
+softbox('key', centre + Vector((-.35, -.7, .55)), 28, .7)
+softbox('fill', centre + Vector((.6, -.6, .1)), 10, .7)
+softbox('rim', centre + Vector((.1, .8, .5)), 16, .6)
+
+bpy.ops.mesh.primitive_plane_add(size=3, location=(centre.x, centre.y, lo.z - .03))
+floor = bpy.context.object
+mat = bpy.data.materials.new('floor')
+mat.use_nodes = True
+mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.06, .065, .07, 1)
+mat.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .6
+floor.data.materials.append(mat)
+
+
+def shoot(view):
+    bpy.ops.object.camera_add()
+    cam = bpy.context.object
+    scene.camera = cam
+    w = size.x
+    if view in ('front', 'zoomL', 'zoomC', 'zoomR'):
+        cam.data.type = 'ORTHO'
+        span = {'front': w * 1.03, 'zoomL': w * .36, 'zoomC': w * .36, 'zoomR': w * .36}[view]
+        cx = centre.x + {'front': 0, 'zoomL': -w * .32, 'zoomC': 0, 'zoomR': w * .32}[view]
+        cam.data.ortho_scale = span
+        cam.location = (cx, lo.y - 1, centre.z)
+        cam.rotation_euler = (math.pi / 2, 0, 0)
+        res_x = 2400 if view == 'front' else 1800
+        scene.render.resolution_x = res_x
+        scene.render.resolution_y = round(res_x * (size.z * 1.35) / span) if view == 'front' else round(res_x * (size.z * 1.9) / span)
+    else:
+        # Product-shot front three-quarter: low elevation, ~35 degrees off the faceplate, looking a little
+        # in front of the centre so the faceplate dominates; the camera backs off until the whole bbox fits.
+        cam.data.lens = 55
+        sign = 1 if view == '34' else -1
+        aim = Vector((centre.x, centre.y - sign * size.y * .12, centre.z))
+        way = Vector((-.5 * sign, -.86 * sign, .22)).normalized()
+        scene.render.resolution_x, scene.render.resolution_y = 1800, 990
+        dist = size.x * .6
+        for _ in range(200):
+            cam.location = aim + way * dist
+            cam.rotation_euler = (aim - cam.location).to_track_quat('-Z', 'Y').to_euler()
+            bpy.context.view_layer.update()
+            pts = [world_to_camera_view(scene, cam, c) for c in corners]
+            if all(.05 < p.x < .95 and .06 < p.y < .94 and p.z > 0 for p in pts):
+                break
+            dist *= 1.03
+    scene.render.filepath = str(Path(f'{prefix}-{view}.png').resolve())
+    bpy.ops.render.render(write_still=True)
+    bpy.data.objects.remove(cam, do_unlink=True)
+
+
+for v in views:
+    shoot(v)

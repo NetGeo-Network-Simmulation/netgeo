@@ -249,7 +249,8 @@ def _pack_asset_urls(manifest: dict) -> dict[str, dict]:
     if isinstance(assets, dict):
         return assets  # bundled/repo pack format
     return {f"{manifest['id']}:{item['device_id']}":
-            {"body": f"/api/device-packs/{manifest['id']}/{item['path']}"}
+            {"body": f"/api/device-packs/{manifest['id']}/{item['path']}",
+             **({"trademark_pending": True} if item.get("trademark_pending") else {})}
             for item in assets if item.get("kind") == "chassis-glb"}
 
 
@@ -338,6 +339,12 @@ def _load_enabled_pack_modules() -> list[dict]:
     return out
 
 
+class DevicePackAsset(BaseModel):
+    body: str
+    rackmountAccessory: str | None = None
+    trademark_pending: bool = False
+
+
 class DevicePack(BaseModel):
     id: str
     name: str
@@ -354,7 +361,7 @@ class DevicePack(BaseModel):
     provenance: list[dict] = []
     licenses: list[dict] = []
     rights_note: str | None = None
-    assets: dict[str, dict] = {}
+    assets: dict[str, DevicePackAsset] = {}
     removable: bool = False
 
 

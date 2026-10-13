@@ -660,6 +660,24 @@ async def test_every_bundled_pack_rights_note_names_every_vendor(client):
         assert [v for v in sorted(vendors) if v.lower() not in note] == [], pack["id"]
 
 
+def test_trademark_pending_assets_have_scoped_logo_rights_notice():
+    manifests = [json.loads(path.read_text(encoding="utf-8"))
+                 for path in dt._PACKS_DIR.glob("*/manifest.json")]
+    pending = [(manifest, asset) for manifest in manifests
+               for asset in manifest.get("assets", {}).values()
+               if asset.get("trademark_pending")]
+    assert len(pending) == 3
+    for manifest, asset in pending:
+        assert asset["trademark_pending"] is True
+        assert all(text in manifest["rights_note"] for text in (
+            "includes a vendor logo", "permission is pending", "not licensed under Apache-2.0",
+        ))
+    assert all("permission is pending" not in manifest.get("rights_note", "")
+               for manifest in manifests if not any(
+                   asset.get("trademark_pending") for asset in manifest.get("assets", {}).values()
+               ))
+
+
 async def test_node_created_with_device_type_id_round_trips_via_api(client):
     """N4: POST /nodes with device_type_id (the device-library create path,
     frontend/src/lib/mapDeploy.ts deployAt()) stores and returns it, and it
