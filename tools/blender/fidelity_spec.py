@@ -168,6 +168,26 @@ SKINS = {
     },
 }
 
+# Server/storage skins use neutral authored materials and generated wordmarks;
+# no vendor photography or artwork is embedded.
+for _name, _face, _accent, _aspect in (
+    ('dell', (36, 43, 48), (46, 154, 78), 3.4), ('lenovo', (42, 44, 47), (224, 28, 36), 4.3),
+    ('supermicro', (50, 54, 58), (42, 112, 178), 5.2), ('gigabyte', (45, 48, 52), (237, 116, 25), 4.6),
+    ('inspur', (48, 52, 57), (32, 112, 194), 3.7), ('qct', (52, 55, 58), (38, 151, 91), 2.5),
+    ('wiwynn', (46, 50, 54), (37, 111, 184), 4.2), ('netapp', (48, 51, 55), (38, 150, 74), 3.4),
+    ('ibm', (35, 38, 42), (15, 98, 254), 2.5), ('pure', (238, 238, 236), (242, 105, 33), 4.3),
+    ('hitachi', (48, 50, 54), (210, 31, 45), 5.3),
+):
+    SKINS[_name] = {
+        'shell': tuple(max(20, c - 12) for c in _face), 'shell_rough': .58, 'shell_metal': .34,
+        'face': _face, 'face_rough': .43, 'face_metal': .30,
+        'rear': tuple(min(255, c + 18) for c in _face), 'top': tuple(min(255, c + 8) for c in _face),
+        'brushed': .014, 'ink': (239, 241, 243) if sum(_face) < 400 else (44, 46, 48),
+        'ink_dim': (156, 162, 168) if sum(_face) < 400 else (105, 108, 112),
+        'accent': _accent, 'ear': 'ear-black' if sum(_face) < 400 else 'ear-white',
+        'font': 'arialbd', 'logo': _name, 'logo_aspect': _aspect,
+    }
+
 ATLAS_W = 1024          # compact vendor atlas; still ~2.3 px/mm on a 445 mm faceplate
 TOP_PX_PER_MM = 1.5     # the top plate is only seen obliquely, so it gets less texture
 
@@ -741,6 +761,44 @@ def ubiquiti_u7_pro():
     return _unifi_ap('ubiquiti-u7-pro', 206, 46, 'U7 Pro')
 
 
+def _server(prefix, skin, W, H, L, model, drives, columns, drive_kind='2.5', psus=2, slots=()):
+    """Dense server/storage chassis; undocumented small offsets are proportional cues."""
+    rows, control_w = math.ceil(drives / columns), 48
+    bay_w = min(36 if drive_kind in ('2.5', 'u2', 'u3') else 28, (W - control_w - 18) / columns - 2)
+    bay_h = min(24 if drive_kind != 'e1s' else 13, (H - 12) / rows - 2)
+    x0, z0 = -W / 2 + 10 + bay_w / 2, H / 2 - 7 - bay_h / 2
+    bays = [('drive', x0 + (i % columns) * (bay_w + 2), z0 - (i // columns) * (bay_h + 2), bay_w, bay_h, str(i + 1))
+            for i in range(drives)]
+    cx = W / 2 - 25
+    extras = [('button', cx, H * .20, 'PWR', H * .20 - 6), ('led-blue', cx + 10, H * .20, 'ID', H * .20 - 6),
+              ('usb', cx, -H * .16, 'USB', -H * .16 - 7)]
+    front = [('logo', skin, cx - 18, H / 2 - 7, 4.8), ('text', cx - 18, H / 2 - 14, model, 2.4, 'c', 'ink')]
+    rear = [('text', -W / 2 + 18, H / 2 - 6, 'REDUNDANT POWER', 1.3, 'l', 'ink_dim'),
+            ('vents', -40, -H / 2 + 5, W / 2 - 8, H / 2 - 5, 6, 3.0, 'slot')]
+    top = [('vents', -W / 2 + 16, -L / 2 + 22, W / 2 - 16, L / 2 - 22, 7, 3.2, 'slot'),
+           ('text', 0, 0, model, 2.2, 'c', 'ink_dim')]
+    psu_x = [-W / 2 + 42 + 76 * i for i in range(psus)]
+    return {'prefix': prefix, 'skin': skin, 'W': W, 'H': H, 'L': L, 'front': front, 'rear': rear, 'top': top,
+            'ports': {}, 'extras': extras, 'bays': bays, 'rear_frus': {'psu': psu_x}, 'psu_wh': (68, min(34, H - 8)),
+            'rear_slots': slots, 'screws': True, 'drive_kind': drive_kind}
+
+
+def dell_r760(): return _server('dell-r760', 'dell', 482, 86.8, 772.1, 'PowerEdge R760', 24, 8, 'u3')
+def lenovo_sr650_v4():
+    slots = tuple((sid, -78 + (i % 4) * 52, 25 - (i // 4) * 25, 46, 18) for i, sid in enumerate(
+        ('r1s1','r1s2','r2s1','r2s2','r2s3','r3s1','r3s2','r3s3','r4s1','r4s2','ocp1','ocp2')))
+    return _server('lenovo-sr650-v4', 'lenovo', 445, 87, 764, 'ThinkSystem SR650 V4', 24, 8, 'u3', slots=slots)
+def supermicro_sys112(): return _server('supermicro-sys112', 'supermicro', 437, 43, 747, 'SYS-112C-TN', 12, 12)
+def gigabyte_r264(): return _server('gigabyte-r264', 'gigabyte', 438, 87.5, 710, 'R264-S30-AAV1', 12, 4, '3.5')
+def inspur_nf5280(): return _server('inspur-nf5280g7', 'inspur', 435, 87, 800, 'NF5280G7', 24, 8, 'u3')
+def qct_d55q(): return _server('qct-d55q-2u', 'qct', 447, 87.5, 780, 'QuantaGrid D55Q-2U', 24, 8, 'u2')
+def wiwynn_sv328r(): return _server('wiwynn-sv328r', 'wiwynn', 438, 87, 770.2, 'SV328R', 24, 8, 'u2')
+def netapp_aff_a90(): return _server('netapp-aff-a90', 'netapp', 447, 177.8, 876.3, 'AFF A90', 48, 12, psus=4)
+def ibm_fs5600(): return _server('ibm-fs5600', 'ibm', 482, 42.7, 876, 'FlashSystem 5600', 12, 12, 'e1s')
+def pure_x70_r5(): return _server('pure-x70-r5', 'pure', 482.6, 130.5, 762, 'FlashArray //X70 R5', 20, 10, 'nvme', psus=0)
+def hitachi_vsp_one(): return _server('hitachi-vsp-one', 'hitachi', 482.6, 87, 852, 'VSP One Block', 24, 12, psus=0)
+
+
 SKUS = {
     'c9300': c9300, 'c8235': c8235, 'c9500': c9500, 'asr9006': asr9006, 'c9166': c9166,
     'mx204': mx204, 'qfx5120': qfx5120,
@@ -758,4 +816,9 @@ SKUS = {
     'ubiquiti-udm-pro': ubiquiti_udm_pro, 'ubiquiti-usw-pro-48': ubiquiti_usw_pro_48,
     'ubiquiti-u6-pro': ubiquiti_u6_pro, 'ubiquiti-u7-pro': ubiquiti_u7_pro,
     'aruba-2930f': aruba_2930f,
+    'dell-r760': dell_r760, 'lenovo-sr650-v4': lenovo_sr650_v4,
+    'supermicro-sys112': supermicro_sys112, 'gigabyte-r264': gigabyte_r264,
+    'inspur-nf5280g7': inspur_nf5280, 'qct-d55q-2u': qct_d55q, 'wiwynn-sv328r': wiwynn_sv328r,
+    'netapp-aff-a90': netapp_aff_a90, 'ibm-fs5600': ibm_fs5600,
+    'pure-x70-r5': pure_x70_r5, 'hitachi-vsp-one': hitachi_vsp_one,
 }

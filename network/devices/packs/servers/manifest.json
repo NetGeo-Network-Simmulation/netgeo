@@ -7,13 +7,17 @@
   ],
   "device_count": 13,
   "assets": {
-    "chassis-supermicro-sys-112c-tn": {"body": "/3d/brands/supermicro/sys-112c-tn.glb"},
-    "chassis-gigabyte-r264-s30-aav1": {"body": "/3d/brands/gigabyte/r264-s30-aav1.glb"},
-    "chassis-netapp-aff-a90": {"body": "/3d/brands/netapp/aff-a90.glb"},
-    "chassis-ibm-flashsystem-5600": {"body": "/3d/brands/ibm/flashsystem-5600.glb"},
-    "chassis-inspur-nf5280g7": {"body": "/3d/brands/inspur/nf5280g7.glb"},
-    "chassis-qct-d55q-2u": {"body": "/3d/brands/qct/d55q-2u.glb"},
-    "chassis-wiwynn-sv328r": {"body": "/3d/brands/wiwynn/sv328r.glb"}
+    "chassis-dell-r760": {"body": "/3d/brands/dell/poweredge-r760.glb", "trademark_pending": true},
+    "chassis-lenovo-sr650-v4": {"body": "/3d/brands/lenovo/sr650-v4.glb", "trademark_pending": true},
+    "chassis-supermicro-sys-112c-tn": {"body": "/3d/brands/supermicro/sys-112c-tn.glb", "trademark_pending": true},
+    "chassis-gigabyte-r264-s30-aav1": {"body": "/3d/brands/gigabyte/r264-s30-aav1.glb", "trademark_pending": true},
+    "chassis-inspur-nf5280g7": {"body": "/3d/brands/inspur/nf5280g7.glb", "trademark_pending": true},
+    "chassis-qct-d55q-2u": {"body": "/3d/brands/qct/d55q-2u.glb", "trademark_pending": true},
+    "chassis-wiwynn-sv328r": {"body": "/3d/brands/wiwynn/sv328r.glb", "trademark_pending": true},
+    "chassis-netapp-aff-a90": {"body": "/3d/brands/netapp/aff-a90.glb", "trademark_pending": true},
+    "chassis-ibm-flashsystem-5600": {"body": "/3d/brands/ibm/flashsystem-5600.glb", "trademark_pending": true},
+    "chassis-pure-flasharray-x70-r5": {"body": "/3d/brands/pure/flasharray-x70-r5.glb", "trademark_pending": true},
+    "chassis-hitachi-vsp-one-block": {"body": "/3d/brands/hitachi/vsp-one-block.glb", "trademark_pending": true}
   },
   "provenance": [
     {"source": "NetGeo Blender-built Supermicro SYS-112C-TN chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
@@ -46,7 +50,7 @@
     {"name": "Apache-2.0", "scope": "NetGeo-authored QCT QuantaGrid D55Q-2U chassis GLB"},
     {"name": "Apache-2.0", "scope": "NetGeo-authored Wiwynn SV328R chassis GLB"}
   ],
-  "rights_note": "Product names and trademarks of Dell, Gigabyte, Hitachi Vantara, IBM, Inspur (IEIT SYSTEMS), Lenovo, NetApp, Pure Storage, QCT, Supermicro and Wiwynn are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
+  "rights_note": "Product names and trademarks of Dell, Gigabyte, Hitachi Vantara, IBM, Inspur (IEIT SYSTEMS), Lenovo, NetApp, Pure Storage, QCT, Supermicro and Wiwynn are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. Each fidelity chassis GLB includes a vendor logo as a separate hideable mesh; permission is pending and that logo is not licensed under Apache-2.0. No vendor CAD, photo, texture, or documentation text is included.",
   "enabled_by_default": true,
   "source_note": "Migrated from network/devices/library/servers.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4."
 }

@@ -169,6 +169,10 @@ describe('optional device brand assets', () => {
     ['gigabyte-r264-s30-aav1', 'chassis-gigabyte-r264-s30-aav1'],
     ['netapp-aff-a90', 'chassis-netapp-aff-a90'],
     ['ibm-flashsystem-5600', 'chassis-ibm-flashsystem-5600'],
+    ['dell-r760-server', 'chassis-dell-r760'],
+    ['lenovo-sr650-v4', 'chassis-lenovo-sr650-v4'],
+    ['pure-flasharray-x70-r5', 'chassis-pure-flasharray-x70-r5'],
+    ['hitachi-vsp-one-block', 'chassis-hitachi-vsp-one-block'],
   ] as const)('resolves batch-4 server/storage %s from the enabled servers pack', async (slug, family) => {
     const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/servers/manifest.json'), 'utf8'));
     const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);

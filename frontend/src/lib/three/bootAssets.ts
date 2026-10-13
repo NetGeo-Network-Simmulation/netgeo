@@ -72,6 +72,10 @@ export type ChassisFamily =
   | 'chassis-inspur-nf5280g7'
   | 'chassis-qct-d55q-2u'
   | 'chassis-wiwynn-sv328r'
+  | 'chassis-dell-r760'
+  | 'chassis-lenovo-sr650-v4'
+  | 'chassis-pure-flasharray-x70-r5'
+  | 'chassis-hitachi-vsp-one-block'
   | 'chassis-ruijie-rg-nbr6215-e'
   | 'chassis-baicells-neutrino430'
   | 'chassis-cisco-c9300-48p-nm8x'
@@ -177,6 +181,7 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-tarana-g2-base-node', 'chassis-mimosa-b6x-backhaul',
   'chassis-sangfor-athena-nsf-7500a-i', 'chassis-zte-zxa10-c620',
   'chassis-inspur-nf5280g7', 'chassis-qct-d55q-2u', 'chassis-wiwynn-sv328r',
+  'chassis-dell-r760', 'chassis-lenovo-sr650-v4', 'chassis-pure-flasharray-x70-r5', 'chassis-hitachi-vsp-one-block',
   'chassis-paloalto-pa3410', 'chassis-paloalto-pa5550', 'chassis-fortinet-fg120g',
   'chassis-draytek-vigor3912',
   'chassis-cisco-c8235-e-g2', 'chassis-arista-7050sx3-48yc8c', 'chassis-arista-7050cx3-32c',
@@ -252,6 +257,10 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'inspur-nf5280g7': 'chassis-inspur-nf5280g7',
   'qct-quantagrid-d55q-2u': 'chassis-qct-d55q-2u',
   'wiwynn-sv328r': 'chassis-wiwynn-sv328r',
+  'dell-r760-server': 'chassis-dell-r760',
+  'lenovo-sr650-v4': 'chassis-lenovo-sr650-v4',
+  'pure-flasharray-x70-r5': 'chassis-pure-flasharray-x70-r5',
+  'hitachi-vsp-one-block': 'chassis-hitachi-vsp-one-block',
   'ruijie-rg-nbr6215-e': 'chassis-ruijie-rg-nbr6215-e',
   'baicells-neutrino430': 'chassis-baicells-neutrino430',
   'cisco-c9300-48p-access': 'chassis-cisco-c9300-48p-nm8x',

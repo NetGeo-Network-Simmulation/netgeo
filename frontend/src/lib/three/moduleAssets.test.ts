@@ -14,3 +14,12 @@ describe('OLT board assets', () => {
     expect(emptyModuleFor('chassis-nokia-lightspan-fx16', 'lt16')).toBe('LIGHTSPAN-FX16-BLANK');
   });
 });
+
+describe('server and storage PSU assets', () => {
+  it('maps representative CRPS modules to generated GLBs', () => {
+    expect(MODULE_ASSET_URLS['DELL-R760-PSU-700W-TI-HLAC']).toBe('/3d/modules/dell-r760-psu-700w-ti-hlac.glb');
+    expect(MODULE_ASSET_URLS['LENOVO-SR650V4-CRPS-3200W-TI']).toBe('/3d/modules/lenovo-sr650v4-crps-3200w-ti.glb');
+    expect(MODULE_ASSET_URLS['03GH925']).toBe('/3d/modules/03gh925.glb');
+    expect(MODULE_ASSET_URLS['NETAPP-AFF-A90-PSU-DC']).toBe('/3d/modules/netapp-aff-a90-psu-dc.glb');
+  });
+});

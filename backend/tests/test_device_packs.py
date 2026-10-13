@@ -672,7 +672,7 @@ def test_trademark_pending_assets_have_scoped_logo_rights_notice():
                if asset.get("trademark_pending")]
     # Every chassis GLB that carries a drawn vendor logo (pilots + R1 + R2 + R3 rollouts).
     assert sorted(key for manifest in manifests for key, asset in manifest.get("assets", {}).items()
-                  if asset.get("trademark_pending")) == [
+                  if asset.get("trademark_pending")) == sorted([
         "chassis-arista-7050cx3-32c", "chassis-arista-7050sx3-48yc8c", "chassis-aruba-2930f",
         "chassis-cisco-asr9006", "chassis-cisco-c8235-e-g2", "chassis-cisco-c9166",
         "chassis-cisco-c9300-48p-nm8x", "chassis-cisco-c9500-32c", "chassis-fortinet-fg120g",
@@ -686,7 +686,11 @@ def test_trademark_pending_assets_have_scoped_logo_rights_notice():
         "chassis-ruckus-icx7850-32q", "chassis-ubiquiti-u6-pro", "chassis-ubiquiti-u7-pro",
         "chassis-ubiquiti-udm-pro", "chassis-ubiquiti-usw-pro-48", "chassis-zte-f6600p",
         "chassis-zte-zxa10-c620",
-    ]
+        "chassis-dell-r760", "chassis-gigabyte-r264-s30-aav1", "chassis-hitachi-vsp-one-block",
+        "chassis-ibm-flashsystem-5600", "chassis-inspur-nf5280g7", "chassis-lenovo-sr650-v4",
+        "chassis-netapp-aff-a90", "chassis-pure-flasharray-x70-r5", "chassis-qct-d55q-2u",
+        "chassis-supermicro-sys-112c-tn", "chassis-wiwynn-sv328r",
+    ])
     for manifest, asset in pending:
         assert asset["trademark_pending"] is True
         assert all(text in manifest["rights_note"] for text in (
