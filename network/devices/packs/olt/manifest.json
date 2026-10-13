@@ -41,6 +41,11 @@
       "scope": "huawei-ma5800-x2",
       "source": "https://e.huawei.com/en/products/optical-access/ma5800",
       "note": "V for labeled W x D x H dimensions, optional rack-ear widths, weight, slot identities, capacity, input current and voltage; card layout, LEDs and wattage remain UNVERIFIED."
+    },
+    {
+      "scope": "olt-boards",
+      "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+      "note": "Board slots[] and default assemblies (2026-10-14) for huawei-ma5800-x7-chassis, huawei-ma5800-x2, zte-zxa10-c620, nokia-lightspan-fx-olt, vsol-v5600x7, raisecom-iscom6860 and calix-axos-e7-2; the boards live in the modules pack (modules/modules/*-boards.json). Huawei slot numbers come from the e.huawei.com MA5800 page (V) and board codes from the Huawei product description PDF above (a copy; huawei.com answers 403). No vendor publishes a standard population, so each default_assembly is a representative one (UNVERIFIED)."
     }
   ],
   "licenses": [

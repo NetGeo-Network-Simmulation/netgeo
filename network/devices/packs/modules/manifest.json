@@ -6,7 +6,7 @@
     "modules"
   ],
   "device_count": 0,
-  "module_count": 168,
+  "module_count": 215,
   "assets": {
     "module:A9K-24X10GE-1G-SE": {"body": "/3d/modules/a9k-24x10ge-1g-se.glb"},
     "module:A9K-4X100GE-QSFP28": {"body": "/3d/modules/a9k-4x100ge-qsfp28.glb"},
@@ -48,6 +48,30 @@
     {
       "source": "https://www.arista.com/assets/data/pdf/Transceiver-Guide.pdf",
       "note": "Arista QSFP-100G-DR."
+    },
+    {
+      "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+      "note": "Huawei MA5800 boards (huawei-ma5800-boards.json, huawei-ma5800-psu.json): the Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer 403 / login. Boards seen only on the ActForNet order guide or a retailer are UNVERIFIED per field."
+    },
+    {
+      "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+      "note": "ZTE ZXA10 C620 boards (zte-zxa10-c620-boards.json): ZTE publishes card families, not board codes. SPUF/PSRF are retailer codes (UNVERIFIED); the subscriber cards are NetGeo placeholder ids flagged UNVERIFIED."
+    },
+    {
+      "source": "https://onestore.nokia.com/asset/f/194448/",
+      "note": "Nokia Lightspan FX-16 cards (nokia-lightspan-fx-boards.json): 7360 ISAM FX datasheet plus the FWLT-C and FANT-H datasheets (research M1; their host did not resolve on 2026-10-14)."
+    },
+    {
+      "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
+      "note": "VSOL V5600X7 cards (vsol-v5600x7-boards.json, vsol-psu.json): vendor datasheet V1.0, slot positions per card."
+    },
+    {
+      "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
+      "note": "Raisecom ISCOM6860 cards (raisecom-iscom6860-boards.json, raisecom-psu.json): Raisecom presentation (basic kit) and the ISCOM6860 datasheet."
+    },
+    {
+      "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
+      "note": "Calix E7-2 XG801 card (calix-axos-e7-2-boards.json): Calix data sheet hosted by a distributor."
     }
   ],
   "licenses": [
@@ -58,5 +82,5 @@
   ],
   "rights_note": "Part numbers and product names are the property of their respective owners and identify the parts only. Specifications are factual references attributed per field; NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. Fields marked UNVERIFIED were not confirmed against a vendor primary source and must not be relied on.",
   "enabled_by_default": true,
-  "source_note": "Seed set for the slot/module schema (network/devices/packs/MODULES.md); research: modules-compat-m1, server-tech-landscape-s1, transceiver-cable-library-t1 (2026-10-12)."
+  "source_note": "Seed set for the slot/module schema (network/devices/packs/MODULES.md); research: modules-compat-m1, server-tech-landscape-s1, transceiver-cable-library-t1 (2026-10-12); OLT boards 2026-10-14."
 }

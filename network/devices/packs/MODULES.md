@@ -175,6 +175,33 @@ budget lists it under `unknown`. Server fan FRUs are not modelled: none of these
 or fan part numbers on the pages read. Module provenance takes `V` or `UNVERIFIED` only; a rating read only from a reseller is held `UNVERIFIED` (Gigabyte
 R264-S30, whose vendor page answers HTTP 403). Device-level bay provenance (`psu_slots`, `psu_default`) may use `V(2nd)`.
 
+### Modular OLT chassis (boards)
+
+The modular OLTs (Huawei MA5800-X7/X2, ZTE ZXA10 C620, Nokia Lightspan FX-16, VSOL V5600X7, Raisecom ISCOM6860, Calix
+E7-2) model their boards as `slots[]` plus `modules/*-boards.json`. `ports[]` of such a device is **the ports of its default
+boards** (ASR 9006 convention), written with each slot's `name_prefix` already substituted; `tests/test_olt_boards.py`
+checks that the two stay identical. Mapping used, because the category list has no OLT-specific entries:
+
+| board | category | slot_type (device) |
+|---|---|---|
+| control / switching / network-termination card | `rsp` | `control`, `csmu`, `nt` |
+| PON service / line-termination card | `pon-board` | `service`, `lt`, `line-card` |
+| uplink, P2P, universal-interface card | `linecard` | `service`, `uplink`, `universal-interface`, `expansion` |
+| power board, fan | `psu`, `fan` | `psu`, `fan` |
+
+Per-slot restrictions that the vendor states ("this board only in slots 1-4", "uplink card in slot 10 only", "universal
+interface board in slot 0") are keyed with `form_factor` tokens on both slot and board (`V5600X-SVC-A` / `-B`,
+`ISCOM6800-UPL`, `MA5800-GPIO`); a board with no `form_factor` fits every slot that takes its category. A refused install is
+then `form_factor_mismatch`, a board in the wrong kind of slot is `wrong_category`, and a board of another shelf is
+`host_incompatible`. Slot ids are the Codex anchor names (`slot_<id>`, `psu_bay_<n>`, `fan_bay_<n>`); slots are declared in the
+vendor's slot-number order, because the physical left-to-right / top-to-bottom arrangement is mostly unpublished.
+
+PON optics (SFP/SFP+ in the PON ports) are not modelled as cages: PON board ports have type `gpon` and no `cage`.
+A board whose vendor publishes no code (ZTE C620 subscriber cards and fan board, Huawei MPLH) carries a NetGeo placeholder
+id (`ZTE-C620-...`, `HUAWEI-MA5800-...`) with `field_provenance.part_number: UNVERIFIED` and a note containing "placeholder".
+A "default assembly" is only ever a representative population (`default_assembly` in the device provenance, UNVERIFIED unless
+the vendor sells it as a kit, as Raisecom's basic kit); no OLT vendor here publishes a standard configuration.
+
 ## 3. Install rules (error codes)
 
 Checked in this order for a slot install; the first failure is returned as the

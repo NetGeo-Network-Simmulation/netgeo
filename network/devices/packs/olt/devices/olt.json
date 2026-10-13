@@ -16,10 +16,10 @@
       "default_mode": "sim",
       "emulation": { "available": false, "image": null, "ram_mb": null },
       "ports": [
-        { "pattern": "gpon0/{slot}/{n}", "count": 16, "type": "gpon", "speed_mbps": 2488, "pon_standard": "GPON", "split_max": 128, "split_recommended": 64 },
-        { "pattern": "xgs0/{slot}/{n}", "count": 16, "type": "gpon", "speed_mbps": 9953, "pon_standard": "XGS-PON", "split_max": 64, "split_recommended": 32 },
-        { "pattern": "uplink-100ge{n}", "count": 4, "type": "qsfp", "speed_mbps": 100000 },
-        { "pattern": "uplink-10ge{n}", "count": 8, "type": "sfp", "speed_mbps": 10000 }
+        {"pattern": "gpon0/1/{n}", "count": 16, "type": "gpon", "speed_mbps": 2488, "pon_standard": "GPON"},
+        {"pattern": "xgs0/2/{n}", "count": 8, "type": "gpon", "speed_mbps": 9953, "pon_standard": "XGS-PON"},
+        {"pattern": "10ge0/8/{n}", "count": 4, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"},
+        {"pattern": "10ge0/9/{n}", "count": 4, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"}
       ],
       "snmp_oids": {
         "sysUpTime": "1.3.6.1.2.1.1.3.0",
@@ -37,8 +37,19 @@
         "tx_power_dbm": { "gpon_class_b+": 3.0, "xgs_n1": 4.0 }
       },
       "slots": [
-        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"]},
-        {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"]}
+        {"id": "gpio", "slot_type": "universal-interface", "group": "gpio", "accepts": ["linecard"], "form_factor": "MA5800-GPIO", "name_prefix": "0"},
+        {"id": "svc1", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "1", "default_module": "H901GPHF"},
+        {"id": "svc2", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "2", "default_module": "H901TWED"},
+        {"id": "svc3", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "3"},
+        {"id": "svc4", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "4"},
+        {"id": "svc5", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "5"},
+        {"id": "svc6", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "6"},
+        {"id": "svc7", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "7"},
+        {"id": "ctl1", "slot_type": "control", "group": "control", "accepts": ["rsp"], "form_factor": "MA5800-CTRL", "name_prefix": "8", "default_module": "H901MPLB"},
+        {"id": "ctl2", "slot_type": "control", "group": "control", "accepts": ["rsp"], "form_factor": "MA5800-CTRL", "name_prefix": "9", "default_module": "H901MPLB"},
+        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"], "name_prefix": "10", "default_module": "H901PILA"},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"], "name_prefix": "11", "default_module": "H901PILA"},
+        {"id": "fan1", "slot_type": "fan", "group": "cooling", "accepts": ["fan"], "default_module": "H901FMMA"}
       ],
       "field_provenance": {
         "ru": {
@@ -49,7 +60,7 @@
         "port_inventory": {
           "status": "V",
           "source": "https://e.huawei.com/en/products/optical-access/ma5800",
-          "note": "corrected 2026-10-10 from service_slots 8, max_pon_boards 8, max_pon_ports 128 to service_slots 7, max_pon_boards 7, max_pon_ports 112; source (V): 7 service slots (slots 1-7) and max 112 PON ports (7 x 16); max_subscribers_estimate recomputed 8192 -> 7168 (112 x 64 typical); uplink 4 x 100GE + 8 x 10GE matches control board MPLH only: https://e.huawei.com/en/products/optical-access/ma5800."
+          "note": "corrected 2026-10-10 from service_slots 8, max_pon_boards 8, max_pon_ports 128 to service_slots 7, max_pon_boards 7, max_pon_ports 112; source (V): 7 service slots (slots 1-7) and max 112 PON ports (7 x 16). Updated 2026-10-14: ports[] now mirror the default assembly (see default_assembly); the earlier uplink 4 x 100GE + 8 x 10GE matched only the control board named MPLH on the Huawei page, which stays available as module HUAWEI-MA5800-MPLH (UNVERIFIED code)."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
@@ -72,12 +83,27 @@
           "note": "Two dual-backup DC power boards in shelf slots 10 and 11 (Huawei MA5800 page)."
         },
         "psu_default": {
+          "status": "V",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Huawei MA5800 product description (V100R017C10, read from a copy at aleashop.es): '2 control boards and 2 power boards for redundancy protection'; H901PILA is the only X7 power board in that document, so both bays default to it."
+        },
+        "slots": {
+          "status": "V",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Shelf slot map from the Huawei MA5800 page as cited by the pack: universal interface board slot 0, service or upstream interface boards slots 1-7, control boards slots 8-9, power boards slots 10-11. slots[] are declared in slot-number order; the physical left-to-right / top-to-bottom arrangement of the X7 is not published (UNVERIFIED)."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "One fan monitoring board per shelf; H901FMMA is the only X7 fan board in the Huawei product description (copy at aleashop.es). The fan tray position is not published."
+        },
+        "default_assembly": {
           "status": "UNVERIFIED",
           "source": "https://e.huawei.com/en/products/optical-access/ma5800",
-          "note": "The default board code and the shipped count are not published on a readable Huawei page; no default module is set."
+          "note": "No standard X7 configuration is published. The default is a representative one: 2 x H901MPLB (a reseller bundle ships the X7 with 2 MPLB control cards, 2 PILA power boards and a fan), H901GPHF in service slot 1, H901TWED in service slot 2. All four codes are V in the Huawei product description."
         }
       },
-      "datasheet_note": "MA5800-X7: chassis OLT carrier; combo GPON+XGS-PON; uplink 10/100G; DC-48V."
+      "datasheet_note": "MA5800-X7: chassis OLT carrier; combo GPON+XGS-PON; DC -48 V. Slots follow the Huawei slot map (universal interface 0, service 1-7, control 8-9, power 10-11); ports mirror the default assembly of 2 x H901MPLB control boards (4 x GE/10GE each), H901GPHF (16 GPON) and H901TWED (8 XGS-PON) service boards, 2 x H901PILA power boards and the H901FMMA fan board. Huawei publishes no standard configuration, so the default is a representative one (UNVERIFIED)."
     },
     {
       "id": "huawei-ma5800-x2",
@@ -91,12 +117,20 @@
       "nos": ["vrp", "forgeos"],
       "default_mode": "sim",
       "emulation": { "available": false, "image": null, "ram_mb": null },
-      "slots": {
-        "control": [3, 4],
-        "service_or_uplink": [1, 2],
-        "power": [0],
-        "universal_interface_board": false
-      },
+      "ports": [
+        {"pattern": "gpon0/1/{n}", "count": 16, "type": "gpon", "speed_mbps": 2488, "pon_standard": "GPON"},
+        {"pattern": "xgs0/2/{n}", "count": 8, "type": "gpon", "speed_mbps": 9953, "pon_standard": "XGS-PON"},
+        {"pattern": "10ge0/3/{n}", "count": 4, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"},
+        {"pattern": "10ge0/4/{n}", "count": 4, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"}
+      ],
+      "slots": [
+        {"id": "svc1", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "1", "default_module": "H901GPHF"},
+        {"id": "svc2", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "2", "default_module": "H901TWED"},
+        {"id": "ctl1", "slot_type": "control", "group": "control", "accepts": ["rsp"], "form_factor": "MA5800-CTRL", "name_prefix": "3", "default_module": "H901MPSC"},
+        {"id": "ctl2", "slot_type": "control", "group": "control", "accepts": ["rsp"], "form_factor": "MA5800-CTRL", "name_prefix": "4", "default_module": "H901MPSC"},
+        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"], "name_prefix": "0"},
+        {"id": "fan1", "slot_type": "fan", "group": "cooling", "accepts": ["fan"], "default_module": "H901FMSA"}
+      ],
       "capacity": {
         "gpon_family_ports_max": 32,
         "ge_fe_ports_max": 96,
@@ -108,11 +142,6 @@
         "max_current_a": { "dc": 20, "ac": 8 },
         "psu": "power board slot 0, DC -48/-60V or AC 110/220V",
         "feed": "DC-48V-or-AC"
-      },
-      "power_supply": {
-        "kind": "internal-unspecified",
-        "count": 1,
-        "note": "One power board in slot 0, DC -48/-60 V or AC 110/220 V (legacy slot map in the pack); the board code, hot-swap and wattage are not read from a Huawei page."
       },
       "physical": {
         "ru": 2,
@@ -135,13 +164,33 @@
         "card_layout": { "status": "UNVERIFIED", "source": "https://e.huawei.com/en/products/optical-access/ma5800" },
         "leds": { "status": "UNVERIFIED", "source": "https://e.huawei.com/en/products/optical-access/ma5800" },
         "wattage": { "status": "UNVERIFIED", "source": "https://e.huawei.com/en/products/optical-access/ma5800" },
-        "power_supply": {
+        "slots": {
+          "status": "V",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Slot map from the Huawei MA5800 page (previously the legacy slot map in this entry): control slots 3-4, service or upstream slots 1-2, power slot 0, no universal interface board. slots[] are in slot-number order; the physical arrangement is not published (see card_layout)."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "One power board slot (slot 0), DC -48/-60 V or AC 110/220 V."
+        },
+        "psu_default": {
           "status": "UNVERIFIED",
           "source": "https://e.huawei.com/en/products/optical-access/ma5800",
-          "note": "No dedicated vendor statement on the supply was found; the pack's power.psu text is the only record (source is the device's vendor page)."
+          "note": "The X2 ships with either H901PISA (DC) or H901PISB (AC, battery backup) depending on the SKU; no default is set and the bay starts empty."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "One fan monitoring board per shelf; H901FMSA is the only X2 fan board in the Huawei MA5800 product description (V100R017C10, a copy hosted at aleashop.es: https://aleashop.es/documentacion/MA5800-Product.pdf)."
+        },
+        "default_assembly": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "No standard X2 configuration is published. The default is a representative one: 2 x H901MPSC (the only X2 control board, V), H901GPHF and H901TWED service boards, H901FMSA."
         }
       },
-      "datasheet_note": "MA5800-X2: 2 service/uplink slots, 2 control slots and 1 power slot; up to 32 PON ports. Card layout, LEDs and wattage are UNVERIFIED, so no fixed port inventory is asserted (e.huawei.com MA5800 series page, V for stated fields)."
+      "datasheet_note": "MA5800-X2: 2 service/uplink slots (1-2), 2 control slots (3-4) and 1 power slot (0); up to 32 PON ports. Ports mirror a representative default assembly (2 x H901MPSC, H901GPHF in slot 1, H901TWED in slot 2, H901FMSA fan); the power board is a SKU choice (H901PISA DC or H901PISB AC) so the bay ships empty. Card layout, LEDs and wattage are UNVERIFIED (e.huawei.com MA5800 series page, V for stated fields)."
     },
     {
       "id": "zte-zxa10-c620",
@@ -177,21 +226,19 @@
         "ram_mb": null
       },
       "ports": [
-        {
-          "pattern": "gpon0/1/{n}",
-          "count": 32,
-          "type": "gpon",
-          "speed_mbps": 2488,
-          "pon_standard": "GPON",
-          "note": "2 service slots x 16 PON ports; card type is selectable, modelled as GPON cards"
-        },
-        {
-          "pattern": "uplink-10ge{n}",
-          "count": 8,
-          "type": "sfp+",
-          "speed_mbps": 10000,
-          "note": "4 x 10GE/GE per switch/control card (2 cards)"
-        }
+        {"pattern": "gpon-svc1/{n}", "count": 16, "type": "gpon", "speed_mbps": 2488, "pon_standard": "GPON"},
+        {"pattern": "gpon-svc2/{n}", "count": 16, "type": "gpon", "speed_mbps": 2488, "pon_standard": "GPON"},
+        {"pattern": "uplink-ctl1/{n}", "count": 4, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"},
+        {"pattern": "uplink-ctl2/{n}", "count": 4, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"}
+      ],
+      "slots": [
+        {"id": "svc1", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "C620-SVC", "name_prefix": "1", "default_module": "ZTE-C620-GPON16"},
+        {"id": "svc2", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "C620-SVC", "name_prefix": "2", "default_module": "ZTE-C620-GPON16"},
+        {"id": "ctl1", "slot_type": "control", "group": "control", "accepts": ["rsp"], "form_factor": "C620-CTRL", "name_prefix": "1", "default_module": "SPUF"},
+        {"id": "ctl2", "slot_type": "control", "group": "control", "accepts": ["rsp"], "form_factor": "C620-CTRL", "name_prefix": "2", "default_module": "SPUF"},
+        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"], "default_module": "PSRF"},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"], "default_module": "PSRF"},
+        {"id": "fan1", "slot_type": "fan", "group": "cooling", "accepts": ["fan"], "default_module": "ZTE-C620-FAN"}
       ],
       "snmp_oids": {
         "sysUpTime": "1.3.6.1.2.1.1.3.0",
@@ -207,13 +254,6 @@
         },
         "psu": "2 power boards, DC -48/-60 V (+/-20%) or AC 110/220 V",
         "feed": "DC-48V/AC"
-      },
-      "power_supply": {
-        "kind": "internal-unspecified",
-        "count": 2,
-        "input": "dc",
-        "redundant": true,
-        "note": "Two power boards (reseller listing, V(2nd)); DC -48/-60 V or AC 110/220 V; ZTE's own pages do not name the board, so no bays are modelled."
       },
       "physical": {
         "ru": 2,
@@ -298,13 +338,33 @@
           "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
           "note": "Slot order and faceplate positions are not published; the Blender chassis draws generic blanks."
         },
-        "power_supply": {
+        "slots": {
           "status": "V(2nd)",
           "source": "https://en.cdr.pl/p9144,zte-c620-olt-terminal-without-pon-board-2x-spuf-control-boards-2x-psrf-dc.html",
-          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+          "note": "2 service slots (ZTE, V), 2 SPUF control boards, 2 PSRF DC power boards and 1 fan board (retailer listing of the shelf, V(2nd)). Slot numbering and order are not published (see slot_layout), so slots[] are declared service, control, power, fan."
+        },
+        "psu_slots": {
+          "status": "V(2nd)",
+          "source": "https://en.cdr.pl/p9144,zte-c620-olt-terminal-without-pon-board-2x-spuf-control-boards-2x-psrf-dc.html",
+          "note": "Two PSRF DC power boards (retailer listing); ZTE's pages do not describe the power units or say they are hot-swap."
+        },
+        "psu_default": {
+          "status": "V(2nd)",
+          "source": "https://en.cdr.pl/p9144,zte-c620-olt-terminal-without-pon-board-2x-spuf-control-boards-2x-psrf-dc.html",
+          "note": "The retailer sells the shelf with 2 PSRF DC power boards; an AC board code is not known, so AC shelves are not modelled."
+        },
+        "fan_slots": {
+          "status": "UNVERIFIED",
+          "source": "https://en.cdr.pl/p9144,zte-c620-olt-terminal-without-pon-board-2x-spuf-control-boards-2x-psrf-dc.html",
+          "note": "One fan board per shelf (retailer listing); the board code and airflow direction are unpublished (placeholder module id)."
+        },
+        "default_assembly": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "ZTE publishes the card families (GPON, XG-PON, XGS-PON, Combo, Any-PON, P2P) but no standard configuration; the default is 2 GPON cards, matching the former pack ports (32 GPON + 8 uplink)."
         }
       },
-      "datasheet_note": "ZXA10 C620 (TITAN platform, 2U): replaces the end-of-sale C320 per ZTE's EOM notice. Pack models 16-port GPON service cards and the 10GE/GE uplinks; XG-PON/XGS-PON/Combo/Any-PON cards exist but are not modelled (XG-PON != XGS-PON). Power in watts is UNVERIFIED."
+      "datasheet_note": "ZXA10 C620 (TITAN platform, 2U): replaces the end-of-sale C320 per ZTE's EOM notice. Ports mirror the default assembly: 2 x SPUF switching and control cards (4 x GE/10GE uplink each), 2 service slots with 16-port GPON subscriber cards, 2 x PSRF DC power boards, 1 fan board. XG-PON, XGS-PON, Combo and Any-PON subscriber cards and a 16 x 10GE P2P card are catalogued as modules (XG-PON != XGS-PON); their board codes are unpublished, so those ids are NetGeo placeholders. Power in watts is UNVERIFIED."
     },
     {
       "id": "nokia-lightspan-fx-olt",
@@ -319,9 +379,31 @@
       "default_mode": "sim",
       "emulation": { "available": false, "image": null, "ram_mb": null },
       "ports": [
-        { "pattern": "gpon-1/1/{n}", "count": 16, "type": "gpon", "speed_mbps": 2488, "pon_standard": "GPON", "split_max": 128, "split_recommended": 64 },
-        { "pattern": "xgs-1/2/{n}", "count": 16, "type": "gpon", "speed_mbps": 9953, "pon_standard": "XGS-PON", "split_max": 64, "split_recommended": 32 },
-        { "pattern": "uplink-100ge{n}", "count": 8, "type": "qsfp", "speed_mbps": 100000 }
+        {"pattern": "pon-1/1/{n}", "count": 16, "type": "gpon", "speed_mbps": 9953, "pon_standard": "Multi-PON per port: GPON, XGS-PON, GPON+XGS-PON (WDM co-existence), NG-PON2, 25GS-PON (even ports)"},
+        {"pattern": "pon-1/2/{n}", "count": 16, "type": "gpon", "speed_mbps": 9953, "pon_standard": "Multi-PON per port: GPON, XGS-PON, GPON+XGS-PON (WDM co-existence), NG-PON2, 25GS-PON (even ports)"},
+        {"pattern": "100ge-nta/{n}", "count": 2, "type": "qsfp", "speed_mbps": 100000, "cage": "qsfp28"},
+        {"pattern": "100ge-ntb/{n}", "count": 2, "type": "qsfp", "speed_mbps": 100000, "cage": "qsfp28"}
+      ],
+      "slots": [
+        {"id": "lt1", "slot_type": "lt", "group": "lt", "accepts": ["pon-board"], "form_factor": "FX-LT", "name_prefix": "1", "default_module": "FWLT-C"},
+        {"id": "lt2", "slot_type": "lt", "group": "lt", "accepts": ["pon-board"], "form_factor": "FX-LT", "name_prefix": "2", "default_module": "FWLT-C"},
+        {"id": "lt3", "slot_type": "lt", "group": "lt", "accepts": ["pon-board"], "form_factor": "FX-LT", "name_prefix": "3"},
+        {"id": "lt4", "slot_type": "lt", "group": "lt", "accepts": ["pon-board"], "form_factor": "FX-LT", "name_prefix": "4"},
+        {"id": "lt5", "slot_type": "lt", "group": "lt", "accepts": ["pon-board"], "form_factor": "FX-LT", "name_prefix": "5"},
+        {"id": "lt6", "slot_type": "lt", "group": "lt", "accepts": ["pon-board"], "form_factor": "FX-LT", "name_prefix": "6"},
+        {"id": "lt7", "slot_type": "lt", "group": "lt", "accepts": ["pon-board"], "form_factor": "FX-LT", "name_prefix": "7"},
+        {"id": "lt8", "slot_type": "lt", "group": "lt", "accepts": ["pon-board"], "form_factor": "FX-LT", "name_prefix": "8"},
+        {"id": "lt9", "slot_type": "lt", "group": "lt", "accepts": ["pon-board"], "form_factor": "FX-LT", "name_prefix": "9"},
+        {"id": "lt10", "slot_type": "lt", "group": "lt", "accepts": ["pon-board"], "form_factor": "FX-LT", "name_prefix": "10"},
+        {"id": "lt11", "slot_type": "lt", "group": "lt", "accepts": ["pon-board"], "form_factor": "FX-LT", "name_prefix": "11"},
+        {"id": "lt12", "slot_type": "lt", "group": "lt", "accepts": ["pon-board"], "form_factor": "FX-LT", "name_prefix": "12"},
+        {"id": "lt13", "slot_type": "lt", "group": "lt", "accepts": ["pon-board"], "form_factor": "FX-LT", "name_prefix": "13"},
+        {"id": "lt14", "slot_type": "lt", "group": "lt", "accepts": ["pon-board"], "form_factor": "FX-LT", "name_prefix": "14"},
+        {"id": "lt15", "slot_type": "lt", "group": "lt", "accepts": ["pon-board"], "form_factor": "FX-LT", "name_prefix": "15"},
+        {"id": "lt16", "slot_type": "lt", "group": "lt", "accepts": ["pon-board"], "form_factor": "FX-LT", "name_prefix": "16"},
+        {"id": "nta", "slot_type": "nt", "group": "nt", "accepts": ["rsp"], "form_factor": "FX-NT", "name_prefix": "a", "default_module": "FANT-H"},
+        {"id": "ntb", "slot_type": "nt", "group": "nt", "accepts": ["rsp"], "form_factor": "FX-NT", "name_prefix": "b", "default_module": "FANT-H"},
+        {"id": "fan1", "slot_type": "fan", "group": "cooling", "accepts": ["fan"]}
       ],
       "snmp_oids": {
         "sysUpTime": "1.3.6.1.2.1.1.3.0",
@@ -380,9 +462,24 @@
           "status": "V",
           "source": "https://onestore.nokia.com/asset/f/194448/",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "slots": {
+          "status": "V",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "FX-16: 16 line termination (LT) slots and 2 network termination (NT) slots (Nokia product page and 7360 ISAM FX datasheet; the shelf is 14 RU). slots[] are lt1-lt16 then nta, ntb; the physical order is not published."
+        },
+        "fan_slots": {
+          "status": "UNVERIFIED",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "The datasheet quotes a shelf weight 'without fan tray', so a fan tray exists; its position, part number and airflow are not published, so the slot has no default module."
+        },
+        "default_assembly": {
+          "status": "UNVERIFIED",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "Nokia publishes no standard population. The default is a representative one: FWLT-C (V) in lt1 and lt2, FANT-H (V) in both NT slots (active-active)."
         }
       },
-      "datasheet_note": "Nokia Lightspan FX-16 tier-1 carrier OLT (current name of the 7360 ISAM FX series; the platform runs an ISAM release (SNMP/MIB) and a Lightspan release (NETCONF/YANG)); densitas PON tinggi; XGS-PON ready."
+      "datasheet_note": "Nokia Lightspan FX-16 tier-1 carrier OLT (current name of the 7360 ISAM FX series; the platform runs an ISAM release (SNMP/MIB) and a Lightspan release (NETCONF/YANG)); 16 line termination slots + 2 redundant network termination slots. Ports mirror the default assembly: 2 x FWLT-C 16-port Multi-PON cards in LT slots 1-2 and 2 x FANT-H network cards (2 x 100GE each); the other 14 LT slots start empty. XGS-PON ready."
     },
     {
       "id": "vsol-v5600x7",
@@ -397,16 +494,26 @@
       "default_mode": "sim",
       "emulation": { "available": false, "image": null, "ram_mb": null },
       "ports": [
-        { "pattern": "gpon0/1/{n}", "count": 16, "type": "gpon", "speed_mbps": 2488, "pon_standard": "GPON", "split_max": null },
-        { "pattern": "uplink-sfp{n}", "count": 8, "type": "sfp", "speed_mbps": 10000 },
-        { "pattern": "uplink-qsfp28{n}", "count": 1, "type": "qsfp", "speed_mbps": 100000 }
+        {"pattern": "gpon0/1/{n}", "count": 16, "type": "gpon", "speed_mbps": 2488, "pon_standard": "GPON"},
+        {"pattern": "xge0/5/{n}", "count": 8, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"},
+        {"pattern": "ce0/5/{n}", "count": 1, "type": "qsfp", "speed_mbps": 100000, "cage": "qsfp28"}
+      ],
+      "slots": [
+        {"id": "svc1", "slot_type": "service", "group": "service", "accepts": ["pon-board"], "form_factor": "V5600X-SVC-A", "name_prefix": "1", "default_module": "CBG1601"},
+        {"id": "svc2", "slot_type": "service", "group": "service", "accepts": ["pon-board"], "form_factor": "V5600X-SVC-A", "name_prefix": "2"},
+        {"id": "svc3", "slot_type": "service", "group": "service", "accepts": ["pon-board"], "form_factor": "V5600X-SVC-A", "name_prefix": "3"},
+        {"id": "svc4", "slot_type": "service", "group": "service", "accepts": ["pon-board"], "form_factor": "V5600X-SVC-A", "name_prefix": "4"},
+        {"id": "csmu1", "slot_type": "csmu", "group": "control", "accepts": ["rsp"], "form_factor": "V5600X-CSMU", "name_prefix": "5", "default_module": "CSMUX701"},
+        {"id": "csmu2", "slot_type": "csmu", "group": "control", "accepts": ["rsp"], "form_factor": "V5600X-CSMU", "name_prefix": "6"},
+        {"id": "svc5", "slot_type": "service", "group": "service", "accepts": ["pon-board"], "form_factor": "V5600X-SVC-B", "name_prefix": "7"},
+        {"id": "svc6", "slot_type": "service", "group": "service", "accepts": ["pon-board"], "form_factor": "V5600X-SVC-B", "name_prefix": "8"},
+        {"id": "svc7", "slot_type": "service", "group": "service", "accepts": ["pon-board"], "form_factor": "V5600X-SVC-B", "name_prefix": "9"},
+        {"id": "exp", "slot_type": "expansion", "group": "expansion", "accepts": ["linecard"], "form_factor": "V5600X-EXP", "name_prefix": "10"},
+        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"], "name_prefix": "11", "default_module": "PDX701"},
+        {"id": "fan1", "slot_type": "fan", "group": "cooling", "accepts": ["fan"], "name_prefix": "12", "default_module": "FX701"}
       ],
       "power": { "typical_w": null, "max_w": null, "psu": "DC only (-48V, no AC option per ordering info)", "feed": "DC" },
       "physical": { "ru": 6, "form_factor": "modular-chassis", "service_slots": 7 },
-        "slots": [
-        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"]},
-        {"id": "fan1", "slot_type": "fan", "group": "cooling", "accepts": ["fan"]}
-      ],
       "field_provenance": {
           "ru": {
             "status": "V",
@@ -436,20 +543,30 @@
           "psu_slots": {
             "status": "V",
             "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
-            "note": "Slot 11 is the power slot and slot 12 the fan slot in the V5600X7 slot diagram; one power card slot (no second power slot is drawn)."
+            "note": "One power slot (slot 11) fed with the DC -48 V PDX701 card; the V5600X7 has no AC option."
           },
           "psu_default": {
-            "status": "UNVERIFIED",
+            "status": "V",
             "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
-            "note": "The datasheet names the card (PDX701) but gives no standard population; no default module is set."
+            "note": "Ordering information lists the PDX701 power supply card with the chassis; one card in the single power slot."
           },
           "fan_slots": {
             "status": "V",
             "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
-            "note": "Slot 12 takes the FX701 fan tray."
+            "note": "One fan slot (slot 12), FX701 fan tray."
+          },
+          "slots": {
+            "status": "V",
+            "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
+            "note": "Datasheet slot map: slot 1-4 and 7-9 service, 5-6 CSMU, 10 expansion, 11 power, 12 fan; CBG1601 fits slots 1-4 and 7-9, CBXG08C01 slots 1-4 only. Declared in slot-number order (the figure draws slots 1-9 as a column). The two service groups use form_factor V5600X-SVC-A (1-4) and V5600X-SVC-B (7-9) to keep CBXG08C01 out of 7-9."
+          },
+          "default_assembly": {
+            "status": "UNVERIFIED",
+            "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
+            "note": "The datasheet gives no standard population; the default is the representative one the pack already used (1 x CBG1601) plus one CSMUX701 (CSMU 1+1 redundancy is optional, so slot 6 starts empty)."
           }
         },
-      "datasheet_note": "V5600X7: backplane 3.920 Gbps; konfigurasi representatif = 1x kartu CBG1601 16-port GPON di slot 1 dari 7 slot servis (bukan konfigurasi maksimum 112 port); kartu combo CBXG08C01 (GPON+XG-PON+XGS-PON) tidak dimodelkan (vsolcn.com V5600X-Series-Datasheet-V1.0-EN, V)."
+      "datasheet_note": "V5600X7: backplane 3.920 Gbps; slots 1-4 and 7-9 service, 5-6 CSMU (1+1), 10 expansion, 11 power, 12 fan. Representative configuration = 1 x CBG1601 16-port GPON card in slot 1 of 7, 1 x CSMUX701 in slot 5, PDX701 power card and FX701 fan tray (not the 112-port maximum). CBXG08C01 combo cards are catalogued: slots 1-4 only (vsolcn.com V5600X-Series-Datasheet-V1.0-EN, V)."
     },
     {
       "id": "cdata-fd1700s",
@@ -699,9 +816,16 @@
       "default_mode": "sim",
       "emulation": { "available": false, "image": null, "ram_mb": null },
       "ports": [
-        { "pattern": "pon{n}", "count": 16, "type": "gpon", "speed_mbps": 9953, "pon_standard": "Selectable per-port: XGS-PON / GPON / P2P Ethernet (ITU-T G.989 family)", "split_max": 128 },
-        { "pattern": "uplink-sfp{n}", "count": 8, "type": "sfp", "speed_mbps": 10000 },
-        { "pattern": "uplink-qsfpdd{n}", "count": 4, "type": "qsfp", "speed_mbps": 100000 }
+        {"pattern": "pon1/{n}", "count": 8, "type": "gpon", "speed_mbps": 9953, "pon_standard": "Selectable per port: XGS-PON / GPON / Ethernet"},
+        {"pattern": "xe1/{n}", "count": 4, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"},
+        {"pattern": "ce1/{n}", "count": 2, "type": "qsfp", "speed_mbps": 100000, "cage": "qsfp-dd"},
+        {"pattern": "pon2/{n}", "count": 8, "type": "gpon", "speed_mbps": 9953, "pon_standard": "Selectable per port: XGS-PON / GPON / Ethernet"},
+        {"pattern": "xe2/{n}", "count": 4, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"},
+        {"pattern": "ce2/{n}", "count": 2, "type": "qsfp", "speed_mbps": 100000, "cage": "qsfp-dd"}
+      ],
+      "slots": [
+        {"id": "lc1", "slot_type": "line-card", "group": "lc", "accepts": ["pon-board"], "name_prefix": "1", "default_module": "XG801"},
+        {"id": "lc2", "slot_type": "line-card", "group": "lc", "accepts": ["pon-board"], "name_prefix": "2", "default_module": "XG801"}
       ],
       "power": { "typical_w": null, "max_w": null, "psu": "UNVERIFIED (chassis; per-kartu XG801 typ 90W / max 130W)", "feed": "UNVERIFIED (chassis)" },
       "power_supply": {
@@ -739,9 +863,19 @@
           "status": "UNVERIFIED",
           "source": "https://calix.com/products/platform/intelligent-access/systems/axos-e7-2.html",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "slots": {
+          "status": "V",
+          "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
+          "note": "XG801 data sheet: 'card capacity of 1,024 PON ONTs, or 2048 per E7-2 1RU chassis' = two XG801 cards per 1RU shelf. Larger E7-2 shelves (up to 10RU) are not modelled; their slot count is not on the data sheet."
+        },
+        "default_assembly": {
+          "status": "V",
+          "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
+          "note": "Two XG801 cards fill the 1RU E7-2 (the former pack ports, 16 PON + 8 SFP+ + 4 QSFP-DD, were exactly two XG801)."
         }
       },
-      "datasheet_note": "AXOS E7-2 + XG801: chassis skalabel 1RU-10RU, konfigurasi dasar representatif = 2 slot terisi kartu XG801. Uplink QSFP-DD (100GE/40GE) direpresentasikan type qsfp (approximate, schema tak punya QSFP-DD terpisah). chassisMm dihilangkan di deviceTypes.ts — datasheet chassis lengkap terkunci login (calix.com, V untuk data kartu)."
+      "datasheet_note": "AXOS E7-2 + XG801: the 1RU E7-2 holds two XG801 cards (2,048 PON ONT, Calix data sheet); the shelf scales from 1RU to 10RU but the larger slot counts are login-gated, so only the two 1RU line-card slots are modelled. Ports mirror 2 x XG801 (each 8 selectable XGS-PON/GPON SFP, 4 SFP+, 2 QSFP-DD). Chassis PSU and fan details are UNVERIFIED. chassisMm omitted in deviceTypes.ts (chassis datasheet is login-gated)."
     },
     {
       "id": "raisecom-iscom6860",
@@ -776,20 +910,8 @@
         "ram_mb": null
       },
       "ports": [
-        {
-          "pattern": "gpon-svc{n}",
-          "count": 16,
-          "type": "gpon",
-          "speed_mbps": 2488,
-          "pon_standard": "GPON (chassis mendukung EPON/10G-EPON/XG-PON1/XG-PON2 via kartu berbeda, tidak dimodelkan bersamaan di representasi ini)",
-          "split_max": 128
-        },
-        {
-          "pattern": "uplink-sfp{n}",
-          "count": 8,
-          "type": "sfp",
-          "speed_mbps": 10000
-        }
+        {"pattern": "gpon0/3/{n}", "count": 16, "type": "gpon", "speed_mbps": 2488, "pon_standard": "GPON"},
+        {"pattern": "xge0/10/{n}", "count": 2, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"}
       ],
       "power": {
         "typical_w": null,
@@ -803,9 +925,19 @@
         "service_slots": 7
       },
       "slots": [
-        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"]},
-        {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"]},
-        {"id": "fan1", "slot_type": "fan", "group": "cooling", "accepts": ["fan"]}
+        {"id": "smc1", "slot_type": "control", "group": "control", "accepts": ["rsp"], "form_factor": "ISCOM6800-CTRL", "name_prefix": "1", "default_module": "ISCOM6800-SMCA"},
+        {"id": "smc2", "slot_type": "control", "group": "control", "accepts": ["rsp"], "form_factor": "ISCOM6800-CTRL", "name_prefix": "2"},
+        {"id": "svc1", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "ISCOM6800-SVC", "name_prefix": "3", "default_module": "ISCOM6800-GP16"},
+        {"id": "svc2", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "ISCOM6800-SVC", "name_prefix": "4"},
+        {"id": "svc3", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "ISCOM6800-SVC", "name_prefix": "5"},
+        {"id": "svc4", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "ISCOM6800-SVC", "name_prefix": "6"},
+        {"id": "svc5", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "ISCOM6800-SVC", "name_prefix": "7"},
+        {"id": "svc6", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "ISCOM6800-SVC", "name_prefix": "8"},
+        {"id": "svc7", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "ISCOM6800-SVC", "name_prefix": "9"},
+        {"id": "upl", "slot_type": "uplink", "group": "uplink", "accepts": ["linecard"], "form_factor": "ISCOM6800-UPL", "name_prefix": "10", "default_module": "ISCOM6800-XP2A"},
+        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"], "name_prefix": "11", "default_module": "RPD2151-48S48"},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"], "name_prefix": "12"},
+        {"id": "fan1", "slot_type": "fan", "group": "cooling", "accepts": ["fan"], "name_prefix": "13", "default_module": "ISCOM6860-10-FANS381"}
       ],
       "field_provenance": {
         "ru": {
@@ -841,20 +973,30 @@
         "psu_slots": {
           "status": "V",
           "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "Slots 11 and 12 take the -48 V power cards (1+1 power supplying); slot 13 takes the fan module."
+          "note": "Two power slots (1+1 power supplies), slots 11-12."
         },
         "psu_default": {
           "status": "UNVERIFIED",
           "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "The datasheet orders the chassis, power cards and fan separately and states no standard population; no default module is set."
+          "note": "The basic kit ships one RPD2151-48S48 power card (V), so psu1 defaults to it; the second bay starts empty because no blank cover or second-card default is published."
         },
         "fan_slots": {
           "status": "V",
           "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "One intelligent fan module in slot 13, ordered separately (ISCOM6860-10-FANS381)."
+          "note": "One intelligent fan module (ISCOM6860-10-FANS381, slot 13) is part of the kit."
+        },
+        "slots": {
+          "status": "V",
+          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
+          "note": "Raisecom ISCOM6860 presentation (kit basico) and datasheet: SMCA works in slots 1 and 2 (1+1), GP16 in slots 3-9, 10GE uplink card in slot 10, DC power card in slots 11-12, fan module in slot 13. slots[] in slot-number order."
+        },
+        "default_assembly": {
+          "status": "V",
+          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
+          "note": "Raisecom's own 'ISCOM6860 kit basico' (chassis, FANS381, SMCA, RPD2151-48S48, XP2A, GP16 + 16 Class C+ SFPs). The SFPs are not modelled; the former pack ports (16 GPON + 8 x 10GE uplink) had no source for the 8 uplinks."
         }
       },
-      "datasheet_note": "ISCOM6860: total konsumsi daya <1000W untuk sistem TERPASANG PENUH (bukan per-kartu, tidak dipakai sebagai max_w di sini). Kapasitas maksimum: GPON 112 interface/14.336 ONU per chassis penuh (unicorsa.com.ar mirror PDF resmi Raisecom, V)."
+      "datasheet_note": "ISCOM6860: slots 1-2 control, 3-9 service, 10 uplink, 11-12 power, 13 fan. Default assembly = Raisecom's basic kit: 1 x ISCOM6800-SMCA, 1 x ISCOM6800-GP16 (16 GPON, slots 3-9), 1 x ISCOM6800-XP2A (2 x 10GE SFP+, slot 10), 1 x RPD2151-48S48, the intelligent fan; the second control card and second power card are optional (1+1). Total consumption is below 1000 W for a FULLY populated system, not per card, so it is not used as max_w. Maximum capacity: GPON 112 interfaces / 14,336 ONU per full chassis (unicorsa.com.ar mirror of the Raisecom PDF, V)."
     },
     {
       "id": "iskratel-lumia-t14",
