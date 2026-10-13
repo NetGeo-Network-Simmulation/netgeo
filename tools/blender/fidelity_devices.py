@@ -195,7 +195,7 @@ def _build_rollout(key, out):
     m = fx.Model(sku['prefix'], sku)
     if sku.get('round'):
         rx, ry, hz = sku['W'] / 2, sku['L'] / 2, sku['H'] / 2
-        seg = 64
+        seg = 128  # 64 showed visible flat-shading bands on the side wall
         ring = [(rx * math.cos(2 * math.pi * i / seg), ry * math.sin(2 * math.pi * i / seg)) for i in range(seg)]
         logo_w, logo_h = 70, 16
         logo_hole = fx.rect_poly(0, 20, logo_w, logo_h)
