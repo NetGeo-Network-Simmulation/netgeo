@@ -17,6 +17,7 @@ describe('R1 and R3 fidelity port anchors', () => {
         'chassis-ubiquiti-udm-pro': 11,
         'chassis-ubiquiti-usw-pro-48': 52,
         'chassis-aruba-2930f': 52,
+        'chassis-fs-s5860-48sc': 57,
         'chassis-alliedtelesis-x230-28gp': 28,
         'chassis-h3c-s6530x-48y8c': 56,
         'chassis-ruckus-icx7850-32q': 32,

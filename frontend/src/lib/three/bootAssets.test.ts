@@ -13,7 +13,6 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { chassisFamilyForDeviceSlug, invalidatePackAssetRegistry, loadAssetFamilies, loadBootAssets, loadBrandAssets, getBootGeometry, getVisualChassis, type ChassisFamily } from './bootAssets';
 import { devicePacksApi } from '@/api/client';
-import { SWITCH_CONVERSIONS } from './switchConversions.fixture';
 
 /** Vertices of `mesh` within 1 mm of its own front (`max`) or rear (`min`) z extreme. */
 function verticesWithin(mesh: THREE.Mesh, side: 'max' | 'min'): number {
@@ -322,6 +321,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     { slug: 'ruckus-r770', family: 'chassis-ruckus-r770', pack: 'wireless-ap', w: 0.233, h: 0.059, l: 0.233, bays: [] },
     { slug: 'h3c-s6530x-48y8c', family: 'chassis-h3c-s6530x-48y8c', pack: 'switches', w: 0.4826, h: 0.044, l: 0.4, bays: ['psu_bay_1', 'psu_bay_2', 'fan_bay_1', 'fan_bay_2', 'fan_bay_3', 'fan_bay_4', 'fan_bay_5'] },
     { slug: 'alliedtelesis-x230-28gp', family: 'chassis-alliedtelesis-x230-28gp', pack: 'switches', w: 0.4826, h: 0.044, l: 0.29, bays: [] },
+    { slug: 'fs-s5860-48sc', family: 'chassis-fs-s5860-48sc', pack: 'switches', w: 0.4826, h: 0.044, l: 0.387, bays: ['psu_bay_1', 'psu_bay_2', 'fan_bay_1', 'fan_bay_2', 'fan_bay_3', 'fan_bay_4'] },
   ];
   it.each(R4A)('loads the $slug R4a fidelity chassis with its exact envelope, logo mesh and bay anchors', async (c) => {
     const manifest = JSON.parse(await readFile(path.resolve(__dirname, `../../../../network/devices/packs/${c.pack}/manifest.json`), 'utf8'));
@@ -342,38 +342,6 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     let meshes = 0;
     scene.traverse((obj) => { if ((obj as THREE.Mesh).isMesh) meshes += 1; });
     expect(meshes).toBe(4); // face atlas, shell, merged detail, logo
-  });
-
-  it.each(SWITCH_CONVERSIONS.filter((c) => !R4A.some((r) => r.family === c.family)))('loads the $slug exact envelope with ports and rear cues on the outer planes', async (c) => {
-    const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/switches/manifest.json'), 'utf8'));
-    const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
-    invalidatePackAssetRegistry();
-    await loadBrandAssets([c.family], nodeFetch);
-    list.mockRestore();
-    expect(chassisFamilyForDeviceSlug(c.slug)).toBe(c.family);
-    const scene = getVisualChassis(c.family)!;
-    const box = new THREE.Box3().setFromObject(scene);
-    const size = box.getSize(new THREE.Vector3());
-    // Generic 482.6 mm ear plates widen the labelled body width.
-    expect(size.x).toBeCloseTo(0.4826, 3);
-    expect(size.y).toBeCloseTo(c.heightM, 4);
-    expect(size.z).toBeCloseTo(c.depthM, 4);
-    const withMaterial = (name: string) => {
-      let found: THREE.Mesh | undefined;
-      scene.traverse((obj) => {
-        const material = (obj as THREE.Mesh).material;
-        const materials = Array.isArray(material) ? material : [material];
-        if (materials.some((entry) => entry?.name === name)) found = obj as THREE.Mesh;
-      });
-      return found!;
-    };
-    // One 24-vertex bezel box per socket.
-    const nickel = withMaterial(`${c.prefix}-nickel`);
-    expect(nickel.geometry.getAttribute('position').count).toBe(c.nickelBoxes * 24);
-    // Nothing is buried in the shell: bezels stand within 1mm of the front
-    // plane and the rear cues within 1mm of the rear plane.
-    expect(new THREE.Box3().setFromObject(nickel).max.z).toBeGreaterThan(box.max.z - 0.001);
-    expect(new THREE.Box3().setFromObject(withMaterial(c.rearMaterial)).min.z).toBeLessThan(box.min.z + 0.001);
   });
 
   // Slice port-fxs: RJ-11 6P voice jack cage — narrower/shorter than the

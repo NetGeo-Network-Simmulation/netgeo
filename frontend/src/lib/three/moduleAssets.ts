@@ -137,6 +137,8 @@ export const MODULE_ASSET_URLS: Readonly<Record<string, string>> = {
   '03GH925': '/3d/modules/03gh925.glb',
   'NETAPP-AFF-A90-PSU-AC': '/3d/modules/netapp-aff-a90-psu-ac.glb',
   'NETAPP-AFF-A90-PSU-DC': '/3d/modules/netapp-aff-a90-psu-dc.glb',
+  'PSM-C550WAC': '/3d/modules/psm-c550wac.glb',
+  'FS-S5860-48SC-FAN': '/3d/modules/fs-s5860-48sc-fan.glb',
   'PSR250-12A': '/3d/modules/psr250-12a.glb',
   'PSR250-12A1': '/3d/modules/psr250-12a1.glb',
   'PSR450-12D': '/3d/modules/psr450-12d.glb',

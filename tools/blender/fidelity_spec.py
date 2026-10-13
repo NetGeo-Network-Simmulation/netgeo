@@ -208,6 +208,13 @@ SKINS = {
         'ink': (242, 244, 245), 'ink_dim': (172, 178, 184), 'accent': (0, 158, 86),
         'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'allied', 'logo_aspect': 4.0,
     },
+    'fs': {
+        'shell': (24, 26, 29), 'shell_rough': .60, 'shell_metal': .32,
+        'face': (38, 41, 45), 'face_rough': .40, 'face_metal': .32,
+        'rear': (76, 80, 86), 'top': (46, 49, 53), 'brushed': .016,
+        'ink': (240, 242, 244), 'ink_dim': (156, 162, 168), 'accent': (0, 156, 98),
+        'ear': 'ear-black', 'font': 'arialbd', 'logo': 'fs', 'logo_aspect': 4.0,
+    },
     'zte': {
         'shell': (214, 215, 212), 'shell_rough': .50, 'shell_metal': .30,
         'face': (230, 231, 228), 'face_rough': .46, 'face_metal': .24,
@@ -1007,6 +1014,21 @@ def allied_x230():
         'rear_parts': [('iec', 170, 0)]}
 
 
+def fs_s5860():
+    # 1RU, 442 x 387 x 44 mm (datasheet). 48 SFP+ in two rows, 8 QSFP28, MGMT + console at the right; two hot-swap PSU and four fan modules plus a USB port at the rear.
+    extras = [('led-green', -211, 8.2, 'PWR', 3.4), ('led-off', -211, -8.2, 'SYS', -13.6),
+              ('rj45', 211, 8.2, 'MGMT', 15.7), ('console', 211, -8.2, 'CONSOLE', -15.0)]
+    notes = [_divider(-205), ('text', 163, 19.6, 'QSFP28', 1.4, 'c', 'ink_dim')]
+    sfp, qsfp = _grid(48, -196, pitch=13.5, gap_every=12, gap=2.5), _grid(8, 136, pitch=18.2)
+    sku = _rack('fs-s5860', 'fs', 442, 44, 387, 'S5860-48SC', [('sfp', sfp, 1), ('qsfp', qsfp, 49)],
+                logo_x=-120, strip=True, extras=extras, notes=notes)
+    fans = [-30 + 45 * i for i in range(4)]
+    return sku | {
+        'screws': False, 'anchors': _anchors(('sfp', sfp), ('qsfp', qsfp), ('rj45', [(211, 8.2)])),
+        'rear': [('text', -175, 20.2, 'PSU 1', 1.5, 'c', 'ink'), ('text', -100, 20.2, 'PSU 2', 1.5, 'c', 'ink'),
+                 ('text', 190, 12.4, 'USB', 1.3, 'c', 'ink')] + [('text', x, 20.2, f'FAN {i + 1}', 1.4, 'c', 'ink') for i, x in enumerate(fans)],
+        'rear_parts': [('usb', 190, 0)],
+        'rear_frus': {'psu': [-175, -100], 'fan': fans}, 'psu_wh': (68, 34), 'fan_wh': (40, 34)}
 
 
 

@@ -11,7 +11,6 @@ export interface SwitchConversion {
   zoneCounts: number[];
   /** Front-panel zones as resolved by resolveDeviceType. */
   zones: [string, number][];
-  prefix: string; nickelBoxes: number; rearMaterial: string;
 }
 
 export const SWITCH_CONVERSIONS: SwitchConversion[] = [
@@ -22,7 +21,6 @@ export const SWITCH_CONVERSIONS: SwitchConversion[] = [
     packPorts: [{ count: 24, type: 'eth' }, { count: 4, type: 'sfp+' }], zoneCounts: [24, 4],
     zones: [['rj45', 24], ['sfp+', 4], ['console-rj45', 1]],
     // 24 RJ45 + 4 SFP+ + RJ45 console + Micro-USB console.
-    prefix: 'sg3428x', nickelBoxes: 30, rearMaterial: 'sg3428x-inlet',
   },
   {
     slug: 'alliedtelesis-x230-28gp', family: 'chassis-alliedtelesis-x230-28gp', vendor: 'Allied Telesis',
@@ -31,7 +29,6 @@ export const SWITCH_CONVERSIONS: SwitchConversion[] = [
     packPorts: [{ count: 24, type: 'eth' }, { count: 4, type: 'sfp' }], zoneCounts: [24, 4],
     zones: [['rj45', 24], ['sfp', 4], ['console-rj45', 1]],
     // 24 RJ45 + 4 SFP + console + SD slot.
-    prefix: 'x230', nickelBoxes: 30, rearMaterial: 'x230-inlet',
   },
   {
     slug: 'fs-s5860-48sc', family: 'chassis-fs-s5860-48sc', vendor: 'FS.com',
@@ -41,6 +38,5 @@ export const SWITCH_CONVERSIONS: SwitchConversion[] = [
     zoneCounts: [48, 8, 1],
     zones: [['sfp+', 48], ['qsfp28', 8], ['mgmt-rj45', 1], ['console-rj45', 1]],
     // 48 SFP+ + 8 QSFP28 + mgmt + console on the front, USB on the rear.
-    prefix: 'fs5860', nickelBoxes: 59, rearMaterial: 'fs5860-inlet',
   },
 ];

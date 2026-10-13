@@ -434,6 +434,7 @@ BUILDERS = {
     'ruckus-r770': (_rollout('ruckus-r770'), os.path.join('brands', 'ruckus', 'r770.glb')),
     'h3c-s6530x': (_rollout('h3c-s6530x'), os.path.join('brands', 'h3c', 's6530x-48y8c.glb')),
     'allied-x230': (_rollout('allied-x230'), os.path.join('brands', 'allied-telesis', 'x230-28gp.glb')),
+    'fs-s5860': (_rollout('fs-s5860'), os.path.join('brands', 'fs-com', 's5860-48sc.glb')),
 }
 
 
@@ -550,6 +551,8 @@ MODULE_BUILDERS = {
     'rps19dc-i': ('psu', 60, 36, 200, False),
     'icx-fan12-e': ('fan', 34, 36, 15),
     'icx-fan12-i': ('fan', 34, 36, 15),
+    'psm-c550wac': ('psu', 68, 34, 200, True),
+    'fs-s5860-48sc-fan': ('fan', 40, 34, 14.5),
     'psr250-12a': ('psu', 68, 34, 180, True),
     'psr250-12a1': ('psu', 68, 34, 180, True),
     'psr450-12d': ('psu', 68, 34, 180, False),

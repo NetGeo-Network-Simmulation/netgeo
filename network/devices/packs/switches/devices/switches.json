@@ -2475,6 +2475,11 @@
         {"id": "fan4", "slot_type": "fan", "group": "cooling", "default_module": "FS-S5860-48SC-FAN", "accepts": ["fan"]}
       ],
       "field_provenance": {
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "Cage pitch, gap positions, the MGMT/console offsets, the rear USB port and the PSU/fan bay positions are proportional authored cues."
+        },
         "dimensions": {
           "status": "V",
           "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
@@ -2523,7 +2528,7 @@
         "led_names_and_order": {
           "status": "UNVERIFIED",
           "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
-          "note": "The datasheet has no LED section; one generic power dot is drawn on the 2D faceplate and none in 3D."
+          "note": "The datasheet has no LED section; generic power and system dots are drawn on the 2D faceplate and in 3D."
         },
         "rear_layout": {
           "status": "UNVERIFIED",

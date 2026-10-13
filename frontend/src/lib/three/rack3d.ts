@@ -686,16 +686,6 @@ export function assetFamiliesForScene(
   return result;
 }
 
-/** Two-row, column-major port grids of the generic-panel switch GLBs, as
- *  [count, x0, pitch, gapEvery, gap, w, h] in metres, mirroring the Blender
- *  builders in tools/blender/build_assets.py (zones in interface order). */
-const TWO_ROW_GRIDS: Record<string, [number, number, number, number, number, number, number][]> = {
-  'chassis-fs-s5860-48sc': [
-    [48, -0.2125, 0.0132, 8, 0.003, 0.0122, 0.0085], [8, 0.1285, 0.0178, 0, 0, 0.0165, 0.0085],
-    [1, 0.2035, 0, 0, 0, 0.0119, 0.0091],
-  ],
-};
-
 export function buildScene(opts: BuildOptions): BuiltScene {
   const mats = makeMaterials();
   const registry: Registry = {
@@ -1284,16 +1274,6 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         for (let col = 0; col < 2; col++) for (const y of [0.0082, -0.0082]) anchors.push({
           x: 0.1335 + col * 0.015, y, w: 0.0134, h: 0.0085,
         });
-      } else if (TWO_ROW_GRIDS[def.chassisAsset!]) {
-        for (const [count, x0, pitch, gapEvery, gap, w, h] of TWO_ROW_GRIDS[def.chassisAsset!]!) {
-          for (let i = 0; i < count; i++) {
-            const col = Math.floor(i / 2);
-            anchors.push({
-              x: x0 + col * pitch + (gapEvery ? Math.floor(col / gapEvery) * gap : 0),
-              y: i % 2 ? -0.0082 : 0.0082, w, h,
-            });
-          }
-        }
       }
       // Pack-provided visual chassis without a hand-authored anchor table
       // still use the same catalog-driven layout as the procedural faceplate.

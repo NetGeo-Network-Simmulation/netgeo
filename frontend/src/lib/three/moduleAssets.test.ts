@@ -47,3 +47,10 @@ describe('H3C S6530X FRU assets', () => {
     expect(MODULE_ASSET_URLS['LSPM1FANSA-SN']).toBe('/3d/modules/lspm1fansa-sn.glb');
   });
 });
+
+describe('FS S5860 FRU assets', () => {
+  it('maps the pack PSU and fan parts to generated GLBs', () => {
+    expect(MODULE_ASSET_URLS['PSM-C550WAC']).toBe('/3d/modules/psm-c550wac.glb');
+    expect(MODULE_ASSET_URLS['FS-S5860-48SC-FAN']).toBe('/3d/modules/fs-s5860-48sc-fan.glb');
+  });
+});
