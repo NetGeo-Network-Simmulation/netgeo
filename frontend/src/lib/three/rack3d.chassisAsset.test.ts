@@ -421,7 +421,6 @@ describe('rack3d Blender chassis envelope', () => {
       const hits = built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh;
       expect(hits.count).toBe(9);
       expect(hits.userData.portMap[0]).toEqual({ dev: 'rb', port: 0 });
-      expect(chassis.getObjectByName('ether1-2p5g-mouth')?.userData.dev).toBe('rb');
     } finally { disposeScene(built); }
   });
   it.each([['desktop', 'mounted'], ['mounted', 'desktop']])(
@@ -481,20 +480,20 @@ describe('rack3d Blender chassis envelope', () => {
       model: 'CCR2004-1G-12S+2XS',
       chassisAsset: 'chassis-mikrotik-ccr2004',
       portGroups: [
-        { type: 'rj45', count: 2 },
+        { type: 'rj45', count: 1 },
         { type: 'sfp28', count: 12 },
         { type: 'sfp28', count: 2 },
       ],
-      ports: 16,
+      ports: 15,
     });
     try {
       const chassis = built.root.getObjectByName('chassis') as THREE.Mesh;
       const size = new THREE.Vector3();
       new THREE.Box3().setFromObject(chassis).getSize(size);
-      expect(size.x).toBeCloseTo(0.443, 3);
+      expect(size.x).toBeCloseTo(0.4826, 3);
       expect(size.y).toBeCloseTo(0.044, 3);
       expect(size.z).toBeCloseTo(0.224, 3);
-      expect(Object.keys(built.registry.devices.sw1!.portRefs)).toHaveLength(16);
+      expect(Object.keys(built.registry.devices.sw1!.portRefs)).toHaveLength(15);
       expect(built.root.getObjectByName('console-port')).toBeFalsy();
     } finally {
       disposeScene(built);

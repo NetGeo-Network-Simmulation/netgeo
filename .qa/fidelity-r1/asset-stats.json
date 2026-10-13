@@ -1,0 +1,156 @@
+[
+  {
+    "file": "frontend/public/3d/brands/cisco/asr9006.glb",
+    "kb": 162.3,
+    "triangles": 3069,
+    "draw_calls": 4,
+    "bbox_mm": [
+      482.42,
+      737.79,
+      440.92
+    ]
+  },
+  {
+    "file": "frontend/public/3d/brands/cisco/c8235-e-g2.glb",
+    "kb": 59.7,
+    "triangles": 1436,
+    "draw_calls": 4,
+    "bbox_mm": [
+      482.67,
+      300.05,
+      43.95
+    ]
+  },
+  {
+    "file": "frontend/public/3d/brands/cisco/c9166.glb",
+    "kb": 51.8,
+    "triangles": 557,
+    "draw_calls": 4,
+    "bbox_mm": [
+      241.33,
+      241.33,
+      56.88
+    ]
+  },
+  {
+    "file": "frontend/public/3d/brands/cisco/c9300-48p-nm8x.glb",
+    "kb": 113.2,
+    "triangles": 5565,
+    "draw_calls": 4,
+    "bbox_mm": [
+      482.67,
+      409.06,
+      43.95
+    ]
+  },
+  {
+    "file": "frontend/public/3d/brands/cisco/c9500-32c.glb",
+    "kb": 95.8,
+    "triangles": 2923,
+    "draw_calls": 4,
+    "bbox_mm": [
+      482.42,
+      538.57,
+      43.95
+    ]
+  },
+  {
+    "file": "frontend/public/3d/brands/juniper/mx204.glb",
+    "kb": 77.5,
+    "triangles": 1617,
+    "draw_calls": 4,
+    "bbox_mm": [
+      482.67,
+      469.97,
+      43.7
+    ]
+  },
+  {
+    "file": "frontend/public/3d/brands/juniper/qfx5120-48y.glb",
+    "kb": 116.4,
+    "triangles": 3524,
+    "draw_calls": 4,
+    "bbox_mm": [
+      482.42,
+      520.02,
+      43.46
+    ]
+  },
+  {
+    "file": "frontend/public/3d/brands/mikrotik/cap-ax.glb",
+    "kb": 42.2,
+    "triangles": 284,
+    "draw_calls": 4,
+    "bbox_mm": [
+      227.78,
+      228.03,
+      47.97
+    ]
+  },
+  {
+    "file": "frontend/public/3d/brands/mikrotik/ccr2004-1g-12s-2xs.glb",
+    "kb": 63.1,
+    "triangles": 1643,
+    "draw_calls": 4,
+    "bbox_mm": [
+      482.67,
+      224.12,
+      43.95
+    ]
+  },
+  {
+    "file": "frontend/public/3d/brands/mikrotik/ccr2116-12g-4splus.glb",
+    "kb": 99.1,
+    "triangles": 3767,
+    "draw_calls": 7,
+    "bbox_mm": [
+      482.67,
+      199.1,
+      43.95
+    ]
+  },
+  {
+    "file": "frontend/public/3d/brands/mikrotik/crs326-24s-2q.glb",
+    "kb": 69.6,
+    "triangles": 2183,
+    "draw_calls": 4,
+    "bbox_mm": [
+      482.67,
+      199.95,
+      43.95
+    ]
+  },
+  {
+    "file": "frontend/public/3d/brands/mikrotik/hex-rb750gr3.glb",
+    "kb": 41.9,
+    "triangles": 608,
+    "draw_calls": 4,
+    "bbox_mm": [
+      112.98,
+      88.99,
+      28.02
+    ]
+  },
+  {
+    "file": "frontend/public/3d/brands/mikrotik/ltap-lte7-kit.glb",
+    "kb": 51.0,
+    "triangles": 697,
+    "draw_calls": 4,
+    "bbox_mm": [
+      170.04,
+      161.99,
+      40.04
+    ]
+  },
+  {
+    "file": "frontend/public/3d/brands/mikrotik/rb5009ug-s-in.glb",
+    "kb": 49.5,
+    "triangles": 999,
+    "draw_calls": 4,
+    "bbox_mm": [
+      219.97,
+      125.0,
+      21.97
+    ]
+  }
+]

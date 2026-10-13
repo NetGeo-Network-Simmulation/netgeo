@@ -130,7 +130,8 @@ def face_atlas(sku):
     skin = spec.SKINS[sku['skin']]
     colors = {'ink': skin['ink'], 'ink_dim': skin['ink_dim'], 'accent': skin['accent'],
               'ink_dark': (24, 24, 26), 'sticker': spec.PALETTE['sticker'][0],
-              'face': skin['face'], 'face_inset': tuple(round(c * .72) for c in skin['face'])}
+              'face': skin['face'], 'face_inset': tuple(round(c * .72) for c in skin['face']),
+              'card': tuple(min(255, c + 20) for c in skin['face'])}
     img = Image.new('RGB', spec.atlas(sku)['size'])
     for region, base, mirror in (('front', skin['face'], False), ('rear', skin['rear'], True), ('top', skin['top'], False)):
         plate = Plate(sku, region, base, skin['brushed'] if region != 'top' else 0, mirror)
@@ -144,7 +145,8 @@ def logo_texture(sku):
     """Render a transparent, hand-drawn vendor mark for a separately togglable mesh."""
     skin = spec.SKINS[sku['skin']]
     name = skin['logo']
-    image = Image.new('RGBA', (1024, 256), (0, 0, 0, 0))
+    # MikroTik's ink is dark, so the mark carries a backing in the face colour (it would vanish on the logo recess).
+    image = Image.new('RGBA', (1024, 256), (*skin['face'], 255) if name == 'mikrotik' else (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
     accent = (*skin['accent'], 255)
     ink = (*skin['ink'], 255)

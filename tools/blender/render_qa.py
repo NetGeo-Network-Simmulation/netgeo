@@ -21,6 +21,9 @@ views = views or ['front', '34']
 output_dir = Path(prefix).resolve().parent
 output_dir.mkdir(parents=True, exist_ok=True)
 fast = os.environ.get('NETGEO_QA_FAST') == '1'
+render_scale = float(os.environ.get('NETGEO_QA_SCALE', '1'))
+if not 0 < render_scale <= 1:
+    raise SystemExit('NETGEO_QA_SCALE must be greater than 0 and no more than 1')
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.temporary_directory = str(output_dir)
@@ -91,7 +94,8 @@ def shoot(view):
         cam.data.ortho_scale = span
         cam.location = (cx, lo.y - 1, centre.z)
         cam.rotation_euler = (math.pi / 2, 0, 0)
-        res_x = (1200 if view == 'front' else 900) if fast else (2400 if view == 'front' else 1800)
+        base_x = (1200 if view == 'front' else 900) if fast else (2400 if view == 'front' else 1800)
+        res_x = round(base_x * render_scale)
         scene.render.resolution_x = res_x
         scene.render.resolution_y = round(res_x * (size.z * 1.35) / span) if view == 'front' else round(res_x * (size.z * 1.9) / span)
     else:
@@ -101,7 +105,8 @@ def shoot(view):
         sign = 1 if view == '34' else -1
         aim = Vector((centre.x, centre.y - sign * size.y * .12, centre.z))
         way = Vector((-.5 * sign, -.86 * sign, .22)).normalized()
-        scene.render.resolution_x, scene.render.resolution_y = (900, 495) if fast else (1800, 990)
+        base_x, base_y = (900, 495) if fast else (1800, 990)
+        scene.render.resolution_x, scene.render.resolution_y = round(base_x * render_scale), round(base_y * render_scale)
         dist = size.x * .6
         for _ in range(200):
             cam.location = aim + way * dist
