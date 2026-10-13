@@ -7,6 +7,7 @@
   ],
   "device_count": 25,
   "assets": {
+    "chassis-ubiquiti-usw-pro-48": {"body": "/3d/brands/ubiquiti/usw-pro-48.glb", "trademark_pending": true},
     "chassis-arista-7050sx3-48yc8c": {"body": "/3d/brands/arista/7050sx3-48yc8c.glb", "trademark_pending": true},
     "chassis-arista-7050cx3-32c": {"body": "/3d/brands/arista/7050cx3-32c.glb", "trademark_pending": true},
     "chassis-netberg-aurora615": {"body": "/3d/brands/netberg/aurora-615.glb"},
@@ -38,6 +39,7 @@
     "chassis-draytek-q2200x": {"body": "/3d/brands/draytek/vigorswitch-q2200x.glb"}
   },
   "provenance": [
+    {"source": "NetGeo Blender-built Ubiquiti USW-Pro-48 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The Ubiquiti mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED, display and rear offsets are UNVERIFIED."},
     {"source": "NetGeo Blender-built Arista 7050SX3-48YC8C, Arista 7050CX3-32C, Netberg Aurora 615 and RUCKUS ICX 8200-48P chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
     {"scope": "arista-7050sx3-48yc8c-leaf", "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf", "note": "V for dimensions, 48x25G + 8x100G ports, power and redundant supplies; exact offsets and colours are UNVERIFIED."},
     {"scope": "arista-7050cx3-32c-spine", "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf", "note": "V for dimensions, 32x100G + 2x10G ports, power and redundant supplies; exact offsets and colours are UNVERIFIED."},

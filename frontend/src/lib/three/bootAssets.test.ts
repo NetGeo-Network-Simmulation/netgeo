@@ -353,6 +353,10 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
       slug: 'paloalto-pa5550-dc-ngfw', family: 'chassis-paloalto-pa5550', pack: 'firewalls', w: 0.4826, h: 0.1321, l: 0.7569,
       bays: ['psu_bay_1', 'psu_bay_2', 'psu_bay_3', 'psu_bay_4', 'fan_bay_1', 'fan_bay_2', 'fan_bay_3', 'fan_bay_4', 'fan_bay_5'],
     },
+    { slug: 'ubiquiti-udm-pro', family: 'chassis-ubiquiti-udm-pro', pack: 'routers', w: 0.4826, h: 0.0437, l: 0.2856, bays: [] },
+    { slug: 'ubiquiti-usw-pro-48', family: 'chassis-ubiquiti-usw-pro-48', pack: 'switches', w: 0.4826, h: 0.044, l: 0.285, bays: [] },
+    { slug: 'ubiquiti-u6-pro-wifi6', family: 'chassis-ubiquiti-u6-pro', pack: 'wireless-ap', w: 0.197, h: 0.035, l: 0.197, bays: [] },
+    { slug: 'ubiquiti-u7-pro-wifi7', family: 'chassis-ubiquiti-u7-pro', pack: 'wireless-ap', w: 0.206, h: 0.046, l: 0.206, bays: [] },
   ];
   it.each(R3)('loads the $slug R3 fidelity chassis with its exact envelope, logo mesh and bay anchors', async (c) => {
     const manifest = JSON.parse(await readFile(path.resolve(__dirname, `../../../../network/devices/packs/${c.pack}/manifest.json`), 'utf8'));

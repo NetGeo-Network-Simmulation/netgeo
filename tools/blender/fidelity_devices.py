@@ -354,6 +354,10 @@ BUILDERS = {
     'fortinet-fg120g': (_rollout('fortinet-fg120g'), os.path.join('brands', 'fortinet', 'fg-120g.glb')),
     'paloalto-pa3410': (_rollout('paloalto-pa3410'), os.path.join('brands', 'paloalto', 'pa-3410.glb')),
     'paloalto-pa5550': (_rollout('paloalto-pa5550'), os.path.join('brands', 'paloalto', 'pa-5550.glb')),
+    'ubiquiti-udm-pro': (_rollout('ubiquiti-udm-pro'), os.path.join('brands', 'ubiquiti', 'udm-pro.glb')),
+    'ubiquiti-usw-pro-48': (_rollout('ubiquiti-usw-pro-48'), os.path.join('brands', 'ubiquiti', 'usw-pro-48.glb')),
+    'ubiquiti-u6-pro': (_rollout('ubiquiti-u6-pro'), os.path.join('brands', 'ubiquiti', 'u6-pro.glb')),
+    'ubiquiti-u7-pro': (_rollout('ubiquiti-u7-pro'), os.path.join('brands', 'ubiquiti', 'u7-pro.glb')),
 }
 
 

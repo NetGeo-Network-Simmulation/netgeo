@@ -954,9 +954,18 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed",
+        "width_mm": 442,
+        "depth_mm": 285,
+        "height_mm": 44,
+        "weight_g": 4000
       },
       "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://techspecs.ui.com/unifi/switching/usw-pro-48",
+          "note": "Techspecs: 442 x 285 x 44 mm, 4 kg without mounting brackets, 1U rackmount."
+        },
         "ru": {
           "status": "V",
           "source": "https://techspecs.ui.com/unifi/switching/usw-pro-48",

@@ -1,0 +1,13 @@
+[
+  {
+    "file": "frontend/public/3d/brands/ubiquiti/usw-pro-48.glb",
+    "kb": 113.4,
+    "triangles": 5560,
+    "draw_calls": 4,
+    "bbox_mm": [
+      482.67,
+      284.91,
+      43.95
+    ]
+  }
+]

@@ -679,7 +679,8 @@ def test_trademark_pending_assets_have_scoped_logo_rights_notice():
         "chassis-mikrotik-hex-rb750gr3", "chassis-mikrotik-ltap-lte7",
         "chassis-mikrotik-rb5009-k79", "chassis-nokia-1830-pss32", "chassis-nokia-lightspan-fx16",
         "chassis-paloalto-pa3410", "chassis-paloalto-pa5550", "chassis-ruckus-icx7850-32q",
-        "chassis-zte-f6600p", "chassis-zte-zxa10-c620",
+        "chassis-ubiquiti-u6-pro", "chassis-ubiquiti-u7-pro", "chassis-ubiquiti-udm-pro",
+        "chassis-ubiquiti-usw-pro-48", "chassis-zte-f6600p", "chassis-zte-zxa10-c620",
     ]
     for manifest, asset in pending:
         assert asset["trademark_pending"] is True

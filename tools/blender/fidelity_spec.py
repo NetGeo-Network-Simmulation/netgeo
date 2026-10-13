@@ -138,6 +138,20 @@ SKINS = {
         'ink': (240, 242, 244), 'ink_dim': (158, 164, 170), 'accent': (250, 88, 45),
         'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'paloalto', 'logo_aspect': 5.0,
     },
+    'ubiquiti': {
+        'shell': (178, 182, 186), 'shell_rough': .40, 'shell_metal': .58,
+        'face': (192, 195, 198), 'face_rough': .36, 'face_metal': .50,
+        'rear': (150, 154, 158), 'top': (184, 188, 192), 'brushed': .012,
+        'ink': (52, 56, 62), 'ink_dim': (112, 118, 124), 'accent': (0, 111, 255),
+        'ear': 'ear-silver', 'font': 'arial', 'logo': 'ubiquiti', 'logo_aspect': 4.2,
+    },
+    'ubiquiti-ap': {
+        'shell': (238, 238, 234), 'shell_rough': .55, 'shell_metal': 0.0,
+        'face': (242, 242, 239), 'face_rough': .50, 'face_metal': 0.0,
+        'rear': (226, 226, 222), 'top': (242, 242, 239), 'brushed': 0,
+        'ink': (52, 56, 62), 'ink_dim': (150, 154, 158), 'accent': (0, 111, 255),
+        'ear': 'ear-white', 'font': 'arial', 'logo': 'ubiquiti', 'logo_aspect': 4.2,
+    },
     'zte': {
         'shell': (214, 215, 212), 'shell_rough': .50, 'shell_metal': .30,
         'face': (230, 231, 228), 'face_rough': .46, 'face_metal': .24,
@@ -633,6 +647,49 @@ def paloalto_pa5550():
             'rear_frus': {'psu': psu, 'fan': fan}, 'psu_wh': (66, 56), 'fan_wh': (40, 56)}
 
 
+def ubiquiti_udm_pro():
+    # 1RU, 442.4 x 285.6 x 43.7 mm (datasheet). HDD bay, 1.3in LCM, 8 LAN + WAN RJ-45, two SFP+ (LAN, WAN); cluster order inferred.
+    lan = _grid(8, -85, pitch=15.5, rows=1, z=0)
+    extras = [('lcm', -108, 0, '', 0), ('led-green', 100, 8.2, 'PSU', 3.4), ('led-off', 108, 8.2, 'RPS', 3.4),
+              ('led-off', 116, 8.2, 'HDD', 3.4), ('reset', 100, -8.2, 'RESET', -14.8)]
+    notes = [('text', x, -7.0, str(i + 1), 1.25, 'c', 'ink') for i, (x, _) in enumerate(lan)]
+    notes += [('text', 45, -7.0, 'WAN', 1.25, 'c', 'ink'), ('text', 66.5, 8.2, 'LAN', 1.25, 'r', 'ink_dim'),
+              ('text', 66.5, -8.2, 'WAN', 1.25, 'r', 'ink_dim')]
+    sku = _rack('ubiquiti-udm-pro', 'ubiquiti', 442.4, 43.7, 285.6, 'UDM-Pro', [],
+                brand={'logo': (140, 6.0, 5.6), 'title': (140, -3.0, 2.8, 'l'), 'line': None},
+                extras=extras, notes=notes, bays=[('hdd', -167, 0, 80, 34, 'HDD')])
+    return sku | {'screws': False, 'ports': {'rj45': lan + [(45.0, 0.0)], 'sfp': [(75.0, 8.2), (75.0, -8.2)]},
+                  'rear': [('text', 160, 12.4, 'AC IN', 1.5, 'c', 'ink'), ('text', 125, 12.4, 'RPS', 1.5, 'c', 'ink'),
+                           ('vents', -190, -16, 100, 16, 6, 3.0, 'slot')],
+                  'rear_parts': [('iec', 160, 0), ('rps', 125, 0)]}
+
+
+def ubiquiti_usw_pro_48():
+    # 1RU, 442 x 285 x 44 mm (techspecs). LCM at the left, 48 GbE in two rows of 24 (a gap every 12 columns), 4 SFP+; fanless.
+    brand = {'logo': (182, 7.0, 5.0), 'title': (182, -3.5, 2.2, 'l'), 'line': None}
+    return _rack('ubiquiti-usw-pro-48', 'ubiquiti', 442, 44, 285, 'USW-Pro-48', [
+        ('rj45', _grid(48, -168, pitch=12.7, gap_every=12, gap=4), 1), ('sfp', _grid(4, 148, pitch=15.2), 49)],
+        brand=brand, extras=[('lcm', -198, 0, '', 0)]) | {
+        'screws': False,
+        'rear': [('text', 150, 12.4, 'AC IN', 1.5, 'c', 'ink'), ('text', 110, 12.4, 'RPS', 1.5, 'c', 'ink')],
+        'rear_parts': [('iec', 150, 0), ('rps', 110, 0)]}
+
+
+def _unifi_ap(prefix, W, H, model):
+    # Ceiling disc, diameter x height from techspecs; one RJ-45 uplink on the rim, mark in the centre of the face.
+    brand = {'logo': (-17, 0, 8.0), 'title': (0, 0, 1, 'l'), 'line': None}
+    return _ap(prefix, 'ubiquiti-ap', W, H, W, model, [(0, 0)], brand) | {
+        'round': True, 'round_logo': (0, 0, 46, 11), 'top': [('ring', 0, 0, W * .17, .5, 'ink_dim')]}
+
+
+def ubiquiti_u6_pro():
+    return _unifi_ap('ubiquiti-u6-pro', 197, 35, 'U6 Pro')
+
+
+def ubiquiti_u7_pro():
+    return _unifi_ap('ubiquiti-u7-pro', 206, 46, 'U7 Pro')
+
+
 SKUS = {
     'c9300': c9300, 'c8235': c8235, 'c9500': c9500, 'asr9006': asr9006, 'c9166': c9166,
     'mx204': mx204, 'qfx5120': qfx5120,
@@ -647,4 +704,6 @@ SKUS = {
     'arista-7050sx3': arista_7050sx3, 'arista-7050cx3': arista_7050cx3,
     'fortinet-fg120g': fortinet_fg120g,
     'paloalto-pa3410': paloalto_pa3410, 'paloalto-pa5550': paloalto_pa5550,
+    'ubiquiti-udm-pro': ubiquiti_udm_pro, 'ubiquiti-usw-pro-48': ubiquiti_usw_pro_48,
+    'ubiquiti-u6-pro': ubiquiti_u6_pro, 'ubiquiti-u7-pro': ubiquiti_u7_pro,
 }
