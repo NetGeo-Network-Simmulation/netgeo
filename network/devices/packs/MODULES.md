@@ -167,6 +167,14 @@ the bays are.
 bays (no count, no part number or no rating); they are the follow-up list. A device has either PSU bays or a
 `power_supply` note, never both. Virtual machines and passive panels have neither.
 
+**Servers and storage.** CRPS server supplies (Dell, Inspur, QCT, Wiwynn, Supermicro, Gigabyte, Lenovo) and the IBM and
+NetApp array supplies live in `modules/server-storage-psu.json`. Vendors that sell several wattages (Dell, Inspur, QCT,
+Lenovo) have no `default_module`, so the bays are empty until the user picks a supply (`psu_default` UNVERIFIED states
+why). Where the vendor prints no wattage (Wiwynn CRPS, NetApp AFF A90) the module carries `rated_w: null` and the rack
+budget lists it under `unknown`. Server fan FRUs are not modelled: none of these vendors publishes fan airflow direction
+or fan part numbers on the pages read. Module provenance takes `V` or `UNVERIFIED` only; a rating read only from a reseller is held `UNVERIFIED` (Gigabyte
+R264-S30, whose vendor page answers HTTP 403). Device-level bay provenance (`psu_slots`, `psu_default`) may use `V(2nd)`.
+
 ## 3. Install rules (error codes)
 
 Checked in this order for a slot install; the first failure is returned as the

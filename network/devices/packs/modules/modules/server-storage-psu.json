@@ -1,0 +1,1366 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "DELL-R760-PSU-700W-TI-HLAC",
+      "display_name": "Dell PowerEdge R760 700 W mixed mode HLAC Titanium",
+      "vendor": "Dell",
+      "category": "psu",
+      "input": "ac-hvdc",
+      "power": {
+        "rated_w": 700
+      },
+      "efficiency_rating": "Titanium",
+      "compatible_hosts": [
+        "device:dell-r760-server"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "PowerEdge R760 PSU table row '700 W mixed mode HLAC': 700 W at 200-240 V AC and 336 V DC; 4.1 A AC / 3.4 A DC; 60 mm redundant form factor, C13."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Input per the same row: 700 W at 200-240 V AC and 336 V DC; 4.1 A AC / 3.4 A DC; 60 mm redundant form factor, C13."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Dell's PSU specifications table names each supply by wattage and class only; no Dell part number is printed there. The id is a NetGeo placeholder."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Class column: Titanium (no percentage printed)."
+        }
+      }
+    },
+    {
+      "part": "DELL-R760-PSU-800W-PT",
+      "display_name": "Dell PowerEdge R760 800 W mixed mode Platinum",
+      "vendor": "Dell",
+      "category": "psu",
+      "input": "ac-hvdc",
+      "power": {
+        "rated_w": 800
+      },
+      "efficiency_rating": "Platinum",
+      "compatible_hosts": [
+        "device:dell-r760-server"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "PowerEdge R760 PSU table row '800 W mixed mode': 800 W at 100-120 V AC, 200-240 V AC and 336 V DC; 9.2-4.7 A AC / 3.8 A DC; 60 mm redundant form factor, C13."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Input per the same row: 800 W at 100-120 V AC, 200-240 V AC and 336 V DC; 9.2-4.7 A AC / 3.8 A DC; 60 mm redundant form factor, C13."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Dell's PSU specifications table names each supply by wattage and class only; no Dell part number is printed there. The id is a NetGeo placeholder."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Class column: Platinum (no percentage printed)."
+        }
+      }
+    },
+    {
+      "part": "DELL-R760-PSU-1100W-TI",
+      "display_name": "Dell PowerEdge R760 1100 W mixed mode Titanium",
+      "vendor": "Dell",
+      "category": "psu",
+      "input": "ac-hvdc",
+      "power": {
+        "rated_w": 1100
+      },
+      "efficiency_rating": "Titanium",
+      "compatible_hosts": [
+        "device:dell-r760-server"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "PowerEdge R760 PSU table row '1100 W mixed mode': 1100 W at 200-240 V AC and 336 V DC, 1050 W at 100-120 V AC (low-line derating); 60 mm redundant form factor, C13."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Input per the same row: 1100 W at 200-240 V AC and 336 V DC, 1050 W at 100-120 V AC (low-line derating); 60 mm redundant form factor, C13."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Dell's PSU specifications table names each supply by wattage and class only; no Dell part number is printed there. The id is a NetGeo placeholder."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Class column: Titanium (no percentage printed)."
+        }
+      }
+    },
+    {
+      "part": "DELL-R760-PSU-1400W-PT",
+      "display_name": "Dell PowerEdge R760 1400 W mixed mode Platinum",
+      "vendor": "Dell",
+      "category": "psu",
+      "input": "ac-hvdc",
+      "power": {
+        "rated_w": 1400
+      },
+      "efficiency_rating": "Platinum",
+      "compatible_hosts": [
+        "device:dell-r760-server"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "PowerEdge R760 PSU table row '1400 W mixed mode': 1400 W at 200-240 V AC and 336 V DC, 1050 W at 100-120 V AC (low-line derating); 60 mm redundant form factor, C13."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Input per the same row: 1400 W at 200-240 V AC and 336 V DC, 1050 W at 100-120 V AC (low-line derating); 60 mm redundant form factor, C13."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Dell's PSU specifications table names each supply by wattage and class only; no Dell part number is printed there. The id is a NetGeo placeholder."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Class column: Platinum (no percentage printed)."
+        }
+      }
+    },
+    {
+      "part": "DELL-R760-PSU-1400W-TI",
+      "display_name": "Dell PowerEdge R760 1400 W mixed mode Titanium",
+      "vendor": "Dell",
+      "category": "psu",
+      "input": "ac-hvdc",
+      "power": {
+        "rated_w": 1400
+      },
+      "efficiency_rating": "Titanium",
+      "compatible_hosts": [
+        "device:dell-r760-server"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "PowerEdge R760 PSU table row '1400 W mixed mode': 1400 W at 200-240 V AC and 336 V DC, 1050 W at 100-120 V AC (low-line derating); 60 mm redundant form factor, C13."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Input per the same row: 1400 W at 200-240 V AC and 336 V DC, 1050 W at 100-120 V AC (low-line derating); 60 mm redundant form factor, C13."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Dell's PSU specifications table names each supply by wattage and class only; no Dell part number is printed there. The id is a NetGeo placeholder."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Class column: Titanium (no percentage printed)."
+        }
+      }
+    },
+    {
+      "part": "DELL-R760-PSU-1400W-TI-277VAC",
+      "display_name": "Dell PowerEdge R760 1400 W mixed mode 277 Vac and HVDC Titanium",
+      "vendor": "Dell",
+      "category": "psu",
+      "input": "ac-hvdc",
+      "power": {
+        "rated_w": 1400
+      },
+      "efficiency_rating": "Titanium",
+      "compatible_hosts": [
+        "device:dell-r760-server"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "PowerEdge R760 PSU table row '1400 W mixed mode 277 Vac and HVDC': 1400 W at 277 V AC and 336 V DC; 5.8 A AC / 5.17 A DC; 60 mm redundant form factor."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Input per the same row: 1400 W at 277 V AC and 336 V DC; 5.8 A AC / 5.17 A DC; 60 mm redundant form factor."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Dell's PSU specifications table names each supply by wattage and class only; no Dell part number is printed there. The id is a NetGeo placeholder."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Class column: Titanium (no percentage printed)."
+        }
+      }
+    },
+    {
+      "part": "DELL-R760-PSU-1800W-TI-HLAC",
+      "display_name": "Dell PowerEdge R760 1800 W mixed mode HLAC Titanium",
+      "vendor": "Dell",
+      "category": "psu",
+      "input": "ac-hvdc",
+      "power": {
+        "rated_w": 1800
+      },
+      "efficiency_rating": "Titanium",
+      "compatible_hosts": [
+        "device:dell-r760-server"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "PowerEdge R760 PSU table row '1800 W mixed mode HLAC': 1800 W at 200-240 V AC and 336 V DC; 10 A AC / 8.2 A DC; 60 mm redundant form factor, C15."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Input per the same row: 1800 W at 200-240 V AC and 336 V DC; 10 A AC / 8.2 A DC; 60 mm redundant form factor, C15."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Dell's PSU specifications table names each supply by wattage and class only; no Dell part number is printed there. The id is a NetGeo placeholder."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Class column: Titanium (no percentage printed)."
+        }
+      }
+    },
+    {
+      "part": "DELL-R760-PSU-2400W-PT",
+      "display_name": "Dell PowerEdge R760 2400 W mixed mode Platinum",
+      "vendor": "Dell",
+      "category": "psu",
+      "input": "ac-hvdc",
+      "power": {
+        "rated_w": 2400
+      },
+      "efficiency_rating": "Platinum",
+      "compatible_hosts": [
+        "device:dell-r760-server"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "PowerEdge R760 PSU table row '2400 W mixed mode': 2400 W at 200-240 V AC and 336 V DC, derated to 1400 W at 100-120 V AC; 86 mm redundant form factor, C19."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Input per the same row: 2400 W at 200-240 V AC and 336 V DC, derated to 1400 W at 100-120 V AC; 86 mm redundant form factor, C19."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Dell's PSU specifications table names each supply by wattage and class only; no Dell part number is printed there. The id is a NetGeo placeholder."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Class column: Platinum (no percentage printed)."
+        }
+      }
+    },
+    {
+      "part": "DELL-R760-PSU-2800W-TI-HLAC",
+      "display_name": "Dell PowerEdge R760 2800 W mixed mode HLAC Titanium",
+      "vendor": "Dell",
+      "category": "psu",
+      "input": "ac-hvdc",
+      "power": {
+        "rated_w": 2800
+      },
+      "efficiency_rating": "Titanium",
+      "compatible_hosts": [
+        "device:dell-r760-server"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "PowerEdge R760 PSU table row '2800 W mixed mode HLAC': 2800 W at 200-240 V AC and 336 V DC; 15.6 A AC / 13.6 A DC; 86 mm redundant form factor, C21."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Input per the same row: 2800 W at 200-240 V AC and 336 V DC; 15.6 A AC / 13.6 A DC; 86 mm redundant form factor, C21."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Dell's PSU specifications table names each supply by wattage and class only; no Dell part number is printed there. The id is a NetGeo placeholder."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Class column: Titanium (no percentage printed)."
+        }
+      }
+    },
+    {
+      "part": "DELL-R760-PSU-3200W-TI-277VAC",
+      "display_name": "Dell PowerEdge R760 3200 W mixed mode 277 Vac and HVDC Titanium",
+      "vendor": "Dell",
+      "category": "psu",
+      "input": "ac-hvdc",
+      "power": {
+        "rated_w": 3200
+      },
+      "efficiency_rating": "Titanium",
+      "compatible_hosts": [
+        "device:dell-r760-server"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "PowerEdge R760 PSU table row '3200 W mixed mode 277 Vac and HVDC': 3200 W at 277 V AC and 336 V DC; 13 A AC / 11.5 A DC; 86 mm redundant form factor."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Input per the same row: 3200 W at 277 V AC and 336 V DC; 13 A AC / 11.5 A DC; 86 mm redundant form factor."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Dell's PSU specifications table names each supply by wattage and class only; no Dell part number is printed there. The id is a NetGeo placeholder."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Class column: Titanium (no percentage printed)."
+        }
+      }
+    },
+    {
+      "part": "DELL-R760-PSU-1100W-48VDC",
+      "display_name": "Dell PowerEdge R760 1100 W -48 V DC",
+      "vendor": "Dell",
+      "category": "psu",
+      "input": "dc",
+      "power": {
+        "rated_w": 1100
+      },
+      "compatible_hosts": [
+        "device:dell-r760-server"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "PowerEdge R760 PSU table row '1100 W -48 V DC': 1100 W at -(48-60) V DC, 27 A; Dell prints no efficiency class for this supply."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Input per the same row: 1100 W at -(48-60) V DC, 27 A; Dell prints no efficiency class for this supply."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
+          "note": "Dell's PSU specifications table names each supply by wattage and class only; no Dell part number is printed there. The id is a NetGeo placeholder."
+        }
+      }
+    },
+    {
+      "part": "INSPUR-NF5280G7-CRPS-800W",
+      "display_name": "Inspur NF5280G7 CRPS 800 W power supply",
+      "vendor": "Inspur",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 800
+      },
+      "compatible_hosts": [
+        "device:inspur-nf5280g7"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://en.ieisystem.com/product/server/11232.html",
+          "note": "'CRPS standard PSUs with 1+1 redundancy' in 800, 1300, 1600, 2000 and 2700 W options; the page does not say which wattage ships by default."
+        },
+        "input": {
+          "status": "UNVERIFIED",
+          "source": "https://en.ieisystem.com/product/server/11232.html",
+          "note": "The product page prints no input voltage or AC/DC class for the CRPS options; 'ac' is the pack's own device feed (AC), not a vendor figure for this module."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://en.ieisystem.com/product/server/11232.html",
+          "note": "No Inspur part number is printed on the product page; the id is a NetGeo placeholder."
+        }
+      }
+    },
+    {
+      "part": "INSPUR-NF5280G7-CRPS-1300W",
+      "display_name": "Inspur NF5280G7 CRPS 1300 W power supply",
+      "vendor": "Inspur",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 1300
+      },
+      "compatible_hosts": [
+        "device:inspur-nf5280g7"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://en.ieisystem.com/product/server/11232.html",
+          "note": "'CRPS standard PSUs with 1+1 redundancy' in 800, 1300, 1600, 2000 and 2700 W options; the page does not say which wattage ships by default."
+        },
+        "input": {
+          "status": "UNVERIFIED",
+          "source": "https://en.ieisystem.com/product/server/11232.html",
+          "note": "The product page prints no input voltage or AC/DC class for the CRPS options; 'ac' is the pack's own device feed (AC), not a vendor figure for this module."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://en.ieisystem.com/product/server/11232.html",
+          "note": "No Inspur part number is printed on the product page; the id is a NetGeo placeholder."
+        }
+      }
+    },
+    {
+      "part": "INSPUR-NF5280G7-CRPS-1600W",
+      "display_name": "Inspur NF5280G7 CRPS 1600 W power supply",
+      "vendor": "Inspur",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 1600
+      },
+      "compatible_hosts": [
+        "device:inspur-nf5280g7"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://en.ieisystem.com/product/server/11232.html",
+          "note": "'CRPS standard PSUs with 1+1 redundancy' in 800, 1300, 1600, 2000 and 2700 W options; the page does not say which wattage ships by default."
+        },
+        "input": {
+          "status": "UNVERIFIED",
+          "source": "https://en.ieisystem.com/product/server/11232.html",
+          "note": "The product page prints no input voltage or AC/DC class for the CRPS options; 'ac' is the pack's own device feed (AC), not a vendor figure for this module."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://en.ieisystem.com/product/server/11232.html",
+          "note": "No Inspur part number is printed on the product page; the id is a NetGeo placeholder."
+        }
+      }
+    },
+    {
+      "part": "INSPUR-NF5280G7-CRPS-2000W",
+      "display_name": "Inspur NF5280G7 CRPS 2000 W power supply",
+      "vendor": "Inspur",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 2000
+      },
+      "compatible_hosts": [
+        "device:inspur-nf5280g7"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://en.ieisystem.com/product/server/11232.html",
+          "note": "'CRPS standard PSUs with 1+1 redundancy' in 800, 1300, 1600, 2000 and 2700 W options; the page does not say which wattage ships by default."
+        },
+        "input": {
+          "status": "UNVERIFIED",
+          "source": "https://en.ieisystem.com/product/server/11232.html",
+          "note": "The product page prints no input voltage or AC/DC class for the CRPS options; 'ac' is the pack's own device feed (AC), not a vendor figure for this module."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://en.ieisystem.com/product/server/11232.html",
+          "note": "No Inspur part number is printed on the product page; the id is a NetGeo placeholder."
+        }
+      }
+    },
+    {
+      "part": "INSPUR-NF5280G7-CRPS-2700W",
+      "display_name": "Inspur NF5280G7 CRPS 2700 W power supply",
+      "vendor": "Inspur",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 2700
+      },
+      "compatible_hosts": [
+        "device:inspur-nf5280g7"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://en.ieisystem.com/product/server/11232.html",
+          "note": "'CRPS standard PSUs with 1+1 redundancy' in 800, 1300, 1600, 2000 and 2700 W options; the page does not say which wattage ships by default."
+        },
+        "input": {
+          "status": "UNVERIFIED",
+          "source": "https://en.ieisystem.com/product/server/11232.html",
+          "note": "The product page prints no input voltage or AC/DC class for the CRPS options; 'ac' is the pack's own device feed (AC), not a vendor figure for this module."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://en.ieisystem.com/product/server/11232.html",
+          "note": "No Inspur part number is printed on the product page; the id is a NetGeo placeholder."
+        }
+      }
+    },
+    {
+      "part": "QCT-D55Q-2U-CRPS-800W",
+      "display_name": "QCT QuantaGrid D55Q-2U CRPS 800 W power supply",
+      "vendor": "QCT",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 800
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:qct-quantagrid-d55q-2u"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "Spec table lists '1+1 High efficiency redundant hot-plug 1600W/2000W/2700W/3200W 80 Plus Titanium'; another section lists '1+1 800W, 1600W, 2000W, 2700W CRPs PSU support'. The page does not reconcile the sets, so which wattage ships by default is unknown."
+        },
+        "input": {
+          "status": "UNVERIFIED",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "The page prints no input voltage or AC/DC class; 'ac' is the pack's own device feed, not a vendor figure."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "'hot-plug' redundant PSUs."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "No QCT part number is printed on the product page; the id is a NetGeo placeholder."
+        }
+      }
+    },
+    {
+      "part": "QCT-D55Q-2U-CRPS-1600W",
+      "display_name": "QCT QuantaGrid D55Q-2U CRPS 1600 W power supply",
+      "vendor": "QCT",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 1600
+      },
+      "efficiency_rating": "80 PLUS Titanium",
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:qct-quantagrid-d55q-2u"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "Spec table lists '1+1 High efficiency redundant hot-plug 1600W/2000W/2700W/3200W 80 Plus Titanium'; another section lists '1+1 800W, 1600W, 2000W, 2700W CRPs PSU support'. The page does not reconcile the sets, so which wattage ships by default is unknown."
+        },
+        "input": {
+          "status": "UNVERIFIED",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "The page prints no input voltage or AC/DC class; 'ac' is the pack's own device feed, not a vendor figure."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "'hot-plug' redundant PSUs."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "No QCT part number is printed on the product page; the id is a NetGeo placeholder."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "80 Plus Titanium on the 1600/2000/2700/3200 W list (no percentage printed)."
+        }
+      }
+    },
+    {
+      "part": "QCT-D55Q-2U-CRPS-2000W",
+      "display_name": "QCT QuantaGrid D55Q-2U CRPS 2000 W power supply",
+      "vendor": "QCT",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 2000
+      },
+      "efficiency_rating": "80 PLUS Titanium",
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:qct-quantagrid-d55q-2u"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "Spec table lists '1+1 High efficiency redundant hot-plug 1600W/2000W/2700W/3200W 80 Plus Titanium'; another section lists '1+1 800W, 1600W, 2000W, 2700W CRPs PSU support'. The page does not reconcile the sets, so which wattage ships by default is unknown."
+        },
+        "input": {
+          "status": "UNVERIFIED",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "The page prints no input voltage or AC/DC class; 'ac' is the pack's own device feed, not a vendor figure."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "'hot-plug' redundant PSUs."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "No QCT part number is printed on the product page; the id is a NetGeo placeholder."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "80 Plus Titanium on the 1600/2000/2700/3200 W list (no percentage printed)."
+        }
+      }
+    },
+    {
+      "part": "QCT-D55Q-2U-CRPS-2700W",
+      "display_name": "QCT QuantaGrid D55Q-2U CRPS 2700 W power supply",
+      "vendor": "QCT",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 2700
+      },
+      "efficiency_rating": "80 PLUS Titanium",
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:qct-quantagrid-d55q-2u"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "Spec table lists '1+1 High efficiency redundant hot-plug 1600W/2000W/2700W/3200W 80 Plus Titanium'; another section lists '1+1 800W, 1600W, 2000W, 2700W CRPs PSU support'. The page does not reconcile the sets, so which wattage ships by default is unknown."
+        },
+        "input": {
+          "status": "UNVERIFIED",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "The page prints no input voltage or AC/DC class; 'ac' is the pack's own device feed, not a vendor figure."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "'hot-plug' redundant PSUs."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "No QCT part number is printed on the product page; the id is a NetGeo placeholder."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "80 Plus Titanium on the 1600/2000/2700/3200 W list (no percentage printed)."
+        }
+      }
+    },
+    {
+      "part": "QCT-D55Q-2U-CRPS-3200W",
+      "display_name": "QCT QuantaGrid D55Q-2U CRPS 3200 W power supply",
+      "vendor": "QCT",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 3200
+      },
+      "efficiency_rating": "80 PLUS Titanium",
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:qct-quantagrid-d55q-2u"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "Spec table lists '1+1 High efficiency redundant hot-plug 1600W/2000W/2700W/3200W 80 Plus Titanium'; another section lists '1+1 800W, 1600W, 2000W, 2700W CRPs PSU support'. The page does not reconcile the sets, so which wattage ships by default is unknown."
+        },
+        "input": {
+          "status": "UNVERIFIED",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "The page prints no input voltage or AC/DC class; 'ac' is the pack's own device feed, not a vendor figure."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "'hot-plug' redundant PSUs."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "No QCT part number is printed on the product page; the id is a NetGeo placeholder."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "80 Plus Titanium on the 1600/2000/2700/3200 W list (no percentage printed)."
+        }
+      }
+    },
+    {
+      "part": "WIWYNN-SV328R-CRPS",
+      "display_name": "Wiwynn SV328R CRPS power supply (rating not published)",
+      "vendor": "Wiwynn",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": null
+      },
+      "compatible_hosts": [
+        "device:wiwynn-sv328r"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.wiwynn.com/products/19-inch/sv328r",
+          "note": "The vendor specifies '2 x CRPS form factor, redundant' and prints no wattage; the rating is left null and never estimated. The SV328R datasheet linked from the page was not read."
+        },
+        "input": {
+          "status": "UNVERIFIED",
+          "source": "https://www.wiwynn.com/products/19-inch/sv328r",
+          "note": "No input voltage or AC/DC class is printed; 'ac' is the pack's own device feed."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.wiwynn.com/products/19-inch/sv328r",
+          "note": "No part number is printed; the id is a NetGeo placeholder."
+        }
+      }
+    },
+    {
+      "part": "SUPERMICRO-SYS-112C-TN-PSU-1000W",
+      "display_name": "Supermicro SYS-112C-TN 1000 W Titanium power supply",
+      "vendor": "Supermicro",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 1000,
+        "efficiency": 0.96
+      },
+      "efficiency_rating": "Titanium",
+      "dimensions_mm": {
+        "w": 73.5,
+        "h": 40,
+        "d": 185
+      },
+      "compatible_hosts": [
+        "device:supermicro-sys-112c-tn"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn",
+          "note": "'2x 1000W Redundant (1 + 1)'; 1000 W rating at 200-240 Vac (800 W at 100-127 Vac)."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn",
+          "note": "AC only: 800 W at 100-127 Vac, 1000 W at 200-240 Vac, 50-60 Hz; no DC input listed."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn",
+          "note": "'Titanium Level (96%)'."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn",
+          "note": "73.5 x 40 x 185 mm (W x H x L)."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn",
+          "note": "The page links an 80 Plus report named PWS-1K04A-1R but does not label it as this supply's part number; the id is a NetGeo placeholder."
+        }
+      }
+    },
+    {
+      "part": "GIGABYTE-R264-S30-PSU-1600W",
+      "display_name": "Gigabyte R264-S30 1600 W Titanium power supply",
+      "vendor": "Gigabyte",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 1600
+      },
+      "efficiency_rating": "80 PLUS Titanium",
+      "compatible_hosts": [
+        "device:gigabyte-r264-s30-aav1"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1",
+          "note": "The vendor page (also cited by the pack's own power record) returned HTTP 403 to WebFetch and curl in this session, so the rating could not be re-read. A reseller page (https://local.itcreations.com/gigabyte/gigabyte-r264-s30-server) lists dual redundant 1600 W 80 Plus Titanium supplies at the rear; module provenance takes V or UNVERIFIED only, so the rating is held UNVERIFIED and the rack budget does not count it."
+        },
+        "input": {
+          "status": "UNVERIFIED",
+          "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1",
+          "note": "No input range retrieved; 'ac' follows the pack's device feed (AC 100-240 V)."
+        },
+        "efficiency": {
+          "status": "UNVERIFIED",
+          "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1",
+          "note": "80 Plus Titanium per the reseller page https://local.itcreations.com/gigabyte/gigabyte-r264-s30-server; vendor page unreadable in this session."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://local.itcreations.com/gigabyte/gigabyte-r264-s30-server",
+          "note": "No Gigabyte PSU part number retrieved; the id is a NetGeo placeholder."
+        }
+      }
+    },
+    {
+      "part": "LENOVO-SR650V4-CRPS-800W-PT",
+      "display_name": "Lenovo ThinkSystem SR650 V4 800 W Platinum CRPS",
+      "vendor": "Lenovo",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 800
+      },
+      "efficiency_rating": "80 PLUS Platinum",
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:lenovo-sr650-v4"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "SR650 V4 technical specifications list the 800 W Platinum CRPS model; the Lenovo Press guide lists 800, 1300, 2000, 2700 and 3200 W options."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "Input for this model: 100-127 V ac and 200-240 V ac. 240 V dc is additionally supported in Chinese Mainland only. The page's input table is partly garbled in extraction; only the unambiguous cells are recorded."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "The Lenovo Press power-supply option table (part numbers, feature codes) could not be read in this session; the id is a NetGeo placeholder."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "80 PLUS Platinum (no percentage printed)."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "'Up to two hot-swap redundant AC power supplies'; power supplies are listed under hot-swap parts."
+        }
+      }
+    },
+    {
+      "part": "LENOVO-SR650V4-CRPS-800W-TI",
+      "display_name": "Lenovo ThinkSystem SR650 V4 800 W Titanium CRPS / CRPS Premium",
+      "vendor": "Lenovo",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 800
+      },
+      "efficiency_rating": "80 PLUS Titanium",
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:lenovo-sr650-v4"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "SR650 V4 technical specifications list the 800 W Titanium CRPS / CRPS Premium model; the Lenovo Press guide lists 800, 1300, 2000, 2700 and 3200 W options."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "Input for this model: 100-127 V ac and 200-240 V ac. 240 V dc is additionally supported in Chinese Mainland only. The page's input table is partly garbled in extraction; only the unambiguous cells are recorded."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "The Lenovo Press power-supply option table (part numbers, feature codes) could not be read in this session; the id is a NetGeo placeholder."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "80 PLUS Titanium (no percentage printed)."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "'Up to two hot-swap redundant AC power supplies'; power supplies are listed under hot-swap parts."
+        }
+      }
+    },
+    {
+      "part": "LENOVO-SR650V4-CRPS-1300W-PT",
+      "display_name": "Lenovo ThinkSystem SR650 V4 1300 W Platinum CRPS",
+      "vendor": "Lenovo",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 1300
+      },
+      "efficiency_rating": "80 PLUS Platinum",
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:lenovo-sr650-v4"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "SR650 V4 technical specifications list the 1300 W Platinum CRPS model; the Lenovo Press guide lists 800, 1300, 2000, 2700 and 3200 W options."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "Input for this model: 100-127 V ac and 200-240 V ac. 240 V dc is additionally supported in Chinese Mainland only. The page's input table is partly garbled in extraction; only the unambiguous cells are recorded."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "The Lenovo Press power-supply option table (part numbers, feature codes) could not be read in this session; the id is a NetGeo placeholder."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "80 PLUS Platinum (no percentage printed)."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "'Up to two hot-swap redundant AC power supplies'; power supplies are listed under hot-swap parts."
+        }
+      }
+    },
+    {
+      "part": "LENOVO-SR650V4-CRPS-1300W-TI",
+      "display_name": "Lenovo ThinkSystem SR650 V4 1300 W Titanium CRPS / CRPS Premium",
+      "vendor": "Lenovo",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 1300
+      },
+      "efficiency_rating": "80 PLUS Titanium",
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:lenovo-sr650-v4"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "SR650 V4 technical specifications list the 1300 W Titanium CRPS / CRPS Premium model; the Lenovo Press guide lists 800, 1300, 2000, 2700 and 3200 W options."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "Input for this model: 100-127 V ac and 200-240 V ac. 240 V dc is additionally supported in Chinese Mainland only. The page's input table is partly garbled in extraction; only the unambiguous cells are recorded."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "The Lenovo Press power-supply option table (part numbers, feature codes) could not be read in this session; the id is a NetGeo placeholder."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "80 PLUS Titanium (no percentage printed)."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "'Up to two hot-swap redundant AC power supplies'; power supplies are listed under hot-swap parts."
+        }
+      }
+    },
+    {
+      "part": "LENOVO-SR650V4-CRPS-1300W-PT-HVAC-HVDC",
+      "display_name": "Lenovo ThinkSystem SR650 V4 1300 W Platinum HVAC/HVDC CRPS Premium",
+      "vendor": "Lenovo",
+      "category": "psu",
+      "input": "ac-hvdc",
+      "power": {
+        "rated_w": 1300
+      },
+      "efficiency_rating": "80 PLUS Platinum",
+      "compatible_hosts": [
+        "device:lenovo-sr650-v4"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "SR650 V4 technical specifications list the 1300 W Platinum HVAC/HVDC CRPS Premium model; the Lenovo Press guide lists 800, 1300, 2000, 2700 and 3200 W options."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "Input for this model: HVAC/HVDC. 240 V dc is additionally supported in Chinese Mainland only. The page's input table is partly garbled in extraction; only the unambiguous cells are recorded."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "The Lenovo Press power-supply option table (part numbers, feature codes) could not be read in this session; the id is a NetGeo placeholder."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "80 PLUS Platinum (no percentage printed)."
+        }
+      }
+    },
+    {
+      "part": "LENOVO-SR650V4-CRPS-1300W-48VDC",
+      "display_name": "Lenovo ThinkSystem SR650 V4 1300 W -48 V dc CRPS Premium",
+      "vendor": "Lenovo",
+      "category": "psu",
+      "input": "dc",
+      "power": {
+        "rated_w": 1300
+      },
+      "compatible_hosts": [
+        "device:lenovo-sr650-v4"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "SR650 V4 technical specifications list the 1300 W -48 V dc CRPS Premium model; the Lenovo Press guide lists 800, 1300, 2000, 2700 and 3200 W options."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "Input for this model: -48 V dc. 240 V dc is additionally supported in Chinese Mainland only. The page's input table is partly garbled in extraction; only the unambiguous cells are recorded."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "The Lenovo Press power-supply option table (part numbers, feature codes) could not be read in this session; the id is a NetGeo placeholder."
+        }
+      }
+    },
+    {
+      "part": "LENOVO-SR650V4-CRPS-2000W-TI",
+      "display_name": "Lenovo ThinkSystem SR650 V4 2000 W Titanium CRPS Premium",
+      "vendor": "Lenovo",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 2000
+      },
+      "efficiency_rating": "80 PLUS Titanium",
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:lenovo-sr650-v4"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "SR650 V4 technical specifications list the 2000 W Titanium CRPS Premium model; the Lenovo Press guide lists 800, 1300, 2000, 2700 and 3200 W options."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "Input for this model: 200-240 V ac. 240 V dc is additionally supported in Chinese Mainland only. The page's input table is partly garbled in extraction; only the unambiguous cells are recorded."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "The Lenovo Press power-supply option table (part numbers, feature codes) could not be read in this session; the id is a NetGeo placeholder."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "80 PLUS Titanium (no percentage printed)."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "'Up to two hot-swap redundant AC power supplies'; power supplies are listed under hot-swap parts."
+        }
+      }
+    },
+    {
+      "part": "LENOVO-SR650V4-CRPS-2700W-PT",
+      "display_name": "Lenovo ThinkSystem SR650 V4 2700 W Platinum CRPS",
+      "vendor": "Lenovo",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 2700
+      },
+      "efficiency_rating": "80 PLUS Platinum",
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:lenovo-sr650-v4"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "SR650 V4 technical specifications list the 2700 W Platinum CRPS model; the Lenovo Press guide lists 800, 1300, 2000, 2700 and 3200 W options."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "Input for this model: 200-240 V ac. 240 V dc is additionally supported in Chinese Mainland only. The page's input table is partly garbled in extraction; only the unambiguous cells are recorded."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "The Lenovo Press power-supply option table (part numbers, feature codes) could not be read in this session; the id is a NetGeo placeholder."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "80 PLUS Platinum (no percentage printed)."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "'Up to two hot-swap redundant AC power supplies'; power supplies are listed under hot-swap parts."
+        }
+      }
+    },
+    {
+      "part": "LENOVO-SR650V4-CRPS-2700W-TI",
+      "display_name": "Lenovo ThinkSystem SR650 V4 2700 W Titanium CRPS Premium",
+      "vendor": "Lenovo",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 2700
+      },
+      "efficiency_rating": "80 PLUS Titanium",
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:lenovo-sr650-v4"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "SR650 V4 technical specifications list the 2700 W Titanium CRPS Premium model; the Lenovo Press guide lists 800, 1300, 2000, 2700 and 3200 W options."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "Input for this model: 200-240 V ac. 240 V dc is additionally supported in Chinese Mainland only. The page's input table is partly garbled in extraction; only the unambiguous cells are recorded."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "The Lenovo Press power-supply option table (part numbers, feature codes) could not be read in this session; the id is a NetGeo placeholder."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "80 PLUS Titanium (no percentage printed)."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "'Up to two hot-swap redundant AC power supplies'; power supplies are listed under hot-swap parts."
+        }
+      }
+    },
+    {
+      "part": "LENOVO-SR650V4-CRPS-3200W-TI",
+      "display_name": "Lenovo ThinkSystem SR650 V4 3200 W Titanium CRPS Premium",
+      "vendor": "Lenovo",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 3200
+      },
+      "efficiency_rating": "80 PLUS Titanium",
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:lenovo-sr650-v4"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "SR650 V4 technical specifications list the 3200 W Titanium CRPS Premium model; the Lenovo Press guide lists 800, 1300, 2000, 2700 and 3200 W options."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "Input for this model: 200-240 V ac. 240 V dc is additionally supported in Chinese Mainland only. The page's input table is partly garbled in extraction; only the unambiguous cells are recorded."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "The Lenovo Press power-supply option table (part numbers, feature codes) could not be read in this session; the id is a NetGeo placeholder."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
+          "note": "80 PLUS Titanium (no percentage printed)."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "'Up to two hot-swap redundant AC power supplies'; power supplies are listed under hot-swap parts."
+        }
+      }
+    },
+    {
+      "part": "03GH925",
+      "display_name": "IBM FlashSystem 5600 1500 W auto-ranging power supply (03GH925)",
+      "vendor": "IBM",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 1500
+      },
+      "compatible_hosts": [
+        "device:ibm-flashsystem-5600"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.3?topic=hardware-control-enclosure-environmental-requirements",
+          "note": "'Auto-ranging PSU (part 03GH925), maximum output of 1500 W'."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.3?topic=hardware-control-enclosure-environmental-requirements",
+          "note": "100-127 V (low-line) or 200-240 V single-phase AC, 50/60 Hz, IEC C14, maximum input current 10 A as printed."
+        },
+        "part_number": {
+          "status": "V",
+          "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.3?topic=hardware-control-enclosure-environmental-requirements",
+          "note": "03GH925 as printed on the same page."
+        }
+      }
+    },
+    {
+      "part": "NETAPP-AFF-A90-PSU-AC",
+      "display_name": "NetApp AFF A90 AC power supply (rating not published)",
+      "vendor": "NetApp",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": null
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:netapp-aff-a90"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/power-supply-replace.html",
+          "note": "NetApp documents AC and DC PSU variants for the AFF A70/A90 but prints no per-PSU wattage in the pages read (the key specifications give only 8304 BTU/h typical and 10948 BTU/h worst case for the system); the rating is left null, never estimated."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/power-supply-replace.html",
+          "note": "The replacement guide has separate AC and DC PSU procedures (AC variant; DC uses a D-SUB connector). Do not mix PSUs of different input type or efficiency rating."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/power-supply-replace.html",
+          "note": "'The power supplies are redundant and hot-swappable.'"
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/power-supply-replace.html",
+          "note": "No NetApp PSU part number is printed in the pages read; the id is a NetGeo placeholder."
+        }
+      }
+    },
+    {
+      "part": "NETAPP-AFF-A90-PSU-DC",
+      "display_name": "NetApp AFF A90 DC power supply (rating not published)",
+      "vendor": "NetApp",
+      "category": "psu",
+      "input": "dc",
+      "power": {
+        "rated_w": null
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:netapp-aff-a90"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/power-supply-replace.html",
+          "note": "NetApp documents AC and DC PSU variants for the AFF A70/A90 but prints no per-PSU wattage in the pages read (the key specifications give only 8304 BTU/h typical and 10948 BTU/h worst case for the system); the rating is left null, never estimated."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/power-supply-replace.html",
+          "note": "The replacement guide has separate AC and DC PSU procedures (DC variant; DC uses a D-SUB connector). Do not mix PSUs of different input type or efficiency rating."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/power-supply-replace.html",
+          "note": "'The power supplies are redundant and hot-swappable.'"
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/power-supply-replace.html",
+          "note": "No NetApp PSU part number is printed in the pages read; the id is a NetGeo placeholder."
+        }
+      }
+    }
+  ]
+}

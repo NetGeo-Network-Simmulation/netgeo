@@ -55,13 +55,7 @@ def test_every_device_has_psu_bays_or_a_power_supply_note():
             continue
         if not psu_slots(d) and not d.power_supply:
             missing.append(short(did))
-    assert not [m for m in missing if m not in PENDING], missing
-
-
-# server / storage chassis are classified by the CRPS commit
-PENDING = {"dell-r760-server", "inspur-nf5280g7", "qct-quantagrid-d55q-2u", "wiwynn-sv328r", "pure-flasharray-x70-r5",
-           "hitachi-vsp-one-block", "supermicro-sys-112c-tn", "gigabyte-r264-s30-aav1", "netapp-aff-a90",
-           "ibm-flashsystem-5600", "lenovo-sr650-v4"}
+    assert not missing, missing
 
 
 def test_power_supply_notes_are_well_formed_and_never_mixed_with_bays():
@@ -82,7 +76,7 @@ def test_power_supply_notes_are_well_formed_and_never_mixed_with_bays():
 def test_every_psu_bay_has_a_default_module_or_a_blank_or_is_declared_unverified():
     for did, d in DEVICES.items():
         bays = psu_slots(d)
-        if not bays or short(did) in PENDING:
+        if not bays:
             continue
         prov = RAW[did]["field_provenance"]
         assert prov.get("psu_slots", {}).get("status") in ("V", "V(2nd)", "UNVERIFIED") and prov["psu_slots"]["source"], did
@@ -250,3 +244,48 @@ def test_fully_populated_default_psus_carry_the_published_max_draw():
             short_fails.append((short(did), p["capacity_w"], d.power_watts_max))
     assert not short_fails, short_fails
 
+
+# --- servers and storage (CRPS and vendor PSUs) ---------------------------------------------------------------------
+def test_server_and_storage_psu_bays_and_defaults():
+    expect = {"dell-r760-server": (2, None), "inspur-nf5280g7": (2, None), "qct-quantagrid-d55q-2u": (2, None),
+              "wiwynn-sv328r": (2, "WIWYNN-SV328R-CRPS"), "supermicro-sys-112c-tn": (2, "SUPERMICRO-SYS-112C-TN-PSU-1000W"),
+              "gigabyte-r264-s30-aav1": (2, "GIGABYTE-R264-S30-PSU-1600W"), "lenovo-sr650-v4": (2, None),
+              "ibm-flashsystem-5600": (2, "03GH925"), "netapp-aff-a90": (4, None)}
+    for name, (count, default) in expect.items():
+        d = DEVICES[next(i for i in DEVICES if i.endswith(":" + name))]
+        bays = psu_slots(d)
+        assert len(bays) == count, name
+        assert {s.get("default_module") for s in bays} == {default}, name
+    for name in ("pure-flasharray-x70-r5", "hitachi-vsp-one-block"):
+        d = DEVICES[next(i for i in DEVICES if i.endswith(":" + name))]
+        assert d.power_supply and not psu_slots(d)
+
+
+def test_supermicro_1000w_pair_capacity_without_a_published_load():
+    did = next(i for i in DEVICES if i.endswith(":supermicro-sys-112c-tn"))
+    full = budget(prepared(did), did)
+    assert (full["psu_count"], full["capacity_w"]) == (2, 2000.0)
+    assert full["load_w"] is None and full["two_n"] is None      # Supermicro publishes no system draw: redundancy stays unknown
+    assert budget(prepared(did, ["psu2"]), did)["psu_count"] == 1
+
+
+def test_ibm_flashsystem_5600_two_1500w_psus_but_the_661w_example_is_not_a_verified_load():
+    did = next(i for i in DEVICES if i.endswith(":ibm-flashsystem-5600"))
+    p = budget(prepared(did), did)
+    assert (p["psu_count"], p["capacity_w"], p["load_w"], p["status"]) == (2, 3000.0, None, "unknown")
+
+
+def test_server_psus_with_unpublished_rating_are_reported_not_counted():
+    did = next(i for i in DEVICES if i.endswith(":wiwynn-sv328r"))
+    out = rack_power(RACK, [prepared(did)], DEVICES, CAT)
+    assert out["nodes"][0]["psu"]["capacity_w"] is None
+    assert any(u["item"] == "WIWYNN-SV328R-CRPS" and u["field"] == "rated_w" for u in out["unknown"])
+
+
+def test_dell_r760_takes_a_chosen_psu_pair_and_enforces_two_bays():
+    did = next(i for i in DEVICES if i.endswith(":dell-r760-server"))
+    d = DEVICES[did]
+    n = install_module(node(did), d, CAT, "DELL-R760-PSU-1400W-TI", "psu1")
+    n = install_module(n, d, CAT, "DELL-R760-PSU-1400W-TI", "psu2")
+    p = budget(n, did)
+    assert (p["psu_count"], p["capacity_w"]) == (2, 2800.0)
