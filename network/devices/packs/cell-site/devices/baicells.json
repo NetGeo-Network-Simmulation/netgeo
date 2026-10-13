@@ -19,6 +19,13 @@
         {"pattern": "opt", "count": 1, "type": "sfp", "speed_mbps": 1000, "role": "backhaul"}
       ],
       "power": {"typical_w": null, "max_w": 20, "psu": "12V DC 2A adapter or PoE+ 802.3at", "feed": "DC 12V / PoE 48V 0.6A"},
+      "power_supply": {
+        "kind": "external-adapter",
+        "count": 1,
+        "input": "dc",
+        "redundant": false,
+        "note": "12 V DC 2 A adapter or PoE+ 802.3at; 20 W maximum system draw."
+      },
       "physical": {"ru": 0, "form_factor": "ceiling-wall-enb", "width_mm": 220, "depth_mm": 220, "height_mm": 48, "weight_g": 1500, "mount": "ceiling T-bar 9/16 or 15/16 inch, or wall"},
       "field_provenance": {
         "dimensions": {"status": "V", "source": "https://www.baicells.com/hubfs/Neutrino430%20eNB%20Data%20Sheet-BaiBLQ_5.0.x-01-1.pdf", "note": "Labelled H x W x D dimensions are 220 x 220 x 48 mm; weight is 1.5 kg."},
@@ -30,7 +37,12 @@
         "cooling": {"status": "UNVERIFIED", "source": "https://www.baicells.com/hubfs/Baicells%20Neutrino430%20Indoor%20eNB%20Installation%20Guide-BaiBLQ_5.0.x-01-1.pdf", "note": "No fan is stated. The round vent-face cue is a visual observation, not a passive-cooling claim."},
         "power": {"status": "V", "source": "https://www.baicells.com/hubfs/Neutrino430%20eNB%20Data%20Sheet-BaiBLQ_5.0.x-01-1.pdf", "note": "20 W maximum; 12 V DC 2 A adapter or PoE+ 802.3at."},
         "exact_offsets": {"status": "UNVERIFIED", "source": "https://www.baicells.com/hubfs/Baicells%20Neutrino430%20Indoor%20eNB%20Installation%20Guide-BaiBLQ_5.0.x-01-1.pdf", "note": "Connector pitch and small offsets are proportional visual cues."},
-        "brand_art": {"status": "UNVERIFIED", "source": "https://www.baicells.com/neutrino430", "note": "Neutral authored materials; no logo, copied artwork, photo, texture or CAD."}
+        "brand_art": {"status": "UNVERIFIED", "source": "https://www.baicells.com/neutrino430", "note": "Neutral authored materials; no logo, copied artwork, photo, texture or CAD."},
+        "power_supply": {
+          "status": "V",
+          "source": "https://www.baicells.com/hubfs/Neutrino430%20eNB%20Data%20Sheet-BaiBLQ_5.0.x-01-1.pdf",
+          "note": "Status and source reused from this device's `power` provenance entry; the note above restates it."
+        }
       },
       "datasheet_note": "Neutrino430: two carriers, 4x250 mW, 2CC carrier aggregation or dual-cell 128+128 users, Band 48 3550-3700 MHz (Baicells primary sources, V for stated fields)."
     }

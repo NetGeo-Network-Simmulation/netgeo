@@ -1,0 +1,326 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "PSU-NBA830-ACF",
+      "display_name": "Netberg PSU-NBA830-ACF (1300 W AC-HVDC power supply)",
+      "vendor": "Netberg",
+      "category": "psu",
+      "input": "ac-hvdc",
+      "airflow": "front-to-back",
+      "power": {
+        "rated_w": 1300
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:netberg-aurora-830"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf",
+          "note": "1300 W AC FtB (accessory list)."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf",
+          "note": "AC/HVDC input: 100-240 V~ 15-7.5 A / 190-310 VDC 7.5 A, IEC 60320 C15 inlet."
+        },
+        "airflow": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf",
+          "note": "Front-to-back (FtB)."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf",
+          "note": "'1+1 1300 W redundant, load sharing, hot-swappable PSU modules'."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf"
+        }
+      }
+    },
+    {
+      "part": "PSU-NBA830-ACB",
+      "display_name": "Netberg PSU-NBA830-ACB (1300 W AC-HVDC power supply)",
+      "vendor": "Netberg",
+      "category": "psu",
+      "input": "ac-hvdc",
+      "airflow": "back-to-front",
+      "power": {
+        "rated_w": 1300
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:netberg-aurora-830"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf",
+          "note": "1300 W AC BtF (accessory list)."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf",
+          "note": "AC/HVDC input: 100-240 V~ 15-7.5 A / 190-310 VDC 7.5 A, IEC 60320 C15 inlet."
+        },
+        "airflow": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf",
+          "note": "Back-to-front (BtF)."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf",
+          "note": "'1+1 1300 W redundant, load sharing, hot-swappable PSU modules'."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf"
+        }
+      }
+    },
+    {
+      "part": "PSU-NBA830-DCF",
+      "display_name": "Netberg PSU-NBA830-DCF (1300 W DC power supply)",
+      "vendor": "Netberg",
+      "category": "psu",
+      "input": "dc",
+      "airflow": "front-to-back",
+      "power": {
+        "rated_w": 1300
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:netberg-aurora-830"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf",
+          "note": "1300 W DC FtB (accessory list)."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf",
+          "note": "DC input -36 to -72 V, 38 A."
+        },
+        "airflow": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf",
+          "note": "Front-to-back (FtB)."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf",
+          "note": "'1+1 1300 W redundant, load sharing, hot-swappable PSU modules'."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf"
+        }
+      }
+    },
+    {
+      "part": "PSU-NBA830-DCB",
+      "display_name": "Netberg PSU-NBA830-DCB (1300 W DC power supply)",
+      "vendor": "Netberg",
+      "category": "psu",
+      "input": "dc",
+      "airflow": "back-to-front",
+      "power": {
+        "rated_w": 1300
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:netberg-aurora-830"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf",
+          "note": "1300 W DC BtF (accessory list)."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf",
+          "note": "DC input -36 to -72 V, 38 A."
+        },
+        "airflow": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf",
+          "note": "Back-to-front (BtF)."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf",
+          "note": "'1+1 1300 W redundant, load sharing, hot-swappable PSU modules'."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf"
+        }
+      }
+    },
+    {
+      "part": "FAN-NBA830-F",
+      "display_name": "Netberg FAN-NBA830-F (fan module)",
+      "vendor": "Netberg",
+      "category": "fan",
+      "airflow": "front-to-back",
+      "compatible_hosts": [
+        "device:netberg-aurora-830"
+      ],
+      "field_provenance": {
+        "airflow": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf",
+          "note": "FtB airflow."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf",
+          "note": "Fan module count: the product page says '6 N+1 redundant fans'; the datasheet bullet says 'redundant hot-swappable 1+1 cooling'."
+        }
+      }
+    },
+    {
+      "part": "FAN-NBA830-B",
+      "display_name": "Netberg FAN-NBA830-B (fan module)",
+      "vendor": "Netberg",
+      "category": "fan",
+      "airflow": "back-to-front",
+      "compatible_hosts": [
+        "device:netberg-aurora-830"
+      ],
+      "field_provenance": {
+        "airflow": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf",
+          "note": "BtF airflow."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf",
+          "note": "Fan module count: the product page says '6 N+1 redundant fans'; the datasheet bullet says 'redundant hot-swappable 1+1 cooling'."
+        }
+      }
+    },
+    {
+      "part": "NETBERG-A615-PSU-AC-600W",
+      "display_name": "Netberg Aurora 615 AC power supply (600 W, 80 PLUS Platinum)",
+      "vendor": "Netberg",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 600
+      },
+      "efficiency_rating": "80 PLUS Platinum",
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:netberg-aurora-615"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://netbergtw.com/products/aurora-615/",
+          "note": "'600W 1+1 RPSU' (product page)."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://netbergtw.com/products/aurora-615/",
+          "note": "100-240 VAC, 50-60 Hz."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://netbergtw.com/products/aurora-615/",
+          "note": "'600W 1+1 RPSU 80+ Platinum'."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/aurora_615_manual_en.pdf",
+          "note": "Manual: with two supplies one can be hot-swapped; do not leave a failed unit out of the shelf."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://netbergtw.com/products/aurora-615/",
+          "note": "Netberg publishes no part number for this FRU on the product page or in the manual; the part id is a NetGeo placeholder."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://netbergtw.com/products/aurora-615/"
+        }
+      }
+    },
+    {
+      "part": "NETBERG-A615-PSU-DC-800W",
+      "display_name": "Netberg Aurora 615 DC power supply (800 W, optional)",
+      "vendor": "Netberg",
+      "category": "psu",
+      "input": "dc",
+      "power": {
+        "rated_w": 800
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:netberg-aurora-615"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://netbergtw.com/products/aurora-615/",
+          "note": "'800W 1+1 -40V~-60V DC RPSU (option)'."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://netbergtw.com/products/aurora-615/",
+          "note": "-40 to -60 VDC."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/aurora_615_manual_en.pdf",
+          "note": "Manual: with two supplies one can be hot-swapped."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://netbergtw.com/products/aurora-615/",
+          "note": "Netberg publishes no part number for this FRU on the product page or in the manual; the part id is a NetGeo placeholder."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://netbergtw.com/products/aurora-615/"
+        }
+      }
+    },
+    {
+      "part": "NETBERG-A615-FAN",
+      "display_name": "Netberg NETBERG-A615-FAN (fan module)",
+      "vendor": "Netberg",
+      "category": "fan",
+      "airflow": "front-to-back",
+      "compatible_hosts": [
+        "device:netberg-aurora-615"
+      ],
+      "field_provenance": {
+        "airflow": {
+          "status": "V",
+          "source": "https://netbergtw.com/products/aurora-615/",
+          "note": "Product page lists only Front-to-Back airflow."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://netbergtw.com/products/aurora-615/",
+          "note": "Netberg publishes no part number for this FRU on the product page or in the manual; the part id is a NetGeo placeholder."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://netbergtw.com/products/aurora-615/",
+          "note": "'4 N+1 redundant fans'."
+        }
+      }
+    }
+  ]
+}

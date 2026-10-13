@@ -65,6 +65,10 @@
         "ru": 1,
         "form_factor": "1U-fixed, 434.9x361.4x43.2mm"
       },
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PAN-PA3400-PSU-AC-450W", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PAN-PA3400-PSU-AC-450W", "accepts": ["psu"]}
+      ],
       "field_provenance": {
         "ru": {
           "status": "V",
@@ -90,6 +94,16 @@
           "status": "V",
           "source": "https://docs.paloaltonetworks.com/hardware/pa-3400-hardware-reference/pa-3400-series-specifications/electrical-specs-pa-3400-series",
           "note": "V: two load-sharing 450 W AC or DC supplies; either supply can carry the firewall for full redundancy."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-3400-hardware-reference/service-pa-3400-series-firewall/replace-power-supply-pa-3400-series/replace-power-supply-ac-pa-3400-series",
+          "note": "Two field-replaceable power supplies (PS1, PS2) on the back panel with a documented replacement procedure; the page does not say hot-swap. The fans are NOT field replaceable."
+        },
+        "psu_default": {
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-3400-hardware-reference/pa-3400-series-specifications/electrical-specs-pa-3400-series",
+          "note": "Two 450 W supplies are installed (AC or DC by SKU; AC assumed). The part id is a placeholder."
         }
       },
       "datasheet_note": "PA-3410 current PA-3400-series 1RU NGFW; successor refresh for the EoS PA-3220."
@@ -151,6 +165,13 @@
         "psu": "dual",
         "feed": "AC"
       },
+      "power_supply": {
+        "kind": "fixed-internal",
+        "count": 2,
+        "input": "ac",
+        "redundant": true,
+        "note": "Dual built-in AC supplies for 1+1 redundancy; Fortinet states they are non-hot-swappable. Not field-replaceable bays."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "1U-fixed, 432x254x44mm"
@@ -180,6 +201,11 @@
           "status": "V",
           "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-120g-series.pdf",
           "note": "V: default 1+1 redundant dual AC supplies; not hot-swappable."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-120g-series.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "FortiGate 120G current 1RU NGFW/SD-WAN appliance; successor refresh for the EoS FG-100F."
@@ -247,6 +273,17 @@
         "ru": 3,
         "form_factor": "3U-fixed, 439.4x756.9x132.1mm"
       },
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PAN-PA-5500-PWR-2700-AC", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PAN-PA-5500-PWR-2700-AC", "accepts": ["psu"]},
+        {"id": "psu3", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PAN-PA-5500-PWR-2700-AC", "accepts": ["psu"]},
+        {"id": "psu4", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PAN-PA-5500-PWR-2700-AC", "accepts": ["psu"]},
+        {"id": "fan1", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "PAN-PA-FAN-2RU-A", "accepts": ["fan"]},
+        {"id": "fan2", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "PAN-PA-FAN-2RU-A", "accepts": ["fan"]},
+        {"id": "fan3", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "PAN-PA-FAN-2RU-A", "accepts": ["fan"]},
+        {"id": "fan4", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "PAN-PA-FAN-2RU-A", "accepts": ["fan"]},
+        {"id": "fan5", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "PAN-PA-FAN-2RU-A", "accepts": ["fan"]}
+      ],
       "field_provenance": {
         "ru": {
           "status": "V",
@@ -272,6 +309,21 @@
           "status": "V",
           "source": "https://docs.paloaltonetworks.com/hardware/pa-5500-hardware-reference/pa-5500-series-firewall-specifications/pa-5500-series-firewall-electrical-specifications",
           "note": "V: up to four load-sharing 2700 W AC or DC supplies; 2+2 redundancy on high-line AC, or 3+1 on low-line AC."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-5500-hardware-reference/before-you-begin/parts-list-and-required-tools",
+          "note": "Up to four load-sharing AC or DC power supplies (power supplies and fan assemblies sit at the back; the page lists four PSUs and five fan assemblies as shipped). Hot-swap is not stated."
+        },
+        "psu_default": {
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-5500-hardware-reference/before-you-begin/parts-list-and-required-tools",
+          "note": "'4 power supplies, AC or DC depending on your selection' ship; the data assumes AC (PAN-PA-5500-PWR-2700-AC). With high-line AC two supplies carry the system and two are redundant (2+2); on low line AC it is 3+1."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-5500-hardware-reference/before-you-begin/parts-list-and-required-tools",
+          "note": "Five fan assemblies PAN-PA-FAN-2RU-A ship with the chassis."
         }
       },
       "datasheet_note": "PA-5550 current PA-5500-series 3RU high-throughput NGFW; successor refresh for the PA-5450."
@@ -332,6 +384,13 @@
         "psu": "redundant",
         "feed": "AC"
       },
+      "power_supply": {
+        "kind": "internal-unspecified",
+        "count": 2,
+        "input": "ac",
+        "redundant": true,
+        "note": "The 1800 has a redundant PSU (power redundancy LED, the 1600 is single); Check Point does not state that it is field-replaceable, so no bays are modelled."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "1U-fixed"
@@ -361,6 +420,11 @@
           "status": "V",
           "source": "https://www.checkpoint.com/resources/datasheet-4532/datasheet-quantum-spark-16001800",
           "note": "Redundant PSU on the 1800 (single on the 1600); Power Redundancy LED."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://www.checkpoint.com/resources/datasheet-4532/datasheet-quantum-spark-16001800",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "Quantum Spark 1800: FW 7.5Gbps, Threat Prevention 2Gbps, IPS 5.5Gbps (checkpoint.com datasheet-4532, V)."
@@ -420,6 +484,13 @@
         "psu": "single (redundant external opsional)",
         "feed": "AC"
       },
+      "power_supply": {
+        "kind": "fixed-internal",
+        "count": 1,
+        "input": "ac",
+        "redundant": false,
+        "note": "Internal auto-ranging AC supply 100-240 VAC; a redundant external PSU is optional."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "1U-fixed"
@@ -449,6 +520,11 @@
           "status": "V",
           "source": "https://www.sophos.com/en-us/products/next-gen-firewall/xgs-1u-distributed-edge-firewalls",
           "note": "Internal AC-DC auto-ranging 100-240 VAC; external redundant PSU optional."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://www.sophos.com/en-us/products/next-gen-firewall/xgs-1u-distributed-edge-firewalls",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "XGS 3300: FW 58Gbps, IPS 14Gbps, NGFW/threat 12.5Gbps (sophos.com, V)."
@@ -502,6 +578,13 @@
         "psu": "redundant (optional)",
         "feed": "AC"
       },
+      "power_supply": {
+        "kind": "internal-optional-redundant",
+        "count": 1,
+        "input": "ac",
+        "redundant": false,
+        "note": "An optional redundant power adapter slot is shown on the front-panel diagram; its part number and rating are not published."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "1U-fixed"
@@ -531,6 +614,11 @@
           "status": "V",
           "source": "https://assets.contentstack.io/v3/assets/blt281ecbfc2563bf9b/bltad109943c00ece45/689f9574de3cf478102b4750/FY26_Q3_Gen_8_NSa_Datasheet_Update_0729_-1_-_0815.pdf",
           "note": "Optional redundant power adapter slot shown on the front-panel diagram."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://assets.contentstack.io/v3/assets/blt281ecbfc2563bf9b/bltad109943c00ece45/689f9574de3cf478102b4750/FY26_Q3_Gen_8_NSa_Datasheet_Update_0729_-1_-_0815.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "NSa 2800 Gen 8: 8 Gbps firewall inspection and 6 Gbps threat prevention, from SonicWall's current primary datasheet."
@@ -590,6 +678,14 @@
         "psu": "internal with optional redundant 250W CRPS",
         "feed": "AC"
       },
+      "power_supply": {
+        "kind": "fixed-internal",
+        "count": 1,
+        "input": "ac",
+        "rated_w": 135,
+        "redundant": false,
+        "note": "Internal 135 W supply (12 V 11.25 A). The optional WG9037 redundant supply (250 W, 12 V DC output, 73.5x185x40 mm, 90-264 VAC) installs in a bay and is NOT hot-swappable."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "1U-fixed"
@@ -619,6 +715,11 @@
           "status": "V",
           "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html",
           "note": "Internal supply plus optional 250 W common redundant PSU; the redundant module is not hot swappable."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "Firebox M395 current platform; all stored physical, port and power-supply fields come from WatchGuard's current hardware guide."
@@ -698,6 +799,13 @@
         "psu": "single internal, AC 100-240 V 50-60 Hz",
         "feed": "AC"
       },
+      "power_supply": {
+        "kind": "fixed-internal",
+        "count": 1,
+        "input": "ac",
+        "redundant": false,
+        "note": "Single internal AC supply 100-240 V, 50-60 Hz, auto-sensing (the F20 variant has dual hot-swap supplies and is not in the pack)."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "1U rack mount, 440 x 440 x 44 mm",
@@ -741,6 +849,11 @@
           "status": "V",
           "source": "https://assets.barracuda.com/assets/docs/dms/OV_CloudGen-Firewall_US.pdf",
           "note": "Hardware facts p.33: standard model single internal AC supply, 100-240 V, 50-60 Hz, auto sense; the F20 variant has dual hot-swap supplies (p.34) and is not stored."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://assets.barracuda.com/assets/docs/dms/OV_CloudGen-Firewall_US.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "F400C standard model (firmware 10.5.x): firewall 17.1 Gbps, SD-WAN AES-128 4.7 Gbps, IPS 5.5 Gbps, NGFW 4.8 Gbps, threat protection 4.2 Gbps, 600,000 concurrent sessions (Product Overview v6.3 hardware facts, V)."
@@ -788,6 +901,13 @@
         "psu": "redundant (dual AC)",
         "feed": "AC"
       },
+      "power_supply": {
+        "kind": "internal-unspecified",
+        "count": 2,
+        "input": "ac",
+        "redundant": true,
+        "note": "A redundant dual AC PSU is available for the A2000/A2600 class and up (brand research); field-replaceability and the part number are not published."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "1U-fixed"
@@ -817,6 +937,11 @@
           "status": "V",
           "source": "https://www.hillstonenet.com/wp-content/uploads/Hillstone_A-Series_V5.5R10_EN.pdf",
           "note": "Redundant dual AC PSU available for the A2000/A2600 class and up (brand research b03 section 7)."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://www.hillstonenet.com/wp-content/uploads/Hillstone_A-Series_V5.5R10_EN.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "SG-6000-A2600-IN: FW 5Gbps, NGFW 2.5Gbps, IPsec VPN 3Gbps (hillstonenet.com V5.5R10 datasheet, V)."
@@ -864,6 +989,13 @@
         "psu": "redundant hot-swappable",
         "feed": "AC"
       },
+      "power_supply": {
+        "kind": "hot-swap-bays-unmodelled",
+        "count": 2,
+        "input": "ac",
+        "redundant": true,
+        "note": "'Redundant hot-swappable power supplies'; the bay count, part numbers and wattage are not published, so no bays or modules are modelled."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "1U-fixed-modular"
@@ -893,6 +1025,11 @@
           "status": "V",
           "source": "https://www.stormshield.com/products/sn-l-series-2200/",
           "note": "Redundant hot-swappable power supplies; wattage is not published, so power values remain null."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://www.stormshield.com/products/sn-l-series-2200/",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "SN2200: 115 Gbps firewall, 53.1 Gbps IPS and 23.7 Gbps IPsec. Mapping from SN2100 is inferred and recorded as such."
@@ -953,6 +1090,14 @@
         "psu": "single (external, locking barrel)",
         "feed": "DC (12V, external AC/DC brick)"
       },
+      "power_supply": {
+        "kind": "external-adapter",
+        "count": 1,
+        "input": "dc",
+        "rated_w": 60,
+        "redundant": false,
+        "note": "External 12 V 5 A (60 W) supply with a locking barrel connector."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "1U-fixed"
@@ -982,6 +1127,11 @@
           "status": "V",
           "source": "https://shop.netgate.com/products/8200-max-pfsense",
           "note": "External 12V 5A (60 W) PSU with locking barrel connector."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://shop.netgate.com/products/8200-max-pfsense",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "8200 MAX: CPU Intel Atom C3758R 8-core + QAT/AES-NI, RAM 16GB, storage NVMe SSD (shop.netgate.com + docs.netgate.com, V)."
@@ -1008,6 +1158,14 @@
         "max_w": 22,
         "psu": "external AC adapter (40 W), optional second adapter",
         "feed": "AC 100-240V to DC 12V"
+      },
+      "power_supply": {
+        "kind": "external-adapter",
+        "count": 1,
+        "input": "dc",
+        "rated_w": 40,
+        "redundant": false,
+        "note": "External 40 W AC adapter (100-240 V to 12 V DC); a second adapter is optional."
       },
       "physical": {
         "ru": 0,
@@ -1070,6 +1228,11 @@
           "status": "UNVERIFIED",
           "source": "https://help.forcepoint.com/docs/ngfw/hw/ngfw_hg_desktop_60_rev_0_d_en-us.pdf",
           "note": "Neutral authored colours; no logo, copied artwork, photo, texture or CAD."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://forcepoint.com/resources/datasheets/forcepoint-ngfw-60-series-appliance",
+          "note": "Status and source reused from this device's `power` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "N60L: NGFW 350 Mbps, firewall 2 Gbps, IPsec 1 Gbps and LTE bands B1-B66 (Forcepoint primary sources, V for stated fields)."
@@ -1094,13 +1257,25 @@
         {"pattern": "console0", "count": 1, "type": "console", "speed_mbps": null, "role": "console"}
       ],
       "power": {"typical_w": null, "max_w": 860, "psu": "dual AC", "feed": "AC"},
+      "power_supply": {
+        "kind": "internal-unspecified",
+        "count": 2,
+        "input": "ac",
+        "redundant": true,
+        "note": "Dual AC supplies per the brochure; hot-swap, part numbers and wattage are not published."
+      },
       "physical": {"ru": 2, "form_factor": "2U rackmount, 440 x 600 x 89 mm", "width_mm": 440, "depth_mm": 600},
       "field_provenance": {
         "dimensions": {"status": "V", "source": "https://www.sangfor.com/sites/default/files/2025-07/sangfor-athena-ngfw_product-brochure.pdf", "note": "2U, 600 x 440 x 89 mm (D x W x H), 24 kg."},
         "port_inventory": {"status": "V", "source": "https://www.sangfor.com/sites/default/files/2025-07/sangfor-athena-ngfw_product-brochure.pdf", "note": "8 x GbE copper, 8 x 1G SFP, 8 x 10G SFP+, four populated of six expansion slots, one management interface and one RJ45 serial console."},
         "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.sangfor.com/sites/default/files/2025-07/sangfor-athena-ngfw_product-brochure.pdf", "note": "Typical draw is not published; pack leaves it null."},
         "power_max_w": {"status": "V", "source": "https://www.sangfor.com/sites/default/files/2025-07/sangfor-athena-ngfw_product-brochure.pdf", "note": "860 W maximum power consumption."},
-        "psu": {"status": "V", "source": "https://www.sangfor.com/sites/default/files/2025-07/sangfor-athena-ngfw_product-brochure.pdf", "note": "Dual AC supplies."}
+        "psu": {"status": "V", "source": "https://www.sangfor.com/sites/default/files/2025-07/sangfor-athena-ngfw_product-brochure.pdf", "note": "Dual AC supplies."},
+        "power_supply": {
+          "status": "V",
+          "source": "https://www.sangfor.com/sites/default/files/2025-07/sangfor-athena-ngfw_product-brochure.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        }
       },
       "datasheet_note": "Current Athena NGFW flagship in the published hardware table: 150 Gbps firewall and 50 Gbps NGFW throughput."
     },
@@ -1123,6 +1298,14 @@
         {"pattern": "sfpplus-{n}", "count": 4, "type": "sfp+", "speed_mbps": 10000, "role": "data"}
       ],
       "power": {"typical_w": null, "max_w": null, "psu": "internal 135 W supply; optional 250 W redundant CRPS", "feed": "AC"},
+      "power_supply": {
+        "kind": "fixed-internal",
+        "count": 1,
+        "input": "ac",
+        "rated_w": 135,
+        "redundant": false,
+        "note": "Internal 135 W supply (12 V 11.25 A). The optional WG9037 redundant supply (250 W, 12 V DC output, 73.5x185x40 mm, 90-264 VAC) installs in a bay and is NOT hot-swappable."
+      },
       "physical": {"ru": 1, "form_factor": "1U-rackmount", "width_mm": 310, "depth_mm": 440, "height_mm": 44, "weight_g": 4900, "console_ports": 1, "usb_ports": 2},
       "field_provenance": {
         "dimensions": {"status": "V", "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html", "note": "310 x 440 x 44 mm (W x D x H), 4.9 kg, rackmount 1U."},
@@ -1131,7 +1314,12 @@
         "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html", "note": "Typical draw is not published; pack leaves it null."},
         "power_max_w": {"status": "UNVERIFIED", "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html", "note": "PSU output ratings are not maximum device draw; pack leaves it null."},
         "leds": {"status": "V", "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html", "note": "Power, Arm/Disarm, Storage and per-port activity/link/speed indicators."},
-        "panel_offsets": {"status": "UNVERIFIED", "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html", "note": "Published group order is followed; exact pitch, offsets, colours and rack ears are proportional cues."}
+        "panel_offsets": {"status": "UNVERIFIED", "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html", "note": "Published group order is followed; exact pitch, offsets, colours and rack ears are proportional cues."},
+        "power_supply": {
+          "status": "UNVERIFIED",
+          "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html",
+          "note": "No dedicated vendor statement on the supply was found; the pack's power.psu text is the only record (source is the device's vendor page)."
+        }
       },
       "datasheet_note": "Firebox M695 current platform; the denser M695 port inventory is kept distinct from the M395 layout."
     },
@@ -1152,6 +1340,12 @@
         {"pattern": "mgsfp-{n}", "count": 2, "type": "sfp", "speed_mbps": 2500, "role": "uplink", "note": "1/2.5G multi-gig SFP; CLI naming is UNVERIFIED."}
       ],
       "power": {"typical_w": null, "max_w": 16.8, "psu": "12/24/48 VDC terminal input", "feed": "DC"},
+      "power_supply": {
+        "kind": "dc-input",
+        "count": 1,
+        "input": "dc",
+        "note": "12/24/48 VDC terminal-block input; no mains supply in the unit."
+      },
       "physical": {"ru": 0, "form_factor": "DIN-rail with optional wall kit", "width_mm": 58, "depth_mm": 105, "height_mm": 135, "weight_g": 1030},
       "field_provenance": {
         "dimensions": {"status": "V", "source": "https://www.moxa.com/en/products/industrial-network-infrastructure/network-security-appliance/edr-g9010-series/edr-g9010-vpn-2mgsfp", "note": "58 x 105 x 135 mm remapped to W x D x H for upright DIN orientation; 1.03 kg."},
@@ -1161,7 +1355,12 @@
         "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.moxa.com/en/products/industrial-network-infrastructure/network-security-appliance/edr-g9010-series/edr-g9010-vpn-2mgsfp", "note": "Typical draw is not published; pack leaves it null."},
         "rear_power_layout": {"status": "UNVERIFIED", "source": "https://www.moxa.com/getmedia/dd5f9f88-00e4-4264-877a-a982410f8ea3/moxa-edr-g9010-series-datasheet-v2.1.pdf", "note": "Terminal/ground presence is published, but precise placement is not stored; the GLB draws only a generic DIN clip."},
         "leds": {"status": "UNVERIFIED", "source": "https://www.moxa.com/getmedia/dd5f9f88-00e4-4264-877a-a982410f8ea3/moxa-edr-g9010-series-datasheet-v2.1.pdf", "note": "A complete LED legend was not verified; the curated faceplate uses one generic power indicator."},
-        "panel_offsets": {"status": "UNVERIFIED", "source": "https://www.moxa.com/getmedia/dd5f9f88-00e4-4264-877a-a982410f8ea3/moxa-edr-g9010-series-datasheet-v2.1.pdf", "note": "Port pitch, offsets, DIN clip shape and neutral colours are proportional cues."}
+        "panel_offsets": {"status": "UNVERIFIED", "source": "https://www.moxa.com/getmedia/dd5f9f88-00e4-4264-877a-a982410f8ea3/moxa-edr-g9010-series-datasheet-v2.1.pdf", "note": "Port pitch, offsets, DIN clip shape and neutral colours are proportional cues."},
+        "power_supply": {
+          "status": "UNVERIFIED",
+          "source": "https://www.moxa.com/en/products/industrial-network-infrastructure/network-security-appliance/edr-g9010-series/edr-g9010-vpn-2mgsfp",
+          "note": "No dedicated vendor statement on the supply was found; the pack's power.psu text is the only record (source is the device's vendor page)."
+        }
       },
       "datasheet_note": "Current compact industrial secure router/firewall; maximum wattage is explicitly recorded as a derivation from vendor input-current figures."
     }

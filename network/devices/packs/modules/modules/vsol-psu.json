@@ -1,0 +1,50 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "PDX701",
+      "display_name": "VSOL PDX701 (-48 VDC power supply card, rating unpublished)",
+      "vendor": "VSOL",
+      "category": "psu",
+      "input": "dc",
+      "power": {
+        "rated_w": null
+      },
+      "compatible_hosts": [
+        "device:vsol-v5600x7"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
+          "note": "The datasheet lists PDX701 as the power supply card without a wattage."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
+          "note": "DC -48 V (datasheet 'Power Supply DC -48V')."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf"
+        }
+      }
+    },
+    {
+      "part": "FX701",
+      "display_name": "VSOL FX701 (fan tray)",
+      "vendor": "VSOL",
+      "category": "fan",
+      "compatible_hosts": [
+        "device:vsol-v5600x7"
+      ],
+      "field_provenance": {
+        "compatibility": {
+          "status": "V",
+          "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
+          "note": "Listed as the fan tray in the board table; airflow not stated."
+        }
+      }
+    }
+  ]
+}

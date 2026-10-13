@@ -1,0 +1,149 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "PWR-HV-P48-A",
+      "display_name": "Moxa PWR-HV-P48-A (AC-HVDC power supply, rating unpublished)",
+      "vendor": "Moxa",
+      "category": "psu",
+      "input": "ac-hvdc",
+      "power": {
+        "rated_w": null
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:moxa-mds-g4028-l3-4xgs"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet.pdf",
+          "note": "Moxa publishes input ranges and per-system maximum draw, not a module wattage; power modules are sold separately."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet.pdf",
+          "note": "88-300 VDC, 90-264 VAC, 47-63 Hz; PoE 46-57 VDC."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet.pdf",
+          "note": "'Hot-swappable module design that enables you to change or add modules without shutting down the switch'."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet.pdf",
+          "note": "Required for LM-7000H PoE modules together with PWR-LV-P48-A."
+        }
+      }
+    },
+    {
+      "part": "PWR-LV-P48-A",
+      "display_name": "Moxa PWR-LV-P48-A (DC power supply, rating unpublished)",
+      "vendor": "Moxa",
+      "category": "psu",
+      "input": "dc",
+      "power": {
+        "rated_w": null
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:moxa-mds-g4028-l3-4xgs"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet.pdf",
+          "note": "Moxa publishes input ranges and per-system maximum draw, not a module wattage; power modules are sold separately."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet.pdf",
+          "note": "18-72 VDC; PoE 46-57 VDC."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet.pdf",
+          "note": "Hot-swappable module design."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet.pdf",
+          "note": "Required for LM-7000H PoE modules together with PWR-HV-P48-A."
+        }
+      }
+    },
+    {
+      "part": "PWR-HV-NP",
+      "display_name": "Moxa PWR-HV-NP (AC-HVDC power supply, rating unpublished)",
+      "vendor": "Moxa",
+      "category": "psu",
+      "input": "ac-hvdc",
+      "power": {
+        "rated_w": null
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:moxa-mds-g4028-l3-4xgs"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet.pdf",
+          "note": "Moxa publishes input ranges and per-system maximum draw, not a module wattage; power modules are sold separately."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet.pdf",
+          "note": "88-300 VDC, 90-264 VAC, 47-63 Hz."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet.pdf",
+          "note": "Hot-swappable module design."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet.pdf",
+          "note": "Non-PoE power module; any power module works with non-PoE LM-7000H modules."
+        }
+      }
+    },
+    {
+      "part": "PWR-LV-NP",
+      "display_name": "Moxa PWR-LV-NP (DC power supply, rating unpublished)",
+      "vendor": "Moxa",
+      "category": "psu",
+      "input": "dc",
+      "power": {
+        "rated_w": null
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:moxa-mds-g4028-l3-4xgs"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet.pdf",
+          "note": "Moxa publishes input ranges and per-system maximum draw, not a module wattage; power modules are sold separately."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet.pdf",
+          "note": "18-72 VDC."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet.pdf",
+          "note": "Hot-swappable module design."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet.pdf",
+          "note": "Non-PoE power module; any power module works with non-PoE LM-7000H modules."
+        }
+      }
+    }
+  ]
+}

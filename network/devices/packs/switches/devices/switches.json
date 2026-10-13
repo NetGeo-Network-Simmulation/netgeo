@@ -121,8 +121,8 @@
       "network_module": "C9300-NM-8X",
       "slots": [
         {"id": "nm", "slot_type": "network-module", "position": "front", "form_factor": "C9300-NM", "name_prefix": "1/1", "must_be_filled": true, "blank_part": "C9300-NM-BLANK", "default_module": "C9300-NM-8X", "accepts": ["netmodule", "blank"]},
-        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PWR-C1-715WAC-P", "accepts": ["psu"]},
-        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]},
+        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "form_factor": "C9300-PSU", "default_module": "PWR-C1-715WAC-P", "blank_part": "PWR-C1-BLANK", "accepts": ["psu", "blank"]},
+        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "form_factor": "C9300-PSU", "blank_part": "PWR-C1-BLANK", "accepts": ["psu", "blank"]},
         {"id": "fan1", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-T2", "accepts": ["fan"]},
         {"id": "fan2", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-T2", "accepts": ["fan"]},
         {"id": "fan3", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-T2", "accepts": ["fan"]}
@@ -157,6 +157,21 @@
           "status": "V",
           "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html",
           "note": "Datasheet: 1.73 x 17.5 x 17.7 in (4.4 x 44.5 x 44.9 cm) with the default 715 W PSU, axes labelled H x W x D; width is body width, not ear-to-ear."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html",
+          "note": "Two internal power supply module slots; one PSU plus a blank is allowed, never an empty bay. Position (rear) is kept from the earlier slot data."
+        },
+        "psu_default": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html",
+          "note": "All switches ship with a blank power supply module in the second slot; the 48P default PSU is PWR-C1-715WAC-P. The blank part number itself is UNVERIFIED (see the module record)."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html",
+          "note": "Three internal hot-swappable 12 V fan modules (FAN-T2=); the switch can run on two fans for a short time. Airflow is front-to-rear and side-to-rear for the whole switch; the module itself carries no separate direction."
         }
       },
       "datasheet_note": "Catalyst 9300 stackable access; default C9300-48P assembly has one 715W PWR-C1-715WAC-P in bay 1, bay 2 blank, 437W available PoE, and modular 8x10G uplinks. Accessory entries are metadata-only; dimensional accessory meshes and StackPower behavior are deferred pending primary-source verification."
@@ -213,6 +228,13 @@
         "feed": "AC",
         "poe_budget_w": 370
       },
+      "power_supply": {
+        "kind": "fixed-internal",
+        "count": 1,
+        "input": "ac",
+        "redundant": false,
+        "note": "Single internal AC supply, 100-127 / 200-240 VAC (reseller copy of the datasheet, V(2nd))."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "1U-fixed"
@@ -247,6 +269,11 @@
           "status": "V(2nd)",
           "source": "https://securewirelessworks.com/datasheets/switches/DS_2930FSwitchSeries.pdf",
           "note": "370 W PoE+."
+        },
+        "power_supply": {
+          "status": "V(2nd)",
+          "source": "https://securewirelessworks.com/datasheets/switches/DS_2930FSwitchSeries.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "Alternatif budget access campus dengan PoE+."
@@ -299,6 +326,10 @@
         "ru": 1,
         "form_factor": "1U-fixed"
       },
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "C9K-PWR-1600WAC-R", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]}
+      ],
       "field_provenance": {
         "ru": {
           "status": "V",
@@ -324,6 +355,16 @@
           "status": "V",
           "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
           "note": "2 PSU slots, C9K-PWR-1600WAC-R / C9K-PWR-1600WDC-R (AC or DC), 5 fans."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
+          "note": "Dual 1+1 redundant power supplies (AC or DC); with a single PSU it must sit in bay 1. Rear placement is not stated on the cited pages (kept for the 3D anchors, UNVERIFIED)."
+        },
+        "psu_default": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
+          "note": "The switch ships with one PSU in bay 1 (data sheet). Bay 2 must hold a blank cover (the HIG lists PWR-C4-BLANK, C9K-PWR-C4-BLANK, C9K-PWR-C5-BLANK, PWR-C6-BLANK) but none is tied to the 1600 W family on the pages read, so no blank_part is set."
         }
       },
       "datasheet_note": "32x100G distribution/aggregation L3; EVPN-VXLAN capable."
@@ -382,6 +423,12 @@
         "ru": 1,
         "form_factor": "1U-fixed"
       },
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PWR-511-AC-RED", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PWR-511-AC-RED", "accepts": ["psu"]},
+        {"id": "fan1", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-7011M-F", "accepts": ["fan"]},
+        {"id": "fan2", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-7011M-F", "accepts": ["fan"]}
+      ],
       "field_provenance": {
         "ru": {
           "status": "V",
@@ -407,6 +454,21 @@
           "status": "V",
           "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
           "note": "2 hot-swap PSUs (1+1), AC or DC; the two primary documents disagree on wattage but not on redundancy."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
+          "note": "Two hot-swappable PSUs (1+1) and two hot-swappable fans (1+1) on the 48YC8/48YC8C/24YC4C column; the datasheet rear-view photos show the PSUs and fans on the rear panel (airflow variants are listed per rear view)."
+        },
+        "psu_default": {
+          "status": "V",
+          "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
+          "note": "Ships with two PSUs and two fans; the airflow variant (RED/F or BLUE/R) is an order choice, the data assumes front-to-rear AC."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
+          "note": "7050SX3-48YC8C: two hot-swappable fans, 1+1 redundant (FAN-7011M-F/R). The datasheet's generic 'four N+1 fans' bullet applies to the 2RU/CX3 columns."
         }
       },
       "datasheet_note": "48x25G server-facing + 8x100G uplink; ToR DC spine-leaf, cEOS emulasi."
@@ -465,6 +527,14 @@
         "ru": 1,
         "form_factor": "1U-fixed"
       },
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PWR-500AC-F", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PWR-500AC-F", "accepts": ["psu"]},
+        {"id": "fan1", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-7000H-F", "accepts": ["fan"]},
+        {"id": "fan2", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-7000H-F", "accepts": ["fan"]},
+        {"id": "fan3", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-7000H-F", "accepts": ["fan"]},
+        {"id": "fan4", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-7000H-F", "accepts": ["fan"]}
+      ],
       "field_provenance": {
         "ru": {
           "status": "V",
@@ -490,6 +560,21 @@
           "status": "V",
           "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
           "note": "2 x 500 W hot-swap PSUs, 1+1, AC or DC; 4 fans N+1."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
+          "note": "Two hot-swappable PSUs (1+1) and four N+1 hot-swappable fans; the datasheet rear-view photos show the PSUs and fans on the rear panel (airflow variants are listed per rear view)."
+        },
+        "psu_default": {
+          "status": "V",
+          "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
+          "note": "Ships with two PSUs and four fans; the airflow variant (F or R) is an order choice, the data assumes F (front-to-rear) AC."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
+          "note": "7050CX3-32S/32C: four hot-swappable fans, N+1 (FAN-7000H-F/R)."
         }
       },
       "datasheet_note": "32x100G non-blocking spine; 6.4Tbps fabric; cocok 3-stage Clos."
@@ -551,6 +636,14 @@
         "ru": 2,
         "form_factor": "2U-fixed"
       },
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "930-9SPSU-00RA-00B", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "default_module": "930-9SPSU-00RA-00B", "accepts": ["psu"]},
+        {"id": "fan1", "slot_type": "fan", "group": "cooling", "default_module": "930-9SFAN-00RM-00A", "accepts": ["fan"]},
+        {"id": "fan2", "slot_type": "fan", "group": "cooling", "default_module": "930-9SFAN-00RM-00A", "accepts": ["fan"]},
+        {"id": "fan3", "slot_type": "fan", "group": "cooling", "default_module": "930-9SFAN-00RM-00A", "accepts": ["fan"]},
+        {"id": "fan4", "slot_type": "fan", "group": "cooling", "default_module": "930-9SFAN-00RM-00A", "accepts": ["fan"]}
+      ],
       "field_provenance": {
         "ru": {
           "status": "V",
@@ -576,6 +669,21 @@
           "status": "V",
           "source": "https://networking-docs.nvidia.com/sn5000hw/specifications",
           "note": "corrected 2026-10-10 from redundant, feed AC/DC to single or dual, feed AC; source (V): AC high line 200-264 VAC, 1x or 2x supplies; the 210-300 VDC input exists only on China models: https://networking-docs.nvidia.com/sn5000hw/specifications."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://networking-docs.nvidia.com/sn5000hw/ordering-information",
+          "note": "'2 power supplies (AC)' in the SN5600 ordering row; the FRU page implies two bays ('either unit'). Position on the chassis is not stated, so none is set."
+        },
+        "psu_default": {
+          "status": "V",
+          "source": "https://networking-docs.nvidia.com/sn5000hw/ordering-information",
+          "note": "The standard SN5600 SKU ships with two AC power supplies and C2P airflow."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://networking-docs.nvidia.com/sn5000hw/fru-replacements",
+          "note": "3+1 fan module redundancy = four fan modules for the SN5600; position not stated."
         }
       },
       "datasheet_note": "64 x OSFP 800G + 1 x SFP28 (51.2Tbps) spine kelas AI/HPC; SONiC/Cumulus."
@@ -635,6 +743,10 @@
         "ru": 1,
         "form_factor": "1U-fixed"
       },
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "UP1302C-12", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "default_module": "UP1302C-12", "accepts": ["psu"]}
+      ],
       "field_provenance": {
         "ru": {
           "status": "V",
@@ -660,6 +772,16 @@
           "status": "V",
           "source": "https://cdn.mikrotik.com/web-assets/product_files/CRS326-24Splus2QplusRM_250749.pdf",
           "note": "2 hot-swap AC inputs/PSU slots, redundant supply: yes."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/CRS326-24Splus2QplusRM_250749.pdf",
+          "note": "'Dual power supply for redundancy', 'Redundant supply: Yes'; the UP1302C-12 page lists the CRS326-24S+2Q+RM. Internal open-frame, not hot-swap; position not stated."
+        },
+        "psu_default": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/product/up1302c_12",
+          "note": "Two UP1302C-12 supplies are inferred from the spare-part compatibility list; MikroTik does not print the installed model."
         }
       },
       "datasheet_note": "Aggregation budget ISP; L3 hardware offload terbatas vs carrier."
@@ -719,6 +841,15 @@
         "ru": 1,
         "form_factor": "1U-fixed"
       },
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "JPSU-650W-AC-AO", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "JPSU-650W-AC-AO", "accepts": ["psu"]},
+        {"id": "fan1", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "QFX5110-FANAFO", "accepts": ["fan"]},
+        {"id": "fan2", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "QFX5110-FANAFO", "accepts": ["fan"]},
+        {"id": "fan3", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "QFX5110-FANAFO", "accepts": ["fan"]},
+        {"id": "fan4", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "QFX5110-FANAFO", "accepts": ["fan"]},
+        {"id": "fan5", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "QFX5110-FANAFO", "accepts": ["fan"]}
+      ],
       "field_provenance": {
         "ru": {
           "status": "V",
@@ -744,6 +875,21 @@
           "status": "V",
           "source": "https://www.juniper.net/documentation/us/en/hardware/qfx5120/qfx5120.pdf",
           "note": "2 x 650 W, 1+1 redundancy, AC or DC."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/qfx5120/qfx5120.pdf",
+          "note": "Two hot-insertable PSU bays in the rear panel; AC and DC, and airflow directions, must not be mixed in one chassis."
+        },
+        "psu_default": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/qfx5120/qfx5120.pdf",
+          "note": "QFX5120-48Y-AFO2 ships with two 650 W AC supplies (front-to-back) and five fan modules. Other SKUs swap to DC and/or back-to-front."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/qfx5120/qfx5120.pdf",
+          "note": "Five hot-swappable fan modules numbered 0-4 in the rear panel (QFX5110-FANAFO / -FANAFI)."
         }
       },
       "datasheet_note": "48x SFP28 (1/10/25GbE) downlink + 8x QSFP28 (40/100GbE) uplink; dual redundant 1+1 hot-swap 650W PSU; 4+1 fan. Power dari datasheet resmi Juniper (typical 185W/max 283W, AC, 25C/40C ambient)."
@@ -798,6 +944,14 @@
         "psu": "single",
         "feed": "AC/DC"
       },
+      "power_supply": {
+        "kind": "fixed-internal",
+        "count": 1,
+        "input": "ac",
+        "rated_w": 60,
+        "redundant": false,
+        "note": "Single internal AC/DC 60 W supply plus a USP-RPS DC redundant input."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "1U-fixed"
@@ -822,6 +976,11 @@
           "status": "V",
           "source": "https://dl.ui.com/ds/usw-pro-ds.pdf",
           "note": "Single internal AC/DC 60 W supply plus USP-RPS DC input."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://dl.ui.com/ds/usw-pro-ds.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "48x RJ45 GbE + 4x SFP+ 10G; PSU internal 60W tetap (non-PoE, non-modular), switching capacity 176Gbps/88Gbps non-blocking. Vendor (techspecs.ui.com) hanya mempublikasikan 'Max. Power Consumption 60W' — tidak ada angka typical terpisah, jadi typical_w sengaja tidak diisi (bukan ditebak)."
@@ -895,6 +1054,13 @@
         "feed": "AC 100-240V",
         "poe_budget_w": 370
       },
+      "power_supply": {
+        "kind": "fixed-internal",
+        "count": 1,
+        "input": "ac",
+        "redundant": false,
+        "note": "Internal AC supply with an RPS outlet on the rear panel for the optional external DPS-700 redundant supply."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "1U-fixed"
@@ -929,6 +1095,11 @@
           "status": "V",
           "source": "https://media.dlink.eu/support/products/dgs/dgs-3630/documentation/dgs-3630_man_reva2_2-25_eu_multi_20220610.pdf",
           "note": "AC connector plus RPS outlet on the rear panel; optional external RPS (DPS-700)."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://media.dlink.eu/support/products/dgs/dgs-3630/documentation/dgs-3630_man_reva2_2-25_eu_multi_20220610.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "L3 stackable access (hingga 9 unit/432 port via DAC), switching capacity 176Gbps, forwarding 130.95Mpps, VLAN 802.1Q+GVRP, STP/RSTP/MSTP, OSPF/BGP/IS-IS, MPLS L2VPN/L3VPN, OpenFlow 1.3 (dlink.com resmi, V). PoE 370W budget IEEE 802.3af/at (bukan bt). 4 port 'combo{n}' adalah port fisik combo RJ45/SFP (satu port, dua media, salah satu aktif) — direpresentasikan sisi RJ45. MGMT/console/console-USB/USB ada di REAR panel (V, manual resmi), bukan front."
@@ -1005,6 +1176,10 @@
         "ru": 1,
         "form_factor": "1U-fixed"
       },
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "APS550W", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]}
+      ],
       "field_provenance": {
         "ru": {
           "status": "V",
@@ -1035,6 +1210,16 @@
           "status": "V",
           "source": "https://www.downloads.netgear.com/files/GDC/M4300/M4300_HIG_EN.pdf",
           "note": "Back panel: PSU1 with AC connector and a bay for PSU2, RPS interface."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://www.downloads.netgear.com/files/GDC/M4300/M4300_HIG_EN.pdf",
+          "note": "Back panel: PSU1 with AC connector and a modular bay for an optional PSU2 (APS550W or APS1000W), plus an RPS interface. Rear placement from the back-panel description."
+        },
+        "psu_default": {
+          "status": "UNVERIFIED",
+          "source": "https://www.downloads.netgear.com/files/GDC/M4300/M4300_HIG_EN.pdf",
+          "note": "GSM4352PA ships with one APS550W in PSU1; the second bay is empty and the HIG names no blank cover, so no blank_part is set."
         }
       },
       "datasheet_note": "Switching fabric 176Gbps, PoE budget 480W (1 PSU) hingga 1440W (dual PSU EPS mode 220V), NSF hitless failover, VLAN, PVST+/RSTP interop (netgear.com resmi, V). typical_w tidak diisi — datasheet hanya publikasikan angka 'max, worst case'. OOB mgmt port ada di FRONT; RS232 console ada di REAR."
@@ -1098,6 +1283,13 @@
         "psu": "dual PSU slot (PWR/PWR2), AC or DC model variant",
         "feed": "AC 100-240V (varian DC tersedia terpisah)"
       },
+      "power_supply": {
+        "kind": "internal-unspecified",
+        "count": 2,
+        "input": "ac",
+        "redundant": true,
+        "note": "Two power supply modules, one redundant (user guide, AC or DC model variants); the guide prints no part number or wattage, so no bays are modelled."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "1U-fixed"
@@ -1127,6 +1319,11 @@
           "status": "V",
           "source": "https://download.zyxel.com/XGS4600-52F/user_guide/XGS4600-52F_V4.60_Ed1.pdf",
           "note": "Two PSU slots (PWR/PWR2) per the LED table; vendor gives no PSU watt rating."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://download.zyxel.com/XGS4600-52F/user_guide/XGS4600-52F_V4.60_Ed1.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "Switching capacity 176Gbps, forwarding 130.9Mpps, MAC table 32K, L3 forwarding 8K IPv4/4K IPv6, routing table 12K, tanpa PoE (zyxel.com resmi via Wayback snapshot, V). 48 port SFP murni fiber (BUKAN RJ45 combo seperti varian -32/-32F sekeluarga). MGMT ada di FRONT, console ada di REAR — kebalikan pola varian -32/-32F."
@@ -1196,6 +1393,10 @@
         "ru": 1,
         "form_factor": "1U-fixed"
       },
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "OS6560-BP-PX", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"]}
+      ],
       "field_provenance": {
         "ru": {
           "status": "V",
@@ -1225,6 +1426,16 @@
           "status": "V",
           "source": "https://www.al-enterprise.com/-/media/assets/internet/documents/omniswitch-6560-6560e-datasheet-en.pdf",
           "note": "Primary slide-in PSU plus an optional backup slot. Rear/front position is not stated in the datasheet."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://www.al-enterprise.com/-/media/assets/internet/documents/omniswitch-6560-6560e-datasheet-en.pdf",
+          "note": "PoE models have a modular internal primary and a modular internal backup power supply (1+1, hot-swappable); front or rear position is not stated in the datasheet."
+        },
+        "psu_default": {
+          "status": "UNVERIFIED",
+          "source": "https://www.al-enterprise.com/-/media/assets/internet/documents/omniswitch-6560-6560e-datasheet-en.pdf",
+          "note": "The P48X4 ships with its primary 920 W supply (OS6560-BP-PX); the datasheet does not say whether the backup bay carries a blank cover and prints no blank part number."
         }
       },
       "datasheet_note": "Switching capacity 216Gbps, throughput 160.7Mpps, MACsec di semua port, stacking 320Gbps (Virtual Chassis hingga 8 unit), IEEE 802.1D STP (al-enterprise.com PDF resmi, V). PoE budget hingga 1645W dengan 2 PSU (920W x2, EPS load-sharing) — poe_budget_w di sini 815W untuk 1 PSU. LED jenis V, warna TIDAK dicantumkan datasheet (marketing-tier) — derived."
@@ -1290,6 +1501,14 @@
         "feed": "AC (C14 inlet)",
         "poe_budget_w": 370
       },
+      "power_supply": {
+        "kind": "fixed-internal",
+        "count": 1,
+        "input": "ac",
+        "rated_w": 525,
+        "redundant": false,
+        "note": "Single integrated PSU rated 525 W AC (C14 inlet)."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "1U-fixed"
@@ -1324,6 +1543,11 @@
           "status": "V",
           "source": "https://www.ruckusnetworks.com/globalassets/digizuite/993200-RUCKUS-ICX-8200-Switch-Data-Sheet.pdf",
           "note": "Single integrated PSU rated 525 W AC."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/993200-RUCKUS-ICX-8200-Switch-Data-Sheet.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "Current ICX 8200-48P: 296 Gbps switching, 370 W PoE budget and up to 12-switch stacking. Mapping from ICX 7150-48P is explicitly recorded as inferred, not vendor-stated."
@@ -1392,6 +1616,14 @@
         "ru": 1,
         "form_factor": "1U-rackmount"
       },
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "NETBERG-A615-PSU-AC-600W", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "default_module": "NETBERG-A615-PSU-AC-600W", "accepts": ["psu"]},
+        {"id": "fan1", "slot_type": "fan", "group": "cooling", "default_module": "NETBERG-A615-FAN", "accepts": ["fan"]},
+        {"id": "fan2", "slot_type": "fan", "group": "cooling", "default_module": "NETBERG-A615-FAN", "accepts": ["fan"]},
+        {"id": "fan3", "slot_type": "fan", "group": "cooling", "default_module": "NETBERG-A615-FAN", "accepts": ["fan"]},
+        {"id": "fan4", "slot_type": "fan", "group": "cooling", "default_module": "NETBERG-A615-FAN", "accepts": ["fan"]}
+      ],
       "field_provenance": {
         "ru": {
           "status": "V",
@@ -1417,6 +1649,21 @@
           "status": "V",
           "source": "https://netbergtw.com/products/aurora-615/",
           "note": "600 W 1+1 redundant 80+ Platinum AC supplies."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/aurora_615_manual_en.pdf",
+          "note": "Two PSU shelves; 'One PSU is enough for a fully loaded chassis'. Position is not stated in the text read."
+        },
+        "psu_default": {
+          "status": "V",
+          "source": "https://netbergtw.com/products/aurora-615/",
+          "note": "The 600 W AC unit is the base power specification; the product page does not say what ships in the box."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://netbergtw.com/products/aurora-615/",
+          "note": "'4 N+1 redundant fans' with a fan status LED."
         }
       },
       "datasheet_note": "Aurora 615 uses Marvell Teralynx 5 (2.4 Tbps), 16 GB DDR4 and 128 GB M.2 SSD; SONiC-ready with ONIE. Mapping from Aurora 610 is inferred from equal 48x25G + 8x100G port class, not vendor-stated."
@@ -1486,6 +1733,16 @@
         "ru": 1,
         "form_factor": "1U-rackmount"
       },
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "YM-2651Y-B01R", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "YM-2651Y-B01R", "accepts": ["psu"]},
+        {"id": "fan1", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-1U-1x1C-F", "accepts": ["fan"]},
+        {"id": "fan2", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-1U-1x1C-F", "accepts": ["fan"]},
+        {"id": "fan3", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-1U-1x1C-F", "accepts": ["fan"]},
+        {"id": "fan4", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-1U-1x1C-F", "accepts": ["fan"]},
+        {"id": "fan5", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-1U-1x1C-F", "accepts": ["fan"]},
+        {"id": "fan6", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-1U-1x1C-F", "accepts": ["fan"]}
+      ],
       "field_provenance": {
         "ru": {
           "status": "V",
@@ -1511,6 +1768,21 @@
           "status": "V",
           "source": "https://www.edge-core.com/_upload/images/DCS204_AS7726-32X_DS_R07_20230717.pdf",
           "note": "Two redundant, load-sharing, hot-swappable AC or -48 VDC PSUs; per-unit capacity not stated."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://www.edge-core.com/wp-content/uploads/2023/08/DCS204-AS7726-32X-DS-R07.pdf",
+          "note": "Two redundant, load-sharing, hot-swappable PSUs (PSU 1, PSU 2); 'PSUs and fans accessible from rear'. DC SKUs (7726-32X-O-48V-F/B) ship dual DC PSUs whose part numbers are not listed, so only the AC FRUs are catalogued."
+        },
+        "psu_default": {
+          "status": "V",
+          "source": "https://www.edge-core.com/wp-content/uploads/2023/08/DCS204-AS7726-32X-DS-R07.pdf",
+          "note": "7726-32X-O-AC-F-* SKUs ship dual AC PSUs with front-to-back airflow (B01R)."
+        },
+        "fan_slots": {
+          "status": "UNVERIFIED",
+          "source": "https://www.edge-core.com/wp-content/uploads/2023/08/DCS204-AS7726-32X-DS-R07.pdf",
+          "note": "'5+1 redundant' hot-swappable fans is read as six modules; the datasheet does not state the module count."
         }
       },
       "datasheet_note": "Broadcom BCM56870 Trident 3, 3.2Tbps full duplex, forwarding 1.52Bpps, CPU Intel Xeon D-1518, 16GB DDR4, 64GB SSD, ONIE preloaded, kompatibel SONiC/NOS open source & komersial (edge-core.com PDF resmi, V). Sebelumnya sempat dipilih untuk pack routers, DIKELUARKAN dari sana atas koreksi leader (ini switch DC ToR 32x100G, bukan router) — tidak duplikat lintas-kategori. 'mgmt-sfp+{n}' adalah 2x port SFP+ 10G KHUSUS manajemen (bukan uplink data), fisik SFP+ tapi fungsi mgmt per datasheet resmi."
@@ -1573,6 +1845,13 @@
         "max_w": 43.3,
         "psu": "built-in AC module (fixed, not pluggable)",
         "feed": "AC 100-240V"
+      },
+      "power_supply": {
+        "kind": "fixed-internal",
+        "count": 1,
+        "input": "ac",
+        "redundant": false,
+        "note": "Built-in AC module; pluggable power modules are not supported."
       },
       "physical": {
         "ru": 1,
@@ -1684,6 +1963,11 @@
           "status": "UNVERIFIED",
           "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/268e53f4/s5735-l48t4s-a-v2-98012033",
           "note": "Neutral authored chassis colours."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/268e53f4/s5735-l48t4s-a-v2-98012033",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "S5735-L48T4S-A-V2: 48x GE RJ45 + 4x GE SFP, no PoE, one fan, built-in AC PSU, left-to-right airflow (Huawei CloudEngine S5700 Hardware Description EDOC1100277349 and S5735-L-V2 datasheet, V for stated fields). LED order, port pitch, fan position and ear shape are UNVERIFIED."
@@ -1748,6 +2032,13 @@
         "standby_w": 8.67,
         "psu": "built-in AC",
         "feed": "AC 100-240V 50/60Hz"
+      },
+      "power_supply": {
+        "kind": "fixed-internal",
+        "count": 1,
+        "input": "ac",
+        "redundant": false,
+        "note": "Built-in AC supply 100-240 V 50/60 Hz; fanless."
       },
       "physical": {
         "ru": 1,
@@ -1829,6 +2120,11 @@
           "status": "UNVERIFIED",
           "source": "https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf",
           "note": "Neutral authored chassis colours."
+        },
+        "power_supply": {
+          "status": "UNVERIFIED",
+          "source": "https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf",
+          "note": "No dedicated vendor statement on the supply was found; the pack's power.psu text is the only record (source is the device's vendor page)."
         }
       },
       "datasheet_note": "SG3428X (V1.30 datasheet): 24x GbE RJ45 + 4x 1/10GE SFP+, fanless, no PoE, 128 Gbps switching, 95.23 Mpps forwarding. Not the SG3428 (4x SFP) or SG3428X-M2 (2.5G RJ45). Port panel side, pitch, LEDs, rear layout, ears and weight are UNVERIFIED."
@@ -1893,6 +2189,13 @@
         "poe_budget_w": 370,
         "psu": "internal AC",
         "feed": "AC"
+      },
+      "power_supply": {
+        "kind": "fixed-internal",
+        "count": 1,
+        "input": "ac",
+        "redundant": false,
+        "note": "Internal AC supply."
       },
       "physical": {
         "ru": 1,
@@ -1996,6 +2299,11 @@
           "status": "UNVERIFIED",
           "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
           "note": "Neutral authored chassis colours."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
+          "note": "Status and source reused from this device's `fan_presence` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "x230-28GP: 24x GbE PoE+ (370 W budget) + 4x SFP, 56 Gbps switching fabric, 41.7 Mpps forwarding, 256 MB DDR, AlliedWare Plus (Allied Telesis x230 Series datasheet, V for stated fields). Port panel side, pitch, console connector, LEDs, fan count, rear layout and rack kit are UNVERIFIED."
@@ -2078,6 +2386,14 @@
         "usb_ports": 1,
         "pluggable_psu": true
       },
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "PSM-C550WAC", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "default_module": "PSM-C550WAC", "accepts": ["psu"]},
+        {"id": "fan1", "slot_type": "fan", "group": "cooling", "default_module": "FS-S5860-48SC-FAN", "accepts": ["fan"]},
+        {"id": "fan2", "slot_type": "fan", "group": "cooling", "default_module": "FS-S5860-48SC-FAN", "accepts": ["fan"]},
+        {"id": "fan3", "slot_type": "fan", "group": "cooling", "default_module": "FS-S5860-48SC-FAN", "accepts": ["fan"]},
+        {"id": "fan4", "slot_type": "fan", "group": "cooling", "default_module": "FS-S5860-48SC-FAN", "accepts": ["fan"]}
+      ],
       "field_provenance": {
         "dimensions": {
           "status": "V",
@@ -2143,6 +2459,21 @@
           "status": "UNVERIFIED",
           "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
           "note": "Neutral authored chassis colours."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "Dual 1+1 redundant hot-swappable AC supplies; the guide shows a filler panel in an unoccupied slot (no part number). Position is not stated in the text read."
+        },
+        "psu_default": {
+          "status": "V",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "'The FS S5860 Series switches ship with the dual 1+1 redundant AC power supply as default.'"
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "Four hot-swappable fans (3+1) on the 48SC."
         }
       },
       "datasheet_note": "S5860-48SC: Broadcom BCM56873, stacking supported, FSOS (FS S5860 Series datasheet, 2022, V for stated fields). Weight is not recorded because the weight column is ambiguous between models. Port panel side, pitch, LEDs, PSU/fan positions and rack kit are UNVERIFIED."
@@ -2165,6 +2496,10 @@
       ],
       "power": {"typical_w": null, "max_w": 57.5, "psu": "two hot-swappable LV/HV module slots; dual modules supported", "feed": "24/48VDC or 110/220VAC/VDC, module-dependent"},
       "physical": {"ru": 3, "form_factor": "compact modular chassis with optional 19-inch rack kit", "width_mm": 296, "depth_mm": 163.25, "height_mm": 115, "weight_g": 3790, "interface_module_slots": 6, "power_module_slots": 2},
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"]}
+      ],
       "field_provenance": {
         "dimensions": {"status": "V", "source": "https://moxa.com/en/products/industrial-network-infrastructure/ethernet-switches/layer-3-managed-switches/mds-g4028-l3-4xgs-series", "note": "281 x 115 x 163.25 mm base chassis, 296 mm wide with dual PWR-HV/LV-P48-A power modules (vendor page and QIG dimension drawing); vendor lists optional rack mounting (RK-3U-02, drawing not published as text). The GLB models the bare 296 mm compact chassis without rack ears."},
         "rack_units": {"status": "UNVERIFIED", "source": "https://moxa.com/en/products/industrial-network-infrastructure/ethernet-switches/layer-3-managed-switches/mds-g4028-l3-4xgs-series", "note": "Vendor does not state RU; 115 mm requires 3U clearance in a 19-inch rack with the optional RK-3U-02 kit (kit geometry not published as text, so the 3D model omits it)."},
@@ -2172,7 +2507,17 @@
         "module_mix": {"status": "UNVERIFIED", "source": "https://moxa.com/en/products/industrial-network-infrastructure/ethernet-switches/layer-3-managed-switches/mds-g4028-l3-4xgs-series", "note": "The pack chooses six four-port copper modules; RJ45, SFP and PoE modules are all vendor-supported."},
         "power": {"status": "V", "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet-v1.3.pdf", "note": "57.5 W maximum at 220 VAC for the highest-density non-PoE configuration; dual power modules provide redundancy."},
         "power_typical_w": {"status": "UNVERIFIED", "source": "https://moxa.com/en/products/industrial-network-infrastructure/ethernet-switches/layer-3-managed-switches/mds-g4028-l3-4xgs-series", "note": "pack leaves typical_w null: Moxa publishes only maximum consumption (57.5 W at 220 VAC, fully slotted with the highest-power modules); typical draw depends on the module mix."},
-        "panel_offsets": {"status": "UNVERIFIED", "source": "https://moxa.com/en/products/industrial-network-infrastructure/ethernet-switches/layer-3-managed-switches/mds-g4028-l3-4xgs-series", "note": "Front layout follows the vendor QIG panel photo (embedded 4x SFP+ control block at left, six vertical 4-port module columns); module widths, port pitch and neutral authored colours are proportional visual cues, and the power modules are drawn on the rear as a generic cue."}
+        "panel_offsets": {"status": "UNVERIFIED", "source": "https://moxa.com/en/products/industrial-network-infrastructure/ethernet-switches/layer-3-managed-switches/mds-g4028-l3-4xgs-series", "note": "Front layout follows the vendor QIG panel photo (embedded 4x SFP+ control block at left, six vertical 4-port module columns); module widths, port pitch and neutral authored colours are proportional visual cues, and the power modules are drawn on the rear as a generic cue."},
+        "psu_slots": {
+          "status": "V",
+          "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet.pdf",
+          "note": "Two power module slots (PWR1, PWR2); dual modules give redundancy and the modules are hot-swappable."
+        },
+        "psu_default": {
+          "status": "UNVERIFIED",
+          "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet.pdf",
+          "note": "'This product requires additional modules (sold separately) to function': the chassis ships without power modules, so no default is set."
+        }
       },
       "datasheet_note": "MDS-G4028-L3-4XGS-T: current modular industrial Layer 3 platform with four 10GbE uplinks and up to 24 Gigabit ports (Moxa primary sources)."
     },
@@ -2195,6 +2540,15 @@
       ],
       "power": {"typical_w": null, "max_w": 227, "psu": "two hot-swappable slots; power modules ordered separately", "feed": "AC/HVDC or -48VDC, module-dependent"},
       "physical": {"ru": 1, "form_factor": "1U-rackmount", "width_mm": 440, "depth_mm": 400, "height_mm": 44, "weight_g": 7600, "psu_slots": 2, "fan_tray_slots": 5},
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"]},
+        {"id": "fan1", "slot_type": "fan", "group": "cooling", "accepts": ["fan"]},
+        {"id": "fan2", "slot_type": "fan", "group": "cooling", "accepts": ["fan"]},
+        {"id": "fan3", "slot_type": "fan", "group": "cooling", "accepts": ["fan"]},
+        {"id": "fan4", "slot_type": "fan", "group": "cooling", "accepts": ["fan"]},
+        {"id": "fan5", "slot_type": "fan", "group": "cooling", "accepts": ["fan"]}
+      ],
       "field_provenance": {
         "dimensions": {"status": "V", "source": "https://www.h3c.com/en/Support/Resource_Center/EN/Switches/Catalog/S6530/S6530X/Technical_Documents/Product_Literature/Hardware_Information___Specifications/H3C-31117/202601/2740948_294551_0.htm", "note": "44 x 440 x 400 mm (H x W x D), at most 7.6 kg."},
         "port_inventory": {"status": "V", "source": "https://www.h3c.com/en/Support/Resource_Center/EN/Switches/Catalog/S6530/S6530X/Technical_Documents/Product_Literature/Hardware_Information___Specifications/H3C-31117/202601/2740948_294551_0.htm", "note": "48 SFP28, 8 QSFP28, one management Ethernet, one serial console and one USB port."},
@@ -2202,7 +2556,22 @@
         "power": {"status": "V", "source": "https://www.h3c.com/en/Support/Resource_Center/EN/Switches/Catalog/S6530/S6530X/Technical_Documents/Product_Literature/Hardware_Information___Specifications/H3C-31117/202601/2740948_294551_0.htm", "note": "227 W full-load with dual inputs. Static no-load is not used as typical_w. Chassis ships without power modules."},
         "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.h3c.com/en/Support/Resource_Center/EN/Switches/Catalog/S6530/S6530X/Technical_Documents/Product_Literature/Hardware_Information___Specifications/H3C-31117/202601/2740948_294551_0.htm", "note": "pack leaves typical_w null: H3C publishes 227 W full-load with dual inputs and a static no-load figure, neither of which is a typical draw."},
         "interface_names": {"status": "UNVERIFIED", "source": "https://www.h3c.com/en/Support/Resource_Center/EN/Switches/Catalog/S6530/S6530X/Technical_Documents/Product_Literature/Hardware_Information___Specifications/H3C-31117/202601/2740948_294551_0.htm", "note": "Port counts and media are verified; CLI pattern strings are conventional and not quoted by this hardware guide."},
-        "panel_offsets": {"status": "UNVERIFIED", "source": "https://www.h3c.com/en/Support/Resource_Center/EN/Switches/Catalog/S6530/S6530X/Technical_Documents/Product_Literature/Hardware_Information___Specifications/H3C-31117/202601/2740948_294551_0.htm", "note": "Exact optical pitch, ear shape and neutral authored colours are proportional visual cues."}
+        "panel_offsets": {"status": "UNVERIFIED", "source": "https://www.h3c.com/en/Support/Resource_Center/EN/Switches/Catalog/S6530/S6530X/Technical_Documents/Product_Literature/Hardware_Information___Specifications/H3C-31117/202601/2740948_294551_0.htm", "note": "Exact optical pitch, ear shape and neutral authored colours are proportional visual cues."},
+        "psu_slots": {
+          "status": "V",
+          "source": "https://www.h3c.com/en/d_202305/1850038_294551_0.htm",
+          "note": "Two power supply slots (one supply is enough, two give 1+1); position and hot-swap are not stated on the page."
+        },
+        "psu_default": {
+          "status": "UNVERIFIED",
+          "source": "https://www.h3c.com/en/d_202305/1850038_294551_0.htm",
+          "note": "The chassis ships without power modules ('slot 1 empty and slot 2 installed with a filler panel'); the filler has no part number and no default PSU is defined by H3C for the bare switch."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://www.h3c.com/en/d_202305/1850038_294551_0.htm",
+          "note": "Five fan tray slots, shipped empty; all five must hold the same model. No default is set because the airflow SKU is an order choice."
+        }
       },
       "datasheet_note": "S6530X-48Y8C: current 1U campus aggregation switch with 48x25GbE and 8x100GbE under Comware (H3C primary hardware guide)."
     },
@@ -2226,6 +2595,16 @@
       ],
       "power": {"typical_w": 310, "max_w": null, "psu": "1+1 redundant 1300 W hot-swap modules", "feed": "AC/HVDC or -36 to -72 VDC, SKU-dependent"},
       "physical": {"ru": 1, "form_factor": "1U-rackmount", "width_mm": 440, "depth_mm": 650, "height_mm": 44, "weight_g": 11800, "psu_slots": 2, "fan_tray_slots": 6},
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "PSU-NBA830-ACF", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "default_module": "PSU-NBA830-ACF", "accepts": ["psu"]},
+        {"id": "fan1", "slot_type": "fan", "group": "cooling", "default_module": "FAN-NBA830-F", "accepts": ["fan"]},
+        {"id": "fan2", "slot_type": "fan", "group": "cooling", "default_module": "FAN-NBA830-F", "accepts": ["fan"]},
+        {"id": "fan3", "slot_type": "fan", "group": "cooling", "default_module": "FAN-NBA830-F", "accepts": ["fan"]},
+        {"id": "fan4", "slot_type": "fan", "group": "cooling", "default_module": "FAN-NBA830-F", "accepts": ["fan"]},
+        {"id": "fan5", "slot_type": "fan", "group": "cooling", "default_module": "FAN-NBA830-F", "accepts": ["fan"]},
+        {"id": "fan6", "slot_type": "fan", "group": "cooling", "default_module": "FAN-NBA830-F", "accepts": ["fan"]}
+      ],
       "field_provenance": {
         "dimensions": {"status": "V", "source": "https://netbergtw.com/products/aurora-830/", "note": "440 x 650 x 44 mm (W x D x H), 1RU."},
         "weight": {"status": "V", "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf", "note": "11.8 kg."},
@@ -2234,7 +2613,22 @@
         "power_max_w": {"status": "UNVERIFIED", "source": "https://netbergtw.com/products/aurora-830/", "note": "1300 W is each PSU rating, not maximum device draw; pack leaves max_w null."},
         "cooling_and_psu": {"status": "V", "source": "https://netbergtw.com/products/aurora-830/", "note": "Two hot-swap PSU modules and six N+1 fan modules; airflow depends on SKU."},
         "panel_offsets": {"status": "UNVERIFIED", "source": "https://netbergtw.com/wp-content/uploads/Files/aurora_830_manual_en.pdf", "note": "Published grouping is followed; exact cage pitch, offsets, colours and rack-ear geometry are proportional authored cues."},
-        "interface_names": {"status": "UNVERIFIED", "source": "https://netbergtw.com/products/aurora-830/", "note": "Pack patterns are conventions; the primary page does not publish NOS CLI names."}
+        "interface_names": {"status": "UNVERIFIED", "source": "https://netbergtw.com/products/aurora-830/", "note": "Pack patterns are conventions; the primary page does not publish NOS CLI names."},
+        "psu_slots": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf",
+          "note": "Two 1+1 hot-swappable PSU modules; position on the chassis is not stated."
+        },
+        "psu_default": {
+          "status": "V",
+          "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf",
+          "note": "Bare metal SKUs NBA830-AC-F/-AC-B/-DC-F/-DC-B ship '2x AC/DC 1300 W'; the data assumes AC front-to-back (NBA830-AC-F)."
+        },
+        "fan_slots": {
+          "status": "UNVERIFIED",
+          "source": "https://netbergtw.com/products/aurora-830/",
+          "note": "Product page: '6 N+1 redundant fans'; datasheet: 'redundant hot-swappable 1+1 cooling'. Six modules is the product-page reading; hot-swap per fan is only stated for the cooling as a whole."
+        }
       },
       "datasheet_note": "Aurora 830 is a current 1U open-networking 25.6 Tbps spine switch; all stored physical and inventory facts use Netberg primary sources."
     },
@@ -2255,6 +2649,16 @@
       ],
       "power": {"typical_w": 336.5, "max_w": 479.6, "psu": "two 650 W modules", "feed": "AC, airflow option dependent"},
       "physical": {"ru": 1, "form_factor": "1U-rackmount", "width_mm": 440, "depth_mm": 444.5, "height_mm": 43.7, "weight_g": 9100, "psu_slots": 2, "fan_tray_slots": 6},
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "RPS19-E", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "RPS19-E", "accepts": ["psu"]},
+        {"id": "fan1", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "ICX-FAN12-E", "accepts": ["fan"]},
+        {"id": "fan2", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "ICX-FAN12-E", "accepts": ["fan"]},
+        {"id": "fan3", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "ICX-FAN12-E", "accepts": ["fan"]},
+        {"id": "fan4", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "ICX-FAN12-E", "accepts": ["fan"]},
+        {"id": "fan5", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "ICX-FAN12-E", "accepts": ["fan"]},
+        {"id": "fan6", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "ICX-FAN12-E", "accepts": ["fan"]}
+      ],
       "field_provenance": {
         "dimensions": {"status": "V", "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61734-ds-icx-7850.pdf", "note": "43.7 x 440 x 444.5 mm (H x W x D), 1RU."},
         "weight": {"status": "V", "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61734-ds-icx-7850.pdf", "note": "9.1 kg with two AC supplies and six fans."},
@@ -2262,7 +2666,22 @@
         "power": {"status": "V", "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61734-ds-icx-7850.pdf", "note": "336.5 W typical and 479.6 W maximum for ICX7850-32Q at 25 C; two 650 W supplies and six fans."},
         "leds": {"status": "UNVERIFIED", "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61734-ds-icx-7850.pdf", "note": "The datasheet does not provide a complete LED legend; the curated faceplate uses one generic system indicator."},
         "panel_offsets": {"status": "UNVERIFIED", "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61734-ds-icx-7850.pdf", "note": "Port pitch, rear module positions, colours and rack ears are proportional authored cues."},
-        "interface_names": {"status": "UNVERIFIED", "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61734-ds-icx-7850.pdf", "note": "The pack CLI pattern is conventional, not a hardware-datasheet claim."}
+        "interface_names": {"status": "UNVERIFIED", "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61734-ds-icx-7850.pdf", "note": "The pack CLI pattern is conventional, not a hardware-datasheet claim."},
+        "psu_slots": {
+          "status": "V",
+          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61734-ds-icx-7850.pdf",
+          "note": "'2 power supply slots for RPS19-E or RPS19-I power supplies' and '6 fan tray slots' in the back."
+        },
+        "psu_default": {
+          "status": "V",
+          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61734-ds-icx-7850.pdf",
+          "note": "ICX7850-32Q-E2 ships with 2 AC power supplies and 6 fans, front-to-back airflow."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61734-ds-icx-7850.pdf",
+          "note": "Six hot-swappable fan assemblies on the 32Q; PSU and fan airflow must be the same."
+        }
       },
       "datasheet_note": "ICX 7850-32Q current campus core platform with 32 QSFP28 ports, primary-source physical envelope and power figures."
     },
@@ -2283,6 +2702,13 @@
         {"pattern": "sfpplus-{n}", "count": 4, "type": "sfp+", "speed_mbps": 10000, "role": "uplink"}
       ],
       "power": {"typical_w": null, "max_w": 45, "psu": "single internal AC supply", "feed": "100-240 VAC, 50/60 Hz, 0.9 A"},
+      "power_supply": {
+        "kind": "fixed-internal",
+        "count": 1,
+        "input": "ac",
+        "redundant": false,
+        "note": "Single internal AC supply, 100-240 VAC 0.9 A; no backup input."
+      },
       "physical": {"ru": 1, "form_factor": "1U-rackmount", "width_mm": 440, "depth_mm": 205, "height_mm": 44, "weight_g": 2800, "console_ports": 1},
       "field_provenance": {
         "dimensions": {"status": "V", "source": "https://www.draytek.com/products/vigorswitch-q2200x/", "note": "440 x 205 x 44 mm, 2.8 kg, 1U rackmount."},
@@ -2291,7 +2717,12 @@
         "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.draytek.com/products/vigorswitch-q2200x/", "note": "Typical draw is not published; pack leaves it null."},
         "psu": {"status": "V", "source": "https://www.draytek.com/products/vigorswitch-q2200x/", "note": "100-240 VAC 0.9 A; no backup input."},
         "leds": {"status": "UNVERIFIED", "source": "https://www.draytek.com/products/vigorswitch-q2200x/", "note": "System and per-port indicators are shown, but the complete label/colour legend is not published."},
-        "panel_offsets": {"status": "UNVERIFIED", "source": "https://www.draytek.com/products/vigorswitch-q2200x/", "note": "Published group order is followed; exact pitch, offsets, colours and rack ears are proportional cues."}
+        "panel_offsets": {"status": "UNVERIFIED", "source": "https://www.draytek.com/products/vigorswitch-q2200x/", "note": "Published group order is followed; exact pitch, offsets, colours and rack ears are proportional cues."},
+        "power_supply": {
+          "status": "V",
+          "source": "https://www.draytek.com/products/vigorswitch-q2200x/",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        }
       },
       "datasheet_note": "Q2200x is the non-PoE model; no PQ2200xb PoE budget or badge is carried into this entry."
     }

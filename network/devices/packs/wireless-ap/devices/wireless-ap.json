@@ -64,6 +64,13 @@
         "psu": "poe",
         "feed": "PoE"
       },
+      "power_supply": {
+        "kind": "poe",
+        "count": 1,
+        "input": "poe",
+        "redundant": false,
+        "note": "PoE, 44-57 V DC."
+      },
       "physical": {
         "ru": 0,
         "form_factor": "ceiling-mount"
@@ -93,6 +100,11 @@
           "status": "V",
           "source": "https://techspecs.ui.com/unifi/wifi/u6-pro",
           "note": "PoE, 44-57 V DC."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://techspecs.ui.com/unifi/wifi/u6-pro",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "U6 Pro: 2x2 2.4G + 4x4 5G Wi-Fi 6; uplink GbE PoE."
@@ -166,6 +178,13 @@
         "psu": "poe",
         "feed": "PoE+/PoE++"
       },
+      "power_supply": {
+        "kind": "poe",
+        "count": 1,
+        "input": "poe",
+        "redundant": false,
+        "note": "802.3bt/UPOE 30.5 W, 802.3at 25.5 W, 802.3af 14.0 W (staging only); optional DC input."
+      },
       "physical": {
         "ru": 0,
         "form_factor": "ceiling-mount"
@@ -195,6 +214,11 @@
           "status": "V",
           "source": "https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9166-series-access-points/catalyst-9166-series-access-points-ds.html",
           "note": "PoE powered: 802.3bt/UPOE 30.5 W, 802.3at 25.5 W, 802.3af 14.0 W (staging only); optional DC input."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9166-series-access-points/catalyst-9166-series-access-points-ds.html",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "C9166 tri-radio Wi-Fi 6E (6GHz); uplink mGig 5G; high-density enterprise."
@@ -268,6 +292,13 @@
         "psu": "poe",
         "feed": "PoE+"
       },
+      "power_supply": {
+        "kind": "poe",
+        "count": 1,
+        "input": "poe",
+        "redundant": false,
+        "note": "PoE+, 44-57 V DC."
+      },
       "physical": {
         "ru": 0,
         "form_factor": "ceiling-mount"
@@ -297,6 +328,11 @@
           "status": "V",
           "source": "https://techspecs.ui.com/unifi/wifi/u7-pro",
           "note": "PoE+, 44-57 V DC."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://techspecs.ui.com/unifi/wifi/u7-pro",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "U7 Pro: tri-band Wi-Fi 7, 6GHz 320MHz + MLO; uplink 2.5GbE PoE+."
@@ -370,6 +406,13 @@
         "psu": "poe",
         "feed": "PoE"
       },
+      "power_supply": {
+        "kind": "poe",
+        "count": 1,
+        "input": "poe",
+        "redundant": false,
+        "note": "PoE-in 802.3af/at 18-57 V or DC jack; a 48 V 0.95 A adapter is included."
+      },
       "physical": {
         "ru": 0,
         "form_factor": "ceiling-mount"
@@ -399,6 +442,11 @@
           "status": "V",
           "source": "https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf",
           "note": "PoE-in 802.3af/at 18-57 V or DC jack; 48 V 0.95 A adapter included."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "cAP ax: Wi-Fi 6 budget, CAPsMAN-managed; cocok deployment ISP/hotspot."
@@ -457,6 +505,13 @@
         "psu": "PoE-powered (802.3af/802.3at)",
         "feed": "PoE"
       },
+      "power_supply": {
+        "kind": "poe",
+        "count": 1,
+        "input": "poe",
+        "redundant": false,
+        "note": "PoE-powered, 802.3af/802.3at."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "ceiling-mount"
@@ -483,6 +538,11 @@
           "status": "V",
           "source": "https://grandstream.com/hubfs/Product_Documentation/GWN7660/Datasheet_GWN7660_English.pdf",
           "note": "PoE-powered, 802.3af/802.3at."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://grandstream.com/hubfs/Product_Documentation/GWN7660/Datasheet_GWN7660_English.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "GWN7660: 1.77Gbps PHY agregat, 500+ klien konkuren, controller-less embedded web UI ATAU GWN.Cloud (gratis, unlimited AP) ATAU GWN Manager on-prem (hingga 3.000 AP) — 3 mode manajemen (grandstream.com datasheet+manual resmi, V)."
@@ -534,6 +594,13 @@
         "psu": "PoE-powered (802.3at) atau 12VDC/2A adapter opsional",
         "feed": "PoE-or-DC"
       },
+      "power_supply": {
+        "kind": "poe",
+        "count": 1,
+        "input": "poe",
+        "redundant": false,
+        "note": "PoE 802.3at input, or a 12 VDC 2 A adapter through the DC jack."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "ceiling-mount"
@@ -560,6 +627,11 @@
           "status": "V",
           "source": "https://engeniustech.com/wp-content/uploads/2024/01/ECW230-Datasheet.pdf",
           "note": "PoE 802.3at input, or 12 VDC / 2 A adapter via the DC jack."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://engeniustech.com/wp-content/uploads/2024/01/ECW230-Datasheet.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "ECW230: EnGenius Cloud management, tier Basic gratis tanpa lisensi per-AP, tier Pro US$50/tahun/perangkat; antena internal omni-directional 4x 2.4GHz + 4x 5GHz 6dBi (engeniustech.com PDF resmi, V)."
@@ -618,6 +690,13 @@
         "psu": "PoE (802.3af/at) atau DC 12V/3A adapter",
         "feed": "PoE-or-DC"
       },
+      "power_supply": {
+        "kind": "poe",
+        "count": 1,
+        "input": "poe",
+        "redundant": false,
+        "note": "PoE 802.3af/at or a DC 12 V 3 A adapter."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "ceiling-mount"
@@ -644,6 +723,11 @@
           "status": "V",
           "source": "https://snapav.com/wcsstore/ExtendedSitesCatalogAssetStore/attachments/documents/Networking/Cutsheets/AN-520-AP-I_Datasheet_Final.pdf",
           "note": "PoE 802.3af/at or DC 12 V / 3 A adapter."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://snapav.com/wcsstore/ExtendedSitesCatalogAssetStore/attachments/documents/Networking/Cutsheets/AN-520-AP-I_Datasheet_Final.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "AN-520-AP-I: hingga 254 klien/AP, 8 SSID/AP, dikelola via OvrC. Power consumption breakdown per-mode (802.3at full=15.28W, 802.3af dgn radio 2.4GHz 1x1+port kedua mati=12.26W) (snapav.com PDF resmi, V)."
@@ -703,6 +787,13 @@
         "psu": "PoE (802.3bt, 35W maks) atau 802.3at (USB+BT nonaktif) atau 12VDC adapter",
         "feed": "PoE-or-DC"
       },
+      "power_supply": {
+        "kind": "poe",
+        "count": 1,
+        "input": "poe",
+        "redundant": false,
+        "note": "PoE 802.3bt (35 W), 802.3at with USB and BLE disabled, or a 12 VDC 2.1 mm barrel input."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "ceiling-mount"
@@ -729,6 +820,11 @@
           "status": "V",
           "source": "https://brandcentral.cambiumnetworks.com/m/71fbeee37504d804/original/XV3-8-Wi-Fi-6-Access-Point-Data-Sheet.pdf",
           "note": "PoE 802.3bt (35 W), 802.3at with USB and BLE disabled, or 12 VDC 2.1 mm barrel."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://brandcentral.cambiumnetworks.com/m/71fbeee37504d804/original/XV3-8-Wi-Fi-6-Access-Point-Data-Sheet.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "XV3-8: dikelola cnMaestro (cloud/on-prem/standalone AP, gratis termasuk harga unit) atau XMS-Cloud. Mount options: wall, ceiling T-bar dengan locking bracket, ceiling tile plate (brandcentral.cambiumnetworks.com PDF resmi, V)."
@@ -780,6 +876,13 @@
         "psu": "PoE (802.3af/at) atau DC 12V/1.5A adapter",
         "feed": "PoE-or-DC"
       },
+      "power_supply": {
+        "kind": "poe",
+        "count": 1,
+        "input": "poe",
+        "redundant": false,
+        "note": "IEEE 802.3af/at PoE or a 12 VDC 1.5 A adapter."
+      },
       "physical": {
         "ru": 0,
         "form_factor": "ceiling-mount"
@@ -811,6 +914,11 @@
           "status": "V",
           "source": "https://www.hikvision.com/en/products/transmission/wireless-access-point/celling-ap/ds-3wap622e-si/",
           "note": "IEEE 802.3af/at PoE or 12 VDC 1.5 A adapter."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://www.hikvision.com/en/products/transmission/wireless-access-point/celling-ap/ds-3wap622e-si/",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "DS-3WAP622E-SI: 'centralized AC management' — wajib access controller (AC) terpusat untuk upgrade firmware, bukan cloud/app consumer-style; tidak ada mode standalone murni yang disebutkan (assets.hikvision.com PDF resmi via arsip Wayback, V)."
@@ -861,6 +969,13 @@
         "psu": "PoE (802.3at, injector terpisah) atau AC adapter 12V/2.5A",
         "feed": "PoE-or-DC"
       },
+      "power_supply": {
+        "kind": "poe",
+        "count": 1,
+        "input": "poe",
+        "redundant": false,
+        "note": "PoE 802.3at through a separate injector, or a 12 V adapter."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "ceiling-mount"
@@ -887,6 +1002,11 @@
           "status": "V",
           "source": "https://download.peplink.com/resources/pepwave_ap_one_ax_datasheet.pdf",
           "note": "PoE 802.3at via separate injector, or 12 V adapter."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://download.peplink.com/resources/pepwave_ap_one_ax_datasheet.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "AP One AX: dikelola InControl2 (cloud, disertakan gratis dengan pembelian unit) ATAU Peplink AP Controller (opsi terpisah, bentuk fisik/rackmount TIDAK diverifikasi). 256 klien rekomendasi/radio, 16 SSID/radio (download.peplink.com PDF+manual resmi, V)."
@@ -938,6 +1058,13 @@
         "psu": "PoE (802.3af) atau 48V/0.8A Passive PoE",
         "feed": "PoE"
       },
+      "power_supply": {
+        "kind": "poe",
+        "count": 1,
+        "input": "poe",
+        "redundant": false,
+        "note": "PoE 802.3af or 48 V 0.8 A passive PoE."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "ceiling-mount"
@@ -964,6 +1091,11 @@
           "status": "V",
           "source": "https://static.tenda.com.cn/tdeweb/downloads/eg/i27V1.0_Datasheet.pdf",
           "note": "PoE 802.3af or 48 V / 0.8 A passive PoE."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://static.tenda.com.cn/tdeweb/downloads/eg/i27V1.0_Datasheet.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "i27: dikelola Tenda CloudFi (cloud, gratis) atau AC controller hardware terpisah (static.tenda.com.cn PDF resmi, V)."
@@ -985,6 +1117,13 @@
         {"pattern": "eth1", "count": 1, "type": "eth", "speed_mbps": 1000, "role": "secondary"}
       ],
       "power": {"typical_w": 32, "max_w": 40, "psu": "802.3bt/PoH/uPoE or optional 48 V 0.75 A adapter", "feed": "PoE-or-DC"},
+      "power_supply": {
+        "kind": "poe",
+        "count": 1,
+        "input": "poe",
+        "redundant": false,
+        "note": "802.3bt/PoH/uPoE (32 W average, 40 W peak) or an optional 48 V 0.75 A adapter."
+      },
       "physical": {"ru": 0, "form_factor": "ceiling-or-wall-mount", "width_mm": 233, "depth_mm": 233, "height_mm": 59, "weight_g": 1360},
       "wifi_standard": "Wi-Fi 7 (802.11be)",
       "radios": "tri-band enterprise AP; internal antenna system",
@@ -994,7 +1133,12 @@
         "port_inventory": {"status": "V", "source": "https://es.ruckusnetworks.com/globalassets/digizuite/986963-ds-ruckus-r770-pa-118269-en.pdf", "note": "One 100M/1/2.5/5/10GbE PoE port and one 1GbE port; USB and IoT interfaces are not stored as network ports."},
         "power": {"status": "V", "source": "https://es.ruckusnetworks.com/globalassets/digizuite/986963-ds-ruckus-r770-pa-118269-en.pdf", "note": "32 W average/RMS and 40 W peak/LLDP with 802.3bt/PoH/uPoE; optional 48 V 0.75 A adapter."},
         "leds": {"status": "UNVERIFIED", "source": "https://es.ruckusnetworks.com/globalassets/digizuite/986963-ds-ruckus-r770-pa-118269-en.pdf", "note": "The datasheet does not publish a complete LED legend; the curated entry uses one generic status indicator."},
-        "panel_offsets": {"status": "UNVERIFIED", "source": "https://es.ruckusnetworks.com/globalassets/digizuite/986963-ds-ruckus-r770-pa-118269-en.pdf", "note": "Underside port offsets, bracket geometry, corner radius and neutral authored colours are proportional cues."}
+        "panel_offsets": {"status": "UNVERIFIED", "source": "https://es.ruckusnetworks.com/globalassets/digizuite/986963-ds-ruckus-r770-pa-118269-en.pdf", "note": "Underside port offsets, bracket geometry, corner radius and neutral authored colours are proportional cues."},
+        "power_supply": {
+          "status": "V",
+          "source": "https://es.ruckusnetworks.com/globalassets/digizuite/986963-ds-ruckus-r770-pa-118269-en.pdf",
+          "note": "Status and source reused from this device's `power` provenance entry; the note above restates it."
+        }
       },
       "datasheet_note": "R770 current Wi-Fi 7 enterprise AP; the two Ethernet ports remain on the underside/service side rather than a fictitious rack front."
     }

@@ -64,6 +64,11 @@
         "psu": "dc",
         "feed": "DC-48V"
       },
+      "power_supply": {
+        "kind": "dc-input",
+        "input": "dc",
+        "note": "-48 V DC supply (reseller copy of the datasheet, V(2nd)); redundancy and rating not stated."
+      },
       "physical": {
         "ru": 1,
         "form_factor": "baseband-unit"
@@ -110,6 +115,11 @@
           "status": "V(2nd)",
           "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
           "note": "-48 V DC supply."
+        },
+        "power_supply": {
+          "status": "V(2nd)",
+          "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "Baseband 6648 5G; eCPRI fronthaul ke RRU; backhaul IP 10/100G."
@@ -183,6 +193,11 @@
         "psu": "dc",
         "feed": "DC-48V"
       },
+      "power_supply": {
+        "kind": "internal-unspecified",
+        "input": "dc",
+        "note": "-48 V DC (-38.4 to -57 V) through the UPEUe power/environment board; the board count, hot-swap and wattage were not read from a Huawei page, so no bays are modelled."
+      },
       "physical": {
         "ru": 2,
         "form_factor": "baseband-unit"
@@ -224,6 +239,11 @@
             "status": "V",
             "source": "https://e.huawei.com/en/products/wireless/base-station/dbs5900",
             "note": "UPEUe input -48 V DC (range -38.4 to -57 V)."
+          },
+          "power_supply": {
+            "status": "V",
+            "source": "https://e.huawei.com/en/products/wireless/base-station/dbs5900",
+            "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
           }
         },
       "datasheet_note": "BBU5900 multi-mode 4G/5G; banyak dipakai operator; backhaul 10G."
@@ -290,6 +310,13 @@
         "psu": "single",
         "feed": "PoE/DC"
       },
+      "power_supply": {
+        "kind": "external-adapter",
+        "count": 1,
+        "input": "dc",
+        "redundant": false,
+        "note": "Single unit with three DC inputs: jack 12-30 V, vehicle 12-27 V, passive PoE-in 12-30 V."
+      },
       "physical": {
         "ru": 0,
         "form_factor": "outdoor-cpe"
@@ -324,6 +351,11 @@
           "status": "V",
           "source": "https://mikrotik.com/product/ltap_lte7_kit",
           "note": "Single unit with three DC inputs: jack 12-30 V, vehicle 12-27 V, passive PoE-in 12-30 V."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/ltap_lte7_kit",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "FWA/small-cell budget untuk last-mile rural; bukan macro RAN."
@@ -376,6 +408,13 @@
         "psu": "single (integrated, DC feed)",
         "feed": "DC-48V"
       },
+      "power_supply": {
+        "kind": "integrated-dc",
+        "count": 1,
+        "input": "dc",
+        "redundant": false,
+        "note": "Integrated DC feed, -48 V; outdoor pole-mount radio, no pluggable PSU."
+      },
       "physical": {
         "ru": 0,
         "form_factor": "pole-mount"
@@ -405,6 +444,11 @@
             "status": "V",
             "source": "https://cdn.prod.website-files.com/665f1b4b8eba5127ca955ccd/66f5617093fe23afc928b998_RAN650_n78_Datasheet_v1.3.pdf",
             "note": "DC feed, -48 V."
+          },
+          "power_supply": {
+            "status": "V",
+            "source": "https://cdn.prod.website-files.com/665f1b4b8eba5127ca955ccd/66f5617093fe23afc928b998_RAN650_n78_Datasheet_v1.3.pdf",
+            "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
           }
         },
       "datasheet_note": "RAN650 n78 O-RU: outdoor IP65, encased enclosure (BUKAN rackmount); TX +37dBm/antenna (hingga 5W), 4x4 MIMO via antena eksternal (4x N-type female — tak ada padanan tipe pack), GPS (1x SMA — tak ada padanan), sync GPS+IEEE-1588v2 PTP, suhu operasi -33~+55C. Datasheet tak spesifik pole vs wall — form_factor pole-mount dipilih sbg representasi non-rack tunggal. cdn.prod.website-files.com PDF resmi Benetel Rev 1.3."
@@ -469,6 +513,9 @@
         "ru": 3,
         "form_factor": "rackmount"
       },
+      "slots": [
+        {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "nMPSU_AC", "accepts": ["psu"]}
+      ],
       "field_provenance": {
         "ru": {
           "status": "V",
@@ -494,6 +541,16 @@
           "status": "V",
           "source": "https://solid.com/wp-content/uploads/2025/10/SOLiD-Data-Sheet-ALLIANCE-nBIU-v1.0c.pdf",
           "note": "nMPSU: AC 110/220 V gives 800 W total output, DC -48 V gives 700 W total output."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://solid.com/wp-content/uploads/2025/10/SOLiD-Data-Sheet-ALLIANCE-nBIU-v1.0c.pdf",
+          "note": "One main power supply unit (nMPSU) per nBIU chassis; no redundant PSU slot is described. Position is not stated."
+        },
+        "psu_default": {
+          "status": "V",
+          "source": "https://solid.com/wp-content/uploads/2025/10/SOLiD-Data-Sheet-ALLIANCE-nBIU-v1.0c.pdf",
+          "note": "The AC nBIU SKUs (nBIU_2P_AC, nBIU_1P_AC) include nMPSU_AC; the DC SKUs include nMPSU_DC."
         }
       },
       "datasheet_note": "nBIU: rackmount 19in/3U (satu-satunya SKU rackmount di batch cell-site ini — headend DAS indoor, bukan radio outdoor), berat total maks ~28kg fully loaded; kompatibel REL6 remote units (eROU<1W, N2ROU 2W, MROU 5W, HROU 20W, MPROU 5-20W); band FDD 700/850/1900/AWS/2600 + TDD 3450-3980MHz (34_CA/C-band); hingga 8x nMDBU per chassis; 1x USB-A management + hingga 32x QMA RF (UL/DL) tidak punya tipe pack. solid.com PDF resmi Rev 1.0 Okt 2025."
@@ -539,6 +596,13 @@
         "psu": "single (power-over-coax dari jaringan HFC)",
         "feed": "AC-quasi-sine-44-89VAC-via-coax"
       },
+      "power_supply": {
+        "kind": "power-over-coax",
+        "count": 1,
+        "input": "ac",
+        "redundant": false,
+        "note": "Powered over coax from the HFC network, 44-89 VAC quasi-sine."
+      },
       "physical": {
         "ru": 0,
         "form_factor": "strand-mount"
@@ -563,6 +627,11 @@
           "status": "V",
           "source": "https://fccid.io/PIDAT2200",
           "note": "Powered over coax from the HFC network, AC quasi-sine 44-89 VAC. The URL is the filing index."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://fccid.io/PIDAT2200",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "AirStrand 2200 (AT22-N48-S): satu-satunya SKU batch ini dengan nol port digital konvensional — interface tunggal 1x konektor F-type (coax RF) membawa power+data DOCSIS3.1 sekaligus, tak punya padanan tipe pack (ports kosong dengan sengaja). Dipasang menggantung di kabel strand HFC/CATV. Antena dual-sector dual 2x2 SBA, EIRP maks 44,5dBm (single)/42,5dBm (dual), operasi -40~+60C, IP65/IP67. fccid.io mirror Installation Guide resmi Airspan P/N DUG01287 Rev A2 Okt 2021."
@@ -617,6 +686,13 @@
         "psu": "single (integrated, DC feed)",
         "feed": "DC-48V"
       },
+      "power_supply": {
+        "kind": "integrated-dc",
+        "count": 1,
+        "input": "dc",
+        "redundant": false,
+        "note": "Input -48 V DC (-38 to -57 V); outdoor pole-mount radio, no pluggable PSU."
+      },
       "physical": {
         "ru": 0,
         "form_factor": "pole-mount"
@@ -641,6 +717,11 @@
           "status": "V",
           "source": "https://fccid.io/A3LMT6402-48A",
           "note": "Input -48 V DC (-38 to -57 V DC). The URL is the filing index."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://fccid.io/A3LMT6402-48A",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "MT6402-48A: instalasi Pole mount ATAU Wall mount (keduanya eksplisit di Installation Manual — form_factor pole-mount dipilih sbg representasi non-rack tunggal); IBW/OBW 150/60MHz, 64T64R 128 elemen antena, 12W/47dBm-EIRP-per-10MHz, IP65; 1x DC -48V power connector + 1x grounding point tidak punya tipe pack. fccid.io mirror Installation Manual resmi Samsung Electronics v1.0 2019."
@@ -695,6 +776,13 @@
         "psu": "single (integrated, DC feed)",
         "feed": "DC-48V"
       },
+      "power_supply": {
+        "kind": "integrated-dc",
+        "count": 1,
+        "input": "dc",
+        "redundant": false,
+        "note": "-48 V DC input per the diagram and text; outdoor radio."
+      },
       "physical": {
         "ru": 0,
         "form_factor": "wall-mount"
@@ -719,6 +807,11 @@
           "status": "V",
           "source": "https://fccid.io/2AWAS-910-00085",
           "note": "-48 V DC input per the diagram and text. The URL is the filing index."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://fccid.io/2AWAS-910-00085",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "B12 4T4R (MR44EA): FCC ID 2AWAS-910-00085, wall mounting (back/side) via bracket radio+bracket pole; Band 12 (3GPP), TX 729-745MHz/RX 699-715MHz, FDD, 4x4 MIMO dual TRX, 40W per port TX RF output (BUKAN konsumsi listrik — konsumsi watt UNVERIFIED, tidak digabung keliru); RF 4x4 MIMO (konektor UNVERIFIED) + 1x AISG v3.0 + 4x dry-contact alarm tidak punya tipe pack. fccid.io mirror Hardware Installation Manual resmi Mavenir Systems Inc v1.0 2021."
@@ -782,6 +875,13 @@
         "psu": "single (integrated, DC feed)",
         "feed": "DC-48V"
       },
+      "power_supply": {
+        "kind": "integrated-dc",
+        "count": 1,
+        "input": "dc",
+        "redundant": false,
+        "note": "Input -48 V DC (-36 to -57 V); outdoor pole-mount radio."
+      },
       "physical": {
         "ru": 0,
         "form_factor": "pole-mount"
@@ -806,6 +906,11 @@
           "status": "V",
           "source": "https://fccid.io/PX8CWS-4240-71",
           "note": "Input -48 V DC (-36 to -57 V DC) (Table 2.5.1.1). The URL is the filing index."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://fccid.io/PX8CWS-4240-71",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "CWS-4240-71: FCC ID PX8CWS-4240-71, instalasi pole-mount ATAU wall-mount (keduanya eksplisit, Section 3.3.1a/b — form_factor pole-mount dipilih sbg representasi non-rack tunggal). Konektor RF eksak (tak ada padanan tipe pack — SKU paling terdampak gap ini di batch): 2x ANT (4.3-10 female), 1x GPS (N-type female), 1x AISG/MON (DB-15). Anomali penamaan internal dokumen 'ENB35A77R'/'ENB25A77R' dicatat, tidak dikoreksi. fccid.io mirror User Guide resmi Comba Telecom Ltd v1-0-1 Okt 2019."
@@ -866,6 +971,12 @@
         "psu": "single (integrated, DC feed diasumsikan dari kategori RRU, TIDAK dikonfirmasi tekstual)",
         "feed": "UNVERIFIED"
       },
+      "power_supply": {
+        "kind": "integrated-dc",
+        "count": 1,
+        "input": "dc",
+        "note": "An integrated DC feed is assumed from the RRU category and not confirmed in the text."
+      },
       "physical": {
         "ru": 0,
         "form_factor": "pole-mount"
@@ -890,6 +1001,11 @@
           "status": "UNVERIFIED",
           "source": "https://fccid.io/2AI7FR42841",
           "note": "Integrated DC feed is assumed from the RRU category and not confirmed in the text."
+        },
+        "power_supply": {
+          "status": "UNVERIFIED",
+          "source": "https://fccid.io/2AI7FR42841",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "CrossFire X2RU (DRRU-R428): FCC ID 2AI7FR42841, mounting type (pole/wall) TIDAK disebutkan di manual — form_factor pole-mount dipakai sbg representasi non-rack default (kategori RRU outdoor standalone dikonfirmasi dari diagram koneksi ke 4x4 MIMO antenna eksternal + GPS antenna terpisah). chassisMm juga UNVERIFIED (dihilangkan di deviceTypes.ts). Band operasi 2496-2690MHz (LTE Band 41); 4x CH (RF antena, konektor UNVERIFIED) + 1x ALARM + 1x RET (reserved) tidak punya tipe pack. fccid.io mirror User Manual resmi Parallel Wireless Inc."
@@ -911,13 +1027,25 @@
         {"pattern": "wan-sfp0", "count": 1, "type": "sfp", "speed_mbps": 1000, "role": "uplink"}
       ],
       "power": {"typical_w": null, "max_w": 55, "psu": "PoE", "feed": "PoE"},
+      "power_supply": {
+        "kind": "poe",
+        "count": 1,
+        "input": "poe",
+        "redundant": false,
+        "note": "Powered over PoE or a RADWIN PoE switch."
+      },
       "physical": {"ru": 0, "form_factor": "pole-mount", "width_mm": 300, "depth_mm": 160},
       "field_provenance": {
         "dimensions": {"status": "UNVERIFIED", "source": "https://www.radwin.com/web/content/2788?unique=66991b92edc8cb391961337c72d291cb5dc16761", "note": "Vendor brochure publishes 4.9 kg but no dimensions; the 300 x 160 mm visual envelope is an authored approximation."},
         "port_inventory": {"status": "V", "source": "https://www.radwin.com/web/content/2788?unique=66991b92edc8cb391961337c72d291cb5dc16761", "note": "100/1000 Mbps RJ45 PoE and 1 Gbps full-duplex SFP."},
         "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.radwin.com/web/content/2788?unique=66991b92edc8cb391961337c72d291cb5dc16761", "note": "Typical draw is not published; pack leaves it null."},
         "power_max_w": {"status": "V", "source": "https://www.radwin.com/web/content/2788?unique=66991b92edc8cb391961337c72d291cb5dc16761", "note": "JET DUO maximum power consumption is 55 W."},
-        "psu": {"status": "V", "source": "https://www.radwin.com/web/content/2788?unique=66991b92edc8cb391961337c72d291cb5dc16761", "note": "Power feeding is provided over PoE or a RADWIN PoE switch."}
+        "psu": {"status": "V", "source": "https://www.radwin.com/web/content/2788?unique=66991b92edc8cb391961337c72d291cb5dc16761", "note": "Power feeding is provided over PoE or a RADWIN PoE switch."},
+        "power_supply": {
+          "status": "V",
+          "source": "https://www.radwin.com/web/content/2788?unique=66991b92edc8cb391961337c72d291cb5dc16761",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        }
       },
       "datasheet_note": "Dual-carrier 5 GHz PtMP base station, 1.5 Gbps aggregate, integrated beamforming antenna and GPS; up to 128 subscriber units."
     },
@@ -939,13 +1067,25 @@
         {"pattern": "mgmt-eth0", "count": 1, "type": "eth", "speed_mbps": 1000, "role": "management"}
       ],
       "power": {"typical_w": 420, "max_w": 460, "psu": "single DC feed", "feed": "-48VDC"},
+      "power_supply": {
+        "kind": "dc-input",
+        "count": 1,
+        "input": "dc",
+        "redundant": false,
+        "note": "Two-pin OCTIS -48 VDC power interface."
+      },
       "physical": {"ru": 0, "form_factor": "pole-mount", "width_mm": 621.9, "depth_mm": 153.3},
       "field_provenance": {
         "dimensions": {"status": "V", "source": "https://resourcesapi.taranawireless.com/storage/resource_files/documentation/1765240715_IG-BN-2025-12-08.pdf", "note": "G2 base node: 621.9 x 482.1 x 153.3 mm (W x H x D), 23.7 kg."},
         "port_inventory": {"status": "V", "source": "https://resourcesapi.taranawireless.com/storage/resource_files/documentation/1765240715_IG-BN-2025-12-08.pdf", "note": "Two SFP+ data ports, one Gigabit Ethernet data port and one Gigabit Ethernet management port; only one data port is active at a time."},
         "power_typical_w": {"status": "V", "source": "https://resourcesapi.taranawireless.com/storage/resource_files/documentation/1765240715_IG-BN-2025-12-08.pdf", "note": "G2 uses about 420 W."},
         "power_max_w": {"status": "V", "source": "https://resourcesapi.taranawireless.com/storage/resource_files/documentation/1765240715_IG-BN-2025-12-08.pdf", "note": "G2 uses 460 W under high load."},
-        "psu": {"status": "V", "source": "https://resourcesapi.taranawireless.com/storage/resource_files/documentation/1765240715_IG-BN-2025-12-08.pdf", "note": "Two-pin OCTIS -48 VDC power interface."}
+        "psu": {"status": "V", "source": "https://resourcesapi.taranawireless.com/storage/resource_files/documentation/1765240715_IG-BN-2025-12-08.pdf", "note": "Two-pin OCTIS -48 VDC power interface."},
+        "power_supply": {
+          "status": "V",
+          "source": "https://resourcesapi.taranawireless.com/storage/resource_files/documentation/1765240715_IG-BN-2025-12-08.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        }
       },
       "datasheet_note": "G2 ngFWA base node: 6.4 Gbps per sector and up to 512 subscribers; neutral authored enclosure only."
     },
@@ -966,13 +1106,25 @@
         {"pattern": "eth0", "count": 1, "type": "eth", "speed_mbps": 1000, "poe": "poe-in", "role": "uplink"}
       ],
       "power": {"typical_w": null, "max_w": 30, "psu": "passive PoE or DC", "feed": "48-56V passive PoE"},
+      "power_supply": {
+        "kind": "poe",
+        "count": 1,
+        "input": "poe",
+        "redundant": false,
+        "note": "Passive PoE 48-56 V or a separate DC port."
+      },
       "physical": {"ru": 0, "form_factor": "pole-mount", "width_mm": 167, "depth_mm": 89},
       "field_provenance": {
         "dimensions": {"status": "V", "source": "https://mimosa.co/sites/default/files/2025-11/Mimosa-Radisys-B6x-DS-11-2025.pdf", "note": "290 x 167 x 89 mm (H x W x D), 1.7 kg, pole straps."},
         "port_inventory": {"status": "V", "source": "https://mimosa.co/sites/default/files/2025-11/Mimosa-Radisys-B6x-DS-11-2025.pdf", "note": "Two 10 Gbps SFP+ cages and one 10/100/1000BASE-T PoE port."},
         "power_typical_w": {"status": "UNVERIFIED", "source": "https://mimosa.co/sites/default/files/2025-11/Mimosa-Radisys-B6x-DS-11-2025.pdf", "note": "Typical draw is not published; pack leaves it null."},
         "power_max_w": {"status": "V", "source": "https://mimosa.co/sites/default/files/2025-11/Mimosa-Radisys-B6x-DS-11-2025.pdf", "note": "30 W maximum power consumption."},
-        "psu": {"status": "V", "source": "https://mimosa.co/sites/default/files/2025-11/Mimosa-Radisys-B6x-DS-11-2025.pdf", "note": "Passive PoE 48-56 V or separate DC port."}
+        "psu": {"status": "V", "source": "https://mimosa.co/sites/default/files/2025-11/Mimosa-Radisys-B6x-DS-11-2025.pdf", "note": "Passive PoE 48-56 V or separate DC port."},
+        "power_supply": {
+          "status": "V",
+          "source": "https://mimosa.co/sites/default/files/2025-11/Mimosa-Radisys-B6x-DS-11-2025.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        }
       },
       "datasheet_note": "4x4 MU-MIMO modular PtP radio, up to 3.0 Gbps IP aggregate; N5-X twist-on antenna interface is not represented as a cableable port."
     }

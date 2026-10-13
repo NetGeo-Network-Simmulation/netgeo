@@ -1,0 +1,75 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "H901PILA",
+      "display_name": "Huawei H901PILA (DC power supply, rating unpublished)",
+      "vendor": "Huawei",
+      "category": "psu",
+      "input": "dc",
+      "power": {
+        "rated_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x7-chassis"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "No per-board wattage is published."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "-38.4 to -72 VDC operating, nominal -48/-60 VDC, 40 A maximum input per chassis (Huawei MA5800 page, V)."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Huawei does not publish this board on a page the research could read (e.huawei.com and support.huawei.com return 403/login); the code comes from reseller listings only (M1, V(2nd))."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Power board code from reseller listings (V(2nd)); X7 mapping not confirmed on a Huawei page."
+        }
+      }
+    },
+    {
+      "part": "H902PILA",
+      "display_name": "Huawei H902PILA (DC power supply, rating unpublished)",
+      "vendor": "Huawei",
+      "category": "psu",
+      "input": "dc",
+      "power": {
+        "rated_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x7-chassis"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "No per-board wattage is published."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "-38.4 to -72 VDC operating, nominal -48/-60 VDC (Huawei MA5800 page, V)."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Huawei does not publish this board on a page the research could read (e.huawei.com and support.huawei.com return 403/login); the code comes from reseller listings only (M1, V(2nd))."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Power board code from reseller listings (V(2nd)); X7 mapping not confirmed on a Huawei page."
+        }
+      }
+    }
+  ]
+}

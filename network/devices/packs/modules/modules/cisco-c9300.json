@@ -216,6 +216,8 @@
       "power": {
         "rated_w": 715
       },
+      "efficiency_rating": "Platinum",
+      "hot_swap": true,
       "compatible_hosts": [
         "device:cisco-c9300-48p-access"
       ],
@@ -229,6 +231,21 @@
           "status": "V",
           "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html",
           "note": "Default PSU of the C9300-48P assembly; the per-SKU PSU matrix beyond this is UNVERIFIED and not seeded."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-power-supply.html",
+          "note": "HIG Table 1: '715 W AC Platinum-certified power supply module' (scheme not named, no percentage)."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-power-supply.html",
+          "note": "The guide states the power supply is hot-swappable."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-power-supply.html",
+          "note": "Autoranging 100-240 VAC (350 W and 715 W modules)."
         }
       }
     },
