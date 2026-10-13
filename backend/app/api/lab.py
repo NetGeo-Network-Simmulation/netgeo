@@ -26,7 +26,7 @@ from engine.emulation.kinds import is_routing
 
 router = APIRouter(prefix="/lab", tags=["lab"])
 _EMUL_CAPTURE_REASON = (
-    "emulated packet capture unsupported in this build: FRR 10.7.0 has no tcpdump/dumpcap; "
+    "emulated packet capture unsupported in this build: FRR 10.7.1 has no tcpdump/dumpcap; "
     "use pure-sim captures until a capture-capable image and runtime support are available"
 )
 

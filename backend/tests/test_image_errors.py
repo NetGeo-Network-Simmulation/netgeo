@@ -18,7 +18,7 @@ PACKAGING = Path(__file__).resolve().parents[2] / "packaging" / "nos"
 
 
 def test_local_image_message_points_at_the_shipped_readme():
-    message = str(LocalImageMissing("bird", "localhost/netgeo/bird:3.1.4"))
+    message = str(LocalImageMissing("bird", "localhost/netgeo/bird:3.3.3"))
     assert "packaging/nos/bird/README.md" in message and "Containerfile" not in message
 
 

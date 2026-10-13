@@ -198,7 +198,7 @@ Full detail (file locations, fallback rules, how the Windows wizard is wired) is
 
 Most simulators are self-consistent — they only ever check themselves against themselves. NetGeo
 also runs an **oracle test**: the identical topology, once on our deterministic Python engine,
-once on a real **FRR 10.7.0** container, compared on exactly what the RFC pins down (not CLI
+once on a real **FRR 10.7.1** container, compared on exactly what the RFC pins down (not CLI
 formatting, not timing).
 
 | Comparison | RFC-mandated outcome | Result |

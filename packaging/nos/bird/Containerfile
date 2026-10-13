@@ -1,12 +1,26 @@
 # alpine:3.22 pinned by multi-arch index digest (same digest as packaging/nos/ovs;
 # the tag moves, the digest does not).
-FROM docker.io/library/alpine@sha256:5291449c3df73caf6ed85e649dec1b9e818b39a5d8c871e97afc13e9cd5e8fa8
+ARG ALPINE=docker.io/library/alpine@sha256:5291449c3df73caf6ed85e649dec1b9e818b39a5d8c871e97afc13e9cd5e8fa8
 
-# BIRD 3.1.4 (Alpine 3.22 community, GPL-2.0-or-later; index checked 2026-10-10).
-# Installed once at local build time, never in a running lab. If Alpine supersedes
-# -r0 the build fails loudly; bump the pin and re-review rather than dropping it.
-RUN apk add --no-cache bird=3.1.4-r0
+# Alpine 3.22 ships BIRD 3.1.4 only, so 3.3.3 is built from the upstream tarball. The
+# sha256 was computed on 2026-10-14 from pkg.labs.nic.cz/archive/bird/ (the file bird.nic.cz
+# redirects to); upstream publishes no checksum or signature, so a changed hash means "re-review".
+FROM ${ALPINE} AS build
+ARG BIRD_VERSION=3.3.3
+ARG BIRD_SHA256=7e8b28a17dd619eb73eba959ef6a944dd9c11cf5c1700a2ecbb8eb13bd4a8a57
+RUN apk add --no-cache build-base flex bison m4 ncurses-dev readline-dev linux-headers curl
+RUN curl -fsSL -o /bird.tar.gz "https://pkg.labs.nic.cz/archive/bird/bird-${BIRD_VERSION}.tar.gz" \
+ && echo "${BIRD_SHA256}  /bird.tar.gz" | sha256sum -c - \
+ && tar xzf /bird.tar.gz -C / \
+ && cd "/bird-${BIRD_VERSION}" \
+ && ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --runstatedir=/run --disable-libssh \
+ && make -j"$(nproc)" \
+ && make DESTDIR=/out install
 
+# Installed once at local build time, never in a running lab.
+FROM ${ALPINE}
+RUN apk add --no-cache ncurses-libs=6.5_p20250503-r0 readline=8.2.13-r1
+COPY --from=build /out/usr/sbin/bird /out/usr/sbin/birdc /usr/sbin/
 COPY entrypoint.sh /usr/local/bin/netgeo-bird-entrypoint
 RUN chmod 0755 /usr/local/bin/netgeo-bird-entrypoint
 

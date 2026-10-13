@@ -1,5 +1,5 @@
 """Oracle harness: BGP best-path selection (RFC 4271 §9.1.2.2) run against
-BOTH our sim engine and real FRR 10.7.0 containers on identical topologies,
+BOTH our sim engine and real FRR 10.7.1 containers on identical topologies,
 comparing only which next-hop wins a prefix -- read from FRR's own
 ``show ip bgp <prefix> json`` (the ``bestpath.overall`` path's next-hop) and
 from the sim's ``BgpProcess.best_paths()``. CLI formatting, UPDATE ordering

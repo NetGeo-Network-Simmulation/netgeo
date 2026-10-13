@@ -202,7 +202,7 @@ Detail lengkap (lokasi file, aturan fallback, cara wizard Windows-nya dirakit) a
 Kebanyakan simulator cuma konsisten dengan dirinya sendiri — logikanya diperiksa pakai logika yang
 sama, jadi apapun hasilnya pasti "benar" menurut dirinya sendiri. NetGeo juga menjalankan **oracle
 test**: topologi yang sama persis dijalankan dua kali, sekali di engine Python deterministik kami,
-sekali lagi di container **FRR 10.7.0** asli. Hasilnya dibandingkan langsung dengan ketentuan
+sekali lagi di container **FRR 10.7.1** asli. Hasilnya dibandingkan langsung dengan ketentuan
 RFC — bukan format CLI, bukan timing.
 
 | Perbandingan | Ketentuan RFC | Hasil |

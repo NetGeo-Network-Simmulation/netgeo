@@ -134,7 +134,7 @@ targets:
     oracle: batfish
   frr:
     vendor: FRR
-    version: "10.7.1"  # GitHub release frr-10.7.1 (marked Latest); the emulated image is still frr:10.7.0
+    version: "10.7.1"  # GitHub release frr-10.7.1 (marked Latest)
     release_notes: https://github.com/FRRouting/frr/releases/tag/frr-10.7.1
     comment: "!"
     doc_urls:  # stable-10.7 docs, read 2026-10-11

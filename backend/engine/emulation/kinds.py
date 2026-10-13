@@ -16,7 +16,7 @@ from typing import Literal
 BIRD_SOCKET = "/run/bird.ctl"  # explicit in the entrypoint, so birdc never guesses
 
 # Built locally from packaging/nos/frr-capture/Containerfile. Never pulled by NetGeo.
-FRR_CAPTURE_IMAGE = "localhost/netgeo/frr-capture:10.7.0"
+FRR_CAPTURE_IMAGE = "localhost/netgeo/frr-capture:10.7.1"
 
 _SRL_PORT = re.compile(r"ethernet-(\d+)/(\d+)(?:/(\d+))?")
 
@@ -166,7 +166,7 @@ class KindSpec:
 
 KINDS: dict[str, KindSpec] = {
     "frr": KindSpec(
-        image="quay.io/frrouting/frr:10.7.0",
+        image="quay.io/frrouting/frr:10.7.1",
         license_class="free",
         bundlable=True,
         mem_limit_mb=96,
@@ -189,10 +189,10 @@ KINDS: dict[str, KindSpec] = {
         caps=["NET_ADMIN", "NET_RAW"],
         devices=("/dev/net/tun",),
     ),
-    # Built locally from packaging/nos/bird/Containerfile (BIRD 3.1.4, GPLv2+).
+    # Built locally from packaging/nos/bird/Containerfile (BIRD 3.3.3 built from the upstream tarball, GPLv2+).
     # NET_ADMIN syncs routes to the kernel, NET_RAW covers OSPF's raw sockets.
     "bird": KindSpec(
-        image="localhost/netgeo/bird:3.1.4",
+        image="localhost/netgeo/bird:3.3.3",
         license_class="free",
         bundlable=False,
         mem_limit_mb=64,

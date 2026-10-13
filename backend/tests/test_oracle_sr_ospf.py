@@ -1,5 +1,5 @@
 """Oracle harness: OSPF-SR (RFC 8665) run against BOTH our sim engine and
-real FRR 10.7.0 containers on the identical pe1-p-pe2 line topology,
+real FRR 10.7.1 containers on the identical pe1-p-pe2 line topology,
 comparing only what RFC 8665 actually mandates -- the SRGB each router
 advertises, the Prefix-SID index for its loopback, the no-PHP (NP) flag on
 that Prefix-SID, and the SID-to-label formula (``srgb_base + index``, sec
