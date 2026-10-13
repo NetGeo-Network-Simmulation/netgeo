@@ -1246,16 +1246,6 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         for (const y of [0.034, 0.011, -0.012, -0.035]) anchors.push({
           x: 0.112, y, w: 0.013, h: 0.009,
         });
-      } else if (def.chassisAsset === 'chassis-h3c-s6530x-48y8c') {
-        for (let index = 0; index < 48; index++) anchors.push({
-          x: -0.183 + Math.floor(index / 2) * 0.0131,
-          y: index % 2 === 0 ? 0.010 : -0.010, w: 0.0117, h: 0.008,
-        });
-        for (let index = 0; index < 8; index++) anchors.push({
-          x: 0.145 + Math.floor(index / 2) * 0.018,
-          y: index % 2 === 0 ? 0.010 : -0.010, w: 0.0162, h: 0.0088,
-        });
-        anchors.push({ x: -0.190, y: 0, w: 0.012, h: 0.009 });
       } else if (def.chassisAsset === 'chassis-netapp-aff-a90') {
         for (const y of [0.047, -0.047]) anchors.push({ x: 0.025, y, w: 0.012, h: 0.009 });
         for (const y of [0.047, -0.047]) for (const x of [-0.030, -0.010]) anchors.push({

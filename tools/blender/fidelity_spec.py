@@ -194,6 +194,13 @@ SKINS = {
         'ink': (40, 44, 48), 'ink_dim': (120, 124, 128), 'accent': (244, 112, 28),
         'ear': 'ear-white', 'font': 'arialbd', 'logo': 'ruckus', 'logo_aspect': 4.4, 'logo_backing': True,
     },
+    'h3c': {
+        'shell': (50, 54, 58), 'shell_rough': .56, 'shell_metal': .34,
+        'face': (74, 79, 84), 'face_rough': .42, 'face_metal': .30,
+        'rear': (104, 108, 114), 'top': (64, 68, 73), 'brushed': .016,
+        'ink': (242, 244, 245), 'ink_dim': (176, 182, 188), 'accent': (225, 38, 47),
+        'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'h3c', 'logo_aspect': 4.0,
+    },
     'zte': {
         'shell': (214, 215, 212), 'shell_rough': .50, 'shell_metal': .30,
         'face': (230, 231, 228), 'face_rough': .46, 'face_metal': .24,
@@ -961,6 +968,22 @@ def ruckus_r770():
 
 
 
+def h3c_s6530x():
+    # 1RU, 440 x 400 x 44 mm (hardware information). Front optical field: 48 SFP28 + 8 QSFP28; management, console and USB are at the rear with two PSU and five fan-tray slots.
+    extras = [('led-green', -208, 8.2, 'PWR', 3.4), ('led-green', -199, 8.2, 'SYS', 3.4),
+              ('led-off', -208, -8.2, 'ALM', -13.6), ('led-off', -199, -8.2, 'FAN', -13.6)]
+    notes = [_divider(-190), ('text', 181, 19.6, 'QSFP28', 1.4, 'c', 'ink_dim')]
+    sfp, qsfp = _grid(48, -178, pitch=13.5, gap_every=12, gap=3.0), _grid(8, 153, pitch=18.6)
+    sku = _rack('h3c-s6530x', 'h3c', 440, 44, 400, 'S6530X-48Y8C', [('sfp28', sfp, 1), ('qsfp', qsfp, 49)],
+                logo_x=-140, strip=True, extras=extras, notes=notes)
+    fans = [-40 + 42 * i for i in range(5)]
+    return sku | {
+        'screws': False, 'anchors': _anchors(('sfp', sfp), ('qsfp', qsfp)),
+        'rear': [('text', -172, 20.2, 'PSU 1', 1.5, 'c', 'ink'), ('text', -98, 20.2, 'PSU 2', 1.5, 'c', 'ink'),
+                 ('text', 172, 15.6, 'MGMT', 1.3, 'c', 'ink'), ('text', 172, -15.6, 'CONSOLE', 1.3, 'c', 'ink'),
+                 ('text', 196, 5.2, 'USB', 1.3, 'c', 'ink')] + [('text', x, 20.2, f'FAN {i + 1}', 1.4, 'c', 'ink') for i, x in enumerate(fans)],
+        'rear_parts': [('rj45', 172, 8.2), ('console', 172, -8.2), ('usb', 196, 0)],
+        'rear_frus': {'psu': [-172, -98], 'fan': fans}, 'psu_wh': (68, 34), 'fan_wh': (38, 34)}
 
 
 
@@ -996,5 +1019,6 @@ SKUS = {
     'pure-x70-r5': pure_x70_r5, 'hitachi-vsp-one': hitachi_vsp_one,
     'tplink-er8411': tplink_er8411, 'tplink-sg3428x': tplink_sg3428x,
     'netgear-m4300': netgear_m4300, 'dlink-dgs3630': dlink_dgs3630, 'zyxel-xgs4600': zyxel_xgs4600,
-    'ruckus-icx8200': ruckus_icx8200, 'ruckus-r770': ruckus_r770,'allied-x230': allied_x230, 'fs-s5860': fs_s5860,'moxa-edr-g9010': moxa_edr_g9010,
+    'ruckus-icx8200': ruckus_icx8200, 'ruckus-r770': ruckus_r770,
+    'h3c-s6530x': h3c_s6530x, 'allied-x230': allied_x230, 'fs-s5860': fs_s5860,'moxa-edr-g9010': moxa_edr_g9010,
 }

@@ -320,6 +320,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     { slug: 'ruckus-icx8200-48p', family: 'chassis-ruckus-icx8200-48p', pack: 'switches', w: 0.4826, h: 0.044, l: 0.37, bays: [] },
     { slug: 'ruckus-icx7850-32q', family: 'chassis-ruckus-icx7850-32q', pack: 'switches', w: 0.4826, h: 0.0437, l: 0.4445, bays: ['psu_bay_1', 'psu_bay_2', 'fan_bay_1', 'fan_bay_2', 'fan_bay_3', 'fan_bay_4', 'fan_bay_5', 'fan_bay_6'] },
     { slug: 'ruckus-r770', family: 'chassis-ruckus-r770', pack: 'wireless-ap', w: 0.233, h: 0.059, l: 0.233, bays: [] },
+    { slug: 'h3c-s6530x-48y8c', family: 'chassis-h3c-s6530x-48y8c', pack: 'switches', w: 0.4826, h: 0.044, l: 0.4, bays: ['psu_bay_1', 'psu_bay_2', 'fan_bay_1', 'fan_bay_2', 'fan_bay_3', 'fan_bay_4', 'fan_bay_5'] },
   ];
   it.each(R4A)('loads the $slug R4a fidelity chassis with its exact envelope, logo mesh and bay anchors', async (c) => {
     const manifest = JSON.parse(await readFile(path.resolve(__dirname, `../../../../network/devices/packs/${c.pack}/manifest.json`), 'utf8'));

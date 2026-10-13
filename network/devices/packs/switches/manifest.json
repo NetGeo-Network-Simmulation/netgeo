@@ -35,7 +35,7 @@
       "body": "/3d/brands/fs-com/s5860-48sc.glb"
     },
     "chassis-moxa-mds-g4028-l3-4xgs": {"body": "/3d/brands/moxa/mds-g4028-l3-4xgs.glb"},
-    "chassis-h3c-s6530x-48y8c": {"body": "/3d/brands/h3c/s6530x-48y8c.glb"},
+    "chassis-h3c-s6530x-48y8c": {"body": "/3d/brands/h3c/s6530x-48y8c.glb", "trademark_pending": true},
     "chassis-netberg-aurora830": {"body": "/3d/brands/netberg/aurora-830.glb"},
     "chassis-ruckus-icx7850-32q": {"body": "/3d/brands/ruckus/icx7850-32q.glb", "trademark_pending": true},
     "chassis-draytek-q2200x": {"body": "/3d/brands/draytek/vigorswitch-q2200x.glb"}
@@ -60,7 +60,7 @@
     { "source": "NetGeo Blender-built Moxa MDS-G4028-L3-4XGS chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture." },
     { "scope": "moxa-mds-g4028-l3-4xgs", "source": "https://moxa.com/en/products/industrial-network-infrastructure/ethernet-switches/layer-3-managed-switches/mds-g4028-l3-4xgs-series", "note": "V for four fixed 10GbE ports, six hot-swap interface slots supporting up to 24 Gigabit ports, two power slots, rack-mount option and 296 x 115 x 163.25 mm dimensions with dual supplies." },
     { "scope": "moxa-mds-g4028-l3-4xgs", "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet-v1.3.pdf", "note": "V for 3.79 kg weight and 57.5 W maximum draw; selected copper/SFP module mix and exact panel offsets are UNVERIFIED." },
-    { "source": "NetGeo Blender-built H3C S6530X-48Y8C chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture." },
+    { "source": "NetGeo Blender-built H3C S6530X-48Y8C chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The H3C mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED and rear offsets are UNVERIFIED." },
     { "scope": "h3c-s6530x-48y8c", "source": "https://www.h3c.com/en/Support/Resource_Center/EN/Switches/Catalog/S6530/S6530X/Technical_Documents/Product_Literature/Hardware_Information___Specifications/H3C-31117/202601/2740948_294551_0.htm", "note": "V for 44 x 440 x 400 mm dimensions, 7.6 kg maximum weight, 48 SFP28 and 8 QSFP28 ports, rear service layout, dual power slots, five fans and 227 W full-load draw." },
     { "scope": "cisco-c9300-48p-access", "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html", "note": "Reference for the C9300-48P installed depth with the default 715W power supply only." },
     { "scope": "cisco-c9300-48p-access", "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html", "note": "Reference for ports, the default 715W PSU and blank second bay, 437W available PoE, FAN-T2, CAB-SPWR-30CM, and chassis arrangement facts only." },

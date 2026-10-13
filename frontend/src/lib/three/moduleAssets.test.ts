@@ -39,3 +39,11 @@ describe('RUCKUS ICX FRU assets', () => {
     expect(MODULE_ASSET_URLS['ICX-FAN12-I']).toBe('/3d/modules/icx-fan12-i.glb');
   });
 });
+
+describe('H3C S6530X FRU assets', () => {
+  it('maps the pack PSU and fan parts to generated GLBs', () => {
+    expect(MODULE_ASSET_URLS['PSR250-12A']).toBe('/3d/modules/psr250-12a.glb');
+    expect(MODULE_ASSET_URLS['PSR450-12D']).toBe('/3d/modules/psr450-12d.glb');
+    expect(MODULE_ASSET_URLS['LSPM1FANSA-SN']).toBe('/3d/modules/lspm1fansa-sn.glb');
+  });
+});
