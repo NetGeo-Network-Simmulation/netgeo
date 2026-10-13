@@ -17,6 +17,8 @@ describe('R1 and R3 fidelity port anchors', () => {
         'chassis-ubiquiti-udm-pro': 11,
         'chassis-ubiquiti-usw-pro-48': 52,
         'chassis-aruba-2930f': 52,
+        'chassis-ruckus-icx7850-32q': 32,
+        'chassis-ruckus-icx8200-48p': 53,
         'chassis-zyxel-xgs4600-52f': 53,
         'chassis-dlink-dgs-3630-52pc': 52,
         'chassis-netgear-m4300-52g-poe-plus': 53,

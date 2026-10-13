@@ -163,7 +163,7 @@ def logo_texture(sku):
     skin = spec.SKINS[sku['skin']]
     name = skin['logo']
     # MikroTik / Ubiquiti ink is dark, so the mark carries a backing in the face colour (it would vanish on the logo recess).
-    image = Image.new('RGBA', (1024, 256), (*skin['face'], 255) if name in ('mikrotik', 'ubiquiti', 'fortinet', 'paloalto', 'aruba') else (0, 0, 0, 0))
+    image = Image.new('RGBA', (1024, 256), (*skin['face'], 255) if name in ('mikrotik', 'ubiquiti', 'fortinet', 'paloalto', 'aruba') or skin.get('logo_backing') else (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
     accent = (*skin['accent'], 255)
     ink = (*skin['ink'], 255)
@@ -207,8 +207,8 @@ def logo_texture(sku):
         draw.text((512, 118), 'aruba', font=font('arialbd', 150), fill=ink, anchor='mm')
         draw.rectangle((300, 206, 724, 220), fill=accent)
     elif name == 'ruckus':
-        draw.rectangle((46, 34, 305, 53), fill=accent)
-        draw.text((42, 139), 'RUCKUS', font=font('arialbd', 124), fill=accent, anchor='lm')
+        wordmark(draw, (('RUCKUS', accent),), 156, cy=112)
+        draw.rectangle((300, 196, 724, 210), fill=accent)
     elif name == 'tplink':
         wordmark(draw, (('TP-', accent), ('Link', ink)), 170)
     elif name == 'netgear':

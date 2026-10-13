@@ -9,13 +9,13 @@
   "assets": {
     "chassis-ubiquiti-u6-pro": {"body": "/3d/brands/ubiquiti/u6-pro.glb", "trademark_pending": true},
     "chassis-ubiquiti-u7-pro": {"body": "/3d/brands/ubiquiti/u7-pro.glb", "trademark_pending": true},
-    "chassis-ruckus-r770": {"body": "/3d/brands/ruckus/r770.glb"},
+    "chassis-ruckus-r770": {"body": "/3d/brands/ruckus/r770.glb", "trademark_pending": true},
     "chassis-cisco-c9166": {"body": "/3d/brands/cisco/c9166.glb", "trademark_pending": true},
     "chassis-mikrotik-cap-ax": {"body": "/3d/brands/mikrotik/cap-ax.glb", "trademark_pending": true}
   },
   "provenance": [
     {"source": "NetGeo Blender-built Ubiquiti U6 Pro and U7 Pro chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The Ubiquiti mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED, display and rear offsets are UNVERIFIED."},
-    {"source": "NetGeo Blender-built RUCKUS R770 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
+    {"source": "NetGeo Blender-built RUCKUS R770 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The RUCKUS mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED and rear offsets are UNVERIFIED."},
     {"scope": "ruckus-r770", "source": "https://es.ruckusnetworks.com/globalassets/digizuite/986963-ds-ruckus-r770-pa-118269-en.pdf", "note": "V for dimensions, weight, two Ethernet ports and power figures; exact underside offsets, bracket geometry, LED legend and colours are UNVERIFIED."},
     {"scope": "ruckus-r770", "source": "https://www.ruckusnetworks.com/products/wireless-access-points/r770/", "note": "V for ceiling/wall mounting; the pack records ru 0 for this non-rack device."}
   ],

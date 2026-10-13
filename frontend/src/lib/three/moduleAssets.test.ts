@@ -30,3 +30,12 @@ describe('Netgear M4300 FRU assets', () => {
     expect(MODULE_ASSET_URLS['APS1000W']).toBe('/3d/modules/aps1000w.glb');
   });
 });
+
+describe('RUCKUS ICX FRU assets', () => {
+  it('maps the pack PSU and fan parts to generated GLBs', () => {
+    expect(MODULE_ASSET_URLS['RPS19-E']).toBe('/3d/modules/rps19-e.glb');
+    expect(MODULE_ASSET_URLS['RPS19DC-I']).toBe('/3d/modules/rps19dc-i.glb');
+    expect(MODULE_ASSET_URLS['ICX-FAN12-E']).toBe('/3d/modules/icx-fan12-e.glb');
+    expect(MODULE_ASSET_URLS['ICX-FAN12-I']).toBe('/3d/modules/icx-fan12-i.glb');
+  });
+});

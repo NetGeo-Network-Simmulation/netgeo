@@ -1568,9 +1568,22 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed",
+        "width_mm": 440,
+        "depth_mm": 370,
+        "height_mm": 44
       },
       "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/993200-RUCKUS-ICX-8200-Switch-Data-Sheet.pdf",
+          "note": "Datasheet: 1U, 440 x 370 x 44 mm (W x D x H); 440 is the body width, not ear to ear."
+        },
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/993200-RUCKUS-ICX-8200-Switch-Data-Sheet.pdf",
+          "note": "Port pitch, gap positions, the OOB/console/USB cluster, LED order and the rear inlet are proportional authored cues; the datasheet gives no millimetre layout."
+        },
         "ru": {
           "status": "V",
           "source": "https://www.ruckusnetworks.com/globalassets/digizuite/993200-RUCKUS-ICX-8200-Switch-Data-Sheet.pdf",

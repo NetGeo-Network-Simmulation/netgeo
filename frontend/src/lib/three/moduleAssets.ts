@@ -137,6 +137,12 @@ export const MODULE_ASSET_URLS: Readonly<Record<string, string>> = {
   '03GH925': '/3d/modules/03gh925.glb',
   'NETAPP-AFF-A90-PSU-AC': '/3d/modules/netapp-aff-a90-psu-ac.glb',
   'NETAPP-AFF-A90-PSU-DC': '/3d/modules/netapp-aff-a90-psu-dc.glb',
+  'RPS19-E': '/3d/modules/rps19-e.glb',
+  'RPS19-I': '/3d/modules/rps19-i.glb',
+  'RPS19DC-E': '/3d/modules/rps19dc-e.glb',
+  'RPS19DC-I': '/3d/modules/rps19dc-i.glb',
+  'ICX-FAN12-E': '/3d/modules/icx-fan12-e.glb',
+  'ICX-FAN12-I': '/3d/modules/icx-fan12-i.glb',
   'APS550W': '/3d/modules/aps550w.glb',
   'APS1000W': '/3d/modules/aps1000w.glb',
 };

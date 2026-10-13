@@ -187,6 +187,13 @@ SKINS = {
         'ink': (240, 242, 244), 'ink_dim': (150, 156, 162), 'accent': (238, 118, 35),
         'ear': 'ear-black', 'font': 'arialbd', 'logo': 'zyxel', 'logo_aspect': 4.0,
     },
+    'ruckus-ap': {
+        'shell': (238, 238, 234), 'shell_rough': .55, 'shell_metal': 0.0,
+        'face': (243, 243, 240), 'face_rough': .50, 'face_metal': 0.0,
+        'rear': (226, 226, 222), 'top': (243, 243, 240), 'brushed': 0,
+        'ink': (40, 44, 48), 'ink_dim': (120, 124, 128), 'accent': (244, 112, 28),
+        'ear': 'ear-white', 'font': 'arialbd', 'logo': 'ruckus', 'logo_aspect': 4.4, 'logo_backing': True,
+    },
     'zte': {
         'shell': (214, 215, 212), 'shell_rough': .50, 'shell_metal': .30,
         'face': (230, 231, 228), 'face_rough': .46, 'face_metal': .24,
@@ -345,7 +352,8 @@ def icx7850():
     top = [('vents', -200, -150, 200, 150, 7, 3.4, 'slot'),
            ('rect', 120, -190, 205, -150, 'sticker'), ('text', 162.5, -170, 'ICX 7850-32Q', 2.6, 'c', 'ink_dark')]
     return {'prefix': 'ruckus-icx7850', 'skin': 'ruckus', 'W': W, 'H': H, 'L': L,
-            'qsfp': q, 'front': front, 'rear': rear, 'top': top}
+            'qsfp': q, 'front': front, 'rear': rear, 'top': top, 'anchors': _anchors(('qsfp', q)),
+            'rear_frus': {'psu': [-170, -95], 'fan': [-30 + i * 40 for i in range(6)]}, 'psu_wh': (60, 36), 'fan_wh': (34, 36)}
 
 
 def _grid(count, x0, x1=None, rows=2, z=8.2, pitch=None, gap_every=0, gap=0.0):
@@ -929,8 +937,27 @@ def zyxel_xgs4600():
 
 
 
+def ruckus_icx8200():
+    # 1RU, 440 x 370 x 44 mm (datasheet). OOB + console, USB and LEDs at the left; 48 PoE GbE, 4 SFP28; one integrated 525 W AC supply at the rear.
+    extras = [('rj45', -208, 8.2, 'MGMT', 15.7), ('console', -192, 8.2, 'CONSOLE', 15.7), ('usb', -207, -8.2, 'USB', -15.0),
+              ('led-green', -194, -8.2, 'PWR', -13.6), ('led-off', -187, -8.2, 'DIAG', -13.6)]
+    notes = [_divider(-183), ('text', 154, 19.6, 'SFP28', 1.4, 'c', 'ink_dim')]
+    brand = {'logo': (186, 8.5, 4.8), 'title': (186, -3.0, 2.0, 'l'), 'line': (186, -7.2, 214)}
+    rj, sfp = _grid(48, -174, pitch=12.7, gap_every=12, gap=4.0), _grid(4, 146, pitch=16.0)
+    sku = _rack('ruckus-icx8200', 'ruckus', 440, 44, 370, 'ICX 8200-48P', [('rj45', rj, 1), ('sfp28', sfp, 49)],
+                brand=brand, extras=extras, notes=notes)
+    return sku | {
+        'screws': False, 'anchors': _anchors(('rj45', rj), ('sfp', sfp), ('rj45', [(-208, 8.2)])),
+        'rear': [('text', 170, 12.4, 'AC IN', 1.5, 'c', 'ink'), ('vents', -200, -16, 120, 16, 6, 3.0, 'slot')],
+        'rear_parts': [('iec', 170, 0)]}
 
 
+def ruckus_r770():
+    # Ceiling AP, 233 x 233 x 59 mm (datasheet). Ports sit on the housing's front wall: 100M-10G PoE uplink and a 1G port, status LED, reset.
+    brand = {'logo': (-100, 10.0, 5.6), 'title': (-100, -2.5, 3.4, 'l'), 'line': (-100, -8.0, -66)}
+    extras = [('led-green', 96, 12, 'STATUS', 5.0), ('reset', 96, -12, 'RST', -17.0)]
+    notes = [('text', 38, 5.2, 'PoE 10G', 1.4, 'c', 'ink_dim'), ('text', 62, 5.2, '1G', 1.4, 'c', 'ink_dim')]
+    return _ap('ruckus-r770', 'ruckus-ap', 233, 59, 233, 'R770', [(38, -4), (62, -4)], brand, extras, notes, chamfer=14.0)
 
 
 
@@ -968,5 +995,6 @@ SKUS = {
     'netapp-aff-a90': netapp_aff_a90, 'ibm-fs5600': ibm_fs5600,
     'pure-x70-r5': pure_x70_r5, 'hitachi-vsp-one': hitachi_vsp_one,
     'tplink-er8411': tplink_er8411, 'tplink-sg3428x': tplink_sg3428x,
-    'netgear-m4300': netgear_m4300, 'dlink-dgs3630': dlink_dgs3630, 'zyxel-xgs4600': zyxel_xgs4600,'ruckus-r770': ruckus_r770,'allied-x230': allied_x230, 'fs-s5860': fs_s5860,'moxa-edr-g9010': moxa_edr_g9010,
+    'netgear-m4300': netgear_m4300, 'dlink-dgs3630': dlink_dgs3630, 'zyxel-xgs4600': zyxel_xgs4600,
+    'ruckus-icx8200': ruckus_icx8200, 'ruckus-r770': ruckus_r770,'allied-x230': allied_x230, 'fs-s5860': fs_s5860,'moxa-edr-g9010': moxa_edr_g9010,
 }

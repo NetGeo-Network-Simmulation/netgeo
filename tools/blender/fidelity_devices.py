@@ -158,11 +158,14 @@ def build_icx7850(out):
     fx.usb_a(front, -208, -8.2, 13, 7)
     fx.usb_c(front, -193, -8.2)
     fx.reset_pinhole(front, -177, -8.2)
-    for x in (-170, -95):
-        fx.psu_module(rear, x, 0, 60, 36, 2.5)
-    for i in range(6):
-        fx.fan_tray(rear, -30 + i * 40, 0, 34, 36, 14.5)
-    return _finish(m, sku, front, rear, out)
+    anchors = []
+    for i, x in enumerate(sku['rear_frus']['psu'], 1):  # RPS19 supplies and ICX-FAN12 trays are separate FRU GLBs
+        rear.hole(fx.rect_poly(x, 0, *sku['psu_wh']))
+        anchors.append((f'psu_bay_{i}', (x, r0, 0)))
+    for i, x in enumerate(sku['rear_frus']['fan'], 1):
+        rear.hole(fx.rect_poly(x, 0, *sku['fan_wh']))
+        anchors.append((f'fan_bay_{i}', (x, r0, 0)))
+    return _finish(m, sku, front, rear, out, anchors=anchors)
 
 
 def _extras(front, items):
@@ -427,6 +430,8 @@ BUILDERS = {
     'netgear-m4300': (_rollout('netgear-m4300'), os.path.join('brands', 'netgear', 'm4300-52g-poe-plus.glb')),
     'dlink-dgs3630': (_rollout('dlink-dgs3630'), os.path.join('brands', 'd-link', 'dgs-3630-52pc.glb')),
     'zyxel-xgs4600': (_rollout('zyxel-xgs4600'), os.path.join('brands', 'zyxel', 'xgs4600-52f.glb')),
+    'ruckus-icx8200': (_rollout('ruckus-icx8200'), os.path.join('brands', 'ruckus', 'icx8200-48p.glb')),
+    'ruckus-r770': (_rollout('ruckus-r770'), os.path.join('brands', 'ruckus', 'r770.glb')),
 }
 
 
@@ -537,6 +542,12 @@ MODULE_BUILDERS = {
     'fan-7011m-r': ('fan', 40, 34, 14.5, False),
     'aps550w': ('psu', 68, 34, 170, True),
     'aps1000w': ('psu', 68, 34, 170, True),
+    'rps19-e': ('psu', 60, 36, 200, True),
+    'rps19-i': ('psu', 60, 36, 200, True),
+    'rps19dc-e': ('psu', 60, 36, 200, False),
+    'rps19dc-i': ('psu', 60, 36, 200, False),
+    'icx-fan12-e': ('fan', 34, 36, 15),
+    'icx-fan12-i': ('fan', 34, 36, 15),
     'h901pila': ('psu', 68, 60, 180, False),
     'h902pila': ('psu', 68, 60, 180, False),
     'cr5b2pwrac01': ('psu', 68, 60, 180, True),
