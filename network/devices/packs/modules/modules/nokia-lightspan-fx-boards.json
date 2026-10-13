@@ -25,19 +25,19 @@
       ],
       "field_provenance": {
         "ports": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://web-assets.al-enterprise.com/-/media/assets/internet/documents/nokia-multi-pon-card-fwlt-c-datasheet-en.pdf",
-          "note": "Nokia datasheet text (read in research M1 2026-10-12 and re-corroborated by a web search 2026-10-14; direct re-fetch failed, host does not resolve): 16 ports, each GPON, XGS-PON, GPON+XGS-PON co-existence, NG-PON2 (TWDM-PON) or 25G symmetric PON on even ports; up to 200 Gb/s to the NT. Modelled at the XGS-PON rate; per-port mode selection is not modelled."
+          "note": "Nokia datasheet text (read in research M1 2026-10-12 and re-corroborated by a web search 2026-10-14; direct re-fetch failed, host does not resolve): 16 ports, each GPON, XGS-PON, GPON+XGS-PON co-existence, NG-PON2 (TWDM-PON) or 25G symmetric PON on even ports; up to 200 Gb/s to the NT. Modelled at the XGS-PON rate; per-port mode selection is not modelled. source is a third-party copy of a vendor document (web-assets.al-enterprise.com); vendor site blocked."
         },
         "compatibility": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://web-assets.al-enterprise.com/-/media/assets/internet/documents/nokia-multi-pon-card-fwlt-c-datasheet-en.pdf",
-          "note": "Line termination card for the Lightspan/ISAM FX-4, FX-8 and FX-16 shelves (same sources)."
+          "note": "Line termination card for the Lightspan/ISAM FX-4, FX-8 and FX-16 shelves (same sources). source is a third-party copy of a vendor document (web-assets.al-enterprise.com); vendor site blocked."
         },
         "part_number": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://web-assets.al-enterprise.com/-/media/assets/internet/documents/nokia-multi-pon-card-fwlt-c-datasheet-en.pdf",
-          "note": "Card name as printed in the Nokia datasheet."
+          "note": "Card name as printed in the Nokia datasheet. source is a third-party copy of a vendor document (web-assets.al-enterprise.com); vendor site blocked."
         },
         "power": {
           "status": "UNVERIFIED",
@@ -207,9 +207,9 @@
       ],
       "field_provenance": {
         "ports": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://web-assets.al-enterprise.com/-/media/assets/internet/documents/nokia-isam-fant-h-datasheet-en.pdf",
-          "note": "FANT-H datasheet (research M1, re-corroborated 2026-10-14 by search; direct re-fetch failed): 2 x (100GE or 40GE or 4 x 10GE) on the front; 16 x 10G or 4 x 40/100G more through an NT I/O card (not modelled); also a GE RJ-45, BITS, ToD and console (not modelled). Modelled at 100GE."
+          "note": "FANT-H datasheet (research M1, re-corroborated 2026-10-14 by search; direct re-fetch failed): 2 x (100GE or 40GE or 4 x 10GE) on the front; 16 x 10G or 4 x 40/100G more through an NT I/O card (not modelled); also a GE RJ-45, BITS, ToD and console (not modelled). Modelled at 100GE. source is a third-party copy of a vendor document (web-assets.al-enterprise.com); vendor site blocked."
         },
         "compatibility": {
           "status": "V",

@@ -30,32 +30,32 @@
         }
       ],
       "power": {
-        "typical_w": 90,
-        "max_w": 130
+        "typical_w": null,
+        "max_w": null
       },
       "compatible_hosts": [
         "device:calix-axos-e7-2"
       ],
       "field_provenance": {
         "ports": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
-          "note": "Calix XG801 data sheet (copy hosted by a distributor, Calix document): 8 SFP ports with selectable XGS-PON/GPON optics, 4 SFP+ for 10GE/2.5GE/GE, 2 QSFP-DD for 40GE/100GE; two cards per 1RU chassis."
+          "note": "Calix XG801 data sheet (copy hosted by a distributor, Calix document): 8 SFP ports with selectable XGS-PON/GPON optics, 4 SFP+ for 10GE/2.5GE/GE, 2 QSFP-DD for 40GE/100GE; two cards per 1RU chassis. source is a third-party copy of a vendor document (telecomcauliffe.com); vendor site blocked."
         },
         "compatibility": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
-          "note": "E7-2 AXOS line card, AXOS release 21.2 or later, co-exists with other E7-2 cards; the slot count of larger E7-2 shelves is not published on the sheet."
+          "note": "E7-2 AXOS line card, AXOS release 21.2 or later, co-exists with other E7-2 cards; the slot count of larger E7-2 shelves is not published on the sheet. source is a third-party copy of a vendor document (telecomcauliffe.com); vendor site blocked."
         },
         "part_number": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
-          "note": "Data sheet title 'XG801' (ordering code 100-05529 from the research note)."
+          "note": "Data sheet title 'XG801' (ordering code 100-05529 from the research note). source is a third-party copy of a vendor document (telecomcauliffe.com); vendor site blocked."
         },
         "power": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
-          "note": "Data sheet: power/heat dissipation 130 W maximum, 90 W typical."
+          "note": "Data sheet: power/heat dissipation 130 W maximum, 90 W typical. source is a third-party copy of a vendor document (telecomcauliffe.com); vendor site blocked."
         },
         "port_naming": {
           "status": "UNVERIFIED",

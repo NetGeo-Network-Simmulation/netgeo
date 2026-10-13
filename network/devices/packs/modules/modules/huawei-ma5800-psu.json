@@ -25,14 +25,14 @@
           "note": "-38.4 to -72 VDC operating, nominal -48/-60 VDC, 40 A maximum input per chassis (Huawei MA5800 page, V)."
         },
         "part_number": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Board code H901PILA as printed in the Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017), read from a copy hosted at aleashop.es because e.huawei.com and support.huawei.com answer 403 / login."
+          "note": "Board code H901PILA as printed in the Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017), read from a copy hosted at aleashop.es because e.huawei.com and support.huawei.com answer 403 / login. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "compatibility": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Same document: H901PILA 'Provides -48 V DC input' and is supported in MA5800-X17/X15 and X7, not in X2. Only the H901 variant is read there; H902PILA stays unconfirmed."
+          "note": "Same document: H901PILA 'Provides -48 V DC input' and is supported in MA5800-X17/X15 and X7, not in X2. Only the H901 variant is read there; H902PILA stays unconfirmed. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         }
       }
     },

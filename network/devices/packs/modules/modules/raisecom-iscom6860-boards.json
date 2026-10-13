@@ -16,19 +16,19 @@
       ],
       "field_provenance": {
         "ports": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
-          "note": "Raisecom ISCOM6860 presentation (corporate deck hosted on telesintese.com.br, Raisecom copyright), 'ISCOM6860 kit basico': switching and control card working in slot 1 and 2, with 1 console RJ-45 and 1 SNMP out-of-band RJ-45; no uplink ports (those are on the slot 10 card). The two RJ-45 ports are not modelled (speed unpublished)."
+          "note": "Raisecom ISCOM6860 presentation (corporate deck hosted on telesintese.com.br, Raisecom copyright), 'ISCOM6860 kit basico': switching and control card working in slot 1 and 2, with 1 console RJ-45 and 1 SNMP out-of-band RJ-45; no uplink ports (those are on the slot 10 card). The two RJ-45 ports are not modelled (speed unpublished). source is a third-party copy of a vendor document (www.eventos.telesintese.com.br); vendor site blocked."
         },
         "compatibility": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
-          "note": "Slots 1 and 2, 1+1 control panels."
+          "note": "Slots 1 and 2, 1+1 control panels. source is a third-party copy of a vendor document (www.eventos.telesintese.com.br); vendor site blocked."
         },
         "part_number": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
-          "note": "Kit item ISCOM6800-SMCA."
+          "note": "Kit item ISCOM6800-SMCA. source is a third-party copy of a vendor document (www.eventos.telesintese.com.br); vendor site blocked."
         },
         "power": {
           "status": "UNVERIFIED",
@@ -61,19 +61,19 @@
       ],
       "field_provenance": {
         "ports": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
-          "note": "Raisecom ISCOM6860 presentation (corporate deck hosted on telesintese.com.br, Raisecom copyright), 'ISCOM6860 kit basico': 'GPON line card, 16 x GPON SFP ports, working in slots 3-9 (without SFP modules)'."
+          "note": "Raisecom ISCOM6860 presentation (corporate deck hosted on telesintese.com.br, Raisecom copyright), 'ISCOM6860 kit basico': 'GPON line card, 16 x GPON SFP ports, working in slots 3-9 (without SFP modules)'. source is a third-party copy of a vendor document (www.eventos.telesintese.com.br); vendor site blocked."
         },
         "compatibility": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
-          "note": "Slots 3-9 (7 service slots)."
+          "note": "Slots 3-9 (7 service slots). source is a third-party copy of a vendor document (www.eventos.telesintese.com.br); vendor site blocked."
         },
         "part_number": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
-          "note": "Kit item ISCOM6800-GP16."
+          "note": "Kit item ISCOM6800-GP16. source is a third-party copy of a vendor document (www.eventos.telesintese.com.br); vendor site blocked."
         },
         "power": {
           "status": "UNVERIFIED",
@@ -111,19 +111,19 @@
       ],
       "field_provenance": {
         "ports": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
-          "note": "Raisecom ISCOM6860 presentation (corporate deck hosted on telesintese.com.br, Raisecom copyright), 'ISCOM6860 kit basico': '10GE card, 2 x 10GE SFP+ ports, working in slot 10'."
+          "note": "Raisecom ISCOM6860 presentation (corporate deck hosted on telesintese.com.br, Raisecom copyright), 'ISCOM6860 kit basico': '10GE card, 2 x 10GE SFP+ ports, working in slot 10'. source is a third-party copy of a vendor document (www.eventos.telesintese.com.br); vendor site blocked."
         },
         "compatibility": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
-          "note": "Slot 10 (uplink slot)."
+          "note": "Slot 10 (uplink slot). source is a third-party copy of a vendor document (www.eventos.telesintese.com.br); vendor site blocked."
         },
         "part_number": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
-          "note": "Kit item ISCOM6800-XP2A."
+          "note": "Kit item ISCOM6800-XP2A. source is a third-party copy of a vendor document (www.eventos.telesintese.com.br); vendor site blocked."
         },
         "power": {
           "status": "UNVERIFIED",

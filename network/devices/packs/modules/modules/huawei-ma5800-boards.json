@@ -26,19 +26,19 @@
       ],
       "field_provenance": {
         "ports": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "16-port GPON service board: 16 ports. 'Provides 16 GPON ports for access services.' Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "16-port GPON service board: 16 ports. 'Provides 16 GPON ports for access services.' Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "compatibility": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Service boards are listed as supported in MA5800-X17/X15, X7 and X2; the exact service slots a board may use are not stated. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "Service boards are listed as supported in MA5800-X17/X15, X7 and X2; the exact service slots a board may use are not stated. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "part_number": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Board code as printed in the Huawei product description."
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "power": {
           "status": "UNVERIFIED",
@@ -77,19 +77,19 @@
       ],
       "field_provenance": {
         "ports": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "16-port GPON service board: 16 ports. 'Provides 16 GPON ports for access services.' Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "16-port GPON service board: 16 ports. 'Provides 16 GPON ports for access services.' Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "compatibility": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Service boards are listed as supported in MA5800-X17/X15, X7 and X2; the exact service slots a board may use are not stated. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "Service boards are listed as supported in MA5800-X17/X15, X7 and X2; the exact service slots a board may use are not stated. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "part_number": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Board code as printed in the Huawei product description."
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "power": {
           "status": "UNVERIFIED",
@@ -128,19 +128,19 @@
       ],
       "field_provenance": {
         "ports": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "8-port XG-PON service board: 8 ports. 'Provides 8 asymmetric 10G GPON ports'; asymmetric 10G GPON is ITU-T G.987 XG-PON. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "8-port XG-PON service board: 8 ports. 'Provides 8 asymmetric 10G GPON ports'; asymmetric 10G GPON is ITU-T G.987 XG-PON. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "compatibility": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Service boards are listed as supported in MA5800-X17/X15, X7 and X2; the exact service slots a board may use are not stated. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "Service boards are listed as supported in MA5800-X17/X15, X7 and X2; the exact service slots a board may use are not stated. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "part_number": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Board code as printed in the Huawei product description."
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "power": {
           "status": "UNVERIFIED",
@@ -179,19 +179,19 @@
       ],
       "field_provenance": {
         "ports": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "8-port XGS-PON service board: 8 ports. 'Provides 8 symmetric 10G GPON ports'; symmetric 10G GPON is ITU-T G.9807.1 XGS-PON (the document never writes XGS). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "8-port XGS-PON service board: 8 ports. 'Provides 8 symmetric 10G GPON ports'; symmetric 10G GPON is ITU-T G.9807.1 XGS-PON (the document never writes XGS). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "compatibility": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Service boards are listed as supported in MA5800-X17/X15, X7 and X2; the exact service slots a board may use are not stated. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "Service boards are listed as supported in MA5800-X17/X15, X7 and X2; the exact service slots a board may use are not stated. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "part_number": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Board code as printed in the Huawei product description."
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "power": {
           "status": "UNVERIFIED",
@@ -230,19 +230,19 @@
       ],
       "field_provenance": {
         "ports": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "8-port XGS-PON service board: 8 ports. 'Provides 8 symmetric 10G GPON ports'; symmetric 10G GPON is ITU-T G.9807.1 XGS-PON; the ActForNet order guide also lists TWED as XGS-PON. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "8-port XGS-PON service board: 8 ports. 'Provides 8 symmetric 10G GPON ports'; symmetric 10G GPON is ITU-T G.9807.1 XGS-PON; the ActForNet order guide also lists TWED as XGS-PON. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "compatibility": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Service boards are listed as supported in MA5800-X17/X15, X7 and X2; the exact service slots a board may use are not stated. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "Service boards are listed as supported in MA5800-X17/X15, X7 and X2; the exact service slots a board may use are not stated. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "part_number": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Board code as printed in the Huawei product description."
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "power": {
           "status": "UNVERIFIED",
@@ -281,19 +281,19 @@
       ],
       "field_provenance": {
         "ports": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "8-port XG-PON and GPON combo service board: 8 ports. 'Provides 8 asymmetric 10G GPON and 8 GPON ports'; read as 8 combo ports (the ActForNet order guide lists CGHD/CGID/CGHF as XG-PON + GPON combo). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "8-port XG-PON and GPON combo service board: 8 ports. 'Provides 8 asymmetric 10G GPON and 8 GPON ports'; read as 8 combo ports (the ActForNet order guide lists CGHD/CGID/CGHF as XG-PON + GPON combo). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "compatibility": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Service boards are listed as supported in MA5800-X17/X15, X7 and X2; the exact service slots a board may use are not stated. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "Service boards are listed as supported in MA5800-X17/X15, X7 and X2; the exact service slots a board may use are not stated. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "part_number": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Board code as printed in the Huawei product description."
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "power": {
           "status": "UNVERIFIED",
@@ -587,19 +587,19 @@
       ],
       "field_provenance": {
         "ports": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "8-port 10GE/GE optical upstream interface board: 8 ports. 'Enhanced 8-port 10GE upstream interface board, supporting 10GE/GE Ethernet upstream transmission.' Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "8-port 10GE/GE optical upstream interface board: 8 ports. 'Enhanced 8-port 10GE upstream interface board, supporting 10GE/GE Ethernet upstream transmission.' Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "compatibility": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Listed as supported in MA5800-X17/X15, X7 and X2. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "Listed as supported in MA5800-X17/X15, X7 and X2. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "part_number": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Board code as printed in the Huawei product description."
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "power": {
           "status": "UNVERIFIED",
@@ -638,19 +638,19 @@
       ],
       "field_provenance": {
         "ports": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "8-port 10GE/GE optical aggregation interface board: 8 ports. '8-port aggregated 10GE optical interface board, supporting GE/10GE Ethernet aggregation.' Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "8-port 10GE/GE optical aggregation interface board: 8 ports. '8-port aggregated 10GE optical interface board, supporting GE/10GE Ethernet aggregation.' Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "compatibility": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Listed as supported in MA5800-X17/X15, X7 and X2. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "Listed as supported in MA5800-X17/X15, X7 and X2. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "part_number": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Board code as printed in the Huawei product description."
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "power": {
           "status": "UNVERIFIED",
@@ -689,19 +689,19 @@
       ],
       "field_provenance": {
         "ports": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "48-port GE/FE optical P2P interface board: 48 ports. '48-port aggregated GE/FE optical interface board, supporting up to 48 channels of GE/FE.' Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "48-port GE/FE optical P2P interface board: 48 ports. '48-port aggregated GE/FE optical interface board, supporting up to 48 channels of GE/FE.' Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "compatibility": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Listed as supported in MA5800-X17/X15, X7 and X2. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "Listed as supported in MA5800-X17/X15, X7 and X2. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "part_number": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Board code as printed in the Huawei product description."
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "power": {
           "status": "UNVERIFIED",
@@ -832,19 +832,19 @@
       ],
       "field_provenance": {
         "ports": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "'Provides the input and output clock source for the system and supports ... input and output of alarm digital parameters': no data ports. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "'Provides the input and output clock source for the system and supports ... input and output of alarm digital parameters': no data ports. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "compatibility": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Supported in X17/X15 and X7, not supported in X2 (the pack's X2 has no universal interface slot). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "Supported in X17/X15 and X7, not supported in X2 (the pack's X2 has no universal interface slot). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "part_number": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Board code as printed in the Huawei product description."
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "power": {
           "status": "UNVERIFIED",
@@ -877,19 +877,19 @@
       ],
       "field_provenance": {
         "ports": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "'Provides four GE/10GE upstream transmission ports and supports load sharing'; 7 Tbit/s switching capacity, 100 Gbit/s per service slot (load-sharing mode). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "'Provides four GE/10GE upstream transmission ports and supports load sharing'; 7 Tbit/s switching capacity, 100 Gbit/s per service slot (load-sharing mode). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "compatibility": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Supported in MA5800-X17/X15 and X7, not supported in X2. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "Supported in MA5800-X17/X15 and X7, not supported in X2. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "part_number": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Board code as printed in the Huawei product description."
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "power": {
           "status": "UNVERIFIED",
@@ -927,19 +927,19 @@
       ],
       "field_provenance": {
         "ports": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "'Provides four GE/10GE upstream transmission ports and supports load sharing'; 7 Tbit/s switching capacity, 200 Gbit/s per service slot (load-sharing mode). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "'Provides four GE/10GE upstream transmission ports and supports load sharing'; 7 Tbit/s switching capacity, 200 Gbit/s per service slot (load-sharing mode). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "compatibility": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Supported in MA5800-X17/X15 and X7, not supported in X2. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "Supported in MA5800-X17/X15 and X7, not supported in X2. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "part_number": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Board code as printed in the Huawei product description."
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "power": {
           "status": "UNVERIFIED",
@@ -977,19 +977,19 @@
       ],
       "field_provenance": {
         "ports": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "'Provides four GE/10GE upstream transmission ports and supports load sharing'; 480 Gbit/s switching capacity, 80 Gbit/s per service slot (load-sharing mode). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "'Provides four GE/10GE upstream transmission ports and supports load sharing'; 480 Gbit/s switching capacity, 80 Gbit/s per service slot (load-sharing mode). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "compatibility": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Supported in MA5800-X2 only. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "Supported in MA5800-X2 only. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "part_number": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Board code as printed in the Huawei product description."
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "power": {
           "status": "UNVERIFIED",
@@ -1079,19 +1079,19 @@
           "note": "No per-board wattage is published; the Huawei page gives only a maximum input current per shelf."
         },
         "input": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "'Provides -48 V DC input'; supported in X2 only; Huawei page: DC 20 A maximum input per X2 shelf. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "'Provides -48 V DC input'; supported in X2 only; Huawei page: DC 20 A maximum input per X2 shelf. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "part_number": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Board code as printed in the Huawei product description."
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "compatibility": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Per-shelf support as stated in the document."
+          "note": "Per-shelf support as stated in the document. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         }
       }
     },
@@ -1114,19 +1114,19 @@
           "note": "No per-board wattage is published; the Huawei page gives only a maximum input current per shelf."
         },
         "input": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "'Provides one AC power input and supports battery for power backup'; supported in X2 only; AC 100-240 V, 8 A maximum input per X2 shelf. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "'Provides one AC power input and supports battery for power backup'; supported in X2 only; AC 100-240 V, 8 A maximum input per X2 shelf. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "part_number": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Board code as printed in the Huawei product description."
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "compatibility": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Per-shelf support as stated in the document."
+          "note": "Per-shelf support as stated in the document. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         }
       }
     },
@@ -1144,14 +1144,14 @@
       ],
       "field_provenance": {
         "part_number": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "'Supplies power to fans; controls and monitors the fans'; the H901FMMA column is the MA5800-X7 one in the document's table (the L/M/S suffix also matches the large/medium/small shelves). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "'Supplies power to fans; controls and monitors the fans'; the H901FMMA column is the MA5800-X7 one in the document's table (the L/M/S suffix also matches the large/medium/small shelves). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "compatibility": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Supported in MA5800-X7 only (table read from a text extraction of the PDF). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "Supported in MA5800-X7 only (table read from a text extraction of the PDF). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "airflow": {
           "status": "UNVERIFIED",
@@ -1174,14 +1174,14 @@
       ],
       "field_provenance": {
         "part_number": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "'Supplies power to fans; controls and monitors the fans'; the H901FMSA column is the MA5800-X2 one in the document's table (the L/M/S suffix also matches the large/medium/small shelves). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "'Supplies power to fans; controls and monitors the fans'; the H901FMSA column is the MA5800-X2 one in the document's table (the L/M/S suffix also matches the large/medium/small shelves). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "compatibility": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Supported in MA5800-X2 only (table read from a text extraction of the PDF). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it."
+          "note": "Supported in MA5800-X2 only (table read from a text extraction of the PDF). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "airflow": {
           "status": "UNVERIFIED",

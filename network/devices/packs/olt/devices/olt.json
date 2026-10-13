@@ -83,9 +83,9 @@
           "note": "Two dual-backup DC power boards in shelf slots 10 and 11 (Huawei MA5800 page)."
         },
         "psu_default": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "Huawei MA5800 product description (V100R017C10, read from a copy at aleashop.es): '2 control boards and 2 power boards for redundancy protection'; H901PILA is the only X7 power board in that document, so both bays default to it."
+          "note": "Huawei MA5800 product description (V100R017C10, read from a copy at aleashop.es): '2 control boards and 2 power boards for redundancy protection'; H901PILA is the only X7 power board in that document, so both bays default to it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "slots": {
           "status": "V",
@@ -93,9 +93,9 @@
           "note": "Shelf slot map from the Huawei MA5800 page as cited by the pack: universal interface board slot 0, service or upstream interface boards slots 1-7, control boards slots 8-9, power boards slots 10-11. slots[] are declared in slot-number order; the physical left-to-right / top-to-bottom arrangement of the X7 is not published (UNVERIFIED)."
         },
         "fan_slots": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
-          "note": "One fan monitoring board per shelf; H901FMMA is the only X7 fan board in the Huawei product description (copy at aleashop.es). The fan tray position is not published."
+          "note": "One fan monitoring board per shelf; H901FMMA is the only X7 fan board in the Huawei product description (copy at aleashop.es). The fan tray position is not published. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "default_assembly": {
           "status": "UNVERIFIED",
@@ -865,14 +865,14 @@
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         },
         "slots": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
-          "note": "XG801 data sheet: 'card capacity of 1,024 PON ONTs, or 2048 per E7-2 1RU chassis' = two XG801 cards per 1RU shelf. Larger E7-2 shelves (up to 10RU) are not modelled; their slot count is not on the data sheet."
+          "note": "XG801 data sheet: 'card capacity of 1,024 PON ONTs, or 2048 per E7-2 1RU chassis' = two XG801 cards per 1RU shelf. Larger E7-2 shelves (up to 10RU) are not modelled; their slot count is not on the data sheet. source is a third-party copy of a vendor document (telecomcauliffe.com); vendor site blocked."
         },
         "default_assembly": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
-          "note": "Two XG801 cards fill the 1RU E7-2 (the former pack ports, 16 PON + 8 SFP+ + 4 QSFP-DD, were exactly two XG801)."
+          "note": "Two XG801 cards fill the 1RU E7-2 (the former pack ports, 16 PON + 8 SFP+ + 4 QSFP-DD, were exactly two XG801). source is a third-party copy of a vendor document (telecomcauliffe.com); vendor site blocked."
         }
       },
       "datasheet_note": "AXOS E7-2 + XG801: the 1RU E7-2 holds two XG801 cards (2,048 PON ONT, Calix data sheet); the shelf scales from 1RU to 10RU but the larger slot counts are login-gated, so only the two 1RU line-card slots are modelled. Ports mirror 2 x XG801 (each 8 selectable XGS-PON/GPON SFP, 4 SFP+, 2 QSFP-DD). Chassis PSU and fan details are UNVERIFIED. chassisMm omitted in deviceTypes.ts (chassis datasheet is login-gated)."
