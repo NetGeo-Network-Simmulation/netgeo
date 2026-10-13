@@ -1535,9 +1535,18 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U rackmount, 442.4x43.7x285.6mm, berat 3,9kg"
+        "form_factor": "1U rackmount, 442.4x43.7x285.6mm, berat 3,9kg",
+        "width_mm": 442.4,
+        "depth_mm": 285.6,
+        "height_mm": 43.7,
+        "weight_g": 3900
       },
       "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://dl.ubnt.com/ds/udm-pro.pdf",
+          "note": "442.4 x 285.6 x 43.7 mm (W x D x H), 3.9 kg, 1RU rackmount."
+        },
         "ru": {
           "status": "V",
           "source": "https://dl.ubnt.com/ds/udm-pro.pdf",

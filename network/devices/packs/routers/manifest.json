@@ -7,6 +7,7 @@
   ],
   "device_count": 18,
   "assets": {
+    "chassis-ubiquiti-udm-pro": {"body": "/3d/brands/ubiquiti/udm-pro.glb", "trademark_pending": true},
     "chassis-huawei-ne40e-m2k": {"body": "/3d/brands/huawei/ne40e-m2k.glb", "trademark_pending": true},
     "chassis-cisco-c8235-e-g2": {
       "body": "/3d/brands/cisco/c8235-e-g2.glb",
@@ -51,6 +52,7 @@
     }
   },
   "provenance": [
+    {"source": "NetGeo Blender-built Ubiquiti UDM-Pro chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The Ubiquiti mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED, display and rear offsets are UNVERIFIED. The cluster order is inferred."},
     {
       "source": "NetGeo Blender-built Ceragon IP-50GP chassis",
       "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. Width, depth and exact offsets are UNVERIFIED."

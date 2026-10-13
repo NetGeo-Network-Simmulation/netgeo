@@ -237,9 +237,18 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed",
+        "width_mm": 442.5,
+        "depth_mm": 304.2,
+        "height_mm": 43.9,
+        "weight_g": 4460
       },
       "field_provenance": {
+        "dimensions": {
+          "status": "V(2nd)",
+          "source": "https://securewirelessworks.com/datasheets/switches/DS_2930FSwitchSeries.pdf",
+          "note": "Third-party copy of the Aruba datasheet, JL256A: 17.42 x 11.98 x 1.73 in (44.25 x 30.42 x 4.39 cm), 4.46 kg, 1U."
+        },
         "ru": {
           "status": "V(2nd)",
           "source": "https://securewirelessworks.com/datasheets/switches/DS_2930FSwitchSeries.pdf",
@@ -954,9 +963,18 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed",
+        "width_mm": 442,
+        "depth_mm": 285,
+        "height_mm": 44,
+        "weight_g": 4000
       },
       "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://techspecs.ui.com/unifi/switching/usw-pro-48",
+          "note": "Techspecs: 442 x 285 x 44 mm, 4 kg without mounting brackets, 1U rackmount."
+        },
         "ru": {
           "status": "V",
           "source": "https://techspecs.ui.com/unifi/switching/usw-pro-48",

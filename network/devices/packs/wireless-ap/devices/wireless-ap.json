@@ -73,9 +73,18 @@
       },
       "physical": {
         "ru": 0,
-        "form_factor": "ceiling-mount"
+        "form_factor": "ceiling-mount",
+        "width_mm": 197,
+        "depth_mm": 197,
+        "height_mm": 35,
+        "weight_g": 580
       },
       "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://techspecs.ui.com/unifi/wifi/u6-pro",
+          "note": "Techspecs: 197 mm diameter x 35 mm, 580 g without the mount."
+        },
         "ru": {
           "status": "V",
           "source": "https://techspecs.ui.com/unifi/wifi/u6-pro",
@@ -301,9 +310,18 @@
       },
       "physical": {
         "ru": 0,
-        "form_factor": "ceiling-mount"
+        "form_factor": "ceiling-mount",
+        "width_mm": 206,
+        "depth_mm": 206,
+        "height_mm": 46,
+        "weight_g": 680
       },
       "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://techspecs.ui.com/unifi/wifi/u7-pro",
+          "note": "Techspecs: 206 mm diameter x 46 mm, 680 g."
+        },
         "ru": {
           "status": "V",
           "source": "https://techspecs.ui.com/unifi/wifi/u7-pro",

@@ -1,0 +1,13 @@
+[
+  {
+    "file": "frontend/public/3d/brands/ubiquiti/u6-pro.glb",
+    "kb": 34.4,
+    "triangles": 667,
+    "draw_calls": 4,
+    "bbox_mm": [
+      197.14,
+      197.02,
+      35.16
+    ]
+  }
+]

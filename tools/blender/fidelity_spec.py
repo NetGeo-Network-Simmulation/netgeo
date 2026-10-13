@@ -58,6 +58,7 @@ PALETTE = {
     'rubber': ((24, 24, 26), .85, 0, None),
     'iec-body': ((16, 16, 18), .60, 0, None),
     'pin': ((190, 192, 196), .35, .70, None),
+    'ear-black': ((28, 29, 32), .50, .35, None),
 }
 PAL_COLS, PAL_ROWS = 16, 4
 
@@ -122,6 +123,41 @@ SKINS = {
         'rear': (58, 60, 65), 'top': (44, 46, 50), 'brushed': .020,
         'ink': (240, 241, 243), 'ink_dim': (150, 154, 160), 'accent': (244, 112, 28),
         'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'ruckus', 'logo_aspect': 4.4,
+    },
+    'fortinet': {
+        'shell': (44, 46, 50), 'shell_rough': .60, 'shell_metal': .32,
+        'face': (56, 59, 64), 'face_rough': .42, 'face_metal': .30,
+        'rear': (86, 90, 96), 'top': (60, 63, 68), 'brushed': .016,
+        'ink': (238, 240, 242), 'ink_dim': (152, 158, 164), 'accent': (238, 49, 36),
+        'ear': 'ear-black', 'font': 'arialbd', 'logo': 'fortinet', 'logo_aspect': 4.6,
+    },
+    'paloalto': {
+        'shell': (46, 49, 54), 'shell_rough': .56, 'shell_metal': .34,
+        'face': (64, 68, 74), 'face_rough': .40, 'face_metal': .32,
+        'rear': (92, 96, 102), 'top': (68, 72, 78), 'brushed': .018,
+        'ink': (240, 242, 244), 'ink_dim': (158, 164, 170), 'accent': (250, 88, 45),
+        'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'paloalto', 'logo_aspect': 5.0,
+    },
+    'ubiquiti': {
+        'shell': (178, 182, 186), 'shell_rough': .40, 'shell_metal': .58,
+        'face': (192, 195, 198), 'face_rough': .36, 'face_metal': .50,
+        'rear': (150, 154, 158), 'top': (184, 188, 192), 'brushed': .012,
+        'ink': (52, 56, 62), 'ink_dim': (112, 118, 124), 'accent': (0, 111, 255),
+        'ear': 'ear-silver', 'font': 'arial', 'logo': 'ubiquiti', 'logo_aspect': 4.2,
+    },
+    'ubiquiti-ap': {
+        'shell': (238, 238, 234), 'shell_rough': .55, 'shell_metal': 0.0,
+        'face': (242, 242, 239), 'face_rough': .50, 'face_metal': 0.0,
+        'rear': (226, 226, 222), 'top': (242, 242, 239), 'brushed': 0,
+        'ink': (52, 56, 62), 'ink_dim': (150, 154, 158), 'accent': (0, 111, 255),
+        'ear': 'ear-white', 'font': 'arial', 'logo': 'ubiquiti', 'logo_aspect': 4.2,
+    },
+    'aruba': {
+        'shell': (30, 32, 35), 'shell_rough': .62, 'shell_metal': .30,
+        'face': (40, 42, 46), 'face_rough': .40, 'face_metal': .30,
+        'rear': (72, 75, 80), 'top': (46, 48, 52), 'brushed': .016,
+        'ink': (240, 242, 244), 'ink_dim': (150, 154, 160), 'accent': (255, 131, 0),
+        'ear': 'ear-black', 'font': 'arialbd', 'logo': 'aruba', 'logo_aspect': 3.4,
     },
     'zte': {
         'shell': (214, 215, 212), 'shell_rough': .50, 'shell_metal': .30,
@@ -294,12 +330,14 @@ def _rack(prefix, skin, W, H, L, model, groups, logo_x=132, brand=None, strip=Fa
     for kind, points, start in groups:
         ports.setdefault(kind, []).extend(points)
         rows = {z for _, z in points}
+        label = (lambda i, s=start: f'{s}{i + 1}') if isinstance(start, str) else None  # str start = prefix label (S1, X1, ...)
         if len(rows) > 1:
             zoff = max(abs(z) for z in rows) + 7.5
-            _numbers(front, points, start=start, size=1.25, zoff=zoff, slit_off=zoff - 1.9,
-                     slit_w=3.0 if kind == 'rj45' else 4.2)
+            _numbers(front, points, start=0 if label else start, size=1.25, zoff=zoff, slit_off=zoff - 1.9,
+                     slit_w=3.0 if kind == 'rj45' else 4.2, label=label)
         else:
-            front += [('text', x, z - 7.0, str(start + i), 1.25, 'c', 'ink') for i, (x, z) in enumerate(points)]
+            front += [('text', x, z - 7.0, label(i) if label else str(start + i), 1.25, 'c', 'ink')
+                      for i, (x, z) in enumerate(points)]
     for kind, x, z, label, label_z in extras:
         if label:
             front.append(('text', x, label_z, label, 1.2, 'c', 'ink_dim'))
@@ -534,6 +572,146 @@ def arista_7050cx3():
         strip=True) | {'rear_frus': {'psu': [-174, -98], 'fan': [10, 56, 102, 148]}, 'fan_width': 40}
 
 
+
+def _rows(count, x0, pitch, zs, gap_every=0, gap=0.0):
+    """Column-major port centres over explicit row heights `zs` (for panels whose rows are not symmetric about z=0)."""
+    n = len(zs)
+    return [(x0 + (i // n) * pitch + (((i // n) // gap_every) * gap if gap_every else 0), zs[i % n]) for i in range(count)]
+
+
+def _tag(front, points, start, size=1.25, off=6.6):
+    """A port number above every port (asymmetric multi-row groups, where `_numbers` cannot place them)."""
+    front += [('text', x, z + off, str(start + i), size, 'c', 'ink') for i, (x, z) in enumerate(points)]
+
+
+def _status_leds(x0, rows, names, pitch=9):
+    """Two rows of status LEDs with their names under them: rows = ((z, label_z), (z, label_z))."""
+    return [(('led-green' if row == 0 and i < 2 else 'led-off'), x0 + pitch * i, rows[row][0], name, rows[row][1])
+            for row, group in enumerate(names) for i, name in enumerate(group)]
+
+
+def fortinet_fg120g():
+    # 1RU, 432 x 254 mm (datasheet). Left: console / USB, MGMT / HA, status LEDs; then 16 GE, 8 SFP, 4 SFP+ (X1-X4). Two fixed AC inlets.
+    extras = [('rj45n', -203, 8.2, 'CONSOLE', 15.7), ('usb', -203, -8.2, 'USB', -15.0),
+              ('rj45', -186, 8.2, 'MGMT', 15.7), ('rj45', -186, -8.2, 'HA', -15.0),
+              ('led-green', -172, 8.2, 'PWR', 3.4), ('led-green', -164, 8.2, 'STA', 3.4),
+              ('led-off', -172, -8.2, 'ALM', -13.6), ('led-off', -164, -8.2, 'HA', -13.6)]
+    notes = [_divider(-158), _divider(-40), _divider(30), ('text', -102, 19.6, 'GE', 1.4, 'c', 'ink_dim'),
+             ('text', -3, 19.6, 'SFP', 1.4, 'c', 'ink_dim'), ('text', 48.6, 19.6, 'SFP+', 1.4, 'c', 'ink_dim')]
+    brand = {'logo': (112, 9.5, 5.6), 'title': (112, -3.5, 3.4, 'l'), 'line': (112, -8.5, 205)}
+    return _rack('fortinet-fg120g', 'fortinet', 432, 44, 254, 'FortiGate 120G', [
+        ('rj45', _grid(16, -150, pitch=13.7), 1), ('sfp', _grid(8, -26, pitch=15.2), 'S'),
+        ('sfp', _grid(4, 41, pitch=15.2), 'X')], brand=brand, extras=extras, notes=notes) | {
+        'screws': False,
+        'rear': [('text', -170, 17.6, 'AC 1', 1.5, 'c', 'ink'), ('text', -110, 17.6, 'AC 2', 1.5, 'c', 'ink'),
+                 ('vents', -62, -16, 190, 16, 6, 3.0, 'slot')],
+        'rear_parts': [('iec', -170, 0), ('iec', -110, 0)]}
+
+
+def paloalto_pa3410():
+    # 1RU, 434.9 x 361.4 x 43.2 mm. Eight status LEDs, MGT / HA1 / console / USB, 12 RJ-45, 10 SFP/SFP+, 4 SFP28; two PSU bays.
+    leds = _status_leds(-207, ((8.2, 3.4), (-8.2, -13.6)), (('PWR', 'STS', 'HA', 'TMP'), ('ALM', 'FAN', 'PS1', 'PS2')))
+    extras = leds + [('rj45', -161, 8.2, 'MGT', 15.7), ('rj45', -161, -8.2, 'HA1', -15.0),
+                     ('rj45n', -145, 8.2, 'CON', 15.7), ('micro', -145, -8.2, 'CON', -15.0), ('usb', -129, 8.2, 'USB', 15.7)]
+    notes = [_divider(-174), _divider(-30.5), _divider(54.4), ('text', -77, 19.4, 'RJ-45', 1.4, 'c', 'ink_dim'),
+             ('text', 12.4, 19.4, 'SFP / SFP+', 1.4, 'c', 'ink_dim'), ('text', 73.6, 19.4, 'SFP28', 1.4, 'c', 'ink_dim')]
+    brand = {'logo': (104, 9.5, 5.4), 'title': (104, -3.5, 3.4, 'l'), 'line': (104, -8.5, 208)}
+    return _rack('paloalto-pa3410', 'paloalto', 434.9, 43.2, 361.4, 'PA-3410', [
+        ('rj45', _grid(12, -112, pitch=14.0), 1), ('sfp', _grid(10, -18, pitch=15.2), 13),
+        ('sfp28', _grid(4, 66, pitch=15.2), 23)], brand=brand, extras=extras, notes=notes) | {
+        'screws': False, 'rear_frus': {'psu': [-150, 150]},
+        'rear': [('text', -150, 19.2, 'PS1', 1.5, 'c', 'ink'), ('text', 150, 19.2, 'PS2', 1.5, 'c', 'ink'),
+                 ('vents', -90, -16, 90, 16, 6, 3.0, 'slot')]}
+
+
+def paloalto_pa5550():
+    # 3RU, 439.4 x 756.9 x 132.1 mm. 16 SFP28, 16 QSFP28, 4 QSFP-DD; four PSU bays (2x2) and five fan bays at the rear.
+    sfp28, qsfp = _rows(16, -160, 20, (42, 25)), _rows(16, -160, 20, (6, -11))
+    qdd = [(-160 + 27 * i, -41.0) for i in range(4)]
+    extras = _status_leds(-208, ((-44, -48.4), (-56, -60.4)), (('PWR', 'STS', 'HA', 'TMP'), ('ALM', 'FAN', 'PS1', 'PS2')))
+    extras += [('rj45n', -204, 42, 'CON', 48.6), ('rj45', -204, 25, 'MGT', 31.6), ('rj45', -204, 8, 'HA1', 14.6),
+               ('usb', -204, -9, 'USB', -2.4), ('micro', -204, -26, 'CON', -19.4)]
+    front = [('logo', 'paloalto', 60, 44, 9.0), ('text', 60, 27, 'PA-5550', 6.0, 'l', 'ink'),
+             ('line', 60, 20, 205, 20, .45, 'accent'), ('text', 60, 12, 'Next-Generation Firewall', 2.4, 'l', 'ink_dim'),
+             ('text', -6, 33.5, 'SFP28  1-16', 1.4, 'l', 'ink_dim'), ('text', -6, -2.5, 'QSFP28  17-32', 1.4, 'l', 'ink_dim'),
+             ('text', -45, -41, 'QSFP-DD  33-36', 1.4, 'l', 'ink_dim'), _divider(-172, 56)]
+    _tag(front, sfp28, 1)
+    _tag(front, qsfp, 17)
+    _tag(front, qdd, 33)
+    for _, x, z, label, label_z in extras:
+        if label:
+            front.append(('text', x, label_z, label, 1.2, 'c', 'ink_dim'))
+    psu = [(108, 30), (180, 30), (108, -30), (180, -30)]
+    fan = [(-180, 32), (-135, 32), (-90, 32), (-157.5, -32), (-112.5, -32)]
+    rear = [('text', 108, 60.6, 'PSU 1', 1.5, 'c', 'ink'), ('text', 180, 60.6, 'PSU 2', 1.5, 'c', 'ink'),
+            ('text', 108, -61, 'PSU 3', 1.5, 'c', 'ink'), ('text', 180, -61, 'PSU 4', 1.5, 'c', 'ink'),
+            ('vents', -64, -50, 68, 50, 7, 3.2, 'slot')]
+    return {'prefix': 'paloalto-pa5550', 'skin': 'paloalto', 'W': 439.4, 'H': 132.1, 'L': 756.9,
+            'ports': {'sfp28': sfp28, 'qsfp': qsfp, 'qsfpdd': qdd}, 'front': front, 'rear': rear,
+            'top': [('vents', -200, -340, 200, 340, 7, 3.2, 'slot'), ('rect', 100, -360, 200, -320, 'sticker'),
+                    ('text', 150, -340, 'PA-5550', 2.2, 'c', 'ink_dark')],
+            'extras': extras, 'bays': [], 'screws': False,
+            'rear_frus': {'psu': psu, 'fan': fan}, 'psu_wh': (66, 56), 'fan_wh': (40, 56)}
+
+
+def ubiquiti_udm_pro():
+    # 1RU, 442.4 x 285.6 x 43.7 mm (datasheet). HDD bay, 1.3in LCM, 8 LAN + WAN RJ-45, two SFP+ (LAN, WAN); cluster order inferred.
+    lan = _grid(8, -85, pitch=15.5, rows=1, z=0)
+    extras = [('lcm', -108, 0, '', 0), ('led-green', 100, 8.2, 'PSU', 3.4), ('led-off', 108, 8.2, 'RPS', 3.4),
+              ('led-off', 116, 8.2, 'HDD', 3.4), ('reset', 100, -8.2, 'RESET', -14.8)]
+    notes = [('text', x, -7.0, str(i + 1), 1.25, 'c', 'ink') for i, (x, _) in enumerate(lan)]
+    notes += [('text', 45, -7.0, 'WAN', 1.25, 'c', 'ink'), ('text', 66.5, 8.2, 'LAN', 1.25, 'r', 'ink_dim'),
+              ('text', 66.5, -8.2, 'WAN', 1.25, 'r', 'ink_dim')]
+    sku = _rack('ubiquiti-udm-pro', 'ubiquiti', 442.4, 43.7, 285.6, 'UDM-Pro', [],
+                brand={'logo': (140, 6.0, 5.6), 'title': (140, -3.0, 2.8, 'l'), 'line': None},
+                extras=extras, notes=notes, bays=[('hdd', -167, 0, 80, 34, 'HDD')])
+    return sku | {'screws': False, 'ports': {'rj45': lan + [(45.0, 0.0)], 'sfp': [(75.0, 8.2), (75.0, -8.2)]},
+                  'rear': [('text', 160, 12.4, 'AC IN', 1.5, 'c', 'ink'), ('text', 125, 12.4, 'RPS', 1.5, 'c', 'ink'),
+                           ('vents', -190, -16, 100, 16, 6, 3.0, 'slot')],
+                  'rear_parts': [('iec', 160, 0), ('rps', 125, 0)]}
+
+
+def ubiquiti_usw_pro_48():
+    # 1RU, 442 x 285 x 44 mm (techspecs). LCM at the left, 48 GbE in two rows of 24 (a gap every 12 columns), 4 SFP+; fanless.
+    brand = {'logo': (182, 7.0, 5.0), 'title': (182, -3.5, 2.2, 'l'), 'line': None}
+    return _rack('ubiquiti-usw-pro-48', 'ubiquiti', 442, 44, 285, 'USW-Pro-48', [
+        ('rj45', _grid(48, -168, pitch=12.7, gap_every=12, gap=4), 1), ('sfp', _grid(4, 148, pitch=15.2), 49)],
+        brand=brand, extras=[('lcm', -198, 0, '', 0)]) | {
+        'screws': False,
+        'rear': [('text', 150, 12.4, 'AC IN', 1.5, 'c', 'ink'), ('text', 110, 12.4, 'RPS', 1.5, 'c', 'ink')],
+        'rear_parts': [('iec', 150, 0), ('rps', 110, 0)]}
+
+
+def aruba_2930f():
+    # JL256A 48G PoE+ 4SFP+: 1RU, 442.5 x 304.2 x 43.9 mm (HPE datasheet). Brand + LED cluster + console at the left, 48 RJ-45, 4 SFP+.
+    names = ('GLOBAL', 'UID', 'SPEED', 'PoE', 'USR')
+    extras = [(('led-green' if i == 0 else 'led-off'), -213 + 8 * i, -3.5, name, -8.0) for i, name in enumerate(names)]
+    extras += [('button', -213, -15.5, '', 0), ('rj45n', -199, -15.5, '', 0), ('micro', -183, -15.5, '', 0),
+               ('reset', -172, -15.5, '', 0)]
+    brand = {'logo': (-216, 12.0, 4.6), 'title': (-216, 5.6, 2.0, 'l'), 'line': None}
+    return _rack('aruba-2930f', 'aruba', 442.5, 43.9, 304.2, 'Aruba 2930F JL256A', [
+        ('rj45', _grid(48, -158, pitch=12.9, gap_every=12, gap=3.5), 1), ('sfp', _grid(4, 162, pitch=15.4), 49)],
+        brand=brand, extras=extras) | {
+        'screws': False,
+        'rear': [('text', 170, 12.4, 'AC', 1.5, 'c', 'ink'), ('vents', -190, -16, 120, 16, 6, 3.0, 'slot')],
+        'rear_parts': [('iec', 170, 0)]}
+
+
+def _unifi_ap(prefix, W, H, model):
+    # Ceiling disc, diameter x height from techspecs; one RJ-45 uplink on the rim, mark in the centre of the face.
+    brand = {'logo': (-17, 0, 8.0), 'title': (0, 0, 1, 'l'), 'line': None}
+    return _ap(prefix, 'ubiquiti-ap', W, H, W, model, [(0, 0)], brand) | {
+        'round': True, 'round_logo': (0, 0, 46, 11), 'top': [('ring', 0, 0, W * .17, .5, 'ink_dim')]}
+
+
+def ubiquiti_u6_pro():
+    return _unifi_ap('ubiquiti-u6-pro', 197, 35, 'U6 Pro')
+
+
+def ubiquiti_u7_pro():
+    return _unifi_ap('ubiquiti-u7-pro', 206, 46, 'U7 Pro')
+
+
 SKUS = {
     'c9300': c9300, 'c8235': c8235, 'c9500': c9500, 'asr9006': asr9006, 'c9166': c9166,
     'mx204': mx204, 'qfx5120': qfx5120,
@@ -546,4 +724,9 @@ SKUS = {
     'nokia-lightspan-fx16': nokia_lightspan_fx16, 'nokia-1830-pss32': nokia_1830_pss32,
     'zte-c620': zte_c620, 'zte-f6600p': zte_f6600p,
     'arista-7050sx3': arista_7050sx3, 'arista-7050cx3': arista_7050cx3,
+    'fortinet-fg120g': fortinet_fg120g,
+    'paloalto-pa3410': paloalto_pa3410, 'paloalto-pa5550': paloalto_pa5550,
+    'ubiquiti-udm-pro': ubiquiti_udm_pro, 'ubiquiti-usw-pro-48': ubiquiti_usw_pro_48,
+    'ubiquiti-u6-pro': ubiquiti_u6_pro, 'ubiquiti-u7-pro': ubiquiti_u7_pro,
+    'aruba-2930f': aruba_2930f,
 }
