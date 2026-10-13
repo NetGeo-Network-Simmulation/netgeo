@@ -1,0 +1,158 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "CSMUX701",
+      "display_name": "VSOL CSMUX701 (CSMU control and uplink card: 8 x GE/10GE + 1 x 40/50/100GE)",
+      "vendor": "VSOL",
+      "category": "rsp",
+      "form_factor": "V5600X-CSMU",
+      "ports": [
+        {
+          "pattern": "xge0/{slot}/{n}",
+          "count": 8,
+          "type": "sfp",
+          "speed_mbps": 10000,
+          "cage": "sfp+"
+        },
+        {
+          "pattern": "ce0/{slot}/{n}",
+          "count": 1,
+          "type": "qsfp",
+          "speed_mbps": 100000,
+          "cage": "qsfp28"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:vsol-v5600x7"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
+          "note": "Datasheet: CSMUX701 8 x SFP(GE)/SFP+(10GE) + 1 x QSFP28 (40GE/50GE/100GE) + AUX, CONSOLE, MicroSD, USB-COM, USB3.0 (management ports not modelled). Slot position: slot 5-6."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
+          "note": "CSMU slots 5-6 of the V5600X7; 'Support CSM 1+1 redundancy'."
+        },
+        "part_number": {
+          "status": "V",
+          "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf"
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
+          "note": "No per-card wattage in the datasheet."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
+          "note": "Interface names are a NetGeo convention; the datasheet gives slot numbers (slot 1-4 and 7-9 service, 5-6 CSMU) but not CLI interface names."
+        }
+      }
+    },
+    {
+      "part": "CBG1601",
+      "display_name": "VSOL CBG1601 (16-port GPON service card)",
+      "vendor": "VSOL",
+      "category": "pon-board",
+      "ports": [
+        {
+          "pattern": "gpon0/{slot}/{n}",
+          "count": 16,
+          "type": "gpon",
+          "speed_mbps": 2488,
+          "pon_standard": "GPON"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:vsol-v5600x7"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
+          "note": "Datasheet: 16 x GPON SFP slots, Class C+++/C++++, 20 km, upstream 1.244 Gbps / downstream 2.488 Gbps (the SFPs are not included in the model)."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
+          "note": "'Slot position: Slot 1-4, Slot 7-9' (service slots). Unlike CBXG08C01 it has no form_factor, so it fits both slot groups."
+        },
+        "part_number": {
+          "status": "V",
+          "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf"
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
+          "note": "No per-card wattage in the datasheet."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
+          "note": "Interface names are a NetGeo convention; the datasheet gives slot numbers (slot 1-4 and 7-9 service, 5-6 CSMU) but not CLI interface names."
+        }
+      }
+    },
+    {
+      "part": "CBXG08C01",
+      "display_name": "VSOL CBXG08C01 (8-port GPON and XG(S)-PON combo service card)",
+      "vendor": "VSOL",
+      "category": "pon-board",
+      "form_factor": "V5600X-SVC-A",
+      "ports": [
+        {
+          "pattern": "combo0/{slot}/{n}",
+          "count": 8,
+          "type": "gpon",
+          "speed_mbps": 9953,
+          "pon_standard": "Combo GPON + XG(S)-PON (N2_C+ SFP+)"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:vsol-v5600x7"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
+          "note": "Datasheet: 8 x SFP+ slots, GPON and XG(S)-PON combo, N2_C+; XGS-PON 9.953/9.953 Gbps, XG-PON 2.488 up / 9.953 down, GPON 1.244 up / 2.488 down."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
+          "note": "'Slot position: Slot 1-4' only: form_factor V5600X-SVC-A is what the slots 7-9 (V5600X-SVC-B) refuse."
+        },
+        "part_number": {
+          "status": "V",
+          "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf"
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
+          "note": "No per-card wattage in the datasheet."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
+          "note": "Interface names are a NetGeo convention; the datasheet gives slot numbers (slot 1-4 and 7-9 service, 5-6 CSMU) but not CLI interface names."
+        }
+      }
+    }
+  ]
+}

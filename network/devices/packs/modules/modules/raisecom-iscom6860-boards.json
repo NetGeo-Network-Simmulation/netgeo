@@ -1,0 +1,141 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "ISCOM6800-SMCA",
+      "display_name": "Raisecom ISCOM6800-SMCA (switching and control card)",
+      "vendor": "Raisecom",
+      "category": "rsp",
+      "form_factor": "ISCOM6800-CTRL",
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:raisecom-iscom6860"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
+          "note": "Raisecom ISCOM6860 presentation (corporate deck hosted on telesintese.com.br, Raisecom copyright), 'ISCOM6860 kit basico': switching and control card working in slot 1 and 2, with 1 console RJ-45 and 1 SNMP out-of-band RJ-45; no uplink ports (those are on the slot 10 card). The two RJ-45 ports are not modelled (speed unpublished). source is a third-party copy of a vendor document (www.eventos.telesintese.com.br); vendor site blocked."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
+          "note": "Slots 1 and 2, 1+1 control panels. source is a third-party copy of a vendor document (www.eventos.telesintese.com.br); vendor site blocked."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
+          "note": "Kit item ISCOM6800-SMCA. source is a third-party copy of a vendor document (www.eventos.telesintese.com.br); vendor site blocked."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
+          "note": "No per-card wattage read (whole-system draw only, see device)."
+        }
+      }
+    },
+    {
+      "part": "ISCOM6800-GP16",
+      "display_name": "Raisecom ISCOM6800-GP16 (16-port GPON line card)",
+      "vendor": "Raisecom",
+      "category": "pon-board",
+      "form_factor": "ISCOM6800-SVC",
+      "ports": [
+        {
+          "pattern": "gpon0/{slot}/{n}",
+          "count": 16,
+          "type": "gpon",
+          "speed_mbps": 2488,
+          "pon_standard": "GPON"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:raisecom-iscom6860"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
+          "note": "Raisecom ISCOM6860 presentation (corporate deck hosted on telesintese.com.br, Raisecom copyright), 'ISCOM6860 kit basico': 'GPON line card, 16 x GPON SFP ports, working in slots 3-9 (without SFP modules)'. source is a third-party copy of a vendor document (www.eventos.telesintese.com.br); vendor site blocked."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
+          "note": "Slots 3-9 (7 service slots). source is a third-party copy of a vendor document (www.eventos.telesintese.com.br); vendor site blocked."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
+          "note": "Kit item ISCOM6800-GP16. source is a third-party copy of a vendor document (www.eventos.telesintese.com.br); vendor site blocked."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
+          "note": "No per-card wattage read."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
+          "note": "Interface names are a NetGeo convention; the Raisecom material read gives slot numbers, not CLI interface names."
+        }
+      }
+    },
+    {
+      "part": "ISCOM6800-XP2A",
+      "display_name": "Raisecom ISCOM6800-XP2A (2 x 10GE SFP+ uplink card)",
+      "vendor": "Raisecom",
+      "category": "linecard",
+      "form_factor": "ISCOM6800-UPL",
+      "ports": [
+        {
+          "pattern": "xge0/{slot}/{n}",
+          "count": 2,
+          "type": "sfp",
+          "speed_mbps": 10000,
+          "cage": "sfp+"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:raisecom-iscom6860"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
+          "note": "Raisecom ISCOM6860 presentation (corporate deck hosted on telesintese.com.br, Raisecom copyright), 'ISCOM6860 kit basico': '10GE card, 2 x 10GE SFP+ ports, working in slot 10'. source is a third-party copy of a vendor document (www.eventos.telesintese.com.br); vendor site blocked."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
+          "note": "Slot 10 (uplink slot). source is a third-party copy of a vendor document (www.eventos.telesintese.com.br); vendor site blocked."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
+          "note": "Kit item ISCOM6800-XP2A. source is a third-party copy of a vendor document (www.eventos.telesintese.com.br); vendor site blocked."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
+          "note": "No per-card wattage read."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
+          "note": "Interface names are a NetGeo convention; the Raisecom material read gives slot numbers, not CLI interface names."
+        }
+      }
+    }
+  ]
+}

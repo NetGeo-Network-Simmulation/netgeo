@@ -1,0 +1,1194 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "H901GPHF",
+      "display_name": "Huawei H901GPHF (16-port GPON service board)",
+      "vendor": "Huawei",
+      "category": "pon-board",
+      "form_factor": "MA5800-SVC",
+      "ports": [
+        {
+          "pattern": "gpon0/{slot}/{n}",
+          "count": 16,
+          "type": "gpon",
+          "speed_mbps": 2488,
+          "pon_standard": "GPON"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x7-chassis",
+        "device:huawei-ma5800-x2"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "16-port GPON service board: 16 ports. 'Provides 16 GPON ports for access services.' Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Service boards are listed as supported in MA5800-X17/X15, X7 and X2; the exact service slots a board may use are not stated. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Neither the Huawei document read nor the Huawei page publishes a per-board wattage; a wattage is never estimated."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Interface names follow the VRP frame/slot/port pattern 0/<slot>/<port> with a NetGeo type prefix; Huawei's exact CLI names for this board are not read."
+        }
+      }
+    },
+    {
+      "part": "H901GPSF",
+      "display_name": "Huawei H901GPSF (16-port GPON service board)",
+      "vendor": "Huawei",
+      "category": "pon-board",
+      "form_factor": "MA5800-SVC",
+      "ports": [
+        {
+          "pattern": "gpon0/{slot}/{n}",
+          "count": 16,
+          "type": "gpon",
+          "speed_mbps": 2488,
+          "pon_standard": "GPON"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x7-chassis",
+        "device:huawei-ma5800-x2"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "16-port GPON service board: 16 ports. 'Provides 16 GPON ports for access services.' Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Service boards are listed as supported in MA5800-X17/X15, X7 and X2; the exact service slots a board may use are not stated. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Neither the Huawei document read nor the Huawei page publishes a per-board wattage; a wattage is never estimated."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Interface names follow the VRP frame/slot/port pattern 0/<slot>/<port> with a NetGeo type prefix; Huawei's exact CLI names for this board are not read."
+        }
+      }
+    },
+    {
+      "part": "H901XGHD",
+      "display_name": "Huawei H901XGHD (8-port XG-PON service board)",
+      "vendor": "Huawei",
+      "category": "pon-board",
+      "form_factor": "MA5800-SVC",
+      "ports": [
+        {
+          "pattern": "xgpon0/{slot}/{n}",
+          "count": 8,
+          "type": "gpon",
+          "speed_mbps": 9953,
+          "pon_standard": "XG-PON (asymmetric 10G: 9.953 Gbps down, 2.488 Gbps up)"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x7-chassis",
+        "device:huawei-ma5800-x2"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "8-port XG-PON service board: 8 ports. 'Provides 8 asymmetric 10G GPON ports'; asymmetric 10G GPON is ITU-T G.987 XG-PON. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Service boards are listed as supported in MA5800-X17/X15, X7 and X2; the exact service slots a board may use are not stated. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Neither the Huawei document read nor the Huawei page publishes a per-board wattage; a wattage is never estimated."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Interface names follow the VRP frame/slot/port pattern 0/<slot>/<port> with a NetGeo type prefix; Huawei's exact CLI names for this board are not read."
+        }
+      }
+    },
+    {
+      "part": "H901XSED",
+      "display_name": "Huawei H901XSED (8-port XGS-PON service board)",
+      "vendor": "Huawei",
+      "category": "pon-board",
+      "form_factor": "MA5800-SVC",
+      "ports": [
+        {
+          "pattern": "xgs0/{slot}/{n}",
+          "count": 8,
+          "type": "gpon",
+          "speed_mbps": 9953,
+          "pon_standard": "XGS-PON"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x7-chassis",
+        "device:huawei-ma5800-x2"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "8-port XGS-PON service board: 8 ports. 'Provides 8 symmetric 10G GPON ports'; symmetric 10G GPON is ITU-T G.9807.1 XGS-PON (the document never writes XGS). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Service boards are listed as supported in MA5800-X17/X15, X7 and X2; the exact service slots a board may use are not stated. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Neither the Huawei document read nor the Huawei page publishes a per-board wattage; a wattage is never estimated."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Interface names follow the VRP frame/slot/port pattern 0/<slot>/<port> with a NetGeo type prefix; Huawei's exact CLI names for this board are not read."
+        }
+      }
+    },
+    {
+      "part": "H901TWED",
+      "display_name": "Huawei H901TWED (8-port XGS-PON service board)",
+      "vendor": "Huawei",
+      "category": "pon-board",
+      "form_factor": "MA5800-SVC",
+      "ports": [
+        {
+          "pattern": "xgs0/{slot}/{n}",
+          "count": 8,
+          "type": "gpon",
+          "speed_mbps": 9953,
+          "pon_standard": "XGS-PON"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x7-chassis",
+        "device:huawei-ma5800-x2"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "8-port XGS-PON service board: 8 ports. 'Provides 8 symmetric 10G GPON ports'; symmetric 10G GPON is ITU-T G.9807.1 XGS-PON; the ActForNet order guide also lists TWED as XGS-PON. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Service boards are listed as supported in MA5800-X17/X15, X7 and X2; the exact service slots a board may use are not stated. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Neither the Huawei document read nor the Huawei page publishes a per-board wattage; a wattage is never estimated."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Interface names follow the VRP frame/slot/port pattern 0/<slot>/<port> with a NetGeo type prefix; Huawei's exact CLI names for this board are not read."
+        }
+      }
+    },
+    {
+      "part": "H901CGCD",
+      "display_name": "Huawei H901CGCD (8-port XG-PON and GPON combo service board)",
+      "vendor": "Huawei",
+      "category": "pon-board",
+      "form_factor": "MA5800-SVC",
+      "ports": [
+        {
+          "pattern": "combo0/{slot}/{n}",
+          "count": 8,
+          "type": "gpon",
+          "speed_mbps": 9953,
+          "pon_standard": "Combo XG-PON + GPON"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x7-chassis",
+        "device:huawei-ma5800-x2"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "8-port XG-PON and GPON combo service board: 8 ports. 'Provides 8 asymmetric 10G GPON and 8 GPON ports'; read as 8 combo ports (the ActForNet order guide lists CGHD/CGID/CGHF as XG-PON + GPON combo). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Service boards are listed as supported in MA5800-X17/X15, X7 and X2; the exact service slots a board may use are not stated. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Neither the Huawei document read nor the Huawei page publishes a per-board wattage; a wattage is never estimated."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Interface names follow the VRP frame/slot/port pattern 0/<slot>/<port> with a NetGeo type prefix; Huawei's exact CLI names for this board are not read."
+        }
+      }
+    },
+    {
+      "part": "H901XSHF",
+      "display_name": "Huawei H901XSHF (16-port XGS-PON service board)",
+      "vendor": "Huawei",
+      "category": "pon-board",
+      "form_factor": "MA5800-SVC",
+      "ports": [
+        {
+          "pattern": "xgs0/{slot}/{n}",
+          "count": 16,
+          "type": "gpon",
+          "speed_mbps": 9953,
+          "pon_standard": "XGS-PON"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x7-chassis",
+        "device:huawei-ma5800-x2"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://actfornet.com/solutions/solution/MA5800_Boards_Overview_and_Order_Guide",
+          "note": "ActForNet order guide (a reseller page that reproduces Huawei's order sheet); not read on a Huawei page."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://actfornet.com/solutions/solution/MA5800_Boards_Overview_and_Order_Guide",
+          "note": "ActForNet order guide (a reseller page that reproduces Huawei's order sheet); not read on a Huawei page."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://actfornet.com/solutions/solution/MA5800_Boards_Overview_and_Order_Guide",
+          "note": "ActForNet order guide (a reseller page that reproduces Huawei's order sheet); not read on a Huawei page."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Neither the Huawei document read nor the Huawei page publishes a per-board wattage; a wattage is never estimated."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Interface names follow the VRP frame/slot/port pattern 0/<slot>/<port> with a NetGeo type prefix; Huawei's exact CLI names for this board are not read."
+        }
+      }
+    },
+    {
+      "part": "H901XGSF",
+      "display_name": "Huawei H901XGSF (16-port XG-PON service board)",
+      "vendor": "Huawei",
+      "category": "pon-board",
+      "form_factor": "MA5800-SVC",
+      "ports": [
+        {
+          "pattern": "xgpon0/{slot}/{n}",
+          "count": 16,
+          "type": "gpon",
+          "speed_mbps": 9953,
+          "pon_standard": "XG-PON"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x7-chassis",
+        "device:huawei-ma5800-x2"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://actfornet.com/solutions/solution/MA5800_Boards_Overview_and_Order_Guide",
+          "note": "ActForNet order guide (a reseller page that reproduces Huawei's order sheet); not read on a Huawei page."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://actfornet.com/solutions/solution/MA5800_Boards_Overview_and_Order_Guide",
+          "note": "ActForNet order guide (a reseller page that reproduces Huawei's order sheet); not read on a Huawei page."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://actfornet.com/solutions/solution/MA5800_Boards_Overview_and_Order_Guide",
+          "note": "ActForNet order guide (a reseller page that reproduces Huawei's order sheet); not read on a Huawei page."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Neither the Huawei document read nor the Huawei page publishes a per-board wattage; a wattage is never estimated."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Interface names follow the VRP frame/slot/port pattern 0/<slot>/<port> with a NetGeo type prefix; Huawei's exact CLI names for this board are not read."
+        }
+      }
+    },
+    {
+      "part": "H901CSHF",
+      "display_name": "Huawei H901CSHF (16-port XGS-PON and GPON combo service board)",
+      "vendor": "Huawei",
+      "category": "pon-board",
+      "form_factor": "MA5800-SVC",
+      "ports": [
+        {
+          "pattern": "combo0/{slot}/{n}",
+          "count": 16,
+          "type": "gpon",
+          "speed_mbps": 9953,
+          "pon_standard": "Combo XGS-PON + GPON"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x7-chassis",
+        "device:huawei-ma5800-x2"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://actfornet.com/solutions/solution/MA5800_Boards_Overview_and_Order_Guide",
+          "note": "ActForNet order guide (a reseller page that reproduces Huawei's order sheet); not read on a Huawei page."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://actfornet.com/solutions/solution/MA5800_Boards_Overview_and_Order_Guide",
+          "note": "ActForNet order guide (a reseller page that reproduces Huawei's order sheet); not read on a Huawei page."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://actfornet.com/solutions/solution/MA5800_Boards_Overview_and_Order_Guide",
+          "note": "ActForNet order guide (a reseller page that reproduces Huawei's order sheet); not read on a Huawei page."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Neither the Huawei document read nor the Huawei page publishes a per-board wattage; a wattage is never estimated."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Interface names follow the VRP frame/slot/port pattern 0/<slot>/<port> with a NetGeo type prefix; Huawei's exact CLI names for this board are not read."
+        }
+      }
+    },
+    {
+      "part": "H901CGHF",
+      "display_name": "Huawei H901CGHF (16-port XG-PON and GPON combo service board)",
+      "vendor": "Huawei",
+      "category": "pon-board",
+      "form_factor": "MA5800-SVC",
+      "ports": [
+        {
+          "pattern": "combo0/{slot}/{n}",
+          "count": 16,
+          "type": "gpon",
+          "speed_mbps": 9953,
+          "pon_standard": "Combo XG-PON + GPON"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x7-chassis",
+        "device:huawei-ma5800-x2"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://actfornet.com/solutions/solution/MA5800_Boards_Overview_and_Order_Guide",
+          "note": "ActForNet order guide (a reseller page that reproduces Huawei's order sheet); not read on a Huawei page."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://actfornet.com/solutions/solution/MA5800_Boards_Overview_and_Order_Guide",
+          "note": "ActForNet order guide (a reseller page that reproduces Huawei's order sheet); not read on a Huawei page."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://actfornet.com/solutions/solution/MA5800_Boards_Overview_and_Order_Guide",
+          "note": "ActForNet order guide (a reseller page that reproduces Huawei's order sheet); not read on a Huawei page."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Neither the Huawei document read nor the Huawei page publishes a per-board wattage; a wattage is never estimated."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Interface names follow the VRP frame/slot/port pattern 0/<slot>/<port> with a NetGeo type prefix; Huawei's exact CLI names for this board are not read."
+        }
+      }
+    },
+    {
+      "part": "H901FLHF",
+      "display_name": "Huawei H901FLHF (16-port Flex-PON service board (GPON / XG(S)-PON / combo))",
+      "vendor": "Huawei",
+      "category": "pon-board",
+      "form_factor": "MA5800-SVC",
+      "ports": [
+        {
+          "pattern": "flex0/{slot}/{n}",
+          "count": 16,
+          "type": "gpon",
+          "speed_mbps": 9953,
+          "pon_standard": "Flex-PON (GPON, XG(S)-PON or combo per port)"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x7-chassis",
+        "device:huawei-ma5800-x2"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://actfornet.com/solutions/solution/MA5800_Boards_Overview_and_Order_Guide",
+          "note": "ActForNet order guide (a reseller page that reproduces Huawei's order sheet); not read on a Huawei page."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://actfornet.com/solutions/solution/MA5800_Boards_Overview_and_Order_Guide",
+          "note": "ActForNet order guide (a reseller page that reproduces Huawei's order sheet); not read on a Huawei page."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://actfornet.com/solutions/solution/MA5800_Boards_Overview_and_Order_Guide",
+          "note": "ActForNet order guide (a reseller page that reproduces Huawei's order sheet); not read on a Huawei page."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Neither the Huawei document read nor the Huawei page publishes a per-board wattage; a wattage is never estimated."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Interface names follow the VRP frame/slot/port pattern 0/<slot>/<port> with a NetGeo type prefix; Huawei's exact CLI names for this board are not read."
+        }
+      }
+    },
+    {
+      "part": "H901NXED",
+      "display_name": "Huawei H901NXED (8-port 10GE/GE optical upstream interface board)",
+      "vendor": "Huawei",
+      "category": "linecard",
+      "form_factor": "MA5800-SVC",
+      "ports": [
+        {
+          "pattern": "10ge0/{slot}/{n}",
+          "count": 8,
+          "type": "sfp",
+          "speed_mbps": 10000,
+          "cage": "sfp+"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x7-chassis",
+        "device:huawei-ma5800-x2"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "8-port 10GE/GE optical upstream interface board: 8 ports. 'Enhanced 8-port 10GE upstream interface board, supporting 10GE/GE Ethernet upstream transmission.' Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Listed as supported in MA5800-X17/X15, X7 and X2. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Neither the Huawei document read nor the Huawei page publishes a per-board wattage; a wattage is never estimated."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Interface names follow the VRP frame/slot/port pattern 0/<slot>/<port> with a NetGeo type prefix; Huawei's exact CLI names for this board are not read."
+        }
+      }
+    },
+    {
+      "part": "H901OXHD",
+      "display_name": "Huawei H901OXHD (8-port 10GE/GE optical aggregation interface board)",
+      "vendor": "Huawei",
+      "category": "linecard",
+      "form_factor": "MA5800-SVC",
+      "ports": [
+        {
+          "pattern": "10ge0/{slot}/{n}",
+          "count": 8,
+          "type": "sfp",
+          "speed_mbps": 10000,
+          "cage": "sfp+"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x7-chassis",
+        "device:huawei-ma5800-x2"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "8-port 10GE/GE optical aggregation interface board: 8 ports. '8-port aggregated 10GE optical interface board, supporting GE/10GE Ethernet aggregation.' Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Listed as supported in MA5800-X17/X15, X7 and X2. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Neither the Huawei document read nor the Huawei page publishes a per-board wattage; a wattage is never estimated."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Interface names follow the VRP frame/slot/port pattern 0/<slot>/<port> with a NetGeo type prefix; Huawei's exact CLI names for this board are not read."
+        }
+      }
+    },
+    {
+      "part": "H901OGHK",
+      "display_name": "Huawei H901OGHK (48-port GE/FE optical P2P interface board)",
+      "vendor": "Huawei",
+      "category": "linecard",
+      "form_factor": "MA5800-SVC",
+      "ports": [
+        {
+          "pattern": "ge0/{slot}/{n}",
+          "count": 48,
+          "type": "sfp",
+          "speed_mbps": 1000,
+          "cage": "sfp"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x7-chassis",
+        "device:huawei-ma5800-x2"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "48-port GE/FE optical P2P interface board: 48 ports. '48-port aggregated GE/FE optical interface board, supporting up to 48 channels of GE/FE.' Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Listed as supported in MA5800-X17/X15, X7 and X2. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Neither the Huawei document read nor the Huawei page publishes a per-board wattage; a wattage is never estimated."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Interface names follow the VRP frame/slot/port pattern 0/<slot>/<port> with a NetGeo type prefix; Huawei's exact CLI names for this board are not read."
+        }
+      }
+    },
+    {
+      "part": "H901OXEG",
+      "display_name": "Huawei H901OXEG (24-port 10GE/GE optical P2P interface board)",
+      "vendor": "Huawei",
+      "category": "linecard",
+      "form_factor": "MA5800-SVC",
+      "ports": [
+        {
+          "pattern": "10ge0/{slot}/{n}",
+          "count": 24,
+          "type": "sfp",
+          "speed_mbps": 10000,
+          "cage": "sfp+"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x7-chassis",
+        "device:huawei-ma5800-x2"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://actfornet.com/solutions/solution/MA5800_Boards_Overview_and_Order_Guide",
+          "note": "ActForNet order guide (a reseller page that reproduces Huawei's order sheet); not read on a Huawei page."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://actfornet.com/solutions/solution/MA5800_Boards_Overview_and_Order_Guide",
+          "note": "ActForNet order guide (a reseller page that reproduces Huawei's order sheet); not read on a Huawei page."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://actfornet.com/solutions/solution/MA5800_Boards_Overview_and_Order_Guide",
+          "note": "ActForNet order guide (a reseller page that reproduces Huawei's order sheet); not read on a Huawei page."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Neither the Huawei document read nor the Huawei page publishes a per-board wattage; a wattage is never estimated."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Interface names follow the VRP frame/slot/port pattern 0/<slot>/<port> with a NetGeo type prefix; Huawei's exact CLI names for this board are not read."
+        }
+      }
+    },
+    {
+      "part": "H902NCEB01",
+      "display_name": "Huawei H902NCEB01 (2-port 100GE uplink interface board)",
+      "vendor": "Huawei",
+      "category": "linecard",
+      "form_factor": "MA5800-SVC",
+      "ports": [
+        {
+          "pattern": "100ge0/{slot}/{n}",
+          "count": 2,
+          "type": "qsfp",
+          "speed_mbps": 100000,
+          "cage": "qsfp28"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x7-chassis",
+        "device:huawei-ma5800-x2"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://actfornet.com/solutions/solution/MA5800_Boards_Overview_and_Order_Guide",
+          "note": "ActForNet order guide (a reseller page that reproduces Huawei's order sheet); not read on a Huawei page."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://actfornet.com/solutions/solution/MA5800_Boards_Overview_and_Order_Guide",
+          "note": "ActForNet order guide (a reseller page that reproduces Huawei's order sheet); not read on a Huawei page."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://actfornet.com/solutions/solution/MA5800_Boards_Overview_and_Order_Guide",
+          "note": "ActForNet order guide (a reseller page that reproduces Huawei's order sheet); not read on a Huawei page."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Neither the Huawei document read nor the Huawei page publishes a per-board wattage; a wattage is never estimated."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Interface names follow the VRP frame/slot/port pattern 0/<slot>/<port> with a NetGeo type prefix; Huawei's exact CLI names for this board are not read."
+        }
+      }
+    },
+    {
+      "part": "H901CIUA",
+      "display_name": "Huawei H901CIUA (universal interface board: clock and alarm I/O)",
+      "vendor": "Huawei",
+      "category": "linecard",
+      "form_factor": "MA5800-GPIO",
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x7-chassis"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "'Provides the input and output clock source for the system and supports ... input and output of alarm digital parameters': no data ports. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Supported in X17/X15 and X7, not supported in X2 (the pack's X2 has no universal interface slot). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Neither the Huawei document read nor the Huawei page publishes a per-board wattage; a wattage is never estimated."
+        }
+      }
+    },
+    {
+      "part": "H901MPLA",
+      "display_name": "Huawei H901MPLA (X7/X15/X17 control board, 4 x GE/10GE uplink)",
+      "vendor": "Huawei",
+      "category": "rsp",
+      "form_factor": "MA5800-CTRL",
+      "ports": [
+        {
+          "pattern": "10ge0/{slot}/{n}",
+          "count": 4,
+          "type": "sfp",
+          "speed_mbps": 10000,
+          "cage": "sfp+"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x7-chassis"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "'Provides four GE/10GE upstream transmission ports and supports load sharing'; 7 Tbit/s switching capacity, 100 Gbit/s per service slot (load-sharing mode). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Supported in MA5800-X17/X15 and X7, not supported in X2. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Neither the Huawei document read nor the Huawei page publishes a per-board wattage; a wattage is never estimated."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Interface names follow the VRP frame/slot/port pattern 0/<slot>/<port> with a NetGeo type prefix; Huawei's exact CLI names for this board are not read."
+        }
+      }
+    },
+    {
+      "part": "H901MPLB",
+      "display_name": "Huawei H901MPLB (X7/X15/X17 control board, 4 x GE/10GE uplink)",
+      "vendor": "Huawei",
+      "category": "rsp",
+      "form_factor": "MA5800-CTRL",
+      "ports": [
+        {
+          "pattern": "10ge0/{slot}/{n}",
+          "count": 4,
+          "type": "sfp",
+          "speed_mbps": 10000,
+          "cage": "sfp+"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x7-chassis"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "'Provides four GE/10GE upstream transmission ports and supports load sharing'; 7 Tbit/s switching capacity, 200 Gbit/s per service slot (load-sharing mode). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Supported in MA5800-X17/X15 and X7, not supported in X2. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Neither the Huawei document read nor the Huawei page publishes a per-board wattage; a wattage is never estimated."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Interface names follow the VRP frame/slot/port pattern 0/<slot>/<port> with a NetGeo type prefix; Huawei's exact CLI names for this board are not read."
+        }
+      }
+    },
+    {
+      "part": "H901MPSC",
+      "display_name": "Huawei H901MPSC (X2 control board, 4 x GE/10GE uplink)",
+      "vendor": "Huawei",
+      "category": "rsp",
+      "form_factor": "MA5800-CTRL",
+      "ports": [
+        {
+          "pattern": "10ge0/{slot}/{n}",
+          "count": 4,
+          "type": "sfp",
+          "speed_mbps": 10000,
+          "cage": "sfp+"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x2"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "'Provides four GE/10GE upstream transmission ports and supports load sharing'; 480 Gbit/s switching capacity, 80 Gbit/s per service slot (load-sharing mode). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Supported in MA5800-X2 only. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Neither the Huawei document read nor the Huawei page publishes a per-board wattage; a wattage is never estimated."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Interface names follow the VRP frame/slot/port pattern 0/<slot>/<port> with a NetGeo type prefix; Huawei's exact CLI names for this board are not read."
+        }
+      }
+    },
+    {
+      "part": "HUAWEI-MA5800-MPLH",
+      "display_name": "Huawei MA5800 MPLH control board (4 x 100GE + 8 x 10GE/GE uplink, orderable code unpublished)",
+      "vendor": "Huawei",
+      "category": "rsp",
+      "form_factor": "MA5800-CTRL",
+      "ports": [
+        {
+          "pattern": "100ge0/{slot}/{n}",
+          "count": 4,
+          "type": "qsfp",
+          "speed_mbps": 100000,
+          "cage": "qsfp28"
+        },
+        {
+          "pattern": "10ge0/{slot}/{n}",
+          "count": 8,
+          "type": "sfp",
+          "speed_mbps": 10000,
+          "cage": "sfp+"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x7-chassis"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Huawei's MA5800 specification table names a control board 'MPLH' with 4 x 100GE + 8 x 25GE/10GE/GE upstream ports; the page answers 403 here, so the table was only seen through a search summary. The 8 ports are modelled at 10GE (the lower rated speed)."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Only the family name MPLH is known; the orderable H90x code is not published on a page that could be read. NetGeo placeholder id."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "MPLH is part of the X7/X15/X17 family on the Huawei table; not read on a readable page."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Neither the Huawei document read nor the Huawei page publishes a per-board wattage; a wattage is never estimated."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Interface names follow the VRP frame/slot/port pattern 0/<slot>/<port> with a NetGeo type prefix; Huawei's exact CLI names for this board are not read."
+        }
+      }
+    },
+    {
+      "part": "H901PISA",
+      "display_name": "Huawei H901PISA (DC power board, -48 V, rating unpublished)",
+      "vendor": "Huawei",
+      "category": "psu",
+      "power": {
+        "rated_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x2"
+      ],
+      "input": "dc",
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "No per-board wattage is published; the Huawei page gives only a maximum input current per shelf."
+        },
+        "input": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "'Provides -48 V DC input'; supported in X2 only; Huawei page: DC 20 A maximum input per X2 shelf. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Per-shelf support as stated in the document. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        }
+      }
+    },
+    {
+      "part": "H901PISB",
+      "display_name": "Huawei H901PISB (AC power board with battery backup, rating unpublished)",
+      "vendor": "Huawei",
+      "category": "psu",
+      "power": {
+        "rated_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x2"
+      ],
+      "input": "ac",
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "No per-board wattage is published; the Huawei page gives only a maximum input current per shelf."
+        },
+        "input": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "'Provides one AC power input and supports battery for power backup'; supported in X2 only; AC 100-240 V, 8 A maximum input per X2 shelf. Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Board code as printed in the Huawei product description. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Per-shelf support as stated in the document. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        }
+      }
+    },
+    {
+      "part": "H901FMMA",
+      "display_name": "Huawei H901FMMA (fan monitoring board, MA5800-X7)",
+      "vendor": "Huawei",
+      "category": "fan",
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x7-chassis"
+      ],
+      "field_provenance": {
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "'Supplies power to fans; controls and monitors the fans'; the H901FMMA column is the MA5800-X7 one in the document's table (the L/M/S suffix also matches the large/medium/small shelves). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Supported in MA5800-X7 only (table read from a text extraction of the PDF). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "airflow": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Airflow direction is not stated for the MA5800 fan board."
+        }
+      }
+    },
+    {
+      "part": "H901FMSA",
+      "display_name": "Huawei H901FMSA (fan monitoring board, MA5800-X2)",
+      "vendor": "Huawei",
+      "category": "fan",
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:huawei-ma5800-x2"
+      ],
+      "field_provenance": {
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "'Supplies power to fans; controls and monitors the fans'; the H901FMSA column is the MA5800-X2 one in the document's table (the L/M/S suffix also matches the large/medium/small shelves). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Supported in MA5800-X2 only (table read from a text extraction of the PDF). Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017) read from a copy hosted at aleashop.es, because e.huawei.com and support.huawei.com answer HTTP 403 / login; boards released after 2017 are not covered by it. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
+        },
+        "airflow": {
+          "status": "UNVERIFIED",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "Airflow direction is not stated for the MA5800 fan board."
+        }
+      }
+    }
+  ]
+}

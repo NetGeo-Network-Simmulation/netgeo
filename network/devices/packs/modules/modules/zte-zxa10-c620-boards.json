@@ -1,0 +1,470 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "ZTE-C620-GPON16",
+      "display_name": "ZTE ZXA10 C620 16-port GPON subscriber card (board code unpublished)",
+      "vendor": "ZTE",
+      "category": "pon-board",
+      "form_factor": "C620-SVC",
+      "ports": [
+        {
+          "pattern": "gpon-svc{slot}/{n}",
+          "count": 16,
+          "type": "gpon",
+          "speed_mbps": 2488,
+          "pon_standard": "GPON"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:zte-zxa10-c620"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "ZTE: 'up to 32 PON ports' on 2 service slots = 16 per card; the card families are GPON, XG-PON, XGS-PON, XG-PON&GPON Combo, XGS-PON&GPON Combo and Any-PON, plus P2P 16 x 10GE or 24/48 x GE."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "ZTE's pages name the card type but publish no board code; this id is a NetGeo placeholder, not a ZTE part number (forum names such as GFGH/XFGH are not primary)."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "Subscriber cards go in the 2 service slots; which slot each family takes is not published."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/product_index/optical_access_en/pon-olt/zxa10/zxa10-c620.html",
+          "note": "No per-card wattage is published (only the 15 A DC / 8 A AC shelf work current)."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "Interface names are a NetGeo convention; ZTE slot and port numbering for the C620 is not published on the pages read."
+        }
+      }
+    },
+    {
+      "part": "ZTE-C620-XGPON16",
+      "display_name": "ZTE ZXA10 C620 16-port XG-PON subscriber card (board code unpublished)",
+      "vendor": "ZTE",
+      "category": "pon-board",
+      "form_factor": "C620-SVC",
+      "ports": [
+        {
+          "pattern": "gpon-svc{slot}/{n}",
+          "count": 16,
+          "type": "gpon",
+          "speed_mbps": 9953,
+          "pon_standard": "XG-PON"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:zte-zxa10-c620"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "ZTE: 'up to 32 PON ports' on 2 service slots = 16 per card; the card families are GPON, XG-PON, XGS-PON, XG-PON&GPON Combo, XGS-PON&GPON Combo and Any-PON, plus P2P 16 x 10GE or 24/48 x GE."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "ZTE's pages name the card type but publish no board code; this id is a NetGeo placeholder, not a ZTE part number (forum names such as GFGH/XFGH are not primary)."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "Subscriber cards go in the 2 service slots; which slot each family takes is not published."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/product_index/optical_access_en/pon-olt/zxa10/zxa10-c620.html",
+          "note": "No per-card wattage is published (only the 15 A DC / 8 A AC shelf work current)."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "Interface names are a NetGeo convention; ZTE slot and port numbering for the C620 is not published on the pages read."
+        }
+      }
+    },
+    {
+      "part": "ZTE-C620-XGSPON16",
+      "display_name": "ZTE ZXA10 C620 16-port XGS-PON subscriber card (board code unpublished)",
+      "vendor": "ZTE",
+      "category": "pon-board",
+      "form_factor": "C620-SVC",
+      "ports": [
+        {
+          "pattern": "gpon-svc{slot}/{n}",
+          "count": 16,
+          "type": "gpon",
+          "speed_mbps": 9953,
+          "pon_standard": "XGS-PON"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:zte-zxa10-c620"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "ZTE: 'up to 32 PON ports' on 2 service slots = 16 per card; the card families are GPON, XG-PON, XGS-PON, XG-PON&GPON Combo, XGS-PON&GPON Combo and Any-PON, plus P2P 16 x 10GE or 24/48 x GE."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "ZTE's pages name the card type but publish no board code; this id is a NetGeo placeholder, not a ZTE part number (forum names such as GFGH/XFGH are not primary)."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "Subscriber cards go in the 2 service slots; which slot each family takes is not published."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/product_index/optical_access_en/pon-olt/zxa10/zxa10-c620.html",
+          "note": "No per-card wattage is published (only the 15 A DC / 8 A AC shelf work current)."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "Interface names are a NetGeo convention; ZTE slot and port numbering for the C620 is not published on the pages read."
+        }
+      }
+    },
+    {
+      "part": "ZTE-C620-COMBO-XGPON-GPON16",
+      "display_name": "ZTE ZXA10 C620 16-port XG-PON and GPON combo subscriber card (board code unpublished)",
+      "vendor": "ZTE",
+      "category": "pon-board",
+      "form_factor": "C620-SVC",
+      "ports": [
+        {
+          "pattern": "gpon-svc{slot}/{n}",
+          "count": 16,
+          "type": "gpon",
+          "speed_mbps": 9953,
+          "pon_standard": "Combo XG-PON + GPON"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:zte-zxa10-c620"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "ZTE: 'up to 32 PON ports' on 2 service slots = 16 per card; the card families are GPON, XG-PON, XGS-PON, XG-PON&GPON Combo, XGS-PON&GPON Combo and Any-PON, plus P2P 16 x 10GE or 24/48 x GE."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "ZTE's pages name the card type but publish no board code; this id is a NetGeo placeholder, not a ZTE part number (forum names such as GFGH/XFGH are not primary)."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "Subscriber cards go in the 2 service slots; which slot each family takes is not published."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/product_index/optical_access_en/pon-olt/zxa10/zxa10-c620.html",
+          "note": "No per-card wattage is published (only the 15 A DC / 8 A AC shelf work current)."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "Interface names are a NetGeo convention; ZTE slot and port numbering for the C620 is not published on the pages read."
+        }
+      }
+    },
+    {
+      "part": "ZTE-C620-COMBO-XGSPON-GPON16",
+      "display_name": "ZTE ZXA10 C620 16-port XGS-PON and GPON combo subscriber card (board code unpublished)",
+      "vendor": "ZTE",
+      "category": "pon-board",
+      "form_factor": "C620-SVC",
+      "ports": [
+        {
+          "pattern": "gpon-svc{slot}/{n}",
+          "count": 16,
+          "type": "gpon",
+          "speed_mbps": 9953,
+          "pon_standard": "Combo XGS-PON + GPON"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:zte-zxa10-c620"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "ZTE: 'up to 32 PON ports' on 2 service slots = 16 per card; the card families are GPON, XG-PON, XGS-PON, XG-PON&GPON Combo, XGS-PON&GPON Combo and Any-PON, plus P2P 16 x 10GE or 24/48 x GE."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "ZTE's pages name the card type but publish no board code; this id is a NetGeo placeholder, not a ZTE part number (forum names such as GFGH/XFGH are not primary)."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "Subscriber cards go in the 2 service slots; which slot each family takes is not published."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/product_index/optical_access_en/pon-olt/zxa10/zxa10-c620.html",
+          "note": "No per-card wattage is published (only the 15 A DC / 8 A AC shelf work current)."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "Interface names are a NetGeo convention; ZTE slot and port numbering for the C620 is not published on the pages read."
+        }
+      }
+    },
+    {
+      "part": "ZTE-C620-ANYPON16",
+      "display_name": "ZTE ZXA10 C620 16-port Any-PON subscriber card (board code unpublished)",
+      "vendor": "ZTE",
+      "category": "pon-board",
+      "form_factor": "C620-SVC",
+      "ports": [
+        {
+          "pattern": "gpon-svc{slot}/{n}",
+          "count": 16,
+          "type": "gpon",
+          "speed_mbps": 9953,
+          "pon_standard": "Any-PON (GPON, XG-PON, XGS-PON or combo per port)"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:zte-zxa10-c620"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "ZTE: 'up to 32 PON ports' on 2 service slots = 16 per card; the card families are GPON, XG-PON, XGS-PON, XG-PON&GPON Combo, XGS-PON&GPON Combo and Any-PON, plus P2P 16 x 10GE or 24/48 x GE."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "ZTE's pages name the card type but publish no board code; this id is a NetGeo placeholder, not a ZTE part number (forum names such as GFGH/XFGH are not primary)."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "Subscriber cards go in the 2 service slots; which slot each family takes is not published."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/product_index/optical_access_en/pon-olt/zxa10/zxa10-c620.html",
+          "note": "No per-card wattage is published (only the 15 A DC / 8 A AC shelf work current)."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "Interface names are a NetGeo convention; ZTE slot and port numbering for the C620 is not published on the pages read."
+        }
+      }
+    },
+    {
+      "part": "ZTE-C620-P2P-10GE16",
+      "display_name": "ZTE ZXA10 C620 16-port 10GE P2P subscriber card (board code unpublished)",
+      "vendor": "ZTE",
+      "category": "linecard",
+      "form_factor": "C620-SVC",
+      "ports": [
+        {
+          "pattern": "xge-svc{slot}/{n}",
+          "count": 16,
+          "type": "sfp",
+          "speed_mbps": 10000,
+          "cage": "sfp+"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:zte-zxa10-c620"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "ZTE: 'up to 32 PON ports' on 2 service slots = 16 per card; the card families are GPON, XG-PON, XGS-PON, XG-PON&GPON Combo, XGS-PON&GPON Combo and Any-PON, plus P2P 16 x 10GE or 24/48 x GE."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "ZTE's pages name the card type but publish no board code; this id is a NetGeo placeholder, not a ZTE part number (forum names such as GFGH/XFGH are not primary)."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "Subscriber cards go in the 2 service slots; which slot each family takes is not published."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/product_index/optical_access_en/pon-olt/zxa10/zxa10-c620.html",
+          "note": "No per-card wattage is published (only the 15 A DC / 8 A AC shelf work current)."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "Interface names are a NetGeo convention; ZTE slot and port numbering for the C620 is not published on the pages read."
+        }
+      }
+    },
+    {
+      "part": "SPUF",
+      "display_name": "ZTE ZXA10 C620 SPUF (switching and control card, 4 x GE/10GE uplink)",
+      "vendor": "ZTE",
+      "category": "rsp",
+      "form_factor": "C620-CTRL",
+      "ports": [
+        {
+          "pattern": "uplink-ctl{slot}/{n}",
+          "count": 4,
+          "type": "sfp",
+          "speed_mbps": 10000,
+          "cage": "sfp+"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:zte-zxa10-c620"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "ZTE: '4 x 10GE/GE uplink per switch/control card'; the same page states no board code."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://en.cdr.pl/p9144,zte-c620-olt-terminal-without-pon-board-2x-spuf-control-boards-2x-psrf-dc.html",
+          "note": "Code SPUF is from a retailer listing of the shelf ('2x SPUF control boards'); ZTE's pages do not name the board."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://en.cdr.pl/p9144,zte-c620-olt-terminal-without-pon-board-2x-spuf-control-boards-2x-psrf-dc.html",
+          "note": "Retailer listing: shelf ships with 2 SPUF control boards in the control slots."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/product_index/optical_access_en/pon-olt/zxa10/zxa10-c620.html",
+          "note": "No per-card wattage is published."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html",
+          "note": "Interface names are a NetGeo convention; ZTE slot and port numbering for the C620 is not published on the pages read."
+        }
+      }
+    },
+    {
+      "part": "PSRF",
+      "display_name": "ZTE ZXA10 C620 PSRF (DC power board, rating unpublished)",
+      "vendor": "ZTE",
+      "category": "psu",
+      "power": {
+        "rated_w": null
+      },
+      "compatible_hosts": [
+        "device:zte-zxa10-c620"
+      ],
+      "input": "dc",
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/product_index/optical_access_en/pon-olt/zxa10/zxa10-c620.html",
+          "note": "ZTE publishes only the shelf work current (DC 15 A, AC 8 A), no board wattage."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/product_index/optical_access_en/pon-olt/zxa10/zxa10-c620.html",
+          "note": "ZTE: DC -48 V / -60 V (+/-20%), -38.4 to -72 V for the shelf; the retailer lists PSRF as the DC board."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://en.cdr.pl/p9144,zte-c620-olt-terminal-without-pon-board-2x-spuf-control-boards-2x-psrf-dc.html",
+          "note": "Code PSRF is from a retailer listing ('2 PSRF DC power boards'); ZTE's pages do not name the board."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://en.cdr.pl/p9144,zte-c620-olt-terminal-without-pon-board-2x-spuf-control-boards-2x-psrf-dc.html",
+          "note": "Retailer listing; the AC power board code is not known and is not modelled."
+        }
+      }
+    },
+    {
+      "part": "ZTE-C620-FAN",
+      "display_name": "ZTE ZXA10 C620 fan board (board code unpublished)",
+      "vendor": "ZTE",
+      "category": "fan",
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:zte-zxa10-c620"
+      ],
+      "field_provenance": {
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://en.cdr.pl/p9144,zte-c620-olt-terminal-without-pon-board-2x-spuf-control-boards-2x-psrf-dc.html",
+          "note": "A retailer lists '1 FAN board'; the code is unpublished. NetGeo placeholder id."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://en.cdr.pl/p9144,zte-c620-olt-terminal-without-pon-board-2x-spuf-control-boards-2x-psrf-dc.html",
+          "note": "One fan board per shelf (retailer listing)."
+        },
+        "airflow": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/product_index/optical_access_en/pon-olt/zxa10/zxa10-c620.html",
+          "note": "Airflow direction is not stated on the pages read."
+        }
+      }
+    }
+  ]
+}

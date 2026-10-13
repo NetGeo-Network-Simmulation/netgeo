@@ -26,13 +26,13 @@
         },
         "part_number": {
           "status": "UNVERIFIED",
-          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
-          "note": "Huawei does not publish this board on a page the research could read (e.huawei.com and support.huawei.com return 403/login); the code comes from reseller listings only (M1, V(2nd))."
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Board code H901PILA as printed in the Huawei 'MA5800 Product Description' V100R017C10 (copyright Huawei 2017), read from a copy hosted at aleashop.es because e.huawei.com and support.huawei.com answer 403 / login. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         },
         "compatibility": {
           "status": "UNVERIFIED",
-          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
-          "note": "Power board code from reseller listings (V(2nd)); X7 mapping not confirmed on a Huawei page."
+          "source": "https://aleashop.es/documentacion/MA5800-Product.pdf",
+          "note": "Same document: H901PILA 'Provides -48 V DC input' and is supported in MA5800-X17/X15 and X7, not in X2. Only the H901 variant is read there; H902PILA stays unconfirmed. source is a third-party copy of a vendor document (aleashop.es); vendor site blocked."
         }
       }
     },

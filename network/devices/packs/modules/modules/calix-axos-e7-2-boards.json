@@ -1,0 +1,68 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "XG801",
+      "display_name": "Calix AXOS E7-2 XG801 (8 x XGS-PON/GPON + 4 x SFP+ + 2 x QSFP-DD line card, part 100-05529)",
+      "vendor": "Calix",
+      "category": "pon-board",
+      "ports": [
+        {
+          "pattern": "pon{slot}/{n}",
+          "count": 8,
+          "type": "gpon",
+          "speed_mbps": 9953,
+          "pon_standard": "Selectable per port: XGS-PON / GPON / Ethernet"
+        },
+        {
+          "pattern": "xe{slot}/{n}",
+          "count": 4,
+          "type": "sfp",
+          "speed_mbps": 10000,
+          "cage": "sfp+"
+        },
+        {
+          "pattern": "ce{slot}/{n}",
+          "count": 2,
+          "type": "qsfp",
+          "speed_mbps": 100000,
+          "cage": "qsfp-dd"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:calix-axos-e7-2"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
+          "note": "Calix XG801 data sheet (copy hosted by a distributor, Calix document): 8 SFP ports with selectable XGS-PON/GPON optics, 4 SFP+ for 10GE/2.5GE/GE, 2 QSFP-DD for 40GE/100GE; two cards per 1RU chassis. source is a third-party copy of a vendor document (telecomcauliffe.com); vendor site blocked."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
+          "note": "E7-2 AXOS line card, AXOS release 21.2 or later, co-exists with other E7-2 cards; the slot count of larger E7-2 shelves is not published on the sheet. source is a third-party copy of a vendor document (telecomcauliffe.com); vendor site blocked."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
+          "note": "Data sheet title 'XG801' (ordering code 100-05529 from the research note). source is a third-party copy of a vendor document (telecomcauliffe.com); vendor site blocked."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
+          "note": "Data sheet: power/heat dissipation 130 W maximum, 90 W typical. source is a third-party copy of a vendor document (telecomcauliffe.com); vendor site blocked."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
+          "note": "Interface names are a NetGeo convention; Calix AXOS port names are not on the data sheet."
+        }
+      }
+    }
+  ]
+}

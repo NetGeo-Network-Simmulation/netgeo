@@ -1,0 +1,237 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "FWLT-C",
+      "display_name": "Nokia FWLT-C (16-port Multi-PON line termination card)",
+      "vendor": "Nokia",
+      "category": "pon-board",
+      "form_factor": "FX-LT",
+      "ports": [
+        {
+          "pattern": "pon-1/{slot}/{n}",
+          "count": 16,
+          "type": "gpon",
+          "speed_mbps": 9953,
+          "pon_standard": "Multi-PON per port: GPON, XGS-PON, GPON+XGS-PON (WDM co-existence), NG-PON2, 25GS-PON (even ports)"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:nokia-lightspan-fx-olt"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://web-assets.al-enterprise.com/-/media/assets/internet/documents/nokia-multi-pon-card-fwlt-c-datasheet-en.pdf",
+          "note": "Nokia datasheet text (read in research M1 2026-10-12 and re-corroborated by a web search 2026-10-14; direct re-fetch failed, host does not resolve): 16 ports, each GPON, XGS-PON, GPON+XGS-PON co-existence, NG-PON2 (TWDM-PON) or 25G symmetric PON on even ports; up to 200 Gb/s to the NT. Modelled at the XGS-PON rate; per-port mode selection is not modelled. source is a third-party copy of a vendor document (web-assets.al-enterprise.com); vendor site blocked."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://web-assets.al-enterprise.com/-/media/assets/internet/documents/nokia-multi-pon-card-fwlt-c-datasheet-en.pdf",
+          "note": "Line termination card for the Lightspan/ISAM FX-4, FX-8 and FX-16 shelves (same sources). source is a third-party copy of a vendor document (web-assets.al-enterprise.com); vendor site blocked."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://web-assets.al-enterprise.com/-/media/assets/internet/documents/nokia-multi-pon-card-fwlt-c-datasheet-en.pdf",
+          "note": "Card name as printed in the Nokia datasheet. source is a third-party copy of a vendor document (web-assets.al-enterprise.com); vendor site blocked."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://web-assets.al-enterprise.com/-/media/assets/internet/documents/nokia-multi-pon-card-fwlt-c-datasheet-en.pdf",
+          "note": "The datasheet read gives no per-card wattage."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "Interface names are a NetGeo convention (shelf/slot/port); Nokia's ISAM/Lightspan CLI names are not read."
+        }
+      }
+    },
+    {
+      "part": "FWLT-B",
+      "display_name": "Nokia FWLT-B (8-port XGS-PON / TWDM-PON line termination card)",
+      "vendor": "Nokia",
+      "category": "pon-board",
+      "form_factor": "FX-LT",
+      "ports": [
+        {
+          "pattern": "pon-1/{slot}/{n}",
+          "count": 8,
+          "type": "gpon",
+          "speed_mbps": 9953,
+          "pon_standard": "XGS-PON or TWDM-PON (XFP), no GPON"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:nokia-lightspan-fx-olt"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://en.cdr.pl/p8225,nokia-fwlt-b-8-port-symmetric-10g-gpon-xgs-pon-twdm-pon.html",
+          "note": "Retailer listing only (M1): 8-port symmetric 10G, XGS-PON / TWDM-PON on XFP, no GPON."
+        },
+        "compatibility": {
+          "status": "UNVERIFIED",
+          "source": "https://en.cdr.pl/p8225,nokia-fwlt-b-8-port-symmetric-10g-gpon-xgs-pon-twdm-pon.html",
+          "note": "Retailer listing: ISAM FX line termination card."
+        },
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://en.cdr.pl/p8225,nokia-fwlt-b-8-port-symmetric-10g-gpon-xgs-pon-twdm-pon.html",
+          "note": "Code from the retailer listing."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://en.cdr.pl/p8225,nokia-fwlt-b-8-port-symmetric-10g-gpon-xgs-pon-twdm-pon.html",
+          "note": "No wattage read."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "Interface names are a NetGeo convention (shelf/slot/port); Nokia's ISAM/Lightspan CLI names are not read."
+        }
+      }
+    },
+    {
+      "part": "FANT-F",
+      "display_name": "Nokia FANT-F (NT: 480 Gb/s switching, 160 Gb/s uplink on SFP+ cages)",
+      "vendor": "Nokia",
+      "category": "rsp",
+      "form_factor": "FX-NT",
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:nokia-lightspan-fx-olt"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "The datasheet states '160Gb/s uplink capacity' on SFP+ cages but no cage count, so no ports are modelled."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "Network termination (NT) card in one of the 2 redundant NT slots of the FX shelf (Nokia 7360 ISAM FX datasheet 'Network termination (NT) support: FANT-F / FANT-G'; FANT-H datasheet)."
+        },
+        "part_number": {
+          "status": "V",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "Card name as printed in the Nokia datasheet."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "No per-card wattage read."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "Interface names are a NetGeo convention (shelf/slot/port); Nokia's ISAM/Lightspan CLI names are not read."
+        }
+      }
+    },
+    {
+      "part": "FANT-G",
+      "display_name": "Nokia FANT-G (NT: 1.28 Tb/s switching, 360 Gb/s uplink on CFP4 cages)",
+      "vendor": "Nokia",
+      "category": "rsp",
+      "form_factor": "FX-NT",
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:nokia-lightspan-fx-olt"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "The datasheet states '360 Gb/s uplink capacity' on CFP4 cages but no cage count, so no ports are modelled."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "Network termination (NT) card in one of the 2 redundant NT slots of the FX shelf (Nokia 7360 ISAM FX datasheet 'Network termination (NT) support: FANT-F / FANT-G'; FANT-H datasheet)."
+        },
+        "part_number": {
+          "status": "V",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "Card name as printed in the Nokia datasheet."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "No per-card wattage read."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "Interface names are a NetGeo convention (shelf/slot/port); Nokia's ISAM/Lightspan CLI names are not read."
+        }
+      }
+    },
+    {
+      "part": "FANT-H",
+      "display_name": "Nokia FANT-H (NT: 3.2 Tb/s switching, 2 x QSFP front uplink)",
+      "vendor": "Nokia",
+      "category": "rsp",
+      "form_factor": "FX-NT",
+      "ports": [
+        {
+          "pattern": "100ge-nt{slot}/{n}",
+          "count": 2,
+          "type": "qsfp",
+          "speed_mbps": 100000,
+          "cage": "qsfp28"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "compatible_hosts": [
+        "device:nokia-lightspan-fx-olt"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "UNVERIFIED",
+          "source": "https://web-assets.al-enterprise.com/-/media/assets/internet/documents/nokia-isam-fant-h-datasheet-en.pdf",
+          "note": "FANT-H datasheet (research M1, re-corroborated 2026-10-14 by search; direct re-fetch failed): 2 x (100GE or 40GE or 4 x 10GE) on the front; 16 x 10G or 4 x 40/100G more through an NT I/O card (not modelled); also a GE RJ-45, BITS, ToD and console (not modelled). Modelled at 100GE. source is a third-party copy of a vendor document (web-assets.al-enterprise.com); vendor site blocked."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "Network termination (NT) card in one of the 2 redundant NT slots of the FX shelf (Nokia 7360 ISAM FX datasheet 'Network termination (NT) support: FANT-F / FANT-G'; FANT-H datasheet)."
+        },
+        "part_number": {
+          "status": "V",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "Card name as printed in the Nokia datasheet."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "No per-card wattage read."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "Interface names are a NetGeo convention (shelf/slot/port); Nokia's ISAM/Lightspan CLI names are not read."
+        }
+      }
+    }
+  ]
+}

@@ -213,7 +213,7 @@ def test_nvidia_sn5600_two_3kw_psus_and_unverified_psu_rating_is_not_counted():
     # a catalogued PSU with an unpublished rating adds nothing and is reported, never estimated
     did2 = next(i for i in DEVICES if i.endswith(":raisecom-iscom6860"))
     d2 = DEVICES[did2]
-    n = install_module(node(did2), d2, CAT, "RPD2151-48S48", "psu1")
+    n = install_module(node(did2), d2, CAT, "RPD2151-48S48", "psu2")           # psu1 already ships one (Raisecom's basic kit)
     out = rack_power(RACK, [n], DEVICES, CAT)
     assert out["nodes"][0]["psu"]["capacity_w"] is None
     assert any(u["item"] == "RPD2151-48S48" and u["field"] == "rated_w" and u["reason"] == "unverified" for u in out["unknown"])

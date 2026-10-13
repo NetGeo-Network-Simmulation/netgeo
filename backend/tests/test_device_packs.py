@@ -76,7 +76,10 @@ def test_real_olt_pack_is_enabled_by_default_and_merges_into_device_types():
     assert huawei.snmp_oids == dt._IF_MIB_OIDS
 
     x2 = next(d for d in olt_devices if d.id == "olt:huawei-ma5800-x2")
-    assert x2.ports is None  # fitted cards/port layout are UNVERIFIED
+    # the X2 ports are its default assembly (2 x H901MPSC, H901GPHF, H901TWED), a representative one: see default_assembly
+    assert [(p["pattern"], p["count"]) for p in x2.ports] == [
+        ("gpon0/1/{n}", 16), ("xgs0/2/{n}", 8), ("10ge0/3/{n}", 4), ("10ge0/4/{n}", 4)]
+    assert [s["id"] for s in x2.slots] == ["svc1", "svc2", "ctl1", "ctl2", "psu1", "fan1"]
     assert x2.physical == {
         "ru": 2,
         "form_factor": "olt-chassis-2u",
@@ -430,8 +433,9 @@ def test_batch6_successor_and_renamed_skus_match_their_provenance():
     c620 = devices["zte-zxa10-c620"]
     assert c620["display_name"].startswith("ZTE ZXA10 C620")
     assert c620["field_provenance"]["model_replacement"]["source"].startswith("https://support.zte.com.cn/")
-    assert ports("zte-zxa10-c620") == [
-        ("gpon0/1/{n}", 32, "gpon", 2488), ("uplink-10ge{n}", 8, "sfp+", 10000)]
+    assert ports("zte-zxa10-c620") == [        # the default assembly: 2 GPON subscriber cards + 2 SPUF cards x 4 uplinks
+        ("gpon-svc1/{n}", 16, "gpon", 2488), ("gpon-svc2/{n}", 16, "gpon", 2488),
+        ("uplink-ctl1/{n}", 4, "sfp", 10000), ("uplink-ctl2/{n}", 4, "sfp", 10000)]
     assert c620["physical"] == {
         "ru": 2, "form_factor": "olt-chassis-2u", "width_mm": 482.6, "depth_mm": 283.5,
         "height_mm": 88.1, "weight_g_empty": 3930, "weight_g_max": 13000, "service_slots": 2}
