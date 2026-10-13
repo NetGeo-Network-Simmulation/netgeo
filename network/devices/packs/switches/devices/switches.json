@@ -1081,9 +1081,22 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed",
+        "width_mm": 441,
+        "depth_mm": 380,
+        "height_mm": 44
       },
       "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://media.dlink.eu/support/products/dgs/dgs-3630/documentation/dgs-3630_man_reva2_2-25_eu_multi_20220610.pdf",
+          "note": "Installation guide: 441 x 380 x 44 mm (W x D x H), 19-inch, 1 U; 441 is the chassis body width, not ear to ear."
+        },
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://media.dlink.eu/support/products/dgs/dgs-3630/documentation/dgs-3630_man_reva2_2-25_eu_multi_20220610.pdf",
+          "note": "Port pitch, gap positions, the combo SFP cages and LED order are proportional authored cues; MGMT, console, USB and RPS are drawn on the rear as the guide states, at generic offsets."
+        },
         "ru": {
           "status": "V",
           "source": "https://media.dlink.eu/support/products/dgs/dgs-3630/documentation/dgs-3630_man_reva2_2-25_eu_multi_20220610.pdf",

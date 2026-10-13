@@ -173,6 +173,13 @@ SKINS = {
         'ink': (238, 241, 243), 'ink_dim': (152, 158, 164), 'accent': (112, 190, 62),
         'ear': 'ear-black', 'font': 'arialbd', 'logo': 'netgear', 'logo_aspect': 4.0,
     },
+    'dlink': {
+        'shell': (34, 36, 40), 'shell_rough': .58, 'shell_metal': .32,
+        'face': (52, 55, 60), 'face_rough': .42, 'face_metal': .30,
+        'rear': (84, 88, 94), 'top': (60, 63, 68), 'brushed': .016,
+        'ink': (240, 242, 244), 'ink_dim': (158, 164, 170), 'accent': (0, 150, 214),
+        'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'dlink', 'logo_aspect': 4.0,
+    },
     'zte': {
         'shell': (214, 215, 212), 'shell_rough': .50, 'shell_metal': .30,
         'face': (230, 231, 228), 'face_rough': .46, 'face_metal': .24,
@@ -875,6 +882,25 @@ def netgear_m4300():
         'rear_frus': {'psu': [-160, -70]}, 'psu_wh': (68, 34)}
 
 
+def dlink_dgs3630():
+    # 1RU, 441 x 380 x 44 mm (installation guide). Front: LEDs, 44 PoE + 4 combo RJ45 (SFP side drawn beside them), 4 SFP+; MGMT / console / USB / RPS and AC are at the rear.
+    extras = _led_row(-212, 8.2, ('PWR', 'CON', 'RPS', 'FAN'), 3.4, pitch=8.5, lit=2)
+    notes = [_divider(-180), ('text', 117.5, 19.6, 'COMBO', 1.4, 'c', 'ink_dim'), ('text', 149, 19.6, 'COMBO SFP', 1.4, 'c', 'ink_dim'),
+             ('text', 182, 19.6, '10G SFP+', 1.4, 'c', 'ink_dim')]
+    brand = {'logo': (-214, -7.0, 3.4), 'title': (-214, -13.4, 1.2, 'l'), 'line': None}
+    rj = _grid(48, -170, pitch=12.6, gap_every=12, gap=4.0)
+    cmb = _grid(4, 141.5, pitch=14.5)
+    sfpp = _grid(4, 174, pitch=16.0)
+    sku = _rack('dlink-dgs3630', 'dlink', 441, 44, 380, 'DGS-3630-52PC', [('rj45', rj, 1), ('sfp', cmb, 45), ('sfp', sfpp, 49)],
+                brand=brand, extras=extras, notes=notes)
+    return sku | {
+        'screws': False, 'anchors': _anchors(('rj45', rj), ('sfp', sfpp)),
+        'rear': [('text', -200, 15.2, 'CONSOLE', 1.3, 'c', 'ink'), ('text', -170, 15.2, 'CONSOLE', 1.3, 'c', 'ink'),
+                 ('text', -140, 15.2, 'MGMT', 1.3, 'c', 'ink'), ('text', -110, 15.2, 'USB', 1.3, 'c', 'ink'),
+                 ('text', 125, 12.4, 'RPS', 1.5, 'c', 'ink'), ('text', 175, 12.4, 'AC IN', 1.5, 'c', 'ink'),
+                 ('vents', -80, -16, 90, 16, 6, 3.0, 'slot')],
+        'rear_parts': [('console', -200, 0), ('micro', -170, 0), ('rj45', -140, 0), ('usb', -110, 0),
+                       ('rps', 125, 0), ('iec', 175, 0)]}
 
 
 

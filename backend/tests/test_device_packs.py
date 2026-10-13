@@ -691,6 +691,7 @@ def test_trademark_pending_assets_have_scoped_logo_rights_notice():
         "chassis-netapp-aff-a90", "chassis-pure-flasharray-x70-r5", "chassis-qct-d55q-2u",
         "chassis-supermicro-sys-112c-tn", "chassis-wiwynn-sv328r",
         "chassis-tplink-omada-er8411", "chassis-tplink-omada-sg3428x", "chassis-netgear-m4300-52g-poe-plus",
+        "chassis-dlink-dgs-3630-52pc",
     ])
     for manifest, asset in pending:
         assert asset["trademark_pending"] is True
