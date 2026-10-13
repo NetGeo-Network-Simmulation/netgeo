@@ -7,7 +7,23 @@
   ],
   "device_count": 0,
   "module_count": 168,
-  "assets": {},
+  "assets": {
+    "module:A9K-24X10GE-1G-SE": {"body": "/3d/modules/a9k-24x10ge-1g-se.glb"},
+    "module:A9K-4X100GE-QSFP28": {"body": "/3d/modules/a9k-4x100ge-qsfp28.glb"},
+    "module:A9K-RSP5-SE": {"body": "/3d/modules/a9k-rsp5-se.glb"},
+    "module:C-NIM-WAN-2X": {"body": "/3d/modules/c-nim-wan-2x.glb"},
+    "module:C-NIM-WAN-4S": {"body": "/3d/modules/c-nim-wan-4s.glb"},
+    "module:C-NIM-1M": {"body": "/3d/modules/c-nim-1m.glb"},
+    "module:C-NIM-8T": {"body": "/3d/modules/c-nim-8t.glb"},
+    "module:NIM-2T": {"body": "/3d/modules/nim-2t.glb"},
+    "module:NIM-4T": {"body": "/3d/modules/nim-4t.glb"},
+    "module:C-NIM-1X": {"body": "/3d/modules/c-nim-1x.glb"},
+    "module:C9300-NM-4G": {"body": "/3d/modules/c9300-nm-4g.glb"},
+    "module:C9300-NM-8X": {"body": "/3d/modules/c9300-nm-8x.glb"},
+    "module:C9300-NM-2Q": {"body": "/3d/modules/c9300-nm-2q.glb"},
+    "module:C9300-NM-2Y": {"body": "/3d/modules/c9300-nm-2y.glb"},
+    "module:C9300-NM-BLANK": {"body": "/3d/modules/c9300-nm-blank.glb"}
+  },
   "provenance": [
     {
       "source": "https://www.cisco.com/c/en/us/products/collateral/routers/secure-routers/8200-series-secure-routers-ds.html",

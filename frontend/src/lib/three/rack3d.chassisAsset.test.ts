@@ -45,7 +45,7 @@ beforeAll(async () => {
   'chassis-ruijie-rg-nbr6215-e',
   'chassis-baicells-neutrino430',
 ], nodeFetch, new Set(['chassis-mikrotik-rb5009-k79']));
-  await loadModuleAssets(['PWR-C1-715WAC-P', 'PWR-C1-BLANK', 'FAN-T2'], nodeFetch);
+  await loadModuleAssets(['PWR-C1-715WAC-P', 'PWR-C1-BLANK', 'FAN-T2', 'C9300-NM-8X'], nodeFetch);
 });
 
 function build(device: DeviceDef) {
@@ -522,6 +522,7 @@ describe('rack3d Blender chassis envelope', () => {
       bodyWidthM: 0.445, bodyDepthM: 0.449, ports: 56,
       portGroups: [{ type: 'rj45', count: 48 }, { type: 'sfp28', count: 8 }],
       moduleMounts: [
+        { slotId: 'nm', part: 'C9300-NM-8X' },
         { slotId: 'psu1', part: 'PWR-C1-715WAC-P' }, { slotId: 'psu2', part: 'PWR-C1-BLANK' },
         { slotId: 'fan1', part: 'FAN-T2' }, { slotId: 'fan2', part: 'FAN-T2' }, { slotId: 'fan3', part: 'FAN-T2' },
       ],
@@ -533,6 +534,7 @@ describe('rack3d Blender chassis envelope', () => {
       expect(size.z).toBeCloseTo(0.449, 4);
       expect(chassis.getObjectByName('module-psu1-PWR-C1-715WAC-P')).toBeDefined();
       expect(chassis.getObjectByName('module-psu2-PWR-C1-BLANK')).toBeDefined();
+      expect(chassis.getObjectByName('module-nm-C9300-NM-8X')).toBeDefined();
       expect(Object.keys(built.registry.devices.c9300!.portRefs)).toHaveLength(56);
       expect(built.registry.devices.c9300!.portRefs[0]!.y).toBeCloseTo(0.0082, 4);
       expect(built.registry.devices.c9300!.portRefs[47]!.y).toBeCloseTo(-0.0082, 4);

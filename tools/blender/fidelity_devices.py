@@ -70,8 +70,8 @@ def build_c9300(out):
     _ears(m, sku, f0, spec.SKINS['cisco']['ear'])
     for x, z in sku['rj45']:
         fx.rj45(front, x, z)
-    for x, z in sku['sfpp']:
-        fx.sfp_cage(front, x, z, 14.0, 8.95)
+    # The uplink face is a removable network module, not chassis geometry.
+    front.hole(fx.rect_poly(181, 0, 69, 36, chamfer=.8))
     for x in (148.7, 213.3):
         fx.screw(front, x, 0, r=1.45)
     for x, sw in zip((-216, -208, -200, -192, -184), ('led-green', 'led-green', 'led-off', 'led-off', 'led-off')):
@@ -97,6 +97,7 @@ def build_c9300(out):
         rear.hole(fx.rect_poly(x, 0, 79, 34))
     anchors = [(f'psu_bay_{i + 1}', (x, r0 + 40, 0)) for i, x in enumerate(psu_x)]
     anchors += [(f'fan_bay_{i + 1}', (x, r0 + 14.5, 0)) for i, x in enumerate(fan_x)]
+    anchors.append(('slot_nm', (181, f0 + .1, 0)))
     return _finish(m, sku, front, rear, out, {'shell': 'c9300-48p-chassis'}, anchors)
 
 
@@ -246,9 +247,13 @@ def _build_rollout(key, out):
             else:
                 fx.qsfp_cage(front, x, z)
     _extras(front, sku.get('extras', ()))
-    for kind, x, z, w, h in sku.get('bays', []):
-        fx.blank_plate(front, x, z, w, h, 2.5)
     anchors = []
+    for kind, x, z, w, h in sku.get('bays', []):
+        if kind == 'nim':
+            front.hole(fx.rect_poly(x, z, w, h, chamfer=.8))
+            anchors.append(('slot_nim0', (x, f0 + .1, z)))
+        else:
+            fx.blank_plate(front, x, z, w, h, 2.5)
     frus = sku.get('rear_frus', {})
     for i, x in enumerate(frus.get('psu', []), 1):
         rear.hole(fx.rect_poly(x, 0, 68, 34))
@@ -272,29 +277,23 @@ def build_asr9006(out):
     front, rear = _chassis(m, sku, f0, r0)
     _ears(m, sku, f0, spec.SKINS['cisco']['ear'])
     fx.socket(front, 0, 0, 396, 304, depth=90)
-    cards = []
-    for kind, cx, _ in sku['cards']:
-        card = fx.Panel(m, f0 + 4, -1, lambda x, y, z: spec.uv_front(sku, x, z), sku['W'], sku['H'], skirt=14)
-        card.outer = fx.rect_poly(cx, 0, 60, 288, chamfer=1.0)
-        if kind == 'rsp':
-            for i in range(4):
-                (fx.rj45_console if i == 2 else fx.rj45)(card, cx - 8, 100 - 15 * i)
-            fx.usb_a(card, cx - 8, 40, 13, 7)
-            for i, sw in enumerate(('led-green', 'led-green', 'led-off', 'led-off')):
-                fx.led(card, cx - 16 + i * 10.7, 15, sw)
-        elif kind == 'lc24':
-            for r in range(12):
-                for c in (0, 1):
-                    fx.sfp_cage(card, cx + (-8 if c == 0 else 8), 106 - 19 * r, 13.4, 8.5)
-            for i, sw in enumerate(('led-green', 'led-green', 'led-off')):
-                fx.led(card, cx - 10 + i * 10, -113, sw)
-        for z in (137.5, -137.5):
-            m.box('nickel-dark', (cx, f0 + 3.2, z), (40, 1.6, 7), skip='+y')
-        cards.append(card)
+    slot_ids = ('rsp0', 'rsp1', 'lc0', 'lc1', 'lc2', 'lc3')
+    anchors = []
+    for slot_id, (_, cx, _) in zip(slot_ids, sku['cards']):
+        # Flush guide rails remain part of the chassis; cards mount independently.
+        for z in (147, -147):
+            m.box('nickel-dark', (cx, f0 + 2.8, z), (58, 5.6, 4), skip='+y')
+        anchors.append((f'slot_{slot_id}', (cx, f0 + .1, 0)))
     fx.logo(front, sku)
-    for p in [front, rear, *cards]:
+    for p in (front, rear):
         p.build()
     objs = m.finish(fx.make_materials(sku['prefix'], sku['skin']))
+    for name, location in anchors:
+        anchor = bpy.data.objects.new(name, None)
+        anchor.empty_display_type = 'PLAIN_AXES'
+        anchor.location = Vector(location) * .001
+        bpy.context.scene.collection.objects.link(anchor)
+        objs.append(anchor)
     fx.export(objs, out)
     return objs
 
@@ -350,6 +349,72 @@ def _module(out, kind, width, height, depth, inlet=True):
     fx.export(objs, out)
 
 
+def _module_label(text, width, height, material):
+    """Small built-in-font face label; no vendor artwork or external font asset."""
+    bpy.ops.object.text_add(location=(0, -.000099, (height / 2 - 4.2) * .001), rotation=(math.pi / 2, 0, 0))
+    obj = bpy.context.object
+    obj.name = 'module-label'
+    obj.data.body = text
+    obj.data.align_x = 'CENTER'
+    obj.data.align_y = 'CENTER'
+    scale = min(.0032, width * .001 / max(8, len(text) * .64))
+    obj.scale = (scale, scale, scale)
+    bpy.ops.object.convert(target='MESH')
+    obj.data.materials.append(material)
+    return obj
+
+
+def _board_module(out, label, width, height, depth, ports, skin='cisco'):
+    """Front-inserted board/NIM FRU. Origin is the host slot's exterior face."""
+    sku = spec.c9300()
+    prefix = label.lower().replace('+', 'p').replace(' ', '-')
+    m = fx.Model(prefix, sku)
+    panel = fx.Panel(m, -.1, -1, spec.swatch_uv('psu-body'), width, height, skirt=2, chamfer=.7)
+    m.box('psu-body', (0, depth / 2, 0), (width, depth, height), skip='-y')
+
+    total = sum(count for _, count in ports)
+    max_w = max((17.2 if kind == 'qsfp' else 13.4 if kind in ('sfp', 'sfp+') else 11.9
+                 for kind, _ in ports), default=11.9)
+    columns = max(1, min(total, max(1, int((width - 18) // (max_w + 2)))))
+    rows = max(1, math.ceil(total / columns))
+    pitch_x = min(max_w + 2.2, (width - 18) / max(1, columns))
+    pitch_z = min(13.5, (height - 18) / max(1, rows))
+    points = []
+    for i in range(total):
+        col, row = i % columns, i // columns
+        points.append(((col - (columns - 1) / 2) * pitch_x, (rows - 1) * pitch_z / 2 - row * pitch_z - 2))
+    cursor = 0
+    for kind, count in ports:
+        for x, z in points[cursor:cursor + count]:
+            if kind in ('sfp', 'sfp+'):
+                fx.sfp_cage(panel, x, z)
+            elif kind == 'qsfp':
+                fx.qsfp_cage(panel, x, z)
+            elif kind == 'rj45':
+                fx.rj45(panel, x, z, leds=('led-off', 'led-off'))
+            else:
+                fx.socket(panel, x, z, 14, 8)
+        cursor += count
+    for x in (-width / 2 + 4.5, width / 2 - 4.5):
+        fx.screw(panel, x, -height / 2 + 4.5, r=1.35)
+    for x, sw in ((-width / 2 + 5, 'led-green'), (-width / 2 + 10, 'led-off')):
+        fx.led(panel, x, height / 2 - 4.5, sw, r=.7)
+    # Flush ejector handle cues stay inside the stated module envelope.
+    if height > 100:
+        for z in (-height / 2 + 12, height / 2 - 12):
+            m.box('psu-handle', (width / 2 - 4, -.05, z), (5, .1, 18), skip='+y')
+    else:
+        m.box('psu-handle', (width / 2 - 5, -.05, 0), (6, .1, height - 12), skip='+y')
+    panel.build()
+    # Reuse the vendor atlas; module labels are geometry, so no per-part texture is needed.
+    materials = fx.make_materials('c9300', skin)
+    objs = m.finish(materials)
+    label_mat = bpy.data.materials.new(f'{prefix}-label')
+    label_mat.diffuse_color = (.82, .84, .86, 1)
+    objs.append(_module_label(label, width, height, label_mat))
+    fx.export(objs, out)
+
+
 MODULE_BUILDERS = {
     'pwr-c1-715wac-p': ('psu', 79, 34, 40, True),
     'pwr-c1-715wac': ('psu', 79, 34, 40, True),
@@ -377,10 +442,28 @@ MODULE_BUILDERS = {
     'h902pila': ('psu', 68, 60, 180, False),
     'cr5b2pwrac01': ('psu', 68, 60, 180, True),
     'cr5b2pwrdc01': ('psu', 68, 60, 180, False),
+    'a9k-24x10ge-1g-se': ('board', {'label': 'A9K-24X10GE-1G-SE', 'width': 60, 'height': 288, 'depth': 90, 'ports': [('sfp', 24)]}),
+    'a9k-4x100ge-qsfp28': ('board', {'label': 'A9K-4X100GE-QSFP28', 'width': 60, 'height': 288, 'depth': 90, 'ports': [('qsfp', 4)]}),
+    'a9k-rsp5-se': ('board', {'label': 'A9K-RSP5-SE', 'width': 60, 'height': 288, 'depth': 90, 'ports': [('rj45', 2)]}),
+    'c-nim-wan-2x': ('board', {'label': 'C-NIM-WAN-2X', 'width': 100, 'height': 34, 'depth': 100, 'ports': [('sfp', 2)]}),
+    'c-nim-wan-4s': ('board', {'label': 'C-NIM-WAN-4S', 'width': 100, 'height': 34, 'depth': 100, 'ports': [('sfp', 4)]}),
+    'c-nim-1m': ('board', {'label': 'C-NIM-1M', 'width': 100, 'height': 34, 'depth': 100, 'ports': [('rj45', 1)]}),
+    'c-nim-8t': ('board', {'label': 'C-NIM-8T', 'width': 100, 'height': 34, 'depth': 100, 'ports': [('rj45', 8)]}),
+    'nim-2t': ('board', {'label': 'NIM-2T', 'width': 100, 'height': 34, 'depth': 100, 'ports': [('serial', 2)]}),
+    'nim-4t': ('board', {'label': 'NIM-4T', 'width': 100, 'height': 34, 'depth': 100, 'ports': [('serial', 4)]}),
+    'c-nim-1x': ('board', {'label': 'C-NIM-1X', 'width': 100, 'height': 34, 'depth': 100, 'ports': [('sfp', 1)]}),
+    'c9300-nm-4g': ('board', {'label': 'C9300-NM-4G', 'width': 69, 'height': 36, 'depth': 40, 'ports': [('sfp', 4)]}),
+    'c9300-nm-8x': ('board', {'label': 'C9300-NM-8X', 'width': 69, 'height': 36, 'depth': 40, 'ports': [('sfp', 8)]}),
+    'c9300-nm-2q': ('board', {'label': 'C9300-NM-2Q', 'width': 69, 'height': 36, 'depth': 40, 'ports': [('qsfp', 2)]}),
+    'c9300-nm-2y': ('board', {'label': 'C9300-NM-2Y', 'width': 69, 'height': 36, 'depth': 40, 'ports': [('sfp', 2)]}),
+    'c9300-nm-blank': ('board', {'label': 'C9300-NM-BLANK', 'width': 69, 'height': 36, 'depth': 5, 'ports': []}),
 }
 
 
 def build_module_assets(out_dir, only=()):
     for key, args in MODULE_BUILDERS.items():
         if not only or key in only:
-            _module(os.path.join(out_dir, f'{key}.glb'), *args)
+            if args[0] == 'board':
+                _board_module(os.path.join(out_dir, f'{key}.glb'), **args[1])
+            else:
+                _module(os.path.join(out_dir, f'{key}.glb'), *args)
