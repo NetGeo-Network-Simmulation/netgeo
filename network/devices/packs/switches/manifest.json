@@ -28,9 +28,7 @@
       "trademark_pending": true
     },
     "chassis-tplink-omada-sg3428x": {"body": "/3d/brands/tp-link/omada-sg3428x.glb", "trademark_pending": true},
-    "chassis-alliedtelesis-x230-28gp": {
-      "body": "/3d/brands/allied-telesis/x230-28gp.glb"
-    },
+    "chassis-alliedtelesis-x230-28gp": {"body": "/3d/brands/allied-telesis/x230-28gp.glb", "trademark_pending": true},
     "chassis-fs-s5860-48sc": {
       "body": "/3d/brands/fs-com/s5860-48sc.glb"
     },
@@ -55,7 +53,7 @@
     { "source": "NetGeo Blender-built C9300-48P/NM-8X chassis", "note": "Geometry and the togglable logo texture are authored for NetGeo; no vendor mesh, photo, CAD or texture is embedded. Logo permission is pending." },
     { "source": "NetGeo Blender-built Huawei S5735-L48T4S-A-V2 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. Huawei and CloudEngine are Huawei trademarks used only to identify the device." },
     { "source": "NetGeo Blender-built TP-Link Omada SG3428X chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The TP-Link mark is a generated re-drawing on a separate logo mesh (trademark_pending); TP-Link and Omada are TP-Link trademarks used only to identify the device." },
-    { "source": "NetGeo Blender-built Allied Telesis x230-28GP chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. Allied Telesis and x230 are Allied Telesis trademarks used only to identify the device." },
+    { "source": "NetGeo Blender-built Allied Telesis x230-28GP chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The Allied Telesis mark is a generated re-drawing on a separate logo mesh (trademark_pending); Allied Telesis and x230 are Allied Telesis trademarks used only to identify the device." },
     { "source": "NetGeo Blender-built FS.com S5860-48SC chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. FS.com and S5860 are FS.com trademarks used only to identify the device." },
     { "source": "NetGeo Blender-built Moxa MDS-G4028-L3-4XGS chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture." },
     { "scope": "moxa-mds-g4028-l3-4xgs", "source": "https://moxa.com/en/products/industrial-network-infrastructure/ethernet-switches/layer-3-managed-switches/mds-g4028-l3-4xgs-series", "note": "V for four fixed 10GbE ports, six hot-swap interface slots supporting up to 24 Gigabit ports, two power slots, rack-mount option and 296 x 115 x 163.25 mm dimensions with dual supplies." },

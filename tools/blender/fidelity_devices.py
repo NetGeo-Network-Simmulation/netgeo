@@ -433,6 +433,7 @@ BUILDERS = {
     'ruckus-icx8200': (_rollout('ruckus-icx8200'), os.path.join('brands', 'ruckus', 'icx8200-48p.glb')),
     'ruckus-r770': (_rollout('ruckus-r770'), os.path.join('brands', 'ruckus', 'r770.glb')),
     'h3c-s6530x': (_rollout('h3c-s6530x'), os.path.join('brands', 'h3c', 's6530x-48y8c.glb')),
+    'allied-x230': (_rollout('allied-x230'), os.path.join('brands', 'allied-telesis', 'x230-28gp.glb')),
 }
 
 

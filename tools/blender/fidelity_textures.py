@@ -220,6 +220,8 @@ def logo_texture(sku):
         wordmark(draw, (('ZYXEL', accent),), 170)
     elif name == 'h3c':
         wordmark(draw, (('H3C', accent),), 200)
+    elif name == 'allied':
+        wordmark(draw, (('Allied ', ink), ('Telesis', accent)), 118)
     else:
         draw.text((512, 128), name.upper(), font=font('arialbd', 118), fill=accent, anchor='mm')
     image.save(os.path.join(OUT, f"{sku['prefix']}-logo.png"), optimize=True)

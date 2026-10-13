@@ -2285,6 +2285,11 @@
         "pluggable_psu": false
       },
       "field_provenance": {
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
+          "note": "Port pitch, gap positions, the console and SD slot offsets and the generic rear inlet are proportional authored cues."
+        },
         "dimensions": {
           "status": "V",
           "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
@@ -2353,7 +2358,7 @@
         "led_names_and_order": {
           "status": "UNVERIFIED",
           "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
-          "note": "The datasheet lists no indicators (only an eco-mode switch-off and a find-me blink); one generic power dot is drawn."
+          "note": "The datasheet lists no indicators (only an eco-mode switch-off and a find-me blink); generic power, fault and PoE dots are drawn."
         },
         "rear_layout": {
           "status": "UNVERIFIED",

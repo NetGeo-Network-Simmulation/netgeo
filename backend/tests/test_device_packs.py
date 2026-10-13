@@ -695,6 +695,7 @@ def test_trademark_pending_assets_have_scoped_logo_rights_notice():
         "chassis-zyxel-xgs4600-52f",
         "chassis-ruckus-icx8200-48p", "chassis-ruckus-r770",
         "chassis-h3c-s6530x-48y8c",
+        "chassis-alliedtelesis-x230-28gp",
     ])
     for manifest, asset in pending:
         assert asset["trademark_pending"] is True

@@ -201,6 +201,13 @@ SKINS = {
         'ink': (242, 244, 245), 'ink_dim': (176, 182, 188), 'accent': (225, 38, 47),
         'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'h3c', 'logo_aspect': 4.0,
     },
+    'allied': {
+        'shell': (46, 50, 54), 'shell_rough': .56, 'shell_metal': .34,
+        'face': (68, 72, 76), 'face_rough': .42, 'face_metal': .30,
+        'rear': (100, 104, 108), 'top': (58, 62, 66), 'brushed': .016,
+        'ink': (242, 244, 245), 'ink_dim': (172, 178, 184), 'accent': (0, 158, 86),
+        'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'allied', 'logo_aspect': 4.0,
+    },
     'zte': {
         'shell': (214, 215, 212), 'shell_rough': .50, 'shell_metal': .30,
         'face': (230, 231, 228), 'face_rough': .46, 'face_metal': .24,
@@ -986,6 +993,18 @@ def h3c_s6530x():
         'rear_frus': {'psu': [-172, -98], 'fan': fans}, 'psu_wh': (68, 34), 'fan_wh': (38, 34)}
 
 
+def allied_x230():
+    # 1RU, 440 x 290 x 44 mm (datasheet). Console and SD slot at the left, 24 PoE+ GbE (gap every 6 columns), 4 SFP; internal AC supply and fan at the rear.
+    extras = [('led-green', -210, 8.2, 'PWR', 3.4), ('led-off', -202, 8.2, 'FAULT', 3.4), ('led-off', -194, 8.2, 'PoE', 3.4),
+              ('console', -206, -8.2, 'CONSOLE', -15.0), ('sim', -188, -8.2, 'SD', -15.0)]
+    notes = [_divider(-180), ('text', 158, 19.6, 'SFP', 1.4, 'c', 'ink_dim'), ('text', 20, -13.2, '24-Port Gigabit PoE+ Edge Switch', 1.9, 'l', 'ink_dim')]
+    brand = {'logo': (20, 9.0, 5.4), 'title': (20, -3.2, 3.6, 'l'), 'line': (20, -8.0, 120)}
+    return _rack('allied-x230', 'allied', 440, 44, 290, 'x230-28GP', [
+        ('rj45', _grid(24, -165, pitch=13.5, gap_every=6, gap=4.0), 1), ('sfp', _grid(4, 150, pitch=16.0), 25)],
+        brand=brand, extras=extras, notes=notes) | {
+        'screws': False,
+        'rear': [('text', 170, 12.4, 'AC IN', 1.5, 'c', 'ink'), ('vents', -200, -16, 100, 16, 6, 3.0, 'slot')],
+        'rear_parts': [('iec', 170, 0)]}
 
 
 
