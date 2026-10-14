@@ -66,7 +66,7 @@
     },
     {
       "source": "NetGeo Blender-built Cisco C8235-E-G2 chassis",
-      "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."
+      "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The vendor logo is a separate hideable mesh (trademark_pending)."
     },
     {
       "scope": "cisco-c8235-e-g2-access",
@@ -99,7 +99,7 @@
     },
     {
       "source": "NetGeo Blender-built MikroTik hEX RB750Gr3 chassis",
-      "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. MikroTik and hEX are trademarks used only to identify the device."
+      "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The vendor logo is a separate hideable mesh (trademark_pending). MikroTik and hEX are trademarks used only to identify the device."
     },
     {
       "scope": "mikrotik-hex-rb750gr3",

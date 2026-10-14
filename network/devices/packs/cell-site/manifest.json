@@ -15,7 +15,7 @@
     "chassis-huawei-bbu5900": {"body": "/3d/brands/huawei/bbu5900.glb", "trademark_pending": true}
   },
   "provenance": [
-    {"source": "NetGeo Blender-built MikroTik LtAP LTE7 kit chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
+    {"source": "NetGeo Blender-built MikroTik LtAP LTE7 kit chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The vendor logo is a separate hideable mesh (trademark_pending)."},
     {"scope": "mikrotik-ltap-lte7-fwa", "source": "https://mikrotik.com/product/ltap_lte7_kit", "note": "V for dimensions, LTE/Wi-Fi/Ethernet inventory and power. Exact visible offsets, edge assignment and colours are UNVERIFIED."},
     {"source": "NetGeo Blender-built Baicells Neutrino430 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
     {"scope": "baicells-neutrino430", "source": "https://www.baicells.com/hubfs/Neutrino430%20eNB%20Data%20Sheet-BaiBLQ_5.0.x-01-1.pdf", "note": "V for dimensions, weight, radio characteristics and maximum power."},

@@ -11,6 +11,7 @@ a tmp_path so they don't depend on repo content.
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 from app.api import device_types as dt
@@ -708,6 +709,59 @@ def test_trademark_pending_assets_have_scoped_logo_rights_notice():
                for manifest in manifests if not any(
                    asset.get("trademark_pending") for asset in manifest.get("assets", {}).values()
                ))
+
+
+_LOGO_NOTICE = ("includes a vendor logo", "permission is pending", "not licensed under Apache-2.0")
+_NO_LOGO = re.compile(r"\bno\b[^.;]{0,60}\blogo|logo-free", re.IGNORECASE)  # "no logo", "no vendor mesh, logo, ..."
+
+
+def _packs():
+    """(pack id, manifest) for every bundled pack."""
+    return [(path.parent.name, json.loads(path.read_text(encoding="utf-8"))) for path in sorted(dt._PACKS_DIR.glob("*/manifest.json"))]
+
+
+def _strings(node):
+    if isinstance(node, str):
+        yield node
+    elif isinstance(node, dict):
+        for value in node.values():
+            yield from _strings(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _strings(value)
+
+
+def test_rights_note_says_there_is_a_logo_exactly_when_a_pack_ships_one():
+    """Both ways: a pack with a trademark_pending logo asset must carry the whole logo notice and must not
+    claim "no logo"; a pack without one must not carry the notice (it would describe assets that are not there)."""
+    for pack_id, manifest in _packs():
+        note = manifest["rights_note"]
+        pending = any(a.get("trademark_pending") for a in manifest.get("assets", {}).values())
+        if pending:
+            assert all(text in note for text in _LOGO_NOTICE), pack_id
+            assert not _NO_LOGO.search(note), pack_id
+        else:
+            assert not any(text in note for text in _LOGO_NOTICE), pack_id
+
+
+def test_no_provenance_or_brand_art_note_says_no_logo_for_a_chassis_that_has_one():
+    """The per-device brand_art note and the pack-level "NetGeo Blender-built <model> chassis" provenance entry
+    must not deny the logo of a chassis whose asset is trademark_pending (the asset key is chassis-<device id>;
+    a provenance entry is matched by finding every token of that id in its source line)."""
+    wrong = []
+    for pack_id, manifest in _packs():
+        flagged = [k.removeprefix("chassis-") for k, a in manifest.get("assets", {}).items() if a.get("trademark_pending")]
+        for entry in manifest.get("provenance", []):
+            source = re.sub(r"[^a-z0-9]", "", entry.get("source", "").lower())
+            if "Blender-built" in entry.get("source", "") and _NO_LOGO.search(entry.get("note", "")) \
+                    and any(all(token in source for token in key.split("-")) for key in flagged):
+                wrong.append(f"{pack_id}: {entry['source']}")
+        for path in sorted((dt._PACKS_DIR / pack_id / "devices").glob("*.json")):
+            doc = json.loads(path.read_text(encoding="utf-8"))
+            for device in doc if isinstance(doc, list) else doc.get("devices", [doc]):
+                if device.get("id") in flagged and any(_NO_LOGO.search(t) for t in _strings(device.get("field_provenance"))):
+                    wrong.append(f"{pack_id}: device {device['id']} field_provenance")
+    assert wrong == []
 
 
 async def test_node_created_with_device_type_id_round_trips_via_api(client):

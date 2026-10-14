@@ -25,7 +25,7 @@
   "provenance": [
     {
       "source": "NetGeo Blender-built ZTE ZXA10 C620 chassis",
-      "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. Slot order and faceplate offsets are UNVERIFIED generic cues."
+      "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The vendor logo is a separate hideable mesh (trademark_pending). Slot order and faceplate offsets are UNVERIFIED generic cues."
     },
     {
       "scope": "zte-zxa10-c620",
