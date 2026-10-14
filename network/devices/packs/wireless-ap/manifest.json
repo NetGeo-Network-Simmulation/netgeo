@@ -11,7 +11,8 @@
     "chassis-ubiquiti-u7-pro": {"body": "/3d/brands/ubiquiti/u7-pro.glb", "trademark_pending": true},
     "chassis-ruckus-r770": {"body": "/3d/brands/ruckus/r770.glb", "trademark_pending": true},
     "chassis-cisco-c9166": {"body": "/3d/brands/cisco/c9166.glb", "trademark_pending": true},
-    "chassis-mikrotik-cap-ax": {"body": "/3d/brands/mikrotik/cap-ax.glb", "trademark_pending": true}
+    "chassis-mikrotik-cap-ax": {"body": "/3d/brands/mikrotik/cap-ax.glb", "trademark_pending": true},
+    "chassis-cambium-xv3-8": {"body": "/3d/brands/cambium/xv3-8.glb", "trademark_pending": true}
   },
   "provenance": [
     {"source": "NetGeo Blender-built Ubiquiti U6 Pro and U7 Pro chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The Ubiquiti mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED, display and rear offsets are UNVERIFIED."},

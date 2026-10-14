@@ -7,7 +7,13 @@
   ],
   "device_count": 7,
   "assets": {
-    "chassis-nokia-1830-pss32": {"body": "/3d/brands/nokia/1830-pss32.glb", "trademark_pending": true}
+    "chassis-nokia-1830-pss32": {"body": "/3d/brands/nokia/1830-pss32.glb", "trademark_pending": true},
+    "chassis-ciena-6500-dwdm": {"body": "/3d/brands/ciena/6500-d14-s14.glb", "trademark_pending": true},
+    "chassis-smartoptics-dcp-m-mux": {"body": "/3d/brands/smartoptics/dcp-m-mux.glb", "trademark_pending": true},
+    "chassis-padtec-combiner-10g-odu-xc": {"body": "/3d/brands/padtec/combiner-10g-odu-xc.glb", "trademark_pending": true},
+    "chassis-ekinops-ekinops360-c200hc": {"body": "/3d/brands/ekinops/ekinops360-c200hc.glb", "trademark_pending": true},
+    "chassis-fujitsu-1finity-t310": {"body": "/3d/brands/fujitsu/1finity-t310.glb", "trademark_pending": true},
+    "chassis-adtran-fsp3000-cloudconnect-sh1r": {"body": "/3d/brands/adtran/fsp3000-cloudconnect-sh1r.glb", "trademark_pending": true}
   },
   "rights_note": "Product names and trademarks of Adtran, Ciena, Ekinops, Fujitsu, Nokia, Padtec and Smartoptics are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor photo, CAD or documentation text is included. Each asset marked trademark_pending includes a vendor logo; permission is pending, and it is not licensed under Apache-2.0.",
   "enabled_by_default": true,

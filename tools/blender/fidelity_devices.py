@@ -42,8 +42,11 @@ def _chassis(m, sku, f0, r0, ch=.8, top_hole=None, rear_outset=0.0):
 
 def _ears(m, sku, f0, sw):
     W, H = sku['W'], sku['H']
+    ear_width = (482.6 - W) / 2
+    if ear_width <= 0:
+        return
     for side in (-1, 1):
-        fx.rack_ear(m, side, f0, W, (482.6 - W) / 2, H, sw)
+        fx.rack_ear(m, side, f0, W, ear_width, H, sw)
 
 
 def _finish(m, sku, front, rear, out, names=None, anchors=()):
@@ -242,6 +245,10 @@ def _build_rollout(key, out):
         fx.export(objs, out)
         return objs
     f0, r0 = -sku['L'] / 2, sku['L'] / 2
+    if sku.get('outdoor'):
+        # The published depth includes the mounting hardware; keep the radome
+        # shallow enough that the rear pole bracket still fits the envelope.
+        r0 -= 12
     if sku.get('ap'):
         front, rear = _ap_shell(m, sku, f0, r0)
     else:
@@ -267,6 +274,14 @@ def _build_rollout(key, out):
             else:
                 fx.qsfp_cage(front, x, z)
     _extras(front, sku.get('extras', ()))
+    if sku.get('outdoor'):
+        # Neutral authored pole/wall bracket: twin rails, two clamp bars and a
+        # narrow central mast channel, all within the pack envelope.
+        for x in (-sku['W'] * .22, sku['W'] * .22):
+            m.box('ear-silver', (x, r0 + 6, 0), (8, 12, sku['H'] * .56), skip='-y')
+        for z in (-sku['H'] * .20, sku['H'] * .20):
+            m.box('ear-edge', (0, r0 + 8, z), (sku['W'] * .62, 8, 10), skip='-y')
+        m.box('rubber', (0, r0 + 11, 0), (26, 2, sku['H'] * .46), skip='-y')
     anchors = []
     for kind, x, z, w, h in sku.get('bays', []):
         if kind == 'nim':
@@ -447,6 +462,23 @@ BUILDERS = {
     'hillstone-a2600': (_rollout('hillstone-a2600'), os.path.join('brands', 'hillstone', 'sg-6000-a2600-in.glb')),
     'stormshield-sn2200': (_rollout('stormshield-sn2200'), os.path.join('brands', 'stormshield', 'sn2200.glb')),
     'netgate-8200': (_rollout('netgate-8200'), os.path.join('brands', 'netgate', '8200-max.glb')),
+    'edgecore-as7726': (_rollout('edgecore-as7726'), os.path.join('brands', 'edgecore', 'as7726-32x.glb')),
+    'netberg-aurora615': (_rollout('netberg-aurora615'), os.path.join('brands', 'netberg', 'aurora-615.glb')),
+    'netberg-aurora830': (_rollout('netberg-aurora830'), os.path.join('brands', 'netberg', 'aurora-830.glb')),
+    'ufispace-s9600': (_rollout('ufispace-s9600'), os.path.join('brands', 'ufispace', 's9600-72xc.glb')),
+    'nvidia-sn5600': (_rollout('nvidia-sn5600'), os.path.join('brands', 'nvidia', 'sn5600.glb')),
+    'ciena-6500': (_rollout('ciena-6500'), os.path.join('brands', 'ciena', '6500-d14-s14.glb')),
+    'smartoptics-dcpm': (_rollout('smartoptics-dcpm'), os.path.join('brands', 'smartoptics', 'dcp-m-mux.glb')),
+    'padtec-combiner': (_rollout('padtec-combiner'), os.path.join('brands', 'padtec', 'combiner-10g-odu-xc.glb')),
+    'ekinops-c200hc': (_rollout('ekinops-c200hc'), os.path.join('brands', 'ekinops', 'ekinops360-c200hc.glb')),
+    'fujitsu-t310': (_rollout('fujitsu-t310'), os.path.join('brands', 'fujitsu', '1finity-t310.glb')),
+    'adtran-fsp3000': (_rollout('adtran-fsp3000'), os.path.join('brands', 'adtran', 'fsp3000-cloudconnect-sh1r.glb')),
+    'adtran-sdx6320': (_rollout('adtran-sdx6320'), os.path.join('brands', 'adtran', 'sdx-6320.glb')),
+    'ceragon-ip50gp': (_rollout('ceragon-ip50gp'), os.path.join('brands', 'ceragon', 'ip-50gp.glb')),
+    'radwin-jet-duo': (_rollout('radwin-jet-duo'), os.path.join('brands', 'radwin', 'jet-duo-5ghz.glb')),
+    'tarana-g2': (_rollout('tarana-g2'), os.path.join('brands', 'tarana', 'g2-base-node.glb')),
+    'mimosa-b6x': (_rollout('mimosa-b6x'), os.path.join('brands', 'mimosa', 'b6x-backhaul.glb')),
+    'cambium-xv3': (_rollout('cambium-xv3'), os.path.join('brands', 'cambium', 'xv3-8.glb')),
 }
 
 
@@ -641,6 +673,22 @@ for _filename, (_skin, _width, _height, _depth) in _OLT_BOARD_FILES.items():
 with open(os.path.join(_OLT_MODULE_DIR, 'server-storage-psu.json'), encoding='utf-8') as _source:
     for _module_spec in json.load(_source)['modules']:
         MODULE_BUILDERS[_module_spec['part'].lower()] = ('psu', 68, 34, 180, _module_spec.get('feed', 'AC') != 'DC')
+
+# R5a hot-swap parts. The pack verifies part identity and category; neutral
+# common envelopes avoid inventing unpublished millimetre dimensions.
+for _filename, (_psu_w, _fan_w, _height, _depth) in {
+    'edgecore-as7726-psu.json': (68, 36, 33.5, 180),
+    'netberg-aurora-psu.json': (68, 36, 34, 180),
+    'nvidia-sn5600-psu.json': (68, 36, 50, 220),
+    'smartoptics-psu.json': (68, 36, 34, 180),
+}.items():
+    with open(os.path.join(_OLT_MODULE_DIR, _filename), encoding='utf-8') as _source:
+        for _module_spec in json.load(_source)['modules']:
+            _kind = _module_spec['category']
+            MODULE_BUILDERS[_module_spec['part'].lower()] = (
+                _kind, _fan_w if _kind == 'fan' else _psu_w, _height,
+                15 if _kind == 'fan' else _depth, _module_spec.get('feed', 'AC') != 'DC',
+            )
 
 MODULE_BUILDERS.update({
     'ma5800-x7-blank': ('board', {'label': '', 'width': 38, 'height': 229.9, 'depth': 5, 'ports': [], 'skin': 'huawei'}),

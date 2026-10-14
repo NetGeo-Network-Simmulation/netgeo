@@ -703,6 +703,15 @@ def test_trademark_pending_assets_have_scoped_logo_rights_notice():
         "chassis-sonicwall-nsa2800", "chassis-watchguard-m395", "chassis-watchguard-m695",
         "chassis-barracuda-cloudgen-f400c", "chassis-hillstone-sg-6000-a2600-in",
         "chassis-stormshield-sn2200", "chassis-netgate-8200-max",
+        "chassis-edgecore-as7726-32x", "chassis-netberg-aurora615",
+        "chassis-netberg-aurora830", "chassis-nvidia-sn5600",
+        "chassis-ufispace-s9600-72xc", "chassis-ciena-6500-dwdm",
+        "chassis-smartoptics-dcp-m-mux", "chassis-padtec-combiner-10g-odu-xc",
+        "chassis-ekinops-ekinops360-c200hc", "chassis-fujitsu-1finity-t310",
+        "chassis-adtran-fsp3000-cloudconnect-sh1r", "chassis-adtran-sdx-6320",
+        "chassis-ceragon-ip-50gp", "chassis-radwin-jet-duo-5ghz",
+        "chassis-tarana-g2-base-node", "chassis-mimosa-b6x-backhaul",
+        "chassis-cambium-xv3-8",
     ])
     for manifest, asset in pending:
         assert asset["trademark_pending"] is True

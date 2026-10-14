@@ -1,0 +1,266 @@
+[
+  {
+    "file": "frontend/public/3d/brands/ceragon/ip-50gp.glb",
+    "kb": 56.9,
+    "triangles": 1141,
+    "draw_calls": 4,
+    "bbox_mm": [
+      482.67,
+      250.0,
+      43.95
+    ]
+  },
+  {
+    "file": "frontend/public/3d/brands/mimosa/b6x-backhaul.glb",
+    "kb": 47.2,
+    "triangles": 325,
+    "draw_calls": 4,
+    "bbox_mm": [
+      230.71,
+      89.05,
+      290.04
+    ]
+  },
+  {
+    "file": "frontend/public/3d/brands/netberg/aurora-615.glb",
+    "kb": 107.9,
+    "triangles": 3768,
+    "draw_calls": 4,
+    "bbox_mm": [
+      482.67,
+      469.97,
+      43.95
+    ]
+  },
+  {
+    "file": "frontend/public/3d/brands/netberg/aurora-830.glb",
+    "kb": 106.4,
+    "triangles": 2947,
+    "draw_calls": 4,
+    "bbox_mm": [
+      482.42,
+      649.9,
+      43.95
+    ]
+  },
+  {
+    "file": "frontend/public/3d/brands/radwin/jet-duo-5ghz.glb",
+    "kb": 52.7,
+    "triangles": 270,
+    "draw_calls": 4,
+    "bbox_mm": [
+      300.05,
+      160.1,
+      500.0
+    ]
+  },
+  {
+    "file": "frontend/public/3d/brands/tarana/g2-base-node.glb",
+    "kb": 42.7,
+    "triangles": 430,
+    "draw_calls": 4,
+    "bbox_mm": [
+      622.07,
+      153.32,
+      481.93
+    ]
+  },
+  {
+    "file": "frontend/public/3d/modules/930-9sfan-00rm-00a.glb",
+    "kb": 6.5,
+    "triangles": 250,
+    "draw_calls": 1,
+    "bbox_mm": [
+      36.13,
+      11.23,
+      49.99
+    ]
+  },
+  {
+    "file": "frontend/public/3d/modules/930-9spsu-00ra-00b.glb",
+    "kb": 6.9,
+    "triangles": 218,
+    "draw_calls": 1,
+    "bbox_mm": [
+      68.36,
+      219.97,
+      50.05
+    ]
+  },
+  {
+    "file": "frontend/public/3d/modules/dcp-2-fan-fb.glb",
+    "kb": 6.5,
+    "triangles": 250,
+    "draw_calls": 1,
+    "bbox_mm": [
+      36.13,
+      11.23,
+      34.18
+    ]
+  },
+  {
+    "file": "frontend/public/3d/modules/dcp-2-psu-ac-fb.glb",
+    "kb": 6.9,
+    "triangles": 218,
+    "draw_calls": 1,
+    "bbox_mm": [
+      68.36,
+      180.05,
+      34.18
+    ]
+  },
+  {
+    "file": "frontend/public/3d/modules/dcp-2-psu-dc-fb.glb",
+    "kb": 6.9,
+    "triangles": 218,
+    "draw_calls": 1,
+    "bbox_mm": [
+      68.36,
+      180.05,
+      34.18
+    ]
+  },
+  {
+    "file": "frontend/public/3d/modules/fan-1u-1x1c-b2.glb",
+    "kb": 6.5,
+    "triangles": 250,
+    "draw_calls": 1,
+    "bbox_mm": [
+      36.13,
+      11.23,
+      33.51
+    ]
+  },
+  {
+    "file": "frontend/public/3d/modules/fan-1u-1x1c-f.glb",
+    "kb": 6.5,
+    "triangles": 250,
+    "draw_calls": 1,
+    "bbox_mm": [
+      36.13,
+      11.23,
+      33.51
+    ]
+  },
+  {
+    "file": "frontend/public/3d/modules/fan-nba830-b.glb",
+    "kb": 6.5,
+    "triangles": 250,
+    "draw_calls": 1,
+    "bbox_mm": [
+      36.13,
+      11.23,
+      34.18
+    ]
+  },
+  {
+    "file": "frontend/public/3d/modules/fan-nba830-f.glb",
+    "kb": 6.5,
+    "triangles": 250,
+    "draw_calls": 1,
+    "bbox_mm": [
+      36.13,
+      11.23,
+      34.18
+    ]
+  },
+  {
+    "file": "frontend/public/3d/modules/netberg-a615-fan.glb",
+    "kb": 6.5,
+    "triangles": 250,
+    "draw_calls": 1,
+    "bbox_mm": [
+      36.13,
+      11.23,
+      34.18
+    ]
+  },
+  {
+    "file": "frontend/public/3d/modules/netberg-a615-psu-ac-600w.glb",
+    "kb": 6.9,
+    "triangles": 218,
+    "draw_calls": 1,
+    "bbox_mm": [
+      68.36,
+      180.05,
+      34.18
+    ]
+  },
+  {
+    "file": "frontend/public/3d/modules/netberg-a615-psu-dc-800w.glb",
+    "kb": 6.9,
+    "triangles": 218,
+    "draw_calls": 1,
+    "bbox_mm": [
+      68.36,
+      180.05,
+      34.18
+    ]
+  },
+  {
+    "file": "frontend/public/3d/modules/psu-nba830-acb.glb",
+    "kb": 6.9,
+    "triangles": 218,
+    "draw_calls": 1,
+    "bbox_mm": [
+      68.36,
+      180.05,
+      34.18
+    ]
+  },
+  {
+    "file": "frontend/public/3d/modules/psu-nba830-acf.glb",
+    "kb": 6.9,
+    "triangles": 218,
+    "draw_calls": 1,
+    "bbox_mm": [
+      68.36,
+      180.05,
+      34.18
+    ]
+  },
+  {
+    "file": "frontend/public/3d/modules/psu-nba830-dcb.glb",
+    "kb": 6.9,
+    "triangles": 218,
+    "draw_calls": 1,
+    "bbox_mm": [
+      68.36,
+      180.05,
+      34.18
+    ]
+  },
+  {
+    "file": "frontend/public/3d/modules/psu-nba830-dcf.glb",
+    "kb": 6.9,
+    "triangles": 218,
+    "draw_calls": 1,
+    "bbox_mm": [
+      68.36,
+      180.05,
+      34.18
+    ]
+  },
+  {
+    "file": "frontend/public/3d/modules/ym-2651y-b01r.glb",
+    "kb": 6.9,
+    "triangles": 218,
+    "draw_calls": 1,
+    "bbox_mm": [
+      68.36,
+      180.05,
+      33.45
+    ]
+  },
+  {
+    "file": "frontend/public/3d/modules/ym-2651y-c01r.glb",
+    "kb": 6.9,
+    "triangles": 218,
+    "draw_calls": 1,
+    "bbox_mm": [
+      68.36,
+      180.05,
+      33.45
+    ]
+  }
+]

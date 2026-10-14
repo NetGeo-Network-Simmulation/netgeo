@@ -275,6 +275,35 @@ for _name, _face, _accent, _aspect in (
         'logo_aspect': _aspect,
     }
 
+# R5a white-box, optical and radio skins. Paint offsets are authored cues;
+# envelopes and inventory come from the pack's cited primary-source records.
+for _name, _face, _accent, _aspect, _light in (
+    ('edgecore', (47, 51, 55), (239, 105, 32), 4.4, False),
+    ('netberg', (39, 43, 47), (43, 151, 202), 4.2, False),
+    ('ufispace', (42, 45, 49), (243, 130, 35), 4.3, False),
+    ('nvidia', (42, 45, 48), (118, 185, 0), 4.1, False),
+    ('ciena', (215, 218, 220), (24, 91, 164), 3.7, True),
+    ('smartoptics', (225, 227, 226), (30, 146, 192), 4.8, True),
+    ('padtec', (221, 223, 222), (16, 117, 181), 4.0, True),
+    ('ekinops', (190, 194, 198), (27, 95, 168), 4.3, True),
+    ('fujitsu', (224, 226, 224), (224, 32, 44), 4.0, True),
+    ('adtran', (218, 220, 219), (12, 115, 176), 4.0, True),
+    ('ceragon', (45, 48, 52), (238, 93, 34), 4.1, False),
+    ('radwin', (219, 220, 216), (226, 78, 35), 4.0, True),
+    ('tarana', (207, 210, 206), (35, 116, 167), 3.8, True),
+    ('mimosa', (226, 227, 223), (242, 115, 35), 4.0, True),
+    ('cambium', (240, 241, 237), (0, 169, 157), 4.6, True),
+):
+    SKINS[_name] = {
+        'shell': tuple(max(18, c - 10) for c in _face), 'shell_rough': .56, 'shell_metal': .28 if _light else .36,
+        'face': _face, 'face_rough': .46, 'face_metal': .18 if _light else .32,
+        'rear': tuple(max(20, c - 24) for c in _face), 'top': tuple(max(20, c - 5) for c in _face),
+        'brushed': .012, 'ink': (42, 46, 50) if _light else (240, 242, 244),
+        'ink_dim': (104, 110, 116) if _light else (156, 162, 168),
+        'accent': _accent, 'ear': 'ear-white' if _light else 'ear-black',
+        'font': 'arialbd', 'logo': _name, 'logo_aspect': _aspect,
+    }
+
 ATLAS_W = 1024          # compact vendor atlas; still ~2.3 px/mm on a 445 mm faceplate
 TOP_PX_PER_MM = 1.5     # the top plate is only seen obliquely, so it gets less texture
 
@@ -1207,6 +1236,160 @@ def netgate_8200():
     return sku
 
 
+# ---------------------------------------------------------------------------
+# R5a rollout: white-box/DC, optical transport, and wireless/radio hardware.
+# Exact connector offsets are authored where the source only verifies inventory.
+# ---------------------------------------------------------------------------
+def _r5_rack(prefix, skin, W, H, L, model, groups, extras=(), psus=0, fans=0,
+             rear_parts=(), bays=(), module_slots=()):
+    sku = _rack(prefix, skin, W, H, L, model, groups, strip=True,
+                extras=extras, bays=bays)
+    sku['screws'] = False
+    sku['anchors'] = _anchors(*[(kind, points) for kind, points, _ in groups])
+    sku['rear'] = [('vents', -W / 2 + 12, -H / 2 + 5, W / 2 - 12, H / 2 - 5, 7, 3.2, 'slot')]
+    sku['rear_parts'] = list(rear_parts)
+    if psus:
+        psu_x = [-W / 2 + 43 + i * 76 for i in range(psus)]
+        sku['rear_frus'] = {'psu': psu_x}
+        sku['psu_wh'] = (68, min(50, H - 10))
+    if fans:
+        fan_x = [W / 2 - 22 - i * 42 for i in range(fans)]
+        sku.setdefault('rear_frus', {})['fan'] = fan_x
+        sku['fan_wh'] = (36, min(50, H - 10))
+    if module_slots:
+        sku['module_slots'] = module_slots
+        sku['module_base'] = (module_slots[0][3], module_slots[0][4])
+    return sku
+
+
+def edgecore_as7726():
+    q = _grid(32, -165, pitch=18.6)
+    mgmt = [(151, 8.2)]
+    sfp = [(171, 8.2), (171, -8.2)]
+    extras = [('usb', 193, 8.2, 'USB', 15.5), ('console', 211, 8.2, 'CON', 15.5)]
+    return _r5_rack('edgecore-as7726', 'edgecore', 438.4, 43.5, 515, 'AS7726-32X',
+                    [('qsfp', q, 1), ('rj45', mgmt, 1), ('sfp', sfp, 1)], extras, 2, 6)
+
+
+def netberg_aurora615():
+    sfp, qsfp = _grid(48, -188, pitch=13.2), _grid(8, 147, pitch=18.4)
+    extras = [('rj45', 207, 8.2, 'MGMT', 15.5), ('console', 207, -8.2, 'CON', -15)]
+    return _r5_rack('netberg-aurora615', 'netberg', 440, 44, 470, 'Aurora 615',
+                    [('sfp28', sfp, 1), ('qsfp', qsfp, 49)], extras, 2, 4)
+
+
+def netberg_aurora830():
+    q = _grid(32, -165, pitch=18.5)
+    sfp = [(151, 8.2), (151, -8.2), (169, 8.2), (169, -8.2)]
+    mgmt = [(192, 8.2), (210, 8.2)]
+    return _r5_rack('netberg-aurora830', 'netberg', 440, 44, 650, 'Aurora 830',
+                    [('qsfpdd', q, 1), ('sfp', sfp, 1), ('rj45', mgmt, 1)],
+                    [('console', 201, -8.2, 'CON', -15)], 2, 6)
+
+
+def ufispace_s9600():
+    sfp = [(x, z) for z in (29, 10, -10, -29) for x in (-174 + 22.2 * i for i in range(16))]
+    qsfp = [(150 + 20 * (i // 4), (29, 10, -10, -29)[i % 4]) for i in range(8)]
+    extras = [('rj45', 205, 27, 'MGMT', 35), ('console', 205, 8, 'CON', 16),
+              ('usb', 205, -11, 'USB', -19)]
+    return _r5_rack('ufispace-s9600', 'ufispace', 436, 87.7, 609.6, 'S9600-72XC',
+                    [('sfp28', sfp, 1), ('qsfp', qsfp, 65)], extras, 2, 4)
+
+
+def nvidia_sn5600():
+    osfp = [(x, z) for z in (29, 10, -10, -29) for x in (-174 + 22.2 * i for i in range(16))]
+    return _r5_rack('nvidia-sn5600', 'nvidia', 438, 88, 720, 'Spectrum-4 SN5600',
+                    [('qsfpdd', osfp, 1), ('sfp28', [(204, 0)], 65)],
+                    [('console', 181, 0, 'CON', -9)], 2, 4)
+
+
+def ciena_6500():
+    points = [(x, z) for z in (210, 70, -70, -210) for x in (-150, -50, 50, 150)][:14]
+    slots = [(str(i + 1), x, z, 86, 120) for i, (x, z) in enumerate(points)]
+    return _r5_rack('ciena-6500', 'ciena', 443, 577, 280, '6500 D14 / S14', [],
+                    module_slots=slots)
+
+
+def smartoptics_dcpm():
+    client = _grid(8, -120, rows=1, pitch=17)
+    return _r5_rack('smartoptics-dcpm', 'smartoptics', 440, 44.45, 510, 'DCP-M8',
+                    [('sfp', client, 1), ('sfp', [(35, 0)], 9)],
+                    [('led-green', -202, 8.2, 'PWR', 15), ('led-off', -202, -8.2, 'ALM', -15)], 2, 1,
+                    rear_parts=[('rj45', x, 0) for x in (95, 115, 135, 155)])
+
+
+def padtec_combiner():
+    client = _grid(8, -120, rows=1, pitch=17)
+    return _r5_rack('padtec-combiner', 'padtec', 440, 44.45, 242.4, 'Combiner 10G ODU-XC',
+                    [('sfp', client, 1), ('sfp', [(35, 0), (55, 0)], 1),
+                     ('rj45', [(95, 0), (115, 0)], 1)],
+                    [('led-green', -202, 8.2, 'POWER', 15)])
+
+
+def ekinops_c200hc():
+    bays = [('service', -143 + i * 50, 0, 44, 68, f'SLOT {i + 1}') for i in range(6)]
+    return _r5_rack('ekinops-c200hc', 'ekinops', 442, 87, 269, 'EKINOPS360 C200HC',
+                    [('rj45', [(178, 10)], 1)], bays=bays)
+
+
+def fujitsu_t310():
+    client = _grid(20, -120, pitch=15.2)
+    return _r5_rack('fujitsu-t310', 'fujitsu', 483, 44.4, 450, '1FINITY T310',
+                    [('sfp', client, 1), ('qsfp', [(65, 8.2), (65, -8.2)], 1),
+                     ('sfp', [(100, 8.2), (100, -8.2)], 1), ('rj45', [(130, 0)], 1)])
+
+
+def adtran_fsp3000():
+    return _r5_rack('adtran-fsp3000', 'adtran', 430, 44.45, 540, 'FSP 3000 CloudConnect SH1R',
+                    [('qsfp', _grid(6, -45, rows=1, pitch=20), 1),
+                     ('rj45', [(86, 8.2), (86, -8.2)], 1)], psus=2, fans=1)
+
+
+def adtran_sdx6320():
+    pon = _grid(16, -130, pitch=16.2)
+    return _r5_rack('adtran-sdx6320', 'adtran', 387, 66, 225, 'SDX 6320',
+                    [('sfp', pon, 1), ('qsfp', _grid(4, 28, rows=1, pitch=20), 1),
+                     ('sfp', _grid(4, 115, rows=1, pitch=17), 1)])
+
+
+def ceragon_ip50gp():
+    return _r5_rack('ceragon-ip50gp', 'ceragon', 440, 44, 250, 'IP-50GP',
+                    [('sfp28', _grid(2, -145, rows=1, pitch=18), 1),
+                     ('sfp', _grid(6, -82, rows=1, pitch=17), 1),
+                     ('sfp', _grid(4, 45, rows=1, pitch=18), 1)],
+                    [('rj45', 146, 0, 'MGMT', 9)])
+
+
+def _outdoor(prefix, skin, W, H, L, model, groups):
+    sku = _rack(prefix, skin, W, H, L, model, groups, strip=True)
+    sku.update({'ap': True, 'outdoor': True, 'chamfer': min(28, W * .09), 'ears': False,
+                'anchors': _anchors(*[(kind, points) for kind, points, _ in groups]),
+                'rear': [], 'screws': False})
+    return sku
+
+
+def radwin_jet_duo():
+    return _outdoor('radwin-jet-duo', 'radwin', 300, 500, 160, 'JET DUO 5 GHz',
+                    [('rj45', [(-14, -214)], 1), ('sfp', [(14, -214)], 1)])
+
+
+def tarana_g2():
+    return _outdoor('tarana-g2', 'tarana', 621.9, 482.1, 153.3, 'G2 Base Node',
+                    [('sfp', [(-54, -207), (-18, -207)], 1),
+                     ('rj45', [(18, -207), (54, -207)], 1)])
+
+
+def mimosa_b6x():
+    return _outdoor('mimosa-b6x', 'mimosa', 167, 290, 89, 'B6x Backhaul',
+                    [('sfp', [(-26, -122), (0, -122)], 1), ('rj45', [(26, -122)], 1)])
+
+
+def cambium_xv3():
+    brand = {'logo': (-92, 8, 5.2), 'title': (-92, -3.5, 2.5, 'l'), 'line': None}
+    return _ap('cambium-xv3', 'cambium', 235, 42, 235, 'XV3-8', [(-12, 0), (12, 0)], brand,
+               [('usb', 35, 0, 'USB 3', 8)], chamfer=28)
+
+
 
 SKUS = {
     'c9300': c9300, 'c8235': c8235, 'c9500': c9500, 'asr9006': asr9006, 'c9166': c9166,
@@ -1240,4 +1423,12 @@ SKUS = {
     'watchguard-m695': watchguard_m695, 'barracuda-f400c': barracuda_f400c,
     'hillstone-a2600': hillstone_a2600, 'stormshield-sn2200': stormshield_sn2200,
     'netgate-8200': netgate_8200,
+    'edgecore-as7726': edgecore_as7726, 'netberg-aurora615': netberg_aurora615,
+    'netberg-aurora830': netberg_aurora830, 'ufispace-s9600': ufispace_s9600,
+    'nvidia-sn5600': nvidia_sn5600, 'ciena-6500': ciena_6500,
+    'smartoptics-dcpm': smartoptics_dcpm, 'padtec-combiner': padtec_combiner,
+    'ekinops-c200hc': ekinops_c200hc, 'fujitsu-t310': fujitsu_t310,
+    'adtran-fsp3000': adtran_fsp3000, 'adtran-sdx6320': adtran_sdx6320,
+    'ceragon-ip50gp': ceragon_ip50gp, 'radwin-jet-duo': radwin_jet_duo,
+    'tarana-g2': tarana_g2, 'mimosa-b6x': mimosa_b6x, 'cambium-xv3': cambium_xv3,
 }

@@ -20,7 +20,8 @@
     "chassis-nokia-lightspan-fx16": {
       "body": "/3d/brands/nokia/lightspan-fx16.glb",
       "trademark_pending": true
-    }
+    },
+    "chassis-adtran-sdx-6320": {"body": "/3d/brands/adtran/sdx-6320.glb", "trademark_pending": true}
   },
   "provenance": [
     {

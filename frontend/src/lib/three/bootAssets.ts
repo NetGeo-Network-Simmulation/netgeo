@@ -112,6 +112,17 @@ export type ChassisFamily =
   | 'chassis-ruckus-r770'
   | 'chassis-moxa-edr-g9010'
   | 'chassis-ericsson-router6671'
+  | 'chassis-edgecore-as7726-32x'
+  | 'chassis-nvidia-sn5600'
+  | 'chassis-ufispace-s9600-72xc'
+  | 'chassis-ciena-6500-dwdm'
+  | 'chassis-smartoptics-dcp-m-mux'
+  | 'chassis-padtec-combiner-10g-odu-xc'
+  | 'chassis-ekinops-ekinops360-c200hc'
+  | 'chassis-fujitsu-1finity-t310'
+  | 'chassis-adtran-fsp3000-cloudconnect-sh1r'
+  | 'chassis-adtran-sdx-6320'
+  | 'chassis-cambium-xv3-8'
   | 'chassis-panduit-dp246x88tgy'
   | 'chassis-panduit-dp48688tgy'
   | 'chassis-corning-cch-01u'
@@ -207,6 +218,11 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-netberg-aurora830', 'chassis-ruckus-icx7850-32q', 'chassis-draytek-q2200x',
   'chassis-watchguard-m695', 'chassis-ruckus-r770', 'chassis-moxa-edr-g9010',
   'chassis-ericsson-router6671',
+  'chassis-edgecore-as7726-32x', 'chassis-nvidia-sn5600', 'chassis-ufispace-s9600-72xc',
+  'chassis-ciena-6500-dwdm', 'chassis-smartoptics-dcp-m-mux',
+  'chassis-padtec-combiner-10g-odu-xc', 'chassis-ekinops-ekinops360-c200hc',
+  'chassis-fujitsu-1finity-t310', 'chassis-adtran-fsp3000-cloudconnect-sh1r',
+  'chassis-adtran-sdx-6320', 'chassis-cambium-xv3-8',
 ]);
 let packAssetRegistry: Promise<Record<string, { body: string; rackmountAccessory?: string }>> | undefined;
 const dynamicFamilies = new Set<ChassisFamily>();
@@ -312,6 +328,17 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'ruckus-r770': 'chassis-ruckus-r770',
   'moxa-edr-g9010-vpn-2mgsfp': 'chassis-moxa-edr-g9010',
   'ericsson-router-6671': 'chassis-ericsson-router6671',
+  'edgecore-as7726-32x': 'chassis-edgecore-as7726-32x',
+  'nvidia-sn5600-spine-400g': 'chassis-nvidia-sn5600',
+  'ufispace-s9600-72xc': 'chassis-ufispace-s9600-72xc',
+  'ciena-6500-dwdm': 'chassis-ciena-6500-dwdm',
+  'smartoptics-dcp-m-mux': 'chassis-smartoptics-dcp-m-mux',
+  'padtec-combiner-10g-odu-xc': 'chassis-padtec-combiner-10g-odu-xc',
+  'ekinops-ekinops360-c200hc': 'chassis-ekinops-ekinops360-c200hc',
+  'fujitsu-1finity-t310': 'chassis-fujitsu-1finity-t310',
+  'adtran-fsp3000-cloudconnect-sh1r': 'chassis-adtran-fsp3000-cloudconnect-sh1r',
+  'adtran-sdx-6320': 'chassis-adtran-sdx-6320',
+  'cambium-xv3-8': 'chassis-cambium-xv3-8',
   'passive:panduit-dp246x88tgy': 'chassis-panduit-dp246x88tgy',
   'passive:panduit-dp48688tgy': 'chassis-panduit-dp48688tgy',
   'passive:corning-cch-01u': 'chassis-corning-cch-01u',
