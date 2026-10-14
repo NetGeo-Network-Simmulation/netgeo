@@ -29,6 +29,15 @@ describe('R1 and R3 fidelity port anchors', () => {
         'chassis-netgear-m4300-52g-poe-plus': 53,
         'chassis-tplink-omada-sg3428x': 28,
         'chassis-tplink-omada-er8411': 11,
+        'chassis-checkpoint-quantum-spark-1800': 21,
+        'chassis-sophos-xgs-3300': 12,
+        'chassis-sonicwall-nsa2800': 19,
+        'chassis-watchguard-m395': 16,
+        'chassis-watchguard-m695': 22,
+        'chassis-barracuda-cloudgen-f400c': 14,
+        'chassis-hillstone-sg-6000-a2600-in': 8,
+        'chassis-stormshield-sn2200': 2,
+        'chassis-netgate-8200-max': 8,
       });
   });
 

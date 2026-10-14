@@ -698,6 +698,10 @@ def test_trademark_pending_assets_have_scoped_logo_rights_notice():
         "chassis-alliedtelesis-x230-28gp",
         "chassis-fs-s5860-48sc",
         "chassis-moxa-mds-g4028-l3-4xgs", "chassis-moxa-edr-g9010",
+        "chassis-checkpoint-quantum-spark-1800", "chassis-sophos-xgs-3300",
+        "chassis-sonicwall-nsa2800", "chassis-watchguard-m395", "chassis-watchguard-m695",
+        "chassis-barracuda-cloudgen-f400c", "chassis-hillstone-sg-6000-a2600-in",
+        "chassis-stormshield-sn2200", "chassis-netgate-8200-max",
     ])
     for manifest, asset in pending:
         assert asset["trademark_pending"] is True

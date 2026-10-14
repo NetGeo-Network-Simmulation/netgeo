@@ -49,6 +49,9 @@ PALETTE = {
     'fan-grille': ((60, 62, 66), .45, .55, None),
     'fan-hub': ((86, 88, 92), .45, .50, None),
     'blank-plate': ((52, 55, 60), .55, .40, None),
+    'drive-caddy': ((34, 37, 41), .48, .38, None),
+    'drive-latch': ((154, 160, 166), .38, .48, None),
+    'drive-handle': ((70, 74, 80), .52, .30, None),
     'pull-blue': ((30, 112, 224), .55, 0, None),
     'pull-orange': ((232, 120, 24), .55, 0, None),
     'pull-black': ((28, 28, 30), .55, 0, None),
@@ -122,7 +125,7 @@ SKINS = {
         'face': (36, 38, 42), 'face_rough': .38, 'face_metal': .34,
         'rear': (58, 60, 65), 'top': (44, 46, 50), 'brushed': .020,
         'ink': (240, 241, 243), 'ink_dim': (150, 154, 160), 'accent': (244, 112, 28),
-        'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'ruckus', 'logo_aspect': 4.4,
+        'ear': 'ear-black', 'font': 'arialbd', 'logo': 'ruckus', 'logo_aspect': 4.4,
     },
     'fortinet': {
         'shell': (44, 46, 50), 'shell_rough': .60, 'shell_metal': .32,
@@ -178,7 +181,7 @@ SKINS = {
         'face': (52, 55, 60), 'face_rough': .42, 'face_metal': .30,
         'rear': (84, 88, 94), 'top': (60, 63, 68), 'brushed': .016,
         'ink': (240, 242, 244), 'ink_dim': (158, 164, 170), 'accent': (0, 150, 214),
-        'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'dlink', 'logo_aspect': 4.0,
+        'ear': 'ear-black', 'font': 'arialbd', 'logo': 'dlink', 'logo_aspect': 4.0,
     },
     'zyxel': {
         'shell': (22, 23, 26), 'shell_rough': .60, 'shell_metal': .34,
@@ -199,14 +202,14 @@ SKINS = {
         'face': (74, 79, 84), 'face_rough': .42, 'face_metal': .30,
         'rear': (104, 108, 114), 'top': (64, 68, 73), 'brushed': .016,
         'ink': (242, 244, 245), 'ink_dim': (176, 182, 188), 'accent': (225, 38, 47),
-        'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'h3c', 'logo_aspect': 4.0,
+        'ear': 'ear-black', 'font': 'arialbd', 'logo': 'h3c', 'logo_aspect': 4.0,
     },
     'allied': {
         'shell': (46, 50, 54), 'shell_rough': .56, 'shell_metal': .34,
         'face': (68, 72, 76), 'face_rough': .42, 'face_metal': .30,
         'rear': (100, 104, 108), 'top': (58, 62, 66), 'brushed': .016,
         'ink': (242, 244, 245), 'ink_dim': (172, 178, 184), 'accent': (0, 158, 86),
-        'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'allied', 'logo_aspect': 4.0,
+        'ear': 'ear-black', 'font': 'arialbd', 'logo': 'allied', 'logo_aspect': 4.0,
     },
     'fs': {
         'shell': (24, 26, 29), 'shell_rough': .60, 'shell_metal': .32,
@@ -249,6 +252,27 @@ for _name, _face, _accent, _aspect in (
         'ink_dim': (156, 162, 168) if sum(_face) < 400 else (105, 108, 112),
         'accent': _accent, 'ear': 'ear-black' if sum(_face) < 400 else 'ear-white',
         'font': 'arialbd', 'logo': _name, 'logo_aspect': _aspect,
+    }
+
+# R4b firewall skins. Exact paint codes are unpublished; these authored cues
+# follow the vendor's current appliance family and keep the mark separable.
+for _name, _face, _accent, _aspect in (
+    ('checkpoint', (25, 27, 30), (238, 10, 36), 4.2),
+    ('sophos', (23, 25, 28), (220, 39, 30), 3.8),
+    ('sonicwall', (24, 26, 29), (255, 102, 0), 4.5),
+    ('watchguard', (73, 19, 24), (221, 36, 48), 4.7),
+    ('barracuda', (27, 29, 32), (238, 46, 36), 4.5),
+    ('hillstone', (30, 34, 39), (0, 114, 188), 4.3),
+    ('stormshield', (31, 33, 36), (255, 106, 19), 4.6),
+    ('netgate', (28, 31, 35), (245, 130, 32), 3.8),
+):
+    SKINS[_name] = {
+        'shell': tuple(max(12, c - 8) for c in _face), 'shell_rough': .57, 'shell_metal': .34,
+        'face': _face, 'face_rough': .44, 'face_metal': .30,
+        'rear': tuple(min(255, c + 13) for c in _face), 'top': tuple(min(255, c + 7) for c in _face),
+        'brushed': .012, 'ink': (239, 241, 243), 'ink_dim': (154, 160, 167),
+        'accent': _accent, 'ear': 'ear-black', 'font': 'arialbd', 'logo': _name,
+        'logo_aspect': _aspect,
     }
 
 ATLAS_W = 1024          # compact vendor atlas; still ~2.3 px/mm on a 445 mm faceplate
@@ -837,7 +861,19 @@ def _server(prefix, skin, W, H, L, model, drives, columns, drive_kind='2.5', psu
     cx = W / 2 - 25
     extras = [('button', cx, H * .20, 'PWR', H * .20 - 6), ('led-blue', cx + 10, H * .20, 'ID', H * .20 - 6),
               ('usb', cx, -H * .16, 'USB', -H * .16 - 7)]
-    front = [('logo', skin, cx - 18, H / 2 - 7, 4.8), ('text', cx - 18, H / 2 - 14, model, 2.4, 'c', 'ink')]
+    drive_left, drive_right = x0 - bay_w / 2 - 4, x0 + (columns - 1) * (bay_w + 2) + bay_w / 2 + 4
+    front = [('logo', skin, cx - 18, H / 2 - 7, 4.8), ('text', cx - 18, H / 2 - 14, model, 2.4, 'c', 'ink'),
+             ('frame', drive_left, -H / 2 + 4, drive_right, H / 2 - 4, .8, 'ink_dim')]
+    if skin == 'dell':
+        front += [('vents', drive_right + 6, -H / 2 + 7, W / 2 - 8, H / 2 - 7, 6, 3.0, 'hex'),
+                  ('line', drive_right + 3, -H / 2 + 5, drive_right + 3, H / 2 - 5, 1.1, 'accent')]
+    elif skin == 'lenovo':
+        front += [('rect', W / 2 - 48, -H / 2 + 4, W / 2 - 42, H / 2 - 4, 'accent'),
+                  ('line', drive_right + 3, -H / 2 + 5, drive_right + 3, H / 2 - 5, .8, 'accent')]
+    elif skin in ('supermicro', 'gigabyte', 'inspur', 'qct', 'wiwynn'):
+        front += [('line', drive_left, H / 2 - 3, drive_right, H / 2 - 3, .8, 'accent')]
+    else:
+        front += [('line', drive_left, -H / 2 + 3, drive_right, -H / 2 + 3, .8, 'accent')]
     rear = [('text', -W / 2 + 18, H / 2 - 6, 'REDUNDANT POWER', 1.3, 'l', 'ink_dim'),
             ('vents', -40, -H / 2 + 5, W / 2 - 8, H / 2 - 5, 6, 3.0, 'slot')]
     top = [('vents', -W / 2 + 16, -L / 2 + 22, W / 2 - 16, L / 2 - 22, 7, 3.2, 'slot'),
@@ -955,8 +991,9 @@ def zyxel_xgs4600():
              ('text', -205.5, -15.2, 'ID', 1.2, 'c', 'ink_dim'), ('text', 178, 19.6, 'SFP+', 1.4, 'c', 'ink_dim')]
     sfp = _grid(48, -176, pitch=14.3)
     sfpp = _grid(4, 170, pitch=16.0)
+    brand = {'logo': (-176, 18.8, 3.0), 'title': (-161, 18.8, 1.7, 'l'), 'line': None}
     sku = _rack('zyxel-xgs4600', 'zyxel', 441, 44, 360, 'XGS4600-52F', [('sfp', sfp, 1), ('sfp', sfpp, 49)],
-                logo_x=-132, strip=True, extras=extras, notes=notes)
+                brand=brand, extras=extras, notes=notes)
     return sku | {
         'screws': False, 'anchors': _anchors(('sfp', sfp), ('sfp', sfpp), ('rj45', [(204, 8.2)])),
         'rear': [('text', -190, 15.2, 'CONSOLE', 1.3, 'c', 'ink'), ('text', 150, 12.4, 'PWR 1', 1.5, 'c', 'ink'),
@@ -1074,6 +1111,102 @@ def moxa_edr_g9010():
         'top': [('vents', -20, -35, 20, 35, 6, 3.0, 'slot')]}
 
 
+# ---------------------------------------------------------------------------
+# R4b firewall rollout. Port counts and envelopes follow the pack's primary-
+# source records; millimetre offsets and paint shades remain proportional cues.
+# ---------------------------------------------------------------------------
+def _firewall(prefix, skin, W, H, L, model, groups, extras=(), notes=(), rear_inlets=1, bays=()):
+    sku = _rack(prefix, skin, W, H, L, model, groups, logo_x=W / 2 - 78,
+                extras=extras, notes=notes, bays=bays)
+    sku['anchors'] = _anchors(*[(kind, points) for kind, points, _ in groups])
+    sku['rear'] = [('vents', -W / 2 + 16, -H / 2 + 5, W / 2 - 80, H / 2 - 5, 6, 3.0, 'slot')]
+    inlet_x = [W / 2 - 35 - 42 * i for i in range(rear_inlets)]
+    sku['rear'] += [('text', x, H / 2 - 5, f'AC {i + 1}', 1.3, 'c', 'ink') for i, x in enumerate(inlet_x)]
+    sku['rear_parts'] = [('iec', x, 0) for x in inlet_x]
+    return sku
+
+
+def checkpoint_1800():
+    lan, wan, dmz = _grid(18, -145, pitch=14.2), _grid(2, 5, rows=1, pitch=18), [(46, 0)]
+    extras = [('micro', -205, 8.2, 'USB-C', 15.6), ('console', -189, 8.2, 'CONSOLE', 15.6)]
+    extras += _led_row(-205, -8.2, ('PWR', 'NET', 'MGMT'), -15.0, pitch=10, lit=3)
+    return _firewall('checkpoint-1800', 'checkpoint', 430, 44.2, 300, 'Quantum Spark 1800',
+                     [('rj45', lan, 1), ('sfp', wan, 1), ('sfp28', dmz, 1)], extras,
+                     [('text', 5, 13.8, 'WAN', 1.3, 'c', 'ink_dim'), ('text', 46, 13.8, 'DMZ 10G', 1.3, 'c', 'ink_dim')], 2)
+
+
+def sophos_xgs3300():
+    lan, sfpp, sfp = _grid(8, -40, rows=1, pitch=15.5), _grid(2, 40, rows=1, pitch=17), _grid(2, 78, rows=1, pitch=17)
+    extras = [('lcm', -202, 0, 'LCD', -10), ('micro', -175, 8.2, 'USB', 15.6),
+              ('console', -159, 8.2, 'COM', 15.6), ('usb', -141, 8.2, 'USB', 15.6),
+              ('usb', -124, 8.2, 'USB', 15.6), ('rj45', -105, 8.2, 'MGMT', 15.6)]
+    extras += _led_row(-172, -8.2, ('P1', 'P2', 'SSD'), -15.0, pitch=10, lit=3)
+    return _firewall('sophos-xgs3300', 'sophos', 438, 44, 405, 'XGS 3300',
+                     [('rj45', lan, 1), ('sfp28', sfpp, 1), ('sfp', sfp, 3)], extras,
+                     [('text', 40, 13.8, 'F1-F2 10G', 1.3, 'c', 'ink_dim'), ('text', 78, 13.8, 'F3-F4', 1.3, 'c', 'ink_dim')], 1)
+
+
+def sonicwall_nsa2800():
+    lan, sfp = _grid(16, -112, pitch=14.5), _grid(3, 64, rows=1, pitch=18)
+    extras = [('console', -202, 8.2, 'CON', 15.6), ('rj45', 18, 8.2, 'MGMT', 15.6),
+              ('usb', 18, -8.2, 'USB', -15), ('usb', 35, -8.2, 'USB', -15)]
+    extras += _led_row(-202, -8.2, ('PWR', 'ACT'), -15, pitch=10, lit=2)
+    return _firewall('sonicwall-nsa2800', 'sonicwall', 430, 45, 325, 'NSa 2800',
+                     [('rj45', lan, 1), ('sfp28', sfp, 17)], extras,
+                     [('text', 82, 13.8, '10G SFP+', 1.3, 'c', 'ink_dim')], 2)
+
+
+def _watchguard(prefix, model, sfp_count, extra_rj45=0):
+    rj = _grid(12 + extra_rj45, -120, pitch=14.0)
+    sfp = _grid(sfp_count, 44, rows=1, pitch=16.0)
+    extras = [('console', -145, -8.2, 'SERIAL', -15), ('usb', 118, 8.2, 'USB', 15.6),
+              ('usb', 136, 8.2, 'USB', 15.6)] + _led_row(-145, 8.2, ('PWR', 'ARM', 'SSD'), 15.6, pitch=10, lit=2)
+    return _firewall(prefix, 'watchguard', 310, 44, 440, model,
+                     [('rj45', rj, 1), ('sfp', sfp, 1)], extras,
+                     [('text', 68, 13.8, 'SFP / SFP+', 1.3, 'c', 'ink_dim')], 1)
+
+
+def watchguard_m395(): return _watchguard('watchguard-m395', 'Firebox M395', 4)
+def watchguard_m695(): return _watchguard('watchguard-m695', 'Firebox M695', 8, 2)
+
+
+def barracuda_f400c():
+    rj, sfp, sfpp = _grid(8, -105, rows=1, pitch=14.5), _grid(4, 30, rows=1, pitch=16), _grid(2, 85, rows=1, pitch=18)
+    extras = [('console', -202, 8.2, 'CON', 15.6), ('usb', -184, 8.2, 'USB', 15.6),
+              ('usb', -167, 8.2, 'USB', 15.6)] + _led_row(-202, -8.2, ('PWR', 'STAT'), -15, pitch=10, lit=2)
+    return _firewall('barracuda-f400c', 'barracuda', 440, 44, 440, 'CloudGen F400C',
+                     [('rj45', rj, 1), ('sfp', sfp, 9), ('sfp28', sfpp, 1)], extras, rear_inlets=1)
+
+
+def hillstone_a2600():
+    rj = _grid(8, -32, rows=1, pitch=15.5)
+    extras = [('usb', -202, 8.2, 'USB', 15.6), ('usb', -185, 8.2, 'USB', 15.6),
+              ('console', -168, 8.2, 'CON', 15.6), ('rj45', -148, 8.2, 'MGT', 15.6)]
+    extras += _led_row(-202, -8.2, ('PWR', 'SYS', 'ALM'), -15, pitch=10, lit=2)
+    return _firewall('hillstone-a2600', 'hillstone', 436, 44, 320, 'SG-6000-A2600-IN',
+                     [('rj45', rj, 1)], extras, rear_inlets=2)
+
+
+def stormshield_sn2200():
+    rj = [(-150, 0), (-132, 0)]
+    extras = [('usb', -190, 8.2, 'USB', 15.6), ('usb', -173, 8.2, 'USB', 15.6)]
+    extras += _led_row(-190, -8.2, ('PWR', 'STAT'), -15, pitch=10, lit=2)
+    bays = [('pim', -45 + 72 * i, 0, 62, 32, f'NETWORK MODULE {i + 1}') for i in range(3)]
+    return _firewall('stormshield-sn2200', 'stormshield', 443, 44.45, 610, 'SN-L-Series 2200',
+                     [('rj45', rj, 1)], extras, bays=bays, rear_inlets=2)
+
+
+def netgate_8200():
+    sfpp, sfp, rj = _grid(2, -118, rows=1, pitch=18), _grid(2, -76, rows=1, pitch=18), _grid(4, -24, rows=1, pitch=15)
+    extras = [('console', -202, 8.2, 'CONSOLE', 15.6), ('usb', 50, 8.2, 'USB', 15.6),
+              ('usb', 68, 8.2, 'USB', 15.6), ('led-blue', -202, -8.2, 'STATUS', -15)]
+    sku = _firewall('netgate-8200', 'netgate', 437, 44.45, 254, '8200 MAX',
+                    [('sfp28', sfpp, 1), ('sfp', sfp, 1), ('rj45', rj, 1)], extras, rear_inlets=0)
+    sku['rear_parts'] = [('rps', 185, 0)]
+    sku['rear'] += [('text', 185, 8, '12V DC', 1.3, 'c', 'ink')]
+    return sku
+
+
 
 SKUS = {
     'c9300': c9300, 'c8235': c8235, 'c9500': c9500, 'asr9006': asr9006, 'c9166': c9166,
@@ -1102,4 +1235,9 @@ SKUS = {
     'ruckus-icx8200': ruckus_icx8200, 'ruckus-r770': ruckus_r770,
     'h3c-s6530x': h3c_s6530x, 'allied-x230': allied_x230, 'fs-s5860': fs_s5860,
     'moxa-mds-g4028': moxa_mds_g4028, 'moxa-edr-g9010': moxa_edr_g9010,
+    'checkpoint-1800': checkpoint_1800, 'sophos-xgs3300': sophos_xgs3300,
+    'sonicwall-nsa2800': sonicwall_nsa2800, 'watchguard-m395': watchguard_m395,
+    'watchguard-m695': watchguard_m695, 'barracuda-f400c': barracuda_f400c,
+    'hillstone-a2600': hillstone_a2600, 'stormshield-sn2200': stormshield_sn2200,
+    'netgate-8200': netgate_8200,
 }
