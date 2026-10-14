@@ -1,5 +1,10 @@
 /** Click-to-connect anchors for the R1 and R3 fidelity chassis: [x, y, w, h] in metres on the faceplate, in pack port order.
     Derived from tools/blender/fidelity_spec.py so the cages in the GLB and the cable endpoints agree. */
+type PortAnchor = readonly [number, number, number, number];
+const row = (count: number, x0: number, pitch: number, z: number, w: number, h: number): PortAnchor[] =>
+  Array.from({ length: count }, (_, i) => [x0 + i * pitch, z, w, h]);
+const twoRows = (count: number, x0: number, pitch: number, w: number, h: number): PortAnchor[] =>
+  Array.from({ length: count }, (_, i) => [x0 + Math.floor(i / 2) * pitch, i % 2 ? -0.0082 : 0.0082, w, h]);
 export const R1_PORT_ANCHORS: Record<string, readonly (readonly [number, number, number, number])[]> = {
   'chassis-cisco-c8235-e-g2': [
     [-0.13, 0, 0.0119, 0.0091], [-0.112, 0, 0.0119, 0.0091], [-0.088, 0, 0.0134, 0.0085], [-0.07, 0, 0.0134, 0.0085],
@@ -276,5 +281,32 @@ export const R1_PORT_ANCHORS: Record<string, readonly (readonly [number, number,
     [-0.014, 0.03, 0.0119, 0.0091], [-0.014, 0.009, 0.0119, 0.0091], [-0.014, -0.012, 0.0119, 0.0091], [-0.014, -0.033, 0.0119, 0.0091],
     [0.014, 0.03, 0.0119, 0.0091], [0.014, 0.009, 0.0119, 0.0091], [0.014, -0.012, 0.0119, 0.0091], [0.014, -0.033, 0.0119, 0.0091],
     [0, -0.049, 0.0134, 0.0085], [0, -0.062, 0.0134, 0.0085],
+  ],
+  'chassis-checkpoint-quantum-spark-1800': [
+    ...twoRows(18, -0.145, 0.0142, 0.0119, 0.0091),
+    ...row(2, 0.005, 0.018, 0, 0.0134, 0.0085), [0.046, 0, 0.0134, 0.0085],
+  ],
+  'chassis-sophos-xgs-3300': [
+    ...row(8, -0.04, 0.0155, 0, 0.0119, 0.0091),
+    ...row(2, 0.04, 0.017, 0, 0.0134, 0.0085), ...row(2, 0.078, 0.017, 0, 0.0134, 0.0085),
+  ],
+  'chassis-sonicwall-nsa2800': [
+    ...twoRows(16, -0.112, 0.0145, 0.0119, 0.0091), ...row(3, 0.064, 0.018, 0, 0.0134, 0.0085),
+  ],
+  'chassis-watchguard-m395': [
+    ...twoRows(12, -0.12, 0.014, 0.0119, 0.0091), ...row(4, 0.044, 0.016, 0, 0.0134, 0.0085),
+  ],
+  'chassis-watchguard-m695': [
+    ...twoRows(14, -0.12, 0.014, 0.0119, 0.0091), ...row(8, 0.044, 0.016, 0, 0.0134, 0.0085),
+  ],
+  'chassis-barracuda-cloudgen-f400c': [
+    ...row(8, -0.105, 0.0145, 0, 0.0119, 0.0091), ...row(4, 0.03, 0.016, 0, 0.0134, 0.0085),
+    ...row(2, 0.085, 0.018, 0, 0.0134, 0.0085),
+  ],
+  'chassis-hillstone-sg-6000-a2600-in': [...row(8, -0.032, 0.0155, 0, 0.0119, 0.0091)],
+  'chassis-stormshield-sn2200': [[-0.15, 0, 0.0119, 0.0091], [-0.132, 0, 0.0119, 0.0091]],
+  'chassis-netgate-8200-max': [
+    ...row(2, -0.118, 0.018, 0, 0.0134, 0.0085), ...row(2, -0.076, 0.018, 0, 0.0134, 0.0085),
+    ...row(4, -0.024, 0.015, 0, 0.0119, 0.0091),
   ],
 };

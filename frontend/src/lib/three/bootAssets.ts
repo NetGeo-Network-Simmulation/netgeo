@@ -54,6 +54,11 @@ export type ChassisFamily =
   | 'chassis-watchguard-m395'
   | 'chassis-sonicwall-nsa2800'
   | 'chassis-stormshield-sn2200'
+  | 'chassis-checkpoint-quantum-spark-1800'
+  | 'chassis-sophos-xgs-3300'
+  | 'chassis-barracuda-cloudgen-f400c'
+  | 'chassis-hillstone-sg-6000-a2600-in'
+  | 'chassis-netgate-8200-max'
   | 'chassis-netberg-aurora615'
   | 'chassis-ruckus-icx8200-48p'
   | 'chassis-mikrotik-ltap-lte7'
@@ -194,6 +199,8 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-draytek-vigor3912',
   'chassis-cisco-c8235-e-g2', 'chassis-arista-7050sx3-48yc8c', 'chassis-arista-7050cx3-32c',
   'chassis-watchguard-m395', 'chassis-sonicwall-nsa2800', 'chassis-stormshield-sn2200',
+  'chassis-checkpoint-quantum-spark-1800', 'chassis-sophos-xgs-3300',
+  'chassis-barracuda-cloudgen-f400c', 'chassis-hillstone-sg-6000-a2600-in', 'chassis-netgate-8200-max',
   'chassis-netberg-aurora615', 'chassis-ruckus-icx8200-48p', 'chassis-mikrotik-ltap-lte7',
   'chassis-ruijie-rg-nbr6215-e', 'chassis-baicells-neutrino430',
   'chassis-tplink-omada-sg3428x', 'chassis-alliedtelesis-x230-28gp', 'chassis-fs-s5860-48sc',
@@ -246,6 +253,11 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'watchguard-firebox-m395': 'chassis-watchguard-m395',
   'sonicwall-nsa-2800': 'chassis-sonicwall-nsa2800',
   'stormshield-sn2200': 'chassis-stormshield-sn2200',
+  'checkpoint-quantum-spark-1800': 'chassis-checkpoint-quantum-spark-1800',
+  'sophos-xgs-3300': 'chassis-sophos-xgs-3300',
+  'barracuda-cloudgen-f400c': 'chassis-barracuda-cloudgen-f400c',
+  'hillstone-sg-6000-a2600-in': 'chassis-hillstone-sg-6000-a2600-in',
+  'netgate-8200-max': 'chassis-netgate-8200-max',
   'netberg-aurora-615': 'chassis-netberg-aurora615',
   'ruckus-icx8200-48p': 'chassis-ruckus-icx8200-48p',
   'mikrotik-ltap-lte7-fwa': 'chassis-mikrotik-ltap-lte7',

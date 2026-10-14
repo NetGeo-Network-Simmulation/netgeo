@@ -165,6 +165,30 @@ describe('optional device brand assets', () => {
     invalidatePackAssetRegistry();
   });
   it.each([
+    ['checkpoint-quantum-spark-1800', 'chassis-checkpoint-quantum-spark-1800', 0.0442, 0.300],
+    ['sophos-xgs-3300', 'chassis-sophos-xgs-3300', 0.044, 0.405],
+    ['sonicwall-nsa-2800', 'chassis-sonicwall-nsa2800', 0.045, 0.325],
+    ['watchguard-firebox-m395', 'chassis-watchguard-m395', 0.044, 0.440],
+    ['watchguard-firebox-m695', 'chassis-watchguard-m695', 0.044, 0.440],
+    ['barracuda-cloudgen-f400c', 'chassis-barracuda-cloudgen-f400c', 0.044, 0.440],
+    ['hillstone-sg-6000-a2600-in', 'chassis-hillstone-sg-6000-a2600-in', 0.044, 0.320],
+    ['stormshield-sn2200', 'chassis-stormshield-sn2200', 0.04445, 0.610],
+    ['netgate-8200-max', 'chassis-netgate-8200-max', 0.04445, 0.254],
+  ] as const)('loads R4b firewall %s with its exact rack envelope', async (slug, family, height, depth) => {
+    const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/firewalls/manifest.json'), 'utf8'));
+    const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
+    invalidatePackAssetRegistry();
+    await loadBrandAssets([family], nodeFetch);
+    expect(chassisFamilyForDeviceSlug(slug)).toBe(family);
+    expect(fetched).toContain(manifest.assets[family].body);
+    const size = new THREE.Box3().setFromObject(getVisualChassis(family)!).getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(0.4826, 3);
+    expect(size.y).toBeCloseTo(height, 3);
+    expect(size.z).toBeCloseTo(depth, 3);
+    list.mockRestore();
+    invalidatePackAssetRegistry();
+  });
+  it.each([
     ['supermicro-sys-112c-tn', 'chassis-supermicro-sys-112c-tn'],
     ['gigabyte-r264-s30-aav1', 'chassis-gigabyte-r264-s30-aav1'],
     ['netapp-aff-a90', 'chassis-netapp-aff-a90'],
