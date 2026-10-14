@@ -796,7 +796,7 @@
         "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "pack leaves typical_w null: Supermicro publishes only the 1000 W PSU rating; system draw depends on the CPU/DIMM/drive configuration."},
         "power_max_w": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "pack leaves max_w null: the 2x1000 W Titanium figure is a PSU rating, not maximum device draw; no whole-system maximum is published."},
         "exact_offsets": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/support/manuals/product/system/sys-112c-tn/Content/introduction/chassis-features/rear-view-sys-112c-tn.htm", "note": "Connector pitch and small service-I/O offsets are proportional visual cues."},
-        "brand_art": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "Neutral authored materials; no logo, copied artwork, photo, texture or CAD."}
+        "brand_art": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "Neutral authored materials; the vendor logo is a separate hideable mesh (trademark_pending), with no copied artwork, photo, texture or CAD."}
       },
       "datasheet_note": "SYS-112C-TN: current X14 CloudDC 1U successor, with Intel Xeon 6700/6500, twelve front bays and one AIOM slot (Supermicro primary sources)."
     },
@@ -856,7 +856,7 @@
         "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "pack leaves typical_w null: Gigabyte publishes only the 1600 W PSU rating; system draw depends on the configuration."},
         "power_max_w": {"status": "UNVERIFIED", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "pack leaves max_w null: the 2x1600 W Titanium figure is a PSU rating, not maximum device draw; no whole-system maximum is published."},
         "exact_offsets": {"status": "UNVERIFIED", "source": "https://download.gigabyte.com/FileList/Manual/server_manual_e_R264-S30-AAV1_v1.0.pdf.pdf", "note": "Connector pitch and small service-I/O offsets are proportional visual cues."},
-        "brand_art": {"status": "UNVERIFIED", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "Neutral authored materials; no logo, copied artwork, photo, texture or CAD."}
+        "brand_art": {"status": "UNVERIFIED", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "Neutral authored materials; the vendor logo is a separate hideable mesh (trademark_pending), with no copied artwork, photo, texture or CAD."}
       },
       "datasheet_note": "R264-S30-AAV1: current Xeon 6 2U single-socket equivalent to the removed R263-S30-AAH2 (Gigabyte primary sources)."
     },

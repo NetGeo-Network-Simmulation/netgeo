@@ -5,9 +5,9 @@
 # models (nokia/srlinux-yang-models, BSD-3-Clause), tests/test_srl_yang.py. Offline, no
 # SR Linux image. Optional on purpose: continue-on-error, so it never blocks a merge.
 #
-# Only the SR Linux models are fetched here. The SR OS models (nokia/7x50_YangModels,
-# Nokia proprietary licence) are NOT: tests/test_sros_yang.py keeps skipping in CI until
-# the licence question is decided.
+# Only the SR Linux models (BSD-3-Clause) are fetched here. The SR OS models
+# (nokia/7x50_YangModels, Nokia proprietary licence) have their own job with its own licence
+# guard rails: sros-yang-oracle.yml.
 #
 # Keep SRL_YANG_TAG equal to `srl.version` in config-gen/targets.yaml (prefixed with v)
 # and pyang in backend/requirements-yang.txt.

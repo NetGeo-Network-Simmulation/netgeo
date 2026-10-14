@@ -100,7 +100,7 @@ Langkah konkret (selaras `backend/app/services/configgen.py`):
 | `eos` | `arista_eos.j2` | Arista EOS — satu-satunya template dengan blok EVPN-VXLAN aktif (lihat §3) |
 | `routeros` | `mikrotik_routeros.j2` | MikroTik RouterOS, gaya script `/path add ...` |
 | `vyos` | `vyos.j2` | VyOS 1.5, gaya `set` (`system-as`, `address-family` per neighbor, L3VPN lewat `rd/rt vpn`) |
-| `frr` | `frr.j2` | FRRouting — default NOS open-source untuk mode `emul` |
+| `frr` | `frr.j2` | FRRouting — default NOS open-source untuk mode `emul`. PE L3VPN (VRF + iBGP): `ipv4 vpn` + `mpls ldp`; control plane terbukti live (`tests/test_l3vpn_frr_live.py`), data plane butuh kernel dengan `mpls_router` |
 | `bird` | `bird.j2` | BIRD 3.3 — router-id, device/direct/kernel, static, OSPFv2 per area, BGP per neighbor |
 | `sros` | `nokia_sros.j2` | Nokia SR OS 26.7, MD-CLI (bukan classic CLI) flat path `/configure router "Base" ...`; divalidasi offline terhadap model YANG Nokia (`tests/test_sros_yang.py`, oracle `yang`) |
 | `srl` | `nokia_srlinux.j2` | Nokia SR Linux 26.7, CLI flat `set / ...` (bukan MD-CLI SR OS); port `ethernet-1/N`, loopback 0 = `system0`; divalidasi offline terhadap model YANG Nokia (`tests/test_srl_yang.py`, oracle `yang`) |

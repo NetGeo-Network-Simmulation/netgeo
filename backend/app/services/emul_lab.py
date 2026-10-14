@@ -16,7 +16,7 @@ from app.exceptions.base import Conflict, NotFound, SimulationError
 from app.models import NodeMode, Topology
 from app.services import byoi, configgen
 from engine.emulation.ip_alloc import segment_plan
-from engine.emulation.kinds import KINDS, is_routing
+from engine.emulation.kinds import KINDS, is_routing, srl_chassis
 from engine.emulation.podman_adaptor import (
     CONTAINER_PREFIX,
     LINK_NETWORK_PREFIX,
@@ -42,6 +42,31 @@ else:
 
 class EmulationLeaseUnavailable(SimulationError):
     pass
+
+
+class UnsupportedOnChassis(SimulationError):
+    """The intent needs a feature the node's hardware variant does not have. Raised before anything
+    is spawned, so a 7220 IXR never boots just to refuse the config at commit time."""
+
+    code = "unsupported_on_chassis"
+
+
+def check_l3vpn_chassis(topo: Topology) -> None:
+    """L3VPN (VRFs + BGP, the condition config-gen's SR Linux template renders VPN lines on) needs the
+    ``ipvpn`` feature, which only the 7250 IXR chassis have (kinds.SRL_CHASSIS)."""
+    for n in topo.nodes:
+        intent = n.intent or {}
+        if str(n.nos) != "srl" or not (intent.get("vrfs") and intent.get("bgp")):
+            continue
+        try:
+            has_ipvpn = srl_chassis(n.nos_type).ipvpn
+        except ValueError:  # unknown type: the API refuses it, a hand-edited state file is not ours to judge here
+            continue
+        if not has_ipvpn:
+            raise UnsupportedOnChassis(
+                f"node {n.name!r}: L3VPN (VRFs with BGP) needs an IP-VPN chassis; SR Linux type "
+                f"{n.nos_type or 'ixr-d3l (default)'} has no ipvpn feature (7220 IXR). L3VPN needs a licensed "
+                "7250 IXR (ixr-6, ixr-6e or ixr-6e-gen3-qsfpdd). Config export still works.")
 
 
 class EmulQuotaExceeded(SimulationError):
@@ -227,6 +252,7 @@ class EmulLabManager:
         return byoi.get_registry().resolve(byoi.acting_user.get(), kinds) if kinds else {}
 
     async def _get(self, topo: Topology) -> PodmanAdaptor:
+        check_l3vpn_chassis(topo)  # pure, so it fails before the lease / podman are touched
         images = self._byoi_images(topo)
         if not self._holds_lease():
             await self.reconcile_stale()

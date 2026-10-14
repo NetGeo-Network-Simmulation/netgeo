@@ -501,7 +501,7 @@
         "brand_art": {
           "status": "UNVERIFIED",
           "source": "https://mikrotik.com/product/ccr2116_12g_4splus",
-          "note": "The shipped GLB uses a neutral warm-white chassis with no logo, copied color value, photo, texture or CAD."
+          "note": "The shipped GLB uses a neutral warm-white chassis with a separate hideable vendor-logo mesh (trademark_pending) and no copied color value, photo, texture or CAD."
         },
         "psu_slots": {
           "status": "V",
@@ -646,7 +646,7 @@
         "brand_art": {
           "status": "UNVERIFIED",
           "source": "https://mikrotik.com/product/RB750Gr3",
-          "note": "The shipped GLB uses a neutral light case with no logo, copied color value, photo, texture or CAD."
+          "note": "The shipped GLB uses a neutral light case with a separate hideable vendor-logo mesh (trademark_pending) and no copied color value, photo, texture or CAD."
         },
         "power_supply": {
           "status": "V",

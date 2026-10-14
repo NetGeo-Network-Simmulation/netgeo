@@ -534,3 +534,50 @@ async def test_nos_type_round_trips_via_the_node_api_and_bad_pairs_are_422(clien
     assert (await client.patch(f"/api/nodes/{node['id']}", json={"nos_type": "ixr-d3l"})).json()["nos_type"] == "ixr-d3l"
     cleared = await client.patch(f"/api/nodes/{node['id']}", json={"nos": "frr", "nos_type": None})
     assert (cleared.json()["nos"], cleared.json()["nos_type"]) == ("frr", None)
+
+
+def _l3vpn_topo(nos: str, nos_type: str | None, *, vrfs: bool = True, bgp: bool = True):
+    from app.models import Node, Project, Topology
+
+    intent = {**({"vrfs": [{"name": "CUST-A", "rd": "65000:100"}]} if vrfs else {}),
+              **({"bgp": {"asn": 65000, "router_id": "10.255.255.1"}} if bgp else {})}
+    node = Node(id="pe", project_id="p", name="pe1", kind="router", nos=nos, nos_type=nos_type, mode="emul", intent=intent)
+    return Topology(project=Project(id="p", name="P", mode="pure-emul"), nodes=[node])
+
+
+def test_l3vpn_on_a_7220_chassis_is_refused_before_anything_is_spawned():
+    from app.services.emul_lab import UnsupportedOnChassis, check_l3vpn_chassis
+
+    for nos_type in (None, "ixr-d3l", "ixr-d5"):  # None = the image default, a 7220 IXR-D3L
+        with pytest.raises(UnsupportedOnChassis) as err:
+            check_l3vpn_chassis(_l3vpn_topo("srl", nos_type))
+        assert err.value.code == "unsupported_on_chassis" and err.value.status_code == 422
+        assert "7250 IXR" in err.value.message and "licensed" in err.value.message and "pe1" in err.value.message
+
+
+async def test_the_lab_refuses_before_it_takes_the_lease_or_touches_podman():
+    from app.services.emul_lab import EmulLabManager, UnsupportedOnChassis
+
+    manager = EmulLabManager()  # no lease, no podman: any other path would raise EmulationLeaseUnavailable / try the socket
+    with pytest.raises(UnsupportedOnChassis):
+        await manager._get(_l3vpn_topo("srl", "ixr-d3l"))
+    assert not manager._labs
+
+
+def test_l3vpn_checks_leave_everything_else_alone():
+    from app.services.emul_lab import check_l3vpn_chassis
+
+    for topo in (
+        _l3vpn_topo("srl", "ixr-6e"), _l3vpn_topo("srl", "ixr-6"), _l3vpn_topo("srl", "ixr-6e-gen3-qsfpdd"),  # IP-VPN chassis
+        _l3vpn_topo("srl", "ixr-d3l", vrfs=False), _l3vpn_topo("srl", "ixr-d3l", bgp=False),  # no L3VPN asked for
+        _l3vpn_topo("frr", None), _l3vpn_topo("bird", None),  # other NOS
+    ):
+        check_l3vpn_chassis(topo)
+
+
+def test_config_export_still_works_on_a_7220_and_says_the_l3vpn_lines_are_not_live_verified():
+    from app.services import configgen
+
+    out = configgen.render(_l3vpn_topo("srl", "ixr-d3l").nodes[0], "srl")
+    assert "# L3VPN lines: schema-checked against SR Linux YANG, not live-verified" in out.splitlines()
+    assert "l3vpn-ipv4-unicast" not in out.replace("# L3VPN (bgp-ipvpn, bgp-vpn, l3vpn-ipv4-unicast)", "")
