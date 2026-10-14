@@ -46,8 +46,10 @@
       "body": "/3d/brands/draytek/vigor3912.glb"
     },
     "chassis-ceragon-ip-50gp": {
-      "body": "/3d/brands/ceragon/ip-50gp.glb"
+      "body": "/3d/brands/ceragon/ip-50gp.glb",
+      "trademark_pending": true
     },
+    "chassis-ufispace-s9600-72xc": {"body": "/3d/brands/ufispace/s9600-72xc.glb", "trademark_pending": true},
     "chassis-ericsson-router6671": {
       "body": "/3d/brands/ericsson/router-6671.glb"
     }

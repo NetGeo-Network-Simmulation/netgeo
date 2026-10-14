@@ -14,7 +14,9 @@
     "chassis-ubiquiti-usw-pro-48": {"body": "/3d/brands/ubiquiti/usw-pro-48.glb", "trademark_pending": true},
     "chassis-arista-7050sx3-48yc8c": {"body": "/3d/brands/arista/7050sx3-48yc8c.glb", "trademark_pending": true},
     "chassis-arista-7050cx3-32c": {"body": "/3d/brands/arista/7050cx3-32c.glb", "trademark_pending": true},
-    "chassis-netberg-aurora615": {"body": "/3d/brands/netberg/aurora-615.glb"},
+    "chassis-netberg-aurora615": {"body": "/3d/brands/netberg/aurora-615.glb", "trademark_pending": true},
+    "chassis-edgecore-as7726-32x": {"body": "/3d/brands/edgecore/as7726-32x.glb", "trademark_pending": true},
+    "chassis-nvidia-sn5600": {"body": "/3d/brands/nvidia/sn5600.glb", "trademark_pending": true},
     "chassis-ruckus-icx8200-48p": {"body": "/3d/brands/ruckus/icx8200-48p.glb", "trademark_pending": true},
     "chassis-cisco-c9300-48p-nm8x": {
       "body": "/3d/brands/cisco/c9300-48p-nm8x.glb",
@@ -32,7 +34,7 @@
     "chassis-fs-s5860-48sc": {"body": "/3d/brands/fs-com/s5860-48sc.glb", "trademark_pending": true},
     "chassis-moxa-mds-g4028-l3-4xgs": {"body": "/3d/brands/moxa/mds-g4028-l3-4xgs.glb", "trademark_pending": true},
     "chassis-h3c-s6530x-48y8c": {"body": "/3d/brands/h3c/s6530x-48y8c.glb", "trademark_pending": true},
-    "chassis-netberg-aurora830": {"body": "/3d/brands/netberg/aurora-830.glb"},
+    "chassis-netberg-aurora830": {"body": "/3d/brands/netberg/aurora-830.glb", "trademark_pending": true},
     "chassis-ruckus-icx7850-32q": {"body": "/3d/brands/ruckus/icx7850-32q.glb", "trademark_pending": true},
     "chassis-draytek-q2200x": {"body": "/3d/brands/draytek/vigorswitch-q2200x.glb"}
   },

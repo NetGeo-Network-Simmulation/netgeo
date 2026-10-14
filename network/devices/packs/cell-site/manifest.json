@@ -9,9 +9,9 @@
   "assets": {
     "chassis-baicells-neutrino430": {"body": "/3d/brands/baicells/neutrino430.glb"},
     "chassis-mikrotik-ltap-lte7": {"body": "/3d/brands/mikrotik/ltap-lte7-kit.glb", "trademark_pending": true},
-    "chassis-radwin-jet-duo-5ghz": {"body": "/3d/brands/radwin/jet-duo-5ghz.glb"},
-    "chassis-tarana-g2-base-node": {"body": "/3d/brands/tarana/g2-base-node.glb"},
-    "chassis-mimosa-b6x-backhaul": {"body": "/3d/brands/mimosa/b6x-backhaul.glb"},
+    "chassis-radwin-jet-duo-5ghz": {"body": "/3d/brands/radwin/jet-duo-5ghz.glb", "trademark_pending": true},
+    "chassis-tarana-g2-base-node": {"body": "/3d/brands/tarana/g2-base-node.glb", "trademark_pending": true},
+    "chassis-mimosa-b6x-backhaul": {"body": "/3d/brands/mimosa/b6x-backhaul.glb", "trademark_pending": true},
     "chassis-huawei-bbu5900": {"body": "/3d/brands/huawei/bbu5900.glb", "trademark_pending": true}
   },
   "provenance": [
