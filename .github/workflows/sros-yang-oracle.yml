@@ -1,0 +1,80 @@
+# =============================================================================
+# NetGeo CI — SR OS YANG oracle for the generated MD-CLI `/configure` config (OPTIONAL)
+# =============================================================================
+# Checks every generated SR OS line is a real, writable path in Nokia's own YANG models
+# (nokia/7x50_YangModels), tests/test_sros_yang.py. Offline, no SR OS image. Optional on
+# purpose: continue-on-error, so it never blocks a merge.
+#
+# LICENCE GUARD RAILS (decision: CEO on behalf of the founder, 2026-10-11). Nokia's
+# SROS-YANG-LICENSE is NOT an open-source licence: it grants "a non-exclusive license to use and
+# distribute an unmodified copy ... in connection with the management of Nokia's products".
+# So the models are used strictly read-only inside this one ephemeral runner, and they are
+# NEVER:
+#   - committed to this repository,
+#   - saved with actions/cache (note: setup-python `cache: pip` below caches pip wheels only,
+#     never the clone, which lives in $RUNNER_TEMP),
+#   - uploaded with actions/upload-artifact,
+#   - printed to the job log (no cat/ls of model files; pytest is run with -q --tb=short and
+#     prints NetGeo's generated lines, not model content).
+# Do not add any of those steps to this job.
+#
+# Keep SROS_YANG_TAG equal to `sros.version` in config-gen/targets.yaml (lower-cased, "sros_"
+# prefix) and pyang in backend/requirements-yang.txt.
+name: sros-yang-oracle
+
+on:
+  pull_request:
+    paths:
+      - "config-gen/templates/nokia_sros.j2"
+      - "config-gen/targets.yaml"
+      - "backend/app/services/configgen.py"
+      - "backend/tests/test_sros_yang.py"
+      - "backend/requirements-yang.txt"
+      - ".github/workflows/sros-yang-oracle.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: sros-yang-oracle-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  yang:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+
+    env:
+      SROS_YANG_TAG: sros_26.7.r1
+      NETGEO_SROS_YANG_REQUIRED: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-yang.txt
+
+      - name: Install dependencies
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-yang.txt
+
+      - name: Check the pinned tag is the one in the target registry
+        run: |
+          want="sros_$(grep -A3 '^  sros:' config-gen/targets.yaml | sed -n 's/.*version: "\([^"]*\)".*/\1/p' | head -1 | tr 'A-Z' 'a-z')"
+          test "$want" = "$SROS_YANG_TAG" || { echo "targets.yaml wants $want, workflow pins $SROS_YANG_TAG"; exit 1; }
+
+      # Nokia proprietary licence: ephemeral clone in $RUNNER_TEMP, read-only, never cached/uploaded/logged.
+      - name: Fetch Nokia SR OS YANG models (proprietary licence, ephemeral)
+        run: |
+          git clone --quiet --depth 1 --branch "$SROS_YANG_TAG" https://github.com/nokia/7x50_YangModels "$RUNNER_TEMP/sros-yang"
+          echo "NETGEO_SROS_YANG_DIR=$RUNNER_TEMP/sros-yang" >> "$GITHUB_ENV"
+
+      - name: Test (pytest tests/test_sros_yang.py)
+        working-directory: backend
+        run: pytest tests/test_sros_yang.py -q --tb=short -p no:cacheprovider -rs
