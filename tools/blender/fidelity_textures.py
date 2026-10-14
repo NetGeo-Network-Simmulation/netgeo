@@ -148,12 +148,22 @@ def face_atlas(sku):
     print('wrote', sku['prefix'], img.size)
 
 
+def wordmark(draw, parts, size, cy=128, face='arialbd'):
+    """Centre a run of differently coloured text pieces on the 1024 px logo canvas."""
+    f = font(face, size)
+    widths = [draw.textlength(text, font=f) for text, _ in parts]
+    x = 512 - sum(widths) / 2
+    for (text, color), width in zip(parts, widths):
+        draw.text((x, cy), text, font=f, fill=color, anchor='lm')
+        x += width
+
+
 def logo_texture(sku):
     """Render a transparent, hand-drawn vendor mark for a separately togglable mesh."""
     skin = spec.SKINS[sku['skin']]
     name = skin['logo']
     # MikroTik / Ubiquiti ink is dark, so the mark carries a backing in the face colour (it would vanish on the logo recess).
-    image = Image.new('RGBA', (1024, 256), (*skin['face'], 255) if name in ('mikrotik', 'ubiquiti', 'fortinet', 'paloalto', 'aruba') else (0, 0, 0, 0))
+    image = Image.new('RGBA', (1024, 256), (*skin['face'], 255) if name in ('mikrotik', 'ubiquiti', 'fortinet', 'paloalto', 'aruba') or skin.get('logo_backing') else (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
     accent = (*skin['accent'], 255)
     ink = (*skin['ink'], 255)
@@ -197,8 +207,25 @@ def logo_texture(sku):
         draw.text((512, 118), 'aruba', font=font('arialbd', 150), fill=ink, anchor='mm')
         draw.rectangle((300, 206, 724, 220), fill=accent)
     elif name == 'ruckus':
-        draw.rectangle((46, 34, 305, 53), fill=accent)
-        draw.text((42, 139), 'RUCKUS', font=font('arialbd', 124), fill=accent, anchor='lm')
+        wordmark(draw, (('RUCKUS', accent),), 156, cy=112)
+        draw.rectangle((300, 196, 724, 210), fill=accent)
+    elif name == 'tplink':
+        wordmark(draw, (('TP-', accent), ('Link', ink)), 170)
+    elif name == 'netgear':
+        wordmark(draw, (('NETGEAR', ink),), 150)
+        draw.rectangle((330, 206, 694, 216), fill=accent)
+    elif name == 'dlink':
+        wordmark(draw, (('D-', accent), ('Link', ink)), 170)
+    elif name == 'zyxel':
+        wordmark(draw, (('ZYXEL', accent),), 170)
+    elif name == 'h3c':
+        wordmark(draw, (('H3C', accent),), 200)
+    elif name == 'allied':
+        wordmark(draw, (('Allied ', ink), ('Telesis', accent)), 118)
+    elif name == 'fs':
+        wordmark(draw, (('FS', accent), ('.COM', ink)), 176)
+    elif name == 'moxa':
+        wordmark(draw, (('MOXA', accent),), 190)
     else:
         draw.text((512, 128), name.upper(), font=font('arialbd', 118), fill=accent, anchor='mm')
     image.save(os.path.join(OUT, f"{sku['prefix']}-logo.png"), optimize=True)

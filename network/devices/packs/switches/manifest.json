@@ -7,12 +7,15 @@
   ],
   "device_count": 25,
   "assets": {
+    "chassis-zyxel-xgs4600-52f": {"body": "/3d/brands/zyxel/xgs4600-52f.glb", "trademark_pending": true},
+    "chassis-dlink-dgs-3630-52pc": {"body": "/3d/brands/d-link/dgs-3630-52pc.glb", "trademark_pending": true},
+    "chassis-netgear-m4300-52g-poe-plus": {"body": "/3d/brands/netgear/m4300-52g-poe-plus.glb", "trademark_pending": true},
     "chassis-aruba-2930f": {"body": "/3d/brands/hpe-aruba/2930f-48g-poe-4sfpp.glb", "trademark_pending": true},
     "chassis-ubiquiti-usw-pro-48": {"body": "/3d/brands/ubiquiti/usw-pro-48.glb", "trademark_pending": true},
     "chassis-arista-7050sx3-48yc8c": {"body": "/3d/brands/arista/7050sx3-48yc8c.glb", "trademark_pending": true},
     "chassis-arista-7050cx3-32c": {"body": "/3d/brands/arista/7050cx3-32c.glb", "trademark_pending": true},
     "chassis-netberg-aurora615": {"body": "/3d/brands/netberg/aurora-615.glb"},
-    "chassis-ruckus-icx8200-48p": {"body": "/3d/brands/ruckus/icx8200-48p.glb"},
+    "chassis-ruckus-icx8200-48p": {"body": "/3d/brands/ruckus/icx8200-48p.glb", "trademark_pending": true},
     "chassis-cisco-c9300-48p-nm8x": {
       "body": "/3d/brands/cisco/c9300-48p-nm8x.glb",
       "trademark_pending": true
@@ -24,25 +27,22 @@
       "body": "/3d/brands/huawei/s5735-l48t4s-a-v2.glb",
       "trademark_pending": true
     },
-    "chassis-tplink-omada-sg3428x": {
-      "body": "/3d/brands/tp-link/omada-sg3428x.glb"
-    },
-    "chassis-alliedtelesis-x230-28gp": {
-      "body": "/3d/brands/allied-telesis/x230-28gp.glb"
-    },
-    "chassis-fs-s5860-48sc": {
-      "body": "/3d/brands/fs-com/s5860-48sc.glb"
-    },
-    "chassis-moxa-mds-g4028-l3-4xgs": {"body": "/3d/brands/moxa/mds-g4028-l3-4xgs.glb"},
-    "chassis-h3c-s6530x-48y8c": {"body": "/3d/brands/h3c/s6530x-48y8c.glb"},
+    "chassis-tplink-omada-sg3428x": {"body": "/3d/brands/tp-link/omada-sg3428x.glb", "trademark_pending": true},
+    "chassis-alliedtelesis-x230-28gp": {"body": "/3d/brands/allied-telesis/x230-28gp.glb", "trademark_pending": true},
+    "chassis-fs-s5860-48sc": {"body": "/3d/brands/fs-com/s5860-48sc.glb", "trademark_pending": true},
+    "chassis-moxa-mds-g4028-l3-4xgs": {"body": "/3d/brands/moxa/mds-g4028-l3-4xgs.glb", "trademark_pending": true},
+    "chassis-h3c-s6530x-48y8c": {"body": "/3d/brands/h3c/s6530x-48y8c.glb", "trademark_pending": true},
     "chassis-netberg-aurora830": {"body": "/3d/brands/netberg/aurora-830.glb"},
     "chassis-ruckus-icx7850-32q": {"body": "/3d/brands/ruckus/icx7850-32q.glb", "trademark_pending": true},
     "chassis-draytek-q2200x": {"body": "/3d/brands/draytek/vigorswitch-q2200x.glb"}
   },
   "provenance": [
+    {"source": "NetGeo Blender-built Zyxel XGS4600-52F chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The Zyxel mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED and rear offsets are UNVERIFIED."},
+    {"source": "NetGeo Blender-built D-Link DGS-3630-52PC chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The D-Link mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED and rear offsets are UNVERIFIED."},
+    {"source": "NetGeo Blender-built Netgear M4300-52G-PoE+ chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The Netgear mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED and rear offsets are UNVERIFIED."},
     {"source": "NetGeo Blender-built HPE Aruba 2930F JL256A chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The HPE Aruba mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED and rear offsets are UNVERIFIED."},
     {"source": "NetGeo Blender-built Ubiquiti USW-Pro-48 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The Ubiquiti mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED, display and rear offsets are UNVERIFIED."},
-    {"source": "NetGeo Blender-built Arista 7050SX3-48YC8C, Arista 7050CX3-32C, Netberg Aurora 615 and RUCKUS ICX 8200-48P chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
+    {"source": "NetGeo Blender-built Arista 7050SX3-48YC8C, Arista 7050CX3-32C, Netberg Aurora 615 and RUCKUS ICX 8200-48P chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The Arista and RUCKUS marks are generated re-drawings on separate logo meshes (trademark_pending)."},
     {"scope": "arista-7050sx3-48yc8c-leaf", "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf", "note": "V for dimensions, 48x25G + 8x100G ports, power and redundant supplies; exact offsets and colours are UNVERIFIED."},
     {"scope": "arista-7050cx3-32c-spine", "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf", "note": "V for dimensions, 32x100G + 2x10G ports, power and redundant supplies; exact offsets and colours are UNVERIFIED."},
     {"scope": "netberg-aurora-615", "source": "https://netbergtw.com/products/aurora-615/", "note": "V for dimensions, ports, power and cooling. Mapping from Aurora 610 is inferred from equal port class; Netberg states no successor."},
@@ -50,13 +50,13 @@
     {"scope": "ruckus-icx8200-48p", "source": "https://www.ruckusnetworks.com/globalassets/digizuite/993200-RUCKUS-ICX-8200-Switch-Data-Sheet.pdf", "note": "V for dimensions, ports, power and PoE. Mapping from ICX 7150-48P is inferred; RUCKUS states no successor in the EoS notice."},
     { "source": "NetGeo Blender-built C9300-48P/NM-8X chassis", "note": "Geometry and the togglable logo texture are authored for NetGeo; no vendor mesh, photo, CAD or texture is embedded. Logo permission is pending." },
     { "source": "NetGeo Blender-built Huawei S5735-L48T4S-A-V2 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. Huawei and CloudEngine are Huawei trademarks used only to identify the device." },
-    { "source": "NetGeo Blender-built TP-Link Omada SG3428X chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. TP-Link and Omada are TP-Link trademarks used only to identify the device." },
-    { "source": "NetGeo Blender-built Allied Telesis x230-28GP chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. Allied Telesis and x230 are Allied Telesis trademarks used only to identify the device." },
-    { "source": "NetGeo Blender-built FS.com S5860-48SC chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. FS.com and S5860 are FS.com trademarks used only to identify the device." },
-    { "source": "NetGeo Blender-built Moxa MDS-G4028-L3-4XGS chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture." },
+    { "source": "NetGeo Blender-built TP-Link Omada SG3428X chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The TP-Link mark is a generated re-drawing on a separate logo mesh (trademark_pending); TP-Link and Omada are TP-Link trademarks used only to identify the device." },
+    { "source": "NetGeo Blender-built Allied Telesis x230-28GP chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The Allied Telesis mark is a generated re-drawing on a separate logo mesh (trademark_pending); Allied Telesis and x230 are Allied Telesis trademarks used only to identify the device." },
+    { "source": "NetGeo Blender-built FS.com S5860-48SC chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The FS.com mark is a generated re-drawing on a separate logo mesh (trademark_pending); FS.com and S5860 are FS.com trademarks used only to identify the device." },
+    { "source": "NetGeo Blender-built Moxa MDS-G4028-L3-4XGS chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The Moxa mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED and rear offsets are UNVERIFIED." },
     { "scope": "moxa-mds-g4028-l3-4xgs", "source": "https://moxa.com/en/products/industrial-network-infrastructure/ethernet-switches/layer-3-managed-switches/mds-g4028-l3-4xgs-series", "note": "V for four fixed 10GbE ports, six hot-swap interface slots supporting up to 24 Gigabit ports, two power slots, rack-mount option and 296 x 115 x 163.25 mm dimensions with dual supplies." },
     { "scope": "moxa-mds-g4028-l3-4xgs", "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet-v1.3.pdf", "note": "V for 3.79 kg weight and 57.5 W maximum draw; selected copper/SFP module mix and exact panel offsets are UNVERIFIED." },
-    { "source": "NetGeo Blender-built H3C S6530X-48Y8C chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture." },
+    { "source": "NetGeo Blender-built H3C S6530X-48Y8C chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The H3C mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED and rear offsets are UNVERIFIED." },
     { "scope": "h3c-s6530x-48y8c", "source": "https://www.h3c.com/en/Support/Resource_Center/EN/Switches/Catalog/S6530/S6530X/Technical_Documents/Product_Literature/Hardware_Information___Specifications/H3C-31117/202601/2740948_294551_0.htm", "note": "V for 44 x 440 x 400 mm dimensions, 7.6 kg maximum weight, 48 SFP28 and 8 QSFP28 ports, rear service layout, dual power slots, five fans and 227 W full-load draw." },
     { "scope": "cisco-c9300-48p-access", "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html", "note": "Reference for the C9300-48P installed depth with the default 715W power supply only." },
     { "scope": "cisco-c9300-48p-access", "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html", "note": "Reference for ports, the default 715W PSU and blank second bay, 437W available PoE, FAN-T2, CAB-SPWR-30CM, and chassis arrangement facts only." },

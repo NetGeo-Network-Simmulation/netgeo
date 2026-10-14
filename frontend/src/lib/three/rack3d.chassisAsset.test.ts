@@ -303,7 +303,7 @@ describe('rack3d Blender chassis envelope', () => {
 
   it.each([
     ['switches:moxa-mds-g4028-l3-4xgs', 'Moxa', 'MDS-G4028-L3-4XGS-T', 3, 296, 163.25, 'chassis-moxa-mds-g4028-l3-4xgs', 28],
-    ['switches:h3c-s6530x-48y8c', 'H3C', 'S6530X-48Y8C', 1, 440, 400, 'chassis-h3c-s6530x-48y8c', 57],
+    ['switches:h3c-s6530x-48y8c', 'H3C', 'S6530X-48Y8C', 1, 440, 400, 'chassis-h3c-s6530x-48y8c', 56],
     ['servers:netapp-aff-a90', 'NetApp', 'AFF A90', 4, 447, 876.3, 'chassis-netapp-aff-a90', 6],
     ['servers:ibm-flashsystem-5600', 'IBM', 'FlashSystem 5600', 1, 482, 876, 'chassis-ibm-flashsystem-5600', 4],
   ] as const)('loads batch-4 chassis %s with its verified envelope and fixed ports',

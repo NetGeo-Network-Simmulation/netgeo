@@ -13,7 +13,6 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { chassisFamilyForDeviceSlug, invalidatePackAssetRegistry, loadAssetFamilies, loadBootAssets, loadBrandAssets, getBootGeometry, getVisualChassis, type ChassisFamily } from './bootAssets';
 import { devicePacksApi } from '@/api/client';
-import { SWITCH_CONVERSIONS } from './switchConversions.fixture';
 
 /** Vertices of `mesh` within 1 mm of its own front (`max`) or rear (`min`) z extreme. */
 function verticesWithin(mesh: THREE.Mesh, side: 'max' | 'min'): number {
@@ -309,36 +308,42 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     expect((logo.material as THREE.Material).name).toBe('logo');
   });
 
-  it.each(SWITCH_CONVERSIONS)('loads the $slug exact envelope with ports and rear cues on the outer planes', async (c) => {
-    const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/switches/manifest.json'), 'utf8'));
+  // R4a fidelity rollout (TP-Link, Netgear, D-Link, Zyxel, RUCKUS, H3C, Allied Telesis, FS.com, Moxa): exact pack envelopes,
+  // a separate logo mesh and data-driven bay anchors.
+  const R4A: { slug: string; family: string; pack: string; w: number; h: number; l: number; bays: string[] }[] = [
+    { slug: 'tplink-omada-er8411', family: 'chassis-tplink-omada-er8411', pack: 'routers', w: 0.4826, h: 0.044, l: 0.22, bays: [] },
+    { slug: 'tplink-omada-sg3428x', family: 'chassis-tplink-omada-sg3428x', pack: 'switches', w: 0.4826, h: 0.044, l: 0.18, bays: [] },
+    { slug: 'netgear-m4300-52g-poe-plus', family: 'chassis-netgear-m4300-52g-poe-plus', pack: 'switches', w: 0.4826, h: 0.044, l: 0.388, bays: ['psu_bay_1', 'psu_bay_2'] },
+    { slug: 'dlink-dgs-3630-52pc', family: 'chassis-dlink-dgs-3630-52pc', pack: 'switches', w: 0.4826, h: 0.044, l: 0.38, bays: [] },
+    { slug: 'zyxel-xgs4600-52f', family: 'chassis-zyxel-xgs4600-52f', pack: 'switches', w: 0.4826, h: 0.044, l: 0.36, bays: [] },
+    { slug: 'ruckus-icx8200-48p', family: 'chassis-ruckus-icx8200-48p', pack: 'switches', w: 0.4826, h: 0.044, l: 0.37, bays: [] },
+    { slug: 'ruckus-icx7850-32q', family: 'chassis-ruckus-icx7850-32q', pack: 'switches', w: 0.4826, h: 0.0437, l: 0.4445, bays: ['psu_bay_1', 'psu_bay_2', 'fan_bay_1', 'fan_bay_2', 'fan_bay_3', 'fan_bay_4', 'fan_bay_5', 'fan_bay_6'] },
+    { slug: 'ruckus-r770', family: 'chassis-ruckus-r770', pack: 'wireless-ap', w: 0.233, h: 0.059, l: 0.233, bays: [] },
+    { slug: 'h3c-s6530x-48y8c', family: 'chassis-h3c-s6530x-48y8c', pack: 'switches', w: 0.4826, h: 0.044, l: 0.4, bays: ['psu_bay_1', 'psu_bay_2', 'fan_bay_1', 'fan_bay_2', 'fan_bay_3', 'fan_bay_4', 'fan_bay_5'] },
+    { slug: 'alliedtelesis-x230-28gp', family: 'chassis-alliedtelesis-x230-28gp', pack: 'switches', w: 0.4826, h: 0.044, l: 0.29, bays: [] },
+    { slug: 'fs-s5860-48sc', family: 'chassis-fs-s5860-48sc', pack: 'switches', w: 0.4826, h: 0.044, l: 0.387, bays: ['psu_bay_1', 'psu_bay_2', 'fan_bay_1', 'fan_bay_2', 'fan_bay_3', 'fan_bay_4'] },
+    { slug: 'moxa-mds-g4028-l3-4xgs', family: 'chassis-moxa-mds-g4028-l3-4xgs', pack: 'switches', w: 0.296, h: 0.115, l: 0.16325, bays: ['psu_bay_1', 'psu_bay_2'] },
+    { slug: 'moxa-edr-g9010-vpn-2mgsfp', family: 'chassis-moxa-edr-g9010', pack: 'firewalls', w: 0.058, h: 0.135, l: 0.105, bays: [] },
+  ];
+  it.each(R4A)('loads the $slug R4a fidelity chassis with its exact envelope, logo mesh and bay anchors', async (c) => {
+    const manifest = JSON.parse(await readFile(path.resolve(__dirname, `../../../../network/devices/packs/${c.pack}/manifest.json`), 'utf8'));
     const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
     invalidatePackAssetRegistry();
-    await loadBrandAssets([c.family], nodeFetch);
+    await loadBrandAssets([c.family as ChassisFamily], nodeFetch);
     list.mockRestore();
     expect(chassisFamilyForDeviceSlug(c.slug)).toBe(c.family);
-    const scene = getVisualChassis(c.family)!;
-    const box = new THREE.Box3().setFromObject(scene);
-    const size = box.getSize(new THREE.Vector3());
-    // Generic 482.6 mm ear plates widen the labelled body width.
-    expect(size.x).toBeCloseTo(0.4826, 3);
-    expect(size.y).toBeCloseTo(c.heightM, 4);
-    expect(size.z).toBeCloseTo(c.depthM, 4);
-    const withMaterial = (name: string) => {
-      let found: THREE.Mesh | undefined;
-      scene.traverse((obj) => {
-        const material = (obj as THREE.Mesh).material;
-        const materials = Array.isArray(material) ? material : [material];
-        if (materials.some((entry) => entry?.name === name)) found = obj as THREE.Mesh;
-      });
-      return found!;
-    };
-    // One 24-vertex bezel box per socket.
-    const nickel = withMaterial(`${c.prefix}-nickel`);
-    expect(nickel.geometry.getAttribute('position').count).toBe(c.nickelBoxes * 24);
-    // Nothing is buried in the shell: bezels stand within 1mm of the front
-    // plane and the rear cues within 1mm of the rear plane.
-    expect(new THREE.Box3().setFromObject(nickel).max.z).toBeGreaterThan(box.max.z - 0.001);
-    expect(new THREE.Box3().setFromObject(withMaterial(c.rearMaterial)).min.z).toBeLessThan(box.min.z + 0.001);
+    expect(manifest.assets[c.family].trademark_pending).toBe(true);
+    const scene = getVisualChassis(c.family as ChassisFamily)!;
+    const size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(c.w, 3);
+    expect(size.y).toBeCloseTo(c.h, 3);
+    expect(size.z).toBeCloseTo(c.l, 3);
+    const logo = scene.getObjectByName('logo') as THREE.Mesh;
+    expect((logo.material as THREE.Material).name).toBe('logo');
+    for (const bay of c.bays) expect(scene.getObjectByName(bay), bay).toBeDefined();
+    let meshes = 0;
+    scene.traverse((obj) => { if ((obj as THREE.Mesh).isMesh) meshes += 1; });
+    expect(meshes).toBe(4); // face atlas, shell, merged detail, logo
   });
 
   // Slice port-fxs: RJ-11 6P voice jack cage — narrower/shorter than the

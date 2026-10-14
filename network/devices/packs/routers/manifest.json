@@ -7,6 +7,7 @@
   ],
   "device_count": 18,
   "assets": {
+    "chassis-tplink-omada-er8411": {"body": "/3d/brands/tp-link/omada-er8411.glb", "trademark_pending": true},
     "chassis-ubiquiti-udm-pro": {"body": "/3d/brands/ubiquiti/udm-pro.glb", "trademark_pending": true},
     "chassis-huawei-ne40e-m2k": {"body": "/3d/brands/huawei/ne40e-m2k.glb", "trademark_pending": true},
     "chassis-cisco-c8235-e-g2": {
@@ -52,6 +53,7 @@
     }
   },
   "provenance": [
+    {"source": "NetGeo Blender-built TP-Link Omada ER8411 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The TP-Link mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED and rear offsets are UNVERIFIED."},
     {"source": "NetGeo Blender-built Ubiquiti UDM-Pro chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The Ubiquiti mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED, display and rear offsets are UNVERIFIED. The cluster order is inferred."},
     {
       "source": "NetGeo Blender-built Ceragon IP-50GP chassis",

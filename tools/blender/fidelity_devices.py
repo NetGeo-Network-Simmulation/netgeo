@@ -158,11 +158,14 @@ def build_icx7850(out):
     fx.usb_a(front, -208, -8.2, 13, 7)
     fx.usb_c(front, -193, -8.2)
     fx.reset_pinhole(front, -177, -8.2)
-    for x in (-170, -95):
-        fx.psu_module(rear, x, 0, 60, 36, 2.5)
-    for i in range(6):
-        fx.fan_tray(rear, -30 + i * 40, 0, 34, 36, 14.5)
-    return _finish(m, sku, front, rear, out)
+    anchors = []
+    for i, x in enumerate(sku['rear_frus']['psu'], 1):  # RPS19 supplies and ICX-FAN12 trays are separate FRU GLBs
+        rear.hole(fx.rect_poly(x, 0, *sku['psu_wh']))
+        anchors.append((f'psu_bay_{i}', (x, r0, 0)))
+    for i, x in enumerate(sku['rear_frus']['fan'], 1):
+        rear.hole(fx.rect_poly(x, 0, *sku['fan_wh']))
+        anchors.append((f'fan_bay_{i}', (x, r0, 0)))
+    return _finish(m, sku, front, rear, out, anchors=anchors)
 
 
 def _extras(front, items):
@@ -290,6 +293,16 @@ def _build_rollout(key, out):
     for kind, x, z in sku.get('rear_parts', ()):
         if kind == 'iec':
             fx.iec_inlet(rear, x, z)
+        elif kind == 'console':
+            fx.rj45_console(rear, x, z)
+        elif kind == 'rj45':
+            fx.rj45(rear, x, z, leds=('led-green', 'led-off'))
+        elif kind == 'micro':
+            fx.micro_usb(rear, x, z)
+        elif kind == 'usb':
+            fx.usb_a(rear, x, z, 13, 7)
+        elif kind == 'din':  # DIN-rail channel
+            fx.socket(rear, x, z, 50, 35.5, depth=6)
         else:  # 'rps': external redundant-supply DC input
             fx.socket(rear, x, z, 14, 8)
     if sku.get('screws', True):
@@ -412,6 +425,18 @@ BUILDERS = {
     'ibm-fs5600': (_server('ibm-fs5600'), os.path.join('brands', 'ibm', 'flashsystem-5600.glb')),
     'pure-x70-r5': (_server('pure-x70-r5'), os.path.join('brands', 'pure', 'flasharray-x70-r5.glb')),
     'hitachi-vsp-one': (_server('hitachi-vsp-one'), os.path.join('brands', 'hitachi', 'vsp-one-block.glb')),
+    'tplink-er8411': (_rollout('tplink-er8411'), os.path.join('brands', 'tp-link', 'omada-er8411.glb')),
+    'tplink-sg3428x': (_rollout('tplink-sg3428x'), os.path.join('brands', 'tp-link', 'omada-sg3428x.glb')),
+    'netgear-m4300': (_rollout('netgear-m4300'), os.path.join('brands', 'netgear', 'm4300-52g-poe-plus.glb')),
+    'dlink-dgs3630': (_rollout('dlink-dgs3630'), os.path.join('brands', 'd-link', 'dgs-3630-52pc.glb')),
+    'zyxel-xgs4600': (_rollout('zyxel-xgs4600'), os.path.join('brands', 'zyxel', 'xgs4600-52f.glb')),
+    'ruckus-icx8200': (_rollout('ruckus-icx8200'), os.path.join('brands', 'ruckus', 'icx8200-48p.glb')),
+    'ruckus-r770': (_rollout('ruckus-r770'), os.path.join('brands', 'ruckus', 'r770.glb')),
+    'h3c-s6530x': (_rollout('h3c-s6530x'), os.path.join('brands', 'h3c', 's6530x-48y8c.glb')),
+    'allied-x230': (_rollout('allied-x230'), os.path.join('brands', 'allied-telesis', 'x230-28gp.glb')),
+    'fs-s5860': (_rollout('fs-s5860'), os.path.join('brands', 'fs-com', 's5860-48sc.glb')),
+    'moxa-mds-g4028': (_rollout('moxa-mds-g4028'), os.path.join('brands', 'moxa', 'mds-g4028-l3-4xgs.glb')),
+    'moxa-edr-g9010': (_rollout('moxa-edr-g9010'), os.path.join('brands', 'moxa', 'edr-g9010-vpn-2mgsfp.glb')),
 }
 
 
@@ -520,6 +545,25 @@ MODULE_BUILDERS = {
     'pwr-511-dc-blue': ('psu', 68, 34, 180, False),
     'fan-7011m-f': ('fan', 40, 34, 14.5, False),
     'fan-7011m-r': ('fan', 40, 34, 14.5, False),
+    'aps550w': ('psu', 68, 34, 170, True),
+    'aps1000w': ('psu', 68, 34, 170, True),
+    'rps19-e': ('psu', 60, 36, 200, True),
+    'rps19-i': ('psu', 60, 36, 200, True),
+    'rps19dc-e': ('psu', 60, 36, 200, False),
+    'rps19dc-i': ('psu', 60, 36, 200, False),
+    'icx-fan12-e': ('fan', 34, 36, 15),
+    'icx-fan12-i': ('fan', 34, 36, 15),
+    'psm-c550wac': ('psu', 68, 34, 200, True),
+    'fs-s5860-48sc-fan': ('fan', 40, 34, 14.5),
+    'psr250-12a': ('psu', 68, 34, 180, True),
+    'psr250-12a1': ('psu', 68, 34, 180, True),
+    'psr450-12d': ('psu', 68, 34, 180, False),
+    'lspm1fansa-sn': ('fan', 38, 34, 14),
+    'lspm1fansb-sn': ('fan', 38, 34, 14),
+    'pwr-hv-p48-a': ('psu', 66, 50, 110, True),
+    'pwr-lv-p48-a': ('psu', 66, 50, 110, False),
+    'pwr-hv-np': ('psu', 66, 50, 110, True),
+    'pwr-lv-np': ('psu', 66, 50, 110, False),
     'h901pila': ('psu', 68, 60, 180, False),
     'h902pila': ('psu', 68, 60, 180, False),
     'cr5b2pwrac01': ('psu', 68, 60, 180, True),

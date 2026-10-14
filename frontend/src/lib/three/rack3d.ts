@@ -686,22 +686,6 @@ export function assetFamiliesForScene(
   return result;
 }
 
-/** Two-row, column-major port grids of the generic-panel switch GLBs, as
- *  [count, x0, pitch, gapEvery, gap, w, h] in metres, mirroring the Blender
- *  builders in tools/blender/build_assets.py (zones in interface order). */
-const TWO_ROW_GRIDS: Record<string, [number, number, number, number, number, number, number][]> = {
-  'chassis-tplink-omada-sg3428x': [
-    [24, -0.195, 0.014, 6, 0.006, 0.0119, 0.0091], [4, 0.150, 0.0155, 0, 0, 0.0134, 0.0085],
-  ],
-  'chassis-alliedtelesis-x230-28gp': [
-    [24, -0.195, 0.014, 6, 0.006, 0.0119, 0.0091], [4, 0.150, 0.0155, 0, 0, 0.0134, 0.0085],
-  ],
-  'chassis-fs-s5860-48sc': [
-    [48, -0.2125, 0.0132, 8, 0.003, 0.0122, 0.0085], [8, 0.1285, 0.0178, 0, 0, 0.0165, 0.0085],
-    [1, 0.2035, 0, 0, 0, 0.0119, 0.0091],
-  ],
-};
-
 export function buildScene(opts: BuildOptions): BuiltScene {
   const mats = makeMaterials();
   const registry: Registry = {
@@ -1236,29 +1220,6 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         // places MLAN left of LAN, so ordinal zero deliberately starts right.
         anchors.push({ x: 0.068, y: -0.025, w: 0.012, h: 0.009 });
         anchors.push({ x: 0.050, y: -0.025, w: 0.012, h: 0.009 });
-      } else if (def.chassisAsset === 'chassis-moxa-mds-g4028-l3-4xgs') {
-        // Representative pack order: six four-port copper modules, then four
-        // embedded 10GbE SFP+ uplinks. The module medium is UNVERIFIED.
-        for (let module = 0; module < 6; module++) {
-          const col = module % 3; const row = Math.floor(module / 3);
-          for (let port = 0; port < 4; port++) anchors.push({
-            x: -0.101 + col * 0.059 + port * 0.012,
-            y: 0.026 - row * 0.052, w: 0.0102, h: 0.0082,
-          });
-        }
-        for (const y of [0.034, 0.011, -0.012, -0.035]) anchors.push({
-          x: 0.112, y, w: 0.013, h: 0.009,
-        });
-      } else if (def.chassisAsset === 'chassis-h3c-s6530x-48y8c') {
-        for (let index = 0; index < 48; index++) anchors.push({
-          x: -0.183 + Math.floor(index / 2) * 0.0131,
-          y: index % 2 === 0 ? 0.010 : -0.010, w: 0.0117, h: 0.008,
-        });
-        for (let index = 0; index < 8; index++) anchors.push({
-          x: 0.145 + Math.floor(index / 2) * 0.018,
-          y: index % 2 === 0 ? 0.010 : -0.010, w: 0.0162, h: 0.0088,
-        });
-        anchors.push({ x: -0.190, y: 0, w: 0.012, h: 0.009 });
       } else if (def.chassisAsset === 'chassis-netapp-aff-a90') {
         for (const y of [0.047, -0.047]) anchors.push({ x: 0.025, y, w: 0.012, h: 0.009 });
         for (const y of [0.047, -0.047]) for (const x of [-0.030, -0.010]) anchors.push({
@@ -1300,16 +1261,6 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         for (let col = 0; col < 2; col++) for (const y of [0.0082, -0.0082]) anchors.push({
           x: 0.1335 + col * 0.015, y, w: 0.0134, h: 0.0085,
         });
-      } else if (TWO_ROW_GRIDS[def.chassisAsset!]) {
-        for (const [count, x0, pitch, gapEvery, gap, w, h] of TWO_ROW_GRIDS[def.chassisAsset!]!) {
-          for (let i = 0; i < count; i++) {
-            const col = Math.floor(i / 2);
-            anchors.push({
-              x: x0 + col * pitch + (gapEvery ? Math.floor(col / gapEvery) * gap : 0),
-              y: i % 2 ? -0.0082 : 0.0082, w, h,
-            });
-          }
-        }
       }
       // Pack-provided visual chassis without a hand-authored anchor table
       // still use the same catalog-driven layout as the procedural faceplate.

@@ -159,6 +159,69 @@ SKINS = {
         'ink': (240, 242, 244), 'ink_dim': (150, 154, 160), 'accent': (255, 131, 0),
         'ear': 'ear-black', 'font': 'arialbd', 'logo': 'aruba', 'logo_aspect': 3.4,
     },
+    'tplink': {
+        'shell': (30, 32, 36), 'shell_rough': .60, 'shell_metal': .32,
+        'face': (44, 47, 52), 'face_rough': .42, 'face_metal': .30,
+        'rear': (78, 82, 88), 'top': (52, 55, 60), 'brushed': .016,
+        'ink': (238, 241, 243), 'ink_dim': (154, 162, 170), 'accent': (46, 182, 200),
+        'ear': 'ear-black', 'font': 'arialbd', 'logo': 'tplink', 'logo_aspect': 4.0,
+    },
+    'netgear': {
+        'shell': (26, 28, 30), 'shell_rough': .60, 'shell_metal': .32,
+        'face': (40, 42, 45), 'face_rough': .42, 'face_metal': .30,
+        'rear': (74, 77, 82), 'top': (48, 50, 54), 'brushed': .016,
+        'ink': (238, 241, 243), 'ink_dim': (152, 158, 164), 'accent': (112, 190, 62),
+        'ear': 'ear-black', 'font': 'arialbd', 'logo': 'netgear', 'logo_aspect': 4.0,
+    },
+    'dlink': {
+        'shell': (34, 36, 40), 'shell_rough': .58, 'shell_metal': .32,
+        'face': (52, 55, 60), 'face_rough': .42, 'face_metal': .30,
+        'rear': (84, 88, 94), 'top': (60, 63, 68), 'brushed': .016,
+        'ink': (240, 242, 244), 'ink_dim': (158, 164, 170), 'accent': (0, 150, 214),
+        'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'dlink', 'logo_aspect': 4.0,
+    },
+    'zyxel': {
+        'shell': (22, 23, 26), 'shell_rough': .60, 'shell_metal': .34,
+        'face': (32, 34, 37), 'face_rough': .40, 'face_metal': .32,
+        'rear': (70, 73, 78), 'top': (40, 42, 46), 'brushed': .018,
+        'ink': (240, 242, 244), 'ink_dim': (150, 156, 162), 'accent': (238, 118, 35),
+        'ear': 'ear-black', 'font': 'arialbd', 'logo': 'zyxel', 'logo_aspect': 4.0,
+    },
+    'ruckus-ap': {
+        'shell': (238, 238, 234), 'shell_rough': .55, 'shell_metal': 0.0,
+        'face': (243, 243, 240), 'face_rough': .50, 'face_metal': 0.0,
+        'rear': (226, 226, 222), 'top': (243, 243, 240), 'brushed': 0,
+        'ink': (40, 44, 48), 'ink_dim': (120, 124, 128), 'accent': (244, 112, 28),
+        'ear': 'ear-white', 'font': 'arialbd', 'logo': 'ruckus', 'logo_aspect': 4.4, 'logo_backing': True,
+    },
+    'h3c': {
+        'shell': (50, 54, 58), 'shell_rough': .56, 'shell_metal': .34,
+        'face': (74, 79, 84), 'face_rough': .42, 'face_metal': .30,
+        'rear': (104, 108, 114), 'top': (64, 68, 73), 'brushed': .016,
+        'ink': (242, 244, 245), 'ink_dim': (176, 182, 188), 'accent': (225, 38, 47),
+        'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'h3c', 'logo_aspect': 4.0,
+    },
+    'allied': {
+        'shell': (46, 50, 54), 'shell_rough': .56, 'shell_metal': .34,
+        'face': (68, 72, 76), 'face_rough': .42, 'face_metal': .30,
+        'rear': (100, 104, 108), 'top': (58, 62, 66), 'brushed': .016,
+        'ink': (242, 244, 245), 'ink_dim': (172, 178, 184), 'accent': (0, 158, 86),
+        'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'allied', 'logo_aspect': 4.0,
+    },
+    'fs': {
+        'shell': (24, 26, 29), 'shell_rough': .60, 'shell_metal': .32,
+        'face': (38, 41, 45), 'face_rough': .40, 'face_metal': .32,
+        'rear': (76, 80, 86), 'top': (46, 49, 53), 'brushed': .016,
+        'ink': (240, 242, 244), 'ink_dim': (156, 162, 168), 'accent': (0, 156, 98),
+        'ear': 'ear-black', 'font': 'arialbd', 'logo': 'fs', 'logo_aspect': 4.0,
+    },
+    'moxa': {
+        'shell': (36, 40, 43), 'shell_rough': .58, 'shell_metal': .36,
+        'face': (50, 55, 59), 'face_rough': .42, 'face_metal': .32,
+        'rear': (86, 91, 96), 'top': (58, 63, 67), 'brushed': .016,
+        'ink': (240, 242, 244), 'ink_dim': (162, 168, 174), 'accent': (222, 86, 36),
+        'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'moxa', 'logo_aspect': 4.0,
+    },
     'zte': {
         'shell': (214, 215, 212), 'shell_rough': .50, 'shell_metal': .30,
         'face': (230, 231, 228), 'face_rough': .46, 'face_metal': .24,
@@ -194,12 +257,13 @@ TOP_PX_PER_MM = 1.5     # the top plate is only seen obliquely, so it gets less 
 
 def atlas(sku):
     """Pixel regions (x, y, w, h; y from the top) of the front, rear and top plates."""
-    s = ATLAS_W / sku['W']
+    aw = sku.get('atlas_w', ATLAS_W)  # tall, narrow devices (a DIN-rail unit) take a narrower atlas so it stays small
+    s = aw / sku['W']
     fh = math.ceil(sku['H'] * s)
     tw, th = round(sku['W'] * TOP_PX_PER_MM), round(sku['L'] * TOP_PX_PER_MM)
     height = -(-(2 * fh + th) // 4) * 4
-    return {'size': (ATLAS_W, height), 's': s,
-            'front': (0, 0, ATLAS_W, fh), 'rear': (0, fh, ATLAS_W, fh), 'top': (0, 2 * fh, tw, th)}
+    return {'size': (aw, height), 's': s,
+            'front': (0, 0, aw, fh), 'rear': (0, fh, aw, fh), 'top': (0, 2 * fh, tw, th)}
 
 
 def _uv(sku, region, a, b):
@@ -316,7 +380,8 @@ def icx7850():
     top = [('vents', -200, -150, 200, 150, 7, 3.4, 'slot'),
            ('rect', 120, -190, 205, -150, 'sticker'), ('text', 162.5, -170, 'ICX 7850-32Q', 2.6, 'c', 'ink_dark')]
     return {'prefix': 'ruckus-icx7850', 'skin': 'ruckus', 'W': W, 'H': H, 'L': L,
-            'qsfp': q, 'front': front, 'rear': rear, 'top': top}
+            'qsfp': q, 'front': front, 'rear': rear, 'top': top, 'anchors': _anchors(('qsfp', q)),
+            'rear_frus': {'psu': [-170, -95], 'fan': [-30 + i * 40 for i in range(6)]}, 'psu_wh': (60, 36), 'fan_wh': (34, 36)}
 
 
 def _grid(count, x0, x1=None, rows=2, z=8.2, pitch=None, gap_every=0, gap=0.0):
@@ -799,6 +864,217 @@ def pure_x70_r5(): return _server('pure-x70-r5', 'pure', 482.6, 130.5, 762, 'Fla
 def hitachi_vsp_one(): return _server('hitachi-vsp-one', 'hitachi', 482.6, 87, 852, 'VSP One Block', 24, 12, psus=0)
 
 
+# ---------------------------------------------------------------------------
+# R4a rollout: TP-Link, Netgear, D-Link, Zyxel, RUCKUS, H3C, Allied Telesis, FS.com, Moxa.
+# Envelopes are the pack's vendor-verified numbers; offsets, colours and LED order are proportional cues.
+# ---------------------------------------------------------------------------
+def _led_row(x0, z, names, label_z, pitch=8., lit=1):
+    return [('led-green' if i < lit else 'led-off', x0 + pitch * i, z, n, label_z) for i, n in enumerate(names)]
+
+
+def tplink_er8411():
+    # 1RU, 440 x 220 x 44 mm (datasheet). Status LEDs, console, two USB and reset at the left; Port1-2 SFP+, Port3 SFP, Port4-11 GbE.
+    extras = _led_row(-208, 8.2, ('PWR', 'SYS', 'WAN', 'LAN', 'USB', 'FAN'), 3.4, lit=2)
+    extras += [('console', -205, -8.2, 'CONSOLE', -15.0), ('usb', -187, -8.2, 'USB1', -15.0),
+               ('usb', -169, -8.2, 'USB2', -15.0), ('reset', -153, -8.2, 'RESET', -15.0)]
+    notes = [_divider(-146), ('text', -120, 7.6, 'SFP+', 1.3, 'c', 'ink_dim'), ('text', -96, 7.6, 'SFP', 1.3, 'c', 'ink_dim'),
+             ('text', -43.25, 19.6, 'WAN / LAN', 1.4, 'c', 'ink_dim'), ('text', 20, -13.2, 'Omada Gigabit VPN Router', 1.9, 'l', 'ink_dim')]
+    brand = {'logo': (20, 9.0, 5.6), 'title': (20, -3.2, 3.6, 'l'), 'line': (20, -8.0, 200)}
+    return _rack('tplink-er8411', 'tplink', 440, 44, 220, 'ER8411', [
+        ('sfp', [(-128, 0), (-112, 0), (-96, 0)], 1), ('rj45', _grid(8, -66, pitch=15.5), 4)],
+        brand=brand, extras=extras, notes=notes) | {
+        'screws': False,
+        'rear': [('text', 175, 12.4, 'AC 1', 1.5, 'c', 'ink'), ('text', 125, 12.4, 'AC 2', 1.5, 'c', 'ink'),
+                 ('vents', -200, -16, 90, 16, 6, 3.0, 'slot')],
+        'rear_parts': [('iec', 175, 0), ('iec', 125, 0)]}
+
+
+def tplink_sg3428x():
+    # 1RU, 440 x 180 x 44 mm, fanless, no PoE. Generic power dot + RJ45 and Micro-USB console at the left, 24 GbE (a gap every 6 columns), 4 SFP+.
+    extras = [('led-green', -210, 8.2, 'PWR', 3.4), ('led-off', -202, 8.2, 'SYS', 3.4),
+              ('console', -207, -8.2, 'CONSOLE', -15.0), ('micro', -190, -8.2, 'MICRO-USB', -15.0)]
+    notes = [_divider(-180), ('text', 158, 19.6, 'SFP+', 1.4, 'c', 'ink_dim'), ('text', 30, -13.2, '24-Port Gigabit L2+ Managed Switch', 1.9, 'l', 'ink_dim')]
+    brand = {'logo': (30, 9.0, 5.6), 'title': (30, -3.2, 3.6, 'l'), 'line': (30, -8.0, 120)}
+    return _rack('tplink-sg3428x', 'tplink', 440, 44, 180, 'SG3428X', [
+        ('rj45', _grid(24, -165, pitch=13.6, gap_every=6, gap=5.0), 1), ('sfp', _grid(4, 150, pitch=16.0), 25)],
+        brand=brand, extras=extras, notes=notes) | {
+        'screws': False,
+        'rear': [('text', 170, 12.4, 'AC IN', 1.5, 'c', 'ink')], 'rear_parts': [('iec', 170, 0)]}
+
+
+
+def _anchors(*groups):
+    """Click-to-connect order = the pack's interface order: groups of (kind, points) walked in sequence."""
+    return [(x, z, kind) for kind, points in groups for x, z in points]
+
+
+def netgear_m4300():
+    # 1RU, 440 x 388 x 44 mm (datasheet). Front: OOB + LEDs at the left, 48 PoE+ GbE, 2 x 10GBASE-T, 2 x SFP+; RS232 console, RPS and PSU1/PSU2 are at the rear.
+    extras = [('rj45', -206, 8.2, 'OOB', 15.7), ('led-green', -208, -8.2, 'PWR', -13.6),
+              ('led-off', -200, -8.2, 'FAN', -13.6), ('led-off', -192, -8.2, 'TEMP', -13.6)]
+    notes = [_divider(-183), ('text', 137, 19.6, '10G', 1.4, 'c', 'ink_dim'), ('text', 155, 19.6, 'SFP+', 1.4, 'c', 'ink_dim')]
+    brand = {'logo': (178, 6.2, 4.8), 'title': (178, -3.6, 2.0, 'l'), 'line': None}
+    sku = _rack('netgear-m4300', 'netgear', 440, 44, 388, 'M4300-52G-PoE+', [
+        ('rj45', _grid(48, -166, pitch=12.4, gap_every=12, gap=4.0), 1), ('rj45', [(137, 8.2), (137, -8.2)], 49),
+        ('sfp', [(155, 8.2), (155, -8.2)], 51)], brand=brand, extras=extras, notes=notes)
+    return sku | {
+        'screws': False, 'anchors': _anchors(('rj45', sku['ports']['rj45']), ('sfp', sku['ports']['sfp']), ('rj45', [(-206, 8.2)])),
+        'rear': [('text', -160, 20.2, 'PSU 1', 1.5, 'c', 'ink'), ('text', -70, 20.2, 'PSU 2', 1.5, 'c', 'ink'),
+                 ('text', 20, 15.2, 'CONSOLE', 1.3, 'c', 'ink'), ('text', 80, 15.2, 'RPS', 1.3, 'c', 'ink'),
+                 ('vents', 110, -16, 205, 16, 6, 3.0, 'slot')],
+        'rear_parts': [('console', 20, 0), ('rps', 80, 0)],
+        'rear_frus': {'psu': [-160, -70]}, 'psu_wh': (68, 34)}
+
+
+def dlink_dgs3630():
+    # 1RU, 441 x 380 x 44 mm (installation guide). Front: LEDs, 44 PoE + 4 combo RJ45 (SFP side drawn beside them), 4 SFP+; MGMT / console / USB / RPS and AC are at the rear.
+    extras = _led_row(-212, 8.2, ('PWR', 'CON', 'RPS', 'FAN'), 3.4, pitch=8.5, lit=2)
+    notes = [_divider(-180), ('text', 117.5, 19.6, 'COMBO', 1.4, 'c', 'ink_dim'), ('text', 149, 19.6, 'COMBO SFP', 1.4, 'c', 'ink_dim'),
+             ('text', 182, 19.6, '10G SFP+', 1.4, 'c', 'ink_dim')]
+    brand = {'logo': (-214, -7.0, 3.4), 'title': (-214, -13.4, 1.2, 'l'), 'line': None}
+    rj = _grid(48, -170, pitch=12.6, gap_every=12, gap=4.0)
+    cmb = _grid(4, 141.5, pitch=14.5)
+    sfpp = _grid(4, 174, pitch=16.0)
+    sku = _rack('dlink-dgs3630', 'dlink', 441, 44, 380, 'DGS-3630-52PC', [('rj45', rj, 1), ('sfp', cmb, 45), ('sfp', sfpp, 49)],
+                brand=brand, extras=extras, notes=notes)
+    return sku | {
+        'screws': False, 'anchors': _anchors(('rj45', rj), ('sfp', sfpp)),
+        'rear': [('text', -200, 15.2, 'CONSOLE', 1.3, 'c', 'ink'), ('text', -170, 15.2, 'CONSOLE', 1.3, 'c', 'ink'),
+                 ('text', -140, 15.2, 'MGMT', 1.3, 'c', 'ink'), ('text', -110, 15.2, 'USB', 1.3, 'c', 'ink'),
+                 ('text', 125, 12.4, 'RPS', 1.5, 'c', 'ink'), ('text', 175, 12.4, 'AC IN', 1.5, 'c', 'ink'),
+                 ('vents', -80, -16, 90, 16, 6, 3.0, 'slot')],
+        'rear_parts': [('console', -200, 0), ('micro', -170, 0), ('rj45', -140, 0), ('usb', -110, 0),
+                       ('rps', 125, 0), ('iec', 175, 0)]}
+
+
+def zyxel_xgs4600():
+    # 1RU, 441 x 360 x 44 mm (spec table). Front: LEDs + stack ID window at the left, 48 SFP in two rows, 4 SFP+, OOB RJ45 at the right; console is at the rear, two PSU slots.
+    extras = [('led-blue', -212, 8.2, 'LOC', 3.4), ('led-green', -205, 8.2, 'MST', 3.4), ('led-green', -198, 8.2, 'PWR', 3.4),
+              ('led-green', -191, 8.2, 'SYS', 3.4), ('rj45', 204, 8.2, 'MGMT', 15.7)]
+    notes = [_divider(-185), ('rect', -213, -12.5, -198, -3.5, 'face_inset'), ('text', -205.5, -8, '1', 2.6, 'c', 'ink'),
+             ('text', -205.5, -15.2, 'ID', 1.2, 'c', 'ink_dim'), ('text', 178, 19.6, 'SFP+', 1.4, 'c', 'ink_dim')]
+    sfp = _grid(48, -176, pitch=14.3)
+    sfpp = _grid(4, 170, pitch=16.0)
+    sku = _rack('zyxel-xgs4600', 'zyxel', 441, 44, 360, 'XGS4600-52F', [('sfp', sfp, 1), ('sfp', sfpp, 49)],
+                logo_x=-132, strip=True, extras=extras, notes=notes)
+    return sku | {
+        'screws': False, 'anchors': _anchors(('sfp', sfp), ('sfp', sfpp), ('rj45', [(204, 8.2)])),
+        'rear': [('text', -190, 15.2, 'CONSOLE', 1.3, 'c', 'ink'), ('text', 150, 12.4, 'PWR 1', 1.5, 'c', 'ink'),
+                 ('text', 190, 12.4, 'PWR 2', 1.5, 'c', 'ink'), ('vents', -150, -16, 100, 16, 6, 3.0, 'slot')],
+        'rear_parts': [('console', -190, 0), ('iec', 150, 0), ('iec', 190, 0)]}
+
+
+
+def ruckus_icx8200():
+    # 1RU, 440 x 370 x 44 mm (datasheet). OOB + console, USB and LEDs at the left; 48 PoE GbE, 4 SFP28; one integrated 525 W AC supply at the rear.
+    extras = [('rj45', -208, 8.2, 'MGMT', 15.7), ('console', -192, 8.2, 'CONSOLE', 15.7), ('usb', -207, -8.2, 'USB', -15.0),
+              ('led-green', -194, -8.2, 'PWR', -13.6), ('led-off', -187, -8.2, 'DIAG', -13.6)]
+    notes = [_divider(-183), ('text', 154, 19.6, 'SFP28', 1.4, 'c', 'ink_dim')]
+    brand = {'logo': (186, 8.5, 4.8), 'title': (186, -3.0, 2.0, 'l'), 'line': (186, -7.2, 214)}
+    rj, sfp = _grid(48, -174, pitch=12.7, gap_every=12, gap=4.0), _grid(4, 146, pitch=16.0)
+    sku = _rack('ruckus-icx8200', 'ruckus', 440, 44, 370, 'ICX 8200-48P', [('rj45', rj, 1), ('sfp28', sfp, 49)],
+                brand=brand, extras=extras, notes=notes)
+    return sku | {
+        'screws': False, 'anchors': _anchors(('rj45', rj), ('sfp', sfp), ('rj45', [(-208, 8.2)])),
+        'rear': [('text', 170, 12.4, 'AC IN', 1.5, 'c', 'ink'), ('vents', -200, -16, 120, 16, 6, 3.0, 'slot')],
+        'rear_parts': [('iec', 170, 0)]}
+
+
+def ruckus_r770():
+    # Ceiling AP, 233 x 233 x 59 mm (datasheet). Ports sit on the housing's front wall: 100M-10G PoE uplink and a 1G port, status LED, reset.
+    brand = {'logo': (-100, 10.0, 5.6), 'title': (-100, -2.5, 3.4, 'l'), 'line': (-100, -8.0, -66)}
+    extras = [('led-green', 96, 12, 'STATUS', 5.0), ('reset', 96, -12, 'RST', -17.0)]
+    notes = [('text', 38, 5.2, 'PoE 10G', 1.4, 'c', 'ink_dim'), ('text', 62, 5.2, '1G', 1.4, 'c', 'ink_dim')]
+    return _ap('ruckus-r770', 'ruckus-ap', 233, 59, 233, 'R770', [(38, -4), (62, -4)], brand, extras, notes, chamfer=14.0)
+
+
+
+def h3c_s6530x():
+    # 1RU, 440 x 400 x 44 mm (hardware information). Front optical field: 48 SFP28 + 8 QSFP28; management, console and USB are at the rear with two PSU and five fan-tray slots.
+    extras = [('led-green', -208, 8.2, 'PWR', 3.4), ('led-green', -199, 8.2, 'SYS', 3.4),
+              ('led-off', -208, -8.2, 'ALM', -13.6), ('led-off', -199, -8.2, 'FAN', -13.6)]
+    notes = [_divider(-190), ('text', 181, 19.6, 'QSFP28', 1.4, 'c', 'ink_dim')]
+    sfp, qsfp = _grid(48, -178, pitch=13.5, gap_every=12, gap=3.0), _grid(8, 153, pitch=18.6)
+    sku = _rack('h3c-s6530x', 'h3c', 440, 44, 400, 'S6530X-48Y8C', [('sfp28', sfp, 1), ('qsfp', qsfp, 49)],
+                logo_x=-140, strip=True, extras=extras, notes=notes)
+    fans = [-40 + 42 * i for i in range(5)]
+    return sku | {
+        'screws': False, 'anchors': _anchors(('sfp', sfp), ('qsfp', qsfp)),
+        'rear': [('text', -172, 20.2, 'PSU 1', 1.5, 'c', 'ink'), ('text', -98, 20.2, 'PSU 2', 1.5, 'c', 'ink'),
+                 ('text', 172, 15.6, 'MGMT', 1.3, 'c', 'ink'), ('text', 172, -15.6, 'CONSOLE', 1.3, 'c', 'ink'),
+                 ('text', 196, 5.2, 'USB', 1.3, 'c', 'ink')] + [('text', x, 20.2, f'FAN {i + 1}', 1.4, 'c', 'ink') for i, x in enumerate(fans)],
+        'rear_parts': [('rj45', 172, 8.2), ('console', 172, -8.2), ('usb', 196, 0)],
+        'rear_frus': {'psu': [-172, -98], 'fan': fans}, 'psu_wh': (68, 34), 'fan_wh': (38, 34)}
+
+
+def allied_x230():
+    # 1RU, 440 x 290 x 44 mm (datasheet). Console and SD slot at the left, 24 PoE+ GbE (gap every 6 columns), 4 SFP; internal AC supply and fan at the rear.
+    extras = [('led-green', -210, 8.2, 'PWR', 3.4), ('led-off', -202, 8.2, 'FAULT', 3.4), ('led-off', -194, 8.2, 'PoE', 3.4),
+              ('console', -206, -8.2, 'CONSOLE', -15.0), ('sim', -188, -8.2, 'SD', -15.0)]
+    notes = [_divider(-180), ('text', 158, 19.6, 'SFP', 1.4, 'c', 'ink_dim'), ('text', 20, -13.2, '24-Port Gigabit PoE+ Edge Switch', 1.9, 'l', 'ink_dim')]
+    brand = {'logo': (20, 9.0, 5.4), 'title': (20, -3.2, 3.6, 'l'), 'line': (20, -8.0, 120)}
+    return _rack('allied-x230', 'allied', 440, 44, 290, 'x230-28GP', [
+        ('rj45', _grid(24, -165, pitch=13.5, gap_every=6, gap=4.0), 1), ('sfp', _grid(4, 150, pitch=16.0), 25)],
+        brand=brand, extras=extras, notes=notes) | {
+        'screws': False,
+        'rear': [('text', 170, 12.4, 'AC IN', 1.5, 'c', 'ink'), ('vents', -200, -16, 100, 16, 6, 3.0, 'slot')],
+        'rear_parts': [('iec', 170, 0)]}
+
+
+def fs_s5860():
+    # 1RU, 442 x 387 x 44 mm (datasheet). 48 SFP+ in two rows, 8 QSFP28, MGMT + console at the right; two hot-swap PSU and four fan modules plus a USB port at the rear.
+    extras = [('led-green', -211, 8.2, 'PWR', 3.4), ('led-off', -211, -8.2, 'SYS', -13.6),
+              ('rj45', 211, 8.2, 'MGMT', 15.7), ('console', 211, -8.2, 'CONSOLE', -15.0)]
+    notes = [_divider(-205), ('text', 163, 19.6, 'QSFP28', 1.4, 'c', 'ink_dim')]
+    sfp, qsfp = _grid(48, -196, pitch=13.5, gap_every=12, gap=2.5), _grid(8, 136, pitch=18.2)
+    sku = _rack('fs-s5860', 'fs', 442, 44, 387, 'S5860-48SC', [('sfp', sfp, 1), ('qsfp', qsfp, 49)],
+                logo_x=-120, strip=True, extras=extras, notes=notes)
+    fans = [-30 + 45 * i for i in range(4)]
+    return sku | {
+        'screws': False, 'anchors': _anchors(('sfp', sfp), ('qsfp', qsfp), ('rj45', [(211, 8.2)])),
+        'rear': [('text', -175, 20.2, 'PSU 1', 1.5, 'c', 'ink'), ('text', -100, 20.2, 'PSU 2', 1.5, 'c', 'ink'),
+                 ('text', 190, 12.4, 'USB', 1.3, 'c', 'ink')] + [('text', x, 20.2, f'FAN {i + 1}', 1.4, 'c', 'ink') for i, x in enumerate(fans)],
+        'rear_parts': [('usb', 190, 0)],
+        'rear_frus': {'psu': [-175, -100], 'fan': fans}, 'psu_wh': (68, 34), 'fan_wh': (40, 34)}
+
+
+def moxa_mds_g4028():
+    # 296 x 115 x 163.25 mm bare chassis (QIG drawing). Left control block: 2x2 SFP+ (xge1-4), console, USB, LEDs; six vertical 4-port interface modules; two power modules at the rear.
+    mod_x = [-2 + 25 * m for m in range(6)]
+    ge = [(x, z) for x in mod_x for z in (36, 12, -12, -36)]
+    xge = [(-104, 8.5), (-104, -8.5), (-88, 8.5), (-88, -8.5)]
+    extras = _led_row(-140, 24, ('PWR1', 'PWR2', 'FAULT', 'MSTR'), 19.4, pitch=11, lit=2)
+    extras += [('console', -140, -34, 'CONSOLE', -41.0), ('usb', -122, -34, 'USB', -41.0), ('reset', -102, -34, 'RESET', -41.0)]
+    notes = [_divider(-20), ('text', -121, 0, '10G', 1.4, 'c', 'ink_dim')]
+    notes += [('frame', x - 11.5, -49, x + 11.5, 49, .35, 'ink_dim') for x in mod_x]
+    notes += [('text', x, 53, f'IM{i + 1}', 1.5, 'c', 'ink_dim') for i, x in enumerate(mod_x)]
+    notes += [('text', x, z - 7.4, str(n + 1), 1.25, 'c', 'ink') for n, (x, z) in enumerate(ge)]
+    notes += [('text', x, z + (7.0 if z > 0 else -7.0), f'X{n + 1}', 1.25, 'c', 'ink') for n, (x, z) in enumerate(xge)]
+    brand = {'logo': (-140, 46, 5.6), 'title': (-140, 37.0, 2.6, 'l'), 'line': None}
+    sku = _rack('moxa-mds-g4028', 'moxa', 296, 115, 163.25, 'MDS-G4028-L3-4XGS', [], brand=brand, extras=extras, notes=notes)
+    return sku | {
+        'screws': False, 'ports': {'rj45': ge, 'sfp': xge}, 'anchors': _anchors(('rj45', ge), ('sfp', xge)),
+        'rear': [('text', -65, 31, 'PWR 1', 1.5, 'c', 'ink'), ('text', 15, 31, 'PWR 2', 1.5, 'c', 'ink'),
+                 ('vents', 70, -45, 140, 45, 7, 3.2, 'slot')],
+        'rear_frus': {'psu': [-65, 15]}, 'psu_wh': (66, 50)}
+
+
+def moxa_edr_g9010():
+    # Upright DIN-rail unit, 58 (W) x 105 (D) x 135 (H) mm (datasheet). Eight GbE in two columns of four, two SFP below, LEDs on top; DC terminal block and DIN channel at the back.
+    rj = [(x, z) for x in (-14, 14) for z in (30, 9, -12, -33)]
+    sfp = [(0, -49), (0, -62)]
+    extras = _led_row(-18, 45, ('PWR1', 'PWR2', 'STA', 'FLT'), 41, pitch=12, lit=1)
+    notes = [('text', x, z - 7.2, str(n + 1), 1.2, 'c', 'ink') for n, (x, z) in enumerate(rj)]
+    notes += [('text', 19, z, f'SFP{n + 1}', 1.2, 'c', 'ink') for n, (_, z) in enumerate(sfp)]
+    brand = {'logo': (-9, 60, 4.4), 'title': (0, 53, 2.2, 'c'), 'line': None}
+    sku = _rack('moxa-edr-g9010', 'moxa', 58, 135, 105, 'EDR-G9010', [], brand=brand, extras=extras, notes=notes)
+    return sku | {
+        'screws': False, 'atlas_w': 512, 'ports': {'rj45': rj, 'sfp': sfp}, 'anchors': _anchors(('rj45', rj), ('sfp', sfp)),
+        'rear': [('text', 0, 50, 'DIN RAIL', 1.5, 'c', 'ink')], 'rear_parts': [('din', 0, 0)],
+        'top': [('vents', -20, -35, 20, 35, 6, 3.0, 'slot')]}
+
+
+
 SKUS = {
     'c9300': c9300, 'c8235': c8235, 'c9500': c9500, 'asr9006': asr9006, 'c9166': c9166,
     'mx204': mx204, 'qfx5120': qfx5120,
@@ -821,4 +1097,9 @@ SKUS = {
     'inspur-nf5280g7': inspur_nf5280, 'qct-d55q-2u': qct_d55q, 'wiwynn-sv328r': wiwynn_sv328r,
     'netapp-aff-a90': netapp_aff_a90, 'ibm-fs5600': ibm_fs5600,
     'pure-x70-r5': pure_x70_r5, 'hitachi-vsp-one': hitachi_vsp_one,
+    'tplink-er8411': tplink_er8411, 'tplink-sg3428x': tplink_sg3428x,
+    'netgear-m4300': netgear_m4300, 'dlink-dgs3630': dlink_dgs3630, 'zyxel-xgs4600': zyxel_xgs4600,
+    'ruckus-icx8200': ruckus_icx8200, 'ruckus-r770': ruckus_r770,
+    'h3c-s6530x': h3c_s6530x, 'allied-x230': allied_x230, 'fs-s5860': fs_s5860,
+    'moxa-mds-g4028': moxa_mds_g4028, 'moxa-edr-g9010': moxa_edr_g9010,
 }

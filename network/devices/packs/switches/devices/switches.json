@@ -1081,9 +1081,22 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed",
+        "width_mm": 441,
+        "depth_mm": 380,
+        "height_mm": 44
       },
       "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://media.dlink.eu/support/products/dgs/dgs-3630/documentation/dgs-3630_man_reva2_2-25_eu_multi_20220610.pdf",
+          "note": "Installation guide: 441 x 380 x 44 mm (W x D x H), 19-inch, 1 U; 441 is the chassis body width, not ear to ear."
+        },
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://media.dlink.eu/support/products/dgs/dgs-3630/documentation/dgs-3630_man_reva2_2-25_eu_multi_20220610.pdf",
+          "note": "Port pitch, gap positions, the combo SFP cages and LED order are proportional authored cues; MGMT, console, USB and RPS are drawn on the rear as the guide states, at generic offsets."
+        },
         "ru": {
           "status": "V",
           "source": "https://media.dlink.eu/support/products/dgs/dgs-3630/documentation/dgs-3630_man_reva2_2-25_eu_multi_20220610.pdf",
@@ -1192,13 +1205,26 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed",
+        "width_mm": 440,
+        "depth_mm": 388,
+        "height_mm": 44
       },
       "slots": [
         {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "APS550W", "accepts": ["psu"]},
         {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]}
       ],
       "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.downloads.netgear.com/files/GDC/datasheet/en/M4300.pdf",
+          "note": "Datasheet dimensions table: 440 x 388 x 44 mm (W x D x H) for the M4300-52G-PoE+; the non-PoE sibling is shallower, so this is a per-model body measurement."
+        },
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://www.downloads.netgear.com/files/GDC/datasheet/en/M4300.pdf",
+          "note": "Port pitch, gap positions, OOB and LED offsets are proportional authored cues; the rear console, RPS interface and PSU bay positions follow the hardware installation guide description only."
+        },
         "ru": {
           "status": "V",
           "source": "https://www.downloads.netgear.com/files/GDC/datasheet/en/M4300.pdf",
@@ -1310,9 +1336,22 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed",
+        "width_mm": 441,
+        "depth_mm": 360,
+        "height_mm": 44
       },
       "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://web.archive.org/web/20260118100832/https://www.zyxel.com/global/en/products/switch/28-port-gbe-l3-aggregation-switch-with-4-sfp-uplink-xgs4600-series/specifications",
+          "note": "Specification table: 441 x 360 x 44 mm (W x D x H); the 32-port siblings are 270 mm deep, so this is a per-model body measurement."
+        },
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://web.archive.org/web/20260118100832/https://www.zyxel.com/global/en/products/switch/28-port-gbe-l3-aggregation-switch-with-4-sfp-uplink-xgs4600-series/specifications",
+          "note": "Cage pitch, LED order, the stack ID window and the two rear power inlets are proportional authored cues; the user guide prints no millimetre layout and no PSU part numbers."
+        },
         "ru": {
           "status": "V",
           "source": "https://web.archive.org/web/20260118100832/https://www.zyxel.com/global/en/products/switch/28-port-gbe-l3-aggregation-switch-with-4-sfp-uplink-xgs4600-series/specifications",
@@ -1529,9 +1568,22 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed",
+        "width_mm": 440,
+        "depth_mm": 370,
+        "height_mm": 44
       },
       "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/993200-RUCKUS-ICX-8200-Switch-Data-Sheet.pdf",
+          "note": "Datasheet: 1U, 440 x 370 x 44 mm (W x D x H); 440 is the body width, not ear to ear."
+        },
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/993200-RUCKUS-ICX-8200-Switch-Data-Sheet.pdf",
+          "note": "Port pitch, gap positions, the OOB/console/USB cluster, LED order and the rear inlet are proportional authored cues; the datasheet gives no millimetre layout."
+        },
         "ru": {
           "status": "V",
           "source": "https://www.ruckusnetworks.com/globalassets/digizuite/993200-RUCKUS-ICX-8200-Switch-Data-Sheet.pdf",
@@ -2069,6 +2121,11 @@
         "pluggable_psu": false
       },
       "field_provenance": {
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf",
+          "note": "Port pitch, gap positions, console offsets and the generic rear inlet are proportional authored cues."
+        },
         "dimensions": {
           "status": "V",
           "source": "https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf",
@@ -2117,7 +2174,7 @@
         "led_names_and_order": {
           "status": "UNVERIFIED",
           "source": "https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf",
-          "note": "The datasheet lists no indicators; one generic power dot is drawn."
+          "note": "The datasheet lists no indicators; generic power and system dots are drawn."
         },
         "rear_layout": {
           "status": "UNVERIFIED",
@@ -2228,6 +2285,11 @@
         "pluggable_psu": false
       },
       "field_provenance": {
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
+          "note": "Port pitch, gap positions, the console and SD slot offsets and the generic rear inlet are proportional authored cues."
+        },
         "dimensions": {
           "status": "V",
           "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
@@ -2296,7 +2358,7 @@
         "led_names_and_order": {
           "status": "UNVERIFIED",
           "source": "https://www.alliedtelesis.com/wp-content/uploads/2026/05/ati-x230series-ds.pdf",
-          "note": "The datasheet lists no indicators (only an eco-mode switch-off and a find-me blink); one generic power dot is drawn."
+          "note": "The datasheet lists no indicators (only an eco-mode switch-off and a find-me blink); generic power, fault and PoE dots are drawn."
         },
         "rear_layout": {
           "status": "UNVERIFIED",
@@ -2413,6 +2475,11 @@
         {"id": "fan4", "slot_type": "fan", "group": "cooling", "default_module": "FS-S5860-48SC-FAN", "accepts": ["fan"]}
       ],
       "field_provenance": {
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
+          "note": "Cage pitch, gap positions, the MGMT/console offsets, the rear USB port and the PSU/fan bay positions are proportional authored cues."
+        },
         "dimensions": {
           "status": "V",
           "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
@@ -2461,7 +2528,7 @@
         "led_names_and_order": {
           "status": "UNVERIFIED",
           "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
-          "note": "The datasheet has no LED section; one generic power dot is drawn on the 2D faceplate and none in 3D."
+          "note": "The datasheet has no LED section; generic power and system dots are drawn on the 2D faceplate and in 3D."
         },
         "rear_layout": {
           "status": "UNVERIFIED",

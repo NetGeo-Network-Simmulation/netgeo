@@ -1218,9 +1218,22 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U rackmount, 440x220x44mm, 2 fan"
+        "form_factor": "1U rackmount, 440x220x44mm, 2 fan",
+        "width_mm": 440,
+        "depth_mm": 220,
+        "height_mm": 44
       },
       "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://static.tp-link.com/upload/product-overview/2025/202511/20251117/ER8411(UN)1.20_Datasheet.pdf",
+          "note": "Datasheet v1.20: chassis 440 x 220 x 44 mm (W x D x H); 440 is the body width, not ear to ear."
+        },
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://static.tp-link.com/upload/product-overview/2025/202511/20251117/ER8411(UN)1.20_Datasheet.pdf",
+          "note": "Front-panel pitch, LED order and rear inlet offsets are proportional authored cues; the datasheet and installation guide give no millimetre layout."
+        },
         "ru": {
           "status": "V",
           "source": "https://static.tp-link.com/upload/product-overview/2025/202511/20251117/ER8411(UN)1.20_Datasheet.pdf",

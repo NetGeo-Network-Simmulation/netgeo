@@ -23,3 +23,43 @@ describe('server and storage PSU assets', () => {
     expect(MODULE_ASSET_URLS['NETAPP-AFF-A90-PSU-DC']).toBe('/3d/modules/netapp-aff-a90-psu-dc.glb');
   });
 });
+
+describe('Netgear M4300 FRU assets', () => {
+  it('maps the pack PSU and fan parts to generated GLBs', () => {
+    expect(MODULE_ASSET_URLS['APS550W']).toBe('/3d/modules/aps550w.glb');
+    expect(MODULE_ASSET_URLS['APS1000W']).toBe('/3d/modules/aps1000w.glb');
+  });
+});
+
+describe('RUCKUS ICX FRU assets', () => {
+  it('maps the pack PSU and fan parts to generated GLBs', () => {
+    expect(MODULE_ASSET_URLS['RPS19-E']).toBe('/3d/modules/rps19-e.glb');
+    expect(MODULE_ASSET_URLS['RPS19DC-I']).toBe('/3d/modules/rps19dc-i.glb');
+    expect(MODULE_ASSET_URLS['ICX-FAN12-E']).toBe('/3d/modules/icx-fan12-e.glb');
+    expect(MODULE_ASSET_URLS['ICX-FAN12-I']).toBe('/3d/modules/icx-fan12-i.glb');
+  });
+});
+
+describe('H3C S6530X FRU assets', () => {
+  it('maps the pack PSU and fan parts to generated GLBs', () => {
+    expect(MODULE_ASSET_URLS['PSR250-12A']).toBe('/3d/modules/psr250-12a.glb');
+    expect(MODULE_ASSET_URLS['PSR450-12D']).toBe('/3d/modules/psr450-12d.glb');
+    expect(MODULE_ASSET_URLS['LSPM1FANSA-SN']).toBe('/3d/modules/lspm1fansa-sn.glb');
+  });
+});
+
+describe('FS S5860 FRU assets', () => {
+  it('maps the pack PSU and fan parts to generated GLBs', () => {
+    expect(MODULE_ASSET_URLS['PSM-C550WAC']).toBe('/3d/modules/psm-c550wac.glb');
+    expect(MODULE_ASSET_URLS['FS-S5860-48SC-FAN']).toBe('/3d/modules/fs-s5860-48sc-fan.glb');
+  });
+});
+
+describe('Moxa MDS-G4028 FRU assets', () => {
+  it('maps the pack PSU and fan parts to generated GLBs', () => {
+    expect(MODULE_ASSET_URLS['PWR-HV-P48-A']).toBe('/3d/modules/pwr-hv-p48-a.glb');
+    expect(MODULE_ASSET_URLS['PWR-LV-P48-A']).toBe('/3d/modules/pwr-lv-p48-a.glb');
+    expect(MODULE_ASSET_URLS['PWR-HV-NP']).toBe('/3d/modules/pwr-hv-np.glb');
+    expect(MODULE_ASSET_URLS['PWR-LV-NP']).toBe('/3d/modules/pwr-lv-np.glb');
+  });
+});
