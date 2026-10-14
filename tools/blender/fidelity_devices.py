@@ -355,9 +355,10 @@ def _build_server(key, out):
         _ears(m, sku, f0, spec.SKINS[sku['skin']]['ear'])
     _extras(front, sku['extras'])
     for _, x, z, w, h, _ in sku['bays']:
-        fx.blank_plate(front, x, z, w, h, .1, sw='psu-body')
-        fx.led(front, x + w / 2 - 3, z + h / 2 - 3, 'led-green', r=.55)
-        m.box('psu-handle', (x, f0 - .05, z - h * .30), (w * .62, .1, 1.8), skip='-y')
+        fx.blank_plate(front, x, z, w, h, .1, sw='drive-caddy')
+        fx.led(front, x + w / 2 - 3, z + h / 2 - 3, 'led-green', r=.8)
+        m.box('drive-latch', (x - w * .36, f0 + .2, z), (w * .18, .4, h * .72), skip='-y')
+        m.box('drive-handle', (x, f0 + .2, z - h * .30), (w * .60, .4, 2.4), skip='-y')
     anchors = []
     for i, bay in enumerate(sku['rear_frus'].get('psu', ()), 1):
         x, z = bay if isinstance(bay, tuple) else (bay, 0)
@@ -437,6 +438,15 @@ BUILDERS = {
     'fs-s5860': (_rollout('fs-s5860'), os.path.join('brands', 'fs-com', 's5860-48sc.glb')),
     'moxa-mds-g4028': (_rollout('moxa-mds-g4028'), os.path.join('brands', 'moxa', 'mds-g4028-l3-4xgs.glb')),
     'moxa-edr-g9010': (_rollout('moxa-edr-g9010'), os.path.join('brands', 'moxa', 'edr-g9010-vpn-2mgsfp.glb')),
+    'checkpoint-1800': (_rollout('checkpoint-1800'), os.path.join('brands', 'checkpoint', 'quantum-spark-1800.glb')),
+    'sophos-xgs3300': (_rollout('sophos-xgs3300'), os.path.join('brands', 'sophos', 'xgs-3300.glb')),
+    'sonicwall-nsa2800': (_rollout('sonicwall-nsa2800'), os.path.join('brands', 'sonicwall', 'nsa-2800.glb')),
+    'watchguard-m395': (_rollout('watchguard-m395'), os.path.join('brands', 'watchguard', 'firebox-m395.glb')),
+    'watchguard-m695': (_rollout('watchguard-m695'), os.path.join('brands', 'watchguard', 'firebox-m695.glb')),
+    'barracuda-f400c': (_rollout('barracuda-f400c'), os.path.join('brands', 'barracuda', 'cloudgen-f400c.glb')),
+    'hillstone-a2600': (_rollout('hillstone-a2600'), os.path.join('brands', 'hillstone', 'sg-6000-a2600-in.glb')),
+    'stormshield-sn2200': (_rollout('stormshield-sn2200'), os.path.join('brands', 'stormshield', 'sn2200.glb')),
+    'netgate-8200': (_rollout('netgate-8200'), os.path.join('brands', 'netgate', '8200-max.glb')),
 }
 
 
