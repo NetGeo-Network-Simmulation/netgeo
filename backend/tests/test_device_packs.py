@@ -712,6 +712,16 @@ def test_trademark_pending_assets_have_scoped_logo_rights_notice():
         "chassis-ceragon-ip-50gp", "chassis-radwin-jet-duo-5ghz",
         "chassis-tarana-g2-base-node", "chassis-mimosa-b6x-backhaul",
         "chassis-cambium-xv3-8",
+        "chassis-fiberhome-sfu-onu", "chassis-skyworth-gn630v",
+        "chassis-glcom-gl-x822u-mtk", "chassis-comtrend-grg-4361",
+        "chassis-hitron-nova2208", "chassis-actiontec-xg-99m",
+        "chassis-vantiva-fxa530z", "chassis-humax-bgw320-500",
+        "chassis-benetel-ran650", "chassis-solid-alliance-nbiu",
+        "chassis-airspan-airstrand-2200", "chassis-samsung-mmu-mt6402-48a",
+        "chassis-mavenir-b12-4t4r-mr44ea", "chassis-comba-cws-4240-71",
+        "chassis-grandstream-gwn7660", "chassis-engenius-ecw230",
+        "chassis-araknis-an-520-ap-i", "chassis-hikvision-ds-3wap622e-si",
+        "chassis-peplink-ap-one-ax", "chassis-tenda-i27",
     ])
     for manifest, asset in pending:
         assert asset["trademark_pending"] is True

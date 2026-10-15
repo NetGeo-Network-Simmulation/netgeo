@@ -304,6 +304,42 @@ for _name, _face, _accent, _aspect, _light in (
         'font': 'arialbd', 'logo': _name, 'logo_aspect': _aspect,
     }
 
+# R5b ONU, RAN and wireless-AP skins. These are neutral authored paint cues;
+# exact vendor paint codes are not asserted by the device records.
+for _name, _face, _accent, _aspect, _light in (
+    ('fiberhome', (238, 239, 236), (31, 122, 184), 4.3, True),
+    ('skyworth', (242, 242, 239), (0, 126, 188), 4.4, True),
+    ('glcom', (239, 240, 237), (25, 142, 92), 3.8, True),
+    ('comtrend', (236, 237, 234), (29, 111, 173), 4.4, True),
+    ('hitron', (44, 47, 51), (39, 143, 199), 3.9, False),
+    ('actiontec', (235, 237, 235), (230, 92, 38), 4.5, True),
+    ('vantiva', (235, 236, 233), (118, 72, 159), 3.8, True),
+    ('humax', (34, 37, 41), (34, 142, 201), 3.7, False),
+    ('benetel', (212, 215, 211), (40, 122, 168), 4.1, True),
+    ('solid', (45, 48, 52), (224, 64, 50), 3.2, False),
+    ('airspan', (213, 216, 212), (33, 128, 186), 4.2, True),
+    ('samsung', (220, 222, 220), (32, 82, 155), 4.2, True),
+    ('mavenir', (218, 220, 217), (242, 111, 31), 4.1, True),
+    ('comba', (215, 218, 215), (17, 125, 176), 3.6, True),
+    ('grandstream', (241, 242, 239), (45, 117, 188), 4.7, True),
+    ('engenius', (240, 241, 238), (233, 107, 28), 4.0, True),
+    ('araknis', (239, 240, 237), (39, 116, 171), 4.0, True),
+    ('hikvision', (240, 241, 238), (213, 34, 42), 4.0, True),
+    ('peplink', (239, 240, 237), (237, 123, 31), 4.0, True),
+    ('tenda', (241, 242, 239), (239, 54, 45), 3.5, True),
+):
+    SKINS[_name] = {
+        'shell': tuple(max(18, c - 10) for c in _face), 'shell_rough': .58,
+        'shell_metal': .18 if _light else .34,
+        'face': _face, 'face_rough': .48, 'face_metal': .10 if _light else .30,
+        'rear': tuple(max(20, c - 24) for c in _face),
+        'top': tuple(max(20, c - 5) for c in _face), 'brushed': .008,
+        'ink': (42, 46, 50) if _light else (240, 242, 244),
+        'ink_dim': (108, 113, 118) if _light else (156, 162, 168),
+        'accent': _accent, 'ear': 'ear-white' if _light else 'ear-black',
+        'font': 'arialbd', 'logo': _name, 'logo_aspect': _aspect,
+    }
+
 ATLAS_W = 1024          # compact vendor atlas; still ~2.3 px/mm on a 445 mm faceplate
 TOP_PX_PER_MM = 1.5     # the top plate is only seen obliquely, so it gets less texture
 
@@ -452,7 +488,7 @@ def _rack(prefix, skin, W, H, L, model, groups, logo_x=132, brand=None, strip=Fa
     extras: (kind, x, z, label, label_z) rows for console / mgmt / USB / reset / LED parts (kind 'led-*' for LEDs).
     bays: (kind, x, z, w, h, label) blank NIM / PIM style slot covers."""
     aspect = SKINS[skin]['logo_aspect']
-    if strip:
+    if strip and brand is None:
         h, lz = 3.8, H / 2 - 3.2
         brand = {'logo': (logo_x, lz, h), 'title': (logo_x + h * aspect + 3, lz, 2.6, 'l'), 'line': None}
     elif brand is None:
@@ -1306,8 +1342,16 @@ def nvidia_sn5600():
 def ciena_6500():
     points = [(x, z) for z in (210, 70, -70, -210) for x in (-150, -50, 50, 150)][:14]
     slots = [(str(i + 1), x, z, 86, 120) for i, (x, z) in enumerate(points)]
-    return _r5_rack('ciena-6500', 'ciena', 443, 577, 280, '6500 D14 / S14', [],
-                    module_slots=slots)
+    sku = _r5_rack('ciena-6500', 'ciena', 443, 577, 280, '6500 D14 / S14', [],
+                   module_slots=slots)
+    # Representative authored default card faces. The pack verifies a total of
+    # 20 QSFP-class client/line ports, but not their exact slot distribution.
+    sku['card_faces'] = {
+        '1': ('CLIENT 1', [('qsfp', 6)]), '2': ('CLIENT 2', [('qsfp', 5)]),
+        '3': ('LINE 1', [('qsfp', 5)]), '4': ('LINE 2', [('qsfp', 4)]),
+        '13': ('CTRL', [('rj45', 2)]),
+    }
+    return sku
 
 
 def smartoptics_dcpm():
@@ -1328,8 +1372,10 @@ def padtec_combiner():
 
 def ekinops_c200hc():
     bays = [('service', -143 + i * 50, 0, 44, 68, f'SLOT {i + 1}') for i in range(6)]
-    return _r5_rack('ekinops-c200hc', 'ekinops', 442, 87, 269, 'EKINOPS360 C200HC',
-                    [('rj45', [(178, 10)], 1)], bays=bays)
+    sku = _r5_rack('ekinops-c200hc', 'ekinops', 442, 87, 269, 'EKINOPS360 C200HC',
+                   [('rj45', [(178, 10)], 1)], bays=bays)
+    sku['bay_faces'] = [(0, 'MGMT', [('rj45', 1)])]
+    return sku
 
 
 def fujitsu_t310():
@@ -1360,34 +1406,163 @@ def ceragon_ip50gp():
                     [('rj45', 146, 0, 'MGMT', 9)])
 
 
-def _outdoor(prefix, skin, W, H, L, model, groups):
-    sku = _rack(prefix, skin, W, H, L, model, groups, strip=True)
+def _outdoor(prefix, skin, W, H, L, model, groups, coax=()):
+    brand = {'logo': (-W / 2 + min(22, W * .16), H / 2 - min(18, H * .12), min(7, H * .06)),
+             'title': (W / 2 - min(18, W * .12), H / 2 - min(18, H * .12), min(3.5, H * .025), 'r'),
+             'line': None}
+    sku = _rack(prefix, skin, W, H, L, model, groups, brand=brand, strip=True)
     sku.update({'ap': True, 'outdoor': True, 'chamfer': min(28, W * .09), 'ears': False,
                 'anchors': _anchors(*[(kind, points) for kind, points, _ in groups]),
-                'rear': [], 'screws': False})
+                'rear': [], 'screws': False, 'coax': list(coax)})
     return sku
 
 
 def radwin_jet_duo():
     return _outdoor('radwin-jet-duo', 'radwin', 300, 500, 160, 'JET DUO 5 GHz',
-                    [('rj45', [(-14, -214)], 1), ('sfp', [(14, -214)], 1)])
+                    [('rj45', [(-14, -214)], 1), ('sfp', [(14, -214)], 1)],
+                    [(-74, -214), (74, -214)])
 
 
 def tarana_g2():
     return _outdoor('tarana-g2', 'tarana', 621.9, 482.1, 153.3, 'G2 Base Node',
                     [('sfp', [(-54, -207), (-18, -207)], 1),
-                     ('rj45', [(18, -207), (54, -207)], 1)])
+                     ('rj45', [(18, -207), (54, -207)], 1)],
+                    [(-145, -207), (145, -207)])
 
 
 def mimosa_b6x():
     return _outdoor('mimosa-b6x', 'mimosa', 167, 290, 89, 'B6x Backhaul',
-                    [('sfp', [(-26, -122), (0, -122)], 1), ('rj45', [(26, -122)], 1)])
+                    [('sfp', [(-26, -122), (0, -122)], 1), ('rj45', [(26, -122)], 1)],
+                    [(-54, -122), (54, -122)])
 
 
 def cambium_xv3():
     brand = {'logo': (-92, 8, 5.2), 'title': (-92, -3.5, 2.5, 'l'), 'line': None}
     return _ap('cambium-xv3', 'cambium', 235, 42, 235, 'XV3-8', [(-12, 0), (12, 0)], brand,
-               [('usb', 35, 0, 'USB 3', 8)], chamfer=28)
+               [('usb', 35, 0, 'USB 3', 8)], chamfer=28) | {'top_radome': True}
+
+
+# ---------------------------------------------------------------------------
+# R5b rollout: exact-envelope ONU/ONT, RAN and wireless AP devices. Three
+# records without an exact three-axis envelope (Askey, Parallel Wireless and
+# Ericsson Baseband 6648) deliberately remain on the procedural fallback.
+# ---------------------------------------------------------------------------
+def _r5b_desktop(prefix, skin, W, H, L, model, groups, extras=(), chamfer=6):
+    brand = {'logo': (-W / 2 + min(18, W * .14), H / 2 - min(8, H * .22), min(5, H * .16)),
+             'title': (W / 2 - min(12, W * .10), H / 2 - min(8, H * .22), min(2.6, H * .08), 'r'),
+             'line': None}
+    sku = _rack(prefix, skin, W, H, L, model, groups, brand=brand, extras=extras, strip=True)
+    sku.update({'ap': True, 'chamfer': chamfer, 'ears': False, 'rear': [], 'screws': False})
+    return sku
+
+
+def _r5b_round_ap(prefix, skin, diameter, height, model, port_count):
+    brand = {'logo': (0, 0, min(9, diameter * .045)), 'title': (0, 0, 1, 'l'), 'line': None}
+    return _ap(prefix, skin, diameter, height, diameter, model,
+               _grid(port_count, -(port_count - 1) * 10, pitch=20, rows=1), brand) | {
+        'round': True, 'round_logo': (0, 0, diameter * .34, max(10, diameter * .07)),
+        'top': [('ring', 0, 0, diameter * .35, .45, 'ink_dim')],
+    }
+
+
+def _r5b_square_ap(prefix, skin, width, height, model, port_count, chamfer=24):
+    brand = {'logo': (-width * .25, 0, min(8, width * .035)), 'title': (0, 0, 1, 'l'), 'line': None}
+    return _ap(prefix, skin, width, height, width, model,
+               _grid(port_count, -(port_count - 1) * 10, pitch=20, rows=1), brand,
+               chamfer=chamfer) | {'top_radome': True}
+
+
+def fiberhome_an5506():
+    return _r5b_desktop('fiberhome-an5506', 'fiberhome', 112, 27.5, 112, 'AN5506-01-A',
+                        [('sfp', [(-18, -4)], 1), ('rj45', [(18, -4)], 1)])
+
+
+def skyworth_gn630v():
+    return _r5b_desktop('skyworth-gn630v', 'skyworth', 210, 35, 150, 'GN630V',
+                        [('sfp', [(-58, -5)], 1), ('rj45', _grid(4, -24, pitch=18, rows=1, z=-5), 1),
+                         ('voice', [(58, -5), (76, -5)], 1)])
+
+
+def glcom_x822u():
+    return _r5b_desktop('glcom-x822u', 'glcom', 205, 30, 155, 'GL-X822U-MTK',
+                        [('sfp', [(-58, -4)], 1), ('rj45', _grid(4, -26, pitch=18, rows=1, z=-4), 1),
+                         ('voice', [(56, -4)], 1)])
+
+
+def comtrend_grg4361():
+    return _r5b_desktop('comtrend-grg4361', 'comtrend', 148, 46, 98, 'GRG-4361',
+                        [('sfp', [(-40, -7)], 1), ('rj45', [(0, -7)], 1), ('voice', [(34, -7)], 1)])
+
+
+def hitron_nova2208():
+    eth = _grid(9, -76, pitch=18, rows=2, z=3)
+    voice = _grid(8, 20, pitch=17, rows=2, z=3)
+    return _r5b_desktop('hitron-nova2208', 'hitron', 250, 44.5, 300, 'NOVA2208',
+                        [('sfp', [(-108, 3)], 1), ('rj45', eth, 1), ('voice', voice, 1)], chamfer=3)
+
+
+def actiontec_xg99m():
+    return _r5b_desktop('actiontec-xg99m', 'actiontec', 208, 35, 150, 'XG-99M',
+                        [('sfp', [(-55, -5)], 1), ('rj45', [(-15, -5), (8, -5)], 1),
+                         ('voice', [(45, -5), (64, -5)], 1)])
+
+
+def vantiva_fxa530z():
+    return _r5b_desktop('vantiva-fxa530z', 'vantiva', 148, 40.75, 105, 'FXA530Z',
+                        [('sfp', [(-28, -6)], 1), ('rj45', [(18, -6)], 1)])
+
+
+def humax_bgw320():
+    return _r5b_desktop('humax-bgw320', 'humax', 200, 188, 100, 'BGW320-500',
+                        [('sfp', [(-62, -68)], 1), ('rj45', _grid(5, -35, pitch=22, rows=1, z=-68), 1),
+                         ('voice', [(72, -68)], 1)],
+                        [('led-green', -72 + i * 18, 58, label, 49) for i, label in enumerate(('PWR', 'PON', 'LAN', 'WIFI'))],
+                        chamfer=12)
+
+
+def solid_nbiu():
+    return _r5_rack('solid-nbiu', 'solid', 482.6, 132.5, 455, 'ALLIANCE nBIU',
+                    [('sfp', _grid(16, -165, pitch=19, rows=2, z=18), 1),
+                     ('rj45', [(172, 18)], 1)],
+                    [('usb', 172, -18, 'USB', -28)], psus=2, fans=2)
+
+
+def benetel_ran650():
+    return _outdoor('benetel-ran650', 'benetel', 310, 108, 310, 'RAN650',
+                    [('sfp', [(-14, -34), (14, -34)], 1)],
+                    [(-82, -34), (-55, -34), (55, -34), (82, -34)])
+
+
+def airspan_airstrand2200():
+    return _outdoor('airspan-airstrand2200', 'airspan', 180, 203, 500, 'AirStrand 2200', [], [(0, -74)])
+
+
+def samsung_mt6402():
+    return _outdoor('samsung-mt6402', 'samsung', 410, 866, 102.9, 'MMU MT6402-48A',
+                    [('sfp', _grid(6, -54, pitch=22, rows=2, z=-380), 1)],
+                    [(-125, -380), (-95, -380), (95, -380), (125, -380)])
+
+
+def mavenir_mr44ea():
+    return _outdoor('mavenir-mr44ea', 'mavenir', 400, 144, 295, 'B12 4T4R MR44EA',
+                    [('sfp28', [(-14, -47), (14, -47)], 1)],
+                    [(-100, -47), (-70, -47), (70, -47), (100, -47)])
+
+
+def comba_cws4240():
+    sku = _outdoor('comba-cws4240', 'comba', 300, 400, 126, 'CWS-4240-71',
+                   [('sfp', [(-14, -166), (14, -166)], 1)],
+                   [(-82, -166), (0, -166), (82, -166)])
+    sku['extras'] = [('micro', 52, -166, 'OMT', -178)]
+    return sku
+
+
+def grandstream_gwn7660(): return _r5b_round_ap('grandstream-gwn7660', 'grandstream', 180.4, 40.8, 'GWN7660', 2)
+def engenius_ecw230(): return _r5b_square_ap('engenius-ecw230', 'engenius', 205, 33.2, 'ECW230', 1)
+def araknis_an520(): return _r5b_round_ap('araknis-an520', 'araknis', 186.1, 39.5, 'AN-520-AP-I', 2)
+def hikvision_3wap622(): return _r5b_square_ap('hikvision-3wap622', 'hikvision', 220, 39, 'DS-3WAP622E-SI', 1)
+def peplink_ap_one_ax(): return _r5b_square_ap('peplink-ap-one-ax', 'peplink', 205, 32, 'AP One AX', 1)
+def tenda_i27(): return _r5b_round_ap('tenda-i27', 'tenda', 176, 43.5, 'i27', 1)
 
 
 
@@ -1431,4 +1606,14 @@ SKUS = {
     'adtran-fsp3000': adtran_fsp3000, 'adtran-sdx6320': adtran_sdx6320,
     'ceragon-ip50gp': ceragon_ip50gp, 'radwin-jet-duo': radwin_jet_duo,
     'tarana-g2': tarana_g2, 'mimosa-b6x': mimosa_b6x, 'cambium-xv3': cambium_xv3,
+    'fiberhome-an5506': fiberhome_an5506, 'skyworth-gn630v': skyworth_gn630v,
+    'glcom-x822u': glcom_x822u, 'comtrend-grg4361': comtrend_grg4361,
+    'hitron-nova2208': hitron_nova2208, 'actiontec-xg99m': actiontec_xg99m,
+    'vantiva-fxa530z': vantiva_fxa530z, 'humax-bgw320': humax_bgw320,
+    'solid-nbiu': solid_nbiu, 'benetel-ran650': benetel_ran650,
+    'airspan-airstrand2200': airspan_airstrand2200, 'samsung-mt6402': samsung_mt6402,
+    'mavenir-mr44ea': mavenir_mr44ea, 'comba-cws4240': comba_cws4240,
+    'grandstream-gwn7660': grandstream_gwn7660, 'engenius-ecw230': engenius_ecw230,
+    'araknis-an520': araknis_an520, 'hikvision-3wap622': hikvision_3wap622,
+    'peplink-ap-one-ax': peplink_ap_one_ax, 'tenda-i27': tenda_i27,
 }
