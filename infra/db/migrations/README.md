@@ -30,6 +30,7 @@ backup atau pola **expand-contract** (lihat di bawah).
 | No   | File                | Isi                                                        |
 |------|---------------------|------------------------------------------------------------|
 | 0001 | `0001_init`         | Skema awal: enum, helper, app_user, project, node, iface, link, scenario, config_artifact, simulation_run, view |
+| 0002 | `0002_store_full_model` | Tabel `PostgresRepository` (jamak: projects, nodes, links, ...) lengkap: kolom node fisik/modul/mount, `sites`, `racks`, `cables`, `fiber_paths`, `rf_studies`, `activities`, `grade_results`, `import_snapshots` |
 
 ## Cara menjalankan
 

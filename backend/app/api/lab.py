@@ -22,7 +22,7 @@ from app.models import Link, Node, NodeMode, Topology, project_capabilities
 from app.services import netlab, notify
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
-from engine.emulation.kinds import is_routing
+from engine.emulation.kinds import is_routing, routing_kinds_text
 
 router = APIRouter(prefix="/lab", tags=["lab"])
 _EMUL_CAPTURE_REASON = (
@@ -216,7 +216,7 @@ def _switched_link(topo: Topology, a: Node, b: Node) -> Link | None:
 
 
 async def _emul_ping(topo: Topology, src: Node, dst: Node, link: Link, count: int) -> dict:
-    """Ping over the project's living FRR lab; no DES journal is recorded."""
+    """Ping over the project's living emulated lab; no DES journal is recorded."""
     from app.services.emul_lab import get_emul_lab_manager
     try:
         return await get_emul_lab_manager().ping(topo, src.id, dst.id, link.id, count)
@@ -242,7 +242,8 @@ async def lab_ping(
                 "both endpoints must be emulated)"
             )
         if not (is_routing(src_node.nos) and is_routing(dst_node.nos)):
-            raise SimulationError("emulated ping endpoints must be FRR or BIRD nodes; ovs switches have no IP")
+            raise SimulationError(
+                f"emulated ping endpoints must be routing nodes ({routing_kinds_text()}); ovs switches have no IP")
         link = _direct_link(topo, src_node, dst_node)
         if link is None:
             link = _switched_link(topo, src_node, dst_node)

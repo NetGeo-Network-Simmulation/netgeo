@@ -6,26 +6,35 @@ lapisan API tidak berubah sama sekali (Dependency Inversion — lihat
 ``app/store/__init__.py``). Untuk mengaktifkannya, ganti ``get_repo()`` agar
 mengembalikan ``PostgresRepository(session_factory)``; kontrak API/skema tetap.
 
-Status: **sketsa** — skema ORM kanonik (DDL, index, constraint) dimiliki agent
-``db-devops-architect`` di ``infra/db/schema.sql``. Modul ini menunjukkan
-*bentuk* implementasi (mapping ORM <-> Pydantic, transaksi, cascade) dan
-sengaja TIDAK dipakai sebagai default agar backend tetap import-able tanpa
-Postgres hidup. Lihat backend/NEEDS.md.
+Status: **sketsa, TIDAK terpasang** — ``get_repo()`` hanya mengembalikan
+``MemoryRepository``; tidak ada kode produksi yang memakai modul ini. Pemetaan
+ORM <-> Pydantic sudah mencakup semua entitas yang dipersist state.json
+(``memory._PERSISTED``) dan ``tests/test_postgres_mapping.py`` menjaga agar field
+model baru tanpa kolom gagal keras, bukan hilang diam-diam. Belum dipindahkan:
+invarian penempatan di ``MemoryRepository.update_node`` (konflik RU, site vs
+rak). DDL kanonik ada di ``infra/db/migrations/`` (tree yang ditarget modul
+ini, lihat README-nya); ``0002_store_full_model`` menambah kolom/tabelnya.
 
 Catatan pemetaan:
-- ``interfaces`` disimpan sebagai kolom JSONB pada baris node (topologi adalah
-  graph JSON-serializable per MASTER_SPEC §2). Alternatif normalisasi penuh
-  (tabel ``interfaces`` terpisah) diserahkan ke schema.sql infra.
+- Node/Link/Project memakai satu kolom per field; objek bersarang (``interfaces``,
+  ``radio``, ``mount``, ``installed_modules``) disimpan sebagai JSON. ``None``
+  pada ``installed_modules`` (= "pakai default_module") tetap dibedakan dari
+  ``[]`` (= sengaja kosong): ``None`` menjadi SQL NULL.
+- Entitas fisik/edu/RF (site, rak, kabel, jalur fiber, studi RF, aktivitas, hasil
+  nilai, snapshot impor) disimpan sebagai dokumen JSON utuh (``data``) ditambah
+  kolom kunci untuk query/cascade, sehingga field baru ikut tersimpan.
+- ``Project.mode`` disimpan tetapi selalu diturunkan ulang saat ``topology()``
+  (sama dengan MemoryRepository).
 - ``config artifacts`` append-only (riwayat), diurut ``generated_at``.
 
 Catatan lingkungan:
 - Modul ini dirancang untuk **Python 3.12** (tech-stack WAJIB, MASTER_SPEC §2)
   dengan SQLAlchemy 2.0. Di Python 3.14 (bleeding-edge) terdapat bug resolusi
   tipe pada ``Mapped[X | None]`` di SQLAlchemy 2.0.35 (``make_union_type``),
-  sehingga *konfigurasi mapper* (saat import) bisa gagal. Ini TIDAK memengaruhi
-  jalur default backend: ``MemoryRepository`` adalah store default dan
-  ``from app.main import app`` + seluruh test hijau tanpa modul ini. Aktifkan
-  PostgresRepository hanya pada runtime 3.12 sesuai spec.
+  sehingga *konfigurasi mapper* (saat import) bisa gagal, dan ``asyncpg==0.29.0``
+  (requirements.txt) tidak ter-build di 3.14. Ini TIDAK memengaruhi jalur default
+  backend: ``MemoryRepository`` adalah store default. Aktifkan PostgresRepository
+  hanya pada runtime 3.12 sesuai spec, atau naikkan pin asyncpg/SQLAlchemy dulu.
 """
 from __future__ import annotations
 
@@ -47,19 +56,30 @@ from sqlalchemy import (
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+from app.exceptions.base import Conflict
 from app.models import (
+    Activity,
+    Cable,
     ConfigArtifact,
+    FiberPath,
+    GradeResult,
+    ImportSnapshot,
     Link,
     Node,
     Project,
+    Rack,
+    RfStudy,
     Scenario,
+    Site,
     Topology,
+    derive_project_mode,
 )
-from app.store.memory import NotFound
+from app.services.physical import apply_physical
+from app.store.memory import MemoryRepository, NotFound, _unique_node_name
 from app.utils.ids import new_id
 
 
-# --- ORM (ringkas; DDL kanonik ada di infra/db/schema.sql) ------------------
+# --- ORM (ringkas; DDL kanonik ada di infra/db/migrations) ------------------
 class Base(DeclarativeBase):
     """Declarative base untuk model ORM NetGeo."""
 
@@ -71,6 +91,7 @@ class ProjectRow(Base):
     description: Mapped[str] = mapped_column(Text, default="")
     version: Mapped[int] = mapped_column(Integer, default=1)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    mode: Mapped[str] = mapped_column(String(16), default="pure-sim")
 
 
 class NodeRow(Base):
@@ -82,14 +103,27 @@ class NodeRow(Base):
     name: Mapped[str] = mapped_column(String(255))
     kind: Mapped[str] = mapped_column(String(32))
     nos: Mapped[str] = mapped_column(String(32))
+    nos_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
     mode: Mapped[str] = mapped_column(String(8))
     x: Mapped[float] = mapped_column(Float, default=0.0)
     y: Mapped[float] = mapped_column(Float, default=0.0)
+    lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    lon: Mapped[float | None] = mapped_column(Float, nullable=True)
+    radio: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     status: Mapped[str] = mapped_column(String(16), default="stopped")
     config_ref: Mapped[str | None] = mapped_column(String(36), nullable=True)
     # topologi graph JSON-serializable (MASTER_SPEC §2)
     interfaces: Mapped[list] = mapped_column(JSON, default=list)
-    intent: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    intent: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+    # Penempatan fisik (NG-PH-01). Tanpa FK ke racks/sites: MemoryRepository juga tidak memaksanya.
+    rack_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    ru_start: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    ru_span: Mapped[int] = mapped_column(Integer, default=1)
+    site_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    device_type_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    mount: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+    # None (SQL NULL) = default_module berlaku; [] = sengaja kosong.
+    installed_modules: Mapped[list | None] = mapped_column(JSON(none_as_null=True), nullable=True)
 
 
 class LinkRow(Base):
@@ -105,6 +139,7 @@ class LinkRow(Base):
     delay: Mapped[float] = mapped_column(Float)
     loss: Mapped[float] = mapped_column(Float)
     mtu: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(16), default="up")
 
 
 class ScenarioRow(Base):
@@ -130,36 +165,131 @@ class ConfigRow(Base):
     generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+# Entitas dokumen: ``data`` = model_dump(mode="json") utuh, kolom lain hanya kunci query/cascade.
+class SiteRow(Base):
+    __tablename__ = "sites"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    project_id: Mapped[str] = mapped_column(String(36), index=True)
+    data: Mapped[dict] = mapped_column(JSON)
+
+
+class RackRow(Base):
+    __tablename__ = "racks"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    project_id: Mapped[str] = mapped_column(String(36), index=True)
+    site_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    data: Mapped[dict] = mapped_column(JSON)
+
+
+class CableRow(Base):
+    __tablename__ = "cables"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    project_id: Mapped[str] = mapped_column(String(36), index=True)
+    link_id: Mapped[str] = mapped_column(String(36), index=True)
+    data: Mapped[dict] = mapped_column(JSON)
+
+
+class FiberPathRow(Base):
+    __tablename__ = "fiber_paths"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    project_id: Mapped[str] = mapped_column(String(36), index=True)
+    data: Mapped[dict] = mapped_column(JSON)
+
+
+class RfStudyRow(Base):
+    __tablename__ = "rf_studies"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    project_id: Mapped[str] = mapped_column(String(36), index=True)
+    data: Mapped[dict] = mapped_column(JSON)
+
+
+class ActivityRow(Base):
+    __tablename__ = "activities"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    data: Mapped[dict] = mapped_column(JSON)
+
+
+class GradeResultRow(Base):
+    __tablename__ = "grade_results"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    activity_id: Mapped[str] = mapped_column(String(36), index=True)
+    data: Mapped[dict] = mapped_column(JSON)
+
+
+class ImportSnapshotRow(Base):
+    __tablename__ = "import_snapshots"
+    # satu snapshot per node (impor ulang menimpa), seperti MemoryRepository
+    node_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    project_id: Mapped[str] = mapped_column(String(36), index=True)
+    data: Mapped[dict] = mapped_column(JSON)
+
+
 # --- mappers ORM <-> Pydantic ----------------------------------------------
+# Model kolom-per-field (Project/Node/Link/Scenario/Config): kolom == nama field, jadi
+# ``Row(**dump)`` menolak (TypeError) field model yang tak punya kolom, bukan membuangnya diam-diam.
+def _row(row_cls, model):
+    values = model.model_dump(mode="json")
+    for col in row_cls.__table__.columns:
+        if isinstance(col.type, DateTime) and values.get(col.name):
+            values[col.name] = datetime.fromisoformat(values[col.name])
+    return row_cls(**values)
+
+
+def _out(model_cls, row):
+    return model_cls.model_validate({c.name: getattr(row, c.name) for c in row.__table__.columns})
+
+
+def _doc(row_cls, model, **keys):
+    return row_cls(data=model.model_dump(mode="json"), **keys)
+
+
+# Persisted entity -> (ORM row, document key columns). Kolom-per-field di atas, dokumen di bawah.
+_DOCS: dict[type, tuple[type, tuple[str, ...]]] = {
+    Site: (SiteRow, ("id", "project_id")),
+    Rack: (RackRow, ("id", "project_id", "site_id")),
+    Cable: (CableRow, ("id", "project_id", "link_id")),
+    FiberPath: (FiberPathRow, ("id", "project_id")),
+    RfStudy: (RfStudyRow, ("id", "project_id")),
+    Activity: (ActivityRow, ("id",)),
+    GradeResult: (GradeResultRow, ("id", "activity_id")),
+    ImportSnapshot: (ImportSnapshotRow, ("node_id", "project_id")),
+}
+
+
+def _doc_row(model):
+    row_cls, keys = _DOCS[type(model)]
+    return _doc(row_cls, model, **{k: getattr(model, k) for k in keys})
+
+
+def _doc_out(model_cls, row):
+    return model_cls.model_validate(row.data)
+
+
 def _project_out(row: ProjectRow) -> Project:
-    return Project(
-        id=row.id, name=row.name, description=row.description,
-        version=row.version, created_at=row.created_at,
-    )
+    return _out(Project, row)
 
 
 def _node_out(row: NodeRow) -> Node:
-    return Node.model_validate({
-        "id": row.id, "project_id": row.project_id, "name": row.name,
-        "kind": row.kind, "nos": row.nos, "mode": row.mode, "x": row.x, "y": row.y,
-        "status": row.status, "config_ref": row.config_ref,
-        "interfaces": row.interfaces, "intent": row.intent,
-    })
+    return _out(Node, row)
 
 
 def _link_out(row: LinkRow) -> Link:
-    return Link.model_validate({
-        "id": row.id, "project_id": row.project_id, "a_iface": row.a_iface,
-        "b_iface": row.b_iface, "type": row.type, "bandwidth": row.bandwidth,
-        "delay": row.delay, "loss": row.loss, "mtu": row.mtu,
-    })
+    return _out(Link, row)
 
 
 def _config_out(row: ConfigRow) -> ConfigArtifact:
-    return ConfigArtifact.model_validate({
-        "id": row.id, "node_id": row.node_id, "vendor": row.vendor,
-        "format": row.format, "content": row.content, "generated_at": row.generated_at,
-    })
+    return _out(ConfigArtifact, row)
+
+
+def _scenario_out(row: ScenarioRow) -> Scenario:
+    return _out(Scenario, row)
+
+
+def _apply(row, model, cls) -> None:
+    """Overwrite ``row``'s columns from a (revalidated) ``model``."""
+    fresh = _row(cls, model)
+    for col in cls.__table__.columns:
+        setattr(row, col.name, getattr(fresh, col.name))
 
 
 class PostgresRepository:
@@ -177,6 +307,49 @@ class PostgresRepository:
         async with self._sf() as session, session.begin():
             yield session
 
+    # --- generic document helpers ------------------------------------------
+    async def _add_doc(self, model):
+        async with self._txn() as s:
+            s.add(_doc_row(model))
+        return model
+
+    async def _get_doc(self, model_cls, key: str):
+        async with self._sf() as s:
+            row = await s.get(_DOCS[model_cls][0], key)
+            if row is None:
+                raise NotFound(key)
+            return _doc_out(model_cls, row)
+
+    async def _list_docs(self, model_cls, **where):
+        row_cls = _DOCS[model_cls][0]
+        async with self._sf() as s:
+            stmt = select(row_cls)
+            for col, val in where.items():
+                stmt = stmt.where(getattr(row_cls, col) == val)
+            return [_doc_out(model_cls, r) for r in (await s.execute(stmt)).scalars()]
+
+    async def _update_doc(self, model_cls, key: str, patch: dict):
+        row_cls, keys = _DOCS[model_cls]
+        async with self._txn() as s:
+            row = await s.get(row_cls, key)
+            if row is None:
+                raise NotFound(key)
+            # revalidate the merged dict (same as MemoryRepository): a bad patch is rejected, not stored raw
+            updated = model_cls.model_validate(
+                {**row.data, **{k: v for k, v in patch.items() if v is not None}}
+            )
+            row.data = updated.model_dump(mode="json")
+            for k in keys:
+                setattr(row, k, getattr(updated, k))
+            return updated
+
+    async def _delete_doc(self, model_cls, key: str) -> None:
+        async with self._txn() as s:
+            row = await s.get(_DOCS[model_cls][0], key)
+            if row is None:
+                raise NotFound(key)
+            await s.delete(row)
+
     # --- projects -----------------------------------------------------------
     async def list_projects(self) -> list[Project]:
         async with self._sf() as s:
@@ -193,28 +366,51 @@ class PostgresRepository:
     async def create_project(self, name: str, description: str = "") -> Project:
         proj = Project(id=new_id(), name=name, description=description)
         async with self._txn() as s:
-            s.add(ProjectRow(
-                id=proj.id, name=proj.name, description=proj.description,
-                version=proj.version, created_at=proj.created_at,
-            ))
+            s.add(_row(ProjectRow, proj))
         return proj
 
-    async def topology(self, pid: str) -> Topology:
-        async with self._sf() as s:
-            prow = await s.get(ProjectRow, pid)
-            if prow is None:
+    async def delete_project(self, pid: str) -> None:
+        async with self._txn() as s:
+            if await s.get(ProjectRow, pid) is None:
                 raise NotFound(pid)
-            nodes = (await s.execute(
-                select(NodeRow).where(NodeRow.project_id == pid)
-            )).scalars().all()
-            links = (await s.execute(
-                select(LinkRow).where(LinkRow.project_id == pid)
-            )).scalars().all()
-            return Topology(
-                project=_project_out(prow),
-                nodes=[_node_out(n) for n in nodes],
-                links=[_link_out(l) for l in links],
-            )
+            node_ids = (await s.execute(select(NodeRow.id).where(NodeRow.project_id == pid))).scalars().all()
+            if node_ids:
+                await s.execute(delete(ConfigRow).where(ConfigRow.node_id.in_(node_ids)))
+            for cls in (NodeRow, LinkRow, ScenarioRow, SiteRow, RackRow, CableRow,
+                        FiberPathRow, RfStudyRow, ImportSnapshotRow):
+                await s.execute(delete(cls).where(cls.project_id == pid))
+            await s.execute(delete(ProjectRow).where(ProjectRow.id == pid))
+
+    async def export_project(self, pid: str) -> dict:
+        proj = await self.get_project(pid)  # raises NotFound
+        async with self._sf() as s:
+            nodes = [_node_out(r) for r in (await s.execute(select(NodeRow).where(NodeRow.project_id == pid))).scalars()]
+            links = [_link_out(r) for r in (await s.execute(select(LinkRow).where(LinkRow.project_id == pid))).scalars()]
+            scenarios = [_scenario_out(r) for r in
+                         (await s.execute(select(ScenarioRow).where(ScenarioRow.project_id == pid))).scalars()]
+            node_ids = [n.id for n in nodes]
+            configs = [_config_out(r) for r in (await s.execute(
+                select(ConfigRow).where(ConfigRow.node_id.in_(node_ids)).order_by(ConfigRow.generated_at)
+            )).scalars()] if node_ids else []
+        return {
+            "project": proj, "nodes": nodes, "links": links,
+            "sites": await self.list_sites(pid),
+            "racks": await self._list_docs(Rack, project_id=pid),
+            "cables": await self._list_docs(Cable, project_id=pid),
+            "scenarios": scenarios, "configs": configs,
+        }
+
+    async def topology(self, pid: str) -> Topology:
+        data = await self.export_project(pid)
+        proj = data["project"]
+        # `mode` reflects the nodes' actual mode, recomputed on every read (see MemoryRepository.topology)
+        derived = derive_project_mode(data["nodes"])
+        if proj.mode != derived:
+            proj = proj.model_copy(update={"mode": derived})
+        return apply_physical(Topology(
+            project=proj, nodes=data["nodes"], links=data["links"],
+            sites=data["sites"], racks=data["racks"], cables=data["cables"],
+        ))
 
     # --- nodes --------------------------------------------------------------
     async def get_node(self, nid: str) -> Node:
@@ -226,12 +422,12 @@ class PostgresRepository:
 
     async def add_node(self, node: Node) -> Node:
         async with self._txn() as s:
-            s.add(NodeRow(
-                id=node.id, project_id=node.project_id, name=node.name,
-                kind=str(node.kind), nos=str(node.nos), mode=str(node.mode),
-                x=node.x, y=node.y, status=str(node.status), config_ref=node.config_ref,
-                interfaces=[i.model_dump() for i in node.interfaces], intent=node.intent,
-            ))
+            # the store is the authority on per-project unique names (see MemoryRepository.add_node)
+            taken = set((await s.execute(select(NodeRow.name).where(NodeRow.project_id == node.project_id))).scalars())
+            unique = _unique_node_name(node.name, taken)
+            if unique != node.name:
+                node = node.model_copy(update={"name": unique})
+            s.add(_row(NodeRow, node))
         return node
 
     async def update_node(self, nid: str, patch: dict) -> Node:
@@ -239,17 +435,15 @@ class PostgresRepository:
             row = await s.get(NodeRow, nid)
             if row is None:
                 raise NotFound(nid)
-            for key, val in patch.items():
-                if val is None:
-                    continue
-                if key == "interfaces":
-                    row.interfaces = [
-                        i if isinstance(i, dict) else i.model_dump() for i in val
-                    ]
-                else:
-                    setattr(row, key, val)
-            await s.flush()
-            return _node_out(row)
+            # same None-means-"not provided" rule as MemoryRepository, except for nullable fields
+            filtered = {
+                k: v for k, v in patch.items()
+                if v is not None or k in MemoryRepository._NULLABLE_NODE_FIELDS
+            }
+            # ponytail: rack/RU/site invariants of MemoryRepository.update_node are not ported (store is not wired)
+            updated = Node.model_validate({**_node_out(row).model_dump(), **filtered})
+            _apply(row, updated, NodeRow)
+            return updated
 
     async def delete_node(self, nid: str) -> None:
         async with self._txn() as s:
@@ -258,11 +452,14 @@ class PostgresRepository:
                 raise NotFound(nid)
             iface_ids = {i["id"] for i in (row.interfaces or [])}
             if iface_ids:
-                await s.execute(
-                    delete(LinkRow).where(
-                        LinkRow.a_iface.in_(iface_ids) | LinkRow.b_iface.in_(iface_ids)
-                    )
-                )
+                dead = (await s.execute(select(LinkRow.id).where(
+                    LinkRow.a_iface.in_(iface_ids) | LinkRow.b_iface.in_(iface_ids)
+                ))).scalars().all()
+                if dead:
+                    await s.execute(delete(CableRow).where(CableRow.link_id.in_(dead)))
+                    await s.execute(delete(LinkRow).where(LinkRow.id.in_(dead)))
+            await s.execute(delete(ImportSnapshotRow).where(ImportSnapshotRow.node_id == nid))
+            await s.execute(delete(ConfigRow).where(ConfigRow.node_id == nid))
             await s.delete(row)
 
     # --- links --------------------------------------------------------------
@@ -282,15 +479,10 @@ class PostgresRepository:
             occupied = {i for row in rows for i in row}
             busy = [iid for iid in ids if iid in occupied]
             if busy:
-                from app.exceptions.base import Conflict
                 raise Conflict(
                     f"interface(s) already in use by another link: {', '.join(busy)}"
                 )
-            s.add(LinkRow(
-                id=link.id, project_id=link.project_id, a_iface=link.a_iface,
-                b_iface=link.b_iface, type=str(link.type), bandwidth=link.bandwidth,
-                delay=link.delay, loss=link.loss, mtu=link.mtu,
-            ))
+            s.add(_row(LinkRow, link))
         return link
 
     async def get_link(self, lid: str) -> Link:
@@ -305,18 +497,70 @@ class PostgresRepository:
             row = await s.get(LinkRow, lid)
             if row is None:
                 raise NotFound(lid)
-            for key, val in patch.items():
-                if val is not None:
-                    setattr(row, key, val)
-            await s.flush()
-            return _link_out(row)
+            updated = Link.model_validate(
+                {**_link_out(row).model_dump(), **{k: v for k, v in patch.items() if v is not None}}
+            )
+            _apply(row, updated, LinkRow)
+            return updated
 
     async def delete_link(self, lid: str) -> None:
         async with self._txn() as s:
             row = await s.get(LinkRow, lid)
             if row is None:
                 raise NotFound(lid)
+            await s.execute(delete(CableRow).where(CableRow.link_id == lid))
             await s.delete(row)
+
+    # --- physical plant (NG-PH-01/02) ---------------------------------------
+    async def add_site(self, site: Site) -> Site:
+        return await self._add_doc(site)
+
+    async def list_sites(self, pid: str) -> list[Site]:
+        return await self._list_docs(Site, project_id=pid)
+
+    async def get_site(self, sid: str) -> Site:
+        return await self._get_doc(Site, sid)
+
+    async def update_site(self, sid: str, patch: dict) -> Site:
+        return await self._update_doc(Site, sid, patch)
+
+    async def delete_site(self, sid: str) -> None:
+        # Racks/nodes keep working without a site: clear the back-reference, do not cascade.
+        async with self._txn() as s:
+            row = await s.get(SiteRow, sid)
+            if row is None:
+                raise NotFound(sid)
+            for rack in (await s.execute(select(RackRow).where(RackRow.site_id == sid))).scalars():
+                rack.data = {**rack.data, "site_id": None}
+                rack.site_id = None
+            for node in (await s.execute(select(NodeRow).where(NodeRow.site_id == sid))).scalars():
+                node.site_id = None
+            await s.delete(row)
+
+    async def add_rack(self, rack: Rack) -> Rack:
+        return await self._add_doc(rack)
+
+    async def get_rack(self, rid: str) -> Rack:
+        return await self._get_doc(Rack, rid)
+
+    async def update_rack(self, rid: str, patch: dict) -> Rack:
+        return await self._update_doc(Rack, rid, patch)
+
+    async def add_cable(self, cable: Cable) -> Cable:
+        async with self._txn() as s:
+            if await s.get(LinkRow, cable.link_id) is None:
+                raise NotFound(cable.link_id)
+            s.add(_doc_row(cable))
+        return cable
+
+    async def get_cable(self, cid: str) -> Cable:
+        return await self._get_doc(Cable, cid)
+
+    async def update_cable(self, cid: str, patch: dict) -> Cable:
+        return await self._update_doc(Cable, cid, patch)
+
+    async def delete_cable(self, cid: str) -> None:
+        await self._delete_doc(Cable, cid)
 
     # --- scenarios ----------------------------------------------------------
     async def list_scenarios(self, pid: str) -> list[Scenario]:
@@ -324,31 +568,80 @@ class PostgresRepository:
             rows = (await s.execute(
                 select(ScenarioRow).where(ScenarioRow.project_id == pid)
             )).scalars().all()
-            return [
-                Scenario.model_validate({
-                    "id": r.id, "project_id": r.project_id, "name": r.name,
-                    "steps": r.steps, "expected_outcomes": r.expected_outcomes,
-                })
-                for r in rows
-            ]
+            return [_scenario_out(r) for r in rows]
 
     async def add_scenario(self, scenario: Scenario) -> Scenario:
         async with self._txn() as s:
-            s.add(ScenarioRow(
-                id=scenario.id, project_id=scenario.project_id, name=scenario.name,
-                steps=[st.model_dump() for st in scenario.steps],
-                expected_outcomes=list(scenario.expected_outcomes),
-            ))
+            s.add(_row(ScenarioRow, scenario))
         return scenario
+
+    # --- education activities (NG-EDU-01) / graded attempts (NG-EDU-03) ------
+    async def list_activities(self) -> list[Activity]:
+        return await self._list_docs(Activity)
+
+    async def get_activity(self, aid: str) -> Activity:
+        return await self._get_doc(Activity, aid)
+
+    async def add_activity(self, activity: Activity) -> Activity:
+        return await self._add_doc(activity)
+
+    async def delete_activity(self, aid: str) -> None:
+        await self._delete_doc(Activity, aid)
+
+    async def add_grade_result(self, result: GradeResult) -> GradeResult:
+        return await self._add_doc(result)
+
+    async def list_grade_results(self, activity_id: str) -> list[GradeResult]:
+        return await self._list_docs(GradeResult, activity_id=activity_id)
+
+    # --- fiber plant (NG-FI-01) ---------------------------------------------
+    async def list_fiber_paths(self, pid: str) -> list[FiberPath]:
+        return await self._list_docs(FiberPath, project_id=pid)
+
+    async def get_fiber_path(self, fid: str) -> FiberPath:
+        return await self._get_doc(FiberPath, fid)
+
+    async def add_fiber_path(self, path: FiberPath) -> FiberPath:
+        return await self._add_doc(path)
+
+    async def update_fiber_path(self, fid: str, patch: dict) -> FiberPath:
+        return await self._update_doc(FiberPath, fid, patch)
+
+    async def delete_fiber_path(self, fid: str) -> None:
+        await self._delete_doc(FiberPath, fid)
+
+    # --- RF study persistence (R4 cross-cutting) ----------------------------
+    async def list_rf_studies(self, pid: str) -> list[RfStudy]:
+        return await self._list_docs(RfStudy, project_id=pid)
+
+    async def get_rf_study(self, sid: str) -> RfStudy:
+        return await self._get_doc(RfStudy, sid)
+
+    async def add_rf_study(self, study: RfStudy) -> RfStudy:
+        return await self._add_doc(study)
+
+    async def delete_rf_study(self, sid: str) -> None:
+        await self._delete_doc(RfStudy, sid)
+
+    # --- import snapshots (NG-TW-03): latest per node wins -------------------
+    async def save_import_snapshot(self, snap: ImportSnapshot) -> ImportSnapshot:
+        async with self._txn() as s:
+            await s.merge(_doc_row(snap))
+        return snap
+
+    async def get_import_snapshot(self, node_id: str) -> ImportSnapshot | None:
+        async with self._sf() as s:
+            row = await s.get(ImportSnapshotRow, node_id)
+            return None if row is None else _doc_out(ImportSnapshot, row)
+
+    async def delete_import_snapshot(self, node_id: str) -> None:
+        async with self._txn() as s:
+            await s.execute(delete(ImportSnapshotRow).where(ImportSnapshotRow.node_id == node_id))
 
     # --- config artifacts (append-only) -------------------------------------
     async def add_config(self, artifact: ConfigArtifact) -> ConfigArtifact:
         async with self._txn() as s:
-            s.add(ConfigRow(
-                id=artifact.id, node_id=artifact.node_id, vendor=artifact.vendor,
-                format=str(artifact.format), content=artifact.content,
-                generated_at=artifact.generated_at,
-            ))
+            s.add(_row(ConfigRow, artifact))
         return artifact
 
     async def configs_for_node(self, nid: str) -> list[ConfigArtifact]:

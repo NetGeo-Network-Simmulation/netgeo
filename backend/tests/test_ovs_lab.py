@@ -188,7 +188,7 @@ async def test_three_frr_on_one_switch_get_unique_ordered_addresses(client, lab)
 async def test_ping_endpoint_must_be_frr(client, lab):
     pid, *_ = await _star(client)
     resp = await client.post(f"/api/lab/{pid}/ping", json={"src": "r1", "dst": "sw", "count": 1})
-    assert resp.status_code == 422 and "must be FRR" in resp.text
+    assert resp.status_code == 422 and "must be routing nodes" in resp.text
     assert not lab.store  # rejected before any container is built
 
 

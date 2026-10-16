@@ -1,4 +1,4 @@
-"""Persistent FRR containers for one active pure-emulation project lab."""
+"""Persistent NOS containers (FRR, BIRD, OVS, VyOS, SR Linux) for one active pure-emulation project lab."""
 from __future__ import annotations
 
 import asyncio
@@ -16,7 +16,7 @@ from app.exceptions.base import Conflict, NotFound, SimulationError
 from app.models import NodeMode, Topology
 from app.services import byoi, configgen
 from engine.emulation.ip_alloc import segment_plan
-from engine.emulation.kinds import KINDS, is_routing, srl_chassis
+from engine.emulation.kinds import KINDS, is_routing, routing_kinds_text, srl_chassis
 from engine.emulation.podman_adaptor import (
     CONTAINER_PREFIX,
     LINK_NETWORK_PREFIX,
@@ -257,7 +257,7 @@ class EmulLabManager:
         if not self._holds_lease():
             await self.reconcile_stale()
         pid = topo.project.id
-        fingerprint = self._fingerprint(topo)
+        fingerprint = self._fingerprint(topo, images)
         cached = self._labs.get(pid)
         if cached and cached[0] == fingerprint:
             return cached[1]
@@ -338,16 +338,33 @@ class EmulLabManager:
         )
 
     @staticmethod
-    def _fingerprint(topo: Topology) -> str:
+    def _fingerprint(topo: Topology, images: dict[str, str] | None = None) -> str:
+        """Topology identity of a lab. Includes the image each kind runs (the user's registered BYOI
+        image id, else the kind's pinned tag) and every node's ``nos_type``, so registering a different
+        image or bumping a pinned tag rebuilds the lab instead of silently reusing the old one."""
+        images = images or {}
+        used = {str(n.nos): images.get(str(n.nos)) or (KINDS[str(n.nos)].image if str(n.nos) in KINDS else "")
+                for n in topo.nodes}
         return hashlib.sha256(json.dumps(
             {"nodes": [n.model_dump(mode="json", exclude={"config_ref"}) for n in topo.nodes],
-             "links": [l.model_dump(mode="json") for l in topo.links]},
+             "links": [l.model_dump(mode="json") for l in topo.links],
+             "images": used,
+             "nos_types": {n.id: n.nos_type for n in topo.nodes}},
             sort_keys=True,
         ).encode()).hexdigest()
 
+    def _lab_fingerprint(self, topo: Topology) -> str:
+        """The fingerprint ``_get`` would build now. A caller without an acknowledged image resolves
+        nothing, so its fingerprint differs from the lab's and the lab reads as expired for it."""
+        try:
+            images = self._byoi_images(topo)
+        except byoi.ByoiRefused:
+            images = {}
+        return self._fingerprint(topo, images)
+
     def capture_available(self, topo: Topology) -> bool:
         lab = self._labs.get(topo.project.id)
-        return bool(lab and lab[0] == self._fingerprint(topo) and self._holds_lease()
+        return bool(lab and lab[0] == self._lab_fingerprint(topo) and self._holds_lease()
                     and getattr(lab[1], "capture_enabled", False))
 
     async def start_capture(self, topo: Topology, node_id: str, interface_id: str, duration: int = 15) -> str:
@@ -383,7 +400,7 @@ class EmulLabManager:
             interface = await asyncio.to_thread(adaptor.capture_interface, node_id, link.id)
             capture_id = uuid.uuid4().hex
             path = f"/tmp/netgeo-capture-{capture_id}.pcap"
-            session = CaptureSession(pid, node_id, interface_id, self._fingerprint(topo), path)
+            session = CaptureSession(pid, node_id, interface_id, self._lab_fingerprint(topo), path)
             self._captures[capture_id] = session
             session.task = asyncio.create_task(self._run_capture(adaptor, session, interface, duration))
             return capture_id
@@ -418,7 +435,7 @@ class EmulLabManager:
         session = self._captures.get(capture_id)
         if session is None or session.project_id != topo.project.id:
             raise NotFound("capture not found in this project")
-        if session.fingerprint != self._fingerprint(topo) or not self._holds_lease():
+        if session.fingerprint != self._lab_fingerprint(topo) or not self._holds_lease():
             await self.cancel_capture(topo.project.id, capture_id)
             raise Conflict("capture expired with the lab topology or lease")
         return {"id": capture_id, "node_id": session.node_id, "interface_id": session.interface_id,
@@ -467,7 +484,7 @@ class EmulLabManager:
     async def push_config(self, topo: Topology, node_id: str, content: str, fmt: str) -> dict:
         async with self._lock(topo.project.id):
             if not self._is_routing_target(topo, node_id):
-                raise SimulationError("configuration target must be an FRR node or a BIRD node in a pure-emul project")
+                raise SimulationError(f"configuration target must be a routing node ({routing_kinds_text()}) in a pure-emul project")
             adaptor = await self._get(topo)
             return await adaptor.push_config(node_id, content, fmt)
 
@@ -477,7 +494,7 @@ class EmulLabManager:
         if node is not None and str(node.nos) == "ovs":
             raise SimulationError(OVS_UNSUPPORTED)
         if not EmulLabManager._is_routing_target(topo, node_id):
-            raise SimulationError(f"{what} target must be an FRR node or a BIRD node in a pure-emul project")
+            raise SimulationError(f"{what} target must be a routing node ({routing_kinds_text()}) in a pure-emul project")
 
     @staticmethod
     def _is_routing_target(topo: Topology, node_id: str) -> bool:

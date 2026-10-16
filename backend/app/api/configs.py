@@ -14,7 +14,7 @@ from app.services import configgen
 from app.services.emul_lab import EmulationLeaseUnavailable, get_emul_lab_manager
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
-from engine.emulation.kinds import is_routing
+from engine.emulation.kinds import is_routing, routing_kinds_text
 from engine.emulation.podman_adaptor import PodmanSocketUnreachable
 
 router = APIRouter(tags=["configs"])
@@ -51,7 +51,8 @@ async def apply_config(
     if (topo.project.mode != "pure-emul" or str(node.mode) != "emul"
             or not is_routing(node.nos) or artifact.vendor.lower() != str(node.nos)
             or str(artifact.format) != "cli"):
-        raise ConfigApplyFailed("only CLI artifacts of the node's own FRR or BIRD kind can be applied to pure-emul nodes")
+        raise ConfigApplyFailed(
+            f"only CLI artifacts of the node's own routing kind ({routing_kinds_text()}) can be applied to pure-emul nodes")
     try:
         result = await get_emul_lab_manager().push_config(topo, node_id, artifact.content, "cli")
     except (EmulationLeaseUnavailable, PodmanSocketUnreachable) as exc:
