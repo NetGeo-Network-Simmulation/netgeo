@@ -1,0 +1,848 @@
+"""MikroTik RouterOS 7 console depth (Slice 3.3).
+
+Menu navigation, item commands and sim views for the dialect in
+:mod:`engine.netstack.cli.dialects`. The running config is the text config-gen
+rendered (``/menu add k=v ...`` lines); item commands read and rewrite those lines,
+so ``/export`` after any session is still a valid paste.
+
+Facts read on 2026-10-16 from help.mikrotik.com (CLI + Console pages) and
+manual.mikrotik.com/docs/cli-reference (property tables of every menu below):
+- a path is typed ``/ip address`` or ``/ip/address``; ``/`` is home, ``..`` goes up,
+  the prompt shows ``/ip/address>``; any command/argument may be abbreviated to an
+  unambiguous prefix (docs example ``pi 10.1 c 3 si 100``);
+- ``add`` takes the ``set`` arguments, ``set`` takes an item number (or a list),
+  ``set [ find default-name=ether5 ] ...`` selects by property, ``print`` has
+  ``detail`` / ``where`` / ``count-only``, ``export`` has ``verbose``;
+- ``print`` shows ``Flags: X - disabled, I - invalid, D - dynamic`` then a ``#`` header.
+
+UNVERIFIED (no primary page quotes them, taken from field memory): every error
+string except the 3.1 ``bad command name`` (the CLI and Console pages quote none);
+the ``/ip route`` Flags legend (the Command Line Interface page shows an older
+``D - dynamic; X - disabled, I - inactive, A - active; C - connect, S - static ...``
+form, 7.x prints lowercase codes); the ``Columns:`` line and exact column
+widths of ``print``; ``;;; comment`` lines above a row; ``find``/``where`` operators
+beyond ``=`` and implicit AND; the ``/ping`` and ``/tool traceroute`` table shapes;
+that ``add`` prints nothing interactively.
+
+Deliberate simplifications (``ponytail:``):
+- item numbers are valid at any time (the device only honours them after a ``print``);
+- ``export verbose`` prints the same text (config-gen renders no defaults to add);
+- ``copy-from`` / ``place-before`` and standalone ``find`` / ``get`` / ``move`` are absent;
+- an exact repeat of a stored ``add`` is a silent no-op (the 3.2 paste contract; the
+  device would answer ``failure: already have such ...``);
+- an interface the sim does not know by that exact name gets the config line only.
+"""
+from __future__ import annotations
+
+import re
+import textwrap
+from dataclasses import dataclass, field
+from ipaddress import IPv4Interface, IPv4Network, ip_address
+from typing import TYPE_CHECKING
+
+from engine.netstack.cli.runcfg import RunningConfig
+from engine.netstack.routing import Route, Router
+
+if TYPE_CHECKING:  # pragma: no cover
+    from engine.netstack.cli import CliSession
+
+
+class Ros(Exception):
+    """A RouterOS error line."""
+
+
+@dataclass(frozen=True)
+class Menu:
+    kind: str                           # list | single | view (legacy sim print) | iface
+    props: frozenset[str] | None = None  # settable names (None = not validated)
+    cols: tuple[str, ...] = ()          # default print columns
+    need: tuple[str, ...] = ()
+    sim_print: bool = False             # print comes from the legacy sim table
+
+
+def _m(kind: str, props: str | None = None, cols: str = "", need: str = "", sim_print: bool = False) -> Menu:
+    return Menu(kind, frozenset(props.split()) | {"disabled", "comment"} if props is not None else None,
+                tuple(cols.split()), tuple(need.split()), sim_print)
+
+
+_BGP_COMMON = (
+    "name routing-table vrf templates as nexthop-choice multihop hold-time keepalive-time afi "
+    "cisco-vpls-nlri-len-fmt use-bfd save-to output.remove-private-as output.as-override output.add-path "
+    "output.affinity output.redistribute output.filter-select output.filter-chain output.network "
+    "output.network-blackhole output.default-originate output.default-prepend "
+    "output.no-client-to-client-reflection output.no-early-cut output.keep-sent-attributes input.add-path "
+    "input.attr-error-handling input.affinity input.filter input.filter-nlri input.allow-as input.accept-nlri "
+    "input.filter-communities input.filter-ext-communities input.filter-large-communities "
+    "input.accept-communities input.accept-ext-communities input.accept-large-communities input.filter-unknown "
+    "input.limit-process-routes-ipv4 input.limit-process-routes-ipv6"
+)
+_BRIDGE = (
+    "name mtu arp arp-timeout protocol-mode fast-forward igmp-snooping multicast-router multicast-querier "
+    "querier-uses-bridge-address startup-query-count last-member-query-count last-member-interval "
+    "last-member-query-interval membership-interval querier-interval query-interval query-response-interval "
+    "startup-query-interval igmp-version mld-version auto-mac admin-mac ageing-time priority max-message-age "
+    "forward-delay transmit-hold-count region-name region-revision max-hops vlan-filtering ether-type pvid "
+    "frame-types ingress-filtering dhcp-snooping dhcp-snooping-vlan-ids dhcp-agent-circuit-id "
+    "dhcp-agent-remote-id arp-inspection dhcpv6-snooping dhcpv6-agent-circuit-id dhcpv6-agent-remote-id "
+    "ip-source-guard ra-guard port-cost-mode mvrp forward-reserved-addresses max-learned-entries "
+    "mlag-peer-port mlag-priority mlag-heartbeat mlag-init-delay mlag-lacp-fallback"
+)
+
+# menu path -> Menu. Property tables: manual.mikrotik.com/docs/cli-reference (see docstring).
+MENUS: dict[tuple[str, ...], Menu] = {
+    ("system", "identity"): _m("single", "name"),
+    ("ip", "address"): _m("list", "address network netmask broadcast interface",
+                          "address network interface", "address interface"),
+    ("ip", "route"): _m("list", "dst-address routing-table pref-src gateway blackhole check-gateway distance "
+                        "scope target-scope vrf-interface suppress-hw-offload", "dst-address gateway distance"),
+    ("ip", "vrf"): _m("list", "name interfaces", "name interfaces", "name interfaces"),
+    ("ip", "firewall", "address-list"): _m("list", None, "list address"),
+    ("ip", "arp"): _m("view"),
+    ("interface",): _m("iface", "disabled comment mtu arp", "name type actual-mtu mac-address"),
+    ("interface", "ethernet"): _m("iface", "disabled comment mtu arp", "name type actual-mtu mac-address"),
+    ("interface", "bridge"): _m("list", _BRIDGE, "name"),
+    ("interface", "bridge", "vlan"): _m("list", None, "bridge vlan-ids tagged untagged"),
+    ("interface", "bridge", "port"): _m("list", None, "interface bridge pvid"),
+    ("interface", "vlan"): _m("list", None, "name vlan-id interface"),
+    ("interface", "vxlan"): _m("list", None, "name vni interface", sim_print=True),
+    ("interface", "vrrp"): _m("list", None, "name interface vrid priority", sim_print=True),
+    ("routing", "ospf", "instance"): _m("list", "name version vrf router-id out-filter-select out-filter-chain "
+                                        "originate-default in-filter-chain routing-table mpls-te-address "
+                                        "mpls-te-area domain-id domain-tag use-dn redistribute",
+                                        "name version router-id"),
+    ("routing", "ospf", "area"): _m("list", "name instance area-id type no-summaries default-cost "
+                                    "nssa-translator", "name area-id instance", "instance"),
+    ("routing", "ospf", "interface-template"): _m("list", "area interfaces instance-id networks prefix-list type "
+                                                  "retransmit-interval transmit-delay hello-interval dead-interval "
+                                                  "priority cost passive auth auth-key auth-id use-bfd",
+                                                  "area interfaces networks"),
+    ("routing", "bgp", "instance"): _m("list", "name routing-table vrf router-id as cluster-id "
+                                       "ignore-as-path-len multipath always-compare-med", "name as router-id"),
+    ("routing", "bgp", "connection"): _m(
+        "list", _BGP_COMMON + " instance remote.address remote.port remote.as remote.ttl remote.allowed-as "
+        "local.address local.port local.ttl local.role tcp-md5-key connect listen",
+        "name remote.address remote.as local.role"),
+    ("routing", "bgp", "template"): _m("list", _BGP_COMMON, "name as"),
+    ("routing", "bgp", "vpn"): _m("list", "name instance route-distinguisher vrf label-allocation-policy "
+                                  "import.route-targets export.route-targets import.filter-chain "
+                                  "export.filter-select export.filter-chain export.redistribute",
+                                  "name vrf route-distinguisher"),
+    ("ipv6", "address"): _m("view"),
+    ("ipv6", "route"): _m("view"),
+    ("ipv6", "neighbor"): _m("view"),
+    ("system", "resource"): _m("view"),
+    ("queue",): _m("view"),
+    ("queue", "simple"): _m("view"),
+}
+_ROOT_CMDS = ("ping", "export")
+_VERBS = {
+    "list": ("add", "set", "remove", "enable", "disable", "comment", "print", "export"),
+    "single": ("set", "print", "export"),
+    "iface": ("set", "enable", "disable", "comment", "print", "export"),
+    "view": ("print", "export"),
+}
+_ALL_VERBS = frozenset(v for vs in _VERBS.values() for v in vs) | {"traceroute"}
+_NODES = {p[:n] for p in MENUS for n in range(1, len(p) + 1)} | {("tool",)}
+_ORDER = tuple(" ".join(p) for p in (  # where a new menu lands: config-gen's template order
+    ("system", "identity"), ("interface", "bridge"), ("interface", "bridge", "vlan"), ("interface", "vlan"),
+    ("ip", "address"), ("ip", "vrf"), ("interface", "vxlan"), ("interface", "bridge", "port"),
+    ("routing", "ospf", "instance"), ("routing", "ospf", "area"), ("routing", "ospf", "interface-template"),
+    ("ip", "firewall", "address-list"), ("routing", "bgp", "instance"), ("routing", "bgp", "template"),
+    ("routing", "bgp", "connection"), ("routing", "bgp", "vpn"), ("ip", "route"), ("interface", "vrrp"),
+    ("interface", "ethernet")))
+_YES = ("yes", "true")
+_ROUTE_CODE = {"connected": "c", "static": "s", "ospf": "o", "isis": "i", "ebgp": "b", "ibgp": "b",
+               "rip": "r", "vpnv4": "y"}
+
+
+# =============================== lexing =========================================
+def tokenize(text: str) -> list[tuple[str, int]]:
+    """Whitespace split that keeps ``"quoted values"`` and ``[ nested expressions ]`` whole."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text[i].isspace():
+            i += 1
+            continue
+        j, depth, quoted = i, 0, False
+        while j < n and (quoted or depth or not text[j].isspace()):
+            c = text[j]
+            if c == "\\":
+                j += 1
+            elif c == '"':
+                quoted = not quoted
+            elif not quoted:
+                depth += (c == "[") - (c == "]" and depth > 0)
+            j += 1
+        out.append((text[i:j], i))
+        i = j
+    return out
+
+
+def unq(v: str) -> str:
+    return v[1:-1].replace('\\"', '"').replace("\\\\", "\\") if len(v) >= 2 and v[0] == v[-1] == '"' else v
+
+
+def _fmt(k: str, v: str) -> str:
+    quote = k == "comment" or not v or re.search(r"[^\w.\-:/,@*+%]", v)
+    return f'{k}="{v}"' if quote else f"{k}={v}"
+
+
+_KV = re.compile(r"([A-Za-z][\w.\-]*)=(.*)", re.DOTALL)
+
+
+def _parse_line(ln: str) -> tuple[tuple[str, ...], str, list[tuple[str, str]], list[str]] | None:
+    """``/ip address add a=b`` -> (path, verb, [(key, raw value)], bare words)."""
+    toks = [t for t, _ in tokenize(ln.strip())]
+    if not toks or not toks[0].startswith("/"):
+        return None
+    path: list[str] = []
+    for n, t in enumerate(toks):
+        if t in _ALL_VERBS and n:
+            kvs, bare = [], []
+            for a in toks[n + 1:]:
+                m = _KV.fullmatch(a)
+                (kvs.append((m[1], m[2])) if m else bare.append(a))
+            return tuple(path), t, kvs, bare
+        path += [w for w in t.split("/") if w]
+    return None
+
+
+def _line_menu(ln: str) -> str:
+    p = _parse_line(ln)
+    return " ".join(p[0]) if p else ""
+
+
+# =============================== rows ===========================================
+@dataclass
+class Row:
+    stored: dict[str, str]                       # what the config line holds (unquoted)
+    props: dict[str, str] = field(default_factory=dict)   # stored + computed, for print/where
+    flags: str = ""
+    line: int | None = None                      # index in rc.lines; None = lives only in the sim
+    dynamic: bool = False
+
+    def __post_init__(self) -> None:
+        self.props = {**self.stored, **self.props}
+
+    @property
+    def off(self) -> bool:
+        return self.stored.get("disabled") in _YES
+
+    def get(self, k: str) -> str | None:
+        if k in self.props:
+            return self.props[k]
+        return {"disabled": "yes" if "X" in self.flags else "no", "dynamic": "yes" if self.dynamic else "no",
+                "invalid": "yes" if "I" in self.flags else "no", "inactive": "yes" if "I" in self.flags else "no",
+                "active": "yes" if "A" in self.flags else "no", "running": "yes" if "R" in self.flags else "no",
+                }.get(k)
+
+
+def _cfg_rows(rc: RunningConfig, path: tuple[str, ...], m: Menu) -> list[Row]:
+    want = "set" if m.kind == "single" else "add"
+    rows = []
+    for i, ln in enumerate(rc.lines):
+        p = _parse_line(ln)
+        if p and p[0] == path and p[1] == want:
+            st = {k: unq(v) for k, v in p[2]}
+            rows.append(Row(st, flags="X" if st.get("disabled") in _YES else "", line=i))
+    return rows
+
+
+def _iface(s: CliSession, name: str | None):
+    return s.device.interfaces.get(name or "")
+
+
+def _ip4(text: str | None) -> IPv4Interface | None:
+    try:
+        return IPv4Interface(text or "")
+    except ValueError:
+        return None
+
+
+def _addr_rows(s: CliSession, cfg: list[Row]) -> list[Row]:
+    seen = set()
+    for r in cfg:
+        ip = _ip4(r.stored.get("address"))
+        if ip:
+            r.props["network"] = str(ip.network.network_address)
+            r.props.setdefault("actual-interface", r.stored.get("interface", ""))
+            if not r.off and (ifc := _iface(s, r.stored.get("interface"))) and ip in ifc.ips:
+                seen.add((ifc.name, ip))
+    for ifc in s.device.interfaces.values():
+        for ip in ifc.ips:
+            if (ifc.name, ip) not in seen:
+                st = {"address": str(ip), "interface": ifc.name}
+                cfg.append(Row(st, {"network": str(ip.network.network_address), "actual-interface": ifc.name}))
+    return cfg
+
+
+def _route_rows(s: CliSession, cfg: list[Row]) -> list[Row]:
+    dev = s.device
+    if not isinstance(dev, Router):
+        return cfg
+    rows, left = [], list(cfg)
+    for r in dev.route_table_rows():
+        code = _ROUTE_CODE.get(r["source"], "?")
+        gw = r["next_hop"] or r["iface"] or ""
+        dist = str(r["ad"])
+        hit = None
+        if r["source"] == "static":
+            hit = next((c for c in left if _norm_net(c.stored.get("dst-address", "0.0.0.0/0")) == r["prefix"]
+                        and c.stored.get("gateway") in (r["next_hop"], r["iface"])), None)
+        if hit:
+            left.remove(hit)
+            hit.flags, hit.props = "As", {**hit.props, "gateway": hit.stored.get("gateway", gw), "distance": dist}
+            rows.append(hit)
+        else:
+            static = r["source"] == "static"
+            st = {"dst-address": r["prefix"], "gateway": gw}
+            rows.append(Row(st, {"distance": dist}, ("" if static else "D") + "A" + code, None, not static))
+    for c in left:
+        c.flags = ("X" if c.off else "") + "s"
+        c.props.setdefault("dst-address", "0.0.0.0/0")
+        c.props.setdefault("distance", "1")
+    return rows + left
+
+
+def _norm_net(text: str) -> str | None:
+    try:
+        return str(IPv4Network(text, strict=False))
+    except ValueError:
+        return None
+
+
+def _if_rows(s: CliSession, cfg: list[Row]) -> list[Row]:
+    rows = []
+    for i in s.device.interfaces.values():
+        mtu = str(i.attachment.mtu if i.attachment else 1500)
+        rows.append(Row({"default-name": i.name},
+                        {"name": i.name, "type": "ether", "actual-mtu": mtu, "mac-address": str(i.mac)},
+                        ("X" if not i.enabled else "") + ("R" if i.is_up else "")))
+    return rows
+
+
+def _ident_rows(s: CliSession, cfg: list[Row]) -> list[Row]:
+    return cfg or [Row({"name": s.device.name})]
+
+
+_EXT = {("system", "identity"): _ident_rows, ("ip", "address"): _addr_rows, ("ip", "route"): _route_rows, ("interface",): _if_rows,
+        ("interface", "ethernet"): _if_rows}
+
+
+def rows_of(s: CliSession, path: tuple[str, ...]) -> list[Row]:
+    m = MENUS[path]
+    cfg = [] if m.kind == "iface" else _cfg_rows(s.runcfg, path, m)
+    return _EXT[path](s, cfg) if path in _EXT else cfg
+
+
+# =============================== where / find ===================================
+_COND = re.compile(r"(!?)([\w.\-]+)(?:(>=|<=|!=|=|~|<|>)(.*))?", re.DOTALL)
+
+
+def _cond(r: Row, tok: str) -> bool:
+    m = _COND.fullmatch(tok)
+    if not m:
+        raise Ros("syntax error")
+    neg, key, op, want = m[1], m[2], m[3], unq(m[4] or "")
+    have = r.get(key)
+    if op is None:
+        return (have in _YES) != bool(neg)
+    if have is None:
+        have = ""
+    if have in _YES + ("no", "false") and want in _YES + ("no", "false"):
+        have, want = ("yes" if have in _YES else "no"), ("yes" if want in _YES else "no")
+    if op == "~":
+        try:
+            return re.search(want, have) is not None
+        except re.error:
+            raise Ros("syntax error") from None
+    if op in ("=", "!="):
+        return (have == want) == (op == "=")
+    try:
+        a, b = float(have), float(want)
+    except ValueError:
+        a, b = have, want
+    return {"<": a < b, ">": a > b, "<=": a <= b, ">=": a >= b}[op]
+
+
+def where(r: Row, toks: list[str]) -> bool:
+    """Space / ``and`` / ``&&`` = AND, ``or`` / ``||`` = OR."""
+    groups: list[list[str]] = [[]]
+    for t in toks:
+        if t in ("or", "||"):
+            groups.append([])
+        elif t not in ("and", "&&"):
+            groups[-1].append(t)
+    return any(all(_cond(r, c) for c in g) for g in groups)
+
+
+def _find(rows: list[Row], expr: str) -> list[Row]:
+    inner = [t for t, _ in tokenize(expr[1:-1])]
+    if not inner or inner[0] != "find":
+        raise Ros("syntax error")
+    conds = [t for t in inner[1:] if t != "where"]
+    return [r for r in rows if where(r, conds)]
+
+
+def select(rows: list[Row], tok: str) -> list[Row]:
+    if tok.startswith("["):
+        return _find(rows, tok)
+    out = []
+    for part in unq(tok).split(","):
+        if part.isdigit() and int(part) < len(rows):
+            out.append(rows[int(part)])
+        elif part.startswith("*") and re.fullmatch(r"\*[0-9A-Fa-f]+", part) and 0 < int(part[1:], 16) <= len(rows):
+            out.append(rows[int(part[1:], 16) - 1])
+        elif r := next((r for r in rows if part and r.props.get("name") == part), None):
+            out.append(r)
+        else:
+            raise Ros("no such item")
+    return out
+
+
+# =============================== print ==========================================
+_LEGEND = {
+    ("ip", "route"): "Flags: D - dynamic, X - disabled, I - inactive, A - active, c - connect, s - static, "
+                     "o - ospf, b - bgp, i - is-is, r - rip, y - bgp-mpls-vpn",
+    ("interface",): "Flags: R - running, X - disabled",
+    ("interface", "ethernet"): "Flags: R - running, X - disabled",
+}
+
+
+def _cell(r: Row, col: str) -> str:
+    return r.props.get(col, "")
+
+
+def render(path: tuple[str, ...], m: Menu, rows: list[Row], args: list[str]) -> str:
+    if m.kind == "single":
+        return "".join(f"{k}: {v}\n" for k, v in (rows[0].props if rows else {}).items())
+    words = []
+    where_toks: list[str] = []
+    it = iter(args)
+    for a in it:
+        if a == "where" or (len(a) >= 2 and "where".startswith(a)):
+            where_toks = list(it)
+            break
+        words.append(a)
+    names = ("detail", "brief", "count-only", "without-paging", "as-value")
+    opts = set()
+    for w in words:
+        hit = [n for n in names if n.startswith(w)]
+        if len(hit) != 1 or "=" in w:
+            raise Ros("expected end of command")
+        opts.add(hit[0])
+    if where_toks:
+        rows = [r for r in rows if where(r, where_toks)]
+    if "count-only" in opts:
+        return f"{len(rows)}\n"
+    if not rows:
+        return ""
+    legend = _LEGEND.get(path, "Flags: X - disabled, I - invalid, D - dynamic")
+    width = len(str(len(rows) - 1))
+    fw = max(1, *(len(r.flags) for r in rows))
+    if "detail" in opts:
+        out = [legend]
+        for n, r in enumerate(rows):
+            if c := r.stored.get("comment"):
+                out.append(f";;; {c}")
+            pre = f" {n:<{width}} {r.flags:<{fw}} "
+            body = " ".join(_fmt(k, v) for k, v in r.props.items() if k != "comment" and v != "")
+            out.append(textwrap.fill(body, 79, initial_indent=pre, subsequent_indent=" " * len(pre),
+                                     break_long_words=False, break_on_hyphens=False))
+        return "\n".join(out) + "\n"
+    cols = list(m.cols) or list(dict.fromkeys(k for r in rows for k in r.props if k not in ("comment", "disabled")))[:5]
+    w = [max(len(c), *(len(_cell(r, c)) for r in rows)) for c in cols]
+    out = [legend, "Columns: " + ", ".join(c.upper() for c in cols),
+           f"{'#':<{width}} {'':<{fw}} " + " ".join(c.upper().ljust(n) for c, n in zip(cols, w)).rstrip()]
+    for n, r in enumerate(rows):
+        if c := r.stored.get("comment"):
+            out.append(f";;; {c}")
+        out.append((f"{n:<{width}} {r.flags:<{fw}} " + " ".join(_cell(r, c).ljust(x) for c, x in zip(cols, w))).rstrip())
+    return "\n".join(out) + "\n"
+
+
+# =============================== sim effects ====================================
+def _route_args(p: dict[str, str]) -> tuple[IPv4Network, str] | None:
+    net = _norm_net(p.get("dst-address", "0.0.0.0/0"))
+    gw = p.get("gateway", "")
+    if net is None or not gw or "@" in gw or p.get("routing-table", "main") != "main":
+        return None     # blackhole, VRF and unparsable routes stay config-only
+    return IPv4Network(net), gw
+
+
+def _static_match(r: Route, net: IPv4Network, gw: str) -> bool:
+    return r.source == "static" and r.prefix == net and gw in (str(r.next_hop), r.iface_name)
+
+
+def _apply(s: CliSession, path: tuple[str, ...], p: dict[str, str], on: bool) -> None:
+    """Mirror one enabled item into the sim (``on``) or take it out of it."""
+    dev = s.device
+    if path == ("ip", "address"):
+        ifc, ip = _iface(s, p.get("interface")), _ip4(p.get("address"))
+        if ifc is None or ip is None:
+            return
+        if on and ip not in ifc.ips:
+            ifc.ips.append(ip)
+        elif not on and ip in ifc.ips:
+            ifc.ips.remove(ip)
+        if isinstance(dev, Router):
+            dev.sync_connected_routes()
+    elif path == ("ip", "route") and isinstance(dev, Router) and (a := _route_args(p)):
+        net, gw = a
+        have = [r for r in dev.routes if _static_match(r, net, gw)]
+        if on and not have:
+            try:
+                dev.add_static_route(net, gw)
+            except ValueError:   # gateway is an interface, not an address
+                if _iface(s, gw):
+                    dev.routes.append(Route(prefix=net, next_hop=None, iface_name=gw, source="static"))
+        elif not on:
+            dev.routes = [r for r in dev.routes if r not in have]
+
+
+def _resync(s: CliSession, path: tuple[str, ...], old: dict | None, new: dict | None) -> None:
+    if old is not None and old.get("disabled") not in _YES:
+        _apply(s, path, old, False)
+    if new is not None and new.get("disabled") not in _YES:
+        _apply(s, path, new, True)
+
+
+# =============================== item commands ==================================
+def _keys(m: Menu, toks: list[tuple[str, int]]) -> list[tuple[str, str]]:
+    """``k=v`` tokens with prefix-completed keys; unknown ones are the vendor's
+    ``expected end of command`` at their column."""
+    out = []
+    for t, col in toks:
+        kv = _KV.fullmatch(t)
+        if not kv:
+            raise Ros(f"expected end of command (line 1 column {col + 1})")
+        k = kv[1]
+        if m.props is not None and k not in m.props:
+            hit = [p for p in m.props if p.startswith(k)]
+            if len(hit) != 1:
+                raise Ros(f"expected end of command (line 1 column {col + 1})")
+            k = hit[0]
+        out.append((k, kv[2]))
+    return out
+
+
+def _check(path: tuple[str, ...], p: dict[str, str]) -> None:
+    if path == ("ip", "address") and "address" in p and _ip4(p["address"]) is None:
+        raise Ros("invalid value for argument address")
+    if path == ("ip", "route") and "dst-address" in p and _norm_net(p["dst-address"]) is None:
+        raise Ros("invalid value for argument dst-address")
+    if p.get("disabled", "no") not in _YES + ("no", "false"):
+        raise Ros("invalid value for argument disabled")
+
+
+def _place(rc: RunningConfig, path: tuple[str, ...]) -> int:
+    key = " ".join(path)
+    same = [i for i, ln in enumerate(rc.lines) if _line_menu(ln) == key]
+    if same:
+        return same[-1] + 1
+    rank = _ORDER.index(key) if key in _ORDER else len(_ORDER)
+    for i, ln in enumerate(rc.lines):
+        k = _line_menu(ln)
+        if k in _ORDER and _ORDER.index(k) > rank:
+            return i
+    return len(rc.lines)
+
+
+def _insert(rc: RunningConfig, rows: list[Row], path: tuple[str, ...], text: str) -> int:
+    pos = _place(rc, path)
+    rc.lines.insert(pos, text)
+    for r in rows:
+        if r.line is not None and r.line >= pos:
+            r.line += 1
+    return pos
+
+
+def _edit(rc: RunningConfig, idx: int, changes: dict[str, str | None]) -> None:
+    path, verb, kvs, bare = _parse_line(rc.lines[idx])   # type: ignore[misc]
+    left = dict(changes)
+    out = []
+    for k, raw in kvs:
+        if k not in left:
+            out.append(f"{k}={raw}")
+        elif (v := left.pop(k)) is not None:
+            out.append(_fmt(k, v))
+    out += [_fmt(k, v) for k, v in left.items() if v is not None]
+    rc.lines[idx] = " ".join([f"/{' '.join(path)} {verb}", *bare, *out])
+
+
+def _add(s: CliSession, path: tuple[str, ...], m: Menu, args: list[tuple[str, int]]) -> str:
+    rc = s.runcfg
+    kvs = _keys(m, args)
+    new = {k: unq(v) for k, v in kvs}
+    _check(path, new)
+    if any(r.stored == new for r in _cfg_rows(rc, path, m)):
+        return ""
+    if miss := [k for k in m.need if k not in new]:
+        raise Ros(f"missing value(s) of argument(s) {', '.join(miss)}")
+    rows = rows_of(s, path)
+    if path == ("ip", "address") and any(
+            r.line is not None and _ip4(r.stored.get("address")) == _ip4(new["address"])
+            and r.stored.get("interface") == new["interface"] for r in rows):
+        raise Ros("failure: already have such address")
+    if "name" in new and path[0] != "ip" and any(r.stored.get("name") == new["name"] for r in rows):
+        raise Ros("failure: already have such name")
+    _insert(rc, rows, path, f"/{' '.join(path)} add " + " ".join(f"{k}={v}" for k, v in kvs))
+    _resync(s, path, None, new)
+    return ""
+
+
+def _materialize(s: CliSession, path: tuple[str, ...], rows: list[Row], r: Row) -> None:
+    """A row that exists only in the sim becomes a config line the first time it is edited."""
+    r.line = _insert(s.runcfg, rows, path, f"/{' '.join(path)} add " + " ".join(_fmt(k, v) for k, v in r.stored.items()))
+
+
+def _split_args(m: Menu, verb: str, args: list[tuple[str, int]]) -> tuple[str | None, list[tuple[str, int]]]:
+    """(selector token, remaining args). ``numbers=`` is the keyword form of the selector."""
+    if m.kind == "single":
+        return None, args
+    for n, (t, _) in enumerate(args):
+        if t.startswith("numbers="):
+            return t[8:], args[:n] + args[n + 1:]
+        if _KV.fullmatch(t) is None:
+            return t, args[:n] + args[n + 1:]
+    return None, args
+
+
+def _mutate(s: CliSession, path: tuple[str, ...], m: Menu, verb: str, args: list[tuple[str, int]]) -> str:
+    rc = s.runcfg
+    sel, rest = _split_args(m, verb, args)
+    if verb == "comment":                               # `comment <numbers> <text>` or `comment=<text>`
+        text = [t for t, _ in rest if not t.startswith("comment=")]
+        rest = [(f"comment={t}", 0) for t in text[:1]] or rest
+    if m.kind != "single" and sel is None:
+        raise Ros("missing value(s) of argument(s) numbers")
+    changes = {k: unq(v) for k, v in _keys(m, rest)}
+    if verb in ("enable", "disable"):
+        changes = {"disabled": "no" if verb == "enable" else "yes"}
+    _check(path, changes)
+    for k in [k for k, v in changes.items() if (k == "disabled" and v in ("no", "false")) or (k == "comment" and v == "")]:
+        changes[k] = None  # type: ignore[assignment]
+    if m.kind == "iface":
+        return _iface_set(s, path, sel, changes)
+    rows = rows_of(s, path)
+    if m.kind == "single":
+        if cfg := _cfg_rows(rc, path, m):
+            _edit(rc, cfg[0].line, changes)  # type: ignore[arg-type]
+        else:
+            _insert(rc, rows, path, f"/{' '.join(path)} set " + " ".join(_fmt(k, v) for k, v in changes.items() if v))
+        return ""
+    for r in select(rows, sel):                         # type: ignore[arg-type]
+        if r.dynamic:
+            raise Ros("failure: cannot change dynamic item")
+        old = dict(r.stored)
+        if r.line is None:
+            _materialize(s, path, rows, r)
+        _edit(rc, r.line, dict(changes))
+        r.stored = {k: unq(v) for k, v in _parse_line(rc.lines[r.line])[2]}   # type: ignore[index]
+        _resync(s, path, old, r.stored)
+    return ""
+
+
+def _remove(s: CliSession, path: tuple[str, ...], m: Menu, args: list[tuple[str, int]]) -> str:
+    sel, rest = _split_args(m, "remove", args)
+    if sel is None:
+        raise Ros("missing value(s) of argument(s) numbers")
+    if rest:
+        raise Ros(f"expected end of command (line 1 column {rest[0][1] + 1})")
+    rows = rows_of(s, path)
+    hit = select(rows, sel)
+    if any(r.dynamic for r in hit):
+        raise Ros("failure: cannot remove dynamic item")
+    for r in hit:
+        _resync(s, path, r.stored, None)
+    for i in sorted({r.line for r in hit if r.line is not None}, reverse=True):
+        del s.runcfg.lines[i]
+    return ""
+
+
+def _iface_set(s: CliSession, path: tuple[str, ...], sel: str | None, changes: dict) -> str:
+    """`/interface set|enable|disable`: the sim flips ``enabled``; the config keeps the
+    export form ``/interface ethernet set [ find default-name=X ] disabled=yes``."""
+    rc = s.runcfg
+    rows = rows_of(s, path)
+    if sel is None:
+        raise Ros("missing value(s) of argument(s) numbers")
+    names = [r.stored["default-name"] for r in select(rows, sel)]
+    if not names and sel.startswith("[") and (m := re.search(r"(?:default-)?name=(\S+?)\s*\]", sel)):
+        names = [unq(m[1])]    # a pasted export line for an interface this sim does not have
+    for name in names:
+        if (ifc := _iface(s, name)) and "disabled" in changes:
+            ifc.enabled = changes["disabled"] is None
+        head = f"/interface ethernet set [ find default-name={name} ]"
+        idx = next((i for i, ln in enumerate(rc.lines) if ln.startswith(head)), None)
+        if idx is None:
+            if any(v is not None for v in changes.values()):
+                _insert(rc, [], ("interface", "ethernet"),
+                        " ".join([head, *(_fmt(k, v) for k, v in changes.items() if v is not None)]))
+        else:
+            _edit(rc, idx, dict(changes))
+            if rc.lines[idx].strip() == head:
+                del rc.lines[idx]
+    return ""
+
+
+# =============================== exec & sim views ===============================
+def _ms(ms: float) -> str:
+    us = round(ms * 1000)
+    return f"{us // 1000}ms{us % 1000}us" if us >= 1000 else f"{us}us"
+
+
+_PING_KEYS = ("count", "size", "interval", "ttl", "src-address", "interface")
+
+
+def _ping(s: CliSession, args: list[tuple[str, int]]) -> str:
+    if not args:
+        raise Ros("missing value(s) of argument(s) address")
+    target, count = args[0][0], 4     # ponytail: the device pings until interrupted, the sim sends 4
+    for tok, col in args[1:]:
+        kv = _KV.fullmatch(tok)
+        hit = [k for k in _PING_KEYS if kv and k.startswith(kv[1])]
+        if len(hit) != 1:
+            raise Ros(f"expected end of command (line 1 column {col + 1})")
+        if hit[0] == "count":
+            if not kv[2].isdigit():
+                raise Ros("invalid value for argument count")
+            count = int(kv[2])
+    try:
+        dst = ip_address(target)
+        rep = s.net.ping(s.device.name, dst, count=count)
+    except ValueError as exc:
+        return f"failure: {exc}\n"
+    d = rep.as_dict()
+    out = ["  SEQ HOST                                     SIZE TTL TIME       STATUS"]
+    out += [f"{n:>5} {dst!s:<40} {56:>4} {64:>3} {_ms(r)}" for n, r in enumerate(d["rtts_ms"])]
+    out += [f"{n:>5} {dst!s:<40}                 timeout" for n in range(len(d["rtts_ms"]), d["sent"])]
+    tail = f"    sent={d['sent']} received={d['received']} packet-loss={d['loss_pct']:.0f}%"
+    if d["min_ms"] is not None:
+        tail += f" min-rtt={_ms(d['min_ms'])} avg-rtt={_ms(d['avg_ms'])} max-rtt={_ms(d['max_ms'])}"
+    return "\n".join([*out, tail]) + "\n"
+
+
+def _traceroute(s: CliSession, args: list[tuple[str, int]]) -> str:
+    if not args:
+        raise Ros("missing value(s) of argument(s) address")
+    try:
+        tr = s.net.traceroute(s.device.name, ip_address(args[0][0]))
+    except ValueError as exc:
+        return f"failure: {exc}\n"
+    out = [" # ADDRESS                          LOSS SENT    LAST     AVG    BEST   WORST STD-DEV STATUS"]
+    for h in tr.as_dict()["hops"]:
+        if h["address"]:
+            ms = f"{h['rtt_ms']:.1f}ms"
+            out.append(f"{h['hop']:>2} {h['address']:<32} {'0%':>4} {1:>4} {ms:>7} {h['rtt_ms']:>7.1f} {h['rtt_ms']:>7.1f} "
+                       f"{h['rtt_ms']:>7.1f} {0:>7}")
+        else:
+            out.append(f"{h['hop']:>2} {'':<32} {'100%':>4} {1:>4} {'timeout':>7}")
+    return "\n".join(out) + "\n"
+
+
+def _export(rc: RunningConfig, path: tuple[str, ...]) -> str:
+    if not path:
+        return rc.text()    # ponytail: `verbose` prints the same text, config-gen holds no defaults to add
+    key = " ".join(path)
+    head = []
+    for ln in rc.lines:
+        if not ln.startswith("#"):
+            break
+        head.append(ln)
+    body = [ln for ln in rc.lines if (k := _line_menu(ln)) == key or k.startswith(key + " ")]
+    return "\n".join([*head, *body]) + "\n"
+
+
+def _pick(word: str, options: list[str]) -> list[str]:
+    return [word] if word in options else [o for o in options if o.startswith(word)]
+
+
+def _children(path: tuple[str, ...]) -> tuple[list[str], list[str]]:
+    """(sub-menu names, command names) at ``path``."""
+    menus = sorted({p[len(path)] for p in _NODES if len(p) > len(path) and p[: len(path)] == path})
+    m = MENUS.get(path)
+    cmds = list(_VERBS[m.kind]) if m else ["traceroute"] if path == ("tool",) else list(_ROOT_CMDS) if not path else ["export"]
+    return menus, cmds
+
+
+def identity(s: CliSession) -> str:
+    rc = s.runcfg
+    for ln in rc.lines if rc else ():
+        p = _parse_line(ln)
+        if p and p[0] == ("system", "identity") and p[1] == "set":
+            return next((unq(v) for k, v in p[2] if k == "name"), s.device.name)
+    return s.device.name
+
+
+def run(s: CliSession, line: str) -> str:
+    if s.runcfg is None:
+        s.runcfg = RunningConfig("", (), "#")
+    try:
+        return _run(s, line)
+    except Ros as exc:
+        return f"{exc}\n"
+
+
+def _run(s: CliSession, line: str) -> str:
+    rc = s.runcfg
+    low = " ".join(line.lower().split())
+    if low in ("?", "help"):
+        return s._mikrotik(line)
+    if rc.is_comment(low):
+        return ""
+    toks = tokenize(line)
+    if low == "/":
+        s.menu = ""
+        return ""
+    if low == "..":
+        s.menu = s.menu.rsplit(" ", 1)[0] if " " in s.menu else ""
+        return ""
+    absolute = toks[0][0].startswith("/")
+    path = () if absolute or not s.menu else tuple(s.menu.lstrip("/").split())
+    verb, args = None, []
+    for n, (tok, off) in enumerate(toks):
+        for m in re.finditer(r"[^/]+", tok):
+            word, col, shown = m[0], off + m.start() + 1, m[0]
+            if absolute and n == 0 and m.start() == 1:   # 3.1 shape: the first word keeps its slash
+                col, shown = off + 1, tok[: m.end()]
+            if word == "..":
+                path = path[:-1]
+                continue
+            menus, cmds = _children(path)
+            hit = _pick(word, menus + cmds)
+            if len(hit) != 1:
+                raise Ros(f"bad command name {shown} (line 1 column {col})")
+            if hit[0] in cmds:
+                verb, args = hit[0], toks[n + 1:]
+                break
+            path += (hit[0],)
+        if verb:
+            break
+    if verb is None:
+        s.menu = "/" + " ".join(path) if path else ""
+        return ""
+    return _dispatch(s, path, verb, args)
+
+
+def _dispatch(s: CliSession, path: tuple[str, ...], verb: str, args: list[tuple[str, int]]) -> str:
+    rc = s.runcfg
+    if verb == "ping":
+        return _ping(s, args)
+    if verb == "traceroute":
+        return _traceroute(s, args)
+    if verb == "export":
+        for tok, col in args:
+            if not re.fullmatch(r"verbose|compact|terse|file=.*|hide-sensitive|show-sensitive", tok):
+                raise Ros(f"expected end of command (line 1 column {col + 1})")
+        return _export(rc, path)
+    m = MENUS[path]
+    if verb == "print":
+        if m.kind == "view" or (m.sim_print and not args):
+            return s._mikrotik("/" + " ".join(path) + " print")
+        return render(path, m, rows_of(s, path), [t for t, _ in args])
+    if verb == "add":
+        return _add(s, path, m, args)
+    if verb == "remove":
+        return _remove(s, path, m, args)
+    return _mutate(s, path, m, verb, args)
