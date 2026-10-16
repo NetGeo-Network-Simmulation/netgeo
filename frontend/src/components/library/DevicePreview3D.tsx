@@ -83,7 +83,7 @@ export function DevicePreview3D({ family, label }: { family?: string | null; lab
       <div ref={hostRef} className="h-full w-full" />
       {state !== 'ready' && (
         <div className="absolute inset-0 grid place-items-center text-center text-fg/40">
-          <div><Box className="mx-auto h-7 w-7" /><p className="mt-2 text-xs">{state === 'loading' ? 'Loading 3D previewâ€¦' : '3D preview unavailable'}</p></div>
+          <div><Box className="mx-auto h-7 w-7" /><p className="mt-2 text-xs">{state === 'loading' ? 'Loading 3D preview…' : '3D preview unavailable'}</p></div>
         </div>
       )}
     </div>

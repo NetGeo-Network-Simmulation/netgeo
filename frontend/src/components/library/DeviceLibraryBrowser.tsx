@@ -118,8 +118,8 @@ export function DeviceLibraryBrowser({ types, isLoading, isError, error, onChang
     listRef.current?.scrollTo?.({ top: Math.max(0, filtered.indexOf(item) * ROW_HEIGHT - ROW_HEIGHT), behavior: 'smooth' });
   };
 
-  if (isLoading) return <div className="grid h-full place-items-center text-fg/45"><div className="text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin" /><p className="mt-2 text-xs">Loading device libraryâ€¦</p></div></div>;
-  if (isError) return <div className="grid h-full place-items-center text-center text-danger"><div><AlertTriangle className="mx-auto h-6 w-6" /><p className="mt-2 text-sm">Couldnâ€™t load device types.</p><p className="mt-1 text-xs text-fg/45">{error?.message ?? 'Check your connection and try again.'}</p></div></div>;
+  if (isLoading) return <div className="grid h-full place-items-center text-fg/45"><div className="text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin" /><p className="mt-2 text-xs">Loading device library…</p></div></div>;
+  if (isError) return <div className="grid h-full place-items-center text-center text-danger"><div><AlertTriangle className="mx-auto h-6 w-6" /><p className="mt-2 text-sm">Couldn’t load device types.</p><p className="mt-1 text-xs text-fg/45">{error?.message ?? 'Check your connection and try again.'}</p></div></div>;
   if (!all.length) return <div className="grid h-full place-items-center text-fg/45"><div className="text-center"><Boxes className="mx-auto h-6 w-6" /><p className="mt-2 text-sm">No device types yet.</p></div></div>;
 
   return (
@@ -128,7 +128,7 @@ export function DeviceLibraryBrowser({ types, isLoading, isError, error, onChang
         <div className="space-y-2 border-b border-fg/10 p-3">
           <label className="relative block">
             <span className="sr-only">Search devices</span><Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-fg/35" />
-            <input value={query} onChange={(event) => { setQuery(event.target.value); setScrollTop(0); }} placeholder="Search SKU, vendor, or modelâ€¦" className="h-9 w-full rounded-lg border border-fg/10 bg-recess/35 pl-9 pr-3 text-sm text-fg outline-none placeholder:text-fg/35 focus:border-accent" />
+            <input value={query} onChange={(event) => { setQuery(event.target.value); setScrollTop(0); }} placeholder="Search SKU, vendor, or model…" className="h-9 w-full rounded-lg border border-fg/10 bg-recess/35 pl-9 pr-3 text-sm text-fg outline-none placeholder:text-fg/35 focus:border-accent" />
           </label>
           <div className="grid grid-cols-3 gap-2">
             <Select aria-label="Vendor" value={vendor} onChange={setVendor} options={[{ value: 'all', label: 'All vendors' }, ...vendors.map((value) => ({ value, label: value }))]} className="w-full" />
@@ -148,7 +148,7 @@ export function DeviceLibraryBrowser({ types, isLoading, isError, error, onChang
             <div className="relative" style={{ height: filtered.length * ROW_HEIGHT }}>
               {visible.map((item, offset) => <button key={item.id} id={`device-${item.id}`} role="option" aria-selected={item.id === selected?.id} onClick={() => setSelectedId(item.id)} className={cn('absolute left-0 flex w-full items-center gap-3 border-b border-fg/8 px-3 text-left transition-colors hover:bg-fg/5', item.id === selected?.id && 'bg-accent/10')} style={{ height: ROW_HEIGHT, top: (start + offset) * ROW_HEIGHT }}>
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-fg/8 text-xs font-bold uppercase text-fg/60">{(item.vendor ?? item.name).slice(0, 2)}</span>
-                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-fg/90">{item.name}</span><span className="block truncate text-[11px] text-fg/40">{item.vendor ?? 'NetGeo'} Â· {item.category} Â· {devicePlacement(item)}</span></span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-fg/90">{item.name}</span><span className="block truncate text-[11px] text-fg/40">{item.vendor ?? 'NetGeo'} · {item.category} · {devicePlacement(item)}</span></span>
               </button>)}
             </div>
           </div>
@@ -170,7 +170,7 @@ export function DeviceLibraryBrowser({ types, isLoading, isError, error, onChang
 }
 
 function ModulesPane({ device, modules, loading }: { device: DeviceType; modules: ModuleType[]; loading: boolean }) {
-  if (loading) return <p role="status" className="pt-4 text-xs text-fg/45">Loading compatible modulesâ€¦</p>;
+  if (loading) return <p role="status" className="pt-4 text-xs text-fg/45">Loading compatible modules…</p>;
   if (!device.slots?.length) return <div className="pt-6 text-center text-fg/45"><Boxes className="mx-auto h-6 w-6" /><p className="mt-2 text-sm">Fixed-configuration device</p><p className="mt-1 text-xs">This SKU has no modelled module slots.</p></div>;
-  return <div className="space-y-3 pt-4">{device.slots.map((slot) => { const compatible = compatibleModules(device, slot, modules); return <section key={slot.id} className="rounded-lg border border-fg/10 bg-fg/3 p-3"><div className="flex items-start justify-between gap-2"><div><h4 className="text-xs font-semibold text-fg/85">{slot.id}</h4><p className="text-[10px] uppercase tracking-wider text-fg/40">{slot.slot_type} Â· {slot.position ?? 'position unspecified'}</p></div>{slot.default_module && <Badge tone="good">Default {slot.default_module}</Badge>}</div><div className="mt-2 flex flex-wrap gap-1.5">{compatible.length ? compatible.map((module) => <Badge key={module.part}>{module.part}</Badge>) : <span className="text-xs text-fg/40">No compatible modules in enabled packs.</span>}</div></section>; })}</div>;
+  return <div className="space-y-3 pt-4">{device.slots.map((slot) => { const compatible = compatibleModules(device, slot, modules); return <section key={slot.id} className="rounded-lg border border-fg/10 bg-fg/3 p-3"><div className="flex items-start justify-between gap-2"><div><h4 className="text-xs font-semibold text-fg/85">{slot.id}</h4><p className="text-[10px] uppercase tracking-wider text-fg/40">{slot.slot_type} · {slot.position ?? 'position unspecified'}</p></div>{slot.default_module && <Badge tone="good">Default {slot.default_module}</Badge>}</div><div className="mt-2 flex flex-wrap gap-1.5">{compatible.length ? compatible.map((module) => <Badge key={module.part}>{module.part}</Badge>) : <span className="text-xs text-fg/40">No compatible modules in enabled packs.</span>}</div></section>; })}</div>;
 }
