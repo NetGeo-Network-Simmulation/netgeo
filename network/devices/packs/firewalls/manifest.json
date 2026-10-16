@@ -5,7 +5,7 @@
   "categories": [
     "firewalls"
   ],
-  "device_count": 15,
+  "device_count": 18,
   "assets": {
     "chassis-checkpoint-quantum-spark-1800": {"body": "/3d/brands/checkpoint/quantum-spark-1800.glb", "trademark_pending": true},
     "chassis-sophos-xgs-3300": {"body": "/3d/brands/sophos/xgs-3300.glb", "trademark_pending": true},
@@ -47,7 +47,10 @@
     {"source": "NetGeo Blender-built WatchGuard Firebox M695 and Moxa EDR-G9010-VPN-2MGSFP chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or documentation artwork. Generated marks are separate logo meshes (trademark_pending)."},
     {"scope": "watchguard-firebox-m695", "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html", "note": "V for dimensions, weight, ports, LEDs and supply/fan arrangement; typical/maximum draw and exact offsets are UNVERIFIED."},
     {"scope": "moxa-edr-g9010-vpn-2mgsfp", "source": "https://www.moxa.com/en/products/industrial-network-infrastructure/network-security-appliance/edr-g9010-series/edr-g9010-vpn-2mgsfp", "note": "V for dimensions, weight, DIN mounting, ports, DC input and 16.8 W derived maximum; exact offsets, LED legend and rear terminal placement are UNVERIFIED."},
-    {"scope": "moxa-edr-g9010-vpn-2mgsfp", "source": "https://www.moxa.com/getmedia/dd5f9f88-00e4-4264-877a-a982410f8ea3/moxa-edr-g9010-series-datasheet-v2.1.pdf", "note": "Primary drawing reference for authored grouping; no vendor artwork is included."}
+    {"scope": "moxa-edr-g9010-vpn-2mgsfp", "source": "https://www.moxa.com/getmedia/dd5f9f88-00e4-4264-877a-a982410f8ea3/moxa-edr-g9010-series-datasheet-v2.1.pdf", "note": "Primary drawing reference for authored grouping; no vendor artwork is included."},
+    {"scope": "fortinet-fortigate-700g-ngfw", "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-700g-series.pdf", "note": "V for 1RU 432 x 342 x 44.45 mm, 3.5 kg, port groups, 230 W average / 283 W maximum, dual non-swappable AC supplies and five rear fans (panel detail from the 700G quick start guide); fan field-replaceability, part numbers and panel offsets are UNVERIFIED. No GLB chassis yet."},
+    {"scope": "fortinet-fortigate-200g-ngfw", "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-200g-series.pdf", "note": "V for 1RU 432 x 380 x 44.45 mm, 6.4 kg, port groups, 145 W average / 175 W maximum and dual non-swappable AC supplies (panel detail from the 200G quick start guide); fan count and position, part numbers and panel offsets are UNVERIFIED. No GLB chassis yet."},
+    {"scope": "sonicwall-nssp-15700", "source": "https://assets-cms.sonicwall.com/v3/assets/blt281ecbfc2563bf9b/bltbbac451c0e2b0cdc/6945c90fcedfd5056741ede1/Gen_7_NSsp_Datasheet_SonicWall_11529_-_LT-2.pdf", "note": "V for 2U 438 x 686 x 88 mm (axes mapped from an unlabelled triple), 26 kg, 26 data ports, 834.4 W maximum, two 1200 W hot-swap supplies and ten rear fans (Getting Started Guide); typical power, part numbers and the port grid positions are UNVERIFIED. No GLB chassis yet."}
   ],
   "licenses": [{"name": "Apache-2.0", "scope": "NetGeo-authored firewall chassis geometry and non-logo textures; generated vendor logo meshes marked trademark_pending are excluded"}],
   "rights_note": "Product names and trademarks of Barracuda Networks, Check Point, Forcepoint, Fortinet, Hillstone Networks, Moxa, Netgate, Palo Alto Networks, Sangfor, SonicWall, Sophos, Stormshield and WatchGuard are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor photo, CAD or documentation text is included. Each asset marked trademark_pending includes a vendor logo; permission is pending, and it is not licensed under Apache-2.0.",
