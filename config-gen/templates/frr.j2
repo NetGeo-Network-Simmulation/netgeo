@@ -6,8 +6,9 @@
     FRR 10.7: L3VPN VRF uses `rt vpn import|export` (not `route-target`) plus `import vpn` /
     `export vpn`; a PE (VRFs + an iBGP neighbor, `vpn_peers`) also gets the `ipv4 vpn` address family and
     an LDP label transport on its IGP-facing, non-VRF ports (`mpls_ifaces`). An interface that belongs to a
-    VRF is written `interface X vrf V`; enslaving it to the VRF device in the kernel (`ip link set X master V`)
-    is the emulation layer's job, not frr.conf's. Needs bgpd (and ldpd) enabled in /etc/frr/daemons, and
+    VRF is written `interface X vrf V`; enslaving it to the VRF device in the kernel (`ip link add V type vrf table T`,
+    `ip link set X master V`) is the emulation layer's job, not frr.conf's; the `! netgeo vrf V table T` comment
+    hands it T (same default as vyos.j2: 100 + position) and FRR ignores it. Needs bgpd (and ldpd) enabled in /etc/frr/daemons, and
     for a forwarding data plane the kernel's mpls_router (net.mpls.*); the control plane works without.
     eBGP needs `no bgp ebgp-requires-policy` (RFC 8212 default) unless route-maps exist.
     Interface MTU belongs to the Linux link, not FRR vtysh; configure it in
@@ -20,6 +21,7 @@ hostname {{ hostname }}
 {% set vrf_of = namespace(m={}) %}
 {% for vrf in vrfs %}
 {% for n in vrf.interfaces | default([]) %}{% set _ = vrf_of.m.update({n: vrf.name}) %}{% endfor %}
+! netgeo vrf {{ vrf.name }} table {{ vrf.table | default(100 + loop.index) }}
 vrf {{ vrf.name }}
  exit-vrf
 !

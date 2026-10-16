@@ -14,11 +14,15 @@ What is proved WHERE:
   (``mpls_router``, ``mpls_iptunnel``; ``/proc/sys/net/mpls``). The WSL2 kernel (6.6.114.1-microsoft)
   has ``# CONFIG_MPLS_ROUTING is not set`` and no loadable module, nor ``LWTUNNEL``/``SEG6``, so neither
   MPLS nor SRv6 can carry the VPN there: that test SKIPs with the reason. UNVERIFIED live: it has
-  never run (it needs e.g. ``sudo modprobe mpls_router mpls_iptunnel`` on a Linux CI runner).
+  never run; ``.github/workflows/l3vpn-live.yml`` runs it on a runner where ``sudo modprobe mpls_router
+  mpls_iptunnel`` works, with NETGEO_REQUIRE_MPLS=1 (a missing kernel module or podman then FAILS the
+  tests instead of skipping them).
 
-Not done by the product: the adaptor does not put a PE port into the VRF device, so the lab does it
-(``ip link set X master CUST-A``) before the config goes in; config-gen only writes
-``interface X vrf CUST-A``.
+The lab is configured through ``PodmanAdaptor.push_config`` (the product path): the FRR push creates the
+kernel VRF device (``ip link add CUST-A type vrf table 101``) and enslaves the ``interface X vrf CUST-A``
+ports itself, so this test does no ``ip link`` of its own. ``net.mpls.*`` is per network namespace (a new
+netns starts at ``platform_labels = 0`` whatever the host says) and a rootless container's /proc/sys is
+read-only, so the data-plane sysctls are written from outside with ``podman unshare nsenter``.
 
 Marked oracle (heavy, not in the `-m podman` smoke gate). Skips cleanly without podman or the FRR image.
 """
@@ -26,6 +30,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import re
 import subprocess
 import time
@@ -47,11 +52,15 @@ def _frr_image_present() -> bool:
     return socket_reachable() and PodmanAdaptor()._get_client().images.exists(KINDS["frr"].image)
 
 
-skip_no_frr = pytest.mark.skipif(not _frr_image_present(), reason="no rootless podman, or the FRR image is not in its local store")
+# CI sets NETGEO_REQUIRE_MPLS=1 on the runner that has the MPLS modules: every precondition then fails loudly.
+REQUIRE_MPLS = os.environ.get("NETGEO_REQUIRE_MPLS") == "1"
+skip_no_frr = pytest.mark.skipif(
+    not REQUIRE_MPLS and not _frr_image_present(),
+    reason="no rootless podman, or the FRR image is not in its local store")
 
 HOST_HAS_MPLS = Path("/proc/sys/net/mpls").is_dir()
 skip_no_mpls = pytest.mark.skipif(
-    not HOST_HAS_MPLS,
+    not HOST_HAS_MPLS and not REQUIRE_MPLS,
     reason="host kernel has no MPLS forwarding (/proc/sys/net/mpls; needs mpls_router + mpls_iptunnel)",
 )
 
@@ -60,7 +69,7 @@ _DAEMONS_PE = (
     "pim6d=no\nldpd=yes\nnhrpd=no\neigrpd=no\nbabeld=no\nsharpd=no\npbrd=no\n"
     "bfdd=no\nfabricd=no\nvrrpd=no\npathd=no\nvtysh_enable=yes\n"
 )
-ASN, RD, RT, VRF, TABLE = 65000, "65000:100", "65000:100", "CUST-A", 100
+ASN, RD, RT, VRF = 65000, "65000:100", "65000:100", "CUST-A"
 LO = {"pe1": "10.255.255.1", "pe2": "10.255.255.2"}
 CE_LAN = {"ce1": "192.168.1.1", "ce2": "192.168.2.1"}
 # (link id, node a, node b); a takes the first address of the link /29, b the second.
@@ -126,6 +135,19 @@ def _until(check, what: str, timeout: float = 150.0):
         time.sleep(2)
 
 
+def _mpls_on(name: str, ifaces: list[str]) -> None:
+    """Switch MPLS forwarding on in ``name``'s own netns (platform_labels, then input on ``ifaces``).
+
+    UNVERIFIED live: needs a kernel with mpls_router; the nsenter route itself is proved with another sysctl.
+    """
+    pid = subprocess.run(["podman", "inspect", "-f", "{{.State.Pid}}", f"{CONTAINER_PREFIX}{name}"],
+                         capture_output=True, text=True, check=True).stdout.strip()
+    script = "echo 1048575 > /proc/sys/net/mpls/platform_labels; " + "; ".join(
+        f"echo 1 > /proc/sys/net/mpls/conf/{i}/input" for i in ifaces)
+    run = subprocess.run(["podman", "unshare", "nsenter", "-t", pid, "-n", "sh", "-c", script], capture_output=True, text=True)
+    assert run.returncode == 0, f"{name}: MPLS sysctls: {run.stderr}"
+
+
 def _remove_lab() -> None:
     for name in NODES:
         subprocess.run(["podman", "rm", "-f", f"{CONTAINER_PREFIX}{name}"], capture_output=True, check=False)
@@ -149,20 +171,9 @@ async def _build(adaptor: PodmanAdaptor):
     for name in NODES:
         ports = {link: _iface_for_ip(boxes[name], _addr(link, name)) for link, *_ in LINKS if name in _ends(link)}
         configs[name] = configgen.render(_node(name, ports), "frr")
-        if name in LO:
-            ce_port = next(p for l, p in ports.items() if "ce" in l)
-            steps = [f"ip link add {VRF} type vrf table {TABLE}", f"ip link set {VRF} up", f"ip link set {ce_port} master {VRF}"]
-            if HOST_HAS_MPLS:  # best effort; the data-plane test fails visibly if the box refuses these
-                steps += ["echo 1048575 > /proc/sys/net/mpls/platform_labels"]
-                steps += [f"echo 1 > /proc/sys/net/mpls/conf/{p}/input" for l, p in ports.items() if "pe1-pe2" in l]
-            for step in steps:
-                code, out = _sh(boxes[name], step)
-                assert code == 0, f"{name}: {step}: {out}"
-        _put_text(boxes[name], "/etc/frr", "frr.conf", configs[name])
-        boxes[name].exec_run(["chown", "frr:frr", "/etc/frr/frr.conf"])
-        boxes[name].exec_run(["chmod", "640", "/etc/frr/frr.conf"])
-        code, out = _sh(boxes[name], "vtysh -b")
-        assert code == 0, f"{name}: vtysh -b: {out}"
+        await adaptor.push_config(name, configs[name])  # the product path: it also builds the kernel VRF + enslaves the port
+        if name in LO and HOST_HAS_MPLS:  # after the push: its restart gives the container a fresh netns
+            _mpls_on(name, [VRF] + [p for l, p in ports.items() if "pe1-pe2" in l])
     return boxes, configs
 
 
@@ -248,5 +259,6 @@ def test_the_vrf_rib_imported_the_remote_ce_prefix_with_its_label(lab):
 @skip_no_mpls
 def test_ce_to_ce_ping_crosses_the_vpn(lab):
     """UNVERIFIED live: needs host MPLS forwarding, which the WSL2 kernel does not have (see the module docstring)."""
+    assert HOST_HAS_MPLS, "NETGEO_REQUIRE_MPLS is set but the host has no /proc/sys/net/mpls (modprobe mpls_router mpls_iptunnel)"
     boxes, _ = lab
     _until(lambda: _sh(boxes["ce1"], f"ping -c 2 -W 2 -I {CE_LAN['ce1']} {CE_LAN['ce2']}")[0] == 0, "ce1 -> ce2 ping", timeout=60)
