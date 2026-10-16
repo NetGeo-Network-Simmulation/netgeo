@@ -94,6 +94,22 @@ _TX_OFF_PY = (
 )
 
 
+# frr.conf names a VRF port (`interface X vrf V`) but the kernel needs the VRF device and X enslaved to it,
+# or FRR has no VRF to put the port in. config-gen's `! netgeo vrf V table T` comment carries T (vrf.table,
+# else 100 + position, as vyos.j2). Names are IFNAMSIZ-safe and never start with `-`: they go to `ip` as argv.
+_VRF_NAME = r"[A-Za-z][\w.-]{0,14}"
+_VRF_STANZA = re.compile(rf"^vrf ({_VRF_NAME})$", re.M)
+_VRF_TABLE = re.compile(rf"^! netgeo vrf ({_VRF_NAME}) table (\d+)$", re.M)
+_VRF_PORT = re.compile(rf"^interface ([\w.-]+) vrf ({_VRF_NAME})$", re.M)
+
+
+def frr_vrf_plan(config: str) -> tuple[dict[str, int], list[tuple[str, str]]]:
+    """(vrf -> kernel table, [(port, vrf)]) from an frr.conf; empty when it has no VRF."""
+    marked = {v: int(t) for v, t in _VRF_TABLE.findall(config)}
+    tables = {v: marked.get(v, 100 + i) for i, v in enumerate(dict.fromkeys(_VRF_STANZA.findall(config)), 1)}
+    return tables, _VRF_PORT.findall(config)
+
+
 def push_strategy(name: str) -> Callable:
     def register(fn: Callable) -> Callable:
         PUSH_STRATEGIES[name] = fn
@@ -189,8 +205,17 @@ def _parse_busybox_ping(output: str, sent: int) -> dict:
     }
 
 
+_ROUTE_IN_VRF = re.compile(r"^(ip(?:v6)? route .+?) vrf (\S+)$")
+
+
 def _config_tree(text: str) -> tuple[set[tuple[str, ...]], dict[tuple[str, ...], list[str]]]:
-    """Keep FRR stanza ancestry and command order; ignore display metadata."""
+    """Keep FRR stanza ancestry and command order; ignore display metadata.
+
+    Spellings FRR rewrites when it prints the running config are folded to the printed form, on both sides
+    of the comparison: `interface X vrf V` prints as `interface X` (the kernel binding is made by
+    ``_bind_vrfs``), `ip route .. vrf V` moves into the `vrf V` stanza, a matching `rt vpn import|export`
+    pair prints as `rt vpn both`, and OSPF `network` and `import|export vpn` lines print in a fixed order.
+    """
     scopes: set[tuple[str, ...]] = set()
     commands: dict[tuple[str, ...], list[str]] = defaultdict(list)
     stack: list[tuple[int, str]] = []
@@ -198,19 +223,33 @@ def _config_tree(text: str) -> tuple[set[tuple[str, ...]], dict[tuple[str, ...],
         line = raw.strip()
         if (not line or line.startswith(("!", "%", "Configuration file[", "frr version ", "frr defaults "))
                 or line in {"Building configuration...", "Current configuration:", "end",
-                            "exit-vrf", "exit-address-family"}):
+                            "exit", "exit-vrf", "exit-address-family"}):
             continue
         indent = len(raw) - len(raw.lstrip())
         while stack and indent <= stack[-1][0]:
             stack.pop()
         parent = tuple(name for _, name in stack)
+        if route := _ROUTE_IN_VRF.match(line):
+            commands[(f"vrf {route[2]}",)].append(route[1])
+            continue
         if line.startswith(("interface ", "router ", "vrf ", "address-family ")) or line == "line vty":
+            line = re.sub(r"^(interface \S+) vrf \S+$", r"\1", line)
             scope = (*parent, line)
             if line != "line vty":  # an empty line-vty stanza is omitted by FRR
                 scopes.add(scope)
             stack.append((indent, line))
         else:
             commands[parent].append(line)
+    for scope, lines in commands.items():
+        slots = [i for i, x in enumerate(lines)  # printed in a fixed order, whatever order they were written in
+                 if scope and (scope[-1].startswith("router ospf") and x.startswith("network ")
+                               or x in ("import vpn", "export vpn"))]
+        for i, x in zip(slots, sorted(lines[i] for i in slots)):
+            lines[i] = x
+        for v in {x.split()[-1] for x in lines if x.startswith("rt vpn import ")}:
+            if f"rt vpn export {v}" in lines:
+                lines[lines.index(f"rt vpn import {v}")] = f"rt vpn both {v}"
+                lines.remove(f"rt vpn export {v}")
     return scopes, commands
 
 
@@ -219,6 +258,13 @@ def _running_contains(config: str, running: str) -> bool:
     actual_scopes, actual = _config_tree(running)
     if not wanted_scopes and not any(wanted.values()):
         return False
+    for scope in [s for s in wanted if s and s[-1] == "address-family ipv4 unicast"]:
+        # FRR does not print an IPv4-unicast `neighbor .. activate` (implicit) unless `no bgp default ipv4-unicast`:
+        # one the running config leaves out is not a difference; one it prints must still match in order.
+        wanted[scope] = [x for x in wanted[scope]
+                         if not (re.fullmatch(r"neighbor \S+ activate", x) and x not in actual.get(scope, []))]
+        if not wanted[scope] and scope not in actual_scopes:
+            wanted_scopes.discard(scope)
     if not wanted_scopes.issubset(actual_scopes):
         return False
     for scope, requested in wanted.items():
@@ -427,8 +473,32 @@ class PodmanAdaptor(EmulationAdaptor):
         raise RuntimeError("FRR daemons did not become ready after restart")
 
     @classmethod
+    def _bind_vrfs(cls, container, config: str) -> None:
+        """Create the kernel VRF devices ``config`` uses and enslave their ports; idempotent.
+
+        ponytail: an existing device keeps its table (no `ip -d link` comparison); a table clash
+        between two intents surfaces as FRR routes landing in the wrong table, not as an error here.
+        """
+        tables, ports = frr_vrf_plan(config)
+        steps = []
+        for vrf, table in tables.items():
+            steps += [(["ip", "link", "show", vrf], ["ip", "link", "add", vrf, "type", "vrf", "table", str(table)]),
+                      (None, ["ip", "link", "set", vrf, "up"])]
+        steps += [(None, ["ip", "link", "set", port, "master", vrf]) for port, vrf in ports]
+        for probe, argv in steps:
+            if probe and cls._exec(container, probe)[0] == 0:
+                continue
+            code, out = cls._exec(container, argv)
+            if code:
+                raise RuntimeError(f"FRR VRF binding failed ({' '.join(argv)}): {out.strip()}")
+
+    @classmethod
     def _apply_file(cls, container) -> tuple[int, str]:
         cls._restart_ready(container)
+        # A restart may have dropped the VRF devices, and `vtysh -b` needs them in place first.
+        code, config = cls._exec(container, ["cat", "/etc/frr/frr.conf"])
+        if code == 0:
+            cls._bind_vrfs(container, config)
         return cls._exec(container, ["vtysh", "-b"])
 
     async def push_config(self, node_id: str, config: str, fmt: str = "cli") -> dict:
