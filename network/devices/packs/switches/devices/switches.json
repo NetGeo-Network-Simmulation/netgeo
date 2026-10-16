@@ -233,7 +233,7 @@
         "count": 1,
         "input": "ac",
         "redundant": false,
-        "note": "Single internal AC supply, 100-127 / 200-240 VAC (reseller copy of the datasheet, V(2nd))."
+        "note": "Single fixed internal AC supply, 100-127 / 200-240 VAC (HPE datasheet)."
       },
       "physical": {
         "ru": 1,
@@ -245,44 +245,54 @@
       },
       "field_provenance": {
         "dimensions": {
+          "status": "V",
+          "source": "https://support.hpe.com/hpesc/public/docDisplay?docId=c05224712&docLocale=en_US&page=GUID-3774C887-0646-4F48-B9AC-120A130071E8.html",
+          "note": "442.5 x 304.2 x 43.9 mm W x D x H, 1U, JL256A (HPE physical specifications; the HPE datasheet agrees). Weight is tracked separately."
+        },
+        "weight": {
           "status": "V(2nd)",
           "source": "https://securewirelessworks.com/datasheets/switches/DS_2930FSwitchSeries.pdf",
-          "note": "Third-party copy of the Aruba datasheet, JL256A: 17.42 x 11.98 x 1.73 in (44.25 x 30.42 x 4.39 cm), 4.46 kg, 1U."
+          "note": "4.46 kg from a third-party copy of the Aruba datasheet; the HPE-hosted weight was not part of the R-IND1 closure."
         },
         "ru": {
-          "status": "V(2nd)",
-          "source": "https://securewirelessworks.com/datasheets/switches/DS_2930FSwitchSeries.pdf",
-          "note": "Third-party copy of the Aruba datasheet: 1U height; pack name carries no model code, mapped to JL256A by 4 SFP+ and PoE 370 W."
+          "status": "V",
+          "source": "https://support.hpe.com/hpesc/public/docDisplay?docId=c05224712&docLocale=en_US&page=GUID-3774C887-0646-4F48-B9AC-120A130071E8.html",
+          "note": "1U (HPE physical specifications); the pack name carries no model code, mapped to JL256A by 4 SFP+ and the 370 W PoE budget."
         },
         "port_inventory": {
-          "status": "V(2nd)",
-          "source": "https://securewirelessworks.com/datasheets/switches/DS_2930FSwitchSeries.pdf",
-          "note": "48 x 10/100/1000 PoE+ (802.3at) and 4 x SFP+ 1/10GbE, plus console; pack omits the console."
+          "status": "V",
+          "source": "https://www.hpe.com/psnow/doc/c05052929",
+          "note": "48 x 10/100/1000 PoE+ (802.3at) and 4 x 1/10GbE SFP+ (HPE QuickSpecs; HPE datasheet), plus console; pack omits the console."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
-          "source": "https://securewirelessworks.com/datasheets/switches/DS_2930FSwitchSeries.pdf",
-          "note": "pack value 150 W is not confirmed: typical power is not published by vendor (source gives 48.6 W idle, V(2nd))."
+          "source": "https://www.hpe.com/psnow/generateDDS/HPE%20Aruba%20Networking%202930F%20Switch%20Series%20data%20sheet-PSN1008995294UAEN.pdf",
+          "note": "pack value 150 W is not confirmed: the HPE datasheet publishes no typical power (a third-party copy gives 48.6 W idle, V(2nd))."
         },
         "power_max_w": {
-          "status": "V(2nd)",
-          "source": "https://securewirelessworks.com/datasheets/switches/DS_2930FSwitchSeries.pdf",
-          "note": "corrected 2026-10-10 from 740 W to 459 W; source 459 W (V(2nd)): https://securewirelessworks.com/datasheets/switches/DS_2930FSwitchSeries.pdf; 740 W is the PoE budget of the JL557A/JL558A models."
+          "status": "V",
+          "source": "https://www.hpe.com/psnow/generateDDS/HPE%20Aruba%20Networking%202930F%20Switch%20Series%20data%20sheet-PSN1008995294UAEN.pdf",
+          "note": "459 W maximum for JL256A (HPE datasheet); 740 W is the PoE budget of the JL557A/JL558A models, not this one."
         },
         "psu": {
-          "status": "V(2nd)",
-          "source": "https://securewirelessworks.com/datasheets/switches/DS_2930FSwitchSeries.pdf",
-          "note": "Single internal AC supply, 100-127 / 200-240 VAC."
+          "status": "V",
+          "source": "https://www.hpe.com/psnow/generateDDS/HPE%20Aruba%20Networking%202930F%20Switch%20Series%20data%20sheet-PSN1008995294UAEN.pdf",
+          "note": "Single fixed internal AC supply, 100-127 / 200-240 VAC (HPE datasheet)."
         },
         "poe_budget_w": {
-          "status": "V(2nd)",
-          "source": "https://securewirelessworks.com/datasheets/switches/DS_2930FSwitchSeries.pdf",
-          "note": "370 W PoE+."
+          "status": "V",
+          "source": "https://www.hpe.com/psnow/generateDDS/HPE%20Aruba%20Networking%202930F%20Switch%20Series%20data%20sheet-PSN1008995294UAEN.pdf",
+          "note": "370 W PoE+ (HPE datasheet)."
         },
         "power_supply": {
-          "status": "V(2nd)",
-          "source": "https://securewirelessworks.com/datasheets/switches/DS_2930FSwitchSeries.pdf",
+          "status": "V",
+          "source": "https://www.hpe.com/psnow/generateDDS/HPE%20Aruba%20Networking%202930F%20Switch%20Series%20data%20sheet-PSN1008995294UAEN.pdf",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "lifecycle": {
+          "status": "UNVERIFIED",
+          "source": "https://www.hpe.com/psnow/doc/c05052929",
+          "note": "HPE documentation for the 2930F series is current, but that is not an end-of-sale notice and no JL256A-specific EoS date was read."
         }
       },
       "datasheet_note": "Alternatif budget access campus dengan PoE+."
