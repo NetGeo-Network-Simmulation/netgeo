@@ -1,4 +1,4 @@
-"""Persistent FRR containers for one active pure-emulation project lab."""
+"""Persistent NOS containers (FRR, BIRD, OVS, VyOS, SR Linux) for one active pure-emulation project lab."""
 from __future__ import annotations
 
 import asyncio
@@ -16,7 +16,7 @@ from app.exceptions.base import Conflict, NotFound, SimulationError
 from app.models import NodeMode, Topology
 from app.services import byoi, configgen
 from engine.emulation.ip_alloc import segment_plan
-from engine.emulation.kinds import KINDS, is_routing, srl_chassis
+from engine.emulation.kinds import KINDS, is_routing, routing_kinds_text, srl_chassis
 from engine.emulation.podman_adaptor import (
     CONTAINER_PREFIX,
     LINK_NETWORK_PREFIX,
@@ -484,7 +484,7 @@ class EmulLabManager:
     async def push_config(self, topo: Topology, node_id: str, content: str, fmt: str) -> dict:
         async with self._lock(topo.project.id):
             if not self._is_routing_target(topo, node_id):
-                raise SimulationError("configuration target must be an FRR node or a BIRD node in a pure-emul project")
+                raise SimulationError(f"configuration target must be a routing node ({routing_kinds_text()}) in a pure-emul project")
             adaptor = await self._get(topo)
             return await adaptor.push_config(node_id, content, fmt)
 
@@ -494,7 +494,7 @@ class EmulLabManager:
         if node is not None and str(node.nos) == "ovs":
             raise SimulationError(OVS_UNSUPPORTED)
         if not EmulLabManager._is_routing_target(topo, node_id):
-            raise SimulationError(f"{what} target must be an FRR node or a BIRD node in a pure-emul project")
+            raise SimulationError(f"{what} target must be a routing node ({routing_kinds_text()}) in a pure-emul project")
 
     @staticmethod
     def _is_routing_target(topo: Topology, node_id: str) -> bool:

@@ -260,6 +260,11 @@ def routing_kinds() -> tuple[str, ...]:
 ROUTING_KINDS = routing_kinds()  # built-ins only; use routing_kinds() when kinds can be added
 
 
+def routing_kinds_text() -> str:
+    """The routing kinds, for error messages: they follow KINDS instead of naming a stale subset."""
+    return ", ".join(routing_kinds())
+
+
 def is_routing(nos) -> bool:
     spec = KINDS.get(str(nos))
     return bool(spec and spec.push_strategy)

@@ -237,7 +237,7 @@ async def test_second_session_refused_then_allowed_after_close():
 async def test_non_frr_node_refused_and_lab_teardown_closes_sessions():
     manager = manager_with(FakePodman())
     topo = topology()
-    with pytest.raises(Exception, match="FRR node"):
+    with pytest.raises(Exception, match="routing node"):
         await manager.open_pty(topo, "s")
     session = await manager.open_pty(topo, "a")
     await manager._destroy("pty-proj")
