@@ -1347,48 +1347,75 @@ def ciena_6500():
     # Representative authored default card faces. The pack verifies a total of
     # 20 QSFP-class client/line ports, but not their exact slot distribution.
     sku['card_faces'] = {
-        '1': ('CLIENT 1', [('qsfp', 6)]), '2': ('CLIENT 2', [('qsfp', 5)]),
-        '3': ('LINE 1', [('qsfp', 5)]), '4': ('LINE 2', [('qsfp', 4)]),
+        '1': ('CLIENT 1', [('lc', 6)]), '2': ('CLIENT 2', [('lc', 5)]),
+        '3': ('LINE 1', [('mpo', 5)]), '4': ('LINE 2', [('mpo', 4)]),
         '13': ('CTRL', [('rj45', 2)]),
     }
+    for slot_id, (label, _ports) in sku['card_faces'].items():
+        _sid, x, z, _w, h = next(slot for slot in slots if slot[0] == slot_id)
+        sku['front'].append(('text', x, z + h / 2 - 8, label, 2.2, 'c', 'ink'))
     return sku
 
 
 def smartoptics_dcpm():
     client = _grid(8, -120, rows=1, pitch=17)
-    return _r5_rack('smartoptics-dcpm', 'smartoptics', 440, 44.45, 510, 'DCP-M8',
+    sku = _r5_rack('smartoptics-dcpm', 'smartoptics', 440, 44.45, 510, 'DCP-M8',
                     [('sfp', client, 1), ('sfp', [(35, 0)], 9)],
                     [('led-green', -202, 8.2, 'PWR', 15), ('led-off', -202, -8.2, 'ALM', -15)], 2, 1,
                     rear_parts=[('rj45', x, 0) for x in (95, 115, 135, 155)])
+    sku['populated_ports'] = {'sfp': 'lc'}
+    sku['factory_card_regions'] = [(-128, 0, 154, 31, 'CLIENT LC'), (35, 0, 24, 31, 'LINE LC')]
+    sku['front'] += [('text', x, z + h / 2 - 4, label, 1.4, 'c', 'ink_dim') for x, z, _w, h, label in sku['factory_card_regions']]
+    return sku
 
 
 def padtec_combiner():
     client = _grid(8, -120, rows=1, pitch=17)
-    return _r5_rack('padtec-combiner', 'padtec', 440, 44.45, 242.4, 'Combiner 10G ODU-XC',
+    sku = _r5_rack('padtec-combiner', 'padtec', 440, 44.45, 242.4, 'Combiner 10G ODU-XC',
                     [('sfp', client, 1), ('sfp', [(35, 0), (55, 0)], 1),
                      ('rj45', [(95, 0), (115, 0)], 1)],
                     [('led-green', -202, 8.2, 'POWER', 15)])
+    sku['populated_ports'] = {'sfp': 'lc'}
+    sku['factory_card_regions'] = [(-128, 0, 154, 31, 'ODU LC'), (45, 0, 44, 31, 'LINE LC')]
+    sku['front'] += [('text', x, z + h / 2 - 4, label, 1.4, 'c', 'ink_dim') for x, z, _w, h, label in sku['factory_card_regions']]
+    return sku
 
 
 def ekinops_c200hc():
-    bays = [('service', -143 + i * 50, 0, 44, 68, f'SLOT {i + 1}') for i in range(6)]
+    labels = ('MGMT', 'C100HC', 'C100HC', 'PM OTN', 'PM OTN', 'CTRL')
+    bays = [('service', -143 + i * 50, 0, 44, 68, labels[i]) for i in range(6)]
     sku = _r5_rack('ekinops-c200hc', 'ekinops', 442, 87, 269, 'EKINOPS360 C200HC',
                    [('rj45', [(178, 10)], 1)], bays=bays)
-    sku['bay_faces'] = [(0, 'MGMT', [('rj45', 1)])]
+    sku['bay_faces'] = [
+        (0, 'MGMT', [('rj45', 1)]),
+        (1, 'C100HC', [('lc', 2), ('led', 2)]),
+        (2, 'C100HC', [('lc', 2), ('led', 2)]),
+        (3, 'PM OTN', [('mpo', 1), ('lc', 1), ('led', 2)]),
+        (4, 'PM OTN', [('mpo', 1), ('lc', 1), ('led', 2)]),
+        (5, 'CTRL', [('rj45', 1), ('lc', 1), ('led', 2)]),
+    ]
     return sku
 
 
 def fujitsu_t310():
     client = _grid(20, -120, pitch=15.2)
-    return _r5_rack('fujitsu-t310', 'fujitsu', 483, 44.4, 450, '1FINITY T310',
+    sku = _r5_rack('fujitsu-t310', 'fujitsu', 483, 44.4, 450, '1FINITY T310',
                     [('sfp', client, 1), ('qsfp', [(65, 8.2), (65, -8.2)], 1),
                      ('sfp', [(100, 8.2), (100, -8.2)], 1), ('rj45', [(130, 0)], 1)])
+    sku['populated_ports'] = {'sfp': 'lc', 'qsfp': 'mpo'}
+    sku['factory_card_regions'] = [(-48, 0, 296, 36, 'CLIENT / LINE')]
+    sku['front'] += [('text', -48, 17, 'CLIENT / LINE', 1.5, 'c', 'ink_dim')]
+    return sku
 
 
 def adtran_fsp3000():
-    return _r5_rack('adtran-fsp3000', 'adtran', 430, 44.45, 540, 'FSP 3000 CloudConnect SH1R',
+    sku = _r5_rack('adtran-fsp3000', 'adtran', 430, 44.45, 540, 'FSP 3000 CloudConnect SH1R',
                     [('qsfp', _grid(6, -45, rows=1, pitch=20), 1),
                      ('rj45', [(86, 8.2), (86, -8.2)], 1)], psus=2, fans=1)
+    sku['populated_ports'] = {'qsfp': 'mpo'}
+    sku['factory_card_regions'] = [(-45, 0, 132, 31, 'OTN MPO')]
+    sku['front'] += [('text', -45, 15, 'OTN MPO', 1.5, 'c', 'ink_dim')]
+    return sku
 
 
 def adtran_sdx6320():
