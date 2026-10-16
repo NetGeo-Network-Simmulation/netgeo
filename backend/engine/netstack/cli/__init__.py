@@ -582,22 +582,6 @@ class CliSession:
                 "/ipv6 address print | /ipv6 route print | /ipv6 neighbor print |\n"
                 "/interface print | /system resource print | /ping <ip|ipv6> [count=N]\n"
             )
-        if low == "/ip address print":
-            rows = ["#  ADDRESS            INTERFACE"]
-            n = 0
-            for i in dev.interfaces.values():
-                for ip in i.ips:
-                    rows.append(f"{n}  {ip!s:<18} {i.name}")
-                    n += 1
-            return "\n".join(rows) + "\n"
-        if low == "/ip route print":
-            if not isinstance(dev, Router):
-                return "no routes\n"
-            rows = ["#  DST-ADDRESS        GATEWAY         DISTANCE"]
-            for n, r in enumerate(dev.route_table_rows()):
-                gw = r["next_hop"] or r["iface"] or "-"
-                rows.append(f"{n}  {r['prefix']:<18} {gw:<15} {r['ad']}")
-            return "\n".join(rows) + "\n"
         if low == "/ipv6 address print":
             rows = ["#  ADDRESS                                  INTERFACE"]
             n = 0
@@ -663,27 +647,11 @@ class CliSession:
                     dr = i.counters.drops_queue_by_class[ci]
                     rows.append(f"{n}  {i.name:<16} {state}  {cname}    {tx:<10} {dr}")
             return "\n".join(rows) + "\n"
-        if low == "/interface print":
-            rows = ["#  NAME       MTU   MAC-ADDRESS        RUNNING"]
-            for n, i in enumerate(dev.interfaces.values()):
-                mtu = i.attachment.mtu if i.attachment else 1500
-                rows.append(
-                    f"{n}  {i.name:<10} {mtu:<5} {i.mac}  {'yes' if i.is_up else 'no'}"
-                )
-            return "\n".join(rows) + "\n"
         if low == "/system resource print":
             return (
                 f"uptime: {self.net.now:.1f}s (simulated)\n"
                 f"board-name: NetGeo {dev.kind}\nversion: ForgeOS sim\n"
             )
-        if low.startswith(("/ping ", "ping ")):
-            parts = line.split()
-            target = parts[1]
-            count = 4
-            for p in parts[2:]:
-                if p.startswith("count="):
-                    count = int(p.split("=", 1)[1])
-            return self._do_ping(target, count=count)
         return f"bad command name {line}\n"
 
     # =========================== shared apps ==================================

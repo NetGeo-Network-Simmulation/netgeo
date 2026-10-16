@@ -162,7 +162,7 @@ def test_mikrotik_dialect():
     route_out = s.execute("/ip route print")
     assert "192.168.1.0/24" in route_out
     ping_out = s.execute("/ping 192.168.1.1 count=2")
-    assert "(2/2)" in ping_out
+    assert "sent=2 received=2 packet-loss=0%" in ping_out
 
 
 def test_unknown_commands_are_polite():

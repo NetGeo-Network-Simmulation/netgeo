@@ -179,7 +179,7 @@ def test_cli_ipv6_config_and_mikrotik():
     out = mt.execute("/ipv6 address print")
     assert "2001:db8:7::2/64" in out and "fe80::" in out
     ping_out = mt.execute("/ping 2001:db8:7::1 count=2")
-    assert "Success rate 100%" in ping_out
+    assert "sent=2 received=2 packet-loss=0%" in ping_out
 
 
 # ---------------------------------------------------------------------------

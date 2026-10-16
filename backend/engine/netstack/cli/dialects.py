@@ -16,7 +16,8 @@ Sources (prompts/modes read on 2026-10-16, facts only):
 - SR OS MD-CLI: documentation.nokia.com MD-CLI command reference: ``edit-config
   private`` opens a private candidate, ``compare``, ``discard``, ``commit``;
   ``(pr)`` marks private mode in the context line.
-- RouterOS: help.mikrotik.com CLI pages: ``[admin@name] /menu/path>``, ``/export``.
+- RouterOS: help.mikrotik.com CLI pages: ``[admin@name] /menu/path>``, ``/export``;
+  menu/item depth in :mod:`engine.netstack.cli.routeros` (Slice 3.3).
 
 Every error string below is the best documented/remembered vendor shape; the ones
 not confirmed against a primary page carry ``UNVERIFIED``. Show output formats
@@ -25,9 +26,9 @@ are "shape replicas" over the sim tables, never a claim of device-exact output.
 from __future__ import annotations
 
 import difflib
-import re
 from typing import TYPE_CHECKING, ClassVar
 
+from engine.netstack.cli import routeros
 from engine.netstack.cli.runcfg import RunningConfig
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -194,52 +195,16 @@ class EosDialect(CiscoDialect):
 
 # =============================== MikroTik =======================================
 class MikrotikDialect(Dialect):
+    """Menu paths, item commands and sim views live in :mod:`engine.netstack.cli.routeros`."""
+
     name = "mikrotik"
 
     def prompt(self, s: CliSession) -> str:
         menu = s.menu.replace(" ", "/") if s.menu else ""
-        return f"[admin@{s.device.name}] {menu}> " if menu else f"[admin@{s.device.name}] > "
+        return f"[admin@{routeros.identity(s)}] {menu}> " if menu else f"[admin@{routeros.identity(s)}] > "
 
     def run(self, s: CliSession, line: str) -> str:
-        rc = s.runcfg
-        low = " ".join(line.lower().split())
-        if rc is None:
-            return s._mikrotik(line)
-        if rc.is_comment(low):
-            return ""
-        if low in ("/export", "export") or low.startswith(("/export ", "export ")):
-            return rc.text()
-        # menu navigation: "/ip address" enters, ".." goes up, "/" goes home
-        if low == "/":
-            s.menu = ""
-            return ""
-        if low == "..":
-            s.menu = s.menu.rsplit(" ", 1)[0] if " " in s.menu else ""
-            return ""
-        full = " ".join(line.split())
-        if not full.startswith("/") and s.menu:
-            full = f"{s.menu} {full}"
-        if rc.match(full) is not None:
-            rc.feed(s.stack, full)
-            return ""
-        if full in self._menus(rc):
-            s.menu = full
-            return ""
-        out = s._mikrotik(full)
-        if out.startswith("bad command name"):
-            return f"bad command name {line.split()[0]} (line 1 column 1)\n"
-        return out
-
-    @staticmethod
-    def _menus(rc: RunningConfig) -> set[str]:
-        """Every menu path the stored statements live in (``/ip address``, ``/ip``)."""
-        out = set()
-        for _, _, stmt in rc._parse():
-            m = re.match(r"(/[\w\- ]+?)\s+(?:add|set)\b", stmt)
-            if m:
-                parts = m.group(1).split()
-                out.update(" ".join(parts[:n]) for n in range(1, len(parts) + 1))
-        return out
+        return routeros.run(s, line)
 
 
 # =============================== Junos ==========================================
