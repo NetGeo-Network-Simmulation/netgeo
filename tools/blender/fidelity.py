@@ -287,6 +287,11 @@ def sfp_cage(p, x, z, w=13.4, h=8.5, quad=False, populated=None, pull='pull-blue
         p.m.box('transceiver', (x, p.out(1.4 + .4), z), (sx, 2.2, sz), skip=p.back)
         for sgn in ((-1, 1) if populated == 'lc' else ()):
             p.m.frustum('bore', 'bore', x + sgn * min(3.1, w * .24), p.out(1.8), z + .3, 1.15, 1.0, .1, p.side, n=8)
+        if populated == 'mpo':
+            # Closed MPO dust cap: the recessed centre and bright latch keep it
+            # legible at rack-view distance without copying vendor geometry.
+            p.m.box('rubber', (x, p.out(2.55), z + .2), (min(7.2, sx * .62), .45, min(3.7, sz * .52)), skip=p.back)
+            p.m.box('pull-blue', (x, p.out(2.82), z - 2.0), (min(8.0, sx * .70), .35, 1.1), skip=p.back)
         p.m.box(pull, (x, p.out(2.4), z - sz / 2 - 2.6), (sx * .75, .5, 5.0), skip=p.back)
 
 
