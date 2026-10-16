@@ -24,6 +24,8 @@ export interface PulseEdgeData extends Record<string, unknown> {
   /** Stashed iface IDs for onReconnect rollback (not rendered). */
   a_iface?: string;
   b_iface?: string;
+  statusFill?: string;
+  mediaLabel?: string;
 }
 
 export function PulseEdge(props: EdgeProps) {
@@ -54,10 +56,16 @@ export function PulseEdge(props: EdgeProps) {
       {/* Figma-style endpoint circles — visible when edge is selected. */}
       {showHandles && (
         <g pointerEvents="none">
-          <circle cx={sx} cy={sy} r={5} fill="var(--ng-primary, #d97757)" stroke="var(--ng-panel, #1f1e1d)" strokeWidth={2} opacity={0.95} />
-          <circle cx={tx} cy={ty} r={5} fill="var(--ng-primary, #d97757)" stroke="var(--ng-panel, #1f1e1d)" strokeWidth={2} opacity={0.95} />
+          <circle cx={sx} cy={sy} r={5} fill="var(--ng-primary)" stroke="var(--ng-panel)" strokeWidth={2} opacity={0.95} />
+          <circle cx={tx} cy={ty} r={5} fill="var(--ng-primary)" stroke="var(--ng-panel)" strokeWidth={2} opacity={0.95} />
         </g>
       )}
+
+      <g pointerEvents="none">
+        <circle cx={sx} cy={sy} r={3} fill={data.statusFill ?? 'var(--ng-fg-muted)'} stroke="var(--ng-panel)" strokeWidth={1} />
+        <circle cx={tx} cy={ty} r={3} fill={data.statusFill ?? 'var(--ng-fg-muted)'} stroke="var(--ng-panel)" strokeWidth={1} />
+        <title>{data.mediaLabel ?? 'Unplanned link'}</title>
+      </g>
 
       {data.label && (
         <EdgeLabelRenderer>
@@ -71,8 +79,8 @@ export function PulseEdge(props: EdgeProps) {
       )}
       {pulse && (
         // Keyed by pulse so a new pulse restarts the SMIL animation.
-        <g key={pulse.key} pointerEvents="none">
-          <circle r={5} fill="#f59e0b" stroke="rgba(0,0,0,0.45)" strokeWidth={1.5}>
+        <g key={pulse.key} pointerEvents="none" className="motion-reduce:hidden">
+          <circle r={5} fill="var(--ng-warning)" stroke="var(--ng-panel)" strokeWidth={1.5}>
             <animateMotion
               dur="0.9s"
               repeatCount="1"

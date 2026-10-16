@@ -20,15 +20,15 @@ export function ConnectionLine({
       <path
         d={path}
         fill="none"
-        stroke="var(--ng-primary, #d97757)"
+        stroke="var(--ng-primary)"
         strokeWidth={2}
         strokeDasharray="6 4"
         strokeLinecap="round"
         opacity={0.85}
       />
       {/* glow dot at the free end */}
-      <circle cx={toX} cy={toY} r={4} fill="var(--ng-primary, #d97757)" opacity={0.9} />
-      <circle cx={toX} cy={toY} r={7} fill="var(--ng-primary, #d97757)" opacity={0.25} />
+      <circle cx={toX} cy={toY} r={4} fill="var(--ng-primary)" opacity={0.9} />
+      <circle cx={toX} cy={toY} r={7} fill="var(--ng-primary)" opacity={0.25} />
     </g>
   );
 }

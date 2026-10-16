@@ -13,53 +13,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Radio, Smartphone, RadioTower, Network, Router as RouterIcon, Server,
-  Cloud, Shield, Boxes, Container, UploadCloud, Plus, Trash2, X, Loader2,
+  Boxes, Container, UploadCloud, Plus, X, Loader2,
   AlertTriangle, CheckCircle2, type LucideIcon,
 } from 'lucide-react';
 import {
   deviceTypesApi,
-  type DeviceType,
   type ApiError,
 } from '@/api/client';
 import { useUiStore } from '@/store/uiStore';
 import { Select } from '@/components/ui/Select';
-import { ConfirmDialog } from '@/components/shell/ConfirmDialog';
+import { DeviceLibraryBrowser } from '@/components/library/DeviceLibraryBrowser';
 import { cn } from '@/lib/cn';
 import { zc } from '@/theme/z';
-
-/* -------------------------------------------------------------------------- */
-/* Icon + category mapping                                                     */
-/* -------------------------------------------------------------------------- */
-const ICON_MAP: Record<string, LucideIcon> = {
-  ap: Radio,
-  cpe: Smartphone,
-  tower: RadioTower,
-  switch: Network,
-  router: RouterIcon,
-  olt: Network,
-  onu: Smartphone,
-  fw: Shield,
-  server: Server,
-  cloud: Cloud,
-  docker: Container,
-};
-
-function iconFor(dt: DeviceType): LucideIcon {
-  return (dt.icon && ICON_MAP[dt.icon]) || Boxes;
-}
-
-const CATEGORY_COLOR: Record<string, string> = {
-  wireless: '#5856D6',
-  wired: '#007AFF',
-  fiber: '#FF9F0A',
-  security: '#FF453A',
-  infrastructure: '#34C759',
-  docker: '#2496ED',
-  custom: '#8E8E93',
-};
-
-const catColor = (c: string) => CATEGORY_COLOR[c] ?? CATEGORY_COLOR.custom!;
 
 type Tab = 'library' | 'upload' | 'docker' | 'manual';
 
@@ -70,6 +35,12 @@ export function DeviceLibraryModal() {
   const close = () => useUiStore.getState().closeModal();
   const [tab, setTab] = useState<Tab>('library');
   const qc = useQueryClient();
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => event.key === 'Escape' && close();
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const { data: types, isLoading, isError, error } = useQuery({
     queryKey: ['device-types'],
@@ -88,13 +59,13 @@ export function DeviceLibraryModal() {
 
   return (
     <div
-      className={cn('fixed inset-0 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-fade-in', zc.modal)}
+      className={cn('fixed inset-0 flex items-center justify-center bg-recess/60 p-4 backdrop-blur-sm animate-fade-in', zc.modal)}
       onClick={(e) => e.target === e.currentTarget && close()}
       role="dialog"
       aria-modal="true"
       aria-label="Device library"
     >
-      <div className="glass-strong relative flex max-h-[80vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-fg/15 shadow-glass-lg animate-scale-in">
+      <div className="glass-strong relative flex h-[min(82vh,780px)] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-fg/15 shadow-glass-lg animate-scale-in">
         {/* Header */}
         <div className="flex items-center gap-3 border-b border-fg/10 px-6 py-4">
           <div className="grid h-9 w-9 place-items-center rounded-lg bg-accent/20 text-accent">
@@ -135,9 +106,9 @@ export function DeviceLibraryModal() {
         </div>
 
         {/* Body */}
-        <div className="ng-scroll min-h-[280px] flex-1 overflow-auto p-6">
+        <div className={cn('ng-scroll min-h-[280px] flex-1', tab === 'library' ? 'overflow-hidden p-4' : 'overflow-auto p-6')}>
           {tab === 'library' && (
-            <DeviceTypeList
+            <DeviceLibraryBrowser
               types={types}
               isLoading={isLoading}
               isError={isError}
@@ -151,129 +122,6 @@ export function DeviceLibraryModal() {
         </div>
       </div>
     </div>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/* Library list                                                                */
-/* -------------------------------------------------------------------------- */
-function DeviceTypeList({
-  types, isLoading, isError, error, onChanged,
-}: {
-  types: DeviceType[] | undefined;
-  isLoading: boolean;
-  isError: boolean;
-  error: ApiError | null;
-  onChanged: () => void;
-}) {
-  const [confirmRemove, setConfirmRemove] = useState<DeviceType | null>(null);
-  const [removeError, setRemoveError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (isError) console.error('Failed to load device types', error);
-  }, [isError, error]);
-
-  const remove = useMutation({
-    mutationFn: (id: string) => deviceTypesApi.remove(id),
-    onSuccess: () => {
-      setRemoveError(null);
-      onChanged();
-    },
-    onError: (e, id) => {
-      console.error('Failed to delete device type', id, e);
-      setRemoveError('Could not delete this device type. It was not removed — try again.');
-    },
-  });
-
-  if (isLoading) {
-    return (
-      <div className="grid place-items-center py-16 text-fg/40">
-        <Loader2 className="h-6 w-6 animate-spin" />
-        <p className="mt-2 text-xs">Loading device types…</p>
-      </div>
-    );
-  }
-
-  if (isError) {
-    return (
-      <div className="grid place-items-center py-16 text-center text-danger/80">
-        <AlertTriangle className="h-6 w-6" />
-        <p className="mt-2 text-sm">Couldn’t load device types.</p>
-        <p className="mt-1 text-xs text-fg/40">Check your connection and try again.</p>
-      </div>
-    );
-  }
-
-  if (!types || types.length === 0) {
-    return (
-      <div className="grid place-items-center py-16 text-fg/40">
-        <Boxes className="h-6 w-6" />
-        <p className="mt-2 text-sm">No device types yet.</p>
-      </div>
-    );
-  }
-
-  return (
-    <>
-      {removeError && (
-        <p className="mb-3 rounded-md bg-danger/10 px-3 py-2 text-xs text-danger">{removeError}</p>
-      )}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {types.map((dt) => {
-          const Icon = iconFor(dt);
-          const color = catColor(dt.category);
-          return (
-            <div
-              key={dt.id}
-              className="group relative flex flex-col gap-2 rounded-xl border border-fg/10 bg-fg/5 p-3 transition-colors hover:border-fg/20"
-            >
-              <div
-                className="grid h-9 w-9 place-items-center rounded-lg"
-                style={{ background: `${color}22`, color }}
-              >
-                <Icon className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-fg/90" title={dt.name}>
-                  {dt.name}
-                </p>
-                <p className="truncate text-[10px] uppercase tracking-wide text-fg/35">
-                  {dt.category}
-                </p>
-              </div>
-              {dt.builtin ? (
-                <span className="absolute right-2 top-2 rounded bg-fg/10 px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-wide text-fg/40">
-                  Built-in
-                </span>
-              ) : (
-                <button
-                  onClick={() => setConfirmRemove(dt)}
-                  disabled={remove.isPending}
-                  aria-label={`Delete ${dt.name}`}
-                  className="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-md text-fg/30 opacity-0 transition-opacity hover:bg-danger/15 hover:text-danger group-hover:opacity-100"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {confirmRemove && (
-        <ConfirmDialog
-          title={`Delete "${confirmRemove.name}"?`}
-          message="This device type will be removed from the library. This can't be undone."
-          confirmLabel="Delete"
-          danger
-          onConfirm={() => {
-            remove.mutate(confirmRemove.id);
-            setConfirmRemove(null);
-          }}
-          onCancel={() => setConfirmRemove(null)}
-        />
-      )}
-    </>
   );
 }
 

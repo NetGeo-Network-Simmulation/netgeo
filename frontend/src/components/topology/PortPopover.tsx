@@ -1,0 +1,61 @@
+import { Cable, Check, CircleOff, X } from 'lucide-react';
+import type { Interface, NodeModel } from '@/api/types';
+import { candidatePorts, portCompatibility, type CableChoice } from '@/lib/cablePorts';
+import { cn } from '@/lib/cn';
+
+export function PortPopover({
+  node,
+  source,
+  choice,
+  currentLinkId,
+  onPick,
+  onClose,
+}: {
+  node: NodeModel;
+  source?: Interface;
+  choice: CableChoice;
+  currentLinkId?: string;
+  onPick: (port: Interface) => void;
+  onClose: () => void;
+}) {
+  const ports = candidatePorts(node.interfaces, node.id);
+  return (
+    <section aria-label={`Choose a port on ${node.name}`} className="glass-strong w-[340px] overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg">
+      <header className="flex items-center gap-2 border-b border-fg/10 px-3 py-2.5">
+        <Cable className="h-4 w-4 text-accent" />
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-xs font-semibold text-fg">{node.name}</h2>
+          <p className="text-[10px] text-fg/45">Choose {source ? 'the destination' : 'a source'} port</p>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Cancel cable" className="grid h-9 w-9 place-items-center rounded-lg text-fg/50 hover:bg-fg/10 hover:text-fg"><X className="h-4 w-4" /></button>
+      </header>
+      <div className="ng-scroll max-h-72 space-y-1 overflow-y-auto p-2">
+        {ports.map((port) => {
+          const compatibility = source ? portCompatibility(source, port, choice) : null;
+          const used = port.peer_link_id != null && port.peer_link_id !== currentLinkId;
+          const disabled = used || compatibility?.ok === false;
+          const reason = used ? `Used by link ${port.peer_link_id}` : compatibility?.reason ?? `${port.type} · ${port.speed} Mbps`;
+          return (
+            <button
+              key={port.id}
+              type="button"
+              disabled={disabled}
+              onClick={() => onPick(port)}
+              className={cn(
+                'flex min-h-12 w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+                disabled ? 'cursor-not-allowed border-fg/8 bg-fg/[0.025] opacity-45' : 'border-fg/10 bg-recess/25 hover:border-accent/45 hover:bg-accent/8',
+              )}
+            >
+              {disabled ? <CircleOff className="h-4 w-4 shrink-0 text-fg/35" /> : <Check className="h-4 w-4 shrink-0 text-success" />}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-xs font-medium text-fg/85">{port.name}</span>
+                <span className="block truncate text-[10px] text-fg/45">{reason}</span>
+              </span>
+              <span className="rounded bg-fg/8 px-1.5 py-0.5 font-mono text-[9px] uppercase text-fg/55">{port.type}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

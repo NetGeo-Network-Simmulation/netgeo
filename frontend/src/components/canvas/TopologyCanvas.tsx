@@ -12,6 +12,7 @@
  * on drag-stop only (not on every frame).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ReactFlow,
   Background,
@@ -29,38 +30,36 @@ import {
   type ReactFlowInstance,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Search, Plus, X, Waypoints, AlertTriangle } from 'lucide-react';
+import { Search, Plus, X, Waypoints, AlertTriangle, Cable as CableIcon } from 'lucide-react';
 import { DeviceNode, type DeviceNodeData } from './DeviceNode';
 import { PulseEdge } from './PulseEdge';
 import { ConnectionLine } from './ConnectionLine';
 import { OverlayChips } from './OverlayChips';
 import { hierarchyLayout } from './hierarchyLayout';
+import { PortPopover } from '@/components/topology/PortPopover';
+import { networkIconKind, vendorBadge } from '@/components/icons/NetworkDeviceIcon';
 import { ConfirmDialog } from '@/components/shell/ConfirmDialog';
 import { useTopologyStore } from '@/store/topologyStore';
 import { useUiStore } from '@/store/uiStore';
 import { useLabStore } from '@/store/labStore';
 import { useTopoUiStore, type OverlayKey } from '@/store/topoUiStore';
-import { nodesApi, linksApi, physicalApi } from '@/api/client';
+import { nodesApi, linksApi, physicalApi, projectsApi } from '@/api/client';
 import { placeDevice } from '@/lib/placeDevice';
 import { mediaForIfaceTypes } from '@/lib/cableMedia';
-import { linkStatusColors, nodeColors } from '@/theme/tokens';
-import type { IfaceType, LinkModel, LinkType, NodeModel } from '@/api/types';
+import { candidatePorts, portCompatibility, type CableChoice } from '@/lib/cablePorts';
+import { topologyEdgeVisual } from '@/lib/topologyEdgeStyle';
+import type { CableMedia, IfaceType, Interface, LinkModel, NodeModel, Topology } from '@/api/types';
 import { cn } from '@/lib/cn';
 
 const nodeTypes = { device: DeviceNode };
 const edgeTypes = { pulse: PulseEdge };
 
-/** Type-aware edge styling: fiber solid+bold, copper solid, wireless/virtual dashed. */
-const EDGE_WIDTH: Record<LinkType, number> = { fiber: 2.6, copper: 2, wireless: 2, virtual: 1.6 };
-const EDGE_DASH: Record<LinkType, string | undefined> = {
-  fiber: undefined,
-  copper: undefined,
-  wireless: '4 5',
-  virtual: '1 6',
-};
+type CableStart = { nodeId: string; port: Interface };
+type PortTarget = { nodeId: string; phase: 'source' | 'target'; replace?: LinkModel };
 
 export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = {}) {
   const rfRef = useRef<ReactFlowInstance<Node<DeviceNodeData>, Edge> | null>(null);
+  const queryClient = useQueryClient();
   const nodesMap = useTopologyStore((s) => s.nodes);
   const linksMap = useTopologyStore((s) => s.links);
   const selectedNodeId = useTopologyStore((s) => s.selectedNodeId);
@@ -72,11 +71,24 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   const select = useTopologyStore((s) => s.select);
   const projectId = useUiStore((s) => s.projectId);
   const openPicker = useTopoUiStore((s) => s.openPicker);
+  const tool = useTopoUiStore((s) => s.tool);
   const setFit = useTopoUiStore((s) => s.setFit);
   const setCenterOn = useTopoUiStore((s) => s.setCenterOn);
   const setDeleteSelected = useTopoUiStore((s) => s.setDeleteSelected);
   const overlays = useTopoUiStore((s) => s.overlays);
   const inspectorPinned = useTopoUiStore((s) => s.inspectorPinned);
+  const topologyQ = useQuery({
+    queryKey: ['topology', projectId],
+    queryFn: () => projectsApi.topology(projectId!),
+    enabled: Boolean(projectId),
+  });
+  const cableByLink = useMemo(
+    () => new Map((topologyQ.data?.cables ?? []).map((cable) => [cable.link_id, cable])),
+    [topologyQ.data?.cables],
+  );
+  const [cableChoice, setCableChoice] = useState<CableChoice>('auto');
+  const [cableStart, setCableStart] = useState<CableStart | null>(null);
+  const [portTarget, setPortTarget] = useState<PortTarget | null>(null);
   const protoActive = overlays.ospf || overlays.bgp || overlays.vlan;
   // BUG-05: the ContextInspector (360px right panel) is on-screen whenever
   // something is selected or the inspector is pinned — mirror that condition so
@@ -156,6 +168,8 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             highlight: member,
             dim: protoActive && !member,
             icon: typeof n.intent?.icon === 'string' ? (n.intent.icon as string) : undefined,
+            iconKind: networkIconKind(n),
+            vendorBadge: vendorBadge(n),
           },
         };
       }),
@@ -173,27 +187,30 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   const rfEdges: Edge[] = useMemo(
     () =>
       Array.from(linksMap.values()).map((l) => {
-        const color = linkStatusColors[l.status ?? 'unknown'];
+        const cable = cableByLink.get(l.id);
+        const visual = topologyEdgeVisual({
+          media: cable?.media,
+          linkType: l.type,
+          wiring: (l as LinkModel & { wiring?: string | null }).wiring,
+          status: l.status ?? 'unknown',
+        });
         const source = ifaceNodeId(nodesMap, l.a_iface);
         const target = ifaceNodeId(nodesMap, l.b_iface);
         const pulse = pulseByLink.get(l.id);
         // On a protocol overlay, keep only edges whose both ends are members.
         const onOverlay =
           !protoActive || (memberById(nodesMap, source, overlays) && memberById(nodesMap, target, overlays));
-        // A down/errored/admin-down link reads as a dashed line (on top of its red
-        // status color); an up link keeps its type-based dash (wireless/virtual).
-        const down = l.status && l.status !== 'up' && l.status !== 'unknown';
         return {
           id: l.id,
           source,
           target,
           type: 'pulse',
-          animated: l.type === 'wireless',
+          animated: false,
           style: {
-            stroke: color,
-            strokeWidth: EDGE_WIDTH[l.type] ?? 2,
-            strokeDasharray: down ? '6 5' : EDGE_DASH[l.type],
-            opacity: onOverlay ? 1 : 0.12,
+            stroke: visual.stroke,
+            strokeWidth: visual.strokeWidth,
+            strokeDasharray: visual.strokeDasharray,
+            opacity: onOverlay ? visual.opacity : 0.12,
           },
           data: {
             type: l.type,
@@ -202,14 +219,16 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             pulseReverse: pulse ? pulse.fromNode === target : false,
             // Bandwidth pill shows whenever the link carries a rate (n8n-look),
             // no overlay required; no data → no label (never fabricated).
-            label: l.bandwidth ? `${l.bandwidth}M` : undefined,
+            label: `${visual.label}${l.bandwidth ? ` · ${l.bandwidth >= 1000 ? `${l.bandwidth / 1000}G` : `${l.bandwidth}M`}` : ''}`,
+            mediaLabel: visual.label,
+            statusFill: visual.statusFill,
             // Stashed for onReconnect rollback (not rendered).
             a_iface: l.a_iface,
             b_iface: l.b_iface,
           },
         } as Edge;
       }),
-    [linksMap, nodesMap, pulseByLink, overlays, protoActive],
+    [linksMap, nodesMap, cableByLink, pulseByLink, overlays, protoActive],
   );
 
   /* --- Node drag: local move now, persist on drag-stop --------------------- */
@@ -258,8 +277,16 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   }, [nodesMap, linksMap, moveNode]);
 
   const onSelectionNode: NodeMouseHandler<Node<DeviceNodeData>> = useCallback(
-    (_e, node) => select({ nodeId: node.id }),
-    [select],
+    (_e, node) => {
+      if (tool !== 'link') {
+        select({ nodeId: node.id });
+        return;
+      }
+      if (!cableStart) setPortTarget({ nodeId: node.id, phase: 'source' });
+      else if (cableStart.nodeId === node.id) setMutationError('Choose a different device for the other cable end.');
+      else setPortTarget({ nodeId: node.id, phase: 'target' });
+    },
+    [tool, cableStart, select],
   );
 
   /* --- Delete: confirm (nodes cascade their links), call the API, only then
@@ -328,160 +355,117 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     };
   }, [selectedNodeId, selectedLinkId, deleteNode, deleteLink, setDeleteSelected]);
 
-  /* --- Topology → physical bridge (Q4 QA 2026-09-07) -----------------------
-   * The reverse direction (patch a rack in Rack3DElevationPanel → link
-   * appears in topology) already ships. This closes the loop: a link made
-   * here also gets a matching physical Cable, IF both endpoints are already
-   * rack-mounted — a device with no rack placement has no port coordinate to
-   * anchor a cable to, so we skip it silently-successfully rather than
-   * create a dangling/broken Cable row. The Link itself never depends on
-   * this succeeding. */
   const attachPhysicalCable = useCallback(
-    (link: LinkModel, aNode?: NodeModel, bNode?: NodeModel) => {
-      if (!aNode || !bNode || aNode.rack_id == null || bNode.rack_id == null) return;
-      const media = mediaForIfaceTypes(
+    (link: LinkModel, plannedMedia?: CableMedia | null) => {
+      const media = plannedMedia ?? mediaForIfaceTypes(
         ifaceType(nodesMap, link.a_iface),
         ifaceType(nodesMap, link.b_iface),
       );
-      if (!media) return; // e.g. a wireless port — no sensible cable media
+      if (!media) return;
       setMutationError(null);
       void physicalApi
         .createCable({ project_id: link.project_id, link_id: link.id, media, length_m: 1 })
+        .then((cable) => {
+          queryClient.setQueryData<Topology>(['topology', link.project_id], (current) => current
+            ? { ...current, cables: [...(current.cables ?? []).filter((item) => item.link_id !== link.id), cable] }
+            : current);
+        })
         .catch(() => {
-          // Visible, not silent (D4 lesson: a no-op that looks like it worked
-          // is a bug). The topology link already succeeded and stays either way.
-          setMutationError(
-            'Link topologi dibuat, tapi kabel fisik gagal dibuat otomatis. Tambahkan kabelnya manual di tampilan rak.',
-          );
+          setMutationError('The logical link was created, but its cable plan was not. The edge remains marked “not yet planned”.');
         });
     },
-    [nodesMap],
+    [nodesMap, queryClient],
+  );
+
+  const createCableLink = useCallback(
+    async (aNodeId: string, bNodeId: string, aPort: Interface, bPort: Interface, replace?: LinkModel) => {
+      if (!projectId || aNodeId === bNodeId) return;
+      const compatibility = portCompatibility(aPort, bPort, cableChoice);
+      if (!compatibility.ok) {
+        setMutationError(compatibility.reason);
+        return;
+      }
+      const duplicate = Array.from(linksMap.values()).some((link) => {
+        if (link.id === replace?.id) return false;
+        const source = ifaceNodeId(nodesMap, link.a_iface);
+        const target = ifaceNodeId(nodesMap, link.b_iface);
+        return (source === aNodeId && target === bNodeId) || (source === bNodeId && target === aNodeId);
+      });
+      if (duplicate) {
+        setMutationError('These devices already have a link. Re-port the existing cable instead.');
+        return;
+      }
+
+      const tempId = `tmp-${aNodeId}-${bNodeId}-${Date.now()}`;
+      if (replace) removeLink(replace.id);
+      upsertLink({
+        id: tempId,
+        project_id: projectId,
+        a_iface: aPort.id,
+        b_iface: bPort.id,
+        type: compatibility.linkType,
+        bandwidth: Math.min(aPort.speed, bPort.speed),
+        delay: replace?.delay ?? 1,
+        loss: replace?.loss ?? 0,
+        mtu: Math.min(aPort.mtu, bPort.mtu),
+        status: 'up',
+      });
+      try {
+        if (replace) await linksApi.remove(replace.id);
+        const real = await linksApi.create({ project_id: projectId, a_iface: aPort.id, b_iface: bPort.id, type: compatibility.linkType });
+        removeLink(tempId);
+        upsertLink(real);
+        attachPhysicalCable(real, compatibility.media);
+        setMutationError(null);
+      } catch {
+        removeLink(tempId);
+        if (replace) {
+          try {
+            const restored = await linksApi.create({ project_id: projectId, a_iface: replace.a_iface, b_iface: replace.b_iface, type: replace.type });
+            upsertLink(restored);
+            attachPhysicalCable(restored, cableByLink.get(replace.id)?.media);
+          } catch {
+            setMutationError('Re-porting failed and the original link could not be restored. Refresh the topology.');
+            return;
+          }
+        }
+        setMutationError(replace ? 'Re-porting failed; the original link was restored.' : 'Cable creation failed. No link was added.');
+      }
+    },
+    [projectId, cableChoice, linksMap, nodesMap, cableByLink, removeLink, upsertLink, attachPhysicalCable],
   );
 
   /* --- Link creation ------------------------------------------------------- */
-  // A completed handle→handle drag is the ONLY thing that creates a link. We
-  // reject self-links and duplicates (an identical A↔B pair already present),
-  // so stray clicks after a link is drawn can't spawn phantom edges.
   const onConnect = useCallback(
     (conn: Connection) => {
       if (!conn.source || !conn.target || !projectId) return;
-      if (conn.source === conn.target) return; // no self-loops
-      // Duplicate guard: same unordered node pair already linked → no-op.
-      const exists = Array.from(linksMap.values()).some((l) => {
-        const s = ifaceNodeId(nodesMap, l.a_iface);
-        const t = ifaceNodeId(nodesMap, l.b_iface);
-        return (
-          (s === conn.source && t === conn.target) || (s === conn.target && t === conn.source)
-        );
-      });
-      if (exists) return;
-      const aIface = firstFreeIface(nodesMap.get(conn.source));
-      const bIface = firstFreeIface(nodesMap.get(conn.target));
-      if (!aIface || !bIface) return;
-
-      // Optimistic local edge; backend assigns the real link id.
-      // OBS-01 fix: removeLink(tempId) before inserting the real link so the
-      // store never holds both at once (was the source of the transient double-count).
-      const tempId = `tmp-${conn.source}-${conn.target}-${Date.now()}`;
-      upsertLink({
-        id: tempId,
-        project_id: projectId,
-        a_iface: aIface,
-        b_iface: bIface,
-        type: 'copper',
-        bandwidth: 1000,
-        delay: 1,
-        loss: 0,
-        mtu: 1500,
-        status: 'up',
-      });
-      void linksApi
-        .create({ project_id: projectId, a_iface: aIface, b_iface: bIface, type: 'copper' })
-        .then((real) => {
-          removeLink(tempId);
-          upsertLink(real);
-          attachPhysicalCable(real, nodesMap.get(conn.source!), nodesMap.get(conn.target!));
-        })
-        .catch(() => removeLink(tempId));
+      const aPort = candidatePorts(nodesMap.get(conn.source)?.interfaces ?? [], conn.source).find((port) => port.peer_link_id == null);
+      const bPort = candidatePorts(nodesMap.get(conn.target)?.interfaces ?? [], conn.target).find((port) => port.peer_link_id == null);
+      if (!aPort || !bPort) {
+        setMutationError('No free ports are available for this cable.');
+        return;
+      }
+      void createCableLink(conn.source, conn.target, aPort, bPort);
     },
-    [nodesMap, linksMap, upsertLink, removeLink, projectId, attachPhysicalCable],
+    [nodesMap, projectId, createCableLink],
   );
 
   /* --- Edge reconnect: drag endpoint of an existing edge to a new node ------ */
-  // React Flow v12 API: onReconnect fires when the user drops a dragged edge
-  // endpoint onto a new handle. We delete the old link then create a fresh one.
-  // Drop on empty space → React Flow does NOT fire onReconnect (edge is restored
-  // to its previous position automatically), so no cancel logic needed here.
   const onReconnect = useCallback(
     (oldEdge: Edge, newConnection: Connection) => {
       if (!newConnection.source || !newConnection.target || !projectId) return;
-      if (newConnection.source === newConnection.target) return;
-
-      // Fix #2: compute both ifaces BEFORE touching the store.
-      // If either is null the reconnect cannot proceed — bail without removing
-      // the existing link (was: link disappeared even on failed reconnects).
-      const aIface = firstFreeIface(nodesMap.get(newConnection.source));
-      const bIface = firstFreeIface(nodesMap.get(newConnection.target));
-      if (!aIface || !bIface) return;
-
-      // Fix #1: capture the full LinkModel from the store for rollback so we
-      // restore the original type/bandwidth/delay/loss/mtu (was: hardcoded defaults).
       const oldLink = linksMap.get(oldEdge.id);
-
-      // Optimistic: remove old edge from store then create a new link.
-      removeLink(oldEdge.id);
-      void linksApi.remove(oldEdge.id).catch(() => {
-        // Rollback: restore the original link with its real properties.
-        if (oldLink) {
-          upsertLink(oldLink);
-        } else {
-          // Fallback if the link was somehow already evicted from the store.
-          const oldData = oldEdge.data as { a_iface?: string; b_iface?: string } | undefined;
-          upsertLink({
-            id: oldEdge.id,
-            project_id: projectId,
-            a_iface: oldData?.a_iface ?? oldEdge.source,
-            b_iface: oldData?.b_iface ?? oldEdge.target,
-            type: 'copper',
-            bandwidth: 1000,
-            delay: 1,
-            loss: 0,
-            mtu: 1500,
-            status: 'up',
-          });
-        }
-      });
-
-      // Fix #3: inherit link properties from the old link instead of copper defaults.
-      const inheritedProps = oldLink
-        ? { type: oldLink.type, bandwidth: oldLink.bandwidth, delay: oldLink.delay, loss: oldLink.loss, mtu: oldLink.mtu }
-        : { type: 'copper' as const, bandwidth: 1000, delay: 1, loss: 0, mtu: 1500 };
-
-      const tempId = `tmp-${newConnection.source}-${newConnection.target}-${Date.now()}`;
-      upsertLink({
-        id: tempId,
-        project_id: projectId,
-        a_iface: aIface,
-        b_iface: bIface,
-        ...inheritedProps,
-        status: 'up',
-      });
-      void linksApi
-        .create({ project_id: projectId, a_iface: aIface, b_iface: bIface, type: inheritedProps.type })
-        .then((real) => {
-          removeLink(tempId);
-          upsertLink(real);
-          attachPhysicalCable(
-            real,
-            nodesMap.get(newConnection.source!),
-            nodesMap.get(newConnection.target!),
-          );
-        })
-        .catch(() => {
-          removeLink(tempId);
-        });
+      if (!oldLink) return;
+      const movedSource = newConnection.source !== oldEdge.source;
+      const fixedNodeId = movedSource ? oldEdge.target : oldEdge.source;
+      const fixedIfaceId = movedSource ? oldLink.b_iface : oldLink.a_iface;
+      const fixedPort = nodesMap.get(fixedNodeId)?.interfaces.find((port) => port.id === fixedIfaceId);
+      const nextNodeId = movedSource ? newConnection.source : newConnection.target;
+      if (!fixedPort || fixedNodeId === nextNodeId) return;
+      setCableStart({ nodeId: fixedNodeId, port: fixedPort });
+      setPortTarget({ nodeId: nextNodeId, phase: 'target', replace: oldLink });
     },
-    [nodesMap, linksMap, projectId, removeLink, upsertLink, attachPhysicalCable],
+    [nodesMap, linksMap, projectId],
   );
 
   /* --- Drag-drop device creation from the palette -------------------------- */
@@ -513,6 +497,31 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     },
     [openPicker],
   );
+
+  useEffect(() => {
+    if (tool === 'link') return;
+    setCableStart(null);
+    setPortTarget(null);
+  }, [tool]);
+
+  const portTargetNode = portTarget ? nodesMap.get(portTarget.nodeId) : undefined;
+  const pickPort = (port: Interface) => {
+    if (!portTarget) return;
+    if (portTarget.phase === 'source') {
+      setCableStart({ nodeId: portTarget.nodeId, port });
+      setPortTarget(null);
+      setMutationError(null);
+      return;
+    }
+    if (cableStart) void createCableLink(cableStart.nodeId, portTarget.nodeId, cableStart.port, port, portTarget.replace);
+    setCableStart(null);
+    setPortTarget(null);
+  };
+
+  const cancelCable = () => {
+    setCableStart(null);
+    setPortTarget(null);
+  };
 
   return (
     <div className="h-full w-full" onDragOver={onDragOver} onDrop={onDrop} onDoubleClick={onDoubleClick}>
@@ -581,6 +590,19 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           </Panel>
         )}
 
+        {portTarget && portTargetNode && (
+          <Panel position="top-center" className="!mt-14">
+            <PortPopover
+              node={portTargetNode}
+              source={portTarget.phase === 'target' ? cableStart?.port : undefined}
+              choice={cableChoice}
+              currentLinkId={portTarget.replace?.id}
+              onPick={pickPort}
+              onClose={cancelCable}
+            />
+          </Panel>
+        )}
+
         <Panel position="top-left" className="!m-3">
           {/* One flex-col owns every top-left element (design 12-UI §2.4): a
               workspace (twin/edu) can inject its own bar via `topLeftExtra` and
@@ -590,6 +612,13 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           <div className="flex flex-col items-start gap-2">
             {topLeftExtra}
             <OverlayChips />
+            {tool === 'link' && (
+              <CableModeBar
+                choice={cableChoice}
+                onChoice={(choice) => { setCableChoice(choice); cancelCable(); }}
+                hint={cableStart ? `A: ${nodesMap.get(cableStart.nodeId)?.name} · ${cableStart.port.name}. Click device B.` : 'Click device A, choose a free port, then click device B.'}
+              />
+            )}
             <div className="flex items-start gap-2">
               <CanvasToolbar
                 nodes={rfNodes.length}
@@ -619,7 +648,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             nodeStrokeWidth={0}
             nodeBorderRadius={3}
             offsetScale={4}
-            nodeColor={(n) => nodeColors[(n.data as DeviceNodeData).kind] ?? '#888'}
+            nodeColor={() => 'var(--ng-primary)'}
             style={{ width: 148, height: 100 }}
             className={cn(
               '!rounded-lg !border !border-fg/10 !bg-surface !shadow-glass backdrop-blur transition-all duration-fast',
@@ -628,6 +657,9 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             )}
           />
         )}
+        <Panel position="bottom-center" className="!mb-3">
+          <EdgeLegend />
+        </Panel>
       </ReactFlow>
       {confirmRequest && (
         <ConfirmDialog
@@ -642,6 +674,63 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           onCancel={() => setConfirmRequest(null)}
         />
       )}
+    </div>
+  );
+}
+
+const CABLE_OPTIONS: { value: CableChoice; label: string }[] = [
+  { value: 'auto', label: 'Auto' },
+  { value: 'cat5e', label: 'Cat5e' },
+  { value: 'cat6', label: 'Cat6' },
+  { value: 'cat6a', label: 'Cat6A' },
+  { value: 'mmf_om3', label: 'Fiber OM3' },
+  { value: 'mmf_om4', label: 'Fiber OM4' },
+  { value: 'smf_os2', label: 'Fiber OS2' },
+  { value: 'dac', label: 'DAC' },
+  { value: 'coax', label: 'Coax' },
+  { value: 'gpon_drop', label: 'PON drop' },
+  { value: 'wireless', label: 'Wireless' },
+];
+
+function CableModeBar({ choice, onChoice, hint }: { choice: CableChoice; onChoice: (choice: CableChoice) => void; hint: string }) {
+  return (
+    <div className="glass flex max-w-[560px] items-center gap-2 rounded-lg border border-fg/12 px-2.5 py-2 shadow-glass">
+      <CableIcon className="h-4 w-4 shrink-0 text-accent" />
+      <label className="sr-only" htmlFor="topology-cable-choice">Cable type</label>
+      <select
+        id="topology-cable-choice"
+        value={choice}
+        onChange={(event) => onChoice(event.target.value as CableChoice)}
+        className="h-9 rounded-md border border-fg/15 bg-recess px-2 text-xs font-medium text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        {CABLE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>
+      <p className="text-[11px] leading-4 text-fg/55">{hint}</p>
+    </div>
+  );
+}
+
+function EdgeLegend() {
+  const entries = [
+    ['Copper', topologyEdgeVisual({ media: 'cat6a', linkType: 'copper' })],
+    ['Fiber', topologyEdgeVisual({ media: 'mmf_om4', linkType: 'fiber' })],
+    ['DAC/AOC', topologyEdgeVisual({ media: 'dac', linkType: 'copper' })],
+    ['Coax', topologyEdgeVisual({ media: 'coax', linkType: 'copper' })],
+    ['Wireless', topologyEdgeVisual({ linkType: 'wireless' })],
+    ['Serial', topologyEdgeVisual({ media: 'serial', linkType: 'virtual' })],
+    ['Unplanned', topologyEdgeVisual({ linkType: 'virtual' })],
+  ] as const;
+  return (
+    <div aria-label="Topology edge legend" className="glass flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg border border-fg/10 px-3 py-1.5 text-[9px] text-fg/55 shadow-glass">
+      {entries.map(([label, visual]) => (
+        <span key={label} className="flex items-center gap-1">
+          <svg width="24" height="8" aria-hidden="true">
+            <line x1="1" y1="4" x2="23" y2="4" stroke={visual.stroke} strokeWidth={visual.strokeWidth} strokeDasharray={visual.strokeDasharray} opacity={visual.opacity} />
+          </svg>
+          {label}
+        </span>
+      ))}
+      <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-success" />port status</span>
     </div>
   );
 }
@@ -783,21 +872,13 @@ function ifaceNodeId(nodes: Map<string, NodeModel>, ifaceId: string): string {
   return ifaceId;
 }
 
-function firstFreeIface(node?: NodeModel): string | null {
-  if (!node) return null;
-  const free = node.interfaces.find((i) => i.peer_link_id == null);
-  // If no modeled interfaces yet (fresh node), use node id as a stand-in so the
-  // optimistic edge renders; backend resolves the real interface on create.
-  return free?.id ?? node.id;
-}
-
 /** Port type of a link endpoint, for deriving its physical cable media. */
 function ifaceType(nodes: Map<string, NodeModel>, ifaceId: string): IfaceType {
   for (const n of nodes.values()) {
     const iface = n.interfaces.find((i) => i.id === ifaceId);
     if (iface) return iface.type;
   }
-  // `ifaceId` is a node-id stand-in (see firstFreeIface) for an interface the
+  // `ifaceId` may be a node-id stand-in for an interface the
   // backend hasn't created yet — it always auto-provisions a plain `ethN`
   // (links.py `_resolve_endpoint`), so 'eth' is the correct value, not a guess.
   return 'eth';
