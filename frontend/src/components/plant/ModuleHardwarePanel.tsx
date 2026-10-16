@@ -81,7 +81,6 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
   const [target, setTarget] = useState<Target | null>(null);
   const [dragPart, setDragPart] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [tab, setTab] = useState<'physical' | 'modules'>('physical');
   useEffect(() => {
     setTarget(null);
     setDragPart(null);
@@ -161,6 +160,10 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
   const cages = state.data?.cages ?? [];
   const busy = install.isPending || remove.isPending;
 
+  const staticParts = deviceType
+    ? [...new Map((deviceType.slots ?? []).flatMap((slot) => compatibleModules(deviceType, slot, catalog.data ?? []).map((module) => [module.part, module] as const))).values()]
+    : [];
+
   return (
     <aside
       aria-label="Device physical hardware"
@@ -177,80 +180,20 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
         </button>
       </header>
 
-      <div className="flex gap-1 border-b border-fg/10 px-4" role="tablist" aria-label="Device hardware views">
-        <button type="button" role="tab" aria-selected={tab === 'physical'} onClick={() => setTab('physical')} className={cn('min-h-11 border-b-2 px-3 text-xs font-semibold', tab === 'physical' ? 'border-accent text-fg' : 'border-transparent text-fg/45 hover:text-fg/75')}>Physical</button>
-        <button type="button" role="tab" aria-selected={tab === 'modules'} onClick={() => setTab('modules')} className={cn('min-h-11 border-b-2 px-3 text-xs font-semibold', tab === 'modules' ? 'border-accent text-fg' : 'border-transparent text-fg/45 hover:text-fg/75')}>Modules & power</button>
-      </div>
-
       <div className="ng-scroll min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
-        {tab === 'physical' ? (
-          <PhysicalView node={node} deviceType={deviceType} modules={catalog.data ?? []} loading={catalog.isLoading} />
-        ) : <>
         {!node ? (
           <div className="rounded-lg border border-fg/10 bg-fg/5 p-4 text-sm text-fg/60">Klik perangkat di rack untuk melihat slot dan cage-nya.</div>
         ) : !node.device_type_id ? (
           <div className="rounded-lg border border-warning/25 bg-warning/10 p-4 text-sm text-fg/70">Perangkat custom tidak memiliki definisi slot dari device pack.</div>
-        ) : state.isLoading ? (
-          <p role="status" className="text-sm text-fg/55">Memuat hardware…</p>
-        ) : state.isError ? (
-          <p role="alert" className="rounded-lg border border-danger/25 bg-danger/10 p-3 text-sm text-danger">{apiMessage(state.error)}</p>
         ) : (
-          <>
-            <section aria-labelledby="module-slots-heading">
-              <div className="mb-2 flex items-center justify-between">
-                <h3 id="module-slots-heading" className="text-[11px] font-semibold uppercase tracking-wider text-fg/45">Slots</h3>
-                <span className="text-[10px] text-fg/40">Klik target, lalu seret part</span>
-              </div>
-              {slots.length ? (
-                <div className="grid grid-cols-2 gap-2">
-                  {slots.map((slot) => (
-                    <SlotTarget
-                      key={slot.id}
-                      slot={slot}
-                      module={slot.part ? catalogByPart.get(slot.part) : undefined}
-                      active={target?.kind === 'slot' && target.id === slot.id}
-                      busy={busy}
-                      onSelect={() => { setTarget({ kind: 'slot', id: slot.id }); setMessage(null); }}
-                      onDrop={(event) => drop(event, { kind: 'slot', id: slot.id })}
-                      onRemove={() => remove.mutate({ kind: 'slot', id: slot.id })}
-                    />
-                  ))}
-                </div>
-              ) : <p className="rounded-lg border border-dashed border-fg/15 p-3 text-xs text-fg/45">Fixed device · tidak ada slot modul.</p>}
-            </section>
-
-            <section aria-labelledby="module-cages-heading">
-              <h3 id="module-cages-heading" className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-fg/45">Transceiver cages</h3>
-              {cages.length ? (
-                <div className="grid grid-cols-2 gap-2">
-                  {cages.map((cage) => (
-                    <CageTarget
-                      key={cage.port}
-                      cage={cage}
-                      module={cage.part ? catalogByPart.get(cage.part) : undefined}
-                      active={target?.kind === 'cage' && target.id === cage.port}
-                      busy={busy}
-                      onSelect={() => { setTarget({ kind: 'cage', id: cage.port }); setMessage(null); }}
-                      onDrop={(event) => drop(event, { kind: 'cage', id: cage.port })}
-                      onRemove={() => remove.mutate({ kind: 'cage', id: cage.port })}
-                    />
-                  ))}
-                </div>
-              ) : <p className="rounded-lg border border-dashed border-fg/15 p-3 text-xs text-fg/45">Tidak ada cage pluggable pada konfigurasi saat ini.</p>}
-            </section>
-
-            {state.data?.warnings.length ? (
-              <div className="rounded-lg border border-warning/25 bg-warning/10 p-3 text-xs text-fg/70">
-                <p className="mb-1 flex items-center gap-1.5 font-medium text-warning"><AlertTriangle className="size-3.5" />Hardware warnings</p>
-                {state.data.warnings.map((warning) => <p key={warning}>{warning}</p>)}
-              </div>
-            ) : null}
-
-            {target && (
-              <section aria-labelledby="compatible-heading">
-                <h3 id="compatible-heading" className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-fg/45">Compatible parts · {target.id}</h3>
-                {compatible.isLoading ? <p role="status" className="text-xs text-fg/50">Memeriksa kompatibilitas…</p> : (
-                  <div className="space-y-1.5">
+          <div className="grid min-h-[360px] grid-cols-[240px_minmax(0,1fr)] gap-4 max-[1279px]:grid-cols-[210px_minmax(0,1fr)]">
+            <section aria-labelledby="physical-compatible-heading" className="min-w-0 rounded-xl border border-fg/10 bg-recess/20 p-3">
+              <h3 id="physical-compatible-heading" className="text-[11px] font-semibold uppercase tracking-wider text-fg/45">
+                {target ? `Compatible parts · ${target.id}` : 'Compatible modules'}
+              </h3>
+              {target ? (
+                compatible.isLoading ? <p role="status" className="mt-3 text-xs text-fg/50">Memeriksa kompatibilitas…</p> : (
+                  <div className="mt-2 space-y-1.5">
                     {(compatible.data ?? []).map((row) => (
                       <PartRow
                         key={row.module.part}
@@ -262,10 +205,86 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
                     ))}
                     {!compatible.data?.length && <p className="rounded-lg border border-fg/10 p-3 text-xs text-fg/45">Tidak ada part untuk target ini.</p>}
                   </div>
-                )}
+                )
+              ) : catalog.isLoading ? <p role="status" className="mt-3 text-xs text-fg/45">Loading modules…</p> : staticParts.length ? (
+                <>
+                  <ul className="mt-2 space-y-1.5">
+                    {staticParts.map((module) => <li key={module.part} className="rounded-lg border border-fg/10 bg-fg/5 p-2"><p className="truncate text-xs font-medium text-fg/80">{module.display_name || module.part}</p><p className="mt-0.5 truncate font-mono text-[10px] text-fg/40">{module.part} · {modulePorts(module)}</p></li>)}
+                  </ul>
+                  <p className="mt-2 text-[10px] text-fg/40">Pilih slot atau cage, lalu seret part ke target.</p>
+                </>
+              ) : <p className="mt-3 text-xs leading-relaxed text-fg/45">Fixed configuration · no compatible field modules.</p>}
+            </section>
+
+            <section aria-labelledby="physical-faceplate-heading" className="min-w-0 space-y-4">
+              <h3 id="physical-faceplate-heading" className="sr-only">Device faceplate</h3>
+              {deviceType ? (
+                <>
+                  <DevicePreview3D family={deviceType.chassis_asset} label={deviceType.name} />
+                  <div className="rounded-xl border border-fg/10 bg-fg/5 p-3">
+                    <p className="text-xs font-semibold text-fg/85">{deviceType.vendor ?? 'NetGeo'} · {deviceType.name}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-fg/55">{deviceType.description || 'No physical description is available for this SKU.'}</p>
+                  </div>
+                </>
+              ) : <div className="rounded-lg border border-warning/25 bg-warning/10 p-4 text-sm text-fg/70">This device has no physical definition in a device pack.</div>}
+
+              {state.isLoading ? (
+                <p role="status" className="text-sm text-fg/55">Memuat hardware…</p>
+              ) : state.isError ? (
+                <p role="alert" className="rounded-lg border border-danger/25 bg-danger/10 p-3 text-sm text-danger">{apiMessage(state.error)}</p>
+              ) : null}
+
+              <section aria-labelledby="module-slots-heading">
+                <div className="mb-2 flex items-center justify-between">
+                  <h3 id="module-slots-heading" className="text-[11px] font-semibold uppercase tracking-wider text-fg/45">Slots</h3>
+                  <span className="text-[10px] text-fg/40">Klik target, lalu seret part</span>
+                </div>
+                {slots.length ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    {slots.map((slot) => (
+                      <SlotTarget
+                        key={slot.id}
+                        slot={slot}
+                        module={slot.part ? catalogByPart.get(slot.part) : undefined}
+                        active={target?.kind === 'slot' && target.id === slot.id}
+                        busy={busy}
+                        onSelect={() => { setTarget({ kind: 'slot', id: slot.id }); setMessage(null); }}
+                        onDrop={(event) => drop(event, { kind: 'slot', id: slot.id })}
+                        onRemove={() => remove.mutate({ kind: 'slot', id: slot.id })}
+                      />
+                    ))}
+                  </div>
+                ) : <p className="rounded-lg border border-dashed border-fg/15 p-3 text-xs text-fg/45">Fixed device · tidak ada slot modul.</p>}
               </section>
-            )}
-          </>
+
+              <section aria-labelledby="module-cages-heading">
+                <h3 id="module-cages-heading" className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-fg/45">Transceiver cages</h3>
+                {cages.length ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    {cages.map((cage) => (
+                      <CageTarget
+                        key={cage.port}
+                        cage={cage}
+                        module={cage.part ? catalogByPart.get(cage.part) : undefined}
+                        active={target?.kind === 'cage' && target.id === cage.port}
+                        busy={busy}
+                        onSelect={() => { setTarget({ kind: 'cage', id: cage.port }); setMessage(null); }}
+                        onDrop={(event) => drop(event, { kind: 'cage', id: cage.port })}
+                        onRemove={() => remove.mutate({ kind: 'cage', id: cage.port })}
+                      />
+                    ))}
+                  </div>
+                ) : <p className="rounded-lg border border-dashed border-fg/15 p-3 text-xs text-fg/45">Tidak ada cage pluggable pada konfigurasi saat ini.</p>}
+              </section>
+
+              {state.data?.warnings.length ? (
+                <div className="rounded-lg border border-warning/25 bg-warning/10 p-3 text-xs text-fg/70">
+                  <p className="mb-1 flex items-center gap-1.5 font-medium text-warning"><AlertTriangle className="size-3.5" />Hardware warnings</p>
+                  {state.data.warnings.map((warning) => <p key={warning}>{warning}</p>)}
+                </div>
+              ) : null}
+            </section>
+          </div>
         )}
 
         {message && <p role="status" className={cn('rounded-lg border p-3 text-xs', message.includes('terpasang') || message.includes('dilepas') ? 'border-success/25 bg-success/10 text-success' : 'border-warning/25 bg-warning/10 text-fg/75')}>{message}</p>}
@@ -277,35 +296,8 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
             {!racks.length && <p className="text-xs text-fg/45">Tidak ada rack pada site ini.</p>}
           </div>
         </section>
-        </>}
       </div>
     </aside>
-  );
-}
-
-function PhysicalView({ node, deviceType, modules, loading }: { node: NodeModel | null; deviceType?: DeviceType; modules: ModuleType[]; loading: boolean }) {
-  if (!node) return <div className="rounded-lg border border-fg/10 bg-fg/5 p-4 text-sm text-fg/60">Select a device to inspect its physical hardware.</div>;
-  if (!deviceType) return <div className="rounded-lg border border-warning/25 bg-warning/10 p-4 text-sm text-fg/70">This custom device has no physical definition in a device pack.</div>;
-  const parts = [...new Map((deviceType.slots ?? []).flatMap((slot) => compatibleModules(deviceType, slot, modules).map((module) => [module.part, module] as const))).values()];
-  return (
-    <div className="grid min-h-[360px] grid-cols-[240px_minmax(0,1fr)] gap-4 max-[1279px]:grid-cols-[210px_minmax(0,1fr)]">
-      <section aria-labelledby="physical-compatible-heading" className="rounded-xl border border-fg/10 bg-recess/20 p-3">
-        <h3 id="physical-compatible-heading" className="text-[11px] font-semibold uppercase tracking-wider text-fg/45">Compatible modules</h3>
-        {loading ? <p role="status" className="mt-3 text-xs text-fg/45">Loading modules…</p> : parts.length ? (
-          <ul className="mt-2 space-y-1.5">
-            {parts.map((module) => <li key={module.part} className="rounded-lg border border-fg/10 bg-fg/5 p-2"><p className="truncate text-xs font-medium text-fg/80">{module.display_name || module.part}</p><p className="mt-0.5 truncate font-mono text-[10px] text-fg/40">{module.part} · {modulePorts(module)}</p></li>)}
-          </ul>
-        ) : <p className="mt-3 text-xs leading-relaxed text-fg/45">Fixed configuration · no compatible field modules.</p>}
-      </section>
-      <section aria-labelledby="physical-faceplate-heading" className="min-w-0">
-        <h3 id="physical-faceplate-heading" className="sr-only">Device faceplate</h3>
-        <DevicePreview3D family={deviceType.chassis_asset} label={deviceType.name} />
-        <div className="mt-3 rounded-xl border border-fg/10 bg-fg/5 p-3">
-          <p className="text-xs font-semibold text-fg/85">{deviceType.vendor ?? 'NetGeo'} · {deviceType.name}</p>
-          <p className="mt-1 text-xs leading-relaxed text-fg/55">{deviceType.description || 'No physical description is available for this SKU.'}</p>
-        </div>
-      </section>
-    </div>
   );
 }
 
@@ -413,7 +405,7 @@ function PartRow({ row, busy, onDragStart, onInstall }: { row: CompatibleModule;
 
 function PowerCard({ rack, query }: { rack: Rack; query: { data?: RackPowerReport; isLoading: boolean; isError: boolean } }) {
   const report = query.data;
-  if (query.isLoading) return <div className="h-20 animate-pulse rounded-lg bg-fg/5" />;
+  if (query.isLoading) return <div className="h-20 animate-pulse motion-reduce:animate-none rounded-lg bg-fg/5" />;
   if (query.isError || !report) return <p className="rounded-lg border border-danger/20 p-3 text-xs text-danger">{rack.name}: power data unavailable.</p>;
   return (
     <article className="rounded-lg border border-fg/12 bg-fg/5 p-3">
