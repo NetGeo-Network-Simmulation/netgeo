@@ -1387,6 +1387,512 @@
         }
       },
       "datasheet_note": "Current compact industrial secure router/firewall; maximum wattage is explicitly recorded as a derivation from vendor input-current figures."
+    },
+    {
+      "id": "fortinet-fortigate-700g-ngfw",
+      "display_name": "FortiGate 700G (NGFW)",
+      "vendor": "Fortinet",
+      "vendor_options": [
+        "Fortinet"
+      ],
+      "kind": "firewall",
+      "subcategory": "ngfw",
+      "tags": [
+        "ngfw",
+        "enterprise",
+        "campus-edge",
+        "sd-wan",
+        "25g",
+        "1u"
+      ],
+      "icon": {
+        "name": "firewall",
+        "emoji": "🧱"
+      },
+      "nos": [
+        "fortios",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": true,
+        "image": "fortios-vm:latest",
+        "ram_mb": 4096
+      },
+      "ports": [
+        {
+          "pattern": "wan{n}",
+          "count": 2,
+          "type": "eth",
+          "speed_mbps": 5000,
+          "note": "5/2.5/GE RJ45 (WAN1-WAN2); CLI naming is UNVERIFIED."
+        },
+        {
+          "pattern": "lan{n}",
+          "count": 6,
+          "type": "eth",
+          "speed_mbps": 5000,
+          "note": "5/2.5/GE RJ45 (LAN1-LAN6); CLI naming is UNVERIFIED."
+        },
+        {
+          "pattern": "lan-sfp{n}",
+          "count": 16,
+          "type": "sfp",
+          "speed_mbps": 1000,
+          "note": "1GE SFP (LAN7-LAN22); CLI naming is UNVERIFIED."
+        },
+        {
+          "pattern": "x-sfpplus-{n}",
+          "count": 4,
+          "type": "sfp+",
+          "speed_mbps": 10000,
+          "cage": "sfp+",
+          "note": "10GE SFP+ (X1-X4; FortiLink by default); CLI naming is UNVERIFIED."
+        },
+        {
+          "pattern": "x-sfp28-{n}",
+          "count": 4,
+          "type": "sfp28",
+          "speed_mbps": 25000,
+          "cage": "sfp28",
+          "note": "25/10GE SFP28/SFP+ (X5-X8); CLI naming is UNVERIFIED."
+        },
+        {
+          "pattern": "ha",
+          "count": 1,
+          "type": "eth",
+          "speed_mbps": 2500,
+          "role": "ha",
+          "note": "2.5/1GE RJ45 HA port."
+        },
+        {
+          "pattern": "mgmt",
+          "count": 1,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "role": "mgmt",
+          "note": "GE RJ45 MGMT port."
+        }
+      ],
+      "power": {
+        "typical_w": 230,
+        "max_w": 283,
+        "psu": "dual",
+        "feed": "AC"
+      },
+      "power_supply": {
+        "kind": "fixed-internal",
+        "count": 2,
+        "input": "ac",
+        "redundant": true,
+        "note": "Two internal AC supplies, 100-240 V 50/60 Hz (5 A max per QSG), default 1+1 redundant; Fortinet states they are not hot-swappable. Not field-replaceable bays."
+      },
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-fixed, 432x342x44.45mm",
+        "width_mm": 432,
+        "depth_mm": 342,
+        "height_mm": 44.45,
+        "weight_g": 3500,
+        "fans": 5,
+        "airflow": "side and front to back",
+        "console_ports": 1,
+        "usb_ports": 2
+      },
+      "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-700g-series.pdf",
+          "note": "44.45 x 432 x 342 mm H x W x D (1.75 x 17.0 x 13.5 in), 3.5 kg, 1RU EIA and non-EIA rack (datasheet p.8)."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-700g-series.pdf",
+          "note": "1RU rackmount (datasheet p.8)."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/60b7c7f8-4173-11f0-a9d0-d2b0d2e22f7d/FG-700G-Series-QSG.pdf",
+          "note": "Front panel p.8-9: WAN1-2 + LAN1-6 5/2.5/GE RJ45, LAN7-22 GE SFP, X1-X4 10GE SFP+, X5-X8 25/10GE SFP28/SFP+, 2.5/1GE RJ45 HA, GE RJ45 MGMT, 2 x USB-A 3.0, RJ45 console. Two SFP SX optics are included (datasheet p.8)."
+        },
+        "power_typical_w": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-700g-series.pdf",
+          "note": "230 W average for the 700G (240 W for the 701G SSD variant)."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-700g-series.pdf",
+          "note": "283 W maximum for the 700G (295 W for the 701G)."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/60b7c7f8-4173-11f0-a9d0-d2b0d2e22f7d/FG-700G-Series-QSG.pdf",
+          "note": "Rear panel p.10: PWR1 and PWR2 internal AC supplies; default dual non-swappable 1+1 redundant (datasheet p.8)."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/60b7c7f8-4173-11f0-a9d0-d2b0d2e22f7d/FG-700G-Series-QSG.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "cooling": {
+          "status": "V",
+          "source": "https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/60b7c7f8-4173-11f0-a9d0-d2b0d2e22f7d/FG-700G-Series-QSG.pdf",
+          "note": "Five fans on the rear panel, labelled FAN1-FAN5 in the vendor diagram; airflow side and front to back (datasheet p.8). Whether the fans are field-replaceable is not stated."
+        },
+        "fru_part_numbers": {
+          "status": "UNVERIFIED",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-700g-series.pdf",
+          "note": "No PSU or fan part numbers are published in the cited documents; none are modelled."
+        },
+        "interface_names": {
+          "status": "UNVERIFIED",
+          "source": "https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/60b7c7f8-4173-11f0-a9d0-d2b0d2e22f7d/FG-700G-Series-QSG.pdf",
+          "note": "Pack patterns follow the panel labels; FortiOS CLI interface names were not read from a Fortinet page."
+        },
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/60b7c7f8-4173-11f0-a9d0-d2b0d2e22f7d/FG-700G-Series-QSG.pdf",
+          "note": "Panel order is documented in text; exact millimetre offsets, LED legend and colours are not."
+        },
+        "lifecycle": {
+          "status": "UNVERIFIED",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-700g-series.pdf",
+          "note": "Datasheet revision FG-700G-DAT-R15-20260929 is current; no end-of-sale notice was found, but a formal lifecycle statement was not read."
+        }
+      },
+      "datasheet_note": "FortiGate 700G current 1RU NGFW (FG-701G adds 2 x 480 GB SSD). Converted from R-IND2 closure 2026-10-17; no GLB chassis yet."
+    },
+    {
+      "id": "fortinet-fortigate-200g-ngfw",
+      "display_name": "FortiGate 200G (NGFW)",
+      "vendor": "Fortinet",
+      "vendor_options": [
+        "Fortinet"
+      ],
+      "kind": "firewall",
+      "subcategory": "ngfw",
+      "tags": [
+        "ngfw",
+        "mid-enterprise",
+        "sd-wan",
+        "10g",
+        "1u"
+      ],
+      "icon": {
+        "name": "firewall",
+        "emoji": "🧱"
+      },
+      "nos": [
+        "fortios",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": true,
+        "image": "fortios-vm:latest",
+        "ram_mb": 4096
+      },
+      "ports": [
+        {
+          "pattern": "port{n}",
+          "count": 8,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "note": "GE RJ45 (ports 1-8, switch); CLI naming is UNVERIFIED."
+        },
+        {
+          "pattern": "port-mg{n}",
+          "count": 8,
+          "type": "eth",
+          "speed_mbps": 5000,
+          "note": "5/2.5/GE RJ45 (ports 9-16); CLI naming is UNVERIFIED."
+        },
+        {
+          "pattern": "x-sfpplus-{n}",
+          "count": 8,
+          "type": "sfp+",
+          "speed_mbps": 10000,
+          "cage": "sfp+",
+          "note": "10GE SFP+/SFP (X1-X8; FortiLink by default); CLI naming is UNVERIFIED."
+        },
+        {
+          "pattern": "port-sfp{n}",
+          "count": 4,
+          "type": "sfp",
+          "speed_mbps": 1000,
+          "note": "GE SFP (ports 17-20); CLI naming is UNVERIFIED."
+        },
+        {
+          "pattern": "ha",
+          "count": 1,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "role": "ha",
+          "note": "GE RJ45 HA port."
+        },
+        {
+          "pattern": "mgmt",
+          "count": 1,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "role": "mgmt",
+          "note": "GE RJ45 MGMT port."
+        }
+      ],
+      "power": {
+        "typical_w": 145,
+        "max_w": 175,
+        "psu": "dual",
+        "feed": "AC"
+      },
+      "power_supply": {
+        "kind": "fixed-internal",
+        "count": 2,
+        "input": "ac",
+        "redundant": true,
+        "note": "Two built-in AC supplies, 100-240 V 50/60 Hz (2.5-1.1 A each per rear label), default 1+1 redundant, non-swappable; 80Plus compliant. Not field-replaceable bays."
+      },
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-fixed, 432x380x44.45mm",
+        "width_mm": 432,
+        "depth_mm": 380,
+        "height_mm": 44.45,
+        "weight_g": 6400,
+        "airflow": "side and front to back",
+        "console_ports": 1,
+        "usb_ports": 1
+      },
+      "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-200g-series.pdf",
+          "note": "44.45 x 432 x 380 mm H x W x D (1.75 x 17.0 x 15.0 in), 6.4 kg (200G) / 6.5 kg (201G), 1RU EIA and non-EIA rack (datasheet p.8)."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-200g-series.pdf",
+          "note": "1RU rackmount (datasheet p.8)."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/ff9309bd-92ed-11ef-a705-1222899fa4e9/FG-200G-Series-QSG.pdf",
+          "note": "Front panel p.8-9: 8 x GE RJ45 (1-8), 8 x 5/2.5/GE RJ45 (9-16), 8 x 10GE SFP+/SFP (X1-X8), 4 x GE SFP (17-20), GE RJ45 MGMT and HA, RJ45 console, USB-A; counts cross-checked with datasheet p.8. No transceivers are shipped."
+        },
+        "power_typical_w": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-200g-series.pdf",
+          "note": "145 W average for the 200G (145 W for the 201G)."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-200g-series.pdf",
+          "note": "175 W maximum for the 200G (176 W for the 201G)."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/ff9309bd-92ed-11ef-a705-1222899fa4e9/FG-200G-Series-QSG.pdf",
+          "note": "Rear panel p.10: PS1 and PS2 built-in AC supplies; default dual non-swappable 1+1 redundant (datasheet p.7-8)."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/ff9309bd-92ed-11ef-a705-1222899fa4e9/FG-200G-Series-QSG.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "cooling": {
+          "status": "UNVERIFIED",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-200g-series.pdf",
+          "note": "Airflow is side and front to back (V); the fan count, position and field-replaceability are not stated, and no fans appear on the documented rear panel. No fan count is modelled."
+        },
+        "fru_part_numbers": {
+          "status": "UNVERIFIED",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-200g-series.pdf",
+          "note": "No PSU or fan part numbers are published in the cited documents; none are modelled."
+        },
+        "interface_names": {
+          "status": "UNVERIFIED",
+          "source": "https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/ff9309bd-92ed-11ef-a705-1222899fa4e9/FG-200G-Series-QSG.pdf",
+          "note": "Pack patterns follow the panel labels; FortiOS CLI interface names were not read from a Fortinet page."
+        },
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/ff9309bd-92ed-11ef-a705-1222899fa4e9/FG-200G-Series-QSG.pdf",
+          "note": "Panel order is documented in text; exact millimetre offsets, LED legend and colours are not."
+        },
+        "lifecycle": {
+          "status": "UNVERIFIED",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-200g-series.pdf",
+          "note": "Datasheet revision FG-200G-DAT-R12-20260929 is current; no end-of-sale notice was found, but a formal lifecycle statement was not read."
+        }
+      },
+      "datasheet_note": "FortiGate 200G current 1RU NGFW (FG-201G is the SSD variant). Converted from R-IND2 closure 2026-10-17; no GLB chassis yet."
+    },
+    {
+      "id": "sonicwall-nssp-15700",
+      "display_name": "SonicWall NSsp 15700 (NGFW)",
+      "vendor": "SonicWall",
+      "vendor_options": [
+        "SonicWall"
+      ],
+      "kind": "firewall",
+      "subcategory": "ngfw",
+      "tags": [
+        "ngfw",
+        "datacenter",
+        "carrier-grade",
+        "100g",
+        "2u",
+        "gen7"
+      ],
+      "icon": {
+        "name": "firewall",
+        "emoji": "🧱"
+      },
+      "nos": [
+        "sonicos",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": false,
+        "image": null,
+        "ram_mb": null
+      },
+      "ports": [
+        {
+          "pattern": "x{n}",
+          "count": 16,
+          "type": "sfp+",
+          "speed_mbps": 10000,
+          "cage": "sfp+",
+          "note": "10G SFP+ (X0-X15; also accepts 10GBASE-T SFP+); the pack ordinal starts at 1 for X0."
+        },
+        {
+          "pattern": "x-qsfpplus-{n}",
+          "count": 4,
+          "type": "qsfp",
+          "speed_mbps": 40000,
+          "cage": "qsfp+",
+          "note": "40G QSFP+ (X16-X19)."
+        },
+        {
+          "pattern": "x-qsfp28-{n}",
+          "count": 6,
+          "type": "qsfp",
+          "speed_mbps": 100000,
+          "cage": "qsfp28",
+          "note": "100G QSFP28 (X20-X25)."
+        },
+        {
+          "pattern": "mgmt",
+          "count": 1,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "role": "mgmt",
+          "note": "1GbE RJ45 MGMT port."
+        },
+        {
+          "pattern": "aux-mgmt{n}",
+          "count": 2,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "role": "mgmt",
+          "note": "Rear AUX MGMT 1GbE, support access."
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": 834.4,
+        "psu": "redundant",
+        "feed": "AC"
+      },
+      "power_supply": {
+        "kind": "hot-swap-bays-unmodelled",
+        "count": 2,
+        "input": "ac",
+        "redundant": true,
+        "note": "Two 1200 W 100-240 VAC 50-60 Hz supplies, fully redundant and hot-swappable / field-replaceable; part numbers are not published, so no bays or modules are modelled."
+      },
+      "physical": {
+        "ru": 2,
+        "form_factor": "2U-rackmount, 438x686x88mm",
+        "width_mm": 438,
+        "depth_mm": 686,
+        "height_mm": 88,
+        "weight_g": 26000,
+        "fans": 10,
+        "console_ports": 1,
+        "usb_ports": 1
+      },
+      "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://assets-cms.sonicwall.com/v3/assets/blt281ecbfc2563bf9b/bltbbac451c0e2b0cdc/6945c90fcedfd5056741ede1/Gen_7_NSsp_Datasheet_SonicWall_11529_-_LT-2.pdf",
+          "note": "Printed 68.6 x 43.8 x 8.8 cm with unlabelled axes (specs, Hardware row p.5); mapped to 686 D x 438 W x 88 H mm from the 2U 19-inch form factor. 26 kg (30.1 kg WEEE, 37.3 kg shipping)."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://assets-cms.sonicwall.com/v3/assets/blt281ecbfc2563bf9b/bltbbac451c0e2b0cdc/6945c90fcedfd5056741ede1/Gen_7_NSsp_Datasheet_SonicWall_11529_-_LT-2.pdf",
+          "note": "2U rackmount (datasheet p.5)."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://assets-cms.sonicwall.com/technical-documentation/pdf/sonicosx-7-0-0-0-getting_started_nssp/sonicosx-7-0-0-0-getting_started_nssp.pdf",
+          "note": "Getting Started Guide p.8-11 and datasheet p.4: X0-X15 16 x 10G SFP+, X16-X19 4 x 40G QSFP+, X20-X25 6 x 100G QSFP28, 1 x MGMT 1GbE RJ45, RJ45 serial console, USB 2.0 Type-A on the front; 2 x AUX MGMT 1GbE on the rear. The datasheet diagram also shows two rear USB-A ports; they are not modelled."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://assets-cms.sonicwall.com/v3/assets/blt281ecbfc2563bf9b/bltbbac451c0e2b0cdc/6945c90fcedfd5056741ede1/Gen_7_NSsp_Datasheet_SonicWall_11529_-_LT-2.pdf",
+          "note": "No typical draw is published; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://assets-cms.sonicwall.com/v3/assets/blt281ecbfc2563bf9b/bltbbac451c0e2b0cdc/6945c90fcedfd5056741ede1/Gen_7_NSsp_Datasheet_SonicWall_11529_-_LT-2.pdf",
+          "note": "Maximum power 834.4 W; heat dissipation 2845.3 BTU (datasheet p.5)."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://assets-cms.sonicwall.com/technical-documentation/pdf/sonicosx-7-0-0-0-getting_started_nssp/sonicosx-7-0-0-0-getting_started_nssp.pdf",
+          "note": "Two 1200 W 100-240 VAC supplies, fully redundant, hot-swappable / field-replaceable (GSG p.9, p.11; datasheet p.5)."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://assets-cms.sonicwall.com/technical-documentation/pdf/sonicosx-7-0-0-0-getting_started_nssp/sonicosx-7-0-0-0-getting_started_nssp.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "cooling": {
+          "status": "V",
+          "source": "https://assets-cms.sonicwall.com/technical-documentation/pdf/sonicosx-7-0-0-0-getting_started_nssp/sonicosx-7-0-0-0-getting_started_nssp.pdf",
+          "note": "Ten '4056' fans on the rear (GSG p.9, p.11). The datasheet calls fans and PSUs hot-swappable in one callout; individual fan removability is not separately stated."
+        },
+        "storage_and_blades": {
+          "status": "V",
+          "source": "https://assets-cms.sonicwall.com/technical-documentation/pdf/sonicosx-7-0-0-0-getting_started_nssp/sonicosx-7-0-0-0-getting_started_nssp.pdf",
+          "note": "Two compute blades (4 CPUs); four front 480 GB SSD bays with key-locked handles (RAID 1 per blade); one 240 GB SSD inside each blade; two 32 GB compact flash. Not modelled as slots."
+        },
+        "fru_part_numbers": {
+          "status": "UNVERIFIED",
+          "source": "https://assets-cms.sonicwall.com/technical-documentation/pdf/nssp15700-quick-start-guide/nssp15700-quick-start-guide.pdf",
+          "note": "PSU, fan and SSD part numbers are not published in the reachable documents (the PSU install guide returned 403); none are modelled."
+        },
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://assets-cms.sonicwall.com/technical-documentation/pdf/sonicosx-7-0-0-0-getting_started_nssp/sonicosx-7-0-0-0-getting_started_nssp.pdf",
+          "note": "The text gives only the X-number order; the row and column positions of the 26 data ports must be read from the vendor front-panel image. LCD, LED legend and colours are not mapped."
+        },
+        "interface_names": {
+          "status": "UNVERIFIED",
+          "source": "https://assets-cms.sonicwall.com/technical-documentation/pdf/sonicosx-7-0-0-0-getting_started_nssp/sonicosx-7-0-0-0-getting_started_nssp.pdf",
+          "note": "Pack patterns follow the X-number labels; the SonicOS 7 interface names are conventions here."
+        },
+        "lifecycle": {
+          "status": "UNVERIFIED",
+          "source": "https://assets-cms.sonicwall.com/technical-documentation/pdf/nssp15700-quick-start-guide/nssp15700-quick-start-guide.pdf",
+          "note": "Quick start guide dated Feb 2023 and the datasheet are current; no end-of-sale notice was found, but a formal lifecycle statement was not read."
+        }
+      },
+      "datasheet_note": "SonicWall NSsp 15700 Gen 7 carrier-class 2U NGFW. Converted from R-IND2 closure 2026-10-17; no GLB chassis yet."
     }
   ],
   "_notes": "Migrated from network/devices/library/firewalls.json (v1) — ids stay bare here, the loader (backend/app/api/device_types.py) prefixes with 'firewalls:' when merging into the registry. capabilities_ref dropped (no capabilities.md consumer exists). snmp_oids left absent — the loader's _device_json_to_type() already falls back to the generic IF-MIB set (_IF_MIB_OIDS) when a device has none."
