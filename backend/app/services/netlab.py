@@ -72,7 +72,7 @@ import logging
 import threading
 from collections import defaultdict
 from dataclasses import dataclass, field
-from functools import lru_cache
+from functools import lru_cache, partial
 from ipaddress import IPv4Address, IPv4Network, IPv6Address, IPv6Network
 
 from fastapi.concurrency import run_in_threadpool
@@ -108,6 +108,20 @@ _L2_KINDS = {"switch", "ap", "olt", "cloud"}
 _HOST_KINDS = {"host", "server"}
 
 
+# NOS whose console shows config-gen's render as its running-config (Slice 3.2).
+_CONSOLE_CONFIG_NOS = {"ios", "iosxr", "nxos", "frr", "eos", "junos", "vrp", "sros", "routeros"}
+
+
+def _console_config(node):
+    """Lazy: rendered when a console session first opens, not at every lab build."""
+    from app.services import configgen
+
+    try:
+        return configgen.running_config(node)
+    except configgen.ConfigGenError:
+        return None
+
+
 def _fingerprint(topo: Topology) -> str:
     blob = topo.model_dump_json()
     return hashlib.sha256(blob.encode()).hexdigest()
@@ -134,6 +148,8 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
         else:  # router and anything router-like
             dev = Router(n.name, node_id=n.id, nos=str(n.nos), mode=mode)
         net.add_device(dev)
+        if str(n.nos) in _CONSOLE_CONFIG_NOS:
+            dev.config_source = partial(_console_config, n)
 
         intent = n.intent or {}
         vlans = intent.get("vlans") or {}
