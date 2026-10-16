@@ -18,7 +18,7 @@ from __future__ import annotations
 import difflib
 import re
 import sys
-from functools import lru_cache
+from functools import cache, lru_cache
 from ipaddress import ip_interface, ip_network
 from pathlib import Path
 
@@ -30,6 +30,7 @@ from app.models import ConfigArtifact, ConfigFormat, Node
 from app.services.ifnames import _LOOPBACK, native_name, pack_port_names
 from app.utils.ids import new_id
 from engine.emulation.kinds import SRL_DEFAULT_TYPE, srl_chassis
+from engine.netstack.cli.runcfg import RunningConfig, Shape
 
 # repo-root/config-gen/templates  (backend/app/services/ -> ../../../config-gen)
 _CONFIGGEN_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[3])) / "config-gen"
@@ -266,6 +267,63 @@ def render(node: Node, vendor: str, version: str | None = None) -> str:
     tmpl = _env().get_template(template_name)
     header = f"{target['comment']} target: {target['vendor']} {version}\n"
     return header + tmpl.render(**_context(node, version, vendor)).rstrip() + "\n"
+
+
+_J2_COMMENT = re.compile(r"\{#.*?#\}", re.DOTALL)
+_J2_MACRO = re.compile(r"\{%-?\s*macro\b.*?\{%-?\s*endmacro\s*-?%\}", re.DOTALL)
+_J2_TAG = re.compile(r"\{%.*?%\}")
+_J2_EXPR = re.compile(r"\{\{.*?\}\}")
+_ARG = "\x01"
+
+
+@cache
+def console_shapes(vendor: str) -> tuple[Shape, ...]:
+    """The statements a template can emit, as console grammar (Slice 3.2).
+
+    Read from the template SOURCE so the console accepts exactly what config-gen
+    renders and can never drift from it: Jinja tags are dropped, every ``{{ }}``
+    becomes a wildcard argument, literal words stay literal. The template's own
+    indentation is the statement's nesting depth; a line followed by a deeper one
+    opens a block. Comment/separator lines (the dialect's leader) are not statements.
+    """
+    leader = targets()[vendor]["comment"]
+    src = (_TEMPLATE_DIR / _TEMPLATE_MAP[vendor]).read_text(encoding="utf-8")
+    src = _J2_MACRO.sub("", _J2_COMMENT.sub("", src))
+    rows: list[tuple[int, str]] = []
+    for raw in src.splitlines():
+        line = _J2_TAG.sub("", raw)
+        text = _J2_EXPR.sub(_ARG, line).strip()
+        if not text or text.startswith(leader):
+            continue
+        rows.append((len(line) - len(line.lstrip(" ")), text))
+    def rx(text: str) -> str:
+        return re.escape(text).replace(re.escape(_ARG), ".*?").replace(r"\ ", r"\s+")
+
+    shapes = []
+    for n, (indent, text) in enumerate(rows):
+        parent = next((t for i, t in reversed(rows[:n]) if i < indent), "")
+        lit = len(text.replace(_ARG, "").replace(" ", ""))
+        header = n + 1 < len(rows) and rows[n + 1][0] > indent
+        shapes.append(Shape(indent, rx(text), header, lit, rx(parent) if parent else ""))
+    return tuple(dict.fromkeys(shapes))
+
+
+# Last line some dialects close their config file with, and their "remove" keyword.
+_TRAILER = {"ios": "end", "iosxr": "end", "eos": "end", "vrp": "return"}
+_NEGATIONS = {"vrp": ("undo",), **dict.fromkeys(("ios", "iosxr", "nxos", "eos", "frr"), ("no",))}
+
+
+def running_config(node: Node, vendor: str | None = None) -> RunningConfig:
+    """The node's running-config view for its console: config-gen's own render."""
+    vendor = vendor_for(node, vendor)
+    return RunningConfig(
+        render(node, vendor),
+        console_shapes(vendor),
+        comment=targets()[vendor]["comment"],
+        trailer=_TRAILER.get(vendor),
+        negations=_NEGATIONS.get(vendor, ()),
+        flat_delete="delete" if vendor in ("junos", "sros", "vyos") else None,
+    )
 
 
 def config_diff(old: str, new: str, name: str = "config") -> str:

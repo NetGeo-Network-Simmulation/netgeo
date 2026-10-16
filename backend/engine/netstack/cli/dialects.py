@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import difflib
 import re
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from engine.netstack.cli.runcfg import RunningConfig
 
@@ -164,7 +164,7 @@ class EosDialect(CiscoDialect):
     """Arista EOS: Cisco-like modes, EOS interface naming in prompts."""
 
     name = "eos"
-    _ABBR = (("Ethernet", "Et"), ("Loopback", "Lo"), ("Vlan", "Vl"), ("Vxlan", "Vx"),
+    _ABBR: ClassVar[tuple[tuple[str, str], ...]] = (("Ethernet", "Et"), ("Loopback", "Lo"), ("Vlan", "Vl"), ("Vxlan", "Vx"),
              ("Management", "Ma"), ("Port-Channel", "Po"))
 
     def sub_name(self, s: CliSession) -> str:
@@ -254,7 +254,7 @@ class JunosDialect(Dialect):
 
     name = "junos"
     user = "user"
-    ops = {   # vendor command -> sim table renderer (shape replica)
+    ops: ClassVar[dict[str, str]] = {   # vendor command -> sim table renderer (shape replica)
         "show route": "show ip route",
         "show interfaces terse": "show ip interface brief",
         "show ospf neighbor": "show ip ospf neighbor",
@@ -337,7 +337,7 @@ class VrpDialect(Dialect):
     """User view ``<name>``, system view ``[name]``, block views ``[name-view]``."""
 
     name = "vrp"
-    ops = {
+    ops: ClassVar[dict[str, str]] = {
         "display ip routing-table": "show ip route",
         "display ip interface brief": "show ip interface brief",
         "display ospf peer": "show ip ospf neighbor",
@@ -428,7 +428,7 @@ class SrosDialect(Dialect):
 
     name = "sros"
     user = "admin"
-    ops = {
+    ops: ClassVar[dict[str, str]] = {
         "show router route-table": "show ip route",
         "show router interface": "show ip interface brief",
         "show router ospf neighbor": "show ip ospf neighbor",
