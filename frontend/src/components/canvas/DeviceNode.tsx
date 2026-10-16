@@ -9,7 +9,7 @@
 import { memo } from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import type { NodeKind, NodeMode, NodeStatus, Nos } from '@/api/types';
-import { nodeColors } from '@/theme/tokens';
+import type { NetworkIconKind } from '@/components/icons/NetworkDeviceIcon';
 import { cn } from '@/lib/cn';
 import { DeviceIcon } from './DeviceIcon';
 
@@ -27,6 +27,8 @@ export interface DeviceNodeData extends Record<string, unknown> {
   highlight?: boolean;
   /** Custom icon id from iconStore, if assigned. */
   icon?: string;
+  iconKind?: NetworkIconKind;
+  vendorBadge?: string;
 }
 
 /** Status → badge dot color (theme-aware semantic tokens). */
@@ -64,7 +66,6 @@ const SIDES = [
 
 function DeviceNodeImpl({ data, selected }: NodeProps) {
   const d = data as DeviceNodeData;
-  const color = nodeColors[d.kind];
   const secondary = d.ip ?? d.kind;
 
   return (
@@ -82,8 +83,7 @@ function DeviceNodeImpl({ data, selected }: NodeProps) {
     >
       {/* Kind accent bar */}
       <span
-        className="absolute inset-y-2 left-0 w-0.5 rounded-full"
-        style={{ background: color }}
+        className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-accent"
         aria-hidden
       />
 
@@ -113,10 +113,9 @@ function DeviceNodeImpl({ data, selected }: NodeProps) {
         />
         {/* Tile: subtle top-lit gradient in the kind color + lift shadow */}
         <span
-          className="relative grid h-9 w-9 place-items-center rounded-lg shadow-soft ring-1 ring-inset ring-fg/15"
-          style={{ background: `linear-gradient(155deg, ${color}38, ${color}12)`, color }}
+          className="relative grid h-9 w-9 place-items-center rounded-lg bg-accent/12 text-accent shadow-soft ring-1 ring-inset ring-fg/15"
         >
-          <DeviceIcon kind={d.kind} iconId={d.icon} className="h-[18px] w-[18px]" />
+          <DeviceIcon kind={d.kind} iconKind={d.iconKind} iconId={d.icon} className="h-[20px] w-[20px]" />
         </span>
         <span
           className={cn(
@@ -132,6 +131,11 @@ function DeviceNodeImpl({ data, selected }: NodeProps) {
         <p className="truncate text-[13px] font-semibold leading-tight text-fg/90">{d.name}</p>
         <div className="mt-0.5 flex items-center gap-1.5">
           <span className="truncate font-mono text-[10px] leading-none text-fg/55">{secondary}</span>
+          {d.vendorBadge && (
+            <span className="shrink-0 rounded border border-fg/15 px-1 py-0.5 text-[8px] font-semibold uppercase leading-none tracking-wide text-fg/45">
+              {d.vendorBadge}
+            </span>
+          )}
           <span className="shrink-0 rounded bg-fg/10 px-1 py-0.5 text-[9px] uppercase leading-none tracking-wide text-fg/50">
             {d.nos}
           </span>
