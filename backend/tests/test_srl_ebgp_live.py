@@ -67,9 +67,7 @@ def _node(node_id: str) -> Node:
 async def _build(adaptor: PodmanAdaptor) -> dict[str, float]:
     started = time.monotonic()
     for node_id, nos in NOS.items():
-        await adaptor.spawn(Device(name=node_id, node_id=node_id, nos=nos, mode="emul"))
-        if nos == "srl":  # one SR Linux boots at a time: two at once on a busy VM can fail their own first commit
-            await asyncio.to_thread(adaptor._srl_wait_ready, adaptor._owned_container(node_id, kind="srl"))
+        await adaptor.spawn(Device(name=node_id, node_id=node_id, nos=nos, mode="emul"))  # SR Linux nodes boot together
     frr = adaptor._get_client().containers.get(f"{CONTAINER_PREFIX}ebgp-frr1")
     _put_text(frr, "/etc/frr", "daemons", _DAEMONS_BGP_ON)
     frr.restart(timeout=5)
@@ -82,16 +80,22 @@ async def _build(adaptor: PodmanAdaptor) -> dict[str, float]:
                                 InterfaceModel(id=f"{link_id}:b", node_id=b, name=names[b]))
     wired = time.monotonic() - started
 
-    # FRR first: its push restarts the container, which gives eth1 a new MAC, and SR Linux keeps the
-    # old one in its (permanent) ARP entry for hours. One node at a time also keeps the VM steadier.
-    for node_id in ("ebgp-frr1", "ebgp-srl1", "ebgp-srl2"):
+    pushes: dict[str, float] = {}
+
+    async def push(node_id: str) -> None:
+        began = time.monotonic()
         config = configgen.render(nodes[node_id], NOS[node_id])
         if NOS[node_id] == "frr":
             config = "\n".join(ln for ln in config.splitlines() if not ln.endswith(" activate")) + "\n"
         assert (await adaptor.push_config(node_id, config))["applied"]
-        if NOS[node_id] == "frr":
-            await asyncio.to_thread(_drop_stale_frr_address, adaptor)
-    return {"wired_s": wired, "pushed_s": time.monotonic() - started}
+        pushes[node_id] = time.monotonic() - began
+
+    # FRR first: its push restarts the container, which gives eth1 a new MAC, and SR Linux keeps the
+    # old one in its (permanent) ARP entry for hours. The two SR Linux nodes are pushed together.
+    await push("ebgp-frr1")
+    await asyncio.to_thread(_drop_stale_frr_address, adaptor)
+    await asyncio.gather(push("ebgp-srl1"), push("ebgp-srl2"))
+    return {"wired_s": wired, "pushed_s": time.monotonic() - started, **pushes}
 
 
 def _drop_stale_frr_address(adaptor: PodmanAdaptor) -> None:
@@ -138,7 +142,7 @@ async def _until(check, what: str, timeout: float = 180.0):
 
 async def test_every_session_is_established(lab):
     adaptor, timings = lab
-    print(f"RESULT ebgp wired_s={timings['wired_s']:.1f} pushed_s={timings['pushed_s']:.1f}")
+    print("RESULT ebgp " + " ".join(f"{k}={v:.1f}" for k, v in timings.items()))
 
     async def frr_up():
         peers = await _frr_peers(adaptor)

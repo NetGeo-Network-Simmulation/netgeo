@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from podman.errors import APIError
 
 from app.models import Nos
 from engine.emulation import podman_adaptor
@@ -348,12 +349,45 @@ def test_the_cli_error_line_is_part_of_the_rejection():
         pushed(box)
 
 
-def test_a_node_whose_own_first_commit_failed_is_refused_instead_of_hanging_later():
+def test_a_node_whose_own_first_commit_failed_is_restarted_once_and_then_pushed():
     box = SrlBox()
     box.boot_log = "Finish  Commit of initial factory configuration failed in 33016 milliseconds"
-    with pytest.raises(RuntimeError, match="first commit failed while booting"):
+    box.restart = lambda timeout=None: setattr(box, "boot_log", "Commit of initial factory configuration finished")
+    assert pushed(box) == {"applied": True, "validated": True}
+    assert ["rm", "-f", podman_adaptor._SRL_READY_FILE, podman_adaptor._SRL_MGMT_LOG] in box.execs  # old files cannot pass the retry
+
+
+def test_a_restart_that_errors_in_netavark_still_leaves_the_node_started():
+    box = SrlBox()
+    box.boot_log = "Finish  Commit of initial factory configuration failed in 33016 milliseconds"
+    started = []
+
+    def restart(timeout=None):
+        setattr(box, "boot_log", "Commit of initial factory configuration finished")
+        box.status = "exited"
+        raise APIError("500 Server Error: netavark: failed to delete container veth eth0")
+
+    box.restart, box.start = restart, lambda: (started.append(1), setattr(box, "status", "running"))
+    assert pushed(box) == {"applied": True, "validated": True}
+    assert started == [1]
+
+
+def test_a_node_whose_first_commit_fails_again_is_refused_instead_of_hanging_later():
+    box = SrlBox()
+    box.boot_log = "Finish  Commit of initial factory configuration failed in 33016 milliseconds"
+    restarts = []
+    box.restart = lambda timeout=None: restarts.append(1)
+    with pytest.raises(RuntimeError, match="first commit failed while booting twice"):
         pushed(box)
-    assert not box.scripts  # nothing was loaded into it
+    assert restarts == [1] and not box.scripts  # one restart only; nothing was loaded into it
+
+
+def test_a_ready_node_is_not_probed_again_for_each_port():
+    srl = WiredContainer("netgeo-s1", "srl")
+    adaptor = adaptor_with(ApiClient([srl]), lease_guard=lambda: True)
+    adaptor._srl_wait_ready(srl)
+    adaptor._srl_wait_ready(srl)
+    assert len([a for a in srl.execs if a[0] == "cat"]) == 1
 
 
 def test_push_gives_up_if_sr_linux_never_finishes_booting(monkeypatch):
