@@ -123,6 +123,26 @@ export type ChassisFamily =
   | 'chassis-adtran-fsp3000-cloudconnect-sh1r'
   | 'chassis-adtran-sdx-6320'
   | 'chassis-cambium-xv3-8'
+  | 'chassis-fiberhome-sfu-onu'
+  | 'chassis-skyworth-gn630v'
+  | 'chassis-glcom-gl-x822u-mtk'
+  | 'chassis-comtrend-grg-4361'
+  | 'chassis-hitron-nova2208'
+  | 'chassis-actiontec-xg-99m'
+  | 'chassis-vantiva-fxa530z'
+  | 'chassis-humax-bgw320-500'
+  | 'chassis-benetel-ran650'
+  | 'chassis-solid-alliance-nbiu'
+  | 'chassis-airspan-airstrand-2200'
+  | 'chassis-samsung-mmu-mt6402-48a'
+  | 'chassis-mavenir-b12-4t4r-mr44ea'
+  | 'chassis-comba-cws-4240-71'
+  | 'chassis-grandstream-gwn7660'
+  | 'chassis-engenius-ecw230'
+  | 'chassis-araknis-an-520-ap-i'
+  | 'chassis-hikvision-ds-3wap622e-si'
+  | 'chassis-peplink-ap-one-ax'
+  | 'chassis-tenda-i27'
   | 'chassis-panduit-dp246x88tgy'
   | 'chassis-panduit-dp48688tgy'
   | 'chassis-corning-cch-01u'
@@ -223,6 +243,13 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-padtec-combiner-10g-odu-xc', 'chassis-ekinops-ekinops360-c200hc',
   'chassis-fujitsu-1finity-t310', 'chassis-adtran-fsp3000-cloudconnect-sh1r',
   'chassis-adtran-sdx-6320', 'chassis-cambium-xv3-8',
+  'chassis-fiberhome-sfu-onu', 'chassis-skyworth-gn630v', 'chassis-glcom-gl-x822u-mtk',
+  'chassis-comtrend-grg-4361', 'chassis-hitron-nova2208', 'chassis-actiontec-xg-99m',
+  'chassis-vantiva-fxa530z', 'chassis-humax-bgw320-500',
+  'chassis-benetel-ran650', 'chassis-solid-alliance-nbiu', 'chassis-airspan-airstrand-2200',
+  'chassis-samsung-mmu-mt6402-48a', 'chassis-mavenir-b12-4t4r-mr44ea', 'chassis-comba-cws-4240-71',
+  'chassis-grandstream-gwn7660', 'chassis-engenius-ecw230', 'chassis-araknis-an-520-ap-i',
+  'chassis-hikvision-ds-3wap622e-si', 'chassis-peplink-ap-one-ax', 'chassis-tenda-i27',
 ]);
 let packAssetRegistry: Promise<Record<string, { body: string; rackmountAccessory?: string }>> | undefined;
 const dynamicFamilies = new Set<ChassisFamily>();
@@ -339,6 +366,26 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'adtran-fsp3000-cloudconnect-sh1r': 'chassis-adtran-fsp3000-cloudconnect-sh1r',
   'adtran-sdx-6320': 'chassis-adtran-sdx-6320',
   'cambium-xv3-8': 'chassis-cambium-xv3-8',
+  'onu:fiberhome-sfu-onu': 'chassis-fiberhome-sfu-onu',
+  'skyworth-gn630v': 'chassis-skyworth-gn630v',
+  'glcom-gl-x822u-mtk': 'chassis-glcom-gl-x822u-mtk',
+  'comtrend-grg-4361': 'chassis-comtrend-grg-4361',
+  'hitron-nova2208': 'chassis-hitron-nova2208',
+  'actiontec-xg-99m': 'chassis-actiontec-xg-99m',
+  'vantiva-fxa530z': 'chassis-vantiva-fxa530z',
+  'humax-bgw320-500': 'chassis-humax-bgw320-500',
+  'benetel-ran650': 'chassis-benetel-ran650',
+  'solid-alliance-nbiu': 'chassis-solid-alliance-nbiu',
+  'airspan-airstrand-2200': 'chassis-airspan-airstrand-2200',
+  'samsung-mmu-mt6402-48a': 'chassis-samsung-mmu-mt6402-48a',
+  'mavenir-b12-4t4r-mr44ea': 'chassis-mavenir-b12-4t4r-mr44ea',
+  'comba-cws-4240-71': 'chassis-comba-cws-4240-71',
+  'grandstream-gwn7660': 'chassis-grandstream-gwn7660',
+  'engenius-ecw230': 'chassis-engenius-ecw230',
+  'araknis-an-520-ap-i': 'chassis-araknis-an-520-ap-i',
+  'hikvision-ds-3wap622e-si': 'chassis-hikvision-ds-3wap622e-si',
+  'peplink-ap-one-ax': 'chassis-peplink-ap-one-ax',
+  'tenda-i27': 'chassis-tenda-i27',
   'passive:panduit-dp246x88tgy': 'chassis-panduit-dp246x88tgy',
   'passive:panduit-dp48688tgy': 'chassis-panduit-dp48688tgy',
   'passive:corning-cch-01u': 'chassis-corning-cch-01u',

@@ -59,7 +59,7 @@
     {"source": "NetGeo Blender-built Ubiquiti UDM-Pro chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The Ubiquiti mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED, display and rear offsets are UNVERIFIED. The cluster order is inferred."},
     {
       "source": "NetGeo Blender-built Ceragon IP-50GP chassis",
-      "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture. Width, depth and exact offsets are UNVERIFIED."
+      "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The Ceragon mark is a generated re-drawing on a separate logo mesh (trademark_pending); width, depth and exact offsets are UNVERIFIED."
     },
     {
       "scope": "ceragon-ip-50gp",

@@ -198,6 +198,21 @@ def _extras(front, items):
             fx.socket(front, x, z, 13, 3.6, depth=5)
 
 
+def _ports(panel, groups):
+    for kind, points in groups.items():
+        for x, z in points:
+            if kind == 'rj45':
+                fx.rj45(panel, x, z, leds=('led-off', 'led-off'))
+            elif kind == 'voice':
+                fx.rj45(panel, x, z, w=9.85, h=6.6, contacts=False)
+            elif kind in ('sfp', 'sfp28'):
+                fx.sfp_cage(panel, x, z, 13.4, 8.5)
+            elif kind == 'qsfpdd':
+                fx.qsfp_cage(panel, x, z, 18.4, 10.2)
+            else:
+                fx.qsfp_cage(panel, x, z)
+
+
 def _ap_shell(m, sku, f0, r0):
     """Chamfered-corner housing for APs / CPEs: the walls follow the front plate outline, so nothing overhangs."""
     c, outer = sku['chamfer'], fx.rect_poly(0, 0, sku['W'], sku['H'], chamfer=sku['chamfer'])
@@ -212,6 +227,36 @@ def _build_rollout(key, out):
     """Build one R1 data-driven SKU with the same merged primitive library as the pilots."""
     sku = spec.SKUS[key]()
     m = fx.Model(sku['prefix'], sku)
+    if sku.get('top_radome'):
+        rx, ry, hz = sku['W'] / 2, sku['L'] / 2, sku['H'] / 2
+        outline = fx.rect_poly(0, 0, sku['W'], sku['L'], chamfer=sku.get('chamfer', 18))
+        logo_x, logo_y, logo_w, logo_h = sku.get('round_logo', (0, 20, 70, 16))
+        logo_hole = fx.rect_poly(logo_x, logo_y, logo_w, logo_h)
+        m.fill('face', [outline, logo_hole], hz, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
+        m.fill('shell', [outline], -hz, -1, spec.swatch_uv('ear-white'), plane='z')
+        for (x0, y0), (x1, y1) in zip(outline, outline[1:] + outline[:1]):
+            m.face('shell', [(x0, y0, -hz), (x1, y1, -hz), (x1, y1, hz), (x0, y0, hz)],
+                   (0, 0), Vector((y1 - y0, x0 - x1, 0)))
+        m.part = 'logo'
+        m.face('logo', [(logo_x - logo_w / 2, logo_y - logo_h / 2, hz),
+                        (logo_x + logo_w / 2, logo_y - logo_h / 2, hz),
+                        (logo_x + logo_w / 2, logo_y + logo_h / 2, hz),
+                        (logo_x - logo_w / 2, logo_y + logo_h / 2, hz)],
+               lambda x, y, z: (((x - logo_x) / logo_w) + .5, (y - logo_y) / logo_h + .5),
+               Vector((0, 0, 1)))
+        m.part = None
+        count = len(sku.get('ports', {}).get('rj45', ())) or 1
+        panel_w = 18 * count + 16
+        side = fx.Panel(m, -ry + .5, -1, spec.swatch_uv('ear-white'), panel_w, max(18, sku['H'] - 10), chamfer=3)
+        for i in range(count):
+            fx.rj45(side, (i - (count - 1) / 2) * 18, 0, leds=('led-off', 'led-off'))
+        side.build()
+        m.box('ear-silver', (0, 0, -hz + 2), (sku['W'] * .50, sku['L'] * .38, 4), skip='-z')
+        for x in (-sku['W'] * .20, sku['W'] * .20):
+            m.box('nickel-dark', (x, 0, -hz + 4), (5, sku['L'] * .26, 4), skip='-z')
+        objs = m.finish(fx.make_materials(sku['prefix'], sku['skin']))
+        fx.export(objs, out)
+        return objs
     if sku.get('round'):
         rx, ry, hz = sku['W'] / 2, sku['L'] / 2, sku['H'] / 2
         seg = 128  # 64 showed visible flat-shading bands on the side wall
@@ -248,6 +293,7 @@ def _build_rollout(key, out):
     if sku.get('outdoor'):
         # The published depth includes the mounting hardware; keep the radome
         # shallow enough that the rear pole bracket still fits the envelope.
+        f0 += 6
         r0 -= 12
     if sku.get('ap'):
         front, rear = _ap_shell(m, sku, f0, r0)
@@ -263,38 +309,69 @@ def _build_rollout(key, out):
         fx.usb_a(front, -61, 0, 12, 7)
         m.box('contact-gold', (-61, f0 + 3.8, -1.8), (8.5, 5.5, 1.1), skip='+y -z')
         m.box('led-green', (sku['W'] / 2 - .5, 30, -1), (1, 10, 8), skip='+x')
-    for kind, points in sku.get('ports', {}).items():
-        for x, z in points:
-            if kind == 'rj45':
-                fx.rj45(front, x, z, leds=('led-off', 'led-off'))
-            elif kind in ('sfp', 'sfp28'):
-                fx.sfp_cage(front, x, z, 13.4, 8.5)
-            elif kind == 'qsfpdd':
-                fx.qsfp_cage(front, x, z, 18.4, 10.2)
-            else:
-                fx.qsfp_cage(front, x, z)
+    _ports(front, sku.get('ports', {}))
+    _ports(rear, sku.get('rear_ports', {}))
     _extras(front, sku.get('extras', ()))
+    for x, y, length in sku.get('top_antennas', ()):
+        z = sku['H'] / 2 - 1.8
+        m.box('rubber', (x, y, z), (7, length, 4))
+        m.box('nickel-dark', (x, y + length / 2 + 2, z - 1), (9, 5, 6))
     if sku.get('outdoor'):
-        # Neutral authored pole/wall bracket: twin rails, two clamp bars and a
-        # narrow central mast channel, all within the pack envelope.
-        for x in (-sku['W'] * .22, sku['W'] * .22):
-            m.box('ear-silver', (x, r0 + 6, 0), (8, 12, sku['H'] * .56), skip='-y')
-        for z in (-sku['H'] * .20, sku['H'] * .20):
-            m.box('ear-edge', (0, r0 + 8, z), (sku['W'] * .62, 8, 10), skip='-y')
-        m.box('rubber', (0, r0 + 11, 0), (26, 2, sku['H'] * .46), skip='-y')
+        m.box('ear-white', (0, f0 - 3, 0), (sku['W'] * .92, 6, sku['H'] * .90), skip='-y')
+        m.box('ear-edge', (0, f0 - 6, 0), (sku['W'] * .84, .8, sku['H'] * .82), skip='-y')
+        if sku.get('strand_mount'):
+            m.box('rubber', (0, r0 + 10, sku['H'] * .28), (sku['W'] * .92, 4, 8), skip='-y')
+            for x in (-sku['W'] * .28, sku['W'] * .28):
+                m.box('ear-silver', (x, r0 + 7, sku['H'] * .28), (24, 10, 28), skip='-y')
+                m.box('nickel-dark', (x, r0 + 11, sku['H'] * .28), (12, 2, 18), skip='-y')
+        else:
+            for x in (-sku['W'] * .22, sku['W'] * .22):
+                m.box('ear-silver', (x, r0 + 6, 0), (8, 12, sku['H'] * .56), skip='-y')
+            for z in (-sku['H'] * .20, sku['H'] * .20):
+                m.box('ear-edge', (0, r0 + 8, z), (sku['W'] * .90, 8, 10), skip='-y')
+                for x in (-sku['W'] * .43, sku['W'] * .43):
+                    m.frustum('nickel', 'bore', x, r0 + 12, z, 4.2, 3.0, 2.0, -1, n=16)
+            m.box('rubber', (0, r0 + 11, 0), (26, 2, sku['H'] * .46), skip='-y')
+        for x, z in sku.get('coax', ()):
+            m.frustum('nickel', 'bore', x, f0, z, 4.8, 3.2, 6, -1, n=16)
     anchors = []
-    for kind, x, z, w, h in sku.get('bays', []):
+    bay_faces = {index: (label, ports) for index, label, ports in sku.get('bay_faces', [])}
+    for bay_index, (kind, x, z, w, h) in enumerate(sku.get('bays', [])):
         if kind == 'nim':
             front.hole(fx.rect_poly(x, z, w, h, chamfer=.8))
             anchors.append(('slot_nim0', (x, f0 + .1, z)))
         else:
             fx.blank_plate(front, x, z, w, h, 2.5, sw='ear-silver' if kind == 'hdd' else 'blank-plate')
+            if bay_index in bay_faces:
+                _, ports = bay_faces[bay_index]
+                for port_index, (port_kind, count) in enumerate(ports):
+                    for item in range(count):
+                        px = x - min(w * .28, 18) + item * 18
+                        pz = z + (port_index - (len(ports) - 1) / 2) * 12
+                        if port_kind == 'rj45':
+                            fx.rj45(front, px, pz, leds=('led-green', 'led-off'))
     for slot_id, x, z, w, h in sku.get('module_slots', []):
         front.hole(fx.rect_poly(x, z, w, h, chamfer=.6))
         for rail_z in (z - h / 2 + 2, z + h / 2 - 2):
             m.box('nickel-dark', (x, f0 + 2.8, rail_z), (w - 2, 5.6, 2), skip='+y')
         base_w, base_h = sku.get('module_base', (w, h))
         anchors.append((f'slot_{slot_id}', (x, f0 + .1, z), (w / base_w, 1, h / base_h)))
+        card_face = sku.get('card_faces', {}).get(slot_id)
+        if card_face:
+            _label, ports = card_face
+            m.box('blank-plate', (x, f0 + 3.2, z), (w - 4, 1.2, h - 4), skip='-y')
+            for edge_x in (x - w / 2 + 5, x + w / 2 - 5):
+                m.box('drive-handle', (edge_x, f0 + 2.4, z), (3, 2.2, h * .60), skip='-y')
+            cursor = x - w * .26
+            for port_kind, count in ports:
+                for _ in range(count):
+                    if port_kind == 'rj45':
+                        fx.rj45(front, cursor, z, leds=('led-green', 'led-off'))
+                        cursor += 18
+                    else:
+                        m.box('cage', (cursor, f0 + 2.0, z), (10, 3.5, 7), skip='-y')
+                        cursor += 12
+            fx.led(front, x + w / 2 - 9, z + h / 2 - 7, 'led-green', r=1)
     frus = sku.get('rear_frus', {})
     psu_wh, fan_wh = sku.get('psu_wh', (68, 34)), sku.get('fan_wh', (sku.get('fan_width', 44), 34))
     for i, bay in enumerate(frus.get('psu', []), 1):
@@ -316,6 +393,18 @@ def _build_rollout(key, out):
             fx.micro_usb(rear, x, z)
         elif kind == 'usb':
             fx.usb_a(rear, x, z, 13, 7)
+        elif kind == 'switch':
+            fx.socket(rear, x, z, 12, 8, ring='jack-plastic', depth=3)
+        elif kind == 'reset':
+            fx.reset_pinhole(rear, x, z)
+        elif kind == 'dc':
+            m.frustum('nickel-dark', 'bore', x, rear.y, z, 4.8, 3.2, .1, rear.side, n=16)
+        elif kind == 'coax':
+            m.frustum('nickel', 'bore', x, rear.y, z, 4.6, 3.2, .1, rear.side, n=16)
+        elif kind == 'aisg':
+            m.frustum('nickel-dark', 'bore', x, rear.y, z, 7.0, 5.2, .1, rear.side, n=16)
+        elif kind == 'alarm':
+            fx.socket(rear, x, z, 13, 7, ring='nickel-dark', depth=5)
         elif kind == 'din':  # DIN-rail channel
             fx.socket(rear, x, z, 50, 35.5, depth=6)
         else:  # 'rps': external redundant-supply DC input
@@ -479,6 +568,26 @@ BUILDERS = {
     'tarana-g2': (_rollout('tarana-g2'), os.path.join('brands', 'tarana', 'g2-base-node.glb')),
     'mimosa-b6x': (_rollout('mimosa-b6x'), os.path.join('brands', 'mimosa', 'b6x-backhaul.glb')),
     'cambium-xv3': (_rollout('cambium-xv3'), os.path.join('brands', 'cambium', 'xv3-8.glb')),
+    'fiberhome-an5506': (_rollout('fiberhome-an5506'), os.path.join('brands', 'fiberhome', 'an5506-01-a.glb')),
+    'skyworth-gn630v': (_rollout('skyworth-gn630v'), os.path.join('brands', 'skyworth', 'gn630v.glb')),
+    'glcom-x822u': (_rollout('glcom-x822u'), os.path.join('brands', 'glcom', 'gl-x822u-mtk.glb')),
+    'comtrend-grg4361': (_rollout('comtrend-grg4361'), os.path.join('brands', 'comtrend', 'grg-4361.glb')),
+    'hitron-nova2208': (_rollout('hitron-nova2208'), os.path.join('brands', 'hitron', 'nova2208.glb')),
+    'actiontec-xg99m': (_rollout('actiontec-xg99m'), os.path.join('brands', 'actiontec', 'xg-99m.glb')),
+    'vantiva-fxa530z': (_rollout('vantiva-fxa530z'), os.path.join('brands', 'vantiva', 'fxa530z.glb')),
+    'humax-bgw320': (_rollout('humax-bgw320'), os.path.join('brands', 'humax', 'bgw320-500.glb')),
+    'solid-nbiu': (_rollout('solid-nbiu'), os.path.join('brands', 'solid', 'alliance-nbiu.glb')),
+    'benetel-ran650': (_rollout('benetel-ran650'), os.path.join('brands', 'benetel', 'ran650.glb')),
+    'airspan-airstrand2200': (_rollout('airspan-airstrand2200'), os.path.join('brands', 'airspan', 'airstrand-2200.glb')),
+    'samsung-mt6402': (_rollout('samsung-mt6402'), os.path.join('brands', 'samsung', 'mmu-mt6402-48a.glb')),
+    'mavenir-mr44ea': (_rollout('mavenir-mr44ea'), os.path.join('brands', 'mavenir', 'b12-4t4r-mr44ea.glb')),
+    'comba-cws4240': (_rollout('comba-cws4240'), os.path.join('brands', 'comba', 'cws-4240-71.glb')),
+    'grandstream-gwn7660': (_rollout('grandstream-gwn7660'), os.path.join('brands', 'grandstream', 'gwn7660.glb')),
+    'engenius-ecw230': (_rollout('engenius-ecw230'), os.path.join('brands', 'engenius', 'ecw230.glb')),
+    'araknis-an520': (_rollout('araknis-an520'), os.path.join('brands', 'araknis', 'an-520-ap-i.glb')),
+    'hikvision-3wap622': (_rollout('hikvision-3wap622'), os.path.join('brands', 'hikvision', 'ds-3wap622e-si.glb')),
+    'peplink-ap-one-ax': (_rollout('peplink-ap-one-ax'), os.path.join('brands', 'peplink', 'ap-one-ax.glb')),
+    'tenda-i27': (_rollout('tenda-i27'), os.path.join('brands', 'tenda', 'i27.glb')),
 }
 
 

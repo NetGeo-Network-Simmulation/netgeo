@@ -346,6 +346,45 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     expect(meshes).toBe(4); // face atlas, shell, merged detail, logo
   });
 
+  const R5B: { slug: string; family: string; pack: string; w: number; h: number; l: number }[] = [
+    { slug: 'onu:fiberhome-sfu-onu', family: 'chassis-fiberhome-sfu-onu', pack: 'onu', w: 0.112, h: 0.0275, l: 0.112 },
+    { slug: 'skyworth-gn630v', family: 'chassis-skyworth-gn630v', pack: 'onu', w: 0.210, h: 0.035, l: 0.150 },
+    { slug: 'glcom-gl-x822u-mtk', family: 'chassis-glcom-gl-x822u-mtk', pack: 'onu', w: 0.205, h: 0.030, l: 0.155 },
+    { slug: 'comtrend-grg-4361', family: 'chassis-comtrend-grg-4361', pack: 'onu', w: 0.148, h: 0.046, l: 0.098 },
+    { slug: 'hitron-nova2208', family: 'chassis-hitron-nova2208', pack: 'onu', w: 0.250, h: 0.0445, l: 0.300 },
+    { slug: 'actiontec-xg-99m', family: 'chassis-actiontec-xg-99m', pack: 'onu', w: 0.208, h: 0.035, l: 0.150 },
+    { slug: 'vantiva-fxa530z', family: 'chassis-vantiva-fxa530z', pack: 'onu', w: 0.148, h: 0.04075, l: 0.105 },
+    { slug: 'humax-bgw320-500', family: 'chassis-humax-bgw320-500', pack: 'onu', w: 0.200, h: 0.188, l: 0.100 },
+    { slug: 'benetel-ran650', family: 'chassis-benetel-ran650', pack: 'cell-site', w: 0.310, h: 0.108, l: 0.310 },
+    { slug: 'solid-alliance-nbiu', family: 'chassis-solid-alliance-nbiu', pack: 'cell-site', w: 0.4826, h: 0.1325, l: 0.455 },
+    { slug: 'airspan-airstrand-2200', family: 'chassis-airspan-airstrand-2200', pack: 'cell-site', w: 0.180, h: 0.203, l: 0.500 },
+    { slug: 'samsung-mmu-mt6402-48a', family: 'chassis-samsung-mmu-mt6402-48a', pack: 'cell-site', w: 0.410, h: 0.866, l: 0.1029 },
+    { slug: 'mavenir-b12-4t4r-mr44ea', family: 'chassis-mavenir-b12-4t4r-mr44ea', pack: 'cell-site', w: 0.400, h: 0.144, l: 0.295 },
+    { slug: 'comba-cws-4240-71', family: 'chassis-comba-cws-4240-71', pack: 'cell-site', w: 0.300, h: 0.400, l: 0.126 },
+    { slug: 'grandstream-gwn7660', family: 'chassis-grandstream-gwn7660', pack: 'wireless-ap', w: 0.1804, h: 0.0408, l: 0.1804 },
+    { slug: 'engenius-ecw230', family: 'chassis-engenius-ecw230', pack: 'wireless-ap', w: 0.205, h: 0.0332, l: 0.205 },
+    { slug: 'araknis-an-520-ap-i', family: 'chassis-araknis-an-520-ap-i', pack: 'wireless-ap', w: 0.1861, h: 0.0395, l: 0.1861 },
+    { slug: 'hikvision-ds-3wap622e-si', family: 'chassis-hikvision-ds-3wap622e-si', pack: 'wireless-ap', w: 0.220, h: 0.039, l: 0.220 },
+    { slug: 'peplink-ap-one-ax', family: 'chassis-peplink-ap-one-ax', pack: 'wireless-ap', w: 0.205, h: 0.032, l: 0.205 },
+    { slug: 'tenda-i27', family: 'chassis-tenda-i27', pack: 'wireless-ap', w: 0.176, h: 0.0435, l: 0.176 },
+  ];
+  it.each(R5B)('loads the $slug R5b fidelity chassis with its exact envelope and logo mesh', async (c) => {
+    const manifest = JSON.parse(await readFile(path.resolve(__dirname, `../../../../network/devices/packs/${c.pack}/manifest.json`), 'utf8'));
+    const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
+    invalidatePackAssetRegistry();
+    await loadBrandAssets([c.family as ChassisFamily], nodeFetch);
+    list.mockRestore();
+    expect(chassisFamilyForDeviceSlug(c.slug)).toBe(c.family);
+    expect(manifest.assets[c.family].trademark_pending).toBe(true);
+    const scene = getVisualChassis(c.family as ChassisFamily)!;
+    const size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(c.w, 3);
+    expect(size.y).toBeCloseTo(c.h, 3);
+    expect(size.z).toBeCloseTo(c.l, 3);
+    const logo = scene.getObjectByName('logo') as THREE.Mesh;
+    expect((logo.material as THREE.Material).name).toBe('logo');
+  });
+
   // Slice port-fxs: RJ-11 6P voice jack cage — narrower/shorter than the
   // 8P8C rj45 cross-section above (see build_rj11_cage() in
   // tools/blender/build_assets.py for the sourced 9.85/6.60mm numbers).
