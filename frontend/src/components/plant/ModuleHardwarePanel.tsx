@@ -24,6 +24,8 @@ import {
   type RackPowerReport,
 } from '@/api/client';
 import type { NodeModel, Rack, Topology } from '@/api/types';
+import { DevicePreview3D } from '@/components/library/DevicePreview3D';
+import { compatibleModules } from '@/components/library/DeviceLibraryBrowser';
 import { cn } from '@/lib/cn';
 
 type Target = { kind: 'slot'; id: string } | { kind: 'cage'; id: string };
@@ -79,6 +81,7 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
   const [target, setTarget] = useState<Target | null>(null);
   const [dragPart, setDragPart] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [tab, setTab] = useState<'physical' | 'modules'>('physical');
   useEffect(() => {
     setTarget(null);
     setDragPart(null);
@@ -160,13 +163,13 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
 
   return (
     <aside
-      aria-label="Modules and rack power"
-      className="glass-strong absolute right-3 top-[76px] z-20 flex max-h-[calc(100%-152px)] w-[390px] max-w-[calc(100%-24px)] flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg"
+      aria-label="Device physical hardware"
+      className="glass-strong absolute right-3 top-[76px] z-20 flex max-h-[calc(100%-152px)] w-[820px] max-w-[calc(100%-24px)] flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg"
     >
       <header className="flex items-center gap-3 border-b border-fg/10 px-4 py-3">
         <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent/12 text-accent"><Boxes className="size-4.5" /></div>
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-semibold text-fg">Modules & rack power</h2>
+          <h2 className="text-sm font-semibold text-fg">Device hardware</h2>
           <p className="truncate text-[11px] text-fg/50">{node ? `${node.name} · ${deviceType?.name ?? node.device_type_id ?? 'custom device'}` : 'Select a device to manage modules'}</p>
         </div>
         <button type="button" onClick={onClose} aria-label="Close modules panel" className="grid size-11 place-items-center rounded-lg text-fg/55 hover:bg-fg/10 hover:text-fg">
@@ -174,7 +177,15 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
         </button>
       </header>
 
+      <div className="flex gap-1 border-b border-fg/10 px-4" role="tablist" aria-label="Device hardware views">
+        <button type="button" role="tab" aria-selected={tab === 'physical'} onClick={() => setTab('physical')} className={cn('min-h-11 border-b-2 px-3 text-xs font-semibold', tab === 'physical' ? 'border-accent text-fg' : 'border-transparent text-fg/45 hover:text-fg/75')}>Physical</button>
+        <button type="button" role="tab" aria-selected={tab === 'modules'} onClick={() => setTab('modules')} className={cn('min-h-11 border-b-2 px-3 text-xs font-semibold', tab === 'modules' ? 'border-accent text-fg' : 'border-transparent text-fg/45 hover:text-fg/75')}>Modules & power</button>
+      </div>
+
       <div className="ng-scroll min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+        {tab === 'physical' ? (
+          <PhysicalView node={node} deviceType={deviceType} modules={catalog.data ?? []} loading={catalog.isLoading} />
+        ) : <>
         {!node ? (
           <div className="rounded-lg border border-fg/10 bg-fg/5 p-4 text-sm text-fg/60">Klik perangkat di rack untuk melihat slot dan cage-nya.</div>
         ) : !node.device_type_id ? (
@@ -266,8 +277,35 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
             {!racks.length && <p className="text-xs text-fg/45">Tidak ada rack pada site ini.</p>}
           </div>
         </section>
+        </>}
       </div>
     </aside>
+  );
+}
+
+function PhysicalView({ node, deviceType, modules, loading }: { node: NodeModel | null; deviceType?: DeviceType; modules: ModuleType[]; loading: boolean }) {
+  if (!node) return <div className="rounded-lg border border-fg/10 bg-fg/5 p-4 text-sm text-fg/60">Select a device to inspect its physical hardware.</div>;
+  if (!deviceType) return <div className="rounded-lg border border-warning/25 bg-warning/10 p-4 text-sm text-fg/70">This custom device has no physical definition in a device pack.</div>;
+  const parts = [...new Map((deviceType.slots ?? []).flatMap((slot) => compatibleModules(deviceType, slot, modules).map((module) => [module.part, module] as const))).values()];
+  return (
+    <div className="grid min-h-[360px] grid-cols-[240px_minmax(0,1fr)] gap-4 max-[1279px]:grid-cols-[210px_minmax(0,1fr)]">
+      <section aria-labelledby="physical-compatible-heading" className="rounded-xl border border-fg/10 bg-recess/20 p-3">
+        <h3 id="physical-compatible-heading" className="text-[11px] font-semibold uppercase tracking-wider text-fg/45">Compatible modules</h3>
+        {loading ? <p role="status" className="mt-3 text-xs text-fg/45">Loading modules…</p> : parts.length ? (
+          <ul className="mt-2 space-y-1.5">
+            {parts.map((module) => <li key={module.part} className="rounded-lg border border-fg/10 bg-fg/5 p-2"><p className="truncate text-xs font-medium text-fg/80">{module.display_name || module.part}</p><p className="mt-0.5 truncate font-mono text-[10px] text-fg/40">{module.part} · {modulePorts(module)}</p></li>)}
+          </ul>
+        ) : <p className="mt-3 text-xs leading-relaxed text-fg/45">Fixed configuration · no compatible field modules.</p>}
+      </section>
+      <section aria-labelledby="physical-faceplate-heading" className="min-w-0">
+        <h3 id="physical-faceplate-heading" className="sr-only">Device faceplate</h3>
+        <DevicePreview3D family={deviceType.chassis_asset} label={deviceType.name} />
+        <div className="mt-3 rounded-xl border border-fg/10 bg-fg/5 p-3">
+          <p className="text-xs font-semibold text-fg/85">{deviceType.vendor ?? 'NetGeo'} · {deviceType.name}</p>
+          <p className="mt-1 text-xs leading-relaxed text-fg/55">{deviceType.description || 'No physical description is available for this SKU.'}</p>
+        </div>
+      </section>
+    </div>
   );
 }
 
