@@ -930,8 +930,10 @@ def _server(prefix, skin, W, H, L, model, drives, columns, drive_kind='2.5', psu
     front = [('logo', skin, cx - 18, H / 2 - 7, 4.8), ('text', cx - 18, H / 2 - 14, model, 2.4, 'c', 'ink'),
              ('frame', drive_left, -H / 2 + 4, drive_right, H / 2 - 4, .8, 'ink_dim')]
     if skin == 'dell':
-        front += [('vents', drive_right + 6, -H / 2 + 7, W / 2 - 8, H / 2 - 7, 6, 3.0, 'hex'),
-                  ('line', drive_right + 3, -H / 2 + 5, drive_right + 3, H / 2 - 5, 1.1, 'accent')]
+        # Draw the perforated bezel first so its holes cannot overwrite the
+        # model label that sits on top of it.
+        front[0:0] = [('vents', drive_right + 6, -H / 2 + 7, W / 2 - 8, H / 2 - 7, 6, 3.0, 'hex'),
+                      ('line', drive_right + 3, -H / 2 + 5, drive_right + 3, H / 2 - 5, 1.1, 'accent')]
     elif skin == 'lenovo':
         front += [('rect', W / 2 - 48, -H / 2 + 4, W / 2 - 42, H / 2 - 4, 'accent'),
                   ('line', drive_right + 3, -H / 2 + 5, drive_right + 3, H / 2 - 5, .8, 'accent')]
