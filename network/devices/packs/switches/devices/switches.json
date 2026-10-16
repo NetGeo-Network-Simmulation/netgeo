@@ -2810,6 +2810,298 @@
         }
       },
       "datasheet_note": "Q2200x is the non-PoE model; no PQ2200xb PoE budget or badge is carried into this entry."
+    },
+    {
+      "id": "celestica-ds5000",
+      "display_name": "Celestica DS5000 (64x800G Spine)",
+      "vendor": "Celestica",
+      "vendor_options": [
+        "Celestica"
+      ],
+      "kind": "switch",
+      "subcategory": "spine",
+      "tags": [
+        "datacenter",
+        "spine",
+        "800g",
+        "ai-fabric",
+        "open-networking",
+        "2u"
+      ],
+      "icon": {
+        "name": "switch-spine",
+        "emoji": "🌲"
+      },
+      "nos": [
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": false,
+        "image": null,
+        "ram_mb": null
+      },
+      "ports": [
+        {
+          "pattern": "Ethernet{n}",
+          "count": 64,
+          "type": "qsfp",
+          "speed_mbps": 800000,
+          "cage": "osfp",
+          "role": "fabric",
+          "note": "OSFP cages, 800GbE (also 50/100/200/400G capable); CLI naming is UNVERIFIED."
+        },
+        {
+          "pattern": "sfp28-{n}",
+          "count": 2,
+          "type": "sfp28",
+          "speed_mbps": 25000,
+          "cage": "sfp28",
+          "note": "25GbE SFP28; CLI naming is UNVERIFIED."
+        },
+        {
+          "pattern": "mgmt",
+          "count": 1,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "role": "mgmt",
+          "note": "1GbE RJ45 management port."
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null,
+        "psu": "2+2 hot-swap 2000 W",
+        "feed": "AC 100-240 V or DC 180-300 V"
+      },
+      "power_supply": {
+        "kind": "hot-swap-bays-unmodelled",
+        "count": 4,
+        "input": "ac-hvdc",
+        "redundant": true,
+        "note": "2+2 redundant, four hot-swappable 2000 W bays, 100-240 VAC auto-ranging 47-63 Hz or 180-300 VDC; part numbers and physical bay layout are not published, so no bays or modules are modelled."
+      },
+      "physical": {
+        "ru": 2,
+        "form_factor": "2U-rackmount, 438.5x750x87mm",
+        "width_mm": 438.5,
+        "depth_mm": 750,
+        "height_mm": 87,
+        "weight_g": 30000,
+        "redundant_fans": true,
+        "airflow": "front-to-back",
+        "console_ports": 1,
+        "usb_ports": 1
+      },
+      "field_provenance": {
+        "dimensions": {
+          "status": "V(2nd)",
+          "source": "https://assets.foleon.com/eu-central-1/de-uploads-7e3kk3/50292/cls_branded_datasheet_ds5000_100925.799e874c6517.pdf",
+          "note": "438.5 W x 750 D x 87 H mm, 30 kg, 2U (datasheet p.2, Physical dimensions). Celestica-authored PDF linked from the cls.celestica.com product page but hosted on Celestica's Foleon publishing CDN (assets.foleon.com), not a celestica.com host; held at V(2nd) until a celestica.com copy is found."
+        },
+        "ru": {
+          "status": "V(2nd)",
+          "source": "https://assets.foleon.com/eu-central-1/de-uploads-7e3kk3/50292/cls_branded_datasheet_ds5000_100925.799e874c6517.pdf",
+          "note": "2U (datasheet p.2). Celestica-authored PDF linked from the cls.celestica.com product page but hosted on Celestica's Foleon publishing CDN (assets.foleon.com), not a celestica.com host; held at V(2nd) until a celestica.com copy is found."
+        },
+        "port_inventory": {
+          "status": "V(2nd)",
+          "source": "https://assets.foleon.com/eu-central-1/de-uploads-7e3kk3/50292/cls_branded_datasheet_ds5000_100925.799e874c6517.pdf",
+          "note": "64 x OSFP 800GbE, 2 x 25GbE SFP28, 1 x 1GbE RJ45 management, 1 x RJ45 serial console, 1 x USB 3.0 Type-A (datasheet p.1, Features). Celestica-authored PDF linked from the cls.celestica.com product page but hosted on Celestica's Foleon publishing CDN (assets.foleon.com), not a celestica.com host; held at V(2nd) until a celestica.com copy is found."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://assets.foleon.com/eu-central-1/de-uploads-7e3kk3/50292/cls_branded_datasheet_ds5000_100925.799e874c6517.pdf",
+          "note": "No system draw is published (PSU rating only; optics up to 20 W / 30 W); pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://assets.foleon.com/eu-central-1/de-uploads-7e3kk3/50292/cls_branded_datasheet_ds5000_100925.799e874c6517.pdf",
+          "note": "No system maximum draw is published; pack leaves it null."
+        },
+        "psu": {
+          "status": "V(2nd)",
+          "source": "https://assets.foleon.com/eu-central-1/de-uploads-7e3kk3/50292/cls_branded_datasheet_ds5000_100925.799e874c6517.pdf",
+          "note": "2+2 redundant, four hot-swappable 2000 W supplies, 100-240 VAC auto-ranging 47-63 Hz or 180-300 VDC (datasheet p.1, Power and cooling). Celestica-authored PDF linked from the cls.celestica.com product page but hosted on Celestica's Foleon publishing CDN (assets.foleon.com), not a celestica.com host; held at V(2nd) until a celestica.com copy is found."
+        },
+        "power_supply": {
+          "status": "V(2nd)",
+          "source": "https://assets.foleon.com/eu-central-1/de-uploads-7e3kk3/50292/cls_branded_datasheet_ds5000_100925.799e874c6517.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "cooling": {
+          "status": "V(2nd)",
+          "source": "https://cls.celestica.com/hardware-platforms/ds5000/",
+          "note": "N+1 redundant hot-swappable fans, front-to-back airflow (datasheet p.1; product page). The fan count is not stated and is not modelled."
+        },
+        "fru_part_numbers": {
+          "status": "UNVERIFIED",
+          "source": "https://assets.foleon.com/eu-central-1/de-uploads-7e3kk3/50292/cls_branded_datasheet_ds5000_100925.799e874c6517.pdf",
+          "note": "No PSU or fan part numbers are published; none are modelled. Order code R4028-F9002-A1 identifies the 2U 64 x 800GbE front-to-back configuration."
+        },
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://assets.foleon.com/eu-central-1/de-uploads-7e3kk3/50292/cls_branded_datasheet_ds5000_100925.799e874c6517.pdf",
+          "note": "Front/rear placement of the console, USB and management ports and the PSU bay layout are not mapped."
+        },
+        "interface_names": {
+          "status": "UNVERIFIED",
+          "source": "https://assets.foleon.com/eu-central-1/de-uploads-7e3kk3/50292/cls_branded_datasheet_ds5000_100925.799e874c6517.pdf",
+          "note": "Pack patterns are conventions; the NOS is not stated in the cited sources, so only the generic personality is listed."
+        },
+        "lifecycle": {
+          "status": "UNVERIFIED",
+          "source": "https://cls.celestica.com/hardware-platforms/ds5000/",
+          "note": "Datasheet dated Oct 2025 and the product page are live; no end-of-sale notice was found, but a formal lifecycle statement was not read."
+        }
+      },
+      "datasheet_note": "Celestica DS5000 2U 64 x 800GbE AI-fabric switch, order code R4028-F9002-A1. Converted from R-IND2 closure 2026-10-17; no GLB chassis yet."
+    },
+    {
+      "id": "celestica-es1500-48",
+      "display_name": "Celestica ES1500-48 (48x2.5G Access)",
+      "vendor": "Celestica",
+      "vendor_options": [
+        "Celestica"
+      ],
+      "kind": "switch",
+      "subcategory": "access-l2plus",
+      "tags": [
+        "campus",
+        "access",
+        "2.5g",
+        "open-networking",
+        "1u"
+      ],
+      "icon": {
+        "name": "switch-access",
+        "emoji": "🔀"
+      },
+      "nos": [
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": false,
+        "image": null,
+        "ram_mb": null
+      },
+      "ports": [
+        {
+          "pattern": "eth{n}",
+          "count": 48,
+          "type": "eth",
+          "speed_mbps": 2500,
+          "note": "2500BASE-T RJ45; PoE 802.3af/at/bt applies to the CP variants only, not this base model."
+        },
+        {
+          "pattern": "sfp28-{n}",
+          "count": 4,
+          "type": "sfp28",
+          "speed_mbps": 25000,
+          "cage": "sfp28",
+          "note": "25GbE SFP28 uplinks."
+        },
+        {
+          "pattern": "mgmt",
+          "count": 1,
+          "type": "eth",
+          "role": "mgmt",
+          "note": "Combo/SFP out-of-band Ethernet management; the media and speed are not stated."
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null,
+        "psu": "1+1 hot-swap",
+        "feed": "AC"
+      },
+      "power_supply": {
+        "kind": "hot-swap-bays-unmodelled",
+        "count": 2,
+        "input": "ac",
+        "redundant": true,
+        "note": "1+1 hot-swappable AC supplies with 0:1 / 1:1 operating modes; the wattage and part numbers are not published, so no bays or modules are modelled."
+      },
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-fixed, 438.2x395.6x43.4mm",
+        "width_mm": 438.2,
+        "depth_mm": 395.6,
+        "height_mm": 43.4,
+        "fans": 4,
+        "airflow": "front-to-back",
+        "console_ports": 1,
+        "usb_ports": 2
+      },
+      "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls__datasheet_ES1500.pdf",
+          "note": "438.2 W x 395.6 D x 43.4 H mm, 1U (datasheet p.2; product page)."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls__datasheet_ES1500.pdf",
+          "note": "1U (datasheet p.2)."
+        },
+        "weight": {
+          "status": "UNVERIFIED",
+          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls__datasheet_ES1500.pdf",
+          "note": "Weight is not published; pack leaves it out."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls__datasheet_ES1500.pdf",
+          "note": "48 x 2500BASE-T RJ45, 4 x 25GbE SFP28, RJ45 console, combo/SFP out-of-band management, 2 x USB 3.0 Type-A (datasheet p.1, Features). Modelled on order code R4075-F9015-A1 (ES1500-48, ARM, front-to-back airflow, non-PoE); the datasheet p.2 lists five further 48-port codes (back-to-front, 48C x86, 48CP PoE++) that are not modelled."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls__datasheet_ES1500.pdf",
+          "note": "No power figure is published; pack leaves it null."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls__datasheet_ES1500.pdf",
+          "note": "No power figure is published; pack leaves it null."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls__datasheet_ES1500.pdf",
+          "note": "1+1 hot-swappable AC supplies, 0:1 / 1:1 modes (datasheet p.1); the rating is not published."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls__datasheet_ES1500.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "cooling": {
+          "status": "V",
+          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls__datasheet_ES1500.pdf",
+          "note": "3+1 redundant fixed fans, not field-replaceable (datasheet p.1); the pack reads 3+1 as four fans. Airflow is front-to-back for R4075-F9015-A1."
+        },
+        "fru_part_numbers": {
+          "status": "UNVERIFIED",
+          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls__datasheet_ES1500.pdf",
+          "note": "No PSU part numbers are published; none are modelled."
+        },
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls__datasheet_ES1500.pdf",
+          "note": "Front/rear placement of the console, OOB management and USB ports is not mapped."
+        },
+        "interface_names": {
+          "status": "UNVERIFIED",
+          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls__datasheet_ES1500.pdf",
+          "note": "Pack patterns are conventions; the NOS is not stated in the cited sources, so only the generic personality is listed."
+        },
+        "lifecycle": {
+          "status": "UNVERIFIED",
+          "source": "https://cls.celestica.com/hardware-platforms/es1500/",
+          "note": "Datasheet dated Sep 2025 and the product page are live; no end-of-sale notice was found, but a formal lifecycle statement was not read."
+        }
+      },
+      "datasheet_note": "Celestica ES1500-48 1U 48 x 2.5GbE access switch, base order code R4075-F9015-A1. Converted from R-IND2 closure 2026-10-17; no GLB chassis yet."
     }
   ],
   "_notes": "Migrated from network/devices/library/switches.json (v1) — ids stay bare here, the loader (backend/app/api/device_types.py) prefixes with 'switches:' when merging into the registry. capabilities_ref dropped (no capabilities.md consumer exists). snmp_oids left absent — the loader's _device_json_to_type() already falls back to the generic IF-MIB set (_IF_MIB_OIDS) when a device has none."
