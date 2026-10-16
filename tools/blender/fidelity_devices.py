@@ -286,9 +286,14 @@ def _build_rollout(key, out):
         for i in range(count):
             fx.rj45(side, (i - (count - 1) / 2) * 18, 0, leds=('led-off', 'led-off'))
         side.build()
-        m.box('ear-silver', (0, 0, -hz + 2), (sku['W'] * .50, sku['L'] * .38, 4), skip='-z')
+        # XV3-8 uses a wall/ceiling plate, not a fabricated radio pole clamp.
+        m.box('ear-silver', (0, 0, -hz + 2), (sku['W'] * .56, sku['L'] * .44, 4), skip='-z')
         for x in (-sku['W'] * .20, sku['W'] * .20):
-            m.box('nickel-dark', (x, 0, -hz + 4), (5, sku['L'] * .26, 4), skip='-z')
+            m.box('nickel-dark', (x, 0, -hz + 4), (5, sku['L'] * .30, 4), skip='-z')
+        for y in (-sku['L'] * .15, sku['L'] * .15):
+            m.box('drive-latch', (0, y, -hz + 4), (sku['W'] * .34, 5, 4), skip='-z')
+        for x, y in ((-sku['W'] * .20, -sku['L'] * .15), (sku['W'] * .20, sku['L'] * .15)):
+            m.box('screw', (x, y, -hz + 4.4), (8, 8, .8), skip='-z')
         objs = m.finish(fx.make_materials(sku['prefix'], sku['skin']))
         fx.export(objs, out)
         return objs
@@ -362,13 +367,30 @@ def _build_rollout(key, out):
                 m.box('ear-silver', (x, r0 + 7, sku['H'] * .28), (24, 10, 28), skip='-y')
                 m.box('nickel-dark', (x, r0 + 11, sku['H'] * .28), (12, 2, 18), skip='-y')
         else:
-            for x in (-sku['W'] * .22, sku['W'] * .22):
-                m.box('ear-silver', (x, r0 + 6, 0), (8, 12, sku['H'] * .56), skip='-y')
-            for z in (-sku['H'] * .20, sku['H'] * .20):
-                m.box('ear-edge', (0, r0 + 8, z), (sku['W'] * .90, 8, 10), skip='-y')
-                for x in (-sku['W'] * .43, sku['W'] * .43):
-                    m.frustum('nickel', 'bore', x, r0 + 12, z, 4.2, 3.0, 2.0, -1, n=16)
-            m.box('rubber', (0, r0 + 11, 0), (26, 2, sku['H'] * .46), skip='-y')
+            # Shallow two-axis pole mount inside the published installed depth:
+            # backplate, slotted az/el plate, pivot washers, saddle and U-bolt.
+            plate_w, plate_h = sku['W'] * .54, sku['H'] * .56
+            m.box('ear-silver', (0, r0 + 2.5, 0), (plate_w, 5, plate_h), skip='-y')
+            for x in (-plate_w * .36, plate_w * .36):
+                m.box('drive-handle', (x, r0 + 5.5, 0), (8, 6, plate_h * .72), skip='-y')
+                m.frustum('nickel-dark', 'screw', x, r0 + 8.5, 0, 8, 6.2, 1.8, 1, n=20)
+            for z in (-plate_h * .30, plate_h * .30):
+                m.box('ear-edge', (0, r0 + 7.5, z), (plate_w * .90, 5, 9), skip='-y')
+                # U-bolt legs and bridge read as a clamp around a pole in rear view.
+                for x in (-plate_w * .31, plate_w * .31):
+                    m.box('nickel', (x, r0 + 10.5, z), (5, 3, 30), skip='-y')
+                    m.frustum('nickel', 'screw', x, r0 + 11.7, z, 4.2, 3.0, .3, 1, n=16)
+            m.box('rubber', (0, r0 + 10.8, 0), (30, 2.4, plate_h * .68), skip='-y')
+            # Ground lug and braided bond strap.
+            gx, gz = sku['W'] * .36, -sku['H'] * .34
+            m.frustum('nickel', 'screw', gx, r0 + 7.8, gz, 6, 4, 2.0, 1, n=16)
+            m.box('contact-gold', (gx - 18, r0 + 6.5, gz), (36, 2, 4), skip='-y')
+        # Radome seams and a weather boot around each copper data connector.
+        for x in (-sku['W'] * .28, -sku['W'] * .14, 0, sku['W'] * .14, sku['W'] * .28):
+            m.box('ear-edge', (x, f0 - .7, 0), (1.1, 1.2, sku['H'] * .72), skip='-y')
+        for x, z in sku.get('ports', {}).get('rj45', ()):
+            for dx, dz, bw, bh in ((0, -7.2, 18, 3), (0, 7.2, 18, 3), (-7.5, 0, 3, 12), (7.5, 0, 3, 12)):
+                m.box('rubber', (x + dx, f0 - 1.5, z + dz), (bw, 3, bh), skip='-y')
         for x, z in sku.get('coax', ()):
             m.frustum('nickel', 'bore', x, f0, z, 4.8, 3.2, 6, -1, n=16)
     anchors = []
