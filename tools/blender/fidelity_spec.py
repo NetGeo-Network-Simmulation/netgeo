@@ -310,7 +310,7 @@ for _name, _face, _accent, _aspect, _light in (
     ('fiberhome', (238, 239, 236), (31, 122, 184), 4.3, True),
     ('skyworth', (242, 242, 239), (0, 126, 188), 4.4, True),
     ('glcom', (239, 240, 237), (25, 142, 92), 3.8, True),
-    ('comtrend', (236, 237, 234), (29, 111, 173), 4.4, True),
+    ('comtrend', (34, 36, 39), (29, 111, 173), 4.4, False),
     ('hitron', (44, 47, 51), (39, 143, 199), 3.9, False),
     ('actiontec', (235, 237, 235), (230, 92, 38), 4.5, True),
     ('vantiva', (235, 236, 233), (118, 72, 159), 3.8, True),
@@ -1478,46 +1478,83 @@ def fiberhome_an5506():
 
 
 def skyworth_gn630v():
-    return _r5b_desktop('skyworth-gn630v', 'skyworth', 210, 35, 150, 'GN630V',
-                        [('sfp', [(-58, -5)], 1), ('rj45', _grid(4, -24, pitch=18, rows=1, z=-5), 1),
-                         ('voice', [(58, -5), (76, -5)], 1)])
+    ports = {'sfp': [(-58, -5)], 'rj45': _grid(4, -24, pitch=18, rows=1, z=-5),
+             'voice': [(58, -5), (76, -5)]}
+    leds = _led_row(-82, -5, ('PWR', 'PON', 'LOS', 'NET', 'L1', 'L2', 'L3', 'L4', '2G', '5G', 'WPS'),
+                    -12.5, pitch=15, lit=4)
+    sku = _r5b_desktop('skyworth-gn630v', 'skyworth', 210, 35, 150, 'GN630V', [], leds)
+    return sku | {
+        'rear_ports': ports,
+        'top_antennas': [(-78, 37, 60), (-26, 37, 60), (26, 37, 60), (78, 37, 60)],
+        'rear_parts': [('dc', 94, -5), ('switch', 94, 8)],
+    }
 
 
 def glcom_x822u():
-    return _r5b_desktop('glcom-x822u', 'glcom', 205, 30, 155, 'GL-X822U-MTK',
-                        [('sfp', [(-58, -4)], 1), ('rj45', _grid(4, -26, pitch=18, rows=1, z=-4), 1),
-                         ('voice', [(56, -4)], 1)])
+    ports = {'sfp': [(-58, -4)], 'rj45': _grid(4, -26, pitch=18, rows=1, z=-4),
+             'voice': [(56, -4)]}
+    sku = _r5b_desktop('glcom-x822u', 'glcom', 205, 30, 155, 'GL-X822U-MTK', [],
+                       _led_row(-64, -4, ('PWR', 'PON', 'LOS', 'LAN'), -11, pitch=18, lit=2))
+    return sku | {'rear_ports': ports, 'rear_parts': [('usb', 76, 5), ('usb', 92, 5), ('dc', 84, -7)]}
 
 
 def comtrend_grg4361():
-    return _r5b_desktop('comtrend-grg4361', 'comtrend', 148, 46, 98, 'GRG-4361',
-                        [('sfp', [(-40, -7)], 1), ('rj45', [(0, -7)], 1), ('voice', [(34, -7)], 1)])
+    ports = {'sfp': [(-40, -7)], 'rj45': [(0, -7)], 'voice': [(34, -7)]}
+    sku = _r5b_desktop('comtrend-grg4361', 'comtrend', 148, 46, 98, 'GRG-4361', [],
+                       _led_row(-42, -7, ('PWR', 'GPON', '10G', 'PHONE'), -16, pitch=22, lit=2))
+    return sku | {
+        'rear_ports': ports,
+        'rear_parts': [('reset', 55, -7), ('dc', 66, 7)],
+        'top': [('vents', -58, -35, 58, 35, 7, 3.2, 'slot')],
+    }
 
 
 def hitron_nova2208():
     eth = _grid(9, -76, pitch=18, rows=2, z=3)
     voice = _grid(8, 20, pitch=17, rows=2, z=3)
-    return _r5b_desktop('hitron-nova2208', 'hitron', 250, 44.5, 300, 'NOVA2208',
-                        [('sfp', [(-108, 3)], 1), ('rj45', eth, 1), ('voice', voice, 1)], chamfer=3)
+    sku = _r5b_desktop('hitron-nova2208', 'hitron', 250, 44.5, 300, 'NOVA2208', [], chamfer=3)
+    return sku | {
+        'rear_ports': {'sfp': [(-108, 3)], 'rj45': eth, 'voice': voice},
+        'rear_parts': [('iec', 106, 5), ('switch', 106, -12)],
+        'rear': [('text', -108, 15, 'OPTICAL', 1.2, 'c', 'ink'),
+                 ('text', -40, 17, '10G / 2.5G LAN', 1.2, 'c', 'ink'),
+                 ('text', 48, 17, 'FXS 1-8', 1.2, 'c', 'ink'),
+                 ('text', 106, 17, 'AC IN', 1.2, 'c', 'ink')],
+    }
 
 
 def actiontec_xg99m():
-    return _r5b_desktop('actiontec-xg99m', 'actiontec', 208, 35, 150, 'XG-99M',
-                        [('sfp', [(-55, -5)], 1), ('rj45', [(-15, -5), (8, -5)], 1),
-                         ('voice', [(45, -5), (64, -5)], 1)])
+    ports = {'sfp': [(-55, -5)], 'rj45': [(-15, -5), (8, -5)],
+             'voice': [(45, -5), (64, -5)]}
+    sku = _r5b_desktop('actiontec-xg99m', 'actiontec', 208, 35, 150, 'XG-99M', [],
+                       _led_row(-62, -5, ('PWR', 'PON', '10G', 'MOCA'), -12.5, pitch=22, lit=3))
+    return sku | {
+        'rear_ports': ports,
+        'rear_parts': [('coax', 86, 5), ('dc', 86, -7), ('reset', 98, -7)],
+    }
 
 
 def vantiva_fxa530z():
-    return _r5b_desktop('vantiva-fxa530z', 'vantiva', 148, 40.75, 105, 'FXA530Z',
-                        [('sfp', [(-28, -6)], 1), ('rj45', [(18, -6)], 1)])
+    ports = {'sfp': [(-28, -6)], 'rj45': [(18, -6)]}
+    sku = _r5b_desktop('vantiva-fxa530z', 'vantiva', 148, 40.75, 105, 'FXA530Z', [],
+                       _led_row(-28, -6, ('PWR', 'PON', '10G'), -15, pitch=22, lit=2))
+    return sku | {'rear_ports': ports, 'rear_parts': [('dc', 55, -6)]}
 
 
 def humax_bgw320():
-    return _r5b_desktop('humax-bgw320', 'humax', 200, 188, 100, 'BGW320-500',
-                        [('sfp', [(-62, -68)], 1), ('rj45', _grid(5, -35, pitch=22, rows=1, z=-68), 1),
-                         ('voice', [(72, -68)], 1)],
-                        [('led-green', -72 + i * 18, 58, label, 49) for i, label in enumerate(('PWR', 'PON', 'LAN', 'WIFI'))],
-                        chamfer=12)
+    ports = {'sfp': [(-62, -58)], 'rj45': _grid(5, -35, pitch=22, rows=1, z=-58),
+             'voice': [(72, -58)]}
+    sku = _r5b_desktop('humax-bgw320', 'humax', 200, 188, 100, 'BGW320-500', [],
+                       [('led-green', 0, 50, 'STATUS', 40)], chamfer=12)
+    sku['front'] += [('line', -78, -48, 78, -48, .55, 'ink_dim'),
+                     ('line', -78, 36, 78, 36, .35, 'ink_dim')]
+    return sku | {
+        'rear_ports': ports,
+        'rear_parts': [('usb', 72, -32), ('dc', 72, -12), ('reset', 72, 8)],
+        'rear': [('text', -62, -72, 'PON', 1.5, 'c', 'ink'),
+                 ('text', 10, -72, 'ETHERNET', 1.5, 'c', 'ink'),
+                 ('text', 72, -72, 'PHONE', 1.5, 'c', 'ink')],
+    }
 
 
 def solid_nbiu():
@@ -1528,13 +1565,22 @@ def solid_nbiu():
 
 
 def benetel_ran650():
-    return _outdoor('benetel-ran650', 'benetel', 310, 108, 310, 'RAN650',
-                    [('sfp', [(-14, -34), (14, -34)], 1)],
-                    [(-82, -34), (-55, -34), (55, -34), (82, -34)])
+    sku = _outdoor('benetel-ran650', 'benetel', 310, 108, 310, 'RAN650', [], [])
+    return sku | {
+        'rear_ports': {'sfp': [(-14, -34), (14, -34)]},
+        'rear_parts': [('coax', x, -34) for x in (-92, -62, 62, 92)] + [('coax', 0, 22)],
+        'rear': [('text', 0, 40, 'GPS', 1.6, 'c', 'ink'),
+                 ('text', 0, -48, 'FRONTHAUL / RF', 1.6, 'c', 'ink')],
+    }
 
 
 def airspan_airstrand2200():
-    return _outdoor('airspan-airstrand2200', 'airspan', 180, 203, 500, 'AirStrand 2200', [], [(0, -74)])
+    sku = _outdoor('airspan-airstrand2200', 'airspan', 180, 203, 500, 'AirStrand 2200', [], [])
+    return sku | {
+        'strand_mount': True,
+        'rear_parts': [('coax', 0, -72)],
+        'rear': [('text', 0, -88, 'POWER / DATA', 1.7, 'c', 'ink')],
+    }
 
 
 def samsung_mt6402():
@@ -1544,17 +1590,25 @@ def samsung_mt6402():
 
 
 def mavenir_mr44ea():
-    return _outdoor('mavenir-mr44ea', 'mavenir', 400, 144, 295, 'B12 4T4R MR44EA',
-                    [('sfp28', [(-14, -47), (14, -47)], 1)],
-                    [(-100, -47), (-70, -47), (70, -47), (100, -47)])
+    sku = _outdoor('mavenir-mr44ea', 'mavenir', 400, 144, 295, 'B12 4T4R MR44EA', [], [])
+    return sku | {
+        'rear_ports': {'sfp28': [(-14, -47), (14, -47)]},
+        'rear_parts': [('coax', x, -47) for x in (-112, -78, 78, 112)]
+                      + [('aisg', 150, -47), ('alarm', 172, -47), ('dc', -155, -47)],
+        'rear': [('text', 0, -62, '10/25G OPTICAL', 1.6, 'c', 'ink'),
+                 ('text', 110, -62, 'RF / AISG', 1.6, 'c', 'ink')],
+    }
 
 
 def comba_cws4240():
-    sku = _outdoor('comba-cws4240', 'comba', 300, 400, 126, 'CWS-4240-71',
-                   [('sfp', [(-14, -166), (14, -166)], 1)],
-                   [(-82, -166), (0, -166), (82, -166)])
-    sku['extras'] = [('micro', 52, -166, 'OMT', -178)]
-    return sku
+    sku = _outdoor('comba-cws4240', 'comba', 300, 400, 126, 'CWS-4240-71', [], [])
+    return sku | {
+        'rear_ports': {'sfp': [(-14, -166), (14, -166)]},
+        'rear_parts': [('coax', -88, -166), ('coax', 88, -166), ('coax', 0, -120),
+                       ('aisg', 58, -120), ('usb', 92, -120), ('dc', -92, -120)],
+        'rear': [('text', 0, -184, 'eCPRI / RF', 1.7, 'c', 'ink'),
+                 ('text', 0, -104, 'GPS / AISG / DEBUG', 1.5, 'c', 'ink')],
+    }
 
 
 def grandstream_gwn7660(): return _r5b_round_ap('grandstream-gwn7660', 'grandstream', 180.4, 40.8, 'GWN7660', 2)

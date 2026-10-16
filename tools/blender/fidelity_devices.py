@@ -198,6 +198,21 @@ def _extras(front, items):
             fx.socket(front, x, z, 13, 3.6, depth=5)
 
 
+def _ports(panel, groups):
+    for kind, points in groups.items():
+        for x, z in points:
+            if kind == 'rj45':
+                fx.rj45(panel, x, z, leds=('led-off', 'led-off'))
+            elif kind == 'voice':
+                fx.rj45(panel, x, z, w=9.85, h=6.6, contacts=False)
+            elif kind in ('sfp', 'sfp28'):
+                fx.sfp_cage(panel, x, z, 13.4, 8.5)
+            elif kind == 'qsfpdd':
+                fx.qsfp_cage(panel, x, z, 18.4, 10.2)
+            else:
+                fx.qsfp_cage(panel, x, z)
+
+
 def _ap_shell(m, sku, f0, r0):
     """Chamfered-corner housing for APs / CPEs: the walls follow the front plate outline, so nothing overhangs."""
     c, outer = sku['chamfer'], fx.rect_poly(0, 0, sku['W'], sku['H'], chamfer=sku['chamfer'])
@@ -294,31 +309,29 @@ def _build_rollout(key, out):
         fx.usb_a(front, -61, 0, 12, 7)
         m.box('contact-gold', (-61, f0 + 3.8, -1.8), (8.5, 5.5, 1.1), skip='+y -z')
         m.box('led-green', (sku['W'] / 2 - .5, 30, -1), (1, 10, 8), skip='+x')
-    for kind, points in sku.get('ports', {}).items():
-        for x, z in points:
-            if kind == 'rj45':
-                fx.rj45(front, x, z, leds=('led-off', 'led-off'))
-            elif kind == 'voice':
-                fx.rj45(front, x, z, w=9.85, h=6.6, contacts=False)
-            elif kind in ('sfp', 'sfp28'):
-                fx.sfp_cage(front, x, z, 13.4, 8.5)
-            elif kind == 'qsfpdd':
-                fx.qsfp_cage(front, x, z, 18.4, 10.2)
-            else:
-                fx.qsfp_cage(front, x, z)
+    _ports(front, sku.get('ports', {}))
+    _ports(rear, sku.get('rear_ports', {}))
     _extras(front, sku.get('extras', ()))
+    for x, y, length in sku.get('top_antennas', ()):
+        z = sku['H'] / 2 - 1.8
+        m.box('rubber', (x, y, z), (7, length, 4))
+        m.box('nickel-dark', (x, y + length / 2 + 2, z - 1), (9, 5, 6))
     if sku.get('outdoor'):
-        # Neutral authored pole/wall bracket: twin rails, two clamp bars and a
-        # narrow central mast channel, all within the pack envelope.
         m.box('ear-white', (0, f0 - 3, 0), (sku['W'] * .92, 6, sku['H'] * .90), skip='-y')
         m.box('ear-edge', (0, f0 - 6, 0), (sku['W'] * .84, .8, sku['H'] * .82), skip='-y')
-        for x in (-sku['W'] * .22, sku['W'] * .22):
-            m.box('ear-silver', (x, r0 + 6, 0), (8, 12, sku['H'] * .56), skip='-y')
-        for z in (-sku['H'] * .20, sku['H'] * .20):
-            m.box('ear-edge', (0, r0 + 8, z), (sku['W'] * .90, 8, 10), skip='-y')
-            for x in (-sku['W'] * .43, sku['W'] * .43):
-                m.frustum('nickel', 'bore', x, r0 + 12, z, 4.2, 3.0, 2.0, -1, n=16)
-        m.box('rubber', (0, r0 + 11, 0), (26, 2, sku['H'] * .46), skip='-y')
+        if sku.get('strand_mount'):
+            m.box('rubber', (0, r0 + 10, sku['H'] * .28), (sku['W'] * .92, 4, 8), skip='-y')
+            for x in (-sku['W'] * .28, sku['W'] * .28):
+                m.box('ear-silver', (x, r0 + 7, sku['H'] * .28), (24, 10, 28), skip='-y')
+                m.box('nickel-dark', (x, r0 + 11, sku['H'] * .28), (12, 2, 18), skip='-y')
+        else:
+            for x in (-sku['W'] * .22, sku['W'] * .22):
+                m.box('ear-silver', (x, r0 + 6, 0), (8, 12, sku['H'] * .56), skip='-y')
+            for z in (-sku['H'] * .20, sku['H'] * .20):
+                m.box('ear-edge', (0, r0 + 8, z), (sku['W'] * .90, 8, 10), skip='-y')
+                for x in (-sku['W'] * .43, sku['W'] * .43):
+                    m.frustum('nickel', 'bore', x, r0 + 12, z, 4.2, 3.0, 2.0, -1, n=16)
+            m.box('rubber', (0, r0 + 11, 0), (26, 2, sku['H'] * .46), skip='-y')
         for x, z in sku.get('coax', ()):
             m.frustum('nickel', 'bore', x, f0, z, 4.8, 3.2, 6, -1, n=16)
     anchors = []
@@ -380,6 +393,18 @@ def _build_rollout(key, out):
             fx.micro_usb(rear, x, z)
         elif kind == 'usb':
             fx.usb_a(rear, x, z, 13, 7)
+        elif kind == 'switch':
+            fx.socket(rear, x, z, 12, 8, ring='jack-plastic', depth=3)
+        elif kind == 'reset':
+            fx.reset_pinhole(rear, x, z)
+        elif kind == 'dc':
+            m.frustum('nickel-dark', 'bore', x, rear.y, z, 4.8, 3.2, .1, rear.side, n=16)
+        elif kind == 'coax':
+            m.frustum('nickel', 'bore', x, rear.y, z, 4.6, 3.2, .1, rear.side, n=16)
+        elif kind == 'aisg':
+            m.frustum('nickel-dark', 'bore', x, rear.y, z, 7.0, 5.2, .1, rear.side, n=16)
+        elif kind == 'alarm':
+            fx.socket(rear, x, z, 13, 7, ring='nickel-dark', depth=5)
         elif kind == 'din':  # DIN-rail channel
             fx.socket(rear, x, z, 50, 35.5, depth=6)
         else:  # 'rps': external redundant-supply DC input
