@@ -505,11 +505,21 @@ def _build_server(key, out):
     if sku['W'] < 480:
         _ears(m, sku, f0, spec.SKINS[sku['skin']]['ear'])
     _extras(front, sku['extras'])
-    for _, x, z, w, h, _ in sku['bays']:
-        fx.blank_plate(front, x, z, w, h, .1, sw='drive-caddy')
-        fx.led(front, x + w / 2 - 3, z + h / 2 - 3, 'led-green', r=.8)
-        m.box('drive-latch', (x - w * .36, f0 + .2, z), (w * .18, .4, h * .72), skip='-y')
-        m.box('drive-handle', (x, f0 + .2, z - h * .30), (w * .60, .4, 2.4), skip='-y')
+    for _, x, z, w, h, _label in sku['bays']:
+        front.hole(fx.rect_poly(x, z, w, h, chamfer=.45))
+        # The carrier face sits behind the chassis plane, preserving the exact
+        # published depth while making the recess and caddy thickness visible.
+        m.box('cavity-wall', (x, f0 + 2.1, z), (w - .8, 4.0, h - .8), skip='-y')
+        m.box('drive-caddy', (x, f0 + .7, z), (w - 2.2, 1.2, h - 2.2), skip='-y')
+        for side_x in (x - w / 2 + 1.3, x + w / 2 - 1.3):
+            m.box('nickel-dark', (side_x, f0 + .45, z), (1.2, .7, h - 2.4), skip='-y')
+        latch_x = x + w / 2 - max(3.0, w * .12)
+        m.box('drive-latch', (latch_x, f0 + .28, z), (max(3.5, w * .14), .45, h * .66), skip='-y')
+        m.box('drive-handle', (x - w * .06, f0 + .25, z - h * .31), (w * .66, .4, 2.3), skip='-y')
+        m.box('sticker', (x - w * .18, f0 + .24, z + h * .29), (w * .28, .35, 2.2), skip='-y')
+        led_x = x + w / 2 - 2.7
+        m.box('led-green', (led_x, f0 + .20, z + h * .30), (1.2, .3, 1.2), skip='-y')
+        m.box('led-off', (led_x, f0 + .20, z + h * .17), (1.2, .3, 1.2), skip='-y')
     anchors = []
     for i, bay in enumerate(sku['rear_frus'].get('psu', ()), 1):
         x, z = bay if isinstance(bay, tuple) else (bay, 0)
