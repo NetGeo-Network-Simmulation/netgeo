@@ -1,14 +1,16 @@
 """Per-device CLI emulation over live netstack state.
 
-Two dialects, chosen from the device's NOS:
+The device's NOS picks a dialect object (:mod:`engine.netstack.cli.dialects`):
+Cisco-like (ios/iosxr/nxos/frr/vyos/forgeos/..., the default), EOS, Junos, Huawei
+VRP, Nokia SR OS MD-CLI and MikroTik RouterOS. Each owns its prompt, mode graph
+and error style; ``show`` commands render from the actual tables and ``ping``/
+``traceroute`` run the simulator.
 
-- **Cisco-like** (ios/iosxr/nxos/eos/frr/vyos/forgeos/...): exec + privileged
-  + config modes, ``show`` commands rendered from the actual tables, and a
-  working ``ping``/``traceroute`` that runs the simulator.
-- **MikroTik-like** (routeros): ``/ip address print`` style.
-
-A :class:`CliSession` is stateful (mode, selected interface) so the console
-window behaves like a real terminal session.
+A :class:`CliSession` is stateful (mode, context stack, candidate) so the console
+window behaves like a real terminal session. When the device carries a
+``config_source`` (the app layer hands it config-gen's render), the dialect's
+running-config command prints that text and config-mode lines are merged into it
+(:mod:`engine.netstack.cli.runcfg`).
 """
 from __future__ import annotations
 
@@ -16,6 +18,7 @@ from ipaddress import IPv4Interface, IPv4Network, ip_address
 from typing import TYPE_CHECKING
 
 from engine.netstack.addr import parse_ip_interface6
+from engine.netstack.cli.dialects import Dialect, for_nos
 from engine.netstack.device import Device, Host
 from engine.netstack.routing import Router
 from engine.netstack.switching import Switch
@@ -23,8 +26,6 @@ from engine.netstack.switching import Switch
 if TYPE_CHECKING:  # pragma: no cover
     from engine.netstack.iface import Interface
     from engine.netstack.network import Network
-
-MIKROTIK_NOS = {"routeros"}
 
 _SOURCE_CODE = {
     "connected": "C",
@@ -44,33 +45,31 @@ class CliSession:
     def __init__(self, net: Network, device: Device) -> None:
         self.net = net
         self.device = device
-        self.mode = "exec"            # exec | priv | config | config-if
+        self.dialect: Dialect = for_nos(device.nos)
+        # cisco: exec | priv | config | config-if | config-sub; junos: oper | config;
+        # vrp: user | system; sros: oper | candidate; routeros: (menu path instead)
+        self.mode = {"junos": "oper", "vrp": "user", "sros": "oper"}.get(self.dialect.name, "exec")
         self.current_iface: str | None = None
-        self.dialect = "mikrotik" if device.nos in MIKROTIK_NOS else "cisco"
+        self.stack: list[tuple[int, str]] = []   # open config blocks (indent, header)
+        self.menu = ""                            # RouterOS current menu path
+        source = getattr(device, "config_source", None)
+        self.runcfg = source() if callable(source) else None
+        self.candidate = None                     # junos/sros uncommitted copy
 
     # ----- prompt ---------------------------------------------------------
     @property
     def prompt(self) -> str:
-        name = self.device.name
-        if self.dialect == "mikrotik":
-            return f"[admin@{name}] > "
-        if self.mode == "exec":
-            return f"{name}>"
-        if self.mode == "priv":
-            return f"{name}#"
-        if self.mode == "config":
-            return f"{name}(config)#"
-        return f"{name}(config-if)#"
+        return self.dialect.prompt(self)
 
     # ----- entry point ---------------------------------------------------------
     def execute(self, line: str) -> str:
+        if "\n" in line.strip():     # a pasted block runs line by line
+            return "".join(self.execute(part) for part in line.splitlines())
         line = line.strip()
         if not line:
             return ""
         try:
-            if self.dialect == "mikrotik":
-                return self._mikrotik(line)
-            return self._cisco(line)
+            return self.dialect.run(self, line)
         except Exception as exc:  # noqa: BLE001 - never crash the console REPL
             return f"% error: {exc}\n"
 
@@ -94,9 +93,14 @@ class CliSession:
             self.mode = "config"
             return ""
         if low == "end":
-            if self.mode in ("config", "config-if"):
+            if self.mode in ("config", "config-if", "config-sub"):
                 self.mode = "priv"
                 self.current_iface = None
+                self.stack.clear()
+            return ""
+        if low == "exit" and self.stack:     # leave one block (runcfg-aware dialects)
+            self.stack.pop()
+            self.dialect.sync(self)
             return ""
         if low == "exit":
             if self.mode == "config-if":
@@ -107,10 +111,12 @@ class CliSession:
                 self.mode = "exec"
             return ""
 
-        if self.mode in ("config", "config-if"):
-            return self._cisco_config(line, words)
+        if self.mode in ("config", "config-if", "config-sub"):
+            return self.dialect.config_line(self, line, words)
 
         # Exec/priv commands.
+        if self.runcfg is not None and low.startswith(self.dialect.running_cmds):
+            return self.runcfg.text()
         if words[0] == "show":
             return self._cisco_show(low)
         if words[0] == "ping" and len(words) >= 2:

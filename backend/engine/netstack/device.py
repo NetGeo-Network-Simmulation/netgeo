@@ -95,6 +95,8 @@ class Device:
         # Extra L2/L3 identities this device answers to — e.g. a VRRP master
         # owns the virtual MAC 00:00:5e:00:01:xx and the virtual IP.
         self.mac_aliases: set[str] = set()
+        # Console running-config provider (app layer hands config-gen's render); None = none.
+        self.config_source = None
         self.ip_aliases: set[IPv4Address] = set()
 
     # ----- construction ----------------------------------------------------
