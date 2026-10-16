@@ -1675,6 +1675,154 @@
         }
       },
       "datasheet_note": "Router 6671 is a current hardened 1RU cell-site router; wattage and PSU topology intentionally remain null/UNVERIFIED."
+    },
+    {
+      "id": "ericsson-router-6678",
+      "display_name": "Ericsson Router 6678",
+      "vendor": "Ericsson",
+      "vendor_options": [
+        "Ericsson"
+      ],
+      "kind": "router",
+      "subcategory": "mobile-transport-aggregation-router",
+      "tags": [
+        "mobile-transport",
+        "aggregation",
+        "400g",
+        "carrier",
+        "1u"
+      ],
+      "icon": {
+        "name": "router-core",
+        "emoji": "🌐"
+      },
+      "nos": [
+        "ericsson-router-os",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": false,
+        "image": null,
+        "ram_mb": null
+      },
+      "ports": [
+        {
+          "pattern": "400ge-{n}",
+          "count": 4,
+          "type": "qsfp",
+          "speed_mbps": 400000,
+          "cage": "qsfp-dd",
+          "role": "transport",
+          "note": "400GE QSFP56-DD; CLI naming is UNVERIFIED."
+        },
+        {
+          "pattern": "100ge-{n}",
+          "count": 30,
+          "type": "qsfp",
+          "speed_mbps": 100000,
+          "cage": "qsfp28",
+          "role": "transport",
+          "note": "100GE QSFP28; CLI naming is UNVERIFIED."
+        },
+        {
+          "pattern": "mgmt{n}",
+          "count": 2,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "role": "mgmt",
+          "note": "100/1000BASE-T RJ45 out-of-band management."
+        }
+      ],
+      "power": {
+        "typical_w": 421,
+        "max_w": 810,
+        "psu": "1+1 redundant",
+        "feed": "DC -48 V or AC 200/240 V, variant-dependent"
+      },
+      "power_supply": {
+        "kind": "internal-unspecified",
+        "count": 2,
+        "redundant": true,
+        "note": "1+1 redundant supplies in a DC (-48 V) or AC (200/240 V, 50-60 Hz) version; hot-swap and part numbers are not published, so no bays or modules are modelled. The pack carries the DC figures (typical 421 W, max 810 W) as the larger planning envelope; the AC version is typical 403 W, max 785 W (excluding optics)."
+      },
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-fixed, 443x510x44mm",
+        "width_mm": 443,
+        "depth_mm": 510,
+        "height_mm": 44,
+        "weight_g": 11200,
+        "fans": 5,
+        "redundant_fans": true,
+        "airflow": "front-to-back",
+        "console_ports": 1,
+        "usb_ports": 1,
+        "mgmt_ports": 2
+      },
+      "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.ericsson.com/495bda/assets/global/eridoc/2152836/1-28701-FGC1014215UEN.pdf",
+          "note": "Printed 'Dimension (H x W x D) 44mm x 443mm x 510mm', 1 RU 19-inch; 11.2 kg fully configured (datasheet p.2). The product page prints 44 x 444 x 550 mm; the datasheet depth of 510 mm is used."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://www.ericsson.com/495bda/assets/global/eridoc/2152836/1-28701-FGC1014215UEN.pdf",
+          "note": "1 RU, 19 in (datasheet p.2)."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.ericsson.com/495bda/assets/global/eridoc/2152836/1-28701-FGC1014215UEN.pdf",
+          "note": "4 x 400GE QSFP56-DD, 30 x 100GE QSFP28, 2 x 100/1000BASE-T RJ45 out-of-band management, RJ45 console, USB Type-C (file transfer), RJ45 1PPS+ToD input/output (datasheet p.2). The 1PPS+ToD port is not modelled as a data port."
+        },
+        "power_typical_w": {
+          "status": "V",
+          "source": "https://www.ericsson.com/495bda/assets/global/eridoc/2152836/1-28701-FGC1014215UEN.pdf",
+          "note": "DC version typical 421 W; AC version typical 403 W (datasheet p.2, excluding optics)."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://www.ericsson.com/495bda/assets/global/eridoc/2152836/1-28701-FGC1014215UEN.pdf",
+          "note": "DC version maximum 810 W; AC version maximum 785 W (datasheet p.2, excluding optics)."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.ericsson.com/495bda/assets/global/eridoc/2152836/1-28701-FGC1014215UEN.pdf",
+          "note": "1+1 redundant, DC (-48 V) or AC (200/240 V, 50-60 Hz) version (datasheet p.2). Hot-swap capability and part numbers are not stated."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://www.ericsson.com/495bda/assets/global/eridoc/2152836/1-28701-FGC1014215UEN.pdf",
+          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "cooling": {
+          "status": "V",
+          "source": "https://www.ericsson.com/495bda/assets/global/eridoc/2152836/1-28701-FGC1014215UEN.pdf",
+          "note": "4+1 redundant fan modules, front-to-back airflow (datasheet p.2); the pack reads 4+1 as five fan modules. Hot-swap is not stated."
+        },
+        "fru_part_numbers": {
+          "status": "UNVERIFIED",
+          "source": "https://www.ericsson.com/495bda/assets/global/eridoc/2152836/1-28701-FGC1014215UEN.pdf",
+          "note": "No PSU or fan product numbers are published; none are modelled."
+        },
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://www.ericsson.com/495bda/assets/global/eridoc/2152836/1-28701-FGC1014215UEN.pdf",
+          "note": "The front/rear panel layout order and the PSU and fan-module positions are not published."
+        },
+        "interface_names": {
+          "status": "UNVERIFIED",
+          "source": "https://www.ericsson.com/en/portfolio/networks/ericsson-radio-system/mobile-transport/router/router-6678",
+          "note": "Pack patterns are conventions; Ericsson Router OS interface names were not read from an Ericsson page."
+        },
+        "lifecycle": {
+          "status": "UNVERIFIED",
+          "source": "https://www.ericsson.com/en/portfolio/networks/ericsson-radio-system/mobile-transport/router/router-6678",
+          "note": "Listed in the current Ericsson portfolio (datasheet dated Mar 2025); no end-of-sale notice was found, but a formal lifecycle statement was not read."
+        }
+      },
+      "datasheet_note": "Ericsson Router 6678 current 1RU mobile-transport aggregation router. Converted from R-IND2 closure 2026-10-17; no GLB chassis yet."
     }
   ],
   "_notes": "Migrated from network/devices/library/routers.json (v1) — ids stay bare here, the loader (backend/app/api/device_types.py) prefixes with 'routers:' when merging into the registry. capabilities_ref dropped (no capabilities.md consumer exists). snmp_oids left absent — the loader's _device_json_to_type() already falls back to the generic IF-MIB set (_IF_MIB_OIDS) when a device has none."
