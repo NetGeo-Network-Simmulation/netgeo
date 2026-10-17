@@ -385,7 +385,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     if (!plan.cable) return;
     const patch = direction === 'after'
       ? plan.cableAfter
-      : { media: plan.cable.media, length_m: plan.cable.length_m };
+      : { media: plan.cable.media, length_m: plan.cable.length_m, label: plan.cable.label };
     if (!patch) return;
     queryClient.setQueryData<Topology>(['topology', plan.projectId], (current) => current
       ? {

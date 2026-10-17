@@ -16,7 +16,7 @@ export interface RePortPlan {
   after: RePortState;
   linkId: string;
   cable: Cable | null;
-  cableAfter: { media: CableMedia; length_m: number } | null;
+  cableAfter: { media: CableMedia; length_m: number; label?: string } | null;
 }
 
 export function planRePort(
@@ -28,6 +28,7 @@ export function planRePort(
   cable: Cable | null,
   media: CableMedia | null,
   estimatedLengthM: number,
+  lengthIsEstimate = false,
 ): RePortPlan {
   const before: RePortState = {
     a_iface: link.a_iface,
@@ -49,7 +50,9 @@ export function planRePort(
     after,
     linkId: link.id,
     cable,
-    cableAfter: cable && media ? { media, length_m: estimatedLengthM } : null,
+    cableAfter: cable && media
+      ? { media, length_m: estimatedLengthM, ...(lengthIsEstimate ? { label: 'estimate' } : {}) }
+      : null,
   };
 }
 
@@ -57,7 +60,7 @@ export async function applyRePort(plan: RePortPlan, direction: 'after' | 'before
   const linkPatch = direction === 'after' ? plan.after : plan.before;
   const cablePatch = direction === 'after'
     ? plan.cableAfter
-    : plan.cable && { media: plan.cable.media, length_m: plan.cable.length_m };
+    : plan.cable && { media: plan.cable.media, length_m: plan.cable.length_m, label: plan.cable.label };
   const link = await linksApi.update(plan.linkId, linkPatch);
   try {
     if (plan.cable && cablePatch) await physicalApi.updateCable(plan.cable.id, cablePatch);
