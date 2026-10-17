@@ -369,7 +369,13 @@ class CableMedia(str, Enum):
     dac = "dac"
     coax = "coax"
     gpon_drop = "gpon_drop"
+    aoc = "aoc"        # active optical cable (UX-BE C7-B)
+    serial = "serial"  # RS-232 console/serial run
 
+
+# How a copper run is pinned out (C7-D). None = unplanned/unknown, never a default.
+# ``rollover`` is console-only (validated in app/api/physical.py).
+CableWiring = Literal["straight", "crossover", "rollover"]
 
 # Physical form of an outdoor structure (taxonomy research, tower-structure-
 # taxonomy.md). Three values only — each confirmed by both FCC Form 854
@@ -481,6 +487,7 @@ class Cable(_Base):
     transceivers: tuple[CableTransceiver | None, CableTransceiver | None] = (None, None)
     cable_profile: str | None = None
     stock_length_m: float | None = Field(None, gt=0)
+    wiring: CableWiring | None = None
 
 
 class SiteCreate(_Base):
@@ -531,6 +538,7 @@ class CableCreate(_Base):
     transceivers: tuple[CableTransceiver | None, CableTransceiver | None] = (None, None)
     cable_profile: str | None = None
     stock_length_m: float | None = Field(None, gt=0)
+    wiring: CableWiring | None = None
 
 
 class CableUpdate(_Base):
@@ -540,6 +548,7 @@ class CableUpdate(_Base):
     transceivers: tuple[CableTransceiver | None, CableTransceiver | None] | None = None
     cable_profile: str | None = None
     stock_length_m: float | None = Field(None, gt=0)
+    wiring: CableWiring | None = None
 
 
 class Topology(_Base):

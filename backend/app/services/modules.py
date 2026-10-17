@@ -282,6 +282,15 @@ def remove_module(node: Node, device: "DeviceType | None", catalog: Catalog,
 
 
 # --- transceivers ------------------------------------------------------------
+def fixed_port(device: "DeviceType | None", name: str) -> dict | None:
+    """Chassis (non-module) port group of ``device`` that interface ``name`` belongs to."""
+    for port in (device.ports if device else None) or []:
+        pat = port.get("pattern") or port.get("name") or ""
+        if _pattern_regex(pat).fullmatch(name):
+            return port
+    return None
+
+
 def resolve_port(node: Node, device: "DeviceType | None", catalog: Catalog, name: str) -> dict | None:
     """Port definition (type, speed_mbps, cage) behind interface ``name``, from its owner."""
     iface = next((i for i in node.interfaces if i.name == name), None)
@@ -293,11 +302,8 @@ def resolve_port(node: Node, device: "DeviceType | None", catalog: Catalog, name
         if mod and device:
             return next((p for p in expand_module_ports(mod, _slot(device, rec.slot_id)) if p["name"] == name), None)
         return None
-    for port in (device.ports if device else None) or []:
-        pat = port.get("pattern") or port.get("name") or ""
-        if _pattern_regex(pat).fullmatch(name):
-            return {**port, "cage": cage_family(port)}
-    return None
+    port = fixed_port(device, name)
+    return {**port, "cage": cage_family(port)} if port else None
 
 
 def check_cage(node: Node, device: "DeviceType", catalog: Catalog, port: str, module: ModuleType) -> dict:

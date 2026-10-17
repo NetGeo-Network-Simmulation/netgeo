@@ -13,10 +13,12 @@ links without any of them knowing this module exists.
 """
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from dataclasses import dataclass
 
-from app.models import Cable, CableMedia, LinkStatus, Node, Topology
+from app.models import Cable, CableMedia, Interface, LinkStatus, Node, Topology
+from app.services.modules import fixed_port
 
 
 @dataclass(frozen=True)
@@ -46,7 +48,29 @@ CABLE_SPECS: dict[CableMedia, MediaSpec] = {
     CableMedia.dac: MediaSpec(max_length_m=10.0, ns_per_m=4.30),
     CableMedia.coax: MediaSpec(max_length_m=500.0, ns_per_m=4.55),
     CableMedia.gpon_drop: MediaSpec(max_length_m=20_000.0, ns_per_m=4.90),
+    # Teaching values like the rest: AOC 100 m (10G multimode-class reach),
+    # RS-232 15 m (the classic serial limit), copper/glass velocity as above.
+    CableMedia.aoc: MediaSpec(max_length_m=100.0, ns_per_m=4.90),
+    CableMedia.serial: MediaSpec(max_length_m=15.0, ns_per_m=5.56),
 }
+
+_CONSOLE_NAME = re.compile(r"^(console|con)(\d|[-_/ ]|$)", re.I)
+
+
+def pack_devices() -> dict:
+    """Enabled pack devices by id. Lazy import: ``app.api.device_types`` imports the store,
+    which imports this module. Re-parses the packs, so call it only when a verdict needs it."""
+    from app.api.device_types import _load_enabled_pack_devices
+    return {d.id: d for d in _load_enabled_pack_devices()}
+
+
+def is_console_port(node: Node, iface: Interface, devices: dict) -> bool:
+    """A pack port group typed/roled ``console``, else a console-looking interface name."""
+    port = fixed_port(devices.get(node.device_type_id or ""), iface.name)
+    if port and "console" in (port.get("type"), port.get("role")):
+        return True
+    return bool(_CONSOLE_NAME.match(iface.name))
+
 
 # One-way propagation delay per metre, in milliseconds (schema Link.delay unit).
 _NS_TO_MS = 1e-6
