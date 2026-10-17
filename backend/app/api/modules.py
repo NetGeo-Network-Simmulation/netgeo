@@ -3,6 +3,7 @@
 GET    /api/module-types                       — module catalogue of the enabled packs
 GET    /api/nodes/{id}/modules                 — slots / cages / installed list / warnings
 GET    /api/nodes/{id}/modules/compatible      — ?slot_id= | ?port= (&include_incompatible=1)
+GET    /api/device-types/{id}/compatible-modules — same rules for a bare device type (no node)
 POST   /api/nodes/{id}/modules                 — install {part, slot_id?|port?, licenses?}
 DELETE /api/nodes/{id}/modules                 — remove ?slot_id= | ?port=
 GET    /api/racks/{id}/power                   — typical/max W, BTU/h, PSU redundancy
@@ -28,6 +29,7 @@ from app.services import notify
 from app.services.modules import (
     Catalog,
     ModuleError,
+    blank_node,
     ModuleType,
     compatible_modules,
     install_module,
@@ -109,6 +111,22 @@ async def get_compatible_modules(
         raise ValidationError("give exactly one of slot_id / port")
     node = await _node(r, node_id)
     return compatible_modules(node, _need_device(node), load_catalog(), slot_id=slot_id, port=port,
+                              include_incompatible=include_incompatible)
+
+
+@router.get("/device-types/{device_type_id}/compatible-modules")
+async def get_device_type_compatible_modules(
+    device_type_id: str, slot_id: str | None = None, port: str | None = None,
+    include_incompatible: Annotated[bool, Query()] = False,
+) -> list[dict]:
+    """Same rows as ``/nodes/{id}/modules/compatible`` for a device type with no node yet (library
+    view): every slot counts as empty, ports are the chassis ports."""
+    if (slot_id is None) == (port is None):
+        raise ValidationError("give exactly one of slot_id / port")
+    device = next((d for d in dt._load_enabled_pack_devices() if d.id == device_type_id), None)
+    if device is None:
+        raise ModuleError("unknown_device", f"no pack device '{device_type_id}' (is its pack enabled?)", 404)
+    return compatible_modules(blank_node(device), device, load_catalog(), slot_id=slot_id, port=port,
                               include_incompatible=include_incompatible)
 
 

@@ -37,7 +37,8 @@ import tempfile
 import threading
 import zipfile
 from pathlib import Path
-from typing import Annotated
+import re
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, File, HTTPException, UploadFile, status
 from fastapi.responses import Response
@@ -124,6 +125,15 @@ class DeviceType(BaseModel):
     )
 
 
+    # Library facets (UX-BE, UI-1 gaps) — typed, derived from the pack data, never guessed.
+    # evidence_tier: V = every provenance field is vendor-primary, Unverified = none is,
+    # Mixed = some are or any is secondary (V(2nd)); Core = built-in/custom, no pack provenance.
+    evidence_tier: Literal["V", "Mixed", "Unverified", "Core"] = "Core"
+    # "unknown" unless the pack states it (`lifecycle_status` backed by a V `field_provenance.lifecycle`).
+    lifecycle_status: Literal["current", "eos", "unknown"] = "unknown"
+    placement: Literal["indoor", "outdoor"] = "indoor"
+
+
 class DeviceTypeCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=80)
     category: str = "custom"
@@ -149,7 +159,7 @@ _IF_MIB_OIDS = {
 _BUILTIN: list[DeviceType] = [
     DeviceType(id="builtin-ap",      name="Access Point",   category="wireless",        icon="ap",      description="802.11 wireless access point",                builtin=True, power_watts_idle=7,   power_watts_max=15,  snmp_oids=_IF_MIB_OIDS),
     DeviceType(id="builtin-cpe",     name="CPE",            category="wireless",        icon="cpe",     description="Customer-premises equipment (wireless)",       builtin=True, power_watts_idle=6,   power_watts_max=12,  snmp_oids=_IF_MIB_OIDS),
-    DeviceType(id="builtin-tower",   name="Tower",          category="wireless",        icon="tower",   description="Cellular / backhaul tower",                   builtin=True, power_watts_idle=150, power_watts_max=400, snmp_oids=_IF_MIB_OIDS),
+    DeviceType(id="builtin-tower",   name="Tower",          category="wireless",        icon="tower",   description="Cellular / backhaul tower",                   builtin=True, power_watts_idle=150, power_watts_max=400, snmp_oids=_IF_MIB_OIDS, placement="outdoor"),
     DeviceType(id="builtin-switch",  name="Switch",         category="wired",           icon="switch",  description="Layer-2 Ethernet switch",                     builtin=True, power_watts_idle=20,  power_watts_max=60,  snmp_oids=_IF_MIB_OIDS),
     DeviceType(id="builtin-router",  name="Router",         category="wired",           icon="router",  description="Layer-3 IP router",                           builtin=True, power_watts_idle=40,  power_watts_max=120, snmp_oids=_IF_MIB_OIDS),
     DeviceType(id="builtin-olt",     name="OLT",            category="fiber",           icon="olt",     description="Optical Line Terminal (PON/GPON headend)",    builtin=True, power_watts_idle=150, power_watts_max=350, snmp_oids=_IF_MIB_OIDS),
@@ -259,6 +269,28 @@ def _pack_asset_urls(manifest: dict) -> dict[str, dict]:
             for item in assets if item.get("kind") == "chassis-glb"}
 
 
+_OUTDOOR_FORM = re.compile(r"outdoor|pole|mast|strand|radio", re.I)
+
+
+def _evidence_tier(dev: dict) -> str:
+    statuses = {v["status"] for v in (dev.get("field_provenance") or {}).values()
+                if isinstance(v, dict) and isinstance(v.get("status"), str)}
+    return "V" if statuses == {"V"} else "Unverified" if statuses <= {"UNVERIFIED"} else "Mixed"
+
+
+def _lifecycle(dev: dict) -> str:
+    """Only an explicit pack statement counts. The existing provenance notes were audited: every
+    mention of end-of-sale is about a predecessor/other SKU or reads "no end-of-sale notice found",
+    which is not a lifecycle statement, so they all stay unknown."""
+    status = dev.get("lifecycle_status")
+    return status if status in ("current", "eos") else "unknown"
+
+
+def _placement(dev: dict) -> str:
+    form = (dev.get("physical") or {}).get("form_factor") or ""
+    return "outdoor" if _OUTDOOR_FORM.search(form) or "outdoor" in (dev.get("tags") or []) else "indoor"
+
+
 def _device_json_to_type(pack_id: str, dev: dict, manifest: dict | None = None) -> DeviceType:
     kind = dev.get("kind", "custom")
     power = dev.get("power") or {}
@@ -283,6 +315,9 @@ def _device_json_to_type(pack_id: str, dev: dict, manifest: dict | None = None) 
         slots=dev["slots"] if isinstance(dev.get("slots"), list) else None,
         power_provenance=_power_provenance(dev),
         power_supply=dev["power_supply"] if isinstance(dev.get("power_supply"), dict) else None,
+        evidence_tier=_evidence_tier(dev),
+        lifecycle_status=_lifecycle(dev),
+        placement=_placement(dev),
     )
 
 

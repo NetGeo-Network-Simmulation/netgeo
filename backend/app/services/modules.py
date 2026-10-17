@@ -353,6 +353,21 @@ def remove_transceiver(node: Node, device: "DeviceType | None", catalog: Catalog
 
 
 # --- queries (UI) ------------------------------------------------------------
+def blank_node(device: "DeviceType") -> Node:
+    """A node-shaped stand-in for a bare device type (library view): the chassis ports as interfaces
+    and every slot empty, so the node-scoped rules above apply unchanged without a real node."""
+    ifaces: list[Interface] = []
+    for port in device.ports or []:
+        pattern = port.get("pattern") or port.get("name")
+        for name in port_names({**port, "pattern": pattern, "base": int(port.get("base", 0))}, "") if pattern else []:
+            ifaces.append(Interface(id=f"{device.id}/{name}", node_id=device.id, name=name,
+                                    type=_IFACE_TYPE.get(port.get("type", "eth"), "eth"),
+                                    speed=int(port.get("speed_mbps") or 1000)))
+    return Node(id=device.id, project_id="", name=device.name, device_type_id=device.id,
+                interfaces=ifaces, installed_modules=[])
+
+
+
 def compatible_modules(node: Node, device: "DeviceType", catalog: Catalog, *, slot_id: str | None = None,
                        port: str | None = None, include_incompatible: bool = False) -> list[dict]:
     """Catalogue entries that fit ``slot_id`` or cage ``port`` (``{module, ok, code?}`` rows)."""

@@ -241,6 +241,11 @@ def check_device(pack_id: str, fname: str, dev: object, findings: list[str]) -> 
         bad("mismatched pack id")
     _check_ports(dev.get("ports", []), bad)
     _check_slots(dev, bad)
+    if dev.get("lifecycle_status") is not None:
+        if dev["lifecycle_status"] not in ("current", "eos"):
+            bad(f"lifecycle_status must be 'current' or 'eos', got {dev['lifecycle_status']!r}")
+        elif ((dev.get("field_provenance") or {}).get("lifecycle") or {}).get("status") != "V":
+            bad("lifecycle_status needs field_provenance.lifecycle with status V")
     chassis = dev.get("chassis")
     if chassis is not None:
         if not isinstance(chassis, dict) or not isinstance(chassis.get("ru"), int) or chassis["ru"] < 0:
