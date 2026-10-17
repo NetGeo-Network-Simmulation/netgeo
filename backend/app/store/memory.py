@@ -401,6 +401,42 @@ class MemoryRepository:
             self._save()
             return updated
 
+    def _mark_iface(self, iface_id: str, link_id: str | None) -> None:
+        """Point ``Interface.peer_link_id`` at ``link_id`` (None clears it). Caller holds the lock."""
+        for nid, node in self._nodes.items():
+            for i, iface in enumerate(node.interfaces):
+                if iface.id == iface_id and iface.peer_link_id != link_id:
+                    ifaces = list(node.interfaces)
+                    ifaces[i] = iface.model_copy(update={"peer_link_id": link_id})
+                    self._nodes[nid] = node.model_copy(update={"interfaces": ifaces})
+                    return
+
+    async def relink(self, lid: str, a_iface: str, b_iface: str, patch: dict | None = None) -> Link:
+        """Atomically move a link's ends (re-port): one lock hold, one disk write. The Link id and
+        its Cables stay; a full a<->b swap swaps each cable's transceiver pair with it.
+        ponytail: not ported to the unwired PostgresRepository sketch."""
+        async with self._lock:
+            link = await self.get_link(lid)
+            taken = {i for other in self._links.values() if other.id != lid for i in (other.a_iface, other.b_iface)}
+            busy = [i for i in (a_iface, b_iface) if i in taken]
+            if busy:
+                from app.exceptions.base import Conflict
+                raise Conflict(f"interface(s) already in use by another link: {', '.join(busy)}",
+                               code="port_occupied")
+            rest = {k: v for k, v in (patch or {}).items() if v is not None and k not in ("a_iface", "b_iface")}
+            updated = link.model_copy(update={**rest, "a_iface": a_iface, "b_iface": b_iface})
+            for old in {link.a_iface, link.b_iface} - {a_iface, b_iface}:
+                self._mark_iface(old, None)
+            for new in (a_iface, b_iface):
+                self._mark_iface(new, lid)
+            if (a_iface, b_iface) == (link.b_iface, link.a_iface):
+                for cid, cable in self._cables.items():
+                    if cable.link_id == lid:
+                        self._cables[cid] = cable.model_copy(update={"transceivers": cable.transceivers[::-1]})
+            self._links[lid] = updated
+            self._save()
+            return updated
+
     async def delete_link(self, lid: str) -> None:
         async with self._lock:
             await self.get_link(lid)

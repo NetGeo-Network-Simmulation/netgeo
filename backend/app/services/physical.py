@@ -18,7 +18,7 @@ from collections import defaultdict
 from dataclasses import dataclass, replace
 
 from app.models import Cable, CableMedia, Interface, LinkStatus, Node, Topology
-from app.services.modules import fixed_port
+from app.services.modules import cage_family, fixed_port
 
 
 @dataclass(frozen=True)
@@ -54,6 +54,7 @@ CABLE_SPECS: dict[CableMedia, MediaSpec] = {
     CableMedia.serial: MediaSpec(max_length_m=15.0, ns_per_m=5.56),
 }
 
+_COPPER = {CableMedia.cat5e, CableMedia.cat6, CableMedia.cat6a}
 _CONSOLE_NAME = re.compile(r"^(console|con)(\d|[-_/ ]|$)", re.I)
 
 
@@ -70,6 +71,35 @@ def is_console_port(node: Node, iface: Interface, devices: dict) -> bool:
     if port and "console" in (port.get("type"), port.get("role")):
         return True
     return bool(_CONSOLE_NAME.match(iface.name))
+
+
+# Which media each Interface.type takes (mirrors frontend/src/lib/cablePorts.ts).
+_OPTICAL = {CableMedia.mmf_om3, CableMedia.mmf_om4, CableMedia.smf_os2, CableMedia.dac, CableMedia.aoc}
+_MEDIA_BY_PORT: dict[str, set[CableMedia]] = {
+    "eth": _COPPER | {CableMedia.coax},
+    "sfp": _OPTICAL, "sfp28": _OPTICAL, "qsfp": _OPTICAL,
+    "gpon": {CableMedia.gpon_drop, CableMedia.smf_os2},
+    "wifi": set(),
+}
+_CAGES_BY_HEAD = {"sfp": {"sfp", "sfp+", "sfp28", "sfp56"},
+                   "qsfp": {"qsfp+", "qsfp28", "qsfp56", "qsfp112", "qsfp-dd"}}
+_CAGE_BY_IFACE = {"sfp": "sfp+", "sfp28": "sfp28", "qsfp": "qsfp28"}  # when no pack port group says
+
+
+def port_cable_error(cable: Cable, end: int, node: Node, iface: Interface, devices: dict) -> tuple[str, str] | None:
+    """``(code, reason)`` when ``cable`` cannot terminate on ``iface`` (end 0 = a, 1 = b), else None."""
+    console = is_console_port(node, iface, devices)
+    allowed = _MEDIA_BY_PORT.get(iface.type, set()) | ({CableMedia.serial} if console else set())
+    if cable.media not in allowed:
+        return ("media_port_mismatch", f"{node.name}:{iface.name} is a {iface.type} port and does not take {cable.media} cable")
+    head = cable.transceivers[end]
+    family = head.head_family.split("-", 1)[0] if head and "-" in head.head_family else None
+    if family in _CAGES_BY_HEAD:
+        port = fixed_port(devices.get(node.device_type_id or ""), iface.name)
+        cage = (cage_family(port) if port else None) or _CAGE_BY_IFACE.get(iface.type)
+        if cage not in _CAGES_BY_HEAD[family]:
+            return ("cage_mismatch", f"{node.name}:{iface.name} has no {family} cage for the {head.head_family} head on this cable")
+    return None
 
 
 # One-way propagation delay per metre, in milliseconds (schema Link.delay unit).
@@ -109,9 +139,6 @@ def link_effects(cables: list[Cable]) -> LinkPhysical:
         over_length=over,
         over_media=over_media,
     )
-
-
-_COPPER = {CableMedia.cat5e, CableMedia.cat6, CableMedia.cat6a}
 
 
 @dataclass(frozen=True)

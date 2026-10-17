@@ -103,11 +103,10 @@ async def update_rack(
 
 
 # --- cables (NG-PH-02) ------------------------------------------------------
-async def check_rollover(r: MemoryRepository, link_id: str) -> None:
+def check_rollover(r: MemoryRepository, a_iface: str, b_iface: str) -> None:
     """Rollover pin-out is for console ports only (C7-D): one end of the link must be one."""
-    link = await r.get_link(link_id)  # NotFound -> 404 via the caller
     devices = pack_devices()
-    ends = {link.a_iface, link.b_iface}
+    ends = {a_iface, b_iface}
     if not any(i.id in ends and is_console_port(n, i, devices)
                for n in r._nodes.values() for i in n.interfaces):
         raise ValidationError("rollover wiring needs a console port on one end of the link",
@@ -120,7 +119,8 @@ async def create_cable(
 ):
     try:
         if body.wiring == "rollover":
-            await check_rollover(r, body.link_id)
+            link = await r.get_link(body.link_id)  # NotFound -> 404 below
+            check_rollover(r, link.a_iface, link.b_iface)
         cable = await r.add_cable(Cable(id=new_id(), **body.model_dump()))
     except StoreNotFound as exc:  # unknown link_id
         raise translate_not_found(exc) from exc
@@ -142,7 +142,8 @@ async def update_cable(
 ):
     try:
         if patch.wiring == "rollover":
-            await check_rollover(r, (await r.get_cable(cable_id)).link_id)
+            link = await r.get_link((await r.get_cable(cable_id)).link_id)
+            check_rollover(r, link.a_iface, link.b_iface)
         cable = await r.update_cable(cable_id, patch.model_dump(exclude_unset=True))
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc

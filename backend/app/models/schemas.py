@@ -300,6 +300,9 @@ class LinkCreate(_Base):
 
 
 class LinkUpdate(_Base):
+    # Re-port (UX-BE): moving an end to another interface keeps the Link id and its Cable.
+    a_iface: str | None = None
+    b_iface: str | None = None
     bandwidth: int | None = None
     delay: float | None = None
     loss: float | None = None

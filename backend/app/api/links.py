@@ -14,8 +14,11 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 
 from app.api.deps import repo, translate_not_found
+from app.api.physical import check_rollover
+from app.exceptions.base import Conflict, NotFound as ApiNotFound, ValidationError
 from app.models import Interface, Link, LinkCreate, LinkUpdate
 from app.services import notify
+from app.services.physical import pack_devices, port_cable_error
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
 from app.utils.ids import new_id
@@ -104,14 +107,59 @@ async def get_link(link_id: str, r: Annotated[MemoryRepository, Depends(repo)]):
         raise translate_not_found(exc) from exc
 
 
+def _owner(r: MemoryRepository, project_id: str, iface_id: str, role: str):
+    """(node, interface) for a re-port target, within the link's project."""
+    for node in r._nodes.values():
+        if node.project_id != project_id:
+            continue
+        for iface in node.interfaces:
+            if iface.id == iface_id:
+                return node, iface
+    raise ApiNotFound(f"{role} interface '{iface_id}' does not exist in this project", code="port_not_found")
+
+
+def _check_report(r: MemoryRepository, link: Link, a_id: str, b_id: str) -> None:
+    """Every re-port refusal, specific and before anything is written."""
+    if a_id == b_id:
+        raise ValidationError("a link needs two different interfaces", code="same_port")
+    ends = [_owner(r, link.project_id, a_id, "a"), _owner(r, link.project_id, b_id, "b")]
+    for (node, iface) in ends:
+        taken = any(o.id != link.id and iface.id in (o.a_iface, o.b_iface) for o in r._links.values())
+        if taken or iface.peer_link_id not in (None, link.id) and iface.peer_link_id in r._links:
+            raise Conflict(f"{node.name}:{iface.name} is already cabled to another link", code="port_occupied")
+    cables = [c for c in r._cables.values() if c.link_id == link.id]
+    devices = pack_devices() if cables else {}
+    for cable in cables:
+        for end, (node, iface) in enumerate(ends):
+            if iface.id == (link.a_iface, link.b_iface)[end]:
+                continue  # an unmoved end was accepted when the cable was planned
+            if err := port_cable_error(cable, end, node, iface, devices):
+                raise ValidationError(err[1], code=err[0])
+        if cable.wiring == "rollover":
+            check_rollover(r, a_id, b_id)
+
+
 @router.patch("/links/{link_id}", response_model=Link)
 async def update_link(
     link_id: str, patch: LinkUpdate, r: Annotated[MemoryRepository, Depends(repo)]
 ):
+    """Link properties, and/or re-port: ``a_iface`` / ``b_iface`` move an end atomically, keeping
+    the Link id and its Cable. Refusals carry a code: port_not_found (404), same_port,
+    media_port_mismatch, cage_mismatch, rollover_requires_console (422), port_occupied (409)."""
+    body = patch.model_dump(exclude_unset=True)
     try:
-        updated = await r.update_link(link_id, patch.model_dump(exclude_unset=True))
+        link = await r.get_link(link_id)
+        a_id, b_id = body.get("a_iface") or link.a_iface, body.get("b_iface") or link.b_iface
+        moved = (a_id, b_id) != (link.a_iface, link.b_iface)
+        if moved:
+            _check_report(r, link, a_id, b_id)
+            updated = await r.relink(link_id, a_id, b_id, body)
+        else:
+            updated = await r.update_link(link_id, body)
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc
+    if moved:
+        await notify.cable_changed(r, link.project_id)
     await notify.link_changed(r, updated)
     return updated
 
