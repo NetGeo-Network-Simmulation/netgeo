@@ -50,6 +50,7 @@
       "trademark_pending": true
     },
     "chassis-ufispace-s9600-72xc": {"body": "/3d/brands/ufispace/s9600-72xc.glb", "trademark_pending": true},
+    "chassis-ericsson-router6678": {"body": "/3d/brands/ericsson/router-6678.glb", "trademark_pending": true},
     "chassis-ericsson-router6671": {
       "body": "/3d/brands/ericsson/router-6671.glb"
     }
@@ -160,9 +161,10 @@
       "source": "https://www.ericsson.com/4959a8/assets/global/eridoc/1747456/1-28701-FGC1014277UEN.pdf",
       "note": "V for redundant RPM-controlled fans; wattage, fan count, PSU topology and LED legend are UNVERIFIED."
     },
-    {"scope": "ericsson-router-6678", "source": "https://www.ericsson.com/495bda/assets/global/eridoc/2152836/1-28701-FGC1014215UEN.pdf", "note": "V for 1RU 443 x 510 x 44 mm (the product page prints 550 mm depth; the datasheet value is used), 11.2 kg, 4 x 400GE QSFP56-DD + 30 x 100GE QSFP28 + 2 x OOB management, 4+1 redundant fans and DC/AC 1+1 supplies with typical/maximum power; hot-swap, part numbers and panel layout are UNVERIFIED. No GLB chassis yet."}
+    {"source": "NetGeo Blender-built Ericsson Router 6678 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or documentation artwork. The Ericsson mark is a generated re-drawing on a separate logo mesh (trademark_pending); layout order UNVERIFIED."},
+    {"scope": "ericsson-router-6678", "source": "https://www.ericsson.com/495bda/assets/global/eridoc/2152836/1-28701-FGC1014215UEN.pdf", "note": "V for 1RU 443 x 510 x 44 mm (the product page prints 550 mm depth; the datasheet value is used), 11.2 kg, 4 x 400GE QSFP56-DD + 30 x 100GE QSFP28 + 2 x OOB management, 4+1 redundant fans and DC/AC 1+1 supplies with typical/maximum power; hot-swap, part numbers and panel layout are UNVERIFIED. Chassis GLB added (IND1): the grouped port order, PSU/fan positions and 1PPS+ToD placement are UNVERIFIED."}
   ],
-  "licenses": [{"name": "Apache-2.0", "scope": "NetGeo-authored Ceragon IP-50GP, Cisco C8235-E-G2, Ericsson Router 6671, Ruijie Reyee RG-NBR6215-E and DrayTek Vigor3912 chassis GLBs"}],
+  "licenses": [{"name": "Apache-2.0", "scope": "NetGeo-authored Ceragon IP-50GP, Cisco C8235-E-G2, Ericsson Router 6671 and 6678, Ruijie Reyee RG-NBR6215-E and DrayTek Vigor3912 chassis GLBs"}],
   "rights_note": "Product names and trademarks of Ceragon, Cisco, DrayTek, Ericsson, Extreme, Huawei, Juniper, MikroTik, Ruijie, TP-Link, Ubiquiti, UfiSpace and VyOS are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor photo, CAD or documentation text is included. Each asset marked trademark_pending includes a vendor logo; permission is pending, and it is not licensed under Apache-2.0.",
   "enabled_by_default": true,
   "source_note": "Migrated from network/devices/library/routers.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4."

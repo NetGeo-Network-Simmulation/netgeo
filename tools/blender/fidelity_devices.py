@@ -210,6 +210,8 @@ def _ports(panel, groups, populated=None):
                 fx.sfp_cage(panel, x, z, 13.4, 8.5, populated=populated.get(kind))
             elif kind == 'qsfpdd':
                 fx.qsfp_cage(panel, x, z, 18.4, 10.2, populated=populated.get(kind))
+            elif kind == 'osfp':
+                fx.qsfp_cage(panel, x, z, 20.8, 11.6, populated=populated.get(kind))
             else:
                 fx.qsfp_cage(panel, x, z, populated=populated.get(kind))
 
@@ -423,7 +425,10 @@ def _build_rollout(key, out):
     psu_wh, fan_wh = sku.get('psu_wh', (68, 34)), sku.get('fan_wh', (sku.get('fan_width', 44), 34))
     for i, bay in enumerate(frus.get('psu', []), 1):
         x, z = bay if isinstance(bay, tuple) else (bay, 0)
-        rear.hole(fx.rect_poly(x, z, *psu_wh))
+        if sku.get('bay_depth'):  # recessed bay so an unloaded FRU slot reads as a bay, not a see-through hole
+            fx.socket(rear, x, z, *psu_wh, depth=sku['bay_depth'])
+        else:
+            rear.hole(fx.rect_poly(x, z, *psu_wh))
         anchors.append((f'psu_bay_{i}', (x, r0, z)))
     for i, bay in enumerate(frus.get('fan', []), 1):
         x, z = bay if isinstance(bay, tuple) else (bay, 0)
@@ -432,6 +437,8 @@ def _build_rollout(key, out):
     for kind, x, z in sku.get('rear_parts', ()):
         if kind == 'iec':
             fx.iec_inlet(rear, x, z)
+        elif kind == 'fan':
+            fx.fan_tray(rear, x, z, *fan_wh, r=sku.get('fan_r', 14.5))
         elif kind == 'console':
             fx.rj45_console(rear, x, z)
         elif kind == 'rj45':
@@ -460,6 +467,7 @@ def _build_rollout(key, out):
         for x in (-sku['W'] / 2 + 10, sku['W'] / 2 - 10):
             fx.screw(front, x, sku['H'] / 2 - 6, r=1.25)
             fx.screw(front, x, -sku['H'] / 2 + 6, r=1.25)
+    anchors += [(name, (x, r0, z)) for name, x, z in sku.get('rear_anchors', ())]
     return _finish(m, sku, front, rear, out, anchors=anchors)
 
 
@@ -645,6 +653,12 @@ BUILDERS = {
     'hikvision-3wap622': (_rollout('hikvision-3wap622'), os.path.join('brands', 'hikvision', 'ds-3wap622e-si.glb')),
     'peplink-ap-one-ax': (_rollout('peplink-ap-one-ax'), os.path.join('brands', 'peplink', 'ap-one-ax.glb')),
     'tenda-i27': (_rollout('tenda-i27'), os.path.join('brands', 'tenda', 'i27.glb')),
+    'fortinet-fg700g': (_rollout('fortinet-fg700g'), os.path.join('brands', 'fortinet', 'fg-700g.glb')),
+    'fortinet-fg200g': (_rollout('fortinet-fg200g'), os.path.join('brands', 'fortinet', 'fg-200g.glb')),
+    'sonicwall-nssp15700': (_rollout('sonicwall-nssp15700'), os.path.join('brands', 'sonicwall', 'nssp-15700.glb')),
+    'celestica-ds5000': (_rollout('celestica-ds5000'), os.path.join('brands', 'celestica', 'ds5000.glb')),
+    'celestica-es1500': (_rollout('celestica-es1500'), os.path.join('brands', 'celestica', 'es1500-48.glb')),
+    'ericsson-6678': (_rollout('ericsson-6678'), os.path.join('brands', 'ericsson', 'router-6678.glb')),
 }
 
 

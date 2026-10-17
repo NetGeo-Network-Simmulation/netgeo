@@ -293,6 +293,8 @@ for _name, _face, _accent, _aspect, _light in (
     ('tarana', (207, 210, 206), (35, 116, 167), 3.8, True),
     ('mimosa', (226, 227, 223), (242, 115, 35), 4.0, True),
     ('cambium', (240, 241, 237), (0, 169, 157), 4.6, True),
+    ('celestica', (33, 38, 45), (0, 120, 200), 4.6, False),
+    ('ericsson', (226, 228, 229), (0, 90, 175), 4.8, True),
 ):
     SKINS[_name] = {
         'shell': tuple(max(18, c - 10) for c in _face), 'shell_rough': .56, 'shell_metal': .28 if _light else .36,
@@ -504,7 +506,8 @@ def _rack(prefix, skin, W, H, L, model, groups, logo_x=132, brand=None, strip=Fa
     for kind, points, start in groups:
         ports.setdefault(kind, []).extend(points)
         rows = {z for _, z in points}
-        label = (lambda i, s=start: f'{s}{i + 1}') if isinstance(start, str) else None  # str start = prefix label (S1, X1, ...)
+        # str start = prefix label (S1, X1, ...); list/tuple start = explicit labels
+        label = (lambda i, s=start: f'{s}{i + 1}') if isinstance(start, str) else (lambda i, s=start: s[i]) if isinstance(start, (list, tuple)) else None
         if len(rows) > 1:
             zoff = max(abs(z) for z in rows) + 7.5
             _numbers(front, points, start=0 if label else start, size=1.25, zoff=zoff, slit_off=zoff - 1.9,
@@ -1649,6 +1652,143 @@ def tenda_i27(): return _r5b_round_ap('tenda-i27', 'tenda', 176, 43.5, 'i27', 1)
 
 
 
+# ---------------------------------------------------------------------------
+# IND1 indoor closure batch (FortiGate 700G / 200G, SonicWall NSsp 15700, Celestica DS5000 / ES1500-48, Ericsson Router 6678).
+# Envelopes and inventories are pack-verified (V); panel offsets and the order inside a port group are authored (UNVERIFIED).
+# ---------------------------------------------------------------------------
+def fortinet_fg700g():
+    # 1RU, 432 x 342 x 44.45 mm. WAN1-2 + LAN1-6 (5G RJ45), LAN7-22 (SFP), X1-X4 (SFP+), X5-X8 (SFP28); two fixed AC inlets and five fixed fans.
+    extras = [('rj45n', -205, 8.2, 'CONSOLE', 15.7), ('usb', -205, -8.2, 'USB', -15.0),
+              ('rj45', -188, 8.2, 'MGMT', 15.7), ('rj45', -188, -8.2, 'HA', -15.0),
+              ('usb', -171, 8.2, 'USB', 15.7), ('led-green', -174, -8.2, 'PWR', -13.6),
+              ('led-off', -166, -8.2, 'STA', -13.6), ('button', 205, 8.2, 'FW', 15.7)]
+    notes = [_divider(-157), _divider(-93), _divider(30), _divider(65.6), _divider(101.5),
+             ('text', -121, 19.6, '5/2.5G', 1.4, 'c', 'ink_dim'), ('text', -33, 19.6, 'SFP', 1.4, 'c', 'ink_dim'),
+             ('text', 47.6, 19.6, 'SFP+', 1.4, 'c', 'ink_dim'), ('text', 83.6, 19.6, 'SFP28', 1.4, 'c', 'ink_dim')]
+    brand = {'logo': (112, 9.5, 5.6), 'title': (112, -3.5, 3.4, 'l'), 'line': (112, -8.5, 195)}
+    fans = [-50 + 46 * i for i in range(5)]
+    return _rack('fortinet-fg700g', 'fortinet', 432, 44.45, 342, 'FortiGate 700G', [
+        ('rj45', _grid(8, -146, pitch=13.7), ['WAN1', 'WAN2'] + [f'LAN{i}' for i in range(1, 7)]),
+        ('sfp', _grid(16, -86, pitch=15.2), 7), ('sfp', _grid(4, 40, pitch=15.2), 'X'),
+        ('sfp28', _grid(4, 76, pitch=15.2), [f'X{i}' for i in range(5, 9)])],
+        brand=brand, extras=extras, notes=notes) | {
+        'screws': False, 'fan_wh': (38, 34), 'fan_r': 14,
+        'rear': [('text', -170, 17.6, 'PWR1', 1.5, 'c', 'ink'), ('text', -110, 17.6, 'PWR2', 1.5, 'c', 'ink'),
+                 ('vents', -90, -17, -75, 17, 6, 3.0, 'slot')]
+                + [('text', x, 19.4, f'FAN{i + 1}', 1.2, 'c', 'ink') for i, x in enumerate(fans)],
+        'rear_parts': [('iec', -170, 0), ('iec', -110, 0)] + [('fan', x, 0) for x in fans]}
+
+
+def fortinet_fg200g():
+    # 1RU, 432 x 380 x 44.45 mm. MGMT / HA, console / USB, ports 1-16 (5/2.5G from 9), X1-X8 (SFP+), 17-20 (SFP); two fixed AC inlets.
+    extras = [('rj45', -205, 8.2, 'MGMT', 15.7), ('rj45', -205, -8.2, 'HA', -15.0),
+              ('rj45n', -188, 8.2, 'CONSOLE', 15.7), ('usb', -188, -8.2, 'USB', -15.0),
+              ('led-green', -172, 8.2, 'PWR', 3.4), ('led-green', -164, 8.2, 'STA', 3.4),
+              ('led-off', -172, -8.2, 'ALM', -13.6), ('led-off', -164, -8.2, 'HA', -13.6),
+              ('reset', -157, 8.2, 'RESET', 15.7)]
+    notes = [_divider(-37), _divider(29), _divider(70), ('text', -121, 19.6, '1-8 GE', 1.4, 'c', 'ink_dim'),
+             ('text', -68, 19.6, '9-16  5/2.5G', 1.4, 'c', 'ink_dim'), ('text', -4, 19.6, 'SFP+', 1.4, 'c', 'ink_dim'),
+             ('text', 47.6, 19.6, 'SFP', 1.4, 'c', 'ink_dim')]
+    brand = {'logo': (82, 9.5, 5.6), 'title': (82, -3.5, 3.4, 'l'), 'line': (82, -8.5, 205)}
+    return _rack('fortinet-fg200g', 'fortinet', 432, 44.45, 380, 'FortiGate 200G', [
+        ('rj45', _grid(16, -148, pitch=13.7, gap_every=4, gap=4.0), 1), ('sfp', _grid(8, -30, pitch=15.2), 'X'),
+        ('sfp', _grid(4, 40, pitch=15.2), 17)], brand=brand, extras=extras, notes=notes) | {
+        'screws': False,
+        'rear': [('text', -170, 17.6, 'PS1', 1.5, 'c', 'ink'), ('text', -110, 17.6, 'PS2', 1.5, 'c', 'ink'),
+                 ('vents', -62, -16, 190, 16, 6, 3.0, 'slot')],
+        'rear_parts': [('iec', -170, 0), ('iec', -110, 0)]}
+
+
+def sonicwall_nssp15700():
+    # 2U, 438 x 686 x 88 mm. X0-X15 SFP+, X16-X19 QSFP+, X20-X25 QSFP28, MGMT / console / USB, LCD, four SSD bays (two per blade).
+    zs = (16, -16)
+    extras = [('rj45', 112, 21, 'MGMT', 28.5), ('rj45n', 112, 0, 'CONSOLE', 7.5), ('usb', 112, -21, 'USB', -13.5),
+              ('led-green', 126, 8.2, 'PWR', 3.4), ('led-off', 136, 8.2, 'ALM', 3.4),
+              ('led-green', 126, -8.2, 'SYS', -13.6), ('led-off', 136, -8.2, 'MGT', -13.6),
+              ('lcm', 158, 10, 'LCD', 21.5)] + [('button', x, -16, '', 0) for x in (146, 154, 162, 170)]
+    notes = [_divider(-140, 36), _divider(-12, 36), _divider(36, 36), _divider(103, 36),
+             ('text', -61, 33, 'SFP+  X0-X15', 1.4, 'c', 'ink_dim'), ('text', 9.5, 33, 'QSFP+  X16-X19', 1.4, 'c', 'ink_dim'),
+             ('text', 65, 33, 'QSFP28  X20-X25', 1.4, 'c', 'ink_dim')]
+    brand = {'logo': (180, 12, 5.6), 'title': (180, -1.5, 3.2, 'l'), 'line': (180, -6.5, 212)}
+    bays = [('hdd', x, z, 24, 32, f'SSD {n}') for n, (x, z) in enumerate(((-198, 22), (-170, 22), (-198, -22), (-170, -22)), 1)]
+    fans = [(-185 + 40 * i, z) for z in (21, -21) for i in range(5)]
+    return _rack('sonicwall-nssp15700', 'sonicwall', 438, 88, 686, 'NSsp 15700', [
+        ('sfp', _rows(16, -125, 15.2, zs), [f'X{i}' for i in range(16)]),
+        ('qsfp', _rows(4, 0, 19.0, zs), [f'X{i}' for i in range(16, 20)]),
+        ('qsfp', _rows(6, 46, 19.4, zs), [f'X{i}' for i in range(20, 26)])],
+        brand=brand, extras=extras, notes=notes, bays=bays) | {
+        'screws': False, 'rear_frus': {'psu': [(105, 0), (175, 0)]}, 'psu_wh': (66, 62), 'bay_depth': 14,
+        'fan_wh': (36, 38), 'fan_r': 15,
+        'rear_parts': [('fan', x, z) for x, z in fans] + [('rj45', 14, 22), ('rj45', 14, 2), ('switch', 46, 22),
+                                                         ('switch', 46, 2), ('reset', 14, -20), ('dc', 46, -20)],
+        'rear_anchors': [(f'fan_bay_{i}', x, z) for i, (x, z) in enumerate(fans, 1)],
+        'rear': [('text', 14, 30, 'AUX MGMT', 1.3, 'c', 'ink'), ('text', 46, 30, 'PWR', 1.3, 'c', 'ink'),
+                 ('text', 14, -27, 'ALARM OFF', 1.3, 'c', 'ink'), ('text', 46, -27, 'GND', 1.3, 'c', 'ink'),
+                 ('text', 105, 36, 'PSU 1', 1.5, 'c', 'ink'), ('text', 175, 36, 'PSU 2', 1.5, 'c', 'ink'),
+                 ('text', -105, 41, 'FANS 1-10', 1.5, 'c', 'ink')]}
+
+
+def celestica_ds5000():
+    # 2U, 438.5 x 750 x 87 mm. 64 x OSFP 800G in four rows of 16, 2 x SFP28, MGMT / console / USB. Rear: 2+2 PSU bays and five fan modules (count UNVERIFIED).
+    osfp = [(-172 + 22.2 * i, z) for z in (29, 10, -10, -29) for i in range(16)]
+    sfp28 = [(203, 29), (203, 10)]
+    extras = [('rj45', 184, 29, 'MGMT', 36.5), ('rj45n', 184, 10, 'CONSOLE', 17.5), ('usb', 184, -10, 'USB', -2.5),
+              ('led-green', 176, -29, 'PSU', -34.5), ('led-green', 186, -29, 'SYS', -34.5),
+              ('led-off', 196, -29, 'ALM', -34.5), ('led-off', 206, -29, 'FAN', -34.5)]
+    brand = {'logo': (-213, 25, 5.0), 'title': (-213, 14, 3.0, 'l'), 'line': (-213, 8, -188)}
+    sku = _rack('celestica-ds5000', 'celestica', 438.5, 87, 750, 'DS5000', [], brand=brand, extras=extras,
+                notes=[_divider(178, 40), ('text', 203, 38, 'SFP28', 1.3, 'c', 'ink_dim')])
+    _tag(sku['front'], osfp, 1, off=8)
+    sku['front'] += [('text', x, z + 6.6, f'S{i + 1}', 1.25, 'c', 'ink') for i, (x, z) in enumerate(sfp28)]
+    fans = [-190 + 46 * i for i in range(5)]
+    psus = [(120, 21), (120, -21), (185, 21), (185, -21)]
+    return sku | {
+        'ports': {'osfp': osfp, 'sfp28': sfp28}, 'screws': False,
+        'rear_frus': {'psu': psus}, 'psu_wh': (60, 36), 'bay_depth': 14, 'fan_wh': (40, 76), 'fan_r': 17,
+        'rear_parts': [('fan', x, 0) for x in fans],
+        'rear_anchors': [(f'fan_bay_{i}', x, 0) for i, x in enumerate(fans, 1)],
+        'rear': [('text', x, 41, f'FAN {i + 1}', 1.3, 'c', 'ink') for i, x in enumerate(fans)]
+                + [('text', 152, 0, 'PSU 1-4  (2+2)', 1.3, 'c', 'ink')]}
+
+
+def celestica_es1500():
+    # 1RU, 438.2 x 395.6 x 43.4 mm (base R4075-F9015-A1). 48 x 2.5GBASE-T, 4 x SFP28; console / MGMT / 2 x USB placed on the front. Rear: 1+1 PSU bays, four fixed fans.
+    extras = [('rj45n', -207, 8.2, 'CONSOLE', 15.7), ('rj45', -207, -8.2, 'MGMT', -15.0),
+              ('usb', -190, 8.2, 'USB', 15.7), ('usb', -190, -8.2, 'USB', -15.0),
+              ('led-green', -178, 8.2, 'PWR', 3.4), ('led-off', -178, -8.2, 'SYS', -13.6)]
+    notes = [_divider(-172), _divider(136), ('text', -20, 19.6, '2.5GBASE-T', 1.4, 'c', 'ink_dim'),
+             ('text', 149.6, 19.6, 'SFP28', 1.4, 'c', 'ink_dim')]
+    brand = {'logo': (170, 9.5, 5.4), 'title': (170, -3.5, 3.4, 'l'), 'line': (170, -8.5, 212)}
+    fans = [30 + 46 * i for i in range(4)]
+    return _rack('celestica-es1500', 'celestica', 438.2, 43.4, 395.6, 'ES1500-48', [
+        ('rj45', _grid(48, -165, pitch=12.4, gap_every=12, gap=4.0), 1), ('sfp28', _grid(4, 142, pitch=15.2), 49)],
+        brand=brand, extras=extras, notes=notes) | {
+        'screws': False, 'rear_frus': {'psu': [-160, -70]}, 'psu_wh': (68, 34), 'bay_depth': 14,
+        'fan_wh': (38, 34), 'fan_r': 14, 'rear_parts': [('fan', x, 0) for x in fans],
+        'rear': [('text', -160, 19.4, 'PSU 1', 1.5, 'c', 'ink'), ('text', -70, 19.4, 'PSU 2', 1.5, 'c', 'ink')]
+                + [('text', x, 19.4, f'FAN {i + 1}', 1.2, 'c', 'ink') for i, x in enumerate(fans)]}
+
+
+def ericsson_router_6678():
+    # 1RU, 443 x 510 x 44 mm. 30 x QSFP28 (2 x 15), 4 x QSFP56-DD, 2 x OOB MGMT, console, USB-C, 1PPS+ToD. Rear: 1+1 PSU bays and 4+1 fan modules.
+    extras = [('rj45', -211, 8.2, 'MGMT 1', 15.7), ('rj45', -211, -8.2, 'MGMT 2', -15.0),
+              ('rj45n', -194, 8.2, 'CONSOLE', 15.7), ('rj45n', -194, -8.2, '1PPS/ToD', -15.0),
+              ('usbc', -177, 8.2, 'USB-C', 15.7), ('led-green', -180, -8.2, 'PWR', -13.6),
+              ('led-off', -172, -8.2, 'STA', -13.6)]
+    notes = [_divider(-165), _divider(119), ('text', -27, 19.6, 'QSFP28  100G', 1.4, 'c', 'ink_dim'),
+             ('text', 142.5, 19.6, 'QSFP56-DD  400G', 1.4, 'c', 'ink_dim')]
+    brand = {'logo': (170, 9.5, 5.4), 'title': (170, -3.5, 3.4, 'l'), 'line': (170, -8.5, 212)}
+    fans = [-190 + 42 * i for i in range(5)]
+    return _rack('ericsson-6678', 'ericsson', 443, 44, 510, 'Router 6678', [
+        ('qsfp', _grid(30, -160, pitch=19.0), 1), ('qsfpdd', _grid(4, 132, pitch=21.0), ['D1', 'D2', 'D3', 'D4'])],
+        brand=brand, extras=extras, notes=notes) | {
+        'screws': False, 'rear_frus': {'psu': [85, 165]}, 'psu_wh': (68, 34), 'bay_depth': 14,
+        'fan_wh': (38, 34), 'fan_r': 14, 'rear_parts': [('fan', x, 0) for x in fans],
+        'rear_anchors': [(f'fan_bay_{i}', x, 0) for i, x in enumerate(fans, 1)],
+        'rear': [('text', 85, 19.4, 'PSU 1', 1.5, 'c', 'ink'), ('text', 165, 19.4, 'PSU 2', 1.5, 'c', 'ink')]
+                + [('text', x, 19.4, f'FAN {i + 1}', 1.2, 'c', 'ink') for i, x in enumerate(fans)]}
+
+
 SKUS = {
     'c9300': c9300, 'c8235': c8235, 'c9500': c9500, 'asr9006': asr9006, 'c9166': c9166,
     'mx204': mx204, 'qfx5120': qfx5120,
@@ -1699,4 +1839,7 @@ SKUS = {
     'grandstream-gwn7660': grandstream_gwn7660, 'engenius-ecw230': engenius_ecw230,
     'araknis-an520': araknis_an520, 'hikvision-3wap622': hikvision_3wap622,
     'peplink-ap-one-ax': peplink_ap_one_ax, 'tenda-i27': tenda_i27,
+    'fortinet-fg700g': fortinet_fg700g, 'fortinet-fg200g': fortinet_fg200g,
+    'sonicwall-nssp15700': sonicwall_nssp15700, 'celestica-ds5000': celestica_ds5000,
+    'celestica-es1500': celestica_es1500, 'ericsson-6678': ericsson_router_6678,
 }
