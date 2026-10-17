@@ -92,6 +92,14 @@ transceiver dac aoc psu fan blank`.
   (+ optional `efficiency` 0..1 when the vendor publishes it). Provenance key is
   `power`.
 
+### Copper ports: `auto_mdix`
+
+A device `ports[]` group may carry `auto_mdix: true|false` (UX-BE, C7-D). Absent means unknown, and
+**no pack sets it today**: it needs a vendor statement (V), never an assumption. The link evaluation in
+`app/services/physical.py` compares the cable's `wiring` (straight/crossover) with the node kinds (switch
+ports are MDI-X, others MDI): a mismatch is harmless if either port has `auto_mdix: true`, takes the link
+down when both are `false`, and otherwise leaves it up with a "cek MDIX" lint in `GET /projects/{id}/plant`.
+
 ### Cages and transceivers, DAC, AOC (cage modules)
 
 `_PORT_TYPES` stays as it is (`sfp` covers SFP/SFP+, `qsfp` covers QSFP+/28/56/DD);

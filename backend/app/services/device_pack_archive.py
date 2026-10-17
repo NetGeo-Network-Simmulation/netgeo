@@ -59,6 +59,8 @@ def _check_ports(ports: object, bad, *, module: bool = False) -> None:
             bad(f"bad port count {port.get('count')!r}")
         if port.get("cage") is not None and port["cage"] not in CAGE_FAMILIES:
             bad(f"unknown cage family {port['cage']!r}")
+        if port.get("auto_mdix") is not None and not isinstance(port["auto_mdix"], bool):
+            bad(f"auto_mdix must be true/false, got {port['auto_mdix']!r}")
         if module:
             if not isinstance(port.get("pattern"), str):
                 bad("module port needs a pattern")

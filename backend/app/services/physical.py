@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from app.models import Cable, CableMedia, Interface, LinkStatus, Node, Topology
 from app.services.modules import fixed_port
@@ -85,6 +85,9 @@ class LinkPhysical:
     over_length: bool
     # media of the run that blew its length budget, for a human-readable reason
     over_media: CableMedia | None = None
+    # auto-MDIX verdict (C7-D): "down" | "unknown" | None (fine / not applicable)
+    mdix: str | None = None
+    mdix_message: str | None = None
 
 
 def link_effects(cables: list[Cable]) -> LinkPhysical:
@@ -108,12 +111,59 @@ def link_effects(cables: list[Cable]) -> LinkPhysical:
     )
 
 
+_COPPER = {CableMedia.cat5e, CableMedia.cat6, CableMedia.cat6a}
+
+
+@dataclass(frozen=True)
+class MdixFinding:
+    verdict: str  # "down": both ends fixed-polarity | "unknown": cannot tell, link stays up
+    message: str
+
+
+def mdix_findings(topo: Topology) -> dict[str, MdixFinding]:
+    """Straight/crossover pin-out vs port polarity on copper runs, keyed by link id (C7-D).
+
+    Polarity comes from the node kind (switch ports are MDI-X, everything else MDI), so a
+    straight cable between like ends or a crossover between unlike ends is a mismatch. Either
+    end with ``auto_mdix: true`` in its pack port group fixes it; both ``false`` takes the link
+    down; anything else is unknown: the link stays up and carries a "cek MDIX" lint. No pack
+    data is ever assumed true. ponytail: polarity by node kind only, add a per-port group
+    ``mdix_role`` if a pack ever needs a host-side MDI-X NIC."""
+    wired = [c for c in topo.cables if c.wiring in ("straight", "crossover") and c.media in _COPPER]
+    if not wired:
+        return {}
+    links = {lk.id: lk for lk in topo.links}
+    owner = {i.id: (n, i) for n in topo.nodes for i in n.interfaces}
+    devices: dict | None = None
+    out: dict[str, MdixFinding] = {}
+    for c in wired:
+        lk = links.get(c.link_id)
+        ends = [owner.get(lk.a_iface), owner.get(lk.b_iface)] if lk else []
+        if len(ends) != 2 or None in ends or c.link_id in out:
+            continue
+        (na, ia), (nb, ib) = ends
+        like = (na.kind == "switch") == (nb.kind == "switch")
+        if (c.wiring == "straight") != like:
+            continue  # pin-out matches the ends
+        devices = devices if devices is not None else pack_devices()
+        auto = [(fixed_port(devices.get(n.device_type_id or ""), i.name) or {}).get("auto_mdix") for n, i in ends]
+        if True in auto:
+            continue
+        what = f"{c.wiring} cable between {na.name}:{ia.name} and {nb.name}:{ib.name}"
+        out[c.link_id] = (
+            MdixFinding("down", f"MDIX mismatch: {what}, auto-MDIX disabled on both ports") if auto == [False, False]
+            else MdixFinding("unknown", f"cek MDIX: {what}; auto-MDIX support of the ports is not known"))
+    return out
+
+
 def plant_report(topo: Topology) -> dict[str, LinkPhysical]:
     """Per-link physical verdicts, keyed by link id (for TD / diagnostics)."""
     by_link: dict[str, list[Cable]] = defaultdict(list)
     for c in topo.cables:
         by_link[c.link_id].append(c)
-    return {lid: link_effects(cs) for lid, cs in by_link.items()}
+    found = mdix_findings(topo)
+    return {lid: replace(eff, mdix=found[lid].verdict, mdix_message=found[lid].message) if lid in found else eff
+            for lid, eff in ((lid, link_effects(cs)) for lid, cs in by_link.items())}
 
 
 def unracked_nodes_by_site(topo: Topology) -> dict[str, list[Node]]:
@@ -146,6 +196,7 @@ def apply_physical(topo: Topology) -> Topology:
     for c in topo.cables:
         by_link[c.link_id].append(c)
 
+    mdix = mdix_findings(topo)
     new_links = []
     for link in topo.links:
         cables = by_link.get(link.id)
@@ -156,7 +207,7 @@ def apply_physical(topo: Topology) -> Topology:
         # ``status`` is a plain string here (models use ``use_enum_values``);
         # keep it a string so every consumer's ``str(status)`` check agrees.
         status = link.status
-        if eff.over_length and status == LinkStatus.up:
+        if (eff.over_length or (link.id in mdix and mdix[link.id].verdict == "down")) and status == LinkStatus.up:
             status = LinkStatus.errored.value
         new_links.append(
             link.model_copy(

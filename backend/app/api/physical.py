@@ -184,9 +184,16 @@ async def project_plant(
                 "over_length": eff.over_length,
                 # media is already a plain string (models use use_enum_values)
                 "over_media": eff.over_media or None,
+                # auto-MDIX verdict: "down" (link errored) | "unknown" (up, lint) | None
+                "mdix": eff.mdix,
             }
             for lid, eff in report.items()
         },
+        # Lint findings the UI lists as warnings ("cek MDIX" while auto-MDIX is unknown).
+        "lint": [{"code": "check_mdix" if eff.mdix == "unknown" else "mdix_mismatch",
+                  "link_id": lid, "severity": "warning" if eff.mdix == "unknown" else "error",
+                  "message": eff.mdix_message}
+                 for lid, eff in sorted(report.items()) if eff.mdix],
         # Outdoor placement (Slice 3): nodes with a site but no rack, so the
         # frontend's unracked-devices panel can list & edit their `mount`
         # without needing a second endpoint.
