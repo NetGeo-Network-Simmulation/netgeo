@@ -1720,7 +1720,8 @@ def sonicwall_nssp15700():
         brand=brand, extras=extras, notes=notes, bays=bays) | {
         'screws': False, 'rear_frus': {'psu': [(105, 0), (175, 0)]}, 'psu_wh': (66, 62), 'bay_depth': 14,
         'fan_wh': (36, 38), 'fan_r': 15,
-        'rear_parts': [('fan', x, z) for x, z in fans] + [('rj45', 14, 22), ('rj45', 14, 2), ('switch', 46, 22),
+        'rear_parts': [('fan', x, z) for x, z in fans] + [('psu', 105, 0), ('psu', 175, 0),
+                                                         ('rj45', 14, 22), ('rj45', 14, 2), ('switch', 46, 22),
                                                          ('switch', 46, 2), ('reset', 14, -20), ('dc', 46, -20)],
         'rear_anchors': [(f'fan_bay_{i}', x, z) for i, (x, z) in enumerate(fans, 1)],
         'rear': [('text', 14, 30, 'AUX MGMT', 1.3, 'c', 'ink'), ('text', 46, 30, 'PWR', 1.3, 'c', 'ink'),

@@ -439,6 +439,8 @@ def _build_rollout(key, out):
             fx.iec_inlet(rear, x, z)
         elif kind == 'fan':
             fx.fan_tray(rear, x, z, *fan_wh, r=sku.get('fan_r', 14.5))
+        elif kind == 'psu':
+            fx.psu_module(rear, x, z, *psu_wh, 2.5)
         elif kind == 'console':
             fx.rj45_console(rear, x, z)
         elif kind == 'rj45':
