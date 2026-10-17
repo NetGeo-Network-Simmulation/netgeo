@@ -8,6 +8,9 @@ export interface RePortState {
   type: LinkType;
   bandwidth: number;
   mtu: number;
+  delay: number;
+  loss: number;
+  status: LinkModel['status'];
 }
 
 export interface RePortPlan {
@@ -36,6 +39,9 @@ export function planRePort(
     type: link.type,
     bandwidth: link.bandwidth,
     mtu: link.mtu,
+    delay: link.delay,
+    loss: link.loss,
+    status: link.status,
   };
   const after: RePortState = {
     a_iface: movedEnd === 'a' ? targetPort.id : fixedPort.id,
@@ -43,6 +49,9 @@ export function planRePort(
     type,
     bandwidth: Math.min(fixedPort.speed, targetPort.speed),
     mtu: Math.min(fixedPort.mtu, targetPort.mtu),
+    delay: link.delay,
+    loss: link.loss,
+    status: link.status,
   };
   return {
     projectId: link.project_id,
@@ -56,18 +65,52 @@ export function planRePort(
   };
 }
 
-export async function applyRePort(plan: RePortPlan, direction: 'after' | 'before') {
-  const linkPatch = direction === 'after' ? plan.after : plan.before;
+export interface AppliedRePort {
+  link: LinkModel;
+  cable: Cable | null;
+  replacedLinkId: string;
+  undoPlan: RePortPlan;
+}
+
+async function recreateCable(projectId: string, linkId: string, cable: Cable, patch: RePortPlan['cableAfter']) {
+  return physicalApi.createCable({
+    project_id: projectId,
+    link_id: linkId,
+    media: patch?.media ?? cable.media,
+    length_m: patch?.length_m ?? cable.length_m,
+    label: patch?.label ?? cable.label,
+    transceivers: cable.transceivers,
+    cable_profile: cable.cable_profile,
+    stock_length_m: cable.stock_length_m,
+  });
+}
+
+async function recreateLink(projectId: string, state: RePortState) {
+  return linksApi.create({ project_id: projectId, ...state });
+}
+
+export async function applyRePort(plan: RePortPlan, direction: 'after' | 'before'): Promise<AppliedRePort> {
+  const next = direction === 'after' ? plan.after : plan.before;
   const cablePatch = direction === 'after'
     ? plan.cableAfter
     : plan.cable && { media: plan.cable.media, length_m: plan.cable.length_m, label: plan.cable.label };
-  const link = await linksApi.update(plan.linkId, linkPatch);
+  await linksApi.remove(plan.linkId);
+  let link: LinkModel | null = null;
   try {
-    if (plan.cable && cablePatch) await physicalApi.updateCable(plan.cable.id, cablePatch);
-    return link;
+    link = await recreateLink(plan.projectId, next);
+    const cable = plan.cable && cablePatch ? await recreateCable(plan.projectId, link.id, plan.cable, cablePatch) : null;
+    return {
+      link,
+      cable,
+      replacedLinkId: plan.linkId,
+      undoPlan: { ...plan, linkId: link.id },
+    };
   } catch (error) {
-    const rollback = direction === 'after' ? plan.before : plan.after;
-    await linksApi.update(plan.linkId, rollback).catch(() => undefined);
+    if (link) await linksApi.remove(link.id).catch(() => undefined);
+    const rollbackState = direction === 'after' ? plan.before : plan.after;
+    const rollbackCable = direction === 'after' ? null : plan.cableAfter;
+    const rollback = await recreateLink(plan.projectId, rollbackState).catch(() => null);
+    if (rollback && plan.cable) await recreateCable(plan.projectId, rollback.id, plan.cable, rollbackCable).catch(() => undefined);
     throw error;
   }
 }

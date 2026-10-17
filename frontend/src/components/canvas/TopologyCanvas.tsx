@@ -48,7 +48,7 @@ import { placeDevice } from '@/lib/placeDevice';
 import { mediaForIfaceTypes } from '@/lib/cableMedia';
 import { candidatePorts, portCompatibility, type CableChoice } from '@/lib/cablePorts';
 import { topologyEdgeVisual } from '@/lib/topologyEdgeStyle';
-import { applyRePort, planRePort, useRePortUndo, type RePortPlan } from '@/lib/cableSync';
+import { applyRePort, planRePort, useRePortUndo, type AppliedRePort } from '@/lib/cableSync';
 import type { CableMedia, IfaceType, Interface, LinkModel, NodeModel, Topology } from '@/api/types';
 import { cn } from '@/lib/cn';
 
@@ -381,39 +381,41 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     [nodesMap, queryClient],
   );
 
-  const cacheRePort = useCallback((plan: RePortPlan, direction: 'after' | 'before') => {
-    if (!plan.cable) return;
-    const patch = direction === 'after'
-      ? plan.cableAfter
-      : { media: plan.cable.media, length_m: plan.cable.length_m, label: plan.cable.label };
-    if (!patch) return;
-    queryClient.setQueryData<Topology>(['topology', plan.projectId], (current) => current
+  const cacheRePort = useCallback((project: string, applied: AppliedRePort) => {
+    removeLink(applied.replacedLinkId);
+    upsertLink(applied.link);
+    queryClient.setQueryData<Topology>(['topology', project], (current) => current
       ? {
           ...current,
-          cables: (current.cables ?? []).map((item) => item.id === plan.cable!.id ? { ...item, ...patch } : item),
+          links: [...current.links.filter((item) => item.id !== applied.replacedLinkId), applied.link],
+          cables: [
+            ...(current.cables ?? []).filter((item) => item.link_id !== applied.replacedLinkId),
+            ...(applied.cable ? [applied.cable] : []),
+          ],
         }
       : current);
-    void queryClient.invalidateQueries({ queryKey: ['plant', plan.projectId] });
-  }, [queryClient]);
+    void queryClient.invalidateQueries({ queryKey: ['plant', project] });
+  }, [queryClient, removeLink, upsertLink]);
 
-  const commitRePort = useCallback(async (plan: RePortPlan) => {
-    const updated = await applyRePort(plan, 'after');
-    upsertLink(updated);
-    cacheRePort(plan, 'after');
-    rememberRePort(plan);
-  }, [upsertLink, cacheRePort, rememberRePort]);
+  const commitRePort = useCallback(async (plan: ReturnType<typeof planRePort>) => {
+    const applied = await applyRePort(plan, 'after');
+    cacheRePort(plan.projectId, applied);
+    rememberRePort(applied.undoPlan);
+  }, [cacheRePort, rememberRePort]);
 
   const undoRePort = useCallback(() => {
     if (!lastRePort || lastRePort.projectId !== projectId) return;
     void applyRePort(lastRePort, 'before')
-      .then((updated) => {
-        upsertLink(updated);
-        cacheRePort(lastRePort, 'before');
+      .then((applied) => {
+        cacheRePort(lastRePort.projectId, applied);
         clearRePort();
         setMutationError(null);
       })
-      .catch(() => setMutationError('Undo failed. Refresh the topology before trying another re-port.'));
-  }, [lastRePort, projectId, upsertLink, cacheRePort, clearRePort]);
+      .catch(() => {
+        void queryClient.invalidateQueries({ queryKey: ['topology', projectId] });
+        setMutationError('Undo failed. Refresh the topology before trying another re-port.');
+      });
+  }, [lastRePort, projectId, cacheRePort, clearRePort, queryClient]);
 
   const createCableLink = useCallback(
     async (aNodeId: string, bNodeId: string, aPort: Interface, bPort: Interface, replace?: LinkModel) => {
@@ -455,6 +457,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           await commitRePort(plan);
           setMutationError(null);
         } catch {
+          void queryClient.invalidateQueries({ queryKey: ['topology', projectId] });
           setMutationError('Re-porting failed. The original Link and Cable were kept.');
         }
         return;
@@ -484,7 +487,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         setMutationError('Cable creation failed. No link was added.');
       }
     },
-    [projectId, cableChoice, linksMap, nodesMap, cableByLink, removeLink, upsertLink, attachPhysicalCable, commitRePort],
+    [projectId, cableChoice, linksMap, nodesMap, cableByLink, removeLink, upsertLink, attachPhysicalCable, commitRePort, queryClient],
   );
 
   /* --- Link creation ------------------------------------------------------- */

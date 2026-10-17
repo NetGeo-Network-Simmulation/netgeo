@@ -31,11 +31,11 @@ describe('planRePort', () => {
     const plan = planRePort(link, 'a', port('b-fixed'), port('c-new', 10_000, 9000), 'copper', cable, 'cat6a', 5);
 
     expect(plan.linkId).toBe('link-1');
-    expect(plan.after).toEqual({
+    expect(plan.after).toMatchObject({
       a_iface: 'c-new', b_iface: 'b-fixed', type: 'copper', bandwidth: 1000, mtu: 1500,
     });
     expect(plan.cableAfter).toEqual({ media: 'cat6a', length_m: 5 });
-    expect(plan.before).toEqual({
+    expect(plan.before).toMatchObject({
       a_iface: 'a-old', b_iface: 'b-fixed', type: 'copper', bandwidth: 1000, mtu: 1500,
     });
   });

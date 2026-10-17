@@ -34,7 +34,7 @@ import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
 import { cn } from '@/lib/cn';
 import { autoName } from '@/lib/mapDeploy';
 import { nodeWatts, overLengthCables, unplacedNodes, wattsByIconMap, wattsToBtu } from '@/lib/plant';
-import { applyRePort, planRePort, useRePortUndo, type RePortPlan } from '@/lib/cableSync';
+import { applyRePort, planRePort, useRePortUndo, type AppliedRePort } from '@/lib/cableSync';
 import { portCompatibility } from '@/lib/cablePorts';
 import { layoutRackInstalledNode } from '@/lib/rackTopologySync';
 import { buildAutoRackPreview, type AutoRackPreview } from '@/lib/autoRack';
@@ -400,21 +400,21 @@ export function Rack3DElevationPanel() {
     onError: (e) => setError((e as unknown as ApiError).message || 'Gagal menyimpan kabel.'),
   });
 
-  const cacheRePort = useCallback((plan: RePortPlan, direction: 'after' | 'before', link: Awaited<ReturnType<typeof linksApi.update>>) => {
-    const cablePatch = direction === 'after'
-      ? plan.cableAfter
-      : plan.cable && { media: plan.cable.media, length_m: plan.cable.length_m, label: plan.cable.label };
-    queryClient.setQueryData<Topology>(['topology', plan.projectId], (current) => current
+  const cacheRePort = useCallback((project: string, applied: AppliedRePort) => {
+    queryClient.setQueryData<Topology>(['topology', project], (current) => current
       ? {
           ...current,
-          links: current.links.map((item) => item.id === link.id ? link : item),
-          cables: plan.cable && cablePatch
-            ? (current.cables ?? []).map((item) => item.id === plan.cable!.id ? { ...item, ...cablePatch } : item)
-            : current.cables,
+          links: [...current.links.filter((item) => item.id !== applied.replacedLinkId), applied.link],
+          cables: [
+            ...(current.cables ?? []).filter((item) => item.link_id !== applied.replacedLinkId),
+            ...(applied.cable ? [applied.cable] : []),
+          ],
         }
       : current);
-    useTopologyStore.getState().upsertLink(link);
-    void queryClient.invalidateQueries({ queryKey: ['plant', plan.projectId] });
+    const graph = useTopologyStore.getState();
+    graph.removeLink(applied.replacedLinkId);
+    graph.upsertLink(applied.link);
+    void queryClient.invalidateQueries({ queryKey: ['plant', project] });
   }, [queryClient]);
 
   const rePortPhysicalCable = useCallback(async (startIfaceId: string, targetIfaceId: string, lengthM: number) => {
@@ -448,27 +448,31 @@ export function Rack3DElevationPanel() {
       cable, compatibility.media, lengthM, true,
     );
     try {
-      const updated = await applyRePort(plan, 'after');
-      cacheRePort(plan, 'after', updated);
-      rememberRePort(plan);
+      const applied = await applyRePort(plan, 'after');
+      cacheRePort(plan.projectId, applied);
+      rememberRePort(applied.undoPlan);
       setError(null);
       setStatus(`Kabel dipindah ke ${targetPort.name} · ${lengthM} m (estimate)`);
     } catch {
+      invalidate();
       setError('Gagal memindahkan ujung kabel. Link dan kabel lama dipertahankan.');
     }
-  }, [topoQ.data, cacheRePort, rememberRePort]);
+  }, [topoQ.data, cacheRePort, rememberRePort, invalidate]);
 
   const undoRePort = useCallback(() => {
     if (!lastRePort || lastRePort.projectId !== projectId) return;
     void applyRePort(lastRePort, 'before')
-      .then((updated) => {
-        cacheRePort(lastRePort, 'before', updated);
+      .then((applied) => {
+        cacheRePort(lastRePort.projectId, applied);
         clearRePort();
         setError(null);
         setStatus('Re-port dibatalkan.');
       })
-      .catch(() => setError('Undo gagal. Muat ulang topologi sebelum mencoba lagi.'));
-  }, [lastRePort, projectId, cacheRePort, clearRePort]);
+      .catch(() => {
+        invalidate();
+        setError('Undo gagal. Muat ulang topologi sebelum mencoba lagi.');
+      });
+  }, [lastRePort, projectId, cacheRePort, clearRePort, invalidate]);
 
   const openAutoRackPreview = useCallback(() => {
     if (!topoQ.data || viewRacks.length === 0) return;
@@ -1497,7 +1501,7 @@ export function Rack3DElevationPanel() {
           the exact same place-a-device path P2 already shipped. */}
       {unplaced.length > 0 && (
         <div className="glass pointer-events-auto flex max-w-full flex-wrap items-center gap-1.5 rounded-xl px-3 py-2 text-xs shadow-glass">
-          <span className="text-fg-muted">Unplaced ({unplaced.length})</span>
+          <span className="text-fg-muted">Unracked ({unplaced.length})</span>
           {unplaced.map((n) => (
             <button
               key={n.id}
