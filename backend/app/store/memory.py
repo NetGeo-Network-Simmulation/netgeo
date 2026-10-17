@@ -352,6 +352,49 @@ class MemoryRepository:
             self._save()
             return updated
 
+    async def place_nodes(self, project_id: str, placements: list[dict], guard=None) -> list[Node]:
+        """All-or-nothing rack placement (auto-rack confirm): ``guard`` (sync, may raise) runs under
+        the lock, every placement is validated with the ``update_node`` rules (range, overlap, site),
+        then all are applied with one disk write. ponytail: not ported to the PostgresRepository sketch."""
+        from app.exceptions.base import ValidationError
+        async with self._lock:
+            if guard is not None:
+                guard()
+            moving = {p["node_id"] for p in placements}
+            used: dict[str, list[tuple[int, int, str]]] = defaultdict(list)
+            for n in self._nodes.values():
+                if n.rack_id and n.ru_start is not None and n.id not in moving:
+                    used[n.rack_id].append((n.ru_start, n.ru_start + (n.ru_span or 1) - 1, n.name))
+            problems, staged = [], []
+            for p in placements:
+                node, rack = self._nodes.get(p["node_id"]), self._racks.get(p["rack_id"])
+                if node is None or node.project_id != project_id:
+                    problems.append(f"unknown node {p['node_id']}")
+                    continue
+                if rack is None or rack.project_id != project_id:
+                    problems.append(f"{node.name}: unknown rack {p['rack_id']}")
+                    continue
+                lo, hi = p["ru_start"], p["ru_start"] + p["ru_span"] - 1
+                if lo < 1 or hi > rack.ru_height:
+                    problems.append(f"{node.name}: RU {lo}-{hi} does not fit rack {rack.name!r} ({rack.ru_height}U)")
+                elif rack.site_id and node.site_id and node.site_id != rack.site_id:
+                    problems.append(f"{node.name}: belongs to another site than rack {rack.name!r}")
+                elif clash := next((o for o in used[rack.id] if lo <= o[1] and o[0] <= hi), None):
+                    problems.append(f"{node.name}: RU {lo}-{hi} clashes with {clash[2]!r} (U{clash[0]}-{clash[1]}) in {rack.name!r}")
+                else:
+                    used[rack.id].append((lo, hi, node.name))
+                    staged.append((node, rack, p))
+            if problems:
+                raise ValidationError("; ".join(problems), code="invalid_placement")
+            out = []
+            for node, rack, p in staged:
+                updated = node.model_copy(update={"rack_id": rack.id, "ru_start": p["ru_start"], "ru_span": p["ru_span"],
+                                                  "site_id": rack.site_id or node.site_id})
+                self._nodes[node.id] = updated
+                out.append(updated)
+            self._save()
+            return out
+
     async def delete_node(self, nid: str) -> None:
         async with self._lock:
             node = await self.get_node(nid)

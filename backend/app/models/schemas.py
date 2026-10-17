@@ -461,6 +461,10 @@ class Rack(_Base):
     # Enclosure profile for the 2.5D view (NG-PH3D P1). None => renderer picks
     # a generic default; existing racks predate this field and load as None.
     enclosure_profile: RackEnclosureProfile | None = None
+    # Facility ceilings for auto-rack (UX-BE). None = no ceiling. Heat is the dissipated
+    # wattage (every electrical watt ends up as heat); BTU/h = W x 3.412.
+    power_capacity_w: float | None = Field(None, gt=0)
+    heat_capacity_w: float | None = Field(None, gt=0)
 
 
 class CableTransceiver(_Base):
@@ -524,12 +528,16 @@ class RackCreate(_Base):
     name: str
     ru_height: int = 42
     enclosure_profile: RackEnclosureProfile | None = None
+    power_capacity_w: float | None = Field(None, gt=0)
+    heat_capacity_w: float | None = Field(None, gt=0)
 
 
 class RackUpdate(_Base):
     """PATCH body — every field optional, only provided keys are applied."""
 
     enclosure_profile: RackEnclosureProfile | None = None
+    power_capacity_w: float | None = Field(None, gt=0)
+    heat_capacity_w: float | None = Field(None, gt=0)
 
 
 class CableCreate(_Base):
