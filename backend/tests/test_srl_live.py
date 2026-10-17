@@ -114,3 +114,21 @@ async def test_an_ipvpn_chassis_commits_the_golden_with_its_vpn_lines(boot):
     assert await adaptor.push_config(node, GOLDEN_IPVPN.read_text(encoding="utf-8")) == {"applied": True, "validated": True}
     vrf = await adaptor.command(node, "info flat network-instance CUST-A protocols bgp-vpn")
     assert "route-distinguisher rd 65000:100" in vrf
+
+
+async def test_a_node_whose_first_commit_failed_is_restarted_and_comes_back_ready(boot):
+    """The failure (seen with three nodes booting on a busy VM) is forced by planting the management server's
+    own log line; the node must be restarted once, boot again, and then take a push."""
+    adaptor, node = await asyncio.to_thread(boot, "ixr-d3l")
+    container = adaptor._owned_container(node, kind="srl")
+    started = container.attrs["State"]["StartedAt"]
+    code, _ = adaptor._exec(container, ["bash", "-c", "echo 'Finish  Commit of initial factory configuration failed in "
+                                                      "33016 milliseconds' >> /var/log/srlinux/debug/sr_mgmt_server.log"])
+    assert code == 0
+    adaptor._srl_ready.clear()
+    began = time.monotonic()
+    await asyncio.to_thread(adaptor._srl_wait_ready, container)
+    print(f"RESULT srl restart_recovery_s={time.monotonic() - began:.1f}")
+    container.reload()
+    assert container.attrs["State"]["StartedAt"] != started
+    assert await adaptor.push_config(node, GOLDEN.read_text(encoding="utf-8")) == {"applied": True, "validated": True}

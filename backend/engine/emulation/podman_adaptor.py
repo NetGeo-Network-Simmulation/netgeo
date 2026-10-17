@@ -300,6 +300,7 @@ class PodmanAdaptor(EmulationAdaptor):
         self._ram_budget_mb = ram_budget_mb
         self._lease_guard = lease_guard
         self._srl_links: set[str] = set()  # link ids with an SR Linux endpoint; see _tx_off_links
+        self._srl_ready: set[str] = set()  # container ids already seen ready: each later port skips the probes
         self._labels = {"netgeo.managed": "true"}
         self.capture_enabled = False
         if project_id:
@@ -438,6 +439,7 @@ class PodmanAdaptor(EmulationAdaptor):
             container.remove(force=True)
         except NotFound:
             pass
+        self._srl_ready.discard(container.id)
 
     def _owned_container(self, node_id: str, client=None, kind: str | tuple[str, ...] = "frr"):
         if not self._labels.get("netgeo.project") or not self._labels.get("netgeo.lab"):
@@ -745,14 +747,31 @@ class PodmanAdaptor(EmulationAdaptor):
         finally:
             self._exec(container, ["rm", "-f", staged])
 
-    def _srl_wait_ready(self, container) -> None:
-        """Block until the management server runs and has loaded its startup configuration."""
+    def _srl_wait_ready(self, container, _retry: bool = True) -> None:
+        """Block until the management server runs and has loaded its startup configuration.
+
+        Many nodes may boot at once (3 boot in ~60 s, one after the other ~115 s), so the poll is cheap: the
+        ready-file `cat` first, the ~1 s `sr_cli` probe only once that is true. A node whose own first
+        commit failed (busy host) is restarted once, still before any data port is attached."""
+        if container.id in self._srl_ready:
+            return
         for _ in range(int(KINDS["srl"].boot_timeout_s / 0.5)):
-            if "running" in self._exec(container, ["timeout", "10", SRL_CLI, "-d", _SRL_MGMT_STATE])[1] and (
-                    "loaded initial configuration" in self._exec(container, ["cat", _SRL_READY_FILE])[1]):
+            if "loaded initial configuration" in self._exec(container, ["cat", _SRL_READY_FILE])[1] and (
+                    "running" in self._exec(container, ["timeout", "10", SRL_CLI, "-d", _SRL_MGMT_STATE])[1]):
                 if _SRL_BOOT_COMMIT_FAILED in self._exec(container, ["grep", "-h", _SRL_BOOT_COMMIT_FAILED, _SRL_MGMT_LOG])[1]:
-                    raise RuntimeError("SR Linux's first commit failed while booting (is the host too busy?): "
-                                       "remove the node and start it again")
+                    if not _retry:
+                        raise RuntimeError("SR Linux's first commit failed while booting twice (is the host too busy?): "
+                                           "remove the node and start it again")
+                    logger.warning("SR Linux first commit failed on %s: restarting it once", container.name)
+                    self._exec(container, ["rm", "-f", _SRL_READY_FILE, _SRL_MGMT_LOG])  # else the old files pass the retry at once
+                    try:
+                        container.restart(timeout=5)
+                    except APIError:  # live: netavark fails to delete eth0 (SR Linux already tore it down) yet leaves the node stopped
+                        container.reload()
+                        if container.status != "running":
+                            container.start()
+                    return self._srl_wait_ready(container, _retry=False)
+                self._srl_ready.add(container.id)
                 return
             time.sleep(0.5)
         raise RuntimeError("SR Linux did not finish booting")
