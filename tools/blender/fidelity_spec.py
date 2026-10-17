@@ -1660,8 +1660,9 @@ def fortinet_fg700g():
     # 1RU, 432 x 342 x 44.45 mm. WAN1-2 + LAN1-6 (5G RJ45), LAN7-22 (SFP), X1-X4 (SFP+), X5-X8 (SFP28); two fixed AC inlets and five fixed fans.
     extras = [('rj45n', -205, 8.2, 'CONSOLE', 15.7), ('usb', -205, -8.2, 'USB', -15.0),
               ('rj45', -188, 8.2, 'MGMT', 15.7), ('rj45', -188, -8.2, 'HA', -15.0),
-              ('usb', -171, 8.2, 'USB', 15.7), ('led-green', -174, -8.2, 'PWR', -13.6),
-              ('led-off', -166, -8.2, 'STA', -13.6), ('button', 205, 8.2, 'FW', 15.7)]
+              ('usb', -171, 8.2, 'USB', 15.7), ('led-green', -174, -8.2, 'STATUS', -13.6),
+              ('led-off', -166, -8.2, 'HA', -13.6), ('led-off', -158, -8.2, 'ALARM', -13.6),
+              ('led-green', -150, -8.2, 'POWER', -13.6), ('button', 205, 8.2, 'FW', 15.7)]
     notes = [_divider(-157), _divider(-93), _divider(30), _divider(65.6), _divider(101.5),
              ('text', -121, 19.6, '5/2.5G', 1.4, 'c', 'ink_dim'), ('text', -33, 19.6, 'SFP', 1.4, 'c', 'ink_dim'),
              ('text', 47.6, 19.6, 'SFP+', 1.4, 'c', 'ink_dim'), ('text', 83.6, 19.6, 'SFP28', 1.4, 'c', 'ink_dim')]
@@ -1685,7 +1686,7 @@ def fortinet_fg200g():
               ('rj45n', -188, 8.2, 'CONSOLE', 15.7), ('usb', -188, -8.2, 'USB', -15.0),
               ('led-green', -172, 8.2, 'PWR', 3.4), ('led-green', -164, 8.2, 'STA', 3.4),
               ('led-off', -172, -8.2, 'ALM', -13.6), ('led-off', -164, -8.2, 'HA', -13.6),
-              ('reset', -157, 8.2, 'RESET', 15.7)]
+              ('button', -157, 8.2, 'SIGNED FW', 15.7)]
     notes = [_divider(-37), _divider(29), _divider(70), ('text', -121, 19.6, '1-8 GE', 1.4, 'c', 'ink_dim'),
              ('text', -68, 19.6, '9-16  5/2.5G', 1.4, 'c', 'ink_dim'), ('text', -4, 19.6, 'SFP+', 1.4, 'c', 'ink_dim'),
              ('text', 47.6, 19.6, 'SFP', 1.4, 'c', 'ink_dim')]
@@ -1719,7 +1720,8 @@ def sonicwall_nssp15700():
         brand=brand, extras=extras, notes=notes, bays=bays) | {
         'screws': False, 'rear_frus': {'psu': [(105, 0), (175, 0)]}, 'psu_wh': (66, 62), 'bay_depth': 14,
         'fan_wh': (36, 38), 'fan_r': 15,
-        'rear_parts': [('fan', x, z) for x, z in fans] + [('rj45', 14, 22), ('rj45', 14, 2), ('switch', 46, 22),
+        'rear_parts': [('fan', x, z) for x, z in fans] + [('psu', 105, 0), ('psu', 175, 0),
+                                                         ('rj45', 14, 22), ('rj45', 14, 2), ('switch', 46, 22),
                                                          ('switch', 46, 2), ('reset', 14, -20), ('dc', 46, -20)],
         'rear_anchors': [(f'fan_bay_{i}', x, z) for i, (x, z) in enumerate(fans, 1)],
         'rear': [('text', 14, 30, 'AUX MGMT', 1.3, 'c', 'ink'), ('text', 46, 30, 'PWR', 1.3, 'c', 'ink'),
@@ -1738,7 +1740,10 @@ def celestica_ds5000():
     brand = {'logo': (-213, 25, 5.0), 'title': (-213, 14, 3.0, 'l'), 'line': (-213, 8, -188)}
     sku = _rack('celestica-ds5000', 'celestica', 438.5, 87, 750, 'DS5000', [], brand=brand, extras=extras,
                 notes=[_divider(178, 40), ('text', 203, 38, 'SFP28', 1.3, 'c', 'ink_dim')])
-    _tag(sku['front'], osfp, 1, off=8)
+    # The physical grid stays row-major in this list; Celestica silkscreens each
+    # vertical group 1-4, then 5-8, through 61-64.
+    sku['front'] += [('text', x, z + 8, str((i % 16) * 4 + i // 16 + 1), 1.25, 'c', 'ink')
+                     for i, (x, z) in enumerate(osfp)]
     sku['front'] += [('text', x, z + 6.6, f'S{i + 1}', 1.25, 'c', 'ink') for i, (x, z) in enumerate(sfp28)]
     fans = [-190 + 46 * i for i in range(5)]
     psus = [(120, 21), (120, -21), (185, 21), (185, -21)]
@@ -1754,8 +1759,10 @@ def celestica_ds5000():
 def celestica_es1500():
     # 1RU, 438.2 x 395.6 x 43.4 mm (base R4075-F9015-A1). 48 x 2.5GBASE-T, 4 x SFP28; console / MGMT / 2 x USB placed on the front. Rear: 1+1 PSU bays, four fixed fans.
     extras = [('rj45n', -207, 8.2, 'CONSOLE', 15.7), ('rj45', -207, -8.2, 'MGMT', -15.0),
-              ('usb', -190, 8.2, 'USB', 15.7), ('usb', -190, -8.2, 'USB', -15.0),
-              ('led-green', -178, 8.2, 'PWR', 3.4), ('led-off', -178, -8.2, 'SYS', -13.6)]
+              ('usb', -190, 8.2, 'USB', 15.7), ('sfp', -190, -8.2, 'OOB SFP', -15.0),
+              ('usb', -176, 8.2, 'USB', 15.7), ('led-green', -176, 16.0, 'PWR', 11.8),
+              ('led-green', -167, 16.0, 'FAN', 11.8), ('led-off', -158, 16.0, 'ALM', 11.8),
+              ('led-green', -149, 16.0, 'STAT', 11.8)]
     notes = [_divider(-172), _divider(136), ('text', -20, 19.6, '2.5GBASE-T', 1.4, 'c', 'ink_dim'),
              ('text', 149.6, 19.6, 'SFP28', 1.4, 'c', 'ink_dim')]
     brand = {'logo': (170, 9.5, 5.4), 'title': (170, -3.5, 3.4, 'l'), 'line': (170, -8.5, 212)}
@@ -1771,13 +1778,13 @@ def celestica_es1500():
 
 def ericsson_router_6678():
     # 1RU, 443 x 510 x 44 mm. 30 x QSFP28 (2 x 15), 4 x QSFP56-DD, 2 x OOB MGMT, console, USB-C, 1PPS+ToD. Rear: 1+1 PSU bays and 4+1 fan modules.
-    extras = [('rj45', -211, 8.2, 'MGMT 1', 15.7), ('rj45', -211, -8.2, 'MGMT 2', -15.0),
-              ('rj45n', -194, 8.2, 'CONSOLE', 15.7), ('rj45n', -194, -8.2, '1PPS/ToD', -15.0),
-              ('usbc', -177, 8.2, 'USB-C', 15.7), ('led-green', -180, -8.2, 'PWR', -13.6),
-              ('led-off', -172, -8.2, 'STA', -13.6)]
-    notes = [_divider(-165), _divider(119), ('text', -27, 19.6, 'QSFP28  100G', 1.4, 'c', 'ink_dim'),
+    extras = [('rj45', 178, 8.2, 'MGMT 1', 15.7), ('rj45', 178, -8.2, 'MGMT 2', -15.0),
+              ('rj45n', 195, 8.2, 'CONSOLE', 15.7), ('rj45n', 195, -8.2, '1PPS/ToD', -15.0),
+              ('usbc', 212, 8.2, 'USB-C', 15.7), ('led-green', 209, -8.2, 'PWR', -13.6),
+              ('led-off', 217, -8.2, 'STA', -13.6)]
+    notes = [_divider(-165), _divider(119), _divider(166), ('text', -27, 19.6, 'QSFP28  100G', 1.4, 'c', 'ink_dim'),
              ('text', 142.5, 19.6, 'QSFP56-DD  400G', 1.4, 'c', 'ink_dim')]
-    brand = {'logo': (170, 9.5, 5.4), 'title': (170, -3.5, 3.4, 'l'), 'line': (170, -8.5, 212)}
+    brand = {'logo': (-216, 9.5, 5.4), 'title': (-216, -3.5, 3.4, 'l'), 'line': (-216, -8.5, -170)}
     fans = [-190 + 42 * i for i in range(5)]
     return _rack('ericsson-6678', 'ericsson', 443, 44, 510, 'Router 6678', [
         ('qsfp', _grid(30, -160, pitch=19.0), 1), ('qsfpdd', _grid(4, 132, pitch=21.0), ['D1', 'D2', 'D3', 'D4'])],
