@@ -143,6 +143,8 @@ export type ChassisFamily =
   | 'chassis-hikvision-ds-3wap622e-si'
   | 'chassis-peplink-ap-one-ax'
   | 'chassis-tenda-i27'
+  | 'chassis-celestica-ds5000'
+  | 'chassis-celestica-es1500-48'
   | 'chassis-fortinet-fg700g'
   | 'chassis-fortinet-fg200g'
   | 'chassis-sonicwall-nssp15700'
@@ -253,6 +255,7 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-samsung-mmu-mt6402-48a', 'chassis-mavenir-b12-4t4r-mr44ea', 'chassis-comba-cws-4240-71',
   'chassis-grandstream-gwn7660', 'chassis-engenius-ecw230', 'chassis-araknis-an-520-ap-i',
   'chassis-hikvision-ds-3wap622e-si', 'chassis-peplink-ap-one-ax', 'chassis-tenda-i27',
+  'chassis-celestica-ds5000', 'chassis-celestica-es1500-48',
   'chassis-fortinet-fg700g', 'chassis-fortinet-fg200g', 'chassis-sonicwall-nssp15700',
 ]);
 let packAssetRegistry: Promise<Record<string, { body: string; rackmountAccessory?: string }>> | undefined;
@@ -390,6 +393,8 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'hikvision-ds-3wap622e-si': 'chassis-hikvision-ds-3wap622e-si',
   'peplink-ap-one-ax': 'chassis-peplink-ap-one-ax',
   'tenda-i27': 'chassis-tenda-i27',
+  'celestica-ds5000': 'chassis-celestica-ds5000',
+  'celestica-es1500-48': 'chassis-celestica-es1500-48',
   'fortinet-fortigate-700g-ngfw': 'chassis-fortinet-fg700g',
   'fortinet-fortigate-200g-ngfw': 'chassis-fortinet-fg200g',
   'sonicwall-nssp-15700': 'chassis-sonicwall-nssp15700',

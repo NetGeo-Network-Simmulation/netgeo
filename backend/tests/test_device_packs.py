@@ -722,6 +722,7 @@ def test_trademark_pending_assets_have_scoped_logo_rights_notice():
         "chassis-grandstream-gwn7660", "chassis-engenius-ecw230",
         "chassis-araknis-an-520-ap-i", "chassis-hikvision-ds-3wap622e-si",
         "chassis-peplink-ap-one-ax", "chassis-tenda-i27",
+        "chassis-celestica-ds5000", "chassis-celestica-es1500-48",
         "chassis-fortinet-fg700g", "chassis-fortinet-fg200g", "chassis-sonicwall-nssp15700",
     ])
     for manifest, asset in pending:
