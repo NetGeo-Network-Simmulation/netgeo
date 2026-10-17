@@ -399,6 +399,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     },
     { slug: 'celestica-es1500-48', family: 'chassis-celestica-es1500-48', pack: 'switches', h: 0.0434, l: 0.3956, bays: ['psu_bay_1', 'psu_bay_2'] },
     {
+      slug: 'ericsson-router-6678', family: 'chassis-ericsson-router6678', pack: 'routers', h: 0.044, l: 0.510,
       bays: ['psu_bay_1', 'psu_bay_2', ...Array.from({ length: 5 }, (_, i) => `fan_bay_${i + 1}`)],
     },
   ];
