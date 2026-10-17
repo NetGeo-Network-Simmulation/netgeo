@@ -1660,8 +1660,9 @@ def fortinet_fg700g():
     # 1RU, 432 x 342 x 44.45 mm. WAN1-2 + LAN1-6 (5G RJ45), LAN7-22 (SFP), X1-X4 (SFP+), X5-X8 (SFP28); two fixed AC inlets and five fixed fans.
     extras = [('rj45n', -205, 8.2, 'CONSOLE', 15.7), ('usb', -205, -8.2, 'USB', -15.0),
               ('rj45', -188, 8.2, 'MGMT', 15.7), ('rj45', -188, -8.2, 'HA', -15.0),
-              ('usb', -171, 8.2, 'USB', 15.7), ('led-green', -174, -8.2, 'PWR', -13.6),
-              ('led-off', -166, -8.2, 'STA', -13.6), ('button', 205, 8.2, 'FW', 15.7)]
+              ('usb', -171, 8.2, 'USB', 15.7), ('led-green', -174, -8.2, 'STATUS', -13.6),
+              ('led-off', -166, -8.2, 'HA', -13.6), ('led-off', -158, -8.2, 'ALARM', -13.6),
+              ('led-green', -150, -8.2, 'POWER', -13.6), ('button', 205, 8.2, 'FW', 15.7)]
     notes = [_divider(-157), _divider(-93), _divider(30), _divider(65.6), _divider(101.5),
              ('text', -121, 19.6, '5/2.5G', 1.4, 'c', 'ink_dim'), ('text', -33, 19.6, 'SFP', 1.4, 'c', 'ink_dim'),
              ('text', 47.6, 19.6, 'SFP+', 1.4, 'c', 'ink_dim'), ('text', 83.6, 19.6, 'SFP28', 1.4, 'c', 'ink_dim')]
@@ -1685,7 +1686,7 @@ def fortinet_fg200g():
               ('rj45n', -188, 8.2, 'CONSOLE', 15.7), ('usb', -188, -8.2, 'USB', -15.0),
               ('led-green', -172, 8.2, 'PWR', 3.4), ('led-green', -164, 8.2, 'STA', 3.4),
               ('led-off', -172, -8.2, 'ALM', -13.6), ('led-off', -164, -8.2, 'HA', -13.6),
-              ('reset', -157, 8.2, 'RESET', 15.7)]
+              ('button', -157, 8.2, 'SIGNED FW', 15.7)]
     notes = [_divider(-37), _divider(29), _divider(70), ('text', -121, 19.6, '1-8 GE', 1.4, 'c', 'ink_dim'),
              ('text', -68, 19.6, '9-16  5/2.5G', 1.4, 'c', 'ink_dim'), ('text', -4, 19.6, 'SFP+', 1.4, 'c', 'ink_dim'),
              ('text', 47.6, 19.6, 'SFP', 1.4, 'c', 'ink_dim')]
