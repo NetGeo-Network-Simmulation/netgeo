@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 
 from app.models import Node, Rack
 from app.services.modules import Catalog, effective_installed
+from app.services.power_source import runtime, source_heat
 
 if TYPE_CHECKING:  # pragma: no cover
     from app.api.device_types import DeviceType
@@ -88,10 +89,43 @@ def node_power(node: Node, device: "DeviceType | None", catalog: Catalog, unknow
                   "n_plus_1": None, "two_n": None, "psu_slots_empty": 0}}
 
 
+def source_row(node: Node, device: "DeviceType", catalog: Catalog, it_typical: float, it_max: float, unknown: list) -> dict:
+    """A UPS / PDU / ATS / plant / inverter node: its own loss heat (counted in the totals as typical_w/max_w) and runtime.
+
+    ponytail: the load is the rack's own IT draw (as counted above); the feeds graph (PWR-2) will replace it with the real
+    downstream load (every source in the rack sees the whole IT draw). A power source's draw is its loss, not the load it carries, so the load is never counted twice.
+    """
+    ps, ctx = device.power_source, {"node_id": node.id, "node": node.name, "item": device.id}
+    installed = [(r, catalog.get(r.part)) for r in effective_installed(node, device, catalog)]
+    units = [m.power_source for _, m in installed if m and m.category == "power-module"]
+    ebm = [m for _, m in installed if m and m.category == "battery-module"]
+    ebm_strings = sum((m.battery or {}).get("strings") or 0 for m in ebm)
+    out: dict = {"kind": ps["kind"], "load_basis": "rack-it-draw"}
+    heat = {}
+    for label, load in (("typical", it_typical), ("max", it_max)):
+        h = heat[label] = source_heat(ps, load, units)
+        out[label] = {**h, **({"runtime": runtime(device.battery, ps.get("rated_w"), load, len(ebm), ebm_strings or None)}
+                              if device.battery else {})}
+        if h["heat_w"] is None:
+            unknown.append({**ctx, "field": f"heat_w ({label})", "reason": h["reason"]})
+    if device.battery:
+        out["ebm_installed"] = len(ebm)
+    return {"node_id": node.id, "name": node.name, "device_type_id": node.device_type_id,
+            "typical_w": heat["typical"]["heat_w"] or 0.0, "max_w": heat["max"]["heat_w"] or 0.0,
+            "psu": {"status": "unmodeled", "psu_count": 0, "capacity_w": None, "load_w": None, "n_plus_1": None,
+                    "two_n": None, "psu_slots_empty": 0},
+            "power_source": out}
+
+
 def rack_power(rack: Rack, nodes: list[Node], devices: dict[str, "DeviceType"], catalog: Catalog) -> dict:
     unknown: list[dict] = []
-    rows = [node_power(n, devices.get(n.device_type_id or ""), catalog, unknown)
-            for n in sorted(nodes, key=lambda n: (n.ru_start or 0, n.name)) if n.rack_id == rack.id]
+    mine = sorted((n for n in nodes if n.rack_id == rack.id), key=lambda n: (n.ru_start or 0, n.name))
+    source = {n.id for n in mine if getattr(devices.get(n.device_type_id or ""), "power_source", None)}
+    done = {n.id: node_power(n, devices.get(n.device_type_id or ""), catalog, unknown) for n in mine if n.id not in source}
+    it_typical = sum(r["typical_w"] for r in done.values())
+    it_max = sum(r["max_w"] for r in done.values())
+    rows = [done[n.id] if n.id in done else source_row(n, devices[n.device_type_id], catalog, it_typical, it_max, unknown)
+            for n in mine]
     typical = round(sum(r["typical_w"] for r in rows), 3)
     max_w = round(sum(r["max_w"] for r in rows), 3)
     statuses = [r["psu"]["status"] for r in rows]
