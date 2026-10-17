@@ -1778,13 +1778,13 @@ def celestica_es1500():
 
 def ericsson_router_6678():
     # 1RU, 443 x 510 x 44 mm. 30 x QSFP28 (2 x 15), 4 x QSFP56-DD, 2 x OOB MGMT, console, USB-C, 1PPS+ToD. Rear: 1+1 PSU bays and 4+1 fan modules.
-    extras = [('rj45', -211, 8.2, 'MGMT 1', 15.7), ('rj45', -211, -8.2, 'MGMT 2', -15.0),
-              ('rj45n', -194, 8.2, 'CONSOLE', 15.7), ('rj45n', -194, -8.2, '1PPS/ToD', -15.0),
-              ('usbc', -177, 8.2, 'USB-C', 15.7), ('led-green', -180, -8.2, 'PWR', -13.6),
-              ('led-off', -172, -8.2, 'STA', -13.6)]
-    notes = [_divider(-165), _divider(119), ('text', -27, 19.6, 'QSFP28  100G', 1.4, 'c', 'ink_dim'),
+    extras = [('rj45', 178, 8.2, 'MGMT 1', 15.7), ('rj45', 178, -8.2, 'MGMT 2', -15.0),
+              ('rj45n', 195, 8.2, 'CONSOLE', 15.7), ('rj45n', 195, -8.2, '1PPS/ToD', -15.0),
+              ('usbc', 212, 8.2, 'USB-C', 15.7), ('led-green', 209, -8.2, 'PWR', -13.6),
+              ('led-off', 217, -8.2, 'STA', -13.6)]
+    notes = [_divider(-165), _divider(119), _divider(166), ('text', -27, 19.6, 'QSFP28  100G', 1.4, 'c', 'ink_dim'),
              ('text', 142.5, 19.6, 'QSFP56-DD  400G', 1.4, 'c', 'ink_dim')]
-    brand = {'logo': (170, 9.5, 5.4), 'title': (170, -3.5, 3.4, 'l'), 'line': (170, -8.5, 212)}
+    brand = {'logo': (-216, 9.5, 5.4), 'title': (-216, -3.5, 3.4, 'l'), 'line': (-216, -8.5, -170)}
     fans = [-190 + 42 * i for i in range(5)]
     return _rack('ericsson-6678', 'ericsson', 443, 44, 510, 'Router 6678', [
         ('qsfp', _grid(30, -160, pitch=19.0), 1), ('qsfpdd', _grid(4, 132, pitch=21.0), ['D1', 'D2', 'D3', 'D4'])],

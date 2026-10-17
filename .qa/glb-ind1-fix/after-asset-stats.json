@@ -1,0 +1,68 @@
+[
+  {
+    "file": "frontend/public/3d/brands/fortinet/fg-700g.glb",
+    "kb": 110.6,
+    "triangles": 4461,
+    "draw_calls": 4,
+    "bbox_mm": [
+      482.67,
+      342.04,
+      44.43
+    ]
+  },
+  {
+    "file": "frontend/public/3d/brands/fortinet/fg-200g.glb",
+    "kb": 98.4,
+    "triangles": 3278,
+    "draw_calls": 4,
+    "bbox_mm": [
+      482.67,
+      379.88,
+      44.43
+    ]
+  },
+  {
+    "file": "frontend/public/3d/brands/sonicwall/nssp-15700.glb",
+    "kb": 154.3,
+    "triangles": 6315,
+    "draw_calls": 4,
+    "bbox_mm": [
+      482.42,
+      686.04,
+      87.89
+    ]
+  },
+  {
+    "file": "frontend/public/3d/brands/celestica/ds5000.glb",
+    "kb": 152.2,
+    "triangles": 6275,
+    "draw_calls": 4,
+    "bbox_mm": [
+      482.42,
+      750.0,
+      86.91
+    ]
+  },
+  {
+    "file": "frontend/public/3d/brands/celestica/es1500-48.glb",
+    "kb": 134.1,
+    "triangles": 6981,
+    "draw_calls": 4,
+    "bbox_mm": [
+      482.67,
+      395.51,
+      43.46
+    ]
+  },
+  {
+    "file": "frontend/public/3d/brands/ericsson/router-6678.glb",
+    "kb": 124.5,
+    "triangles": 4339,
+    "draw_calls": 4,
+    "bbox_mm": [
+      482.42,
+      509.77,
+      43.95
+    ]
+  }
+]
