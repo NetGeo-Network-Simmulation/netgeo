@@ -143,6 +143,9 @@ export type ChassisFamily =
   | 'chassis-hikvision-ds-3wap622e-si'
   | 'chassis-peplink-ap-one-ax'
   | 'chassis-tenda-i27'
+  | 'chassis-fortinet-fg700g'
+  | 'chassis-fortinet-fg200g'
+  | 'chassis-sonicwall-nssp15700'
   | 'chassis-panduit-dp246x88tgy'
   | 'chassis-panduit-dp48688tgy'
   | 'chassis-corning-cch-01u'
@@ -250,6 +253,7 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-samsung-mmu-mt6402-48a', 'chassis-mavenir-b12-4t4r-mr44ea', 'chassis-comba-cws-4240-71',
   'chassis-grandstream-gwn7660', 'chassis-engenius-ecw230', 'chassis-araknis-an-520-ap-i',
   'chassis-hikvision-ds-3wap622e-si', 'chassis-peplink-ap-one-ax', 'chassis-tenda-i27',
+  'chassis-fortinet-fg700g', 'chassis-fortinet-fg200g', 'chassis-sonicwall-nssp15700',
 ]);
 let packAssetRegistry: Promise<Record<string, { body: string; rackmountAccessory?: string }>> | undefined;
 const dynamicFamilies = new Set<ChassisFamily>();
@@ -386,6 +390,9 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'hikvision-ds-3wap622e-si': 'chassis-hikvision-ds-3wap622e-si',
   'peplink-ap-one-ax': 'chassis-peplink-ap-one-ax',
   'tenda-i27': 'chassis-tenda-i27',
+  'fortinet-fortigate-700g-ngfw': 'chassis-fortinet-fg700g',
+  'fortinet-fortigate-200g-ngfw': 'chassis-fortinet-fg200g',
+  'sonicwall-nssp-15700': 'chassis-sonicwall-nssp15700',
   'passive:panduit-dp246x88tgy': 'chassis-panduit-dp246x88tgy',
   'passive:panduit-dp48688tgy': 'chassis-panduit-dp48688tgy',
   'passive:corning-cch-01u': 'chassis-corning-cch-01u',
