@@ -1740,7 +1740,10 @@ def celestica_ds5000():
     brand = {'logo': (-213, 25, 5.0), 'title': (-213, 14, 3.0, 'l'), 'line': (-213, 8, -188)}
     sku = _rack('celestica-ds5000', 'celestica', 438.5, 87, 750, 'DS5000', [], brand=brand, extras=extras,
                 notes=[_divider(178, 40), ('text', 203, 38, 'SFP28', 1.3, 'c', 'ink_dim')])
-    _tag(sku['front'], osfp, 1, off=8)
+    # The physical grid stays row-major in this list; Celestica silkscreens each
+    # vertical group 1-4, then 5-8, through 61-64.
+    sku['front'] += [('text', x, z + 8, str((i % 16) * 4 + i // 16 + 1), 1.25, 'c', 'ink')
+                     for i, (x, z) in enumerate(osfp)]
     sku['front'] += [('text', x, z + 6.6, f'S{i + 1}', 1.25, 'c', 'ink') for i, (x, z) in enumerate(sfp28)]
     fans = [-190 + 46 * i for i in range(5)]
     psus = [(120, 21), (120, -21), (185, 21), (185, -21)]
@@ -1756,8 +1759,10 @@ def celestica_ds5000():
 def celestica_es1500():
     # 1RU, 438.2 x 395.6 x 43.4 mm (base R4075-F9015-A1). 48 x 2.5GBASE-T, 4 x SFP28; console / MGMT / 2 x USB placed on the front. Rear: 1+1 PSU bays, four fixed fans.
     extras = [('rj45n', -207, 8.2, 'CONSOLE', 15.7), ('rj45', -207, -8.2, 'MGMT', -15.0),
-              ('usb', -190, 8.2, 'USB', 15.7), ('usb', -190, -8.2, 'USB', -15.0),
-              ('led-green', -178, 8.2, 'PWR', 3.4), ('led-off', -178, -8.2, 'SYS', -13.6)]
+              ('usb', -190, 8.2, 'USB', 15.7), ('sfp', -190, -8.2, 'OOB SFP', -15.0),
+              ('usb', -176, 8.2, 'USB', 15.7), ('led-green', -176, 16.0, 'PWR', 11.8),
+              ('led-green', -167, 16.0, 'FAN', 11.8), ('led-off', -158, 16.0, 'ALM', 11.8),
+              ('led-green', -149, 16.0, 'STAT', 11.8)]
     notes = [_divider(-172), _divider(136), ('text', -20, 19.6, '2.5GBASE-T', 1.4, 'c', 'ink_dim'),
              ('text', 149.6, 19.6, 'SFP28', 1.4, 'c', 'ink_dim')]
     brand = {'logo': (170, 9.5, 5.4), 'title': (170, -3.5, 3.4, 'l'), 'line': (170, -8.5, 212)}

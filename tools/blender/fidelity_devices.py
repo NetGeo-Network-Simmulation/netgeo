@@ -194,6 +194,8 @@ def _extras(front, items):
             fx.usb_c(front, x, z)
         elif kind == 'reset':
             fx.reset_pinhole(front, x, z)
+        elif kind in ('sfp', 'sfp28'):
+            fx.sfp_cage(front, x, z, 13.4, 8.5)
         elif kind == 'sim':
             fx.socket(front, x, z, 13, 3.6, depth=5)
 
