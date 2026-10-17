@@ -30,7 +30,7 @@ import {
   type ReactFlowInstance,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Search, Plus, X, Waypoints, AlertTriangle, Cable as CableIcon } from 'lucide-react';
+import { Search, Plus, X, Waypoints, AlertTriangle, Cable as CableIcon, Undo2 } from 'lucide-react';
 import { DeviceNode, type DeviceNodeData } from './DeviceNode';
 import { PulseEdge } from './PulseEdge';
 import { ConnectionLine } from './ConnectionLine';
@@ -48,6 +48,7 @@ import { placeDevice } from '@/lib/placeDevice';
 import { mediaForIfaceTypes } from '@/lib/cableMedia';
 import { candidatePorts, portCompatibility, type CableChoice } from '@/lib/cablePorts';
 import { topologyEdgeVisual } from '@/lib/topologyEdgeStyle';
+import { applyRePort, planRePort, useRePortUndo, type AppliedRePort } from '@/lib/cableSync';
 import type { CableMedia, IfaceType, Interface, LinkModel, NodeModel, Topology } from '@/api/types';
 import { cn } from '@/lib/cn';
 
@@ -89,6 +90,9 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   const [cableChoice, setCableChoice] = useState<CableChoice>('auto');
   const [cableStart, setCableStart] = useState<CableStart | null>(null);
   const [portTarget, setPortTarget] = useState<PortTarget | null>(null);
+  const lastRePort = useRePortUndo((s) => s.last);
+  const rememberRePort = useRePortUndo((s) => s.remember);
+  const clearRePort = useRePortUndo((s) => s.clear);
   const protoActive = overlays.ospf || overlays.bgp || overlays.vlan;
   // BUG-05: the ContextInspector (360px right panel) is on-screen whenever
   // something is selected or the inspector is pinned — mirror that condition so
@@ -219,7 +223,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             pulseReverse: pulse ? pulse.fromNode === target : false,
             // Bandwidth pill shows whenever the link carries a rate (n8n-look),
             // no overlay required; no data → no label (never fabricated).
-            label: `${visual.label}${l.bandwidth ? ` · ${l.bandwidth >= 1000 ? `${l.bandwidth / 1000}G` : `${l.bandwidth}M`}` : ''}`,
+            label: `${visual.label}${l.bandwidth ? ` · ${l.bandwidth >= 1000 ? `${l.bandwidth / 1000}G` : `${l.bandwidth}M`}` : ''}${cable?.label === 'estimate' ? ` · ${cable.length_m} m estimate` : ''}`,
             mediaLabel: visual.label,
             statusFill: visual.statusFill,
             // Stashed for onReconnect rollback (not rendered).
@@ -364,7 +368,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
       if (!media) return;
       setMutationError(null);
       void physicalApi
-        .createCable({ project_id: link.project_id, link_id: link.id, media, length_m: 1 })
+        .createCable({ project_id: link.project_id, link_id: link.id, media, length_m: 1, label: 'estimate' })
         .then((cable) => {
           queryClient.setQueryData<Topology>(['topology', link.project_id], (current) => current
             ? { ...current, cables: [...(current.cables ?? []).filter((item) => item.link_id !== link.id), cable] }
@@ -376,6 +380,42 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     },
     [nodesMap, queryClient],
   );
+
+  const cacheRePort = useCallback((project: string, applied: AppliedRePort) => {
+    removeLink(applied.replacedLinkId);
+    upsertLink(applied.link);
+    queryClient.setQueryData<Topology>(['topology', project], (current) => current
+      ? {
+          ...current,
+          links: [...current.links.filter((item) => item.id !== applied.replacedLinkId), applied.link],
+          cables: [
+            ...(current.cables ?? []).filter((item) => item.link_id !== applied.replacedLinkId),
+            ...(applied.cable ? [applied.cable] : []),
+          ],
+        }
+      : current);
+    void queryClient.invalidateQueries({ queryKey: ['plant', project] });
+  }, [queryClient, removeLink, upsertLink]);
+
+  const commitRePort = useCallback(async (plan: ReturnType<typeof planRePort>) => {
+    const applied = await applyRePort(plan, 'after');
+    cacheRePort(plan.projectId, applied);
+    rememberRePort(applied.undoPlan);
+  }, [cacheRePort, rememberRePort]);
+
+  const undoRePort = useCallback(() => {
+    if (!lastRePort || lastRePort.projectId !== projectId) return;
+    void applyRePort(lastRePort, 'before')
+      .then((applied) => {
+        cacheRePort(lastRePort.projectId, applied);
+        clearRePort();
+        setMutationError(null);
+      })
+      .catch(() => {
+        void queryClient.invalidateQueries({ queryKey: ['topology', projectId] });
+        setMutationError('Undo failed. Refresh the topology before trying another re-port.');
+      });
+  }, [lastRePort, projectId, cacheRePort, clearRePort, queryClient]);
 
   const createCableLink = useCallback(
     async (aNodeId: string, bNodeId: string, aPort: Interface, bPort: Interface, replace?: LinkModel) => {
@@ -396,8 +436,34 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         return;
       }
 
+      if (replace) {
+        const movedEnd = replace.a_iface === aPort.id ? 'b' : replace.b_iface === aPort.id ? 'a' : null;
+        if (!movedEnd) {
+          setMutationError('The fixed cable end no longer matches this link. Refresh and try again.');
+          return;
+        }
+        const cable = cableByLink.get(replace.id) ?? null;
+        const plan = planRePort(
+          replace,
+          movedEnd,
+          aPort,
+          bPort,
+          compatibility.linkType,
+          cable,
+          compatibility.media,
+          cable?.length_m ?? 1,
+        );
+        try {
+          await commitRePort(plan);
+          setMutationError(null);
+        } catch {
+          void queryClient.invalidateQueries({ queryKey: ['topology', projectId] });
+          setMutationError('Re-porting failed. The original Link and Cable were kept.');
+        }
+        return;
+      }
+
       const tempId = `tmp-${aNodeId}-${bNodeId}-${Date.now()}`;
-      if (replace) removeLink(replace.id);
       upsertLink({
         id: tempId,
         project_id: projectId,
@@ -405,13 +471,12 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         b_iface: bPort.id,
         type: compatibility.linkType,
         bandwidth: Math.min(aPort.speed, bPort.speed),
-        delay: replace?.delay ?? 1,
-        loss: replace?.loss ?? 0,
+        delay: 1,
+        loss: 0,
         mtu: Math.min(aPort.mtu, bPort.mtu),
         status: 'up',
       });
       try {
-        if (replace) await linksApi.remove(replace.id);
         const real = await linksApi.create({ project_id: projectId, a_iface: aPort.id, b_iface: bPort.id, type: compatibility.linkType });
         removeLink(tempId);
         upsertLink(real);
@@ -419,20 +484,10 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         setMutationError(null);
       } catch {
         removeLink(tempId);
-        if (replace) {
-          try {
-            const restored = await linksApi.create({ project_id: projectId, a_iface: replace.a_iface, b_iface: replace.b_iface, type: replace.type });
-            upsertLink(restored);
-            attachPhysicalCable(restored, cableByLink.get(replace.id)?.media);
-          } catch {
-            setMutationError('Re-porting failed and the original link could not be restored. Refresh the topology.');
-            return;
-          }
-        }
-        setMutationError(replace ? 'Re-porting failed; the original link was restored.' : 'Cable creation failed. No link was added.');
+        setMutationError('Cable creation failed. No link was added.');
       }
     },
-    [projectId, cableChoice, linksMap, nodesMap, cableByLink, removeLink, upsertLink, attachPhysicalCable],
+    [projectId, cableChoice, linksMap, nodesMap, cableByLink, removeLink, upsertLink, attachPhysicalCable, commitRePort, queryClient],
   );
 
   /* --- Link creation ------------------------------------------------------- */
@@ -618,6 +673,15 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
                 onChoice={(choice) => { setCableChoice(choice); cancelCable(); }}
                 hint={cableStart ? `A: ${nodesMap.get(cableStart.nodeId)?.name} · ${cableStart.port.name}. Click device B.` : 'Click device A, choose a free port, then click device B.'}
               />
+            )}
+            {lastRePort?.projectId === projectId && (
+              <button
+                type="button"
+                onClick={undoRePort}
+                className="flex min-h-9 items-center gap-1.5 rounded-lg border border-fg/15 bg-panel px-3 text-xs text-fg/80 shadow-glass transition-colors hover:bg-fg/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+              >
+                <Undo2 className="size-3.5" aria-hidden /> Undo re-port
+              </button>
             )}
             <div className="flex items-start gap-2">
               <CanvasToolbar

@@ -24,22 +24,27 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Boxes, Cable, DoorClosed, Move, Plus, Server, SlidersHorizontal, Tag, X, Zap } from 'lucide-react';
+import { AlertTriangle, Boxes, Cable, DoorClosed, Move, Plus, Server, SlidersHorizontal, Tag, Undo2, X, Zap } from 'lucide-react';
 import * as THREE from 'three';
-import type { NodeKind, Rack } from '@/api/types';
-import { deviceTypesApi, linksApi, nodesApi, physicalApi, projectsApi, type ApiError, type DeviceType } from '@/api/client';
+import type { Interface, NodeKind, Rack, Topology } from '@/api/types';
+import { deviceTypesApi, linksApi, modulesApi, nodesApi, physicalApi, projectsApi, type ApiError, type DeviceType } from '@/api/client';
 import { useUiStore } from '@/store/uiStore';
 import { useTopologyStore } from '@/store/topologyStore';
 import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
 import { cn } from '@/lib/cn';
 import { autoName } from '@/lib/mapDeploy';
 import { nodeWatts, overLengthCables, unplacedNodes, wattsByIconMap, wattsToBtu } from '@/lib/plant';
+import { applyRePort, planRePort, useRePortUndo, type AppliedRePort } from '@/lib/cableSync';
+import { portCompatibility } from '@/lib/cablePorts';
+import { layoutRackInstalledNode } from '@/lib/rackTopologySync';
+import { buildAutoRackPreview, type AutoRackPreview } from '@/lib/autoRack';
 import { loadAssetFamilies, loadBrandAssets } from '@/lib/three/bootAssets';
 import { loadModuleAssets } from '@/lib/three/moduleAssets';
 import { mountElevationM, structureSpecFor } from '@/lib/three/outdoorPlacement';
 import { RackDevicePicker } from './RackDevicePicker';
 import { UnrackedDevicesPanel } from './UnrackedDevicesPanel';
 import { ModuleHardwarePanel } from './ModuleHardwarePanel';
+import { AutoRackPreviewDialog } from './AutoRackPreviewDialog';
 import { Select } from '@/components/ui/Select';
 import {
   adaptTopology,
@@ -328,6 +333,11 @@ export function Rack3DElevationPanel() {
   const [pick, setPick] = useState<{ devId: string; portIx: number } | null>(null);
   const [status, setStatus] = useState('Klik perangkat di scene');
   const [error, setError] = useState<string | null>(null);
+  const lastRePort = useRePortUndo((s) => s.last);
+  const rememberRePort = useRePortUndo((s) => s.remember);
+  const clearRePort = useRePortUndo((s) => s.clear);
+  const [autoRackPreview, setAutoRackPreview] = useState<AutoRackPreview | null>(null);
+  const [autoRackBusy, setAutoRackBusy] = useState(false);
 
   // Same invalidate-both idiom used throughout this panel's mutations —
   // both query keys refresh together so nothing goes stale.
@@ -365,14 +375,21 @@ export function Rack3DElevationPanel() {
   // /cables pair a 2D panel's cable tooling would have used, just driven
   // from a 3D port pick.
   const createPatch = useMutation({
-    mutationFn: async (v: { aIface: string; bIface: string; media: string; lengthM: number }) => {
+    mutationFn: async (v: { aIface: Interface; bIface: Interface; media: string; lengthM: number }) => {
+      const compatibility = portCompatibility(v.aIface, v.bIface, cableMediaForVisual(v.media));
+      if (!compatibility.ok) throw new Error(compatibility.reason);
       const link = await linksApi.create({
-        project_id: projectId!, a_iface: v.aIface, b_iface: v.bIface, type: 'copper',
+        project_id: projectId!, a_iface: v.aIface.id, b_iface: v.bIface.id, type: compatibility.linkType,
       });
-      await physicalApi.createCable({
-        project_id: projectId!, link_id: link.id,
-        media: cableMediaForVisual(v.media), length_m: v.lengthM,
-      });
+      try {
+        await physicalApi.createCable({
+          project_id: projectId!, link_id: link.id,
+          media: cableMediaForVisual(v.media), length_m: v.lengthM, label: 'estimate',
+        });
+      } catch (cause) {
+        await linksApi.remove(link.id).catch(() => undefined);
+        throw cause;
+      }
       return link;
     },
     // QA-visual #3: push the confirmed link into the shared topology store
@@ -382,6 +399,120 @@ export function Rack3DElevationPanel() {
     onSuccess: (link) => { setError(null); useTopologyStore.getState().upsertLink(link); invalidate(); },
     onError: (e) => setError((e as unknown as ApiError).message || 'Gagal menyimpan kabel.'),
   });
+
+  const cacheRePort = useCallback((project: string, applied: AppliedRePort) => {
+    queryClient.setQueryData<Topology>(['topology', project], (current) => current
+      ? {
+          ...current,
+          links: [...current.links.filter((item) => item.id !== applied.replacedLinkId), applied.link],
+          cables: [
+            ...(current.cables ?? []).filter((item) => item.link_id !== applied.replacedLinkId),
+            ...(applied.cable ? [applied.cable] : []),
+          ],
+        }
+      : current);
+    const graph = useTopologyStore.getState();
+    graph.removeLink(applied.replacedLinkId);
+    graph.upsertLink(applied.link);
+    void queryClient.invalidateQueries({ queryKey: ['plant', project] });
+  }, [queryClient]);
+
+  const rePortPhysicalCable = useCallback(async (startIfaceId: string, targetIfaceId: string, lengthM: number) => {
+    const topology = topoQ.data;
+    if (!topology) return;
+    const link = topology.links.find((item) => item.a_iface === startIfaceId || item.b_iface === startIfaceId);
+    if (!link) {
+      setError('Mulai seret dari port yang sudah memiliki kabel.');
+      return;
+    }
+    if (topology.links.some((item) => item.id !== link.id && (item.a_iface === targetIfaceId || item.b_iface === targetIfaceId))) {
+      setError('Port tujuan sudah dipakai oleh link lain.');
+      return;
+    }
+    const ifaceById = new Map(topology.nodes.flatMap((node) => node.interfaces.map((iface) => [iface.id, iface] as const)));
+    const movedEnd = link.a_iface === startIfaceId ? 'a' : 'b';
+    const fixedPort = ifaceById.get(movedEnd === 'a' ? link.b_iface : link.a_iface);
+    const targetPort = ifaceById.get(targetIfaceId);
+    if (!fixedPort || !targetPort) {
+      setError('Interface kabel berubah. Muat ulang topologi lalu coba lagi.');
+      return;
+    }
+    const compatibility = portCompatibility(fixedPort, targetPort, 'auto');
+    if (!compatibility.ok || !compatibility.media) {
+      setError(compatibility.reason);
+      return;
+    }
+    const cable = (topology.cables ?? []).find((item) => item.link_id === link.id) ?? null;
+    const plan = planRePort(
+      link, movedEnd, fixedPort, targetPort, compatibility.linkType,
+      cable, compatibility.media, lengthM, true,
+    );
+    try {
+      const applied = await applyRePort(plan, 'after');
+      cacheRePort(plan.projectId, applied);
+      rememberRePort(applied.undoPlan);
+      setError(null);
+      setStatus(`Kabel dipindah ke ${targetPort.name} · ${lengthM} m (estimate)`);
+    } catch {
+      invalidate();
+      setError('Gagal memindahkan ujung kabel. Link dan kabel lama dipertahankan.');
+    }
+  }, [topoQ.data, cacheRePort, rememberRePort, invalidate]);
+
+  const undoRePort = useCallback(() => {
+    if (!lastRePort || lastRePort.projectId !== projectId) return;
+    void applyRePort(lastRePort, 'before')
+      .then((applied) => {
+        cacheRePort(lastRePort.projectId, applied);
+        clearRePort();
+        setError(null);
+        setStatus('Re-port dibatalkan.');
+      })
+      .catch(() => {
+        invalidate();
+        setError('Undo gagal. Muat ulang topologi sebelum mencoba lagi.');
+      });
+  }, [lastRePort, projectId, cacheRePort, clearRePort, invalidate]);
+
+  const openAutoRackPreview = useCallback(() => {
+    if (!topoQ.data || viewRacks.length === 0) return;
+    setAutoRackBusy(true);
+    setError(null);
+    void Promise.all(viewRacks.map((rack) => modulesApi.rackPower(rack.id)))
+      .then((reports) => setAutoRackPreview(buildAutoRackPreview(
+        topoQ.data!.nodes,
+        viewRacks,
+        deviceTypesQ.data ?? [],
+        reports,
+      )))
+      .catch(() => setError('Gagal memuat power/heat budget untuk preview auto-rack.'))
+      .finally(() => setAutoRackBusy(false));
+  }, [topoQ.data, viewRacks, deviceTypesQ.data]);
+
+  const confirmAutoRack = useCallback(() => {
+    if (!autoRackPreview) return;
+    setAutoRackBusy(true);
+    void Promise.allSettled(autoRackPreview.placements.map((placement) =>
+      nodesApi.update(placement.nodeId, {
+        rack_id: placement.rackId,
+        ru_start: placement.ruStart,
+        ru_span: placement.ruSpan,
+      })))
+      .then((results) => {
+        const failed = results.filter((result) => result.status === 'rejected').length;
+        for (const result of results) {
+          if (result.status === 'fulfilled') useTopologyStore.getState().upsertNode(result.value);
+        }
+        invalidate();
+        if (failed > 0) {
+          setError(`${failed} auto-rack placement${failed === 1 ? '' : 's'} failed; successful placements were kept.`);
+        } else {
+          setStatus(`${results.length} perangkat ditempatkan dari preview auto-rack.`);
+          setAutoRackPreview(null);
+        }
+      })
+      .finally(() => setAutoRackBusy(false));
+  }, [autoRackPreview, invalidate]);
 
   // Tambah perangkat (NG-PH3D P2, Q1): create → place, mirroring the
   // create → PATCH RU pattern used throughout this panel. `deviceType` is
@@ -399,7 +530,14 @@ export function Rack3DElevationPanel() {
       const ruSpan = v.deviceType.physical?.ru ?? 1;
       return nodesApi.update(created.id, { rack_id: v.rackId, ru_start: v.ruStart, ru_span: ruSpan });
     },
-    onSuccess: () => { setError(null); setDevicePicker(null); invalidate(); },
+    onSuccess: (installed) => {
+      setError(null);
+      setDevicePicker(null);
+      const graph = useTopologyStore.getState();
+      const laidOut = layoutRackInstalledNode(graph.nodes.values(), graph.links.values(), installed);
+      for (const node of laidOut) graph.upsertNode(node);
+      void Promise.allSettled(laidOut.map((node) => nodesApi.move(node.id, node.x, node.y))).then(invalidate);
+    },
     onError: (e) => setError((e as unknown as ApiError).message || 'Gagal menambah perangkat.'),
   });
 
@@ -445,6 +583,13 @@ export function Rack3DElevationPanel() {
     moved: boolean;
     ghost: THREE.Mesh | null;
     target: { rackKey: string; ru: number } | null;
+  } | null>(null);
+  const cableDragRef = useRef<{
+    devId: string;
+    portIx: number;
+    startX: number;
+    startY: number;
+    moved: boolean;
   } | null>(null);
 
   /** Frustum half-height the shot needs — the exact-fit arithmetic lives in
@@ -789,8 +934,11 @@ export function Rack3DElevationPanel() {
       setStatus('Cable Mode: pilih dua port');
       return;
     }
-    const aIface = adapted?.ifaceByDevPort.get(`${a.devId}:${a.portIx}`);
-    const bIface = adapted?.ifaceByDevPort.get(`${devId}:${portIx}`);
+    const aIfaceId = adapted?.ifaceByDevPort.get(`${a.devId}:${a.portIx}`);
+    const bIfaceId = adapted?.ifaceByDevPort.get(`${devId}:${portIx}`);
+    const ifaceById = new Map((topoQ.data?.nodes ?? []).flatMap((node) => node.interfaces.map((iface) => [iface.id, iface] as const)));
+    const aIface = aIfaceId ? ifaceById.get(aIfaceId) : undefined;
+    const bIface = bIfaceId ? ifaceById.get(bIfaceId) : undefined;
     if (!aIface || !bIface) {
       setStatus('Port ini tidak punya interface nyata untuk dikabel');
       return;
@@ -804,9 +952,9 @@ export function Rack3DElevationPanel() {
     const pa = devicePortWorld(built.registry, a.devId, a.portIx);
     const pb = devicePortWorld(built.registry, devId, portIx);
     const lengthM = stockLength(pa && pb ? pa.distanceTo(pb) : 1);
-    setStatus(`Menyimpan kabel ${MEDIA[m]!.label.split(' · ')[0]}…`);
+    setStatus(`Menyimpan kabel ${MEDIA[m]!.label.split(' · ')[0]} · ${lengthM} m (estimate)…`);
     createPatch.mutate({ aIface, bIface, media: m, lengthM });
-  }, [pick, adapted, createPatch]);
+  }, [pick, adapted, topoQ.data, createPatch]);
 
   /** Add device: click a free U on a rack, then pick which real catalog
    *  device goes there (Q1 — was a hardcoded 1U switch: NG-PH3D P2 originally,
@@ -901,10 +1049,21 @@ export function Rack3DElevationPanel() {
      *  selects). Cable Mode / Tambah perangkat own the pointer instead when
      *  `mode !== null`, so this never starts there. */
     const onDown = (e: PointerEvent) => {
-      if (mode !== null || dragCtxRef.current.moveDevice.isPending) return;
+      if (dragCtxRef.current.moveDevice.isPending) return;
       const built = builtRef.current;
       if (!built) return;
       const hits = raycastFromEvent(e);
+      if (mode === 'cable') {
+        const port = hits.map(hitPort).find((item) => item != null);
+        if (port) {
+          cableDragRef.current = {
+            devId: port.dev, portIx: port.port,
+            startX: e.clientX, startY: e.clientY, moved: false,
+          };
+        }
+        return;
+      }
+      if (mode !== null) return;
       const picked = hits.find((h) => hitPort(h) != null || h.object.userData?.dev !== undefined);
       if (picked && hitPort(picked)) return;
       const devId = hitDevice(hits);
@@ -918,6 +1077,14 @@ export function Rack3DElevationPanel() {
     };
 
     const onMove = (e: PointerEvent) => {
+      const cableDrag = cableDragRef.current;
+      if (cableDrag) {
+        if (!cableDrag.moved && Math.hypot(e.clientX - cableDrag.startX, e.clientY - cableDrag.startY) >= 4) {
+          cableDrag.moved = true;
+          setStatus('Seret ujung kabel ke port tujuan, lalu lepas');
+        }
+        return;
+      }
       const cand = dragRef.current;
       const built = builtRef.current;
       if (!cand || !built) return;
@@ -982,6 +1149,27 @@ export function Rack3DElevationPanel() {
     };
 
     const onUp = (e: PointerEvent) => {
+      const cableDrag = cableDragRef.current;
+      cableDragRef.current = null;
+      if (mode === 'cable' && cableDrag?.moved) {
+        const built = builtRef.current;
+        const target = built ? raycastFromEvent(e).map(hitPort).find((item) => item != null) : null;
+        if (!built || !target || (target.dev === cableDrag.devId && target.port === cableDrag.portIx)) {
+          setStatus('Re-port dibatalkan — lepas pada port lain.');
+          return;
+        }
+        const startIface = adapted?.ifaceByDevPort.get(`${cableDrag.devId}:${cableDrag.portIx}`);
+        const targetIface = adapted?.ifaceByDevPort.get(`${target.dev}:${target.port}`);
+        const startPoint = devicePortWorld(built.registry, cableDrag.devId, cableDrag.portIx);
+        const targetPoint = devicePortWorld(built.registry, target.dev, target.port);
+        if (!startIface || !targetIface) {
+          setError('Port ini tidak punya interface nyata untuk dipindahkan.');
+          return;
+        }
+        const lengthM = stockLength(startPoint && targetPoint ? startPoint.distanceTo(targetPoint) : 1);
+        void rePortPhysicalCable(startIface, targetIface, lengthM);
+        return;
+      }
       const cand = dragRef.current;
       if (cand?.moved) {
         clearGhost();
@@ -1071,6 +1259,7 @@ export function Rack3DElevationPanel() {
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        cableDragRef.current = null;
         cancelDrag();
         setMode(null);
         setPick(null);
@@ -1091,7 +1280,7 @@ export function Rack3DElevationPanel() {
       window.removeEventListener('keydown', onKeyDown);
       clearGhost();
     };
-  }, [mode, handlePortPick, handleAddDevice, selectDevice]);
+  }, [mode, handlePortPick, handleAddDevice, selectDevice, adapted, rePortPhysicalCable]);
 
   const toggleMode = (id: Exclude<Mode, null>) => {
     setPick(null);
@@ -1255,8 +1444,26 @@ export function Rack3DElevationPanel() {
           <button type="button" className={cn(btn(mode === 'cable'), 'shrink-0')} onClick={() => toggleMode('cable')} title="Buat kabel patch nyata">
             <Cable className="size-3.5" /> Cable Mode
           </button>
+          {lastRePort?.projectId === projectId && (
+            <button
+              type="button"
+              className={cn(btn(false), 'min-h-9 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60')}
+              onClick={undoRePort}
+            >
+              <Undo2 className="size-3.5" aria-hidden /> Undo re-port
+            </button>
+          )}
           <button type="button" className={cn(btn(mode === 'adddev'), 'shrink-0')} onClick={() => toggleMode('adddev')} title="Tambah perangkat ke rak">
             <Plus className="size-3.5" /> Tambah perangkat
+          </button>
+          <button
+            type="button"
+            className={cn(btn(false), 'min-h-9 shrink-0 disabled:cursor-not-allowed disabled:opacity-40')}
+            onClick={openAutoRackPreview}
+            disabled={autoRackBusy || viewRacks.length === 0 || unplaced.length === 0}
+            title="Preview deterministic placement by role, RU and power/heat balance"
+          >
+            <Boxes className="size-3.5" /> {autoRackBusy && !autoRackPreview ? 'Loading…' : 'Auto-rack'}
           </button>
         </div>
         </div>
@@ -1281,7 +1488,7 @@ export function Rack3DElevationPanel() {
           <ul className="mt-1 space-y-0.5 pl-5">
             {overLength.map(({ cable, media }) => (
               <li key={cable.id} className="list-disc text-fg/70">
-                {cable.label || cable.id.slice(0, 6)} — {media} @ {cable.length_m} m
+                {cable.label === 'estimate' ? cable.id.slice(0, 6) : cable.label || cable.id.slice(0, 6)} — {media} @ {cable.length_m} m{cable.label === 'estimate' ? ' (estimate)' : ''}
               </li>
             ))}
           </ul>
@@ -1294,7 +1501,7 @@ export function Rack3DElevationPanel() {
           the exact same place-a-device path P2 already shipped. */}
       {unplaced.length > 0 && (
         <div className="glass pointer-events-auto flex max-w-full flex-wrap items-center gap-1.5 rounded-xl px-3 py-2 text-xs shadow-glass">
-          <span className="text-fg-muted">Unplaced ({unplaced.length})</span>
+          <span className="text-fg-muted">Unracked ({unplaced.length})</span>
           {unplaced.map((n) => (
             <button
               key={n.id}
@@ -1430,6 +1637,15 @@ export function Rack3DElevationPanel() {
           busy={addDevice.isPending}
           onPick={pickDeviceType}
           onClose={() => { setDevicePicker(null); setStatus('Dibatalkan — tidak ada perubahan dikirim'); }}
+        />
+      )}
+
+      {autoRackPreview && (
+        <AutoRackPreviewDialog
+          preview={autoRackPreview}
+          busy={autoRackBusy}
+          onConfirm={confirmAutoRack}
+          onClose={() => { if (!autoRackBusy) setAutoRackPreview(null); }}
         />
       )}
 
