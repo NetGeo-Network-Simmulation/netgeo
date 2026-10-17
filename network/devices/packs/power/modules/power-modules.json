@@ -1,0 +1,572 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "GXT5-EBC72VRT2U",
+      "display_name": "Vertiv Liebert GXT5-EBC72VRT2U (72 V external battery cabinet, 2U)",
+      "vendor": "Vertiv",
+      "category": "battery-module",
+      "compatible_hosts": [
+        "device:power:vertiv-liebert-gxt5-3000irt2uxl"
+      ],
+      "battery": {
+        "chemistry": "vrla-agm",
+        "nominal_v": 72,
+        "ah": 9,
+        "strings": 2
+      },
+      "physical": {
+        "ru": 2,
+        "width_mm": 430,
+        "depth_mm": 540,
+        "height_mm": 85,
+        "weight_kg": 39
+      },
+      "field_provenance": {
+        "battery": {
+          "status": "V",
+          "source": "https://www.vertiv.com/49836b/globalassets/products/critical-power/uninterruptible-power-supplies-ups/liebert-gxt5-750va---20kva/liebert--gxt5-um-en-ap-13-5-2020.pdf",
+          "note": "Installer guide Table 7-8: 2 strings x 6 x 12 V 9 Ah (LEOCH DJW12-9.0) = 72 V, operating 0-40 C. Sealed lead-acid (VRLA/SLA); AGM versus gel is not stated, so vrla-agm is the closest enum."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.vertiv.com/49836b/globalassets/products/critical-power/uninterruptible-power-supplies-ups/liebert-gxt5-750va---20kva/liebert--gxt5-um-en-ap-13-5-2020.pdf",
+          "note": "540 x 430 x 85 mm (D x W x H), 39 kg."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.vertiv.com/49836b/globalassets/products/critical-power/uninterruptible-power-supplies-ups/liebert-gxt5-750va---20kva/liebert--gxt5-um-en-ap-13-5-2020.pdf",
+          "note": "Listed for the GXT5-3000 family, maximum 10."
+        }
+      }
+    },
+    {
+      "part": "RDU120",
+      "display_name": "Vertiv IntelliSlot RDU120 (network management card)",
+      "vendor": "Vertiv",
+      "category": "nmc",
+      "compatible_hosts": [
+        "device:power:vertiv-liebert-gxt5-3000irt2uxl"
+      ],
+      "features": [
+        "10/100/1000 Ethernet",
+        "web",
+        "SNMP MIB",
+        "environmental sensor input",
+        "UL 2900"
+      ],
+      "field_provenance": {
+        "features": {
+          "status": "V",
+          "source": "https://www.vertiv.com/49e967/globalassets/products/critical-power/uninterruptible-power-supplies-ups/liebert-gxt5-750va-to-3kva-brochure.pdf",
+          "note": "RDU120: 10/100/1000, web, MIB, configuration cable, environmental sensors, UL 2900."
+        },
+        "dimensions": {
+          "status": "UNVERIFIED",
+          "source": "https://www.vertiv.com/49e967/globalassets/products/critical-power/uninterruptible-power-supplies-ups/liebert-gxt5-750va-to-3kva-brochure.pdf",
+          "note": "Dimensions not published on the pages read."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.vertiv.com/49e967/globalassets/products/critical-power/uninterruptible-power-supplies-ups/liebert-gxt5-750va-to-3kva-brochure.pdf",
+          "note": "Power draw not published."
+        }
+      }
+    },
+    {
+      "part": "SRT192RMBP",
+      "display_name": "APC Smart-UPS SRT 192 V rack battery pack SRT192RMBP (3U)",
+      "vendor": "APC",
+      "category": "battery-module",
+      "compatible_hosts": [
+        "device:power:apc-srt5krmxli"
+      ],
+      "battery": {
+        "chemistry": "vrla-agm",
+        "nominal_v": 192,
+        "ah": 10
+      },
+      "physical": {
+        "ru": 3,
+        "width_mm": 432,
+        "depth_mm": 682.7,
+        "height_mm": 130,
+        "weight_kg": 91
+      },
+      "field_provenance": {
+        "battery": {
+          "status": "V",
+          "source": "https://www.se.com/uk/en/product/download-pdf/SRT192RMBP?filename=APC_SRT192RMBP.pdf",
+          "note": "192 V, 10 Ah, 2 RBC (APCRBC140). The number of parallel strings is not stated, so none is stored and no EBM string rule applies. Sealed lead-acid (VRLA/SLA); AGM versus gel is not stated, so vrla-agm is the closest enum."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.se.com/uk/en/product/download-pdf/SRT192RMBP?filename=APC_SRT192RMBP.pdf",
+          "note": "432 x 682.7 x 130 mm, 91 kg, rack brackets included."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.se.com/uk/en/product/download-pdf/SRT192RMBP?filename=APC_SRT192RMBP.pdf",
+          "note": "Listed for SRT5K; SRT192RMBP2 is the variant for 8-10 kVA units and is NOT compatible with SRT5K."
+        }
+      }
+    },
+    {
+      "part": "AP9641",
+      "display_name": "APC Network Management Card 3 (AP9641)",
+      "vendor": "APC",
+      "category": "nmc",
+      "compatible_hosts": [
+        "device:power:apc-srt5krmxli",
+        "device:power:apc-smt3000rmi2uc"
+      ],
+      "features": [
+        "10/100/1000 Ethernet",
+        "HTTP/HTTPS",
+        "SSH",
+        "SNMP",
+        "RADIUS",
+        "LDAP",
+        "temperature probe included"
+      ],
+      "weight_kg": 0.09,
+      "dimensions_raw": "12.1 / 3.8 / 11.4 cm (axes not labelled after text extraction)",
+      "field_provenance": {
+        "features": {
+          "status": "V",
+          "source": "https://www.se.com/us/en/product/download-pdf/AP9641?filename=APC_AP9641.pdf",
+          "note": "Ethernet 10/100/1000, HTTP, HTTPS, SSH, FTP, SNMP, DHCP, BOOTP, RADIUS and LDAP, temperature probe and micro-USB cable included."
+        },
+        "dimensions": {
+          "status": "UNVERIFIED",
+          "source": "https://www.se.com/us/en/product/download-pdf/AP9641?filename=APC_AP9641.pdf",
+          "note": "12.1 / 3.8 / 11.4 cm printed without axis labels; kept raw, never mapped to W/H/D."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.se.com/us/en/product/download-pdf/AP9641?filename=APC_AP9641.pdf",
+          "note": "The datasheet lists compatible UPS families; SRT5K ships with it fitted, SMT takes it in the SmartSlot."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.se.com/us/en/product/download-pdf/AP9641?filename=APC_AP9641.pdf",
+          "note": "Power draw not published."
+        }
+      }
+    },
+    {
+      "part": "BP72V60ART2U",
+      "display_name": "CyberPower BP72V60ART2U (72 V external battery pack, 2U)",
+      "vendor": "CyberPower",
+      "category": "battery-module",
+      "compatible_hosts": [
+        "device:power:cyberpower-ol3000rtxl2u"
+      ],
+      "battery": {
+        "chemistry": "vrla-agm",
+        "nominal_v": 72,
+        "ah": 9,
+        "strings": 2,
+        "hot_swap": true
+      },
+      "physical": {
+        "ru": 2,
+        "width_mm": 433,
+        "depth_mm": 600,
+        "height_mm": 88,
+        "weight_kg": 44
+      },
+      "field_provenance": {
+        "battery": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/tw/en/product/sku/bp72v60art2u",
+          "note": "72 Vdc, 60 A, 12 x 12 V 9 Ah SLA, built-in charger, hot-swap and user-replaceable (RBP0077 x2). strings = 2 is derived (12 monoblocs at 72 V = 2 x 6). Sealed lead-acid (VRLA/SLA); AGM versus gel is not stated, so vrla-agm is the closest enum."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/tw/en/product/sku/bp72v60art2u",
+          "note": "433 x 600 x 88 mm, 44 kg, 2U."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/tw/en/product/sku/ol3000rtxl2u",
+          "note": "The OL3000RTXL2U (120 V) page lists this pack, up to 10."
+        }
+      }
+    },
+    {
+      "part": "BPE72V60ART2U",
+      "display_name": "CyberPower BPE72V60ART2U (external battery pack for OL3000ERTXL2U)",
+      "vendor": "CyberPower",
+      "category": "battery-module",
+      "compatible_hosts": [
+        "device:power:cyberpower-ol3000ertxl2u"
+      ],
+      "battery": {
+        "chemistry": "vrla-agm",
+        "nominal_v": null
+      },
+      "field_provenance": {
+        "battery": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cyberpower.com/global/en/product/sku/ol3000ertxl2u",
+          "note": "The OL3000ERTXL2U page names this pack (up to 10) but its own datasheet was not read: voltage, capacity and strings are unknown. Without a string count no runtime is derived for it."
+        },
+        "dimensions": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cyberpower.com/global/en/product/sku/ol3000ertxl2u",
+          "note": "Not read."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/global/en/product/sku/ol3000ertxl2u",
+          "note": "Named on the OL3000ERTXL2U page, up to 10."
+        }
+      }
+    },
+    {
+      "part": "RMCARD205",
+      "display_name": "CyberPower RMCARD205 (remote management card)",
+      "vendor": "CyberPower",
+      "category": "nmc",
+      "compatible_hosts": [
+        "device:power:cyberpower-ol3000ertxl2u",
+        "device:power:cyberpower-ol3000rtxl2u"
+      ],
+      "features": [
+        "10/100 Ethernet",
+        "SNMP v1/v3",
+        "HTTP(S)",
+        "SSH",
+        "Telnet",
+        "Modbus TCP",
+        "syslog",
+        "RADIUS/LDAP/AD",
+        "environmental sensor port"
+      ],
+      "dimensions_mm": {
+        "w": 54,
+        "h": 36.1,
+        "d": 76.5
+      },
+      "weight_kg": 0.038,
+      "field_provenance": {
+        "features": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/global/en/product/sku/rmcard205",
+          "note": "Ethernet 10/100, SNMP v1/v3, HTTP(S), SSH, Telnet, Modbus TCP, syslog, RADIUS/LDAP/AD, RJ45 sensor port."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/global/en/product/sku/rmcard205",
+          "note": "Page prints W x H x D as 54 x 36.1 x 76.5 mm, 38 g."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/global/en/product/sku/ol3000ertxl2u",
+          "note": "Optional SNMP card for the OL series."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cyberpower.com/global/en/product/sku/rmcard205",
+          "note": "Power draw not published."
+        }
+      }
+    },
+    {
+      "part": "R48-3500e",
+      "display_name": "Vertiv eSure R48-3500e rectifier (3500 W, -48 V)",
+      "vendor": "Vertiv",
+      "category": "power-module",
+      "part_numbers": [
+        "1R483500E"
+      ],
+      "compatible_hosts": [
+        "device:power:vertiv-pss4850-23gv"
+      ],
+      "power_source": {
+        "kind": "rectifier",
+        "rated_w": 3500,
+        "efficiency_points": [
+          {
+            "load_pct": 25,
+            "eta": 0.9528
+          },
+          {
+            "load_pct": 50,
+            "eta": 0.96
+          },
+          {
+            "load_pct": 75,
+            "eta": 0.9548
+          },
+          {
+            "load_pct": 100,
+            "eta": 0.9431
+          },
+          {
+            "load_pct": 120,
+            "eta": 0.9329
+          }
+        ],
+        "idle_loss_w": 11
+      },
+      "physical": {
+        "width_mm": 85.3,
+        "depth_mm": 287,
+        "height_mm": 132,
+        "weight_kg": 3.5
+      },
+      "field_provenance": {
+        "power_source": {
+          "status": "V",
+          "source": "https://www.vertiv.com/49f52d/globalassets/products/critical-power/dc-power-systems/netsure-retrofit-series/um1r483500e-rectifier-user-manual.pdf",
+          "note": "Efficiency at 208 V, 60 Hz: 25 % 95.28, 50 % 96.00, 75 % 95.48, 100 % 94.31, 120 % 93.29. Idle: 87 VA, about 11 W at 0 % load. 3500 W = 60.3 A at -58 V to 72.9 A at -48 V; hot-swap; full power to +45 C."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.vertiv.com/49f52d/globalassets/products/critical-power/dc-power-systems/netsure-retrofit-series/um1r483500e-rectifier-user-manual.pdf",
+          "note": "132.0 (H) x 85.3 (W) x 287.0 (D) mm, 3.5 kg; the manual gives one mechanical figure for the R48-3200/3500/4000 family."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.vertiv.com/globalassets/products/critical-power/dc-power-systems/pd588705000.pdf",
+          "note": "Listed module of the PSS4850-23GV shelf."
+        }
+      }
+    },
+    {
+      "part": "R48-3500e3",
+      "display_name": "Vertiv NetSure rectifier R48-3500e3",
+      "vendor": "Vertiv",
+      "category": "power-module",
+      "part_numbers": [
+        "BML440068/1"
+      ],
+      "compatible_hosts": [
+        "device:power:vertiv-netsure-7100-17k5"
+      ],
+      "power_source": {
+        "kind": "rectifier",
+        "rated_w": 3500,
+        "efficiency_points": [
+          {
+            "load_pct": null,
+            "eta": 0.963,
+            "basis": "peak"
+          }
+        ]
+      },
+      "field_provenance": {
+        "power_source": {
+          "status": "V",
+          "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",
+          "note": "Ordering list: R48-3500e3, BML440068/1, efficiency 96.3 % (peak, no load stated; idle loss not published)."
+        },
+        "dimensions": {
+          "status": "UNVERIFIED",
+          "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",
+          "note": "Module dimensions not given for this model."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",
+          "note": "Listed rectifier of the NetSure 7100 Standard."
+        }
+      }
+    },
+    {
+      "part": "R48-3500E4",
+      "display_name": "Vertiv NetSure rectifier R48-3500E4",
+      "vendor": "Vertiv",
+      "category": "power-module",
+      "part_numbers": [
+        "BML440069/1"
+      ],
+      "compatible_hosts": [
+        "device:power:vertiv-netsure-7100-17k5"
+      ],
+      "power_source": {
+        "kind": "rectifier",
+        "rated_w": 3500,
+        "efficiency_points": [
+          {
+            "load_pct": null,
+            "eta": 0.98,
+            "basis": "peak"
+          }
+        ]
+      },
+      "field_provenance": {
+        "power_source": {
+          "status": "V",
+          "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",
+          "note": "Ordering list: R48-3500E4, BML440069/1, efficiency 98 % (peak, no load stated; idle loss not published)."
+        },
+        "dimensions": {
+          "status": "UNVERIFIED",
+          "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",
+          "note": "Module dimensions not given for this model."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",
+          "note": "Listed rectifier of the NetSure 7100 Standard."
+        }
+      }
+    },
+    {
+      "part": "R48-3000E3B",
+      "display_name": "Vertiv NetSure rectifier R48-3000E3B",
+      "vendor": "Vertiv",
+      "category": "power-module",
+      "part_numbers": [
+        "1R483000E3B"
+      ],
+      "compatible_hosts": [
+        "device:power:vertiv-netsure-7100-17k5"
+      ],
+      "power_source": {
+        "kind": "rectifier",
+        "rated_w": 3000,
+        "efficiency_points": [
+          {
+            "load_pct": null,
+            "eta": 0.965,
+            "basis": "peak"
+          }
+        ]
+      },
+      "field_provenance": {
+        "power_source": {
+          "status": "V",
+          "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",
+          "note": "Ordering list: R48-3000E3B, 1R483000E3B, efficiency 96.5 % (peak, no load stated; idle loss not published)."
+        },
+        "dimensions": {
+          "status": "UNVERIFIED",
+          "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",
+          "note": "Module dimensions not given for this model."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",
+          "note": "Listed rectifier of the NetSure 7100 Standard."
+        }
+      }
+    },
+    {
+      "part": "I230-1200",
+      "display_name": "Vertiv eSure I230-1200 inverter module (1.2 kW)",
+      "vendor": "Vertiv",
+      "category": "power-module",
+      "part_numbers": [
+        "1I2301200"
+      ],
+      "compatible_hosts": [
+        "device:power:vertiv-netsure-inverter-cassette"
+      ],
+      "power_source": {
+        "kind": "inverter",
+        "rated_va": 1250,
+        "rated_w": 1200
+      },
+      "field_provenance": {
+        "power_source": {
+          "status": "V",
+          "source": "https://www.vertiv.com/48eb13/globalassets/products/critical-power/dc-power-systems/vertiv-netsure-inverter-series/vertiv-netsure-inverter-series-data-sheet-dc-00652.pdf",
+          "note": "1.2 kW / 1.25 kVA per module, up to 27 A per module at 48 V."
+        },
+        "dimensions": {
+          "status": "UNVERIFIED",
+          "source": "https://www.vertiv.com/48eb13/globalassets/products/critical-power/dc-power-systems/vertiv-netsure-inverter-series/vertiv-netsure-inverter-series-data-sheet-dc-00652.pdf",
+          "note": "Module dimensions not published on the pages read."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.vertiv.com/48eb13/globalassets/products/critical-power/dc-power-systems/vertiv-netsure-inverter-series/vertiv-netsure-inverter-series-data-sheet-dc-00652.pdf",
+          "note": "Listed for the NetSure Inverter Cassette."
+        }
+      }
+    },
+    {
+      "part": "DELTA-DPH-POWER-MODULE-20KW",
+      "display_name": "Delta Modulon DPH 20 kW power module (2U)",
+      "vendor": "Delta",
+      "category": "power-module",
+      "compatible_hosts": [
+        "device:power:delta-modulon-dph-80k"
+      ],
+      "power_source": {
+        "kind": "ups",
+        "rated_w": 20000,
+        "rated_va": 20000
+      },
+      "physical": {
+        "ru": 2,
+        "weight_kg": 18
+      },
+      "field_provenance": {
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://www.deltapowersolutions.com/media/download/Leaflet_UPS_DPH-20-120-kVA_en-gb_EKACCK-01-ZL.pdf",
+          "note": "Placeholder id: the leaflet gives no order code for the module."
+        },
+        "power_source": {
+          "status": "V",
+          "source": "https://www.deltapowersolutions.com/media/download/Leaflet_UPS_DPH-20-120-kVA_en-gb_EKACCK-01-ZL.pdf",
+          "note": "20 kW 2U hot-swap module, 18 kg."
+        },
+        "dimensions": {
+          "status": "UNVERIFIED",
+          "source": "https://www.deltapowersolutions.com/media/download/Leaflet_UPS_DPH-20-120-kVA_en-gb_EKACCK-01-ZL.pdf",
+          "note": "Only the 2U height class is printed; width and depth are not."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.deltapowersolutions.com/media/download/Leaflet_UPS_DPH-20-120-kVA_en-gb_EKACCK-01-ZL.pdf",
+          "note": "The DPH-80K takes these modules; the 120K shares the family."
+        }
+      }
+    },
+    {
+      "part": "HUAWEI-UPS5000-E-30K-POWER-MODULE",
+      "display_name": "Huawei UPS5000-E 30 kVA power module (2U)",
+      "vendor": "Huawei",
+      "category": "power-module",
+      "compatible_hosts": [
+        "device:power:huawei-ups5000-e-120k-fm"
+      ],
+      "power_source": {
+        "kind": "ups",
+        "rated_w": 30000,
+        "rated_va": 30000
+      },
+      "physical": {
+        "ru": 2
+      },
+      "field_provenance": {
+        "part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://digitalpower.huawei.com/admin/asset/v1/pro/view/9adf7e7ca6c24bf1a0e530514448a97c.pdf",
+          "note": "Placeholder id: the datasheet gives no module order code."
+        },
+        "power_source": {
+          "status": "V",
+          "source": "https://digitalpower.huawei.com/admin/asset/v1/pro/view/9adf7e7ca6c24bf1a0e530514448a97c.pdf",
+          "note": "30 kVA / 30 kW module, 2U, hot-swap."
+        },
+        "dimensions": {
+          "status": "UNVERIFIED",
+          "source": "https://digitalpower.huawei.com/admin/asset/v1/pro/view/9adf7e7ca6c24bf1a0e530514448a97c.pdf",
+          "note": "Module dimensions and weight are not published."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://digitalpower.huawei.com/admin/asset/v1/pro/view/9adf7e7ca6c24bf1a0e530514448a97c.pdf",
+          "note": "Up to 4 per cabinet."
+        }
+      }
+    }
+  ]
+}

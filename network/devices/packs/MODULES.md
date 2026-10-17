@@ -217,7 +217,7 @@ may use `V(2nd)`, modules only `V` / `UNVERIFIED`). Nothing is estimated: an unp
 | `kind` | device: `ups` `pdu` `ats` `rectifier-plant` `inverter`; power-module: `ups` `rectifier` `inverter` |
 | `topology_iec62040_3` | `VFD` / `VI` / `VFI` (UPS) |
 | `rated_va`, `rated_w`, `pf_out`, `phases_in`, `phases_out` | output rating, power factor, 1 or 3 phases |
-| `efficiency_points[]` | `{load_pct, eta, mode?}`; a vendor "up to X %" peak is one point flagged `basis: "peak"` |
+| `efficiency_points[]` | `{load_pct, eta, mode?, basis?}`; a vendor "up to X %" peak has `load_pct: null` and `basis: "peak"` (used flat, heat reported incomplete) |
 | `heat_mode` | which `mode` of `efficiency_points` the heat model uses (default: points without `mode`) |
 | `idle_loss_w`, `heat_btu_h` | no-load loss and the datasheet heat figure (reference only; the load basis is usually not printed) |
 | `inlets[]`, `outlets[]` | `{type, count, rating_a, bank?, switchable?, metered?, ...}`; `bank` must exist in `banks[]` |

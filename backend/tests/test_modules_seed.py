@@ -253,6 +253,6 @@ async def test_module_types_api_serves_the_seed(client):
     rows = (await client.get("/api/module-types", params={"category": "netmodule"})).json()
     assert {r["part"] for r in rows} == {"C9300-NM-4G", "C9300-NM-8X", "C9300-NM-2Q", "C9300-NM-2Y"}
     packs = (await client.get("/api/device-packs")).json()
-    assert next(p for p in packs if p["id"] == "modules")["module_count"] == len(CAT)
+    assert next(p for p in packs if p["id"] == "modules")["module_count"] == sum(m.pack_id == "modules" for m in CAT.values())
     types = (await client.get("/api/device-types")).json()
     assert [s["id"] for s in next(t for t in types if t["id"].endswith("cisco-c9300-48p-access"))["slots"]][0] == "nm"

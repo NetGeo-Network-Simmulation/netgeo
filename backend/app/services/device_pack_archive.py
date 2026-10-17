@@ -162,8 +162,10 @@ def _check_power_source(ps: object, bad, *, kinds: set[str]) -> None:
             bad("power_source.efficiency_points must be a non-empty list")
         else:
             for pt in points:
-                if not (isinstance(pt, dict) and _num(pt.get("load_pct"), lo=-1e-9, hi=200) and _num(pt.get("eta"), hi=1)):
-                    bad(f"bad efficiency point {pt!r} (load_pct 0..200, eta in (0,1])")
+                # a vendor "up to X %" has no load: load_pct is null and basis is "peak"
+                peak = isinstance(pt, dict) and pt.get("load_pct") is None and pt.get("basis") == "peak"
+                if not (isinstance(pt, dict) and (peak or _num(pt.get("load_pct"), lo=-1e-9, hi=200)) and _num(pt.get("eta"), hi=1)):
+                    bad(f"bad efficiency point {pt!r} (load_pct 0..200 or null with basis peak, eta in (0,1])")
     banks = ps.get("banks")
     bank_ids: set[str] = set()
     if banks is not None:

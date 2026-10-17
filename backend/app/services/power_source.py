@@ -55,7 +55,9 @@ def runtime(battery: dict | None, rated_w: float | None, load_w: float, ebm_coun
 
 def _eta(points: list[dict], load_pct: float | None) -> tuple[float, bool]:
     """Efficiency at ``load_pct`` and whether it is a real interpolation (False = flat/clamped single or edge point)."""
-    pts = sorted(((p["load_pct"], p["eta"]) for p in points))
+    pts = sorted((p["load_pct"], p["eta"]) for p in points if p.get("load_pct") is not None)
+    if not pts:                                     # only a vendor "up to X %" peak: flat, a lower bound on the heat
+        return points[0]["eta"], False
     if len(pts) == 1 or load_pct is None:
         return pts[0][1], False
     if load_pct <= pts[0][0]:
