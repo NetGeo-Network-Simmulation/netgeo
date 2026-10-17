@@ -29,10 +29,18 @@ _HOST_REF = re.compile(r"^(?:\*|device:[a-z0-9-]+(?::[a-z0-9-]+)?|slot_type:[a-z
 SLOT_WIDTHS = {"half": 1, "full": 2, "double": 4}
 _SLOT_POSITIONS = {"front", "rear", "top", "side", "internal"}
 MODULE_CATEGORIES = {"nim", "hwic", "pim", "sm", "netmodule", "linecard", "rsp", "mpa", "pon-board",
-                     "nic-pcie", "nic-ocp", "transceiver", "dac", "aoc", "psu", "fan", "blank"}
+                     "nic-pcie", "nic-ocp", "transceiver", "dac", "aoc", "psu", "fan", "blank",
+                     # power equipment (PWR-1): battery cartridge/EBM, rectifier/power module, network-management card
+                     "battery-module", "power-module", "nmc"}
 CAGE_MODULES = {"transceiver", "dac", "aoc"}
 CAGE_FAMILIES = {"sfp", "sfp+", "sfp28", "sfp56", "qsfp+", "qsfp28", "qsfp56", "qsfp112", "qsfp-dd", "osfp", "xfp"}
 _PROVENANCE_STATUS = {"V", "UNVERIFIED"}
+# --- power-source schema v1 (MODULES.md "Power sources") ---------------------------------------------------------
+POWER_KINDS = {"ups", "pdu", "ats", "rectifier-plant", "inverter"}
+POWER_MODULE_KINDS = {"ups", "rectifier", "inverter"}
+UPS_TOPOLOGIES = {"VFD", "VI", "VFI"}                      # IEC 62040-3 classification
+BATTERY_CHEMISTRIES = {"vrla-agm", "vrla-gel", "lfp", "nmc", "nizn", "other"}
+_DEVICE_STATUS = _PROVENANCE_STATUS | {"V(2nd)"}
 MAX_ARCHIVE = 64 * 1024 * 1024
 MAX_UNPACKED = 128 * 1024 * 1024
 
@@ -119,6 +127,116 @@ def _unverified_power(module: dict) -> bool:
     return isinstance(entry, dict) and entry.get("status") == "UNVERIFIED"
 
 
+def _unverified(owner: dict, key: str) -> bool:
+    entry = (owner.get("field_provenance") or {}).get(key)
+    return isinstance(entry, dict) and entry.get("status") == "UNVERIFIED"
+
+
+def _num(value: object, *, lo: float = 0, hi: float | None = None) -> bool:
+    return (isinstance(value, (int, float)) and not isinstance(value, bool) and value > lo
+            and (hi is None or value <= hi))
+
+
+def _check_power_source(ps: object, bad, *, kinds: set[str]) -> None:
+    """Optional ``power_source`` block (device or power-module): kind, topology, ratings, efficiency points, connectors."""
+    if not isinstance(ps, dict):
+        bad("power_source must be an object")
+        return
+    if ps.get("kind") not in kinds:
+        bad(f"power_source.kind must be one of {sorted(kinds)}")
+    if ps.get("topology_iec62040_3") is not None and ps["topology_iec62040_3"] not in UPS_TOPOLOGIES:
+        bad(f"power_source.topology_iec62040_3 must be one of {sorted(UPS_TOPOLOGIES)}")
+    for key in ("rated_va", "rated_w", "heat_btu_h"):
+        if ps.get(key) is not None and not _num(ps[key]):
+            bad(f"power_source.{key} must be > 0 or null")
+    if ps.get("idle_loss_w") is not None and not _num(ps["idle_loss_w"], lo=-1e-9):
+        bad("power_source.idle_loss_w must be >= 0 or null")
+    if ps.get("pf_out") is not None and not _num(ps["pf_out"], hi=1):
+        bad("power_source.pf_out must be in (0, 1]")
+    for key in ("phases_in", "phases_out"):
+        if ps.get(key) is not None and ps[key] not in (1, 3):
+            bad(f"power_source.{key} must be 1 or 3")
+    points = ps.get("efficiency_points")
+    if points is not None:
+        if not isinstance(points, list) or not points:
+            bad("power_source.efficiency_points must be a non-empty list")
+        else:
+            for pt in points:
+                if not (isinstance(pt, dict) and _num(pt.get("load_pct"), lo=-1e-9, hi=200) and _num(pt.get("eta"), hi=1)):
+                    bad(f"bad efficiency point {pt!r} (load_pct 0..200, eta in (0,1])")
+    banks = ps.get("banks")
+    bank_ids: set[str] = set()
+    if banks is not None:
+        if not isinstance(banks, list):
+            bad("power_source.banks must be a list")
+        else:
+            for bank in banks:
+                if not (isinstance(bank, dict) and isinstance(bank.get("id"), str) and _num(bank.get("breaker_a"))):
+                    bad(f"bad bank {bank!r} (id, breaker_a)")
+                else:
+                    bank_ids.add(bank["id"])
+    for key in ("inlets", "outlets"):
+        rows = ps.get(key)
+        if rows is None:
+            continue
+        if not isinstance(rows, list):
+            bad(f"power_source.{key} must be a list")
+            continue
+        for row in rows:
+            if not (isinstance(row, dict) and isinstance(row.get("type"), str) and row["type"].strip()
+                    and isinstance(row.get("count"), int) and not isinstance(row["count"], bool) and row["count"] >= 1):
+                bad(f"bad {key} row {row!r} (type, count >= 1)")
+                continue
+            if row.get("rating_a") is not None and not _num(row["rating_a"]):
+                bad(f"{key} rating_a must be > 0")
+            if row.get("bank") is not None and row["bank"] not in bank_ids:
+                bad(f"{key} bank {row['bank']!r} is not declared in banks[]")
+
+
+def _check_battery(owner: dict, bad) -> None:
+    """Optional ``battery`` block (UPS device or battery-module): chemistry, string, vendor runtime table, EBM rules."""
+    b = owner.get("battery")
+    if not isinstance(b, dict):
+        bad("battery must be an object")
+        return
+    if b.get("chemistry") not in BATTERY_CHEMISTRIES:
+        bad(f"battery.chemistry must be one of {sorted(BATTERY_CHEMISTRIES)}")
+    if b.get("nominal_v") is None:
+        if not _unverified(owner, "battery"):
+            bad("battery.nominal_v is null only together with field_provenance.battery UNVERIFIED")
+    elif not _num(b["nominal_v"]):
+        bad("battery.nominal_v must be > 0")
+    for key in ("ah", "design_life_y", "recharge_h_to_90", "charge_w", "low_batt_warn_min"):
+        if b.get(key) is not None and not _num(b[key]):
+            bad(f"battery.{key} must be > 0")
+    if b.get("strings") is not None and not (isinstance(b["strings"], int) and not isinstance(b["strings"], bool)
+                                             and b["strings"] >= 1):
+        bad("battery.strings must be int >= 1")
+    table = b.get("runtime_table")
+    if table is not None:
+        if not isinstance(table, dict) or not table:
+            bad("battery.runtime_table must be {ebm_count: [[load_pct, minutes], ...]}")
+        else:
+            for count, rows in table.items():
+                ok = (isinstance(count, str) and count.isdigit() and isinstance(rows, list) and len(rows) >= 2
+                      and all(isinstance(r, list) and len(r) == 2 and _num(r[0], hi=200) and _num(r[1]) for r in rows))
+                if ok:
+                    loads, mins = [r[0] for r in rows], [r[1] for r in rows]
+                    ok = loads == sorted(set(loads)) and all(a >= c for a, c in zip(mins, mins[1:]))
+                if not ok:
+                    bad(f"battery.runtime_table[{count!r}] needs >= 2 rows, load_pct strictly rising, minutes not rising")
+    ebm = b.get("ebm")
+    if ebm is not None:
+        if not (isinstance(ebm, dict) and isinstance(ebm.get("pn"), list) and ebm["pn"]
+                and all(isinstance(x, str) and _PART.fullmatch(x) for x in ebm["pn"])
+                and isinstance(ebm.get("max"), int) and not isinstance(ebm["max"], bool) and ebm["max"] >= 1):
+            bad("battery.ebm needs pn[] (part numbers) and max >= 1")
+        elif isinstance(owner.get("slots"), list):
+            n = sum(1 for s in owner["slots"] if isinstance(s, dict) and s.get("slot_type") == "ebm")
+            if n != ebm["max"]:
+                bad(f"battery.ebm.max {ebm['max']} != {n} slots of slot_type 'ebm'")
+
+
 def _check_hosts(module: dict, bad) -> None:
     for key in ("compatible_hosts", "incompatible_hosts"):
         refs = module.get(key)
@@ -181,6 +299,17 @@ def check_module(pack_id: str, fname: str, module: object, findings: list[str]) 
     if module.get("input") is not None and module["input"] not in PSU_INPUTS:
         bad(f"input must be one of {sorted(PSU_INPUTS)}")
     _check_hosts(module, bad)
+    if category == "battery-module":
+        _check_battery(module, bad)
+    elif module.get("battery") is not None:
+        bad("battery block belongs on battery-module")
+    if category == "power-module":
+        if module.get("power_source") is None:
+            bad("power-module needs a power_source block")
+        else:
+            _check_power_source(module["power_source"], bad, kinds=POWER_MODULE_KINDS)
+    elif module.get("power_source") is not None:
+        bad("power_source block belongs on power-module")
     provenance = module.get("field_provenance")
     if not isinstance(provenance, dict) or not provenance:
         bad("field_provenance required")
@@ -247,6 +376,13 @@ def check_device(pack_id: str, fname: str, dev: object, findings: list[str]) -> 
             for key in ("watts", "weight_kg"):
                 if key in chassis and not (isinstance(chassis[key], (int, float)) and chassis[key] > 0):
                     bad(f"chassis.{key} must be > 0")
+    if dev.get("power_source") is not None:
+        _check_power_source(dev["power_source"], bad, kinds=POWER_KINDS)
+        entry = (dev.get("field_provenance") or {}).get("power_source")
+        if not (isinstance(entry, dict) and entry.get("status") in _DEVICE_STATUS and entry.get("source")):
+            bad("power_source needs field_provenance.power_source (status V|V(2nd)|UNVERIFIED and a source)")
+    if dev.get("battery") is not None:
+        _check_battery(dev, bad)
     rf = dev.get("rf")
     if rf is not None:
         rows = rf.get("mcs_table") if isinstance(rf, dict) else None
