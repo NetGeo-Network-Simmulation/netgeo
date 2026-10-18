@@ -12,6 +12,7 @@ import pytest
 from app.services import configgen
 from engine.netstack import Network
 from engine.netstack.cli import CliSession
+from engine.netstack.cli import junos
 from engine.netstack.cli.runcfg import RunningConfig
 from engine.netstack.routing import Router
 from tests.test_configgen_golden import CASES, _node
@@ -23,7 +24,7 @@ DIALECTS = {
     "nxos": (["enable", "conf t"], ["end"], "show running-config", "frobnicate now", "% Invalid input detected at '^' marker."),
     "frr": (["enable", "conf t"], ["end"], "show running-config", "frobnicate now", "% Invalid input detected at '^' marker."),
     "eos": (["enable", "conf t"], ["end"], "show running-config", "frobnicate now", "% Invalid input"),
-    "junos": (["configure"], ["commit", "exit"], "show configuration", "set frobnicate now", "syntax error."),
+    "junos": (["configure"], ["commit", "exit"], "show configuration | display set", "set frobnicate now", "syntax error."),
     "vrp": (["system-view"], ["return"], "display current-configuration", "frobnicate now", "Error: Unrecognized command found at '^' position."),
     "sros": (["edit-config private"], ["commit", "quit-config"], "info", "/configure frobnicate now", "MINOR: CLI Unrecognized command."),
     "routeros": ([], [], "/export", "/frobnicate now", "bad command name /frobnicate (line 1 column 1)"),
@@ -38,6 +39,12 @@ def _session(vendor: str, empty: bool = False) -> tuple[CliSession, str]:
     rc = configgen.running_config(node, vendor)
     dev.config_source = (lambda: RunningConfig("", rc.shapes, rc.comment, rc.trailer, rc.negations, rc.flat_delete)) if empty else (lambda: rc)
     return CliSession(net, dev), configgen.render(node, vendor)
+
+
+def _want(vendor: str, render: str) -> str:
+    """What the running-config command prints for an untouched config: the render itself, except Junos, whose
+    set form is the tree's effective statements (no comments, no ``delete`` lines, leaves only)."""
+    return junos.display_set(render) if vendor == "junos" else render
 
 
 def _enter(s: CliSession, vendor: str) -> None:
@@ -62,20 +69,25 @@ def test_junos_prompt_and_modes():
 
 def test_junos_candidate_commit_rollback():
     s, render = _session("junos")
+    want = junos.display_set(render)
     s.execute("configure")
     s.execute("set system host-name PE9")
-    assert "set system host-name PE9" in s.execute("show")
-    assert "+set system host-name PE9" in s.execute("show | compare")
-    assert "PE9" not in s.execute("exit") and s.prompt.endswith(">")   # exit discards
-    assert s.execute("show configuration") == render                    # never committed
-    s.execute("configure")
+    assert "host-name PE9;" in s.execute("show")
+    assert "+   host-name PE9;" in s.execute("show | compare")
+    assert "uncommitted" in s.execute("exit") and s.prompt.endswith("#")   # asks; the answer leaves
+    assert s.execute("yes") == "Exiting configuration mode\n" and s.prompt.endswith(">")
+    assert s.execute("show configuration | display set") == want           # never committed
+    assert s.execute("configure").endswith("not committed\n")           # the candidate survived the exit
+    s.execute("rollback 0")
     s.execute("set system host-name PE9")
     assert s.execute("commit") == "commit complete\n"
-    assert "set system host-name PE9" in s.execute("show configuration")
+    s.execute("exit")
+    assert "set system host-name PE9" in s.execute("show configuration | display set")
+    s.execute("configure")
     s.execute("rollback 0")
-    s.execute("delete system host-name PE9")
+    s.execute("delete system host-name")
     assert "PE9" not in s.execute("show")
-    assert "set system host-name PE1" in s.execute("show configuration")  # still the committed one
+    assert "set system host-name PE9" in s.execute("run show configuration | display set")  # still the committed one
 
 
 def test_vrp_views():
@@ -163,7 +175,7 @@ def test_routeros_menu_and_export():
 
 
 def test_ping_and_traceroute_per_dialect():
-    for vendor, cmd, head in (("junos", "ping 10.0.0.1 count 2", "Sending 2 ICMP echos to 10.0.0.1"),
+    for vendor, cmd, head in (("junos", "ping 10.0.0.1 count 2", "PING 10.0.0.1 (10.0.0.1): 56 data bytes"),
                               ("vrp", "ping -c 2 10.0.0.1", "  PING 10.0.0.1: 56  data bytes"),
                               ("sros", "ping 10.0.0.1 count 2", "Sending 2 ICMP echos to 10.0.0.1")):
         s, _ = _session(vendor)
@@ -174,7 +186,7 @@ def test_ping_and_traceroute_per_dialect():
 @pytest.mark.parametrize("vendor", sorted(DIALECTS))
 def test_running_config_is_the_render(vendor: str):
     s, render = _session(vendor)
-    assert s.execute(DIALECTS[vendor][2]) == render
+    assert s.execute(DIALECTS[vendor][2]) == _want(vendor, render)
 
 
 @pytest.mark.parametrize("vendor", sorted(DIALECTS))
@@ -184,7 +196,7 @@ def test_render_paste_render_is_identical(vendor: str):
     out = s.execute(render)
     assert out == "", f"{vendor}: paste produced output:\n{out}"
     _leave(s, vendor)
-    assert s.execute(DIALECTS[vendor][2]) == render
+    assert s.execute(DIALECTS[vendor][2]) == _want(vendor, render)
 
 
 @pytest.mark.parametrize("vendor", sorted(DIALECTS))
@@ -195,6 +207,9 @@ def test_paste_rebuilds_the_same_statements_from_nothing(vendor: str):
     out = s.execute(render)
     assert "Invalid" not in out and "syntax error" not in out and "Unrecognized" not in out and "bad command" not in out, out
     _leave(s, vendor)
+    if vendor == "junos":      # a tree, not statements: the effective set form must match
+        assert s.execute(DIALECTS[vendor][2]) == _want(vendor, render)
+        return
     want = RunningConfig(render, s.runcfg.shapes, s.runcfg.comment, s.runcfg.trailer).statements()
     assert s.runcfg.statements() == {k for k in want if k[1] not in ("end", "return", "exit")}
 
@@ -205,7 +220,7 @@ def test_paste_ignores_lost_indentation(vendor: str):
     _enter(s, vendor)
     assert s.execute("\n".join(ln.strip() for ln in render.splitlines())) == ""
     _leave(s, vendor)
-    assert s.execute(DIALECTS[vendor][2]) == render
+    assert s.execute(DIALECTS[vendor][2]) == _want(vendor, render)
 
 
 @pytest.mark.parametrize("vendor", sorted(DIALECTS))
@@ -216,7 +231,7 @@ def test_invalid_line_gets_a_vendor_style_error(vendor: str):
     assert DIALECTS[vendor][4] in out, out
     assert "^" in out or vendor in ("eos", "sros", "routeros")
     _leave(s, vendor)
-    assert s.execute(DIALECTS[vendor][2]) == render      # a refused line changes nothing
+    assert s.execute(DIALECTS[vendor][2]) == _want(vendor, render)      # a refused line changes nothing
 
 
 def test_new_statement_lands_in_its_block():
@@ -263,7 +278,7 @@ def test_lab_build_hands_the_console_its_render():
     net = build_network(topo)
     s = CliSession(net, net.find_device(node.name))
     assert s.prompt == "user@PE1>"
-    assert s.execute("show configuration") == configgen.render(node, "junos")
+    assert s.execute("show configuration | display set") == junos.display_set(configgen.render(node, "junos"))
     host = _node(*CASES["forgeos"]).model_copy(update={"kind": "host", "nos": "vyos"})
     hnet = build_network(Topology(project=Project(id="proj-golden", name="g"), nodes=[host]))
     assert CliSession(hnet, hnet.find_device(host.name)).runcfg is None     # NOS without a console dialect
