@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.models import (
     Activity, Cable, ConfigArtifact, FiberPath, GradeResult, ImportSnapshot, Interface, Link, Node,
-    Project, Rack, RfStudy, Scenario, Site,
+    PowerFeed, Project, Rack, RfStudy, Scenario, Site,
 )
 from app.store import memory, postgres as pg
 
@@ -54,8 +54,10 @@ CABLE = Cable(id="cb", project_id="p", link_id="l1", media="cat6", length_m=12.5
               transceivers=({"vendor": "v", "sku": "s", "connector": "lc-duplex", "head_family": "sfp-lc"}, None),
               cable_profile="prof", stock_length_m=15.0)
 SNAPSHOT = ImportSnapshot(id="im", node_id="n1", project_id="p", vendor="srl", text="cfg")
+FEED = PowerFeed(id="pf", project_id="p", from_node_id="n1", from_outlet="iec-c19", from_outlet_group="b2",
+                 to_node_id="n2", to_psu="psu1", side="B", phase="L2", label="B feed")
 DOCS = [
-    SITE, RACK, CABLE,
+    SITE, RACK, CABLE, FEED,
     FiberPath(id="f1", project_id="p", name="path",
               elements=[{"kind": "splitter", "split_ratio": 8, "loss_db": 10.5, "label": "s"}]),
     RfStudy(id="rf", project_id="p", name="st", kind="coverage", request={"a": 1}, result={"b": [2]}),
@@ -149,6 +151,12 @@ async def test_repository_round_trip_through_the_async_surface():
     await repo.add_rack(RACK.model_copy(update={"project_id": proj.id}))
     await repo.add_cable(CABLE.model_copy(update={"project_id": proj.id, "link_id": link.id}))
     assert (await repo.update_site(site.id, {"height_agl_m": 40.0})).height_agl_m == 40.0
+    other = await repo.add_node(NODE.model_copy(update={"id": "n3", "project_id": proj.id, "interfaces": [], "name": "pdu"}))
+    feed = await repo.add_power_feed(FEED.model_copy(update={"project_id": proj.id, "from_node_id": node.id, "to_node_id": other.id}))
+    assert (await repo.update_power_feed(feed.id, {"side": "A"})).side == "A"
+    assert [f.id for f in (await repo.export_project(proj.id))["power_feeds"]] == ["pf"]
+    with pytest.raises(memory.NotFound):
+        await repo.add_power_feed(FEED.model_copy(update={"id": "bad", "to_node_id": "ghost"}))
 
     topo = await repo.topology(proj.id)
     assert topo.project.mode == "pure-emul"  # derived from the nodes, never stored
@@ -163,6 +171,7 @@ async def test_repository_round_trip_through_the_async_surface():
     await repo.delete_node(node.id)  # cascades link, cable, snapshot
     assert (await repo.export_project(proj.id))["cables"] == []
     assert await repo.get_import_snapshot("n1") is None
+    assert await repo.list_power_feeds(proj.id) == []  # the feed went with its node
     await repo.delete_project(proj.id)
     with pytest.raises(memory.NotFound):
         await repo.get_project(proj.id)
@@ -170,11 +179,11 @@ async def test_repository_round_trip_through_the_async_surface():
 
 
 def test_migrations_match_the_orm():
-    """0002 creates the tables; later migrations may only ADD COLUMN to them (e.g. 0003 power_state)."""
+    """0002 creates the tables; later migrations ADD COLUMN to them (0003 power_state) or CREATE a new one (0004 power_feeds)."""
     folder = Path(__file__).resolve().parents[2] / "infra" / "db" / "migrations"
-    sql = (folder / "0002_store_full_model.up.sql").read_text(encoding="utf-8")
     later = "\n".join(p.read_text(encoding="utf-8") for p in sorted(folder.glob("00[0-9][0-9]_*.up.sql"))
                       if not p.name.startswith(("0001", "0002")))
+    sql = (folder / "0002_store_full_model.up.sql").read_text(encoding="utf-8") + later
     for table in pg.Base.metadata.sorted_tables:
         block = re.search(rf"CREATE TABLE IF NOT EXISTS {table.name} \((.*?)\n\);", sql, re.S)
         assert block, f"migration lacks table {table.name}"

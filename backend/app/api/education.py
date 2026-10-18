@@ -214,6 +214,8 @@ async def instantiate_activity(
         await r.add_link(link)
     for cable in remapped["cables"]:
         await r.add_cable(cable)
+    for feed in remapped["power_feeds"]:  # after nodes: add_power_feed needs both ends
+        await r.add_power_feed(feed)
     for scenario in remapped["scenarios"]:
         await r.add_scenario(scenario)
     for config in remapped["configs"]:

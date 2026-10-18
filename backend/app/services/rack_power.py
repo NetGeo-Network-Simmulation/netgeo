@@ -14,14 +14,17 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from app.models import Node, Rack
+from app.models import Node, PowerFeed, Rack
 from app.services.modules import Catalog, effective_installed
+from app.services.power_graph import AB_IMBALANCE_WARN_PCT, BASES, analyze, simulate_failure, source_context
 from app.services.power_source import runtime, source_heat
 
 if TYPE_CHECKING:  # pragma: no cover
     from app.api.device_types import DeviceType
 
 BTU_PER_WATT_HOUR = 3.412
+HEADROOM_WARN_PCT = 80.0      # design heuristic, not vendor data: a rack above this share of its ceiling is flagged
+LOSSY_KINDS = frozenset({"ups", "inverter", "rectifier-plant"})   # sources whose loss heat and runtime depend on the load they carry
 
 
 def _watts(value: object, status: str | None, unknown: list, ctx: dict, field: str) -> float:
@@ -89,27 +92,26 @@ def node_power(node: Node, device: "DeviceType | None", catalog: Catalog, unknow
                   "n_plus_1": None, "two_n": None, "psu_slots_empty": 0}}
 
 
-def source_row(node: Node, device: "DeviceType", catalog: Catalog, it_typical: float, it_max: float, unknown: list) -> dict:
+def source_row(node: Node, device: "DeviceType", catalog: Catalog, load: dict[str, float], load_basis: str, unknown: list,
+               **extra) -> dict:
     """A UPS / PDU / ATS / plant / inverter node: its own loss heat (counted in the totals as typical_w/max_w) and runtime.
 
-    ponytail: the load is the rack's own IT draw (as counted above); the feeds graph (PWR-2) will replace it with the real
-    downstream load (every source in the rack sees the whole IT draw). A power source's draw is its loss, not the load it carries, so the load is never counted twice.
+    ``load`` is what the unit carries, per basis (``typical`` / ``max``): from the feed graph (``load_basis: "feeds"``), or, for a
+    rack with no feeds, the rack's IT draw (``rack-it-draw``, divided among the loss-bearing sources: ``rack-it-draw-split``).
+    A power source's draw is its loss, not the load it carries, so the carried load is never added to the rack totals.
     """
     ps, ctx = device.power_source, {"node_id": node.id, "node": node.name, "item": device.id}
-    installed = [(r, catalog.get(r.part)) for r in effective_installed(node, device, catalog)]
-    units = [m.power_source for _, m in installed if m and m.category == "power-module"]
-    ebm = [m for _, m in installed if m and m.category == "battery-module"]
-    ebm_strings = sum((m.battery or {}).get("strings") or 0 for m in ebm)
-    out: dict = {"kind": ps["kind"], "load_basis": "rack-it-draw"}
+    units, n_ebm, strings = source_context(node, device, catalog)
+    out: dict = {"kind": ps["kind"], "load_basis": load_basis, **extra}
     heat = {}
-    for label, load in (("typical", it_typical), ("max", it_max)):
-        h = heat[label] = source_heat(ps, load, units)
-        out[label] = {**h, **({"runtime": runtime(device.battery, ps.get("rated_w"), load, len(ebm), ebm_strings or None)}
+    for label in BASES:
+        h = heat[label] = source_heat(ps, load[label], units)
+        out[label] = {**h, **({"runtime": runtime(device.battery, ps.get("rated_w"), load[label], n_ebm, strings)}
                               if device.battery else {})}
         if h["heat_w"] is None:
             unknown.append({**ctx, "field": f"heat_w ({label})", "reason": h["reason"]})
     if device.battery:
-        out["ebm_installed"] = len(ebm)
+        out["ebm_installed"] = n_ebm
     return {"node_id": node.id, "name": node.name, "device_type_id": node.device_type_id,
             "typical_w": heat["typical"]["heat_w"] or 0.0, "max_w": heat["max"]["heat_w"] or 0.0,
             "psu": {"status": "unmodeled", "psu_count": 0, "capacity_w": None, "load_w": None, "n_plus_1": None,
@@ -117,19 +119,159 @@ def source_row(node: Node, device: "DeviceType", catalog: Catalog, it_typical: f
             "power_source": out}
 
 
-def rack_power(rack: Rack, nodes: list[Node], devices: dict[str, "DeviceType"], catalog: Catalog) -> dict:
+def _consumers(nodes: list[Node], devices: dict[str, "DeviceType"], catalog: Catalog) -> tuple[dict[str, dict], set[str]]:
+    """``node_power`` row per consumer (non-source) node, and the ids whose draw has unpublished parts."""
     unknown: list[dict] = []
+    rows = {n.id: node_power(n, devices.get(n.device_type_id or ""), catalog, unknown) for n in nodes
+            if not getattr(devices.get(n.device_type_id or ""), "power_source", None)}
+    return rows, {u["node_id"] for u in unknown}
+
+
+def project_graph(nodes: list[Node], feeds: list[PowerFeed], devices: dict[str, "DeviceType"], catalog: Catalog) -> dict:
+    """The feed graph analysis (``power_graph.analyze``) over every node of a project, consumers priced by ``node_power``."""
+    rows, incomplete = _consumers(nodes, devices, catalog)
+    return analyze({n.id: n for n in nodes}, feeds, devices, catalog, rows, incomplete)
+
+
+def project_view(project_id: str, nodes: list[Node], feeds: list[PowerFeed], devices: dict[str, "DeviceType"],
+                 catalog: Catalog) -> dict:
+    """``GET /projects/{id}/power-graph``: the analysis as lists, plus a summary and the loss heat per rack.
+
+    Loss heat of every hop is attributed to the rack where the power device sits (``heat_by_rack``, ``None`` rack = unplaced); a
+    hop whose efficiency is unknown adds nothing and is counted in ``unknown_heat`` (never guessed).
+    """
+    g = project_graph(nodes, feeds, devices, catalog)
+    by_id = {n.id: n for n in nodes}
+    rows = list(g["nodes"].values())
+    consumers = [r for r in rows if r["kind"] == "consumer"]
+    heat: dict[str | None, dict[str, float]] = {}
+    unknown_heat = []
+    for r in rows:
+        if r["kind"] == "consumer":
+            continue
+        for b in BASES:
+            w = r[b]["heat_w"]
+            if w is None:
+                unknown_heat.append({"node_id": r["node_id"], "node": r["name"], "basis": b})
+            else:
+                bucket = heat.setdefault(r["rack_id"], {"typical_w": 0.0, "max_w": 0.0})
+                bucket[f"{b}_w"] = round(bucket[f"{b}_w"] + w, 3)
+    unfed = [{"node_id": n.id, "name": n.name, "rack_id": n.rack_id} for n in nodes
+             if n.id not in g["nodes"] and not getattr(devices.get(n.device_type_id or ""), "power_source", None)] if feeds else []
+    status = [r["redundancy"]["status"] for r in consumers]
+    return {
+        "project_id": project_id, "cycle": g["cycle"], "nodes": rows, "feeds": list(g["feeds"].values()),
+        "utilities": [{"id": k, "name": k.split(":", 1)[1], **v} for k, v in g["utilities"].items()],
+        "summary": {"consumers": len(consumers), "2N": status.count("2N"), "N+1": status.count("N+1"), "N": status.count("N"),
+                    "single_fed": sum(1 for r in consumers if r["redundancy"]["single_fed"]),
+                    "spof": sum(1 for r in consumers if r["redundancy"]["spof"]), "unfed": len(unfed)},
+        "spof": [{"node_id": r["node_id"], "name": r["name"], "spof_nodes": r["redundancy"]["spof_nodes"]}
+                 for r in consumers if r["redundancy"]["spof"]],
+        "unfed_consumers": unfed,
+        "heat_by_rack": [{"rack_id": k, **v, "typical_btu_h": round(v["typical_w"] * BTU_PER_WATT_HOUR, 1),
+                          "max_btu_h": round(v["max_w"] * BTU_PER_WATT_HOUR, 1)} for k, v in sorted(heat.items(), key=lambda kv: str(kv[0]))],
+        "unknown_heat": unknown_heat,
+        "warnings": g["warnings"] + [{"code": "single_fed", "node_id": r["node_id"], "node": r["name"]}
+                                     for r in consumers if r["redundancy"]["single_fed"]]
+        + [{"code": "single_point_of_failure", "node_id": r["node_id"], "node": r["name"], "spof_nodes": r["redundancy"]["spof_nodes"]}
+           for r in consumers if r["redundancy"]["spof"]],
+    }
+
+
+def project_failure(nodes: list[Node], feeds: list[PowerFeed], devices: dict[str, "DeviceType"], catalog: Catalog,
+                    failed: dict) -> dict:
+    """``power_graph.simulate_failure`` over a whole project."""
+    rows, incomplete = _consumers(nodes, devices, catalog)
+    return simulate_failure({n.id: n for n in nodes}, feeds, devices, catalog, rows, incomplete, failed)
+
+
+def _headroom(kind: str, capacity: float | None, load: float, warnings: list) -> dict:
+    if capacity is None:
+        return {"capacity_w": None, "load_w": round(load, 3), "used_pct": None, "status": "unset"}
+    pct = round(100 * load / capacity, 1)
+    status = "exceeded" if load > capacity else "low" if pct >= HEADROOM_WARN_PCT else "ok"
+    if status != "ok":
+        warnings.append({"code": f"{kind}_capacity_exceeded" if status == "exceeded" else f"{kind}_headroom_low",
+                         "capacity_w": capacity, "load_w": round(load, 3), "used_pct": pct})
+    return {"capacity_w": capacity, "load_w": round(load, 3), "used_pct": pct, "status": status}
+
+
+def _ab_balance(feeds: list[dict]) -> dict:
+    """Watts the rack's consumers pull through side A and side B feeds, per basis."""
+    out = {}
+    for basis in BASES:
+        a = sum(f[basis] for f in feeds if f["side"] == "A")
+        b = sum(f[basis] for f in feeds if f["side"] == "B")
+        pct = round(100 * abs(a - b) / (a + b), 1) if a + b else 0.0
+        out[basis] = {"A_w": round(a, 3), "B_w": round(b, 3), "imbalance_pct": pct,
+                      "status": "none" if not a + b else "single-sided" if not (a and b)
+                      else "imbalanced" if pct > AB_IMBALANCE_WARN_PCT else "balanced"}
+    return out
+
+
+def rack_power(rack: Rack, nodes: list[Node], devices: dict[str, "DeviceType"], catalog: Catalog,
+               feeds: list[PowerFeed] = ()) -> dict:
+    """Power / heat budget of one rack.
+
+    ``nodes`` may hold the whole project (only this rack's are listed); ``feeds`` are the project's power feeds.
+
+    Where the rack's devices are wired with feeds (``feeds_mode: "graph"``), every power source carries exactly the load that
+    flows through its feeds (``power_graph.analyze``). Without feeds (``legacy``) there is nothing to trace, so a source carries
+    the rack's IT draw; with several loss-bearing sources (UPS / inverter / plant) that draw is split equally between them
+    (``load_basis: "rack-it-draw-split"``, ``load_share``, warning ``unfed_sources_split``): an assumption, flagged, instead of
+    giving each source the whole load, which counted the IT draw and the loss heat once per UPS. PDU / ATS keep the full draw
+    for information only; they have no loss.
+    """
+    unknown: list[dict] = []
+    warnings: list[dict] = []
     mine = sorted((n for n in nodes if n.rack_id == rack.id), key=lambda n: (n.ru_start or 0, n.name))
+    ids = {n.id for n in mine}
     source = {n.id for n in mine if getattr(devices.get(n.device_type_id or ""), "power_source", None)}
     done = {n.id: node_power(n, devices.get(n.device_type_id or ""), catalog, unknown) for n in mine if n.id not in source}
-    it_typical = sum(r["typical_w"] for r in done.values())
-    it_max = sum(r["max_w"] for r in done.values())
-    rows = [done[n.id] if n.id in done else source_row(n, devices[n.device_type_id], catalog, it_typical, it_max, unknown)
-            for n in mine]
+    it = {b: sum(r[f"{b}_w"] for r in done.values()) for b in BASES}
+
+    graph = None
+    if any(f.from_node_id in ids or f.to_node_id in ids for f in feeds):
+        graph = project_graph(list(nodes), list(feeds), devices, catalog)
+        if graph["cycle"]:
+            warnings.append({"code": "power_cycle", "node_ids": graph["cycle"]})
+            graph = None
+    carriers = [n for n in mine if n.id in source and devices[n.device_type_id].power_source["kind"] in LOSSY_KINDS]
+
+    rows = []
+    for n in mine:
+        if n.id in done:
+            row = done[n.id]
+            if graph:
+                g = graph["nodes"].get(n.id)
+                row["feeds"] = g["redundancy"] | {"state": g["state"], "policy": g["policy"], "feeds_in": g["feeds_in"]} if g \
+                    else {"status": None, "feeds": 0, "state": "unfed", "single_fed": False, "spof": False, "spof_nodes": []}
+                if not g:
+                    warnings.append({"code": "node_unfed", "node_id": n.id, "node": n.name})
+            rows.append(row)
+            continue
+        dev = devices[n.device_type_id]
+        if graph:
+            g = graph["nodes"].get(n.id)
+            load = {b: g[b]["p_out_w"] for b in BASES} if g else {b: 0.0 for b in BASES}
+            extra = {"state": g["state"], "lower_bound": g["typical"]["lower_bound"] or g["max"]["lower_bound"]} if g else {}
+            if not g:
+                warnings.append({"code": "source_unconnected", "node_id": n.id, "node": n.name})
+            rows.append(source_row(n, dev, catalog, load, "feeds" if g else "unfed", unknown, **extra))
+        elif len(carriers) > 1 and n in carriers:
+            share = len(carriers)
+            rows.append(source_row(n, dev, catalog, {b: it[b] / share for b in BASES}, "rack-it-draw-split", unknown,
+                                   load_share=round(1 / share, 6)))
+        else:
+            rows.append(source_row(n, dev, catalog, it, "rack-it-draw", unknown))
+    if len(carriers) > 1 and not graph:
+        warnings.append({"code": "unfed_sources_split", "node_ids": [n.id for n in carriers],
+                         "message": "several UPS without feeds: the IT draw is split equally between them (an assumption)"})
+
     typical = round(sum(r["typical_w"] for r in rows), 3)
     max_w = round(sum(r["max_w"] for r in rows), 3)
     statuses = [r["psu"]["status"] for r in rows]
-    return {
+    out = {
         "rack_id": rack.id, "rack": rack.name, "node_count": len(rows),
         "totals": {"typical_w": typical, "max_w": max_w,
                    "typical_btu_h": round(typical * BTU_PER_WATT_HOUR, 1),
@@ -140,4 +282,30 @@ def rack_power(rack: Rack, nodes: list[Node], devices: dict[str, "DeviceType"], 
         "nodes": rows,
         "unknown": unknown,
         "unknown_count": len(unknown),
+        "feeds_mode": "graph" if graph else "legacy",
     }
+    load = max_w or typical
+    out["headroom"] = {"power": _headroom("power", rack.power_capacity_w, load, warnings),
+                       "heat": _headroom("heat", rack.heat_capacity_w, load, warnings)}
+    if graph:
+        mine_nodes = [r for r in (graph["nodes"].get(n.id) for n in mine if n.id in done) if r]
+        feed_redundancy = {s: sum(1 for g in mine_nodes if g["redundancy"]["status"] == s) for s in ("2N", "N+1", "N")}
+        feed_redundancy["unfed"] = sum(1 for n in mine if n.id in done and n.id not in graph["nodes"])
+        out["feed_redundancy"] = feed_redundancy
+        out["spof"] = [{"node_id": g["node_id"], "name": g["name"], "spof_nodes": g["redundancy"]["spof_nodes"]}
+                       for g in mine_nodes if g["redundancy"]["spof"]]
+        out["ab_balance"] = _ab_balance([f for f in graph["feeds"].values() if f["to"] in done])
+        warnings += [w for w in graph["warnings"] if w.get("node_id") in ids]
+        for g in mine_nodes:
+            r = g["redundancy"]
+            if r["single_fed"]:
+                warnings.append({"code": "single_fed", "node_id": g["node_id"], "node": g["name"]})
+            if r["spof"]:
+                warnings.append({"code": "single_point_of_failure", "node_id": g["node_id"], "node": g["name"],
+                                 "spof_nodes": r["spof_nodes"]})
+        if any(b["status"] in ("imbalanced", "single-sided") for b in out["ab_balance"].values()):
+            warnings.append({"code": "ab_imbalance", "ab_balance": out["ab_balance"]})
+    else:
+        out["feed_redundancy"] = out["spof"] = out["ab_balance"] = None
+    out["warnings"] = warnings
+    return out

@@ -123,6 +123,9 @@ class DeviceType(BaseModel):
     # pack JSON. A device with `power_source` gets category "power". None for everything else.
     power_source: dict | None = Field(default=None, description="Pack JSON power_source block (kind, ratings, efficiency, connectors)")
     battery: dict | None = Field(default=None, description="Pack JSON battery block (chemistry, runtime_table, ebm rules)")
+    # Load sharing across the device's power supplies (PWR-2a): "1+1" | "active-active" | "active-standby" | "n+1". None = the pack
+    # does not say, the feed graph assumes active-active.
+    psu_policy: str | None = Field(default=None, description="Pack JSON psu_policy (how several PSUs share the load)")
     # Provenance status ("V" | "UNVERIFIED") of the power figures above, from the
     # pack's field_provenance — the rack power budget never counts UNVERIFIED watts.
     power_provenance: dict[str, str] | None = Field(
@@ -337,6 +340,7 @@ def _device_json_to_type(pack_id: str, dev: dict, manifest: dict | None = None) 
         placement=_placement(dev),
         power_source=dev["power_source"] if isinstance(dev.get("power_source"), dict) else None,
         battery=dev["battery"] if isinstance(dev.get("battery"), dict) else None,
+        psu_policy=dev.get("psu_policy"),
     )
 
 

@@ -29,6 +29,7 @@ from app.models import (
     ImportSnapshot,
     Link,
     Node,
+    PowerFeed,
     Project,
     Rack,
     RfStudy,
@@ -61,6 +62,7 @@ _PERSISTED: list[tuple[str, type, str]] = [
     ("_sites", Site, "id"),
     ("_racks", Rack, "id"),
     ("_cables", Cable, "id"),
+    ("_power_feeds", PowerFeed, "id"),
     ("_fiber_paths", FiberPath, "id"),
     ("_rf_studies", RfStudy, "id"),
     ("_activities", Activity, "id"),
@@ -112,6 +114,8 @@ class MemoryRepository:
         self._sites: dict[str, Site] = {}
         self._racks: dict[str, Rack] = {}
         self._cables: dict[str, Cable] = {}
+        # Power feed graph (PWR-2a): outlet -> inlet edges between power devices and consumers
+        self._power_feeds: dict[str, PowerFeed] = {}
         # Fiber plant (NG-FI-01)
         self._fiber_paths: dict[str, FiberPath] = {}
         # RF study persistence (R4 cross-cutting)
@@ -207,7 +211,7 @@ class MemoryRepository:
             await self.get_project(pid)
             node_ids = {n.id for n in self._nodes.values() if n.project_id == pid}
             for attr in ("_nodes", "_links", "_scenarios", "_sites", "_racks",
-                         "_cables", "_fiber_paths", "_rf_studies", "_import_snapshots"):
+                         "_cables", "_power_feeds", "_fiber_paths", "_rf_studies", "_import_snapshots"):
                 items = getattr(self, attr)
                 for key, item in list(items.items()):
                     if item.project_id == pid:
@@ -237,6 +241,7 @@ class MemoryRepository:
             "sites": [s for s in self._sites.values() if s.project_id == pid],
             "racks": [rk for rk in self._racks.values() if rk.project_id == pid],
             "cables": [c for c in self._cables.values() if c.project_id == pid],
+            "power_feeds": [f for f in self._power_feeds.values() if f.project_id == pid],
             "scenarios": [s for s in self._scenarios.values() if s.project_id == pid],
             "configs": [c for c in self._configs.values() if c.node_id in node_ids],
         }
@@ -417,8 +422,10 @@ class MemoryRepository:
             for lid in dead:
                 del self._links[lid]
                 self._drop_cables_for_link(lid)
-            # cascade: drop import snapshot for this node (NG-TW-03)
+            # cascade: drop import snapshot for this node (NG-TW-03) and the power feeds touching it (PWR-2a)
             self._import_snapshots.pop(nid, None)
+            for fid in [f.id for f in self._power_feeds.values() if nid in (f.from_node_id, f.to_node_id)]:
+                del self._power_feeds[fid]
             del self._nodes[nid]
             self._save()
 
@@ -608,6 +615,39 @@ class MemoryRepository:
             if cid not in self._cables:
                 raise NotFound(cid)
             del self._cables[cid]
+            self._save()
+
+    # --- power feeds (PWR-2a) ------------------------------------------------
+    async def add_power_feed(self, feed: PowerFeed) -> PowerFeed:
+        async with self._lock:
+            for nid in (feed.from_node_id, feed.to_node_id):
+                if nid is not None and nid not in self._nodes:
+                    raise NotFound(nid)
+            self._power_feeds[feed.id] = feed
+            self._save()
+            return feed
+
+    async def list_power_feeds(self, pid: str) -> list[PowerFeed]:
+        return [f for f in self._power_feeds.values() if f.project_id == pid]
+
+    async def get_power_feed(self, fid: str) -> PowerFeed:
+        try:
+            return self._power_feeds[fid]
+        except KeyError as exc:
+            raise NotFound(fid) from exc
+
+    async def update_power_feed(self, fid: str, patch: dict) -> PowerFeed:
+        async with self._lock:
+            feed = await self.get_power_feed(fid)
+            updated = PowerFeed.model_validate({**feed.model_dump(), **{k: v for k, v in patch.items() if v is not None}})
+            self._power_feeds[fid] = updated
+            self._save()
+            return updated
+
+    async def delete_power_feed(self, fid: str) -> None:
+        async with self._lock:
+            await self.get_power_feed(fid)
+            del self._power_feeds[fid]
             self._save()
 
     # --- scenarios ----------------------------------------------------------

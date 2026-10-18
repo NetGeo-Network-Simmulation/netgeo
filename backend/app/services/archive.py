@@ -27,6 +27,7 @@ from app.models import (
     Link,
     Node,
     Project,
+    PowerFeed,
     Rack,
     Scenario,
     Site,
@@ -50,6 +51,7 @@ _SECTIONS: dict[str, type] = {
     "sites": Site,
     "racks": Rack,
     "cables": Cable,
+    "power_feeds": PowerFeed,
     "scenarios": Scenario,
     "configs": ConfigArtifact,
 }
@@ -193,6 +195,17 @@ def remap(parsed: dict, new_project_id: str) -> dict:
         )
         for c in parsed["cables"]
     ]
+    power_feeds = [
+        f.model_copy(
+            update={
+                "id": new_id(),
+                "project_id": new_project_id,
+                "from_node_id": node_map.get(f.from_node_id, f.from_node_id) if f.from_node_id else None,
+                "to_node_id": node_map.get(f.to_node_id, f.to_node_id),
+            }
+        )
+        for f in parsed["power_feeds"]
+    ]
     scenarios = [
         s.model_copy(update={"id": new_id(), "project_id": new_project_id})
         for s in parsed["scenarios"]
@@ -211,6 +224,7 @@ def remap(parsed: dict, new_project_id: str) -> dict:
         "nodes": nodes,
         "links": links,
         "cables": cables,
+        "power_feeds": power_feeds,
         "scenarios": scenarios,
         "configs": configs,
     }
