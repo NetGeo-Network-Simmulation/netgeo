@@ -1,0 +1,1725 @@
+"""Cisco IOS-XE console depth (Slice 3.4): modes, abbreviation, config, show, pipes.
+
+An emulated dialect over the sim tables; no Cisco image is used or bundled. It serves
+``nos == "ios"`` (config-gen's ``cisco_iosxe.j2``); IOS-XR/NX-OS/FRR keep the generic
+Cisco dialect in :mod:`engine.netstack.cli.dialects`. The running config is the text
+config-gen rendered for the node (``configgen.running_config``): typed config commands
+are mirrored into it (keyed single-value statements are replaced in place, so a paste of
+the render is a no-op), and the target version printed by ``show version`` is read from
+that render's ``! target:`` header (pinned in ``config-gen/targets.yaml``: 26.2.1).
+
+Grammar: every command is a pattern (``show ip route vrf <name>``); a word matches a
+keyword by unique prefix (an exact keyword wins), anything else matches an argument slot.
+Config statements the grammar does not know are still accepted when config-gen can emit
+them (the 3.2 shapes), so any render pastes back.
+
+Facts read on 2026-10-17 from cisco.com (the "Using the Command-Line Interface" chapter
+of the Catalyst 9300 IOS XE 17.3.x command reference; the "Understand the Extended Ping and
+Extended Traceroute Commands" note; the IOS XE show ip route / show ip interface brief /
+show vlan / show ip bgp summary examples of the Cisco VRF-leak, Cisco 4000 ISR interface
+command reference, Catalyst 9600 17.7.x VLAN reference and BGP-troubleshooting pages):
+- error lines ``% Ambiguous command: "show con"``, ``% Incomplete command.``,
+  ``% Invalid input detected at '^' marker.`` (caret marks the first bad token);
+- prompts ``Switch>`` user EXEC (``enable`` -> ``#``, ``disable`` back), ``(config)#`` via
+  ``configure`` (``exit``/``end``/Ctrl-Z leave), ``(config-if)#``, ``(config-line)#``;
+  commands abbreviate to the shortest unique prefix (``show conf``);
+- ping: ``Type escape sequence to abort.``, ``Sending 5, 100-byte ICMP Echos to A, timeout
+  is 2 seconds:``, ``!!!!!``, ``Success rate is 100 percent (5/5), round-trip
+  min/avg/max = 36/97/132 ms``; ``!`` reply, ``.`` timeout; traceroute ``Tracing the route
+  to A`` then `` 1 A 16 msec 16 msec 16 msec`` (a lost probe prints ``*``);
+- ``show ip route`` 17.x legend (every ``Codes:`` line), ``Gateway of last resort is not
+  set``, ``C   A/n is directly connected, If``, ``X.0.0.0/n is variably subnetted, k
+  subnets, m masks`` / ``is subnetted, k subnets`` group headers;
+- ``show ip interface brief`` columns ``Interface IP-Address OK? Method Status Protocol``
+  (``unassigned``, ``administratively down``); ``show vlan`` header ``VLAN Name Status
+  Ports`` with the ``1002 fddi-default act/unsup`` rows; ``show ip bgp summary`` lines
+  ``BGP router identifier A, local AS number N``, ``BGP table version is N, IPv4 Unicast
+  config peers N, capable peers N`` and the ``Neighbor V AS MsgRcvd MsgSent TblVer InQ
+  OutQ Up/Down State/PfxRcd`` header.
+
+UNVERIFIED (no primary page read; taken from field memory): the ``(config-router)#``,
+``(config-router-af)#``, ``(config-vrf)#``, ``(config-vrf-af)#``, ``(config-vlan)#``,
+``(config-std-nacl)#``, ``(config-ext-nacl)#``, ``(config-route-map)#`` prompts; the exact
+spacing of ``% Ambiguous command:`` (a device may print two spaces); ``Enter configuration
+commands, one per line.  End with CNTL/Z.``; ``Building configuration...`` / ``[OK]`` /
+``Destination filename [startup-config]?`` / ``startup-config is not present``;
+``BGP is already running; AS is N``; ``% Inconsistent address and mask``; ``% IP routing
+table VRF X does not exist. Create first``; ``% Unrecognized host or address, or protocol
+not running.``; ``% BGP not active``; ``% Invalid regular expression``; the whole of
+``show version``, ``show interfaces``, ``show running-config interface`` (header lines),
+``show ip arp``, ``show cdp neighbors`` (legend, Holdtme, Platform), ``show ip ospf
+neighbor`` (header and columns), ``show access-lists``, the ``Routing Table: VRF`` line of
+``show ip route vrf``, the 6-space indent of route group headers, the ``Method`` column
+(``manual``/``unset``), ``VLANnnnn`` default names, the ``----`` rule under the ``show vlan``
+header and the VLAN 1 port column width, the indentation / trailing space / blank lines
+around the ``show ip route`` legend, ``Tracing the route`` without a blank or ``VRF info:``
+line, the ``U`` ping glyph, the ``| include|exclude|begin|section`` semantics (regex,
+case-sensitive, ``section`` printing the whole section that holds a match), and the
+``include``-style abbreviations; the emulator's own ``% ... is not implemented`` line.
+
+Deliberate simplifications (``ponytail:``):
+- ``show`` output is a shape replica over the sim tables: dynamic routes carry no age,
+  BGP counters/uptime and OSPF dead time are not exposed by the sim (printed as 0 / ``-``),
+  ARP age is 0, CDP holdtime is the 180 s default;
+- static-route administrative distance and interface ``mtu`` / OSPF / BGP / VRF / VLAN /
+  ACL / route-map statements change the running config only (the sim has no knob for them);
+  a second ``address-family`` block gets its own ``exit-address-family`` line, but a paste
+  of two identical-looking blocks collapses them (runcfg dedupes by context + text);
+- ``show running-config`` / ``show startup-config`` also answer in user EXEC (a device wants
+  ``enable`` first; the 3.2 console contract reads the config unprivileged);
+- ``interface`` accepts a name the sim does not know when the running config declares it, it
+  is a Loopback/Vlan/Port-channel/Tunnel, or the sim has no port of that type (so a render
+  pastes onto a bare device), and configures the text only;
+- ``ping``/``traceroute`` print one reply glyph per probe without ordering; ``ping`` with
+  no destination is ``% Incomplete command.`` (no interactive extended-ping dialog);
+- commands outside the grammar that real IOS has (``clear``, ``debug``, ``reload``, ...)
+  answer ``% ... is not implemented in the NetGeo console`` rather than ``Invalid input``,
+  so abbreviations stay as ambiguous as on a device.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from ipaddress import (
+    IPv4Address,
+    IPv4Interface,
+    IPv4Network,
+    IPv6Address,
+    IPv6Network,
+    ip_address,
+)
+from typing import TYPE_CHECKING
+
+from engine.netstack.addr import parse_ip_interface6
+from engine.netstack.cli.runcfg import RunningConfig, Shape
+from engine.netstack.routing import Route, Router
+from engine.netstack.switching import Switch
+
+if TYPE_CHECKING:  # pragma: no cover
+    from engine.netstack.cli import CliSession
+
+
+# =============================== errors =========================================
+class Bad(Exception):
+    """Invalid input at word ``i`` (index into the canonical words, ``no`` excluded)."""
+
+    def __init__(self, i: int) -> None:
+        self.i = i
+
+
+class Incomplete(Exception):
+    pass
+
+
+class Err(Exception):
+    def __init__(self, kind: str, idx: int = 0) -> None:
+        self.kind, self.idx = kind, idx
+
+
+class CliErr(Exception):
+    def __init__(self, text: str) -> None:
+        self.text = text
+
+
+# =============================== grammar ========================================
+@dataclass(frozen=True)
+class Pat:
+    toks: tuple[str, ...]
+    h: str
+    ctxs: frozenset[str]
+
+
+def _pats(rows: list[tuple[str, str, str]]) -> list[Pat]:
+    return [Pat(tuple(spec.split()), h, frozenset(ctx.split())) for spec, h, ctx in rows]
+
+
+def _slot(p: Pat, i: int) -> str | None:
+    if i < len(p.toks):
+        return p.toks[i]
+    return p.toks[-1] if p.toks and p.toks[-1].endswith("...>") else None
+
+
+def _optional(t: str) -> bool:
+    return t.endswith(("?>", "...>"))
+
+
+def _words(text: str) -> list[str]:
+    return text.split()
+
+
+def _walk(pats: list[Pat], words: list[str]) -> tuple[list[Pat], list[str]]:
+    cands, canon = pats, []
+    for i, w in enumerate(words):
+        low, slots = w.lower(), {}
+        for p in cands:
+            if (t := _slot(p, i)) is not None:
+                slots.setdefault(t, []).append(p)
+        kws = [t for t in slots if t[0] != "<"]
+        hit = [k for k in kws if k == low] or [k for k in kws if k.startswith(low)]
+        if len(hit) > 1:
+            raise Err("ambiguous", i)
+        if hit:
+            cands = slots[hit[0]]
+            canon.append(hit[0])
+        elif any(t[0] == "<" for t in slots):
+            cands = [p for t, ps in slots.items() if t[0] == "<" for p in ps]
+            canon.append(w)
+        else:
+            raise Err("invalid", i)
+    return cands, canon
+
+
+def _resolve(pats: list[Pat], words: list[str]) -> tuple[Pat, list[str]]:
+    cands, canon = _walk(pats, words)
+    done = [p for p in cands if all(_optional(t) for t in p.toks[len(words):])]
+    if not done:
+        raise Err("incomplete")
+    return done[0], canon
+
+
+_GHOST_EXEC = _words(
+    "clear clock connect crypto debug delete dir disconnect erase format mkdir more pwd reload resume "
+    "send setup ssh telnet test undebug verify where"
+)
+_GHOST_SHOW = _words(
+    "aaa archive boot cef clock configuration controllers crypto debugging environment flash history "
+    "hosts inventory line lldp logging memory ntp platform policy-map processes protocols route-map snmp "
+    "users vrf"
+)
+_GHOST_SHOW_IP = _words("cef dhcp eigrp igmp protocols rip rsvp sla ssh traffic-export")
+_PASS_SHOW = [   # existing sim tables, rendered by the generic Cisco table code
+    "show ip nat translations", "show mpls forwarding-table", "show ip ospf database opaque-area",
+    "show isis neighbors", "show clns neighbors", "show isis database", "show standby brief",
+    "show vrrp brief", "show etherchannel summary", "show ip dhcp binding", "show tcp brief",
+    "show spanning-tree", "show mac address-table", "show ipv6 route", "show ipv6 neighbors",
+    "show ipv6 interface brief", "show bgp evpn", "show nve peers", "show segment-routing sid-database",
+]
+
+EXEC = _pats([
+    ("enable", "enable", "user"), ("disable", "disable", "priv"),
+    ("exit", "exit", "user"), ("logout", "exit", "user"),
+    ("configure terminal", "conf", "priv"), ("configure", "conf", "priv"),
+    ("show version", "version", "user"),
+    ("show running-config", "run", "user"), ("show running-config interface <if>", "run_if", "user"),
+    ("show startup-config", "startup", "user"),
+    ("show ip interface brief", "ipbrief", "user"),
+    ("show interfaces", "interfaces", "user"), ("show interfaces <if>", "interfaces", "user"),
+    ("show ip route", "route", "user"), ("show ip route vrf <name>", "route", "user"),
+    ("show ip ospf neighbor", "ospf_nbr", "user"),
+    ("show ip bgp summary", "bgp_sum", "user"), ("show bgp ipv4 unicast summary", "bgp_sum", "user"),
+    ("show vlan brief", "showvlan", "user"), ("show vlan", "showvlan", "user"),
+    ("show ip arp", "arp", "user"), ("show arp", "arp", "user"),
+    ("show cdp neighbors", "cdp", "user"),
+    ("show access-lists <name?>", "acls", "user"), ("show ip access-lists <name?>", "acls", "user"),
+    ("ping <dst> <rest...>", "ping", "user"), ("ping ip <dst> <rest...>", "ping", "user"),
+    ("ping ipv6 <dst> <rest...>", "ping", "user"),
+    ("traceroute <dst> <rest...>", "trace", "user"), ("traceroute ip <dst> <rest...>", "trace", "user"),
+    ("write memory", "write", "priv"), ("write", "write", "priv"),
+    ("copy running-config startup-config", "write", "priv"),
+    ("terminal <rest...>", "noop", "user"),
+    *[(spec, "pass", "user") for spec in _PASS_SHOW],
+    *[(f"{g} <rest...>", "ghost", "priv") for g in _GHOST_EXEC],
+    *[(f"show {g} <rest...>", "ghost", "user") for g in _GHOST_SHOW],
+    *[(f"show ip {g} <rest...>", "ghost", "user") for g in _GHOST_SHOW_IP],
+    ("show ip bgp <rest...>", "ghost", "user"), ("show ip ospf <rest...>", "ghost", "user"),
+    ("show ip interface <rest...>", "ghost", "user"), ("show interfaces <if> <rest...>", "ghost", "user"),
+    *[(f"show interfaces {k} <rest...>", "ghost", "user")
+      for k in _words("status trunk description switchport counters")],
+])
+
+_NBR_OPTS = _words(
+    "description update-source activate route-map send-community next-hop-self ebgp-multihop password "
+    "route-reflector-client shutdown soft-reconfiguration prefix-list timers peer-group remove-private-as "
+    "local-as maximum-prefix filter-list default-originate"
+)
+_IF_GEN = _words(
+    "duplex speed negotiation bandwidth delay load-interval keepalive channel-group spanning-tree cdp "
+    "lldp standby vrrp isis encapsulation tunnel service-policy storm-control"
+)
+_IF_IP = _words(
+    "ospf access-group helper-address nat proxy-arp mtu router pim flow unnumbered redirects verify "
+    "policy directed-broadcast"
+)
+_IF_IP6 = ["enable", "ospf", "nd", "mtu", "traffic-filter", "dhcp", "rip", "eigrp"]
+_OSPF_GEN = _words(
+    "default-information auto-cost area redistribute log-adjacency-changes maximum-paths distance timers "
+    "bfd mpls capability summary-address nsf ispf max-lsa"
+)
+_BGP_GEN = _words(
+    "redistribute maximum-paths synchronization auto-summary default-information aggregate-address "
+    "distance timers"
+)
+_GLOBAL_GEN = _words(
+    "enable username service banner logging ntp snmp-server spanning-tree cdp lldp clock boot aaa crypto "
+    "archive"
+)
+_LINE_GEN = _words(
+    "password login transport exec-timeout logging privilege access-class history session-timeout"
+)
+_AFS = ["ipv4", "ipv4 unicast", "ipv4 multicast", "ipv4 vrf <name>", "ipv6", "ipv6 unicast", "ipv6 multicast",
+        "vpnv4", "vpnv4 unicast", "vpnv6", "vpnv6 unicast", "l2vpn evpn"]
+
+CFG = _pats([
+    ("exit", "exit", "*"), ("end", "end", "*"), ("do <rest...>", "do", "*"),
+    ("hostname <name?>", "hostname", "g"),
+    ("interface <ifraw> <n?>", "interface", "g"),
+    ("router ospf <pid?> <rest...>", "router", "g"), ("router bgp <asn?>", "router", "g"),
+    ("router isis <rest...>", "router", "g"), ("router eigrp <rest...>", "router", "g"),
+    ("router rip", "router", "g"),
+    ("vrf definition <name?>", "vrf", "g"),
+    ("vlan <id?>", "vlan", "g"),
+    ("line console <n?>", "line", "g"), ("line vty <n?> <m?>", "line", "g"), ("line aux <n?>", "line", "g"),
+    ("ip route vrf <name> <rest...>", "iproute", "g"), ("ip route <rest...>", "iproute", "g"),
+    ("ipv6 route <rest...>", "ipv6route", "g"),
+    ("ip access-list standard <name?>", "acl", "g"), ("ip access-list extended <name?>", "acl", "g"),
+    ("access-list <n?> <rest...>", "numacl", "g"),
+    ("route-map <name?>", "rmap", "g"), ("route-map <name> permit <seq?>", "rmap", "g"),
+    ("route-map <name> deny <seq?>", "rmap", "g"),
+    ("ip domain-lookup", "cfg", "g"), ("ip domain name <n?>", "cfg", "g"), ("ip domain-name <n?>", "cfg", "g"),
+    ("ip cef", "cfg", "g"), ("ip routing", "cfg", "g"), ("ip classless", "cfg", "g"),
+    ("ip name-server <rest...>", "cfg", "g"), ("ip ssh <rest...>", "cfg", "g"), ("ip http <rest...>", "cfg", "g"),
+    ("ipv6 unicast-routing", "cfg", "g"), ("ipv6 cef", "cfg", "g"),
+    *[(f"{k} <rest...>", "cfg", "g") for k in _GLOBAL_GEN],
+    # interface
+    ("ip address <rest...>", "ipaddr", "if"), ("ipv6 address <rest...>", "ipv6addr", "if"),
+    ("shutdown", "shut", "if"), ("description <rest...>", "desc", "if vrf vrf-af rmap"), ("mtu <n?>", "mtu", "if"),
+    ("switchport mode", "swmode", "if"), ("switchport mode access", "swmode", "if"),
+    ("switchport mode trunk", "swmode", "if"),
+    ("switchport mode dynamic <rest...>", "cfg", "if"),
+    ("switchport access vlan <id?>", "swaccess", "if"), ("switchport trunk allowed vlan <rest...>", "swtrunk", "if"),
+    ("switchport trunk native vlan <id?>", "swnative", "if"),
+    ("switchport trunk encapsulation <rest...>", "cfg", "if"),
+    ("switchport nonegotiate", "cfg", "if"), ("switchport port-security <rest...>", "cfg", "if"),
+    ("switchport voice vlan <id?>", "cfg", "if"), ("switchport", "cfg", "if"),
+    ("vrf forwarding <name?>", "cfg", "if"),
+    *[(f"{k} <rest...>", "cfg", "if") for k in _IF_GEN],
+    *[(f"ip {k} <rest...>", "cfg", "if") for k in _IF_IP],
+    *[(f"ipv6 {k} <rest...>", "cfg", "if") for k in _IF_IP6],
+    # router ospf / isis
+    ("router-id <ip?>", "rid", "ospf"), ("network <a> <w> area <area>", "ospfnet", "ospf"),
+    ("passive-interface default", "cfg", "ospf"), ("passive-interface <if>", "cfg", "ospf"),
+    *[(f"{k} <rest...>", "cfg", "ospf") for k in _OSPF_GEN],
+    ("net <rest...>", "cfg", "isis"), ("is-type <rest...>", "cfg", "isis"), ("metric-style <rest...>", "cfg", "isis"),
+    # router bgp
+    ("bgp router-id <ip?>", "rid", "bgp bgp-af"), ("bgp <rest...>", "cfg", "bgp bgp-af"),
+    ("neighbor <peer> remote-as <asn?>", "bgpnbr", "bgp bgp-af"),
+    *[(f"neighbor <peer> {k} <rest...>", "cfg", "bgp bgp-af") for k in _NBR_OPTS],
+    ("neighbor <peer>", "cfg", "bgp bgp-af"),
+    ("network <a> mask <m>", "bgpnet", "bgp bgp-af"), ("network <a>", "bgpnet", "bgp bgp-af"),
+    *[(f"address-family {a}", "af", "bgp bgp-af") for a in _AFS],
+    *[(f"{k} <rest...>", "cfg", "bgp bgp-af") for k in _BGP_GEN],
+    ("exit-address-family", "exit_af", "bgp-af vrf-af"),
+    # vrf definition
+    ("rd <rd?>", "rd", "vrf vrf-af"), ("address-family ipv4", "af", "vrf vrf-af"),
+    ("address-family ipv6", "af", "vrf vrf-af"),
+    ("route-target import <rt?>", "rt", "vrf-af"), ("route-target export <rt?>", "rt", "vrf-af"),
+    ("route-target both <rt?>", "rt", "vrf-af"),
+    # vlan
+    ("name <word?>", "vname", "vlan"), ("state <rest...>", "cfg", "vlan"), ("shutdown", "cfg", "vlan"),
+    # line
+    *[(f"{k} <rest...>", "cfg", "line") for k in _LINE_GEN],
+    # acl
+    ("permit <rest...>", "ace", "acl-std acl-ext"), ("deny <rest...>", "ace", "acl-std acl-ext"),
+    ("remark <rest...>", "ace", "acl-std acl-ext"),
+    ("<seq> permit <rest...>", "ace", "acl-std acl-ext"), ("<seq> deny <rest...>", "ace", "acl-std acl-ext"),
+    ("<seq> remark <rest...>", "ace", "acl-std acl-ext"),
+    # route-map
+    ("match <rest...>", "cfg", "rmap"), ("set <rest...>", "cfg", "rmap"), ("continue <rest...>", "cfg", "rmap"),
+])
+
+
+# =============================== names / helpers ================================
+_IFTYPES = ("GigabitEthernet", "TenGigabitEthernet", "FortyGigabitEthernet", "HundredGigE", "FastEthernet",
+            "Ethernet", "Loopback", "Vlan", "Port-channel", "Tunnel", "Serial", "Management")
+_VIRTUAL = ("Loopback", "Vlan", "Port-channel", "Tunnel")
+_SHORT = (("GigabitEthernet", "Gi"), ("TenGigabitEthernet", "Te"), ("FortyGigabitEthernet", "Fo"),
+          ("HundredGigE", "Hu"), ("FastEthernet", "Fa"), ("Ethernet", "Eth"), ("Loopback", "Lo"),
+          ("Vlan", "Vl"), ("Port-channel", "Po"), ("Tunnel", "Tu"), ("Serial", "Se"))
+
+
+def _short(name: str, sep: str = "") -> str:
+    for long, short in _SHORT:
+        if name.startswith(long):
+            return short + sep + name[len(long):]
+    return name
+
+
+def _mac(m: object) -> str:
+    h = re.sub(r"[^0-9a-f]", "", str(m).lower())
+    return f"{h[0:4]}.{h[4:8]}.{h[8:12]}"
+
+
+def hostname(s: CliSession) -> str:
+    for ln in s.runcfg.lines if s.runcfg else ():
+        if ln.startswith("hostname "):
+            return ln.split(None, 1)[1].strip()
+    return s.device.name
+
+
+def prompt(s: CliSession) -> str:
+    n = hostname(s)
+    return {"exec": f"{n}>", "priv": f"{n}#", "config": f"{n}(config)#"}.get(s.mode) or f"{n}(config-{sub_name(s)})#"
+
+
+def _kind(s: CliSession) -> str:
+    """Context of the innermost open block: if, ospf, bgp, bgp-af, vrf, vrf-af, vlan, line, ..."""
+    if not s.stack:
+        return "g"
+    h = s.stack[-1][1].split()
+    if h[0] == "interface":
+        return "if"
+    if h[0] == "router":
+        return h[1] if len(h) > 1 else "other"
+    if h[0] == "address-family":
+        up = s.stack[-2][1].split() if len(s.stack) > 1 else []
+        return "bgp-af" if up[:2] == ["router", "bgp"] else "vrf-af"
+    if h[0] == "ip" and h[1:2] == ["access-list"]:
+        return "acl-std" if h[2:3] == ["standard"] else "acl-ext"
+    return {"vrf": "vrf", "vlan": "vlan", "line": "line", "route-map": "rmap"}.get(h[0], "other")
+
+
+def sub_name(s: CliSession) -> str:
+    k = _kind(s)
+    if k in ("ospf", "bgp", "isis", "eigrp", "rip"):
+        return "router"
+    return {"if": "if", "bgp-af": "router-af", "vrf": "vrf", "vrf-af": "vrf-af", "vlan": "vlan", "line": "line",
+            "acl-std": "std-nacl", "acl-ext": "ext-nacl", "rmap": "route-map"}.get(k) or s.stack[-1][1].split()[0]
+
+
+def _canon_if(s: CliSession, tok: str) -> str | None:
+    """Interface name from an abbreviation (``g1/0/1``, ``Lo0``) the sim or running config knows."""
+    dev = s.device
+    by_low = {n.lower(): n for n in dev.interfaces}
+    if tok.lower() in by_low:
+        return by_low[tok.lower()]
+    m = re.fullmatch(r"([A-Za-z][A-Za-z-]*)\s*(\d\S*)", tok)
+    if not m:
+        return None
+    pre = m[1].lower()
+    full = [t for t in _IFTYPES if t.lower().startswith(pre)]
+    if len(full) != 1:
+        return None
+    name = full[0] + m[2]
+    if name.lower() in by_low:
+        return by_low[name.lower()]
+    rc = s.runcfg
+    for ln in rc.lines if rc else ():
+        if ln.lower() == f"interface {name}".lower():
+            return ln.split(None, 1)[1]
+    # unknown name: fine for a virtual type, or when the sim has no port of that type to contradict it
+    return name if full[0] in _VIRTUAL or not any(n.startswith(full[0].lower()) for n in by_low) else None
+
+
+def _sim_if(s: CliSession):
+    return s.device.interfaces.get(s.current_iface or "")
+
+
+def _vlist(text: str) -> set[int]:
+    out: set[int] = set()
+    for part in text.split(","):
+        lo, _, hi = part.partition("-")
+        a, b = int(lo), int(hi or lo)
+        if not 1 <= a <= b <= 4094:
+            raise ValueError(part)
+        out |= set(range(a, b + 1))
+    return out
+
+
+def _fmt_vlans(vs: set[int]) -> str:
+    out, run = [], []
+    for v in sorted(vs):
+        if run and v == run[-1] + 1:
+            run.append(v)
+            continue
+        if run:
+            out.append(f"{run[0]}-{run[-1]}" if len(run) > 1 else str(run[0]))
+        run = [v]
+    if run:
+        out.append(f"{run[0]}-{run[-1]}" if len(run) > 1 else str(run[0]))
+    return ",".join(out)
+
+
+def _ipv4(text: str) -> IPv4Address | None:
+    try:
+        return IPv4Address(text)
+    except ValueError:
+        return None
+
+
+def _mask_ok(text: str) -> bool:
+    try:
+        IPv4Network(f"0.0.0.0/{text}")
+        return True
+    except ValueError:
+        return False
+
+
+def _wild_ok(text: str) -> bool:
+    a = _ipv4(text)
+    if a is None:
+        return False
+    v = int(a)   # a wildcard is a run of low one-bits
+    return (v + 1) & v == 0
+
+
+# =============================== running-config text ============================
+_SINGLE = (
+    "ip address", "ip domain-lookup", "ip domain name", "ip domain-name", "ip cef", "ip routing",
+    "ip ospf cost", "ip mtu", "ipv6 unicast-routing", "ipv6 cef", "bgp router-id",
+    "switchport mode", "switchport access", "switchport trunk allowed", "switchport trunk native",
+    "vrf forwarding", "enable secret", "enable password", "auto-cost reference-bandwidth",
+    "exec-timeout", "logging synchronous", "hostname", "description", "mtu", "router-id", "name",
+    "rd", "shutdown", "duplex", "speed", "bandwidth", "password", "login",
+)
+_NBR_KEYED = ("remote-as", "description", "update-source", "password", "ebgp-multihop", "next-hop-self")
+
+
+def _key(stmt: str) -> str | None:
+    """Identity of a single-valued statement: the stored line it replaces in place."""
+    st = stmt.removeprefix("no ")
+    m = re.fullmatch(r"neighbor (\S+) (\S+)(?: .*)?", st)
+    if m:
+        return f"neighbor {m[1]} {m[2]}" if m[2] in _NBR_KEYED else None
+    if st.endswith(" secondary"):
+        return None
+    for k in _SINGLE:
+        if st == k or st.startswith(k + " "):
+            return k
+    return None
+
+
+def _ctx(s: CliSession, indent: int | None = None) -> tuple[str, ...]:
+    return tuple(t for i, t in s.stack if indent is None or i < indent)
+
+
+def _put(s: CliSession, stmt: str, header: bool = False) -> None:
+    """Mirror one accepted statement into the running config at the current context.
+    A single-valued statement replaces its stored form in place."""
+    rc: RunningConfig = s.runcfg
+    shape = rc.match(stmt, s.stack)
+    if shape is None:
+        indent = s.stack[-1][0] + 1 if s.stack else 0
+        parent = re.escape(s.stack[-1][1]).replace(r"\ ", r"\s+") if s.stack else ""
+        pat = re.escape(stmt).replace(r"\ ", r"\s+")
+        shape = Shape(indent, pat, header, len(stmt.replace(" ", "")), parent)
+        rc.shapes = (*rc.shapes, shape)
+    key = _key(stmt)
+    if key and not shape.header:
+        ctx = _ctx(s, shape.indent)
+        hits = [i for i, c, st in rc._parse() if c == ctx and _key(st) == key]
+        if hits:
+            raw = rc.lines[hits[0]]
+            rc.lines[hits[0]] = raw[: len(raw) - len(raw.lstrip(" "))] + stmt
+            for i in reversed(hits[1:]):
+                del rc.lines[i]
+            return
+    stack = list(s.stack)
+    rc.feed(stack, stmt)
+    if shape.header:   # only a block opener moves the mode; a parent-level statement keeps it
+        s.stack[:] = stack
+
+
+def _del(s: CliSession, stmt: str, deep: bool = False) -> int:
+    """Drop every statement ``stmt`` (exact or as a prefix) in the current context; a header
+    takes its block with it. Returns how many statements went."""
+    rc: RunningConfig = s.runcfg
+    ctx, n = _ctx(s), 0
+    for i, c, st in reversed(rc._parse()):
+        if (c[: len(ctx)] != ctx if deep else c != ctx) or not (st == stmt or st.startswith(stmt + " ")):
+            continue
+        ind = len(rc.lines[i]) - len(rc.lines[i].lstrip(" "))
+        j = i + 1
+        while j < len(rc.lines) and rc.lines[j].startswith(" " * (ind + 1)):
+            j += 1
+        del rc.lines[i:j]
+        n += 1
+    if n:  # no doubled separators where a block used to be
+        keep = []
+        for ln in rc.lines:
+            if not (keep and ln.strip() == rc.comment and keep[-1].strip() == rc.comment):
+                keep.append(ln)
+        rc.lines = keep
+    return n
+
+
+def _negate(s: CliSession, stmt: str) -> str:
+    if _del(s, stmt) == 0:
+        if stmt == "ip domain-lookup" or s.runcfg.match("no " + stmt, s.stack):
+            _put(s, "no " + stmt)
+    elif stmt == "ip domain-lookup":
+        _put(s, "no " + stmt)
+    return ""
+
+
+def _top_lines(rc: RunningConfig, head: str) -> list[int]:
+    return [i for i, ln in enumerate(rc.lines) if ln == head]
+
+
+def _block_end(rc: RunningConfig, i: int) -> int:
+    """Index of the last line that belongs to the block opened at line ``i``."""
+    ind = len(rc.lines[i]) - len(rc.lines[i].lstrip(" "))
+    j = i
+    while j + 1 < len(rc.lines) and rc.lines[j + 1].startswith(" " * (ind + 1)):
+        j += 1
+    return j
+
+
+def _close_af(s: CliSession) -> None:
+    """``exit-address-family`` for the open address-family block, once, at its end."""
+    rc: RunningConfig = s.runcfg
+    ind, head = s.stack[-1]
+    ctx = _ctx(s)
+    idx = [i for i, c, st in rc._parse() if st == head and c == ctx[:-1]]
+    if not idx:
+        return
+    end = _block_end(rc, idx[-1])
+    # the block ends where its children end; its own exit line sits at the header's indent
+    if end + 1 < len(rc.lines) and rc.lines[end + 1].strip() == "exit-address-family":
+        return
+    rc.lines.insert(end + 1, " " * ind + "exit-address-family")
+
+
+def _iface_block(rc: RunningConfig, name: str) -> list[str] | None:
+    for i, ln in enumerate(rc.lines):
+        if ln.lower() == f"interface {name}".lower():
+            return rc.lines[i : _block_end(rc, i) + 1]
+    return None
+
+
+def _stmts(rc: RunningConfig, ctx: tuple[str, ...]) -> list[str]:
+    return [st for _, c, st in rc._parse() if c == ctx]
+
+
+def _target_version(rc: RunningConfig | None) -> str | None:
+    m = re.match(r"\S+ target: .*?(\S+)$", rc.lines[0]) if rc and rc.lines else None
+    return m[1] if m else None
+
+
+# =============================== dispatch ========================================
+@dataclass
+class Cmd:
+    w: list[str]
+    neg: bool
+    line: str
+    offs: list[int]
+    base: int
+    shift: int
+    pat: Pat
+
+
+def _invalid(s: CliSession, offset: int) -> CliErr:
+    return CliErr(" " * (len(prompt(s)) + offset) + "^\n% Invalid input detected at '^' marker.\n")
+
+
+def _fail(s: CliSession, e: Err, line: str, offs: list[int], base: int, shift: int) -> CliErr:
+    if e.kind == "ambiguous":
+        return CliErr(f'% Ambiguous command: "{line}"\n')
+    if e.kind == "incomplete":
+        return CliErr("% Incomplete command.\n")
+    return _invalid(s, base + offs[e.idx + shift])
+
+
+def _pats_for(s: CliSession, priv: bool) -> list[Pat]:
+    if s.mode in ("exec", "priv"):
+        return [p for p in EXEC if priv or "user" in p.ctxs]
+    k = _kind(s)
+    return [p for p in CFG if p.ctxs & {k, "*"} or ("g" in p.ctxs)]
+
+
+def _dispatch(s: CliSession, line: str, base: int, pats: list[Pat], cfg: bool) -> str:
+    toks = [(m.group(), m.start()) for m in re.finditer(r"\S+", line)]
+    if not toks:
+        return ""
+    words, offs = [t for t, _ in toks], [o for _, o in toks]
+    shift = int(cfg and words[0].lower() == "no")
+    if shift and len(words) == 1:
+        raise CliErr("% Incomplete command.\n")
+    try:
+        pat, canon = _resolve(pats, words[shift:])
+    except Err as e:
+        if cfg and e.kind == "invalid" and (out := _shape_fallback(s, " ".join(words))) is not None:
+            return out
+        raise _fail(s, e, line, offs, base, shift) from None
+    c = Cmd(canon, bool(shift), line, offs, base, shift, pat)
+    try:
+        for i, t in enumerate(pat.toks + (pat.toks[-1],) * max(0, len(canon) - len(pat.toks))):
+            if t == "<if>" and i < len(canon):
+                if (name := _canon_if(s, canon[i])) is None:
+                    raise Bad(i)
+                canon[i] = name
+        return _run_handler(s, pat, c, cfg)
+    except Bad as b:
+        raise _invalid(s, base + offs[b.i + shift]) from None
+    except Incomplete:
+        raise CliErr("% Incomplete command.\n") from None
+
+
+def _run_handler(s: CliSession, pat: Pat, c: Cmd, cfg: bool) -> str:
+    jump = cfg and s.stack and not (pat.ctxs & {_kind(s), "*"})
+    saved = (list(s.stack), s.mode, s.current_iface)
+    if jump:
+        s.stack.clear()
+        s.dialect.sync(s)
+    try:
+        out = HANDLERS[pat.h](s, c)
+    except BaseException:
+        if jump:
+            s.stack[:], s.mode, s.current_iface = saved
+        raise
+    if jump and out:
+        s.stack[:], s.mode, s.current_iface = saved
+    return out
+
+
+def _shape_fallback(s: CliSession, stmt: str) -> str | None:
+    """A statement config-gen can emit that the grammar has no rule for."""
+    rc = s.runcfg
+    shape = rc.match(stmt, s.stack) if rc else None
+    if shape is None:
+        return None
+    rc.feed(s.stack, stmt)
+    s.dialect.sync(s)
+    return ""
+
+
+def _help(s: CliSession, text: str) -> str:
+    priv = s.mode != "exec"
+    pats = _pats_for(s, priv)
+    words = text.split()
+    partial = "" if not text or text[-1].isspace() else words.pop()
+    try:
+        cands, _ = _walk(pats, words)
+    except Err:
+        raise _invalid(s, len(text.rstrip())) from None
+    rows = set()
+    for p in cands:
+        t = _slot(p, len(words))
+        if t is not None and (t[0] != "<" and t.startswith(partial.lower()) or (t[0] == "<" and not partial)):
+            rows.add("LINE" if t.endswith("...>") else "WORD" if t[0] == "<" else t)
+    if not partial and any(all(_optional(t) for t in p.toks[len(words):]) for p in cands):
+        rows.add("<cr>")
+    return "".join(f"  {r}\n" for r in sorted(rows))
+
+
+def run(s: CliSession, line: str) -> str:
+    line = line.strip()
+    if line in ("^Z", "\x1a"):
+        line = "end" if s.mode.startswith("config") else ""
+    if not line or line.startswith("!"):
+        return ""
+    try:
+        if line.endswith("?"):
+            return _help(s, line[:-1])
+        if s.mode in ("exec", "priv"):
+            return _exec(s, line, 0, s.mode == "priv")
+        return _dispatch(s, line, 0, _pats_for(s, True), cfg=True)
+    except CliErr as e:
+        return e.text
+
+
+def _exec(s: CliSession, line: str, base: int, priv: bool) -> str:
+    head, sep, tail = line.partition("|")
+    out = _dispatch(s, head, base, _pats_for(s, priv) if s.mode in ("exec", "priv") else EXEC, cfg=False)
+    return _pipe(s, out, tail, base + len(head) + 1) if sep else out
+
+
+def _pipe(s: CliSession, out: str, tail: str, base: int) -> str:
+    toks = [(m.group(), m.start()) for m in re.finditer(r"\S+", tail)]
+    if not toks:
+        raise _invalid(s, base)
+    word, off = toks[0]
+    hit = [k for k in ("include", "exclude", "begin", "section") if k.startswith(word.lower())]
+    if len(hit) != 1:
+        raise _invalid(s, base + off)
+    rx = tail[off + len(word):].strip()
+    if not rx:
+        raise CliErr("% Incomplete command.\n")
+    try:
+        pat = re.compile(rx)
+    except re.error:
+        raise CliErr("% Invalid regular expression\n") from None
+    lines = out.splitlines()
+    kind = hit[0]
+    if kind == "include":
+        keep = [ln for ln in lines if pat.search(ln)]
+    elif kind == "exclude":
+        keep = [ln for ln in lines if not pat.search(ln)]
+    elif kind == "begin":
+        i = next((n for n, ln in enumerate(lines) if pat.search(ln)), len(lines))
+        keep = lines[i:]
+    else:  # section: a non-indented line plus the indented lines under it
+        secs: list[list[str]] = []
+        for ln in lines:
+            if secs and ln.startswith(" "):
+                secs[-1].append(ln)
+            else:
+                secs.append([ln])
+        keep = [ln for sec in secs if any(pat.search(x) for x in sec) for ln in sec]
+    return "".join(ln + "\n" for ln in keep)
+
+
+# =============================== mode handlers ====================================
+def h_enable(s, c):
+    s.mode = "priv" if s.mode == "exec" else s.mode
+    return ""
+
+
+def h_disable(s, c):
+    s.mode = "exec"
+    return ""
+
+
+def h_noop(s, c):
+    return ""
+
+
+def h_ghost(s, c):
+    cmd = " ".join(w for w, t in zip(c.w, c.pat.toks) if t[0] != "<")
+    return f"% {cmd} is not implemented in the NetGeo console\n"
+
+
+def h_conf(s, c):
+    s.mode, s.current_iface = "config", None
+    s.stack.clear()
+    return "Enter configuration commands, one per line.  End with CNTL/Z.\n"
+
+
+def h_exit(s, c):
+    if s.mode == "exec":
+        return ""
+    if s.mode == "priv":
+        s.mode = "exec"
+    elif s.stack:
+        if s.stack[-1][1].startswith("address-family"):
+            _close_af(s)
+        s.stack.pop()
+        s.dialect.sync(s)
+    else:
+        s.mode = "priv"
+    return ""
+
+
+def h_end(s, c):
+    if s.stack and s.stack[-1][1].startswith("address-family"):
+        _close_af(s)
+    s.stack.clear()
+    s.mode, s.current_iface = "priv", None
+    return ""
+
+
+def h_do(s, c):
+    if len(c.w) < 2:
+        raise Incomplete
+    return _exec(s, c.line[c.offs[1]:], c.base + c.offs[1], True)
+
+
+def h_exit_af(s, c):
+    if not (s.stack and s.stack[-1][1].startswith("address-family")):
+        raise Bad(0)
+    return h_exit(s, c)
+
+
+# =============================== config handlers ==================================
+def h_cfg(s, c):
+    stmt = " ".join(c.w)
+    if c.neg:
+        if re.fullmatch(r"neighbor \S+", stmt):   # removes the peer from every address family too
+            _del(s, stmt, deep=True)
+            return ""
+        return _negate(s, stmt)
+    if stmt in ("ip domain name", "ip domain-name", "vrf forwarding") or re.fullmatch(r"neighbor \S+", stmt):
+        raise Incomplete
+    if stmt == "ip domain-lookup":
+        _del(s, "no ip domain-lookup")
+        return ""
+    _put(s, stmt)
+    return ""
+
+
+def h_hostname(s, c):
+    if c.neg:
+        return _negate(s, "hostname")
+    if len(c.w) < 2:
+        raise Incomplete
+    _put(s, f"hostname {c.w[1]}")
+    return ""
+
+
+def h_desc(s, c):
+    if c.neg:
+        return _negate(s, "description")
+    if len(c.w) < 2:
+        raise Incomplete
+    _put(s, " ".join(c.w))
+    return ""
+
+
+def h_interface(s, c):
+    if len(c.w) < 2:
+        raise Incomplete
+    tok = c.w[1] + (c.w[2] if len(c.w) > 2 else "")
+    name = _canon_if(s, tok)
+    if name is None:
+        raise Bad(1)
+    if c.neg:
+        return _negate(s, f"interface {name}")
+    s.current_iface = name if name in s.device.interfaces else None
+    _put(s, f"interface {name}", header=True)
+    s.dialect.sync(s)
+    return ""
+
+
+def h_router(s, c):
+    proto = c.w[1]
+    rest = c.w[2:]
+    if c.neg:
+        return _negate(s, " ".join(c.w[:3]) if proto in ("ospf", "bgp") else " ".join(c.w))
+    if proto == "ospf":
+        if not rest:
+            raise Incomplete
+        if not (rest[0].isdigit() and 1 <= int(rest[0]) <= 65535):
+            raise Bad(2)
+    if proto == "bgp":
+        if not rest:
+            raise Incomplete
+        if not re.fullmatch(r"\d+(\.\d+)?", rest[0]) or int(rest[0].split(".")[0]) > 4294967295:
+            raise Bad(2)
+        have = [ln.split()[2] for ln in s.runcfg.lines if ln.startswith("router bgp ")]
+        if have and have[0] != rest[0]:
+            return f"BGP is already running; AS is {have[0]}\n"
+    _put(s, " ".join(c.w), header=True)
+    s.dialect.sync(s)
+    return ""
+
+
+def h_vrf(s, c):
+    if c.neg:
+        return _negate(s, "vrf definition " + c.w[2] if len(c.w) > 2 else "vrf definition")
+    if len(c.w) < 3:
+        raise Incomplete
+    _put(s, " ".join(c.w), header=True)
+    s.dialect.sync(s)
+    return ""
+
+
+def h_vlan(s, c):
+    if len(c.w) < 2:
+        raise Incomplete
+    if not (c.w[1].isdigit() and 1 <= int(c.w[1]) <= 4094):
+        raise Bad(1)
+    if c.neg:
+        return _negate(s, f"vlan {c.w[1]}")
+    _put(s, f"vlan {c.w[1]}", header=True)
+    s.dialect.sync(s)
+    return ""
+
+
+def h_vname(s, c):
+    if c.neg:
+        return _negate(s, "name")
+    if len(c.w) < 2:
+        raise Incomplete
+    if len(c.w[1]) > 32:
+        raise Bad(1)
+    _put(s, f"name {c.w[1]}")
+    return ""
+
+
+def h_line(s, c):
+    if c.neg:
+        return _negate(s, " ".join(c.w))
+    if len(c.w) < 3:
+        raise Incomplete
+    if not all(x.isdigit() for x in c.w[2:]):
+        raise Bad(next(i for i, x in enumerate(c.w) if i > 1 and not x.isdigit()))
+    _put(s, " ".join(c.w), header=True)
+    s.dialect.sync(s)
+    return ""
+
+
+def h_ipaddr(s, c):
+    args = c.w[2:]
+    iface = _sim_if(s)
+    dev = s.device
+    if c.neg:
+        if not args:
+            if iface:
+                iface.ips = []
+            for st in _stmts(s.runcfg, _ctx(s)):
+                if st.startswith("ip address ") and st.endswith(" secondary"):
+                    _del(s, st)
+            _put(s, "no ip address")
+        else:
+            try:
+                ip = IPv4Interface(f"{args[0]}/{args[1]}")
+            except (ValueError, IndexError):
+                raise Bad(2) from None
+            if iface:
+                iface.ips = [i for i in iface.ips if i != ip]
+            _del(s, " ".join(["ip address", *args]))
+            kept = _stmts(s.runcfg, _ctx(s))
+            if not any(re.fullmatch(r"ip address \S+ \S+", st) or st == "no ip address" for st in kept):
+                _put(s, "no ip address")
+        if isinstance(dev, Router):
+            dev.sync_connected_routes()
+        return ""
+    if not args:
+        raise Incomplete
+    if args[0].lower() in ("dhcp", "negotiated"):
+        _put(s, "ip address " + args[0].lower())
+        return ""
+    if _ipv4(args[0]) is None:
+        raise Bad(2)
+    if len(args) < 2:
+        raise Incomplete
+    if not _mask_ok(args[1]):
+        raise Bad(3)
+    second = len(args) > 2 and args[2].lower() == "secondary"
+    if len(args) > 2 and not second:
+        raise Bad(4)
+    ip = IPv4Interface(f"{args[0]}/{args[1]}")
+    if iface:
+        if second:
+            if ip not in iface.ips:
+                iface.ips = [*iface.ips, ip]
+        else:
+            iface.ips = [ip, *iface.ips[1:]]
+        if isinstance(dev, Router):
+            dev.sync_connected_routes()
+    _put(s, f"ip address {args[0]} {args[1]}" + (" secondary" if second else ""))
+    return ""
+
+
+def h_ipv6addr(s, c):
+    args = c.w[2:]
+    iface = _sim_if(s)
+    if not args:
+        if c.neg:
+            _del(s, "ipv6 address")
+            return ""
+        raise Incomplete
+    try:
+        ip6 = parse_ip_interface6(args[0])
+    except ValueError:
+        raise Bad(2) from None
+    sim = iface is not None and not (len(args) > 1 and args[1].lower() in ("link-local", "eui-64"))
+    if c.neg:
+        if sim:
+            iface.ips6 = [i for i in iface.ips6 if i != ip6]
+        _del(s, " ".join(["ipv6 address", *args]))
+    else:
+        if sim and ip6 not in iface.ips6:
+            iface.ips6 = [*iface.ips6, ip6]
+        _put(s, " ".join(["ipv6 address", *args]))
+    if isinstance(s.device, Router):
+        s.device.sync_connected_routes()
+    return ""
+
+
+def h_shut(s, c):
+    iface = _sim_if(s)
+    if iface:
+        iface.enabled = c.neg
+    _put(s, "no shutdown" if c.neg else "shutdown")
+    return ""
+
+
+def h_mtu(s, c):
+    if c.neg:
+        return _negate(s, "mtu")
+    if len(c.w) < 2:
+        raise Incomplete
+    if not (c.w[1].isdigit() and 64 <= int(c.w[1]) <= 9216):
+        raise Bad(1)
+    _put(s, f"mtu {c.w[1]}")
+    return ""
+
+
+def h_swmode(s, c):
+    iface = _sim_if(s)
+    if c.neg:
+        if iface:
+            iface.vlan_mode = "access"
+        return _negate(s, "switchport mode")
+    if len(c.w) < 3:
+        raise Incomplete
+    if iface:
+        iface.vlan_mode = c.w[2]
+    _put(s, f"switchport mode {c.w[2]}")
+    return ""
+
+
+def _vid(c, i: int) -> int:
+    if len(c.w) <= i:
+        raise Incomplete
+    if not (c.w[i].isdigit() and 1 <= int(c.w[i]) <= 4094):
+        raise Bad(i)
+    return int(c.w[i])
+
+
+def h_swaccess(s, c):
+    iface = _sim_if(s)
+    if c.neg:
+        if iface:
+            iface.access_vlan = 1
+        return _negate(s, "switchport access vlan")
+    v = _vid(c, 3)
+    if iface:
+        iface.access_vlan = v
+    _put(s, f"switchport access vlan {v}")
+    return ""
+
+
+def h_swnative(s, c):
+    iface = _sim_if(s)
+    if c.neg:
+        if iface:
+            iface.native_vlan = 1
+        return _negate(s, "switchport trunk native vlan")
+    v = _vid(c, 4)
+    if iface:
+        iface.native_vlan = v
+    _put(s, f"switchport trunk native vlan {v}")
+    return ""
+
+
+_ALL_VLANS = set(range(1, 4095))
+
+
+def h_swtrunk(s, c):
+    iface = _sim_if(s)
+    args = c.w[4:]
+    if c.neg or args[:1] == ["all"]:
+        if iface:
+            iface.trunk_vlans = None
+        _del(s, "switchport trunk allowed vlan")
+        return ""
+    if not args:
+        raise Incomplete
+    if iface:
+        cur = iface.trunk_vlans
+    else:
+        old = [st for st in _stmts(s.runcfg, _ctx(s)) if st.startswith("switchport trunk allowed vlan ")]
+        cur = None if not old else (set() if old[0].endswith(" none") else _vlist(old[0].rsplit(" ", 1)[1]))
+    op = args[0].lower()
+    try:
+        if op == "none":
+            new: set[int] | None = set()
+        elif op in ("add", "remove", "except"):
+            if len(args) < 2:
+                raise Incomplete
+            vs = _vlist(args[1])
+            base = _ALL_VLANS if cur is None else cur
+            new = (base | vs) if op == "add" else (base - vs) if op == "remove" else (_ALL_VLANS - vs)
+            if op == "add" and cur is None:
+                new = None
+        else:
+            new = _vlist(args[0])
+    except ValueError:
+        raise Bad(5 if op in ("add", "remove", "except") else 4) from None
+    if iface:
+        iface.trunk_vlans = new
+    if new is None:
+        _del(s, "switchport trunk allowed vlan")
+    else:
+        _put(s, "switchport trunk allowed vlan " + (_fmt_vlans(new) or "none"))
+    return ""
+
+
+def h_rid(s, c):
+    pre = c.w[0] if c.w[0] == "bgp" else ""
+    stem = (pre + " router-id").strip()
+    if c.neg:
+        return _negate(s, stem)
+    i = 2 if pre else 1
+    if len(c.w) <= i:
+        raise Incomplete
+    if _ipv4(c.w[i]) is None:
+        raise Bad(i)
+    _put(s, f"{stem} {c.w[i]}")
+    return ""
+
+
+def h_ospfnet(s, c):
+    a, w, area = c.w[1], c.w[2], c.w[4]
+    if _ipv4(a) is None:
+        raise Bad(1)
+    if not _wild_ok(w):
+        raise Bad(2)
+    if not (area.isdigit() or _ipv4(area)):
+        raise Bad(4)
+    stmt = f"network {a} {w} area {area}"
+    return _negate(s, stmt) if c.neg else (_put(s, stmt) or "")
+
+
+def h_bgpnbr(s, c):
+    peer = c.w[1]
+    try:
+        ip_address(peer)
+    except ValueError:
+        raise Bad(1) from None
+    if c.neg:
+        return _negate(s, f"neighbor {peer}") if len(c.w) < 4 else _negate(s, f"neighbor {peer} remote-as {c.w[3]}")
+    if len(c.w) < 4:
+        raise Incomplete
+    if not (c.w[3].isdigit() and 1 <= int(c.w[3]) <= 4294967295):
+        raise Bad(3)
+    _put(s, f"neighbor {peer} remote-as {c.w[3]}")
+    return ""
+
+
+def h_bgpnet(s, c):
+    a = c.w[1]
+    if _ipv4(a) is None:
+        raise Bad(1)
+    if len(c.w) > 2 and not _mask_ok(c.w[3] if len(c.w) > 3 else ""):
+        raise Bad(3)
+    stmt = " ".join(c.w)
+    return _negate(s, stmt) if c.neg else (_put(s, stmt) or "")
+
+
+def h_af(s, c):
+    if c.neg:
+        return _negate(s, " ".join(c.w))
+    if s.stack and s.stack[-1][1].startswith("address-family"):   # a sibling block replaces the open one
+        _close_af(s)
+        s.stack.pop()
+    _put(s, " ".join(c.w), header=True)
+    s.dialect.sync(s)
+    return ""
+
+
+_RD = re.compile(r"(\d+|\d+\.\d+\.\d+\.\d+):\d+")
+
+
+def h_rd(s, c):
+    if c.neg:
+        return _negate(s, "rd")
+    if len(c.w) < 2:
+        raise Incomplete
+    if not _RD.fullmatch(c.w[1]):
+        raise Bad(1)
+    _put(s, f"rd {c.w[1]}")
+    return ""
+
+
+def h_rt(s, c):
+    if len(c.w) < 3:
+        raise Incomplete
+    if not _RD.fullmatch(c.w[2]):
+        raise Bad(2)
+    for d in ("import", "export") if c.w[1] == "both" else (c.w[1],):
+        stmt = f"route-target {d} {c.w[2]}"
+        _negate(s, stmt) if c.neg else _put(s, stmt)
+    return ""
+
+
+_PROTOS = _words(
+    "ip tcp udp icmp ospf eigrp gre esp ahp pim igmp ipinip sctp nos pcp ahp ipv6 icmpv6"
+)
+
+
+def h_ace(s, c):
+    w = c.w[1:] if c.w[0].isdigit() else c.w[:]
+    off = 1 if c.w[0].isdigit() else 0
+    if not c.w[0].isdigit() and c.w[0] not in ("permit", "deny", "remark"):
+        raise Bad(0)
+    if c.w[0].isdigit() and not 1 <= int(c.w[0]) <= 2147483647:
+        raise Bad(0)
+    verb = w[0]
+    if len(w) < 2:
+        raise Incomplete
+    if verb != "remark":
+        first = w[1].lower()
+        if _kind(s) == "acl-std":
+            if first not in ("any", "host") and _ipv4(first) is None:
+                raise Bad(off + 1)
+        elif first not in _PROTOS and not first.isdigit():
+            raise Bad(off + 1)
+    stmt = " ".join(c.w)
+    return _negate(s, stmt) if c.neg else (_put(s, stmt) or "")
+
+
+def h_acl(s, c):
+    if len(c.w) < 4:
+        raise Incomplete
+    if c.neg:
+        return _negate(s, " ".join(c.w))
+    _put(s, " ".join(c.w), header=True)
+    s.dialect.sync(s)
+    return ""
+
+
+def h_numacl(s, c):
+    if len(c.w) < (2 if c.neg else 3):
+        raise Incomplete
+    n = c.w[1]
+    if not (n.isdigit() and (1 <= int(n) <= 199 or 1300 <= int(n) <= 2699)):
+        raise Bad(1)
+    if len(c.w) == 2:
+        return _negate(s, f"access-list {n}")
+    verb = next((v for v in ("permit", "deny", "remark") if v.startswith(c.w[2].lower())), None)
+    if verb is None:
+        raise Bad(2)
+    stmt = " ".join([c.w[0], n, verb, *c.w[3:]])
+    return _negate(s, stmt) if c.neg else (_put(s, stmt) or "")
+
+
+def h_rmap(s, c):
+    if len(c.w) < 2:
+        raise Incomplete
+    name = c.w[1]
+    action = c.w[2] if len(c.w) > 2 else "permit"
+    seq = c.w[3] if len(c.w) > 3 else "10"
+    if not (seq.isdigit() and 1 <= int(seq) <= 65535):
+        raise Bad(3)
+    stmt = f"route-map {name} {action} {seq}"
+    if c.neg:
+        return _negate(s, f"route-map {name}" if len(c.w) == 2 else stmt)
+    _put(s, stmt, header=True)
+    s.dialect.sync(s)
+    return ""
+
+
+# ----- static routes ------------------------------------------------------------
+def _vrf_known(s: CliSession, name: str) -> bool:
+    return name in getattr(s.device, "vrfs", {}) or f"vrf definition {name}" in s.runcfg.lines
+
+
+def h_iproute(s, c):
+    dev = s.device
+    vrf = c.w[3] if c.w[2:3] == ["vrf"] else None
+    i = 4 if vrf else 2
+    args = c.w[i:]
+    if len(args) < (2 if c.neg else 3):
+        raise Incomplete
+    if _ipv4(args[0]) is None:
+        raise Bad(i)
+    if not _mask_ok(args[1]):
+        raise Bad(i + 1)
+    try:
+        net = IPv4Network(f"{args[0]}/{args[1]}")
+    except ValueError:
+        return "% Inconsistent address and mask\n"
+    nh = ifname = None
+    if len(args) > 2:
+        nh = _ipv4(args[2])
+        if nh is None and (ifname := _canon_if(s, args[2])) is None:
+            raise Bad(i + 2)
+    if len(args) > 3 and not (args[3].isdigit() and 1 <= int(args[3]) <= 255):
+        raise Bad(i + 3)
+    if vrf and not _vrf_known(s, vrf):
+        return f"% IP routing table VRF {vrf} does not exist. Create first\n"
+    table = dev.vrfs.get(vrf) if vrf and isinstance(dev, Router) else dev if isinstance(dev, Router) else None
+    if table is not None:
+        same = [r for r in table.routes if r.source == "static" and r.prefix == net]
+        if c.neg:
+            gone = [r for r in same if (nh is None and ifname is None) or (nh and r.next_hop == nh)
+                    or (ifname and r.iface_name == ifname)]
+            table.routes = [r for r in table.routes if r not in gone]
+        elif not any(r.next_hop == nh and r.iface_name == ifname for r in same):
+            r = Route(net, nh, ifname, "static")   # ponytail: AD operand kept in the text, not honoured by the sim
+            if vrf:
+                table.install(r)
+            else:
+                table.routes.append(r)
+    stmt = " ".join(["ip route", *([f"vrf {vrf}"] if vrf else []), args[0], args[1],
+                     *([ifname or args[2]] if len(args) > 2 else []), *args[3:]])
+    return _negate(s, stmt) if c.neg else (_put(s, stmt) or "")
+
+
+def h_ipv6route(s, c):
+    dev = s.device
+    args = c.w[2:]
+    if len(args) < (1 if c.neg else 2):
+        raise Incomplete
+    try:
+        net6 = IPv6Network(args[0])
+    except ValueError:
+        raise Bad(2) from None
+    nh6 = None
+    if len(args) > 1:
+        try:
+            nh6 = IPv6Address(args[1])
+        except ValueError:
+            raise Bad(3) from None
+    if isinstance(dev, Router):
+        if c.neg:
+            dev.routes6 = [r for r in dev.routes6 if not (r.source == "static" and r.prefix == net6)]
+        elif not any(r.source == "static" and r.prefix == net6 and r.next_hop == nh6 for r in dev.routes6):
+            dev.add_static_route6(net6, nh6, iface_name=args[2] if len(args) > 2 else None)
+    stmt = " ".join(["ipv6 route", *args])
+    return _negate(s, stmt) if c.neg else (_put(s, stmt) or "")
+
+
+# =============================== show / exec handlers =============================
+_LEGEND = (
+    "Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP\n"
+    "       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area \n"
+    "       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2\n"
+    "       E1 - OSPF external type 1, E2 - OSPF external type 2, m - OMP\n"
+    "       n - NAT, Ni - NAT inside, No - NAT outside, Nd - NAT DIA\n"
+    "       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1, L2 - IS-IS level-2\n"
+    "       ia - IS-IS inter area, * - candidate default, U - per-user static route\n"
+    "       H - NHRP, G - NHRP registered, g - NHRP registration summary\n"
+    "       o - ODR, P - periodic downloaded static route, l - LISP\n"
+    "       a - application route\n"
+    "       + - replicated route, % - next hop override, p - overrides from PfR\n"
+)
+_CODE = {"connected": "C", "static": "S", "ospf": "O", "isis": "i L2", "ebgp": "B", "ibgp": "B", "rip": "R",
+         "vpnv4": "B"}
+
+
+def h_version(s, c):
+    v = _target_version(s.runcfg)
+    d = s.device
+    up = int(s.net.now)
+    parts = [f"{n} {u}{'' if n == 1 else 's'}" for n, u in
+             ((up // 86400, "day"), (up % 86400 // 3600, "hour"), (up % 3600 // 60, "minute")) if n]
+    return (
+        f"Cisco IOS XE Software, Version {v or 'unknown'}\n"
+        "NetGeo emulated console: no Cisco image runs on this device.\n"
+        f"{hostname(s)} uptime is {', '.join(parts) or '0 minutes'} (simulated clock)\n"
+        'System image file is "emulated"\n'
+        f"{len(d.interfaces)} interface(s) in the simulation\n"
+        "Configuration register is 0x2102\n"
+    )
+
+
+def h_run(s, c):
+    return s.runcfg.text()
+
+
+def h_run_if(s, c):
+    blk = _iface_block(s.runcfg, c.w[3])
+    if blk is None:
+        raise Bad(3)
+    body = "\n".join(["!", *blk, "end"])
+    return f"Building configuration...\n\nCurrent configuration : {len(body)} bytes\n{body}\n"
+
+
+def h_startup(s, c):
+    return getattr(s.device, "startup_config", None) or "startup-config is not present\n"
+
+
+def h_write(s, c):
+    s.device.startup_config = s.runcfg.text()
+    dest = "Destination filename [startup-config]?\n" if c.w[0] == "copy" else ""
+    return f"{dest}Building configuration...\n[OK]\n"
+
+
+def _view(s: CliSession) -> list[dict]:
+    """Interfaces for brief views: the sim's, then ones only the running config declares."""
+    rows = []
+    for i in s.device.interfaces.values():
+        loop = i.name.lower().startswith("loopback")
+        up = i.enabled if loop else i.is_up
+        rows.append({"name": i.name, "ip": str(i.ips[0].ip) if i.ips else None,
+                     "status": "up" if up else ("administratively down" if not i.enabled else "down"),
+                     "proto": "up" if up else "down"})
+    seen = {r["name"].lower() for r in rows}
+    rc = s.runcfg
+    for ln in rc.lines if rc else ():
+        if ln.startswith("interface ") and ln.split(None, 1)[1].lower() not in seen:
+            name = ln.split(None, 1)[1]
+            blk = _iface_block(rc, name) or []
+            ip = next((b.split()[2] for b in blk if re.fullmatch(r" ip address \S+ \S+", b)), None)
+            off = any(b.strip() == "shutdown" for b in blk)
+            loop = name.lower().startswith("loopback")
+            rows.append({"name": name, "ip": ip,
+                         "status": "administratively down" if off else ("up" if loop else "down"),
+                         "proto": "up" if loop and not off else "down"})
+    return rows
+
+
+def h_ipbrief(s, c):
+    out = ["Interface              IP-Address      OK? Method Status                Protocol"]
+    for r in _view(s):
+        out.append(f"{r['name']:<22} {r['ip'] or 'unassigned':<15} YES {'manual' if r['ip'] else 'unset':<6} "
+                   f"{r['status']:<21} {r['proto']}")
+    return "\n".join(out) + "\n"
+
+
+def h_interfaces(s, c):
+    want = c.w[2] if len(c.w) > 2 else None
+    ifs = [i for i in s.device.interfaces.values() if want is None or i.name == want]
+    if want and not ifs:
+        raise Bad(2)
+    out = []
+    for i in ifs:
+        k = i.counters
+        loop = i.name.lower().startswith("loopback")
+        up = i.enabled if loop else i.is_up
+        state = "up" if up else ("administratively down" if not i.enabled else "down")
+        blk = _iface_block(s.runcfg, i.name) or []
+        desc = next((b.strip().split(None, 1)[1] for b in blk if b.startswith(" description ")), None)
+        out += [
+            f"{i.name} is {state}, line protocol is {'up' if up else 'down'} ",
+            f"  Hardware is NetGeo Ethernet, address is {_mac(i.mac)} (bia {_mac(i.mac)})",
+            *([f"  Description: {desc}"] if desc else []),
+            *([f"  Internet address is {i.ips[0]}"] if i.ips else []),
+            f"  MTU {i.attachment.mtu if i.attachment else 1500} bytes",
+            f"     {k.rx_frames} packets input, {k.rx_bytes} bytes",
+            f"     {k.tx_frames} packets output, {k.tx_bytes} bytes",
+            (f"     {k.drops_queue} output drops (queue), {k.drops_loss} lost on the link, "
+             f"{k.drops_mtu} over MTU, {k.drops_down} while down"),
+        ]
+    return "\n".join(out) + "\n" if out else ""
+
+
+def h_route(s, c):
+    dev = s.device
+    if not isinstance(dev, Router):
+        return "% This device does not route\n"
+    vrf = c.w[4] if len(c.w) > 4 else None
+    if vrf:
+        if not _vrf_known(s, vrf):
+            return f"% IP routing table VRF {vrf} does not exist\n"
+        rows = [dict(r) for r in dev.vrf_route_rows(vrf)]
+        head = f"Routing Table: VRF {vrf}\n"
+    else:
+        rows = [dict(r) for r in dev.route_table_rows()]
+        head = ""
+        for i in dev.interfaces.values():
+            rows += [{"prefix": f"{ip.ip}/32", "next_hop": None, "iface": i.name, "source": "local", "ad": 0,
+                      "metric": 0} for ip in i.ips]
+    ents, gw = [], None
+    for r in rows:
+        net = IPv4Network(r["prefix"])
+        code = "L" if r["source"] == "local" else _CODE.get(r["source"], "?")
+        if code == "S" and net.prefixlen == 0:
+            code = "S*"
+            gw = r["next_hop"] or gw
+        ents.append((code, net, r))
+    ents.sort(key=lambda e: (int(e[1].network_address), e[1].prefixlen))
+    out = [head + _LEGEND, f"Gateway of last resort is {gw} to network 0.0.0.0" if gw else
+           "Gateway of last resort is not set", ""]
+
+    def line(code: str, net: IPv4Network, r: dict) -> str:
+        pre = f"{code:<9}{net}"
+        if r["source"] in ("connected", "local") or (r["next_hop"] is None and r["iface"]):
+            return f"{pre} is directly connected, {r['iface']}"
+        via = f" via {r['next_hop']}" if r["next_hop"] else ""
+        iface = f", {r['iface']}" if r["iface"] and r["source"] != "static" else ""
+        return f"{pre} [{r['ad']}/{r['metric']}]{via}{iface}"
+
+    groups: dict[IPv4Network, list] = {}
+    for e in ents:
+        if e[1].prefixlen == 0:
+            out.append(line(*e))
+            continue
+        groups.setdefault(_major(e[1]), []).append(e)
+    for major, es in groups.items():
+        masks = {e[1].prefixlen for e in es}
+        n = len(es)
+        if len(masks) == 1:
+            out.append(f"      {major.network_address}/{masks.pop()} is subnetted, {n} subnets")
+        else:
+            out.append(f"      {major} is variably subnetted, {n} subnets, {len(masks)} masks")
+        out += [line(*e) for e in es]
+    return "\n".join(out) + "\n"
+
+
+def _major(net: IPv4Network) -> IPv4Network:
+    """The classful network IOS groups a route under."""
+    first = int(net.network_address) >> 24
+    plen = 8 if first < 128 else 16 if first < 192 else 24
+    return IPv4Network((int(net.network_address) >> (32 - plen) << (32 - plen), plen))
+
+
+def h_ospf_nbr(s, c):
+    proc = s._proc("ospf")
+    if proc is None:
+        return ""
+    out = ["Neighbor ID     Pri   State           Dead Time   Address         Interface"]
+    for n in proc.neighbor_rows():
+        out.append(f"{n['router_id']:<15} {n['priority']:>3}   {str(n['state']).upper() + '/  -':<15} {'-':<11} "
+                   f"{n['ip']:<15} {n['iface']}")
+    return "\n".join(out) + "\n"
+
+
+_BGP_STATE = {"open-sent": "OpenSent", "open-confirm": "OpenConfirm"}
+
+
+def h_bgp_sum(s, c):
+    proc = s._proc("bgp")
+    rc = s.runcfg
+    cfg_as = next((ln.split()[2] for ln in rc.lines if ln.startswith("router bgp ")), None)
+    if proc is None and cfg_as is None:
+        return "% BGP not active\n"
+    if proc is not None:
+        rid, asn = proc.router_id, proc.asn
+        peers = [(p["neighbor"], p["remote_as"], p["state"], p["prefixes_received"]) for p in proc.summary_rows()]
+    else:
+        blk = rc.lines[_top_lines(rc, f"router bgp {cfg_as}")[0]:]
+        rid = next((ln.split()[2] for ln in blk if ln.startswith(" bgp router-id ")), s.device.name)
+        asn = cfg_as
+        peers = [(m[1], m[2], "Idle", 0) for ln in blk if (m := re.fullmatch(r" neighbor (\S+) remote-as (\d+)", ln))]
+    up = sum(1 for p in peers if str(p[2]).lower() == "established")
+    out = [f"BGP router identifier {rid}, local AS number {asn}",
+           f"BGP table version is 1, IPv4 Unicast config peers {len(peers)}, capable peers {up}", "",
+           "Neighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd"]
+    for nb, ras, st, pfx in peers:
+        est = str(st).lower() == "established"
+        out.append(f"{nb:<15} 4 {ras:>11} {0:>7} {0:>7} {0:>8} {0:>4} {0:>4} {'00:00:00' if est else 'never':<8}  "
+                   f"{pfx if est else _BGP_STATE.get(str(st), str(st).capitalize())}")
+    return "\n".join(out) + "\n"
+
+
+def h_showvlan(s, c):
+    rc, dev = s.runcfg, s.device
+    names: dict[int, str | None] = {1: "default"}
+    for _, ctx, st in rc._parse():
+        if not ctx and (m := re.fullmatch(r"vlan (\d+)", st)):
+            names.setdefault(int(m[1]), None)
+        elif len(ctx) == 1 and st.startswith("name ") and (m := re.fullmatch(r"vlan (\d+)", ctx[0])):
+            names[int(m[1])] = st.split(None, 1)[1]
+    ports: dict[int, list[str]] = {}
+    if isinstance(dev, Switch):
+        for i in dev.interfaces.values():
+            if i.vlan_mode == "access":
+                ports.setdefault(i.access_vlan, []).append(_short(i.name))
+    for v in ports:
+        names.setdefault(v, None)
+    out = ["VLAN Name                             Status    Ports",
+           "---- -------------------------------- --------- -------------------------------"]
+    for v in sorted(names):
+        nm = names[v] or f"VLAN{v:04d}"
+        first, *more = _wrap(", ".join(ports.get(v, [])), 31)
+        out.append(f"{v:<4} {nm:<32} {'active':<9} {first}".rstrip())
+        out += [f"{'':<48}{m}" for m in more]
+    for v, nm in ((1002, "fddi-default"), (1003, "token-ring-default"), (1004, "fddinet-default"),
+                  (1005, "trnet-default")):
+        out.append(f"{v:<4} {nm:<32} {'act/unsup':<9} ")
+    return "\n".join(out) + "\n"
+
+
+def _wrap(text: str, width: int) -> list[str]:
+    lines, cur = [], ""
+    for part in text.split(", ") if text else []:
+        if cur and len(cur) + len(part) + 2 > width:
+            lines.append(cur + ",")
+            cur = part
+        else:
+            cur = f"{cur}, {part}" if cur else part
+    return [*lines, cur]
+
+
+def h_arp(s, c):
+    dev = s.device
+    out = ["Protocol  Address          Age (min)  Hardware Addr   Type   Interface"]
+    if hasattr(dev, "arp_table"):
+        for i in dev.interfaces.values():
+            for ip in i.ips:
+                out.append(f"{'Internet':<10}{ip.ip!s:<17}{'-':>9}  {_mac(i.mac):<16}ARPA   {i.name}")
+        for ip, (mac, ifname) in sorted(dev.arp_table.items()):
+            out.append(f"{'Internet':<10}{ip!s:<17}{0:>9}  {_mac(mac):<16}ARPA   {ifname}")
+    return "\n".join(out) + "\n"
+
+
+def h_cdp(s, c):
+    out = ["Capability Codes: R - Router, T - Trans Bridge, B - Source Route Bridge",
+           "                  S - Switch, H - Host, I - IGMP, r - Repeater, P - Phone, ",
+           "                  D - Remote, C - CVTA, M - Two-port Mac Relay ", "",
+           "Device ID        Local Intrfce     Holdtme    Capability  Platform  Port ID"]
+    for i in s.device.interfaces.values():
+        p = i.peer()
+        if p is None or getattr(p.device, "nos", "") not in ("ios", "iosxr", "nxos"):
+            continue
+        cap = "S" if isinstance(p.device, Switch) else "R"
+        out.append(f"{p.device.name:<17}{_short(i.name, ' '):<18}{180:<11}{cap:<12}{'NetGeo':<10}"
+                   f"{_short(p.name, ' ')}")
+    return "\n".join(out) + "\n"
+
+
+def h_acls(s, c):
+    rc = s.runcfg
+    blocks: list[tuple[str, str, list[str]]] = []   # (kind, name, entries)
+    num: dict[str, list[str]] = {}
+    for i, ln in enumerate(rc.lines):
+        if m := re.fullmatch(r"ip access-list (standard|extended) (\S+)", ln):
+            ents = [rc.lines[j].strip() for j in range(i + 1, _block_end(rc, i) + 1)]
+            blocks.append((m[1].capitalize(), m[2], ents))
+        elif m := re.fullmatch(r"access-list (\d+) (.*)", ln):
+            num.setdefault(m[1], []).append(m[2])
+    for n, ents in num.items():
+        blocks.append(("Standard" if int(n) < 100 or 1300 <= int(n) < 2000 else "Extended", n, ents))
+    base = 2 if c.w[1] == "access-lists" else 3
+    want = c.w[base] if len(c.w) > base else None
+    out = []
+    for kind, name, ents in blocks:
+        if want and want != name:
+            continue
+        out.append(f"{kind} IP access list {name}")
+        seq = 0
+        for e in ents:
+            first = e.split()[0]
+            seq = int(first) if first.isdigit() else seq + 10
+            out.append(f"    {e if first.isdigit() else f'{seq} {e}'}")
+    return "\n".join(out) + "\n" if out else ""
+
+
+_NOHOST = "% Unrecognized host or address, or protocol not running.\n"
+
+
+def _dst(s: CliSession, tok: str):
+    try:
+        return ip_address(tok)
+    except ValueError:
+        return getattr(s.device, "dns_cache", {}).get(tok)
+
+
+def h_ping(s, c):
+    i = 2 if c.w[1] in ("ip", "ipv6") else 1
+    dst = _dst(s, c.w[i])
+    if dst is None:
+        return _NOHOST
+    rest = [w.lower() for w in c.w[i + 1:]]
+    count = 5
+    if "repeat" in rest[:-1] and rest[rest.index("repeat") + 1].isdigit():
+        count = int(rest[rest.index("repeat") + 1])
+    try:
+        d = s.net.ping(s.device.name, dst, count=count).as_dict()
+    except ValueError:
+        return _NOHOST
+    bad = "U" * sum("unreach" in e for e in d["errors"])
+    glyphs = "!" * d["received"] + bad + "." * max(0, d["sent"] - d["received"] - len(bad))
+    out = ["Type escape sequence to abort.",
+           f"Sending {count}, 100-byte ICMP Echos to {dst}, timeout is 2 seconds:", glyphs,
+           (f"Success rate is {round(100 * d['received'] / d['sent']) if d['sent'] else 0} percent "
+            f"({d['received']}/{d['sent']})")]
+    if d["min_ms"] is not None:
+        ms = [max(1, round(d[k])) for k in ("min_ms", "avg_ms", "max_ms")]
+        out[-1] += f", round-trip min/avg/max = {ms[0]}/{ms[1]}/{ms[2]} ms"
+    return "\n".join(out) + "\n"
+
+
+def h_trace(s, c):
+    dst = _dst(s, c.w[2 if c.w[1] == "ip" else 1])
+    if dst is None:
+        return _NOHOST
+    try:
+        tr = s.net.traceroute(s.device.name, dst).as_dict()
+    except ValueError:
+        return _NOHOST
+    out = ["Type escape sequence to abort.", f"Tracing the route to {dst}"]
+    for h in tr["hops"]:
+        if h["address"] is None:
+            out.append(f"  {h['hop']}  *  *  *")
+        else:
+            ms = max(1, round(h["rtt_ms"]))
+            out.append(f"  {h['hop']} {h['address']} {ms} msec {ms} msec {ms} msec")
+    return "\n".join(out) + "\n"
+
+
+def h_pass(s, c):
+    return s._cisco_show(" ".join(c.w))
+
+
+def start(s: CliSession) -> None:
+    """A device without a config-gen render still gets a config to edit and show."""
+    if s.runcfg is None:
+        s.runcfg = RunningConfig(f"!\nhostname {s.device.name}\n!\nend\n", (), "!", "end", ("no",))
+
+
+HANDLERS = {k[2:]: v for k, v in globals().items() if k.startswith("h_") and callable(v)}

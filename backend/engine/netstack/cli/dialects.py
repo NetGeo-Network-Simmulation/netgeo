@@ -16,6 +16,8 @@ Sources (prompts/modes read on 2026-10-16, facts only):
 - SR OS MD-CLI: documentation.nokia.com MD-CLI command reference: ``edit-config
   private`` opens a private candidate, ``compare``, ``discard``, ``commit``;
   ``(pr)`` marks private mode in the context line.
+- IOS-XE: cisco.com CLI chapter, show/ping references; grammar and UNVERIFIED list in
+  :mod:`engine.netstack.cli.iosxe` (Slice 3.4).
 - RouterOS: help.mikrotik.com CLI pages: ``[admin@name] /menu/path>``, ``/export``;
   menu/item depth in :mod:`engine.netstack.cli.routeros` (Slice 3.3).
 
@@ -28,7 +30,7 @@ from __future__ import annotations
 import difflib
 from typing import TYPE_CHECKING, ClassVar
 
-from engine.netstack.cli import routeros
+from engine.netstack.cli import iosxe, routeros
 from engine.netstack.cli.runcfg import RunningConfig
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -76,6 +78,9 @@ class Dialect:
             if low == prefix or low.startswith(prefix + " "):
                 return s._cisco_show(target)
         return None
+
+    def start(self, s: CliSession) -> None:
+        """Hook run once when a session opens (after ``runcfg`` is attached)."""
 
     def _config_text(self, s: CliSession) -> str:
         return s.runcfg.text() if s.runcfg is not None else ""
@@ -159,6 +164,24 @@ class CiscoDialect(Dialect):
             s.mode = "config-if"
         else:
             s.mode, s.current_iface = "config-sub", None
+
+
+class IosxeDialect(CiscoDialect):
+    """Cisco IOS-XE (``nos == "ios"``): grammar, modes, config and show in :mod:`.iosxe`."""
+
+    name = "iosxe"
+
+    def prompt(self, s: CliSession) -> str:
+        return iosxe.prompt(s)
+
+    def sub_name(self, s: CliSession) -> str:
+        return iosxe.sub_name(s)
+
+    def run(self, s: CliSession, line: str) -> str:
+        return iosxe.run(s, line)
+
+    def start(self, s: CliSession) -> None:
+        iosxe.start(s)
 
 
 class EosDialect(CiscoDialect):
@@ -455,6 +478,7 @@ class SrosDialect(Dialect):
 CISCO = CiscoDialect()
 MIKROTIK = MikrotikDialect()
 _BY_NOS: dict[str, Dialect] = {
+    "ios": IosxeDialect(),
     "routeros": MIKROTIK,
     "junos": JunosDialect(),
     "vrp": VrpDialect(),

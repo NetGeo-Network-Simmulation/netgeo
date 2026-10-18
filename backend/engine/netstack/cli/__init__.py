@@ -1,8 +1,8 @@
 """Per-device CLI emulation over live netstack state.
 
 The device's NOS picks a dialect object (:mod:`engine.netstack.cli.dialects`):
-Cisco-like (ios/iosxr/nxos/frr/vyos/forgeos/..., the default), EOS, Junos, Huawei
-VRP, Nokia SR OS MD-CLI and MikroTik RouterOS. Each owns its prompt, mode graph
+Cisco IOS-XE (``ios``), Cisco-like (iosxr/nxos/frr/vyos/forgeos/..., the default), EOS,
+Junos, Huawei VRP, Nokia SR OS MD-CLI and MikroTik RouterOS. Each owns its prompt, mode graph
 and error style; ``show`` commands render from the actual tables and ``ping``/
 ``traceroute`` run the simulator.
 
@@ -55,6 +55,7 @@ class CliSession:
         source = getattr(device, "config_source", None)
         self.runcfg = source() if callable(source) else None
         self.candidate = None                     # junos/sros uncommitted copy
+        self.dialect.start(self)
 
     # ----- prompt ---------------------------------------------------------
     @property
