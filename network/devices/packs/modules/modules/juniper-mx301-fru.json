@@ -1,0 +1,164 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "JPSU-850W-AC-AFO",
+      "display_name": "Juniper JPSU-850W-AC-AFO (850 W AC power supply)",
+      "vendor": "Juniper",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": 850
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:juniper-mx301-edge"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/power-system.html",
+          "note": "850 W hot-swap supply, 1+1 in the MX301."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/power-system.html",
+          "note": "Listed power supply option of the MX301."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/power-system.html",
+          "note": "The MX301 power supplies are hot-swap."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/power-system.html",
+          "note": "AC supply option; input voltage range not recorded."
+        },
+        "airflow": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/power-system.html",
+          "note": "The AFO suffix is read as airflow out on other Juniper platforms, but the MX301 airflow direction was not read, so none is set."
+        }
+      }
+    },
+    {
+      "part": "JPSU-850W-DC-AFO",
+      "display_name": "Juniper JPSU-850W-DC-AFO (850 W DC power supply)",
+      "vendor": "Juniper",
+      "category": "psu",
+      "input": "dc",
+      "power": {
+        "rated_w": 850
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:juniper-mx301-edge"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/power-system.html",
+          "note": "850 W hot-swap supply, 1+1 in the MX301."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/power-system.html",
+          "note": "Listed power supply option of the MX301."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/power-system.html",
+          "note": "The MX301 power supplies are hot-swap."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/power-system.html",
+          "note": "DC supply option; input voltage range not recorded."
+        },
+        "airflow": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/power-system.html",
+          "note": "The AFO suffix is read as airflow out on other Juniper platforms, but the MX301 airflow direction was not read, so none is set."
+        }
+      }
+    },
+    {
+      "part": "JPSU-850W-HV-AFO",
+      "display_name": "Juniper JPSU-850W-HV-AFO (850 W HV power supply)",
+      "vendor": "Juniper",
+      "category": "psu",
+      "input": "hvdc",
+      "power": {
+        "rated_w": 850
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:juniper-mx301-edge"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/power-system.html",
+          "note": "850 W hot-swap supply, 1+1 in the MX301."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/power-system.html",
+          "note": "Listed power supply option of the MX301."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/power-system.html",
+          "note": "The MX301 power supplies are hot-swap."
+        },
+        "input": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/power-system.html",
+          "note": "Juniper lists an HV option; whether it is high-voltage AC, DC or both was not read, so 'hvdc' is a placeholder and UNVERIFIED."
+        },
+        "airflow": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/power-system.html",
+          "note": "The AFO suffix is read as airflow out on other Juniper platforms, but the MX301 airflow direction was not read, so none is set."
+        }
+      }
+    },
+    {
+      "part": "JNP-FAN3-1RU",
+      "display_name": "Juniper JNP-FAN3-1RU (fan module)",
+      "vendor": "Juniper",
+      "category": "fan",
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:juniper-mx301-edge"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/cooling-system.html",
+          "note": "Fan wattage is not published separately."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/cooling-system.html",
+          "note": "Six fan modules, 5+1, in the MX301."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/cooling-system.html",
+          "note": "The MX301 fan modules are hot-swap."
+        },
+        "airflow": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/cooling-system.html",
+          "note": "Airflow direction was not read; none is set."
+        }
+      }
+    }
+  ]
+}

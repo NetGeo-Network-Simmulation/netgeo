@@ -441,7 +441,13 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed, 440x468x44mm",
+        "width_mm": 440,
+        "depth_mm": 468,
+        "height_mm": 44,
+        "weight_g": 9300,
+        "psu_slots": 2,
+        "fan_tray_slots": 2
       },
       "slots": [
         {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PWR-511-AC-RED", "accepts": ["psu"]},
@@ -451,6 +457,8 @@
       ],
       "field_provenance": {
         "hot_swappable": {"status": "V", "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf", "note": "hot-swappable per vendor documentation (slots psu1, psu2, fan1, fan2); evidence 2026-10-17"},
+        "dimensions": {"status": "V", "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf", "note": "R-IND4 (2026-10-17): 440 x 468 x 44 mm body W x D x H (483 mm with rack ears), 1U, 9.3 kg."},
+        "rear_panel_order": {"status": "UNVERIFIED", "source": "https://www.arista.com/en/qsg-7050-series-1ru-gen3/7050-series-1ru-gen3-overview", "note": "Two PSU and two fan service bays are V; the exact left-to-right rear order is taken from shared 7050X3-family imagery, not a SKU-specific drawing."},
         "ru": {
           "status": "V",
           "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
@@ -706,9 +714,14 @@
           "status": "V",
           "source": "https://networking-docs.nvidia.com/sn5000hw/fru-replacements",
           "note": "3+1 fan module redundancy = four fan modules for the SN5600; position not stated."
+        },
+        "lifecycle": {
+          "status": "V",
+          "source": "https://networking-docs.nvidia.com/sn5000hw/ordering-information",
+          "note": "EoS/EoL: NVIDIA ordering information marks the exact Cumulus SKU 920-9N42F-00RI-7C0 as EoL (R-IND4, leader spot-check 2026-10-17). SN5610 is a current product but NVIDIA does not map it as the replacement, so no successor record is substituted; only the Cumulus SKU was confirmed, other SN5600 SKUs were not audited."
         }
       },
-      "datasheet_note": "64 x OSFP 800G + 1 x SFP28 (51.2Tbps) spine kelas AI/HPC; SONiC/Cumulus."
+      "datasheet_note": "64 x OSFP 800G + 1 x SFP28 (51.2Tbps) spine kelas AI/HPC; SONiC/Cumulus. EoS/EoL: the Cumulus SKU 920-9N42F-00RI-7C0 is marked EoL by NVIDIA; no vendor-mapped successor (SN5610 is not named as one). See lifecycle provenance."
     },
     {
       "id": "mikrotik-crs326-l3",
@@ -861,7 +874,13 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed, 440.9x520.2x43.7mm",
+        "width_mm": 440.9,
+        "depth_mm": 520.2,
+        "height_mm": 43.7,
+        "weight_g": 10750,
+        "psu_slots": 2,
+        "fan_tray_slots": 5
       },
       "slots": [
         {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "default_module": "JPSU-650W-AC-AO", "accepts": ["psu"]},
@@ -874,6 +893,7 @@
       ],
       "field_provenance": {
         "hot_swappable": {"status": "V", "source": "https://www.juniper.net/documentation/us/en/hardware/qfx5120/qfx5120.pdf", "note": "hot-swappable per vendor documentation (slots psu1, psu2, fan1, fan2, fan3, fan4, fan5); evidence 2026-10-17; also https://www.juniper.net/documentation/us/en/hardware/qfx5120/topics/concept/qfx5120-cooling-system.html"},
+        "dimensions": {"status": "V", "source": "https://www.juniper.net/documentation/us/en/hardware/qfx5120/topics/topic-map/qfx5120-chassis.html", "note": "R-IND4 (2026-10-17): chassis body 440.9 x 520.2 x 43.7 mm W x D x H (576.58 mm deep including handles), 1U, 10.75 kg loaded; the AFO2 SKU is the pack's default assembly. Rear panel order (dual management, console, USB, 10 MHz/PPS) is in the Juniper layout page; exact offsets are UNVERIFIED."},
         "ru": {
           "status": "V",
           "source": "https://apps.juniper.net/hct/product/QFX5120-48Y/hwspecs",
@@ -2215,9 +2235,14 @@
           "status": "UNVERIFIED",
           "source": "https://static.tp-link.com/upload/product-overview/2025/202505/20250514/Omada%2010-Gigabit%20L2+%20Managed%20Switch%20SG3428X%20datasheet.pdf",
           "note": "No dedicated vendor statement on the supply was found; the pack's power.psu text is the only record (source is the device's vendor page)."
+        },
+        "lifecycle": {
+          "status": "V",
+          "source": "https://static.tp-link.com/upload/manual/2026/202602/20260228/EOL%20List_Business_V7.0.pdf",
+          "note": "EoS/EoL: hardware V1.30 (the revision this record's datasheet targets) is listed in the official TP-Link Business EoL list V7.0 (2026-02-28). A current V1.40 exists, but TP-Link does not state replacement compatibility, so V1.30 facts are not carried to V1.40."
         }
       },
-      "datasheet_note": "SG3428X (V1.30 datasheet): 24x GbE RJ45 + 4x 1/10GE SFP+, fanless, no PoE, 128 Gbps switching, 95.23 Mpps forwarding. Not the SG3428 (4x SFP) or SG3428X-M2 (2.5G RJ45). Port panel side, pitch, LEDs, rear layout, ears and weight are UNVERIFIED."
+      "datasheet_note": "SG3428X (V1.30 datasheet): 24x GbE RJ45 + 4x 1/10GE SFP+, fanless, no PoE, 128 Gbps switching, 95.23 Mpps forwarding. Not the SG3428 (4x SFP) or SG3428X-M2 (2.5G RJ45). Port panel side, pitch, LEDs, rear layout, ears and weight are UNVERIFIED. EoS/EoL: hardware V1.30 is on TP-Link's official EoL list; V1.40 exists but compatibility is not stated. See lifecycle provenance."
     },
     {
       "id": "alliedtelesis-x230-28gp",
