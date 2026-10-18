@@ -1,26 +1,10 @@
 {
   "asset_status": {
-    "modules:JNP-FAN3-1RU": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
-      "status": "placeholder"
-    },
     "modules:JPSU-650W-AC-AI": {
       "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
       "status": "placeholder"
     },
     "modules:JPSU-650W-DC-AFI": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
-      "status": "placeholder"
-    },
-    "modules:JPSU-850W-AC-AFO": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
-      "status": "placeholder"
-    },
-    "modules:JPSU-850W-DC-AFO": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
-      "status": "placeholder"
-    },
-    "modules:JPSU-850W-HV-AFO": {
       "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
       "status": "placeholder"
     },
@@ -31,10 +15,6 @@
     "modules:QFX5110-FANAFO": {
       "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
       "status": "placeholder"
-    },
-    "routers:juniper-mx301-edge": {
-      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
-      "status": "placeholder"
     }
   },
   "assets": {
@@ -42,6 +22,10 @@
       "routers:juniper-mx204-edge": {
         "chassis": "chassis-juniper-mx204",
         "glb": "/3d/brands/juniper/mx204.glb"
+      },
+      "routers:juniper-mx301-edge": {
+        "chassis": "chassis-juniper-mx301",
+        "glb": "/3d/brands/juniper/mx301.glb"
       },
       "switches:juniper-qfx5120-48y": {
         "chassis": "chassis-juniper-qfx5120-48y",
@@ -52,6 +36,9 @@
       "modules:JNP-FAN-1RU": {
         "glb": "/3d/modules/jnp-fan-1ru.glb"
       },
+      "modules:JNP-FAN3-1RU": {
+        "glb": "/3d/modules/jnp-fan3-1ru.glb"
+      },
       "modules:JNP-PWR-BLNK-1": {
         "glb": "/3d/modules/jnp-pwr-blnk-1.glb"
       },
@@ -60,6 +47,15 @@
       },
       "modules:JPSU-650W-DC-AFO": {
         "glb": "/3d/modules/jpsu-650w-dc-afo.glb"
+      },
+      "modules:JPSU-850W-AC-AFO": {
+        "glb": "/3d/modules/jpsu-850w-ac-afo.glb"
+      },
+      "modules:JPSU-850W-DC-AFO": {
+        "glb": "/3d/modules/jpsu-850w-dc-afo.glb"
+      },
+      "modules:JPSU-850W-HV-AFO": {
+        "glb": "/3d/modules/jpsu-850w-hv-afo.glb"
       }
     }
   },
@@ -124,6 +120,7 @@
     "trademark_pending": true,
     "trademark_pending_assets": [
       "routers:juniper-mx204-edge",
+      "routers:juniper-mx301-edge",
       "switches:juniper-qfx5120-48y"
     ]
   },

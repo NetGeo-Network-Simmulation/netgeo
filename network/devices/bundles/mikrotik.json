@@ -39,10 +39,6 @@
     "modules:XS+DA0001": {
       "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
       "status": "placeholder"
-    },
-    "routers:mikrotik-e50ug": {
-      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
-      "status": "placeholder"
     }
   },
   "assets": {
@@ -58,6 +54,10 @@
       "routers:mikrotik-ccr2116-12g-4splus": {
         "chassis": "chassis-mikrotik-ccr2116-12g-4splus",
         "glb": "/3d/brands/mikrotik/ccr2116-12g-4splus.glb"
+      },
+      "routers:mikrotik-e50ug": {
+        "chassis": "chassis-mikrotik-e50ug",
+        "glb": "/3d/brands/mikrotik/e50ug.glb"
       },
       "routers:mikrotik-hex-rb750gr3": {
         "chassis": "chassis-mikrotik-hex-rb750gr3",
@@ -180,6 +180,7 @@
       "cell-site:mikrotik-ltap-lte7-fwa",
       "routers:mikrotik-ccr2004-1g-12s-2xs",
       "routers:mikrotik-ccr2116-12g-4splus",
+      "routers:mikrotik-e50ug",
       "routers:mikrotik-hex-rb750gr3",
       "routers:mikrotik-rb5009ug-s-in",
       "switches:mikrotik-crs326-l3",

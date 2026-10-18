@@ -4,7 +4,7 @@
      `--check` fails when stale. -->
 
 - Vendors: **102** (distinct brands after alias normalisation)
-- Vendor devices: 155; vendor modules: 235; device GLB coverage 137/155; non-vendor items excluded: 3 devices, 0 modules
+- Vendor devices: 155; vendor modules: 235; device GLB coverage 142/155; non-vendor items excluded: 3 devices, 0 modules
 - Packs scanned: cell-site, firewalls, modules, olt, onu, optical-transport, passive, power, routers, servers, switches, wireless-ap
 
 Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existing file; `rights_note` = every pack holding the vendor carries one; `TM` = devices whose asset is `trademark_pending`; `NOS` = non-forgeos `nos` ids declared by the vendor's devices, `*` = the id is a `config-gen/targets.yaml` row.
@@ -48,7 +48,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | extreme | Extreme | 1 | 5 | 0/1 | 0/5 | yes | 0 | slx-os |
 | fiberhome | FiberHome | 1 | 0 | 1/1 | 0/0 | yes | 1 | ont-firmware |
 | forcepoint | Forcepoint | 1 | 0 | 1/1 | 0/0 | yes | 0 | forcepoint-ngfw |
-| fortinet | Fortinet | 4 | 2 | 3/4 | 0/2 | yes | 3 | fortios |
+| fortinet | Fortinet | 4 | 2 | 4/4 | 2/2 | yes | 4 | fortios |
 | fs-com | FS.com | 1 | 2 | 1/1 | 2/2 | yes | 1 | fsos |
 | fujitsu | Fujitsu | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
 | gigabyte | Gigabyte | 1 | 1 | 1/1 | 1/1 | yes | 1 | linux |
@@ -59,17 +59,17 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | hillstone-networks | Hillstone Networks | 1 | 0 | 1/1 | 0/0 | yes | 1 | stoneos |
 | hitachi-vantara | Hitachi Vantara | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
 | hitron-technologies | Hitron Technologies | 1 | 0 | 1/1 | 0/0 | yes | 1 | ont-firmware |
-| hpe | HPE | 2 | 0 | 1/2 | 0/0 | yes | 1 | arubaos-switch, linux |
+| hpe | HPE | 2 | 0 | 2/2 | 0/0 | yes | 2 | arubaos-switch, linux |
 | huawei | Huawei | 7 | 30 | 7/7 | 29/30 | yes | 7 | ont-firmware, ran-os, vrp* |
 | huber-suhner | HUBER+SUHNER | 1 | 0 | 1/1 | 0/0 | yes | 0 | - |
 | humax | Humax | 1 | 0 | 1/1 | 0/0 | yes | 1 | ont-firmware |
 | ibm | IBM | 1 | 1 | 1/1 | 1/1 | yes | 1 | storage-virtualize |
 | inspur | Inspur | 1 | 5 | 1/1 | 5/5 | yes | 1 | linux |
 | iskratel | Iskratel | 1 | 0 | 0/1 | 0/0 | yes | 0 | olt-firmware |
-| juniper | Juniper | 3 | 12 | 2/3 | 4/12 | yes | 2 | junos* |
+| juniper | Juniper | 3 | 12 | 3/3 | 8/12 | yes | 3 | junos* |
 | lenovo | Lenovo | 1 | 14 | 1/1 | 10/14 | yes | 1 | linux |
 | mavenir | Mavenir | 1 | 0 | 1/1 | 0/0 | yes | 1 | ran-os |
-| mikrotik | MikroTik | 8 | 10 | 7/8 | 0/10 | yes | 7 | routeros*, swos |
+| mikrotik | MikroTik | 8 | 10 | 8/8 | 0/10 | yes | 8 | routeros*, swos |
 | mimosa | Mimosa | 1 | 0 | 1/1 | 0/0 | yes | 1 | mimosa-os |
 | moxa | Moxa | 2 | 4 | 2/2 | 4/4 | yes | 2 | moxa-edr, mx-nos |
 | netapp | NetApp | 1 | 2 | 1/1 | 2/2 | yes | 1 | ontap |
@@ -79,7 +79,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | nokia | Nokia | 2 | 5 | 2/2 | 5/5 | yes | 2 | sr-os |
 | nvidia | NVIDIA | 1 | 2 | 1/1 | 2/2 | yes | 1 | cumulus, sonic |
 | padtec | Padtec | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
-| palo-alto-networks | Palo Alto Networks | 3 | 5 | 2/3 | 5/5 | yes | 2 | panos |
+| palo-alto-networks | Palo Alto Networks | 3 | 5 | 3/3 | 5/5 | yes | 3 | panos |
 | panduit | Panduit | 3 | 0 | 3/3 | 0/0 | yes | 0 | - |
 | parallel-wireless | Parallel Wireless | 1 | 0 | 0/1 | 0/0 | yes | 0 | ran-os |
 | peplink | Peplink | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
@@ -136,12 +136,7 @@ Not vendors (excluded): generic, netgeo.
 - dzs (1): dzs-velocity-v14
 - ericsson (1): ericsson-baseband-6648-gnb
 - extreme (1): extreme-slx-9740-40c
-- fortinet (1): fortinet-fortigate-900g-ngfw
-- hpe (1): hpe-dl380-gen12-8sff
 - iskratel (1): iskratel-lumia-t14
-- juniper (1): juniper-mx301-edge
-- mikrotik (1): mikrotik-e50ug
-- palo-alto-networks (1): paloalto-pa560-ngfw
 - parallel-wireless (1): parallel-wireless-crossfire-x2ru
 - raisecom (1): raisecom-iscom6860
 - vsol (1): vsol-v5600x7

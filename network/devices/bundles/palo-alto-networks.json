@@ -1,10 +1,5 @@
 {
-  "asset_status": {
-    "firewalls:paloalto-pa560-ngfw": {
-      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
-      "status": "placeholder"
-    }
-  },
+  "asset_status": {},
   "assets": {
     "devices": {
       "firewalls:paloalto-pa3410-ngfw": {
@@ -14,6 +9,10 @@
       "firewalls:paloalto-pa5550-dc-ngfw": {
         "chassis": "chassis-paloalto-pa5550",
         "glb": "/3d/brands/paloalto/pa-5550.glb"
+      },
+      "firewalls:paloalto-pa560-ngfw": {
+        "chassis": "chassis-paloalto-pa560",
+        "glb": "/3d/brands/paloalto/pa-560.glb"
       }
     },
     "modules": {
@@ -69,7 +68,8 @@
     "trademark_pending": true,
     "trademark_pending_assets": [
       "firewalls:paloalto-pa3410-ngfw",
-      "firewalls:paloalto-pa5550-dc-ngfw"
+      "firewalls:paloalto-pa5550-dc-ngfw",
+      "firewalls:paloalto-pa560-ngfw"
     ]
   },
   "schema": "netgeo.vendor-bundle.v1",
