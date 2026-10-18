@@ -1280,6 +1280,8 @@ export interface DevicePack {
 
 export const devicePacksApi = {
   list: () => http.get<DevicePack[]>('/device-packs').then((r) => r.data),
+  /** part number -> GLB URL (rooted at `/api`) for the module GLBs of installed, enabled packs. */
+  moduleAssets: () => http.get<Record<string, string>>('/device-packs/module-assets').then((r) => r.data),
   enable: (id: string) =>
     http.post<DevicePack>(`/device-packs/${id}/enable`).then((r) => r.data),
   disable: (id: string) =>
