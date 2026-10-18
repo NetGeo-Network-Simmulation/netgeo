@@ -163,9 +163,11 @@ def test_routeros_menu_and_export():
 
 
 def test_ping_and_traceroute_per_dialect():
-    for vendor, cmd in (("junos", "ping 10.0.0.1 count 2"), ("vrp", "ping -c 2 10.0.0.1"), ("sros", "ping 10.0.0.1 count 2")):
+    for vendor, cmd, head in (("junos", "ping 10.0.0.1 count 2", "Sending 2 ICMP echos to 10.0.0.1"),
+                              ("vrp", "ping -c 2 10.0.0.1", "  PING 10.0.0.1: 56  data bytes"),
+                              ("sros", "ping 10.0.0.1 count 2", "Sending 2 ICMP echos to 10.0.0.1")):
         s, _ = _session(vendor)
-        assert s.execute(cmd).startswith("Sending 2 ICMP echos to 10.0.0.1")
+        assert s.execute(cmd).startswith(head)
 
 
 # ----------------------------- 3.2 running-config round trip ----------------------
