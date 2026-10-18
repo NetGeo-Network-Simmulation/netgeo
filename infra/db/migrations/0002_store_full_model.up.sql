@@ -144,7 +144,6 @@ CREATE TABLE IF NOT EXISTS nodes (
     device_type_id VARCHAR(128),
     mount JSONB,
     installed_modules JSONB,
-    power_state VARCHAR(3) NOT NULL DEFAULT 'on',
     PRIMARY KEY (id),
     FOREIGN KEY(project_id) REFERENCES projects (id) ON DELETE CASCADE
 );
@@ -194,8 +193,7 @@ ALTER TABLE nodes
     ADD COLUMN IF NOT EXISTS site_id VARCHAR(36),
     ADD COLUMN IF NOT EXISTS device_type_id VARCHAR(128),
     ADD COLUMN IF NOT EXISTS mount JSONB,
-    ADD COLUMN IF NOT EXISTS installed_modules JSONB,
-    ADD COLUMN IF NOT EXISTS power_state VARCHAR(3) NOT NULL DEFAULT 'on';
+    ADD COLUMN IF NOT EXISTS installed_modules JSONB;
 CREATE INDEX IF NOT EXISTS ix_nodes_rack_id ON nodes (rack_id);
 CREATE INDEX IF NOT EXISTS ix_nodes_site_id ON nodes (site_id);
 

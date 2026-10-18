@@ -169,11 +169,17 @@ async def test_repository_round_trip_through_the_async_surface():
     await engine.dispose()
 
 
-def test_migration_0002_matches_the_orm():
-    sql = (Path(__file__).resolve().parents[2] / "infra" / "db" / "migrations" / "0002_store_full_model.up.sql").read_text(encoding="utf-8")
+def test_migrations_match_the_orm():
+    """0002 creates the tables; later migrations may only ADD COLUMN to them (e.g. 0003 power_state)."""
+    folder = Path(__file__).resolve().parents[2] / "infra" / "db" / "migrations"
+    sql = (folder / "0002_store_full_model.up.sql").read_text(encoding="utf-8")
+    later = "\n".join(p.read_text(encoding="utf-8") for p in sorted(folder.glob("00[0-9][0-9]_*.up.sql"))
+                      if not p.name.startswith(("0001", "0002")))
     for table in pg.Base.metadata.sorted_tables:
         block = re.search(rf"CREATE TABLE IF NOT EXISTS {table.name} \((.*?)\n\);", sql, re.S)
         assert block, f"migration lacks table {table.name}"
         declared = {line.split()[0] for line in block.group(1).splitlines()
                     if line.strip() and not line.strip().startswith(("PRIMARY", "FOREIGN"))}
+        for alter in re.finditer(rf"ALTER TABLE {table.name}\s+(.*?);", later, re.S):
+            declared |= set(re.findall(r"ADD COLUMN IF NOT EXISTS (\w+)", alter.group(1)))
         assert declared == {c.name for c in table.columns}, table.name
