@@ -3,7 +3,8 @@
 A ``PowerFeed`` is an edge ``outlet of a power device (or a named utility) -> inlet of a consumer``. Pure functions only:
 callers pass the project's nodes / feeds, the pack devices and the module catalog (``rack_power.project_power`` is the glue).
 
-This file is built up in groups: feed validation first (connectors, counts, cycles), then propagation, then redundancy.
+``validate_feed`` refuses an impossible edge; ``analyze`` walks the graph upstream from the consumers' PSUs (loads, runtime, loss
+heat, N / N+1 / 2N, single points of failure); ``simulate_failure`` re-runs it with parts taken out of service.
 """
 from __future__ import annotations
 
@@ -11,11 +12,11 @@ from typing import TYPE_CHECKING
 
 from app.exceptions.base import Conflict, NotFound, ValidationError
 from app.models import Node, PowerFeed
+from app.services.modules import Catalog, effective_installed
+from app.services.power_source import runtime, source_heat, source_input
 
 if TYPE_CHECKING:  # pragma: no cover
     from app.api.device_types import DeviceType
-
-Devices = "dict[str, DeviceType]"
 
 
 # --- device facts read from the pack --------------------------------------------------------------------------------
@@ -185,3 +186,199 @@ def validate_feed(feed: PowerFeed, nodes: dict[str, Node], devices: "dict[str, D
         raise ValidationError(f"a '{out}' outlet does not mate with a '{inp}' inlet", code="connector_mismatch")
 
     return {"compat": "ok" if verdict else "unverified", "outlet": out, "inlet": inp}
+
+
+# --- load propagation -------------------------------------------------------------------------------------------------
+BASES = ("typical", "max")                       # the two load bases the rack budget reports
+AB_IMBALANCE_WARN_PCT = 20.0                     # design heuristic, not vendor data: |A-B|/(A+B) above this is flagged
+
+
+def _src(f: PowerFeed) -> str:
+    return f.from_node_id or f"utility:{f.from_utility}"
+
+
+def source_context(node: Node, device: "DeviceType", catalog: Catalog) -> tuple[list[dict], int, int | None]:
+    """(installed power-module dicts, EBM count, parallel strings per EBM) of a power device, as PWR-1 reads them."""
+    installed = [catalog.get(r.part) for r in effective_installed(node, device, catalog)]
+    ebm = [m for m in installed if m and m.category == "battery-module"]
+    return ([m.power_source for m in installed if m and m.category == "power-module"], len(ebm),
+            sum((m.battery or {}).get("strings") or 0 for m in ebm) or None)
+
+
+def _policy(device: "DeviceType | None") -> str:
+    if _ps(device) and _ps(device)["kind"] == "ats":
+        return "active-standby"                 # an ATS takes its preferred source (side A first) and falls back to the other
+    return getattr(device, "psu_policy", None) or "active-active"
+
+
+def _split(policy: str, usable: list[PowerFeed], watts: float) -> dict[str, float]:
+    """Watts per feed id. ``active-active`` / ``1+1`` / ``n+1`` share equally across the live feeds (a missing feed leaves the
+    survivors the whole load: single-fed); ``active-standby`` loads the first live feed (side A first), the rest idle."""
+    if not usable:
+        return {}
+    if policy == "active-standby":
+        return {f.id: watts if i == 0 else 0.0 for i, f in enumerate(usable)}
+    return {f.id: watts / len(usable) for f in usable}
+
+
+def _verdict(ins: list[PowerFeed], shared: list[dict], psu: dict | None) -> dict:
+    """N / N+1 / 2N of one consumer from how it is wired, then capped by what its PSUs can carry."""
+    k = len(ins)
+    if k == 0:
+        return {"status": None, "nominal": None, "feeds": 0, "single_fed": False, "spof": False, "spof_nodes": []}
+    sides = [f.side for f in ins]
+    nominal = "N" if k == 1 else "2N" if k % 2 == 0 and sides.count("A") == sides.count("B") else "N+1"
+    status = "N" if shared else nominal
+    capped = False
+    if psu and (status == "2N" and psu.get("two_n") is False or status in ("2N", "N+1") and psu.get("n_plus_1") is False):
+        status, capped = ("N+1" if status == "2N" and psu.get("n_plus_1") is not False else "N"), True
+    return {"status": status, "nominal": nominal, "feeds": k, "single_fed": k == 1, "spof": bool(shared), "spof_nodes": shared,
+            "capacity_limited": capped, "sides": {"A": sides.count("A"), "B": sides.count("B")}}
+
+
+def analyze(nodes: dict[str, Node], feeds: list[PowerFeed], devices: "dict[str, DeviceType]", catalog: Catalog,
+            it_rows: dict[str, dict], incomplete: frozenset[str] | set[str] = frozenset(), failed: dict | None = None) -> dict:
+    """Walk the feed graph from the consumers' PSUs up to the sources.
+
+    ``it_rows``: ``rack_power.node_power`` row per consumer (``typical_w`` / ``max_w`` / ``psu``); ``incomplete``: consumers whose
+    draw has unpublished parts (their upstream loads become lower bounds). ``failed``: ``{"nodes", "feeds", "utilities"}`` ids
+    taken out of service, the what-if of :func:`simulate_failure`.
+
+    Per hop, ``P_in = P_out / eta(load %) + idle_loss`` (``power_source.source_input``). A consumer draws its published wattage as
+    the pack counts it (already the wall-side figure, so no further PSU conversion). The result is keyed by node id: state
+    (mains | battery | dead), loads, loss heat, runtime at the load that actually reaches the unit, hold time on battery and the
+    redundancy verdict; plus the per-feed watts and the warnings.
+    """
+    failed = failed or {}
+    f_nodes, f_feeds, f_util = set(failed.get("nodes", ())), set(failed.get("feeds", ())), set(failed.get("utilities", ()))
+    feeds = sorted((f for f in feeds if f.to_node_id in nodes and (f.from_node_id is None or f.from_node_id in nodes)),
+                   key=lambda f: (f.side, f.id))
+    inc: dict[str, list[PowerFeed]] = {}
+    out: dict[str, list[PowerFeed]] = {}
+    for f in feeds:
+        inc.setdefault(f.to_node_id, []).append(f)
+        out.setdefault(_src(f), []).append(f)
+    verts = set(inc) | set(out)
+
+    # topological order, parents first (Kahn). What is left over is a cycle: creation refuses one, a hand-edited state may hold one.
+    indeg = {v: len(inc.get(v, ())) for v in verts}
+    order, queue = [], sorted(v for v, d in indeg.items() if d == 0)
+    while queue:
+        v = queue.pop(0)
+        order.append(v)
+        for f in out.get(v, ()):
+            indeg[f.to_node_id] -= 1
+            if indeg[f.to_node_id] == 0:
+                queue.append(f.to_node_id)
+    if len(order) < len(verts):
+        return {"cycle": sorted(verts - set(order)), "nodes": {}, "feeds": {}, "utilities": {}, "warnings": [{"code": "power_cycle"}]}
+
+    dev = {v: devices.get(nodes[v].device_type_id or "") for v in order if v in nodes}
+    source = {v for v in dev if _ps(dev[v]) is not None}
+    pos = {v: i for i, v in enumerate(order)}
+
+    # 1. who is energised: mains, battery (a UPS riding through, or fed from one that is) or dead
+    state: dict[str, str] = {}
+    for v in order:
+        if v not in nodes:
+            state[v] = "dead" if v.split(":", 1)[1] in f_util else "mains"
+        elif v in f_nodes:
+            state[v] = "dead"
+        elif not inc.get(v):
+            state[v] = "mains"                                    # a root nobody feeds: taken as live mains
+        else:
+            seen = {state[_src(f)] for f in inc[v] if f.id not in f_feeds}
+            state[v] = "mains" if "mains" in seen else "battery" if "battery" in seen or getattr(dev[v], "battery", None) else "dead"
+
+    def usable(v: str) -> list[PowerFeed]:
+        return [] if state[v] == "dead" else [f for f in inc.get(v, ()) if f.id not in f_feeds and state[_src(f)] != "dead"]
+
+    # 2. loads, consumers first, once per basis
+    res: dict[str, dict[str, dict]] = {b: {} for b in BASES}
+    feed_w: dict[str, dict[str, float]] = {b: {} for b in BASES}
+    lower: dict[str, dict[str, bool]] = {b: {} for b in BASES}
+    ctx = {v: source_context(nodes[v], dev[v], catalog) for v in source}
+    for basis in BASES:
+        for v in reversed(order):
+            outs = out.get(v, ())
+            if v not in nodes:                                    # a utility: the grid draw is what its feeds carry
+                res[basis][v] = {"p_out_w": sum(feed_w[basis].get(f.id, 0.0) for f in outs)}
+                continue
+            below = any(lower[basis].get(f.id) for f in outs)
+            if state[v] == "dead":
+                row = {"p_out_w": 0.0, "p_in_w": 0.0, "heat_w": None, "eta": None, "lower_bound": False}
+            elif v in source:
+                ps, p_out = _ps(dev[v]), sum(feed_w[basis].get(f.id, 0.0) for f in outs)
+                hop = source_input(ps, p_out, ctx[v][0])
+                row = {"p_out_w": p_out, "p_in_w": hop["p_in_w"], "heat_w": hop["heat_w"], "eta": hop["eta"],
+                       "lower_bound": hop["lower_bound"] or below, "heat": source_heat(ps, p_out, ctx[v][0]),
+                       "overload": bool(ps.get("rated_w") and p_out > ps["rated_w"])}
+                if getattr(dev[v], "battery", None):
+                    row["runtime"] = runtime(dev[v].battery, ps.get("rated_w"), p_out, ctx[v][1], ctx[v][2])
+            else:
+                row = {"p_out_w": None, "p_in_w": (it_rows.get(v) or {}).get(f"{basis}_w") or 0.0, "heat_w": None, "eta": None,
+                       "lower_bound": v in incomplete}
+            shares = _split(_policy(dev[v]), usable(v), row["p_in_w"])
+            for f in inc.get(v, ()):
+                feed_w[basis][f.id] = shares.get(f.id, 0.0)
+                lower[basis][f.id] = row["lower_bound"]
+            res[basis][v] = row
+
+    # 3. how long a battery-fed node keeps power: the longest feeding chain plus its own battery (cascades add up); None = unknown
+    hold: dict[str, dict[str, float | None]] = {b: {} for b in BASES}
+    for basis in BASES:
+        for v in order:
+            if v in nodes and state[v] == "battery":
+                feeding = [hold[basis].get(_src(f)) for f in usable(v)]
+                own = res[basis][v].get("runtime", {}).get("runtime_min") if "runtime" in res[basis][v] else 0.0
+                hold[basis][v] = None if own is None or any(h is None for h in feeding) else max(feeding, default=0.0) + own
+
+    # 4. redundancy from the wiring: an element every path to a consumer goes through is a single point of failure
+    memo: dict[str, set[str]] = {}
+
+    def critical(v: str) -> set[str]:
+        if v not in memo:
+            memo[v] = {v} | (set.intersection(*[path(f) for f in inc[v]]) if inc.get(v) else set())
+        return memo[v]
+
+    def path(f: PowerFeed) -> set[str]:
+        return {f.id} | critical(_src(f))
+
+    def describe(v: str) -> dict:
+        return {"id": v, "name": nodes[v].name, "kind": _ps(dev[v])["kind"] if v in source else "consumer"} if v in nodes \
+            else {"id": v, "name": v.split(":", 1)[1], "kind": "utility"}
+
+    nodes_out: dict[str, dict] = {}
+    for v in order:
+        if v not in nodes:
+            continue
+        ins = inc.get(v, [])
+        shared = sorted(set.intersection(*[path(f) for f in ins]) & set(order) - {v} if len(ins) > 1 else set(), key=lambda x: -pos[x])
+        row = {"node_id": v, "name": nodes[v].name, "rack_id": nodes[v].rack_id, "device_type_id": nodes[v].device_type_id,
+               "kind": _ps(dev[v])["kind"] if v in source else "consumer", "state": state[v], "policy": _policy(dev[v]),
+               "feeds_in": [f.id for f in ins], "feeds_live": [f.id for f in usable(v)],
+               "on_battery": state[v] == "battery" and not usable(v),
+               "redundancy": _verdict(ins, [describe(x) for x in shared], (it_rows.get(v) or {}).get("psu"))}
+        for basis in BASES:
+            r = {k: (round(x, 3) if isinstance(x, float) else x) for k, x in res[basis][v].items()}
+            if state[v] == "battery":
+                r["hold_min"] = None if hold[basis][v] is None else round(hold[basis][v], 2)
+            row[basis] = r
+        nodes_out[v] = row
+
+    feeds_out = {}
+    for f in feeds:
+        o, i = feed_connectors(f, dev.get(f.from_node_id), dev.get(f.to_node_id))
+        live = [u.id for u in usable(f.to_node_id)]
+        feeds_out[f.id] = {"id": f.id, "from": _src(f), "to": f.to_node_id, "side": f.side, "phase": f.phase,
+                           "state": "failed" if f.id in f_feeds else "dead" if state[_src(f)] == "dead" else
+                           "standby" if f.id in live[1:] and _policy(dev[f.to_node_id]) == "active-standby" else
+                           "live" if f.id in live else "idle",
+                           "compat": "ok" if o and i and connector_compat(o, i) else "unverified",
+                           **{b: round(feed_w[b].get(f.id, 0.0), 3) for b in BASES},
+                           "lower_bound": {b: lower[b].get(f.id, False) for b in BASES}}
+    return {"cycle": None, "nodes": nodes_out, "feeds": feeds_out,
+            "utilities": {v: {"state": state[v], **{b: round(res[b][v]["p_out_w"], 3) for b in BASES}} for v in order if v not in nodes},
+            "warnings": [{"code": "source_overload", "node_id": v, "node": nodes[v].name, "basis": b,
+                          "load_w": round(res[b][v]["p_out_w"], 3), "rated_w": _ps(dev[v])["rated_w"]}
+                         for b in BASES for v in order if v in nodes and res[b][v].get("overload")]}

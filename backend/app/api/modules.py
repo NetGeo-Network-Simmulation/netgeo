@@ -6,7 +6,7 @@ GET    /api/nodes/{id}/modules/compatible      — ?slot_id= | ?port= (&include_
 GET    /api/device-types/{id}/compatible-modules — same rules for a bare device type (no node)
 POST   /api/nodes/{id}/modules                 — install {part, slot_id?|port?, licenses?}
 DELETE /api/nodes/{id}/modules                 — remove ?slot_id= | ?port=
-GET    /api/racks/{id}/power                   — typical/max W, BTU/h, PSU redundancy
+GET    /api/racks/{id}/power                   — typical/max W, BTU/h, PSU redundancy, feed redundancy, headroom
 
 Installing a slot module adds its ports to ``node.interfaces`` (``module_ref`` =
 slot id); removing it deletes them (refused while cabled). Rules and error codes
@@ -171,6 +171,6 @@ async def get_rack_power(rack_id: str, r: Annotated[MemoryRepository, Depends(re
         rack = await r.get_rack(rack_id)
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc
-    nodes = [n for n in r._nodes.values() if n.rack_id == rack_id]
+    nodes = [n for n in r._nodes.values() if n.project_id == rack.project_id]   # the whole project: feeds cross racks
     devices = {d.id: d for d in dt._load_enabled_pack_devices()}
-    return rack_power(rack, nodes, devices, load_catalog())
+    return rack_power(rack, nodes, devices, load_catalog(), await r.list_power_feeds(rack.project_id))

@@ -6,8 +6,8 @@ Pure functions over the pack dicts (``DeviceType.power_source`` / ``.battery``, 
   EBM count the table cannot reach) it answers ``status: "unverified"`` and ``runtime_min: None``.
 * ``source_heat`` is ``heat_w = (1 - eta(load)) * P_out + idle_loss``.
 
-ponytail: the feeds graph (utility -> ATS -> UPS -> PDU -> PSU), battery aging (SOH/temperature) and alarms are the next slice
-(PWR-2); until then the caller passes the load (the rack API uses the rack's own IT draw).
+The feeds graph (utility -> ATS -> UPS -> PDU -> PSU, ``power_graph.py``) supplies each source's real load; ``source_input`` is its
+upstream hop. ponytail: battery aging (SOH/temperature) and alarms are PWR-2b.
 """
 from __future__ import annotations
 
@@ -102,3 +102,22 @@ def source_heat(ps: dict, p_out_w: float, units: list[dict] | None = None) -> di
             "load_pct": pct, "idle_loss_w": idle, "p_out_w": p_out_w,
             "complete": interpolated and idle is not None,
             "overload": bool(rated and p_out_w > rated)}
+
+
+def source_input(ps: dict, p_out_w: float, units: list[dict] | None = None) -> dict:
+    """What a power source draws from upstream to deliver ``p_out_w`` (PWR-2a hop of the feed graph).
+
+    ``p_in = p_out / eta(load %) + idle_loss`` on the same curve ``source_heat`` uses; a PDU / ATS passes the power through
+    unchanged. Where the efficiency is unknown the hop passes ``p_out`` through and says so: ``lower_bound: True`` (the
+    real input is higher), never a guessed figure. ``heat_w`` is ``source_heat``'s (``None`` when unknown).
+    """
+    h = source_heat(ps, p_out_w, units)
+    out = {"heat_w": h["heat_w"], "eta": h.get("eta"), "lower_bound": not h.get("complete", False)}
+    if h["heat_w"] is None:
+        return {**out, "p_in_w": p_out_w, "reason": h["reason"]}
+    if h["basis"] == "ignored":
+        return {**out, "p_in_w": p_out_w}
+    if h["basis"] == "modules":
+        parts = [source_input(u, p_out_w / len(units)) for u in units or []]
+        return {**out, "p_in_w": sum(p["p_in_w"] for p in parts)}
+    return {**out, "p_in_w": p_out_w / h["eta"] + (h["idle_loss_w"] or 0)}
