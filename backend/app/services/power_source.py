@@ -13,6 +13,10 @@ from __future__ import annotations
 
 import math
 
+# How a device with several power supplies shares its load across the feeds that reach it (pack device key ``psu_policy``).
+# ``1+1`` is the common name of active-active 50/50; the default when a pack does not say is active-active.
+PSU_POLICIES = ("1+1", "active-active", "active-standby", "n+1")
+
 
 def _loglog(rows: list[list[float]], x: float) -> float:
     """Interpolate ``y(x)`` between table rows, linear in log-log (exact for the power-law shape of a runtime curve)."""

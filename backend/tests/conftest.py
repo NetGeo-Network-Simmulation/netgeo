@@ -73,6 +73,7 @@ def _reset_repo():
     repo._sites.clear()
     repo._racks.clear()
     repo._cables.clear()
+    repo._power_feeds.clear()
     repo._activities.clear()
     repo._grade_results.clear()
     repo._fiber_paths.clear()

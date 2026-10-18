@@ -28,6 +28,7 @@ from app.api import (
     modules,
     nodes,
     physical,
+    power,
     projects,
     report,
     rf,
@@ -57,6 +58,7 @@ api_router.include_router(modules.router, dependencies=_require_auth)   # slots 
 api_router.include_router(auto_rack.router, dependencies=_require_auth)   # UX-BE auto-rack
 api_router.include_router(links.router, dependencies=_require_auth)
 api_router.include_router(physical.router, dependencies=_require_auth)
+api_router.include_router(power.router, dependencies=_require_auth)   # PWR-2a feed graph
 api_router.include_router(fiber.router, dependencies=_require_auth)
 api_router.include_router(report.router, dependencies=_require_auth)
 api_router.include_router(twin.router, dependencies=_require_auth)

@@ -66,6 +66,7 @@ from app.models import (
     ImportSnapshot,
     Link,
     Node,
+    PowerFeed,
     Project,
     Rack,
     RfStudy,
@@ -190,6 +191,13 @@ class CableRow(Base):
     data: Mapped[dict] = mapped_column(JSON)
 
 
+class PowerFeedRow(Base):
+    __tablename__ = "power_feeds"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    project_id: Mapped[str] = mapped_column(String(36), index=True)
+    data: Mapped[dict] = mapped_column(JSON)
+
+
 class FiberPathRow(Base):
     __tablename__ = "fiber_paths"
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
@@ -249,6 +257,7 @@ _DOCS: dict[type, tuple[type, tuple[str, ...]]] = {
     Site: (SiteRow, ("id", "project_id")),
     Rack: (RackRow, ("id", "project_id", "site_id")),
     Cable: (CableRow, ("id", "project_id", "link_id")),
+    PowerFeed: (PowerFeedRow, ("id", "project_id")),
     FiberPath: (FiberPathRow, ("id", "project_id")),
     RfStudy: (RfStudyRow, ("id", "project_id")),
     Activity: (ActivityRow, ("id",)),
@@ -378,7 +387,7 @@ class PostgresRepository:
             if node_ids:
                 await s.execute(delete(ConfigRow).where(ConfigRow.node_id.in_(node_ids)))
             for cls in (NodeRow, LinkRow, ScenarioRow, SiteRow, RackRow, CableRow,
-                        FiberPathRow, RfStudyRow, ImportSnapshotRow):
+                        PowerFeedRow, FiberPathRow, RfStudyRow, ImportSnapshotRow):
                 await s.execute(delete(cls).where(cls.project_id == pid))
             await s.execute(delete(ProjectRow).where(ProjectRow.id == pid))
 
@@ -398,6 +407,7 @@ class PostgresRepository:
             "sites": await self.list_sites(pid),
             "racks": await self._list_docs(Rack, project_id=pid),
             "cables": await self._list_docs(Cable, project_id=pid),
+            "power_feeds": await self._list_docs(PowerFeed, project_id=pid),
             "scenarios": scenarios, "configs": configs,
         }
 
@@ -460,6 +470,10 @@ class PostgresRepository:
                     await s.execute(delete(CableRow).where(CableRow.link_id.in_(dead)))
                     await s.execute(delete(LinkRow).where(LinkRow.id.in_(dead)))
             await s.execute(delete(ImportSnapshotRow).where(ImportSnapshotRow.node_id == nid))
+            for fid, data in (await s.execute(select(PowerFeedRow.id, PowerFeedRow.data).where(
+                    PowerFeedRow.project_id == row.project_id))).all():
+                if nid in (data.get("from_node_id"), data.get("to_node_id")):
+                    await s.execute(delete(PowerFeedRow).where(PowerFeedRow.id == fid))
             await s.execute(delete(ConfigRow).where(ConfigRow.node_id == nid))
             await s.delete(row)
 
@@ -562,6 +576,27 @@ class PostgresRepository:
 
     async def delete_cable(self, cid: str) -> None:
         await self._delete_doc(Cable, cid)
+
+    # --- power feeds (PWR-2a) ------------------------------------------------
+    async def add_power_feed(self, feed: PowerFeed) -> PowerFeed:
+        async with self._txn() as s:
+            for nid in (feed.from_node_id, feed.to_node_id):
+                if nid is not None and await s.get(NodeRow, nid) is None:
+                    raise NotFound(nid)
+            s.add(_doc_row(feed))
+        return feed
+
+    async def list_power_feeds(self, pid: str) -> list[PowerFeed]:
+        return await self._list_docs(PowerFeed, project_id=pid)
+
+    async def get_power_feed(self, fid: str) -> PowerFeed:
+        return await self._get_doc(PowerFeed, fid)
+
+    async def update_power_feed(self, fid: str, patch: dict) -> PowerFeed:
+        return await self._update_doc(PowerFeed, fid, patch)
+
+    async def delete_power_feed(self, fid: str) -> None:
+        await self._delete_doc(PowerFeed, fid)
 
     # --- scenarios ----------------------------------------------------------
     async def list_scenarios(self, pid: str) -> list[Scenario]:

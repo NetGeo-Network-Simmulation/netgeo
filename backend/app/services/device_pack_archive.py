@@ -12,6 +12,7 @@ import zipfile
 from pathlib import Path
 
 from app.core.config import APP_VERSION
+from app.services.power_source import PSU_POLICIES
 
 _ID = re.compile(r"^[a-z][a-z0-9-]{0,63}$")
 _HASH = re.compile(r"^[0-9a-f]{64}$")
@@ -388,6 +389,8 @@ def check_device(pack_id: str, fname: str, dev: object, findings: list[str]) -> 
             for key in ("watts", "weight_kg"):
                 if key in chassis and not (isinstance(chassis[key], (int, float)) and chassis[key] > 0):
                     bad(f"chassis.{key} must be > 0")
+    if dev.get("psu_policy") is not None and dev["psu_policy"] not in PSU_POLICIES:
+        bad(f"psu_policy must be one of {', '.join(PSU_POLICIES)}, got {dev['psu_policy']!r}")
     if dev.get("power_source") is not None:
         _check_power_source(dev["power_source"], bad, kinds=POWER_KINDS)
         entry = (dev.get("field_provenance") or {}).get("power_source")

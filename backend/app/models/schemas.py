@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 def _now() -> datetime:
@@ -570,6 +570,61 @@ class CableUpdate(_Base):
     cable_profile: str | None = None
     stock_length_m: float | None = Field(None, gt=0)
     wiring: CableWiring | None = None
+
+
+PowerSide = Literal["A", "B"]
+PowerPhase = Literal["L1", "L2", "L3", "3P"]
+
+
+class _FeedEnds(_Base):
+    """Shared shape of a power feed and its create body (PWR-2a).
+
+    A feed runs from one outlet of a power device (``from_node_id``) or from a named utility (``from_utility``, e.g. "PLN";
+    the grid has no pack device, so it is just a label that identifies the source) into one inlet of a consumer. ``to_psu`` is
+    the PSU slot of an IT device (the pack's ``psu`` slots); ``to_inlet`` / ``from_outlet`` are connector types (the pack's
+    ``power_source.inlets[].type`` / ``outlets[].type``); ``from_outlet_group`` is the outlet bank id. All of them are optional:
+    what is left out is simply not validated (the graph reports the feed's compatibility as ``unverified``).
+    """
+
+    from_node_id: str | None = None
+    from_utility: str | None = Field(None, min_length=1, max_length=64)
+    from_outlet: str | None = None
+    from_outlet_group: str | None = None
+    to_node_id: str
+    to_psu: str | None = None
+    to_inlet: str | None = None
+    side: PowerSide = "A"
+    phase: PowerPhase | None = None
+    label: str = ""
+
+    @model_validator(mode="after")
+    def _one_source(self):
+        if (self.from_node_id is None) == (self.from_utility is None):
+            raise ValueError("give exactly one of from_node_id / from_utility")
+        if self.from_node_id == self.to_node_id:
+            raise ValueError("a device cannot feed itself")
+        return self
+
+
+class PowerFeed(_FeedEnds):
+    id: str
+    project_id: str
+
+
+class PowerFeedCreate(_FeedEnds):
+    project_id: str
+
+
+class PowerFeedUpdate(_Base):
+    """PATCH body: the ends stay, the wiring details can change."""
+
+    from_outlet: str | None = None
+    from_outlet_group: str | None = None
+    to_psu: str | None = None
+    to_inlet: str | None = None
+    side: PowerSide | None = None
+    phase: PowerPhase | None = None
+    label: str | None = None
 
 
 class Topology(_Base):
