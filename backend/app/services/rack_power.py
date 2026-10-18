@@ -133,6 +133,51 @@ def project_graph(nodes: list[Node], feeds: list[PowerFeed], devices: dict[str, 
     return analyze({n.id: n for n in nodes}, feeds, devices, catalog, rows, incomplete)
 
 
+def project_view(project_id: str, nodes: list[Node], feeds: list[PowerFeed], devices: dict[str, "DeviceType"],
+                 catalog: Catalog) -> dict:
+    """``GET /projects/{id}/power-graph``: the analysis as lists, plus a summary and the loss heat per rack.
+
+    Loss heat of every hop is attributed to the rack where the power device sits (``heat_by_rack``, ``None`` rack = unplaced); a
+    hop whose efficiency is unknown adds nothing and is counted in ``unknown_heat`` (never guessed).
+    """
+    g = project_graph(nodes, feeds, devices, catalog)
+    by_id = {n.id: n for n in nodes}
+    rows = list(g["nodes"].values())
+    consumers = [r for r in rows if r["kind"] == "consumer"]
+    heat: dict[str | None, dict[str, float]] = {}
+    unknown_heat = []
+    for r in rows:
+        if r["kind"] == "consumer":
+            continue
+        for b in BASES:
+            w = r[b]["heat_w"]
+            if w is None:
+                unknown_heat.append({"node_id": r["node_id"], "node": r["name"], "basis": b})
+            else:
+                bucket = heat.setdefault(r["rack_id"], {"typical_w": 0.0, "max_w": 0.0})
+                bucket[f"{b}_w"] = round(bucket[f"{b}_w"] + w, 3)
+    unfed = [{"node_id": n.id, "name": n.name, "rack_id": n.rack_id} for n in nodes
+             if n.id not in g["nodes"] and not getattr(devices.get(n.device_type_id or ""), "power_source", None)] if feeds else []
+    status = [r["redundancy"]["status"] for r in consumers]
+    return {
+        "project_id": project_id, "cycle": g["cycle"], "nodes": rows, "feeds": list(g["feeds"].values()),
+        "utilities": [{"id": k, "name": k.split(":", 1)[1], **v} for k, v in g["utilities"].items()],
+        "summary": {"consumers": len(consumers), "2N": status.count("2N"), "N+1": status.count("N+1"), "N": status.count("N"),
+                    "single_fed": sum(1 for r in consumers if r["redundancy"]["single_fed"]),
+                    "spof": sum(1 for r in consumers if r["redundancy"]["spof"]), "unfed": len(unfed)},
+        "spof": [{"node_id": r["node_id"], "name": r["name"], "spof_nodes": r["redundancy"]["spof_nodes"]}
+                 for r in consumers if r["redundancy"]["spof"]],
+        "unfed_consumers": unfed,
+        "heat_by_rack": [{"rack_id": k, **v, "typical_btu_h": round(v["typical_w"] * BTU_PER_WATT_HOUR, 1),
+                          "max_btu_h": round(v["max_w"] * BTU_PER_WATT_HOUR, 1)} for k, v in sorted(heat.items(), key=lambda kv: str(kv[0]))],
+        "unknown_heat": unknown_heat,
+        "warnings": g["warnings"] + [{"code": "single_fed", "node_id": r["node_id"], "node": r["name"]}
+                                     for r in consumers if r["redundancy"]["single_fed"]]
+        + [{"code": "single_point_of_failure", "node_id": r["node_id"], "node": r["name"], "spof_nodes": r["redundancy"]["spof_nodes"]}
+           for r in consumers if r["redundancy"]["spof"]],
+    }
+
+
 def project_failure(nodes: list[Node], feeds: list[PowerFeed], devices: dict[str, "DeviceType"], catalog: Catalog,
                     failed: dict) -> dict:
     """``power_graph.simulate_failure`` over a whole project."""

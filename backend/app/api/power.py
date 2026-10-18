@@ -5,6 +5,8 @@ GET    /api/power-feeds?project_id=      — the project's feeds
 GET    /api/power-feeds/{id}
 PATCH  /api/power-feeds/{id}             — side / phase / label / connector details (the two ends stay)
 DELETE /api/power-feeds/{id}
+GET    /api/projects/{id}/power-graph    — per-node load / state / runtime / redundancy, per-feed watts, SPOFs, warnings, heat per rack
+POST   /api/projects/{id}/power-graph/simulate — what-if: {fail_nodes, fail_feeds, fail_utilities} -> who loses power, runtime left
 
 A feed is refused with a coded error when a connector does not mate (``connector_mismatch``), an outlet / inlet / PSU bay is
 already used (``outlets_exceeded`` / ``inlets_exceeded`` / ``psu_already_fed``), an end is unknown, or the feeds would loop
@@ -15,11 +17,15 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
 
 from app.api import device_types as dt
 from app.api.deps import repo, translate_not_found
+from app.api.modules import load_catalog
+from app.exceptions.base import ValidationError
 from app.models import PowerFeed, PowerFeedCreate, PowerFeedUpdate
 from app.services.power_graph import validate_feed
+from app.services.rack_power import project_failure, project_view
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
 from app.utils.ids import new_id
@@ -75,3 +81,32 @@ async def delete_power_feed(feed_id: str, r: Annotated[MemoryRepository, Depends
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc
     return {"deleted": feed_id}
+
+
+class FailureRequest(BaseModel):
+    fail_nodes: list[str] = Field(default_factory=list, description="node ids taken out of service (a UPS, PDU, ATS, a server...)")
+    fail_feeds: list[str] = Field(default_factory=list, description="power feed ids cut")
+    fail_utilities: list[str] = Field(default_factory=list, description="utility names lost, e.g. 'PLN'")
+
+
+async def _graph_inputs(r: MemoryRepository, project_id: str):
+    try:
+        nodes = (await r.topology(project_id)).nodes
+    except StoreNotFound as exc:
+        raise translate_not_found(exc) from exc
+    return nodes, await r.list_power_feeds(project_id), {d.id: d for d in dt._load_enabled_pack_devices()}, load_catalog()
+
+
+@router.get("/projects/{project_id}/power-graph")
+async def project_power_graph(project_id: str, r: Annotated[MemoryRepository, Depends(repo)]) -> dict:
+    nodes, feeds, devices, catalog = await _graph_inputs(r, project_id)
+    return project_view(project_id, nodes, feeds, devices, catalog)
+
+
+@router.post("/projects/{project_id}/power-graph/simulate")
+async def simulate_power_failure(project_id: str, body: FailureRequest, r: Annotated[MemoryRepository, Depends(repo)]) -> dict:
+    if not (body.fail_nodes or body.fail_feeds or body.fail_utilities):
+        raise ValidationError("name at least one node, feed or utility to fail", code="nothing_to_fail")
+    nodes, feeds, devices, catalog = await _graph_inputs(r, project_id)
+    return project_failure(nodes, feeds, devices, catalog,
+                           {"nodes": body.fail_nodes, "feeds": body.fail_feeds, "utilities": body.fail_utilities})

@@ -112,6 +112,9 @@ def two_ups_rack():
     return ns, feeds
 
 
+two_ups = two_ups_rack
+
+
 def row(out, nid):
     return next(r for r in out["nodes"] if r["node_id"] == nid)
 
@@ -165,3 +168,68 @@ def test_a_rack_whose_feeds_form_a_loop_falls_back_to_the_legacy_budget():
     ns = [node("u", "p:ups", ru=1), node("v", "p:ups", ru=3), node("s", "p:srv", psus=2, ru=10)]
     out = rack_power(RACK, ns, DEVS, CAT, [feed("a", "u", "v"), feed("b", "v", "u")])
     assert out["feeds_mode"] == "legacy" and out["warnings"][0]["code"] == "power_cycle"
+
+
+# --- heat, A/B balance and headroom -----------------------------------------------------------------------------------
+def test_loss_heat_lands_in_the_rack_where_the_power_device_sits():
+    r2 = RACK.model_copy(update={"id": "r2", "name": "R2"})
+    ns, feeds = two_ups()
+    ns = [n.model_copy(update={"rack_id": "r2"}) if n.id in ("ua", "ub") else n for n in ns]
+    it_rack, ups_rack = rack_power(RACK, ns, DEVS, CAT, feeds), rack_power(r2, ns, DEVS, CAT, feeds)
+    assert it_rack["totals"]["max_w"] == 800 and ups_rack["totals"]["max_w"] == pytest.approx(80)       # 2 x (0.05 * 400 + 20)
+    assert ups_rack["totals"]["typical_w"] == pytest.approx(70) and ups_rack["totals"]["max_btu_h"] == round(80 * 3.412, 1)
+    assert [r["node_id"] for r in ups_rack["nodes"]] == ["ua", "ub"]
+
+
+def test_ab_balance_is_measured_on_the_watts_each_side_delivers():
+    ns, feeds = two_ups()
+    even = rack_power(RACK, ns, DEVS, CAT, feeds)["ab_balance"]["max"]
+    assert (even["A_w"], even["B_w"], even["imbalance_pct"], even["status"]) == (400, 400, 0.0, "balanced")
+    skew = [f for f in feeds if f.id != "b1"]                                  # s1 loses its B feed: A carries 400 + 200, B 200
+    out = rack_power(RACK, ns, DEVS, CAT, skew)
+    assert out["ab_balance"]["max"] == {"A_w": 600, "B_w": 200, "imbalance_pct": 50.0, "status": "imbalanced"}
+    assert "ab_imbalance" in {w["code"] for w in out["warnings"]}
+    only_a = rack_power(RACK, ns, DEVS, CAT, [f for f in feeds if f.side == "A"])["ab_balance"]["typical"]
+    assert only_a["status"] == "single-sided" and only_a["B_w"] == 0
+
+
+def test_headroom_warns_at_80_percent_and_flags_an_exceeded_ceiling():
+    ns, feeds = two_ups()
+    def run(**cap):
+        return rack_power(RACK.model_copy(update=cap), ns, DEVS, CAT, feeds)
+    assert run()["headroom"]["power"] == {"capacity_w": None, "load_w": 880, "used_pct": None, "status": "unset"}
+    ok = run(power_capacity_w=2000, heat_capacity_w=2000)
+    assert ok["headroom"]["power"]["status"] == "ok" and not [w for w in ok["warnings"] if w["code"].startswith(("power_", "heat_"))]
+    low = run(power_capacity_w=1000)
+    assert low["headroom"]["power"] == {"capacity_w": 1000, "load_w": 880, "used_pct": 88.0, "status": "low"}
+    assert "power_headroom_low" in {w["code"] for w in low["warnings"]}
+    over = run(power_capacity_w=800, heat_capacity_w=870)
+    assert {"power_capacity_exceeded", "heat_capacity_exceeded"} <= {w["code"] for w in over["warnings"]}
+    assert over["headroom"]["heat"]["status"] == "exceeded"
+
+
+def test_headroom_also_applies_without_feeds():
+    ns = [node("s", "p:srv", psus=2)]
+    out = rack_power(RACK.model_copy(update={"power_capacity_w": 450}), ns, DEVS, CAT)
+    assert out["headroom"]["power"]["status"] == "low" and out["warnings"][0]["code"] == "power_headroom_low"
+
+
+def test_the_shipped_power_pack_works_end_to_end():
+    """Real GXT5 (C19 outlets) -> real CyberPower ATS (C20 inlets) -> a server: connectors mate, the vendor curve and table are used."""
+    from app.api import device_types as dt
+    from app.api.modules import load_catalog
+    from app.services.power_graph import validate_feed
+
+    real = {d.id: d for d in dt._load_enabled_pack_devices() if d.id.startswith("power:")}
+    gxt5, sw = "power:vertiv-liebert-gxt5-3000irt2uxl", "power:cyberpower-pdu44005"
+    devs = {**real, "p:one": server("p:one", psus=1)}
+    ns = [node("u", gxt5), node("a", sw, ru=5), node("s", "p:one", psus=1, ru=9)]
+    feeds = [feed("g", "utility:PLN", "u"), feed("c19", "u", "a", from_outlet="iec-c19"), feed("c13", "a", "s", from_outlet="iec-c13")]
+    for i, f in enumerate(feeds):
+        validate_feed(f, {n.id: n for n in ns}, devs, feeds[:i])
+    g = project_graph(ns, feeds, devs, load_catalog())
+    u = g["nodes"]["u"]["max"]
+    assert u["p_out_w"] == 400 and u["p_in_w"] == pytest.approx(400 / 0.94, abs=1e-2)           # the datasheet's single 94 % point
+    assert u["heat_w"] == pytest.approx(0.06 * 400) and u["lower_bound"] is True               # no idle loss published: a lower bound
+    assert u["runtime"]["runtime_min"] == runtime(real[gxt5].battery, 3000, 400, 0)["runtime_min"] == pytest.approx(57.43, abs=0.01)
+    assert g["nodes"]["a"]["max"]["p_in_w"] == 400                                             # an ATS passes the load through
