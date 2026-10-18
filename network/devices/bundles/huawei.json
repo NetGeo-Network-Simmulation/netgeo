@@ -230,7 +230,7 @@
       {
         "byoi_kind": null,
         "dialect_id": "vrp",
-        "dialect_level": "prompt",
+        "dialect_level": "deep",
         "nos_id": "vrp",
         "oracle_level": "none",
         "template_id": "huawei_vrp.j2"

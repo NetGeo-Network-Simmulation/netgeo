@@ -64,3 +64,4 @@ packaging/*.rpm
 # --- Vendor bundles / QA renders ---
 *.ngpack
 .qa/
+/build/
