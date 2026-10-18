@@ -726,6 +726,7 @@ def test_trademark_pending_assets_have_scoped_logo_rights_notice():
         "chassis-ericsson-router6678",
         "chassis-celestica-ds5000", "chassis-celestica-es1500-48",
         "chassis-fortinet-fg700g", "chassis-fortinet-fg200g", "chassis-sonicwall-nssp15700",
+        "chassis-juniper-mx301", "chassis-mikrotik-e50ug",
         "chassis-vertiv-liebert-gxt5-3000irt2uxl", "chassis-apc-srtl3krm1uic", "chassis-apc-srt5krmxli",
         "chassis-apc-smt3000rmi2uc", "chassis-cyberpower-ol3000ertxl2u", "chassis-cyberpower-ol3000rtxl2u",
         "chassis-raritan-px4-5161-e7m27", "chassis-apc-apdu9941", "chassis-cyberpower-pdu44005",

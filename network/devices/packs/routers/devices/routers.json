@@ -2057,7 +2057,7 @@
           "note": "Current: Juniper recommends MX301 (exact base SKU MX301-HW-BASE) as the upgrade for the MX204 (R-IND4 upgrade comparison, 2026-10-17)."
         }
       },
-      "datasheet_note": "MX301-HW-BASE: compact 1U PE router, 4 x 400G + 6 x 100G + 16 x 50G, vendor-recommended MX204 upgrade. Converted from R-IND4 2026-10-17; no GLB chassis yet."
+      "datasheet_note": "MX301-HW-BASE: compact 1U PE router, 4 x 400G + 6 x 100G + 16 x 50G, vendor-recommended MX204 upgrade. Converted from R-IND4 2026-10-17; chassis GLB added (GLB-IND2)."
     },
     {
       "id": "mikrotik-e50ug",
@@ -2197,7 +2197,7 @@
           "note": "Current exact refresh of the RB750Gr3; the vendor comparison sheet names RB750Gr3 as the predecessor."
         }
       },
-      "datasheet_note": "hEX refresh E50UG: five GbE ports, USB-A, DC jack plus passive PoE-in, passive cooling, no microSD (MikroTik product page, manual and comparison sheet). Converted from R-IND4 2026-10-17; no GLB chassis yet."
+      "datasheet_note": "hEX refresh E50UG: five GbE ports, USB-A, DC jack plus passive PoE-in, passive cooling, no microSD (MikroTik product page, manual and comparison sheet). Converted from R-IND4 2026-10-17; chassis GLB added (GLB-IND2)."
     }
   ],
   "_notes": "Migrated from network/devices/library/routers.json (v1) — ids stay bare here, the loader (backend/app/api/device_types.py) prefixes with 'routers:' when merging into the registry. capabilities_ref dropped (no capabilities.md consumer exists). snmp_oids left absent — the loader's _device_json_to_type() already falls back to the generic IF-MIB set (_IF_MIB_OIDS) when a device has none."

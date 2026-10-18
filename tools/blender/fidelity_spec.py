@@ -1796,6 +1796,45 @@ def ericsson_router_6678():
                 + [('text', x, 19.4, f'FAN {i + 1}', 1.2, 'c', 'ink') for i, x in enumerate(fans)]}
 
 
+# ---------------------------------------------------------------------------
+# IND2 indoor successors (Juniper MX301, MikroTik E50UG, Palo Alto PA-560, FortiGate 900G, HPE DL380 Gen12 8SFF).
+# Envelopes and inventories are pack-verified (V); panel offsets and the order inside a port group are authored (UNVERIFIED).
+# ---------------------------------------------------------------------------
+def juniper_mx301():
+    # 1RU, 440 x 450 x 44.5 mm. 4 x QSFP56-DD, 6 x QSFP28, 16 x SFP (2 x 8); console / mgmt / USB. Rear: 2 PSU bays, 6 fan bays.
+    # Management/console/USB are drawn; the ToD and timing I/O connectors are inventory-only (type and position UNVERIFIED).
+    extras = [('console', -207, 8.2, 'CON', 15.7), ('rj45', -191, 8.2, 'MGMT', 15.7), ('usb', -174, 8.2, 'USB', 15.7),
+              ('led-off', -207, -8.2, 'ALM', -13.6), ('led-green', -199, -8.2, 'SYS', -13.6),
+              ('led-green', -191, -8.2, 'PWR', -13.6)]
+    notes = [_divider(-158), _divider(-100), _divider(-27),
+             ('text', -128.5, 19.4, 'QSFP56-DD', 1.4, 'c', 'ink_dim'), ('text', -65, 19.4, 'QSFP28', 1.4, 'c', 'ink_dim'),
+             ('text', 43.2, 19.4, 'SFP', 1.4, 'c', 'ink_dim')]
+    brand = {'logo': (130, 9.5, 5.6), 'title': (130, -3.5, 3.4, 'l'), 'line': (130, -8.5, 205)}
+    fans = [-190 + 38.5 * i for i in range(6)]
+    psus = [105, 180]
+    return _rack('juniper-mx301', 'juniper', 440, 44.5, 450, 'MX301', [
+        ('qsfpdd', _grid(4, -140, pitch=23), 0), ('qsfp', _grid(6, -86, pitch=21), 0),
+        ('sfp', _grid(16, -10, pitch=15.2), 0)], brand=brand, extras=extras, notes=notes) | {
+        'screws': False, 'rear_frus': {'psu': psus, 'fan': fans}, 'psu_wh': (70, 34), 'fan_wh': (35, 34), 'bay_depth': 14,
+        'rear': [('text', x, 19.4, f'PSU {i + 1}', 1.5, 'c', 'ink') for i, x in enumerate(psus)]
+                + [('text', x, 19.4, f'FAN {i + 1}', 1.2, 'c', 'ink') for i, x in enumerate(fans)]}
+
+
+def mikrotik_e50ug():
+    # Desktop / wall, 113 x 89 x 28 mm. Five GbE RJ45 (ether1 takes passive PoE-in) and one USB-A; DC jack, reset and mode on the rear
+    # (positions UNVERIFIED). No microSD slot, passive cooling, no FRUs.
+    brand = {'logo': (-52, 10.2, 4.4), 'title': (52, 10.2, 3.0, 'r'), 'line': None}
+    sku = _rack('mikrotik-e50ug', 'mikrotik', 113, 28, 89, 'E50UG', [
+        ('rj45', _grid(5, -27, pitch=13.5, rows=1, z=-1), 1)], brand=brand, extras=[('usb', 43, -1, 'USB', -9.5)])
+    sku['front'].append(('text', -27, -11.5, 'PoE IN', 1.0, 'c', 'ink_dim'))
+    return sku | {'ears': False, 'screws': False,
+                  'rear': [('text', -30, 6.5, 'DC 12-28V', 1.2, 'c', 'ink'), ('text', 18, 6.5, 'RESET', 1.2, 'c', 'ink'),
+                           ('text', 36, 6.5, 'MODE', 1.2, 'c', 'ink')],
+                  'rear_parts': [('dc', -30, -1), ('reset', 18, -1), ('button', 36, -1)]}
+
+
+
+
 SKUS = {
     'c9300': c9300, 'c8235': c8235, 'c9500': c9500, 'asr9006': asr9006, 'c9166': c9166,
     'mx204': mx204, 'qfx5120': qfx5120,
@@ -1849,6 +1888,7 @@ SKUS = {
     'fortinet-fg700g': fortinet_fg700g, 'fortinet-fg200g': fortinet_fg200g,
     'sonicwall-nssp15700': sonicwall_nssp15700, 'celestica-ds5000': celestica_ds5000,
     'celestica-es1500': celestica_es1500, 'ericsson-6678': ericsson_router_6678,
+    'juniper-mx301': juniper_mx301, 'mikrotik-e50ug': mikrotik_e50ug,
 }
 
 

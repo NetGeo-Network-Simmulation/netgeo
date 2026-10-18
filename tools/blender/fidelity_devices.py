@@ -265,6 +265,44 @@ def _ap_shell(m, sku, f0, r0):
             fx.Panel(m, r0, 1, lambda x, y, z: spec.uv_rear(sku, x, z), sku['W'], sku['H'], chamfer=c))
 
 
+def _rear_parts(m, rear, sku):
+    """Draw the SKU's fixed rear connectors / fans (kind, x, z) on the rear panel."""
+    psu_wh, fan_wh = sku.get('psu_wh', (68, 34)), sku.get('fan_wh', (sku.get('fan_width', 44), 34))
+    for kind, x, z in sku.get('rear_parts', ()):
+        if kind == 'iec':
+            fx.iec_inlet(rear, x, z)
+        elif kind == 'fan':
+            fx.fan_tray(rear, x, z, *fan_wh, r=sku.get('fan_r', 14.5))
+        elif kind == 'psu':
+            fx.psu_module(rear, x, z, *psu_wh, 2.5)
+        elif kind == 'console':
+            fx.rj45_console(rear, x, z)
+        elif kind == 'rj45':
+            fx.rj45(rear, x, z, leds=('led-green', 'led-off'))
+        elif kind == 'micro':
+            fx.micro_usb(rear, x, z)
+        elif kind == 'usb':
+            fx.usb_a(rear, x, z, 13, 7)
+        elif kind == 'switch':
+            fx.socket(rear, x, z, 12, 8, ring='jack-plastic', depth=3)
+        elif kind == 'reset':
+            fx.reset_pinhole(rear, x, z)
+        elif kind == 'dc':
+            m.frustum('nickel-dark', 'bore', x, rear.y, z, 4.8, 3.2, .1, rear.side, n=16)
+        elif kind == 'coax':
+            m.frustum('nickel', 'bore', x, rear.y, z, 4.6, 3.2, .1, rear.side, n=16)
+        elif kind == 'aisg':
+            m.frustum('nickel-dark', 'bore', x, rear.y, z, 7.0, 5.2, .1, rear.side, n=16)
+        elif kind == 'alarm':
+            fx.socket(rear, x, z, 13, 7, ring='nickel-dark', depth=5)
+        elif kind == 'button':
+            fx.button(rear, x, z, 2.1)
+        elif kind == 'din':  # DIN-rail channel
+            fx.socket(rear, x, z, 50, 35.5, depth=6)
+        else:  # 'rps': external redundant-supply DC input
+            fx.socket(rear, x, z, 14, 8)
+
+
 def _build_rollout(key, out):
     """Build one R1 data-driven SKU with the same merged primitive library as the pilots."""
     sku = spec.SKUS[key]()
@@ -437,39 +475,12 @@ def _build_rollout(key, out):
         anchors.append((f'psu_bay_{i}', (x, r0, z)))
     for i, bay in enumerate(frus.get('fan', []), 1):
         x, z = bay if isinstance(bay, tuple) else (bay, 0)
-        rear.hole(fx.rect_poly(x, z, *fan_wh))
+        if sku.get('bay_depth'):
+            fx.socket(rear, x, z, *fan_wh, depth=sku['bay_depth'])
+        else:
+            rear.hole(fx.rect_poly(x, z, *fan_wh))
         anchors.append((f'fan_bay_{i}', (x, r0, z)))
-    for kind, x, z in sku.get('rear_parts', ()):
-        if kind == 'iec':
-            fx.iec_inlet(rear, x, z)
-        elif kind == 'fan':
-            fx.fan_tray(rear, x, z, *fan_wh, r=sku.get('fan_r', 14.5))
-        elif kind == 'psu':
-            fx.psu_module(rear, x, z, *psu_wh, 2.5)
-        elif kind == 'console':
-            fx.rj45_console(rear, x, z)
-        elif kind == 'rj45':
-            fx.rj45(rear, x, z, leds=('led-green', 'led-off'))
-        elif kind == 'micro':
-            fx.micro_usb(rear, x, z)
-        elif kind == 'usb':
-            fx.usb_a(rear, x, z, 13, 7)
-        elif kind == 'switch':
-            fx.socket(rear, x, z, 12, 8, ring='jack-plastic', depth=3)
-        elif kind == 'reset':
-            fx.reset_pinhole(rear, x, z)
-        elif kind == 'dc':
-            m.frustum('nickel-dark', 'bore', x, rear.y, z, 4.8, 3.2, .1, rear.side, n=16)
-        elif kind == 'coax':
-            m.frustum('nickel', 'bore', x, rear.y, z, 4.6, 3.2, .1, rear.side, n=16)
-        elif kind == 'aisg':
-            m.frustum('nickel-dark', 'bore', x, rear.y, z, 7.0, 5.2, .1, rear.side, n=16)
-        elif kind == 'alarm':
-            fx.socket(rear, x, z, 13, 7, ring='nickel-dark', depth=5)
-        elif kind == 'din':  # DIN-rail channel
-            fx.socket(rear, x, z, 50, 35.5, depth=6)
-        else:  # 'rps': external redundant-supply DC input
-            fx.socket(rear, x, z, 14, 8)
+    _rear_parts(m, rear, sku)
     if sku.get('screws', True):
         for x in (-sku['W'] / 2 + 10, sku['W'] / 2 - 10):
             fx.screw(front, x, sku['H'] / 2 - 6, r=1.25)
@@ -744,6 +755,8 @@ BUILDERS = {
     'celestica-ds5000': (_rollout('celestica-ds5000'), os.path.join('brands', 'celestica', 'ds5000.glb')),
     'celestica-es1500': (_rollout('celestica-es1500'), os.path.join('brands', 'celestica', 'es1500-48.glb')),
     'ericsson-6678': (_rollout('ericsson-6678'), os.path.join('brands', 'ericsson', 'router-6678.glb')),
+    'juniper-mx301': (_rollout('juniper-mx301'), os.path.join('brands', 'juniper', 'mx301.glb')),
+    'mikrotik-e50ug': (_rollout('mikrotik-e50ug'), os.path.join('brands', 'mikrotik', 'e50ug.glb')),
     'vertiv-gxt5': (_power('vertiv-gxt5'), os.path.join('brands', 'vertiv', 'liebert-gxt5-3000irt2uxl.glb')),
     'apc-smt3000': (_power('apc-smt3000'), os.path.join('brands', 'apc', 'smt3000rmi2uc.glb')),
     'apc-srt5k': (_power('apc-srt5k'), os.path.join('brands', 'apc', 'srt5krmxli.glb')),
@@ -855,6 +868,10 @@ MODULE_BUILDERS = {
     'jpsu-650w-dc-afo': ('psu', 74, 34, 180, False),
     'jnp-pwr-blnk-1': ('blank', 74, 34, 5, False),
     'jnp-fan-1ru': ('fan', 48, 34, 90, False),
+    'jpsu-850w-ac-afo': ('psu', 70, 34, 200, True),
+    'jpsu-850w-dc-afo': ('psu', 70, 34, 200, False),
+    'jpsu-850w-hv-afo': ('psu', 70, 34, 200, False),
+    'jnp-fan3-1ru': ('fan', 35, 34, 14, False),
     'pwr-500ac-f': ('psu', 68, 34, 180, True),
     'pwr-500ac-r': ('psu', 68, 34, 180, True),
     'pwr-500-dc-f': ('psu', 68, 34, 180, False),

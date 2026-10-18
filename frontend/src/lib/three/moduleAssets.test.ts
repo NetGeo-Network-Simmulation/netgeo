@@ -24,6 +24,15 @@ describe('server and storage PSU assets', () => {
   });
 });
 
+describe('IND2 FRU assets', () => {
+  it('maps the MX301 and FortiGate 900G pack PSU and fan parts to generated GLBs', () => {
+    expect(MODULE_ASSET_URLS['JPSU-850W-AC-AFO']).toBe('/3d/modules/jpsu-850w-ac-afo.glb');
+    expect(MODULE_ASSET_URLS['JPSU-850W-DC-AFO']).toBe('/3d/modules/jpsu-850w-dc-afo.glb');
+    expect(MODULE_ASSET_URLS['JPSU-850W-HV-AFO']).toBe('/3d/modules/jpsu-850w-hv-afo.glb');
+    expect(MODULE_ASSET_URLS['JNP-FAN3-1RU']).toBe('/3d/modules/jnp-fan3-1ru.glb');
+  });
+});
+
 describe('Netgear M4300 FRU assets', () => {
   it('maps the pack PSU and fan parts to generated GLBs', () => {
     expect(MODULE_ASSET_URLS['APS550W']).toBe('/3d/modules/aps550w.glb');
