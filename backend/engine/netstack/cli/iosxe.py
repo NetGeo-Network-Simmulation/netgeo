@@ -492,9 +492,11 @@ def _ctx(s: CliSession, indent: int | None = None) -> tuple[str, ...]:
     return tuple(t for i, t in s.stack if indent is None or i < indent)
 
 
-def _put(s: CliSession, stmt: str, header: bool = False) -> None:
+def _put(s: CliSession, stmt: str, header: bool = False, keyf=None) -> None:
     """Mirror one accepted statement into the running config at the current context.
-    A single-valued statement replaces its stored form in place."""
+    A single-valued statement (``keyf`` names its identity; IOS-XE's ``_key`` by default,
+    the VRP dialect passes its own) replaces its stored form in place."""
+    keyf = keyf or _key
     rc: RunningConfig = s.runcfg
     shape = rc.match(stmt, s.stack)
     if shape is None:
@@ -503,10 +505,10 @@ def _put(s: CliSession, stmt: str, header: bool = False) -> None:
         pat = re.escape(stmt).replace(r"\ ", r"\s+")
         shape = Shape(indent, pat, header, len(stmt.replace(" ", "")), parent)
         rc.shapes = (*rc.shapes, shape)
-    key = _key(stmt)
+    key = keyf(stmt)
     if key and not shape.header:
         ctx = _ctx(s, shape.indent)
-        hits = [i for i, c, st in rc._parse() if c == ctx and _key(st) == key]
+        hits = [i for i, c, st in rc._parse() if c == ctx and keyf(st) == key]
         if hits:
             raw = rc.lines[hits[0]]
             rc.lines[hits[0]] = raw[: len(raw) - len(raw.lstrip(" "))] + stmt

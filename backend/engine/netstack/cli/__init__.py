@@ -55,6 +55,7 @@ class CliSession:
         source = getattr(device, "config_source", None)
         self.runcfg = source() if callable(source) else None
         self.candidate = None                     # junos/sros uncommitted copy
+        self.pasting = False                      # inside a multi-line paste (VRP may jump views)
         self.dialect.start(self)
 
     # ----- prompt ---------------------------------------------------------
@@ -65,7 +66,11 @@ class CliSession:
     # ----- entry point ---------------------------------------------------------
     def execute(self, line: str) -> str:
         if "\n" in line.strip():     # a pasted block runs line by line
-            return "".join(self.execute(part) for part in line.splitlines())
+            self.pasting = True
+            try:
+                return "".join(self.execute(part) for part in line.splitlines())
+            finally:
+                self.pasting = False
         line = line.strip()
         if not line:
             return ""

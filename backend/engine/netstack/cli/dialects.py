@@ -12,7 +12,8 @@ Sources (prompts/modes read on 2026-10-16, facts only):
 - EOS: arista.com user manual, CLI chapter: ``switch>``, ``switch#``,
   ``switch(config)#``, ``switch(config-if-Et24)#``, ``show running-config``.
 - VRP: Huawei S-series basic configuration guide: user view ``<HUAWEI>``,
-  ``system-view`` -> ``[HUAWEI]``, ``return`` goes straight to user view.
+  ``system-view`` -> ``[HUAWEI]``, ``return`` goes straight to user view; grammar,
+  display shapes and the UNVERIFIED list in :mod:`engine.netstack.cli.vrp` (Slice 3.5).
 - SR OS MD-CLI: documentation.nokia.com MD-CLI command reference: ``edit-config
   private`` opens a private candidate, ``compare``, ``discard``, ``commit``;
   ``(pr)`` marks private mode in the context line.
@@ -30,7 +31,7 @@ from __future__ import annotations
 import difflib
 from typing import TYPE_CHECKING, ClassVar
 
-from engine.netstack.cli import iosxe, routeros
+from engine.netstack.cli import iosxe, routeros, vrp
 from engine.netstack.cli.runcfg import RunningConfig
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -322,88 +323,19 @@ class JunosDialect(Dialect):
 
 # =============================== Huawei VRP =====================================
 class VrpDialect(Dialect):
-    """User view ``<name>``, system view ``[name]``, block views ``[name-view]``."""
+    """User view ``<name>``, system view ``[name]``, block views ``[name-view]``; grammar,
+    views, config and display in :mod:`engine.netstack.cli.vrp` (Slice 3.5)."""
 
     name = "vrp"
-    ops: ClassVar[dict[str, str]] = {
-        "display ip routing-table": "show ip route",
-        "display ip interface brief": "show ip interface brief",
-        "display ospf peer": "show ip ospf neighbor",
-        "display isis peer": "show isis neighbors",
-        "display bgp peer": "show ip bgp summary",
-        "display arp": "show arp",
-        "display version": "show version",
-    }
 
     def prompt(self, s: CliSession) -> str:
-        n = s.device.name
-        return f"<{n}>" if s.mode == "user" else f"[{n}{self.view(s)}]"
-
-    @staticmethod
-    def view(s: CliSession) -> str:
-        """View suffix. ``interface X`` -> ``-X`` is documented; the protocol views
-        (``-ospf-1``, ``-bgp``, ``-bgp-af-ipv4``, ...) are UNVERIFIED."""
-        out = ""
-        for _, t in s.stack:
-            w = t.split()
-            if w[0] == "interface":
-                out += f"-{w[1]}"
-            elif w[0] in ("ospf", "isis"):
-                out += f"-{w[0]}-{w[1]}"
-            elif w[0] == "area":
-                out += f"-area-{w[1]}"
-            elif w[0] == "bgp":
-                out += "-bgp"
-            elif w[0] == "ipv4-family":
-                out += "-af-ipv4"
-            elif w[:2] == ["ip", "vpn-instance"]:
-                out += f"-vpn-instance-{w[2]}"
-            else:
-                out += "-" + "".join(w)
-        return out
-
-    def _unrecognized(self, s: CliSession) -> str:
-        # UNVERIFIED wording (no primary page read); caret under the first token.
-        return _caret(self.prompt(s)) + "Error: Unrecognized command found at '^' position.\n"
+        return vrp.prompt(s)
 
     def run(self, s: CliSession, line: str) -> str:
-        words = line.split()
-        low = " ".join(words)
-        rc = s.runcfg
-        if words[0] == "return":
-            s.mode, s.stack = "user", []
-            return ""
-        if words[0] == "quit":
-            if s.stack:
-                s.stack.pop()
-            elif s.mode == "system":
-                s.mode = "user"
-            return ""
-        if words[0] in ("system-view", "sys") and s.mode == "user":
-            s.mode = "system"
-            return "Enter system view, return user view with return command.\n"
-        if words[0] == "display":
-            if low in ("display current-configuration", "display current") and rc is not None:
-                return rc.text()
-            if words[1:2] == ["this"] and s.mode != "user" and rc is not None:
-                return rc.text()   # ponytail: whole config, not just the current view
-            out = self._sim_exec(s, words, self.ops)
-            return out if out is not None else self._unrecognized(s)
-        if words[0] == "ping" and len(words) >= 2:
-            return s._do_ping(words[-1], count=_opts(words, "-c", 5))
-        if words[0] == "tracert" and len(words) >= 2:
-            return s._do_traceroute(words[-1])
-        if s.mode == "user" or rc is None:
-            return self._unrecognized(s)
-        if words[0] == "commit":
-            return ""   # UNVERIFIED: whether this release stages config until commit
-        if rc.is_comment(low):
-            return ""
-        if rc.feed(s.stack, low) is not None:
-            return ""
-        if words[0] == "undo" and len(words) > 1 and rc.negate(s.stack, " ".join(words[1:])):
-            return ""
-        return self._unrecognized(s)
+        return vrp.run(s, line)
+
+    def start(self, s: CliSession) -> None:
+        vrp.start(s)
 
 
 # =============================== Nokia SR OS (MD-CLI) ============================
