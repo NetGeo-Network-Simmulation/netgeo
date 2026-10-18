@@ -382,3 +382,42 @@ def analyze(nodes: dict[str, Node], feeds: list[PowerFeed], devices: "dict[str, 
             "warnings": [{"code": "source_overload", "node_id": v, "node": nodes[v].name, "basis": b,
                           "load_w": round(res[b][v]["p_out_w"], 3), "rated_w": _ps(dev[v])["rated_w"]}
                          for b in BASES for v in order if v in nodes and res[b][v].get("overload")]}
+
+
+# --- failure simulation -----------------------------------------------------------------------------------------------
+def simulate_failure(nodes: dict[str, Node], feeds: list[PowerFeed], devices: "dict[str, DeviceType]", catalog: Catalog,
+                     it_rows: dict[str, dict], incomplete: frozenset[str] | set[str], failed: dict) -> dict:
+    """What happens when ``failed`` (``{"nodes", "feeds", "utilities"}`` ids) goes out of service.
+
+    Returns the nodes that ``lost_power`` (energised before, dead now), the ones now ``on_battery`` with how long they hold
+    (``hold_min`` per basis, None = no vendor runtime), the ones left ``single_fed``, every battery-backed ``unit`` with the load that
+    reaches it now and its runtime at that load, and new ``overloaded`` sources: surviving feeds take over the load of the failed
+    ones, so a UPS can end up past its rating. Raises ``unknown_failure_target`` (404) for an id that is not in the graph.
+    """
+    known = {"nodes": set(nodes), "feeds": {f.id for f in feeds}, "utilities": {f.from_utility for f in feeds if f.from_utility}}
+    for kind, ids in failed.items():
+        for x in ids:
+            if x not in known.get(kind, ()):
+                raise NotFound(f"{kind[:-1]} '{x}' is not part of this project's power graph", code="unknown_failure_target")
+    base = analyze(nodes, feeds, devices, catalog, it_rows, incomplete)
+    after = analyze(nodes, feeds, devices, catalog, it_rows, incomplete, failed)
+    lost, battery, single, units = [], [], [], []
+    for v, n in after["nodes"].items():
+        b = base["nodes"][v]
+        item = {"node_id": v, "name": n["name"], "kind": n["kind"], "rack_id": n["rack_id"]}
+        if n["state"] == "dead" and b["state"] != "dead":
+            lost.append(item)
+        elif n["state"] == "battery" and b["state"] == "mains":
+            battery.append({**item, "hold_min": {x: n[x].get("hold_min") for x in BASES}})
+        elif len(n["feeds_live"]) == 1 and len(b["feeds_live"]) > 1:
+            single.append(item)
+        if "runtime" in n["max"] and n["state"] != "dead":
+            units.append({**item, "state": n["state"], "on_battery": n["on_battery"],
+                          "load_w": {x: n[x]["p_out_w"] for x in BASES},
+                          "runtime_min": {x: n[x]["runtime"]["runtime_min"] for x in BASES},
+                          "runtime_status": {x: n[x]["runtime"]["status"] for x in BASES}})
+    old = {(w["node_id"], w["basis"]) for w in base["warnings"] if w["code"] == "source_overload"}
+    return {"failed": {k: sorted(v) for k, v in failed.items() if v}, "lost_power": lost, "on_battery": battery,
+            "single_fed": single, "units": units,
+            "overloaded": [w for w in after["warnings"] if w["code"] == "source_overload" and (w["node_id"], w["basis"]) not in old],
+            "powered": sum(1 for n in after["nodes"].values() if n["state"] != "dead"), "total": len(after["nodes"])}
