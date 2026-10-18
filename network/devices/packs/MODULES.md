@@ -74,7 +74,8 @@ numbers are unique across the enabled packs; the first pack wins.
 ```
 
 Categories: `nim hwic pim sm netmodule linecard rsp mpa pon-board nic-pcie nic-ocp
-transceiver dac aoc psu fan blank`.
+transceiver dac aoc psu fan blank battery-module power-module nmc` (the last three are
+power equipment, see "Power sources").
 
 * `consumes` (default 1): number of adjacent slots the card occupies
   (SM-X-72FXS = 2 SM slots; HWIC-D = 2 EHWIC slots).
@@ -210,6 +211,42 @@ id (`ZTE-C620-...`, `HUAWEI-MA5800-...`) with `field_provenance.part_number: UNV
 A "default assembly" is only ever a representative population (`default_assembly` in the device provenance, UNVERIFIED unless
 the vendor sells it as a kit, as Raisecom's basic kit); no OLT vendor here publishes a standard configuration.
 
+### Power sources (UPS, PDU, ATS, rectifier plant, inverter)
+
+Additive, like everything above. A device with a `power_source` block is power equipment: the device API gives it
+`category: "power"` and exposes `power_source` and `battery` verbatim. Facts come from the vendor datasheet, with the same
+`field_provenance` tiers as the rest of the pack (`field_provenance.power_source` is required on such a device; devices
+may use `V(2nd)`, modules only `V` / `UNVERIFIED`). Nothing is estimated: an unpublished figure is absent or `null`.
+
+`power_source` (device, or on a `power-module`):
+
+| field | meaning |
+|---|---|
+| `kind` | device: `ups` `pdu` `ats` `rectifier-plant` `inverter`; power-module: `ups` `rectifier` `inverter` |
+| `topology_iec62040_3` | `VFD` / `VI` / `VFI` (UPS) |
+| `rated_va`, `rated_w`, `pf_out`, `phases_in`, `phases_out` | output rating, power factor, 1 or 3 phases |
+| `efficiency_points[]` | `{load_pct, eta, mode?, basis?}`; a vendor "up to X %" peak has `load_pct: null` and `basis: "peak"` (used flat, heat reported incomplete) |
+| `heat_mode` | which `mode` of `efficiency_points` the heat model uses (default: points without `mode`) |
+| `idle_loss_w`, `heat_btu_h` | no-load loss and the datasheet heat figure (reference only; the load basis is usually not printed) |
+| `inlets[]`, `outlets[]` | `{type, count, rating_a, bank?, switchable?, metered?, ...}`; `bank` must exist in `banks[]` |
+| `banks[]` | `{id, breaker_a}` branch breakers |
+
+`battery` (UPS device, or a `battery-module` = cartridge/EBM): `chemistry` (`vrla-agm` `vrla-gel` `lfp` `nmc` `nizn` `other`),
+`nominal_v`, `ah`, `strings` (parallel strings), `cartridge_pn`, `hot_swap`, `design_life_y`, `recharge_h_to_90`, `charge_w`,
+`low_batt_warn_min`, `runtime_table` (`{"<ebm count>": [[load_pct, minutes], ...]}` exactly as the vendor prints it, load as
+% of `power_source.rated_w`) and `ebm` (`{pn[], max, auto_detect_max}`). `nominal_v` may be `null` only with
+`field_provenance.battery: UNVERIFIED`.
+
+External battery modules are real slots: a UPS lists `max` slots of `slot_type: "ebm"` (`accepts: ["battery-module"]`;
+the validator checks `battery.ebm.max` equals the slot count). The exact EBM part number is the module's `compatible_hosts`
+(wrong part: `host_incompatible`), the maximum is the slot count (`no_free_slot`), and a module whose `battery.nominal_v` differs
+from the UPS string voltage is refused with `battery_voltage_mismatch`. Network-management cards are `nmc` modules in
+`slot_type: "card-slot"` slots; rectifier and power modules are `power-module` in `rectifier-slot` / `power-slot` slots.
+
+Runtime and heat (`app/services/power_source.py`, surfaced by `GET /api/racks/{id}/power`): runtime interpolates the vendor
+table (log-log) and never extrapolates; with no table it returns `unverified`. Heat is `(1 - eta(load)) * P_out + idle_loss`.
+PDUs and ATS contribute no heat (their loss is not published and negligible next to the load).
+
 ## 3. Install rules (error codes)
 
 Checked in this order for a slot install; the first failure is returned as the
@@ -227,6 +264,7 @@ standard error envelope `{"success": false, "error": {"code", "message"}}`.
 | `slot_occupied` | 409 | target (or an adjacent consumed) slot already filled |
 | `psu_bays_full` / `no_free_slot` | 409 | auto-placement (no `slot_id`) found none free |
 | `interface_name_conflict` | 409 | a generated port name already exists on the node |
+| `battery_voltage_mismatch` | 422 | battery-module `nominal_v` differs from the UPS string voltage |
 | `not_a_cage` / `cage_mismatch` / `speed_exceeds_cage` | 422 | transceiver vs cage |
 | `port_occupied` | 409 | the cage already has a transceiver |
 | `ports_in_use` | 409 | removal would delete an interface that is cabled |

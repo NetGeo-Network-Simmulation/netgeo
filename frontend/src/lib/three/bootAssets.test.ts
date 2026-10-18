@@ -461,6 +461,44 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     expect(meshes).toBe(4); // face atlas, shell, merged detail, logo
   });
 
+  // GLB-PWR: PWR-1 power pack chassis (UPS, PDU, ATS, -48 V shelves, floor cabinets). Exact pack envelopes
+  // (19-inch units include the rack ears), a separate logo mesh and one anchor per module slot.
+  const POWER: { slug: string; family: string; w: number; h: number; l: number; anchors: string[] }[] = [
+    { slug: 'vertiv-liebert-gxt5-3000irt2uxl', family: 'chassis-vertiv-liebert-gxt5-3000irt2uxl', w: 0.4826, h: 0.085, l: 0.54, anchors: ['ebm1', 'ebm10', 'card1'] },
+    { slug: 'apc-srtl3krm1uic', family: 'chassis-apc-srtl3krm1uic', w: 0.4826, h: 0.043, l: 0.56, anchors: [] },
+    { slug: 'apc-srt5krmxli', family: 'chassis-apc-srt5krmxli', w: 0.4826, h: 0.13, l: 0.7194, anchors: ['ebm1', 'ebm10', 'card1', 'card2'] },
+    { slug: 'apc-smt3000rmi2uc', family: 'chassis-apc-smt3000rmi2uc', w: 0.4826, h: 0.086, l: 0.683, anchors: ['card1'] },
+    { slug: 'cyberpower-ol3000ertxl2u', family: 'chassis-cyberpower-ol3000ertxl2u', w: 0.4826, h: 0.088, l: 0.6, anchors: ['ebm1', 'ebm10', 'card1'] },
+    { slug: 'cyberpower-ol3000rtxl2u', family: 'chassis-cyberpower-ol3000rtxl2u', w: 0.4826, h: 0.088, l: 0.6, anchors: ['ebm1', 'ebm10', 'card1'] },
+    { slug: 'raritan-px4-5161-e7m27', family: 'chassis-raritan-px4-5161-e7m27', w: 0.056, h: 1.539, l: 0.065, anchors: [] },
+    { slug: 'apc-apdu9941', family: 'chassis-apc-apdu9941', w: 0.055, h: 1.829, l: 0.046, anchors: [] },
+    { slug: 'cyberpower-pdu44005', family: 'chassis-cyberpower-pdu44005', w: 0.4826, h: 0.044, l: 0.215, anchors: [] },
+    { slug: 'vertiv-netsure-7100-17k5', family: 'chassis-vertiv-netsure-7100-17k5', w: 0.4827, h: 0.2215, l: 0.442, anchors: ['rect1', 'rect5'] },
+    { slug: 'vertiv-pss4850-23gv', family: 'chassis-vertiv-pss4850-23gv', w: 0.5842, h: 0.13335, l: 0.4445, anchors: ['rect1', 'rect6'] },
+    { slug: 'vertiv-netsure-inverter-cassette', family: 'chassis-vertiv-netsure-inverter-cassette', w: 0.4825, h: 0.0441, l: 0.367, anchors: ['inv1', 'inv3'] },
+    { slug: 'delta-modulon-dph-80k', family: 'chassis-delta-modulon-dph-80k', w: 0.6, h: 1.445, l: 0.85, anchors: ['pm1', 'pm4'] },
+    { slug: 'huawei-ups5000-e-120k-fm', family: 'chassis-huawei-ups5000-e-120k-fm', w: 0.6, h: 2.0, l: 0.85, anchors: ['pm1', 'pm4'] },
+  ];
+  it.each(POWER)('loads the $slug power chassis with its exact envelope, logo mesh and slot anchors', async (c) => {
+    const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/power/manifest.json'), 'utf8'));
+    const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
+    invalidatePackAssetRegistry();
+    await loadBrandAssets([c.family as ChassisFamily], nodeFetch);
+    list.mockRestore();
+    expect(chassisFamilyForDeviceSlug(c.slug)).toBe(c.family);
+    expect(manifest.assets[c.family].trademark_pending).toBe(true);
+    const scene = getVisualChassis(c.family as ChassisFamily)!;
+    const size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(c.w, 3);
+    expect(size.y).toBeCloseTo(c.h, 3);
+    expect(size.z).toBeCloseTo(c.l, 3);
+    expect(((scene.getObjectByName('logo') as THREE.Mesh).material as THREE.Material).name).toBe('logo');
+    for (const anchor of c.anchors) expect(scene.getObjectByName(`slot_${anchor}`), anchor).toBeDefined();
+    let meshes = 0;
+    scene.traverse((obj) => { if ((obj as THREE.Mesh).isMesh) meshes += 1; });
+    expect(meshes).toBe(4); // face atlas, shell, merged detail, logo
+  });
+
   it('rj11 jack cage parses and is narrower/shorter than the 8P8C rj45 cross-section', async () => {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const rj11Buf = await nodeFetch('/3d/cage-rj11.glb');

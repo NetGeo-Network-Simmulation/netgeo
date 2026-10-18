@@ -459,6 +459,98 @@ def logo(p, sku):
     p.m.part = None
 
 
+# ─── power-equipment primitives (UPS / PDU / -48 V plant) ────────────────────
+def pit(p, poly, depth, wall_sw='cavity-wall'):
+    """Plain recessed pocket: a real hole in the plate, its walls and a back wall (no frame)."""
+    hole = p.hole(poly)
+    p.m.wall(wall_sw, hole, p.y, p.inn(depth), inward=True)
+    p.m.fill('detail', [hole], p.inn(depth), p.side, 'cavity')
+    return hole
+
+
+def _blade(p, x, z, w, h, depth, sw='pin'):
+    """Contact blade standing on the back wall of a pocket `depth` deep (inner face skipped, so nothing is coplanar)."""
+    p.m.box(sw, (x, p.inn(depth - 1.4), z), (w, 2.8, h), skip=p.back)
+
+
+def _key_poly(x, z, w, h, k):
+    """Rectangle with the two lower corners cut: the IEC 60320 keying."""
+    a, b = w / 2, h / 2
+    return [(x - a, z + b), (x + a, z + b), (x + a, z - b + k), (x + a - k, z - b), (x - a + k, z - b), (x - a, z - b + k)]
+
+
+def iec_outlet(p, x, z, kind='c13', lock=False):
+    """Female C13 (UPS/PDU) or C19/Cx outlet: keyed pocket with line, neutral and earth blades."""
+    w, h, k, sp = {'c13': (21.5, 15.5, 3.4, 6.2), 'c19': (29.8, 21.0, 4.6, 8.8)}[kind]
+    pit(p, _key_poly(x, z, w, h, k), 9.0)
+    for sgn in (-1, 1):
+        _blade(p, x + sgn * sp, z + h * .12, 1.6, h * .36, 9.0)
+    _blade(p, x, z - h * .24, w * .30, 1.5, 9.0)
+    if lock:  # U-lock style retention tab above the pocket
+        p.m.box('drive-latch', (x, p.inn(1.6), z + h / 2 - 1.4), (w * .36, 1.4, 1.2), skip=p.back)
+
+
+def nema_outlet(p, x, z, kind='5-20'):
+    """NEMA 5-20R (rounded-rectangle T-slot receptacle) or L5-30R (round locking receptacle)."""
+    if kind == '5-20':
+        pit(p, rect_poly(x, z, 27.0, 22.0, chamfer=3.0), 11.0)
+        _blade(p, x - 6.5, z + 3.0, 2.4, 7.5, 11.0)
+        _blade(p, x + 6.5, z + 3.0, 2.4, 7.5, 11.0)
+        _blade(p, x + 6.5, z + 6.4, 7.4, 2.2, 11.0)  # the T of the neutral slot
+        p.m.frustum('pin', 'pin', x, p.inn(11.0), z - 5.6, 2.3, 2.0, 2.8, p.side, n=10)
+    else:
+        pit(p, circle_poly(x, z, 19.5, 28), 12.0)
+        for ang in (90, 210, 330):
+            cx, cz = x + 10 * math.cos(math.radians(ang)), z + 10 * math.sin(math.radians(ang))
+            p.m.frustum('pin', 'pin', cx, p.inn(12.0), cz, 2.4, 2.1, 3.0, p.side, n=10)
+
+
+def iec_c20_inlet(p, x, z, w=33.0, h=18.0):
+    """Fixed C20 appliance inlet: shielded opening, two vertical blades and the wide earth blade."""
+    socket(p, x, z, w, h, depth=10.0)
+    for dx in (-9.0, 9.0):
+        _blade(p, x + dx, z + 2.4, 2.4, 6.6, 10.0)
+    _blade(p, x, z - 3.6, 7.0, 2.4, 10.0)
+
+
+def breaker(p, x, z, w=14.0, h=22.0):
+    """Rocker/toggle breaker: recessed housing with a pale lever standing in the upper half."""
+    pit(p, rect_poly(x, z, w, h, chamfer=1.0), 8.0)
+    p.m.box('psu-body', (x, p.inn(5.4), z), (w - 3.0, 4.4, h - 3.0), skip=p.back)
+    p.m.box('psu-label', (x, p.inn(2.3), z + h * .15), (w - 6.0, 3.0, h * .38), skip=p.back)
+
+
+def terminal_block(p, x, z, w, h, n, depth=12.0):
+    """Hard-wire terminal compartment: recessed pocket, bus bar and `n` slotted clamp screws."""
+    pit(p, rect_poly(x, z, w, h, chamfer=.8), depth)
+    p.m.box('nickel-dark', (x, p.inn(depth - 2.0), z), (w - 3.0, 4.0, h * .42), skip=p.back)
+    pitch = (w - 9.0) / max(1, n - 1) if n > 1 else 0
+    for i in range(n):
+        cx = x + (i - (n - 1) / 2) * pitch
+        p.m.frustum('screw', 'screw', cx, p.inn(depth - 4.0), z, min(3.4, h * .20), min(3.0, h * .18), 1.8, p.side, n=10)
+        p.m.box('screw-slot', (cx, p.inn(depth - 5.9), z), (min(4.6, h * .26), .1, .5), skip=p.back)
+
+
+def cord_boot(p, x, z, r=9.0, depth=20.0):
+    """Fixed power-cord gland inside the envelope: collar pocket with the rubber cable root rising to the panel."""
+    pit(p, circle_poly(x, z, r + 2.2, 22), depth - 2.0)
+    p.m.frustum('rubber', 'rubber', x, p.inn(depth - 2.0), z, r, r * .78, depth - 2.8, p.side, n=18)
+
+
+def vent_slots(p, x, z, w, h, n, depth=6.0):
+    """`n` horizontal intake slots filling a w x h area."""
+    pitch = h / n
+    for i in range(n):
+        pit(p, rect_poly(x, z + h / 2 - pitch * (i + .5), w, pitch * .45, chamfer=.3), depth)
+
+
+def lcd_bars(p, x, z, w, h, lit, total=5):
+    """Level-bar segments inside an `lcm` glass: the lit ones are emissive."""
+    for i in range(total):
+        p.m.box('led-green' if i < lit else 'led-off', (x - w * .30 + i * w * .12, p.inn(1.0), z - h * .10),
+                (w * .09, .2, h * .26), skip=p.back)
+
+
 # ─── materials ───────────────────────────────────────────────────────────────
 def _srgb_to_linear(c):
     c /= 255

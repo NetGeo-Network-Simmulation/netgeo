@@ -1850,3 +1850,196 @@ SKUS = {
     'sonicwall-nssp15700': sonicwall_nssp15700, 'celestica-ds5000': celestica_ds5000,
     'celestica-es1500': celestica_es1500, 'ericsson-6678': ericsson_router_6678,
 }
+
+
+# ---------------------------------------------------------------------------
+# PWR-1 power equipment (UPS, EBM-ready UPS, PDU, ATS PDU, -48 V shelves, floor cabinets).
+# Envelopes, connector types/counts, slots and the data-sheet features come from the pack records (research
+# power-source-p1); every position, colour and decorative offset below is an authored cue and the layout
+# order is UNVERIFIED. Face atlases carry only generated labels and vent patterns; logos are re-drawings.
+# ---------------------------------------------------------------------------
+for _name, _face, _accent, _aspect, _light in (
+    ('apc', (31, 33, 36), (74, 168, 66), 3.0, False),
+    ('vertiv', (28, 29, 31), (250, 200, 12), 4.2, False),
+    ('cyberpower', (32, 33, 36), (214, 38, 44), 5.2, False),
+    ('raritan', (36, 37, 40), (234, 98, 30), 3.6, False),
+    ('delta', (212, 216, 220), (0, 96, 170), 3.6, True),
+):
+    SKINS[_name] = {
+        'shell': tuple(max(16, c - 10) for c in _face), 'shell_rough': .56, 'shell_metal': .18 if _light else .34,
+        'face': _face, 'face_rough': .46, 'face_metal': .12 if _light else .30,
+        'rear': tuple(max(20, c - 24) if _light else c + 40 for c in _face),
+        'top': tuple(max(20, c - 5) if _light else c + 8 for c in _face), 'brushed': .010,
+        'ink': (42, 46, 50) if _light else (240, 242, 244),
+        'ink_dim': (104, 110, 116) if _light else (156, 162, 168),
+        'accent': _accent, 'ear': 'ear-white' if _light else 'ear-black',
+        'font': 'arialbd', 'logo': _name, 'logo_aspect': _aspect,
+    }
+
+
+def _pwr(prefix, skin, W, H, L, model, sub, logo, front=(), rear=(), fparts=(), rparts=(), **kw):
+    """Data-driven power device. fparts / rparts: (kind, x, z, ...) parts the builder turns into geometry."""
+    lx, lz, lh = logo
+    items = [('logo', skin, lx, lz, lh)]
+    if model:
+        items.append(('text', lx, lz - lh / 2 - 5.2, model, 2.4, 'l', 'ink'))
+    if sub:
+        items.append(('text', lx, lz - lh / 2 - 9.8, sub, 1.4, 'l', 'ink_dim'))
+    wide = W > 150 and L > 120
+    top = [('vents', -W / 2 + 25, -L / 2 + 30, W / 2 - 25, L / 2 - 30, 8, 3.4, 'slot'),
+           ('rect', W / 2 - 110, -L / 2 + 24, W / 2 - 30, -L / 2 + 54, 'sticker'),
+           ('text', W / 2 - 70, -L / 2 + 39, model or prefix, 2.0, 'c', 'ink_dark')] if wide else []
+    return {'prefix': prefix, 'skin': skin, 'W': W, 'H': H, 'L': L, 'front': items + list(front), 'rear': list(rear),
+            'top': top, 'fparts': list(fparts), 'rparts': list(rparts), 'ears': 150 < W < 470, 'screws': False, **kw}
+
+
+def vertiv_gxt5():
+    c13 = [(x, z) for z in (21, -21) for x in (-175, -148, -121)]
+    return _pwr('vertiv-gxt5', 'vertiv', 430, 85, 540, 'Liebert GXT5', 'GXT5-3000IRT2UXL  3000 VA online UPS', (-203, 26, 6),
+                front=[('frame', -207, -38.5, 207, 38.5, .45, 'ink_dim')],
+                rear=[('text', -148, 34, 'OUTPUT', 1.5, 'c', 'ink'), ('text', 172, 34, 'INPUT', 1.5, 'c', 'ink'),
+                      ('text', 95, 33.5, 'DRY CONTACTS', 1.3, 'c', 'ink'), ('text', 60, -36, 'INTELLISLOT', 1.4, 'c', 'ink'),
+                      ('vents', 112, -38, 205, -6, 6, 3.0, 'slot')],
+                fparts=[('lcd', 118, 0, 64, 40, 3), ('btn', 168, 12, 3.0), ('btn', 168, -12, 3.0), ('btn', 184, 12, 3.0),
+                        ('btn', 184, -12, 3.0), ('btn', 203, 0, 3.8)],
+                rparts=[('c13', x, z) for x, z in c13] + [('c19', -78, 0), ('c20', 172, 22), ('brk', 130, 22, 14, 22),
+                                                           ('term', 95, 24, 44, 14, 4), ('bay', 'card1', 60, -16, 84, 34, 30),
+                                                           ('screw', 192, -20)],
+                ebm=(2, 2, 10))
+
+
+def apc_smt3000():
+    return _pwr('apc-smt3000', 'apc', 432, 86, 683, 'Smart-UPS', 'SMT3000RMI2UC  3000 VA line-interactive', (-205, 26, 6),
+                front=[('frame', -207, -39, 207, 39, .45, 'ink_dim')],
+                rear=[('text', -145, 34, 'OUTPUT', 1.5, 'c', 'ink'), ('text', 172, 34, 'INPUT', 1.5, 'c', 'ink'),
+                      ('text', 80, -36, 'SMARTSLOT', 1.4, 'c', 'ink'), ('text', 10, -33, 'SMARTCONNECT', 1.2, 'c', 'ink'),
+                      ('vents', 148, -38, 205, -6, 6, 3.0, 'slot')],
+                fparts=[('lcd', 135, 6, 60, 28, 3)] + [('btn', 105 + 20 * i, -20, 3.0) for i in range(4)] + [('btn', 192, 0, 3.8)],
+                rparts=[('c13', x, z) for z in (22, -22) for x in (-185, -158, -131, -104)]
+                + [('c19', -55, 0), ('c20', 172, 22), ('rj45', 10, -22), ('bay', 'card1', 80, -20, 121, 38, 30),
+                   ('screw', 192, -26)])
+
+
+def apc_srt5k():
+    return _pwr('apc-srt5k', 'apc', 432, 130, 719.4, 'Smart-UPS SRT', 'SRT5KRMXLI  5000 VA online, extended runtime', (-192, 44, 8),
+                front=[('frame', -207, -62, 207, 62, .45, 'ink_dim'), ('frame', -200, -52, 100, 52, .4, 'ink_dim')],
+                rear=[('text', -165, 61, 'OUTPUT', 1.5, 'c', 'ink'), ('text', -75, 61, 'OUTPUT', 1.5, 'c', 'ink'),
+                      ('text', 100, 61, 'HARD-WIRE INPUT', 1.4, 'c', 'ink'), ('text', 172, 61, 'IEC INPUT', 1.4, 'c', 'ink'),
+                      ('text', 75, -62, 'NMC / SMARTSLOT', 1.4, 'c', 'ink'), ('text', 178, 2, 'SERIAL  USB  EPO', 1.3, 'c', 'ink'),
+                      ('vents', -205, -62, -30, -8, 6, 3.0, 'slot')],
+                fparts=[('lcd', 140, 15, 66, 34, 3)] + [('btn', 110 + 20 * i, -22, 3.2) for i in range(4)] + [('btn', 195, 15, 4.0)],
+                rparts=[('c13', x, z) for z in (46, 22) for x in (-190, -163, -136)]
+                + [('c19', x, z) for z in (44, 18) for x in (-92, -58)]
+                + [('term', 100, 40, 70, 34, 3), ('c20', 172, 44), ('bay', 'card1', 75, -1, 121, 38, 30),
+                   ('bay', 'card2', 75, -43, 121, 38, 30), ('rj45', 158, -10), ('sock', 178, -10, 12, 9), ('sock', 198, -10, 10, 10)],
+                ebm=(3, 3, 10))
+
+
+def apc_srtl3k():
+    return _pwr('apc-srtl3k', 'apc', 432, 43, 560, 'Smart-UPS Ultra', 'SRTL3KRM1UIC  3000 VA Li-ion online', (-192, 8, 5),
+                front=[('frame', -200, -17, 80, 17, .4, 'ink_dim')],
+                rear=[('text', -165, 17.5, 'OUTPUT', 1.4, 'c', 'ink'), ('text', 185, 14.5, 'INPUT', 1.4, 'c', 'ink')],
+                fparts=[('lcd', 125, 0, 70, 30, 3), ('btn', 192, 0, 3.8)],
+                rparts=[('c13', x, 0) for x in (-190, -163, -136)] + [('c19', -92, 0), ('c19', -56, 0), ('sock', 110, 0, 12, 9),
+                                                                      ('rj45', 128, 0), ('rj45', 146, 0), ('c20', 185, 0)])
+
+
+def _cyber_ol(prefix, model, outlets):
+    return _pwr(prefix, 'cyberpower', 433, 88, 600, model, 'Online UPS 3000 VA / 2700 W', (-206, 28, 6),
+                front=[('frame', -208, -40, 208, 40, .45, 'ink_dim'), ('frame', 100, -36, 176, 36, .4, 'ink_dim')],
+                rear=[('text', -135, 36, 'OUTPUT', 1.5, 'c', 'ink'), ('text', 172, 36, 'INPUT', 1.5, 'c', 'ink'),
+                      ('text', 130, 15, 'EPO', 1.3, 'c', 'ink'), ('text', 95, 15, 'DRY CONTACT', 1.3, 'c', 'ink'),
+                      ('text', 80, -39, 'RMCARD', 1.4, 'c', 'ink'), ('vents', 118, -38, 205, -6, 6, 3.0, 'slot')],
+                fparts=[('lcd', 138, 0, 64, 40, 3), ('btn', 192, 24, 3.0), ('btn', 192, 8, 3.0), ('btn', 192, -8, 3.0),
+                        ('btn', 192, -24, 3.0)],
+                rparts=outlets + [('sock', 130, 26, 12, 9), ('term', 95, 26, 36, 14, 3), ('sock', 50, 28, 12, 11),
+                                  ('bay', 'card1', 80, -18, 54, 36.1, 30), ('screw', 192, -26)],
+                ebm=(2, 2, 10))
+
+
+def cyberpower_ol3000e():
+    return _cyber_ol('cyberpower-ol3000e', 'OL3000ERTXL2U',
+                     [('c13', x, z) for z in (24, -24) for x in (-188, -161, -134, -107)] + [('c19', -50, 0), ('c20', 172, 24)])
+
+
+def cyberpower_ol3000():
+    return _cyber_ol('cyberpower-ol3000', 'OL3000RTXL2U',
+                     [('n520', x, z) for z in (24, -24) for x in (-185, -150, -115)] + [('l530', -60, 0), ('boot', 175, 16, 9.5)])
+
+
+def raritan_px4():
+    return _pwr('raritan-px4', 'raritan', 56, 1515, 65, None, None, (-26, 690, 7), atlas_w=128, shift_z=12, boot=(10, 8),
+                fparts=[('rj45', -5, 740), ('rj45', -5, 724)]
+                + [('c13l', -5, 650 - 30 * i) for i in range(12)] + [('cxl', -5, 270 - 36 * i) for i in range(12)]
+                + [('led', 19, 650 - 30 * i, 'led-green') for i in range(12)]
+                + [('led', 19, 270 - 36 * i, 'led-green') for i in range(12)]
+                + [('brk', -5, -520, 14, 22), ('brk', -5, -570, 14, 22)])
+
+
+def apc_apdu9941():
+    return _pwr('apc-apdu9941', 'apc', 55, 1805, 46, None, None, (-25, 868, 7), atlas_w=128, shift_z=12, boot=(10, 8),
+                fparts=[('c13', -2, 830 - 28 * i) for i in range(21)] + [('c19', -2, 205 - 45 * i) for i in range(3)]
+                + [('brk', -2, -700, 14, 22)])
+
+
+def cyberpower_pdu44005():
+    return _pwr('cyberpower-pdu44005', 'cyberpower', 433, 44, 215, 'PDU44005', None, (-206, 9, 5),
+                front=[('frame', 106, -18, 176, 18, .4, 'ink_dim')],
+                rear=[('text', -106, 17.5, 'OUTPUT', 1.4, 'c', 'ink'), ('text', 110, 17.5, 'INPUT A', 1.3, 'c', 'ink'),
+                      ('text', 160, 17.5, 'INPUT B', 1.3, 'c', 'ink')],
+                fparts=[('lcd', 140, 0, 62, 28, 3)] + [('btn', 186 + 14 * c, 8 - 16 * r, 2.5) for c in range(2) for r in range(2)],
+                rparts=[('c13', -190 + 24 * i, 0) for i in range(8)] + [('c19', 16, 0), ('c19', 52, 0), ('c20', 110, 0), ('c20', 160, 0)])
+
+
+def _rect_bays(xs, z, w, h, depth, prefix='rect'):
+    return [('bay', f'{prefix}{i + 1}', x, z, w, h, depth) for i, x in enumerate(xs)]
+
+
+def vertiv_netsure7100():
+    load_row1 = [('brk', -20 + 12.4 * i, -50, 9, 18) for i in range(18)]
+    load_row2 = [('brk', -20 + 12.4 * i, -82, 9, 18) for i in range(11)]
+    batt = [('brk', 118 + 12.4 * i, -82, 9, 18) for i in range(6)]
+    return _pwr('vertiv-netsure7100', 'vertiv', 482.7, 221.5, 442, 'NetSure 7100', '17.5 kW -48 VDC rectifier system', (-235, -34, 7),
+                front=[('text', 85, -33.5, 'DC LOAD', 1.4, 'c', 'ink'), ('text', 40, -98.5, 'DC LOAD', 1.4, 'c', 'ink'),
+                       ('text', 150, -98.5, 'BATTERY', 1.4, 'c', 'ink')],
+                rear=[('vents', -200, -100, 200, 100, 7, 3.2, 'slot')],
+                fparts=_rect_bays((-178, -89, 0, 89, 178), 41, 87.0, 134.0, 80.0) + [('lcd', -150, -68, 80, 34, 3)]
+                + [('btn', -92 + 16 * i, -68, 2.4) for i in range(4)] + load_row1 + load_row2 + batt)
+
+
+def vertiv_pss4850():
+    return _pwr('vertiv-pss4850', 'vertiv', 584.2, 133.35, 444.5, None, None, (-290, 0, 5),
+                rear=[('vents', -250, -55, 250, 55, 7, 3.2, 'slot')],
+                fparts=_rect_bays([-225 + 90 * i for i in range(6)], 0, 85.7, 132.2, 80.0))
+
+
+def vertiv_inverter():
+    return _pwr('vertiv-invcassette', 'vertiv', 482.5, 44.1, 367, None, None, (-239, 0, 3.5),
+                front=[('text', 0, 17.5, 'INVERTER MODULES', 1.2, 'c', 'ink_dim')],
+                rear=[('text', 150, 15.5, 'DC INPUT', 1.3, 'c', 'ink'), ('vents', -220, -18, 90, 18, 6, 2.8, 'slot')],
+                fparts=_rect_bays((-150, 0, 150), 0, 140.0, 38.0, 60.0, 'inv'),
+                rparts=[('term', 150, 0, 60, 24, 2), ('screw', 205, 0)])
+
+
+def _cabinet(prefix, skin, W, H, L, model, logo, lcd=None):
+    door = [('frame', -W / 2 + 15, -H / 2 + 40, W / 2 - 15, H / 2 - 40, .8, 'ink_dim')]
+    pm = [('anchor', f'pm{i + 1}', 0, 180 - 88.9 * i) for i in range(4)]  # module bay positions UNVERIFIED
+    return _pwr(prefix, skin, W, H, L, model, None, logo, front=door, fparts=([lcd] if lcd else []) + pm, atlas_w=256,
+                rear=[('vents', -W / 2 + 60, -H / 2 + 80, W / 2 - 60, H / 2 - 80, 14, 5.0, 'slot')])
+
+
+def delta_dph80k():
+    return _cabinet('delta-dph80k', 'delta', 600, 1445, 850, 'Modulon DPH-80K', (-270, 640, 40), ('lcd', 0, 540, 240, 150, 3))
+
+
+def huawei_ups5000():
+    return _cabinet('huawei-ups5000e', 'huawei', 600, 2000, 850, 'UPS5000-E-120K-FM', (-270, 900, 44))
+
+
+SKUS.update({
+    'vertiv-gxt5': vertiv_gxt5, 'apc-smt3000': apc_smt3000, 'apc-srt5k': apc_srt5k, 'apc-srtl3k': apc_srtl3k,
+    'cyberpower-ol3000e': cyberpower_ol3000e, 'cyberpower-ol3000': cyberpower_ol3000,
+    'raritan-px4': raritan_px4, 'apc-apdu9941': apc_apdu9941, 'cyberpower-pdu44005': cyberpower_pdu44005,
+    'vertiv-netsure7100': vertiv_netsure7100, 'vertiv-pss4850': vertiv_pss4850, 'vertiv-invcassette': vertiv_inverter,
+    'delta-dph80k': delta_dph80k, 'huawei-ups5000e': huawei_ups5000,
+})

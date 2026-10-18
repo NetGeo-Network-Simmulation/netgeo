@@ -149,6 +149,20 @@ export type ChassisFamily =
   | 'chassis-fortinet-fg700g'
   | 'chassis-fortinet-fg200g'
   | 'chassis-sonicwall-nssp15700'
+  | 'chassis-vertiv-liebert-gxt5-3000irt2uxl'
+  | 'chassis-apc-srtl3krm1uic'
+  | 'chassis-apc-srt5krmxli'
+  | 'chassis-apc-smt3000rmi2uc'
+  | 'chassis-cyberpower-ol3000ertxl2u'
+  | 'chassis-cyberpower-ol3000rtxl2u'
+  | 'chassis-raritan-px4-5161-e7m27'
+  | 'chassis-apc-apdu9941'
+  | 'chassis-cyberpower-pdu44005'
+  | 'chassis-vertiv-netsure-7100-17k5'
+  | 'chassis-vertiv-pss4850-23gv'
+  | 'chassis-vertiv-netsure-inverter-cassette'
+  | 'chassis-delta-modulon-dph-80k'
+  | 'chassis-huawei-ups5000-e-120k-fm'
   | 'chassis-panduit-dp246x88tgy'
   | 'chassis-panduit-dp48688tgy'
   | 'chassis-corning-cch-01u'
@@ -259,6 +273,21 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-ericsson-router6678',
   'chassis-celestica-ds5000', 'chassis-celestica-es1500-48',
   'chassis-fortinet-fg700g', 'chassis-fortinet-fg200g', 'chassis-sonicwall-nssp15700',
+  // PWR-1 power pack (GLB-PWR)
+  'chassis-vertiv-liebert-gxt5-3000irt2uxl',
+  'chassis-apc-srtl3krm1uic',
+  'chassis-apc-srt5krmxli',
+  'chassis-apc-smt3000rmi2uc',
+  'chassis-cyberpower-ol3000ertxl2u',
+  'chassis-cyberpower-ol3000rtxl2u',
+  'chassis-raritan-px4-5161-e7m27',
+  'chassis-apc-apdu9941',
+  'chassis-cyberpower-pdu44005',
+  'chassis-vertiv-netsure-7100-17k5',
+  'chassis-vertiv-pss4850-23gv',
+  'chassis-vertiv-netsure-inverter-cassette',
+  'chassis-delta-modulon-dph-80k',
+  'chassis-huawei-ups5000-e-120k-fm',
 ]);
 let packAssetRegistry: Promise<Record<string, { body: string; rackmountAccessory?: string }>> | undefined;
 const dynamicFamilies = new Set<ChassisFamily>();
@@ -401,6 +430,20 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'fortinet-fortigate-700g-ngfw': 'chassis-fortinet-fg700g',
   'fortinet-fortigate-200g-ngfw': 'chassis-fortinet-fg200g',
   'sonicwall-nssp-15700': 'chassis-sonicwall-nssp15700',
+  'vertiv-liebert-gxt5-3000irt2uxl': 'chassis-vertiv-liebert-gxt5-3000irt2uxl',
+  'apc-srtl3krm1uic': 'chassis-apc-srtl3krm1uic',
+  'apc-srt5krmxli': 'chassis-apc-srt5krmxli',
+  'apc-smt3000rmi2uc': 'chassis-apc-smt3000rmi2uc',
+  'cyberpower-ol3000ertxl2u': 'chassis-cyberpower-ol3000ertxl2u',
+  'cyberpower-ol3000rtxl2u': 'chassis-cyberpower-ol3000rtxl2u',
+  'raritan-px4-5161-e7m27': 'chassis-raritan-px4-5161-e7m27',
+  'apc-apdu9941': 'chassis-apc-apdu9941',
+  'cyberpower-pdu44005': 'chassis-cyberpower-pdu44005',
+  'vertiv-netsure-7100-17k5': 'chassis-vertiv-netsure-7100-17k5',
+  'vertiv-pss4850-23gv': 'chassis-vertiv-pss4850-23gv',
+  'vertiv-netsure-inverter-cassette': 'chassis-vertiv-netsure-inverter-cassette',
+  'delta-modulon-dph-80k': 'chassis-delta-modulon-dph-80k',
+  'huawei-ups5000-e-120k-fm': 'chassis-huawei-ups5000-e-120k-fm',
   'passive:panduit-dp246x88tgy': 'chassis-panduit-dp246x88tgy',
   'passive:panduit-dp48688tgy': 'chassis-panduit-dp48688tgy',
   'passive:corning-cch-01u': 'chassis-corning-cch-01u',

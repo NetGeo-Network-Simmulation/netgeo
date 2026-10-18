@@ -49,6 +49,8 @@ class ModuleType(BaseModel):
     airflow: str | None = None             # fans
     ports: list[dict] = Field(default_factory=list)
     power: dict | None = None
+    battery: dict | None = None            # battery-module: chemistry, nominal_v, strings (MODULES.md "Power sources")
+    power_source: dict | None = None       # power-module: kind, rated_w, efficiency_points
     compatible_hosts: list[str] = Field(default_factory=list)
     incompatible_hosts: list[str] = Field(default_factory=list)
     field_provenance: dict = Field(default_factory=dict)
@@ -96,6 +98,9 @@ def check_host(device: "DeviceType", module: ModuleType) -> None:
         raise ModuleError("host_incompatible", f"{module.part} is not supported on {device.name}")
     if module.compatible_hosts and not any(host_matches(r, device) for r in module.compatible_hosts):
         raise ModuleError("host_incompatible", f"{module.part} is not listed for {device.name}")
+    have, want = (device.battery or {}).get("nominal_v"), (module.battery or {}).get("nominal_v")
+    if module.category == "battery-module" and have and want and have != want:
+        raise ModuleError("battery_voltage_mismatch", f"{module.part} is {want} V, {device.name} runs a {have} V string")
 
 
 def port_names(port: dict, prefix: str) -> list[str]:

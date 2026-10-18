@@ -1,0 +1,1660 @@
+{
+  "$schema": "netgeo.device.v2",
+  "category": "power",
+  "devices": [
+    {
+      "id": "vertiv-liebert-gxt5-3000irt2uxl",
+      "display_name": "Vertiv Liebert GXT5-3000IRT2UXL (online UPS, 2U, extended runtime)",
+      "vendor": "Vertiv",
+      "kind": "ups",
+      "tags": [
+        "power",
+        "ups"
+      ],
+      "physical": {
+        "ru": 2,
+        "form_factor": "2U-rack-tower-convertible",
+        "width_mm": 430,
+        "depth_mm": 540,
+        "height_mm": 85,
+        "weight_kg": 28.5
+      },
+      "power_source": {
+        "kind": "ups",
+        "topology_iec62040_3": "VFI",
+        "rated_va": 3000,
+        "rated_w": 3000,
+        "pf_out": 1.0,
+        "phases_in": 1,
+        "phases_out": 1,
+        "efficiency_points": [
+          {
+            "load_pct": null,
+            "eta": 0.94,
+            "basis": "peak"
+          },
+          {
+            "load_pct": null,
+            "eta": 0.98,
+            "basis": "peak",
+            "mode": "eco"
+          }
+        ],
+        "idle_loss_w": null,
+        "inlets": [
+          {
+            "type": "iec-c20",
+            "count": 1
+          }
+        ],
+        "outlets": [
+          {
+            "type": "iec-c13",
+            "count": 6
+          },
+          {
+            "type": "iec-c19",
+            "count": 1
+          }
+        ]
+      },
+      "battery": {
+        "chemistry": "vrla-agm",
+        "nominal_v": 72,
+        "ah": 9,
+        "strings": 1,
+        "cartridge_pn": "GXT5-72VBATKIT",
+        "hot_swap": true,
+        "recharge_h_to_90": 3,
+        "low_batt_warn_min": 2,
+        "runtime_table": {
+          "0": [
+            [
+              10,
+              78.9
+            ],
+            [
+              20,
+              36.7
+            ],
+            [
+              30,
+              21.9
+            ],
+            [
+              40,
+              14.9
+            ],
+            [
+              50,
+              10.8
+            ],
+            [
+              60,
+              8.3
+            ],
+            [
+              70,
+              6.4
+            ],
+            [
+              80,
+              5.1
+            ],
+            [
+              90,
+              4.1
+            ],
+            [
+              100,
+              3.3
+            ]
+          ],
+          "1": [
+            [
+              10,
+              260.2
+            ],
+            [
+              20,
+              136.3
+            ],
+            [
+              30,
+              88.4
+            ],
+            [
+              40,
+              63.3
+            ],
+            [
+              50,
+              47.5
+            ],
+            [
+              60,
+              38.8
+            ],
+            [
+              70,
+              31.4
+            ],
+            [
+              80,
+              26.2
+            ],
+            [
+              90,
+              22.4
+            ],
+            [
+              100,
+              19.1
+            ]
+          ],
+          "2": [
+            [
+              10,
+              457.8
+            ],
+            [
+              50,
+              89.6
+            ],
+            [
+              100,
+              38.7
+            ]
+          ]
+        },
+        "ebm": {
+          "pn": [
+            "GXT5-EBC72VRT2U"
+          ],
+          "max": 10,
+          "auto_detect_max": 6
+        }
+      },
+      "slots": [
+        {
+          "id": "ebm1",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm2",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm3",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm4",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm5",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm6",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm7",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm8",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm9",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm10",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "card1",
+          "slot_type": "card-slot",
+          "accepts": [
+            "nmc"
+          ]
+        }
+      ],
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.vertiv.com/49e967/globalassets/products/critical-power/uninterruptible-power-supplies-ups/liebert-gxt5-750va-to-3kva-brochure.pdf",
+          "note": "2U rack/tower, 430 x 540 x 85 mm; 28.5 kg (brochure) versus 28.2 kg (guide), 0.3 kg apart."
+        },
+        "power_source": {
+          "status": "V",
+          "source": "https://www.vertiv.com/49e967/globalassets/products/critical-power/uninterruptible-power-supplies-ups/liebert-gxt5-750va-to-3kva-brochure.pdf",
+          "note": "Online double conversion (VFI), 3000 VA / 3000 W, 230 V, 1 phase in/out. pf_out 1.0 is derived (3000 W / 3000 VA). Efficiency is only published as 'up to' 94 % online and 98 % ECO (peak, no load stated), so the heat figure is a lower bound. Idle loss and C13 current rating are not published. 4 of the outlets are programmable (load shedding); which four is not stated. Suffix E of UXLE is not explained in the source."
+        },
+        "battery": {
+          "status": "V",
+          "source": "https://www.vertiv.com/49836b/globalassets/products/critical-power/uninterruptible-power-supplies-ups/liebert-gxt5-750va---20kva/liebert--gxt5-um-en-ap-13-5-2020.pdf",
+          "note": "6 x 12 V 9 Ah VRLA (72 V), 1 string, recharge 3 h to 90 %, hot-swap (front panel; load unprotected meanwhile), kit GXT5-72VBATKIT. Runtime tables are user guide Tables 7-14 as printed; the 2-EBC row set lists only the 10 %, 50 % and 100 % points. Low-battery warning default 2 min (2-30 adjustable). Sealed lead-acid (VRLA/SLA); AGM versus gel is not stated, so vrla-agm is the closest enum."
+        },
+        "ebm_slots": {
+          "status": "V",
+          "source": "https://www.vertiv.com/49836b/globalassets/products/critical-power/uninterruptible-power-supplies-ups/liebert-gxt5-750va---20kva/liebert--gxt5-um-en-ap-13-5-2020.pdf",
+          "note": "GXT5-EBC72VRT2U, maximum 10 connected, 6 auto-detected."
+        },
+        "card_slots": {
+          "status": "UNVERIFIED",
+          "source": "https://www.vertiv.com/49e967/globalassets/products/critical-power/uninterruptible-power-supplies-ups/liebert-gxt5-750va-to-3kva-brochure.pdf",
+          "note": "IntelliSlot is named (RDU120, RDU101) but the slot count is not stated; one slot is modelled."
+        }
+      },
+      "datasheet_note": "GXT5-3000IRT2UXL(E), 2U 3 kVA online UPS with extended-runtime EBC support."
+    },
+    {
+      "id": "apc-srtl3krm1uic",
+      "display_name": "APC Smart-UPS Ultra SRTL3KRM1UIC (Li-ion online UPS, 1U)",
+      "vendor": "APC",
+      "kind": "ups",
+      "tags": [
+        "power",
+        "ups"
+      ],
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-rackmount",
+        "width_mm": 432,
+        "depth_mm": 560,
+        "height_mm": 43,
+        "weight_kg": 15.9
+      },
+      "power_source": {
+        "kind": "ups",
+        "topology_iec62040_3": "VFI",
+        "rated_va": 3000,
+        "rated_w": 3000,
+        "pf_out": 1.0,
+        "phases_in": 1,
+        "phases_out": 1,
+        "efficiency_points": [
+          {
+            "load_pct": null,
+            "eta": 0.98,
+            "basis": "peak"
+          }
+        ],
+        "idle_loss_w": null,
+        "heat_btu_h": 325,
+        "inlets": [
+          {
+            "type": "iec-c20",
+            "count": 1
+          }
+        ],
+        "outlets": [
+          {
+            "type": "iec-c13",
+            "count": 3
+          },
+          {
+            "type": "iec-c19",
+            "count": 2
+          }
+        ]
+      },
+      "battery": {
+        "chemistry": "other",
+        "nominal_v": 50,
+        "cartridge_pn": "APCRBC173-LI",
+        "hot_swap": true,
+        "design_life_y": 8,
+        "charge_w": 448
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.se.com/us/en/product/download-pdf/SRTL3KRM1UIC?filename=APC_SRTL3KRM1UIC.pdf",
+          "note": "1U, 432 x 560 x 43 mm, 15.9 kg."
+        },
+        "power_source": {
+          "status": "V",
+          "source": "https://www.se.com/us/en/product/download-pdf/SRTL3KRM1UIC?filename=APC_SRTL3KRM1UIC.pdf",
+          "note": "Online, 230 V (160-275 V), 3000 VA / 3000 W, efficiency 98 % (peak, no load stated). pf_out 1.0 is derived. Heat 325 BTU/h is printed without a load basis, so it is kept as reference only and not used. Idle loss and connector ratings are not published."
+        },
+        "battery": {
+          "status": "V",
+          "source": "https://www.se.com/us/en/product/download-pdf/SRTL3KRM1UIC?filename=APC_SRTL3KRM1UIC.pdf",
+          "note": "Internal Li-ion 50 V (replacement APCRBC173-LI), design life 8-10 y (8 stored), charging 448 W, 60-month warranty, user replaceable. The datasheet does not name the Li-ion chemistry, so 'other'. Runtime is only a web graph: no table."
+        },
+        "ebm": {
+          "status": "V(2nd)",
+          "source": "https://www.se.com/us/en/product/download-pdf/SRTL3KRM1UIC?filename=APC_SRTL3KRM1UIC.pdf",
+          "note": "EBM SRTL50RMBP1U-Li up to 5 appears only in a store page summary; no EBM module is modelled."
+        }
+      },
+      "datasheet_note": "SRTL3KRM1UIC: 1U 3 kVA Li-ion online UPS, 5-year UPS and battery warranty."
+    },
+    {
+      "id": "apc-srt5krmxli",
+      "display_name": "APC Smart-UPS SRT 5000VA RM SRT5KRMXLI (online UPS, 3U, extended runtime)",
+      "vendor": "APC",
+      "kind": "ups",
+      "tags": [
+        "power",
+        "ups"
+      ],
+      "physical": {
+        "ru": 3,
+        "form_factor": "3U-rackmount",
+        "width_mm": 432,
+        "depth_mm": 719.4,
+        "height_mm": 130,
+        "weight_kg": 54.43
+      },
+      "power_source": {
+        "kind": "ups",
+        "topology_iec62040_3": "VFI",
+        "rated_va": 5000,
+        "rated_w": 4500,
+        "pf_out": 0.9,
+        "phases_in": 1,
+        "phases_out": 1,
+        "heat_btu_h": 931,
+        "inlets": [
+          {
+            "type": "hardwire-3w",
+            "count": 1
+          },
+          {
+            "type": "iec",
+            "count": 1
+          }
+        ],
+        "outlets": [
+          {
+            "type": "iec-c13",
+            "count": 6
+          },
+          {
+            "type": "iec-c19",
+            "count": 4
+          }
+        ]
+      },
+      "battery": {
+        "chemistry": "vrla-agm",
+        "nominal_v": 192,
+        "cartridge_pn": "APCRBC140",
+        "design_life_y": 3,
+        "charge_w": 560,
+        "ebm": {
+          "pn": [
+            "SRT192RMBP"
+          ],
+          "max": 10
+        }
+      },
+      "slots": [
+        {
+          "id": "ebm1",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm2",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm3",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm4",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm5",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm6",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm7",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm8",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm9",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm10",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "card1",
+          "slot_type": "card-slot",
+          "accepts": [
+            "nmc"
+          ],
+          "default_module": "AP9641"
+        },
+        {
+          "id": "card2",
+          "slot_type": "card-slot",
+          "accepts": [
+            "nmc"
+          ]
+        }
+      ],
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.se.com/uk/en/product/download-pdf/SRT5KRMXLI?filename=APC_SRT5KRMXLI.pdf",
+          "note": "3U, 432 x 719.4 x 130 mm, 54.43 kg."
+        },
+        "power_source": {
+          "status": "V",
+          "source": "https://www.se.com/uk/en/product/download-pdf/SRT5KRMXLI?filename=APC_SRT5KRMXLI.pdf",
+          "note": "Online double conversion, 230 V, 5000 VA / 4500 W. pf_out 0.9 is derived. Efficiency and runtime are web graphs only (not published as numbers): no efficiency point, so rack heat reports it unknown. 931 BTU/h is printed without a load basis (reference only). Input is hard-wired 3-wire or IEC (the IEC connector type is not stated)."
+        },
+        "battery": {
+          "status": "V",
+          "source": "https://www.se.com/uk/en/product/download-pdf/SRT5KRMXLI?filename=APC_SRT5KRMXLI.pdf",
+          "note": "192 V lead-acid, cartridge APCRBC140, 3-5 y life (3 stored), recharge 1.5 h (basis not stated), charging 560 W. Runtime is a web graph: no table. Sealed lead-acid (VRLA/SLA); AGM versus gel is not stated, so vrla-agm is the closest enum."
+        },
+        "ebm_slots": {
+          "status": "V(2nd)",
+          "source": "https://www.se.com/ae/en/faqs/FA349747/",
+          "note": "SRT192RMBP rack pack up to 10 units; the maximum comes from a vendor FAQ summary (the datasheet itself does not state it)."
+        },
+        "card_slots": {
+          "status": "V",
+          "source": "https://www.se.com/uk/en/product/download-pdf/SRT5KRMXLI?filename=APC_SRT5KRMXLI.pdf",
+          "note": "NMC3 installed plus one free SmartSlot: modelled as card1 (default AP9641) and card2 (empty)."
+        }
+      },
+      "datasheet_note": "SRT5KRMXLI: 5 kVA online UPS, NMC3 fitted."
+    },
+    {
+      "id": "apc-smt3000rmi2uc",
+      "display_name": "APC Smart-UPS SMT3000RMI2UC (line-interactive UPS, 2U)",
+      "vendor": "APC",
+      "kind": "ups",
+      "tags": [
+        "power",
+        "ups"
+      ],
+      "physical": {
+        "ru": 2,
+        "form_factor": "2U-rackmount",
+        "width_mm": 432,
+        "depth_mm": 683,
+        "height_mm": 86,
+        "weight_kg": 44.28
+      },
+      "power_source": {
+        "kind": "ups",
+        "topology_iec62040_3": "VI",
+        "rated_va": 3000,
+        "rated_w": 2700,
+        "pf_out": 0.9,
+        "phases_in": 1,
+        "phases_out": 1,
+        "heat_btu_h": 348,
+        "inlets": [
+          {
+            "type": "iec-c20",
+            "count": 1
+          }
+        ],
+        "outlets": [
+          {
+            "type": "iec-c13",
+            "count": 8
+          },
+          {
+            "type": "iec-c19",
+            "count": 1
+          }
+        ]
+      },
+      "battery": {
+        "chemistry": "vrla-agm",
+        "nominal_v": null,
+        "cartridge_pn": "RBC43",
+        "design_life_y": 3,
+        "charge_w": 182
+      },
+      "slots": [
+        {
+          "id": "card1",
+          "slot_type": "card-slot",
+          "accepts": [
+            "nmc"
+          ]
+        }
+      ],
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.se.com/us/en/product/download-pdf/SMT3000RMI2UC?filename=APC_SMT3000RMI2UC.pdf",
+          "note": "2U, 432 x 683 x 86 mm, 44.28 kg."
+        },
+        "power_source": {
+          "status": "V",
+          "source": "https://www.se.com/us/en/product/download-pdf/SMT3000RMI2UC?filename=APC_SMT3000RMI2UC.pdf",
+          "note": "Line-interactive, 230 V, 3000 VA / 2700 W, transfer 6 ms typical / 10 ms max. pf_out 0.9 is derived. Efficiency is a web graph only: no efficiency point. 348 BTU/h printed without a load basis (reference only)."
+        },
+        "battery": {
+          "status": "UNVERIFIED",
+          "source": "https://www.se.com/us/en/product/download-pdf/SMT3000RMI2UC?filename=APC_SMT3000RMI2UC.pdf",
+          "note": "Cartridge RBC43 (1 RBC), 3-5 y life (3 stored), recharge 3 h, charging 182 W, not extendable (no EBM). Pack voltage is not printed, so nominal_v is null. Sealed lead-acid (VRLA/SLA); AGM versus gel is not stated, so vrla-agm is the closest enum."
+        },
+        "card_slots": {
+          "status": "V",
+          "source": "https://www.se.com/us/en/product/download-pdf/SMT3000RMI2UC?filename=APC_SMT3000RMI2UC.pdf",
+          "note": "1 SmartSlot (plus SmartConnect cloud port, not a slot)."
+        }
+      },
+      "datasheet_note": "SMT3000RMI2UC: 2U 3 kVA line-interactive Smart-UPS."
+    },
+    {
+      "id": "cyberpower-ol3000ertxl2u",
+      "display_name": "CyberPower OL3000ERTXL2U (online UPS, 2U, 230 V)",
+      "vendor": "CyberPower",
+      "kind": "ups",
+      "tags": [
+        "power",
+        "ups"
+      ],
+      "physical": {
+        "ru": 2,
+        "form_factor": "2U-rack-tower-convertible",
+        "width_mm": 433,
+        "depth_mm": 600,
+        "height_mm": 88,
+        "weight_kg": 32
+      },
+      "power_source": {
+        "kind": "ups",
+        "topology_iec62040_3": "VFI",
+        "rated_va": 3000,
+        "rated_w": 2700,
+        "pf_out": 0.9,
+        "phases_in": 1,
+        "phases_out": 1,
+        "efficiency_points": [
+          {
+            "load_pct": null,
+            "eta": 0.96,
+            "basis": "peak",
+            "mode": "eco"
+          }
+        ],
+        "idle_loss_w": null,
+        "heat_btu_h": 1139,
+        "inlets": [
+          {
+            "type": "iec-c20",
+            "count": 1
+          }
+        ],
+        "outlets": [
+          {
+            "type": "iec-c13",
+            "count": 8
+          },
+          {
+            "type": "iec-c19",
+            "count": 1
+          }
+        ]
+      },
+      "battery": {
+        "chemistry": "vrla-agm",
+        "nominal_v": 72,
+        "cartridge_pn": "RBP0076",
+        "hot_swap": true,
+        "runtime_table": {
+          "0": [
+            [
+              50,
+              11.0
+            ],
+            [
+              100,
+              3.5
+            ]
+          ]
+        },
+        "ebm": {
+          "pn": [
+            "BPE72V60ART2U"
+          ],
+          "max": 10
+        }
+      },
+      "slots": [
+        {
+          "id": "ebm1",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm2",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm3",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm4",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm5",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm6",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm7",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm8",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm9",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm10",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "card1",
+          "slot_type": "card-slot",
+          "accepts": [
+            "nmc"
+          ]
+        }
+      ],
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/global/en/product/sku/ol3000ertxl2u",
+          "note": "2U, 433 x 600 x 88 mm, 32 kg."
+        },
+        "power_source": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/global/en/product/sku/ol3000ertxl2u",
+          "note": "Online, 3000 VA / 2700 W. 230 V (200-240 V). pf_out 0.9 is derived (2700 W / 3000 VA). Only the ECO efficiency is printed (peak, 'more than'); the online efficiency is not, so rack heat reports it unknown rather than guess. 1139 BTU/h 'online thermal dissipation' is printed without a load basis (reference only)."
+        },
+        "battery": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/global/en/product/sku/ol3000ertxl2u",
+          "note": "6 x 12 V = 72 V, cartridge RBP0076, hot-swap. Runtime from the page: 11 min at half load, 3.5 min at full load. Sealed lead-acid (VRLA/SLA); AGM versus gel is not stated, so vrla-agm is the closest enum."
+        },
+        "ebm_slots": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/global/en/product/sku/ol3000ertxl2u",
+          "note": "BPE72V60ART2U up to 10."
+        },
+        "card_slots": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cyberpower.com/global/en/product/sku/ol3000ertxl2u",
+          "note": "SNMP via the optional RMCARD205; the slot count is not stated, one slot is modelled."
+        }
+      },
+      "datasheet_note": "CYBERPOWER-OL3000ERTXL2U 2U 3 kVA online UPS."
+    },
+    {
+      "id": "cyberpower-ol3000rtxl2u",
+      "display_name": "CyberPower OL3000RTXL2U (online UPS, 2U, 120 V)",
+      "vendor": "CyberPower",
+      "kind": "ups",
+      "tags": [
+        "power",
+        "ups"
+      ],
+      "physical": {
+        "ru": 2,
+        "form_factor": "2U-rack-tower-convertible",
+        "width_mm": 433,
+        "depth_mm": 600,
+        "height_mm": 88,
+        "weight_kg": 31
+      },
+      "power_source": {
+        "kind": "ups",
+        "topology_iec62040_3": "VFI",
+        "rated_va": 3000,
+        "rated_w": 2700,
+        "pf_out": 0.9,
+        "phases_in": 1,
+        "phases_out": 1,
+        "efficiency_points": [
+          {
+            "load_pct": null,
+            "eta": 0.95,
+            "basis": "peak",
+            "mode": "eco"
+          }
+        ],
+        "idle_loss_w": null,
+        "heat_btu_h": 1139,
+        "inlets": [
+          {
+            "type": "nema-l5-30p",
+            "count": 1
+          }
+        ],
+        "outlets": [
+          {
+            "type": "nema-5-20r",
+            "count": 6
+          },
+          {
+            "type": "nema-l5-30r",
+            "count": 1
+          }
+        ]
+      },
+      "battery": {
+        "chemistry": "vrla-agm",
+        "nominal_v": 72,
+        "cartridge_pn": "RBP0076",
+        "hot_swap": true,
+        "runtime_table": {
+          "0": [
+            [
+              50,
+              11.0
+            ],
+            [
+              100,
+              3.0
+            ]
+          ]
+        },
+        "ebm": {
+          "pn": [
+            "BP72V60ART2U"
+          ],
+          "max": 10
+        }
+      },
+      "slots": [
+        {
+          "id": "ebm1",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm2",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm3",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm4",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm5",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm6",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm7",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm8",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm9",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm10",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "card1",
+          "slot_type": "card-slot",
+          "accepts": [
+            "nmc"
+          ]
+        }
+      ],
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/tw/en/product/sku/ol3000rtxl2u",
+          "note": "2U, 433 x 600 x 88 mm, 31 kg."
+        },
+        "power_source": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/tw/en/product/sku/ol3000rtxl2u",
+          "note": "Online, 3000 VA / 2700 W. 120 V (100-125 V), power factor 0.9 as printed. Only the ECO efficiency is printed (peak, 'more than'); the online efficiency is not, so rack heat reports it unknown rather than guess. 1139 BTU/h 'online thermal dissipation' is printed without a load basis (reference only)."
+        },
+        "battery": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/tw/en/product/sku/ol3000rtxl2u",
+          "note": "6 x 12 V = 72 V, cartridge RBP0076, hot-swap. Runtime from the page: 11 min at half load, 3 min at full load (TW page; the US page prints 12.5 / 4). Sealed lead-acid (VRLA/SLA); AGM versus gel is not stated, so vrla-agm is the closest enum."
+        },
+        "ebm_slots": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/tw/en/product/sku/ol3000rtxl2u",
+          "note": "BP72V60ART2U up to 10."
+        },
+        "card_slots": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cyberpower.com/tw/en/product/sku/ol3000rtxl2u",
+          "note": "SNMP via the optional RMCARD205; the slot count is not stated, one slot is modelled."
+        }
+      },
+      "datasheet_note": "CYBERPOWER-OL3000RTXL2U 2U 3 kVA online UPS."
+    },
+    {
+      "id": "raritan-px4-5161-e7m27",
+      "display_name": "Raritan PX4-5161-E7M27 (0U switched, outlet-metered rack PDU)",
+      "vendor": "Raritan",
+      "kind": "pdu",
+      "tags": [
+        "power",
+        "pdu"
+      ],
+      "physical": {
+        "ru": 0,
+        "form_factor": "0U-vertical",
+        "width_mm": 56,
+        "depth_mm": 65,
+        "height_mm": 1539,
+        "weight_kg": 5.25
+      },
+      "power_source": {
+        "kind": "pdu",
+        "rated_va": 7400,
+        "phases_in": 1,
+        "phases_out": 1,
+        "banks": [
+          {
+            "id": "b1",
+            "breaker_a": 16
+          },
+          {
+            "id": "b2",
+            "breaker_a": 16
+          }
+        ],
+        "inlets": [
+          {
+            "type": "iec-60309-2p+e-6h",
+            "count": 1,
+            "rating_a": 32,
+            "phase": 1
+          }
+        ],
+        "outlets": [
+          {
+            "type": "iec-c13-locking",
+            "count": 12,
+            "rating_a": 10,
+            "switchable": true,
+            "metered": true
+          },
+          {
+            "type": "iec-cx-locking",
+            "count": 12,
+            "rating_a": 16,
+            "switchable": true,
+            "metered": true
+          }
+        ]
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://cdn.raritan.com/product-selector/pdus/PX4-5161-E7M27/PX4-5161-E7M27-spec.pdf",
+          "note": "0U vertical, 56 x 65 x 1539 mm, 5.25 kg."
+        },
+        "power_source": {
+          "status": "V",
+          "source": "https://cdn.raritan.com/product-selector/pdus/PX4-5161-E7M27/PX4-5161-E7M27-spec.pdf",
+          "note": "230 V 1-phase 32 A, 7.4 kVA (6.4 kVA at 200 V, 7.7 kVA at 240 V); metering per input, breaker and outlet, class 0.5; per-outlet switching; Redfish, Modbus-TCP, SNMP v2/v3. Which outlets sit behind which of the two 16 A breakers is not stated, so outlets carry no bank."
+        }
+      },
+      "datasheet_note": "PX4-5161-E7M27: 7.4 kVA 0U PDU, 12 C13 + 12 Cx locking outlets. Rack heat counts a PDU as lossless (loss not published)."
+    },
+    {
+      "id": "apc-apdu9941",
+      "display_name": "APC Rack PDU 9000 APDU9941 (0U switched)",
+      "vendor": "APC",
+      "kind": "pdu",
+      "tags": [
+        "power",
+        "pdu"
+      ],
+      "physical": {
+        "ru": 0,
+        "form_factor": "0U-vertical",
+        "width_mm": 55,
+        "depth_mm": 46,
+        "height_mm": 1829,
+        "weight_kg": 8.5
+      },
+      "power_source": {
+        "kind": "pdu",
+        "rated_va": 4992,
+        "phases_in": 1,
+        "phases_out": 1,
+        "inlets": [
+          {
+            "type": "nema-l6-30p",
+            "count": 1,
+            "rating_a": 30,
+            "phase": 1
+          }
+        ],
+        "outlets": [
+          {
+            "type": "iec-c13-c15",
+            "count": 21,
+            "switchable": true
+          },
+          {
+            "type": "iec-c19-c21",
+            "count": 3,
+            "switchable": true
+          }
+        ]
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.se.com/us/en/product/download-pdf/APDU9941?filename=APC_APDU9941.pdf",
+          "note": "0U vertical, 55 x 46 x 1829 mm, 8.5 kg, operating -5 to 60 C."
+        },
+        "power_source": {
+          "status": "V",
+          "source": "https://www.se.com/us/en/product/download-pdf/APDU9941?filename=APC_APDU9941.pdf",
+          "note": "Switched, 208/200 V 30 A (24 A rated), 4992 VA, input NEMA L6-30P 3 m cable, breaker(s) (count and outlet grouping not stated), SNMP + Redfish."
+        }
+      },
+      "datasheet_note": "APDU9941: 4992 VA switched 0U PDU (replaces discontinued AP8941)."
+    },
+    {
+      "id": "cyberpower-pdu44005",
+      "display_name": "CyberPower PDU44005 (1U switched ATS PDU)",
+      "vendor": "CyberPower",
+      "kind": "ats",
+      "tags": [
+        "power",
+        "ats"
+      ],
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-horizontal",
+        "width_mm": 433,
+        "depth_mm": 215,
+        "height_mm": 44,
+        "weight_kg": 3.4
+      },
+      "power_source": {
+        "kind": "ats",
+        "phases_in": 1,
+        "phases_out": 1,
+        "inlets": [
+          {
+            "type": "iec-c20",
+            "count": 2,
+            "rating_a": 16,
+            "phase": 1
+          }
+        ],
+        "outlets": [
+          {
+            "type": "iec-c13",
+            "count": 8,
+            "switchable": true,
+            "metered": true
+          },
+          {
+            "type": "iec-c19",
+            "count": 2,
+            "switchable": true,
+            "metered": true
+          }
+        ]
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/global/en/product/sku/pdu44005",
+          "note": "1U horizontal, 433 x 215 x 44 mm, 3.4 kg, operating 0-45 C."
+        },
+        "power_source": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/global/en/product/sku/pdu44005",
+          "note": "ATS PDU: 2 x C20 inlets (200-240 V 16 A), one output bank of 8 x C13 + 2 x C19 at the rear, per-outlet control, preferred source selectable from the LCD, metering +-1 %. Transfer time and breaker data are not published."
+        }
+      },
+      "datasheet_note": "PDU44005: dual-inlet 16 A ATS PDU. Rack heat counts an ATS as lossless (loss not published)."
+    },
+    {
+      "id": "vertiv-netsure-7100-17k5",
+      "display_name": "Vertiv NetSure 7100 Standard 17.5 kW (-48 V DC power system, 5U)",
+      "vendor": "Vertiv",
+      "kind": "rectifier-plant",
+      "tags": [
+        "power",
+        "rectifier-plant"
+      ],
+      "physical": {
+        "ru": 5,
+        "form_factor": "5U-subrack",
+        "width_mm": 482.7,
+        "depth_mm": 442,
+        "height_mm": 221.5
+      },
+      "power_source": {
+        "kind": "rectifier-plant",
+        "rated_w": 17500,
+        "outlets": [
+          {
+            "type": "dc-breaker-load",
+            "count": 29
+          },
+          {
+            "type": "dc-breaker-battery",
+            "count": 6
+          }
+        ]
+      },
+      "slots": [
+        {
+          "id": "rect1",
+          "slot_type": "rectifier-slot",
+          "accepts": [
+            "power-module"
+          ]
+        },
+        {
+          "id": "rect2",
+          "slot_type": "rectifier-slot",
+          "accepts": [
+            "power-module"
+          ]
+        },
+        {
+          "id": "rect3",
+          "slot_type": "rectifier-slot",
+          "accepts": [
+            "power-module"
+          ]
+        },
+        {
+          "id": "rect4",
+          "slot_type": "rectifier-slot",
+          "accepts": [
+            "power-module"
+          ]
+        },
+        {
+          "id": "rect5",
+          "slot_type": "rectifier-slot",
+          "accepts": [
+            "power-module"
+          ]
+        }
+      ],
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",
+          "note": "5U subrack, 221.5 x 482.7 x 442 mm, under 21 kg without modules."
+        },
+        "power_source": {
+          "status": "V",
+          "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",
+          "note": "17.5 kW = 5 x 3.5 kW rectifier slots; the datasheet also gives a load capacity of 14 kW. Output -48 V (-42 to -58), NCU controller, 1-2 LVD contactors, up to 29 load + 6 battery breakers. Efficiency and idle loss come from the installed rectifier modules (none are installed by default)."
+        },
+        "rectifier_slots": {
+          "status": "V",
+          "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",
+          "note": "5 module positions; compatible rectifiers R48-3500e3, R48-3500E4, R48-3000E3B as listed."
+        }
+      },
+      "datasheet_note": "NetSure 7100 Standard 17.5 kW subrack; install rectifier modules to get heat."
+    },
+    {
+      "id": "vertiv-pss4850-23gv",
+      "display_name": "Vertiv PSS4850-23GV (23-inch rectifier shelf, 3U)",
+      "vendor": "Vertiv",
+      "kind": "rectifier-plant",
+      "tags": [
+        "power",
+        "rectifier-plant"
+      ],
+      "physical": {
+        "ru": 3,
+        "form_factor": "3U-relay-rack-23in",
+        "rack_width_in": 23
+      },
+      "power_source": {
+        "kind": "rectifier-plant",
+        "rated_w": 21000
+      },
+      "slots": [
+        {
+          "id": "rect1",
+          "slot_type": "rectifier-slot",
+          "accepts": [
+            "power-module"
+          ]
+        },
+        {
+          "id": "rect2",
+          "slot_type": "rectifier-slot",
+          "accepts": [
+            "power-module"
+          ]
+        },
+        {
+          "id": "rect3",
+          "slot_type": "rectifier-slot",
+          "accepts": [
+            "power-module"
+          ]
+        },
+        {
+          "id": "rect4",
+          "slot_type": "rectifier-slot",
+          "accepts": [
+            "power-module"
+          ]
+        },
+        {
+          "id": "rect5",
+          "slot_type": "rectifier-slot",
+          "accepts": [
+            "power-module"
+          ]
+        },
+        {
+          "id": "rect6",
+          "slot_type": "rectifier-slot",
+          "accepts": [
+            "power-module"
+          ]
+        }
+      ],
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.vertiv.com/globalassets/products/critical-power/dc-power-systems/pd588705000.pdf",
+          "note": "Relay-rack 23 inch (not 19 inch), 3U (5.25 in). Depth is printed as 17.5 in or 18.75 in depending on variant, so none is stored."
+        },
+        "power_source": {
+          "status": "V",
+          "source": "https://www.vertiv.com/globalassets/products/critical-power/dc-power-systems/pd588705000.pdf",
+          "note": "Up to 6 rectifier/converter modules, 437 A / 21 kW (a listed variant 364 A / 17.5 kW). Revision U 2018: lifecycle UNVERIFIED."
+        },
+        "rectifier_slots": {
+          "status": "V",
+          "source": "https://www.vertiv.com/globalassets/products/critical-power/dc-power-systems/pd588705000.pdf",
+          "note": "6 module positions (R48-3200, R48-3200e, R48-3500e, C400/48-3500e); only R48-3500e is modelled."
+        }
+      },
+      "datasheet_note": "PSS4850-23GV: 23-inch shelf for eSure rectifiers (datasheet revision 2018)."
+    },
+    {
+      "id": "vertiv-netsure-inverter-cassette",
+      "display_name": "Vertiv NetSure Inverter Cassette (-48 V DC to 230 V AC, 1U)",
+      "vendor": "Vertiv",
+      "kind": "inverter",
+      "tags": [
+        "power",
+        "inverter"
+      ],
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-cassette",
+        "width_mm": 482.5,
+        "depth_mm": 367,
+        "height_mm": 44.1,
+        "weight_kg": 4
+      },
+      "power_source": {
+        "kind": "inverter",
+        "rated_va": 2500,
+        "rated_w": 2400,
+        "heat_mode": "dc",
+        "efficiency_points": [
+          {
+            "load_pct": null,
+            "eta": 0.963,
+            "basis": "peak",
+            "mode": "ac"
+          },
+          {
+            "load_pct": null,
+            "eta": 0.935,
+            "basis": "peak",
+            "mode": "dc"
+          }
+        ],
+        "idle_loss_w": null,
+        "inlets": [
+          {
+            "type": "dc-48v",
+            "count": 1
+          }
+        ]
+      },
+      "part_numbers": [
+        "02405677",
+        "024000A1"
+      ],
+      "slots": [
+        {
+          "id": "inv1",
+          "slot_type": "power-slot",
+          "accepts": [
+            "power-module"
+          ]
+        },
+        {
+          "id": "inv2",
+          "slot_type": "power-slot",
+          "accepts": [
+            "power-module"
+          ]
+        },
+        {
+          "id": "inv3",
+          "slot_type": "power-slot",
+          "accepts": [
+            "power-module"
+          ]
+        }
+      ],
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.vertiv.com/48eb13/globalassets/products/critical-power/dc-power-systems/vertiv-netsure-inverter-series/vertiv-netsure-inverter-series-data-sheet-dc-00652.pdf",
+          "note": "1U, 482.5 x 367 x 44.1 mm, 4 kg without modules."
+        },
+        "power_source": {
+          "status": "V",
+          "source": "https://www.vertiv.com/48eb13/globalassets/products/critical-power/dc-power-systems/vertiv-netsure-inverter-series/vertiv-netsure-inverter-series-data-sheet-dc-00652.pdf",
+          "note": "3 x I230-1200 = 3.75 kVA / 3.6 kW maximum; the load maximum (one module spare) is 2.5 kVA / 2.4 kW, stored as the rating. DC input 40-58.5 V, AC 200-240 V, transfer 0 s. Efficiency peak 96.3 % in AC mode and 93.5 % in DC mode; heat uses the DC mode (the inverting operation). Output connector and idle loss are not published."
+        },
+        "inverter_slots": {
+          "status": "V",
+          "source": "https://www.vertiv.com/48eb13/globalassets/products/critical-power/dc-power-systems/vertiv-netsure-inverter-series/vertiv-netsure-inverter-series-data-sheet-dc-00652.pdf",
+          "note": "3 module positions; part numbers 02405677 / 024000A1 (with / without mini NCU)."
+        }
+      },
+      "datasheet_note": "NetSure Inverter Cassette 19-inch 1U; install I230-1200 modules."
+    },
+    {
+      "id": "delta-modulon-dph-80k",
+      "display_name": "Delta Modulon DPH-80K (modular three-phase UPS, 20-80 kW)",
+      "vendor": "Delta",
+      "kind": "ups",
+      "tags": [
+        "power",
+        "ups"
+      ],
+      "physical": {
+        "form_factor": "floor-cabinet",
+        "width_mm": 600,
+        "depth_mm": 850,
+        "height_mm": 1445,
+        "weight_kg": 150
+      },
+      "power_source": {
+        "kind": "ups",
+        "topology_iec62040_3": "VFI",
+        "rated_va": 80000,
+        "rated_w": 80000,
+        "pf_out": 1.0,
+        "phases_in": 3,
+        "phases_out": 3,
+        "efficiency_points": [
+          {
+            "load_pct": null,
+            "eta": 0.962,
+            "basis": "peak"
+          },
+          {
+            "load_pct": null,
+            "eta": 0.99,
+            "basis": "peak",
+            "mode": "eco"
+          }
+        ],
+        "idle_loss_w": null
+      },
+      "slots": [
+        {
+          "id": "pm1",
+          "slot_type": "power-slot",
+          "accepts": [
+            "power-module"
+          ]
+        },
+        {
+          "id": "pm2",
+          "slot_type": "power-slot",
+          "accepts": [
+            "power-module"
+          ]
+        },
+        {
+          "id": "pm3",
+          "slot_type": "power-slot",
+          "accepts": [
+            "power-module"
+          ]
+        },
+        {
+          "id": "pm4",
+          "slot_type": "power-slot",
+          "accepts": [
+            "power-module"
+          ]
+        }
+      ],
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.deltapowersolutions.com/media/download/Leaflet_UPS_DPH-20-120-kVA_en-gb_EKACCK-01-ZL.pdf",
+          "note": "Floor cabinet 600 x 850 x 1445 mm, 150 kg system (80K); not a rack unit device."
+        },
+        "power_source": {
+          "status": "V",
+          "source": "https://www.deltapowersolutions.com/media/download/Leaflet_UPS_DPH-20-120-kVA_en-gb_EKACCK-01-ZL.pdf",
+          "note": "380/400/415 V 3-phase, up to 80 kVA/kW, output pf 1, efficiency up to 96.2 % online (peak) and 99 % ECO; overload 125 % 10 min / 150 % 1 min. Input/output connection types and idle loss are not stated. DPH-75K is discontinued and not modelled."
+        },
+        "power_slots": {
+          "status": "V",
+          "source": "https://www.deltapowersolutions.com/media/download/Leaflet_UPS_DPH-20-120-kVA_en-gb_EKACCK-01-ZL.pdf",
+          "note": "4 positions for 20 kW modules, derived from the 20/40/60/80 kW rating list; the 120K has 6."
+        },
+        "battery": {
+          "status": "V",
+          "source": "https://www.deltapowersolutions.com/media/download/Leaflet_UPS_DPH-20-120-kVA_en-gb_EKACCK-01-ZL.pdf",
+          "note": "Battery is external (VRLA or Li-ion, +-180 to +-276 Vdc, 30-46 blocs); not modelled as a battery block."
+        }
+      },
+      "datasheet_note": "DPH-80K, hot-swap 20 kW 2U power modules."
+    },
+    {
+      "id": "huawei-ups5000-e-120k-fm",
+      "display_name": "Huawei UPS5000-E-120k-FM (modular three-phase UPS, 30-120 kVA)",
+      "vendor": "Huawei",
+      "kind": "ups",
+      "tags": [
+        "power",
+        "ups"
+      ],
+      "physical": {
+        "form_factor": "floor-cabinet",
+        "width_mm": 600,
+        "depth_mm": 850,
+        "height_mm": 2000,
+        "weight_kg": 250
+      },
+      "power_source": {
+        "kind": "ups",
+        "topology_iec62040_3": "VFI",
+        "rated_va": 120000,
+        "rated_w": 120000,
+        "pf_out": 1.0,
+        "phases_in": 3,
+        "phases_out": 3,
+        "efficiency_points": [
+          {
+            "load_pct": null,
+            "eta": 0.96,
+            "basis": "peak"
+          }
+        ],
+        "idle_loss_w": null
+      },
+      "slots": [
+        {
+          "id": "pm1",
+          "slot_type": "power-slot",
+          "accepts": [
+            "power-module"
+          ]
+        },
+        {
+          "id": "pm2",
+          "slot_type": "power-slot",
+          "accepts": [
+            "power-module"
+          ]
+        },
+        {
+          "id": "pm3",
+          "slot_type": "power-slot",
+          "accepts": [
+            "power-module"
+          ]
+        },
+        {
+          "id": "pm4",
+          "slot_type": "power-slot",
+          "accepts": [
+            "power-module"
+          ]
+        }
+      ],
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://digitalpower.huawei.com/admin/asset/v1/pro/view/9adf7e7ca6c24bf1a0e530514448a97c.pdf",
+          "note": "Cabinet 600 x 850 x 2000 mm (W x D x H), 250 / 270 / 290 / 310 kg for 1-4 modules."
+        },
+        "power_source": {
+          "status": "V",
+          "source": "https://digitalpower.huawei.com/admin/asset/v1/pro/view/9adf7e7ca6c24bf1a0e530514448a97c.pdf",
+          "note": "380/400/415 V 3-phase, 30 kVA/kW per module x 1-4, output pf 1, efficiency up to 96 % (peak), input 138-485 V, overload 100-110 % 60 min, 110-125 % 10 min, 125-150 % 1 min. Idle loss and connection types are not stated."
+        },
+        "power_slots": {
+          "status": "V",
+          "source": "https://digitalpower.huawei.com/admin/asset/v1/pro/view/9adf7e7ca6c24bf1a0e530514448a97c.pdf",
+          "note": "1-4 hot-swap 30 kVA modules per cabinet."
+        },
+        "battery": {
+          "status": "V",
+          "source": "https://digitalpower.huawei.com/admin/asset/v1/pro/view/9adf7e7ca6c24bf1a0e530514448a97c.pdf",
+          "note": "Battery is external (VRLA 360-528 Vdc or Li-ion 512 Vdc); not modelled as a battery block."
+        }
+      },
+      "datasheet_note": "UPS5000-E-120k-FM: 4 x 30 kVA hot-swap 2U modules."
+    }
+  ]
+}

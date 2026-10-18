@@ -174,6 +174,16 @@ export const MODULE_ASSET_URLS: Readonly<Record<string, string>> = {
   'DCP-2-PSU-AC-FB': '/3d/modules/dcp-2-psu-ac-fb.glb',
   'DCP-2-PSU-DC-FB': '/3d/modules/dcp-2-psu-dc-fb.glb',
   'DCP-2-FAN-FB': '/3d/modules/dcp-2-fan-fb.glb',
+  // PWR-1 power pack: EBMs, -48 V rectifiers (one family GLB) and network cards
+  'GXT5-EBC72VRT2U': '/3d/modules/gxt5-ebc72vrt2u.glb',
+  'SRT192RMBP': '/3d/modules/srt192rmbp.glb',
+  'BP72V60ART2U': '/3d/modules/bp72v60art2u.glb',
+  'R48-3500e': '/3d/modules/r48-3500e.glb',
+  'R48-3500e3': '/3d/modules/r48-3500e.glb',
+  'R48-3500E4': '/3d/modules/r48-3500e.glb',
+  'AP9641': '/3d/modules/ap9641.glb',
+  'RDU120': '/3d/modules/rdu120.glb',
+  'RMCARD205': '/3d/modules/rmcard205.glb',
 };
 
 const cache = new Map<string, THREE.Group>();

@@ -40,6 +40,7 @@ _REAL_PACKS = {
     "cell-site": 14,
     "servers": 14,
     "passive": 6,
+    "power": 14,
 }
 
 
@@ -725,6 +726,11 @@ def test_trademark_pending_assets_have_scoped_logo_rights_notice():
         "chassis-ericsson-router6678",
         "chassis-celestica-ds5000", "chassis-celestica-es1500-48",
         "chassis-fortinet-fg700g", "chassis-fortinet-fg200g", "chassis-sonicwall-nssp15700",
+        "chassis-vertiv-liebert-gxt5-3000irt2uxl", "chassis-apc-srtl3krm1uic", "chassis-apc-srt5krmxli",
+        "chassis-apc-smt3000rmi2uc", "chassis-cyberpower-ol3000ertxl2u", "chassis-cyberpower-ol3000rtxl2u",
+        "chassis-raritan-px4-5161-e7m27", "chassis-apc-apdu9941", "chassis-cyberpower-pdu44005",
+        "chassis-vertiv-netsure-7100-17k5", "chassis-vertiv-pss4850-23gv", "chassis-vertiv-netsure-inverter-cassette",
+        "chassis-delta-modulon-dph-80k", "chassis-huawei-ups5000-e-120k-fm",
     ])
     for manifest, asset in pending:
         assert asset["trademark_pending"] is True

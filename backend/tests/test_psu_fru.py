@@ -49,7 +49,7 @@ RAW = {d.id: raw(d) for d in DEVICES.values()}
 def test_every_device_has_psu_bays_or_a_power_supply_note():
     missing = []
     for did, d in DEVICES.items():
-        if d.vendor is None or short(did) in NO_PSU or (d.device_class or d.category == "passive"):
+        if d.vendor is None or short(did) in NO_PSU or (d.device_class or d.category in ("passive", "power")):
             continue
         if d.physical and d.physical.get("form_factor", "").startswith(("patch", "cable")):
             continue

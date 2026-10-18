@@ -118,6 +118,10 @@ class DeviceType(BaseModel):
     power_supply: dict | None = Field(
         default=None, description="Pack JSON power_supply note for non-modular PSUs (MODULES.md section 2)"
     )
+    # Power equipment (MODULES.md "Power sources"): UPS / PDU / ATS / rectifier plant / inverter data, verbatim from the
+    # pack JSON. A device with `power_source` gets category "power". None for everything else.
+    power_source: dict | None = Field(default=None, description="Pack JSON power_source block (kind, ratings, efficiency, connectors)")
+    battery: dict | None = Field(default=None, description="Pack JSON battery block (chemistry, runtime_table, ebm rules)")
     # Provenance status ("V" | "UNVERIFIED") of the power figures above, from the
     # pack's field_provenance — the rack power budget never counts UNVERIFIED watts.
     power_provenance: dict[str, str] | None = Field(
@@ -298,7 +302,7 @@ def _device_json_to_type(pack_id: str, dev: dict, manifest: dict | None = None) 
     return DeviceType(
         id=f"{pack_id}:{dev['id']}",
         name=dev.get("display_name", dev["id"]),
-        category=_KIND_CATEGORY.get(kind, kind),
+        category="power" if isinstance(dev.get("power_source"), dict) else _KIND_CATEGORY.get(kind, kind),
         icon=kind,
         description=dev.get("datasheet_note", ""),
         builtin=True,  # read-only, like _BUILTIN — managed via pack enable/disable, not DELETE
@@ -318,6 +322,8 @@ def _device_json_to_type(pack_id: str, dev: dict, manifest: dict | None = None) 
         evidence_tier=_evidence_tier(dev),
         lifecycle_status=_lifecycle(dev),
         placement=_placement(dev),
+        power_source=dev["power_source"] if isinstance(dev.get("power_source"), dict) else None,
+        battery=dev["battery"] if isinstance(dev.get("battery"), dict) else None,
     )
 
 

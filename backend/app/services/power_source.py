@@ -1,0 +1,100 @@
+"""Power-source runtime and loss heat (MODULES.md "Power sources").
+
+Pure functions over the pack dicts (``DeviceType.power_source`` / ``.battery``, module ``battery`` / ``power_source``).
+
+* ``runtime`` interpolates the vendor's runtime table. It never extrapolates and never invents a table: with no table (or an
+  EBM count the table cannot reach) it answers ``status: "unverified"`` and ``runtime_min: None``.
+* ``source_heat`` is ``heat_w = (1 - eta(load)) * P_out + idle_loss``.
+
+ponytail: the feeds graph (utility -> ATS -> UPS -> PDU -> PSU), battery aging (SOH/temperature) and alarms are the next slice
+(PWR-2); until then the caller passes the load (the rack API uses the rack's own IT draw).
+"""
+from __future__ import annotations
+
+import math
+
+
+def _loglog(rows: list[list[float]], x: float) -> float:
+    """Interpolate ``y(x)`` between table rows, linear in log-log (exact for the power-law shape of a runtime curve)."""
+    for (x0, y0), (x1, y1) in zip(rows, rows[1:]):
+        if x0 <= x <= x1:
+            if x in (x0, x1):
+                return y0 if x == x0 else y1
+            t = (math.log(x) - math.log(x0)) / (math.log(x1) - math.log(x0))
+            return math.exp(math.log(y0) + t * (math.log(y1) - math.log(y0)))
+    raise ValueError("outside table")
+
+
+def runtime(battery: dict | None, rated_w: float | None, load_w: float, ebm_count: int = 0,
+            ebm_strings: int | None = None) -> dict:
+    """Minutes on battery at ``load_w`` with ``ebm_count`` external modules (each ``ebm_strings`` parallel strings).
+
+    ``status``: ``vendor-table`` (the table has this EBM count), ``derived-string-rule`` (table for the internal battery only:
+    ``runtime(N strings, P) = internal(P / N)``, derived from, and checked against, Vertiv's published tables, within ~2-5 %),
+    ``out-of-range`` (load outside the tabulated range, ``lower_bound_min`` is the lowest tabulated point) or ``unverified``.
+    """
+    out = {"runtime_min": None, "status": "unverified", "load_w": load_w, "ebm_count": ebm_count, "load_pct": None}
+    table = (battery or {}).get("runtime_table")
+    if not table or not rated_w:
+        return {**out, "reason": "no-vendor-table"}
+    pct = out["load_pct"] = round(100 * load_w / rated_w, 3)
+    if str(ebm_count) in table:
+        rows, eff_pct, status = table[str(ebm_count)], pct, "vendor-table"
+    elif "0" in table and (not ebm_count or ebm_strings):
+        own = battery.get("strings") or 1
+        rows, eff_pct, status = table["0"], pct * own / (own + ebm_count * (ebm_strings or 0)), "derived-string-rule"
+    else:
+        return {**out, "reason": "no-table-for-ebm-count"}
+    out["table_load_pct"] = round(eff_pct, 3)
+    if not rows[0][0] <= eff_pct <= rows[-1][0]:
+        below = eff_pct < rows[0][0]
+        return {**out, "status": "out-of-range", "reason": "below-table-range" if below else "above-table-range",
+                **({"lower_bound_min": rows[0][1]} if below else {}), "table_range_pct": [rows[0][0], rows[-1][0]]}
+    return {**out, "status": status, "runtime_min": round(_loglog(rows, eff_pct), 2)}
+
+
+def _eta(points: list[dict], load_pct: float | None) -> tuple[float, bool]:
+    """Efficiency at ``load_pct`` and whether it is a real interpolation (False = flat/clamped single or edge point)."""
+    pts = sorted((p["load_pct"], p["eta"]) for p in points if p.get("load_pct") is not None)
+    if not pts:                                     # only a vendor "up to X %" peak: flat, a lower bound on the heat
+        return points[0]["eta"], False
+    if len(pts) == 1 or load_pct is None:
+        return pts[0][1], False
+    if load_pct <= pts[0][0]:
+        return pts[0][1], load_pct == pts[0][0]
+    if load_pct >= pts[-1][0]:
+        return pts[-1][1], load_pct == pts[-1][0]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        if x0 <= load_pct <= x1:
+            return y0 + (y1 - y0) * (load_pct - x0) / (x1 - x0), True
+    raise AssertionError("unreachable")
+
+
+def source_heat(ps: dict, p_out_w: float, units: list[dict] | None = None) -> dict:
+    """Loss heat of one power source delivering ``p_out_w``.
+
+    PDU/ATS loss is not published and negligible next to the load: counted as 0 (``basis: "ignored"``). A UPS/inverter uses its own
+    ``efficiency_points`` (points of ``heat_mode``). A plant with none uses its installed power-module ``units``, load shared
+    equally (vendor load sharing is within +-3 %). No efficiency data -> ``heat_w: None``, never a guess. ``complete`` is False
+    when the figure rests on a single/edge efficiency point or an unpublished idle loss (a lower bound).
+    """
+    if ps.get("kind") in ("pdu", "ats"):
+        return {"heat_w": 0.0, "basis": "ignored", "complete": True, "p_out_w": p_out_w}
+    if not ps.get("efficiency_points") and units:
+        parts = [source_heat(u, p_out_w / len(units)) for u in units]
+        if any(p["heat_w"] is None for p in parts):
+            return {"heat_w": None, "reason": "no-efficiency-points", "p_out_w": p_out_w}
+        return {"heat_w": round(sum(p["heat_w"] for p in parts), 3), "basis": "modules", "units": len(units),
+                "complete": all(p["complete"] for p in parts), "p_out_w": p_out_w}
+    mode = ps.get("heat_mode")
+    points = [p for p in ps.get("efficiency_points") or [] if p.get("mode") == mode]
+    if not points:
+        return {"heat_w": None, "reason": "no-efficiency-points", "p_out_w": p_out_w}
+    rated = ps.get("rated_w")
+    pct = round(100 * p_out_w / rated, 3) if rated else None
+    eta, interpolated = _eta(points, pct)
+    idle = ps.get("idle_loss_w")
+    return {"heat_w": round((1 - eta) * p_out_w + (idle or 0), 3), "basis": "curve", "eta": round(eta, 5),
+            "load_pct": pct, "idle_loss_w": idle, "p_out_w": p_out_w,
+            "complete": interpolated and idle is not None,
+            "overload": bool(rated and p_out_w > rated)}
