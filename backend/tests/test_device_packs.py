@@ -723,6 +723,11 @@ def test_trademark_pending_assets_have_scoped_logo_rights_notice():
         "chassis-grandstream-gwn7660", "chassis-engenius-ecw230",
         "chassis-araknis-an-520-ap-i", "chassis-hikvision-ds-3wap622e-si",
         "chassis-peplink-ap-one-ax", "chassis-tenda-i27",
+        "chassis-vertiv-liebert-gxt5-3000irt2uxl", "chassis-apc-srtl3krm1uic", "chassis-apc-srt5krmxli",
+        "chassis-apc-smt3000rmi2uc", "chassis-cyberpower-ol3000ertxl2u", "chassis-cyberpower-ol3000rtxl2u",
+        "chassis-raritan-px4-5161-e7m27", "chassis-apc-apdu9941", "chassis-cyberpower-pdu44005",
+        "chassis-vertiv-netsure-7100-17k5", "chassis-vertiv-pss4850-23gv", "chassis-vertiv-netsure-inverter-cassette",
+        "chassis-delta-modulon-dph-80k", "chassis-huawei-ups5000-e-120k-fm",
     ])
     for manifest, asset in pending:
         assert asset["trademark_pending"] is True

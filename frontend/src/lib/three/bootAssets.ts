@@ -143,6 +143,20 @@ export type ChassisFamily =
   | 'chassis-hikvision-ds-3wap622e-si'
   | 'chassis-peplink-ap-one-ax'
   | 'chassis-tenda-i27'
+  | 'chassis-vertiv-liebert-gxt5-3000irt2uxl'
+  | 'chassis-apc-srtl3krm1uic'
+  | 'chassis-apc-srt5krmxli'
+  | 'chassis-apc-smt3000rmi2uc'
+  | 'chassis-cyberpower-ol3000ertxl2u'
+  | 'chassis-cyberpower-ol3000rtxl2u'
+  | 'chassis-raritan-px4-5161-e7m27'
+  | 'chassis-apc-apdu9941'
+  | 'chassis-cyberpower-pdu44005'
+  | 'chassis-vertiv-netsure-7100-17k5'
+  | 'chassis-vertiv-pss4850-23gv'
+  | 'chassis-vertiv-netsure-inverter-cassette'
+  | 'chassis-delta-modulon-dph-80k'
+  | 'chassis-huawei-ups5000-e-120k-fm'
   | 'chassis-panduit-dp246x88tgy'
   | 'chassis-panduit-dp48688tgy'
   | 'chassis-corning-cch-01u'
@@ -250,6 +264,21 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-samsung-mmu-mt6402-48a', 'chassis-mavenir-b12-4t4r-mr44ea', 'chassis-comba-cws-4240-71',
   'chassis-grandstream-gwn7660', 'chassis-engenius-ecw230', 'chassis-araknis-an-520-ap-i',
   'chassis-hikvision-ds-3wap622e-si', 'chassis-peplink-ap-one-ax', 'chassis-tenda-i27',
+  // PWR-1 power pack (GLB-PWR)
+  'chassis-vertiv-liebert-gxt5-3000irt2uxl',
+  'chassis-apc-srtl3krm1uic',
+  'chassis-apc-srt5krmxli',
+  'chassis-apc-smt3000rmi2uc',
+  'chassis-cyberpower-ol3000ertxl2u',
+  'chassis-cyberpower-ol3000rtxl2u',
+  'chassis-raritan-px4-5161-e7m27',
+  'chassis-apc-apdu9941',
+  'chassis-cyberpower-pdu44005',
+  'chassis-vertiv-netsure-7100-17k5',
+  'chassis-vertiv-pss4850-23gv',
+  'chassis-vertiv-netsure-inverter-cassette',
+  'chassis-delta-modulon-dph-80k',
+  'chassis-huawei-ups5000-e-120k-fm',
 ]);
 let packAssetRegistry: Promise<Record<string, { body: string; rackmountAccessory?: string }>> | undefined;
 const dynamicFamilies = new Set<ChassisFamily>();
@@ -386,6 +415,20 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'hikvision-ds-3wap622e-si': 'chassis-hikvision-ds-3wap622e-si',
   'peplink-ap-one-ax': 'chassis-peplink-ap-one-ax',
   'tenda-i27': 'chassis-tenda-i27',
+  'vertiv-liebert-gxt5-3000irt2uxl': 'chassis-vertiv-liebert-gxt5-3000irt2uxl',
+  'apc-srtl3krm1uic': 'chassis-apc-srtl3krm1uic',
+  'apc-srt5krmxli': 'chassis-apc-srt5krmxli',
+  'apc-smt3000rmi2uc': 'chassis-apc-smt3000rmi2uc',
+  'cyberpower-ol3000ertxl2u': 'chassis-cyberpower-ol3000ertxl2u',
+  'cyberpower-ol3000rtxl2u': 'chassis-cyberpower-ol3000rtxl2u',
+  'raritan-px4-5161-e7m27': 'chassis-raritan-px4-5161-e7m27',
+  'apc-apdu9941': 'chassis-apc-apdu9941',
+  'cyberpower-pdu44005': 'chassis-cyberpower-pdu44005',
+  'vertiv-netsure-7100-17k5': 'chassis-vertiv-netsure-7100-17k5',
+  'vertiv-pss4850-23gv': 'chassis-vertiv-pss4850-23gv',
+  'vertiv-netsure-inverter-cassette': 'chassis-vertiv-netsure-inverter-cassette',
+  'delta-modulon-dph-80k': 'chassis-delta-modulon-dph-80k',
+  'huawei-ups5000-e-120k-fm': 'chassis-huawei-ups5000-e-120k-fm',
   'passive:panduit-dp246x88tgy': 'chassis-panduit-dp246x88tgy',
   'passive:panduit-dp48688tgy': 'chassis-panduit-dp48688tgy',
   'passive:corning-cch-01u': 'chassis-corning-cch-01u',

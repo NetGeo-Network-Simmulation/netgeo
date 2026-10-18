@@ -7,7 +7,22 @@
   ],
   "device_count": 14,
   "module_count": 14,
-  "assets": {},
+  "assets": {
+    "chassis-vertiv-liebert-gxt5-3000irt2uxl": {"body": "/3d/brands/vertiv/liebert-gxt5-3000irt2uxl.glb", "trademark_pending": true},
+    "chassis-apc-srtl3krm1uic": {"body": "/3d/brands/apc/srtl3krm1uic.glb", "trademark_pending": true},
+    "chassis-apc-srt5krmxli": {"body": "/3d/brands/apc/srt5krmxli.glb", "trademark_pending": true},
+    "chassis-apc-smt3000rmi2uc": {"body": "/3d/brands/apc/smt3000rmi2uc.glb", "trademark_pending": true},
+    "chassis-cyberpower-ol3000ertxl2u": {"body": "/3d/brands/cyberpower/ol3000ertxl2u.glb", "trademark_pending": true},
+    "chassis-cyberpower-ol3000rtxl2u": {"body": "/3d/brands/cyberpower/ol3000rtxl2u.glb", "trademark_pending": true},
+    "chassis-raritan-px4-5161-e7m27": {"body": "/3d/brands/raritan/px4-5161-e7m27.glb", "trademark_pending": true},
+    "chassis-apc-apdu9941": {"body": "/3d/brands/apc/apdu9941.glb", "trademark_pending": true},
+    "chassis-cyberpower-pdu44005": {"body": "/3d/brands/cyberpower/pdu44005.glb", "trademark_pending": true},
+    "chassis-vertiv-netsure-7100-17k5": {"body": "/3d/brands/vertiv/netsure-7100-17k5.glb", "trademark_pending": true},
+    "chassis-vertiv-pss4850-23gv": {"body": "/3d/brands/vertiv/pss4850-23gv.glb", "trademark_pending": true},
+    "chassis-vertiv-netsure-inverter-cassette": {"body": "/3d/brands/vertiv/netsure-inverter-cassette.glb", "trademark_pending": true},
+    "chassis-delta-modulon-dph-80k": {"body": "/3d/brands/delta/modulon-dph-80k.glb", "trademark_pending": true},
+    "chassis-huawei-ups5000-e-120k-fm": {"body": "/3d/brands/huawei/ups5000-e-120k-fm.glb", "trademark_pending": true}
+  },
   "provenance": [
     {
       "source": "https://www.vertiv.com/49836b/globalassets/products/critical-power/uninterruptible-power-supplies-ups/liebert-gxt5-750va---20kva/liebert--gxt5-um-en-ap-13-5-2020.pdf",
@@ -28,15 +43,23 @@
     {
       "source": "https://www.deltapowersolutions.com/media/download/Leaflet_UPS_DPH-20-120-kVA_en-gb_EKACCK-01-ZL.pdf",
       "note": "Delta Modulon DPH and Huawei UPS5000-E leaflets; module dimensions are not published."
+    },
+    {
+      "source": "NetGeo Blender-built power-equipment chassis and module GLBs",
+      "note": "Geometry authored for NetGeo; no vendor mesh, photo or documentation artwork. Vendor marks are generated re-drawings on separate logo meshes (trademark_pending). Envelopes, connector types and counts, slots and data-sheet features follow the pack records; every position, colour and decorative part (LCD, buttons, LEDs, door seams, vent patterns, outlet and breaker order) is an authored cue and the layout order is UNVERIFIED. The PSS4850-23GV outline is 23 in x 5.25 in x 17.5 in converted from inches (shelf width is the 23-inch rack width). Fixed power cords are drawn as a cord gland inside the envelope; the 0U PDU outlets face -Y. The floor cabinets (Delta DPH-80K, Huawei UPS5000-E) carry only the door outline, the Delta touch display and UNVERIFIED module-bay anchors. EBM anchors stack below the UPS at one module height each. Module GLBs: GXT5-EBC72VRT2U, SRT192RMBP and BP72V60ART2U (V envelopes), R48-3500e (V; the R48-3500e3 and R48-3500E4 reuse it as the eSure family envelope, their own envelope is UNVERIFIED), AP9641 (axes inferred as 121 x 38 x 114 mm, UNVERIFIED), RMCARD205 (V) and RDU120 (size UNVERIFIED, generic card). Skipped for lack of a verified envelope: BPE72V60ART2U, R48-3000E3B, I230-1200 and the Delta and Huawei power modules."
     }
   ],
   "licenses": [
     {
       "name": "Apache-2.0",
       "scope": "NetGeo power-equipment data arrangement; vendor facts are attributed per field"
+    },
+    {
+      "name": "Apache-2.0",
+      "scope": "NetGeo-authored power-equipment chassis and module GLBs (vendor logos excluded, see rights_note)"
     }
   ],
-  "rights_note": "Product names and trademarks of APC (Schneider Electric), CyberPower, Delta, Huawei, Raritan and Vertiv are the property of their respective owners and identify the devices only. Specifications are factual references attributed per field; NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. Fields marked UNVERIFIED were not confirmed against a vendor primary source and must not be relied on. No vendor photo, CAD or documentation text is included; no 3D chassis asset yet.",
+  "rights_note": "Product names and trademarks of APC (Schneider Electric), CyberPower, Delta, Huawei, Raritan and Vertiv are the property of their respective owners and identify the devices only. Specifications are factual references attributed per field; NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. Fields marked UNVERIFIED were not confirmed against a vendor primary source and must not be relied on. No vendor photo, CAD or documentation text is included. Each asset marked trademark_pending includes a vendor logo; permission is pending, and it is not licensed under Apache-2.0.",
   "enabled_by_default": true,
   "source_note": "PWR-1 batch 1 from research power-source-p1-2026-10-17 (rated A SKUs); the OL3000RTXL2U, PSS4850-23GV and cards were added so every module has a host."
 }

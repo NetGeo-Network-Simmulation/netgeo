@@ -226,6 +226,16 @@ def logo_texture(sku):
         wordmark(draw, (('FS', accent), ('.COM', ink)), 176)
     elif name == 'moxa':
         wordmark(draw, (('MOXA', accent),), 190)
+    elif name == 'apc':
+        wordmark(draw, (('APC', accent),), 190)
+    elif name == 'vertiv':
+        wordmark(draw, (('VERTIV', accent),), 150)
+    elif name == 'cyberpower':
+        wordmark(draw, (('Cyber', ink), ('Power', accent)), 150)
+    elif name == 'raritan':
+        wordmark(draw, (('raritan', accent),), 150)
+    elif name == 'delta':
+        wordmark(draw, (('DELTA', accent),), 170)
     else:
         draw.text((512, 128), name.upper(), font=font('arialbd', 118), fill=accent, anchor='mm')
     image.save(os.path.join(OUT, f"{sku['prefix']}-logo.png"), optimize=True)

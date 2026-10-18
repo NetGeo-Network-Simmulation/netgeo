@@ -49,7 +49,7 @@ def _ears(m, sku, f0, sw):
         fx.rack_ear(m, side, f0, W, ear_width, H, sw)
 
 
-def _finish(m, sku, front, rear, out, names=None, anchors=()):
+def _finish(m, sku, front, rear, out, names=None, anchors=(), shift_z=0.0):
     fx.logo(front, sku)
     for p in (front, rear):
         p.build()
@@ -64,6 +64,9 @@ def _finish(m, sku, front, rear, out, names=None, anchors=()):
             anchor.scale = Vector(scale[0])
         bpy.context.scene.collection.objects.link(anchor)
         objs.append(anchor)
+    if shift_z:  # recentres a body that hangs a cord boot below it, so the GLB origin stays the bbox centre
+        for obj in objs:
+            obj.location.z += shift_z * .001
     fx.export(objs, out)
     return objs
 
@@ -540,6 +543,84 @@ def _server(key):
     return lambda out: _build_server(key, out)
 
 
+# ─── PWR-1 power equipment ───────────────────────────────────────────────────
+def _pwr_parts(m, p, parts, y_anchor, anchors):
+    """Turn a spec's (kind, x, z, ...) parts into geometry on panel `p`; module bays register `slot_<id>` anchors."""
+    for kind, *a in parts:
+        if kind in ('c13', 'c19'):
+            fx.iec_outlet(p, a[0], a[1], kind)
+        elif kind in ('c13l', 'cxl'):
+            fx.iec_outlet(p, a[0], a[1], 'c13' if kind == 'c13l' else 'c19', lock=True)
+        elif kind == 'n520':
+            fx.nema_outlet(p, a[0], a[1], '5-20')
+        elif kind == 'l530':
+            fx.nema_outlet(p, a[0], a[1], 'l5-30')
+        elif kind == 'c20':
+            fx.iec_c20_inlet(p, a[0], a[1])
+        elif kind == 'brk':
+            fx.breaker(p, *a)
+        elif kind == 'term':
+            fx.terminal_block(p, *a)
+        elif kind == 'boot':
+            fx.cord_boot(p, *a)
+        elif kind == 'lcd':
+            x, z, w, h, lit = a
+            fx.lcm(p, x, z, w, h)
+            fx.lcd_bars(p, x, z, w, h, lit)
+        elif kind == 'btn':
+            fx.button(p, *a)
+        elif kind == 'led':
+            fx.led(p, *a)
+        elif kind == 'screw':
+            fx.screw(p, a[0], a[1], r=1.8)
+        elif kind == 'rj45':
+            fx.rj45(p, a[0], a[1], leds=('led-green', 'led-off'))
+        elif kind == 'sock':
+            fx.socket(p, a[0], a[1], a[2], a[3], depth=8.0)
+        elif kind == 'bay':
+            slot_id, x, z, w, h, depth = a
+            fx.pit(p, fx.rect_poly(x, z, w, h, chamfer=.6), depth)
+            for rail_z in (z - h / 2 + 2, z + h / 2 - 2):
+                m.box('nickel-dark', (x, p.inn(2.8), rail_z), (w - 2, 5.6, 2), skip=p.back)
+            anchors.append((f'slot_{slot_id}', (x, y_anchor, z)))
+        elif kind == 'anchor':
+            anchors.append((f'slot_{a[0]}', (a[1], y_anchor, a[2])))
+
+
+def _boot_z(m, r_top, r_end, length, z_top, n=20):
+    """Fixed power-cord boot below a 0U PDU: rubber frustum along -Z that stays inside the published length."""
+    ring = [(math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n)) for i in range(n)]
+    for i in range(n):
+        (c0, s0), (c1, s1) = ring[i], ring[(i + 1) % n]
+        m.quad('rubber', [(r_top * c0, r_top * s0, z_top), (r_top * c1, r_top * s1, z_top),
+                          (r_end * c1, r_end * s1, z_top - length), (r_end * c0, r_end * s0, z_top - length)],
+               Vector((c0 + c1, s0 + s1, 0)))
+    m.face('detail', [(r_end * c, r_end * s, z_top - length) for c, s in ring], spec.swatch_uv('rubber'), Vector((0, 0, -1)))
+
+
+def _build_power(key, out):
+    sku = spec.SKUS[key]()
+    m = fx.Model(sku['prefix'], sku)
+    f0, r0 = -sku['L'] / 2, sku['L'] / 2
+    front, rear = _chassis(m, sku, f0, r0)
+    if sku['ears']:
+        _ears(m, sku, f0, spec.SKINS[sku['skin']]['ear'])
+    anchors = []
+    _pwr_parts(m, front, sku['fparts'], f0 + .1, anchors)
+    _pwr_parts(m, rear, sku['rparts'], r0, anchors)
+    if sku.get('ebm'):  # external battery modules stack below the UPS, one module height apart
+        ru_ups, ru_ebm, count = sku['ebm']
+        anchors += [(f'slot_ebm{k}', (0, f0 + .1, -44.45 * (ru_ups / 2 + ru_ebm * (k - .5)))) for k in range(1, count + 1)]
+    if sku.get('boot'):
+        r_top, r_end = sku['boot']
+        _boot_z(m, r_top, r_end, 2 * sku['shift_z'], -sku['H'] / 2)
+    return _finish(m, sku, front, rear, out, anchors=anchors, shift_z=sku.get('shift_z', 0.0))
+
+
+def _power(key):
+    return lambda out: _build_power(key, out)
+
+
 BUILDERS = {
     'c9300': (build_c9300, os.path.join('brands', 'cisco', 'c9300-48p-nm8x.glb')),
     'c8235': (_rollout('c8235'), os.path.join('brands', 'cisco', 'c8235-e-g2.glb')),
@@ -645,6 +726,20 @@ BUILDERS = {
     'hikvision-3wap622': (_rollout('hikvision-3wap622'), os.path.join('brands', 'hikvision', 'ds-3wap622e-si.glb')),
     'peplink-ap-one-ax': (_rollout('peplink-ap-one-ax'), os.path.join('brands', 'peplink', 'ap-one-ax.glb')),
     'tenda-i27': (_rollout('tenda-i27'), os.path.join('brands', 'tenda', 'i27.glb')),
+    'vertiv-gxt5': (_power('vertiv-gxt5'), os.path.join('brands', 'vertiv', 'liebert-gxt5-3000irt2uxl.glb')),
+    'apc-smt3000': (_power('apc-smt3000'), os.path.join('brands', 'apc', 'smt3000rmi2uc.glb')),
+    'apc-srt5k': (_power('apc-srt5k'), os.path.join('brands', 'apc', 'srt5krmxli.glb')),
+    'apc-srtl3k': (_power('apc-srtl3k'), os.path.join('brands', 'apc', 'srtl3krm1uic.glb')),
+    'cyberpower-ol3000e': (_power('cyberpower-ol3000e'), os.path.join('brands', 'cyberpower', 'ol3000ertxl2u.glb')),
+    'cyberpower-ol3000': (_power('cyberpower-ol3000'), os.path.join('brands', 'cyberpower', 'ol3000rtxl2u.glb')),
+    'raritan-px4': (_power('raritan-px4'), os.path.join('brands', 'raritan', 'px4-5161-e7m27.glb')),
+    'apc-apdu9941': (_power('apc-apdu9941'), os.path.join('brands', 'apc', 'apdu9941.glb')),
+    'cyberpower-pdu44005': (_power('cyberpower-pdu44005'), os.path.join('brands', 'cyberpower', 'pdu44005.glb')),
+    'vertiv-netsure7100': (_power('vertiv-netsure7100'), os.path.join('brands', 'vertiv', 'netsure-7100-17k5.glb')),
+    'vertiv-pss4850': (_power('vertiv-pss4850'), os.path.join('brands', 'vertiv', 'pss4850-23gv.glb')),
+    'vertiv-invcassette': (_power('vertiv-invcassette'), os.path.join('brands', 'vertiv', 'netsure-inverter-cassette.glb')),
+    'delta-dph80k': (_power('delta-dph80k'), os.path.join('brands', 'delta', 'modulon-dph-80k.glb')),
+    'huawei-ups5000e': (_power('huawei-ups5000e'), os.path.join('brands', 'huawei', 'ups5000-e-120k-fm.glb')),
 }
 
 
@@ -664,9 +759,10 @@ def _module(out, kind, width, height, depth, inlet=True):
     fx.export(objs, out)
 
 
-def _module_label(text, width, height, material):
+def _module_label(text, width, height, material, y_mm=-.099, z_mm=None):
     """Small built-in-font face label; no vendor artwork or external font asset."""
-    bpy.ops.object.text_add(location=(0, -.000099, (height / 2 - 4.2) * .001), rotation=(math.pi / 2, 0, 0))
+    bpy.ops.object.text_add(location=(0, y_mm * .001, (height / 2 - 4.2 if z_mm is None else z_mm) * .001),
+                            rotation=(math.pi / 2, 0, 0))
     obj = bpy.context.object
     obj.name = 'module-label'
     obj.data.body = text
@@ -864,10 +960,84 @@ MODULE_BUILDERS.update({
 })
 
 
+def _ebm_module(out, label, width, height, depth, skin='cisco'):
+    """External battery module: rack-mount unit inserted below its UPS. Origin = exterior face, body extends +Y."""
+    sku = spec.c9300()
+    m = fx.Model('ebm', sku)
+    m.box('psu-body', (0, depth / 2, 0), (width, depth, height))
+    m.box('ear-black', (0, -.5, 0), (width - 10, 1.0, height - 10), skip='+y')  # front bezel, 1 mm proud
+    m.box('cavity', (-(width / 2 - 28), -1.05, 0), (.5, .2, height - 16), skip='+y')  # bezel seams
+    m.box('cavity', (width / 2 - 28, -1.05, 0), (.5, .2, height - 16), skip='+y')
+    fx.led(fx.Plane(m, -1.0, -1), width / 2 - 14, height * .25, 'led-green', r=1.1, proud=.5)
+    ear_w = (482.6 - width) / 2
+    if ear_w > 2:
+        for side in (-1, 1):
+            fx.rack_ear(m, side, 0.0, width, ear_w, height, 'ear-black')
+    objs = m.finish(fx.make_materials('c9300', skin))
+    label_mat = bpy.data.materials.new('ebm-label')
+    label_mat.diffuse_color = (.82, .84, .86, 1)
+    objs.append(_module_label(label, width, height, label_mat, y_mm=-1.15, z_mm=-height * .12))
+    fx.export(objs, out)
+
+
+def _rect_module(out, label, width, height, depth, skin='cisco'):
+    """-48 V rectifier: vented front, power/protection/alarm LEDs and a bottom pull handle."""
+    sku = spec.c9300()
+    m = fx.Model('rect', sku)
+    panel = fx.Panel(m, -.1, -1, spec.swatch_uv('psu-body'), width, height, skirt=2, chamfer=.7)
+    m.box('psu-body', (0, depth / 2, 0), (width, depth, height), skip='-y')
+    fx.vent_slots(panel, 0, 6, width - 16, 56, 9)
+    for x, sw in zip((-20, 0, 20), ('led-green', 'led-amber', 'led-red')):
+        fx.led(panel, x, height / 2 - 13, sw, r=1.4, proud=.5)
+    m.box('psu-handle', (0, -1.5, -height / 2 + 14), (width - 22, 3.0, 5.0), skip='+y')
+    panel.build()
+    objs = m.finish(fx.make_materials('c9300', skin))
+    label_mat = bpy.data.materials.new('rect-label')
+    label_mat.diffuse_color = (.82, .84, .86, 1)
+    objs.append(_module_label(label, width, height, label_mat, y_mm=-.25, z_mm=-height * .24))
+    fx.export(objs, out)
+
+
+def _nmc_module(out, width, height, depth, ports, skin='cisco'):
+    """Network management card seated in a rear slot. Origin = exterior face, body extends -Y."""
+    sku = spec.c9300()
+    m = fx.Model('nmc', sku)
+    panel = fx.Panel(m, .1, 1, spec.swatch_uv('psu-body'), width, height, skirt=2, chamfer=.5)
+    m.box('psu-body', (0, -depth / 2, 0), (width, depth, height), skip='+y')
+    for kind, x, z in ports:
+        if kind == 'rj45':
+            fx.rj45(panel, x, z, leds=('led-green', 'led-off'))
+        elif kind == 'rj45n':
+            fx.rj45(panel, x, z)
+        elif kind == 'micro':
+            fx.micro_usb(panel, x, z)
+        elif kind == 'led':
+            fx.led(panel, x, z, 'led-green', r=.8, proud=.3)
+        else:
+            fx.socket(panel, x, z, 8, 6, depth=4)
+    panel.build()
+    fx.export(m.finish(fx.make_materials('c9300', skin)), out)
+
+
+MODULE_BUILDERS.update({
+    'gxt5-ebc72vrt2u': ('ebm', {'label': 'GXT5-EBC72VRT2U', 'width': 430, 'height': 85, 'depth': 540}),
+    'srt192rmbp': ('ebm', {'label': 'SRT192RMBP', 'width': 432, 'height': 130, 'depth': 682.7}),
+    'bp72v60art2u': ('ebm', {'label': 'BP72V60ART2U', 'width': 433, 'height': 88, 'depth': 600}),
+    'r48-3500e': ('rect', {'label': 'R48-3500e', 'width': 85.3, 'height': 132, 'depth': 287}),
+    'rmcard205': ('nmc', {'width': 54, 'height': 36.1, 'depth': 76.5,
+                          'ports': [('rj45', -12, 0), ('rj45n', 12, 0), ('led', 0, 13)]}),
+    'ap9641': ('nmc', {'width': 121, 'height': 38, 'depth': 114,
+                       'ports': [('rj45', -35, 0), ('micro', 5, 0), ('led', 40, 8), ('led', 40, -8)]}),
+    'rdu120': ('nmc', {'width': 84, 'height': 34, 'depth': 60,
+                       'ports': [('rj45', -26, 0), ('sock', 2, 0), ('sock', 24, 0)]}),
+})
+_MODULE_FUNCS = {'board': _board_module, 'ebm': _ebm_module, 'rect': _rect_module, 'nmc': _nmc_module}
+
+
 def build_module_assets(out_dir, only=()):
     for key, args in MODULE_BUILDERS.items():
         if not only or key in only:
-            if args[0] == 'board':
-                _board_module(os.path.join(out_dir, f'{key}.glb'), **args[1])
+            if args[0] in _MODULE_FUNCS:
+                _MODULE_FUNCS[args[0]](os.path.join(out_dir, f'{key}.glb'), **args[1])
             else:
                 _module(os.path.join(out_dir, f'{key}.glb'), *args)

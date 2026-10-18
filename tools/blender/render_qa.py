@@ -90,7 +90,23 @@ def shoot(view):
     cam = bpy.context.object
     scene.camera = cam
     w = size.x
-    if view in ('front', 'zoomL', 'zoomC', 'zoomR'):
+    if view.startswith(('vz', 'v34z')):
+        # Tall narrow devices (0U PDUs): a window of the length at height fraction f (0 = bottom, 1 = top),
+        # either straight-on orthographic (vz<f>) or a front three-quarter close-up (v34z<f>).
+        frac = float(view.split('z')[-1])
+        cz = lo.z + size.z * frac
+        scene.render.resolution_x, scene.render.resolution_y = round(args.width * .6), round(args.width * .6)
+        if view.startswith('vz'):
+            cam.data.type = 'ORTHO'
+            cam.data.ortho_scale = .42
+            cam.location = (centre.x, lo.y - 1, cz)
+            cam.rotation_euler = (math.pi / 2, 0, 0)
+        else:
+            cam.data.lens = 55
+            aim = Vector((centre.x, centre.y, cz))
+            cam.location = aim + Vector((-.5, -.86, .22)).normalized() * .55
+            cam.rotation_euler = (aim - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    elif view in ('front', 'zoomL', 'zoomC', 'zoomR'):
         cam.data.type = 'ORTHO'
         span = {'front': w * 1.03, 'zoomL': w * .36, 'zoomC': w * .36, 'zoomR': w * .36}[view]
         cx = centre.x + {'front': 0, 'zoomL': -w * .32, 'zoomC': 0, 'zoomR': w * .32}[view]
