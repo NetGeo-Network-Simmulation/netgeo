@@ -34,7 +34,7 @@ import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
 import { cn } from '@/lib/cn';
 import { autoName } from '@/lib/mapDeploy';
 import { nodeWatts, overLengthCables, unplacedNodes, wattsByIconMap, wattsToBtu } from '@/lib/plant';
-import { applyRePort, planRePort, useRePortUndo, type AppliedRePort } from '@/lib/cableSync';
+import { applyRePort, planRePort, rePortErrorMessage, useRePortUndo, type AppliedRePort } from '@/lib/cableSync';
 import { portCompatibility } from '@/lib/cablePorts';
 import { layoutRackInstalledNode } from '@/lib/rackTopologySync';
 import { buildAutoRackPreview, type AutoRackPreview } from '@/lib/autoRack';
@@ -404,16 +404,11 @@ export function Rack3DElevationPanel() {
     queryClient.setQueryData<Topology>(['topology', project], (current) => current
       ? {
           ...current,
-          links: [...current.links.filter((item) => item.id !== applied.replacedLinkId), applied.link],
-          cables: [
-            ...(current.cables ?? []).filter((item) => item.link_id !== applied.replacedLinkId),
-            ...(applied.cable ? [applied.cable] : []),
-          ],
+          links: current.links.map((item) => (item.id === applied.link.id ? applied.link : item)),
+          cables: (current.cables ?? []).map((item) => (item.id === applied.cable?.id ? applied.cable : item)),
         }
       : current);
-    const graph = useTopologyStore.getState();
-    graph.removeLink(applied.replacedLinkId);
-    graph.upsertLink(applied.link);
+    useTopologyStore.getState().upsertLink(applied.link);
     void queryClient.invalidateQueries({ queryKey: ['plant', project] });
   }, [queryClient]);
 
@@ -438,14 +433,13 @@ export function Rack3DElevationPanel() {
       return;
     }
     const compatibility = portCompatibility(fixedPort, targetPort, 'auto');
-    if (!compatibility.ok || !compatibility.media) {
+    if (!compatibility.ok) {
       setError(compatibility.reason);
       return;
     }
     const cable = (topology.cables ?? []).find((item) => item.link_id === link.id) ?? null;
     const plan = planRePort(
-      link, movedEnd, fixedPort, targetPort, compatibility.linkType,
-      cable, compatibility.media, lengthM, true,
+      link, movedEnd, fixedPort, targetPort, cable, lengthM, true,
     );
     try {
       const applied = await applyRePort(plan, 'after');
@@ -453,9 +447,9 @@ export function Rack3DElevationPanel() {
       rememberRePort(applied.undoPlan);
       setError(null);
       setStatus(`Kabel dipindah ke ${targetPort.name} · ${lengthM} m (estimate)`);
-    } catch {
+    } catch (error) {
       invalidate();
-      setError('Gagal memindahkan ujung kabel. Link dan kabel lama dipertahankan.');
+      setError(rePortErrorMessage(error));
     }
   }, [topoQ.data, cacheRePort, rememberRePort, invalidate]);
 
@@ -468,9 +462,9 @@ export function Rack3DElevationPanel() {
         setError(null);
         setStatus('Re-port dibatalkan.');
       })
-      .catch(() => {
+      .catch((error) => {
         invalidate();
-        setError('Undo gagal. Muat ulang topologi sebelum mencoba lagi.');
+        setError(`Undo gagal. ${rePortErrorMessage(error)}`);
       });
   }, [lastRePort, projectId, cacheRePort, clearRePort, invalidate]);
 
