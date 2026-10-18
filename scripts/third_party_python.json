@@ -1,0 +1,535 @@
+{
+  "__unresolved__": [
+    "async-timeout",
+    "exceptiongroup",
+    "importlib-metadata",
+    "importlib-resources",
+    "macholib",
+    "pyobjc-core",
+    "pyobjc-framework-cocoa",
+    "pyobjc-framework-quartz",
+    "pyobjc-framework-security",
+    "pyobjc-framework-uniformtypeidentifiers",
+    "pyobjc-framework-webkit",
+    "tomli",
+    "uvloop"
+  ],
+  "altgraph": {
+    "name": "altgraph",
+    "version": "0.17.5",
+    "scope": "dev",
+    "license": "MIT",
+    "url": "https://github.com/ronaldoussoren/altgraph"
+  },
+  "annotated-doc": {
+    "name": "annotated-doc",
+    "version": "0.0.4",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://github.com/fastapi/annotated-doc"
+  },
+  "annotated-types": {
+    "name": "annotated-types",
+    "version": "0.7.0",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://github.com/annotated-types/annotated-types"
+  },
+  "anyio": {
+    "name": "anyio",
+    "version": "4.12.1",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://github.com/agronholm/anyio"
+  },
+  "asyncpg": {
+    "name": "asyncpg",
+    "version": "0.29.0",
+    "scope": "runtime",
+    "license": "Apache-2.0",
+    "url": "https://github.com/MagicStack/asyncpg"
+  },
+  "attrs": {
+    "name": "attrs",
+    "version": "26.1.0",
+    "scope": "dev",
+    "license": "MIT",
+    "url": "https://github.com/python-attrs/attrs"
+  },
+  "bottle": {
+    "name": "bottle",
+    "version": "0.13.4",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://github.com/bottlepy/bottle"
+  },
+  "cachebox": {
+    "name": "cachebox",
+    "version": "5.2.3",
+    "scope": "dev",
+    "license": "MIT",
+    "url": "https://github.com/awolverp/cachebox"
+  },
+  "certifi": {
+    "name": "certifi",
+    "version": "2026.6.17",
+    "scope": "runtime",
+    "license": "MPL-2.0",
+    "url": "https://github.com/certifi/python-certifi"
+  },
+  "cffi": {
+    "name": "cffi",
+    "version": "2.1.0",
+    "scope": "runtime",
+    "license": "MIT-0",
+    "url": "https://github.com/python-cffi/cffi"
+  },
+  "charset-normalizer": {
+    "name": "charset-normalizer",
+    "version": "3.4.9",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://pypi.org/project/charset_normalizer/"
+  },
+  "click": {
+    "name": "click",
+    "version": "8.3.3",
+    "scope": "runtime",
+    "license": "BSD-3-Clause",
+    "url": "https://github.com/pallets/click/"
+  },
+  "clr-loader": {
+    "name": "clr_loader",
+    "version": "0.3.1",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://pypi.org/project/clr_loader/"
+  },
+  "colorama": {
+    "name": "colorama",
+    "version": "0.4.6",
+    "scope": "runtime",
+    "license": "BSD License",
+    "url": "https://github.com/tartley/colorama"
+  },
+  "deepdiff": {
+    "name": "deepdiff",
+    "version": "9.1.0",
+    "scope": "dev",
+    "license": "MIT",
+    "url": "https://zepworks.com/deepdiff/"
+  },
+  "fastapi": {
+    "name": "fastapi",
+    "version": "0.138.0",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://github.com/fastapi/fastapi"
+  },
+  "greenlet": {
+    "name": "greenlet",
+    "version": "3.5.3",
+    "scope": "runtime",
+    "license": "MIT AND PSF-2.0",
+    "url": "https://greenlet.readthedocs.io"
+  },
+  "h11": {
+    "name": "h11",
+    "version": "0.16.0",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://github.com/python-hyper/h11"
+  },
+  "httpcore": {
+    "name": "httpcore",
+    "version": "1.0.9",
+    "scope": "runtime",
+    "license": "BSD-3-Clause",
+    "url": "https://www.encode.io/httpcore/"
+  },
+  "httptools": {
+    "name": "httptools",
+    "version": "0.8.0",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://github.com/MagicStack/httptools"
+  },
+  "httpx": {
+    "name": "httpx",
+    "version": "0.28.1",
+    "scope": "runtime",
+    "license": "BSD-3-Clause",
+    "url": "https://github.com/encode/httpx"
+  },
+  "idna": {
+    "name": "idna",
+    "version": "3.18",
+    "scope": "runtime",
+    "license": "BSD-3-Clause",
+    "url": "https://github.com/kjd/idna"
+  },
+  "iniconfig": {
+    "name": "iniconfig",
+    "version": "2.3.0",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://github.com/pytest-dev/iniconfig"
+  },
+  "jinja2": {
+    "name": "Jinja2",
+    "version": "3.1.6",
+    "scope": "runtime",
+    "license": "BSD License",
+    "url": "https://github.com/pallets/jinja/"
+  },
+  "lxml": {
+    "name": "lxml",
+    "version": "6.1.1",
+    "scope": "dev",
+    "license": "BSD-3-Clause",
+    "url": "https://github.com/lxml/lxml"
+  },
+  "markupsafe": {
+    "name": "MarkupSafe",
+    "version": "3.0.3",
+    "scope": "runtime",
+    "license": "BSD-3-Clause",
+    "url": "https://github.com/pallets/markupsafe/"
+  },
+  "networkx": {
+    "name": "networkx",
+    "version": "3.6.1",
+    "scope": "runtime",
+    "license": "BSD-3-Clause",
+    "url": "https://networkx.org/"
+  },
+  "numpy": {
+    "name": "numpy",
+    "version": "2.5.1",
+    "scope": "dev",
+    "license": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+    "url": "https://numpy.org"
+  },
+  "orderly-set": {
+    "name": "orderly-set",
+    "version": "5.5.0",
+    "scope": "dev",
+    "license": "MIT",
+    "url": "https://github.com/seperman/orderly-set"
+  },
+  "packaging": {
+    "name": "packaging",
+    "version": "26.2",
+    "scope": "runtime",
+    "license": "Apache-2.0 OR BSD-2-Clause",
+    "url": "https://github.com/pypa/packaging"
+  },
+  "pandas": {
+    "name": "pandas",
+    "version": "3.0.3",
+    "scope": "dev",
+    "license": "BSD License",
+    "url": "https://pandas.pydata.org"
+  },
+  "pefile": {
+    "name": "pefile",
+    "version": "2024.8.26",
+    "scope": "dev",
+    "license": "MIT",
+    "url": "https://github.com/erocarrera/pefile"
+  },
+  "pluggy": {
+    "name": "pluggy",
+    "version": "1.6.0",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://pypi.org/project/pluggy/"
+  },
+  "podman": {
+    "name": "podman",
+    "version": "5.8.0",
+    "scope": "runtime",
+    "license": "Apache-2.0",
+    "url": "https://github.com/containers/podman-py"
+  },
+  "proxy-tools": {
+    "name": "proxy_tools",
+    "version": "0.1.0",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "http://github.com/jtushman/proxy_tools"
+  },
+  "psutil": {
+    "name": "psutil",
+    "version": "7.2.2",
+    "scope": "runtime",
+    "license": "BSD-3-Clause",
+    "url": "https://github.com/giampaolo/psutil"
+  },
+  "pyang": {
+    "name": "pyang",
+    "version": "2.7.1",
+    "scope": "dev",
+    "license": "BSD",
+    "url": "https://github.com/mbj4668/pyang"
+  },
+  "pybatfish": {
+    "name": "pybatfish",
+    "version": "2025.7.7.2423",
+    "scope": "dev",
+    "license": "Apache-2.0",
+    "url": "https://github.com/batfish/pybatfish"
+  },
+  "pycparser": {
+    "name": "pycparser",
+    "version": "3.0",
+    "scope": "runtime",
+    "license": "BSD-3-Clause",
+    "url": "https://github.com/eliben/pycparser"
+  },
+  "pydantic": {
+    "name": "pydantic",
+    "version": "2.13.5",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://github.com/pydantic/pydantic"
+  },
+  "pydantic-core": {
+    "name": "pydantic_core",
+    "version": "2.46.5",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://github.com/pydantic"
+  },
+  "pydantic-settings": {
+    "name": "pydantic-settings",
+    "version": "2.15.0",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://github.com/pydantic/pydantic-settings"
+  },
+  "pyinstaller": {
+    "name": "pyinstaller",
+    "version": "6.22.2",
+    "scope": "dev",
+    "license": "GNU General Public License v2 (GPLv2)",
+    "url": "https://pyinstaller.org"
+  },
+  "pyinstaller-hooks-contrib": {
+    "name": "pyinstaller-hooks-contrib",
+    "version": "2026.8",
+    "scope": "dev",
+    "license": "Apache-2.0 OR GNU General Public License v2 (GPLv2)",
+    "url": "https://github.com/pyinstaller/pyinstaller-hooks-contrib"
+  },
+  "pyside6": {
+    "name": "PySide6",
+    "version": "6.11.2",
+    "scope": "runtime",
+    "license": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+    "url": "https://pyside.org"
+  },
+  "pyside6-addons": {
+    "name": "PySide6_Addons",
+    "version": "6.11.2",
+    "scope": "runtime",
+    "license": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+    "url": "https://pyside.org"
+  },
+  "pyside6-essentials": {
+    "name": "PySide6_Essentials",
+    "version": "6.11.2",
+    "scope": "runtime",
+    "license": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+    "url": "https://pyside.org"
+  },
+  "pytest": {
+    "name": "pytest",
+    "version": "8.3.2",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://docs.pytest.org/en/latest/"
+  },
+  "pytest-asyncio": {
+    "name": "pytest-asyncio",
+    "version": "0.24.0",
+    "scope": "runtime",
+    "license": "Apache-2.0",
+    "url": "https://github.com/pytest-dev/pytest-asyncio"
+  },
+  "python-dateutil": {
+    "name": "python-dateutil",
+    "version": "2.9.0.post0",
+    "scope": "dev",
+    "license": "Dual License",
+    "url": "https://github.com/dateutil/dateutil"
+  },
+  "python-dotenv": {
+    "name": "python-dotenv",
+    "version": "1.2.2",
+    "scope": "runtime",
+    "license": "BSD-3-Clause",
+    "url": "https://github.com/theskumar/python-dotenv"
+  },
+  "python-multipart": {
+    "name": "python-multipart",
+    "version": "0.0.18",
+    "scope": "runtime",
+    "license": "Apache-2.0",
+    "url": "https://github.com/Kludex/python-multipart"
+  },
+  "pythonnet": {
+    "name": "pythonnet",
+    "version": "3.2.1",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://pythonnet.github.io/"
+  },
+  "pywebview": {
+    "name": "pywebview",
+    "version": "6.2.1",
+    "scope": "runtime",
+    "license": "BSD License",
+    "url": "https://pywebview.flowrl.com/"
+  },
+  "pywin32-ctypes": {
+    "name": "pywin32-ctypes",
+    "version": "0.2.3",
+    "scope": "dev",
+    "license": "BSD-3-Clause",
+    "url": "https://github.com/enthought/pywin32-ctypes"
+  },
+  "pyyaml": {
+    "name": "PyYAML",
+    "version": "6.0.2",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://github.com/yaml/pyyaml"
+  },
+  "qtpy": {
+    "name": "QtPy",
+    "version": "2.4.3",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://github.com/spyder-ide/qtpy"
+  },
+  "redis": {
+    "name": "redis",
+    "version": "5.0.8",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://github.com/redis/redis-py"
+  },
+  "requests": {
+    "name": "requests",
+    "version": "2.33.0",
+    "scope": "runtime",
+    "license": "Apache-2.0",
+    "url": "https://github.com/psf/requests"
+  },
+  "requests-toolbelt": {
+    "name": "requests-toolbelt",
+    "version": "1.0.0",
+    "scope": "dev",
+    "license": "Apache-2.0",
+    "url": "https://github.com/requests/toolbelt"
+  },
+  "ruff": {
+    "name": "ruff",
+    "version": "0.16.4",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://github.com/astral-sh/ruff"
+  },
+  "setuptools": {
+    "name": "setuptools",
+    "version": "84.0.0",
+    "scope": "dev",
+    "license": "MIT",
+    "url": "https://github.com/pypa/setuptools"
+  },
+  "shiboken6": {
+    "name": "shiboken6",
+    "version": "6.11.2",
+    "scope": "runtime",
+    "license": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+    "url": "https://pyside.org"
+  },
+  "simplejson": {
+    "name": "simplejson",
+    "version": "4.2.0",
+    "scope": "dev",
+    "license": "MIT OR AFL-2.1",
+    "url": "https://github.com/simplejson/simplejson"
+  },
+  "six": {
+    "name": "six",
+    "version": "1.17.0",
+    "scope": "dev",
+    "license": "MIT",
+    "url": "https://github.com/benjaminp/six"
+  },
+  "sqlalchemy": {
+    "name": "SQLAlchemy",
+    "version": "2.0.35",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://www.sqlalchemy.org"
+  },
+  "starlette": {
+    "name": "starlette",
+    "version": "1.3.1",
+    "scope": "runtime",
+    "license": "BSD-3-Clause",
+    "url": "https://github.com/Kludex/starlette"
+  },
+  "typing-extensions": {
+    "name": "typing_extensions",
+    "version": "4.15.0",
+    "scope": "runtime",
+    "license": "PSF-2.0",
+    "url": "https://github.com/python/typing_extensions"
+  },
+  "typing-inspection": {
+    "name": "typing-inspection",
+    "version": "0.4.2",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://github.com/pydantic/typing-inspection"
+  },
+  "tzdata": {
+    "name": "tzdata",
+    "version": "2026.3",
+    "scope": "dev",
+    "license": "Apache-2.0",
+    "url": "https://github.com/python/tzdata"
+  },
+  "urllib3": {
+    "name": "urllib3",
+    "version": "2.7.0",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://pypi.org/project/urllib3/"
+  },
+  "uvicorn": {
+    "name": "uvicorn",
+    "version": "0.49.0",
+    "scope": "runtime",
+    "license": "BSD-3-Clause",
+    "url": "https://uvicorn.dev/"
+  },
+  "watchfiles": {
+    "name": "watchfiles",
+    "version": "1.2.0",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://github.com/samuelcolvin/watchfiles"
+  },
+  "websockets": {
+    "name": "websockets",
+    "version": "15.0.1",
+    "scope": "runtime",
+    "license": "BSD-3-Clause",
+    "url": "https://github.com/python-websockets/websockets"
+  }
+}

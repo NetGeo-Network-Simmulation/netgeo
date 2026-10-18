@@ -1,0 +1,25 @@
+{
+  "_comment": "Licence-lint exceptions for scripts/gen_third_party.py. Every entry needs a reason; an entry does not mean legal review is done.",
+  "allow": [
+    {
+      "ecosystem": "pypi",
+      "name": "PySide6",
+      "reason": "Qt for Python is offered as LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only (or commercial). NetGeo takes the LGPL-3.0 option: unmodified shared libraries bundled by the native desktop builds (PyInstaller onedir, AppImage, .deb, .rpm, Windows installer). Status: needs founder decision before release - ship the LGPL-3.0 text and Qt notices with each installer, keep the Qt libraries replaceable by the user (onedir layout, never a single-file build), and offer Qt source. The Docker/web build does not include it."
+    },
+    {
+      "ecosystem": "pypi",
+      "name": "PySide6_Addons",
+      "reason": "Part of Qt for Python; same decision as PySide6."
+    },
+    {
+      "ecosystem": "pypi",
+      "name": "PySide6_Essentials",
+      "reason": "Part of Qt for Python; same decision as PySide6."
+    },
+    {
+      "ecosystem": "pypi",
+      "name": "shiboken6",
+      "reason": "Part of Qt for Python; same decision as PySide6."
+    }
+  ]
+}
