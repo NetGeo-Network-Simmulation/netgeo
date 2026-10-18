@@ -31,7 +31,7 @@ from __future__ import annotations
 import difflib
 from typing import TYPE_CHECKING, ClassVar
 
-from engine.netstack.cli import iosxe, routeros, vrp
+from engine.netstack.cli import iosxe, junos, routeros, vrp
 from engine.netstack.cli.runcfg import RunningConfig
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -233,86 +233,23 @@ class MikrotikDialect(Dialect):
 
 # =============================== Junos ==========================================
 class JunosDialect(Dialect):
-    """Operational ``user@host>`` / configuration ``user@host#`` with a candidate.
-
-    ``set``/``delete`` edit the candidate, ``commit`` makes it the running config,
-    ``rollback``/``rollback 0`` drops it. ``show configuration`` prints the running
-    config in the set form config-gen renders (the device would print the braces
-    form unless ``| display set``).
-    """
+    """Operational ``user@host>`` / configuration ``user@host#`` with a candidate and a commit; grammar,
+    candidate/commit/rollback, show and pipes in :mod:`engine.netstack.cli.junos` (Slice 3.6)."""
 
     name = "junos"
-    user = "user"
-    ops: ClassVar[dict[str, str]] = {   # vendor command -> sim table renderer (shape replica)
-        "show route": "show ip route",
-        "show interfaces terse": "show ip interface brief",
-        "show ospf neighbor": "show ip ospf neighbor",
-        "show isis adjacency": "show isis neighbors",
-        "show bgp summary": "show ip bgp summary",
-        "show arp": "show arp",
-        "show version": "show version",
-    }
 
     def prompt(self, s: CliSession) -> str:
-        return f"{self.user}@{s.device.name}{'#' if s.mode == 'config' else '>'}"
-
-    def _syntax(self, s: CliSession, config: bool) -> str:
-        # UNVERIFIED wording: "syntax error." in configuration mode, "unknown command."
-        # in operational mode, caret under the token.
-        return _caret(self.prompt(s), 1) + ("syntax error.\n" if config else "unknown command.\n")
+        return junos.prompt(s)
 
     def run(self, s: CliSession, line: str) -> str:
-        words = line.split()
-        low = " ".join(words)
-        rc = s.runcfg
-        if s.mode == "config":
-            return self._config(s, line, words, low)
-        if words[0] == "configure":
-            s.mode = "config"
-            s.candidate = RunningConfig(rc.text(), rc.shapes, rc.comment) if rc else None
-            return "Entering configuration mode\n"
-        if words[0] in ("exit", "quit"):
-            return ""
-        if low.startswith("show configuration") and rc is not None:
-            return rc.text()
-        if words[0] == "ping" and len(words) >= 2:
-            return s._do_ping(words[1], count=_opts(words, "count", 5))
-        if words[0] == "traceroute" and len(words) >= 2:
-            return s._do_traceroute(words[-1])
-        out = self._sim_exec(s, words, self.ops)
-        return out if out is not None else self._syntax(s, config=False)
+        return junos.run(s, line)
 
-    def _config(self, s: CliSession, line: str, words: list[str], low: str) -> str:
-        cand = s.candidate
-        if words[0] == "exit" or low == "exit configuration-mode":
-            s.mode, s.candidate = "oper", None
-            return "Exiting configuration mode\n"
-        if cand is None:
-            return self._syntax(s, config=True)
-        if words[0] == "commit":
-            if low.endswith("check"):
-                return "configuration check succeeds\n"
-            s.runcfg.lines = list(cand.lines)
-            return "commit complete\n"
-        if words[0] == "rollback":
-            s.candidate = RunningConfig(s.runcfg.text(), s.runcfg.shapes, s.runcfg.comment)
-            return "load complete\n"
-        if low.startswith("show"):
-            if "compare" in low:
-                return self._compare(s.runcfg.lines, cand.lines)
-            return cand.text()
-        if words[0] == "delete" and cand.match(low) is None:
-            if cand.delete_path(" ".join(words[1:])):
-                return ""
-            return "warning: statement not found\n"
-        if cand.is_comment(low):
-            return ""
-        if cand.feed(s.stack, low) is None:
-            return self._syntax(s, config=True)
-        return ""
+    def start(self, s: CliSession) -> None:
+        junos.start(s)
 
     @staticmethod
     def _compare(old: list[str], new: list[str]) -> str:
+        """Line diff used by the SR OS ``compare`` (set-style lines); Junos itself compares trees."""
         diff = [
             f"{d[0]}{d[2:]}" if d[0] in "+-" else None
             for d in difflib.ndiff(old, new)

@@ -87,7 +87,7 @@ def test_each_dialect_has_its_own_error_style(nos: str, bad: str, marker: str):
 
 
 @pytest.mark.parametrize(("nos", "cmd", "needle"), [
-    ("junos", "show route", "Codes:"),
+    ("junos", "show route", "+ = Active Route"),
     ("vrp", "display ip routing-table", "Route Flags:"),
     ("sros", "show router route-table", "Codes:"),
 ])
