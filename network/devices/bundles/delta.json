@@ -1,0 +1,53 @@
+{
+  "asset_status": {
+    "power:DELTA-DPH-POWER-MODULE-20KW": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    }
+  },
+  "assets": {
+    "devices": {
+      "power:delta-modulon-dph-80k": {
+        "chassis": "chassis-delta-modulon-dph-80k",
+        "glb": "/3d/brands/delta/modulon-dph-80k.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "power:delta-modulon-dph-80k"
+  ],
+  "families": [
+    {
+      "devices": [
+        "power:delta-modulon-dph-80k"
+      ],
+      "id": "ups",
+      "kind": "ups",
+      "subcategory": null
+    }
+  ],
+  "modules": [
+    "power:DELTA-DPH-POWER-MODULE-20KW"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "power"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "power:delta-modulon-dph-80k"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "delta",
+    "name": "Delta"
+  },
+  "version": "0.1.0"
+}

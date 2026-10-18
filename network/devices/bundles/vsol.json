@@ -1,0 +1,69 @@
+{
+  "asset_status": {
+    "modules:FX701": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:PDX701": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "olt:vsol-v5600x7": {
+      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
+      "status": "placeholder"
+    }
+  },
+  "assets": {
+    "devices": {},
+    "modules": {
+      "modules:CBG1601": {
+        "glb": "/3d/modules/cbg1601.glb"
+      },
+      "modules:CBXG08C01": {
+        "glb": "/3d/modules/cbxg08c01.glb"
+      },
+      "modules:CSMUX701": {
+        "glb": "/3d/modules/csmux701.glb"
+      }
+    }
+  },
+  "devices": [
+    "olt:vsol-v5600x7"
+  ],
+  "families": [
+    {
+      "devices": [
+        "olt:vsol-v5600x7"
+      ],
+      "id": "olt/chassis",
+      "kind": "olt",
+      "subcategory": "chassis"
+    }
+  ],
+  "modules": [
+    "modules:CBG1601",
+    "modules:CBXG08C01",
+    "modules:CSMUX701",
+    "modules:FX701",
+    "modules:PDX701"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "modules",
+      "olt"
+    ],
+    "trademark_pending": false,
+    "trademark_pending_assets": []
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "vsol",
+    "name": "VSOL"
+  },
+  "version": "0.1.0"
+}

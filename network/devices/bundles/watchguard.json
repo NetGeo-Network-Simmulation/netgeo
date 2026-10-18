@@ -1,0 +1,53 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "firewalls:watchguard-firebox-m395": {
+        "chassis": "chassis-watchguard-m395",
+        "glb": "/3d/brands/watchguard/firebox-m395.glb"
+      },
+      "firewalls:watchguard-firebox-m695": {
+        "chassis": "chassis-watchguard-m695",
+        "glb": "/3d/brands/watchguard/firebox-m695.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "firewalls:watchguard-firebox-m395",
+    "firewalls:watchguard-firebox-m695"
+  ],
+  "families": [
+    {
+      "devices": [
+        "firewalls:watchguard-firebox-m395",
+        "firewalls:watchguard-firebox-m695"
+      ],
+      "id": "firewall/ngfw",
+      "kind": "firewall",
+      "subcategory": "ngfw"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "firewalls"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "firewalls:watchguard-firebox-m395",
+      "firewalls:watchguard-firebox-m695"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "watchguard",
+    "name": "WatchGuard"
+  },
+  "version": "0.1.0"
+}

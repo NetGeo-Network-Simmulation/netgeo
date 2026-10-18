@@ -1,0 +1,138 @@
+{
+  "asset_status": {
+    "modules:JNP-FAN3-1RU": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:JPSU-650W-AC-AI": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:JPSU-650W-DC-AFI": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:JPSU-850W-AC-AFO": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:JPSU-850W-DC-AFO": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:JPSU-850W-HV-AFO": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:QFX5110-FANAFI": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:QFX5110-FANAFO": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "routers:juniper-mx301-edge": {
+      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
+      "status": "placeholder"
+    }
+  },
+  "assets": {
+    "devices": {
+      "routers:juniper-mx204-edge": {
+        "chassis": "chassis-juniper-mx204",
+        "glb": "/3d/brands/juniper/mx204.glb"
+      },
+      "switches:juniper-qfx5120-48y": {
+        "chassis": "chassis-juniper-qfx5120-48y",
+        "glb": "/3d/brands/juniper/qfx5120-48y.glb"
+      }
+    },
+    "modules": {
+      "modules:JNP-FAN-1RU": {
+        "glb": "/3d/modules/jnp-fan-1ru.glb"
+      },
+      "modules:JNP-PWR-BLNK-1": {
+        "glb": "/3d/modules/jnp-pwr-blnk-1.glb"
+      },
+      "modules:JPSU-650W-AC-AO": {
+        "glb": "/3d/modules/jpsu-650w-ac-ao.glb"
+      },
+      "modules:JPSU-650W-DC-AFO": {
+        "glb": "/3d/modules/jpsu-650w-dc-afo.glb"
+      }
+    }
+  },
+  "devices": [
+    "routers:juniper-mx204-edge",
+    "routers:juniper-mx301-edge",
+    "switches:juniper-qfx5120-48y"
+  ],
+  "families": [
+    {
+      "devices": [
+        "routers:juniper-mx204-edge",
+        "routers:juniper-mx301-edge"
+      ],
+      "id": "router/edge",
+      "kind": "router",
+      "subcategory": "edge"
+    },
+    {
+      "devices": [
+        "switches:juniper-qfx5120-48y"
+      ],
+      "id": "switch/leaf",
+      "kind": "switch",
+      "subcategory": "leaf"
+    }
+  ],
+  "modules": [
+    "modules:JNP-FAN-1RU",
+    "modules:JNP-FAN3-1RU",
+    "modules:JNP-PWR-BLNK-1",
+    "modules:JPSU-650W-AC-AI",
+    "modules:JPSU-650W-AC-AO",
+    "modules:JPSU-650W-DC-AFI",
+    "modules:JPSU-650W-DC-AFO",
+    "modules:JPSU-850W-AC-AFO",
+    "modules:JPSU-850W-DC-AFO",
+    "modules:JPSU-850W-HV-AFO",
+    "modules:QFX5110-FANAFI",
+    "modules:QFX5110-FANAFO"
+  ],
+  "nos_profile": {
+    "targets": [
+      {
+        "byoi_kind": null,
+        "dialect_id": "junos",
+        "dialect_level": "prompt",
+        "nos_id": "junos",
+        "oracle_level": "batfish",
+        "template_id": "junos.j2"
+      }
+    ]
+  },
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "modules",
+      "routers",
+      "switches"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "routers:juniper-mx204-edge",
+      "switches:juniper-qfx5120-48y"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "juniper",
+    "name": "Juniper"
+  },
+  "version": "0.1.0"
+}

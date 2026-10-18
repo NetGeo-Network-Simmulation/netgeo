@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "wireless-ap:tenda-i27": {
+        "chassis": "chassis-tenda-i27",
+        "glb": "/3d/brands/tenda/i27.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "wireless-ap:tenda-i27"
+  ],
+  "families": [
+    {
+      "devices": [
+        "wireless-ap:tenda-i27"
+      ],
+      "id": "ap/wifi-ap",
+      "kind": "ap",
+      "subcategory": "wifi-ap"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "wireless-ap"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "wireless-ap:tenda-i27"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "tenda",
+    "name": "Tenda"
+  },
+  "version": "0.1.0"
+}

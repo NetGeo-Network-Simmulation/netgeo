@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "switches:zyxel-xgs4600-52f": {
+        "chassis": "chassis-zyxel-xgs4600-52f",
+        "glb": "/3d/brands/zyxel/xgs4600-52f.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "switches:zyxel-xgs4600-52f"
+  ],
+  "families": [
+    {
+      "devices": [
+        "switches:zyxel-xgs4600-52f"
+      ],
+      "id": "switch/aggregation",
+      "kind": "switch",
+      "subcategory": "aggregation"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "switches"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "switches:zyxel-xgs4600-52f"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "zyxel",
+    "name": "Zyxel"
+  },
+  "version": "0.1.0"
+}

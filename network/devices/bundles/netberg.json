@@ -1,0 +1,99 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "switches:netberg-aurora-615": {
+        "chassis": "chassis-netberg-aurora615",
+        "glb": "/3d/brands/netberg/aurora-615.glb"
+      },
+      "switches:netberg-aurora-830": {
+        "chassis": "chassis-netberg-aurora830",
+        "glb": "/3d/brands/netberg/aurora-830.glb"
+      }
+    },
+    "modules": {
+      "modules:FAN-NBA830-B": {
+        "glb": "/3d/modules/fan-nba830-b.glb"
+      },
+      "modules:FAN-NBA830-F": {
+        "glb": "/3d/modules/fan-nba830-f.glb"
+      },
+      "modules:NETBERG-A615-FAN": {
+        "glb": "/3d/modules/netberg-a615-fan.glb"
+      },
+      "modules:NETBERG-A615-PSU-AC-600W": {
+        "glb": "/3d/modules/netberg-a615-psu-ac-600w.glb"
+      },
+      "modules:NETBERG-A615-PSU-DC-800W": {
+        "glb": "/3d/modules/netberg-a615-psu-dc-800w.glb"
+      },
+      "modules:PSU-NBA830-ACB": {
+        "glb": "/3d/modules/psu-nba830-acb.glb"
+      },
+      "modules:PSU-NBA830-ACF": {
+        "glb": "/3d/modules/psu-nba830-acf.glb"
+      },
+      "modules:PSU-NBA830-DCB": {
+        "glb": "/3d/modules/psu-nba830-dcb.glb"
+      },
+      "modules:PSU-NBA830-DCF": {
+        "glb": "/3d/modules/psu-nba830-dcf.glb"
+      }
+    }
+  },
+  "devices": [
+    "switches:netberg-aurora-615",
+    "switches:netberg-aurora-830"
+  ],
+  "families": [
+    {
+      "devices": [
+        "switches:netberg-aurora-830"
+      ],
+      "id": "switch/datacenter-spine",
+      "kind": "switch",
+      "subcategory": "datacenter-spine"
+    },
+    {
+      "devices": [
+        "switches:netberg-aurora-615"
+      ],
+      "id": "switch/dc-tor",
+      "kind": "switch",
+      "subcategory": "dc-tor"
+    }
+  ],
+  "modules": [
+    "modules:FAN-NBA830-B",
+    "modules:FAN-NBA830-F",
+    "modules:NETBERG-A615-FAN",
+    "modules:NETBERG-A615-PSU-AC-600W",
+    "modules:NETBERG-A615-PSU-DC-800W",
+    "modules:PSU-NBA830-ACB",
+    "modules:PSU-NBA830-ACF",
+    "modules:PSU-NBA830-DCB",
+    "modules:PSU-NBA830-DCF"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "modules",
+      "switches"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "switches:netberg-aurora-615",
+      "switches:netberg-aurora-830"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "netberg",
+    "name": "Netberg"
+  },
+  "version": "0.1.0"
+}

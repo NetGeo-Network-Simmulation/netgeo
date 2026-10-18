@@ -1,0 +1,44 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "passive:rittal-pdu-7955-255": {
+        "chassis": "chassis-rittal-pdu-7955-255",
+        "glb": "/3d/brands/passive/rittal-pdu-7955-255.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "passive:rittal-pdu-7955-255"
+  ],
+  "families": [
+    {
+      "devices": [
+        "passive:rittal-pdu-7955-255"
+      ],
+      "id": "pdu/rack-pdu",
+      "kind": "pdu",
+      "subcategory": "rack-pdu"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "passive"
+    ],
+    "trademark_pending": false,
+    "trademark_pending_assets": []
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "rittal",
+    "name": "Rittal"
+  },
+  "version": "0.1.0"
+}

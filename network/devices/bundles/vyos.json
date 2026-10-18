@@ -1,0 +1,55 @@
+{
+  "asset_status": {
+    "routers:vyos-virtual-router": {
+      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
+      "status": "placeholder"
+    }
+  },
+  "assets": {
+    "devices": {},
+    "modules": {}
+  },
+  "devices": [
+    "routers:vyos-virtual-router"
+  ],
+  "families": [
+    {
+      "devices": [
+        "routers:vyos-virtual-router"
+      ],
+      "id": "router/edge",
+      "kind": "router",
+      "subcategory": "edge"
+    }
+  ],
+  "modules": [],
+  "nos_profile": {
+    "targets": [
+      {
+        "byoi_kind": null,
+        "dialect_id": "cisco",
+        "dialect_level": "fallback",
+        "nos_id": "vyos",
+        "oracle_level": "batfish",
+        "template_id": "vyos.j2"
+      }
+    ]
+  },
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "routers"
+    ],
+    "trademark_pending": false,
+    "trademark_pending_assets": []
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "vyos",
+    "name": "VyOS"
+  },
+  "version": "0.1.0"
+}

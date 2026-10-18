@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "routers:ufispace-s9600-72xc": {
+        "chassis": "chassis-ufispace-s9600-72xc",
+        "glb": "/3d/brands/ufispace/s9600-72xc.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "routers:ufispace-s9600-72xc"
+  ],
+  "families": [
+    {
+      "devices": [
+        "routers:ufispace-s9600-72xc"
+      ],
+      "id": "router/whitebox-aggregation-router",
+      "kind": "router",
+      "subcategory": "whitebox-aggregation-router"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "routers"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "routers:ufispace-s9600-72xc"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "ufispace",
+    "name": "UfiSpace"
+  },
+  "version": "0.1.0"
+}

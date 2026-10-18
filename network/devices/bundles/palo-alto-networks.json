@@ -1,0 +1,83 @@
+{
+  "asset_status": {
+    "firewalls:paloalto-pa560-ngfw": {
+      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
+      "status": "placeholder"
+    }
+  },
+  "assets": {
+    "devices": {
+      "firewalls:paloalto-pa3410-ngfw": {
+        "chassis": "chassis-paloalto-pa3410",
+        "glb": "/3d/brands/paloalto/pa-3410.glb"
+      },
+      "firewalls:paloalto-pa5550-dc-ngfw": {
+        "chassis": "chassis-paloalto-pa5550",
+        "glb": "/3d/brands/paloalto/pa-5550.glb"
+      }
+    },
+    "modules": {
+      "modules:PAN-PA-5500-PWR-2000-DC": {
+        "glb": "/3d/modules/pan-pa-5500-pwr-2000-dc.glb"
+      },
+      "modules:PAN-PA-5500-PWR-2700-AC": {
+        "glb": "/3d/modules/pan-pa-5500-pwr-2700-ac.glb"
+      },
+      "modules:PAN-PA-FAN-2RU-A": {
+        "glb": "/3d/modules/pan-pa-fan-2ru-a.glb"
+      },
+      "modules:PAN-PA3400-PSU-AC-450W": {
+        "glb": "/3d/modules/pan-pa3400-psu-ac-450w.glb"
+      },
+      "modules:PAN-PA3400-PSU-DC-450W": {
+        "glb": "/3d/modules/pan-pa3400-psu-dc-450w.glb"
+      }
+    }
+  },
+  "devices": [
+    "firewalls:paloalto-pa3410-ngfw",
+    "firewalls:paloalto-pa5550-dc-ngfw",
+    "firewalls:paloalto-pa560-ngfw"
+  ],
+  "families": [
+    {
+      "devices": [
+        "firewalls:paloalto-pa3410-ngfw",
+        "firewalls:paloalto-pa5550-dc-ngfw",
+        "firewalls:paloalto-pa560-ngfw"
+      ],
+      "id": "firewall/ngfw",
+      "kind": "firewall",
+      "subcategory": "ngfw"
+    }
+  ],
+  "modules": [
+    "modules:PAN-PA-5500-PWR-2000-DC",
+    "modules:PAN-PA-5500-PWR-2700-AC",
+    "modules:PAN-PA-FAN-2RU-A",
+    "modules:PAN-PA3400-PSU-AC-450W",
+    "modules:PAN-PA3400-PSU-DC-450W"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "firewalls",
+      "modules"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "firewalls:paloalto-pa3410-ngfw",
+      "firewalls:paloalto-pa5550-dc-ngfw"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "palo-alto-networks",
+    "name": "Palo Alto Networks"
+  },
+  "version": "0.1.0"
+}

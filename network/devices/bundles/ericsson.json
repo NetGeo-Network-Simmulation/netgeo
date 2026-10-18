@@ -1,0 +1,74 @@
+{
+  "asset_status": {
+    "cell-site:ericsson-baseband-6648-gnb": {
+      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
+      "status": "placeholder"
+    }
+  },
+  "assets": {
+    "devices": {
+      "routers:ericsson-router-6671": {
+        "chassis": "chassis-ericsson-router6671",
+        "glb": "/3d/brands/ericsson/router-6671.glb"
+      },
+      "routers:ericsson-router-6678": {
+        "chassis": "chassis-ericsson-router6678",
+        "glb": "/3d/brands/ericsson/router-6678.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "cell-site:ericsson-baseband-6648-gnb",
+    "routers:ericsson-router-6671",
+    "routers:ericsson-router-6678"
+  ],
+  "families": [
+    {
+      "devices": [
+        "cell-site:ericsson-baseband-6648-gnb"
+      ],
+      "id": "router/cell-site",
+      "kind": "router",
+      "subcategory": "cell-site"
+    },
+    {
+      "devices": [
+        "routers:ericsson-router-6671"
+      ],
+      "id": "router/cell-site-router",
+      "kind": "router",
+      "subcategory": "cell-site-router"
+    },
+    {
+      "devices": [
+        "routers:ericsson-router-6678"
+      ],
+      "id": "router/mobile-transport-aggregation-router",
+      "kind": "router",
+      "subcategory": "mobile-transport-aggregation-router"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "cell-site",
+      "routers"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "routers:ericsson-router-6678"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "ericsson",
+    "name": "Ericsson"
+  },
+  "version": "0.1.0"
+}

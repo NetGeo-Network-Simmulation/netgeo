@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "servers:pure-flasharray-x70-r5": {
+        "chassis": "chassis-pure-flasharray-x70-r5",
+        "glb": "/3d/brands/pure/flasharray-x70-r5.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "servers:pure-flasharray-x70-r5"
+  ],
+  "families": [
+    {
+      "devices": [
+        "servers:pure-flasharray-x70-r5"
+      ],
+      "id": "server/all-flash-san",
+      "kind": "server",
+      "subcategory": "all-flash-san"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "servers"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "servers:pure-flasharray-x70-r5"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "pure-storage",
+    "name": "Pure Storage"
+  },
+  "version": "0.1.0"
+}

@@ -1,0 +1,61 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "olt:adtran-sdx-6320": {
+        "chassis": "chassis-adtran-sdx-6320",
+        "glb": "/3d/brands/adtran/sdx-6320.glb"
+      },
+      "optical-transport:adtran-fsp3000-cloudconnect-sh1r": {
+        "chassis": "chassis-adtran-fsp3000-cloudconnect-sh1r",
+        "glb": "/3d/brands/adtran/fsp3000-cloudconnect-sh1r.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "olt:adtran-sdx-6320",
+    "optical-transport:adtran-fsp3000-cloudconnect-sh1r"
+  ],
+  "families": [
+    {
+      "devices": [
+        "olt:adtran-sdx-6320"
+      ],
+      "id": "olt/disaggregated",
+      "kind": "olt",
+      "subcategory": "disaggregated"
+    },
+    {
+      "devices": [
+        "optical-transport:adtran-fsp3000-cloudconnect-sh1r"
+      ],
+      "id": "router/otn-shelf",
+      "kind": "router",
+      "subcategory": "otn-shelf"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "olt",
+      "optical-transport"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "olt:adtran-sdx-6320",
+      "optical-transport:adtran-fsp3000-cloudconnect-sh1r"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "adtran",
+    "name": "Adtran"
+  },
+  "version": "0.1.0"
+}

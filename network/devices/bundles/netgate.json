@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "firewalls:netgate-8200-max": {
+        "chassis": "chassis-netgate-8200-max",
+        "glb": "/3d/brands/netgate/8200-max.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "firewalls:netgate-8200-max"
+  ],
+  "families": [
+    {
+      "devices": [
+        "firewalls:netgate-8200-max"
+      ],
+      "id": "firewall/software-firewall-appliance",
+      "kind": "firewall",
+      "subcategory": "software-firewall-appliance"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "firewalls"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "firewalls:netgate-8200-max"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "netgate",
+    "name": "Netgate"
+  },
+  "version": "0.1.0"
+}

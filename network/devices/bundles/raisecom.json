@@ -1,0 +1,69 @@
+{
+  "asset_status": {
+    "modules:ISCOM6860-10-FANS381": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:RPD2151-48S48": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "olt:raisecom-iscom6860": {
+      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
+      "status": "placeholder"
+    }
+  },
+  "assets": {
+    "devices": {},
+    "modules": {
+      "modules:ISCOM6800-GP16": {
+        "glb": "/3d/modules/iscom6800-gp16.glb"
+      },
+      "modules:ISCOM6800-SMCA": {
+        "glb": "/3d/modules/iscom6800-smca.glb"
+      },
+      "modules:ISCOM6800-XP2A": {
+        "glb": "/3d/modules/iscom6800-xp2a.glb"
+      }
+    }
+  },
+  "devices": [
+    "olt:raisecom-iscom6860"
+  ],
+  "families": [
+    {
+      "devices": [
+        "olt:raisecom-iscom6860"
+      ],
+      "id": "olt/chassis",
+      "kind": "olt",
+      "subcategory": "chassis"
+    }
+  ],
+  "modules": [
+    "modules:ISCOM6800-GP16",
+    "modules:ISCOM6800-SMCA",
+    "modules:ISCOM6800-XP2A",
+    "modules:ISCOM6860-10-FANS381",
+    "modules:RPD2151-48S48"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "modules",
+      "olt"
+    ],
+    "trademark_pending": false,
+    "trademark_pending_assets": []
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "raisecom",
+    "name": "Raisecom"
+  },
+  "version": "0.1.0"
+}

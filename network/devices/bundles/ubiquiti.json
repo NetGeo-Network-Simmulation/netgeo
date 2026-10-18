@@ -1,0 +1,90 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "routers:ubiquiti-udm-pro": {
+        "chassis": "chassis-ubiquiti-udm-pro",
+        "glb": "/3d/brands/ubiquiti/udm-pro.glb"
+      },
+      "switches:ubiquiti-usw-pro-48": {
+        "chassis": "chassis-ubiquiti-usw-pro-48",
+        "glb": "/3d/brands/ubiquiti/usw-pro-48.glb"
+      },
+      "wireless-ap:ubiquiti-u6-pro-wifi6": {
+        "chassis": "chassis-ubiquiti-u6-pro",
+        "glb": "/3d/brands/ubiquiti/u6-pro.glb"
+      },
+      "wireless-ap:ubiquiti-u7-pro-wifi7": {
+        "chassis": "chassis-ubiquiti-u7-pro",
+        "glb": "/3d/brands/ubiquiti/u7-pro.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "routers:ubiquiti-udm-pro",
+    "switches:ubiquiti-usw-pro-48",
+    "wireless-ap:ubiquiti-u6-pro-wifi6",
+    "wireless-ap:ubiquiti-u7-pro-wifi7"
+  ],
+  "families": [
+    {
+      "devices": [
+        "wireless-ap:ubiquiti-u6-pro-wifi6"
+      ],
+      "id": "ap/wifi6",
+      "kind": "ap",
+      "subcategory": "wifi6"
+    },
+    {
+      "devices": [
+        "wireless-ap:ubiquiti-u7-pro-wifi7"
+      ],
+      "id": "ap/wifi7",
+      "kind": "ap",
+      "subcategory": "wifi7"
+    },
+    {
+      "devices": [
+        "routers:ubiquiti-udm-pro"
+      ],
+      "id": "router/all-in-one-edge-security-gateway",
+      "kind": "router",
+      "subcategory": "all-in-one-edge-security-gateway"
+    },
+    {
+      "devices": [
+        "switches:ubiquiti-usw-pro-48"
+      ],
+      "id": "switch/access-l2",
+      "kind": "switch",
+      "subcategory": "access-l2"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "routers",
+      "switches",
+      "wireless-ap"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "routers:ubiquiti-udm-pro",
+      "switches:ubiquiti-usw-pro-48",
+      "wireless-ap:ubiquiti-u6-pro-wifi6",
+      "wireless-ap:ubiquiti-u7-pro-wifi7"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "ubiquiti",
+    "name": "Ubiquiti"
+  },
+  "version": "0.1.0"
+}

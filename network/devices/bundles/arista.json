@@ -1,0 +1,128 @@
+{
+  "asset_status": {
+    "modules:QSFP-100G-DR": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    }
+  },
+  "assets": {
+    "devices": {
+      "switches:arista-7050cx3-32c-spine": {
+        "chassis": "chassis-arista-7050cx3-32c",
+        "glb": "/3d/brands/arista/7050cx3-32c.glb"
+      },
+      "switches:arista-7050sx3-48yc8c-leaf": {
+        "chassis": "chassis-arista-7050sx3-48yc8c",
+        "glb": "/3d/brands/arista/7050sx3-48yc8c.glb"
+      }
+    },
+    "modules": {
+      "modules:FAN-7000H-F": {
+        "glb": "/3d/modules/fan-7000h-f.glb"
+      },
+      "modules:FAN-7000H-R": {
+        "glb": "/3d/modules/fan-7000h-r.glb"
+      },
+      "modules:FAN-7011M-F": {
+        "glb": "/3d/modules/fan-7011m-f.glb"
+      },
+      "modules:FAN-7011M-R": {
+        "glb": "/3d/modules/fan-7011m-r.glb"
+      },
+      "modules:PWR-500-DC-F": {
+        "glb": "/3d/modules/pwr-500-dc-f.glb"
+      },
+      "modules:PWR-500-DC-R": {
+        "glb": "/3d/modules/pwr-500-dc-r.glb"
+      },
+      "modules:PWR-500AC-F": {
+        "glb": "/3d/modules/pwr-500ac-f.glb"
+      },
+      "modules:PWR-500AC-R": {
+        "glb": "/3d/modules/pwr-500ac-r.glb"
+      },
+      "modules:PWR-511-AC-BLUE": {
+        "glb": "/3d/modules/pwr-511-ac-blue.glb"
+      },
+      "modules:PWR-511-AC-RED": {
+        "glb": "/3d/modules/pwr-511-ac-red.glb"
+      },
+      "modules:PWR-511-DC-BLUE": {
+        "glb": "/3d/modules/pwr-511-dc-blue.glb"
+      },
+      "modules:PWR-511-DC-RED": {
+        "glb": "/3d/modules/pwr-511-dc-red.glb"
+      }
+    }
+  },
+  "devices": [
+    "switches:arista-7050cx3-32c-spine",
+    "switches:arista-7050sx3-48yc8c-leaf"
+  ],
+  "families": [
+    {
+      "devices": [
+        "switches:arista-7050sx3-48yc8c-leaf"
+      ],
+      "id": "switch/leaf",
+      "kind": "switch",
+      "subcategory": "leaf"
+    },
+    {
+      "devices": [
+        "switches:arista-7050cx3-32c-spine"
+      ],
+      "id": "switch/spine",
+      "kind": "switch",
+      "subcategory": "spine"
+    }
+  ],
+  "modules": [
+    "modules:FAN-7000H-F",
+    "modules:FAN-7000H-R",
+    "modules:FAN-7011M-F",
+    "modules:FAN-7011M-R",
+    "modules:PWR-500-DC-F",
+    "modules:PWR-500-DC-R",
+    "modules:PWR-500AC-F",
+    "modules:PWR-500AC-R",
+    "modules:PWR-511-AC-BLUE",
+    "modules:PWR-511-AC-RED",
+    "modules:PWR-511-DC-BLUE",
+    "modules:PWR-511-DC-RED",
+    "modules:QSFP-100G-DR"
+  ],
+  "nos_profile": {
+    "targets": [
+      {
+        "byoi_kind": null,
+        "dialect_id": "eos",
+        "dialect_level": "prompt",
+        "nos_id": "eos",
+        "oracle_level": "batfish",
+        "template_id": "arista_eos.j2"
+      }
+    ]
+  },
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "modules",
+      "switches"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "switches:arista-7050cx3-32c-spine",
+      "switches:arista-7050sx3-48yc8c-leaf"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "arista",
+    "name": "Arista"
+  },
+  "version": "0.1.0"
+}

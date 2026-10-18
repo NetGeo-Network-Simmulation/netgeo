@@ -1,0 +1,83 @@
+{
+  "asset_status": {
+    "power:BPE72V60ART2U": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    }
+  },
+  "assets": {
+    "devices": {
+      "power:cyberpower-ol3000ertxl2u": {
+        "chassis": "chassis-cyberpower-ol3000ertxl2u",
+        "glb": "/3d/brands/cyberpower/ol3000ertxl2u.glb"
+      },
+      "power:cyberpower-ol3000rtxl2u": {
+        "chassis": "chassis-cyberpower-ol3000rtxl2u",
+        "glb": "/3d/brands/cyberpower/ol3000rtxl2u.glb"
+      },
+      "power:cyberpower-pdu44005": {
+        "chassis": "chassis-cyberpower-pdu44005",
+        "glb": "/3d/brands/cyberpower/pdu44005.glb"
+      }
+    },
+    "modules": {
+      "power:BP72V60ART2U": {
+        "glb": "/3d/modules/bp72v60art2u.glb"
+      },
+      "power:RMCARD205": {
+        "glb": "/3d/modules/rmcard205.glb"
+      }
+    }
+  },
+  "devices": [
+    "power:cyberpower-ol3000ertxl2u",
+    "power:cyberpower-ol3000rtxl2u",
+    "power:cyberpower-pdu44005"
+  ],
+  "families": [
+    {
+      "devices": [
+        "power:cyberpower-pdu44005"
+      ],
+      "id": "ats",
+      "kind": "ats",
+      "subcategory": null
+    },
+    {
+      "devices": [
+        "power:cyberpower-ol3000ertxl2u",
+        "power:cyberpower-ol3000rtxl2u"
+      ],
+      "id": "ups",
+      "kind": "ups",
+      "subcategory": null
+    }
+  ],
+  "modules": [
+    "power:BP72V60ART2U",
+    "power:BPE72V60ART2U",
+    "power:RMCARD205"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "power"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "power:cyberpower-ol3000ertxl2u",
+      "power:cyberpower-ol3000rtxl2u",
+      "power:cyberpower-pdu44005"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "cyberpower",
+    "name": "CyberPower"
+  },
+  "version": "0.1.0"
+}

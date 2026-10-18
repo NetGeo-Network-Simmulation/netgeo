@@ -1,0 +1,103 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "olt:nokia-lightspan-fx-olt": {
+        "chassis": "chassis-nokia-lightspan-fx16",
+        "glb": "/3d/brands/nokia/lightspan-fx16.glb"
+      },
+      "optical-transport:nokia-1830-pss-roadm": {
+        "chassis": "chassis-nokia-1830-pss32",
+        "glb": "/3d/brands/nokia/1830-pss32.glb"
+      }
+    },
+    "modules": {
+      "modules:FANT-F": {
+        "glb": "/3d/modules/fant-f.glb"
+      },
+      "modules:FANT-G": {
+        "glb": "/3d/modules/fant-g.glb"
+      },
+      "modules:FANT-H": {
+        "glb": "/3d/modules/fant-h.glb"
+      },
+      "modules:FWLT-B": {
+        "glb": "/3d/modules/fwlt-b.glb"
+      },
+      "modules:FWLT-C": {
+        "glb": "/3d/modules/fwlt-c.glb"
+      }
+    }
+  },
+  "devices": [
+    "olt:nokia-lightspan-fx-olt",
+    "optical-transport:nokia-1830-pss-roadm"
+  ],
+  "families": [
+    {
+      "devices": [
+        "olt:nokia-lightspan-fx-olt"
+      ],
+      "id": "olt/chassis",
+      "kind": "olt",
+      "subcategory": "chassis"
+    },
+    {
+      "devices": [
+        "optical-transport:nokia-1830-pss-roadm"
+      ],
+      "id": "router/optical-dwdm",
+      "kind": "router",
+      "subcategory": "optical-dwdm"
+    }
+  ],
+  "modules": [
+    "modules:FANT-F",
+    "modules:FANT-G",
+    "modules:FANT-H",
+    "modules:FWLT-B",
+    "modules:FWLT-C"
+  ],
+  "nos_profile": {
+    "targets": [
+      {
+        "byoi_kind": null,
+        "dialect_id": "sros",
+        "dialect_level": "prompt",
+        "nos_id": "sros",
+        "oracle_level": "yang",
+        "template_id": "nokia_sros.j2"
+      },
+      {
+        "byoi_kind": "srl",
+        "dialect_id": "cisco",
+        "dialect_level": "fallback",
+        "nos_id": "srl",
+        "oracle_level": "yang",
+        "template_id": "nokia_srlinux.j2"
+      }
+    ]
+  },
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "modules",
+      "olt",
+      "optical-transport"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "olt:nokia-lightspan-fx-olt",
+      "optical-transport:nokia-1830-pss-roadm"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "nokia",
+    "name": "Nokia"
+  },
+  "version": "0.1.0"
+}

@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "routers:ceragon-ip-50gp": {
+        "chassis": "chassis-ceragon-ip-50gp",
+        "glb": "/3d/brands/ceragon/ip-50gp.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "routers:ceragon-ip-50gp"
+  ],
+  "families": [
+    {
+      "devices": [
+        "routers:ceragon-ip-50gp"
+      ],
+      "id": "router/transport-router",
+      "kind": "router",
+      "subcategory": "transport-router"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "routers"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "routers:ceragon-ip-50gp"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "ceragon",
+    "name": "Ceragon"
+  },
+  "version": "0.1.0"
+}

@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "onu:hitron-nova2208": {
+        "chassis": "chassis-hitron-nova2208",
+        "glb": "/3d/brands/hitron/nova2208.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "onu:hitron-nova2208"
+  ],
+  "families": [
+    {
+      "devices": [
+        "onu:hitron-nova2208"
+      ],
+      "id": "host/onu",
+      "kind": "host",
+      "subcategory": "onu"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "onu"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "onu:hitron-nova2208"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "hitron-technologies",
+    "name": "Hitron Technologies"
+  },
+  "version": "0.1.0"
+}

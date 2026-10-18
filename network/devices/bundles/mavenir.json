@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "cell-site:mavenir-b12-4t4r-mr44ea": {
+        "chassis": "chassis-mavenir-b12-4t4r-mr44ea",
+        "glb": "/3d/brands/mavenir/b12-4t4r-mr44ea.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "cell-site:mavenir-b12-4t4r-mr44ea"
+  ],
+  "families": [
+    {
+      "devices": [
+        "cell-site:mavenir-b12-4t4r-mr44ea"
+      ],
+      "id": "router/cell-site",
+      "kind": "router",
+      "subcategory": "cell-site"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "cell-site"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "cell-site:mavenir-b12-4t4r-mr44ea"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "mavenir",
+    "name": "Mavenir"
+  },
+  "version": "0.1.0"
+}

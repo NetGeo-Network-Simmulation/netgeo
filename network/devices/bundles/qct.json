@@ -1,0 +1,69 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "servers:qct-quantagrid-d55q-2u": {
+        "chassis": "chassis-qct-d55q-2u",
+        "glb": "/3d/brands/qct/d55q-2u.glb"
+      }
+    },
+    "modules": {
+      "modules:QCT-D55Q-2U-CRPS-1600W": {
+        "glb": "/3d/modules/qct-d55q-2u-crps-1600w.glb"
+      },
+      "modules:QCT-D55Q-2U-CRPS-2000W": {
+        "glb": "/3d/modules/qct-d55q-2u-crps-2000w.glb"
+      },
+      "modules:QCT-D55Q-2U-CRPS-2700W": {
+        "glb": "/3d/modules/qct-d55q-2u-crps-2700w.glb"
+      },
+      "modules:QCT-D55Q-2U-CRPS-3200W": {
+        "glb": "/3d/modules/qct-d55q-2u-crps-3200w.glb"
+      },
+      "modules:QCT-D55Q-2U-CRPS-800W": {
+        "glb": "/3d/modules/qct-d55q-2u-crps-800w.glb"
+      }
+    }
+  },
+  "devices": [
+    "servers:qct-quantagrid-d55q-2u"
+  ],
+  "families": [
+    {
+      "devices": [
+        "servers:qct-quantagrid-d55q-2u"
+      ],
+      "id": "server/bare-metal",
+      "kind": "server",
+      "subcategory": "bare-metal"
+    }
+  ],
+  "modules": [
+    "modules:QCT-D55Q-2U-CRPS-1600W",
+    "modules:QCT-D55Q-2U-CRPS-2000W",
+    "modules:QCT-D55Q-2U-CRPS-2700W",
+    "modules:QCT-D55Q-2U-CRPS-3200W",
+    "modules:QCT-D55Q-2U-CRPS-800W"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "modules",
+      "servers"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "servers:qct-quantagrid-d55q-2u"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "qct",
+    "name": "QCT"
+  },
+  "version": "0.1.0"
+}

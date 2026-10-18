@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "optical-transport:ciena-6500-dwdm": {
+        "chassis": "chassis-ciena-6500-dwdm",
+        "glb": "/3d/brands/ciena/6500-d14-s14.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "optical-transport:ciena-6500-dwdm"
+  ],
+  "families": [
+    {
+      "devices": [
+        "optical-transport:ciena-6500-dwdm"
+      ],
+      "id": "router/optical-dwdm",
+      "kind": "router",
+      "subcategory": "optical-dwdm"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "optical-transport"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "optical-transport:ciena-6500-dwdm"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "ciena",
+    "name": "Ciena"
+  },
+  "version": "0.1.0"
+}

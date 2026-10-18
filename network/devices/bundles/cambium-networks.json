@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "wireless-ap:cambium-xv3-8": {
+        "chassis": "chassis-cambium-xv3-8",
+        "glb": "/3d/brands/cambium/xv3-8.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "wireless-ap:cambium-xv3-8"
+  ],
+  "families": [
+    {
+      "devices": [
+        "wireless-ap:cambium-xv3-8"
+      ],
+      "id": "ap/wifi-ap",
+      "kind": "ap",
+      "subcategory": "wifi-ap"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "wireless-ap"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "wireless-ap:cambium-xv3-8"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "cambium-networks",
+    "name": "Cambium Networks"
+  },
+  "version": "0.1.0"
+}

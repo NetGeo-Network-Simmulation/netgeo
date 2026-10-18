@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "firewalls:sophos-xgs-3300": {
+        "chassis": "chassis-sophos-xgs-3300",
+        "glb": "/3d/brands/sophos/xgs-3300.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "firewalls:sophos-xgs-3300"
+  ],
+  "families": [
+    {
+      "devices": [
+        "firewalls:sophos-xgs-3300"
+      ],
+      "id": "firewall/ngfw",
+      "kind": "firewall",
+      "subcategory": "ngfw"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "firewalls"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "firewalls:sophos-xgs-3300"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "sophos",
+    "name": "Sophos"
+  },
+  "version": "0.1.0"
+}

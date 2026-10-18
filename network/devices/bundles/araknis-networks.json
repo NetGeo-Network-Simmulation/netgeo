@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "wireless-ap:araknis-an-520-ap-i": {
+        "chassis": "chassis-araknis-an-520-ap-i",
+        "glb": "/3d/brands/araknis/an-520-ap-i.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "wireless-ap:araknis-an-520-ap-i"
+  ],
+  "families": [
+    {
+      "devices": [
+        "wireless-ap:araknis-an-520-ap-i"
+      ],
+      "id": "ap/wifi-ap",
+      "kind": "ap",
+      "subcategory": "wifi-ap"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "wireless-ap"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "wireless-ap:araknis-an-520-ap-i"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "araknis-networks",
+    "name": "Araknis Networks"
+  },
+  "version": "0.1.0"
+}

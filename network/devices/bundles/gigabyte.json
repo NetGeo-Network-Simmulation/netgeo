@@ -1,0 +1,53 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "servers:gigabyte-r264-s30-aav1": {
+        "chassis": "chassis-gigabyte-r264-s30-aav1",
+        "glb": "/3d/brands/gigabyte/r264-s30-aav1.glb"
+      }
+    },
+    "modules": {
+      "modules:GIGABYTE-R264-S30-PSU-1600W": {
+        "glb": "/3d/modules/gigabyte-r264-s30-psu-1600w.glb"
+      }
+    }
+  },
+  "devices": [
+    "servers:gigabyte-r264-s30-aav1"
+  ],
+  "families": [
+    {
+      "devices": [
+        "servers:gigabyte-r264-s30-aav1"
+      ],
+      "id": "server/server-2u",
+      "kind": "server",
+      "subcategory": "server-2u"
+    }
+  ],
+  "modules": [
+    "modules:GIGABYTE-R264-S30-PSU-1600W"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "modules",
+      "servers"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "servers:gigabyte-r264-s30-aav1"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "gigabyte",
+    "name": "Gigabyte"
+  },
+  "version": "0.1.0"
+}

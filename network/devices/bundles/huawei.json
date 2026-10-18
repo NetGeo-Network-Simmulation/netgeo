@@ -1,0 +1,271 @@
+{
+  "asset_status": {
+    "power:HUAWEI-UPS5000-E-30K-POWER-MODULE": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    }
+  },
+  "assets": {
+    "devices": {
+      "cell-site:huawei-bbu5900-enb": {
+        "chassis": "chassis-huawei-bbu5900",
+        "glb": "/3d/brands/huawei/bbu5900.glb"
+      },
+      "olt:huawei-ma5800-x2": {
+        "chassis": "chassis-huawei-ma5800-x2",
+        "glb": "/3d/brands/huawei/ma5800-x2.glb"
+      },
+      "olt:huawei-ma5800-x7-chassis": {
+        "chassis": "chassis-huawei-ma5800-x7",
+        "glb": "/3d/brands/huawei/ma5800-x7.glb"
+      },
+      "onu:huawei-eg8145x6-ont": {
+        "chassis": "chassis-huawei-eg8145x6-10",
+        "glb": "/3d/brands/huawei/eg8145x6-10.glb"
+      },
+      "power:huawei-ups5000-e-120k-fm": {
+        "chassis": "chassis-huawei-ups5000-e-120k-fm",
+        "glb": "/3d/brands/huawei/ups5000-e-120k-fm.glb"
+      },
+      "routers:huawei-ne40e-edge": {
+        "chassis": "chassis-huawei-ne40e-m2k",
+        "glb": "/3d/brands/huawei/ne40e-m2k.glb"
+      },
+      "switches:huawei-s5735-l48t4s-a-v2": {
+        "chassis": "chassis-huawei-s5735-l48t4s-a-v2",
+        "glb": "/3d/brands/huawei/s5735-l48t4s-a-v2.glb"
+      }
+    },
+    "modules": {
+      "modules:CR5B2PWRAC01": {
+        "glb": "/3d/modules/cr5b2pwrac01.glb"
+      },
+      "modules:CR5B2PWRDC01": {
+        "glb": "/3d/modules/cr5b2pwrdc01.glb"
+      },
+      "modules:H901CGCD": {
+        "glb": "/3d/modules/h901cgcd.glb"
+      },
+      "modules:H901CGHF": {
+        "glb": "/3d/modules/h901cghf.glb"
+      },
+      "modules:H901CIUA": {
+        "glb": "/3d/modules/h901ciua.glb"
+      },
+      "modules:H901CSHF": {
+        "glb": "/3d/modules/h901cshf.glb"
+      },
+      "modules:H901FLHF": {
+        "glb": "/3d/modules/h901flhf.glb"
+      },
+      "modules:H901FMMA": {
+        "glb": "/3d/modules/h901fmma.glb"
+      },
+      "modules:H901FMSA": {
+        "glb": "/3d/modules/h901fmsa.glb"
+      },
+      "modules:H901GPHF": {
+        "glb": "/3d/modules/h901gphf.glb"
+      },
+      "modules:H901GPSF": {
+        "glb": "/3d/modules/h901gpsf.glb"
+      },
+      "modules:H901MPLA": {
+        "glb": "/3d/modules/h901mpla.glb"
+      },
+      "modules:H901MPLB": {
+        "glb": "/3d/modules/h901mplb.glb"
+      },
+      "modules:H901MPSC": {
+        "glb": "/3d/modules/h901mpsc.glb"
+      },
+      "modules:H901NXED": {
+        "glb": "/3d/modules/h901nxed.glb"
+      },
+      "modules:H901OGHK": {
+        "glb": "/3d/modules/h901oghk.glb"
+      },
+      "modules:H901OXEG": {
+        "glb": "/3d/modules/h901oxeg.glb"
+      },
+      "modules:H901OXHD": {
+        "glb": "/3d/modules/h901oxhd.glb"
+      },
+      "modules:H901PILA": {
+        "glb": "/3d/modules/h901pila.glb"
+      },
+      "modules:H901PISA": {
+        "glb": "/3d/modules/h901pisa.glb"
+      },
+      "modules:H901PISB": {
+        "glb": "/3d/modules/h901pisb.glb"
+      },
+      "modules:H901TWED": {
+        "glb": "/3d/modules/h901twed.glb"
+      },
+      "modules:H901XGHD": {
+        "glb": "/3d/modules/h901xghd.glb"
+      },
+      "modules:H901XGSF": {
+        "glb": "/3d/modules/h901xgsf.glb"
+      },
+      "modules:H901XSED": {
+        "glb": "/3d/modules/h901xsed.glb"
+      },
+      "modules:H901XSHF": {
+        "glb": "/3d/modules/h901xshf.glb"
+      },
+      "modules:H902NCEB01": {
+        "glb": "/3d/modules/h902nceb01.glb"
+      },
+      "modules:H902PILA": {
+        "glb": "/3d/modules/h902pila.glb"
+      },
+      "modules:HUAWEI-MA5800-MPLH": {
+        "glb": "/3d/modules/huawei-ma5800-mplh.glb"
+      }
+    }
+  },
+  "devices": [
+    "cell-site:huawei-bbu5900-enb",
+    "olt:huawei-ma5800-x2",
+    "olt:huawei-ma5800-x7-chassis",
+    "onu:huawei-eg8145x6-ont",
+    "power:huawei-ups5000-e-120k-fm",
+    "routers:huawei-ne40e-edge",
+    "switches:huawei-s5735-l48t4s-a-v2"
+  ],
+  "families": [
+    {
+      "devices": [
+        "onu:huawei-eg8145x6-ont"
+      ],
+      "id": "host/onu",
+      "kind": "host",
+      "subcategory": "onu"
+    },
+    {
+      "devices": [
+        "olt:huawei-ma5800-x7-chassis"
+      ],
+      "id": "olt/chassis",
+      "kind": "olt",
+      "subcategory": "chassis"
+    },
+    {
+      "devices": [
+        "olt:huawei-ma5800-x2"
+      ],
+      "id": "olt/olt-chassis-compact",
+      "kind": "olt",
+      "subcategory": "olt-chassis-compact"
+    },
+    {
+      "devices": [
+        "cell-site:huawei-bbu5900-enb"
+      ],
+      "id": "router/cell-site",
+      "kind": "router",
+      "subcategory": "cell-site"
+    },
+    {
+      "devices": [
+        "routers:huawei-ne40e-edge"
+      ],
+      "id": "router/edge",
+      "kind": "router",
+      "subcategory": "edge"
+    },
+    {
+      "devices": [
+        "switches:huawei-s5735-l48t4s-a-v2"
+      ],
+      "id": "switch/access-l3",
+      "kind": "switch",
+      "subcategory": "access-l3"
+    },
+    {
+      "devices": [
+        "power:huawei-ups5000-e-120k-fm"
+      ],
+      "id": "ups",
+      "kind": "ups",
+      "subcategory": null
+    }
+  ],
+  "modules": [
+    "modules:CR5B2PWRAC01",
+    "modules:CR5B2PWRDC01",
+    "modules:H901CGCD",
+    "modules:H901CGHF",
+    "modules:H901CIUA",
+    "modules:H901CSHF",
+    "modules:H901FLHF",
+    "modules:H901FMMA",
+    "modules:H901FMSA",
+    "modules:H901GPHF",
+    "modules:H901GPSF",
+    "modules:H901MPLA",
+    "modules:H901MPLB",
+    "modules:H901MPSC",
+    "modules:H901NXED",
+    "modules:H901OGHK",
+    "modules:H901OXEG",
+    "modules:H901OXHD",
+    "modules:H901PILA",
+    "modules:H901PISA",
+    "modules:H901PISB",
+    "modules:H901TWED",
+    "modules:H901XGHD",
+    "modules:H901XGSF",
+    "modules:H901XSED",
+    "modules:H901XSHF",
+    "modules:H902NCEB01",
+    "modules:H902PILA",
+    "modules:HUAWEI-MA5800-MPLH",
+    "power:HUAWEI-UPS5000-E-30K-POWER-MODULE"
+  ],
+  "nos_profile": {
+    "targets": [
+      {
+        "byoi_kind": null,
+        "dialect_id": "vrp",
+        "dialect_level": "prompt",
+        "nos_id": "vrp",
+        "oracle_level": "none",
+        "template_id": "huawei_vrp.j2"
+      }
+    ]
+  },
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "cell-site",
+      "modules",
+      "olt",
+      "onu",
+      "power",
+      "routers",
+      "switches"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "cell-site:huawei-bbu5900-enb",
+      "olt:huawei-ma5800-x2",
+      "olt:huawei-ma5800-x7-chassis",
+      "onu:huawei-eg8145x6-ont",
+      "power:huawei-ups5000-e-120k-fm",
+      "routers:huawei-ne40e-edge",
+      "switches:huawei-s5735-l48t4s-a-v2"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "huawei",
+    "name": "Huawei"
+  },
+  "version": "0.1.0"
+}

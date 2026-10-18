@@ -1,0 +1,60 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "switches:celestica-ds5000": {
+        "chassis": "chassis-celestica-ds5000",
+        "glb": "/3d/brands/celestica/ds5000.glb"
+      },
+      "switches:celestica-es1500-48": {
+        "chassis": "chassis-celestica-es1500-48",
+        "glb": "/3d/brands/celestica/es1500-48.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "switches:celestica-ds5000",
+    "switches:celestica-es1500-48"
+  ],
+  "families": [
+    {
+      "devices": [
+        "switches:celestica-es1500-48"
+      ],
+      "id": "switch/access-l2plus",
+      "kind": "switch",
+      "subcategory": "access-l2plus"
+    },
+    {
+      "devices": [
+        "switches:celestica-ds5000"
+      ],
+      "id": "switch/spine",
+      "kind": "switch",
+      "subcategory": "spine"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "switches"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "switches:celestica-ds5000",
+      "switches:celestica-es1500-48"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "celestica",
+    "name": "Celestica"
+  },
+  "version": "0.1.0"
+}

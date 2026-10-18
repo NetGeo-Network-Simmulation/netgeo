@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "optical-transport:ekinops-ekinops360-c200hc": {
+        "chassis": "chassis-ekinops-ekinops360-c200hc",
+        "glb": "/3d/brands/ekinops/ekinops360-c200hc.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "optical-transport:ekinops-ekinops360-c200hc"
+  ],
+  "families": [
+    {
+      "devices": [
+        "optical-transport:ekinops-ekinops360-c200hc"
+      ],
+      "id": "router/otn-chassis",
+      "kind": "router",
+      "subcategory": "otn-chassis"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "optical-transport"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "optical-transport:ekinops-ekinops360-c200hc"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "ekinops",
+    "name": "Ekinops"
+  },
+  "version": "0.1.0"
+}

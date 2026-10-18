@@ -1,0 +1,53 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "servers:ibm-flashsystem-5600": {
+        "chassis": "chassis-ibm-flashsystem-5600",
+        "glb": "/3d/brands/ibm/flashsystem-5600.glb"
+      }
+    },
+    "modules": {
+      "modules:03GH925": {
+        "glb": "/3d/modules/03gh925.glb"
+      }
+    }
+  },
+  "devices": [
+    "servers:ibm-flashsystem-5600"
+  ],
+  "families": [
+    {
+      "devices": [
+        "servers:ibm-flashsystem-5600"
+      ],
+      "id": "server/all-flash-san",
+      "kind": "server",
+      "subcategory": "all-flash-san"
+    }
+  ],
+  "modules": [
+    "modules:03GH925"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "modules",
+      "servers"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "servers:ibm-flashsystem-5600"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "ibm",
+    "name": "IBM"
+  },
+  "version": "0.1.0"
+}

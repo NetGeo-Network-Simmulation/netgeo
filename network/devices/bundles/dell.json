@@ -1,0 +1,93 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "servers:dell-r760-server": {
+        "chassis": "chassis-dell-r760",
+        "glb": "/3d/brands/dell/poweredge-r760.glb"
+      }
+    },
+    "modules": {
+      "modules:DELL-R760-PSU-1100W-48VDC": {
+        "glb": "/3d/modules/dell-r760-psu-1100w-48vdc.glb"
+      },
+      "modules:DELL-R760-PSU-1100W-TI": {
+        "glb": "/3d/modules/dell-r760-psu-1100w-ti.glb"
+      },
+      "modules:DELL-R760-PSU-1400W-PT": {
+        "glb": "/3d/modules/dell-r760-psu-1400w-pt.glb"
+      },
+      "modules:DELL-R760-PSU-1400W-TI": {
+        "glb": "/3d/modules/dell-r760-psu-1400w-ti.glb"
+      },
+      "modules:DELL-R760-PSU-1400W-TI-277VAC": {
+        "glb": "/3d/modules/dell-r760-psu-1400w-ti-277vac.glb"
+      },
+      "modules:DELL-R760-PSU-1800W-TI-HLAC": {
+        "glb": "/3d/modules/dell-r760-psu-1800w-ti-hlac.glb"
+      },
+      "modules:DELL-R760-PSU-2400W-PT": {
+        "glb": "/3d/modules/dell-r760-psu-2400w-pt.glb"
+      },
+      "modules:DELL-R760-PSU-2800W-TI-HLAC": {
+        "glb": "/3d/modules/dell-r760-psu-2800w-ti-hlac.glb"
+      },
+      "modules:DELL-R760-PSU-3200W-TI-277VAC": {
+        "glb": "/3d/modules/dell-r760-psu-3200w-ti-277vac.glb"
+      },
+      "modules:DELL-R760-PSU-700W-TI-HLAC": {
+        "glb": "/3d/modules/dell-r760-psu-700w-ti-hlac.glb"
+      },
+      "modules:DELL-R760-PSU-800W-PT": {
+        "glb": "/3d/modules/dell-r760-psu-800w-pt.glb"
+      }
+    }
+  },
+  "devices": [
+    "servers:dell-r760-server"
+  ],
+  "families": [
+    {
+      "devices": [
+        "servers:dell-r760-server"
+      ],
+      "id": "server/bare-metal",
+      "kind": "server",
+      "subcategory": "bare-metal"
+    }
+  ],
+  "modules": [
+    "modules:DELL-R760-PSU-1100W-48VDC",
+    "modules:DELL-R760-PSU-1100W-TI",
+    "modules:DELL-R760-PSU-1400W-PT",
+    "modules:DELL-R760-PSU-1400W-TI",
+    "modules:DELL-R760-PSU-1400W-TI-277VAC",
+    "modules:DELL-R760-PSU-1800W-TI-HLAC",
+    "modules:DELL-R760-PSU-2400W-PT",
+    "modules:DELL-R760-PSU-2800W-TI-HLAC",
+    "modules:DELL-R760-PSU-3200W-TI-277VAC",
+    "modules:DELL-R760-PSU-700W-TI-HLAC",
+    "modules:DELL-R760-PSU-800W-PT"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "modules",
+      "servers"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "servers:dell-r760-server"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "dell",
+    "name": "Dell"
+  },
+  "version": "0.1.0"
+}

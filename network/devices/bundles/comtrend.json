@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "onu:comtrend-grg-4361": {
+        "chassis": "chassis-comtrend-grg-4361",
+        "glb": "/3d/brands/comtrend/grg-4361.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "onu:comtrend-grg-4361"
+  ],
+  "families": [
+    {
+      "devices": [
+        "onu:comtrend-grg-4361"
+      ],
+      "id": "host/onu",
+      "kind": "host",
+      "subcategory": "onu"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "onu"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "onu:comtrend-grg-4361"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "comtrend",
+    "name": "Comtrend"
+  },
+  "version": "0.1.0"
+}

@@ -1,0 +1,44 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "routers:ruijie-rg-nbr6215-e": {
+        "chassis": "chassis-ruijie-rg-nbr6215-e",
+        "glb": "/3d/brands/ruijie/rg-nbr6215-e.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "routers:ruijie-rg-nbr6215-e"
+  ],
+  "families": [
+    {
+      "devices": [
+        "routers:ruijie-rg-nbr6215-e"
+      ],
+      "id": "router/branch-router-security",
+      "kind": "router",
+      "subcategory": "branch-router-security"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "routers"
+    ],
+    "trademark_pending": false,
+    "trademark_pending_assets": []
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "ruijie",
+    "name": "Ruijie"
+  },
+  "version": "0.1.0"
+}

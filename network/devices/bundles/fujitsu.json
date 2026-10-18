@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "optical-transport:fujitsu-1finity-t310": {
+        "chassis": "chassis-fujitsu-1finity-t310",
+        "glb": "/3d/brands/fujitsu/1finity-t310.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "optical-transport:fujitsu-1finity-t310"
+  ],
+  "families": [
+    {
+      "devices": [
+        "optical-transport:fujitsu-1finity-t310"
+      ],
+      "id": "router/otn-muxponder",
+      "kind": "router",
+      "subcategory": "otn-muxponder"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "optical-transport"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "optical-transport:fujitsu-1finity-t310"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "fujitsu",
+    "name": "Fujitsu"
+  },
+  "version": "0.1.0"
+}

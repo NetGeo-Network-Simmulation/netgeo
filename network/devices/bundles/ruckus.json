@@ -1,0 +1,102 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "switches:ruckus-icx7850-32q": {
+        "chassis": "chassis-ruckus-icx7850-32q",
+        "glb": "/3d/brands/ruckus/icx7850-32q.glb"
+      },
+      "switches:ruckus-icx8200-48p": {
+        "chassis": "chassis-ruckus-icx8200-48p",
+        "glb": "/3d/brands/ruckus/icx8200-48p.glb"
+      },
+      "wireless-ap:ruckus-r770": {
+        "chassis": "chassis-ruckus-r770",
+        "glb": "/3d/brands/ruckus/r770.glb"
+      }
+    },
+    "modules": {
+      "modules:ICX-FAN12-E": {
+        "glb": "/3d/modules/icx-fan12-e.glb"
+      },
+      "modules:ICX-FAN12-I": {
+        "glb": "/3d/modules/icx-fan12-i.glb"
+      },
+      "modules:RPS19-E": {
+        "glb": "/3d/modules/rps19-e.glb"
+      },
+      "modules:RPS19-I": {
+        "glb": "/3d/modules/rps19-i.glb"
+      },
+      "modules:RPS19DC-E": {
+        "glb": "/3d/modules/rps19dc-e.glb"
+      },
+      "modules:RPS19DC-I": {
+        "glb": "/3d/modules/rps19dc-i.glb"
+      }
+    }
+  },
+  "devices": [
+    "switches:ruckus-icx7850-32q",
+    "switches:ruckus-icx8200-48p",
+    "wireless-ap:ruckus-r770"
+  ],
+  "families": [
+    {
+      "devices": [
+        "wireless-ap:ruckus-r770"
+      ],
+      "id": "ap/wifi-ap",
+      "kind": "ap",
+      "subcategory": "wifi-ap"
+    },
+    {
+      "devices": [
+        "switches:ruckus-icx8200-48p"
+      ],
+      "id": "switch/access-l2",
+      "kind": "switch",
+      "subcategory": "access-l2"
+    },
+    {
+      "devices": [
+        "switches:ruckus-icx7850-32q"
+      ],
+      "id": "switch/campus-core",
+      "kind": "switch",
+      "subcategory": "campus-core"
+    }
+  ],
+  "modules": [
+    "modules:ICX-FAN12-E",
+    "modules:ICX-FAN12-I",
+    "modules:RPS19-E",
+    "modules:RPS19-I",
+    "modules:RPS19DC-E",
+    "modules:RPS19DC-I"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "modules",
+      "switches",
+      "wireless-ap"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "switches:ruckus-icx7850-32q",
+      "switches:ruckus-icx8200-48p",
+      "wireless-ap:ruckus-r770"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "ruckus",
+    "name": "RUCKUS"
+  },
+  "version": "0.1.0"
+}

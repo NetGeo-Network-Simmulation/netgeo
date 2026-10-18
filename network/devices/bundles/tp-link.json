@@ -1,0 +1,61 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "routers:tplink-omada-er8411": {
+        "chassis": "chassis-tplink-omada-er8411",
+        "glb": "/3d/brands/tp-link/omada-er8411.glb"
+      },
+      "switches:tplink-omada-sg3428x": {
+        "chassis": "chassis-tplink-omada-sg3428x",
+        "glb": "/3d/brands/tp-link/omada-sg3428x.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "routers:tplink-omada-er8411",
+    "switches:tplink-omada-sg3428x"
+  ],
+  "families": [
+    {
+      "devices": [
+        "routers:tplink-omada-er8411"
+      ],
+      "id": "router/sdn-edge-gateway",
+      "kind": "router",
+      "subcategory": "sdn-edge-gateway"
+    },
+    {
+      "devices": [
+        "switches:tplink-omada-sg3428x"
+      ],
+      "id": "switch/access-l2",
+      "kind": "switch",
+      "subcategory": "access-l2"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "routers",
+      "switches"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "routers:tplink-omada-er8411",
+      "switches:tplink-omada-sg3428x"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "tp-link",
+    "name": "TP-Link"
+  },
+  "version": "0.1.0"
+}

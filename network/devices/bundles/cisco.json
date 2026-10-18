@@ -1,0 +1,305 @@
+{
+  "asset_status": {
+    "modules:ASR-9006-FAN": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:ASR-9006-FAN-V2": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:C9K-PWR-1600WAC-R": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:C9K-PWR-1600WDC-R": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:GLC-LH-SMD": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:GLC-SX-MMD": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:PWR-2KW-DC-V2": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:PWR-3KW-AC-V2": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:PWR-C1-1900WAC-P": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:PWR-C1-1900WHV-T": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:PWR-C1-715WDC": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:QSFP-100G-LR4-S": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:QSFP-100G-SR4-S": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:SFP-10G-AOC1M": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:SFP-10G-LR-S": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:SFP-10G-SR-S": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:SFP-25G-SR-S": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:SFP-H10GB-CU1M": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    }
+  },
+  "assets": {
+    "devices": {
+      "routers:cisco-asr9006-core": {
+        "chassis": "chassis-cisco-asr9006",
+        "glb": "/3d/brands/cisco/asr9006.glb"
+      },
+      "routers:cisco-c8235-e-g2-access": {
+        "chassis": "chassis-cisco-c8235-e-g2",
+        "glb": "/3d/brands/cisco/c8235-e-g2.glb"
+      },
+      "switches:cisco-c9300-48p-access": {
+        "chassis": "chassis-cisco-c9300-48p-nm8x",
+        "glb": "/3d/brands/cisco/c9300-48p-nm8x.glb"
+      },
+      "switches:cisco-c9500-distribution": {
+        "chassis": "chassis-cisco-c9500-32c",
+        "glb": "/3d/brands/cisco/c9500-32c.glb"
+      },
+      "wireless-ap:cisco-c9166-wifi6e": {
+        "chassis": "chassis-cisco-c9166",
+        "glb": "/3d/brands/cisco/c9166.glb"
+      }
+    },
+    "modules": {
+      "modules:A9K-24X10GE-1G-SE": {
+        "glb": "/3d/modules/a9k-24x10ge-1g-se.glb"
+      },
+      "modules:A9K-4X100GE-QSFP28": {
+        "glb": "/3d/modules/a9k-4x100ge-qsfp28.glb"
+      },
+      "modules:A9K-RSP5-SE": {
+        "glb": "/3d/modules/a9k-rsp5-se.glb"
+      },
+      "modules:C-NIM-1M": {
+        "glb": "/3d/modules/c-nim-1m.glb"
+      },
+      "modules:C-NIM-1X": {
+        "glb": "/3d/modules/c-nim-1x.glb"
+      },
+      "modules:C-NIM-8T": {
+        "glb": "/3d/modules/c-nim-8t.glb"
+      },
+      "modules:C-NIM-WAN-2X": {
+        "glb": "/3d/modules/c-nim-wan-2x.glb"
+      },
+      "modules:C-NIM-WAN-4S": {
+        "glb": "/3d/modules/c-nim-wan-4s.glb"
+      },
+      "modules:C9300-NM-2Q": {
+        "glb": "/3d/modules/c9300-nm-2q.glb"
+      },
+      "modules:C9300-NM-2Y": {
+        "glb": "/3d/modules/c9300-nm-2y.glb"
+      },
+      "modules:C9300-NM-4G": {
+        "glb": "/3d/modules/c9300-nm-4g.glb"
+      },
+      "modules:C9300-NM-8X": {
+        "glb": "/3d/modules/c9300-nm-8x.glb"
+      },
+      "modules:C9300-NM-BLANK": {
+        "glb": "/3d/modules/c9300-nm-blank.glb"
+      },
+      "modules:FAN-T2": {
+        "glb": "/3d/modules/fan-t2.glb"
+      },
+      "modules:NIM-2T": {
+        "glb": "/3d/modules/nim-2t.glb"
+      },
+      "modules:NIM-4T": {
+        "glb": "/3d/modules/nim-4t.glb"
+      },
+      "modules:PWR-C1-1100WAC-P": {
+        "glb": "/3d/modules/pwr-c1-1100wac-p.glb"
+      },
+      "modules:PWR-C1-715WAC": {
+        "glb": "/3d/modules/pwr-c1-715wac.glb"
+      },
+      "modules:PWR-C1-715WAC-P": {
+        "glb": "/3d/modules/pwr-c1-715wac-p.glb"
+      },
+      "modules:PWR-C1-BLANK": {
+        "glb": "/3d/modules/pwr-c1-blank.glb"
+      }
+    }
+  },
+  "devices": [
+    "routers:cisco-asr9006-core",
+    "routers:cisco-c8235-e-g2-access",
+    "switches:cisco-c9300-48p-access",
+    "switches:cisco-c9500-distribution",
+    "wireless-ap:cisco-c9166-wifi6e"
+  ],
+  "families": [
+    {
+      "devices": [
+        "wireless-ap:cisco-c9166-wifi6e"
+      ],
+      "id": "ap/wifi6e",
+      "kind": "ap",
+      "subcategory": "wifi6e"
+    },
+    {
+      "devices": [
+        "routers:cisco-c8235-e-g2-access"
+      ],
+      "id": "router/access",
+      "kind": "router",
+      "subcategory": "access"
+    },
+    {
+      "devices": [
+        "routers:cisco-asr9006-core"
+      ],
+      "id": "router/core",
+      "kind": "router",
+      "subcategory": "core"
+    },
+    {
+      "devices": [
+        "switches:cisco-c9300-48p-access"
+      ],
+      "id": "switch/access-l2",
+      "kind": "switch",
+      "subcategory": "access-l2"
+    },
+    {
+      "devices": [
+        "switches:cisco-c9500-distribution"
+      ],
+      "id": "switch/distribution-l3",
+      "kind": "switch",
+      "subcategory": "distribution-l3"
+    }
+  ],
+  "modules": [
+    "modules:A9K-24X10GE-1G-SE",
+    "modules:A9K-4X100GE-QSFP28",
+    "modules:A9K-RSP5-SE",
+    "modules:ASR-9006-FAN",
+    "modules:ASR-9006-FAN-V2",
+    "modules:C-NIM-1M",
+    "modules:C-NIM-1X",
+    "modules:C-NIM-8T",
+    "modules:C-NIM-WAN-2X",
+    "modules:C-NIM-WAN-4S",
+    "modules:C9300-NM-2Q",
+    "modules:C9300-NM-2Y",
+    "modules:C9300-NM-4G",
+    "modules:C9300-NM-8X",
+    "modules:C9300-NM-BLANK",
+    "modules:C9K-PWR-1600WAC-R",
+    "modules:C9K-PWR-1600WDC-R",
+    "modules:FAN-T2",
+    "modules:GLC-LH-SMD",
+    "modules:GLC-SX-MMD",
+    "modules:NIM-2T",
+    "modules:NIM-4T",
+    "modules:PWR-2KW-DC-V2",
+    "modules:PWR-3KW-AC-V2",
+    "modules:PWR-C1-1100WAC-P",
+    "modules:PWR-C1-1900WAC-P",
+    "modules:PWR-C1-1900WHV-T",
+    "modules:PWR-C1-715WAC",
+    "modules:PWR-C1-715WAC-P",
+    "modules:PWR-C1-715WDC",
+    "modules:PWR-C1-BLANK",
+    "modules:QSFP-100G-LR4-S",
+    "modules:QSFP-100G-SR4-S",
+    "modules:SFP-10G-AOC1M",
+    "modules:SFP-10G-LR-S",
+    "modules:SFP-10G-SR-S",
+    "modules:SFP-25G-SR-S",
+    "modules:SFP-H10GB-CU1M"
+  ],
+  "nos_profile": {
+    "targets": [
+      {
+        "byoi_kind": null,
+        "dialect_id": "iosxe",
+        "dialect_level": "deep",
+        "nos_id": "ios",
+        "oracle_level": "batfish",
+        "template_id": "cisco_iosxe.j2"
+      },
+      {
+        "byoi_kind": null,
+        "dialect_id": "cisco",
+        "dialect_level": "fallback",
+        "nos_id": "iosxr",
+        "oracle_level": "batfish",
+        "template_id": "cisco_iosxr.j2"
+      },
+      {
+        "byoi_kind": null,
+        "dialect_id": "cisco",
+        "dialect_level": "fallback",
+        "nos_id": "nxos",
+        "oracle_level": "batfish",
+        "template_id": "cisco_nxos.j2"
+      }
+    ]
+  },
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "modules",
+      "routers",
+      "switches",
+      "wireless-ap"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "routers:cisco-asr9006-core",
+      "routers:cisco-c8235-e-g2-access",
+      "switches:cisco-c9300-48p-access",
+      "switches:cisco-c9500-distribution",
+      "wireless-ap:cisco-c9166-wifi6e"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "cisco",
+    "name": "Cisco"
+  },
+  "version": "0.1.0"
+}

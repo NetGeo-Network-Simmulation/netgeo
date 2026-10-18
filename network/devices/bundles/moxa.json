@@ -1,0 +1,80 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "firewalls:moxa-edr-g9010-vpn-2mgsfp": {
+        "chassis": "chassis-moxa-edr-g9010",
+        "glb": "/3d/brands/moxa/edr-g9010-vpn-2mgsfp.glb"
+      },
+      "switches:moxa-mds-g4028-l3-4xgs": {
+        "chassis": "chassis-moxa-mds-g4028-l3-4xgs",
+        "glb": "/3d/brands/moxa/mds-g4028-l3-4xgs.glb"
+      }
+    },
+    "modules": {
+      "modules:PWR-HV-NP": {
+        "glb": "/3d/modules/pwr-hv-np.glb"
+      },
+      "modules:PWR-HV-P48-A": {
+        "glb": "/3d/modules/pwr-hv-p48-a.glb"
+      },
+      "modules:PWR-LV-NP": {
+        "glb": "/3d/modules/pwr-lv-np.glb"
+      },
+      "modules:PWR-LV-P48-A": {
+        "glb": "/3d/modules/pwr-lv-p48-a.glb"
+      }
+    }
+  },
+  "devices": [
+    "firewalls:moxa-edr-g9010-vpn-2mgsfp",
+    "switches:moxa-mds-g4028-l3-4xgs"
+  ],
+  "families": [
+    {
+      "devices": [
+        "firewalls:moxa-edr-g9010-vpn-2mgsfp"
+      ],
+      "id": "firewall/industrial-secure-router",
+      "kind": "firewall",
+      "subcategory": "industrial-secure-router"
+    },
+    {
+      "devices": [
+        "switches:moxa-mds-g4028-l3-4xgs"
+      ],
+      "id": "switch/industrial-aggregation-l3",
+      "kind": "switch",
+      "subcategory": "industrial-aggregation-l3"
+    }
+  ],
+  "modules": [
+    "modules:PWR-HV-NP",
+    "modules:PWR-HV-P48-A",
+    "modules:PWR-LV-NP",
+    "modules:PWR-LV-P48-A"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "firewalls",
+      "modules",
+      "switches"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "firewalls:moxa-edr-g9010-vpn-2mgsfp",
+      "switches:moxa-mds-g4028-l3-4xgs"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "moxa",
+    "name": "Moxa"
+  },
+  "version": "0.1.0"
+}

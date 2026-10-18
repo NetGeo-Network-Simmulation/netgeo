@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "cell-site:tarana-g2-base-node": {
+        "chassis": "chassis-tarana-g2-base-node",
+        "glb": "/3d/brands/tarana/g2-base-node.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "cell-site:tarana-g2-base-node"
+  ],
+  "families": [
+    {
+      "devices": [
+        "cell-site:tarana-g2-base-node"
+      ],
+      "id": "router/cell-site",
+      "kind": "router",
+      "subcategory": "cell-site"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "cell-site"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "cell-site:tarana-g2-base-node"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "tarana",
+    "name": "Tarana"
+  },
+  "version": "0.1.0"
+}
