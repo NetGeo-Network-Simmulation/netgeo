@@ -1086,7 +1086,7 @@
           "note": "R-IND4 selects the DL380 Gen12 as the current generation; a formal lifecycle statement was not read."
         }
       },
-      "datasheet_note": "DL380 Gen12 8SFF CTO base: the current generation of the DL380 family. Network slots stay empty until an exact adapter part number is selected. Converted from R-IND4 2026-10-17; no GLB chassis yet."
+      "datasheet_note": "DL380 Gen12 8SFF CTO base: the current generation of the DL380 family. Network slots stay empty until an exact adapter part number is selected. Converted from R-IND4 2026-10-17; chassis GLB added (GLB-IND2)."
     }
   ]
 }

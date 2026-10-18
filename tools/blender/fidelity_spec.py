@@ -242,7 +242,7 @@ for _name, _face, _accent, _aspect in (
     ('inspur', (48, 52, 57), (32, 112, 194), 3.7), ('qct', (52, 55, 58), (38, 151, 91), 2.5),
     ('wiwynn', (46, 50, 54), (37, 111, 184), 4.2), ('netapp', (48, 51, 55), (38, 150, 74), 3.4),
     ('ibm', (35, 38, 42), (15, 98, 254), 2.5), ('pure', (238, 238, 236), (242, 105, 33), 4.3),
-    ('hitachi', (48, 50, 54), (210, 31, 45), 5.3),
+    ('hitachi', (48, 50, 54), (210, 31, 45), 5.3), ('hpe', (36, 40, 44), (1, 169, 130), 3.2),
 ):
     SKINS[_name] = {
         'shell': tuple(max(20, c - 12) for c in _face), 'shell_rough': .58, 'shell_metal': .34,
@@ -918,11 +918,13 @@ def ubiquiti_u7_pro():
     return _unifi_ap('ubiquiti-u7-pro', 206, 46, 'U7 Pro')
 
 
-def _server(prefix, skin, W, H, L, model, drives, columns, drive_kind='2.5', psus=2, slots=()):
+def _server(prefix, skin, W, H, L, model, drives, columns, drive_kind='2.5', psus=2, slots=(), bay_wh=None):
     """Dense server/storage chassis; undocumented small offsets are proportional cues."""
     rows, control_w = math.ceil(drives / columns), 48
     bay_w = min(36 if drive_kind in ('2.5', 'u2', 'u3') else 28, (W - control_w - 18) / columns - 2)
     bay_h = min(24 if drive_kind != 'e1s' else 13, (H - 12) / rows - 2)
+    if bay_wh:
+        bay_w, bay_h = bay_wh
     x0, z0 = -W / 2 + 10 + bay_w / 2, H / 2 - 7 - bay_h / 2
     bays = [('drive', x0 + (i % columns) * (bay_w + 2), z0 - (i // columns) * (bay_h + 2), bay_w, bay_h, str(i + 1))
             for i in range(drives)]
@@ -1873,6 +1875,16 @@ def fortinet_fg900g():
                 + [('text', x, 19.4, f'FAN{i + 1}', 1.2, 'c', 'ink') for i, x in enumerate(fans)]}
 
 
+def hpe_dl380_gen12():
+    # 2U, 448 x 727 x 87.5 mm. 8 SFF bays (2 x 4; layout order UNVERIFIED), front USB; rear iLO RJ45, 2 x USB, VGA, two OCP 3.0 slots.
+    # PSU bay count is UNVERIFIED so none is drawn; PCIe risers and fans are internal/option dependent and not modelled.
+    sku = _server('hpe-dl380-gen12', 'hpe', 448, 87.5, 727, 'ProLiant DL380 Gen12', 8, 4, psus=0, bay_wh=(68, 36))
+    ocp = (('ocp1', -150, -22, 76, 18), ('ocp2', -62, -22, 76, 18))
+    rear = [('text', x, z - 13, f'OCP {i}', 1.3, 'c', 'ink') for i, (_, x, z, _, _) in enumerate(ocp, 1)]
+    rear += [('text', 196, 4, 'iLO', 1.3, 'c', 'ink'), ('text', 151, 4, 'USB', 1.3, 'c', 'ink'),
+             ('text', 125, 4, 'VGA', 1.3, 'c', 'ink'), ('vents', -40, -34, 100, 20, 6, 3.0, 'slot')]
+    return sku | {'rear': rear, 'rear_slots': ocp, 'slot_depth': 10, 'rear_frus': {},
+                  'rear_parts': [('rj45', 196, 14), ('usb', 160, 14), ('usb', 142, 14), ('vga', 125, 14)]}
 
 
 SKUS = {
@@ -1928,7 +1940,7 @@ SKUS = {
     'fortinet-fg700g': fortinet_fg700g, 'fortinet-fg200g': fortinet_fg200g,
     'sonicwall-nssp15700': sonicwall_nssp15700, 'celestica-ds5000': celestica_ds5000,
     'celestica-es1500': celestica_es1500, 'ericsson-6678': ericsson_router_6678,
-    'juniper-mx301': juniper_mx301, 'mikrotik-e50ug': mikrotik_e50ug, 'paloalto-pa560': paloalto_pa560, 'fortinet-fg900g': fortinet_fg900g,
+    'juniper-mx301': juniper_mx301, 'mikrotik-e50ug': mikrotik_e50ug, 'paloalto-pa560': paloalto_pa560, 'fortinet-fg900g': fortinet_fg900g, 'hpe-dl380-gen12': hpe_dl380_gen12,
 }
 
 

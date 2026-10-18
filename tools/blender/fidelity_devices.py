@@ -297,6 +297,8 @@ def _rear_parts(m, rear, sku):
             fx.socket(rear, x, z, 13, 7, ring='nickel-dark', depth=5)
         elif kind == 'button':
             fx.button(rear, x, z, 2.1)
+        elif kind == 'vga':
+            fx.socket(rear, x, z, 17, 8.5, ring='nickel', depth=8)
         elif kind == 'din':  # DIN-rail channel
             fx.socket(rear, x, z, 50, 35.5, depth=6)
         else:  # 'rps': external redundant-supply DC input
@@ -552,10 +554,16 @@ def _build_server(key, out):
         rear.hole(fx.rect_poly(x, z, *sku['psu_wh']))
         anchors.append((f'psu_bay_{i}', (x, r0, z)))
     for slot_id, x, z, w, h in sku.get('rear_slots', ()):
-        rear.hole(fx.rect_poly(x, z, w, h, chamfer=.6))
+        if sku.get('slot_depth'):  # recessed so an empty slot reads as a bay
+            fx.socket(rear, x, z, w, h, depth=sku['slot_depth'])
+        else:
+            rear.hole(fx.rect_poly(x, z, w, h, chamfer=.6))
         anchors.append((f'slot_{slot_id}', (x, r0, z)))
-    fx.rj45(rear, sku['W'] / 2 - 28, -sku['H'] / 2 + 12, leds=('led-green', 'led-off'))
-    fx.usb_a(rear, sku['W'] / 2 - 48, -sku['H'] / 2 + 12)
+    if sku.get('rear_parts'):
+        _rear_parts(m, rear, sku)
+    else:
+        fx.rj45(rear, sku['W'] / 2 - 28, -sku['H'] / 2 + 12, leds=('led-green', 'led-off'))
+        fx.usb_a(rear, sku['W'] / 2 - 48, -sku['H'] / 2 + 12)
     for x in (-sku['W'] / 2 + 10, sku['W'] / 2 - 10):
         fx.screw(front, x, sku['H'] / 2 - 6, r=1.25)
         fx.screw(front, x, -sku['H'] / 2 + 6, r=1.25)
@@ -759,6 +767,7 @@ BUILDERS = {
     'mikrotik-e50ug': (_rollout('mikrotik-e50ug'), os.path.join('brands', 'mikrotik', 'e50ug.glb')),
     'paloalto-pa560': (_rollout('paloalto-pa560'), os.path.join('brands', 'paloalto', 'pa-560.glb')),
     'fortinet-fg900g': (_rollout('fortinet-fg900g'), os.path.join('brands', 'fortinet', 'fg-900g.glb')),
+    'hpe-dl380-gen12': (_server('hpe-dl380-gen12'), os.path.join('brands', 'hpe', 'dl380-gen12-8sff.glb')),
     'vertiv-gxt5': (_power('vertiv-gxt5'), os.path.join('brands', 'vertiv', 'liebert-gxt5-3000irt2uxl.glb')),
     'apc-smt3000': (_power('apc-smt3000'), os.path.join('brands', 'apc', 'smt3000rmi2uc.glb')),
     'apc-srt5k': (_power('apc-srt5k'), os.path.join('brands', 'apc', 'srt5krmxli.glb')),

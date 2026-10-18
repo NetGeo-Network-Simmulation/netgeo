@@ -153,6 +153,7 @@ export type ChassisFamily =
   | 'chassis-mikrotik-e50ug'
   | 'chassis-paloalto-pa560'
   | 'chassis-fortinet-fg900g'
+  | 'chassis-hpe-dl380-gen12'
   | 'chassis-vertiv-liebert-gxt5-3000irt2uxl'
   | 'chassis-apc-srtl3krm1uic'
   | 'chassis-apc-srt5krmxli'
@@ -277,7 +278,7 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-ericsson-router6678',
   'chassis-celestica-ds5000', 'chassis-celestica-es1500-48',
   'chassis-fortinet-fg700g', 'chassis-fortinet-fg200g', 'chassis-sonicwall-nssp15700',
-  'chassis-juniper-mx301', 'chassis-mikrotik-e50ug', 'chassis-paloalto-pa560', 'chassis-fortinet-fg900g',
+  'chassis-juniper-mx301', 'chassis-mikrotik-e50ug', 'chassis-paloalto-pa560', 'chassis-fortinet-fg900g', 'chassis-hpe-dl380-gen12',
   // PWR-1 power pack (GLB-PWR)
   'chassis-vertiv-liebert-gxt5-3000irt2uxl',
   'chassis-apc-srtl3krm1uic',
@@ -439,6 +440,7 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'mikrotik-e50ug': 'chassis-mikrotik-e50ug',
   'paloalto-pa560-ngfw': 'chassis-paloalto-pa560',
   'fortinet-fortigate-900g-ngfw': 'chassis-fortinet-fg900g',
+  'hpe-dl380-gen12-8sff': 'chassis-hpe-dl380-gen12',
   'vertiv-liebert-gxt5-3000irt2uxl': 'chassis-vertiv-liebert-gxt5-3000irt2uxl',
   'apc-srtl3krm1uic': 'chassis-apc-srtl3krm1uic',
   'apc-srt5krmxli': 'chassis-apc-srt5krmxli',

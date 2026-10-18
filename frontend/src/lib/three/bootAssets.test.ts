@@ -434,6 +434,10 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
       slug: 'fortinet-fortigate-900g-ngfw', family: 'chassis-fortinet-fg900g', pack: 'firewalls', w: 0.4826, h: 0.04445, l: 0.380,
       bays: ['psu_bay_1', 'psu_bay_2'], absent: ['psu_bay_3', 'fan_bay_1'],
     },
+    {
+      slug: 'hpe-dl380-gen12-8sff', family: 'chassis-hpe-dl380-gen12', pack: 'servers', w: 0.4826, h: 0.0875, l: 0.727,
+      bays: ['slot_ocp1', 'slot_ocp2'], absent: ['psu_bay_1', 'fan_bay_1'],
+    },
   ];
   it.each(IND2)('loads the $slug IND2 fidelity chassis with its exact envelope, logo mesh and bay anchors', async (c) => {
     const manifest = JSON.parse(await readFile(path.resolve(__dirname, `../../../../network/devices/packs/${c.pack}/manifest.json`), 'utf8'));
