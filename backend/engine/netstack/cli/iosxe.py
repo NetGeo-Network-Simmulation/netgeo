@@ -411,6 +411,8 @@ def _canon_if(s: CliSession, tok: str) -> str | None:
 
 
 def _sim_if(s: CliSession):
+    if getattr(s, "dry", False):   # EOS configure session: edit the candidate text, leave the sim alone
+        return None
     return s.device.interfaces.get(s.current_iface or "")
 
 
@@ -496,11 +498,13 @@ def _put(s: CliSession, stmt: str, header: bool = False, keyf=None) -> None:
     """Mirror one accepted statement into the running config at the current context.
     A single-valued statement (``keyf`` names its identity; IOS-XE's ``_key`` by default,
     the VRP dialect passes its own) replaces its stored form in place."""
-    keyf = keyf or _key
+    keyf = keyf or getattr(s.dialect, "keyf", None) or _key
     rc: RunningConfig = s.runcfg
     shape = rc.match(stmt, s.stack)
-    if shape is None:
-        indent = s.stack[-1][0] + 1 if s.stack else 0
+    step = getattr(s.dialect, "step", 1)   # EOS indents 3 spaces per level, and a template shape at another depth is shadowed
+    want = s.stack[-1][0] + step if s.stack else 0
+    if shape is None or (step > 1 and (shape.indent != want or shape.header != header)):
+        indent = want
         parent = re.escape(s.stack[-1][1]).replace(r"\ ", r"\s+") if s.stack else ""
         pat = re.escape(stmt).replace(r"\ ", r"\s+")
         shape = Shape(indent, pat, header, len(stmt.replace(" ", "")), parent)
@@ -521,13 +525,13 @@ def _put(s: CliSession, stmt: str, header: bool = False, keyf=None) -> None:
         s.stack[:] = stack
 
 
-def _del(s: CliSession, stmt: str, deep: bool = False) -> int:
-    """Drop every statement ``stmt`` (exact or as a prefix) in the current context; a header
+def _del(s: CliSession, stmt: str, deep: bool = False, exact: bool = False) -> int:
+    """Drop every statement ``stmt`` (exact or as a prefix, unless ``exact``) in the current context; a header
     takes its block with it. Returns how many statements went."""
     rc: RunningConfig = s.runcfg
     ctx, n = _ctx(s), 0
     for i, c, st in reversed(rc._parse()):
-        if (c[: len(ctx)] != ctx if deep else c != ctx) or not (st == stmt or st.startswith(stmt + " ")):
+        if (c[: len(ctx)] != ctx if deep else c != ctx) or not (st == stmt or (not exact and st.startswith(stmt + " "))):
             continue
         ind = len(rc.lines[i]) - len(rc.lines[i].lstrip(" "))
         j = i + 1
