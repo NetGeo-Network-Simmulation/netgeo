@@ -1,0 +1,59 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "switches:netgear-m4300-52g-poe-plus": {
+        "chassis": "chassis-netgear-m4300-52g-poe-plus",
+        "glb": "/3d/brands/netgear/m4300-52g-poe-plus.glb"
+      }
+    },
+    "modules": {
+      "modules:APS1000W": {
+        "glb": "/3d/modules/aps1000w.glb"
+      },
+      "modules:APS550W": {
+        "glb": "/3d/modules/aps550w.glb"
+      }
+    }
+  },
+  "devices": [
+    "switches:netgear-m4300-52g-poe-plus"
+  ],
+  "families": [
+    {
+      "devices": [
+        "switches:netgear-m4300-52g-poe-plus"
+      ],
+      "id": "switch/aggregation",
+      "kind": "switch",
+      "subcategory": "aggregation"
+    }
+  ],
+  "modules": [
+    "modules:APS1000W",
+    "modules:APS550W"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "modules",
+      "switches"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "switches:netgear-m4300-52g-poe-plus"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [
+      "Netgear"
+    ],
+    "id": "netgear",
+    "name": "NETGEAR"
+  },
+  "version": "0.1.0"
+}

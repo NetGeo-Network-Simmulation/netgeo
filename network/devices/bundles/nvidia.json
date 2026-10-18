@@ -1,0 +1,57 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "switches:nvidia-sn5600-spine-400g": {
+        "chassis": "chassis-nvidia-sn5600",
+        "glb": "/3d/brands/nvidia/sn5600.glb"
+      }
+    },
+    "modules": {
+      "modules:930-9SFAN-00RM-00A": {
+        "glb": "/3d/modules/930-9sfan-00rm-00a.glb"
+      },
+      "modules:930-9SPSU-00RA-00B": {
+        "glb": "/3d/modules/930-9spsu-00ra-00b.glb"
+      }
+    }
+  },
+  "devices": [
+    "switches:nvidia-sn5600-spine-400g"
+  ],
+  "families": [
+    {
+      "devices": [
+        "switches:nvidia-sn5600-spine-400g"
+      ],
+      "id": "switch/spine",
+      "kind": "switch",
+      "subcategory": "spine"
+    }
+  ],
+  "modules": [
+    "modules:930-9SFAN-00RM-00A",
+    "modules:930-9SPSU-00RA-00B"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "modules",
+      "switches"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "switches:nvidia-sn5600-spine-400g"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "nvidia",
+    "name": "NVIDIA"
+  },
+  "version": "0.1.0"
+}

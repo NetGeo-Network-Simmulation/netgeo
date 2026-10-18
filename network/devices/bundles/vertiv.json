@@ -1,0 +1,114 @@
+{
+  "asset_status": {
+    "power:I230-1200": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "power:R48-3000E3B": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    }
+  },
+  "assets": {
+    "devices": {
+      "power:vertiv-liebert-gxt5-3000irt2uxl": {
+        "chassis": "chassis-vertiv-liebert-gxt5-3000irt2uxl",
+        "glb": "/3d/brands/vertiv/liebert-gxt5-3000irt2uxl.glb"
+      },
+      "power:vertiv-netsure-7100-17k5": {
+        "chassis": "chassis-vertiv-netsure-7100-17k5",
+        "glb": "/3d/brands/vertiv/netsure-7100-17k5.glb"
+      },
+      "power:vertiv-netsure-inverter-cassette": {
+        "chassis": "chassis-vertiv-netsure-inverter-cassette",
+        "glb": "/3d/brands/vertiv/netsure-inverter-cassette.glb"
+      },
+      "power:vertiv-pss4850-23gv": {
+        "chassis": "chassis-vertiv-pss4850-23gv",
+        "glb": "/3d/brands/vertiv/pss4850-23gv.glb"
+      }
+    },
+    "modules": {
+      "power:GXT5-EBC72VRT2U": {
+        "glb": "/3d/modules/gxt5-ebc72vrt2u.glb"
+      },
+      "power:R48-3500E4": {
+        "glb": "/3d/modules/r48-3500e.glb"
+      },
+      "power:R48-3500e": {
+        "glb": "/3d/modules/r48-3500e.glb"
+      },
+      "power:R48-3500e3": {
+        "glb": "/3d/modules/r48-3500e.glb"
+      },
+      "power:RDU120": {
+        "glb": "/3d/modules/rdu120.glb"
+      }
+    }
+  },
+  "devices": [
+    "power:vertiv-liebert-gxt5-3000irt2uxl",
+    "power:vertiv-netsure-7100-17k5",
+    "power:vertiv-netsure-inverter-cassette",
+    "power:vertiv-pss4850-23gv"
+  ],
+  "families": [
+    {
+      "devices": [
+        "power:vertiv-netsure-inverter-cassette"
+      ],
+      "id": "inverter",
+      "kind": "inverter",
+      "subcategory": null
+    },
+    {
+      "devices": [
+        "power:vertiv-netsure-7100-17k5",
+        "power:vertiv-pss4850-23gv"
+      ],
+      "id": "rectifier-plant",
+      "kind": "rectifier-plant",
+      "subcategory": null
+    },
+    {
+      "devices": [
+        "power:vertiv-liebert-gxt5-3000irt2uxl"
+      ],
+      "id": "ups",
+      "kind": "ups",
+      "subcategory": null
+    }
+  ],
+  "modules": [
+    "power:GXT5-EBC72VRT2U",
+    "power:I230-1200",
+    "power:R48-3000E3B",
+    "power:R48-3500E4",
+    "power:R48-3500e",
+    "power:R48-3500e3",
+    "power:RDU120"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "power"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "power:vertiv-liebert-gxt5-3000irt2uxl",
+      "power:vertiv-netsure-7100-17k5",
+      "power:vertiv-netsure-inverter-cassette",
+      "power:vertiv-pss4850-23gv"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "vertiv",
+    "name": "Vertiv"
+  },
+  "version": "0.1.0"
+}

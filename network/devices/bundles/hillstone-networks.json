@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "firewalls:hillstone-sg-6000-a2600-in": {
+        "chassis": "chassis-hillstone-sg-6000-a2600-in",
+        "glb": "/3d/brands/hillstone/sg-6000-a2600-in.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "firewalls:hillstone-sg-6000-a2600-in"
+  ],
+  "families": [
+    {
+      "devices": [
+        "firewalls:hillstone-sg-6000-a2600-in"
+      ],
+      "id": "firewall/ngfw",
+      "kind": "firewall",
+      "subcategory": "ngfw"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "firewalls"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "firewalls:hillstone-sg-6000-a2600-in"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "hillstone-networks",
+    "name": "Hillstone Networks"
+  },
+  "version": "0.1.0"
+}

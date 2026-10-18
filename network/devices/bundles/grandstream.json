@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "wireless-ap:grandstream-gwn7660": {
+        "chassis": "chassis-grandstream-gwn7660",
+        "glb": "/3d/brands/grandstream/gwn7660.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "wireless-ap:grandstream-gwn7660"
+  ],
+  "families": [
+    {
+      "devices": [
+        "wireless-ap:grandstream-gwn7660"
+      ],
+      "id": "ap/wifi-ap",
+      "kind": "ap",
+      "subcategory": "wifi-ap"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "wireless-ap"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "wireless-ap:grandstream-gwn7660"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "grandstream",
+    "name": "Grandstream"
+  },
+  "version": "0.1.0"
+}

@@ -1,0 +1,104 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "olt:zte-zxa10-c620": {
+        "chassis": "chassis-zte-zxa10-c620",
+        "glb": "/3d/brands/zte/zxa10-c620.glb"
+      },
+      "onu:zte-f6600p-ont": {
+        "chassis": "chassis-zte-f6600p",
+        "glb": "/3d/brands/zte/f6600p.glb"
+      }
+    },
+    "modules": {
+      "modules:PSRF": {
+        "glb": "/3d/modules/psrf.glb"
+      },
+      "modules:SPUF": {
+        "glb": "/3d/modules/spuf.glb"
+      },
+      "modules:ZTE-C620-ANYPON16": {
+        "glb": "/3d/modules/zte-c620-anypon16.glb"
+      },
+      "modules:ZTE-C620-COMBO-XGPON-GPON16": {
+        "glb": "/3d/modules/zte-c620-combo-xgpon-gpon16.glb"
+      },
+      "modules:ZTE-C620-COMBO-XGSPON-GPON16": {
+        "glb": "/3d/modules/zte-c620-combo-xgspon-gpon16.glb"
+      },
+      "modules:ZTE-C620-FAN": {
+        "glb": "/3d/modules/zte-c620-fan.glb"
+      },
+      "modules:ZTE-C620-GPON16": {
+        "glb": "/3d/modules/zte-c620-gpon16.glb"
+      },
+      "modules:ZTE-C620-P2P-10GE16": {
+        "glb": "/3d/modules/zte-c620-p2p-10ge16.glb"
+      },
+      "modules:ZTE-C620-XGPON16": {
+        "glb": "/3d/modules/zte-c620-xgpon16.glb"
+      },
+      "modules:ZTE-C620-XGSPON16": {
+        "glb": "/3d/modules/zte-c620-xgspon16.glb"
+      }
+    }
+  },
+  "devices": [
+    "olt:zte-zxa10-c620",
+    "onu:zte-f6600p-ont"
+  ],
+  "families": [
+    {
+      "devices": [
+        "onu:zte-f6600p-ont"
+      ],
+      "id": "host/onu",
+      "kind": "host",
+      "subcategory": "onu"
+    },
+    {
+      "devices": [
+        "olt:zte-zxa10-c620"
+      ],
+      "id": "olt/olt-chassis-compact",
+      "kind": "olt",
+      "subcategory": "olt-chassis-compact"
+    }
+  ],
+  "modules": [
+    "modules:PSRF",
+    "modules:SPUF",
+    "modules:ZTE-C620-ANYPON16",
+    "modules:ZTE-C620-COMBO-XGPON-GPON16",
+    "modules:ZTE-C620-COMBO-XGSPON-GPON16",
+    "modules:ZTE-C620-FAN",
+    "modules:ZTE-C620-GPON16",
+    "modules:ZTE-C620-P2P-10GE16",
+    "modules:ZTE-C620-XGPON16",
+    "modules:ZTE-C620-XGSPON16"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "modules",
+      "olt",
+      "onu"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "olt:zte-zxa10-c620",
+      "onu:zte-f6600p-ont"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "zte",
+    "name": "ZTE"
+  },
+  "version": "0.1.0"
+}

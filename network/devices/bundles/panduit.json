@@ -1,0 +1,63 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "passive:panduit-dp246x88tgy": {
+        "chassis": "chassis-panduit-dp246x88tgy",
+        "glb": "/3d/brands/passive/panduit-dp246x88tgy.glb"
+      },
+      "passive:panduit-dp48688tgy": {
+        "chassis": "chassis-panduit-dp48688tgy",
+        "glb": "/3d/brands/passive/panduit-dp48688tgy.glb"
+      },
+      "passive:panduit-wmpfse": {
+        "chassis": "chassis-panduit-wmpfse",
+        "glb": "/3d/brands/passive/panduit-wmpfse.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "passive:panduit-dp246x88tgy",
+    "passive:panduit-dp48688tgy",
+    "passive:panduit-wmpfse"
+  ],
+  "families": [
+    {
+      "devices": [
+        "passive:panduit-wmpfse"
+      ],
+      "id": "duct/horizontal-cable-manager",
+      "kind": "duct",
+      "subcategory": "horizontal-cable-manager"
+    },
+    {
+      "devices": [
+        "passive:panduit-dp246x88tgy",
+        "passive:panduit-dp48688tgy"
+      ],
+      "id": "patch/patch-panel",
+      "kind": "patch",
+      "subcategory": "patch-panel"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "passive"
+    ],
+    "trademark_pending": false,
+    "trademark_pending_assets": []
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "panduit",
+    "name": "Panduit"
+  },
+  "version": "0.1.0"
+}

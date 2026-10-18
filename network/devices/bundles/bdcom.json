@@ -1,0 +1,44 @@
+{
+  "asset_status": {
+    "olt:bdcom-gp3600-8cgp": {
+      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
+      "status": "placeholder"
+    }
+  },
+  "assets": {
+    "devices": {},
+    "modules": {}
+  },
+  "devices": [
+    "olt:bdcom-gp3600-8cgp"
+  ],
+  "families": [
+    {
+      "devices": [
+        "olt:bdcom-gp3600-8cgp"
+      ],
+      "id": "olt/pizzabox",
+      "kind": "olt",
+      "subcategory": "pizzabox"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "olt"
+    ],
+    "trademark_pending": false,
+    "trademark_pending_assets": []
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "bdcom",
+    "name": "BDCOM"
+  },
+  "version": "0.1.0"
+}

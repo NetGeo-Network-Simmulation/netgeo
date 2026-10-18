@@ -1,0 +1,110 @@
+{
+  "asset_status": {
+    "modules:4XC7A08235": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:4XC7A08238": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:4XC7A62580": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:4XC7A81883": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    }
+  },
+  "assets": {
+    "devices": {
+      "servers:lenovo-sr650-v4": {
+        "chassis": "chassis-lenovo-sr650-v4",
+        "glb": "/3d/brands/lenovo/sr650-v4.glb"
+      }
+    },
+    "modules": {
+      "modules:LENOVO-SR650V4-CRPS-1300W-48VDC": {
+        "glb": "/3d/modules/lenovo-sr650v4-crps-1300w-48vdc.glb"
+      },
+      "modules:LENOVO-SR650V4-CRPS-1300W-PT": {
+        "glb": "/3d/modules/lenovo-sr650v4-crps-1300w-pt.glb"
+      },
+      "modules:LENOVO-SR650V4-CRPS-1300W-PT-HVAC-HVDC": {
+        "glb": "/3d/modules/lenovo-sr650v4-crps-1300w-pt-hvac-hvdc.glb"
+      },
+      "modules:LENOVO-SR650V4-CRPS-1300W-TI": {
+        "glb": "/3d/modules/lenovo-sr650v4-crps-1300w-ti.glb"
+      },
+      "modules:LENOVO-SR650V4-CRPS-2000W-TI": {
+        "glb": "/3d/modules/lenovo-sr650v4-crps-2000w-ti.glb"
+      },
+      "modules:LENOVO-SR650V4-CRPS-2700W-PT": {
+        "glb": "/3d/modules/lenovo-sr650v4-crps-2700w-pt.glb"
+      },
+      "modules:LENOVO-SR650V4-CRPS-2700W-TI": {
+        "glb": "/3d/modules/lenovo-sr650v4-crps-2700w-ti.glb"
+      },
+      "modules:LENOVO-SR650V4-CRPS-3200W-TI": {
+        "glb": "/3d/modules/lenovo-sr650v4-crps-3200w-ti.glb"
+      },
+      "modules:LENOVO-SR650V4-CRPS-800W-PT": {
+        "glb": "/3d/modules/lenovo-sr650v4-crps-800w-pt.glb"
+      },
+      "modules:LENOVO-SR650V4-CRPS-800W-TI": {
+        "glb": "/3d/modules/lenovo-sr650v4-crps-800w-ti.glb"
+      }
+    }
+  },
+  "devices": [
+    "servers:lenovo-sr650-v4"
+  ],
+  "families": [
+    {
+      "devices": [
+        "servers:lenovo-sr650-v4"
+      ],
+      "id": "server/bare-metal",
+      "kind": "server",
+      "subcategory": "bare-metal"
+    }
+  ],
+  "modules": [
+    "modules:4XC7A08235",
+    "modules:4XC7A08238",
+    "modules:4XC7A62580",
+    "modules:4XC7A81883",
+    "modules:LENOVO-SR650V4-CRPS-1300W-48VDC",
+    "modules:LENOVO-SR650V4-CRPS-1300W-PT",
+    "modules:LENOVO-SR650V4-CRPS-1300W-PT-HVAC-HVDC",
+    "modules:LENOVO-SR650V4-CRPS-1300W-TI",
+    "modules:LENOVO-SR650V4-CRPS-2000W-TI",
+    "modules:LENOVO-SR650V4-CRPS-2700W-PT",
+    "modules:LENOVO-SR650V4-CRPS-2700W-TI",
+    "modules:LENOVO-SR650V4-CRPS-3200W-TI",
+    "modules:LENOVO-SR650V4-CRPS-800W-PT",
+    "modules:LENOVO-SR650V4-CRPS-800W-TI"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "modules",
+      "servers"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "servers:lenovo-sr650-v4"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "lenovo",
+    "name": "Lenovo"
+  },
+  "version": "0.1.0"
+}

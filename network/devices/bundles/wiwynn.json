@@ -1,0 +1,53 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "servers:wiwynn-sv328r": {
+        "chassis": "chassis-wiwynn-sv328r",
+        "glb": "/3d/brands/wiwynn/sv328r.glb"
+      }
+    },
+    "modules": {
+      "modules:WIWYNN-SV328R-CRPS": {
+        "glb": "/3d/modules/wiwynn-sv328r-crps.glb"
+      }
+    }
+  },
+  "devices": [
+    "servers:wiwynn-sv328r"
+  ],
+  "families": [
+    {
+      "devices": [
+        "servers:wiwynn-sv328r"
+      ],
+      "id": "server/bare-metal",
+      "kind": "server",
+      "subcategory": "bare-metal"
+    }
+  ],
+  "modules": [
+    "modules:WIWYNN-SV328R-CRPS"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "modules",
+      "servers"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "servers:wiwynn-sv328r"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "wiwynn",
+    "name": "Wiwynn"
+  },
+  "version": "0.1.0"
+}

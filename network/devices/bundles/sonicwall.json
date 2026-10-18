@@ -1,0 +1,53 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "firewalls:sonicwall-nsa-2800": {
+        "chassis": "chassis-sonicwall-nsa2800",
+        "glb": "/3d/brands/sonicwall/nsa-2800.glb"
+      },
+      "firewalls:sonicwall-nssp-15700": {
+        "chassis": "chassis-sonicwall-nssp15700",
+        "glb": "/3d/brands/sonicwall/nssp-15700.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "firewalls:sonicwall-nsa-2800",
+    "firewalls:sonicwall-nssp-15700"
+  ],
+  "families": [
+    {
+      "devices": [
+        "firewalls:sonicwall-nsa-2800",
+        "firewalls:sonicwall-nssp-15700"
+      ],
+      "id": "firewall/ngfw",
+      "kind": "firewall",
+      "subcategory": "ngfw"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "firewalls"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "firewalls:sonicwall-nsa-2800",
+      "firewalls:sonicwall-nssp-15700"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "sonicwall",
+    "name": "SonicWall"
+  },
+  "version": "0.1.0"
+}

@@ -1,0 +1,53 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "servers:supermicro-sys-112c-tn": {
+        "chassis": "chassis-supermicro-sys-112c-tn",
+        "glb": "/3d/brands/supermicro/sys-112c-tn.glb"
+      }
+    },
+    "modules": {
+      "modules:SUPERMICRO-SYS-112C-TN-PSU-1000W": {
+        "glb": "/3d/modules/supermicro-sys-112c-tn-psu-1000w.glb"
+      }
+    }
+  },
+  "devices": [
+    "servers:supermicro-sys-112c-tn"
+  ],
+  "families": [
+    {
+      "devices": [
+        "servers:supermicro-sys-112c-tn"
+      ],
+      "id": "server/server-1u",
+      "kind": "server",
+      "subcategory": "server-1u"
+    }
+  ],
+  "modules": [
+    "modules:SUPERMICRO-SYS-112C-TN-PSU-1000W"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "modules",
+      "servers"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "servers:supermicro-sys-112c-tn"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "supermicro",
+    "name": "Supermicro"
+  },
+  "version": "0.1.0"
+}

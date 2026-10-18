@@ -1,0 +1,86 @@
+{
+  "asset_status": {
+    "firewalls:fortinet-fortigate-900g-ngfw": {
+      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:SP-FG400F-DC-PS": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:SP-FG400F-PS": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    }
+  },
+  "assets": {
+    "devices": {
+      "firewalls:fortinet-fortigate-120g-utm": {
+        "chassis": "chassis-fortinet-fg120g",
+        "glb": "/3d/brands/fortinet/fg-120g.glb"
+      },
+      "firewalls:fortinet-fortigate-200g-ngfw": {
+        "chassis": "chassis-fortinet-fg200g",
+        "glb": "/3d/brands/fortinet/fg-200g.glb"
+      },
+      "firewalls:fortinet-fortigate-700g-ngfw": {
+        "chassis": "chassis-fortinet-fg700g",
+        "glb": "/3d/brands/fortinet/fg-700g.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "firewalls:fortinet-fortigate-120g-utm",
+    "firewalls:fortinet-fortigate-200g-ngfw",
+    "firewalls:fortinet-fortigate-700g-ngfw",
+    "firewalls:fortinet-fortigate-900g-ngfw"
+  ],
+  "families": [
+    {
+      "devices": [
+        "firewalls:fortinet-fortigate-200g-ngfw",
+        "firewalls:fortinet-fortigate-700g-ngfw",
+        "firewalls:fortinet-fortigate-900g-ngfw"
+      ],
+      "id": "firewall/ngfw",
+      "kind": "firewall",
+      "subcategory": "ngfw"
+    },
+    {
+      "devices": [
+        "firewalls:fortinet-fortigate-120g-utm"
+      ],
+      "id": "firewall/utm",
+      "kind": "firewall",
+      "subcategory": "utm"
+    }
+  ],
+  "modules": [
+    "modules:SP-FG400F-DC-PS",
+    "modules:SP-FG400F-PS"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "firewalls",
+      "modules"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "firewalls:fortinet-fortigate-120g-utm",
+      "firewalls:fortinet-fortigate-200g-ngfw",
+      "firewalls:fortinet-fortigate-700g-ngfw"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "fortinet",
+    "name": "Fortinet"
+  },
+  "version": "0.1.0"
+}

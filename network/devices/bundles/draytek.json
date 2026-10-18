@@ -1,0 +1,58 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "routers:draytek-vigor-3912": {
+        "chassis": "chassis-draytek-vigor3912",
+        "glb": "/3d/brands/draytek/vigor3912.glb"
+      },
+      "switches:draytek-vigorswitch-q2200x": {
+        "chassis": "chassis-draytek-q2200x",
+        "glb": "/3d/brands/draytek/vigorswitch-q2200x.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "routers:draytek-vigor-3912",
+    "switches:draytek-vigorswitch-q2200x"
+  ],
+  "families": [
+    {
+      "devices": [
+        "routers:draytek-vigor-3912"
+      ],
+      "id": "router/edge-security-router",
+      "kind": "router",
+      "subcategory": "edge-security-router"
+    },
+    {
+      "devices": [
+        "switches:draytek-vigorswitch-q2200x"
+      ],
+      "id": "switch/access-l2plus",
+      "kind": "switch",
+      "subcategory": "access-l2plus"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "routers",
+      "switches"
+    ],
+    "trademark_pending": false,
+    "trademark_pending_assets": []
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "draytek",
+    "name": "DrayTek"
+  },
+  "version": "0.1.0"
+}

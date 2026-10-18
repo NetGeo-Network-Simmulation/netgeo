@@ -1,0 +1,61 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "optical-transport:smartoptics-dcp-m-mux": {
+        "chassis": "chassis-smartoptics-dcp-m-mux",
+        "glb": "/3d/brands/smartoptics/dcp-m-mux.glb"
+      }
+    },
+    "modules": {
+      "modules:DCP-2-FAN-FB": {
+        "glb": "/3d/modules/dcp-2-fan-fb.glb"
+      },
+      "modules:DCP-2-PSU-AC-FB": {
+        "glb": "/3d/modules/dcp-2-psu-ac-fb.glb"
+      },
+      "modules:DCP-2-PSU-DC-FB": {
+        "glb": "/3d/modules/dcp-2-psu-dc-fb.glb"
+      }
+    }
+  },
+  "devices": [
+    "optical-transport:smartoptics-dcp-m-mux"
+  ],
+  "families": [
+    {
+      "devices": [
+        "optical-transport:smartoptics-dcp-m-mux"
+      ],
+      "id": "router/optical-dwdm",
+      "kind": "router",
+      "subcategory": "optical-dwdm"
+    }
+  ],
+  "modules": [
+    "modules:DCP-2-FAN-FB",
+    "modules:DCP-2-PSU-AC-FB",
+    "modules:DCP-2-PSU-DC-FB"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "modules",
+      "optical-transport"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "optical-transport:smartoptics-dcp-m-mux"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "smartoptics",
+    "name": "Smartoptics"
+  },
+  "version": "0.1.0"
+}

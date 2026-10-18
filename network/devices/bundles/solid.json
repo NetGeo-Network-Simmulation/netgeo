@@ -1,0 +1,59 @@
+{
+  "asset_status": {
+    "modules:nMPSU_AC": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:nMPSU_DC": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    }
+  },
+  "assets": {
+    "devices": {
+      "cell-site:solid-alliance-nbiu": {
+        "chassis": "chassis-solid-alliance-nbiu",
+        "glb": "/3d/brands/solid/alliance-nbiu.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "cell-site:solid-alliance-nbiu"
+  ],
+  "families": [
+    {
+      "devices": [
+        "cell-site:solid-alliance-nbiu"
+      ],
+      "id": "router/cell-site",
+      "kind": "router",
+      "subcategory": "cell-site"
+    }
+  ],
+  "modules": [
+    "modules:nMPSU_AC",
+    "modules:nMPSU_DC"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "cell-site",
+      "modules"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "cell-site:solid-alliance-nbiu"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "solid",
+    "name": "SOLiD"
+  },
+  "version": "0.1.0"
+}

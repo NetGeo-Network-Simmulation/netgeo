@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "cell-site:radwin-jet-duo-5ghz": {
+        "chassis": "chassis-radwin-jet-duo-5ghz",
+        "glb": "/3d/brands/radwin/jet-duo-5ghz.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "cell-site:radwin-jet-duo-5ghz"
+  ],
+  "families": [
+    {
+      "devices": [
+        "cell-site:radwin-jet-duo-5ghz"
+      ],
+      "id": "router/cell-site",
+      "kind": "router",
+      "subcategory": "cell-site"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "cell-site"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "cell-site:radwin-jet-duo-5ghz"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "radwin",
+    "name": "RADWIN"
+  },
+  "version": "0.1.0"
+}

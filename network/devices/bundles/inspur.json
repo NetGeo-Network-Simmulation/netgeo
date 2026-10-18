@@ -1,0 +1,69 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "servers:inspur-nf5280g7": {
+        "chassis": "chassis-inspur-nf5280g7",
+        "glb": "/3d/brands/inspur/nf5280g7.glb"
+      }
+    },
+    "modules": {
+      "modules:INSPUR-NF5280G7-CRPS-1300W": {
+        "glb": "/3d/modules/inspur-nf5280g7-crps-1300w.glb"
+      },
+      "modules:INSPUR-NF5280G7-CRPS-1600W": {
+        "glb": "/3d/modules/inspur-nf5280g7-crps-1600w.glb"
+      },
+      "modules:INSPUR-NF5280G7-CRPS-2000W": {
+        "glb": "/3d/modules/inspur-nf5280g7-crps-2000w.glb"
+      },
+      "modules:INSPUR-NF5280G7-CRPS-2700W": {
+        "glb": "/3d/modules/inspur-nf5280g7-crps-2700w.glb"
+      },
+      "modules:INSPUR-NF5280G7-CRPS-800W": {
+        "glb": "/3d/modules/inspur-nf5280g7-crps-800w.glb"
+      }
+    }
+  },
+  "devices": [
+    "servers:inspur-nf5280g7"
+  ],
+  "families": [
+    {
+      "devices": [
+        "servers:inspur-nf5280g7"
+      ],
+      "id": "server/bare-metal",
+      "kind": "server",
+      "subcategory": "bare-metal"
+    }
+  ],
+  "modules": [
+    "modules:INSPUR-NF5280G7-CRPS-1300W",
+    "modules:INSPUR-NF5280G7-CRPS-1600W",
+    "modules:INSPUR-NF5280G7-CRPS-2000W",
+    "modules:INSPUR-NF5280G7-CRPS-2700W",
+    "modules:INSPUR-NF5280G7-CRPS-800W"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "modules",
+      "servers"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "servers:inspur-nf5280g7"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "inspur",
+    "name": "Inspur"
+  },
+  "version": "0.1.0"
+}

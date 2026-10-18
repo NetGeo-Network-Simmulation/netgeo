@@ -1,0 +1,69 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "switches:h3c-s6530x-48y8c": {
+        "chassis": "chassis-h3c-s6530x-48y8c",
+        "glb": "/3d/brands/h3c/s6530x-48y8c.glb"
+      }
+    },
+    "modules": {
+      "modules:LSPM1FANSA-SN": {
+        "glb": "/3d/modules/lspm1fansa-sn.glb"
+      },
+      "modules:LSPM1FANSB-SN": {
+        "glb": "/3d/modules/lspm1fansb-sn.glb"
+      },
+      "modules:PSR250-12A": {
+        "glb": "/3d/modules/psr250-12a.glb"
+      },
+      "modules:PSR250-12A1": {
+        "glb": "/3d/modules/psr250-12a1.glb"
+      },
+      "modules:PSR450-12D": {
+        "glb": "/3d/modules/psr450-12d.glb"
+      }
+    }
+  },
+  "devices": [
+    "switches:h3c-s6530x-48y8c"
+  ],
+  "families": [
+    {
+      "devices": [
+        "switches:h3c-s6530x-48y8c"
+      ],
+      "id": "switch/campus-aggregation-l3",
+      "kind": "switch",
+      "subcategory": "campus-aggregation-l3"
+    }
+  ],
+  "modules": [
+    "modules:LSPM1FANSA-SN",
+    "modules:LSPM1FANSB-SN",
+    "modules:PSR250-12A",
+    "modules:PSR250-12A1",
+    "modules:PSR450-12D"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "modules",
+      "switches"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "switches:h3c-s6530x-48y8c"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "h3c",
+    "name": "H3C"
+  },
+  "version": "0.1.0"
+}

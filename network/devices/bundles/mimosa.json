@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "cell-site:mimosa-b6x-backhaul": {
+        "chassis": "chassis-mimosa-b6x-backhaul",
+        "glb": "/3d/brands/mimosa/b6x-backhaul.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "cell-site:mimosa-b6x-backhaul"
+  ],
+  "families": [
+    {
+      "devices": [
+        "cell-site:mimosa-b6x-backhaul"
+      ],
+      "id": "router/cell-site",
+      "kind": "router",
+      "subcategory": "cell-site"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "cell-site"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "cell-site:mimosa-b6x-backhaul"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "mimosa",
+    "name": "Mimosa"
+  },
+  "version": "0.1.0"
+}

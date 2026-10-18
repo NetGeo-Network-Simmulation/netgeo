@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "onu:glcom-gl-x822u-mtk": {
+        "chassis": "chassis-glcom-gl-x822u-mtk",
+        "glb": "/3d/brands/glcom/gl-x822u-mtk.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "onu:glcom-gl-x822u-mtk"
+  ],
+  "families": [
+    {
+      "devices": [
+        "onu:glcom-gl-x822u-mtk"
+      ],
+      "id": "host/onu",
+      "kind": "host",
+      "subcategory": "onu"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "onu"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "onu:glcom-gl-x822u-mtk"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "gl-com",
+    "name": "GL-COM"
+  },
+  "version": "0.1.0"
+}

@@ -1,0 +1,84 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "power:apc-apdu9941": {
+        "chassis": "chassis-apc-apdu9941",
+        "glb": "/3d/brands/apc/apdu9941.glb"
+      },
+      "power:apc-smt3000rmi2uc": {
+        "chassis": "chassis-apc-smt3000rmi2uc",
+        "glb": "/3d/brands/apc/smt3000rmi2uc.glb"
+      },
+      "power:apc-srt5krmxli": {
+        "chassis": "chassis-apc-srt5krmxli",
+        "glb": "/3d/brands/apc/srt5krmxli.glb"
+      },
+      "power:apc-srtl3krm1uic": {
+        "chassis": "chassis-apc-srtl3krm1uic",
+        "glb": "/3d/brands/apc/srtl3krm1uic.glb"
+      }
+    },
+    "modules": {
+      "power:AP9641": {
+        "glb": "/3d/modules/ap9641.glb"
+      },
+      "power:SRT192RMBP": {
+        "glb": "/3d/modules/srt192rmbp.glb"
+      }
+    }
+  },
+  "devices": [
+    "power:apc-apdu9941",
+    "power:apc-smt3000rmi2uc",
+    "power:apc-srt5krmxli",
+    "power:apc-srtl3krm1uic"
+  ],
+  "families": [
+    {
+      "devices": [
+        "power:apc-apdu9941"
+      ],
+      "id": "pdu",
+      "kind": "pdu",
+      "subcategory": null
+    },
+    {
+      "devices": [
+        "power:apc-smt3000rmi2uc",
+        "power:apc-srt5krmxli",
+        "power:apc-srtl3krm1uic"
+      ],
+      "id": "ups",
+      "kind": "ups",
+      "subcategory": null
+    }
+  ],
+  "modules": [
+    "power:AP9641",
+    "power:SRT192RMBP"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "power"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "power:apc-apdu9941",
+      "power:apc-smt3000rmi2uc",
+      "power:apc-srt5krmxli",
+      "power:apc-srtl3krm1uic"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "apc",
+    "name": "APC"
+  },
+  "version": "0.1.0"
+}

@@ -1,0 +1,65 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "switches:edgecore-as7726-32x": {
+        "chassis": "chassis-edgecore-as7726-32x",
+        "glb": "/3d/brands/edgecore/as7726-32x.glb"
+      }
+    },
+    "modules": {
+      "modules:FAN-1U-1x1C-B2": {
+        "glb": "/3d/modules/fan-1u-1x1c-b2.glb"
+      },
+      "modules:FAN-1U-1x1C-F": {
+        "glb": "/3d/modules/fan-1u-1x1c-f.glb"
+      },
+      "modules:YM-2651Y-B01R": {
+        "glb": "/3d/modules/ym-2651y-b01r.glb"
+      },
+      "modules:YM-2651Y-C01R": {
+        "glb": "/3d/modules/ym-2651y-c01r.glb"
+      }
+    }
+  },
+  "devices": [
+    "switches:edgecore-as7726-32x"
+  ],
+  "families": [
+    {
+      "devices": [
+        "switches:edgecore-as7726-32x"
+      ],
+      "id": "switch/dc-tor",
+      "kind": "switch",
+      "subcategory": "dc-tor"
+    }
+  ],
+  "modules": [
+    "modules:FAN-1U-1x1C-B2",
+    "modules:FAN-1U-1x1C-F",
+    "modules:YM-2651Y-B01R",
+    "modules:YM-2651Y-C01R"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "modules",
+      "switches"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "switches:edgecore-as7726-32x"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "edgecore",
+    "name": "Edgecore"
+  },
+  "version": "0.1.0"
+}

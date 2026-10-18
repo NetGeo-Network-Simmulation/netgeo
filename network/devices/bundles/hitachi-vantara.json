@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "servers:hitachi-vsp-one-block": {
+        "chassis": "chassis-hitachi-vsp-one-block",
+        "glb": "/3d/brands/hitachi/vsp-one-block.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "servers:hitachi-vsp-one-block"
+  ],
+  "families": [
+    {
+      "devices": [
+        "servers:hitachi-vsp-one-block"
+      ],
+      "id": "server/all-flash-san",
+      "kind": "server",
+      "subcategory": "all-flash-san"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "servers"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "servers:hitachi-vsp-one-block"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "hitachi-vantara",
+    "name": "Hitachi Vantara"
+  },
+  "version": "0.1.0"
+}

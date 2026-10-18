@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "firewalls:barracuda-cloudgen-f400c": {
+        "chassis": "chassis-barracuda-cloudgen-f400c",
+        "glb": "/3d/brands/barracuda/cloudgen-f400c.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "firewalls:barracuda-cloudgen-f400c"
+  ],
+  "families": [
+    {
+      "devices": [
+        "firewalls:barracuda-cloudgen-f400c"
+      ],
+      "id": "firewall/ngfw",
+      "kind": "firewall",
+      "subcategory": "ngfw"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "firewalls"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "firewalls:barracuda-cloudgen-f400c"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "barracuda-networks",
+    "name": "Barracuda Networks"
+  },
+  "version": "0.1.0"
+}

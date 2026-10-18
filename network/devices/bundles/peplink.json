@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "wireless-ap:peplink-ap-one-ax": {
+        "chassis": "chassis-peplink-ap-one-ax",
+        "glb": "/3d/brands/peplink/ap-one-ax.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "wireless-ap:peplink-ap-one-ax"
+  ],
+  "families": [
+    {
+      "devices": [
+        "wireless-ap:peplink-ap-one-ax"
+      ],
+      "id": "ap/wifi-ap",
+      "kind": "ap",
+      "subcategory": "wifi-ap"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "wireless-ap"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "wireless-ap:peplink-ap-one-ax"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "peplink",
+    "name": "Peplink"
+  },
+  "version": "0.1.0"
+}

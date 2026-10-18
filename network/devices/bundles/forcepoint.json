@@ -1,0 +1,44 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "firewalls:forcepoint-n60l": {
+        "chassis": "chassis-forcepoint-n60l",
+        "glb": "/3d/brands/forcepoint/n60l.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "firewalls:forcepoint-n60l"
+  ],
+  "families": [
+    {
+      "devices": [
+        "firewalls:forcepoint-n60l"
+      ],
+      "id": "firewall/branch-ngfw",
+      "kind": "firewall",
+      "subcategory": "branch-ngfw"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "firewalls"
+    ],
+    "trademark_pending": false,
+    "trademark_pending_assets": []
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "forcepoint",
+    "name": "Forcepoint"
+  },
+  "version": "0.1.0"
+}

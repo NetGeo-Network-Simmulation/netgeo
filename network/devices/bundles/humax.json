@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "onu:humax-bgw320-500": {
+        "chassis": "chassis-humax-bgw320-500",
+        "glb": "/3d/brands/humax/bgw320-500.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "onu:humax-bgw320-500"
+  ],
+  "families": [
+    {
+      "devices": [
+        "onu:humax-bgw320-500"
+      ],
+      "id": "host/onu",
+      "kind": "host",
+      "subcategory": "onu"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "onu"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "onu:humax-bgw320-500"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "humax",
+    "name": "Humax"
+  },
+  "version": "0.1.0"
+}

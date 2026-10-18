@@ -1,0 +1,71 @@
+{
+  "asset_status": {
+    "modules:XN-ACPWR-1600W-F": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:XN-ACPWR-1600W-R": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:XN-DCPWR-1600W-F": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:XN-FAN-003-F": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:XN-FAN-003-R": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "routers:extreme-slx-9740-40c": {
+      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
+      "status": "placeholder"
+    }
+  },
+  "assets": {
+    "devices": {},
+    "modules": {}
+  },
+  "devices": [
+    "routers:extreme-slx-9740-40c"
+  ],
+  "families": [
+    {
+      "devices": [
+        "routers:extreme-slx-9740-40c"
+      ],
+      "id": "router/sp-core-aggregation-router",
+      "kind": "router",
+      "subcategory": "sp-core-aggregation-router"
+    }
+  ],
+  "modules": [
+    "modules:XN-ACPWR-1600W-F",
+    "modules:XN-ACPWR-1600W-R",
+    "modules:XN-DCPWR-1600W-F",
+    "modules:XN-FAN-003-F",
+    "modules:XN-FAN-003-R"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "modules",
+      "routers"
+    ],
+    "trademark_pending": false,
+    "trademark_pending_assets": []
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "extreme",
+    "name": "Extreme"
+  },
+  "version": "0.1.0"
+}

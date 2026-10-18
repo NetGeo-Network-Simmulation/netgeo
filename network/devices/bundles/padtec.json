@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "optical-transport:padtec-combiner-10g-odu-xc": {
+        "chassis": "chassis-padtec-combiner-10g-odu-xc",
+        "glb": "/3d/brands/padtec/combiner-10g-odu-xc.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "optical-transport:padtec-combiner-10g-odu-xc"
+  ],
+  "families": [
+    {
+      "devices": [
+        "optical-transport:padtec-combiner-10g-odu-xc"
+      ],
+      "id": "router/otn-muxponder",
+      "kind": "router",
+      "subcategory": "otn-muxponder"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "optical-transport"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "optical-transport:padtec-combiner-10g-odu-xc"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "padtec",
+    "name": "Padtec"
+  },
+  "version": "0.1.0"
+}

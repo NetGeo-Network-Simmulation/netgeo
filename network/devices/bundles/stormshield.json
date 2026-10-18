@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "firewalls:stormshield-sn2200": {
+        "chassis": "chassis-stormshield-sn2200",
+        "glb": "/3d/brands/stormshield/sn2200.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "firewalls:stormshield-sn2200"
+  ],
+  "families": [
+    {
+      "devices": [
+        "firewalls:stormshield-sn2200"
+      ],
+      "id": "firewall/ngfw",
+      "kind": "firewall",
+      "subcategory": "ngfw"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "firewalls"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "firewalls:stormshield-sn2200"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "stormshield",
+    "name": "Stormshield"
+  },
+  "version": "0.1.0"
+}

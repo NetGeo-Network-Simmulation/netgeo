@@ -1,0 +1,59 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "switches:fs-s5860-48sc": {
+        "chassis": "chassis-fs-s5860-48sc",
+        "glb": "/3d/brands/fs-com/s5860-48sc.glb"
+      }
+    },
+    "modules": {
+      "modules:FS-S5860-48SC-FAN": {
+        "glb": "/3d/modules/fs-s5860-48sc-fan.glb"
+      },
+      "modules:PSM-C550WAC": {
+        "glb": "/3d/modules/psm-c550wac.glb"
+      }
+    }
+  },
+  "devices": [
+    "switches:fs-s5860-48sc"
+  ],
+  "families": [
+    {
+      "devices": [
+        "switches:fs-s5860-48sc"
+      ],
+      "id": "switch/aggregation",
+      "kind": "switch",
+      "subcategory": "aggregation"
+    }
+  ],
+  "modules": [
+    "modules:FS-S5860-48SC-FAN",
+    "modules:PSM-C550WAC"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "modules",
+      "switches"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "switches:fs-s5860-48sc"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [
+      "FS"
+    ],
+    "id": "fs-com",
+    "name": "FS.com"
+  },
+  "version": "0.1.0"
+}

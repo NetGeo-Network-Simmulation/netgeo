@@ -1,0 +1,197 @@
+{
+  "asset_status": {
+    "modules:S+31DLC10D": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:S+85DLC03D": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:S+RJ10": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:S-31DLC20D": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:S-85DLC05D": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:UP1302C-12": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:XQ+85MP01D": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:XQ+DA0001": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:XS+31LC10D": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:XS+DA0001": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "routers:mikrotik-e50ug": {
+      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
+      "status": "placeholder"
+    }
+  },
+  "assets": {
+    "devices": {
+      "cell-site:mikrotik-ltap-lte7-fwa": {
+        "chassis": "chassis-mikrotik-ltap-lte7",
+        "glb": "/3d/brands/mikrotik/ltap-lte7-kit.glb"
+      },
+      "routers:mikrotik-ccr2004-1g-12s-2xs": {
+        "chassis": "chassis-mikrotik-ccr2004",
+        "glb": "/3d/brands/mikrotik/ccr2004-1g-12s-2xs.glb"
+      },
+      "routers:mikrotik-ccr2116-12g-4splus": {
+        "chassis": "chassis-mikrotik-ccr2116-12g-4splus",
+        "glb": "/3d/brands/mikrotik/ccr2116-12g-4splus.glb"
+      },
+      "routers:mikrotik-hex-rb750gr3": {
+        "chassis": "chassis-mikrotik-hex-rb750gr3",
+        "glb": "/3d/brands/mikrotik/hex-rb750gr3.glb"
+      },
+      "routers:mikrotik-rb5009ug-s-in": {
+        "chassis": "chassis-mikrotik-rb5009-k79",
+        "glb": "/3d/brands/mikrotik/rb5009ug-s-in.glb",
+        "rackmount_accessory": "/3d/brands/mikrotik/k79-rackmount.glb"
+      },
+      "switches:mikrotik-crs326-l3": {
+        "chassis": "chassis-mikrotik-crs326-24s-2q",
+        "glb": "/3d/brands/mikrotik/crs326-24s-2q.glb"
+      },
+      "wireless-ap:mikrotik-cap-ax-wifi6": {
+        "chassis": "chassis-mikrotik-cap-ax",
+        "glb": "/3d/brands/mikrotik/cap-ax.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "cell-site:mikrotik-ltap-lte7-fwa",
+    "routers:mikrotik-ccr2004-1g-12s-2xs",
+    "routers:mikrotik-ccr2116-12g-4splus",
+    "routers:mikrotik-e50ug",
+    "routers:mikrotik-hex-rb750gr3",
+    "routers:mikrotik-rb5009ug-s-in",
+    "switches:mikrotik-crs326-l3",
+    "wireless-ap:mikrotik-cap-ax-wifi6"
+  ],
+  "families": [
+    {
+      "devices": [
+        "wireless-ap:mikrotik-cap-ax-wifi6"
+      ],
+      "id": "ap/wifi6",
+      "kind": "ap",
+      "subcategory": "wifi6"
+    },
+    {
+      "devices": [
+        "cell-site:mikrotik-ltap-lte7-fwa"
+      ],
+      "id": "router/cell-site",
+      "kind": "router",
+      "subcategory": "cell-site"
+    },
+    {
+      "devices": [
+        "routers:mikrotik-ccr2004-1g-12s-2xs",
+        "routers:mikrotik-rb5009ug-s-in"
+      ],
+      "id": "router/edge",
+      "kind": "router",
+      "subcategory": "edge"
+    },
+    {
+      "devices": [
+        "routers:mikrotik-ccr2116-12g-4splus"
+      ],
+      "id": "router/isp-edge-router",
+      "kind": "router",
+      "subcategory": "isp-edge-router"
+    },
+    {
+      "devices": [
+        "routers:mikrotik-e50ug",
+        "routers:mikrotik-hex-rb750gr3"
+      ],
+      "id": "router/soho-router",
+      "kind": "router",
+      "subcategory": "soho-router"
+    },
+    {
+      "devices": [
+        "switches:mikrotik-crs326-l3"
+      ],
+      "id": "switch/distribution-l3",
+      "kind": "switch",
+      "subcategory": "distribution-l3"
+    }
+  ],
+  "modules": [
+    "modules:S+31DLC10D",
+    "modules:S+85DLC03D",
+    "modules:S+RJ10",
+    "modules:S-31DLC20D",
+    "modules:S-85DLC05D",
+    "modules:UP1302C-12",
+    "modules:XQ+85MP01D",
+    "modules:XQ+DA0001",
+    "modules:XS+31LC10D",
+    "modules:XS+DA0001"
+  ],
+  "nos_profile": {
+    "targets": [
+      {
+        "byoi_kind": null,
+        "dialect_id": "mikrotik",
+        "dialect_level": "deep",
+        "nos_id": "routeros",
+        "oracle_level": "lint",
+        "template_id": "mikrotik_routeros.j2"
+      }
+    ]
+  },
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "cell-site",
+      "modules",
+      "routers",
+      "switches",
+      "wireless-ap"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "cell-site:mikrotik-ltap-lte7-fwa",
+      "routers:mikrotik-ccr2004-1g-12s-2xs",
+      "routers:mikrotik-ccr2116-12g-4splus",
+      "routers:mikrotik-hex-rb750gr3",
+      "routers:mikrotik-rb5009ug-s-in",
+      "switches:mikrotik-crs326-l3",
+      "wireless-ap:mikrotik-cap-ax-wifi6"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "mikrotik",
+    "name": "MikroTik"
+  },
+  "version": "0.1.0"
+}

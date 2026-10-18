@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "switches:alliedtelesis-x230-28gp": {
+        "chassis": "chassis-alliedtelesis-x230-28gp",
+        "glb": "/3d/brands/allied-telesis/x230-28gp.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "switches:alliedtelesis-x230-28gp"
+  ],
+  "families": [
+    {
+      "devices": [
+        "switches:alliedtelesis-x230-28gp"
+      ],
+      "id": "switch/access-l3",
+      "kind": "switch",
+      "subcategory": "access-l3"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "switches"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "switches:alliedtelesis-x230-28gp"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "allied-telesis",
+    "name": "Allied Telesis"
+  },
+  "version": "0.1.0"
+}

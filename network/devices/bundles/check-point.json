@@ -1,0 +1,46 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "firewalls:checkpoint-quantum-spark-1800": {
+        "chassis": "chassis-checkpoint-quantum-spark-1800",
+        "glb": "/3d/brands/checkpoint/quantum-spark-1800.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "firewalls:checkpoint-quantum-spark-1800"
+  ],
+  "families": [
+    {
+      "devices": [
+        "firewalls:checkpoint-quantum-spark-1800"
+      ],
+      "id": "firewall/utm",
+      "kind": "firewall",
+      "subcategory": "utm"
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "firewalls"
+    ],
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "firewalls:checkpoint-quantum-spark-1800"
+    ]
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "check-point",
+    "name": "Check Point"
+  },
+  "version": "0.1.0"
+}
