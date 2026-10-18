@@ -3,11 +3,11 @@ name: Bug report
 about: Laporkan perilaku yang salah supaya bisa diperbaiki
 ---
 
-## Ringkasan
+## Ringkasan / Summary
 
 <!-- 1–2 kalimat. -->
 
-## Reproduksi
+## Reproduksi / Steps to reproduce
 
 <!-- Langkah demi langkah — sekecil mungkin. -->
 
@@ -15,23 +15,24 @@ about: Laporkan perilaku yang salah supaya bisa diperbaiki
 2.
 3.
 
-## Perilihan yang diamati
+## Perilaku yang diamati / Observed behaviour
 
 <!-- Apa yang terjadi. -->
 
-## Perilaku yang diharapkan
+## Perilaku yang diharapkan / Expected behaviour
 
 <!-- Apa yang seharusnya terjadi. -->
 
-## Lingkungan
+## Lingkungan / Environment
 
-- Versi NetGeo: <!-- mis. v1.2.076 -->
+- Versi NetGeo / version: <!-- mis. v1.2.125.2 -->
+- Bentuk pasang / install form: <!-- native AppImage/deb/rpm/exe, headless, Docker -->
 - Backend OS: <!-- Linux distro / Windows / macOS -->
 - Browser (untuk FE): <!-- Chrome 124 / Firefox 127 / … -->
 
 ## Log / screenshot
 
-<!-- Tempel log backend / screenshot UI. JANGAN sertakan kredensial. -->
+<!-- Tempel log backend / screenshot UI. JANGAN sertakan kredensial, token, atau IP internal. / Do NOT include credentials, tokens or internal hosts. Kerentanan keamanan: lihat SECURITY.md, bukan issue publik. -->
 
 ## Kemungkinan penyebab (opsional)
 

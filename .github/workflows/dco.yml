@@ -1,0 +1,38 @@
+# =============================================================================
+# NetGeo CI - Developer Certificate of Origin sign-off check
+# Every non-merge commit in a PR must carry a "Signed-off-by: Name <email>"
+# trailer (git commit -s). See CONTRIBUTING.md. No third-party action: plain
+# shell over git. Only takes effect once this file is pushed to the repository.
+# =============================================================================
+name: dco
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  dco:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check Signed-off-by on PR commits
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          missing=0
+          for sha in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            if ! git log -1 --format=%B "$sha" | grep -qE '^Signed-off-by: .+ <[^<>[:space:]]+@[^<>[:space:]]+>[[:space:]]*$'; then
+              echo "::error::Missing Signed-off-by: $(git log -1 --format='%h %s' "$sha")"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Fix: git rebase --signoff origin/<base-branch> && git push --force-with-lease (see CONTRIBUTING.md, DCO)."
+            exit 1
+          fi
+          echo "All commits are signed off."

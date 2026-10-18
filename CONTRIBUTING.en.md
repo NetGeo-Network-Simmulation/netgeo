@@ -60,6 +60,7 @@ cd backend && .venv/bin/python -m pytest -m podman tests/test_podman_adaptor.py 
 
 - Message: `<scope>: <imperative>` — a short scope (engine, frontend, rf, tests, docs, ci), the sentence in Indonesian or English, no trailing period.
 - Author: each contributor's own identity (name + email matching their GitHub account). **Never use someone else's author identity.**
+- **DCO sign-off** on every commit (`git commit -s`, see the DCO section below).
 - **No AI trace**: no `Co-Authored-By:` trailer for an AI assistant, no "Generated with …" line. A commit must read as the human contributor's own work.
 - Bump the version if the slice touches the app (not just docs/CI): edit `backend/app/core/config.py` + `frontend/package.json`, bump `v1.<minor>.<NNN>` (NNN keeps counting up, never resets). Tag `v1.<minor>.<NNN>` on the bump commit.
 
@@ -116,9 +117,17 @@ By making a contribution to this project, I certify that:
     this project or the open source license(s) involved.
 ```
 
-There's no bot/CI check yet that rejects a PR without sign-off — automated
-enforcement will follow if Surya decides to add it. For now this is
-documentation only, so the current PR flow doesn't suddenly get blocked.
+The workflow `.github/workflows/dco.yml` checks every non-merge commit in a PR:
+if any lacks a `Signed-off-by:` line, the `dco` check fails and the PR can't
+be merged. To fix it without changing the commit contents:
+
+```bash
+git rebase --signoff origin/main     # add the sign-off to every commit on the branch
+git push --force-with-lease          # your own branch only, never main
+```
+
+The check only takes effect once the workflow is in the repository (after a
+push); until then, sign-off remains a rule.
 
 ## What must never be committed
 
@@ -148,9 +157,11 @@ Two files are **deliberate choke points**, not free-for-all work areas: `backend
 
 The principle is minimal and lean: one slice = one goal. Reach for stdlib before adding a dependency — if a few lines already do it, don't pull in a new library. If one PR touches more than 3 unrelated engine areas, split it into smaller PRs.
 
+Adding or bumping a dependency (`backend/requirements*.txt`, `packaging/requirements.txt`, `frontend/package.json`)? Run `python scripts/gen_third_party.py` and commit `THIRD_PARTY_NOTICES.md`, `sbom/netgeo.cdx.json` and `scripts/third_party_python.json`. A distributed dependency with a GPL/AGPL/LGPL or unknown licence is rejected by the licence lint unless `scripts/license_allowlist.json` records a reason — that is a maintainer decision, not something to settle in a PR. Licensing and third-party content policy: [LEGAL.md](LEGAL.md).
+
 ## Questions / discussion
 
-Open an issue with the template (`bug` or `feature`) — Surya reviews it.
+Open an issue with the template (`bug` or `feature`) — Surya reviews it. Do **not** report security vulnerabilities in public issues: follow [SECURITY.md](SECURITY.md).
 
 ---
 

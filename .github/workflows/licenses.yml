@@ -1,0 +1,33 @@
+# =============================================================================
+# NetGeo CI - third-party licence hygiene
+# Fails when THIRD_PARTY_NOTICES.md / sbom/netgeo.cdx.json are stale or a
+# distributed dependency has a GPL/AGPL/LGPL/unknown licence without an entry
+# (and reason) in scripts/license_allowlist.json. stdlib only, no installs.
+# Not a required check by default; the maintainer decides.
+# =============================================================================
+name: licenses
+
+on:
+  pull_request:
+    paths:
+      - "backend/requirements*.txt"
+      - "packaging/requirements.txt"
+      - "frontend/package-lock.json"
+      - "scripts/gen_third_party.py"
+      - "scripts/license_allowlist.json"
+      - "scripts/third_party_python.json"
+      - "THIRD_PARTY_NOTICES.md"
+      - "sbom/**"
+      - ".github/workflows/licenses.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  licenses:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/gen_third_party.py --selftest
+      - run: python3 scripts/gen_third_party.py --check

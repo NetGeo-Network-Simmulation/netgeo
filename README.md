@@ -4,34 +4,96 @@
 
 # NetGeo
 
-**Platform simulasi jaringan, perencanaan RF/GIS, dan digital twin — self-hosted**
+**Rancang, simulasikan, dan rencanakan jaringan besar dalam satu workspace self-hosted.**
 
-*Kamu gambar topologi. Di baliknya ada netstack asli yang jalan — routing table, pemilihan DR/BDR,
-capture pcapng. Kalau hasil simulasi beda dengan router FRR beneran, itu bug yang harus dibenerin,
-bukan selisih yang kami maklumi.*
+Simulasi level paket, emulasi NOS nyata, perencanaan rak/fisik/3D, dan GIS, berdampingan.
 
 [![CI](https://github.com/NetGeo-Network-Simmulation/netgeo/actions/workflows/backend.yml/badge.svg)](https://github.com/NetGeo-Network-Simmulation/netgeo/actions)
+[![Release](https://img.shields.io/github/v/release/NetGeo-Network-Simmulation/netgeo?include_prereleases)](https://github.com/NetGeo-Network-Simmulation/netgeo/releases)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
-![Version](https://img.shields.io/badge/version-1.2.125.2-brightgreen)
-![Channel](https://img.shields.io/badge/channel-beta-blueviolet)
 ![Python](https://img.shields.io/badge/python-3.12+-blue)
 ![React](https://img.shields.io/badge/react-18-61dafb)
 
 </div>
 
+<!-- TODO(screenshot): gambar hero, mis. .github/assets/hero.png - kanvas topologi + peta + rak 3D dalam satu tampilan.
+     Jangan merujuk ke docs/ (lokal-only). Tambahkan file-nya, lalu ganti komentar ini dengan tag <img>. -->
+
 ---
 
-## Apa ini
+## Apa ini, dalam 30 detik
 
-NetGeo dibuat oleh insinyur jaringan yang bosan menatap "diagram topologi" yang ternyata cuma
-kotak dan garis. Satu aplikasi, tiga peran: simulator, perencana RF/fiber, dan digital twin dari
-config yang kamu import. Gambar topologinya sendiri, atau langsung import config Cisco/MikroTik
-yang asli. Netstack-nya deterministik dan benar-benar jalan — VLAN, OSPF, BGP, NAT, ACL — lengkap
-dengan capture paket. Tanya "apakah A bisa menjangkau B", kamu dapat jawaban yang disertai bukti
-keputusan routing-nya. Bukan tebakan.
+NetGeo untuk **insinyur jaringan yang merancang jaringan wireless, backbone, dan datacenter berskala besar**
+dan ingin memeriksa desainnya sebelum menyentuh perangkat. Kamu menggambar topologi (atau mengimpor config
+perangkat asli), lalu mengerjakannya dari empat sisi dalam satu aplikasi:
 
-Cocok buat mahasiswa jaringan, dosen yang menilai praktikum, dan insinyur ISP yang mau
-merencanakan atau memvalidasi topologi tanpa harus menyentuh perangkat produksi.
+1. **Simulasi** - netstack deterministik level paket (VLAN, STP, OSPF, IS-IS, BGP, MPLS, VXLAN/EVPN, NAT, ACL,
+   QoS...) sekelas Packet Tracer, lengkap dengan capture paket dan konsol per perangkat. Tanya "apakah A bisa
+   menjangkau B?" dan dapat keputusan routing-nya sebagai bukti.
+2. **Emulasi** - jalankan software routing nyata (FRR, BIRD, Open vSwitch, plus VyOS dan Nokia SR Linux dari
+   image yang kamu bangun atau sediakan) di container Podman rootless, lalu bandingkan dengan simulator.
+3. **Rencana jaringan fisik** - rak, daya, anggaran fiber, dan model 3D perangkat dari pustaka data perangkat vendor.
+4. **Rencana di peta** - site, link RF dan coverage, profil elevasi, basemap offline (GIS).
+
+NetGeo juga men-generate config multi-vendor dari satu intent, mengimpor config ke "digital twin", dan punya
+fitur lab/penilaian untuk pengajaran. Kanal rilis: **beta** (lihat tabel status jujur di bawah).
+
+<!-- TODO(screenshot): .github/assets/topology.png (kanvas + konsol), .github/assets/rack-3d.png (elevasi rak),
+     .github/assets/map-rf.png (peta dengan link RF). -->
+*Screenshot sedang disiapkan.*
+
+---
+
+## Status fitur
+
+"Stable" berarti terimplementasi untuk cakupan yang didokumentasikan, diuji di CI, dan dipakai rutin. "Beta"
+berarti jalan tetapi punya celah yang tercatat di kolom catatan, atau belum divalidasi di luar tes dan oracle
+yang disebut. "Planned" berarti belum ada. Produk secara keseluruhan ada di kanal **beta**.
+
+| Area | Status | Catatan |
+|---|---|---|
+| Netstack L2/L3: MAC learning, VLAN 802.1Q, STP/RSTP, LACP, routing statis, NAT44, ACL, DHCP, DNS, dual-stack IPv4/IPv6 | Stable | Engine deterministik, Python murni |
+| OSPF (multi-area, DR/BDR) | Stable | Pemilihan DR/BDR cocok dengan FRR 10.7 di tes oracle |
+| BGP (FSM, best-path, route reflector, community) | Beta | Oracle mencakup AS-path terpendek dan eBGP atas iBGP; local-pref/ORIGIN/MED bisa diatur tetapi belum dicek-silang dengan FRR |
+| IS-IS, MPLS (LDP-lite, L3VPN dasar), Segment Routing di atas OSPF, VXLAN/EVPN, VRRP | Beta | IS-IS hanya L2 single-area; LDP, VPNv4, dan EVPN lewat jalur samping yang disederhanakan, bukan sesi penuh; tanpa RSVP-TE dan EVPN Type-5 |
+| QoS (antrean DSCP, policing, shaping), state machine TCP, NAT64, NPTv6, DNS64 | Beta | Model perilaku, bukan transport stack akurat sampai byte |
+| Capture paket (ekspor pcapng), konsol per perangkat (gaya IOS-XE, EOS, Junos, RouterOS, VRP, SR OS) | Beta | Dialek konsol hanya mendekati CLI aslinya |
+| Emulasi NOS nyata (FRR, BIRD, Open vSwitch, VyOS, SR Linux lewat BYOI) | Beta | Linux dengan Podman rootless; image tidak dibundel (lihat [LEGAL.md](LEGAL.md)) |
+| Generasi config (13 template NOS target) | Beta | Divalidasi offline terhadap Batfish dan model YANG Nokia lewat workflow CI khusus yang masih dibuktikan |
+| Impor config ke digital twin + reachability | Beta | Dialek IOS-like dan RouterOS, parse parsial secara desain |
+| Perencanaan RF: path loss (FSPL, Okumura-Hata, COST-231, ITU-R P.1546 lite), PtP/PtMP, raster coverage, rain fade, elevasi/LOS | Beta | Alat bantu perencanaan, bukan pengganti tool RF berlisensi |
+| Anggaran fiber, plant fisik, rak, daya | Beta | |
+| Pustaka perangkat dan model 3D | Beta | 159 catatan perangkat dari 102 vendor (lihat [network/devices/bundles/INVENTORY.md](network/devices/bundles/INVENTORY.md)); mutu bukti berbeda per catatan, dan belum semuanya punya model 3D |
+| Fitur lab dan penilaian, laporan | Beta | |
+| Peta GIS, MBTiles offline | Beta | Tile online secara default; offline butuh file MBTiles yang kamu sediakan |
+| Aplikasi desktop native (AppImage, .deb, .rpm) | Beta | Terverifikasi di Linux |
+| Installer Windows native | Beta | Sudah dibangun dan diperiksa, belum diverifikasi end-to-end di Windows asli |
+| Native + Google Maps | Planned | Integrasinya belum ada |
+| Isolasi multi-tenant di bentuk server bersama | Planned | Satu instance, satu set data |
+| Lokalisasi UI, portal pustaka device pack | Planned | |
+
+Hal yang tidak dimodelkan engine ada di [Batasan yang diketahui](#batasan-yang-diketahui).
+
+---
+
+## Arsitektur sekilas
+
+```
+ Browser atau jendela native         React 18 + TypeScript, Vite, React Flow, MapLibre GL, three.js
+            |  REST + WebSocket
+ Backend FastAPI (backend/app)       API, auth, service, penyimpanan proyek (PostgreSQL di Docker)
+            |
+   +--------+-------------------+------------------------------+
+   |                            |                              |
+ engine/netstack              engine/emulation              config-gen
+ simulator paket              container NOS yang diatur      template Jinja2:
+ deterministik (Python murni) Podman (FRR, BIRD...)          satu intent -> banyak config NOS
+
+ network/devices   device pack (JSON + model GLB dari Blender), bundel .ngpack yang bisa dilepas
+```
+
+Engine `/simulate` level-alir yang lebih lama masih ada selama UI-nya dipensiunkan. Dokumentasi
+pengembang ada di [dev-docs/](dev-docs/).
 
 ---
 
@@ -53,7 +115,7 @@ membawa runtime Qt sendiri. Itu bukan bug yang perlu "dioptimasi".
 
 Ambil aset dari tag terbaru di [Releases](https://github.com/NetGeo-Network-Simmulation/netgeo/releases/tag/v1.2.125.2):
 
-| Aset | Ukuran | Apa isinya |
+| Aset | Platform | Apa isinya |
 |---|---|---|
 | `NetGeo-x86_64.AppImage` | Linux | Window Qt native, tanpa langkah instalasi — `chmod +x`, jalankan |
 | `netgeo_1.2.125.2_amd64.deb` | Debian/Ubuntu | `apt` yang pasang dependensi Qt |
@@ -199,88 +261,77 @@ Detail lengkap (lokasi file, aturan fallback, cara wizard Windows-nya dirakit) a
 
 ## Kenapa engine ini layak dipercaya
 
-Kebanyakan simulator cuma konsisten dengan dirinya sendiri — logikanya diperiksa pakai logika yang
-sama, jadi apapun hasilnya pasti "benar" menurut dirinya sendiri. NetGeo juga menjalankan **oracle
-test**: topologi yang sama persis dijalankan dua kali, sekali di engine Python deterministik kami,
-sekali lagi di container **FRR 10.7.1** asli. Hasilnya dibandingkan langsung dengan ketentuan
-RFC — bukan format CLI, bukan timing.
+Kebanyakan simulator cuma konsisten dengan dirinya sendiri. NetGeo juga menjalankan **oracle test**:
+topologi yang sama dijalankan sekali di engine Python deterministik dan sekali di container **FRR 10.7**
+asli, lalu hasilnya dibandingkan dengan ketentuan RFC, bukan format CLI atau timing.
 
 | Perbandingan | Ketentuan RFC | Hasil |
 |---|---|---|
 | Pemilihan DR/BDR OSPF (RFC 2328 §9.4/§7.3), non-preemptive | Siapa yang terpilih, dan router berprioritas lebih tinggi yang datang belakangan tidak menggantikan yang sudah menjabat | **Cocok** |
-| BGP best-path — AS-path terpendek | Rute dengan AS-path lebih pendek menang | **Cocok** |
-| BGP best-path — eBGP over iBGP | Rute hasil eBGP diutamakan atas rute hasil iBGP, kalau yang lain sama | **Cocok** |
+| BGP best-path - AS-path terpendek | Rute dengan AS-path lebih pendek menang | **Cocok** |
+| BGP best-path - eBGP over iBGP | Rute hasil eBGP diutamakan atas iBGP kalau yang lain sama | **Cocok** |
 
-Nol mismatch dari semua kasus yang sudah diuji. Lihat
-[`backend/tests/ORACLE_HARNESS.md`](backend/tests/ORACLE_HARNESS.md) untuk cara sebuah kasus
-dibangun.
-
-Tie-break yang tersisa — local-pref, ORIGIN, MED — sempat mandek lama. Bukan gara-gara
-harness-nya: engine ini memang belum punya cara untuk mengatur atribut-atribut itu, jadi logika
-best-path-nya sudah ada tapi tidak bisa disentuh siapa pun yang memakainya. `add_neighbor(...,
-local_pref_in=N, med_out=N)` dan `advertise_network(..., origin=...)` menutup celah itu di
-v1.2.123, jadi kasus oracle untuk ketiganya sekarang tinggal soal waktu, bukan lagi mustahil
-dikerjakan. Begitu MED bisa diatur, langsung ketahuan satu bug nyata: nilainya bocor lintas
-batas eBGP, tersembunyi selama ini karena nilainya memang selalu nol.
-
-Selebihnya, ini engine pure-Python (tanpa dependensi native — jalan di Linux, Windows, ARM) yang
-menggerakkan L2 (MAC learning, 802.1Q, STP, LACP), L3 (longest-prefix routing, NAT44, ACL, DHCP,
-DNS), OSPF multi-area, BGP dengan route-reflector dan community, VRRP, dual-stack IPv4+IPv6,
-antrean QoS berbasis DSCP, token-bucket QoS shaping, TCP FSM, EVPN Type-1, Segment Routing OSPF
-tanpa LDP, NPTv6, DNS64, CLI ala Cisco/MikroTik per device, export pcapng, sampai digital twin
-hasil import config lengkap dengan reachability engine yang menjawab "apakah A bisa menjangkau B"
-pakai jejak keputusan routing yang benar-benar dieksekusi sebagai bukti. Daftar fitur lengkapnya ada di
-[`dev-docs/ARCHITECTURE.md`](dev-docs/ARCHITECTURE.md).
+Nol mismatch dari semua kasus yang sudah dijalankan. Lihat
+[`backend/tests/ORACLE_HARNESS.md`](backend/tests/ORACLE_HARNESS.md) untuk cara sebuah kasus dibangun.
+Tie-break yang tersisa (local-pref, ORIGIN, MED) bisa diatur sejak v1.2.123, tetapi kasus oracle-nya
+belum ditulis. Workflow oracle jalan sesuai permintaan dan mingguan, dan bukan required check.
 
 Start di bawah 3 detik, idle di bawah 300 MB RAM.
 
 ---
 
-## Yang belum ada
+## Batasan yang diketahui
 
-Sengaja ditulis terus terang: fitur yang belum ada tapi kamu tahu, jauh lebih baik daripada fitur
-yang diklaim ada tapi ternyata rusak di tanganmu:
+Ditulis terus terang, karena fitur yang belum ada tapi kamu tahu lebih baik daripada fitur yang diklaim
+ada tapi rusak di tanganmu:
 
-- Tidak ada IS-IS, MPLS dataplane, atau EVPN DF election/aliasing. Segment Routing OSPF dan EVPN
-  Type-1 sudah tersedia.
-- QoS shaping tersedia sebagai token bucket per interface, tetapi belum ada policer atau hierarki shaper.
-- TCP FSM tersedia untuk koneksi/penutupan/retransmisi simulasi, bukan transport stack akurat sampai byte.
-- DNS64 dan NPTv6 tersedia; NAT64 stateful belum ada.
-- BGP local-pref/ORIGIN/MED sudah bisa dikonfigurasi sejak v1.2.123, tapi belum dicek-silang
-  lawan FRR — kasus oracle untuk itu ditulis berikutnya. Default-nya tetap local-pref 100, origin
-  IGP, MED 0.
-- Installer Windows (`netgeo-1.2.123-setup.exe`) belum pernah dijalankan di mesin Windows asli —
-  sudah dibangun dan diperiksa, belum diverifikasi end-to-end.
-- Tidak ada isolasi multi-tenant di bentuk full-online (#5) — satu instance bersama, satu set data
-  untuk semua.
-- Bentuk #2 (Google Maps) belum ada. Bentuk #1 masih memerlukan MBTiles yang dipasang pengguna agar
-  benar-benar tanpa akses peta internet.
+- IS-IS hanya level-2 single-area (tanpa L1, tanpa resync CSNP/PSNP). LDP versi "lite" (tanpa sesi LDP
+  sungguhan); rute VPNv4 dan EVPN lewat jalur samping yang disederhanakan, bukan sesi MP-BGP penuh.
+- Tidak ada RSVP-TE, serta tidak ada EVPN Type-5 atau anycast gateway.
+- QoS dan TCP adalah model perilaku; TCP bukan transport stack akurat sampai byte.
+- BGP local-pref/ORIGIN/MED belum dicek-silang dengan FRR; default tetap local-pref 100, origin IGP, MED 0.
+- Impor config hanya memahami config IOS-like dan RouterOS, dan mengabaikan stanza yang tidak dikenal.
+- Installer Windows sudah dibangun dan diperiksa, tetapi belum pernah dijalankan end-to-end di Windows asli.
+- Bentuk server bersama (#5) tidak punya isolasi multi-tenant.
+- Bentuk #2 (Google Maps) belum ada, dan bentuk #1 butuh file MBTiles yang kamu pasang agar benar-benar offline.
+- Emulasi butuh Podman rootless, jadi hanya Linux.
+
+---
+
+## Roadmap
+
+Arah, bukan janji atau jadwal:
+
+- **Engine:** cek-silang oracle untuk tie-break BGP yang tersisa, sesi MP-BGP sungguhan untuk VPNv4/EVPN, IS-IS
+  level 1, lebih banyak protokol yang dicek terhadap container NOS nyata.
+- **Distribusi:** verifikasi end-to-end build native Windows (lalu macOS), bundel basemap offline yang tidak
+  butuh jaringan, dan bentuk Google Maps.
+- **Pustaka perangkat:** naikkan mutu bukti 159 catatan perangkat, tambah vendor pack sebagai bundel `.ngpack`
+  yang bisa dilepas, dan tambah penempatan site dan tower outdoor.
+- **Emulasi:** lebih banyak NOS vendor lewat bring-your-own-image, dan desktop administrator yang disimulasikan.
+- **Produk:** lokalisasi UI dan pustaka device pack yang bisa dijelajahi.
 
 ---
 
 ## Teknologi yang dipakai
 
-**Backend:** Python 3.12+, FastAPI (async), Pydantic, PostgreSQL, Pytest.
-**Frontend:** React 18 + TypeScript, Vite, Zustand, React Flow, Tailwind CSS.
-**Infra:** Docker + Docker Compose di belakang nginx; packaging native lewat PyInstaller + Qt
-(pywebview).
+**Backend:** Python 3.12+, FastAPI (async), Pydantic, PostgreSQL, Pytest. **Frontend:** React 18 + TypeScript,
+Vite, Zustand, React Flow, MapLibre GL, three.js, Tailwind CSS. **Infra:** Docker Compose di belakang nginx;
+packaging native lewat PyInstaller + Qt (pywebview); Podman rootless untuk emulasi NOS.
 
 ---
 
-## Kontribusi
+## Kontribusi, keamanan, lisensi
 
-Mulai dari **[CONTRIBUTING.md](CONTRIBUTING.md)** — setup lokal, perintah yang dijalankan CI, alur
-branch/PR. Untuk arsitektur, kontrak determinisme engine, cara menambah protokol, dan struktur
-frontend, lihat **[dev-docs/](dev-docs/)**.
+- **Kontribusi:** mulai dari [CONTRIBUTING.md](CONTRIBUTING.md) (setup lokal, perintah CI, alur branch/PR).
+  Commit perlu sign-off DCO (`git commit -s`). Dokumen pengembang: [dev-docs/](dev-docs/).
+  Bug dan ide: [Issues](https://github.com/NetGeo-Network-Simmulation/netgeo/issues).
+- **Keamanan:** laporkan kerentanan secara privat, lihat [SECURITY.md](SECURITY.md).
+- **Lisensi:** [Apache-2.0](LICENSE) - Copyright 2026 Muhammad Surya Ragasin dan kontributor NetGeo
+  ([NOTICE](NOTICE)). Lisensi pihak ketiga: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) dan
+  [SBOM](sbom/netgeo.cdx.json).
+- **Merek dagang, logo, image NOS, tile peta:** [LEGAL.md](LEGAL.md) (dalam bahasa Inggris). Nama vendor adalah
+  merek dagang pemiliknya; tidak ada image NOS proprietary yang dibundel; syarat tile peta menjadi tanggung
+  jawab operator.
 
-Kerja di branch (`<scope>/<intent>`), jaga `main` tetap hijau, buka PR. `main` diproteksi — check
-`test` (lint backend + pytest) dan `build` (typecheck + build frontend) wajib lolos sebelum merge.
-
-Bug dan ide: [Issues](https://github.com/NetGeo-Network-Simmulation/netgeo/issues).
-
----
-
-## Lisensi
-
-[Apache-2.0](LICENSE) © Muhammad Surya Ragasin — Politeknik Negeri Sriwijaya, D4 Teknik
-Telekomunikasi.
+Dibuat oleh Muhammad Surya Ragasin (Politeknik Negeri Sriwijaya, D4 Teknik Telekomunikasi).

@@ -60,6 +60,7 @@ cd backend && .venv/bin/python -m pytest -m podman tests/test_podman_adaptor.py 
 
 - Pesan: `<scope>: <imperative>` — scope ringkas (engine, frontend, rf, tests, docs, ci), kalimat dalam Bahasa Indonesia atau Inggris, tanpa titik akhir.
 - Author: identitas kontributor masing-masing (nama + email yang sama dengan akun GitHub-nya). **Jangan pakai author orang lain.**
+- **Sign-off DCO** di setiap commit (`git commit -s`, lihat bagian DCO di bawah).
 - **Tanpa jejak AI**: tidak ada trailer `Co-Authored-By:` untuk asisten AI, tidak ada baris "Generated with …". Commit harus tampil sebagai karya kontributor manusianya.
 - Bump versi kalau slice menyentuh app (bukan hanya docs/CI): edit `backend/app/core/config.py` + `frontend/package.json`, naik `v1.<minor>.<NNN>` (NNN jalan terus, jangan reset). Tag `v1.<minor>.<NNN>` di commit bump.
 
@@ -116,9 +117,17 @@ By making a contribution to this project, I certify that:
     this project or the open source license(s) involved.
 ```
 
-Belum ada bot/CI check yang menolak PR tanpa sign-off — penegakan otomatis
-menyusul kalau Surya memutuskan begitu. Untuk sekarang ini murni dokumentasi,
-supaya alur PR yang sedang berjalan tidak mendadak terblokir.
+Workflow `.github/workflows/dco.yml` memeriksa setiap commit non-merge di PR:
+kalau ada yang tidak punya baris `Signed-off-by:`, check `dco` gagal dan PR
+tidak bisa di-merge. Memperbaikinya tanpa mengubah isi commit:
+
+```bash
+git rebase --signoff origin/main     # tambah sign-off ke semua commit di branch
+git push --force-with-lease          # hanya ke branch pribadimu, bukan main
+```
+
+Check ini baru aktif setelah workflow-nya ada di repo (setelah push); sampai
+itu, sign-off tetap wajib sebagai aturan.
 
 ## Yang tidak boleh di-commit
 
@@ -148,9 +157,11 @@ Dua file adalah **choke-point yang disengaja**, bukan area kerja bebas: `backend
 
 Prinsipnya minimal dan lean: satu slice = satu tujuan. Utamakan stdlib sebelum menambah dependency — kalau beberapa baris sudah cukup, jangan tarik library baru. Kalau satu PR menyentuh lebih dari 3 area engine yang tak berkaitan, pecah jadi beberapa PR kecil.
 
+Menambah atau menaikkan dependency (`backend/requirements*.txt`, `packaging/requirements.txt`, `frontend/package.json`)? Jalankan `python scripts/gen_third_party.py` dan commit `THIRD_PARTY_NOTICES.md`, `sbom/netgeo.cdx.json`, `scripts/third_party_python.json`. Dependency yang ikut terdistribusi dan berlisensi GPL/AGPL/LGPL atau tak dikenal ditolak lint lisensi kecuali ada alasan tercatat di `scripts/license_allowlist.json` — diputuskan maintainer, bukan di PR. Lisensi dan kebijakan konten pihak ketiga: [LEGAL.md](LEGAL.md).
+
 ## Tanya / diskusi
 
-Buka issue dengan template (`bug` atau `feature`) — Surya review.
+Buka issue dengan template (`bug` atau `feature`) — Surya review. Kerentanan keamanan **jangan** lewat issue publik: ikuti [SECURITY.md](SECURITY.md).
 
 ---
 
