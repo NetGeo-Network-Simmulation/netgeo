@@ -23,7 +23,7 @@ from app.api import device_types as dt
 from app.services import configgen
 from app.services.device_pack_archive import MODULE_CATEGORIES, install_archive, validate_glb
 from engine.emulation.kinds import KINDS
-from tests.test_cli_runcfg import DIALECTS, _enter, _leave, _session
+from tests.test_cli_runcfg import DIALECTS, _enter, _leave, _session, _want
 from tests.test_configgen_golden import CASES, _node, _ros_lint
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -307,11 +307,31 @@ def test_f_golden_render_for_the_targets_yaml_version(nos):
         assert _ros_lint(out) == []  # oracle level `lint`
 
 
+def _paste_junos(s, render: str) -> None:
+    """Junos deep dialect (3.6): config-gen's set render goes in through `load set terminal` (input ends on a ^D
+    line) and only the commit makes it the active configuration."""
+    s.execute("configure")
+    s.execute("load set terminal")
+    assert s.execute(render + "\n^D") == "load complete\n"
+    assert s.execute("commit") == "commit complete\n"
+    s.execute("exit")
+
+
 @pytest.mark.parametrize("nos", [n for n in NOS_TARGETS if n in DIALECTS])
 def test_f_console_enters_config_mode_and_shows_the_3_2_round_trip(nos):
     s, render = _session(nos)
     enter, _, show_run, *_ = DIALECTS[nos]
-    assert s.execute(show_run) == render
+    want = _want(nos, render)  # Junos: `| display set` is the effective set statements (no `#` comments, no `delete`)
+    assert s.execute(show_run) == want
+    if nos == "junos":
+        assert not any(ln.startswith("#") for ln in want.splitlines())
+        _paste_junos(s, render)  # onto the live box: still the render
+        assert s.execute(show_run) == want
+        empty, _ = _session(nos, empty=True)  # and into a fresh box: the same effective config appears
+        assert empty.execute(show_run) == ""
+        _paste_junos(empty, render)
+        assert empty.execute(show_run) == want
+        return
     assert not any(DIALECTS[nos][4] in s.execute(cmd) for cmd in enter)  # config mode accepted (SR OS keeps its prompt)
     assert s.execute(render) == ""
     _leave(s, nos)
