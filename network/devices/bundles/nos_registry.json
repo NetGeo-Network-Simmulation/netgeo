@@ -1,7 +1,7 @@
 {
-  "_comment": "Hand-maintained: vendor id -> NOS targets. nos = a config-gen/targets.yaml row; template_id and dialect_id are derived by the generator (configgen._TEMPLATE_MAP, dialects.for_nos). dialect_level: deep = IOS-XE, RouterOS, VRP and Junos (own command tables; Junos: candidate/commit/rollback, slice 3.6); prompt = own prompts/error style only (eos, sros); fallback = for_nos() returns the base Cisco dialect (iosxr, nxos, vyos, srl). oracle_level: targets.yaml `oracle`, except routeros = lint (config-gen/oracles/routeros-7.json property-name lint, tests/test_configgen_golden.py). byoi_kind: only EULA kinds (KINDS[k].requires_ack); FRR/BIRD/OVS/VyOS images stay in core. Every vendor not listed is hardware-only.",
+  "_comment": "Hand-maintained: vendor id -> NOS targets. nos = a config-gen/targets.yaml row; template_id and dialect_id are derived by the generator (configgen._TEMPLATE_MAP, dialects.for_nos). dialect_level: deep = IOS-XE, RouterOS, VRP, Junos and EOS (own command tables; Junos: candidate/commit/rollback, slice 3.6; EOS slice 3.7); prompt = own prompts/error style only (sros); fallback = for_nos() returns the base Cisco dialect (iosxr, nxos, vyos, srl). oracle_level: targets.yaml `oracle`, except routeros = lint (config-gen/oracles/routeros-7.json property-name lint, tests/test_configgen_golden.py). byoi_kind: only EULA kinds (KINDS[k].requires_ack); FRR/BIRD/OVS/VyOS images stay in core. Every vendor not listed is hardware-only.",
   "vendors": {
-    "arista": [{"nos": "eos", "dialect_level": "prompt", "oracle_level": "batfish", "byoi_kind": null}],
+    "arista": [{"nos": "eos", "dialect_level": "deep", "oracle_level": "batfish", "byoi_kind": null}],
     "cisco": [
       {"nos": "ios", "dialect_level": "deep", "oracle_level": "batfish", "byoi_kind": null},
       {"nos": "iosxr", "dialect_level": "fallback", "oracle_level": "batfish", "byoi_kind": null},
