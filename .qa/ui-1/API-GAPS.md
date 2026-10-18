@@ -1,5 +1,6 @@
 # UI-1 API gaps for Claude
 
-- `GET /api/device-types` does not expose full `field_provenance`, an explicit evidence tier, or lifecycle/EoS status. UI-1 therefore labels evidence from exposed `power_provenance` plus pack-scoped provenance notes, and detects EoS only from scoped notes/description text. A typed `evidence_tier` and `lifecycle_status` on `DeviceType` would make these badges complete and deterministic.
-- Indoor/outdoor is not a first-class response field. UI-1 derives outdoor from `physical.form_factor` (`outdoor`, `pole`, `mast`, `strand`, or `radio`); all other devices are treated as indoor. Exposing the pack's mount/placement classification would remove this heuristic.
-- Module compatibility is node-scoped in `/nodes/{id}/modules/compatible`; the library has no node yet. UI-1 applies the same static slot/category/form-factor/width/lanes/host constraints client-side to the `/module-types` catalogue. A device-type-scoped compatibility endpoint would keep this logic authoritative.
+## Resolved by UX-BE (UI P1)
+
+- `DeviceType` now carries typed `evidence_tier`, `lifecycle_status` and `placement`; the Device Library badges and the Indoor/Outdoor filter read them (absent on an older backend = neutral indoor / pack-Mixed / unknown) instead of deriving them from provenance notes, description text or `physical.form_factor`.
+- Module compatibility for a bare device type is `GET /api/device-types/{id}/compatible-modules?slot_id=|port=`; the Device Library module tab and the hardware panel's slot overview use it, and the client-side `compatibleModules()` duplicate is gone.

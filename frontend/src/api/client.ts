@@ -1105,6 +1105,10 @@ export interface DeviceType {
   /** Physical expansion bays. null means the device is fixed-configuration. */
   slots?: DeviceSlot[] | null;
   power_provenance?: Record<string, string> | null;
+  /** Server-derived (UX-BE). Absent on an older backend; the library then shows neutral defaults. */
+  evidence_tier?: 'V' | 'Mixed' | 'Unverified' | 'Core';
+  lifecycle_status?: 'current' | 'eos' | 'unknown';
+  placement?: 'indoor' | 'outdoor';
 }
 
 export interface DeviceSlot {
@@ -1193,6 +1197,9 @@ export const deviceTypesApi = {
   create: (body: DeviceTypeCreate) =>
     http.post<DeviceType>('/device-types', body).then((r) => r.data),
   remove: (id: string) => http.delete(`/device-types/${id}`).then(() => undefined),
+  /** Modules that fit a slot (or a cage `port`) of a bare device type; no node needed. */
+  compatibleModules: (id: string, target: { slot_id?: string; port?: string }) =>
+    http.get<CompatibleModule[]>(`/device-types/${encodeURIComponent(id)}/compatible-modules`, { params: target }).then((r) => r.data),
 
   /** Register a custom type backed by a Docker image. */
   fromDocker: (image: string, name?: string) =>
