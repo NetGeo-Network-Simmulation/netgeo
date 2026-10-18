@@ -84,7 +84,7 @@ def _glb(url: str, profile: str, label: str) -> tuple[bytes, bool]:
 
 
 def _assets(bundle: dict, profile: str) -> tuple[dict[str, bytes], dict[str, str], list[dict], list[str]]:
-    """(archive path -> bytes, ref -> archive path, manifest `assets` entries for chassis GLBs,
+    """(archive path -> bytes, ref -> archive path, manifest `assets` entries: chassis, rackmount accessory and module GLBs,
     refs whose source GLB carries a logo)."""
     files: dict[str, bytes] = {}
     archive: dict[str, str] = {}
@@ -106,9 +106,11 @@ def _assets(bundle: dict, profile: str) -> tuple[dict[str, bytes], dict[str, str
         entries.append({"kind": "chassis-glb", "device_id": ref.split(":", 1)[1], "path": path,
                         **({"trademark_pending": True} if logo and profile == "pending" else {})})
         if "rackmount_accessory" in a:
-            add(ref, a["rackmount_accessory"], "accessories/", "#rackmount_accessory")
+            path, _ = add(ref, a["rackmount_accessory"], "accessories/", "#rackmount_accessory")
+            entries.append({"kind": "rackmount-accessory-glb", "device_id": ref.split(":", 1)[1], "path": path})
     for ref, a in sorted(bundle["assets"]["modules"].items()):
-        add(ref, a["glb"], "modules/")
+        path, _ = add(ref, a["glb"], "modules/")
+        entries.append({"kind": "module-glb", "part": ref.split(":", 1)[1], "path": path})
     return files, archive, entries, sorted(logos)
 
 
