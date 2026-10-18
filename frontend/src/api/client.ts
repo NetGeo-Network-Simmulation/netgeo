@@ -307,6 +307,76 @@ export const physicalApi = {
     http.get<PlantReport>(`/projects/${projectId}/plant`).then((r) => r.data),
 };
 
+/* ------------------------------- Auto-rack -------------------------------- */
+/** `backend/app/api/auto_rack.py`: a dry-run plan, then an atomic confirm guarded by its `revision`. */
+export interface AutoRackPlacement {
+  node_id: string;
+  name: string;
+  kind: string;
+  rack_id: string;
+  rack: string;
+  ru_start: number;
+  ru_span: number;
+  watts: number;
+}
+export interface AutoRackRejection {
+  node_id: string;
+  name: string;
+  kind: string;
+  /** not_rackmountable | no_rack | no_free_ru | power_capacity | heat_capacity */
+  reason: string;
+  message: string;
+}
+export interface AutoRackViolation {
+  rack_id: string;
+  rack: string;
+  kind: 'power' | 'heat';
+  capacity_w: number;
+  projected_w: number;
+  /** Absent when the rack was already over its ceiling before any placement. */
+  node_id?: string;
+}
+export interface AutoRackRack {
+  rack_id: string;
+  name: string;
+  ru_height: number;
+  ru_used: number;
+  power_w: number;
+  power_capacity_w: number | null;
+  heat_w: number;
+  heat_capacity_w: number | null;
+}
+export interface AutoRackPreview {
+  project_id: string;
+  revision: string;
+  order: string[];
+  placements: AutoRackPlacement[];
+  rejected: AutoRackRejection[];
+  capacity_violations: AutoRackViolation[];
+  racks: AutoRackRack[];
+  /** Placed nodes whose wattage is unknown or unverified, so it was not counted. */
+  unknown_power: string[];
+}
+export interface AutoRackApplied {
+  node_id: string;
+  rack_id: string;
+  ru_start: number;
+  ru_span: number;
+  site_id: string | null;
+}
+
+export const autoRackApi = {
+  preview: (projectId: string, body: { node_ids?: string[]; rack_ids?: string[] } = {}) =>
+    http.post<AutoRackPreview>(`/projects/${projectId}/auto-rack/preview`, body).then((r) => r.data),
+  confirm: (projectId: string, preview: Pick<AutoRackPreview, 'revision' | 'placements'>) =>
+    http
+      .post<{ revision: string; applied: AutoRackApplied[] }>(`/projects/${projectId}/auto-rack/confirm`, {
+        revision: preview.revision,
+        placements: preview.placements.map(({ node_id, rack_id, ru_start, ru_span }) => ({ node_id, rack_id, ru_start, ru_span })),
+      })
+      .then((r) => r.data),
+};
+
 /* ------------------------------ Education -------------------------------- */
 /**
  * Education activities + auto-grading (NG-EDU-01/02/03). An activity bundles
