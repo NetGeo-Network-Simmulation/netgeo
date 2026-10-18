@@ -83,11 +83,13 @@ def _glb(url: str, profile: str, label: str) -> tuple[bytes, bool]:
     return out, bool(removed)
 
 
-def _assets(bundle: dict, profile: str) -> tuple[dict[str, bytes], dict[str, str], list[dict]]:
-    """(archive path -> bytes, ref -> archive path, manifest `assets` entries for chassis GLBs)."""
+def _assets(bundle: dict, profile: str) -> tuple[dict[str, bytes], dict[str, str], list[dict], list[str]]:
+    """(archive path -> bytes, ref -> archive path, manifest `assets` entries for chassis GLBs,
+    refs whose source GLB carries a logo)."""
     files: dict[str, bytes] = {}
     archive: dict[str, str] = {}
     entries = []
+    logos: set[str] = set()
 
     def add(ref: str, url: str, folder: str, suffix: str = "") -> tuple[str, bool]:
         path = f"assets/{folder}{Path(url).name}"
@@ -95,6 +97,8 @@ def _assets(bundle: dict, profile: str) -> tuple[dict[str, bytes], dict[str, str
         if files.setdefault(path, data) != data:
             raise SystemExit(f"{ref}: two different GLBs share the archive path {path}")
         archive[ref + suffix] = path
+        if logo:
+            logos.add(ref)
         return path, logo
 
     for ref, a in sorted(bundle["assets"]["devices"].items()):
@@ -105,7 +109,7 @@ def _assets(bundle: dict, profile: str) -> tuple[dict[str, bytes], dict[str, str
             add(ref, a["rackmount_accessory"], "accessories/", "#rackmount_accessory")
     for ref, a in sorted(bundle["assets"]["modules"].items()):
         add(ref, a["glb"], "modules/")
-    return files, archive, entries
+    return files, archive, entries, sorted(logos)
 
 
 def _mentions(item: dict, needles: set[str]) -> bool:
@@ -158,11 +162,14 @@ def build(vendor: str, profile: str = "public", out_dir: Path | None = None) -> 
         raise SystemExit(f"the pending profile writes only under {BUILD}: logos are never publishable")
     bundle = json.loads((BUNDLES / f"{vendor}.json").read_text(encoding="utf-8"))
     docs, n_dev, n_mod = _documents(bundle, vendor)
-    assets, archive, entries = _assets(bundle, profile)
+    assets, archive, entries, logos = _assets(bundle, profile)
     files = {**docs, **assets}
     manifest = _manifest(bundle, profile, files, entries, n_dev, n_mod)
     index = {**bundle, "schema": "netgeo.vendor-bundle-index.v1", "bundle_schema": bundle["schema"],
-             "rights": {**bundle["rights"], "logo_profile": profile}, "publishable": profile == "public",
+             "rights": {**bundle["rights"], "logo_profile": profile, "trademark_pending": profile == "pending" and bool(logos),
+                        "trademark_pending_assets": logos if profile == "pending" else [],
+                        "logos_removed_from": logos if profile == "public" else []},
+             "publishable": profile == "public",
              "archive": dict(sorted(archive.items())),
              "files": {p: hashlib.sha256(b).hexdigest() for p, b in sorted(files.items())}}
     index["digest"] = hashlib.sha256("".join(f"{p} {h}\n" for p, h in index["files"].items()).encode()).hexdigest()
