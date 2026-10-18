@@ -71,10 +71,11 @@
         "form_factor": "2U-rackmount"
       },
       "slots": [
-        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"]},
-        {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"]}
+        {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "group": "power", "accepts": ["psu"]},
+        {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "group": "power", "accepts": ["psu"]}
       ],
       "field_provenance": {
+        "hot_swappable": {"status": "V", "source": "https://i.dell.com/sites/csdocuments/Product_Docs/en/poweredge-r760-spec-sheet.pdf", "note": "hot-swappable per vendor documentation (slots psu1, psu2); evidence 2026-10-17"},
         "psu_slots": {"status": "V", "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us", "note": "'supports up to two AC or DC power supply units (PSUs)'. Rear position and hot-swap are not stated on that page, so none is set."},
         "psu_default": {"status": "UNVERIFIED", "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us", "note": "The R760 is configured per order from 700 W to 3200 W (AC, HVDC, -48 V DC); the manual names no standard supply and no PSU blank, so no default_module or blank_part is set. Select one of the DELL-R760-PSU-* modules."},
         "ru": {
@@ -279,10 +280,11 @@
         {"id": "r4s2", "slot_type": "pcie", "position": "rear", "group": "r4", "form_factor": "pcie", "lanes": 16, "height": "lp", "accepts": ["nic-pcie"]},
         {"id": "ocp1", "slot_type": "ocp3", "position": "rear", "form_factor": "ocp3", "lanes": 8, "accepts": ["nic-ocp"]},
         {"id": "ocp2", "slot_type": "ocp3", "position": "rear", "form_factor": "ocp3", "lanes": 8, "accepts": ["nic-ocp"]},
-        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]},
-        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]}
+        {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]},
+        {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]}
       ],
       "field_provenance": {
+        "hot_swappable": {"status": "V", "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server", "note": "hot-swappable per vendor documentation (slots psu1, psu2); evidence 2026-10-17"},
         "psu_slots": {"status": "V", "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server", "note": "'Up to two hot-swap redundant AC power supplies'; the bays are at the rear (existing slot record)."},
         "psu_default": {"status": "UNVERIFIED", "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical", "note": "Ten CRPS / CRPS Premium models (800-3200 W; AC, HVAC/HVDC, -48 V dc) are orderable and the preconfigured models vary (for example 2x 800W PT); no single standard supply or PSU blank is named, so no default is set. Lenovo requires same wattage, vendor and part number across the installed CRPS supplies (mixing is not enforced in the pack)."},
         "slots": {
@@ -879,12 +881,13 @@
       "power": {"typical_w": 2434, "max_w": 3209, "psu": "redundant hot-swappable", "feed": "AC or DC; do not mix input types"},
       "physical": {"ru": 4, "form_factor": "4U-rackmount HA pair", "width_mm": 447, "depth_mm": 876.3, "height_mm": 177.8, "weight_g": 53500, "drive_slots": 48, "controllers": 2},
       "slots": [
-        {"id": "psu1", "slot_type": "psu", "group": "power-ctrl1", "accepts": ["psu"]},
-        {"id": "psu2", "slot_type": "psu", "group": "power-ctrl1", "accepts": ["psu"]},
-        {"id": "psu3", "slot_type": "psu", "group": "power-ctrl2", "accepts": ["psu"]},
-        {"id": "psu4", "slot_type": "psu", "group": "power-ctrl2", "accepts": ["psu"]}
+        {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "group": "power-ctrl1", "accepts": ["psu"]},
+        {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "group": "power-ctrl1", "accepts": ["psu"]},
+        {"id": "psu3", "hot_swappable": true, "slot_type": "psu", "group": "power-ctrl2", "accepts": ["psu"]},
+        {"id": "psu4", "hot_swappable": true, "slot_type": "psu", "group": "power-ctrl2", "accepts": ["psu"]}
       ],
       "field_provenance": {
+        "hot_swappable": {"status": "V", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/power-supply-replace.html", "note": "hot-swappable per vendor documentation (slots psu1, psu2, psu3, psu4); evidence 2026-10-17"},
         "psu_slots": {"status": "V", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/chassis-replace-move-hardware.html", "note": "'all four power supply units (PSUs), two per controller'; the supplies sit in the controller modules (hot-swappable per the PSU replacement guide). Chassis position is not stated."},
         "psu_default": {"status": "UNVERIFIED", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/power-supply-replace.html", "note": "AC and DC PSU variants exist (do not mix input types) and NetApp prints no PSU part number or wattage; the SKU's input type is unknown, so no default is set."},
         "dimensions": {"status": "V", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/a90-key-specifications.html", "note": "4U, 17.6-inch (447 mm) body width, 34.5-inch (876.3 mm) depth and 53.5 kg weight."},

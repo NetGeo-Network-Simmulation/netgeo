@@ -53,6 +53,7 @@ from app.models.schemas import (  # noqa: F401
     NodeCreate,
     NodeKind,
     NodeMode,
+    NodePower,
     NodeStatus,
     NodeUpdate,
     Nos,

@@ -1,0 +1,141 @@
+"""Auto-rack planner (UX-BE): put a project's unracked devices into its racks.
+
+Pure and deterministic. ``plan`` is a dry run that returns placements, rejected devices (with a
+machine-readable reason) and capacity violations; ``revision`` hashes exactly the state the plan
+depends on, so ``confirm`` can refuse a plan that went stale. Power and heat reuse
+``rack_power.node_power``, so unknown or UNVERIFIED wattage is never counted, only reported.
+
+Order: candidates are sorted by (role rank, RU span, node id); each takes the lowest free RU span of
+the first rack (by name, then id) that fits it within the rack's power and heat ceilings.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from typing import TYPE_CHECKING
+
+from app.models import Node, Rack
+from app.services.modules import Catalog
+from app.services.rack_power import node_power
+
+if TYPE_CHECKING:  # pragma: no cover
+    from app.api.device_types import DeviceType
+
+ROLE_ORDER = ("router", "firewall", "olt", "switch", "server")   # top of the rack first
+RACKMOUNT_KINDS = frozenset(ROLE_ORDER)
+
+
+def node_ru(node: Node, device: "DeviceType | None") -> int | None:
+    """RU span to reserve, or None when the node is not rack equipment."""
+    if node.mount is not None:
+        return None
+    ru = (device.physical or {}).get("ru") if device else None
+    if isinstance(ru, int) and not isinstance(ru, bool):
+        return ru if ru >= 1 else None
+    return max(node.ru_span or 1, 1) if node.kind in RACKMOUNT_KINDS else None
+
+
+def _load_w(node: Node, device: "DeviceType | None", catalog: Catalog, unknown: list) -> float:
+    row = node_power(node, device, catalog, unknown)
+    return row["max_w"] or row["typical_w"]
+
+
+def _fits(rack: Rack, node: Node) -> bool:
+    return rack.site_id is None or node.site_id is None or rack.site_id == node.site_id
+
+
+def _free_start(used: set[int], height: int, span: int) -> int | None:
+    for start in range(1, height - span + 2):
+        if not any(u in used for u in range(start, start + span)):
+            return start
+    return None
+
+
+def revision(nodes: list[Node], racks: list[Rack], devices: dict[str, "DeviceType"], catalog: Catalog) -> str:
+    """Token over everything a plan reads: placement fields, RU/watts per node, rack size and ceilings."""
+    rows = []
+    for n in sorted(nodes, key=lambda n: n.id):
+        dev = devices.get(n.device_type_id or "")
+        rows.append([n.id, n.kind, n.rack_id, n.ru_start, n.ru_span, n.site_id, n.device_type_id,
+                     n.mount.model_dump() if hasattr(n.mount, "model_dump") else n.mount,
+                     node_ru(n, dev), _load_w(n, dev, catalog, [])])
+    cells = [[r.id, r.ru_height, r.site_id, r.power_capacity_w, r.heat_capacity_w] for r in sorted(racks, key=lambda r: r.id)]
+    raw = json.dumps({"nodes": rows, "racks": cells}, sort_keys=True, default=str)
+    return hashlib.sha256(raw.encode()).hexdigest()[:32]
+
+
+def plan(nodes: list[Node], racks: list[Rack], devices: dict[str, "DeviceType"], catalog: Catalog,
+         node_ids: set[str] | None = None, rack_ids: set[str] | None = None) -> dict:
+    unknown: list[dict] = []
+    targets = sorted((r for r in racks if rack_ids is None or r.id in rack_ids), key=lambda r: (r.name, r.id))
+    used = {r.id: set() for r in targets}
+    power = {r.id: 0.0 for r in targets}
+    for n in nodes:                       # what is already racked (not just the requested racks' own)
+        if n.rack_id in used and n.ru_start is not None:
+            used[n.rack_id].update(range(n.ru_start, n.ru_start + (n.ru_span or 1)))
+        if n.rack_id in power:
+            power[n.rack_id] += _load_w(n, devices.get(n.device_type_id or ""), catalog, [])
+
+    baseline = dict(power)
+    candidates = [n for n in nodes if n.rack_id is None and (node_ids is None or n.id in node_ids)]
+    rows = []
+    for n in candidates:
+        dev = devices.get(n.device_type_id or "")
+        rows.append((n, dev, node_ru(n, dev)))
+    rows.sort(key=lambda t: (ROLE_ORDER.index(t[0].kind) if t[0].kind in ROLE_ORDER else len(ROLE_ORDER),
+                             t[2] or 0, t[0].id))
+
+    placements, rejected, violations = [], [], []
+    for n, dev, ru in rows:
+        base = {"node_id": n.id, "name": n.name, "kind": n.kind}
+        if ru is None:
+            rejected.append({**base, "reason": "not_rackmountable",
+                             "message": f"{n.name} is not rack equipment (kind {n.kind}, mount or 0 RU)"})
+            continue
+        if not targets:
+            rejected.append({**base, "reason": "no_rack", "message": "the project has no rack to place into"})
+            continue
+        watts = _load_w(n, dev, catalog, unknown)
+        placed, why = None, "no_free_ru"
+        for rack in targets:
+            if not _fits(rack, n):
+                continue
+            start = _free_start(used[rack.id], rack.ru_height, ru)
+            if start is None:
+                continue
+            after = power[rack.id] + watts
+            over = [(kind, cap) for kind, cap in (("power", rack.power_capacity_w), ("heat", rack.heat_capacity_w))
+                    if cap is not None and after > cap]
+            if over:
+                why = f"{over[0][0]}_capacity"
+                violations.extend({"rack_id": rack.id, "rack": rack.name, "kind": kind, "capacity_w": cap,
+                                   "projected_w": round(after, 3), "node_id": n.id} for kind, cap in over)
+                continue
+            placed = (rack, start)
+            break
+        if placed is None:
+            rejected.append({**base, "reason": why, "message": {
+                "no_free_ru": f"no rack has {ru} free RU for {n.name}",
+                "power_capacity": f"{n.name} would exceed a rack's power capacity",
+                "heat_capacity": f"{n.name} would exceed a rack's heat capacity"}[why]})
+            continue
+        rack, start = placed
+        used[rack.id].update(range(start, start + ru))
+        power[rack.id] += watts
+        placements.append({**base, "rack_id": rack.id, "rack": rack.name, "ru_start": start, "ru_span": ru, "watts": watts})
+
+    for rack in targets:   # racks already over a ceiling before any placement
+        for kind, cap in (("power", rack.power_capacity_w), ("heat", rack.heat_capacity_w)):
+            if cap is not None and baseline[rack.id] > cap:
+                violations.append({"rack_id": rack.id, "rack": rack.name, "kind": kind, "capacity_w": cap,
+                                   "projected_w": round(baseline[rack.id], 3)})
+    return {
+        "order": ["role", "ru", "id"],
+        "placements": placements,
+        "rejected": rejected,
+        "capacity_violations": violations,
+        "racks": [{"rack_id": r.id, "name": r.name, "ru_height": r.ru_height, "ru_used": len(used[r.id]),
+                   "power_w": round(power[r.id], 3), "power_capacity_w": r.power_capacity_w,
+                   "heat_w": round(power[r.id], 3), "heat_capacity_w": r.heat_capacity_w} for r in targets],
+        "unknown_power": sorted({u["node_id"] for u in unknown if u["node_id"] in {p["node_id"] for p in placements}}),
+    }

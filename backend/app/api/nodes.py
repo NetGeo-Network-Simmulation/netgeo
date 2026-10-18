@@ -8,7 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.deps import repo, translate_not_found
-from app.models import Node, NodeCreate, NodeUpdate
+from app.models import Node, NodeCreate, NodePower, NodeUpdate
 from app.services import notify
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
@@ -79,6 +79,20 @@ async def update_node(
         _check_nos_type(fields.get("nos") or current.nos, fields.get("nos_type", current.nos_type))
     try:
         updated = await r.update_node(node_id, fields)
+    except StoreNotFound as exc:
+        raise translate_not_found(exc) from exc
+    await notify.node_changed(r, updated)
+    return updated
+
+
+@router.post("/nodes/{node_id}/power", response_model=Node)
+async def set_power(
+    node_id: str, body: NodePower, r: Annotated[MemoryRepository, Depends(repo)]
+):
+    """Power the chassis ``on`` or ``off`` (idempotent). Powered-on nodes refuse module changes in
+    slots that are not hot-swappable (see app/services/modules.py)."""
+    try:
+        updated = await r.update_node(node_id, {"power_state": body.state})
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc
     await notify.node_changed(r, updated)

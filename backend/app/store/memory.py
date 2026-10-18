@@ -352,6 +352,49 @@ class MemoryRepository:
             self._save()
             return updated
 
+    async def place_nodes(self, project_id: str, placements: list[dict], guard=None) -> list[Node]:
+        """All-or-nothing rack placement (auto-rack confirm): ``guard`` (sync, may raise) runs under
+        the lock, every placement is validated with the ``update_node`` rules (range, overlap, site),
+        then all are applied with one disk write. ponytail: not ported to the PostgresRepository sketch."""
+        from app.exceptions.base import ValidationError
+        async with self._lock:
+            if guard is not None:
+                guard()
+            moving = {p["node_id"] for p in placements}
+            used: dict[str, list[tuple[int, int, str]]] = defaultdict(list)
+            for n in self._nodes.values():
+                if n.rack_id and n.ru_start is not None and n.id not in moving:
+                    used[n.rack_id].append((n.ru_start, n.ru_start + (n.ru_span or 1) - 1, n.name))
+            problems, staged = [], []
+            for p in placements:
+                node, rack = self._nodes.get(p["node_id"]), self._racks.get(p["rack_id"])
+                if node is None or node.project_id != project_id:
+                    problems.append(f"unknown node {p['node_id']}")
+                    continue
+                if rack is None or rack.project_id != project_id:
+                    problems.append(f"{node.name}: unknown rack {p['rack_id']}")
+                    continue
+                lo, hi = p["ru_start"], p["ru_start"] + p["ru_span"] - 1
+                if lo < 1 or hi > rack.ru_height:
+                    problems.append(f"{node.name}: RU {lo}-{hi} does not fit rack {rack.name!r} ({rack.ru_height}U)")
+                elif rack.site_id and node.site_id and node.site_id != rack.site_id:
+                    problems.append(f"{node.name}: belongs to another site than rack {rack.name!r}")
+                elif clash := next((o for o in used[rack.id] if lo <= o[1] and o[0] <= hi), None):
+                    problems.append(f"{node.name}: RU {lo}-{hi} clashes with {clash[2]!r} (U{clash[0]}-{clash[1]}) in {rack.name!r}")
+                else:
+                    used[rack.id].append((lo, hi, node.name))
+                    staged.append((node, rack, p))
+            if problems:
+                raise ValidationError("; ".join(problems), code="invalid_placement")
+            out = []
+            for node, rack, p in staged:
+                updated = node.model_copy(update={"rack_id": rack.id, "ru_start": p["ru_start"], "ru_span": p["ru_span"],
+                                                  "site_id": rack.site_id or node.site_id})
+                self._nodes[node.id] = updated
+                out.append(updated)
+            self._save()
+            return out
+
     async def delete_node(self, nid: str) -> None:
         async with self._lock:
             node = await self.get_node(nid)
@@ -397,6 +440,42 @@ class MemoryRepository:
         async with self._lock:
             link = await self.get_link(lid)
             updated = link.model_copy(update={k: v for k, v in patch.items() if v is not None})
+            self._links[lid] = updated
+            self._save()
+            return updated
+
+    def _mark_iface(self, iface_id: str, link_id: str | None) -> None:
+        """Point ``Interface.peer_link_id`` at ``link_id`` (None clears it). Caller holds the lock."""
+        for nid, node in self._nodes.items():
+            for i, iface in enumerate(node.interfaces):
+                if iface.id == iface_id and iface.peer_link_id != link_id:
+                    ifaces = list(node.interfaces)
+                    ifaces[i] = iface.model_copy(update={"peer_link_id": link_id})
+                    self._nodes[nid] = node.model_copy(update={"interfaces": ifaces})
+                    return
+
+    async def relink(self, lid: str, a_iface: str, b_iface: str, patch: dict | None = None) -> Link:
+        """Atomically move a link's ends (re-port): one lock hold, one disk write. The Link id and
+        its Cables stay; a full a<->b swap swaps each cable's transceiver pair with it.
+        ponytail: not ported to the unwired PostgresRepository sketch."""
+        async with self._lock:
+            link = await self.get_link(lid)
+            taken = {i for other in self._links.values() if other.id != lid for i in (other.a_iface, other.b_iface)}
+            busy = [i for i in (a_iface, b_iface) if i in taken]
+            if busy:
+                from app.exceptions.base import Conflict
+                raise Conflict(f"interface(s) already in use by another link: {', '.join(busy)}",
+                               code="port_occupied")
+            rest = {k: v for k, v in (patch or {}).items() if v is not None and k not in ("a_iface", "b_iface")}
+            updated = link.model_copy(update={**rest, "a_iface": a_iface, "b_iface": b_iface})
+            for old in {link.a_iface, link.b_iface} - {a_iface, b_iface}:
+                self._mark_iface(old, None)
+            for new in (a_iface, b_iface):
+                self._mark_iface(new, lid)
+            if (a_iface, b_iface) == (link.b_iface, link.a_iface):
+                for cid, cable in self._cables.items():
+                    if cable.link_id == lid:
+                        self._cables[cid] = cable.model_copy(update={"transceivers": cable.transceivers[::-1]})
             self._links[lid] = updated
             self._save()
             return updated

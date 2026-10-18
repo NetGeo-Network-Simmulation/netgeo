@@ -13,10 +13,12 @@ links without any of them knowing this module exists.
 """
 from __future__ import annotations
 
+import re
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from app.models import Cable, CableMedia, LinkStatus, Node, Topology
+from app.models import Cable, CableMedia, Interface, LinkStatus, Node, Topology
+from app.services.modules import cage_family, fixed_port
 
 
 @dataclass(frozen=True)
@@ -46,7 +48,59 @@ CABLE_SPECS: dict[CableMedia, MediaSpec] = {
     CableMedia.dac: MediaSpec(max_length_m=10.0, ns_per_m=4.30),
     CableMedia.coax: MediaSpec(max_length_m=500.0, ns_per_m=4.55),
     CableMedia.gpon_drop: MediaSpec(max_length_m=20_000.0, ns_per_m=4.90),
+    # Teaching values like the rest: AOC 100 m (10G multimode-class reach),
+    # RS-232 15 m (the classic serial limit), copper/glass velocity as above.
+    CableMedia.aoc: MediaSpec(max_length_m=100.0, ns_per_m=4.90),
+    CableMedia.serial: MediaSpec(max_length_m=15.0, ns_per_m=5.56),
 }
+
+_COPPER = {CableMedia.cat5e, CableMedia.cat6, CableMedia.cat6a}
+_CONSOLE_NAME = re.compile(r"^(console|con)(\d|[-_/ ]|$)", re.I)
+
+
+def pack_devices() -> dict:
+    """Enabled pack devices by id. Lazy import: ``app.api.device_types`` imports the store,
+    which imports this module. Re-parses the packs, so call it only when a verdict needs it."""
+    from app.api.device_types import _load_enabled_pack_devices
+    return {d.id: d for d in _load_enabled_pack_devices()}
+
+
+def is_console_port(node: Node, iface: Interface, devices: dict) -> bool:
+    """A pack port group typed/roled ``console``, else a console-looking interface name."""
+    port = fixed_port(devices.get(node.device_type_id or ""), iface.name)
+    if port and "console" in (port.get("type"), port.get("role")):
+        return True
+    return bool(_CONSOLE_NAME.match(iface.name))
+
+
+# Which media each Interface.type takes (mirrors frontend/src/lib/cablePorts.ts).
+_OPTICAL = {CableMedia.mmf_om3, CableMedia.mmf_om4, CableMedia.smf_os2, CableMedia.dac, CableMedia.aoc}
+_MEDIA_BY_PORT: dict[str, set[CableMedia]] = {
+    "eth": _COPPER | {CableMedia.coax},
+    "sfp": _OPTICAL, "sfp28": _OPTICAL, "qsfp": _OPTICAL,
+    "gpon": {CableMedia.gpon_drop, CableMedia.smf_os2},
+    "wifi": set(),
+}
+_CAGES_BY_HEAD = {"sfp": {"sfp", "sfp+", "sfp28", "sfp56"},
+                   "qsfp": {"qsfp+", "qsfp28", "qsfp56", "qsfp112", "qsfp-dd"}}
+_CAGE_BY_IFACE = {"sfp": "sfp+", "sfp28": "sfp28", "qsfp": "qsfp28"}  # when no pack port group says
+
+
+def port_cable_error(cable: Cable, end: int, node: Node, iface: Interface, devices: dict) -> tuple[str, str] | None:
+    """``(code, reason)`` when ``cable`` cannot terminate on ``iface`` (end 0 = a, 1 = b), else None."""
+    console = is_console_port(node, iface, devices)
+    allowed = _MEDIA_BY_PORT.get(iface.type, set()) | ({CableMedia.serial} if console else set())
+    if cable.media not in allowed:
+        return ("media_port_mismatch", f"{node.name}:{iface.name} is a {iface.type} port and does not take {cable.media} cable")
+    head = cable.transceivers[end]
+    family = head.head_family.split("-", 1)[0] if head and "-" in head.head_family else None
+    if family in _CAGES_BY_HEAD:
+        port = fixed_port(devices.get(node.device_type_id or ""), iface.name)
+        cage = (cage_family(port) if port else None) or _CAGE_BY_IFACE.get(iface.type)
+        if cage not in _CAGES_BY_HEAD[family]:
+            return ("cage_mismatch", f"{node.name}:{iface.name} has no {family} cage for the {head.head_family} head on this cable")
+    return None
+
 
 # One-way propagation delay per metre, in milliseconds (schema Link.delay unit).
 _NS_TO_MS = 1e-6
@@ -61,6 +115,9 @@ class LinkPhysical:
     over_length: bool
     # media of the run that blew its length budget, for a human-readable reason
     over_media: CableMedia | None = None
+    # auto-MDIX verdict (C7-D): "down" | "unknown" | None (fine / not applicable)
+    mdix: str | None = None
+    mdix_message: str | None = None
 
 
 def link_effects(cables: list[Cable]) -> LinkPhysical:
@@ -84,12 +141,56 @@ def link_effects(cables: list[Cable]) -> LinkPhysical:
     )
 
 
+@dataclass(frozen=True)
+class MdixFinding:
+    verdict: str  # "down": both ends fixed-polarity | "unknown": cannot tell, link stays up
+    message: str
+
+
+def mdix_findings(topo: Topology) -> dict[str, MdixFinding]:
+    """Straight/crossover pin-out vs port polarity on copper runs, keyed by link id (C7-D).
+
+    Polarity comes from the node kind (switch ports are MDI-X, everything else MDI), so a
+    straight cable between like ends or a crossover between unlike ends is a mismatch. Either
+    end with ``auto_mdix: true`` in its pack port group fixes it; both ``false`` takes the link
+    down; anything else is unknown: the link stays up and carries a "cek MDIX" lint. No pack
+    data is ever assumed true. ponytail: polarity by node kind only, add a per-port group
+    ``mdix_role`` if a pack ever needs a host-side MDI-X NIC."""
+    wired = [c for c in topo.cables if c.wiring in ("straight", "crossover") and c.media in _COPPER]
+    if not wired:
+        return {}
+    links = {lk.id: lk for lk in topo.links}
+    owner = {i.id: (n, i) for n in topo.nodes for i in n.interfaces}
+    devices: dict | None = None
+    out: dict[str, MdixFinding] = {}
+    for c in wired:
+        lk = links.get(c.link_id)
+        ends = [owner.get(lk.a_iface), owner.get(lk.b_iface)] if lk else []
+        if len(ends) != 2 or None in ends or c.link_id in out:
+            continue
+        (na, ia), (nb, ib) = ends
+        like = (na.kind == "switch") == (nb.kind == "switch")
+        if (c.wiring == "straight") != like:
+            continue  # pin-out matches the ends
+        devices = devices if devices is not None else pack_devices()
+        auto = [(fixed_port(devices.get(n.device_type_id or ""), i.name) or {}).get("auto_mdix") for n, i in ends]
+        if True in auto:
+            continue
+        what = f"{c.wiring} cable between {na.name}:{ia.name} and {nb.name}:{ib.name}"
+        out[c.link_id] = (
+            MdixFinding("down", f"MDIX mismatch: {what}, auto-MDIX disabled on both ports") if auto == [False, False]
+            else MdixFinding("unknown", f"cek MDIX: {what}; auto-MDIX support of the ports is not known"))
+    return out
+
+
 def plant_report(topo: Topology) -> dict[str, LinkPhysical]:
     """Per-link physical verdicts, keyed by link id (for TD / diagnostics)."""
     by_link: dict[str, list[Cable]] = defaultdict(list)
     for c in topo.cables:
         by_link[c.link_id].append(c)
-    return {lid: link_effects(cs) for lid, cs in by_link.items()}
+    found = mdix_findings(topo)
+    return {lid: replace(eff, mdix=found[lid].verdict, mdix_message=found[lid].message) if lid in found else eff
+            for lid, eff in ((lid, link_effects(cs)) for lid, cs in by_link.items())}
 
 
 def unracked_nodes_by_site(topo: Topology) -> dict[str, list[Node]]:
@@ -122,6 +223,7 @@ def apply_physical(topo: Topology) -> Topology:
     for c in topo.cables:
         by_link[c.link_id].append(c)
 
+    mdix = mdix_findings(topo)
     new_links = []
     for link in topo.links:
         cables = by_link.get(link.id)
@@ -132,7 +234,7 @@ def apply_physical(topo: Topology) -> Topology:
         # ``status`` is a plain string here (models use ``use_enum_values``);
         # keep it a string so every consumer's ``str(status)`` check agrees.
         status = link.status
-        if eff.over_length and status == LinkStatus.up:
+        if (eff.over_length or (link.id in mdix and mdix[link.id].verdict == "down")) and status == LinkStatus.up:
             status = LinkStatus.errored.value
         new_links.append(
             link.model_copy(

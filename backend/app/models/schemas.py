@@ -187,6 +187,13 @@ class NodeMount(_Base):
     height_agl_m: float | None = None
 
 
+PowerState = Literal["on", "off"]
+
+
+class NodePower(_Base):
+    state: PowerState
+
+
 class Node(_Base):
     id: str
     project_id: str
@@ -232,6 +239,9 @@ class Node(_Base):
     # device's `default_module` slots apply (services/modules.py); [] = explicitly
     # empty. Written only by the modules API, so NodeCreate/NodeUpdate omit it.
     installed_modules: list[InstalledModule] | None = None
+    # Chassis power (C7-A). Toggled with POST /nodes/{id}/power; only the module install/remove
+    # rules read it today (hot-swap check) — the simulator ignores it.
+    power_state: PowerState = "on"
 
 
 class NodeCreate(_Base):
@@ -300,6 +310,9 @@ class LinkCreate(_Base):
 
 
 class LinkUpdate(_Base):
+    # Re-port (UX-BE): moving an end to another interface keeps the Link id and its Cable.
+    a_iface: str | None = None
+    b_iface: str | None = None
     bandwidth: int | None = None
     delay: float | None = None
     loss: float | None = None
@@ -369,7 +382,13 @@ class CableMedia(str, Enum):
     dac = "dac"
     coax = "coax"
     gpon_drop = "gpon_drop"
+    aoc = "aoc"        # active optical cable (UX-BE C7-B)
+    serial = "serial"  # RS-232 console/serial run
 
+
+# How a copper run is pinned out (C7-D). None = unplanned/unknown, never a default.
+# ``rollover`` is console-only (validated in app/api/physical.py).
+CableWiring = Literal["straight", "crossover", "rollover"]
 
 # Physical form of an outdoor structure (taxonomy research, tower-structure-
 # taxonomy.md). Three values only — each confirmed by both FCC Form 854
@@ -452,6 +471,10 @@ class Rack(_Base):
     # Enclosure profile for the 2.5D view (NG-PH3D P1). None => renderer picks
     # a generic default; existing racks predate this field and load as None.
     enclosure_profile: RackEnclosureProfile | None = None
+    # Facility ceilings for auto-rack (UX-BE). None = no ceiling. Heat is the dissipated
+    # wattage (every electrical watt ends up as heat); BTU/h = W x 3.412.
+    power_capacity_w: float | None = Field(None, gt=0)
+    heat_capacity_w: float | None = Field(None, gt=0)
 
 
 class CableTransceiver(_Base):
@@ -481,6 +504,7 @@ class Cable(_Base):
     transceivers: tuple[CableTransceiver | None, CableTransceiver | None] = (None, None)
     cable_profile: str | None = None
     stock_length_m: float | None = Field(None, gt=0)
+    wiring: CableWiring | None = None
 
 
 class SiteCreate(_Base):
@@ -514,12 +538,16 @@ class RackCreate(_Base):
     name: str
     ru_height: int = 42
     enclosure_profile: RackEnclosureProfile | None = None
+    power_capacity_w: float | None = Field(None, gt=0)
+    heat_capacity_w: float | None = Field(None, gt=0)
 
 
 class RackUpdate(_Base):
     """PATCH body — every field optional, only provided keys are applied."""
 
     enclosure_profile: RackEnclosureProfile | None = None
+    power_capacity_w: float | None = Field(None, gt=0)
+    heat_capacity_w: float | None = Field(None, gt=0)
 
 
 class CableCreate(_Base):
@@ -531,6 +559,7 @@ class CableCreate(_Base):
     transceivers: tuple[CableTransceiver | None, CableTransceiver | None] = (None, None)
     cable_profile: str | None = None
     stock_length_m: float | None = Field(None, gt=0)
+    wiring: CableWiring | None = None
 
 
 class CableUpdate(_Base):
@@ -540,6 +569,7 @@ class CableUpdate(_Base):
     transceivers: tuple[CableTransceiver | None, CableTransceiver | None] | None = None
     cable_profile: str | None = None
     stock_length_m: float | None = Field(None, gt=0)
+    wiring: CableWiring | None = None
 
 
 class Topology(_Base):

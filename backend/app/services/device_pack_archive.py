@@ -59,6 +59,8 @@ def _check_ports(ports: object, bad, *, module: bool = False) -> None:
             bad(f"bad port count {port.get('count')!r}")
         if port.get("cage") is not None and port["cage"] not in CAGE_FAMILIES:
             bad(f"unknown cage family {port['cage']!r}")
+        if port.get("auto_mdix") is not None and not isinstance(port["auto_mdix"], bool):
+            bad(f"auto_mdix must be true/false, got {port['auto_mdix']!r}")
         if module:
             if not isinstance(port.get("pattern"), str):
                 bad("module port needs a pattern")
@@ -109,6 +111,9 @@ def _check_slots(dev: dict, bad) -> None:
             bad(f"slot '{sid}': lanes must be int > 0")
         if "must_be_filled" in slot and not isinstance(slot["must_be_filled"], bool):
             bad(f"slot '{sid}': must_be_filled must be bool")
+        hot = slot.get("hot_swappable", "unknown")
+        if not (isinstance(hot, bool) or hot == "unknown"):
+            bad(f"slot '{sid}': hot_swappable must be true, false or 'unknown'")
 
 
 PSU_INPUTS = {"ac", "dc", "hvdc", "ac-hvdc"}
@@ -239,6 +244,11 @@ def check_device(pack_id: str, fname: str, dev: object, findings: list[str]) -> 
         bad("mismatched pack id")
     _check_ports(dev.get("ports", []), bad)
     _check_slots(dev, bad)
+    if dev.get("lifecycle_status") is not None:
+        if dev["lifecycle_status"] not in ("current", "eos"):
+            bad(f"lifecycle_status must be 'current' or 'eos', got {dev['lifecycle_status']!r}")
+        elif ((dev.get("field_provenance") or {}).get("lifecycle") or {}).get("status") != "V":
+            bad("lifecycle_status needs field_provenance.lifecycle with status V")
     chassis = dev.get("chassis")
     if chassis is not None:
         if not isinstance(chassis, dict) or not isinstance(chassis.get("ru"), int) or chassis["ru"] < 0:

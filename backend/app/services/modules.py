@@ -193,6 +193,26 @@ def adopt_defaults(node: Node, device: "DeviceType", catalog: Catalog) -> Node:
     return node.model_copy(update={"installed_modules": records, "interfaces": ifaces})
 
 
+# --- hot swap ----------------------------------------------------------------
+def slot_hot_swap(device: "DeviceType | None", slot_id: str) -> bool | str:
+    """``True`` / ``False`` when the pack states it for this slot (vendor evidence), else ``"unknown"``."""
+    slot = next((s for s in (device.slots if device else None) or [] if s["id"] == slot_id), None)
+    value = (slot or {}).get("hot_swappable", "unknown")
+    return value if isinstance(value, bool) else "unknown"
+
+
+def check_hot_swap(node: Node, device: "DeviceType | None", slot_id: str) -> list[str]:
+    """Module change in ``slot_id``: refuse on a powered-on node when the slot is known not to be
+    hot-swappable; return a warning when it is unknown (allowed, never inferred), nothing otherwise."""
+    if node.power_state != "on":
+        return []
+    state = slot_hot_swap(device, slot_id)
+    if state is False:
+        raise ModuleError("not_hot_swappable",
+                          f"slot '{slot_id}' is not hot-swappable; power {node.name} off first", 409)
+    return [f"slot '{slot_id}' hot-swap capability is not verified; {node.name} is powered on"] if state == "unknown" else []
+
+
 # --- slot install / remove ---------------------------------------------------
 def check_slot_install(device: "DeviceType", slot: dict, module: ModuleType,
                        installed: list[InstalledModule]) -> list[str]:
@@ -246,6 +266,7 @@ def install_module(node: Node, device: "DeviceType", catalog: Catalog, part: str
     installed = list(node.installed_modules or [])
     slot = _slot(device, slot_id) if slot_id else pick_slot(device, module, installed)
     span = check_slot_install(device, slot, module, installed)
+    check_hot_swap(node, device, slot["id"])
     ports = expand_module_ports(module, slot)
     have = {i.name for i in node.interfaces}
     clash = next((p["name"] for p in ports if p["name"] in have), None)
@@ -270,6 +291,7 @@ def remove_module(node: Node, device: "DeviceType | None", catalog: Catalog,
     record = _occupied(installed).get(slot_id)
     if record is None:
         raise ModuleError("not_installed", f"slot '{slot_id}' is empty", 404)
+    check_hot_swap(node, device, record.slot_id)
     owned = [i for i in node.interfaces if i.module_ref == record.slot_id]
     used = next((i.name for i in owned if i.peer_link_id or i.id in cabled), None)
     if used:
@@ -282,6 +304,15 @@ def remove_module(node: Node, device: "DeviceType | None", catalog: Catalog,
 
 
 # --- transceivers ------------------------------------------------------------
+def fixed_port(device: "DeviceType | None", name: str) -> dict | None:
+    """Chassis (non-module) port group of ``device`` that interface ``name`` belongs to."""
+    for port in (device.ports if device else None) or []:
+        pat = port.get("pattern") or port.get("name") or ""
+        if _pattern_regex(pat).fullmatch(name):
+            return port
+    return None
+
+
 def resolve_port(node: Node, device: "DeviceType | None", catalog: Catalog, name: str) -> dict | None:
     """Port definition (type, speed_mbps, cage) behind interface ``name``, from its owner."""
     iface = next((i for i in node.interfaces if i.name == name), None)
@@ -293,11 +324,8 @@ def resolve_port(node: Node, device: "DeviceType | None", catalog: Catalog, name
         if mod and device:
             return next((p for p in expand_module_ports(mod, _slot(device, rec.slot_id)) if p["name"] == name), None)
         return None
-    for port in (device.ports if device else None) or []:
-        pat = port.get("pattern") or port.get("name") or ""
-        if _pattern_regex(pat).fullmatch(name):
-            return {**port, "cage": cage_family(port)}
-    return None
+    port = fixed_port(device, name)
+    return {**port, "cage": cage_family(port)} if port else None
 
 
 def check_cage(node: Node, device: "DeviceType", catalog: Catalog, port: str, module: ModuleType) -> dict:
@@ -347,6 +375,21 @@ def remove_transceiver(node: Node, device: "DeviceType | None", catalog: Catalog
 
 
 # --- queries (UI) ------------------------------------------------------------
+def blank_node(device: "DeviceType") -> Node:
+    """A node-shaped stand-in for a bare device type (library view): the chassis ports as interfaces
+    and every slot empty, so the node-scoped rules above apply unchanged without a real node."""
+    ifaces: list[Interface] = []
+    for port in device.ports or []:
+        pattern = port.get("pattern") or port.get("name")
+        for name in port_names({**port, "pattern": pattern, "base": int(port.get("base", 0))}, "") if pattern else []:
+            ifaces.append(Interface(id=f"{device.id}/{name}", node_id=device.id, name=name,
+                                    type=_IFACE_TYPE.get(port.get("type", "eth"), "eth"),
+                                    speed=int(port.get("speed_mbps") or 1000)))
+    return Node(id=device.id, project_id="", name=device.name, device_type_id=device.id,
+                interfaces=ifaces, installed_modules=[])
+
+
+
 def compatible_modules(node: Node, device: "DeviceType", catalog: Catalog, *, slot_id: str | None = None,
                        port: str | None = None, include_incompatible: bool = False) -> list[dict]:
     """Catalogue entries that fit ``slot_id`` or cage ``port`` (``{module, ok, code?}`` rows)."""
@@ -382,7 +425,8 @@ def node_state(node: Node, device: "DeviceType | None", catalog: Catalog) -> dic
     slots, warnings = [], []
     for slot in device.slots or []:
         rec = taken.get(slot["id"])
-        row = {**slot, "state": "empty", "part": None, "consumed_by": None}
+        row = {**slot, "state": "empty", "part": None, "consumed_by": None,
+               "hot_swappable": slot_hot_swap(device, slot["id"])}
         if rec:
             row.update(part=rec.part, state="installed" if rec.slot_id == slot["id"] else "consumed",
                        consumed_by=None if rec.slot_id == slot["id"] else rec.slot_id)

@@ -315,11 +315,12 @@
         "reach_km_max": 80
       },
       "slots": [
-        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"]},
-        {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"]},
-        {"id": "fan1", "slot_type": "fan", "group": "cooling", "accepts": ["fan"]}
+        {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "group": "power", "accepts": ["psu"]},
+        {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "group": "power", "accepts": ["psu"]},
+        {"id": "fan1", "hot_swappable": true, "slot_type": "fan", "group": "cooling", "accepts": ["fan"]}
       ],
       "field_provenance": {
+        "hot_swappable": {"status": "V", "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4.pdf", "note": "hot-swappable per vendor documentation (slots psu1, psu2, fan1); evidence 2026-10-17"},
         "ru": {
           "status": "V",
           "source": "https://smartoptics.com/wp-content/uploads/2023/02/so-ds-dcp-m8-pam4-r4.5.pdf",

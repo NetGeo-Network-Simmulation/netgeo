@@ -17,6 +17,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 
 from app.api.deps import repo, translate_not_found
+from app.exceptions.base import ValidationError
 from app.models import (
     Cable,
     CableCreate,
@@ -30,7 +31,7 @@ from app.models import (
     SiteUpdate,
 )
 from app.services import notify
-from app.services.physical import plant_report, unracked_nodes_by_site
+from app.services.physical import is_console_port, pack_devices, plant_report, unracked_nodes_by_site
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
 from app.utils.ids import new_id
@@ -102,11 +103,24 @@ async def update_rack(
 
 
 # --- cables (NG-PH-02) ------------------------------------------------------
+def check_rollover(r: MemoryRepository, a_iface: str, b_iface: str) -> None:
+    """Rollover pin-out is for console ports only (C7-D): one end of the link must be one."""
+    devices = pack_devices()
+    ends = {a_iface, b_iface}
+    if not any(i.id in ends and is_console_port(n, i, devices)
+               for n in r._nodes.values() for i in n.interfaces):
+        raise ValidationError("rollover wiring needs a console port on one end of the link",
+                              code="rollover_requires_console")
+
+
 @router.post("/cables", response_model=Cable, status_code=201)
 async def create_cable(
     body: CableCreate, r: Annotated[MemoryRepository, Depends(repo)]
 ):
     try:
+        if body.wiring == "rollover":
+            link = await r.get_link(body.link_id)  # NotFound -> 404 below
+            check_rollover(r, link.a_iface, link.b_iface)
         cable = await r.add_cable(Cable(id=new_id(), **body.model_dump()))
     except StoreNotFound as exc:  # unknown link_id
         raise translate_not_found(exc) from exc
@@ -127,6 +141,9 @@ async def update_cable(
     cable_id: str, patch: CableUpdate, r: Annotated[MemoryRepository, Depends(repo)]
 ):
     try:
+        if patch.wiring == "rollover":
+            link = await r.get_link((await r.get_cable(cable_id)).link_id)
+            check_rollover(r, link.a_iface, link.b_iface)
         cable = await r.update_cable(cable_id, patch.model_dump(exclude_unset=True))
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc
@@ -168,9 +185,16 @@ async def project_plant(
                 "over_length": eff.over_length,
                 # media is already a plain string (models use use_enum_values)
                 "over_media": eff.over_media or None,
+                # auto-MDIX verdict: "down" (link errored) | "unknown" (up, lint) | None
+                "mdix": eff.mdix,
             }
             for lid, eff in report.items()
         },
+        # Lint findings the UI lists as warnings ("cek MDIX" while auto-MDIX is unknown).
+        "lint": [{"code": "check_mdix" if eff.mdix == "unknown" else "mdix_mismatch",
+                  "link_id": lid, "severity": "warning" if eff.mdix == "unknown" else "error",
+                  "message": eff.mdix_message}
+                 for lid, eff in sorted(report.items()) if eff.mdix],
         # Outdoor placement (Slice 3): nodes with a site but no rack, so the
         # frontend's unracked-devices panel can list & edit their `mount`
         # without needing a second endpoint.
