@@ -30,6 +30,7 @@ from app.services.modules import (
     Catalog,
     ModuleError,
     blank_node,
+    check_hot_swap,
     ModuleType,
     compatible_modules,
     install_module,
@@ -82,11 +83,12 @@ def _need_device(node: Node) -> "dt.DeviceType":
     return device
 
 
-async def _save(r: MemoryRepository, new: Node) -> dict:
+async def _save(r: MemoryRepository, new: Node, warnings: list[str] | None = None) -> dict:
     saved = await r.update_node(new.id, {"installed_modules": new.installed_modules,
                                          "interfaces": new.interfaces})
     await notify.node_changed(r, saved)
-    return {"node": saved, "modules": node_state(saved, _device(saved), load_catalog())}
+    return {"node": saved, "modules": node_state(saved, _device(saved), load_catalog()),
+            "warnings": warnings or []}
 
 
 @router.get("/module-types", response_model=list[ModuleType])
@@ -140,6 +142,8 @@ async def install(node_id: str, body: InstallRequest, r: Annotated[MemoryReposit
         new = install_transceiver(node, device, catalog, body.part, body.port)
     else:
         new = install_module(node, device, catalog, body.part, body.slot_id, body.licenses)
+        # the rejection already happened in install_module; this only collects the "unknown" warning
+        return await _save(r, new, check_hot_swap(node, device, new.installed_modules[-1].slot_id))
     return await _save(r, new)
 
 
@@ -155,6 +159,9 @@ async def remove(node_id: str, r: Annotated[MemoryRepository, Depends(repo)],
     else:
         cabled = {i for link in r._links.values() for i in (link.a_iface, link.b_iface)}
         new = remove_module(node, device, catalog, slot_id, cabled)
+        record = next((m for m in node_state(node, device, catalog)["installed_modules"]
+                       if slot_id in (m.occupies or [m.slot_id])), None)
+        return await _save(r, new, check_hot_swap(node, device, record.slot_id) if record else None)
     return await _save(r, new)
 
 

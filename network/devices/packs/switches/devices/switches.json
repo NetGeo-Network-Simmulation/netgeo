@@ -121,13 +121,14 @@
       "network_module": "C9300-NM-8X",
       "slots": [
         {"id": "nm", "slot_type": "network-module", "position": "front", "form_factor": "C9300-NM", "name_prefix": "1/1", "must_be_filled": true, "blank_part": "C9300-NM-BLANK", "default_module": "C9300-NM-8X", "accepts": ["netmodule", "blank"]},
-        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "form_factor": "C9300-PSU", "default_module": "PWR-C1-715WAC-P", "blank_part": "PWR-C1-BLANK", "accepts": ["psu", "blank"]},
-        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "form_factor": "C9300-PSU", "blank_part": "PWR-C1-BLANK", "accepts": ["psu", "blank"]},
-        {"id": "fan1", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-T2", "accepts": ["fan"]},
-        {"id": "fan2", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-T2", "accepts": ["fan"]},
-        {"id": "fan3", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-T2", "accepts": ["fan"]}
+        {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "form_factor": "C9300-PSU", "default_module": "PWR-C1-715WAC-P", "blank_part": "PWR-C1-BLANK", "accepts": ["psu", "blank"]},
+        {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "form_factor": "C9300-PSU", "blank_part": "PWR-C1-BLANK", "accepts": ["psu", "blank"]},
+        {"id": "fan1", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-T2", "accepts": ["fan"]},
+        {"id": "fan2", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-T2", "accepts": ["fan"]},
+        {"id": "fan3", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-T2", "accepts": ["fan"]}
       ],
       "field_provenance": {
+        "hot_swappable": {"status": "V", "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-power-supply.html", "note": "hot-swappable per vendor documentation (slots psu1, psu2, fan1, fan2, fan3); evidence 2026-10-17; also https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html"},
         "slots": {
           "status": "V",
           "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html",
@@ -443,12 +444,13 @@
         "form_factor": "1U-fixed"
       },
       "slots": [
-        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PWR-511-AC-RED", "accepts": ["psu"]},
-        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PWR-511-AC-RED", "accepts": ["psu"]},
-        {"id": "fan1", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-7011M-F", "accepts": ["fan"]},
-        {"id": "fan2", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-7011M-F", "accepts": ["fan"]}
+        {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PWR-511-AC-RED", "accepts": ["psu"]},
+        {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PWR-511-AC-RED", "accepts": ["psu"]},
+        {"id": "fan1", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-7011M-F", "accepts": ["fan"]},
+        {"id": "fan2", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-7011M-F", "accepts": ["fan"]}
       ],
       "field_provenance": {
+        "hot_swappable": {"status": "V", "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf", "note": "hot-swappable per vendor documentation (slots psu1, psu2, fan1, fan2); evidence 2026-10-17"},
         "ru": {
           "status": "V",
           "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
@@ -547,14 +549,15 @@
         "form_factor": "1U-fixed"
       },
       "slots": [
-        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PWR-500AC-F", "accepts": ["psu"]},
-        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PWR-500AC-F", "accepts": ["psu"]},
-        {"id": "fan1", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-7000H-F", "accepts": ["fan"]},
-        {"id": "fan2", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-7000H-F", "accepts": ["fan"]},
-        {"id": "fan3", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-7000H-F", "accepts": ["fan"]},
-        {"id": "fan4", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-7000H-F", "accepts": ["fan"]}
+        {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PWR-500AC-F", "accepts": ["psu"]},
+        {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PWR-500AC-F", "accepts": ["psu"]},
+        {"id": "fan1", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-7000H-F", "accepts": ["fan"]},
+        {"id": "fan2", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-7000H-F", "accepts": ["fan"]},
+        {"id": "fan3", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-7000H-F", "accepts": ["fan"]},
+        {"id": "fan4", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-7000H-F", "accepts": ["fan"]}
       ],
       "field_provenance": {
+        "hot_swappable": {"status": "V", "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf", "note": "hot-swappable per vendor documentation (slots psu1, psu2, fan1, fan2, fan3, fan4); evidence 2026-10-17"},
         "ru": {
           "status": "V",
           "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
@@ -861,15 +864,16 @@
         "form_factor": "1U-fixed"
       },
       "slots": [
-        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "JPSU-650W-AC-AO", "accepts": ["psu"]},
-        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "JPSU-650W-AC-AO", "accepts": ["psu"]},
-        {"id": "fan1", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "QFX5110-FANAFO", "accepts": ["fan"]},
-        {"id": "fan2", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "QFX5110-FANAFO", "accepts": ["fan"]},
-        {"id": "fan3", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "QFX5110-FANAFO", "accepts": ["fan"]},
-        {"id": "fan4", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "QFX5110-FANAFO", "accepts": ["fan"]},
-        {"id": "fan5", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "QFX5110-FANAFO", "accepts": ["fan"]}
+        {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "default_module": "JPSU-650W-AC-AO", "accepts": ["psu"]},
+        {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "default_module": "JPSU-650W-AC-AO", "accepts": ["psu"]},
+        {"id": "fan1", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "QFX5110-FANAFO", "accepts": ["fan"]},
+        {"id": "fan2", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "QFX5110-FANAFO", "accepts": ["fan"]},
+        {"id": "fan3", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "QFX5110-FANAFO", "accepts": ["fan"]},
+        {"id": "fan4", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "QFX5110-FANAFO", "accepts": ["fan"]},
+        {"id": "fan5", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "QFX5110-FANAFO", "accepts": ["fan"]}
       ],
       "field_provenance": {
+        "hot_swappable": {"status": "V", "source": "https://www.juniper.net/documentation/us/en/hardware/qfx5120/qfx5120.pdf", "note": "hot-swappable per vendor documentation (slots psu1, psu2, fan1, fan2, fan3, fan4, fan5); evidence 2026-10-17; also https://www.juniper.net/documentation/us/en/hardware/qfx5120/topics/concept/qfx5120-cooling-system.html"},
         "ru": {
           "status": "V",
           "source": "https://apps.juniper.net/hct/product/QFX5120-48Y/hwspecs",
@@ -1814,16 +1818,17 @@
         "form_factor": "1U-rackmount"
       },
       "slots": [
-        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "YM-2651Y-B01R", "accepts": ["psu"]},
-        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "YM-2651Y-B01R", "accepts": ["psu"]},
-        {"id": "fan1", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-1U-1x1C-F", "accepts": ["fan"]},
-        {"id": "fan2", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-1U-1x1C-F", "accepts": ["fan"]},
-        {"id": "fan3", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-1U-1x1C-F", "accepts": ["fan"]},
-        {"id": "fan4", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-1U-1x1C-F", "accepts": ["fan"]},
-        {"id": "fan5", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-1U-1x1C-F", "accepts": ["fan"]},
-        {"id": "fan6", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-1U-1x1C-F", "accepts": ["fan"]}
+        {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "default_module": "YM-2651Y-B01R", "accepts": ["psu"]},
+        {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "default_module": "YM-2651Y-B01R", "accepts": ["psu"]},
+        {"id": "fan1", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-1U-1x1C-F", "accepts": ["fan"]},
+        {"id": "fan2", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-1U-1x1C-F", "accepts": ["fan"]},
+        {"id": "fan3", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-1U-1x1C-F", "accepts": ["fan"]},
+        {"id": "fan4", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-1U-1x1C-F", "accepts": ["fan"]},
+        {"id": "fan5", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-1U-1x1C-F", "accepts": ["fan"]},
+        {"id": "fan6", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-1U-1x1C-F", "accepts": ["fan"]}
       ],
       "field_provenance": {
+        "hot_swappable": {"status": "V", "source": "https://www.edge-core.com/wp-content/uploads/2023/08/DCS204-AS7726-32X-DS-R07.pdf", "note": "hot-swappable per vendor documentation (slots psu1, psu2, fan1, fan2, fan3, fan4, fan5, fan6); evidence 2026-10-17"},
         "ru": {
           "status": "V",
           "source": "https://www.edge-core.com/_upload/images/DCS204_AS7726-32X_DS_R07_20230717.pdf",
@@ -2477,14 +2482,15 @@
         "pluggable_psu": true
       },
       "slots": [
-        {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "PSM-C550WAC", "accepts": ["psu"]},
-        {"id": "psu2", "slot_type": "psu", "group": "power", "default_module": "PSM-C550WAC", "accepts": ["psu"]},
-        {"id": "fan1", "slot_type": "fan", "group": "cooling", "default_module": "FS-S5860-48SC-FAN", "accepts": ["fan"]},
-        {"id": "fan2", "slot_type": "fan", "group": "cooling", "default_module": "FS-S5860-48SC-FAN", "accepts": ["fan"]},
-        {"id": "fan3", "slot_type": "fan", "group": "cooling", "default_module": "FS-S5860-48SC-FAN", "accepts": ["fan"]},
-        {"id": "fan4", "slot_type": "fan", "group": "cooling", "default_module": "FS-S5860-48SC-FAN", "accepts": ["fan"]}
+        {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "group": "power", "default_module": "PSM-C550WAC", "accepts": ["psu"]},
+        {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "group": "power", "default_module": "PSM-C550WAC", "accepts": ["psu"]},
+        {"id": "fan1", "hot_swappable": true, "slot_type": "fan", "group": "cooling", "default_module": "FS-S5860-48SC-FAN", "accepts": ["fan"]},
+        {"id": "fan2", "hot_swappable": true, "slot_type": "fan", "group": "cooling", "default_module": "FS-S5860-48SC-FAN", "accepts": ["fan"]},
+        {"id": "fan3", "hot_swappable": true, "slot_type": "fan", "group": "cooling", "default_module": "FS-S5860-48SC-FAN", "accepts": ["fan"]},
+        {"id": "fan4", "hot_swappable": true, "slot_type": "fan", "group": "cooling", "default_module": "FS-S5860-48SC-FAN", "accepts": ["fan"]}
       ],
       "field_provenance": {
+        "hot_swappable": {"status": "V", "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf", "note": "hot-swappable per vendor documentation (slots psu1, psu2, fan1, fan2, fan3, fan4); evidence 2026-10-17"},
         "panel_offsets": {
           "status": "UNVERIFIED",
           "source": "https://img-en.fs.com/file/datasheet/s5860-series-switches-datasheet.pdf",
@@ -2592,10 +2598,11 @@
       "power": {"typical_w": null, "max_w": 57.5, "psu": "two hot-swappable LV/HV module slots; dual modules supported", "feed": "24/48VDC or 110/220VAC/VDC, module-dependent"},
       "physical": {"ru": 3, "form_factor": "compact modular chassis with optional 19-inch rack kit", "width_mm": 296, "depth_mm": 163.25, "height_mm": 115, "weight_g": 3790, "interface_module_slots": 6, "power_module_slots": 2},
       "slots": [
-        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"]},
-        {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"]}
+        {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "group": "power", "accepts": ["psu"]},
+        {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "group": "power", "accepts": ["psu"]}
       ],
       "field_provenance": {
+        "hot_swappable": {"status": "V", "source": "https://moxa.com/en/products/industrial-network-infrastructure/ethernet-switches/layer-3-managed-switches/mds-g4028-l3-4xgs-series", "note": "hot-swappable per vendor documentation (slots psu1, psu2); evidence 2026-10-17"},
         "dimensions": {"status": "V", "source": "https://moxa.com/en/products/industrial-network-infrastructure/ethernet-switches/layer-3-managed-switches/mds-g4028-l3-4xgs-series", "note": "281 x 115 x 163.25 mm base chassis, 296 mm wide with dual PWR-HV/LV-P48-A power modules (vendor page and QIG dimension drawing); vendor lists optional rack mounting (RK-3U-02, drawing not published as text). The GLB models the bare 296 mm compact chassis without rack ears."},
         "rack_units": {"status": "UNVERIFIED", "source": "https://moxa.com/en/products/industrial-network-infrastructure/ethernet-switches/layer-3-managed-switches/mds-g4028-l3-4xgs-series", "note": "Vendor does not state RU; 115 mm requires 3U clearance in a 19-inch rack with the optional RK-3U-02 kit (kit geometry not published as text, so the 3D model omits it)."},
         "port_inventory": {"status": "V", "source": "https://moxa.com/en/products/industrial-network-infrastructure/ethernet-switches/layer-3-managed-switches/mds-g4028-l3-4xgs-series", "note": "Four embedded 10GbE ports plus six slots supporting up to 24 Gigabit ports."},
@@ -2691,8 +2698,8 @@
       "power": {"typical_w": 310, "max_w": null, "psu": "1+1 redundant 1300 W hot-swap modules", "feed": "AC/HVDC or -36 to -72 VDC, SKU-dependent"},
       "physical": {"ru": 1, "form_factor": "1U-rackmount", "width_mm": 440, "depth_mm": 650, "height_mm": 44, "weight_g": 11800, "psu_slots": 2, "fan_tray_slots": 6},
       "slots": [
-        {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "PSU-NBA830-ACF", "accepts": ["psu"]},
-        {"id": "psu2", "slot_type": "psu", "group": "power", "default_module": "PSU-NBA830-ACF", "accepts": ["psu"]},
+        {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "group": "power", "default_module": "PSU-NBA830-ACF", "accepts": ["psu"]},
+        {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "group": "power", "default_module": "PSU-NBA830-ACF", "accepts": ["psu"]},
         {"id": "fan1", "slot_type": "fan", "group": "cooling", "default_module": "FAN-NBA830-F", "accepts": ["fan"]},
         {"id": "fan2", "slot_type": "fan", "group": "cooling", "default_module": "FAN-NBA830-F", "accepts": ["fan"]},
         {"id": "fan3", "slot_type": "fan", "group": "cooling", "default_module": "FAN-NBA830-F", "accepts": ["fan"]},
@@ -2701,6 +2708,7 @@
         {"id": "fan6", "slot_type": "fan", "group": "cooling", "default_module": "FAN-NBA830-F", "accepts": ["fan"]}
       ],
       "field_provenance": {
+        "hot_swappable": {"status": "V", "source": "https://netbergtw.com/products/aurora-830/", "note": "hot-swappable per vendor documentation (slots psu1, psu2); evidence 2026-10-17"},
         "dimensions": {"status": "V", "source": "https://netbergtw.com/products/aurora-830/", "note": "440 x 650 x 44 mm (W x D x H), 1RU."},
         "weight": {"status": "V", "source": "https://netbergtw.com/wp-content/uploads/Files/Netberg-Aurora-830-datasheet-R1.0.pdf", "note": "11.8 kg."},
         "port_inventory": {"status": "V", "source": "https://netbergtw.com/products/aurora-830/", "note": "32 x 400G QSFP-DD, two TD4 management SFP+, two CPU/OOB SFP+, two RJ45 management, console and USB."},
@@ -2745,16 +2753,17 @@
       "power": {"typical_w": 336.5, "max_w": 479.6, "psu": "two 650 W modules", "feed": "AC, airflow option dependent"},
       "physical": {"ru": 1, "form_factor": "1U-rackmount", "width_mm": 440, "depth_mm": 444.5, "height_mm": 43.7, "weight_g": 9100, "psu_slots": 2, "fan_tray_slots": 6},
       "slots": [
-        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "RPS19-E", "accepts": ["psu"]},
-        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "RPS19-E", "accepts": ["psu"]},
-        {"id": "fan1", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "ICX-FAN12-E", "accepts": ["fan"]},
-        {"id": "fan2", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "ICX-FAN12-E", "accepts": ["fan"]},
-        {"id": "fan3", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "ICX-FAN12-E", "accepts": ["fan"]},
-        {"id": "fan4", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "ICX-FAN12-E", "accepts": ["fan"]},
-        {"id": "fan5", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "ICX-FAN12-E", "accepts": ["fan"]},
-        {"id": "fan6", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "ICX-FAN12-E", "accepts": ["fan"]}
+        {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "default_module": "RPS19-E", "accepts": ["psu"]},
+        {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "default_module": "RPS19-E", "accepts": ["psu"]},
+        {"id": "fan1", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "ICX-FAN12-E", "accepts": ["fan"]},
+        {"id": "fan2", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "ICX-FAN12-E", "accepts": ["fan"]},
+        {"id": "fan3", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "ICX-FAN12-E", "accepts": ["fan"]},
+        {"id": "fan4", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "ICX-FAN12-E", "accepts": ["fan"]},
+        {"id": "fan5", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "ICX-FAN12-E", "accepts": ["fan"]},
+        {"id": "fan6", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "ICX-FAN12-E", "accepts": ["fan"]}
       ],
       "field_provenance": {
+        "hot_swappable": {"status": "V", "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61734-ds-icx-7850.pdf", "note": "hot-swappable per vendor documentation (slots psu1, psu2, fan1, fan2, fan3, fan4, fan5, fan6); evidence 2026-10-17"},
         "dimensions": {"status": "V", "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61734-ds-icx-7850.pdf", "note": "43.7 x 440 x 444.5 mm (H x W x D), 1RU."},
         "weight": {"status": "V", "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61734-ds-icx-7850.pdf", "note": "9.1 kg with two AC supplies and six fans."},
         "port_inventory": {"status": "V", "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61734-ds-icx-7850.pdf", "note": "32 x 40/100GbE QSFP28."},

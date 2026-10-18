@@ -192,13 +192,14 @@
         "form_factor": "1U-fixed"
       },
       "slots": [
-        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "JPSU-650W-AC-AO", "blank_part": "JNP-PWR-BLNK-1", "accepts": ["psu", "blank"]},
-        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "JPSU-650W-AC-AO", "blank_part": "JNP-PWR-BLNK-1", "accepts": ["psu", "blank"]},
-        {"id": "fan1", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "JNP-FAN-1RU", "accepts": ["fan"]},
-        {"id": "fan2", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "JNP-FAN-1RU", "accepts": ["fan"]},
-        {"id": "fan3", "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "JNP-FAN-1RU", "accepts": ["fan"]}
+        {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "default_module": "JPSU-650W-AC-AO", "blank_part": "JNP-PWR-BLNK-1", "accepts": ["psu", "blank"]},
+        {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "default_module": "JPSU-650W-AC-AO", "blank_part": "JNP-PWR-BLNK-1", "accepts": ["psu", "blank"]},
+        {"id": "fan1", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "JNP-FAN-1RU", "accepts": ["fan"]},
+        {"id": "fan2", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "JNP-FAN-1RU", "accepts": ["fan"]},
+        {"id": "fan3", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "JNP-FAN-1RU", "accepts": ["fan"]}
       ],
       "field_provenance": {
+        "hot_swappable": {"status": "V", "source": "https://apps.juniper.net/hct/product/MX204/hwspecs", "note": "hot-swappable per vendor documentation (slots psu1, psu2, fan1, fan2, fan3); evidence 2026-10-17"},
         "slots": {
           "status": "V",
           "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf",

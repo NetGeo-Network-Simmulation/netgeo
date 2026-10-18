@@ -111,6 +111,9 @@ def _check_slots(dev: dict, bad) -> None:
             bad(f"slot '{sid}': lanes must be int > 0")
         if "must_be_filled" in slot and not isinstance(slot["must_be_filled"], bool):
             bad(f"slot '{sid}': must_be_filled must be bool")
+        hot = slot.get("hot_swappable", "unknown")
+        if not (isinstance(hot, bool) or hot == "unknown"):
+            bad(f"slot '{sid}': hot_swappable must be true, false or 'unknown'")
 
 
 PSU_INPUTS = {"ac", "dc", "hvdc", "ac-hvdc"}

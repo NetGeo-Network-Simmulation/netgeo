@@ -124,6 +124,7 @@ class NodeRow(Base):
     mount: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     # None (SQL NULL) = default_module berlaku; [] = sengaja kosong.
     installed_modules: Mapped[list | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+    power_state: Mapped[str] = mapped_column(String(3), default="on")
 
 
 class LinkRow(Base):

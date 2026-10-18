@@ -187,6 +187,13 @@ class NodeMount(_Base):
     height_agl_m: float | None = None
 
 
+PowerState = Literal["on", "off"]
+
+
+class NodePower(_Base):
+    state: PowerState
+
+
 class Node(_Base):
     id: str
     project_id: str
@@ -232,6 +239,9 @@ class Node(_Base):
     # device's `default_module` slots apply (services/modules.py); [] = explicitly
     # empty. Written only by the modules API, so NodeCreate/NodeUpdate omit it.
     installed_modules: list[InstalledModule] | None = None
+    # Chassis power (C7-A). Toggled with POST /nodes/{id}/power; only the module install/remove
+    # rules read it today (hot-swap check) — the simulator ignores it.
+    power_state: PowerState = "on"
 
 
 class NodeCreate(_Base):
