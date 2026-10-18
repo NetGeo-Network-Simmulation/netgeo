@@ -5,7 +5,7 @@
   "categories": [
     "switches"
   ],
-  "device_count": 27,
+  "device_count": 31,
   "assets": {
     "chassis-celestica-ds5000": {"body": "/3d/brands/celestica/ds5000.glb", "trademark_pending": true},
     "chassis-celestica-es1500-48": {"body": "/3d/brands/celestica/es1500-48.glb", "trademark_pending": true},
@@ -84,7 +84,11 @@
     { "scope": "draytek-vigorswitch-q2200x", "source": "https://www.draytek.com/assets/online_manuals/pdf/DrayTek_QS_VigorSwitch%20Q2200x_V1.2.pdf", "note": "V for ports 1-16 as 2.5GbE and 17-20 as SFP+, plus console/reset and rear AC input." },
     {"source": "NetGeo Blender-built Celestica DS5000 and ES1500-48 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or documentation artwork. Generated marks are separate logo meshes (trademark_pending). Panel offsets and PSU/fan bay positions are UNVERIFIED."},
     {"scope": "celestica-ds5000", "source": "https://cls.celestica.com/hardware-platforms/ds5000/", "note": "Product page: DS5000 current listing, N+1 hot-swappable fans and column-major OSFP numbering (1-4 per vertical group). The datasheet (438.5 x 750 x 87 mm, 2U, 30 kg, 64 x OSFP 800GbE, 2+2 hot-swap 2000 W supplies) is Celestica-authored but hosted on assets.foleon.com, so those rows are V(2nd); fan count, system power, exact offsets and bay positions are UNVERIFIED."},
-    {"scope": "celestica-es1500-48", "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls__datasheet_ES1500.pdf", "note": "V for 438.2 x 395.6 x 43.4 mm 1U, 48 x 2500BASE-T + 4 x SFP28, combo SFP OOB management, PWR/FAN/ALM/STAT LEDs, 1+1 hot-swap AC supplies and 3+1 fixed fans, modelled on base order code R4075-F9015-A1; weight, power, PSU rating and exact panel offsets are UNVERIFIED."}
+    {"scope": "celestica-es1500-48", "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls__datasheet_ES1500.pdf", "note": "V for 438.2 x 395.6 x 43.4 mm 1U, 48 x 2500BASE-T + 4 x SFP28, combo SFP OOB management, PWR/FAN/ALM/STAT LEDs, 1+1 hot-swap AC supplies and 3+1 fixed fans, modelled on base order code R4075-F9015-A1; weight, power, PSU rating and exact panel offsets are UNVERIFIED."},
+    {"scope": "zte-zxr10-9908", "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf", "note": "V for 930.6 x 445 x 819 mm, 21 RU, slot counts (8 line cards, 2 MPU, 2 IMB, 8 SFU, 8 PSU, 20 fans), FRU part numbers, hot-plug list, under 13,000 W and under 290 kg. Datasheet dated 2018. Line cards are not modelled; slot positions, default PSU and interface names are UNVERIFIED." },
+    {"scope": "zte-zxr10-9904-s", "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf", "note": "V for 352.8 x 445 x 681 mm, 8 RU, slot counts (4 line cards, 2 half-width MPU/monitor, 4 half-width SFU, 4 PSU, 3 fan trays), FRU part numbers, under 3,650 W and under 103 kg. Datasheet dated 2018. Line cards are not modelled; slot placement is described in words only (UNVERIFIED)." },
+    {"scope": "zte-zxr10-5960-56qu-hc", "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf", "note": "V for 43.6 x 442 x 440 mm, 1 RU, 48x25GE + 8x100GE + 2x10GE ports, 2 PSU + 2 fans, 300 W typical / under 370 W, up to 9 kg. Datasheet dated 2019. Faceplate numbering, hot-swap, default PSU and interface names are UNVERIFIED." },
+    {"scope": "zte-zxr10-5960-4m-hc", "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf", "note": "V for 88.1 x 444 x 600 mm, 2 RU, 4 sub-card slots, 2 PSU + 3 fans, 550 W typical / under 650 W, under 21 kg. Datasheet dated 2019. The 2019 ordering table tags this row (OUT); the meaning is undefined in the sheet and is not interpreted. Sub-cards are not modelled; hot-swap and interface names are UNVERIFIED." }
   ],
   "licenses": [
     { "name": "Apache-2.0", "scope": "NetGeo-authored chassis GLBs including Arista 7050X3, Netberg Aurora 615 and RUCKUS ICX 8200-48P" },
@@ -97,7 +101,7 @@
     { "name": "Apache-2.0", "scope": "NetGeo-authored Netberg Aurora 830, RUCKUS ICX 7850-32Q and DrayTek VigorSwitch Q2200x chassis GLBs" },
     { "name": "Apache-2.0", "scope": "NetGeo-authored Celestica DS5000 and ES1500-48 chassis GLBs" }
   ],
-  "rights_note": "Product names and trademarks of Alcatel-Lucent Enterprise, Allied Telesis, Arista, Celestica, Cisco, D-Link, DrayTek, Edgecore, FS.com, H3C, HPE Aruba, Huawei, Juniper, MikroTik, Moxa, Netberg, Netgear, NVIDIA, RUCKUS, TP-Link, Ubiquiti, Zyxel, Catalyst, CloudEngine, Comware, MDS, Omada, S5860 and x230 are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor photo, CAD or documentation text is included. Each asset marked trademark_pending includes a vendor logo; permission is pending, and it is not licensed under Apache-2.0.",
+  "rights_note": "Product names and trademarks of Alcatel-Lucent Enterprise, Allied Telesis, Arista, Celestica, Cisco, D-Link, DrayTek, Edgecore, FS.com, H3C, HPE Aruba, Huawei, Juniper, MikroTik, Moxa, Netberg, Netgear, NVIDIA, RUCKUS, TP-Link, Ubiquiti, Zyxel, ZTE, ZXR10, Catalyst, CloudEngine, Comware, MDS, Omada, S5860 and x230 are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor photo, CAD or documentation text is included. Each asset marked trademark_pending includes a vendor logo; permission is pending, and it is not licensed under Apache-2.0.",
   "enabled_by_default": true,
   "source_note": "Migrated from network/devices/library/switches.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4."
 }
