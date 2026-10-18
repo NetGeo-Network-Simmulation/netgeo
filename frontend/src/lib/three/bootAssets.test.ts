@@ -429,6 +429,11 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
       bays: ['psu_bay_1', 'psu_bay_2', ...Array.from({ length: 6 }, (_, i) => `fan_bay_${i + 1}`)], absent: ['psu_bay_3', 'fan_bay_7'],
     },
     { slug: 'mikrotik-e50ug', family: 'chassis-mikrotik-e50ug', pack: 'routers', w: 0.113, h: 0.028, l: 0.089, bays: [], absent: ['psu_bay_1', 'fan_bay_1'] },
+    { slug: 'paloalto-pa560-ngfw', family: 'chassis-paloalto-pa560', pack: 'firewalls', w: 0.3302, h: 0.0442, l: 0.3073, bays: [], absent: ['psu_bay_1', 'fan_bay_1'] },
+    {
+      slug: 'fortinet-fortigate-900g-ngfw', family: 'chassis-fortinet-fg900g', pack: 'firewalls', w: 0.4826, h: 0.04445, l: 0.380,
+      bays: ['psu_bay_1', 'psu_bay_2'], absent: ['psu_bay_3', 'fan_bay_1'],
+    },
   ];
   it.each(IND2)('loads the $slug IND2 fidelity chassis with its exact envelope, logo mesh and bay anchors', async (c) => {
     const manifest = JSON.parse(await readFile(path.resolve(__dirname, `../../../../network/devices/packs/${c.pack}/manifest.json`), 'utf8'));

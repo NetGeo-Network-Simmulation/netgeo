@@ -1833,6 +1833,46 @@ def mikrotik_e50ug():
                   'rear_parts': [('dc', -30, -1), ('reset', 18, -1), ('button', 36, -1)]}
 
 
+def paloalto_pa560():
+    # 1RU tray-mounted, 330.2 x 307.3 x 44.2 mm (no rack ears). 16 GbE RJ45, 4 x 1G SFP, 4 x 1/10G SFP+; MGT, console RJ45, USB-C console, USB-A.
+    # One external AC adapter (optional second): two 12 V inputs on the rear, two non-replaceable internal fans behind the grille.
+    extras = [('rj45', -152, 8.2, 'MGT', 15.7), ('rj45n', -152, -8.2, 'CON', -15.0),
+              ('usb', -134, 8.2, 'USB', 15.7), ('usbc', -134, -8.2, 'USB-C', -15.0),
+              ('led-green', -118, 8.2, 'PWR', 3.4), ('led-off', -118, -8.2, 'ALM', -13.6)]
+    notes = [_divider(-142), _divider(-110), _divider(6), _divider(43),
+             ('text', -56, 19.4, 'RJ-45', 1.4, 'c', 'ink_dim'), ('text', 21.6, 19.4, 'SFP', 1.4, 'c', 'ink_dim'),
+             ('text', 59.6, 19.4, 'SFP+', 1.4, 'c', 'ink_dim')]
+    brand = {'logo': (88, 9.5, 5.6), 'title': (88, -3.5, 3.4, 'l'), 'line': (88, -8.5, 156)}
+    return _rack('paloalto-pa560', 'paloalto', 330.2, 44.2, 307.3, 'PA-560', [
+        ('rj45', _grid(16, -104, pitch=13.7), 1), ('sfp', _grid(4, 14, pitch=15.2), 17),
+        ('sfp', _grid(4, 52, pitch=15.2), 21)], brand=brand, extras=extras, notes=notes) | {
+        'ears': False, 'screws': False,
+        'rear': [('text', 100, 17.6, 'DC IN 1', 1.4, 'c', 'ink'), ('text', 130, 17.6, 'DC IN 2', 1.4, 'c', 'ink'),
+                 ('vents', -150, -16, 60, 16, 6, 3.0, 'slot')],
+        'rear_parts': [('dc', 100, 0), ('dc', 130, 0)]}
+
+
+def fortinet_fg900g():
+    # 1RU, 432 x 380 x 44.45 mm. 16 GE RJ45, 8 GE SFP, 4 x 10GE SFP+, 4 x 25GE SFP28; HA, MGMT, console, 2 x USB-A.
+    # Rear: two hot-swap PSU bays (PWR1/PWR2) and five fixed fan positions (FAN1-FAN5; no fan FRU in the pack).
+    extras = [('rj45n', -205, 8.2, 'CONSOLE', 15.7), ('usb', -205, -8.2, 'USB', -15.0),
+              ('rj45', -188, 8.2, 'MGMT', 15.7), ('rj45', -188, -8.2, 'HA', -15.0),
+              ('usb', -171, 8.2, 'USB', 15.7), ('led-green', -174, -8.2, 'PWR', -13.6), ('led-off', -166, -8.2, 'STA', -13.6)]
+    notes = [_divider(-157), _divider(-40), _divider(33), _divider(74),
+             ('text', -98, 19.6, 'GE', 1.4, 'c', 'ink_dim'), ('text', -3.4, 19.6, 'SFP', 1.4, 'c', 'ink_dim'),
+             ('text', 52.6, 19.6, 'SFP+', 1.4, 'c', 'ink_dim'), ('text', 93.6, 19.6, 'SFP28', 1.4, 'c', 'ink_dim')]
+    brand = {'logo': (128, 9.5, 5.6), 'title': (128, -3.5, 3.4, 'l'), 'line': (128, -8.5, 205)}
+    fans, psus = [-190 + 46 * i for i in range(5)], [90, 165]
+    return _rack('fortinet-fg900g', 'fortinet', 432, 44.45, 380, 'FortiGate 900G', [
+        ('rj45', _grid(16, -146, pitch=13.7), 1), ('sfp', _grid(8, -26, pitch=15.2), 'S'),
+        ('sfp', _grid(4, 45, pitch=15.2), ['X1', 'X2', 'X3', 'X4']),
+        ('sfp28', _grid(4, 86, pitch=15.2), ['X5', 'X6', 'X7', 'X8'])], brand=brand, extras=extras, notes=notes) | {
+        'screws': False, 'rear_frus': {'psu': psus}, 'psu_wh': (68, 34), 'bay_depth': 14, 'fan_wh': (38, 34), 'fan_r': 14,
+        'rear_parts': [('fan', x, 0) for x in fans],
+        'rear': [('text', x, 19.4, f'PWR{i + 1}', 1.5, 'c', 'ink') for i, x in enumerate(psus)]
+                + [('text', x, 19.4, f'FAN{i + 1}', 1.2, 'c', 'ink') for i, x in enumerate(fans)]}
+
+
 
 
 SKUS = {
@@ -1888,7 +1928,7 @@ SKUS = {
     'fortinet-fg700g': fortinet_fg700g, 'fortinet-fg200g': fortinet_fg200g,
     'sonicwall-nssp15700': sonicwall_nssp15700, 'celestica-ds5000': celestica_ds5000,
     'celestica-es1500': celestica_es1500, 'ericsson-6678': ericsson_router_6678,
-    'juniper-mx301': juniper_mx301, 'mikrotik-e50ug': mikrotik_e50ug,
+    'juniper-mx301': juniper_mx301, 'mikrotik-e50ug': mikrotik_e50ug, 'paloalto-pa560': paloalto_pa560, 'fortinet-fg900g': fortinet_fg900g,
 }
 
 

@@ -30,6 +30,8 @@ describe('IND2 FRU assets', () => {
     expect(MODULE_ASSET_URLS['JPSU-850W-DC-AFO']).toBe('/3d/modules/jpsu-850w-dc-afo.glb');
     expect(MODULE_ASSET_URLS['JPSU-850W-HV-AFO']).toBe('/3d/modules/jpsu-850w-hv-afo.glb');
     expect(MODULE_ASSET_URLS['JNP-FAN3-1RU']).toBe('/3d/modules/jnp-fan3-1ru.glb');
+    expect(MODULE_ASSET_URLS['SP-FG400F-PS']).toBe('/3d/modules/sp-fg400f-ps.glb');
+    expect(MODULE_ASSET_URLS['SP-FG400F-DC-PS']).toBe('/3d/modules/sp-fg400f-dc-ps.glb');
   });
 });
 

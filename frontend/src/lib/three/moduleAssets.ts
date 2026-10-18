@@ -17,6 +17,8 @@ export const MODULE_ASSET_URLS: Readonly<Record<string, string>> = {
   'JPSU-850W-DC-AFO': '/3d/modules/jpsu-850w-dc-afo.glb',
   'JPSU-850W-HV-AFO': '/3d/modules/jpsu-850w-hv-afo.glb',
   'JNP-FAN3-1RU': '/3d/modules/jnp-fan3-1ru.glb',
+  'SP-FG400F-PS': '/3d/modules/sp-fg400f-ps.glb',
+  'SP-FG400F-DC-PS': '/3d/modules/sp-fg400f-dc-ps.glb',
   'PWR-500AC-F': '/3d/modules/pwr-500ac-f.glb',
   'PWR-500AC-R': '/3d/modules/pwr-500ac-r.glb',
   'PWR-500-DC-F': '/3d/modules/pwr-500-dc-f.glb',
