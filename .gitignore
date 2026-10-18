@@ -60,3 +60,7 @@ packaging/*.rpm
 # --- Local desktop-artifact test scratch (not part of any slice) ---
 /netgeo-linux.zip
 /artifact-downloads/
+
+# --- Vendor bundles / QA renders ---
+*.ngpack
+.qa/
