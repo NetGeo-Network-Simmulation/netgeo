@@ -342,7 +342,7 @@ def _load_enabled_pack_devices() -> list[DeviceType]:
     packs, tens of devices) — add a cache only if profiling says otherwise.
     """
     overrides = _load_pack_overrides()
-    out: list[DeviceType] = []
+    out: list[tuple[bool, str, DeviceType]] = []  # (from a vendor bundle, bare device id, type)
     for pack_dir, manifest in _iter_pack_manifests():
         pack_id = manifest["id"]
         if not _pack_enabled(pack_id, manifest, overrides):
@@ -360,8 +360,11 @@ def _load_enabled_pack_devices() -> list[DeviceType]:
                         pack_id, device_file.name,
                     )
                     continue
-                out.append(_device_json_to_type(pack_id, dev, manifest))
-    return out
+                out.append((bool(manifest.get("vendor_bundle")), dev["id"], _device_json_to_type(pack_id, dev, manifest)))
+    # Dedupe: a vendor bundle (VB-1) repeats devices of the category packs. A bundle never lists a
+    # device id that a non-bundle enabled pack already lists, whatever the load order.
+    core = {device_id for bundle, device_id, _ in out if not bundle}
+    return [t for bundle, device_id, t in out if not (bundle and device_id in core)]
 
 
 def _load_enabled_pack_modules() -> list[dict]:
