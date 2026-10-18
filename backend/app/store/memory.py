@@ -145,6 +145,7 @@ class MemoryRepository:
             for cfg in self._configs.values():
                 self._configs_by_node[cfg.node_id].append(cfg.id)
             logger.info("Loaded state from %s", self._state_path)
+            self._realias_device_types()
         except Exception:
             # Corrupt file would otherwise be silently overwritten by the next
             # _save() with an empty state — rescue it first so nothing is lost.
@@ -153,6 +154,17 @@ class MemoryRepository:
             logger.warning(
                 "State store was corrupt — moved to %s and starting empty.", corrupt, exc_info=True
             )
+
+    def _realias_device_types(self) -> None:
+        """VB-2: a node saved against `<vendor>:<id>` keeps resolving when the core pack wins the dedupe,
+        and the reverse. Best effort, never fails a load."""
+        try:
+            from app.api.device_types import realias_nodes  # lazy: the API layer imports this store
+
+            for node in realias_nodes(list(self._nodes.values())):
+                self._nodes[node.id] = node
+        except Exception:
+            logger.warning("device type alias resolution skipped", exc_info=True)
 
     def _save(self) -> None:
         # ponytail: synchronous write on every mutation per the S2 PERSIST-01

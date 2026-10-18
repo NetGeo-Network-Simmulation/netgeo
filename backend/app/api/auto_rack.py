@@ -50,7 +50,7 @@ async def _state(r: MemoryRepository, project_id: str):
         raise translate_not_found(exc) from exc
     nodes = [n for n in r._nodes.values() if n.project_id == project_id]
     racks = [k for k in r._racks.values() if k.project_id == project_id]
-    return nodes, racks, {d.id: d for d in dt._load_enabled_pack_devices()}, load_catalog()
+    return nodes, racks, dt.device_index(), load_catalog()
 
 
 @router.post("/projects/{project_id}/auto-rack/preview")
@@ -67,7 +67,7 @@ async def preview(project_id: str, r: Annotated[MemoryRepository, Depends(repo)]
 @router.post("/projects/{project_id}/auto-rack/confirm")
 async def confirm(project_id: str, body: ConfirmRequest, r: Annotated[MemoryRepository, Depends(repo)]) -> dict:
     await _state(r, project_id)
-    devices, catalog = {d.id: d for d in dt._load_enabled_pack_devices()}, load_catalog()
+    devices, catalog = dt.device_index(), load_catalog()
 
     def current() -> str:
         return auto_rack.revision([n for n in r._nodes.values() if n.project_id == project_id],

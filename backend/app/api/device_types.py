@@ -36,6 +36,7 @@ import sys
 import tempfile
 import threading
 import zipfile
+from functools import lru_cache
 from pathlib import Path
 import re
 from typing import Annotated, Literal
@@ -377,6 +378,50 @@ def _load_enabled_pack_devices() -> list[DeviceType]:
     # device id that a non-bundle enabled pack already lists, whatever the load order.
     core = {device_id for bundle, device_id, _ in out if not bundle}
     return [t for bundle, device_id, t in out if not (bundle and device_id in core)]
+
+
+@lru_cache(maxsize=512)
+def _bundle_refs(path: Path, mtime_ns: int) -> tuple[str, tuple[str, ...]]:
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    vendor = doc["vendor"]["id"] if isinstance(doc.get("vendor"), dict) else ""
+    return vendor, tuple(doc.get("devices", ()))
+
+
+def _alias_groups() -> list[frozenset[str]]:
+    """Equivalent device ids: ``<pack>:<id>`` (category pack) and ``<vendor>:<id>`` (its vendor bundle).
+    Read from the repo bundle manifests and from the index.json of every installed vendor bundle."""
+    files = [(f, "") for f in sorted((_DEVICES_DIR / "bundles").glob("*.json")) if f.name not in ("schema.json", "nos_registry.json")]
+    files += [(d / "index.json", m["id"]) for d, m in _iter_pack_manifests() if m.get("vendor_bundle")]
+    groups = []
+    for file, vendor in files:
+        try:
+            found, refs = _bundle_refs(file, file.stat().st_mtime_ns)
+        except (OSError, ValueError, KeyError):
+            continue
+        groups += [frozenset((ref, f"{vendor or found}:{ref.split(':', 1)[1]}")) for ref in refs if ":" in ref]
+    return groups
+
+
+def device_index() -> dict[str, DeviceType]:
+    """Listed pack devices by id, plus the alias of each one: a node saved against ``cisco:<id>`` still
+    resolves when the core pack wins the dedupe (and ``<pack>:<id>`` when only the bundle is enabled)."""
+    listed = {t.id: t for t in _load_enabled_pack_devices()}
+    index = dict(listed)
+    for group in _alias_groups():
+        live = [listed[i] for i in group if i in listed]
+        if len(live) == 1:
+            for alias in group:
+                index.setdefault(alias, live[0])
+    return index
+
+
+def realias_nodes(nodes: list) -> list:
+    """Nodes with `device_type_id` rewritten to the listed id when it is an alias (same device, other namespace)."""
+    if not any(n.device_type_id for n in nodes):
+        return nodes
+    index = device_index()
+    return [n.model_copy(update={"device_type_id": index[n.device_type_id].id})
+            if n.device_type_id in index and index[n.device_type_id].id != n.device_type_id else n for n in nodes]
 
 
 def _load_enabled_pack_modules() -> list[dict]:

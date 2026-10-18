@@ -65,7 +65,7 @@ def load_catalog() -> Catalog:
 
 
 def _device(node: Node) -> "dt.DeviceType | None":
-    return next((d for d in dt._load_enabled_pack_devices() if d.id == node.device_type_id), None)
+    return dt.device_index().get(node.device_type_id or "")
 
 
 async def _node(r: MemoryRepository, node_id: str) -> Node:
@@ -125,7 +125,7 @@ async def get_device_type_compatible_modules(
     view): every slot counts as empty, ports are the chassis ports."""
     if (slot_id is None) == (port is None):
         raise ValidationError("give exactly one of slot_id / port")
-    device = next((d for d in dt._load_enabled_pack_devices() if d.id == device_type_id), None)
+    device = dt.device_index().get(device_type_id)
     if device is None:
         raise ModuleError("unknown_device", f"no pack device '{device_type_id}' (is its pack enabled?)", 404)
     return compatible_modules(blank_node(device), device, load_catalog(), slot_id=slot_id, port=port,
@@ -172,5 +172,5 @@ async def get_rack_power(rack_id: str, r: Annotated[MemoryRepository, Depends(re
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc
     nodes = [n for n in r._nodes.values() if n.rack_id == rack_id]
-    devices = {d.id: d for d in dt._load_enabled_pack_devices()}
+    devices = dt.device_index()
     return rack_power(rack, nodes, devices, load_catalog())

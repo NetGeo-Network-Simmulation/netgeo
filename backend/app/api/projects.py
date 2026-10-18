@@ -47,7 +47,9 @@ async def import_archive(body: dict, r: Annotated[MemoryRepository, Depends(repo
         await r.add_site(site)
     for rack in remapped["racks"]:
         await r.add_rack(rack)
-    for node in remapped["nodes"]:
+    from app.api.device_types import realias_nodes
+
+    for node in realias_nodes(remapped["nodes"]):
         await r.add_node(node)
     for link in remapped["links"]:
         await r.add_link(link)
