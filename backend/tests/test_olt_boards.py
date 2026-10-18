@@ -248,7 +248,7 @@ def test_board_files_validate_and_are_in_the_catalogue():
         assert m["part"] in CAT and CAT[m["part"]].pack_id == "modules"
     assert findings == []
     manifest = json.loads((dt._PACKS_DIR / "modules" / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["module_count"] == len(CAT)
+    assert manifest["module_count"] == sum(m.pack_id == "modules" for m in CAT.values())
 
 
 def test_board_provenance_is_honest():
