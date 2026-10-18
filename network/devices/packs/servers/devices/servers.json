@@ -928,6 +928,162 @@
         "panel_offsets": {"status": "UNVERIFIED", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.2?topic=5600-system-overview", "note": "Front/rear grouping is vendor-illustrated; exact pitch and neutral authored colours are visual cues."}
       },
       "datasheet_note": "FlashSystem 5600 current 1U entry NVMe array with 12 FCM/SSD slots and active-active node canisters (IBM primary documentation)."
+    },
+    {
+      "id": "hpe-dl380-gen12-8sff",
+      "display_name": "HPE ProLiant DL380 Gen12 8SFF CTO (P73282-B21)",
+      "vendor": "HPE",
+      "vendor_options": [
+        "HPE"
+      ],
+      "kind": "server",
+      "subcategory": "bare-metal",
+      "tags": [
+        "server",
+        "compute",
+        "datacenter",
+        "vm-host",
+        "rack-2u"
+      ],
+      "icon": {
+        "name": "server",
+        "emoji": "🖥️"
+      },
+      "nos": [
+        "linux",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": false,
+        "image": null,
+        "ram_mb": null
+      },
+      "ports": [
+        {
+          "pattern": "ilo",
+          "count": 1,
+          "type": "eth",
+          "speed_mbps": null,
+          "role": "mgmt",
+          "note": "Dedicated iLO RJ45; its speed is UNVERIFIED. The CTO base has no data NIC: add one through an OCP 3.0 or PCIe adapter."
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null,
+        "psu": "hot-plug (bay count UNVERIFIED)",
+        "feed": "AC or DC (per PSU option)"
+      },
+      "power_supply": {
+        "kind": "hot-swap-bays-unmodelled",
+        "count": null,
+        "input": null,
+        "rated_w": null,
+        "redundant": null,
+        "note": "Hot-plug options: P38995-B21 800 W, P03178-B21 1000 W, P38997-B21 1600 W AC, P44712-B21 1800-2200 W, P17023-B21 1600 W DC. The bay count and the base population were not read, so no bays or modules are modelled."
+      },
+      "physical": {
+        "ru": 2,
+        "form_factor": "2U-rackmount, 448x727x87.5mm",
+        "width_mm": 448,
+        "depth_mm": 727,
+        "height_mm": 87.5,
+        "fans": 4,
+        "drive_bays_2_5in": 8,
+        "ocp3_slots": 2
+      },
+      "slots": [
+        {
+          "id": "ocp1",
+          "slot_type": "ocp3",
+          "form_factor": "ocp3",
+          "accepts": [
+            "nic-ocp"
+          ]
+        },
+        {
+          "id": "ocp2",
+          "slot_type": "ocp3",
+          "form_factor": "ocp3",
+          "accepts": [
+            "nic-ocp"
+          ]
+        }
+      ],
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.hpe.com/psnow/doc/a00073551enw.pdf",
+          "note": "QuickSpecs: 2U, 448 x 727 x 87.5 mm W x D x H (R-IND4, 2026-10-17)."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.hpe.com/psnow/doc/a00073551enw.pdf",
+          "note": "448 x 727 x 87.5 mm W x D x H."
+        },
+        "weight": {
+          "status": "UNVERIFIED",
+          "source": "https://www.hpe.com/psnow/doc/a00073551enw.pdf",
+          "note": "18-33 kg depending on configuration; no single weight is modelled."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.hpe.com/psnow/doc/a00073551enw.pdf",
+          "note": "No data NIC by default. Front USB and iLO service port; rear 2 x USB, dedicated iLO RJ45, VGA and optional serial (USB, VGA and serial are not topology ports)."
+        },
+        "slots": {
+          "status": "V",
+          "source": "https://www.hpe.com/psnow/doc/a00073551enw.pdf",
+          "note": "Up to 8 x PCIe Gen5 and 2 x OCP 3.0 (OCP enablement P74757-B21 / P74758-B21). Only the two OCP 3.0 slots are modelled."
+        },
+        "pcie_slots": {
+          "status": "UNVERIFIED",
+          "source": "https://support.hpe.com/hpesc/public/docDisplay?docId=sd00005878en_us&docLocale=en_US&page=GUID-1ACF5603-2D70-4C65-8C7B-B3E899BB633A.html",
+          "note": "The PCIe slot count depends on the riser set (P48802-B21, P51083-B21, P74737-B21, P76451-B21); the per-riser slot map, lane widths and heights were not read, so no PCIe slots are modelled."
+        },
+        "drive_bays": {
+          "status": "V",
+          "source": "https://www.hpe.com/psnow/doc/a00073551enw.pdf",
+          "note": "8SFF CTO; drive cages P75740-B21, P75741-B21, P76449-B21 and P74738-B21. The backplane media mapping is UNVERIFIED."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://www.hpe.com/psnow/doc/a00073551enw.pdf",
+          "note": "Hot-plug PSU options P38995-B21 800 W, P03178-B21 1000 W, P38997-B21 1600 W AC, P44712-B21 1800-2200 W and P17023-B21 1600 W DC."
+        },
+        "psu_slots": {
+          "status": "UNVERIFIED",
+          "source": "https://www.hpe.com/psnow/doc/a00073551enw.pdf",
+          "note": "The number of PSU bays and the base-SKU population are not in the sources read; no PSU bay is modelled."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.hpe.com/psnow/doc/a00073551enw.pdf",
+          "note": "System draw is configuration-dependent and must be computed with HPE Power Advisor; typical_w is null."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.hpe.com/psnow/doc/a00073551enw.pdf",
+          "note": "As above; max_w is null."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://www.hpe.com/psnow/doc/a00073551enw.pdf",
+          "note": "The base 8SFF CTO has four standard hot-plug fans; P49146-B21 adds two and P48820-B21 supplies six high-performance fans. No fan FRU is modelled."
+        },
+        "interface_names": {
+          "status": "UNVERIFIED",
+          "source": "https://support.hpe.com/hpesc/public/docDisplay?docId=sd00005878en_us&docLocale=en_US&page=GUID-1ACF5603-2D70-4C65-8C7B-B3E899BB633A.html",
+          "note": "The iLO interface name is a NetGeo label."
+        },
+        "lifecycle": {
+          "status": "UNVERIFIED",
+          "source": "https://www.hpe.com/psnow/doc/a00073551enw.pdf",
+          "note": "R-IND4 selects the DL380 Gen12 as the current generation; a formal lifecycle statement was not read."
+        }
+      },
+      "datasheet_note": "DL380 Gen12 8SFF CTO base: the current generation of the DL380 family. Network slots stay empty until an exact adapter part number is selected. Converted from R-IND4 2026-10-17; no GLB chassis yet."
     }
   ]
 }

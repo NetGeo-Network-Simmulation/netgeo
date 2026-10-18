@@ -38,7 +38,7 @@ _REAL_PACKS = {
     "wireless-ap": 12,
     "optical-transport": 7,
     "cell-site": 14,
-    "servers": 13,
+    "servers": 14,
     "passive": 6,
 }
 

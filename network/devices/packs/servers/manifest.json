@@ -5,7 +5,7 @@
   "categories": [
     "servers"
   ],
-  "device_count": 13,
+  "device_count": 14,
   "assets": {
     "chassis-dell-r760": {"body": "/3d/brands/dell/poweredge-r760.glb", "trademark_pending": true},
     "chassis-lenovo-sr650-v4": {"body": "/3d/brands/lenovo/sr650-v4.glb", "trademark_pending": true},
@@ -39,7 +39,8 @@
     {"scope": "qct-quantagrid-d55q-2u", "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U", "note": "V for 2U form, 447 x 87.5 x 780 mm dimensions, 24 x 2.5-inch NVMe option, 1+1 redundant hot-plug PSU and OCP 3.0 slots; individual PSU rating and exact panel offsets remain UNVERIFIED."},
     {"scope": "qct-quantagrid-d55q-2u", "source": "https://go.qct.io/wp-content/uploads/2025/06/QCT-product-portfolio_v16_20250610s.pdf", "note": "V for general-purpose 2U positioning, dedicated 1GbE management port, two OCP 3.0 SFF slots and storage SKUs."},
     {"source": "NetGeo Blender-built Wiwynn SV328R chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The vendor logo is a separate hideable mesh (trademark_pending)."},
-    {"scope": "wiwynn-sv328r", "source": "https://www.wiwynn.com/products/19-inch/sv328r", "note": "V for 2U dimensions, 24 front U.2 bays, service I/O, management port and two redundant CRPS units; exact panel offsets and PSU rating remain UNVERIFIED."}
+    {"scope": "wiwynn-sv328r", "source": "https://www.wiwynn.com/products/19-inch/sv328r", "note": "V for 2U dimensions, 24 front U.2 bays, service I/O, management port and two redundant CRPS units; exact panel offsets and PSU rating remain UNVERIFIED."},
+    {"scope": "hpe-dl380-gen12-8sff", "source": "https://www.hpe.com/psnow/doc/a00073551enw.pdf", "note": "V for 2U 448 x 727 x 87.5 mm, 8SFF cages, two OCP 3.0 slots, four standard hot-plug fans and the PSU option part numbers; PSU bay count, PCIe riser slot map, iLO speed, weight (18-33 kg by configuration) and system power (HPE Power Advisor) are UNVERIFIED. No GLB chassis yet."}
   ],
   "licenses": [
     {"name": "Apache-2.0", "scope": "NetGeo-authored Supermicro SYS-112C-TN chassis GLB"},
@@ -50,7 +51,7 @@
     {"name": "Apache-2.0", "scope": "NetGeo-authored QCT QuantaGrid D55Q-2U chassis GLB"},
     {"name": "Apache-2.0", "scope": "NetGeo-authored Wiwynn SV328R chassis GLB"}
   ],
-  "rights_note": "Product names and trademarks of Dell, Gigabyte, Hitachi Vantara, IBM, Inspur (IEIT SYSTEMS), Lenovo, NetApp, Pure Storage, QCT, Supermicro and Wiwynn are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. Each fidelity chassis GLB includes a vendor logo as a separate hideable mesh; permission is pending and that logo is not licensed under Apache-2.0. No vendor CAD, photo, texture, or documentation text is included.",
+  "rights_note": "Product names and trademarks of Dell, Gigabyte, Hitachi Vantara, HPE, IBM, Inspur (IEIT SYSTEMS), Lenovo, NetApp, Pure Storage, QCT, Supermicro and Wiwynn are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. Each fidelity chassis GLB includes a vendor logo as a separate hideable mesh; permission is pending and that logo is not licensed under Apache-2.0. No vendor CAD, photo, texture, or documentation text is included.",
   "enabled_by_default": true,
   "source_note": "Migrated from network/devices/library/servers.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4."
 }
