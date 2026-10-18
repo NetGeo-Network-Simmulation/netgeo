@@ -33,7 +33,7 @@ _REAL_PACKS = {
     "olt": 12,
     "routers": 21,
     "switches": 27,
-    "firewalls": 18,
+    "firewalls": 20,
     "onu": 11,
     "wireless-ap": 12,
     "optical-transport": 7,

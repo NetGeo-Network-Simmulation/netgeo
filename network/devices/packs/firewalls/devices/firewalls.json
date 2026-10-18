@@ -1893,6 +1893,332 @@
         }
       },
       "datasheet_note": "SonicWall NSsp 15700 Gen 7 carrier-class 2U NGFW. Converted from R-IND2 closure 2026-10-17; no GLB chassis yet."
+    },
+    {
+      "id": "paloalto-pa560-ngfw",
+      "display_name": "Palo Alto PA-560 (NGFW)",
+      "vendor": "Palo Alto Networks",
+      "vendor_options": [
+        "Palo Alto Networks"
+      ],
+      "kind": "firewall",
+      "subcategory": "ngfw",
+      "tags": [
+        "ngfw",
+        "branch",
+        "perimeter",
+        "ips",
+        "1u"
+      ],
+      "icon": {
+        "name": "firewall",
+        "emoji": "🧱"
+      },
+      "nos": [
+        "panos",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": true,
+        "image": "pa-vm:latest",
+        "ram_mb": 6144
+      },
+      "ports": [
+        {
+          "pattern": "ethernet1/{n}",
+          "count": 16,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "note": "GbE RJ45 (ports 1-16); CLI naming is UNVERIFIED."
+        },
+        {
+          "pattern": "ethernet1/sfp{n}",
+          "count": 4,
+          "type": "sfp",
+          "speed_mbps": 1000,
+          "note": "1G SFP; CLI naming is UNVERIFIED."
+        },
+        {
+          "pattern": "ethernet1/sfpplus{n}",
+          "count": 4,
+          "type": "sfp+",
+          "speed_mbps": 10000,
+          "cage": "sfp+",
+          "note": "1/10G SFP+; CLI naming is UNVERIFIED."
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": 106,
+        "psu": "external adapter",
+        "feed": "AC"
+      },
+      "power_supply": {
+        "kind": "external-adapter",
+        "count": 1,
+        "input": "ac",
+        "rated_w": null,
+        "redundant": false,
+        "note": "One external AC-to-12 V adapter is supplied; an optional second adapter gives load-sharing redundancy. The adapter part number, rating and hot-swap behaviour are not published in the sources read, so no PSU bays or modules are modelled."
+      },
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-fixed, 330.2x307.3x44.2mm, rack tray",
+        "width_mm": 330.2,
+        "depth_mm": 307.3,
+        "height_mm": 44.2,
+        "weight_g": 5100,
+        "fans": 2,
+        "console_ports": 2,
+        "usb_ports": 1
+      },
+      "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-500-hardware-reference/pa-500-series-firewall-specifications/pa-500-series-firewall-physical-specifications",
+          "note": "R-IND4 (2026-10-17): 330.2 x 307.3 x 44.2 mm W x D x H, 1RU, 5.1 kg. The body is narrower than 19 inches; the rack tray is PAN-1RU-4POST-RACK-11."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-500-hardware-reference/pa-500-series-firewall-specifications/pa-500-series-firewall-physical-specifications",
+          "note": "1RU with the rack tray."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-500-hardware-reference/pa-500-series-firewall-overview/pa-500-series-firewall-components",
+          "note": "16 x GbE RJ45, 4 x 1G SFP, 4 x 1/10G SFP+, plus management RJ45, USB-A, USB-C console and RJ45 console (management, console and USB are not topology interfaces); no network expansion slots."
+        },
+        "interface_names": {
+          "status": "UNVERIFIED",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-500-hardware-reference/pa-500-series-firewall-overview/pa-500-series-firewall-components",
+          "note": "Port counts and rates are V; PAN-OS interface naming for the PA-500 family was not read, so patterns follow the PA-3410 record's convention."
+        },
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-500-hardware-reference/pa-500-series-firewall-overview/pa-500-series-firewall-components",
+          "note": "Panel order is documented; millimetre offsets, LED legend and colours are not."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-500-hardware-reference/pa-500-series-firewall-specifications/pa-500-series-firewall-electrical-specifications",
+          "note": "106 W maximum."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-500-hardware-reference/pa-500-series-firewall-specifications/pa-500-series-firewall-electrical-specifications",
+          "note": "No typical or average draw was read; typical_w is left null."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-500-hardware-reference/pa-500-series-firewall-specifications/pa-500-series-firewall-electrical-specifications",
+          "note": "One external AC to 12 V adapter supplied; an optional second adapter gives load-sharing redundancy."
+        },
+        "adapter": {
+          "status": "UNVERIFIED",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-500-hardware-reference/pa-500-series-firewall-specifications/pa-500-series-firewall-electrical-specifications",
+          "note": "The adapter part number, wattage and hot-swap behaviour are unverified, so none is modelled."
+        },
+        "cooling": {
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-500-hardware-reference/pa-500-series-firewall-specifications/pa-500-series-firewall-electrical-specifications",
+          "note": "Two internal fans, not field-replaceable."
+        },
+        "lifecycle": {
+          "status": "UNVERIFIED",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-500-hardware-reference/pa-500-series-firewall-specifications/pa-500-series-firewall-physical-specifications",
+          "note": "R-IND4 selects the PA-560 as a current-generation target from the Palo Alto hardware reference; a formal lifecycle statement was not read."
+        }
+      },
+      "datasheet_note": "PA-560 compact 1RU branch NGFW (rack tray PAN-1RU-4POST-RACK-11). Converted from R-IND4 2026-10-17; no GLB chassis yet."
+    },
+    {
+      "id": "fortinet-fortigate-900g-ngfw",
+      "display_name": "FortiGate 900G (NGFW)",
+      "vendor": "Fortinet",
+      "vendor_options": [
+        "Fortinet"
+      ],
+      "kind": "firewall",
+      "subcategory": "ngfw",
+      "tags": [
+        "ngfw",
+        "enterprise",
+        "campus-edge",
+        "sd-wan",
+        "25g",
+        "1u"
+      ],
+      "icon": {
+        "name": "firewall",
+        "emoji": "🧱"
+      },
+      "nos": [
+        "fortios",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": true,
+        "image": "fortios-vm:latest",
+        "ram_mb": 4096
+      },
+      "ports": [
+        {
+          "pattern": "port{n}",
+          "count": 16,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "note": "GE RJ45 (16 ports, switch); CLI naming is UNVERIFIED."
+        },
+        {
+          "pattern": "port-sfp{n}",
+          "count": 8,
+          "type": "sfp",
+          "speed_mbps": 1000,
+          "note": "GE SFP; CLI naming is UNVERIFIED."
+        },
+        {
+          "pattern": "x-sfpplus-{n}",
+          "count": 4,
+          "type": "sfp+",
+          "speed_mbps": 10000,
+          "cage": "sfp+",
+          "note": "10GE SFP+/GE SFP; CLI naming is UNVERIFIED."
+        },
+        {
+          "pattern": "x-sfp28-{n}",
+          "count": 4,
+          "type": "sfp28",
+          "speed_mbps": 25000,
+          "cage": "sfp28",
+          "note": "25/10GE SFP28/SFP+ ultra-low-latency slots; CLI naming is UNVERIFIED."
+        },
+        {
+          "pattern": "ha",
+          "count": 1,
+          "type": "eth",
+          "speed_mbps": 2500,
+          "role": "ha",
+          "note": "2.5/1GE RJ45 HA port."
+        },
+        {
+          "pattern": "mgmt",
+          "count": 1,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "role": "mgmt",
+          "note": "GE RJ45 MGMT port."
+        }
+      ],
+      "power": {
+        "typical_w": 170,
+        "max_w": 313,
+        "psu": "dual",
+        "feed": "AC"
+      },
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-fixed, 432x380x44.45mm",
+        "width_mm": 432,
+        "depth_mm": 380,
+        "height_mm": 44.45,
+        "weight_g": 7250,
+        "fans": 5,
+        "console_ports": 1,
+        "usb_ports": 2,
+        "psu_slots": 2
+      },
+      "slots": [
+        {
+          "id": "psu1",
+          "slot_type": "psu",
+          "position": "rear",
+          "group": "power",
+          "default_module": "SP-FG400F-PS",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "psu2",
+          "slot_type": "psu",
+          "position": "rear",
+          "group": "power",
+          "default_module": "SP-FG400F-PS",
+          "accepts": [
+            "psu"
+          ]
+        }
+      ],
+      "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
+          "note": "44.45 x 432 x 380 mm H x W x D, 7.25 kg (900G; 7.5 kg for the 901G), 1RU EIA and non-EIA rack (datasheet revision FG-900G-DAT-R23-20260929)."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
+          "note": "1RU rackmount."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
+          "note": "16 x GE RJ45, 8 x GE SFP, 4 x 10GE SFP+/GE SFP, 4 x 25GE/10GE SFP28/SFP+ ultra-low-latency, 2.5/1GE HA, GE management, console and 2 USB ports. Two SFP SX optics are included."
+        },
+        "power_typical_w": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
+          "note": "170 W average for the 900G (184 W for the 901G)."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
+          "note": "313 W maximum for the 900G (323 W for the 901G)."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
+          "note": "Dual hot-swappable power supplies, default two (2PSU), 1+1: AC SP-FG400F-PS and DC SP-FG400F-DC-PS."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
+          "note": "Two hot-swappable PSU bays (PWR1 and PWR2) on the rear panel."
+        },
+        "psu_default": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
+          "note": "The base FG-900G ships with two AC supplies (SP-FG400F-PS); the -DC SKU uses SP-FG400F-DC-PS."
+        },
+        "cooling": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
+          "note": "Five rear fan positions labelled FAN1-FAN5 in the vendor diagram. The fan part number and an explicit fan hot-swap statement are not published, so no fan slots or modules are modelled."
+        },
+        "interface_names": {
+          "status": "UNVERIFIED",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
+          "note": "Pack patterns follow the panel labels; FortiOS CLI interface names were not read from a Fortinet page."
+        },
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
+          "note": "Panel order is documented; millimetre offsets, LED legend and colours are not."
+        },
+        "psu_rating": {
+          "status": "UNVERIFIED",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
+          "note": "The wattage of SP-FG400F-PS and SP-FG400F-DC-PS is not stated in the datasheet; the modules carry rated_w null."
+        },
+        "lifecycle": {
+          "status": "UNVERIFIED",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
+          "note": "Datasheet revision FG-900G-DAT-R23-20260929 is current; a formal lifecycle statement was not read."
+        }
+      },
+      "datasheet_note": "FortiGate 900G current 1RU NGFW (FG-901G adds 2 x 480 GB SSD). Converted from R-IND4 2026-10-17; no GLB chassis yet."
     }
   ],
   "_notes": "Migrated from network/devices/library/firewalls.json (v1) — ids stay bare here, the loader (backend/app/api/device_types.py) prefixes with 'firewalls:' when merging into the registry. capabilities_ref dropped (no capabilities.md consumer exists). snmp_oids left absent — the loader's _device_json_to_type() already falls back to the generic IF-MIB set (_IF_MIB_OIDS) when a device has none."

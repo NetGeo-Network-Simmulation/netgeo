@@ -1,0 +1,77 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "SP-FG400F-PS",
+      "display_name": "Fortinet SP-FG400F-PS (AC power supply)",
+      "vendor": "Fortinet",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": null
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:fortinet-fortigate-900g-ngfw"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
+          "note": "The supply rating is not stated in the 900G datasheet; rated_w is null rather than estimated."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
+          "note": "Ordering table: optional accessory for the FG-900/901G family."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
+          "note": "The 900G series offers dual hot-swappable power supplies."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
+          "note": "AC supply; the datasheet system input is 100-240 VAC, 50/60 Hz."
+        }
+      }
+    },
+    {
+      "part": "SP-FG400F-DC-PS",
+      "display_name": "Fortinet SP-FG400F-DC-PS (DC power supply)",
+      "vendor": "Fortinet",
+      "category": "psu",
+      "input": "dc",
+      "power": {
+        "rated_w": null
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:fortinet-fortigate-900g-ngfw"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
+          "note": "The supply rating is not stated in the 900G datasheet; rated_w is null rather than estimated."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
+          "note": "Ordering table: optional accessory for the FG-900/901G family."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
+          "note": "The 900G series offers dual hot-swappable power supplies."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
+          "note": "DC supply for the -DC SKUs, delivered with a 3 m DC cable; the datasheet system input is 48-60 VDC."
+        }
+      }
+    }
+  ]
+}
