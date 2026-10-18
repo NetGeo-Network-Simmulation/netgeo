@@ -1,5 +1,5 @@
 {
-  "_comment": "Hand-maintained: vendor id -> NOS targets. nos = a config-gen/targets.yaml row; template_id and dialect_id are derived by the generator (configgen._TEMPLATE_MAP, dialects.for_nos). dialect_level: deep = IOS-XE, RouterOS and VRP (own command tables); prompt = own prompts/error style only (eos, junos, sros; Junos deepening is on another branch); fallback = for_nos() returns the base Cisco dialect (iosxr, nxos, vyos, srl). oracle_level: targets.yaml `oracle`, except routeros = lint (config-gen/oracles/routeros-7.json property-name lint, tests/test_configgen_golden.py). byoi_kind: only EULA kinds (KINDS[k].requires_ack); FRR/BIRD/OVS/VyOS images stay in core. Every vendor not listed is hardware-only.",
+  "_comment": "Hand-maintained: vendor id -> NOS targets. nos = a config-gen/targets.yaml row; template_id and dialect_id are derived by the generator (configgen._TEMPLATE_MAP, dialects.for_nos). dialect_level: deep = IOS-XE, RouterOS, VRP and Junos (own command tables; Junos: candidate/commit/rollback, slice 3.6); prompt = own prompts/error style only (eos, sros); fallback = for_nos() returns the base Cisco dialect (iosxr, nxos, vyos, srl). oracle_level: targets.yaml `oracle`, except routeros = lint (config-gen/oracles/routeros-7.json property-name lint, tests/test_configgen_golden.py). byoi_kind: only EULA kinds (KINDS[k].requires_ack); FRR/BIRD/OVS/VyOS images stay in core. Every vendor not listed is hardware-only.",
   "vendors": {
     "arista": [{"nos": "eos", "dialect_level": "prompt", "oracle_level": "batfish", "byoi_kind": null}],
     "cisco": [
@@ -8,7 +8,7 @@
       {"nos": "nxos", "dialect_level": "fallback", "oracle_level": "batfish", "byoi_kind": null}
     ],
     "huawei": [{"nos": "vrp", "dialect_level": "deep", "oracle_level": "none", "byoi_kind": null}],
-    "juniper": [{"nos": "junos", "dialect_level": "prompt", "oracle_level": "batfish", "byoi_kind": null}],
+    "juniper": [{"nos": "junos", "dialect_level": "deep", "oracle_level": "batfish", "byoi_kind": null}],
     "mikrotik": [{"nos": "routeros", "dialect_level": "deep", "oracle_level": "lint", "byoi_kind": null}],
     "nokia": [
       {"nos": "sros", "dialect_level": "prompt", "oracle_level": "yang", "byoi_kind": null},

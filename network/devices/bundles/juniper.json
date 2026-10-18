@@ -102,7 +102,7 @@
       {
         "byoi_kind": null,
         "dialect_id": "junos",
-        "dialect_level": "prompt",
+        "dialect_level": "deep",
         "nos_id": "junos",
         "oracle_level": "batfish",
         "template_id": "junos.j2"
