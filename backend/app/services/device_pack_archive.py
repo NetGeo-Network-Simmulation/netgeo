@@ -706,8 +706,9 @@ def validate_manifest(manifest: dict, files: dict[str, tuple[int, str]],
     device_docs = {k: v for k, v in documents.items() if k not in module_docs}
     ids = validate_device_documents(pack_id, device_docs, manifest.get("device_count"),
                                     allow_empty=bool(module_docs))
+    parts: set[str] = set()
     if module_docs:
-        validate_module_documents(pack_id, module_docs, manifest.get("module_count"))
+        parts = validate_module_documents(pack_id, module_docs, manifest.get("module_count"))
     elif manifest.get("module_count") not in (None, 0):
         raise ValueError("module_count declared but pack has no modules/*.json")
     assets = manifest.get("assets", [])
@@ -718,19 +719,24 @@ def validate_manifest(manifest: dict, files: dict[str, tuple[int, str]],
     logo_notice = ("includes a vendor logo", "permission is pending", "not licensed under Apache-2.0")
     if pending_logo != all(text in rights_note for text in logo_notice):
         raise ValueError("trademark_pending assets require the vendor-logo rights notice")
-    bound: set[str] = set()
+    bound: set[tuple[str, str]] = set()
     for asset in assets:
         if not isinstance(asset, dict):
             raise TypeError("Invalid asset")
         if not isinstance(asset.get("trademark_pending", False), bool):
             raise TypeError("Invalid trademark_pending flag")
-        device_id, path = asset.get("device_id"), asset.get("path")
-        if asset.get("kind") != "chassis-glb" or device_id not in ids or device_id in bound:
+        kind, path = asset.get("kind"), asset.get("path")
+        # kind -> (binding field, valid owners, archive folder)
+        field, owners, folder = {"chassis-glb": ("device_id", ids, "assets/"),
+                                 "rackmount-accessory-glb": ("device_id", ids, "assets/accessories/"),
+                                 "module-glb": ("part", parts, "assets/modules/")}.get(kind, (None, set(), ""))
+        owner = asset.get(field) if field else None
+        if field is None or owner not in owners or (kind, owner) in bound:
             raise ValueError("Invalid asset kind or device binding")
-        if not isinstance(path, str) or not path.startswith("assets/") or not path.endswith(".glb") or path not in declared:
+        if not isinstance(path, str) or not path.startswith(folder) or not path.endswith(".glb") or path not in declared:
             raise ValueError("Invalid GLB asset path")
         validate_glb(asset_bytes[path], path)
-        bound.add(device_id)
+        bound.add((kind, owner))
 
 
 def install_archive(source: Path, destination: Path, installed_ids: set[str]) -> dict:

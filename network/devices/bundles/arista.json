@@ -97,7 +97,7 @@
       {
         "byoi_kind": null,
         "dialect_id": "eos",
-        "dialect_level": "prompt",
+        "dialect_level": "deep",
         "nos_id": "eos",
         "oracle_level": "batfish",
         "template_id": "arista_eos.j2"

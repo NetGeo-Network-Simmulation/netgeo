@@ -154,9 +154,9 @@ def _pack_ports(device_type_id: str | None, vendor: str) -> list[tuple[str, int]
         return []
     # ponytail: lazy import, the pack registry lives in the API layer; move it to a
     # service module if a second service needs it.
-    from app.api.device_types import _load_enabled_pack_devices
+    from app.api.device_types import device_index
 
-    dev = next((d for d in _load_enabled_pack_devices() if d.id == device_type_id), None)
+    dev = device_index().get(device_type_id)
     return pack_port_names(dev.ports, vendor) if dev and vendor in (dev.nos or []) else []
 
 

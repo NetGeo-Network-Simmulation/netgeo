@@ -61,8 +61,8 @@ _CONSOLE_NAME = re.compile(r"^(console|con)(\d|[-_/ ]|$)", re.I)
 def pack_devices() -> dict:
     """Enabled pack devices by id. Lazy import: ``app.api.device_types`` imports the store,
     which imports this module. Re-parses the packs, so call it only when a verdict needs it."""
-    from app.api.device_types import _load_enabled_pack_devices
-    return {d.id: d for d in _load_enabled_pack_devices()}
+    from app.api.device_types import device_index
+    return device_index()
 
 
 def is_console_port(node: Node, iface: Interface, devices: dict) -> bool:

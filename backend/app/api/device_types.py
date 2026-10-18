@@ -36,6 +36,7 @@ import sys
 import tempfile
 import threading
 import zipfile
+from functools import lru_cache
 from pathlib import Path
 import re
 from typing import Annotated, Literal
@@ -187,6 +188,7 @@ _PACKS_DIR = _DEVICES_DIR / "packs"
 _PACKS_STATE_FILE = _DEVICES_DIR / "packs_enabled.json"
 _USER_PACKS_DIR = Path("~/.config/netgeo/device-packs").expanduser()
 _USER_PACKS_STATE_FILE = _USER_PACKS_DIR / "enabled.json"
+_GLB_KINDS = {"chassis-glb", "rackmount-accessory-glb", "module-glb"}
 _PACKS_LOCK = threading.RLock()  # One process owns the in-memory repository and pack state.
 
 # node.kind -> DeviceType.category, matching the styling _BUILTIN already uses.
@@ -267,10 +269,21 @@ def _pack_asset_urls(manifest: dict) -> dict[str, dict]:
     assets = manifest.get("assets", {})
     if isinstance(assets, dict):
         return assets  # bundled/repo pack format
+    url = lambda item: f"/api/device-packs/{manifest['id']}/{item['path']}"  # noqa: E731
+    accessory = {a["device_id"]: url(a) for a in assets if a.get("kind") == "rackmount-accessory-glb"}
     return {f"{manifest['id']}:{item['device_id']}":
-            {"body": f"/api/device-packs/{manifest['id']}/{item['path']}",
+            {"body": url(item),
+             **({"rackmountAccessory": accessory[item["device_id"]]} if item["device_id"] in accessory else {}),
              **({"trademark_pending": True} if item.get("trademark_pending") else {})}
             for item in assets if item.get("kind") == "chassis-glb"}
+
+
+def _module_asset_urls(manifest: dict) -> dict[str, str]:
+    """part number -> URL of the module GLB an installed pack serves (empty for bundled-format packs)."""
+    assets = manifest.get("assets", {})
+    if isinstance(assets, dict):
+        return {}
+    return {a["part"]: f"/api/device-packs/{manifest['id']}/{a['path']}" for a in assets if a.get("kind") == "module-glb"}
 
 
 _OUTDOOR_FORM = re.compile(r"outdoor|pole|mast|strand|radio", re.I)
@@ -367,6 +380,50 @@ def _load_enabled_pack_devices() -> list[DeviceType]:
     return [t for bundle, device_id, t in out if not (bundle and device_id in core)]
 
 
+@lru_cache(maxsize=512)
+def _bundle_refs(path: Path, mtime_ns: int) -> tuple[str, tuple[str, ...]]:
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    vendor = doc["vendor"]["id"] if isinstance(doc.get("vendor"), dict) else ""
+    return vendor, tuple(doc.get("devices", ()))
+
+
+def _alias_groups() -> list[frozenset[str]]:
+    """Equivalent device ids: ``<pack>:<id>`` (category pack) and ``<vendor>:<id>`` (its vendor bundle).
+    Read from the repo bundle manifests and from the index.json of every installed vendor bundle."""
+    files = [(f, "") for f in sorted((_DEVICES_DIR / "bundles").glob("*.json")) if f.name not in ("schema.json", "nos_registry.json")]
+    files += [(d / "index.json", m["id"]) for d, m in _iter_pack_manifests() if m.get("vendor_bundle")]
+    groups = []
+    for file, vendor in files:
+        try:
+            found, refs = _bundle_refs(file, file.stat().st_mtime_ns)
+        except (OSError, ValueError, KeyError):
+            continue
+        groups += [frozenset((ref, f"{vendor or found}:{ref.split(':', 1)[1]}")) for ref in refs if ":" in ref]
+    return groups
+
+
+def device_index() -> dict[str, DeviceType]:
+    """Listed pack devices by id, plus the alias of each one: a node saved against ``cisco:<id>`` still
+    resolves when the core pack wins the dedupe (and ``<pack>:<id>`` when only the bundle is enabled)."""
+    listed = {t.id: t for t in _load_enabled_pack_devices()}
+    index = dict(listed)
+    for group in _alias_groups():
+        live = [listed[i] for i in group if i in listed]
+        if len(live) == 1:
+            for alias in group:
+                index.setdefault(alias, live[0])
+    return index
+
+
+def realias_nodes(nodes: list) -> list:
+    """Nodes with `device_type_id` rewritten to the listed id when it is an alias (same device, other namespace)."""
+    if not any(n.device_type_id for n in nodes):
+        return nodes
+    index = device_index()
+    return [n.model_copy(update={"device_type_id": index[n.device_type_id].id})
+            if n.device_type_id in index and index[n.device_type_id].id != n.device_type_id else n for n in nodes]
+
+
 def _load_enabled_pack_modules() -> list[dict]:
     """Raw ``modules/*.json`` entries of every enabled pack (MODULES.md), each tagged
     with its ``pack_id``. First definition of a part number wins across packs."""
@@ -412,6 +469,7 @@ class DevicePack(BaseModel):
     licenses: list[dict] = []
     rights_note: str | None = None
     assets: dict[str, DevicePackAsset] = {}
+    module_assets: dict[str, str] = {}  # part -> GLB URL, served only while the pack is enabled
     removable: bool = False
 
 
@@ -429,7 +487,7 @@ async def list_device_types() -> list[DeviceType]:
 async def list_device_packs() -> list[DevicePack]:
     """List every discovered device library pack and its enabled state."""
     overrides = _load_pack_overrides()
-    return [DevicePack(**{**manifest, "assets": _pack_asset_urls(manifest),
+    return [DevicePack(**{**manifest, "assets": _pack_asset_urls(manifest), "module_assets": _module_asset_urls(manifest),
                           "enabled": _pack_enabled(manifest["id"], manifest, overrides),
                           "removable": pack_dir.is_relative_to(_USER_PACKS_DIR)})
             for pack_dir, manifest in _iter_pack_manifests()]
@@ -451,7 +509,7 @@ async def install_device_pack(file: Annotated[UploadFile, File()]) -> DevicePack
                                            {p["id"] for _, p in _iter_pack_manifests()})
         except (ValueError, TypeError, OSError, zipfile.BadZipFile, UnicodeError, RecursionError) as exc:
             raise HTTPException(400, str(exc)) from exc
-    return DevicePack(**{**manifest, "assets": _pack_asset_urls(manifest),
+    return DevicePack(**{**manifest, "assets": _pack_asset_urls(manifest), "module_assets": _module_asset_urls(manifest),
                          "enabled": False, "removable": True})
 
 
@@ -485,6 +543,16 @@ def _uninstall_device_pack(pack_id: str) -> dict:
     return {"deleted": pack_id}
 
 
+@router.get("/device-packs/module-assets", response_model=dict[str, str])
+async def device_module_assets() -> dict[str, str]:
+    """part -> GLB URL for every module GLB of an installed, enabled pack (the lookup that stands in for
+    the frontend's static MODULE_ASSET_URLS). Disabling a pack drops its parts here and 404s the URLs."""
+    overrides = _load_pack_overrides()
+    return {part: url for path, manifest in _iter_pack_manifests()
+            if path.is_relative_to(_USER_PACKS_DIR) and _pack_enabled(manifest["id"], manifest, overrides)
+            for part, url in _module_asset_urls(manifest).items()}
+
+
 @router.get("/device-packs/{pack_id}/assets/{asset_path:path}")
 async def device_pack_asset(pack_id: str, asset_path: str) -> Response:
     for path, manifest in _iter_pack_manifests():
@@ -493,7 +561,7 @@ async def device_pack_asset(pack_id: str, asset_path: str) -> Response:
             declared = {entry["path"]: entry for entry in manifest.get("files", [])}
             relative = "assets/" + asset_path
             assets = manifest.get("assets", [])
-            if (isinstance(assets, list) and any(a.get("kind") == "chassis-glb" and a.get("path") == relative for a in assets)
+            if (isinstance(assets, list) and any(a.get("kind") in _GLB_KINDS and a.get("path") == relative for a in assets)
                     and relative in declared and (path / relative).is_file()):
                 raw = (path / relative).read_bytes()
                 entry = declared[relative]
@@ -545,7 +613,7 @@ def _set_pack_enabled_locked(pack_id: str, enabled: bool) -> DevicePack:
         # System RPM packs live under root-owned /opt; keep the user's override writable.
         _save_pack_overrides(overrides, _USER_PACKS_STATE_FILE)
     return DevicePack(**{**manifests[pack_id], "assets": _pack_asset_urls(manifests[pack_id]),
-                          "enabled": enabled,
+                          "module_assets": _module_asset_urls(manifests[pack_id]), "enabled": enabled,
                           "removable": (_USER_PACKS_DIR / pack_id).exists()})
 
 
