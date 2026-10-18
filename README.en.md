@@ -4,37 +4,102 @@
 
 # NetGeo
 
-**Self-hosted network simulation, RF/GIS planning & digital-twin platform**
+**Design, simulate and plan large networks in one self-hosted workspace.**
 
-*You draw a topology. It runs a real netstack underneath — routing tables, DR/BDR elections,
-pcapng captures — and when a real FRR router disagrees with the sim, that's a bug report, not
-a footnote.*
+Packet-level simulation, real NOS emulation, rack/physical/3D planning and GIS, side by side.
 
 [![CI](https://github.com/NetGeo-Network-Simmulation/netgeo/actions/workflows/backend.yml/badge.svg)](https://github.com/NetGeo-Network-Simmulation/netgeo/actions)
+[![Release](https://img.shields.io/github/v/release/NetGeo-Network-Simmulation/netgeo?include_prereleases)](https://github.com/NetGeo-Network-Simmulation/netgeo/releases)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
-![Version](https://img.shields.io/badge/version-1.2.125.2-brightgreen)
-![Channel](https://img.shields.io/badge/channel-beta-blueviolet)
 ![Python](https://img.shields.io/badge/python-3.12+-blue)
 ![React](https://img.shields.io/badge/react-18-61dafb)
 
 </div>
 
----
-
-## What this is
-
-A network engineer who has stared at one too many "topology diagrams" that were really just boxes
-and lines built NetGeo. It is a simulator, an RF/fiber planner, and a config-import digital twin,
-in one app: draw a topology (or import a real Cisco/MikroTik config), watch it run a deterministic
-netstack — VLANs, OSPF, BGP, NAT, ACLs — capture the packets, and ask it "can A reach B" and get
-an actual answer with evidence, not a guess.
-
-For network students, instructors grading labs, and ISP/network engineers who want to plan or
-sanity-check a topology without touching production gear.
+<!-- TODO(screenshot): hero image, e.g. .github/assets/hero.png - topology canvas + map + 3D rack in one view.
+     Do not reference docs/ (local-only). Add the file, then replace this comment with an <img> tag. -->
 
 ---
 
-## Install it
+## What it is, in 30 seconds
+
+NetGeo is for **network engineers who design large wireless, backbone and datacenter networks** and
+want to check the design before touching hardware. You draw a topology (or import a real device
+config) and then work on it from four angles in one app:
+
+1. **Simulate** - a deterministic, packet-level netstack (VLAN, STP, OSPF, IS-IS, BGP, MPLS, VXLAN/EVPN,
+   NAT, ACLs, QoS...) in the spirit of Packet Tracer, with packet capture and a per-device console. Ask
+   "can A reach B?" and get the routing decisions as evidence.
+2. **Emulate** - run real routing software (FRR, BIRD, Open vSwitch, plus VyOS and Nokia SR Linux from images you build or supply)
+   in rootless Podman containers, and compare it with the simulator.
+3. **Plan the physical network** - racks, power, fiber budgets, and 3D device models built from a library of
+   vendor equipment records.
+4. **Plan on a map** - sites, RF links and coverage, elevation profiles, offline basemaps (GIS).
+
+It also generates multi-vendor configs from one intent, imports configs into a "digital twin", and
+includes lab/grading features for teaching. Release channel: **beta** (see the honest status table below).
+
+<!-- TODO(screenshot): .github/assets/topology.png (canvas + console), .github/assets/rack-3d.png (rack elevation),
+     .github/assets/map-rf.png (map with RF link). -->
+*Screenshots are being prepared.*
+
+---
+
+## Feature status
+
+"Stable" means implemented for its documented scope, covered by CI tests and in regular use. "Beta"
+means it works but has known gaps listed in the notes, or has not been validated beyond tests and the
+oracle checks mentioned. "Planned" means it does not exist yet. The product as a whole is on the **beta**
+channel.
+
+| Area | Status | Notes |
+|---|---|---|
+| L2/L3 netstack: MAC learning, 802.1Q VLAN, STP/RSTP, LACP, static routing, NAT44, ACL, DHCP, DNS, dual-stack IPv4/IPv6 | Stable | Deterministic engine, pure Python |
+| OSPF (multi-area, DR/BDR) | Stable | DR/BDR election matches FRR 10.7 in oracle tests |
+| BGP (FSM, best-path, route reflectors, communities) | Beta | Oracle covers AS-path length and eBGP-over-iBGP; local-pref/ORIGIN/MED are configurable but not yet cross-checked against FRR |
+| IS-IS, MPLS (LDP-lite, basic L3VPN), Segment Routing over OSPF, VXLAN/EVPN, VRRP | Beta | IS-IS is L2 single-area; LDP, VPNv4 and EVPN run over simplified side channels, not full sessions; no RSVP-TE, no EVPN Type-5 |
+| QoS (DSCP queues, policing, shaping), TCP state machine, NAT64, NPTv6, DNS64 | Beta | Behavioural models, not byte-accurate transport stacks |
+| Packet capture (pcapng export), per-device consoles (IOS-XE, EOS, Junos, RouterOS, VRP, SR OS style) | Beta | Console dialects approximate the real CLIs |
+| Real NOS emulation (FRR, BIRD, Open vSwitch, VyOS, SR Linux via BYOI) | Beta | Linux with rootless Podman; images are not bundled (see [LEGAL.md](LEGAL.md)) |
+| Config generation (13 target NOS templates) | Beta | Validated offline against Batfish and Nokia YANG models by dedicated CI workflows that are still being proven |
+| Config import to digital twin + reachability | Beta | IOS-like and RouterOS dialects, partial parse by design |
+| RF planning: path loss (FSPL, Okumura-Hata, COST-231, ITU-R P.1546 lite), PtP/PtMP, coverage raster, rain fade, elevation/LOS | Beta | Planning aid, not a replacement for licensed RF tools |
+| Fiber budget, physical plant, racks, power | Beta | |
+| Device library and 3D models | Beta | 159 vendor device records across 102 vendors (see [network/devices/bundles/INVENTORY.md](network/devices/bundles/INVENTORY.md)); evidence quality differs per record, and not every record has a 3D model yet |
+| Lab and grading features, reports | Beta | |
+| GIS map, offline MBTiles | Beta | Online tiles by default; offline needs a MBTiles file you provide |
+| Native desktop app (AppImage, .deb, .rpm) | Beta | Verified on Linux |
+| Native Windows installer | Beta | Built and checked, not yet verified end to end on real Windows |
+| Native + Google Maps | Planned | No integration yet |
+| Multi-tenant isolation in the shared server form | Planned | One instance, one data set |
+| UI localization, device-pack library portal | Planned | |
+
+Details of what the engine does not model are in [Known limits](#known-limits).
+
+---
+
+## Architecture at a glance
+
+```
+ Browser or native window            React 18 + TypeScript, Vite, React Flow, MapLibre GL, three.js
+            |  REST + WebSocket
+ FastAPI backend (backend/app)       API, auth, services, project store (PostgreSQL in Docker)
+            |
+   +--------+-------------------+------------------------------+
+   |                            |                              |
+ engine/netstack              engine/emulation              config-gen
+ deterministic packet         Podman-managed NOS            Jinja2 templates:
+ simulator (pure Python)      containers (FRR, BIRD...)     one intent -> many NOS configs
+
+ network/devices   device packs (JSON + GLB models built with Blender), removable .ngpack bundles
+```
+
+An older flow-level `/simulate` engine is still present while its UI is phased out. Developer
+documentation is in [dev-docs/](dev-docs/).
+
+---
+
+## Install
 
 NetGeo ships in five forms. Read the table before you pick one — the sizes are
 large on purpose (a real native window bundles a real Qt runtime; that is not a bug to "optimize
@@ -52,7 +117,7 @@ away").
 
 Grab the latest tag's assets from [Releases](https://github.com/NetGeo-Network-Simmulation/netgeo/releases/tag/v1.2.125.2):
 
-| Asset | Size | What it is |
+| Asset | Platform | What it is |
 |---|---|---|
 | `NetGeo-x86_64.AppImage` | Linux | Native Qt window, no install step — `chmod +x`, run it |
 | `netgeo_1.2.125.2_amd64.deb` | Debian/Ubuntu | `apt` installs the Qt dependencies |
@@ -194,82 +259,78 @@ Full detail (file locations, fallback rules, how the Windows wizard is wired) is
 
 ---
 
-## What makes the engine worth trusting
+## Why the engine is worth trusting
 
-Most simulators are self-consistent — they only ever check themselves against themselves. NetGeo
-also runs an **oracle test**: the identical topology, once on our deterministic Python engine,
-once on a real **FRR 10.7.1** container, compared on exactly what the RFC pins down (not CLI
-formatting, not timing).
+Most simulators are only consistent with themselves. NetGeo also runs **oracle tests**: the same
+topology runs once in the deterministic Python engine and once in a real **FRR 10.7** container,
+and the results are compared against the RFC rules, not CLI formatting or timing.
 
-| Comparison | RFC-mandated outcome | Result |
+| Comparison | RFC rule | Result |
 |---|---|---|
-| OSPF DR/BDR election (RFC 2328 §9.4/§7.3), non-preemptive | Who gets elected, and that a late higher-priority router doesn't unseat the incumbent | **Match** |
-| BGP best-path — shortest AS-path | Route with the shorter AS-path wins | **Match** |
-| BGP best-path — eBGP over iBGP | eBGP-learned route preferred over iBGP-learned, all else equal | **Match** |
+| OSPF DR/BDR election (RFC 2328 §9.4/§7.3), non-preemptive | Who is elected, and a higher-priority router arriving later does not displace the incumbent | **Match** |
+| BGP best-path - shortest AS-path | The route with the shorter AS-path wins | **Match** |
+| BGP best-path - eBGP over iBGP | eBGP-learned routes are preferred over iBGP when all else is equal | **Match** |
 
-Zero mismatches on the cases tested so far. See
-[`backend/tests/ORACLE_HARNESS.md`](backend/tests/ORACLE_HARNESS.md) for how a case is built.
+Zero mismatches across the cases run so far. See
+[`backend/tests/ORACLE_HARNESS.md`](backend/tests/ORACLE_HARNESS.md) for how a case is built. The
+remaining tie-breakers (local-pref, ORIGIN, MED) can be configured since v1.2.123, but their oracle
+cases are not written yet. Oracle workflows run on demand and weekly and are not a required check.
 
-The remaining tie-breaks — local-pref, ORIGIN, MED — were blocked for a while, and not by the
-harness: the engine had no way to set those attributes at all, so best-path logic existed that no
-operator could reach. `add_neighbor(..., local_pref_in=N, med_out=N)` and
-`advertise_network(..., origin=...)` closed that in v1.2.123, which is why oracle cases for them are
-next rather than impossible. Making MED settable immediately exposed a real bug: it leaked across
-eBGP boundaries, invisible for as long as its only value was zero.
-
-Beyond that: a pure-Python engine (no native deps — runs on Linux, Windows, ARM) driving L2 (MAC
-learning, 802.1Q, STP, LACP), L3 (longest-prefix routing, NAT44, ACLs, DHCP, DNS), OSPF multi-area,
-BGP with route-reflectors and communities, VRRP, dual-stack IPv4+IPv6, DSCP-based QoS queueing,
-per-interface token-bucket shaping, TCP FSM, EVPN Type-1, OSPF Segment Routing without LDP, NPTv6,
-DNS64, a Cisco/MikroTik-like CLI per device, pcapng export, and a config-import digital twin with a
-reachability engine that answers "can A reach B" with the actual routing decision as evidence.
-Full feature list: [`dev-docs/ARCHITECTURE.md`](dev-docs/ARCHITECTURE.md).
-
-Starts in under 3 seconds, idles below 300 MB RAM.
+Start-up takes under 3 seconds and idle memory stays under 300 MB.
 
 ---
 
-## What's not here
+## Known limits
 
-Said out loud on purpose — a missing feature you can plan around beats a claimed one that breaks
-on you:
+Stated plainly, because a missing feature you know about beats a claimed one that breaks:
 
-- No IS-IS, MPLS dataplane, or EVPN DF election/aliasing. OSPF Segment Routing and EVPN Type-1 exist.
-- Token-bucket QoS shaping exists per interface, but not policers or shaper hierarchies.
-- TCP FSM covers simulated connect/close/retransmit, not byte-accurate transport.
-- DNS64 and NPTv6 exist; stateful NAT64 does not.
-- BGP local-pref/ORIGIN/MED are configurable as of v1.2.123, but not yet cross-checked against FRR —
-  the oracle cases for them are written next. Defaults stay local-pref 100, origin IGP, MED 0.
-- Windows installer (`netgeo-1.2.123-setup.exe`) has never been run on a real Windows machine —
-  built and inspected, not verified end-to-end.
-- No multi-tenant isolation on the full-online form (#5) — one shared instance, one set of data.
-- Form #2 (Google Maps) does not exist. Form #1 still needs a user-installed MBTiles file to avoid
-  all online map traffic.
+- IS-IS is level-2 single-area only (no L1, no CSNP/PSNP resync). LDP is "lite" (no real LDP session);
+  VPNv4 and EVPN routes travel on a simplified side channel rather than full MP-BGP sessions.
+- No RSVP-TE and no EVPN Type-5 or anycast gateway.
+- QoS and TCP are behavioural models; TCP is not a byte-accurate transport stack.
+- BGP local-pref/ORIGIN/MED have not been cross-checked against FRR yet; defaults stay local-pref 100,
+  origin IGP, MED 0.
+- Config import understands IOS-like and RouterOS configs only, and ignores stanzas it does not know.
+- The Windows installer has been built and checked but never run end to end on a real Windows machine.
+- The shared server form (#5) has no multi-tenant isolation.
+- Form #2 (Google Maps) does not exist, and form #1 needs a MBTiles file you install to be fully offline.
+- Emulation needs rootless Podman, so it is Linux-only.
+
+---
+
+## Roadmap
+
+Direction, not a promise or a schedule:
+
+- **Engine:** oracle cross-checks for the remaining BGP tie-breakers, real MP-BGP sessions for VPNv4/EVPN, IS-IS level 1, more
+  protocol coverage checked against real NOS containers.
+- **Distribution:** end-to-end verification of the Windows (and later macOS) native builds, an offline basemap bundle that needs no
+  network, and the Google Maps form.
+- **Device library:** raise the evidence quality of the 159 device records, add vendor packs as removable `.ngpack` bundles,
+  and add outdoor site and tower placement.
+- **Emulation:** more vendor NOS through bring-your-own-image, and simulated administrator desktops.
+- **Product:** UI localization and a browsable device-pack library.
 
 ---
 
 ## Tech stack
 
-**Backend:** Python 3.12+, FastAPI (async), Pydantic, PostgreSQL, Pytest.
-**Frontend:** React 18 + TypeScript, Vite, Zustand, React Flow, Tailwind CSS.
-**Infra:** Docker + Docker Compose behind nginx; native packaging via PyInstaller + Qt (pywebview).
+**Backend:** Python 3.12+, FastAPI (async), Pydantic, PostgreSQL, Pytest. **Frontend:** React 18 +
+TypeScript, Vite, Zustand, React Flow, MapLibre GL, three.js, Tailwind CSS. **Infra:** Docker Compose behind
+nginx; native packaging with PyInstaller + Qt (pywebview); rootless Podman for NOS emulation.
 
 ---
 
-## Contributing
+## Contributing, security, licence
 
-Start with **[CONTRIBUTING.md](CONTRIBUTING.md)** — local setup, the commands CI runs, the branch/PR
-workflow. For architecture, the engine's determinism contract, adding a protocol, and the frontend
-structure, see **[dev-docs/](dev-docs/)**.
+- **Contributing:** start with [CONTRIBUTING.md](CONTRIBUTING.md) (local setup, CI commands, branch/PR flow).
+  Commits need a DCO sign-off (`git commit -s`). Developer docs: [dev-docs/](dev-docs/).
+  Bugs and ideas: [Issues](https://github.com/NetGeo-Network-Simmulation/netgeo/issues).
+- **Security:** please report vulnerabilities privately, see [SECURITY.md](SECURITY.md).
+- **Licence:** [Apache-2.0](LICENSE) - Copyright 2026 Muhammad Surya Ragasin and NetGeo contributors
+  ([NOTICE](NOTICE)). Third-party licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the
+  [SBOM](sbom/netgeo.cdx.json).
+- **Trademarks, logos, NOS images, map tiles:** [LEGAL.md](LEGAL.md). Vendor names are trademarks of their
+  owners; no proprietary NOS images are bundled; map tile terms are the operator's responsibility.
 
-Work on a branch (`<scope>/<intent>`), keep `main` green, open a PR. `main` is protected — the
-`test` (backend lint + pytest) and `build` (frontend typecheck + build) checks must pass before
-merge.
-
-Bugs and ideas: [Issues](https://github.com/NetGeo-Network-Simmulation/netgeo/issues).
-
----
-
-## License
-
-[Apache-2.0](LICENSE) © Muhammad Surya Ragasin — Politeknik Negeri Sriwijaya, D4 Teknik Telekomunikasi.
+Built by Muhammad Surya Ragasin (Politeknik Negeri Sriwijaya, D4 Telecommunication Engineering).
