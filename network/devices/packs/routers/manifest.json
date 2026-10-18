@@ -34,6 +34,14 @@
       "body": "/3d/brands/mikrotik/hex-rb750gr3.glb",
       "trademark_pending": true
     },
+    "chassis-juniper-mx301": {
+      "body": "/3d/brands/juniper/mx301.glb",
+      "trademark_pending": true
+    },
+    "chassis-mikrotik-e50ug": {
+      "body": "/3d/brands/mikrotik/e50ug.glb",
+      "trademark_pending": true
+    },
     "chassis-mikrotik-rb5009-k79": {
       "body": "/3d/brands/mikrotik/rb5009ug-s-in.glb",
       "rackmountAccessory": "/3d/brands/mikrotik/k79-rackmount.glb",
@@ -163,12 +171,13 @@
     },
     {"source": "NetGeo Blender-built Ericsson Router 6678 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or documentation artwork. The Ericsson mark is a generated re-drawing on a separate logo mesh (trademark_pending); the right-hand control-cluster placement follows Ericsson's product photograph, while exact offsets remain UNVERIFIED."},
     {"scope": "ericsson-router-6678", "source": "https://www.ericsson.com/495bda/assets/global/eridoc/2152836/1-28701-FGC1014215UEN.pdf", "note": "V for 1RU 443 x 510 x 44 mm (the product page prints 550 mm depth; the datasheet value is used), 11.2 kg, 4 x 400GE QSFP56-DD + 30 x 100GE QSFP28 + 2 x OOB management, 4+1 redundant fans and DC/AC 1+1 supplies with typical/maximum power; hot-swap, part numbers and exact panel offsets are UNVERIFIED. Chassis GLB added (IND1): the right-hand local-control area follows the vendor product photograph; grouped port order, PSU/fan positions and exact 1PPS+ToD offset remain UNVERIFIED."},
-    {"scope": "juniper-mx301-edge", "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/concept/overview.html", "note": "V for 1U 440 x 450 x 44.5 mm, 11.58 kg, 4 x QSFP56-DD + 6 x QSFP28 + 16 x SFP, two 850 W hot-swap supplies (1+1) and six JNP-FAN3-1RU fans (5+1); maximum draw (300 W is an average thermal figure used as typical), cage family of the SFP group, CLI interface names, PSU variant of the base SKU, airflow and panel offsets are UNVERIFIED. No GLB chassis yet."},
-    {"scope": "mikrotik-e50ug", "source": "https://cdn.mikrotik.com/web-assets/product_files/E50UG_241013.pdf", "note": "V for 113 x 89 x 28 mm, five GbE RJ45 with passive PoE-in on ether1, USB-A, no microSD, 12-28 V DC, 10 W maximum / 4 W idle and passive cooling; weight, adapter part number, axis mapping and connector offsets are UNVERIFIED. No GLB chassis yet."},
+    {"source": "NetGeo Blender-built Juniper MX301 and MikroTik E50UG chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or documentation artwork. Generated marks are separate logo meshes (trademark_pending). Port-group order, panel offsets, LED legend and rear bay positions are UNVERIFIED (layout order UNVERIFIED)."},
+    {"scope": "juniper-mx301-edge", "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/concept/overview.html", "note": "V for 1U 440 x 450 x 44.5 mm, 11.58 kg, 4 x QSFP56-DD + 6 x QSFP28 + 16 x SFP, two 850 W hot-swap supplies (1+1) and six JNP-FAN3-1RU fans (5+1); maximum draw (300 W is an average thermal figure used as typical), cage family of the SFP group, CLI interface names, PSU variant of the base SKU, airflow and panel offsets are UNVERIFIED. Chassis GLB added (IND2): QSFP56-DD / QSFP28 / SFP group order and numbering, the management / console / USB cluster, status LEDs and the PSU/fan bay offsets are authored and UNVERIFIED; the ToD and timing I/O connectors are not drawn (type and position UNVERIFIED). PSU and fan FRU GLBs (JPSU-850W AC/DC/HV, JNP-FAN3-1RU) are generic envelopes."},
+    {"scope": "mikrotik-e50ug", "source": "https://cdn.mikrotik.com/web-assets/product_files/E50UG_241013.pdf", "note": "V for 113 x 89 x 28 mm, five GbE RJ45 with passive PoE-in on ether1, USB-A, no microSD, 12-28 V DC, 10 W maximum / 4 W idle and passive cooling; weight, adapter part number, axis mapping and connector offsets are UNVERIFIED. Chassis GLB added (IND2): port, USB, DC-jack, reset and mode-button positions are authored and UNVERIFIED; no rack ears (desktop or wall unit)."},
     {"scope": "extreme-slx-9740-40c", "source": "https://www.extremenetworks.com/support/end-of-sale-and-end-of-support-products", "note": "EoS listing dated 2024-09-09 (R-IND4); record kept and marked via its lifecycle provenance, vendor-named replacement 8820-40C not yet specified."},
     {"scope": "ruijie-rg-nbr6215-e", "source": "https://www.ruijie.com/en-global/support/xw/end-of-sale-announcement-for-nbr-series-products", "note": "Last sale 2026-06-07, last support 2031-06-07 (R-IND4); record kept and marked via its lifecycle provenance, vendor-named replacement RG-EG1510XS not yet specified."}
   ],
-  "licenses": [{"name": "Apache-2.0", "scope": "NetGeo-authored Ceragon IP-50GP, Cisco C8235-E-G2, Ericsson Router 6671 and 6678, Ruijie Reyee RG-NBR6215-E and DrayTek Vigor3912 chassis GLBs"}],
+  "licenses": [{"name": "Apache-2.0", "scope": "NetGeo-authored Ceragon IP-50GP, Cisco C8235-E-G2, Ericsson Router 6671 and 6678, Juniper MX301, MikroTik E50UG, Ruijie Reyee RG-NBR6215-E and DrayTek Vigor3912 chassis GLBs and the MX301 PSU/fan module GLBs"}],
   "rights_note": "Product names and trademarks of Ceragon, Cisco, DrayTek, Ericsson, Extreme, Huawei, Juniper, MikroTik, Ruijie, TP-Link, Ubiquiti, UfiSpace and VyOS are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor photo, CAD or documentation text is included. Each asset marked trademark_pending includes a vendor logo; permission is pending, and it is not licensed under Apache-2.0.",
   "enabled_by_default": true,
   "source_note": "Migrated from network/devices/library/routers.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4."

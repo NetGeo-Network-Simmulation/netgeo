@@ -2030,7 +2030,7 @@
           "note": "R-IND4 selects the PA-560 as a current-generation target from the Palo Alto hardware reference; a formal lifecycle statement was not read."
         }
       },
-      "datasheet_note": "PA-560 compact 1RU branch NGFW (rack tray PAN-1RU-4POST-RACK-11). Converted from R-IND4 2026-10-17; no GLB chassis yet."
+      "datasheet_note": "PA-560 compact 1RU branch NGFW (rack tray PAN-1RU-4POST-RACK-11). Converted from R-IND4 2026-10-17; chassis GLB added (GLB-IND2)."
     },
     {
       "id": "fortinet-fortigate-900g-ngfw",
@@ -2218,7 +2218,7 @@
           "note": "Datasheet revision FG-900G-DAT-R23-20260929 is current; a formal lifecycle statement was not read."
         }
       },
-      "datasheet_note": "FortiGate 900G current 1RU NGFW (FG-901G adds 2 x 480 GB SSD). Converted from R-IND4 2026-10-17; no GLB chassis yet."
+      "datasheet_note": "FortiGate 900G current 1RU NGFW (FG-901G adds 2 x 480 GB SSD). Converted from R-IND4 2026-10-17; chassis GLB added (GLB-IND2)."
     }
   ],
   "_notes": "Migrated from network/devices/library/firewalls.json (v1) — ids stay bare here, the loader (backend/app/api/device_types.py) prefixes with 'firewalls:' when merging into the registry. capabilities_ref dropped (no capabilities.md consumer exists). snmp_oids left absent — the loader's _device_json_to_type() already falls back to the generic IF-MIB set (_IF_MIB_OIDS) when a device has none."

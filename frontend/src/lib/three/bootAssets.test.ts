@@ -421,6 +421,43 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     for (const bay of c.bays) expect(scene.getObjectByName(bay), bay).toBeTruthy();
   });
 
+  // IND2 indoor successors: pack-verified envelope (width is the 19-inch ear span unless the unit is desktop / tray mounted),
+  // a separate logo mesh, the FRU anchors the pack defines and none the pack leaves UNVERIFIED.
+  const IND2: { slug: string; family: string; pack: string; w: number; h: number; l: number; bays: string[]; absent: string[] }[] = [
+    {
+      slug: 'juniper-mx301-edge', family: 'chassis-juniper-mx301', pack: 'routers', w: 0.4826, h: 0.0445, l: 0.450,
+      bays: ['psu_bay_1', 'psu_bay_2', ...Array.from({ length: 6 }, (_, i) => `fan_bay_${i + 1}`)], absent: ['psu_bay_3', 'fan_bay_7'],
+    },
+    { slug: 'mikrotik-e50ug', family: 'chassis-mikrotik-e50ug', pack: 'routers', w: 0.113, h: 0.028, l: 0.089, bays: [], absent: ['psu_bay_1', 'fan_bay_1'] },
+    { slug: 'paloalto-pa560-ngfw', family: 'chassis-paloalto-pa560', pack: 'firewalls', w: 0.3302, h: 0.0442, l: 0.3073, bays: [], absent: ['psu_bay_1', 'fan_bay_1'] },
+    {
+      slug: 'fortinet-fortigate-900g-ngfw', family: 'chassis-fortinet-fg900g', pack: 'firewalls', w: 0.4826, h: 0.04445, l: 0.380,
+      bays: ['psu_bay_1', 'psu_bay_2'], absent: ['psu_bay_3', 'fan_bay_1'],
+    },
+    {
+      slug: 'hpe-dl380-gen12-8sff', family: 'chassis-hpe-dl380-gen12', pack: 'servers', w: 0.4826, h: 0.0875, l: 0.727,
+      bays: ['slot_ocp1', 'slot_ocp2'], absent: ['psu_bay_1', 'fan_bay_1'],
+    },
+  ];
+  it.each(IND2)('loads the $slug IND2 fidelity chassis with its exact envelope, logo mesh and bay anchors', async (c) => {
+    const manifest = JSON.parse(await readFile(path.resolve(__dirname, `../../../../network/devices/packs/${c.pack}/manifest.json`), 'utf8'));
+    const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...manifest, enabled: true }]);
+    invalidatePackAssetRegistry();
+    await loadBrandAssets([c.family as ChassisFamily], nodeFetch);
+    list.mockRestore();
+    expect(chassisFamilyForDeviceSlug(c.slug)).toBe(c.family);
+    expect(manifest.assets[c.family].trademark_pending).toBe(true);
+    const scene = getVisualChassis(c.family as ChassisFamily)!;
+    const size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(c.w, 3);
+    expect(size.y).toBeCloseTo(c.h, 3);
+    expect(size.z).toBeCloseTo(c.l, 3);
+    const logo = scene.getObjectByName('logo') as THREE.Mesh;
+    expect((logo.material as THREE.Material).name).toBe('logo');
+    for (const bay of c.bays) expect(scene.getObjectByName(bay), bay).toBeTruthy();
+    for (const bay of c.absent) expect(scene.getObjectByName(bay), bay).toBeFalsy();
+  });
+
   // Slice port-fxs: RJ-11 6P voice jack cage — narrower/shorter than the
   // 8P8C rj45 cross-section above (see build_rj11_cage() in
   // tools/blender/build_assets.py for the sourced 9.85/6.60mm numbers).

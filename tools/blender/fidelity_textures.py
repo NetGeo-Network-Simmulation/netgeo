@@ -234,6 +234,8 @@ def logo_texture(sku):
         wordmark(draw, (('Cyber', ink), ('Power', accent)), 150)
     elif name == 'raritan':
         wordmark(draw, (('raritan', accent),), 150)
+    elif name == 'hpe':
+        wordmark(draw, (('HPE', accent),), 190)
     elif name == 'delta':
         wordmark(draw, (('DELTA', accent),), 170)
     else:
