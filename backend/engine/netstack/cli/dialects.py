@@ -31,7 +31,7 @@ from __future__ import annotations
 import difflib
 from typing import TYPE_CHECKING, ClassVar
 
-from engine.netstack.cli import iosxe, junos, routeros, vrp
+from engine.netstack.cli import eos, iosxe, junos, routeros, vrp
 from engine.netstack.cli.runcfg import RunningConfig
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -186,35 +186,23 @@ class IosxeDialect(CiscoDialect):
 
 
 class EosDialect(CiscoDialect):
-    """Arista EOS: Cisco-like modes, EOS interface naming in prompts."""
+    """Arista EOS: grammar, modes, configure sessions, config and show in :mod:`.eos` (Slice 3.7)."""
 
     name = "eos"
-    _ABBR: ClassVar[tuple[tuple[str, str], ...]] = (("Ethernet", "Et"), ("Loopback", "Lo"), ("Vlan", "Vl"), ("Vxlan", "Vx"),
-             ("Management", "Ma"), ("Port-Channel", "Po"))
+    step = 3                            # block indent of the EOS running config (read by iosxe._put)
+    keyf = staticmethod(eos._key)
+
+    def prompt(self, s: CliSession) -> str:
+        return eos.prompt(s)
 
     def sub_name(self, s: CliSession) -> str:
-        # UNVERIFIED beyond the documented interface form `config-if-Et24`; the
-        # router/vlan/vrf submode names follow the same pattern from EOS sessions.
-        if not s.stack:
-            return "if"
-        words = [t for _, t in s.stack]
-        kind, *rest = words[0].split(None, 1)
-        arg = rest[0] if rest else ""
-        if kind == "interface":
-            for long, short in self._ABBR:
-                if arg.startswith(long):
-                    arg = short + arg[len(long):]
-                    break
-            return f"if-{arg}"
-        if kind == "router":
-            base = "router-" + arg.split()[0]
-            return base + "-af" if len(words) > 1 and words[-1].startswith("address-family") else base
-        if kind in ("vlan", "vrf"):
-            return f"{kind}-{arg}" if kind == "vlan" else kind
-        return kind
+        return eos.sub_name(s)
 
-    def invalid(self, s: CliSession, line: str) -> str:
-        return "% Invalid input\n"   # UNVERIFIED: newer EOS appends "(at token N: 'x')"
+    def run(self, s: CliSession, line: str) -> str:
+        return eos.run(s, line)
+
+    def start(self, s: CliSession) -> None:
+        eos.start(s)
 
 
 # =============================== MikroTik =======================================
