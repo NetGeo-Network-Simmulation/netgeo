@@ -14,6 +14,7 @@ import {
   Zap,
 } from 'lucide-react';
 import {
+  deviceTypesApi,
   modulesApi,
   type ApiError,
   type CompatibleModule,
@@ -25,7 +26,6 @@ import {
 } from '@/api/client';
 import type { NodeModel, Rack, Topology } from '@/api/types';
 import { DevicePreview3D } from '@/components/library/DevicePreview3D';
-import { compatibleModules } from '@/components/library/DeviceLibraryBrowser';
 import { cn } from '@/lib/cn';
 
 type Target = { kind: 'slot'; id: string } | { kind: 'cage'; id: string };
@@ -98,6 +98,14 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
     queryFn: () => modulesApi.compatible(node!.id, targetParams(target!)),
     enabled: Boolean(node && target),
   });
+  // What fits each slot of the bare device type is the server's call (no node needed), not a client re-derivation.
+  const slotFits = useQueries({
+    queries: (deviceType?.slots ?? []).map((slot) => ({
+      queryKey: ['device-type-modules', deviceType!.id, slot.id],
+      queryFn: () => deviceTypesApi.compatibleModules(deviceType!.id, { slot_id: slot.id }),
+      staleTime: 60_000,
+    })),
+  });
   const powerQueries = useQueries({
     queries: racks.map((rack) => ({
       queryKey: ['rack-power', rack.id],
@@ -160,9 +168,7 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
   const cages = state.data?.cages ?? [];
   const busy = install.isPending || remove.isPending;
 
-  const staticParts = deviceType
-    ? [...new Map((deviceType.slots ?? []).flatMap((slot) => compatibleModules(deviceType, slot, catalog.data ?? []).map((module) => [module.part, module] as const))).values()]
-    : [];
+  const staticParts = [...new Map(slotFits.flatMap((query) => query.data ?? []).map((row) => [row.module.part, row.module] as const)).values()];
 
   return (
     <aside
@@ -206,7 +212,7 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
                     {!compatible.data?.length && <p className="rounded-lg border border-fg/10 p-3 text-xs text-fg/45">Tidak ada part untuk target ini.</p>}
                   </div>
                 )
-              ) : catalog.isLoading ? <p role="status" className="mt-3 text-xs text-fg/45">Loading modules…</p> : staticParts.length ? (
+              ) : slotFits.some((query) => query.isLoading) ? <p role="status" className="mt-3 text-xs text-fg/45">Loading modules…</p> : staticParts.length ? (
                 <>
                   <ul className="mt-2 space-y-1.5">
                     {staticParts.map((module) => <li key={module.part} className="rounded-lg border border-fg/10 bg-fg/5 p-2"><p className="truncate text-xs font-medium text-fg/80">{module.display_name || module.part}</p><p className="mt-0.5 truncate font-mono text-[10px] text-fg/40">{module.part} · {modulePorts(module)}</p></li>)}

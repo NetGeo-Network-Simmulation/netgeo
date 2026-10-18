@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { modulesApi, type CompatibleModule, type DeviceType, type ModuleType, type NodeModuleState, type RackPowerReport } from '@/api/client';
+import { deviceTypesApi, modulesApi, type CompatibleModule, type DeviceType, type ModuleType, type NodeModuleState, type RackPowerReport } from '@/api/client';
 import type { NodeModel, Rack } from '@/api/types';
 import { ModuleHardwarePanel } from './ModuleHardwarePanel';
 
@@ -49,6 +49,7 @@ async function renderPanel(overrides?: { node?: NodeModel; device?: DeviceType; 
     cages: [], installed_modules: [], warnings: [],
   };
   vi.spyOn(modulesApi, 'list').mockResolvedValue([nm8, nm2q, optic, nic]);
+  vi.spyOn(deviceTypesApi, 'compatibleModules').mockResolvedValue([{ module: nm2q, ok: true }]);
   vi.spyOn(modulesApi, 'state').mockResolvedValue(state);
   vi.spyOn(modulesApi, 'compatible').mockResolvedValue(overrides?.compatible ?? [{ module: nm2q, ok: true }]);
   vi.spyOn(modulesApi, 'rackPower').mockResolvedValue(power);
@@ -86,6 +87,14 @@ afterEach(() => {
 });
 
 describe('ModuleHardwarePanel', () => {
+  it('asks the server which parts fit each slot of the device type before a slot is chosen', async () => {
+    await renderPanel();
+    await waitForText('Pilih slot atau cage');
+    expect(deviceTypesApi.compatibleModules).toHaveBeenCalledWith('cisco-c9300-48p-access', { slot_id: 'nm' });
+    expect(deviceTypesApi.compatibleModules).toHaveBeenCalledWith('cisco-c9300-48p-access', { slot_id: 'psu1' });
+    expect(container!.textContent).toContain('Cisco C9300-NM-2Q');
+  });
+
   it('shows C9300 network, PSU and fan slots and can swap NM-8X for NM-2Q', async () => {
     await renderPanel();
     await waitForText('C9300-NM-8X');

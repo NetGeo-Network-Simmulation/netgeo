@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Boxes, Loader2, Search, Trash2 } from 'lucide-react';
-import { devicePacksApi, deviceTypesApi, modulesApi, type ApiError, type DevicePack, type DeviceSlot, type DeviceType, type ModuleType } from '@/api/client';
+import { devicePacksApi, deviceTypesApi, type ApiError, type DevicePack, type DeviceSlot, type DeviceType } from '@/api/client';
 import { ConfirmDialog } from '@/components/shell/ConfirmDialog';
 import { Select } from '@/components/ui/Select';
 import { cn } from '@/lib/cn';
@@ -12,63 +12,23 @@ const LIST_HEIGHT = 392;
 const OVERSCAN = 4;
 type Placement = 'all' | 'indoor' | 'outdoor';
 type DetailTab = 'details' | 'modules';
-type ModuleWithHosts = ModuleType & { compatible_hosts?: string[]; incompatible_hosts?: string[] };
-type ScopedProvenance = { scope?: string; source: string; note?: string };
 
 function packFor(device: DeviceType, packs: DevicePack[]): DevicePack | undefined {
   return packs.find((pack) => pack.id === device.id.split(':', 1)[0]);
 }
 
-export function devicePlacement(device: DeviceType): Exclude<Placement, 'all'> {
-  const form = device.physical?.form_factor?.toLowerCase() ?? '';
-  return /outdoor|pole|mast|strand|radio/.test(form) ? 'outdoor' : 'indoor';
-}
-
-export function evidenceTier(device: DeviceType, pack?: DevicePack): 'V' | 'Mixed' | 'Unverified' | 'Core' {
-  const statuses = Object.values(device.power_provenance ?? {});
-  const scoped = (pack?.provenance as ScopedProvenance[] | undefined)?.filter((item) => item.scope === device.id.split(':').slice(1).join(':')) ?? [];
-  const notes = scoped.map((item) => item.note ?? '').join(' ');
-  const unverified = statuses.includes('UNVERIFIED') || /UNVERIFIED/i.test(notes);
-  const verified = statuses.some((status) => status.startsWith('V')) || /(^|[.;]\s*)V(?:\(2nd\))?\b/.test(notes);
-  if (verified && unverified) return 'Mixed';
-  if (verified) return 'V';
-  if (unverified) return 'Unverified';
-  return device.id.includes(':') ? 'Mixed' : 'Core';
-}
-
-function isEos(device: DeviceType, pack?: DevicePack): boolean {
-  const localId = device.id.split(':').slice(1).join(':');
-  const scoped = (pack?.provenance as ScopedProvenance[] | undefined)?.filter((item) => item.scope === localId).map((item) => item.note ?? '').join(' ') ?? '';
-  return /\b(?:end[- ]of[- ]sale|EoS|EOL)\b/i.test(`${device.description} ${scoped}`);
-}
+/* The backend types these three (UX-BE). An older backend omits them, so absence reads as a neutral
+ * value (indoor / unverified-pack / unknown lifecycle) instead of a guess from free text. */
+export const devicePlacement = (device: DeviceType): Exclude<Placement, 'all'> => device.placement ?? 'indoor';
+export const evidenceTier = (device: DeviceType): NonNullable<DeviceType['evidence_tier']> =>
+  device.evidence_tier ?? (device.id.includes(':') ? 'Mixed' : 'Core');
+const lifecycle = (device: DeviceType) => device.lifecycle_status ?? 'unknown';
 
 function trademarkPending(device: DeviceType, pack?: DevicePack): boolean {
   if (!pack?.assets) return false;
   if (device.chassis_asset && pack.assets[device.chassis_asset]?.trademark_pending) return true;
   const localId = device.id.split(':').slice(1).join(':');
   return Object.entries(pack.assets).some(([key, asset]) => asset.trademark_pending && (key === `chassis-${localId}` || key.endsWith(localId)));
-}
-
-function hostMatches(ref: string, device: DeviceType): boolean {
-  if (ref === '*') return true;
-  const [kind, value] = ref.split(':', 2);
-  if (kind === 'device') return value === device.id || value === device.id.split(':').at(-1);
-  if (kind === 'vendor') return value?.toLowerCase() === device.vendor?.toLowerCase();
-  if (kind === 'slot_type') return !!device.slots?.some((slot) => slot.slot_type === value);
-  return false;
-}
-
-export function compatibleModules(device: DeviceType, slot: DeviceSlot, modules: ModuleType[]): ModuleType[] {
-  const widths = { half: 1, full: 2, double: 4 } as const;
-  return modules.filter((raw) => {
-    const module = raw as ModuleWithHosts;
-    if (!slot.accepts.includes(module.category)) return false;
-    if (module.form_factor && slot.form_factor && module.form_factor.toLowerCase() !== slot.form_factor.toLowerCase()) return false;
-    if (widths[module.width as keyof typeof widths] > widths[slot.width ?? 'full']) return false;
-    if (module.lanes && slot.lanes && module.lanes > slot.lanes) return false;
-    if (module.incompatible_hosts?.some((ref) => hostMatches(ref, device))) return false;
-    return !module.compatible_hosts?.length || module.compatible_hosts.some((ref) => hostMatches(ref, device));
-  });
 }
 
 function Badge({ children, tone = 'neutral' }: { children: React.ReactNode; tone?: 'neutral' | 'good' | 'warn' | 'danger' }) {
@@ -86,7 +46,6 @@ export function DeviceLibraryBrowser({ types, isLoading, isError, error, onChang
   const [confirmRemove, setConfirmRemove] = useState<DeviceType | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const packs = useQuery({ queryKey: ['device-packs'], queryFn: devicePacksApi.list, staleTime: 30_000 });
-  const modules = useQuery({ queryKey: ['module-types'], queryFn: () => modulesApi.list(), staleTime: Infinity });
   const all = types ?? [];
   const vendors = useMemo(() => [...new Set(all.map((item) => item.vendor).filter((item): item is string => !!item))].sort(), [all]);
   const categories = useMemo(() => [...new Set(all.map((item) => item.category))].sort(), [all]);
@@ -159,9 +118,9 @@ export function DeviceLibraryBrowser({ types, isLoading, isError, error, onChang
         {selected && <>
           <DevicePreview3D family={selected.chassis_asset} label={selected.name} />
           <div className="mt-4 flex items-start gap-3"><div className="min-w-0 flex-1"><p className="text-xs font-medium text-fg/45">{selected.vendor ?? 'NetGeo'}</p><h3 className="truncate font-display text-lg font-semibold text-fg">{selected.name}</h3></div>{!selected.builtin && <button onClick={() => setConfirmRemove(selected)} aria-label={`Delete ${selected.name}`} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-fg/45 hover:bg-danger/10 hover:text-danger"><Trash2 className="h-4 w-4" /></button>}</div>
-          <div className="mt-3 flex flex-wrap gap-1.5"><Badge tone={evidenceTier(selected, selectedPack) === 'V' ? 'good' : 'warn'}>Evidence {evidenceTier(selected, selectedPack)}</Badge>{isEos(selected, selectedPack) && <Badge tone="danger">EoS</Badge>}{trademarkPending(selected, selectedPack) && <Badge tone="warn">Trademark pending</Badge>}<Badge>{devicePlacement(selected)}</Badge></div>
+          <div className="mt-3 flex flex-wrap gap-1.5"><Badge tone={evidenceTier(selected) === 'V' ? 'good' : 'warn'}>Evidence {evidenceTier(selected)}</Badge>{lifecycle(selected) === 'eos' && <Badge tone="danger">EoS</Badge>}{lifecycle(selected) === 'current' && <Badge tone="good">Current</Badge>}{trademarkPending(selected, selectedPack) && <Badge tone="warn">Trademark pending</Badge>}<Badge>{devicePlacement(selected)}</Badge></div>
           <div className="mt-4 flex gap-1 border-b border-fg/10" role="tablist"><button role="tab" aria-selected={detailTab === 'details'} onClick={() => setDetailTab('details')} className={cn('px-3 py-2 text-xs font-semibold', detailTab === 'details' ? 'border-b-2 border-accent text-fg' : 'text-fg/45')}>Details</button><button role="tab" aria-selected={detailTab === 'modules'} onClick={() => setDetailTab('modules')} className={cn('px-3 py-2 text-xs font-semibold', detailTab === 'modules' ? 'border-b-2 border-accent text-fg' : 'text-fg/45')}>Modules {selected.slots?.length ? `(${selected.slots.length} slots)` : ''}</button></div>
-          {detailTab === 'details' ? <div className="space-y-4 pt-4"><p className="text-sm leading-relaxed text-fg/65">{selected.description || 'No device description is available.'}</p><dl className="grid grid-cols-2 gap-2 text-xs">{[['Category', selected.category], ['Form factor', selected.physical?.form_factor], ['Rack units', selected.physical?.ru], ['Ports', selected.ports?.reduce((sum, port) => sum + port.count, 0)], ['Typical power', selected.power_watts_idle != null ? `${selected.power_watts_idle} W` : null], ['Maximum power', selected.power_watts_max != null ? `${selected.power_watts_max} W` : null]].map(([term, value]) => <div key={String(term)} className="rounded-lg bg-fg/5 p-2.5"><dt className="text-fg/40">{term}</dt><dd className="mt-1 font-medium text-fg/80">{value ?? 'Not specified'}</dd></div>)}</dl></div> : <ModulesPane device={selected} modules={modules.data ?? []} loading={modules.isLoading} />}
+          {detailTab === 'details' ? <div className="space-y-4 pt-4"><p className="text-sm leading-relaxed text-fg/65">{selected.description || 'No device description is available.'}</p><dl className="grid grid-cols-2 gap-2 text-xs">{[['Category', selected.category], ['Form factor', selected.physical?.form_factor], ['Rack units', selected.physical?.ru], ['Ports', selected.ports?.reduce((sum, port) => sum + port.count, 0)], ['Typical power', selected.power_watts_idle != null ? `${selected.power_watts_idle} W` : null], ['Maximum power', selected.power_watts_max != null ? `${selected.power_watts_max} W` : null]].map(([term, value]) => <div key={String(term)} className="rounded-lg bg-fg/5 p-2.5"><dt className="text-fg/40">{term}</dt><dd className="mt-1 font-medium text-fg/80">{value ?? 'Not specified'}</dd></div>)}</dl></div> : <ModulesPane device={selected} />}
         </>}
       </section>
       {confirmRemove && <ConfirmDialog title={`Delete "${confirmRemove.name}"?`} message="This custom device type will be removed from the library. This can't be undone." confirmLabel="Delete" danger onConfirm={() => { remove.mutate(confirmRemove.id); setConfirmRemove(null); }} onCancel={() => setConfirmRemove(null)} />}
@@ -169,8 +128,13 @@ export function DeviceLibraryBrowser({ types, isLoading, isError, error, onChang
   );
 }
 
-function ModulesPane({ device, modules, loading }: { device: DeviceType; modules: ModuleType[]; loading: boolean }) {
-  if (loading) return <p role="status" className="pt-4 text-xs text-fg/45">Loading compatible modules…</p>;
+function ModulesPane({ device }: { device: DeviceType }) {
   if (!device.slots?.length) return <div className="pt-6 text-center text-fg/45"><Boxes className="mx-auto h-6 w-6" /><p className="mt-2 text-sm">Fixed-configuration device</p><p className="mt-1 text-xs">This SKU has no modelled module slots.</p></div>;
-  return <div className="space-y-3 pt-4">{device.slots.map((slot) => { const compatible = compatibleModules(device, slot, modules); return <section key={slot.id} className="rounded-lg border border-fg/10 bg-fg/3 p-3"><div className="flex items-start justify-between gap-2"><div><h4 className="text-xs font-semibold text-fg/85">{slot.id}</h4><p className="text-[10px] uppercase tracking-wider text-fg/40">{slot.slot_type} · {slot.position ?? 'position unspecified'}</p></div>{slot.default_module && <Badge tone="good">Default {slot.default_module}</Badge>}</div><div className="mt-2 flex flex-wrap gap-1.5">{compatible.length ? compatible.map((module) => <Badge key={module.part}>{module.part}</Badge>) : <span className="text-xs text-fg/40">No compatible modules in enabled packs.</span>}</div></section>; })}</div>;
+  return <div className="space-y-3 pt-4">{device.slots.map((slot) => <SlotModules key={slot.id} device={device} slot={slot} />)}</div>;
+}
+
+/** The backend decides what fits (`GET /device-types/{id}/compatible-modules`); nothing is re-derived here. */
+function SlotModules({ device, slot }: { device: DeviceType; slot: DeviceSlot }) {
+  const fits = useQuery({ queryKey: ['device-type-modules', device.id, slot.id], queryFn: () => deviceTypesApi.compatibleModules(device.id, { slot_id: slot.id }), staleTime: 60_000 });
+  return <section className="rounded-lg border border-fg/10 bg-fg/3 p-3"><div className="flex items-start justify-between gap-2"><div><h4 className="text-xs font-semibold text-fg/85">{slot.id}</h4><p className="text-[10px] uppercase tracking-wider text-fg/40">{slot.slot_type} · {slot.position ?? 'position unspecified'}</p></div>{slot.default_module && <Badge tone="good">Default {slot.default_module}</Badge>}</div><div className="mt-2 flex flex-wrap gap-1.5">{fits.isLoading ? <span role="status" className="text-xs text-fg/45">Loading compatible modules…</span> : fits.isError ? <span role="alert" className="text-xs text-danger">Couldn’t load compatible modules: {(fits.error as unknown as ApiError).message}</span> : fits.data?.length ? fits.data.map((row) => <Badge key={row.module.part}>{row.module.part}</Badge>) : <span className="text-xs text-fg/40">No compatible modules in enabled packs.</span>}</div></section>;
 }

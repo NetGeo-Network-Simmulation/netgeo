@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import { emptyModuleFor, moduleAnchor, MODULE_ASSET_URLS } from './moduleAssets';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { devicePacksApi } from '@/api/client';
+import { emptyModuleFor, getModuleAsset, loadModuleAssets, moduleAnchor, MODULE_ASSET_URLS, resetPackModuleUrls } from './moduleAssets';
 
 describe('OLT board assets', () => {
   it('maps default boards, empty slots and slot anchors', () => {
@@ -88,5 +91,38 @@ describe('power pack module assets', () => {
     expect(moduleAnchor('ebm3')).toBe('slot_ebm3');
     expect(moduleAnchor('rect5')).toBe('slot_rect5');
     expect(moduleAnchor('card1')).toBe('slot_card1');
+  });
+});
+
+describe('pack module assets (server lookup)', () => {
+  const glb = async (url: string) => {
+    const file = path.resolve(__dirname, '../../../public/3d/modules/fan-t2.glb');
+    const buf = await readFile(file);
+    calls.push(url);
+    return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+  };
+  const calls: string[] = [];
+  beforeEach(() => { calls.length = 0; resetPackModuleUrls(); });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('asks /device-packs/module-assets only for parts missing from the static map', async () => {
+    const lookup = vi.spyOn(devicePacksApi, 'moduleAssets').mockResolvedValue({ 'PACK-ONLY-FAN': '/api/device-packs/acme/assets/modules/fan.glb' });
+
+    await loadModuleAssets(['FAN-T2'], glb);
+    expect(lookup).not.toHaveBeenCalled();
+    expect(calls).toEqual(['/3d/modules/fan-t2.glb']);
+
+    await loadModuleAssets(['PACK-ONLY-FAN', 'NO-GLB-ANYWHERE'], glb);
+    expect(lookup).toHaveBeenCalledTimes(1);
+    expect(calls).toContain('/api/device-packs/acme/assets/modules/fan.glb');
+    expect(getModuleAsset('PACK-ONLY-FAN')).toBeDefined();
+    expect(getModuleAsset('NO-GLB-ANYWHERE')).toBeUndefined();
+  });
+
+  it('prefers the static map when both know a part, and survives a failed lookup', async () => {
+    const lookup = vi.spyOn(devicePacksApi, 'moduleAssets').mockRejectedValue({ status: 500, message: 'down' });
+    await expect(loadModuleAssets(['PWR-C1-715WAC', 'STILL-MISSING'], glb)).resolves.toBeUndefined();
+    expect(lookup).toHaveBeenCalledTimes(1);
+    expect(calls).toEqual(['/3d/modules/pwr-c1-715wac.glb']);
   });
 });

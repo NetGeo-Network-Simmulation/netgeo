@@ -48,7 +48,7 @@ import { placeDevice } from '@/lib/placeDevice';
 import { mediaForIfaceTypes } from '@/lib/cableMedia';
 import { candidatePorts, portCompatibility, type CableChoice } from '@/lib/cablePorts';
 import { topologyEdgeVisual } from '@/lib/topologyEdgeStyle';
-import { applyRePort, planRePort, useRePortUndo, type AppliedRePort } from '@/lib/cableSync';
+import { applyRePort, planRePort, rePortErrorMessage, useRePortUndo, type AppliedRePort } from '@/lib/cableSync';
 import type { CableMedia, IfaceType, Interface, LinkModel, NodeModel, Topology } from '@/api/types';
 import { cn } from '@/lib/cn';
 
@@ -382,20 +382,16 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   );
 
   const cacheRePort = useCallback((project: string, applied: AppliedRePort) => {
-    removeLink(applied.replacedLinkId);
     upsertLink(applied.link);
     queryClient.setQueryData<Topology>(['topology', project], (current) => current
       ? {
           ...current,
-          links: [...current.links.filter((item) => item.id !== applied.replacedLinkId), applied.link],
-          cables: [
-            ...(current.cables ?? []).filter((item) => item.link_id !== applied.replacedLinkId),
-            ...(applied.cable ? [applied.cable] : []),
-          ],
+          links: current.links.map((item) => (item.id === applied.link.id ? applied.link : item)),
+          cables: (current.cables ?? []).map((item) => (item.id === applied.cable?.id ? applied.cable : item)),
         }
       : current);
     void queryClient.invalidateQueries({ queryKey: ['plant', project] });
-  }, [queryClient, removeLink, upsertLink]);
+  }, [queryClient, upsertLink]);
 
   const commitRePort = useCallback(async (plan: ReturnType<typeof planRePort>) => {
     const applied = await applyRePort(plan, 'after');
@@ -411,16 +407,16 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         clearRePort();
         setMutationError(null);
       })
-      .catch(() => {
+      .catch((error) => {
         void queryClient.invalidateQueries({ queryKey: ['topology', projectId] });
-        setMutationError('Undo failed. Refresh the topology before trying another re-port.');
+        setMutationError(`Undo failed. ${rePortErrorMessage(error)}`);
       });
   }, [lastRePort, projectId, cacheRePort, clearRePort, queryClient]);
 
   const createCableLink = useCallback(
     async (aNodeId: string, bNodeId: string, aPort: Interface, bPort: Interface, replace?: LinkModel) => {
       if (!projectId || aNodeId === bNodeId) return;
-      const compatibility = portCompatibility(aPort, bPort, cableChoice);
+      const compatibility = portCompatibility(aPort, bPort, replace ? 'auto' : cableChoice); // a re-port keeps its cable
       if (!compatibility.ok) {
         setMutationError(compatibility.reason);
         return;
@@ -448,17 +444,15 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           movedEnd,
           aPort,
           bPort,
-          compatibility.linkType,
           cable,
-          compatibility.media,
           cable?.length_m ?? 1,
         );
         try {
           await commitRePort(plan);
           setMutationError(null);
-        } catch {
+        } catch (error) {
           void queryClient.invalidateQueries({ queryKey: ['topology', projectId] });
-          setMutationError('Re-porting failed. The original Link and Cable were kept.');
+          setMutationError(rePortErrorMessage(error));
         }
         return;
       }

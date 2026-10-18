@@ -1,25 +1,24 @@
 import { create } from 'zustand';
-import { linksApi, physicalApi } from '@/api/client';
-import type { Cable, CableMedia, Interface, LinkModel, LinkType } from '@/api/types';
+import { linksApi, physicalApi, type ApiError } from '@/api/client';
+import type { Cable, Interface, LinkModel } from '@/api/types';
 
 export interface RePortState {
   a_iface: string;
   b_iface: string;
-  type: LinkType;
   bandwidth: number;
   mtu: number;
-  delay: number;
-  loss: number;
-  status: LinkModel['status'];
 }
 
+/** A re-port moves a Link's ends in place (`PATCH /links/{id}`): the Link id and its Cable survive,
+ * so one plan serves both directions (undo = the same PATCH with the old ifaces). */
 export interface RePortPlan {
   projectId: string;
   before: RePortState;
   after: RePortState;
   linkId: string;
   cable: Cable | null;
-  cableAfter: { media: CableMedia; length_m: number; label?: string } | null;
+  /** New run length for the Cable (the rack view estimates it from the 3D route); the media never changes. */
+  cableAfter: { length_m: number; label?: string } | null;
 }
 
 export function planRePort(
@@ -27,40 +26,23 @@ export function planRePort(
   movedEnd: 'a' | 'b',
   fixedPort: Interface,
   targetPort: Interface,
-  type: LinkType,
   cable: Cable | null,
-  media: CableMedia | null,
   estimatedLengthM: number,
   lengthIsEstimate = false,
 ): RePortPlan {
-  const before: RePortState = {
-    a_iface: link.a_iface,
-    b_iface: link.b_iface,
-    type: link.type,
-    bandwidth: link.bandwidth,
-    mtu: link.mtu,
-    delay: link.delay,
-    loss: link.loss,
-    status: link.status,
-  };
-  const after: RePortState = {
-    a_iface: movedEnd === 'a' ? targetPort.id : fixedPort.id,
-    b_iface: movedEnd === 'b' ? targetPort.id : fixedPort.id,
-    type,
-    bandwidth: Math.min(fixedPort.speed, targetPort.speed),
-    mtu: Math.min(fixedPort.mtu, targetPort.mtu),
-    delay: link.delay,
-    loss: link.loss,
-    status: link.status,
-  };
   return {
     projectId: link.project_id,
-    before,
-    after,
+    before: { a_iface: link.a_iface, b_iface: link.b_iface, bandwidth: link.bandwidth, mtu: link.mtu },
+    after: {
+      a_iface: movedEnd === 'a' ? targetPort.id : fixedPort.id,
+      b_iface: movedEnd === 'b' ? targetPort.id : fixedPort.id,
+      bandwidth: Math.min(fixedPort.speed, targetPort.speed),
+      mtu: Math.min(fixedPort.mtu, targetPort.mtu),
+    },
     linkId: link.id,
     cable,
-    cableAfter: cable && media
-      ? { media, length_m: estimatedLengthM, ...(lengthIsEstimate ? { label: 'estimate' } : {}) }
+    cableAfter: cable && estimatedLengthM !== cable.length_m
+      ? { length_m: estimatedLengthM, ...(lengthIsEstimate ? { label: 'estimate' } : {}) }
       : null,
   };
 }
@@ -68,51 +50,36 @@ export function planRePort(
 export interface AppliedRePort {
   link: LinkModel;
   cable: Cable | null;
-  replacedLinkId: string;
   undoPlan: RePortPlan;
 }
 
-async function recreateCable(projectId: string, linkId: string, cable: Cable, patch: RePortPlan['cableAfter']) {
-  return physicalApi.createCable({
-    project_id: projectId,
-    link_id: linkId,
-    media: patch?.media ?? cable.media,
-    length_m: patch?.length_m ?? cable.length_m,
-    label: patch?.label ?? cable.label,
-    transceivers: cable.transceivers,
-    cable_profile: cable.cable_profile,
-    stock_length_m: cable.stock_length_m,
-  });
-}
+/** Human copy per backend refusal code (PATCH /links/{id}); the backend's own reason follows it. */
+const REPORT_REFUSALS: Record<string, string> = {
+  port_not_found: 'That port no longer exists. Refresh the topology and try again.',
+  same_port: 'A link needs two different ports.',
+  media_port_mismatch: 'The existing cable does not fit that port.',
+  cage_mismatch: "The cable's transceiver head does not fit that port's cage.",
+  port_occupied: 'That port is already cabled to another link.',
+  rollover_requires_console: 'A rollover cable can only join a console port to a host or terminal.',
+};
 
-async function recreateLink(projectId: string, state: RePortState) {
-  return linksApi.create({ project_id: projectId, ...state });
+export function rePortErrorMessage(error: unknown): string {
+  const { code, message } = (error ?? {}) as Partial<ApiError>;
+  const copy = typeof code === 'string' ? REPORT_REFUSALS[code] : undefined;
+  if (copy) return message ? `${copy} (${message})` : copy;
+  return message ? `Re-port failed: ${message}` : 'Re-port failed. The original Link and Cable were kept.';
 }
 
 export async function applyRePort(plan: RePortPlan, direction: 'after' | 'before'): Promise<AppliedRePort> {
-  const next = direction === 'after' ? plan.after : plan.before;
-  const cablePatch = direction === 'after'
-    ? plan.cableAfter
-    : plan.cable && { media: plan.cable.media, length_m: plan.cable.length_m, label: plan.cable.label };
-  await linksApi.remove(plan.linkId);
-  let link: LinkModel | null = null;
-  try {
-    link = await recreateLink(plan.projectId, next);
-    const cable = plan.cable && cablePatch ? await recreateCable(plan.projectId, link.id, plan.cable, cablePatch) : null;
-    return {
-      link,
-      cable,
-      replacedLinkId: plan.linkId,
-      undoPlan: { ...plan, linkId: link.id },
-    };
-  } catch (error) {
-    if (link) await linksApi.remove(link.id).catch(() => undefined);
-    const rollbackState = direction === 'after' ? plan.before : plan.after;
-    const rollbackCable = direction === 'after' ? null : plan.cableAfter;
-    const rollback = await recreateLink(plan.projectId, rollbackState).catch(() => null);
-    if (rollback && plan.cable) await recreateCable(plan.projectId, rollback.id, plan.cable, rollbackCable).catch(() => undefined);
-    throw error;
+  const link = await linksApi.update(plan.linkId, direction === 'after' ? plan.after : plan.before);
+  let cable = plan.cable;
+  if (cable && plan.cableAfter) {
+    // The move is atomic and already kept; a failed length update just leaves the old length.
+    const patch = direction === 'after' ? plan.cableAfter : { length_m: cable.length_m, label: cable.label };
+    const original = cable;
+    cable = await physicalApi.updateCable(cable.id, patch).catch(() => original);
   }
+  return { link, cable, undoPlan: plan };
 }
 
 interface RePortUndoState {

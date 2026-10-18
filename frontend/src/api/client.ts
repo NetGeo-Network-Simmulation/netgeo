@@ -307,6 +307,76 @@ export const physicalApi = {
     http.get<PlantReport>(`/projects/${projectId}/plant`).then((r) => r.data),
 };
 
+/* ------------------------------- Auto-rack -------------------------------- */
+/** `backend/app/api/auto_rack.py`: a dry-run plan, then an atomic confirm guarded by its `revision`. */
+export interface AutoRackPlacement {
+  node_id: string;
+  name: string;
+  kind: string;
+  rack_id: string;
+  rack: string;
+  ru_start: number;
+  ru_span: number;
+  watts: number;
+}
+export interface AutoRackRejection {
+  node_id: string;
+  name: string;
+  kind: string;
+  /** not_rackmountable | no_rack | no_free_ru | power_capacity | heat_capacity */
+  reason: string;
+  message: string;
+}
+export interface AutoRackViolation {
+  rack_id: string;
+  rack: string;
+  kind: 'power' | 'heat';
+  capacity_w: number;
+  projected_w: number;
+  /** Absent when the rack was already over its ceiling before any placement. */
+  node_id?: string;
+}
+export interface AutoRackRack {
+  rack_id: string;
+  name: string;
+  ru_height: number;
+  ru_used: number;
+  power_w: number;
+  power_capacity_w: number | null;
+  heat_w: number;
+  heat_capacity_w: number | null;
+}
+export interface AutoRackPreview {
+  project_id: string;
+  revision: string;
+  order: string[];
+  placements: AutoRackPlacement[];
+  rejected: AutoRackRejection[];
+  capacity_violations: AutoRackViolation[];
+  racks: AutoRackRack[];
+  /** Placed nodes whose wattage is unknown or unverified, so it was not counted. */
+  unknown_power: string[];
+}
+export interface AutoRackApplied {
+  node_id: string;
+  rack_id: string;
+  ru_start: number;
+  ru_span: number;
+  site_id: string | null;
+}
+
+export const autoRackApi = {
+  preview: (projectId: string, body: { node_ids?: string[]; rack_ids?: string[] } = {}) =>
+    http.post<AutoRackPreview>(`/projects/${projectId}/auto-rack/preview`, body).then((r) => r.data),
+  confirm: (projectId: string, preview: Pick<AutoRackPreview, 'revision' | 'placements'>) =>
+    http
+      .post<{ revision: string; applied: AutoRackApplied[] }>(`/projects/${projectId}/auto-rack/confirm`, {
+        revision: preview.revision,
+        placements: preview.placements.map(({ node_id, rack_id, ru_start, ru_span }) => ({ node_id, rack_id, ru_start, ru_span })),
+      })
+      .then((r) => r.data),
+};
+
 /* ------------------------------ Education -------------------------------- */
 /**
  * Education activities + auto-grading (NG-EDU-01/02/03). An activity bundles
@@ -1035,6 +1105,10 @@ export interface DeviceType {
   /** Physical expansion bays. null means the device is fixed-configuration. */
   slots?: DeviceSlot[] | null;
   power_provenance?: Record<string, string> | null;
+  /** Server-derived (UX-BE). Absent on an older backend; the library then shows neutral defaults. */
+  evidence_tier?: 'V' | 'Mixed' | 'Unverified' | 'Core';
+  lifecycle_status?: 'current' | 'eos' | 'unknown';
+  placement?: 'indoor' | 'outdoor';
 }
 
 export interface DeviceSlot {
@@ -1123,6 +1197,9 @@ export const deviceTypesApi = {
   create: (body: DeviceTypeCreate) =>
     http.post<DeviceType>('/device-types', body).then((r) => r.data),
   remove: (id: string) => http.delete(`/device-types/${id}`).then(() => undefined),
+  /** Modules that fit a slot (or a cage `port`) of a bare device type; no node needed. */
+  compatibleModules: (id: string, target: { slot_id?: string; port?: string }) =>
+    http.get<CompatibleModule[]>(`/device-types/${encodeURIComponent(id)}/compatible-modules`, { params: target }).then((r) => r.data),
 
   /** Register a custom type backed by a Docker image. */
   fromDocker: (image: string, name?: string) =>
@@ -1203,6 +1280,8 @@ export interface DevicePack {
 
 export const devicePacksApi = {
   list: () => http.get<DevicePack[]>('/device-packs').then((r) => r.data),
+  /** part number -> GLB URL (rooted at `/api`) for the module GLBs of installed, enabled packs. */
+  moduleAssets: () => http.get<Record<string, string>>('/device-packs/module-assets').then((r) => r.data),
   enable: (id: string) =>
     http.post<DevicePack>(`/device-packs/${id}/enable`).then((r) => r.data),
   disable: (id: string) =>

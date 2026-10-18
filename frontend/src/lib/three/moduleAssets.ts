@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { devicePacksApi, http } from '@/api/client';
 
 export const MODULE_ASSET_URLS: Readonly<Record<string, string>> = {
   'PWR-C1-715WAC-P': '/3d/modules/pwr-c1-715wac-p.glb',
@@ -195,6 +196,29 @@ export const MODULE_ASSET_URLS: Readonly<Record<string, string>> = {
 const cache = new Map<string, THREE.Group>();
 const inflight = new Map<string, Promise<void>>();
 
+/** Parts that only an installed pack ships a GLB for: asked of the server when the static map misses.
+ * Remembered briefly so one scene rebuild is one request, yet a freshly installed pack shows up soon. */
+const PACK_URLS_TTL_MS = 30_000;
+let packUrls: { at: number; urls: Promise<Readonly<Record<string, string>>> } | undefined;
+function packModuleUrls(): Promise<Readonly<Record<string, string>>> {
+  if (!packUrls || Date.now() - packUrls.at > PACK_URLS_TTL_MS) {
+    const entry = { at: Date.now(), urls: devicePacksApi.moduleAssets().catch(() => ({})) };
+    packUrls = entry;
+  }
+  return packUrls.urls;
+}
+export function resetPackModuleUrls(): void {
+  packUrls = undefined;
+}
+
+/** Pack URLs are rooted at `/api`; go through the API client so the token and a remote origin apply. */
+async function defaultFetch(url: string): Promise<ArrayBuffer> {
+  if (url.startsWith('/api/')) return (await http.get<ArrayBuffer>(url.slice(4), { responseType: 'arraybuffer' })).data;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+  return response.arrayBuffer();
+}
+
 export function emptyModuleFor(chassis: string | undefined, slotId: string): string | undefined {
   if (slotId.startsWith('psu')) {
     if (chassis === 'chassis-cisco-c9300-48p-nm8x') return 'PWR-C1-BLANK';
@@ -212,17 +236,15 @@ export function moduleAnchor(slotId: string): string | undefined {
   return match ? `${match[1]}_bay_${match[2]}` : `slot_${slotId}`;
 }
 
-export function loadModuleAssets(
+export async function loadModuleAssets(
   parts: Iterable<string>,
-  fetchArrayBuffer: (url: string) => Promise<ArrayBuffer> = async (url) => {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-    return response.arrayBuffer();
-  },
+  fetchArrayBuffer: (url: string) => Promise<ArrayBuffer> = defaultFetch,
 ): Promise<void> {
-  return Promise.all([...new Set(parts)].map((part) => {
-    const url = MODULE_ASSET_URLS[part];
-    if (!url || cache.has(part)) return Promise.resolve();
+  const wanted = [...new Set(parts)].filter((part) => !cache.has(part));
+  const fromPacks: Readonly<Record<string, string>> = wanted.some((part) => !MODULE_ASSET_URLS[part]) ? await packModuleUrls() : {};
+  await Promise.all(wanted.map((part) => {
+    const url = MODULE_ASSET_URLS[part] ?? fromPacks[part];
+    if (!url) return Promise.resolve();
     if (!inflight.has(part)) {
       inflight.set(part, (async () => {
         const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
@@ -231,7 +253,7 @@ export function loadModuleAssets(
       })().finally(() => { inflight.delete(part); }));
     }
     return inflight.get(part)!;
-  })).then(() => undefined);
+  }));
 }
 
 export function getModuleAsset(part: string): THREE.Group | undefined {

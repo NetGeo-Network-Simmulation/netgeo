@@ -27,17 +27,17 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Boxes, Cable, DoorClosed, Move, Plus, Server, SlidersHorizontal, Tag, Undo2, X, Zap } from 'lucide-react';
 import * as THREE from 'three';
 import type { Interface, NodeKind, Rack, Topology } from '@/api/types';
-import { deviceTypesApi, linksApi, modulesApi, nodesApi, physicalApi, projectsApi, type ApiError, type DeviceType } from '@/api/client';
+import { autoRackApi, deviceTypesApi, linksApi, nodesApi, physicalApi, projectsApi, type ApiError, type AutoRackPreview, type DeviceType } from '@/api/client';
 import { useUiStore } from '@/store/uiStore';
 import { useTopologyStore } from '@/store/topologyStore';
 import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
 import { cn } from '@/lib/cn';
 import { autoName } from '@/lib/mapDeploy';
 import { nodeWatts, overLengthCables, unplacedNodes, wattsByIconMap, wattsToBtu } from '@/lib/plant';
-import { applyRePort, planRePort, useRePortUndo, type AppliedRePort } from '@/lib/cableSync';
+import { applyRePort, planRePort, rePortErrorMessage, useRePortUndo, type AppliedRePort } from '@/lib/cableSync';
 import { portCompatibility } from '@/lib/cablePorts';
 import { layoutRackInstalledNode } from '@/lib/rackTopologySync';
-import { buildAutoRackPreview, type AutoRackPreview } from '@/lib/autoRack';
+import { confirmAutoRack as confirmAutoRackPlan } from '@/lib/autoRack';
 import { loadAssetFamilies, loadBrandAssets } from '@/lib/three/bootAssets';
 import { loadModuleAssets } from '@/lib/three/moduleAssets';
 import { mountElevationM, structureSpecFor } from '@/lib/three/outdoorPlacement';
@@ -338,6 +338,7 @@ export function Rack3DElevationPanel() {
   const clearRePort = useRePortUndo((s) => s.clear);
   const [autoRackPreview, setAutoRackPreview] = useState<AutoRackPreview | null>(null);
   const [autoRackBusy, setAutoRackBusy] = useState(false);
+  const [autoRackNotice, setAutoRackNotice] = useState<string | null>(null);
 
   // Same invalidate-both idiom used throughout this panel's mutations —
   // both query keys refresh together so nothing goes stale.
@@ -404,16 +405,11 @@ export function Rack3DElevationPanel() {
     queryClient.setQueryData<Topology>(['topology', project], (current) => current
       ? {
           ...current,
-          links: [...current.links.filter((item) => item.id !== applied.replacedLinkId), applied.link],
-          cables: [
-            ...(current.cables ?? []).filter((item) => item.link_id !== applied.replacedLinkId),
-            ...(applied.cable ? [applied.cable] : []),
-          ],
+          links: current.links.map((item) => (item.id === applied.link.id ? applied.link : item)),
+          cables: (current.cables ?? []).map((item) => (item.id === applied.cable?.id ? applied.cable : item)),
         }
       : current);
-    const graph = useTopologyStore.getState();
-    graph.removeLink(applied.replacedLinkId);
-    graph.upsertLink(applied.link);
+    useTopologyStore.getState().upsertLink(applied.link);
     void queryClient.invalidateQueries({ queryKey: ['plant', project] });
   }, [queryClient]);
 
@@ -438,14 +434,13 @@ export function Rack3DElevationPanel() {
       return;
     }
     const compatibility = portCompatibility(fixedPort, targetPort, 'auto');
-    if (!compatibility.ok || !compatibility.media) {
+    if (!compatibility.ok) {
       setError(compatibility.reason);
       return;
     }
     const cable = (topology.cables ?? []).find((item) => item.link_id === link.id) ?? null;
     const plan = planRePort(
-      link, movedEnd, fixedPort, targetPort, compatibility.linkType,
-      cable, compatibility.media, lengthM, true,
+      link, movedEnd, fixedPort, targetPort, cable, lengthM, true,
     );
     try {
       const applied = await applyRePort(plan, 'after');
@@ -453,9 +448,9 @@ export function Rack3DElevationPanel() {
       rememberRePort(applied.undoPlan);
       setError(null);
       setStatus(`Kabel dipindah ke ${targetPort.name} · ${lengthM} m (estimate)`);
-    } catch {
+    } catch (error) {
       invalidate();
-      setError('Gagal memindahkan ujung kabel. Link dan kabel lama dipertahankan.');
+      setError(rePortErrorMessage(error));
     }
   }, [topoQ.data, cacheRePort, rememberRePort, invalidate]);
 
@@ -468,51 +463,52 @@ export function Rack3DElevationPanel() {
         setError(null);
         setStatus('Re-port dibatalkan.');
       })
-      .catch(() => {
+      .catch((error) => {
         invalidate();
-        setError('Undo gagal. Muat ulang topologi sebelum mencoba lagi.');
+        setError(`Undo gagal. ${rePortErrorMessage(error)}`);
       });
   }, [lastRePort, projectId, cacheRePort, clearRePort, invalidate]);
 
+  // Auto-rack is planned and applied by the server (dry-run preview, then a confirm that carries the
+  // preview's revision); this panel only shows the plan and relays the verdict.
+  const autoRackRackIds = useMemo(() => viewRacks.map((rack) => rack.id), [viewRacks]);
   const openAutoRackPreview = useCallback(() => {
-    if (!topoQ.data || viewRacks.length === 0) return;
+    if (!projectId || autoRackRackIds.length === 0) return;
     setAutoRackBusy(true);
     setError(null);
-    void Promise.all(viewRacks.map((rack) => modulesApi.rackPower(rack.id)))
-      .then((reports) => setAutoRackPreview(buildAutoRackPreview(
-        topoQ.data!.nodes,
-        viewRacks,
-        deviceTypesQ.data ?? [],
-        reports,
-      )))
-      .catch(() => setError('Gagal memuat power/heat budget untuk preview auto-rack.'))
+    setAutoRackNotice(null);
+    void autoRackApi.preview(projectId, { rack_ids: autoRackRackIds })
+      .then(setAutoRackPreview)
+      .catch((e) => setError((e as ApiError).message || 'Gagal memuat preview auto-rack.'))
       .finally(() => setAutoRackBusy(false));
-  }, [topoQ.data, viewRacks, deviceTypesQ.data]);
+  }, [projectId, autoRackRackIds]);
 
   const confirmAutoRack = useCallback(() => {
-    if (!autoRackPreview) return;
+    if (!projectId || !autoRackPreview) return;
     setAutoRackBusy(true);
-    void Promise.allSettled(autoRackPreview.placements.map((placement) =>
-      nodesApi.update(placement.nodeId, {
-        rack_id: placement.rackId,
-        ru_start: placement.ruStart,
-        ru_span: placement.ruSpan,
-      })))
-      .then((results) => {
-        const failed = results.filter((result) => result.status === 'rejected').length;
-        for (const result of results) {
-          if (result.status === 'fulfilled') useTopologyStore.getState().upsertNode(result.value);
+    void confirmAutoRackPlan(projectId, autoRackPreview, autoRackRackIds)
+      .then((outcome) => {
+        if (outcome.status === 'refused') {
+          setAutoRackPreview(outcome.preview);
+          setAutoRackNotice(outcome.message);
+          return;
+        }
+        const graph = useTopologyStore.getState();
+        for (const placed of outcome.applied) {
+          const node = graph.nodes.get(placed.node_id);
+          if (node) graph.upsertNode({ ...node, rack_id: placed.rack_id, ru_start: placed.ru_start, ru_span: placed.ru_span, site_id: placed.site_id });
         }
         invalidate();
-        if (failed > 0) {
-          setError(`${failed} auto-rack placement${failed === 1 ? '' : 's'} failed; successful placements were kept.`);
-        } else {
-          setStatus(`${results.length} perangkat ditempatkan dari preview auto-rack.`);
-          setAutoRackPreview(null);
-        }
+        setStatus(`${outcome.applied.length} perangkat ditempatkan dari preview auto-rack.`);
+        setAutoRackPreview(null);
+        setAutoRackNotice(null);
+      })
+      .catch((e) => {
+        setAutoRackPreview(null);
+        setError((e as ApiError).message || 'Auto-rack gagal; tidak ada perangkat yang dipindahkan.');
       })
       .finally(() => setAutoRackBusy(false));
-  }, [autoRackPreview, invalidate]);
+  }, [projectId, autoRackPreview, autoRackRackIds, invalidate]);
 
   // Tambah perangkat (NG-PH3D P2, Q1): create → place, mirroring the
   // create → PATCH RU pattern used throughout this panel. `deviceType` is
@@ -1461,7 +1457,7 @@ export function Rack3DElevationPanel() {
             className={cn(btn(false), 'min-h-9 shrink-0 disabled:cursor-not-allowed disabled:opacity-40')}
             onClick={openAutoRackPreview}
             disabled={autoRackBusy || viewRacks.length === 0 || unplaced.length === 0}
-            title="Preview deterministic placement by role, RU and power/heat balance"
+            title="Preview the server's placement by role, RU and power/heat headroom"
           >
             <Boxes className="size-3.5" /> {autoRackBusy && !autoRackPreview ? 'Loading…' : 'Auto-rack'}
           </button>
@@ -1643,9 +1639,10 @@ export function Rack3DElevationPanel() {
       {autoRackPreview && (
         <AutoRackPreviewDialog
           preview={autoRackPreview}
+          notice={autoRackNotice}
           busy={autoRackBusy}
           onConfirm={confirmAutoRack}
-          onClose={() => { if (!autoRackBusy) setAutoRackPreview(null); }}
+          onClose={() => { if (!autoRackBusy) { setAutoRackPreview(null); setAutoRackNotice(null); } }}
         />
       )}
 
