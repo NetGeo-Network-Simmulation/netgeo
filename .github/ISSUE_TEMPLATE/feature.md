@@ -25,4 +25,4 @@ about: Usulkan fitur baru atau peningkatan
 
 ## Bisa dimulai dari
 
-<!-- Taut ke slice `netgeo-next-plan.md` atau issue lain. Kalau belum ada, biarkan kosong. -->
+<!-- Taut ke issue atau PR terkait. Kalau belum ada, biarkan kosong. -->

@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Kerentanan keamanan / Security vulnerability
+    url: https://github.com/NetGeo-Network-Simmulation/netgeo/security/advisories/new
+    about: Jangan buka issue publik. Laporkan secara privat; baca SECURITY.md. / Do not open a public issue; report privately (see SECURITY.md).
   - name: Pertanyaan / diskusi kontribusi
     url: https://github.com/NetGeo-Network-Simmulation/netgeo/blob/main/CONTRIBUTING.md
-    about: Baca CONTRIBUTING.md dulu — kalau masih ada pertanyaan, buka issue dengan template yang paling cocok.
+    about: Baca CONTRIBUTING.md dulu - kalau masih ada pertanyaan, buka issue dengan template yang paling cocok.
