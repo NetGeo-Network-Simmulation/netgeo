@@ -1,0 +1,353 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "9900ACPWA",
+      "display_name": "ZTE 9900ACPWA (AC power module, rated watts unpublished)",
+      "vendor": "ZTE",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": null
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:zte-zxr10-9908"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "No per-PSU wattage is published; rated_w is null rather than estimated (the part-number suffix is not read as watts)."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "AC module of the 9908; the chassis inputs are DC -48 V, AC 100-240 V and HVDC 192-400 V, but which module takes the HVDC range is not stated."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "Ordering table: PSU part for the 9908 (junction box 9900ACPWA-SLL is not modelled)."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/product_index/ip_network_en/item03_en/zxr10-9900/zxr10_9900.html",
+          "note": "Datasheet and page list PSU and fan modules as hot pluggable."
+        }
+      }
+    },
+    {
+      "part": "9900DCPWA",
+      "display_name": "ZTE 9900DCPWA (DC power module, rated watts unpublished)",
+      "vendor": "ZTE",
+      "category": "psu",
+      "input": "dc",
+      "power": {
+        "rated_w": null
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:zte-zxr10-9908"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "No per-PSU wattage is published; rated_w is null rather than estimated (the part-number suffix is not read as watts)."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "DC module of the 9908; chassis DC input -48 V."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "Ordering table: PSU part for the 9908."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/product_index/ip_network_en/item03_en/zxr10-9900/zxr10_9900.html",
+          "note": "Datasheet and page list PSU and fan modules as hot pluggable."
+        }
+      }
+    },
+    {
+      "part": "9900FANB",
+      "display_name": "ZTE 9900FANB (fan module)",
+      "vendor": "ZTE",
+      "category": "fan",
+      "airflow": "front-to-back",
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:zte-zxr10-9908"
+      ],
+      "field_provenance": {
+        "compatibility": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "Ordering table: fan module of the 9908 (20 per chassis)."
+        },
+        "airflow": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "Chassis airflow is strictly front-to-back."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/product_index/ip_network_en/item03_en/zxr10-9900/zxr10_9900.html",
+          "note": "Datasheet and page list PSU and fan modules as hot pluggable."
+        }
+      }
+    },
+    {
+      "part": "9900-SACPWA",
+      "display_name": "ZTE 9900-SACPWA (AC power module, rated watts unpublished)",
+      "vendor": "ZTE",
+      "category": "psu",
+      "input": "ac",
+      "power": {
+        "rated_w": null
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:zte-zxr10-9904-s"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "No per-PSU wattage is published; rated_w is null rather than estimated (the part-number suffix is not read as watts)."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "AC module of the 9904-S; the AC voltage range of this module is not stated separately from the 9900 family."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "Ordering table: PSU part for the 9904-S (junction box 9900-SACPWA-SLL is not modelled)."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/product_index/ip_network_en/item03_en/zxr10-9900/zxr10_9900.html",
+          "note": "Datasheet and page list PSU and fan modules as hot pluggable."
+        }
+      }
+    },
+    {
+      "part": "9900-SDCPWA",
+      "display_name": "ZTE 9900-SDCPWA (DC power module, rated watts unpublished)",
+      "vendor": "ZTE",
+      "category": "psu",
+      "input": "dc",
+      "power": {
+        "rated_w": null
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:zte-zxr10-9904-s"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "No per-PSU wattage is published; rated_w is null rather than estimated (the part-number suffix is not read as watts)."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "DC module of the 9904-S; DC input -48/-60 V."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "Ordering table: PSU part for the 9904-S (junction box 9900-SDCPWA-SLL is not modelled)."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/product_index/ip_network_en/item03_en/zxr10-9900/zxr10_9900.html",
+          "note": "Datasheet and page list PSU and fan modules as hot pluggable."
+        }
+      }
+    },
+    {
+      "part": "9900-SFANA",
+      "display_name": "ZTE 9900-SFANA (fan tray)",
+      "vendor": "ZTE",
+      "category": "fan",
+      "airflow": "front-to-back",
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:zte-zxr10-9904-s"
+      ],
+      "field_provenance": {
+        "compatibility": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "Ordering table: large fan tray of the 9904-S (3 per chassis)."
+        },
+        "airflow": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "Chassis airflow is strictly front-to-back."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/product_index/ip_network_en/item03_en/zxr10-9900/zxr10_9900.html",
+          "note": "Datasheet and page list PSU and fan modules as hot pluggable."
+        }
+      }
+    },
+    {
+      "part": "5960-PWR-AC70",
+      "display_name": "ZTE 5960-PWR-AC70 (AC/HVDC power module, rated watts unpublished)",
+      "vendor": "ZTE",
+      "category": "psu",
+      "input": "ac-hvdc",
+      "power": {
+        "rated_w": null
+      },
+      "compatible_hosts": [
+        "device:zte-zxr10-5960-56qu-hc",
+        "device:zte-zxr10-5960-4m-hc"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "No per-PSU wattage is published; rated_w is null rather than estimated (the part-number suffix is not read as watts)."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "AC/HVDC module; HVDC 240/336 V per the 5960-H datasheet."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "Ordering table: PSU part for the 5960-56QU-HC and 5960-4M-HC."
+        },
+        "hot_swap": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "Described as a swappable module; hot-swap is not stated, so hot_swap is left unset."
+        }
+      }
+    },
+    {
+      "part": "5960-PWR-DC40",
+      "display_name": "ZTE 5960-PWR-DC40 (DC power module, rated watts unpublished)",
+      "vendor": "ZTE",
+      "category": "psu",
+      "input": "dc",
+      "power": {
+        "rated_w": null
+      },
+      "compatible_hosts": [
+        "device:zte-zxr10-5960-56qu-hc"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "No per-PSU wattage is published; rated_w is null rather than estimated (the part-number suffix is not read as watts)."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "DC module of the 5960-56QU-HC; DC input -38 to -72 V."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "Ordering table: DC PSU part for the 5960-56QU-HC."
+        },
+        "hot_swap": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "Described as a swappable module; hot-swap is not stated, so hot_swap is left unset."
+        }
+      }
+    },
+    {
+      "part": "5960-PWR-DC80",
+      "display_name": "ZTE 5960-PWR-DC80 (DC power module, rated watts unpublished)",
+      "vendor": "ZTE",
+      "category": "psu",
+      "input": "dc",
+      "power": {
+        "rated_w": null
+      },
+      "compatible_hosts": [
+        "device:zte-zxr10-5960-4m-hc"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "No per-PSU wattage is published; rated_w is null rather than estimated (the part-number suffix is not read as watts)."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "DC module of the 5960-4M-HC; the DC input range of this module is not stated separately."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "Ordering table: DC PSU part for the 5960-4M-HC."
+        },
+        "hot_swap": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "Described as a swappable module; hot-swap is not stated, so hot_swap is left unset."
+        }
+      }
+    },
+    {
+      "part": "5960H-FAN",
+      "display_name": "ZTE 5960H-FAN (fan module)",
+      "vendor": "ZTE",
+      "category": "fan",
+      "compatible_hosts": [
+        "device:zte-zxr10-5960-56qu-hc"
+      ],
+      "field_provenance": {
+        "compatibility": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "Ordering table: fan module of the 5960-56QU-HC (2 per chassis); airflow direction depends on the SKU and is not set."
+        },
+        "hot_swap": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "Fan hot-swap is not stated explicitly, so hot_swap is left unset."
+        }
+      }
+    },
+    {
+      "part": "5960M-FAN",
+      "display_name": "ZTE 5960M-FAN (fan module)",
+      "vendor": "ZTE",
+      "category": "fan",
+      "compatible_hosts": [
+        "device:zte-zxr10-5960-4m-hc"
+      ],
+      "field_provenance": {
+        "compatibility": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "Ordering table: fan module of the 5960-4M-HC (3 per chassis); airflow direction depends on the SKU and is not set."
+        },
+        "hot_swap": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "Fan hot-swap is not stated, so hot_swap is left unset."
+        }
+      }
+    }
+  ]
+}

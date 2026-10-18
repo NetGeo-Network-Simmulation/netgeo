@@ -1,5 +1,66 @@
 {
-  "asset_status": {},
+  "asset_status": {
+    "modules:5960-PWR-AC70": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:5960-PWR-DC40": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:5960-PWR-DC80": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:5960H-FAN": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:5960M-FAN": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:9900-SACPWA": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:9900-SDCPWA": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:9900-SFANA": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:9900ACPWA": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:9900DCPWA": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:9900FANB": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "switches:zte-zxr10-5960-4m-hc": {
+      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
+      "status": "placeholder"
+    },
+    "switches:zte-zxr10-5960-56qu-hc": {
+      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
+      "status": "placeholder"
+    },
+    "switches:zte-zxr10-9904-s": {
+      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
+      "status": "placeholder"
+    },
+    "switches:zte-zxr10-9908": {
+      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
+      "status": "placeholder"
+    }
+  },
   "assets": {
     "devices": {
       "olt:zte-zxa10-c620": {
@@ -46,7 +107,11 @@
   },
   "devices": [
     "olt:zte-zxa10-c620",
-    "onu:zte-f6600p-ont"
+    "onu:zte-f6600p-ont",
+    "switches:zte-zxr10-5960-4m-hc",
+    "switches:zte-zxr10-5960-56qu-hc",
+    "switches:zte-zxr10-9904-s",
+    "switches:zte-zxr10-9908"
   ],
   "families": [
     {
@@ -64,9 +129,38 @@
       "id": "olt/olt-chassis-compact",
       "kind": "olt",
       "subcategory": "olt-chassis-compact"
+    },
+    {
+      "devices": [
+        "switches:zte-zxr10-9904-s",
+        "switches:zte-zxr10-9908"
+      ],
+      "id": "switch/datacenter-core",
+      "kind": "switch",
+      "subcategory": "datacenter-core"
+    },
+    {
+      "devices": [
+        "switches:zte-zxr10-5960-4m-hc",
+        "switches:zte-zxr10-5960-56qu-hc"
+      ],
+      "id": "switch/dc-tor",
+      "kind": "switch",
+      "subcategory": "dc-tor"
     }
   ],
   "modules": [
+    "modules:5960-PWR-AC70",
+    "modules:5960-PWR-DC40",
+    "modules:5960-PWR-DC80",
+    "modules:5960H-FAN",
+    "modules:5960M-FAN",
+    "modules:9900-SACPWA",
+    "modules:9900-SDCPWA",
+    "modules:9900-SFANA",
+    "modules:9900ACPWA",
+    "modules:9900DCPWA",
+    "modules:9900FANB",
     "modules:PSRF",
     "modules:SPUF",
     "modules:ZTE-C620-ANYPON16",
@@ -85,7 +179,8 @@
     "rights_note_packs": [
       "modules",
       "olt",
-      "onu"
+      "onu",
+      "switches"
     ],
     "trademark_pending": true,
     "trademark_pending_assets": [

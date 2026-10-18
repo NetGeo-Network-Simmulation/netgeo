@@ -3146,6 +3146,1232 @@
         }
       },
       "datasheet_note": "Celestica ES1500-48 1U 48 x 2.5GbE access switch, base order code R4075-F9015-A1. Converted from R-IND2 closure 2026-10-17; no GLB chassis yet."
+    },
+    {
+      "id": "zte-zxr10-9908",
+      "display_name": "ZTE ZXR10 9908 (21U Data Center Core Switch)",
+      "vendor": "ZTE",
+      "vendor_options": [
+        "ZTE"
+      ],
+      "kind": "switch",
+      "subcategory": "datacenter-core",
+      "tags": [
+        "datacenter",
+        "core",
+        "modular",
+        "chassis",
+        "zte",
+        "zxr10",
+        "21u",
+        "sdn"
+      ],
+      "icon": {
+        "name": "switch-spine",
+        "emoji": "🌲"
+      },
+      "nos": [
+        "zxr-os",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": false,
+        "image": null,
+        "ram_mb": null
+      },
+      "ports": [],
+      "power": {
+        "typical_w": null,
+        "max_w": 13000,
+        "psu": "8 PSU slots, AC/DC/HVDC modules ordered separately",
+        "feed": "AC/DC/HVDC"
+      },
+      "physical": {
+        "ru": 21,
+        "form_factor": "modular-chassis",
+        "width_mm": 445,
+        "depth_mm": 819,
+        "height_mm": 930.6,
+        "weight_g_max": 290000,
+        "line_card_slots": 8,
+        "psu_slots": 8,
+        "fan_tray_slots": 20
+      },
+      "slots": [
+        {
+          "id": "lc1",
+          "slot_type": "line-card",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "lc2",
+          "slot_type": "line-card",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "lc3",
+          "slot_type": "line-card",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "lc4",
+          "slot_type": "line-card",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "lc5",
+          "slot_type": "line-card",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "lc6",
+          "slot_type": "line-card",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "lc7",
+          "slot_type": "line-card",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "lc8",
+          "slot_type": "line-card",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "mpu1",
+          "hot_swappable": true,
+          "slot_type": "control",
+          "group": "control",
+          "accepts": [
+            "rsp"
+          ]
+        },
+        {
+          "id": "mpu2",
+          "hot_swappable": true,
+          "slot_type": "control",
+          "group": "control",
+          "accepts": [
+            "rsp"
+          ]
+        },
+        {
+          "id": "imb1",
+          "hot_swappable": true,
+          "slot_type": "monitor",
+          "group": "control",
+          "accepts": [
+            "rsp"
+          ]
+        },
+        {
+          "id": "imb2",
+          "hot_swappable": true,
+          "slot_type": "monitor",
+          "group": "control",
+          "accepts": [
+            "rsp"
+          ]
+        },
+        {
+          "id": "sfu1",
+          "slot_type": "fabric",
+          "position": "rear",
+          "group": "fabric",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "sfu2",
+          "slot_type": "fabric",
+          "position": "rear",
+          "group": "fabric",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "sfu3",
+          "slot_type": "fabric",
+          "position": "rear",
+          "group": "fabric",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "sfu4",
+          "slot_type": "fabric",
+          "position": "rear",
+          "group": "fabric",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "sfu5",
+          "slot_type": "fabric",
+          "position": "rear",
+          "group": "fabric",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "sfu6",
+          "slot_type": "fabric",
+          "position": "rear",
+          "group": "fabric",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "sfu7",
+          "slot_type": "fabric",
+          "position": "rear",
+          "group": "fabric",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "sfu8",
+          "slot_type": "fabric",
+          "position": "rear",
+          "group": "fabric",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "psu1",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "group": "power",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "psu2",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "group": "power",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "psu3",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "group": "power",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "psu4",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "group": "power",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "psu5",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "group": "power",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "psu6",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "group": "power",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "psu7",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "group": "power",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "psu8",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "group": "power",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "fan1",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan2",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan3",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan4",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan5",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan6",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan7",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan8",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan9",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan10",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan11",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan12",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan13",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan14",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan15",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan16",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan17",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan18",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan19",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan20",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        }
+      ],
+      "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "Datasheet (updated 2018-01-16): 930.6 x 445 x 819 mm H x W x D; 445 mm is the stated width and is not documented as body-only. Research zte-nos-products-2026-10-18 3.3."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "21 RU as stated by the datasheet."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "Stated as under 290 kg (an upper bound, stored as weight_g_max); empty weight is not published."
+        },
+        "power": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "AC power consumption stated as under 13,000 W; stored as max_w because the vendor gives only this bound."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "No typical power is published."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "The chassis has no fixed data ports; interfaces come from line cards. Six line cards are listed in the ordering table (9900XF48E2A, 9900LQ36E2A, 9900UQ12E2A, 9900UQ36E2A, 9900XF48UQ2E2A, 9900UQ36LQE2AU18) but no card is modelled here, so ports is empty."
+        },
+        "slots": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "8 line-card slots, 2 MPU slots, 2 intelligent monitor board (IMB) slots, 8 SFU slots (rear panel, 7+1), 8 PSU slots and 20 fan modules. Accepted modules are left empty and unknown: no line card, MPU (9900MPUAII, 9900MPUB), IMB (9900IPMB) or SFU (9908SFUB, 9908SFUA) is defined as a module, and there are no default modules. accepts[] uses the nearest schema category (rsp for MPU/IMB, linecard for SFU) only because the schema has no fabric/monitor category; nothing can be installed in them."
+        },
+        "slot_layout": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "Slot numbering, order and front/rear placement are not published as text (only 'C-shape' airflow and SFUs on the rear panel), so slot positions other than the SFU are omitted and name_prefix is not set."
+        },
+        "hot_swappable": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/product_index/ip_network_en/item03_en/zxr10-9900/zxr10_9900.html",
+          "note": "IMB, MPU, PSU and fan modules are hot pluggable (slots mpu1-2, imb1-2, psu1-8, fan1-20). Line-card and SFU hot-swap is not stated, so those slots stay unknown."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "8 PSU slots; AC (9900ACPWA), DC (9900DCPWA) and a junction box (9900ACPWA-SLL, not modelled as a PSU) are ordering parts. Inputs: DC -48 V, AC 100-240 V, HVDC 192-400 V."
+        },
+        "psu_default": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "Chassis ordering codes 9908-CHS-AC and 9908-CHS-DC exist, but the number and type of PSUs shipped with each is not published; no default module is set."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "20 fan modules (9900FANB), hot pluggable; strict front-to-back airflow. No default module is set."
+        },
+        "airflow": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "Strict front-to-back, C-shape duct."
+        },
+        "capacity": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "Switching capacity 99 Tbps (vendor figure, not modelled)."
+        },
+        "interface_names": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "Interface names follow the 4-field <type>-<shelf>/<slot>/<subslot>/<port> form with gei-/xgei-/cgei- types seen only in third-party ZXROS captures (V(2nd)); the exact prefix for this SKU and any shelf/slot digits are conventions. The chassis has no fixed ports."
+        },
+        "lifecycle": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/product_index/ip_network_en/item03_en/zxr10-9900/zxr10_9900.html",
+          "note": "Listed as a live product page on zte.com.cn on 2026-10-18 and no end-of-marketing notice was found; this is absence of evidence, not a lifecycle statement, so lifecycle_status is not set. The datasheet is dated 2018 and it is UNVERIFIED that the line cards are unchanged."
+        }
+      },
+      "datasheet_note": "ZXR10 9908 21U modular DC core switch (99 Tbps) from the ZTE 9900 datasheet (2018) and product page. Converted from research 2026-10-18 (READY): envelope, slot counts and FRU part numbers are V; line cards are not modelled and no GLB chassis yet."
+    },
+    {
+      "id": "zte-zxr10-9904-s",
+      "display_name": "ZTE ZXR10 9904-S (8U Data Center Core Switch)",
+      "vendor": "ZTE",
+      "vendor_options": [
+        "ZTE"
+      ],
+      "kind": "switch",
+      "subcategory": "datacenter-core",
+      "tags": [
+        "datacenter",
+        "core",
+        "modular",
+        "chassis",
+        "zte",
+        "zxr10",
+        "8u",
+        "sdn"
+      ],
+      "icon": {
+        "name": "switch-spine",
+        "emoji": "🌲"
+      },
+      "nos": [
+        "zxr-os",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": false,
+        "image": null,
+        "ram_mb": null
+      },
+      "ports": [],
+      "power": {
+        "typical_w": null,
+        "max_w": 3650,
+        "psu": "4 PSU slots, AC/DC modules ordered separately",
+        "feed": "AC/DC"
+      },
+      "physical": {
+        "ru": 8,
+        "form_factor": "modular-chassis",
+        "width_mm": 445,
+        "depth_mm": 681,
+        "height_mm": 352.8,
+        "weight_g_max": 103000,
+        "line_card_slots": 4,
+        "psu_slots": 4,
+        "fan_tray_slots": 3
+      },
+      "slots": [
+        {
+          "id": "lc1",
+          "slot_type": "line-card",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "lc2",
+          "slot_type": "line-card",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "lc3",
+          "slot_type": "line-card",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "lc4",
+          "slot_type": "line-card",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "mpu1",
+          "hot_swappable": true,
+          "slot_type": "control",
+          "width": "half",
+          "group": "control",
+          "accepts": [
+            "rsp"
+          ]
+        },
+        {
+          "id": "mpu2",
+          "hot_swappable": true,
+          "slot_type": "control",
+          "width": "half",
+          "group": "control",
+          "accepts": [
+            "rsp"
+          ]
+        },
+        {
+          "id": "sfu1",
+          "slot_type": "fabric",
+          "position": "front",
+          "width": "half",
+          "group": "fabric",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "sfu2",
+          "slot_type": "fabric",
+          "position": "front",
+          "width": "half",
+          "group": "fabric",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "sfu3",
+          "slot_type": "fabric",
+          "position": "front",
+          "width": "half",
+          "group": "fabric",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "sfu4",
+          "slot_type": "fabric",
+          "position": "front",
+          "width": "half",
+          "group": "fabric",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "psu1",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "group": "power",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "psu2",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "group": "power",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "psu3",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "group": "power",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "psu4",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "group": "power",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "fan1",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan2",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan3",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        }
+      ],
+      "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "Datasheet (updated 2018-01-16): 352.8 x 445 x 681 mm H x W x D; 445 mm is the stated width. Research zte-nos-products-2026-10-18 3.3."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "8 RU as stated by the datasheet."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "Stated as under 103 kg (upper bound, stored as weight_g_max)."
+        },
+        "power": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "Stated as under 3,650 W; stored as max_w because the vendor gives only this bound."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "No typical power is published."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "No fixed data ports; interfaces come from the same six line cards as the 9908. No card is modelled here, so ports is empty."
+        },
+        "slots": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "4 line-card slots, 2 half-width MPU/monitor slots, 4 half-width SFU slots (front panel), 4 PSU slots and 3 large fan trays (rear). The datasheet does not split the two half-width slots into MPU and monitor, so both are declared as control (mpu1, mpu2). Accepted modules are left empty and unknown: no line card, MPU (9900-SMPUA) or SFU (9904-SSFUB) is defined as a module, and there are no default modules. accepts[] uses the nearest schema category (rsp, linecard) because the schema has no fabric category."
+        },
+        "slot_layout": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "Slot ordering and the placement of the half-width slots are described in words only; line-card, MPU and PSU positions are omitted."
+        },
+        "hot_swappable": {
+          "status": "V",
+          "source": "https://www.zte.com.cn/global/product_index/ip_network_en/item03_en/zxr10-9900/zxr10_9900.html",
+          "note": "Page text lists hot plugging as for the 9908 (MPU/monitor, PSU and fan modules); applied to mpu1-2, psu1-4 and fan1-3. Line-card and SFU hot-swap is not stated and stays unknown."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "4 PSU slots; AC 9900-SACPWA, DC 9900-SDCPWA and junction boxes 9900-SACPWA-SLL / 9900-SDCPWA-SLL (not modelled as PSUs). DC input -48/-60 V."
+        },
+        "psu_default": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "Chassis code 9904-S-CHS; the type and number of PSUs shipped is not published; no default module is set."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "3 large fan trays (9900-SFANA) at the rear. No default module is set."
+        },
+        "airflow": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "Front-to-back; SFUs on the front panel, fans at the rear."
+        },
+        "capacity": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "Switching capacity 29.7 Tbps (vendor figure, not modelled)."
+        },
+        "interface_names": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "Interface names follow the 4-field <type>-<shelf>/<slot>/<subslot>/<port> form with gei-/xgei-/cgei- types seen only in third-party ZXROS captures (V(2nd)); the exact prefix for this SKU and any shelf/slot digits are conventions. The chassis has no fixed ports."
+        },
+        "lifecycle": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/product_index/ip_network_en/item03_en/zxr10-9900/zxr10_9900.html",
+          "note": "Listed as a live product page on zte.com.cn on 2026-10-18 and no end-of-marketing notice was found; this is absence of evidence, not a lifecycle statement, so lifecycle_status is not set. The datasheet is dated 2018 and it is UNVERIFIED that the line cards are unchanged."
+        }
+      },
+      "datasheet_note": "ZXR10 9904-S 8U modular DC core switch (29.7 Tbps) from the ZTE 9900 datasheet (2018) and product page. Converted from research 2026-10-18 (READY*): the half-width slot placement is described in words only; line cards are not modelled and no GLB chassis yet."
+    },
+    {
+      "id": "zte-zxr10-5960-56qu-hc",
+      "display_name": "ZTE ZXR10 5960-56QU-HC (48x25G + 8x100G Data Center ToR Switch)",
+      "vendor": "ZTE",
+      "vendor_options": [
+        "ZTE"
+      ],
+      "kind": "switch",
+      "subcategory": "dc-tor",
+      "tags": [
+        "datacenter",
+        "tor",
+        "leaf",
+        "zte",
+        "zxr10",
+        "25g",
+        "100g",
+        "1u"
+      ],
+      "icon": {
+        "name": "switch-tor",
+        "emoji": "🗄️"
+      },
+      "nos": [
+        "zxr-os",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": false,
+        "image": null,
+        "ram_mb": null
+      },
+      "ports": [
+        {
+          "pattern": "xgei-1/1/0/{n}",
+          "count": 48,
+          "type": "sfp28",
+          "speed_mbps": 25000
+        },
+        {
+          "pattern": "cgei-1/1/0/{n}",
+          "count": 8,
+          "type": "qsfp",
+          "speed_mbps": 100000,
+          "role": "uplink"
+        },
+        {
+          "pattern": "xgei-1/1/1/{n}",
+          "count": 2,
+          "type": "sfp+",
+          "speed_mbps": 10000
+        },
+        {
+          "pattern": "mgmt-gei-{n}",
+          "count": 1,
+          "type": "sfp",
+          "speed_mbps": 1000,
+          "role": "mgmt"
+        }
+      ],
+      "power": {
+        "typical_w": 300,
+        "max_w": 370,
+        "psu": "2 independent PSU modules, AC/DC/HVDC 1+1 or mixed",
+        "feed": "AC/DC/HVDC"
+      },
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-rackmount",
+        "width_mm": 442,
+        "depth_mm": 440,
+        "height_mm": 43.6,
+        "weight_g_max": 9000,
+        "psu_slots": 2,
+        "fan_tray_slots": 2
+      },
+      "slots": [
+        {
+          "id": "psu1",
+          "slot_type": "psu",
+          "group": "power",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "psu2",
+          "slot_type": "psu",
+          "group": "power",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "fan1",
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan2",
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        }
+      ],
+      "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "Datasheet (updated 2019-01-30): 43.6 x 442 x 440 mm H x W x D; 442 mm is the stated width. Research zte-nos-products-2026-10-18 3.4."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "Datasheet text '1RU TOR'."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "Stated as up to 9 kg (upper bound, stored as weight_g_max)."
+        },
+        "power": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "Maximum under 370 W (stored as max_w), typical 300 W; switching capacity 4 Tbps (not modelled)."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "48 x 25GE SFP28, 8 x 100GE QSFP28 and 2 x 10GE SFP+; each 100G port breaks out to 4 x 25G and the 25G ports can run 10G (breakout is not modelled). Management: 1 GE optical port, RJ45 console and mini-USB console (consoles are not modelled)."
+        },
+        "panel_arrangement": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "Faceplate port numbering and the position of the 10GE ports are not documented in text."
+        },
+        "slots": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "2 independent PSU modules (AC, DC or HVDC, 1+1 or mixed) and 2 modular fans. No default modules are set."
+        },
+        "hot_swappable": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "PSUs are described as swappable modules but hot-swap is not stated explicitly, and fan hot-swap is not stated; all slots stay unknown."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "2 PSU modules: 5960-PWR-AC70 (AC/HVDC) and 5960-PWR-DC40 (DC -38..-72 V; HVDC 240/336 V on the AC/HVDC side)."
+        },
+        "psu_default": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "The datasheet does not say which PSU type ships by default; no default module is set."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "2 modular fans, part 5960H-FAN; airflow is front-to-back or back-to-front by SKU, so no default or airflow is set."
+        },
+        "interface_names": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "Interface names follow the 4-field <type>-<shelf>/<slot>/<subslot>/<port> form with gei-/xgei-/cgei- types seen only in third-party ZXROS captures (V(2nd)); the exact prefix for this SKU and any shelf/slot digits are conventions. The 25GE prefix is in no source read; xgei- is an assumption, and the shelf/slot/subslot digits are conventions that keep the port groups distinct."
+        },
+        "lifecycle": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/product_index/ip_network_en/item03_en/zxr10-5960/zxr10_5960.html",
+          "note": "Listed as a live product page on zte.com.cn on 2026-10-18 and no end-of-marketing notice was found; this is absence of evidence, not a lifecycle statement, so lifecycle_status is not set. The datasheet is dated 2019."
+        }
+      },
+      "datasheet_note": "ZXR10 5960-56QU-HC 1RU DC ToR (4 Tbps) from the ZTE 5960-H datasheet (2019) and product page. Converted from research 2026-10-18 (READY*): the base 5960 models and 5960-H siblings were not substituted; no GLB chassis yet."
+    },
+    {
+      "id": "zte-zxr10-5960-4m-hc",
+      "display_name": "ZTE ZXR10 5960-4M-HC (2U Modular Data Center ToR Switch, 4 sub-card slots)",
+      "vendor": "ZTE",
+      "vendor_options": [
+        "ZTE"
+      ],
+      "kind": "switch",
+      "subcategory": "dc-tor",
+      "tags": [
+        "datacenter",
+        "tor",
+        "modular",
+        "zte",
+        "zxr10",
+        "25g",
+        "100g",
+        "2u"
+      ],
+      "icon": {
+        "name": "switch-tor",
+        "emoji": "🗄️"
+      },
+      "nos": [
+        "zxr-os",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": false,
+        "image": null,
+        "ram_mb": null
+      },
+      "ports": [
+        {
+          "pattern": "mgmt-xgei-{n}",
+          "count": 2,
+          "type": "sfp+",
+          "speed_mbps": 10000,
+          "role": "mgmt"
+        }
+      ],
+      "power": {
+        "typical_w": 550,
+        "max_w": 650,
+        "psu": "2 swappable PSU modules, AC/HVDC or DC",
+        "feed": "AC/DC/HVDC"
+      },
+      "physical": {
+        "ru": 2,
+        "form_factor": "2U-rackmount",
+        "width_mm": 444,
+        "depth_mm": 600,
+        "height_mm": 88.1,
+        "weight_g_max": 21000,
+        "line_card_slots": 4,
+        "psu_slots": 2,
+        "fan_tray_slots": 3
+      },
+      "slots": [
+        {
+          "id": "sub1",
+          "slot_type": "line-card",
+          "group": "sub-card",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "sub2",
+          "slot_type": "line-card",
+          "group": "sub-card",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "sub3",
+          "slot_type": "line-card",
+          "group": "sub-card",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "sub4",
+          "slot_type": "line-card",
+          "group": "sub-card",
+          "accepts": [
+            "linecard"
+          ]
+        },
+        {
+          "id": "psu1",
+          "slot_type": "psu",
+          "group": "power",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "psu2",
+          "slot_type": "psu",
+          "group": "power",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "fan1",
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan2",
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan3",
+          "slot_type": "fan",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        }
+      ],
+      "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "Datasheet (updated 2019-01-30): 88.1 x 444 x 600 mm H x W x D; 444 mm is the stated width. Research zte-nos-products-2026-10-18 3.4."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "2 RU."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "Stated as under 21 kg (upper bound, stored as weight_g_max)."
+        },
+        "power": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "Maximum under 650 W (stored as max_w), typical 550 W; switching capacity 6.4 Tbps (not modelled)."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "Management only is modelled: 2 x 10GE MNG ports (RJ45 and mini-USB consoles and 1 USB are not modelled). Data ports come from the 4 sub-cards. The datasheet lists M24Q2U (24 x 25GE SFP28 + 2 x 100GE QSFP28), M24Q (24 x 25GE SFP28), M8U (8 x 100GE QSFP28), M24N2U (24 x 10GE RJ45 + 2 x 100GE; HC only) and M16L (16 x QSFP+; HC only); none is defined as a module, so no data ports are modelled."
+        },
+        "slots": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "4 sub-card slots, 2 PSU modules and 3 fan modules. Accepted sub-cards are left empty and unknown (accepts[] is linecard but no module is defined, and there are no default modules)."
+        },
+        "slot_layout": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "Faceplate positions of the 4 sub-card slots are not documented."
+        },
+        "hot_swappable": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "PSU and fan hot-swap are not stated, and sub-card hot-swap is not stated; all slots stay unknown."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "2 swappable PSU modules: 5960-PWR-AC70 and 5960-PWR-DC80 (the DC module for the 4M)."
+        },
+        "psu_default": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "The datasheet does not say which PSU type ships by default; no default module is set."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "3 fan modules, part 5960M-FAN; HC models are front-to-back or back-to-front (the 4M-S is front-to-rear only), so no default or airflow is set."
+        },
+        "interface_names": {
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
+          "note": "Interface names follow the 4-field <type>-<shelf>/<slot>/<subslot>/<port> form with gei-/xgei-/cgei- types seen only in third-party ZXROS captures (V(2nd)); the exact prefix for this SKU and any shelf/slot digits are conventions."
+        },
+        "lifecycle": {
+          "status": "UNVERIFIED",
+          "source": "https://www.zte.com.cn/global/product_index/ip_network_en/item03_en/zxr10-5960/zxr10_5960.html",
+          "note": "Listed as a live product page on zte.com.cn on 2026-10-18 and no end-of-marketing notice was found; this is absence of evidence, not a lifecycle statement, so lifecycle_status is not set. The 2019 ordering table tags the 5960-4M-HC (and 4M-S) row '(OUT)'. The meaning of that tag is not defined in the datasheet and is not interpreted here; whether it is an ordering stop is UNVERIFIED."
+        }
+      },
+      "datasheet_note": "ZXR10 5960-4M-HC 2RU modular DC ToR (6.4 Tbps, 4 sub-card slots) from the ZTE 5960-H datasheet (2019) and product page. Converted from research 2026-10-18 (READY*): the '(OUT)' ordering tag is recorded without interpretation; sub-cards are not modelled and no GLB chassis yet."
     }
   ],
   "_notes": "Migrated from network/devices/library/switches.json (v1) — ids stay bare here, the loader (backend/app/api/device_types.py) prefixes with 'switches:' when merging into the registry. capabilities_ref dropped (no capabilities.md consumer exists). snmp_oids left absent — the loader's _device_json_to_type() already falls back to the generic IF-MIB set (_IF_MIB_OIDS) when a device has none."

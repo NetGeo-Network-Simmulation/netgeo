@@ -32,7 +32,7 @@ def _isolate_user_pack_state(monkeypatch, tmp_path):
 _REAL_PACKS = {
     "olt": 12,
     "routers": 21,
-    "switches": 27,
+    "switches": 31,
     "firewalls": 20,
     "onu": 11,
     "wireless-ap": 12,

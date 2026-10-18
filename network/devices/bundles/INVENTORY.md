@@ -4,7 +4,7 @@
      `--check` fails when stale. -->
 
 - Vendors: **102** (distinct brands after alias normalisation)
-- Vendor devices: 155; vendor modules: 235; device GLB coverage 142/155; non-vendor items excluded: 3 devices, 0 modules
+- Vendor devices: 159; vendor modules: 246; device GLB coverage 142/159; non-vendor items excluded: 3 devices, 0 modules
 - Packs scanned: cell-site, firewalls, modules, olt, onu, optical-transport, passive, power, routers, servers, switches, wireless-ap
 
 Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existing file; `rights_note` = every pack holding the vendor carries one; `TM` = devices whose asset is `trademark_pending`; `NOS` = non-forgeos `nos` ids declared by the vendor's devices, `*` = the id is a `config-gen/targets.yaml` row.
@@ -111,7 +111,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | vyos | VyOS | 1 | 0 | 0/1 | 0/0 | yes | 0 | frr*, vyos* |
 | watchguard | WatchGuard | 2 | 0 | 2/2 | 0/0 | yes | 2 | fireboxos, fireware |
 | wiwynn | Wiwynn | 1 | 1 | 1/1 | 1/1 | yes | 1 | linux |
-| zte | ZTE | 2 | 10 | 2/2 | 10/10 | yes | 2 | ont-firmware, zxr-os |
+| zte | ZTE | 6 | 21 | 2/6 | 10/21 | yes | 2 | ont-firmware, zxr-os |
 | zyxel | Zyxel | 1 | 0 | 1/1 | 0/0 | yes | 1 | zynos |
 
 ## Alias decisions
@@ -128,6 +128,7 @@ Not vendors (excluded): generic, netgeo.
 
 ### Devices without a resolvable chassis GLB
 
+- zte (4): zte-zxr10-5960-4m-hc, zte-zxr10-5960-56qu-hc, zte-zxr10-9904-s, zte-zxr10-9908
 - alcatel-lucent-enterprise (1): ale-os6560-p48x4
 - askey-computer-corp (1): askey-rtf6105vw
 - bdcom (1): bdcom-gp3600-8cgp
