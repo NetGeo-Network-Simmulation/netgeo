@@ -243,9 +243,14 @@
           "status": "V",
           "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf",
           "note": "Three fan modules (JNP-FAN-1RU), front-to-back airflow; all must be active in a full configuration."
+        },
+        "lifecycle": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/concept/overview.html",
+          "note": "Successor available: Juniper explicitly recommends MX301 / MX301-M (exact base SKU MX301-HW-BASE) as the upgrade (R-IND4 upgrade comparison). No MX204 end-of-sale notice was read, so the record is kept."
         }
       },
-      "datasheet_note": "MX204: 4x100G + 8x10G, full Internet table mampu; PE/peering ringkas."
+      "datasheet_note": "MX204: 4x100G + 8x10G, full Internet table mampu; PE/peering ringkas. Successor available: Juniper recommends the MX301 (juniper-mx301-edge in this pack); no MX204 EoS notice was read."
     },
     {
       "id": "mikrotik-ccr2004-1g-12s-2xs",
@@ -652,9 +657,14 @@
           "status": "V",
           "source": "https://mikrotik.com/product/RB750Gr3",
           "note": "Status and source reused from this device's `power` provenance entry; the note above restates it."
+        },
+        "lifecycle": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/E50UG_241013.pdf",
+          "note": "Successor available: the exact refresh E50UG names RB750Gr3 in the vendor comparison sheet (R-IND4). No RB750Gr3 end-of-sale notice was read, so the record is kept."
         }
       },
-      "datasheet_note": "hEX RB750Gr3: five GbE ports, USB 2.0 Type-A, microSD, DC jack plus passive PoE-in and passive cooling (MikroTik product page, brochure and manual, V inventory; axis and panel mapping are visual observations, not V)."
+      "datasheet_note": "hEX RB750Gr3: five GbE ports, USB 2.0 Type-A, microSD, DC jack plus passive PoE-in and passive cooling (MikroTik product page, brochure and manual, V inventory; axis and panel mapping are visual observations, not V). Successor available: the E50UG refresh (mikrotik-e50ug in this pack)."
     },
     {
       "id": "mikrotik-rb5009ug-s-in",
@@ -1471,9 +1481,14 @@
           "status": "V",
           "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-E1E1AFAF-728B-4F4E-A53D-4A20DFCC0BCC.shtml",
           "note": "Six fan slots on the 40C; the AC-F variant ships with all six populated."
+        },
+        "lifecycle": {
+          "status": "V",
+          "source": "https://www.extremenetworks.com/support/end-of-sale-and-end-of-support-products",
+          "note": "EoS/EoL: official Extreme end-of-sale listing dated 2024-09-09. The vendor-named replacement is 8820-40C (including exact airflow and power variants; ordering IDs in https://documentation.extremenetworks.com/release_notes/slxos/20xx/20.6.2c/SLX-OS_20.6.2c-releasenotes-rev-aa.pdf). R-IND4 gives no envelope, port or power facts for the 8820-40C, so this record is marked rather than replaced."
         }
       },
-      "datasheet_note": "V — Extreme SLX 9740 Data Sheet resmi + Hardware Installation Guide resmi (9036696-01). BGP/OSPF/IS-IS + EVPN-VXLAN + MPLS/VPLS didukung eksplisit sebagai fitur tetap (bukan tergantung NOS pihak ketiga). 40C (1U) dipilih atas 80C (2U) sebagai konfigurasi acuan."
+      "datasheet_note": "V — Extreme SLX 9740 Data Sheet resmi + Hardware Installation Guide resmi (9036696-01). BGP/OSPF/IS-IS + EVPN-VXLAN + MPLS/VPLS didukung eksplisit sebagai fitur tetap (bukan tergantung NOS pihak ketiga). 40C (1U) dipilih atas 80C (2U) sebagai konfigurasi acuan. EoS/EoL: Extreme end-of-sale listing dated 2024-09-09; vendor-named replacement 8820-40C is not yet specified in the pack. See lifecycle provenance."
     },
     {
       "id": "ubiquiti-udm-pro",
@@ -1823,6 +1838,365 @@
         }
       },
       "datasheet_note": "Ericsson Router 6678 current 1RU mobile-transport aggregation router. Converted from R-IND2 closure 2026-10-17; no GLB chassis yet."
+    },
+    {
+      "id": "juniper-mx301-edge",
+      "display_name": "Juniper MX301 (Junos)",
+      "vendor": "Juniper",
+      "vendor_options": [
+        "Juniper"
+      ],
+      "kind": "router",
+      "subcategory": "edge",
+      "tags": [
+        "provider-edge",
+        "pe",
+        "bng",
+        "bgp",
+        "mpls",
+        "compact",
+        "400g"
+      ],
+      "icon": {
+        "name": "router-edge",
+        "emoji": "🛜"
+      },
+      "nos": [
+        "junos",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": false,
+        "image": null,
+        "ram_mb": null
+      },
+      "ports": [
+        {
+          "pattern": "qsfp56dd-{n}",
+          "count": 4,
+          "type": "qsfp",
+          "speed_mbps": 400000,
+          "cage": "qsfp-dd",
+          "note": "QSFP56-DD, up to 400G each; CLI naming is UNVERIFIED."
+        },
+        {
+          "pattern": "qsfp28-{n}",
+          "count": 6,
+          "type": "qsfp",
+          "speed_mbps": 100000,
+          "cage": "qsfp28",
+          "note": "QSFP28, up to 100G each; CLI naming is UNVERIFIED."
+        },
+        {
+          "pattern": "sfp-{n}",
+          "count": 16,
+          "type": "sfp",
+          "speed_mbps": 50000,
+          "note": "SFP cages rated up to 50G; the exact cage family is UNVERIFIED so no cage is set. CLI naming is UNVERIFIED."
+        }
+      ],
+      "power": {
+        "typical_w": 300,
+        "max_w": null,
+        "psu": "redundant",
+        "feed": "AC/DC/HV"
+      },
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-fixed, 440x450x44.5mm",
+        "width_mm": 440,
+        "depth_mm": 450,
+        "height_mm": 44.5,
+        "weight_g": 11580,
+        "psu_slots": 2,
+        "fan_tray_slots": 6
+      },
+      "slots": [
+        {
+          "id": "psu1",
+          "slot_type": "psu",
+          "position": "rear",
+          "group": "power",
+          "default_module": "JPSU-850W-AC-AFO",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "psu2",
+          "slot_type": "psu",
+          "position": "rear",
+          "group": "power",
+          "default_module": "JPSU-850W-AC-AFO",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "fan1",
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "default_module": "JNP-FAN3-1RU",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan2",
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "default_module": "JNP-FAN3-1RU",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan3",
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "default_module": "JNP-FAN3-1RU",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan4",
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "default_module": "JNP-FAN3-1RU",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan5",
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "default_module": "JNP-FAN3-1RU",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan6",
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "default_module": "JNP-FAN3-1RU",
+          "accepts": [
+            "fan"
+          ]
+        }
+      ],
+      "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/concept/overview.html",
+          "note": "R-IND4 (2026-10-17): 440 x 450 x 44.5 mm W x D x H, 1U, 11.58 kg with AC supplies."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/concept/overview.html",
+          "note": "1U fixed chassis; Juniper's recommended upgrade for the MX204."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/concept/ports.html",
+          "note": "4 x QSFP56-DD up to 400G, 6 x QSFP28 up to 100G and 16 x SFP up to 50G, plus management Ethernet, console, USB, time-of-day and timing I/O (the last five are not topology ports)."
+        },
+        "interface_names": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/concept/ports.html",
+          "note": "Port counts and rates are V; the Junos interface naming (et-/xe- FPC/PIC numbering) was not read, so patterns follow the panel groups."
+        },
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/concept/ports.html",
+          "note": "Fixed front ports and rear PSU/fan bays are V; millimetre offsets, port grouping order and LED legend were not read."
+        },
+        "power_typical_w": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/power-system.html",
+          "note": "300 W is Juniper's average thermal figure and is used as typical_w; Juniper does not publish it as an electrical typical draw."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/power-system.html",
+          "note": "Maximum system draw is unpublished (R-IND4); max_w is left null rather than estimated from the 2 x 850 W PSU rating."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/power-system.html",
+          "note": "Two hot-swap 850 W supplies, 1+1: JPSU-850W-AC-AFO, JPSU-850W-DC-AFO and JPSU-850W-HV-AFO."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/power-system.html",
+          "note": "Two hot-swap PSU bays on the rear panel (1+1)."
+        },
+        "psu_default": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/reference/configurations.html",
+          "note": "The base SKU's PSU variant was not read; the AC supply is assumed as the default, as in the MX204 record."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/cooling-system.html",
+          "note": "Six JNP-FAN3-1RU fan modules, 5+1 redundancy, hot-swap, on the rear panel."
+        },
+        "lifecycle": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/concept/overview.html",
+          "note": "Current: Juniper recommends MX301 (exact base SKU MX301-HW-BASE) as the upgrade for the MX204 (R-IND4 upgrade comparison, 2026-10-17)."
+        }
+      },
+      "datasheet_note": "MX301-HW-BASE: compact 1U PE router, 4 x 400G + 6 x 100G + 16 x 50G, vendor-recommended MX204 upgrade. Converted from R-IND4 2026-10-17; no GLB chassis yet."
+    },
+    {
+      "id": "mikrotik-e50ug",
+      "display_name": "MikroTik hEX refresh E50UG",
+      "vendor": "MikroTik",
+      "vendor_options": [
+        "MikroTik"
+      ],
+      "kind": "router",
+      "subcategory": "soho-router",
+      "tags": [
+        "router",
+        "mikrotik",
+        "hex",
+        "e50ug",
+        "desktop",
+        "5x-gbe"
+      ],
+      "icon": {
+        "name": "router-edge",
+        "emoji": "🛼"
+      },
+      "nos": [
+        "routeros",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": false
+      },
+      "ports": [
+        {
+          "pattern": "ether{n}",
+          "count": 5,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "role": "data",
+          "note": "ether1 is the default WAN and accepts passive PoE-in."
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": 10,
+        "idle_max_w": 4,
+        "psu": "external adapter 24V 0.38A",
+        "feed": "DC 12-28V or passive PoE-in on ether1"
+      },
+      "power_supply": {
+        "kind": "external-adapter",
+        "count": 1,
+        "input": "dc",
+        "rated_w": null,
+        "redundant": false,
+        "note": "Supplied 24 V 0.38 A adapter; DC jack 12-28 V or passive PoE-in on ether1. The adapter part number is not published, and the wattage is not stated so it is not derived."
+      },
+      "physical": {
+        "ru": 1,
+        "form_factor": "desktop-or-wall-mount",
+        "width_mm": 113,
+        "depth_mm": 89,
+        "height_mm": 28,
+        "cooling": "passive",
+        "usb_ports": 1,
+        "microsd_slots": 0,
+        "dc_jacks": 1,
+        "shelf_ru_convention": true
+      },
+      "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/E50UG_241013.pdf",
+          "note": "MikroTik comparison sheet: 113 x 89 x 28 mm."
+        },
+        "dimension_axis_mapping": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/product/hex_2024",
+          "note": "R-IND4 lists the envelope as W x D x H like the RB750Gr3 record; the MikroTik page was not read for axis labels. Not V."
+        },
+        "form_factor": {
+          "status": "V",
+          "source": "https://manual.mikrotik.com/hardware/hex-refresh/",
+          "note": "Desktop or wall installation; it has no rack ears. The one-RU value is only NetGeo shelf occupancy, not a vendor rack-height claim."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/hex_2024",
+          "note": "Five Gigabit Ethernet RJ45 ports; ether1 also accepts passive PoE-in."
+        },
+        "usb": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/hex_2024",
+          "note": "One USB-A port; the USB generation is not recorded."
+        },
+        "microsd": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/E50UG_241013.pdf",
+          "note": "No microSD slot (unlike the RB750Gr3)."
+        },
+        "power": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/E50UG_241013.pdf",
+          "note": "12-28 V DC or passive PoE-in; 10 W maximum, 4 W idle without attachments; supplied 24 V 0.38 A adapter."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/E50UG_241013.pdf",
+          "note": "Status and source reused from this device's `power` provenance entry; the note above restates it."
+        },
+        "cooling": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/E50UG_241013.pdf",
+          "note": "Passive cooling; no fan, slots or hot-swap FRUs."
+        },
+        "controls": {
+          "status": "V",
+          "source": "https://manual.mikrotik.com/hardware/hex-refresh/",
+          "note": "Reset and mode buttons are present; exact positions are UNVERIFIED."
+        },
+        "weight": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/product/hex_2024",
+          "note": "Weight is unpublished in the sources read."
+        },
+        "adapter_part_number": {
+          "status": "UNVERIFIED",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/E50UG_241013.pdf",
+          "note": "The supplied adapter's part number is not published."
+        },
+        "connector_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://manual.mikrotik.com/hardware/hex-refresh/",
+          "note": "Dimensioned port, USB, DC-jack and LED offsets are unpublished; panel placement would be a visual guess."
+        },
+        "lifecycle": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/hex_2024",
+          "note": "Current exact refresh of the RB750Gr3; the vendor comparison sheet names RB750Gr3 as the predecessor."
+        }
+      },
+      "datasheet_note": "hEX refresh E50UG: five GbE ports, USB-A, DC jack plus passive PoE-in, passive cooling, no microSD (MikroTik product page, manual and comparison sheet). Converted from R-IND4 2026-10-17; no GLB chassis yet."
     }
   ],
   "_notes": "Migrated from network/devices/library/routers.json (v1) — ids stay bare here, the loader (backend/app/api/device_types.py) prefixes with 'routers:' when merging into the registry. capabilities_ref dropped (no capabilities.md consumer exists). snmp_oids left absent — the loader's _device_json_to_type() already falls back to the generic IF-MIB set (_IF_MIB_OIDS) when a device has none."

@@ -45,9 +45,14 @@
           "status": "V",
           "source": "https://eo-sgp-cos.ruijie.com/Document/pdf/2024/1/17/Ruijie%20Reyee%20RG-NBR-E%20Series%20Routers%20Hardware%20Installation%20and%20Reference%20Guide%20V1.2.pdf",
           "note": "Status and source reused from this device's `power` provenance entry; the note above restates it."
+        },
+        "lifecycle": {
+          "status": "V",
+          "source": "https://www.ruijie.com/en-global/support/xw/end-of-sale-announcement-for-nbr-series-products",
+          "note": "EoS/EoL: Ruijie end-of-sale announcement for the NBR series: last sale 2026-06-07, last support 2031-06-07; exact replacement RG-EG1510XS. R-IND4 gives no envelope, port or power facts for the RG-EG1510XS, so this record is marked rather than replaced."
         }
       },
-      "datasheet_note": "RG-NBR6215-E: 2.5 Gbps throughput, 1,500 clients, quad-core 1.2 GHz CPU, 2 GB RAM and 8 GB eMMC (Ruijie primary sources, V for stated fields)."
+      "datasheet_note": "RG-NBR6215-E: 2.5 Gbps throughput, 1,500 clients, quad-core 1.2 GHz CPU, 2 GB RAM and 8 GB eMMC (Ruijie primary sources, V for stated fields). EoS/EoL: last sale 2026-06-07, last support 2031-06-07; vendor-named replacement RG-EG1510XS is not yet specified in the pack. See lifecycle provenance."
     }
   ]
 }

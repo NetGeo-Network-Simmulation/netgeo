@@ -6,7 +6,7 @@
     "modules"
   ],
   "device_count": 0,
-  "module_count": 215,
+  "module_count": 219,
   "assets": {
     "module:A9K-24X10GE-1G-SE": {"body": "/3d/modules/a9k-24x10ge-1g-se.glb"},
     "module:A9K-4X100GE-QSFP28": {"body": "/3d/modules/a9k-4x100ge-qsfp28.glb"},
@@ -123,7 +123,8 @@
     {
       "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
       "note": "Calix E7-2 XG801 card (calix-axos-e7-2-boards.json): Calix data sheet hosted by a distributor."
-    }
+    },
+    {"source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/power-system.html", "note": "Juniper MX301 PSU/fan FRUs (juniper-mx301-fru.json): 850 W rating and hot-swap V; HV input class, airflow and fan wattage UNVERIFIED."}
   ],
   "licenses": [
     {
