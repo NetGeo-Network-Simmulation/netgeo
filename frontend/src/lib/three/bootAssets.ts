@@ -154,6 +154,22 @@ export type ChassisFamily =
   | 'chassis-paloalto-pa560'
   | 'chassis-fortinet-fg900g'
   | 'chassis-hpe-dl380-gen12'
+  | 'chassis-ale-os6560-p48x4'
+  | 'chassis-juniper-ex4400-48p'
+  | 'chassis-zte-zxr10-5960-4m-hc'
+  | 'chassis-zte-zxr10-5960-56qu-hc'
+  | 'chassis-zte-zxr10-9904-s'
+  | 'chassis-zte-zxr10-9908'
+  | 'chassis-bdcom-gp3600-8cgp'
+  | 'chassis-cdata-fd1700s'
+  | 'chassis-vsol-v5600x7'
+  | 'chassis-extreme-slx-9740-40c'
+  | 'chassis-cyberpower-pdu81105'
+  | 'chassis-delta-dps-2900b-48-3'
+  | 'chassis-eaton-5px1500rtng2'
+  | 'chassis-eaton-9px3000irt2u'
+  | 'chassis-eaton-9px3000rt'
+  | 'chassis-vertiv-geist-vp8886'
   | 'chassis-vertiv-liebert-gxt5-3000irt2uxl'
   | 'chassis-apc-srtl3krm1uic'
   | 'chassis-apc-srt5krmxli'
@@ -280,6 +296,8 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-fortinet-fg700g', 'chassis-fortinet-fg200g', 'chassis-sonicwall-nssp15700',
   'chassis-juniper-mx301', 'chassis-mikrotik-e50ug', 'chassis-paloalto-pa560', 'chassis-fortinet-fg900g', 'chassis-hpe-dl380-gen12',
   // PWR-1 power pack (GLB-PWR)
+  'chassis-ale-os6560-p48x4', 'chassis-juniper-ex4400-48p', 'chassis-zte-zxr10-5960-4m-hc', 'chassis-zte-zxr10-5960-56qu-hc', 'chassis-zte-zxr10-9904-s', 'chassis-zte-zxr10-9908', 'chassis-bdcom-gp3600-8cgp', 'chassis-cdata-fd1700s',
+  'chassis-vsol-v5600x7', 'chassis-extreme-slx-9740-40c', 'chassis-cyberpower-pdu81105', 'chassis-delta-dps-2900b-48-3', 'chassis-eaton-5px1500rtng2', 'chassis-eaton-9px3000irt2u', 'chassis-eaton-9px3000rt', 'chassis-vertiv-geist-vp8886',
   'chassis-vertiv-liebert-gxt5-3000irt2uxl',
   'chassis-apc-srtl3krm1uic',
   'chassis-apc-srt5krmxli',
@@ -441,6 +459,22 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'paloalto-pa560-ngfw': 'chassis-paloalto-pa560',
   'fortinet-fortigate-900g-ngfw': 'chassis-fortinet-fg900g',
   'hpe-dl380-gen12-8sff': 'chassis-hpe-dl380-gen12',
+  'ale-os6560-p48x4': 'chassis-ale-os6560-p48x4',
+  'juniper-ex4400-48p': 'chassis-juniper-ex4400-48p',
+  'zte-zxr10-5960-4m-hc': 'chassis-zte-zxr10-5960-4m-hc',
+  'zte-zxr10-5960-56qu-hc': 'chassis-zte-zxr10-5960-56qu-hc',
+  'zte-zxr10-9904-s': 'chassis-zte-zxr10-9904-s',
+  'zte-zxr10-9908': 'chassis-zte-zxr10-9908',
+  'bdcom-gp3600-8cgp': 'chassis-bdcom-gp3600-8cgp',
+  'cdata-fd1700s': 'chassis-cdata-fd1700s',
+  'vsol-v5600x7': 'chassis-vsol-v5600x7',
+  'extreme-slx-9740-40c': 'chassis-extreme-slx-9740-40c',
+  'cyberpower-pdu81105': 'chassis-cyberpower-pdu81105',
+  'delta-dps-2900b-48-3': 'chassis-delta-dps-2900b-48-3',
+  'eaton-5px1500rtng2': 'chassis-eaton-5px1500rtng2',
+  'eaton-9px3000irt2u': 'chassis-eaton-9px3000irt2u',
+  'eaton-9px3000rt': 'chassis-eaton-9px3000rt',
+  'vertiv-geist-vp8886': 'chassis-vertiv-geist-vp8886',
   'vertiv-liebert-gxt5-3000irt2uxl': 'chassis-vertiv-liebert-gxt5-3000irt2uxl',
   'apc-srtl3krm1uic': 'chassis-apc-srtl3krm1uic',
   'apc-srt5krmxli': 'chassis-apc-srt5krmxli',

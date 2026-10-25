@@ -1,7 +1,7 @@
 {
   "asset_status": {
     "cell-site:ericsson-baseband-6648-gnb": {
-      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
+      "reason": "no verified chassis dimensions: 1RU / 352 mm depth appears only in a reseller-hosted description and ericsson.com publishes no 6648 figure (ru UNVERIFIED)",
       "status": "placeholder"
     }
   },

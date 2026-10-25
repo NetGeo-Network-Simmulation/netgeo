@@ -7,14 +7,14 @@
     "power:DPR-2900B-48": {
       "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
       "status": "placeholder"
-    },
-    "power:delta-dps-2900b-48-3": {
-      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
-      "status": "placeholder"
     }
   },
   "assets": {
     "devices": {
+      "power:delta-dps-2900b-48-3": {
+        "chassis": "chassis-delta-dps-2900b-48-3",
+        "glb": "/3d/brands/delta/dps-2900b-48-3.glb"
+      },
       "power:delta-modulon-dph-80k": {
         "chassis": "chassis-delta-modulon-dph-80k",
         "glb": "/3d/brands/delta/modulon-dph-80k.glb"
@@ -57,6 +57,7 @@
     ],
     "trademark_pending": true,
     "trademark_pending_assets": [
+      "power:delta-dps-2900b-48-3",
       "power:delta-modulon-dph-80k"
     ]
   },

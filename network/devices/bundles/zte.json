@@ -43,22 +43,6 @@
     "modules:9900FANB": {
       "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
       "status": "placeholder"
-    },
-    "switches:zte-zxr10-5960-4m-hc": {
-      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
-      "status": "placeholder"
-    },
-    "switches:zte-zxr10-5960-56qu-hc": {
-      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
-      "status": "placeholder"
-    },
-    "switches:zte-zxr10-9904-s": {
-      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
-      "status": "placeholder"
-    },
-    "switches:zte-zxr10-9908": {
-      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
-      "status": "placeholder"
     }
   },
   "assets": {
@@ -70,6 +54,22 @@
       "onu:zte-f6600p-ont": {
         "chassis": "chassis-zte-f6600p",
         "glb": "/3d/brands/zte/f6600p.glb"
+      },
+      "switches:zte-zxr10-5960-4m-hc": {
+        "chassis": "chassis-zte-zxr10-5960-4m-hc",
+        "glb": "/3d/brands/zte/zxr10-5960-4m-hc.glb"
+      },
+      "switches:zte-zxr10-5960-56qu-hc": {
+        "chassis": "chassis-zte-zxr10-5960-56qu-hc",
+        "glb": "/3d/brands/zte/zxr10-5960-56qu-hc.glb"
+      },
+      "switches:zte-zxr10-9904-s": {
+        "chassis": "chassis-zte-zxr10-9904-s",
+        "glb": "/3d/brands/zte/zxr10-9904-s.glb"
+      },
+      "switches:zte-zxr10-9908": {
+        "chassis": "chassis-zte-zxr10-9908",
+        "glb": "/3d/brands/zte/zxr10-9908.glb"
       }
     },
     "modules": {
@@ -202,7 +202,11 @@
     "trademark_pending": true,
     "trademark_pending_assets": [
       "olt:zte-zxa10-c620",
-      "onu:zte-f6600p-ont"
+      "onu:zte-f6600p-ont",
+      "switches:zte-zxr10-5960-4m-hc",
+      "switches:zte-zxr10-5960-56qu-hc",
+      "switches:zte-zxr10-9904-s",
+      "switches:zte-zxr10-9908"
     ]
   },
   "schema": "netgeo.vendor-bundle.v1",

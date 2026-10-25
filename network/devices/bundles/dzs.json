@@ -1,7 +1,7 @@
 {
   "asset_status": {
     "olt:dzs-velocity-v14": {
-      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
+      "reason": "no verified chassis dimensions: the vendor label 622 x 441 x 280 mm (W x H x D) is inconsistent with 14U (chassisMm omitted)",
       "status": "placeholder"
     }
   },

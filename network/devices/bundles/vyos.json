@@ -1,7 +1,7 @@
 {
   "asset_status": {
     "routers:vyos-virtual-router": {
-      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
+      "reason": "virtual device: VyOS runs as a software router image (form_factor virtual), so there is no physical chassis to model",
       "status": "placeholder"
     }
   },

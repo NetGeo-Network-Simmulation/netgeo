@@ -1,7 +1,7 @@
 {
   "asset_status": {
     "onu:askey-rtf6105vw": {
-      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
+      "reason": "no verified chassis dimensions: Askey publishes no mm figures and four search routes found none (pack chassisMm UNVERIFIED)",
       "status": "placeholder"
     }
   },

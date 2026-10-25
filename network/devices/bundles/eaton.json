@@ -11,22 +11,23 @@
     "power:NETWORK-M3": {
       "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
       "status": "placeholder"
-    },
-    "power:eaton-5px1500rtng2": {
-      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
-      "status": "placeholder"
-    },
-    "power:eaton-9px3000irt2u": {
-      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
-      "status": "placeholder"
-    },
-    "power:eaton-9px3000rt": {
-      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
-      "status": "placeholder"
     }
   },
   "assets": {
-    "devices": {},
+    "devices": {
+      "power:eaton-5px1500rtng2": {
+        "chassis": "chassis-eaton-5px1500rtng2",
+        "glb": "/3d/brands/eaton/5px1500rtng2.glb"
+      },
+      "power:eaton-9px3000irt2u": {
+        "chassis": "chassis-eaton-9px3000irt2u",
+        "glb": "/3d/brands/eaton/9px3000irt2u.glb"
+      },
+      "power:eaton-9px3000rt": {
+        "chassis": "chassis-eaton-9px3000rt",
+        "glb": "/3d/brands/eaton/9px3000rt.glb"
+      }
+    },
     "modules": {}
   },
   "devices": [
@@ -58,8 +59,12 @@
     "rights_note_packs": [
       "power"
     ],
-    "trademark_pending": false,
-    "trademark_pending_assets": []
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "power:eaton-5px1500rtng2",
+      "power:eaton-9px3000irt2u",
+      "power:eaton-9px3000rt"
+    ]
   },
   "schema": "netgeo.vendor-bundle.v1",
   "signature": null,

@@ -726,6 +726,7 @@ def test_trademark_pending_assets_have_scoped_logo_rights_notice():
         "chassis-celestica-ds5000", "chassis-celestica-es1500-48",
         "chassis-fortinet-fg700g", "chassis-fortinet-fg200g", "chassis-sonicwall-nssp15700",
         "chassis-juniper-mx301", "chassis-mikrotik-e50ug", "chassis-paloalto-pa560", "chassis-fortinet-fg900g", "chassis-hpe-dl380-gen12",
+        "chassis-ale-os6560-p48x4", "chassis-juniper-ex4400-48p", "chassis-zte-zxr10-5960-4m-hc", "chassis-zte-zxr10-5960-56qu-hc", "chassis-zte-zxr10-9904-s", "chassis-zte-zxr10-9908", "chassis-bdcom-gp3600-8cgp", "chassis-cdata-fd1700s", "chassis-vsol-v5600x7", "chassis-extreme-slx-9740-40c", "chassis-cyberpower-pdu81105", "chassis-delta-dps-2900b-48-3", "chassis-eaton-5px1500rtng2", "chassis-eaton-9px3000irt2u", "chassis-eaton-9px3000rt", "chassis-vertiv-geist-vp8886",
         "chassis-vertiv-liebert-gxt5-3000irt2uxl", "chassis-apc-srtl3krm1uic", "chassis-apc-srt5krmxli",
         "chassis-apc-smt3000rmi2uc", "chassis-cyberpower-ol3000ertxl2u", "chassis-cyberpower-ol3000rtxl2u",
         "chassis-raritan-px4-5161-e7m27", "chassis-apc-apdu9941", "chassis-cyberpower-pdu44005",

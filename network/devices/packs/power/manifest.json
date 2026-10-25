@@ -8,6 +8,12 @@
   "device_count": 20,
   "module_count": 18,
   "assets": {
+    "chassis-cyberpower-pdu81105": {"body": "/3d/brands/cyberpower/pdu81105.glb", "trademark_pending": true},
+    "chassis-delta-dps-2900b-48-3": {"body": "/3d/brands/delta/dps-2900b-48-3.glb", "trademark_pending": true},
+    "chassis-eaton-5px1500rtng2": {"body": "/3d/brands/eaton/5px1500rtng2.glb", "trademark_pending": true},
+    "chassis-eaton-9px3000irt2u": {"body": "/3d/brands/eaton/9px3000irt2u.glb", "trademark_pending": true},
+    "chassis-eaton-9px3000rt": {"body": "/3d/brands/eaton/9px3000rt.glb", "trademark_pending": true},
+    "chassis-vertiv-geist-vp8886": {"body": "/3d/brands/vertiv/geist-vp8886.glb", "trademark_pending": true},
     "chassis-vertiv-liebert-gxt5-3000irt2uxl": {"body": "/3d/brands/vertiv/liebert-gxt5-3000irt2uxl.glb", "trademark_pending": true},
     "chassis-apc-srtl3krm1uic": {"body": "/3d/brands/apc/srtl3krm1uic.glb", "trademark_pending": true},
     "chassis-apc-srt5krmxli": {"body": "/3d/brands/apc/srt5krmxli.glb", "trademark_pending": true},
@@ -61,7 +67,8 @@
     {
       "name": "Apache-2.0",
       "scope": "NetGeo-authored power-equipment chassis and module GLBs (vendor logos excluded, see rights_note)"
-    }
+    },
+    {"name": "Apache-2.0", "scope": "NetGeo-authored CyberPower PDU81105, Delta DPS-2900B-48-3, Eaton 5PX1500RTNG2, Eaton 9PX3000IRT2U, Eaton 9PX3000RT, Vertiv Geist VP8886 chassis GLBs (generated vendor logo meshes excluded, see rights_note)"}
   ],
   "rights_note": "Product names and trademarks of APC (Schneider Electric), CyberPower, Delta, Eaton, Huawei, Raritan and Vertiv are the property of their respective owners and identify the devices only. Specifications are factual references attributed per field; NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. Fields marked UNVERIFIED were not confirmed against a vendor primary source and must not be relied on. No vendor photo, CAD or documentation text is included. Each asset marked trademark_pending includes a vendor logo; permission is pending, and it is not licensed under Apache-2.0.",
   "enabled_by_default": true,

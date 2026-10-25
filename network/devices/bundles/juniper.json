@@ -31,10 +31,6 @@
     "modules:QFX5110-FANAFO": {
       "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
       "status": "placeholder"
-    },
-    "switches:juniper-ex4400-48p": {
-      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
-      "status": "placeholder"
     }
   },
   "assets": {
@@ -46,6 +42,10 @@
       "routers:juniper-mx301-edge": {
         "chassis": "chassis-juniper-mx301",
         "glb": "/3d/brands/juniper/mx301.glb"
+      },
+      "switches:juniper-ex4400-48p": {
+        "chassis": "chassis-juniper-ex4400-48p",
+        "glb": "/3d/brands/juniper/ex4400-48p.glb"
       },
       "switches:juniper-qfx5120-48y": {
         "chassis": "chassis-juniper-qfx5120-48y",
@@ -154,6 +154,7 @@
     "trademark_pending_assets": [
       "routers:juniper-mx204-edge",
       "routers:juniper-mx301-edge",
+      "switches:juniper-ex4400-48p",
       "switches:juniper-qfx5120-48y"
     ]
   },
