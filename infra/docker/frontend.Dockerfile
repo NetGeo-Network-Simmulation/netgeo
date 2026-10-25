@@ -4,7 +4,7 @@
 # =============================================================================
 
 # ---- Stage 1: build statis Vite --------------------------------------------
-FROM node:20-alpine AS builder
+FROM node:22.23.4-alpine AS builder
 
 WORKDIR /app
 # Cache layer: copy manifest dulu agar npm ci tak rerun saat source berubah.
@@ -16,7 +16,7 @@ COPY . .
 RUN npm run build
 
 # ---- Stage 2: nginx serve + proxy /api & /ws -------------------------------
-FROM nginx:1.27-alpine AS runtime
+FROM nginx:1.30.6-alpine AS runtime
 
 # Hanya copy hasil build statis. Konfigurasi nginx (SPA fallback + reverse
 # proxy /api & /ws ke backend) di-mount dari infra/docker/nginx.conf lewat

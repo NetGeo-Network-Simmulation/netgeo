@@ -38,8 +38,10 @@ esac; done
 # HTTP_PORT that was actually opened, so we reverse the right firewall rule.
 STATE_DIR="${NETGEO_STATE_DIR:-/var/lib/netgeo}"
 _ENV_HTTP_PORT="${HTTP_PORT:-}"
-# shellcheck disable=SC1090,SC1091
-[ -f "$STATE_DIR/install.env" ] && . "$STATE_DIR/install.env" 2>/dev/null || true
+# install.env is root-owned 0600 and is PARSED (never sourced): HTTP_PORT only.
+_ENV_LINE="$( { cat "$STATE_DIR/install.env" 2>/dev/null || sudo -n cat "$STATE_DIR/install.env" 2>/dev/null; } \
+  | sed -n 's/^HTTP_PORT=\([0-9]\{1,5\}\)$/\1/p' | head -n1 || true)"
+[ -n "$_ENV_LINE" ] && HTTP_PORT="$_ENV_LINE"
 HTTP_PORT="${_ENV_HTTP_PORT:-${HTTP_PORT:-8090}}"
 
 if [[ "$ASSUME_YES" != "1" ]]; then

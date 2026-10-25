@@ -83,8 +83,10 @@ services:
       # Shared update-state dir: the in-app update action writes a trigger here,
       # picked up by the host-side watcher (scripts/self-update.sh --watch,
       # installed by install.sh) which pulls + rebuilds + restarts. Keeps the
-      # docker socket OUT of the backend container.
-      - ${NETGEO_STATE_DIR:-/var/lib/netgeo}:/var/lib/netgeo
+      # docker socket OUT of the backend container. Only the `shared` subdir is
+      # mounted: the parent holds root-trusted install.env/install.flags/tag-pins
+      # that the container must never be able to write.
+      - ${NETGEO_STATE_DIR:-/var/lib/netgeo}/shared:/var/lib/netgeo
       # Vendor config templates: configgen resolves repo-root/config-gen, which
       # lands on /config-gen inside the container (/app is the backend root).
       - ../config-gen:/config-gen:ro
@@ -109,7 +111,7 @@ services:
   # Frontend — Vite dev server (React 18). Source di ../frontend.
   # ---------------------------------------------------------------------------
   frontend:
-    image: node:20-alpine
+    image: node:22.23.4-alpine
     restart: unless-stopped
     working_dir: /app
     environment:

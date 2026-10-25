@@ -14,7 +14,7 @@
 
 services:
   gateway:
-    image: nginx:1.27-alpine
+    image: nginx:1.30.6-alpine
     restart: unless-stopped
     ports:
       - "${HTTP_PORT:-8090}:80"

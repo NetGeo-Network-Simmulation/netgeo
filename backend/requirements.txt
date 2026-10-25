@@ -10,15 +10,16 @@ networkx==3.6.1
 redis==5.0.8
 sqlalchemy[asyncio]==2.0.35
 asyncpg==0.29.0
-python-multipart==0.0.18  # security: >=0.0.18 fixes DoS CVE-2024-53981
+python-multipart==0.0.31  # security: >=0.0.18 fixes DoS CVE-2024-53981; 0.0.31 closes PYSEC-2026-1852/3036-3040
 pyyaml==6.0.2
 websockets==13.0.1
 psutil==6.0.0          # host NIC discovery for cloud/internet bridge nodes
+certifi==2026.10.23     # pinned: Black Oct 2026 CA-trust refresh (eMudhra intermediates removed); transitive of httpx/requests
 podman==5.8.0           # PodmanAdaptor — rootless REST socket client (Fase 1 N-2)
 
 # dev/test
-pytest==8.3.2
-pytest-asyncio==0.24.0
+pytest==9.0.3     # security: PYSEC-2026-1845 (dev-only); needs pytest-asyncio>=1
+pytest-asyncio==1.4.0
 httpx==0.27.2
 jsonschema==4.26.0       # tests/test_vendor_bundles.py validates bundles against network/devices/bundles/schema.json
 ruff==0.16.4

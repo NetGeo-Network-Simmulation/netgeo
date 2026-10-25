@@ -15,7 +15,7 @@ The stack runs 5 containers behind a single nginx gateway:
 | `postgres` | postgres:16-alpine | Persistent storage (topologies, projects, auth) |
 | `redis` | redis:7-alpine | Realtime state, WebSocket pub/sub fan-out |
 | `backend` | built locally | FastAPI (Python 3.12) on :8000 |
-| `frontend` | node:20-alpine (Vite dev) | React 18 UI on :5180 |
+| `frontend` | node:22.23.4-alpine (Vite dev) | React 18 UI on :5180 |
 | `gateway` | nginx:1.27-alpine | Single-origin entry on HTTP\_PORT (:8090) |
 
 The gateway port is `8090` by default — chosen to avoid conflicts with SecureOps (:80) and StorageHub (:8080) when all three apps run on the same host.
@@ -111,10 +111,12 @@ Password hashes set through the UI are persisted to `/var/lib/netgeo/auth.json` 
 
 ## In-App Update
 
-`install.sh` installs a host-side watcher service (`netgeo-updater`, systemd unit `/etc/systemd/system/netgeo-updater.service`) that monitors `/var/lib/netgeo/update.request`. When the dashboard's "Check for updates" action triggers a release download, the backend writes that sentinel file and the watcher runs `scripts/self-update.sh --apply`, which:
+`install.sh` installs a host-side watcher service (`netgeo-updater`, systemd unit `/etc/systemd/system/netgeo-updater.service`, runs as root) that monitors `/var/lib/netgeo/shared/update.request`. When the dashboard's "Check for updates" action triggers a release download, the backend writes that sentinel file (only its existence matters; its content is never read) and the watcher runs `scripts/self-update.sh --apply`, which:
 
-1. `git fetch` + fast-forward to the latest release tag
+1. Fetches the latest release tag and accepts it only if (a) its commit is reachable from `origin/main` and is not older than the installed version, (b) it still points to the commit first seen for that tag (trust-on-first-use pins in `/var/lib/netgeo/tag-pins`; a re-pointed tag is refused), and (c) when a keyring exists at `/etc/netgeo/update-keyring.gpg` (or `NETGEO_UPDATE_KEYRING`), it carries a valid signature from a key in that keyring (`git verify-tag`; unsigned tags are refused). Release-signing keys are a project-owner decision; until a keyring is provisioned only (a) and (b) apply.
 2. Re-runs `install.sh` with the same flags as the original install (persisted in `/var/lib/netgeo/install.flags`)
+
+State layout: `/var/lib/netgeo` is `root:root 0700` and holds `install.env`, `install.flags` and `tag-pins`. Only `/var/lib/netgeo/shared` (uid 999, mounted as `/var/lib/netgeo` inside the backend container) is writable by the container: `auth.json`, `update.request`, `update.status`. The root watcher never sources or trusts anything from that directory. To accept a legitimately re-released tag after review, delete its line from `tag-pins`. The release assets on GitHub include a `SHA256SUMS` file (`sha256sum -c SHA256SUMS`); the in-app updater pulls tags via git and does not download those assets.
 
 On systems without systemd the watcher is not installed; run it manually:
 
@@ -218,4 +220,4 @@ Then set `DATABASE_URL` in `backend/.env` and restart uvicorn.
 
 **Docker install (recommended):** Linux (Fedora, Ubuntu, Debian, RHEL, Arch, openSUSE), macOS (Docker Desktop), Windows (Docker Desktop or WSL2).
 
-**Direct dev run:** any OS with Python 3.12+ and Node 20+.
+**Direct dev run:** any OS with Python 3.12+ and Node 22.23.4+.

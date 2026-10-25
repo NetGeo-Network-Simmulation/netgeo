@@ -52,7 +52,12 @@ for a in "$@"; do case "$a" in
   -h|--help) sed -n '8,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 esac; done
 
-# Shared state dir for the in-app update watcher (trigger/status/install.flags).
+# State for the in-app update watcher. Two trust zones (see scripts/self-update.sh):
+#   $STATE_DIR          root:root 0700 — install.env, install.flags, tag-pins. The ROOT
+#                       watcher reads/parses these, so the container must never reach them.
+#   $STATE_DIR/shared   999:999 0700 — the ONLY dir bind-mounted into the backend
+#                       (as /var/lib/netgeo): auth.json, update.request, update.status.
+#                       Treated as untrusted data by the root watcher (never sourced).
 STATE_DIR="${NETGEO_STATE_DIR:-/var/lib/netgeo}"
 
 # Host HTTP port — 8090 so NetGeo does NOT collide with SecureOps (:80)
@@ -67,37 +72,74 @@ LAN_CF="infra/docker-compose.lan.yml"
 PROD_CF="infra/docker-compose.prod.yml"
 ENV_FILE="infra/.env.prod"   # only used for --prod
 
-# Persist how we deployed + install the host-side update watcher, so the
-# dashboard's update action can pull + rebuild + restart the stack on its own.
-# Skipped when re-invoked by the watcher itself (NETGEO_SKIP_WATCHER=1) to avoid
-# restarting the very service that is running the update.
-setup_updater_watcher() {
-  [ "${NETGEO_SKIP_WATCHER:-0}" = "1" ] && return 0
-  [ "$UPDATER" = "1" ] || { info "Skipping update watcher (--no-updater)"; return 0; }
+# Run a command as root (directly when already root, else via sudo).
+priv() { if [ "$(id -u)" -eq 0 ]; then "$@"; else sudo "$@"; fi; }
 
-  local repo_dir flags="" src unit
-  repo_dir="$(pwd)"
-  sudo mkdir -p "$STATE_DIR" 2>/dev/null || mkdir -p "$STATE_DIR" 2>/dev/null || true
+# Write stdin to a root-owned 0600 file atomically (temp + rename, so a pre-existing
+# symlink at the destination is replaced, never followed).
+write_root_file() { # path
+  priv sh -c 'umask 077; rm -f "$1.new"; cat > "$1.new" && chmod 600 "$1.new" && mv -f "$1.new" "$1"' _ "$1"
+}
 
+# Create/repair the two-zone state layout BEFORE the stack starts (the backend
+# bind-mounts $STATE_DIR/shared). Idempotent; also migrates pre-split installs,
+# where the whole dir was chowned to the container uid and root sourced
+# install.env out of it. Runs on every install/update, even when the watcher
+# service itself is skipped.
+prepare_state_dir() {
+  local flags="" f
+  priv install -d -m 0700 -o root -g root "$STATE_DIR" 2>/dev/null \
+    || { warn "Cannot prepare ${STATE_DIR} (need sudo) — in-app updates disabled."; return 1; }
+  # install -d only sets owner/mode on dirs it creates; close an existing one explicitly.
+  priv chown root:root "$STATE_DIR" && priv chmod 0700 "$STATE_DIR"
+  priv install -d -m 0700 -o 999 -g 999 "$STATE_DIR/shared"
+  priv chown 999:999 "$STATE_DIR/shared" && priv chmod 0700 "$STATE_DIR/shared"
+  # Legacy files the container could write now live in the shared zone.
+  for f in auth.json update.request update.status; do
+    if priv test -e "$STATE_DIR/$f" && ! priv test -e "$STATE_DIR/shared/$f"; then
+      priv mv "$STATE_DIR/$f" "$STATE_DIR/shared/$f" && priv chown -h 999:999 "$STATE_DIR/shared/$f"
+    fi
+  done
+  # The container could have planted anything in the old dir, so the root-trusted files
+  # are always rewritten (atomic rename — never trusted or followed in place).
   # Record the deployment-shaping flags + env so the watcher's re-run matches.
   [ "$PROD" = "1" ]          && flags="$flags --prod"
   [ "$TAILSCALE" = "1" ]     && flags="$flags --tailscale"
   [ "$PUBLIC_DETECT" = "1" ] && flags="$flags --public"
   flags="${flags# }"
-  { echo "$flags" | sudo tee "$STATE_DIR/install.flags" >/dev/null; } 2>/dev/null \
-    || echo "$flags" > "$STATE_DIR/install.flags" 2>/dev/null || true
+  echo "$flags" | write_root_file "$STATE_DIR/install.flags" || true
   {
-    printf 'HTTP_PORT=%s\n' "$HTTP_PORT"
-    [ -n "${PUBLIC_HOST:-}" ] && printf 'PUBLIC_HOST=%s\n' "$PUBLIC_HOST"
-    [ -n "${PUBLIC_IP:-}" ]   && printf 'PUBLIC_IP=%s\n' "$PUBLIC_IP"
-  } | { sudo tee "$STATE_DIR/install.env" >/dev/null 2>&1 || cat > "$STATE_DIR/install.env" 2>/dev/null; } || true
+    # Plain KEY=VALUE only — self-update.sh parses (never sources) with this same allow-list.
+    local kv k v
+    for kv in "HTTP_PORT=${HTTP_PORT}" "PUBLIC_HOST=${PUBLIC_HOST:-}" "PUBLIC_IP=${PUBLIC_IP:-}"; do
+      k="${kv%%=*}"; v="${kv#*=}"
+      [ -n "$v" ] || continue
+      if [[ "$v" =~ ^[A-Za-z0-9._:-]+$ ]]; then printf '%s=%s\n' "$k" "$v"
+      else warn "Not persisting ${k}: unsupported characters" >&2; fi
+    done
+  } | write_root_file "$STATE_DIR/install.env" || true
+}
 
-  # The backend runs in-container as uid 999 (pinned in infra/docker/backend.Dockerfile)
-  # and writes the update trigger into this bind-mounted dir. Without this the write
-  # fails with EACCES (dir is root-owned) and the in-app "Update & restart" reports
-  # "Permission denied: .../update.request". Root (incl. the host watcher) keeps full
-  # access. Runs on fresh install AND on every update (self-update.sh re-invokes install.sh).
-  sudo chown -R 999:999 "$STATE_DIR" 2>/dev/null || chown -R 999:999 "$STATE_DIR" 2>/dev/null || true
+# Persist how we deployed + install the host-side update watcher, so the
+# dashboard's update action can pull + rebuild + restart the stack on its own.
+# The watcher service itself is skipped when re-invoked by the watcher
+# (NETGEO_SKIP_WATCHER=1) to avoid restarting the service running the update.
+setup_updater_watcher() {
+  [ "$UPDATER" = "1" ] || { info "Skipping update watcher (--no-updater)"; return 0; }
+
+  local repo_dir src unit
+  repo_dir="$(pwd)"
+
+  if [ "${NETGEO_SKIP_WATCHER:-0}" = "1" ]; then
+    # Called by the running watcher: don't restart it now (that would kill this
+    # update), but schedule a restart so it picks up the freshly checked-out
+    # script instead of running stale code from before the update forever.
+    if command -v systemd-run >/dev/null 2>&1 && systemctl is-active --quiet netgeo-updater.service 2>/dev/null; then
+      priv systemd-run --quiet --on-active=90 --unit="netgeo-updater-refresh-$(date +%s)" \
+        systemctl restart netgeo-updater.service >/dev/null 2>&1 || true
+    fi
+    return 0
+  fi
 
   if ! command -v systemctl >/dev/null 2>&1; then
     warn "systemd not found — in-app updates need a watcher. Run it on the host:"
@@ -111,7 +153,8 @@ setup_updater_watcher() {
   info "Installing update watcher service (netgeo-updater)…"
   if sed "s|__REPO_DIR__|${repo_dir}|g" "$src" | sudo tee "$unit" >/dev/null 2>&1; then
     sudo systemctl daemon-reload >/dev/null 2>&1 || true
-    if sudo systemctl enable --now netgeo-updater.service >/dev/null 2>&1; then
+    # restart (not just enable --now): a unit that is already running keeps old code.
+    if sudo systemctl enable netgeo-updater.service >/dev/null 2>&1 && sudo systemctl restart netgeo-updater.service >/dev/null 2>&1; then
       ok "Update watcher active — the dashboard can pull + rebuild + restart."
     else
       warn "Could not enable netgeo-updater.service. Start it manually:"
@@ -473,6 +516,9 @@ fi
 ok "Reachable via: localhost / LAN ${IP}${TSIP:+ / Tailscale ${TSIP}}${PUBIP:+ / public ${PUBIP}}"
 
 # ── 2. Build & start ─────────────────────────────────────────────────────────
+# State dirs must exist with the right owners BEFORE compose bind-mounts them
+# (otherwise Docker creates $STATE_DIR/shared as root and the backend can't write).
+prepare_state_dir || true
 case "$ACTION" in
   # --rebuild: force a clean build without cache first, then start without
   # rebuilding again (setting BUILD="" avoids a redundant second build pass).
@@ -502,7 +548,7 @@ echo ""
 [ "$HEALTHY" = "1" ] || warn "Backend not healthy yet — check logs: $COMPOSE $CF logs -f backend"
 
 # Enable the in-app "download + reinstall" update flow (host-side watcher).
-setup_updater_watcher
+setup_updater_watcher || true
 
 # ── 4. Done ──────────────────────────────────────────────────────────────────
 echo ""
