@@ -268,8 +268,10 @@ def _ap_shell(m, sku, f0, r0):
 def _rear_parts(m, rear, sku):
     """Draw the SKU's fixed rear connectors / fans (kind, x, z) on the rear panel."""
     psu_wh, fan_wh = sku.get('psu_wh', (68, 34)), sku.get('fan_wh', (sku.get('fan_width', 44), 34))
-    for kind, x, z in sku.get('rear_parts', ()):
-        if kind == 'iec':
+    for kind, x, z, *dims in sku.get('rear_parts', ()):
+        if kind == 'bay':  # recessed card bay (w, h), anchored by the SKU's rear_anchors
+            fx.socket(rear, x, z, *dims, depth=10)
+        elif kind == 'iec':
             fx.iec_inlet(rear, x, z)
         elif kind == 'fan':
             fx.fan_tray(rear, x, z, *fan_wh, r=sku.get('fan_r', 14.5))
@@ -584,6 +586,8 @@ def _pwr_parts(m, p, parts, y_anchor, anchors):
             fx.iec_outlet(p, a[0], a[1], 'c13' if kind == 'c13l' else 'c19', lock=True)
         elif kind == 'n520':
             fx.nema_outlet(p, a[0], a[1], '5-20')
+        elif kind == 'n515':
+            fx.nema_outlet(p, a[0], a[1], '5-15')
         elif kind == 'l530':
             fx.nema_outlet(p, a[0], a[1], 'l5-30')
         elif kind == 'c20':
@@ -782,6 +786,22 @@ BUILDERS = {
     'vertiv-invcassette': (_power('vertiv-invcassette'), os.path.join('brands', 'vertiv', 'netsure-inverter-cassette.glb')),
     'delta-dph80k': (_power('delta-dph80k'), os.path.join('brands', 'delta', 'modulon-dph-80k.glb')),
     'huawei-ups5000e': (_power('huawei-ups5000e'), os.path.join('brands', 'huawei', 'ups5000-e-120k-fm.glb')),
+    'ale-os6560': (_rollout('ale-os6560'), os.path.join('brands', 'ale', 'os6560-p48x4.glb')),
+    'juniper-ex4400': (_rollout('juniper-ex4400'), os.path.join('brands', 'juniper', 'ex4400-48p.glb')),
+    'zte-5960-4m': (_rollout('zte-5960-4m'), os.path.join('brands', 'zte', 'zxr10-5960-4m-hc.glb')),
+    'zte-5960-56qu': (_rollout('zte-5960-56qu'), os.path.join('brands', 'zte', 'zxr10-5960-56qu-hc.glb')),
+    'zte-9904s': (_rollout('zte-9904s'), os.path.join('brands', 'zte', 'zxr10-9904-s.glb')),
+    'zte-9908': (_rollout('zte-9908'), os.path.join('brands', 'zte', 'zxr10-9908.glb')),
+    'bdcom-gp3600': (_rollout('bdcom-gp3600'), os.path.join('brands', 'bdcom', 'gp3600-8cgp.glb')),
+    'cdata-fd1700s': (_rollout('cdata-fd1700s'), os.path.join('brands', 'c-data', 'fd1700s.glb')),
+    'vsol-v5600x7': (_rollout('vsol-v5600x7'), os.path.join('brands', 'vsol', 'v5600x7.glb')),
+    'extreme-slx9740': (_rollout('extreme-slx9740'), os.path.join('brands', 'extreme', 'slx-9740-40c.glb')),
+    'cyberpower-pdu81105': (_power('cyberpower-pdu81105'), os.path.join('brands', 'cyberpower', 'pdu81105.glb')),
+    'delta-dps2900b': (_power('delta-dps2900b'), os.path.join('brands', 'delta', 'dps-2900b-48-3.glb')),
+    'eaton-5px1500': (_power('eaton-5px1500'), os.path.join('brands', 'eaton', '5px1500rtng2.glb')),
+    'eaton-9px3000irt2u': (_power('eaton-9px3000irt2u'), os.path.join('brands', 'eaton', '9px3000irt2u.glb')),
+    'eaton-9px3000rt': (_power('eaton-9px3000rt'), os.path.join('brands', 'eaton', '9px3000rt.glb')),
+    'vertiv-geist-vp8886': (_power('vertiv-geist-vp8886'), os.path.join('brands', 'vertiv', 'geist-vp8886.glb')),
 }
 
 

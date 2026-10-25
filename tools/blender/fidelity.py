@@ -491,12 +491,13 @@ def iec_outlet(p, x, z, kind='c13', lock=False):
 
 
 def nema_outlet(p, x, z, kind='5-20'):
-    """NEMA 5-20R (rounded-rectangle T-slot receptacle) or L5-30R (round locking receptacle)."""
-    if kind == '5-20':
-        pit(p, rect_poly(x, z, 27.0, 22.0, chamfer=3.0), 11.0)
+    """NEMA 5-15R / 5-20R (rounded-rectangle receptacle; only the 20 A one has the T-slot) or L5-30R (round locking receptacle)."""
+    if kind in ('5-20', '5-15'):
+        pit(p, rect_poly(x, z, 27.0 if kind == '5-20' else 24.0, 22.0, chamfer=3.0), 11.0)
         _blade(p, x - 6.5, z + 3.0, 2.4, 7.5, 11.0)
         _blade(p, x + 6.5, z + 3.0, 2.4, 7.5, 11.0)
-        _blade(p, x + 6.5, z + 6.4, 7.4, 2.2, 11.0)  # the T of the neutral slot
+        if kind == '5-20':
+            _blade(p, x + 6.5, z + 6.4, 7.4, 2.2, 11.0)  # the T of the neutral slot
         p.m.frustum('pin', 'pin', x, p.inn(11.0), z - 5.6, 2.3, 2.0, 2.8, p.side, n=10)
     else:
         pit(p, circle_poly(x, z, 19.5, 28), 12.0)

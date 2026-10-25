@@ -2135,3 +2135,250 @@ SKUS.update({
     'vertiv-netsure7100': vertiv_netsure7100, 'vertiv-pss4850': vertiv_pss4850, 'vertiv-invcassette': vertiv_inverter,
     'delta-dph80k': delta_dph80k, 'huawei-ups5000e': huawei_ups5000,
 })
+
+
+# ---------------------------------------------------------------------------
+# VB-4 batch 1 chassis (ALE OS6560, Juniper EX4400, ZTE ZXR10 5960/9900, BDCOM, C-DATA, VSOL, Extreme SLX 9740,
+# CyberPower PDU81105, Delta DPS 2900B, Eaton 5PX/9PX, Vertiv Geist VP8886).
+# Envelopes are the pack-verified (V) chassis dimensions; inventories follow the pack records. Every panel offset,
+# slot orientation (row or column), colour and decorative part is an authored cue and the layout order is UNVERIFIED.
+# ---------------------------------------------------------------------------
+for _name, _face, _accent, _light in (
+    ('ale', (58, 63, 72), (0, 134, 206), False),
+    ('bdcom', (226, 228, 225), (0, 112, 185), True),
+    ('cdata', (228, 231, 229), (0, 128, 88), True),
+    ('vsol', (222, 225, 224), (206, 52, 38), True),
+    ('extreme', (226, 227, 229), (122, 48, 150), True),
+    ('eaton', (30, 32, 36), (38, 156, 238), False),
+):
+    SKINS[_name] = {
+        'shell': tuple(max(18, c - 10) for c in _face), 'shell_rough': .56, 'shell_metal': .28 if _light else .36,
+        'face': _face, 'face_rough': .46, 'face_metal': .18 if _light else .32,
+        'rear': tuple(max(20, c - 24) if _light else c + 40 for c in _face),
+        'top': tuple(max(20, c - 5) if _light else c + 8 for c in _face), 'brushed': .012,
+        'ink': (42, 46, 50) if _light else (240, 242, 244),
+        'ink_dim': (104, 110, 116) if _light else (156, 162, 168),
+        'accent': _accent, 'ear': 'ear-white' if _light else 'ear-black',
+        'font': 'arialbd', 'logo': _name, 'logo_aspect': 4.0,
+    }
+
+
+def _card_rows(ids, x, z0, pitch, w, h):
+    """Horizontal card slots stacked top to bottom: (slot id, x, z, w, h)."""
+    return [(slot, x, z0 - pitch * i, w, h) for i, slot in enumerate(ids)]
+
+
+def ale_os6560():
+    # 1RU, 440 x 350 x 44 mm (datasheet matrix). 48 PoE+ RJ45, 2 SFP, 4 SFP+; the slide-in primary/backup PSU position is not stated (rear drawn).
+    rj, sfp, sfpp = _grid(48, -176, pitch=12.4, gap_every=12, gap=4.0), _grid(2, 128, rows=2, pitch=14.3), _grid(4, 148, pitch=16.0)
+    extras = [('console', -207, 8.2, 'CON', 15.7), ('usb', -207, -8.2, 'USB', -15.0),
+              ('led-green', -197, -8.2, 'PWR', -13.6), ('led-off', -190, -8.2, 'ALM', -13.6)]
+    notes = [_divider(-185), ('text', 156, 19.6, 'SFP / SFP+', 1.4, 'c', 'ink_dim')]
+    brand = {'logo': (178, 9.5, 5.4), 'title': (178, -3.5, 2.4, 'l'), 'line': (178, -8.5, 212)}
+    return _rack('ale-os6560-p48x4', 'ale', 440, 44, 350, 'OS6560-P48X4', [
+        ('rj45', rj, 1), ('sfp', sfp, 49), ('sfp', sfpp, 51)], brand=brand, extras=extras, notes=notes) | {
+        'screws': False, 'rear_frus': {'psu': [-150, -70]}, 'psu_wh': (68, 34), 'bay_depth': 14,
+        'rear': [('text', -150, 19.4, 'PSU 1', 1.5, 'c', 'ink'), ('text', -70, 19.4, 'PSU 2', 1.5, 'c', 'ink'),
+                 ('vents', 0, -16, 200, 16, 6, 3.0, 'slot')]}
+
+
+def juniper_ex4400():
+    # 1RU, 441.7 x 399 x 43.7 mm without PSU or fan modules. Front: 48 PoE-bt RJ45, console/USB cluster and one extension-module bay;
+    # rear: 2 x QSFP28, MGMT, two 1600 W PSU bays and two fan modules (PSU/fan positions follow the pack, offsets UNVERIFIED).
+    rj = _grid(48, -166, pitch=12.4, gap_every=12, gap=4.0)
+    extras = [('console', -207, 8.2, 'CON', 15.7), ('usb', -190, 8.2, 'USB', 15.7), ('usbc', -207, -8.2, 'USB-C', -15.0),
+              ('led-green', -192, -8.2, 'SYS', -13.6), ('led-off', -185, -8.2, 'ALM', -13.6)]
+    sku = _rack('juniper-ex4400-48p', 'juniper', 441.7, 43.7, 399, 'EX4400-48P', [('rj45', rj, 1)], logo_x=-166,
+                strip=True, extras=extras, notes=[_divider(-178), _divider(134)])
+    qsfp, mgmt = [(78, 0), (104, 0)], [(150, 0)]
+    return sku | {
+        'screws': False, 'module_slots': [('em', 176, 0, 76, 34)],
+        'rear_ports': {'qsfp': qsfp, 'rj45': mgmt}, 'rear_frus': {'psu': [-170, -95], 'fan': [-30, 14]},
+        'psu_wh': (68, 34), 'fan_wh': (38, 34), 'bay_depth': 14,
+        'rear': [('text', -170, 19.4, 'PSU 1', 1.5, 'c', 'ink'), ('text', -95, 19.4, 'PSU 2', 1.5, 'c', 'ink'),
+                 ('text', -30, 19.4, 'FAN 1', 1.3, 'c', 'ink'), ('text', 14, 19.4, 'FAN 2', 1.3, 'c', 'ink'),
+                 ('text', 91, 12.4, 'QSFP28', 1.3, 'c', 'ink'), ('text', 150, 12.4, 'MGMT', 1.3, 'c', 'ink')]}
+
+
+def zte_5960_4m():
+    # 2U, 444 x 600 x 88.1 mm. Four sub-card bays, two SFP+ management cages, console; rear: two PSU bays, three fan trays.
+    slots = [(f'sub{i + 1}', -84 + 85 * i, -2, 82, 70) for i in range(4)]
+    mg = [(-200, -8), (-179, -8)]
+    extras = [('console', -157, -8, 'CON', -15.0), ('led-green', -205, 14, 'PWR', 18), ('led-green', -190, 14, 'SYS', 18),
+              ('led-off', -175, 14, 'ALM', 18)]
+    brand = {'logo': (-214, 34, 5.4), 'title': (-214, 26.6, 2.4, 'l'), 'line': (-214, 22.6, -150)}
+    fans = [10, 70, 130]
+    return _rack('zte-zxr10-5960-4m-hc', 'zte', 444, 88.1, 600, 'ZXR10 5960-4M-HC', [
+        ('sfp', mg, ['M1', 'M2'])], brand=brand, extras=extras) | {
+        'screws': False, 'module_slots': slots, 
+        'rear_frus': {'psu': [-160, -80]}, 'psu_wh': (70, 60), 'bay_depth': 14, 'fan_wh': (52, 60), 'fan_r': 22,
+        'rear_parts': [('fan', x, 0) for x in fans], 'rear_anchors': [(f'fan_bay_{i}', x, 0) for i, x in enumerate(fans, 1)],
+        'rear': [('text', -160, 34, 'PSU 1', 1.5, 'c', 'ink'), ('text', -80, 34, 'PSU 2', 1.5, 'c', 'ink')]
+                + [('text', x, 34, f'FAN {i + 1}', 1.3, 'c', 'ink') for i, x in enumerate(fans)]}
+
+
+def zte_5960_56qu():
+    # 1RU, 442 x 440 x 43.6 mm. 48 x SFP28 + 8 x QSFP28 on the front; 2 x SFP+ and the management SFP drawn at the rear (placement UNVERIFIED).
+    sfp, q = _grid(48, -206, pitch=13.9, gap_every=12, gap=3.0), _grid(8, 142, pitch=18.6)
+    extras = [('led-green', 213, 8.2, 'PWR', 3.4), ('led-off', 213, -8.2, 'ALM', -13.6)]
+    notes = [_divider(130), ('text', 170, 19.6, 'QSFP28', 1.4, 'c', 'ink_dim')]
+    sku = _rack('zte-zxr10-5960-56qu-hc', 'zte', 442, 43.6, 440, 'ZXR10 5960-56QU-HC', [('sfp28', sfp, 1), ('qsfp', q, 49)],
+                logo_x=-206, strip=True, extras=extras, notes=notes)
+    return sku | {
+        'screws': False, 'rear_ports': {'sfp': [(110, 0), (130, 0), (170, 0)]},
+        'rear_frus': {'psu': [-170, -95], 'fan': [-30, 14]}, 'psu_wh': (68, 34), 'fan_wh': (38, 34), 'bay_depth': 14,
+        'rear': [('text', -170, 19.4, 'PSU 1', 1.5, 'c', 'ink'), ('text', -95, 19.4, 'PSU 2', 1.5, 'c', 'ink'),
+                 ('text', -30, 19.4, 'FAN 1', 1.3, 'c', 'ink'), ('text', 14, 19.4, 'FAN 2', 1.3, 'c', 'ink'),
+                 ('text', 120, 12.4, 'XGE', 1.3, 'c', 'ink'), ('text', 170, 12.4, 'MGMT', 1.3, 'c', 'ink')]}
+
+
+def zte_9904s():
+    # 8U, 445 x 681 x 352.8 mm. Front card rows: LC1-4, MPU1-2 (half width), SFU1-4 (front, half width); rear: 4 PSU bays, 3 fan trays.
+    slots = (_card_rows([f'lc{i}' for i in range(1, 5)], 0, 142, 53, 400, 50)
+             + [('mpu1', -100, -62, 196, 36), ('mpu2', 100, -62, 196, 36)]
+             + [(f'sfu{i + 1}', -150 + 100 * i, -103, 96, 36) for i in range(4)])
+    brand = {'logo': (-190, -139, 8.0), 'title': (-190, -151, 3.0, 'l'), 'line': (-190, -158, 190)}
+    fans = [-120, 0, 120]
+    psus = [(-150, 100), (-50, 100), (50, 100), (150, 100)]
+    return _rack('zte-zxr10-9904-s', 'zte', 445, 352.8, 681, 'ZXR10 9904-S', [], brand=brand) | {
+        'screws': False, 'module_slots': slots, 
+        'rear_frus': {'psu': psus}, 'psu_wh': (90, 60), 'bay_depth': 14, 'fan_wh': (110, 120), 'fan_r': 40,
+        'rear_parts': [('fan', x, -60) for x in fans], 'rear_anchors': [(f'fan_bay_{i}', x, -60) for i, x in enumerate(fans, 1)],
+        'rear': [('text', x, 136, f'PSU {i + 1}', 1.6, 'c', 'ink') for i, (x, _) in enumerate(psus)]
+                + [('text', x, 3, f'FAN {i + 1}', 1.6, 'c', 'ink') for i, x in enumerate(fans)]}
+
+
+def zte_9908():
+    # 21U, 445 x 819 x 930.6 mm. Front card rows: LC1-8, MPU1-2, IMB1-2; rear: SFU1-8 bays, 8 PSU bays, 20 fan trays.
+    slots = (_card_rows([f'lc{i}' for i in range(1, 9)], 0, 425, 63, 400, 60)
+             + [('mpu1', -100, -72, 196, 44), ('mpu2', 100, -72, 196, 44),
+                ('imb1', -100, -117, 196, 24), ('imb2', 100, -117, 196, 24)])
+    brand = {'logo': (-190, -190, 10.0), 'title': (-190, -206, 4.0, 'l'), 'line': (-190, -214, 190)}
+    sfu = [(f'sfu{i}', 0, 430 - 39 * (i - 1)) for i in range(1, 9)]
+    psus = [(x, z) for z in (85, 20) for x in (-150, -50, 50, 150)]
+    fans = [(x, -75 - 65 * r) for r in range(5) for x in (-150, -50, 50, 150)]
+    return _rack('zte-zxr10-9908', 'zte', 445, 930.6, 819, 'ZXR10 9908', [], brand=brand) | {
+        'screws': False, 'atlas_w': 640, 'module_slots': slots, 
+        'rear_frus': {'psu': psus}, 'psu_wh': (90, 56), 'bay_depth': 14, 'fan_wh': (94, 58), 'fan_r': 24,
+        'rear_parts': [('bay', 0, z, 400, 34) for _, _, z in sfu] + [('fan', x, z) for x, z in fans],
+        'rear_anchors': [(f'slot_{sid}', x, z) for sid, x, z in sfu] + [(f'fan_bay_{i}', x, z) for i, (x, z) in enumerate(fans, 1)],
+        'rear': [('text', -212, z, str(i + 1), 1.6, 'c', 'ink') for i, (_, _, z) in enumerate(sfu)]
+                + [('text', 0, 122, 'PSU 1-8', 1.6, 'c', 'ink'), ('text', 0, -35, 'FAN 1-20', 1.6, 'c', 'ink')]}
+
+
+def bdcom_gp3600():
+    # 1U, 440 x 270 x 44 mm. 8 combo-PON cages, 8 x 10G SFP+ uplinks, 2 x QSFP28 uplinks; two power slots at the rear (hot-swap UNVERIFIED).
+    pon, up, q = _grid(8, -150, pitch=14.2, rows=2), _grid(8, -80, pitch=14.2, rows=2), _grid(2, -5, pitch=20, rows=2)
+    extras = [('console', -207, 8.2, 'CON', 15.7), ('led-green', -207, -8.2, 'PWR', -13.6), ('led-off', -199, -8.2, 'ALM', -13.6)]
+    notes = [_divider(-182), ('text', -128, 19.6, 'PON', 1.4, 'c', 'ink_dim'), ('text', -58, 19.6, 'SFP+', 1.4, 'c', 'ink_dim'),
+             ('text', -5, 19.6, 'QSFP28', 1.4, 'c', 'ink_dim')]
+    brand = {'logo': (140, 9.5, 5.4), 'title': (140, -3.5, 2.8, 'l'), 'line': (140, -8.5, 212)}
+    return _rack('bdcom-gp3600-8cgp', 'bdcom', 440, 44, 270, 'GP3600-8CGP', [
+        ('sfp', pon, 'P'), ('sfp', up, 'U'), ('qsfp', q, 'Q')], brand=brand, extras=extras, notes=notes) | {
+        'screws': False, 'psu_wh': (68, 34), 'rear_parts': [('psu', -150, 0), ('psu', -70, 0)],
+        'rear': [('text', -150, 19.4, 'PWR 1', 1.5, 'c', 'ink'), ('text', -70, 19.4, 'PWR 2', 1.5, 'c', 'ink'),
+                 ('vents', 0, -16, 200, 16, 6, 3.0, 'slot')]}
+
+
+def cdata_fd1700s():
+    # 1U, 440 x 375 x 44 mm. 16 GPON SFP cages (2 rows of 8), 4 uplink SFP+; two PSU bays at the rear.
+    g, up = _grid(16, -120, pitch=14.2, rows=2), _grid(4, 14, pitch=15.0, rows=2)
+    extras = [('console', -207, 8.2, 'CON', 15.7), ('led-green', -207, -8.2, 'PWR', -13.6), ('led-off', -199, -8.2, 'ALM', -13.6)]
+    notes = [_divider(-182), ('text', -60, 19.6, 'GPON', 1.4, 'c', 'ink_dim'), ('text', 21.5, 19.6, 'UPLINK', 1.4, 'c', 'ink_dim')]
+    brand = {'logo': (110, 9.5, 5.4), 'title': (110, -3.5, 2.8, 'l'), 'line': (110, -8.5, 212)}
+    return _rack('cdata-fd1700s', 'cdata', 440, 44, 375, 'FD1700S', [('sfp', g, 'G'), ('sfp', up, 'U')],
+                 brand=brand, extras=extras, notes=notes) | {
+        'screws': False, 'rear_frus': {'psu': [-150, -70]}, 'psu_wh': (68, 34), 'bay_depth': 14,
+        'rear': [('text', -150, 19.4, 'PSU 1', 1.5, 'c', 'ink'), ('text', -70, 19.4, 'PSU 2', 1.5, 'c', 'ink'),
+                 ('vents', 0, -16, 200, 16, 6, 3.0, 'slot')]}
+
+
+def vsol_v5600x7():
+    # 6RU, 442 x 299 x 266.7 mm. Slot map in datasheet order (1-4 service, 5-6 CSMU, 7-9 service, 10 expansion) drawn as a column of
+    # card rows; slot 11 DC PSU and slot 12 fan tray at the rear. Row orientation is UNVERIFIED.
+    ids = ['svc1', 'svc2', 'svc3', 'svc4', 'csmu1', 'csmu2', 'svc5', 'svc6', 'svc7', 'exp']
+    slots = _card_rows(ids, 0, 100, 23, 380, 20)
+    brand = {'logo': (-190, 121.5, 5.0), 'title': (-168, 121.5, 2.6, 'l'), 'line': None}
+    return _rack('vsol-v5600x7', 'vsol', 442, 266.7, 299, 'V5600X7', [], brand=brand,
+                 notes=[('text', -202, z, str(i + 1), 1.8, 'c', 'ink_dim') for i, (_, _, z, _, _) in enumerate(slots)]) | {
+        'screws': False, 'module_slots': slots, 
+        'rear_frus': {'psu': [-130]}, 'psu_wh': (110, 100), 'bay_depth': 14, 'fan_wh': (170, 100), 'fan_r': 40,
+        'rear_parts': [('fan', 90, 0)], 'rear_anchors': [('fan_bay_1', 90, 0)],
+        'rear': [('text', -130, 56, 'PWR 11', 1.6, 'c', 'ink'), ('text', 90, 56, 'FAN 12', 1.6, 'c', 'ink')]}
+
+
+def extreme_slx9740():
+    # 1RU, 450 x 640 x 43.1 mm. 40 x QSFP28 in two rows of 20; rear: two PSU bays and six fan modules (PSU/fan offsets UNVERIFIED).
+    q = _grid(40, -197, pitch=20.4, rows=2)
+    sku = _rack('extreme-slx-9740-40c', 'extreme', 450, 43.1, 640, 'SLX 9740-40C', [('qsfp', q, 1)], logo_x=-197, strip=True)
+    fans = [-20 + 40 * i for i in range(6)]
+    return sku | {
+        'screws': False, 'rear_frus': {'psu': [-170, -95], 'fan': fans}, 'psu_wh': (68, 34), 'fan_wh': (36, 34), 'bay_depth': 14,
+        'rear': [('text', -170, 19.4, 'PSU 1', 1.5, 'c', 'ink'), ('text', -95, 19.4, 'PSU 2', 1.5, 'c', 'ink')]
+                + [('text', x, 19.4, f'FAN {i + 1}', 1.2, 'c', 'ink') for i, x in enumerate(fans)]}
+
+
+def cyberpower_pdu81105():
+    # 0U, 56 x 48 x 1665 mm. 21 x C13 + 3 x C19 switched and metered outlets on the front, two 20 A bank breakers; the fixed input cord is not modelled.
+    c13 = [('c13', 0, 735 - 33 * i) for i in range(21)]
+    return _pwr('cyberpower-pdu81105', 'cyberpower', 56, 1665, 48, None, None, (-26, 785, 6), atlas_w=128,
+                fparts=c13 + [('c19', 0, 20 - 40 * i) for i in range(3)] + [('brk', 0, -140, 14, 22), ('brk', 0, -180, 14, 22)]
+                + [('led', 20, 735 - 33 * i, 'led-green') for i in range(0, 21, 5)])
+
+
+def delta_dps2900b():
+    # 2U 19-inch shelf, 444 x 323 x 86.8 mm. Three rectifier bays, 12 load + 2 battery breakers, controller display.
+    brk = [('brk', -213 + 12.2 * i, 8 - 25 * r, 9, 18) for r in range(2) for i in range(6)]
+    return _pwr('delta-dps2900b', 'delta', 444, 86.8, 323, 'DPS 2900B-48-3', None, (-213, 33, 5.2),
+                rear=[('vents', -200, -30, 200, 30, 7, 3.2, 'slot')],
+                fparts=_rect_bays((-20, 70, 160), 0, 86.0, 78.0, 80.0) + brk + [('brk', -145, 8, 9, 18), ('brk', -133, 8, 9, 18),
+                                                                              ('lcd', -100, 20, 50, 24, 3)])
+
+
+def _eaton(prefix, model, sub, outlets, inlet, W, H, L, ebm=None, card=False):
+    rparts = outlets + inlet + [('brk', 130, 22, 14, 22), ('screw', 195, -30)]
+    if card:
+        rparts.append(('bay', 'card1', 70, -18, 84, 34, 30))
+    return _pwr(prefix, 'eaton', W, H, L, model, sub, (-205, 26, 6),
+                front=[('frame', -W / 2 + 10, -39, W / 2 - 10, 39, .45, 'ink_dim')],
+                rear=[('text', -135, 34, 'OUTPUT', 1.5, 'c', 'ink'), ('text', 172, 34, 'INPUT', 1.5, 'c', 'ink'),
+                      ('vents', 125, -38, 200, -6, 6, 3.0, 'slot')],
+                fparts=[('lcd', 130, 0, 60, 36, 3)] + [('btn', 175 + 14 * i, 0, 3.0) for i in range(2)],
+                rparts=rparts, **({'ebm': ebm} if ebm else {}))
+
+
+def eaton_5px1500():
+    return _eaton('eaton-5px1500', '5PX G2', '5PX1500RTNG2  1500 VA line-interactive',
+                  [('n515', x, z) for z in (22, -22) for x in (-185, -155, -125, -95)], [('sock', 172, 22, 22, 14)],
+                  436.9, 86.4, 447.0, card=True)
+
+
+def eaton_9px3000irt2u():
+    return _eaton('eaton-9px3000irt2u', '9PX', '9PX3000IRT2U  3000 VA online',
+                  [('c13', x, z) for z in (22, -22) for x in (-188, -161, -134, -107)] + [('c19', -62, 0), ('c19', -24, 0)],
+                  [('c20', 172, 22)], 440, 86.5, 605, ebm=(2, 2, 4))
+
+
+def eaton_9px3000rt():
+    return _eaton('eaton-9px3000rt', '9PX', '9PX3000RT  3000 VA online',
+                  [('n520', x, z) for z in (22, -22) for x in (-185, -150, -115)] + [('l530', -60, 0)],
+                  [('sock', 172, 22, 24, 16)], 439.4, 86.4, 604.5, ebm=(2, 2, 4), card=True)
+
+
+def vertiv_geist_vp8886():
+    # 0U, 51 x 58 x 1829 mm. 30 x C13 (5 per bank) + 12 x C19 (2 per bank) behind six 16 A breakers; bank order is UNVERIFIED.
+    parts = []
+    for b in range(6):
+        z0 = 790 - 270 * b
+        parts += ([('c13', 0, z0 - 30 * k) for k in range(5)] + [('c19', 0, z0 - 160), ('c19', 0, z0 - 195)]
+                  + [('brk', 0, z0 - 235, 14, 20)])
+    return _pwr('vertiv-geist-vp8886', 'vertiv', 51, 1829, 58, None, None, (-24, 880, 5.6), atlas_w=128, fparts=parts)
+
+
+SKUS.update({
+    'ale-os6560': ale_os6560, 'juniper-ex4400': juniper_ex4400, 'zte-5960-4m': zte_5960_4m, 'zte-5960-56qu': zte_5960_56qu,
+    'zte-9904s': zte_9904s, 'zte-9908': zte_9908, 'bdcom-gp3600': bdcom_gp3600, 'cdata-fd1700s': cdata_fd1700s,
+    'vsol-v5600x7': vsol_v5600x7, 'extreme-slx9740': extreme_slx9740, 'cyberpower-pdu81105': cyberpower_pdu81105,
+    'delta-dps2900b': delta_dps2900b, 'eaton-5px1500': eaton_5px1500, 'eaton-9px3000irt2u': eaton_9px3000irt2u,
+    'eaton-9px3000rt': eaton_9px3000rt, 'vertiv-geist-vp8886': vertiv_geist_vp8886,
+})
