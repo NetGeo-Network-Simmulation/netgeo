@@ -5,6 +5,7 @@ switches, and the shape-level console. Regenerate goldens with NETGEO_UPDATE_GOL
 """
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 import re
@@ -47,7 +48,7 @@ def test_two_node_ospf_golden(node: Node):
 def test_only_sourced_statements_are_emitted():
     out = configgen.render(R1, "zxr-os")
     assert "interface xgei-1/1/0/1\n ip address 10.0.0.1 255.255.255.252\n" in out
-    assert "router ospf 10\n router-id 10.255.0.1\n network 10.255.0.1 0.0.0.0 area 0\n network 10.0.0.0 0.0.0.3 area 0\n" in out
+    assert "router ospf 10\n router-id 10.255.0.1\n! network 10.255.0.1/32 skipped: ZXROS loopback naming is not sourced\n network 10.0.0.0 0.0.0.3 area 0\n" in out
     assert "\ninterface Loopback0" not in out and "! interface Loopback0 skipped" in out
     # nothing outside hostname / interface / ip address / router ospf / router-id / network
     allowed = re.compile(r"^(?:!.*|hostname \S+|interface \S+| ip address \S+ \S+|router ospf \d+| router-id \S+| network \S+ \S+ area \S+)$")
@@ -69,3 +70,17 @@ def test_bundle_scopes_zxros_to_the_ztes_switches_only():
     schema = json.loads((_BUNDLES / "schema.json").read_text(encoding="utf-8"))
     enum = schema["properties"]["nos_profile"]["oneOf"][1]["properties"]["targets"]["items"]["properties"]["dialect_level"]["enum"]
     assert "shape" in enum
+
+
+@pytest.mark.parametrize("node", [R1, R2], ids=lambda n: n.name)
+def test_every_network_is_covered_by_an_emitted_interface(node: Node):
+    out = configgen.render(node, "zxr-os")
+    addrs = [ipaddress.ip_address(m[1]) for m in re.finditer(r"^ ip address (\S+) \S+$", out, re.M)]
+    nets = re.findall(r"^ network (\S+) (\S+) area \S+$", out, re.M)
+    assert nets and addrs
+    for base, wild in nets:
+        mask = ".".join(str(255 - int(o)) for o in wild.split("."))
+        net = ipaddress.ip_network(f"{base}/{mask}")
+        assert any(a in net for a in addrs), f"network {base} {wild} has no emitted interface"
+    assert "! network 10.255.0." in out and "skipped: ZXROS loopback naming is not sourced" in out
+    assert " router-id 10.255.0." in out
