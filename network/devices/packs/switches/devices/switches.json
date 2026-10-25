@@ -1245,8 +1245,8 @@
         "height_mm": 44
       },
       "slots": [
-        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "APS550W", "accepts": ["psu"]},
-        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]}
+        {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "default_module": "APS550W", "accepts": ["psu"]},
+        {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]}
       ],
       "field_provenance": {
         "dimensions": {
@@ -1293,6 +1293,11 @@
           "status": "V",
           "source": "https://www.downloads.netgear.com/files/GDC/M4300/M4300_HIG_EN.pdf",
           "note": "Back panel: PSU1 with AC connector and a modular bay for an optional PSU2 (APS550W or APS1000W), plus an RPS interface. Rear placement from the back-panel description."
+        },
+        "hot_swappable": {
+          "status": "V",
+          "source": "https://www.downloads.netgear.com/files/GDC/APS1000W/PSU_IG_EN.pdf",
+          "note": "NETGEAR power supply unit installation guide (SHA-256 fa2547c1187cea86b66b9832efd70b1b538d945c8bffcabb9967cf461e260ea1) lists M4300-52G-POE+ under APS550W and APS1000W and states verbatim: 'In models with more than one PSU, the PSUs are hot-pluggable.' Replacement while powered on needs the second PSU installed and running (slots psu1, psu2)."
         },
         "psu_default": {
           "status": "UNVERIFIED",
@@ -4363,6 +4368,211 @@
         }
       },
       "datasheet_note": "ZXR10 5960-4M-HC 2RU modular DC ToR (6.4 Tbps, 4 sub-card slots) from the ZTE 5960-H datasheet (2019) and product page. Converted from research 2026-10-18 (READY*): the '(OUT)' ordering tag is recorded without interpretation; sub-cards are not modelled and no GLB chassis yet."
+    },
+    {
+      "id": "juniper-ex4400-48p",
+      "display_name": "Juniper EX4400-48P (48-port PoE-bt Access Switch)",
+      "vendor": "Juniper",
+      "vendor_options": [
+        "Juniper"
+      ],
+      "kind": "switch",
+      "subcategory": "access-l3",
+      "tags": [
+        "campus",
+        "access",
+        "poe",
+        "poe-bt",
+        "100g",
+        "virtual-chassis",
+        "1u"
+      ],
+      "icon": {
+        "name": "switch-access",
+        "emoji": "\ud83d\udd0c"
+      },
+      "nos": [
+        "junos",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": false,
+        "image": null,
+        "ram_mb": null
+      },
+      "ports": [
+        {
+          "pattern": "ge-0/0/{n}",
+          "count": 48,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "poe": true,
+          "role": "access"
+        },
+        {
+          "pattern": "et-0/0/{n}",
+          "count": 2,
+          "type": "qsfp",
+          "speed_mbps": 100000,
+          "role": "uplink"
+        },
+        {
+          "pattern": "me0",
+          "count": 1,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "role": "mgmt"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null,
+        "psu": "1600 W AC, two slots (one preinstalled; second ordered separately for 1+1)",
+        "feed": "AC 100-120/200-240V",
+        "poe_budget_w": 1310
+      },
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-fixed, 441.7x399x43.7mm",
+        "width_mm": 441.7,
+        "depth_mm": 399,
+        "height_mm": 43.7,
+        "weight_g": 7220,
+        "psu_slots": 2,
+        "fan_tray_slots": 2
+      },
+      "slots": [
+        {
+          "id": "psu1",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "position": "rear",
+          "group": "power",
+          "default_module": "JPSU-1600-C-AC-AFO",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "psu2",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "position": "rear",
+          "group": "power",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "fan1",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan2",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "em",
+          "slot_type": "network-module",
+          "position": "front",
+          "accepts": [
+            "netmodule"
+          ],
+          "form_factor": "EX4400-EM",
+          "name_prefix": "0/2"
+        }
+      ],
+      "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf",
+          "note": "EX4400 Switch Hardware Guide, Table 21 (EX4400-48P): height 1.72 in. (4.37 cm), width 17.39 in. (44.17 cm), depth 15.71 in. (39.9 cm) with no power supply, fan module or extension module installed (16.93 in. / 43 cm with PSU and fan); front-mounting brackets extend the width to 19 in. Weight 7.22 kg without PSU, fans or extension module. Recorded as 441.7 x 399 x 43.7 mm and 7220 g."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf",
+          "note": "Hardware guide: the EX4400 is a modular single rack unit (1-U) device; the 19-in. front brackets extend the width to 19 in."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf",
+          "note": "Table 21: 48 x 10/100/1000 PoE-bt ports (up to 90 W per port) and 2 x 100GbE QSFP28 ports on the rear panel (Virtual Chassis ports by default); rear RJ-45 management port labeled MGMT (link LED reports 10/100/1000 Mbps), USB-C console, RJ-45 console, USB-A and one front extension-module slot. Row layout is UNVERIFIED and is not stored in the pack."
+        },
+        "interface_names": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf",
+          "note": "The hardware guide names the management interface me0 (labeled MGMT); ge-0/0/n and et-0/0/n are the Junos convention and are not quoted for this model."
+        },
+        "panel_offsets": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf",
+          "note": "Exact port pitch, rear QSFP28 position and LED offsets are proportional authored cues."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf",
+          "note": "The guide publishes heat dissipation in BTU/hr and PoE budgets, not a typical wattage; pack leaves typical_w null."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf",
+          "note": "No maximum system wattage is quoted for the EX4400-48P; the guide gives PSU ratings and BTU/hr heat dissipation. Pack leaves max_w null."
+        },
+        "poe_budget_w": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf",
+          "note": "Table 67 / Table 90: with one 1600 W AC supply the PoE-bt budget is 1310 W at 230 V (773 W at 110 V); with two supplies 2200 W at 230 V (1796 W at 110 V). The pack records the 1-PSU 230 V figure."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-power-system.html",
+          "note": "EX4400-48P and EX4400-48MP switches support 1600-W AC power supplies; one is preinstalled and a second is ordered separately."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-power-system.html",
+          "note": "Two power supply slots numbered 0 and 1 on the rear panel (one preinstalled, 'Empty slot for power supply' covered). AC and DC supplies, and different airflow directions, must not be mixed in one chassis."
+        },
+        "psu_default": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf",
+          "note": "Table 22: EX4400-48P ships with one 1600 W AC power supply (JPSU-1600-C-AC-AFO, front-to-back airflow) preinstalled in psu1; psu2 is an empty slot with a cover and the guide names no blank part number, so no blank_part is set."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/concept/ex4400-cooling-system.html",
+          "note": "Two fan module slots numbered 0 and 1 in the rear panel, fan modules preinstalled with front-to-back airflow on EX4400-48P. The fan module order code is not published for this model in the pages read, so no default fan module is modelled (UNVERIFIED)."
+        },
+        "hot_swappable": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-power-system.html",
+          "note": "Power system topic: 'The power supplies are fully redundant, load-sharing, and hot-removable and hot-insertable field-replaceable units (FRUs) when the second power supply is installed and running.' (slots psu1, psu2). Cooling topic: 'The fan modules are hot-removable and hot-insertable field-replaceable units (FRUs)' (slots fan1, fan2). Extension-module hot-swap requires taking the module offline first, so slot em stays unmarked."
+        },
+        "environment": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-site-guidelines.html",
+          "note": "Site guidelines: install in a rack or cabinet in a 'dry, clean, well-ventilated, and temperature-controlled environment'; normal operation 0-45 C, 5-90% noncondensing humidity; restricted-access areas such as equipment rooms and closets."
+        },
+        "lifecycle": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-system-overview.html",
+          "note": "The hardware guide is current for the line but no vendor lifecycle statement for the exact SKU EX4400-48P was read; not asserted."
+        }
+      },
+      "datasheet_note": "EX4400-48P: 1U access switch with 48 x 1GbE PoE-bt (90 W per port), 2 x rear 100GbE QSFP28 and one extension-module slot under Junos (Juniper EX4400 Switch Hardware Guide, V). Typical/max system power UNVERIFIED. Converted PACK-IND4 2026-10-25; no GLB chassis yet."
     }
   ],
   "_notes": "Migrated from network/devices/library/switches.json (v1) — ids stay bare here, the loader (backend/app/api/device_types.py) prefixes with 'switches:' when merging into the registry. capabilities_ref dropped (no capabilities.md consumer exists). snmp_oids left absent — the loader's _device_json_to_type() already falls back to the generic IF-MIB set (_IF_MIB_OIDS) when a device has none."

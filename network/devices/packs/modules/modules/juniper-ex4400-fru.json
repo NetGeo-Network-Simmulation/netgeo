@@ -1,0 +1,212 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "JPSU-1600-C-AC-AFO",
+      "display_name": "Juniper JPSU-1600-C-AC-AFO (1600 W AC power supply)",
+      "vendor": "Juniper",
+      "category": "psu",
+      "input": "ac",
+      "airflow": "front-to-back",
+      "power": {
+        "rated_w": 1600
+      },
+      "hot_swap": true,
+      "weight_kg": 0.91,
+      "compatible_hosts": [
+        "device:juniper-ex4400-48p"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-power-system.html",
+          "note": "Table 1 / Table 4: model number JPSU-1600-C-AC-AFO, output power 1600 W."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-power-system.html",
+          "note": "Table 4: AC input 100-120 VAC (12 A) and 200-240 VAC (9 A), 50-60 Hz, 80 PLUS Platinum."
+        },
+        "airflow": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf",
+          "note": "Table 14/22: the EX4400-48P 1600 W AC supply has front-to-back airflow (AIR OUT label, orange handle); 'AFO' in the model number is read from that table row."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-power-system.html",
+          "note": "'hot-removable and hot-insertable field-replaceable units (FRUs) when the second power supply is installed and running'."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf",
+          "note": "Table 21: 1600 W AC power supply 2.0 lb (0.91 kg)."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-power-system.html",
+          "note": "EX4400-48P and EX4400-48MP support 1600-W AC power supplies; do not mix AC/DC supplies or airflow directions, and do not install different PSU models in one chassis. Only the EX4400-48P host is listed here."
+        }
+      }
+    },
+    {
+      "part": "EX4400-EM-4S",
+      "display_name": "Juniper EX4400-EM-4S (4 x 10GbE SFP+ extension module)",
+      "vendor": "Juniper",
+      "category": "netmodule",
+      "form_factor": "EX4400-EM",
+      "width": "full",
+      "ports": [
+        {
+          "pattern": "xe-0/2/{n}",
+          "base": 0,
+          "count": 4,
+          "type": "sfp+",
+          "cage": "sfp+",
+          "speed_mbps": 10000
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "weight_kg": 0.09,
+      "compatible_hosts": [
+        "device:juniper-ex4400-48p"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-system-overview.html",
+          "note": "'4x10GbE SFP+ extension module (model number: EX4400-EM-4S)': up to four 1GbE SFP or 10GbE SFP+ transceivers; SFP and SFP+ must not be mixed."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-system-overview.html",
+          "note": "Table 3: optional extension module for EX4400 switches; the front-panel extension-module slot of the EX4400-48P is listed in the hardware guide. Not part of the shipping configuration; must be ordered separately."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-system-overview.html",
+          "note": "Junos commands in the topic address the module as fpc X pic 2 port 0; the interface name strings here follow Junos convention, not a vendor table."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-system-overview.html",
+          "note": "No per-module wattage is published on the pages read."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf",
+          "note": "Table 21 extension module weights: EM-1C 0.12 kg, EM-4S 0.09 kg, EM-4Y 0.13 kg."
+        }
+      }
+    },
+    {
+      "part": "EX4400-EM-4Y",
+      "display_name": "Juniper EX4400-EM-4Y (4 x 25GbE SFP28 extension module)",
+      "vendor": "Juniper",
+      "category": "netmodule",
+      "form_factor": "EX4400-EM",
+      "width": "full",
+      "ports": [
+        {
+          "pattern": "et-0/2/{n}",
+          "base": 0,
+          "count": 4,
+          "type": "sfp28",
+          "cage": "sfp28",
+          "speed_mbps": 25000
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "weight_kg": 0.13,
+      "compatible_hosts": [
+        "device:juniper-ex4400-48p"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-system-overview.html",
+          "note": "'4x25GbE SFP28 extension module (model number: EX4400-EM-4Y)': up to four 1GbE, 10GbE or 25GbE transceivers of one type; MACsec AES-256."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-system-overview.html",
+          "note": "Table 3: optional extension module for EX4400 switches; the front-panel extension-module slot of the EX4400-48P is listed in the hardware guide. Not part of the shipping configuration; must be ordered separately."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-system-overview.html",
+          "note": "Junos commands in the topic address the module as fpc X pic 2 port 0; the interface name strings here follow Junos convention, not a vendor table."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-system-overview.html",
+          "note": "No per-module wattage is published on the pages read."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf",
+          "note": "Table 21 extension module weights: EM-1C 0.12 kg, EM-4S 0.09 kg, EM-4Y 0.13 kg."
+        }
+      }
+    },
+    {
+      "part": "EX4400-EM-1C",
+      "display_name": "Juniper EX4400-EM-1C (1 x 100GbE QSFP28 extension module)",
+      "vendor": "Juniper",
+      "category": "netmodule",
+      "form_factor": "EX4400-EM",
+      "width": "full",
+      "ports": [
+        {
+          "pattern": "et-0/2/{n}",
+          "base": 0,
+          "count": 1,
+          "type": "qsfp",
+          "cage": "qsfp28",
+          "speed_mbps": 100000
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null
+      },
+      "weight_kg": 0.12,
+      "compatible_hosts": [
+        "device:juniper-ex4400-48p"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-system-overview.html",
+          "note": "'1x100GbE QSFP28 extension module (model number: EX4400-EM-1C)': one 40GbE QSFP+ or 100GbE QSFP28 transceiver; MACsec AES-256."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-system-overview.html",
+          "note": "Table 3: optional extension module for EX4400 switches; the front-panel extension-module slot of the EX4400-48P is listed in the hardware guide. Not part of the shipping configuration; must be ordered separately."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-system-overview.html",
+          "note": "Junos commands in the topic address the module as fpc X pic 2 port 0; the interface name strings here follow Junos convention, not a vendor table."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-system-overview.html",
+          "note": "No per-module wattage is published on the pages read."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf",
+          "note": "Table 21 extension module weights: EM-1C 0.12 kg, EM-4S 0.09 kg, EM-4Y 0.13 kg."
+        }
+      }
+    }
+  ]
+}

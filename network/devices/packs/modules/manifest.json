@@ -6,7 +6,7 @@
     "modules"
   ],
   "device_count": 0,
-  "module_count": 232,
+  "module_count": 236,
   "assets": {
     "module:A9K-24X10GE-1G-SE": {"body": "/3d/modules/a9k-24x10ge-1g-se.glb"},
     "module:A9K-4X100GE-QSFP28": {"body": "/3d/modules/a9k-4x100ge-qsfp28.glb"},
@@ -127,7 +127,8 @@
     {"source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/power-system.html", "note": "Juniper MX301 PSU/fan FRUs (juniper-mx301-fru.json): 850 W rating and hot-swap V; HV input class, airflow and fan wattage UNVERIFIED."},
     {"source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf", "note": "Fortinet FortiGate 900G PSUs (fortinet-fortigate-900g-psu.json): part numbers, input and hot-swap V; the PSU wattage is UNVERIFIED (rated_w null)."},
     {"source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf", "note": "ZTE ZXR10 9900 PSU/fan FRUs (zte-zxr10-fru.json): part numbers, input class and hot-plug V; per-PSU wattage UNVERIFIED (null). Datasheet dated 2018."},
-    {"source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf", "note": "ZTE ZXR10 5960 PSU/fan FRUs (zte-zxr10-fru.json): part numbers and input class V; per-PSU wattage, PSU/fan hot-swap and airflow UNVERIFIED. Datasheet dated 2019."}
+    {"source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf", "note": "ZTE ZXR10 5960 PSU/fan FRUs (zte-zxr10-fru.json): part numbers and input class V; per-PSU wattage, PSU/fan hot-swap and airflow UNVERIFIED. Datasheet dated 2019."},
+    {"source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf", "note": "Juniper EX4400 PSU and extension modules (juniper-ex4400-fru.json): JPSU-1600-C-AC-AFO and EX4400-EM-1C/4S/4Y part numbers, PSU rating/input/airflow/weight, extension-module ports and weights V; extension-module interface names and wattage UNVERIFIED. Fan modules are not modelled (order code not published in the pages read)."}
   ],
   "licenses": [
     {

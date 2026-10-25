@@ -21,7 +21,10 @@ EVIDENCE_DEVICES = {  # every V=true row of memory-vault/research/hot-swap-evide
     # ZTE datasheet (sdnfv.zte.com.cn 574bd90c-...pdf) states 9900 Series IMB/MPU/PSU/fan modules are hot pluggable; vault register has no ZTE rows
     "zte-zxr10-9908",
     # IEIT NF5280G7 white paper (en.ieisystem.com 1737615292677ff8...pdf) Table 2-2: "Features 2 hot-swap PSUs with 1+1 redundancy."
-    "inspur-nf5280g7"}
+    "inspur-nf5280g7",
+    # NETGEAR PSU installation guide (APS1000W/PSU_IG_EN.pdf) lists M4300-52G-POE+: "In models with more than one PSU, the PSUs are hot-pluggable."
+    # Juniper EX4400 hardware guide power/cooling topics: PSUs and fan modules are hot-removable and hot-insertable FRUs.
+    "netgear-m4300-52g-poe-plus", "juniper-ex4400-48p"}
 
 
 def slot(sid, **kw):
@@ -87,7 +90,7 @@ def test_pack_data_comes_only_from_the_v_rows():
     assert marked["netberg-aurora-830"] == {"psu1": True, "psu2": True}        # its fans are UNVERIFIED -> untouched
     assert "r1s1" not in marked["lenovo-sr650-v4"] and "ocp1" not in marked["lenovo-sr650-v4"]
     assert "nm" not in marked["cisco-c9300-48p-access"]
-    assert sum(len(v) for v in marked.values()) == 98  # 64 vault-register slots + 32 ZTE 9908 (mpu2, imb2, psu8, fan20) + 2 NF5280G7 psu
+    assert sum(len(v) for v in marked.values()) == 104  # 64 vault-register slots + 32 ZTE 9908 (mpu2, imb2, psu8, fan20) + 2 NF5280G7 psu + 2 M4300 psu + 4 EX4400-48P (psu2, fan2)
 
 
 # --- API -----------------------------------------------------------------------
