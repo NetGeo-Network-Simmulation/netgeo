@@ -17,7 +17,9 @@ C9300 = "switches:cisco-c9300-48p-access"
 EVIDENCE_DEVICES = {  # every V=true row of memory-vault/research/hot-swap-evidence-2026-10-17.md that has modelled slots
     "cisco-c9300-48p-access", "arista-7050sx3-48yc8c-leaf", "arista-7050cx3-32c-spine", "juniper-qfx5120-48y",
     "edgecore-as7726-32x", "fs-s5860-48sc", "ruckus-icx7850-32q", "netberg-aurora-830", "juniper-mx204-edge",
-    "lenovo-sr650-v4", "dell-r760-server", "netapp-aff-a90", "smartoptics-dcp-m-mux", "moxa-mds-g4028-l3-4xgs"}
+    "lenovo-sr650-v4", "dell-r760-server", "netapp-aff-a90", "smartoptics-dcp-m-mux", "moxa-mds-g4028-l3-4xgs",
+    # ZTE datasheet (sdnfv.zte.com.cn 574bd90c-...pdf) states 9900 Series IMB/MPU/PSU/fan modules are hot pluggable; vault register has no ZTE rows
+    "zte-zxr10-9908"}
 
 
 def slot(sid, **kw):
@@ -83,7 +85,7 @@ def test_pack_data_comes_only_from_the_v_rows():
     assert marked["netberg-aurora-830"] == {"psu1": True, "psu2": True}        # its fans are UNVERIFIED -> untouched
     assert "r1s1" not in marked["lenovo-sr650-v4"] and "ocp1" not in marked["lenovo-sr650-v4"]
     assert "nm" not in marked["cisco-c9300-48p-access"]
-    assert sum(len(v) for v in marked.values()) == 64
+    assert sum(len(v) for v in marked.values()) == 96  # 64 vault-register slots + 32 ZTE 9908 (mpu2, imb2, psu8, fan20)
 
 
 # --- API -----------------------------------------------------------------------

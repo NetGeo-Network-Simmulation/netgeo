@@ -3659,8 +3659,8 @@
         },
         "hot_swappable": {
           "status": "V",
-          "source": "https://www.zte.com.cn/global/product_index/ip_network_en/item03_en/zxr10-9900/zxr10_9900.html",
-          "note": "IMB, MPU, PSU and fan modules are hot pluggable (slots mpu1-2, imb1-2, psu1-8, fan1-20). Line-card and SFU hot-swap is not stated, so those slots stay unknown."
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "ZXR10 9900/9900-S datasheet, Reliability section, verbatim: 'All the key components of the ZXR10 9900 Series switch are redundant design and hot pluggable, including: Intelligent Monitor Boards, Management Process Units, Power supply modules, Fan modules.' The datasheet lists the 9908 as a 9900 Series model with exactly those slot types, so imb1-2, mpu1-2, psu1-8 and fan1-20 are hot-swappable. Line-card and SFU hot-swap is not stated, so those slots stay unknown."
         },
         "psu_slots": {
           "status": "V",
@@ -3782,7 +3782,6 @@
         },
         {
           "id": "mpu1",
-          "hot_swappable": true,
           "slot_type": "control",
           "width": "half",
           "group": "control",
@@ -3792,7 +3791,6 @@
         },
         {
           "id": "mpu2",
-          "hot_swappable": true,
           "slot_type": "control",
           "width": "half",
           "group": "control",
@@ -3842,7 +3840,6 @@
         },
         {
           "id": "psu1",
-          "hot_swappable": true,
           "slot_type": "psu",
           "group": "power",
           "accepts": [
@@ -3851,7 +3848,6 @@
         },
         {
           "id": "psu2",
-          "hot_swappable": true,
           "slot_type": "psu",
           "group": "power",
           "accepts": [
@@ -3860,7 +3856,6 @@
         },
         {
           "id": "psu3",
-          "hot_swappable": true,
           "slot_type": "psu",
           "group": "power",
           "accepts": [
@@ -3869,7 +3864,6 @@
         },
         {
           "id": "psu4",
-          "hot_swappable": true,
           "slot_type": "psu",
           "group": "power",
           "accepts": [
@@ -3878,7 +3872,6 @@
         },
         {
           "id": "fan1",
-          "hot_swappable": true,
           "slot_type": "fan",
           "position": "rear",
           "group": "cooling",
@@ -3888,7 +3881,6 @@
         },
         {
           "id": "fan2",
-          "hot_swappable": true,
           "slot_type": "fan",
           "position": "rear",
           "group": "cooling",
@@ -3898,7 +3890,6 @@
         },
         {
           "id": "fan3",
-          "hot_swappable": true,
           "slot_type": "fan",
           "position": "rear",
           "group": "cooling",
@@ -3949,9 +3940,9 @@
           "note": "Slot ordering and the placement of the half-width slots are described in words only; line-card, MPU and PSU positions are omitted."
         },
         "hot_swappable": {
-          "status": "V",
-          "source": "https://www.zte.com.cn/global/product_index/ip_network_en/item03_en/zxr10-9900/zxr10_9900.html",
-          "note": "Page text lists hot plugging as for the 9908 (MPU/monitor, PSU and fan modules); applied to mpu1-2, psu1-4 and fan1-3. Line-card and SFU hot-swap is not stated and stays unknown."
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "The datasheet states hot plugging of MPU, PSU and fan modules only for the 'ZXR10 9900 Series' (the 9908 family), not for the 9904-S, and the product page cited earlier has no hot-plug statement at all (checked 2026-10-25). All slots stay unknown."
         },
         "psu_slots": {
           "status": "V",

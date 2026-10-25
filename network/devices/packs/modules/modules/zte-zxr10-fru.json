@@ -32,8 +32,8 @@
         },
         "hot_swap": {
           "status": "V",
-          "source": "https://www.zte.com.cn/global/product_index/ip_network_en/item03_en/zxr10-9900/zxr10_9900.html",
-          "note": "Datasheet and page list PSU and fan modules as hot pluggable."
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "ZXR10 9900/9900-S datasheet, Reliability section, verbatim: 'All the key components of the ZXR10 9900 Series switch are redundant design and hot pluggable, including: Intelligent Monitor Boards, Management Process Units, Power supply modules, Fan modules.' The 9908 is a 9900 Series model, so its PSU and fan modules are hot pluggable."
         }
       }
     },
@@ -68,8 +68,8 @@
         },
         "hot_swap": {
           "status": "V",
-          "source": "https://www.zte.com.cn/global/product_index/ip_network_en/item03_en/zxr10-9900/zxr10_9900.html",
-          "note": "Datasheet and page list PSU and fan modules as hot pluggable."
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "ZXR10 9900/9900-S datasheet, Reliability section, verbatim: 'All the key components of the ZXR10 9900 Series switch are redundant design and hot pluggable, including: Intelligent Monitor Boards, Management Process Units, Power supply modules, Fan modules.' The 9908 is a 9900 Series model, so its PSU and fan modules are hot pluggable."
         }
       }
     },
@@ -96,8 +96,8 @@
         },
         "hot_swap": {
           "status": "V",
-          "source": "https://www.zte.com.cn/global/product_index/ip_network_en/item03_en/zxr10-9900/zxr10_9900.html",
-          "note": "Datasheet and page list PSU and fan modules as hot pluggable."
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "ZXR10 9900/9900-S datasheet, Reliability section, verbatim: 'All the key components of the ZXR10 9900 Series switch are redundant design and hot pluggable, including: Intelligent Monitor Boards, Management Process Units, Power supply modules, Fan modules.' The 9908 is a 9900 Series model, so its PSU and fan modules are hot pluggable."
         }
       }
     },
@@ -110,7 +110,6 @@
       "power": {
         "rated_w": null
       },
-      "hot_swap": true,
       "compatible_hosts": [
         "device:zte-zxr10-9904-s"
       ],
@@ -131,9 +130,9 @@
           "note": "Ordering table: PSU part for the 9904-S (junction box 9900-SACPWA-SLL is not modelled)."
         },
         "hot_swap": {
-          "status": "V",
-          "source": "https://www.zte.com.cn/global/product_index/ip_network_en/item03_en/zxr10-9900/zxr10_9900.html",
-          "note": "Datasheet and page list PSU and fan modules as hot pluggable."
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "The datasheet states hot plugging for the 'ZXR10 9900 Series' only, not for the 9900-S models, and the product page cited earlier has no hot-plug statement (checked 2026-10-25), so hot_swap is left unset."
         }
       }
     },
@@ -146,7 +145,6 @@
       "power": {
         "rated_w": null
       },
-      "hot_swap": true,
       "compatible_hosts": [
         "device:zte-zxr10-9904-s"
       ],
@@ -167,9 +165,9 @@
           "note": "Ordering table: PSU part for the 9904-S (junction box 9900-SDCPWA-SLL is not modelled)."
         },
         "hot_swap": {
-          "status": "V",
-          "source": "https://www.zte.com.cn/global/product_index/ip_network_en/item03_en/zxr10-9900/zxr10_9900.html",
-          "note": "Datasheet and page list PSU and fan modules as hot pluggable."
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "The datasheet states hot plugging for the 'ZXR10 9900 Series' only, not for the 9900-S models, and the product page cited earlier has no hot-plug statement (checked 2026-10-25), so hot_swap is left unset."
         }
       }
     },
@@ -179,7 +177,6 @@
       "vendor": "ZTE",
       "category": "fan",
       "airflow": "front-to-back",
-      "hot_swap": true,
       "compatible_hosts": [
         "device:zte-zxr10-9904-s"
       ],
@@ -195,9 +192,9 @@
           "note": "Chassis airflow is strictly front-to-back."
         },
         "hot_swap": {
-          "status": "V",
-          "source": "https://www.zte.com.cn/global/product_index/ip_network_en/item03_en/zxr10-9900/zxr10_9900.html",
-          "note": "Datasheet and page list PSU and fan modules as hot pluggable."
+          "status": "UNVERIFIED",
+          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
+          "note": "The datasheet states hot plugging for the 'ZXR10 9900 Series' only, not for the 9900-S models, and the product page cited earlier has no hot-plug statement (checked 2026-10-25), so hot_swap is left unset."
         }
       }
     },
