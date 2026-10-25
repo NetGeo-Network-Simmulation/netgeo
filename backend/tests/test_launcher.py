@@ -1234,3 +1234,117 @@ def test_minimize_and_close_are_marshaled_not_called_directly():
     bridge.minimize()
     bridge.close()
     assert len(marshaled) == 2
+
+
+# ---- SPA deep-link fallback (fix/spa-deeplink-126) -------------------------
+# Codex QA: GET /map (browser refresh / deep link) returned 404 while / worked.
+
+import http.client  # noqa: E402
+
+_INDEX = "<!doctype html><title>NetGeo SPA</title>"
+_HTML = {"Accept": "text/html,application/xhtml+xml"}
+
+
+@pytest.fixture
+def spa_client(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    (tmp_path / "index.html").write_text(_INDEX, encoding="utf-8")
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "app.js").write_text("console.log(1)", encoding="utf-8")
+    monkeypatch.setattr(launcher, "FRONTEND_DIST", tmp_path)
+    monkeypatch.setattr(launcher, "_FRONTEND_MOUNTED", False)
+    monkeypatch.setenv("NETGEO_ALLOWED_HOSTS", "testserver")
+    app = create_app()
+    launcher._mount_frontend(app)
+    return TestClient(app, raise_server_exceptions=False)
+
+
+@pytest.mark.parametrize("path", ["/", "/map", "/map/xyz", "/topology?x=1", "/map/"])
+def test_spa_deep_links_serve_index_with_csp(spa_client, path):
+    r = spa_client.get(path, headers=_HTML)
+    assert r.status_code == 200
+    assert "NetGeo SPA" in r.text
+    assert r.headers["content-type"].startswith("text/html")
+    assert "default-src 'self'" in r.headers["content-security-policy"]
+    assert r.headers["x-content-type-options"] == "nosniff"
+
+
+def test_spa_real_asset_still_served(spa_client):
+    r = spa_client.get("/assets/app.js")
+    assert r.status_code == 200 and "console.log" in r.text
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/api/does-not-exist", "/api", "/ws/nope", "/assets/missing.js", "/assets/nofile", "/missing.png", "/openapi.json.bak", "/docs/x"],
+)
+def test_spa_fallback_does_not_swallow_api_ws_or_assets(spa_client, path):
+    r = spa_client.get(path, headers=_HTML)
+    assert r.status_code == 404
+    assert "NetGeo SPA" not in r.text
+
+
+def test_spa_api_404_is_json(spa_client):
+    r = spa_client.get("/api/does-not-exist", headers={"Accept": "application/json"})
+    assert r.status_code == 404
+    assert r.headers["content-type"].startswith("application/json")
+
+
+def test_spa_non_html_accept_and_non_get_are_not_rewritten(spa_client):
+    assert spa_client.get("/map", headers={"Accept": "application/json"}).status_code == 404
+    assert spa_client.post("/map").status_code in (404, 405)
+
+
+def test_spa_openapi_and_docs_still_served(spa_client):
+    assert spa_client.get("/openapi.json").status_code in (200, 401, 403)
+    assert "NetGeo SPA" not in spa_client.get("/docs").text
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/%2e%2e/%2e%2e/etc/passwd", "/..%2f..%2fetc/passwd", "/%2e%2e%2fetc%2fpasswd", "/assets/..%2f..%2f..%2fetc/passwd", "/..%5c..%5cetc/passwd", "/map%00"],
+)
+def test_spa_traversal_variants_not_served(spa_client, path):
+    r = spa_client.get(path, headers=_HTML)
+    assert r.status_code == 404
+    assert "root:" not in r.text and "NetGeo SPA" not in r.text
+
+
+def test_spa_host_check_still_enforced(spa_client):
+    r = spa_client.get("/map", headers={**_HTML, "Host": "evil.example"})
+    assert r.status_code == 400
+
+
+def test_remote_frontend_server_spa_fallback(monkeypatch, tmp_path):
+    (tmp_path / "index.html").write_text(_INDEX, encoding="utf-8")
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "app.js").write_text("x", encoding="utf-8")
+    monkeypatch.setattr(launcher, "FRONTEND_DIST", tmp_path)
+    _url, server, thread = launcher._start_remote_frontend("http://127.0.0.1:9001")
+
+    def get(path, accept="text/html"):
+        conn = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=2)
+        conn.request("GET", path, headers={"Accept": accept})
+        resp = conn.getresponse()
+        body = resp.read().decode("utf-8", "replace")
+        conn.close()
+        return resp.status, body
+
+    try:
+        for path in ("/map", "/map/xyz", "/topology?x=1"):
+            status, body = get(path)
+            assert status == 200 and "NetGeo SPA" in body
+        assert get("/assets/app.js")[0] == 200
+        for path in ("/assets/missing.js", "/assets/nofile", "/api/x", "/ws/x", "/../etc/passwd",
+                     "/%2e%2e/etc/passwd", "/..%2fetc/passwd", "/missing.png"):
+            status, body = get(path)
+            assert status == 404, path
+            assert "NetGeo SPA" not in body and "root:" not in body
+        assert get("/map", accept="application/json")[0] == 404
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)

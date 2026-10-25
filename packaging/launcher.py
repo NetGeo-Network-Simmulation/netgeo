@@ -31,7 +31,7 @@ import webbrowser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import unquote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 FROZEN = getattr(sys, "frozen", False)
@@ -168,6 +168,47 @@ def _bundled_backend():
     return uvicorn, app
 
 
+_SPA_RESERVED = ("api", "ws", "docs", "redoc", "assets")
+
+
+def _spa_fallback_ok(raw_path: str, accept: str | None) -> bool:
+    """True when an unmatched GET should get index.html (client-side route).
+
+    Deep links / refreshes such as ``/map`` have no file on disk. Never for the
+    API, WebSocket, docs or asset namespaces, for anything that looks like a
+    file (has an extension), for traversal attempts, or when the client
+    explicitly asks for something other than HTML.
+    """
+    path = unquote(raw_path)
+    if "\x00" in path or "\\" in path:
+        return False
+    segments = [seg for seg in path.split("/") if seg]
+    if any(seg in ("..", ".") for seg in segments):
+        return False
+    if segments and (segments[0] in _SPA_RESERVED or "." in segments[-1]):
+        return False
+    return accept is None or "text/html" in accept or "*/*" in accept
+
+
+def _make_spa_static_files():
+    from fastapi.staticfiles import StaticFiles
+    from starlette.exceptions import HTTPException
+
+    class SPAStaticFiles(StaticFiles):
+        async def get_response(self, path, scope):
+            try:
+                return await super().get_response(path, scope)
+            except HTTPException as exc:
+                if exc.status_code != 404 or scope.get("method") not in ("GET", "HEAD"):
+                    raise
+                accept = dict(scope.get("headers", [])).get(b"accept")
+                if not _spa_fallback_ok(scope.get("path", ""), accept.decode("latin-1") if accept else None):
+                    raise
+                return await super().get_response("index.html", scope)
+
+    return SPAStaticFiles
+
+
 _FRONTEND_MOUNTED = False
 
 
@@ -175,10 +216,9 @@ def _mount_frontend(app) -> None:
     global _FRONTEND_MOUNTED
     if _FRONTEND_MOUNTED:
         return
-    from fastapi.staticfiles import StaticFiles
-
     if FRONTEND_DIST.is_dir():
-        app.mount("/", StaticFiles(directory=str(FRONTEND_DIST), html=True), name="frontend")
+        static_files = _make_spa_static_files()
+        app.mount("/", static_files(directory=str(FRONTEND_DIST), html=True), name="frontend")
         _FRONTEND_MOUNTED = True
     else:
         print(
@@ -277,8 +317,14 @@ class _FrontendOnlyHandler(SimpleHTTPRequestHandler):
         if path == "/api" or path.startswith(("/api/", "/ws")):
             self.send_error(404)
             return
-        target = Path(self.directory) / path.lstrip("/")
-        if path != "/" and not target.is_file():
+        decoded = unquote(path)
+        if any(seg == ".." for seg in decoded.split("/")) or "\x00" in decoded or "\\" in decoded:
+            self.send_error(404)
+            return
+        if path != "/" and not (Path(self.directory) / decoded.lstrip("/")).is_file():
+            if not _spa_fallback_ok(path, self.headers.get("Accept")):
+                self.send_error(404)
+                return
             self.path = "/"
         super().do_GET()
 
