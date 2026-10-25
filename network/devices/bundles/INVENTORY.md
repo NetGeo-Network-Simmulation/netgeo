@@ -111,7 +111,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | vyos | VyOS | 1 | 0 | 0/1 | 0/0 | yes | 0 | frr*, vyos* |
 | watchguard | WatchGuard | 2 | 0 | 2/2 | 0/0 | yes | 2 | fireboxos, fireware |
 | wiwynn | Wiwynn | 1 | 1 | 1/1 | 1/1 | yes | 1 | linux |
-| zte | ZTE | 6 | 21 | 2/6 | 10/21 | yes | 2 | ont-firmware, zxr-os* |
+| zte | ZTE | 6 | 21 | 2/6 | 10/21 | yes | 2 | olt-firmware, ont-firmware, zxr-os* |
 | zyxel | Zyxel | 1 | 0 | 1/1 | 0/0 | yes | 1 | zynos |
 
 ## Alias decisions
