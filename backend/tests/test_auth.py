@@ -25,6 +25,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from app.core.config import get_settings
 from app.core.security import create_access_token
+from app.core.setup_token import current_setup_token
 from app.main import app
 
 # ---- Fixtures ---------------------------------------------------------------
@@ -233,7 +234,8 @@ async def test_first_run_setup_flow(anon):
     assert resp.json()["setup_required"] is True
 
     resp = await anon.post(
-        "/api/auth/setup", json={"username": "surya", "password": "SuperSecret1"}
+        "/api/auth/setup",
+        json={"username": "surya", "password": "SuperSecret1", "setup_token": current_setup_token()},
     )
     assert resp.status_code == 200, resp.text
     assert "access_token" in resp.json()
@@ -256,7 +258,9 @@ async def test_setup_rejects_short_password(anon):
     from app.core import security as sec
     sec._users.clear()
 
-    resp = await anon.post("/api/auth/setup", json={"password": "short"})
+    resp = await anon.post(
+        "/api/auth/setup", json={"password": "short", "setup_token": current_setup_token()}
+    )
     assert resp.status_code == 422
     assert sec.is_setup_required()
 
@@ -268,7 +272,8 @@ async def test_setup_persists_across_restart(tmp_path, anon):
     sec.configure_auth_store(tmp_path / "auth.json")
 
     resp = await anon.post(
-        "/api/auth/setup", json={"username": "surya", "password": "SuperSecret1"}
+        "/api/auth/setup",
+        json={"username": "surya", "password": "SuperSecret1", "setup_token": current_setup_token()},
     )
     assert resp.status_code == 200
     assert (tmp_path / "auth.json").is_file()

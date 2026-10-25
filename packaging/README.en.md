@@ -359,6 +359,12 @@ rm ~/.config/netgeo/offline-map.mbtiles                      # remove -> back to
 data, same as saved projects/state), so an installed offline map survives an
 uninstall/reinstall cycle unless removed by hand.
 
+## Local engine security (SEC-1)
+
+- **Per-install JWT key**: the launcher generates a random `SECRET_KEY` on first run and stores it as `secret_key` (0600) next to `runtime.json` (`~/.config/netgeo/`); never printed. Existing installs keep working, old tokens just need a re-login. A strong `SECRET_KEY` from the environment (>=32 chars, not a repo placeholder) is still honoured.
+- **Host header**: the local engine only answers `127.0.0.1`/`localhost`/`[::1]` on its bound port (HTTP and WebSocket); anything else gets 400 (DNS-rebinding guard). The server profile uses `NETGEO_ALLOWED_HOSTS` when set.
+- **First-run admin setup**: needs a one-time token. The launcher opens via `/api/auth/setup/claim` (HttpOnly cookie) so the existing form still works; `--no-window` prints the link. On a server the token is in the backend log (or set `NETGEO_SETUP_TOKEN`).
+
 ## Not done (explicitly out of scope)
 
 - No `.deb`/`.rpm` for Linux (AppImage now exists, see "Linux — AppImage" above), no macOS build.

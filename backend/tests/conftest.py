@@ -13,6 +13,7 @@ Catatan desain:
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 # Matikan persistensi auth store SEBELUM app diimpor — TestClient menjalankan
 # lifespan yang memanggil configure_auth_store(); tanpa ini test bisa menulis
@@ -26,6 +27,14 @@ os.environ.setdefault("NETGEO_STATE_STORE", "")
 # ~/.config/netgeo/offline-map.mbtiles milik developer; kosongkan supaya tes
 # tidak diam-diam melihat "available: true" kalau file itu kebetulan ada.
 os.environ.setdefault("NETGEO_OFFLINE_MAP_PATH", "")
+# Launcher tests start the real local engine, which persists a per-install
+# SECRET_KEY next to runtime.json; keep that out of the developer's real
+# ~/.config/netgeo.
+import tempfile as _tempfile
+
+os.environ.setdefault(
+    "NETGEO_RUNTIME_CONFIG", str(Path(_tempfile.mkdtemp(prefix="netgeo-test-")) / "runtime.json")
+)
 
 import pytest
 import pytest_asyncio

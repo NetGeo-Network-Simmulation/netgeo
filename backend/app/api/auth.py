@@ -2,7 +2,10 @@
 
 POST /api/auth/login           — exchange credentials for a JWT token (public)
 GET  /api/auth/setup           — is first-run setup still pending?    (public)
-POST /api/auth/setup           — create the admin account, one time   (public)
+POST /api/auth/setup           — create the admin account, one time   (public,
+                                 needs the one-time setup token)
+GET  /api/auth/setup/claim     — browser hand-off: store the setup token in a
+                                 cookie, then redirect                  (public)
 GET  /api/auth/me              — current user's identity        (requires auth)
 POST /api/auth/change-password — change own password             (requires auth)
 
@@ -21,7 +24,10 @@ from __future__ import annotations
 import logging
 from typing import Annotated
 
+from urllib.parse import urlsplit
+
 from fastapi import APIRouter, Depends, Request
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 from app.api.deps import get_current_user
@@ -35,7 +41,10 @@ from app.core.security import (
     create_initial_admin,
     is_setup_required,
 )
-from app.exceptions.base import Conflict, Unauthorized, ValidationError
+from app.core.setup_token import clear_setup_token, verify_setup_token
+from app.exceptions.base import Conflict, Forbidden, Unauthorized, ValidationError
+
+SETUP_COOKIE = "netgeo_setup"
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +75,9 @@ class SetupRequest(BaseModel):
     # Username defaults to the configured admin name when omitted.
     username: str | None = None
     password: str = Field(min_length=MIN_PASSWORD_LENGTH)
+    # One-time token printed in the server log. May also arrive as the
+    # X-Setup-Token header or the cookie set by GET /auth/setup/claim.
+    setup_token: str | None = None
 
 
 class ChangePasswordRequest(BaseModel):
@@ -146,12 +158,22 @@ async def setup(body: SetupRequest, request: Request) -> TokenResponse:
     if not is_setup_required():
         raise Conflict("Setup has already been completed")
 
+    candidate = (
+        body.setup_token
+        or request.headers.get("x-setup-token")
+        or request.cookies.get(SETUP_COOKIE)
+    )
+    if not verify_setup_token(candidate):
+        logger.warning("First-run setup refused from %s: missing or wrong setup token", client_ip)
+        raise Forbidden("A valid one-time setup token is required (see the server log).")
+
     settings = get_settings()
     username = (body.username or settings.NETGEO_ADMIN_USER).strip()
     try:
         user = create_initial_admin(username, body.password)
     except ValueError as exc:
         raise ValidationError(str(exc))
+    clear_setup_token()
 
     logger.info(
         "First-run setup completed: admin user %r created from %s", username, client_ip
@@ -164,6 +186,28 @@ async def setup(body: SetupRequest, request: Request) -> TokenResponse:
         expires_in=expires_in,
     )
     return TokenResponse(access_token=token, token_type="bearer", expires_in=expires_in)
+
+
+@router.get("/setup/claim", include_in_schema=False)
+async def claim_setup(token: str = "", next: str = "/") -> RedirectResponse:
+    """Hand the one-time token to the browser so the existing setup form works.
+
+    The operator (or the native launcher) opens
+    ``/api/auth/setup/claim?token=...``; a correct token is stored in an
+    HttpOnly SameSite=Strict cookie that POST /auth/setup then reads. A wrong
+    token still redirects (no oracle), just without the cookie. ``next`` must be
+    a same-origin path.
+    """
+    parts = urlsplit(next)
+    if parts.scheme or parts.netloc or not next.startswith("/") or next.startswith("//") or "\\" in next:
+        next = "/"
+    response = RedirectResponse(next, status_code=303)
+    if is_setup_required() and verify_setup_token(token):
+        response.set_cookie(
+            SETUP_COOKIE, token, max_age=3600, path="/api/auth",
+            httponly=True, samesite="strict",
+        )
+    return response
 
 
 @router.post("/change-password")

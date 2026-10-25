@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -22,6 +23,7 @@ from app.api.ws import router as ws_router
 from app.core.config import APP_CHANNEL, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
+from app.core.setup_token import init_setup_token
 from app.core.security import (
     check_rate_limit,
     configure_auth_store,
@@ -150,6 +152,73 @@ class MaxBodySizeMiddleware:
 
 
 # ---------------------------------------------------------------------------
+# Host header allow-list (DNS-rebinding guard)
+# ---------------------------------------------------------------------------
+
+_HOST_REJECTED = json.dumps(
+    {"success": False, "error": {"code": "INVALID_HOST", "message": "Invalid host header."}}
+).encode()
+
+
+def _allowed_hosts() -> frozenset[str]:
+    """Allow-list from NETGEO_ALLOWED_HOSTS, re-read per request.
+
+    The native launcher binds a fresh random port on every (re)start in the same
+    process, so the value cannot be frozen at import time. Empty = disabled; "*"
+    anywhere = disabled. An entry without ":port" matches that name on any port.
+    """
+    raw = os.environ.get("NETGEO_ALLOWED_HOSTS")
+    if raw is None:
+        raw = settings.NETGEO_ALLOWED_HOSTS
+    return frozenset(h.strip().lower() for h in raw.split(",") if h.strip())
+
+
+def _host_allowed(host_header: str, allowed: frozenset[str]) -> bool:
+    host = host_header.strip().lower()
+    if not host:
+        return False
+    if host in allowed:
+        return True
+    # Strip a trailing :port, taking care not to cut an IPv6 literal in half.
+    name, sep, port = host.rpartition(":")
+    return bool(sep) and port.isdigit() and not name.endswith(":") and name in allowed
+
+
+class HostCheckMiddleware:
+    """Reject requests whose Host is not on the allow-list (HTTP and WebSocket).
+
+    A page on evil.example that re-resolves to 127.0.0.1 is same-origin to the
+    browser, so CORS never applies; the only server-side tell is the Host header.
+    """
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+
+    async def __call__(self, scope: dict, receive: Any, send: Any) -> None:
+        if scope["type"] in ("http", "websocket"):
+            allowed = _allowed_hosts()
+            if allowed and "*" not in allowed:
+                host = ""
+                for key, value in scope.get("headers", []):
+                    if key == b"host":
+                        host = value.decode("latin-1")
+                        break
+                if not _host_allowed(host, allowed):
+                    if scope["type"] == "websocket":
+                        await receive()  # websocket.connect
+                        await send({"type": "websocket.close", "code": 1008})
+                    else:
+                        await send({
+                            "type": "http.response.start",
+                            "status": 400,
+                            "headers": [[b"content-type", b"application/json"]],
+                        })
+                        await send({"type": "http.response.body", "body": _HOST_REJECTED})
+                    return
+        await self.app(scope, receive, send)
+
+
+# ---------------------------------------------------------------------------
 # Security response headers
 # ---------------------------------------------------------------------------
 
@@ -161,6 +230,41 @@ _SECURITY_HEADERS: list[tuple[bytes, bytes]] = [
     (b"referrer-policy", b"no-referrer"),
     (b"cross-origin-opener-policy", b"same-origin"),
 ]
+
+
+# Content-Security-Policy for the served frontend. Derived from the hosts the
+# frontend really contacts (grep of frontend/src): OSM / OpenTopoMap / Esri raster
+# tiles (config/mapTiles.ts, config/gisLayers.ts), Nominatim geocoding, Overpass,
+# Open-Elevation. CARTO is allowed pre-emptively (basemap fallback listed in the
+# project notes). 'unsafe-inline' for styles only: React `style=` attributes and
+# MapLibre/xterm inject inline styles; scripts stay 'self' (no inline script).
+# blob: = MapLibre workers + GLB/texture object URLs.
+_TILE_HOSTS = (
+    "https://*.tile.openstreetmap.org https://tile.openstreetmap.org "
+    "https://*.tile.opentopomap.org https://server.arcgisonline.com "
+    "https://*.basemaps.cartocdn.com"
+)
+_CONNECT_HOSTS = (
+    "https://nominatim.openstreetmap.org https://overpass-api.de "
+    "https://api.open-elevation.com"
+)
+CONTENT_SECURITY_POLICY = "; ".join([
+    "default-src 'self'",
+    "script-src 'self' 'wasm-unsafe-eval'",
+    "style-src 'self' 'unsafe-inline'",
+    f"img-src 'self' data: blob: {_TILE_HOSTS}",
+    "font-src 'self' data:",
+    f"connect-src 'self' ws: wss: blob: data: {_TILE_HOSTS} {_CONNECT_HOSTS}",
+    "worker-src 'self' blob:",
+    "child-src 'self' blob:",
+    "object-src 'none'",
+    "frame-src 'none'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+]).encode()
+# Swagger UI / ReDoc load scripts from a CDN and would break under the policy.
+_CSP_EXEMPT_PATHS = ("/docs", "/redoc", "/openapi.json")
 
 
 class ApiV2AliasMiddleware:
@@ -198,10 +302,15 @@ class SecurityHeadersMiddleware:
             await self.app(scope, receive, send)
             return
 
+        path = scope.get("path", "")
+        send_csp = not path.startswith(_CSP_EXEMPT_PATHS)
+
         async def send_with_headers(message: dict) -> None:
             if message["type"] == "http.response.start":
                 headers = message.setdefault("headers", [])
                 headers.extend(_SECURITY_HEADERS)
+                if send_csp:
+                    headers.append((b"content-security-policy", CONTENT_SECURITY_POLICY))
                 if settings.ENABLE_HSTS:
                     headers.append(
                         (b"strict-transport-security", b"max-age=31536000; includeSubDomains")
@@ -235,10 +344,20 @@ def _init_admin_from_settings() -> None:
         init_admin_user(settings.NETGEO_ADMIN_USER, settings.NETGEO_ADMIN_PASSWORD)
         return
 
+    token, generated = init_setup_token(
+        os.environ.get("NETGEO_SETUP_TOKEN") or settings.NETGEO_SETUP_TOKEN
+    )
+    shown = (
+        f"Setup token (one-time, valid until the admin is created): {token}\n"
+        "Open  <server-url>/api/auth/setup/claim?token=<token>  in your browser, or send\n"
+        "it as the X-Setup-Token header, then create the admin password.\n"
+        if generated
+        else "The setup token is the configured NETGEO_SETUP_TOKEN value.\n"
+    )
     logger.warning(
-        "\n\n[FIRST-RUN SETUP] No admin account is configured.\n"
-        "Open the NetGeo web UI to create the admin password (one-time setup),\n"
-        "or set NETGEO_ADMIN_PASSWORD in your .env file before startup.\n",
+        "\n\n[FIRST-RUN SETUP] No admin account is configured.\n%s"
+        "Or set NETGEO_ADMIN_PASSWORD in your .env file before startup.\n",
+        shown,
     )
 
 
@@ -294,9 +413,13 @@ def create_app() -> FastAPI:
         allow_headers=["Authorization", "Content-Type", "X-API-Key", "X-Request-ID"],
     )
 
-    # NG-NFR-04: /api/v2 alias — added last so it runs outermost (rewrites
-    # the path before rate limiting and routing see it).
+    # NG-NFR-04: /api/v2 alias — rewrites the path before rate limiting and
+    # routing see it.
     app.add_middleware(ApiV2AliasMiddleware)
+
+    # DNS-rebinding guard: added last so it is the outermost layer and a bad
+    # Host never reaches anything else (incl. WebSocket upgrades).
+    app.add_middleware(HostCheckMiddleware)
 
     register_exception_handlers(app)
     app.include_router(api_router)   # /api/*
