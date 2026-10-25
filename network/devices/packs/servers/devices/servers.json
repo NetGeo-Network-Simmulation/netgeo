@@ -367,8 +367,8 @@
         "form_factor": "2U-rackmount"
       },
       "slots": [
-        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"]},
-        {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"]}
+        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"], "hot_swappable": true},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"], "hot_swappable": true}
       ],
       "field_provenance": {
         "psu_slots": {"status": "V", "source": "https://en.ieisystem.com/product/server/11232.html", "note": "'CRPS standard PSUs with 1+1 redundancy' = two supplies; the page prints neither a bay count nor a position."},
@@ -398,6 +398,11 @@
           "status": "V",
           "source": "https://en.ieisystem.com/product/server/11232.html",
           "note": "1+1 redundant CRPS options are 800W, 1300W, 1600W, 2000W and 2700W."
+        },
+        "hot_swappable": {
+          "status": "V",
+          "source": "https://en.ieisystem.com/global/file/2025-01-23/1737615292677ff808181916b6855912019491f139055e38.pdf",
+          "note": "NF5280G7 white paper (SHA-256 1aa3986e6093615441124c9ac4adc5092f3fe44d03d8cf09484d61a21b904d3d), Table 2-2 Availability and Serviceability, verbatim: 'Features 2 hot-swap PSUs with 1+1 redundancy.' Applies to psu1 and psu2; fan hot-swap is stated separately on the product page and stays unmarked."
         }
       },
       "datasheet_note": "NF5280G7: dual 4th/5th Gen Intel Xeon Scalable, 32 DDR5 DIMM, hingga 45 drive 2,5 inci atau 20 drive 3,5 inci, dan hingga 20 slot PCIe (IEIT SYSTEMS, V). Konsumsi daya sistem UNVERIFIED; angka vendor adalah rating PSU."
