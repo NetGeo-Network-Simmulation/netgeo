@@ -48,13 +48,33 @@ export function modeForEngine(mode: DistributionMode, remote: boolean): Distribu
   return mode === 'headless' ? 'headless' : 'native-offline';
 }
 
-export function runtimeProfileFromSearch(search: string): RuntimeProfile | null {
+interface PageContext {
+  origin: string;
+  native: boolean;
+}
+
+function currentPage(): PageContext {
+  if (typeof window === 'undefined') return { origin: '', native: false };
+  return { origin: window.location.origin, native: 'pywebview' in window };
+}
+
+/** SEC-2: a URL query must never re-point the engine to an arbitrary origin
+ *  (a crafted link would send login/setup credentials to it). Accept only the
+ *  page's own origin or a loopback engine; the one legitimate cross-origin
+ *  case is the native launcher (pywebview shell serving the UI from loopback)
+ *  attaching to a user-configured remote engine. */
+function queryEngineAllowed(origin: string, page: PageContext): boolean {
+  if (origin === page.origin || normalizeLocalOrigin(origin)) return true;
+  return page.native && normalizeLocalOrigin(page.origin) !== null;
+}
+
+export function runtimeProfileFromSearch(search: string, page: PageContext = currentPage()): RuntimeProfile | null {
   const params = new URLSearchParams(search);
   const mode = params.get('netgeoRuntime');
   const engine = params.get('netgeoEngine') ?? '';
   if (mode === 'native-remote' || mode === 'full-online') {
     const remoteOrigin = normalizeRemoteOrigin(engine);
-    return remoteOrigin ? { mode, remoteOrigin, localOrigin: '' } : null;
+    return remoteOrigin && queryEngineAllowed(remoteOrigin, page) ? { mode, remoteOrigin, localOrigin: '' } : null;
   }
   if (mode === 'headless') {
     const localOrigin = normalizeLocalOrigin(engine);
