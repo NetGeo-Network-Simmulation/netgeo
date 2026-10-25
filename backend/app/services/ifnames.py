@@ -75,6 +75,13 @@ _PHYSICAL: dict[str, tuple[int, list[tuple[int, str]]]] = {
     "junos": (0, [(0, "ge-0/0/{n}"), (10000, "xe-0/0/{n}"), (25000, "et-0/0/{n}")]),
     "eos": (1, [(0, "Ethernet{n}")]),
     "routeros": (1, [(0, "ether{n}")]),
+    # ZXROS: 4-field <type>-<shelf>/<slot>/<subslot>/<port>, ports 1-based; gei GE, xgei 10GE, xxvgei 25GE, cgei 100GE.
+    # Source (research/zte-nos-products-2026-10-18 §1.1, V(2nd)): ntc-templates zte_zxros fixture
+    # `show interface brief` (xgei-1/1/0/1, xxvgei-1/1/0/11, cgei-1/1/0/33; the xxvgei type is read from
+    # the fixture itself, the research note missed it) and a ZTE support-forum paste (gei-0/1/x/x).
+    # UNVERIFIED: the 1/1/0 shelf/slot/subslot prefix is a fixed-form default; no 40G type name is
+    # sourced, so that speed takes the xxvgei tier; loopback names are not sourced (see _LOOPBACKS).
+    "zxr-os": (1, [(0, "gei-1/1/0/{n}"), (10000, "xgei-1/1/0/{n}"), (25000, "xxvgei-1/1/0/{n}"), (100000, "cgei-1/1/0/{n}")]),
     "vrp": (0, [(0, "GigabitEthernet0/0/{n}"), (10000, "10GE0/0/{n}"), (25000, "25GE0/0/{n}"),
                 (40000, "40GE0/0/{n}"), (100000, "100GE0/0/{n}")]),
     "sros": (1, [(0, "1/1/{n}"), (40000, "1/1/c{n}/1")]),
@@ -94,6 +101,7 @@ _NATIVE: dict[str, re.Pattern] = {k: re.compile(v) for k, v in {
     "eos": r"Ethernet\d+(?:/\d+){0,2}",
     "routeros": r"ether\d+|sfp(?:-sfpplus|28-)?\d+|qsfpplus\d+-\d+",
     "vrp": r"(?:GigabitEthernet|\d+GE)\d+(?:/\d+){2}",
+    "zxr-os": r"(?:xxv|x|c)?gei-\d+(?:/\d+){3}",
     "sros": r"\d+/\d+/(?:c\d+/)?\d+",
     "srl": r"ethernet-\d+/\d+(?:/\d+)?",
     "vyos": r"eth\d+",
@@ -106,12 +114,13 @@ _PHYSICAL_SRC = re.compile(
     r"(?i)(?:ethernet|ether|eth)\d+(?:/\d+)*"
     r"|(?:fast|gigabit|ten|twentyfive|forty|hundred)\w*?\d+(?:/\d+)*"
     r"|\d+ge\d+(?:/\d+)*"
+    r"|(?:xxv|x|c)?gei-\d+(?:/\d+){3}"
     r"|(?:ge|xe|et)-\d+/\d+/\d+"
     r"|\d+/\d+/c?\d+(?:/\d+)?"
     r"|ethernet-\d+/\d+(?:/\d+)?"
 )
 _SROS_SRC = re.compile(r"\d+/\d+/c?(\d+)(?:/\d+)?")
-_ONE_BASED = re.compile(r"(?i)ethernet\d+(?:/\d+)?|ether\d+|ethernet-\d+/\d+(?:/\d+)?")
+_ONE_BASED = re.compile(r"(?i)ethernet\d+(?:/\d+)?|ether\d+|ethernet-\d+/\d+(?:/\d+)?|(?:xxv|x|c)?gei-\d+(?:/\d+){3}")
 
 
 def _ordinal(name: str) -> int:
@@ -154,7 +163,7 @@ def native_name(name: str, nos: str, speed: int = 1000,
     the interface's speed, or all pack ports when none has that speed."""
     if nos not in _PHYSICAL:  # forgeos (and unknown NOS) keep the intent verbatim
         return name
-    if m := _LOOPBACK.fullmatch(name):
+    if nos in _LOOPBACKS and (m := _LOOPBACK.fullmatch(name)):  # ZXROS loopback name unsourced: kept verbatim
         zero, more = _LOOPBACKS[nos]
         n = int(m[1] or 0)
         return zero if n == 0 else more.format(n=n)

@@ -30,7 +30,7 @@ _EXAMPLES = configgen._CONFIGGEN_DIR / "forgeos" / "examples"
 _PE = ("pe-router-bgp-ospf", "pe1")
 CASES = {
     "ios": _PE, "iosxr": _PE, "nxos": _PE, "junos": _PE, "routeros": _PE, "vyos": _PE,
-    "frr": _PE, "bird": _PE, "sros": _PE, "srl": _PE, "vrp": _PE, "forgeos": _PE,
+    "frr": _PE, "bird": _PE, "sros": _PE, "srl": _PE, "vrp": _PE, "zxr-os": _PE, "forgeos": _PE,
     "eos": ("leaf-evpn-vxlan", "leaf1"),
 }
 
@@ -63,7 +63,7 @@ def _node(example: str, case: str) -> Node:
 def test_every_template_and_nos_has_a_target_row():
     assert set(configgen.targets()) == set(configgen._TEMPLATE_MAP) == set(CASES)
     on_disk = {p.name for p in configgen._TEMPLATE_DIR.glob("*.j2")}
-    assert {configgen._TEMPLATE_MAP[k] for k in configgen.targets()} == on_disk  # 13 templates
+    assert {configgen._TEMPLATE_MAP[k] for k in configgen.targets()} == on_disk  # 14 templates
     for key, t in configgen.targets().items():
         assert t["oracle"] in {"batfish", "vtysh", "birdp", "yang", "none"}, key
         assert t["comment"] in {"!", "#"}, key
@@ -669,6 +669,13 @@ def test_frr_vrf_and_ebgp_syntax():
     ("eth3", "junos", 10000, "xe-0/0/3"),
     ("eth3", "junos", 100000, "et-0/0/3"),
     ("eth3", "vrp", 10000, "10GE0/0/3"),
+    # ZXROS 4-field names, ports 1-based (ntc-templates zte_zxros fixtures)
+    ("GigabitEthernet0/1", "zxr-os", 1000, "gei-1/1/0/2"),
+    ("eth0", "zxr-os", 10000, "xgei-1/1/0/1"),
+    ("eth10", "zxr-os", 25000, "xxvgei-1/1/0/11"),
+    ("eth32", "zxr-os", 100000, "cgei-1/1/0/33"),
+    ("xgei-1/1/0/5", "zxr-os", 10000, "xgei-1/1/0/5"),  # already native
+    ("xgei-1/1/0/5", "junos", 1000, "ge-0/0/4"),        # read back to ordinal 4 (1-based)
     ("eth0", "sros", 100000, "1/1/c1/1"),
     ("eth0", "sros", 10000, "1/1/1"),
     # other dialects' names read back to an ordinal
@@ -683,6 +690,7 @@ def test_frr_vrf_and_ebgp_syntax():
     ("Loopback0", "junos", 1000, "lo0"),
     ("Loopback2", "junos", 1000, "lo0.2"),
     ("Loopback0", "vrp", 1000, "LoopBack0"),
+    ("Loopback0", "zxr-os", 1000, "Loopback0"),  # ZXROS loopback name is unsourced: verbatim
     ("Loopback0", "routeros", 1000, "lobridge"),
     ("Loopback0", "sros", 1000, "system"),
     ("Loopback2", "sros", 1000, "lo2"),
@@ -699,7 +707,7 @@ def test_native_name_table(name, nos, speed, want):
 
 
 def test_native_names_are_idempotent():
-    for nos in ("ios", "iosxr", "nxos", "junos", "eos", "routeros", "vrp", "sros", "vyos", "frr", "bird"):
+    for nos in ("ios", "iosxr", "nxos", "junos", "eos", "routeros", "vrp", "zxr-os", "sros", "vyos", "frr", "bird"):
         for src in ("GigabitEthernet0/0", "eth5", "Loopback0", "Loopback3"):
             once = native_name(src, nos, 10000)
             assert native_name(once, nos, 10000) == once, (nos, src, once)

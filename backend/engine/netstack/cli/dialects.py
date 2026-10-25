@@ -205,6 +205,16 @@ class EosDialect(CiscoDialect):
         eos.start(s)
 
 
+class ZxrosDialect(CiscoDialect):
+    """ZTE ZXROS (``nos == "zxr-os"``), fidelity: shape. Cisco-like user/privileged/config prompts and
+    `no` negation are inherited as-is; ZXROS prompt strings and show formats are UNVERIFIED (no image,
+    no public CLI reference; research/zte-nos-products-2026-10-18 §1.1). Own name only, so bundles can
+    tell it from the plain Cisco fallback.
+    shortcut: no ZTE-specific show/error wording, upgrade when ZTE command references are obtained."""
+
+    name = "zxros"
+
+
 # =============================== MikroTik =======================================
 class MikrotikDialect(Dialect):
     """Menu paths, item commands and sim views live in :mod:`engine.netstack.cli.routeros`."""
@@ -340,6 +350,7 @@ _BY_NOS: dict[str, Dialect] = {
     "junos": JunosDialect(),
     "vrp": VrpDialect(),
     "eos": EosDialect(),
+    "zxr-os": ZxrosDialect(),
     "sros": SrosDialect(),
 }
 

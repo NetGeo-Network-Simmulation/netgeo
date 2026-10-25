@@ -3,7 +3,7 @@
 # could not be fully verified from a primary source; the reason sits on the row.
 #
 # Target registry for config-gen: one row per `nos` key of configgen._TEMPLATE_MAP
-# (13 keys, 13 templates; ios/iosxr/nxos each have their own cisco_*.j2 since Slice 1.3).
+# (14 keys, 14 templates; ios/iosxr/nxos each have their own cisco_*.j2 since Slice 1.3).
 #
 #   vendor    display name used in the `target:` header of every rendered config
 #   version   default target version (override per request via `version`)
@@ -87,6 +87,16 @@ targets:
       - https://support.huawei.com/enterprise/en/doc/EDOC1100125833/bcd36635/ipv4-static-route-configuration
       - https://support.huawei.com/enterprise/en/doc/EDOC1100335695/4189dec8/bgp-mpls-ip-vpn-configuration
     oracle: none  # Batfish has no VRP parser
+  zxr-os:
+    vendor: ZTE ZXROS
+    version: V5.10.00.50  # PROVISIONAL: ZTE publishes no ZXROS release name (images/notes sit behind support.zte.com.cn); this is the `show version` of a real ZXCTN 6120H-S in a public ntc-templates fixture (V(2nd))
+    release_notes: https://support.zte.com.cn/support/doccenter/  # gated doc centre entry point, nothing readable without login
+    comment: "!"  # UNVERIFIED: Cisco-like CLI (Netmiko zte_zxros inherits CiscoBase); the comment leader itself is not sourced
+    doc_urls:  # fidelity: shape (interface/IP/OSPF only). OSPF + SVI syntax is V(2nd) from old-train manual summaries (not opened); no primary ZTE config guide was readable
+      - https://www.zte.com.cn/global/product_index/ip_network_en/item02_en/zxr10-m6000-s/zxr10_m6000_s.html  # product page: ZXROS naming, NETCONF/YANG advertised
+      - https://raw.githubusercontent.com/ktbyers/netmiko/develop/netmiko/zte/zte_zxros.py  # CLI modes, `write` to save
+      - https://raw.githubusercontent.com/networktocode/ntc-templates/master/tests/zte_zxros/show_interface_brief/zte_zxros_show_interface_brief.raw  # gei-/xgei-/xxvgei-/cgei- 4-field names
+    oracle: none  # no image, no Batfish parser, no public YANG
   sros:
     vendor: Nokia SR OS
     version: "26.7.R1"  # Nokia release-info page: SR OS 26.7.R1, 2026-07-09

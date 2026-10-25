@@ -61,6 +61,8 @@ class Nos(str, Enum):
     srl = "srl"
     frr = "frr"
     vrp = "vrp"
+    # ZTE ZXROS/ROSng (routers, switches). Shape-level only: no image, no oracle (research/zte-nos-products-2026-10-18).
+    zxr_os = "zxr-os"
     # Open vSwitch L2 switch. Real only as an emulated node (mode=emul, kind=switch);
     # in pure-sim it is just a label on the ordinary sim Switch, like every other NOS.
     ovs = "ovs"

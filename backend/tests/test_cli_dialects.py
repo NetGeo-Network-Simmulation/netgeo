@@ -26,6 +26,8 @@ def test_registry_maps_nos_to_dialect():
     assert [for_nos(n).name for n in ("eos", "junos", "vrp", "sros", "routeros")] == [
         "eos", "junos", "vrp", "sros", "mikrotik",
     ]
+    assert for_nos("zxr-os").name == "zxros"   # shape level: Cisco-like grammar under its own name
+    assert _s("zxr-os", "R1").prompt == "R1>"
     assert _s("routeros").dialect == "mikrotik"      # the dialect compares equal to its name
 
 

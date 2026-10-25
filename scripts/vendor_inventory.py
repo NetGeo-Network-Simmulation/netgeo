@@ -143,7 +143,7 @@ def scan() -> dict:
 
 
 def _targets() -> set[str]:
-    return set(re.findall(r"^  ([a-z0-9_]+):\s*$", TARGETS.read_text(encoding="utf-8").split("\ntargets:\n", 1)[1],
+    return set(re.findall(r"^  ([a-z0-9_-]+):\s*$", TARGETS.read_text(encoding="utf-8").split("\ntargets:\n", 1)[1],
                           re.M))
 
 

@@ -172,7 +172,24 @@
     "modules:ZTE-C620-XGPON16",
     "modules:ZTE-C620-XGSPON16"
   ],
-  "nos_profile": "hardware-only",
+  "nos_profile": {
+    "targets": [
+      {
+        "byoi_kind": null,
+        "devices": [
+          "switches:zte-zxr10-5960-4m-hc",
+          "switches:zte-zxr10-5960-56qu-hc",
+          "switches:zte-zxr10-9904-s",
+          "switches:zte-zxr10-9908"
+        ],
+        "dialect_id": "zxros",
+        "dialect_level": "shape",
+        "nos_id": "zxr-os",
+        "oracle_level": "none",
+        "template_id": "zte_zxros.j2"
+      }
+    ]
+  },
   "rights": {
     "logo_profile": "public",
     "rights_note_missing_packs": [],
