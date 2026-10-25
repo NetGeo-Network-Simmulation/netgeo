@@ -26,13 +26,19 @@ for a .rpm/.deb package install (those have no interactive step).
 """
 from __future__ import annotations
 
+import html
+import ipaddress
 import json
 import logging
+import socket
 import sqlite3
 import tempfile
-from collections.abc import Callable
+import time
+from collections.abc import Callable, Iterator
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import BinaryIO
+from urllib.parse import urljoin, urlsplit
 
 import httpx
 
@@ -44,6 +50,89 @@ logger = logging.getLogger(__name__)
 # Real region packages (a metro area to a small province at street zoom) are
 # tens to low hundreds of MB; whole-country extracts can reach a few GB.
 MAX_OFFLINE_MAP_BYTES = 4 * 1024**3  # 4 GiB
+
+
+# SEC-2 download hardening: redirect hops, wall-clock budget, per-socket timeout.
+MAX_REDIRECTS = 3
+MAX_DOWNLOAD_SECONDS = 600.0
+_REDIRECT_STATUSES = {301, 302, 303, 307, 308}
+_CGNAT = ipaddress.ip_network("100.64.0.0/10")
+_NAT64 = ipaddress.ip_network("64:ff9b::/96")
+
+# Tags whose *content* is dropped too (not just the tag itself).
+_DROP_CONTENT_TAGS = {
+    "script", "style", "iframe", "object", "embed", "template", "noscript",
+    "textarea", "title", "svg", "math", "frame", "frameset",
+}
+_MAX_ATTRIBUTION_CHARS = 2000
+
+
+class _AttributionSanitizer(HTMLParser):
+    """Allowlist reducer: plain text, plus ``<a href="https://...">`` links.
+    Every other tag/attribute (iframe, srcdoc, on*, style, javascript: URLs…)
+    is dropped; text is re-escaped so nothing the source wrote can re-enter
+    as markup."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.out: list[str] = []
+        self._in_a = False
+        self._drop_depth = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in _DROP_CONTENT_TAGS:
+            self._drop_depth += 1
+            return
+        if tag != "a" or self._in_a or self._drop_depth:
+            return
+        href = dict(attrs).get("href") or ""
+        if _safe_https_href(href):
+            self._in_a = True
+            self.out.append(
+                f'<a href="{html.escape(href, quote=True)}" target="_blank" rel="noopener noreferrer">'
+            )
+
+    def handle_startendtag(self, tag, attrs):
+        # Self-closing form (<iframe/>, <a/>) opens nothing that needs closing.
+        pass
+
+    def handle_endtag(self, tag):
+        if tag in _DROP_CONTENT_TAGS:
+            self._drop_depth = max(0, self._drop_depth - 1)
+        elif tag == "a" and self._in_a:
+            self._in_a = False
+            self.out.append("</a>")
+
+    def handle_data(self, data):
+        if not self._drop_depth:
+            self.out.append(html.escape(data, quote=False))
+
+
+def _safe_https_href(href: str) -> bool:
+    if not href or len(href) > 2048 or any(c.isspace() or ord(c) < 32 for c in href):
+        return False
+    try:
+        parts = urlsplit(href)
+    except ValueError:
+        return False
+    return parts.scheme == "https" and bool(parts.hostname) and not parts.username and not parts.password
+
+
+def sanitize_attribution(raw: str | None) -> str | None:
+    """MBTiles ``attribution`` is attacker-controllable file content that the
+    frontend ends up in an innerHTML sink (MapLibre AttributionControl), so
+    reduce it server-side to text + https links (stored-XSS fix, SEC-2)."""
+    if raw is None:
+        return None
+    parser = _AttributionSanitizer()
+    try:
+        parser.feed(str(raw)[:_MAX_ATTRIBUTION_CHARS])
+        parser.close()
+    except Exception:  # noqa: BLE001 - malformed markup must never 500 /status
+        return None
+    if parser._in_a:
+        parser.out.append("</a>")
+    return "".join(parser.out) or None
 
 
 def _resolve_path() -> Path | None:
@@ -130,7 +219,7 @@ def get_status() -> dict:
         "available": True,
         "path": str(path),
         "region": meta.get("name"),
-        "attribution": meta.get("attribution"),
+        "attribution": sanitize_attribution(meta.get("attribution")),
         "min_zoom": int(meta["minzoom"]) if meta.get("minzoom", "").isdigit() else None,
         "max_zoom": int(meta["maxzoom"]) if meta.get("maxzoom", "").isdigit() else None,
         # "pbf" = vector (MapLibre vector source); anything else (png/jpg/webp,
@@ -251,14 +340,97 @@ def install_from_stream(fileobj: BinaryIO) -> dict:
     return _install_atomic(lambda out: _write_capped(chunks, out))
 
 
-def install_from_url(url: str) -> dict:
+def _public_addresses(host: str, port: int) -> list[str]:
+    """Resolve ``host`` and return its addresses, raising ``ValueError`` unless
+    EVERY one is a public unicast address (no loopback/private/link-local/
+    multicast/CGNAT/metadata/reserved). Generic message on purpose: the
+    endpoint must not double as an internal-network probe."""
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except OSError:
+        raise ValueError("url host could not be resolved") from None
+    addrs: list[str] = []
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0].split("%")[0])
+        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+            ip = ip.ipv4_mapped
+        blocked = (
+            not ip.is_global
+            or ip.is_loopback or ip.is_private or ip.is_link_local or ip.is_multicast
+            or ip.is_unspecified or ip.is_reserved
+            or (ip.version == 4 and ip in _CGNAT)
+            or (ip.version == 6 and ip in _NAT64)
+        )
+        if blocked:
+            raise ValueError("url host is not a public address")
+        addrs.append(str(ip))
+    if not addrs:
+        raise ValueError("url host could not be resolved")
+    return addrs
+
+
+def _open_pinned(client: httpx.Client, url: str):
+    """Validate ``url`` and open a streaming GET pinned to the validated IP
+    (closes the DNS-rebinding gap between check and connect). TLS still
+    verifies the certificate against the original hostname via SNI."""
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https"):
+        raise ValueError("url must start with http:// or https://")
+    host = parts.hostname
+    if not host or parts.username or parts.password:
+        raise ValueError("url is not allowed")
+    port = parts.port or (443 if parts.scheme == "https" else 80)
+    ip = _public_addresses(host, port)[0]
+    netloc = f"[{ip}]" if ":" in ip else ip
+    pinned = parts._replace(netloc=f"{netloc}:{port}").geturl()
+    headers = {"Host": parts.netloc.rsplit("@", 1)[-1]}
+    extensions = {"sni_hostname": host} if parts.scheme == "https" else {}
+    return client.stream("GET", pinned, headers=headers, extensions=extensions)
+
+
+def _guarded_chunks(url: str, transport: httpx.BaseTransport | None) -> Iterator[bytes]:
+    """Yield the body of ``url``, following at most ``MAX_REDIRECTS`` redirects
+    by hand so every hop is re-validated, within a wall-clock budget."""
+    deadline = time.monotonic() + MAX_DOWNLOAD_SECONDS
+    # trust_env=False: ignore *_PROXY env vars, which would bypass the pinning.
+    with httpx.Client(
+        follow_redirects=False,
+        trust_env=False,
+        timeout=httpx.Timeout(15.0),
+        transport=transport,
+    ) as client:
+        current = url
+        for _hop in range(MAX_REDIRECTS + 1):
+            with _open_pinned(client, current) as resp:
+                if resp.status_code in _REDIRECT_STATUSES:
+                    location = resp.headers.get("location")
+                    if not location:
+                        raise ValueError("redirect without a Location header")
+                    current = urljoin(current, location)
+                    continue
+                resp.raise_for_status()
+                length = resp.headers.get("content-length", "")
+                if length.isdigit() and int(length) > MAX_OFFLINE_MAP_BYTES:
+                    raise ValueError(
+                        f"file exceeds the {MAX_OFFLINE_MAP_BYTES // 1024**3} GiB limit"
+                    )
+                for chunk in resp.iter_bytes(1024 * 1024):
+                    if time.monotonic() > deadline:
+                        raise ValueError("download exceeded the time limit")
+                    yield chunk
+                return
+        raise ValueError(f"too many redirects (max {MAX_REDIRECTS})")
+
+
+def install_from_url(url: str, *, transport: httpx.BaseTransport | None = None) -> dict:
     """Download an MBTiles file from ``url`` and install it. Raises
-    ``ValueError``, ``sqlite3.Error``, or ``httpx.HTTPError``."""
+    ``ValueError``, ``sqlite3.Error``, or ``httpx.HTTPError``. Blocking —
+    call from a worker thread (the API route uses ``run_in_threadpool``).
+    Only public hosts are reachable, on the first request and on every
+    redirect hop (SEC-2 SSRF fix)."""
     if not url.startswith(("http://", "https://")):
         raise ValueError("url must start with http:// or https://")
-    with httpx.stream("GET", url, follow_redirects=True, timeout=60.0) as resp:
-        resp.raise_for_status()
-        return _install_atomic(lambda out: _write_capped(resp.iter_bytes(1024 * 1024), out))
+    return _install_atomic(lambda out: _write_capped(_guarded_chunks(url, transport), out))
 
 
 def remove_installed() -> dict:

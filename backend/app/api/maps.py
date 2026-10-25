@@ -31,6 +31,7 @@ from typing import Annotated
 
 import httpx
 from fastapi import APIRouter, File, HTTPException, Request, Response, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
 from app.exceptions.base import ValidationError
@@ -91,7 +92,7 @@ async def maps_font_range(fontstack: str, range_file: str) -> Response:
 @router.post("/offline-map/upload")
 async def maps_offline_upload(file: Annotated[UploadFile, File()]) -> dict:
     try:
-        return offline_maps.install_from_stream(file.file)
+        return await run_in_threadpool(offline_maps.install_from_stream, file.file)
     except (ValueError, sqlite3.Error) as exc:
         raise ValidationError(f"could not install {file.filename!r}: {exc}")
 
@@ -99,7 +100,7 @@ async def maps_offline_upload(file: Annotated[UploadFile, File()]) -> dict:
 @router.post("/offline-map/download")
 async def maps_offline_download(body: InstallFromUrlRequest) -> dict:
     try:
-        return offline_maps.install_from_url(body.url)
+        return await run_in_threadpool(offline_maps.install_from_url, body.url)
     except (ValueError, sqlite3.Error) as exc:
         raise ValidationError(f"could not install from URL: {exc}")
     except httpx.HTTPError as exc:

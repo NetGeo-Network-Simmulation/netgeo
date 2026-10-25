@@ -37,7 +37,8 @@ describe('runtime profile', () => {
   });
 
   it('accepts one validated launcher endpoint for REST and WebSocket startup', () => {
-    expect(runtimeProfileFromSearch('?netgeoRuntime=native-remote&netgeoEngine=https%3A%2F%2Fengine.test%3A9443%2Fignored')).toEqual({
+    const nativeLoopback = { origin: 'http://127.0.0.1:8123', native: true };
+    expect(runtimeProfileFromSearch('?netgeoRuntime=native-remote&netgeoEngine=https%3A%2F%2Fengine.test%3A9443%2Fignored', nativeLoopback)).toEqual({
       mode: 'native-remote',
       remoteOrigin: 'https://engine.test:9443',
       localOrigin: '',
@@ -53,10 +54,25 @@ describe('runtime profile', () => {
       localOrigin: '',
     });
     expect(runtimeProfileFromSearch('?netgeoRuntime=headless&netgeoEngine=https%3A%2F%2Fremote.test')).toBeNull();
-    expect(runtimeProfileFromSearch('?netgeoRuntime=native-remote&netgeoEngine=ftp%3A%2F%2Fengine.test')).toBeNull();
+    expect(runtimeProfileFromSearch('?netgeoRuntime=native-remote&netgeoEngine=ftp%3A%2F%2Fengine.test', nativeLoopback)).toBeNull();
+  });
+
+  it('SEC-2: a query cannot re-point a plain browser page at a foreign engine', () => {
+    const browser = { origin: 'https://netgeo.example.test', native: false };
+    const evil = '?netgeoRuntime=full-online&netgeoEngine=https%3A%2F%2Fevil.test';
+    expect(runtimeProfileFromSearch(evil, browser)).toBeNull();
+    expect(runtimeProfileFromSearch('?netgeoRuntime=native-remote&netgeoEngine=http%3A%2F%2F10.0.0.5%3A8000', browser)).toBeNull();
+    // same-origin and loopback engines stay allowed
+    expect(runtimeProfileFromSearch('?netgeoRuntime=full-online&netgeoEngine=https%3A%2F%2Fnetgeo.example.test', browser)?.remoteOrigin)
+      .toBe('https://netgeo.example.test');
+    expect(runtimeProfileFromSearch('?netgeoRuntime=native-remote&netgeoEngine=http%3A%2F%2Flocalhost%3A8000', browser)?.remoteOrigin)
+      .toBe('http://localhost:8000');
+    // native shell served from a non-loopback page origin is not trusted either
+    expect(runtimeProfileFromSearch(evil, { origin: 'https://netgeo.example.test', native: true })).toBeNull();
   });
 
   it('consumes launcher startup data once and keeps REST and WebSocket paired', () => {
+    window.pywebview = { api: {} as never, platform: 'qt', token: 'test' };
     window.history.replaceState({}, '', '/?netgeoRuntime=native-remote&netgeoEngine=https%3A%2F%2Fengine.test%3A9443');
 
     expect(readRuntimeProfile().remoteOrigin).toBe('https://engine.test:9443');

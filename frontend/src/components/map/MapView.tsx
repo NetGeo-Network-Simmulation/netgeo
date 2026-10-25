@@ -168,7 +168,7 @@ function rasterSource(cfg: {
     // at bottom-left (QA-visual #2 — the default bottom-right spot stacked it
     // behind the zoom control and, before #3's move, the signal legend), so
     // it just needed sources to read from.
-    attribution: cfg.attribution,
+    attribution: safeAttribution(cfg),
   };
 }
 
@@ -183,6 +183,30 @@ function firstVectorLayerId(map: MapLibreMap): string | undefined {
     return layer.id;
   }
   return undefined;
+}
+
+/** SEC-2: MapLibre's AttributionControl writes this string with innerHTML. The
+ *  online providers' strings are static and ours; the offline one comes from
+ *  an operator-installed MBTiles file. The server already sanitizes it, but
+ *  re-reduce it here (defense in depth) to text + https links before it can
+ *  reach that sink. */
+function safeAttribution(cfg: { attribution?: string; offline?: boolean }): string | undefined {
+  if (!cfg.offline || !cfg.attribution) return cfg.attribution;
+  const doc = new DOMParser().parseFromString(cfg.attribution, 'text/html');
+  const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const walk = (node: Node): string => Array.from(node.childNodes).map((n) => {
+    if (n.nodeType === Node.TEXT_NODE) return esc(n.textContent ?? '');
+    if (!(n instanceof Element)) return '';
+    const tag = n.tagName.toLowerCase();
+    if (tag === 'a') {
+      const href = n.getAttribute('href') ?? '';
+      return /^https:\/\/[^\s"'<>]+$/i.test(href)
+        ? `<a href="${href}" target="_blank" rel="noopener noreferrer">${esc(n.textContent ?? '')}</a>`
+        : esc(n.textContent ?? '');
+    }
+    return ['script', 'style', 'iframe', 'object', 'embed', 'template', 'svg', 'math'].includes(tag) ? '' : walk(n);
+  }).join('');
+  return walk(doc.body);
 }
 
 function syncRasterLayers(
@@ -223,7 +247,7 @@ function syncRasterLayers(
       type: 'vector',
       tiles: [cfg.url],
       maxzoom: cfg.maxZoom ?? 14,
-      attribution: cfg.attribution,
+      attribution: safeAttribution(cfg),
     });
     for (const layer of vectorBaseLayers(theme)) {
       map.addLayer(

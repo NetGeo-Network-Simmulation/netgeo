@@ -15,7 +15,11 @@ import gzip
 import json
 import sqlite3
 
+import httpx
+import pytest
+
 from app.core.config import get_settings
+from app.services import offline_maps
 
 _PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 _FAKE_TILE = _PNG_MAGIC + b"fake-tile-bytes"
@@ -316,3 +320,155 @@ async def test_remove_is_a_noop_when_nothing_installed(client, tmp_path, monkeyp
     resp = await client.delete("/api/maps/offline-map")
     assert resp.status_code == 200
     assert resp.json()["available"] is False
+
+
+# --- SEC-2: attribution sanitizer + download SSRF guard -------------------
+
+
+def test_sanitize_attribution_strips_iframe_srcdoc_payload():
+    payload = (
+        'OSM <iframe srcdoc="<script>parent.sessionStorage</script>"></iframe>'
+        '<img src=x onerror=alert(1)><script>alert(1)</script>'
+        '<a href="javascript:alert(1)" onclick="x()">bad</a>'
+        '<a href="https://osm.org/copyright" onclick="x()" style="x">&copy; OSM</a>'
+    )
+    out = offline_maps.sanitize_attribution(payload)
+    assert out == (
+        'OSM bad<a href="https://osm.org/copyright" target="_blank" '
+        'rel="noopener noreferrer">\xa9 OSM</a>'
+    )
+    for bad in ("iframe", "srcdoc", "script", "onerror", "onclick", "javascript:", "<img", "style"):
+        assert bad not in out
+
+
+def test_sanitize_attribution_keeps_plain_text_and_escapes():
+    assert offline_maps.sanitize_attribution("\xa9 OpenMapTiles \xa9 OpenStreetMap contributors") == (
+        "\xa9 OpenMapTiles \xa9 OpenStreetMap contributors"
+    )
+    assert offline_maps.sanitize_attribution("a < b & c") == "a &lt; b &amp; c"
+    assert offline_maps.sanitize_attribution(None) is None
+    assert offline_maps.sanitize_attribution("<iframe></iframe>") is None
+    # http:// and data: links lose the anchor but keep the text
+    assert offline_maps.sanitize_attribution('<a href="http://x.test">t</a>') == "t"
+    assert offline_maps.sanitize_attribution('<a href="https://x.test">t') == (
+        '<a href="https://x.test" target="_blank" rel="noopener noreferrer">t</a>'
+    )
+
+
+async def test_status_returns_sanitized_attribution(client, tmp_path, monkeypatch):
+    path = tmp_path / "evil.mbtiles"
+    _make_mbtiles(path)
+    conn = sqlite3.connect(path)
+    conn.execute(
+        "UPDATE metadata SET value=? WHERE name='attribution'",
+        ('<iframe srcdoc="<script>alert(1)</script>"></iframe>ok',),
+    )
+    conn.commit()
+    conn.close()
+    monkeypatch.setattr(get_settings(), "NETGEO_OFFLINE_MAP_PATH", str(path))
+    body = (await client.get("/api/maps/status")).json()
+    assert body["attribution"] == "ok"
+
+
+def _dns(monkeypatch, table):
+    def fake(host, port, *a, **k):
+        if host not in table:
+            raise OSError("nxdomain")
+        ips = table[host]
+        return [(2 if ":" not in ip else 10, 1, 6, "", (ip, port)) for ip in ips]
+
+    monkeypatch.setattr(offline_maps.socket, "getaddrinfo", fake)
+
+
+@pytest.mark.parametrize(
+    "ip",
+    ["127.0.0.1", "10.0.0.5", "192.168.1.1", "172.16.0.1", "169.254.169.254", "100.64.0.1",
+     "224.0.0.1", "0.0.0.0", "::1", "fe80::1", "fd00:ec2::254", "::ffff:127.0.0.1", "ff02::1"],
+)
+def test_public_addresses_rejects_non_public(monkeypatch, ip):
+    _dns(monkeypatch, {"h.test": [ip]})
+    with pytest.raises(ValueError, match="not a public address"):
+        offline_maps._public_addresses("h.test", 443)
+
+
+def test_public_addresses_rejects_mixed_answers_and_accepts_public(monkeypatch):
+    _dns(monkeypatch, {"mixed.test": ["93.184.216.34", "10.0.0.1"], "ok.test": ["93.184.216.34"]})
+    with pytest.raises(ValueError):
+        offline_maps._public_addresses("mixed.test", 443)
+    assert offline_maps._public_addresses("ok.test", 443) == ["93.184.216.34"]
+
+
+def _sec2_mbtiles_bytes(tmp_path):
+    p = tmp_path / "src.mbtiles"
+    _make_mbtiles(p)
+    return p.read_bytes()
+
+
+async def test_download_blocks_private_initial_url(client, tmp_path, monkeypatch):
+    target = tmp_path / "installed.mbtiles"
+    monkeypatch.setattr(get_settings(), "NETGEO_OFFLINE_MAP_PATH", str(target))
+    _dns(monkeypatch, {"internal.test": ["10.1.2.3"]})
+    for url in ("http://internal.test/x.mbtiles", "http://127.0.0.1:8000/x", "http://[::1]/x"):
+        resp = await client.post("/api/maps/offline-map/download", json={"url": url})
+        assert resp.status_code == 422, url
+    assert not target.exists()
+
+
+def test_download_blocks_redirect_to_metadata_and_pins_ip(tmp_path, monkeypatch):
+    monkeypatch.setattr(get_settings(), "NETGEO_OFFLINE_MAP_PATH", str(tmp_path / "i.mbtiles"))
+    _dns(monkeypatch, {"pub.test": ["93.184.216.34"], "meta.test": ["169.254.169.254"]})
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((request.url.host, request.headers["host"]))
+        return httpx.Response(302, headers={"location": "http://meta.test/latest"})
+
+    with pytest.raises(ValueError, match="not a public address"):
+        offline_maps.install_from_url("http://pub.test/a", transport=httpx.MockTransport(handler))
+    # first hop went to the pinned IP with the original Host; second never sent
+    assert seen == [("93.184.216.34", "pub.test")]
+    assert not (tmp_path / "i.mbtiles").exists()
+
+
+def test_download_limits_redirect_hops(tmp_path, monkeypatch):
+    monkeypatch.setattr(get_settings(), "NETGEO_OFFLINE_MAP_PATH", str(tmp_path / "i.mbtiles"))
+    _dns(monkeypatch, {"pub.test": ["93.184.216.34"]})
+    count = []
+
+    def handler(request):
+        count.append(1)
+        return httpx.Response(301, headers={"location": "/again"})
+
+    with pytest.raises(ValueError, match="too many redirects"):
+        offline_maps.install_from_url("https://pub.test/a", transport=httpx.MockTransport(handler))
+    assert len(count) == offline_maps.MAX_REDIRECTS + 1
+
+
+def test_download_follows_public_redirect_and_installs(tmp_path, monkeypatch):
+    target = tmp_path / "i.mbtiles"
+    monkeypatch.setattr(get_settings(), "NETGEO_OFFLINE_MAP_PATH", str(target))
+    _dns(monkeypatch, {"pub.test": ["93.184.216.34"], "cdn.test": ["93.184.216.35"]})
+    data = _sec2_mbtiles_bytes(tmp_path)
+
+    def handler(request):
+        if request.headers["host"] == "pub.test":
+            return httpx.Response(302, headers={"location": "https://cdn.test/f.mbtiles"})
+        return httpx.Response(200, content=data)
+
+    status = offline_maps.install_from_url("http://pub.test/a", transport=httpx.MockTransport(handler))
+    assert status["available"] is True and target.exists()
+
+
+def test_download_enforces_size_and_time_limits(tmp_path, monkeypatch):
+    monkeypatch.setattr(get_settings(), "NETGEO_OFFLINE_MAP_PATH", str(tmp_path / "i.mbtiles"))
+    _dns(monkeypatch, {"pub.test": ["93.184.216.34"]})
+    monkeypatch.setattr(offline_maps, "MAX_OFFLINE_MAP_BYTES", 10)
+    big = httpx.MockTransport(lambda r: httpx.Response(200, content=b"x" * 100))
+    with pytest.raises(ValueError, match="exceeds"):
+        offline_maps.install_from_url("http://pub.test/a", transport=big)
+
+    monkeypatch.setattr(offline_maps, "MAX_OFFLINE_MAP_BYTES", 4 * 1024**3)
+    monkeypatch.setattr(offline_maps, "MAX_DOWNLOAD_SECONDS", -1.0)
+    with pytest.raises(ValueError, match="time limit"):
+        offline_maps.install_from_url("http://pub.test/a", transport=httpx.MockTransport(lambda r: httpx.Response(200, content=b"x")))
+    assert list(tmp_path.glob("*.part")) == []
