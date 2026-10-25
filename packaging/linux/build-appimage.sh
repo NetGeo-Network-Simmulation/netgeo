@@ -49,19 +49,27 @@ PLUGIN="$TOOLS_DIR/linuxdeploy-plugin-appimage-x86_64.AppImage"
 # the file behind it changes over time, so a rebuild months later would
 # silently pack a different linuxdeploy/appimagetool). Bump these two
 # tags deliberately when a newer one is needed.
-for pair in \
-    "$LINUXDEPLOY https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage" \
-    "$PLUGIN https://github.com/linuxdeploy/linuxdeploy-plugin-appimage/releases/download/1-alpha-20250213-1/linuxdeploy-plugin-appimage-x86_64.AppImage"
+# These binaries are EXECUTED during the build, so each is also pinned by
+# SHA-256 (a re-pushed release asset or a hijacked CDN must fail the build, not
+# get packed into the shipped AppImage). Bump URL and hash together.
+for triple in \
+    "$LINUXDEPLOY c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage" \
+    "$PLUGIN 992d502a248e14ab185448ddf6f6e7d25558cb84d4623c354c3af350c25fccb3 https://github.com/linuxdeploy/linuxdeploy-plugin-appimage/releases/download/1-alpha-20250213-1/linuxdeploy-plugin-appimage-x86_64.AppImage"
 do
-    dest="${pair%% *}"; url="${pair#* }"
+    read -r dest sha url <<<"$triple"
     if [ ! -f "$dest" ]; then
         echo "Fetching $(basename "$dest") ..."
         # -f: fail (non-zero exit) on HTTP errors instead of writing the
         # error page body to $dest and reporting success — that was a
         # silent-corruption bug, not just a missing retry.
         curl -fL -o "$dest" -s "$url"
-        chmod +x "$dest"
     fi
+    if ! echo "$sha  $dest" | sha256sum -c --status -; then
+        echo "error: SHA-256 mismatch for $(basename "$dest") (expected $sha)" >&2
+        rm -f "$dest"
+        exit 1
+    fi
+    chmod +x "$dest"
 done
 
 # --appimage-extract-and-run: this environment has no guarantee of a FUSE
