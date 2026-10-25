@@ -447,10 +447,9 @@ def test_batch6_successor_and_renamed_skus_match_their_provenance():
     for field in ("dimensions", "ru", "weight", "pon_ports", "uplink_ports_per_card", "input_current_voltage"):
         assert status("zte-zxa10-c620", field) == "V", field
         assert c620["field_provenance"][field]["source"].startswith("https://www.zte.com.cn/")
-    # only a retailer states two control cards, so the total uplink count is second-hand
-    for field in ("control_card_count", "port_inventory", "psu"):
-        assert status("zte-zxa10-c620", field) == "V(2nd)", field
-    for field in ("power_typical_w", "power_max_w", "slot_layout"):
+    # only a retailer states two control cards, so those fields are secondary only: UNVERIFIED
+    for field in ("control_card_count", "port_inventory", "psu", "slots", "psu_slots", "psu_default",
+                  "power_typical_w", "power_max_w", "slot_layout"):
         assert status("zte-zxa10-c620", field) == "UNVERIFIED", field
 
     nokia = devices["nokia-lightspan-fx-olt"]

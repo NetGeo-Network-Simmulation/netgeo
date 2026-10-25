@@ -240,21 +240,31 @@ def test_d_records_are_the_pack_records_unchanged(vendor, built):
 
 
 # ----------------------------------------------------------------- (e) tiers and EoS
-# Known data gap (not weakened): these vendors ship records whose field_provenance still has V(2nd)
-# (secondary-source) fields. Closing it needs primary-source datasheet research per field, and the
-# builder must not rewrite provenance, so the tier check is a strict xfail: it flips to XPASS (a
-# failure) the moment a vendor is clean, forcing the entry out of this list.
-V2ND_GAP = {"adtran", "apc", "celestica", "dzs", "ericsson", "forcepoint", "gigabyte", "hillstone-networks",
-            "hitron-technologies", "hpe", "padtec", "parallel-wireless", "pure-storage", "vantiva", "zte"}
-V2ND_REASON = "records carry V(2nd) provenance fields; needs primary-source (V) datasheet research, bundle ships only V/UNVERIFIED (C8 e)"
-
-
-@pytest.mark.parametrize("vendor", [pytest.param(v, marks=pytest.mark.xfail(reason=V2ND_REASON, strict=True)) if v in V2ND_GAP else v
-                                    for v in VENDORS])
+# C8 e: a shipped record's field_provenance carries only V (vendor-domain, model-bound) or UNVERIFIED.
+@per_vendor
 def test_e_tiers_are_only_v_or_unverified(vendor, built):
     for rec in (*_docs(_zip(built[vendor]), "devices/"), *_docs(_zip(built[vendor]), "modules/")):
         statuses = {p["status"] for p in (rec.get("field_provenance") or {}).values() if isinstance(p, dict)}
         assert statuses <= {"V", "UNVERIFIED"}, f"{rec.get('id') or rec['part']}: {statuses}"
+
+
+def test_e_no_pack_provenance_status_outside_v_or_unverified():
+    """Same rule at the source: every field_provenance entry in every pack JSON, bundled or core."""
+    def entries(node):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key == "field_provenance" and isinstance(value, dict):
+                    yield from (v for v in value.values() if isinstance(v, dict))
+                else:
+                    yield from entries(value)
+        elif isinstance(node, list):
+            for item in node:
+                yield from entries(item)
+
+    bad = sorted({(f.relative_to(PACKS).as_posix(), e.get("status")) for f in PACKS.rglob("*.json")
+                  for e in entries(json.loads(f.read_text(encoding="utf-8"))) if e.get("status") not in ("V", "UNVERIFIED")},
+                 key=str)
+    assert bad == [], f"provenance status must be V or UNVERIFIED: {bad}"
 
 
 @per_vendor
