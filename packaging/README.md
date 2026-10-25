@@ -434,6 +434,12 @@ diuji**: build dengan onedir sungguhan (butuh `pyinstaller` + frontend
 build), instalasi nyata via `apt install ./netgeo_*.deb` /
 `dnf install ./netgeo-*.rpm` di mesin bersih, dan jalur CI end-to-end.
 
+## Keamanan engine lokal (SEC-1)
+
+- **Kunci JWT per-instalasi**: peluncur membuat `SECRET_KEY` acak saat pertama jalan dan menyimpannya di `secret_key` (0600) di samping `runtime.json` (`~/.config/netgeo/`); tidak pernah dicetak. Pemasangan lama tetap jalan, hanya token lama harus login ulang. `SECRET_KEY` kuat dari environment (>=32 karakter, bukan placeholder repo) tetap dipakai.
+- **Host header**: engine lokal hanya menjawab `127.0.0.1`/`localhost`/`[::1]` dengan port yang terikat (HTTP dan WebSocket); selain itu 400 (anti DNS-rebinding). Profil server memakai `NETGEO_ALLOWED_HOSTS` bila diisi.
+- **Setup admin pertama**: butuh token sekali-pakai. Peluncur membukanya lewat `/api/auth/setup/claim` (cookie HttpOnly) sehingga form lama tetap jalan; mode `--no-window` mencetak tautannya. Di server, token ada di log backend (atau set `NETGEO_SETUP_TOKEN`).
+
 ## Belum dikerjakan (sengaja di luar scope)
 
 - Belum ada build macOS.

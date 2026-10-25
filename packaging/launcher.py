@@ -19,6 +19,7 @@ import ctypes.util
 import functools
 import json
 import os
+import secrets
 import signal
 import socket
 import subprocess
@@ -89,8 +90,78 @@ def _wait_until_ready(
     return False
 
 
+_MIN_SECRET_KEY_LENGTH = 32
+
+
+def _secret_key_path() -> Path:
+    # Next to runtime.json: the launcher's one per-user data dir.
+    return _runtime_config_path().with_name("secret_key")
+
+
+def _load_or_create_secret_key() -> str:
+    """Per-install random JWT signing key, persisted 0600 and never logged.
+
+    The packaged app used to fall back to the public default "change-me", so any
+    other local user could forge an admin token. A missing/short/corrupt file is
+    replaced (existing sessions just re-login).
+    """
+    path = _secret_key_path()
+    try:
+        existing = path.read_text(encoding="utf-8").strip()
+        if len(existing) >= _MIN_SECRET_KEY_LENGTH:
+            return existing
+    except OSError:
+        pass
+    key = secrets.token_urlsafe(48)
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)  # 0600 from birth
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(key)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(tmp, path)
+    try:
+        path.chmod(0o600)  # no-op on Windows, repairs a pre-existing file elsewhere
+    except OSError:
+        pass
+    return key
+
+
+def _ensure_secret_key() -> None:
+    """Must run before app.core.config is first imported (settings are cached)."""
+    current = os.environ.get("SECRET_KEY", "")
+    weak = current.lower().startswith(("change-me", "ganti-dengan"))
+    if len(current) < _MIN_SECRET_KEY_LENGTH or weak:
+        os.environ["SECRET_KEY"] = _load_or_create_secret_key()
+
+
+def _loopback_hosts(port: int) -> list[str]:
+    return [f"127.0.0.1:{port}", f"localhost:{port}", f"[::1]:{port}"]
+
+
+def _allow_hosts(entries: list[str]) -> None:
+    """Add this engine's loopback Host values to NETGEO_ALLOWED_HOSTS (DNS-rebinding
+    guard in app.main.HostCheckMiddleware). Additive so overlapping engines during
+    a runtime switch do not revoke each other."""
+    current = [h for h in os.environ.get("NETGEO_ALLOWED_HOSTS", "").split(",") if h.strip()]
+    os.environ["NETGEO_ALLOWED_HOSTS"] = ",".join(dict.fromkeys(current + entries))
+
+
+def _revoke_hosts(entries: list[str]) -> None:
+    keep = [
+        h for h in os.environ.get("NETGEO_ALLOWED_HOSTS", "").split(",")
+        if h.strip() and h not in entries
+    ]
+    if keep:
+        os.environ["NETGEO_ALLOWED_HOSTS"] = ",".join(keep)
+    else:
+        os.environ.pop("NETGEO_ALLOWED_HOSTS", None)
+
+
 def _bundled_backend():
     """Import the bundled engine only for local modes, never remote clients."""
+    _ensure_secret_key()
     import uvicorn
     from app.main import app
 
@@ -299,8 +370,17 @@ def _stop_static_server(server: ThreadingHTTPServer, thread: threading.Thread) -
 def _start_local_backend(host: str, port: int, mode: str) -> tuple[str, object, threading.Thread]:
     uvicorn, app = _bundled_backend()
     _mount_frontend(app)
+    # Security context for this engine instance: only loopback Host values on the
+    # bound port are served, and first-run setup needs a token that only this
+    # launcher (via the claim URL below) and the console know.
+    hosts = _loopback_hosts(port)
+    setup_token = secrets.token_urlsafe(24)
+    _allow_hosts(hosts)
+    os.environ["NETGEO_SETUP_TOKEN"] = setup_token
     config = uvicorn.Config(app, host=host, port=port, log_level="info")
     server = uvicorn.Server(config)
+    server._netgeo_hosts = hosts
+    server._netgeo_setup_token = setup_token
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
     if not _wait_until_ready(port, thread, host=host):
@@ -308,10 +388,17 @@ def _start_local_backend(host: str, port: int, mode: str) -> tuple[str, object, 
         raise RuntimeError(f"Local engine failed readiness check on {_origin(host, port)}")
     engine_origin = _origin(host, port)
     query = urlencode({"netgeoRuntime": mode, "netgeoEngine": engine_origin})
-    return f"{engine_origin}/?{query}", server, thread
+    # Opening through /api/auth/setup/claim hands the one-time setup token to the
+    # webview as an HttpOnly cookie, so the first-run form works unchanged. After
+    # setup (or with a wrong token) it is just a redirect to "/".
+    claim = urlencode({"token": setup_token, "next": f"/?{query}"})
+    return f"{engine_origin}/api/auth/setup/claim?{claim}", server, thread
 
 
 def _stop_uvicorn(server, thread: threading.Thread) -> None:
+    _revoke_hosts(getattr(server, "_netgeo_hosts", []))
+    if os.environ.get("NETGEO_SETUP_TOKEN") == getattr(server, "_netgeo_setup_token", None):
+        os.environ.pop("NETGEO_SETUP_TOKEN", None)
     server.should_exit = True
     thread.join(timeout=10)
     if thread.is_alive():
@@ -1171,6 +1258,9 @@ def _start_runtime(profile: dict, args: list[str], headless_ui: bool = False):
     launch_mode = "headless" if headless_ui else "native-offline"
     url, server, thread = _start_local_backend(host, port, launch_mode)
     print(f"[netgeo-launcher] serving on {_origin(host, port)}")
+    if headless_ui:
+        # No window to auto-claim the setup token: show the claim link instead.
+        print(f"[netgeo-launcher] first-run setup link (token inside, local only): {url}")
     return url, "uvicorn", server, thread
 
 

@@ -22,6 +22,13 @@ APP_VERSION = "1.2.125.2"
 # numeric version comparison against GitHub releases keeps working.
 APP_CHANNEL = "beta"
 
+# SECRET_KEY values that ship in repo templates / docs (backend/.env.example,
+# infra/.env.prod.example, the dev default). Anyone can read them on GitHub, so
+# a key matching one is as good as no key. Prefix-matched on purpose: operators
+# often append a suffix to the template line and think that makes it secret.
+MIN_SECRET_KEY_LENGTH = 32
+_PUBLISHED_KEY_PREFIXES = ("change-me", "ganti-dengan")
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -32,6 +39,14 @@ class Settings(BaseSettings):
     APP_NAME: str = "NetGeo"
     ENVIRONMENT: str = "development"
     SECRET_KEY: str = "change-me"
+    # Comma-separated Host header allow-list ("host" or "host:port"; [::1] for IPv6).
+    # Empty = no check (server profile behind a reverse proxy). The native launcher
+    # sets NETGEO_ALLOWED_HOSTS to loopback + its bound port (DNS-rebinding guard);
+    # the middleware re-reads the environment per request, so a later value wins.
+    NETGEO_ALLOWED_HOSTS: str = ""
+    # One-time first-run setup token. Empty = generate a random one at startup and
+    # log it. The native launcher supplies its own and auto-claims it.
+    NETGEO_SETUP_TOKEN: str = ""
     CORS_ORIGINS: str = "http://localhost,http://localhost:5173,http://localhost:3000"
     # Native packages serve their frontend from a random loopback port. This
     # narrowly permits that origin to call an explicitly configured remote
@@ -147,31 +162,40 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _check_secret_key(self) -> Settings:
-        """RB-07: Refuse to start in production with the default SECRET_KEY.
+        """RB-07: Refuse to start in production with a weak or published SECRET_KEY.
 
-        In non-production environments, print a prominent warning to stderr so
-        the developer sees it even before the logging system is configured.
+        Weak = shorter than 32 chars, or starts with a value shipped in the repo
+        templates/docs (see ``_PUBLISHED_KEY_PREFIXES``). Outside production a
+        prominent warning goes to stderr instead, so the developer sees it even
+        before the logging system is configured.
         """
-        if self.SECRET_KEY == "change-me":
-            if self.ENVIRONMENT == "production":
-                raise ValueError(
-                    "[FATAL] SECRET_KEY is set to the insecure default 'change-me'. "
-                    "This is not allowed in production. "
-                    "Set SECRET_KEY to a cryptographically random string of at least "
-                    "32 characters in your environment or .env file before deploying."
-                )
-            # Non-production: warn loudly — stderr is always visible.
-            print(
-                "\n"
-                "*** SECURITY WARNING ***\n"
-                "SECRET_KEY is 'change-me' (the insecure default).\n"
-                "Any party who knows this default value can forge JWT tokens.\n"
-                "Set SECRET_KEY to a unique random string before deploying.\n"
-                "Example: SECRET_KEY=$(python -c 'import secrets; print(secrets.token_hex(32))')\n"
-                "*** SECURITY WARNING ***\n",
-                file=sys.stderr,
-                flush=True,
+        key = self.SECRET_KEY
+        problems = []
+        if len(key) < MIN_SECRET_KEY_LENGTH:
+            problems.append(f"it is shorter than {MIN_SECRET_KEY_LENGTH} characters")
+        if key.lower().startswith(_PUBLISHED_KEY_PREFIXES):
+            problems.append("it matches a placeholder published in the repo templates/docs")
+        if not problems:
+            return self
+        why = " and ".join(problems)
+        if self.ENVIRONMENT == "production":
+            raise ValueError(
+                f"[FATAL] SECRET_KEY is not acceptable in production: {why}. "
+                "Set SECRET_KEY to a cryptographically random string of at least "
+                f"{MIN_SECRET_KEY_LENGTH} characters in your environment or .env file "
+                "before deploying."
             )
+        print(
+            "\n"
+            "*** SECURITY WARNING ***\n"
+            f"SECRET_KEY is weak ({why}).\n"
+            "Any party who knows or guesses it can forge JWT tokens.\n"
+            "Set SECRET_KEY to a unique random string before deploying.\n"
+            "Example: SECRET_KEY=$(python -c 'import secrets; print(secrets.token_hex(32))')\n"
+            "*** SECURITY WARNING ***\n",
+            file=sys.stderr,
+            flush=True,
+        )
         return self
 
     # ---------------------------------------------------------------------------
