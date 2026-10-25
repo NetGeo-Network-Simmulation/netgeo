@@ -15,7 +15,7 @@ The stack runs 5 containers behind a single nginx gateway:
 | `postgres` | postgres:16-alpine | Persistent storage (topologies, projects, auth) |
 | `redis` | redis:7-alpine | Realtime state, WebSocket pub/sub fan-out |
 | `backend` | built locally | FastAPI (Python 3.12) on :8000 |
-| `frontend` | node:20-alpine (Vite dev) | React 18 UI on :5180 |
+| `frontend` | node:22.23.4-alpine (Vite dev) | React 18 UI on :5180 |
 | `gateway` | nginx:1.27-alpine | Single-origin entry on HTTP\_PORT (:8090) |
 
 The gateway port is `8090` by default — chosen to avoid conflicts with SecureOps (:80) and StorageHub (:8080) when all three apps run on the same host.
@@ -218,4 +218,4 @@ Then set `DATABASE_URL` in `backend/.env` and restart uvicorn.
 
 **Docker install (recommended):** Linux (Fedora, Ubuntu, Debian, RHEL, Arch, openSUSE), macOS (Docker Desktop), Windows (Docker Desktop or WSL2).
 
-**Direct dev run:** any OS with Python 3.12+ and Node 20+.
+**Direct dev run:** any OS with Python 3.12+ and Node 22.23.4+.

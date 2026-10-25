@@ -6,7 +6,7 @@ Terima kasih sudah mau berkontribusi. Dokumen ini memuat semua yang kamu butuhka
 
 ## Setup dev
 
-Butuh Python 3.12+ dan Node 20+.
+Butuh Python 3.12+ dan Node 22.23.4+.
 
 ```bash
 git clone https://github.com/NetGeo-Network-Simmulation/netgeo.git

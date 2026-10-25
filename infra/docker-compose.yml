@@ -109,7 +109,7 @@ services:
   # Frontend — Vite dev server (React 18). Source di ../frontend.
   # ---------------------------------------------------------------------------
   frontend:
-    image: node:20-alpine
+    image: node:22.23.4-alpine
     restart: unless-stopped
     working_dir: /app
     environment:
