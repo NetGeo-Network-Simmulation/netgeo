@@ -15,7 +15,8 @@ CAT = load_catalog()
 POWER_MODULES = {p: m for p, m in CAT.items() if m.pack_id == "power"}
 GXT5 = DEVICES["power:vertiv-liebert-gxt5-3000irt2uxl"]
 UPS = {"vertiv-liebert-gxt5-3000irt2uxl", "apc-srtl3krm1uic", "apc-srt5krmxli", "apc-smt3000rmi2uc", "cyberpower-ol3000ertxl2u",
-       "cyberpower-ol3000rtxl2u", "delta-modulon-dph-80k", "huawei-ups5000-e-120k-fm"}
+       "cyberpower-ol3000rtxl2u", "delta-modulon-dph-80k", "huawei-ups5000-e-120k-fm",
+       "eaton-5px1500rtng2", "eaton-9px3000rt", "eaton-9px3000irt2u"}
 
 
 def node(did, nid="n", ru=1):
@@ -23,7 +24,7 @@ def node(did, nid="n", ru=1):
 
 
 def test_pack_devices_are_power_category_without_chassis_asset():
-    assert len(DEVICES) == 14 and len(POWER_MODULES) == 14
+    assert len(DEVICES) == 20 and len(POWER_MODULES) == 18
     for d in DEVICES.values():
         assert d.category == "power" and d.power_source and d.chassis_asset is None, d.id
     kinds = {d.power_source["kind"] for d in DEVICES.values()}
