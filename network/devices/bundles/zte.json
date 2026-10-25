@@ -1,47 +1,47 @@
 {
   "asset_status": {
     "modules:5960-PWR-AC70": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the ZTE ZXR10 5960 datasheet publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
     },
     "modules:5960-PWR-DC40": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the ZTE ZXR10 5960 datasheet publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
     },
     "modules:5960-PWR-DC80": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the ZTE ZXR10 5960 datasheet publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
     },
     "modules:5960H-FAN": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the ZTE ZXR10 5960 datasheet publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
     },
     "modules:5960M-FAN": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the ZTE ZXR10 5960 datasheet publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
     },
     "modules:9900-SACPWA": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the ZTE ZXR10 9900 datasheet publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
     },
     "modules:9900-SDCPWA": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the ZTE ZXR10 9900 datasheet publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
     },
     "modules:9900-SFANA": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the ZTE ZXR10 9900 datasheet publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
     },
     "modules:9900ACPWA": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the ZTE ZXR10 9900 datasheet publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
     },
     "modules:9900DCPWA": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the ZTE ZXR10 9900 datasheet publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
     },
     "modules:9900FANB": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the ZTE ZXR10 9900 datasheet publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
     }
   },

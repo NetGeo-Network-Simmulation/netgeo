@@ -1,75 +1,39 @@
 {
   "asset_status": {
     "modules:ASR-9006-FAN": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the Cisco ASR 9000 data sheet publishes no per-module mm figure (only the part number and the 444.5 mm chassis height)",
       "status": "placeholder"
     },
     "modules:ASR-9006-FAN-V2": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the Cisco ASR 9000 data sheet publishes no per-module mm figure (only the part number and the 444.5 mm chassis height)",
       "status": "placeholder"
     },
     "modules:C9K-PWR-1600WAC-R": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: Cisco's Catalyst 9300/9500 documentation read publishes no per-module mm figure (only chassis sizes; only reseller or Cisco Outlet listings give a figure, which is not V)",
       "status": "placeholder"
     },
     "modules:C9K-PWR-1600WDC-R": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
-      "status": "placeholder"
-    },
-    "modules:GLC-LH-SMD": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
-      "status": "placeholder"
-    },
-    "modules:GLC-SX-MMD": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: Cisco's Catalyst 9300/9500 documentation read publishes no per-module mm figure (only chassis sizes; only reseller or Cisco Outlet listings give a figure, which is not V)",
       "status": "placeholder"
     },
     "modules:PWR-2KW-DC-V2": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the Cisco ASR 9000 data sheet publishes no per-module mm figure (only the part number and the 444.5 mm chassis height)",
       "status": "placeholder"
     },
     "modules:PWR-3KW-AC-V2": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the Cisco ASR 9000 data sheet publishes no per-module mm figure (only the part number and the 444.5 mm chassis height)",
       "status": "placeholder"
     },
     "modules:PWR-C1-1900WAC-P": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: Cisco's Catalyst 9300/9500 documentation read publishes no per-module mm figure (only chassis sizes; only reseller or Cisco Outlet listings give a figure, which is not V)",
       "status": "placeholder"
     },
     "modules:PWR-C1-1900WHV-T": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: Cisco's Catalyst 9300/9500 documentation read publishes no per-module mm figure (only chassis sizes; only reseller or Cisco Outlet listings give a figure, which is not V)",
       "status": "placeholder"
     },
     "modules:PWR-C1-715WDC": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
-      "status": "placeholder"
-    },
-    "modules:QSFP-100G-LR4-S": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
-      "status": "placeholder"
-    },
-    "modules:QSFP-100G-SR4-S": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
-      "status": "placeholder"
-    },
-    "modules:SFP-10G-AOC1M": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
-      "status": "placeholder"
-    },
-    "modules:SFP-10G-LR-S": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
-      "status": "placeholder"
-    },
-    "modules:SFP-10G-SR-S": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
-      "status": "placeholder"
-    },
-    "modules:SFP-25G-SR-S": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
-      "status": "placeholder"
-    },
-    "modules:SFP-H10GB-CU1M": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: Cisco's Catalyst 9300/9500 documentation read publishes no per-module mm figure (only chassis sizes; only reseller or Cisco Outlet listings give a figure, which is not V)",
       "status": "placeholder"
     }
   },
@@ -139,6 +103,12 @@
       "modules:FAN-T2": {
         "glb": "/3d/modules/fan-t2.glb"
       },
+      "modules:GLC-LH-SMD": {
+        "glb": "/3d/modules/xcvr-sfp-lc.glb"
+      },
+      "modules:GLC-SX-MMD": {
+        "glb": "/3d/modules/xcvr-sfp-lc.glb"
+      },
       "modules:NIM-2T": {
         "glb": "/3d/modules/nim-2t.glb"
       },
@@ -156,6 +126,27 @@
       },
       "modules:PWR-C1-BLANK": {
         "glb": "/3d/modules/pwr-c1-blank.glb"
+      },
+      "modules:QSFP-100G-LR4-S": {
+        "glb": "/3d/modules/xcvr-qsfp-lc.glb"
+      },
+      "modules:QSFP-100G-SR4-S": {
+        "glb": "/3d/modules/xcvr-qsfp-mpo.glb"
+      },
+      "modules:SFP-10G-AOC1M": {
+        "glb": "/3d/modules/xcvr-sfp-dac.glb"
+      },
+      "modules:SFP-10G-LR-S": {
+        "glb": "/3d/modules/xcvr-sfp-lc.glb"
+      },
+      "modules:SFP-10G-SR-S": {
+        "glb": "/3d/modules/xcvr-sfp-lc.glb"
+      },
+      "modules:SFP-25G-SR-S": {
+        "glb": "/3d/modules/xcvr-sfp-lc.glb"
+      },
+      "modules:SFP-H10GB-CU1M": {
+        "glb": "/3d/modules/xcvr-sfp-dac.glb"
       }
     }
   },

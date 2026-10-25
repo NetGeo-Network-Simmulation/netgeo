@@ -1,11 +1,7 @@
 {
   "asset_status": {
     "power:DELTA-DPH-POWER-MODULE-20KW": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
-      "status": "placeholder"
-    },
-    "power:DPR-2900B-48": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: only the 2U height class is printed, not width or depth (pack dimensions UNVERIFIED)",
       "status": "placeholder"
     }
   },
@@ -20,7 +16,11 @@
         "glb": "/3d/brands/delta/modulon-dph-80k.glb"
       }
     },
-    "modules": {}
+    "modules": {
+      "power:DPR-2900B-48": {
+        "glb": "/3d/modules/dpr-2900b-48.glb"
+      }
+    }
   },
   "devices": [
     "power:delta-dps-2900b-48-3",

@@ -1,23 +1,23 @@
 {
   "asset_status": {
     "modules:XN-ACPWR-1600W-F": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the Extreme SLX 9740 hardware guide page publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
     },
     "modules:XN-ACPWR-1600W-R": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the Extreme SLX 9740 hardware guide page publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
     },
     "modules:XN-DCPWR-1600W-F": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the Extreme SLX 9740 hardware guide page publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
     },
     "modules:XN-FAN-003-F": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the Extreme SLX 9740 hardware guide page publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
     },
     "modules:XN-FAN-003-R": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the Extreme SLX 9740 hardware guide page publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
     }
   },

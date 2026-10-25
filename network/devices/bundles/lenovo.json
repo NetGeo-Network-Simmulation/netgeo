@@ -1,19 +1,19 @@
 {
   "asset_status": {
     "modules:4XC7A08235": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the Lenovo reference page prints none and no per-adapter guide with a physical-specifications table was read",
       "status": "placeholder"
     },
     "modules:4XC7A08238": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: Lenovo Press LP0781 gives length 167 x height 63 mm but no card thickness, and the PCI Express CEM drawings are members-only",
       "status": "placeholder"
     },
     "modules:4XC7A62580": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the Lenovo reference page prints none and no per-adapter guide with a physical-specifications table was read",
       "status": "placeholder"
     },
     "modules:4XC7A81883": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the Lenovo reference page prints none and no per-adapter guide with a physical-specifications table was read",
       "status": "placeholder"
     }
   },

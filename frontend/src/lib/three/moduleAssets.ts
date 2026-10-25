@@ -191,6 +191,28 @@ export const MODULE_ASSET_URLS: Readonly<Record<string, string>> = {
   'AP9641': '/3d/modules/ap9641.glb',
   'RDU120': '/3d/modules/rdu120.glb',
   'RMCARD205': '/3d/modules/rmcard205.glb',
+  // VB-4 batch 2: pluggable optics/DAC by MSA outline (SFP, SFP+ and SFP28 share SFF-8432; QSFP+/QSFP28 share SFF-8661) and V-dimension power parts
+  'GLC-LH-SMD': '/3d/modules/xcvr-sfp-lc.glb',
+  'GLC-SX-MMD': '/3d/modules/xcvr-sfp-lc.glb',
+  'S-31DLC20D': '/3d/modules/xcvr-sfp-lc.glb',
+  'S-85DLC05D': '/3d/modules/xcvr-sfp-lc.glb',
+  'SFP-10G-LR-S': '/3d/modules/xcvr-sfp-lc.glb',
+  'SFP-10G-SR-S': '/3d/modules/xcvr-sfp-lc.glb',
+  'S+31DLC10D': '/3d/modules/xcvr-sfp-lc.glb',
+  'S+85DLC03D': '/3d/modules/xcvr-sfp-lc.glb',
+  'SFP-25G-SR-S': '/3d/modules/xcvr-sfp-lc.glb',
+  'XS+31LC10D': '/3d/modules/xcvr-sfp-lc.glb',
+  'SFP-10G-AOC1M': '/3d/modules/xcvr-sfp-dac.glb',
+  'SFP-H10GB-CU1M': '/3d/modules/xcvr-sfp-dac.glb',
+  'XS+DA0001': '/3d/modules/xcvr-sfp-dac.glb',
+  'QSFP-100G-DR': '/3d/modules/xcvr-qsfp-lc.glb',
+  'QSFP-100G-LR4-S': '/3d/modules/xcvr-qsfp-lc.glb',
+  'QSFP-100G-SR4-S': '/3d/modules/xcvr-qsfp-mpo.glb',
+  'XQ+85MP01D': '/3d/modules/xcvr-qsfp-mpo.glb',
+  'XQ+DA0001': '/3d/modules/xcvr-qsfp-dac.glb',
+  '9PXEBM72RT2U': '/3d/modules/9pxebm72rt2u.glb',
+  'DPR-2900B-48': '/3d/modules/dpr-2900b-48.glb',
+  'NETWORK-M3': '/3d/modules/network-m3.glb',
 };
 
 const cache = new Map<string, THREE.Group>();

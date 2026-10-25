@@ -1,7 +1,7 @@
 {
   "asset_status": {
     "power:HUAWEI-UPS5000-E-30K-POWER-MODULE": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: Huawei publishes no module dimensions (only the 2U height class, pack dimensions UNVERIFIED)",
       "status": "placeholder"
     }
   },

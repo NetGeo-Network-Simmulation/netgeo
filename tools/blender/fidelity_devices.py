@@ -1054,10 +1054,12 @@ def _rect_module(out, label, width, height, depth, skin='cisco'):
     m = fx.Model('rect', sku)
     panel = fx.Panel(m, -.1, -1, spec.swatch_uv('psu-body'), width, height, skirt=2, chamfer=.7)
     m.box('psu-body', (0, depth / 2, 0), (width, depth, height), skip='-y')
-    fx.vent_slots(panel, 0, 6, width - 16, 56, 9)
+    tall = height > 100
+    fx.vent_slots(panel, 0, 6 if tall else -3, width - 16, 56 if tall else height * .45, 9)
     for x, sw in zip((-20, 0, 20), ('led-green', 'led-amber', 'led-red')):
-        fx.led(panel, x, height / 2 - 13, sw, r=1.4, proud=.5)
-    m.box('psu-handle', (0, -1.5, -height / 2 + 14), (width - 22, 3.0, 5.0), skip='+y')
+        fx.led(panel, x, height / 2 - (13 if tall else 6), sw, r=1.4 if tall else 1.0, proud=.5)
+    if tall:  # a 1U-class rectifier has no room for the bottom pull handle
+        m.box('psu-handle', (0, -1.5, -height / 2 + 14), (width - 22, 3.0, 5.0), skip='+y')
     panel.build()
     objs = m.finish(fx.make_materials('c9300', skin))
     label_mat = bpy.data.materials.new('rect-label')
@@ -1092,6 +1094,9 @@ MODULE_BUILDERS.update({
     'srt192rmbp': ('ebm', {'label': 'SRT192RMBP', 'width': 432, 'height': 130, 'depth': 682.7}),
     'bp72v60art2u': ('ebm', {'label': 'BP72V60ART2U', 'width': 433, 'height': 88, 'depth': 600}),
     'r48-3500e': ('rect', {'label': 'R48-3500e', 'width': 85.3, 'height': 132, 'depth': 287}),
+    '9pxebm72rt2u': ('ebm', {'label': '9PXEBM72RT2U', 'width': 440, 'height': 86.5, 'depth': 603.5, 'skin': 'cisco'}),
+    'dpr-2900b-48': ('rect', {'label': 'DPR-2900B-48', 'width': 125.5, 'height': 41, 'depth': 269.9}),
+    'network-m3': ('nmc', {'width': 66, 'height': 41, 'depth': 132, 'ports': [('rj45', 0, 0), ('led', 24, 12)]}),
     'rmcard205': ('nmc', {'width': 54, 'height': 36.1, 'depth': 76.5,
                           'ports': [('rj45', -12, 0), ('rj45n', 12, 0), ('led', 0, 13)]}),
     'ap9641': ('nmc', {'width': 121, 'height': 38, 'depth': 114,
@@ -1099,7 +1104,38 @@ MODULE_BUILDERS.update({
     'rdu120': ('nmc', {'width': 84, 'height': 34, 'depth': 60,
                        'ports': [('rj45', -26, 0), ('sock', 2, 0), ('sock', 24, 0)]}),
 })
-_MODULE_FUNCS = {'board': _board_module, 'ebm': _ebm_module, 'rect': _rect_module, 'nmc': _nmc_module}
+def _xcvr_module(out, family, iface):
+    """Pluggable transceiver / DAC / AOC outline per its MSA. Origin = cage positive stop (the bezel plane), -Y is the
+    exposed front, +Y runs into the cage. Dimensions are the standard's own; the interface cues are UNVERIFIED.
+
+    sfp  SFF-8432 Rev 5.2a Table 4-3: E module width 13.55, S module height 8.55, T positive stop to rear 47.50,
+         A length outside the cage 10.00 (recommended maximum). SFP, SFP+ and SFP28 share this outline.
+    qsfp SFF-8661 Rev 2.5 Fig 5-1: width 18.35 REF, height 13.5 REF, 20 MAX outside the cage, 52.4 REF behind the
+         hard stop. QSFP+, QSFP28 and QSFP-DD-compatible 4x modules share it.
+    """
+    w, h, front, rear = {'sfp': (13.55, 8.55, 10.0, 47.5), 'qsfp': (18.35, 13.5, 20.0, 52.4)}[family]
+    m = fx.Model(f'xcvr-{family}-{iface}', spec.c9300())
+    if iface == 'dac':  # cable head: metal shell behind the stop, rubber overmould over the exposed length
+        m.box('transceiver', (0, rear / 2, 0), (w, rear, h))
+        m.box('rubber', (0, -front / 2, 0), (w, front, h), skip='+y')
+    else:
+        cue = .2  # cues stand this far proud of the face so the exported length is exactly front + rear
+        m.box('transceiver', (0, (rear - front + cue) / 2, 0), (w, front + rear - cue, h))
+        y0 = -front + cue / 2
+        for sx in ((-1, 1) if iface == 'lc' else (0,)):
+            m.box('bore', (sx * w * .23, y0, h * .08), (w * (.26 if iface == 'lc' else .62), cue, h * (.36 if iface == 'lc' else .30)))
+        m.box('pull-blue', (0, y0, -h * .34), (w * .6, cue, h * .16))
+    fx.export(m.finish(fx.make_materials('c9300', 'cisco')), out)
+
+
+MODULE_BUILDERS.update({
+    'xcvr-sfp-lc': ('xcvr', {'family': 'sfp', 'iface': 'lc'}),
+    'xcvr-sfp-dac': ('xcvr', {'family': 'sfp', 'iface': 'dac'}),
+    'xcvr-qsfp-lc': ('xcvr', {'family': 'qsfp', 'iface': 'lc'}),
+    'xcvr-qsfp-mpo': ('xcvr', {'family': 'qsfp', 'iface': 'mpo'}),
+    'xcvr-qsfp-dac': ('xcvr', {'family': 'qsfp', 'iface': 'dac'}),
+})
+_MODULE_FUNCS = {'board': _board_module, 'ebm': _ebm_module, 'rect': _rect_module, 'nmc': _nmc_module, 'xcvr': _xcvr_module}
 
 
 def build_module_assets(out_dir, only=()):

@@ -1,15 +1,7 @@
 {
   "asset_status": {
     "power:9PXEBM72RT": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
-      "status": "placeholder"
-    },
-    "power:9PXEBM72RT2U": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
-      "status": "placeholder"
-    },
-    "power:NETWORK-M3": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: only the 2U height class and 39.19 kg are published, and the 9PXEBM72RT2U figures must not be transferred",
       "status": "placeholder"
     }
   },
@@ -28,7 +20,14 @@
         "glb": "/3d/brands/eaton/9px3000rt.glb"
       }
     },
-    "modules": {}
+    "modules": {
+      "power:9PXEBM72RT2U": {
+        "glb": "/3d/modules/9pxebm72rt2u.glb"
+      },
+      "power:NETWORK-M3": {
+        "glb": "/3d/modules/network-m3.glb"
+      }
+    }
   },
   "devices": [
     "power:eaton-5px1500rtng2",
