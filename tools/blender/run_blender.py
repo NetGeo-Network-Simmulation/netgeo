@@ -32,7 +32,7 @@ LOCK_OFFSET = 4096  # lock a byte past the info text: on Windows a locked region
 MAX_GROUP = 4
 # Observed peak working set of one key in a group process (build: tools/blender/FIDELITY.md measurements; a render
 # scene sits near 1.6 GB however many keys the process renders).
-PER_KEY_MB = {'build': 320, 'render': 1600}
+PER_KEY_MB = {'build': 320, 'render': 800}
 HEADROOM_MB = 1024
 
 try:

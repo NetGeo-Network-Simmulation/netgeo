@@ -64,11 +64,12 @@ python3 tools/blender/run_blender.py script <script.py> [args ...]
 - **Failures are isolated.** A key that throws is reported (`FAILED <key>`), the other keys still run, the Blender
   process and the runner exit non-zero at the end (unknown keys count as failures).
 - **Group fallback:** before a batch the runner checks `MemAvailable`; if it is below `group x per-key peak + 1 GB`
-  (320 MB per key for builds, 1600 MB for renders) the group shrinks and the runner logs it.
+  (320 MB per key for builds, 800 MB for renders) the group shrinks and the runner logs it.
 - **Thread cap:** `-t` defaults to `min(4, cores/2)`; override with `--threads`. The child runs at below-normal priority.
 - **RAM guard:** `--max-ram-mb` (default 3072) kills the whole Blender process and exits 3 if its working set
   is exceeded (needs `psutil`; without it the guard and the fallback are off and the runner warns). An Eevee QA render
-  sits at about 1.3-1.6 GB however small the image and however many GLBs the process renders.
+  process peaked at 744 MB for 4 GLBs (front + 3/4, width 1000, 16 samples, 20 s per group of 4); larger images/samples
+  need more (up to 1.6 GB seen), but the peak does not grow with the group.
 - The runner puts Blender's own `lib/` on `LD_LIBRARY_PATH` for the child: the glTF exporter dlopen()s
   `libmeshoptimizer.so` by bare name and fails when Blender is started through a symlink (`~/.local/bin/blender`).
 - **QA renders use Eevee** (`BLENDER_EEVEE` on Blender 5.x), 1600 px wide, 48 samples by default (the runner's
