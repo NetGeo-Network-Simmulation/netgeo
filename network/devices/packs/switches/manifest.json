@@ -5,7 +5,7 @@
   "categories": [
     "switches"
   ],
-  "device_count": 31,
+  "device_count": 32,
   "assets": {
     "chassis-celestica-ds5000": {"body": "/3d/brands/celestica/ds5000.glb", "trademark_pending": true},
     "chassis-celestica-es1500-48": {"body": "/3d/brands/celestica/es1500-48.glb", "trademark_pending": true},
@@ -88,7 +88,8 @@
     {"scope": "zte-zxr10-9908", "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf", "note": "V for 930.6 x 445 x 819 mm, 21 RU, slot counts (8 line cards, 2 MPU, 2 IMB, 8 SFU, 8 PSU, 20 fans), FRU part numbers, hot-plug list, under 13,000 W and under 290 kg. Datasheet dated 2018. Line cards are not modelled; slot positions, default PSU and interface names are UNVERIFIED." },
     {"scope": "zte-zxr10-9904-s", "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf", "note": "V for 352.8 x 445 x 681 mm, 8 RU, slot counts (4 line cards, 2 half-width MPU/monitor, 4 half-width SFU, 4 PSU, 3 fan trays), FRU part numbers, under 3,650 W and under 103 kg. Datasheet dated 2018. Line cards are not modelled; slot placement is described in words only (UNVERIFIED)." },
     {"scope": "zte-zxr10-5960-56qu-hc", "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf", "note": "V for 43.6 x 442 x 440 mm, 1 RU, 48x25GE + 8x100GE + 2x10GE ports, 2 PSU + 2 fans, 300 W typical / under 370 W, up to 9 kg. Datasheet dated 2019. Faceplate numbering, hot-swap, default PSU and interface names are UNVERIFIED." },
-    {"scope": "zte-zxr10-5960-4m-hc", "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf", "note": "V for 88.1 x 444 x 600 mm, 2 RU, 4 sub-card slots, 2 PSU + 3 fans, 550 W typical / under 650 W, under 21 kg. Datasheet dated 2019. The 2019 ordering table tags this row (OUT); the meaning is undefined in the sheet and is not interpreted. Sub-cards are not modelled; hot-swap and interface names are UNVERIFIED." }
+    {"scope": "zte-zxr10-5960-4m-hc", "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf", "note": "V for 88.1 x 444 x 600 mm, 2 RU, 4 sub-card slots, 2 PSU + 3 fans, 550 W typical / under 650 W, under 21 kg. Datasheet dated 2019. The 2019 ordering table tags this row (OUT); the meaning is undefined in the sheet and is not interpreted. Sub-cards are not modelled; hot-swap and interface names are UNVERIFIED." },
+    {"scope": "juniper-ex4400-48p", "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf", "note": "V for 441.7 x 399 x 43.7 mm without PSU/fan/extension module, 7.22 kg, 1U, 48 x 1GbE PoE-bt + 2 x rear QSFP28 + MGMT, two PSU slots (1600 W AC preinstalled), two fan slots, 1310 W PoE-bt budget at 230 V with one PSU, hot-removable PSU/fan FRUs and the indoor temperature-controlled site requirement. Typical/max wattage, fan module order code, interface names, offsets and lifecycle are UNVERIFIED. No chassis GLB yet." }
   ],
   "licenses": [
     { "name": "Apache-2.0", "scope": "NetGeo-authored chassis GLBs including Arista 7050X3, Netberg Aurora 615 and RUCKUS ICX 8200-48P" },

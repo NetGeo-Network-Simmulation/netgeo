@@ -1,5 +1,21 @@
 {
   "asset_status": {
+    "modules:EX4400-EM-1C": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:EX4400-EM-4S": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:EX4400-EM-4Y": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:JPSU-1600-C-AC-AFO": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
     "modules:JPSU-650W-AC-AI": {
       "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
       "status": "placeholder"
@@ -14,6 +30,10 @@
     },
     "modules:QFX5110-FANAFO": {
       "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "switches:juniper-ex4400-48p": {
+      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
       "status": "placeholder"
     }
   },
@@ -62,6 +82,7 @@
   "devices": [
     "routers:juniper-mx204-edge",
     "routers:juniper-mx301-edge",
+    "switches:juniper-ex4400-48p",
     "switches:juniper-qfx5120-48y"
   ],
   "families": [
@@ -76,6 +97,14 @@
     },
     {
       "devices": [
+        "switches:juniper-ex4400-48p"
+      ],
+      "id": "switch/access-l3",
+      "kind": "switch",
+      "subcategory": "access-l3"
+    },
+    {
+      "devices": [
         "switches:juniper-qfx5120-48y"
       ],
       "id": "switch/leaf",
@@ -84,9 +113,13 @@
     }
   ],
   "modules": [
+    "modules:EX4400-EM-1C",
+    "modules:EX4400-EM-4S",
+    "modules:EX4400-EM-4Y",
     "modules:JNP-FAN-1RU",
     "modules:JNP-FAN3-1RU",
     "modules:JNP-PWR-BLNK-1",
+    "modules:JPSU-1600-C-AC-AFO",
     "modules:JPSU-650W-AC-AI",
     "modules:JPSU-650W-AC-AO",
     "modules:JPSU-650W-DC-AFI",
