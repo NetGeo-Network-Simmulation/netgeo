@@ -137,6 +137,7 @@ def render_job(glb, prefix):
             # Product-shot front three-quarter: low elevation, ~35 degrees off the faceplate, looking a little
             # in front of the centre so the faceplate dominates; the camera backs off until the whole bbox fits.
             cam.data.lens = 55
+            cam.data.clip_start = .002  # millimetre-scale parts (transceivers) sit well inside the default 0.1 m near plane
             sign = 1 if view == '34' else -1
             aim = Vector((centre.x, centre.y - sign * size.y * .12, centre.z))
             way = Vector((-.5 * sign, -.86 * sign, .22)).normalized()
