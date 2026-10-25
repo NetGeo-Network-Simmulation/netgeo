@@ -126,3 +126,18 @@ describe('pack module assets (server lookup)', () => {
     expect(calls).toEqual(['/3d/modules/pwr-c1-715wac.glb']);
   });
 });
+
+describe('VB-4 transceiver and power-module assets', () => {
+  it('maps every PN of a form factor to one MSA-outline GLB', () => {
+    expect(MODULE_ASSET_URLS['GLC-SX-MMD']).toBe('/3d/modules/xcvr-sfp-lc.glb');
+    expect(MODULE_ASSET_URLS['SFP-10G-SR-S']).toBe(MODULE_ASSET_URLS['GLC-SX-MMD']);
+    expect(MODULE_ASSET_URLS['SFP-25G-SR-S']).toBe(MODULE_ASSET_URLS['GLC-SX-MMD']);
+    expect(MODULE_ASSET_URLS['SFP-H10GB-CU1M']).toBe('/3d/modules/xcvr-sfp-dac.glb');
+    expect(MODULE_ASSET_URLS['QSFP-100G-LR4-S']).toBe('/3d/modules/xcvr-qsfp-lc.glb');
+    expect(MODULE_ASSET_URLS['QSFP-100G-SR4-S']).toBe('/3d/modules/xcvr-qsfp-mpo.glb');
+    expect(MODULE_ASSET_URLS['XQ+DA0001']).toBe('/3d/modules/xcvr-qsfp-dac.glb');
+    expect(MODULE_ASSET_URLS['9PXEBM72RT2U']).toBe('/3d/modules/9pxebm72rt2u.glb');
+    expect(MODULE_ASSET_URLS['DPR-2900B-48']).toBe('/3d/modules/dpr-2900b-48.glb');
+    expect(MODULE_ASSET_URLS['NETWORK-M3']).toBe('/3d/modules/network-m3.glb');
+  });
+});

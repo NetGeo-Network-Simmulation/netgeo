@@ -1,35 +1,35 @@
 {
   "asset_status": {
     "modules:EX4400-EM-1C": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the Juniper EX4400 hardware guide publishes no per-module mm figure (only chassis depth with and without the module installed)",
       "status": "placeholder"
     },
     "modules:EX4400-EM-4S": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the Juniper EX4400 hardware guide publishes no per-module mm figure (only chassis depth with and without the module installed)",
       "status": "placeholder"
     },
     "modules:EX4400-EM-4Y": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the Juniper EX4400 hardware guide publishes no per-module mm figure (only chassis depth with and without the module installed)",
       "status": "placeholder"
     },
     "modules:JPSU-1600-C-AC-AFO": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the Juniper EX4400 hardware guide publishes no per-module mm figure (only chassis depth with and without the module installed)",
       "status": "placeholder"
     },
     "modules:JPSU-650W-AC-AI": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the Juniper QFX5120 hardware guide publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
     },
     "modules:JPSU-650W-DC-AFI": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the Juniper QFX5120 hardware guide publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
     },
     "modules:QFX5110-FANAFI": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the Juniper QFX5120 hardware guide publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
     },
     "modules:QFX5110-FANAFO": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the Juniper QFX5120 hardware guide publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
     }
   },

@@ -1,10 +1,5 @@
 {
-  "asset_status": {
-    "modules:QSFP-100G-DR": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
-      "status": "placeholder"
-    }
-  },
+  "asset_status": {},
   "assets": {
     "devices": {
       "switches:arista-7050cx3-32c-spine": {
@@ -52,6 +47,9 @@
       },
       "modules:PWR-511-DC-RED": {
         "glb": "/3d/modules/pwr-511-dc-red.glb"
+      },
+      "modules:QSFP-100G-DR": {
+        "glb": "/3d/modules/xcvr-qsfp-lc.glb"
       }
     }
   },

@@ -38,6 +38,41 @@ WHY_PLACEHOLDER = {
 }
 NO_MODULE_GLB = "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts"
 
+# Module placeholders with a specific reason (module ref -> reason), GLB-VB4 batch 2, 2026-10-25. A module GLB needs V width,
+# height and depth; where the host datasheet/guide checked prints none, the part stays a placeholder (never a neutral guess).
+_FRU = "no verified module dimensions: %s publishes no per-module mm figure (only %s)"
+_WHY_MODULES = {
+    "modules:S+RJ10": "no verified outline: a 10GBASE-T copper SFP+ nose protrudes past the SFF-8432 Table 4-3 length A (10.00 mm recommended maximum) and the MikroTik page prints no mm outline",
+    "modules:OS6560-BP-PX": "no verified module dimensions: the OS6560 datasheet prints 4.0 x 7.3 x 18.5 cm without axis labels, so height/width/depth cannot be assigned",
+    **{f"modules:{p}": _FRU % ("the Cisco ASR 9000 data sheet", "the part number and the 444.5 mm chassis height")
+       for p in ("ASR-9006-FAN", "ASR-9006-FAN-V2", "PWR-2KW-DC-V2", "PWR-3KW-AC-V2")},
+    **{f"modules:{p}": _FRU % ("Cisco's Catalyst 9300/9500 documentation read", "chassis sizes; only reseller or Cisco Outlet listings give a figure, which is not V")
+       for p in ("PWR-C1-1900WAC-P", "PWR-C1-1900WHV-T", "PWR-C1-715WDC", "C9K-PWR-1600WAC-R", "C9K-PWR-1600WDC-R")},
+    **{f"modules:{p}": _FRU % ("the Extreme SLX 9740 hardware guide page", "chassis data")
+       for p in ("XN-ACPWR-1600W-F", "XN-ACPWR-1600W-R", "XN-DCPWR-1600W-F", "XN-FAN-003-F", "XN-FAN-003-R")},
+    **{f"modules:{p}": _FRU % ("the Juniper EX4400 hardware guide", "chassis depth with and without the module installed")
+       for p in ("JPSU-1600-C-AC-AFO", "EX4400-EM-1C", "EX4400-EM-4S", "EX4400-EM-4Y")},
+    **{f"modules:{p}": _FRU % ("the Juniper QFX5120 hardware guide", "chassis data")
+       for p in ("JPSU-650W-AC-AI", "JPSU-650W-DC-AFI", "QFX5110-FANAFI", "QFX5110-FANAFO")},
+    "modules:4XC7A08238": "no verified module dimensions: Lenovo Press LP0781 gives length 167 x height 63 mm but no card thickness, and the PCI Express CEM drawings are members-only",
+    **{f"modules:{p}": "no verified module dimensions: the Lenovo reference page prints none and no per-adapter guide with a physical-specifications table was read"
+       for p in ("4XC7A62580", "4XC7A81883", "4XC7A08235")},
+    "modules:UP1302C-12": _FRU % ("MikroTik", "the host chassis size; the product page read prints no adapter dimensions"),
+    **{f"modules:{p}": _FRU % ("the Raisecom ISCOM6860 datasheet", "chassis data") for p in ("RPD2151-48S48", "ISCOM6860-10-FANS381")},
+    **{f"modules:{p}": _FRU % ("the SOLiD ALLIANCE nBIU datasheet", "the 19 in unit sizes") for p in ("nMPSU_AC", "nMPSU_DC")},
+    **{f"modules:{p}": _FRU % ("the V-SOL V5600X datasheet", "chassis data") for p in ("PDX701", "FX701")},
+    **{f"modules:{p}": _FRU % ("the ZTE ZXR10 9900 datasheet", "chassis data")
+       for p in ("9900ACPWA", "9900DCPWA", "9900FANB", "9900-SACPWA", "9900-SDCPWA", "9900-SFANA")},
+    **{f"modules:{p}": _FRU % ("the ZTE ZXR10 5960 datasheet", "chassis data")
+       for p in ("5960-PWR-AC70", "5960-PWR-DC40", "5960-PWR-DC80", "5960H-FAN", "5960M-FAN")},
+    "power:BPE72V60ART2U": "no verified module dimensions: the pack dimensions are UNVERIFIED (CyberPower page not read) and the V figures of BP72V60ART2U must not be transferred",
+    **{f"power:{p}": "no verified module dimensions: the Vertiv datasheet publishes no module mm figure (pack dimensions UNVERIFIED)"
+       for p in ("R48-3000E3B", "I230-1200")},
+    "power:DELTA-DPH-POWER-MODULE-20KW": "no verified module dimensions: only the 2U height class is printed, not width or depth (pack dimensions UNVERIFIED)",
+    "power:HUAWEI-UPS5000-E-30K-POWER-MODULE": "no verified module dimensions: Huawei publishes no module dimensions (only the 2U height class, pack dimensions UNVERIFIED)",
+    "power:9PXEBM72RT": "no verified module dimensions: only the 2U height class and 39.19 kg are published, and the 9PXEBM72RT2U figures must not be transferred",
+}
+
 
 def nos_profile(vendor_id: str, registry: dict) -> object:
     rows = registry["vendors"].get(vendor_id)
@@ -81,7 +116,7 @@ def build(data: dict, registry: dict) -> dict[str, dict]:
             },
             "asset_status": {
                 **{r: {"status": "placeholder", "reason": WHY_PLACEHOLDER.get(r, NO_GLB)} for r, d in devs.items() if not d["glb"]},
-                **{r: {"status": "placeholder", "reason": NO_MODULE_GLB} for r, m in mods.items() if not m["glb"]},
+                **{r: {"status": "placeholder", "reason": _WHY_MODULES.get(r, NO_MODULE_GLB)} for r, m in mods.items() if not m["glb"]},
             },
             "rights": {
                 "rights_note_packs": [p for p in packs if manifests[p].get("rights_note")],

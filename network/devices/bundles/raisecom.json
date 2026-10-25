@@ -1,11 +1,11 @@
 {
   "asset_status": {
     "modules:ISCOM6860-10-FANS381": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the Raisecom ISCOM6860 datasheet publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
     },
     "modules:RPD2151-48S48": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "reason": "no verified module dimensions: the Raisecom ISCOM6860 datasheet publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
     },
     "olt:raisecom-iscom6860": {

@@ -18,7 +18,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | allied-telesis | Allied Telesis | 1 | 0 | 1/1 | 0/0 | yes | 1 | alliedware-plus |
 | apc | APC | 4 | 2 | 4/4 | 2/2 | yes | 4 | - |
 | araknis-networks | Araknis Networks | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
-| arista | Arista | 2 | 13 | 2/2 | 12/13 | yes | 2 | eos* |
+| arista | Arista | 2 | 13 | 2/2 | 13/13 | yes | 2 | eos* |
 | askey-computer-corp | Askey Computer Corp. | 1 | 0 | 0/1 | 0/0 | yes | 0 | ont-firmware |
 | baicells | Baicells | 1 | 0 | 1/1 | 0/0 | yes | 0 | ran-os |
 | barracuda-networks | Barracuda Networks | 1 | 0 | 1/1 | 0/0 | yes | 1 | cloudgen-os |
@@ -31,17 +31,17 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | ceragon | Ceragon | 1 | 0 | 1/1 | 0/0 | yes | 1 | ceraos |
 | check-point | Check Point | 1 | 0 | 1/1 | 0/0 | yes | 1 | gaia-embedded |
 | ciena | Ciena | 1 | 0 | 1/1 | 0/0 | yes | 1 | saos |
-| cisco | Cisco | 5 | 38 | 5/5 | 20/38 | yes | 5 | ios*, ios-ap, iosxr* |
+| cisco | Cisco | 5 | 38 | 5/5 | 29/38 | yes | 5 | ios*, ios-ap, iosxr* |
 | comba | Comba | 1 | 0 | 1/1 | 0/0 | yes | 1 | ran-os |
 | comtrend | Comtrend | 1 | 0 | 1/1 | 0/0 | yes | 1 | ont-firmware |
 | corning | Corning | 1 | 0 | 1/1 | 0/0 | yes | 0 | - |
 | cyberpower | CyberPower | 4 | 3 | 4/4 | 2/3 | yes | 4 | - |
 | d-link | D-Link | 1 | 0 | 1/1 | 0/0 | yes | 1 | dlink-os |
 | dell | Dell | 1 | 11 | 1/1 | 11/11 | yes | 1 | esxi, linux |
-| delta | Delta | 2 | 2 | 2/2 | 0/2 | yes | 2 | - |
+| delta | Delta | 2 | 2 | 2/2 | 1/2 | yes | 2 | - |
 | draytek | DrayTek | 2 | 0 | 2/2 | 0/0 | yes | 0 | drayos, draytek-switch-os |
 | dzs | DZS | 1 | 0 | 0/1 | 0/0 | yes | 0 | olt-firmware |
-| eaton | Eaton | 3 | 3 | 3/3 | 0/3 | yes | 3 | - |
+| eaton | Eaton | 3 | 3 | 3/3 | 2/3 | yes | 3 | - |
 | edgecore | Edgecore | 1 | 4 | 1/1 | 4/4 | yes | 1 | sonic |
 | ekinops | Ekinops | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
 | engenius | EnGenius | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
@@ -70,7 +70,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | juniper | Juniper | 4 | 16 | 4/4 | 8/16 | yes | 4 | junos* |
 | lenovo | Lenovo | 1 | 14 | 1/1 | 10/14 | yes | 1 | linux |
 | mavenir | Mavenir | 1 | 0 | 1/1 | 0/0 | yes | 1 | ran-os |
-| mikrotik | MikroTik | 8 | 10 | 8/8 | 0/10 | yes | 8 | routeros*, swos |
+| mikrotik | MikroTik | 8 | 10 | 8/8 | 8/10 | yes | 8 | routeros*, swos |
 | mimosa | Mimosa | 1 | 0 | 1/1 | 0/0 | yes | 1 | mimosa-os |
 | moxa | Moxa | 2 | 4 | 2/2 | 4/4 | yes | 2 | moxa-edr, mx-nos |
 | netapp | NetApp | 1 | 2 | 1/1 | 2/2 | yes | 1 | ontap |
