@@ -45,7 +45,7 @@ jobs:
       - name: Install
         if: steps.changed.outputs.run == 'true'
         working-directory: frontend
-        run: npm ci || npm install
+        run: npm ci
 
       - name: Typecheck
         if: steps.changed.outputs.run == 'true'
