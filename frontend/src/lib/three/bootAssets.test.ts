@@ -434,6 +434,16 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
       slug: 'fortinet-fortigate-900g-ngfw', family: 'chassis-fortinet-fg900g', pack: 'firewalls', w: 0.4826, h: 0.04445, l: 0.380,
       bays: ['psu_bay_1', 'psu_bay_2'], absent: ['psu_bay_3', 'fan_bay_1'],
     },
+    { slug: 'ale-os6560-p48x4', family: 'chassis-ale-os6560-p48x4', pack: 'switches', w: 0.4826, h: 0.044, l: 0.35, bays: ['psu_bay_1', 'psu_bay_2'], absent: ['psu_bay_3', 'fan_bay_1'] },
+    { slug: 'juniper-ex4400-48p', family: 'chassis-juniper-ex4400-48p', pack: 'switches', w: 0.4826, h: 0.0437, l: 0.399, bays: ['psu_bay_1', 'psu_bay_2', 'fan_bay_1', 'fan_bay_2', 'slot_em'], absent: ['psu_bay_3', 'fan_bay_3'] },
+    { slug: 'zte-zxr10-5960-4m-hc', family: 'chassis-zte-zxr10-5960-4m-hc', pack: 'switches', w: 0.4826, h: 0.0881, l: 0.6, bays: ['psu_bay_1', 'psu_bay_2', 'fan_bay_1', 'fan_bay_2', 'fan_bay_3', 'slot_sub1', 'slot_sub2', 'slot_sub3', 'slot_sub4'], absent: ['psu_bay_3', 'fan_bay_4'] },
+    { slug: 'zte-zxr10-5960-56qu-hc', family: 'chassis-zte-zxr10-5960-56qu-hc', pack: 'switches', w: 0.4826, h: 0.0436, l: 0.44, bays: ['psu_bay_1', 'psu_bay_2', 'fan_bay_1', 'fan_bay_2'], absent: ['psu_bay_3', 'fan_bay_3'] },
+    { slug: 'zte-zxr10-9904-s', family: 'chassis-zte-zxr10-9904-s', pack: 'switches', w: 0.4826, h: 0.3528, l: 0.681, bays: ['psu_bay_1', 'psu_bay_2', 'psu_bay_3', 'psu_bay_4', 'fan_bay_1', 'fan_bay_2', 'fan_bay_3', 'slot_lc1', 'slot_lc2', 'slot_lc3', 'slot_lc4', 'slot_mpu1', 'slot_mpu2', 'slot_sfu1', 'slot_sfu2', 'slot_sfu3', 'slot_sfu4'], absent: ['psu_bay_5', 'fan_bay_4'] },
+    { slug: 'zte-zxr10-9908', family: 'chassis-zte-zxr10-9908', pack: 'switches', w: 0.4826, h: 0.9306, l: 0.819, bays: ['psu_bay_1', 'psu_bay_2', 'psu_bay_3', 'psu_bay_4', 'psu_bay_5', 'psu_bay_6', 'psu_bay_7', 'psu_bay_8', 'fan_bay_1', 'fan_bay_2', 'fan_bay_3', 'fan_bay_4', 'fan_bay_5', 'fan_bay_6', 'fan_bay_7', 'fan_bay_8', 'fan_bay_9', 'fan_bay_10', 'fan_bay_11', 'fan_bay_12', 'fan_bay_13', 'fan_bay_14', 'fan_bay_15', 'fan_bay_16', 'fan_bay_17', 'fan_bay_18', 'fan_bay_19', 'fan_bay_20', 'slot_imb1', 'slot_imb2', 'slot_lc1', 'slot_lc2', 'slot_lc3', 'slot_lc4', 'slot_lc5', 'slot_lc6', 'slot_lc7', 'slot_lc8', 'slot_mpu1', 'slot_mpu2', 'slot_sfu1', 'slot_sfu2', 'slot_sfu3', 'slot_sfu4', 'slot_sfu5', 'slot_sfu6', 'slot_sfu7', 'slot_sfu8'], absent: ['psu_bay_9', 'fan_bay_21'] },
+    { slug: 'bdcom-gp3600-8cgp', family: 'chassis-bdcom-gp3600-8cgp', pack: 'olt', w: 0.4826, h: 0.044, l: 0.27, bays: [], absent: ['psu_bay_1', 'fan_bay_1'] },
+    { slug: 'cdata-fd1700s', family: 'chassis-cdata-fd1700s', pack: 'olt', w: 0.4826, h: 0.044, l: 0.375, bays: ['psu_bay_1', 'psu_bay_2'], absent: ['psu_bay_3', 'fan_bay_1'] },
+    { slug: 'vsol-v5600x7', family: 'chassis-vsol-v5600x7', pack: 'olt', w: 0.4826, h: 0.2667, l: 0.299, bays: ['psu_bay_1', 'fan_bay_1', 'slot_csmu1', 'slot_csmu2', 'slot_exp', 'slot_svc1', 'slot_svc2', 'slot_svc3', 'slot_svc4', 'slot_svc5', 'slot_svc6', 'slot_svc7'], absent: ['psu_bay_2', 'fan_bay_2'] },
+    { slug: 'extreme-slx-9740-40c', family: 'chassis-extreme-slx-9740-40c', pack: 'routers', w: 0.4826, h: 0.0431, l: 0.64, bays: ['psu_bay_1', 'psu_bay_2', 'fan_bay_1', 'fan_bay_2', 'fan_bay_3', 'fan_bay_4', 'fan_bay_5', 'fan_bay_6'], absent: ['psu_bay_3', 'fan_bay_7'] },
     {
       slug: 'hpe-dl380-gen12-8sff', family: 'chassis-hpe-dl380-gen12', pack: 'servers', w: 0.4826, h: 0.0875, l: 0.727,
       bays: ['slot_ocp1', 'slot_ocp2'], absent: ['psu_bay_1', 'fan_bay_1'],
@@ -501,6 +511,12 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
   // GLB-PWR: PWR-1 power pack chassis (UPS, PDU, ATS, -48 V shelves, floor cabinets). Exact pack envelopes
   // (19-inch units include the rack ears), a separate logo mesh and one anchor per module slot.
   const POWER: { slug: string; family: string; w: number; h: number; l: number; anchors: string[] }[] = [
+    { slug: 'cyberpower-pdu81105', family: 'chassis-cyberpower-pdu81105', w: 0.056, h: 1.665, l: 0.048, anchors: [] },
+    { slug: 'delta-dps-2900b-48-3', family: 'chassis-delta-dps-2900b-48-3', w: 0.4826, h: 0.0868, l: 0.323, anchors: ['rect1', 'rect2', 'rect3'] },
+    { slug: 'eaton-5px1500rtng2', family: 'chassis-eaton-5px1500rtng2', w: 0.4826, h: 0.0864, l: 0.447, anchors: ['card1'] },
+    { slug: 'eaton-9px3000irt2u', family: 'chassis-eaton-9px3000irt2u', w: 0.4826, h: 0.0865, l: 0.605, anchors: ['ebm1', 'ebm2', 'ebm3', 'ebm4'] },
+    { slug: 'eaton-9px3000rt', family: 'chassis-eaton-9px3000rt', w: 0.4826, h: 0.0864, l: 0.6045, anchors: ['card1', 'ebm1', 'ebm2', 'ebm3', 'ebm4'] },
+    { slug: 'vertiv-geist-vp8886', family: 'chassis-vertiv-geist-vp8886', w: 0.051, h: 1.829, l: 0.058, anchors: [] },
     { slug: 'vertiv-liebert-gxt5-3000irt2uxl', family: 'chassis-vertiv-liebert-gxt5-3000irt2uxl', w: 0.4826, h: 0.085, l: 0.54, anchors: ['ebm1', 'ebm10', 'card1'] },
     { slug: 'apc-srtl3krm1uic', family: 'chassis-apc-srtl3krm1uic', w: 0.4826, h: 0.043, l: 0.56, anchors: [] },
     { slug: 'apc-srt5krmxli', family: 'chassis-apc-srt5krmxli', w: 0.4826, h: 0.13, l: 0.7194, anchors: ['ebm1', 'ebm10', 'card1', 'card2'] },

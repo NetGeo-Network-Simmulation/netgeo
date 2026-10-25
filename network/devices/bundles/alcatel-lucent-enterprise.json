@@ -3,14 +3,15 @@
     "modules:OS6560-BP-PX": {
       "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
       "status": "placeholder"
-    },
-    "switches:ale-os6560-p48x4": {
-      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
-      "status": "placeholder"
     }
   },
   "assets": {
-    "devices": {},
+    "devices": {
+      "switches:ale-os6560-p48x4": {
+        "chassis": "chassis-ale-os6560-p48x4",
+        "glb": "/3d/brands/ale/os6560-p48x4.glb"
+      }
+    },
     "modules": {}
   },
   "devices": [
@@ -37,8 +38,10 @@
       "modules",
       "switches"
     ],
-    "trademark_pending": false,
-    "trademark_pending_assets": []
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "switches:ale-os6560-p48x4"
+    ]
   },
   "schema": "netgeo.vendor-bundle.v1",
   "signature": null,

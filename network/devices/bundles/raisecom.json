@@ -9,7 +9,7 @@
       "status": "placeholder"
     },
     "olt:raisecom-iscom6860": {
-      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
+      "reason": "no verified chassis dimensions: 443 x 237 x 266 mm (Rel_02, secondary) contradicts the newest primary datasheet Rel_04 (13U, 440 x 233 x 578.5 mm), chassis_dimensions UNVERIFIED",
       "status": "placeholder"
     }
   },

@@ -15,9 +15,11 @@ Rules every primitive follows
 Lengths are millimetres here; `Model.finish` scales to metres. Front panels sit
 at -Y (side=-1), rear panels at +Y (side=+1); +X right, +Z up.
 """
+import gc
 import math
 import os
 import sys
+import traceback
 from itertools import pairwise
 
 import bmesh
@@ -491,12 +493,13 @@ def iec_outlet(p, x, z, kind='c13', lock=False):
 
 
 def nema_outlet(p, x, z, kind='5-20'):
-    """NEMA 5-20R (rounded-rectangle T-slot receptacle) or L5-30R (round locking receptacle)."""
-    if kind == '5-20':
-        pit(p, rect_poly(x, z, 27.0, 22.0, chamfer=3.0), 11.0)
+    """NEMA 5-15R / 5-20R (rounded-rectangle receptacle; only the 20 A one has the T-slot) or L5-30R (round locking receptacle)."""
+    if kind in ('5-20', '5-15'):
+        pit(p, rect_poly(x, z, 27.0 if kind == '5-20' else 24.0, 22.0, chamfer=3.0), 11.0)
         _blade(p, x - 6.5, z + 3.0, 2.4, 7.5, 11.0)
         _blade(p, x + 6.5, z + 3.0, 2.4, 7.5, 11.0)
-        _blade(p, x + 6.5, z + 6.4, 7.4, 2.2, 11.0)  # the T of the neutral slot
+        if kind == '5-20':
+            _blade(p, x + 6.5, z + 6.4, 7.4, 2.2, 11.0)  # the T of the neutral slot
         p.m.frustum('pin', 'pin', x, p.inn(11.0), z - 5.6, 2.3, 2.0, 2.8, p.side, n=10)
     else:
         pit(p, circle_poly(x, z, 19.5, 28), 12.0)
@@ -635,8 +638,37 @@ def export(objs, path):
 
 
 def release():
-    """Drop every datablock (incl. the packed texture images) so the next build starts from an empty file."""
-    for coll in (bpy.data.objects, bpy.data.meshes, bpy.data.materials, bpy.data.images):
+    """Reset to an empty scene: drop every datablock (incl. the packed texture images), purge orphans, collect garbage.
+
+    Called after each export (and after a failed build) so a Blender process can build up to 4 keys
+    back to back with memory returning to baseline; output is identical to a one-key process."""
+    for name in ('objects', 'collections', 'meshes', 'materials', 'node_groups', 'textures', 'images', 'cameras', 'lights',
+                 'curves', 'worlds'):
+        coll = getattr(bpy.data, name)
         for block in list(coll):
             coll.remove(block)
-    bpy.data.orphans_purge(do_recursive=True)
+    bpy.data.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
+    gc.collect()
+
+
+def rss_mb():
+    """Current resident set of this process in MB (Linux /proc; 0 elsewhere)."""
+    try:
+        with open('/proc/self/statm') as f:
+            return int(f.read().split()[1]) * os.sysconf('SC_PAGE_SIZE') // 2**20
+    except (OSError, ValueError, AttributeError):
+        return 0
+
+
+def isolated(key, build, *args, **kw):
+    """Build one key; a failure is printed and returned (False) instead of killing the other keys in this process."""
+    try:
+        build(*args, **kw)
+        return True
+    except Exception:  # noqa: BLE001 - one broken SKU must not hide the rest of the group
+        traceback.print_exc()
+        print('FAILED', key, flush=True)
+        return False
+    finally:
+        release()
+        print(f'[mem] {key}: rss {rss_mb()} MB after reset', flush=True)

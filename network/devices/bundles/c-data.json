@@ -1,12 +1,12 @@
 {
-  "asset_status": {
-    "olt:cdata-fd1700s": {
-      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
-      "status": "placeholder"
-    }
-  },
+  "asset_status": {},
   "assets": {
-    "devices": {},
+    "devices": {
+      "olt:cdata-fd1700s": {
+        "chassis": "chassis-cdata-fd1700s",
+        "glb": "/3d/brands/c-data/fd1700s.glb"
+      }
+    },
     "modules": {}
   },
   "devices": [
@@ -30,8 +30,10 @@
     "rights_note_packs": [
       "olt"
     ],
-    "trademark_pending": false,
-    "trademark_pending_assets": []
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "olt:cdata-fd1700s"
+    ]
   },
   "schema": "netgeo.vendor-bundle.v1",
   "signature": null,

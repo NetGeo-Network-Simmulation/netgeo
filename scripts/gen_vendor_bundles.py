@@ -25,6 +25,17 @@ BUNDLE_VERSION = "0.1.0"  # VB-0: manifests only, nothing built yet
 REGISTRY = inv.BUNDLES / "nos_registry.json"
 NOT_BUNDLES = {"schema.json", "nos_registry.json"}
 NO_GLB = "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts"
+# Precise placeholder reasons (device ref -> reason) where the generic NO_GLB would mislead. GLB-VB4, 2026-10-25.
+WHY_PLACEHOLDER = {
+    "routers:vyos-virtual-router": "virtual device: VyOS runs as a software router image (form_factor virtual), so there is no physical chassis to model",
+    "onu:askey-rtf6105vw": "no verified chassis dimensions: Askey publishes no mm figures and four search routes found none (pack chassisMm UNVERIFIED)",
+    "olt:calix-axos-e7-2": "no verified chassis dimensions: the E7-2 shelf scales from 1RU to 10RU and its chassis datasheet is login-gated (chassisMm UNVERIFIED)",
+    "olt:dzs-velocity-v14": "no verified chassis dimensions: the vendor label 622 x 441 x 280 mm (W x H x D) is inconsistent with 14U (chassisMm omitted)",
+    "olt:iskratel-lumia-t14": "no verified chassis dimensions: the 482.6 mm width is the 19 in label (possibly the faceplate) and depth comes only from a series leaflet (chassisMm omitted)",
+    "olt:raisecom-iscom6860": "no verified chassis dimensions: 443 x 237 x 266 mm (Rel_02, secondary) contradicts the newest primary datasheet Rel_04 (13U, 440 x 233 x 578.5 mm), chassis_dimensions UNVERIFIED",
+    "cell-site:ericsson-baseband-6648-gnb": "no verified chassis dimensions: 1RU / 352 mm depth appears only in a reseller-hosted description and ericsson.com publishes no 6648 figure (ru UNVERIFIED)",
+    "cell-site:parallel-wireless-crossfire-x2ru": "no verified chassis dimensions: the FCC manual gives no mm figures or mounting type (chassisMm UNVERIFIED)",
+}
 NO_MODULE_GLB = "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts"
 
 
@@ -69,7 +80,7 @@ def build(data: dict, registry: dict) -> dict[str, dict]:
                 "modules": {r: {"glb": m["glb"]} for r, m in mods.items() if m["glb"]},
             },
             "asset_status": {
-                **{r: {"status": "placeholder", "reason": NO_GLB} for r, d in devs.items() if not d["glb"]},
+                **{r: {"status": "placeholder", "reason": WHY_PLACEHOLDER.get(r, NO_GLB)} for r, d in devs.items() if not d["glb"]},
                 **{r: {"status": "placeholder", "reason": NO_MODULE_GLB} for r, m in mods.items() if not m["glb"]},
             },
             "rights": {

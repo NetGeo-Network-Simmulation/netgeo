@@ -1,13 +1,16 @@
 """Memory-safe Blender launcher. Always go through this instead of calling `blender` directly.
 
-  python tools/blender/run_blender.py build [key ...]              # fidelity GLBs, one Blender per key (none = all)
-  python tools/blender/run_blender.py render <glb> <prefix> [view ...] [--width 1600] [--samples 16]
-  python tools/blender/run_blender.py script <script.py> [args ...]  # any other script, same guard rails
+  python3 tools/blender/run_blender.py build [key ...]             # fidelity GLBs, up to 4 keys per Blender (none = all)
+  python3 tools/blender/run_blender.py render <glb> <prefix> [view ...] [--width 1600] [--samples 16]
+  python3 tools/blender/run_blender.py render-many <outdir> <glb> [<glb> ...] [view ...] [--width N]   # <outdir>/<glb stem>-<view>.png
+  python3 tools/blender/run_blender.py script <script.py> [args ...]  # any other script, same guard rails
 
-Options (before the subcommand's own args):  --threads N  --max-ram-mb M  --lock-timeout S  --group N
+Options (before the subcommand's own args):  --threads N  --max-ram-mb M  --lock-timeout S  --group N (1-4, default 4)
 
-* One short-lived `--background --factory-startup` process per key (or per --group keys), so memory
-  returns to the OS between SKUs.
+* One short-lived `--background --factory-startup` process per --group keys (default 4, max 4); the build
+  and render scripts reset the whole scene (datablocks, orphans, gc) between keys, so memory returns to
+  baseline and the GLBs are byte-identical to one-key builds. A failing key is reported, the others still run,
+  and the exit code is non-zero at the end. If MemAvailable < group x per-key peak + 1 GB the group shrinks.
 * A machine-wide lock (exclusive file lock in the user temp dir) lets only one Blender run at a time
   across every agent/terminal; the others wait with a message and give up after --lock-timeout.
 * The child runs at below-normal priority with a thread cap (default min(4, cores/2)) and is killed
@@ -25,6 +28,12 @@ import time
 HERE = os.path.dirname(os.path.realpath(__file__))
 LOCK_PATH = os.path.join(tempfile.gettempdir(), 'netgeo-blender.lock')
 LOCK_OFFSET = 4096  # lock a byte past the info text: on Windows a locked region can't be read by other handles
+
+MAX_GROUP = 4
+# Observed peak working set of one key in a group process (build: tools/blender/FIDELITY.md measurements; a render
+# scene sits near 1.6 GB however many keys the process renders).
+PER_KEY_MB = {'build': 320, 'render': 800}
+HEADROOM_MB = 1024
 
 try:
     import psutil
@@ -85,6 +94,29 @@ def release(f):
     f.close()  # closing drops the OS lock; the stale text is overwritten by the next holder
 
 
+def child_env(blender):
+    """Blender's glTF exporter dlopen()s libmeshoptimizer.so by bare name; a symlinked launcher (~/.local/bin/blender)
+    leaves it off the loader path, so add the install's own lib dir."""
+    env = dict(os.environ)
+    lib = os.path.join(os.path.dirname(os.path.realpath(blender)), 'lib')
+    if os.name != 'nt' and os.path.isdir(lib):
+        env['LD_LIBRARY_PATH'] = lib + os.pathsep + env.get('LD_LIBRARY_PATH', '')
+    return env
+
+
+def pick_group(requested, kind):
+    """Shrink the group while MemAvailable is below group x per-key peak + 1 GB (needs psutil)."""
+    group = max(1, min(requested, MAX_GROUP))
+    if not psutil:
+        return group
+    avail = psutil.virtual_memory().available / 2**20
+    while group > 1 and avail < group * PER_KEY_MB[kind] + HEADROOM_MB:
+        group -= 1
+    if group != max(1, min(requested, MAX_GROUP)):
+        print(f'[run_blender] MemAvailable {avail:.0f} MB: group reduced {requested} -> {group}', flush=True)
+    return group
+
+
 def run(script, args, opts, label):
     """One Blender process under the lock. Returns (returncode, peak_rss_mb, seconds)."""
     cmd = [find_blender(), '--background', '--factory-startup', '-t', str(opts.threads), '--python-exit-code', '1',
@@ -92,7 +124,7 @@ def run(script, args, opts, label):
     lock = acquire(label, opts.lock_timeout)
     try:
         flags = 0x4000 if os.name == 'nt' else 0  # BELOW_NORMAL_PRIORITY_CLASS
-        child = subprocess.Popen(cmd, creationflags=flags)
+        child = subprocess.Popen(cmd, creationflags=flags, env=child_env(cmd[0]))
         if os.name != 'nt':
             os.setpriority(os.PRIO_PROCESS, child.pid, 10)
         proc = psutil.Process(child.pid) if psutil else None
@@ -128,8 +160,8 @@ def main():
     ap.add_argument('--threads', type=int, default=max(1, min(4, (os.cpu_count() or 2) // 2)))
     ap.add_argument('--max-ram-mb', type=int, default=3072)
     ap.add_argument('--lock-timeout', type=float, default=1800)
-    ap.add_argument('--group', type=int, default=1, help='build: keys per Blender process')
-    ap.add_argument('cmd', choices=['build', 'render', 'script'])
+    ap.add_argument('--group', type=int, default=MAX_GROUP, help=f'build/render-many: keys per Blender process (1-{MAX_GROUP})')
+    ap.add_argument('cmd', choices=['build', 'render', 'render-many', 'script'])
     ap.add_argument('rest', nargs=argparse.REMAINDER)
     opts = ap.parse_args()
     if not psutil:
@@ -143,8 +175,18 @@ def main():
             probe = subprocess.run([find_blender(), '--background', '--factory-startup', '--python', build, '--', '--list-fidelity'],
                                    capture_output=True, text=True, check=False).stdout
             keys = next(line.split()[1:] for line in probe.splitlines() if line.startswith('FIDELITY_KEYS'))
-        jobs = [(build, ['--only-fidelity', *keys[i:i + opts.group]], ' '.join(keys[i:i + opts.group]))
-                for i in range(0, len(keys), opts.group)]
+        group = pick_group(opts.group, 'build')
+        jobs = [(build, ['--only-fidelity', *keys[i:i + group]], ' '.join(keys[i:i + group]))
+                for i in range(0, len(keys), group)]
+    elif opts.cmd == 'render-many':
+        outdir, rest = opts.rest[0], opts.rest[1:]
+        glbs, views = [a for a in rest if a.endswith('.glb')], [a for a in rest if not a.endswith('.glb')]
+        group = pick_group(opts.group, 'render')
+        jobs = []
+        for i in range(0, len(glbs), group):
+            chunk = glbs[i:i + group]
+            args = [a for g in chunk for a in ('--job', g, os.path.join(outdir, os.path.splitext(os.path.basename(g))[0]))]
+            jobs.append((os.path.join(HERE, 'render_qa.py'), [*args, *views], 'render ' + ' '.join(map(os.path.basename, chunk))))
     elif opts.cmd == 'render':
         jobs = [(os.path.join(HERE, 'render_qa.py'), opts.rest, f'render {os.path.basename(opts.rest[0])}')]
     else:
@@ -154,10 +196,12 @@ def main():
         code, peak, seconds = run(script, args, opts, label)
         results.append((label, code, peak, seconds))
         print(f'[run_blender] {label}: exit {code}, peak {peak:.0f} MB, {seconds:.1f}s', flush=True)
-        if code:
-            sys.exit(code)
     if len(results) > 1:
         print(f'[run_blender] {len(results)} runs, max peak {max(r[2] for r in results):.0f} MB, total {sum(r[3] for r in results):.1f}s')
+    bad = [r for r in results if r[1]]
+    if bad:  # every group ran; report which failed and exit non-zero
+        print('[run_blender] FAILED groups: ' + '; '.join(f'{r[0]} (exit {r[1]})' for r in bad), flush=True)
+        sys.exit(max(r[1] for r in bad))
 
 
 if __name__ == '__main__':

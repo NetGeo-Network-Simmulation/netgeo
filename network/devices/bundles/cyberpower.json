@@ -3,10 +3,6 @@
     "power:BPE72V60ART2U": {
       "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
       "status": "placeholder"
-    },
-    "power:cyberpower-pdu81105": {
-      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
-      "status": "placeholder"
     }
   },
   "assets": {
@@ -22,6 +18,10 @@
       "power:cyberpower-pdu44005": {
         "chassis": "chassis-cyberpower-pdu44005",
         "glb": "/3d/brands/cyberpower/pdu44005.glb"
+      },
+      "power:cyberpower-pdu81105": {
+        "chassis": "chassis-cyberpower-pdu81105",
+        "glb": "/3d/brands/cyberpower/pdu81105.glb"
       }
     },
     "modules": {
@@ -82,7 +82,8 @@
     "trademark_pending_assets": [
       "power:cyberpower-ol3000ertxl2u",
       "power:cyberpower-ol3000rtxl2u",
-      "power:cyberpower-pdu44005"
+      "power:cyberpower-pdu44005",
+      "power:cyberpower-pdu81105"
     ]
   },
   "schema": "netgeo.vendor-bundle.v1",

@@ -7,14 +7,15 @@
     "modules:PDX701": {
       "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
       "status": "placeholder"
-    },
-    "olt:vsol-v5600x7": {
-      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
-      "status": "placeholder"
     }
   },
   "assets": {
-    "devices": {},
+    "devices": {
+      "olt:vsol-v5600x7": {
+        "chassis": "chassis-vsol-v5600x7",
+        "glb": "/3d/brands/vsol/v5600x7.glb"
+      }
+    },
     "modules": {
       "modules:CBG1601": {
         "glb": "/3d/modules/cbg1601.glb"
@@ -55,8 +56,10 @@
       "modules",
       "olt"
     ],
-    "trademark_pending": false,
-    "trademark_pending_assets": []
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "olt:vsol-v5600x7"
+    ]
   },
   "schema": "netgeo.vendor-bundle.v1",
   "signature": null,

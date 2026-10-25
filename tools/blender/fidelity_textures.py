@@ -238,6 +238,9 @@ def logo_texture(sku):
         wordmark(draw, (('HPE', accent),), 190)
     elif name == 'delta':
         wordmark(draw, (('DELTA', accent),), 170)
+    elif name in ('ale', 'bdcom', 'cdata', 'vsol', 'eaton', 'extreme'):
+        wordmark(draw, ((dict(ale='ALE', bdcom='BDCOM', cdata='C-DATA', vsol='V-SOL', eaton='EATON', extreme='extreme')[name], accent),),
+                 150 if name == 'extreme' else 170)
     else:
         draw.text((512, 128), name.upper(), font=font('arialbd', 118), fill=accent, anchor='mm')
     image.save(os.path.join(OUT, f"{sku['prefix']}-logo.png"), optimize=True)

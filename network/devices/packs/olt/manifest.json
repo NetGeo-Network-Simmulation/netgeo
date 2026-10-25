@@ -5,6 +5,9 @@
   "categories": ["olt"],
   "device_count": 12,
   "assets": {
+    "chassis-bdcom-gp3600-8cgp": {"body": "/3d/brands/bdcom/gp3600-8cgp.glb", "trademark_pending": true},
+    "chassis-cdata-fd1700s": {"body": "/3d/brands/c-data/fd1700s.glb", "trademark_pending": true},
+    "chassis-vsol-v5600x7": {"body": "/3d/brands/vsol/v5600x7.glb", "trademark_pending": true},
     "chassis-huawei-ma5800-x2": {
       "body": "/3d/brands/huawei/ma5800-x2.glb",
       "trademark_pending": true
@@ -50,7 +53,8 @@
     }
   ],
   "licenses": [
-    { "name": "Apache-2.0", "scope": "NetGeo-authored MA5800-X2 and ZTE ZXA10 C620 chassis GLBs" }
+    { "name": "Apache-2.0", "scope": "NetGeo-authored MA5800-X2 and ZTE ZXA10 C620 chassis GLBs" },
+    {"name": "Apache-2.0", "scope": "NetGeo-authored BDCOM GP3600-8CGP, C-DATA FD1700S, V-SOL V5600X7 chassis GLBs (generated vendor logo meshes excluded, see rights_note)"}
   ],
   "rights_note": "Product names and trademarks of Adtran, BDCOM, C-DATA, Calix, DZS, Huawei, Iskratel, Nokia, Raisecom, VSOL, ZTE and SmartAX are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor photo, CAD or documentation text is included. Each asset marked trademark_pending includes a vendor logo; permission is pending, and it is not licensed under Apache-2.0.",
   "enabled_by_default": true,

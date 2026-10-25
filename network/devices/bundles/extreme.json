@@ -19,14 +19,15 @@
     "modules:XN-FAN-003-R": {
       "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
       "status": "placeholder"
-    },
-    "routers:extreme-slx-9740-40c": {
-      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
-      "status": "placeholder"
     }
   },
   "assets": {
-    "devices": {},
+    "devices": {
+      "routers:extreme-slx-9740-40c": {
+        "chassis": "chassis-extreme-slx-9740-40c",
+        "glb": "/3d/brands/extreme/slx-9740-40c.glb"
+      }
+    },
     "modules": {}
   },
   "devices": [
@@ -57,8 +58,10 @@
       "modules",
       "routers"
     ],
-    "trademark_pending": false,
-    "trademark_pending_assets": []
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "routers:extreme-slx-9740-40c"
+    ]
   },
   "schema": "netgeo.vendor-bundle.v1",
   "signature": null,
