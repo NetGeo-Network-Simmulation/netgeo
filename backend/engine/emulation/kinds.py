@@ -17,6 +17,12 @@ BIRD_SOCKET = "/run/bird.ctl"  # explicit in the entrypoint, so birdc never gues
 
 # Built locally from packaging/nos/frr-capture/Containerfile. Never pulled by NetGeo.
 FRR_CAPTURE_IMAGE = "localhost/netgeo/frr-capture:10.7.1"
+# Registry images are pinned by manifest-list digest (the tag is kept for humans only; the
+# runtime resolves the digest), so a re-pushed or hijacked tag cannot swap the image that gets
+# NET_ADMIN/NET_RAW/SYS_ADMIN. Digest = `Docker-Content-Digest` of quay.io .../frr:10.7.1
+# (application/vnd.docker.distribution.manifest.list.v2+json), checked 2026-10-25.
+# Bumping FRR = change tag AND digest together.
+FRR_IMAGE = "quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2"
 
 _SRL_PORT = re.compile(r"ethernet-(\d+)/(\d+)(?:/(\d+))?")
 
@@ -166,7 +172,7 @@ class KindSpec:
 
 KINDS: dict[str, KindSpec] = {
     "frr": KindSpec(
-        image="quay.io/frrouting/frr:10.7.1",
+        image=FRR_IMAGE,
         license_class="free",
         bundlable=True,
         mem_limit_mb=96,
