@@ -7,6 +7,10 @@
     "power:R48-3000E3B": {
       "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
       "status": "placeholder"
+    },
+    "power:vertiv-geist-vp8886": {
+      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
+      "status": "placeholder"
     }
   },
   "assets": {
@@ -47,6 +51,7 @@
     }
   },
   "devices": [
+    "power:vertiv-geist-vp8886",
     "power:vertiv-liebert-gxt5-3000irt2uxl",
     "power:vertiv-netsure-7100-17k5",
     "power:vertiv-netsure-inverter-cassette",
@@ -59,6 +64,14 @@
       ],
       "id": "inverter",
       "kind": "inverter",
+      "subcategory": null
+    },
+    {
+      "devices": [
+        "power:vertiv-geist-vp8886"
+      ],
+      "id": "pdu",
+      "kind": "pdu",
       "subcategory": null
     },
     {
