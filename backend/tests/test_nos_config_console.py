@@ -27,6 +27,14 @@ needs_fcntl_lease = pytest.mark.skipif(
 )
 
 
+@pytest.fixture(autouse=True)
+def _isolated_lease(monkeypatch, tmp_path):
+    # Private 0700 lease dir so a live backend holding the system lock cannot break these tests.
+    lease_dir = tmp_path / "lease"
+    lease_dir.mkdir(mode=0o700)
+    monkeypatch.setattr("app.services.emul_lab.LEASE_PATH", lease_dir / "netgeo-emulation.lock")
+
+
 @needs_fcntl_lease
 def test_adaptor_rejects_unowned_container_before_exec():
     manager = get_emul_lab_manager()
