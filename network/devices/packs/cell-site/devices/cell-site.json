@@ -67,7 +67,7 @@
       "power_supply": {
         "kind": "dc-input",
         "input": "dc",
-        "note": "-48 V DC supply (reseller copy of the datasheet, V(2nd)); redundancy and rating not stated."
+        "note": "-48 V DC supply (reseller copy of the datasheet, secondary only); redundancy and rating not stated."
       },
       "physical": {
         "ru": 1,
@@ -87,39 +87,39 @@
       },
       "field_provenance": {
         "ru": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
-          "note": "corrected 2026-10-10 from 3 RU to 1 RU; Baseband 6648 = 1U 19-inch, 352 mm depth (V(2nd), Ericsson description document hosted by a reseller)."
+          "note": "secondary only, checked 2026-10-25: 1 RU (1U 19-inch, 352 mm depth) appears only in an Ericsson description document hosted by a reseller (tempestns.com); ericsson.com publishes no 6648-specific figure (its RAN Compute page only says most configurations fit in 1U). Corrected 2026-10-10 from 3 RU to 1 RU on that source."
         },
         "port_inventory": {
           "status": "UNVERIFIED",
           "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
-          "note": "corrected 2026-10-10 from 6 x cpri-eth to 12 x cpri-eth; source lists 12 radio ports CPRI/eCPRI (V(2nd)). Still unverified and left as is: the SFP28 25G type/speed of those radio ports, backhaul 2 x QSFP 100G (TN A offers QSFP+/QSFP28 as 4 x 10G / 4 x 25G), and nr-radio-{n} typed wifi (no Wi-Fi interface exists; pack vocabulary limit)."
+          "note": "corrected 2026-10-10 from 6 x cpri-eth to 12 x cpri-eth; source lists 12 radio ports CPRI/eCPRI (secondary only). Still unverified and left as is: the SFP28 25G type/speed of those radio ports, backhaul 2 x QSFP 100G (TN A offers QSFP+/QSFP28 as 4 x 10G / 4 x 25G), and nr-radio-{n} typed wifi (no Wi-Fi interface exists; pack vocabulary limit)."
         },
         "radio": {
           "status": "UNVERIFIED",
           "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
-          "note": "pack radio table (n78, 64T64R, 3 sectors) is not a baseband attribute and is not confirmed by this baseband description document (V(2nd)): https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf; reviewed 2026-10-10: left unchanged (not contradicted, only unconfirmed: the radio table is not a baseband attribute and the description document does not confirm it)."
+          "note": "pack radio table (n78, 64T64R, 3 sectors) is not a baseband attribute and is not confirmed by this baseband description document (secondary only): https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf; reviewed 2026-10-10: left unchanged (not contradicted, only unconfirmed: the radio table is not a baseband attribute and the description document does not confirm it)."
         },
         "power_typical_w": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
-          "note": "corrected 2026-10-10 from 700 W to 310 W; source typical 310 W, without SFP/GPS and with fans (V(2nd))."
+          "note": "secondary only, checked 2026-10-25: 310 W typical (without SFP/GPS, with fans) appears only in a reseller-hosted copy of the Ericsson description document; no ericsson.com page states a 6648 wattage. Corrected 2026-10-10 from 700 W on that source."
         },
         "power_max_w": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
-          "note": "corrected 2026-10-10 from 1500 W to 340 W; source maximum 340 W, without SFP/GPS and with fans (V(2nd))."
+          "note": "secondary only, checked 2026-10-25: 340 W maximum (without SFP/GPS, with fans) appears only in a reseller-hosted copy of the Ericsson description document; no ericsson.com page states a 6648 wattage. Corrected 2026-10-10 from 1500 W on that source."
         },
         "psu": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
-          "note": "-48 V DC supply."
+          "note": "secondary only, checked 2026-10-25: -48 V DC supply appears only in a reseller-hosted copy of the Ericsson description document (tempestns.com); no ericsson.com page was found for it."
         },
         "power_supply": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://www.tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
-          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+          "note": "secondary only, checked 2026-10-25: Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
       "datasheet_note": "Baseband 6648 5G; eCPRI fronthaul ke RRU; backhaul IP 10/100G."
@@ -983,9 +983,9 @@
       },
       "field_provenance": {
         "port_inventory": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://fccid.io/2AI7FR42841",
-          "note": "User Manual Table 1-1 (FCC ID 2AI7FR42841, quasi-primary): OPS and OPM optical ports, 10G SFP+ recommended. The DEBUG maintenance interface being RJ45/Ethernet is an inference from IP-based GUI access, so only V(2nd) is claimed for the entry. The URL is the filing index; the research does not give the document path."
+          "note": "secondary only, checked 2026-10-25: FCC user manual Table 1-1 (FCC ID 2AI7FR42841, fccid.io filing index) lists OPS and OPM optical ports, 10G SFP+ recommended; the DEBUG interface being RJ45/Ethernet is an inference from IP-based GUI access. No parallelwireless.com page states the port set. The URL is the filing index, not a document path."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",

@@ -251,9 +251,9 @@
           "note": "442.5 x 304.2 x 43.9 mm W x D x H, 1U, JL256A (HPE physical specifications; the HPE datasheet agrees). Weight is tracked separately."
         },
         "weight": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://securewirelessworks.com/datasheets/switches/DS_2930FSwitchSeries.pdf",
-          "note": "4.46 kg from a third-party copy of the Aruba datasheet; the HPE-hosted weight was not part of the R-IND1 closure."
+          "note": "secondary only, checked 2026-10-25: 4.46 kg comes from a third-party copy of the Aruba datasheet (securewirelessworks.com); hpe.com/support.hpe.com were not readable in this session (hpe.com timed out, support.hpe.com renders client-side), so the HPE-hosted weight was not read."
         },
         "ru": {
           "status": "V",
@@ -268,7 +268,7 @@
         "power_typical_w": {
           "status": "UNVERIFIED",
           "source": "https://www.hpe.com/psnow/generateDDS/HPE%20Aruba%20Networking%202930F%20Switch%20Series%20data%20sheet-PSN1008995294UAEN.pdf",
-          "note": "pack value 150 W is not confirmed: the HPE datasheet publishes no typical power (a third-party copy gives 48.6 W idle, V(2nd))."
+          "note": "pack value 150 W is not confirmed: the HPE datasheet publishes no typical power (a third-party copy gives 48.6 W idle, secondary only)."
         },
         "power_max_w": {
           "status": "V",
@@ -2939,19 +2939,19 @@
       },
       "field_provenance": {
         "dimensions": {
-          "status": "V(2nd)",
-          "source": "https://assets.foleon.com/eu-central-1/de-uploads-7e3kk3/50292/cls_branded_datasheet_ds5000_100925.799e874c6517.pdf",
-          "note": "438.5 W x 750 D x 87 H mm, 30 kg, 2U (datasheet p.2, Physical dimensions). Celestica-authored PDF linked from the cls.celestica.com product page but hosted on Celestica's Foleon publishing CDN (assets.foleon.com), not a celestica.com host; held at V(2nd) until a celestica.com copy is found."
+          "status": "V",
+          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls_datasheet_DS5000.pdf",
+          "note": "DS5000 datasheet on celestica.com, Physical Dimensions: Height 87 mm, Width 438.5 mm, Depth 750 mm, Weight 30 kg. Promoted 2026-10-25 from the foleon.com copy."
         },
         "ru": {
-          "status": "V(2nd)",
-          "source": "https://assets.foleon.com/eu-central-1/de-uploads-7e3kk3/50292/cls_branded_datasheet_ds5000_100925.799e874c6517.pdf",
-          "note": "2U (datasheet p.2). Celestica-authored PDF linked from the cls.celestica.com product page but hosted on Celestica's Foleon publishing CDN (assets.foleon.com), not a celestica.com host; held at V(2nd) until a celestica.com copy is found."
+          "status": "V",
+          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls_datasheet_DS5000.pdf",
+          "note": "DS5000 datasheet on celestica.com: \"DS5000 is a 64-port 800GbE switch in a 2U form factor\". Promoted 2026-10-25."
         },
         "port_inventory": {
-          "status": "V(2nd)",
-          "source": "https://assets.foleon.com/eu-central-1/de-uploads-7e3kk3/50292/cls_branded_datasheet_ds5000_100925.799e874c6517.pdf",
-          "note": "64 x OSFP 800GbE, 2 x 25GbE SFP28, 1 x 1GbE RJ45 management, 1 x RJ45 serial console, 1 x USB 3.0 Type-A (datasheet p.1, Features). Celestica-authored PDF linked from the cls.celestica.com product page but hosted on Celestica's Foleon publishing CDN (assets.foleon.com), not a celestica.com host; held at V(2nd) until a celestica.com copy is found."
+          "status": "V",
+          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls_datasheet_DS5000.pdf",
+          "note": "DS5000 datasheet on celestica.com, Interfaces: 64 OSFP 800GbE ports, two 25GbE SFP28, one 1GbE RJ45 management, one RJ45 serial console, one USB 3.0 Type A. Promoted 2026-10-25."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
@@ -2964,19 +2964,19 @@
           "note": "No system maximum draw is published; pack leaves it null."
         },
         "psu": {
-          "status": "V(2nd)",
-          "source": "https://assets.foleon.com/eu-central-1/de-uploads-7e3kk3/50292/cls_branded_datasheet_ds5000_100925.799e874c6517.pdf",
-          "note": "2+2 redundant, four hot-swappable 2000 W supplies, 100-240 VAC auto-ranging 47-63 Hz or 180-300 VDC (datasheet p.1, Power and cooling). Celestica-authored PDF linked from the cls.celestica.com product page but hosted on Celestica's Foleon publishing CDN (assets.foleon.com), not a celestica.com host; held at V(2nd) until a celestica.com copy is found."
+          "status": "V",
+          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls_datasheet_DS5000.pdf",
+          "note": "DS5000 datasheet on celestica.com: \"2+2 redundant, hot swappable 2000W PSUs\", 100-240VAC auto-ranging 47-63Hz or 180-300VDC. Promoted 2026-10-25."
         },
         "power_supply": {
-          "status": "V(2nd)",
-          "source": "https://assets.foleon.com/eu-central-1/de-uploads-7e3kk3/50292/cls_branded_datasheet_ds5000_100925.799e874c6517.pdf",
+          "status": "V",
+          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls_datasheet_DS5000.pdf",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         },
         "cooling": {
-          "status": "V(2nd)",
-          "source": "https://cls.celestica.com/hardware-platforms/ds5000/",
-          "note": "N+1 redundant hot-swappable fans, front-to-back airflow (datasheet p.1; product page). The fan count is not stated and is not modelled."
+          "status": "V",
+          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls_datasheet_DS5000.pdf",
+          "note": "DS5000 datasheet on celestica.com: \"N+1 redundant fans\", \"Front-to-back airflow\". The fan count is not stated and is not modelled. Promoted 2026-10-25."
         },
         "fru_part_numbers": {
           "status": "UNVERIFIED",
@@ -3690,7 +3690,7 @@
         "interface_names": {
           "status": "UNVERIFIED",
           "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
-          "note": "Interface names follow the 4-field <type>-<shelf>/<slot>/<subslot>/<port> form with gei-/xgei-/cgei- types seen only in third-party ZXROS captures (V(2nd)); the exact prefix for this SKU and any shelf/slot digits are conventions. The chassis has no fixed ports."
+          "note": "Interface names follow the 4-field <type>-<shelf>/<slot>/<subslot>/<port> form with gei-/xgei-/cgei- types seen only in third-party ZXROS captures (secondary only); the exact prefix for this SKU and any shelf/slot digits are conventions. The chassis has no fixed ports."
         },
         "lifecycle": {
           "status": "UNVERIFIED",
@@ -3972,7 +3972,7 @@
         "interface_names": {
           "status": "UNVERIFIED",
           "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
-          "note": "Interface names follow the 4-field <type>-<shelf>/<slot>/<subslot>/<port> form with gei-/xgei-/cgei- types seen only in third-party ZXROS captures (V(2nd)); the exact prefix for this SKU and any shelf/slot digits are conventions. The chassis has no fixed ports."
+          "note": "Interface names follow the 4-field <type>-<shelf>/<slot>/<subslot>/<port> form with gei-/xgei-/cgei- types seen only in third-party ZXROS captures (secondary only); the exact prefix for this SKU and any shelf/slot digits are conventions. The chassis has no fixed ports."
         },
         "lifecycle": {
           "status": "UNVERIFIED",
@@ -4152,7 +4152,7 @@
         "interface_names": {
           "status": "UNVERIFIED",
           "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
-          "note": "Interface names follow the 4-field <type>-<shelf>/<slot>/<subslot>/<port> form with gei-/xgei-/cgei- types seen only in third-party ZXROS captures (V(2nd)); the exact prefix for this SKU and any shelf/slot digits are conventions. The 25GE prefix is in no source read; xgei- is an assumption, and the shelf/slot/subslot digits are conventions that keep the port groups distinct."
+          "note": "Interface names follow the 4-field <type>-<shelf>/<slot>/<subslot>/<port> form with gei-/xgei-/cgei- types seen only in third-party ZXROS captures (secondary only); the exact prefix for this SKU and any shelf/slot digits are conventions. The 25GE prefix is in no source read; xgei- is an assumption, and the shelf/slot/subslot digits are conventions that keep the port groups distinct."
         },
         "lifecycle": {
           "status": "UNVERIFIED",
@@ -4354,7 +4354,7 @@
         "interface_names": {
           "status": "UNVERIFIED",
           "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
-          "note": "Interface names follow the 4-field <type>-<shelf>/<slot>/<subslot>/<port> form with gei-/xgei-/cgei- types seen only in third-party ZXROS captures (V(2nd)); the exact prefix for this SKU and any shelf/slot digits are conventions."
+          "note": "Interface names follow the 4-field <type>-<shelf>/<slot>/<subslot>/<port> form with gei-/xgei-/cgei- types seen only in third-party ZXROS captures (secondary only); the exact prefix for this SKU and any shelf/slot digits are conventions."
         },
         "lifecycle": {
           "status": "UNVERIFIED",

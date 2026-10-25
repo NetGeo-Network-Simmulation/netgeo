@@ -950,7 +950,7 @@
         "port_inventory": {
           "status": "UNVERIFIED",
           "source": "https://e.huawei.com/gr/products/routers/ne40e",
-          "note": "pack ports (4 x 100GE + 24 x 10GE) are not confirmed: the chassis has 2 subcard slots and the port set depends on the subcards, which the page does not list (not published by vendor). Cross-check (V(2nd), a reseller copy of the NE40E-M2K-B datasheet, not used as data): 4 x 100GE + 10 x 10GE + 10 x GE fixed ports plus 2 flexible-card slots, which matches neither this port set nor a confirmed M2K variant; whether the pack means the M2K or the M2K-B is UNVERIFIED."
+          "note": "pack ports (4 x 100GE + 24 x 10GE) are not confirmed: the chassis has 2 subcard slots and the port set depends on the subcards, which the page does not list (not published by vendor). Cross-check (secondary only, a reseller copy of the NE40E-M2K-B datasheet, not used as data): 4 x 100GE + 10 x 10GE + 10 x GE fixed ports plus 2 flexible-card slots, which matches neither this port set nor a confirmed M2K variant; whether the pack means the M2K or the M2K-B is UNVERIFIED."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
@@ -970,7 +970,7 @@
         "psu_slots": {
           "status": "V",
           "source": "https://info.support.huawei.com/info-finder/vue/search-center/en/enterprise/Routers/CR5B0BKP039102351TQD001-pid-22854129/hardwarecenter",
-          "note": "Two power boxes: the NE40E-M2K-B datasheet copy lists 'Redundant power supply 1+1, AC/DC/HVDC' and a basic configuration with '2*AC Power/Fan Box' (that copy is V(2nd)); the 700 W FRU codes come from the Huawei hardware center. Position and hot-swap are not stated. Taken from the M2 research (modules-compat-m2-2026-10-13), which read the Huawei hardware center; the page is a JavaScript app and was not re-read here."
+          "note": "Two power boxes: the NE40E-M2K-B datasheet copy lists 'Redundant power supply 1+1, AC/DC/HVDC' and a basic configuration with '2*AC Power/Fan Box' (that copy is secondary only); the 700 W FRU codes come from the Huawei hardware center. Position and hot-swap are not stated. Taken from the M2 research (modules-compat-m2-2026-10-13), which read the Huawei hardware center; the page is a JavaScript app and was not re-read here."
         },
         "psu_default": {
           "status": "V",

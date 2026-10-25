@@ -369,9 +369,9 @@
           "note": "Internal Li-ion 50 V (replacement APCRBC173-LI), design life 8-10 y (8 stored), charging 448 W, 60-month warranty, user replaceable. The datasheet does not name the Li-ion chemistry, so 'other'. Runtime is only a web graph: no table."
         },
         "ebm": {
-          "status": "V(2nd)",
-          "source": "https://www.se.com/us/en/product/download-pdf/SRTL3KRM1UIC?filename=APC_SRTL3KRM1UIC.pdf",
-          "note": "EBM SRTL50RMBP1U-Li up to 5 appears only in a store page summary; no EBM module is modelled."
+          "status": "V",
+          "source": "https://www.se.com/us/en/product/SRTL3KRM1UIC/",
+          "note": "se.com product page for SRTL3KRM1UIC: \"Add up to 5 external battery packs (SRTL50RMBP1U-Li) for extended runtime.\" No EBM module is modelled. Promoted 2026-10-25."
         }
       },
       "datasheet_note": "SRTL3KRM1UIC: 1U 3 kVA Li-ion online UPS, 5-year UPS and battery warranty."
@@ -550,9 +550,9 @@
           "note": "192 V lead-acid, cartridge APCRBC140, 3-5 y life (3 stored), recharge 1.5 h (basis not stated), charging 560 W. Runtime is a web graph: no table. Sealed lead-acid (VRLA/SLA); AGM versus gel is not stated, so vrla-agm is the closest enum."
         },
         "ebm_slots": {
-          "status": "V(2nd)",
-          "source": "https://www.se.com/ae/en/faqs/FA349747/",
-          "note": "SRT192RMBP rack pack up to 10 units; the maximum comes from a vendor FAQ summary (the datasheet itself does not state it)."
+          "status": "V",
+          "source": "https://www.se.com/uk/en/product/SRT5KRMXLI/",
+          "note": "se.com product page for SRT5KRMXLI: \"Add up to 10 external battery packs (SRT192RMBP) for extended runtime.\" Promoted 2026-10-25 from the FAQ-summary entry."
         },
         "card_slots": {
           "status": "V",

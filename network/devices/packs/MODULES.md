@@ -182,7 +182,7 @@ Lenovo) have no `default_module`, so the bays are empty until the user picks a s
 why). Where the vendor prints no wattage (Wiwynn CRPS, NetApp AFF A90) the module carries `rated_w: null` and the rack
 budget lists it under `unknown`. Server fan FRUs are not modelled: none of these vendors publishes fan airflow direction
 or fan part numbers on the pages read. Module provenance takes `V` or `UNVERIFIED` only; a rating read only from a reseller is held `UNVERIFIED` (Gigabyte
-R264-S30, whose vendor page answers HTTP 403). Device-level bay provenance (`psu_slots`, `psu_default`) may use `V(2nd)`.
+R264-S30, whose vendor page answers HTTP 403). Device-level bay provenance (`psu_slots`, `psu_default`) may use `secondary only`.
 
 ### Modular OLT chassis (boards)
 
@@ -216,7 +216,7 @@ the vendor sells it as a kit, as Raisecom's basic kit); no OLT vendor here publi
 Additive, like everything above. A device with a `power_source` block is power equipment: the device API gives it
 `category: "power"` and exposes `power_source` and `battery` verbatim. Facts come from the vendor datasheet, with the same
 `field_provenance` tiers as the rest of the pack (`field_provenance.power_source` is required on such a device; devices
-may use `V(2nd)`, modules only `V` / `UNVERIFIED`). Nothing is estimated: an unpublished figure is absent or `null`.
+may use `secondary only`, modules only `V` / `UNVERIFIED`). Nothing is estimated: an unpublished figure is absent or `null`.
 
 `power_source` (device, or on a `power-module`):
 

@@ -306,14 +306,14 @@
           "note": "4 x 10GE/GE uplink per switch/control card."
         },
         "control_card_count": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://en.cdr.pl/p9144,zte-c620-olt-terminal-without-pon-board-2x-spuf-control-boards-2x-psrf-dc.html",
-          "note": "Retailer listing of the ZTE shelf: 2 x SPUF switch/control boards, 2 x PSRF DC power boards, 1 fan board; ZTE's own pages do not state the card count."
+          "note": "secondary only, checked 2026-10-25: 2 x SPUF switch/control boards come only from a retailer listing (en.cdr.pl); zte.com.cn pages and the C620 Product Highlights PDF do not state the card count."
         },
         "port_inventory": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://en.cdr.pl/p9144,zte-c620-olt-terminal-without-pon-board-2x-spuf-control-boards-2x-psrf-dc.html",
-          "note": "32 PON ports (V, ZTE) and 8 uplinks = 4 per card (V, ZTE) x 2 control cards (V(2nd), retailer); GPON card type is modelled, XG-PON/XGS-PON/Combo/Any-PON cards are not."
+          "note": "secondary only, checked 2026-10-25: 32 PON ports and 4 uplinks per card are V on zte.com.cn, but the total of 8 uplinks depends on 2 control cards, stated only by a retailer listing (en.cdr.pl); GPON card type is modelled, XG-PON/XGS-PON/Combo/Any-PON cards are not."
         },
         "input_current_voltage": {
           "status": "V",
@@ -331,9 +331,9 @@
           "note": "No maximum power in watts is published on the ZTE C620 pages; only the 15 A DC / 8 A AC work current is."
         },
         "psu": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://en.cdr.pl/p9144,zte-c620-olt-terminal-without-pon-board-2x-spuf-control-boards-2x-psrf-dc.html",
-          "note": "Two power boards (retailer listing); input voltage ranges are V from ZTE."
+          "note": "secondary only, checked 2026-10-25: two power boards come only from a retailer listing (en.cdr.pl); input voltage ranges are V from ZTE (zte.com.cn lists both AC and DC powered chassis variants)."
         },
         "slot_layout": {
           "status": "UNVERIFIED",
@@ -341,19 +341,19 @@
           "note": "Slot order and faceplate positions are not published; the Blender chassis draws generic blanks."
         },
         "slots": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://en.cdr.pl/p9144,zte-c620-olt-terminal-without-pon-board-2x-spuf-control-boards-2x-psrf-dc.html",
-          "note": "2 service slots (ZTE, V), 2 SPUF control boards, 2 PSRF DC power boards and 1 fan board (retailer listing of the shelf, V(2nd)). Slot numbering and order are not published (see slot_layout), so slots[] are declared service, control, power, fan."
+          "note": "secondary only, checked 2026-10-25: 2 service slots are V on zte.com.cn; the 2 SPUF control boards, 2 PSRF DC power boards and 1 fan board come only from a retailer listing of the shelf (en.cdr.pl). Slot numbering and order are not stated by ZTE."
         },
         "psu_slots": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://en.cdr.pl/p9144,zte-c620-olt-terminal-without-pon-board-2x-spuf-control-boards-2x-psrf-dc.html",
-          "note": "Two PSRF DC power boards (retailer listing); ZTE's pages do not describe the power units or say they are hot-swap."
+          "note": "secondary only, checked 2026-10-25: two PSRF DC power boards come only from a retailer listing (en.cdr.pl); ZTE pages do not describe the power units or say they are hot-swap."
         },
         "psu_default": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://en.cdr.pl/p9144,zte-c620-olt-terminal-without-pon-board-2x-spuf-control-boards-2x-psrf-dc.html",
-          "note": "The retailer sells the shelf with 2 PSRF DC power boards; an AC board code is not known, so AC shelves are not modelled."
+          "note": "secondary only, checked 2026-10-25: the retailer (en.cdr.pl) sells the shelf with 2 PSRF DC power boards; ZTE shows AC-powered and DC-powered chassis variants but publishes no board codes, so AC shelves are not modelled."
         },
         "fan_slots": {
           "status": "UNVERIFIED",
@@ -724,9 +724,9 @@
           "note": "Datasheet collateral (reseller-hosted copy of the DZS document) states 14U explicitly in the ordering label."
         },
         "port_inventory": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://digicomm.com/wp-content/uploads/2023/01/V14-V16-OLT_DataSheet.pdf",
-          "note": "16-port GPON card is stated by the datasheet; the 2 x QSFP28 + 4 x SFP28 + 2 x GE uplink split is derived from the aggregate single-central-blade figure and the GE medium is UNVERIFIED, so only V(2nd) is claimed for the whole entry."
+          "note": "secondary only, checked 2026-10-25: 16-port GPON card is stated by the datasheet; the 2 x QSFP28 + 4 x SFP28 + 2 x GE uplink split is derived from the aggregate single-central-blade figure and the GE medium is not stated. The datasheet copy cited is hosted by a reseller (digicomm.com); zhone.com (DZS) lists V14 uplinks only as 100GE fabric-card capacity."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
@@ -945,12 +945,12 @@
         "ru": {
           "status": "UNVERIFIED",
           "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "pack value 6 RU / 443 x 237 x 266 mm matches only Rel_02 (V(2nd) mirror: 443 x 237 x 266 mm (6U): https://www.unicorsa.com.ar/Raisecom/Datasheet/RC_DS_ISCOM6860%20(Rel_02).pdf) and conflicts with the newest primary Rel_04 (V): 13U, 440(L) x 233(W) x 578.5(H) mm including air outlet frame (the Rel_04 highlights also say '6U', so the document is self-inconsistent): https://www.raisecom.com/?attachment_id=44573&download=1; reviewed 2026-10-10: left unchanged (sources contradict each other: Rel_02 mirror says 6U 443 x 237 x 266 mm, Rel_04 primary says 13U 440 x 233 x 578.5 mm and its own highlights say 6U; no single value can be chosen)."
+          "note": "pack value 6 RU / 443 x 237 x 266 mm matches only Rel_02 (secondary only mirror: 443 x 237 x 266 mm (6U): https://www.unicorsa.com.ar/Raisecom/Datasheet/RC_DS_ISCOM6860%20(Rel_02).pdf) and conflicts with the newest primary Rel_04 (V): 13U, 440(L) x 233(W) x 578.5(H) mm including air outlet frame (the Rel_04 highlights also say '6U', so the document is self-inconsistent): https://www.raisecom.com/?attachment_id=44573&download=1; reviewed 2026-10-10: left unchanged (sources contradict each other: Rel_02 mirror says 6U 443 x 237 x 266 mm, Rel_04 primary says 13U 440 x 233 x 578.5 mm and its own highlights say 6U; no single value can be chosen)."
         },
         "chassis_dimensions": {
           "status": "UNVERIFIED",
           "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "pack value 6 RU / 443 x 237 x 266 mm matches only Rel_02 (V(2nd) mirror: 443 x 237 x 266 mm (6U): https://www.unicorsa.com.ar/Raisecom/Datasheet/RC_DS_ISCOM6860%20(Rel_02).pdf) and conflicts with the newest primary Rel_04 (V): 13U, 440(L) x 233(W) x 578.5(H) mm including air outlet frame (the Rel_04 highlights also say '6U', so the document is self-inconsistent): https://www.raisecom.com/?attachment_id=44573&download=1; reviewed 2026-10-10: left unchanged (sources contradict each other: Rel_02 mirror says 6U 443 x 237 x 266 mm, Rel_04 primary says 13U 440 x 233 x 578.5 mm and its own highlights say 6U; no single value can be chosen)."
+          "note": "pack value 6 RU / 443 x 237 x 266 mm matches only Rel_02 (secondary only mirror: 443 x 237 x 266 mm (6U): https://www.unicorsa.com.ar/Raisecom/Datasheet/RC_DS_ISCOM6860%20(Rel_02).pdf) and conflicts with the newest primary Rel_04 (V): 13U, 440(L) x 233(W) x 578.5(H) mm including air outlet frame (the Rel_04 highlights also say '6U', so the document is self-inconsistent): https://www.raisecom.com/?attachment_id=44573&download=1; reviewed 2026-10-10: left unchanged (sources contradict each other: Rel_02 mirror says 6U 443 x 237 x 266 mm, Rel_04 primary says 13U 440 x 233 x 578.5 mm and its own highlights say 6U; no single value can be chosen)."
         },
         "port_inventory": {
           "status": "UNVERIFIED",
@@ -965,7 +965,7 @@
         "power_max_w": {
           "status": "UNVERIFIED",
           "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "pack value null is not contradicted, but the pack datasheet_note cites '<1000 W' (Rel_02 V(2nd): https://www.unicorsa.com.ar/Raisecom/Datasheet/RC_DS_ISCOM6860%20(Rel_02).pdf) while the newest primary Rel_04 (V) states consumption <900 W: https://www.raisecom.com/?attachment_id=44573&download=1; reviewed 2026-10-10: left unchanged (pack value is null; the datasheet gives < 900 W (Rel_04) / < 1000 W (Rel_02) for a fully equipped system, which is not a per-chassis maximum, so no value is stored)."
+          "note": "pack value null is not contradicted, but the pack datasheet_note cites '<1000 W' (Rel_02 secondary only: https://www.unicorsa.com.ar/Raisecom/Datasheet/RC_DS_ISCOM6860%20(Rel_02).pdf) while the newest primary Rel_04 (V) states consumption <900 W: https://www.raisecom.com/?attachment_id=44573&download=1; reviewed 2026-10-10: left unchanged (pack value is null; the datasheet gives < 900 W (Rel_04) / < 1000 W (Rel_02) for a fully equipped system, which is not a per-chassis maximum, so no value is stored)."
         },
         "psu": {
           "status": "V",
