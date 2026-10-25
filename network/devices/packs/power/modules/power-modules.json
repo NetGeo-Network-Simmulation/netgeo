@@ -567,6 +567,168 @@
           "note": "Up to 4 per cabinet."
         }
       }
+    },
+    {
+      "part": "9PXEBM72RT",
+      "display_name": "Eaton 9PXEBM72RT (72 V external battery module, 2U rack/tower)",
+      "vendor": "Eaton",
+      "category": "battery-module",
+      "compatible_hosts": [
+        "device:power:eaton-9px3000rt"
+      ],
+      "battery": {
+        "chemistry": "vrla-agm",
+        "nominal_v": 72
+      },
+      "physical": {
+        "ru": 2,
+        "weight_kg": 39.19
+      },
+      "field_provenance": {
+        "battery": {
+          "status": "V",
+          "source": "https://tripplite.eaton.com/eaton-9px-external-battery-for-9px3000rt-9px3000grt-9px3000glrt-9px2000rt-9px2200grt-2u~9PXEBM72RT",
+          "note": "VRLA, 72 VDC, 2U rack/tower, hot-swap user-replaceable, daisy-chainable, up to four per 9PX3000RT. Sealed lead-acid (VRLA/SLA); AGM versus gel is not stated, so vrla-agm is the closest enum."
+        },
+        "dimensions": {
+          "status": "UNVERIFIED",
+          "source": "https://www.eaton.com/in/en-us/skuPage.9PXEBM72RT.html",
+          "note": "Only the 2U height class and 39.19 kg are read; width, depth and height in mm are not stored, and the 9PXEBM72RT2U dimensions must not be transferred."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.eaton.com/in/en-us/skuPage.9PXEBM72RT.html",
+          "note": "Exact 9PXEBM72RT page; paired with 9PX3000RT (the RT2U regional form-factor record stays separate)."
+        }
+      }
+    },
+    {
+      "part": "9PXEBM72RT2U",
+      "display_name": "Eaton 9PXEBM72RT2U (72 V external battery module, 2U)",
+      "vendor": "Eaton",
+      "category": "battery-module",
+      "compatible_hosts": [
+        "device:power:eaton-9px3000irt2u"
+      ],
+      "battery": {
+        "chemistry": "vrla-agm",
+        "nominal_v": 72,
+        "ah": 9,
+        "strings": 2
+      },
+      "physical": {
+        "ru": 2,
+        "width_mm": 440,
+        "depth_mm": 605,
+        "height_mm": 86.5,
+        "weight_kg": 39.2
+      },
+      "field_provenance": {
+        "battery": {
+          "status": "V",
+          "source": "https://www.eaton.com/nz/en-gb/skuPage.9PXEBM72RT2U.html",
+          "note": "72 V, twelve 12 V / 9 Ah sealed lead-acid units (two strings of six, derived by series count). Sealed lead-acid (VRLA/SLA); AGM versus gel is not stated, so vrla-agm is the closest enum."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.eaton.com/nz/en-gb/skuPage.9PXEBM72RT2U.html",
+          "note": "2U rack/tower, 440 x 605 x 86.5 mm, 39.2 kg; ships with EBM power/detection cables and rack kit."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.eaton.com/nz/en-gb/skuPage.9PXEBM72RT2U.html",
+          "note": "Paired with the 9PX 2-3 kVA IRT2U family; modelled only on 9PX3000IRT2U."
+        }
+      }
+    },
+    {
+      "part": "NETWORK-M3",
+      "display_name": "Eaton Gigabit Network Card NETWORK-M3 (MiniSlot)",
+      "vendor": "Eaton",
+      "category": "nmc",
+      "compatible_hosts": [
+        "device:power:eaton-5px1500rtng2",
+        "device:power:eaton-9px3000rt"
+      ],
+      "features": [
+        "SNMP v1/v2c/v3",
+        "MIB II",
+        "NTP",
+        "HTTPS",
+        "BootP",
+        "DHCP"
+      ],
+      "physical": {
+        "width_mm": 66,
+        "depth_mm": 132,
+        "height_mm": 41,
+        "weight_kg": 0.062
+      },
+      "field_provenance": {
+        "features": {
+          "status": "V",
+          "source": "https://www.eaton.com/us/en-us/skuPage.NETWORK-M3.html",
+          "note": "Live page lists MIB II, SNMP v1/v2c/v3, NTP, HTTPS, BootP and DHCP; operating range 0-40 C. REST/MQTTS claims from an older brochure were not read from the vendor and are not stored."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.eaton.com/us/en-us/skuPage.NETWORK-M3.html",
+          "note": "66 x 132 x 41 mm W x D x H, 0.062 kg; package holds the card, guide and a 1.5 m USB configuration cable."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.eaton.com/us/en-us/skuPage.NETWORK-M3.html",
+          "note": "Single-phase UPS MiniSlot card; named for 9PX3000RT and listed in the 5PX1500RTNG2 expansion-slot field."
+        },
+        "power": {
+          "status": "UNVERIFIED",
+          "source": "https://www.eaton.com/us/en-us/skuPage.NETWORK-M3.html",
+          "note": "Power draw is not published."
+        }
+      }
+    },
+    {
+      "part": "DPR-2900B-48",
+      "display_name": "Delta DPR 2900B-48 EnergE rectifier (2900 W, -48 V)",
+      "vendor": "Delta",
+      "category": "power-module",
+      "compatible_hosts": [
+        "device:power:delta-dps-2900b-48-3"
+      ],
+      "power_source": {
+        "kind": "rectifier",
+        "rated_w": 2900,
+        "efficiency_points": [
+          {
+            "load_pct": null,
+            "basis": "peak",
+            "eta": 0.964
+          }
+        ]
+      },
+      "physical": {
+        "width_mm": 125.5,
+        "depth_mm": 269.9,
+        "height_mm": 41.0,
+        "weight_kg": 2.0
+      },
+      "field_provenance": {
+        "power_source": {
+          "status": "V",
+          "source": "https://filecenter.deltaww.com/Products/download/09/0911/Products-202503062127288068.pdf",
+          "note": "Nominal 54 VDC, operating 40/42-58 VDC, 56.25 A, 2900 W, CAN bus, fan cooling, 96.4 % peak efficiency (no load point). Order identity ESR-48/56B F C appears on the newer sheet. Hot-swap is not stated and not claimed."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://filecenter.deltaww.com/Products/download/09/0911/Products-202503062127288068.pdf",
+          "note": "Geometry is pinned to the newer official document: 125.5 W x 41.0 H x 269.9 D mm, 2.0 kg. Revision 08 of the fact sheet prints 272.9 mm and 1.8 kg instead; the two are a revision conflict and are not averaged."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://filecenter.deltaww.com/products/download/09/0909/catalogue/Fact_sheet_CellD_100_en.pdf",
+          "note": "The official CellD 100 fact sheet names DPR 2900B-48 as the rectifier for DPS 2900B-48-3; current product page: https://www.deltaww.com/en-US/products/Rectifiers/DPR-2900B-EnergE."
+        }
+      }
     }
   ]
 }

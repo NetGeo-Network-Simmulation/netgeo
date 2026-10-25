@@ -1655,6 +1655,660 @@
         }
       },
       "datasheet_note": "UPS5000-E-120k-FM: 4 x 30 kVA hot-swap 2U modules."
+    },
+    {
+      "id": "eaton-5px1500rtng2",
+      "display_name": "Eaton 5PX G2 5PX1500RTNG2 (line-interactive UPS, 2U, 120 V)",
+      "vendor": "Eaton",
+      "kind": "ups",
+      "tags": [
+        "power",
+        "ups"
+      ],
+      "physical": {
+        "ru": 2,
+        "form_factor": "2U-rackmount",
+        "width_mm": 436.9,
+        "depth_mm": 447.0,
+        "height_mm": 86.4,
+        "weight_kg": 23.0
+      },
+      "power_source": {
+        "kind": "ups",
+        "topology_iec62040_3": "VI",
+        "rated_va": 1440,
+        "rated_w": 1440,
+        "pf_out": 1.0,
+        "phases_in": 1,
+        "phases_out": 1,
+        "inlets": [
+          {
+            "type": "nema-5-15p",
+            "count": 1
+          }
+        ],
+        "outlets": [
+          {
+            "type": "nema-5-15r",
+            "count": 8
+          }
+        ]
+      },
+      "slots": [
+        {
+          "id": "card1",
+          "slot_type": "card-slot",
+          "accepts": [
+            "nmc"
+          ],
+          "default_module": "NETWORK-M3"
+        }
+      ],
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.eaton.com/us/en-us/skuPage.5PX1500RTNG2.html",
+          "note": "Exact US SKU page: 17.2 x 17.6 x 3.4 in W x D x H (436.9 x 447.0 x 86.4 mm after conversion), 2U, 50.7 lb (23.0 kg after conversion). The ANZ datasheet figure for a sibling listing was not used."
+        },
+        "power_source": {
+          "status": "V",
+          "source": "https://www.eaton.com/us/en-us/skuPage.5PX1500RTNG2.html",
+          "note": "1440 VA / 1440 W, line-interactive, 120 V, input 5-15P, output 8 x 5-15R. pf_out 1.0 is derived from VA = W."
+        },
+        "battery": {
+          "status": "UNVERIFIED",
+          "source": "https://www.eaton.com/us/en-us/skuPage.5PX1500RTNG2.html",
+          "note": "Battery chemistry and pack voltage are not read from the exact page, so no battery block is stored. Battery replacement is listed as user-replaceable, which is not an explicit hot-swap statement, so no live-removal flag is set. Up to four 5PXEBM48RTG2 are named by the vendor, but no EBM record exists yet."
+        },
+        "card_slots": {
+          "status": "V",
+          "source": "https://www.eaton.com/us/en-us/skuPage.5PX1500RTNG2.html",
+          "note": "Expansion-slot field lists NETWORK-M3. The same page carries a stale package sentence naming NETWORK-M2; the catalogue identity is kept and the two are not treated as interchangeable."
+        },
+        "environment": {
+          "status": "V",
+          "source": "https://www.eaton.com/content/dam/eaton/products/backup-power-ups-surge-it-power-distribution/backup-power-ups/eaton-5px-g2-ups/5px-g2-resources--na/eaton-5pxg2-ups-user-guide.pdf",
+          "note": "Eaton 5PX G2 user guide cover names 5PX1500RTNG2 and requires use in a dry indoor environment with ventilated placement."
+        },
+        "lifecycle": {
+          "status": "UNVERIFIED",
+          "source": "https://www.eaton.com/us/en-us/skuPage.5PX1500RTNG2.html",
+          "note": "A live vendor page lists the product and no discontinuation notice was read; that is not a formal lifecycle statement, so lifecycle_status is not set."
+        }
+      },
+      "datasheet_note": "5PX1500RTNG2: 1.44 kVA line-interactive UPS, NETWORK-M3 slot. Indoor use per exact-SKU user guide."
+    },
+    {
+      "id": "eaton-9px3000rt",
+      "display_name": "Eaton 9PX 9PX3000RT (online UPS, 2U, 120 V)",
+      "vendor": "Eaton",
+      "kind": "ups",
+      "tags": [
+        "power",
+        "ups"
+      ],
+      "physical": {
+        "ru": 2,
+        "form_factor": "2U-rackmount",
+        "width_mm": 439.4,
+        "depth_mm": 604.5,
+        "height_mm": 86.4,
+        "weight_kg": 28.6
+      },
+      "power_source": {
+        "kind": "ups",
+        "topology_iec62040_3": "VFI",
+        "rated_va": 3000,
+        "rated_w": 2700,
+        "pf_out": 0.9,
+        "phases_in": 1,
+        "phases_out": 1,
+        "heat_btu_h": 844,
+        "efficiency_points": [
+          {
+            "load_pct": 100,
+            "eta": 0.91
+          }
+        ],
+        "inlets": [
+          {
+            "type": "nema-l5-30p",
+            "count": 1
+          }
+        ],
+        "outlets": [
+          {
+            "type": "nema-5-20r",
+            "count": 6
+          },
+          {
+            "type": "nema-l5-30r",
+            "count": 1
+          }
+        ]
+      },
+      "battery": {
+        "chemistry": "vrla-agm",
+        "nominal_v": null,
+        "ebm": {
+          "pn": [
+            "9PXEBM72RT"
+          ],
+          "max": 4
+        }
+      },
+      "slots": [
+        {
+          "id": "ebm1",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm2",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm3",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm4",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "card1",
+          "slot_type": "card-slot",
+          "accepts": [
+            "nmc"
+          ]
+        }
+      ],
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.eaton.com/us/en-us/skuPage.9PX3000RT.specifications.html",
+          "note": "17.3 x 23.8 x 3.4 in W x D x H (439.4 x 604.5 x 86.4 mm after conversion), 2U, 63.1 lb (28.6 kg after conversion); 4-post rail kit included."
+        },
+        "power_source": {
+          "status": "V",
+          "source": "https://www.eaton.com/us/en-us/skuPage.9PX3000RT.specifications.html",
+          "note": "3000 VA / 2700 W online double-conversion, 120 V, input L5-30P, output 6 x 5-20R + 1 x L5-30R; 91 % at full load and 844 BTU/h online (1462 BTU/h on battery) confirmed by the vendor technical specification TD153013EN. pf_out 0.9 is derived."
+        },
+        "battery": {
+          "status": "UNVERIFIED",
+          "source": "https://www.eaton.com/us/en-us/skuPage.9PX3000RT.specifications.html",
+          "note": "Internal VRLA battery is hot-swappable per the exact page, but its pack voltage is not stated, so nominal_v is null. Full-load runtime is 5 minutes; the half-load row was not read from a vendor domain, so no runtime table is stored."
+        },
+        "ebm_slots": {
+          "status": "V",
+          "source": "https://www.eaton.com/content/dam/eaton/products/backup-power-ups-surge-it-power-distribution/backup-power-ups/eaton-9px-ups/technical-specifications/eaton-9px-700-3000-va-ups-technical-information-td153013en.pdf",
+          "note": "Up to four 9PXEBM72RT, hot-swappable, per the vendor technical specification TD153013EN."
+        },
+        "card_slots": {
+          "status": "V",
+          "source": "https://www.eaton.com/us/en-us/skuPage.9PX3000RT.specifications.html",
+          "note": "MiniSlot; NETWORK-M3, INDGW-M2 and RELAY-MS are the named optional cards (only NETWORK-M3 is modelled)."
+        },
+        "environment": {
+          "status": "UNVERIFIED",
+          "source": "https://www.eaton.com/us/en-us/skuPage.9PX3000RT.specifications.html",
+          "note": "No exact-SKU indoor statement was bound to 9PX3000RT; it is a rack/tower UPS but the environment class is not claimed from the vendor."
+        },
+        "lifecycle": {
+          "status": "UNVERIFIED",
+          "source": "https://www.eaton.com/us/en-us/skuPage.9PX3000RT.specifications.html",
+          "note": "A live vendor page lists the product and no discontinuation notice was read; that is not a formal lifecycle statement, so lifecycle_status is not set."
+        }
+      },
+      "datasheet_note": "9PX3000RT: 3 kVA / 2.7 kW online UPS, 120 V, hot-swap battery and up to four 9PXEBM72RT."
+    },
+    {
+      "id": "eaton-9px3000irt2u",
+      "display_name": "Eaton 9PX 9PX3000IRT2U (online UPS, 2U, 230 V)",
+      "vendor": "Eaton",
+      "kind": "ups",
+      "tags": [
+        "power",
+        "ups"
+      ],
+      "physical": {
+        "ru": 2,
+        "form_factor": "2U-rackmount",
+        "width_mm": 440,
+        "depth_mm": 605,
+        "height_mm": 86.5,
+        "weight_kg": 28
+      },
+      "power_source": {
+        "kind": "ups",
+        "topology_iec62040_3": "VFI",
+        "rated_va": 3000,
+        "rated_w": 3000,
+        "pf_out": 1.0,
+        "phases_in": 1,
+        "phases_out": 1,
+        "heat_btu_h": 614,
+        "efficiency_points": [
+          {
+            "load_pct": 100,
+            "eta": 0.94
+          }
+        ],
+        "inlets": [
+          {
+            "type": "iec-c20",
+            "count": 1
+          }
+        ],
+        "outlets": [
+          {
+            "type": "iec-c13",
+            "count": 8
+          },
+          {
+            "type": "iec-c19",
+            "count": 2
+          }
+        ]
+      },
+      "battery": {
+        "chemistry": "vrla-agm",
+        "nominal_v": 72,
+        "ah": 9,
+        "strings": 1,
+        "runtime_table": {
+          "0": [
+            [
+              50,
+              9.5
+            ],
+            [
+              100,
+              3
+            ]
+          ]
+        },
+        "ebm": {
+          "pn": [
+            "9PXEBM72RT2U"
+          ],
+          "max": 4
+        }
+      },
+      "slots": [
+        {
+          "id": "ebm1",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm2",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm3",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        },
+        {
+          "id": "ebm4",
+          "slot_type": "ebm",
+          "group": "ebm",
+          "accepts": [
+            "battery-module"
+          ]
+        }
+      ],
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html",
+          "note": "440 x 605 x 86.5 mm W x D x H, 2U, 28 kg; rack kit included."
+        },
+        "power_source": {
+          "status": "V",
+          "source": "https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html",
+          "note": "3000 VA / 3000 W online double-conversion, 230 V, input C20, output 8 x C13 + 2 x C19; 94 % at full load (98 % ECO) and 614 BTU/h online. pf_out 1.0 is derived from VA = W."
+        },
+        "battery": {
+          "status": "V",
+          "source": "https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html",
+          "note": "Six 12 V / 9 Ah sealed lead-acid units (72 V nominal, derived by series count); internal batteries are hot-swappable. Runtime 3 minutes at full load and 9.5 minutes at half load. The -L lithium model is a separate product and is not merged. Sealed lead-acid (VRLA/SLA); AGM versus gel is not stated, so vrla-agm is the closest enum."
+        },
+        "ebm_slots": {
+          "status": "V",
+          "source": "https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html",
+          "note": "Up to four EBMs, hot-swappable; the matching module is 9PXEBM72RT2U."
+        },
+        "environment": {
+          "status": "UNVERIFIED",
+          "source": "https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html",
+          "note": "No exact-SKU indoor statement was bound to 9PX3000IRT2U; the environment class is not claimed from the vendor."
+        },
+        "lifecycle": {
+          "status": "UNVERIFIED",
+          "source": "https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html",
+          "note": "A live vendor page lists the product and no discontinuation notice was read; that is not a formal lifecycle statement, so lifecycle_status is not set."
+        }
+      },
+      "datasheet_note": "9PX3000IRT2U: 3 kVA / 3 kW online UPS, 230 V, six internal hot-swap batteries and up to four 9PXEBM72RT2U."
+    },
+    {
+      "id": "vertiv-geist-vp8886",
+      "display_name": "Vertiv Geist VP8886 (0U monitored 3-phase rack PDU, 22 kW)",
+      "vendor": "Vertiv",
+      "kind": "pdu",
+      "tags": [
+        "power",
+        "pdu"
+      ],
+      "physical": {
+        "ru": 0,
+        "form_factor": "0U-vertical",
+        "width_mm": 51,
+        "depth_mm": 58,
+        "height_mm": 1829
+      },
+      "power_source": {
+        "kind": "pdu",
+        "rated_w": 22000,
+        "phases_in": 3,
+        "phases_out": 3,
+        "banks": [
+          {
+            "id": "b1",
+            "breaker_a": 16
+          },
+          {
+            "id": "b2",
+            "breaker_a": 16
+          },
+          {
+            "id": "b3",
+            "breaker_a": 16
+          },
+          {
+            "id": "b4",
+            "breaker_a": 16
+          },
+          {
+            "id": "b5",
+            "breaker_a": 16
+          },
+          {
+            "id": "b6",
+            "breaker_a": 16
+          }
+        ],
+        "inlets": [
+          {
+            "type": "iec-60309-3p+n+e-6h",
+            "count": 1,
+            "rating_a": 32
+          }
+        ],
+        "outlets": [
+          {
+            "type": "iec-c13",
+            "count": 5,
+            "bank": "b1"
+          },
+          {
+            "type": "iec-c13",
+            "count": 5,
+            "bank": "b2"
+          },
+          {
+            "type": "iec-c13",
+            "count": 5,
+            "bank": "b3"
+          },
+          {
+            "type": "iec-c13",
+            "count": 5,
+            "bank": "b4"
+          },
+          {
+            "type": "iec-c13",
+            "count": 5,
+            "bank": "b5"
+          },
+          {
+            "type": "iec-c13",
+            "count": 5,
+            "bank": "b6"
+          },
+          {
+            "type": "iec-c19",
+            "count": 2,
+            "bank": "b1"
+          },
+          {
+            "type": "iec-c19",
+            "count": 2,
+            "bank": "b2"
+          },
+          {
+            "type": "iec-c19",
+            "count": 2,
+            "bank": "b3"
+          },
+          {
+            "type": "iec-c19",
+            "count": 2,
+            "bank": "b4"
+          },
+          {
+            "type": "iec-c19",
+            "count": 2,
+            "bank": "b5"
+          },
+          {
+            "type": "iec-c19",
+            "count": 2,
+            "bank": "b6"
+          }
+        ]
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.vertiv.com/globalassets/products/critical-power/power-distribution/datasheet---vp8886.pdf",
+          "note": "Chassis 1829 x 51 x 58 mm H x W x D, 0U vertical, black powder-coated steel; weight is not printed."
+        },
+        "power_source": {
+          "status": "V",
+          "source": "https://www.vertiv.com/globalassets/products/critical-power/power-distribution/datasheet---vp8886.pdf",
+          "note": "32 A, 230/400 V wye, 3-phase, 22.0 kW; inlet IEC 60309 3P+N+E 32 A IP44 on a 3 m cord; 42 outlets = 30 x C13 (5 per breaker) + 12 x C19 (2 per breaker) behind six 16 A single-pole magnetic breakers. Monitoring is at unit, phase and breaker level, not per outlet. Outlet ratings are not printed, so none are stored."
+        },
+        "environment": {
+          "status": "V",
+          "source": "https://www.vertiv.com/490f2d/globalassets/products/critical-power/power-distribution/vertiv-geist-rpdu---monitored_user-manual.pdf",
+          "note": "Vertiv Geist monitored rPDU user manual cover names VP8886 and limits the PDU to indoor use by qualified installers."
+        },
+        "lifecycle": {
+          "status": "UNVERIFIED",
+          "source": "https://www.vertiv.com/globalassets/products/critical-power/power-distribution/datasheet---vp8886.pdf",
+          "note": "The datasheet is revision 11/2018 and no current orderable-state statement was read; treat lifecycle as unknown."
+        }
+      },
+      "datasheet_note": "VP8886: 22 kW 3-phase monitored 0U PDU, 30 x C13 + 12 x C19; datasheet dated 2018, lifecycle unverified."
+    },
+    {
+      "id": "cyberpower-pdu81105",
+      "display_name": "CyberPower PDU81105 (0U switched, metered-by-outlet rack PDU)",
+      "vendor": "CyberPower",
+      "kind": "pdu",
+      "tags": [
+        "power",
+        "pdu"
+      ],
+      "physical": {
+        "ru": 0,
+        "form_factor": "0U-vertical",
+        "width_mm": 56,
+        "depth_mm": 48,
+        "height_mm": 1665,
+        "weight_kg": 8.0
+      },
+      "power_source": {
+        "kind": "pdu",
+        "phases_in": 1,
+        "phases_out": 1,
+        "banks": [
+          {
+            "id": "b1",
+            "breaker_a": 20
+          },
+          {
+            "id": "b2",
+            "breaker_a": 20
+          }
+        ],
+        "inlets": [
+          {
+            "type": "nema-l6-30p",
+            "count": 1,
+            "rating_a": 24,
+            "phase": 1
+          }
+        ],
+        "outlets": [
+          {
+            "type": "iec-c13",
+            "count": 21,
+            "switchable": true,
+            "metered": true
+          },
+          {
+            "type": "iec-c19",
+            "count": 3,
+            "switchable": true,
+            "metered": true
+          }
+        ]
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/tw/EN/product/sku/pdu81105",
+          "note": "0U vertical, 56 x 1665 x 48 mm W x H x D (axes labelled on the page), 8.0 kg, operating 0-60 C."
+        },
+        "power_source": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/tw/EN/product/sku/pdu81105",
+          "note": "200-240 V single phase, 24 A rated input (UL), 1 x NEMA L6-30P on a 3.05 m cord, two banks with 20 A breakers, 24 front outlets = 21 x C13 + 3 x C19, switched metered-by-outlet with +-1 % accuracy. The page leaves the outlet-metering capability field blank; metered is taken from the product type. Which outlets sit on which bank is not stated, so no bank is assigned."
+        },
+        "environment": {
+          "status": "V",
+          "source": "https://dl4jz3rbrsfum.cloudfront.net/documents/CyberPower_UM_PDU41007.pdf",
+          "note": "The CyberPower PDU user manual model list includes PDU81105 and its safety section requires a temperature- and humidity-controlled indoor area."
+        },
+        "lifecycle": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cyberpower.com/tw/EN/product/sku/pdu81105",
+          "note": "A live vendor page lists the product and no discontinuation notice was read; that is not a formal lifecycle statement, so lifecycle_status is not set."
+        }
+      },
+      "datasheet_note": "PDU81105: 24 A NEMA L6-30P switched metered-by-outlet 0U PDU, 21 x C13 + 3 x C19."
+    },
+    {
+      "id": "delta-dps-2900b-48-3",
+      "display_name": "Delta CellD 100 DPS 2900B-48-3 (2U 19-inch -48 V rectifier shelf)",
+      "vendor": "Delta",
+      "kind": "rectifier-plant",
+      "tags": [
+        "power",
+        "rectifier-plant"
+      ],
+      "physical": {
+        "ru": 2,
+        "form_factor": "2U-19in",
+        "width_mm": 444,
+        "depth_mm": 323,
+        "height_mm": 86.8,
+        "weight_kg": 7.0
+      },
+      "power_source": {
+        "kind": "rectifier-plant",
+        "rated_w": 8700
+      },
+      "slots": [
+        {
+          "id": "rect1",
+          "slot_type": "rectifier-slot",
+          "accepts": [
+            "power-module"
+          ]
+        },
+        {
+          "id": "rect2",
+          "slot_type": "rectifier-slot",
+          "accepts": [
+            "power-module"
+          ]
+        },
+        {
+          "id": "rect3",
+          "slot_type": "rectifier-slot",
+          "accepts": [
+            "power-module"
+          ]
+        }
+      ],
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://filecenter.deltaww.com/Products/download/09/0911/Products-202503041734079560.pdf",
+          "note": "19-inch 2U shelf, 444 x 323 x 86.8 mm W x D x H, 7.0 kg as printed on the current official sheet."
+        },
+        "power_source": {
+          "status": "V",
+          "source": "https://filecenter.deltaww.com/Products/download/09/0911/Products-202503041734079560.pdf",
+          "note": "Up to three DPR 2900B-48 rectifiers, 8.7 kW installed power, 100 A output, 42-58 VDC with 53.5 V nominal. Distribution is 12 x 2-30 A or 4 x 16-100 A load breakers plus 2 x 100 A battery breakers, battery LVD and optional non-critical-load PLD; controller ORIONtouch with six alarm relays, web and SNMP (not modelled)."
+        },
+        "rectifier_slots": {
+          "status": "V",
+          "source": "https://filecenter.deltaww.com/Products/download/09/0911/Products-202503041734079560.pdf",
+          "note": "Three rectifier positions (DPR 2900B-48). The reviewed sheet does not give explicit live-removal wording for the rectifier, so no hot-swap flag is set."
+        },
+        "environment": {
+          "status": "V",
+          "source": "https://filecenter.deltaww.com/products/download/09/0909/catalogue/Fact_sheet_CellD_100_en.pdf",
+          "note": "Delta lists DPS/CellD power systems in its Indoor Telecom Power Systems catalogue and the CellD fact sheet names DPS 2900B-48-3 with its DPR 2900B-48 rectifier."
+        },
+        "lifecycle": {
+          "status": "UNVERIFIED",
+          "source": "https://www.deltaww.com/en-GB/products/48-60-vdc",
+          "note": "The live Delta 48-60 VDC catalogue lists the product; no discontinuation notice was read, so lifecycle_status is not set."
+        }
+      },
+      "datasheet_note": "DPS 2900B-48-3: CellD 100 shelf for up to three DPR 2900B-48, 8.7 kW."
     }
   ]
 }

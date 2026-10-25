@@ -1,0 +1,72 @@
+{
+  "asset_status": {
+    "power:9PXEBM72RT": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "power:9PXEBM72RT2U": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "power:NETWORK-M3": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "power:eaton-5px1500rtng2": {
+      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
+      "status": "placeholder"
+    },
+    "power:eaton-9px3000irt2u": {
+      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
+      "status": "placeholder"
+    },
+    "power:eaton-9px3000rt": {
+      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
+      "status": "placeholder"
+    }
+  },
+  "assets": {
+    "devices": {},
+    "modules": {}
+  },
+  "devices": [
+    "power:eaton-5px1500rtng2",
+    "power:eaton-9px3000irt2u",
+    "power:eaton-9px3000rt"
+  ],
+  "families": [
+    {
+      "devices": [
+        "power:eaton-5px1500rtng2",
+        "power:eaton-9px3000irt2u",
+        "power:eaton-9px3000rt"
+      ],
+      "id": "ups",
+      "kind": "ups",
+      "subcategory": null
+    }
+  ],
+  "modules": [
+    "power:9PXEBM72RT",
+    "power:9PXEBM72RT2U",
+    "power:NETWORK-M3"
+  ],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "power"
+    ],
+    "trademark_pending": false,
+    "trademark_pending_assets": []
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "eaton",
+    "name": "Eaton"
+  },
+  "version": "0.1.0"
+}

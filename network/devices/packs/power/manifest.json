@@ -5,8 +5,8 @@
   "categories": [
     "power"
   ],
-  "device_count": 14,
-  "module_count": 14,
+  "device_count": 20,
+  "module_count": 18,
   "assets": {
     "chassis-vertiv-liebert-gxt5-3000irt2uxl": {"body": "/3d/brands/vertiv/liebert-gxt5-3000irt2uxl.glb", "trademark_pending": true},
     "chassis-apc-srtl3krm1uic": {"body": "/3d/brands/apc/srtl3krm1uic.glb", "trademark_pending": true},
@@ -47,6 +47,10 @@
     {
       "source": "NetGeo Blender-built power-equipment chassis and module GLBs",
       "note": "Geometry authored for NetGeo; no vendor mesh, photo or documentation artwork. Vendor marks are generated re-drawings on separate logo meshes (trademark_pending). Envelopes, connector types and counts, slots and data-sheet features follow the pack records; every position, colour and decorative part (LCD, buttons, LEDs, door seams, vent patterns, outlet and breaker order) is an authored cue and the layout order is UNVERIFIED. The PSS4850-23GV outline is 23 in x 5.25 in x 17.5 in converted from inches (shelf width is the 23-inch rack width). Fixed power cords are drawn as a cord gland inside the envelope; the 0U PDU outlets face -Y. The floor cabinets (Delta DPH-80K, Huawei UPS5000-E) carry only the door outline, the Delta touch display and UNVERIFIED module-bay anchors. EBM anchors stack below the UPS at one module height each. Module GLBs: GXT5-EBC72VRT2U, SRT192RMBP and BP72V60ART2U (V envelopes), R48-3500e (V; the R48-3500e3 and R48-3500E4 reuse it as the eSure family envelope, their own envelope is UNVERIFIED), AP9641 (axes inferred as 121 x 38 x 114 mm, UNVERIFIED), RMCARD205 (V) and RDU120 (size UNVERIFIED, generic card). Skipped for lack of a verified envelope: BPE72V60ART2U, R48-3000E3B, I230-1200 and the Delta and Huawei power modules."
+    },
+    {
+      "source": "https://www.eaton.com/us/en-us/skuPage.5PX1500RTNG2.html",
+      "note": "PACK-IND3: Eaton 5PX1500RTNG2, 9PX3000RT, 9PX3000IRT2U, 9PXEBM72RT, 9PXEBM72RT2U and NETWORK-M3 (research power-source-p2a), Vertiv Geist VP8886 (datasheet read directly), CyberPower PDU81105 (product page read directly) and Delta DPS 2900B-48-3 / DPR 2900B-48 (research power-source-p2a, p20); cited per field."
     }
   ],
   "licenses": [
@@ -59,7 +63,7 @@
       "scope": "NetGeo-authored power-equipment chassis and module GLBs (vendor logos excluded, see rights_note)"
     }
   ],
-  "rights_note": "Product names and trademarks of APC (Schneider Electric), CyberPower, Delta, Huawei, Raritan and Vertiv are the property of their respective owners and identify the devices only. Specifications are factual references attributed per field; NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. Fields marked UNVERIFIED were not confirmed against a vendor primary source and must not be relied on. No vendor photo, CAD or documentation text is included. Each asset marked trademark_pending includes a vendor logo; permission is pending, and it is not licensed under Apache-2.0.",
+  "rights_note": "Product names and trademarks of APC (Schneider Electric), CyberPower, Delta, Eaton, Huawei, Raritan and Vertiv are the property of their respective owners and identify the devices only. Specifications are factual references attributed per field; NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. Fields marked UNVERIFIED were not confirmed against a vendor primary source and must not be relied on. No vendor photo, CAD or documentation text is included. Each asset marked trademark_pending includes a vendor logo; permission is pending, and it is not licensed under Apache-2.0.",
   "enabled_by_default": true,
-  "source_note": "PWR-1 batch 1 from research power-source-p1-2026-10-17 (rated A SKUs); the OL3000RTXL2U, PSS4850-23GV and cards were added so every module has a host."
+  "source_note": "PWR-1 batch 1 from research power-source-p1-2026-10-17 (rated A SKUs); the OL3000RTXL2U, PSS4850-23GV and cards were added so every module has a host. PACK-IND3 (2026-10-25) added the Eaton, Vertiv Geist VP8886, CyberPower PDU81105 and Delta CellD records; they have no GLB yet (placeholder)."
 }
