@@ -37,6 +37,7 @@ IDS = [f"{v}-{t['nos_id']}" for v, t in PAIRS]
 per_target = pytest.mark.parametrize(("vid", "target"), PAIRS, ids=IDS)
 
 TARGET_KEYS = {"byoi_kind", "dialect_id", "dialect_level", "nos_id", "oracle_level", "template_id"}
+OPTIONAL_TARGET_KEYS = {"devices"}  # per-target device scope (zte/zxr-os: only the ZTE switches run ZXROS)
 ORACLE_LEVELS = {"batfish", "yang", "lint", "none", "vtysh", "birdp"}
 # oracle_level -> test module that runs it (the level's own check for lint/none is below)
 YANG_MODULES = {"sros": "test_sros_yang", "srl": "test_srl_yang"}
@@ -120,6 +121,10 @@ def test_a_bundle_device_declares_the_nos(vid, target):
     nos = target["nos_id"]
     has = bool(_declaring_devices(vid, nos))
     assert has or (vid, nos) in KNOWN_NO_DEVICE, f"{vid}: no bundle device declares nos {nos!r}"
+    scoped = target.get("devices")
+    if scoped is not None:  # a per-target scope must be a non-empty subset of the bundle's devices, each declaring the NOS
+        assert scoped and set(scoped) <= set(BUNDLE[vid]["devices"]), f"{vid}/{nos}: target devices not in the bundle"
+        assert all(nos in _device_nos(r) for r in scoped), f"{vid}/{nos}: a scoped device does not declare the NOS"
 
 
 @pytest.mark.parametrize(("vid", "nos"), sorted(KNOWN_NO_DEVICE))
@@ -152,7 +157,8 @@ def test_oracle_module_is_registered(vid, target):
     elif level == "lint":  # needs no outside tool: run it on the golden
         assert (configgen._CONFIGGEN_DIR / "oracles" / "routeros-7.json").is_file()
         assert _ros_lint((_GOLDEN / nos / f"{CASES[nos][1]}.cfg").read_text(encoding="utf-8")) == []
-    elif level == "none":
+    elif level == "none":  # no oracle declared: assert exactly that (registry says none, no batfish/yang module claims it)
+        assert configgen.targets()[nos]["oracle"] == "none"
         assert nos not in importlib.import_module("tests.test_batfish_oracle").VENDORS and nos not in YANG_MODULES
     else:
         pytest.fail(f"{vid}/{nos}: oracle level {level!r} has no check in this harness")
@@ -228,7 +234,7 @@ def test_console_shows_running_config_with_hostname(vid, target):
 @per_target
 def test_byoi_kind_is_known_and_null_means_no_eula_emulation(vid, target):
     nos, kind = target["nos_id"], target["byoi_kind"]
-    assert set(target) == TARGET_KEYS
+    assert TARGET_KEYS <= set(target) <= TARGET_KEYS | OPTIONAL_TARGET_KEYS
     assert hasattr(byoi, "ImageRegistry") and callable(byoi.get_registry)
     if kind is not None:
         assert kind in KINDS, f"{vid}/{nos}: byoi_kind {kind!r} is not a kind in engine/emulation/kinds.py"
