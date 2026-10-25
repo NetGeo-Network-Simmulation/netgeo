@@ -943,9 +943,9 @@
           "note": "Datasheet V5.5R10: 436 x 320 x 44 mm, 1U."
         },
         "port_inventory": {
-          "status": "V(2nd)",
+          "status": "V",
           "source": "https://www.hillstonenet.com/wp-content/uploads/Hillstone_A-Series_V5.5R10_EN.pdf",
-          "note": "8 x GE (GE0-7) plus MGT, console, 2 USB per Hardware Reference Manual snippets on manualslib (no URL given, direct fetch failed), hence V(2nd). The datasheet link is the research's primary source for the SKU."
+          "note": "A-Series datasheet specification table, SG-6000-A2600-IN column: \"1 x Console Port, 2 x USB3.0 Ports, 1 x MGT Port (RJ45)\" and \"8 x GE (including 1 bypass pair)\". Promoted 2026-10-25 from the manualslib-based secondary only entry. The ge0-7 interface labels are a modelling convention, not stated in the datasheet."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
@@ -1229,9 +1229,9 @@
           "note": "Ethernet Activity/Link, STATUS, MGMT, HA, LTE, PWR and SSD names and grouping."
         },
         "led_colours": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://help.forcepoint.com/docs/ngfw/hw/ngfw_hg_desktop_60_b_en-us.pdf",
-          "note": "N60 Rev B supplies colours for shared LEDs; LTE colour is absent and remains UNVERIFIED."
+          "note": "secondary only, checked 2026-10-25: the only Forcepoint document that lists LED colours is the Rev B hardware guide https://help.forcepoint.com/docs/ngfw/hw/ngfw_hg_desktop_60_b_en-us.pdf, which covers model N60 only, not N60L; the Rev D guide that covers N60L publishes no LED colours. Not inferred from the sibling SKU. LTE colour is also absent (see lte_led_colour)."
         },
         "lte_led_colour": {
           "status": "UNVERIFIED",

@@ -646,16 +646,16 @@
       },
       "power_supply": {"kind": "internal-unspecified", "count": 2, "input": "ac", "redundant": true, "note": "Two IEC 60320-C20 inlets, redundant; the Everpure datasheet prints no PSU wattage, part number or hot-swap statement, so no bays are modelled."},
       "field_provenance": {
-        "power_supply": {"status": "V(2nd)", "source": "https://netboxlabs.com/ndx/purestorage/purestorage-flasharray-x70-r5/", "note": "2 x IEC 60320-C20 inlets, redundant (NetBox community database); the primary datasheet gives only whole-system typical/peak power."},
+        "power_supply": {"status": "UNVERIFIED", "source": "https://netboxlabs.com/ndx/purestorage/purestorage-flasharray-x70-r5/", "note": "secondary only, checked 2026-10-25: 2 x IEC 60320-C20 inlets, redundant, from the NetBox community database (netboxlabs.com). purestorage.com (Everpure) FlashArray//X datasheet gives only whole-system typical/peak power (1,370-1,616 W for //X70 R5) and states no inlet type, PSU redundancy or management-port set."},
         "ru": {
           "status": "V",
           "source": "https://everpuredata.com/content/dam/pdf/en/datasheets/ds-flasharray-x.pdf",
           "note": "Datasheet: 3U base chassis (3U-9U with expansion shelves)."
         },
         "port_inventory": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://netboxlabs.com/ndx/purestorage/purestorage-flasharray-x70-r5/",
-          "note": "2 x 1000base-t management and ct0/ct1 eth0/eth1 10gbase-t from the NetBox community database (CC0); modular host ports are not enumerated."
+          "note": "secondary only, checked 2026-10-25: 2 x 1000base-t management and ct0/ct1 eth0/eth1 10gbase-t from the NetBox community database (CC0); modular host ports are not enumerated. purestorage.com (Everpure) FlashArray//X datasheet gives only whole-system typical/peak power (1,370-1,616 W for //X70 R5) and states no inlet type, PSU redundancy or management-port set."
         },
         "power_typical_w": {
           "status": "V",
@@ -668,12 +668,12 @@
           "note": "1,616 W peak from the same datasheet line; NetBox gives 1616 W max per inlet."
         },
         "psu": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://netboxlabs.com/ndx/purestorage/purestorage-flasharray-x70-r5/",
-          "note": "2 x IEC 60320-C20 inlets, redundant, from the NetBox community database."
+          "note": "secondary only, checked 2026-10-25: 2 x IEC 60320-C20 inlets, redundant, from the NetBox community database (netboxlabs.com). purestorage.com (Everpure) FlashArray//X datasheet gives only whole-system typical/peak power (1,370-1,616 W for //X70 R5) and states no inlet type, PSU redundancy or management-port set."
         }
       },
-      "datasheet_note": "FlashArray//X70 R5: hingga 2,5PB/2,2PiB effective capacity, hingga 658TB raw, NVMe-oF (FC/RoCE/TCP), 99,9999% availability (everpuredata.com PDF resmi + netboxlabs.com CC0, V + V(2nd) terkorroborasi). Host port FC/Ethernet 10-100G data path utama bersifat modular (kartu HBA), tidak dienumerasi. Rebrand Pure Storage->Everpure efektif 23 Feb 2026."
+      "datasheet_note": "FlashArray//X70 R5: hingga 2,5PB/2,2PiB effective capacity, hingga 658TB raw, NVMe-oF (FC/RoCE/TCP), 99,9999% availability (everpuredata.com PDF resmi + netboxlabs.com CC0, V + secondary only terkorroborasi). Host port FC/Ethernet 10-100G data path utama bersifat modular (kartu HBA), tidak dienumerasi. Rebrand Pure Storage->Everpure efektif 23 Feb 2026."
     },
     {
       "id": "hitachi-vsp-one-block",
@@ -840,8 +840,8 @@
         {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "GIGABYTE-R264-S30-PSU-1600W", "accepts": ["psu"]}
       ],
       "field_provenance": {
-        "psu_slots": {"status": "V(2nd)", "source": "https://local.itcreations.com/gigabyte/gigabyte-r264-s30-server", "note": "Reseller page: dual redundant PSUs at the rear. The vendor page https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1 returned HTTP 403 in this session."},
-        "psu_default": {"status": "V(2nd)", "source": "https://local.itcreations.com/gigabyte/gigabyte-r264-s30-server", "note": "2 x 1600 W 80 Plus Titanium as listed; hot-swap and CRPS form factor are not confirmed."},
+        "psu_slots": {"status": "V", "source": "https://download.gigabyte.com/FileList/DataSheet/r264-s30-aav1_datasheet_v2.0.pdf", "note": "Gigabyte R264-S30-AAV1 datasheet v2.0, Power Supply: \"1+1 1600W 80 PLUS Titanium redundant power supplies\" (two PSU slots). Promoted 2026-10-25 from the reseller listing; the datasheet text does not say the units sit at the rear."},
+        "psu_default": {"status": "V", "source": "https://download.gigabyte.com/FileList/DataSheet/r264-s30-aav1_datasheet_v2.0.pdf", "note": "Gigabyte R264-S30-AAV1 datasheet v2.0, Power Supply: \"1+1 1600W 80 PLUS Titanium redundant power supplies\". Promoted 2026-10-25; hot-swap and CRPS form factor are not stated and are not claimed."},
         "ocp3_slots": {
           "status": "V",
           "source": "https://download.gigabyte.com/FileList/Manual/server_manual_e_R264-S30-AAV1_v1.0.pdf.pdf",

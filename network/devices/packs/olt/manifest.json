@@ -31,7 +31,7 @@
     {
       "scope": "zte-zxa10-c620",
       "source": "https://www.zte.com.cn/global/product_index/optical_access_en/pon-olt/zxa10/zxa10-c620.html",
-      "note": "V for 88.1 x 482.6 x 283.5 mm, weight and input voltage/current; PON ports (2 x 16) and 4 x 10GE/GE uplink per card are V on https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html; the 2-card count is V(2nd); power in watts is UNVERIFIED. Replaces the end-of-sale C320 per https://support.zte.com.cn/support/news/NewsDetail.aspx?newsId=1023324."
+      "note": "V for 88.1 x 482.6 x 283.5 mm, weight and input voltage/current; PON ports (2 x 16) and 4 x 10GE/GE uplink per card are V on https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html; the 2-card count is UNVERIFIED (retailer listing only, checked 2026-10-25); power in watts is UNVERIFIED. Replaces the end-of-sale C320 per https://support.zte.com.cn/support/news/NewsDetail.aspx?newsId=1023324."
     },
     {
       "scope": "nokia-lightspan-fx-olt",

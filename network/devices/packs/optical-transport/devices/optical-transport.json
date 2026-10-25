@@ -444,7 +444,7 @@
         "count": 1,
         "input": "dc",
         "redundant": false,
-        "note": "-48 VDC supply (manual range -36 to -60 V), maximum consumption 900 mA (reseller/FCC copy of the manual, V(2nd))."
+        "note": "-48 VDC supply (manual range -36 to -60 V), maximum consumption 900 mA (reseller/FCC copy of the manual, secondary only)."
       },
       "physical": {
         "ru": 1,
@@ -456,14 +456,14 @@
       },
         "field_provenance": {
           "ru": {
-            "status": "V(2nd)",
+            "status": "UNVERIFIED",
             "source": "https://fccid.io/ANATEL/00127-09-01757/MANUAL-REV_8/95B6AF98-6026-4DCB-80DD-DF7FDCEDCF61/PDF",
-            "note": "Technical manual (Portuguese, ANATEL filing mirror), section 4.2.2: 1U = 44.45 mm height x 440 mm width x 242.4 mm depth."
+            "note": "secondary only, checked 2026-10-25: 1U = 44.45 x 440 x 242.4 mm from manual section 4.2.2 (ANATEL filing mirror, fccid.io). Pack device is the 1U standalone combiner from the ANATEL technical manual (no part number bound); padtec.com.br lists several 8x2 ODU combiners with different mechanics (TCX22-1QQ-G0 and TCX22-1YY-D0 as \"1U Standalone\" in EOL notices, TCX22-HA as a card with 38 W maximum in its datasheet DSTTCX10G0518V1EN), so no padtec.com.br figure binds to this exact model."
           },
           "port_inventory": {
             "status": "UNVERIFIED",
             "source": "https://fccid.io/ANATEL/00127-09-01757/MANUAL-REV_8/95B6AF98-6026-4DCB-80DD-DF7FDCEDCF61/PDF",
-            "note": "8 SFP client ports and 2 network OTU2 10.709 Gb/s interfaces match (V(2nd)): https://fccid.io/ANATEL/00127-09-01757/MANUAL-REV_8/95B6AF98-6026-4DCB-80DD-DF7FDCEDCF61/PDF; pack console0 and mgmt-eth0 were not re-verified and are the pack's own interpretation of the GL and DCN ports; awaiting data decision."
+            "note": "8 SFP client ports and 2 network OTU2 10.709 Gb/s interfaces match (secondary only): https://fccid.io/ANATEL/00127-09-01757/MANUAL-REV_8/95B6AF98-6026-4DCB-80DD-DF7FDCEDCF61/PDF; pack console0 and mgmt-eth0 were not re-verified and are the pack's own interpretation of the GL and DCN ports; awaiting data decision."
           },
           "power_typical_w": {
             "status": "UNVERIFIED",
@@ -471,19 +471,19 @@
             "note": "pack value null: typical power is not published by vendor."
           },
           "power_max_w": {
-            "status": "V(2nd)",
+            "status": "UNVERIFIED",
             "source": "https://fccid.io/ANATEL/00127-09-01757/MANUAL-REV_8/95B6AF98-6026-4DCB-80DD-DF7FDCEDCF61/PDF",
-            "note": "Derived, not a vendor watt figure: the manual gives maximum 900 mA at -48 V, and 900 mA x 48 V = 43.2 W."
+            "note": "secondary only, checked 2026-10-25: derived, not a vendor watt figure: the manual (ANATEL filing mirror) gives maximum 900 mA at -48 V, 900 mA x 48 V = 43.2 W. Pack device is the 1U standalone combiner from the ANATEL technical manual (no part number bound); padtec.com.br lists several 8x2 ODU combiners with different mechanics (TCX22-1QQ-G0 and TCX22-1YY-D0 as \"1U Standalone\" in EOL notices, TCX22-HA as a card with 38 W maximum in its datasheet DSTTCX10G0518V1EN), so no padtec.com.br figure binds to this exact model."
           },
           "psu": {
-            "status": "V(2nd)",
+            "status": "UNVERIFIED",
             "source": "https://fccid.io/ANATEL/00127-09-01757/MANUAL-REV_8/95B6AF98-6026-4DCB-80DD-DF7FDCEDCF61/PDF",
-            "note": "-48 VDC supply (manual range -36 to -60 V), maximum consumption 900 mA; the pack 'single' PSU is not separately stated."
+            "note": "secondary only, checked 2026-10-25: -48 VDC supply (range -36 to -60 V), maximum consumption 900 mA, from the ANATEL manual mirror (fccid.io); the pack single PSU is not separately stated. Pack device is the 1U standalone combiner from the ANATEL technical manual (no part number bound); padtec.com.br lists several 8x2 ODU combiners with different mechanics (TCX22-1QQ-G0 and TCX22-1YY-D0 as \"1U Standalone\" in EOL notices, TCX22-HA as a card with 38 W maximum in its datasheet DSTTCX10G0518V1EN), so no padtec.com.br figure binds to this exact model."
           },
           "power_supply": {
-            "status": "V(2nd)",
+            "status": "UNVERIFIED",
             "source": "https://fccid.io/ANATEL/00127-09-01757/MANUAL-REV_8/95B6AF98-6026-4DCB-80DD-DF7FDCEDCF61/PDF",
-            "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+            "note": "secondary only, checked 2026-10-25: Status and source reused from this device's `psu` provenance entry; the note above restates it."
           }
         },
       "datasheet_note": "Combiner 10Gb/s ODU-XC 8x2 G.709: 8 client (protocol-agnostic via SFP) -> 2 network OTU2 tunable C/L-band 50GHz; sensitivitas -24dBm pasca-FEC, OSNR 17dB; power -48VDC min-60V/maks-36V, konsumsi maks 900mA => derived 43.2W (manual teknis resmi Padtec REV 8 via filing ANATEL Brasil, V)."
@@ -804,9 +804,9 @@
           "note": "SH1R shelf: 800 Gbit/s system in a single 1RU shelf; 430 x 540 mm (540 mm includes the front cover)."
         },
         "port_inventory": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://www.adtran.com/-/media/adva-main-site/resources/data-sheets/pdfs/fsp-3000-cloudconnect.pdf",
-          "note": "Representative software-defined 400G transponder card: 4 x 100GbE/OTU4 QSFP28 client, 2 x 100G/150G/200G DWDM network (pluggable form factor UNVERIFIED, modelled as qsfp), RJ-45 management and serial console (per-shelf count of 1 or 2 UNVERIFIED). Only V(2nd) is claimed because the network-side type is an estimate."
+          "note": "secondary only, checked 2026-10-25: adtran.com datasheet shows a representative 400G transponder card: 4 x 100GbE/OTU4 QSFP28 client, 2 x 100G/150G/200G DWDM network (pluggable form factor not stated, modelled as qsfp), RJ-45 management and serial console (per-shelf count of 1 or 2 not stated). The network-side type is an estimate, so the entry as a whole is not V."
         },
         "power_typical_w": {
           "status": "V",
@@ -829,7 +829,7 @@
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
-      "datasheet_note": "FSP 3000 CloudConnect SH1R: 2 slot traffic + 2 slot manajemen, kapasitas hingga 800Gbit/s per shelf (techgardens.com mirror datasheet resmi ADVA 2017, V(2nd), kop surat (c) ADVA Optical Networking verbatim). Dimensi depth 540mm* -- tanda bintang vendor berarti 'with front cover', BUKAN body polos -- lihat komentar chassisMm di deviceTypes.ts. Adtran sudah ada di pack OLT (brand sama, kategori produk beda)."
+      "datasheet_note": "FSP 3000 CloudConnect SH1R: 2 slot traffic + 2 slot manajemen, kapasitas hingga 800Gbit/s per shelf (techgardens.com mirror datasheet resmi ADVA 2017, secondary only, kop surat (c) ADVA Optical Networking verbatim). Dimensi depth 540mm* -- tanda bintang vendor berarti 'with front cover', BUKAN body polos -- lihat komentar chassisMm di deviceTypes.ts. Adtran sudah ada di pack OLT (brand sama, kategori produk beda)."
     }
   ]
 }

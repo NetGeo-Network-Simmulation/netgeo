@@ -473,7 +473,7 @@
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
-      "datasheet_note": "GN630V: GPON Class B+ with BOB, optical budget 20km, ITU-T G.984.x/G.988 (en.skyworthdigital.com, V untuk port/LED). chassisMm V(2nd), single-source, belum re-verifiable — lihat deviceTypes.ts. 2x FXS RJ-11 (voice) dimodelkan sbg PortType/pack-type baru; shelf/desktop, bukan RU rak."
+      "datasheet_note": "GN630V: GPON Class B+ with BOB, optical budget 20km, ITU-T G.984.x/G.988 (en.skyworthdigital.com, V untuk port/LED). chassisMm secondary only, single-source, belum re-verifiable — lihat deviceTypes.ts. 2x FXS RJ-11 (voice) dimodelkan sbg PortType/pack-type baru; shelf/desktop, bukan RU rak."
     },
     {
       "id": "glcom-gl-x822u-mtk",
@@ -760,9 +760,9 @@
       },
       "field_provenance": {
         "ru": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://us.hitrontech.com/wp-content/uploads/2023/10/DS-NOVA2208.pdf",
-          "note": "44.5 mm height is about 1U but the vendor never states 1U and the 250 mm width is not a 19 in chassis; uHeight 1 is a rough shelf estimate."
+          "note": "secondary only, checked 2026-10-25: Hitron datasheet (hitrontech.com) gives 250 mm W x 44.5 mm H x 300 mm D; 44.5 mm is about 1U but the vendor never states 1U and 250 mm is not a 19 in chassis, so uHeight 1 stays a rough shelf estimate."
         },
         "port_inventory": {
           "status": "V",
@@ -958,7 +958,7 @@
         "count": 1,
         "input": "dc",
         "redundant": false,
-        "note": "12 V DC nominal, 1 A, external adapter (reseller datasheet copy, V(2nd))."
+        "note": "12 V DC nominal, 1 A, external adapter (reseller datasheet copy, secondary only)."
       },
       "physical": {
         "ru": 1,
@@ -966,9 +966,9 @@
       },
       "field_provenance": {
         "port_inventory": {
-          "status": "V(2nd)",
-          "source": "https://amt.com/wp-content/uploads/2024/10/DS_FXA530Z_N670_EN.pdf",
-          "note": "1 XGS-PON (SC/APC) and 1 x 10G RJ45, data-only. Vendor-authored datasheet hosted on the AMT distributor mirror; vantiva.com has no SKU page."
+          "status": "V",
+          "source": "https://www.vantiva.com/connected-home/broadband/bringing-fiber-home/",
+          "note": "Vantiva FXA530Z product listing: \"XGS-PON\", \"10Gbps upstream / 10Gbps downstream\", \"1x 10Gbe\". Promoted 2026-10-25 from the AMT distributor datasheet; the SC/APC and RJ45 connector types and data-only statement stay on that distributor copy only."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
@@ -976,22 +976,22 @@
           "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
         },
         "power_max_w": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://amt.com/wp-content/uploads/2024/10/DS_FXA530Z_N670_EN.pdf",
-          "note": "12 W is the 12 V x 1 A adapter rating, not a measured consumption."
+          "note": "secondary only, checked 2026-10-25: 12 W is the 12 V x 1 A adapter rating, not a measured consumption, and it appears only in the AMT distributor copy of the datasheet (amt.com); vantiva.com has no FXA530Z datasheet or power figure."
         },
         "psu": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://amt.com/wp-content/uploads/2024/10/DS_FXA530Z_N670_EN.pdf",
-          "note": "12 V DC nominal, 1 A, external adapter."
+          "note": "secondary only, checked 2026-10-25: 12 V DC nominal, 1 A, external adapter appears only in the AMT distributor copy of the datasheet (amt.com); vantiva.com has no FXA530Z power page."
         },
         "power_supply": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://amt.com/wp-content/uploads/2024/10/DS_FXA530Z_N670_EN.pdf",
-          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+          "note": "secondary only, checked 2026-10-25: Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
-      "datasheet_note": "FXA530Z (platform N670): DS 1577nm/-8 to -28dBm, US 1270nm/+4 to +9dBm, BBF.247 certified, OMCI ITU-T G.984.4+G.988, AES-128 (amt.com distributor mirror PDF resmi Vantiva, V(2nd) — bukan domain vantiva.com langsung). Nama rebrand Technicolor→Vantiva efektif 27 Sep 2022. LED di dua panel berbeda (depan: Power/PON/LAN; belakang: Ethernet Link/Speed) — lihat deviceTypes.ts."
+      "datasheet_note": "FXA530Z (platform N670): DS 1577nm/-8 to -28dBm, US 1270nm/+4 to +9dBm, BBF.247 certified, OMCI ITU-T G.984.4+G.988, AES-128 (amt.com distributor mirror PDF resmi Vantiva, secondary only — bukan domain vantiva.com langsung). Nama rebrand Technicolor→Vantiva efektif 27 Sep 2022. LED di dua panel berbeda (depan: Power/PON/LAN; belakang: Ethernet Link/Speed) — lihat deviceTypes.ts."
     },
     {
       "id": "humax-bgw320-500",
@@ -1099,7 +1099,7 @@
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
-      "datasheet_note": "BGW320-500: dibuat/di-file Humax (FCC grantee O6Z), dipasarkan berbranding AT&T — branding disebutkan apa adanya, tidak disembunyikan. Chassis 200x100mm, tinggi 188/191mm (via FCC filing PDF manual, dokumen asli Humax, V(2nd)). CATATAN GAP SUMBER: bagian riset detail per-SKU untuk device ini hilang dari catatan riset (hanya baris ringkasan tersisa) — jenis PON, speed per-port WAN, dan warna LED TIDAK bisa dikutip presisi; ditandai UNVERIFIED/null apa adanya, bukan ditebak. LAN 2.5/5G port ambigu di sumber (dicatat 2500 sbg batas bawah). 1x FXS RJ-11 (voice) dimodelkan sbg PortType/pack-type baru; 1x USB belum dimodelkan."
+      "datasheet_note": "BGW320-500: dibuat/di-file Humax (FCC grantee O6Z), dipasarkan berbranding AT&T — branding disebutkan apa adanya, tidak disembunyikan. Chassis 200x100mm, tinggi 188/191mm (via FCC filing PDF manual, dokumen asli Humax, secondary only). CATATAN GAP SUMBER: bagian riset detail per-SKU untuk device ini hilang dari catatan riset (hanya baris ringkasan tersisa) — jenis PON, speed per-port WAN, dan warna LED TIDAK bisa dikutip presisi; ditandai UNVERIFIED/null apa adanya, bukan ditebak. LAN 2.5/5G port ambigu di sumber (dicatat 2500 sbg batas bawah). 1x FXS RJ-11 (voice) dimodelkan sbg PortType/pack-type baru; 1x USB belum dimodelkan."
     },
     {
       "id": "askey-rtf6105vw",
@@ -1189,7 +1189,7 @@
         "port_inventory": {
           "status": "V",
           "source": "https://www.askey.com.tw/product-technology-data/0/17/",
-          "note": "Official datasheet: 1 PON (10G EPON or XGS-PON, selectable vs simultaneous UNVERIFIED), 4 x GbE, 4 x 2.5G, 2 FXS. Order is V(2nd) from a Movistar forum and not stored. chassisMm and LEDs are UNVERIFIED."
+          "note": "Official datasheet: 1 PON (10G EPON or XGS-PON, selectable vs simultaneous UNVERIFIED), 4 x GbE, 4 x 2.5G, 2 FXS. Order is secondary only from a Movistar forum and not stored. chassisMm and LEDs are UNVERIFIED."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
