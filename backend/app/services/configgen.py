@@ -54,6 +54,8 @@ _TEMPLATE_MAP: dict[str, str] = {
     "srl": "nokia_srlinux.j2",
     # Huawei VRP — VRP CLI syntax
     "vrp": "huawei_vrp.j2",
+    # ZTE ZXROS — Cisco-like CLI, interface/IP/OSPF only (fidelity: shape)
+    "zxr-os": "zte_zxros.j2",
 }
 
 

@@ -113,9 +113,10 @@
                   "nos_id": {"description": "Row of config-gen/targets.yaml.", "type": "string", "minLength": 1},
                   "template_id": {"description": "config-gen template file for the nos id.", "type": "string", "pattern": "\\.j2$"},
                   "dialect_id": {"description": "Name of the CLI dialect `for_nos(nos_id)` returns.", "type": "string", "minLength": 1},
-                  "dialect_level": {"enum": ["deep", "prompt", "fallback"]},
+                  "dialect_level": {"enum": ["deep", "prompt", "shape", "fallback"]},
                   "oracle_level": {"enum": ["batfish", "vtysh", "birdp", "yang", "lint", "none"]},
-                  "byoi_kind": {"description": "KINDS entry the user supplies an image for (EULA kinds only), else null.", "type": ["string", "null"]}
+                  "byoi_kind": {"description": "KINDS entry the user supplies an image for (EULA kinds only), else null.", "type": ["string", "null"]},
+                  "devices": {"description": "Optional scope: only these bundle devices run this NOS (a vendor with OLT/ONU items next to NOS routers). Absent = every device of the vendor.", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/ref"}, "uniqueItems": true}
                 }
               }
             }

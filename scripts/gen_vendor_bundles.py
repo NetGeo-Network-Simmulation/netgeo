@@ -34,7 +34,8 @@ def nos_profile(vendor_id: str, registry: dict) -> object:
         return "hardware-only"
     return {"targets": [
         {"nos_id": r["nos"], "template_id": _TEMPLATE_MAP[r["nos"]], "dialect_id": for_nos(r["nos"]).name,
-         "dialect_level": r["dialect_level"], "oracle_level": r["oracle_level"], "byoi_kind": r["byoi_kind"]}
+         "dialect_level": r["dialect_level"], "oracle_level": r["oracle_level"], "byoi_kind": r["byoi_kind"],
+         **({"devices": r["devices"]} if "devices" in r else {})}
         for r in rows]}
 
 
