@@ -271,9 +271,9 @@
       },
       "field_provenance": {
         "nos": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "research/zte-nos-products-2026-10-18.md (memory vault); CLI corpus: Intelbras C320 guide and third-party ZXA10 CLI notes",
-          "note": "corrected 2026-10-25 from [zxr-os, forgeos] to [olt-firmware, forgeos]: ZTE OLTs run the ZXAN family CLI (prompt ZXAN(config)#, interface gpon-olt_<shelf>/<slot>/<port>), not ZXROS/ROSng, which is the router/switch NOS. No zxan NOS id or dialect is modelled yet, so the OLT uses the generic olt-firmware id like the other OLTs."
+          "note": "corrected 2026-10-25 from [zxr-os, forgeos] to [olt-firmware, forgeos]: ZTE OLTs run the ZXAN family CLI (prompt ZXAN(config)#, interface gpon-olt_<shelf>/<slot>/<port>; secondary sources only), not ZXROS/ROSng, which is the router/switch NOS. No zxan NOS id or dialect is modelled yet, so the OLT uses the generic olt-firmware id like the other OLTs."
         },
         "model_replacement": {
           "status": "V",
