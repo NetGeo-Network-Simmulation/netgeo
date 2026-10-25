@@ -32,7 +32,7 @@ jobs:
     timeout-minutes: 45
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Ensure podman is installed
         run: command -v podman || (sudo apt-get update && sudo apt-get install -y podman)
@@ -51,7 +51,7 @@ jobs:
           fi
           ls -l "$sock"
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
           cache: pip
@@ -64,7 +64,7 @@ jobs:
           pip install -r requirements.txt
 
       - name: Pull FRR image
-        run: podman pull quay.io/frrouting/frr:10.7.1
+        run: podman pull quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2
 
       # Oracle tests have no REQUIRE flag and skip silently without podman, so
       # fail here instead of reporting a green run that tested nothing.

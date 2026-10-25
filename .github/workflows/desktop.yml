@@ -34,9 +34,9 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22.23.4"
           cache: npm
@@ -48,7 +48,7 @@ jobs:
           npm ci || npm install
           npm run build
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
           cache: pip
@@ -89,7 +89,7 @@ jobs:
         run: ./packaging/linux/strip-system-libs.sh packaging/dist/netgeo
 
       - name: Upload unsigned artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: netgeo-desktop-${{ matrix.os }}-unsigned
           path: packaging/dist/netgeo/
@@ -122,7 +122,7 @@ jobs:
 
       - name: Upload Windows installer
         if: matrix.os == 'windows-latest'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: netgeo-installer-windows-unsigned
           path: packaging/windows/dist-installer/*.exe
@@ -139,7 +139,7 @@ jobs:
 
       - name: Upload Linux install-ready tarball
         if: matrix.os == 'ubuntu-22.04'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: netgeo-installer-linux-unsigned
           path: packaging/netgeo-linux-x86_64.tar.gz
@@ -157,7 +157,7 @@ jobs:
 
       - name: Upload Linux AppImage
         if: matrix.os == 'ubuntu-22.04'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: netgeo-appimage-linux-unsigned
           path: packaging/NetGeo-x86_64.AppImage
@@ -169,7 +169,7 @@ jobs:
 
       - name: Upload Linux .deb package
         if: matrix.os == 'ubuntu-22.04'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: netgeo-deb-linux-unsigned
           path: packaging/*.deb
@@ -181,7 +181,7 @@ jobs:
 
       - name: Upload Linux .rpm package
         if: matrix.os == 'ubuntu-22.04'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: netgeo-rpm-linux-unsigned
           path: packaging/*.rpm
@@ -221,30 +221,47 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: netgeo-installer-windows-unsigned
           path: dist-release
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: netgeo-installer-linux-unsigned
           path: dist-release
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: netgeo-appimage-linux-unsigned
           path: dist-release
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: netgeo-deb-linux-unsigned
           path: dist-release
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: netgeo-rpm-linux-unsigned
           path: dist-release
+
+      # Integrity manifest for every published artifact. Built here (after the
+      # download, before upload) so it covers exactly the bytes that get
+      # attached. Users verify with:  sha256sum -c SHA256SUMS
+      # NOTE: this proves the download matches CI output, not who built it —
+      # artifact signing (SignPath / IV cert) is still an open founder decision.
+      # The in-app updater does not download these artifacts (it pulls a tag via
+      # git), so nothing in-app consumes this file yet.
+      - name: Generate SHA256SUMS
+        working-directory: dist-release
+        run: |
+          set -euo pipefail
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\n' | LC_ALL=C sort \
+            | xargs -d '\n' sha256sum -- > ../SHA256SUMS.tmp
+          mv ../SHA256SUMS.tmp SHA256SUMS
+          sha256sum -c SHA256SUMS
+          cat SHA256SUMS
 
       - uses: softprops/action-gh-release@f3cad8bcbf209fe591aa1823e372c5d96b7fc800 # v2.3.1
         with:
