@@ -42,26 +42,47 @@ python tools/blender/run_blender.py build            # every fidelity GLB, or: b
 ## Running Blender safely
 
 The machine has little RAM and several agents share it, so never call `blender` directly.
-Always go through `tools/blender/run_blender.py`:
+Always go through `tools/blender/run_blender.py` (run it with `python3`: that interpreter has `psutil`, which the RAM
+guard and the group fallback need):
 
-```powershell
-python tools/blender/run_blender.py build [key ...]
-python tools/blender/run_blender.py render <glb> <out-prefix> front 34 [--width 1600] [--samples 16]
-python tools/blender/run_blender.py script <script.py> [args ...]
+```bash
+python3 tools/blender/run_blender.py build [key ...]                        # up to 4 keys per Blender process
+python3 tools/blender/run_blender.py render <glb> <out-prefix> front 34 [--width 1600] [--samples 16]
+python3 tools/blender/run_blender.py render-many <outdir> <a.glb> <b.glb> ... front 34 [--width 1000] [--samples 16]
+python3 tools/blender/run_blender.py script <script.py> [args ...]
 ```
 
-- **One Blender at a time, machine-wide.** The runner takes an exclusive lock
+- **One Blender process at a time, machine-wide.** The runner takes an exclusive lock
   (`netgeo-blender.lock` in the user temp dir). A second run prints who holds it and waits;
   it gives up after `--lock-timeout` (default 1800 s). Do not start Blender by any other route
-  while another agent may be using it.
-- **One short-lived process per SKU** (`--group N` for N keys per process), `--background --factory-startup`,
-  so memory goes back to the OS between SKUs. Build scripts disable undo and `release()` every datablock after each export.
+  while another agent may be using it, and never next to vitest or a full pytest run.
+- **Up to 4 keys per process** (`--group N`, default 4, clamped to 1-4) with `--background --factory-startup`.
+  Between keys the scripts reset the whole scene (`fidelity.release()`: every datablock incl. collections, node
+  groups, images and worlds, `orphans_purge(do_local_ids, do_linked_ids, do_recursive)`, `gc.collect()`; renders call
+  `read_factory_settings(use_empty=True)` plus the same purge), so memory returns to baseline and the GLBs are
+  byte-identical to one-key builds. Each build prints `[mem] <key>: rss N MB after reset`.
+- **Failures are isolated.** A key that throws is reported (`FAILED <key>`), the other keys still run, the Blender
+  process and the runner exit non-zero at the end (unknown keys count as failures).
+- **Group fallback:** before a batch the runner checks `MemAvailable`; if it is below `group x per-key peak + 1 GB`
+  (320 MB per key for builds, 1600 MB for renders) the group shrinks and the runner logs it.
 - **Thread cap:** `-t` defaults to `min(4, cores/2)`; override with `--threads`. The child runs at below-normal priority.
-- **RAM guard:** `--max-ram-mb` (default 3072) kills the Blender process and exits 3 if its working set
-  is exceeded (needs `psutil`; without it the guard is off and the runner warns). Builds peak near 0.2 GB;
-  an Eevee QA render sits at about 1.3-1.6 GB however small the image, so never run two at once.
-- **QA renders use Eevee** (`BLENDER_EEVEE` on Blender 5.x), 1600 px wide, 16 samples by default.
-  Raise `--width`/`--samples` only for a final close-up.
+- **RAM guard:** `--max-ram-mb` (default 3072) kills the whole Blender process and exits 3 if its working set
+  is exceeded (needs `psutil`; without it the guard and the fallback are off and the runner warns). An Eevee QA render
+  sits at about 1.3-1.6 GB however small the image and however many GLBs the process renders.
+- The runner puts Blender's own `lib/` on `LD_LIBRARY_PATH` for the child: the glTF exporter dlopen()s
+  `libmeshoptimizer.so` by bare name and fails when Blender is started through a symlink (`~/.local/bin/blender`).
+- **QA renders use Eevee** (`BLENDER_EEVEE` on Blender 5.x), 1600 px wide, 48 samples by default (the runner's
+  `render-many` takes the same `--width`/`--samples`; use modest values for batches).
+
+Measured 2026-10-25 on Blender 5.2.0, the same 4 chassis keys (ale-os6560, bdcom-gp3600, cdata-fd1700s,
+extreme-slx9740), idle machine:
+
+| mode | processes | wall | peak RSS per process | RSS after each reset |
+|---|---|---|---|---|
+| `--group 1` | 4 | 4.6 s | 303-309 MB | n/a (process exits) |
+| `--group 4` (default) | 1 | 1.5 s | 312 MB | 309-311 MB (flat: no growth key to key) |
+
+sha256 of the 4 GLBs is identical between the two modes and equal to the earlier one-key builds.
 
 ## Rollout checklist
 

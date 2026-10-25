@@ -1103,9 +1103,12 @@ _MODULE_FUNCS = {'board': _board_module, 'ebm': _ebm_module, 'rect': _rect_modul
 
 
 def build_module_assets(out_dir, only=()):
+    """Returns the module keys that failed (each failure is isolated)."""
+    failed = []
     for key, args in MODULE_BUILDERS.items():
         if not only or key in only:
-            if args[0] in _MODULE_FUNCS:
-                _MODULE_FUNCS[args[0]](os.path.join(out_dir, f'{key}.glb'), **args[1])
-            else:
-                _module(os.path.join(out_dir, f'{key}.glb'), *args)
+            out = os.path.join(out_dir, f'{key}.glb')
+            call = (lambda: _MODULE_FUNCS[args[0]](out, **args[1])) if args[0] in _MODULE_FUNCS else (lambda: _module(out, *args))
+            if not fx.isolated(key, call):
+                failed.append(key)
+    return failed

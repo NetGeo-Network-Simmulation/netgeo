@@ -2180,11 +2180,17 @@ def build_lattice3():
 def build_fidelity_assets(only=()):
     """High-fidelity pilots (Cisco C9300-48P, MikroTik CCR2116, Ruckus ICX 7850-32Q).
 
-    Textures come from tools/blender/textures (regenerate with fidelity_textures.py)."""
+    Textures come from tools/blender/textures (regenerate with fidelity_textures.py). Each key runs isolated and the
+    scene is reset after it, so one process can build up to 4 keys; returns the keys that failed."""
+    failed = []
     for key, (build, rel) in fidelity_devices.BUILDERS.items():
         if not only or key in only:
-            build(os.path.join(OUT_DIR, rel))
-    fidelity_devices.build_module_assets(os.path.join(OUT_DIR, 'modules'), only)
+            if not fidelity_devices.fx.isolated(key, build, os.path.join(OUT_DIR, rel)):
+                failed.append(key)
+    unknown = [k for k in only if k not in fidelity_devices.BUILDERS and k not in fidelity_devices.MODULE_BUILDERS]
+    if unknown:
+        print('FAILED unknown keys', *unknown, flush=True)
+    return failed + fidelity_devices.build_module_assets(os.path.join(OUT_DIR, 'modules'), only) + unknown
 
 
 if __name__ == '__main__':
@@ -2192,9 +2198,9 @@ if __name__ == '__main__':
         print('FIDELITY_KEYS', *fidelity_devices.BUILDERS, *fidelity_devices.MODULE_BUILDERS)
         raise SystemExit(0)
     if '--only-fidelity' in sys.argv:
-        build_fidelity_assets(sys.argv[sys.argv.index('--only-fidelity') + 1:])
-        print('done')
-        raise SystemExit(0)
+        failed = build_fidelity_assets(sys.argv[sys.argv.index('--only-fidelity') + 1:])
+        print('done', 'FAILED: ' + ' '.join(failed) if failed else '')
+        raise SystemExit(1 if failed else 0)
     if '--only-passive' in sys.argv:
         build_passive_assets()
         print('done')
