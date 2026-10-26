@@ -185,6 +185,7 @@ export const MODULE_ASSET_URLS: Readonly<Record<string, string>> = {
   'GXT5-EBC72VRT2U': '/3d/modules/gxt5-ebc72vrt2u.glb',
   'SRT192RMBP': '/3d/modules/srt192rmbp.glb',
   'BP72V60ART2U': '/3d/modules/bp72v60art2u.glb',
+  'BPE72V60ART2U': '/3d/modules/bpe72v60art2u.glb',
   'R48-3500e': '/3d/modules/r48-3500e.glb',
   'R48-3500e3': '/3d/modules/r48-3500e.glb',
   'R48-3500E4': '/3d/modules/r48-3500e.glb',

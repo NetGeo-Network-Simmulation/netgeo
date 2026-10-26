@@ -83,7 +83,7 @@ describe('power pack module assets', () => {
     expect(MODULE_ASSET_URLS['GXT5-EBC72VRT2U']).toBe('/3d/modules/gxt5-ebc72vrt2u.glb');
     expect(MODULE_ASSET_URLS['SRT192RMBP']).toBe('/3d/modules/srt192rmbp.glb');
     expect(MODULE_ASSET_URLS['BP72V60ART2U']).toBe('/3d/modules/bp72v60art2u.glb');
-    expect(MODULE_ASSET_URLS['BPE72V60ART2U']).toBeUndefined(); // envelope not published
+    expect(MODULE_ASSET_URLS['BPE72V60ART2U']).toBe('/3d/modules/bpe72v60art2u.glb');
     for (const part of ['R48-3500e', 'R48-3500e3', 'R48-3500E4']) expect(MODULE_ASSET_URLS[part]).toBe('/3d/modules/r48-3500e.glb');
     expect(MODULE_ASSET_URLS['AP9641']).toBe('/3d/modules/ap9641.glb');
     expect(MODULE_ASSET_URLS['RDU120']).toBe('/3d/modules/rdu120.glb');

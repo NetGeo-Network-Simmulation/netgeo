@@ -1242,16 +1242,19 @@ def _ebm_module(out, label, width, height, depth, skin='cisco'):
     fx.export(objs, out)
 
 
-def _bp72v60art2u_module(out, label, width, height, depth):
-    """CyberPower BP72V60ART2U EBM from current official front/rear photos.
+def _cyberpower_72v60a_ebm(out, label, width, height, depth, fixed_dc_cable=False):
+    """CyberPower BP/BPE 72 V 60 A EBM from exact official galleries.
 
-    The regional vendor record verifies the 433 x 88 x 600 mm body, 2U rack
-    height, 72 V / 60 A rating, 12 batteries and hot-swappable service.  The
-    US gallery verifies the full-width front grille and rear fuse/charger/DC
-    connector/breaker layout.  Internal battery placement is not exposed.
+    Each exact vendor record verifies the 433 x 88 x 600 mm body, 2U rack
+    height, 72 V / 60 A rating, 12 batteries and hot-swappable service.  Their
+    own galleries verify the full-width front grille and rear fuse/charger/DC
+    connector/breaker layout.  BPE72V60ART2U additionally shows the captive
+    DC output lead, modelled as a relaxed service curve rather than a rigid
+    straight line.  Internal battery placement is not exposed.
     """
     sku = spec.c9300()
-    m = fx.Model('bp72v60art2u', sku)
+    asset_id = label.lower()
+    m = fx.Model(asset_id, sku)
     # Open-ended shell: front and rear are separate physical panels, so their
     # connector/vent openings reveal recess depth rather than a solid box.
     m.box('psu-body', (0, depth / 2, 0), (width, depth, height), skip='-y +y')
@@ -1265,6 +1268,12 @@ def _bp72v60art2u_module(out, label, width, height, depth):
     fx.vent_slots(front, 0, 0, width - 18, height - 14, 18, depth=8.0)
     for x in range(-180, 181, 36):
         m.box('psu-body', (x, front.out(.26), 0), (1.4, .5, height - 14), skip=front.back)
+    # Both exact galleries show the Energy Saving Technology plaque at far
+    # left and two circular battery-door latches at far right.
+    m.box('sticker', (-194.0, front.out(.34), -5.0), (17.0, .45, 24.0), skip=front.back)
+    for z in (-20.0, 20.0):
+        m.frustum('rubber', 'rubber', 174.0, front.out(.42), z,
+                  4.0, 3.5, .36, front.side, n=18)
 
     # Rear, outside left-to-right: fuse access, charger AC in/out, 125 V / 10 A
     # reset, charger ventilation, DC output cap, DC input cover and main DC
@@ -1296,7 +1305,8 @@ def _bp72v60art2u_module(out, label, width, height, depth):
         m.wall('cavity-wall', hole, vent_top, vent_back, inward=True)
     m.fill('detail', [vent_outer], vent_back, rear.side, spec.swatch_uv('cavity'))
 
-    # Capped 72 V output connector and protected 72 V input connector.
+    # 72 V output grommet and protected 72 V input connector.  The BPE exact
+    # rear view shows a captive lead; BP is kept capped per its own gallery.
     m.frustum('rubber', 'rubber', -66.0, rear.inn(.45), 19.0,
               9.0, 8.2, .45, rear.side, n=20)
     m.box('blank-plate', (-70.0, rear.inn(.35), -20.0), (78.0, .6, 25.0), skip=rear.back)
@@ -1323,12 +1333,51 @@ def _bp72v60art2u_module(out, label, width, height, depth):
         for z in (-height / 2 + 7.5, height / 2 - 7.5):
             fx.screw(rear, x, z, r=1.25)
 
-    objs = m.finish(fx.make_materials('c9300', 'cyberpower'))
-    front_ink = bpy.data.materials.new('bp72-front-label')
+    if fixed_dc_cable:
+        # The connector rests naturally in front of the charger grille in the
+        # official image.  Its cable geometry is added below as a smooth curve.
+        m.box('rubber', (-4.0, depth + 23.0, 2.0), (34.0, 22.0, 24.0))
+        m.box('led-green', (13.8, depth + 23.0, 7.0), (3.0, 17.0, 8.0))
+        m.box('led-red', (13.8, depth + 23.0, -6.5), (3.0, 17.0, 8.0))
+
+    mats = fx.make_materials('c9300', 'cyberpower')
+    objs = m.finish(mats)
+    if fixed_dc_cable:
+        cable_data = bpy.data.curves.new(f'{asset_id}-captive-dc-lead', 'CURVE')
+        cable_data.dimensions = '3D'
+        cable_data.resolution_u = 5
+        cable_data.bevel_depth = .0052
+        cable_data.bevel_resolution = 3
+        spline = cable_data.splines.new('BEZIER')
+        spline.bezier_points.add(3)
+        for point, co in zip(spline.bezier_points, (
+                (-.066, depth * .001 + .001, .019),
+                (-.060, depth * .001 + .042, .034),
+                (-.016, depth * .001 + .052, .030),
+                (-.004, depth * .001 + .034, .014))):
+            point.co = co
+            point.handle_left_type = 'AUTO'
+            point.handle_right_type = 'AUTO'
+        cable_mat = bpy.data.materials.new(f'{asset_id}-cable-rubber')
+        cable_mat.use_nodes = True
+        cable_bsdf = cable_mat.node_tree.nodes['Principled BSDF']
+        cable_bsdf.inputs['Base Color'].default_value = (.008, .009, .011, 1)
+        cable_bsdf.inputs['Roughness'].default_value = .78
+        cable_data.materials.append(cable_mat)
+        cable = bpy.data.objects.new(f'{asset_id}-captive-dc-lead', cable_data)
+        bpy.context.scene.collection.objects.link(cable)
+        objs.append(cable)
+
+    front_ink = bpy.data.materials.new(f'{asset_id}-front-label')
     front_ink.diffuse_color = (.78, .80, .80, 1)
     front_label = _module_label(label, width, height, front_ink, y_mm=-.08, z_mm=-31.0)
     front_label.location.x = .165
     objs.append(front_label)
+    eco_ink = bpy.data.materials.new(f'{asset_id}-energy-label')
+    eco_ink.diffuse_color = (.025, .027, .03, 1)
+    eco_label = _module_label('ENERGY', 17.0, 24.0, eco_ink, y_mm=-.80, z_mm=-5.0)
+    eco_label.location.x = -.194
+    objs.append(eco_label)
     rear_labels = _rear_labels((
         ('FUSE', 171, 24, .00034), ('AC INPUT', 93, 33, .00029),
         ('AC OUTPUT', 93, -33, .00029), ('125V 10A', 58, 31, .00027),
@@ -1336,7 +1385,7 @@ def _bp72v60art2u_module(out, label, width, height, depth):
         ('BATTERY INPUT 72V', -70, -35, .00028),
         ('DC BREAKER', -181, 34, .00029), ('ON', -181, 26, .00025),
         ('OFF', -181, -31, .00025),
-    ), 'bp72-rear-labels', color=(.76, .78, .78, 1), y_mm=depth + .08)
+    ), f'{asset_id}-rear-labels', color=(.76, .78, .78, 1), y_mm=depth + .08)
     objs.append(rear_labels)
     fx.export(objs, out)
 
@@ -1684,6 +1733,8 @@ MODULE_BUILDERS.update({
     'gxt5-ebc72vrt2u': ('ebm', {'label': 'GXT5-EBC72VRT2U', 'width': 430, 'height': 85, 'depth': 540}),
     'srt192rmbp': ('ebm', {'label': 'SRT192RMBP', 'width': 432, 'height': 130, 'depth': 682.7}),
     'bp72v60art2u': ('bp72', {'label': 'BP72V60ART2U', 'width': 433, 'height': 88, 'depth': 600}),
+    'bpe72v60art2u': ('bpe72', {'label': 'BPE72V60ART2U', 'width': 433, 'height': 88, 'depth': 600,
+                                'fixed_dc_cable': True}),
     'r48-3500e': ('rect', {'label': 'R48-3500e', 'width': 85.3, 'height': 132, 'depth': 287}),
     '9pxebm72rt2u': ('ebm', {'label': '9PXEBM72RT2U', 'width': 440, 'height': 86.5, 'depth': 603.5, 'skin': 'cisco'}),
     'dpr-2900b-48': ('dpr2900b', {'label': 'DPR 2900B', 'width': 125.5, 'height': 41, 'depth': 269.9}),
@@ -1724,7 +1775,8 @@ MODULE_BUILDERS.update({
     'xcvr-qsfp-dac': ('xcvr', {'family': 'qsfp', 'iface': 'dac'}),
 })
 _MODULE_FUNCS = {
-    'board': _board_module, 'ebm': _ebm_module, 'bp72': _bp72v60art2u_module,
+    'board': _board_module, 'ebm': _ebm_module, 'bp72': _cyberpower_72v60a_ebm,
+    'bpe72': _cyberpower_72v60a_ebm,
     'rect': _rect_module,
     'dpr2900b': _delta_dpr2900b_module, 'nmc': _nmc_module,
     'networkm3': _network_m3_module, 'ap9641': _ap9641_module,
