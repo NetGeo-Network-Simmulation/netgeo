@@ -661,6 +661,55 @@ def _power(key):
     return lambda out: _build_power(key, out)
 
 
+def build_delta_dps2900b(out):
+    """CellD 100 shelf in the exact official 4-load-breaker visual option."""
+    sku = spec.SKUS['delta-dps2900b']()
+    m = fx.Model(sku['prefix'], sku)
+    # The published 323 mm is an overall depth. Reserve 0.74 mm for the most
+    # proud front detail so the committed GLB stays inside that envelope.
+    f0, r0 = -sku['L'] / 2 + .74, sku['L'] / 2
+    front, rear = _chassis(m, sku, f0, r0)
+    _ears(m, sku, f0, spec.SKINS[sku['skin']]['ear'])
+
+    # Official gallery: black control/protection band above three 1U rectifier
+    # bays.  A separate panel lets the LCD and breakers recess physically.
+    upper = fx.Panel(m, f0 - .45, -1, spec.swatch_uv('psu-body'),
+                     sku['W'] - 7, sku['H'] * .5 - 4, skirt=1.8, chamfer=.6)
+    band_z = sku['H'] * .25
+    upper.outer = [(x, z + band_z) for x, z in upper.outer]
+    _pwr_parts(m, upper, sku['upper_parts'], f0 + .1, [])
+    # Panel.build() always samples the vendor face atlas; this removable band
+    # is black polymer, so emit it through the shared detail palette instead.
+    m.fill('detail', [upper.outer] + upper.holes, upper.y, upper.side, spec.swatch_uv('psu-body'))
+    for (x0, z0), (x1, z1) in zip(upper.outer, upper.outer[1:] + upper.outer[:1]):
+        dx, dz = x1 - x0, z1 - z0
+        m.quad('psu-body', [(x0, upper.y, z0), (x1, upper.y, z1),
+                            (x1, upper.inn(upper.skirt), z1), (x0, upper.inn(upper.skirt), z0)],
+               Vector((dz, 0, -dx)))
+
+    anchors = []
+    _pwr_parts(m, front, sku['fparts'], f0 + .1, anchors)
+    _pwr_parts(m, rear, sku['rparts'], r0, anchors)
+
+    # High-voltage warning plaque at the lower-right end of the rectifier row.
+    plaque_x, plaque_z = 198.5, -21.0
+    m.box('sticker', (plaque_x, f0 - .42, plaque_z), (37, .55, 38), skip='+y')
+    m.face('detail', [(plaque_x, f0 - .72, plaque_z + 12),
+                      (plaque_x - 11, f0 - .72, plaque_z - 10),
+                      (plaque_x + 11, f0 - .72, plaque_z - 10)],
+           spec.swatch_uv('led-amber'), Vector((0, -1, 0)))
+    m.face('detail', [(plaque_x, f0 - .74, plaque_z + 5),
+                      (plaque_x - 5, f0 - .74, plaque_z - 6),
+                      (plaque_x + 5, f0 - .74, plaque_z - 6)],
+           spec.swatch_uv('cavity'), Vector((0, -1, 0)))
+
+    # Visible fasteners/side seams from Delta's three-quarter product view.
+    for x in (-sku['W'] / 2 + 7, sku['W'] / 2 - 7):
+        for z in (-sku['H'] / 2 + 8, sku['H'] / 2 - 8):
+            fx.screw(front, x, z, r=1.35)
+    return _finish(m, sku, front, rear, out, anchors=anchors)
+
+
 def _perforated_insert(p, x, z, w, h, cols, rows, hole_r=1.65):
     """Recessed silver perforated fascia backed by a dark plenum.
 
@@ -907,7 +956,7 @@ BUILDERS = {
     'vsol-v5600x7': (_rollout('vsol-v5600x7'), os.path.join('brands', 'vsol', 'v5600x7.glb')),
     'extreme-slx9740': (_rollout('extreme-slx9740'), os.path.join('brands', 'extreme', 'slx-9740-40c.glb')),
     'cyberpower-pdu81105': (_power('cyberpower-pdu81105'), os.path.join('brands', 'cyberpower', 'pdu81105.glb')),
-    'delta-dps2900b': (_power('delta-dps2900b'), os.path.join('brands', 'delta', 'dps-2900b-48-3.glb')),
+    'delta-dps2900b': (build_delta_dps2900b, os.path.join('brands', 'delta', 'dps-2900b-48-3.glb')),
     'eaton-5px1500': (build_eaton_5px1500, os.path.join('brands', 'eaton', '5px1500rtng2.glb')),
     'eaton-9px3000irt2u': (build_eaton_9px3000irt2u, os.path.join('brands', 'eaton', '9px3000irt2u.glb')),
     'eaton-9px3000rt': (build_eaton_9px3000rt, os.path.join('brands', 'eaton', '9px3000rt.glb')),
@@ -1178,6 +1227,61 @@ def _rect_module(out, label, width, height, depth, skin='cisco'):
     fx.export(objs, out)
 
 
+def _delta_dpr2900b_module(out, label, width, height, depth, skin='delta'):
+    """Delta DPR 2900B EnergE rectifier from the official product photograph.
+
+    The 125.5 x 41 x 269.9 mm envelope is the vendor-published outline.  The
+    official image verifies the black rounded fascia, long horizontal intake,
+    top pull handle, two side latches and three lower status indicators.  Small
+    offsets are visual approximations because Delta does not publish a front
+    mechanical drawing.
+    """
+    sku = spec.c9300()
+    m = fx.Model('delta-dpr2900b', sku)
+    # The aluminium cartridge is deliberately brighter than a generic network
+    # PSU; only the removable front is black polymer.
+    # Published depth includes the front handle/latch protrusion.  Reserve that
+    # 7.4 mm at the front so the exported overall envelope stays 269.9 mm.
+    front_relief = 7.4
+    body_depth = depth - front_relief
+    m.box('nickel', (0, body_depth / 2, 0), (width, body_depth, height), skip='-y')
+    panel = fx.Panel(m, -.15, -1, spec.swatch_uv('psu-body'), width, height, skirt=2.2, chamfer=1.7)
+
+    # Recessed horizontal air intake.  It occupies the left/centre of the face
+    # in Delta's current official gallery, leaving the EnergE/latch wing clear.
+    fx.vent_slots(panel, -13.5, 1.0, 84.0, 27.0, 9)
+    # Asymmetric latch/release blocks and shallow centre spine.
+    m.box('psu-handle', (-56.0, -1.7, 3.0), (8.0, 3.0, 23.0), skip='+y')
+    m.box('psu-handle', (53.0, -1.7, 3.0), (14.0, 3.0, 29.0), skip='+y')
+    m.box('blank-plate', (35.5, -1.15, 3.0), (4.0, 1.2, 29.0), skip='+y')
+    for x in (-56.0, 53.0):
+        m.frustum('button', 'jack-plastic', x, -3.0, 4.5, 2.6, 2.1, .8, -1, n=10)
+
+    # Fold-down top pull handle visible above the fascia in the product photo.
+    m.box('psu-handle', (-13.0, -4.2, 18.2), (76.0, 6.0, 3.0), skip='+y')
+    for x in (-50.0, 24.0):
+        m.box('psu-handle', (x, -3.2, 15.3), (3.0, 4.0, 7.0), skip='+y')
+
+    # PWR / NL / COM status row, kept small enough to remain physical cues at
+    # rack scale rather than decorative copy of the vendor artwork.
+    for x, sw in zip((14.0, 30.0, 46.0), ('led-green', 'led-off', 'led-off')):
+        fx.led(panel, x, -13.0, sw, r=1.15, proud=.5)
+    panel.build()
+
+    mats = fx.make_materials('c9300', skin)
+    objs = m.finish(mats)
+    pale = bpy.data.materials.new('dpr-model-label')
+    pale.diffuse_color = (.78, .80, .82, 1)
+    model_label = _module_label(label, width, height, pale, y_mm=-3.35, z_mm=-15.5)
+    model_label.location.x = -.032
+    amber = bpy.data.materials.new('dpr-energe-label')
+    amber.diffuse_color = (1.0, .72, .08, 1)
+    energe = _module_label('EnergE', width, height, amber, y_mm=-3.35, z_mm=12.0)
+    energe.location.x = .049
+    objs.extend((model_label, energe))
+    fx.export(objs, out)
+
+
 def _nmc_module(out, width, height, depth, ports, skin='cisco'):
     """Network management card seated in a rear slot. Origin = exterior face, body extends -Y."""
     sku = spec.c9300()
@@ -1205,7 +1309,7 @@ MODULE_BUILDERS.update({
     'bp72v60art2u': ('ebm', {'label': 'BP72V60ART2U', 'width': 433, 'height': 88, 'depth': 600}),
     'r48-3500e': ('rect', {'label': 'R48-3500e', 'width': 85.3, 'height': 132, 'depth': 287}),
     '9pxebm72rt2u': ('ebm', {'label': '9PXEBM72RT2U', 'width': 440, 'height': 86.5, 'depth': 603.5, 'skin': 'cisco'}),
-    'dpr-2900b-48': ('rect', {'label': 'DPR-2900B-48', 'width': 125.5, 'height': 41, 'depth': 269.9}),
+    'dpr-2900b-48': ('dpr2900b', {'label': 'DPR 2900B', 'width': 125.5, 'height': 41, 'depth': 269.9}),
     'network-m3': ('nmc', {'width': 66, 'height': 41, 'depth': 132, 'ports': [('rj45', 0, 0), ('led', 24, 12)]}),
     'rmcard205': ('nmc', {'width': 54, 'height': 36.1, 'depth': 76.5,
                           'ports': [('rj45', -12, 0), ('rj45n', 12, 0), ('led', 0, 13)]}),
@@ -1245,7 +1349,10 @@ MODULE_BUILDERS.update({
     'xcvr-qsfp-mpo': ('xcvr', {'family': 'qsfp', 'iface': 'mpo'}),
     'xcvr-qsfp-dac': ('xcvr', {'family': 'qsfp', 'iface': 'dac'}),
 })
-_MODULE_FUNCS = {'board': _board_module, 'ebm': _ebm_module, 'rect': _rect_module, 'nmc': _nmc_module, 'xcvr': _xcvr_module}
+_MODULE_FUNCS = {
+    'board': _board_module, 'ebm': _ebm_module, 'rect': _rect_module,
+    'dpr2900b': _delta_dpr2900b_module, 'nmc': _nmc_module, 'xcvr': _xcvr_module,
+}
 
 
 def build_module_assets(out_dir, only=()):

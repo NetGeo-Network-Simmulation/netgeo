@@ -2327,12 +2327,16 @@ def cyberpower_pdu81105():
 
 
 def delta_dps2900b():
-    # 2U 19-inch shelf, 444 x 323 x 86.8 mm. Three rectifier bays, 12 load + 2 battery breakers, controller display.
-    brk = [('brk', -213 + 12.2 * i, 8 - 25 * r, 9, 18) for r in range(2) for i in range(6)]
-    return _pwr('delta-dps2900b', 'delta', 444, 86.8, 323, 'DPS 2900B-48-3', None, (-213, 33, 5.2),
+    # Delta's official CellD 100 gallery verifies the 2U arrangement: ORIONtouch
+    # controller at upper left, three vertical pairs of BF/F breakers across the
+    # upper row, and three DPR 2900B rectifiers across the lower row.  The fact
+    # sheet allows either 12 small load breakers or 4 large load breakers; the
+    # gallery is explicitly the 4-load + 2-battery visual configuration below.
+    return _pwr('delta-dps2900b', 'delta', 444, 86.8, 323, None, None, (-205, 31, 5.2),
                 rear=[('vents', -200, -30, 200, 30, 7, 3.2, 'slot')],
-                fparts=_rect_bays((-20, 70, 160), 0, 86.0, 78.0, 80.0) + brk + [('brk', -145, 8, 9, 18), ('brk', -133, 8, 9, 18),
-                                                                              ('lcd', -100, 20, 50, 24, 3)])
+                fparts=_rect_bays((-143, -13, 117), -21.0, 125.5, 41.0, 80.0),
+                upper_parts=[('lcd', -174, 21.0, 70, 32, 3)]
+                + [('brk', x, z, 27, 16) for x in (-92, 18, 128) for z in (30, 12)])
 
 
 def _eaton(prefix, model, sub, outlets, inlet, W, H, L, ebm=None, card=False, logo=(-205, 26, 6), rear_extra=()):

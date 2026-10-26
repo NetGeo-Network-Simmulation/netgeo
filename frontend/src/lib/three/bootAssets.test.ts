@@ -513,9 +513,9 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
   const POWER: { slug: string; family: string; w: number; h: number; l: number; anchors: string[] }[] = [
     { slug: 'cyberpower-pdu81105', family: 'chassis-cyberpower-pdu81105', w: 0.056, h: 1.665, l: 0.048, anchors: [] },
     { slug: 'delta-dps-2900b-48-3', family: 'chassis-delta-dps-2900b-48-3', w: 0.4826, h: 0.0868, l: 0.323, anchors: ['rect1', 'rect2', 'rect3'] },
-    { slug: 'eaton-5px1500rtng2', family: 'chassis-eaton-5px1500rtng2', w: 0.4826, h: 0.0864, l: 0.447, anchors: ['card1'] },
+    { slug: 'eaton-5px1500rtng2', family: 'chassis-eaton-5px1500rtng2', w: 0.4826, h: 0.0855, l: 0.448, anchors: ['card1'] },
     { slug: 'eaton-9px3000irt2u', family: 'chassis-eaton-9px3000irt2u', w: 0.4826, h: 0.0865, l: 0.605, anchors: ['ebm1', 'ebm2', 'ebm3', 'ebm4'] },
-    { slug: 'eaton-9px3000rt', family: 'chassis-eaton-9px3000rt', w: 0.4826, h: 0.0864, l: 0.6045, anchors: ['card1', 'ebm1', 'ebm2', 'ebm3', 'ebm4'] },
+    { slug: 'eaton-9px3000rt', family: 'chassis-eaton-9px3000rt', w: 0.4826, h: 0.0865, l: 0.605, anchors: ['card1', 'ebm1', 'ebm2', 'ebm3', 'ebm4'] },
     { slug: 'vertiv-geist-vp8886', family: 'chassis-vertiv-geist-vp8886', w: 0.051, h: 1.829, l: 0.058, anchors: [] },
     { slug: 'vertiv-liebert-gxt5-3000irt2uxl', family: 'chassis-vertiv-liebert-gxt5-3000irt2uxl', w: 0.4826, h: 0.085, l: 0.54, anchors: ['ebm1', 'ebm10', 'card1'] },
     { slug: 'apc-srtl3krm1uic', family: 'chassis-apc-srtl3krm1uic', w: 0.4826, h: 0.043, l: 0.56, anchors: [] },
