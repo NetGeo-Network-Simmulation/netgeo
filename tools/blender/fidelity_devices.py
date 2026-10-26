@@ -594,6 +594,11 @@ def _pwr_parts(m, p, parts, y_anchor, anchors):
             fx.iec_c20_inlet(p, a[0], a[1])
         elif kind == 'brk':
             fx.breaker(p, *a)
+        elif kind == 'redbrk':
+            x, z, w, h = a
+            fx.breaker(p, x, z, w, h)
+            m.frustum('led-red', 'led-red', x, p.inn(.45), z, min(w, h) * .23,
+                      min(w, h) * .20, .45, p.side, n=14)
         elif kind == 'term':
             fx.terminal_block(p, *a)
         elif kind == 'boot':
@@ -623,6 +628,10 @@ def _pwr_parts(m, p, parts, y_anchor, anchors):
             for rail_z in (z - h / 2 + 2, z + h / 2 - 2):
                 m.box('nickel-dark', (x, p.inn(2.8), rail_z), (w - 2, 5.6, 2), skip=p.back)
             anchors.append((f'slot_{slot_id}', (x, y_anchor, z)))
+        elif kind == 'fan':
+            fx.fan_tray(p, *a)
+        elif kind == 'ventslots':
+            fx.vent_slots(p, *a)
         elif kind == 'anchor':
             anchors.append((f'slot_{a[0]}', (a[1], y_anchor, a[2])))
 

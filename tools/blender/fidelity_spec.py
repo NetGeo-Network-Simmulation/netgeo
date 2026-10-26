@@ -2041,25 +2041,37 @@ def apc_srtl3k():
 
 def _cyber_ol(prefix, model, outlets):
     return _pwr(prefix, 'cyberpower', 433, 88, 600, model, 'Online UPS 3000 VA / 2700 W', (-206, 28, 6),
-                front=[('frame', -208, -40, 208, 40, .45, 'ink_dim'), ('frame', 100, -36, 176, 36, .4, 'ink_dim')],
-                rear=[('text', -135, 36, 'OUTPUT', 1.5, 'c', 'ink'), ('text', 172, 36, 'INPUT', 1.5, 'c', 'ink'),
-                      ('text', 130, 15, 'EPO', 1.3, 'c', 'ink'), ('text', 95, 15, 'DRY CONTACT', 1.3, 'c', 'ink'),
-                      ('text', 80, -39, 'RMCARD', 1.4, 'c', 'ink'), ('vents', 118, -38, 205, -6, 6, 3.0, 'slot')],
-                fparts=[('lcd', 138, 0, 64, 40, 3), ('btn', 192, 24, 3.0), ('btn', 192, 8, 3.0), ('btn', 192, -8, 3.0),
-                        ('btn', 192, -24, 3.0)],
-                rparts=outlets + [('sock', 130, 26, 12, 9), ('term', 95, 26, 36, 14, 3), ('sock', 50, 28, 12, 11),
-                                  ('bay', 'card1', 80, -18, 54, 36.1, 30), ('screw', 192, -26)],
+                rear=[('text', 42, 34, 'EXPANSION PORT', 1.35, 'c', 'ink'),
+                      ('text', -145, 39, 'OUTPUT', 1.35, 'c', 'ink'),
+                      ('text', -48, 39, 'INPUT', 1.25, 'c', 'ink'),
+                      ('text', 181, 34, 'RELAY / EPO', 1.2, 'c', 'ink')],
+                fparts=[('ventslots', -82, 0, 242, 72, 15), ('ventslots', 177, 0, 66, 72, 15),
+                        ('lcd', 74, -2, 86, 34, 3),
+                        ('led', 45, 22, 'led-green'), ('led', 58, 22, 'led-amber'),
+                        ('led', 71, 22, 'led-off'), ('led', 84, 22, 'led-off'),
+                        ('btn', 43, -25, 3.0), ('btn', 59, -25, 3.0), ('btn', 75, -25, 3.0),
+                        ('btn', 91, -25, 3.0), ('btn', 107, -25, 3.0), ('btn', 191, 22, 3.3)],
+                rparts=[('fan', 132, 0, 72, 72, 31, 7),
+                        ('sock', 194, 18, 10, 8), ('sock', 194, 0, 10, 15),
+                        ('term', 174, -20, 24, 13, 3),
+                        ('bay', 'card1', 47, -13, 54, 36.1, 30),
+                        ('rj45', 2, 10), ('rj45', 2, -12)] + outlets,
                 ebm=(2, 2, 10))
 
 
 def cyberpower_ol3000e():
     return _cyber_ol('cyberpower-ol3000e', 'OL3000ERTXL2U',
-                     [('c13', x, z) for z in (24, -24) for x in (-188, -161, -134, -107)] + [('c19', -50, 0), ('c20', 172, 24)])
+                     [('c13', x, z) for z in (18, -18) for x in (-112, -140, -168, -196)]
+                     + [('c19', -51, -22), ('c20', -51, 20),
+                        ('redbrk', -84, 20, 12, 16), ('redbrk', -84, -18, 12, 16)])
 
 
 def cyberpower_ol3000():
     return _cyber_ol('cyberpower-ol3000', 'OL3000RTXL2U',
-                     [('n520', x, z) for z in (24, -24) for x in (-185, -150, -115)] + [('l530', -60, 0), ('boot', 175, 16, 9.5)])
+                     [('n520', x, z) for z in (17, -18) for x in (-101, -132, -163)]
+                     + [('l530', -196, 0), ('boot', -55, -19, 8.5),
+                        ('redbrk', -55, 19, 12, 16), ('brk', -102, 37, 12, 14),
+                        ('brk', -143, 37, 12, 14)])
 
 
 def raritan_px4():
