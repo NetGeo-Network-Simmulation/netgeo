@@ -996,6 +996,32 @@ def _module_label(text, width, height, material, y_mm=-.099, z_mm=None):
     return obj
 
 
+def _rear_labels(entries, material_name, color=(.78, .80, .78, 1), y_mm=.18):
+    """Join small +Y-facing service labels into one low-cost draw object."""
+    ink = bpy.data.materials.new(material_name)
+    ink.diffuse_color = color
+    labels = []
+    for text, x, z, scale in entries:
+        bpy.ops.object.text_add(location=(x * .001, y_mm * .001, z * .001),
+                                rotation=(math.pi / 2, 0, math.pi))
+        obj = bpy.context.object
+        obj.name = f'{material_name}-{text.lower().replace(" ", "-")}'
+        obj.data.body = text
+        obj.data.align_x = 'CENTER'
+        obj.data.align_y = 'CENTER'
+        obj.scale = (scale, scale, scale)
+        bpy.ops.object.convert(target='MESH')
+        obj.data.materials.append(ink)
+        labels.append(obj)
+    bpy.ops.object.select_all(action='DESELECT')
+    for obj in labels:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = labels[0]
+    bpy.ops.object.join()
+    labels[0].name = material_name
+    return labels[0]
+
+
 def _board_module(out, label, width, height, depth, ports, skin='cisco'):
     """Front-inserted board/NIM FRU. Origin is the host slot's exterior face."""
     sku = spec.c9300()
@@ -1362,40 +1388,67 @@ def _network_m3_module(out, width, height, depth):
         m.frustum('nickel-dark', 'cavity', x, .02, z, 2.3, 2.3, .12, 1, n=16)
 
     objs = m.finish(fx.make_materials('c9300', 'cisco'))
-    ink = bpy.data.materials.new('network-m3-silkscreen')
-    ink.diffuse_color = (.78, .80, .78, 1)
+    objs.append(_rear_labels((
+        ('NETWORK-M3', 22.5, 9.6, .00044), ('AUX', 7.0, -7.1, .00048),
+        ('RESTART', -5.0, -4.8, .00036), ('ON', -14.0, -7.0, .00038),
+        ('BOOT', -20.0, -7.0, .00034), ('SETTINGS', -28.0, -4.8, .00030),
+        ('EATON', 21.0, -13.0, .00105),
+    ), 'network-m3-silkscreen'))
+    fx.export(objs, out)
 
-    labels = []
 
-    def rear_text(text, x, z, scale):
-        bpy.ops.object.text_add(location=(x * .001, .00018, z * .001),
-                                rotation=(math.pi / 2, 0, math.pi))
-        obj = bpy.context.object
-        obj.name = f'network-m3-label-{text.lower().replace(" ", "-")}'
-        obj.data.body = text
-        obj.data.align_x = 'CENTER'
-        obj.data.align_y = 'CENTER'
-        obj.scale = (scale, scale, scale)
-        bpy.ops.object.convert(target='MESH')
-        obj.data.materials.append(ink)
-        labels.append(obj)
+def _ap9641_module(out, width, height, depth):
+    """Open-PCB APC AP9641 NMC3 EM SmartSlot card from Schneider imagery."""
+    sku = spec.c9300()
+    m = fx.Model('ap9641', sku)
 
-    rear_text('NETWORK-M3', 22.5, 9.6, .00044)
-    rear_text('AUX', 7.0, -7.1, .00048)
-    rear_text('RESTART', -5.0, -4.8, .00036)
-    rear_text('ON', -14.0, -7.0, .00038)
-    rear_text('BOOT', -20.0, -7.0, .00034)
-    rear_text('SETTINGS', -28.0, -4.8, .00030)
-    rear_text('EATON', 21.0, -13.0, .00105)
-    # The labels share one material; joining them keeps this small module at
-    # two draw calls instead of one call per word.
-    bpy.ops.object.select_all(action='DESELECT')
-    for obj in labels:
-        obj.select_set(True)
-    bpy.context.view_layer.objects.active = labels[0]
-    bpy.ops.object.join()
-    labels[0].name = 'network-m3-silkscreen'
-    objs.append(labels[0])
+    # The board sits high behind the service face in the official top-front
+    # gallery view. Component shapes are visual-density cues, never IC claims.
+    board_z = 17.5
+    board_w = 78.0
+    board_depth = depth - 1.2
+    m.box('pcb-green', (0, -board_depth / 2, board_z), (board_w, board_depth, 1.6))
+    for x, y, w, d, h in ((-20, -34, 13, 14, 3.0), (4, -39, 16, 15, 3.4),
+                           (24, -58, 11, 12, 2.5), (-8, -76, 15, 13, 2.7)):
+        m.box('jack-plastic', (x, y, board_z + 2.0), (w, d, h))
+    # SmartSlot edge contacts and the orange UIO/power header visible at rear.
+    for x in (-29, -23, -17, -11, -5, 1):
+        m.box('contact-gold', (x, -depth + 4.1, board_z), (3.6, 7.0, 1.9))
+    m.frustum('led-amber', 'contact-gold', 27, -depth + 20, board_z + 1.0,
+              6.0, 6.0, 2.2, 1, n=16)
+    for x, z in ((-3, board_z + 5.5), (3, board_z + 5.5),
+                 (-3, board_z - 1.5), (3, board_z - 1.5)):
+        m.frustum('cavity-wall', 'contact-gold', x + 27, -depth + 17.7, z,
+                  1.1, 1.1, .2, -1, n=10)
+
+    panel = fx.Panel(m, 0, 1, spec.swatch_uv('psu-body'), width, 27.0,
+                     skirt=1.2, chamfer=1.8)
+    # Coordinates are mirrored because this service face points toward +Y.
+    # Seen from outside: stacked USB, two UIOs, console/reset/LEDs, then GbE.
+    fx.usb_a(panel, 39.0, 4.0, w=12.5, h=5.4, tongue='usb-white')
+    fx.usb_a(panel, 39.0, -3.4, w=12.5, h=5.4, tongue='usb-white')
+    fx.socket(panel, 18.0, .2, 14.0, 8.3, depth=7.0)
+    fx.socket(panel, 3.0, .2, 14.0, 8.3, depth=7.0)
+    fx.micro_usb(panel, -14.0, -.3, 7.0, 3.2)
+    fx.button(panel, -24.0, 3.8, 1.6)
+    fx.led(panel, -24.0, -3.8, 'led-green', r=.9, proud=.35)
+    fx.rj45(panel, -40.0, .5, leds=('led-green', 'led-amber'))
+    panel.build()
+
+    # Green status light pipes and elongated SmartSlot retaining openings.
+    for x in (-54.0, 54.0):
+        m.box('led-green', (x, .32, 0), (2.1, .25, 10.0))
+        m.box('nickel', (x + (3.5 if x < 0 else -3.5), -.30, 0), (6.2, .6, 8.0))
+        m.box('cavity', (x + (3.5 if x < 0 else -3.5), .04, 0), (4.8, .2, 3.2))
+
+    objs = m.finish(fx.make_materials('c9300', 'cisco'))
+    objs.append(_rear_labels((
+        ('USB', 39.0, 10.2, .00043), ('1', 31.7, 4.0, .00032),
+        ('2', 31.7, -3.4, .00032), ('UNIVERSAL I/O', 10.5, -9.6, .00034),
+        ('CONSOLE', -14.0, -7.0, .00030), ('RESET', -24.0, 8.3, .00030),
+        ('NETWORK', -40.0, 9.6, .00038), ('AP9641 NMC3', 0, 10.2, .00048),
+        ('APC', 49.0, -9.6, .00062),
+    ), 'ap9641-silkscreen', color=(.72, .84, .76, 1)))
     fx.export(objs, out)
 
 
@@ -1409,8 +1462,7 @@ MODULE_BUILDERS.update({
     'network-m3': ('networkm3', {'width': 66, 'height': 41, 'depth': 132}),
     'rmcard205': ('nmc', {'width': 54, 'height': 36.1, 'depth': 76.5,
                           'ports': [('rj45', -12, 0), ('rj45n', 12, 0), ('led', 0, 13)]}),
-    'ap9641': ('nmc', {'width': 121, 'height': 38, 'depth': 114,
-                       'ports': [('rj45', -35, 0), ('micro', 5, 0), ('led', 40, 8), ('led', 40, -8)]}),
+    'ap9641': ('ap9641', {'width': 121, 'height': 38, 'depth': 114}),
     'rdu120': ('nmc', {'width': 84, 'height': 34, 'depth': 60,
                        'ports': [('rj45', -26, 0), ('sock', 2, 0), ('sock', 24, 0)]}),
 })
@@ -1448,7 +1500,8 @@ MODULE_BUILDERS.update({
 _MODULE_FUNCS = {
     'board': _board_module, 'ebm': _ebm_module, 'rect': _rect_module,
     'dpr2900b': _delta_dpr2900b_module, 'nmc': _nmc_module,
-    'networkm3': _network_m3_module, 'xcvr': _xcvr_module,
+    'networkm3': _network_m3_module, 'ap9641': _ap9641_module,
+    'xcvr': _xcvr_module,
 }
 
 
