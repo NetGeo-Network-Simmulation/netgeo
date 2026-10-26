@@ -2335,34 +2335,61 @@ def delta_dps2900b():
                                                                               ('lcd', -100, 20, 50, 24, 3)])
 
 
-def _eaton(prefix, model, sub, outlets, inlet, W, H, L, ebm=None, card=False):
-    rparts = outlets + inlet + [('brk', 130, 22, 14, 22), ('screw', 195, -30)]
+def _eaton(prefix, model, sub, outlets, inlet, W, H, L, ebm=None, card=False, logo=(-205, 26, 6), rear_extra=()):
+    """Verified Eaton envelopes/inventories with authored connector offsets.
+
+    The dedicated Blender builders draw the family-specific 5PX/9PX fascia;
+    this data keeps the rear inventory, removable card anchor and EBM anchors
+    shared with the texture/provenance pipeline. Rear offsets are scaled from
+    the corresponding Eaton product-gallery rear photograph and remain visual
+    cues rather than vendor mechanical-drawing coordinates.
+    """
+    rparts = outlets + inlet + list(rear_extra) + [('screw', W / 2 - 12, -H / 2 + 9)]
     if card:
-        rparts.append(('bay', 'card1', 70, -18, 84, 34, 30))
-    return _pwr(prefix, 'eaton', W, H, L, model, sub, (-205, 26, 6),
-                front=[('frame', -W / 2 + 10, -39, W / 2 - 10, 39, .45, 'ink_dim')],
-                rear=[('text', -135, 34, 'OUTPUT', 1.5, 'c', 'ink'), ('text', 172, 34, 'INPUT', 1.5, 'c', 'ink'),
-                      ('vents', 125, -38, 200, -6, 6, 3.0, 'slot')],
-                fparts=[('lcd', 130, 0, 60, 36, 3)] + [('btn', 175 + 14 * i, 0, 3.0) for i in range(2)],
-                rparts=rparts, **({'ebm': ebm} if ebm else {}))
+        rparts.append(('bay', 'card1', -52, 0, 62, 44, 30))
+    # Source coordinates above are authored as the operator sees the rear.
+    # The model's rear plane is viewed through +Y, which mirrors world X.
+    def mirror_rear(part):
+        kind, *values = part
+        if kind in ('bay', 'anchor'):
+            return (kind, values[0], -values[1], *values[2:])
+        return (kind, -values[0], *values[1:])
+
+    rparts = [mirror_rear(part) for part in rparts]
+    return _pwr(prefix, 'eaton', W, H, L, model, sub, logo,
+                front=[('frame', -W / 2 + 4, -H / 2 + 4, W / 2 - 4, H / 2 - 4, .45, 'ink_dim')],
+                rear=[('text', -165, 36, 'OUTPUT', 1.5, 'c', 'ink')],
+                fparts=[], rparts=rparts, **({'ebm': ebm} if ebm else {}))
 
 
 def eaton_5px1500():
-    return _eaton('eaton-5px1500', '5PX G2', '5PX1500RTNG2  1500 VA line-interactive',
-                  [('n515', x, z) for z in (22, -22) for x in (-185, -155, -125, -95)], [('sock', 172, 22, 22, 14)],
-                  436.9, 86.4, 447.0, card=True)
+    # Eaton 5PX G2 advanced guide: 448 x 438 x 85.5 mm (D x W x H).
+    # 5PX1500RTNG2 gallery: fixed 5-15P input, eight 5-15R outputs and the
+    # pre-installed network-card area on the rear.
+    return _eaton('eaton-5px1500', None, None,
+                  [('n515', x, z) for z in (18, -18) for x in (112, 142, 172, 202)],
+                  [('boot', -205, 0, 8.5, 20.0)], 438, 85.5, 448,
+                  card=True, logo=(-190, 10, 8),
+                  rear_extra=[('redsock', 37, -11, 27, 23), ('sock', 38, 21, 24, 12),
+                              ('brk', 82, 0, 12, 20)])
 
 
 def eaton_9px3000irt2u():
-    return _eaton('eaton-9px3000irt2u', '9PX', '9PX3000IRT2U  3000 VA online',
-                  [('c13', x, z) for z in (22, -22) for x in (-188, -161, -134, -107)] + [('c19', -62, 0), ('c19', -24, 0)],
-                  [('c20', 172, 22)], 440, 86.5, 605, ebm=(2, 2, 4))
+    return _eaton('eaton-9px3000irt2u', None, None,
+                  [('c13', x, z) for z in (20, -20) for x in (128, 154, 180, 206)]
+                  + [('c19', 88, 20), ('c19', 88, -20)],
+                  [('c20', -202, 0)], 440, 86.5, 605, ebm=(2, 2, 4), card=True,
+                  logo=(132, 8, 9),
+                  rear_extra=[('redsock', 30, -8, 28, 24), ('sock', 29, 22, 24, 12)])
 
 
 def eaton_9px3000rt():
-    return _eaton('eaton-9px3000rt', '9PX', '9PX3000RT  3000 VA online',
-                  [('n520', x, z) for z in (22, -22) for x in (-185, -150, -115)] + [('l530', -60, 0)],
-                  [('sock', 172, 22, 24, 16)], 439.4, 86.4, 604.5, ebm=(2, 2, 4), card=True)
+    # Eaton 9PX 1-3 kVA guide: 605 x 440 x 86.5 mm (D x W x H).
+    return _eaton('eaton-9px3000rt', None, None,
+                  [('n520', x, z) for z in (18, -18) for x in (118, 158, 198)]
+                  + [('l530', 68, 0)], [('boot', -207, 0, 8.5, 20.0)],
+                  440, 86.5, 605, ebm=(2, 2, 4), card=True, logo=(132, 8, 9),
+                  rear_extra=[('redsock', 27, -8, 28, 24), ('sock', 27, 22, 24, 12)])
 
 
 def vertiv_geist_vp8886():

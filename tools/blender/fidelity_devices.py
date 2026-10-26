@@ -612,6 +612,11 @@ def _pwr_parts(m, p, parts, y_anchor, anchors):
             fx.rj45(p, a[0], a[1], leds=('led-green', 'led-off'))
         elif kind == 'sock':
             fx.socket(p, a[0], a[1], a[2], a[3], depth=8.0)
+        elif kind == 'redsock':
+            # Anderson-style EBM connector cue used by Eaton's rear panels.
+            # The inventory is verified; the red housing makes it visually
+            # distinct from communications sockets without copying artwork.
+            fx.socket(p, a[0], a[1], a[2], a[3], ring='led-red', depth=9.0)
         elif kind == 'bay':
             slot_id, x, z, w, h, depth = a
             fx.pit(p, fx.rect_poly(x, z, w, h, chamfer=.6), depth)
@@ -654,6 +659,111 @@ def _build_power(key, out):
 
 def _power(key):
     return lambda out: _build_power(key, out)
+
+
+def _perforated_insert(p, x, z, w, h, cols, rows, hole_r=1.65):
+    """Recessed silver perforated fascia backed by a dark plenum.
+
+    Eaton's official gallery shows the 5PX/9PX fronts as removable silver
+    perforated battery/air panels, not a flat black printed rectangle.  A
+    sparse physical grid keeps that depth legible in rack-view renders while
+    staying far lighter than modelling every production perforation.
+    """
+    outer = fx.rect_poly(x, z, w, h, chamfer=1.8)
+    p.hole(outer)
+    top, back = p.inn(.18), p.inn(2.7)
+    usable_w, usable_h = w - 9.0, h - 9.0
+    holes = []
+    for row in range(rows):
+        zz = z + (row - (rows - 1) / 2) * usable_h / max(1, rows - 1)
+        stagger = (usable_w / max(1, cols - 1)) * .5 if row % 2 else 0
+        for col in range(cols):
+            xx = x + (col - (cols - 1) / 2) * usable_w / max(1, cols - 1) + stagger
+            if abs(xx - x) < w / 2 - 4.0:
+                holes.append(fx.circle_poly(xx, zz, hole_r, 8))
+    p.m.fill('detail', [outer] + holes, top, p.side, 'nickel')
+    p.m.wall('nickel-dark', outer, p.y, back, inward=False)
+    for hole in holes:
+        p.m.wall('nickel-dark', hole, top, back, inward=True)
+    p.m.fill('detail', [outer], back, p.side, 'cavity')
+
+
+def _control_fascia(p, x, z, w, h, screen_w, screen_h):
+    """9PX/5PX removable LCD bezel with a blue screen and five hard keys."""
+    outer = fx.rect_poly(x, z, w, h, chamfer=2.0)
+    screen_z = z + 7.0
+    screen = fx.rect_poly(x, screen_z, screen_w, screen_h, chamfer=1.0)
+    p.hole(outer)
+    top, back = p.inn(.12), p.inn(2.1)
+    p.m.fill('detail', [outer, screen], top, p.side, 'jack-plastic')
+    p.m.wall('cavity-wall', outer, p.y, back, inward=False)
+    p.m.wall('cavity-wall', screen, top, back, inward=True)
+    p.m.fill('detail', [screen], back, p.side, 'card-slot')
+    # Screen content is an authored status cue, not copied vendor artwork.
+    display_y = p.inn(1.75)
+    p.m.box('led-blue', (x, display_y, screen_z), (screen_w - 5, .28, screen_h - 5), skip=p.back)
+    for dz, width in ((6.0, .54), (1.5, .72), (-3.0, .43)):
+        p.m.box('usb-white', (x - screen_w * .07, p.inn(1.55), screen_z + dz),
+                (screen_w * width, .16, 1.2), skip=p.back)
+    key_y = p.inn(.08)
+    pitch = min(13.0, (w - 24.0) / 4)
+    for i in range(5):
+        p.m.box('button', (x + (i - 2) * pitch, key_y, z - h * .32), (8.2, .10, 6.0), skip=p.back)
+    # Real bezels release from two finger pockets beside the centre module.
+    for side in (-1, 1):
+        p.m.frustum('rubber', 'rubber', x + side * (w / 2 - 5.0), p.inn(.4), z,
+                    3.4, 2.8, .35, p.side, n=12)
+
+
+def _eaton_front_5px(front, sku):
+    _perforated_insert(front, -45.0, 0, 330.0, sku['H'] - 12.0, 48, 8, 1.55)
+    # The 5PX badge is carried on a small pale plaque over the grille.
+    front.m.box('sticker', (-174.0, front.inn(.16), 10.0), (38.0, .06, 18.0), skip=front.back)
+    _control_fascia(front, 171.0, 0, 86.0, sku['H'] - 12.0, 50.0, 29.0)
+
+
+def _eaton_front_9px(front, sku):
+    _perforated_insert(front, -143.0, 0, 142.0, sku['H'] - 12.0, 19, 8, 1.65)
+    _control_fascia(front, 0, 0, 110.0, sku['H'] - 12.0, 55.0, 31.0)
+    _perforated_insert(front, 143.0, 0, 142.0, sku['H'] - 12.0, 19, 8, 1.65)
+
+
+def _build_eaton_rack_ups(key, out, family):
+    """Family-faithful 2U Eaton UPS using the exact SKU envelope/inventory."""
+    sku = spec.SKUS[key]()
+    m = fx.Model(sku['prefix'], sku)
+    f0, r0 = -sku['L'] / 2, sku['L'] / 2
+    front, rear = _chassis(m, sku, f0, r0)
+    _ears(m, sku, f0, spec.SKINS[sku['skin']]['ear'])
+    if family == '5px':
+        _eaton_front_5px(front, sku)
+        fx.fan_tray(rear, 145, 0, 62, 58, 24)
+    else:
+        _eaton_front_9px(front, sku)
+        fx.fan_tray(rear, 145, 0, 62, 58, 24)
+    anchors = []
+    _pwr_parts(m, rear, sku['rparts'], r0, anchors)
+    # Rear sheet-metal fasteners are visible in every official product view.
+    for x in (-sku['W'] / 2 + 8, sku['W'] / 2 - 8):
+        for z in (-sku['H'] / 2 + 8, sku['H'] / 2 - 8):
+            fx.screw(rear, x, z, r=1.35)
+    if sku.get('ebm'):
+        ru_ups, ru_ebm, count = sku['ebm']
+        anchors += [(f'slot_ebm{k}', (0, f0 + .1, -44.45 * (ru_ups / 2 + ru_ebm * (k - .5))))
+                    for k in range(1, count + 1)]
+    return _finish(m, sku, front, rear, out, anchors=anchors)
+
+
+def build_eaton_5px1500(out):
+    return _build_eaton_rack_ups('eaton-5px1500', out, '5px')
+
+
+def build_eaton_9px3000irt2u(out):
+    return _build_eaton_rack_ups('eaton-9px3000irt2u', out, '9px')
+
+
+def build_eaton_9px3000rt(out):
+    return _build_eaton_rack_ups('eaton-9px3000rt', out, '9px')
 
 
 BUILDERS = {
@@ -798,9 +908,9 @@ BUILDERS = {
     'extreme-slx9740': (_rollout('extreme-slx9740'), os.path.join('brands', 'extreme', 'slx-9740-40c.glb')),
     'cyberpower-pdu81105': (_power('cyberpower-pdu81105'), os.path.join('brands', 'cyberpower', 'pdu81105.glb')),
     'delta-dps2900b': (_power('delta-dps2900b'), os.path.join('brands', 'delta', 'dps-2900b-48-3.glb')),
-    'eaton-5px1500': (_power('eaton-5px1500'), os.path.join('brands', 'eaton', '5px1500rtng2.glb')),
-    'eaton-9px3000irt2u': (_power('eaton-9px3000irt2u'), os.path.join('brands', 'eaton', '9px3000irt2u.glb')),
-    'eaton-9px3000rt': (_power('eaton-9px3000rt'), os.path.join('brands', 'eaton', '9px3000rt.glb')),
+    'eaton-5px1500': (build_eaton_5px1500, os.path.join('brands', 'eaton', '5px1500rtng2.glb')),
+    'eaton-9px3000irt2u': (build_eaton_9px3000irt2u, os.path.join('brands', 'eaton', '9px3000irt2u.glb')),
+    'eaton-9px3000rt': (build_eaton_9px3000rt, os.path.join('brands', 'eaton', '9px3000rt.glb')),
     'vertiv-geist-vp8886': (_power('vertiv-geist-vp8886'), os.path.join('brands', 'vertiv', 'geist-vp8886.glb')),
 }
 
