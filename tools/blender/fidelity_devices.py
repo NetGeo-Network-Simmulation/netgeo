@@ -1495,6 +1495,83 @@ def _rdu120_module(out, width, height, depth):
     fx.export(objs, out)
 
 
+def _rmcard205_module(out, width, height, depth):
+    """CyberPower RMCARD205 open-PCB card from the official product gallery.
+
+    CyberPower publishes the 54 x 36.1 x 76.5 mm envelope.  The gallery shows
+    the two-port dark face, diagonal captive-screw ears, exposed dark-blue PCB,
+    coin cell and rear edge connector.  Small packages are proportional visual
+    cues only; no component identity is asserted.
+    """
+    sku = spec.c9300()
+    m = fx.Model('rmcard205', sku)
+
+    # The production card is an exposed PCB.  Its board occupies the upper
+    # half of the face opening and stops just short of the published envelope.
+    board_z = 7.2
+    board_depth = depth - 2.2
+    m.box('cavity-wall', (0, -(1.1 + board_depth / 2), board_z),
+          (width - 13.0, board_depth, 1.6))
+    # Blue solder-mask cues along the board perimeter and between packages.
+    for x in (-19.5, 19.5):
+        m.box('console-blue', (x, -37.8, board_z + .05), (.7, board_depth - 3.0, 1.72))
+    m.box('console-blue', (0, -73.0, board_z + .05), (39.7, .7, 1.72))
+
+    # Controller, memory and passives visible as massing in the product view.
+    for x, y, w, d, h in ((-13, -20, 9, 11, 2.2), (13, -23, 12, 13, 2.8),
+                           (-14, -53, 10, 12, 2.5), (13, -57, 11, 10, 2.3)):
+        m.box('jack-plastic', (x, y, board_z + 1.4), (w, d, h))
+    for x, y in ((-18, -31), (-12, -31), (14, -40), (18, -40), (-16, -65)):
+        m.box('contact-gold', (x, y, board_z + 1.2), (1.1, 2.5, .8))
+
+    # Large CR-style backup cell is the card's most recognisable top cue.
+    cell_x, cell_y, cell_r, cell_h = -3.5, -45.5, 10.7, 3.0
+    ring = [(cell_x + cell_r * math.cos(2 * math.pi * i / 24),
+             cell_y + cell_r * math.sin(2 * math.pi * i / 24)) for i in range(24)]
+    z0, z1 = board_z + .8, board_z + .8 + cell_h
+    for i in range(24):
+        x0, y0 = ring[i]
+        x1, y1 = ring[(i + 1) % 24]
+        m.quad('nickel-dark', [(x0, y0, z0), (x1, y1, z0),
+                               (x1, y1, z1), (x0, y0, z1)])
+    m.face('detail', [(x, y, z1) for x, y in ring], spec.swatch_uv('nickel'),
+           Vector((0, 0, 1)))
+    m.box('jack-plastic', (cell_x, cell_y - cell_r - 1.0, z1 - .4),
+          (15.0, 2.0, 1.8))
+
+    # Rear connector/fingers stay within the 76.5 mm published depth.
+    for x in (-16, -11, -6, -1, 4, 9, 14):
+        m.box('contact-gold', (x, -depth + 3.4, board_z), (3.0, 5.8, 1.9))
+    m.box('jack-plastic', (18.0, -depth + 10.0, board_z + 2.0),
+          (4.0, 13.0, 5.0))
+
+    # Official face: Universal jack on the outside-left, Ethernet on the
+    # outside-right, with Link and Tx/Rx lamps directly beneath Ethernet.
+    # Rear-facing geometry is mirrored in X inside this coordinate system.
+    face_h = 27.0
+    panel = fx.Panel(m, 0, 1, spec.swatch_uv('psu-body'), width, face_h,
+                     skirt=1.2, chamfer=1.0)
+    fx.rj45(panel, 13.3, 1.0, w=15.5, h=12.0, contacts=False)
+    fx.rj45(panel, -6.8, 1.0, w=15.5, h=12.0,
+            leds=('led-green', 'led-green'), contacts=True)
+    panel.build()
+
+    # The main plate plus diagonal round ears define the 36.1 mm total height.
+    for x, z in ((6.0, 13.15), (-19.0, -13.15)):
+        m.frustum('psu-body', 'psu-body', x, -1.1, z, 4.9, 4.9, 1.1, 1, n=20)
+        m.frustum('nickel-dark', 'cavity', x, .01, z, 2.0, 2.0, .12, 1, n=16)
+
+    objs = m.finish(fx.make_materials('c9300', 'cisco'))
+    objs.append(_rear_labels((
+        ('RMCARD205', 15.0, 10.7, .00044),
+        ('UNIVERSAL', 13.3, -8.0, .00031),
+        ('LINK', -10.3, -8.0, .00028),
+        ('TX/RX', -3.2, -8.0, .00027),
+        ('CyberPower', -4.0, -11.4, .00055),
+    ), 'rmcard205-silkscreen', color=(.88, .88, .86, 1)))
+    fx.export(objs, out)
+
+
 MODULE_BUILDERS.update({
     'gxt5-ebc72vrt2u': ('ebm', {'label': 'GXT5-EBC72VRT2U', 'width': 430, 'height': 85, 'depth': 540}),
     'srt192rmbp': ('ebm', {'label': 'SRT192RMBP', 'width': 432, 'height': 130, 'depth': 682.7}),
@@ -1503,8 +1580,7 @@ MODULE_BUILDERS.update({
     '9pxebm72rt2u': ('ebm', {'label': '9PXEBM72RT2U', 'width': 440, 'height': 86.5, 'depth': 603.5, 'skin': 'cisco'}),
     'dpr-2900b-48': ('dpr2900b', {'label': 'DPR 2900B', 'width': 125.5, 'height': 41, 'depth': 269.9}),
     'network-m3': ('networkm3', {'width': 66, 'height': 41, 'depth': 132}),
-    'rmcard205': ('nmc', {'width': 54, 'height': 36.1, 'depth': 76.5,
-                          'ports': [('rj45', -12, 0), ('rj45n', 12, 0), ('led', 0, 13)]}),
+    'rmcard205': ('rmcard205', {'width': 54, 'height': 36.1, 'depth': 76.5}),
     'ap9641': ('ap9641', {'width': 121, 'height': 38, 'depth': 114}),
     'rdu120': ('rdu120', {'width': 75.5, 'height': 37, 'depth': 132}),
 })
@@ -1543,7 +1619,7 @@ _MODULE_FUNCS = {
     'board': _board_module, 'ebm': _ebm_module, 'rect': _rect_module,
     'dpr2900b': _delta_dpr2900b_module, 'nmc': _nmc_module,
     'networkm3': _network_m3_module, 'ap9641': _ap9641_module,
-    'rdu120': _rdu120_module,
+    'rdu120': _rdu120_module, 'rmcard205': _rmcard205_module,
     'xcvr': _xcvr_module,
 }
 
