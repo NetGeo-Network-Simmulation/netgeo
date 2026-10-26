@@ -1303,6 +1303,102 @@ def _nmc_module(out, width, height, depth, ports, skin='cisco'):
     fx.export(m.finish(fx.make_materials('c9300', skin)), out)
 
 
+def _network_m3_module(out, width, height, depth):
+    """Open-PCB Eaton NETWORK-M3 Mini-Slot card from the official gallery.
+
+    Current Eaton data verifies the 132 x 66 x 41 mm product envelope. The
+    gallery verifies the face inventory (GbE, vertical USB-A AUX, restart,
+    ON/BOOT indicators and micro-USB settings) plus the exposed PCB/card-edge
+    construction. Component placements behind the face remain authored cues.
+    """
+    sku = spec.c9300()
+    m = fx.Model('network-m3', sku)
+
+    # Mini-Slot cards are exposed PCBs, not enclosed black boxes. The board
+    # runs into the host along -Y; the exterior service face points +Y.
+    board_depth = depth - 1.2
+    board_z = -5.0
+    m.box('pcb-green', (0, -board_depth / 2, board_z), (width - 8, board_depth, 1.6))
+    # Representative controller/flash/passive packages visible in Eaton's
+    # oblique photos. They communicate board density without inventing IC IDs.
+    for x, y, w, d, h in ((-15, -38, 15, 19, 3.2), (10, -42, 14, 17, 3.0),
+                           (-18, -76, 12, 15, 2.6), (12, -83, 18, 12, 2.4)):
+        m.box('jack-plastic', (x, y, board_z + 1.6), (w, d, h))
+    for x in (-24, -16, -8, 0, 8, 16, 24):
+        m.box('contact-gold', (x, -depth + 4.3, board_z), (4.2, 7.2, 1.9))
+    for x in (14, 20, 26):
+        m.box('contact-gold', (x, -24, 6.0), (1.1, 1.1, 9.0))
+
+    panel = fx.Panel(m, 0, 1, spec.swatch_uv('psu-body'), width, height - .04,
+                     skirt=1.2, chamfer=0)
+    # The production plate is stepped around the lower EATON and serial-label
+    # tabs. Coordinates are mirrored in model space because this is a rear
+    # panel viewed from outside (+Y).
+    face_screen = [(-32, 12.5), (32, 12.5), (32, -9.5), (29, -9.5),
+                   (29, -17.0), (7, -17.0), (7, -9.5), (-10, -9.5),
+                   (-10, -16.0), (-32, -16.0)]
+    panel.outer = fx.ccw([(-x, z) for x, z in face_screen])
+    fx.rj45(panel, 22.5, 2.0, leds=('led-green', 'led-amber'))
+    # AUX is a portrait USB-A socket on the production face.
+    fx.socket(panel, 7.0, 2.0, 7.2, 13.2, ring='nickel', depth=6.0)
+    m.box('usb-black', (7.0, panel.inn(4.9), 2.0), (4.2, 2.0, 9.0), skip=panel.back)
+    fx.button(panel, -5.0, 1.5, 1.8)
+    fx.led(panel, -14.0, -3.0, 'led-green', r=1.0, proud=.4)
+    fx.led(panel, -20.0, -3.0, 'led-off', r=1.0, proud=.4)
+    fx.micro_usb(panel, -28.0, 1.0, 7.0, 3.2)
+
+    # Emit the face through the palette instead of sampling a host face atlas.
+    m.fill('detail', [panel.outer] + panel.holes, panel.y, panel.side, spec.swatch_uv('psu-body'))
+    for (x0, z0), (x1, z1) in zip(panel.outer, panel.outer[1:] + panel.outer[:1]):
+        dx, dz = x1 - x0, z1 - z0
+        m.quad('psu-body', [(x0, panel.y, z0), (x1, panel.y, z1),
+                            (x1, panel.inn(panel.skirt), z1), (x0, panel.inn(panel.skirt), z0)],
+               Vector((dz, 0, -dx)))
+
+    # Two diagonal mounting ears are visible in every official product view;
+    # keep them inside the published W/H envelope.
+    for x, z in ((27.5, 16.48), (-27.5, -16.48)):
+        m.box('nickel', (x, -.35, z), (9.0, .7, 7.96))
+        m.frustum('nickel-dark', 'cavity', x, .02, z, 2.3, 2.3, .12, 1, n=16)
+
+    objs = m.finish(fx.make_materials('c9300', 'cisco'))
+    ink = bpy.data.materials.new('network-m3-silkscreen')
+    ink.diffuse_color = (.78, .80, .78, 1)
+
+    labels = []
+
+    def rear_text(text, x, z, scale):
+        bpy.ops.object.text_add(location=(x * .001, .00018, z * .001),
+                                rotation=(math.pi / 2, 0, math.pi))
+        obj = bpy.context.object
+        obj.name = f'network-m3-label-{text.lower().replace(" ", "-")}'
+        obj.data.body = text
+        obj.data.align_x = 'CENTER'
+        obj.data.align_y = 'CENTER'
+        obj.scale = (scale, scale, scale)
+        bpy.ops.object.convert(target='MESH')
+        obj.data.materials.append(ink)
+        labels.append(obj)
+
+    rear_text('NETWORK-M3', 22.5, 9.6, .00044)
+    rear_text('AUX', 7.0, -7.1, .00048)
+    rear_text('RESTART', -5.0, -4.8, .00036)
+    rear_text('ON', -14.0, -7.0, .00038)
+    rear_text('BOOT', -20.0, -7.0, .00034)
+    rear_text('SETTINGS', -28.0, -4.8, .00030)
+    rear_text('EATON', 21.0, -13.0, .00105)
+    # The labels share one material; joining them keeps this small module at
+    # two draw calls instead of one call per word.
+    bpy.ops.object.select_all(action='DESELECT')
+    for obj in labels:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = labels[0]
+    bpy.ops.object.join()
+    labels[0].name = 'network-m3-silkscreen'
+    objs.append(labels[0])
+    fx.export(objs, out)
+
+
 MODULE_BUILDERS.update({
     'gxt5-ebc72vrt2u': ('ebm', {'label': 'GXT5-EBC72VRT2U', 'width': 430, 'height': 85, 'depth': 540}),
     'srt192rmbp': ('ebm', {'label': 'SRT192RMBP', 'width': 432, 'height': 130, 'depth': 682.7}),
@@ -1310,7 +1406,7 @@ MODULE_BUILDERS.update({
     'r48-3500e': ('rect', {'label': 'R48-3500e', 'width': 85.3, 'height': 132, 'depth': 287}),
     '9pxebm72rt2u': ('ebm', {'label': '9PXEBM72RT2U', 'width': 440, 'height': 86.5, 'depth': 603.5, 'skin': 'cisco'}),
     'dpr-2900b-48': ('dpr2900b', {'label': 'DPR 2900B', 'width': 125.5, 'height': 41, 'depth': 269.9}),
-    'network-m3': ('nmc', {'width': 66, 'height': 41, 'depth': 132, 'ports': [('rj45', 0, 0), ('led', 24, 12)]}),
+    'network-m3': ('networkm3', {'width': 66, 'height': 41, 'depth': 132}),
     'rmcard205': ('nmc', {'width': 54, 'height': 36.1, 'depth': 76.5,
                           'ports': [('rj45', -12, 0), ('rj45n', 12, 0), ('led', 0, 13)]}),
     'ap9641': ('nmc', {'width': 121, 'height': 38, 'depth': 114,
@@ -1351,7 +1447,8 @@ MODULE_BUILDERS.update({
 })
 _MODULE_FUNCS = {
     'board': _board_module, 'ebm': _ebm_module, 'rect': _rect_module,
-    'dpr2900b': _delta_dpr2900b_module, 'nmc': _nmc_module, 'xcvr': _xcvr_module,
+    'dpr2900b': _delta_dpr2900b_module, 'nmc': _nmc_module,
+    'networkm3': _network_m3_module, 'xcvr': _xcvr_module,
 }
 
 

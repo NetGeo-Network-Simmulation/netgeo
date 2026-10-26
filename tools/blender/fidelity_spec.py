@@ -62,6 +62,9 @@ PALETTE = {
     'iec-body': ((16, 16, 18), .60, 0, None),
     'pin': ((190, 192, 196), .35, .70, None),
     'ear-black': ((28, 29, 32), .50, .35, None),
+    # Exposed management/line-card PCB substrate. Kept non-emissive and at the
+    # end of the atlas so adding it cannot move any established swatch UV.
+    'pcb-green': ((27, 92, 63), .58, 0, None),
 }
 PAL_COLS, PAL_ROWS = 16, 4
 
