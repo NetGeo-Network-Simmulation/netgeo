@@ -1452,6 +1452,49 @@ def _ap9641_module(out, width, height, depth):
     fx.export(objs, out)
 
 
+def _rdu120_module(out, width, height, depth):
+    """Vertiv Liebert IntelliSlot RDU120 from the current official gallery."""
+    sku = spec.c9300()
+    m = fx.Model('rdu120', sku)
+
+    # Official physical data: 75.5 x 132 x 37 mm. The exposed green PCB and
+    # rear edge connector are gallery-verified; individual IC identities are
+    # intentionally not asserted.
+    board_z = 7.0
+    board_depth = depth - 2.5
+    m.box('pcb-green', (0, -(1.5 + board_depth / 2), board_z),
+          (width - 8.0, board_depth, 1.6))
+    for x, y, w, d, h in ((-16, -35, 13, 17, 3.1), (10, -42, 16, 15, 3.3),
+                           (-12, -73, 11, 14, 2.7), (17, -88, 14, 12, 2.5)):
+        m.box('jack-plastic', (x, y, board_z + 2.0), (w, d, h))
+    for x in (-28, -22, -16, -10, -4, 2, 8, 14, 20, 26):
+        m.box('contact-gold', (x, -depth + 4.0, board_z), (3.5, 7.0, 1.9))
+
+    panel = fx.Panel(m, 0, 1, spec.swatch_uv('psu-body'), width, height,
+                     skirt=1.2, chamfer=2.2)
+    # Rear-facing geometry is mirrored in X. Official outside view, left to
+    # right: shared RS-232/485, Ethernet, sensor; USB-C sits above the serial.
+    fx.rj45(panel, 22.0, -1.5, w=11.2, h=9.0, contacts=False)
+    fx.rj45(panel, 0, -1.5, leds=('led-green', 'led-amber'))
+    fx.rj45(panel, -22.0, -1.5, w=10.3, h=8.4, contacts=False)
+    fx.usb_c(panel, 10.0, 9.2, w=8.5, h=3.6)
+    fx.led(panel, -8.5, 9.1, 'led-green', r=.85, proud=.35)
+    fx.reset_pinhole(panel, -15.0, 9.1, r=.65)
+    # Diagonal screw holes are the strongest RDU120 face silhouette cue.
+    fx.reset_pinhole(panel, 31.0, 12.0, r=1.7)
+    fx.reset_pinhole(panel, -31.0, -12.0, r=1.7)
+    panel.build()
+
+    objs = m.finish(fx.make_materials('c9300', 'cisco'))
+    objs.append(_rear_labels((
+        ('RDU120', 0, 15.0, .00062), ('232', 27.0, -11.0, .00034),
+        ('485', 17.0, -11.0, .00034), ('ACTIVITY', 4.0, -11.0, .00027),
+        ('LINK', -5.0, -11.0, .00030), ('SENSOR', -22.0, -11.0, .00030),
+        ('USB-C', 10.0, 13.0, .00028), ('VERTIV', -24.0, 14.0, .00050),
+    ), 'rdu120-silkscreen', color=(.84, .86, .84, 1)))
+    fx.export(objs, out)
+
+
 MODULE_BUILDERS.update({
     'gxt5-ebc72vrt2u': ('ebm', {'label': 'GXT5-EBC72VRT2U', 'width': 430, 'height': 85, 'depth': 540}),
     'srt192rmbp': ('ebm', {'label': 'SRT192RMBP', 'width': 432, 'height': 130, 'depth': 682.7}),
@@ -1463,8 +1506,7 @@ MODULE_BUILDERS.update({
     'rmcard205': ('nmc', {'width': 54, 'height': 36.1, 'depth': 76.5,
                           'ports': [('rj45', -12, 0), ('rj45n', 12, 0), ('led', 0, 13)]}),
     'ap9641': ('ap9641', {'width': 121, 'height': 38, 'depth': 114}),
-    'rdu120': ('nmc', {'width': 84, 'height': 34, 'depth': 60,
-                       'ports': [('rj45', -26, 0), ('sock', 2, 0), ('sock', 24, 0)]}),
+    'rdu120': ('rdu120', {'width': 75.5, 'height': 37, 'depth': 132}),
 })
 def _xcvr_module(out, family, iface):
     """Pluggable transceiver / DAC / AOC outline per its MSA. Origin = cage positive stop (the bezel plane), -Y is the
@@ -1501,6 +1543,7 @@ _MODULE_FUNCS = {
     'board': _board_module, 'ebm': _ebm_module, 'rect': _rect_module,
     'dpr2900b': _delta_dpr2900b_module, 'nmc': _nmc_module,
     'networkm3': _network_m3_module, 'ap9641': _ap9641_module,
+    'rdu120': _rdu120_module,
     'xcvr': _xcvr_module,
 }
 
