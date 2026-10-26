@@ -1242,6 +1242,105 @@ def _ebm_module(out, label, width, height, depth, skin='cisco'):
     fx.export(objs, out)
 
 
+def _bp72v60art2u_module(out, label, width, height, depth):
+    """CyberPower BP72V60ART2U EBM from current official front/rear photos.
+
+    The regional vendor record verifies the 433 x 88 x 600 mm body, 2U rack
+    height, 72 V / 60 A rating, 12 batteries and hot-swappable service.  The
+    US gallery verifies the full-width front grille and rear fuse/charger/DC
+    connector/breaker layout.  Internal battery placement is not exposed.
+    """
+    sku = spec.c9300()
+    m = fx.Model('bp72v60art2u', sku)
+    # Open-ended shell: front and rear are separate physical panels, so their
+    # connector/vent openings reveal recess depth rather than a solid box.
+    m.box('psu-body', (0, depth / 2, 0), (width, depth, height), skip='-y +y')
+    front = fx.Panel(m, 0, -1, spec.swatch_uv('psu-body'), width, height,
+                     skirt=1.6, chamfer=1.2)
+    rear = fx.Panel(m, depth, 1, spec.swatch_uv('psu-body'), width, height,
+                    skirt=1.6, chamfer=1.2)
+
+    # Front: the real removable battery fascia is one uninterrupted bank of
+    # horizontal louvres, segmented by slim vertical moulding ribs.
+    fx.vent_slots(front, 0, 0, width - 18, height - 14, 18, depth=8.0)
+    for x in range(-180, 181, 36):
+        m.box('psu-body', (x, front.out(.26), 0), (1.4, .5, height - 14), skip=front.back)
+
+    # Rear, outside left-to-right: fuse access, charger AC in/out, 125 V / 10 A
+    # reset, charger ventilation, DC output cap, DC input cover and main DC
+    # breaker.  Rear coordinates are mirrored because the service face points
+    # toward +Y in model space.
+    fuse_x = 171.0
+    m.box('blank-plate', (fuse_x, rear.inn(.35), -4.0), (62.0, .6, 43.0), skip=rear.back)
+    for x in (fuse_x - 27, fuse_x + 27):
+        fx.screw(rear, x, -4.0, r=1.15)
+    fx.iec_c20_inlet(rear, 93.0, 19.0, w=30.0, h=18.0)
+    fx.iec_outlet(rear, 93.0, -19.0, 'c13')
+    m.frustum('led-red', 'led-red', 58.0, rear.inn(.35), 20.0,
+              4.2, 3.8, .35, rear.side, n=16)
+
+    # Dense perforated charger/fan aperture, dark like the production plate.
+    vent_outer = fx.rect_poly(6.0, 0, 76.0, 66.0, chamfer=1.0)
+    rear.hole(vent_outer)
+    vent_top, vent_back = rear.inn(.15), rear.inn(4.0)
+    vent_holes = []
+    for row in range(10):
+        for col in range(12):
+            xx = 6.0 + (col - 5.5) * 5.2
+            zz = (row - 4.5) * 5.5
+            vent_holes.append(fx.circle_poly(xx, zz, 1.25, 8))
+    m.fill('detail', [vent_outer] + vent_holes, vent_top, rear.side,
+           spec.swatch_uv('psu-body'))
+    m.wall('cavity-wall', vent_outer, rear.y, vent_back, inward=False)
+    for hole in vent_holes:
+        m.wall('cavity-wall', hole, vent_top, vent_back, inward=True)
+    m.fill('detail', [vent_outer], vent_back, rear.side, spec.swatch_uv('cavity'))
+
+    # Capped 72 V output connector and protected 72 V input connector.
+    m.frustum('rubber', 'rubber', -66.0, rear.inn(.45), 19.0,
+              9.0, 8.2, .45, rear.side, n=20)
+    m.box('blank-plate', (-70.0, rear.inn(.35), -20.0), (78.0, .6, 25.0), skip=rear.back)
+    for x in (-103.0, -37.0):
+        fx.screw(rear, x, -20.0, r=1.15)
+    fx.breaker(rear, -181.0, 0, 27.0, 58.0)
+
+    # Emit both sheet-metal faces through the shared palette; this avoids
+    # sampling unrelated host artwork while retaining all true recesses.
+    for panel in (front, rear):
+        m.fill('detail', [panel.outer] + panel.holes, panel.y, panel.side,
+               spec.swatch_uv('psu-body'))
+        for (x0, z0), (x1, z1) in zip(panel.outer, panel.outer[1:] + panel.outer[:1]):
+            dx, dz = x1 - x0, z1 - z0
+            m.quad('psu-body', [(x0, panel.y, z0), (x1, panel.y, z1),
+                                (x1, panel.inn(panel.skirt), z1),
+                                (x0, panel.inn(panel.skirt), z0)],
+                   Vector((dz, 0, -dx)))
+
+    ear_w = (482.6 - width) / 2
+    for side in (-1, 1):
+        fx.rack_ear(m, side, 0.0, width, ear_w, height, 'ear-black')
+    for x in (-width / 2 + 7.5, width / 2 - 7.5):
+        for z in (-height / 2 + 7.5, height / 2 - 7.5):
+            fx.screw(rear, x, z, r=1.25)
+
+    objs = m.finish(fx.make_materials('c9300', 'cyberpower'))
+    front_ink = bpy.data.materials.new('bp72-front-label')
+    front_ink.diffuse_color = (.78, .80, .80, 1)
+    front_label = _module_label(label, width, height, front_ink, y_mm=-.08, z_mm=-31.0)
+    front_label.location.x = .165
+    objs.append(front_label)
+    rear_labels = _rear_labels((
+        ('FUSE', 171, 24, .00034), ('AC INPUT', 93, 33, .00029),
+        ('AC OUTPUT', 93, -33, .00029), ('125V 10A', 58, 31, .00027),
+        ('BATTERY OUTPUT 72V', -66, 33, .00028),
+        ('BATTERY INPUT 72V', -70, -35, .00028),
+        ('DC BREAKER', -181, 34, .00029), ('ON', -181, 26, .00025),
+        ('OFF', -181, -31, .00025),
+    ), 'bp72-rear-labels', color=(.76, .78, .78, 1), y_mm=depth + .08)
+    objs.append(rear_labels)
+    fx.export(objs, out)
+
+
 def _rect_module(out, label, width, height, depth, skin='cisco'):
     """-48 V rectifier: vented front, power/protection/alarm LEDs and a bottom pull handle."""
     sku = spec.c9300()
@@ -1584,7 +1683,7 @@ def _rmcard205_module(out, width, height, depth):
 MODULE_BUILDERS.update({
     'gxt5-ebc72vrt2u': ('ebm', {'label': 'GXT5-EBC72VRT2U', 'width': 430, 'height': 85, 'depth': 540}),
     'srt192rmbp': ('ebm', {'label': 'SRT192RMBP', 'width': 432, 'height': 130, 'depth': 682.7}),
-    'bp72v60art2u': ('ebm', {'label': 'BP72V60ART2U', 'width': 433, 'height': 88, 'depth': 600}),
+    'bp72v60art2u': ('bp72', {'label': 'BP72V60ART2U', 'width': 433, 'height': 88, 'depth': 600}),
     'r48-3500e': ('rect', {'label': 'R48-3500e', 'width': 85.3, 'height': 132, 'depth': 287}),
     '9pxebm72rt2u': ('ebm', {'label': '9PXEBM72RT2U', 'width': 440, 'height': 86.5, 'depth': 603.5, 'skin': 'cisco'}),
     'dpr-2900b-48': ('dpr2900b', {'label': 'DPR 2900B', 'width': 125.5, 'height': 41, 'depth': 269.9}),
@@ -1625,7 +1724,8 @@ MODULE_BUILDERS.update({
     'xcvr-qsfp-dac': ('xcvr', {'family': 'qsfp', 'iface': 'dac'}),
 })
 _MODULE_FUNCS = {
-    'board': _board_module, 'ebm': _ebm_module, 'rect': _rect_module,
+    'board': _board_module, 'ebm': _ebm_module, 'bp72': _bp72v60art2u_module,
+    'rect': _rect_module,
     'dpr2900b': _delta_dpr2900b_module, 'nmc': _nmc_module,
     'networkm3': _network_m3_module, 'ap9641': _ap9641_module,
     'rdu120': _rdu120_module, 'rmcard205': _rmcard205_module,
