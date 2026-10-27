@@ -48,8 +48,6 @@ _WHY_MODULES = {
        for p in ("ASR-9006-FAN", "ASR-9006-FAN-V2", "PWR-2KW-DC-V2", "PWR-3KW-AC-V2")},
     **{f"modules:{p}": _FRU % ("Cisco's Catalyst 9300/9500 documentation read", "chassis sizes; only reseller or Cisco Outlet listings give a figure, which is not V")
        for p in ("PWR-C1-1900WAC-P", "PWR-C1-1900WHV-T", "PWR-C1-715WDC", "C9K-PWR-1600WAC-R", "C9K-PWR-1600WDC-R")},
-    **{f"modules:{p}": _FRU % ("the Extreme SLX 9740 hardware guide page", "chassis data")
-       for p in ("XN-ACPWR-1600W-F", "XN-ACPWR-1600W-R", "XN-DCPWR-1600W-F", "XN-FAN-003-F", "XN-FAN-003-R")},
     **{f"modules:{p}": _FRU % ("the Juniper EX4400 hardware guide", "chassis depth with and without the module installed")
        for p in ("JPSU-1600-C-AC-AFO", "EX4400-EM-1C", "EX4400-EM-4S", "EX4400-EM-4Y")},
     **{f"modules:{p}": _FRU % ("the Juniper QFX5120 hardware guide", "chassis data")

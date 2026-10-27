@@ -144,6 +144,22 @@ def test_placeholder_part_numbers_are_flagged():
         assert CAT[part].field_provenance["part_number"]["note"], part
 
 
+def test_extreme_slx9740_frus_have_vendor_dimensions_and_hot_swap_evidence():
+    expected = {
+        "XN-ACPWR-1600W-F": {"width_mm": 86.3, "height_mm": 40.1, "depth_mm": 240, "weight_kg": 1.15},
+        "XN-ACPWR-1600W-R": {"width_mm": 86.3, "height_mm": 40.1, "depth_mm": 240, "weight_kg": 1.15},
+        "XN-DCPWR-1600W-F": {"width_mm": 86.3, "height_mm": 40.1, "depth_mm": 255, "weight_kg": 1.15},
+        "XN-FAN-003-F": {"width_mm": 40.1, "height_mm": 40.1, "depth_mm": 139.9, "weight_kg": 0.12},
+        "XN-FAN-003-R": {"width_mm": 40.1, "height_mm": 40.1, "depth_mm": 139.9, "weight_kg": 0.12},
+    }
+    for part, physical in expected.items():
+        module = CAT[part]
+        assert module.physical == physical
+        assert module.hot_swap is True
+        assert module.field_provenance["dimensions"]["status"] == "V"
+        assert module.field_provenance["hot_swap"]["status"] == "V"
+
+
 def test_airflow_variants_are_paired_per_host():
     """A host that lists a front-to-back PSU must also list its back-to-front sibling, and fans must match PSUs."""
     for did, d in DEVICES.items():

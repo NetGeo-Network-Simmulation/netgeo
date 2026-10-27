@@ -81,6 +81,28 @@ describe('Moxa MDS-G4028 FRU assets', () => {
   });
 });
 
+describe('Extreme SLX 9740 FRU assets', () => {
+  const cases = [
+    ['XN-ACPWR-1600W-F', 'xn-acpwr-1600w-f.glb', 0.0863, 0.0401, 0.240],
+    ['XN-ACPWR-1600W-R', 'xn-acpwr-1600w-r.glb', 0.0863, 0.0401, 0.240],
+    ['XN-DCPWR-1600W-F', 'xn-dcpwr-1600w-f.glb', 0.0863, 0.0401, 0.255],
+    ['XN-FAN-003-F', 'xn-fan-003-f.glb', 0.0401, 0.0401, 0.1399],
+    ['XN-FAN-003-R', 'xn-fan-003-r.glb', 0.0401, 0.0401, 0.1399],
+  ] as const;
+
+  it.each(cases)('maps %s and keeps its exact published envelope', async (part, filename, w, h, d) => {
+    expect(MODULE_ASSET_URLS[part]).toBe(`/3d/modules/${filename}`);
+    const file = path.resolve(__dirname, `../../../public/3d/modules/${filename}`);
+    const buf = await readFile(file);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(w, 3);
+    expect(size.y).toBeCloseTo(h, 3);
+    expect(size.z).toBeCloseTo(d, 3);
+  });
+});
+
 describe('power pack module assets', () => {
   it('maps EBMs, rectifiers and network cards and anchors them on their slots', () => {
     expect(MODULE_ASSET_URLS['GXT5-EBC72VRT2U']).toBe('/3d/modules/gxt5-ebc72vrt2u.glb');

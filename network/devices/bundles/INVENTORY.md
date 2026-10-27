@@ -46,7 +46,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | ekinops | Ekinops | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
 | engenius | EnGenius | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
 | ericsson | Ericsson | 3 | 0 | 2/3 | 0/0 | yes | 1 | ericsson-router-os, ran-os |
-| extreme | Extreme | 1 | 5 | 1/1 | 0/5 | yes | 1 | slx-os |
+| extreme | Extreme | 1 | 5 | 1/1 | 5/5 | yes | 1 | slx-os |
 | fiberhome | FiberHome | 1 | 0 | 1/1 | 0/0 | yes | 1 | ont-firmware |
 | forcepoint | Forcepoint | 1 | 0 | 1/1 | 0/0 | yes | 0 | forcepoint-ngfw |
 | fortinet | Fortinet | 4 | 2 | 4/4 | 2/2 | yes | 4 | fortios |

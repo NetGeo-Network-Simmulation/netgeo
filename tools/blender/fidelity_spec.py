@@ -2323,13 +2323,15 @@ def vsol_v5600x7():
 
 
 def extreme_slx9740():
-    # 1RU, 450 x 640 x 43.1 mm. 40 x QSFP28 in two rows of 20; rear: two PSU bays and six fan modules (PSU/fan offsets UNVERIFIED).
+    # 1RU, 450 x 640 x 43.1 mm. 40 x QSFP28 in two rows of 20. Extreme publishes the exact rear-FRU envelopes:
+    # two 86.3 x 40.1 mm PSU faces and six 40.1 x 40.1 mm fan faces. The 4 mm service gaps below are authored.
     q = _grid(40, -197, pitch=20.4, rows=2)
     sku = _rack('extreme-slx-9740-40c', 'extreme', 450, 43.1, 640, 'SLX 9740-40C', [('qsfp', q, 1)], logo_x=-197, strip=True)
-    fans = [-20 + 40 * i for i in range(6)]
+    fans = [-19.95 + 44.1 * i for i in range(6)]
     return sku | {
-        'screws': False, 'rear_frus': {'psu': [-170, -95], 'fan': fans}, 'psu_wh': (68, 34), 'fan_wh': (36, 34), 'bay_depth': 14,
-        'rear': [('text', -170, 19.4, 'PSU 1', 1.5, 'c', 'ink'), ('text', -95, 19.4, 'PSU 2', 1.5, 'c', 'ink')]
+        'screws': False, 'rear_frus': {'psu': [-177.45, -87.15], 'fan': fans},
+        'psu_wh': (86.3, 40.1), 'fan_wh': (40.1, 40.1), 'bay_depth': 14,
+        'rear': [('text', -177.45, 19.4, 'PSU 1', 1.5, 'c', 'ink'), ('text', -87.15, 19.4, 'PSU 2', 1.5, 'c', 'ink')]
                 + [('text', x, 19.4, f'FAN {i + 1}', 1.2, 'c', 'ink') for i, x in enumerate(fans)]}
 
 

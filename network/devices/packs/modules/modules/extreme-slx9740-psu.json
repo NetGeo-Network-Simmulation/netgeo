@@ -11,6 +11,13 @@
       "power": {
         "rated_w": 1600
       },
+      "hot_swap": true,
+      "physical": {
+        "width_mm": 86.3,
+        "height_mm": 40.1,
+        "depth_mm": 240,
+        "weight_kg": 1.15
+      },
       "compatible_hosts": [
         "device:extreme-slx-9740-40c"
       ],
@@ -22,8 +29,8 @@
         },
         "input": {
           "status": "V",
-          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-E1E1AFAF-728B-4F4E-A53D-4A20DFCC0BCC.shtml",
-          "note": "100-120 VAC 7 A max / 200-240 VAC 4 A max, 50/60 Hz (PSU FSG059 / FSE023)."
+          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-79BC5709-0542-4BB6-935B-EAC4F2D26D92.shtml",
+          "note": "90-264 VAC range; FSG059 supports 100-120 and 200-240 VAC, 50/60 Hz, with 1600 W available at high line and 1000 W at low line."
         },
         "airflow": {
           "status": "V",
@@ -33,6 +40,16 @@
         "compatibility": {
           "status": "V",
           "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-E1E1AFAF-728B-4F4E-A53D-4A20DFCC0BCC.shtml"
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-79BC5709-0542-4BB6-935B-EAC4F2D26D92.shtml",
+          "note": "Extreme unpackaged dimensions: 4.01 x 8.63 x 24.00 cm H x W x D; unpackaged weight 1.15 kg."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-D6320612-F53F-43FA-88BE-D23BD19E39AB.shtml",
+          "note": "Extreme explicitly permits internal power-supply replacement while the switch is operating."
         }
       }
     },
@@ -46,6 +63,13 @@
       "power": {
         "rated_w": 1600
       },
+      "hot_swap": true,
+      "physical": {
+        "width_mm": 86.3,
+        "height_mm": 40.1,
+        "depth_mm": 240,
+        "weight_kg": 1.15
+      },
       "compatible_hosts": [
         "device:extreme-slx-9740-40c"
       ],
@@ -57,8 +81,8 @@
         },
         "input": {
           "status": "V",
-          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-E1E1AFAF-728B-4F4E-A53D-4A20DFCC0BCC.shtml",
-          "note": "100-120 VAC 7 A max / 200-240 VAC 4 A max, 50/60 Hz."
+          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-354A085C-6084-4278-893A-3CDC88D1EAEC.shtml",
+          "note": "Extreme lists the reverse-airflow XN-ACPWR-1600W-R for 200-240 VAC, 50/60 Hz."
         },
         "airflow": {
           "status": "V",
@@ -68,6 +92,16 @@
         "compatibility": {
           "status": "V",
           "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-E1E1AFAF-728B-4F4E-A53D-4A20DFCC0BCC.shtml"
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-79BC5709-0542-4BB6-935B-EAC4F2D26D92.shtml",
+          "note": "Extreme unpackaged dimensions: 4.01 x 8.63 x 24.00 cm H x W x D; unpackaged weight 1.15 kg."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-D6320612-F53F-43FA-88BE-D23BD19E39AB.shtml",
+          "note": "Extreme explicitly permits internal power-supply replacement while the switch is operating."
         }
       }
     },
@@ -81,6 +115,13 @@
       "power": {
         "rated_w": 1600
       },
+      "hot_swap": true,
+      "physical": {
+        "width_mm": 86.3,
+        "height_mm": 40.1,
+        "depth_mm": 255,
+        "weight_kg": 1.15
+      },
       "compatible_hosts": [
         "device:extreme-slx-9740-40c"
       ],
@@ -92,8 +133,8 @@
         },
         "input": {
           "status": "V",
-          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-E1E1AFAF-728B-4F4E-A53D-4A20DFCC0BCC.shtml",
-          "note": "-48 VDC, 15 A max (PSU FSK010)."
+          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-79BC5709-0542-4BB6-935B-EAC4F2D26D92.shtml",
+          "note": "Nominal -48 to -60 VDC; +/-39 to +/-72 VDC range, 50 A max; 1600 W output."
         },
         "airflow": {
           "status": "V",
@@ -103,6 +144,16 @@
         "compatibility": {
           "status": "V",
           "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-E1E1AFAF-728B-4F4E-A53D-4A20DFCC0BCC.shtml"
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-79BC5709-0542-4BB6-935B-EAC4F2D26D92.shtml",
+          "note": "Extreme unpackaged dimensions: 4.01 x 8.63 x 25.50 cm H x W x D; unpackaged weight 1.15 kg."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-D6320612-F53F-43FA-88BE-D23BD19E39AB.shtml",
+          "note": "Extreme explicitly permits internal power-supply replacement while the switch is operating."
         }
       }
     },
@@ -112,6 +163,13 @@
       "vendor": "Extreme",
       "category": "fan",
       "airflow": "front-to-back",
+      "hot_swap": true,
+      "physical": {
+        "width_mm": 40.1,
+        "height_mm": 40.1,
+        "depth_mm": 139.9,
+        "weight_kg": 0.12
+      },
       "compatible_hosts": [
         "device:extreme-slx-9740-40c"
       ],
@@ -125,6 +183,16 @@
           "status": "V",
           "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-E1E1AFAF-728B-4F4E-A53D-4A20DFCC0BCC.shtml",
           "note": "Six fan slots on the 9740-40C."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-354A085C-6084-4278-893A-3CDC88D1EAEC.shtml",
+          "note": "Extreme XN-FAN-003 unpackaged dimensions: 4.01 x 4.01 x 13.99 cm H x W x length; 0.12 kg."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-0265A783-570C-4C9A-9365-B681089D9931.shtml",
+          "note": "Extreme explicitly permits fan-module replacement while the switch is operating."
         }
       }
     },
@@ -134,6 +202,13 @@
       "vendor": "Extreme",
       "category": "fan",
       "airflow": "back-to-front",
+      "hot_swap": true,
+      "physical": {
+        "width_mm": 40.1,
+        "height_mm": 40.1,
+        "depth_mm": 139.9,
+        "weight_kg": 0.12
+      },
       "compatible_hosts": [
         "device:extreme-slx-9740-40c"
       ],
@@ -147,6 +222,16 @@
           "status": "V",
           "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-E1E1AFAF-728B-4F4E-A53D-4A20DFCC0BCC.shtml",
           "note": "Six fan slots on the 9740-40C."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-354A085C-6084-4278-893A-3CDC88D1EAEC.shtml",
+          "note": "Extreme XN-FAN-003 unpackaged dimensions: 4.01 x 4.01 x 13.99 cm H x W x length; 0.12 kg."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-0265A783-570C-4C9A-9365-B681089D9931.shtml",
+          "note": "Extreme explicitly permits fan-module replacement while the switch is operating."
         }
       }
     }

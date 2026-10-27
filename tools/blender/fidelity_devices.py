@@ -2051,6 +2051,87 @@ def _delta_dph20_module(out, width, height, depth):
     fx.export(objs, out)
 
 
+def _extreme_slx9740_psu(out, label, width, height, depth, input_kind, airflow):
+    """Exact-envelope Extreme SLX 9740 1600 W AC/DC hot-swap PSU.
+
+    Extreme publishes the PSU dimensions and official installation drawings.
+    Those drawings establish the service-face inlet/terminal block, intake,
+    latch and U-handle family. Small offsets remain authored because the guide
+    is not a dimensioned manufacturing drawing. The face is at Y=0 and the
+    module inserts toward -Y into a rear chassis bay.
+    """
+    sku = spec.c9300()
+    m = fx.Model(f'extreme-{label.lower()}', sku)
+    m.box('nickel', (0, -depth / 2, 0), (width, depth, height), skip='-y +y')
+    face = fx.Panel(m, -.35, 1, spec.swatch_uv('nickel'), width, height,
+                    skirt=1.4, chamfer=.8)
+    back = fx.Panel(m, -depth + .35, -1, spec.swatch_uv('nickel'), width, height,
+                    skirt=1.2, chamfer=.8)
+
+    if input_kind == 'ac':
+        fx.iec_inlet(face, -21.5, -1.5, w=22.0, h=13.5)
+        fan_x = 20.0
+    else:
+        fx.terminal_block(face, -22.5, -1.0, 26.0, 15.0, 2, depth=8.0)
+        fan_x = 20.0
+    fx.fan_tray(face, fan_x, 0, 35.0, 35.0, r=13.4, blades=7)
+
+    # Official drawings show a U-shaped extraction handle wrapping the fan,
+    # plus a separate left release latch. Keep both inside the published depth.
+    for x in (7.0, 33.0):
+        m.box('nickel-dark', (x, -.16, 0), (3.0, .28, 27.0))
+    m.box('nickel-dark', (20.0, -.16, -13.5), (29.0, .28, 3.0))
+    tab_swatch = 'led-red' if airflow == 'front-to-back' else 'pull-blue'
+    m.box(tab_swatch, (-40.0, -.9, -1.0), (4.5, 1.0, 22.0))
+    fx.led(face, -4.0, 13.5, 'led-green', r=1.25, proud=.2)
+    fx.screw(face, -4.0, -13.5, r=1.2, proud=.25)
+
+    # Long folded cover seams and rear blind-mate contacts make the cartridge
+    # read as a removable PSU at oblique views without adding exterior volume.
+    for y in (-depth * .25, -depth * .55, -depth * .82):
+        m.box('nickel-dark', (0, y, height / 2 - .8), (width - 5.0, 1.2, 1.2))
+    for x in (-20.0, 0.0, 20.0):
+        m.box('contact-gold', (x, -depth + 1.0, 0), (7.0, 1.4, 12.0), skip='-y')
+    face.build()
+    back.build()
+
+    objs = m.finish(fx.make_materials('c9300', 'extreme'))
+    objs.append(_rear_labels(((label, 0, 14.8, .00025),
+                              ('AIR OUT' if airflow == 'front-to-back' else 'AIR IN', -17.0, -14.8, .00020)),
+                             f'extreme-{label.lower()}-labels', y_mm=-.02))
+    fx.export(objs, out)
+
+
+def _extreme_slx9740_fan(out, label, width, height, depth, airflow):
+    """Exact-envelope XN-FAN-003 hot-swap fan cartridge for SLX 9740-40C."""
+    sku = spec.c9300()
+    m = fx.Model(f'extreme-{label.lower()}', sku)
+    m.box('nickel', (0, -depth / 2, 0), (width, depth, height), skip='-y +y')
+    face = fx.Panel(m, -.35, 1, spec.swatch_uv('nickel'), width, height,
+                    skirt=1.2, chamfer=.7)
+    back = fx.Panel(m, -depth + .35, -1, spec.swatch_uv('nickel'), width, height,
+                    skirt=1.0, chamfer=.7)
+    fx.fan_tray(face, 0, 1.0, 36.0, 36.0, r=13.7, blades=7)
+
+    # The guide illustration shows the spring-clip pull tab below the fan.
+    # Extreme identifies F airflow with red and R airflow with blue.
+    tab_swatch = 'led-red' if airflow == 'front-to-back' else 'pull-blue'
+    m.box(tab_swatch, (0, -.9, -16.8), (23.0, 1.0, 4.5))
+    fx.led(face, 14.8, 15.0, 'led-green', r=.9, proud=.2)
+    for y in (-depth * .26, -depth * .52, -depth * .78):
+        m.box('nickel-dark', (0, y, height / 2 - 1.0), (width - 3.0, 1.4, 1.4))
+        m.box('nickel-dark', (0, y, -height / 2 + 1.0), (width - 3.0, 1.4, 1.4))
+    for x in (-8.0, 0.0, 8.0):
+        m.box('contact-gold', (x, -depth + .9, 0), (4.0, 1.2, 10.0), skip='-y')
+    face.build()
+    back.build()
+
+    objs = m.finish(fx.make_materials('c9300', 'extreme'))
+    objs.append(_rear_labels(((label.removeprefix('XN-FAN-'), 0, -15.5, .00020),),
+                             f'extreme-{label.lower()}-labels', y_mm=-.02))
+    fx.export(objs, out)
+
+
 MODULE_BUILDERS.update({
     'gxt5-ebc72vrt2u': ('ebm', {'label': 'GXT5-EBC72VRT2U', 'width': 430, 'height': 85, 'depth': 540}),
     'srt192rmbp': ('ebm', {'label': 'SRT192RMBP', 'width': 432, 'height': 130, 'depth': 682.7}),
@@ -2075,6 +2156,16 @@ MODULE_BUILDERS.update({
     'rdu120': ('rdu120', {'width': 75.5, 'height': 37, 'depth': 132}),
     '02312tmx': ('huawei-pm30k', {'width': 442, 'height': 86, 'depth': 620}),
     '3915102002-s': ('delta-dph20', {'width': 445, 'height': 88, 'depth': 576}),
+    'xn-acpwr-1600w-f': ('extreme-slx-psu', {'label': 'XN-ACPWR-1600W-F', 'width': 86.3, 'height': 40.1, 'depth': 240,
+                                             'input_kind': 'ac', 'airflow': 'front-to-back'}),
+    'xn-acpwr-1600w-r': ('extreme-slx-psu', {'label': 'XN-ACPWR-1600W-R', 'width': 86.3, 'height': 40.1, 'depth': 240,
+                                             'input_kind': 'ac', 'airflow': 'back-to-front'}),
+    'xn-dcpwr-1600w-f': ('extreme-slx-psu', {'label': 'XN-DCPWR-1600W-F', 'width': 86.3, 'height': 40.1, 'depth': 255,
+                                             'input_kind': 'dc', 'airflow': 'front-to-back'}),
+    'xn-fan-003-f': ('extreme-slx-fan', {'label': 'XN-FAN-003-F', 'width': 40.1, 'height': 40.1, 'depth': 139.9,
+                                         'airflow': 'front-to-back'}),
+    'xn-fan-003-r': ('extreme-slx-fan', {'label': 'XN-FAN-003-R', 'width': 40.1, 'height': 40.1, 'depth': 139.9,
+                                         'airflow': 'back-to-front'}),
 })
 def _xcvr_module(out, family, iface):
     """Pluggable transceiver / DAC / AOC outline per its MSA. Origin = cage positive stop (the bezel plane), -Y is the
@@ -2118,6 +2209,8 @@ _MODULE_FUNCS = {
     'rdu120': _rdu120_module, 'rmcard205': _rmcard205_module,
     'huawei-pm30k': _huawei_pm30k_module,
     'delta-dph20': _delta_dph20_module,
+    'extreme-slx-psu': _extreme_slx9740_psu,
+    'extreme-slx-fan': _extreme_slx9740_fan,
     'xcvr': _xcvr_module,
 }
 
