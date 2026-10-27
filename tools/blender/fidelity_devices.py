@@ -91,7 +91,7 @@ def build_c9300(out):
     fx.usb_a(front, -194, -8, 10.5, 5.4, tongue='usb-white')
     fan_x = (-183, -133, -83)
     for x in fan_x:
-        rear.hole(fx.rect_poly(x, 0, 46, 34))
+        rear.hole(fx.rect_poly(x, 0, 43.9, 41.1))
     fx.rj45_console(rear, -50, 8.5)
     fx.rj45(rear, -37, 8.5)
     fx.usb_a(rear, -23, 8.5, 13, 7)
@@ -104,9 +104,9 @@ def build_c9300(out):
         fx.screw(rear, -216, z, r=1.8)
     psu_x = (174.5, 91)
     for x in psu_x:
-        rear.hole(fx.rect_poly(x, 0, 79, 34))
+        rear.hole(fx.rect_poly(x, 0, 82.55, 40.1))
     anchors = [(f'psu_bay_{i + 1}', (x, r0 + 40, 0)) for i, x in enumerate(psu_x)]
-    anchors += [(f'fan_bay_{i + 1}', (x, r0 + 14.5, 0)) for i, x in enumerate(fan_x)]
+    anchors += [(f'fan_bay_{i + 1}', (x, r0, 0)) for i, x in enumerate(fan_x)]
     anchors.append(('slot_nm', (181, f0 + .1, 0)))
     return _finish(m, sku, front, rear, out, {'shell': 'c9300-48p-chassis'}, anchors)
 
@@ -2102,6 +2102,95 @@ def _extreme_slx9740_psu(out, label, width, height, depth, input_kind, airflow):
     fx.export(objs, out)
 
 
+def _cisco_c9300_psu(out, label, width, height, depth, face_kind):
+    """Exact-envelope Catalyst 9300 PWR-C1 hot-swap PSU family.
+
+    Cisco publishes the per-SKU dimensions and installation illustrations.
+    The illustrations establish the grille, input, indicators, latch and
+    folded extraction/cord-retainer hardware; their small offsets are visual
+    cues rather than manufacturing CAD. The service face is Y=0 and the PSU
+    inserts toward -Y from the switch rear.
+    """
+    sku = spec.c9300()
+    m = fx.Model(f'cisco-{label.lower()}', sku)
+    m.box('psu-body', (0, -depth / 2, 0), (width, depth, height), skip='-y +y')
+    face = fx.Panel(m, -.28, 1, spec.swatch_uv('psu-body'), width, height,
+                    skirt=1.2, chamfer=.65)
+    back = fx.Panel(m, -depth + .28, -1, spec.swatch_uv('psu-body'), width, height,
+                    skirt=1.0, chamfer=.6)
+
+    if face_kind == 'dc-715':
+        _perforated_insert(face, 21.0, 1.0, 31.0, 30.0, 6, 6, 1.35)
+        fx.terminal_block(face, -16.0, -3.0, 31.0, 17.0, 3, depth=7.0)
+        # The official drawing shows a guarded three-pole terminal group plus
+        # a separate grounding point under a removable safety cover.
+        fx.screw(face, -34.0, -3.0, r=2.1, proud=.22)
+        m.box('nickel-dark', (-16.0, -.10, -12.4), (34.0, .18, 3.0))
+        led_x = (-32.0, -25.0)
+    else:
+        grille_x = -20.0 if face_kind == 'ac-1900' else -21.0
+        grille_w = 35.0 if face_kind == 'ac-1900' else 33.0
+        _perforated_insert(face, grille_x, 1.0, grille_w, 30.0, 7, 6, 1.35)
+        fx.iec_inlet(face, 17.0, 2.0, w=25.0, h=14.5)
+        # Flat cord-retainer root and release latch from Cisco's service view.
+        m.box('nickel-dark', (32.8, -.12, 2.0), (5.0, .22, 19.0))
+        led_x = (-34.0, -27.0)
+
+    for x, swatch in zip(led_x, ('led-green', 'led-green')):
+        fx.led(face, x, 16.2, swatch, r=1.05, proud=.18)
+    # Folded extraction handle stays within Cisco's published envelope.
+    for x in (-29.0, 29.0):
+        m.box('nickel-dark', (x, -.12, -14.8), (3.0, .22, 7.0))
+    m.box('nickel-dark', (0, -.12, -17.0), (61.0, .22, 3.0))
+    m.box('drive-latch', (38.5, -.16, -8.0), (3.5, .30, 13.0))
+
+    # Folded sheet-metal seams and the blind-mate edge connector keep the
+    # long cartridge readable at oblique angles without exceeding the box.
+    for y in (-depth * .22, -depth * .50, -depth * .78):
+        m.box('nickel-dark', (0, y, height / 2 - .75), (width - 5.0, 1.0, 1.0))
+    for x in (-22.0, -7.0, 8.0, 23.0):
+        m.box('contact-gold', (x, -depth + .8, 0), (7.0, 1.1, 11.0), skip='-y')
+    face.build()
+    back.build()
+
+    objs = m.finish(fx.make_materials('c9300', 'cisco'))
+    objs.append(_rear_labels(((label, 0, 15.5, .00023),),
+                             f'cisco-{label.lower()}-labels', y_mm=-.02))
+    fx.export(objs, out)
+
+
+def _cisco_c9300_fan(out, label, width, height, depth):
+    """Exact-envelope FAN-T2 hot-swap cartridge from Cisco's HIG drawing."""
+    sku = spec.c9300()
+    m = fx.Model(f'cisco-{label.lower()}', sku)
+    m.box('psu-body', (0, -depth / 2, 0), (width, depth, height), skip='-y +y')
+    face = fx.Panel(m, -.25, 1, spec.swatch_uv('psu-body'), width, height,
+                    skirt=1.0, chamfer=1.0)
+    back = fx.Panel(m, -depth + .25, -1, spec.swatch_uv('psu-body'), width, height,
+                    skirt=1.0, chamfer=.8)
+    _perforated_insert(face, 1.0, 2.0, 23.0, 27.0, 4, 6, 1.45)
+    fx.led(face, -16.5, 15.0, 'led-green', r=1.2, proud=.18)
+
+    # Cisco shows two pinch/extraction loops flanking the exhaust grille.
+    for x in (-15.5, 16.5):
+        m.box('nickel-dark', (x, -.12, -2.5), (3.0, .22, 24.0))
+    for z in (-14.5, 9.5):
+        m.box('nickel-dark', (0.5, -.12, z), (35.0, .22, 3.0))
+    m.box('drive-latch', (20.0, -.16, -1.5), (2.8, .30, 12.0))
+    for y in (-depth * .30, -depth * .62):
+        m.box('nickel-dark', (0, y, height / 2 - .75), (width - 3.5, 1.0, 1.0))
+        m.box('nickel-dark', (0, y, -height / 2 + .75), (width - 3.5, 1.0, 1.0))
+    for x in (-7.0, 0.0, 7.0):
+        m.box('contact-gold', (x, -depth + .8, 0), (3.8, 1.1, 9.0), skip='-y')
+    face.build()
+    back.build()
+
+    objs = m.finish(fx.make_materials('c9300', 'cisco'))
+    objs.append(_rear_labels(((label, 0, -17.0, .00024),),
+                             f'cisco-{label.lower()}-labels', y_mm=-.02))
+    fx.export(objs, out)
+
+
 def _extreme_slx9740_fan(out, label, width, height, depth, airflow):
     """Exact-envelope XN-FAN-003 hot-swap fan cartridge for SLX 9740-40C."""
     sku = spec.c9300()
@@ -2133,6 +2222,17 @@ def _extreme_slx9740_fan(out, label, width, height, depth, airflow):
 
 
 MODULE_BUILDERS.update({
+    'pwr-c1-715wac-p': ('cisco-c9300-psu', {'label': 'PWR-C1-715WAC-P', 'width': 82.55, 'height': 40.1,
+                                             'depth': 309.9, 'face_kind': 'ac-standard'}),
+    'pwr-c1-715wac': ('cisco-c9300-psu', {'label': 'PWR-C1-715WAC', 'width': 82.55, 'height': 40.1,
+                                           'depth': 309.9, 'face_kind': 'ac-standard'}),
+    'pwr-c1-1100wac-p': ('cisco-c9300-psu', {'label': 'PWR-C1-1100WAC-P', 'width': 82.55, 'height': 40.1,
+                                              'depth': 348.2, 'face_kind': 'ac-standard'}),
+    'pwr-c1-1900wac-p': ('cisco-c9300-psu', {'label': 'PWR-C1-1900WAC-P', 'width': 82.55, 'height': 40.1,
+                                              'depth': 348.2, 'face_kind': 'ac-1900'}),
+    'pwr-c1-715wdc': ('cisco-c9300-psu', {'label': 'PWR-C1-715WDC', 'width': 82.55, 'height': 40.1,
+                                          'depth': 309.9, 'face_kind': 'dc-715'}),
+    'fan-t2': ('cisco-c9300-fan', {'label': 'FAN-T2', 'width': 43.9, 'height': 41.1, 'depth': 107.6}),
     'gxt5-ebc72vrt2u': ('ebm', {'label': 'GXT5-EBC72VRT2U', 'width': 430, 'height': 85, 'depth': 540}),
     'srt192rmbp': ('ebm', {'label': 'SRT192RMBP', 'width': 432, 'height': 130, 'depth': 682.7}),
     'bp72v60art2u': ('bp72', {'label': 'BP72V60ART2U', 'width': 433, 'height': 88, 'depth': 600}),
@@ -2211,6 +2311,8 @@ _MODULE_FUNCS = {
     'delta-dph20': _delta_dph20_module,
     'extreme-slx-psu': _extreme_slx9740_psu,
     'extreme-slx-fan': _extreme_slx9740_fan,
+    'cisco-c9300-psu': _cisco_c9300_psu,
+    'cisco-c9300-fan': _cisco_c9300_fan,
     'xcvr': _xcvr_module,
 }
 

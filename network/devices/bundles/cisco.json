@@ -9,11 +9,11 @@
       "status": "placeholder"
     },
     "modules:C9K-PWR-1600WAC-R": {
-      "reason": "no verified module dimensions: Cisco's Catalyst 9300/9500 documentation read publishes no per-module mm figure (only chassis sizes; only reseller or Cisco Outlet listings give a figure, which is not V)",
+      "reason": "no verified module dimensions: Cisco's Catalyst 9300/9500 documentation read publishes no per-module mm figure (only chassis sizes or per-module weights without a complete three-axis envelope)",
       "status": "placeholder"
     },
     "modules:C9K-PWR-1600WDC-R": {
-      "reason": "no verified module dimensions: Cisco's Catalyst 9300/9500 documentation read publishes no per-module mm figure (only chassis sizes; only reseller or Cisco Outlet listings give a figure, which is not V)",
+      "reason": "no verified module dimensions: Cisco's Catalyst 9300/9500 documentation read publishes no per-module mm figure (only chassis sizes or per-module weights without a complete three-axis envelope)",
       "status": "placeholder"
     },
     "modules:PWR-2KW-DC-V2": {
@@ -24,16 +24,8 @@
       "reason": "no verified module dimensions: the Cisco ASR 9000 data sheet publishes no per-module mm figure (only the part number and the 444.5 mm chassis height)",
       "status": "placeholder"
     },
-    "modules:PWR-C1-1900WAC-P": {
-      "reason": "no verified module dimensions: Cisco's Catalyst 9300/9500 documentation read publishes no per-module mm figure (only chassis sizes; only reseller or Cisco Outlet listings give a figure, which is not V)",
-      "status": "placeholder"
-    },
     "modules:PWR-C1-1900WHV-T": {
-      "reason": "no verified module dimensions: Cisco's Catalyst 9300/9500 documentation read publishes no per-module mm figure (only chassis sizes; only reseller or Cisco Outlet listings give a figure, which is not V)",
-      "status": "placeholder"
-    },
-    "modules:PWR-C1-715WDC": {
-      "reason": "no verified module dimensions: Cisco's Catalyst 9300/9500 documentation read publishes no per-module mm figure (only chassis sizes; only reseller or Cisco Outlet listings give a figure, which is not V)",
+      "reason": "no verified module dimensions: Cisco's Catalyst 9300/9500 documentation read publishes no per-module mm figure (only chassis sizes or per-module weights without a complete three-axis envelope)",
       "status": "placeholder"
     }
   },
@@ -118,11 +110,17 @@
       "modules:PWR-C1-1100WAC-P": {
         "glb": "/3d/modules/pwr-c1-1100wac-p.glb"
       },
+      "modules:PWR-C1-1900WAC-P": {
+        "glb": "/3d/modules/pwr-c1-1900wac-p.glb"
+      },
       "modules:PWR-C1-715WAC": {
         "glb": "/3d/modules/pwr-c1-715wac.glb"
       },
       "modules:PWR-C1-715WAC-P": {
         "glb": "/3d/modules/pwr-c1-715wac-p.glb"
+      },
+      "modules:PWR-C1-715WDC": {
+        "glb": "/3d/modules/pwr-c1-715wdc.glb"
       },
       "modules:PWR-C1-BLANK": {
         "glb": "/3d/modules/pwr-c1-blank.glb"

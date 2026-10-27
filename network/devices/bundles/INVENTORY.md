@@ -31,7 +31,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | ceragon | Ceragon | 1 | 0 | 1/1 | 0/0 | yes | 1 | ceraos |
 | check-point | Check Point | 1 | 0 | 1/1 | 0/0 | yes | 1 | gaia-embedded |
 | ciena | Ciena | 1 | 0 | 1/1 | 0/0 | yes | 1 | saos |
-| cisco | Cisco | 5 | 38 | 5/5 | 29/38 | yes | 5 | ios*, ios-ap, iosxr* |
+| cisco | Cisco | 5 | 38 | 5/5 | 31/38 | yes | 5 | ios*, ios-ap, iosxr* |
 | comba | Comba | 1 | 0 | 1/1 | 0/0 | yes | 1 | ran-os |
 | comtrend | Comtrend | 1 | 0 | 1/1 | 0/0 | yes | 1 | ont-firmware |
 | corning | Corning | 1 | 0 | 1/1 | 0/0 | yes | 0 | - |

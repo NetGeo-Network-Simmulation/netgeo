@@ -103,6 +103,29 @@ describe('Extreme SLX 9740 FRU assets', () => {
   });
 });
 
+describe('Cisco Catalyst 9300 exact FRU assets', () => {
+  const cases = [
+    ['PWR-C1-715WAC-P', 'pwr-c1-715wac-p.glb', 0.08255, 0.0401, 0.3099],
+    ['PWR-C1-715WAC', 'pwr-c1-715wac.glb', 0.08255, 0.0401, 0.3099],
+    ['PWR-C1-1100WAC-P', 'pwr-c1-1100wac-p.glb', 0.08255, 0.0401, 0.3482],
+    ['PWR-C1-1900WAC-P', 'pwr-c1-1900wac-p.glb', 0.08255, 0.0401, 0.3482],
+    ['PWR-C1-715WDC', 'pwr-c1-715wdc.glb', 0.08255, 0.0401, 0.3099],
+    ['FAN-T2', 'fan-t2.glb', 0.0439, 0.0411, 0.1076],
+  ] as const;
+
+  it.each(cases)('maps %s and keeps its Cisco-published envelope', async (part, filename, w, h, d) => {
+    expect(MODULE_ASSET_URLS[part]).toBe(`/3d/modules/${filename}`);
+    const file = path.resolve(__dirname, `../../../public/3d/modules/${filename}`);
+    const buf = await readFile(file);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(w, 3);
+    expect(size.y).toBeCloseTo(h, 3);
+    expect(size.z).toBeCloseTo(d, 3);
+  });
+});
+
 describe('power pack module assets', () => {
   it('maps EBMs, rectifiers and network cards and anchors them on their slots', () => {
     expect(MODULE_ASSET_URLS['GXT5-EBC72VRT2U']).toBe('/3d/modules/gxt5-ebc72vrt2u.glb');

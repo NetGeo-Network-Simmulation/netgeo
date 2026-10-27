@@ -160,6 +160,23 @@ def test_extreme_slx9740_frus_have_vendor_dimensions_and_hot_swap_evidence():
         assert module.field_provenance["hot_swap"]["status"] == "V"
 
 
+def test_cisco_c9300_frus_have_vendor_dimensions_and_hot_swap_evidence():
+    expected = {
+        "PWR-C1-715WAC-P": {"width_mm": 82.55, "height_mm": 40.1, "depth_mm": 309.9, "weight_kg": 1.2},
+        "PWR-C1-715WAC": {"width_mm": 82.55, "height_mm": 40.1, "depth_mm": 309.9, "weight_kg": 1.3},
+        "PWR-C1-1100WAC-P": {"width_mm": 82.55, "height_mm": 40.1, "depth_mm": 348.2, "weight_kg": 1.4},
+        "PWR-C1-1900WAC-P": {"width_mm": 82.55, "height_mm": 40.1, "depth_mm": 348.2, "weight_kg": 1.5},
+        "PWR-C1-715WDC": {"width_mm": 82.55, "height_mm": 40.1, "depth_mm": 309.9, "weight_kg": 1.3},
+        "FAN-T2": {"width_mm": 43.9, "height_mm": 41.1, "depth_mm": 107.6},
+    }
+    for part, physical in expected.items():
+        module = CAT[part]
+        assert module.physical == physical
+        assert module.hot_swap is True
+        assert module.field_provenance["dimensions"]["status"] == "V"
+        assert module.field_provenance["hot_swap"]["status"] == "V"
+
+
 def test_airflow_variants_are_paired_per_host():
     """A host that lists a front-to-back PSU must also list its back-to-front sibling, and fans must match PSUs."""
     for did, d in DEVICES.items():
