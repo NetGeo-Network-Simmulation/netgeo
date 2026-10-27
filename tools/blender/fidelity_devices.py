@@ -1486,6 +1486,82 @@ def _rect_module(out, label, width, height, depth, skin='cisco'):
     fx.export(objs, out)
 
 
+def _vertiv_esure_module(out, label, width, height, depth, label_swatch='led-green'):
+    """Vertiv eSure R48/I230 cartridge from the exact product datasheets.
+
+    Vertiv publishes the envelope and an unobstructed three-quarter product
+    photograph for both exact orderable SKUs.  The two modules share the same
+    84.5 x 41 mm service face but use different verified depths.  The source
+    image verifies a left legend field, three vertical indicators, a large
+    right-hand fan with concentric grille, quarter-turn fastener and side
+    release rail.  Exact offsets are not dimensioned, so they remain authored
+    visual cues inside the verified overall envelope.
+    """
+    sku = spec.c9300()
+    asset_id = label.lower()
+    m = fx.Model(asset_id, sku)
+
+    # Raw zinc/aluminium cartridge with a dark moulded front.  Keep front at
+    # y=0 so it seats naturally on the host module anchor and extends inward.
+    body_front = 2.4
+    front_relief = 4.0
+    body_back = depth - front_relief
+    m.box('nickel', (0, (body_back + body_front) / 2, 0),
+          (width - 3.0, body_back - body_front, height - 2.0), skip='-y')
+    panel = fx.Panel(m, 0, -1, spec.swatch_uv('psu-body'), width, height,
+                     skirt=2.4, chamfer=1.1)
+
+    # The large intake occupies the right half of the face.  fan_tray creates
+    # a recessed opening, seven blades, hub, rings and cross grille rather than
+    # painting a flat vent texture.
+    fx.fan_tray(panel, 19.4, 0.5, w=38.0, h=38.0, r=17.2, blades=7)
+
+    # Left legend field and the three documented Normal / Alarm / Failure LEDs.
+    m.box('blank-plate', (-21.5, -1.15, 0), (36.0, 1.6, 36.0), skip='+y')
+    for z, sw in ((4.5, 'led-green'), (-1.0, 'led-amber'), (-6.5, 'led-red')):
+        m.frustum(sw, sw, -31.0, -1.98, z, .85, .62, .45, -1, n=10)
+
+    # Fastener and narrow release rail visible at the outside-right edge.
+    m.frustum('nickel', 'nickel', 39.1, -2.0, 7.6, 3.1, 2.7, 1.0, -1, n=18)
+    m.box('psu-handle', (40.1, -2.0, -8.0), (3.3, 4.0, 15.5), skip='+y')
+    for z in (-15.2, 15.2):
+        fx.screw(panel, 39.5, z, r=.9)
+
+    # Shallow top intake visible immediately behind the front fan housing.
+    m.box('cavity', (19.0, 10.0, height / 2 - .3),
+          (25.0, 16.0, .6), skip='-z')
+    for x in (8.0, 14.0, 20.0, 26.0, 32.0):
+        m.box('fan-grille', (x, 10.0, height / 2 + .05),
+              (1.0, 16.0, .35), skip='-z')
+
+    if label_swatch == 'led-green':
+        m.box('led-green', (-21.5, -2.05, -14.7), (32.0, .65, 5.2), skip='+y')
+    else:
+        m.box('rubber', (-21.5, -2.05, -14.7), (32.0, .65, 5.2), skip='+y')
+
+    panel.build()
+    mats = fx.make_materials('c9300', 'cisco')
+    objs = m.finish(mats)
+
+    pale = bpy.data.materials.new(f'{asset_id}-legend')
+    pale.diffuse_color = (.82, .84, .84, 1)
+    brand = _module_label('VERTIV', 31.0, 8.0, pale, y_mm=-2.55, z_mm=12.0)
+    brand.location.x = -.0215
+    objs.append(brand)
+
+    # R48 uses the photographed green SKU strip; I230 uses a black strip with
+    # light copy.  Both are separate authored labels, not copied artwork.
+    mlabel = bpy.data.materials.new(f'{asset_id}-sku-label')
+    if label_swatch == 'led-green':
+        mlabel.diffuse_color = (.02, .035, .02, 1)
+    else:
+        mlabel.diffuse_color = (.82, .84, .84, 1)
+    model = _module_label(label, 29.0, 5.0, mlabel, y_mm=-2.75, z_mm=-14.6)
+    model.location.x = -.0215
+    objs.append(model)
+    fx.export(objs, out)
+
+
 def _delta_dpr2900b_module(out, label, width, height, depth, skin='delta'):
     """Delta DPR 2900B EnergE rectifier from the official product photograph.
 
@@ -1812,6 +1888,10 @@ MODULE_BUILDERS.update({
     'bpe72v60art2u': ('bpe72', {'label': 'BPE72V60ART2U', 'width': 433, 'height': 88, 'depth': 600,
                                 'fixed_dc_cable': True}),
     'r48-3500e': ('rect', {'label': 'R48-3500e', 'width': 85.3, 'height': 132, 'depth': 287}),
+    'r48-3000e3b': ('vertiv-esure', {'label': 'R48-3000E3B', 'width': 84.5, 'height': 41, 'depth': 330,
+                                     'label_swatch': 'led-green'}),
+    'i230-1200': ('vertiv-esure', {'label': 'I230-1200', 'width': 84.5, 'height': 41, 'depth': 252.5,
+                                   'label_swatch': 'rubber'}),
     '9pxebm72rt': ('eaton9pxebm', {'label': '9PXEBM72RT', 'width': 439.42, 'height': 86.36, 'depth': 604.52}),
     '9pxebm72rt2u': ('eaton9pxebm', {'label': '9PXEBM72RT2U', 'width': 440, 'height': 86.5, 'depth': 605}),
     'dpr-2900b-48': ('dpr2900b', {'label': 'DPR 2900B', 'width': 125.5, 'height': 41, 'depth': 269.9}),
@@ -1856,6 +1936,7 @@ _MODULE_FUNCS = {
     'bpe72': _cyberpower_72v60a_ebm,
     'eaton9pxebm': _eaton_9px_ebm_module,
     'rect': _rect_module,
+    'vertiv-esure': _vertiv_esure_module,
     'dpr2900b': _delta_dpr2900b_module, 'nmc': _nmc_module,
     'networkm3': _network_m3_module, 'ap9641': _ap9641_module,
     'rdu120': _rdu120_module, 'rmcard205': _rmcard205_module,

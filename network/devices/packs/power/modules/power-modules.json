@@ -433,6 +433,7 @@
       "part_numbers": [
         "1R483000E3B"
       ],
+      "hot_swap": true,
       "compatible_hosts": [
         "device:power:vertiv-netsure-7100-17k5"
       ],
@@ -447,16 +448,27 @@
           }
         ]
       },
+      "physical": {
+        "width_mm": 84.5,
+        "depth_mm": 330,
+        "height_mm": 41,
+        "weight_kg": 2
+      },
       "field_provenance": {
         "power_source": {
           "status": "V",
-          "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",
-          "note": "Ordering list: R48-3000E3B, 1R483000E3B, efficiency 96.5 % (peak, no load stated; idle loss not published)."
+          "source": "https://www.vertiv.com/48e9f2/globalassets/products/critical-power/dc-power-systems/esure-rectifier-1r483000e3b-data-sheet.pdf",
+          "note": "Exact SKU data sheet: 3000 W, 62.5 A at -48 VDC, 96.5 % peak efficiency, 85-290 VAC input and hot-pluggable live-system maintenance."
         },
         "dimensions": {
-          "status": "UNVERIFIED",
-          "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",
-          "note": "Module dimensions not given for this model."
+          "status": "V",
+          "source": "https://www.vertiv.com/48e9f2/globalassets/products/critical-power/dc-power-systems/esure-rectifier-1r483000e3b-data-sheet.pdf",
+          "note": "Exact SKU data sheet mechanics: 41 x 84.5 x 330 mm H x W x D, 2 kg."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.vertiv.com/48e9f2/globalassets/products/critical-power/dc-power-systems/esure-rectifier-1r483000e3b-data-sheet.pdf",
+          "note": "Vertiv states that the module is hot-pluggable and can be maintained during live system operation."
         },
         "compatibility": {
           "status": "V",
@@ -479,18 +491,31 @@
       "power_source": {
         "kind": "inverter",
         "rated_va": 1250,
-        "rated_w": 1200
+        "rated_w": 1200,
+        "efficiency_points": [
+          {
+            "load_pct": null,
+            "eta": 0.963,
+            "basis": "peak"
+          }
+        ]
+      },
+      "physical": {
+        "width_mm": 84.5,
+        "depth_mm": 252.5,
+        "height_mm": 41,
+        "weight_kg": 1.3
       },
       "field_provenance": {
         "power_source": {
           "status": "V",
-          "source": "https://www.vertiv.com/48eb13/globalassets/products/critical-power/dc-power-systems/vertiv-netsure-inverter-series/vertiv-netsure-inverter-series-data-sheet-dc-00652.pdf",
-          "note": "1.2 kW / 1.25 kVA per module, up to 27 A per module at 48 V."
+          "source": "https://www.vertiv.com/4afbe3/globalassets/products/critical-power/dc-power-systems/Vertiv-eSure-Inverter-I230-1200-DS-ES-LA-DC.pdf",
+          "note": "Exact SKU data sheet: 1200 W / 1250 VA, 27 A at -48 VDC, peak efficiency 96.3 % AC/AC and 93.5 % DC/AC."
         },
         "dimensions": {
-          "status": "UNVERIFIED",
-          "source": "https://www.vertiv.com/48eb13/globalassets/products/critical-power/dc-power-systems/vertiv-netsure-inverter-series/vertiv-netsure-inverter-series-data-sheet-dc-00652.pdf",
-          "note": "Module dimensions not published on the pages read."
+          "status": "V",
+          "source": "https://www.vertiv.com/4afbe3/globalassets/products/critical-power/dc-power-systems/Vertiv-eSure-Inverter-I230-1200-DS-ES-LA-DC.pdf",
+          "note": "Exact SKU data sheet mechanics: 41 x 84.5 x 252.5 mm H x W x D, 1.3 kg."
         },
         "compatibility": {
           "status": "V",

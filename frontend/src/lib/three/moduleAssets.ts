@@ -189,6 +189,8 @@ export const MODULE_ASSET_URLS: Readonly<Record<string, string>> = {
   'R48-3500e': '/3d/modules/r48-3500e.glb',
   'R48-3500e3': '/3d/modules/r48-3500e.glb',
   'R48-3500E4': '/3d/modules/r48-3500e.glb',
+  'R48-3000E3B': '/3d/modules/r48-3000e3b.glb',
+  'I230-1200': '/3d/modules/i230-1200.glb',
   'AP9641': '/3d/modules/ap9641.glb',
   'RDU120': '/3d/modules/rdu120.glb',
   'RMCARD205': '/3d/modules/rmcard205.glb',
