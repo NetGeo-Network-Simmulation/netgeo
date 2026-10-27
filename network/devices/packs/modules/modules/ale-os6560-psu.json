@@ -12,7 +12,12 @@
         "efficiency": 0.89
       },
       "hot_swap": true,
-      "dimensions_raw": "4.0 cm x 7.3 cm x 18.5 cm (axes not labelled by the vendor)",
+      "dimensions_raw": "4.0 cm x 7.3 cm x 18.5 cm (H x W x L)",
+      "physical": {
+        "width_mm": 73,
+        "height_mm": 40,
+        "depth_mm": 185
+      },
       "weight_kg": 1.05,
       "poe_budget_w": 815,
       "compatible_hosts": [
@@ -22,7 +27,7 @@
         "power": {
           "status": "V",
           "source": "https://www.al-enterprise.com/-/media/assets/internet/documents/omniswitch-6560-6560e-datasheet-en.pdf",
-          "note": "'Modular 920-W AC PoE power supply'; max output 920 W / 16.88 A. Dimensions 4.0 x 7.3 x 18.5 cm (axes not labelled) are recorded in dimensions_raw."
+          "note": "'Modular 920-W AC PoE power supply'; max output 920 W / 16.88 A."
         },
         "input": {
           "status": "V",
@@ -38,6 +43,26 @@
           "status": "V",
           "source": "https://www.al-enterprise.com/-/media/assets/internet/documents/omniswitch-6560-6560e-datasheet-en.pdf",
           "note": "'All OmniSwitch 6560 models support 1+1 hot-swappable power supplies'."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.al-enterprise.com/-/media/assets/internet/documents/omniswitch-6560-datasheet-cn.pdf",
+          "note": "The official ALE Chinese datasheet labels the common PSU envelope as height x width x length: 4.0 x 7.3 x 18.5 cm. Stored as 73 mm width, 40 mm height and 185 mm insertion depth; the same figures appear in the English datasheet."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.al-enterprise.com/-/media/assets/internet/documents/omniswitch-6560-6560e-datasheet-en.pdf",
+          "note": "The current product datasheet publishes 1.05 kg. The July 2024 hardware guide prints 0.88 kg for OS6560-BP-PX hardware variants, so the revision conflict is retained here and the weight is not used to size the GLB."
+        },
+        "part_number": {
+          "status": "V",
+          "source": "https://www.al-enterprise.com/-/media/assets/internet/documents/omniswitch-6560-hardware-guide-rev-n-en.pdf",
+          "note": "The current hardware guide identifies OS6560-BP-PX as PS-920W-AC-P / YPEB0920AM and records hardware part-number variants 903853-90 and 904073-90."
+        },
+        "visual_layout": {
+          "status": "V",
+          "source": "https://www.al-enterprise.com/-/media/assets/internet/documents/omniswitch-6560-hardware-guide-rev-n-en.pdf",
+          "note": "The official service-face drawing identifies a left air vent, upper-right status LEDs, right-side lock tab and lower-right AC connector. Exact offsets are not dimensioned and remain authored visual cues in the GLB."
         },
         "compatibility": {
           "status": "V",

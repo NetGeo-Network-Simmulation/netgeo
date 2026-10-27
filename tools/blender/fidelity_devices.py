@@ -2294,6 +2294,52 @@ def _mikrotik_up1302c12(out, width, height, depth):
     fx.export(objs, out)
 
 
+def _ale_os6560_bppx(out, width, height, depth):
+    """Exact-envelope ALE OS6560-BP-PX 920 W hot-swap AC PSU.
+
+    ALE publishes the 40 x 73 x 185 mm (H x W x L) envelope. Its current
+    hardware guide identifies this cartridge as PS-920W-AC-P / YPEB0920AM
+    and labels the service-face air vent, status LEDs, lock tab and AC inlet.
+    Their offsets are authored from the guide's non-dimensioned line drawing;
+    no vendor artwork or manufacturing CAD is embedded. The service face is
+    Y=0 and the body inserts toward -Y from the switch rear.
+    """
+    sku = spec.c9300()
+    m = fx.Model('ale-os6560-bppx', sku)
+    m.box('psu-body', (0, -depth / 2, 0), (width, depth, height), skip='-y +y')
+    face = fx.Panel(m, -.28, 1, spec.swatch_uv('psu-body'), width, height,
+                    skirt=1.2, chamfer=.7)
+    back = fx.Panel(m, -depth + .28, -1, spec.swatch_uv('psu-body'), width, height,
+                    skirt=1.0, chamfer=.6)
+
+    # The large left field is the fan/air vent in ALE's service drawing.
+    # Rear-bay service faces are viewed from +Y, which mirrors local X in the
+    # product-shot camera; positive local X therefore renders on the viewer's
+    # left, matching ALE's drawing.
+    _perforated_insert(face, 16.0, 0, 34.0, 32.0, 7, 6, 1.25)
+    # Lower-right IEC inlet, two upper-right status LEDs and the far-right
+    # spring lock reproduce the documented service-face inventory.
+    fx.iec_inlet(face, -17.0, -6.0, w=21.0, h=13.0)
+    fx.led(face, -10.5, 13.2, 'led-green', r=1.05, proud=.18)
+    fx.led(face, -17.0, 13.2, 'led-green', r=1.05, proud=.18)
+    m.box('drive-latch', (-34.0, -.16, 0), (3.2, .30, 20.0))
+    m.box('nickel-dark', (-30.8, -.12, -6.0), (2.6, .22, 16.0))
+
+    # Folded cover seams and blind-mate contacts make the long cartridge
+    # legible at oblique angles while remaining inside the exact envelope.
+    for y in (-depth * .25, -depth * .52, -depth * .79):
+        m.box('nickel-dark', (0, y, height / 2 - .75), (width - 4.0, 1.0, 1.0))
+    for x in (-22.0, -8.0, 7.0, 22.0):
+        m.box('contact-gold', (x, -depth + .8, 0), (7.0, 1.1, 11.0), skip='-y')
+    face.build()
+    back.build()
+
+    # The guide names the indicators in the callout text but does not show a
+    # dimensioned face legend. Avoid inventing a printed label or extending
+    # the authored service-face inventory beyond the published metal envelope.
+    fx.export(m.finish(fx.make_materials('c9300', 'ale')), out)
+
+
 def _extreme_slx9740_fan(out, label, width, height, depth, airflow):
     """Exact-envelope XN-FAN-003 hot-swap fan cartridge for SLX 9740-40C."""
     sku = spec.c9300()
@@ -2337,6 +2383,7 @@ MODULE_BUILDERS.update({
                                           'depth': 309.9, 'face_kind': 'dc-715'}),
     'fan-t2': ('cisco-c9300-fan', {'label': 'FAN-T2', 'width': 43.9, 'height': 41.1, 'depth': 107.6}),
     'up1302c-12': ('mikrotik-up1302c12', {'width': 55, 'height': 34, 'depth': 106}),
+    'os6560-bp-px': ('ale-os6560-bppx', {'width': 73, 'height': 40, 'depth': 185}),
     'gxt5-ebc72vrt2u': ('ebm', {'label': 'GXT5-EBC72VRT2U', 'width': 430, 'height': 85, 'depth': 540}),
     'srt192rmbp': ('ebm', {'label': 'SRT192RMBP', 'width': 432, 'height': 130, 'depth': 682.7}),
     'bp72v60art2u': ('bp72', {'label': 'BP72V60ART2U', 'width': 433, 'height': 88, 'depth': 600}),
@@ -2418,6 +2465,7 @@ _MODULE_FUNCS = {
     'cisco-c9300-psu': _cisco_c9300_psu,
     'cisco-c9300-fan': _cisco_c9300_fan,
     'mikrotik-up1302c12': _mikrotik_up1302c12,
+    'ale-os6560-bppx': _ale_os6560_bppx,
     'xcvr': _xcvr_module,
 }
 

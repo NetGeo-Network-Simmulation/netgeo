@@ -1,10 +1,5 @@
 {
-  "asset_status": {
-    "modules:OS6560-BP-PX": {
-      "reason": "no verified module dimensions: the OS6560 datasheet prints 4.0 x 7.3 x 18.5 cm without axis labels, so height/width/depth cannot be assigned",
-      "status": "placeholder"
-    }
-  },
+  "asset_status": {},
   "assets": {
     "devices": {
       "switches:ale-os6560-p48x4": {
@@ -12,7 +7,11 @@
         "glb": "/3d/brands/ale/os6560-p48x4.glb"
       }
     },
-    "modules": {}
+    "modules": {
+      "modules:OS6560-BP-PX": {
+        "glb": "/3d/modules/os6560-bp-px.glb"
+      }
+    }
   },
   "devices": [
     "switches:ale-os6560-p48x4"

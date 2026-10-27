@@ -23,6 +23,7 @@
     "module:C9300-NM-2Q": {"body": "/3d/modules/c9300-nm-2q.glb"},
     "module:C9300-NM-2Y": {"body": "/3d/modules/c9300-nm-2y.glb"},
     "module:C9300-NM-BLANK": {"body": "/3d/modules/c9300-nm-blank.glb"},
+    "module:OS6560-BP-PX": {"body": "/3d/modules/os6560-bp-px.glb"},
     "module:H901GPHF": {"body": "/3d/modules/h901gphf.glb"},
     "module:H901GPSF": {"body": "/3d/modules/h901gpsf.glb"},
     "module:H901XGHD": {"body": "/3d/modules/h901xghd.glb"},

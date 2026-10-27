@@ -2184,7 +2184,8 @@ def _card_rows(ids, x, z0, pitch, w, h):
 
 
 def ale_os6560():
-    # 1RU, 440 x 350 x 44 mm (datasheet matrix). 48 PoE+ RJ45, 2 SFP, 4 SFP+; the slide-in primary/backup PSU position is not stated (rear drawn).
+    # 1RU, 440 x 350 x 44 mm (datasheet matrix). 48 PoE+ RJ45, 2 SFP, 4 SFP+; the hardware guide shows the
+    # rear slide-in PSU service face, and the official PSU table publishes its 40 x 73 x 185 mm H x W x L envelope.
     rj, sfp, sfpp = _grid(48, -176, pitch=12.4, gap_every=12, gap=4.0), _grid(2, 128, rows=2, pitch=14.3), _grid(4, 148, pitch=16.0)
     extras = [('console', -207, 8.2, 'CON', 15.7), ('usb', -207, -8.2, 'USB', -15.0),
               ('led-green', -197, -8.2, 'PWR', -13.6), ('led-off', -190, -8.2, 'ALM', -13.6)]
@@ -2192,7 +2193,7 @@ def ale_os6560():
     brand = {'logo': (178, 9.5, 5.4), 'title': (178, -3.5, 2.4, 'l'), 'line': (178, -8.5, 212)}
     return _rack('ale-os6560-p48x4', 'ale', 440, 44, 350, 'OS6560-P48X4', [
         ('rj45', rj, 1), ('sfp', sfp, 49), ('sfp', sfpp, 51)], brand=brand, extras=extras, notes=notes) | {
-        'screws': False, 'rear_frus': {'psu': [-150, -70]}, 'psu_wh': (68, 34), 'bay_depth': 14,
+        'screws': False, 'rear_frus': {'psu': [-150, -70]}, 'psu_wh': (73, 40), 'bay_depth': 14,
         'rear': [('text', -150, 19.4, 'PSU 1', 1.5, 'c', 'ink'), ('text', -70, 19.4, 'PSU 2', 1.5, 'c', 'ink'),
                  ('vents', 0, -16, 200, 16, 6, 3.0, 'slot')]}
 

@@ -14,7 +14,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | actiontec-electronics | Actiontec Electronics | 1 | 0 | 1/1 | 0/0 | yes | 1 | ont-firmware |
 | adtran | Adtran | 2 | 0 | 2/2 | 0/0 | yes | 2 | olt-firmware |
 | airspan | Airspan | 1 | 0 | 1/1 | 0/0 | yes | 1 | ran-os |
-| alcatel-lucent-enterprise | Alcatel-Lucent Enterprise | 1 | 1 | 1/1 | 0/1 | yes | 1 | ale-aos |
+| alcatel-lucent-enterprise | Alcatel-Lucent Enterprise | 1 | 1 | 1/1 | 1/1 | yes | 1 | ale-aos |
 | allied-telesis | Allied Telesis | 1 | 0 | 1/1 | 0/0 | yes | 1 | alliedware-plus |
 | apc | APC | 4 | 2 | 4/4 | 2/2 | yes | 4 | - |
 | araknis-networks | Araknis Networks | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |

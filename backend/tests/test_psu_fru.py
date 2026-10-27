@@ -186,6 +186,16 @@ def test_mikrotik_up1302c12_has_exact_internal_psu_evidence():
     assert module.field_provenance["hot_swap"]["status"] == "V"
 
 
+def test_ale_os6560_bppx_has_exact_hot_swap_psu_evidence():
+    module = CAT["OS6560-BP-PX"]
+    assert module.physical == {"width_mm": 73, "height_mm": 40, "depth_mm": 185}
+    assert module.power == {"rated_w": 920, "efficiency": 0.89}
+    assert module.hot_swap is True
+    assert module.field_provenance["dimensions"]["status"] == "V"
+    assert module.field_provenance["part_number"]["status"] == "V"
+    assert module.field_provenance["visual_layout"]["status"] == "V"
+
+
 def test_airflow_variants_are_paired_per_host():
     """A host that lists a front-to-back PSU must also list its back-to-front sibling, and fans must match PSUs."""
     for did, d in DEVICES.items():

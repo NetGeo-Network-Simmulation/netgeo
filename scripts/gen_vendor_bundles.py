@@ -43,7 +43,6 @@ NO_MODULE_GLB = "no module GLB is registered for this part in the modules manife
 _FRU = "no verified module dimensions: %s publishes no per-module mm figure (only %s)"
 _WHY_MODULES = {
     "modules:S+RJ10": "no verified outline: a 10GBASE-T copper SFP+ nose protrudes past the SFF-8432 Table 4-3 length A (10.00 mm recommended maximum) and the MikroTik page prints no mm outline",
-    "modules:OS6560-BP-PX": "no verified module dimensions: the OS6560 datasheet prints 4.0 x 7.3 x 18.5 cm without axis labels, so height/width/depth cannot be assigned",
     **{f"modules:{p}": _FRU % ("the Cisco ASR 9000 data sheet", "the part number and the 444.5 mm chassis height")
        for p in ("ASR-9006-FAN", "ASR-9006-FAN-V2", "PWR-2KW-DC-V2", "PWR-3KW-AC-V2")},
     **{f"modules:{p}": _FRU % ("Cisco's Catalyst 9300/9500 documentation read", "chassis sizes or per-module weights without a complete three-axis envelope")
