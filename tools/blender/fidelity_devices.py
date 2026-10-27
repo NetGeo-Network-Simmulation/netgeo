@@ -1242,6 +1242,82 @@ def _ebm_module(out, label, width, height, depth, skin='cisco'):
     fx.export(objs, out)
 
 
+def _eaton_9px_ebm_module(out, label, width, height, depth):
+    """Exact-envelope Eaton 9PX 72 V VRLA EBM family visual.
+
+    Eaton's current galleries verify the black/silver three-section front:
+    perforated removable panels flank a plain central battery door with two
+    finger pockets.  The user guide verifies paired battery-power connectors
+    and automatic-recognition connectors on the rear.  Their exact rear-panel
+    offsets are not published, so those positions remain restrained authored
+    cues while the connector inventory and SKU envelopes are vendor-backed.
+    """
+    sku = spec.c9300()
+    asset_id = label.lower()
+    m = fx.Model(asset_id, sku)
+    m.box('psu-body', (0, depth / 2, 0), (width, depth, height), skip='-y +y')
+    front = fx.Panel(m, 0, -1, spec.swatch_uv('psu-body'), width, height,
+                     skirt=1.4, chamfer=1.0)
+    rear = fx.Panel(m, depth, 1, spec.swatch_uv('psu-body'), width, height,
+                    skirt=1.4, chamfer=1.0)
+
+    # Official front: two silver perforated service panels, separated by the
+    # full-height black centre door.  Keep a small perimeter reveal around all
+    # removable sections, as visible in the product photograph.
+    side_w = width * .31
+    centre_w = width - 2 * side_w - 8.0
+    side_x = (width - side_w) / 2 - 4.0
+    logo_plaque_x = side_x + side_w * .08
+    _perforated_insert(front, -side_x, 0, side_w, height - 12.0, 18, 9, 1.55)
+    _perforated_insert(front, side_x, 0, side_w, height - 12.0, 18, 9, 1.55)
+    m.box('psu-body', (0, front.out(.22), 0), (centre_w, .45, height - 12.0), skip=front.back)
+    m.box('sticker', (logo_plaque_x, front.out(.54), 0), (48.0, .35, 22.0), skip=front.back)
+    # Lightweight authored blue mark on the vendor badge; it is geometry, not
+    # copied logo artwork or an embedded image.
+    m.box('pull-blue', (logo_plaque_x - 13.0, front.out(.76), 0), (2.4, .18, 13.0), skip=front.back)
+    for z, bar_w in ((-5.2, 9.0), (0.0, 7.0), (5.2, 9.0)):
+        m.box('pull-blue', (logo_plaque_x - 9.8, front.out(.76), z), (bar_w, .18, 2.1), skip=front.back)
+    for side in (-1, 1):
+        # Recessed round-ended finger pockets at the battery-door seams.
+        m.frustum('rubber', 'rubber', side * (centre_w / 2 - 9.0), front.out(.38), 0,
+                  6.3, 5.2, .55, front.side, n=20)
+
+    # Rear service inventory from the Eaton user guide: two power connectors
+    # for UPS/EBM daisy chaining and two automatic-recognition connectors.
+    for x in (-118.0, 118.0):
+        m.box('blank-plate', (x, rear.inn(.30), 0), (78.0, .6, 42.0), skip=rear.back)
+        m.box('rubber', (x, rear.out(.22), 0), (58.0, .45, 26.0), skip=rear.back)
+        for sx in (-1, 1):
+            fx.screw(rear, x + sx * 33.0, 0, r=1.1)
+    fx.rj45(rear, -18.0, 0, w=15.5, h=12.0, contacts=False)
+    fx.rj45(rear, 18.0, 0, w=15.5, h=12.0, contacts=False)
+
+    for panel in (front, rear):
+        m.fill('detail', [panel.outer] + panel.holes, panel.y, panel.side,
+               spec.swatch_uv('psu-body'))
+        for (x0, z0), (x1, z1) in zip(panel.outer, panel.outer[1:] + panel.outer[:1]):
+            dx, dz = x1 - x0, z1 - z0
+            m.quad('psu-body', [(x0, panel.y, z0), (x1, panel.y, z1),
+                                (x1, panel.inn(panel.skirt), z1),
+                                (x0, panel.inn(panel.skirt), z0)],
+                   Vector((dz, 0, -dx)))
+
+    ear_w = (482.6 - width) / 2
+    for side in (-1, 1):
+        fx.rack_ear(m, side, 0.0, width, ear_w, height, 'ear-black')
+    for x in (-width / 2 + 7.5, width / 2 - 7.5):
+        for z in (-height / 2 + 7.5, height / 2 - 7.5):
+            fx.screw(rear, x, z, r=1.2)
+
+    objs = m.finish(fx.make_materials('c9300', 'eaton'))
+    rear_labels = _rear_labels((
+        ('BATTERY', -118, 29, .00034), ('BATTERY', 118, 29, .00034),
+        ('AUTO DETECT', -18, 17, .00027), ('AUTO DETECT', 18, -17, .00027),
+    ), f'{asset_id}-rear-labels', color=(.76, .78, .78, 1), y_mm=depth + .08)
+    objs.append(rear_labels)
+    fx.export(objs, out)
+
+
 def _cyberpower_72v60a_ebm(out, label, width, height, depth, fixed_dc_cable=False):
     """CyberPower BP/BPE 72 V 60 A EBM from exact official galleries.
 
@@ -1736,7 +1812,8 @@ MODULE_BUILDERS.update({
     'bpe72v60art2u': ('bpe72', {'label': 'BPE72V60ART2U', 'width': 433, 'height': 88, 'depth': 600,
                                 'fixed_dc_cable': True}),
     'r48-3500e': ('rect', {'label': 'R48-3500e', 'width': 85.3, 'height': 132, 'depth': 287}),
-    '9pxebm72rt2u': ('ebm', {'label': '9PXEBM72RT2U', 'width': 440, 'height': 86.5, 'depth': 603.5, 'skin': 'cisco'}),
+    '9pxebm72rt': ('eaton9pxebm', {'label': '9PXEBM72RT', 'width': 439.42, 'height': 86.36, 'depth': 604.52}),
+    '9pxebm72rt2u': ('eaton9pxebm', {'label': '9PXEBM72RT2U', 'width': 440, 'height': 86.5, 'depth': 605}),
     'dpr-2900b-48': ('dpr2900b', {'label': 'DPR 2900B', 'width': 125.5, 'height': 41, 'depth': 269.9}),
     'network-m3': ('networkm3', {'width': 66, 'height': 41, 'depth': 132}),
     'rmcard205': ('rmcard205', {'width': 54, 'height': 36.1, 'depth': 76.5}),
@@ -1777,6 +1854,7 @@ MODULE_BUILDERS.update({
 _MODULE_FUNCS = {
     'board': _board_module, 'ebm': _ebm_module, 'bp72': _cyberpower_72v60a_ebm,
     'bpe72': _cyberpower_72v60a_ebm,
+    'eaton9pxebm': _eaton_9px_ebm_module,
     'rect': _rect_module,
     'dpr2900b': _delta_dpr2900b_module, 'nmc': _nmc_module,
     'networkm3': _network_m3_module, 'ap9641': _ap9641_module,

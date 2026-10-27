@@ -35,13 +35,13 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | comba | Comba | 1 | 0 | 1/1 | 0/0 | yes | 1 | ran-os |
 | comtrend | Comtrend | 1 | 0 | 1/1 | 0/0 | yes | 1 | ont-firmware |
 | corning | Corning | 1 | 0 | 1/1 | 0/0 | yes | 0 | - |
-| cyberpower | CyberPower | 4 | 3 | 4/4 | 2/3 | yes | 4 | - |
+| cyberpower | CyberPower | 4 | 3 | 4/4 | 3/3 | yes | 4 | - |
 | d-link | D-Link | 1 | 0 | 1/1 | 0/0 | yes | 1 | dlink-os |
 | dell | Dell | 1 | 11 | 1/1 | 11/11 | yes | 1 | esxi, linux |
 | delta | Delta | 2 | 2 | 2/2 | 1/2 | yes | 2 | - |
 | draytek | DrayTek | 2 | 0 | 2/2 | 0/0 | yes | 0 | drayos, draytek-switch-os |
 | dzs | DZS | 1 | 0 | 0/1 | 0/0 | yes | 0 | olt-firmware |
-| eaton | Eaton | 3 | 3 | 3/3 | 2/3 | yes | 3 | - |
+| eaton | Eaton | 3 | 3 | 3/3 | 3/3 | yes | 3 | - |
 | edgecore | Edgecore | 1 | 4 | 1/1 | 4/4 | yes | 1 | sonic |
 | ekinops | Ekinops | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
 | engenius | EnGenius | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |

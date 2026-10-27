@@ -204,23 +204,33 @@
       ],
       "battery": {
         "chemistry": "vrla-agm",
-        "nominal_v": null
+        "nominal_v": 72,
+        "ah": 9,
+        "strings": 2,
+        "hot_swap": true
+      },
+      "physical": {
+        "ru": 2,
+        "width_mm": 433,
+        "depth_mm": 600,
+        "height_mm": 88,
+        "weight_kg": 44
       },
       "field_provenance": {
         "battery": {
-          "status": "UNVERIFIED",
-          "source": "https://www.cyberpower.com/global/en/product/sku/ol3000ertxl2u",
-          "note": "The OL3000ERTXL2U page names this pack (up to 10) but its own datasheet was not read: voltage, capacity and strings are unknown. Without a string count no runtime is derived for it."
+          "status": "V",
+          "source": "https://www.cyberpower.com/de/en/product/sku/bpe72v60art2u",
+          "note": "Exact BPE72V60ART2U record: 72 Vdc / 60 A, 12 x 12 V 9 Ah sealed lead-acid batteries, built-in charger, four-hour recharge, hot-swappable and user-replaceable, RBP0077 x2. strings = 2 is derived (12 monoblocs at 72 V = 2 x 6). Keep distinct from BPE72V60ART2US, whose exact page says built-in charger No."
         },
         "dimensions": {
-          "status": "UNVERIFIED",
-          "source": "https://www.cyberpower.com/global/en/product/sku/ol3000ertxl2u",
-          "note": "Not read."
+          "status": "V",
+          "source": "https://www.cyberpower.com/de/en/product/sku/bpe72v60art2u",
+          "note": "Exact module record: 433 x 600 x 88 mm, 44 kg, 2U."
         },
         "compatibility": {
           "status": "V",
-          "source": "https://www.cyberpower.com/global/en/product/sku/ol3000ertxl2u",
-          "note": "Named on the OL3000ERTXL2U page, up to 10."
+          "source": "https://web2.cyberpower.com/global/en/product/sku/ol3000ertxl2u",
+          "note": "Named on the exact OL3000ERTXL2U page as BPE72V60ART2U (Built-in Charger), up to 10; the EBM page also names OL2200ERTXL2U."
         }
       }
     },
@@ -582,6 +592,9 @@
       },
       "physical": {
         "ru": 2,
+        "width_mm": 439.42,
+        "depth_mm": 604.52,
+        "height_mm": 86.36,
         "weight_kg": 39.19
       },
       "field_provenance": {
@@ -591,9 +604,9 @@
           "note": "VRLA, 72 VDC, 2U rack/tower, hot-swap user-replaceable, daisy-chainable, up to four per 9PX3000RT. Sealed lead-acid (VRLA/SLA); AGM versus gel is not stated, so vrla-agm is the closest enum."
         },
         "dimensions": {
-          "status": "UNVERIFIED",
-          "source": "https://www.eaton.com/in/en-us/skuPage.9PXEBM72RT.html",
-          "note": "Only the 2U height class and 39.19 kg are read; width, depth and height in mm are not stored, and the 9PXEBM72RT2U dimensions must not be transferred."
+          "status": "V",
+          "source": "https://www.eaton.com/us/en-us/skuPage.9PXEBM72RT.html",
+          "note": "Exact US product record: 17.3 x 23.8 x 3.4 in (W x D x H), converted exactly to 439.42 x 604.52 x 86.36 mm; 86.4 lb / 39.19 kg and 2U. These are the 9PXEBM72RT values, not transferred from 9PXEBM72RT2U."
         },
         "compatibility": {
           "status": "V",

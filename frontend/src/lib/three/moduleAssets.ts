@@ -212,6 +212,7 @@ export const MODULE_ASSET_URLS: Readonly<Record<string, string>> = {
   'XQ+85MP01D': '/3d/modules/xcvr-qsfp-mpo.glb',
   'XQ+DA0001': '/3d/modules/xcvr-qsfp-dac.glb',
   '9PXEBM72RT2U': '/3d/modules/9pxebm72rt2u.glb',
+  '9PXEBM72RT': '/3d/modules/9pxebm72rt.glb',
   'DPR-2900B-48': '/3d/modules/dpr-2900b-48.glb',
   'NETWORK-M3': '/3d/modules/network-m3.glb',
 };

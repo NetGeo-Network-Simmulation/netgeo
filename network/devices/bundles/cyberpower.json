@@ -1,10 +1,5 @@
 {
-  "asset_status": {
-    "power:BPE72V60ART2U": {
-      "reason": "no verified module dimensions: the pack dimensions are UNVERIFIED (CyberPower page not read) and the V figures of BP72V60ART2U must not be transferred",
-      "status": "placeholder"
-    }
-  },
+  "asset_status": {},
   "assets": {
     "devices": {
       "power:cyberpower-ol3000ertxl2u": {
@@ -27,6 +22,9 @@
     "modules": {
       "power:BP72V60ART2U": {
         "glb": "/3d/modules/bp72v60art2u.glb"
+      },
+      "power:BPE72V60ART2U": {
+        "glb": "/3d/modules/bpe72v60art2u.glb"
       },
       "power:RMCARD205": {
         "glb": "/3d/modules/rmcard205.glb"
