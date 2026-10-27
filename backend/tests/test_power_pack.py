@@ -102,6 +102,21 @@ def test_huawei_pm30k_uses_the_real_bom_and_fills_four_verified_bays():
     assert full.value.code == "no_free_slot"
 
 
+def test_delta_dph20_uses_the_real_sku_and_verified_exact_sku_envelope():
+    ups = DEVICES["power:delta-modulon-dph-80k"]
+    module = CAT["3915102002-S"]
+    assert module.physical == {"ru": 2, "width_mm": 445, "depth_mm": 576, "height_mm": 88, "weight_kg": 18}
+    assert module.hot_swap is True
+    assert "DELTA-DPH-POWER-MODULE-20KW" not in CAT
+    n = node(ups.id)
+    for slot in ("pm1", "pm2", "pm3", "pm4"):
+        n = install_module(n, ups, CAT, "3915102002-S")
+        assert n.installed_modules[-1].slot_id == slot
+    with pytest.raises(ModuleError) as full:
+        install_module(n, ups, CAT, "3915102002-S")
+    assert full.value.code == "no_free_slot"
+
+
 def test_rack_heat_with_real_ups_pdu_and_plant():
     it = dt.DeviceType(id="lab:it", name="it", power_watts_idle=1000, power_watts_max=2000, power_provenance={"typical_w": "V", "max_w": "V"})
     devices = {**DEVICES, "lab:it": it}

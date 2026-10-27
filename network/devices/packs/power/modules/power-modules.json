@@ -564,8 +564,8 @@
       }
     },
     {
-      "part": "DELTA-DPH-POWER-MODULE-20KW",
-      "display_name": "Delta Modulon DPH 20 kW power module (2U)",
+      "part": "3915102002-S",
+      "display_name": "Delta Modulon DPH Gen2 20 kVA / 20 kW power module (2U, SKU 3915102002-S)",
       "vendor": "Delta",
       "category": "power-module",
       "compatible_hosts": [
@@ -576,30 +576,39 @@
         "rated_w": 20000,
         "rated_va": 20000
       },
+      "hot_swap": true,
       "physical": {
         "ru": 2,
+        "width_mm": 445,
+        "depth_mm": 576,
+        "height_mm": 88,
         "weight_kg": 18
       },
       "field_provenance": {
         "part_number": {
-          "status": "UNVERIFIED",
-          "source": "https://www.deltapowersolutions.com/media/download/Leaflet_UPS_DPH-20-120-kVA_en-gb_EKACCK-01-ZL.pdf",
-          "note": "Placeholder id: the leaflet gives no order code for the module."
+          "status": "V",
+          "source": "https://filecenter.delta-china.com.cn/Products/download/20/200302/Catalogue/%E5%8F%B0%E8%BE%BEInfraSuite%E6%95%B0%E6%8D%AE%E4%B8%AD%E5%BF%83%E8%A7%A3%E5%86%B3%E6%96%B9%E6%A1%88%E7%BB%BC%E5%90%88%E5%9E%8B%E5%BD%95.pdf",
+          "note": "Delta's official InfraSuite catalogue lists product code 3915102002-S for the 20 kW UPS power module; current exact-SKU channel listings identify it as the DPH Gen2 module."
         },
         "power_source": {
           "status": "V",
-          "source": "https://www.deltapowersolutions.com/media/download/Leaflet_UPS_DPH-20-120-kVA_en-gb_EKACCK-01-ZL.pdf",
-          "note": "20 kW 2U hot-swap module, 18 kg."
+          "source": "https://www.delta-americas.com/en-US/products/Modulon/dph-series-20kva-120kva-three-phase-modular-ups",
+          "note": "Delta specifies 20 kW per 2U module and 18 kg module weight for the DPH 20-120 kVA family."
         },
         "dimensions": {
-          "status": "UNVERIFIED",
-          "source": "https://www.deltapowersolutions.com/media/download/Leaflet_UPS_DPH-20-120-kVA_en-gb_EKACCK-01-ZL.pdf",
-          "note": "Only the 2U height class is printed; width and depth are not."
+          "status": "V",
+          "source": "https://www.ute.de/produkte/usv/delta-3915102002-s.html",
+          "note": "Exact-SKU physical listing: 445 x 88 x 576 mm W x H x D and 18 kg. Delta's public family page independently confirms the 2U height class and 18 kg, but does not print module width or depth; the three-axis envelope therefore remains reseller-sourced."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.delta-americas.com/en-US/products/Modulon/dph-series-20kva-120kva-three-phase-modular-ups",
+          "note": "Delta describes the key modules as fully modularized and hot-swappable."
         },
         "compatibility": {
           "status": "V",
-          "source": "https://www.deltapowersolutions.com/media/download/Leaflet_UPS_DPH-20-120-kVA_en-gb_EKACCK-01-ZL.pdf",
-          "note": "The DPH-80K takes these modules; the 120K shares the family."
+          "source": "https://www.delta-americas.com/en-US/products/Modulon/dph-series-20kva-120kva-three-phase-modular-ups",
+          "note": "Delta specifies up to four 20 kW modules in DPH-80K and up to six in DPH-120K."
         }
       }
     },

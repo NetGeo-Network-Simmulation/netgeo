@@ -68,7 +68,6 @@ _WHY_MODULES = {
     "power:BPE72V60ART2U": "no verified module dimensions: the pack dimensions are UNVERIFIED (CyberPower page not read) and the V figures of BP72V60ART2U must not be transferred",
     **{f"power:{p}": "no verified module dimensions: the Vertiv datasheet publishes no module mm figure (pack dimensions UNVERIFIED)"
        for p in ("R48-3000E3B", "I230-1200")},
-    "power:DELTA-DPH-POWER-MODULE-20KW": "no verified module dimensions: only the 2U height class is printed, not width or depth (pack dimensions UNVERIFIED)",
     "power:9PXEBM72RT": "no verified module dimensions: only the 2U height class and 39.19 kg are published, and the 9PXEBM72RT2U figures must not be transferred",
 }
 

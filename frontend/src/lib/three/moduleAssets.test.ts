@@ -96,6 +96,7 @@ describe('power pack module assets', () => {
     expect(MODULE_ASSET_URLS['RDU120']).toBe('/3d/modules/rdu120.glb');
     expect(MODULE_ASSET_URLS['RMCARD205']).toBe('/3d/modules/rmcard205.glb');
     expect(MODULE_ASSET_URLS['02312TMX']).toBe('/3d/modules/02312tmx.glb');
+    expect(MODULE_ASSET_URLS['3915102002-S']).toBe('/3d/modules/3915102002-s.glb');
     expect(moduleAnchor('ebm3')).toBe('slot_ebm3');
     expect(moduleAnchor('rect5')).toBe('slot_rect5');
     expect(moduleAnchor('card1')).toBe('slot_card1');
@@ -110,6 +111,17 @@ describe('power pack module assets', () => {
     expect(size.x).toBeCloseTo(0.442, 3);
     expect(size.y).toBeCloseTo(0.086, 3);
     expect(size.z).toBeCloseTo(0.620, 3);
+  });
+
+  it('keeps the Delta 3915102002-S GLB inside its exact-SKU envelope', async () => {
+    const file = path.resolve(__dirname, '../../../public/3d/modules/3915102002-s.glb');
+    const buf = await readFile(file);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(0.445, 3);
+    expect(size.y).toBeCloseTo(0.088, 3);
+    expect(size.z).toBeCloseTo(0.576, 3);
   });
 });
 

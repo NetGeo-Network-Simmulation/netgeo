@@ -1967,6 +1967,90 @@ def _huawei_pm30k_module(out, width, height, depth):
     fx.export(objs, out)
 
 
+def _delta_dph20_module(out, width, height, depth):
+    """Delta Modulon DPH Gen2 20 kW module, SKU 3915102002-S.
+
+    The exact-SKU listing supplies the 445 x 88 x 576 mm envelope while
+    Delta's current family page supplies 2U, 20 kW, 18 kg and hot-swap facts.
+    Delta's official front/rear photographs establish the three-fan face,
+    end handles, left control strip, perforated rear and connector grouping.
+    Individual hole and connector offsets are authored visual cues because no
+    dimensioned service drawing is public. Origin = cabinet face; +Y is depth.
+    """
+    sku = spec.c9300()
+    m = fx.Model('delta-dph-gen2-20kw-3915102002-s', sku)
+
+    # Preserve the exact insertion envelope. The pale sheet-metal cover seen
+    # in Delta's photos is represented by the vendor skin; service features
+    # use the shared low-draw-call material atlas.
+    m.box('psu-body', (0, depth / 2, 0), (width, depth, height), skip='-y +y')
+    front = fx.Panel(m, .35, -1, spec.swatch_uv('nickel'), width, height,
+                     skirt=1.8, chamfer=1.0)
+    rear = fx.Panel(m, depth - .35, 1, spec.swatch_uv('nickel'), width, height,
+                    skirt=1.8, chamfer=1.0)
+
+    # The official face is a continuous dark airflow field with three large
+    # circular fans. A narrow control strip and green status lamp sit at left.
+    for x in (-74.0, 27.0, 128.0):
+        fx.fan_tray(front, x, 0, 94.0, 74.0, r=32.0, blades=7)
+    control_x = -173.0
+    m.box('blank-plate', (control_x, front.inn(.45), 0), (48.0, .8, 74.0), skip=front.back)
+    fx.led(front, control_x, 19.0, 'led-green', r=1.8, proud=.3)
+    fx.button(front, control_x, -3.0, 3.2)
+    m.frustum('nickel-dark', 'rubber', control_x, front.out(.03), -22.0,
+              7.2, 6.5, .28, front.side, n=18)
+
+    # Folded black handles occupy the narrow metal rails at each edge. They
+    # stay inside the published 445 mm width and do not imply separate ears.
+    for x in (-211.0, 211.0):
+        m.box('psu-handle', (x, 3.8, 0), (8.0, 7.0, 62.0))
+        for z in (-30.0, 30.0):
+            m.box('nickel-dark', (x, 2.0, z), (13.0, 4.0, 5.0))
+
+    # Rear photo: broad perforated cage, two high-current multipin blocks and
+    # a compact central bank with orange/green/blue keyed contact sections.
+    for row, z in enumerate((-30.0, -20.0, -10.0, 0.0, 10.0, 20.0, 30.0)):
+        for col, x in enumerate(range(-205, 206, 12)):
+            if (-165 < x < -95) or (95 < x < 165) or (-42 < x < 43):
+                continue
+            hole = fx.rect_poly(x + (6 if row % 2 else 0), z, 5.0, 3.0, chamfer=1.2)
+            rear.hole(hole)
+            m.wall('cavity-wall', hole, rear.y, rear.inn(2.0), inward=True)
+            m.fill('detail', [hole], rear.inn(2.0), rear.side, spec.swatch_uv('cavity'))
+
+    for x in (-130.0, 130.0):
+        m.box('jack-plastic', (x, rear.inn(1.2), 0), (64.0, 2.2, 58.0), skip=rear.back)
+        for sx in (-18.0, 0.0, 18.0):
+            for z in (-16.0, 0.0, 16.0):
+                m.frustum('cavity-wall', 'contact-gold', x + sx, rear.out(.02), z,
+                          4.5, 4.0, .22, rear.side, n=12)
+    for x, sw in ((-28.0, 'pull-orange'), (-10.0, 'led-green'), (10.0, 'pull-blue'), (28.0, 'contact-gold')):
+        m.box(sw, (x, rear.inn(.9), 0), (12.0, 1.7, 52.0), skip=rear.back)
+
+    # Close the two service panels after their holes have been accumulated.
+    for panel in (front, rear):
+        m.fill('detail', [panel.outer] + panel.holes, panel.y, panel.side,
+               spec.swatch_uv('nickel'))
+        for (x0, z0), (x1, z1) in zip(panel.outer, panel.outer[1:] + panel.outer[:1]):
+            dx, dz = x1 - x0, z1 - z0
+            m.quad('nickel', [(x0, panel.y, z0), (x1, panel.y, z1),
+                              (x1, panel.inn(panel.skirt), z1),
+                              (x0, panel.inn(panel.skirt), z0)],
+                   Vector((dz, 0, -dx)))
+
+    mats = fx.make_materials('c9300', 'delta')
+    objs = m.finish(mats)
+    label_mat = bpy.data.materials.new('delta-dph20-label')
+    label_mat.diffuse_color = (.88, .89, .90, 1)
+    objs.append(_module_label('DELTA  DPH  20 kW', width, height, label_mat,
+                              y_mm=-.09, z_mm=-36.0))
+    objs.append(_rear_labels((
+        ('3915102002-S', 0, 36.0, .00048),
+        ('POWER', -130.0, -34.0, .00038), ('POWER', 130.0, -34.0, .00038),
+    ), 'delta-dph20-rear-labels', y_mm=depth - .08))
+    fx.export(objs, out)
+
+
 MODULE_BUILDERS.update({
     'gxt5-ebc72vrt2u': ('ebm', {'label': 'GXT5-EBC72VRT2U', 'width': 430, 'height': 85, 'depth': 540}),
     'srt192rmbp': ('ebm', {'label': 'SRT192RMBP', 'width': 432, 'height': 130, 'depth': 682.7}),
@@ -1990,6 +2074,7 @@ MODULE_BUILDERS.update({
     'ap9641': ('ap9641', {'width': 121, 'height': 38, 'depth': 114}),
     'rdu120': ('rdu120', {'width': 75.5, 'height': 37, 'depth': 132}),
     '02312tmx': ('huawei-pm30k', {'width': 442, 'height': 86, 'depth': 620}),
+    '3915102002-s': ('delta-dph20', {'width': 445, 'height': 88, 'depth': 576}),
 })
 def _xcvr_module(out, family, iface):
     """Pluggable transceiver / DAC / AOC outline per its MSA. Origin = cage positive stop (the bezel plane), -Y is the
@@ -2032,6 +2117,7 @@ _MODULE_FUNCS = {
     'networkm3': _network_m3_module, 'ap9641': _ap9641_module,
     'rdu120': _rdu120_module, 'rmcard205': _rmcard205_module,
     'huawei-pm30k': _huawei_pm30k_module,
+    'delta-dph20': _delta_dph20_module,
     'xcvr': _xcvr_module,
 }
 

@@ -195,6 +195,7 @@ export const MODULE_ASSET_URLS: Readonly<Record<string, string>> = {
   'RDU120': '/3d/modules/rdu120.glb',
   'RMCARD205': '/3d/modules/rmcard205.glb',
   '02312TMX': '/3d/modules/02312tmx.glb',
+  '3915102002-S': '/3d/modules/3915102002-s.glb',
   // VB-4 batch 2: pluggable optics/DAC by MSA outline (SFP, SFP+ and SFP28 share SFF-8432; QSFP+/QSFP28 share SFF-8661) and V-dimension power parts
   'GLC-LH-SMD': '/3d/modules/xcvr-sfp-lc.glb',
   'GLC-SX-MMD': '/3d/modules/xcvr-sfp-lc.glb',
