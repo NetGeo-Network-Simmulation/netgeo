@@ -69,7 +69,6 @@ _WHY_MODULES = {
     **{f"power:{p}": "no verified module dimensions: the Vertiv datasheet publishes no module mm figure (pack dimensions UNVERIFIED)"
        for p in ("R48-3000E3B", "I230-1200")},
     "power:DELTA-DPH-POWER-MODULE-20KW": "no verified module dimensions: only the 2U height class is printed, not width or depth (pack dimensions UNVERIFIED)",
-    "power:HUAWEI-UPS5000-E-30K-POWER-MODULE": "no verified module dimensions: Huawei publishes no module dimensions (only the 2U height class, pack dimensions UNVERIFIED)",
     "power:9PXEBM72RT": "no verified module dimensions: only the 2U height class and 39.19 kg are published, and the 9PXEBM72RT2U figures must not be transferred",
 }
 

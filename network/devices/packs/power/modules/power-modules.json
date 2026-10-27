@@ -604,8 +604,8 @@
       }
     },
     {
-      "part": "HUAWEI-UPS5000-E-30K-POWER-MODULE",
-      "display_name": "Huawei UPS5000-E 30 kVA power module (2U)",
+      "part": "02312TMX",
+      "display_name": "Huawei PM30K-V4S 30 kVA power module (2U, BOM 02312TMX)",
       "vendor": "Huawei",
       "category": "power-module",
       "compatible_hosts": [
@@ -616,29 +616,39 @@
         "rated_w": 30000,
         "rated_va": 30000
       },
+      "hot_swap": true,
       "physical": {
-        "ru": 2
+        "ru": 2,
+        "width_mm": 442,
+        "depth_mm": 620,
+        "height_mm": 86,
+        "weight_kg": 21
       },
       "field_provenance": {
         "part_number": {
-          "status": "UNVERIFIED",
-          "source": "https://digitalpower.huawei.com/admin/asset/v1/pro/view/9adf7e7ca6c24bf1a0e530514448a97c.pdf",
-          "note": "Placeholder id: the datasheet gives no module order code."
+          "status": "V",
+          "source": "https://www.mtcdubai.com/en/product/huawei-ups5000e-30kva-power-module-electronic-module-without-battery",
+          "note": "Orderable Huawei BOM 02312TMX family (regional listing 02312TMX-004); Huawei model PM30K-V4S is a 30 kVA, 2U UPS5000-E function module."
         },
         "power_source": {
           "status": "V",
-          "source": "https://digitalpower.huawei.com/admin/asset/v1/pro/view/9adf7e7ca6c24bf1a0e530514448a97c.pdf",
-          "note": "30 kVA / 30 kW module, 2U, hot-swap."
+          "source": "https://info.support.huawei.com/Energy/info/en_US/all/docView/EDOC1100136776?lang=2",
+          "note": "Huawei UPS5000-E manual: PFC rectifier plus inverter, rated 30 kVA / 30 kW."
         },
         "dimensions": {
-          "status": "UNVERIFIED",
-          "source": "https://digitalpower.huawei.com/admin/asset/v1/pro/view/9adf7e7ca6c24bf1a0e530514448a97c.pdf",
-          "note": "Module dimensions and weight are not published."
+          "status": "V",
+          "source": "https://info.support.huawei.com/Energy/info/en_US/all/docView/EDOC1100136776?lang=2",
+          "note": "Huawei power-module specifications: 86 x 442 x 620 mm H x W x D and weight below 21 kg; 21 kg is retained as the conservative simulation envelope value."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://digitalpower.huawei.com/hk/data-center-facility/ups5000e-brochure-30-120k-fm",
+          "note": "Huawei identifies the 30 kVA module as a 2U hot-swappable power module."
         },
         "compatibility": {
           "status": "V",
-          "source": "https://digitalpower.huawei.com/admin/asset/v1/pro/view/9adf7e7ca6c24bf1a0e530514448a97c.pdf",
-          "note": "Up to 4 per cabinet."
+          "source": "https://info.support.huawei.com/Energy/info/en_US/all/docView/EDOC1100136776?lang=2",
+          "note": "UPS5000-E-120K-FM accepts one to four 30 kVA power modules for 30/60/90/120 kVA capacity."
         }
       }
     },

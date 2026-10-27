@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { devicePacksApi } from '@/api/client';
 import { emptyModuleFor, getModuleAsset, loadModuleAssets, moduleAnchor, MODULE_ASSET_URLS, resetPackModuleUrls } from './moduleAssets';
 
@@ -92,9 +95,21 @@ describe('power pack module assets', () => {
     expect(MODULE_ASSET_URLS['AP9641']).toBe('/3d/modules/ap9641.glb');
     expect(MODULE_ASSET_URLS['RDU120']).toBe('/3d/modules/rdu120.glb');
     expect(MODULE_ASSET_URLS['RMCARD205']).toBe('/3d/modules/rmcard205.glb');
+    expect(MODULE_ASSET_URLS['02312TMX']).toBe('/3d/modules/02312tmx.glb');
     expect(moduleAnchor('ebm3')).toBe('slot_ebm3');
     expect(moduleAnchor('rect5')).toBe('slot_rect5');
     expect(moduleAnchor('card1')).toBe('slot_card1');
+  });
+
+  it('keeps the Huawei 02312TMX GLB inside its exact published envelope', async () => {
+    const file = path.resolve(__dirname, '../../../public/3d/modules/02312tmx.glb');
+    const buf = await readFile(file);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(0.442, 3);
+    expect(size.y).toBeCloseTo(0.086, 3);
+    expect(size.z).toBeCloseTo(0.620, 3);
   });
 });
 

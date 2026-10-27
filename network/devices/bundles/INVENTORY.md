@@ -61,7 +61,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | hitachi-vantara | Hitachi Vantara | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
 | hitron-technologies | Hitron Technologies | 1 | 0 | 1/1 | 0/0 | yes | 1 | ont-firmware |
 | hpe | HPE | 2 | 0 | 2/2 | 0/0 | yes | 2 | arubaos-switch, linux |
-| huawei | Huawei | 7 | 30 | 7/7 | 29/30 | yes | 7 | ont-firmware, ran-os, vrp* |
+| huawei | Huawei | 7 | 30 | 7/7 | 30/30 | yes | 7 | ont-firmware, ran-os, vrp* |
 | huber-suhner | HUBER+SUHNER | 1 | 0 | 1/1 | 0/0 | yes | 0 | - |
 | humax | Humax | 1 | 0 | 1/1 | 0/0 | yes | 1 | ont-firmware |
 | ibm | IBM | 1 | 1 | 1/1 | 1/1 | yes | 1 | storage-virtualize |

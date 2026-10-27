@@ -1888,6 +1888,85 @@ def _rmcard205_module(out, width, height, depth):
     fx.export(objs, out)
 
 
+def _huawei_pm30k_module(out, width, height, depth):
+    """Huawei PM30K-V4S / BOM 02312TMX exact-envelope power module.
+
+    Huawei publishes the 442 x 86 x 620 mm (W x H x D) envelope, sub-21 kg
+    mass, 30 kVA / 30 kW rating and the service inventory: positioning lock,
+    green/yellow/red indicators, ready switch, rear output port and rear input
+    port.  The manufacturer figure and same-generation module imagery support
+    the ventilated face and two pull handles. Fan count and all offsets below
+    are restrained authored cues because Huawei does not publish a dimensioned
+    fascia drawing. Origin = cabinet face; the module extends into +Y.
+    """
+    sku = spec.c9300()
+    m = fx.Model('huawei-pm30k-v4s', sku)
+
+    # Keep the cabinet insertion envelope exact; the front and rear service
+    # plates close an otherwise open sheet-metal shell.
+    m.box('psu-body', (0, depth / 2, 0), (width, depth, height), skip='-y +y')
+    front = fx.Panel(m, .35, -1, spec.swatch_uv('psu-body'), width, height,
+                     skirt=1.6, chamfer=1.0)
+    rear = fx.Panel(m, depth - .35, 1, spec.swatch_uv('psu-body'), width, height,
+                    skirt=1.6, chamfer=1.0)
+
+    # The 2U face is dominated by three guarded intakes.  A narrow control
+    # strip at left carries the exact manual-listed lock, indicators and ready
+    # switch; the service handles remain inside the published 442 mm width.
+    for x in (-75.0, 27.0, 129.0):
+        fx.fan_tray(front, x, 0, 88.0, 72.0, r=31.5, blades=7)
+    control_x = -166.0
+    m.box('blank-plate', (control_x, front.inn(.42), 0), (47.0, .7, 72.0), skip=front.back)
+    m.frustum('nickel-dark', 'rubber', control_x, front.out(.05), 22.0,
+              8.0, 7.0, .35, front.side, n=20)
+    for z, sw in ((6.0, 'led-green'), (-2.0, 'led-amber'), (-10.0, 'led-red')):
+        fx.led(front, control_x, z, sw, r=1.7, proud=.3)
+    fx.button(front, control_x, -24.0, 3.0)
+
+    # Two folded pull handles frame the removable module without implying rack
+    # ears: this FRU slides into a cabinet bay rather than a standard 19-in rack.
+    for x in (-209.0, 209.0):
+        m.box('psu-handle', (x, 3.8, 0), (8.0, 7.0, 61.0))
+        for z in (-29.0, 29.0):
+            m.box('nickel-dark', (x, 2.0, z), (12.0, 4.0, 5.0))
+
+    # Rear connector inventory follows Huawei's Figure 2-9.  Connector shapes
+    # communicate separate high-current input/output interfaces; exact mating
+    # hardware and offsets are not asserted.
+    for x, label in ((-105.0, 'OUTPUT'), (105.0, 'INPUT')):
+        m.box('blank-plate', (x, rear.inn(.55), 0), (132.0, .8, 58.0), skip=rear.back)
+        for sx in (-1, 1):
+            for z in (-15.0, 15.0):
+                m.frustum('cavity-wall', 'contact-gold', x + sx * 31.0,
+                          rear.out(.02), z, 5.2, 4.8, .22, rear.side, n=16)
+        for sx in (-1, 1):
+            fx.screw(rear, x + sx * 56.0, 0, r=1.25)
+
+    # Emit both faces through the shared material palette instead of sampling
+    # unrelated chassis artwork.
+    for panel in (front, rear):
+        m.fill('detail', [panel.outer] + panel.holes, panel.y, panel.side,
+               spec.swatch_uv('psu-body'))
+        for (x0, z0), (x1, z1) in zip(panel.outer, panel.outer[1:] + panel.outer[:1]):
+            dx, dz = x1 - x0, z1 - z0
+            m.quad('psu-body', [(x0, panel.y, z0), (x1, panel.y, z1),
+                                (x1, panel.inn(panel.skirt), z1),
+                                (x0, panel.inn(panel.skirt), z0)],
+                   Vector((dz, 0, -dx)))
+
+    mats = fx.make_materials('c9300', 'huawei')
+    objs = m.finish(mats)
+    label_mat = bpy.data.materials.new('huawei-pm30k-label')
+    label_mat.diffuse_color = (.86, .87, .88, 1)
+    objs.append(_module_label('PM30K-V4S  30 kVA', width, height, label_mat,
+                              y_mm=-.09, z_mm=-35.0))
+    objs.append(_rear_labels((
+        ('OUTPUT', -105.0, 34.0, .00046), ('INPUT', 105.0, 34.0, .00046),
+        ('02312TMX', 0, -35.0, .00048),
+    ), 'huawei-pm30k-rear-labels', y_mm=depth - .08))
+    fx.export(objs, out)
+
+
 MODULE_BUILDERS.update({
     'gxt5-ebc72vrt2u': ('ebm', {'label': 'GXT5-EBC72VRT2U', 'width': 430, 'height': 85, 'depth': 540}),
     'srt192rmbp': ('ebm', {'label': 'SRT192RMBP', 'width': 432, 'height': 130, 'depth': 682.7}),
@@ -1910,6 +1989,7 @@ MODULE_BUILDERS.update({
     'rmcard205': ('rmcard205', {'width': 54, 'height': 36.1, 'depth': 76.5}),
     'ap9641': ('ap9641', {'width': 121, 'height': 38, 'depth': 114}),
     'rdu120': ('rdu120', {'width': 75.5, 'height': 37, 'depth': 132}),
+    '02312tmx': ('huawei-pm30k', {'width': 442, 'height': 86, 'depth': 620}),
 })
 def _xcvr_module(out, family, iface):
     """Pluggable transceiver / DAC / AOC outline per its MSA. Origin = cage positive stop (the bezel plane), -Y is the
@@ -1951,6 +2031,7 @@ _MODULE_FUNCS = {
     'dpr2900b': _delta_dpr2900b_module, 'nmc': _nmc_module,
     'networkm3': _network_m3_module, 'ap9641': _ap9641_module,
     'rdu120': _rdu120_module, 'rmcard205': _rmcard205_module,
+    'huawei-pm30k': _huawei_pm30k_module,
     'xcvr': _xcvr_module,
 }
 

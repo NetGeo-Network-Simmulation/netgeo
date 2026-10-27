@@ -89,6 +89,19 @@ def test_nmc_cards_and_rectifier_modules_take_their_slots():
         install_module(node(plant.id), plant, CAT, "R48-3500e")           # that one belongs to the PSS4850 shelf
 
 
+def test_huawei_pm30k_uses_the_real_bom_and_fills_four_verified_bays():
+    ups = DEVICES["power:huawei-ups5000-e-120k-fm"]
+    module = CAT["02312TMX"]
+    assert module.physical == {"ru": 2, "width_mm": 442, "depth_mm": 620, "height_mm": 86, "weight_kg": 21}
+    n = node(ups.id)
+    for slot in ("pm1", "pm2", "pm3", "pm4"):
+        n = install_module(n, ups, CAT, "02312TMX")
+        assert n.installed_modules[-1].slot_id == slot
+    with pytest.raises(ModuleError) as full:
+        install_module(n, ups, CAT, "02312TMX")
+    assert full.value.code == "no_free_slot"
+
+
 def test_rack_heat_with_real_ups_pdu_and_plant():
     it = dt.DeviceType(id="lab:it", name="it", power_watts_idle=1000, power_watts_max=2000, power_provenance={"typical_w": "V", "max_w": "V"})
     devices = {**DEVICES, "lab:it": it}

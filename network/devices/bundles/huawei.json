@@ -1,10 +1,5 @@
 {
-  "asset_status": {
-    "power:HUAWEI-UPS5000-E-30K-POWER-MODULE": {
-      "reason": "no verified module dimensions: Huawei publishes no module dimensions (only the 2U height class, pack dimensions UNVERIFIED)",
-      "status": "placeholder"
-    }
-  },
+  "asset_status": {},
   "assets": {
     "devices": {
       "cell-site:huawei-bbu5900-enb": {
@@ -123,6 +118,9 @@
       },
       "modules:HUAWEI-MA5800-MPLH": {
         "glb": "/3d/modules/huawei-ma5800-mplh.glb"
+      },
+      "power:02312TMX": {
+        "glb": "/3d/modules/02312tmx.glb"
       }
     }
   },
@@ -223,7 +221,7 @@
     "modules:H902NCEB01",
     "modules:H902PILA",
     "modules:HUAWEI-MA5800-MPLH",
-    "power:HUAWEI-UPS5000-E-30K-POWER-MODULE"
+    "power:02312TMX"
   ],
   "nos_profile": {
     "targets": [
