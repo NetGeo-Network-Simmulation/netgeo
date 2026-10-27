@@ -5,7 +5,8 @@ Headless script that generates the connector-boot / cage GLB assets used by
 
 ## Rebuild from scratch
 
-Run Blender through `python tools/blender/run_blender.py` (one process at a time, RAM guard, CPU-only Mesa);
+Run Blender through `python tools/blender/run_blender.py` (one process at a time, adaptive desktop CPU/RAM reserve,
+CPU-only Mesa so the Intel iGPU remains available to the compositor);
 see "Running Blender safely" in `FIDELITY.md`.
 
 Requires Blender 5.2.0 LTS (tested at `/usr/bin/blender`):

@@ -37,6 +37,8 @@ MAX_GROUP = 4
 # scene sits near 1.6 GB however many keys the process renders).
 PER_KEY_MB = {'build': 320, 'render': 800}
 HEADROOM_MB = 1024
+DESKTOP_RESERVE_MB = 4096
+DESKTOP_RESERVE_CORES = 2
 GRAPHICAL_PROCESSES = {'gnome-shell', 'kwin_wayland', 'kwin_x11', 'plasmashell', 'Xorg', 'Xwayland'}
 
 try:
@@ -202,6 +204,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--threads', type=int, default=max(1, min(4, (os.cpu_count() or 2) // 2)))
     ap.add_argument('--max-ram-mb', type=int, default=3072)
+    ap.add_argument('--desktop-reserve-mb', type=int, default=DESKTOP_RESERVE_MB,
+                    help='minimum MemAvailable left to the graphical desktop (default 4096)')
+    ap.add_argument('--desktop-reserve-cores', type=int, default=DESKTOP_RESERVE_CORES,
+                    help='logical CPU cores left outside Blender while the graphical desktop is active (default 2)')
     ap.add_argument('--lock-timeout', type=float, default=1800)
     ap.add_argument('--group', type=int, default=MAX_GROUP, help=f'build/render-many: keys per Blender process (1-{MAX_GROUP})')
     ap.add_argument('--allow-active-desktop-render', action='store_true',
@@ -214,12 +220,20 @@ def main():
 
     desktop = graphical_desktop_processes()
     desktop_active = bool(desktop)
-    if desktop_active and opts.threads > 1:
-        print(f'[run_blender] graphical desktop active: threads reduced {opts.threads} -> 1', flush=True)
-        opts.threads = 1
-    if desktop_active and opts.max_ram_mb > 1024:
-        print(f'[run_blender] graphical desktop active: RAM guard reduced {opts.max_ram_mb} -> 1024 MB', flush=True)
-        opts.max_ram_mb = 1024
+    if desktop_active:
+        total_cores = os.cpu_count() or 2
+        spare_cores = max(1, total_cores - max(1, opts.desktop_reserve_cores))
+        if opts.threads > spare_cores:
+            print(f'[run_blender] graphical desktop active: threads reduced {opts.threads} -> {spare_cores} '
+                  f'({opts.desktop_reserve_cores} logical cores reserved)', flush=True)
+            opts.threads = spare_cores
+        if psutil:
+            available_mb = int(psutil.virtual_memory().available / 2**20)
+            spare_ram_mb = max(512, available_mb - max(1024, opts.desktop_reserve_mb))
+            if opts.max_ram_mb > spare_ram_mb:
+                print(f'[run_blender] graphical desktop active: RAM guard reduced {opts.max_ram_mb} -> {spare_ram_mb} MB '
+                      f'({opts.desktop_reserve_mb} MB MemAvailable reserved)', flush=True)
+                opts.max_ram_mb = spare_ram_mb
     if opts.cmd in ('render', 'render-many') and desktop_active and not opts.allow_active_desktop_render:
         names = ', '.join(sorted(desktop))
         sys.exit('render deferred: graphical desktop is active '
