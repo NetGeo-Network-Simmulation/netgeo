@@ -84,7 +84,9 @@ describe('power pack module assets', () => {
     expect(MODULE_ASSET_URLS['SRT192RMBP']).toBe('/3d/modules/srt192rmbp.glb');
     expect(MODULE_ASSET_URLS['BP72V60ART2U']).toBe('/3d/modules/bp72v60art2u.glb');
     expect(MODULE_ASSET_URLS['BPE72V60ART2U']).toBe('/3d/modules/bpe72v60art2u.glb');
-    for (const part of ['R48-3500e', 'R48-3500e3', 'R48-3500E4']) expect(MODULE_ASSET_URLS[part]).toBe('/3d/modules/r48-3500e.glb');
+    expect(MODULE_ASSET_URLS['R48-3500e']).toBe('/3d/modules/r48-3500e.glb');
+    expect(MODULE_ASSET_URLS['R48-3500e3']).toBe('/3d/modules/r48-3500e3.glb');
+    expect(MODULE_ASSET_URLS['R48-3500E4']).toBe('/3d/modules/r48-3500e4.glb');
     expect(MODULE_ASSET_URLS['R48-3000E3B']).toBe('/3d/modules/r48-3000e3b.glb');
     expect(MODULE_ASSET_URLS['I230-1200']).toBe('/3d/modules/i230-1200.glb');
     expect(MODULE_ASSET_URLS['AP9641']).toBe('/3d/modules/ap9641.glb');

@@ -1486,7 +1486,7 @@ def _rect_module(out, label, width, height, depth, skin='cisco'):
     fx.export(objs, out)
 
 
-def _vertiv_esure_module(out, label, width, height, depth, label_swatch='led-green'):
+def _vertiv_esure_module(out, label, width, height, depth, label_swatch='led-green', light_legend=False):
     """Vertiv eSure R48/I230 cartridge from the exact product datasheets.
 
     Vertiv publishes the envelope and an unobstructed three-quarter product
@@ -1517,7 +1517,8 @@ def _vertiv_esure_module(out, label, width, height, depth, label_swatch='led-gre
     fx.fan_tray(panel, 19.4, 0.5, w=38.0, h=38.0, r=17.2, blades=7)
 
     # Left legend field and the three documented Normal / Alarm / Failure LEDs.
-    m.box('blank-plate', (-21.5, -1.15, 0), (36.0, 1.6, 36.0), skip='+y')
+    m.box('sticker' if light_legend else 'blank-plate',
+          (-21.5, -1.15, 0), (36.0, 1.6, 36.0), skip='+y')
     for z, sw in ((4.5, 'led-green'), (-1.0, 'led-amber'), (-6.5, 'led-red')):
         m.frustum(sw, sw, -31.0, -1.98, z, .85, .62, .45, -1, n=10)
 
@@ -1544,8 +1545,11 @@ def _vertiv_esure_module(out, label, width, height, depth, label_swatch='led-gre
     objs = m.finish(mats)
 
     pale = bpy.data.materials.new(f'{asset_id}-legend')
-    pale.diffuse_color = (.82, .84, .84, 1)
-    brand = _module_label('VERTIV', 31.0, 8.0, pale, y_mm=-2.55, z_mm=12.0)
+    pale.diffuse_color = ((.22, .23, .24, 1) if light_legend else (.82, .84, .84, 1))
+    pale.use_nodes = True
+    pale.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = pale.diffuse_color
+    pale.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .72
+    brand = _module_label('VERTIV', 31.0, 8.0, pale, y_mm=-2.75, z_mm=12.0)
     brand.location.x = -.0215
     objs.append(brand)
 
@@ -1556,6 +1560,9 @@ def _vertiv_esure_module(out, label, width, height, depth, label_swatch='led-gre
         mlabel.diffuse_color = (.02, .035, .02, 1)
     else:
         mlabel.diffuse_color = (.82, .84, .84, 1)
+    mlabel.use_nodes = True
+    mlabel.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = mlabel.diffuse_color
+    mlabel.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .72
     model = _module_label(label, 29.0, 5.0, mlabel, y_mm=-2.75, z_mm=-14.6)
     model.location.x = -.0215
     objs.append(model)
@@ -1890,6 +1897,10 @@ MODULE_BUILDERS.update({
     'r48-3500e': ('rect', {'label': 'R48-3500e', 'width': 85.3, 'height': 132, 'depth': 287}),
     'r48-3000e3b': ('vertiv-esure', {'label': 'R48-3000E3B', 'width': 84.5, 'height': 41, 'depth': 330,
                                      'label_swatch': 'led-green'}),
+    'r48-3500e3': ('vertiv-esure', {'label': 'R48-3500e3', 'width': 84.5, 'height': 41, 'depth': 330,
+                                    'label_swatch': 'led-green'}),
+    'r48-3500e4': ('vertiv-esure', {'label': 'R48-3500E4', 'width': 84.5, 'height': 41, 'depth': 330,
+                                    'label_swatch': 'led-green', 'light_legend': True}),
     'i230-1200': ('vertiv-esure', {'label': 'I230-1200', 'width': 84.5, 'height': 41, 'depth': 252.5,
                                    'label_swatch': 'rubber'}),
     '9pxebm72rt': ('eaton9pxebm', {'label': '9PXEBM72RT', 'width': 439.42, 'height': 86.36, 'depth': 604.52}),

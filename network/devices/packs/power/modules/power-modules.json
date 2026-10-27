@@ -351,8 +351,10 @@
       "vendor": "Vertiv",
       "category": "power-module",
       "part_numbers": [
-        "BML440068/1"
+        "BML440068/1",
+        "1R483500e3"
       ],
+      "hot_swap": true,
       "compatible_hosts": [
         "device:power:vertiv-netsure-7100-17k5"
       ],
@@ -367,16 +369,27 @@
           }
         ]
       },
+      "physical": {
+        "width_mm": 84.5,
+        "depth_mm": 330,
+        "height_mm": 41,
+        "weight_kg": 1.7
+      },
       "field_provenance": {
         "power_source": {
           "status": "V",
-          "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",
-          "note": "Ordering list: R48-3500e3, BML440068/1, efficiency 96.3 % (peak, no load stated; idle loss not published)."
+          "source": "https://www.vertiv.com/499358/globalassets/products/critical-power/dc-power-systems/r48-3500e3-rectifier-ds-en-gl-dc_1_135806_0.pdf",
+          "note": "Exact SKU data sheet: 3500 W, 73 A at -48 VDC, 96.3 % peak efficiency and 85-305 VAC input. NetSure 7100 ordering list also provides regional code BML440068/1."
         },
         "dimensions": {
-          "status": "UNVERIFIED",
-          "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",
-          "note": "Module dimensions not given for this model."
+          "status": "V",
+          "source": "https://www.vertiv.com/499358/globalassets/products/critical-power/dc-power-systems/r48-3500e3-rectifier-ds-en-gl-dc_1_135806_0.pdf",
+          "note": "Exact SKU mechanics: 41 x 84.5 x 330 mm H x W x D, 1.7 kg."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.vertiv.com/499358/globalassets/products/critical-power/dc-power-systems/r48-3500e3-rectifier-ds-en-gl-dc_1_135806_0.pdf",
+          "note": "Exact sheet states hot-pluggable modules can be maintained during live system operation."
         },
         "compatibility": {
           "status": "V",
@@ -391,7 +404,8 @@
       "vendor": "Vertiv",
       "category": "power-module",
       "part_numbers": [
-        "BML440069/1"
+        "BML440069/1",
+        "1R483500E4"
       ],
       "compatible_hosts": [
         "device:power:vertiv-netsure-7100-17k5"
@@ -407,16 +421,22 @@
           }
         ]
       },
+      "physical": {
+        "width_mm": 84.5,
+        "depth_mm": 330,
+        "height_mm": 41,
+        "weight_kg": 1.9
+      },
       "field_provenance": {
         "power_source": {
           "status": "V",
-          "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",
-          "note": "Ordering list: R48-3500E4, BML440069/1, efficiency 98 % (peak, no load stated; idle loss not published)."
+          "source": "https://www.vertiv.com/48ec95/globalassets/products/critical-power/dc-power-systems/r48-3500e4-rectifier-ds-en-gl-dc.pdf",
+          "note": "Exact SKU data sheet: 3500 W, 73 A at -48 VDC, 98 % peak efficiency and 85-264 VAC input. NetSure 7100 ordering list also provides regional code BML440069/1."
         },
         "dimensions": {
-          "status": "UNVERIFIED",
-          "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",
-          "note": "Module dimensions not given for this model."
+          "status": "V",
+          "source": "https://www.vertiv.com/48ec95/globalassets/products/critical-power/dc-power-systems/r48-3500e4-rectifier-ds-en-gl-dc.pdf",
+          "note": "Exact SKU mechanics: 41 x 84.5 x 330 mm H x W x D, 1.9 kg."
         },
         "compatibility": {
           "status": "V",
