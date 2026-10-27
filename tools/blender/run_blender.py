@@ -15,6 +15,9 @@ Options (before the subcommand's own args):  --threads N  --max-ram-mb M  --lock
   across every agent/terminal; the others wait with a message and give up after --lock-timeout.
 * The child runs at below-normal priority with a thread cap (default min(4, cores/2)) and is killed
   cleanly if its working set exceeds --max-ram-mb (needs psutil; without it the guard is off, with a warning).
+* Hardware OpenGL is disabled for every background Blender process. Mesa llvmpipe keeps Blender off the desktop GPU;
+  render quality and samples are unchanged. Render commands refuse to run while a graphical desktop is active unless
+  the caller supplies --allow-active-desktop-render after the user has explicitly accepted that risk.
 """
 import argparse
 import glob
@@ -34,6 +37,7 @@ MAX_GROUP = 4
 # scene sits near 1.6 GB however many keys the process renders).
 PER_KEY_MB = {'build': 320, 'render': 800}
 HEADROOM_MB = 1024
+GRAPHICAL_PROCESSES = {'gnome-shell', 'kwin_wayland', 'kwin_x11', 'plasmashell', 'Xorg', 'Xwayland'}
 
 try:
     import psutil
@@ -94,19 +98,53 @@ def release(f):
     f.close()  # closing drops the OS lock; the stale text is overwritten by the next holder
 
 
-def child_env(blender):
-    """Blender's glTF exporter dlopen()s libmeshoptimizer.so by bare name; a symlinked launcher (~/.local/bin/blender)
-    leaves it off the loader path, so add the install's own lib dir."""
+def graphical_desktop_processes():
+    """Return active desktop processes; an empty set means a headless/TTY session."""
+    if not psutil:
+        return set()
+    found = set()
+    for process in psutil.process_iter(['name']):
+        try:
+            name = process.info.get('name')
+            if name in GRAPHICAL_PROCESSES:
+                found.add(name)
+        except psutil.Error:
+            continue
+    return found
+
+
+def child_env(blender, threads):
+    """Create a bounded, CPU-only Blender environment.
+
+    Blender's glTF exporter dlopen()s libmeshoptimizer.so by bare name; a symlinked launcher
+    (~/.local/bin/blender) leaves it off the loader path, so add the install's own lib dir.
+    Mesa software rendering is mandatory here: repeated Eevee jobs on the Intel i915 desktop GPU
+    caused GPU hangs and host lockups even though process RSS stayed below the memory guard.
+    """
     env = dict(os.environ)
     lib = os.path.join(os.path.dirname(os.path.realpath(blender)), 'lib')
     if os.name != 'nt' and os.path.isdir(lib):
         env['LD_LIBRARY_PATH'] = lib + os.pathsep + env.get('LD_LIBRARY_PATH', '')
+    if os.name != 'nt':
+        env.update({
+            'LIBGL_ALWAYS_SOFTWARE': '1',
+            'GALLIUM_DRIVER': 'llvmpipe',
+            'LP_NUM_THREADS': str(max(1, threads)),
+            'MESA_SHADER_CACHE_DISABLE': 'true',
+            'OMP_NUM_THREADS': str(max(1, threads)),
+            'OPENBLAS_NUM_THREADS': str(max(1, threads)),
+            'MKL_NUM_THREADS': str(max(1, threads)),
+            'NUMEXPR_NUM_THREADS': str(max(1, threads)),
+        })
     return env
 
 
-def pick_group(requested, kind):
+def pick_group(requested, kind, desktop_active=False):
     """Shrink the group while MemAvailable is below group x per-key peak + 1 GB (needs psutil)."""
     group = max(1, min(requested, MAX_GROUP))
+    if desktop_active and group > 1:
+        print(f'[run_blender] graphical desktop active: group reduced {group} -> 1', flush=True)
+        group = 1
     if not psutil:
         return group
     avail = psutil.virtual_memory().available / 2**20
@@ -124,10 +162,15 @@ def run(script, args, opts, label):
     lock = acquire(label, opts.lock_timeout)
     try:
         flags = 0x4000 if os.name == 'nt' else 0  # BELOW_NORMAL_PRIORITY_CLASS
-        child = subprocess.Popen(cmd, creationflags=flags, env=child_env(cmd[0]))
+        child = subprocess.Popen(cmd, creationflags=flags, env=child_env(cmd[0], opts.threads))
         if os.name != 'nt':
-            os.setpriority(os.PRIO_PROCESS, child.pid, 10)
+            os.setpriority(os.PRIO_PROCESS, child.pid, 15)
         proc = psutil.Process(child.pid) if psutil else None
+        if proc and os.name != 'nt':
+            try:
+                proc.ionice(psutil.IOPRIO_CLASS_IDLE)
+            except (AttributeError, psutil.Error, PermissionError):
+                pass
         peak, start, over = 0, time.time(), False
         while child.poll() is None:
             if proc:
@@ -161,27 +204,47 @@ def main():
     ap.add_argument('--max-ram-mb', type=int, default=3072)
     ap.add_argument('--lock-timeout', type=float, default=1800)
     ap.add_argument('--group', type=int, default=MAX_GROUP, help=f'build/render-many: keys per Blender process (1-{MAX_GROUP})')
+    ap.add_argument('--allow-active-desktop-render', action='store_true',
+                    help='override the desktop render guard only after explicit user authorization; software GL remains mandatory')
     ap.add_argument('cmd', choices=['build', 'render', 'render-many', 'script'])
     ap.add_argument('rest', nargs=argparse.REMAINDER)
     opts = ap.parse_args()
     if not psutil:
         print('[run_blender] psutil missing: RAM guard disabled (pip install psutil)', flush=True)
 
+    desktop = graphical_desktop_processes()
+    desktop_active = bool(desktop)
+    if desktop_active and opts.threads > 1:
+        print(f'[run_blender] graphical desktop active: threads reduced {opts.threads} -> 1', flush=True)
+        opts.threads = 1
+    if desktop_active and opts.max_ram_mb > 1024:
+        print(f'[run_blender] graphical desktop active: RAM guard reduced {opts.max_ram_mb} -> 1024 MB', flush=True)
+        opts.max_ram_mb = 1024
+    if opts.cmd in ('render', 'render-many') and desktop_active and not opts.allow_active_desktop_render:
+        names = ', '.join(sorted(desktop))
+        sys.exit('render deferred: graphical desktop is active '
+                 f'({names}). Full-quality rendering is intentionally blocked to protect desktop stability; '
+                 'run from a logged-out/headless session, or use --allow-active-desktop-render only with explicit user approval.')
+    if os.name != 'nt':
+        print(f'[run_blender] CPU-only Mesa llvmpipe, {opts.threads} thread(s); hardware GPU disabled', flush=True)
+
     results = []
     if opts.cmd == 'build':
         build = os.path.join(HERE, 'build_assets.py')
         keys = opts.rest
         if not keys:
-            probe = subprocess.run([find_blender(), '--background', '--factory-startup', '--python', build, '--', '--list-fidelity'],
-                                   capture_output=True, text=True, check=False).stdout
+            blender = find_blender()
+            probe = subprocess.run([blender, '--background', '--factory-startup', '--python', build, '--', '--list-fidelity'],
+                                   capture_output=True, text=True, check=False,
+                                   env=child_env(blender, opts.threads)).stdout
             keys = next(line.split()[1:] for line in probe.splitlines() if line.startswith('FIDELITY_KEYS'))
-        group = pick_group(opts.group, 'build')
+        group = pick_group(opts.group, 'build', desktop_active)
         jobs = [(build, ['--only-fidelity', *keys[i:i + group]], ' '.join(keys[i:i + group]))
                 for i in range(0, len(keys), group)]
     elif opts.cmd == 'render-many':
         outdir, rest = opts.rest[0], opts.rest[1:]
         glbs, views = [a for a in rest if a.endswith('.glb')], [a for a in rest if not a.endswith('.glb')]
-        group = pick_group(opts.group, 'render')
+        group = pick_group(opts.group, 'render', desktop_active)
         jobs = []
         for i in range(0, len(glbs), group):
             chunk = glbs[i:i + group]

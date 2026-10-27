@@ -52,6 +52,13 @@ python3 tools/blender/run_blender.py render-many <outdir> <a.glb> <b.glb> ... fr
 python3 tools/blender/run_blender.py script <script.py> [args ...]
 ```
 
+Background Blender is CPU-only by policy: the launcher forces Mesa llvmpipe and bounds its worker threads, so it does
+not share the Intel i915 render queue with GNOME or Codex. Builds and inspection scripts may run on the active desktop;
+they automatically shrink to one SKU, one thread and a 1024 MiB guard per process, at nice 15 and idle I/O priority.
+Full-quality renders keep their requested resolution and samples but
+are deferred while a graphical desktop session is active. Run them from a logged-out/headless session. The
+`--allow-active-desktop-render` escape hatch requires explicit user authorization and still uses software OpenGL.
+
 - **One Blender process at a time, machine-wide.** The runner takes an exclusive lock
   (`netgeo-blender.lock` in the user temp dir). A second run prints who holds it and waits;
   it gives up after `--lock-timeout` (default 1800 s). Do not start Blender by any other route
@@ -64,7 +71,8 @@ python3 tools/blender/run_blender.py script <script.py> [args ...]
 - **Failures are isolated.** A key that throws is reported (`FAILED <key>`), the other keys still run, the Blender
   process and the runner exit non-zero at the end (unknown keys count as failures).
 - **Group fallback:** before a batch the runner checks `MemAvailable`; if it is below `group x per-key peak + 1 GB`
-  (320 MB per key for builds, 800 MB for renders) the group shrinks and the runner logs it.
+  (320 MB per key for builds, 800 MB for renders) the group shrinks and the runner logs it. An active graphical desktop
+  also forces one SKU per process.
 - **Thread cap:** `-t` defaults to `min(4, cores/2)`; override with `--threads`. The child runs at below-normal priority.
 - **RAM guard:** `--max-ram-mb` (default 3072) kills the whole Blender process and exits 3 if its working set
   is exceeded (needs `psutil`; without it the guard and the fallback are off and the runner warns). An Eevee QA render
