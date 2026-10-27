@@ -55,6 +55,15 @@
         "environmental sensor input",
         "UL 2900"
       ],
+      "power": {
+        "rated_w": 3.6
+      },
+      "physical": {
+        "width_mm": 75.5,
+        "depth_mm": 132,
+        "height_mm": 37,
+        "weight_kg": 0.2
+      },
       "field_provenance": {
         "features": {
           "status": "V",
@@ -62,14 +71,14 @@
           "note": "RDU120: 10/100/1000, web, MIB, configuration cable, environmental sensors, UL 2900."
         },
         "dimensions": {
-          "status": "UNVERIFIED",
-          "source": "https://www.vertiv.com/49e967/globalassets/products/critical-power/uninterruptible-power-supplies-ups/liebert-gxt5-750va-to-3kva-brochure.pdf",
-          "note": "Dimensions not published on the pages read."
+          "status": "V",
+          "source": "https://www.vertiv.com/4913e1/globalassets/products/monitoring-control-and-management/monitoring/vertiv-liebert-intellislot-rdu120-card/vertiv-liebert-intellislot-rdu120-communications-card-data-sheet-av-49574.pdf",
+          "note": "Exact RDU120 data sheet: 75.5 x 132 x 37 mm W x D x H, 0.2 kg assembled."
         },
         "power": {
-          "status": "UNVERIFIED",
-          "source": "https://www.vertiv.com/49e967/globalassets/products/critical-power/uninterruptible-power-supplies-ups/liebert-gxt5-750va-to-3kva-brochure.pdf",
-          "note": "Power draw not published."
+          "status": "V",
+          "source": "https://www.vertiv.com/4913e1/globalassets/products/monitoring-control-and-management/monitoring/vertiv-liebert-intellislot-rdu120-card/vertiv-liebert-intellislot-rdu120-communications-card-data-sheet-av-49574.pdf",
+          "note": "DC input 7-12 VDC; 3.6 W maximum power consumption."
         }
       }
     },
@@ -129,8 +138,13 @@
         "LDAP",
         "temperature probe included"
       ],
-      "weight_kg": 0.09,
-      "dimensions_raw": "12.1 / 3.8 / 11.4 cm (axes not labelled after text extraction)",
+      "hot_swap": false,
+      "physical": {
+        "width_mm": 121,
+        "depth_mm": 114,
+        "height_mm": 38,
+        "weight_kg": 0.09
+      },
       "field_provenance": {
         "features": {
           "status": "V",
@@ -138,9 +152,14 @@
           "note": "Ethernet 10/100/1000, HTTP, HTTPS, SSH, FTP, SNMP, DHCP, BOOTP, RADIUS and LDAP, temperature probe and micro-USB cable included."
         },
         "dimensions": {
-          "status": "UNVERIFIED",
-          "source": "https://www.se.com/us/en/product/download-pdf/AP9641?filename=APC_AP9641.pdf",
-          "note": "12.1 / 3.8 / 11.4 cm printed without axis labels; kept raw, never mapped to W/H/D."
+          "status": "V",
+          "source": "https://eshop.se.com/sa/ap9641-apc-ups-network-management-card-3-with-environmental-monitoring.html",
+          "note": "Exact Schneider product page labels Width 12.1 cm, Height 3.8 cm, Depth 11.4 cm and net weight 0.09 kg."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.se.com/nz/en/faqs/FA156132/",
+          "note": "Schneider requires attached equipment off, UPS off and unplugged before SmartSlot card installation/removal; live removal is false."
         },
         "compatibility": {
           "status": "V",
