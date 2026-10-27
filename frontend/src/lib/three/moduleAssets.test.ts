@@ -126,6 +126,20 @@ describe('Cisco Catalyst 9300 exact FRU assets', () => {
   });
 });
 
+describe('MikroTik UP1302C-12 internal PSU asset', () => {
+  it('maps the exact SKU and keeps the MikroTik-published envelope', async () => {
+    expect(MODULE_ASSET_URLS['UP1302C-12']).toBe('/3d/modules/up1302c-12.glb');
+    const file = path.resolve(__dirname, '../../../public/3d/modules/up1302c-12.glb');
+    const buf = await readFile(file);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(0.055, 3);
+    expect(size.y).toBeCloseTo(0.034, 3);
+    expect(size.z).toBeCloseTo(0.106, 3);
+  });
+});
+
 describe('power pack module assets', () => {
   it('maps EBMs, rectifiers and network cards and anchors them on their slots', () => {
     expect(MODULE_ASSET_URLS['GXT5-EBC72VRT2U']).toBe('/3d/modules/gxt5-ebc72vrt2u.glb');

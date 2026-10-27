@@ -177,6 +177,15 @@ def test_cisco_c9300_frus_have_vendor_dimensions_and_hot_swap_evidence():
         assert module.field_provenance["hot_swap"]["status"] == "V"
 
 
+def test_mikrotik_up1302c12_has_exact_internal_psu_evidence():
+    module = CAT["UP1302C-12"]
+    assert module.physical == {"width_mm": 55, "height_mm": 34, "depth_mm": 106}
+    assert module.power == {"rated_w": 130, "efficiency": 0.9}
+    assert module.hot_swap is False
+    assert module.field_provenance["dimensions"]["status"] == "V"
+    assert module.field_provenance["hot_swap"]["status"] == "V"
+
+
 def test_airflow_variants_are_paired_per_host():
     """A host that lists a front-to-back PSU must also list its back-to-front sibling, and fans must match PSUs."""
     for did, d in DEVICES.items():

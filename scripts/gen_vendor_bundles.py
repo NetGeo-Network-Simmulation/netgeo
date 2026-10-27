@@ -55,7 +55,6 @@ _WHY_MODULES = {
     "modules:4XC7A08238": "no verified module dimensions: Lenovo Press LP0781 gives length 167 x height 63 mm but no card thickness, and the PCI Express CEM drawings are members-only",
     **{f"modules:{p}": "no verified module dimensions: the Lenovo reference page prints none and no per-adapter guide with a physical-specifications table was read"
        for p in ("4XC7A62580", "4XC7A81883", "4XC7A08235")},
-    "modules:UP1302C-12": _FRU % ("MikroTik", "the host chassis size; the product page read prints no adapter dimensions"),
     **{f"modules:{p}": _FRU % ("the Raisecom ISCOM6860 datasheet", "chassis data") for p in ("RPD2151-48S48", "ISCOM6860-10-FANS381")},
     **{f"modules:{p}": _FRU % ("the SOLiD ALLIANCE nBIU datasheet", "the 19 in unit sizes") for p in ("nMPSU_AC", "nMPSU_DC")},
     **{f"modules:{p}": _FRU % ("the V-SOL V5600X datasheet", "chassis data") for p in ("PDX701", "FX701")},

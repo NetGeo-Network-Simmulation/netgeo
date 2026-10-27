@@ -2191,6 +2191,109 @@ def _cisco_c9300_fan(out, label, width, height, depth):
     fx.export(objs, out)
 
 
+def _mikrotik_up1302c12(out, width, height, depth):
+    """Exact-envelope MikroTik UP1302C-12 internal open-frame PSU.
+
+    MikroTik publishes a 55 x 106 x 34 mm envelope and an official isolated
+    product photograph.  The photo establishes the exposed green PCB, two
+    yellow-wrapped transformers, copper inductors, capacitors, heat sinks and
+    four mounting points.  Component locations are authored visual cues; the
+    board and overall assembled envelope stay exact.  Unlike rear hot-swap
+    cartridges, this service part is mounted horizontally inside the host.
+    """
+    sku = spec.c9300()
+    m = fx.Model('mikrotik-up1302c12', sku)
+    board_z = -height / 2 + .8
+    m.box('pcb-green', (0, 0, board_z), (width, depth, 1.6))
+
+    # Dark mounting pads make the four through-holes legible without cutting
+    # the lightweight board mesh.  All cues remain within the 55 x 106 board.
+    for x in (-22.5, 22.5):
+        for y in (-47.5, 47.5):
+            m.box('cavity', (x, y, board_z + .86), (5.0, 5.0, .12))
+            m.box('screw', (x, y, board_z + 1.0), (1.4, 1.4, .25))
+
+    # Major official-photo silhouettes.  The larger transformer reaches the
+    # published 34 mm height; the other packages stay below that limit.
+    m.box('led-amber', (12.5, 22.0, .8), (24.0, 29.0, 32.4))
+    m.box('led-amber', (10.5, -18.0, -2.0), (20.0, 20.0, 26.8))
+    m.box('nickel-dark', (-20.5, 23.0, -1.5), (4.0, 42.0, 27.0))
+    m.box('nickel-dark', (23.0, 33.0, -1.8), (4.0, 29.0, 26.4))
+    for x in (-23.5, -20.5, -17.5):
+        m.box('nickel', (x, 22.0, 1.0), (1.2, 39.0, 25.0))
+    for x in (20.5, 23.0, 25.0):
+        m.box('nickel', (x, 34.0, .4), (1.0, 26.0, 23.0))
+
+    # Cylindrical electrolytics stand upright from the board.  This helper
+    # emits prisms along Z because the shared face helper extrudes along Y.
+    def z_cylinder(x, y, radius, component_h, sw_side='jack-plastic', sw_top='nickel-dark', sides=16):
+        z0 = board_z + .8
+        z1 = min(height / 2, z0 + component_h)
+        ring0 = [(x + radius * math.cos(2 * math.pi * i / sides),
+                  y + radius * math.sin(2 * math.pi * i / sides), z0) for i in range(sides)]
+        ring1 = [(a, b, z1) for a, b, _ in ring0]
+        for i in range(sides):
+            a0, a1 = ring0[i], ring0[(i + 1) % sides]
+            b0, b1 = ring1[i], ring1[(i + 1) % sides]
+            nx, ny = (a0[0] + a1[0]) / 2 - x, (a0[1] + a1[1]) / 2 - y
+            m.quad(sw_side, [a0, a1, b1, b0], Vector((nx, ny, 0)))
+        m.face('detail', ring1, spec.swatch_uv(sw_top), Vector((0, 0, 1)))
+
+    z_cylinder(-10.0, 36.0, 7.0, 29.0)
+    z_cylinder(-17.0, -21.0, 5.0, 17.0)
+    z_cylinder(21.0, -34.0, 4.0, 13.0)
+    z_cylinder(14.5, -40.0, 3.4, 10.0)
+
+    # Rectifier, fuse, output header and small passives visible in the product
+    # photograph.  Their identities and exact coordinates are not asserted.
+    m.box('usb-white', (-18.5, -45.0, -10.2), (10.0, 8.0, 10.4))
+    m.box('jack-plastic', (-7.5, -42.0, -10.4), (8.0, 10.0, 9.8))
+    m.box('led-amber', (5.0, -37.0, -10.6), (8.5, 14.0, 9.4))
+    m.box('usb-white', (22.0, 47.0, -9.0), (9.0, 8.0, 12.5))
+    for x, y in ((-3, 4), (-16, -3), (2, -43), (15, 46), (-21, 46)):
+        m.box('jack-plastic', (x, y, -11.4), (5.0, 7.0, 6.0))
+
+    mats = fx.make_materials('c9300', 'mikrotik')
+    objs = m.finish(mats)
+    copper_mat = bpy.data.materials.new('up1302c12-copper')
+    copper_mat.diffuse_color = (.72, .28, .07, 1)
+    copper_mat.use_nodes = True
+    copper_bsdf = copper_mat.node_tree.nodes['Principled BSDF']
+    copper_bsdf.inputs['Base Color'].default_value = (.72, .28, .07, 1)
+    copper_bsdf.inputs['Metallic'].default_value = .62
+    copper_bsdf.inputs['Roughness'].default_value = .28
+
+    # Three toroidal inductors are the strongest product-photo cue.  They use
+    # the shared metallic contact material and modest segments to keep the GLB
+    # light while retaining rounded copper windings.
+    for name, x, y, major, minor, z in (
+        ('input-inductor', -16.0, -4.0, 5.3, 1.5, -7.2),
+        ('pfc-inductor', 2.0, -18.0, 6.5, 1.7, -6.7),
+        ('filter-inductor', -14.0, -35.0, 3.9, 1.15, -9.0),
+    ):
+        bpy.ops.mesh.primitive_torus_add(major_radius=major * .001, minor_radius=minor * .001,
+                                         major_segments=28, minor_segments=8,
+                                         location=(x * .001, y * .001, z * .001))
+        torus = bpy.context.object
+        torus.name = f'up1302c12-{name}'
+        torus.data.materials.append(copper_mat)
+        objs.append(torus)
+
+    label_mat = bpy.data.materials.new('up1302c12-label')
+    label_mat.diffuse_color = (.10, .12, .10, 1)
+    bpy.ops.object.text_add(location=(12.5e-3, 22.0e-3, 16.96e-3))
+    label = bpy.context.object
+    label.name = 'up1302c12-label'
+    label.data.body = 'UP1302C-12'
+    label.data.align_x = 'CENTER'
+    label.data.align_y = 'CENTER'
+    label.scale = (.0016, .0016, .0016)
+    bpy.ops.object.convert(target='MESH')
+    label.data.materials.append(label_mat)
+    objs.append(label)
+    fx.export(objs, out)
+
+
 def _extreme_slx9740_fan(out, label, width, height, depth, airflow):
     """Exact-envelope XN-FAN-003 hot-swap fan cartridge for SLX 9740-40C."""
     sku = spec.c9300()
@@ -2233,6 +2336,7 @@ MODULE_BUILDERS.update({
     'pwr-c1-715wdc': ('cisco-c9300-psu', {'label': 'PWR-C1-715WDC', 'width': 82.55, 'height': 40.1,
                                           'depth': 309.9, 'face_kind': 'dc-715'}),
     'fan-t2': ('cisco-c9300-fan', {'label': 'FAN-T2', 'width': 43.9, 'height': 41.1, 'depth': 107.6}),
+    'up1302c-12': ('mikrotik-up1302c12', {'width': 55, 'height': 34, 'depth': 106}),
     'gxt5-ebc72vrt2u': ('ebm', {'label': 'GXT5-EBC72VRT2U', 'width': 430, 'height': 85, 'depth': 540}),
     'srt192rmbp': ('ebm', {'label': 'SRT192RMBP', 'width': 432, 'height': 130, 'depth': 682.7}),
     'bp72v60art2u': ('bp72', {'label': 'BP72V60ART2U', 'width': 433, 'height': 88, 'depth': 600}),
@@ -2313,6 +2417,7 @@ _MODULE_FUNCS = {
     'extreme-slx-fan': _extreme_slx9740_fan,
     'cisco-c9300-psu': _cisco_c9300_psu,
     'cisco-c9300-fan': _cisco_c9300_fan,
+    'mikrotik-up1302c12': _mikrotik_up1302c12,
     'xcvr': _xcvr_module,
 }
 

@@ -12,6 +12,7 @@ export const MODULE_ASSET_URLS: Readonly<Record<string, string>> = {
   'PWR-C1-715WDC': '/3d/modules/pwr-c1-715wdc.glb',
   'PWR-C1-BLANK': '/3d/modules/pwr-c1-blank.glb',
   'FAN-T2': '/3d/modules/fan-t2.glb',
+  'UP1302C-12': '/3d/modules/up1302c-12.glb',
   'JPSU-650W-AC-AO': '/3d/modules/jpsu-650w-ac-ao.glb',
   'JPSU-650W-DC-AFO': '/3d/modules/jpsu-650w-dc-afo.glb',
   'JNP-PWR-BLNK-1': '/3d/modules/jnp-pwr-blnk-1.glb',
