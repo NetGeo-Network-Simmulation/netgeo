@@ -2200,7 +2200,8 @@ def ale_os6560():
 
 def juniper_ex4400():
     # 1RU, 441.7 x 399 x 43.7 mm without PSU or fan modules. Front: 48 PoE-bt RJ45, console/USB cluster and one extension-module bay;
-    # rear: 2 x QSFP28, MGMT, two 1600 W PSU bays and two fan modules (PSU/fan positions follow the pack, offsets UNVERIFIED).
+    # rear: 2 x QSFP28, MGMT, two 1600 W PSU bays and two fan modules. Juniper publishes exact 83 x 40.4 mm PSU and
+    # 41.8 x 41.8 mm fan service-face envelopes; their centers are authored from the official, non-dimensioned rear view.
     rj = _grid(48, -166, pitch=12.4, gap_every=12, gap=4.0)
     extras = [('console', -207, 8.2, 'CON', 15.7), ('usb', -190, 8.2, 'USB', 15.7), ('usbc', -207, -8.2, 'USB-C', -15.0),
               ('led-green', -192, -8.2, 'SYS', -13.6), ('led-off', -185, -8.2, 'ALM', -13.6)]
@@ -2209,10 +2210,10 @@ def juniper_ex4400():
     qsfp, mgmt = [(78, 0), (104, 0)], [(150, 0)]
     return sku | {
         'screws': False, 'module_slots': [('em', 176, 0, 76, 34)],
-        'rear_ports': {'qsfp': qsfp, 'rj45': mgmt}, 'rear_frus': {'psu': [-170, -95], 'fan': [-30, 14]},
-        'psu_wh': (68, 34), 'fan_wh': (38, 34), 'bay_depth': 14,
-        'rear': [('text', -170, 19.4, 'PSU 1', 1.5, 'c', 'ink'), ('text', -95, 19.4, 'PSU 2', 1.5, 'c', 'ink'),
-                 ('text', -30, 19.4, 'FAN 1', 1.3, 'c', 'ink'), ('text', 14, 19.4, 'FAN 2', 1.3, 'c', 'ink'),
+        'rear_ports': {'qsfp': qsfp, 'rj45': mgmt}, 'rear_frus': {'psu': [-173, -86], 'fan': [-19, 26]},
+        'psu_wh': (83, 40.4), 'fan_wh': (41.8, 41.8), 'bay_depth': 14,
+        'rear': [('text', -173, 19.4, 'PSU 1', 1.5, 'c', 'ink'), ('text', -86, 19.4, 'PSU 2', 1.5, 'c', 'ink'),
+                 ('text', -19, 19.4, 'FAN 1', 1.3, 'c', 'ink'), ('text', 26, 19.4, 'FAN 2', 1.3, 'c', 'ink'),
                  ('text', 91, 12.4, 'QSFP28', 1.3, 'c', 'ink'), ('text', 150, 12.4, 'MGMT', 1.3, 'c', 'ink')]}
 
 

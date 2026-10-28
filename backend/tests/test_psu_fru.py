@@ -196,6 +196,18 @@ def test_ale_os6560_bppx_has_exact_hot_swap_psu_evidence():
     assert module.field_provenance["visual_layout"]["status"] == "V"
 
 
+def test_juniper_ex4400_1600w_psu_has_exact_vendor_evidence():
+    module = CAT["JPSU-1600-C-AC-AFO"]
+    assert module.physical == {"width_mm": 83, "height_mm": 40.4, "depth_mm": 225.6}
+    assert module.weight_kg == 0.91
+    assert module.power == {"rated_w": 1600}
+    assert module.efficiency_rating == "80 PLUS Platinum"
+    assert module.hot_swap is True
+    assert module.field_provenance["dimensions"]["status"] == "V"
+    assert module.field_provenance["efficiency"]["status"] == "V"
+    assert module.field_provenance["visual_layout"]["status"] == "V"
+
+
 def test_airflow_variants_are_paired_per_host():
     """A host that lists a front-to-back PSU must also list its back-to-front sibling, and fans must match PSUs."""
     for did, d in DEVICES.items():

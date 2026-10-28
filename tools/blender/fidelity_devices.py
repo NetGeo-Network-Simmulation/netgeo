@@ -2340,6 +2340,69 @@ def _ale_os6560_bppx(out, width, height, depth):
     fx.export(m.finish(fx.make_materials('c9300', 'ale')), out)
 
 
+def _juniper_ex4400_1600w_psu(out, width, height, depth):
+    """Exact-envelope JPSU-1600-C-AC-AFO hot-swap PSU for EX4400.
+
+    Juniper publishes the shared EX4400 PSU envelope as 83 x 40.4 x
+    225.6 mm. Figure 3 / Figure 11 in the power-system topic show the fan,
+    orange AIR OUT pull handle, IEC inlet, ejector lever and OUT.OK LED.
+    Their offsets are proportional cues from the official non-dimensioned
+    line drawing; the service face is Y=0 and the body inserts toward -Y.
+    """
+    sku = spec.c9300()
+    m = fx.Model('juniper-ex4400-1600w', sku)
+    m.box('psu-body', (0, -depth / 2, 0), (width, depth, height), skip='-y +y')
+    face = fx.Panel(m, -.28, 1, spec.swatch_uv('psu-body'), width, height,
+                    skirt=1.2, chamfer=.7)
+    back = fx.Panel(m, -depth + .28, -1, spec.swatch_uv('psu-body'), width, height,
+                    skirt=1.0, chamfer=.6)
+
+    # The official rear view shows a large fan on viewer-left. A +Y service
+    # face is mirrored by the product-shot camera, so positive local X lands
+    # on viewer-left, matching the source illustration.
+    fx.fan_tray(face, 21.5, 0, 35.0, 35.0, r=14.1, blades=7)
+    fx.iec_inlet(face, -14.5, -1.0, w=21.0, h=15.0)
+    fx.led(face, -1.5, 11.8, 'led-green', r=1.25, proud=.22)
+
+    # The orange front-to-back airflow handle lies across the fan field. It
+    # stays inside the published envelope while retaining the real U-profile.
+    m.box('pull-orange', (21.5, -.75, -7.0), (35.0, .9, 4.4))
+    m.box('pull-orange', (37.0, -.72, -1.0), (4.0, .85, 16.0))
+    m.box('pull-orange', (6.0, -.72, -1.0), (4.0, .85, 16.0))
+
+    # Juniper calls out the broad, ribbed ejector lever beside the inlet.
+    # A dark paddle with a recessed centre reads like the official hinged
+    # latch instead of a generic vertical trim strip.
+    m.box('rubber', (-35.5, -.62, -1.0), (10.5, .75, 24.0))
+    m.box('nickel-dark', (-35.5, -1.04, -1.0), (6.5, .12, 15.0))
+    for z in (-5.0, -1.0, 3.0):
+        m.box('nickel', (-35.5, -1.12, z), (4.2, .10, .9))
+    # Fasteners belong to the raised fan housing, not to the faceplate cutout;
+    # using a separate plane avoids overlapping face holes during triangulation.
+    screw_plane = fx.Plane(m, face.inn(.85), face.side)
+    for x in (5.0, 38.0):
+        for z in (-16.0, 16.0):
+            fx.screw(screw_plane, x, z, r=1.15)
+
+    # Folded cover seams and blind-mate contacts keep the long cartridge
+    # readable in three-quarter views without exceeding the exact envelope.
+    m.box('nickel-dark', (0, -depth * .62, height / 2 - .22),
+          (width - 15.0, depth * .48, .32))
+    for y in (-depth * .30, -depth * .56, -depth * .82):
+        m.box('nickel-dark', (width / 2 - .18, y, 0), (.28, 18.0, 15.0))
+    for y in (-depth * .27, -depth * .53, -depth * .79):
+        m.box('nickel-dark', (0, y, height / 2 - .8), (width - 4.0, 1.0, 1.0))
+    for x in (-23.0, -8.0, 8.0, 23.0):
+        m.box('contact-gold', (x, -depth + .8, 0), (7.0, 1.1, 11.0), skip='-y')
+    face.build()
+    back.build()
+
+    objs = m.finish(fx.make_materials('c9300', 'juniper'))
+    objs.append(_rear_labels((('OUT.OK', -1.5, 16.0, .00016), ('AIR OUT', 21.5, -14.0, .00015)),
+                             'juniper-ex4400-1600w-labels', y_mm=-.02))
+    fx.export(objs, out)
+
+
 def _extreme_slx9740_fan(out, label, width, height, depth, airflow):
     """Exact-envelope XN-FAN-003 hot-swap fan cartridge for SLX 9740-40C."""
     sku = spec.c9300()
@@ -2384,6 +2447,7 @@ MODULE_BUILDERS.update({
     'fan-t2': ('cisco-c9300-fan', {'label': 'FAN-T2', 'width': 43.9, 'height': 41.1, 'depth': 107.6}),
     'up1302c-12': ('mikrotik-up1302c12', {'width': 55, 'height': 34, 'depth': 106}),
     'os6560-bp-px': ('ale-os6560-bppx', {'width': 73, 'height': 40, 'depth': 185}),
+    'jpsu-1600-c-ac-afo': ('juniper-ex4400-1600w', {'width': 83, 'height': 40.4, 'depth': 225.6}),
     'gxt5-ebc72vrt2u': ('ebm', {'label': 'GXT5-EBC72VRT2U', 'width': 430, 'height': 85, 'depth': 540}),
     'srt192rmbp': ('ebm', {'label': 'SRT192RMBP', 'width': 432, 'height': 130, 'depth': 682.7}),
     'bp72v60art2u': ('bp72', {'label': 'BP72V60ART2U', 'width': 433, 'height': 88, 'depth': 600}),
@@ -2466,6 +2530,7 @@ _MODULE_FUNCS = {
     'cisco-c9300-fan': _cisco_c9300_fan,
     'mikrotik-up1302c12': _mikrotik_up1302c12,
     'ale-os6560-bppx': _ale_os6560_bppx,
+    'juniper-ex4400-1600w': _juniper_ex4400_1600w_psu,
     'xcvr': _xcvr_module,
 }
 

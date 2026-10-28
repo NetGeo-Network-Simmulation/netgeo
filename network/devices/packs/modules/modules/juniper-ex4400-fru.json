@@ -11,7 +11,13 @@
       "power": {
         "rated_w": 1600
       },
+      "efficiency_rating": "80 PLUS Platinum",
       "hot_swap": true,
+      "physical": {
+        "width_mm": 83,
+        "height_mm": 40.4,
+        "depth_mm": 225.6
+      },
       "weight_kg": 0.91,
       "compatible_hosts": [
         "device:juniper-ex4400-48p"
@@ -27,6 +33,11 @@
           "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-power-system.html",
           "note": "Table 4: AC input 100-120 VAC (12 A) and 200-240 VAC (9 A), 50-60 Hz, 80 PLUS Platinum."
         },
+        "efficiency": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-power-system.html",
+          "note": "Table 4 identifies the 1600-W AC power supply as 80-plus platinum efficiency certified."
+        },
         "airflow": {
           "status": "V",
           "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf",
@@ -39,8 +50,18 @@
         },
         "weight": {
           "status": "V",
-          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf",
-          "note": "Table 21: 1600 W AC power supply 2.0 lb (0.91 kg)."
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-chassis.html",
+          "note": "Table 1: 1600 W AC power supply 2.0 lb (0.91 kg)."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-chassis.html",
+          "note": "Table 3: EX4400 PSU width 3.27 in (8.3 cm), height 1.59 in (4.04 cm), and depth 8.88 in (22.56 cm); the longer 9.48 in exception applies only to the 550-W VDC PSU."
+        },
+        "visual_layout": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-power-system.html",
+          "note": "Figure 3 and Figure 11 show the 1600-W service face: fan, orange pull handle, IEC inlet, ejector lever, and OUT.OK LED. Component offsets are authored from the non-dimensioned official line drawing, not manufacturing CAD."
         },
         "compatibility": {
           "status": "V",

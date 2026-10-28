@@ -48,7 +48,7 @@ _WHY_MODULES = {
     **{f"modules:{p}": _FRU % ("Cisco's Catalyst 9300/9500 documentation read", "chassis sizes or per-module weights without a complete three-axis envelope")
        for p in ("PWR-C1-1900WHV-T", "C9K-PWR-1600WAC-R", "C9K-PWR-1600WDC-R")},
     **{f"modules:{p}": _FRU % ("the Juniper EX4400 hardware guide", "chassis depth with and without the module installed")
-       for p in ("JPSU-1600-C-AC-AFO", "EX4400-EM-1C", "EX4400-EM-4S", "EX4400-EM-4Y")},
+       for p in ("EX4400-EM-1C", "EX4400-EM-4S", "EX4400-EM-4Y")},
     **{f"modules:{p}": _FRU % ("the Juniper QFX5120 hardware guide", "chassis data")
        for p in ("JPSU-650W-AC-AI", "JPSU-650W-DC-AFI", "QFX5110-FANAFI", "QFX5110-FANAFO")},
     "modules:4XC7A08238": "no verified module dimensions: Lenovo Press LP0781 gives length 167 x height 63 mm but no card thickness, and the PCI Express CEM drawings are members-only",

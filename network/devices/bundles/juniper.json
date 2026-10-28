@@ -12,10 +12,6 @@
       "reason": "no verified module dimensions: the Juniper EX4400 hardware guide publishes no per-module mm figure (only chassis depth with and without the module installed)",
       "status": "placeholder"
     },
-    "modules:JPSU-1600-C-AC-AFO": {
-      "reason": "no verified module dimensions: the Juniper EX4400 hardware guide publishes no per-module mm figure (only chassis depth with and without the module installed)",
-      "status": "placeholder"
-    },
     "modules:JPSU-650W-AC-AI": {
       "reason": "no verified module dimensions: the Juniper QFX5120 hardware guide publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
@@ -61,6 +57,9 @@
       },
       "modules:JNP-PWR-BLNK-1": {
         "glb": "/3d/modules/jnp-pwr-blnk-1.glb"
+      },
+      "modules:JPSU-1600-C-AC-AFO": {
+        "glb": "/3d/modules/jpsu-1600-c-ac-afo.glb"
       },
       "modules:JPSU-650W-AC-AO": {
         "glb": "/3d/modules/jpsu-650w-ac-ao.glb"
