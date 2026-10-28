@@ -100,6 +100,7 @@ export type ChassisFamily =
   | 'chassis-ubiquiti-u6-pro'
   | 'chassis-ubiquiti-u7-pro'
   | 'chassis-nokia-lightspan-fx16'
+  | 'chassis-dzs-velocity-v14'
   | 'chassis-nokia-1830-pss32'
   | 'chassis-zte-f6600p'
   | 'chassis-tplink-omada-sg3428x'
@@ -251,7 +252,7 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-cisco-c9300-48p-nm8x', 'chassis-huawei-ma5800-x2', 'chassis-huawei-s5735-l48t4s-a-v2',
   'chassis-huawei-bbu5900', 'chassis-huawei-ma5800-x7', 'chassis-huawei-ne40e-m2k', 'chassis-huawei-eg8145x6-10',
   'chassis-aruba-2930f', 'chassis-ubiquiti-udm-pro', 'chassis-ubiquiti-usw-pro-48', 'chassis-ubiquiti-u6-pro', 'chassis-ubiquiti-u7-pro',
-  'chassis-nokia-lightspan-fx16', 'chassis-nokia-1830-pss32',
+  'chassis-nokia-lightspan-fx16', 'chassis-dzs-velocity-v14', 'chassis-nokia-1830-pss32',
   'chassis-zte-f6600p',
   'chassis-panduit-dp246x88tgy', 'chassis-panduit-dp48688tgy', 'chassis-corning-cch-01u',
   'chassis-hubersuhner-lisa-1u-right', 'chassis-rittal-pdu-7955-255', 'chassis-panduit-wmpfse',
@@ -406,6 +407,7 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'ubiquiti-u6-pro-wifi6': 'chassis-ubiquiti-u6-pro',
   'ubiquiti-u7-pro-wifi7': 'chassis-ubiquiti-u7-pro',
   'nokia-lightspan-fx-olt': 'chassis-nokia-lightspan-fx16',
+  'dzs-velocity-v14': 'chassis-dzs-velocity-v14',
   'nokia-1830-pss-roadm': 'chassis-nokia-1830-pss32',
   'tplink-omada-sg3428x': 'chassis-tplink-omada-sg3428x',
   'alliedtelesis-x230-28gp': 'chassis-alliedtelesis-x230-28gp',

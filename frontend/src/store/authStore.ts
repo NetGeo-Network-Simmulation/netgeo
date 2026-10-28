@@ -24,8 +24,11 @@ interface AuthState {
    *  once per server, so losing this on reload just means the operator opens
    *  Settings → General instead, not a stuck or repeating prompt. */
   justCompletedSetup: boolean;
+  nativeSessionReady: boolean;
 
   login: (username: string, password: string) => Promise<boolean>;
+  /** Native-offline startup: exchange the launcher's HttpOnly claim for a local JWT. */
+  bootstrapNativeSession: () => Promise<boolean>;
   logout: () => void;
   clearError: () => void;
   /** Query the backend for first-run setup status (login page, on mount). */
@@ -39,9 +42,9 @@ interface AuthState {
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
-  // Optimistically restore: if a token survived in sessionStorage we treat the
-  // session as live. If it is stale, the first authenticated request returns
-  // 401 and the unauthorized handler (registered below) tears it down.
+  // Optimistically restore a token that is still inside its server-provided
+  // persistence window. If it is stale, the first authenticated request
+  // returns 401 and the unauthorized handler tears it down.
   isAuthenticated: !!getToken(),
   username: null,
   role: null,
@@ -49,12 +52,13 @@ export const useAuthStore = create<AuthState>((set) => ({
   loggingIn: false,
   setupRequired: null,
   justCompletedSetup: false,
+  nativeSessionReady: false,
 
   login: async (username, password) => {
     set({ loggingIn: true, loginError: null });
     try {
-      const { access_token } = await authApi.login(username, password);
-      setToken(access_token);
+      const { access_token, expires_in } = await authApi.login(username, password);
+      setToken(access_token, expires_in);
       // Resolve identity/role for the UI (non-fatal if it fails).
       let me: { username: string; role: string } | null = null;
       try {
@@ -84,6 +88,30 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
   },
 
+  bootstrapNativeSession: async () => {
+    try {
+      const { access_token, expires_in } = await authApi.nativeSession();
+      setToken(access_token, expires_in);
+      set({
+        isAuthenticated: true,
+        username: 'Local desktop',
+        role: 'admin',
+        loginError: null,
+        nativeSessionReady: true,
+      });
+      return true;
+    } catch {
+      setToken(null);
+      set({
+        isAuthenticated: false,
+        username: null,
+        role: null,
+        nativeSessionReady: true,
+      });
+      return false;
+    }
+  },
+
   logout: () => {
     setToken(null);
     set({ isAuthenticated: false, username: null, role: null, loginError: null });
@@ -104,8 +132,8 @@ export const useAuthStore = create<AuthState>((set) => ({
   setup: async (username, password) => {
     set({ loggingIn: true, loginError: null });
     try {
-      const { access_token } = await authApi.setup(username, password);
-      setToken(access_token);
+      const { access_token, expires_in } = await authApi.setup(username, password);
+      setToken(access_token, expires_in);
       set({
         isAuthenticated: true,
         username,

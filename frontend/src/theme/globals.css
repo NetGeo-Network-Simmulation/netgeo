@@ -386,3 +386,8 @@ optgroup {
     transition-duration: 0.01ms !important;
   }
 }
+@keyframes ng-startup {
+  0% { transform: translateX(-110%); }
+  50% { transform: translateX(55%); }
+  100% { transform: translateX(210%); }
+}

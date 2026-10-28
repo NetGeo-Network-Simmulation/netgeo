@@ -697,9 +697,10 @@
       "vendor_options": ["DZS"],
       "kind": "olt",
       "subcategory": "chassis",
-      "tags": ["ftth", "gpon", "xgs-pon", "combo-pon", "carrier", "tier1", "chassis", "usa-korea"],
+      "tags": ["ftth", "gpon", "xgs-pon", "combo-pon", "carrier", "tier1", "chassis", "indoor", "rackmount", "usa-korea"],
       "icon": { "name": "olt-chassis", "emoji": "🏢" },
       "nos": ["olt-firmware", "forgeos"],
+      "sku": "V-CHASSIS-V14",
       "default_mode": "sim",
       "emulation": { "available": false, "image": null, "ram_mb": null },
       "ports": [
@@ -708,7 +709,7 @@
         { "pattern": "uplink-sfp28{n}", "count": 4, "type": "sfp28", "speed_mbps": 25000 },
         { "pattern": "uplink-sfp{n}", "count": 2, "type": "sfp", "speed_mbps": 1000 }
       ],
-      "power": { "typical_w": null, "max_w": null, "psu": "dual A/B redundant", "feed": "DC (-43.75 to -59.9VDC)" },
+      "power": { "typical_w": 92, "max_w": null, "psu": "dual A/B redundant", "feed": "DC (-43.75 to -59.9VDC)" },
       "power_supply": {
         "kind": "shelf-feed",
         "count": 2,
@@ -716,12 +717,52 @@
         "redundant": true,
         "note": "Dual A/B redundant DC feeds (-43.75 to -59.9 VDC) into the shelf; no PSU module."
       },
-      "physical": { "ru": 14, "form_factor": "modular-chassis", "service_slots": 13 },
+      "physical": { "ru": 14, "form_factor": "19-inch indoor modular chassis", "width_mm": 441, "depth_mm": 280, "height_mm": 622, "service_slots": 14, "fabric_slots": 2, "management_slots": 2 },
+      "slots": [
+        { "id": "mgmt1", "slot_type": "management", "group": "management", "accepts": ["rsp"], "form_factor": "DZS-V14-MGMT" },
+        { "id": "mgmt2", "slot_type": "management", "group": "management", "accepts": ["rsp"], "form_factor": "DZS-V14-MGMT" },
+        { "id": "svc1", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "svc2", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "svc3", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "svc4", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "svc5", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "svc6", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "svc7", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "fabric-a", "slot_type": "uplink", "group": "fabric", "accepts": ["linecard"], "form_factor": "DZS-V14-FABRIC" },
+        { "id": "fabric-b", "slot_type": "uplink", "group": "fabric", "accepts": ["linecard"], "form_factor": "DZS-V14-FABRIC" },
+        { "id": "svc8", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "svc9", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "svc10", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "svc11", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "svc12", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "svc13", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "svc14", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" }
+      ],
       "field_provenance": {
         "ru": {
           "status": "V",
-          "source": "https://digicomm.com/wp-content/uploads/2023/01/V14-V16-OLT_DataSheet.pdf",
-          "note": "Datasheet collateral (reseller-hosted copy of the DZS document) states 14U explicitly in the ordering label."
+          "source": "https://zhone.com/resources/data-sheets/v14-v16/attachment/v14-v16-olt_datasheet/",
+          "note": "Current DZS/Zhone datasheet states 14U and lists V-CHASSIS-V14 as the 14U, 19-inch chassis."
+        },
+        "chassis_dimensions": {
+          "status": "V",
+          "source": "https://zhone.com/resources/data-sheets/v14-v16/attachment/v14-v16-olt_datasheet/",
+          "note": "Physical table explicitly labels H x W x D: 24.49 in (14U) x 17.38 in x 11.02 in, or 622 x 441 x 280 mm."
+        },
+        "base_sku": {
+          "status": "V",
+          "source": "https://zhone.com/resources/data-sheets/v14-v16/attachment/v14-v16-olt_datasheet/",
+          "note": "Ordering information lists V-CHASSIS-V14: Velocity 14U, 19-inch chassis, two network-facing and fourteen access service slots."
+        },
+        "environment": {
+          "status": "V",
+          "source": "https://zhone.com/resources/data-sheets/v14-v16/attachment/v14-v16-olt_datasheet/",
+          "note": "The chassis is ETSI EN300 compliant for indoor cabinets and remote outdoor cabinets; NetGeo models the primary indoor rackmount placement."
+        },
+        "slot_inventory": {
+          "status": "V",
+          "source": "https://zhone.com/resources/data-sheets/v14-v16/attachment/v14-v16-olt_datasheet/",
+          "note": "V14 provides fourteen access multi-service slots, two fabric/network-facing slots and two management slots. Slot order and millimetre offsets in the authored 3D face are proportional cues from the official product image, not dimensioned drawings."
         },
         "port_inventory": {
           "status": "UNVERIFIED",
@@ -729,9 +770,9 @@
           "note": "secondary only, checked 2026-10-25: 16-port GPON card is stated by the datasheet; the 2 x QSFP28 + 4 x SFP28 + 2 x GE uplink split is derived from the aggregate single-central-blade figure and the GE medium is not stated. The datasheet copy cited is hosted by a reseller (digicomm.com); zhone.com (DZS) lists V14 uplinks only as 100GE fabric-card capacity."
         },
         "power_typical_w": {
-          "status": "UNVERIFIED",
-          "source": "https://digicomm.com/wp-content/uploads/2023/01/V14-V16-OLT_DataSheet.pdf",
-          "note": "No system watt figure found for the V14/V16; pack leaves it null."
+          "status": "V",
+          "source": "https://zhone.com/resources/data-sheets/v14-v16/attachment/v14-v16-olt_datasheet/",
+          "note": "Physical specifications list 92 W nominal for the V14."
         },
         "power_max_w": {
           "status": "UNVERIFIED",
@@ -740,16 +781,16 @@
         },
         "psu": {
           "status": "V",
-          "source": "https://digicomm.com/wp-content/uploads/2023/01/V14-V16-OLT_DataSheet.pdf",
-          "note": "DC only, -43.75 to -59.9 VDC, dual A/B redundant feeds."
+          "source": "https://zhone.com/resources/data-sheets/v14-v16/attachment/v14-v16-olt_datasheet/",
+          "note": "DC only, -43.75 to -59.9 VDC, dual A/B redundant front-access feeds."
         },
         "power_supply": {
           "status": "V",
-          "source": "https://digicomm.com/wp-content/uploads/2023/01/V14-V16-OLT_DataSheet.pdf",
+          "source": "https://zhone.com/resources/data-sheets/v14-v16/attachment/v14-v16-olt_datasheet/",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
-      "datasheet_note": "Velocity V14: kartu XCelerate System-on-a-Card, mode single-central-blade (1 slot switch pusat + 13 slot subscriber). chassisMm dihilangkan di deviceTypes.ts — label vendor W×H×D tak konsisten matematis dengan 14U (digicomm.com PDF resmi DZS, V)."
+      "datasheet_note": "DZS Velocity V14 base SKU V-CHASSIS-V14: 14U indoor 19-inch OLT chassis, 622 x 441 x 280 mm (H x W x D), 14 access slots, 2 fabric/network slots, 2 management slots, front-access dual A/B -43.75 to -59.9 VDC feeds, 92 W nominal (current zhone.com DZS datasheet, V). The representative port population remains UNVERIFIED."
     },
     {
       "id": "adtran-sdx-6320",

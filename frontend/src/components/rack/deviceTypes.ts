@@ -2114,12 +2114,9 @@ export const DEVICE_TYPES: DeviceType[] = [
     manufacturer: 'DZS',
     model: 'Velocity V14',
     uHeight: 14,
-    // §8.1 chassisMm HILANGKAN — label vendor "622x441x280mm (W×H×D)" tidak
-    // konsisten matematis: 622mm = 14x44.45mm (tinggi 14U sebenarnya), BUKAN
-    // lebar seperti urutan label menyiratkan (digicomm.com PDF resmi DZS,
-    // dikutip via research/3d-device-specs-olt.md §4). Mana dari 441/280 itu
-    // width vs depth jadi simpulan, bukan kutipan langsung — tidak ditebak
-    // sebagai chassisMm nyata, 3D builder pakai fallback generic body size.
+    // V: current DZS/Zhone physical table explicitly labels H×W×D as
+    // 622×441×280 mm; the ordering table identifies V-CHASSIS-V14 as 14U/19in.
+    chassisMm: { widthMm: 441, depthMm: 280 },
     front: {
       portZones: [
         {

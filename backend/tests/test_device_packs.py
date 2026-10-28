@@ -94,6 +94,25 @@ def test_real_olt_pack_is_enabled_by_default_and_merges_into_device_types():
         "rack_ears": "IEC 482.6mm / ETSI 535mm optional",
     }
 
+    dzs = next(d for d in olt_devices if d.id == "olt:dzs-velocity-v14")
+    assert dzs.sku == "V-CHASSIS-V14"
+    assert dzs.power_watts_idle == 92
+    assert dzs.physical == {
+        "ru": 14,
+        "form_factor": "19-inch indoor modular chassis",
+        "width_mm": 441,
+        "depth_mm": 280,
+        "height_mm": 622,
+        "service_slots": 14,
+        "fabric_slots": 2,
+        "management_slots": 2,
+    }
+    assert len(dzs.slots) == 18
+    assert [slot["id"] for slot in dzs.slots[:2]] == ["mgmt1", "mgmt2"]
+    assert [slot["id"] for slot in dzs.slots if slot["group"] == "service"] == [f"svc{i}" for i in range(1, 15)]
+    assert [slot["id"] for slot in dzs.slots if slot["group"] == "fabric"] == ["fabric-a", "fabric-b"]
+    assert olt["assets"]["chassis-dzs-velocity-v14"]["body"] == "/3d/brands/dzs/velocity-v14.glb"
+
 
 def test_ma5800_x2_uses_only_primary_per_field_provenance():
     source = json.loads((dt._PACKS_DIR / "olt" / "devices" / "olt.json").read_text(encoding="utf-8"))
@@ -688,6 +707,7 @@ def test_trademark_pending_assets_have_scoped_logo_rights_notice():
         "chassis-ubiquiti-udm-pro", "chassis-ubiquiti-usw-pro-48", "chassis-zte-f6600p",
         "chassis-zte-zxa10-c620",
         "chassis-dell-r760", "chassis-gigabyte-r264-s30-aav1", "chassis-hitachi-vsp-one-block",
+            "chassis-dzs-velocity-v14",
         "chassis-ibm-flashsystem-5600", "chassis-inspur-nf5280g7", "chassis-lenovo-sr650-v4",
         "chassis-netapp-aff-a90", "chassis-pure-flasharray-x70-r5", "chassis-qct-d55q-2u",
         "chassis-supermicro-sys-112c-tn", "chassis-wiwynn-sv328r",

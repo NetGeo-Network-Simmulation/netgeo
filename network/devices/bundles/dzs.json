@@ -1,12 +1,12 @@
 {
-  "asset_status": {
-    "olt:dzs-velocity-v14": {
-      "reason": "no verified chassis dimensions: the vendor label 622 x 441 x 280 mm (W x H x D) is inconsistent with 14U (chassisMm omitted)",
-      "status": "placeholder"
-    }
-  },
+  "asset_status": {},
   "assets": {
-    "devices": {},
+    "devices": {
+      "olt:dzs-velocity-v14": {
+        "chassis": "chassis-dzs-velocity-v14",
+        "glb": "/3d/brands/dzs/velocity-v14.glb"
+      }
+    },
     "modules": {}
   },
   "devices": [
@@ -30,8 +30,10 @@
     "rights_note_packs": [
       "olt"
     ],
-    "trademark_pending": false,
-    "trademark_pending_assets": []
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "olt:dzs-velocity-v14"
+    ]
   },
   "schema": "netgeo.vendor-bundle.v1",
   "signature": null,

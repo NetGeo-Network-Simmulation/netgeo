@@ -95,6 +95,7 @@ class DeviceType(BaseModel):
     # it beyond "is it there". None for _BUILTIN/custom entries that never had
     # this data; the frontend falls back to its own heuristic in that case.
     vendor: str | None = Field(default=None, description="Manufacturer, from the pack JSON")
+    sku: str | None = Field(default=None, description="Exact vendor orderable SKU when the pack publishes one")
     ports: list[dict] | None = Field(
         default=None, description="Port families straight from the pack JSON's ports[]"
     )
@@ -327,6 +328,7 @@ def _device_json_to_type(pack_id: str, dev: dict, manifest: dict | None = None) 
         poe_budget_w=power.get("poe_budget_w"),
         snmp_oids=dev.get("snmp_oids") or _IF_MIB_OIDS,
         vendor=dev.get("vendor"),
+        sku=dev.get("sku"),
         ports=dev.get("ports"),
         nos=dev.get("nos"),
         physical=dev.get("physical"),

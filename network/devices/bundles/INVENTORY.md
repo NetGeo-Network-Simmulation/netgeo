@@ -4,7 +4,7 @@
      `--check` fails when stale. -->
 
 - Vendors: **103** (distinct brands after alias normalisation)
-- Vendor devices: 166; vendor modules: 254; device GLB coverage 158/166; non-vendor items excluded: 3 devices, 0 modules
+- Vendor devices: 166; vendor modules: 254; device GLB coverage 159/166; non-vendor items excluded: 3 devices, 0 modules
 - Packs scanned: cell-site, firewalls, modules, olt, onu, optical-transport, passive, power, routers, servers, switches, wireless-ap
 
 Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existing file; `rights_note` = every pack holding the vendor carries one; `TM` = devices whose asset is `trademark_pending`; `NOS` = non-forgeos `nos` ids declared by the vendor's devices, `*` = the id is a `config-gen/targets.yaml` row.
@@ -40,7 +40,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | dell | Dell | 1 | 11 | 1/1 | 11/11 | yes | 1 | esxi, linux |
 | delta | Delta | 2 | 2 | 2/2 | 2/2 | yes | 2 | - |
 | draytek | DrayTek | 2 | 0 | 2/2 | 0/0 | yes | 0 | drayos, draytek-switch-os |
-| dzs | DZS | 1 | 0 | 0/1 | 0/0 | yes | 0 | olt-firmware |
+| dzs | DZS | 1 | 0 | 1/1 | 0/0 | yes | 1 | olt-firmware |
 | eaton | Eaton | 3 | 3 | 3/3 | 3/3 | yes | 3 | - |
 | edgecore | Edgecore | 1 | 4 | 1/1 | 4/4 | yes | 1 | sonic |
 | ekinops | Ekinops | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
@@ -131,7 +131,6 @@ Not vendors (excluded): generic, netgeo.
 
 - askey-computer-corp (1): askey-rtf6105vw
 - calix (1): calix-axos-e7-2
-- dzs (1): dzs-velocity-v14
 - ericsson (1): ericsson-baseband-6648-gnb
 - iskratel (1): iskratel-lumia-t14
 - parallel-wireless (1): parallel-wireless-crossfire-x2ru

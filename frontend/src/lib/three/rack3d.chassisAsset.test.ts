@@ -32,6 +32,7 @@ beforeAll(async () => {
   'chassis-mikrotik-ccr2004', 'chassis-mikrotik-crs317',
   'chassis-mikrotik-rb5009-k79', 'chassis-cisco-c9300-48p-nm8x',
   'chassis-huawei-ma5800-x2', 'chassis-huawei-s5735-l48t4s-a-v2',
+  'chassis-dzs-velocity-v14',
   'chassis-mikrotik-ccr2116-12g-4splus',
   'chassis-mikrotik-hex-rb750gr3',
   ...SWITCH_CONVERSIONS.map((c) => c.family),
@@ -90,6 +91,38 @@ describe('rack3d Blender chassis envelope', () => {
       expect(Object.keys(built.registry.devices['ma5800-x2']!.portRefs)).toHaveLength(0);
       expect(built.root.getObjectByName('port-hit-instanced')).toBeFalsy();
       expect(built.root.getObjectByName('front-plate')).toBeFalsy();
+    } finally { disposeScene(built); }
+  });
+
+  it('resolves the exact V-CHASSIS-V14 indoor envelope and dedicated visual', () => {
+    const pack = {
+      id: 'olt:dzs-velocity-v14', name: 'DZS Velocity V14',
+      category: 'fiber', description: '', builtin: true, vendor: 'DZS',
+      physical: {
+        ru: 14, form_factor: '19-inch indoor modular chassis',
+        width_mm: 441, depth_mm: 280, height_mm: 622,
+      },
+    } satisfies CatalogEntry;
+    const resolved = resolveDeviceType('vrp', 'olt', [], pack);
+    expect(resolved.slug).toBe('dzs-velocity-v14');
+    expect(resolved.chassisMm).toEqual({ widthMm: 441, depthMm: 280 });
+    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-dzs-velocity-v14');
+  });
+
+  it('uses the tall V14 visual at its verified 14U body height', () => {
+    const built = build({
+      ...base, id: 'dzs-v14', h: 14, kind: 'olt', brand: 'DZS',
+      model: 'Velocity V14', chassisAsset: 'chassis-dzs-velocity-v14',
+      bodyWidthM: 0.441, bodyDepthM: 0.280, ports: 0,
+    });
+    try {
+      const chassis = built.root.getObjectByName('chassis')!;
+      const size = new THREE.Box3().setFromObject(chassis).getSize(new THREE.Vector3());
+      expect(size.x).toBeCloseTo(0.4824, 3);
+      expect(size.y).toBeCloseTo(0.622, 3);
+      // Published chassis body depth is 280 mm; populated optical/copper
+      // connector noses project about 2 mm beyond that sheet-metal envelope.
+      expect(size.z).toBeCloseTo(0.282, 3);
     } finally { disposeScene(built); }
   });
 

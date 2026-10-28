@@ -153,6 +153,28 @@ async def test_auth_me_with_valid_token(anon):
     assert data["role"] == "admin"
 
 
+async def test_native_session_requires_launcher_claim(anon):
+    """A loopback request without the launcher's HttpOnly claim stays locked."""
+    resp = await anon.post("/api/auth/native-session")
+    assert resp.status_code == 403
+
+
+async def test_native_session_claim_skips_account_login_for_local_desktop(anon):
+    """The packaged local runtime gets a renewable admin JWT without credentials."""
+    anon.cookies.set("netgeo_setup", current_setup_token(), path="/api/auth")
+    resp = await anon.post("/api/auth/native-session")
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert data["expires_in"] == 7 * 24 * 60 * 60
+    token = data["access_token"]
+
+    me = await anon.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert me.status_code == 200
+    assert me.json() == {"username": "local-desktop", "role": "admin"}
+    protected = await anon.get("/api/projects", headers={"Authorization": f"Bearer {token}"})
+    assert protected.status_code == 200
+
+
 # ---- Public endpoints stay public ------------------------------------------
 
 async def test_health_is_public(anon):

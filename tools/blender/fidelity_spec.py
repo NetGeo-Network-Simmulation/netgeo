@@ -109,6 +109,15 @@ SKINS = {
         'ink': (36, 42, 48), 'ink_dim': (96, 102, 106), 'accent': (18, 82, 156),
         'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'nokia', 'logo_aspect': 4.6,
     },
+    'dzs': {
+        # Velocity V14 official product photography shows the shelf, rack ears,
+        # fan cover and cable-management tray in the same saturated blue.
+        'shell': (28, 76, 132), 'shell_rough': .55, 'shell_metal': .34,
+        'face': (36, 91, 151), 'face_rough': .48, 'face_metal': .30,
+        'rear': (45, 68, 91), 'top': (31, 79, 135), 'brushed': .010,
+        'ink': (242, 246, 250), 'ink_dim': (194, 210, 226), 'accent': (111, 179, 224),
+        'ear': 'pull-blue', 'font': 'arialbd', 'logo': 'dzs', 'logo_aspect': 2.8,
+    },
     'juniper': {
         'shell': (177, 181, 184), 'shell_rough': .42, 'shell_metal': .46,
         'face': (78, 82, 86), 'face_rough': .40, 'face_metal': .35,
@@ -748,6 +757,48 @@ def nokia_lightspan_fx16():
         tuple(f'lt{i}' for i in range(1, 17)) + ('nta', 'ntb'), 23,
         rear_frus={'fan': [0]},
     ) | {'ears': False}
+
+
+def dzs_velocity_v14():
+    """V-CHASSIS-V14: exact 441 x 622 x 280 mm envelope and 18-slot inventory.
+
+    The current DZS datasheet verifies slot counts but not faceplate offsets;
+    the band proportions and slot ordering below are authored from the official
+    front product image and intentionally remain visual-only cues.
+    """
+    W, H, L = 441, 622, 280
+    slot_ids = ('mgmt1', 'mgmt2') + tuple(f'svc{i}' for i in range(1, 8)) + ('fabric-a', 'fabric-b') + tuple(f'svc{i}' for i in range(8, 15))
+    gap, slot_w, slot_h, slot_z = 2.4, 19.0, 390.0, 17.0
+    start = -(len(slot_ids) * slot_w + (len(slot_ids) - 1) * gap) / 2 + slot_w / 2
+    brand = {'logo': (-194, 286, 8.5), 'title': (-166, 286, 4.2, 'l'), 'line': None}
+    sku = _rack('dzs-velocity-v14', 'dzs', W, H, L, 'Velocity V14', [], brand=brand)
+    sku['module_slots'] = [
+        (slot_id, start + index * (slot_w + gap), -4, slot_w, slot_h)
+        for index, slot_id in enumerate(slot_ids)
+    ]
+    # A representative population makes the tall shelf legible without
+    # asserting module SKUs that DZS does not publish in this ordering table.
+    # svc1 and fabric-a use the pack's explicitly UNVERIFIED port population;
+    # every other face remains a detailed filler/management visual cue.
+    card_faces = {slot_id: (slot_id.upper(), []) for slot_id in slot_ids}
+    card_faces['mgmt1'] = ('MGMT 1', [('rj45', 2), ('led', 3)])
+    card_faces['mgmt2'] = ('MGMT 2', [('rj45', 2), ('led', 3)])
+    card_faces['svc1'] = ('ACCESS 1', [('lc', 16), ('led', 2)])
+    card_faces['fabric-a'] = ('FABRIC A', [('qsfp', 2), ('lc', 4), ('rj45', 2), ('led', 2)])
+    sku['card_faces'] = card_faces
+    sku['front'] += [
+        ('vents', -202, 225, 202, 272, 6.4, 3.0, 'hex'),
+        ('text', -193, 216, 'FAN / AIR INLET', 1.8, 'l', 'ink_dim'),
+        ('line', -205, 205, 205, 205, .6, 'accent'),
+        ('text', 0, -218, '1   2   3   4   5   6   7        A   B        8   9   10   11   12   13   14', 1.35, 'c', 'ink_dim'),
+        ('line', -205, -229, 205, -229, .6, 'accent'),
+        ('vents', -205, -294, 205, -242, 6.2, 3.0, 'hex'),
+        ('text', -193, -237, 'CABLE MANAGEMENT / FILTER', 1.8, 'l', 'ink_dim'),
+    ]
+    sku['rear'] = [('text', -202, 292, 'V-CHASSIS-V14', 1.8, 'l', 'ink_dim')]
+    sku['module_base'] = (slot_w, slot_h)
+    sku['screws'] = False
+    return sku
 
 
 def nokia_1830_pss32():
@@ -1900,6 +1951,7 @@ SKUS = {
     'huawei-ma5800-x2': huawei_ma5800_x2, 'huawei-ne40e': huawei_ne40e,
     'huawei-s5735': huawei_s5735, 'huawei-eg8145': huawei_eg8145,
     'nokia-lightspan-fx16': nokia_lightspan_fx16, 'nokia-1830-pss32': nokia_1830_pss32,
+    'dzs-velocity-v14': dzs_velocity_v14,
     'zte-c620': zte_c620, 'zte-f6600p': zte_f6600p,
     'arista-7050sx3': arista_7050sx3, 'arista-7050cx3': arista_7050cx3,
     'fortinet-fg120g': fortinet_fg120g,
