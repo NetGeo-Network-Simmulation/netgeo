@@ -619,8 +619,15 @@ def test_pack_values_corrected_to_primary_sources_2026_10_10():
     dcp = devices["smartoptics-dcp-m-mux"]
     assert (dcp["power"]["typical_w"], dcp["power"]["max_w"]) == (45, 65)
     assert [p["count"] for p in dcp["ports"] if p["role"] == "dwdm-client"] == [8]
-    # Raisecom sources contradict each other: deliberately unchanged
-    assert devices["raisecom-iscom6860"]["physical"]["ru"] == 6
+    # The exact 6U base chassis is ISCOM6860-10; the former 13U conflict was
+    # the larger ISCOM6800 platform being conflated with this distinct SKU.
+    raisecom = devices["raisecom-iscom6860"]
+    assert raisecom["sku"] == "ISCOM6860-10"
+    assert tuple(raisecom["physical"][key] for key in ("ru", "width_mm", "height_mm", "depth_mm")) == (
+        6, 443, 266, 237,
+    )
+    assert (raisecom["power"]["max_w"], raisecom["physical"]["fully_loaded_weight_kg"]) == (900, 22.2)
+    assert raisecom["field_provenance"]["chassis_dimensions"]["status"] == "V"
 
 
 def test_rb5009_pack_has_nine_network_ports_and_k79_mount():
@@ -744,7 +751,7 @@ def test_trademark_pending_assets_have_scoped_logo_rights_notice():
         "chassis-ubiquiti-udm-pro", "chassis-ubiquiti-usw-pro-48", "chassis-zte-f6600p",
         "chassis-zte-zxa10-c620",
         "chassis-dell-r760", "chassis-gigabyte-r264-s30-aav1", "chassis-hitachi-vsp-one-block",
-        "chassis-dzs-velocity-v14", "chassis-iskratel-lumia-t14", "chassis-raisecom-iscom6800e-7",
+        "chassis-dzs-velocity-v14", "chassis-iskratel-lumia-t14", "chassis-raisecom-iscom6860", "chassis-raisecom-iscom6800e-7",
         "chassis-ibm-flashsystem-5600", "chassis-inspur-nf5280g7", "chassis-lenovo-sr650-v4",
         "chassis-netapp-aff-a90", "chassis-pure-flasharray-x70-r5", "chassis-qct-d55q-2u",
         "chassis-supermicro-sys-112c-tn", "chassis-wiwynn-sv328r",

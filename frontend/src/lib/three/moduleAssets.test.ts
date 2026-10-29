@@ -168,8 +168,11 @@ describe('Juniper JPSU-1600-C-AC-AFO hot-swap PSU asset', () => {
   });
 });
 
-describe('Raisecom ISCOM6860 exact hot-swap FRU assets', () => {
+describe('Raisecom ISCOM6860 exact chassis FRU assets', () => {
   const cases = [
+    ['ISCOM6800-SMCA', 'iscom6800-smca.glb', 0.392, 0.025, 0.222],
+    ['ISCOM6800-GP16', 'iscom6800-gp16.glb', 0.392, 0.0225, 0.222],
+    ['ISCOM6800-XP2A', 'iscom6800-xp2a.glb', 0.195, 0.025, 0.222],
     ['RPD2151-48S48', 'rpd2151-48s48.glb', 0.097, 0.025, 0.222],
     ['ISCOM6860-10-FANS381', 'iscom6860-10-fans381.glb', 0.0368, 0.2643, 0.216],
   ] as const;

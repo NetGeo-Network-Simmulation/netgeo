@@ -860,6 +860,62 @@ def iskratel_lumia_t14():
     return sku
 
 
+def raisecom_iscom6860():
+    """Exact ISCOM6860-10 base chassis from Raisecom Hardware Description Rel_03.
+
+    The 443 x 266 x 237 mm W x H x D figure excludes panels, screws and rack
+    brackets. Figures 1-1 through 1-3 establish a left full-height fan frame,
+    top power/uplink row, seven service rows and two bottom control rows. The
+    bay sizes are the exact per-card envelopes from Chapter 3; gaps and small
+    face offsets are authored because the guide is not mechanical CAD.
+    """
+    W, H, L = 443, 266, 237
+    sku = _rack('raisecom-iscom6860', 'raisecom', W, H, L, 'ISCOM6860-10', [],
+                brand={'logo': (-204, 119, 4.0), 'title': (-204, 107, 2.0, 'c'), 'line': None})
+
+    # The card cage is exactly 392 mm wide beside the exact 36.8 mm fan tray.
+    # Remaining width is the verified chassis structure, not stretched cards.
+    card_x, fan_x = 11.3, -203.1
+    top_z = 112.75
+    service_z = (87.0, 62.5, 38.0, 13.5, -11.0, -35.5, -60.0)
+    control_z = (-85.75, -112.75)
+    sku['module_slots'] = [
+        ('fan1', fan_x, 0, 36.8, 264.3),
+        ('psu2', -136.2, top_z, 97, 25),
+        ('psu1', -39.2, top_z, 97, 25),
+        ('upl', 106.3, top_z, 195, 25),
+        *[(f'svc{i}', card_x, z, 392, 22.5) for i, z in enumerate(service_z, 1)],
+        ('smc2', card_x, control_z[0], 392, 25),
+        ('smc1', card_x, control_z[1], 392, 25),
+    ]
+    sku['module_bases'] = {
+        'fan1': (36.8, 264.3), 'psu1': (97, 25), 'psu2': (97, 25),
+        'upl': (195, 25), 'smc1': (392, 25), 'smc2': (392, 25),
+        **{f'svc{i}': (392, 22.5) for i in range(1, 8)},
+    }
+    # Blank covers keep unpopulated bays service-safe. Default modules added
+    # by the frontend sit in front of these shallow plates at exact scale.
+    sku['card_face_swatch'] = 'ear-silver'
+    sku['card_faces'] = {
+        slot_id: (slot_id.upper(), [])
+        for slot_id in ('psu1', 'psu2', 'upl', 'svc1', 'svc2', 'svc3', 'svc4',
+                        'svc5', 'svc6', 'svc7', 'smc1', 'smc2')
+    }
+    sku['card_handle_swatch'] = 'nickel'
+    sku['front'] += [
+        ('line', -184.7, -131, -184.7, 131, .8, 'ink_dim'),
+        ('text', 11.3, 128, '12  POWER     11  POWER             10  UPLINK', 1.25, 'c', 'ink_dim'),
+        ('text', 11.3, -130, '2  CONTROL / STANDBY        1  CONTROL / ACTIVE', 1.25, 'c', 'ink_dim'),
+        ('text', -204, -122, 'FAN 13', 1.25, 'c', 'ink_dim'),
+    ]
+    sku['rear'] = [
+        ('vents', -211, -124, 211, 124, 7.0, 3.3, 'hex'),
+        ('text', -205, 127, 'ISCOM6860-10', 1.7, 'l', 'ink_dim'),
+    ]
+    sku['screws'] = False
+    return sku
+
+
 def raisecom_iscom6800e7():
     """Current ISCOM6800E-7: exact 442 x 263.9 x 242.7 mm chassis.
 
@@ -2072,7 +2128,7 @@ SKUS = {
     'huawei-s5735': huawei_s5735, 'huawei-eg8145': huawei_eg8145,
     'nokia-lightspan-fx16': nokia_lightspan_fx16, 'nokia-1830-pss32': nokia_1830_pss32,
     'dzs-velocity-v14': dzs_velocity_v14, 'iskratel-lumia-t14': iskratel_lumia_t14,
-    'raisecom-iscom6800e-7': raisecom_iscom6800e7,
+    'raisecom-iscom6860': raisecom_iscom6860, 'raisecom-iscom6800e-7': raisecom_iscom6800e7,
     'zte-c620': zte_c620, 'zte-f6600p': zte_f6600p,
     'arista-7050sx3': arista_7050sx3, 'arista-7050cx3': arista_7050cx3,
     'fortinet-fg120g': fortinet_fg120g,

@@ -34,6 +34,7 @@ beforeAll(async () => {
   'chassis-huawei-ma5800-x2', 'chassis-huawei-s5735-l48t4s-a-v2',
   'chassis-dzs-velocity-v14',
   'chassis-iskratel-lumia-t14',
+  'chassis-raisecom-iscom6860',
   'chassis-raisecom-iscom6800e-7',
   'chassis-mikrotik-ccr2116-12g-4splus',
   'chassis-mikrotik-hex-rb750gr3',
@@ -171,6 +172,40 @@ describe('rack3d Blender chassis envelope', () => {
     expect(resolved.slug).toBe('raisecom-iscom6800e-7');
     expect(resolved.chassisMm).toEqual({ widthMm: 442, depthMm: 242.7 });
     expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-raisecom-iscom6800e-7');
+  });
+
+  it('resolves the exact ISCOM6860-10 envelope and dedicated visual', () => {
+    const pack = {
+      id: 'olt:raisecom-iscom6860', name: 'Raisecom ISCOM6860-10',
+      category: 'fiber', description: '', builtin: true, vendor: 'Raisecom',
+      physical: {
+        ru: 6, form_factor: 'modular-chassis',
+        width_mm: 443, depth_mm: 237, height_mm: 266,
+      },
+    } satisfies CatalogEntry;
+    const resolved = resolveDeviceType('forgeos', 'olt', [], pack);
+    expect(resolved.slug).toBe('raisecom-iscom6860');
+    expect(resolved.chassisMm).toEqual({ widthMm: 443, depthMm: 237 });
+    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-raisecom-iscom6860');
+  });
+
+  it('keeps the ISCOM6860-10 body at its verified 443 x 266 x 237 mm envelope', () => {
+    const built = build({
+      ...base, id: 'iscom6860-10', h: 6, kind: 'olt', brand: 'Raisecom',
+      model: 'ISCOM6860-10', chassisAsset: 'chassis-raisecom-iscom6860',
+      bodyWidthM: 0.443, bodyDepthM: 0.237, ports: 0,
+    });
+    try {
+      const chassis = built.root.getObjectByName('chassis')!;
+      const size = new THREE.Box3().setFromObject(chassis).getSize(new THREE.Vector3());
+      // Raisecom excludes the rack brackets from its 443 mm chassis body.
+      expect(size.x).toBeCloseTo(0.4824, 3);
+      expect(size.y).toBeCloseTo(0.266, 3);
+      expect(size.z).toBeLessThanOrEqual(0.240);
+      for (const slot of ['fan1', 'psu1', 'psu2', 'upl', 'svc1', 'svc7', 'smc1', 'smc2']) {
+        expect(chassis.getObjectByName(`slot_${slot}`), slot).toBeDefined();
+      }
+    } finally { disposeScene(built); }
   });
 
   it('keeps the ISCOM6800E-7 GLB at the verified chassis envelope', () => {

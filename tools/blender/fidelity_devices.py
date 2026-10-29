@@ -461,7 +461,7 @@ def _build_rollout(key, out):
         front.hole(fx.rect_poly(x, z, w, h, chamfer=.6))
         for rail_z in (z - h / 2 + 2, z + h / 2 - 2):
             m.box('nickel-dark', (x, f0 + 2.8, rail_z), (w - 2, 5.6, 2), skip='+y')
-        base_w, base_h = sku.get('module_base', (w, h))
+        base_w, base_h = sku.get('module_bases', {}).get(slot_id, sku.get('module_base', (w, h)))
         anchors.append((f'slot_{slot_id}', (x, f0 + .1, z), (w / base_w, 1, h / base_h)))
         card_face = sku.get('card_faces', {}).get(slot_id)
         if card_face:
@@ -854,6 +854,7 @@ BUILDERS = {
     'nokia-1830-pss32': (_rollout('nokia-1830-pss32'), os.path.join('brands', 'nokia', '1830-pss32.glb')),
     'dzs-velocity-v14': (_rollout('dzs-velocity-v14'), os.path.join('brands', 'dzs', 'velocity-v14.glb')),
     'iskratel-lumia-t14': (_rollout('iskratel-lumia-t14'), os.path.join('brands', 'iskratel', 'lumia-t14.glb')),
+    'raisecom-iscom6860': (_rollout('raisecom-iscom6860'), os.path.join('brands', 'raisecom', 'iscom6860-10.glb')),
     'raisecom-iscom6800e-7': (_rollout('raisecom-iscom6800e-7'), os.path.join('brands', 'raisecom', 'iscom6800e-7.glb')),
     'zte-c620': (_rollout('zte-c620'), os.path.join('brands', 'zte', 'zxa10-c620.glb')),
     'zte-f6600p': (_rollout('zte-f6600p'), os.path.join('brands', 'zte', 'f6600p.glb')),
@@ -1188,16 +1189,28 @@ for _filename, (_skin, _width, _height, _depth) in _OLT_BOARD_FILES.items():
         for _module_spec in json.load(_source)['modules']:
             _key = _module_spec['part'].lower()
             _category = _module_spec['category']
+            _physical = _module_spec.get('physical', {})
+            _module_width = _physical.get('width_mm', _width)
+            _module_height = _physical.get('height_mm', _height)
+            _module_depth = _physical.get('depth_mm', _depth)
             if _category in ('psu', 'fan'):
                 MODULE_BUILDERS[_key] = (
-                    'fan' if _category == 'fan' else 'psu', _width, min(_height, 60),
-                    min(_width, _height) * .35 if _category == 'fan' else min(_depth, 90), False,
+                    'fan' if _category == 'fan' else 'psu', _module_width, min(_module_height, 60),
+                    min(_module_width, _module_height) * .35 if _category == 'fan' else min(_module_depth, 90), False,
                 )
             else:
                 MODULE_BUILDERS[_key] = ('board', {
-                    'label': _module_spec['part'], 'width': _width, 'height': _height,
-                    'depth': _depth, 'ports': _olt_ports(_module_spec), 'skin': _skin,
+                    'label': _module_spec['part'], 'width': _module_width, 'height': _module_height,
+                    'depth': _module_depth, 'ports': _olt_ports(_module_spec), 'skin': _skin,
                 })
+
+# The SMCA's console connector is a visual service connector, not a logical
+# Ethernet interface. Preserve both official RJ-45 faces without inventing a
+# second network port in the module catalog.
+MODULE_BUILDERS['iscom6800-smca'] = ('board', {
+    'label': 'ISCOM6800-SMCA', 'width': 392, 'height': 25, 'depth': 222,
+    'ports': [('rj45', 2)], 'skin': 'huawei',
+})
 
 # Server/storage CRPS records are already curated in the pack. One neutral
 # CRPS envelope covers the standard hot-swap bay; labels remain in metadata.

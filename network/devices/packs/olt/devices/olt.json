@@ -922,7 +922,7 @@
     },
     {
       "id": "raisecom-iscom6860",
-      "display_name": "Raisecom ISCOM6860 (OLT Chassis Multi-PON)",
+      "display_name": "Raisecom ISCOM6860-10 (6U Multi-PON OLT Chassis)",
       "vendor": "Raisecom",
       "vendor_options": [
         "Raisecom"
@@ -936,7 +936,8 @@
         "10g-epon",
         "xg-pon1",
         "carrier",
-        "china-usa-dual-hq"
+        "rackmount",
+        "legacy-generation"
       ],
       "icon": {
         "name": "olt-chassis",
@@ -946,6 +947,7 @@
         "olt-firmware",
         "forgeos"
       ],
+      "sku": "ISCOM6860-10",
       "default_mode": "sim",
       "emulation": {
         "available": false,
@@ -953,19 +955,29 @@
         "ram_mb": null
       },
       "ports": [
+        {"pattern": "mgmt0/1/{n}", "count": 1, "type": "eth", "speed_mbps": 100},
         {"pattern": "gpon0/3/{n}", "count": 16, "type": "gpon", "speed_mbps": 2488, "pon_standard": "GPON"},
         {"pattern": "xge0/10/{n}", "count": 2, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"}
       ],
       "power": {
         "typical_w": null,
-        "max_w": null,
+        "max_w": 900,
         "psu": "dual DC, 1+1 redundant",
         "feed": "DC (-38.4 to -57.6VDC)"
       },
       "physical": {
         "ru": 6,
         "form_factor": "modular-chassis",
-        "service_slots": 7
+        "width_mm": 443,
+        "height_mm": 266,
+        "depth_mm": 237,
+        "fully_loaded_weight_kg": 22.2,
+        "total_slots": 13,
+        "service_slots": 7,
+        "control_slots": 2,
+        "uplink_slots": 1,
+        "psu_slots": 2,
+        "fan_trays": 1
       },
       "slots": [
         {"id": "smc1", "slot_type": "control", "group": "control", "accepts": ["rsp"], "form_factor": "ISCOM6800-CTRL", "name_prefix": "1", "default_module": "ISCOM6800-SMCA"},
@@ -984,62 +996,67 @@
       ],
       "field_provenance": {
         "ru": {
-          "status": "UNVERIFIED",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "pack value 6 RU / 443 x 237 x 266 mm matches only Rel_02 (secondary only mirror: 443 x 237 x 266 mm (6U): https://www.unicorsa.com.ar/Raisecom/Datasheet/RC_DS_ISCOM6860%20(Rel_02).pdf) and conflicts with the newest primary Rel_04 (V): 13U, 440(L) x 233(W) x 578.5(H) mm including air outlet frame (the Rel_04 highlights also say '6U', so the document is self-inconsistent): https://www.raisecom.com/?attachment_id=44573&download=1; reviewed 2026-10-10: left unchanged (sources contradict each other: Rel_02 mirror says 6U 443 x 237 x 266 mm, Rel_04 primary says 13U 440 x 233 x 578.5 mm and its own highlights say 6U; no single value can be chosen)."
+          "status": "V",
+          "source": "https://www.raisecom.com/?page_id=47554&post_type=products",
+          "note": "The current Raisecom page explicitly identifies orderable base chassis ISCOM6860-10 as 6U without its separately ordered FANS381 fan array."
         },
         "chassis_dimensions": {
-          "status": "UNVERIFIED",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "pack value 6 RU / 443 x 237 x 266 mm matches only Rel_02 (secondary only mirror: 443 x 237 x 266 mm (6U): https://www.unicorsa.com.ar/Raisecom/Datasheet/RC_DS_ISCOM6860%20(Rel_02).pdf) and conflicts with the newest primary Rel_04 (V): 13U, 440(L) x 233(W) x 578.5(H) mm including air outlet frame (the Rel_04 highlights also say '6U', so the document is self-inconsistent): https://www.raisecom.com/?attachment_id=44573&download=1; reviewed 2026-10-10: left unchanged (sources contradict each other: Rel_02 mirror says 6U 443 x 237 x 266 mm, Rel_04 primary says 13U 440 x 233 x 578.5 mm and its own highlights say 6U; no single value can be chosen)."
+          "status": "V",
+          "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
+          "note": "Raisecom-authored Hardware Description Rel_03 Table 1-1: 443 mm width x 237 mm depth x 266 mm height (6U), excluding panel, screws and brackets. Table 8-1 publishes 22.2 kg overall maximum weight. The former 13U conflict came from conflating the larger ISCOM6800 platform with the distinct ISCOM6860-10 chassis."
         },
         "port_inventory": {
-          "status": "UNVERIFIED",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "pack uplink 8 x SFP+ 10G is not confirmed: source Rel_04 (V) lists 10GE uplink cards XP4A 4 x SFP+ / XP2A 2 x SFP+ in slot 10 and 8 does not appear; 13 slots = 2 SMC + 7 general service cards (service_slots 7 matches), 112 PON ports, GPON split 1:128 matches: https://www.raisecom.com/?attachment_id=44573&download=1; reviewed 2026-10-10: left unchanged (not contradicted, only unconfirmed: uplink 8 x SFP+ 10G does not appear in the datasheet (uplink cards are XP4A 4 x SFP+ / XP2A 2 x SFP+))."
+          "status": "V",
+          "source": "https://www.raisecom.com/?page_id=47554&post_type=products",
+          "note": "The current Raisecom page and Hardware Description verify GP16 as sixteen GPON SFP ports in slots 3-9 and XP2A as two 10GE SFP+ ports in slot 10. The device-level inventory represents the published basic-kit population, not the 112-port fully loaded maximum."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "pack value null: typical power is not published by vendor."
+          "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
+          "note": "Typical operating draw is not published; only the 900 W overall maximum is stored."
         },
         "power_max_w": {
-          "status": "UNVERIFIED",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "pack value null is not contradicted, but the pack datasheet_note cites '<1000 W' (Rel_02 secondary only: https://www.unicorsa.com.ar/Raisecom/Datasheet/RC_DS_ISCOM6860%20(Rel_02).pdf) while the newest primary Rel_04 (V) states consumption <900 W: https://www.raisecom.com/?attachment_id=44573&download=1; reviewed 2026-10-10: left unchanged (pack value is null; the datasheet gives < 900 W (Rel_04) / < 1000 W (Rel_02) for a fully equipped system, which is not a per-chassis maximum, so no value is stored)."
+          "status": "V",
+          "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
+          "note": "Table 8-1 explicitly publishes 900 W overall maximum power."
         },
         "psu": {
           "status": "V",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "Dual DC power, -48 V nominal (-38.4 to -57.6 V DC)."
+          "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
+          "note": "RPD2151 is an intelligent -48 VDC 1500 W hot-swap card. Slots 11-12 provide dual-power redundancy; one supply can cover the 900 W chassis maximum."
         },
         "psu_slots": {
           "status": "V",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
+          "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
           "note": "Two power slots (1+1 power supplies), slots 11-12."
         },
         "psu_default": {
           "status": "UNVERIFIED",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "The basic kit ships one RPD2151-48S48 power card (V), so psu1 defaults to it; the second bay starts empty because no blank cover or second-card default is published."
+          "source": "https://www.raisecom.com/?page_id=47554&post_type=products",
+          "note": "Raisecom's published basic kit verifies one RPD2151-48S48. The second bay remains intentionally empty because no second-card or blank-panel default is published; the overall two-bay default is therefore not fully verified."
         },
         "fan_slots": {
           "status": "V",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
+          "source": "https://www.raisecom.com/?page_id=47554&post_type=products",
           "note": "One intelligent fan module (ISCOM6860-10-FANS381, slot 13) is part of the kit."
         },
         "slots": {
           "status": "V",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "Raisecom ISCOM6860 presentation (kit basico) and datasheet: SMCA works in slots 1 and 2 (1+1), GP16 in slots 3-9, 10GE uplink card in slot 10, DC power card in slots 11-12, fan module in slot 13. slots[] in slot-number order."
+          "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
+          "note": "Figure 1-3: SMCA slots 1-2, seven service slots 3-9, uplink slot 10, power slots 11-12 and fan frame 13."
         },
         "default_assembly": {
           "status": "V",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "Raisecom's own 'ISCOM6860 kit basico' (chassis, FANS381, SMCA, RPD2151-48S48, XP2A, GP16 + 16 Class C+ SFPs). The SFPs are not modelled; the former pack ports (16 GPON + 8 x 10GE uplink) had no source for the 8 uplinks."
+          "source": "https://www.raisecom.com/?page_id=47554&post_type=products",
+          "note": "Raisecom's published basic kit comprises the ISCOM6860-10 chassis, FANS381, SMCA, RPD2151-48S48, XP2A, GP16 and sixteen Class C+ optics. The optics are not separate installed-module records."
+        },
+        "visual_layout": {
+          "status": "V",
+          "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
+          "note": "Figures 1-1 through 1-3 establish the left fan frame, top power/uplink row, seven horizontal service rows and two bottom control rows. Small connector offsets remain authored because the figures are not dimensioned CAD."
         }
       },
-      "datasheet_note": "ISCOM6860: slots 1-2 control, 3-9 service, 10 uplink, 11-12 power, 13 fan. Default assembly = Raisecom's basic kit: 1 x ISCOM6800-SMCA, 1 x ISCOM6800-GP16 (16 GPON, slots 3-9), 1 x ISCOM6800-XP2A (2 x 10GE SFP+, slot 10), 1 x RPD2151-48S48, the intelligent fan; the second control card and second power card are optional (1+1). Total consumption is below 1000 W for a FULLY populated system, not per card, so it is not used as max_w. Maximum capacity: GPON 112 interfaces / 14,336 ONU per full chassis (unicorsa.com.ar mirror of the Raisecom PDF, V)."
+      "datasheet_note": "Exact base chassis SKU ISCOM6860-10 is 6U without its separately identified FANS381 array. Raisecom-authored Rel_03 verifies the 443 x 237 x 266 mm body, 13-position layout, 900 W overall maximum and 22.2 kg fully loaded maximum. Default assembly follows Raisecom's published basic kit; second control/power bays remain unpopulated because no second-card or blank default is published."
     },
     {
       "id": "raisecom-iscom6800e-7",

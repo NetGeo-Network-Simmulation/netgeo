@@ -1,15 +1,14 @@
 {
-  "asset_status": {
-    "olt:raisecom-iscom6860": {
-      "reason": "no verified chassis dimensions: 443 x 237 x 266 mm (Rel_02, secondary) contradicts the newest primary datasheet Rel_04 (13U, 440 x 233 x 578.5 mm), chassis_dimensions UNVERIFIED",
-      "status": "placeholder"
-    }
-  },
+  "asset_status": {},
   "assets": {
     "devices": {
       "olt:raisecom-iscom6800e-7": {
         "chassis": "chassis-raisecom-iscom6800e-7",
         "glb": "/3d/brands/raisecom/iscom6800e-7.glb"
+      },
+      "olt:raisecom-iscom6860": {
+        "chassis": "chassis-raisecom-iscom6860",
+        "glb": "/3d/brands/raisecom/iscom6860-10.glb"
       }
     },
     "modules": {
@@ -62,7 +61,8 @@
     ],
     "trademark_pending": true,
     "trademark_pending_assets": [
-      "olt:raisecom-iscom6800e-7"
+      "olt:raisecom-iscom6800e-7",
+      "olt:raisecom-iscom6860"
     ]
   },
   "schema": "netgeo.vendor-bundle.v1",

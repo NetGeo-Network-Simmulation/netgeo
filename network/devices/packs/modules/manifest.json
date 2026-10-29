@@ -121,8 +121,8 @@
       "note": "VSOL V5600X7 cards (vsol-v5600x7-boards.json, vsol-psu.json): vendor datasheet V1.0, slot positions per card."
     },
     {
-      "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
-      "note": "Raisecom ISCOM6860 cards (raisecom-iscom6860-boards.json, raisecom-psu.json): Raisecom presentation (basic kit) and the ISCOM6860 datasheet."
+      "source": "https://www.raisecom.com/?page_id=47554&post_type=products",
+      "note": "Current Raisecom product content verifies ISCOM6800-SMCA, ISCOM6800-GP16 and ISCOM6800-XP2A identities, ports and ISCOM6860 slot compatibility; exact dimensions, weight and power are in the Raisecom-authored hardware guide cited below."
     },
     {
       "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
@@ -133,7 +133,7 @@
     {"source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf", "note": "ZTE ZXR10 9900 PSU/fan FRUs (zte-zxr10-fru.json): part numbers, input class and hot-plug V; per-PSU wattage UNVERIFIED (null). Datasheet dated 2018."},
     {"source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf", "note": "ZTE ZXR10 5960 PSU/fan FRUs (zte-zxr10-fru.json): part numbers and input class V; per-PSU wattage, PSU/fan hot-swap and airflow UNVERIFIED. Datasheet dated 2019."},
     {"source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf", "note": "Juniper EX4400 PSU and extension modules (juniper-ex4400-fru.json): JPSU-1600-C-AC-AFO and EX4400-EM-1C/4S/4Y part numbers, PSU rating/input/airflow/weight, extension-module ports and weights V; extension-module interface names and wattage UNVERIFIED. Fan modules are not modelled (order code not published in the pages read)."},
-    {"source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf", "note": "Raisecom-authored ISCOM6860 (A) Hardware Description Rel_03 via distributor mirror: RPD2151-48S48 dimensions/weight/1500 W output/hot-swap and FANS381 dimensions/weight/six-fan inventory/<122 W/hot-swap are V. Current exact identities and compatibility are independently present on raisecom.com. GLB component offsets and the internal six-fan centres remain authored because the figures are not dimensioned CAD."}
+    {"source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf", "note": "Raisecom-authored ISCOM6860 (A) Hardware Description Rel_03 via distributor mirror: exact envelopes/weights/max power for SMCA (392 x 25 x 222 mm, 1.1 kg, 72 W), GP16 (392 x 22.5 x 222 mm, 1.05 kg, 70 W), XP2A (195 x 25 x 222 mm, 0.41 kg, 13 W), RPD2151-48S48 and FANS381 are V. SMCA, PSU and fan hot-swap statements are explicit. Current exact identities and compatibility are independently present on raisecom.com; small GLB offsets remain authored because the figures are not dimensioned CAD."}
   ],
   "licenses": [
     {
