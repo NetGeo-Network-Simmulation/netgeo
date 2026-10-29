@@ -190,6 +190,26 @@ describe('Raisecom ISCOM6860 exact chassis FRU assets', () => {
   });
 });
 
+describe('ZTE ZXR10 9900 exact hot-swap FRU assets', () => {
+  const cases = [
+    ['9900ACPWA', '9900acpwa.glb', 0.102, 0.042, 0.4509],
+    ['9900DCPWA', '9900dcpwa.glb', 0.1913, 0.042, 0.1747],
+    ['9900FANB', '9900fanb.glb', 0.0844, 0.0844, 0.2336],
+  ] as const;
+
+  it.each(cases)('maps %s and keeps its ZTE-published envelope', async (part, filename, w, h, d) => {
+    expect(MODULE_ASSET_URLS[part]).toBe(`/3d/modules/${filename}`);
+    const file = path.resolve(__dirname, `../../../public/3d/modules/${filename}`);
+    const buf = await readFile(file);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(w, 3);
+    expect(size.y).toBeCloseTo(h, 3);
+    expect(size.z).toBeCloseTo(d, 3);
+  });
+});
+
 describe('power pack module assets', () => {
   it('maps EBMs, rectifiers and network cards and anchors them on their slots', () => {
     expect(MODULE_ASSET_URLS['GXT5-EBC72VRT2U']).toBe('/3d/modules/gxt5-ebc72vrt2u.glb');

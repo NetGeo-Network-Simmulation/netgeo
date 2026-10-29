@@ -31,18 +31,6 @@
     "modules:9900-SFANA": {
       "reason": "no verified module dimensions: the ZTE ZXR10 9900 datasheet publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
-    },
-    "modules:9900ACPWA": {
-      "reason": "no verified module dimensions: the ZTE ZXR10 9900 datasheet publishes no per-module mm figure (only chassis data)",
-      "status": "placeholder"
-    },
-    "modules:9900DCPWA": {
-      "reason": "no verified module dimensions: the ZTE ZXR10 9900 datasheet publishes no per-module mm figure (only chassis data)",
-      "status": "placeholder"
-    },
-    "modules:9900FANB": {
-      "reason": "no verified module dimensions: the ZTE ZXR10 9900 datasheet publishes no per-module mm figure (only chassis data)",
-      "status": "placeholder"
     }
   },
   "assets": {
@@ -73,6 +61,15 @@
       }
     },
     "modules": {
+      "modules:9900ACPWA": {
+        "glb": "/3d/modules/9900acpwa.glb"
+      },
+      "modules:9900DCPWA": {
+        "glb": "/3d/modules/9900dcpwa.glb"
+      },
+      "modules:9900FANB": {
+        "glb": "/3d/modules/9900fanb.glb"
+      },
       "modules:PSRF": {
         "glb": "/3d/modules/psrf.glb"
       },

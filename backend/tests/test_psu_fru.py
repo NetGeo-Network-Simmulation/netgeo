@@ -208,6 +208,25 @@ def test_juniper_ex4400_1600w_psu_has_exact_vendor_evidence():
     assert module.field_provenance["visual_layout"]["status"] == "V"
 
 
+def test_zte_zxr10_9900_frus_have_exact_vendor_envelopes_and_operating_facts():
+    expected = {
+        "9900ACPWA": ({"width_mm": 102, "height_mm": 42, "depth_mm": 450.9}, {"rated_w": 2675}),
+        "9900DCPWA": ({"width_mm": 191.3, "height_mm": 42, "depth_mm": 174.7}, {"rated_w": 2880}),
+        "9900FANB": ({"width_mm": 84.4, "height_mm": 84.4, "depth_mm": 233.6}, {"max_w": 95}),
+    }
+    for part, (physical, power) in expected.items():
+        module = CAT[part]
+        assert module.physical == physical
+        assert module.power == power
+        assert module.hot_swap is True
+        assert module.field_provenance["dimensions"]["status"] == "V"
+        assert module.field_provenance["power"]["status"] == "V"
+        assert module.field_provenance["visual_layout"]["status"] == "UNVERIFIED"
+    assert CAT["9900ACPWA"].model_extra["weight_kg_max"] == 2.8
+    assert CAT["9900DCPWA"].weight_kg == 1.2
+    assert CAT["9900FANB"].model_extra["weight_kg_max"] == 1.1
+
+
 def test_airflow_variants_are_paired_per_host():
     """A host that lists a front-to-back PSU must also list its back-to-front sibling, and fans must match PSUs."""
     for did, d in DEVICES.items():

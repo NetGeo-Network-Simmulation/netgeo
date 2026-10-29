@@ -3,27 +3,33 @@
   "modules": [
     {
       "part": "9900ACPWA",
-      "display_name": "ZTE 9900ACPWA (AC power module, rated watts unpublished)",
+      "display_name": "ZTE 9900ACPWA (2675 W AC/HVDC power module)",
       "vendor": "ZTE",
       "category": "psu",
-      "input": "ac",
+      "input": "ac-hvdc",
       "power": {
-        "rated_w": null
+        "rated_w": 2675
       },
       "hot_swap": true,
+      "physical": {
+        "width_mm": 102,
+        "height_mm": 42,
+        "depth_mm": 450.9
+      },
+      "weight_kg_max": 2.8,
       "compatible_hosts": [
         "device:zte-zxr10-9908"
       ],
       "field_provenance": {
         "power": {
-          "status": "UNVERIFIED",
-          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
-          "note": "No per-PSU wattage is published; rated_w is null rather than estimated (the part-number suffix is not read as watts)."
+          "status": "V",
+          "source": "https://www.scribd.com/document/724303339/IP-SS1007-E01-1-ZXR10-9900-Product-Introduction-V1-02-10-56p",
+          "note": "ZTE-authored Product Introduction V1.02.10, slide 42: rated output is 1337 W or 2675 W according to the input range; rated_w stores the published upper operating point, not a synthetic value."
         },
         "input": {
           "status": "V",
-          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
-          "note": "AC module of the 9908; the chassis inputs are DC -48 V, AC 100-240 V and HVDC 192-400 V, but which module takes the HVDC range is not stated."
+          "source": "https://www.scribd.com/document/724303339/IP-SS1007-E01-1-ZXR10-9900-Product-Introduction-V1-02-10-56p",
+          "note": "Slide 42: AC input 100-127 or 200-240 V, 43-67 Hz; high-voltage DC input 192-400 V."
         },
         "compatibility": {
           "status": "V",
@@ -34,32 +40,48 @@
           "status": "V",
           "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
           "note": "ZXR10 9900/9900-S datasheet, Reliability section, verbatim: 'All the key components of the ZXR10 9900 Series switch are redundant design and hot pluggable, including: Intelligent Monitor Boards, Management Process Units, Power supply modules, Fan modules.' The 9908 is a 9900 Series model, so its PSU and fan modules are hot pluggable."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.scribd.com/document/724303339/IP-SS1007-E01-1-ZXR10-9900-Product-Introduction-V1-02-10-56p",
+          "note": "ZTE-authored Product Introduction V1.02.10, slide 42: AC power supply module 102 x 42 x 450.9 mm W x H x D; weight is published only as <=2.8 kg and is stored as weight_kg_max."
+        },
+        "visual_layout": {
+          "status": "UNVERIFIED",
+          "source": "https://www.scribd.com/document/724303339/IP-SS1007-E01-1-ZXR10-9900-Product-Introduction-V1-02-10-56p",
+          "note": "The source establishes the module class and envelope but no coordinate drawing; service-face connector, grille, handle and indicator offsets in the GLB are authored cues, not CAD."
         }
       }
     },
     {
       "part": "9900DCPWA",
-      "display_name": "ZTE 9900DCPWA (DC power module, rated watts unpublished)",
+      "display_name": "ZTE 9900DCPWA (2880 W DC power module)",
       "vendor": "ZTE",
       "category": "psu",
       "input": "dc",
       "power": {
-        "rated_w": null
+        "rated_w": 2880
       },
       "hot_swap": true,
+      "physical": {
+        "width_mm": 191.3,
+        "height_mm": 42,
+        "depth_mm": 174.7
+      },
+      "weight_kg": 1.2,
       "compatible_hosts": [
         "device:zte-zxr10-9908"
       ],
       "field_provenance": {
         "power": {
-          "status": "UNVERIFIED",
-          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
-          "note": "No per-PSU wattage is published; rated_w is null rather than estimated (the part-number suffix is not read as watts)."
+          "status": "V",
+          "source": "https://www.scribd.com/document/724303339/IP-SS1007-E01-1-ZXR10-9900-Product-Introduction-V1-02-10-56p",
+          "note": "ZTE-authored Product Introduction V1.02.10, slide 38: maximum output power 2880 W at -48/-60 VDC input."
         },
         "input": {
           "status": "V",
-          "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
-          "note": "DC module of the 9908; chassis DC input -48 V."
+          "source": "https://www.scribd.com/document/724303339/IP-SS1007-E01-1-ZXR10-9900-Product-Introduction-V1-02-10-56p",
+          "note": "Slide 38: rated -48/-60 VDC input, operating range -38 to -72 VDC and rated input current 60 A."
         },
         "compatibility": {
           "status": "V",
@@ -70,6 +92,16 @@
           "status": "V",
           "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
           "note": "ZXR10 9900/9900-S datasheet, Reliability section, verbatim: 'All the key components of the ZXR10 9900 Series switch are redundant design and hot pluggable, including: Intelligent Monitor Boards, Management Process Units, Power supply modules, Fan modules.' The 9908 is a 9900 Series model, so its PSU and fan modules are hot pluggable."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.scribd.com/document/724303339/IP-SS1007-E01-1-ZXR10-9900-Product-Introduction-V1-02-10-56p",
+          "note": "ZTE-authored Product Introduction V1.02.10, slide 38: 191.3 x 42 x 174.7 mm W x H x D; weight is 1.2 kg. The source labels this assembly the DC Power Module Panel."
+        },
+        "visual_layout": {
+          "status": "UNVERIFIED",
+          "source": "https://www.scribd.com/document/724303339/IP-SS1007-E01-1-ZXR10-9900-Product-Introduction-V1-02-10-56p",
+          "note": "The source establishes the module class and envelope but no coordinate drawing; terminal, handle and indicator offsets in the GLB are authored cues, not CAD."
         }
       }
     },
@@ -80,6 +112,15 @@
       "category": "fan",
       "airflow": "front-to-back",
       "hot_swap": true,
+      "power": {
+        "max_w": 95
+      },
+      "physical": {
+        "width_mm": 84.4,
+        "height_mm": 84.4,
+        "depth_mm": 233.6
+      },
+      "weight_kg_max": 1.1,
       "compatible_hosts": [
         "device:zte-zxr10-9908"
       ],
@@ -98,6 +139,21 @@
           "status": "V",
           "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
           "note": "ZXR10 9900/9900-S datasheet, Reliability section, verbatim: 'All the key components of the ZXR10 9900 Series switch are redundant design and hot pluggable, including: Intelligent Monitor Boards, Management Process Units, Power supply modules, Fan modules.' The 9908 is a 9900 Series model, so its PSU and fan modules are hot pluggable."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.scribd.com/document/724303339/IP-SS1007-E01-1-ZXR10-9900-Product-Introduction-V1-02-10-56p",
+          "note": "ZTE-authored Product Introduction V1.02.10, slide 44: 233.6 x 84.4 x 84.4 mm D x W x H; weight is published only as <=1.1 kg and stored as weight_kg_max."
+        },
+        "power": {
+          "status": "V",
+          "source": "https://www.scribd.com/document/724303339/IP-SS1007-E01-1-ZXR10-9900-Product-Introduction-V1-02-10-56p",
+          "note": "Slide 44: 95 W fan-module power consumption, -72 to -36 V operating range, 150 cfm maximum air volume and 76 dB maximum noise."
+        },
+        "visual_layout": {
+          "status": "UNVERIFIED",
+          "source": "https://www.scribd.com/document/724303339/IP-SS1007-E01-1-ZXR10-9900-Product-Introduction-V1-02-10-56p",
+          "note": "The source establishes the square service face and envelope but no coordinate drawing; grille, handle, fastener and indicator offsets in the GLB are authored cues, not CAD."
         }
       }
     },

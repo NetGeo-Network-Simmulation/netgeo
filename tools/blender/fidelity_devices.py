@@ -2510,6 +2510,90 @@ def _raisecom_fans381(out, width, height, depth):
     fx.export(objs, out)
 
 
+def _zte_9900_psu(out, label, width, height, depth, input_kind):
+    """Exact-envelope ZXR10 9900 hot-plug power module.
+
+    ZTE's Product Introduction V1.02.10 publishes the three-axis module
+    envelopes and power-system class.  It does not publish a dimensioned
+    service-face drawing, so the connector, grille, latch and indicator
+    positions below are restrained authored cues rather than CAD claims.
+    The service face is Y=0 and the module inserts toward -Y.
+    """
+    sku = spec.c9300()
+    m = fx.Model(f'zte-{label.lower()}', sku)
+    m.box('nickel', (0, -depth / 2, 0), (width, depth, height), skip='-y +y')
+    face = fx.Panel(m, -.28, 1, spec.swatch_uv('nickel'), width, height,
+                    skirt=1.2, chamfer=.7)
+    back = fx.Panel(m, -depth + .28, -1, spec.swatch_uv('nickel'), width, height,
+                    skirt=1.0, chamfer=.6)
+
+    if input_kind == 'ac':
+        _perforated_insert(face, -25.0, 0, 39.0, 31.0, 8, 6, 1.25)
+        fx.iec_inlet(face, 22.0, -1.0, w=24.0, h=15.0)
+        fx.led(face, 40.0, 12.5, 'led-green', r=1.15, proud=.18)
+        fx.led(face, 40.0, 7.5, 'led-red', r=1.15, proud=.18)
+        # A flat U-shaped extraction handle remains inside the verified face.
+        for x in (34.0, 45.0):
+            m.box('nickel-dark', (x, -.12, -9.5), (2.4, .22, 17.0))
+        m.box('nickel-dark', (39.5, -.12, -17.0), (13.4, .22, 2.5))
+    else:
+        # The wide DC panel has enough room for a guarded high-current input,
+        # status lamps and extraction handle. Their offsets are authored.
+        _perforated_insert(face, -63.0, 0, 49.0, 31.0, 9, 6, 1.3)
+        fx.terminal_block(face, -14.0, -1.0, 47.0, 18.0, 2, depth=7.0)
+        for x, swatch in ((18.0, 'led-green'), (25.0, 'led-red')):
+            fx.led(face, x, 12.5, swatch, r=1.2, proud=.18)
+        for x in (49.0, 80.0):
+            m.box('nickel-dark', (x, -.12, -1.0), (3.0, .22, 28.0))
+        for z in (-15.0, 13.0):
+            m.box('nickel-dark', (64.5, -.12, z), (34.0, .22, 3.0))
+
+    # Folded cover seams and blind-mate contacts make the exact long/short
+    # envelopes legible at oblique angles without adding exterior volume.
+    for y in (-depth * .28, -depth * .57, -depth * .84):
+        m.box('nickel-dark', (0, y, height / 2 - .75), (width - 5.0, 1.0, 1.0))
+    contact_span = min(width * .32, 42.0)
+    for x in (-contact_span, 0.0, contact_span):
+        m.box('contact-gold', (x, -depth + .8, 0), (7.0, 1.1, 11.0), skip='-y')
+    face.build()
+    back.build()
+
+    objs = m.finish(fx.make_materials('c9300', 'zte'))
+    objs.append(_rear_labels(((label, 0, 16.0, .00020),),
+                             f'zte-{label.lower()}-labels', y_mm=-.02))
+    fx.export(objs, out)
+
+
+def _zte_9900_fan(out, label, width, height, depth):
+    """Exact 84.4 x 84.4 x 233.6 mm ZXR10 9900 fan cartridge."""
+    sku = spec.c9300()
+    m = fx.Model(f'zte-{label.lower()}', sku)
+    m.box('nickel', (0, -depth / 2, 0), (width, depth, height), skip='-y +y')
+    face = fx.Panel(m, -.3, 1, spec.swatch_uv('nickel'), width, height,
+                    skirt=1.2, chamfer=1.0)
+    back = fx.Panel(m, -depth + .3, -1, spec.swatch_uv('nickel'), width, height,
+                    skirt=1.0, chamfer=.8)
+    fx.fan_tray(face, -5.0, 1.0, 66.0, 66.0, r=27.0, blades=9)
+    fx.led(face, 34.0, 30.0, 'led-green', r=1.5, proud=.2)
+    fx.screw(face, 34.0, -30.0, r=1.5, proud=.2)
+    # Narrow pinch handle on the right edge; the source does not dimension it.
+    for z in (-21.0, 20.0):
+        m.box('nickel-dark', (34.0, -.12, z), (3.0, .22, 15.0))
+    m.box('nickel-dark', (34.0, -.12, -.5), (3.0, .22, 31.0))
+    for y in (-depth * .32, -depth * .66):
+        m.box('nickel-dark', (0, y, height / 2 - .8), (width - 4.0, 1.2, 1.2))
+        m.box('nickel-dark', (0, y, -height / 2 + .8), (width - 4.0, 1.2, 1.2))
+    for x in (-8.0, 0.0, 8.0):
+        m.box('contact-gold', (x, -depth + .8, 0), (4.0, 1.1, 10.0), skip='-y')
+    face.build()
+    back.build()
+
+    objs = m.finish(fx.make_materials('c9300', 'zte'))
+    objs.append(_rear_labels(((label, 0, -36.0, .00020),),
+                             f'zte-{label.lower()}-labels', y_mm=-.02))
+    fx.export(objs, out)
+
+
 def _extreme_slx9740_fan(out, label, width, height, depth, airflow):
     """Exact-envelope XN-FAN-003 hot-swap fan cartridge for SLX 9740-40C."""
     sku = spec.c9300()
@@ -2557,6 +2641,12 @@ MODULE_BUILDERS.update({
     'jpsu-1600-c-ac-afo': ('juniper-ex4400-1600w', {'width': 83, 'height': 40.4, 'depth': 225.6}),
     'rpd2151-48s48': ('raisecom-rpd2151', {'width': 97, 'height': 25, 'depth': 222}),
     'iscom6860-10-fans381': ('raisecom-fans381', {'width': 36.8, 'height': 264.3, 'depth': 216}),
+    '9900acpwa': ('zte-9900-psu', {'label': '9900ACPWA', 'width': 102, 'height': 42,
+                                   'depth': 450.9, 'input_kind': 'ac'}),
+    '9900dcpwa': ('zte-9900-psu', {'label': '9900DCPWA', 'width': 191.3, 'height': 42,
+                                   'depth': 174.7, 'input_kind': 'dc'}),
+    '9900fanb': ('zte-9900-fan', {'label': '9900FANB', 'width': 84.4, 'height': 84.4,
+                                  'depth': 233.6}),
     'gxt5-ebc72vrt2u': ('ebm', {'label': 'GXT5-EBC72VRT2U', 'width': 430, 'height': 85, 'depth': 540}),
     'srt192rmbp': ('ebm', {'label': 'SRT192RMBP', 'width': 432, 'height': 130, 'depth': 682.7}),
     'bp72v60art2u': ('bp72', {'label': 'BP72V60ART2U', 'width': 433, 'height': 88, 'depth': 600}),
@@ -2642,6 +2732,8 @@ _MODULE_FUNCS = {
     'juniper-ex4400-1600w': _juniper_ex4400_1600w_psu,
     'raisecom-rpd2151': _raisecom_rpd2151,
     'raisecom-fans381': _raisecom_fans381,
+    'zte-9900-psu': _zte_9900_psu,
+    'zte-9900-fan': _zte_9900_fan,
     'xcvr': _xcvr_module,
 }
 
