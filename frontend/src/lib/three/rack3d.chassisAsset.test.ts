@@ -33,6 +33,7 @@ beforeAll(async () => {
   'chassis-mikrotik-rb5009-k79', 'chassis-cisco-c9300-48p-nm8x',
   'chassis-huawei-ma5800-x2', 'chassis-huawei-s5735-l48t4s-a-v2',
   'chassis-dzs-velocity-v14',
+  'chassis-iskratel-lumia-t14',
   'chassis-mikrotik-ccr2116-12g-4splus',
   'chassis-mikrotik-hex-rb750gr3',
   ...SWITCH_CONVERSIONS.map((c) => c.family),
@@ -123,6 +124,36 @@ describe('rack3d Blender chassis envelope', () => {
       // Published chassis body depth is 280 mm; populated optical/copper
       // connector noses project about 2 mm beyond that sheet-metal envelope.
       expect(size.z).toBeCloseTo(0.282, 3);
+    } finally { disposeScene(built); }
+  });
+
+  it('resolves the current Lumia T14 13U envelope and dedicated visual', () => {
+    const pack = {
+      id: 'olt:iskratel-lumia-t14', name: 'Iskratel Lumia T14',
+      category: 'fiber', description: '', builtin: true, vendor: 'Iskratel',
+      physical: {
+        ru: 13, form_factor: '19-inch / ETSI 300 indoor modular chassis',
+        width_mm: 482.6, depth_mm: 290, height_mm: 578,
+      },
+    } satisfies CatalogEntry;
+    const resolved = resolveDeviceType('forgeos', 'olt', [], pack);
+    expect(resolved.slug).toBe('iskratel-lumia-t14');
+    expect(resolved.chassisMm).toEqual({ widthMm: 482.6, depthMm: 290 });
+    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-iskratel-lumia-t14');
+  });
+
+  it('keeps the Lumia T14 GLB inside its verified full 19-inch envelope', () => {
+    const built = build({
+      ...base, id: 'lumia-t14', h: 13, kind: 'olt', brand: 'Iskratel',
+      model: 'Lumia T14', chassisAsset: 'chassis-iskratel-lumia-t14',
+      bodyWidthM: 0.4826, bodyDepthM: 0.290, ports: 0,
+    });
+    try {
+      const chassis = built.root.getObjectByName('chassis')!;
+      const size = new THREE.Box3().setFromObject(chassis).getSize(new THREE.Vector3());
+      expect(size.x).toBeCloseTo(0.4826, 3);
+      expect(size.y).toBeCloseTo(0.578, 3);
+      expect(size.z).toBeLessThanOrEqual(0.293);
     } finally { disposeScene(built); }
   });
 

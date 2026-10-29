@@ -1,12 +1,12 @@
 {
-  "asset_status": {
-    "olt:iskratel-lumia-t14": {
-      "reason": "no verified chassis dimensions: the 482.6 mm width is the 19 in label (possibly the faceplate) and depth comes only from a series leaflet (chassisMm omitted)",
-      "status": "placeholder"
-    }
-  },
+  "asset_status": {},
   "assets": {
-    "devices": {},
+    "devices": {
+      "olt:iskratel-lumia-t14": {
+        "chassis": "chassis-iskratel-lumia-t14",
+        "glb": "/3d/brands/iskratel/lumia-t14.glb"
+      }
+    },
     "modules": {}
   },
   "devices": [
@@ -30,8 +30,10 @@
     "rights_note_packs": [
       "olt"
     ],
-    "trademark_pending": false,
-    "trademark_pending_assets": []
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "olt:iskratel-lumia-t14"
+    ]
   },
   "schema": "netgeo.vendor-bundle.v1",
   "signature": null,

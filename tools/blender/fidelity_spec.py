@@ -65,6 +65,7 @@ PALETTE = {
     # Exposed management/line-card PCB substrate. Kept non-emissive and at the
     # end of the atlas so adding it cannot move any established swatch UV.
     'pcb-green': ((27, 92, 63), .58, 0, None),
+    'pull-green': ((74, 190, 34), .48, .08, None),
 }
 PAL_COLS, PAL_ROWS = 16, 4
 
@@ -117,6 +118,15 @@ SKINS = {
         'rear': (45, 68, 91), 'top': (31, 79, 135), 'brushed': .010,
         'ink': (242, 246, 250), 'ink_dim': (194, 210, 226), 'accent': (111, 179, 224),
         'ear': 'pull-blue', 'font': 'arialbd', 'logo': 'dzs', 'logo_aspect': 2.8,
+    },
+    'iskratel': {
+        # Current Kontron photography shows a galvanized/brushed shelf with
+        # Iskratel's bright green ejectors and centre switching blades.
+        'shell': (187, 190, 188), 'shell_rough': .43, 'shell_metal': .52,
+        'face': (198, 201, 198), 'face_rough': .40, 'face_metal': .48,
+        'rear': (137, 141, 140), 'top': (194, 197, 195), 'brushed': .020,
+        'ink': (82, 84, 88), 'ink_dim': (111, 114, 116), 'accent': (78, 190, 32),
+        'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'iskratel', 'logo_aspect': 4.7,
     },
     'juniper': {
         'shell': (177, 181, 184), 'shell_rough': .42, 'shell_metal': .46,
@@ -797,6 +807,46 @@ def dzs_velocity_v14():
     ]
     sku['rear'] = [('text', -202, 292, 'V-CHASSIS-V14', 1.8, 'l', 'ink_dim')]
     sku['module_base'] = (slot_w, slot_h)
+    sku['screws'] = False
+    return sku
+
+
+def iskratel_lumia_t14():
+    """Current Lumia T14 public model: 482.6 x 578 x 290 mm envelope.
+
+    Kontron's February 2026 overview verifies the envelope, 14 slots and the
+    12+2 / 13+1 subscriber-to-central layouts.  This authored face follows the
+    current manufacturer image in its duplicated-central, fully populated
+    presentation; exact millimetre offsets are visual cues, not CAD data.
+    """
+    W, H, L = 482.6, 578, 290
+    slot_ids = tuple(f'svc{i}' for i in range(1, 7)) + ('central-a', 'central-b') + tuple(f'svc{i}' for i in range(7, 13))
+    gap, slot_w, slot_h, slot_z = 3.0, 24.0, 430.0, 47.0
+    start = -(len(slot_ids) * slot_w + (len(slot_ids) - 1) * gap) / 2 + slot_w / 2
+    brand = {'logo': (-189, -247, 7.0), 'title': (-151, -247, 3.4, 'l'), 'line': (-207, -261, 207)}
+    sku = _rack('iskratel-lumia-t14', 'iskratel', W, H, L, 'Lumia T14', [], brand=brand)
+    sku['module_slots'] = [
+        (slot_id, start + index * (slot_w + gap), slot_z, slot_w, slot_h)
+        for index, slot_id in enumerate(slot_ids)
+    ]
+    card_faces = {slot_id: (slot_id.upper(), [('lc', 16), ('led', 2)]) for slot_id in slot_ids if slot_id.startswith('svc')}
+    card_faces['central-a'] = ('P300T A', [('rj45', 4), ('qsfp', 2), ('lc', 4), ('led', 3)])
+    card_faces['central-b'] = ('P300T B', [('rj45', 4), ('qsfp', 2), ('lc', 4), ('led', 3)])
+    sku['card_faces'] = card_faces
+    sku['card_face_swatch'] = 'ear-silver'
+    sku['card_face_swatches'] = {'central-a': 'pull-green', 'central-b': 'pull-green'}
+    sku['card_handle_swatch'] = 'pull-green'
+    sku['front'] += [
+        ('text', 0, -184, '1   2   3   4   5   6      7   8      9   10   11   12   13   14', 1.45, 'c', 'ink_dim'),
+        ('line', -211, -197, 211, -197, .65, 'accent'),
+        ('vents', -211, -227, 211, -206, 7.0, 3.2, 'slot'),
+        ('text', 190, -272, '13U / 14 SLOT', 1.55, 'r', 'ink_dim'),
+    ]
+    sku['rear'] = [('text', -218, 270, 'LUMIA T14', 1.8, 'l', 'ink_dim')]
+    sku['module_base'] = (slot_w, slot_h)
+    # The official 482.6 mm figure is the complete 19-inch width; adding
+    # generic ears would exceed the verified envelope.
+    sku['ears'] = False
     sku['screws'] = False
     return sku
 
@@ -1951,7 +2001,7 @@ SKUS = {
     'huawei-ma5800-x2': huawei_ma5800_x2, 'huawei-ne40e': huawei_ne40e,
     'huawei-s5735': huawei_s5735, 'huawei-eg8145': huawei_eg8145,
     'nokia-lightspan-fx16': nokia_lightspan_fx16, 'nokia-1830-pss32': nokia_1830_pss32,
-    'dzs-velocity-v14': dzs_velocity_v14,
+    'dzs-velocity-v14': dzs_velocity_v14, 'iskratel-lumia-t14': iskratel_lumia_t14,
     'zte-c620': zte_c620, 'zte-f6600p': zte_f6600p,
     'arista-7050sx3': arista_7050sx3, 'arista-7050cx3': arista_7050cx3,
     'fortinet-fg120g': fortinet_fg120g,

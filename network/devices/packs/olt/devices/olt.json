@@ -1069,6 +1069,7 @@
         "olt-firmware",
         "forgeos"
       ],
+      "sku": "Lumia T14",
       "default_mode": "sim",
       "emulation": {
         "available": false,
@@ -1117,14 +1118,50 @@
       },
       "physical": {
         "ru": 13,
-        "form_factor": "modular-chassis",
-        "service_slots": 13
+        "form_factor": "19-inch / ETSI 300 indoor modular chassis",
+        "width_mm": 482.6,
+        "depth_mm": 290,
+        "height_mm": 578,
+        "total_slots": 14,
+        "service_slots": 13,
+        "central_slots": 1
       },
+      "slots": [
+        { "id": "svc1", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" },
+        { "id": "svc2", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" },
+        { "id": "svc3", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" },
+        { "id": "svc4", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" },
+        { "id": "svc5", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" },
+        { "id": "svc6", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" },
+        { "id": "central-a", "slot_type": "uplink", "group": "central", "accepts": ["linecard"], "form_factor": "LUMIA-T" },
+        { "id": "central-b-or-svc7", "slot_type": "hybrid", "group": "central-or-service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" },
+        { "id": "svc8", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" },
+        { "id": "svc9", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" },
+        { "id": "svc10", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" },
+        { "id": "svc11", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" },
+        { "id": "svc12", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" },
+        { "id": "svc13", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" }
+      ],
       "field_provenance": {
         "ru": {
           "status": "V",
           "source": "https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf",
           "note": "corrected 2026-10-10 from 14 RU to 13 RU; source height 578 mm (13U) (V, series leaflet, T14 column): https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf; width 482.6 mm (19 in as labelled), depth 290 mm."
+        },
+        "chassis_dimensions": {
+          "status": "V",
+          "source": "https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf",
+          "note": "Kontron's February 2026 current overview explicitly publishes 578 x 482.6 x 290 mm H x W x D, 13U, compliant with ETSI 300 and 19-inch mounting. The authored GLB uses the published full envelope and does not add generic rack ears."
+        },
+        "base_sku": {
+          "status": "V",
+          "source": "https://kontron-slovenia.com/products/high-capacity-olt/",
+          "note": "The current manufacturer identifies the public product model as Iskratel Lumia T14. The current public overview does not publish an order code, so NetGeo stores the real model identifier and does not reuse the obsolete SBB2500AA/AB codes from older 572 x 482.6 x 330 mm revisions."
+        },
+        "slot_inventory": {
+          "status": "V",
+          "source": "https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf",
+          "note": "Fourteen total slots support either 12 subscriber + 2 central blades or 13 subscriber + 1 central blade. The GLB depicts the duplicated-central 12+2 layout visible in the current manufacturer image; card offsets are proportional visual cues, not dimensioned CAD."
         },
         "port_inventory": {
           "status": "UNVERIFIED",
@@ -1152,7 +1189,7 @@
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
-      "datasheet_note": "Lumia T14: teknologi 50G-PON next-gen; typical_w 1755W adalah FULL chassis (12xC16T+1xP300T), bukan per konfigurasi representatif 1-kartu. chassisMm dihilangkan di deviceTypes.ts — lebar 482.6mm = persis 19in (kemungkinan faceplate); koreksi 2026-10-10: leaflet seri Lumia kolom T14 memberi tinggi 578 mm (13U), bukan 14U/572 mm. Nama badan hukum era transisi 'S&T Iskratel' kini Kontron d.o.o. sejak 2023/2024 (mirror hfctechnics.hu PDF resmi, V)."
+      "datasheet_note": "Lumia T14 current public model: 14-slot, 578 x 482.6 x 290 mm H x W x D, 13U, ETSI 300 and 19-inch. The current February 2026 Kontron overview supersedes older 2023 SBB2500AA/AB datasheets that described a different 572 x 482.6 x 330 mm, 14U/DC-only revision; those order codes are deliberately not attached to this current envelope. typical_w 1755W remains UNVERIFIED because it belongs to an older full-chassis configuration, not the current public overview."
     }
   ]
 }

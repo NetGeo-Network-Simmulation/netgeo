@@ -17,7 +17,8 @@ Options (before the subcommand's own args):  --threads N  --max-ram-mb M  --lock
   cleanly if its working set exceeds --max-ram-mb (needs psutil; without it the guard is off, with a warning).
 * Hardware OpenGL is disabled for every background Blender process. Mesa llvmpipe keeps Blender off the desktop GPU;
   render quality and samples are unchanged. Render commands refuse to run while a graphical desktop is active unless
-  the caller supplies --allow-active-desktop-render after the user has explicitly accepted that risk.
+  the caller supplies --allow-active-desktop-render after the user has explicitly accepted that risk. An authorized
+  desktop render is forced into a one-thread, 50% duty-cycle quiet profile so sustained heat does not spin up the fan.
 """
 import argparse
 import glob
@@ -39,6 +40,10 @@ PER_KEY_MB = {'build': 320, 'render': 800}
 HEADROOM_MB = 1024
 DESKTOP_RESERVE_MB = 4096
 DESKTOP_RESERVE_CORES = 2
+DESKTOP_RENDER_THREADS = 1
+DESKTOP_RENDER_DUTY = .50
+DESKTOP_RENDER_PAUSE_C = 55.0
+DESKTOP_RENDER_RESUME_C = 50.0
 GRAPHICAL_PROCESSES = {'gnome-shell', 'kwin_wayland', 'kwin_x11', 'plasmashell', 'Xorg', 'Xwayland'}
 
 try:
@@ -115,6 +120,24 @@ def graphical_desktop_processes():
     return found
 
 
+def cpu_package_temp_c():
+    """Best-effort package temperature from Linux thermal zones; None elsewhere."""
+    if os.name == 'nt':
+        return None
+    for zone in glob.glob('/sys/class/thermal/thermal_zone*'):
+        try:
+            with open(os.path.join(zone, 'type'), encoding='utf-8') as f:
+                kind = f.read().strip().lower()
+            if kind not in ('x86_pkg_temp', 'cpu-thermal', 'cpu_thermal'):
+                continue
+            with open(os.path.join(zone, 'temp'), encoding='utf-8') as f:
+                raw = float(f.read().strip())
+            return raw / 1000 if raw > 1000 else raw
+        except (OSError, ValueError):
+            continue
+    return None
+
+
 def child_env(blender, threads):
     """Create a bounded, CPU-only Blender environment.
 
@@ -174,6 +197,8 @@ def run(script, args, opts, label):
             except (AttributeError, psutil.Error, PermissionError):
                 pass
         peak, start, over = 0, time.time(), False
+        quiet_render = opts.cmd in ('render', 'render-many') and opts.desktop_active
+        thermal_paused = False
         while child.poll() is None:
             if proc:
                 try:
@@ -191,6 +216,39 @@ def run(script, args, opts, label):
                     child.wait()
                     break
             time.sleep(.2)
+            if quiet_render and proc and child.poll() is None:
+                package_c = cpu_package_temp_c()
+                if package_c is not None and package_c >= DESKTOP_RENDER_PAUSE_C:
+                    try:
+                        proc.suspend()
+                        thermal_paused = True
+                        print(f'[run_blender] quiet thermal pause at {package_c:.1f} C; '
+                              f'resume below {DESKTOP_RENDER_RESUME_C:.1f} C', flush=True)
+                        while child.poll() is None:
+                            time.sleep(2)
+                            package_c = cpu_package_temp_c()
+                            if package_c is None or package_c <= DESKTOP_RENDER_RESUME_C:
+                                break
+                    except psutil.Error:
+                        pass
+                    finally:
+                        if thermal_paused and child.poll() is None:
+                            try:
+                                proc.resume()
+                            except psutil.Error:
+                                pass
+                        thermal_paused = False
+                    continue
+                # A single llvmpipe worker can still hold one CPU at 100% long
+                # enough to make a laptop fan audible.  Suspend the whole
+                # Blender process for an equal interval: samples/resolution are
+                # unchanged, only wall time grows and average CPU heat halves.
+                try:
+                    proc.suspend()
+                    time.sleep(.2 * (1 - DESKTOP_RENDER_DUTY) / DESKTOP_RENDER_DUTY)
+                    proc.resume()
+                except psutil.Error:
+                    pass
         seconds = time.time() - start
     finally:
         release(lock)
@@ -220,6 +278,7 @@ def main():
 
     desktop = graphical_desktop_processes()
     desktop_active = bool(desktop)
+    opts.desktop_active = desktop_active
     if desktop_active:
         total_cores = os.cpu_count() or 2
         spare_cores = max(1, total_cores - max(1, opts.desktop_reserve_cores))
@@ -234,6 +293,10 @@ def main():
                 print(f'[run_blender] graphical desktop active: RAM guard reduced {opts.max_ram_mb} -> {spare_ram_mb} MB '
                       f'({opts.desktop_reserve_mb} MB MemAvailable reserved)', flush=True)
                 opts.max_ram_mb = spare_ram_mb
+        if opts.cmd in ('render', 'render-many') and opts.threads > DESKTOP_RENDER_THREADS:
+            print(f'[run_blender] quiet desktop render: threads reduced {opts.threads} -> {DESKTOP_RENDER_THREADS}; '
+                  f'{DESKTOP_RENDER_DUTY:.0%} duty cycle; thermal pause at {DESKTOP_RENDER_PAUSE_C:.0f} C', flush=True)
+            opts.threads = DESKTOP_RENDER_THREADS
     if opts.cmd in ('render', 'render-many') and desktop_active and not opts.allow_active_desktop_render:
         names = ', '.join(sorted(desktop))
         sys.exit('render deferred: graphical desktop is active '

@@ -4,7 +4,7 @@
      `--check` fails when stale. -->
 
 - Vendors: **103** (distinct brands after alias normalisation)
-- Vendor devices: 166; vendor modules: 254; device GLB coverage 159/166; non-vendor items excluded: 3 devices, 0 modules
+- Vendor devices: 166; vendor modules: 254; device GLB coverage 160/166; non-vendor items excluded: 3 devices, 0 modules
 - Packs scanned: cell-site, firewalls, modules, olt, onu, optical-transport, passive, power, routers, servers, switches, wireless-ap
 
 Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existing file; `rights_note` = every pack holding the vendor carries one; `TM` = devices whose asset is `trademark_pending`; `NOS` = non-forgeos `nos` ids declared by the vendor's devices, `*` = the id is a `config-gen/targets.yaml` row.
@@ -66,7 +66,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | humax | Humax | 1 | 0 | 1/1 | 0/0 | yes | 1 | ont-firmware |
 | ibm | IBM | 1 | 1 | 1/1 | 1/1 | yes | 1 | storage-virtualize |
 | inspur | Inspur | 1 | 5 | 1/1 | 5/5 | yes | 1 | linux |
-| iskratel | Iskratel | 1 | 0 | 0/1 | 0/0 | yes | 0 | olt-firmware |
+| iskratel | Iskratel | 1 | 0 | 1/1 | 0/0 | yes | 1 | olt-firmware |
 | juniper | Juniper | 4 | 16 | 4/4 | 9/16 | yes | 4 | junos* |
 | lenovo | Lenovo | 1 | 14 | 1/1 | 10/14 | yes | 1 | linux |
 | mavenir | Mavenir | 1 | 0 | 1/1 | 0/0 | yes | 1 | ran-os |
@@ -132,7 +132,6 @@ Not vendors (excluded): generic, netgeo.
 - askey-computer-corp (1): askey-rtf6105vw
 - calix (1): calix-axos-e7-2
 - ericsson (1): ericsson-baseband-6648-gnb
-- iskratel (1): iskratel-lumia-t14
 - parallel-wireless (1): parallel-wireless-crossfire-x2ru
 - raisecom (1): raisecom-iscom6860
 - vyos (1): vyos-virtual-router

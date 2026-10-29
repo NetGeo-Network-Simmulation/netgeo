@@ -2315,14 +2315,12 @@ export const DEVICE_TYPES: DeviceType[] = [
     slug: 'iskratel-lumia-t14',
     manufacturer: 'Iskratel',
     model: 'Lumia T14',
-    // V (leaflet seri Lumia, kolom T14, koreksi 2026-10-10 dari 14U): "Height
-    // 578 mm (13U)", 14 slot. Brand kini bagian Kontron d.o.o. sejak rebrand
-    // 2023/2024.
+    // V: Kontron February 2026 overview gives 578×482.6×290 mm H×W×D,
+    // 13U, ETSI 300 / 19-inch, and 14 total slots.
     uHeight: 13,
-    // §8.1 chassisMm HILANGKAN — lebar mentah 482.6mm = persis 19 inci,
-    // kemungkinan besar faceplate+rack-ears, bukan chassis body murni, dan
-    // sumber tidak membedakan body vs telinga. Tidak ditebak — 3D builder
-    // pakai fallback generic body size.
+    // 482.6 mm is the verified full 19-inch envelope. The dedicated GLB keeps
+    // this total width and therefore does not add generic rack ears.
+    chassisMm: { widthMm: 482.6, depthMm: 290 },
     front: {
       portZones: [
         {

@@ -464,9 +464,11 @@ def _build_rollout(key, out):
         card_face = sku.get('card_faces', {}).get(slot_id)
         if card_face:
             _label, ports = card_face
-            m.box('blank-plate', (x, f0 + 3.2, z), (w - 4, 1.2, h - 4), skip='-y')
+            face_swatch = sku.get('card_face_swatches', {}).get(slot_id, sku.get('card_face_swatch', 'blank-plate'))
+            handle_swatch = sku.get('card_handle_swatch', 'drive-handle')
+            m.box(face_swatch, (x, f0 + 3.2, z), (w - 4, 1.2, h - 4), skip='-y')
             for edge_x in (x - w / 2 + 5, x + w / 2 - 5):
-                m.box('drive-handle', (edge_x, f0 + 2.4, z), (3, 2.2, h * .60), skip='-y')
+                m.box(handle_swatch, (edge_x, f0 + 2.4, z), (3, 2.2, h * .60), skip='-y')
             _populate_card_face(m, f0 + 1.0, x, z, w, h, ports)
     frus = sku.get('rear_frus', {})
     psu_wh, fan_wh = sku.get('psu_wh', (68, 34)), sku.get('fan_wh', (sku.get('fan_width', 44), 34))
@@ -849,6 +851,7 @@ BUILDERS = {
     'nokia-lightspan-fx16': (_rollout('nokia-lightspan-fx16'), os.path.join('brands', 'nokia', 'lightspan-fx16.glb')),
     'nokia-1830-pss32': (_rollout('nokia-1830-pss32'), os.path.join('brands', 'nokia', '1830-pss32.glb')),
     'dzs-velocity-v14': (_rollout('dzs-velocity-v14'), os.path.join('brands', 'dzs', 'velocity-v14.glb')),
+    'iskratel-lumia-t14': (_rollout('iskratel-lumia-t14'), os.path.join('brands', 'iskratel', 'lumia-t14.glb')),
     'zte-c620': (_rollout('zte-c620'), os.path.join('brands', 'zte', 'zxa10-c620.glb')),
     'zte-f6600p': (_rollout('zte-f6600p'), os.path.join('brands', 'zte', 'f6600p.glb')),
     'arista-7050sx3': (_rollout('arista-7050sx3'), os.path.join('brands', 'arista', '7050sx3-48yc8c.glb')),
