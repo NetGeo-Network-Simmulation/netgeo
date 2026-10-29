@@ -1042,6 +1042,116 @@
       "datasheet_note": "ISCOM6860: slots 1-2 control, 3-9 service, 10 uplink, 11-12 power, 13 fan. Default assembly = Raisecom's basic kit: 1 x ISCOM6800-SMCA, 1 x ISCOM6800-GP16 (16 GPON, slots 3-9), 1 x ISCOM6800-XP2A (2 x 10GE SFP+, slot 10), 1 x RPD2151-48S48, the intelligent fan; the second control card and second power card are optional (1+1). Total consumption is below 1000 W for a FULLY populated system, not per card, so it is not used as max_w. Maximum capacity: GPON 112 interfaces / 14,336 ONU per full chassis (unicorsa.com.ar mirror of the Raisecom PDF, V)."
     },
     {
+      "id": "raisecom-iscom6800e-7",
+      "display_name": "Raisecom ISCOM6800E-7 (Current 6U Multi-PON OLT)",
+      "vendor": "Raisecom",
+      "vendor_options": ["Raisecom"],
+      "kind": "olt",
+      "subcategory": "chassis",
+      "tags": ["ftth", "gpon", "xgs-pon", "combo-pon", "50g-pon-ready", "carrier", "rackmount", "current-generation"],
+      "icon": { "name": "olt-chassis", "emoji": "🏢" },
+      "nos": ["olt-firmware", "forgeos"],
+      "sku": "ISCOM6800E-7",
+      "default_mode": "sim",
+      "emulation": { "available": false, "image": null, "ram_mb": null },
+      "ports": [
+        { "pattern": "combo-pon0/1/{n}", "count": 16, "type": "gpon", "speed_mbps": 9953, "pon_standard": "Representative 16-port GPON/XG(S)-PON Combo service card" },
+        { "pattern": "uplink-100ge0/{n}", "count": 2, "type": "qsfp", "speed_mbps": 100000 },
+        { "pattern": "uplink-25ge0/{n}", "count": 4, "type": "sfp28", "speed_mbps": 25000 }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null,
+        "psu": "two modular power supplies; electrical type/rating not public",
+        "feed": "not published"
+      },
+      "power_supply": {
+        "kind": "modular-unspecified",
+        "count": 2,
+        "note": "Current Raisecom page verifies two power-supply modules but publishes no input type, rating, redundancy or hot-swap statement."
+      },
+      "physical": {
+        "ru": 6,
+        "form_factor": "rack-mounted modular OLT",
+        "width_mm": 442,
+        "depth_mm": 242.7,
+        "height_mm": 263.9,
+        "total_slots": 13,
+        "service_slots": 7,
+        "control_slots": 2,
+        "psu_slots": 2,
+        "fan_trays": 1
+      },
+      "slots": [
+        { "id": "svc1", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "ISCOM6800E-SVC", "name_prefix": "1" },
+        { "id": "svc2", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "ISCOM6800E-SVC", "name_prefix": "2" },
+        { "id": "svc3", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "ISCOM6800E-SVC", "name_prefix": "3" },
+        { "id": "ctrl1", "slot_type": "control", "group": "control", "accepts": ["rsp", "linecard"], "form_factor": "ISCOM6800E-CTRL", "name_prefix": "4" },
+        { "id": "ctrl2", "slot_type": "control", "group": "control", "accepts": ["rsp", "linecard"], "form_factor": "ISCOM6800E-CTRL", "name_prefix": "5" },
+        { "id": "svc4", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "ISCOM6800E-SVC", "name_prefix": "6" },
+        { "id": "svc5", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "ISCOM6800E-SVC", "name_prefix": "7" },
+        { "id": "svc6", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "ISCOM6800E-SVC", "name_prefix": "8" },
+        { "id": "svc7", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "ISCOM6800E-SVC", "name_prefix": "9" },
+        { "id": "aux10", "slot_type": "platform", "group": "platform", "accepts": ["blank"], "name_prefix": "10" },
+        { "id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"], "name_prefix": "11" },
+        { "id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"], "name_prefix": "12" },
+        { "id": "fan1", "slot_type": "fan", "group": "cooling", "accepts": ["fan"], "name_prefix": "13" }
+      ],
+      "field_provenance": {
+        "base_sku": {
+          "status": "V",
+          "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
+          "note": "Raisecom's current rack-mounted OLT page identifies the exact product model ISCOM6800E-7."
+        },
+        "chassis_dimensions": {
+          "status": "V",
+          "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
+          "note": "The live current Raisecom table explicitly labels W x H x D and publishes 442 x 263.9 x 242.7 mm for ISCOM6800E-7. Older search-index values are superseded by the live page."
+        },
+        "ru": {
+          "status": "UNVERIFIED",
+          "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
+          "note": "The page publishes 263.9 mm height, which occupies six rack units; the literal text '6U' is not printed in the current specification table."
+        },
+        "slot_capacity": {
+          "status": "V",
+          "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
+          "note": "Current table: 13 total slots, seven service-card slots, two uplink/control slots, two power-supply modules and one fan tray. These named counts total twelve; the remaining numbered position is represented as aux10 without asserting its unpublished function."
+        },
+        "slots": {
+          "status": "UNVERIFIED",
+          "source": "https://www.raisecom.com/qfy-content/uploads/2026/09/17f4c13c322e7b8e791870a8f4422a35.png",
+          "note": "Current official product image verifies numbered front positions and the visible 3+2+4 service/control row grouping, two top modules and right-side system/fan panel. Exact logical role of numbered position 10 is not stated, so aux10 is deliberately generic and accepts only a generic blank until a public module role is verified."
+        },
+        "port_capacity": {
+          "status": "V",
+          "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
+          "note": "Current table publishes up to 112 GPON, 112 XG(S)-PON Combo, 176 10GE and 88 100GE ports; the control/uplink row lists 2 x 100GE + 4 x 25GE/10GE."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
+          "note": "NetGeo's 16 Combo + 2 x 100GE + 4 x 25GE port list is a one-service-card/one-control-card representative configuration, not a vendor-published default assembly."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
+          "note": "The current product page publishes no typical power figure."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
+          "note": "The current product page publishes no maximum power figure."
+        },
+        "power_supply": {
+          "status": "UNVERIFIED",
+          "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
+          "note": "Two PSU modules are verified, but exact order codes, input type, electrical rating, redundancy and powered-removal behavior are not published."
+        }
+      },
+      "datasheet_note": "Current-generation ISCOM6800E-7 is kept distinct from legacy ISCOM6860. Exact current live-page envelope: 442 x 263.9 x 242.7 mm W x H x D; 13 positions, seven service slots, two control/uplink slots, two PSU modules and one fan tray. NetGeo stores only the exact public model identifier and does not invent module order codes."
+    },
+    {
       "id": "iskratel-lumia-t14",
       "display_name": "Iskratel Lumia T14 (OLT Chassis 50G-PON)",
       "vendor": "Iskratel",

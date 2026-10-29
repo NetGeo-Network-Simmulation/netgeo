@@ -402,6 +402,8 @@ def _build_rollout(key, out):
     _ports(front, sku.get('ports', {}), populated)
     _ports(rear, sku.get('rear_ports', {}), populated)
     _extras(front, sku.get('extras', ()))
+    for x, z, w, h, swatch in sku.get('front_handles', ()):
+        m.box(swatch, (x, f0 - 1.2, z), (w, 3.0, h), skip='-y')
     _factory_card_regions(m, front, sku)
     for x, y, length in sku.get('top_antennas', ()):
         z = sku['H'] / 2 - 1.8
@@ -852,6 +854,7 @@ BUILDERS = {
     'nokia-1830-pss32': (_rollout('nokia-1830-pss32'), os.path.join('brands', 'nokia', '1830-pss32.glb')),
     'dzs-velocity-v14': (_rollout('dzs-velocity-v14'), os.path.join('brands', 'dzs', 'velocity-v14.glb')),
     'iskratel-lumia-t14': (_rollout('iskratel-lumia-t14'), os.path.join('brands', 'iskratel', 'lumia-t14.glb')),
+    'raisecom-iscom6800e-7': (_rollout('raisecom-iscom6800e-7'), os.path.join('brands', 'raisecom', 'iscom6800e-7.glb')),
     'zte-c620': (_rollout('zte-c620'), os.path.join('brands', 'zte', 'zxa10-c620.glb')),
     'zte-f6600p': (_rollout('zte-f6600p'), os.path.join('brands', 'zte', 'f6600p.glb')),
     'arista-7050sx3': (_rollout('arista-7050sx3'), os.path.join('brands', 'arista', '7050sx3-48yc8c.glb')),

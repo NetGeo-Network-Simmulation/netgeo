@@ -34,6 +34,7 @@ beforeAll(async () => {
   'chassis-huawei-ma5800-x2', 'chassis-huawei-s5735-l48t4s-a-v2',
   'chassis-dzs-velocity-v14',
   'chassis-iskratel-lumia-t14',
+  'chassis-raisecom-iscom6800e-7',
   'chassis-mikrotik-ccr2116-12g-4splus',
   'chassis-mikrotik-hex-rb750gr3',
   ...SWITCH_CONVERSIONS.map((c) => c.family),
@@ -154,6 +155,38 @@ describe('rack3d Blender chassis envelope', () => {
       expect(size.x).toBeCloseTo(0.4826, 3);
       expect(size.y).toBeCloseTo(0.578, 3);
       expect(size.z).toBeLessThanOrEqual(0.293);
+    } finally { disposeScene(built); }
+  });
+
+  it('resolves the current ISCOM6800E-7 envelope and dedicated visual', () => {
+    const pack = {
+      id: 'olt:raisecom-iscom6800e-7', name: 'Raisecom ISCOM6800E-7',
+      category: 'fiber', description: '', builtin: true, vendor: 'Raisecom',
+      physical: {
+        ru: 6, form_factor: 'rack-mounted modular OLT',
+        width_mm: 442, depth_mm: 242.7, height_mm: 263.9,
+      },
+    } satisfies CatalogEntry;
+    const resolved = resolveDeviceType('forgeos', 'olt', [], pack);
+    expect(resolved.slug).toBe('raisecom-iscom6800e-7');
+    expect(resolved.chassisMm).toEqual({ widthMm: 442, depthMm: 242.7 });
+    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-raisecom-iscom6800e-7');
+  });
+
+  it('keeps the ISCOM6800E-7 GLB at the verified chassis envelope', () => {
+    const built = build({
+      ...base, id: 'iscom6800e-7', h: 6, kind: 'olt', brand: 'Raisecom',
+      model: 'ISCOM6800E-7', chassisAsset: 'chassis-raisecom-iscom6800e-7',
+      bodyWidthM: 0.442, bodyDepthM: 0.2427, ports: 0,
+    });
+    try {
+      const chassis = built.root.getObjectByName('chassis')!;
+      const size = new THREE.Box3().setFromObject(chassis).getSize(new THREE.Vector3());
+      // The published 442 mm chassis body sits behind standard 19-inch ears.
+      expect(size.x).toBeCloseTo(0.4824, 3);
+      expect(size.y).toBeCloseTo(0.2639, 3);
+      // Small connector/handle projections may extend beyond the 242.7 mm body.
+      expect(size.z).toBeLessThanOrEqual(0.246);
     } finally { disposeScene(built); }
   });
 

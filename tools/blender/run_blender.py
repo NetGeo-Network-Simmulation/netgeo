@@ -41,9 +41,10 @@ HEADROOM_MB = 1024
 DESKTOP_RESERVE_MB = 4096
 DESKTOP_RESERVE_CORES = 2
 DESKTOP_RENDER_THREADS = 1
-DESKTOP_RENDER_DUTY = .50
-DESKTOP_RENDER_PAUSE_C = 55.0
-DESKTOP_RENDER_RESUME_C = 50.0
+DESKTOP_RENDER_DUTY = .25
+DESKTOP_RENDER_START_C = 45.0
+DESKTOP_RENDER_PAUSE_C = 50.0
+DESKTOP_RENDER_RESUME_C = 45.0
 GRAPHICAL_PROCESSES = {'gnome-shell', 'kwin_wayland', 'kwin_x11', 'plasmashell', 'Xorg', 'Xwayland'}
 
 try:
@@ -185,6 +186,7 @@ def run(script, args, opts, label):
     cmd = [find_blender(), '--background', '--factory-startup', '-t', str(opts.threads), '--python-exit-code', '1',
            '--python', script, '--', *args]
     lock = acquire(label, opts.lock_timeout)
+    child = None
     try:
         flags = 0x4000 if os.name == 'nt' else 0  # BELOW_NORMAL_PRIORITY_CLASS
         child = subprocess.Popen(cmd, creationflags=flags, env=child_env(cmd[0], opts.threads))
@@ -199,6 +201,7 @@ def run(script, args, opts, label):
         peak, start, over = 0, time.time(), False
         quiet_render = opts.cmd in ('render', 'render-many') and opts.desktop_active
         thermal_paused = False
+        last_thermal_message = 0.0
         while child.poll() is None:
             if proc:
                 try:
@@ -222,8 +225,10 @@ def run(script, args, opts, label):
                     try:
                         proc.suspend()
                         thermal_paused = True
-                        print(f'[run_blender] quiet thermal pause at {package_c:.1f} C; '
-                              f'resume below {DESKTOP_RENDER_RESUME_C:.1f} C', flush=True)
+                        if time.time() - last_thermal_message >= 60:
+                            print(f'[run_blender] quiet thermal pause at {package_c:.1f} C; '
+                                  f'resume below {DESKTOP_RENDER_RESUME_C:.1f} C', flush=True)
+                            last_thermal_message = time.time()
                         while child.poll() is None:
                             time.sleep(2)
                             package_c = cpu_package_temp_c()
@@ -250,6 +255,23 @@ def run(script, args, opts, label):
                 except psutil.Error:
                     pass
         seconds = time.time() - start
+    except KeyboardInterrupt:
+        if child and child.poll() is None:
+            targets = []
+            if psutil:
+                try:
+                    targets = [*psutil.Process(child.pid).children(recursive=True), psutil.Process(child.pid)]
+                except psutil.Error:
+                    targets = []
+            for process in targets:
+                try:
+                    process.kill()
+                except psutil.Error:
+                    pass
+            if not targets:
+                child.kill()
+            child.wait()
+        raise
     finally:
         release(lock)
     if over:
@@ -302,6 +324,12 @@ def main():
         sys.exit('render deferred: graphical desktop is active '
                  f'({names}). Full-quality rendering is intentionally blocked to protect desktop stability; '
                  'run from a logged-out/headless session, or use --allow-active-desktop-render only with explicit user approval.')
+    if opts.cmd in ('render', 'render-many') and desktop_active:
+        package_c = cpu_package_temp_c()
+        if package_c is None or package_c >= DESKTOP_RENDER_START_C:
+            measured = 'unavailable' if package_c is None else f'{package_c:.1f} C'
+            sys.exit('render deferred: quiet desktop preflight requires a verified CPU package temperature below '
+                     f'{DESKTOP_RENDER_START_C:.1f} C (current: {measured}). No Blender process was started.')
     if os.name != 'nt':
         print(f'[run_blender] CPU-only Mesa llvmpipe, {opts.threads} thread(s); hardware GPU disabled', flush=True)
 

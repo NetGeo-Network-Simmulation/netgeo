@@ -3,7 +3,7 @@
   "name": "OLT (GPON/XGS-PON)",
   "version": "1.0.0",
   "categories": ["olt"],
-  "device_count": 12,
+  "device_count": 13,
   "assets": {
     "chassis-bdcom-gp3600-8cgp": {"body": "/3d/brands/bdcom/gp3600-8cgp.glb", "trademark_pending": true},
     "chassis-cdata-fd1700s": {"body": "/3d/brands/c-data/fd1700s.glb", "trademark_pending": true},
@@ -32,6 +32,10 @@
       "body": "/3d/brands/iskratel/lumia-t14.glb",
       "trademark_pending": true
     },
+    "chassis-raisecom-iscom6800e-7": {
+      "body": "/3d/brands/raisecom/iscom6800e-7.glb",
+      "trademark_pending": true
+    },
     "chassis-adtran-sdx-6320": {"body": "/3d/brands/adtran/sdx-6320.glb", "trademark_pending": true}
   },
   "provenance": [
@@ -55,6 +59,11 @@
       "note": "V for the current Lumia T14 public model, 14 total slots, 578 x 482.6 x 290 mm H x W x D, 13U, ETSI 300 / 19-inch, and 12+2 or 13+1 subscriber/central layouts. The GLB depicts the duplicated-central 12+2 layout from Kontron's current product image; face offsets are proportional authored cues, not CAD. Older SBB2500AA/AB codes belong to a conflicting 572 x 482.6 x 330 mm 2023 revision and are deliberately not reused."
     },
     {
+      "scope": "raisecom-iscom6800e-7",
+      "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
+      "note": "V for current public SKU/model ISCOM6800E-7, explicit 442 x 263.9 x 242.7 mm W x H x D, 13 total slots, seven service slots, two uplink/control slots, two PSU modules and one fan tray. The official 2026 image guides the 3+2+4 card rows and right system/fan panel; connector offsets and aux10 role remain authored/UNVERIFIED."
+    },
+    {
       "scope": "nokia-lightspan-fx-olt",
       "source": "https://www.nokia.com/broadband-access/gigabit-fiber/lightspan-fx-fiber-olt/",
       "note": "V for the current Lightspan FX name (ex-7360 ISAM FX) and the FX-4/FX-8/FX-16 shelves; pack values are the FX-16 shelf from https://onestore.nokia.com/asset/f/194448/."
@@ -72,7 +81,7 @@
   ],
   "licenses": [
     { "name": "Apache-2.0", "scope": "NetGeo-authored MA5800-X2 and ZTE ZXA10 C620 chassis GLBs" },
-    {"name": "Apache-2.0", "scope": "NetGeo-authored BDCOM GP3600-8CGP, C-DATA FD1700S, V-SOL V5600X7, DZS Velocity V14 and Iskratel Lumia T14 chassis GLBs (generated vendor logo meshes excluded, see rights_note)"}
+    {"name": "Apache-2.0", "scope": "NetGeo-authored BDCOM GP3600-8CGP, C-DATA FD1700S, V-SOL V5600X7, DZS Velocity V14, Iskratel Lumia T14 and Raisecom ISCOM6800E-7 chassis GLBs (generated vendor logo meshes excluded, see rights_note)"}
   ],
   "rights_note": "Product names and trademarks of Adtran, BDCOM, C-DATA, Calix, DZS, Huawei, Iskratel, Nokia, Raisecom, VSOL, ZTE and SmartAX are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor photo, CAD or documentation text is included. Each asset marked trademark_pending includes a vendor logo; permission is pending, and it is not licensed under Apache-2.0.",
   "enabled_by_default": true,

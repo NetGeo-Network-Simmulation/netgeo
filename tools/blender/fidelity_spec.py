@@ -128,6 +128,15 @@ SKINS = {
         'ink': (82, 84, 88), 'ink_dim': (111, 114, 116), 'accent': (78, 190, 32),
         'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'iskratel', 'logo_aspect': 4.7,
     },
+    'raisecom': {
+        # Current ISCOM6800E photography: galvanized silver card cage, black
+        # top cover/rack ears and a restrained orange Raisecom accent.
+        'shell': (57, 59, 59), 'shell_rough': .54, 'shell_metal': .30,
+        'face': (178, 181, 180), 'face_rough': .42, 'face_metal': .48,
+        'rear': (98, 101, 101), 'top': (53, 55, 55), 'brushed': .018,
+        'ink': (39, 41, 42), 'ink_dim': (91, 94, 95), 'accent': (224, 87, 30),
+        'ear': 'ear-black', 'font': 'arialbd', 'logo': 'raisecom', 'logo_aspect': 4.8,
+    },
     'juniper': {
         'shell': (177, 181, 184), 'shell_rough': .42, 'shell_metal': .46,
         'face': (78, 82, 86), 'face_rough': .40, 'face_metal': .35,
@@ -847,6 +856,67 @@ def iskratel_lumia_t14():
     # The official 482.6 mm figure is the complete 19-inch width; adding
     # generic ears would exceed the verified envelope.
     sku['ears'] = False
+    sku['screws'] = False
+    return sku
+
+
+def raisecom_iscom6800e7():
+    """Current ISCOM6800E-7: exact 442 x 263.9 x 242.7 mm chassis.
+
+    The live 2026 Raisecom page verifies 13 slots, seven service slots, two
+    uplink/control slots, two PSU modules and one fan tray.  The nine card rows
+    and right-side fan/pull panel follow the manufacturer's current product
+    image; connector offsets are proportional because no mechanical CAD is
+    public.
+    """
+    W, H, L = 442, 263.9, 242.7
+    brand = {'logo': (185, 72, 4.5), 'title': (185, 61, 2.2, 'c'), 'line': None}
+    sku = _rack('raisecom-iscom6800e-7', 'raisecom', W, H, L, 'ISCOM6800E-7', [], brand=brand)
+
+    service_z = (75, 53, 31, -47, -69, -91, -113)
+    control_z = (3, -19)
+    slot_rows = (
+        ('svc1', 75), ('svc2', 53), ('svc3', 31),
+        ('ctrl-a', 3), ('ctrl-b', -19),
+        ('svc4', -47), ('svc5', -69), ('svc6', -91), ('svc7', -113),
+    )
+    sku['module_slots'] = [(slot_id, -25, z, 350, 19) for slot_id, z in slot_rows]
+    sku['module_base'] = (350, 19)
+    sku['card_face_swatch'] = 'ear-silver'
+    sku['card_faces'] = {slot_id: (slot_id.upper(), []) for slot_id, _z in slot_rows}
+
+    # Fully populated product-image presentation.  This is visual population,
+    # not a claim that a full set of cards ships as the default assembly.
+    service_ports = [(x, z) for z in service_z for x in (-168 + i * 18 for i in range(16))]
+    control_qsfp = [(x, z) for z in control_z for x in (-162, -140)]
+    control_sfp = [(x, z) for z in control_z for x in (-105, -87, -69, -51)]
+    control_rj45 = [(x, z) for z in control_z for x in (58, 82, 106, 130)]
+    management = [(-183 + i * 25, 108) for i in range(6)]
+    sku['ports'] = {
+        'sfp': service_ports,
+        'qsfp': control_qsfp,
+        'sfp28': control_sfp,
+        'rj45': [*management, *control_rj45],
+    }
+    sku['front'] += [
+        ('rect', -207, 88, 154, 127, 'face_inset'),
+        ('text', -198, 122, 'AUX / ALARM / TIMING', 1.45, 'l', 'ink_dim'),
+        ('rect', 9, 91, 64, 124, 'ink_dark'),
+        ('rect', 70, 91, 125, 124, 'ink_dark'),
+        ('text', 36, 86, 'PSU 1', 1.25, 'c', 'ink_dim'),
+        ('text', 98, 86, 'PSU 2', 1.25, 'c', 'ink_dim'),
+        ('line', 157, -126, 157, 128, .8, 'ink_dim'),
+        ('vents', 168, -111, 207, 36, 7.2, 3.2, 'hex'),
+        ('text', 185, 48, 'FAN / SYSTEM', 1.25, 'c', 'ink_dim'),
+        ('text', 185, 25, 'PWR', 1.15, 'c', 'ink_dim'),
+        ('text', 185, 7, 'ALM', 1.15, 'c', 'ink_dim'),
+    ]
+    sku['extras'] = [
+        ('led-green', 202, 25, '', 0),
+        ('led-red', 202, 7, '', 0),
+    ]
+    sku['front_handles'] = [(191, -42, 4.2, 62, 'nickel')]
+    sku['rear'] = [('text', -204, 121, 'ISCOM6800E-7', 1.8, 'l', 'ink_dim')]
     sku['screws'] = False
     return sku
 
@@ -2002,6 +2072,7 @@ SKUS = {
     'huawei-s5735': huawei_s5735, 'huawei-eg8145': huawei_eg8145,
     'nokia-lightspan-fx16': nokia_lightspan_fx16, 'nokia-1830-pss32': nokia_1830_pss32,
     'dzs-velocity-v14': dzs_velocity_v14, 'iskratel-lumia-t14': iskratel_lumia_t14,
+    'raisecom-iscom6800e-7': raisecom_iscom6800e7,
     'zte-c620': zte_c620, 'zte-f6600p': zte_f6600p,
     'arista-7050sx3': arista_7050sx3, 'arista-7050cx3': arista_7050cx3,
     'fortinet-fg120g': fortinet_fg120g,

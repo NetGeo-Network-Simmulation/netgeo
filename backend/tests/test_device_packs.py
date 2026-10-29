@@ -30,7 +30,7 @@ def _isolate_user_pack_state(monkeypatch, tmp_path):
 # (network/devices/packs/<id>/manifest.json is the source of truth; this list
 # just needs to stay in sync so the parametrized test below is meaningful).
 _REAL_PACKS = {
-    "olt": 12,
+    "olt": 13,
     "routers": 21,
     "switches": 32,
     "firewalls": 20,
@@ -49,11 +49,11 @@ def test_real_olt_pack_is_enabled_by_default_and_merges_into_device_types():
     olt = next((p for p in packs if p["id"] == "olt"), None)
     assert olt is not None, "olt pack manifest not discovered"
     assert olt["enabled"] is True
-    assert olt["device_count"] == 12
+    assert olt["device_count"] == 13
 
     devices = dt._load_enabled_pack_devices()
     olt_devices = [d for d in devices if d.id.startswith("olt:")]
-    assert len(olt_devices) == 12
+    assert len(olt_devices) == 13
     ids = {d.id for d in olt_devices}
     assert ids == {
         "olt:huawei-ma5800-x7-chassis",
@@ -67,6 +67,7 @@ def test_real_olt_pack_is_enabled_by_default_and_merges_into_device_types():
         "olt:adtran-sdx-6320",
         "olt:calix-axos-e7-2",
         "olt:raisecom-iscom6860",
+        "olt:raisecom-iscom6800e-7",
         "olt:iskratel-lumia-t14",
     }
     huawei = next(d for d in olt_devices if d.id == "olt:huawei-ma5800-x7-chassis")
@@ -128,6 +129,26 @@ def test_real_olt_pack_is_enabled_by_default_and_merges_into_device_types():
     assert len(iskratel.slots) == 14
     assert [slot["id"] for slot in iskratel.slots[6:8]] == ["central-a", "central-b-or-svc7"]
     assert olt["assets"]["chassis-iskratel-lumia-t14"]["body"] == "/3d/brands/iskratel/lumia-t14.glb"
+
+    raisecom = next(d for d in olt_devices if d.id == "olt:raisecom-iscom6800e-7")
+    assert raisecom.sku == "ISCOM6800E-7"
+    assert raisecom.physical == {
+        "ru": 6,
+        "form_factor": "rack-mounted modular OLT",
+        "width_mm": 442,
+        "depth_mm": 242.7,
+        "height_mm": 263.9,
+        "total_slots": 13,
+        "service_slots": 7,
+        "control_slots": 2,
+        "psu_slots": 2,
+        "fan_trays": 1,
+    }
+    assert len(raisecom.slots) == 13
+    assert [slot["id"] for slot in raisecom.slots if slot["group"] == "service"] == [f"svc{i}" for i in range(1, 8)]
+    assert [slot["id"] for slot in raisecom.slots if slot["group"] == "control"] == ["ctrl1", "ctrl2"]
+    assert [slot["id"] for slot in raisecom.slots if slot["group"] == "power"] == ["psu1", "psu2"]
+    assert olt["assets"]["chassis-raisecom-iscom6800e-7"]["body"] == "/3d/brands/raisecom/iscom6800e-7.glb"
 
 
 def test_ma5800_x2_uses_only_primary_per_field_provenance():
@@ -723,7 +744,7 @@ def test_trademark_pending_assets_have_scoped_logo_rights_notice():
         "chassis-ubiquiti-udm-pro", "chassis-ubiquiti-usw-pro-48", "chassis-zte-f6600p",
         "chassis-zte-zxa10-c620",
         "chassis-dell-r760", "chassis-gigabyte-r264-s30-aav1", "chassis-hitachi-vsp-one-block",
-        "chassis-dzs-velocity-v14", "chassis-iskratel-lumia-t14",
+        "chassis-dzs-velocity-v14", "chassis-iskratel-lumia-t14", "chassis-raisecom-iscom6800e-7",
         "chassis-ibm-flashsystem-5600", "chassis-inspur-nf5280g7", "chassis-lenovo-sr650-v4",
         "chassis-netapp-aff-a90", "chassis-pure-flasharray-x70-r5", "chassis-qct-d55q-2u",
         "chassis-supermicro-sys-112c-tn", "chassis-wiwynn-sv328r",

@@ -4,7 +4,7 @@
      `--check` fails when stale. -->
 
 - Vendors: **103** (distinct brands after alias normalisation)
-- Vendor devices: 166; vendor modules: 254; device GLB coverage 160/166; non-vendor items excluded: 3 devices, 0 modules
+- Vendor devices: 167; vendor modules: 254; device GLB coverage 161/167; non-vendor items excluded: 3 devices, 0 modules
 - Packs scanned: cell-site, firewalls, modules, olt, onu, optical-transport, passive, power, routers, servers, switches, wireless-ap
 
 Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existing file; `rights_note` = every pack holding the vendor carries one; `TM` = devices whose asset is `trademark_pending`; `NOS` = non-forgeos `nos` ids declared by the vendor's devices, `*` = the id is a `config-gen/targets.yaml` row.
@@ -87,7 +87,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | pure-storage | Pure Storage | 1 | 0 | 1/1 | 0/0 | yes | 1 | purity |
 | qct | QCT | 1 | 5 | 1/1 | 5/5 | yes | 1 | linux |
 | radwin | RADWIN | 1 | 0 | 1/1 | 0/0 | yes | 1 | radwin-os |
-| raisecom | Raisecom | 1 | 5 | 0/1 | 3/5 | yes | 0 | olt-firmware |
+| raisecom | Raisecom | 2 | 5 | 1/2 | 3/5 | yes | 1 | olt-firmware |
 | raritan | Raritan | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
 | rittal | Rittal | 1 | 0 | 1/1 | 0/0 | yes | 0 | - |
 | ruckus | RUCKUS | 3 | 6 | 3/3 | 6/6 | yes | 3 | fastiron, ruckus-unleashed |

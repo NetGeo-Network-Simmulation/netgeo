@@ -14,7 +14,12 @@
     }
   },
   "assets": {
-    "devices": {},
+    "devices": {
+      "olt:raisecom-iscom6800e-7": {
+        "chassis": "chassis-raisecom-iscom6800e-7",
+        "glb": "/3d/brands/raisecom/iscom6800e-7.glb"
+      }
+    },
     "modules": {
       "modules:ISCOM6800-GP16": {
         "glb": "/3d/modules/iscom6800-gp16.glb"
@@ -28,11 +33,13 @@
     }
   },
   "devices": [
+    "olt:raisecom-iscom6800e-7",
     "olt:raisecom-iscom6860"
   ],
   "families": [
     {
       "devices": [
+        "olt:raisecom-iscom6800e-7",
         "olt:raisecom-iscom6860"
       ],
       "id": "olt/chassis",
@@ -55,8 +62,10 @@
       "modules",
       "olt"
     ],
-    "trademark_pending": false,
-    "trademark_pending_assets": []
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "olt:raisecom-iscom6800e-7"
+    ]
   },
   "schema": "netgeo.vendor-bundle.v1",
   "signature": null,

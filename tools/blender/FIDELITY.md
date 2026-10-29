@@ -58,10 +58,11 @@ they automatically shrink to one SKU, reserve 2 logical cores and 4096 MiB of cu
 and run at nice 15 with idle I/O priority. Full-quality renders keep their requested resolution and samples but are
 deferred while a graphical desktop session is active. The `--allow-active-desktop-render` escape hatch requires explicit
 user authorization, retains the same CPU/RAM reserve and still uses software OpenGL. When authorized on an active
-desktop, the runner enforces its quiet profile regardless of a larger `--threads` value: one llvmpipe worker at a 50%
-duty cycle. On Linux it also reads the CPU package thermal zone, suspends Blender at 55 °C and resumes only below
-50 °C. Resolution and samples stay unchanged; only wall time increases, keeping sustained CPU heat below the project's
-desktop-first acoustic limit.
+desktop, the runner enforces its quiet profile regardless of a larger `--threads` value: one llvmpipe worker at a 25%
+duty cycle. On Linux a render may start only below 45 °C package temperature; it suspends at
+50 °C, and resumes only below 45 °C. If the package sensor is absent or already warm, the render is deferred before
+Blender starts. Resolution and samples stay unchanged; only wall time increases, keeping sustained CPU heat below the
+project's desktop-first acoustic limit.
 
 - **One Blender process at a time, machine-wide.** The runner takes an exclusive lock
   (`netgeo-blender.lock` in the user temp dir). A second run prints who holds it and waits;

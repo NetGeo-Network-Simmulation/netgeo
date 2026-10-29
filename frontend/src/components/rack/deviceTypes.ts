@@ -2310,6 +2310,47 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#4A4A4A', chassis: '#181818', label: 'Raisecom', badge: 'stripe' },
   },
 
+  // ── Raisecom ISCOM6800E-7 (current-generation 6U OLT) ──────────────────
+  {
+    slug: 'raisecom-iscom6800e-7',
+    manufacturer: 'Raisecom',
+    model: 'ISCOM6800E-7',
+    // Live 2026 Raisecom table publishes 263.9 mm height (six rack units)
+    // and explicitly labels the full envelope W×H×D.
+    uHeight: 6,
+    chassisMm: { widthMm: 442, depthMm: 242.7 },
+    front: {
+      portZones: [
+        {
+          // Representative one-card population; the chassis maximum is
+          // seven service cards / 112 PON ports.
+          ports: [{ type: 'pon', count: 16, label: 'Representative 16-port GPON/XG(S)-PON Combo service card' }],
+          rows: 1,
+          align: 'fill',
+        },
+        {
+          // Current control/uplink table: 2×100GE + 4×25GE/10GE.
+          ports: [
+            { type: 'qsfp28', count: 2, label: 'Control/uplink 100GE' },
+            { type: 'sfp28', count: 4, label: 'Control/uplink 25GE/10GE' },
+          ],
+          rows: 1,
+          align: 'right',
+          widthFraction: 0.20,
+        },
+      ],
+      leds: [
+        { label: 'PWR', color: 'green', position: 'right' },
+        { label: 'ALM', color: 'red', position: 'right' },
+      ],
+    },
+    rear: {
+      // Count is V; exact PSU electrical type and order codes are unpublished.
+      blocks: [{ type: 'psu-slot', count: 2 }],
+    },
+    brand: { accent: '#E0571E', chassis: '#B2B5B4', label: 'Raisecom', badge: 'stripe' },
+  },
+
   // ── Iskratel Lumia T14 (large chassis OLT, EU) ──────────────────────────
   {
     slug: 'iskratel-lumia-t14',
