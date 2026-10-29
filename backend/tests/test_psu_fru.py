@@ -270,17 +270,18 @@ def test_palo_alto_pa5550_four_2700w_psus_2n_then_n_plus_1_then_insufficient():
     assert budget(prepared(did, ["psu2", "psu3", "psu4"]), did)["status"] == "insufficient"        # one 2700 W unit < 3100 W max
 
 
-def test_nvidia_sn5600_two_3kw_psus_and_unverified_psu_rating_is_not_counted():
+def test_nvidia_sn5600_and_raisecom_use_published_psu_capacity():
     did = next(i for i in DEVICES if i.endswith(":nvidia-sn5600-spine-400g"))
     p = budget(prepared(did), did)
     assert (p["capacity_w"], p["load_w"], p["status"], p["two_n"]) == (6000.0, 940.0, "redundant", True)   # load = typical: max_w is UNVERIFIED in the pack
-    # a catalogued PSU with an unpublished rating adds nothing and is reported, never estimated
+    # Raisecom's exact hardware guide verifies 1500 W per RPD2151-48S48.
     did2 = next(i for i in DEVICES if i.endswith(":raisecom-iscom6860"))
     d2 = DEVICES[did2]
     n = install_module(node(did2), d2, CAT, "RPD2151-48S48", "psu2")           # psu1 already ships one (Raisecom's basic kit)
     out = rack_power(RACK, [n], DEVICES, CAT)
-    assert out["nodes"][0]["psu"]["capacity_w"] is None
-    assert any(u["item"] == "RPD2151-48S48" and u["field"] == "rated_w" and u["reason"] == "unverified" for u in out["unknown"])
+    psu = out["nodes"][0]["psu"]
+    assert (psu["psu_count"], psu["capacity_w"], psu["status"], psu["two_n"]) == (2, 3000.0, "redundant", True)
+    assert not any(u["item"] == "RPD2151-48S48" and u["field"] == "rated_w" for u in out["unknown"])
 
 
 def test_c9300_blank_in_the_second_bay_and_a_second_psu_can_replace_it():

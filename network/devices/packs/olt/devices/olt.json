@@ -1065,11 +1065,6 @@
         "psu": "two modular power supplies; electrical type/rating not public",
         "feed": "not published"
       },
-      "power_supply": {
-        "kind": "modular-unspecified",
-        "count": 2,
-        "note": "Current Raisecom page verifies two power-supply modules but publishes no input type, rating, redundancy or hot-swap statement."
-      },
       "physical": {
         "ru": 6,
         "form_factor": "rack-mounted modular OLT",
@@ -1147,6 +1142,16 @@
           "status": "UNVERIFIED",
           "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
           "note": "Two PSU modules are verified, but exact order codes, input type, electrical rating, redundancy and powered-removal behavior are not published."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
+          "note": "The current specification table explicitly lists two power-supply modules."
+        },
+        "psu_default": {
+          "status": "UNVERIFIED",
+          "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
+          "note": "No default PSU population, order code, input class, rating or blank-panel part is published for ISCOM6800E-7, so both bays are intentionally unseeded."
         }
       },
       "datasheet_note": "Current-generation ISCOM6800E-7 is kept distinct from legacy ISCOM6860. Exact current live-page envelope: 442 x 263.9 x 242.7 mm W x H x D; 13 positions, seven service slots, two control/uplink slots, two PSU modules and one fan tray. NetGeo stores only the exact public model identifier and does not invent module order codes."

@@ -3,21 +3,29 @@
   "modules": [
     {
       "part": "RPD2151-48S48",
-      "display_name": "Raisecom RPD2151-48S48 (-48 VDC power supply card, rating unpublished)",
+      "display_name": "Raisecom RPD2151-48S48 (1500 W -48 VDC hot-swap power supply card)",
       "vendor": "Raisecom",
       "category": "psu",
       "input": "dc",
       "power": {
-        "rated_w": null
+        "rated_w": 1500,
+        "no_load_w_lt": 5
       },
+      "hot_swap": true,
+      "physical": {
+        "width_mm": 97,
+        "height_mm": 25,
+        "depth_mm": 222
+      },
+      "weight_kg": 0.24,
       "compatible_hosts": [
         "device:raisecom-iscom6860"
       ],
       "field_provenance": {
         "power": {
-          "status": "UNVERIFIED",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "The datasheet lists the card ('DC -48V power supply card, working in slot 11-12') without a wattage."
+          "status": "V",
+          "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
+          "note": "Raisecom-authored ISCOM6860 (A) Hardware Description Rel_03, Table 3-45 / Table 8-1: 1500 W output power and less than 5 W no-load consumption. The PDF is read from a distributor mirror; the current Raisecom product page independently confirms the exact RPD2151-48S48 identity."
         },
         "input": {
           "status": "V",
@@ -26,7 +34,23 @@
         },
         "compatibility": {
           "status": "V",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1"
+          "source": "https://www.raisecom.com/?page_id=47554&post_type=products",
+          "note": "Current Raisecom product page lists RPD2151-48S48 for ISCOM6860; the hardware description places it in slots 11 and 12."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
+          "note": "Table 3-45: 97 mm width x 222 mm depth x 25 mm height; weight 0.24 kg."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
+          "note": "Table 3-42 explicitly states dual-power-supply redundancy and hot-swapping."
+        },
+        "visual_layout": {
+          "status": "V",
+          "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
+          "note": "Figure 3-11 establishes two captive fasteners, PWR/ALM LEDs and the three-pole BGND/-48V/RTN terminal. Exact offsets are authored from the non-dimensioned Raisecom drawing, not CAD."
         }
       }
     },
@@ -35,14 +59,51 @@
       "display_name": "Raisecom ISCOM6860-10-FANS381 (intelligent fan module, slot 13)",
       "vendor": "Raisecom",
       "category": "fan",
+      "power": {
+        "max_w": 122
+      },
+      "hot_swap": true,
+      "physical": {
+        "width_mm": 36.8,
+        "height_mm": 264.3,
+        "depth_mm": 216
+      },
+      "weight_kg": 3.0,
+      "fan_count": 6,
+      "max_rpm": 9700,
       "compatible_hosts": [
         "device:raisecom-iscom6860"
       ],
       "field_provenance": {
         "compatibility": {
           "status": "V",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "The chassis ISCOM6860-10 is ordered without the fan module; airflow direction is not stated."
+          "source": "https://www.raisecom.com/?page_id=47554&post_type=products",
+          "note": "The current Raisecom page identifies ISCOM6860-10-FANS381 as the intelligent fan array for ISCOM6860; the chassis is ordered without it. Airflow direction is not published and remains unset."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
+          "note": "Table 2-2: 36.8 mm width x 216 mm depth x 264.3 mm height; 3.0 kg."
+        },
+        "power": {
+          "status": "V",
+          "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
+          "note": "Table 2-2 publishes power consumption below 122 W. NetGeo stores 122 W as a conservative upper ceiling, not an equality."
+        },
+        "fan_inventory": {
+          "status": "V",
+          "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
+          "note": "Six embedded fans, maximum 9700 r/min, intelligent automatic or eight-grade manual speed control and rotational-speed feedback."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
+          "note": "Section 2.1 explicitly states hot swapping with dual-soft start and that services are unaffected while fans are changed."
+        },
+        "visual_layout": {
+          "status": "V",
+          "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
+          "note": "Figure 2-1 establishes the narrow vertical face, PWR/ALM LEDs, pull handle and captive fastener. Internal six-fan positions are authored because Raisecom publishes the count but no internal coordinate drawing."
         }
       }
     }

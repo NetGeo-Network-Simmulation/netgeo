@@ -87,7 +87,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | pure-storage | Pure Storage | 1 | 0 | 1/1 | 0/0 | yes | 1 | purity |
 | qct | QCT | 1 | 5 | 1/1 | 5/5 | yes | 1 | linux |
 | radwin | RADWIN | 1 | 0 | 1/1 | 0/0 | yes | 1 | radwin-os |
-| raisecom | Raisecom | 2 | 5 | 1/2 | 3/5 | yes | 1 | olt-firmware |
+| raisecom | Raisecom | 2 | 5 | 1/2 | 5/5 | yes | 1 | olt-firmware |
 | raritan | Raritan | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
 | rittal | Rittal | 1 | 0 | 1/1 | 0/0 | yes | 0 | - |
 | ruckus | RUCKUS | 3 | 6 | 3/3 | 6/6 | yes | 3 | fastiron, ruckus-unleashed |

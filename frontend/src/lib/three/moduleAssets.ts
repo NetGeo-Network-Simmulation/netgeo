@@ -15,6 +15,8 @@ export const MODULE_ASSET_URLS: Readonly<Record<string, string>> = {
   'UP1302C-12': '/3d/modules/up1302c-12.glb',
   'OS6560-BP-PX': '/3d/modules/os6560-bp-px.glb',
   'JPSU-1600-C-AC-AFO': '/3d/modules/jpsu-1600-c-ac-afo.glb',
+  'RPD2151-48S48': '/3d/modules/rpd2151-48s48.glb',
+  'ISCOM6860-10-FANS381': '/3d/modules/iscom6860-10-fans381.glb',
   'JPSU-650W-AC-AO': '/3d/modules/jpsu-650w-ac-ao.glb',
   'JPSU-650W-DC-AFO': '/3d/modules/jpsu-650w-dc-afo.glb',
   'JNP-PWR-BLNK-1': '/3d/modules/jnp-pwr-blnk-1.glb',

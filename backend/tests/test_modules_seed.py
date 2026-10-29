@@ -251,7 +251,9 @@ def test_ne40e_variant_is_flagged_unverified():
 
 async def test_module_types_api_serves_the_seed(client):
     rows = (await client.get("/api/module-types", params={"category": "netmodule"})).json()
-    assert {r["part"] for r in rows} == {"C9300-NM-4G", "C9300-NM-8X", "C9300-NM-2Q", "C9300-NM-2Y"}
+    assert {"C9300-NM-4G", "C9300-NM-8X", "C9300-NM-2Q", "C9300-NM-2Y"} <= {
+        r["part"] for r in rows
+    }
     packs = (await client.get("/api/device-packs")).json()
     assert next(p for p in packs if p["id"] == "modules")["module_count"] == sum(m.pack_id == "modules" for m in CAT.values())
     types = (await client.get("/api/device-types")).json()

@@ -25,6 +25,8 @@
     "module:C9300-NM-BLANK": {"body": "/3d/modules/c9300-nm-blank.glb"},
     "module:OS6560-BP-PX": {"body": "/3d/modules/os6560-bp-px.glb"},
     "module:JPSU-1600-C-AC-AFO": {"body": "/3d/modules/jpsu-1600-c-ac-afo.glb"},
+    "module:RPD2151-48S48": {"body": "/3d/modules/rpd2151-48s48.glb"},
+    "module:ISCOM6860-10-FANS381": {"body": "/3d/modules/iscom6860-10-fans381.glb"},
     "module:H901GPHF": {"body": "/3d/modules/h901gphf.glb"},
     "module:H901GPSF": {"body": "/3d/modules/h901gpsf.glb"},
     "module:H901XGHD": {"body": "/3d/modules/h901xghd.glb"},
@@ -130,7 +132,8 @@
     {"source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf", "note": "Fortinet FortiGate 900G PSUs (fortinet-fortigate-900g-psu.json): part numbers, input and hot-swap V; the PSU wattage is UNVERIFIED (rated_w null)."},
     {"source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf", "note": "ZTE ZXR10 9900 PSU/fan FRUs (zte-zxr10-fru.json): part numbers, input class and hot-plug V; per-PSU wattage UNVERIFIED (null). Datasheet dated 2018."},
     {"source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf", "note": "ZTE ZXR10 5960 PSU/fan FRUs (zte-zxr10-fru.json): part numbers and input class V; per-PSU wattage, PSU/fan hot-swap and airflow UNVERIFIED. Datasheet dated 2019."},
-    {"source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf", "note": "Juniper EX4400 PSU and extension modules (juniper-ex4400-fru.json): JPSU-1600-C-AC-AFO and EX4400-EM-1C/4S/4Y part numbers, PSU rating/input/airflow/weight, extension-module ports and weights V; extension-module interface names and wattage UNVERIFIED. Fan modules are not modelled (order code not published in the pages read)."}
+    {"source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf", "note": "Juniper EX4400 PSU and extension modules (juniper-ex4400-fru.json): JPSU-1600-C-AC-AFO and EX4400-EM-1C/4S/4Y part numbers, PSU rating/input/airflow/weight, extension-module ports and weights V; extension-module interface names and wattage UNVERIFIED. Fan modules are not modelled (order code not published in the pages read)."},
+    {"source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf", "note": "Raisecom-authored ISCOM6860 (A) Hardware Description Rel_03 via distributor mirror: RPD2151-48S48 dimensions/weight/1500 W output/hot-swap and FANS381 dimensions/weight/six-fan inventory/<122 W/hot-swap are V. Current exact identities and compatibility are independently present on raisecom.com. GLB component offsets and the internal six-fan centres remain authored because the figures are not dimensioned CAD."}
   ],
   "licenses": [
     {

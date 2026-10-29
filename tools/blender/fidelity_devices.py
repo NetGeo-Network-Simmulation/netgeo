@@ -2410,6 +2410,93 @@ def _juniper_ex4400_1600w_psu(out, width, height, depth):
     fx.export(objs, out)
 
 
+def _raisecom_rpd2151(out, width, height, depth):
+    """Exact-envelope Raisecom RPD2151-48S48 hot-swap -48 VDC card.
+
+    Raisecom publishes the 97 x 25 x 222 mm W x H x D envelope and a front
+    service drawing with two captive fasteners, PWR/ALM indicators and a
+    three-pole BGND/-48V/RTN terminal.  The drawing is not dimensioned, so
+    component offsets are restrained authored cues inside the exact box.
+    """
+    sku = spec.c9300()
+    m = fx.Model('raisecom-rpd2151', sku)
+    m.box('nickel', (0, -depth / 2, 0), (width, depth, height), skip='-y +y')
+    face = fx.Panel(m, -.32, 1, spec.swatch_uv('nickel'), width, height,
+                    skirt=1.0, chamfer=.55)
+    back = fx.Panel(m, -depth + .32, -1, spec.swatch_uv('nickel'), width, height,
+                    skirt=.8, chamfer=.45)
+
+    # Figure 3-11: large captive fasteners at both ends, two indicators, and
+    # one blue guarded three-pole DC terminal. All geometry stays within the
+    # published module envelope; no vendor artwork is embedded.
+    for x in (-41.0, 41.0):
+        fx.screw(face, x, 0, r=4.8, proud=.16)
+    fx.led(face, -20.0, 0, 'led-green', r=1.8, proud=.16)
+    fx.led(face, -12.0, 0, 'led-red', r=1.8, proud=.16)
+    m.box('pull-blue', (19.0, -.48, 0), (31.0, .52, 13.0))
+    terminal_plane = fx.Plane(m, -.78, 1)
+    for x in (11.0, 19.0, 27.0):
+        fx.screw(terminal_plane, x, 0, r=2.05, proud=.08)
+
+    # Folded card rails and blind-mate contacts make insertion depth legible
+    # in three-quarter views without claiming internal electrical layout.
+    for y in (-depth * .28, -depth * .56, -depth * .82):
+        m.box('nickel-dark', (0, y, height / 2 - .55), (width - 8.0, 1.0, .8))
+    for x in (-24.0, -8.0, 8.0, 24.0):
+        m.box('contact-gold', (x, -depth + .8, 0), (7.0, 1.0, 8.0), skip='-y')
+    face.build()
+    back.build()
+
+    objs = m.finish(fx.make_materials('c9300', 'raisecom'))
+    objs.append(_rear_labels((('RPD2151', -28.0, 7.0, .00016),
+                              ('PWR  ALM', -16.0, -7.0, .00012),
+                              ('BGND  -48V  RTN', 19.0, 8.0, .00010)),
+                             'raisecom-rpd2151-labels', y_mm=-.02))
+    fx.export(objs, out)
+
+
+def _raisecom_fans381(out, width, height, depth):
+    """Exact-envelope Raisecom ISCOM6860-10-FANS381 hot-swap fan tray.
+
+    Raisecom publishes 36.8 x 264.3 x 216 mm W x H x D, six embedded fans,
+    PWR/ALM indicators, a pull handle and one captive front fastener.  Only
+    the front inventory is shown; the six rear fan centres are therefore
+    evenly authored inside the exact tray while preserving the verified count.
+    """
+    sku = spec.c9300()
+    m = fx.Model('raisecom-fans381', sku)
+    m.box('nickel', (0, -depth / 2, 0), (width, depth, height), skip='-y +y')
+    face = fx.Panel(m, -.34, 1, spec.swatch_uv('nickel'), width, height,
+                    skirt=1.0, chamfer=.55)
+    back = fx.Panel(m, -depth + .62, -1, spec.swatch_uv('nickel'), width, height,
+                    skirt=.8, chamfer=.45)
+
+    fx.led(face, 0, 72.0, 'led-red', r=1.8, proud=.14)
+    fx.led(face, 0, 58.0, 'led-green', r=1.8, proud=.14)
+    # Figure 2-1 shows a broad U-shaped extraction handle and a large captive
+    # fastener. The handle is folded within the published total depth.
+    for x in (-8.5, 8.5):
+        m.box('nickel-dark', (x, -.48, 4.0), (3.0, .52, 34.0))
+    m.box('nickel-dark', (0, -.48, -12.0), (20.0, .52, 3.0))
+    fx.screw(face, 0, -103.0, r=4.5, proud=.15)
+
+    # Six embedded fans are vendor-verified. Their exact internal centres are
+    # unpublished; an even one-column stack is a transparent authored cue.
+    for z in (-96.0, -57.6, -19.2, 19.2, 57.6, 96.0):
+        fx.fan_tray(back, 0, z, 33.0, 33.0, r=12.8, blades=7)
+    for y in (-depth * .30, -depth * .58, -depth * .84):
+        m.box('nickel-dark', (width / 2 - .45, y, 0), (.7, 1.2, height - 8.0))
+    face.build()
+    back.build()
+
+    objs = m.finish(fx.make_materials('c9300', 'raisecom'))
+    objs.append(_rear_labels((('FANS381', 0, 116.0, .00014),
+                              ('ALM', 0, 79.0, .00010),
+                              ('PWR', 0, 45.0, .00010)),
+                             'raisecom-fans381-labels', y_mm=-.02))
+    fx.export(objs, out)
+
+
 def _extreme_slx9740_fan(out, label, width, height, depth, airflow):
     """Exact-envelope XN-FAN-003 hot-swap fan cartridge for SLX 9740-40C."""
     sku = spec.c9300()
@@ -2455,6 +2542,8 @@ MODULE_BUILDERS.update({
     'up1302c-12': ('mikrotik-up1302c12', {'width': 55, 'height': 34, 'depth': 106}),
     'os6560-bp-px': ('ale-os6560-bppx', {'width': 73, 'height': 40, 'depth': 185}),
     'jpsu-1600-c-ac-afo': ('juniper-ex4400-1600w', {'width': 83, 'height': 40.4, 'depth': 225.6}),
+    'rpd2151-48s48': ('raisecom-rpd2151', {'width': 97, 'height': 25, 'depth': 222}),
+    'iscom6860-10-fans381': ('raisecom-fans381', {'width': 36.8, 'height': 264.3, 'depth': 216}),
     'gxt5-ebc72vrt2u': ('ebm', {'label': 'GXT5-EBC72VRT2U', 'width': 430, 'height': 85, 'depth': 540}),
     'srt192rmbp': ('ebm', {'label': 'SRT192RMBP', 'width': 432, 'height': 130, 'depth': 682.7}),
     'bp72v60art2u': ('bp72', {'label': 'BP72V60ART2U', 'width': 433, 'height': 88, 'depth': 600}),
@@ -2538,6 +2627,8 @@ _MODULE_FUNCS = {
     'mikrotik-up1302c12': _mikrotik_up1302c12,
     'ale-os6560-bppx': _ale_os6560_bppx,
     'juniper-ex4400-1600w': _juniper_ex4400_1600w_psu,
+    'raisecom-rpd2151': _raisecom_rpd2151,
+    'raisecom-fans381': _raisecom_fans381,
     'xcvr': _xcvr_module,
 }
 

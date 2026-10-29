@@ -18,7 +18,7 @@ Options (before the subcommand's own args):  --threads N  --max-ram-mb M  --lock
 * Hardware OpenGL is disabled for every background Blender process. Mesa llvmpipe keeps Blender off the desktop GPU;
   render quality and samples are unchanged. Render commands refuse to run while a graphical desktop is active unless
   the caller supplies --allow-active-desktop-render after the user has explicitly accepted that risk. An authorized
-  desktop render is forced into a one-thread, 50% duty-cycle quiet profile so sustained heat does not spin up the fan.
+  desktop render is forced into a one-thread, 25% duty-cycle quiet profile so sustained heat does not spin up the fan.
 """
 import argparse
 import glob

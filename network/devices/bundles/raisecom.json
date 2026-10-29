@@ -1,13 +1,5 @@
 {
   "asset_status": {
-    "modules:ISCOM6860-10-FANS381": {
-      "reason": "no verified module dimensions: the Raisecom ISCOM6860 datasheet publishes no per-module mm figure (only chassis data)",
-      "status": "placeholder"
-    },
-    "modules:RPD2151-48S48": {
-      "reason": "no verified module dimensions: the Raisecom ISCOM6860 datasheet publishes no per-module mm figure (only chassis data)",
-      "status": "placeholder"
-    },
     "olt:raisecom-iscom6860": {
       "reason": "no verified chassis dimensions: 443 x 237 x 266 mm (Rel_02, secondary) contradicts the newest primary datasheet Rel_04 (13U, 440 x 233 x 578.5 mm), chassis_dimensions UNVERIFIED",
       "status": "placeholder"
@@ -29,6 +21,12 @@
       },
       "modules:ISCOM6800-XP2A": {
         "glb": "/3d/modules/iscom6800-xp2a.glb"
+      },
+      "modules:ISCOM6860-10-FANS381": {
+        "glb": "/3d/modules/iscom6860-10-fans381.glb"
+      },
+      "modules:RPD2151-48S48": {
+        "glb": "/3d/modules/rpd2151-48s48.glb"
       }
     }
   },

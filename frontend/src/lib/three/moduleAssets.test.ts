@@ -168,6 +168,25 @@ describe('Juniper JPSU-1600-C-AC-AFO hot-swap PSU asset', () => {
   });
 });
 
+describe('Raisecom ISCOM6860 exact hot-swap FRU assets', () => {
+  const cases = [
+    ['RPD2151-48S48', 'rpd2151-48s48.glb', 0.097, 0.025, 0.222],
+    ['ISCOM6860-10-FANS381', 'iscom6860-10-fans381.glb', 0.0368, 0.2643, 0.216],
+  ] as const;
+
+  it.each(cases)('maps %s and keeps its Raisecom-published envelope', async (part, filename, w, h, d) => {
+    expect(MODULE_ASSET_URLS[part]).toBe(`/3d/modules/${filename}`);
+    const file = path.resolve(__dirname, `../../../public/3d/modules/${filename}`);
+    const buf = await readFile(file);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(w, 3);
+    expect(size.y).toBeCloseTo(h, 3);
+    expect(size.z).toBeCloseTo(d, 3);
+  });
+});
+
 describe('power pack module assets', () => {
   it('maps EBMs, rectifiers and network cards and anchors them on their slots', () => {
     expect(MODULE_ASSET_URLS['GXT5-EBC72VRT2U']).toBe('/3d/modules/gxt5-ebc72vrt2u.glb');
