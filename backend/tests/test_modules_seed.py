@@ -231,7 +231,7 @@ def test_lenovo_sr650_v4_nics_preserve_exact_partial_mechanics_and_power():
     assert cx7.field_provenance["power"]["status"] == "V"
 
     broadcom_ocp = CAT["4XC7A08235"]
-    assert broadcom_ocp.physical == {"width_mm": 76, "depth_mm": 115}
+    assert broadcom_ocp.physical == {"width_mm": 76, "height_mm": 13.5, "depth_mm": 115}
     assert broadcom_ocp.lanes == 4
     assert broadcom_ocp.field_provenance["dimensions"]["status"] == "V"
     assert broadcom_ocp.field_provenance["host_interface"]["status"] == "V"
