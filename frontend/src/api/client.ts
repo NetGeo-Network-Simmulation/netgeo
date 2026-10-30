@@ -1370,6 +1370,10 @@ export interface UpdateStatus {
   at?: number;
 }
 export const updateApi = {
+  /** Opt-in for automatic checks (default off). Reading/writing it never contacts GitHub. */
+  settings: () => http.get<{ auto_check: boolean }>('/update/settings').then((r) => r.data),
+  setSettings: (auto_check: boolean) =>
+    http.put<{ auto_check: boolean }>('/update/settings', { auto_check }).then((r) => r.data),
   check: () => http.get<UpdateCheck>('/update/check').then((r) => r.data),
   status: () => http.get<UpdateStatus>('/update/status').then((r) => r.data),
   apply: (token?: string) =>

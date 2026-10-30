@@ -68,18 +68,21 @@ berasal dari satu sumber (`APP_VERSION` di `backend/app/core/config.py`).
 
 NetGeo adalah aplikasi self-hosted. Tidak ada akun pada kami, tidak ada telemetri, analitik,
 atau pelaporan crash. Proyek NetGeo tidak mengoperasikan server yang menerima data dari program.
+Program tidak mengirim apa pun ke sistem jaringan lain kecuali Anda memintanya: tidak ada
+permintaan keluar saat aplikasi dibuka atau berjalan di latar belakang pada pengaturan awal.
 Program menghubungi layanan pihak ketiga berikut, dan hanya ini (diverifikasi di kode sumber:
 kebijakan keamanan konten di `backend/app/main.py`, `frontend/src/config/`,
 `frontend/src/services/`, `backend/app/services/`):
 
 | Kapan | Tujuan | Yang dikirim |
 |---|---|---|
-| Tampilan peta terbuka dan lapisan tile dipilih | `server.arcgisonline.com` (Esri World Imagery dan World Hillshade), `*.tile.openstreetmap.org`, `*.tile.opentopomap.org` | Koordinat tile dan alamat IP Anda; header browser/webview |
+| Anda membuka tampilan peta dan memilih lapisan tile | `server.arcgisonline.com` (Esri World Imagery dan World Hillshade), `*.tile.openstreetmap.org`, `*.tile.opentopomap.org` | Koordinat tile dan alamat IP Anda; header browser/webview |
 | Anda mencari tempat | `nominatim.openstreetmap.org` | Teks pencarian dan alamat IP Anda |
 | Anda mengimpor fitur peta suatu area | `overpass-api.de` | Kotak batas area dan alamat IP Anda |
 | Profil elevasi/line-of-sight diminta | `api.open-elevation.com` | Koordinat yang ditanyakan dan alamat IP Anda |
-| Cek pembaruan: saat aplikasi dibuka, lalu tiap 24 jam selama terbuka (tombol Updates di menu bar) | `api.github.com` (rilis/tag repositori NetGeo) | Permintaan (alamat IP server Anda, user agent `netgeo-updater`); tanpa data pemakaian |
+| Cek pembaruan: Anda menekan "Check now" (tombol Updates di menu bar), atau Anda mengaktifkan "Check for updates automatically" di Settings > General (nonaktif secara default; env `NETGEO_AUTO_UPDATE_CHECK` untuk server/headless), maka saat aplikasi dibuka lalu tiap 24 jam | `api.github.com` (rilis/tag repositori NetGeo) | Permintaan (alamat IP server Anda, user agent `netgeo-updater`); tanpa data pemakaian |
 | Anda menekan "Update": updater host | `github.com` (git fetch repositori) dan `api.github.com` | Permintaan protokol git dari host Anda |
+| Anda membuka panel uplink node cloud | `1.1.1.1` port 53 (uji koneksi TCP dari backend) | Hanya pembukaan koneksi TCP; tanpa data |
 | Anda menjalankan lab dengan image router sumber terbuka yang belum ada di mesin | `quay.io` (image FRR, digest dipatok) lewat Podman lokal Anda | Pull registry kontainer standar |
 | Installer Windows, hanya bila Anda memilih "unduh dari URL yang saya tentukan" untuk peta offline | URL yang **Anda** ketik | Permintaan unduh biasa ke URL itu |
 

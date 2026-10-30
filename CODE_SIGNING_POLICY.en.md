@@ -68,18 +68,21 @@ metadata. The version comes from a single source (`APP_VERSION` in `backend/app/
 
 NetGeo is a self-hosted application. It has no accounts with us, no telemetry, no analytics
 and no crash reporting. The NetGeo project operates no server that receives data from the program.
-The program contacts the third-party services below, and only these (verified in the source:
+The program sends nothing to other networked systems unless you request it: with the default
+settings there are no outbound requests when the application starts or while it runs in the
+background. The program contacts the third-party services below, and only these (verified in the source:
 `backend/app/main.py` content-security policy, `frontend/src/config/`, `frontend/src/services/`,
 `backend/app/services/`):
 
 | When | Destination | What is sent |
 |---|---|---|
-| The map view is open and a tile layer is selected | `server.arcgisonline.com` (Esri World Imagery and World Hillshade), `*.tile.openstreetmap.org`, `*.tile.opentopomap.org` | Tile coordinates and your IP address; your browser/webview headers |
+| You open the map view and select a tile layer | `server.arcgisonline.com` (Esri World Imagery and World Hillshade), `*.tile.openstreetmap.org`, `*.tile.opentopomap.org` | Tile coordinates and your IP address; your browser/webview headers |
 | You search for a place | `nominatim.openstreetmap.org` | Your search text and IP address |
 | You import map features of an area | `overpass-api.de` | The bounding box of the area and your IP address |
 | Terrain elevation or line-of-sight profiles are requested | `api.open-elevation.com` | The coordinates being queried and your IP address |
-| Update check: when the application is opened, then every 24 hours while it stays open (menu-bar Updates button) | `api.github.com` (release/tags of the NetGeo repository) | The request (your server's IP address, user agent `netgeo-updater`); no usage data |
+| Update check: you press "Check now" (menu-bar Updates button), or you turn on "Check for updates automatically" in Settings > General (off by default; env `NETGEO_AUTO_UPDATE_CHECK` for server/headless installs), in which case on open and then every 24 hours | `api.github.com` (release/tags of the NetGeo repository) | The request (your server's IP address, user agent `netgeo-updater`); no usage data |
 | You press "Update": the host updater | `github.com` (git fetch of the repository) and `api.github.com` | Git protocol requests from your host |
+| You open the uplink panel of a cloud node | `1.1.1.1` port 53 (TCP reachability probe from the backend) | Only the TCP connection setup; no data |
 | You start a lab that uses an open-source router image and it is not on the machine yet | `quay.io` (FRR image, pinned digest) via your local Podman | Standard container-registry pull |
 | Windows installer, only if you choose "download from a URL I specify" for an offline map | The URL **you** type | A plain download request to that URL |
 

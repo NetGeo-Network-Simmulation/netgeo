@@ -8,6 +8,7 @@
  * surface progress until the backend restarts.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Download, Loader2, RefreshCw } from 'lucide-react';
 import {
   updateApi,
@@ -67,6 +68,8 @@ function plainNotes(md: string): string {
     .trim();
 }
 
+export const UPDATE_PREFS_KEY = ['update-settings'] as const;
+
 export function UpdatesButton() {
   // Shared with the command palette and TopBar's user menu (uiStore.activeModal)
   // so opening one closes the others, and Escape-to-close comes for free from
@@ -102,12 +105,17 @@ export function UpdatesButton() {
     }
   }, []);
 
-  // Check on first open, and once a day in the background.
+  // Privacy: GitHub is contacted only on "Check now", or in the background when the
+  // user opted in (Settings → General). While the setting is unknown/unreadable we
+  // stay silent. Reading it never leaves the machine.
+  const { data: prefs } = useQuery({ queryKey: UPDATE_PREFS_KEY, queryFn: updateApi.settings });
+  const autoCheck = prefs?.auto_check === true;
   useEffect(() => {
+    if (!autoCheck) return;
     void check();
     const t = setInterval(() => void check(), 24 * 60 * 60 * 1000);
     return () => clearInterval(t);
-  }, [check]);
+  }, [autoCheck, check]);
 
   useEffect(() => () => clearInterval(pollRef.current), []);
 
@@ -190,10 +198,10 @@ export function UpdatesButton() {
             <button
               onClick={() => void check()}
               disabled={busy}
-              className="grid h-6 w-6 place-items-center rounded hover:bg-fg/10 disabled:opacity-50"
-              title="Check again"
+              className="flex h-6 items-center gap-1 rounded px-1.5 text-xs hover:bg-fg/10 disabled:opacity-50"
             >
               <RefreshCw className={cn('h-3.5 w-3.5', busy && 'animate-spin')} />
+              Check now
             </button>
           </div>
 
@@ -251,6 +259,10 @@ export function UpdatesButton() {
             ) : (
               <p className="mt-2 text-xs text-success">You&apos;re up to date.</p>
             )
+          ) : !info && !error ? (
+            <p className="mt-2 text-xs text-fg/50">
+              Not checked yet. Press &ldquo;Check now&rdquo; to contact GitHub.
+            </p>
           ) : null}
 
           {status && (
