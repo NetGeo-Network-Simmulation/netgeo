@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 274" width="720" height="274" role="img" aria-label="Console realism per NOS">
+<title>Console realism per NOS</title>
+<style>
+:root{--bg:#fffdf8;--fg:#1d2a35;--mut:#566774;--trk:#e6edf1;--a:#0e8f8a;--b:#d9801a;--c:#6b4fd0;--ln:#d5dee4}
+@media (prefers-color-scheme:dark){:root{--bg:#14202a;--fg:#eaf1f6;--mut:#9fb2c0;--trk:#243746;--a:#3fd0c9;--b:#ffb454;--c:#a99bff;--ln:#2f4455}}
+text{font-family:ui-rounded,'Segoe UI',system-ui,-apple-system,sans-serif;fill:var(--fg)}
+.t{font-size:20px;font-weight:700}.s{font-size:13px;fill:var(--mut)}.l{font-size:13px}.v{font-size:13px;font-weight:700}
+.big{font-size:30px;font-weight:800}.m{fill:var(--mut)}
+</style>
+<rect x="1" y="1" width="718" height="272" rx="18" fill="var(--bg)" stroke="var(--ln)" stroke-width="2"/>
+<text x="28" y="40" class="t">Console realism per NOS</text>
+<text x="28" y="62" class="s">deep = own command tables; fallback = borrows the base Cisco-like CLI.</text>
+<g transform="translate(628,16)" stroke="var(--fg)" stroke-width="2" stroke-linecap="round" fill="none"><path d="M12 14 L6 2 M48 14 L54 2"/><circle cx="6" cy="2" r="2.5" fill="var(--b)" stroke="none"/><circle cx="54" cy="2" r="2.5" fill="var(--b)" stroke="none"/><rect x="0" y="14" width="60" height="30" rx="9" fill="var(--a)"/><circle cx="21" cy="26" r="3.5" fill="var(--bg)" stroke="none"/><circle cx="39" cy="26" r="3.5" fill="var(--bg)" stroke="none"/><path d="M23 35 Q30 40 37 35" stroke="var(--bg)"/><path d="M10 44 v5 M50 44 v5" /></g>
+<text x="28" y="105" class="l">deep</text><rect x="130" y="90" width="360" height="22" rx="11" fill="var(--a)"/><text x="500" y="106" class="v">5</text>
+<text x="28" y="141" class="l">prompt</text><rect x="130" y="126" width="144" height="22" rx="11" fill="var(--c)"/><text x="284" y="142" class="v">2</text>
+<text x="28" y="177" class="l">shape</text><rect x="130" y="162" width="72" height="22" rx="11" fill="var(--c)"/><text x="212" y="178" class="v">1</text>
+<text x="28" y="213" class="l">fallback</text><rect x="130" y="198" width="216" height="22" rx="11" fill="var(--b)"/><text x="356" y="214" class="v">3</text>
+<text x="28" y="252" class="s">11 vendor NOS rows in the registry  |  13 config targets</text>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 292" width="720" height="292" role="img" aria-label="NetGeo dalam angka">
+<title>NetGeo dalam angka</title>
+<style>
+:root{--bg:#fffdf8;--fg:#1d2a35;--mut:#566774;--trk:#e6edf1;--a:#0e8f8a;--b:#d9801a;--c:#6b4fd0;--ln:#d5dee4}
+@media (prefers-color-scheme:dark){:root{--bg:#14202a;--fg:#eaf1f6;--mut:#9fb2c0;--trk:#243746;--a:#3fd0c9;--b:#ffb454;--c:#a99bff;--ln:#2f4455}}
+text{font-family:ui-rounded,'Segoe UI',system-ui,-apple-system,sans-serif;fill:var(--fg)}
+.t{font-size:20px;font-weight:700}.s{font-size:13px;fill:var(--mut)}.l{font-size:13px}.v{font-size:13px;font-weight:700}
+.big{font-size:30px;font-weight:800}.m{fill:var(--mut)}
+</style>
+<rect x="1" y="1" width="718" height="290" rx="18" fill="var(--bg)" stroke="var(--ln)" stroke-width="2"/>
+<text x="28" y="40" class="t">NetGeo dalam angka</text>
+<text x="28" y="62" class="s">Dihitung dari repo di setiap pembaruan, bukan diketik manual.</text>
+<g transform="translate(628,16)" stroke="var(--fg)" stroke-width="2" stroke-linecap="round" fill="none"><path d="M12 14 L6 2 M48 14 L54 2"/><circle cx="6" cy="2" r="2.5" fill="var(--b)" stroke="none"/><circle cx="54" cy="2" r="2.5" fill="var(--b)" stroke="none"/><rect x="0" y="14" width="60" height="30" rx="9" fill="var(--a)"/><circle cx="21" cy="26" r="3.5" fill="var(--bg)" stroke="none"/><circle cx="39" cy="26" r="3.5" fill="var(--bg)" stroke="none"/><path d="M23 35 Q30 40 37 35" stroke="var(--bg)"/><path d="M10 44 v5 M50 44 v5" /></g>
+<rect x="28" y="86" width="209" height="82" rx="16" fill="var(--trk)"/><text x="46" y="130" class="big" style="fill:var(--a)">v1.2.125.2</text><text x="46" y="152" class="l m">versi</text>
+<rect x="251" y="86" width="209" height="82" rx="16" fill="var(--trk)"/><text x="269" y="130" class="big" style="fill:var(--c)">103</text><text x="269" y="152" class="l m">vendor</text>
+<rect x="474" y="86" width="209" height="82" rx="16" fill="var(--trk)"/><text x="492" y="130" class="big" style="fill:var(--a)">167</text><text x="492" y="152" class="l m">data perangkat</text>
+<rect x="28" y="182" width="209" height="82" rx="16" fill="var(--trk)"/><text x="46" y="226" class="big" style="fill:var(--c)">261</text><text x="46" y="248" class="l m">modul</text>
+<rect x="251" y="182" width="209" height="82" rx="16" fill="var(--trk)"/><text x="269" y="226" class="big" style="fill:var(--a)">13</text><text x="269" y="248" class="l m">target konfigurasi</text>
+<rect x="474" y="182" width="209" height="82" rx="16" fill="var(--trk)"/><text x="492" y="226" class="big" style="fill:var(--c)">1702</text><text x="492" y="248" class="l m">fungsi uji</text>
+</svg>

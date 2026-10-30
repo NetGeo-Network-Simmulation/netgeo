@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 246" width="720" height="246" role="img" aria-label="3D model coverage">
+<title>3D model coverage</title>
+<style>
+:root{--bg:#fffdf8;--fg:#1d2a35;--mut:#566774;--trk:#e6edf1;--a:#0e8f8a;--b:#d9801a;--c:#6b4fd0;--ln:#d5dee4}
+@media (prefers-color-scheme:dark){:root{--bg:#14202a;--fg:#eaf1f6;--mut:#9fb2c0;--trk:#243746;--a:#3fd0c9;--b:#ffb454;--c:#a99bff;--ln:#2f4455}}
+text{font-family:ui-rounded,'Segoe UI',system-ui,-apple-system,sans-serif;fill:var(--fg)}
+.t{font-size:20px;font-weight:700}.s{font-size:13px;fill:var(--mut)}.l{font-size:13px}.v{font-size:13px;font-weight:700}
+.big{font-size:30px;font-weight:800}.m{fill:var(--mut)}
+</style>
+<rect x="1" y="1" width="718" height="244" rx="18" fill="var(--bg)" stroke="var(--ln)" stroke-width="2"/>
+<text x="28" y="40" class="t">3D model coverage</text>
+<text x="28" y="62" class="s">Honest meter: the rest still wear a placeholder.</text>
+<g transform="translate(628,16)" stroke="var(--fg)" stroke-width="2" stroke-linecap="round" fill="none"><path d="M12 14 L6 2 M48 14 L54 2"/><circle cx="6" cy="2" r="2.5" fill="var(--b)" stroke="none"/><circle cx="54" cy="2" r="2.5" fill="var(--b)" stroke="none"/><rect x="0" y="14" width="60" height="30" rx="9" fill="var(--a)"/><circle cx="21" cy="26" r="3.5" fill="var(--bg)" stroke="none"/><circle cx="39" cy="26" r="3.5" fill="var(--bg)" stroke="none"/><path d="M23 35 Q30 40 37 35" stroke="var(--bg)"/><path d="M10 44 v5 M50 44 v5" /></g>
+<text x="28" y="92" class="l">devices with a model</text><text x="692" y="92" class="v" text-anchor="end">163 / 167  (98%)</text><rect x="28" y="104" width="664" height="18" rx="9" fill="var(--trk)"/><rect x="28" y="104" width="648" height="18" rx="9" fill="var(--a)"/>
+<text x="28" y="154" class="l">modules with a model</text><text x="692" y="154" class="v" text-anchor="end">232 / 261  (89%)</text><rect x="28" y="166" width="664" height="18" rx="9" fill="var(--trk)"/><rect x="28" y="166" width="590" height="18" rx="9" fill="var(--c)"/>
+<text x="28" y="226" class="s">408 GLB files in the app  |  33 asset entries still marked placeholder in bundles</text>
+</svg>

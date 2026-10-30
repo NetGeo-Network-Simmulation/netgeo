@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 456" width="720" height="456" role="img" aria-label="Device library by category">
+<title>Device library by category</title>
+<style>
+:root{--bg:#fffdf8;--fg:#1d2a35;--mut:#566774;--trk:#e6edf1;--a:#0e8f8a;--b:#d9801a;--c:#6b4fd0;--ln:#d5dee4}
+@media (prefers-color-scheme:dark){:root{--bg:#14202a;--fg:#eaf1f6;--mut:#9fb2c0;--trk:#243746;--a:#3fd0c9;--b:#ffb454;--c:#a99bff;--ln:#2f4455}}
+text{font-family:ui-rounded,'Segoe UI',system-ui,-apple-system,sans-serif;fill:var(--fg)}
+.t{font-size:20px;font-weight:700}.s{font-size:13px;fill:var(--mut)}.l{font-size:13px}.v{font-size:13px;font-weight:700}
+.big{font-size:30px;font-weight:800}.m{fill:var(--mut)}
+</style>
+<rect x="1" y="1" width="718" height="454" rx="18" fill="var(--bg)" stroke="var(--ln)" stroke-width="2"/>
+<text x="28" y="40" class="t">Device library by category</text>
+<text x="28" y="62" class="s">Bars = device records; the number after it = plug-in modules.</text>
+<g transform="translate(628,16)" stroke="var(--fg)" stroke-width="2" stroke-linecap="round" fill="none"><path d="M12 14 L6 2 M48 14 L54 2"/><circle cx="6" cy="2" r="2.5" fill="var(--b)" stroke="none"/><circle cx="54" cy="2" r="2.5" fill="var(--b)" stroke="none"/><rect x="0" y="14" width="60" height="30" rx="9" fill="var(--a)"/><circle cx="21" cy="26" r="3.5" fill="var(--bg)" stroke="none"/><circle cx="39" cy="26" r="3.5" fill="var(--bg)" stroke="none"/><path d="M23 35 Q30 40 37 35" stroke="var(--bg)"/><path d="M10 44 v5 M50 44 v5" /></g>
+<text x="28" y="101" class="l">switches</text><rect x="170" y="86" width="330" height="20" rx="10" fill="var(--a)"/><text x="510" y="101" class="v">32</text>
+<text x="28" y="131" class="l">firewalls</text><rect x="170" y="116" width="206" height="20" rx="10" fill="var(--a)"/><text x="386" y="131" class="v">20</text>
+<text x="28" y="161" class="l">power</text><rect x="170" y="146" width="206" height="20" rx="10" fill="var(--a)"/><text x="386" y="161" class="v">20</text><text x="692" y="161" class="s" text-anchor="end">+ 18 modules</text>
+<text x="28" y="191" class="l">routers</text><rect x="170" y="176" width="206" height="20" rx="10" fill="var(--a)"/><text x="386" y="191" class="v">20</text>
+<text x="28" y="221" class="l">cell-site</text><rect x="170" y="206" width="144" height="20" rx="10" fill="var(--a)"/><text x="324" y="221" class="v">14</text>
+<text x="28" y="251" class="l">olt</text><rect x="170" y="236" width="134" height="20" rx="10" fill="var(--a)"/><text x="314" y="251" class="v">13</text>
+<text x="28" y="281" class="l">servers</text><rect x="170" y="266" width="124" height="20" rx="10" fill="var(--a)"/><text x="304" y="281" class="v">12</text>
+<text x="28" y="311" class="l">wireless-ap</text><rect x="170" y="296" width="124" height="20" rx="10" fill="var(--a)"/><text x="304" y="311" class="v">12</text>
+<text x="28" y="341" class="l">onu</text><rect x="170" y="326" width="113" height="20" rx="10" fill="var(--a)"/><text x="293" y="341" class="v">11</text>
+<text x="28" y="371" class="l">optical-transport</text><rect x="170" y="356" width="72" height="20" rx="10" fill="var(--a)"/><text x="252" y="371" class="v">7</text>
+<text x="28" y="401" class="l">passive</text><rect x="170" y="386" width="62" height="20" rx="10" fill="var(--a)"/><text x="242" y="401" class="v">6</text>
+<text x="28" y="431" class="l">modules</text><text x="200" y="431" class="v">0</text><text x="692" y="431" class="s" text-anchor="end">+ 243 modules</text>
+</svg>

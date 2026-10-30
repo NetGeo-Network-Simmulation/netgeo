@@ -1,0 +1,124 @@
+{
+  "backend_tests": {
+    "functions": 1702
+  },
+  "categories": {
+    "cell-site": {
+      "devices": 14,
+      "modules": 0
+    },
+    "firewalls": {
+      "devices": 20,
+      "modules": 0
+    },
+    "modules": {
+      "devices": 0,
+      "modules": 243
+    },
+    "olt": {
+      "devices": 13,
+      "modules": 0
+    },
+    "onu": {
+      "devices": 11,
+      "modules": 0
+    },
+    "optical-transport": {
+      "devices": 7,
+      "modules": 0
+    },
+    "passive": {
+      "devices": 6,
+      "modules": 0
+    },
+    "power": {
+      "devices": 20,
+      "modules": 18
+    },
+    "routers": {
+      "devices": 20,
+      "modules": 0
+    },
+    "servers": {
+      "devices": 12,
+      "modules": 0
+    },
+    "switches": {
+      "devices": 32,
+      "modules": 0
+    },
+    "wireless-ap": {
+      "devices": 12,
+      "modules": 0
+    }
+  },
+  "devices": 167,
+  "modules": 261,
+  "nos": {
+    "config_targets": 13,
+    "dialect_levels": {
+      "deep": 5,
+      "fallback": 3,
+      "prompt": 2,
+      "shape": 1
+    },
+    "registry_rows": 11,
+    "registry_vendors": 8
+  },
+  "provenance": {
+    "cell-site": {
+      "UNVERIFIED": 30,
+      "V": 58
+    },
+    "firewalls": {
+      "UNVERIFIED": 47,
+      "V": 122
+    },
+    "olt": {
+      "UNVERIFIED": 58,
+      "V": 75
+    },
+    "onu": {
+      "UNVERIFIED": 24,
+      "V": 38
+    },
+    "optical-transport": {
+      "UNVERIFIED": 23,
+      "V": 22
+    },
+    "passive": {
+      "UNVERIFIED": 6,
+      "V": 26
+    },
+    "power": {
+      "UNVERIFIED": 14,
+      "V": 69
+    },
+    "routers": {
+      "UNVERIFIED": 54,
+      "V": 129
+    },
+    "servers": {
+      "UNVERIFIED": 45,
+      "V": 67
+    },
+    "switches": {
+      "UNVERIFIED": 119,
+      "V": 246
+    },
+    "wireless-ap": {
+      "UNVERIFIED": 16,
+      "V": 53
+    }
+  },
+  "three_d": {
+    "bundle_asset_status": {
+      "placeholder": 33
+    },
+    "devices_with_glb": 163,
+    "glb_files": 408,
+    "modules_with_glb": 232
+  },
+  "vendors": 103,
+  "version": "1.2.125.2"
+}
