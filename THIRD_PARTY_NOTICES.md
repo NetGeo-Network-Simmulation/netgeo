@@ -4,8 +4,8 @@
 
 NetGeo 1.2.125.2 is licensed under Apache-2.0 (see [LICENSE](LICENSE), [NOTICE](NOTICE)). It depends on the third-party packages below; each stays under its own licence and copyright. The machine-readable list is [sbom/netgeo.cdx.json](sbom/netgeo.cdx.json) (CycloneDX 1.5).
 
-- Distributed (runtime) components: **137** (54 Python, 83 npm)
-- Development/build/test only (not distributed): **292**
+- Distributed (runtime) components: **141** (58 Python, 83 npm)
+- Development/build/test only (not distributed): **236**
 
 Licence strings are read from each package's own metadata and are not independently verified. Python entries not pinned in a requirements file are transitive dependencies resolved from an installed environment at generation time.
 
@@ -29,7 +29,7 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 
 ## Distributed (runtime) components
 
-### Python (54)
+### Python (58)
 
 | Name | Version | Licence | URL |
 |---|---|---|---|
@@ -38,7 +38,7 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 | anyio | 4.12.1 | MIT | https://github.com/agronholm/anyio |
 | asyncpg | 0.29.0 | Apache-2.0 | https://github.com/MagicStack/asyncpg |
 | bottle | 0.13.4 | MIT | https://github.com/bottlepy/bottle |
-| certifi | 2026.6.17 | MPL-2.0 | https://github.com/certifi/python-certifi |
+| certifi | 2026.10.23 | MPL-2.0 | https://github.com/certifi/python-certifi |
 | cffi | 2.1.0 | MIT-0 | https://github.com/python-cffi/cffi |
 | charset-normalizer | 3.4.9 | MIT | https://pypi.org/project/charset_normalizer/ |
 | click | 8.3.3 | BSD-3-Clause | https://github.com/pallets/click/ |
@@ -53,6 +53,8 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 | idna | 3.18 | BSD-3-Clause | https://github.com/kjd/idna |
 | iniconfig | 2.3.0 | MIT | https://github.com/pytest-dev/iniconfig |
 | Jinja2 | 3.1.6 | BSD License | https://github.com/pallets/jinja/ |
+| jsonschema | 4.26.0 | MIT | https://github.com/python-jsonschema/jsonschema |
+| jsonschema-specifications | 2025.9.1 | MIT | https://github.com/python-jsonschema/jsonschema-specifications |
 | MarkupSafe | 3.0.3 | BSD-3-Clause | https://github.com/pallets/markupsafe/ |
 | networkx | 3.6.1 | BSD-3-Clause | https://networkx.org/ |
 | packaging | 26.2 | Apache-2.0 OR BSD-2-Clause | https://github.com/pypa/packaging |
@@ -67,16 +69,18 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 | PySide6 | 6.11.2 | LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only | https://pyside.org |
 | PySide6_Addons | 6.11.2 | LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only | https://pyside.org |
 | PySide6_Essentials | 6.11.2 | LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only | https://pyside.org |
-| pytest | 8.3.2 | MIT | https://docs.pytest.org/en/latest/ |
-| pytest-asyncio | 0.24.0 | Apache-2.0 | https://github.com/pytest-dev/pytest-asyncio |
+| pytest | 9.0.3 | MIT | https://docs.pytest.org/en/latest/ |
+| pytest-asyncio | 1.4.0 | Apache-2.0 | https://github.com/pytest-dev/pytest-asyncio |
 | python-dotenv | 1.2.2 | BSD-3-Clause | https://github.com/theskumar/python-dotenv |
-| python-multipart | 0.0.18 | Apache-2.0 | https://github.com/Kludex/python-multipart |
+| python-multipart | 0.0.31 | Apache-2.0 | https://github.com/Kludex/python-multipart |
 | pythonnet | 3.2.1 | MIT | https://pythonnet.github.io/ |
 | pywebview | 6.2.1 | BSD License | https://pywebview.flowrl.com/ |
 | PyYAML | 6.0.2 | MIT | https://github.com/yaml/pyyaml |
 | QtPy | 2.4.3 | MIT | https://github.com/spyder-ide/qtpy |
 | redis | 5.0.8 | MIT | https://github.com/redis/redis-py |
+| referencing | 0.37.0 | MIT | https://github.com/python-jsonschema/referencing |
 | requests | 2.33.0 | Apache-2.0 | https://github.com/psf/requests |
+| rpds-py | 2026.9.1 | MIT | https://github.com/crate-py/rpds |
 | ruff | 0.16.4 | MIT | https://github.com/astral-sh/ruff |
 | shiboken6 | 6.11.2 | LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only | https://pyside.org |
 | SQLAlchemy | 2.0.35 | MIT | https://www.sqlalchemy.org |
@@ -117,7 +121,7 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 | @xyflow/system | 0.0.78 | MIT | https://www.npmjs.com/package/@xyflow/system |
 | agent-base | 6.0.2 | MIT | https://www.npmjs.com/package/agent-base |
 | asynckit | 0.4.0 | MIT | https://www.npmjs.com/package/asynckit |
-| axios | 1.18.1 | MIT | https://www.npmjs.com/package/axios |
+| axios | 1.20.0 | MIT | https://www.npmjs.com/package/axios |
 | call-bind-apply-helpers | 1.0.2 | MIT | https://www.npmjs.com/package/call-bind-apply-helpers |
 | classcat | 5.0.5 | MIT | https://www.npmjs.com/package/classcat |
 | clsx | 2.1.1 | MIT | https://www.npmjs.com/package/clsx |
@@ -139,7 +143,7 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 | es-errors | 1.3.0 | MIT | https://www.npmjs.com/package/es-errors |
 | es-object-atoms | 1.1.2 | MIT | https://www.npmjs.com/package/es-object-atoms |
 | es-set-tostringtag | 2.1.0 | MIT | https://www.npmjs.com/package/es-set-tostringtag |
-| follow-redirects | 1.16.0 | MIT | https://www.npmjs.com/package/follow-redirects |
+| follow-redirects | 1.16.1 | MIT | https://www.npmjs.com/package/follow-redirects |
 | form-data | 4.0.6 | MIT | https://www.npmjs.com/package/form-data |
 | function-bind | 1.1.2 | MIT | https://www.npmjs.com/package/function-bind |
 | get-intrinsic | 1.3.0 | MIT | https://www.npmjs.com/package/get-intrinsic |
@@ -155,7 +159,7 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 | kdbush | 4.1.0 | ISC | https://www.npmjs.com/package/kdbush |
 | loose-envify | 1.4.0 | MIT | https://www.npmjs.com/package/loose-envify |
 | lucide-react | 0.408.0 | ISC | https://www.npmjs.com/package/lucide-react |
-| maplibre-gl | 6.0.0 | BSD-3-Clause | https://www.npmjs.com/package/maplibre-gl |
+| maplibre-gl | 6.4.1 | BSD-3-Clause | https://www.npmjs.com/package/maplibre-gl |
 | math-intrinsics | 1.1.0 | MIT | https://www.npmjs.com/package/math-intrinsics |
 | mime-db | 1.52.0 | MIT | https://www.npmjs.com/package/mime-db |
 | mime-types | 2.1.35 | MIT | https://www.npmjs.com/package/mime-types |
@@ -203,7 +207,7 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 | six | 1.17.0 | MIT | https://github.com/benjaminp/six |
 | tzdata | 2026.3 | Apache-2.0 | https://github.com/python/tzdata |
 
-### npm (272)
+### npm (216)
 
 | Name | Version | Licence | URL |
 |---|---|---|---|
@@ -228,55 +232,32 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 | @babel/traverse | 7.29.7 | MIT | https://www.npmjs.com/package/@babel/traverse |
 | @babel/types | 7.29.7 | MIT | https://www.npmjs.com/package/@babel/types |
 | @dimforge/rapier3d-compat | 0.12.0 | Apache-2.0 | https://www.npmjs.com/package/@dimforge/rapier3d-compat |
-| @esbuild/aix-ppc64 | 0.21.5 | MIT | https://www.npmjs.com/package/@esbuild/aix-ppc64 |
-| @esbuild/aix-ppc64 | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/aix-ppc64 |
-| @esbuild/android-arm | 0.21.5 | MIT | https://www.npmjs.com/package/@esbuild/android-arm |
-| @esbuild/android-arm | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/android-arm |
-| @esbuild/android-arm64 | 0.21.5 | MIT | https://www.npmjs.com/package/@esbuild/android-arm64 |
-| @esbuild/android-arm64 | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/android-arm64 |
-| @esbuild/android-x64 | 0.21.5 | MIT | https://www.npmjs.com/package/@esbuild/android-x64 |
-| @esbuild/android-x64 | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/android-x64 |
-| @esbuild/darwin-arm64 | 0.21.5 | MIT | https://www.npmjs.com/package/@esbuild/darwin-arm64 |
-| @esbuild/darwin-arm64 | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/darwin-arm64 |
-| @esbuild/darwin-x64 | 0.21.5 | MIT | https://www.npmjs.com/package/@esbuild/darwin-x64 |
-| @esbuild/darwin-x64 | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/darwin-x64 |
-| @esbuild/freebsd-arm64 | 0.21.5 | MIT | https://www.npmjs.com/package/@esbuild/freebsd-arm64 |
-| @esbuild/freebsd-arm64 | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/freebsd-arm64 |
-| @esbuild/freebsd-x64 | 0.21.5 | MIT | https://www.npmjs.com/package/@esbuild/freebsd-x64 |
-| @esbuild/freebsd-x64 | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/freebsd-x64 |
-| @esbuild/linux-arm | 0.21.5 | MIT | https://www.npmjs.com/package/@esbuild/linux-arm |
-| @esbuild/linux-arm | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/linux-arm |
-| @esbuild/linux-arm64 | 0.21.5 | MIT | https://www.npmjs.com/package/@esbuild/linux-arm64 |
-| @esbuild/linux-arm64 | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/linux-arm64 |
-| @esbuild/linux-ia32 | 0.21.5 | MIT | https://www.npmjs.com/package/@esbuild/linux-ia32 |
-| @esbuild/linux-ia32 | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/linux-ia32 |
-| @esbuild/linux-loong64 | 0.21.5 | MIT | https://www.npmjs.com/package/@esbuild/linux-loong64 |
-| @esbuild/linux-loong64 | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/linux-loong64 |
-| @esbuild/linux-mips64el | 0.21.5 | MIT | https://www.npmjs.com/package/@esbuild/linux-mips64el |
-| @esbuild/linux-mips64el | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/linux-mips64el |
-| @esbuild/linux-ppc64 | 0.21.5 | MIT | https://www.npmjs.com/package/@esbuild/linux-ppc64 |
-| @esbuild/linux-ppc64 | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/linux-ppc64 |
-| @esbuild/linux-riscv64 | 0.21.5 | MIT | https://www.npmjs.com/package/@esbuild/linux-riscv64 |
-| @esbuild/linux-riscv64 | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/linux-riscv64 |
-| @esbuild/linux-s390x | 0.21.5 | MIT | https://www.npmjs.com/package/@esbuild/linux-s390x |
-| @esbuild/linux-s390x | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/linux-s390x |
-| @esbuild/linux-x64 | 0.21.5 | MIT | https://www.npmjs.com/package/@esbuild/linux-x64 |
-| @esbuild/linux-x64 | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/linux-x64 |
-| @esbuild/netbsd-arm64 | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/netbsd-arm64 |
-| @esbuild/netbsd-x64 | 0.21.5 | MIT | https://www.npmjs.com/package/@esbuild/netbsd-x64 |
-| @esbuild/netbsd-x64 | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/netbsd-x64 |
-| @esbuild/openbsd-arm64 | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/openbsd-arm64 |
-| @esbuild/openbsd-x64 | 0.21.5 | MIT | https://www.npmjs.com/package/@esbuild/openbsd-x64 |
-| @esbuild/openbsd-x64 | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/openbsd-x64 |
-| @esbuild/openharmony-arm64 | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/openharmony-arm64 |
-| @esbuild/sunos-x64 | 0.21.5 | MIT | https://www.npmjs.com/package/@esbuild/sunos-x64 |
-| @esbuild/sunos-x64 | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/sunos-x64 |
-| @esbuild/win32-arm64 | 0.21.5 | MIT | https://www.npmjs.com/package/@esbuild/win32-arm64 |
-| @esbuild/win32-arm64 | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/win32-arm64 |
-| @esbuild/win32-ia32 | 0.21.5 | MIT | https://www.npmjs.com/package/@esbuild/win32-ia32 |
-| @esbuild/win32-ia32 | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/win32-ia32 |
-| @esbuild/win32-x64 | 0.21.5 | MIT | https://www.npmjs.com/package/@esbuild/win32-x64 |
-| @esbuild/win32-x64 | 0.28.2 | MIT | https://www.npmjs.com/package/@esbuild/win32-x64 |
+| @esbuild/aix-ppc64 | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/aix-ppc64 |
+| @esbuild/android-arm | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/android-arm |
+| @esbuild/android-arm64 | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/android-arm64 |
+| @esbuild/android-x64 | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/android-x64 |
+| @esbuild/darwin-arm64 | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/darwin-arm64 |
+| @esbuild/darwin-x64 | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/darwin-x64 |
+| @esbuild/freebsd-arm64 | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/freebsd-arm64 |
+| @esbuild/freebsd-x64 | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/freebsd-x64 |
+| @esbuild/linux-arm | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/linux-arm |
+| @esbuild/linux-arm64 | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/linux-arm64 |
+| @esbuild/linux-ia32 | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/linux-ia32 |
+| @esbuild/linux-loong64 | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/linux-loong64 |
+| @esbuild/linux-mips64el | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/linux-mips64el |
+| @esbuild/linux-ppc64 | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/linux-ppc64 |
+| @esbuild/linux-riscv64 | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/linux-riscv64 |
+| @esbuild/linux-s390x | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/linux-s390x |
+| @esbuild/linux-x64 | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/linux-x64 |
+| @esbuild/netbsd-arm64 | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/netbsd-arm64 |
+| @esbuild/netbsd-x64 | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/netbsd-x64 |
+| @esbuild/openbsd-arm64 | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/openbsd-arm64 |
+| @esbuild/openbsd-x64 | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/openbsd-x64 |
+| @esbuild/openharmony-arm64 | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/openharmony-arm64 |
+| @esbuild/sunos-x64 | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/sunos-x64 |
+| @esbuild/win32-arm64 | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/win32-arm64 |
+| @esbuild/win32-ia32 | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/win32-ia32 |
+| @esbuild/win32-x64 | 0.25.12 | MIT | https://www.npmjs.com/package/@esbuild/win32-x64 |
 | @jridgewell/gen-mapping | 0.3.13 | MIT | https://www.npmjs.com/package/@jridgewell/gen-mapping |
 | @jridgewell/remapping | 2.3.5 | MIT | https://www.npmjs.com/package/@jridgewell/remapping |
 | @jridgewell/resolve-uri | 3.1.2 | MIT | https://www.npmjs.com/package/@jridgewell/resolve-uri |
@@ -285,24 +266,7 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 | @nodelib/fs.scandir | 2.1.5 | MIT | https://www.npmjs.com/package/@nodelib/fs.scandir |
 | @nodelib/fs.stat | 2.0.5 | MIT | https://www.npmjs.com/package/@nodelib/fs.stat |
 | @nodelib/fs.walk | 1.2.8 | MIT | https://www.npmjs.com/package/@nodelib/fs.walk |
-| @oxc-project/types | 0.147.0 | MIT | https://www.npmjs.com/package/@oxc-project/types |
-| @rolldown/binding-android-arm-eabi | 1.2.6 | MIT | https://www.npmjs.com/package/@rolldown/binding-android-arm-eabi |
-| @rolldown/binding-android-arm64 | 1.2.6 | MIT | https://www.npmjs.com/package/@rolldown/binding-android-arm64 |
-| @rolldown/binding-darwin-arm64 | 1.2.6 | MIT | https://www.npmjs.com/package/@rolldown/binding-darwin-arm64 |
-| @rolldown/binding-darwin-x64 | 1.2.6 | MIT | https://www.npmjs.com/package/@rolldown/binding-darwin-x64 |
-| @rolldown/binding-freebsd-x64 | 1.2.6 | MIT | https://www.npmjs.com/package/@rolldown/binding-freebsd-x64 |
-| @rolldown/binding-linux-arm-gnueabihf | 1.2.6 | MIT | https://www.npmjs.com/package/@rolldown/binding-linux-arm-gnueabihf |
-| @rolldown/binding-linux-arm64-gnu | 1.2.6 | MIT | https://www.npmjs.com/package/@rolldown/binding-linux-arm64-gnu |
-| @rolldown/binding-linux-arm64-musl | 1.2.6 | MIT | https://www.npmjs.com/package/@rolldown/binding-linux-arm64-musl |
-| @rolldown/binding-linux-ppc64-gnu | 1.2.6 | MIT | https://www.npmjs.com/package/@rolldown/binding-linux-ppc64-gnu |
-| @rolldown/binding-linux-s390x-gnu | 1.2.6 | MIT | https://www.npmjs.com/package/@rolldown/binding-linux-s390x-gnu |
-| @rolldown/binding-linux-x64-gnu | 1.2.6 | MIT | https://www.npmjs.com/package/@rolldown/binding-linux-x64-gnu |
-| @rolldown/binding-linux-x64-musl | 1.2.6 | MIT | https://www.npmjs.com/package/@rolldown/binding-linux-x64-musl |
-| @rolldown/binding-openharmony-arm64 | 1.2.6 | MIT | https://www.npmjs.com/package/@rolldown/binding-openharmony-arm64 |
-| @rolldown/binding-win32-arm64-msvc | 1.2.6 | MIT | https://www.npmjs.com/package/@rolldown/binding-win32-arm64-msvc |
-| @rolldown/binding-win32-x64-msvc | 1.2.6 | MIT | https://www.npmjs.com/package/@rolldown/binding-win32-x64-msvc |
 | @rolldown/pluginutils | 1.0.0-beta.27 | MIT | https://www.npmjs.com/package/@rolldown/pluginutils |
-| @rolldown/pluginutils | 1.0.1 | MIT | https://www.npmjs.com/package/@rolldown/pluginutils |
 | @rollup/rollup-android-arm-eabi | 4.62.2 | MIT | https://www.npmjs.com/package/@rollup/rollup-android-arm-eabi |
 | @rollup/rollup-android-arm64 | 4.62.2 | MIT | https://www.npmjs.com/package/@rollup/rollup-android-arm64 |
 | @rollup/rollup-darwin-arm64 | 4.62.2 | MIT | https://www.npmjs.com/package/@rollup/rollup-darwin-arm64 |
@@ -347,39 +311,37 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 | @types/whatwg-mimetype | 3.0.2 | MIT | https://www.npmjs.com/package/@types/whatwg-mimetype |
 | @types/ws | 8.18.1 | MIT | https://www.npmjs.com/package/@types/ws |
 | @vitejs/plugin-react | 4.7.0 | MIT | https://www.npmjs.com/package/@vitejs/plugin-react |
-| @vitest/expect | 4.1.11 | MIT | https://www.npmjs.com/package/@vitest/expect |
-| @vitest/mocker | 4.1.11 | MIT | https://www.npmjs.com/package/@vitest/mocker |
-| @vitest/pretty-format | 4.1.11 | MIT | https://www.npmjs.com/package/@vitest/pretty-format |
-| @vitest/runner | 4.1.11 | MIT | https://www.npmjs.com/package/@vitest/runner |
-| @vitest/snapshot | 4.1.11 | MIT | https://www.npmjs.com/package/@vitest/snapshot |
-| @vitest/spy | 4.1.11 | MIT | https://www.npmjs.com/package/@vitest/spy |
-| @vitest/utils | 4.1.11 | MIT | https://www.npmjs.com/package/@vitest/utils |
+| @vitest/expect | 4.1.12 | MIT | https://www.npmjs.com/package/@vitest/expect |
+| @vitest/mocker | 4.1.12 | MIT | https://www.npmjs.com/package/@vitest/mocker |
+| @vitest/pretty-format | 4.1.12 | MIT | https://www.npmjs.com/package/@vitest/pretty-format |
+| @vitest/runner | 4.1.12 | MIT | https://www.npmjs.com/package/@vitest/runner |
+| @vitest/snapshot | 4.1.12 | MIT | https://www.npmjs.com/package/@vitest/snapshot |
+| @vitest/spy | 4.1.12 | MIT | https://www.npmjs.com/package/@vitest/spy |
+| @vitest/utils | 4.1.12 | MIT | https://www.npmjs.com/package/@vitest/utils |
 | any-promise | 1.3.0 | MIT | https://www.npmjs.com/package/any-promise |
 | anymatch | 3.1.3 | ISC | https://www.npmjs.com/package/anymatch |
 | arg | 5.0.2 | MIT | https://www.npmjs.com/package/arg |
 | assertion-error | 2.0.1 | MIT | https://www.npmjs.com/package/assertion-error |
 | autoprefixer | 10.5.2 | MIT | https://www.npmjs.com/package/autoprefixer |
-| baseline-browser-mapping | 2.10.40 | Apache-2.0 | https://www.npmjs.com/package/baseline-browser-mapping |
+| baseline-browser-mapping | 2.11.32 | Apache-2.0 | https://www.npmjs.com/package/baseline-browser-mapping |
 | binary-extensions | 2.3.0 | MIT | https://www.npmjs.com/package/binary-extensions |
 | braces | 3.0.3 | MIT | https://www.npmjs.com/package/braces |
-| browserslist | 4.28.4 | MIT | https://www.npmjs.com/package/browserslist |
+| browserslist | 4.29.4 | MIT | https://www.npmjs.com/package/browserslist |
 | buffer-image-size | 0.6.4 | MIT | https://www.npmjs.com/package/buffer-image-size |
 | camelcase-css | 2.0.1 | MIT | https://www.npmjs.com/package/camelcase-css |
-| caniuse-lite | 1.0.30001799 | CC-BY-4.0 | https://www.npmjs.com/package/caniuse-lite |
-| chai | 6.2.2 | MIT | https://www.npmjs.com/package/chai |
+| caniuse-lite | 1.0.30001819 | CC-BY-4.0 | https://www.npmjs.com/package/caniuse-lite |
+| chai | 6.3.0 | MIT | https://www.npmjs.com/package/chai |
 | chokidar | 3.6.0 | MIT | https://www.npmjs.com/package/chokidar |
 | commander | 4.1.1 | MIT | https://www.npmjs.com/package/commander |
 | convert-source-map | 2.0.0 | MIT | https://www.npmjs.com/package/convert-source-map |
 | cssesc | 3.0.0 | MIT | https://www.npmjs.com/package/cssesc |
 | csstype | 3.2.3 | MIT | https://www.npmjs.com/package/csstype |
-| detect-libc | 2.1.2 | Apache-2.0 | https://www.npmjs.com/package/detect-libc |
 | didyoumean | 1.2.2 | Apache-2.0 | https://www.npmjs.com/package/didyoumean |
 | dlv | 1.1.3 | MIT | https://www.npmjs.com/package/dlv |
-| electron-to-chromium | 1.5.379 | ISC | https://www.npmjs.com/package/electron-to-chromium |
+| electron-to-chromium | 1.5.464 | ISC | https://www.npmjs.com/package/electron-to-chromium |
 | entities | 7.0.1 | BSD-2-Clause | https://www.npmjs.com/package/entities |
 | es-module-lexer | 2.3.2 | MIT | https://www.npmjs.com/package/es-module-lexer |
-| esbuild | 0.21.5 | MIT | https://www.npmjs.com/package/esbuild |
-| esbuild | 0.28.2 | MIT | https://www.npmjs.com/package/esbuild |
+| esbuild | 0.25.12 | MIT | https://www.npmjs.com/package/esbuild |
 | escalade | 3.2.0 | MIT | https://www.npmjs.com/package/escalade |
 | estree-walker | 3.0.3 | MIT | https://www.npmjs.com/package/estree-walker |
 | expect-type | 1.4.0 | Apache-2.0 | https://www.npmjs.com/package/expect-type |
@@ -393,7 +355,7 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 | gensync | 1.0.0-beta.2 | MIT | https://www.npmjs.com/package/gensync |
 | glob-parent | 5.1.2 | ISC | https://www.npmjs.com/package/glob-parent |
 | glob-parent | 6.0.2 | ISC | https://www.npmjs.com/package/glob-parent |
-| happy-dom | 20.11.15 | MIT | https://www.npmjs.com/package/happy-dom |
+| happy-dom | 21.0.4 | MIT | https://www.npmjs.com/package/happy-dom |
 | is-binary-path | 2.1.0 | MIT | https://www.npmjs.com/package/is-binary-path |
 | is-core-module | 2.16.2 | MIT | https://www.npmjs.com/package/is-core-module |
 | is-extglob | 2.1.1 | MIT | https://www.npmjs.com/package/is-extglob |
@@ -402,18 +364,6 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 | jiti | 1.21.7 | MIT | https://www.npmjs.com/package/jiti |
 | jsesc | 3.1.0 | MIT | https://www.npmjs.com/package/jsesc |
 | json5 | 2.2.3 | MIT | https://www.npmjs.com/package/json5 |
-| lightningcss | 1.33.0 | MPL-2.0 | https://www.npmjs.com/package/lightningcss |
-| lightningcss-android-arm64 | 1.33.0 | MPL-2.0 | https://www.npmjs.com/package/lightningcss-android-arm64 |
-| lightningcss-darwin-arm64 | 1.33.0 | MPL-2.0 | https://www.npmjs.com/package/lightningcss-darwin-arm64 |
-| lightningcss-darwin-x64 | 1.33.0 | MPL-2.0 | https://www.npmjs.com/package/lightningcss-darwin-x64 |
-| lightningcss-freebsd-x64 | 1.33.0 | MPL-2.0 | https://www.npmjs.com/package/lightningcss-freebsd-x64 |
-| lightningcss-linux-arm-gnueabihf | 1.33.0 | MPL-2.0 | https://www.npmjs.com/package/lightningcss-linux-arm-gnueabihf |
-| lightningcss-linux-arm64-gnu | 1.33.0 | MPL-2.0 | https://www.npmjs.com/package/lightningcss-linux-arm64-gnu |
-| lightningcss-linux-arm64-musl | 1.33.0 | MPL-2.0 | https://www.npmjs.com/package/lightningcss-linux-arm64-musl |
-| lightningcss-linux-x64-gnu | 1.33.0 | MPL-2.0 | https://www.npmjs.com/package/lightningcss-linux-x64-gnu |
-| lightningcss-linux-x64-musl | 1.33.0 | MPL-2.0 | https://www.npmjs.com/package/lightningcss-linux-x64-musl |
-| lightningcss-win32-arm64-msvc | 1.33.0 | MPL-2.0 | https://www.npmjs.com/package/lightningcss-win32-arm64-msvc |
-| lightningcss-win32-x64-msvc | 1.33.0 | MPL-2.0 | https://www.npmjs.com/package/lightningcss-win32-x64-msvc |
 | lilconfig | 3.1.3 | MIT | https://www.npmjs.com/package/lilconfig |
 | lines-and-columns | 1.2.4 | MIT | https://www.npmjs.com/package/lines-and-columns |
 | lru-cache | 5.1.1 | ISC | https://www.npmjs.com/package/lru-cache |
@@ -423,7 +373,7 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 | micromatch | 4.0.8 | MIT | https://www.npmjs.com/package/micromatch |
 | mz | 2.7.0 | MIT | https://www.npmjs.com/package/mz |
 | nanoid | 3.3.18 | MIT | https://www.npmjs.com/package/nanoid |
-| node-releases | 2.0.50 | MIT | https://www.npmjs.com/package/node-releases |
+| node-releases | 2.0.60 | MIT | https://www.npmjs.com/package/node-releases |
 | normalize-path | 3.0.0 | MIT | https://www.npmjs.com/package/normalize-path |
 | object-assign | 4.1.1 | MIT | https://www.npmjs.com/package/object-assign |
 | object-hash | 3.0.0 | MIT | https://www.npmjs.com/package/object-hash |
@@ -449,12 +399,11 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 | readdirp | 3.6.0 | MIT | https://www.npmjs.com/package/readdirp |
 | resolve | 1.22.12 | MIT | https://www.npmjs.com/package/resolve |
 | reusify | 1.1.0 | MIT | https://www.npmjs.com/package/reusify |
-| rolldown | 1.2.6 | MIT | https://www.npmjs.com/package/rolldown |
 | rollup | 4.62.2 | MIT | https://www.npmjs.com/package/rollup |
 | run-parallel | 1.2.0 | MIT | https://www.npmjs.com/package/run-parallel |
 | semver | 6.3.1 | ISC | https://www.npmjs.com/package/semver |
 | siginfo | 2.0.0 | ISC | https://www.npmjs.com/package/siginfo |
-| source-map-js | 1.2.1 | BSD-3-Clause | https://www.npmjs.com/package/source-map-js |
+| source-map-js | 1.2.2 | BSD-3-Clause | https://www.npmjs.com/package/source-map-js |
 | stackback | 0.0.2 | MIT | https://www.npmjs.com/package/stackback |
 | std-env | 4.2.0 | MIT | https://www.npmjs.com/package/std-env |
 | sucrase | 3.35.1 | MIT | https://www.npmjs.com/package/sucrase |
@@ -465,16 +414,15 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 | tinybench | 2.9.0 | MIT | https://www.npmjs.com/package/tinybench |
 | tinyexec | 1.3.0 | MIT | https://www.npmjs.com/package/tinyexec |
 | tinyglobby | 0.2.17 | MIT | https://www.npmjs.com/package/tinyglobby |
-| tinyrainbow | 3.1.1 | MIT | https://www.npmjs.com/package/tinyrainbow |
+| tinyrainbow | 3.2.0 | MIT | https://www.npmjs.com/package/tinyrainbow |
 | to-regex-range | 5.0.1 | MIT | https://www.npmjs.com/package/to-regex-range |
 | ts-interface-checker | 0.1.13 | Apache-2.0 | https://www.npmjs.com/package/ts-interface-checker |
 | typescript | 5.9.3 | Apache-2.0 | https://www.npmjs.com/package/typescript |
 | undici-types | 6.21.0 | MIT | https://www.npmjs.com/package/undici-types |
-| update-browserslist-db | 1.2.3 | MIT | https://www.npmjs.com/package/update-browserslist-db |
+| update-browserslist-db | 1.3.4 | MIT | https://www.npmjs.com/package/update-browserslist-db |
 | util-deprecate | 1.0.2 | MIT | https://www.npmjs.com/package/util-deprecate |
-| vite | 5.4.21 | MIT | https://www.npmjs.com/package/vite |
-| vite | 8.2.2 | MIT | https://www.npmjs.com/package/vite |
-| vitest | 4.1.11 | MIT | https://www.npmjs.com/package/vitest |
+| vite | 6.4.5 | MIT | https://www.npmjs.com/package/vite |
+| vitest | 4.1.12 | MIT | https://www.npmjs.com/package/vitest |
 | whatwg-mimetype | 3.0.0 | MIT | https://www.npmjs.com/package/whatwg-mimetype |
 | why-is-node-running | 2.3.0 | MIT | https://www.npmjs.com/package/why-is-node-running |
 | ws | 8.21.3 | MIT | https://www.npmjs.com/package/ws |

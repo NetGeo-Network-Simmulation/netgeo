@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:39a78a3c-f8ca-5bba-8cdf-2f4219887593",
+  "serialNumber": "urn:uuid:8634f80d-4174-535f-ade9-2133530238d6",
   "version": 1,
   "metadata": {
     "tools": {
@@ -469,9 +469,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/aix-ppc64@0.21.5",
+      "bom-ref": "pkg:npm/%40esbuild/aix-ppc64@0.25.12",
       "name": "@esbuild/aix-ppc64",
-      "version": "0.21.5",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -480,7 +480,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/aix-ppc64@0.21.5",
+      "purl": "pkg:npm/%40esbuild/aix-ppc64@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -490,30 +490,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/aix-ppc64@0.28.2",
-      "name": "@esbuild/aix-ppc64",
-      "version": "0.28.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40esbuild/aix-ppc64@0.28.2",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@esbuild/aix-ppc64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/android-arm64@0.21.5",
+      "bom-ref": "pkg:npm/%40esbuild/android-arm64@0.25.12",
       "name": "@esbuild/android-arm64",
-      "version": "0.21.5",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -522,7 +501,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/android-arm64@0.21.5",
+      "purl": "pkg:npm/%40esbuild/android-arm64@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -532,30 +511,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/android-arm64@0.28.2",
-      "name": "@esbuild/android-arm64",
-      "version": "0.28.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40esbuild/android-arm64@0.28.2",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@esbuild/android-arm64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/android-arm@0.21.5",
+      "bom-ref": "pkg:npm/%40esbuild/android-arm@0.25.12",
       "name": "@esbuild/android-arm",
-      "version": "0.21.5",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -564,7 +522,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/android-arm@0.21.5",
+      "purl": "pkg:npm/%40esbuild/android-arm@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -574,30 +532,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/android-arm@0.28.2",
-      "name": "@esbuild/android-arm",
-      "version": "0.28.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40esbuild/android-arm@0.28.2",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@esbuild/android-arm"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/android-x64@0.21.5",
+      "bom-ref": "pkg:npm/%40esbuild/android-x64@0.25.12",
       "name": "@esbuild/android-x64",
-      "version": "0.21.5",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -606,7 +543,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/android-x64@0.21.5",
+      "purl": "pkg:npm/%40esbuild/android-x64@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -616,30 +553,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/android-x64@0.28.2",
-      "name": "@esbuild/android-x64",
-      "version": "0.28.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40esbuild/android-x64@0.28.2",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@esbuild/android-x64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/darwin-arm64@0.21.5",
+      "bom-ref": "pkg:npm/%40esbuild/darwin-arm64@0.25.12",
       "name": "@esbuild/darwin-arm64",
-      "version": "0.21.5",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -648,7 +564,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/darwin-arm64@0.21.5",
+      "purl": "pkg:npm/%40esbuild/darwin-arm64@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -658,30 +574,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/darwin-arm64@0.28.2",
-      "name": "@esbuild/darwin-arm64",
-      "version": "0.28.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40esbuild/darwin-arm64@0.28.2",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@esbuild/darwin-arm64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/darwin-x64@0.21.5",
+      "bom-ref": "pkg:npm/%40esbuild/darwin-x64@0.25.12",
       "name": "@esbuild/darwin-x64",
-      "version": "0.21.5",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -690,7 +585,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/darwin-x64@0.21.5",
+      "purl": "pkg:npm/%40esbuild/darwin-x64@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -700,30 +595,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/darwin-x64@0.28.2",
-      "name": "@esbuild/darwin-x64",
-      "version": "0.28.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40esbuild/darwin-x64@0.28.2",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@esbuild/darwin-x64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/freebsd-arm64@0.21.5",
+      "bom-ref": "pkg:npm/%40esbuild/freebsd-arm64@0.25.12",
       "name": "@esbuild/freebsd-arm64",
-      "version": "0.21.5",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -732,7 +606,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/freebsd-arm64@0.21.5",
+      "purl": "pkg:npm/%40esbuild/freebsd-arm64@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -742,30 +616,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/freebsd-arm64@0.28.2",
-      "name": "@esbuild/freebsd-arm64",
-      "version": "0.28.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40esbuild/freebsd-arm64@0.28.2",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@esbuild/freebsd-arm64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/freebsd-x64@0.21.5",
+      "bom-ref": "pkg:npm/%40esbuild/freebsd-x64@0.25.12",
       "name": "@esbuild/freebsd-x64",
-      "version": "0.21.5",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -774,7 +627,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/freebsd-x64@0.21.5",
+      "purl": "pkg:npm/%40esbuild/freebsd-x64@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -784,30 +637,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/freebsd-x64@0.28.2",
-      "name": "@esbuild/freebsd-x64",
-      "version": "0.28.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40esbuild/freebsd-x64@0.28.2",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@esbuild/freebsd-x64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/linux-arm64@0.21.5",
+      "bom-ref": "pkg:npm/%40esbuild/linux-arm64@0.25.12",
       "name": "@esbuild/linux-arm64",
-      "version": "0.21.5",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -816,7 +648,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/linux-arm64@0.21.5",
+      "purl": "pkg:npm/%40esbuild/linux-arm64@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -826,30 +658,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/linux-arm64@0.28.2",
-      "name": "@esbuild/linux-arm64",
-      "version": "0.28.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40esbuild/linux-arm64@0.28.2",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@esbuild/linux-arm64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/linux-arm@0.21.5",
+      "bom-ref": "pkg:npm/%40esbuild/linux-arm@0.25.12",
       "name": "@esbuild/linux-arm",
-      "version": "0.21.5",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -858,7 +669,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/linux-arm@0.21.5",
+      "purl": "pkg:npm/%40esbuild/linux-arm@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -868,30 +679,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/linux-arm@0.28.2",
-      "name": "@esbuild/linux-arm",
-      "version": "0.28.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40esbuild/linux-arm@0.28.2",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@esbuild/linux-arm"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/linux-ia32@0.21.5",
+      "bom-ref": "pkg:npm/%40esbuild/linux-ia32@0.25.12",
       "name": "@esbuild/linux-ia32",
-      "version": "0.21.5",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -900,7 +690,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/linux-ia32@0.21.5",
+      "purl": "pkg:npm/%40esbuild/linux-ia32@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -910,30 +700,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/linux-ia32@0.28.2",
-      "name": "@esbuild/linux-ia32",
-      "version": "0.28.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40esbuild/linux-ia32@0.28.2",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@esbuild/linux-ia32"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/linux-loong64@0.21.5",
+      "bom-ref": "pkg:npm/%40esbuild/linux-loong64@0.25.12",
       "name": "@esbuild/linux-loong64",
-      "version": "0.21.5",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -942,7 +711,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/linux-loong64@0.21.5",
+      "purl": "pkg:npm/%40esbuild/linux-loong64@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -952,30 +721,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/linux-loong64@0.28.2",
-      "name": "@esbuild/linux-loong64",
-      "version": "0.28.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40esbuild/linux-loong64@0.28.2",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@esbuild/linux-loong64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/linux-mips64el@0.21.5",
+      "bom-ref": "pkg:npm/%40esbuild/linux-mips64el@0.25.12",
       "name": "@esbuild/linux-mips64el",
-      "version": "0.21.5",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -984,7 +732,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/linux-mips64el@0.21.5",
+      "purl": "pkg:npm/%40esbuild/linux-mips64el@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -994,30 +742,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/linux-mips64el@0.28.2",
-      "name": "@esbuild/linux-mips64el",
-      "version": "0.28.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40esbuild/linux-mips64el@0.28.2",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@esbuild/linux-mips64el"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/linux-ppc64@0.21.5",
+      "bom-ref": "pkg:npm/%40esbuild/linux-ppc64@0.25.12",
       "name": "@esbuild/linux-ppc64",
-      "version": "0.21.5",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -1026,7 +753,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/linux-ppc64@0.21.5",
+      "purl": "pkg:npm/%40esbuild/linux-ppc64@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -1036,30 +763,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/linux-ppc64@0.28.2",
-      "name": "@esbuild/linux-ppc64",
-      "version": "0.28.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40esbuild/linux-ppc64@0.28.2",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@esbuild/linux-ppc64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/linux-riscv64@0.21.5",
+      "bom-ref": "pkg:npm/%40esbuild/linux-riscv64@0.25.12",
       "name": "@esbuild/linux-riscv64",
-      "version": "0.21.5",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -1068,7 +774,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/linux-riscv64@0.21.5",
+      "purl": "pkg:npm/%40esbuild/linux-riscv64@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -1078,30 +784,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/linux-riscv64@0.28.2",
-      "name": "@esbuild/linux-riscv64",
-      "version": "0.28.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40esbuild/linux-riscv64@0.28.2",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@esbuild/linux-riscv64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/linux-s390x@0.21.5",
+      "bom-ref": "pkg:npm/%40esbuild/linux-s390x@0.25.12",
       "name": "@esbuild/linux-s390x",
-      "version": "0.21.5",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -1110,7 +795,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/linux-s390x@0.21.5",
+      "purl": "pkg:npm/%40esbuild/linux-s390x@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -1120,30 +805,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/linux-s390x@0.28.2",
-      "name": "@esbuild/linux-s390x",
-      "version": "0.28.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40esbuild/linux-s390x@0.28.2",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@esbuild/linux-s390x"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/linux-x64@0.21.5",
+      "bom-ref": "pkg:npm/%40esbuild/linux-x64@0.25.12",
       "name": "@esbuild/linux-x64",
-      "version": "0.21.5",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -1152,7 +816,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/linux-x64@0.21.5",
+      "purl": "pkg:npm/%40esbuild/linux-x64@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -1162,30 +826,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/linux-x64@0.28.2",
-      "name": "@esbuild/linux-x64",
-      "version": "0.28.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40esbuild/linux-x64@0.28.2",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@esbuild/linux-x64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/netbsd-arm64@0.28.2",
+      "bom-ref": "pkg:npm/%40esbuild/netbsd-arm64@0.25.12",
       "name": "@esbuild/netbsd-arm64",
-      "version": "0.28.2",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -1194,7 +837,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/netbsd-arm64@0.28.2",
+      "purl": "pkg:npm/%40esbuild/netbsd-arm64@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -1204,9 +847,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/netbsd-x64@0.21.5",
+      "bom-ref": "pkg:npm/%40esbuild/netbsd-x64@0.25.12",
       "name": "@esbuild/netbsd-x64",
-      "version": "0.21.5",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -1215,7 +858,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/netbsd-x64@0.21.5",
+      "purl": "pkg:npm/%40esbuild/netbsd-x64@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -1225,30 +868,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/netbsd-x64@0.28.2",
-      "name": "@esbuild/netbsd-x64",
-      "version": "0.28.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40esbuild/netbsd-x64@0.28.2",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@esbuild/netbsd-x64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/openbsd-arm64@0.28.2",
+      "bom-ref": "pkg:npm/%40esbuild/openbsd-arm64@0.25.12",
       "name": "@esbuild/openbsd-arm64",
-      "version": "0.28.2",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -1257,7 +879,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/openbsd-arm64@0.28.2",
+      "purl": "pkg:npm/%40esbuild/openbsd-arm64@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -1267,9 +889,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/openbsd-x64@0.21.5",
+      "bom-ref": "pkg:npm/%40esbuild/openbsd-x64@0.25.12",
       "name": "@esbuild/openbsd-x64",
-      "version": "0.21.5",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -1278,7 +900,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/openbsd-x64@0.21.5",
+      "purl": "pkg:npm/%40esbuild/openbsd-x64@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -1288,30 +910,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/openbsd-x64@0.28.2",
-      "name": "@esbuild/openbsd-x64",
-      "version": "0.28.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40esbuild/openbsd-x64@0.28.2",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@esbuild/openbsd-x64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/openharmony-arm64@0.28.2",
+      "bom-ref": "pkg:npm/%40esbuild/openharmony-arm64@0.25.12",
       "name": "@esbuild/openharmony-arm64",
-      "version": "0.28.2",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -1320,7 +921,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/openharmony-arm64@0.28.2",
+      "purl": "pkg:npm/%40esbuild/openharmony-arm64@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -1330,9 +931,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/sunos-x64@0.21.5",
+      "bom-ref": "pkg:npm/%40esbuild/sunos-x64@0.25.12",
       "name": "@esbuild/sunos-x64",
-      "version": "0.21.5",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -1341,7 +942,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/sunos-x64@0.21.5",
+      "purl": "pkg:npm/%40esbuild/sunos-x64@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -1351,30 +952,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/sunos-x64@0.28.2",
-      "name": "@esbuild/sunos-x64",
-      "version": "0.28.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40esbuild/sunos-x64@0.28.2",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@esbuild/sunos-x64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/win32-arm64@0.21.5",
+      "bom-ref": "pkg:npm/%40esbuild/win32-arm64@0.25.12",
       "name": "@esbuild/win32-arm64",
-      "version": "0.21.5",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -1383,7 +963,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/win32-arm64@0.21.5",
+      "purl": "pkg:npm/%40esbuild/win32-arm64@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -1393,30 +973,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/win32-arm64@0.28.2",
-      "name": "@esbuild/win32-arm64",
-      "version": "0.28.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40esbuild/win32-arm64@0.28.2",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@esbuild/win32-arm64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/win32-ia32@0.21.5",
+      "bom-ref": "pkg:npm/%40esbuild/win32-ia32@0.25.12",
       "name": "@esbuild/win32-ia32",
-      "version": "0.21.5",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -1425,7 +984,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/win32-ia32@0.21.5",
+      "purl": "pkg:npm/%40esbuild/win32-ia32@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -1435,30 +994,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/win32-ia32@0.28.2",
-      "name": "@esbuild/win32-ia32",
-      "version": "0.28.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40esbuild/win32-ia32@0.28.2",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@esbuild/win32-ia32"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/win32-x64@0.21.5",
+      "bom-ref": "pkg:npm/%40esbuild/win32-x64@0.25.12",
       "name": "@esbuild/win32-x64",
-      "version": "0.21.5",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -1467,28 +1005,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40esbuild/win32-x64@0.21.5",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@esbuild/win32-x64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40esbuild/win32-x64@0.28.2",
-      "name": "@esbuild/win32-x64",
-      "version": "0.28.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40esbuild/win32-x64@0.28.2",
+      "purl": "pkg:npm/%40esbuild/win32-x64@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -1916,342 +1433,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40oxc-project/types@0.147.0",
-      "name": "@oxc-project/types",
-      "version": "0.147.0",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40oxc-project/types@0.147.0",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@oxc-project/types"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40rolldown/binding-android-arm-eabi@1.2.6",
-      "name": "@rolldown/binding-android-arm-eabi",
-      "version": "1.2.6",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40rolldown/binding-android-arm-eabi@1.2.6",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@rolldown/binding-android-arm-eabi"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40rolldown/binding-android-arm64@1.2.6",
-      "name": "@rolldown/binding-android-arm64",
-      "version": "1.2.6",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40rolldown/binding-android-arm64@1.2.6",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@rolldown/binding-android-arm64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40rolldown/binding-darwin-arm64@1.2.6",
-      "name": "@rolldown/binding-darwin-arm64",
-      "version": "1.2.6",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40rolldown/binding-darwin-arm64@1.2.6",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@rolldown/binding-darwin-arm64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40rolldown/binding-darwin-x64@1.2.6",
-      "name": "@rolldown/binding-darwin-x64",
-      "version": "1.2.6",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40rolldown/binding-darwin-x64@1.2.6",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@rolldown/binding-darwin-x64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40rolldown/binding-freebsd-x64@1.2.6",
-      "name": "@rolldown/binding-freebsd-x64",
-      "version": "1.2.6",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40rolldown/binding-freebsd-x64@1.2.6",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@rolldown/binding-freebsd-x64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40rolldown/binding-linux-arm-gnueabihf@1.2.6",
-      "name": "@rolldown/binding-linux-arm-gnueabihf",
-      "version": "1.2.6",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40rolldown/binding-linux-arm-gnueabihf@1.2.6",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@rolldown/binding-linux-arm-gnueabihf"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40rolldown/binding-linux-arm64-gnu@1.2.6",
-      "name": "@rolldown/binding-linux-arm64-gnu",
-      "version": "1.2.6",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40rolldown/binding-linux-arm64-gnu@1.2.6",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@rolldown/binding-linux-arm64-gnu"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40rolldown/binding-linux-arm64-musl@1.2.6",
-      "name": "@rolldown/binding-linux-arm64-musl",
-      "version": "1.2.6",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40rolldown/binding-linux-arm64-musl@1.2.6",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@rolldown/binding-linux-arm64-musl"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40rolldown/binding-linux-ppc64-gnu@1.2.6",
-      "name": "@rolldown/binding-linux-ppc64-gnu",
-      "version": "1.2.6",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40rolldown/binding-linux-ppc64-gnu@1.2.6",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@rolldown/binding-linux-ppc64-gnu"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40rolldown/binding-linux-s390x-gnu@1.2.6",
-      "name": "@rolldown/binding-linux-s390x-gnu",
-      "version": "1.2.6",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40rolldown/binding-linux-s390x-gnu@1.2.6",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@rolldown/binding-linux-s390x-gnu"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40rolldown/binding-linux-x64-gnu@1.2.6",
-      "name": "@rolldown/binding-linux-x64-gnu",
-      "version": "1.2.6",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40rolldown/binding-linux-x64-gnu@1.2.6",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@rolldown/binding-linux-x64-gnu"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40rolldown/binding-linux-x64-musl@1.2.6",
-      "name": "@rolldown/binding-linux-x64-musl",
-      "version": "1.2.6",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40rolldown/binding-linux-x64-musl@1.2.6",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@rolldown/binding-linux-x64-musl"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40rolldown/binding-openharmony-arm64@1.2.6",
-      "name": "@rolldown/binding-openharmony-arm64",
-      "version": "1.2.6",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40rolldown/binding-openharmony-arm64@1.2.6",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@rolldown/binding-openharmony-arm64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40rolldown/binding-win32-arm64-msvc@1.2.6",
-      "name": "@rolldown/binding-win32-arm64-msvc",
-      "version": "1.2.6",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40rolldown/binding-win32-arm64-msvc@1.2.6",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@rolldown/binding-win32-arm64-msvc"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40rolldown/binding-win32-x64-msvc@1.2.6",
-      "name": "@rolldown/binding-win32-x64-msvc",
-      "version": "1.2.6",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40rolldown/binding-win32-x64-msvc@1.2.6",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@rolldown/binding-win32-x64-msvc"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:npm/%40rolldown/pluginutils@1.0.0-beta.27",
       "name": "@rolldown/pluginutils",
       "version": "1.0.0-beta.27",
@@ -2264,27 +1445,6 @@
         }
       ],
       "purl": "pkg:npm/%40rolldown/pluginutils@1.0.0-beta.27",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@rolldown/pluginutils"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40rolldown/pluginutils@1.0.1",
-      "name": "@rolldown/pluginutils",
-      "version": "1.0.1",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40rolldown/pluginutils@1.0.1",
       "externalReferences": [
         {
           "type": "website",
@@ -3407,9 +2567,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40vitest/expect@4.1.11",
+      "bom-ref": "pkg:npm/%40vitest/expect@4.1.12",
       "name": "@vitest/expect",
-      "version": "4.1.11",
+      "version": "4.1.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -3418,7 +2578,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40vitest/expect@4.1.11",
+      "purl": "pkg:npm/%40vitest/expect@4.1.12",
       "externalReferences": [
         {
           "type": "website",
@@ -3428,9 +2588,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40vitest/mocker@4.1.11",
+      "bom-ref": "pkg:npm/%40vitest/mocker@4.1.12",
       "name": "@vitest/mocker",
-      "version": "4.1.11",
+      "version": "4.1.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -3439,7 +2599,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40vitest/mocker@4.1.11",
+      "purl": "pkg:npm/%40vitest/mocker@4.1.12",
       "externalReferences": [
         {
           "type": "website",
@@ -3449,9 +2609,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40vitest/pretty-format@4.1.11",
+      "bom-ref": "pkg:npm/%40vitest/pretty-format@4.1.12",
       "name": "@vitest/pretty-format",
-      "version": "4.1.11",
+      "version": "4.1.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -3460,7 +2620,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40vitest/pretty-format@4.1.11",
+      "purl": "pkg:npm/%40vitest/pretty-format@4.1.12",
       "externalReferences": [
         {
           "type": "website",
@@ -3470,9 +2630,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40vitest/runner@4.1.11",
+      "bom-ref": "pkg:npm/%40vitest/runner@4.1.12",
       "name": "@vitest/runner",
-      "version": "4.1.11",
+      "version": "4.1.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -3481,7 +2641,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40vitest/runner@4.1.11",
+      "purl": "pkg:npm/%40vitest/runner@4.1.12",
       "externalReferences": [
         {
           "type": "website",
@@ -3491,9 +2651,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40vitest/snapshot@4.1.11",
+      "bom-ref": "pkg:npm/%40vitest/snapshot@4.1.12",
       "name": "@vitest/snapshot",
-      "version": "4.1.11",
+      "version": "4.1.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -3502,7 +2662,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40vitest/snapshot@4.1.11",
+      "purl": "pkg:npm/%40vitest/snapshot@4.1.12",
       "externalReferences": [
         {
           "type": "website",
@@ -3512,9 +2672,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40vitest/spy@4.1.11",
+      "bom-ref": "pkg:npm/%40vitest/spy@4.1.12",
       "name": "@vitest/spy",
-      "version": "4.1.11",
+      "version": "4.1.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -3523,7 +2683,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40vitest/spy@4.1.11",
+      "purl": "pkg:npm/%40vitest/spy@4.1.12",
       "externalReferences": [
         {
           "type": "website",
@@ -3533,9 +2693,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40vitest/utils@4.1.11",
+      "bom-ref": "pkg:npm/%40vitest/utils@4.1.12",
       "name": "@vitest/utils",
-      "version": "4.1.11",
+      "version": "4.1.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -3544,7 +2704,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40vitest/utils@4.1.11",
+      "purl": "pkg:npm/%40vitest/utils@4.1.12",
       "externalReferences": [
         {
           "type": "website",
@@ -3743,9 +2903,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/axios@1.18.1",
+      "bom-ref": "pkg:npm/axios@1.20.0",
       "name": "axios",
-      "version": "1.18.1",
+      "version": "1.20.0",
       "scope": "required",
       "licenses": [
         {
@@ -3754,7 +2914,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/axios@1.18.1",
+      "purl": "pkg:npm/axios@1.20.0",
       "externalReferences": [
         {
           "type": "website",
@@ -3764,9 +2924,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/baseline-browser-mapping@2.10.40",
+      "bom-ref": "pkg:npm/baseline-browser-mapping@2.11.32",
       "name": "baseline-browser-mapping",
-      "version": "2.10.40",
+      "version": "2.11.32",
       "scope": "excluded",
       "licenses": [
         {
@@ -3775,7 +2935,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/baseline-browser-mapping@2.10.40",
+      "purl": "pkg:npm/baseline-browser-mapping@2.11.32",
       "externalReferences": [
         {
           "type": "website",
@@ -3827,9 +2987,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/browserslist@4.28.4",
+      "bom-ref": "pkg:npm/browserslist@4.29.4",
       "name": "browserslist",
-      "version": "4.28.4",
+      "version": "4.29.4",
       "scope": "excluded",
       "licenses": [
         {
@@ -3838,7 +2998,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/browserslist@4.28.4",
+      "purl": "pkg:npm/browserslist@4.29.4",
       "externalReferences": [
         {
           "type": "website",
@@ -3911,9 +3071,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/caniuse-lite@1.0.30001799",
+      "bom-ref": "pkg:npm/caniuse-lite@1.0.30001819",
       "name": "caniuse-lite",
-      "version": "1.0.30001799",
+      "version": "1.0.30001819",
       "scope": "excluded",
       "licenses": [
         {
@@ -3922,7 +3082,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/caniuse-lite@1.0.30001799",
+      "purl": "pkg:npm/caniuse-lite@1.0.30001819",
       "externalReferences": [
         {
           "type": "website",
@@ -3932,9 +3092,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/chai@6.2.2",
+      "bom-ref": "pkg:npm/chai@6.3.0",
       "name": "chai",
-      "version": "6.2.2",
+      "version": "6.3.0",
       "scope": "excluded",
       "licenses": [
         {
@@ -3943,7 +3103,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/chai@6.2.2",
+      "purl": "pkg:npm/chai@6.3.0",
       "externalReferences": [
         {
           "type": "website",
@@ -4352,27 +3512,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/detect-libc@2.1.2",
-      "name": "detect-libc",
-      "version": "2.1.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "Apache-2.0"
-          }
-        }
-      ],
-      "purl": "pkg:npm/detect-libc@2.1.2",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/detect-libc"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:npm/didyoumean@1.2.2",
       "name": "didyoumean",
       "version": "1.2.2",
@@ -4457,9 +3596,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/electron-to-chromium@1.5.379",
+      "bom-ref": "pkg:npm/electron-to-chromium@1.5.464",
       "name": "electron-to-chromium",
-      "version": "1.5.379",
+      "version": "1.5.464",
       "scope": "excluded",
       "licenses": [
         {
@@ -4468,7 +3607,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/electron-to-chromium@1.5.379",
+      "purl": "pkg:npm/electron-to-chromium@1.5.464",
       "externalReferences": [
         {
           "type": "website",
@@ -4604,9 +3743,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/esbuild@0.21.5",
+      "bom-ref": "pkg:npm/esbuild@0.25.12",
       "name": "esbuild",
-      "version": "0.21.5",
+      "version": "0.25.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -4615,28 +3754,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/esbuild@0.21.5",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/esbuild"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/esbuild@0.28.2",
-      "name": "esbuild",
-      "version": "0.28.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/esbuild@0.28.2",
+      "purl": "pkg:npm/esbuild@0.25.12",
       "externalReferences": [
         {
           "type": "website",
@@ -4814,9 +3932,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/follow-redirects@1.16.0",
+      "bom-ref": "pkg:npm/follow-redirects@1.16.1",
       "name": "follow-redirects",
-      "version": "1.16.0",
+      "version": "1.16.1",
       "scope": "required",
       "licenses": [
         {
@@ -4825,7 +3943,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/follow-redirects@1.16.0",
+      "purl": "pkg:npm/follow-redirects@1.16.1",
       "externalReferences": [
         {
           "type": "website",
@@ -5066,9 +4184,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/happy-dom@20.11.15",
+      "bom-ref": "pkg:npm/happy-dom@21.0.4",
       "name": "happy-dom",
-      "version": "20.11.15",
+      "version": "21.0.4",
       "scope": "excluded",
       "licenses": [
         {
@@ -5077,7 +4195,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/happy-dom@20.11.15",
+      "purl": "pkg:npm/happy-dom@21.0.4",
       "externalReferences": [
         {
           "type": "website",
@@ -5402,258 +4520,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/lightningcss-android-arm64@1.33.0",
-      "name": "lightningcss-android-arm64",
-      "version": "1.33.0",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MPL-2.0"
-          }
-        }
-      ],
-      "purl": "pkg:npm/lightningcss-android-arm64@1.33.0",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/lightningcss-android-arm64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/lightningcss-darwin-arm64@1.33.0",
-      "name": "lightningcss-darwin-arm64",
-      "version": "1.33.0",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MPL-2.0"
-          }
-        }
-      ],
-      "purl": "pkg:npm/lightningcss-darwin-arm64@1.33.0",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/lightningcss-darwin-arm64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/lightningcss-darwin-x64@1.33.0",
-      "name": "lightningcss-darwin-x64",
-      "version": "1.33.0",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MPL-2.0"
-          }
-        }
-      ],
-      "purl": "pkg:npm/lightningcss-darwin-x64@1.33.0",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/lightningcss-darwin-x64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/lightningcss-freebsd-x64@1.33.0",
-      "name": "lightningcss-freebsd-x64",
-      "version": "1.33.0",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MPL-2.0"
-          }
-        }
-      ],
-      "purl": "pkg:npm/lightningcss-freebsd-x64@1.33.0",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/lightningcss-freebsd-x64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/lightningcss-linux-arm-gnueabihf@1.33.0",
-      "name": "lightningcss-linux-arm-gnueabihf",
-      "version": "1.33.0",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MPL-2.0"
-          }
-        }
-      ],
-      "purl": "pkg:npm/lightningcss-linux-arm-gnueabihf@1.33.0",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/lightningcss-linux-arm-gnueabihf"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/lightningcss-linux-arm64-gnu@1.33.0",
-      "name": "lightningcss-linux-arm64-gnu",
-      "version": "1.33.0",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MPL-2.0"
-          }
-        }
-      ],
-      "purl": "pkg:npm/lightningcss-linux-arm64-gnu@1.33.0",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/lightningcss-linux-arm64-gnu"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/lightningcss-linux-arm64-musl@1.33.0",
-      "name": "lightningcss-linux-arm64-musl",
-      "version": "1.33.0",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MPL-2.0"
-          }
-        }
-      ],
-      "purl": "pkg:npm/lightningcss-linux-arm64-musl@1.33.0",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/lightningcss-linux-arm64-musl"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/lightningcss-linux-x64-gnu@1.33.0",
-      "name": "lightningcss-linux-x64-gnu",
-      "version": "1.33.0",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MPL-2.0"
-          }
-        }
-      ],
-      "purl": "pkg:npm/lightningcss-linux-x64-gnu@1.33.0",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/lightningcss-linux-x64-gnu"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/lightningcss-linux-x64-musl@1.33.0",
-      "name": "lightningcss-linux-x64-musl",
-      "version": "1.33.0",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MPL-2.0"
-          }
-        }
-      ],
-      "purl": "pkg:npm/lightningcss-linux-x64-musl@1.33.0",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/lightningcss-linux-x64-musl"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/lightningcss-win32-arm64-msvc@1.33.0",
-      "name": "lightningcss-win32-arm64-msvc",
-      "version": "1.33.0",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MPL-2.0"
-          }
-        }
-      ],
-      "purl": "pkg:npm/lightningcss-win32-arm64-msvc@1.33.0",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/lightningcss-win32-arm64-msvc"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/lightningcss-win32-x64-msvc@1.33.0",
-      "name": "lightningcss-win32-x64-msvc",
-      "version": "1.33.0",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MPL-2.0"
-          }
-        }
-      ],
-      "purl": "pkg:npm/lightningcss-win32-x64-msvc@1.33.0",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/lightningcss-win32-x64-msvc"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/lightningcss@1.33.0",
-      "name": "lightningcss",
-      "version": "1.33.0",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MPL-2.0"
-          }
-        }
-      ],
-      "purl": "pkg:npm/lightningcss@1.33.0",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/lightningcss"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:npm/lilconfig@3.1.3",
       "name": "lilconfig",
       "version": "3.1.3",
@@ -5780,9 +4646,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/maplibre-gl@6.0.0",
+      "bom-ref": "pkg:npm/maplibre-gl@6.4.1",
       "name": "maplibre-gl",
-      "version": "6.0.0",
+      "version": "6.4.1",
       "scope": "required",
       "licenses": [
         {
@@ -5791,7 +4657,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/maplibre-gl@6.0.0",
+      "purl": "pkg:npm/maplibre-gl@6.4.1",
       "externalReferences": [
         {
           "type": "website",
@@ -6032,9 +4898,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/node-releases@2.0.50",
+      "bom-ref": "pkg:npm/node-releases@2.0.60",
       "name": "node-releases",
-      "version": "2.0.50",
+      "version": "2.0.60",
       "scope": "excluded",
       "licenses": [
         {
@@ -6043,7 +4909,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/node-releases@2.0.50",
+      "purl": "pkg:npm/node-releases@2.0.60",
       "externalReferences": [
         {
           "type": "website",
@@ -6746,27 +5612,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/rolldown@1.2.6",
-      "name": "rolldown",
-      "version": "1.2.6",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/rolldown@1.2.6",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/rolldown"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:npm/rollup@4.62.2",
       "name": "rollup",
       "version": "4.62.2",
@@ -6872,9 +5717,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/source-map-js@1.2.1",
+      "bom-ref": "pkg:npm/source-map-js@1.2.2",
       "name": "source-map-js",
-      "version": "1.2.1",
+      "version": "1.2.2",
       "scope": "excluded",
       "licenses": [
         {
@@ -6883,7 +5728,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/source-map-js@1.2.1",
+      "purl": "pkg:npm/source-map-js@1.2.2",
       "externalReferences": [
         {
           "type": "website",
@@ -7145,9 +5990,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/tinyrainbow@3.1.1",
+      "bom-ref": "pkg:npm/tinyrainbow@3.2.0",
       "name": "tinyrainbow",
-      "version": "3.1.1",
+      "version": "3.2.0",
       "scope": "excluded",
       "licenses": [
         {
@@ -7156,7 +6001,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/tinyrainbow@3.1.1",
+      "purl": "pkg:npm/tinyrainbow@3.2.0",
       "externalReferences": [
         {
           "type": "website",
@@ -7250,9 +6095,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/update-browserslist-db@1.2.3",
+      "bom-ref": "pkg:npm/update-browserslist-db@1.3.4",
       "name": "update-browserslist-db",
-      "version": "1.2.3",
+      "version": "1.3.4",
       "scope": "excluded",
       "licenses": [
         {
@@ -7261,7 +6106,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/update-browserslist-db@1.2.3",
+      "purl": "pkg:npm/update-browserslist-db@1.3.4",
       "externalReferences": [
         {
           "type": "website",
@@ -7313,9 +6158,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/vite@5.4.21",
+      "bom-ref": "pkg:npm/vite@6.4.5",
       "name": "vite",
-      "version": "5.4.21",
+      "version": "6.4.5",
       "scope": "excluded",
       "licenses": [
         {
@@ -7324,7 +6169,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/vite@5.4.21",
+      "purl": "pkg:npm/vite@6.4.5",
       "externalReferences": [
         {
           "type": "website",
@@ -7334,30 +6179,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/vite@8.2.2",
-      "name": "vite",
-      "version": "8.2.2",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:npm/vite@8.2.2",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/vite"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/vitest@4.1.11",
+      "bom-ref": "pkg:npm/vitest@4.1.12",
       "name": "vitest",
-      "version": "4.1.11",
+      "version": "4.1.12",
       "scope": "excluded",
       "licenses": [
         {
@@ -7366,7 +6190,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/vitest@4.1.11",
+      "purl": "pkg:npm/vitest@4.1.12",
       "externalReferences": [
         {
           "type": "website",
@@ -7649,9 +6473,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/certifi@2026.6.17",
+      "bom-ref": "pkg:pypi/certifi@2026.10.23",
       "name": "certifi",
-      "version": "2026.6.17",
+      "version": "2026.10.23",
       "scope": "required",
       "licenses": [
         {
@@ -7660,7 +6484,7 @@
           }
         }
       ],
-      "purl": "pkg:pypi/certifi@2026.6.17",
+      "purl": "pkg:pypi/certifi@2026.10.23",
       "externalReferences": [
         {
           "type": "website",
@@ -7978,6 +6802,48 @@
         {
           "type": "website",
           "url": "https://github.com/pallets/jinja/"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/jsonschema-specifications@2025.9.1",
+      "name": "jsonschema-specifications",
+      "version": "2025.9.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/jsonschema-specifications@2025.9.1",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/python-jsonschema/jsonschema-specifications"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/jsonschema@4.26.0",
+      "name": "jsonschema",
+      "version": "4.26.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/jsonschema@4.26.0",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/python-jsonschema/jsonschema"
         }
       ]
     },
@@ -8458,9 +7324,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/pytest-asyncio@0.24.0",
+      "bom-ref": "pkg:pypi/pytest-asyncio@1.4.0",
       "name": "pytest-asyncio",
-      "version": "0.24.0",
+      "version": "1.4.0",
       "scope": "required",
       "licenses": [
         {
@@ -8469,7 +7335,7 @@
           }
         }
       ],
-      "purl": "pkg:pypi/pytest-asyncio@0.24.0",
+      "purl": "pkg:pypi/pytest-asyncio@1.4.0",
       "externalReferences": [
         {
           "type": "website",
@@ -8479,9 +7345,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/pytest@8.3.2",
+      "bom-ref": "pkg:pypi/pytest@9.0.3",
       "name": "pytest",
-      "version": "8.3.2",
+      "version": "9.0.3",
       "scope": "required",
       "licenses": [
         {
@@ -8490,7 +7356,7 @@
           }
         }
       ],
-      "purl": "pkg:pypi/pytest@8.3.2",
+      "purl": "pkg:pypi/pytest@9.0.3",
       "externalReferences": [
         {
           "type": "website",
@@ -8542,9 +7408,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/python-multipart@0.0.18",
+      "bom-ref": "pkg:pypi/python-multipart@0.0.31",
       "name": "python-multipart",
-      "version": "0.0.18",
+      "version": "0.0.31",
       "scope": "required",
       "licenses": [
         {
@@ -8553,7 +7419,7 @@
           }
         }
       ],
-      "purl": "pkg:pypi/python-multipart@0.0.18",
+      "purl": "pkg:pypi/python-multipart@0.0.31",
       "externalReferences": [
         {
           "type": "website",
@@ -8689,6 +7555,27 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:pypi/referencing@0.37.0",
+      "name": "referencing",
+      "version": "0.37.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/referencing@0.37.0",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/python-jsonschema/referencing"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:pypi/requests-toolbelt@1.0.0",
       "name": "requests-toolbelt",
       "version": "1.0.0",
@@ -8726,6 +7613,27 @@
         {
           "type": "website",
           "url": "https://github.com/psf/requests"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/rpds-py@2026.9.1",
+      "name": "rpds-py",
+      "version": "2026.9.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/rpds-py@2026.9.1",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/crate-py/rpds"
         }
       ]
     },

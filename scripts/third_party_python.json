@@ -182,6 +182,20 @@
     "license": "BSD License",
     "url": "https://github.com/pallets/jinja/"
   },
+  "jsonschema": {
+    "name": "jsonschema",
+    "version": "4.26.0",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://github.com/python-jsonschema/jsonschema"
+  },
+  "jsonschema-specifications": {
+    "name": "jsonschema-specifications",
+    "version": "2025.9.1",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://github.com/python-jsonschema/jsonschema-specifications"
+  },
   "lxml": {
     "name": "lxml",
     "version": "6.1.1",
@@ -420,6 +434,13 @@
     "license": "MIT",
     "url": "https://github.com/redis/redis-py"
   },
+  "referencing": {
+    "name": "referencing",
+    "version": "0.37.0",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://github.com/python-jsonschema/referencing"
+  },
   "requests": {
     "name": "requests",
     "version": "2.33.0",
@@ -433,6 +454,13 @@
     "scope": "dev",
     "license": "Apache-2.0",
     "url": "https://github.com/requests/toolbelt"
+  },
+  "rpds-py": {
+    "name": "rpds-py",
+    "version": "2026.9.1",
+    "scope": "runtime",
+    "license": "MIT",
+    "url": "https://github.com/crate-py/rpds"
   },
   "ruff": {
     "name": "ruff",
