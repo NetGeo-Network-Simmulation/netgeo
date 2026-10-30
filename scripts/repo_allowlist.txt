@@ -50,6 +50,8 @@ allow CONTRIBUTING.en.md
 allow CODE_OF_CONDUCT.md
 allow DCO
 allow CODE_SIGNING_POLICY.md
+allow CODE_SIGNING_POLICY.en.md
+allow .signpath/**
 allow sbom/**
 
 # ---- DENY: internal / non-shipping content --------------------------------

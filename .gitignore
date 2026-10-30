@@ -49,6 +49,8 @@
 !/CODE_OF_CONDUCT.md
 !/DCO
 !/CODE_SIGNING_POLICY.md
+!/CODE_SIGNING_POLICY.en.md
+!/.signpath/
 !/sbom/
 
 # --- 2. Inside the allowed dirs: internal / non-shipping content ---
