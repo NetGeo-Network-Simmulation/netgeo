@@ -226,3 +226,64 @@ async def test_state_path_none_disables_persistence(tmp_path):
     repo = MemoryRepository(state_path="")
     await repo.create_project("P")
     assert list(tmp_path.iterdir()) == []
+
+
+# --- ADF-01 (#8): orphan link pruning ------------------------------------------
+def _two_nodes(pid):
+    from app.models import Interface
+    return [Node(id=n, project_id=pid, name=n, interfaces=[Interface(id=f"{n}-e0", node_id=n, name="e0")])
+            for n in ("a", "b")]
+
+
+async def test_delete_node_prunes_its_links(tmp_path):
+    from app.models import Link
+    repo = MemoryRepository(state_path=tmp_path / "s.json")
+    p = await repo.create_project("P")
+    for n in _two_nodes(p.id):
+        await repo.add_node(n)
+    await repo.add_link(Link(id="l1", project_id=p.id, a_iface="a-e0", b_iface="b-e0"))
+    await repo.delete_node("a")
+    assert (await repo.topology(p.id)).links == []
+
+
+async def test_removing_interface_prunes_link(tmp_path):
+    from app.models import Link
+    repo = MemoryRepository(state_path=tmp_path / "s.json")
+    p = await repo.create_project("P")
+    for n in _two_nodes(p.id):
+        await repo.add_node(n)
+    await repo.add_link(Link(id="l1", project_id=p.id, a_iface="a-e0", b_iface="b-e0"))
+    await repo.update_node("a", {"interfaces": []})
+    assert (await repo.topology(p.id)).links == []
+
+
+async def test_load_prunes_dangling_link_and_reports_count(tmp_path):
+    from app.models import Link
+    f = tmp_path / "s.json"
+    repo = MemoryRepository(state_path=f)
+    p = await repo.create_project("P")
+    for n in _two_nodes(p.id):
+        await repo.add_node(n)
+    await repo.add_link(Link(id="ok", project_id=p.id, a_iface="a-e0", b_iface="b-e0"))
+    data = json.loads(f.read_text())
+    data["_links"].append({**data["_links"][0], "id": "ghost", "b_iface": "gone"})
+    f.write_text(json.dumps(data))
+    r2 = MemoryRepository(state_path=f)
+    assert r2.pruned_on_load == 1
+    assert [l.id for l in (await r2.topology(p.id)).links] == ["ok"]
+    assert MemoryRepository(state_path=f).pruned_on_load == 0  # idempotent, and persisted
+
+
+async def test_delete_node_frees_neighbour_port_and_drops_configs(tmp_path):
+    from app.models import ConfigArtifact, Link
+    repo = MemoryRepository(state_path=tmp_path / "s.json")
+    p = await repo.create_project("P")
+    for n in _two_nodes(p.id):
+        await repo.add_node(n)
+    await repo.add_link(Link(id="l1", project_id=p.id, a_iface="a-e0", b_iface="b-e0"))
+    repo._mark_iface("b-e0", "l1")  # what the link API does on create
+    await repo.add_config(ConfigArtifact(id="c1", node_id="a", vendor="x", content="hostname a"))
+    await repo.delete_node("a")
+    assert (await repo.get_node("b")).interfaces[0].peer_link_id is None
+    assert await repo.configs_for_node("a") == []
+    assert "c1" not in repo._configs
