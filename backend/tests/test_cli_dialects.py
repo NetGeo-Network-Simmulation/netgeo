@@ -23,6 +23,7 @@ def _s(nos: str, name: str = "PE1") -> CliSession:
 def test_registry_maps_nos_to_dialect():
     assert for_nos("ios").name == "iosxe"      # Slice 3.4 gave IOS-XE its own dialect (a Cisco-like subclass)
     assert [for_nos(n).name for n in ("iosxr", "nxos", "frr", "vyos", "forgeos")] == ["cisco"] * 5
+    assert for_nos("srl").name == "srl"
     assert [for_nos(n).name for n in ("eos", "junos", "vrp", "sros", "routeros")] == [
         "eos", "junos", "vrp", "sros", "mikrotik",
     ]
@@ -73,6 +74,21 @@ def test_sros_prompts():
     assert s.mode == "oper"
 
 
+def test_srl_prompts_and_candidate_round():
+    s = _s("srl")
+    assert s.prompt == "A:PE1#"
+    assert s.mode == "running"
+    s.execute("enter candidate")
+    assert s.mode == "candidate"
+    assert s.execute("enter candidate bogus").startswith("Parsing error")
+    s.execute("exit")
+    assert s.mode == "running"
+    s.execute("enter candidate private")
+    s.execute("quit")
+    assert s.mode == "running"
+    assert s.execute("set / system name host-name X").startswith("Parsing error")   # needs a candidate
+
+
 def test_routeros_prompt_unchanged():
     assert _s("routeros", "r2").prompt == "[admin@r2] > "
 
@@ -82,6 +98,7 @@ def test_routeros_prompt_unchanged():
     ("junos", "frobnicate", "unknown command."),
     ("vrp", "frobnicate", "Error: Unrecognized command found at '^' position."),
     ("sros", "frobnicate", "MINOR:"),
+    ("srl", "frobnicate", "Parsing error: Unknown token 'frobnicate'."),
     ("routeros", "/frobnicate", "bad command"),
 ])
 def test_each_dialect_has_its_own_error_style(nos: str, bad: str, marker: str):
@@ -92,11 +109,13 @@ def test_each_dialect_has_its_own_error_style(nos: str, bad: str, marker: str):
     ("junos", "show route", "+ = Active Route"),
     ("vrp", "display ip routing-table", "Route Flags:"),
     ("sros", "show router route-table", "Codes:"),
+    ("srl", "show network-instance default route-table", "Codes:"),
+    ("srl", "show interface brief", "Interface"),
 ])
 def test_vendor_command_names_reach_the_sim_tables(nos: str, cmd: str, needle: str):
     assert needle in _s(nos).execute(cmd)
 
 
 def test_cisco_commands_are_not_accepted_by_other_dialects():
-    for nos in ("junos", "vrp", "sros"):
+    for nos in ("junos", "vrp", "sros", "srl"):
         assert "Codes:" not in _s(nos).execute("show ip route")
