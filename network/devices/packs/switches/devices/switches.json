@@ -4527,6 +4527,7 @@
         },
         {
           "id": "em",
+          "hot_swappable": true,
           "slot_type": "network-module",
           "position": "front",
           "accepts": [
@@ -4599,8 +4600,8 @@
         },
         "hot_swappable": {
           "status": "V",
-          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-power-system.html",
-          "note": "Power system topic: 'The power supplies are fully redundant, load-sharing, and hot-removable and hot-insertable field-replaceable units (FRUs) when the second power supply is installed and running.' (slots psu1, psu2). Cooling topic: 'The fan modules are hot-removable and hot-insertable field-replaceable units (FRUs)' (slots fan1, fan2). Extension-module hot-swap requires taking the module offline first, so slot em stays unmarked."
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-system-overview.html",
+          "note": "Power supplies, fan modules and extension modules are hot-removable/hot-insertable FRUs. Power-supply redundancy and the module-specific request chassis pic offline step still apply; the extension module can be serviced while the switch stays powered."
         },
         "environment": {
           "status": "V",
@@ -4613,7 +4614,7 @@
           "note": "The hardware guide is current for the line but no vendor lifecycle statement for the exact SKU EX4400-48P was read; not asserted."
         }
       },
-      "datasheet_note": "EX4400-48P: 1U access switch with 48 x 1GbE PoE-bt (90 W per port), 2 x rear 100GbE QSFP28 and one extension-module slot under Junos (Juniper EX4400 Switch Hardware Guide, V). Typical/max system power UNVERIFIED. Converted PACK-IND4 2026-10-25; no GLB chassis yet."
+      "datasheet_note": "EX4400-48P: 1U access switch with 48 x 1GbE PoE-bt (90 W per port), 2 x rear 100GbE QSFP28 and one hot-service extension-module slot under Junos (Juniper EX4400 Switch Hardware Guide, V). Typical/max system power UNVERIFIED. Dedicated chassis and exact-SKU module GLBs are registered; panel offsets and extension-module standalone envelopes remain authored/UNVERIFIED."
     }
   ],
   "_notes": "Migrated from network/devices/library/switches.json (v1) — ids stay bare here, the loader (backend/app/api/device_types.py) prefixes with 'switches:' when merging into the registry. capabilities_ref dropped (no capabilities.md consumer exists). snmp_oids left absent — the loader's _device_json_to_type() already falls back to the generic IF-MIB set (_IF_MIB_OIDS) when a device has none."

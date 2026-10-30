@@ -1,17 +1,5 @@
 {
   "asset_status": {
-    "modules:EX4400-EM-1C": {
-      "reason": "no verified module dimensions: the Juniper EX4400 hardware guide publishes no per-module mm figure (only chassis depth with and without the module installed)",
-      "status": "placeholder"
-    },
-    "modules:EX4400-EM-4S": {
-      "reason": "no verified module dimensions: the Juniper EX4400 hardware guide publishes no per-module mm figure (only chassis depth with and without the module installed)",
-      "status": "placeholder"
-    },
-    "modules:EX4400-EM-4Y": {
-      "reason": "no verified module dimensions: the Juniper EX4400 hardware guide publishes no per-module mm figure (only chassis depth with and without the module installed)",
-      "status": "placeholder"
-    },
     "modules:JPSU-650W-AC-AI": {
       "reason": "no verified module dimensions: the Juniper QFX5120 hardware guide publishes no per-module mm figure (only chassis data)",
       "status": "placeholder"
@@ -49,6 +37,15 @@
       }
     },
     "modules": {
+      "modules:EX4400-EM-1C": {
+        "glb": "/3d/modules/ex4400-em-1c.glb"
+      },
+      "modules:EX4400-EM-4S": {
+        "glb": "/3d/modules/ex4400-em-4s.glb"
+      },
+      "modules:EX4400-EM-4Y": {
+        "glb": "/3d/modules/ex4400-em-4y.glb"
+      },
       "modules:JNP-FAN-1RU": {
         "glb": "/3d/modules/jnp-fan-1ru.glb"
       },

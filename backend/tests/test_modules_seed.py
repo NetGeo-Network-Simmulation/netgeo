@@ -162,6 +162,36 @@ def test_ccr2116_cages_and_mikrotik_optics():
     assert copper.field_provenance["visual_nose"]["status"] == "UNVERIFIED"
 
 
+# --- Juniper EX4400: hot-swappable extension modules -------------------------
+def test_ex4400_extension_modules_keep_real_skus_and_visual_boundary():
+    short = "juniper-ex4400-48p"
+    node = build(short)
+    expected = {
+        "EX4400-EM-4S": (4, "sfp+", 0.09),
+        "EX4400-EM-4Y": (4, "sfp28", 0.13),
+        "EX4400-EM-1C": (1, "qsfp28", 0.12),
+    }
+    for part, (count, cage, weight) in expected.items():
+        module = CAT[part]
+        installed = inst(node, short, part, "em")
+        assert installed.installed_modules[-1].part == part
+        assert module.ports[0]["count"] == count
+        assert module.ports[0]["cage"] == cage
+        assert module.hot_swap is True
+        assert module.weight_kg == weight
+        assert module.installed_host_depth_mm == 440.7
+        assert module.visual_envelope == {
+            "width_mm": 74,
+            "height_mm": 32,
+            "depth_mm": 55,
+            "basis": "authored to fit the NetGeo EX4400 extension-module bay; not a Juniper-published module envelope",
+        }
+        assert module.field_provenance["hot_swap"]["status"] == "V"
+        assert module.field_provenance["installed_host_depth"]["status"] == "V"
+        assert module.field_provenance["visual_layout"]["status"] == "V"
+        assert module.field_provenance["visual_envelope"]["status"] == "UNVERIFIED"
+
+
 # --- Lenovo SR650 V4: PCIe + OCP NICs ---------------------------------------------
 def test_lenovo_sr650_v4_nic_slots():
     short = "lenovo-sr650-v4"

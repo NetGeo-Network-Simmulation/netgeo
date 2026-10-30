@@ -31,6 +31,9 @@
     "module:S+RJ10": {"body": "/3d/modules/mikrotik-splusrj10.glb"},
     "module:OS6560-BP-PX": {"body": "/3d/modules/os6560-bp-px.glb"},
     "module:JPSU-1600-C-AC-AFO": {"body": "/3d/modules/jpsu-1600-c-ac-afo.glb"},
+    "module:EX4400-EM-4S": {"body": "/3d/modules/ex4400-em-4s.glb"},
+    "module:EX4400-EM-4Y": {"body": "/3d/modules/ex4400-em-4y.glb"},
+    "module:EX4400-EM-1C": {"body": "/3d/modules/ex4400-em-1c.glb"},
     "module:RPD2151-48S48": {"body": "/3d/modules/rpd2151-48s48.glb"},
     "module:ISCOM6860-10-FANS381": {"body": "/3d/modules/iscom6860-10-fans381.glb"},
     "module:H901GPHF": {"body": "/3d/modules/h901gphf.glb"},
@@ -142,7 +145,7 @@
     {"source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf", "note": "Official ZTE ZXR10 9900/9900-S datasheet: exact 9900ACPWA/9900DCPWA/9900FANB identities, 9908 compatibility, input class and hot-plug behavior; 9900-S variants remain mechanically unresolved."},
     {"source": "https://www.scribd.com/document/724303339/IP-SS1007-E01-1-ZXR10-9900-Product-Introduction-V1-02-10-56p", "note": "ZTE-authored ZXR10 9900 Product Introduction V1.02.10 mirror: exact module envelopes and operating facts for 9900ACPWA, 9900DCPWA and 9900FANB. Service-face offsets are authored because the slides are not coordinate CAD."},
     {"source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf", "note": "ZTE ZXR10 5960 PSU/fan FRUs (zte-zxr10-fru.json): part numbers and input class V; per-PSU wattage, PSU/fan hot-swap and airflow UNVERIFIED. Datasheet dated 2019."},
-    {"source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf", "note": "Juniper EX4400 PSU and extension modules (juniper-ex4400-fru.json): JPSU-1600-C-AC-AFO and EX4400-EM-1C/4S/4Y part numbers, PSU rating/input/airflow/weight, extension-module ports and weights V; extension-module interface names and wattage UNVERIFIED. Fan modules are not modelled (order code not published in the pages read)."},
+    {"source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-system-overview.html", "note": "Juniper EX4400 PSU and extension modules (juniper-ex4400-fru.json): JPSU-1600-C-AC-AFO and EX4400-EM-1C/4S/4Y identities, ports, weights, hot-service behavior and official service-face figures V. The three dedicated extension-module GLBs use authored 74 x 32 x 55 mm visual envelopes because Juniper publishes no standalone module dimensions; interface names and wattage remain UNVERIFIED. Fan modules are not separately modelled because the pages read publish no order code."},
     {"source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf", "note": "Raisecom-authored ISCOM6860 (A) Hardware Description Rel_03 via distributor mirror: exact envelopes/weights/max power for SMCA (392 x 25 x 222 mm, 1.1 kg, 72 W), GP16 (392 x 22.5 x 222 mm, 1.05 kg, 70 W), XP2A (195 x 25 x 222 mm, 0.41 kg, 13 W), RPD2151-48S48 and FANS381 are V. SMCA, PSU and fan hot-swap statements are explicit. Current exact identities and compatibility are independently present on raisecom.com; small GLB offsets remain authored because the figures are not dimensioned CAD."}
   ],
   "licenses": [
@@ -153,6 +156,10 @@
     {
       "name": "Apache-2.0",
       "scope": "NetGeo-authored 9900ACPWA, 9900DCPWA and 9900FANB geometry; vendor names and marks excluded"
+    },
+    {
+      "name": "Apache-2.0",
+      "scope": "NetGeo-authored EX4400-EM-1C, EX4400-EM-4S and EX4400-EM-4Y visual geometry; vendor line figures are references only and are not embedded"
     }
   ],
   "rights_note": "Part numbers and product names are the property of their respective owners and identify the parts only. Specifications are factual references attributed per field; NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. Fields marked UNVERIFIED were not confirmed against a vendor primary source and must not be relied on.",

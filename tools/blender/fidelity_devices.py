@@ -2433,6 +2433,68 @@ def _juniper_ex4400_1600w_psu(out, width, height, depth):
     fx.export(objs, out)
 
 
+def _juniper_ex4400_em(out, label, port_kind, width, height, depth):
+    """Dedicated EX4400 extension-module visual from Juniper's line figures.
+
+    Juniper verifies the exact 1C/4S/4Y identities, port inventory, weights,
+    hot-service sequence and installed host depth, but not a standalone module
+    envelope.  The 74 x 32 x 55 mm box is therefore an explicitly authored
+    fit inside NetGeo's 76 x 34 mm EX4400 bay, never a vendor dimension.
+    """
+    sku = spec.c9300()
+    prefix = label.lower()
+    m = fx.Model(prefix, sku)
+    # Front-inserted FRU: the exterior service face is at Y=0 and the body
+    # extends into the switch along +Y, matching the shared module-anchor rule.
+    m.box('psu-body', (0, depth / 2, 0), (width, depth, height), skip='-y')
+    face = fx.Panel(m, -.1, -1, spec.swatch_uv('psu-body'), width, height,
+                    skirt=2.0, chamfer=1.2)
+
+    # Both official views show broad captive screws at the face extremes.
+    for x in (-width / 2 + 5.2, width / 2 - 5.2):
+        fx.screw(face, x, 0, r=2.35, proud=.45)
+
+    if port_kind == 'qsfp':
+        fx.qsfp_cage(face, -8.0, -3.5)
+        for x in (-15.5, -10.5, -5.5, -.5):
+            fx.led(face, x, 7.2, 'led-off', r=.72, proud=.22)
+        top_vents = (-23, -16, -9, -2, 5, 12, 19, 26)
+        bottom_vents = (-22, -14, -6, 2, 10, 18)
+    else:
+        port_x = (-22.0, -7.4, 7.4, 22.0)
+        for x in port_x:
+            fx.sfp_cage(face, x, -4.0)
+            fx.led(face, x - 2.5, 7.1, 'led-off', r=.66, proud=.20)
+            fx.led(face, x + 2.5, 7.1, 'led-off', r=.66, proud=.20)
+        if label.endswith('4Y'):
+            # Figure 3 shifts the upper/lower perforation cadence relative to
+            # Figure 2; retain that small real visual discriminator even
+            # though both versions use the same SFP-family cage outline.
+            top_vents = (-22, -14, -6, 2, 10, 18, 26)
+            bottom_vents = (-23, -16, -9, -2, 5, 12, 19, 26)
+        else:
+            top_vents = (-23, -16, -9, -2, 5, 12, 19, 26)
+            bottom_vents = (-22, -15, -8, -1, 6, 13, 20)
+
+    # Six-sided apertures retain the two ventilation bands visible in the
+    # official figures.  Dark backing avoids seeing through the cartridge.
+    for x in top_vents:
+        face.hole(fx.circle_poly(x, 12.1, 1.55, 6))
+    for x in bottom_vents:
+        face.hole(fx.circle_poly(x, -13.0, 1.55, 6))
+    m.box('cavity', (1.5, 2.4, 12.1), (55.0, .8, 4.5), skip='+y -y')
+    m.box('cavity', (-1.0, 2.4, -13.0), (50.0, .8, 4.5), skip='+y -y')
+
+    # Folded guide rails and blind-mate contacts communicate a removable FRU
+    # in oblique views while staying inside the authored service envelope.
+    for x in (-width / 2 + 2.0, width / 2 - 2.0):
+        m.box('nickel-dark', (x, depth * .52, 0), (1.0, depth - 7.0, height - 5.0))
+    for x in (-18.0, -9.0, 0, 9.0, 18.0):
+        m.box('contact-gold', (x, depth - .7, 0), (5.0, 1.2, 7.5), skip='+y')
+    face.build()
+    fx.export(m.finish(fx.make_materials('c9300', 'juniper')), out)
+
+
 def _raisecom_rpd2151(out, width, height, depth):
     """Exact-envelope Raisecom RPD2151-48S48 hot-swap -48 VDC card.
 
@@ -2871,6 +2933,12 @@ MODULE_BUILDERS.update({
     'cab-spwr-30cm': ('cisco-stack-cable', {'label': 'CAB-SPWR-30CM', 'length_m': .3, 'family': 'stackpower'}),
     'cab-spwr-150cm': ('cisco-stack-cable', {'label': 'CAB-SPWR-150CM', 'length_m': 1.5, 'family': 'stackpower',
                                              'turns': 2}),
+    'ex4400-em-4s': ('juniper-ex4400-em', {'label': 'EX4400-EM-4S', 'port_kind': 'sfp',
+                                           'width': 74, 'height': 32, 'depth': 55}),
+    'ex4400-em-4y': ('juniper-ex4400-em', {'label': 'EX4400-EM-4Y', 'port_kind': 'sfp',
+                                           'width': 74, 'height': 32, 'depth': 55}),
+    'ex4400-em-1c': ('juniper-ex4400-em', {'label': 'EX4400-EM-1C', 'port_kind': 'qsfp',
+                                           'width': 74, 'height': 32, 'depth': 55}),
 })
 _MODULE_FUNCS = {
     'board': _board_module, 'ebm': _ebm_module, 'bp72': _cyberpower_72v60a_ebm,
@@ -2897,6 +2965,7 @@ _MODULE_FUNCS = {
     'xcvr': _xcvr_module,
     'mikrotik-splusrj10': _mikrotik_splusrj10,
     'cisco-stack-cable': _cisco_stack_cable,
+    'juniper-ex4400-em': _juniper_ex4400_em,
 }
 
 

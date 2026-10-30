@@ -91,6 +91,14 @@
         "typical_w": null,
         "max_w": null
       },
+      "hot_swap": true,
+      "installed_host_depth_mm": 440.7,
+      "visual_envelope": {
+        "width_mm": 74,
+        "height_mm": 32,
+        "depth_mm": 55,
+        "basis": "authored to fit the NetGeo EX4400 extension-module bay; not a Juniper-published module envelope"
+      },
       "weight_kg": 0.09,
       "compatible_hosts": [
         "device:juniper-ex4400-48p"
@@ -120,6 +128,26 @@
           "status": "V",
           "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf",
           "note": "Table 21 extension module weights: EM-1C 0.12 kg, EM-4S 0.09 kg, EM-4Y 0.13 kg."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-system-overview.html",
+          "note": "Juniper states that extension modules are hot-insertable and hot-removable FRUs. The module must be taken offline with request chassis pic offline before powered removal; the switch itself stays on."
+        },
+        "installed_host_depth": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/concept/ex4400-models.html",
+          "note": "EX4400-48P host depth is 17.35 in (44.07 cm) with power supply, fan module and extension module installed. This constrains the installed assembly but is not the standalone module depth."
+        },
+        "visual_layout": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/images/g022570.png",
+          "note": "Official Figure 2 verifies four SFP+ cages, paired status LEDs, two captive screws and the perforated service face."
+        },
+        "visual_envelope": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/images/g022570.png",
+          "note": "Juniper publishes no standalone three-axis module dimensions. The dedicated GLB is 74 x 32 x 55 mm so it seats inside NetGeo's authored 76 x 34 mm host bay; do not present these values as vendor dimensions."
         }
       }
     },
@@ -143,6 +171,14 @@
       "power": {
         "typical_w": null,
         "max_w": null
+      },
+      "hot_swap": true,
+      "installed_host_depth_mm": 440.7,
+      "visual_envelope": {
+        "width_mm": 74,
+        "height_mm": 32,
+        "depth_mm": 55,
+        "basis": "authored to fit the NetGeo EX4400 extension-module bay; not a Juniper-published module envelope"
       },
       "weight_kg": 0.13,
       "compatible_hosts": [
@@ -173,6 +209,26 @@
           "status": "V",
           "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf",
           "note": "Table 21 extension module weights: EM-1C 0.12 kg, EM-4S 0.09 kg, EM-4Y 0.13 kg."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-system-overview.html",
+          "note": "Juniper states that extension modules are hot-insertable and hot-removable FRUs. The module must be taken offline with request chassis pic offline before powered removal; the switch itself stays on."
+        },
+        "installed_host_depth": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/concept/ex4400-models.html",
+          "note": "EX4400-48P host depth is 17.35 in (44.07 cm) with power supply, fan module and extension module installed. This constrains the installed assembly but is not the standalone module depth."
+        },
+        "visual_layout": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/images/g022571.png",
+          "note": "Official Figure 3 verifies four SFP28 cages, paired status LEDs, two captive screws and the perforated service face."
+        },
+        "visual_envelope": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/images/g022571.png",
+          "note": "Juniper publishes no standalone three-axis module dimensions. The dedicated GLB is 74 x 32 x 55 mm so it seats inside NetGeo's authored 76 x 34 mm host bay; do not present these values as vendor dimensions."
         }
       }
     },
@@ -196,6 +252,14 @@
       "power": {
         "typical_w": null,
         "max_w": null
+      },
+      "hot_swap": true,
+      "installed_host_depth_mm": 440.7,
+      "visual_envelope": {
+        "width_mm": 74,
+        "height_mm": 32,
+        "depth_mm": 55,
+        "basis": "authored to fit the NetGeo EX4400 extension-module bay; not a Juniper-published module envelope"
       },
       "weight_kg": 0.12,
       "compatible_hosts": [
@@ -226,6 +290,26 @@
           "status": "V",
           "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf",
           "note": "Table 21 extension module weights: EM-1C 0.12 kg, EM-4S 0.09 kg, EM-4Y 0.13 kg."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-system-overview.html",
+          "note": "Juniper states that extension modules are hot-insertable and hot-removable FRUs. The module must be taken offline with request chassis pic offline before powered removal; the switch itself stays on."
+        },
+        "installed_host_depth": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/concept/ex4400-models.html",
+          "note": "EX4400-48P host depth is 17.35 in (44.07 cm) with power supply, fan module and extension module installed. This constrains the installed assembly but is not the standalone module depth."
+        },
+        "visual_layout": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/images/g022890.png",
+          "note": "Official Figure 1 verifies one QSFP28 cage, four status LEDs, two captive screws and the perforated service face."
+        },
+        "visual_envelope": {
+          "status": "UNVERIFIED",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/images/g022890.png",
+          "note": "Juniper publishes no standalone three-axis module dimensions. The dedicated GLB is 74 x 32 x 55 mm so it seats inside NetGeo's authored 76 x 34 mm host bay; do not present these values as vendor dimensions."
         }
       }
     }

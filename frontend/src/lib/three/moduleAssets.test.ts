@@ -220,6 +220,36 @@ describe('Juniper JPSU-1600-C-AC-AFO hot-swap PSU asset', () => {
   });
 });
 
+describe('Juniper EX4400 extension-module SKU assets', () => {
+  const cases = [
+    ['EX4400-EM-4S', 'ex4400-em-4s.glb', 838],
+    ['EX4400-EM-4Y', 'ex4400-em-4y.glb', 838],
+    ['EX4400-EM-1C', 'ex4400-em-1c.glb', 537],
+  ] as const;
+
+  it.each(cases)('maps %s to its dedicated host-fitting GLB', async (part, filename, expectedTriangles) => {
+    expect(MODULE_ASSET_URLS[part]).toBe(`/3d/modules/${filename}`);
+    const file = path.resolve(__dirname, `../../../public/3d/modules/${filename}`);
+    const buf = await readFile(file);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    let meshes = 0;
+    let triangles = 0;
+    gltf.scene.traverse((object) => {
+      if (!(object as THREE.Mesh).isMesh) return;
+      const geometry = (object as THREE.Mesh).geometry;
+      meshes += 1;
+      triangles += geometry.index ? geometry.index.count / 3 : geometry.attributes.position.count / 3;
+    });
+    expect(size.x).toBeCloseTo(0.074, 4);
+    expect(size.y).toBeCloseTo(0.032, 4);
+    expect(size.z).toBeCloseTo(0.0551, 4);
+    expect(meshes).toBe(2);
+    expect(triangles).toBe(expectedTriangles);
+  });
+});
+
 describe('Raisecom ISCOM6860 exact chassis FRU assets', () => {
   const cases = [
     ['ISCOM6800-SMCA', 'iscom6800-smca.glb', 0.392, 0.025, 0.222],
