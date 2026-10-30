@@ -37,6 +37,11 @@ NOTICES = ROOT / "THIRD_PARTY_NOTICES.md"
 SBOM = ROOT / "sbom" / "netgeo.cdx.json"
 LOCK = ROOT / "frontend" / "package-lock.json"
 
+# Repo-bundled assets that are neither pip nor npm packages (not shipped in the app: scope "dev").
+ASSETS = [{"eco": "asset", "name": "Patrick Hand (subset, embedded in README chart SVGs)", "version": "2012",
+           "scope": "dev", "license": "OFL-1.1", "url": "https://github.com/google/fonts/tree/main/ofl/patrickhand",
+           "purl": "pkg:generic/patrick-hand@2012"}]
+
 # (file, scope). Whole backend/requirements.txt is "runtime": the Docker image pip-installs it all.
 PY_FILES = [
     ("backend/requirements.txt", "runtime"),
@@ -291,6 +296,8 @@ def app_version() -> str:
 
 
 def purl(c: dict) -> str:
+    if c["eco"] == "asset":
+        return c["purl"]
     if c["eco"] == "npm":
         n = c["name"].replace("@", "%40", 1)
         return f"pkg:npm/{n}@{c['version']}"
@@ -344,8 +351,10 @@ def render_notices(comps, bad, excused, ver, unresolved) -> str:
     for title, group in (("Distributed (runtime) components", rt),
                          ("Development, build and test components (not distributed)", dv)):
         L += [f"## {title}", ""]
-        for eco, label in (("pypi", "Python"), ("npm", "npm")):
+        for eco, label in (("pypi", "Python"), ("npm", "npm"), ("asset", "Bundled assets")):
             g = [c for c in group if c["eco"] == eco]
+            if not g:
+                continue
             L += [f"### {label} ({len(g)})", "", "| Name | Version | Licence | URL |", "|---|---|---|---|"]
             L += [f"| {esc(c['name'])} | {c['version']} | {esc(c['license'])} | {c['url']} |" for c in g]
             L.append("")
@@ -363,7 +372,7 @@ def render_sbom(comps, ver) -> str:
             licenses = [{"expression": lic}] if re.search(r"\b(OR|AND)\b", lic) else [{"license": {"id": lic}}]
         else:
             licenses = [{"license": {"name": lic}}]
-        items.append({"type": "library", "bom-ref": purl(c), "name": c["name"], "version": c["version"],
+        items.append({"type": "data" if c["eco"] == "asset" else "library", "bom-ref": purl(c), "name": c["name"], "version": c["version"],
                       "scope": "required" if c["scope"] == "runtime" else "excluded",
                       "licenses": licenses, "purl": purl(c),
                       "externalReferences": [{"type": "website", "url": c["url"]}]})
@@ -396,7 +405,7 @@ def main() -> int:
     if args.selftest:
         return selftest()
     py, unresolved = python_components(write=not args.check)
-    comps = py + npm_components()
+    comps = py + npm_components() + [dict(a) for a in ASSETS]
     bad, excused = lint(comps)
     ver = app_version()
     outs = {NOTICES: render_notices(comps, bad, excused, ver, unresolved), SBOM: render_sbom(comps, ver)}

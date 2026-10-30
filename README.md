@@ -1,4 +1,4 @@
-*Bahasa: Indonesia | [English](README.en.md)*
+*Bahasa Indonesia | [English](README.en.md)*
 
 <div align="center">
 

@@ -15,6 +15,7 @@ history.json and compares byte for byte; a normal run re-reads git and refreshes
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import math
 import random
@@ -36,35 +37,20 @@ MAX_SAMPLES = 40
 
 T = {  # strings per language; numbers are never hard-coded here
     "hero_t": ("NetGeo in numbers", "NetGeo dalam angka"),
-    "hero_s": ("Counted from the repo on every update, never typed by hand.",
-               "Dihitung dari repo di setiap pembaruan, bukan diketik manual."),
     "version": ("version", "versi"), "vendors": ("vendors", "vendor"), "devices": ("device records", "data perangkat"),
     "modules": ("modules", "modul"), "targets": ("config targets", "target konfigurasi"),
     "tests": ("test functions", "fungsi uji"), "glb": ("3D model files", "berkas model 3D"),
     "cat_t": ("Device library by category", "Pustaka perangkat per kategori"),
-    "cat_s": ("Device records per category.", "Data perangkat per kategori."),
-    "mod": ("modules", "modul"),
     "d3_t": ("3D model coverage", "Cakupan model 3D"),
-    "d3_s": ("Honest ring: the rest still wear a placeholder.", "Cincin jujur: sisanya masih pakai placeholder."),
-    "d3_dev": ("devices with a model", "perangkat bermodel"), "d3_mod": ("modules with a model", "modul bermodel"),
-    "d3_ph": ("asset entries still marked placeholder in bundles", "entri aset masih berstatus placeholder di bundle"),
-    "ev_t": ("How well is each fact sourced?", "Seberapa kuat sumber tiap fakta?"),
-    "ev_s": ("V = checked against a source; empty = UNVERIFIED, still waiting for one.",
-             "V = dicek ke sumber; kosong = UNVERIFIED, masih menunggu sumber."),
-    "ev_all": ("all packs", "semua pack"),
-    "nos_t": ("Console realism per NOS", "Kedalaman konsol per NOS"),
-    "nos_s": ("Each dot is one vendor NOS: further right = its own command tables.",
-              "Tiap titik satu NOS vendor: makin kanan = tabel perintah sendiri."),
+    "d3_dev": ("devices with a model", "perangkat bermodel"),
+    "ev_t": ("How many facts are sourced?", "Berapa fakta yang bersumber?"),
+    "nos_t": ("Console depth per NOS", "Kedalaman konsol per NOS"),
     "nos_rows": ("vendor NOS rows in the registry", "baris NOS vendor di registry"),
-    "lvl_deep": ("deep", "deep"), "lvl_prompt": ("prompt", "prompt"), "lvl_shape": ("shape", "shape"),
-    "lvl_fallback": ("fallback", "fallback"),
-    "hist_t": ("Device library, week by week", "Pustaka perangkat, pekan demi pekan"),
-    "hist_s": ("Device records at the end of each week of git history.", "Data perangkat di akhir tiap pekan riwayat git."),
+    "lvl_deep": ("deep", "dalam"), "lvl_prompt": ("prompt", "prompt"), "lvl_shape": ("shape", "bentuk"),
+    "lvl_fallback": ("fallback", "cadangan"),
+    "hist_t": ("Device records over time", "Data perangkat dari waktu ke waktu"),
     "d3_dev_line": ("{h} of {t} devices have a 3D model", "{h} dari {t} perangkat punya model 3D"),
-    "d3_mod_line": ("{h} of {t} modules too", "{h} dari {t} modul juga"),
-    "d3_files_line": ("{f} GLB files; {p} bundle entries still placeholder", "{f} berkas GLB; {p} entri bundle masih placeholder"),
-    "ev_big": ("of {n} device facts are sourced", "dari {n} fakta perangkat sudah bersumber"),
-    "ev_cell": ("each square is about {k} facts", "tiap kotak sekitar {k} fakta"),
+    "ev_v": ("sourced (V)", "bersumber (V)"), "ev_u": ("UNVERIFIED", "belum terverifikasi"),
     "no_hist": ("not enough git history here", "riwayat git belum cukup"),
 }
 
@@ -181,13 +167,18 @@ def history() -> dict:
 
 # ---------------------------------------------------------------- hand-drawn primitives
 W = 720
-FONT = "xkcd Script, Humor Sans, Comic Neue, Comic Sans MS, cursive"
-CSS = f"""<style>
-:root{{--bg:#16191f;--ink:#f4f4f2;--mut:#b6bac2;--trk:#262b34;--a:#ff6b5b;--b:#ffb347;--c:#5fd3c5}}
-@media (prefers-color-scheme:light){{:root{{--bg:#fffdf8;--ink:#1d1d1d;--mut:#55575c;--trk:#ece7dc;--a:#e0452f;--b:#c77700;--c:#12877a}}}}
-text{{font-family:{FONT};fill:var(--ink)}}
-.t{{font-size:24px;font-weight:700}}.s{{font-size:14px;fill:var(--mut)}}.l{{font-size:15px}}.v{{font-size:15px;font-weight:700}}
-.big{{font-size:34px;font-weight:700}}.m{{fill:var(--mut)}}
+FONT_FILE = ROOT / "scripts" / "fonts" / "PatrickHand-subset.woff2"  # OFL-1.1, see scripts/fonts/OFL-PatrickHand.txt
+STACK = '"NetGeo Hand","xkcd Script","Humor Sans","Comic Neue","Patrick Hand","Comic Sans MS",cursive'
+
+
+def css() -> str:
+    b64 = base64.b64encode(FONT_FILE.read_bytes()).decode()  # embedded: viewers rarely have a handwriting font
+    return f"""<style>
+@font-face{{font-family:"NetGeo Hand";src:url(data:font/woff2;base64,{b64}) format("woff2")}}
+:root{{--ink:#f4f4f2;--mut:#b6bac2;--a:#ff6b5b}}
+@media (prefers-color-scheme:light){{:root{{--ink:#1d1d1d;--mut:#55575c;--a:#e0452f}}}}
+text{{font-family:{STACK};fill:var(--ink)}}
+.t{{font-size:22px}}.l{{font-size:16px}}.s{{font-size:13px;fill:var(--mut)}}.big{{font-size:34px}}
 </style>"""
 
 
@@ -214,6 +205,20 @@ class Sketch:
             parts.append(f"M{n(p[0][0])} {n(p[0][1])}C{n(p[1][0])} {n(p[1][1])} {n(p[2][0])} {n(p[2][1])} {n(p[3][0])} {n(p[3][1])}")
         return "".join(parts)
 
+    def d_smooth(self, pts, amp=1.0) -> str:
+        """Smooth curve through pts (Catmull-Rom as cubic Beziers), drawn twice with wobble."""
+        n, out = self.n, []
+        for _ in range(2):
+            q = [(x + self.j(amp), y + self.j(amp)) for x, y in pts]
+            e = [q[0]] + q + [q[-1]]
+            d = f"M{n(q[0][0])} {n(q[0][1])}"
+            for i in range(1, len(e) - 2):
+                c1 = (e[i][0] + (e[i + 1][0] - e[i - 1][0]) / 6, e[i][1] + (e[i + 1][1] - e[i - 1][1]) / 6)
+                c2 = (e[i + 1][0] - (e[i + 2][0] - e[i][0]) / 6, e[i + 1][1] - (e[i + 2][1] - e[i][1]) / 6)
+                d += f"C{n(c1[0])} {n(c1[1])} {n(c2[0])} {n(c2[1])} {n(e[i + 1][0])} {n(e[i + 1][1])}"
+            out.append(d)
+        return "".join(out)
+
     def d_rrect(self, x, y, w, h, rad=8, amp=1.2) -> str:
         n, parts = self.n, []
         for _ in range(2):
@@ -228,149 +233,148 @@ class Sketch:
             parts.append(s)
         return "".join(parts)
 
+    def d_ring(self, cx, cy, r, a0, a1, amp=.8) -> str:
+        k = max(6, round(56 * (a1 - a0) / (2 * math.pi)))
+        pts = [(cx + (r + self.j(amp)) * math.cos(a0 + (a1 - a0) * i / k), cy + (r + self.j(amp)) * math.sin(a0 + (a1 - a0) * i / k)) for i in range(k + 1)]
+        return "M" + "L".join(f"{self.n(x)} {self.n(y)}" for x, y in pts)
+
     def stroke(self, d: str, color="var(--ink)", w=2.4, extra="") -> str:
         return f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"{extra}/>'
 
     def line(self, x1, y1, x2, y2, color="var(--ink)", w=2.4, amp=None) -> str:
         return self.stroke(self.d_line(x1, y1, x2, y2, amp), color, w)
 
+    def curve(self, pts, color="var(--a)", w=3.6, amp=1.0) -> str:
+        return self.stroke(self.d_smooth(pts, amp), color, w)
+
     def box(self, x, y, w, h, color="var(--ink)", sw=2.2, rad=8) -> str:
         return self.stroke(self.d_rrect(x, y, w, h, min(rad, h / 2), 1.1), color, sw)
 
-    def fill(self, x, y, w, h, color: str) -> str:
-        """Solid jittered blob plus a hatch of short diagonal scribbles: the 'coloured in' look."""
-        a, n = 1.4, self.n
+    def blob(self, x, y, w, h, color="var(--a)", opacity=.8) -> str:
+        a, n = 1.3, self.n
         c = [(x + self.j(a), y + self.j(a)), (x + w + self.j(a), y + self.j(a)), (x + w + self.j(a), y + h + self.j(a)), (x + self.j(a), y + h + self.j(a))]
-        blob = f'<path d="M{n(c[0][0])} {n(c[0][1])}L{n(c[1][0])} {n(c[1][1])}L{n(c[2][0])} {n(c[2][1])}L{n(c[3][0])} {n(c[3][1])}Z" fill="{color}" fill-opacity=".85"/>'
-        hatch, xx = [], x + 5
-        while xx < x + w - 2:
-            hatch.append(self.d_line(xx, y + h - 2, min(xx + h * .6, x + w - 1), y + 2, 0.5))
-            xx += 9
-        return blob + (self.stroke("".join(hatch), "var(--bg)", 1.1, ' stroke-opacity=".45"') if hatch else "")
+        return f'<path d="M{n(c[0][0])} {n(c[0][1])}L{n(c[1][0])} {n(c[1][1])}L{n(c[2][0])} {n(c[2][1])}L{n(c[3][0])} {n(c[3][1])}Z" fill="{color}" fill-opacity="{opacity}"/>'
 
-    def squiggle(self, x, y, w, color="var(--a)") -> str:
-        n, pts, xx, up = self.n, [], x, True
-        d = f"M{n(x)} {n(y)}"
-        while xx < x + w:
-            xx += 9
-            d += f"Q{n(xx - 4.5 + self.j(.6))} {n(y + (-3.2 if up else 3.2) + self.j(.6))} {n(xx)} {n(y + self.j(.5))}"
-            up = not up
-        return self.stroke(d, color, 2.4)
+    def axes(self, x0, y0, x1, y1) -> str:
+        return self.line(x0, y0 - 8, x0, y1, "var(--ink)", 2.6) + self.line(x0, y1, x1, y1, "var(--ink)", 2.6)
+
+
+MONTHS = (("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
+          ("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"))
+PACK_LABELS = {"cell-site": ("cell-site", "situs seluler"), "firewalls": ("firewalls", "firewall"), "modules": ("modules", "modul"),
+               "olt": ("OLT", "OLT"), "onu": ("ONU", "ONU"), "optical-transport": ("optical transport", "transport optik"),
+               "passive": ("passive", "pasif"), "power": ("power", "daya"), "routers": ("routers", "router"),
+               "servers": ("servers", "server"), "switches": ("switches", "switch"), "wireless-ap": ("wireless AP", "AP nirkabel")}
+
+
+def day_label(iso: str, lang: int) -> str:
+    """'2026-10-30' -> 'Oct 30' (en) / '30 Okt' (id)."""
+    m, d = MONTHS[lang][int(iso[5:7]) - 1], int(iso[8:])
+    return f"{m} {d}" if lang == 0 else f"{d} {m}"
 
 
 def txt(x, y, s, cls="l", anchor="start", extra="") -> str:
     return f'<text x="{x}" y="{y}" class="{cls}" text-anchor="{anchor}"{extra}>{escape(str(s))}</text>'
 
 
-def svg_open(height: int, label: str, width: int = W) -> str:
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" '
-            f'role="img" aria-label="{escape(label)}">\n<title>{escape(label)}</title>\n{CSS}\n')
-
-
-def frame(sk: Sketch, lang: int, key_t: str, key_s: str, height: int, body: str) -> str:
+def frame(lang: int, key_t: str, height: int, body: str) -> str:
+    """Transparent canvas: only a small centred hand-written title and the drawing."""
     label = T[key_t][lang]
-    return (svg_open(height, label)
-            + f'<rect x="2" y="2" width="{W - 4}" height="{height - 4}" rx="18" fill="var(--bg)"/>\n'
-            + sk.stroke(sk.d_rrect(3, 3, W - 6, height - 6, 16, 1.6), "var(--ink)", 2.2, ' stroke-opacity=".7"') + "\n"
-            + txt(28, 44, label, "t") + "\n" + sk.squiggle(28, 56, min(300, 11 * len(label))) + "\n"
-            + txt(28, 80, T[key_s][lang], "s") + "\n"
-            + f"{body}\n</svg>\n")
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {height}" width="{W}" height="{height}" '
+            f'role="img" aria-label="{escape(label)}">\n<title>{escape(label)}</title>\n{css()}\n'
+            f'{txt(W // 2, 30, label, "t", "middle")}\n{body}\n</svg>\n')
 
 
-def bar_rows(sk, rows, x0, top, bar_w, accent, row_h=30, label_x=28, val_fmt=str, extra=None) -> str:
-    """rows: [(label, value, color)] -> labels, sketchy axis and coloured-in bars with the value after the bar."""
-    peak = max((v for _, v, _ in rows), default=1) or 1
-    out = [sk.line(x0, top - 6, x0, top + len(rows) * row_h, "var(--ink)", 2.4)]
-    for i, (label, v, color) in enumerate(rows):
-        y = top + i * row_h
-        bw = max(8, round(bar_w * v / peak)) if v else 0
-        out.append(txt(label_x, y + 17, label))
-        if bw:
-            out.append(sk.fill(x0 + 3, y + 2, bw, 20, f"var(--{color})"))
-            out.append(sk.box(x0 + 3, y + 2, bw, 20, "var(--ink)", 1.6, 4))
-        out.append(txt(x0 + 3 + bw + 10, y + 18, val_fmt(v), "v"))
-        if extra:
-            out.append(extra(i))
-    return "\n".join(out)
-
-
-# ---------------------------------------------------------------- charts (one idea each)
-def series_path(sk: Sketch, pts, color, w=3.6, amp=1.1) -> str:
-    return "".join(sk.line(*pts[i], *pts[i + 1], color, w, amp) for i in range(len(pts) - 1))
+# ---------------------------------------------------------------- charts (one idea each, nothing else)
+def chart_history(s: dict, lang: int) -> str:
+    """One smooth coral line (device records over time), labelled at its end, tiny legend box."""
+    sk = Sketch(f"history-{lang}")
+    h = s["_history"]
+    dates, vals = h["dates"], h["devices"]
+    if len(dates) < 2:
+        return frame(lang, "hist_t", 120, txt(W // 2, 80, T["no_hist"][lang], "l", "middle"))
+    H, x0, x1, y0, y1 = 380, 76, W - 64, 70, 380 - 56
+    ymax = nice_max(max(vals))
+    ords = [date.fromisoformat(d).toordinal() for d in dates]
+    X = lambda i: x0 + (x1 - x0) * (ords[i] - ords[0]) / max(1, ords[-1] - ords[0])  # noqa: E731
+    Y = lambda v: y1 - (y1 - y0) * v / ymax  # noqa: E731
+    pts = [(X(i), Y(v)) for i, v in enumerate(vals)]
+    body = [sk.axes(x0, y0, x1 + 12, y1), txt(x0 - 12, y1 + 5, 0, "s", "end"), txt(x0 - 12, y0 + 5, ymax, "s", "end"),
+            txt(x0, y1 + 26, day_label(dates[0], lang), "s", "middle"), txt(round(pts[-1][0]), y1 + 26, day_label(dates[-1], lang), "s", "middle"),
+            sk.curve(pts, "var(--a)", 4, 1.0),
+            f'<circle cx="{sk.n(pts[-1][0])}" cy="{sk.n(pts[-1][1])}" r="5" fill="none" stroke="var(--a)" stroke-width="3"/>',
+            txt(round(pts[-1][0]) - 12, round(pts[-1][1]) - 4, vals[-1], "l", "end", ' style="fill:var(--a)"'),
+            sk.box(x0 + 20, y0 + 2, 190, 34, "var(--ink)", 2, 8), sk.line(x0 + 32, y0 + 19, x0 + 62, y0 + 19, "var(--a)", 3.6, 1),
+            txt(x0 + 72, y0 + 24, T["devices"][lang], "s")]
+    return frame(lang, "hist_t", H, "\n".join(body))
 
 
 def chart_hero(s: dict, lang: int) -> str:
-    """Six stat cards; the four that have a git history carry a tiny sparkline."""
+    """Four tiny axes-and-line panels with the current number under each; no boxes."""
     sk = Sketch(f"hero-{lang}")
     h = s["_history"]
-    cards = [(f"v{s['version']}", "version", None), (s["vendors"], "vendors", None),
-             (s["devices"], "devices", "devices"), (s["modules"], "modules", "modules"),
-             (s["three_d"]["glb_files"], "glb", "glb_files"), (s["backend_tests"]["functions"], "tests", "tests")]
+    cols = [("devices", s["devices"], "devices"), ("modules", s["modules"], "modules"),
+            ("glb_files", s["three_d"]["glb_files"], "glb"), ("tests", s["backend_tests"]["functions"], "tests")]
+    ords = [date.fromisoformat(d).toordinal() for d in h["dates"]]
     body = []
-    for i, (val, key, hk) in enumerate(cards):
-        x, y = 28 + (i % 3) * 223, 104 + (i // 3) * 122
-        body.append(sk.box(x, y, 209, 106, "var(--ink)", 2.2, 14))
-        body.append(txt(x + 18, y + 52, val, "big", extra=f' style="fill:var(--{("a", "b", "c")[i % 3]})"'))
-        body.append(txt(x + 18, y + 84, T[key][lang], "l m"))
-        if hk and len(h["dates"]) > 1:
-            ords = [date.fromisoformat(d).toordinal() for d in h["dates"]]
-            lo, hi, top = ords[0], ords[-1], max(h[hk]) or 1
-            pts = [(x + 120 + 70 * (o - lo) / max(1, hi - lo), y + 56 - 34 * v / top) for o, v in zip(ords, h[hk])]
-            body.append(series_path(sk, pts, f"var(--{('a', 'b', 'c')[i % 3]})", 2.4, .6))
-    return frame(sk, lang, "hero_t", "hero_s", 350, "\n".join(body))
+    for i, (hk, val, key) in enumerate(cols):
+        cx = 30 + 82 + i * 165
+        x0, x1, y0, y1 = cx - 66, cx + 66, 62, 140
+        body.append(sk.axes(x0, y0, x1, y1))
+        if len(ords) > 1:
+            top = max(h[hk]) or 1
+            pts = [(x0 + 6 + (x1 - x0 - 12) * (o - ords[0]) / max(1, ords[-1] - ords[0]), y1 - 4 - (y1 - y0 - 12) * v / top) for o, v in zip(ords, h[hk])]
+            body.append(sk.curve(pts, "var(--a)", 3, .6))
+        body.append(txt(cx, 184, val, "big", "middle", ' style="fill:var(--a)"') + txt(cx, 206, T[key][lang], "s", "middle"))
+    return frame(lang, "hero_t", 226, "\n".join(body))
 
 
 def chart_categories(s: dict, lang: int) -> str:
+    """Hand-coloured bars, one per category, value after each bar."""
     sk = Sketch(f"categories-{lang}")
-    cats = sorted(((n, c["devices"]) for n, c in s["categories"].items() if c["devices"]), key=lambda kv: (-kv[1], kv[0]))
-    body = bar_rows(sk, [(n, v, "a") for n, v in cats], 190, 108, 330, "a", row_h=32)
-    return frame(sk, lang, "cat_t", "cat_s", 130 + len(cats) * 32, body)
-
-
-def ring_d(sk: Sketch, cx, cy, r, a0, a1, amp=.8) -> str:
-    n = max(6, round(56 * (a1 - a0) / (2 * math.pi)))
-    pts = [(cx + (r + sk.j(amp)) * math.cos(a0 + (a1 - a0) * k / n), cy + (r + sk.j(amp)) * math.sin(a0 + (a1 - a0) * k / n)) for k in range(n + 1)]
-    return "M" + "L".join(f"{sk.n(x)} {sk.n(y)}" for x, y in pts)
+    rows = sorted(((n, c["devices"]) for n, c in s["categories"].items() if c["devices"]), key=lambda kv: (-kv[1], kv[0]))
+    x0, top, peak = 190, 62, max(v for _, v in rows)
+    body = [sk.line(x0, top - 8, x0, top + len(rows) * 28, "var(--ink)", 2.6)]
+    for i, (name, v) in enumerate(rows):
+        y, bw = top + i * 28, max(8, round(330 * v / peak))
+        body += [txt(x0 - 12, y + 17, PACK_LABELS.get(name, (name, name))[lang], "l", "end"), sk.blob(x0 + 3, y + 3, bw, 18), sk.box(x0 + 3, y + 3, bw, 18, "var(--ink)", 1.6, 4),
+                 txt(x0 + bw + 14, y + 18, v, "l")]
+    return frame(lang, "cat_t", top + len(rows) * 28 + 20, "\n".join(body))
 
 
 def chart_3d(s: dict, lang: int) -> str:
-    """A hand-drawn donut: share of device records that already have a 3D model."""
+    """A hand-drawn ring: share of device records that already have a 3D model."""
     sk = Sketch(f"3d-{lang}")
     d = s["three_d"]
     frac = d["devices_with_glb"] / s["devices"]
-    cx, cy, r, start = 150, 214, 80, -math.pi / 2
-    body = [sk.stroke(ring_d(sk, cx, cy, r, 0, 2 * math.pi, .3), "var(--trk)", 26),
-            sk.stroke(ring_d(sk, cx, cy, r, start, start + 2 * math.pi * frac, .6), "var(--a)", 26),
-            sk.stroke(ring_d(sk, cx, cy, r + 13, 0, 2 * math.pi), "var(--ink)", 2), sk.stroke(ring_d(sk, cx, cy, r - 13, 0, 2 * math.pi), "var(--ink)", 2),
-            txt(cx, cy + 14, f"{round(100 * frac)}%", "big", "middle", ' style="font-size:44px"'),
-            txt(330, 190, T["d3_dev_line"][lang].format(h=d["devices_with_glb"], t=s["devices"]), "l"),
-            txt(330, 222, T["d3_mod_line"][lang].format(h=d["modules_with_glb"], t=s["modules"]), "l m"),
-            txt(330, 254, T["d3_files_line"][lang].format(f=d["glb_files"], p=d["bundle_asset_status"].get("placeholder", 0)), "s")]
-    return frame(sk, lang, "d3_t", "d3_s", 340, "\n".join(body))
+    cx, cy, r = W // 2, 168, 80
+    body = [sk.stroke(sk.d_ring(cx, cy, r, -math.pi / 2, -math.pi / 2 + 2 * math.pi * frac, .7), "var(--a)", 24, ' stroke-opacity=".9"'),
+            sk.stroke(sk.d_ring(cx, cy, r + 13, 0, 2 * math.pi), "var(--ink)", 2), sk.stroke(sk.d_ring(cx, cy, r - 13, 0, 2 * math.pi), "var(--ink)", 2),
+            txt(cx, cy + 14, f"{round(100 * frac)}%", "big", "middle"),
+            txt(cx, 290, T["d3_dev_line"][lang].format(h=d["devices_with_glb"], t=s["devices"]), "s", "middle")]
+    return frame(lang, "d3_t", 308, "\n".join(body))
 
 
 def chart_evidence(s: dict, lang: int) -> str:
-    """A 10x10 waffle: each square is ~1% of all device facts; filled = checked against a source (V)."""
+    """A 10x10 waffle: filled squares = facts checked against a source (V), empty = UNVERIFIED."""
     sk = Sketch(f"evidence-{lang}")
     tot: Counter = Counter()
     for c in s["provenance"].values():
         tot.update(c)
     n, v = sum(tot.values()), tot.get("V", 0)
-    filled = round(100 * v / n)
+    filled, x0, y0 = round(100 * v / n), (W - 290) // 2, 56
     body = []
     for k in range(100):
-        x, y = 36 + (k % 10) * 29, 104 + (k // 10) * 29
-        a = .9
-        q = [(x + sk.j(a), y + sk.j(a)), (x + 22 + sk.j(a), y + sk.j(a)), (x + 22 + sk.j(a), y + 22 + sk.j(a)), (x + sk.j(a), y + 22 + sk.j(a))]
+        x, y = x0 + (k % 10) * 29, y0 + (k // 10) * 29
+        q = [(x + sk.j(.9), y + sk.j(.9)), (x + 22 + sk.j(.9), y + sk.j(.9)), (x + 22 + sk.j(.9), y + 22 + sk.j(.9)), (x + sk.j(.9), y + 22 + sk.j(.9))]
         d = "M" + "L".join(f"{sk.n(px)} {sk.n(py)}" for px, py in q) + "Z"
-        body.append(f'<path d="{d}" fill="var(--c)" fill-opacity=".9" stroke="var(--ink)" stroke-width="1.4" stroke-linejoin="round"/>' if k < filled
-                    else f'<path d="{d}" fill="none" stroke="var(--ink)" stroke-opacity=".55" stroke-width="1.6" stroke-linejoin="round"/>')
-    body += [txt(356, 168, f"{round(100 * v / n)}%", "big", extra=' style="font-size:60px;fill:var(--c)"'),
-             txt(356, 204, T["ev_big"][lang].format(n=n), "l"),
-             txt(356, 232, T["ev_cell"][lang].format(k=max(1, round(n / 100))), "s"),
-             sk.fill(356, 266, 16, 14, "var(--c)") + txt(380, 279, "V", "s"),
-             sk.box(420, 266, 16, 14, "var(--ink)", 1.6, 3) + txt(444, 279, "UNVERIFIED", "s")]
-    return frame(sk, lang, "ev_t", "ev_s", 410, "\n".join(body))
+        body.append(f'<path d="{d}" fill="var(--a)" fill-opacity=".85" stroke="var(--ink)" stroke-width="1.4" stroke-linejoin="round"/>' if k < filled
+                    else f'<path d="{d}" fill="none" stroke="var(--ink)" stroke-opacity=".6" stroke-width="1.6" stroke-linejoin="round"/>')
+    ly = y0 + 10 * 29 + 18
+    body += [sk.box(W // 2 - 230, ly, 460, 34, "var(--ink)", 2, 8), sk.blob(W // 2 - 214, ly + 10, 14, 14),
+             txt(W // 2 - 192, ly + 23, f"{T['ev_v'][lang]} {v}", "s"), sk.box(W // 2 + 6, ly + 10, 14, 14, "var(--ink)", 1.6, 3),
+             txt(W // 2 + 28, ly + 23, f"{T['ev_u'][lang]} {n - v}", "s")]
+    return frame(lang, "ev_t", ly + 56, "\n".join(body))
 
 
 def chart_nos(s: dict, lang: int) -> str:
@@ -378,45 +382,18 @@ def chart_nos(s: dict, lang: int) -> str:
     sk = Sketch(f"nos-{lang}")
     rows = s["nos"]["rows"]
     order = ["fallback", "shape", "prompt", "deep"]
-    colors = {"fallback": "a", "shape": "b", "prompt": "b", "deep": "c"}
-    X = lambda lv: 250 + order.index(lv) * 130  # noqa: E731
-    body = [txt(X(lv), 112, T["lvl_" + lv][lang], "s", "middle") for lv in order]
+    X = lambda lv: 290 + order.index(lv) * 120  # noqa: E731
+    body = [txt(X(lv), 62, T["lvl_" + lv][lang], "s", "middle") for lv in order]
     for i, r in enumerate(rows):
-        y = 142 + i * 30
-        body.append(txt(28, y + 5, f"{r['vendor']} / {r['nos']}"))
-        body.append(sk.line(190, y, X(r["level"]), y, "var(--ink)", 2, .8))
-        body.append(f'<circle cx="{X(r["level"])}" cy="{y}" r="8" fill="var(--{colors[r["level"]]})" stroke="var(--ink)" stroke-width="2"/>')
-    end = 142 + len(rows) * 30 + 6
-    body.append(txt(28, end + 14, f"{s['nos']['registry_rows']} {T['nos_rows'][lang]}  |  {s['nos']['config_targets']} {T['targets'][lang]}", "s"))
-    return frame(sk, lang, "nos_t", "nos_s", end + 38, "\n".join(body))
+        y = 92 + i * 28
+        body += [txt(30, y + 5, f"{r['vendor']} / {r['nos']}", "l"), sk.line(220, y, X(r["level"]), y, "var(--ink)", 2, .8),
+                 f'<circle cx="{X(r["level"])}" cy="{y}" r="8" fill="var(--a)" fill-opacity=".9" stroke="var(--ink)" stroke-width="2"/>']
+    return frame(lang, "nos_t", 92 + len(rows) * 28 + 6, "\n".join(body))
 
 
 def nice_max(v: float) -> int:
     mag = 10 ** math.floor(math.log10(max(v, 1)))
     return int(next(m * mag for m in (1, 2, 2.5, 5, 10) if m * mag >= v * 1.05))
-
-
-def chart_history(s: dict, lang: int) -> str:
-    """One line, one number: device records over time, labelled at the end (no legend)."""
-    sk = Sketch(f"history-{lang}")
-    h = s["_history"]
-    dates, vals = h["dates"], h["devices"]
-    if len(dates) < 2:
-        return frame(sk, lang, "hist_t", "hist_s", 160, txt(28, 120, T["no_hist"][lang], "l"))
-    H, x0, x1, y0, y1 = 380, 76, W - 70, 122, 380 - 58
-    ymax = nice_max(max(vals))
-    ords = [date.fromisoformat(d).toordinal() for d in dates]
-    X = lambda i: x0 + (x1 - x0) * (ords[i] - ords[0]) / max(1, ords[-1] - ords[0])  # noqa: E731
-    Y = lambda v: y1 - (y1 - y0) * v / ymax  # noqa: E731
-    pts = [(X(i), Y(v)) for i, v in enumerate(vals)]
-    body = [sk.line(x0, y0 - 10, x0, y1, "var(--ink)", 2.6), sk.line(x0, y1, x1 + 14, y1, "var(--ink)", 2.6),
-            txt(x0 - 12, y1 + 5, 0, "s", "end"), txt(x0 - 12, y0 + 5, ymax, "s", "end"),
-            txt(x0, y1 + 28, dates[0][5:], "s", "middle"), txt(round(X(len(dates) - 1)), y1 + 28, dates[-1][5:], "s", "middle"),
-            series_path(sk, pts, "var(--a)", 4, 1.2),
-            f'<circle cx="{sk.n(pts[-1][0])}" cy="{sk.n(pts[-1][1])}" r="5" fill="var(--bg)" stroke="var(--a)" stroke-width="3"/>',
-            txt(x0 + 16, y0 + 34, vals[-1], "big", extra=' style="font-size:60px;fill:var(--a)"'),
-            txt(x0 + 16, y0 + 62, T["devices"][lang], "l m")]
-    return frame(sk, lang, "hist_t", "hist_s", H, "\n".join(body))
 
 
 CHARTS = {"hero": chart_hero, "history": chart_history, "categories": chart_categories, "3d": chart_3d,
