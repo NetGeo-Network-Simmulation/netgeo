@@ -13,6 +13,11 @@
 # =============================================================================
 
 services:
+  # Only the gateway reaches the backend with a client in X-Forwarded-For (nginx.lan.conf).
+  backend:
+    environment:
+      NETGEO_TRUSTED_PROXIES: ${NETGEO_TRUSTED_PROXIES:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
+
   gateway:
     image: nginx:1.30.6-alpine
     restart: unless-stopped

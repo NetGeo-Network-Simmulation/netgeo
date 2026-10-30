@@ -177,7 +177,7 @@ def test_remote_mode_never_mounts_or_runs_bundled_backend(monkeypatch):
     monkeypatch.setattr(
         launcher,
         "_start_remote_frontend",
-        lambda origin: (
+        lambda origin, *_a: (
             "http://127.0.0.1:8124/?netgeoRuntime=native-remote&netgeoEngine=https%3A%2F%2Fengine.test%3A9443",
             fake_server,
             fake_thread,
@@ -202,7 +202,7 @@ def test_remote_health_failure_is_honest_and_does_not_start_ui(monkeypatch):
         "_check_remote_health",
         lambda _origin: (_ for _ in ()).throw(SystemExit("remote engine unavailable: timed out")),
     )
-    monkeypatch.setattr(launcher, "_start_remote_frontend", lambda _origin: pytest.fail("unhealthy remote started UI"))
+    monkeypatch.setattr(launcher, "_start_remote_frontend", lambda _origin, *_a: pytest.fail("unhealthy remote started UI"))
     with pytest.raises(SystemExit, match="remote engine unavailable"):
         launcher.main()
 

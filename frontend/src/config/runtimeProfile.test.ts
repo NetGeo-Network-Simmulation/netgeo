@@ -6,6 +6,7 @@ import {
   normalizeLocalOrigin,
   normalizeRemoteOrigin,
   readRuntimeProfile,
+  remoteTransport,
   runtimeApiBase,
   runtimeProfileFromSearch,
   runtimeWebSocketBase,
@@ -188,10 +189,42 @@ describe('runtime profile', () => {
     await applyRuntimeProfile({ mode: 'native-remote', remoteOrigin: 'https://engine.test:9443/path' }, reload);
     await applyRuntimeProfile({ mode: 'native-offline', remoteOrigin: '' }, reload);
 
-    expect(switchRuntime).toHaveBeenNthCalledWith(1, 'native-remote', 'https://engine.test:9443');
-    expect(switchRuntime).toHaveBeenNthCalledWith(2, 'native-offline', '');
+    expect(switchRuntime).toHaveBeenNthCalledWith(1, 'native-remote', 'https://engine.test:9443', false);
+    expect(switchRuntime).toHaveBeenNthCalledWith(2, 'native-offline', '', false);
     expect(reload).not.toHaveBeenCalled();
     expect(localStorage.length).toBe(0);
     fetchMock.mockRestore();
+  });
+
+  it('L7: plain http to a remote engine needs https, or an explicit LAN opt-in', async () => {
+    expect(remoteTransport('https://engine.example.com')).toBe('secure');
+    expect(remoteTransport('http://localhost:8000')).toBe('secure');
+    for (const lan of ['http://10.0.0.5:8000', 'http://172.16.0.1', 'http://172.31.9.9', 'http://192.168.1.2', 'http://100.64.0.1', 'http://100.127.9.9', 'http://box.ts.net', 'http://[fd12::1]:8000']) {
+      expect(remoteTransport(lan)).toBe('lan');
+    }
+    for (const bad of ['http://engine.example.com', 'http://203.0.113.9', 'http://172.32.0.1', 'http://100.128.0.1', 'http://192.169.1.1', 'http://[2001:db8::1]']) {
+      expect(remoteTransport(bad)).toBe('blocked');
+    }
+
+    expect(() => saveRuntimeProfile({ mode: 'native-remote', remoteOrigin: 'http://10.0.0.5:8000' })).toThrow('plain http');
+    expect(() => saveRuntimeProfile({ mode: 'native-remote', remoteOrigin: 'http://203.0.113.9:8000', allowInsecureLan: true })).toThrow('https://');
+    saveRuntimeProfile({ mode: 'native-remote', remoteOrigin: 'http://10.0.0.5:8000', allowInsecureLan: true });
+    expect(readRuntimeProfile()).toEqual({ mode: 'native-remote', remoteOrigin: 'http://10.0.0.5:8000', localOrigin: '', allowInsecureLan: true });
+
+    // a stored cleartext profile without the opt-in is dropped, not trusted
+    localStorage.setItem('netgeo.runtime-profile', JSON.stringify({ mode: 'native-remote', remoteOrigin: 'http://203.0.113.9:8000', allowInsecureLan: true }));
+    expect(readRuntimeProfile().mode).toBe('native-offline');
+
+    const fetchMock = vi.spyOn(globalThis, 'fetch');
+    await expect(checkRemoteEngine('http://10.0.0.5:8000')).rejects.toThrow('plain http');
+    expect(fetchMock).not.toHaveBeenCalled();
+    fetchMock.mockRestore();
+
+    const nativeLoopback = { origin: 'http://127.0.0.1:8123', native: true };
+    const q = '?netgeoRuntime=native-remote&netgeoEngine=http%3A%2F%2F10.0.0.5%3A8000';
+    expect(runtimeProfileFromSearch(q, nativeLoopback)).toBeNull();
+    expect(runtimeProfileFromSearch(`${q}&netgeoInsecureLan=1`, nativeLoopback)).toEqual({
+      mode: 'native-remote', remoteOrigin: 'http://10.0.0.5:8000', localOrigin: '', allowInsecureLan: true,
+    });
   });
 });

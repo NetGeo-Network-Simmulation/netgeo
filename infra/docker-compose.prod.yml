@@ -44,12 +44,17 @@ services:
   redis:
     image: redis:7-alpine
     restart: always
-    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD wajib diisi (hex/alfanumerik, tanpa karakter khusus URL)}
+    command:
+      - sh
+      - -c
+      - exec redis-server --appendonly yes --maxmemory-policy noeviction --requirepass "$$REDIS_PASSWORD"
     volumes:
       - redisdata:/data
     networks: [internal]
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
       interval: 10s
       timeout: 3s
       retries: 5
@@ -66,7 +71,10 @@ services:
     environment:
       ENVIRONMENT: production
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-netgeo}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-netgeo}
-      REDIS_URL: redis://redis:6379/0
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD wajib diisi}@redis:6379/0
+      # nginx (frontend container) is the only way in: believe its X-Forwarded-For
+      # for rate limiting. Docker bridge ranges; narrow it if you pin the subnet.
+      NETGEO_TRUSTED_PROXIES: ${NETGEO_TRUSTED_PROXIES:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
       SECRET_KEY: ${SECRET_KEY:?SECRET_KEY wajib diisi}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
       ENABLE_HSTS: "true"
@@ -126,7 +134,7 @@ services:
     restart: unless-stopped
     privileged: true
     environment:
-      REDIS_URL: redis://redis:6379/0      # konsumsi job dari nf:q:emul
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD wajib diisi}@redis:6379/0      # konsumsi job dari nf:q:emul
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - clab_lab:/lab

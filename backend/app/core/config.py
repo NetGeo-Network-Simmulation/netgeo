@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import sys
 from functools import lru_cache
+from urllib.parse import urlsplit
 
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -44,6 +45,9 @@ class Settings(BaseSettings):
     # sets NETGEO_ALLOWED_HOSTS to loopback + its bound port (DNS-rebinding guard);
     # the middleware re-reads the environment per request, so a later value wins.
     NETGEO_ALLOWED_HOSTS: str = ""
+    # Comma-separated IPs/CIDRs of reverse proxies (the gateway) whose X-Forwarded-For /
+    # X-Real-IP may be believed for rate limiting. Empty = never (native, direct).
+    NETGEO_TRUSTED_PROXIES: str = ""
     # One-time first-run setup token. Empty = generate a random one at startup and
     # log it. The native launcher supplies its own and auto-claims it.
     NETGEO_SETUP_TOKEN: str = ""
@@ -203,6 +207,19 @@ class Settings(BaseSettings):
             flush=True,
         )
         return self
+
+    @model_validator(mode="after")
+    def _check_redis_password(self) -> Settings:
+        """Production refuses a networked Redis without a password (loopback is exempt)."""
+        if self.ENVIRONMENT != "production":
+            return self
+        u = urlsplit(self.REDIS_URL)
+        if u.password or u.hostname in (None, "localhost", "127.0.0.1", "::1"):
+            return self
+        raise ValueError(
+            "[FATAL] REDIS_URL has no password in production. Set REDIS_PASSWORD and use "
+            "redis://:<password>@host:6379/0 (the prod compose file does this from REDIS_PASSWORD)."
+        )
 
     # ---------------------------------------------------------------------------
     # Properties

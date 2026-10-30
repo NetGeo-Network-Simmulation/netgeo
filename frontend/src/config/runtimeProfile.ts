@@ -9,6 +9,8 @@ export interface RuntimeProfile {
   mode: DistributionMode;
   remoteOrigin: string;
   localOrigin?: string;
+  /** User opted in to plain http:// toward a private/tailnet host (default: https only). */
+  allowInsecureLan?: boolean;
 }
 
 const STORAGE_KEY = 'netgeo.runtime-profile';
@@ -39,6 +41,34 @@ export function normalizeLocalOrigin(value: string): string | null {
   return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]' ? origin : null;
 }
 
+function isLanHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  if (host.endsWith('.ts.net')) return true;
+  if (/^\[f[cd][0-9a-f]{2}:/.test(host)) return true; // IPv6 ULA fc00::/7
+  const m = /^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(host);
+  if (!m) return false;
+  const [a, b] = [Number(m[1]), Number(m[2])];
+  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
+}
+
+/** 'secure' = https or loopback; 'lan' = plain http to a private/tailnet host (needs the
+ *  explicit opt-in); 'blocked' = plain http anywhere else (password/JWT would cross the
+ *  network in cleartext). shortcut: other hostnames are 'blocked' since DNS could point
+ *  anywhere; only IP literals and *.ts.net are recognised as private. */
+export function remoteTransport(origin: string): 'secure' | 'lan' | 'blocked' {
+  const url = new URL(origin);
+  if (url.protocol === 'https:' || normalizeLocalOrigin(origin)) return 'secure';
+  return isLanHost(url.hostname) ? 'lan' : 'blocked';
+}
+
+export function remoteTransportError(origin: string, allowInsecureLan: boolean | undefined): string | null {
+  const kind = remoteTransport(origin);
+  if (kind === 'secure' || (kind === 'lan' && allowInsecureLan)) return null;
+  return kind === 'lan'
+    ? 'This server uses plain http://. Your password and session token would cross the network unencrypted; allow insecure LAN only for a network you trust, or use https://.'
+    : 'Remote servers must use https:// (plain http would expose your password and session token).';
+}
+
 export function readsRemoteBackend(mode: DistributionMode): boolean {
   return mode === 'native-remote' || mode === 'full-online';
 }
@@ -63,7 +93,8 @@ function currentPage(): PageContext {
  *  page's own origin or a loopback engine; the one legitimate cross-origin
  *  case is the native launcher (pywebview shell serving the UI from loopback)
  *  attaching to a user-configured remote engine. */
-function queryEngineAllowed(origin: string, page: PageContext): boolean {
+function queryEngineAllowed(origin: string, page: PageContext, allowInsecureLan: boolean): boolean {
+  if (remoteTransportError(origin, allowInsecureLan)) return false;
   if (origin === page.origin || normalizeLocalOrigin(origin)) return true;
   return page.native && normalizeLocalOrigin(page.origin) !== null;
 }
@@ -74,7 +105,9 @@ export function runtimeProfileFromSearch(search: string, page: PageContext = cur
   const engine = params.get('netgeoEngine') ?? '';
   if (mode === 'native-remote' || mode === 'full-online') {
     const remoteOrigin = normalizeRemoteOrigin(engine);
-    return remoteOrigin && queryEngineAllowed(remoteOrigin, page) ? { mode, remoteOrigin, localOrigin: '' } : null;
+    const allowInsecureLan = params.get('netgeoInsecureLan') === '1';
+    if (!remoteOrigin || !queryEngineAllowed(remoteOrigin, page, allowInsecureLan)) return null;
+    return { mode, remoteOrigin, localOrigin: '', ...(allowInsecureLan && { allowInsecureLan }) };
   }
   if (mode === 'headless') {
     const localOrigin = normalizeLocalOrigin(engine);
@@ -94,6 +127,7 @@ function consumeLauncherProfile(): RuntimeProfile | null {
   const url = new URL(window.location.href);
   url.searchParams.delete('netgeoRuntime');
   url.searchParams.delete('netgeoEngine');
+  url.searchParams.delete('netgeoInsecureLan');
   try {
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
   } catch {
@@ -102,9 +136,11 @@ function consumeLauncherProfile(): RuntimeProfile | null {
   return profile;
 }
 
-export async function checkRemoteEngine(origin: string): Promise<string> {
+export async function checkRemoteEngine(origin: string, allowInsecureLan = false): Promise<string> {
   const normalized = normalizeRemoteOrigin(origin);
   if (!normalized) throw new Error('Enter a valid http:// or https:// server origin.');
+  const insecure = remoteTransportError(normalized, allowInsecureLan);
+  if (insecure) throw new Error(insecure);
   const healthUrl = `${normalized}/api/health`;
   let response: Response;
   try {
@@ -135,9 +171,11 @@ export function readRuntimeProfile(): RuntimeProfile {
     if (launcherProfile) return launcherProfile;
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<RuntimeProfile> | null;
     const mode = stored?.mode && MODES.has(stored.mode) ? stored.mode : DEFAULT_PROFILE.mode;
-    const remoteOrigin = normalizeRemoteOrigin(stored?.remoteOrigin ?? '') ?? '';
+    const allowInsecureLan = stored?.allowInsecureLan === true;
+    const storedOrigin = normalizeRemoteOrigin(stored?.remoteOrigin ?? '') ?? '';
+    const remoteOrigin = storedOrigin && !remoteTransportError(storedOrigin, allowInsecureLan) ? storedOrigin : '';
     const localOrigin = normalizeLocalOrigin(stored?.localOrigin ?? '') ?? '';
-    return { mode: readsRemoteBackend(mode) && !remoteOrigin ? 'native-offline' : mode, remoteOrigin, localOrigin };
+    return { mode: readsRemoteBackend(mode) && !remoteOrigin ? 'native-offline' : mode, remoteOrigin, localOrigin, ...(allowInsecureLan && { allowInsecureLan }) };
   } catch {
     return DEFAULT_PROFILE;
   }
@@ -147,6 +185,8 @@ export function saveRuntimeProfile(profile: RuntimeProfile): void {
   const remoteOrigin = normalizeRemoteOrigin(profile.remoteOrigin) ?? '';
   const localOrigin = profile.localOrigin?.trim() ? normalizeLocalOrigin(profile.localOrigin) : '';
   if (readsRemoteBackend(profile.mode) && !remoteOrigin) throw new Error('A valid remote server origin is required.');
+  const insecure = remoteOrigin ? remoteTransportError(remoteOrigin, profile.allowInsecureLan) : null;
+  if (insecure) throw new Error(insecure);
   if (localOrigin === null) throw new Error('Local engine must use a loopback HTTP(S) address and a port from 1 to 65535.');
   localStorage.setItem(
     STORAGE_KEY,
@@ -160,10 +200,10 @@ export async function applyRuntimeProfile(profile: RuntimeProfile, reload: () =>
     : profile.mode === 'headless' && profile.localOrigin?.trim()
       ? normalizeLocalOrigin(profile.localOrigin)
       : null;
-  if (endpoint) await checkRemoteEngine(endpoint);
+  if (endpoint) await checkRemoteEngine(endpoint, profile.allowInsecureLan);
   const nativeApi = typeof window !== 'undefined' ? window.pywebview?.api : undefined;
   if (nativeApi?.switch_runtime_profile) {
-    await nativeApi.switch_runtime_profile(profile.mode, endpoint ?? '');
+    await nativeApi.switch_runtime_profile(profile.mode, endpoint ?? '', profile.allowInsecureLan === true);
     return;
   }
   saveRuntimeProfile(profile);

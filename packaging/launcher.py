@@ -17,6 +17,7 @@ from __future__ import annotations
 import ctypes
 import ctypes.util
 import functools
+import ipaddress
 import json
 import os
 import secrets
@@ -239,8 +240,42 @@ def _option_value(args: list[str], name: str, env_name: str) -> str | None:
     return value if value else None
 
 
-def _normalize_engine_origin(value: str) -> str:
-    """Return an HTTP(S) origin suitable for both REST and WebSocket use."""
+_LAN_NETS = tuple(
+    ipaddress.ip_network(n)
+    for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "fc00::/7")
+)
+
+
+def _cleartext_ok(host: str, allow_insecure_lan: bool) -> bool:
+    """http:// is acceptable for loopback, or (explicitly opted in) a private/tailnet
+    address. shortcut: other hostnames need https because DNS could point anywhere;
+    only IP literals and *.ts.net (tailnet, WireGuard-encrypted) are recognised."""
+    host = host.rstrip(".").lower()
+    if host == "localhost":
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return allow_insecure_lan and host.endswith(".ts.net")
+    return ip.is_loopback or (allow_insecure_lan and any(ip in n for n in _LAN_NETS if n.version == ip.version))
+
+
+def _remote_profile(origin: str, allow_insecure_lan: bool) -> dict:
+    # The opt-in key is stored only when set, so a default profile stays minimal.
+    profile = {"mode": "native-remote", "engineOrigin": origin}
+    return {**profile, "allowInsecureLan": True} if allow_insecure_lan else profile
+
+
+def _allow_insecure_lan(args: list[str]) -> bool:
+    return "--allow-insecure-lan" in args or os.environ.get("NETGEO_ALLOW_INSECURE_LAN") == "1"
+
+
+def _normalize_engine_origin(value: str, allow_insecure_lan: bool = False) -> str:
+    """Return an HTTP(S) origin suitable for both REST and WebSocket use.
+
+    Plain http:// would send the password and JWT in cleartext, so it is refused
+    unless the host is loopback or (with ``allow_insecure_lan``) a private/tailnet
+    address."""
     try:
         parsed = urlsplit(value.strip())
         # Accessing .port is deliberate: urllib raises for malformed/out-of-range ports.
@@ -251,6 +286,12 @@ def _normalize_engine_origin(value: str) -> str:
         raise SystemExit("[netgeo-launcher] engine origin must be an http:// or https:// URL")
     if parsed.username or parsed.password or port == 0:
         raise SystemExit("[netgeo-launcher] engine origin cannot contain credentials or port 0")
+    if parsed.scheme == "http" and not _cleartext_ok(parsed.hostname, allow_insecure_lan):
+        raise SystemExit(
+            "[netgeo-launcher] remote engine must use https:// (plain http would expose the "
+            "password and session token). For a trusted LAN/tailnet address only, opt in with "
+            "--allow-insecure-lan or NETGEO_ALLOW_INSECURE_LAN=1."
+        )
     return f"{parsed.scheme}://{parsed.netloc}"
 
 
@@ -288,7 +329,7 @@ def _check_remote_health(origin: str, timeout: float = 5.0) -> str:
     request = Request(health_url, headers={"Accept": "application/json"})
     try:
         with build_opener(_NoRedirect()).open(request, timeout=timeout) as response:
-            final_origin = _normalize_engine_origin(response.geturl())
+            final_origin = _normalize_engine_origin(response.geturl(), allow_insecure_lan=True)  # caller validated origin
             if response.geturl() != health_url or final_origin != origin:
                 raise SystemExit(
                     "[netgeo-launcher] remote health check changed URL/origin; redirects are not allowed"
@@ -408,7 +449,8 @@ def _load_runtime_profile(args: list[str]) -> dict:
         or os.environ.get("NETGEO_NO_BROWSER") == "1"
     )
     if remote_value:
-        return {"mode": "native-remote", "engineOrigin": _normalize_engine_origin(remote_value)}
+        allow = _allow_insecure_lan(args)
+        return _remote_profile(_normalize_engine_origin(remote_value, allow), allow)
     if local_override:
         return {"mode": "native-offline", "engineOrigin": ""}
     try:
@@ -416,11 +458,9 @@ def _load_runtime_profile(args: list[str]) -> dict:
     except (OSError, json.JSONDecodeError):
         return {"mode": "native-offline", "engineOrigin": ""}
     if isinstance(stored, dict) and stored.get("mode") == "native-remote":
+        allow = stored.get("allowInsecureLan") is True
         try:
-            return {
-                "mode": "native-remote",
-                "engineOrigin": _normalize_engine_origin(str(stored.get("engineOrigin", ""))),
-            }
+            return _remote_profile(_normalize_engine_origin(str(stored.get("engineOrigin", "")), allow), allow)
         except SystemExit:
             pass
     return {"mode": "native-offline", "engineOrigin": ""}
@@ -432,6 +472,7 @@ def _save_runtime_profile(profile: dict) -> None:
 
 def _start_remote_frontend(
     engine_origin: str,
+    allow_insecure_lan: bool = False,
 ) -> tuple[str, ThreadingHTTPServer, threading.Thread]:
     """Start only the static UI for remote mode; never start bundled FastAPI."""
     if not FRONTEND_DIST.is_dir():
@@ -449,8 +490,10 @@ def _start_remote_frontend(
         server.server_close()
         server_thread.join(timeout=2)
         raise RuntimeError("Remote frontend server failed readiness check.")
-    query = urlencode({"netgeoRuntime": "native-remote", "netgeoEngine": engine_origin})
-    return f"http://127.0.0.1:{port}/?{query}", server, server_thread
+    params = {"netgeoRuntime": "native-remote", "netgeoEngine": engine_origin}
+    if allow_insecure_lan:
+        params["netgeoInsecureLan"] = "1"
+    return f"http://127.0.0.1:{port}/?{urlencode(params)}", server, server_thread
 
 
 def _stop_static_server(server: ThreadingHTTPServer, thread: threading.Thread) -> None:
@@ -854,17 +897,18 @@ class _WindowBridge:
     def close(self) -> None:
         self._run_on_gui_thread(lambda: self._window.destroy())
 
-    def switch_runtime_profile(self, mode: str, engine_origin: str = "") -> dict:
+    def switch_runtime_profile(self, mode: str, engine_origin: str = "", allow_insecure_lan: bool = False) -> dict:
         """Validate a native runtime transition, then hand it to the parent launcher."""
         if self._control_path is None:
             raise RuntimeError("Runtime switching is unavailable outside the managed native launcher.")
         if mode == "native-remote":
             try:
-                origin = _normalize_engine_origin(engine_origin)
+                allow = allow_insecure_lan is True
+                origin = _normalize_engine_origin(engine_origin, allow)
                 version = _check_remote_health(origin)
             except SystemExit as exc:
                 raise RuntimeError(str(exc)) from exc
-            command = {"mode": "native-remote", "engineOrigin": origin}
+            command = _remote_profile(origin, allow)
         elif mode == "native-offline":
             version = "local"
             command = {"mode": "native-offline", "engineOrigin": ""}
@@ -1307,7 +1351,8 @@ def _validated_switch_command(command: dict) -> dict:
     if mode == "native-offline":
         return {"mode": mode, "engineOrigin": ""}
     if mode == "native-remote":
-        return {"mode": mode, "engineOrigin": _normalize_engine_origin(str(command.get("engineOrigin", "")))}
+        allow = command.get("allowInsecureLan") is True
+        return _remote_profile(_normalize_engine_origin(str(command.get("engineOrigin", "")), allow), allow)
     raise RuntimeError(f"Unsupported runtime switch mode: {mode}")
 
 
@@ -1345,6 +1390,7 @@ def _print_help() -> None:
     print("  --no-window  run the backend, open the UI in the system browser")
     print("               instead of a native window (distribution variant #4)")
     print("  --engine-origin URL   use a remote NetGeo engine; do not start bundled backend")
+    print("  --allow-insecure-lan  accept plain http:// to a private/tailnet engine (default: https only)")
     print("  --engine-host HOST    local engine bind host: localhost, 127.0.0.1, or ::1")
     print("  --engine-port PORT    local engine port (1-65535; default: free loopback port)")
     print()
@@ -1352,6 +1398,7 @@ def _print_help() -> None:
     print("  NETGEO_NO_WINDOW=1    same as --no-window (for systemd/containers)")
     print("  NETGEO_NO_BROWSER=1   run the backend headless, no window/browser")
     print("  NETGEO_ENGINE_ORIGIN  same as --engine-origin")
+    print("  NETGEO_ALLOW_INSECURE_LAN=1  same as --allow-insecure-lan")
     print("  NETGEO_ENGINE_HOST    same as --engine-host")
     print("  NETGEO_ENGINE_PORT    same as --engine-port")
     print("  PYWEBVIEW_GUI=gtk|qt  force the native-window backend")
@@ -1360,9 +1407,16 @@ def _print_help() -> None:
 
 def _start_runtime(profile: dict, args: list[str], headless_ui: bool = False):
     if profile.get("mode") == "native-remote":
-        engine_origin = _normalize_engine_origin(str(profile.get("engineOrigin", "")))
+        allow = profile.get("allowInsecureLan") is True
+        engine_origin = _normalize_engine_origin(str(profile.get("engineOrigin", "")), allow)
         version = _check_remote_health(engine_origin)
-        url, server, thread = _start_remote_frontend(engine_origin)
+        if engine_origin.startswith("http://") and urlsplit(engine_origin).hostname not in {"localhost", "127.0.0.1", "::1"}:
+            print(
+                f"[netgeo-launcher] WARNING: {engine_origin} is plain http; the password and session "
+                "token cross the network unencrypted. Use https:// unless this link is a trusted LAN/tailnet.",
+                file=sys.stderr,
+            )
+        url, server, thread = _start_remote_frontend(engine_origin, allow)
         print(
             f"[netgeo-launcher] remote engine {engine_origin} ({version}); "
             f"frontend-only UI on {urlsplit(url).scheme}://{urlsplit(url).netloc}"

@@ -33,6 +33,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 from app.api.deps import get_current_user
+from app.core.clientip import request_ip
 from app.core.config import get_settings
 from app.core.security import (
     MIN_PASSWORD_LENGTH,
@@ -114,7 +115,7 @@ async def login(body: LoginRequest, request: Request) -> TokenResponse:
     response never reveals whether the username or the password was wrong.
     """
     # In-handler rate-limit guard (defence in depth; middleware is the primary layer)
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = request_ip(request)
     if not check_rate_limit(f"login:{client_ip}", max_calls=10, window_seconds=60.0):
         # Re-use Unauthorized so the response envelope stays consistent.
         # 429 is handled by the middleware; here we just abort the handler.
@@ -206,7 +207,7 @@ async def setup(body: SetupRequest, request: Request) -> TokenResponse:
     The chosen password is persisted to NETGEO_AUTH_STORE so it survives
     restarts.
     """
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = request_ip(request)
     if not check_rate_limit(f"setup:{client_ip}", max_calls=10, window_seconds=60.0):
         raise Unauthorized("Too many attempts. Please wait and try again.")
 
@@ -287,7 +288,7 @@ async def change_own_password(
     cannot rotate credentials.  The new password is persisted to
     NETGEO_AUTH_STORE.  Existing tokens stay valid until they expire.
     """
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = request_ip(request)
     if not check_rate_limit(f"chpass:{client_ip}", max_calls=10, window_seconds=60.0):
         raise Unauthorized("Too many attempts. Please wait and try again.")
 
