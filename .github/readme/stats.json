@@ -1,6 +1,6 @@
 {
   "backend_tests": {
-    "functions": 1709
+    "functions": 1726
   },
   "categories": {
     "cell-site": {
@@ -170,11 +170,11 @@
   },
   "three_d": {
     "bundle_asset_status": {
-      "placeholder": 33
+      "placeholder": 32
     },
     "devices_with_glb": 163,
-    "glb_files": 408,
-    "modules_with_glb": 232
+    "glb_files": 409,
+    "modules_with_glb": 233
   },
   "vendors": 103,
   "version": "1.2.125.2"
