@@ -1,11 +1,14 @@
 # =============================================================================
-# NetGeo CI — Desktop artifact (UNSIGNED)
+# NetGeo CI — Desktop artifact (Windows installer signed via SignPath on release)
 # =============================================================================
 # Builds the PyInstaller all-in-one bundle (D1 edition, docs/design/13) for
 # Windows and Linux, wraps it into an install-ready artifact per platform
 # (Windows: Inno Setup .exe installer; Linux: tarball + packaging/linux/
 # install.sh + AppImage + .deb + .rpm), and uploads both the raw onedir
-# bundle and the wrapped artifacts. No signing yet — see the stub step below.
+# bundle and the wrapped artifacts. The Windows installer is code-signed by
+# SignPath Foundation (free for OSS) on release tags once the repo secret/vars
+# below exist; see the signing step and CODE_SIGNING_POLICY.md. Linux artifacts
+# are covered by SHA256SUMS + a detached GPG signature (scripts/release/).
 #
 # Trigger: manual + release tags only (not every push — desktop builds are
 # comparatively expensive wall-clock).
@@ -32,6 +35,9 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
+    env:
+      # true only for release tags with all SignPath settings present.
+      SIGNPATH_ENABLED: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' && vars.SIGNPATH_PROJECT_SLUG != '' && vars.SIGNPATH_SIGNING_POLICY_SLUG != '' }}
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -115,12 +121,13 @@ jobs:
           $m = Select-String -Path backend/app/core/config.py -Pattern '^APP_VERSION = "([^"]+)"'
           echo "version=$($m.Matches[0].Groups[1].Value)" >> $env:GITHUB_OUTPUT
 
-      - name: Build Windows installer (Inno Setup, unsigned)
+      - name: Build Windows installer (Inno Setup; signed later by SignPath on release)
         if: matrix.os == 'windows-latest'
         working-directory: packaging/windows
         run: iscc /DMyAppVersion=${{ steps.appver.outputs.version }} netgeo.iss
 
       - name: Upload Windows installer
+        id: upload_installer
         if: matrix.os == 'windows-latest'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -188,25 +195,54 @@ jobs:
           if-no-files-found: error
 
       # -----------------------------------------------------------------
-      # Windows code signing — SIGNPATH STUB, NOT WIRED UP.
+      # Windows code signing — SignPath Foundation (free OSS program).
       #
-      # Per docs/design/13-DISTRIBUTION-PLAN.md "SignPath OSS — concrete
-      # integration notes": apply at signpath.org (OSS program, free, cert
-      # issued to "SignPath Foundation"), then use
-      # signpath/github-action-submit-signing-request with:
-      #   api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-      #   organization-id: <SignPath org id>
-      #   project-slug: netgeo
-      #   signing-policy-slug: release-signing
-      #   artifact-configuration-slug: <config slug>
-      #   github-artifact-id: <id from the upload-artifact step above>
-      #   wait-for-completion: true
-      #   output-artifact-directory: packaging/dist-signed
-      # This step is intentionally disabled (if: false) until the SignPath
-      # OSS application is approved and the above secrets exist in this repo.
-      - name: Submit Windows signing request (SignPath, DISABLED)
-        if: false
-        run: echo "signing not wired up yet — see comment above"
+      # Runs ONLY on release tags AND when the repo has the secret
+      # SIGNPATH_API_TOKEN plus the variables SIGNPATH_ORGANIZATION_ID,
+      # SIGNPATH_PROJECT_SLUG and SIGNPATH_SIGNING_POLICY_SLUG (optional:
+      # SIGNPATH_ARTIFACT_CONFIGURATION_SLUG, else the project default is
+      # used). Without them the build stays unsigned, exactly as before.
+      # Once enabled, a failed/rejected signing request FAILS the job, so an
+      # unsigned installer can never be released by accident.
+      # The signing policy must require manual approval (SignPath terms).
+      # Docs: https://docs.signpath.io/trusted-build-systems/github
+      #       .signpath/artifact-configuration.xml, CODE_SIGNING_POLICY.md
+      # Action pinned by full commit SHA (tag v3.0).
+      - name: Submit Windows signing request (SignPath)
+        id: signpath
+        if: matrix.os == 'windows-latest' && env.SIGNPATH_ENABLED == 'true'
+        uses: signpath/github-action-submit-signing-request@f6d04783b4569d051e0c80105fe66e82819d0092 # v3.0
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ steps.upload_installer.outputs.artifact-id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 86400
+          output-artifact-directory: packaging/dist-signed
+          parameters: |
+            version: "${{ steps.appver.outputs.version }}"
+
+      - name: Verify Authenticode signature of the installer
+        if: matrix.os == 'windows-latest' && env.SIGNPATH_ENABLED == 'true'
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem packaging/dist-signed -Filter *.exe | Select-Object -First 1
+          if (-not $exe) { throw "no signed installer returned by SignPath" }
+          $sig = Get-AuthenticodeSignature $exe.FullName
+          $sig | Format-List Status, StatusMessage, SignerCertificate
+          if ($sig.Status -ne 'Valid') { throw "installer signature is not valid: $($sig.Status)" }
+
+      - name: Upload signed Windows installer
+        if: matrix.os == 'windows-latest' && env.SIGNPATH_ENABLED == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: netgeo-installer-windows-signed
+          path: packaging/dist-signed/*.exe
+          if-no-files-found: error
 
   # ---------------------------------------------------------------------
   # Publish the artifacts this job already built to a GitHub Release, so
@@ -221,7 +257,20 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      # Prefer the SignPath-signed installer; fall back to the unsigned one only
+      # when signing is not configured (the build job fails if signing was
+      # configured but did not succeed, so this never masks a signing error).
+      - name: Download signed Windows installer
+        id: dl_signed
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: netgeo-installer-windows-signed
+          path: dist-release
+
+      - name: Download unsigned Windows installer (signing not configured)
+        if: steps.dl_signed.outcome != 'success'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: netgeo-installer-windows-unsigned
           path: dist-release
@@ -249,10 +298,12 @@ jobs:
       # Integrity manifest for every published artifact. Built here (after the
       # download, before upload) so it covers exactly the bytes that get
       # attached. Users verify with:  sha256sum -c SHA256SUMS
-      # NOTE: this proves the download matches CI output, not who built it —
-      # artifact signing (SignPath / IV cert) is still an open founder decision.
+      # The Windows installer carries an Authenticode signature (SignPath). For
+      # everything else, the maintainer attaches SHA256SUMS.asc (detached GPG
+      # signature) after the release exists: scripts/release/sign-release.sh.
       # The in-app updater does not download these artifacts (it pulls a tag via
-      # git), so nothing in-app consumes this file yet.
+      # git and verifies it with git verify-tag), so nothing in-app consumes
+      # this file.
       - name: Generate SHA256SUMS
         working-directory: dist-release
         run: |
@@ -267,3 +318,10 @@ jobs:
         with:
           files: dist-release/*
           fail_on_unmatched_files: true
+          body: |
+            Verify your download: `sha256sum -c SHA256SUMS` (and `SHA256SUMS.asc` once the maintainer has attached it).
+            The Windows installer is signed with Authenticode.
+
+            Code signing policy, team roles and privacy policy: [CODE_SIGNING_POLICY.en.md](https://github.com/${{ github.repository }}/blob/main/CODE_SIGNING_POLICY.en.md)
+
+            Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org)

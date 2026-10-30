@@ -453,3 +453,30 @@ build), instalasi nyata via `apt install ./netgeo_*.deb` /
 - `launcher.py` selalu memilih port bebas secara acak; tidak ada flag
   `--port` generik atau file config; port engine lokal dapat dikunci lewat
   `--engine-port`, tetapi belum ada single-instance lock.
+
+## Penandatanganan rilis (gratis)
+
+Halaman kebijakan: [`../CODE_SIGNING_POLICY.md`](../CODE_SIGNING_POLICY.md).
+
+- **Installer Windows, SignPath Foundation (gratis untuk OSS).** `desktop.yml` mengajukan
+  installer Inno Setup ke SignPath pada tag `v*`, hanya bila repo punya secret
+  `SIGNPATH_API_TOKEN` dan variabel `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG`,
+  `SIGNPATH_SIGNING_POLICY_SLUG` (opsional `SIGNPATH_ARTIFACT_CONFIGURATION_SLUG`). Tanpa
+  semuanya, build tetap tanpa tanda tangan. Artifact configuration untuk ditempel ke SignPath ada di
+  [`../.signpath/artifact-configuration.xml`](../.signpath/artifact-configuration.xml); ia
+  mengharapkan metadata berkas dari `windows/netgeo.iss` (`VersionInfoProductName=NetGeo`,
+  `VersionInfoProductVersion=APP_VERSION`). Signing policy harus mewajibkan persetujuan manual.
+- **Tag Git + artefak Linux, GPG (gratis).**
+  1. Sekali: `scripts/release/create-release-key.sh` (interaktif; Anda mengetik passphrase;
+     hanya menambah kunci ed25519 sign-only baru, tidak menyentuh kunci lama). Commit
+     `packaging/keys/netgeo-release.asc` dan `.fpr`. Cadangkan kunci rahasia dan sertifikat
+     pencabutan secara offline.
+  2. Tiap rilis: `scripts/release/sign-release.sh tag vX.Y.Z` (tag beranotasi bertanda tangan),
+     push, biarkan CI membangun dan setujui permintaan SignPath, lalu
+     `scripts/release/sign-release.sh sums vX.Y.Z [--verify-assets] [--upload]` untuk melampirkan
+     `SHA256SUMS.asc`.
+  3. `install.sh` memasang `packaging/keys/netgeo-release.asc` ke
+     `/etc/netgeo/update-keyring.gpg` bila berkas itu ada dan belum ada keyring terpasang.
+     Sejak itu `scripts/self-update.sh` hanya menerima tag yang ditandatangani kunci tersebut
+     (`git verify-tag`). Matikan dengan `install.sh --no-release-key` atau hapus keyring.
+  Verifikasi unduhan: `gpg --import packaging/keys/netgeo-release.asc && gpg --verify SHA256SUMS.asc SHA256SUMS && sha256sum -c SHA256SUMS`.

@@ -26,6 +26,48 @@ if FRONTEND_DIST.is_dir():
 
 icon_path = str(ICONS / "netgeo.ico") if sys.platform == "win32" else None
 
+
+def _windows_version_info():
+    """Windows file-version resource (ProductName/ProductVersion/...).
+
+    Needed for code signing: SignPath Foundation requires the product name to
+    equal the project name and a consistent product version in the signed
+    binary's metadata (https://signpath.org/terms). Version = APP_VERSION from
+    backend/app/core/config.py (single source of truth).
+    """
+    import re
+
+    from PyInstaller.utils.win32.versioninfo import (
+        FixedFileInfo, StringFileInfo, StringStruct, StringTable, VarFileInfo,
+        VarStruct, VSVersionInfo,
+    )
+
+    text = (BACKEND / "app" / "core" / "config.py").read_text(encoding="utf-8")
+    version = re.search(r'^APP_VERSION = "([^"]+)"', text, re.M).group(1)
+    nums = [int(x) for x in re.findall(r"\d+", version)[:4]]
+    nums += [0] * (4 - len(nums))
+    tup = tuple(nums)
+    return VSVersionInfo(
+        ffi=FixedFileInfo(filevers=tup, prodvers=tup, mask=0x3F, flags=0x0,
+                          OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),
+        kids=[
+            StringFileInfo([StringTable("040904B0", [
+                StringStruct("CompanyName", "NetGeo project"),
+                StringStruct("FileDescription", "NetGeo"),
+                StringStruct("FileVersion", version),
+                StringStruct("InternalName", "netgeo"),
+                StringStruct("LegalCopyright", "Apache-2.0"),
+                StringStruct("OriginalFilename", "netgeo.exe"),
+                StringStruct("ProductName", "NetGeo"),
+                StringStruct("ProductVersion", version),
+            ])]),
+            VarFileInfo([VarStruct("Translation", [0x409, 1200])]),
+        ],
+    )
+
+
+version_info = _windows_version_info() if sys.platform == "win32" else None
+
 a = Analysis(
     [str(REPO_ROOT / "packaging" / "launcher.py")],
     pathex=[str(BACKEND)],
@@ -72,6 +114,7 @@ exe = EXE(
     name="netgeo",
     console=sys.platform != "win32",
     icon=icon_path,
+    version=version_info,
 )
 
 coll = COLLECT(

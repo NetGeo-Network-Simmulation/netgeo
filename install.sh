@@ -17,6 +17,7 @@
 #   ./install.sh --tailscale  # install + join Tailscale, use its VPN IP
 #   ./install.sh --public     # auto-detect public IP and add it to CORS
 #   ./install.sh --no-updater # skip the in-app "Update & restart" host watcher
+#   ./install.sh --no-release-key # do not install the release-signing public key
 # Env: HTTP_PORT=8090         (LAN/public HTTP entry — 8090 avoids SecureOps :80
 #                              and StorageHub :8080 on a shared host)
 #      PUBLIC_HOST=netgeo.example.com     (public domain for CORS)
@@ -41,7 +42,7 @@ warn()  { echo -e "${YELLOW}!${NC} $*"; }
 err()   { echo -e "${RED}✗${NC} $*" >&2; }
 
 # ── Args ─────────────────────────────────────────────────────────────────────
-ACTION="up"; PROD=0; TAILSCALE=0; PUBLIC_DETECT=0; UPDATER=1
+ACTION="up"; PROD=0; TAILSCALE=0; PUBLIC_DETECT=0; UPDATER=1; RELEASE_KEY=1
 for a in "$@"; do case "$a" in
   --down) ACTION="down" ;; --reset) ACTION="reset" ;;
   --rebuild) ACTION="rebuild" ;; --no-build) ACTION="nobuild" ;;
@@ -49,7 +50,8 @@ for a in "$@"; do case "$a" in
   --tailscale) TAILSCALE=1 ;;
   --public) PUBLIC_DETECT=1 ;;
   --no-updater) UPDATER=0 ;;
-  -h|--help) sed -n '8,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  --no-release-key) RELEASE_KEY=0 ;;
+  -h|--help) sed -n '8,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 esac; done
 
 # State for the in-app update watcher. Two trust zones (see scripts/self-update.sh):
@@ -118,6 +120,35 @@ prepare_state_dir() {
       else warn "Not persisting ${k}: unsupported characters" >&2; fi
     done
   } | write_root_file "$STATE_DIR/install.env" || true
+}
+
+# Trust anchor for in-app updates: when the repo ships the maintainer's release
+# public key (packaging/keys/netgeo-release.asc), install it as the keyring that
+# scripts/self-update.sh checks tags against (git verify-tag). From then on the
+# updater accepts ONLY signed release tags (see self-update.sh, rule 3).
+#  - Never overwrites an existing keyring: a different key is a manual decision
+#    (key rotation), reported as a warning.
+#  - Root-owned 0644 in a root-owned dir: self-update.sh refuses a keyring that
+#    is group/world-writable.
+install_release_keyring() {
+  local src="packaging/keys/netgeo-release.asc"
+  local dest="${NETGEO_UPDATE_KEYRING:-/etc/netgeo/update-keyring.gpg}"
+  [ "$RELEASE_KEY" = "1" ] || { info "Skipping release key (--no-release-key)"; return 0; }
+  [ -f "$src" ] || return 0   # no key published yet: updater keeps TOFU + mainline rules
+  if priv test -e "$dest"; then
+    if priv cmp -s "$src" "$dest"; then ok "Release signing key already installed (${dest})"; return 0; fi
+    warn "A different update keyring exists at ${dest}; not overwriting it."
+    warn "  Rotate by hand if intended:  sudo install -m 0644 -o root -g root ${src} ${dest}"
+    return 0
+  fi
+  if priv install -d -m 0755 -o root -g root "$(dirname "$dest")" \
+     && priv install -m 0644 -o root -g root "$src" "$dest"; then
+    ok "Installed release signing key -> ${dest}"
+    warn "In-app updates now accept ONLY GPG-signed release tags (git tag -s)."
+    warn "  Opt out: sudo rm ${dest}   (then the updater relies on tag pins + mainline only)."
+  else
+    warn "Could not install ${dest} (need sudo) — in-app updates stay unsigned-tag mode."
+  fi
 }
 
 # Persist how we deployed + install the host-side update watcher, so the
@@ -519,6 +550,7 @@ ok "Reachable via: localhost / LAN ${IP}${TSIP:+ / Tailscale ${TSIP}}${PUBIP:+ /
 # State dirs must exist with the right owners BEFORE compose bind-mounts them
 # (otherwise Docker creates $STATE_DIR/shared as root and the backend can't write).
 prepare_state_dir || true
+install_release_keyring || true
 case "$ACTION" in
   # --rebuild: force a clean build without cache first, then start without
   # rebuilding again (setting BUILD="" avoids a redundant second build pass).
