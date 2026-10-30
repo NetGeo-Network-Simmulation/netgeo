@@ -14,12 +14,12 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import os
 import re
 from collections import defaultdict
 from pathlib import Path
 
 from app.core.config import get_settings
+from app.core.fileio import write_private_text
 from app.models import (
     Activity,
     Cable,
@@ -177,15 +177,11 @@ class MemoryRepository:
         if self._state_path is None:
             return
         try:
-            self._state_path.parent.mkdir(parents=True, exist_ok=True)
             payload = {
                 attr: [obj.model_dump(mode="json") for obj in getattr(self, attr).values()]
                 for attr, _, _ in _PERSISTED
             }
-            tmp = self._state_path.with_suffix(".tmp")
-            tmp.write_text(json.dumps(payload), encoding="utf-8")
-            os.chmod(tmp, 0o600)
-            tmp.replace(self._state_path)
+            write_private_text(self._state_path, json.dumps(payload))
         except Exception:
             logger.exception("Failed to persist state to %s", self._state_path)
 

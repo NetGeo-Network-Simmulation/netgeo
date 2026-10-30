@@ -16,13 +16,14 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI
+from starlette.exceptions import HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import api_router
 from app.api.ws import router as ws_router
 from app.core.config import APP_CHANNEL, get_settings
 from app.core.errors import register_exception_handlers
-from app.core.logging import configure_logging
+from app.core.logging import configure_logging, install_secret_redaction
 from app.core.setup_token import init_setup_token
 from app.core.security import (
     check_rate_limit,
@@ -119,36 +120,78 @@ _BODY_TOO_LARGE = json.dumps(
 ).encode()
 
 
-class MaxBodySizeMiddleware:
-    """Reject an over-large request body with 413 before it is read (pure ASGI).
+# Upload routes legitimately carry far more than a JSON body. Each gets its own
+# cap (handler-side limits still apply); everything else keeps the 16 MiB cap.
+_UPLOAD_BODY_LIMITS: dict[str, int] = {
+    "/api/device-packs/install": 65 * 1024 * 1024,           # MAX_ARCHIVE (64 MiB) + multipart framing
+    "/api/maps/offline-map/upload": 4 * 1024**3 + 1024 * 1024,  # MAX_OFFLINE_MAP_BYTES + framing
+}
 
-    Header-based: a declared ``Content-Length`` above the cap is refused.
-    ponytail: chunked uploads without a Content-Length aren't capped here — add a
-    receive-wrapper byte counter if a streaming upload path ever appears (today
-    every write endpoint takes a bounded JSON body).
+
+def _body_limit(path: str) -> int:
+    return _UPLOAD_BODY_LIMITS.get(path, _MAX_BODY_BYTES)
+
+
+class MaxBodySizeMiddleware:
+    """Cap request bodies (pure ASGI): by declared ``Content-Length`` up front, and
+    by counting the bytes actually received, so a chunked upload (no length header)
+    is cut off at the limit instead of being spooled to disk without bound.
     """
 
     def __init__(self, app: Any) -> None:
         self.app = app
 
     async def __call__(self, scope: dict, receive: Any, send: Any) -> None:
-        if scope["type"] == "http":
-            for key, value in scope.get("headers", []):
-                if key == b"content-length":
-                    try:
-                        too_big = int(value) > _MAX_BODY_BYTES
-                    except ValueError:
-                        too_big = False
-                    if too_big:
-                        await send({
-                            "type": "http.response.start",
-                            "status": 413,
-                            "headers": [[b"content-type", b"application/json"]],
-                        })
-                        await send({"type": "http.response.body", "body": _BODY_TOO_LARGE})
-                        return
-                    break
-        await self.app(scope, receive, send)
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        limit = _body_limit(scope.get("path", ""))
+        for key, value in scope.get("headers", []):
+            if key == b"content-length":
+                try:
+                    too_big = int(value) > limit
+                except ValueError:
+                    too_big = False
+                if too_big:
+                    await self._reject(send)
+                    return
+                break
+
+        received = 0
+        started = False
+
+        async def counting_receive() -> dict:
+            nonlocal received
+            message = await receive()
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > limit:
+                    # HTTPException so FastAPI's body parsing re-raises it as-is
+                    # (any other exception there becomes a generic 400).
+                    raise HTTPException(status_code=413, detail="Request body too large.")
+            return message
+
+        async def tracking_send(message: dict) -> None:
+            nonlocal started
+            if message["type"] == "http.response.start":
+                started = True
+            await send(message)
+
+        try:
+            await self.app(scope, counting_receive, tracking_send)
+        except HTTPException as exc:
+            if exc.status_code != 413 or started:
+                raise
+            await self._reject(send)
+
+    @staticmethod
+    async def _reject(send: Any) -> None:
+        await send({
+            "type": "http.response.start",
+            "status": 413,
+            "headers": [[b"content-type", b"application/json"]],
+        })
+        await send({"type": "http.response.body", "body": _BODY_TOO_LARGE})
 
 
 # ---------------------------------------------------------------------------
@@ -387,11 +430,18 @@ async def lifespan(_: FastAPI):
 
 
 def create_app() -> FastAPI:
+    install_secret_redaction()
+    # The interactive docs and the schema are an unauthenticated map of the whole
+    # API; they stay on for development and are removed in production.
+    production = settings.ENVIRONMENT == "production"
     app = FastAPI(
         title=settings.APP_NAME,
         version=settings.APP_VERSION,
         description="NetGeo — open-source large-scale network simulation platform.",
         lifespan=lifespan,
+        docs_url=None if production else "/docs",
+        redoc_url=None if production else "/redoc",
+        openapi_url=None if production else "/openapi.json",
     )
 
     # RB-14: in-process rate limiter (outermost middleware so it runs before auth)
