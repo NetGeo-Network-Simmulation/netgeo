@@ -87,6 +87,7 @@ from engine.netstack.protocols.bgp import BgpProcess
 from engine.netstack.protocols.isis import IsisProcess
 from engine.netstack.protocols.mpls import L3vpnProcess, LdpProcess
 from engine.netstack.protocols.ospf import OspfProcess
+from engine.netstack.protocols.sr import SrProcess
 from engine.netstack.protocols.vrrp import VrrpProcess
 from engine.netstack.protocols.vxlan import VxlanProcess
 from engine.netstack.qos import QosConfig
@@ -313,6 +314,33 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
             ifaces=ifaces,
             metrics=metrics,
         )
+
+    # Segment Routing (SR-MPLS, NG-SIM-09): rides the node's OSPF process; node_sid is an SRGB index.
+    sr_cfg = intent.get("sr") or {}
+    if sr_cfg.get("enabled"):
+        try:
+            ospf = next((p for p in dev.processes if p.proto == "ospf"), None)
+            if ospf is None:
+                raise ValueError("sr needs ospf enabled on the same node")
+            base = int(sr_cfg.get("srgb_base", 16000))
+            size = int(sr_cfg.get("srgb_range", 8000))
+            sid = int(sr_cfg["node_sid"])
+            if base < 16 or size < 1 or base + size - 1 > 0xFFFFF:  # labels 0-15 reserved, 20-bit space
+                raise ValueError(f"SRGB {base}+{size} outside the MPLS label space (16..1048575)")
+            if not 0 <= sid < size:
+                raise ValueError(f"node_sid index {sid} outside SRGB range 0..{size - 1}")
+            for other in net.devices_by_id.values():
+                for p in other.processes:
+                    if p.proto == "sr" and other is not dev:
+                        if p.node_sid == sid:
+                            raise ValueError(f"node_sid {sid} already used by {other.name}")
+                        if (p.srgb_base, p.srgb_range) != (base, size):  # engine assumes a uniform SRGB
+                            raise ValueError(f"SRGB differs from {other.name} ({p.srgb_base}+{p.srgb_range})")
+            SrProcess(dev, ospf, node_sid=sid, srgb_base=base, srgb_range=size,
+                      adj_sid_base=int(sr_cfg.get("adj_sid_base", 15000)),
+                      no_php=bool(sr_cfg.get("no_php", False)))
+        except (KeyError, ValueError) as exc:
+            logger.warning("%s: bad sr config %r: %s", dev.name, sr_cfg, exc)
 
     bgp_cfg = intent.get("bgp") or {}
     if bgp_cfg.get("asn"):
