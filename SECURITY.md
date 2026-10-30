@@ -13,7 +13,7 @@ update ke commit/tag terbaru.
 **Jangan buka issue publik untuk kerentanan keamanan nyata** — itu memberi
 tahu penyerang sebelum ada perbaikan.
 
-Utama: GitHub [private vulnerability reporting](https://github.com/suryaex/netgeo/security/advisories/new)
+Utama: GitHub [private vulnerability reporting](https://github.com/NetGeo-Network-Simmulation/netgeo/security/advisories/new)
 (tab **Security** di repo → **Report a vulnerability**).
 
 Kalau tidak bisa memakai GitHub: buka issue biasa **tanpa detail teknis** yang meminta jalur kontak

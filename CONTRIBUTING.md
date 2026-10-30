@@ -137,6 +137,12 @@ itu, sign-off tetap wajib sebagai aturan.
 - File apa pun berisi password, token, PAT, IP host internal.
 - Hasil tes lokal (`__pycache__/`, `node_modules/`, `.pytest_cache/` sudah masuk `.gitignore`).
 
+## Allowlist repo publik
+
+Repo publik hanya berisi **aplikasi** (source, skrip build/packaging, aset runtime, tes, CI), **panduan instalasi**, dan **dokumen legal/kolaborasi**. Riset, laporan/render QA, dokumen desain, rencana/briefing internal, catatan agent, scratch, tekstur logo vendor, GLB asli berlogo (`frontend/public/3d-local/`), data/state lokal, rahasia, dan hasil build **tidak boleh** masuk.
+Sumber tunggal aturannya: [`scripts/repo_allowlist.txt`](scripts/repo_allowlist.txt) (dicerminkan di `.gitignore`). `python3 scripts/check_repo_allowlist.py` (juga dijalankan CI dan `backend/tests/test_repo_allowlist.py`) gagal bila ada file ter-track di luar daftar, cocok pola deny, atau `.gitignore` menyimpang.
+`.gitignore` tidak menghentikan `git add -f`; guard itulah yang menjaganya. Butuh path baru? Ubah `repo_allowlist.txt` dan `.gitignore` dalam PR yang sama, dan jelaskan alasannya.
+
 ## Dokumentasi arsitektur
 
 Sebelum menyentuh kode, baca [`dev-docs/`](dev-docs/): `ARCHITECTURE.md`
