@@ -379,7 +379,8 @@ def test_g_public_profile_has_zero_logo_bytes(vendor, built):
     assert all(not a.get("trademark_pending") for a in json.loads(files["manifest.json"])["assets"])
     # every source GLB that had a logo is reported, and its logo-only streams are gone from the output
     for ref in index["rights"]["logos_removed_from"]:
-        src = (bvp.PUBLIC / _bundle(vendor)["assets"]["devices"][ref]["glb"].lstrip("/")).read_bytes()
+        rel = _bundle(vendor)["assets"]["devices"][ref]["glb"].lstrip("/")
+        src = next(p for p in (bvp.PUBLIC / ("3d-local/" + rel[3:]), bvp.PUBLIC / rel) if p.is_file()).read_bytes()
         out = files[index["archive"][ref]]
         kept = _stored_ranges(out)
         gone = [b for b in _stored_ranges(src) if b not in kept]
@@ -396,8 +397,14 @@ def _stored_ranges(raw: bytes) -> list[bytes]:
     return out
 
 
+# Tracked GLBs are logo-free; the logo originals live in the git-ignored overlay (absent in CI).
+LOGO_ORIGINAL = ROOT / "frontend/public/3d-local/brands/mikrotik/rb5009ug-s-in.glb"
+needs_overlay = pytest.mark.skipif(not LOGO_ORIGINAL.is_file(), reason="logo overlay frontend/public/3d-local not present")
+
+
+@needs_overlay
 def test_g_pruned_glb_keeps_every_other_stream_byte_for_byte():
-    src = (ROOT / "frontend/public/3d/brands/mikrotik/rb5009ug-s-in.glb").read_bytes()
+    src = LOGO_ORIGINAL.read_bytes()
     out, removed = prune.prune(src)
     assert removed == ["logo"] and len(out) < len(src)
     validate_glb(out, "rb5009")
@@ -406,6 +413,7 @@ def test_g_pruned_glb_keeps_every_other_stream_byte_for_byte():
     assert all(b in before for b in after)
     assert prune.prune(out) == (out, [])  # idempotent
     assert prune.prune(src)[0] == out  # deterministic
+    assert (ROOT / "frontend/public/3d/brands/mikrotik/rb5009ug-s-in.glb").read_bytes() == out  # tracked file is the pruned one
 
 
 def test_g_logo_mesh_on_a_non_logo_node_is_reported_not_shipped():
@@ -438,6 +446,7 @@ def test_g_plain_glb_without_meshopt_prunes_and_validates():
 
 
 # ----------------------------------------------------------------- pending profile (never publishable)
+@needs_overlay
 def test_pending_profile_keeps_logos_only_under_build(tmp_path, monkeypatch):
     monkeypatch.setattr(bvp, "BUILD", tmp_path / "build")
     with pytest.raises(SystemExit, match="C3"):

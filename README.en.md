@@ -45,6 +45,19 @@ includes lab/grading features for teaching. Release channel: **beta** (see the h
 
 ---
 
+## About / Ownership
+
+- **What it is:** an open-source lab for network simulation, real-NOS emulation, and physical/rack digital
+  twins, for learning and network engineering. It started in a Politeknik Negeri Sriwijaya context.
+- **Project owner and copyright holder:** Muhammad Surya Ragasin ([@suryaex](https://github.com/suryaex)).
+- **Licence:** [Apache-2.0](LICENSE).
+- **Trademarks:** vendor names and logos belong to their respective owners. Logos are outside the
+  Apache-2.0 grant and are pruned from every published 3D model and bundle ([LEGAL.md](LEGAL.md)).
+- **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md), the [Code of Conduct](CODE_OF_CONDUCT.md), and a
+  [DCO](DCO) sign-off on every commit.
+
+---
+
 ## Feature status
 
 "Stable" means implemented for its documented scope, covered by CI tests and in regular use. "Beta"
@@ -324,7 +337,7 @@ nginx; native packaging with PyInstaller + Qt (pywebview); rootless Podman for N
 ## Contributing, security, licence
 
 - **Contributing:** start with [CONTRIBUTING.md](CONTRIBUTING.md) (local setup, CI commands, branch/PR flow).
-  Commits need a DCO sign-off (`git commit -s`). Developer docs: [dev-docs/](dev-docs/).
+  Commits need a [DCO](DCO) sign-off (`git commit -s`); please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Developer docs: [dev-docs/](dev-docs/).
   Bugs and ideas: [Issues](https://github.com/NetGeo-Network-Simmulation/netgeo/issues).
 - **Security:** please report vulnerabilities privately, see [SECURITY.md](SECURITY.md).
 - **Licence:** [Apache-2.0](LICENSE) - Copyright 2026 Muhammad Surya Ragasin and NetGeo contributors

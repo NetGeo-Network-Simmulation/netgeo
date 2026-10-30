@@ -25,12 +25,15 @@ you redistribute NetGeo or run it commercially, read the licences yourself or as
   represents. NetGeo is not affiliated with, endorsed by or sponsored by those vendors.
 - Device records contain factual specifications (port counts, dimensions, power) with a source
   reference. Vendor datasheets and manuals themselves are not redistributed.
-- **Logos are off in public builds unless the vendor has granted permission.** The vendor-pack
-  builder (`scripts/build_vendor_pack.py`) defaults to the `public` profile, which cuts all
-  vendor-logo geometry out of the 3D models. The `pending` profile keeps logos for local review
-  only and its output is never published. For Cisco the public profile is the only profile.
-- Any asset that still contains a vendor logo is flagged `trademark_pending`, and its pack carries
-  a rights notice saying the logo is not licensed under Apache-2.0 and that permission is pending.
+- **Logos are off in everything published.** Every 3D model tracked in this repository
+  (`frontend/public/3d/`) has its vendor-logo geometry cut out (`scripts/glb_logo_prune.py`), and a
+  test fails if one slips back in. The vendor-pack builder (`scripts/build_vendor_pack.py`) defaults to
+  the same `public` profile. The logo originals exist only as a git-ignored local overlay
+  (`frontend/public/3d-local/`) and the `pending` pack profile, both for local review and never
+  published. For Cisco the public profile is the only profile.
+- A locally generated asset that still contains a vendor logo is flagged `trademark_pending`, and its
+  pack carries a rights notice saying the logo is not licensed under Apache-2.0 and that permission is
+  pending.
 - A rights holder who wants a name or logo removed can open an issue; the project's policy is to
   remove it.
 

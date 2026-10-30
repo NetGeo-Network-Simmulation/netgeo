@@ -6,6 +6,7 @@
  * docs/design/24-DEVICE-PHYSICAL-SPEC.md §2.a/§2.c.
  */
 import { describe, expect, it, vi } from 'vitest';
+import { expectLogo, glbFile, HAS_LOGOS } from './testGlbPath';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import * as THREE from 'three';
@@ -25,7 +26,7 @@ function verticesWithin(mesh: THREE.Mesh, side: 'max' | 'min'): number {
 }
 
 async function nodeFetch(url: string): Promise<ArrayBuffer> {
-  const file = path.resolve(__dirname, '../../../public', url.replace(/^\//, ''));
+  const file = glbFile(url);
   const buf = await readFile(file);
   return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
 }
@@ -160,7 +161,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     expect(size.y).toBeCloseTo(0.044, 3);
     expect(size.z).toBeCloseTo(0.224, 3);
     expect(scene.getObjectByName('ccr2004-detail')).toBeDefined();
-    expect(scene.getObjectByName('logo')).toBeDefined();
+    expectLogo(scene, expect);
   });
 
   it('loads the verified CRS328 case envelope with its deeper 300 mm body', async () => {
@@ -210,9 +211,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
       expect(scene.getObjectByName(anchor), anchor).toBeDefined();
     }
     expect(scene.getObjectByName('rear-psu-1-pwr-c1-715wac-p')).toBeUndefined();
-    const logo = scene.getObjectByName('logo') as THREE.Mesh;
-    expect(logo).toBeDefined();
-    expect((logo.material as THREE.Material).name).toBe('logo');
+    expectLogo(scene, expect);
   });
 
   it('loads the MA5800-X2 verified body and IEC-ear envelope without buried blades', async () => {
@@ -284,8 +283,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     expect(scene.getObjectByName('rear-psu-1')).toBeDefined();
     expect(scene.getObjectByName('rear-psu-2')).toBeDefined();
     expect(scene.getObjectByName('m2-access-panel')).toBeDefined();
-    const logo = scene.getObjectByName('logo') as THREE.Mesh;
-    expect((logo.material as THREE.Material).name).toBe('logo');
+    expectLogo(scene, expect);
   });
 
   it('loads the hEX exact desktop envelope with visible cable-facing hardware', async () => {
@@ -304,8 +302,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     expect(detail).toBeDefined();
     expect(new THREE.Box3().setFromObject(detail).max.z)
       .toBeGreaterThan(box.max.z - 0.001);
-    const logo = scene.getObjectByName('logo') as THREE.Mesh;
-    expect((logo.material as THREE.Material).name).toBe('logo');
+    expectLogo(scene, expect);
   });
 
   // R4a fidelity rollout (TP-Link, Netgear, D-Link, Zyxel, RUCKUS, H3C, Allied Telesis, FS.com, Moxa): exact pack envelopes,
@@ -338,12 +335,11 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     expect(size.x).toBeCloseTo(c.w, 3);
     expect(size.y).toBeCloseTo(c.h, 3);
     expect(size.z).toBeCloseTo(c.l, 3);
-    const logo = scene.getObjectByName('logo') as THREE.Mesh;
-    expect((logo.material as THREE.Material).name).toBe('logo');
+    expectLogo(scene, expect);
     for (const bay of c.bays) expect(scene.getObjectByName(bay), bay).toBeDefined();
     let meshes = 0;
     scene.traverse((obj) => { if ((obj as THREE.Mesh).isMesh) meshes += 1; });
-    expect(meshes).toBe(4); // face atlas, shell, merged detail, logo
+    expect(meshes).toBe(HAS_LOGOS ? 4 : 3); // face atlas, shell, merged detail, (logo)
   });
 
   const R5B: { slug: string; family: string; pack: string; w: number; h: number; l: number }[] = [
@@ -382,8 +378,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     expect(size.x).toBeCloseTo(c.w, 3);
     expect(size.y).toBeCloseTo(c.h, 3);
     expect(size.z).toBeCloseTo(c.l, 3);
-    const logo = scene.getObjectByName('logo') as THREE.Mesh;
-    expect((logo.material as THREE.Material).name).toBe('logo');
+    expectLogo(scene, expect);
   });
 
   // IND1 indoor closure batch: pack-verified depth/height, 19-inch ears in the width, a separate logo mesh and the FRU bay anchors.
@@ -417,8 +412,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     expect(size.x).toBeCloseTo(0.4826, 3);
     expect(size.y).toBeCloseTo(c.h, 3);
     expect(size.z).toBeCloseTo(c.l, 3);
-    const logo = scene.getObjectByName('logo') as THREE.Mesh;
-    expect((logo.material as THREE.Material).name).toBe('logo');
+    expectLogo(scene, expect);
     for (const bay of c.bays) expect(scene.getObjectByName(bay), bay).toBeTruthy();
   });
 
@@ -463,8 +457,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     expect(size.x).toBeCloseTo(c.w, 3);
     expect(size.y).toBeCloseTo(c.h, 3);
     expect(size.z).toBeCloseTo(c.l, 3);
-    const logo = scene.getObjectByName('logo') as THREE.Mesh;
-    expect((logo.material as THREE.Material).name).toBe('logo');
+    expectLogo(scene, expect);
     for (const bay of c.bays) expect(scene.getObjectByName(bay), bay).toBeTruthy();
     for (const bay of c.absent) expect(scene.getObjectByName(bay), bay).toBeFalsy();
   });
@@ -501,12 +494,11 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     expect(size.x).toBeCloseTo(c.w, 3);
     expect(size.y).toBeCloseTo(c.h, 3);
     expect(size.z).toBeCloseTo(c.l, 3);
-    const logo = scene.getObjectByName('logo') as THREE.Mesh;
-    expect((logo.material as THREE.Material).name).toBe('logo');
+    expectLogo(scene, expect);
     for (const bay of c.bays) expect(scene.getObjectByName(bay), bay).toBeDefined();
     let meshes = 0;
     scene.traverse((obj) => { if ((obj as THREE.Mesh).isMesh) meshes += 1; });
-    expect(meshes).toBe(4); // face atlas, shell, merged detail, logo
+    expect(meshes).toBe(HAS_LOGOS ? 4 : 3); // face atlas, shell, merged detail, (logo)
   });
 
   // GLB-PWR: PWR-1 power pack chassis (UPS, PDU, ATS, -48 V shelves, floor cabinets). Exact pack envelopes
@@ -546,11 +538,11 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     expect(size.x).toBeCloseTo(c.w, 3);
     expect(size.y).toBeCloseTo(c.h, 3);
     expect(size.z).toBeCloseTo(c.l, 3);
-    expect(((scene.getObjectByName('logo') as THREE.Mesh).material as THREE.Material).name).toBe('logo');
+    expectLogo(scene, expect);
     for (const anchor of c.anchors) expect(scene.getObjectByName(`slot_${anchor}`), anchor).toBeDefined();
     let meshes = 0;
     scene.traverse((obj) => { if ((obj as THREE.Mesh).isMesh) meshes += 1; });
-    expect(meshes).toBe(4); // face atlas, shell, merged detail, logo
+    expect(meshes).toBe(HAS_LOGOS ? 4 : 3); // face atlas, shell, merged detail, (logo)
   });
 
   it('rj11 jack cage parses and is narrower/shorter than the 8P8C rj45 cross-section', async () => {

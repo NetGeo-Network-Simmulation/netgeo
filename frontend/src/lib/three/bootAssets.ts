@@ -20,6 +20,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { devicePacksApi, http } from '@/api/client';
+import { fetchGlb } from './glbFetch';
 
 export type BootFamily =
   | 'rj45' | 'lc' | 'mpo'
@@ -536,7 +537,7 @@ function mergedGeometry(gltf: GLTF): THREE.BufferGeometry {
  *  the committed .glb bytes straight off disk instead of hitting the
  *  network. */
 export function loadBootAssets(
-  fetchArrayBuffer: (url: string) => Promise<ArrayBuffer> = (u) => fetch(u).then((r) => r.arrayBuffer()),
+  fetchArrayBuffer: (url: string) => Promise<ArrayBuffer> = fetchGlb,
 ): Promise<void> {
   return loadAssetFamilies((Object.keys(URLS) as Exclude<AssetFamily, ChassisFamily>[])
     .filter((family) => URLS[family]), fetchArrayBuffer);
@@ -547,11 +548,7 @@ export function loadBootAssets(
  * optical heads, towers, outdoor cabinets, or another brand package. */
 export function loadAssetFamilies(
   families: Iterable<Exclude<AssetFamily, ChassisFamily>>,
-  fetchArrayBuffer: (url: string) => Promise<ArrayBuffer> = async (url) => {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-    return response.arrayBuffer();
-  },
+  fetchArrayBuffer: (url: string) => Promise<ArrayBuffer> = fetchGlb,
 ): Promise<void> {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   return Promise.all([...new Set(families)].map((fam) => {
@@ -572,9 +569,7 @@ export function loadBrandAssets(
       const response = await http.get<ArrayBuffer>(url.slice('/api'.length), { responseType: 'arraybuffer' });
       return response.data;
     }
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-    return response.arrayBuffer();
+    return fetchGlb(url);
   },
   rackmountAccessories: ReadonlySet<ChassisFamily> = new Set(),
 ): Promise<void> {

@@ -16,9 +16,8 @@ tips off an attacker before a fix exists.
 Preferred: GitHub [private vulnerability reporting](https://github.com/NetGeo-Network-Simmulation/netgeo/security/advisories/new)
 (the **Security** tab on the repo → **Report a vulnerability**).
 
-Alternative, if you can't use GitHub: email
-**`<SECURITY-CONTACT: maintainer must fill in before publishing>`**.
-Encrypted mail: **`<PGP-KEY-OR-"not offered": maintainer must fill in>`**.
+If you can't use GitHub: open a regular issue **without technical details** asking for a private
+contact channel; the maintainer will reply there.
 
 Please include:
 

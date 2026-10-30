@@ -66,6 +66,8 @@ cd backend && .venv/bin/python -m pytest -m podman tests/test_podman_adaptor.py 
 
 ## Developer Certificate of Origin (DCO)
 
+Teks lengkap ada di berkas [`DCO`](DCO). Sign-off `-s` wajib di setiap commit. Perilaku di komunitas diatur [Code of Conduct](CODE_OF_CONDUCT.md).
+
 NetGeo berlisensi Apache-2.0. Untuk menjaga opsi lisensi ke depan tetap
 bersih, tiap commit harus ditandatangani (`Signed-off-by:`) sebagai
 pernyataan bahwa kamu berhak mengirim kontribusi itu:
@@ -134,6 +136,12 @@ itu, sign-off tetap wajib sebagai aturan.
 - `docs/` (folder lokal-only, di `.gitignore`): berisi catatan internal, screenshot, hostname/IP, kredensial. `dev-docs/` (di root, di luar `docs/`) adalah folder terpisah yang justru **wajib** ter-track — dokumentasi kontributor publik.
 - File apa pun berisi password, token, PAT, IP host internal.
 - Hasil tes lokal (`__pycache__/`, `node_modules/`, `.pytest_cache/` sudah masuk `.gitignore`).
+
+## Allowlist repo publik
+
+Repo publik hanya berisi **aplikasi** (source, skrip build/packaging, aset runtime, tes, CI), **panduan instalasi**, dan **dokumen legal/kolaborasi**. Riset, laporan/render QA, dokumen desain, rencana/briefing internal, catatan agent, scratch, tekstur logo vendor, GLB asli berlogo (`frontend/public/3d-local/`), data/state lokal, rahasia, dan hasil build **tidak boleh** masuk.
+Sumber tunggal aturannya: [`scripts/repo_allowlist.txt`](scripts/repo_allowlist.txt) (dicerminkan di `.gitignore`). `python3 scripts/check_repo_allowlist.py` (juga dijalankan CI dan `backend/tests/test_repo_allowlist.py`) gagal bila ada file ter-track di luar daftar, cocok pola deny, atau `.gitignore` menyimpang.
+`.gitignore` tidak menghentikan `git add -f`; guard itulah yang menjaganya. Butuh path baru? Ubah `repo_allowlist.txt` dan `.gitignore` dalam PR yang sama, dan jelaskan alasannya.
 
 ## Dokumentasi arsitektur
 

@@ -183,3 +183,33 @@ def prune(raw: bytes) -> tuple[bytes, list[str]]:
         raise ValueError(f"logo items survived pruning: {leftovers}")
     return pack(doc, bytes(out)), removed
 
+
+
+def split_tree(root, overlay) -> list[str]:
+    """Tracked tree keeps the pruned GLB, `overlay` (git-ignored, same relative path) keeps the logo original.
+
+    Idempotent: an already-pruned file changes nothing, and a stale overlay copy of a now logo-free file is removed.
+    Returns the relative paths that were pruned. Text files stay untouched; a GLB that fails to prune raises.
+    """
+    from pathlib import Path
+    root, overlay, done = Path(root), Path(overlay), []
+    for path in sorted(root.rglob("*.glb")):
+        rel = path.relative_to(root)
+        raw = path.read_bytes()
+        out, removed = prune(raw)
+        twin = overlay / rel
+        if removed:
+            twin.parent.mkdir(parents=True, exist_ok=True)
+            twin.write_bytes(raw)
+            path.write_bytes(out)
+            done.append(str(rel))
+        elif twin.exists() and logo_names(parse(twin.read_bytes())[0]) == []:
+            twin.unlink()  # overlay copy has no logo either: nothing to prefer
+    return done
+
+
+if __name__ == "__main__":
+    import sys
+    root = sys.argv[1] if len(sys.argv) > 1 else "frontend/public/3d"
+    done = split_tree(root, sys.argv[2] if len(sys.argv) > 2 else root.rstrip("/") + "-local")
+    print(f"pruned {len(done)} GLB(s) under {root}")

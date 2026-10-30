@@ -206,7 +206,7 @@ link`, di luar `frr.conf`), `forgeos.j2` (render ringkas: jumlah VNI saja). **Ti
 `cisco_iosxe.j2/cisco_iosxr.j2/cisco_nxos.j2`/`junos.j2` — EVPN asli NX-OS (`nv overlay`) dan Junos (`routing-instances ...
 instance-type evpn`) punya model config yang signifikan berbeda dari baseline IOS classic/Junos
 `set` yang dipakai kedua template ini; menambahnya benar butuh varian template vendor terpisah,
-dicatat sbg roadmap Fase 3 (lihat `NEEDS.md`).
+dicatat di "Roadmap / item terbuka" pada `../README.md`.
 
 **Contoh minimal**:
 ```yaml
@@ -276,7 +276,7 @@ static_routes:
 
 ---
 
-## Validasi yang Disarankan (untuk diimplementasikan backend, dicatat di `NEEDS.md`)
+## Validasi yang Disarankan (untuk diimplementasikan backend; lihat roadmap di `../README.md`)
 
 Skema ini didokumentasikan sebagai Markdown (bukan JSON Schema/Pydantic formal) karena validasi
 runtime adalah tanggung jawab `backend-network-sim-architect`. Aturan yang disarankan saat
@@ -296,4 +296,3 @@ mengimplementasikan validator:
 - `examples/leaf-evpn-vxlan.yaml` — contoh intent BGP EVPN + VLAN + VXLAN (skenario DC leaf switch).
 - `mappings/intent-to-vendor-mapping.md` — pemetaan baris-per-baris field intent → output tiap vendor.
 - `../README.md` — arsitektur generator & tabel cakupan render aktual per vendor.
-- `../../network/protocols/scenarios/` — skenario topologi yang jadi sumber contoh intent ini.

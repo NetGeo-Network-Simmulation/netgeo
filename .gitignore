@@ -1,67 +1,150 @@
-# --- Python / backend ---
-__pycache__/
-*.py[cod]
-*.egg-info/
-.venv/
-.venv-win/
-.windeps/
-venv/
-.env
-.pytest_cache/
-.ruff_cache/
-.mypy_cache/
+# =============================================================================
+# NetGeo public-repo ALLOWLIST (founder decision 24).
+# Mirror of scripts/repo_allowlist.txt -- edit both; scripts/check_repo_allowlist.py
+# (CI + backend/tests/test_repo_allowlist.py) fails if they drift or if a tracked
+# file is ignored/outside the list. .gitignore does NOT stop `git add -f`; the guard does.
+#
+# Public repo = the application, install guides and legal/collaboration docs ONLY.
+# Never: research, QA reports/renders, design docs, internal plans/briefings,
+# agent notes, scratch/WIP, vendor-logo textures, logo-bearing GLB originals,
+# local data/state, secrets, build output, caches.
+# =============================================================================
 
-# --- Node / frontend ---
-node_modules/
-dist/
-dist-ssr/
+# --- 1. Deny everything at the repo root, then re-include only what is allowed ---
+/*
+
+# Application
+!/backend/
+!/frontend/
+!/network/
+!/infra/
+!/packaging/
+!/config-gen/
+!/scripts/
+!/tools/
+!/Makefile
+!/install.sh
+!/install.ps1
+!/uninstall.sh
+!/bootstrap.sh
+!/.github/
+!/.gitignore
+!/.gitattributes
+
+# Installation guides / contributor docs
+!/NetGeo/
+!/dev-docs/
+
+# Legal and collaboration
+!/README.md
+!/README.en.md
+!/LICENSE
+!/NOTICE
+!/THIRD_PARTY_NOTICES.md
+!/LEGAL.md
+!/SECURITY.md
+!/SECURITY.en.md
+!/CONTRIBUTING.md
+!/CONTRIBUTING.en.md
+!/CODE_OF_CONDUCT.md
+!/DCO
+!/CODE_SIGNING_POLICY.md
+!/sbom/
+
+# --- 2. Inside the allowed dirs: internal / non-shipping content ---
+.qa/
+docs/
+research/
+renders/
+screenshots/
+NEEDS.md
+*.local.*
 *.local
-.vite/
-*.tsbuildinfo
-frontend/.env
+# Logo-bearing GLB originals and generated vendor-logo textures stay local (trademark_pending)
+/frontend/public/3d-local/
+/tools/blender/textures/
+*.ngpack
 
-# --- Editors / OS ---
+# Images / video only where the app ships them (frontend UI + public assets, app icons)
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.mp4
+!/frontend/**/*.png
+!/frontend/**/*.jpg
+!/frontend/**/*.jpeg
+!/frontend/**/*.webp
+!/frontend/**/*.gif
+!/frontend/**/*.mp4
+!/packaging/icons/*.png
+
+# --- 3. Agent instructions, editors, OS ---
+.claude/
+.codex/
+.agents/
+CLAUDE.md
+AGENTS.md
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
 *.swp
 
-# --- Tooling / internal ---
-.claude/
+# --- 4. Build output, caches, dependencies ---
+dist/
+dist-ssr/
+build/
+node_modules/
+.venv/
+.venv-win/
+venv/
+.windeps/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.vite/
+coverage/
+htmlcov/
+.coverage
+*.tsbuildinfo
 *.log
+.sbom-cache/
+/sbom/cache/
 
-# --- Infra secrets ---
-infra/.env.prod
+# Desktop packaging outputs (sources in packaging/ stay tracked)
+/packaging/dist-container/
+/packaging/tarball/
+/packaging/netgeo-linux-x86_64.tar.gz
+/packaging/windows/dist-installer/
+/packaging/linux/AppDir/
+/packaging/linux/.appimage-tools/
+/packaging/linux/deb-build/
+/packaging/linux/rpm-build/
+/packaging/*.AppImage
+/packaging/*.deb
+/packaging/*.rpm
+# Stray downloads
+/NetGeo/*.zip
+/NetGeo/*.crdownload
+
+# --- 5. Secrets and runtime state ---
+# Templates (.env.example, .env.prod.example) stay tracked.
+.env*
+!.env.example
+!.env.*.example
+# Public signing keys (packaging/keys/*.asc) are not matched here and stay allowed.
 *.pem
 *.key
-
-NetGeo/Bootabler-1.4.dmg_.zip
-NetGeo/Unconfirmed*.crdownload
-
-# Dev/design docs are local-only (never pushed)
-docs/
-
-# --- Desktop packaging (C1-a) ---
-packaging/build/
-packaging/dist/
-packaging/dist-container/
-packaging/tarball/
-packaging/netgeo-linux-x86_64.tar.gz
-packaging/windows/dist-installer/
-packaging/linux/AppDir/
-packaging/linux/.appimage-tools/
-packaging/linux/deb-build/
-packaging/linux/rpm-build/
-packaging/*.AppImage
-packaging/*.deb
-packaging/*.rpm
-
-# --- Local desktop-artifact test scratch (not part of any slice) ---
-/netgeo-linux.zip
-/artifact-downloads/
-
-# --- Vendor bundles / QA renders ---
-*.ngpack
-.qa/
-/build/
+*.p12
+*.pfx
+*.gpg
+state.json
+*.db
+*.sqlite
+*.sqlite3
+*.mbtiles

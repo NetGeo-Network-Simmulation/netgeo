@@ -2180,7 +2180,7 @@ def build_lattice3():
 def build_fidelity_assets(only=()):
     """High-fidelity pilots (Cisco C9300-48P, MikroTik CCR2116, Ruckus ICX 7850-32Q).
 
-    Textures come from tools/blender/textures (regenerate with fidelity_textures.py). Each key runs isolated and the
+    Textures in tools/blender/textures are git-ignored; generate them locally first with fidelity_textures.py. Each key runs isolated and the
     scene is reset after it, so one process can build up to 4 keys; returns the keys that failed."""
     failed = []
     for key, (build, rel) in fidelity_devices.BUILDERS.items():

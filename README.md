@@ -44,6 +44,19 @@ fitur lab/penilaian untuk pengajaran. Kanal rilis: **beta** (lihat tabel status 
 
 ---
 
+## Tentang / Kepemilikan
+
+- **Apa ini:** laboratorium sumber terbuka untuk simulasi jaringan, emulasi NOS nyata, dan digital twin
+  fisik/rak, untuk belajar dan rekayasa jaringan. Dimulai di lingkungan Politeknik Negeri Sriwijaya.
+- **Pemilik proyek dan pemegang hak cipta:** Muhammad Surya Ragasin ([@suryaex](https://github.com/suryaex)).
+- **Lisensi:** [Apache-2.0](LICENSE).
+- **Merek dagang:** nama dan logo vendor adalah milik pemiliknya masing-masing. Logo tidak termasuk lisensi
+  Apache-2.0 dan dipangkas dari semua model 3D dan bundel yang dipublikasikan ([LEGAL.md](LEGAL.md)).
+- **Berkontribusi:** [CONTRIBUTING.md](CONTRIBUTING.md), [Code of Conduct](CODE_OF_CONDUCT.md), dan
+  sign-off [DCO](DCO) pada setiap commit.
+
+---
+
 ## Status fitur
 
 "Stable" berarti terimplementasi untuk cakupan yang didokumentasikan, diuji di CI, dan dipakai rutin. "Beta"
@@ -324,7 +337,7 @@ packaging native lewat PyInstaller + Qt (pywebview); Podman rootless untuk emula
 ## Kontribusi, keamanan, lisensi
 
 - **Kontribusi:** mulai dari [CONTRIBUTING.md](CONTRIBUTING.md) (setup lokal, perintah CI, alur branch/PR).
-  Commit perlu sign-off DCO (`git commit -s`). Dokumen pengembang: [dev-docs/](dev-docs/).
+  Commit perlu sign-off [DCO](DCO) (`git commit -s`); ikuti [Code of Conduct](CODE_OF_CONDUCT.md). Dokumen pengembang: [dev-docs/](dev-docs/).
   Bug dan ide: [Issues](https://github.com/NetGeo-Network-Simmulation/netgeo/issues).
 - **Keamanan:** laporkan kerentanan secara privat, lihat [SECURITY.md](SECURITY.md).
 - **Lisensi:** [Apache-2.0](LICENSE) - Copyright 2026 Muhammad Surya Ragasin dan kontributor NetGeo

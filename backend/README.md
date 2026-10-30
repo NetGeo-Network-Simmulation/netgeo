@@ -216,7 +216,11 @@ jadi pindah ke Postgres **tidak mengubah satu pun handler API**:
 
 ---
 
-## 7. Kebutuhan lintas-area
+## 7. Roadmap / item terbuka
 
-Lihat [`NEEDS.md`](NEEDS.md): template `config-gen/` (dimiliki `network-engineer`),
-skema DB `infra/`, dan kontrak tipe frontend.
+- Template `config-gen/`: blok EVPN-VXLAN asli untuk NX-OS dan Junos belum ditulis
+  (lihat [`config-gen/README.md`](../config-gen/README.md), bagian "Roadmap / item terbuka").
+- Kontrak tipe frontend (`frontend/src/api/types.ts`, `client.ts`) harus tetap identik dengan
+  `app/models/schemas.py`; ubah keduanya bersamaan.
+- Adaptor emulasi konkret (mis. containerlab) bergantung pada runtime kontainer dan image NOS
+  di lingkungan pengguna; default tetap `NullEmulationAdaptor`.

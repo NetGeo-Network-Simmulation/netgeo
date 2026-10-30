@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { glbFile, HAS_LOGOS } from './testGlbPath';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import * as THREE from 'three';
@@ -10,7 +11,7 @@ import { SWITCH_CONVERSIONS } from './switchConversions.fixture';
 const fetched: string[] = [];
 async function nodeFetch(url: string): Promise<ArrayBuffer> {
   fetched.push(url);
-  const file = path.resolve(__dirname, '../../../public', url.replace(/^\//, ''));
+  const file = glbFile(url);
   const buf = await readFile(file);
   return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
 }
@@ -70,7 +71,7 @@ describe('optional device brand assets', () => {
     const reads: string[] = [];
     await loadBrandAssets(['sample:novel-switch'], async (url) => {
       reads.push(url);
-      const bytes = await readFile(path.resolve(__dirname, '../../../public/3d/brands/cisco/c9300-48p-nm8x.glb'));
+      const bytes = await readFile(glbFile('/3d/brands/cisco/c9300-48p-nm8x.glb'));
       return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
     });
     expect(reads).toEqual([body]);
@@ -94,7 +95,7 @@ describe('optional device brand assets', () => {
       enabled_by_default: false, source_note: '', enabled: true,
       assets: { 'sample:second-switch': { body: '/api/device-packs/sample/assets/second.glb' } },
     }]);
-    const bytes = await readFile(path.resolve(__dirname, '../../../public/3d/brands/cisco/c9300-48p-nm8x.glb'));
+    const bytes = await readFile(glbFile('/3d/brands/cisco/c9300-48p-nm8x.glb'));
     const get = vi.spyOn(http, 'get').mockResolvedValue({ data: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) });
     invalidatePackAssetRegistry();
     await loadBrandAssets(['sample:second-switch']);
@@ -306,7 +307,7 @@ describe('optional device brand assets', () => {
         for (const mat of Array.isArray(obj.material) ? obj.material : [obj.material]) materials.add(mat.name);
       }
     });
-    expect(names).toEqual(expect.arrayContaining(['rb5009-shell', 'rb5009-face', 'rb5009-detail', 'logo']));
+    expect(names).toEqual(expect.arrayContaining(['rb5009-shell', 'rb5009-face', 'rb5009-detail', ...(HAS_LOGOS ? ['logo'] : [])]));
     expect(names).toContain('k79-left-ear');
     expect(names).toContain('k79-right-ear');
     const ear = scene.getObjectByName('k79-left-ear') as THREE.Mesh;

@@ -1,7 +1,7 @@
 # NetGeo — Desain Pemakaian Redis
 
 Redis adalah lapisan **state realtime + message bus + job queue** NetGeo,
-mendampingi PostgreSQL (sumber-kebenaran persisten). MASTER_SPEC §2 menetapkan
+mendampingi PostgreSQL (sumber-kebenaran persisten). Arsitektur NetGeo menetapkan
 Redis untuk *state realtime* dan *job queue*.
 
 > Catatan status: backend WebSocket saat ini **in-process** (fan-out di satu

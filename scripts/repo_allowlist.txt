@@ -1,0 +1,121 @@
+# NetGeo public-repo allowlist -- the SINGLE source of truth.
+# Read by scripts/check_repo_allowlist.py (CI step + backend/tests/test_repo_allowlist.py)
+# and mirrored by hand in the root .gitignore (the guard fails on drift).
+#
+# Rule: the public repo holds ONLY the application (source, build/packaging
+# scripts, runtime assets the app ships, tests, CI), installation guides and
+# the legal/collaboration docs. Never research, QA output, design docs,
+# internal plans/briefings, agent notes, scratch, vendor-logo textures,
+# logo-bearing GLB originals, local data/state, secrets or build output.
+#
+# Syntax (one rule per line, '#' starts a comment, tokens split on spaces):
+#   allow <glob>                       tracked paths must match >=1 allow rule
+#   deny  <glob> [!<exception> ...]    tracked paths must not match (unless an exception matches)
+# Globs are gitignore-like: 'dir/' = directory at any depth, a leading '/' or an
+# inner '/' anchors to the repo root, '*' stays inside one segment, '**' crosses.
+
+# ---- ALLOW: application ----------------------------------------------------
+allow backend/**
+allow frontend/**
+allow network/**
+allow infra/**
+allow packaging/**
+allow config-gen/**
+allow scripts/**
+allow tools/**
+allow Makefile
+allow install.sh
+allow install.ps1
+allow uninstall.sh
+allow bootstrap.sh
+allow .github/**
+allow .gitignore
+allow .gitattributes
+
+# ---- ALLOW: installation guides -------------------------------------------
+allow NetGeo/**
+allow dev-docs/**
+
+# ---- ALLOW: legal & collaboration -----------------------------------------
+allow README.md
+allow README.en.md
+allow LICENSE
+allow NOTICE
+allow THIRD_PARTY_NOTICES.md
+allow LEGAL.md
+allow SECURITY.md
+allow SECURITY.en.md
+allow CONTRIBUTING.md
+allow CONTRIBUTING.en.md
+allow CODE_OF_CONDUCT.md
+allow DCO
+allow CODE_SIGNING_POLICY.md
+allow sbom/**
+
+# ---- DENY: internal / non-shipping content --------------------------------
+deny .qa/
+deny docs/
+deny research/
+deny renders/
+deny screenshots/
+deny **/NEEDS.md
+deny **/*.local.*
+deny *.local
+deny frontend/public/3d-local/
+deny tools/blender/textures/
+deny *.ngpack
+# Images/video only where the app ships them (UI source/public assets, app icons).
+deny *.png !frontend/** !packaging/icons/**
+deny *.jpg !frontend/**
+deny *.jpeg !frontend/**
+deny *.webp !frontend/**
+deny *.gif !frontend/**
+deny *.mp4 !frontend/**
+
+# ---- DENY: agent / editor / OS --------------------------------------------
+deny .claude/
+deny .codex/
+deny .agents/
+deny CLAUDE.md
+deny AGENTS.md
+deny .vscode/
+deny .idea/
+deny .DS_Store
+deny Thumbs.db
+deny *.swp
+
+# ---- DENY: build output, caches, deps -------------------------------------
+deny dist/
+deny dist-ssr/
+deny build/
+deny node_modules/
+deny .venv/
+deny .venv-win/
+deny venv/
+deny .windeps/
+deny __pycache__/
+deny .pytest_cache/
+deny .ruff_cache/
+deny .mypy_cache/
+deny .vite/
+deny coverage/
+deny htmlcov/
+deny .coverage
+deny *.tsbuildinfo
+deny *.log
+deny .sbom-cache/
+deny sbom/cache/
+
+# ---- DENY: secrets and runtime state --------------------------------------
+deny .env* !.env.example !.env.*.example
+deny *.pem
+deny *.key
+deny *.p12
+deny *.pfx
+deny *.gpg
+deny state.json
+deny *.db
+deny *.sqlite
+deny *.sqlite3
+deny *.mbtiles
+# Public signing keys (*.asc) under packaging/keys/ are intentionally allowed.

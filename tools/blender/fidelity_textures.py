@@ -1,9 +1,9 @@
-"""Draws the committed fidelity textures: palette atlas + one face atlas per SKU.
+"""Draws the fidelity textures (generated locally, not committed): palette atlas + one face atlas per SKU.
 
 Run with a normal Python that has Pillow and numpy (Blender's bundled Python
 has no Pillow):  python tools/blender/fidelity_textures.py [sku ...]
-Output: tools/blender/textures/*.png (committed, so Blender-only machines and CI
-never need Pillow). Everything is drawn from scratch: vector logos, silkscreen
+Output: tools/blender/textures/*.png (git-ignored: regenerate locally with this
+script before `run_blender.py build`). Everything is drawn from scratch: vector logos, silkscreen
 and perforation are hand-coded shapes, NO vendor photo or artwork is read or
 embedded. Logos are re-drawings flagged `trademark_pending` in the manifest.
 """

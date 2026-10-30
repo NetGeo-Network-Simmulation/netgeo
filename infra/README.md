@@ -6,7 +6,7 @@ image Docker, dan workflow CI/CD. Mengacu pada **MASTER_SPEC.md** (§2 stack,
 §4 model data).
 
 > Aturan tabrakan: file di sini HANYA ditulis oleh agent infra. Kebutuhan dari
-> area lain (mis. backend butuh tabel baru) dicatat sebagai `NEEDS.md`.
+> area lain (mis. backend butuh tabel baru) diajukan lewat issue atau PR.
 
 ## Isi direktori
 

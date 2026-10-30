@@ -173,9 +173,8 @@ filter ini; Cisco IOS-XE butuh format `<ip> <netmask>` sehingga `cisco_iosxe.j2`
 
 ## 3. Status & Cakupan Fitur per Template (kondisi aktual saat ini)
 
-Tabel ini mencerminkan **apa yang benar-benar dirender** oleh tiap `.j2` saat ini — selaras
-matriks protokol di `../network/protocols/README.md` tapi mempersempit ke "apa yang sudah ada
-baris Jinja-nya", bukan "apa yang didukung engine simulasi secara konsep".
+Tabel ini mencerminkan **apa yang benar-benar dirender** oleh tiap `.j2` saat ini — mempersempit
+ke "apa yang sudah ada baris Jinja-nya", bukan "apa yang didukung engine simulasi secara konsep".
 
 | Field intent | cisco_iosxe / cisco_iosxr / cisco_nxos | junos | arista_eos | mikrotik_routeros | vyos | frr | forgeos |
 |---|---|---|---|---|---|---|---|
@@ -190,7 +189,7 @@ baris Jinja-nya", bukan "apa yang didukung engine simulasi secara konsep".
 | `static_routes[]` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — (gap minor, jarang fokus skenario EVPN/L3VPN) |
 
 **Status per 2026-06-24**: gap `isis`/`vrfs`/`evpn`+`vlans` yang tercatat di README §3 versi
-sebelumnya dan di `../network/protocols/NEEDS.md` §3 sudah **ditutup** di seluruh template yang
+sebelumnya sudah **ditutup** di seluruh template yang
 secara vendor-real mendukung fitur tersebut. Sisa "—" di tabel atas adalah **gap vendor-capability
 yang disengaja** (bukan baris Jinja yang terlewat) — dijelaskan satu per satu di bawah.
 
@@ -202,7 +201,7 @@ yang disengaja** (bukan baris Jinja yang terlewat) — dijelaskan satu per satu 
   Junos (`routing-instances ... instance-type evpn`, `switch-options`) punya model konfigurasi yang
   jauh berbeda dari baseline IOS classic/Junos `set` yang dipakai template ini saat ini; menambahnya
   dengan benar butuh template/cabang vendor terpisah (`cisco_nxos.j2` kini terpisah sejak Slice 1.3, tetapi blok `nv overlay`/`evpn`
-  belum ditulis) — dicatat sbg roadmap Fase 3, lihat `NEEDS.md`.
+  belum ditulis) — dicatat di "Roadmap / item terbuka" di bawah.
 - `fhrp` di `frr.j2` — **lihat sub-bagian "FRR + keepalived" di bawah.**
 - `fhrp` di `forgeos.j2` — native ForgeOS echo belum memodelkan FHRP secara ringkas; gap minor,
   tidak memblokir skenario manapun saat ini.
@@ -251,9 +250,8 @@ Pendekatan yang didokumentasikan di sini (keputusan arsitektur, bukan baris Jinj
    jadi satu artefak akan menyesatkan operator soal *service mana yang benar-benar membaca baris
    yang mana*. Ini sejalan dengan prinsip §5 keamanan: jangan hasilkan config yang "terlihat
    siap pakai" tapi sebenarnya tidak fungsional.
-4. **Koordinasi lanjutan**: kebutuhan field/skema artefak baru di atas sudah dicatat ke
-   `NEEDS.md` untuk `backend-network-sim-architect` — `network-engineer` tidak menambah field baru
-   ke `_context()` secara sepihak karena itu di luar kepemilikan folder ini.
+4. **Koordinasi lanjutan**: field baru di `_context()` (`backend/app/services/configgen.py`)
+   diubah bersama backend, bukan sepihak dari folder ini; catat kebutuhannya di issue.
 
 Menambah baris fitur ke template yang sudah ada **harus** mengikuti pola yang sudah dipakai
 (`{% if x %}` + `| default(...)` + indentasi sintaks asli vendor) — lihat `forgeos/mappings/`
@@ -261,9 +259,9 @@ untuk peta lengkap field intent → baris config per vendor sebagai acuan saat m
 
 ## 4. Checklist Menambah Vendor / Fitur Baru
 
-**Menambah vendor baru** (mis. Nokia SR OS, Huawei VRP — lihat roadmap MASTER_SPEC §1):
+**Menambah vendor baru** (mis. Nokia SR OS, Huawei VRP — lihat "Roadmap / item terbuka"):
 1. Buat `config-gen/templates/<vendor>.j2` (flat, langsung di `templates/`, jangan buat subfolder).
-2. Minta `backend-network-sim-architect` menambah baris di `_TEMPLATE_MAP` (`backend/app/services/configgen.py`) — ini di luar kepemilikan `network-engineer`, catat di `NEEDS.md`.
+2. Minta `backend-network-sim-architect` menambah baris di `_TEMPLATE_MAP` (`backend/app/services/configgen.py`) — ini perubahan backend; sertakan dalam PR yang sama.
 3. Pakai context keys yang sama (`hostname, kind, nos, interfaces, bgp, ospf, isis, vrfs, vlans, evpn, fhrp, static_routes, intent`) — **jangan** minta field baru tanpa koordinasi, karena context dibangun satu kali untuk semua vendor.
 4. Uji render manual dengan salah satu contoh di `forgeos/examples/` sebagai input intent.
 
@@ -271,7 +269,7 @@ untuk peta lengkap field intent → baris config per vendor sebagai acuan saat m
 1. Definisikan dulu strukturnya di `forgeos/schema.md`.
 2. Tambahkan ke semua 10 template yang relevan (atau catat sebagai gap di §3 tabel atas jika belum sempat).
 3. Update `forgeos/mappings/intent-to-vendor-mapping.md` dengan baris pemetaan baru.
-4. Jika field butuh muncul di `_context()` (belum ada key-nya), catat kebutuhan di `NEEDS.md` untuk `backend-network-sim-architect`.
+4. Jika field butuh muncul di `_context()` (belum ada key-nya), ubah `_context()` di backend dalam PR yang sama.
 
 ## 5. Keamanan
 
@@ -291,9 +289,12 @@ untuk peta lengkap field intent → baris config per vendor sebagai acuan saat m
 - `forgeos/schema.md` — skema lengkap intent YAML ForgeOS.
 - `forgeos/examples/` — contoh intent YAML siap pakai (PE BGP+OSPF, leaf EVPN-VXLAN).
 - `forgeos/mappings/intent-to-vendor-mapping.md` — pemetaan field intent → baris config per vendor.
-- `../network/protocols/README.md` — matriks dukungan protokol level-engine (lebih luas dari yang
-  sudah ter-render template, lihat gap di §3 di atas).
-- `../network/protocols/scenarios/` — skenario yang dipakai sebagai sumber contoh intent.
-- `NEEDS.md` — dirujuk beberapa bagian di atas, tetapi berkas ini **tidak ada** di pohon `config-gen/`
-  (temuan audit 2026-10-10); catat kebutuhan baru ke handoff, bukan ke berkas itu.
 - `targets.yaml` dan `backend/tests/golden/` — registri target dan golden (§1b).
+
+## Roadmap / item terbuka
+
+- EVPN-VXLAN asli untuk `cisco_nxos.j2` (`nv overlay`, `evpn`) dan `junos.j2`
+  (`routing-instances ... instance-type evpn`, `switch-options`): butuh cabang template vendor sendiri.
+- Validasi intent formal (JSON Schema/Pydantic) di backend; aturan yang disarankan ada di
+  `forgeos/schema.md`, bagian "Validasi yang Disarankan".
+- Sanitasi nilai teks bebas (mis. `description`) di layer backend sebelum masuk context (lihat §5).

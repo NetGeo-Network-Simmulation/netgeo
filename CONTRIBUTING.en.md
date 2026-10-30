@@ -66,6 +66,8 @@ cd backend && .venv/bin/python -m pytest -m podman tests/test_podman_adaptor.py 
 
 ## Developer Certificate of Origin (DCO)
 
+The full text is in the [`DCO`](DCO) file. A `-s` sign-off is required on every commit. Community conduct is governed by the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 NetGeo is Apache-2.0 licensed. To keep future licensing options clean, every
 commit must be signed (`Signed-off-by:`) as a statement that you have the
 right to submit that contribution:
@@ -134,6 +136,12 @@ push); until then, sign-off remains a rule.
 - `docs/` (local-only folder, in `.gitignore`): holds internal notes, screenshots, hostnames/IPs, credentials. `dev-docs/` (at the repo root, outside `docs/`) is a separate folder that **must** be tracked — public contributor documentation.
 - Any file containing a password, token, PAT, or internal host IP.
 - Local test artifacts (`__pycache__/`, `node_modules/`, `.pytest_cache/` are already in `.gitignore`).
+
+## Public-repo allowlist
+
+The public repo holds only the **application** (source, build/packaging scripts, runtime assets, tests, CI), **installation guides** and **legal/collaboration docs**. Research, QA reports/renders, design docs, internal plans/briefings, agent notes, scratch, vendor-logo textures, logo-bearing GLB originals (`frontend/public/3d-local/`), local data/state, secrets and build output must **never** be committed.
+The single source of the rule is [`scripts/repo_allowlist.txt`](scripts/repo_allowlist.txt) (mirrored in `.gitignore`). `python3 scripts/check_repo_allowlist.py` (also run by CI and `backend/tests/test_repo_allowlist.py`) fails when a tracked file is outside the list, matches a deny pattern, or `.gitignore` drifts.
+`.gitignore` does not stop `git add -f`; the guard does. Need a new path? Change `repo_allowlist.txt` and `.gitignore` in the same PR and explain why.
 
 ## Architecture documentation
 

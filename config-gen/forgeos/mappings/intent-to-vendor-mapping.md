@@ -62,7 +62,7 @@ evpn:
 | VyOS | `vyos.j2` | `set interfaces vxlan vxlan0 source-interface 'lo'` / `set interfaces vxlan vxlan0 vni-to-vlan vni 10010 vlan 10` (diulang per VNI) |
 | FRRouting | `frr.j2` | `address-family l2vpn evpn` → `  neighbor ... activate` (per neighbor `evpn: true`) → `  advertise-all-vni` — **hanya level BGP control-plane**; data-plane VXLAN (`ip link add vxlan...`) tetap di luar `frr.conf`, jadi tidak direpresentasikan di output ini |
 | ForgeOS (native) | `forgeos.j2` | `overlay:` → `  evpn_vxlan:` → `    vnis: 2` — render **ringkas** (hanya jumlah VNI, bukan daftar detail — representasi native ForgeOS yang sengaja disederhanakan sbg "echo" intent, bukan CLI siap-pakai) |
-| Cisco IOS-XE / IOS-XR / NX-OS / Junos | — | **Tidak ada output** — EVPN asli NX-OS/Junos punya model config signifikan berbeda; template NX-OS sudah terpisah (Slice 1.3) tetapi blok `nv overlay`/`evpn` belum ditulis (roadmap Fase 3, lihat `NEEDS.md`) |
+| Cisco IOS-XE / IOS-XR / NX-OS / Junos | — | **Tidak ada output** — EVPN asli NX-OS/Junos punya model config signifikan berbeda; template NX-OS sudah terpisah (Slice 1.3) tetapi blok `nv overlay`/`evpn` belum ditulis (roadmap: lihat `../../README.md`) |
 
 **Insight**: setelah update 2026-06-24, EVPN-VXLAN punya representasi nyata di 5 dari 7 vendor.
 Gap yang tersisa di Cisco IOS/Junos bukan "belum sempat", tapi keputusan sengaja menghindari
@@ -150,7 +150,6 @@ di `../../README.md` §4 jika ada kasus pakai baru yang butuh menutup salah satu
 - `../schema.md` — definisi skema lengkap tiap field.
 - `../examples/` — file intent YAML sumber studi kasus di atas.
 - `../../README.md` §3 — tabel cakupan render per vendor (versi ringkas tabel di dokumen ini).
-- `../../../network/protocols/scenarios/` — skenario yang melatarbelakangi kebutuhan tiap field.
 
 ## Slice 1.5 — field intent tambahan (RouterOS 7 + Huawei VRP)
 

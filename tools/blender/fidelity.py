@@ -1,7 +1,7 @@
 """Fidelity standard (Blender half): geometry builder, port primitives, vendor skins.
 
 Imported by `fidelity_devices.py`; `fidelity_spec.py` holds the shared data and
-`fidelity_textures.py` draws the committed textures. See FIDELITY.md.
+`fidelity_textures.py` draws the textures (generated locally, git-ignored). See FIDELITY.md.
 
 Rules every primitive follows
   * no booleans: openings are real holes in a triangulated face plate and every

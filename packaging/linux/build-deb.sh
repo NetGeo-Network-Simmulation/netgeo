@@ -67,7 +67,7 @@ Priority: optional
 Architecture: amd64
 Depends: libgl1, libegl1, libxkbcommon0, libxcb-cursor0, libnss3, libxcomposite1, libxdamage1, libxrandr2, libxtst6, libasound2, libatspi2.0-0, libstdc++6, libx11-6
 Maintainer: NetGeo <noreply@netgeo.invalid>
-Homepage: https://github.com/suryaex/netgeo
+Homepage: https://github.com/NetGeo-Network-Simmulation/netgeo
 Description: Network simulation + GIS/digital-twin platform
  NetGeo simulates IP/routing networks with a GIS/digital-twin overlay for
  physical plant, rack layout, and RF planning.

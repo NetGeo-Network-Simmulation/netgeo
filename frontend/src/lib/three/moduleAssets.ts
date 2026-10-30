@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { fetchGlb } from './glbFetch';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { devicePacksApi, http } from '@/api/client';
@@ -266,9 +267,7 @@ export function resetPackModuleUrls(): void {
 /** Pack URLs are rooted at `/api`; go through the API client so the token and a remote origin apply. */
 async function defaultFetch(url: string): Promise<ArrayBuffer> {
   if (url.startsWith('/api/')) return (await http.get<ArrayBuffer>(url.slice(4), { responseType: 'arraybuffer' })).data;
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-  return response.arrayBuffer();
+  return fetchGlb(url);
 }
 
 export function emptyModuleFor(chassis: string | undefined, slotId: string): string | undefined {

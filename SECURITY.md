@@ -16,9 +16,8 @@ tahu penyerang sebelum ada perbaikan.
 Utama: GitHub [private vulnerability reporting](https://github.com/NetGeo-Network-Simmulation/netgeo/security/advisories/new)
 (tab **Security** di repo → **Report a vulnerability**).
 
-Alternatif, kalau tidak bisa memakai GitHub: kirim email ke
-**`<SECURITY-CONTACT: maintainer wajib mengisi sebelum dipublikasikan>`**.
-Email terenkripsi: **`<PGP-KEY-ATAU-"tidak tersedia": maintainer wajib mengisi>`**.
+Kalau tidak bisa memakai GitHub: buka issue biasa **tanpa detail teknis** yang meminta jalur kontak
+privat; maintainer akan membalas di sana.
 
 Sertakan:
 

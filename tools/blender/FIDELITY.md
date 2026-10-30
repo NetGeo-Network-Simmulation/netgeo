@@ -2,7 +2,7 @@
 
 `fidelity.py` is the shared Blender geometry library, `fidelity_spec.py` holds
 vendor skins and physical faceplate coordinates, and `fidelity_textures.py`
-draws the committed texture atlases without copying vendor photos or artwork.
+draws the texture atlases (generated locally, not committed) without copying vendor photos or artwork.
 
 ## Primitive API
 
@@ -32,7 +32,21 @@ nodes named `psu_bay_<n>` / `fan_bay_<n>` at the exterior bay face; every FRU's
 origin is its exterior face and its body extends inward. Adding a part to the
 frontend registry is enough to make it loadable by the rack view.
 
-Regenerate textures before Blender builds:
+Textures are not tracked in git (`tools/blender/textures/` is git-ignored).
+Generate them locally before every Blender build. The generated logos are
+`trademark_pending` re-drawings outside the Apache-2.0 grant; there is no private
+distribution of them, and logo nodes are pruned from public GLB bundles.
+
+**Tracked GLBs are logo-free.** After every `run_blender.py build`, `scripts/glb_logo_prune.py` (`split_tree`)
+rewrites each GLB under `frontend/public/3d/` that carries logo geometry to its pruned form (same anchors and
+bbox, meshopt-safe, deterministic) and keeps the logo original at the same relative path under
+`frontend/public/3d-local/` (git-ignored, never in `dist/`). To see the logos locally, set `VITE_LOCAL_3D=1`
+(for example in `frontend/.env.local`); the loader then tries `/3d-local/...` first and falls back to the
+tracked model. A build that bypasses `run_blender.py` can be split by hand with
+`python3 scripts/glb_logo_prune.py`. `backend/tests/test_tracked_glb_logo_free.py` fails if any tracked GLB
+still has logo bytes.
+
+Generate textures, then build:
 
 ```powershell
 python tools/blender/fidelity_textures.py
