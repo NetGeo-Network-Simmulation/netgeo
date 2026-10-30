@@ -105,64 +105,106 @@ def _git(*args: str, data: bytes | None = None) -> bytes:
     return subprocess.run(["git", "-C", str(ROOT), *args], input=data, capture_output=True, check=True).stdout
 
 
-def _blob_counts(oids: list[str], paths: dict[str, str], cache: dict[str, tuple[int, int]]) -> None:
-    """Fill cache[oid] = (items, tests) for blobs not seen yet, with one `git cat-file --batch`."""
-    todo = [o for o in dict.fromkeys(oids) if o not in cache]
-    if not todo:
-        return
-    raw = _git("cat-file", "--batch", data=("\n".join(todo) + "\n").encode())
-    pos = 0
-    for oid in todo:
+def _batch(specs: list[str]) -> list[bytes]:
+    """Contents of `git cat-file --batch` specs (an oid, or `<sha>:<path>` exactly like `git show <sha>:<path>`)."""
+    raw = _git("cat-file", "--batch", data=("\n".join(specs) + "\n").encode())
+    out, pos = [], 0
+    for _ in specs:
         eol = raw.index(b"\n", pos)
-        size = int(raw[pos:eol].split()[2])
-        body = raw[eol + 1:eol + 1 + size]
+        head = raw[pos:eol].split()
+        if head[-1] == b"missing":
+            raise KeyError(raw[pos:eol].decode())
+        size = int(head[2])
+        out.append(raw[eol + 1:eol + 1 + size])
         pos = eol + 1 + size + 1
-        path = paths[oid]
-        if path.endswith(".json"):
-            try:
-                doc = json.loads(body)
-                items = [i for i in doc.get("devices", doc.get("modules", [])) if inv.norm(i["vendor"]) not in inv.NON_VENDORS]
-            except (ValueError, KeyError, TypeError, AttributeError):
-                items = []
-            cache[oid] = (len(items), 0)
-        else:
-            cache[oid] = (0, len(TEST_RE.findall(body.decode("utf-8", "replace"))))
+    return out
+
+
+def _count(path: str, body: bytes) -> tuple[int, int]:
+    """(vendor items, test functions) in one pack JSON / test .py blob."""
+    if path.endswith(".json"):
+        try:
+            doc = json.loads(body)
+            return len([i for i in doc.get("devices", doc.get("modules", [])) if inv.norm(i["vendor"]) not in inv.NON_VENDORS]), 0
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return 0, 0
+    return 0, len(TEST_RE.findall(body.decode("utf-8", "replace")))
+
+
+def _tree(sha: str) -> tuple[int, dict[str, str]]:
+    """(GLB file count, {path: blob oid}) of the tracked pack JSONs and backend tests at `sha`."""
+    glb, files = 0, {}
+    tree = _git("ls-tree", "-r", "-z", sha, "--", "network/devices/packs", "frontend/public/3d", "backend/tests")
+    for ent in filter(None, tree.decode().split("\0")):
+        meta, path = ent.split("\t", 1)
+        if path.startswith("frontend/public/3d/") and path.endswith(".glb"):
+            glb += 1
+        elif PACK_RE.match(path) or (path.startswith("backend/tests/") and path.endswith(".py")):
+            files[path] = meta.split()[2]
+    return glb, files
+
+
+def _totals(files: dict[str, tuple[int, int]]) -> tuple[int, int, int]:
+    kind = lambda p: p.split("/")[4] if p.startswith("network/") else ""  # noqa: E731
+    return (sum(c[0] for p, c in files.items() if kind(p) == "devices"), sum(c[0] for p, c in files.items() if kind(p) == "modules"),
+            sum(c[1] for p, c in files.items() if p.endswith(".py")))
 
 
 def history() -> dict:
-    """Weekly first-parent snapshots (<= MAX_SAMPLES) of devices / modules / GLB files / test functions."""
-    empty = {"dates": [], "devices": [], "modules": [], "glb_files": [], "tests": []}
+    """Real samples: per ISO week the LAST first-parent commit of that week, at its own date (<= MAX_SAMPLES)."""
     try:
         log = _git("log", "--first-parent", "--format=%H %cs", "HEAD").decode().split("\n")
     except (subprocess.CalledProcessError, FileNotFoundError):
-        return empty
+        return {"rows": []}
+    commits = [tuple(x.split()) for x in reversed([x for x in log if x])]  # oldest first
     weeks: dict[tuple[int, int], tuple[str, str]] = {}
-    for line in reversed([x for x in log if x]):  # oldest first, so the last commit of a week wins
-        sha, day = line.split()
-        weeks[date.fromisoformat(day).isocalendar()[:2]] = (sha, day)
-    picks = list(weeks.values())
+    for sha, day in commits:
+        weeks[date.fromisoformat(day).isocalendar()[:2]] = (sha, day)  # later commit of the same week wins
+    picks = list(weeks.values()) if len(weeks) >= 8 else commits[-MAX_SAMPLES:]
     if len(picks) > MAX_SAMPLES:
-        idx = sorted({round(i * (len(picks) - 1) / (MAX_SAMPLES - 1)) for i in range(MAX_SAMPLES)})
-        picks = [picks[i] for i in idx]
-    out, cache = empty, {}
+        picks = [picks[i] for i in sorted({round(i * (len(picks) - 1) / (MAX_SAMPLES - 1)) for i in range(MAX_SAMPLES)})]
+    rows, cache = [], {}
     for sha, day in picks:
-        tree = _git("ls-tree", "-r", "-z", sha, "--", "network/devices/packs", "frontend/public/3d", "backend/tests")
-        glb, paths, oids = 0, {}, []
-        for ent in filter(None, tree.decode().split("\0")):
-            meta, path = ent.split("\t", 1)
-            oid = meta.split()[2]
-            if path.startswith("frontend/public/3d/") and path.endswith(".glb"):
-                glb += 1
-            elif PACK_RE.match(path) or (path.startswith("backend/tests/") and path.endswith(".py")):
-                paths[oid] = path
-                oids.append(oid)
-        _blob_counts(oids, paths, cache)
-        dev = sum(cache[o][0] for o in oids if paths[o].startswith("network/") and paths[o].split("/")[4] == "devices")
-        mod = sum(cache[o][0] for o in oids if paths[o].startswith("network/") and paths[o].split("/")[4] == "modules")
-        tst = sum(cache[o][1] for o in oids if paths[o].endswith(".py"))
-        for k, v in zip(("dates", "devices", "modules", "glb_files", "tests"), (day, dev, mod, glb, tst)):
-            out[k].append(v)
-    return out
+        glb, files = _tree(sha)
+        todo = [o for o in dict.fromkeys(files.values()) if o not in cache]
+        by_oid = {o: p for p, o in files.items()}
+        for o, body in zip(todo, _batch(todo)):
+            cache[o] = _count(by_oid[o], body)
+        dev, mod, tst = _totals({p: cache[o] for p, o in files.items()})
+        rows.append({"date": day, "sha": sha[:12], "devices": dev, "modules": mod, "glb_files": glb, "tests": tst})
+    return {"rows": rows}
+
+
+def columns(h: dict) -> dict:
+    return {k: [r[k] for r in h["rows"]] for k in ("date", "sha", "devices", "modules", "glb_files", "tests")} | {"dates": [r["date"] for r in h["rows"]]}
+
+
+def verify_history(h: dict) -> list[str]:
+    """Recompute every plotted value from `git show <sha>:<path>` and check dates; returns problems (and prints the table)."""
+    rows, problems = h["rows"], []
+    print("date        sha           devices modules glb_files tests")
+    for r in rows:
+        print(f"{r['date']}  {r['sha']}  {r['devices']:>7} {r['modules']:>7} {r['glb_files']:>9} {r['tests']:>5}")
+    if any(a["date"] > b["date"] for a, b in zip(rows, rows[1:])):
+        problems.append("history dates are not non-decreasing")
+    skipped = 0
+    for r in rows:
+        try:
+            full = _git("rev-parse", "--verify", "-q", r["sha"] + "^{commit}").decode().strip()
+        except (subprocess.CalledProcessError, FileNotFoundError):
+            skipped += 1  # commit not in this clone (shallow, or rewritten by a rebase merge)
+            continue
+        if _git("show", "-s", "--format=%cs", full).decode().strip() != r["date"]:
+            problems.append(f"{r['sha']}: commit date differs from {r['date']}")
+        glb, files = _tree(full)
+        bodies = _batch([f"{full}:{p}" for p in files])
+        got = _totals({p: _count(p, b) for p, b in zip(files, bodies)})
+        if got != (r["devices"], r["modules"], r["tests"]) or glb != r["glb_files"]:
+            problems.append(f"{r['sha']} {r['date']}: git says devices/modules/tests/glb = {got}/{glb}, table says "
+                            f"{r['devices']}/{r['modules']}/{r['tests']}/{r['glb_files']}")
+    if skipped:
+        print(f"note: {skipped} sampled commit(s) not present in this clone; their rows were not re-verified")
+    return problems
 
 
 # ---------------------------------------------------------------- hand-drawn primitives
@@ -205,18 +247,27 @@ class Sketch:
             parts.append(f"M{n(p[0][0])} {n(p[0][1])}C{n(p[1][0])} {n(p[1][1])} {n(p[2][0])} {n(p[2][1])} {n(p[3][0])} {n(p[3][1])}")
         return "".join(parts)
 
-    def d_smooth(self, pts, amp=1.0) -> str:
-        """Smooth curve through pts (Catmull-Rom as cubic Beziers), drawn twice with wobble."""
+    def d_monotone(self, pts, amp=.5) -> str:
+        """Monotone cubic through pts (Fritsch-Carlson): never overshoots a real value. Drawn twice with a tiny wobble."""
         n, out = self.n, []
         for _ in range(2):
             q = [(x + self.j(amp), y + self.j(amp)) for x, y in pts]
-            e = [q[0]] + q + [q[-1]]
-            d = f"M{n(q[0][0])} {n(q[0][1])}"
-            for i in range(1, len(e) - 2):
-                c1 = (e[i][0] + (e[i + 1][0] - e[i - 1][0]) / 6, e[i][1] + (e[i + 1][1] - e[i - 1][1]) / 6)
-                c2 = (e[i + 1][0] - (e[i + 2][0] - e[i][0]) / 6, e[i + 1][1] - (e[i + 2][1] - e[i][1]) / 6)
-                d += f"C{n(c1[0])} {n(c1[1])} {n(c2[0])} {n(c2[1])} {n(e[i + 1][0])} {n(e[i + 1][1])}"
-            out.append(d)
+            h = [q[i + 1][0] - q[i][0] for i in range(len(q) - 1)]
+            d = [(q[i + 1][1] - q[i][1]) / h[i] for i in range(len(h))]
+            m = [d[0]] + [0 if d[i - 1] * d[i] <= 0 else (d[i - 1] + d[i]) / 2 for i in range(1, len(d))] + [d[-1]]
+            for i, di in enumerate(d):
+                if di == 0:
+                    m[i] = m[i + 1] = 0
+                else:
+                    a, b = m[i] / di, m[i + 1] / di
+                    if a * a + b * b > 9:
+                        t = 3 / math.hypot(a, b)
+                        m[i], m[i + 1] = t * a * di, t * b * di
+            path = f"M{n(q[0][0])} {n(q[0][1])}"
+            for i, hi in enumerate(h):
+                path += (f"C{n(q[i][0] + hi / 3)} {n(q[i][1] + m[i] * hi / 3)} {n(q[i + 1][0] - hi / 3)} {n(q[i + 1][1] - m[i + 1] * hi / 3)} "
+                         f"{n(q[i + 1][0])} {n(q[i + 1][1])}")
+            out.append(path)
         return "".join(out)
 
     def d_rrect(self, x, y, w, h, rad=8, amp=1.2) -> str:
@@ -244,8 +295,8 @@ class Sketch:
     def line(self, x1, y1, x2, y2, color="var(--ink)", w=2.4, amp=None) -> str:
         return self.stroke(self.d_line(x1, y1, x2, y2, amp), color, w)
 
-    def curve(self, pts, color="var(--a)", w=3.6, amp=1.0) -> str:
-        return self.stroke(self.d_smooth(pts, amp), color, w)
+    def curve(self, pts, color="var(--a)", w=3.6, amp=.5) -> str:
+        return self.stroke(self.d_monotone(pts, amp), color, w)
 
     def box(self, x, y, w, h, color="var(--ink)", sw=2.2, rad=8) -> str:
         return self.stroke(self.d_rrect(x, y, w, h, min(rad, h / 2), 1.1), color, sw)
@@ -287,7 +338,7 @@ def frame(lang: int, key_t: str, height: int, body: str) -> str:
 
 # ---------------------------------------------------------------- charts (one idea each, nothing else)
 def chart_history(s: dict, lang: int) -> str:
-    """One smooth coral line (device records over time), labelled at its end, tiny legend box."""
+    """One coral line (device records over time), labelled at its end, tiny legend box."""
     sk = Sketch(f"history-{lang}")
     h = s["_history"]
     dates, vals = h["dates"], h["devices"]
@@ -303,7 +354,7 @@ def chart_history(s: dict, lang: int) -> str:
     pts = [(X(o), Y(v)) for o, v in zip(ords, vals)]
     body = [sk.axes(x0, y0, x1 + 12, y1), x_ticks(sk, dates, ords, X, y1, lang)]
     body += [sk.line(x0 - 7, Y(i * step), x0, Y(i * step), "var(--ink)", 2, .4) + txt(x0 - 12, round(Y(i * step)) + 5, i * step, "s", "end") for i in range(n + 1)]
-    body += [sk.curve(pts, "var(--a)", 4, 1.0),
+    body += [sk.curve(pts, "var(--a)", 4),
              f'<circle cx="{sk.n(pts[-1][0])}" cy="{sk.n(pts[-1][1])}" r="5" fill="none" stroke="var(--a)" stroke-width="3"/>',
              txt(round(pts[-1][0]) - 12, round(pts[-1][1]) - 4, vals[-1], "l", "end", ' style="fill:var(--a)"'),
              sk.box(x0 + 20, y0 + 2, 190, 34, "var(--ink)", 2, 8), sk.line(x0 + 32, y0 + 19, x0 + 62, y0 + 19, "var(--a)", 3.6, 1),
@@ -329,7 +380,7 @@ def chart_hero(s: dict, lang: int) -> str:
             Y = lambda v: y1 - (y1 - y0 - 8) * v / (step * n)  # noqa: E731
             body.append(x_ticks(sk, h["dates"], ords, X, y1, lang, "s", 4, 17).replace('class="s"', 'class="s" style="font-size:10px"'))
             body += [sk.line(x0 - 5, Y(k * step), x0, Y(k * step), "var(--ink)", 1.6, .3) + txt(x0 - 8, round(Y(k * step)) + 4, k * step, "s", "end", ' style="font-size:10px"') for k in range(n + 1)]
-            body.append(sk.curve([(X(o), Y(v)) for o, v in zip(ords, h[hk])], "var(--a)", 3, .6))
+            body.append(sk.curve([(X(o), Y(v)) for o, v in zip(ords, h[hk])], "var(--a)", 3))
         body.append(txt(cx + 5, 184, val, "big", "middle", ' style="fill:var(--a)"') + txt(cx + 5, 206, T[key][lang], "s", "middle"))
     return frame(lang, "hero_t", 226, "\n".join(body))
 
@@ -440,7 +491,8 @@ def stats_line(s: dict, lang: int) -> str:
 
 def expected_files(hist: dict | None = None) -> dict[Path, str]:
     s = collect()
-    s["_history"] = hist = hist or history()
+    hist = hist or history()
+    s["_history"] = columns(hist)
     files = {OUT / "stats.json": json.dumps({k: v for k, v in s.items() if k != "_history"}, indent=2, sort_keys=True) + "\n",
              OUT / "history.json": json.dumps(hist, indent=1) + "\n"}
     for name, fn in CHARTS.items():
@@ -462,17 +514,24 @@ def main() -> int:
     check = ap.parse_args().check
     committed = OUT / "history.json"
     saved = json.loads(committed.read_text(encoding="utf-8")) if committed.is_file() else None
-    # --check redraws from the committed history.json (git history differs per checkout); a normal run re-reads git,
-    # keeping the saved file when this clone has too little history (shallow).
+    if saved is not None and "rows" not in saved:
+        saved = None  # old column format: regenerate
+    # --check redraws from the committed history.json (git history differs per checkout) but re-verifies every row against git;
+    # a normal run re-reads git, keeping the saved file when this clone has too little history (shallow).
     fresh = None if check else history()
-    hist = saved if (check or len(fresh["dates"]) < 2) and saved else fresh
+    hist = saved if (check or len(fresh["rows"]) < 2) and saved else fresh
+    problems = verify_history(hist)
     files = expected_files(hist)
     stale = [p for p, text in files.items() if not p.is_file() or p.read_text(encoding="utf-8").replace("\r\n", "\n") != text]
+    for msg in problems:
+        print(f"HISTORY MISMATCH: {msg}")
     if check:
         for p in stale:
             print(f"STALE {p.relative_to(ROOT)}: run python scripts/gen_readme_stats.py")
-        print("OK readme stats are current" if not stale else f"{len(stale)} stale file(s)")
-        return 1 if stale else 0
+        print("OK readme stats are current" if not (stale or problems) else f"{len(stale)} stale file(s), {len(problems)} history problem(s)")
+        return 1 if stale or problems else 0
+    if problems:
+        return 1
     OUT.mkdir(parents=True, exist_ok=True)
     for p in stale:
         p.write_text(files[p], encoding="utf-8", newline="\n")
