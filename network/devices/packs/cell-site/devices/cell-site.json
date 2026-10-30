@@ -85,7 +85,7 @@
         "feed": "DC-48V"
       },
       "power_supply": {
-        "kind": "dual-dc-input",
+        "kind": "shelf-feed",
         "count": 2,
         "input": "dc",
         "note": "Two front -48 VDC power connectors are verified. Nominal -48 VDC; operating -38.0 to -58.5 VDC; the public material does not state whether the two feeds are redundant, so no redundancy flag is stored."
@@ -102,49 +102,49 @@
       },
       "field_provenance": {
         "base_sku": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://nsso.cdot.in/public/latest_updates/ITSAR207012403.pdf",
-          "note": "The Indian regulator-hosted radio-approval report repeatedly identifies Ericsson Baseband 6648 as KDU 137 0015/11; its manufacturer declaration also lists the KDU 137 0015/1 cabinet family. NetGeo stores the orderable /11 variant found in the configuration tables."
+          "note": "Secondary source only; not independently verified. The Indian regulator-hosted radio-approval report repeatedly identifies Ericsson Baseband 6648 as KDU 137 0015/11; its manufacturer declaration also lists the KDU 137 0015/1 cabinet family. NetGeo stores the orderable /11 variant found in the configuration tables."
         },
         "ru": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://www.tsc.uc3m.es/~aamor/grema_webpage/integration1/6G-INTEGRATION-01-E17-Integration_testing_report_v1.0.pdf",
-          "note": "The 2024 integration report reproduces Ericsson-authored technical data and explicitly lists 44 mm (1U), 483 mm (19-inch), 352 mm without protrusion and 383 mm with protrusion."
+          "note": "Secondary source only; not independently verified. The 2024 integration report reproduces Ericsson-authored technical data and explicitly lists 44 mm (1U), 483 mm (19-inch), 352 mm without protrusion and 383 mm with protrusion."
         },
         "chassis_dimensions": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://www.tsc.uc3m.es/~aamor/grema_webpage/integration1/6G-INTEGRATION-01-E17-Integration_testing_report_v1.0.pdf",
-          "note": "Ericsson-authored 2024 table: 483 W x 44 H x 352 D mm body, 383 mm maximum depth with protrusions, maximum weight 8.5 kg. The GLB uses the body envelope plus a front connector/handle protrusion constrained to the published 383 mm overall depth."
+          "note": "Secondary source only; not independently verified. Ericsson-authored 2024 table: 483 W x 44 H x 352 D mm body, 383 mm maximum depth with protrusions, maximum weight 8.5 kg. The GLB uses the body envelope plus a front connector/handle protrusion constrained to the published 383 mm overall depth."
         },
         "port_inventory": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://www.tsc.uc3m.es/~aamor/grema_webpage/integration1/6G-INTEGRATION-01-E17-Integration_testing_report_v1.0.pdf",
-          "note": "Corrected from the former invented 3 x Wi-Fi sector + 2 x 100G representation to the published front inventory: 12 x SFP+/SFP28 radio interfaces, 3 x SFP/SFP+/SFP28 TN/IDL, 1 x QSFP+/QSFP28 TN/IDL, 1 x 100M/1G TN-E RJ45 and 1 x LMT RJ45. SYNC, two alarm RJ45s and USB-C are visual service connectors rather than cableable data interfaces."
+          "note": "Secondary source only; not independently verified. Corrected from the former invented 3 x Wi-Fi sector + 2 x 100G representation to the published front inventory: 12 x SFP+/SFP28 radio interfaces, 3 x SFP/SFP+/SFP28 TN/IDL, 1 x QSFP+/QSFP28 TN/IDL, 1 x 100M/1G TN-E RJ45 and 1 x LMT RJ45. SYNC, two alarm RJ45s and USB-C are visual service connectors rather than cableable data interfaces."
         },
         "power_typical_w": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://pdfcoffee.com/baseband-6648-pdf-free.html",
-          "note": "Ericsson-authored Baseband Description 271/1551-LZA 701 6001/1 Uen A states approximately 310 W typical with fan, excluding SFPs and GPS, at 20 C inlet temperature and typical traffic. The public copy is third-party hosted."
+          "note": "Secondary source only; not independently verified. Ericsson-authored Baseband Description 271/1551-LZA 701 6001/1 Uen A states approximately 310 W typical with fan, excluding SFPs and GPS, at 20 C inlet temperature and typical traffic. The public copy is third-party hosted."
         },
         "power_max_w": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://pdfcoffee.com/baseband-6648-pdf-free.html",
-          "note": "The same Ericsson-authored description states approximately 340 W maximum with fan, excluding SFPs and GPS, at 40 C inlet temperature and maximum traffic."
+          "note": "Secondary source only; not independently verified. The same Ericsson-authored description states approximately 340 W maximum with fan, excluding SFPs and GPS, at 40 C inlet temperature and maximum traffic."
         },
         "psu": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://www.tsc.uc3m.es/~aamor/grema_webpage/integration1/6G-INTEGRATION-01-E17-Integration_testing_report_v1.0.pdf",
-          "note": "The 2024 Ericsson-authored table states nominal -48 VDC, -38.0 to -58.5 VDC operation and 0 to -60 VDC non-destructive range; the front-interface table shows two -48 V power connectors. Redundancy is not stated."
+          "note": "Secondary source only; not independently verified. The 2024 Ericsson-authored table states nominal -48 VDC, -38.0 to -58.5 VDC operation and 0 to -60 VDC non-destructive range; the front-interface table shows two -48 V power connectors. Redundancy is not stated."
         },
         "power_supply": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://www.tsc.uc3m.es/~aamor/grema_webpage/integration1/6G-INTEGRATION-01-E17-Integration_testing_report_v1.0.pdf",
-          "note": "Two front -48 V connectors are verified; no modular PSU is present. Dual-feed redundancy behavior is not public and remains unset."
+          "note": "Secondary source only; not independently verified. Two front -48 V connectors are verified; no modular PSU is present. Dual-feed redundancy behavior is not public and remains unset."
         },
         "fan_tray": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://www.tsc.uc3m.es/~aamor/grema_webpage/integration1/6G-INTEGRATION-01-E17-Integration_testing_report_v1.0.pdf",
-          "note": "Ericsson describes one easily removable fan tray. No public Ericsson source found an orderable fan-tray SKU or hot-swap-with-traffic guarantee, so no standalone module record is invented."
+          "note": "Secondary source only; not independently verified. Ericsson describes one easily removable fan tray. No public Ericsson source found an orderable fan-tray SKU or hot-swap-with-traffic guarantee, so no standalone module record is invented."
         }
       },
       "datasheet_note": "Exact indoor rack SKU KDU 137 0015/11. 1U, 483 x 44 x 352 mm body and 383 mm with protrusions, <=8.5 kg. Published front inventory is 12 radio-interface SFP+/SFP28, 3 TN/IDL SFP28, 1 TN/IDL QSFP28, TN-E/LMT RJ45 service/data plus visual-only SYNC, alarm and USB-C connectors. The former 3-sector n78/64T64R Wi-Fi abstraction and dual-100G backhaul were removed because those are external-radio/site assumptions, not Baseband 6648 chassis attributes. One removable fan tray is verified, but no exact fan SKU/hot-swap guarantee is public."
