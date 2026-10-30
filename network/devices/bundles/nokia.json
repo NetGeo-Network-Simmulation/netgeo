@@ -70,8 +70,8 @@
       },
       {
         "byoi_kind": "srl",
-        "dialect_id": "cisco",
-        "dialect_level": "fallback",
+        "dialect_id": "srl",
+        "dialect_level": "prompt",
         "nos_id": "srl",
         "oracle_level": "yang",
         "template_id": "nokia_srlinux.j2"

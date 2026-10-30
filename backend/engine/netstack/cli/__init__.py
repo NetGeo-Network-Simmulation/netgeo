@@ -47,8 +47,8 @@ class CliSession:
         self.device = device
         self.dialect: Dialect = for_nos(device.nos)
         # cisco: exec | priv | config | config-if | config-sub; junos: oper | config;
-        # vrp: user | system; sros: oper | candidate; routeros: (menu path instead)
-        self.mode = {"junos": "oper", "vrp": "user", "sros": "oper"}.get(self.dialect.name, "exec")
+        # vrp: user | system; sros: oper | candidate; srl: running | candidate; routeros: (menu path instead)
+        self.mode = {"junos": "oper", "vrp": "user", "sros": "oper", "srl": "running"}.get(self.dialect.name, "exec")
         self.current_iface: str | None = None
         self.stack: list[tuple[int, str]] = []   # open config blocks (indent, header)
         self.menu = ""                            # RouterOS current menu path

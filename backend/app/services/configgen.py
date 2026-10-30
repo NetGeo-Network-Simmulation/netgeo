@@ -324,7 +324,7 @@ def running_config(node: Node, vendor: str | None = None) -> RunningConfig:
         comment=targets()[vendor]["comment"],
         trailer=_TRAILER.get(vendor),
         negations=_NEGATIONS.get(vendor, ()),
-        flat_delete="delete" if vendor in ("junos", "sros", "vyos") else None,
+        flat_delete="delete" if vendor in ("junos", "sros", "srl", "vyos") else None,
     )
 
 

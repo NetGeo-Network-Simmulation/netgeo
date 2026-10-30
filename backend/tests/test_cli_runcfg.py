@@ -27,6 +27,7 @@ DIALECTS = {
     "junos": (["configure"], ["commit", "exit"], "show configuration | display set", "set frobnicate now", "syntax error."),
     "vrp": (["system-view"], ["return"], "display current-configuration", "frobnicate now", "Error: Unrecognized command found at '^' position."),
     "sros": (["edit-config private"], ["commit", "quit-config"], "info", "/configure frobnicate now", "MINOR: CLI Unrecognized command."),
+    "srl": (["enter candidate"], ["commit now"], "info flat", "set / frobnicate now", "Parsing error: Unknown token 'frobnicate'."),
     "routeros": ([], [], "/export", "/frobnicate now", "bad command name /frobnicate (line 1 column 1)"),
 }
 
@@ -160,6 +161,25 @@ def test_sros_candidate_modes():
     assert s.execute("edit-config bogus").startswith("MINOR:")
 
 
+def test_srl_candidate_commit_discard_diff():
+    s, _ = _session("srl")
+    s.execute("enter candidate")
+    s.execute("set / system name host-name PE9")
+    assert "+ set / system name host-name PE9" in s.execute("diff")
+    assert "PE9" not in s.execute("info from running")       # running untouched until commit
+    assert "PE9" in s.execute("info")
+    s.execute("discard stay")
+    assert s.execute("diff") == "" and s.mode == "candidate"
+    s.execute("set / system name host-name PE9")
+    assert s.execute("commit stay") == "" and s.mode == "candidate"
+    s.execute("delete / system name")
+    assert "- set / system name host-name PE9" in s.execute("diff")
+    s.execute("discard now")
+    assert s.mode == "running"
+    assert "set / system name host-name PE9" in s.execute("info flat")
+    assert s.execute("commit now").startswith("Parsing error")  # not in a candidate
+
+
 def test_routeros_menu_and_export():
     s, render = _session("routeros")
     assert s.prompt == "[admin@PE1] > "
@@ -229,7 +249,7 @@ def test_invalid_line_gets_a_vendor_style_error(vendor: str):
     _enter(s, vendor)
     out = s.execute(DIALECTS[vendor][3])
     assert DIALECTS[vendor][4] in out, out
-    assert "^" in out or vendor in ("eos", "sros", "routeros")
+    assert "^" in out or vendor in ("eos", "sros", "srl", "routeros")
     _leave(s, vendor)
     assert s.execute(DIALECTS[vendor][2]) == _want(vendor, render)      # a refused line changes nothing
 
