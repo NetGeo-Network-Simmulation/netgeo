@@ -195,6 +195,10 @@ def _extras(front, items):
             fx.usb_a(front, x, z, 13, 7)
         elif kind == 'usbc':
             fx.usb_c(front, x, z)
+        elif kind == 'dcblock':
+            # Small keyed telecom DC feed used by fixed -48 V equipment.
+            # It is deliberately not an IEC/round barrel connector.
+            fx.socket(front, x, z, 10, 9, ring='rubber', depth=5)
         elif kind == 'reset':
             fx.reset_pinhole(front, x, z)
         elif kind in ('sfp', 'sfp28'):
@@ -402,6 +406,11 @@ def _build_rollout(key, out):
     _ports(front, sku.get('ports', {}), populated)
     _ports(rear, sku.get('rear_ports', {}), populated)
     _extras(front, sku.get('extras', ()))
+    for x, z, w, depth, h, swatch in sku.get('front_protrusions', ()):
+        # `L` is the published body depth; explicit protrusions may extend the
+        # model to a separately published overall depth without fattening the
+        # whole chassis. The box starts at the front plane and grows outward.
+        m.box(swatch, (x, f0 - depth / 2, z), (w, depth, h), skip='-y')
     for x, z, w, h, swatch in sku.get('front_handles', ()):
         m.box(swatch, (x, f0 - 1.2, z), (w, 3.0, h), skip='-y')
     _factory_card_regions(m, front, sku)
@@ -925,6 +934,7 @@ BUILDERS = {
     'actiontec-xg99m': (_rollout('actiontec-xg99m'), os.path.join('brands', 'actiontec', 'xg-99m.glb')),
     'vantiva-fxa530z': (_rollout('vantiva-fxa530z'), os.path.join('brands', 'vantiva', 'fxa530z.glb')),
     'humax-bgw320': (_rollout('humax-bgw320'), os.path.join('brands', 'humax', 'bgw320-500.glb')),
+    'ericsson-baseband-6648': (_rollout('ericsson-baseband-6648'), os.path.join('brands', 'ericsson', 'baseband-6648.glb')),
     'solid-nbiu': (_rollout('solid-nbiu'), os.path.join('brands', 'solid', 'alliance-nbiu.glb')),
     'benetel-ran650': (_rollout('benetel-ran650'), os.path.join('brands', 'benetel', 'ran650.glb')),
     'airspan-airstrand2200': (_rollout('airspan-airstrand2200'), os.path.join('brands', 'airspan', 'airstrand-2200.glb')),

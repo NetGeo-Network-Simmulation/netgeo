@@ -135,6 +135,7 @@ export type ChassisFamily =
   | 'chassis-actiontec-xg-99m'
   | 'chassis-vantiva-fxa530z'
   | 'chassis-humax-bgw320-500'
+  | 'chassis-ericsson-baseband-6648'
   | 'chassis-benetel-ran650'
   | 'chassis-solid-alliance-nbiu'
   | 'chassis-airspan-airstrand-2200'
@@ -290,7 +291,7 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-adtran-sdx-6320', 'chassis-cambium-xv3-8',
   'chassis-fiberhome-sfu-onu', 'chassis-skyworth-gn630v', 'chassis-glcom-gl-x822u-mtk',
   'chassis-comtrend-grg-4361', 'chassis-hitron-nova2208', 'chassis-actiontec-xg-99m',
-  'chassis-vantiva-fxa530z', 'chassis-humax-bgw320-500',
+  'chassis-vantiva-fxa530z', 'chassis-humax-bgw320-500', 'chassis-ericsson-baseband-6648',
   'chassis-benetel-ran650', 'chassis-solid-alliance-nbiu', 'chassis-airspan-airstrand-2200',
   'chassis-samsung-mmu-mt6402-48a', 'chassis-mavenir-b12-4t4r-mr44ea', 'chassis-comba-cws-4240-71',
   'chassis-grandstream-gwn7660', 'chassis-engenius-ecw230', 'chassis-araknis-an-520-ap-i',
@@ -444,6 +445,7 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'actiontec-xg-99m': 'chassis-actiontec-xg-99m',
   'vantiva-fxa530z': 'chassis-vantiva-fxa530z',
   'humax-bgw320-500': 'chassis-humax-bgw320-500',
+  'ericsson-baseband-6648-gnb': 'chassis-ericsson-baseband-6648',
   'benetel-ran650': 'chassis-benetel-ran650',
   'solid-alliance-nbiu': 'chassis-solid-alliance-nbiu',
   'airspan-airstrand-2200': 'chassis-airspan-airstrand-2200',

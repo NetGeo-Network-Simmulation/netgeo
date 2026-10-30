@@ -328,6 +328,34 @@ def test_no_decided_pack_device_still_awaits_a_data_decision():
     assert pending == []
 
 
+def test_ericsson_baseband_6648_is_the_exact_indoor_sku_not_a_fake_radio_sector():
+    devices = dt._load_enabled_pack_devices()
+    bb = next(d for d in devices if d.id == "cell-site:ericsson-baseband-6648-gnb")
+    assert bb.sku == "KDU 137 0015/11"
+    assert bb.physical == {
+        "ru": 1,
+        "form_factor": "19-inch indoor baseband unit",
+        "width_mm": 483,
+        "height_mm": 44,
+        "depth_mm": 352,
+        "depth_with_protrusions_mm": 383,
+        "weight_g_max": 8500,
+        "fan_trays": 1,
+    }
+    assert [(p["pattern"], p["count"], p["type"], p["speed_mbps"]) for p in bb.ports] == [
+        ("radio-if-{n}", 12, "sfp28", 25000),
+        ("tn-idl-sfp-{n}", 3, "sfp28", 25000),
+        ("tn-idl-qsfp-{n}", 1, "qsfp", 100000),
+        ("tn-e-{n}", 1, "eth", 1000),
+        ("lmt-{n}", 1, "eth", 1000),
+    ]
+    source = json.loads((dt._PACKS_DIR / "cell-site" / "devices" / "cell-site.json").read_text(encoding="utf-8"))
+    raw = next(item for item in source["devices"] if item["id"] == "ericsson-baseband-6648-gnb")
+    assert "radio" not in raw
+    manifest = next(pack for pack in dt.list_packs() if pack["id"] == "cell-site")
+    assert manifest["assets"]["chassis-ericsson-baseband-6648"]["body"] == "/3d/brands/ericsson/baseband-6648.glb"
+
+
 def test_end_of_sale_skus_stay_out_of_every_pack():
     gone = {
         "paloalto-pa3220-ngfw", "paloalto-pa5450-dc-ngfw", "fortinet-fortigate-100f-utm", "draytek-vigor-3910",

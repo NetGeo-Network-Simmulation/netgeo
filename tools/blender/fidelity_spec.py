@@ -1707,9 +1707,9 @@ def cambium_xv3():
 
 
 # ---------------------------------------------------------------------------
-# R5b rollout: exact-envelope ONU/ONT, RAN and wireless AP devices. Three
-# records without an exact three-axis envelope (Askey, Parallel Wireless and
-# Ericsson Baseband 6648) deliberately remain on the procedural fallback.
+# R5b rollout: exact-envelope ONU/ONT, RAN and wireless AP devices. Askey and
+# Parallel Wireless remain on the procedural fallback; Ericsson Baseband 6648
+# moved to an exact 2024 manufacturer-authored envelope in the follow-on slice.
 # ---------------------------------------------------------------------------
 def _r5b_desktop(prefix, skin, W, H, L, model, groups, extras=(), chamfer=6):
     brand = {'logo': (-W / 2 + min(18, W * .14), H / 2 - min(8, H * .22), min(5, H * .16)),
@@ -1819,6 +1819,50 @@ def humax_bgw320():
                  ('text', 10, -72, 'ETHERNET', 1.5, 'c', 'ink'),
                  ('text', 72, -72, 'PHONE', 1.5, 'c', 'ink')],
     }
+
+
+def ericsson_baseband_6648():
+    # Ericsson-authored 2024 equipment data: 483 x 44 x 352 mm body and
+    # 383 mm overall depth with protrusions. Connector coordinates are
+    # proportional cues from Figure 9, not mechanical-drawing dimensions.
+    tn_sfp = _grid(3, -184, pitch=17, rows=1, z=4)
+    radio = _grid(12, -118, pitch=16.2, rows=1, z=4)
+    extras = [
+        ('dcblock', -224, 9, 'A', 17), ('dcblock', -224, -2, 'B', -10),
+        ('rj45', 91, 8, 'TN-E', 17), ('rj45', 109, 8, 'LMT', 17),
+        ('rj45n', 127, 8, 'SYNC', 17), ('rj45n', 145, 8, 'ALM 1', 17),
+        ('rj45n', 163, 8, 'ALM 2', 17), ('usbc', 181, 8, 'SS', 17),
+        ('led-green', 201, 9, 'OP', 17), ('led-off', 211, 9, 'FLT', 17),
+        ('led-blue', 221, 9, 'MNT', 17), ('led-off', 231, 9, 'FAN', 17),
+    ]
+    brand = {'logo': (197, -8, 4.6), 'title': (217, -8, 2.5, 'r'), 'line': None}
+    sku = _r5_rack('ericsson-baseband-6648', 'ericsson', 483, 44, 352,
+                   'Baseband 6648', [
+                       ('qsfp', [(-207, 4)], ('A',)),
+                       ('sfp28', tn_sfp, ('B', 'C', 'D')),
+                       ('sfp28', radio, ('A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'J', 'K', 'L', 'M')),
+                   ], extras=extras)
+    sku['front'] += [
+        ('text', -181, 17, 'TN / IDL', 1.3, 'c', 'ink_dim'),
+        ('text', -31, 17, 'RADIO INTERFACE', 1.3, 'c', 'ink_dim'),
+        ('vents', -205, -19, 172, -12, 4.8, 2.2, 'hex'),
+    ]
+    sku['rear'] = [
+        ('vents', -210, -17, -120, 17, 5.5, 2.8, 'hex'),
+        ('vents', -105, -17, -15, 17, 5.5, 2.8, 'hex'),
+        ('vents', 15, -17, 105, 17, 5.5, 2.8, 'hex'),
+        ('vents', 120, -17, 210, 17, 5.5, 2.8, 'hex'),
+        ('text', 0, 0, 'REMOVABLE FAN TRAY', 1.6, 'c', 'ink_dim'),
+    ]
+    sku.update({
+        'ears': False,
+        # The left movable power/bracket assembly is the furthest visible
+        # front protrusion in the public product view. It constrains the GLB
+        # to the exact 383 mm overall depth while the body stays 352 mm.
+        'front_protrusions': [(-236, 0, 10, 31, 30, 'drive-handle')],
+        'screws': False,
+    })
+    return sku
 
 
 def solid_nbiu():
@@ -2163,6 +2207,7 @@ SKUS = {
     'glcom-x822u': glcom_x822u, 'comtrend-grg4361': comtrend_grg4361,
     'hitron-nova2208': hitron_nova2208, 'actiontec-xg99m': actiontec_xg99m,
     'vantiva-fxa530z': vantiva_fxa530z, 'humax-bgw320': humax_bgw320,
+    'ericsson-baseband-6648': ericsson_baseband_6648,
     'solid-nbiu': solid_nbiu, 'benetel-ran650': benetel_ran650,
     'airspan-airstrand2200': airspan_airstrand2200, 'samsung-mt6402': samsung_mt6402,
     'mavenir-mr44ea': mavenir_mr44ea, 'comba-cws4240': comba_cws4240,

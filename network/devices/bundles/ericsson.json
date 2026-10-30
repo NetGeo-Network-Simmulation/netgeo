@@ -1,12 +1,11 @@
 {
-  "asset_status": {
-    "cell-site:ericsson-baseband-6648-gnb": {
-      "reason": "no verified chassis dimensions: 1RU / 352 mm depth appears only in a reseller-hosted description and ericsson.com publishes no 6648 figure (ru UNVERIFIED)",
-      "status": "placeholder"
-    }
-  },
+  "asset_status": {},
   "assets": {
     "devices": {
+      "cell-site:ericsson-baseband-6648-gnb": {
+        "chassis": "chassis-ericsson-baseband-6648",
+        "glb": "/3d/brands/ericsson/baseband-6648.glb"
+      },
       "routers:ericsson-router-6671": {
         "chassis": "chassis-ericsson-router6671",
         "glb": "/3d/brands/ericsson/router-6671.glb"
@@ -60,6 +59,7 @@
     ],
     "trademark_pending": true,
     "trademark_pending_assets": [
+      "cell-site:ericsson-baseband-6648-gnb",
       "routers:ericsson-router-6678"
     ]
   },

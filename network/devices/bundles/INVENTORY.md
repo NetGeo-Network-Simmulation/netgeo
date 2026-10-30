@@ -4,7 +4,7 @@
      `--check` fails when stale. -->
 
 - Vendors: **103** (distinct brands after alias normalisation)
-- Vendor devices: 167; vendor modules: 254; device GLB coverage 162/167; non-vendor items excluded: 3 devices, 0 modules
+- Vendor devices: 167; vendor modules: 254; device GLB coverage 163/167; non-vendor items excluded: 3 devices, 0 modules
 - Packs scanned: cell-site, firewalls, modules, olt, onu, optical-transport, passive, power, routers, servers, switches, wireless-ap
 
 Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existing file; `rights_note` = every pack holding the vendor carries one; `TM` = devices whose asset is `trademark_pending`; `NOS` = non-forgeos `nos` ids declared by the vendor's devices, `*` = the id is a `config-gen/targets.yaml` row.
@@ -45,7 +45,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | edgecore | Edgecore | 1 | 4 | 1/1 | 4/4 | yes | 1 | sonic |
 | ekinops | Ekinops | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
 | engenius | EnGenius | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
-| ericsson | Ericsson | 3 | 0 | 2/3 | 0/0 | yes | 1 | ericsson-router-os, ran-os |
+| ericsson | Ericsson | 3 | 0 | 3/3 | 0/0 | yes | 2 | ericsson-router-os, ran-os |
 | extreme | Extreme | 1 | 5 | 1/1 | 5/5 | yes | 1 | slx-os |
 | fiberhome | FiberHome | 1 | 0 | 1/1 | 0/0 | yes | 1 | ont-firmware |
 | forcepoint | Forcepoint | 1 | 0 | 1/1 | 0/0 | yes | 0 | forcepoint-ngfw |
@@ -131,7 +131,6 @@ Not vendors (excluded): generic, netgeo.
 
 - askey-computer-corp (1): askey-rtf6105vw
 - calix (1): calix-axos-e7-2
-- ericsson (1): ericsson-baseband-6648-gnb
 - parallel-wireless (1): parallel-wireless-crossfire-x2ru
 - vyos (1): vyos-virtual-router
 

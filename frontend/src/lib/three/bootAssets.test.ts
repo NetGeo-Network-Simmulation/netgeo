@@ -355,6 +355,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     { slug: 'actiontec-xg-99m', family: 'chassis-actiontec-xg-99m', pack: 'onu', w: 0.208, h: 0.035, l: 0.150 },
     { slug: 'vantiva-fxa530z', family: 'chassis-vantiva-fxa530z', pack: 'onu', w: 0.148, h: 0.04075, l: 0.105 },
     { slug: 'humax-bgw320-500', family: 'chassis-humax-bgw320-500', pack: 'onu', w: 0.200, h: 0.188, l: 0.100 },
+    { slug: 'ericsson-baseband-6648-gnb', family: 'chassis-ericsson-baseband-6648', pack: 'cell-site', w: 0.483, h: 0.044, l: 0.383 },
     { slug: 'benetel-ran650', family: 'chassis-benetel-ran650', pack: 'cell-site', w: 0.310, h: 0.108, l: 0.310 },
     { slug: 'solid-alliance-nbiu', family: 'chassis-solid-alliance-nbiu', pack: 'cell-site', w: 0.4826, h: 0.1325, l: 0.455 },
     { slug: 'airspan-airstrand-2200', family: 'chassis-airspan-airstrand-2200', pack: 'cell-site', w: 0.180, h: 0.203, l: 0.500 },

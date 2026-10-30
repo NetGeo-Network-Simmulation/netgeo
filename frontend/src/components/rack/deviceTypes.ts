@@ -4169,8 +4169,8 @@ export const DEVICE_TYPES: DeviceType[] = [
   },
 
   // ── Cell-site / RAN batch (research/3d-device-specs-cell-site.md) ─────────
-  // 6 dari 7 SKU adalah RRU/AAU/O-RU OUTDOOR (pole/wall/strand-mount), BUKAN
-  // rackmount — hanya SOLiD nBIU (headend DAS indoor) yang rackmount 19"/3U.
+  // Outdoor RRU/AAU/O-RU tetap non-rack. SOLiD nBIU dan Ericsson Baseband
+  // 6648 adalah indoor 19-inch rack equipment dengan envelope vendor-authored.
   // `uHeight: 1` pada 6 SKU outdoor adalah penempatan shelf/dudukan NetGeo
   // (keputusan leader), bukan klaim RU vendor. Konektor RF (N-type/4.3-10/
   // F-type/DB-15/QMA) TIDAK punya padanan `PortType` — dihilangkan, dicatat
@@ -4178,6 +4178,61 @@ export const DEVICE_TYPES: DeviceType[] = [
   // standar). Gating rak (`canRackMount` di plantAdapter.ts) dikendalikan
   // oleh `physical.form_factor` di pack JSON (cell-site.json), BUKAN oleh
   // field di sini — `DeviceType` (file ini) tidak punya field form_factor.
+
+  // ── Ericsson Baseband 6648 (KDU 137 0015/11) ─────────────────────────────
+  {
+    slug: 'ericsson-baseband-6648-gnb',
+    manufacturer: 'Ericsson',
+    model: 'Baseband 6648 KDU 137 0015/11',
+    uHeight: 1,
+    isFullDepth: true,
+    // V(2nd), Ericsson-authored 2024 equipment data: 483 W × 44 H × 352 D
+    // mm body, 383 mm including protrusions. chassisMm deliberately stores
+    // the body depth; the GLB separately reaches the exact overall depth.
+    chassisMm: { widthMm: 483, depthMm: 352 },
+    front: {
+      portZones: [
+        {
+          ports: [{ type: 'sfp28', count: 12, label: 'Radio Interface CPRI/eCPRI (2.5–25G)' }],
+          rows: 1,
+          align: 'fill',
+        },
+        {
+          ports: [
+            { type: 'sfp28', count: 3, label: 'TN/IDL 1/10/25G' },
+            { type: 'qsfp28', count: 1, label: 'TN/IDL 4×10G/4×25G' },
+          ],
+          rows: 1,
+          align: 'left',
+          widthFraction: 0.20,
+        },
+        {
+          ports: [
+            { type: 'mgmt-rj45', count: 1, label: 'TN-E 100M/1G' },
+            { type: 'mgmt-rj45', count: 1, label: 'LMT' },
+            { type: 'console-rj45', count: 3, label: 'SYNC + ALARM 1/2' },
+            { type: 'console-usb', count: 1, label: 'SS USB-C' },
+          ],
+          rows: 2,
+          align: 'right',
+          widthFraction: 0.24,
+        },
+      ],
+      leds: [
+        { label: 'Fault', color: 'red', position: 'right' },
+        { label: 'Operation', color: 'green', position: 'right' },
+        { label: 'Maintenance', color: 'blue', position: 'right' },
+        { label: 'Status', color: 'yellow', position: 'right' },
+        { label: 'Fan unit fault', color: 'yellow', position: 'right' },
+      ],
+    },
+    rear: {
+      // The unit uses two front -48 V inputs and one removable rear fan tray.
+      // Redundancy and powered hot-swap are not public, so only inventory is drawn.
+      blocks: [{ type: 'fan-tray', count: 1 }],
+    },
+    brand: { accent: '#005AAF', chassis: '#E2E4E5', label: 'Ericsson', badge: 'stripe' },
+  },
 
   // ── Benetel RAN650 (n78 O-RU) ─────────────────────────────────────────────
   {
