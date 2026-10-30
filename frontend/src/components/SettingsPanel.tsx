@@ -40,6 +40,8 @@ import {
   normalizeRemoteOrigin,
   readRuntimeProfile,
   readsRemoteBackend,
+  remoteTransport,
+  remoteTransportError,
 } from '@/config/runtimeProfile';
 
 const SPEED_OPTIONS = [0.5, 1, 2, 4, 8].map((s) => ({ value: String(s), label: `${s}×` }));
@@ -162,7 +164,7 @@ function RuntimeSection() {
     setError(null);
     setHealth(null);
     try {
-      const version = await checkRemoteEngine(origin);
+      const version = await checkRemoteEngine(origin, profile.allowInsecureLan);
       setHealth(`NetGeo ${version} is reachable.`);
       return true;
     } catch (cause) {
@@ -176,6 +178,11 @@ function RuntimeSection() {
   const apply = async () => {
     if (remote && !normalizedOrigin) {
       setError('Enter an http:// or https:// server origin before applying this mode.');
+      return;
+    }
+    const insecure = remote && normalizedOrigin ? remoteTransportError(normalizedOrigin, profile.allowInsecureLan) : null;
+    if (insecure) {
+      setError(insecure);
       return;
     }
     if (local && profile.localOrigin?.trim() && !normalizedLocalOrigin) {
@@ -258,6 +265,21 @@ function RuntimeSection() {
         </Row>
       )}
 
+      {remote && normalizedOrigin && remoteTransport(normalizedOrigin) === 'lan' && (
+        <Row
+          label="Allow insecure LAN (http://)"
+          description="Warning: plain http sends your password and session token unencrypted. Enable only for a private or tailnet address you trust; https:// is strongly preferred."
+        >
+          <input
+            type="checkbox"
+            aria-label="Allow insecure LAN"
+            checked={profile.allowInsecureLan === true}
+            onChange={(event) => { setProfile((current) => ({ ...current, allowInsecureLan: event.target.checked })); setError(null); setHealth(null); }}
+            className="h-4 w-4 accent-accent"
+          />
+        </Row>
+      )}
+
       {local && (
         <Row label="Local engine origin" description="Optional. Leave blank to use this browser's origin. Only localhost, 127.0.0.1, or [::1] is allowed.">
           <input
@@ -277,6 +299,9 @@ function RuntimeSection() {
         <p><span className="font-medium text-fg/80">Socket target: </span>{engineOrigin ? engineOrigin.replace(/^http/, 'ws') : 'same-origin socket'}</p>
       </div>
 
+      {remote && normalizedOrigin && remoteTransport(normalizedOrigin) === 'blocked' && (
+        <p role="alert" className="text-xs text-danger">{remoteTransportError(normalizedOrigin, false)}</p>
+      )}
       {engineOrigin && <p className="text-xs text-fg/45">The server must allow this app origin through CORS. A separate server may require a new login after reconnect.</p>}
       {error && <p role="alert" className="text-xs text-danger">{error}</p>}
       {health && <p role="status" className="text-xs text-accent">{health}</p>}
