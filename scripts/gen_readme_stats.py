@@ -9,8 +9,8 @@ line in README.md / README.en.md.
 
 Usage: python scripts/gen_readme_stats.py [--check]   (--check exits 1 if anything is stale)
 
-The history chart/JSON depend on the checkout's git history (shallow clones, merge refs), so --check only
-requires them to exist; everything else is compared byte for byte. Re-run the script to refresh them.
+The git history differs per checkout (shallow clones, merge refs), so --check redraws every chart from the committed
+history.json and compares byte for byte; a normal run re-reads git and refreshes history.json.
 """
 from __future__ import annotations
 
@@ -33,7 +33,6 @@ import vendor_inventory as inv  # noqa: E402
 OUT = ROOT / ".github" / "readme"
 LANGS = ("en", "id")
 MAX_SAMPLES = 40
-GIT_DERIVED = {"history", "history-tests"}  # + history.json; skipped by --check content compare
 
 T = {  # strings per language; numbers are never hard-coded here
     "hero_t": ("NetGeo in numbers", "NetGeo dalam angka"),
@@ -43,30 +42,31 @@ T = {  # strings per language; numbers are never hard-coded here
     "modules": ("modules", "modul"), "targets": ("config targets", "target konfigurasi"),
     "tests": ("test functions", "fungsi uji"), "glb": ("3D model files", "berkas model 3D"),
     "cat_t": ("Device library by category", "Pustaka perangkat per kategori"),
-    "cat_s": ("Bars = device records; the number at the right = plug-in modules.",
-              "Batang = data perangkat; angka di kanan = modul."),
+    "cat_s": ("Device records per category.", "Data perangkat per kategori."),
     "mod": ("modules", "modul"),
     "d3_t": ("3D model coverage", "Cakupan model 3D"),
-    "d3_s": ("Honest meter: the rest still wear a placeholder.", "Meter jujur: sisanya masih pakai placeholder."),
+    "d3_s": ("Honest ring: the rest still wear a placeholder.", "Cincin jujur: sisanya masih pakai placeholder."),
     "d3_dev": ("devices with a model", "perangkat bermodel"), "d3_mod": ("modules with a model", "modul bermodel"),
     "d3_ph": ("asset entries still marked placeholder in bundles", "entri aset masih berstatus placeholder di bundle"),
     "ev_t": ("How well is each fact sourced?", "Seberapa kuat sumber tiap fakta?"),
-    "ev_s": ("V = checked against a source; UNVERIFIED = still waiting for one.",
-             "V = dicek ke sumber; UNVERIFIED = masih menunggu sumber."),
+    "ev_s": ("V = checked against a source; empty = UNVERIFIED, still waiting for one.",
+             "V = dicek ke sumber; kosong = UNVERIFIED, masih menunggu sumber."),
     "ev_all": ("all packs", "semua pack"),
     "nos_t": ("Console realism per NOS", "Kedalaman konsol per NOS"),
-    "nos_s": ("deep = own command tables; fallback = borrows the base Cisco-like CLI.",
-              "deep = tabel perintah sendiri; fallback = meminjam CLI dasar mirip Cisco."),
+    "nos_s": ("Each dot is one vendor NOS: further right = its own command tables.",
+              "Tiap titik satu NOS vendor: makin kanan = tabel perintah sendiri."),
     "nos_rows": ("vendor NOS rows in the registry", "baris NOS vendor di registry"),
     "lvl_deep": ("deep", "deep"), "lvl_prompt": ("prompt", "prompt"), "lvl_shape": ("shape", "shape"),
     "lvl_fallback": ("fallback", "fallback"),
-    "hist_t": ("Growing, week by week", "Tumbuh, pekan demi pekan"),
-    "hist_s": ("Weekly snapshots read from git history.", "Cuplikan mingguan dari riwayat git."),
-    "hist2_t": ("The test suite, week by week", "Suite uji, pekan demi pekan"),
-    "hist2_s": ("Test functions under backend/tests.", "Fungsi uji di backend/tests."),
+    "hist_t": ("Device library, week by week", "Pustaka perangkat, pekan demi pekan"),
+    "hist_s": ("Device records at the end of each week of git history.", "Data perangkat di akhir tiap pekan riwayat git."),
+    "d3_dev_line": ("{h} of {t} devices have a 3D model", "{h} dari {t} perangkat punya model 3D"),
+    "d3_mod_line": ("{h} of {t} modules too", "{h} dari {t} modul juga"),
+    "d3_files_line": ("{f} GLB files; {p} bundle entries still placeholder", "{f} berkas GLB; {p} entri bundle masih placeholder"),
+    "ev_big": ("of {n} device facts are sourced", "dari {n} fakta perangkat sudah bersumber"),
+    "ev_cell": ("each square is about {k} facts", "tiap kotak sekitar {k} fakta"),
     "no_hist": ("not enough git history here", "riwayat git belum cukup"),
 }
-SERIES = {"devices": ("a", "devices"), "modules": ("b", "modules"), "glb_files": ("c", "glb"), "tests": ("a", "tests")}
 
 
 # ---------------------------------------------------------------- data
@@ -103,7 +103,9 @@ def collect() -> dict:
                     "glb_files": len(list((ROOT / "frontend/public/3d").rglob("*.glb"))),
                     "bundle_asset_status": dict(sorted(bundle_status.items()))},
         "provenance": {k: dict(sorted(prov[k].items())) for k in sorted(prov)},
-        "nos": {"config_targets": len(targets), "registry_vendors": len(registry),
+        "nos": {"rows": sorted(({"vendor": v, "nos": r["nos"], "level": r["dialect_level"]} for v, rs in registry.items() for r in rs),
+                              key=lambda r: (("fallback", "shape", "prompt", "deep").index(r["level"]), r["vendor"], r["nos"])),
+                "config_targets": len(targets), "registry_vendors": len(registry),
                 "registry_rows": sum(levels.values()), "dialect_levels": dict(sorted(levels.items()))},
         "backend_tests": {"functions": tests},
     }
@@ -292,74 +294,101 @@ def bar_rows(sk, rows, x0, top, bar_w, accent, row_h=30, label_x=28, val_fmt=str
     return "\n".join(out)
 
 
-# ---------------------------------------------------------------- charts
+# ---------------------------------------------------------------- charts (one idea each)
+def series_path(sk: Sketch, pts, color, w=3.6, amp=1.1) -> str:
+    return "".join(sk.line(*pts[i], *pts[i + 1], color, w, amp) for i in range(len(pts) - 1))
+
+
 def chart_hero(s: dict, lang: int) -> str:
+    """Six stat cards; the four that have a git history carry a tiny sparkline."""
     sk = Sketch(f"hero-{lang}")
-    tiles = [(f"v{s['version']}", "version"), (s["vendors"], "vendors"), (s["devices"], "devices"),
-             (s["modules"], "modules"), (s["nos"]["config_targets"], "targets"), (s["backend_tests"]["functions"], "tests")]
+    h = s["_history"]
+    cards = [(f"v{s['version']}", "version", None), (s["vendors"], "vendors", None),
+             (s["devices"], "devices", "devices"), (s["modules"], "modules", "modules"),
+             (s["three_d"]["glb_files"], "glb", "glb_files"), (s["backend_tests"]["functions"], "tests", "tests")]
     body = []
-    for i, (val, key) in enumerate(tiles):
-        x, y = 28 + (i % 3) * 223, 100 + (i // 3) * 104
-        body.append(sk.fill(x + 2, y + 2, 205, 86, "var(--trk)").replace('fill-opacity=".85"', 'fill-opacity="1"'))
-        body.append(sk.box(x, y, 209, 90, "var(--ink)", 2.2, 14))
-        body.append(txt(x + 18, y + 48, val, "big", extra=f' style="fill:var(--{("a", "b", "c")[i % 3]})"'))
-        body.append(txt(x + 18, y + 74, T[key][lang], "l m"))
-    return frame(sk, lang, "hero_t", "hero_s", 320, "\n".join(body))
+    for i, (val, key, hk) in enumerate(cards):
+        x, y = 28 + (i % 3) * 223, 104 + (i // 3) * 122
+        body.append(sk.box(x, y, 209, 106, "var(--ink)", 2.2, 14))
+        body.append(txt(x + 18, y + 52, val, "big", extra=f' style="fill:var(--{("a", "b", "c")[i % 3]})"'))
+        body.append(txt(x + 18, y + 84, T[key][lang], "l m"))
+        if hk and len(h["dates"]) > 1:
+            ords = [date.fromisoformat(d).toordinal() for d in h["dates"]]
+            lo, hi, top = ords[0], ords[-1], max(h[hk]) or 1
+            pts = [(x + 120 + 70 * (o - lo) / max(1, hi - lo), y + 56 - 34 * v / top) for o, v in zip(ords, h[hk])]
+            body.append(series_path(sk, pts, f"var(--{('a', 'b', 'c')[i % 3]})", 2.4, .6))
+    return frame(sk, lang, "hero_t", "hero_s", 350, "\n".join(body))
 
 
 def chart_categories(s: dict, lang: int) -> str:
     sk = Sketch(f"categories-{lang}")
-    cats = sorted(s["categories"].items(), key=lambda kv: (-kv[1]["devices"], kv[0]))
-    mods = [c["modules"] for _, c in cats]
-    extra = lambda i: txt(W - 28, 100 + i * 30 + 18, f"+ {mods[i]} {T['mod'][lang]}", "s", "end") if mods[i] else ""  # noqa: E731
-    body = bar_rows(sk, [(n, c["devices"], "a") for n, c in cats], 190, 100, 300, "a", extra=extra)
-    return frame(sk, lang, "cat_t", "cat_s", 118 + len(cats) * 30, body)
+    cats = sorted(((n, c["devices"]) for n, c in s["categories"].items() if c["devices"]), key=lambda kv: (-kv[1], kv[0]))
+    body = bar_rows(sk, [(n, v, "a") for n, v in cats], 190, 108, 330, "a", row_h=32)
+    return frame(sk, lang, "cat_t", "cat_s", 130 + len(cats) * 32, body)
+
+
+def ring_d(sk: Sketch, cx, cy, r, a0, a1, amp=.8) -> str:
+    n = max(6, round(56 * (a1 - a0) / (2 * math.pi)))
+    pts = [(cx + (r + sk.j(amp)) * math.cos(a0 + (a1 - a0) * k / n), cy + (r + sk.j(amp)) * math.sin(a0 + (a1 - a0) * k / n)) for k in range(n + 1)]
+    return "M" + "L".join(f"{sk.n(x)} {sk.n(y)}" for x, y in pts)
 
 
 def chart_3d(s: dict, lang: int) -> str:
+    """A hand-drawn donut: share of device records that already have a 3D model."""
     sk = Sketch(f"3d-{lang}")
     d = s["three_d"]
-    meters = [(T["d3_dev"][lang], d["devices_with_glb"], s["devices"], "a"), (T["d3_mod"][lang], d["modules_with_glb"], s["modules"], "c")]
-    body = []
-    for i, (label, have, total, color) in enumerate(meters):
-        y = 112 + i * 70
-        body.append(txt(28, y, label) + txt(W - 28, y, f"{have} / {total}  ({round(100 * have / total)}%)", "v", "end"))
-        body.append(sk.fill(30, y + 12, round((W - 60) * have / total), 24, f"var(--{color})"))
-        body.append(sk.box(28, y + 10, W - 56, 28, "var(--ink)", 2.2, 10))
-    ph = d["bundle_asset_status"].get("placeholder", 0)
-    body.append(txt(28, 262, f"{d['glb_files']} GLB files in the app  |  {ph} {T['d3_ph'][lang]}", "s"))
-    return frame(sk, lang, "d3_t", "d3_s", 284, "\n".join(body))
+    frac = d["devices_with_glb"] / s["devices"]
+    cx, cy, r, start = 150, 214, 80, -math.pi / 2
+    body = [sk.stroke(ring_d(sk, cx, cy, r, 0, 2 * math.pi, .3), "var(--trk)", 26),
+            sk.stroke(ring_d(sk, cx, cy, r, start, start + 2 * math.pi * frac, .6), "var(--a)", 26),
+            sk.stroke(ring_d(sk, cx, cy, r + 13, 0, 2 * math.pi), "var(--ink)", 2), sk.stroke(ring_d(sk, cx, cy, r - 13, 0, 2 * math.pi), "var(--ink)", 2),
+            txt(cx, cy + 14, f"{round(100 * frac)}%", "big", "middle", ' style="font-size:44px"'),
+            txt(330, 190, T["d3_dev_line"][lang].format(h=d["devices_with_glb"], t=s["devices"]), "l"),
+            txt(330, 222, T["d3_mod_line"][lang].format(h=d["modules_with_glb"], t=s["modules"]), "l m"),
+            txt(330, 254, T["d3_files_line"][lang].format(f=d["glb_files"], p=d["bundle_asset_status"].get("placeholder", 0)), "s")]
+    return frame(sk, lang, "d3_t", "d3_s", 340, "\n".join(body))
 
 
 def chart_evidence(s: dict, lang: int) -> str:
+    """A 10x10 waffle: each square is ~1% of all device facts; filled = checked against a source (V)."""
     sk = Sketch(f"evidence-{lang}")
-    prov = dict(s["provenance"])
     tot: Counter = Counter()
-    for c in prov.values():
+    for c in s["provenance"].values():
         tot.update(c)
-    rows = [(T["ev_all"][lang], tot)] + sorted(prov.items(), key=lambda kv: (-sum(kv[1].values()), kv[0]))
-    body = [sk.line(190, 94, 190, 100 + len(rows) * 30 + 14, "var(--ink)", 2.4)]
-    for i, (name, c) in enumerate(rows):
-        y = 100 + i * 30 + (14 if i else 0)
-        n = sum(c.values()) or 1
-        v = c.get("V", 0)
-        body.append(txt(28, y + 17, name, "v" if i == 0 else "l"))
-        body.append(sk.fill(193, y + 2, max(6, round(330 * v / n)), 20, "var(--c)"))
-        body.append(sk.box(193, y + 2, 330, 20, "var(--ink)", 1.8, 5))
-        body.append(txt(W - 28, y + 18, f"V {v} | UNVERIFIED {n - v}", "s", "end"))
-    ly = 100 + len(rows) * 30 + 34
-    body.append(sk.fill(28, ly, 16, 14, "var(--c)") + txt(52, ly + 13, "V", "s") + sk.box(86, ly, 16, 14, "var(--ink)", 1.6, 3) + txt(110, ly + 13, "UNVERIFIED", "s"))
-    return frame(sk, lang, "ev_t", "ev_s", ly + 36, "\n".join(body))
+    n, v = sum(tot.values()), tot.get("V", 0)
+    filled = round(100 * v / n)
+    body = []
+    for k in range(100):
+        x, y = 36 + (k % 10) * 29, 104 + (k // 10) * 29
+        a = .9
+        q = [(x + sk.j(a), y + sk.j(a)), (x + 22 + sk.j(a), y + sk.j(a)), (x + 22 + sk.j(a), y + 22 + sk.j(a)), (x + sk.j(a), y + 22 + sk.j(a))]
+        d = "M" + "L".join(f"{sk.n(px)} {sk.n(py)}" for px, py in q) + "Z"
+        body.append(f'<path d="{d}" fill="var(--c)" fill-opacity=".9" stroke="var(--ink)" stroke-width="1.4" stroke-linejoin="round"/>' if k < filled
+                    else f'<path d="{d}" fill="none" stroke="var(--ink)" stroke-opacity=".55" stroke-width="1.6" stroke-linejoin="round"/>')
+    body += [txt(356, 168, f"{round(100 * v / n)}%", "big", extra=' style="font-size:60px;fill:var(--c)"'),
+             txt(356, 204, T["ev_big"][lang].format(n=n), "l"),
+             txt(356, 232, T["ev_cell"][lang].format(k=max(1, round(n / 100))), "s"),
+             sk.fill(356, 266, 16, 14, "var(--c)") + txt(380, 279, "V", "s"),
+             sk.box(420, 266, 16, 14, "var(--ink)", 1.6, 3) + txt(444, 279, "UNVERIFIED", "s")]
+    return frame(sk, lang, "ev_t", "ev_s", 410, "\n".join(body))
 
 
 def chart_nos(s: dict, lang: int) -> str:
+    """Lollipops: how deep each vendor NOS console goes, from borrowed (fallback) to its own tables (deep)."""
     sk = Sketch(f"nos-{lang}")
-    n = s["nos"]
-    colors = {"deep": "c", "prompt": "b", "shape": "b", "fallback": "a"}
-    rows = [(T["lvl_" + lv][lang], n["dialect_levels"].get(lv, 0), colors[lv]) for lv in ("deep", "prompt", "shape", "fallback")]
-    body = bar_rows(sk, rows, 150, 100, 340, "a", row_h=36)
-    body += "\n" + txt(28, 100 + 4 * 36 + 22, f"{n['registry_rows']} {T['nos_rows'][lang]}  |  {n['config_targets']} {T['targets'][lang]}", "s")
-    return frame(sk, lang, "nos_t", "nos_s", 100 + 4 * 36 + 44, body)
+    rows = s["nos"]["rows"]
+    order = ["fallback", "shape", "prompt", "deep"]
+    colors = {"fallback": "a", "shape": "b", "prompt": "b", "deep": "c"}
+    X = lambda lv: 250 + order.index(lv) * 130  # noqa: E731
+    body = [txt(X(lv), 112, T["lvl_" + lv][lang], "s", "middle") for lv in order]
+    for i, r in enumerate(rows):
+        y = 142 + i * 30
+        body.append(txt(28, y + 5, f"{r['vendor']} / {r['nos']}"))
+        body.append(sk.line(190, y, X(r["level"]), y, "var(--ink)", 2, .8))
+        body.append(f'<circle cx="{X(r["level"])}" cy="{y}" r="8" fill="var(--{colors[r["level"]]})" stroke="var(--ink)" stroke-width="2"/>')
+    end = 142 + len(rows) * 30 + 6
+    body.append(txt(28, end + 14, f"{s['nos']['registry_rows']} {T['nos_rows'][lang]}  |  {s['nos']['config_targets']} {T['targets'][lang]}", "s"))
+    return frame(sk, lang, "nos_t", "nos_s", end + 38, "\n".join(body))
 
 
 def nice_max(v: float) -> int:
@@ -367,43 +396,31 @@ def nice_max(v: float) -> int:
     return int(next(m * mag for m in (1, 2, 2.5, 5, 10) if m * mag >= v * 1.05))
 
 
-def chart_history(h: dict, lang: int, name: str, keys: list[str], tkey: str, skey: str) -> str:
-    sk = Sketch(f"{name}-{lang}")
-    H, x0, x1, y0, y1 = 410, 84, W - 44, 112, 410 - 62
-    dates = h["dates"]
+def chart_history(s: dict, lang: int) -> str:
+    """One line, one number: device records over time, labelled at the end (no legend)."""
+    sk = Sketch(f"history-{lang}")
+    h = s["_history"]
+    dates, vals = h["dates"], h["devices"]
     if len(dates) < 2:
-        return frame(sk, lang, tkey, skey, 160, txt(28, 120, T["no_hist"][lang], "l"))
-    ymax = nice_max(max(max(h[k]) for k in keys))
+        return frame(sk, lang, "hist_t", "hist_s", 160, txt(28, 120, T["no_hist"][lang], "l"))
+    H, x0, x1, y0, y1 = 380, 76, W - 70, 122, 380 - 58
+    ymax = nice_max(max(vals))
     ords = [date.fromisoformat(d).toordinal() for d in dates]
-    span = max(1, ords[-1] - ords[0])
-    X = lambda i: x0 + (x1 - x0) * (ords[i] - ords[0]) / span  # noqa: E731
+    X = lambda i: x0 + (x1 - x0) * (ords[i] - ords[0]) / max(1, ords[-1] - ords[0])  # noqa: E731
     Y = lambda v: y1 - (y1 - y0) * v / ymax  # noqa: E731
-    body = [sk.line(x0, y0 - 10, x0, y1, "var(--ink)", 2.6), sk.line(x0, y1, x1 + 8, y1, "var(--ink)", 2.6)]
-    for t in range(0, 5):  # y ticks
-        v = ymax * t / 4
-        body.append(sk.line(x0 - 6, Y(v), x0, Y(v), "var(--ink)", 2, .5) + txt(x0 - 12, round(Y(v)) + 5, round(v), "s", "end"))
-    for i in sorted({round(k * (len(dates) - 1) / 4) for k in range(5)}):  # x ticks
-        body.append(sk.line(X(i), y1, X(i), y1 + 6, "var(--ink)", 2, .5) + txt(round(X(i)), y1 + 24, dates[i][5:], "s", "middle"))
-    for k in keys:
-        color = f"var(--{SERIES[k][0]})"
-        pts = [(X(i), Y(v)) for i, v in enumerate(h[k])]
-        body.append("".join(sk.line(*pts[i], *pts[i + 1], color, 3.6, 1.1) for i in range(len(pts) - 1)))
-        body.append("".join(f'<circle cx="{sk.n(px)}" cy="{sk.n(py)}" r="3.6" fill="var(--bg)" stroke="{color}" stroke-width="2.2"/>' for px, py in pts[-1:]))
-        body.append(txt(round(pts[-1][0]) - 8, round(pts[-1][1]) - 12, h[k][-1], "v", "end", f' style="fill:{color}"'))
-    lh = 26 * len(keys) + 14  # legend box in the empty top-left of the plot
-    body.append(f'<rect x="{x0 + 18}" y="{y0 - 4}" width="250" height="{lh}" rx="10" fill="var(--bg)"/>' + sk.box(x0 + 18, y0 - 4, 250, lh, "var(--ink)", 2, 8))
-    for r, k in enumerate(keys):
-        ly = y0 + 22 + r * 26 - 4
-        body.append(sk.line(x0 + 32, ly - 5, x0 + 62, ly - 5, f"var(--{SERIES[k][0]})", 3.6, 1) + txt(x0 + 72, ly, T[SERIES[k][1]][lang], "l"))
-    return frame(sk, lang, tkey, skey, H, "\n".join(body))
+    pts = [(X(i), Y(v)) for i, v in enumerate(vals)]
+    body = [sk.line(x0, y0 - 10, x0, y1, "var(--ink)", 2.6), sk.line(x0, y1, x1 + 14, y1, "var(--ink)", 2.6),
+            txt(x0 - 12, y1 + 5, 0, "s", "end"), txt(x0 - 12, y0 + 5, ymax, "s", "end"),
+            txt(x0, y1 + 28, dates[0][5:], "s", "middle"), txt(round(X(len(dates) - 1)), y1 + 28, dates[-1][5:], "s", "middle"),
+            series_path(sk, pts, "var(--a)", 4, 1.2),
+            f'<circle cx="{sk.n(pts[-1][0])}" cy="{sk.n(pts[-1][1])}" r="5" fill="var(--bg)" stroke="var(--a)" stroke-width="3"/>',
+            txt(x0 + 16, y0 + 34, vals[-1], "big", extra=' style="font-size:60px;fill:var(--a)"'),
+            txt(x0 + 16, y0 + 62, T["devices"][lang], "l m")]
+    return frame(sk, lang, "hist_t", "hist_s", H, "\n".join(body))
 
 
-def chart_hist_main(s, lang): return chart_history(s["_history"], lang, "history", ["devices", "modules", "glb_files"], "hist_t", "hist_s")
-def chart_hist_tests(s, lang): return chart_history(s["_history"], lang, "history-tests", ["tests"], "hist2_t", "hist2_s")
-
-
-CHARTS = {"hero": chart_hero, "history": chart_hist_main, "history-tests": chart_hist_tests, "categories": chart_categories,
-          "3d": chart_3d, "evidence": chart_evidence, "nos": chart_nos}
+CHARTS = {"hero": chart_hero, "history": chart_history, "categories": chart_categories, "3d": chart_3d,
+          "evidence": chart_evidence, "nos": chart_nos}
 
 
 # ---------------------------------------------------------------- README line + driver
@@ -416,9 +433,9 @@ def stats_line(s: dict, lang: int) -> str:
     return "<!-- stats:begin -->" + " | ".join(parts) + "<!-- stats:end -->"
 
 
-def expected_files() -> dict[Path, str]:
+def expected_files(hist: dict | None = None) -> dict[Path, str]:
     s = collect()
-    s["_history"] = hist = history()
+    s["_history"] = hist = hist or history()
     files = {OUT / "stats.json": json.dumps({k: v for k, v in s.items() if k != "_history"}, indent=2, sort_keys=True) + "\n",
              OUT / "history.json": json.dumps(hist, indent=1) + "\n"}
     for name, fn in CHARTS.items():
@@ -434,25 +451,18 @@ def expected_files() -> dict[Path, str]:
     return files
 
 
-def is_git_derived(p: Path) -> bool:
-    return p.name == "history.json" or p.name.split(".")[0] in GIT_DERIVED
-
-
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--check", action="store_true", help="exit 1 if committed charts/JSON/README line are stale")
     check = ap.parse_args().check
-    files = expected_files()
-    short_history = len(json.loads(files[OUT / "history.json"])["dates"]) < 2
-
-    def differs(p: Path, text: str) -> bool:
-        if not p.is_file():
-            return True
-        if is_git_derived(p):  # depends on the checkout's history; --check only needs it to exist
-            return False if check or short_history else p.read_text(encoding="utf-8").replace("\r\n", "\n") != text
-        return p.read_text(encoding="utf-8").replace("\r\n", "\n") != text
-
-    stale = [p for p, text in files.items() if differs(p, text)]
+    committed = OUT / "history.json"
+    saved = json.loads(committed.read_text(encoding="utf-8")) if committed.is_file() else None
+    # --check redraws from the committed history.json (git history differs per checkout); a normal run re-reads git,
+    # keeping the saved file when this clone has too little history (shallow).
+    fresh = None if check else history()
+    hist = saved if (check or len(fresh["dates"]) < 2) and saved else fresh
+    files = expected_files(hist)
+    stale = [p for p, text in files.items() if not p.is_file() or p.read_text(encoding="utf-8").replace("\r\n", "\n") != text]
     if check:
         for p in stale:
             print(f"STALE {p.relative_to(ROOT)}: run python scripts/gen_readme_stats.py")

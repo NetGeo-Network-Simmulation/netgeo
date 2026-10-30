@@ -63,7 +63,64 @@
       "shape": 1
     },
     "registry_rows": 11,
-    "registry_vendors": 8
+    "registry_vendors": 8,
+    "rows": [
+      {
+        "level": "fallback",
+        "nos": "iosxr",
+        "vendor": "cisco"
+      },
+      {
+        "level": "fallback",
+        "nos": "nxos",
+        "vendor": "cisco"
+      },
+      {
+        "level": "fallback",
+        "nos": "vyos",
+        "vendor": "vyos"
+      },
+      {
+        "level": "shape",
+        "nos": "zxr-os",
+        "vendor": "zte"
+      },
+      {
+        "level": "prompt",
+        "nos": "srl",
+        "vendor": "nokia"
+      },
+      {
+        "level": "prompt",
+        "nos": "sros",
+        "vendor": "nokia"
+      },
+      {
+        "level": "deep",
+        "nos": "eos",
+        "vendor": "arista"
+      },
+      {
+        "level": "deep",
+        "nos": "ios",
+        "vendor": "cisco"
+      },
+      {
+        "level": "deep",
+        "nos": "vrp",
+        "vendor": "huawei"
+      },
+      {
+        "level": "deep",
+        "nos": "junos",
+        "vendor": "juniper"
+      },
+      {
+        "level": "deep",
+        "nos": "routeros",
+        "vendor": "mikrotik"
+      }
+    ]
   },
   "provenance": {
     "cell-site": {
