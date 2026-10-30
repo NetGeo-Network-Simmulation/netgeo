@@ -28,6 +28,7 @@
     "module:STACK-T1-3M": {"body": "/3d/modules/stack-t1-3m.glb"},
     "module:CAB-SPWR-30CM": {"body": "/3d/modules/cab-spwr-30cm.glb"},
     "module:CAB-SPWR-150CM": {"body": "/3d/modules/cab-spwr-150cm.glb"},
+    "module:S+RJ10": {"body": "/3d/modules/mikrotik-splusrj10.glb"},
     "module:OS6560-BP-PX": {"body": "/3d/modules/os6560-bp-px.glb"},
     "module:JPSU-1600-C-AC-AFO": {"body": "/3d/modules/jpsu-1600-c-ac-afo.glb"},
     "module:RPD2151-48S48": {"body": "/3d/modules/rpd2151-48s48.glb"},

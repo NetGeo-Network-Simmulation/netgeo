@@ -2715,12 +2715,49 @@ def _xcvr_module(out, family, iface):
     fx.export(m.finish(fx.make_materials('c9300', 'cisco')), out)
 
 
+def _mikrotik_splusrj10(out):
+    """Exact S+RJ10 SKU on its normative SFF-8432 body.
+
+    SFF-8432 Rev 5.2a verifies the 13.55 x 8.55 mm body and 47.50 mm
+    positive-stop-to-rear length. MikroTik publishes clear exact-product
+    photography but no dimensioned copper nose drawing, so nose dimensions,
+    latch offsets and the small pull cue are authored visual proportions.
+    """
+    body_w, body_h, rear = 13.55, 8.55, 47.5
+    nose_w, nose_h, nose_l = 15.5, 13.2, 18.0
+    m = fx.Model('mikrotik-splusrj10', spec.c9300())
+
+    # Normative cage body. Its front face is omitted where the wider copper
+    # nose joins it; the rear remains closed around the card-edge cue.
+    m.box('transceiver', (0, rear / 2, 0), (body_w, rear, body_h), skip='-y')
+    m.box('contact-gold', (0, rear - .8, -1.35), (10.4, 1.6, .72), skip='+y -y')
+
+    # Official-photo-guided RJ45 service nose. Leave both end faces open so
+    # the real front opening and the body join do not create coplanar shards.
+    m.box('nickel', (0, -nose_l / 2, 0), (nose_w, nose_l, nose_h), skip='+y -y')
+    front = fx.Panel(m, -nose_l, -1, lambda x, y, z: spec.swatch_uv('nickel'),
+                     nose_w, nose_h, skirt=2.0, chamfer=.45)
+    fx.rj45(front, 0, .15, w=11.9, h=9.1, surround='nickel-dark', contacts=True)
+    front.build()
+
+    # The product photograph shows a white identification patch, twin top
+    # retention tabs and a small bottom pull/release cue. No vendor artwork is
+    # embedded; these shapes only reproduce the physical reading hierarchy.
+    m.box('psu-label', (0, 27.0, body_h / 2 + .08), (11.2, 25.5, .16), skip='-z')
+    for x in (-3.25, 3.25):
+        m.box('cage-spring', (x, 5.2, body_h / 2 + .42), (2.5, 6.6, .84), skip='-z')
+    m.box('nickel-dark', (0, -15.0, -nose_h / 2 - .55), (7.6, 4.4, 1.1), skip='+z')
+
+    fx.export(m.finish(fx.make_materials('c9300', 'cisco')), out)
+
+
 MODULE_BUILDERS.update({
     'xcvr-sfp-lc': ('xcvr', {'family': 'sfp', 'iface': 'lc'}),
     'xcvr-sfp-dac': ('xcvr', {'family': 'sfp', 'iface': 'dac'}),
     'xcvr-qsfp-lc': ('xcvr', {'family': 'qsfp', 'iface': 'lc'}),
     'xcvr-qsfp-mpo': ('xcvr', {'family': 'qsfp', 'iface': 'mpo'}),
     'xcvr-qsfp-dac': ('xcvr', {'family': 'qsfp', 'iface': 'dac'}),
+    'mikrotik-splusrj10': ('mikrotik-splusrj10', {}),
 })
 
 
@@ -2858,6 +2895,7 @@ _MODULE_FUNCS = {
     'zte-9900-psu': _zte_9900_psu,
     'zte-9900-fan': _zte_9900_fan,
     'xcvr': _xcvr_module,
+    'mikrotik-splusrj10': _mikrotik_splusrj10,
     'cisco-stack-cable': _cisco_stack_cable,
 }
 

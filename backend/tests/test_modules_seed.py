@@ -151,6 +151,15 @@ def test_ccr2116_cages_and_mikrotik_optics():
     assert copper.field_provenance["power"]["status"] == "V"
     assert copper.field_provenance["reach"]["status"] == "V"
     assert copper.field_provenance["cooling"]["status"] == "V"
+    assert copper.mechanical == {
+        "body_standard": "SFF-8432 Rev 5.2a",
+        "body_width_mm": 13.55,
+        "body_height_mm": 8.55,
+        "positive_stop_to_rear_mm": 47.5,
+        "service_nose": "authored from the official product image; no vendor dimensions published",
+    }
+    assert copper.field_provenance["mechanical_body"]["status"] == "V"
+    assert copper.field_provenance["visual_nose"]["status"] == "UNVERIFIED"
 
 
 # --- Lenovo SR650 V4: PCIe + OCP NICs ---------------------------------------------

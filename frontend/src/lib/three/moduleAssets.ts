@@ -227,6 +227,7 @@ export const MODULE_ASSET_URLS: Readonly<Record<string, string>> = {
   'S+85DLC03D': '/3d/modules/xcvr-sfp-lc.glb',
   'SFP-25G-SR-S': '/3d/modules/xcvr-sfp-lc.glb',
   'XS+31LC10D': '/3d/modules/xcvr-sfp-lc.glb',
+  'S+RJ10': '/3d/modules/mikrotik-splusrj10.glb',
   'SFP-10G-AOC1M': '/3d/modules/xcvr-sfp-dac.glb',
   'SFP-H10GB-CU1M': '/3d/modules/xcvr-sfp-dac.glb',
   'XS+DA0001': '/3d/modules/xcvr-sfp-dac.glb',

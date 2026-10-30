@@ -1,10 +1,5 @@
 {
-  "asset_status": {
-    "modules:S+RJ10": {
-      "reason": "no verified outline: MikroTik publishes the exact 2.7 W average draw, 30 m 10G reach and cooling guidance but no three-axis module dimensions; the RJ45 nose must not be guessed from the SFP+ cage envelope",
-      "status": "placeholder"
-    }
-  },
+  "asset_status": {},
   "assets": {
     "devices": {
       "cell-site:mikrotik-ltap-lte7-fwa": {
@@ -47,6 +42,9 @@
       },
       "modules:S+85DLC03D": {
         "glb": "/3d/modules/xcvr-sfp-lc.glb"
+      },
+      "modules:S+RJ10": {
+        "glb": "/3d/modules/mikrotik-splusrj10.glb"
       },
       "modules:S-31DLC20D": {
         "glb": "/3d/modules/xcvr-sfp-lc.glb"

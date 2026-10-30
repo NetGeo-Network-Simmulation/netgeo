@@ -41,7 +41,6 @@ _FRU = "no verified module dimensions: %s publishes no per-module mm figure (onl
 _WHY_MODULES = {
     "modules:ACC-KIT-T1": "no verified component envelope: Cisco identifies the exact rack-mount kit but does not publish complete three-axis dimensions for its constituent parts",
     "modules:4PT-KIT-T2": "no verified component envelope: Cisco identifies the exact four-point rack-mount kit but does not publish complete three-axis dimensions for its constituent parts",
-    "modules:S+RJ10": "no verified outline: MikroTik publishes the exact 2.7 W average draw, 30 m 10G reach and cooling guidance but no three-axis module dimensions; the RJ45 nose must not be guessed from the SFP+ cage envelope",
     **{f"modules:{p}": _FRU % ("the Cisco ASR 9000 data sheet", "the part number and the 444.5 mm chassis height")
        for p in ("ASR-9006-FAN", "ASR-9006-FAN-V2", "PWR-2KW-DC-V2", "PWR-3KW-AC-V2")},
     **{f"modules:{p}": _FRU % ("Cisco's Catalyst 9300/9500 documentation read", "chassis sizes or per-module weights without a complete three-axis envelope")

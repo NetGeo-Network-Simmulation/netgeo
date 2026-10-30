@@ -153,6 +153,31 @@ describe('Cisco Catalyst 9300 stacking cable assets', () => {
   });
 });
 
+describe('MikroTik S+RJ10 copper transceiver asset', () => {
+  it('maps the exact SKU and keeps its compact dedicated service envelope', async () => {
+    expect(MODULE_ASSET_URLS['S+RJ10']).toBe('/3d/modules/mikrotik-splusrj10.glb');
+    const file = path.resolve(__dirname, '../../../public/3d/modules/mikrotik-splusrj10.glb');
+    const buf = await readFile(file);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    let meshes = 0;
+    let triangles = 0;
+    gltf.scene.traverse((object) => {
+      if (!(object as THREE.Mesh).isMesh) return;
+      const mesh = object as THREE.Mesh;
+      meshes += 1;
+      const geometry = mesh.geometry;
+      triangles += geometry.index ? geometry.index.count / 3 : geometry.attributes.position.count / 3;
+    });
+    expect(size.x).toBeCloseTo(0.0155, 4);
+    expect(size.y).toBeCloseTo(0.0143, 4);
+    expect(size.z).toBeCloseTo(0.0655, 4);
+    expect(meshes).toBe(2);
+    expect(triangles).toBe(169);
+  });
+});
+
 describe('MikroTik UP1302C-12 internal PSU asset', () => {
   it('maps the exact SKU and keeps the MikroTik-published envelope', async () => {
     expect(MODULE_ASSET_URLS['UP1302C-12']).toBe('/3d/modules/up1302c-12.glb');
