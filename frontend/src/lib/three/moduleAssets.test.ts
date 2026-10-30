@@ -168,7 +168,9 @@ describe('MikroTik S+RJ10 copper transceiver asset', () => {
       const mesh = object as THREE.Mesh;
       meshes += 1;
       const geometry = mesh.geometry;
-      triangles += geometry.index ? geometry.index.count / 3 : geometry.attributes.position.count / 3;
+      const position = geometry.attributes.position;
+      expect(position).toBeDefined();
+      triangles += geometry.index ? geometry.index.count / 3 : position!.count / 3;
     });
     expect(size.x).toBeCloseTo(0.0155, 4);
     expect(size.y).toBeCloseTo(0.0143, 4);
@@ -240,7 +242,9 @@ describe('Juniper EX4400 extension-module SKU assets', () => {
       if (!(object as THREE.Mesh).isMesh) return;
       const geometry = (object as THREE.Mesh).geometry;
       meshes += 1;
-      triangles += geometry.index ? geometry.index.count / 3 : geometry.attributes.position.count / 3;
+      const position = geometry.attributes.position;
+      expect(position).toBeDefined();
+      triangles += geometry.index ? geometry.index.count / 3 : position!.count / 3;
     });
     expect(size.x).toBeCloseTo(0.074, 4);
     expect(size.y).toBeCloseTo(0.032, 4);
