@@ -146,7 +146,11 @@ def _resolve_path() -> Path | None:
 def _connect(path: Path) -> sqlite3.Connection:
     # Read-only URI connection: never mutates the file, safe alongside other
     # readers/writers of it.
-    return sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    # The file is user-supplied: views/triggers in it must not call app-defined or
+    # unsafe SQL functions.
+    conn.execute("PRAGMA trusted_schema=OFF")
+    return conn
 
 
 def _has_tiles(conn: sqlite3.Connection) -> bool:

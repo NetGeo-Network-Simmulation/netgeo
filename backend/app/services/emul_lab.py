@@ -25,6 +25,7 @@ from engine.emulation.podman_adaptor import (
     LocalImageMissing,
     PodmanAdaptor,
     QuotaExceeded,
+    shell_escape_attempt,
     socket_reachable,
 )
 from engine.emulation.pty_exec import PtySession
@@ -505,6 +506,8 @@ class EmulLabManager:
     async def command(self, topo: Topology, node_id: str, command: str) -> str:
         async with self._lock(topo.project.id):
             self._require_routing(topo, node_id, "console")
+            if shell_escape_attempt(command):
+                raise SimulationError("shell escapes are not available from the console")
             adaptor = await self._get(topo)
             return await adaptor.command(node_id, command)
 

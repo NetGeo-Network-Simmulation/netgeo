@@ -132,6 +132,25 @@ def socket_reachable(path: str = SOCKET_PATH) -> bool:
         sock.close()
 
 
+def shell_escape_attempt(command: str) -> bool:
+    """True for a console line that would drop to a shell inside the container.
+
+    vtysh takes unique prefixes, so ``start-shell`` is also ``start-sh`` / ``sta``;
+    ``do start-shell`` works from config mode and a leading ``!`` is the classic
+    escape. Only the command position (and the one after ``do``) is checked so a
+    legitimate argument such as ``show ip route static`` is untouched. The
+    interactive PTY is a raw byte stream and cannot be filtered this way; the
+    pinned FRR image answers ``% Unknown command: start-shell`` (checked live).
+    """
+    words = command.lower().split()
+    if not words:
+        return False
+    if words[0].startswith("!"):
+        return True
+    heads = [words[0]] + ([words[1]] if words[0] == "do" and len(words) > 1 else [])
+    return any(len(w) >= 3 and "start-shell".startswith(w) for w in heads)
+
+
 class PodmanSocketUnreachable(RuntimeError):
     def __init__(self) -> None:
         super().__init__(
@@ -812,6 +831,8 @@ class PodmanAdaptor(EmulationAdaptor):
     def _command(self, node_id: str, command: str) -> str:
         if not command.strip() or len(command) > 4096 or any(c in command for c in "\r\n\x00"):
             raise ValueError("one nonempty console command per request is required")
+        if shell_escape_attempt(command):
+            raise ValueError("shell escapes are not available from the console")
         container = self._owned_container(node_id, kind=routing_kinds())
         kind = container.labels["netgeo.kind"]
         code, output = self._exec(container, KINDS[kind].oneshot_argv(command))

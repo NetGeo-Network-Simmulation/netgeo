@@ -24,6 +24,7 @@ from urllib.parse import urlparse
 from pydantic import BaseModel
 
 from app.core.config import get_settings
+from app.core.fileio import write_private_text
 from app.exceptions.base import SimulationError
 from app.utils.ids import new_id
 from engine.emulation.kinds import KINDS
@@ -110,12 +111,10 @@ class ImageRegistry:
     def _save(self) -> None:
         if self._path is None:
             return
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self._path.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"images": [r.model_dump(mode="json") for r in self._rows.values()]}, indent=2),
-                       encoding="utf-8")
-        os.chmod(tmp, 0o600)
-        tmp.replace(self._path)
+        write_private_text(
+            self._path,
+            json.dumps({"images": [r.model_dump(mode="json") for r in self._rows.values()]}, indent=2),
+        )
 
     def list(self, user: str) -> list[ImageRow]:
         with self._lock:

@@ -22,6 +22,8 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
+from app.core.fileio import write_private_text
+
 logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
@@ -202,11 +204,7 @@ def _persist_users() -> None:
     if _auth_store_path is None:
         return
     try:
-        _auth_store_path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = _auth_store_path.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"users": _users}, indent=2), encoding="utf-8")
-        os.chmod(tmp, 0o600)
-        tmp.replace(_auth_store_path)
+        write_private_text(_auth_store_path, json.dumps({"users": _users}, indent=2))
     except Exception:
         logger.exception("Failed to persist auth store to %s", _auth_store_path)
 

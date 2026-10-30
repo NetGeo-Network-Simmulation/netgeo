@@ -43,10 +43,14 @@ from app.core.security import (
     create_initial_admin,
     is_setup_required,
 )
+from app.core.native_session import native_session_enabled, verify_native_claim
 from app.core.setup_token import clear_setup_token, verify_setup_token
-from app.exceptions.base import Conflict, Forbidden, Unauthorized, ValidationError
+from app.exceptions.base import Conflict, Forbidden, NotFound, Unauthorized, ValidationError
 
 SETUP_COOKIE = "netgeo_setup"
+NATIVE_COOKIE = "netgeo_native"
+_PROXY_HEADERS = ("x-forwarded-for", "x-forwarded-host", "x-real-ip", "forwarded")
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "[::1]"})
 
 logger = logging.getLogger(__name__)
 
@@ -140,21 +144,33 @@ async def login(body: LoginRequest, request: Request) -> TokenResponse:
 async def native_session(request: Request) -> TokenResponse:
     """Issue a local-only session to the packaged native desktop.
 
-    The launcher already opens the UI through ``/setup/claim`` with a fresh,
-    random one-time secret.  The claim is stored in an HttpOnly cookie, so the
-    native frontend can exchange it without exposing credentials to JS.  An
-    official/remote server has no matching launcher secret and a normal web
-    browser never calls this endpoint, so browser deployments keep the regular
-    username/password gate.
+    Exists only when the native launcher enabled it in-process (404 otherwise:
+    server, docker and headless profiles).  Needs the launcher's per-start
+    secret, delivered as an HttpOnly cookie by ``/setup/claim?native=...``; the
+    first-run setup token is NOT accepted here.  The peer must be loopback and
+    the request direct: any proxy header means a gateway sits in front, so the
+    peer address says nothing about the real client.
     """
+    if not native_session_enabled():
+        raise NotFound("Not found")
+    headers = request.headers
+    if any(h in headers for h in _PROXY_HEADERS):
+        raise Forbidden("Native sessions are not available through a proxy.")
     client_host = request.client.host if request.client else ""
     try:
         loopback = ipaddress.ip_address(client_host.split("%")[0]).is_loopback
     except ValueError:
-        loopback = client_host == "localhost"
+        loopback = False
     if not loopback:
         raise Forbidden("Native sessions are available only from the local desktop launcher.")
-    if not verify_setup_token(request.cookies.get(SETUP_COOKIE)):
+    host = headers.get("host", "").strip().lower()
+    host_name = host.rpartition(":")[0] if host.rpartition(":")[2].isdigit() else host
+    if host_name not in _LOOPBACK_HOSTS:
+        raise Forbidden("Native sessions are available only on a loopback address.")
+    origin = headers.get("origin")
+    if origin is not None and urlsplit(origin).netloc.lower() != host:
+        raise Forbidden("Cross-origin native session requests are refused.")
+    if not verify_native_claim(request.cookies.get(NATIVE_COOKIE)):
         raise Forbidden("A valid native launcher claim is required.")
 
     settings = get_settings()
@@ -228,25 +244,33 @@ async def setup(body: SetupRequest, request: Request) -> TokenResponse:
 
 
 @router.get("/setup/claim", include_in_schema=False)
-async def claim_setup(token: str = "", next: str = "/") -> RedirectResponse:
+async def claim_setup(token: str = "", next: str = "/", native: str = "") -> RedirectResponse:
     """Hand the one-time token to the browser so the existing setup form works.
 
     The operator (or the native launcher) opens
     ``/api/auth/setup/claim?token=...``; a correct token is stored in an
-    HttpOnly SameSite=Strict cookie that POST /auth/setup then reads. A wrong
-    token still redirects (no oracle), just without the cookie. ``next`` must be
+    HttpOnly SameSite=Strict cookie that POST /auth/setup then reads (only while
+    setup is pending). A wrong token still redirects (no oracle), just without
+    the cookie. ``native=`` carries the launcher-only secret (see
+    app.core.native_session). ``next`` must be
     a same-origin path.
     """
     parts = urlsplit(next)
     if parts.scheme or parts.netloc or not next.startswith("/") or next.startswith("//") or "\\" in next:
         next = "/"
     response = RedirectResponse(next, status_code=303)
-    # The same launcher claim also powers /native-session after first-run
-    # setup, so native-offline starts never return to a credential page.
-    if verify_setup_token(token):
+    # The setup cookie is only useful (and only set) while setup is pending, so a
+    # leaked setup token cannot be turned into anything once the admin exists.
+    if is_setup_required() and verify_setup_token(token):
         response.set_cookie(
             SETUP_COOKIE, token, max_age=3600, path="/api/auth",
             httponly=True, samesite="strict",
+        )
+    # Launcher-only claim for /native-session: a session cookie (no max_age; the
+    # secret changes every launcher start) that never reaches JS.
+    if native and verify_native_claim(native):
+        response.set_cookie(
+            NATIVE_COOKIE, native, path="/api/auth", httponly=True, samesite="strict",
         )
     return response
 

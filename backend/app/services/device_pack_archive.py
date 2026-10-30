@@ -49,9 +49,17 @@ MAX_ARCHIVE = 64 * 1024 * 1024
 MAX_UNPACKED = 128 * 1024 * 1024
 
 
+_SAFE_SEGMENT = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._+-]*")
+_WINDOWS_RESERVED = re.compile(r"(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$", re.IGNORECASE)
+
+
 def _safe_path(name: str) -> bool:
-    return bool(name) and not name.startswith("/") and "\\" not in name and all(
-        part not in ("", ".", "..") for part in name.split("/")
+    """Archive member names: plain segments only. The allow-list excludes ``:``
+    (NTFS alternate data streams, drive letters), backslashes, control and
+    non-ASCII characters; Windows device names and trailing dots are refused."""
+    return bool(name) and all(
+        _SAFE_SEGMENT.fullmatch(part) and not part.endswith(".") and not _WINDOWS_RESERVED.match(part)
+        for part in name.split("/")
     )
 
 

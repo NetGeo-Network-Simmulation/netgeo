@@ -25,8 +25,8 @@ call these instead, regardless of how NetGeo was installed.
 """
 from __future__ import annotations
 
-import gzip
 import sqlite3
+import zlib
 from typing import Annotated
 
 import httpx
@@ -39,6 +39,25 @@ from app.services import glyphs as offline_glyphs
 from app.services import offline_maps
 
 router = APIRouter(prefix="/maps", tags=["maps"])
+
+# A real vector tile is well under 1 MiB; MBTiles files are user-supplied, so a
+# tiny gzip blob must not be allowed to expand into gigabytes of RAM.
+MAX_TILE_BYTES = 8 * 1024 * 1024
+
+
+def bounded_gunzip(data: bytes, limit: int = MAX_TILE_BYTES) -> bytes:
+    """gzip-decompress ``data`` producing at most ``limit`` bytes, else ValueError."""
+    inflater = zlib.decompressobj(wbits=31)  # gzip container only
+    try:
+        out = inflater.decompress(data, limit + 1)
+        if len(out) > limit or inflater.unconsumed_tail:
+            raise ValueError("tile too large")
+        out += inflater.flush()
+    except zlib.error as exc:
+        raise ValueError("corrupt gzip tile") from exc
+    if len(out) > limit:
+        raise ValueError("tile too large")
+    return out
 
 
 class InstallFromUrlRequest(BaseModel):
@@ -65,10 +84,21 @@ async def maps_tile(z: int, x: int, y: int, request: Request) -> Response:
         # gets a mislabeled/undecodable body. Raster tiles never hit this
         # branch (is_gzip is always False for them) so their response is
         # unchanged.
-        if "gzip" in request.headers.get("accept-encoding", ""):
+        # Either way the blob is bounded: passthrough would otherwise hand a
+        # decompression bomb to the webview. Deflate cannot exceed ~1032:1, so a
+        # blob smaller than limit/1032 needs no check.
+        passthrough = "gzip" in request.headers.get("accept-encoding", "")
+        try:
+            if passthrough and len(data) * 1032 <= MAX_TILE_BYTES:
+                pass
+            else:
+                expanded = bounded_gunzip(data)
+                if not passthrough:
+                    data = expanded
+        except ValueError:
+            raise HTTPException(status_code=422, detail="tile is corrupt or exceeds the size limit")
+        if passthrough:
             headers["Content-Encoding"] = "gzip"
-        else:
-            data = gzip.decompress(data)
     return Response(content=data, media_type=content_type, headers=headers)
 
 

@@ -153,26 +153,116 @@ async def test_auth_me_with_valid_token(anon):
     assert data["role"] == "admin"
 
 
-async def test_native_session_requires_launcher_claim(anon):
-    """A loopback request without the launcher's HttpOnly claim stays locked."""
-    resp = await anon.post("/api/auth/native-session")
+_NATIVE_SECRET = "n" * 40
+_LOOPBACK = "http://127.0.0.1:8126"
+
+
+@pytest.fixture
+def native_enabled():
+    """What the native launcher does in-process; server profiles never do."""
+    from app.core.native_session import disable_native_session, enable_native_session
+
+    enable_native_session(_NATIVE_SECRET)
+    yield
+    disable_native_session()
+
+
+@pytest_asyncio.fixture
+async def loopback():
+    from httpx import ASGITransport, AsyncClient
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url=_LOOPBACK) as ac:
+        yield ac
+
+
+async def test_native_session_is_404_in_server_profile(loopback):
+    """Not enabled by a launcher => the route does not exist, claim or not."""
+    loopback.cookies.set("netgeo_native", _NATIVE_SECRET, path="/api/auth")
+    loopback.cookies.set("netgeo_setup", current_setup_token(), path="/api/auth")
+    resp = await loopback.post("/api/auth/native-session")
+    assert resp.status_code == 404
+
+
+async def test_native_session_proxied_loopback_peer_is_404_in_server_profile(loopback):
+    """nginx on the same host makes every client look like 127.0.0.1."""
+    resp = await loopback.post("/api/auth/native-session", headers={"X-Forwarded-For": "203.0.113.9"})
+    assert resp.status_code == 404
+
+
+async def test_native_session_setup_token_is_not_a_claim(loopback, native_enabled):
+    """The server setup token (visible in logs / env) never mints a session."""
+    loopback.cookies.set("netgeo_setup", current_setup_token(), path="/api/auth")
+    resp = await loopback.post("/api/auth/native-session")
     assert resp.status_code == 403
 
 
-async def test_native_session_claim_skips_account_login_for_local_desktop(anon):
-    """The packaged local runtime gets a renewable admin JWT without credentials."""
-    anon.cookies.set("netgeo_setup", current_setup_token(), path="/api/auth")
-    resp = await anon.post("/api/auth/native-session")
+@pytest.mark.parametrize("cookie", [None, "wrong-" + "n" * 34, ""])
+async def test_native_session_wrong_or_missing_claim_is_403(loopback, native_enabled, cookie):
+    if cookie is not None:
+        loopback.cookies.set("netgeo_native", cookie, path="/api/auth")
+    resp = await loopback.post("/api/auth/native-session")
+    assert resp.status_code == 403
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"X-Forwarded-For": "203.0.113.9"},
+        {"Forwarded": "for=203.0.113.9"},
+        {"X-Real-IP": "203.0.113.9"},
+        {"Host": "evil.example"},
+        {"Origin": "http://127.0.0.1:9999"},
+    ],
+)
+async def test_native_session_refuses_proxied_rebound_or_cross_origin(loopback, native_enabled, headers):
+    loopback.cookies.set("netgeo_native", _NATIVE_SECRET, path="/api/auth")
+    resp = await loopback.post("/api/auth/native-session", headers=headers)
+    assert resp.status_code == 403
+
+
+async def test_native_session_refuses_non_loopback_peer(native_enabled):
+    from httpx import ASGITransport, AsyncClient
+
+    transport = ASGITransport(app=app, client=("192.0.2.10", 5555))
+    async with AsyncClient(transport=transport, base_url=_LOOPBACK) as ac:
+        ac.cookies.set("netgeo_native", _NATIVE_SECRET, path="/api/auth")
+        assert (await ac.post("/api/auth/native-session")).status_code == 403
+
+
+async def test_native_session_claim_skips_account_login_for_local_desktop(loopback, native_enabled):
+    """Launcher claim URL -> HttpOnly cookie -> renewable admin JWT, no credentials."""
+    claim = await loopback.get(
+        "/api/auth/setup/claim",
+        params={"token": current_setup_token(), "native": _NATIVE_SECRET, "next": "/"},
+    )
+    assert claim.status_code == 303
+    cookie = claim.headers.get_list("set-cookie")
+    native_cookie = next(c for c in cookie if c.startswith("netgeo_native="))
+    assert "HttpOnly" in native_cookie and "SameSite=strict" in native_cookie
+    assert "Max-Age" not in native_cookie  # session cookie: the secret changes per start
+
+    resp = await loopback.post("/api/auth/native-session", headers={"Origin": _LOOPBACK})
     assert resp.status_code == 200, resp.text
     data = resp.json()
     assert data["expires_in"] == 7 * 24 * 60 * 60
     token = data["access_token"]
 
-    me = await anon.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
+    me = await loopback.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
     assert me.status_code == 200
     assert me.json() == {"username": "local-desktop", "role": "admin"}
-    protected = await anon.get("/api/projects", headers={"Authorization": f"Bearer {token}"})
+    protected = await loopback.get("/api/projects", headers={"Authorization": f"Bearer {token}"})
     assert protected.status_code == 200
+
+
+async def test_claim_ignores_native_secret_when_disabled_and_setup_token_after_setup(loopback):
+    """Server profile: ?native= is inert; after setup the setup token sets no cookie."""
+    resp = await loopback.get(
+        "/api/auth/setup/claim",
+        params={"token": current_setup_token(), "native": _NATIVE_SECRET},
+    )
+    assert "netgeo_native" not in "".join(resp.headers.get_list("set-cookie"))
+    # conftest seeds an admin => setup is no longer required.
+    assert "netgeo_setup" not in "".join(resp.headers.get_list("set-cookie"))
 
 
 # ---- Public endpoints stay public ------------------------------------------
