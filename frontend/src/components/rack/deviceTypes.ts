@@ -2859,7 +2859,7 @@ export const DEVICE_TYPES: DeviceType[] = [
     slug: 'askey-rtf6105vw',
     manufacturer: 'Askey Computer Corp.',
     model: 'RTF6105VW',
-    uHeight: 1, // shelf/desktop vertikal (klaim forum komunitas Movistar, V(2nd)/low-confidence) di rak NetGeo — vendor tak sebut RU sama sekali.
+    uHeight: 1, // UI shelf allocation only; the vendor calls this a desktop HGU and publishes no RU.
     // §8.1 chassisMm DIHILANGKAN (UNVERIFIED) — 4 jalur pencarian buntu
     // sesi riset: (1) PDF datasheet resmi askey.com.tw tak punya tabel
     // dimensi, (2) probe FCC ID grantee H8N pola H8NRTF6105VW 404, (3)
@@ -2868,44 +2868,41 @@ export const DEVICE_TYPES: DeviceType[] = [
     // angka. Tidak ditebak — preseden barracuda-cloudgen-f400 &
     // calix-axos-e7-2 di atas. 3D builder pakai fallback generic body size.
     front: {
-      portZones: [
-        {
-          ports: [{ type: 'pon', count: 1, label: '10G EPON atau XGS-PON (selectable UNVERIFIED)' }],
-          rows: 1,
-          align: 'left',
-          widthFraction: 0.2,
-        },
-        {
-          ports: [
-            { type: 'rj45', count: 4, label: '1000 Base-T' },
-            { type: 'rj45', count: 4, label: '2.5G Base-T' },
-          ],
-          rows: 2,
-          align: 'fill',
-        },
-        // 2x FXS RJ-11 — research/3d-device-specs-onu.md §8/§gap-1,
-        // askey.com.tw PDF resmi (V).
-        {
-          ports: [{ type: 'fxs', count: 2, label: 'FXS' }],
-          rows: 1,
-          align: 'right',
-          widthFraction: 0.12,
-        },
+      portZones: [],
+      // V visual inventory from the current official front photograph. The
+      // photographed idle/off colours are not operating-state colours, so
+      // neutral white is retained rather than inventing green/amber states.
+      leds: [
+        { label: 'TEL', color: 'white', position: 'left' },
+        { label: '2.4G', color: 'white', position: 'left' },
+        { label: '5G', color: 'white', position: 'left' },
+        { label: 'WiFi', color: 'white', position: 'left' },
       ],
-      // LED UNVERIFIED total — datasheet resmi vendor sama sekali tidak
-      // menyebut LED. Satu-satunya isyarat forum Movistar ("4 LED di
-      // depan", tanpa label/warna) TIDAK dipakai sebagai dasar array ini —
-      // pola minimal generik dipakai sebagai gantinya (keputusan leader).
-      leds: [{ label: 'PWR', color: 'green', position: 'left' }],
     },
     rear: {
-      blocks: [{ type: 'psu-slot', count: 1 }], // adaptor eksternal 12VDC/3.5A
+      // Current official rear photograph resolves the PDF's duplicated rows:
+      // one covered optical interface, four yellow GbE LAN, one grey 2.5GbE
+      // LAN and one grey TEL/FXS. All data/service ports are on the rear.
+      blocks: [
+        {
+          type: 'port-zone',
+          portZone: {
+            ports: [
+              { type: 'pon', count: 1, label: '10G EPON / XGS-PON' },
+              { type: 'rj45', count: 4, label: '1GbE LAN' },
+              { type: 'rj45', count: 1, label: '2.5GbE LAN' },
+              { type: 'fxs', count: 1, label: 'TEL' },
+            ],
+            rows: 1,
+            align: 'fill',
+          },
+        },
+        { type: 'psu-slot', count: 1 }, // external adapter, 12 VDC / 3.5 A
+      ],
     },
-    // brand: UNVERIFIED total — nol foto produk maupun deskripsi warna dari
-    // sumber manapun (beda dari 7 SKU lain yang setidaknya punya asumsi
-    // "putih/abu consumer CPE umum"). Abu netral placeholder, BUKAN tebakan
-    // warna produk asli — tunggu foto produk untuk final art.
-    brand: { accent: '#707070', chassis: '#707070', label: 'Askey', badge: 'stripe' },
+    // V visual palette from Askey's official current gallery: off-white body,
+    // medium-grey perimeter/rear shell and yellow 1GbE jack inserts.
+    brand: { accent: '#8A8D8D', chassis: '#F2F2F0', label: 'Askey', badge: 'stripe' },
   },
 
   // ── Padtec Combiner 10Gb/s ODU-XC 8x2 G.709 (1U standalone OTN muxponder) ──

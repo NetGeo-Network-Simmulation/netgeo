@@ -613,6 +613,17 @@ def test_pack_values_corrected_to_primary_sources_2026_10_10():
         ("fxs0", 1, "voice", None),
         ("usb0", 1, "usb", None),
     ]
+    askey = devices["askey-rtf6105vw"]
+    assert [(p["pattern"], p["count"], p["type"], p.get("speed_mbps")) for p in askey["ports"]] == [
+        ("pon0", 1, "gpon", 9953),
+        ("lan{n}", 4, "eth", 1000),
+        ("lan25g0", 1, "eth", 2500),
+        ("wlan{n}", 1, "wifi", None),
+        ("fxs0", 1, "voice", None),
+    ]
+    assert askey["power"]["typical_w"] is None and askey["power"]["max_w"] is None
+    assert askey["field_provenance"]["port_inventory"]["status"] == "V"
+    assert askey["field_provenance"]["power_max_w"]["status"] == "UNVERIFIED"
     # model ambiguity resolved by naming the documented shelf
     assert devices["ciena-6500-dwdm"]["physical"]["ru"] == 13 and "D14" in devices["ciena-6500-dwdm"]["display_name"]
     assert devices["nokia-1830-pss-roadm"]["physical"]["ru"] == 14 and "PSS-32" in devices["nokia-1830-pss-roadm"]["display_name"]
