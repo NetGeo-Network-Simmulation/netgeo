@@ -826,7 +826,7 @@ def test_trademark_pending_assets_have_scoped_logo_rights_notice():
         "chassis-smartoptics-dcp-m-mux", "chassis-padtec-combiner-10g-odu-xc",
         "chassis-ekinops-ekinops360-c200hc", "chassis-fujitsu-1finity-t310",
         "chassis-adtran-fsp3000-cloudconnect-sh1r", "chassis-adtran-sdx-6320",
-        "chassis-ceragon-ip-50gp", "chassis-radwin-jet-duo-5ghz",
+        "chassis-ceragon-ip-50gp", "chassis-radwin-jet-duo-5ghz", "chassis-ericsson-baseband-6648",
         "chassis-tarana-g2-base-node", "chassis-mimosa-b6x-backhaul",
         "chassis-cambium-xv3-8",
         "chassis-fiberhome-sfu-onu", "chassis-skyworth-gn630v",
