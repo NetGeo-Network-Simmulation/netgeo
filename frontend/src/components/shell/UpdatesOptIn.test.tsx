@@ -14,6 +14,22 @@ let container: HTMLDivElement;
 
 const CHECK: UpdateCheck = { current: '1.0.0', latest: '1.0.0', update_available: false, checked_at: 0 };
 
+// Real timer captured before any test installs fake ones.
+const realSetTimeout = globalThis.setTimeout;
+const tick = (ms = 5) => act(async () => { await new Promise((r) => realSetTimeout(r, ms)); });
+
+/** react-query settles through its own scheduler, so wait for the effect instead of counting microtasks. */
+async function until(cond: () => boolean) {
+  for (let i = 0; i < 200 && !cond(); i++) await tick();
+  expect(cond()).toBe(true);
+}
+
+/** Let the settings query resolve and any effect it triggers run. */
+async function settled(settings: { mock: { calls: unknown[] } }) {
+  await until(() => settings.mock.calls.length > 0);
+  await tick(30);
+}
+
 async function mount(ui: React.ReactNode) {
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -22,7 +38,6 @@ async function mount(ui: React.ReactNode) {
   await act(async () => {
     root.render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
   });
-  await act(async () => { await Promise.resolve(); });
 }
 
 afterEach(() => {
@@ -35,16 +50,18 @@ afterEach(() => {
 
 describe('automatic update check is opt-in', () => {
   it('makes no GitHub call on open while the setting is off', async () => {
-    vi.spyOn(updateApi, 'settings').mockResolvedValue({ auto_check: false });
+    const settings = vi.spyOn(updateApi, 'settings').mockResolvedValue({ auto_check: false });
     const check = vi.spyOn(updateApi, 'check').mockResolvedValue(CHECK);
     await mount(<UpdatesButton />);
+    await settled(settings);
     expect(check).not.toHaveBeenCalled();
   });
 
   it('makes no GitHub call when the setting cannot be read', async () => {
-    vi.spyOn(updateApi, 'settings').mockRejectedValue(new Error('down'));
+    const settings = vi.spyOn(updateApi, 'settings').mockRejectedValue(new Error('down'));
     const check = vi.spyOn(updateApi, 'check').mockResolvedValue(CHECK);
     await mount(<UpdatesButton />);
+    await settled(settings);
     expect(check).not.toHaveBeenCalled();
   });
 
@@ -53,9 +70,9 @@ describe('automatic update check is opt-in', () => {
     const check = vi.spyOn(updateApi, 'check').mockResolvedValue(CHECK);
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await mount(<UpdatesButton />);
-    expect(check).toHaveBeenCalledTimes(1);
+    await until(() => check.mock.calls.length === 1);
     await act(async () => { await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000); });
-    expect(check).toHaveBeenCalledTimes(2);
+    await until(() => check.mock.calls.length === 2);
   });
 
   it('"Check now" checks on demand even when the setting is off', async () => {
@@ -64,8 +81,8 @@ describe('automatic update check is opt-in', () => {
     await mount(<UpdatesButton />);
     await act(async () => { useUiStore.getState().openModal('updates'); });
     const btn = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Check now'));
-    await act(async () => { btn!.click(); await Promise.resolve(); });
-    expect(check).toHaveBeenCalledTimes(1);
+    await act(async () => { btn!.click(); });
+    await until(() => check.mock.calls.length === 1);
   });
 
   it('settings toggle is off by default and persists the choice', async () => {
@@ -74,9 +91,11 @@ describe('automatic update check is opt-in', () => {
     vi.spyOn(updateApi, 'settings').mockResolvedValue({ auto_check: false });
     const save = vi.spyOn(updateApi, 'setSettings').mockResolvedValue({ auto_check: true });
     await mount(<SettingsPanel />);
-    const box = container.querySelector<HTMLInputElement>('input[aria-label="Check for updates automatically"]')!;
-    expect(box.checked).toBe(false);
-    await act(async () => { box.click(); await Promise.resolve(); });
+    const find = () => container.querySelector<HTMLInputElement>('input[aria-label="Check for updates automatically"]');
+    await until(() => find() !== null && !find()!.disabled); // enabled once the setting has loaded
+    expect(find()!.checked).toBe(false);
+    await act(async () => { find()!.click(); });
+    await until(() => save.mock.calls.length === 1);
     expect(save).toHaveBeenCalledWith(true);
   });
 });
