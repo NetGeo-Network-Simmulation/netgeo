@@ -75,7 +75,9 @@ def _documents(bundle: dict, vid: str) -> tuple[dict[str, bytes], int, int]:
 
 def _glb(url: str, profile: str, label: str) -> tuple[bytes, bool]:
     """(bytes to ship, had a logo). Public profile prunes; every shipped GLB passes the pack validator."""
-    raw = (PUBLIC / url.lstrip("/")).read_bytes()
+    rel = url.lstrip("/")
+    local = PUBLIC / ("3d-local/" + rel[3:]) if rel.startswith("3d/") else None  # git-ignored logo original, if present
+    raw = (local if local and local.is_file() else PUBLIC / rel).read_bytes()
     out, removed = glb_logo_prune.prune(raw) if profile == "public" else (raw, [])
     if profile == "pending":
         removed = [n for n in glb_logo_prune.parse(raw)[0].get("nodes", []) if glb_logo_prune.is_logo(n)]

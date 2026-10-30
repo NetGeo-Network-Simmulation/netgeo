@@ -19,6 +19,7 @@
  * under budget; the two aren't required to match exactly.
  */
 import { describe, expect, it, beforeAll, vi } from 'vitest';
+import { glbFile } from './testGlbPath';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import * as THREE from 'three';
@@ -28,7 +29,7 @@ import { devicePacksApi } from '@/api/client';
 import { SWITCH_CONVERSIONS } from './switchConversions.fixture';
 
 async function nodeFetch(url: string): Promise<ArrayBuffer> {
-  const file = path.resolve(__dirname, '../../../public', url.replace(/^\//, ''));
+  const file = glbFile(url);
   const buf = await readFile(file);
   return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
 }

@@ -68,3 +68,6 @@ packaging/*.rpm
 
 # Blender textures are generated locally (tools/blender/fidelity_textures.py); logos are trademark_pending
 tools/blender/textures/
+
+# Logo variants of the 3D models: local review only, never published (see tools/blender/FIDELITY.md)
+frontend/public/3d-local/

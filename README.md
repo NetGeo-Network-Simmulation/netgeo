@@ -51,7 +51,7 @@ fitur lab/penilaian untuk pengajaran. Kanal rilis: **beta** (lihat tabel status 
 - **Pemilik proyek dan pemegang hak cipta:** Muhammad Surya Ragasin ([@suryaex](https://github.com/suryaex)).
 - **Lisensi:** [Apache-2.0](LICENSE).
 - **Merek dagang:** nama dan logo vendor adalah milik pemiliknya masing-masing. Logo tidak termasuk lisensi
-  Apache-2.0 dan dipangkas dari bundel publik ([LEGAL.md](LEGAL.md)).
+  Apache-2.0 dan dipangkas dari semua model 3D dan bundel yang dipublikasikan ([LEGAL.md](LEGAL.md)).
 - **Berkontribusi:** [CONTRIBUTING.md](CONTRIBUTING.md), [Code of Conduct](CODE_OF_CONDUCT.md), dan
   sign-off [DCO](DCO) pada setiap commit.
 

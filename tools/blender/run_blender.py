@@ -366,6 +366,12 @@ def main():
         print(f'[run_blender] {label}: exit {code}, peak {peak:.0f} MB, {seconds:.1f}s', flush=True)
     if len(results) > 1:
         print(f'[run_blender] {len(results)} runs, max peak {max(r[2] for r in results):.0f} MB, total {sum(r[3] for r in results):.1f}s')
+    if opts.cmd == 'build':  # tracked tree stays logo-free: pruned GLB in public/3d, logo original in public/3d-local
+        sys.path.insert(0, os.path.join(HERE, '..', '..', 'scripts'))
+        import glb_logo_prune
+        pub = os.path.join(HERE, '..', '..', 'frontend', 'public')
+        done = glb_logo_prune.split_tree(os.path.join(pub, '3d'), os.path.join(pub, '3d-local'))
+        print(f'[run_blender] logo split: {len(done)} GLB(s) pruned in public/3d, originals in public/3d-local', flush=True)
     bad = [r for r in results if r[1]]
     if bad:  # every group ran; report which failed and exit non-zero
         print('[run_blender] FAILED groups: ' + '; '.join(f'{r[0]} (exit {r[1]})' for r in bad), flush=True)

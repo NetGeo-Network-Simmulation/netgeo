@@ -52,7 +52,7 @@ includes lab/grading features for teaching. Release channel: **beta** (see the h
 - **Project owner and copyright holder:** Muhammad Surya Ragasin ([@suryaex](https://github.com/suryaex)).
 - **Licence:** [Apache-2.0](LICENSE).
 - **Trademarks:** vendor names and logos belong to their respective owners. Logos are outside the
-  Apache-2.0 grant and are pruned from public bundles ([LEGAL.md](LEGAL.md)).
+  Apache-2.0 grant and are pruned from every published 3D model and bundle ([LEGAL.md](LEGAL.md)).
 - **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md), the [Code of Conduct](CODE_OF_CONDUCT.md), and a
   [DCO](DCO) sign-off on every commit.
 
