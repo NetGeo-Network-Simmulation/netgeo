@@ -31,6 +31,9 @@ SLOT_WIDTHS = {"half": 1, "full": 2, "double": 4}
 _SLOT_POSITIONS = {"front", "rear", "top", "side", "internal"}
 MODULE_CATEGORIES = {"nim", "hwic", "pim", "sm", "netmodule", "linecard", "rsp", "mpa", "pon-board",
                      "nic-pcie", "nic-ocp", "transceiver", "dac", "aoc", "psu", "fan", "blank",
+                     # Catalogue/visual accessories. These are not slot-installable modules; their
+                     # compatibility and exact SKU facts still belong in the same pack inventory.
+                     "cable-accessory", "rack-accessory",
                      # power equipment (PWR-1): battery cartridge/EBM, rectifier/power module, network-management card
                      "battery-module", "power-module", "nmc"}
 CAGE_MODULES = {"transceiver", "dac", "aoc"}

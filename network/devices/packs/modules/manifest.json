@@ -6,7 +6,7 @@
     "modules"
   ],
   "device_count": 0,
-  "module_count": 236,
+  "module_count": 243,
   "assets": {
     "module:A9K-24X10GE-1G-SE": {"body": "/3d/modules/a9k-24x10ge-1g-se.glb"},
     "module:A9K-4X100GE-QSFP28": {"body": "/3d/modules/a9k-4x100ge-qsfp28.glb"},
@@ -23,6 +23,11 @@
     "module:C9300-NM-2Q": {"body": "/3d/modules/c9300-nm-2q.glb"},
     "module:C9300-NM-2Y": {"body": "/3d/modules/c9300-nm-2y.glb"},
     "module:C9300-NM-BLANK": {"body": "/3d/modules/c9300-nm-blank.glb"},
+    "module:STACK-T1-50CM": {"body": "/3d/modules/stack-t1-50cm.glb"},
+    "module:STACK-T1-1M": {"body": "/3d/modules/stack-t1-1m.glb"},
+    "module:STACK-T1-3M": {"body": "/3d/modules/stack-t1-3m.glb"},
+    "module:CAB-SPWR-30CM": {"body": "/3d/modules/cab-spwr-30cm.glb"},
+    "module:CAB-SPWR-150CM": {"body": "/3d/modules/cab-spwr-150cm.glb"},
     "module:OS6560-BP-PX": {"body": "/3d/modules/os6560-bp-px.glb"},
     "module:JPSU-1600-C-AC-AFO": {"body": "/3d/modules/jpsu-1600-c-ac-afo.glb"},
     "module:RPD2151-48S48": {"body": "/3d/modules/rpd2151-48s48.glb"},
@@ -85,7 +90,7 @@
   "provenance": [
     {
       "source": "https://www.cisco.com/c/en/us/products/collateral/routers/secure-routers/8200-series-secure-routers-ds.html",
-      "note": "Cisco Catalyst 8200 NIMs, Catalyst 9300 network modules, PSU and fan, ASR 9006 cards: Cisco data sheets and installation guides cited per field in each module's field_provenance."
+      "note": "Cisco Catalyst 8200 NIMs, Catalyst 9300 network modules, PSU, fan, stacking cables and rack accessories, and ASR 9006 cards: Cisco data sheets and installation guides cited per field in each module's field_provenance."
     },
     {
       "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference",

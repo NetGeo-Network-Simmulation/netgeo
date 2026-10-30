@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import {
   applySelection,
   buildScene,
+  CABLE_PROFILES,
   disposeScene,
+  resolveServiceLoop,
   type BuildOptions,
   type DeviceDef,
 } from './rack3d';
@@ -16,6 +18,21 @@ function dev(id: string, u: number): DeviceDef {
 }
 
 describe('overhead-tray cable service loops', () => {
+  it('keeps Cisco published bend/coil limits and the 50 cm no-coil rule', () => {
+    expect(CABLE_PROFILES['cisco-stack-t1-50cm']).toMatchObject({
+      minBendM: .041, serviceLoopAllowed: false,
+    });
+    expect(CABLE_PROFILES['cisco-stack-t1-1m']).toMatchObject({
+      minBendM: .041, minCoilDiameterM: .132,
+    });
+    expect(CABLE_PROFILES['cisco-stack-t1-3m']).toMatchObject({
+      minBendM: .082, minCoilDiameterM: .182,
+    });
+    expect(resolveServiceLoop(CABLE_PROFILES['cisco-stack-t1-50cm']!, 2)).toBeNull();
+    expect(resolveServiceLoop(CABLE_PROFILES['cisco-stack-t1-1m']!, 1)!.radiusM).toBeGreaterThanOrEqual(.066);
+    expect(resolveServiceLoop(CABLE_PROFILES['cisco-stack-t1-3m']!, 2)!.radiusM).toBeGreaterThanOrEqual(.091);
+  });
+
   it('dresses verified excess stock into bend-safe visible loops and dims them with the parent cable', () => {
     const opts: BuildOptions = {
       racks: [

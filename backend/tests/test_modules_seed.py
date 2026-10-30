@@ -277,6 +277,29 @@ def test_ne40e_variant_is_flagged_unverified():
     assert note["status"] == "UNVERIFIED" and "M2K-B" in note["note"]
 
 
+def test_c9300_accessory_catalog_keeps_exact_stock_and_coil_facts():
+    expected = {
+        "STACK-T1-50CM": (0.5, 41, None, False),
+        "STACK-T1-1M": (1.0, 41, 132, True),
+        "STACK-T1-3M": (3.0, 82, 182, True),
+        "CAB-SPWR-30CM": (0.3, None, None, False),
+        "CAB-SPWR-150CM": (1.5, None, None, True),
+    }
+    for part, (length, bend, coil, loop) in expected.items():
+        module = CAT[part]
+        assert module.category == "cable-accessory"
+        assert module.length_m == length
+        assert getattr(module, "minimum_bend_radius_mm", None) == bend
+        assert getattr(module, "minimum_coiled_diameter_mm", None) == coil
+        assert module.service_loop_allowed is loop
+        assert module.compatible_hosts == ["device:cisco-c9300-48p-access"]
+        assert module.field_provenance["visual_geometry"]["status"] == "UNVERIFIED"
+    assert {CAT[p].category for p in ("ACC-KIT-T1", "4PT-KIT-T2")} == {"rack-accessory"}
+
+    manifest = json.loads((dt._PACKS_DIR / "modules/manifest.json").read_text(encoding="utf-8"))
+    assert {f"module:{part}" for part in expected} <= set(manifest["assets"])
+
+
 async def test_module_types_api_serves_the_seed(client):
     rows = (await client.get("/api/module-types", params={"category": "netmodule"})).json()
     assert {"C9300-NM-4G", "C9300-NM-8X", "C9300-NM-2Q", "C9300-NM-2Y"} <= {

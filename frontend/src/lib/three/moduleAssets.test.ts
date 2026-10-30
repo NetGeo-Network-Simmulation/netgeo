@@ -126,6 +126,33 @@ describe('Cisco Catalyst 9300 exact FRU assets', () => {
   });
 });
 
+describe('Cisco Catalyst 9300 stacking cable assets', () => {
+  it('maps every published stock length to its dedicated GLB', () => {
+    expect(MODULE_ASSET_URLS['STACK-T1-50CM']).toBe('/3d/modules/stack-t1-50cm.glb');
+    expect(MODULE_ASSET_URLS['STACK-T1-1M']).toBe('/3d/modules/stack-t1-1m.glb');
+    expect(MODULE_ASSET_URLS['STACK-T1-3M']).toBe('/3d/modules/stack-t1-3m.glb');
+    expect(MODULE_ASSET_URLS['CAB-SPWR-30CM']).toBe('/3d/modules/cab-spwr-30cm.glb');
+    expect(MODULE_ASSET_URLS['CAB-SPWR-150CM']).toBe('/3d/modules/cab-spwr-150cm.glb');
+  });
+
+  it.each([
+    ['STACK-T1-1M', 'stack-t1-1m.glb', .132],
+    ['STACK-T1-3M', 'stack-t1-3m.glb', .182],
+  ] as const)('loads %s as a compact coil no tighter than Cisco permits', async (part, filename, minimumDiameter) => {
+    const file = path.resolve(__dirname, `../../../public/3d/modules/${filename}`);
+    const buf = await readFile(file);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    let meshes = 0;
+    gltf.scene.traverse((object) => { if ((object as THREE.Mesh).isMesh) meshes += 1; });
+    expect(MODULE_ASSET_URLS[part]).toBe(`/3d/modules/${filename}`);
+    expect(size.y).toBeGreaterThanOrEqual(minimumDiameter);
+    expect(size.x).toBeLessThan(.5);
+    expect(meshes).toBe(7);
+  });
+});
+
 describe('MikroTik UP1302C-12 internal PSU asset', () => {
   it('maps the exact SKU and keeps the MikroTik-published envelope', async () => {
     expect(MODULE_ASSET_URLS['UP1302C-12']).toBe('/3d/modules/up1302c-12.glb');

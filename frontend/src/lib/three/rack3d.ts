@@ -98,6 +98,10 @@ export interface CableProfile {
   key: string;
   radiusM: number;
   minBendM?: number;
+  /** Published minimum diameter when excess stock is dressed into a coil. */
+  minCoilDiameterM?: number;
+  /** False when the vendor explicitly says this SKU cannot be safely coiled. */
+  serviceLoopAllowed?: boolean;
   /** Required straight distance from faceplate before the first bend. */
   faceplateClearanceM?: number;
   connectorFrontM?: number;
@@ -139,12 +143,20 @@ export const MEDIA: Record<string, MediaSpec> = {
  *  FS SFP: https://resource.fs.com/mall/resource/10g-sfp-to-sfp-active-dac-datasheet.pdf
  *  FS QSFP: https://resource.fs.com/mall/doc/20230703110149v6v5nr.pdf
  *  Cisco AOC: https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/datasheet-c78-736282.html
+ *  Cisco StackWise/StackPower: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/connector-cable-specs.html
  */
 export const CABLE_PROFILES: Record<string, CableProfile> = {
   'fs-sfp10-ac01': { key: 'fs-sfp10-ac01', radiusM: 0.003, minBendM: 0.03, connectorFrontM: 0.010 },
   'fs-q28-pc01': { key: 'fs-q28-pc01', radiusM: 0.0033, minBendM: 0.033, faceplateClearanceM: 0.07245, connectorFrontM: 0.0135 },
   'fs-q28-pc05': { key: 'fs-q28-pc05', radiusM: 0.0042, minBendM: 0.042, faceplateClearanceM: 0.08325, connectorFrontM: 0.0135 },
   'cisco-qsfp100-aoc': { key: 'cisco-qsfp100-aoc', radiusM: 0.00175, minBendM: 0.03, connectorFrontM: 0.0135 },
+  // Cisco publishes stock length and StackWise bend/coil limits, but not cable
+  // OD or connector dimensions. radiusM is therefore an authored visual cue.
+  'cisco-stack-t1-50cm': { key: 'cisco-stack-t1-50cm', radiusM: 0.0045, minBendM: 0.041, serviceLoopAllowed: false },
+  'cisco-stack-t1-1m': { key: 'cisco-stack-t1-1m', radiusM: 0.0045, minBendM: 0.041, minCoilDiameterM: 0.132 },
+  'cisco-stack-t1-3m': { key: 'cisco-stack-t1-3m', radiusM: 0.0045, minBendM: 0.082, minCoilDiameterM: 0.182 },
+  'cisco-cab-spwr-30cm': { key: 'cisco-cab-spwr-30cm', radiusM: 0.005, serviceLoopAllowed: false },
+  'cisco-cab-spwr-150cm': { key: 'cisco-cab-spwr-150cm', radiusM: 0.005 },
   // Missing optic metadata must not silently become an FS/Cisco SKU. These
   // generic envelopes use the conservative dimensions of the verified
   // family above while preserving honest provenance in `profileKey`.
@@ -153,6 +165,22 @@ export const CABLE_PROFILES: Record<string, CableProfile> = {
   'generic-qsfp-dac-long': { key: 'generic-qsfp-dac-long', radiusM: 0.0042, minBendM: 0.042, faceplateClearanceM: 0.08325, connectorFrontM: 0.0135 },
   'generic-qsfp-aoc': { key: 'generic-qsfp-aoc', radiusM: 0.00175, minBendM: 0.03, connectorFrontM: 0.0135 },
 };
+
+export function resolveServiceLoop(
+  profile: CableProfile,
+  excessLengthM: number,
+): { radiusM: number; maxRadiusM: number } | null {
+  if (profile.serviceLoopAllowed === false) return null;
+  const bend = profile.minBendM ?? Math.max(.02, profile.radiusM * 6);
+  const minimum = Math.max(bend * 1.12, (profile.minCoilDiameterM ?? 0) / 2, profile.radiusM * 6);
+  const maximum = profile.minCoilDiameterM ? .11 : .06;
+  if (minimum > maximum || excessLengthM <= 2 * Math.PI * minimum * 1.08) return null;
+  return {
+    radiusM: Math.min(maximum, Math.max(minimum, Math.min(maximum, excessLengthM / (2 * Math.PI)))),
+    // Leave a few millimetres for adjacent turns without crossing the tray rail.
+    maxRadiusM: maximum + .004,
+  };
+}
 
 export type ConnectorHeadFamily =
   | 'generic' | 'rj45' | 'lc' | 'mpo'
@@ -311,6 +339,8 @@ export interface CableEntry {
   profileKey: string;
   radiusM: number;
   minBendM?: number;
+  minCoilDiameterM?: number;
+  serviceLoopAllowed: boolean;
   faceplateClearanceM?: number;
   stockLengthM?: number;
   excessLengthM: number;
@@ -2186,13 +2216,14 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     // A real pre-terminated patch lead is not cut to the calculated route.
     // Dress meaningful slack into one-to-three horizontal service loops on
     // the ladder tray. The loop radius is never smaller than the cable's own
-    // minimum bend radius and the 120 mm maximum diameter stays between the
-    // tray's 280 mm side rails. The routed curve remains unchanged, so packet
-    // animation and the already-proven rack/door intersection invariants do
-    // not regress; the loop is the installed slack that sits on the tray.
-    const bend = profile.minBendM ?? Math.max(.02, profile.radiusM * 6);
-    const minLoopRadius = Math.max(bend * 1.12, profile.radiusM * 6);
-    if (stockLengthM && minLoopRadius <= .06 && excessLengthM > 2 * Math.PI * minLoopRadius * 1.08) {
+    // minimum bend radius. Profiles with a published coil diameter may use up
+    // to a 220 mm diameter; other profiles retain the conservative 120 mm cap.
+    // Both stay between the tray's 280 mm side rails. The routed curve remains
+    // unchanged, so packet animation and the already-proven rack/door
+    // intersection invariants do not regress; the loop is the installed slack
+    // that sits on the tray.
+    const loopSpec = resolveServiceLoop(profile, excessLengthM);
+    if (stockLengthM && loopSpec) {
       let bestT = 0;
       let bestDelta = Infinity;
       for (let i = 1; i < 80; i++) {
@@ -2206,11 +2237,11 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         const tangent = curve.getTangentAt(bestT).normalize();
         const along = tangent.x < 0 ? -1 : 1;
         const towardCentre = anchor.z > 0 ? -1 : 1;
-        const radius = Math.min(.06, Math.max(minLoopRadius, Math.min(.06, excessLengthM / (2 * Math.PI))));
+        const radius = loopSpec.radiusM;
         const circumference = 2 * Math.PI * radius;
         const count = Math.min(3, Math.max(1, Math.floor(excessLengthM / circumference)));
         for (let turn = 0; turn < count; turn++) {
-          const rr = Math.min(.064, radius + turn * (profile.radiusM * 2.4 + .002));
+          const rr = Math.min(loopSpec.maxRadiusM, radius + turn * (profile.radiusM * 2.4 + .002));
           const start = -towardCentre * Math.PI / 2;
           const spin = along * towardCentre;
           const centreZ = anchor.z + towardCentre * rr;
@@ -2341,6 +2372,8 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       mesh, serviceLoops, curve, mediaKey, meta, length,
       profileKey: profile.key, radiusM: profile.radiusM,
       minBendM: profile.minBendM,
+      minCoilDiameterM: profile.minCoilDiameterM,
+      serviceLoopAllowed: profile.serviceLoopAllowed !== false,
       faceplateClearanceM: profile.faceplateClearanceM,
       stockLengthM,
       excessLengthM,

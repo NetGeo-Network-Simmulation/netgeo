@@ -4,7 +4,7 @@
      `--check` fails when stale. -->
 
 - Vendors: **103** (distinct brands after alias normalisation)
-- Vendor devices: 167; vendor modules: 254; device GLB coverage 163/167; non-vendor items excluded: 3 devices, 0 modules
+- Vendor devices: 167; vendor modules: 261; device GLB coverage 163/167; non-vendor items excluded: 3 devices, 0 modules
 - Packs scanned: cell-site, firewalls, modules, olt, onu, optical-transport, passive, power, routers, servers, switches, wireless-ap
 
 Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existing file; `rights_note` = every pack holding the vendor carries one; `TM` = devices whose asset is `trademark_pending`; `NOS` = non-forgeos `nos` ids declared by the vendor's devices, `*` = the id is a `config-gen/targets.yaml` row.
@@ -31,7 +31,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | ceragon | Ceragon | 1 | 0 | 1/1 | 0/0 | yes | 1 | ceraos |
 | check-point | Check Point | 1 | 0 | 1/1 | 0/0 | yes | 1 | gaia-embedded |
 | ciena | Ciena | 1 | 0 | 1/1 | 0/0 | yes | 1 | saos |
-| cisco | Cisco | 5 | 38 | 5/5 | 31/38 | yes | 5 | ios*, ios-ap, iosxr* |
+| cisco | Cisco | 5 | 45 | 5/5 | 36/45 | yes | 5 | ios*, ios-ap, iosxr* |
 | comba | Comba | 1 | 0 | 1/1 | 0/0 | yes | 1 | ran-os |
 | comtrend | Comtrend | 1 | 0 | 1/1 | 0/0 | yes | 1 | ont-firmware |
 | corning | Corning | 1 | 0 | 1/1 | 0/0 | yes | 0 | - |

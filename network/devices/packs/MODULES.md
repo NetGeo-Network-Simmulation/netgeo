@@ -74,8 +74,14 @@ numbers are unique across the enabled packs; the first pack wins.
 ```
 
 Categories: `nim hwic pim sm netmodule linecard rsp mpa pon-board nic-pcie nic-ocp
-transceiver dac aoc psu fan blank battery-module power-module nmc` (the last three are
-power equipment, see "Power sources").
+transceiver dac aoc psu fan blank cable-accessory rack-accessory battery-module
+power-module nmc` (the last three are power equipment, see "Power sources").
+
+`cable-accessory` and `rack-accessory` are catalogue/visual entries, not parts
+that can be installed into a device `slot`. They let a real orderable cable or
+rack kit carry compatibility, provenance and a dedicated visual asset without
+pretending that it contributes interfaces. Cable route/electrical topology and
+stack-member behaviour remain separate runtime concerns.
 
 * `consumes` (default 1): number of adjacent slots the card occupies
   (SM-X-72FXS = 2 SM slots; HWIC-D = 2 EHWIC slots).

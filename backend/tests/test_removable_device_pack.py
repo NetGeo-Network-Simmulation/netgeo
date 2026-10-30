@@ -45,13 +45,20 @@ def test_c9300_pack_build_install_lifecycle(tmp_path, monkeypatch):
         ]
         accessories = device["verified_accessories"]
         assert [item["sku"] for item in accessories] == [
-            "ACC-KIT-T1", "4PT-KIT-T2", "FAN-T2", "STACK-T1-50CM", "CAB-SPWR-30CM",
+            "ACC-KIT-T1", "4PT-KIT-T2", "FAN-T2", "STACK-T1-50CM", "STACK-T1-1M",
+            "STACK-T1-3M", "CAB-SPWR-30CM", "CAB-SPWR-150CM",
         ]
-        assert all(item["metadata_only"] is True and item["dimensional_mesh"] is False
-                   for item in accessories)
         by_sku = {item["sku"]: item for item in accessories}
-        assert by_sku["STACK-T1-50CM"]["source"].endswith("nb-06-cat9300-swit-ser-cte-en.html")
-        assert by_sku["CAB-SPWR-30CM"]["source"].endswith("Product-overview.html")
+        assert all(by_sku[sku]["metadata_only"] is True and by_sku[sku]["dimensional_mesh"] is False
+                   for sku in ("ACC-KIT-T1", "4PT-KIT-T2"))
+        assert all(by_sku[sku]["metadata_only"] is False and by_sku[sku]["dimensional_mesh"] is True
+                   and by_sku[sku]["asset"].endswith(".glb")
+                   for sku in ("FAN-T2", "STACK-T1-50CM", "STACK-T1-1M", "STACK-T1-3M",
+                               "CAB-SPWR-30CM", "CAB-SPWR-150CM"))
+        assert by_sku["STACK-T1-50CM"]["source"].endswith("connector-cable-specs.html")
+        assert by_sku["STACK-T1-1M"]["minimum_coiled_diameter_mm"] == 132
+        assert by_sku["STACK-T1-3M"]["minimum_bend_radius_mm"] == 82
+        assert by_sku["CAB-SPWR-30CM"]["source"].endswith("connector-cable-specs.html")
         assert by_sku["CAB-SPWR-30CM"]["behavior_model"] is False
         assert [port["count"] for port in device["ports"]] == [48, 8]
         assert device["network_module"] == "C9300-NM-8X"

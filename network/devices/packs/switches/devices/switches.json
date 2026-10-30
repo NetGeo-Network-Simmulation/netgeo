@@ -97,25 +97,66 @@
         {
           "sku": "FAN-T2",
           "kind": "fan module",
-          "metadata_only": true,
-          "dimensional_mesh": false,
+          "metadata_only": false,
+          "dimensional_mesh": true,
+          "asset": "/3d/modules/fan-t2.glb",
           "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html"
         },
         {
           "sku": "STACK-T1-50CM",
           "kind": "StackWise cable",
-          "metadata_only": true,
-          "dimensional_mesh": false,
+          "length_m": 0.5,
+          "minimum_bend_radius_mm": 41,
+          "minimum_coiled_diameter_mm": null,
+          "metadata_only": false,
+          "dimensional_mesh": true,
+          "asset": "/3d/modules/stack-t1-50cm.glb",
           "behavior_model": false,
-          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-swit-ser-cte-en.html"
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/connector-cable-specs.html"
+        },
+        {
+          "sku": "STACK-T1-1M",
+          "kind": "StackWise cable",
+          "length_m": 1.0,
+          "minimum_bend_radius_mm": 41,
+          "minimum_coiled_diameter_mm": 132,
+          "metadata_only": false,
+          "dimensional_mesh": true,
+          "asset": "/3d/modules/stack-t1-1m.glb",
+          "behavior_model": false,
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/connector-cable-specs.html"
+        },
+        {
+          "sku": "STACK-T1-3M",
+          "kind": "StackWise cable",
+          "length_m": 3.0,
+          "minimum_bend_radius_mm": 82,
+          "minimum_coiled_diameter_mm": 182,
+          "metadata_only": false,
+          "dimensional_mesh": true,
+          "asset": "/3d/modules/stack-t1-3m.glb",
+          "behavior_model": false,
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/connector-cable-specs.html"
         },
         {
           "sku": "CAB-SPWR-30CM",
           "kind": "StackPower cable",
-          "metadata_only": true,
-          "dimensional_mesh": false,
+          "length_m": 0.3,
+          "metadata_only": false,
+          "dimensional_mesh": true,
+          "asset": "/3d/modules/cab-spwr-30cm.glb",
           "behavior_model": false,
-          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html"
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/connector-cable-specs.html"
+        },
+        {
+          "sku": "CAB-SPWR-150CM",
+          "kind": "StackPower cable",
+          "length_m": 1.5,
+          "metadata_only": false,
+          "dimensional_mesh": true,
+          "asset": "/3d/modules/cab-spwr-150cm.glb",
+          "behavior_model": false,
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/connector-cable-specs.html"
         }
       ],
       "network_module": "C9300-NM-8X",

@@ -2722,6 +2722,119 @@ MODULE_BUILDERS.update({
     'xcvr-qsfp-mpo': ('xcvr', {'family': 'qsfp', 'iface': 'mpo'}),
     'xcvr-qsfp-dac': ('xcvr', {'family': 'qsfp', 'iface': 'dac'}),
 })
+
+
+def _cisco_stack_cable(out, label, length_m, family, turns=0, coil_diameter_mm=None):
+    """Dedicated posed visual for one orderable C9300 stacking cable SKU.
+
+    Stock length and the StackWise bend/coil limits are vendor facts. Cisco
+    publishes neither cable OD nor connector mechanical drawings, so those
+    parts are deliberately simple authored cues and are tagged UNVERIFIED in
+    the catalogue. The curve centreline is dressed to the published stock
+    length; a published minimum coil diameter is never undercut.
+    """
+    fx.Model(label.lower(), spec.c9300())  # clear all scene datablocks between isolated keys
+
+    def material(name, colour, metallic=0.0, roughness=.72):
+        mat = bpy.data.materials.new(f'{label}-{name}')
+        mat.use_nodes = True
+        bsdf = mat.node_tree.nodes.get('Principled BSDF')
+        bsdf.inputs['Base Color'].default_value = (*colour, 1)
+        bsdf.inputs['Metallic'].default_value = metallic
+        bsdf.inputs['Roughness'].default_value = roughness
+        return mat
+
+    rubber = material('cable-rubber', (.009, .011, .014))
+    shell = material('connector-shell', (.055, .064, .072), .12, .48)
+    metal = material('connector-contact', (.34, .38, .40), .72, .28)
+    green = material('green-end-band', (.045, .46, .17), 0, .42)
+    yellow = material('yellow-end-band', (.88, .66, .035), 0, .42)
+    stack_band = material('stackwise-band', (.08, .27, .48), .05, .38)
+
+    radius = (coil_diameter_mm or 0) * .0005
+    if turns:
+        if not radius:
+            radius = .08  # authored relaxed StackPower service loop
+        segments = turns * 96
+        layer = .0028
+        circle = [Vector((
+            radius * math.cos(math.pi + 2 * math.pi * turns * i / segments),
+            -layer * turns / 2 + layer * turns * i / segments,
+            radius * math.sin(math.pi + 2 * math.pi * turns * i / segments),
+        )) for i in range(segments + 1)]
+        circle_length = sum((b - a).length for a, b in zip(circle, circle[1:]))
+        tail = max(.025, (length_m - circle_length) / 2)
+        points = [circle[0] + Vector((-tail, 0, 0)), *circle, circle[-1] + Vector((-tail, 0, 0))]
+    else:
+        # Short cables are shown as a relaxed arch, never a falsely tight coil.
+        samples = 72
+        span, rise = length_m * .72, min(.07, length_m * .19)
+        points = [Vector((span * (i / samples - .5), 0, rise * math.sin(math.pi * i / samples)))
+                  for i in range(samples + 1)]
+        actual = sum((b - a).length for a, b in zip(points, points[1:]))
+        scale = length_m / actual
+        points = [p * scale for p in points]
+
+    centreline = sum((b - a).length for a, b in zip(points, points[1:]))
+    cable_data = bpy.data.curves.new(f'{label}-cable', 'CURVE')
+    cable_data.dimensions = '3D'
+    cable_data.resolution_u = 3
+    cable_data.bevel_depth = .0045 if family == 'stackwise' else .005
+    cable_data.bevel_resolution = 3
+    spline = cable_data.splines.new('POLY')
+    spline.points.add(len(points) - 1)
+    for point, co in zip(spline.points, points):
+        point.co = (*co, 1)
+    cable_data.materials.append(rubber)
+    cable = bpy.data.objects.new(f'{label}-cable', cable_data)
+    cable['sku'] = label
+    cable['stock_length_m'] = length_m
+    cable['centreline_length_m'] = round(centreline, 6)
+    cable['geometry_status'] = 'authored connector/OD; vendor-verified stock length'
+    if coil_diameter_mm:
+        cable['minimum_coiled_diameter_mm'] = coil_diameter_mm
+    bpy.context.scene.collection.objects.link(cable)
+    objects = [cable]
+
+    def box(name, centre, dims, direction, mat):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=centre)
+        obj = bpy.context.object
+        obj.name = f'{label}-{name}'
+        obj.scale = Vector(dims) / 2
+        obj.rotation_mode = 'QUATERNION'
+        obj.rotation_quaternion = Vector((1, 0, 0)).rotation_difference(Vector(direction).normalized())
+        obj.data.materials.append(mat)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        objects.append(obj)
+        return obj
+
+    start_tangent = (points[1] - points[0]).normalized()
+    end_tangent = (points[-1] - points[-2]).normalized()
+    connector = (.038, .030, .018) if family == 'stackpower' else (.035, .026, .015)
+    start_centre = points[0] - start_tangent * connector[0] / 2
+    end_centre = points[-1] + end_tangent * connector[0] / 2
+    box('connector-a', start_centre, connector, start_tangent, shell)
+    box('connector-b', end_centre, connector, end_tangent, shell)
+    band_a, band_b = ((green, yellow) if family == 'stackpower' else (stack_band, stack_band))
+    band_dims = (.008, connector[1] * 1.05, connector[2] * 1.05)
+    box('end-band-a', points[0] - start_tangent * .005, band_dims, start_tangent, band_a)
+    box('end-band-b', points[-1] + end_tangent * .005, band_dims, end_tangent, band_b)
+    contact_dims = (.003, connector[1] * .68, connector[2] * .68)
+    box('contact-a', points[0] - start_tangent * (connector[0] + .0015), contact_dims, start_tangent, metal)
+    box('contact-b', points[-1] + end_tangent * (connector[0] + .0015), contact_dims, end_tangent, metal)
+    fx.export(objects, out)
+
+
+MODULE_BUILDERS.update({
+    'stack-t1-50cm': ('cisco-stack-cable', {'label': 'STACK-T1-50CM', 'length_m': .5, 'family': 'stackwise'}),
+    'stack-t1-1m': ('cisco-stack-cable', {'label': 'STACK-T1-1M', 'length_m': 1.0, 'family': 'stackwise',
+                                          'turns': 2, 'coil_diameter_mm': 132}),
+    'stack-t1-3m': ('cisco-stack-cable', {'label': 'STACK-T1-3M', 'length_m': 3.0, 'family': 'stackwise',
+                                          'turns': 5, 'coil_diameter_mm': 182}),
+    'cab-spwr-30cm': ('cisco-stack-cable', {'label': 'CAB-SPWR-30CM', 'length_m': .3, 'family': 'stackpower'}),
+    'cab-spwr-150cm': ('cisco-stack-cable', {'label': 'CAB-SPWR-150CM', 'length_m': 1.5, 'family': 'stackpower',
+                                             'turns': 2}),
+})
 _MODULE_FUNCS = {
     'board': _board_module, 'ebm': _ebm_module, 'bp72': _cyberpower_72v60a_ebm,
     'bpe72': _cyberpower_72v60a_ebm,
@@ -2745,6 +2858,7 @@ _MODULE_FUNCS = {
     'zte-9900-psu': _zte_9900_psu,
     'zte-9900-fan': _zte_9900_fan,
     'xcvr': _xcvr_module,
+    'cisco-stack-cable': _cisco_stack_cable,
 }
 
 
