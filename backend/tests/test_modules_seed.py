@@ -145,6 +145,12 @@ def test_ccr2116_cages_and_mikrotik_optics():
     assert code(inst, node, short, "JPSU-650W-AC-AO") == "host_incompatible"                         # Juniper PSU, not for a CCR
     assert {r["module"].part for r in compatible_modules(node, dev(short), CAT, port="sfp-sfpplus1")} >= {
         "S+85DLC03D", "S+31DLC10D", "S-85DLC05D", "S-31DLC20D", "S+RJ10"}
+    copper = CAT["S+RJ10"]
+    assert copper.power == {"typical_w": 2.7, "max_w": None}
+    assert copper.reach_m == {"cat6": 30}
+    assert copper.field_provenance["power"]["status"] == "V"
+    assert copper.field_provenance["reach"]["status"] == "V"
+    assert copper.field_provenance["cooling"]["status"] == "V"
 
 
 # --- Lenovo SR650 V4: PCIe + OCP NICs ---------------------------------------------

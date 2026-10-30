@@ -40,7 +40,7 @@ NO_MODULE_GLB = "no module GLB is registered for this part in the modules manife
 # height and depth; where the host datasheet/guide checked prints none, the part stays a placeholder (never a neutral guess).
 _FRU = "no verified module dimensions: %s publishes no per-module mm figure (only %s)"
 _WHY_MODULES = {
-    "modules:S+RJ10": "no verified outline: a 10GBASE-T copper SFP+ nose protrudes past the SFF-8432 Table 4-3 length A (10.00 mm recommended maximum) and the MikroTik page prints no mm outline",
+    "modules:S+RJ10": "no verified outline: MikroTik publishes the exact 2.7 W average draw, 30 m 10G reach and cooling guidance but no three-axis module dimensions; the RJ45 nose must not be guessed from the SFP+ cage envelope",
     **{f"modules:{p}": _FRU % ("the Cisco ASR 9000 data sheet", "the part number and the 444.5 mm chassis height")
        for p in ("ASR-9006-FAN", "ASR-9006-FAN-V2", "PWR-2KW-DC-V2", "PWR-3KW-AC-V2")},
     **{f"modules:{p}": _FRU % ("Cisco's Catalyst 9300/9500 documentation read", "chassis sizes or per-module weights without a complete three-axis envelope")

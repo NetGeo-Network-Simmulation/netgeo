@@ -1,7 +1,7 @@
 {
   "asset_status": {
     "modules:S+RJ10": {
-      "reason": "no verified outline: a 10GBASE-T copper SFP+ nose protrudes past the SFF-8432 Table 4-3 length A (10.00 mm recommended maximum) and the MikroTik page prints no mm outline",
+      "reason": "no verified outline: MikroTik publishes the exact 2.7 W average draw, 30 m 10G reach and cooling guidance but no three-axis module dimensions; the RJ45 nose must not be guessed from the SFP+ cage envelope",
       "status": "placeholder"
     }
   },
