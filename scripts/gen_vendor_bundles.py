@@ -50,8 +50,9 @@ _WHY_MODULES = {
     **{f"modules:{p}": _FRU % ("the Juniper QFX5120 hardware guide", "chassis data")
        for p in ("JPSU-650W-AC-AI", "JPSU-650W-DC-AFI", "QFX5110-FANAFI", "QFX5110-FANAFO")},
     "modules:4XC7A08238": "no verified module dimensions: Lenovo Press LP0781 gives length 167 x height 63 mm but no card thickness, and the PCI Express CEM drawings are members-only",
-    **{f"modules:{p}": "no verified module dimensions: the Lenovo reference page prints none and no per-adapter guide with a physical-specifications table was read"
-       for p in ("4XC7A62580", "4XC7A81883", "4XC7A08235")},
+    "modules:4XC7A62580": "no verified three-axis envelope: Lenovo Press LP1364 gives 96 x 69 mm for the low-profile PCIe card but does not publish card thickness",
+    "modules:4XC7A81883": "no verified module dimensions: Lenovo Press LP1693 identifies the exact MCX755106AS-HEAT adapter and power but publishes no physical dimensions",
+    "modules:4XC7A08235": "no verified three-axis envelope: Lenovo Press TIPS0758 gives the OCP card as 76 x 115 mm but does not publish installed height/component thickness",
     **{f"modules:{p}": _FRU % ("the Raisecom ISCOM6860 datasheet", "chassis data") for p in ("RPD2151-48S48", "ISCOM6860-10-FANS381")},
     **{f"modules:{p}": _FRU % ("the SOLiD ALLIANCE nBIU datasheet", "the 19 in unit sizes") for p in ("nMPSU_AC", "nMPSU_DC")},
     **{f"modules:{p}": _FRU % ("the V-SOL V5600X datasheet", "chassis data") for p in ("PDX701", "FX701")},

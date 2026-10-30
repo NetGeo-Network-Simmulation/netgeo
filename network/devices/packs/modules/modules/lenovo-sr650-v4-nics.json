@@ -21,50 +21,9 @@
         "typical_w": null,
         "max_w": null
       },
-      "compatible_hosts": [
-        "device:lenovo-sr650-v4"
-      ],
-      "field_provenance": {
-        "ports": {
-          "status": "V",
-          "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference"
-        },
-        "compatibility": {
-          "status": "V",
-          "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference",
-          "note": "Marked supported for SR650 V4 in the adapter reference."
-        },
-        "port_naming": {
-          "status": "UNVERIFIED",
-          "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference",
-          "note": "OS interface names are NetGeo-assigned (ens<slot>f<port>); Linux predictable names depend on the PCI topology."
-        },
-        "power": {
-          "status": "UNVERIFIED",
-          "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference",
-          "note": "Adapter wattage is not in the reference table."
-        }
-      }
-    },
-    {
-      "part": "4XC7A62580",
-      "display_name": "Lenovo ThinkSystem Mellanox ConnectX-6 Lx 10/25GbE SFP28 2-port PCIe (low profile)",
-      "vendor": "Lenovo",
-      "category": "nic-pcie",
-      "form_factor": "pcie",
-      "width": "full",
-      "ports": [
-        {
-          "pattern": "ens{slot}f{n}",
-          "count": 2,
-          "type": "sfp28",
-          "cage": "sfp28",
-          "speed_mbps": 25000
-        }
-      ],
-      "power": {
-        "typical_w": null,
-        "max_w": null
+      "physical": {
+        "length_mm": 167,
+        "height_mm": 63
       },
       "compatible_hosts": [
         "device:lenovo-sr650-v4"
@@ -86,8 +45,67 @@
         },
         "power": {
           "status": "UNVERIFIED",
+          "source": "https://lenovopress.lenovo.com/lp0781-broadcom-57414-25gb-ethernet-adapters",
+          "note": "The exact adapter guide does not publish typical or maximum card wattage."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp0781-broadcom-57414-25gb-ethernet-adapters",
+          "note": "Lenovo Press physical specifications for the PCIe adapters: 167 mm length and 63 mm height. Card thickness is not published, so no three-axis GLB envelope is claimed."
+        }
+      }
+    },
+    {
+      "part": "4XC7A62580",
+      "display_name": "Lenovo ThinkSystem Mellanox ConnectX-6 Lx 10/25GbE SFP28 2-port PCIe (low profile)",
+      "vendor": "Lenovo",
+      "category": "nic-pcie",
+      "form_factor": "pcie",
+      "width": "full",
+      "ports": [
+        {
+          "pattern": "ens{slot}f{n}",
+          "count": 2,
+          "type": "sfp28",
+          "cage": "sfp28",
+          "speed_mbps": 25000
+        }
+      ],
+      "power": {
+        "typical_w": 11.53,
+        "max_w": 12.94
+      },
+      "physical": {
+        "width_mm": 96,
+        "height_mm": 69
+      },
+      "compatible_hosts": [
+        "device:lenovo-sr650-v4"
+      ],
+      "field_provenance": {
+        "ports": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference"
+        },
+        "compatibility": {
+          "status": "V",
           "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference",
-          "note": "Adapter wattage is not in the reference table."
+          "note": "Marked supported for SR650 V4 in the adapter reference."
+        },
+        "port_naming": {
+          "status": "UNVERIFIED",
+          "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference",
+          "note": "OS interface names are NetGeo-assigned (ens<slot>f<port>); Linux predictable names depend on the PCI topology."
+        },
+        "power": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp1364-thinksystem-mellanox-connectx-6-lx-25gbe-sfp28-ethernet-adapters",
+          "note": "PCIe 4.0 with passive cables: 11.53 W typical and 12.94 W maximum."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp1364-thinksystem-mellanox-connectx-6-lx-25gbe-sfp28-ethernet-adapters",
+          "note": "Lenovo Press low-profile PCIe adapter: 96 mm width and 69 mm height without the bracket. Card thickness is not published, so no three-axis GLB envelope is claimed."
         }
       },
       "lanes": 8,
@@ -110,7 +128,7 @@
         }
       ],
       "power": {
-        "typical_w": null,
+        "typical_w": 19.3,
         "max_w": null
       },
       "compatible_hosts": [
@@ -132,9 +150,9 @@
           "note": "OS interface names are NetGeo-assigned (ens<slot>f<port>); Linux predictable names depend on the PCI topology."
         },
         "power": {
-          "status": "UNVERIFIED",
-          "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference",
-          "note": "Adapter wattage is not in the reference table."
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp1693-thinksystem-nvidia-connectx-7-ndr200-infiniband-200gbe-qsfp112-adapters",
+          "note": "Lenovo Press publishes 19.3 W typical consumption with passive cables. Maximum card consumption is not published; the separate 5 W figure is a per-QSFP56-port allowance and is not stored as max_w."
         }
       },
       "lanes": 16,
@@ -159,6 +177,10 @@
         "typical_w": null,
         "max_w": null
       },
+      "physical": {
+        "width_mm": 76,
+        "depth_mm": 115
+      },
       "compatible_hosts": [
         "device:lenovo-sr650-v4"
       ],
@@ -179,10 +201,21 @@
         },
         "power": {
           "status": "UNVERIFIED",
-          "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference",
-          "note": "Adapter wattage is not in the reference table."
+          "source": "https://lenovopress.lenovo.com/tips0758-broadcom-5719-5720-gigabit-ethernet-adapters",
+          "note": "The exact adapter guide does not publish typical or maximum card wattage."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/tips0758-broadcom-5719-5720-gigabit-ethernet-adapters",
+          "note": "Lenovo Press OCP adapter physical specifications: 76 mm width and 115 mm depth. Installed height/component thickness is not published, so no three-axis GLB envelope is claimed."
+        },
+        "host_interface": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/tips0758-broadcom-5719-5720-gigabit-ethernet-adapters",
+          "note": "Feature table: PCIe 1.1 x4 host interface."
         }
-      }
+      },
+      "lanes": 4
     }
   ]
 }

@@ -170,6 +170,28 @@ def test_lenovo_sr650_v4_nic_slots():
     assert code(inst, node, short, "A9K-RSP5-SE") == "host_incompatible"                              # ASR card, not for this server
 
 
+def test_lenovo_sr650_v4_nics_preserve_exact_partial_mechanics_and_power():
+    broadcom_25g = CAT["4XC7A08238"]
+    assert broadcom_25g.physical == {"length_mm": 167, "height_mm": 63}
+    assert broadcom_25g.field_provenance["dimensions"]["status"] == "V"
+
+    cx6 = CAT["4XC7A62580"]
+    assert cx6.physical == {"width_mm": 96, "height_mm": 69}
+    assert cx6.power == {"typical_w": 11.53, "max_w": 12.94}
+    assert cx6.field_provenance["dimensions"]["status"] == "V"
+    assert cx6.field_provenance["power"]["status"] == "V"
+
+    cx7 = CAT["4XC7A81883"]
+    assert cx7.power == {"typical_w": 19.3, "max_w": None}
+    assert cx7.field_provenance["power"]["status"] == "V"
+
+    broadcom_ocp = CAT["4XC7A08235"]
+    assert broadcom_ocp.physical == {"width_mm": 76, "depth_mm": 115}
+    assert broadcom_ocp.lanes == 4
+    assert broadcom_ocp.field_provenance["dimensions"]["status"] == "V"
+    assert broadcom_ocp.field_provenance["host_interface"]["status"] == "V"
+
+
 # --- Juniper MX204: FRUs with airflow, rack budget --------------------------------
 def test_mx204_default_frus_and_rack_budget():
     short = "juniper-mx204-edge"
