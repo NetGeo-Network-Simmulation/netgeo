@@ -1,10 +1,5 @@
 {
-  "asset_status": {
-    "power:DELTA-DPH-POWER-MODULE-20KW": {
-      "reason": "no verified module dimensions: only the 2U height class is printed, not width or depth (pack dimensions UNVERIFIED)",
-      "status": "placeholder"
-    }
-  },
+  "asset_status": {},
   "assets": {
     "devices": {
       "power:delta-dps-2900b-48-3": {
@@ -17,6 +12,9 @@
       }
     },
     "modules": {
+      "power:3915102002-S": {
+        "glb": "/3d/modules/3915102002-s.glb"
+      },
       "power:DPR-2900B-48": {
         "glb": "/3d/modules/dpr-2900b-48.glb"
       }
@@ -45,7 +43,7 @@
     }
   ],
   "modules": [
-    "power:DELTA-DPH-POWER-MODULE-20KW",
+    "power:3915102002-S",
     "power:DPR-2900B-48"
   ],
   "nos_profile": "hardware-only",

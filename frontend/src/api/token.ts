@@ -6,18 +6,37 @@
  * without importing the Zustand store — which would create an import cycle
  * (store → client → store).
  *
- * Storage: in-memory (authoritative) mirrored into sessionStorage so a tab
- * reload restores the session. sessionStorage (not localStorage) per
- * AUTH_CONTRACT §5 — cleared when the tab closes, not readable across origins.
+ * Storage: in-memory (authoritative) mirrored into localStorage with the
+ * server-provided expiry. A browser asks for credentials again when that
+ * period ends; closing and reopening the same official origin inside the
+ * period does not create needless login prompts. The bearer is still scoped
+ * by the browser's same-origin policy and removed immediately on 401/expiry.
  */
 const STORAGE_KEY = 'netgeo.token';
+
+interface StoredToken {
+  value: string;
+  expiresAt: number;
+}
 
 let token: string | null = readInitial();
 let onUnauthorized: (() => void) | null = null;
 
 function readInitial(): string | null {
   try {
-    return sessionStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const stored = JSON.parse(raw) as Partial<StoredToken>;
+      if (typeof stored.value === 'string' && typeof stored.expiresAt === 'number' && stored.expiresAt > Date.now()) {
+        return stored.value;
+      }
+      localStorage.removeItem(STORAGE_KEY);
+    }
+    // One-release migration: keep a still-live legacy tab session. Its JWT
+    // remains authoritative and a 401 will clear it normally.
+    const legacy = sessionStorage.getItem(STORAGE_KEY);
+    if (legacy) sessionStorage.removeItem(STORAGE_KEY);
+    return legacy;
   } catch {
     return null;
   }
@@ -27,13 +46,21 @@ export function getToken(): string | null {
   return token;
 }
 
-export function setToken(next: string | null): void {
+export function setToken(next: string | null, expiresInSeconds = 60 * 60): void {
   token = next;
   try {
-    if (next) sessionStorage.setItem(STORAGE_KEY, next);
-    else sessionStorage.removeItem(STORAGE_KEY);
+    sessionStorage.removeItem(STORAGE_KEY);
+    if (next) {
+      const stored: StoredToken = {
+        value: next,
+        expiresAt: Date.now() + Math.max(1, expiresInSeconds) * 1000,
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+    } else {
+      localStorage.removeItem(STORAGE_KEY);
+    }
   } catch {
-    /* sessionStorage unavailable (private mode) — in-memory still works */
+    /* Web storage unavailable (private mode) — in-memory still works */
   }
 }
 

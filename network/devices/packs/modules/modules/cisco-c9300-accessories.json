@@ -1,0 +1,161 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "STACK-T1-50CM",
+      "display_name": "Cisco STACK-T1-50CM StackWise cable (0.5 m)",
+      "vendor": "Cisco",
+      "category": "cable-accessory",
+      "length_m": 0.5,
+      "minimum_bend_radius_mm": 41,
+      "minimum_coiled_diameter_mm": null,
+      "service_loop_allowed": false,
+      "cable_profile": "cisco-stack-t1-50cm",
+      "compatible_hosts": ["device:cisco-c9300-48p-access"],
+      "field_provenance": {
+        "identity_length_bend": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/connector-cable-specs.html",
+          "note": "Cisco specifies 0.5 m, 41 mm minimum bend radius and no valid coiled diameter; it explicitly says this length cannot be coiled without exceeding the bend limit."
+        },
+        "visual_geometry": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/connector-cable-specs.html",
+          "note": "Cable outside diameter and connector mechanical dimensions are not published; the dedicated GLB uses authored proportional visual cues."
+        }
+      }
+    },
+    {
+      "part": "STACK-T1-1M",
+      "display_name": "Cisco STACK-T1-1M StackWise cable (1.0 m)",
+      "vendor": "Cisco",
+      "category": "cable-accessory",
+      "length_m": 1.0,
+      "minimum_bend_radius_mm": 41,
+      "minimum_coiled_diameter_mm": 132,
+      "service_loop_allowed": true,
+      "cable_profile": "cisco-stack-t1-1m",
+      "compatible_hosts": ["device:cisco-c9300-48p-access"],
+      "field_provenance": {
+        "identity_length_bend": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/connector-cable-specs.html",
+          "note": "Cisco specifies 1.0 m, 41 mm minimum bend radius and 132 mm minimum coiled diameter."
+        },
+        "visual_geometry": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/connector-cable-specs.html",
+          "note": "Cable outside diameter and connector mechanical dimensions are not published; the dedicated GLB uses authored proportional visual cues."
+        }
+      }
+    },
+    {
+      "part": "STACK-T1-3M",
+      "display_name": "Cisco STACK-T1-3M StackWise cable (3.0 m)",
+      "vendor": "Cisco",
+      "category": "cable-accessory",
+      "length_m": 3.0,
+      "minimum_bend_radius_mm": 82,
+      "minimum_coiled_diameter_mm": 182,
+      "service_loop_allowed": true,
+      "cable_profile": "cisco-stack-t1-3m",
+      "compatible_hosts": ["device:cisco-c9300-48p-access"],
+      "field_provenance": {
+        "identity_length_bend": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/connector-cable-specs.html",
+          "note": "Cisco specifies 3.0 m, 82 mm minimum bend radius and 182 mm minimum coiled diameter."
+        },
+        "visual_geometry": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/connector-cable-specs.html",
+          "note": "Cable outside diameter and connector mechanical dimensions are not published; the dedicated GLB uses authored proportional visual cues."
+        }
+      }
+    },
+    {
+      "part": "CAB-SPWR-30CM",
+      "display_name": "Cisco CAB-SPWR-30CM StackPower cable (0.3 m)",
+      "vendor": "Cisco",
+      "category": "cable-accessory",
+      "length_m": 0.3,
+      "service_loop_allowed": false,
+      "cable_profile": "cisco-cab-spwr-30cm",
+      "connector_end_a": "green band; switch only",
+      "connector_end_b": "yellow band; switch or XPS",
+      "compatible_hosts": ["device:cisco-c9300-48p-access"],
+      "field_provenance": {
+        "identity_length_connector_ends": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/connector-cable-specs.html",
+          "note": "Cisco specifies 0.3 m and the keyed green/yellow band endpoint rules."
+        },
+        "visual_geometry": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/connector-cable-specs.html",
+          "note": "Cable outside diameter, bend radius and connector mechanical dimensions are not published; the dedicated GLB uses authored proportional visual cues."
+        }
+      }
+    },
+    {
+      "part": "CAB-SPWR-150CM",
+      "display_name": "Cisco CAB-SPWR-150CM StackPower cable (1.5 m)",
+      "vendor": "Cisco",
+      "category": "cable-accessory",
+      "length_m": 1.5,
+      "service_loop_allowed": true,
+      "cable_profile": "cisco-cab-spwr-150cm",
+      "connector_end_a": "green band; switch only",
+      "connector_end_b": "yellow band; switch or XPS",
+      "compatible_hosts": ["device:cisco-c9300-48p-access"],
+      "field_provenance": {
+        "identity_length_connector_ends": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/connector-cable-specs.html",
+          "note": "Cisco specifies 1.5 m and the keyed green/yellow band endpoint rules."
+        },
+        "visual_geometry": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/connector-cable-specs.html",
+          "note": "Cable outside diameter, bend radius and connector mechanical dimensions are not published; the dedicated GLB uses authored proportional visual cues."
+        }
+      }
+    },
+    {
+      "part": "ACC-KIT-T1",
+      "display_name": "Cisco ACC-KIT-T1 rack-mount accessory kit",
+      "vendor": "Cisco",
+      "category": "rack-accessory",
+      "compatible_hosts": ["device:cisco-c9300-48p-access"],
+      "field_provenance": {
+        "identity_compatibility": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-switch.html"
+        },
+        "visual_geometry": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-switch.html",
+          "note": "Cisco does not publish a complete three-axis component envelope for this kit; no GLB is assigned."
+        }
+      }
+    },
+    {
+      "part": "4PT-KIT-T2",
+      "display_name": "Cisco 4PT-KIT-T2 four-point rack-mount kit",
+      "vendor": "Cisco",
+      "category": "rack-accessory",
+      "compatible_hosts": ["device:cisco-c9300-48p-access"],
+      "field_provenance": {
+        "identity_compatibility": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-switch.html"
+        },
+        "visual_geometry": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-switch.html",
+          "note": "Cisco does not publish a complete three-axis component envelope for this kit; no GLB is assigned."
+        }
+      }
+    }
+  ]
+}

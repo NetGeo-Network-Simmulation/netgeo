@@ -91,7 +91,7 @@ def build_c9300(out):
     fx.usb_a(front, -194, -8, 10.5, 5.4, tongue='usb-white')
     fan_x = (-183, -133, -83)
     for x in fan_x:
-        rear.hole(fx.rect_poly(x, 0, 46, 34))
+        rear.hole(fx.rect_poly(x, 0, 43.9, 41.1))
     fx.rj45_console(rear, -50, 8.5)
     fx.rj45(rear, -37, 8.5)
     fx.usb_a(rear, -23, 8.5, 13, 7)
@@ -104,9 +104,9 @@ def build_c9300(out):
         fx.screw(rear, -216, z, r=1.8)
     psu_x = (174.5, 91)
     for x in psu_x:
-        rear.hole(fx.rect_poly(x, 0, 79, 34))
+        rear.hole(fx.rect_poly(x, 0, 82.55, 40.1))
     anchors = [(f'psu_bay_{i + 1}', (x, r0 + 40, 0)) for i, x in enumerate(psu_x)]
-    anchors += [(f'fan_bay_{i + 1}', (x, r0 + 14.5, 0)) for i, x in enumerate(fan_x)]
+    anchors += [(f'fan_bay_{i + 1}', (x, r0, 0)) for i, x in enumerate(fan_x)]
     anchors.append(('slot_nm', (181, f0 + .1, 0)))
     return _finish(m, sku, front, rear, out, {'shell': 'c9300-48p-chassis'}, anchors)
 
@@ -195,6 +195,10 @@ def _extras(front, items):
             fx.usb_a(front, x, z, 13, 7)
         elif kind == 'usbc':
             fx.usb_c(front, x, z)
+        elif kind == 'dcblock':
+            # Small keyed telecom DC feed used by fixed -48 V equipment.
+            # It is deliberately not an IEC/round barrel connector.
+            fx.socket(front, x, z, 10, 9, ring='rubber', depth=5)
         elif kind == 'reset':
             fx.reset_pinhole(front, x, z)
         elif kind in ('sfp', 'sfp28'):
@@ -402,6 +406,13 @@ def _build_rollout(key, out):
     _ports(front, sku.get('ports', {}), populated)
     _ports(rear, sku.get('rear_ports', {}), populated)
     _extras(front, sku.get('extras', ()))
+    for x, z, w, depth, h, swatch in sku.get('front_protrusions', ()):
+        # `L` is the published body depth; explicit protrusions may extend the
+        # model to a separately published overall depth without fattening the
+        # whole chassis. The box starts at the front plane and grows outward.
+        m.box(swatch, (x, f0 - depth / 2, z), (w, depth, h), skip='-y')
+    for x, z, w, h, swatch in sku.get('front_handles', ()):
+        m.box(swatch, (x, f0 - 1.2, z), (w, 3.0, h), skip='-y')
     _factory_card_regions(m, front, sku)
     for x, y, length in sku.get('top_antennas', ()):
         z = sku['H'] / 2 - 1.8
@@ -459,14 +470,16 @@ def _build_rollout(key, out):
         front.hole(fx.rect_poly(x, z, w, h, chamfer=.6))
         for rail_z in (z - h / 2 + 2, z + h / 2 - 2):
             m.box('nickel-dark', (x, f0 + 2.8, rail_z), (w - 2, 5.6, 2), skip='+y')
-        base_w, base_h = sku.get('module_base', (w, h))
+        base_w, base_h = sku.get('module_bases', {}).get(slot_id, sku.get('module_base', (w, h)))
         anchors.append((f'slot_{slot_id}', (x, f0 + .1, z), (w / base_w, 1, h / base_h)))
         card_face = sku.get('card_faces', {}).get(slot_id)
         if card_face:
             _label, ports = card_face
-            m.box('blank-plate', (x, f0 + 3.2, z), (w - 4, 1.2, h - 4), skip='-y')
+            face_swatch = sku.get('card_face_swatches', {}).get(slot_id, sku.get('card_face_swatch', 'blank-plate'))
+            handle_swatch = sku.get('card_handle_swatch', 'drive-handle')
+            m.box(face_swatch, (x, f0 + 3.2, z), (w - 4, 1.2, h - 4), skip='-y')
             for edge_x in (x - w / 2 + 5, x + w / 2 - 5):
-                m.box('drive-handle', (edge_x, f0 + 2.4, z), (3, 2.2, h * .60), skip='-y')
+                m.box(handle_swatch, (edge_x, f0 + 2.4, z), (3, 2.2, h * .60), skip='-y')
             _populate_card_face(m, f0 + 1.0, x, z, w, h, ports)
     frus = sku.get('rear_frus', {})
     psu_wh, fan_wh = sku.get('psu_wh', (68, 34)), sku.get('fan_wh', (sku.get('fan_width', 44), 34))
@@ -594,6 +607,11 @@ def _pwr_parts(m, p, parts, y_anchor, anchors):
             fx.iec_c20_inlet(p, a[0], a[1])
         elif kind == 'brk':
             fx.breaker(p, *a)
+        elif kind == 'redbrk':
+            x, z, w, h = a
+            fx.breaker(p, x, z, w, h)
+            m.frustum('led-red', 'led-red', x, p.inn(.45), z, min(w, h) * .23,
+                      min(w, h) * .20, .45, p.side, n=14)
         elif kind == 'term':
             fx.terminal_block(p, *a)
         elif kind == 'boot':
@@ -612,12 +630,21 @@ def _pwr_parts(m, p, parts, y_anchor, anchors):
             fx.rj45(p, a[0], a[1], leds=('led-green', 'led-off'))
         elif kind == 'sock':
             fx.socket(p, a[0], a[1], a[2], a[3], depth=8.0)
+        elif kind == 'redsock':
+            # Anderson-style EBM connector cue used by Eaton's rear panels.
+            # The inventory is verified; the red housing makes it visually
+            # distinct from communications sockets without copying artwork.
+            fx.socket(p, a[0], a[1], a[2], a[3], ring='led-red', depth=9.0)
         elif kind == 'bay':
             slot_id, x, z, w, h, depth = a
             fx.pit(p, fx.rect_poly(x, z, w, h, chamfer=.6), depth)
             for rail_z in (z - h / 2 + 2, z + h / 2 - 2):
                 m.box('nickel-dark', (x, p.inn(2.8), rail_z), (w - 2, 5.6, 2), skip=p.back)
             anchors.append((f'slot_{slot_id}', (x, y_anchor, z)))
+        elif kind == 'fan':
+            fx.fan_tray(p, *a)
+        elif kind == 'ventslots':
+            fx.vent_slots(p, *a)
         elif kind == 'anchor':
             anchors.append((f'slot_{a[0]}', (a[1], y_anchor, a[2])))
 
@@ -656,6 +683,160 @@ def _power(key):
     return lambda out: _build_power(key, out)
 
 
+def build_delta_dps2900b(out):
+    """CellD 100 shelf in the exact official 4-load-breaker visual option."""
+    sku = spec.SKUS['delta-dps2900b']()
+    m = fx.Model(sku['prefix'], sku)
+    # The published 323 mm is an overall depth. Reserve 0.74 mm for the most
+    # proud front detail so the committed GLB stays inside that envelope.
+    f0, r0 = -sku['L'] / 2 + .74, sku['L'] / 2
+    front, rear = _chassis(m, sku, f0, r0)
+    _ears(m, sku, f0, spec.SKINS[sku['skin']]['ear'])
+
+    # Official gallery: black control/protection band above three 1U rectifier
+    # bays.  A separate panel lets the LCD and breakers recess physically.
+    upper = fx.Panel(m, f0 - .45, -1, spec.swatch_uv('psu-body'),
+                     sku['W'] - 7, sku['H'] * .5 - 4, skirt=1.8, chamfer=.6)
+    band_z = sku['H'] * .25
+    upper.outer = [(x, z + band_z) for x, z in upper.outer]
+    _pwr_parts(m, upper, sku['upper_parts'], f0 + .1, [])
+    # Panel.build() always samples the vendor face atlas; this removable band
+    # is black polymer, so emit it through the shared detail palette instead.
+    m.fill('detail', [upper.outer] + upper.holes, upper.y, upper.side, spec.swatch_uv('psu-body'))
+    for (x0, z0), (x1, z1) in zip(upper.outer, upper.outer[1:] + upper.outer[:1]):
+        dx, dz = x1 - x0, z1 - z0
+        m.quad('psu-body', [(x0, upper.y, z0), (x1, upper.y, z1),
+                            (x1, upper.inn(upper.skirt), z1), (x0, upper.inn(upper.skirt), z0)],
+               Vector((dz, 0, -dx)))
+
+    anchors = []
+    _pwr_parts(m, front, sku['fparts'], f0 + .1, anchors)
+    _pwr_parts(m, rear, sku['rparts'], r0, anchors)
+
+    # High-voltage warning plaque at the lower-right end of the rectifier row.
+    plaque_x, plaque_z = 198.5, -21.0
+    m.box('sticker', (plaque_x, f0 - .42, plaque_z), (37, .55, 38), skip='+y')
+    m.face('detail', [(plaque_x, f0 - .72, plaque_z + 12),
+                      (plaque_x - 11, f0 - .72, plaque_z - 10),
+                      (plaque_x + 11, f0 - .72, plaque_z - 10)],
+           spec.swatch_uv('led-amber'), Vector((0, -1, 0)))
+    m.face('detail', [(plaque_x, f0 - .74, plaque_z + 5),
+                      (plaque_x - 5, f0 - .74, plaque_z - 6),
+                      (plaque_x + 5, f0 - .74, plaque_z - 6)],
+           spec.swatch_uv('cavity'), Vector((0, -1, 0)))
+
+    # Visible fasteners/side seams from Delta's three-quarter product view.
+    for x in (-sku['W'] / 2 + 7, sku['W'] / 2 - 7):
+        for z in (-sku['H'] / 2 + 8, sku['H'] / 2 - 8):
+            fx.screw(front, x, z, r=1.35)
+    return _finish(m, sku, front, rear, out, anchors=anchors)
+
+
+def _perforated_insert(p, x, z, w, h, cols, rows, hole_r=1.65):
+    """Recessed silver perforated fascia backed by a dark plenum.
+
+    Eaton's official gallery shows the 5PX/9PX fronts as removable silver
+    perforated battery/air panels, not a flat black printed rectangle.  A
+    sparse physical grid keeps that depth legible in rack-view renders while
+    staying far lighter than modelling every production perforation.
+    """
+    outer = fx.rect_poly(x, z, w, h, chamfer=1.8)
+    p.hole(outer)
+    top, back = p.inn(.18), p.inn(2.7)
+    usable_w, usable_h = w - 9.0, h - 9.0
+    holes = []
+    for row in range(rows):
+        zz = z + (row - (rows - 1) / 2) * usable_h / max(1, rows - 1)
+        stagger = (usable_w / max(1, cols - 1)) * .5 if row % 2 else 0
+        for col in range(cols):
+            xx = x + (col - (cols - 1) / 2) * usable_w / max(1, cols - 1) + stagger
+            if abs(xx - x) < w / 2 - 4.0:
+                holes.append(fx.circle_poly(xx, zz, hole_r, 8))
+    p.m.fill('detail', [outer] + holes, top, p.side, 'nickel')
+    p.m.wall('nickel-dark', outer, p.y, back, inward=False)
+    for hole in holes:
+        p.m.wall('nickel-dark', hole, top, back, inward=True)
+    p.m.fill('detail', [outer], back, p.side, 'cavity')
+
+
+def _control_fascia(p, x, z, w, h, screen_w, screen_h):
+    """9PX/5PX removable LCD bezel with a blue screen and five hard keys."""
+    outer = fx.rect_poly(x, z, w, h, chamfer=2.0)
+    screen_z = z + 7.0
+    screen = fx.rect_poly(x, screen_z, screen_w, screen_h, chamfer=1.0)
+    p.hole(outer)
+    top, back = p.inn(.12), p.inn(2.1)
+    p.m.fill('detail', [outer, screen], top, p.side, 'jack-plastic')
+    p.m.wall('cavity-wall', outer, p.y, back, inward=False)
+    p.m.wall('cavity-wall', screen, top, back, inward=True)
+    p.m.fill('detail', [screen], back, p.side, 'card-slot')
+    # Screen content is an authored status cue, not copied vendor artwork.
+    display_y = p.inn(1.75)
+    p.m.box('led-blue', (x, display_y, screen_z), (screen_w - 5, .28, screen_h - 5), skip=p.back)
+    for dz, width in ((6.0, .54), (1.5, .72), (-3.0, .43)):
+        p.m.box('usb-white', (x - screen_w * .07, p.inn(1.55), screen_z + dz),
+                (screen_w * width, .16, 1.2), skip=p.back)
+    key_y = p.inn(.08)
+    pitch = min(13.0, (w - 24.0) / 4)
+    for i in range(5):
+        p.m.box('button', (x + (i - 2) * pitch, key_y, z - h * .32), (8.2, .10, 6.0), skip=p.back)
+    # Real bezels release from two finger pockets beside the centre module.
+    for side in (-1, 1):
+        p.m.frustum('rubber', 'rubber', x + side * (w / 2 - 5.0), p.inn(.4), z,
+                    3.4, 2.8, .35, p.side, n=12)
+
+
+def _eaton_front_5px(front, sku):
+    _perforated_insert(front, -45.0, 0, 330.0, sku['H'] - 12.0, 48, 8, 1.55)
+    # The 5PX badge is carried on a small pale plaque over the grille.
+    front.m.box('sticker', (-174.0, front.inn(.16), 10.0), (38.0, .06, 18.0), skip=front.back)
+    _control_fascia(front, 171.0, 0, 86.0, sku['H'] - 12.0, 50.0, 29.0)
+
+
+def _eaton_front_9px(front, sku):
+    _perforated_insert(front, -143.0, 0, 142.0, sku['H'] - 12.0, 19, 8, 1.65)
+    _control_fascia(front, 0, 0, 110.0, sku['H'] - 12.0, 55.0, 31.0)
+    _perforated_insert(front, 143.0, 0, 142.0, sku['H'] - 12.0, 19, 8, 1.65)
+
+
+def _build_eaton_rack_ups(key, out, family):
+    """Family-faithful 2U Eaton UPS using the exact SKU envelope/inventory."""
+    sku = spec.SKUS[key]()
+    m = fx.Model(sku['prefix'], sku)
+    f0, r0 = -sku['L'] / 2, sku['L'] / 2
+    front, rear = _chassis(m, sku, f0, r0)
+    _ears(m, sku, f0, spec.SKINS[sku['skin']]['ear'])
+    if family == '5px':
+        _eaton_front_5px(front, sku)
+        fx.fan_tray(rear, 145, 0, 62, 58, 24)
+    else:
+        _eaton_front_9px(front, sku)
+        fx.fan_tray(rear, 145, 0, 62, 58, 24)
+    anchors = []
+    _pwr_parts(m, rear, sku['rparts'], r0, anchors)
+    # Rear sheet-metal fasteners are visible in every official product view.
+    for x in (-sku['W'] / 2 + 8, sku['W'] / 2 - 8):
+        for z in (-sku['H'] / 2 + 8, sku['H'] / 2 - 8):
+            fx.screw(rear, x, z, r=1.35)
+    if sku.get('ebm'):
+        ru_ups, ru_ebm, count = sku['ebm']
+        anchors += [(f'slot_ebm{k}', (0, f0 + .1, -44.45 * (ru_ups / 2 + ru_ebm * (k - .5))))
+                    for k in range(1, count + 1)]
+    return _finish(m, sku, front, rear, out, anchors=anchors)
+
+
+def build_eaton_5px1500(out):
+    return _build_eaton_rack_ups('eaton-5px1500', out, '5px')
+
+
+def build_eaton_9px3000irt2u(out):
+    return _build_eaton_rack_ups('eaton-9px3000irt2u', out, '9px')
+
+
+def build_eaton_9px3000rt(out):
+    return _build_eaton_rack_ups('eaton-9px3000rt', out, '9px')
+
+
 BUILDERS = {
     'c9300': (build_c9300, os.path.join('brands', 'cisco', 'c9300-48p-nm8x.glb')),
     'c8235': (_rollout('c8235'), os.path.join('brands', 'cisco', 'c8235-e-g2.glb')),
@@ -680,6 +861,10 @@ BUILDERS = {
     'huawei-eg8145': (_rollout('huawei-eg8145'), os.path.join('brands', 'huawei', 'eg8145x6-10.glb')),
     'nokia-lightspan-fx16': (_rollout('nokia-lightspan-fx16'), os.path.join('brands', 'nokia', 'lightspan-fx16.glb')),
     'nokia-1830-pss32': (_rollout('nokia-1830-pss32'), os.path.join('brands', 'nokia', '1830-pss32.glb')),
+    'dzs-velocity-v14': (_rollout('dzs-velocity-v14'), os.path.join('brands', 'dzs', 'velocity-v14.glb')),
+    'iskratel-lumia-t14': (_rollout('iskratel-lumia-t14'), os.path.join('brands', 'iskratel', 'lumia-t14.glb')),
+    'raisecom-iscom6860': (_rollout('raisecom-iscom6860'), os.path.join('brands', 'raisecom', 'iscom6860-10.glb')),
+    'raisecom-iscom6800e-7': (_rollout('raisecom-iscom6800e-7'), os.path.join('brands', 'raisecom', 'iscom6800e-7.glb')),
     'zte-c620': (_rollout('zte-c620'), os.path.join('brands', 'zte', 'zxa10-c620.glb')),
     'zte-f6600p': (_rollout('zte-f6600p'), os.path.join('brands', 'zte', 'f6600p.glb')),
     'arista-7050sx3': (_rollout('arista-7050sx3'), os.path.join('brands', 'arista', '7050sx3-48yc8c.glb')),
@@ -749,6 +934,7 @@ BUILDERS = {
     'actiontec-xg99m': (_rollout('actiontec-xg99m'), os.path.join('brands', 'actiontec', 'xg-99m.glb')),
     'vantiva-fxa530z': (_rollout('vantiva-fxa530z'), os.path.join('brands', 'vantiva', 'fxa530z.glb')),
     'humax-bgw320': (_rollout('humax-bgw320'), os.path.join('brands', 'humax', 'bgw320-500.glb')),
+    'ericsson-baseband-6648': (_rollout('ericsson-baseband-6648'), os.path.join('brands', 'ericsson', 'baseband-6648.glb')),
     'solid-nbiu': (_rollout('solid-nbiu'), os.path.join('brands', 'solid', 'alliance-nbiu.glb')),
     'benetel-ran650': (_rollout('benetel-ran650'), os.path.join('brands', 'benetel', 'ran650.glb')),
     'airspan-airstrand2200': (_rollout('airspan-airstrand2200'), os.path.join('brands', 'airspan', 'airstrand-2200.glb')),
@@ -797,10 +983,10 @@ BUILDERS = {
     'vsol-v5600x7': (_rollout('vsol-v5600x7'), os.path.join('brands', 'vsol', 'v5600x7.glb')),
     'extreme-slx9740': (_rollout('extreme-slx9740'), os.path.join('brands', 'extreme', 'slx-9740-40c.glb')),
     'cyberpower-pdu81105': (_power('cyberpower-pdu81105'), os.path.join('brands', 'cyberpower', 'pdu81105.glb')),
-    'delta-dps2900b': (_power('delta-dps2900b'), os.path.join('brands', 'delta', 'dps-2900b-48-3.glb')),
-    'eaton-5px1500': (_power('eaton-5px1500'), os.path.join('brands', 'eaton', '5px1500rtng2.glb')),
-    'eaton-9px3000irt2u': (_power('eaton-9px3000irt2u'), os.path.join('brands', 'eaton', '9px3000irt2u.glb')),
-    'eaton-9px3000rt': (_power('eaton-9px3000rt'), os.path.join('brands', 'eaton', '9px3000rt.glb')),
+    'delta-dps2900b': (build_delta_dps2900b, os.path.join('brands', 'delta', 'dps-2900b-48-3.glb')),
+    'eaton-5px1500': (build_eaton_5px1500, os.path.join('brands', 'eaton', '5px1500rtng2.glb')),
+    'eaton-9px3000irt2u': (build_eaton_9px3000irt2u, os.path.join('brands', 'eaton', '9px3000irt2u.glb')),
+    'eaton-9px3000rt': (build_eaton_9px3000rt, os.path.join('brands', 'eaton', '9px3000rt.glb')),
     'vertiv-geist-vp8886': (_power('vertiv-geist-vp8886'), os.path.join('brands', 'vertiv', 'geist-vp8886.glb')),
 }
 
@@ -835,6 +1021,32 @@ def _module_label(text, width, height, material, y_mm=-.099, z_mm=None):
     bpy.ops.object.convert(target='MESH')
     obj.data.materials.append(material)
     return obj
+
+
+def _rear_labels(entries, material_name, color=(.78, .80, .78, 1), y_mm=.18):
+    """Join small +Y-facing service labels into one low-cost draw object."""
+    ink = bpy.data.materials.new(material_name)
+    ink.diffuse_color = color
+    labels = []
+    for text, x, z, scale in entries:
+        bpy.ops.object.text_add(location=(x * .001, y_mm * .001, z * .001),
+                                rotation=(math.pi / 2, 0, math.pi))
+        obj = bpy.context.object
+        obj.name = f'{material_name}-{text.lower().replace(" ", "-")}'
+        obj.data.body = text
+        obj.data.align_x = 'CENTER'
+        obj.data.align_y = 'CENTER'
+        obj.scale = (scale, scale, scale)
+        bpy.ops.object.convert(target='MESH')
+        obj.data.materials.append(ink)
+        labels.append(obj)
+    bpy.ops.object.select_all(action='DESELECT')
+    for obj in labels:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = labels[0]
+    bpy.ops.object.join()
+    labels[0].name = material_name
+    return labels[0]
 
 
 def _board_module(out, label, width, height, depth, ports, skin='cisco'):
@@ -987,16 +1199,28 @@ for _filename, (_skin, _width, _height, _depth) in _OLT_BOARD_FILES.items():
         for _module_spec in json.load(_source)['modules']:
             _key = _module_spec['part'].lower()
             _category = _module_spec['category']
+            _physical = _module_spec.get('physical', {})
+            _module_width = _physical.get('width_mm', _width)
+            _module_height = _physical.get('height_mm', _height)
+            _module_depth = _physical.get('depth_mm', _depth)
             if _category in ('psu', 'fan'):
                 MODULE_BUILDERS[_key] = (
-                    'fan' if _category == 'fan' else 'psu', _width, min(_height, 60),
-                    min(_width, _height) * .35 if _category == 'fan' else min(_depth, 90), False,
+                    'fan' if _category == 'fan' else 'psu', _module_width, min(_module_height, 60),
+                    min(_module_width, _module_height) * .35 if _category == 'fan' else min(_module_depth, 90), False,
                 )
             else:
                 MODULE_BUILDERS[_key] = ('board', {
-                    'label': _module_spec['part'], 'width': _width, 'height': _height,
-                    'depth': _depth, 'ports': _olt_ports(_module_spec), 'skin': _skin,
+                    'label': _module_spec['part'], 'width': _module_width, 'height': _module_height,
+                    'depth': _module_depth, 'ports': _olt_ports(_module_spec), 'skin': _skin,
                 })
+
+# The SMCA's console connector is a visual service connector, not a logical
+# Ethernet interface. Preserve both official RJ-45 faces without inventing a
+# second network port in the module catalog.
+MODULE_BUILDERS['iscom6800-smca'] = ('board', {
+    'label': 'ISCOM6800-SMCA', 'width': 392, 'height': 25, 'depth': 222,
+    'ports': [('rj45', 2)], 'skin': 'huawei',
+})
 
 # Server/storage CRPS records are already curated in the pack. One neutral
 # CRPS envelope covers the standard hot-swap bay; labels remain in metadata.
@@ -1048,6 +1272,230 @@ def _ebm_module(out, label, width, height, depth, skin='cisco'):
     fx.export(objs, out)
 
 
+def _eaton_9px_ebm_module(out, label, width, height, depth):
+    """Exact-envelope Eaton 9PX 72 V VRLA EBM family visual.
+
+    Eaton's current galleries verify the black/silver three-section front:
+    perforated removable panels flank a plain central battery door with two
+    finger pockets.  The user guide verifies paired battery-power connectors
+    and automatic-recognition connectors on the rear.  Their exact rear-panel
+    offsets are not published, so those positions remain restrained authored
+    cues while the connector inventory and SKU envelopes are vendor-backed.
+    """
+    sku = spec.c9300()
+    asset_id = label.lower()
+    m = fx.Model(asset_id, sku)
+    m.box('psu-body', (0, depth / 2, 0), (width, depth, height), skip='-y +y')
+    front = fx.Panel(m, 0, -1, spec.swatch_uv('psu-body'), width, height,
+                     skirt=1.4, chamfer=1.0)
+    rear = fx.Panel(m, depth, 1, spec.swatch_uv('psu-body'), width, height,
+                    skirt=1.4, chamfer=1.0)
+
+    # Official front: two silver perforated service panels, separated by the
+    # full-height black centre door.  Keep a small perimeter reveal around all
+    # removable sections, as visible in the product photograph.
+    side_w = width * .31
+    centre_w = width - 2 * side_w - 8.0
+    side_x = (width - side_w) / 2 - 4.0
+    logo_plaque_x = side_x + side_w * .08
+    _perforated_insert(front, -side_x, 0, side_w, height - 12.0, 18, 9, 1.55)
+    _perforated_insert(front, side_x, 0, side_w, height - 12.0, 18, 9, 1.55)
+    m.box('psu-body', (0, front.out(.22), 0), (centre_w, .45, height - 12.0), skip=front.back)
+    m.box('sticker', (logo_plaque_x, front.out(.54), 0), (48.0, .35, 22.0), skip=front.back)
+    # Lightweight authored blue mark on the vendor badge; it is geometry, not
+    # copied logo artwork or an embedded image.
+    m.box('pull-blue', (logo_plaque_x - 13.0, front.out(.76), 0), (2.4, .18, 13.0), skip=front.back)
+    for z, bar_w in ((-5.2, 9.0), (0.0, 7.0), (5.2, 9.0)):
+        m.box('pull-blue', (logo_plaque_x - 9.8, front.out(.76), z), (bar_w, .18, 2.1), skip=front.back)
+    for side in (-1, 1):
+        # Recessed round-ended finger pockets at the battery-door seams.
+        m.frustum('rubber', 'rubber', side * (centre_w / 2 - 9.0), front.out(.38), 0,
+                  6.3, 5.2, .55, front.side, n=20)
+
+    # Rear service inventory from the Eaton user guide: two power connectors
+    # for UPS/EBM daisy chaining and two automatic-recognition connectors.
+    for x in (-118.0, 118.0):
+        m.box('blank-plate', (x, rear.inn(.30), 0), (78.0, .6, 42.0), skip=rear.back)
+        m.box('rubber', (x, rear.out(.22), 0), (58.0, .45, 26.0), skip=rear.back)
+        for sx in (-1, 1):
+            fx.screw(rear, x + sx * 33.0, 0, r=1.1)
+    fx.rj45(rear, -18.0, 0, w=15.5, h=12.0, contacts=False)
+    fx.rj45(rear, 18.0, 0, w=15.5, h=12.0, contacts=False)
+
+    for panel in (front, rear):
+        m.fill('detail', [panel.outer] + panel.holes, panel.y, panel.side,
+               spec.swatch_uv('psu-body'))
+        for (x0, z0), (x1, z1) in zip(panel.outer, panel.outer[1:] + panel.outer[:1]):
+            dx, dz = x1 - x0, z1 - z0
+            m.quad('psu-body', [(x0, panel.y, z0), (x1, panel.y, z1),
+                                (x1, panel.inn(panel.skirt), z1),
+                                (x0, panel.inn(panel.skirt), z0)],
+                   Vector((dz, 0, -dx)))
+
+    ear_w = (482.6 - width) / 2
+    for side in (-1, 1):
+        fx.rack_ear(m, side, 0.0, width, ear_w, height, 'ear-black')
+    for x in (-width / 2 + 7.5, width / 2 - 7.5):
+        for z in (-height / 2 + 7.5, height / 2 - 7.5):
+            fx.screw(rear, x, z, r=1.2)
+
+    objs = m.finish(fx.make_materials('c9300', 'eaton'))
+    rear_labels = _rear_labels((
+        ('BATTERY', -118, 29, .00034), ('BATTERY', 118, 29, .00034),
+        ('AUTO DETECT', -18, 17, .00027), ('AUTO DETECT', 18, -17, .00027),
+    ), f'{asset_id}-rear-labels', color=(.76, .78, .78, 1), y_mm=depth + .08)
+    objs.append(rear_labels)
+    fx.export(objs, out)
+
+
+def _cyberpower_72v60a_ebm(out, label, width, height, depth, fixed_dc_cable=False):
+    """CyberPower BP/BPE 72 V 60 A EBM from exact official galleries.
+
+    Each exact vendor record verifies the 433 x 88 x 600 mm body, 2U rack
+    height, 72 V / 60 A rating, 12 batteries and hot-swappable service.  Their
+    own galleries verify the full-width front grille and rear fuse/charger/DC
+    connector/breaker layout.  BPE72V60ART2U additionally shows the captive
+    DC output lead, modelled as a relaxed service curve rather than a rigid
+    straight line.  Internal battery placement is not exposed.
+    """
+    sku = spec.c9300()
+    asset_id = label.lower()
+    m = fx.Model(asset_id, sku)
+    # Open-ended shell: front and rear are separate physical panels, so their
+    # connector/vent openings reveal recess depth rather than a solid box.
+    m.box('psu-body', (0, depth / 2, 0), (width, depth, height), skip='-y +y')
+    front = fx.Panel(m, 0, -1, spec.swatch_uv('psu-body'), width, height,
+                     skirt=1.6, chamfer=1.2)
+    rear = fx.Panel(m, depth, 1, spec.swatch_uv('psu-body'), width, height,
+                    skirt=1.6, chamfer=1.2)
+
+    # Front: the real removable battery fascia is one uninterrupted bank of
+    # horizontal louvres, segmented by slim vertical moulding ribs.
+    fx.vent_slots(front, 0, 0, width - 18, height - 14, 18, depth=8.0)
+    for x in range(-180, 181, 36):
+        m.box('psu-body', (x, front.out(.26), 0), (1.4, .5, height - 14), skip=front.back)
+    # Both exact galleries show the Energy Saving Technology plaque at far
+    # left and two circular battery-door latches at far right.
+    m.box('sticker', (-194.0, front.out(.34), -5.0), (17.0, .45, 24.0), skip=front.back)
+    for z in (-20.0, 20.0):
+        m.frustum('rubber', 'rubber', 174.0, front.out(.42), z,
+                  4.0, 3.5, .36, front.side, n=18)
+
+    # Rear, outside left-to-right: fuse access, charger AC in/out, 125 V / 10 A
+    # reset, charger ventilation, DC output cap, DC input cover and main DC
+    # breaker.  Rear coordinates are mirrored because the service face points
+    # toward +Y in model space.
+    fuse_x = 171.0
+    m.box('blank-plate', (fuse_x, rear.inn(.35), -4.0), (62.0, .6, 43.0), skip=rear.back)
+    for x in (fuse_x - 27, fuse_x + 27):
+        fx.screw(rear, x, -4.0, r=1.15)
+    fx.iec_c20_inlet(rear, 93.0, 19.0, w=30.0, h=18.0)
+    fx.iec_outlet(rear, 93.0, -19.0, 'c13')
+    m.frustum('led-red', 'led-red', 58.0, rear.inn(.35), 20.0,
+              4.2, 3.8, .35, rear.side, n=16)
+
+    # Dense perforated charger/fan aperture, dark like the production plate.
+    vent_outer = fx.rect_poly(6.0, 0, 76.0, 66.0, chamfer=1.0)
+    rear.hole(vent_outer)
+    vent_top, vent_back = rear.inn(.15), rear.inn(4.0)
+    vent_holes = []
+    for row in range(10):
+        for col in range(12):
+            xx = 6.0 + (col - 5.5) * 5.2
+            zz = (row - 4.5) * 5.5
+            vent_holes.append(fx.circle_poly(xx, zz, 1.25, 8))
+    m.fill('detail', [vent_outer] + vent_holes, vent_top, rear.side,
+           spec.swatch_uv('psu-body'))
+    m.wall('cavity-wall', vent_outer, rear.y, vent_back, inward=False)
+    for hole in vent_holes:
+        m.wall('cavity-wall', hole, vent_top, vent_back, inward=True)
+    m.fill('detail', [vent_outer], vent_back, rear.side, spec.swatch_uv('cavity'))
+
+    # 72 V output grommet and protected 72 V input connector.  The BPE exact
+    # rear view shows a captive lead; BP is kept capped per its own gallery.
+    m.frustum('rubber', 'rubber', -66.0, rear.inn(.45), 19.0,
+              9.0, 8.2, .45, rear.side, n=20)
+    m.box('blank-plate', (-70.0, rear.inn(.35), -20.0), (78.0, .6, 25.0), skip=rear.back)
+    for x in (-103.0, -37.0):
+        fx.screw(rear, x, -20.0, r=1.15)
+    fx.breaker(rear, -181.0, 0, 27.0, 58.0)
+
+    # Emit both sheet-metal faces through the shared palette; this avoids
+    # sampling unrelated host artwork while retaining all true recesses.
+    for panel in (front, rear):
+        m.fill('detail', [panel.outer] + panel.holes, panel.y, panel.side,
+               spec.swatch_uv('psu-body'))
+        for (x0, z0), (x1, z1) in zip(panel.outer, panel.outer[1:] + panel.outer[:1]):
+            dx, dz = x1 - x0, z1 - z0
+            m.quad('psu-body', [(x0, panel.y, z0), (x1, panel.y, z1),
+                                (x1, panel.inn(panel.skirt), z1),
+                                (x0, panel.inn(panel.skirt), z0)],
+                   Vector((dz, 0, -dx)))
+
+    ear_w = (482.6 - width) / 2
+    for side in (-1, 1):
+        fx.rack_ear(m, side, 0.0, width, ear_w, height, 'ear-black')
+    for x in (-width / 2 + 7.5, width / 2 - 7.5):
+        for z in (-height / 2 + 7.5, height / 2 - 7.5):
+            fx.screw(rear, x, z, r=1.25)
+
+    if fixed_dc_cable:
+        # The connector rests naturally in front of the charger grille in the
+        # official image.  Its cable geometry is added below as a smooth curve.
+        m.box('rubber', (-4.0, depth + 23.0, 2.0), (34.0, 22.0, 24.0))
+        m.box('led-green', (13.8, depth + 23.0, 7.0), (3.0, 17.0, 8.0))
+        m.box('led-red', (13.8, depth + 23.0, -6.5), (3.0, 17.0, 8.0))
+
+    mats = fx.make_materials('c9300', 'cyberpower')
+    objs = m.finish(mats)
+    if fixed_dc_cable:
+        cable_data = bpy.data.curves.new(f'{asset_id}-captive-dc-lead', 'CURVE')
+        cable_data.dimensions = '3D'
+        cable_data.resolution_u = 5
+        cable_data.bevel_depth = .0052
+        cable_data.bevel_resolution = 3
+        spline = cable_data.splines.new('BEZIER')
+        spline.bezier_points.add(3)
+        for point, co in zip(spline.bezier_points, (
+                (-.066, depth * .001 + .001, .019),
+                (-.060, depth * .001 + .042, .034),
+                (-.016, depth * .001 + .052, .030),
+                (-.004, depth * .001 + .034, .014))):
+            point.co = co
+            point.handle_left_type = 'AUTO'
+            point.handle_right_type = 'AUTO'
+        cable_mat = bpy.data.materials.new(f'{asset_id}-cable-rubber')
+        cable_mat.use_nodes = True
+        cable_bsdf = cable_mat.node_tree.nodes['Principled BSDF']
+        cable_bsdf.inputs['Base Color'].default_value = (.008, .009, .011, 1)
+        cable_bsdf.inputs['Roughness'].default_value = .78
+        cable_data.materials.append(cable_mat)
+        cable = bpy.data.objects.new(f'{asset_id}-captive-dc-lead', cable_data)
+        bpy.context.scene.collection.objects.link(cable)
+        objs.append(cable)
+
+    front_ink = bpy.data.materials.new(f'{asset_id}-front-label')
+    front_ink.diffuse_color = (.78, .80, .80, 1)
+    front_label = _module_label(label, width, height, front_ink, y_mm=-.08, z_mm=-31.0)
+    front_label.location.x = .165
+    objs.append(front_label)
+    eco_ink = bpy.data.materials.new(f'{asset_id}-energy-label')
+    eco_ink.diffuse_color = (.025, .027, .03, 1)
+    eco_label = _module_label('ENERGY', 17.0, 24.0, eco_ink, y_mm=-.80, z_mm=-5.0)
+    eco_label.location.x = -.194
+    objs.append(eco_label)
+    rear_labels = _rear_labels((
+        ('FUSE', 171, 24, .00034), ('AC INPUT', 93, 33, .00029),
+        ('AC OUTPUT', 93, -33, .00029), ('125V 10A', 58, 31, .00027),
+        ('BATTERY OUTPUT 72V', -66, 33, .00028),
+        ('BATTERY INPUT 72V', -70, -35, .00028),
+        ('DC BREAKER', -181, 34, .00029), ('ON', -181, 26, .00025),
+        ('OFF', -181, -31, .00025),
+    ), f'{asset_id}-rear-labels', color=(.76, .78, .78, 1), y_mm=depth + .08)
+    objs.append(rear_labels)
+    fx.export(objs, out)
+
+
 def _rect_module(out, label, width, height, depth, skin='cisco'):
     """-48 V rectifier: vented front, power/protection/alarm LEDs and a bottom pull handle."""
     sku = spec.c9300()
@@ -1065,6 +1513,144 @@ def _rect_module(out, label, width, height, depth, skin='cisco'):
     label_mat = bpy.data.materials.new('rect-label')
     label_mat.diffuse_color = (.82, .84, .86, 1)
     objs.append(_module_label(label, width, height, label_mat, y_mm=-.25, z_mm=-height * .24))
+    fx.export(objs, out)
+
+
+def _vertiv_esure_module(out, label, width, height, depth, label_swatch='led-green', light_legend=False):
+    """Vertiv eSure R48/I230 cartridge from the exact product datasheets.
+
+    Vertiv publishes the envelope and an unobstructed three-quarter product
+    photograph for both exact orderable SKUs.  The two modules share the same
+    84.5 x 41 mm service face but use different verified depths.  The source
+    image verifies a left legend field, three vertical indicators, a large
+    right-hand fan with concentric grille, quarter-turn fastener and side
+    release rail.  Exact offsets are not dimensioned, so they remain authored
+    visual cues inside the verified overall envelope.
+    """
+    sku = spec.c9300()
+    asset_id = label.lower()
+    m = fx.Model(asset_id, sku)
+
+    # Raw zinc/aluminium cartridge with a dark moulded front.  Keep front at
+    # y=0 so it seats naturally on the host module anchor and extends inward.
+    body_front = 2.4
+    front_relief = 4.0
+    body_back = depth - front_relief
+    m.box('nickel', (0, (body_back + body_front) / 2, 0),
+          (width - 3.0, body_back - body_front, height - 2.0), skip='-y')
+    panel = fx.Panel(m, 0, -1, spec.swatch_uv('psu-body'), width, height,
+                     skirt=2.4, chamfer=1.1)
+
+    # The large intake occupies the right half of the face.  fan_tray creates
+    # a recessed opening, seven blades, hub, rings and cross grille rather than
+    # painting a flat vent texture.
+    fx.fan_tray(panel, 19.4, 0.5, w=38.0, h=38.0, r=17.2, blades=7)
+
+    # Left legend field and the three documented Normal / Alarm / Failure LEDs.
+    m.box('sticker' if light_legend else 'blank-plate',
+          (-21.5, -1.15, 0), (36.0, 1.6, 36.0), skip='+y')
+    for z, sw in ((4.5, 'led-green'), (-1.0, 'led-amber'), (-6.5, 'led-red')):
+        m.frustum(sw, sw, -31.0, -1.98, z, .85, .62, .45, -1, n=10)
+
+    # Fastener and narrow release rail visible at the outside-right edge.
+    m.frustum('nickel', 'nickel', 39.1, -2.0, 7.6, 3.1, 2.7, 1.0, -1, n=18)
+    m.box('psu-handle', (40.1, -2.0, -8.0), (3.3, 4.0, 15.5), skip='+y')
+    for z in (-15.2, 15.2):
+        fx.screw(panel, 39.5, z, r=.9)
+
+    # Shallow top intake visible immediately behind the front fan housing.
+    m.box('cavity', (19.0, 10.0, height / 2 - .3),
+          (25.0, 16.0, .6), skip='-z')
+    for x in (8.0, 14.0, 20.0, 26.0, 32.0):
+        m.box('fan-grille', (x, 10.0, height / 2 + .05),
+              (1.0, 16.0, .35), skip='-z')
+
+    if label_swatch == 'led-green':
+        m.box('led-green', (-21.5, -2.05, -14.7), (32.0, .65, 5.2), skip='+y')
+    else:
+        m.box('rubber', (-21.5, -2.05, -14.7), (32.0, .65, 5.2), skip='+y')
+
+    panel.build()
+    mats = fx.make_materials('c9300', 'cisco')
+    objs = m.finish(mats)
+
+    pale = bpy.data.materials.new(f'{asset_id}-legend')
+    pale.diffuse_color = ((.22, .23, .24, 1) if light_legend else (.82, .84, .84, 1))
+    pale.use_nodes = True
+    pale.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = pale.diffuse_color
+    pale.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .72
+    brand = _module_label('VERTIV', 31.0, 8.0, pale, y_mm=-2.75, z_mm=12.0)
+    brand.location.x = -.0215
+    objs.append(brand)
+
+    # R48 uses the photographed green SKU strip; I230 uses a black strip with
+    # light copy.  Both are separate authored labels, not copied artwork.
+    mlabel = bpy.data.materials.new(f'{asset_id}-sku-label')
+    if label_swatch == 'led-green':
+        mlabel.diffuse_color = (.02, .035, .02, 1)
+    else:
+        mlabel.diffuse_color = (.82, .84, .84, 1)
+    mlabel.use_nodes = True
+    mlabel.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = mlabel.diffuse_color
+    mlabel.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .72
+    model = _module_label(label, 29.0, 5.0, mlabel, y_mm=-2.75, z_mm=-14.6)
+    model.location.x = -.0215
+    objs.append(model)
+    fx.export(objs, out)
+
+
+def _delta_dpr2900b_module(out, label, width, height, depth, skin='delta'):
+    """Delta DPR 2900B EnergE rectifier from the official product photograph.
+
+    The 125.5 x 41 x 269.9 mm envelope is the vendor-published outline.  The
+    official image verifies the black rounded fascia, long horizontal intake,
+    top pull handle, two side latches and three lower status indicators.  Small
+    offsets are visual approximations because Delta does not publish a front
+    mechanical drawing.
+    """
+    sku = spec.c9300()
+    m = fx.Model('delta-dpr2900b', sku)
+    # The aluminium cartridge is deliberately brighter than a generic network
+    # PSU; only the removable front is black polymer.
+    # Published depth includes the front handle/latch protrusion.  Reserve that
+    # 7.4 mm at the front so the exported overall envelope stays 269.9 mm.
+    front_relief = 7.4
+    body_depth = depth - front_relief
+    m.box('nickel', (0, body_depth / 2, 0), (width, body_depth, height), skip='-y')
+    panel = fx.Panel(m, -.15, -1, spec.swatch_uv('psu-body'), width, height, skirt=2.2, chamfer=1.7)
+
+    # Recessed horizontal air intake.  It occupies the left/centre of the face
+    # in Delta's current official gallery, leaving the EnergE/latch wing clear.
+    fx.vent_slots(panel, -13.5, 1.0, 84.0, 27.0, 9)
+    # Asymmetric latch/release blocks and shallow centre spine.
+    m.box('psu-handle', (-56.0, -1.7, 3.0), (8.0, 3.0, 23.0), skip='+y')
+    m.box('psu-handle', (53.0, -1.7, 3.0), (14.0, 3.0, 29.0), skip='+y')
+    m.box('blank-plate', (35.5, -1.15, 3.0), (4.0, 1.2, 29.0), skip='+y')
+    for x in (-56.0, 53.0):
+        m.frustum('button', 'jack-plastic', x, -3.0, 4.5, 2.6, 2.1, .8, -1, n=10)
+
+    # Fold-down top pull handle visible above the fascia in the product photo.
+    m.box('psu-handle', (-13.0, -4.2, 18.2), (76.0, 6.0, 3.0), skip='+y')
+    for x in (-50.0, 24.0):
+        m.box('psu-handle', (x, -3.2, 15.3), (3.0, 4.0, 7.0), skip='+y')
+
+    # PWR / NL / COM status row, kept small enough to remain physical cues at
+    # rack scale rather than decorative copy of the vendor artwork.
+    for x, sw in zip((14.0, 30.0, 46.0), ('led-green', 'led-off', 'led-off')):
+        fx.led(panel, x, -13.0, sw, r=1.15, proud=.5)
+    panel.build()
+
+    mats = fx.make_materials('c9300', skin)
+    objs = m.finish(mats)
+    pale = bpy.data.materials.new('dpr-model-label')
+    pale.diffuse_color = (.78, .80, .82, 1)
+    model_label = _module_label(label, width, height, pale, y_mm=-3.35, z_mm=-15.5)
+    model_label.location.x = -.032
+    amber = bpy.data.materials.new('dpr-energe-label')
+    amber.diffuse_color = (1.0, .72, .08, 1)
+    energe = _module_label('EnergE', width, height, amber, y_mm=-3.35, z_mm=12.0)
+    energe.location.x = .049
+    objs.extend((model_label, energe))
     fx.export(objs, out)
 
 
@@ -1089,20 +1675,1083 @@ def _nmc_module(out, width, height, depth, ports, skin='cisco'):
     fx.export(m.finish(fx.make_materials('c9300', skin)), out)
 
 
+def _network_m3_module(out, width, height, depth):
+    """Open-PCB Eaton NETWORK-M3 Mini-Slot card from the official gallery.
+
+    Current Eaton data verifies the 132 x 66 x 41 mm product envelope. The
+    gallery verifies the face inventory (GbE, vertical USB-A AUX, restart,
+    ON/BOOT indicators and micro-USB settings) plus the exposed PCB/card-edge
+    construction. Component placements behind the face remain authored cues.
+    """
+    sku = spec.c9300()
+    m = fx.Model('network-m3', sku)
+
+    # Mini-Slot cards are exposed PCBs, not enclosed black boxes. The board
+    # runs into the host along -Y; the exterior service face points +Y.
+    board_depth = depth - 1.2
+    board_z = -5.0
+    m.box('pcb-green', (0, -board_depth / 2, board_z), (width - 8, board_depth, 1.6))
+    # Representative controller/flash/passive packages visible in Eaton's
+    # oblique photos. They communicate board density without inventing IC IDs.
+    for x, y, w, d, h in ((-15, -38, 15, 19, 3.2), (10, -42, 14, 17, 3.0),
+                           (-18, -76, 12, 15, 2.6), (12, -83, 18, 12, 2.4)):
+        m.box('jack-plastic', (x, y, board_z + 1.6), (w, d, h))
+    for x in (-24, -16, -8, 0, 8, 16, 24):
+        m.box('contact-gold', (x, -depth + 4.3, board_z), (4.2, 7.2, 1.9))
+    for x in (14, 20, 26):
+        m.box('contact-gold', (x, -24, 6.0), (1.1, 1.1, 9.0))
+
+    panel = fx.Panel(m, 0, 1, spec.swatch_uv('psu-body'), width, height - .04,
+                     skirt=1.2, chamfer=0)
+    # The production plate is stepped around the lower EATON and serial-label
+    # tabs. Coordinates are mirrored in model space because this is a rear
+    # panel viewed from outside (+Y).
+    face_screen = [(-32, 12.5), (32, 12.5), (32, -9.5), (29, -9.5),
+                   (29, -17.0), (7, -17.0), (7, -9.5), (-10, -9.5),
+                   (-10, -16.0), (-32, -16.0)]
+    panel.outer = fx.ccw([(-x, z) for x, z in face_screen])
+    fx.rj45(panel, 22.5, 2.0, leds=('led-green', 'led-amber'))
+    # AUX is a portrait USB-A socket on the production face.
+    fx.socket(panel, 7.0, 2.0, 7.2, 13.2, ring='nickel', depth=6.0)
+    m.box('usb-black', (7.0, panel.inn(4.9), 2.0), (4.2, 2.0, 9.0), skip=panel.back)
+    fx.button(panel, -5.0, 1.5, 1.8)
+    fx.led(panel, -14.0, -3.0, 'led-green', r=1.0, proud=.4)
+    fx.led(panel, -20.0, -3.0, 'led-off', r=1.0, proud=.4)
+    fx.micro_usb(panel, -28.0, 1.0, 7.0, 3.2)
+
+    # Emit the face through the palette instead of sampling a host face atlas.
+    m.fill('detail', [panel.outer] + panel.holes, panel.y, panel.side, spec.swatch_uv('psu-body'))
+    for (x0, z0), (x1, z1) in zip(panel.outer, panel.outer[1:] + panel.outer[:1]):
+        dx, dz = x1 - x0, z1 - z0
+        m.quad('psu-body', [(x0, panel.y, z0), (x1, panel.y, z1),
+                            (x1, panel.inn(panel.skirt), z1), (x0, panel.inn(panel.skirt), z0)],
+               Vector((dz, 0, -dx)))
+
+    # Two diagonal mounting ears are visible in every official product view;
+    # keep them inside the published W/H envelope.
+    for x, z in ((27.5, 16.48), (-27.5, -16.48)):
+        m.box('nickel', (x, -.35, z), (9.0, .7, 7.96))
+        m.frustum('nickel-dark', 'cavity', x, .02, z, 2.3, 2.3, .12, 1, n=16)
+
+    objs = m.finish(fx.make_materials('c9300', 'cisco'))
+    objs.append(_rear_labels((
+        ('NETWORK-M3', 22.5, 9.6, .00044), ('AUX', 7.0, -7.1, .00048),
+        ('RESTART', -5.0, -4.8, .00036), ('ON', -14.0, -7.0, .00038),
+        ('BOOT', -20.0, -7.0, .00034), ('SETTINGS', -28.0, -4.8, .00030),
+        ('EATON', 21.0, -13.0, .00105),
+    ), 'network-m3-silkscreen'))
+    fx.export(objs, out)
+
+
+def _ap9641_module(out, width, height, depth):
+    """Open-PCB APC AP9641 NMC3 EM SmartSlot card from Schneider imagery."""
+    sku = spec.c9300()
+    m = fx.Model('ap9641', sku)
+
+    # The board sits high behind the service face in the official top-front
+    # gallery view. Component shapes are visual-density cues, never IC claims.
+    board_z = 17.5
+    board_w = 78.0
+    board_depth = depth - 1.2
+    m.box('pcb-green', (0, -board_depth / 2, board_z), (board_w, board_depth, 1.6))
+    for x, y, w, d, h in ((-20, -34, 13, 14, 3.0), (4, -39, 16, 15, 3.4),
+                           (24, -58, 11, 12, 2.5), (-8, -76, 15, 13, 2.7)):
+        m.box('jack-plastic', (x, y, board_z + 2.0), (w, d, h))
+    # SmartSlot edge contacts and the orange UIO/power header visible at rear.
+    for x in (-29, -23, -17, -11, -5, 1):
+        m.box('contact-gold', (x, -depth + 4.1, board_z), (3.6, 7.0, 1.9))
+    m.frustum('led-amber', 'contact-gold', 27, -depth + 20, board_z + 1.0,
+              6.0, 6.0, 2.2, 1, n=16)
+    for x, z in ((-3, board_z + 5.5), (3, board_z + 5.5),
+                 (-3, board_z - 1.5), (3, board_z - 1.5)):
+        m.frustum('cavity-wall', 'contact-gold', x + 27, -depth + 17.7, z,
+                  1.1, 1.1, .2, -1, n=10)
+
+    panel = fx.Panel(m, 0, 1, spec.swatch_uv('psu-body'), width, 27.0,
+                     skirt=1.2, chamfer=1.8)
+    # Coordinates are mirrored because this service face points toward +Y.
+    # Seen from outside: stacked USB, two UIOs, console/reset/LEDs, then GbE.
+    fx.usb_a(panel, 39.0, 4.0, w=12.5, h=5.4, tongue='usb-white')
+    fx.usb_a(panel, 39.0, -3.4, w=12.5, h=5.4, tongue='usb-white')
+    fx.socket(panel, 18.0, .2, 14.0, 8.3, depth=7.0)
+    fx.socket(panel, 3.0, .2, 14.0, 8.3, depth=7.0)
+    fx.micro_usb(panel, -14.0, -.3, 7.0, 3.2)
+    fx.button(panel, -24.0, 3.8, 1.6)
+    fx.led(panel, -24.0, -3.8, 'led-green', r=.9, proud=.35)
+    fx.rj45(panel, -40.0, .5, leds=('led-green', 'led-amber'))
+    panel.build()
+
+    # Green status light pipes and elongated SmartSlot retaining openings.
+    for x in (-54.0, 54.0):
+        m.box('led-green', (x, .32, 0), (2.1, .25, 10.0))
+        m.box('nickel', (x + (3.5 if x < 0 else -3.5), -.30, 0), (6.2, .6, 8.0))
+        m.box('cavity', (x + (3.5 if x < 0 else -3.5), .04, 0), (4.8, .2, 3.2))
+
+    objs = m.finish(fx.make_materials('c9300', 'cisco'))
+    objs.append(_rear_labels((
+        ('USB', 39.0, 10.2, .00043), ('1', 31.7, 4.0, .00032),
+        ('2', 31.7, -3.4, .00032), ('UNIVERSAL I/O', 10.5, -9.6, .00034),
+        ('CONSOLE', -14.0, -7.0, .00030), ('RESET', -24.0, 8.3, .00030),
+        ('NETWORK', -40.0, 9.6, .00038), ('AP9641 NMC3', 0, 10.2, .00048),
+        ('APC', 49.0, -9.6, .00062),
+    ), 'ap9641-silkscreen', color=(.72, .84, .76, 1)))
+    fx.export(objs, out)
+
+
+def _rdu120_module(out, width, height, depth):
+    """Vertiv Liebert IntelliSlot RDU120 from the current official gallery."""
+    sku = spec.c9300()
+    m = fx.Model('rdu120', sku)
+
+    # Official physical data: 75.5 x 132 x 37 mm. The exposed green PCB and
+    # rear edge connector are gallery-verified; individual IC identities are
+    # intentionally not asserted.
+    board_z = 7.0
+    board_depth = depth - 2.5
+    m.box('pcb-green', (0, -(1.5 + board_depth / 2), board_z),
+          (width - 8.0, board_depth, 1.6))
+    for x, y, w, d, h in ((-16, -35, 13, 17, 3.1), (10, -42, 16, 15, 3.3),
+                           (-12, -73, 11, 14, 2.7), (17, -88, 14, 12, 2.5)):
+        m.box('jack-plastic', (x, y, board_z + 2.0), (w, d, h))
+    for x in (-28, -22, -16, -10, -4, 2, 8, 14, 20, 26):
+        m.box('contact-gold', (x, -depth + 4.0, board_z), (3.5, 7.0, 1.9))
+
+    panel = fx.Panel(m, 0, 1, spec.swatch_uv('psu-body'), width, height,
+                     skirt=1.2, chamfer=2.2)
+    # Rear-facing geometry is mirrored in X. Official outside view, left to
+    # right: shared RS-232/485, Ethernet, sensor; USB-C sits above the serial.
+    fx.rj45(panel, 22.0, -1.5, w=11.2, h=9.0, contacts=False)
+    fx.rj45(panel, 0, -1.5, leds=('led-green', 'led-amber'))
+    fx.rj45(panel, -22.0, -1.5, w=10.3, h=8.4, contacts=False)
+    fx.usb_c(panel, 10.0, 9.2, w=8.5, h=3.6)
+    fx.led(panel, -8.5, 9.1, 'led-green', r=.85, proud=.35)
+    fx.reset_pinhole(panel, -15.0, 9.1, r=.65)
+    # Diagonal screw holes are the strongest RDU120 face silhouette cue.
+    fx.reset_pinhole(panel, 31.0, 12.0, r=1.7)
+    fx.reset_pinhole(panel, -31.0, -12.0, r=1.7)
+    panel.build()
+
+    objs = m.finish(fx.make_materials('c9300', 'cisco'))
+    objs.append(_rear_labels((
+        ('RDU120', 0, 15.0, .00062), ('232', 27.0, -11.0, .00034),
+        ('485', 17.0, -11.0, .00034), ('ACTIVITY', 4.0, -11.0, .00027),
+        ('LINK', -5.0, -11.0, .00030), ('SENSOR', -22.0, -11.0, .00030),
+        ('USB-C', 10.0, 13.0, .00028), ('VERTIV', -24.0, 14.0, .00050),
+    ), 'rdu120-silkscreen', color=(.84, .86, .84, 1)))
+    fx.export(objs, out)
+
+
+def _rmcard205_module(out, width, height, depth):
+    """CyberPower RMCARD205 open-PCB card from the official product gallery.
+
+    CyberPower publishes the 54 x 36.1 x 76.5 mm envelope.  The gallery shows
+    the two-port dark face, diagonal captive-screw ears, exposed dark-blue PCB,
+    coin cell and rear edge connector.  Small packages are proportional visual
+    cues only; no component identity is asserted.
+    """
+    sku = spec.c9300()
+    m = fx.Model('rmcard205', sku)
+
+    # The production card is an exposed PCB.  Its board occupies the upper
+    # half of the face opening and stops just short of the published envelope.
+    board_z = 7.2
+    board_depth = depth - 2.2
+    m.box('cavity-wall', (0, -(1.1 + board_depth / 2), board_z),
+          (width - 13.0, board_depth, 1.6))
+    # Blue solder-mask cues along the board perimeter and between packages.
+    for x in (-19.5, 19.5):
+        m.box('console-blue', (x, -37.8, board_z + .05), (.7, board_depth - 3.0, 1.72))
+    m.box('console-blue', (0, -73.0, board_z + .05), (39.7, .7, 1.72))
+
+    # Controller, memory and passives visible as massing in the product view.
+    for x, y, w, d, h in ((-13, -20, 9, 11, 2.2), (13, -23, 12, 13, 2.8),
+                           (-14, -53, 10, 12, 2.5), (13, -57, 11, 10, 2.3)):
+        m.box('jack-plastic', (x, y, board_z + 1.4), (w, d, h))
+    for x, y in ((-18, -31), (-12, -31), (14, -40), (18, -40), (-16, -65)):
+        m.box('contact-gold', (x, y, board_z + 1.2), (1.1, 2.5, .8))
+
+    # Large CR-style backup cell is the card's most recognisable top cue.
+    cell_x, cell_y, cell_r, cell_h = -3.5, -45.5, 10.7, 3.0
+    ring = [(cell_x + cell_r * math.cos(2 * math.pi * i / 24),
+             cell_y + cell_r * math.sin(2 * math.pi * i / 24)) for i in range(24)]
+    z0, z1 = board_z + .8, board_z + .8 + cell_h
+    for i in range(24):
+        x0, y0 = ring[i]
+        x1, y1 = ring[(i + 1) % 24]
+        m.quad('nickel-dark', [(x0, y0, z0), (x1, y1, z0),
+                               (x1, y1, z1), (x0, y0, z1)])
+    m.face('detail', [(x, y, z1) for x, y in ring], spec.swatch_uv('nickel'),
+           Vector((0, 0, 1)))
+    m.box('jack-plastic', (cell_x, cell_y - cell_r - 1.0, z1 - .4),
+          (15.0, 2.0, 1.8))
+
+    # Rear connector/fingers stay within the 76.5 mm published depth.
+    for x in (-16, -11, -6, -1, 4, 9, 14):
+        m.box('contact-gold', (x, -depth + 3.4, board_z), (3.0, 5.8, 1.9))
+    m.box('jack-plastic', (18.0, -depth + 10.0, board_z + 2.0),
+          (4.0, 13.0, 5.0))
+
+    # Official face: Universal jack on the outside-left, Ethernet on the
+    # outside-right, with Link and Tx/Rx lamps directly beneath Ethernet.
+    # Rear-facing geometry is mirrored in X inside this coordinate system.
+    face_h = 27.0
+    panel = fx.Panel(m, 0, 1, spec.swatch_uv('psu-body'), width, face_h,
+                     skirt=1.2, chamfer=1.0)
+    fx.rj45(panel, 13.3, 1.0, w=15.5, h=12.0, contacts=False)
+    fx.rj45(panel, -6.8, 1.0, w=15.5, h=12.0,
+            leds=('led-green', 'led-green'), contacts=True)
+    panel.build()
+
+    # The main plate plus diagonal round ears define the 36.1 mm total height.
+    for x, z in ((6.0, 13.15), (-19.0, -13.15)):
+        m.frustum('psu-body', 'psu-body', x, -1.1, z, 4.9, 4.9, 1.1, 1, n=20)
+        m.frustum('nickel-dark', 'cavity', x, .01, z, 2.0, 2.0, .12, 1, n=16)
+
+    objs = m.finish(fx.make_materials('c9300', 'cisco'))
+    objs.append(_rear_labels((
+        ('RMCARD205', 15.0, 10.7, .00044),
+        ('UNIVERSAL', 13.3, -8.0, .00031),
+        ('LINK', -10.3, -8.0, .00028),
+        ('TX/RX', -3.2, -8.0, .00027),
+        ('CyberPower', -4.0, -11.4, .00055),
+    ), 'rmcard205-silkscreen', color=(.88, .88, .86, 1)))
+    fx.export(objs, out)
+
+
+def _huawei_pm30k_module(out, width, height, depth):
+    """Huawei PM30K-V4S / BOM 02312TMX exact-envelope power module.
+
+    Huawei publishes the 442 x 86 x 620 mm (W x H x D) envelope, sub-21 kg
+    mass, 30 kVA / 30 kW rating and the service inventory: positioning lock,
+    green/yellow/red indicators, ready switch, rear output port and rear input
+    port.  The manufacturer figure and same-generation module imagery support
+    the ventilated face and two pull handles. Fan count and all offsets below
+    are restrained authored cues because Huawei does not publish a dimensioned
+    fascia drawing. Origin = cabinet face; the module extends into +Y.
+    """
+    sku = spec.c9300()
+    m = fx.Model('huawei-pm30k-v4s', sku)
+
+    # Keep the cabinet insertion envelope exact; the front and rear service
+    # plates close an otherwise open sheet-metal shell.
+    m.box('psu-body', (0, depth / 2, 0), (width, depth, height), skip='-y +y')
+    front = fx.Panel(m, .35, -1, spec.swatch_uv('psu-body'), width, height,
+                     skirt=1.6, chamfer=1.0)
+    rear = fx.Panel(m, depth - .35, 1, spec.swatch_uv('psu-body'), width, height,
+                    skirt=1.6, chamfer=1.0)
+
+    # The 2U face is dominated by three guarded intakes.  A narrow control
+    # strip at left carries the exact manual-listed lock, indicators and ready
+    # switch; the service handles remain inside the published 442 mm width.
+    for x in (-75.0, 27.0, 129.0):
+        fx.fan_tray(front, x, 0, 88.0, 72.0, r=31.5, blades=7)
+    control_x = -166.0
+    m.box('blank-plate', (control_x, front.inn(.42), 0), (47.0, .7, 72.0), skip=front.back)
+    m.frustum('nickel-dark', 'rubber', control_x, front.out(.05), 22.0,
+              8.0, 7.0, .35, front.side, n=20)
+    for z, sw in ((6.0, 'led-green'), (-2.0, 'led-amber'), (-10.0, 'led-red')):
+        fx.led(front, control_x, z, sw, r=1.7, proud=.3)
+    fx.button(front, control_x, -24.0, 3.0)
+
+    # Two folded pull handles frame the removable module without implying rack
+    # ears: this FRU slides into a cabinet bay rather than a standard 19-in rack.
+    for x in (-209.0, 209.0):
+        m.box('psu-handle', (x, 3.8, 0), (8.0, 7.0, 61.0))
+        for z in (-29.0, 29.0):
+            m.box('nickel-dark', (x, 2.0, z), (12.0, 4.0, 5.0))
+
+    # Rear connector inventory follows Huawei's Figure 2-9.  Connector shapes
+    # communicate separate high-current input/output interfaces; exact mating
+    # hardware and offsets are not asserted.
+    for x, label in ((-105.0, 'OUTPUT'), (105.0, 'INPUT')):
+        m.box('blank-plate', (x, rear.inn(.55), 0), (132.0, .8, 58.0), skip=rear.back)
+        for sx in (-1, 1):
+            for z in (-15.0, 15.0):
+                m.frustum('cavity-wall', 'contact-gold', x + sx * 31.0,
+                          rear.out(.02), z, 5.2, 4.8, .22, rear.side, n=16)
+        for sx in (-1, 1):
+            fx.screw(rear, x + sx * 56.0, 0, r=1.25)
+
+    # Emit both faces through the shared material palette instead of sampling
+    # unrelated chassis artwork.
+    for panel in (front, rear):
+        m.fill('detail', [panel.outer] + panel.holes, panel.y, panel.side,
+               spec.swatch_uv('psu-body'))
+        for (x0, z0), (x1, z1) in zip(panel.outer, panel.outer[1:] + panel.outer[:1]):
+            dx, dz = x1 - x0, z1 - z0
+            m.quad('psu-body', [(x0, panel.y, z0), (x1, panel.y, z1),
+                                (x1, panel.inn(panel.skirt), z1),
+                                (x0, panel.inn(panel.skirt), z0)],
+                   Vector((dz, 0, -dx)))
+
+    mats = fx.make_materials('c9300', 'huawei')
+    objs = m.finish(mats)
+    label_mat = bpy.data.materials.new('huawei-pm30k-label')
+    label_mat.diffuse_color = (.86, .87, .88, 1)
+    objs.append(_module_label('PM30K-V4S  30 kVA', width, height, label_mat,
+                              y_mm=-.09, z_mm=-35.0))
+    objs.append(_rear_labels((
+        ('OUTPUT', -105.0, 34.0, .00046), ('INPUT', 105.0, 34.0, .00046),
+        ('02312TMX', 0, -35.0, .00048),
+    ), 'huawei-pm30k-rear-labels', y_mm=depth - .08))
+    fx.export(objs, out)
+
+
+def _delta_dph20_module(out, width, height, depth):
+    """Delta Modulon DPH Gen2 20 kW module, SKU 3915102002-S.
+
+    The exact-SKU listing supplies the 445 x 88 x 576 mm envelope while
+    Delta's current family page supplies 2U, 20 kW, 18 kg and hot-swap facts.
+    Delta's official front/rear photographs establish the three-fan face,
+    end handles, left control strip, perforated rear and connector grouping.
+    Individual hole and connector offsets are authored visual cues because no
+    dimensioned service drawing is public. Origin = cabinet face; +Y is depth.
+    """
+    sku = spec.c9300()
+    m = fx.Model('delta-dph-gen2-20kw-3915102002-s', sku)
+
+    # Preserve the exact insertion envelope. The pale sheet-metal cover seen
+    # in Delta's photos is represented by the vendor skin; service features
+    # use the shared low-draw-call material atlas.
+    m.box('psu-body', (0, depth / 2, 0), (width, depth, height), skip='-y +y')
+    front = fx.Panel(m, .35, -1, spec.swatch_uv('nickel'), width, height,
+                     skirt=1.8, chamfer=1.0)
+    rear = fx.Panel(m, depth - .35, 1, spec.swatch_uv('nickel'), width, height,
+                    skirt=1.8, chamfer=1.0)
+
+    # The official face is a continuous dark airflow field with three large
+    # circular fans. A narrow control strip and green status lamp sit at left.
+    for x in (-74.0, 27.0, 128.0):
+        fx.fan_tray(front, x, 0, 94.0, 74.0, r=32.0, blades=7)
+    control_x = -173.0
+    m.box('blank-plate', (control_x, front.inn(.45), 0), (48.0, .8, 74.0), skip=front.back)
+    fx.led(front, control_x, 19.0, 'led-green', r=1.8, proud=.3)
+    fx.button(front, control_x, -3.0, 3.2)
+    m.frustum('nickel-dark', 'rubber', control_x, front.out(.03), -22.0,
+              7.2, 6.5, .28, front.side, n=18)
+
+    # Folded black handles occupy the narrow metal rails at each edge. They
+    # stay inside the published 445 mm width and do not imply separate ears.
+    for x in (-211.0, 211.0):
+        m.box('psu-handle', (x, 3.8, 0), (8.0, 7.0, 62.0))
+        for z in (-30.0, 30.0):
+            m.box('nickel-dark', (x, 2.0, z), (13.0, 4.0, 5.0))
+
+    # Rear photo: broad perforated cage, two high-current multipin blocks and
+    # a compact central bank with orange/green/blue keyed contact sections.
+    for row, z in enumerate((-30.0, -20.0, -10.0, 0.0, 10.0, 20.0, 30.0)):
+        for col, x in enumerate(range(-205, 206, 12)):
+            if (-165 < x < -95) or (95 < x < 165) or (-42 < x < 43):
+                continue
+            hole = fx.rect_poly(x + (6 if row % 2 else 0), z, 5.0, 3.0, chamfer=1.2)
+            rear.hole(hole)
+            m.wall('cavity-wall', hole, rear.y, rear.inn(2.0), inward=True)
+            m.fill('detail', [hole], rear.inn(2.0), rear.side, spec.swatch_uv('cavity'))
+
+    for x in (-130.0, 130.0):
+        m.box('jack-plastic', (x, rear.inn(1.2), 0), (64.0, 2.2, 58.0), skip=rear.back)
+        for sx in (-18.0, 0.0, 18.0):
+            for z in (-16.0, 0.0, 16.0):
+                m.frustum('cavity-wall', 'contact-gold', x + sx, rear.out(.02), z,
+                          4.5, 4.0, .22, rear.side, n=12)
+    for x, sw in ((-28.0, 'pull-orange'), (-10.0, 'led-green'), (10.0, 'pull-blue'), (28.0, 'contact-gold')):
+        m.box(sw, (x, rear.inn(.9), 0), (12.0, 1.7, 52.0), skip=rear.back)
+
+    # Close the two service panels after their holes have been accumulated.
+    for panel in (front, rear):
+        m.fill('detail', [panel.outer] + panel.holes, panel.y, panel.side,
+               spec.swatch_uv('nickel'))
+        for (x0, z0), (x1, z1) in zip(panel.outer, panel.outer[1:] + panel.outer[:1]):
+            dx, dz = x1 - x0, z1 - z0
+            m.quad('nickel', [(x0, panel.y, z0), (x1, panel.y, z1),
+                              (x1, panel.inn(panel.skirt), z1),
+                              (x0, panel.inn(panel.skirt), z0)],
+                   Vector((dz, 0, -dx)))
+
+    mats = fx.make_materials('c9300', 'delta')
+    objs = m.finish(mats)
+    label_mat = bpy.data.materials.new('delta-dph20-label')
+    label_mat.diffuse_color = (.88, .89, .90, 1)
+    objs.append(_module_label('DELTA  DPH  20 kW', width, height, label_mat,
+                              y_mm=-.09, z_mm=-36.0))
+    objs.append(_rear_labels((
+        ('3915102002-S', 0, 36.0, .00048),
+        ('POWER', -130.0, -34.0, .00038), ('POWER', 130.0, -34.0, .00038),
+    ), 'delta-dph20-rear-labels', y_mm=depth - .08))
+    fx.export(objs, out)
+
+
+def _extreme_slx9740_psu(out, label, width, height, depth, input_kind, airflow):
+    """Exact-envelope Extreme SLX 9740 1600 W AC/DC hot-swap PSU.
+
+    Extreme publishes the PSU dimensions and official installation drawings.
+    Those drawings establish the service-face inlet/terminal block, intake,
+    latch and U-handle family. Small offsets remain authored because the guide
+    is not a dimensioned manufacturing drawing. The face is at Y=0 and the
+    module inserts toward -Y into a rear chassis bay.
+    """
+    sku = spec.c9300()
+    m = fx.Model(f'extreme-{label.lower()}', sku)
+    m.box('nickel', (0, -depth / 2, 0), (width, depth, height), skip='-y +y')
+    face = fx.Panel(m, -.35, 1, spec.swatch_uv('nickel'), width, height,
+                    skirt=1.4, chamfer=.8)
+    back = fx.Panel(m, -depth + .35, -1, spec.swatch_uv('nickel'), width, height,
+                    skirt=1.2, chamfer=.8)
+
+    if input_kind == 'ac':
+        fx.iec_inlet(face, -21.5, -1.5, w=22.0, h=13.5)
+        fan_x = 20.0
+    else:
+        fx.terminal_block(face, -22.5, -1.0, 26.0, 15.0, 2, depth=8.0)
+        fan_x = 20.0
+    fx.fan_tray(face, fan_x, 0, 35.0, 35.0, r=13.4, blades=7)
+
+    # Official drawings show a U-shaped extraction handle wrapping the fan,
+    # plus a separate left release latch. Keep both inside the published depth.
+    for x in (7.0, 33.0):
+        m.box('nickel-dark', (x, -.16, 0), (3.0, .28, 27.0))
+    m.box('nickel-dark', (20.0, -.16, -13.5), (29.0, .28, 3.0))
+    tab_swatch = 'led-red' if airflow == 'front-to-back' else 'pull-blue'
+    m.box(tab_swatch, (-40.0, -.9, -1.0), (4.5, 1.0, 22.0))
+    fx.led(face, -4.0, 13.5, 'led-green', r=1.25, proud=.2)
+    fx.screw(face, -4.0, -13.5, r=1.2, proud=.25)
+
+    # Long folded cover seams and rear blind-mate contacts make the cartridge
+    # read as a removable PSU at oblique views without adding exterior volume.
+    for y in (-depth * .25, -depth * .55, -depth * .82):
+        m.box('nickel-dark', (0, y, height / 2 - .8), (width - 5.0, 1.2, 1.2))
+    for x in (-20.0, 0.0, 20.0):
+        m.box('contact-gold', (x, -depth + 1.0, 0), (7.0, 1.4, 12.0), skip='-y')
+    face.build()
+    back.build()
+
+    objs = m.finish(fx.make_materials('c9300', 'extreme'))
+    objs.append(_rear_labels(((label, 0, 14.8, .00025),
+                              ('AIR OUT' if airflow == 'front-to-back' else 'AIR IN', -17.0, -14.8, .00020)),
+                             f'extreme-{label.lower()}-labels', y_mm=-.02))
+    fx.export(objs, out)
+
+
+def _cisco_c9300_psu(out, label, width, height, depth, face_kind):
+    """Exact-envelope Catalyst 9300 PWR-C1 hot-swap PSU family.
+
+    Cisco publishes the per-SKU dimensions and installation illustrations.
+    The illustrations establish the grille, input, indicators, latch and
+    folded extraction/cord-retainer hardware; their small offsets are visual
+    cues rather than manufacturing CAD. The service face is Y=0 and the PSU
+    inserts toward -Y from the switch rear.
+    """
+    sku = spec.c9300()
+    m = fx.Model(f'cisco-{label.lower()}', sku)
+    m.box('psu-body', (0, -depth / 2, 0), (width, depth, height), skip='-y +y')
+    face = fx.Panel(m, -.28, 1, spec.swatch_uv('psu-body'), width, height,
+                    skirt=1.2, chamfer=.65)
+    back = fx.Panel(m, -depth + .28, -1, spec.swatch_uv('psu-body'), width, height,
+                    skirt=1.0, chamfer=.6)
+
+    if face_kind == 'dc-715':
+        _perforated_insert(face, 21.0, 1.0, 31.0, 30.0, 6, 6, 1.35)
+        fx.terminal_block(face, -16.0, -3.0, 31.0, 17.0, 3, depth=7.0)
+        # The official drawing shows a guarded three-pole terminal group plus
+        # a separate grounding point under a removable safety cover.
+        fx.screw(face, -34.0, -3.0, r=2.1, proud=.22)
+        m.box('nickel-dark', (-16.0, -.10, -12.4), (34.0, .18, 3.0))
+        led_x = (-32.0, -25.0)
+    else:
+        grille_x = -20.0 if face_kind == 'ac-1900' else -21.0
+        grille_w = 35.0 if face_kind == 'ac-1900' else 33.0
+        _perforated_insert(face, grille_x, 1.0, grille_w, 30.0, 7, 6, 1.35)
+        fx.iec_inlet(face, 17.0, 2.0, w=25.0, h=14.5)
+        # Flat cord-retainer root and release latch from Cisco's service view.
+        m.box('nickel-dark', (32.8, -.12, 2.0), (5.0, .22, 19.0))
+        led_x = (-34.0, -27.0)
+
+    for x, swatch in zip(led_x, ('led-green', 'led-green')):
+        fx.led(face, x, 16.2, swatch, r=1.05, proud=.18)
+    # Folded extraction handle stays within Cisco's published envelope.
+    for x in (-29.0, 29.0):
+        m.box('nickel-dark', (x, -.12, -14.8), (3.0, .22, 7.0))
+    m.box('nickel-dark', (0, -.12, -17.0), (61.0, .22, 3.0))
+    m.box('drive-latch', (38.5, -.16, -8.0), (3.5, .30, 13.0))
+
+    # Folded sheet-metal seams and the blind-mate edge connector keep the
+    # long cartridge readable at oblique angles without exceeding the box.
+    for y in (-depth * .22, -depth * .50, -depth * .78):
+        m.box('nickel-dark', (0, y, height / 2 - .75), (width - 5.0, 1.0, 1.0))
+    for x in (-22.0, -7.0, 8.0, 23.0):
+        m.box('contact-gold', (x, -depth + .8, 0), (7.0, 1.1, 11.0), skip='-y')
+    face.build()
+    back.build()
+
+    objs = m.finish(fx.make_materials('c9300', 'cisco'))
+    objs.append(_rear_labels(((label, 0, 15.5, .00023),),
+                             f'cisco-{label.lower()}-labels', y_mm=-.02))
+    fx.export(objs, out)
+
+
+def _cisco_c9300_fan(out, label, width, height, depth):
+    """Exact-envelope FAN-T2 hot-swap cartridge from Cisco's HIG drawing."""
+    sku = spec.c9300()
+    m = fx.Model(f'cisco-{label.lower()}', sku)
+    m.box('psu-body', (0, -depth / 2, 0), (width, depth, height), skip='-y +y')
+    face = fx.Panel(m, -.25, 1, spec.swatch_uv('psu-body'), width, height,
+                    skirt=1.0, chamfer=1.0)
+    back = fx.Panel(m, -depth + .25, -1, spec.swatch_uv('psu-body'), width, height,
+                    skirt=1.0, chamfer=.8)
+    _perforated_insert(face, 1.0, 2.0, 23.0, 27.0, 4, 6, 1.45)
+    fx.led(face, -16.5, 15.0, 'led-green', r=1.2, proud=.18)
+
+    # Cisco shows two pinch/extraction loops flanking the exhaust grille.
+    for x in (-15.5, 16.5):
+        m.box('nickel-dark', (x, -.12, -2.5), (3.0, .22, 24.0))
+    for z in (-14.5, 9.5):
+        m.box('nickel-dark', (0.5, -.12, z), (35.0, .22, 3.0))
+    m.box('drive-latch', (20.0, -.16, -1.5), (2.8, .30, 12.0))
+    for y in (-depth * .30, -depth * .62):
+        m.box('nickel-dark', (0, y, height / 2 - .75), (width - 3.5, 1.0, 1.0))
+        m.box('nickel-dark', (0, y, -height / 2 + .75), (width - 3.5, 1.0, 1.0))
+    for x in (-7.0, 0.0, 7.0):
+        m.box('contact-gold', (x, -depth + .8, 0), (3.8, 1.1, 9.0), skip='-y')
+    face.build()
+    back.build()
+
+    objs = m.finish(fx.make_materials('c9300', 'cisco'))
+    objs.append(_rear_labels(((label, 0, -17.0, .00024),),
+                             f'cisco-{label.lower()}-labels', y_mm=-.02))
+    fx.export(objs, out)
+
+
+def _mikrotik_up1302c12(out, width, height, depth):
+    """Exact-envelope MikroTik UP1302C-12 internal open-frame PSU.
+
+    MikroTik publishes a 55 x 106 x 34 mm envelope and an official isolated
+    product photograph.  The photo establishes the exposed green PCB, two
+    yellow-wrapped transformers, copper inductors, capacitors, heat sinks and
+    four mounting points.  Component locations are authored visual cues; the
+    board and overall assembled envelope stay exact.  Unlike rear hot-swap
+    cartridges, this service part is mounted horizontally inside the host.
+    """
+    sku = spec.c9300()
+    m = fx.Model('mikrotik-up1302c12', sku)
+    board_z = -height / 2 + .8
+    m.box('pcb-green', (0, 0, board_z), (width, depth, 1.6))
+
+    # Dark mounting pads make the four through-holes legible without cutting
+    # the lightweight board mesh.  All cues remain within the 55 x 106 board.
+    for x in (-22.5, 22.5):
+        for y in (-47.5, 47.5):
+            m.box('cavity', (x, y, board_z + .86), (5.0, 5.0, .12))
+            m.box('screw', (x, y, board_z + 1.0), (1.4, 1.4, .25))
+
+    # Major official-photo silhouettes.  The larger transformer reaches the
+    # published 34 mm height; the other packages stay below that limit.
+    m.box('led-amber', (12.5, 22.0, .8), (24.0, 29.0, 32.4))
+    m.box('led-amber', (10.5, -18.0, -2.0), (20.0, 20.0, 26.8))
+    m.box('nickel-dark', (-20.5, 23.0, -1.5), (4.0, 42.0, 27.0))
+    m.box('nickel-dark', (23.0, 33.0, -1.8), (4.0, 29.0, 26.4))
+    for x in (-23.5, -20.5, -17.5):
+        m.box('nickel', (x, 22.0, 1.0), (1.2, 39.0, 25.0))
+    for x in (20.5, 23.0, 25.0):
+        m.box('nickel', (x, 34.0, .4), (1.0, 26.0, 23.0))
+
+    # Cylindrical electrolytics stand upright from the board.  This helper
+    # emits prisms along Z because the shared face helper extrudes along Y.
+    def z_cylinder(x, y, radius, component_h, sw_side='jack-plastic', sw_top='nickel-dark', sides=16):
+        z0 = board_z + .8
+        z1 = min(height / 2, z0 + component_h)
+        ring0 = [(x + radius * math.cos(2 * math.pi * i / sides),
+                  y + radius * math.sin(2 * math.pi * i / sides), z0) for i in range(sides)]
+        ring1 = [(a, b, z1) for a, b, _ in ring0]
+        for i in range(sides):
+            a0, a1 = ring0[i], ring0[(i + 1) % sides]
+            b0, b1 = ring1[i], ring1[(i + 1) % sides]
+            nx, ny = (a0[0] + a1[0]) / 2 - x, (a0[1] + a1[1]) / 2 - y
+            m.quad(sw_side, [a0, a1, b1, b0], Vector((nx, ny, 0)))
+        m.face('detail', ring1, spec.swatch_uv(sw_top), Vector((0, 0, 1)))
+
+    z_cylinder(-10.0, 36.0, 7.0, 29.0)
+    z_cylinder(-17.0, -21.0, 5.0, 17.0)
+    z_cylinder(21.0, -34.0, 4.0, 13.0)
+    z_cylinder(14.5, -40.0, 3.4, 10.0)
+
+    # Rectifier, fuse, output header and small passives visible in the product
+    # photograph.  Their identities and exact coordinates are not asserted.
+    m.box('usb-white', (-18.5, -45.0, -10.2), (10.0, 8.0, 10.4))
+    m.box('jack-plastic', (-7.5, -42.0, -10.4), (8.0, 10.0, 9.8))
+    m.box('led-amber', (5.0, -37.0, -10.6), (8.5, 14.0, 9.4))
+    m.box('usb-white', (22.0, 47.0, -9.0), (9.0, 8.0, 12.5))
+    for x, y in ((-3, 4), (-16, -3), (2, -43), (15, 46), (-21, 46)):
+        m.box('jack-plastic', (x, y, -11.4), (5.0, 7.0, 6.0))
+
+    mats = fx.make_materials('c9300', 'mikrotik')
+    objs = m.finish(mats)
+    copper_mat = bpy.data.materials.new('up1302c12-copper')
+    copper_mat.diffuse_color = (.72, .28, .07, 1)
+    copper_mat.use_nodes = True
+    copper_bsdf = copper_mat.node_tree.nodes['Principled BSDF']
+    copper_bsdf.inputs['Base Color'].default_value = (.72, .28, .07, 1)
+    copper_bsdf.inputs['Metallic'].default_value = .62
+    copper_bsdf.inputs['Roughness'].default_value = .28
+
+    # Three toroidal inductors are the strongest product-photo cue.  They use
+    # the shared metallic contact material and modest segments to keep the GLB
+    # light while retaining rounded copper windings.
+    for name, x, y, major, minor, z in (
+        ('input-inductor', -16.0, -4.0, 5.3, 1.5, -7.2),
+        ('pfc-inductor', 2.0, -18.0, 6.5, 1.7, -6.7),
+        ('filter-inductor', -14.0, -35.0, 3.9, 1.15, -9.0),
+    ):
+        bpy.ops.mesh.primitive_torus_add(major_radius=major * .001, minor_radius=minor * .001,
+                                         major_segments=28, minor_segments=8,
+                                         location=(x * .001, y * .001, z * .001))
+        torus = bpy.context.object
+        torus.name = f'up1302c12-{name}'
+        torus.data.materials.append(copper_mat)
+        objs.append(torus)
+
+    label_mat = bpy.data.materials.new('up1302c12-label')
+    label_mat.diffuse_color = (.10, .12, .10, 1)
+    bpy.ops.object.text_add(location=(12.5e-3, 22.0e-3, 16.96e-3))
+    label = bpy.context.object
+    label.name = 'up1302c12-label'
+    label.data.body = 'UP1302C-12'
+    label.data.align_x = 'CENTER'
+    label.data.align_y = 'CENTER'
+    label.scale = (.0016, .0016, .0016)
+    bpy.ops.object.convert(target='MESH')
+    label.data.materials.append(label_mat)
+    objs.append(label)
+    fx.export(objs, out)
+
+
+def _ale_os6560_bppx(out, width, height, depth):
+    """Exact-envelope ALE OS6560-BP-PX 920 W hot-swap AC PSU.
+
+    ALE publishes the 40 x 73 x 185 mm (H x W x L) envelope. Its current
+    hardware guide identifies this cartridge as PS-920W-AC-P / YPEB0920AM
+    and labels the service-face air vent, status LEDs, lock tab and AC inlet.
+    Their offsets are authored from the guide's non-dimensioned line drawing;
+    no vendor artwork or manufacturing CAD is embedded. The service face is
+    Y=0 and the body inserts toward -Y from the switch rear.
+    """
+    sku = spec.c9300()
+    m = fx.Model('ale-os6560-bppx', sku)
+    m.box('psu-body', (0, -depth / 2, 0), (width, depth, height), skip='-y +y')
+    face = fx.Panel(m, -.28, 1, spec.swatch_uv('psu-body'), width, height,
+                    skirt=1.2, chamfer=.7)
+    back = fx.Panel(m, -depth + .28, -1, spec.swatch_uv('psu-body'), width, height,
+                    skirt=1.0, chamfer=.6)
+
+    # The large left field is the fan/air vent in ALE's service drawing.
+    # Rear-bay service faces are viewed from +Y, which mirrors local X in the
+    # product-shot camera; positive local X therefore renders on the viewer's
+    # left, matching ALE's drawing.
+    _perforated_insert(face, 16.0, 0, 34.0, 32.0, 7, 6, 1.25)
+    # Lower-right IEC inlet, two upper-right status LEDs and the far-right
+    # spring lock reproduce the documented service-face inventory.
+    fx.iec_inlet(face, -17.0, -6.0, w=21.0, h=13.0)
+    fx.led(face, -10.5, 13.2, 'led-green', r=1.05, proud=.18)
+    fx.led(face, -17.0, 13.2, 'led-green', r=1.05, proud=.18)
+    m.box('drive-latch', (-34.0, -.16, 0), (3.2, .30, 20.0))
+    m.box('nickel-dark', (-30.8, -.12, -6.0), (2.6, .22, 16.0))
+
+    # Folded cover seams and blind-mate contacts make the long cartridge
+    # legible at oblique angles while remaining inside the exact envelope.
+    for y in (-depth * .25, -depth * .52, -depth * .79):
+        m.box('nickel-dark', (0, y, height / 2 - .75), (width - 4.0, 1.0, 1.0))
+    for x in (-22.0, -8.0, 7.0, 22.0):
+        m.box('contact-gold', (x, -depth + .8, 0), (7.0, 1.1, 11.0), skip='-y')
+    face.build()
+    back.build()
+
+    # The guide names the indicators in the callout text but does not show a
+    # dimensioned face legend. Avoid inventing a printed label or extending
+    # the authored service-face inventory beyond the published metal envelope.
+    fx.export(m.finish(fx.make_materials('c9300', 'ale')), out)
+
+
+def _juniper_ex4400_1600w_psu(out, width, height, depth):
+    """Exact-envelope JPSU-1600-C-AC-AFO hot-swap PSU for EX4400.
+
+    Juniper publishes the shared EX4400 PSU envelope as 83 x 40.4 x
+    225.6 mm. Figure 3 / Figure 11 in the power-system topic show the fan,
+    orange AIR OUT pull handle, IEC inlet, ejector lever and OUT.OK LED.
+    Their offsets are proportional cues from the official non-dimensioned
+    line drawing; the service face is Y=0 and the body inserts toward -Y.
+    """
+    sku = spec.c9300()
+    m = fx.Model('juniper-ex4400-1600w', sku)
+    m.box('psu-body', (0, -depth / 2, 0), (width, depth, height), skip='-y +y')
+    face = fx.Panel(m, -.28, 1, spec.swatch_uv('psu-body'), width, height,
+                    skirt=1.2, chamfer=.7)
+    back = fx.Panel(m, -depth + .28, -1, spec.swatch_uv('psu-body'), width, height,
+                    skirt=1.0, chamfer=.6)
+
+    # The official rear view shows a large fan on viewer-left. A +Y service
+    # face is mirrored by the product-shot camera, so positive local X lands
+    # on viewer-left, matching the source illustration.
+    fx.fan_tray(face, 21.5, 0, 35.0, 35.0, r=14.1, blades=7)
+    fx.iec_inlet(face, -14.5, -1.0, w=21.0, h=15.0)
+    fx.led(face, -1.5, 11.8, 'led-green', r=1.25, proud=.22)
+
+    # The orange front-to-back airflow handle lies across the fan field. It
+    # stays inside the published envelope while retaining the real U-profile.
+    m.box('pull-orange', (21.5, -.75, -7.0), (35.0, .9, 4.4))
+    m.box('pull-orange', (37.0, -.72, -1.0), (4.0, .85, 16.0))
+    m.box('pull-orange', (6.0, -.72, -1.0), (4.0, .85, 16.0))
+
+    # Juniper calls out the broad, ribbed ejector lever beside the inlet.
+    # A dark paddle with a recessed centre reads like the official hinged
+    # latch instead of a generic vertical trim strip.
+    m.box('rubber', (-35.5, -.62, -1.0), (10.5, .75, 24.0))
+    m.box('nickel-dark', (-35.5, -1.04, -1.0), (6.5, .12, 15.0))
+    for z in (-5.0, -1.0, 3.0):
+        m.box('nickel', (-35.5, -1.12, z), (4.2, .10, .9))
+    # Fasteners belong to the raised fan housing, not to the faceplate cutout;
+    # using a separate plane avoids overlapping face holes during triangulation.
+    screw_plane = fx.Plane(m, face.inn(.85), face.side)
+    for x in (5.0, 38.0):
+        for z in (-16.0, 16.0):
+            fx.screw(screw_plane, x, z, r=1.15)
+
+    # Folded cover seams and blind-mate contacts keep the long cartridge
+    # readable in three-quarter views without exceeding the exact envelope.
+    m.box('nickel-dark', (0, -depth * .62, height / 2 - .22),
+          (width - 15.0, depth * .48, .32))
+    for y in (-depth * .30, -depth * .56, -depth * .82):
+        m.box('nickel-dark', (width / 2 - .18, y, 0), (.28, 18.0, 15.0))
+    for y in (-depth * .27, -depth * .53, -depth * .79):
+        m.box('nickel-dark', (0, y, height / 2 - .8), (width - 4.0, 1.0, 1.0))
+    for x in (-23.0, -8.0, 8.0, 23.0):
+        m.box('contact-gold', (x, -depth + .8, 0), (7.0, 1.1, 11.0), skip='-y')
+    face.build()
+    back.build()
+
+    objs = m.finish(fx.make_materials('c9300', 'juniper'))
+    objs.append(_rear_labels((('OUT.OK', -1.5, 16.0, .00016), ('AIR OUT', 21.5, -14.0, .00015)),
+                             'juniper-ex4400-1600w-labels', y_mm=-.02))
+    fx.export(objs, out)
+
+
+def _juniper_ex4400_em(out, label, port_kind, width, height, depth):
+    """Dedicated EX4400 extension-module visual from Juniper's line figures.
+
+    Juniper verifies the exact 1C/4S/4Y identities, port inventory, weights,
+    hot-service sequence and installed host depth, but not a standalone module
+    envelope.  The 74 x 32 x 55 mm box is therefore an explicitly authored
+    fit inside NetGeo's 76 x 34 mm EX4400 bay, never a vendor dimension.
+    """
+    sku = spec.c9300()
+    prefix = label.lower()
+    m = fx.Model(prefix, sku)
+    # Front-inserted FRU: the exterior service face is at Y=0 and the body
+    # extends into the switch along +Y, matching the shared module-anchor rule.
+    m.box('psu-body', (0, depth / 2, 0), (width, depth, height), skip='-y')
+    face = fx.Panel(m, -.1, -1, spec.swatch_uv('psu-body'), width, height,
+                    skirt=2.0, chamfer=1.2)
+
+    # Both official views show broad captive screws at the face extremes.
+    for x in (-width / 2 + 5.2, width / 2 - 5.2):
+        fx.screw(face, x, 0, r=2.35, proud=.45)
+
+    if port_kind == 'qsfp':
+        fx.qsfp_cage(face, -8.0, -3.5)
+        for x in (-15.5, -10.5, -5.5, -.5):
+            fx.led(face, x, 7.2, 'led-off', r=.72, proud=.22)
+        top_vents = (-23, -16, -9, -2, 5, 12, 19, 26)
+        bottom_vents = (-22, -14, -6, 2, 10, 18)
+    else:
+        port_x = (-22.0, -7.4, 7.4, 22.0)
+        for x in port_x:
+            fx.sfp_cage(face, x, -4.0)
+            fx.led(face, x - 2.5, 7.1, 'led-off', r=.66, proud=.20)
+            fx.led(face, x + 2.5, 7.1, 'led-off', r=.66, proud=.20)
+        if label.endswith('4Y'):
+            # Figure 3 shifts the upper/lower perforation cadence relative to
+            # Figure 2; retain that small real visual discriminator even
+            # though both versions use the same SFP-family cage outline.
+            top_vents = (-22, -14, -6, 2, 10, 18, 26)
+            bottom_vents = (-23, -16, -9, -2, 5, 12, 19, 26)
+        else:
+            top_vents = (-23, -16, -9, -2, 5, 12, 19, 26)
+            bottom_vents = (-22, -15, -8, -1, 6, 13, 20)
+
+    # Six-sided apertures retain the two ventilation bands visible in the
+    # official figures.  Dark backing avoids seeing through the cartridge.
+    for x in top_vents:
+        face.hole(fx.circle_poly(x, 12.1, 1.55, 6))
+    for x in bottom_vents:
+        face.hole(fx.circle_poly(x, -13.0, 1.55, 6))
+    m.box('cavity', (1.5, 2.4, 12.1), (55.0, .8, 4.5), skip='+y -y')
+    m.box('cavity', (-1.0, 2.4, -13.0), (50.0, .8, 4.5), skip='+y -y')
+
+    # Folded guide rails and blind-mate contacts communicate a removable FRU
+    # in oblique views while staying inside the authored service envelope.
+    for x in (-width / 2 + 2.0, width / 2 - 2.0):
+        m.box('nickel-dark', (x, depth * .52, 0), (1.0, depth - 7.0, height - 5.0))
+    for x in (-18.0, -9.0, 0, 9.0, 18.0):
+        m.box('contact-gold', (x, depth - .7, 0), (5.0, 1.2, 7.5), skip='+y')
+    face.build()
+    fx.export(m.finish(fx.make_materials('c9300', 'juniper')), out)
+
+
+def _raisecom_rpd2151(out, width, height, depth):
+    """Exact-envelope Raisecom RPD2151-48S48 hot-swap -48 VDC card.
+
+    Raisecom publishes the 97 x 25 x 222 mm W x H x D envelope and a front
+    service drawing with two captive fasteners, PWR/ALM indicators and a
+    three-pole BGND/-48V/RTN terminal.  The drawing is not dimensioned, so
+    component offsets are restrained authored cues inside the exact box.
+    """
+    sku = spec.c9300()
+    m = fx.Model('raisecom-rpd2151', sku)
+    m.box('nickel', (0, -depth / 2, 0), (width, depth, height), skip='-y +y')
+    face = fx.Panel(m, -.32, 1, spec.swatch_uv('nickel'), width, height,
+                    skirt=1.0, chamfer=.55)
+    back = fx.Panel(m, -depth + .32, -1, spec.swatch_uv('nickel'), width, height,
+                    skirt=.8, chamfer=.45)
+
+    # Figure 3-11: large captive fasteners at both ends, two indicators, and
+    # one blue guarded three-pole DC terminal. All geometry stays within the
+    # published module envelope; no vendor artwork is embedded.
+    for x in (-41.0, 41.0):
+        fx.screw(face, x, 0, r=4.8, proud=.16)
+    fx.led(face, -20.0, 0, 'led-green', r=1.8, proud=.16)
+    fx.led(face, -12.0, 0, 'led-red', r=1.8, proud=.16)
+    m.box('pull-blue', (19.0, -.48, 0), (31.0, .52, 13.0))
+    terminal_plane = fx.Plane(m, -.78, 1)
+    for x in (11.0, 19.0, 27.0):
+        fx.screw(terminal_plane, x, 0, r=2.05, proud=.08)
+
+    # Folded card rails and blind-mate contacts make insertion depth legible
+    # in three-quarter views without claiming internal electrical layout.
+    for y in (-depth * .28, -depth * .56, -depth * .82):
+        m.box('nickel-dark', (0, y, height / 2 - .55), (width - 8.0, 1.0, .8))
+    for x in (-24.0, -8.0, 8.0, 24.0):
+        m.box('contact-gold', (x, -depth + .8, 0), (7.0, 1.0, 8.0), skip='-y')
+    face.build()
+    back.build()
+
+    objs = m.finish(fx.make_materials('c9300', 'raisecom'))
+    objs.append(_rear_labels((('RPD2151', -28.0, 7.0, .00016),
+                              ('PWR  ALM', -16.0, -7.0, .00012),
+                              ('BGND  -48V  RTN', 19.0, 8.0, .00010)),
+                             'raisecom-rpd2151-labels', y_mm=-.02))
+    fx.export(objs, out)
+
+
+def _raisecom_fans381(out, width, height, depth):
+    """Exact-envelope Raisecom ISCOM6860-10-FANS381 hot-swap fan tray.
+
+    Raisecom publishes 36.8 x 264.3 x 216 mm W x H x D, six embedded fans,
+    PWR/ALM indicators, a pull handle and one captive front fastener.  Only
+    the front inventory is shown; the six rear fan centres are therefore
+    evenly authored inside the exact tray while preserving the verified count.
+    """
+    sku = spec.c9300()
+    m = fx.Model('raisecom-fans381', sku)
+    m.box('nickel', (0, -depth / 2, 0), (width, depth, height), skip='-y +y')
+    face = fx.Panel(m, -.34, 1, spec.swatch_uv('nickel'), width, height,
+                    skirt=1.0, chamfer=.55)
+    back = fx.Panel(m, -depth + .62, -1, spec.swatch_uv('nickel'), width, height,
+                    skirt=.8, chamfer=.45)
+
+    fx.led(face, 0, 72.0, 'led-red', r=1.8, proud=.14)
+    fx.led(face, 0, 58.0, 'led-green', r=1.8, proud=.14)
+    # Figure 2-1 shows a broad U-shaped extraction handle and a large captive
+    # fastener. The handle is folded within the published total depth.
+    for x in (-8.5, 8.5):
+        m.box('nickel-dark', (x, -.48, 4.0), (3.0, .52, 34.0))
+    m.box('nickel-dark', (0, -.48, -12.0), (20.0, .52, 3.0))
+    fx.screw(face, 0, -103.0, r=4.5, proud=.15)
+
+    # Six embedded fans are vendor-verified. Their exact internal centres are
+    # unpublished; an even one-column stack is a transparent authored cue.
+    for z in (-96.0, -57.6, -19.2, 19.2, 57.6, 96.0):
+        fx.fan_tray(back, 0, z, 33.0, 33.0, r=12.8, blades=7)
+    for y in (-depth * .30, -depth * .58, -depth * .84):
+        m.box('nickel-dark', (width / 2 - .45, y, 0), (.7, 1.2, height - 8.0))
+    face.build()
+    back.build()
+
+    objs = m.finish(fx.make_materials('c9300', 'raisecom'))
+    objs.append(_rear_labels((('FANS381', 0, 116.0, .00014),
+                              ('ALM', 0, 79.0, .00010),
+                              ('PWR', 0, 45.0, .00010)),
+                             'raisecom-fans381-labels', y_mm=-.02))
+    fx.export(objs, out)
+
+
+def _zte_9900_psu(out, label, width, height, depth, input_kind):
+    """Exact-envelope ZXR10 9900 hot-plug power module.
+
+    ZTE's Product Introduction V1.02.10 publishes the three-axis module
+    envelopes and power-system class.  It does not publish a dimensioned
+    service-face drawing, so the connector, grille, latch and indicator
+    positions below are restrained authored cues rather than CAD claims.
+    The service face is Y=0 and the module inserts toward -Y.
+    """
+    sku = spec.c9300()
+    m = fx.Model(f'zte-{label.lower()}', sku)
+    m.box('nickel', (0, -depth / 2, 0), (width, depth, height), skip='-y +y')
+    face = fx.Panel(m, -.28, 1, spec.swatch_uv('nickel'), width, height,
+                    skirt=1.2, chamfer=.7)
+    back = fx.Panel(m, -depth + .28, -1, spec.swatch_uv('nickel'), width, height,
+                    skirt=1.0, chamfer=.6)
+
+    if input_kind == 'ac':
+        _perforated_insert(face, -25.0, 0, 39.0, 31.0, 8, 6, 1.25)
+        fx.iec_inlet(face, 22.0, -1.0, w=24.0, h=15.0)
+        fx.led(face, 40.0, 12.5, 'led-green', r=1.15, proud=.18)
+        fx.led(face, 40.0, 7.5, 'led-red', r=1.15, proud=.18)
+        # A flat U-shaped extraction handle remains inside the verified face.
+        for x in (34.0, 45.0):
+            m.box('nickel-dark', (x, -.12, -9.5), (2.4, .22, 17.0))
+        m.box('nickel-dark', (39.5, -.12, -17.0), (13.4, .22, 2.5))
+    else:
+        # The wide DC panel has enough room for a guarded high-current input,
+        # status lamps and extraction handle. Their offsets are authored.
+        _perforated_insert(face, -63.0, 0, 49.0, 31.0, 9, 6, 1.3)
+        fx.terminal_block(face, -14.0, -1.0, 47.0, 18.0, 2, depth=7.0)
+        for x, swatch in ((18.0, 'led-green'), (25.0, 'led-red')):
+            fx.led(face, x, 12.5, swatch, r=1.2, proud=.18)
+        for x in (49.0, 80.0):
+            m.box('nickel-dark', (x, -.12, -1.0), (3.0, .22, 28.0))
+        for z in (-15.0, 13.0):
+            m.box('nickel-dark', (64.5, -.12, z), (34.0, .22, 3.0))
+
+    # Folded cover seams and blind-mate contacts make the exact long/short
+    # envelopes legible at oblique angles without adding exterior volume.
+    for y in (-depth * .28, -depth * .57, -depth * .84):
+        m.box('nickel-dark', (0, y, height / 2 - .75), (width - 5.0, 1.0, 1.0))
+    contact_span = min(width * .32, 42.0)
+    for x in (-contact_span, 0.0, contact_span):
+        m.box('contact-gold', (x, -depth + .8, 0), (7.0, 1.1, 11.0), skip='-y')
+    face.build()
+    back.build()
+
+    objs = m.finish(fx.make_materials('c9300', 'zte'))
+    objs.append(_rear_labels(((label, 0, 16.0, .00020),),
+                             f'zte-{label.lower()}-labels', y_mm=-.02))
+    fx.export(objs, out)
+
+
+def _zte_9900_fan(out, label, width, height, depth):
+    """Exact 84.4 x 84.4 x 233.6 mm ZXR10 9900 fan cartridge."""
+    sku = spec.c9300()
+    m = fx.Model(f'zte-{label.lower()}', sku)
+    m.box('nickel', (0, -depth / 2, 0), (width, depth, height), skip='-y +y')
+    face = fx.Panel(m, -.3, 1, spec.swatch_uv('nickel'), width, height,
+                    skirt=1.2, chamfer=1.0)
+    back = fx.Panel(m, -depth + .3, -1, spec.swatch_uv('nickel'), width, height,
+                    skirt=1.0, chamfer=.8)
+    fx.fan_tray(face, -5.0, 1.0, 66.0, 66.0, r=27.0, blades=9)
+    fx.led(face, 34.0, 30.0, 'led-green', r=1.5, proud=.2)
+    fx.screw(face, 34.0, -30.0, r=1.5, proud=.2)
+    # Narrow pinch handle on the right edge; the source does not dimension it.
+    for z in (-21.0, 20.0):
+        m.box('nickel-dark', (34.0, -.12, z), (3.0, .22, 15.0))
+    m.box('nickel-dark', (34.0, -.12, -.5), (3.0, .22, 31.0))
+    for y in (-depth * .32, -depth * .66):
+        m.box('nickel-dark', (0, y, height / 2 - .8), (width - 4.0, 1.2, 1.2))
+        m.box('nickel-dark', (0, y, -height / 2 + .8), (width - 4.0, 1.2, 1.2))
+    for x in (-8.0, 0.0, 8.0):
+        m.box('contact-gold', (x, -depth + .8, 0), (4.0, 1.1, 10.0), skip='-y')
+    face.build()
+    back.build()
+
+    objs = m.finish(fx.make_materials('c9300', 'zte'))
+    objs.append(_rear_labels(((label, 0, -36.0, .00020),),
+                             f'zte-{label.lower()}-labels', y_mm=-.02))
+    fx.export(objs, out)
+
+
+def _extreme_slx9740_fan(out, label, width, height, depth, airflow):
+    """Exact-envelope XN-FAN-003 hot-swap fan cartridge for SLX 9740-40C."""
+    sku = spec.c9300()
+    m = fx.Model(f'extreme-{label.lower()}', sku)
+    m.box('nickel', (0, -depth / 2, 0), (width, depth, height), skip='-y +y')
+    face = fx.Panel(m, -.35, 1, spec.swatch_uv('nickel'), width, height,
+                    skirt=1.2, chamfer=.7)
+    back = fx.Panel(m, -depth + .35, -1, spec.swatch_uv('nickel'), width, height,
+                    skirt=1.0, chamfer=.7)
+    fx.fan_tray(face, 0, 1.0, 36.0, 36.0, r=13.7, blades=7)
+
+    # The guide illustration shows the spring-clip pull tab below the fan.
+    # Extreme identifies F airflow with red and R airflow with blue.
+    tab_swatch = 'led-red' if airflow == 'front-to-back' else 'pull-blue'
+    m.box(tab_swatch, (0, -.9, -16.8), (23.0, 1.0, 4.5))
+    fx.led(face, 14.8, 15.0, 'led-green', r=.9, proud=.2)
+    for y in (-depth * .26, -depth * .52, -depth * .78):
+        m.box('nickel-dark', (0, y, height / 2 - 1.0), (width - 3.0, 1.4, 1.4))
+        m.box('nickel-dark', (0, y, -height / 2 + 1.0), (width - 3.0, 1.4, 1.4))
+    for x in (-8.0, 0.0, 8.0):
+        m.box('contact-gold', (x, -depth + .9, 0), (4.0, 1.2, 10.0), skip='-y')
+    face.build()
+    back.build()
+
+    objs = m.finish(fx.make_materials('c9300', 'extreme'))
+    objs.append(_rear_labels(((label.removeprefix('XN-FAN-'), 0, -15.5, .00020),),
+                             f'extreme-{label.lower()}-labels', y_mm=-.02))
+    fx.export(objs, out)
+
+
 MODULE_BUILDERS.update({
+    'pwr-c1-715wac-p': ('cisco-c9300-psu', {'label': 'PWR-C1-715WAC-P', 'width': 82.55, 'height': 40.1,
+                                             'depth': 309.9, 'face_kind': 'ac-standard'}),
+    'pwr-c1-715wac': ('cisco-c9300-psu', {'label': 'PWR-C1-715WAC', 'width': 82.55, 'height': 40.1,
+                                           'depth': 309.9, 'face_kind': 'ac-standard'}),
+    'pwr-c1-1100wac-p': ('cisco-c9300-psu', {'label': 'PWR-C1-1100WAC-P', 'width': 82.55, 'height': 40.1,
+                                              'depth': 348.2, 'face_kind': 'ac-standard'}),
+    'pwr-c1-1900wac-p': ('cisco-c9300-psu', {'label': 'PWR-C1-1900WAC-P', 'width': 82.55, 'height': 40.1,
+                                              'depth': 348.2, 'face_kind': 'ac-1900'}),
+    'pwr-c1-715wdc': ('cisco-c9300-psu', {'label': 'PWR-C1-715WDC', 'width': 82.55, 'height': 40.1,
+                                          'depth': 309.9, 'face_kind': 'dc-715'}),
+    'fan-t2': ('cisco-c9300-fan', {'label': 'FAN-T2', 'width': 43.9, 'height': 41.1, 'depth': 107.6}),
+    'up1302c-12': ('mikrotik-up1302c12', {'width': 55, 'height': 34, 'depth': 106}),
+    'os6560-bp-px': ('ale-os6560-bppx', {'width': 73, 'height': 40, 'depth': 185}),
+    'jpsu-1600-c-ac-afo': ('juniper-ex4400-1600w', {'width': 83, 'height': 40.4, 'depth': 225.6}),
+    'rpd2151-48s48': ('raisecom-rpd2151', {'width': 97, 'height': 25, 'depth': 222}),
+    'iscom6860-10-fans381': ('raisecom-fans381', {'width': 36.8, 'height': 264.3, 'depth': 216}),
+    '9900acpwa': ('zte-9900-psu', {'label': '9900ACPWA', 'width': 102, 'height': 42,
+                                   'depth': 450.9, 'input_kind': 'ac'}),
+    '9900dcpwa': ('zte-9900-psu', {'label': '9900DCPWA', 'width': 191.3, 'height': 42,
+                                   'depth': 174.7, 'input_kind': 'dc'}),
+    '9900fanb': ('zte-9900-fan', {'label': '9900FANB', 'width': 84.4, 'height': 84.4,
+                                  'depth': 233.6}),
     'gxt5-ebc72vrt2u': ('ebm', {'label': 'GXT5-EBC72VRT2U', 'width': 430, 'height': 85, 'depth': 540}),
     'srt192rmbp': ('ebm', {'label': 'SRT192RMBP', 'width': 432, 'height': 130, 'depth': 682.7}),
-    'bp72v60art2u': ('ebm', {'label': 'BP72V60ART2U', 'width': 433, 'height': 88, 'depth': 600}),
+    'bp72v60art2u': ('bp72', {'label': 'BP72V60ART2U', 'width': 433, 'height': 88, 'depth': 600}),
+    'bpe72v60art2u': ('bpe72', {'label': 'BPE72V60ART2U', 'width': 433, 'height': 88, 'depth': 600,
+                                'fixed_dc_cable': True}),
     'r48-3500e': ('rect', {'label': 'R48-3500e', 'width': 85.3, 'height': 132, 'depth': 287}),
-    '9pxebm72rt2u': ('ebm', {'label': '9PXEBM72RT2U', 'width': 440, 'height': 86.5, 'depth': 603.5, 'skin': 'cisco'}),
-    'dpr-2900b-48': ('rect', {'label': 'DPR-2900B-48', 'width': 125.5, 'height': 41, 'depth': 269.9}),
-    'network-m3': ('nmc', {'width': 66, 'height': 41, 'depth': 132, 'ports': [('rj45', 0, 0), ('led', 24, 12)]}),
-    'rmcard205': ('nmc', {'width': 54, 'height': 36.1, 'depth': 76.5,
-                          'ports': [('rj45', -12, 0), ('rj45n', 12, 0), ('led', 0, 13)]}),
-    'ap9641': ('nmc', {'width': 121, 'height': 38, 'depth': 114,
-                       'ports': [('rj45', -35, 0), ('micro', 5, 0), ('led', 40, 8), ('led', 40, -8)]}),
-    'rdu120': ('nmc', {'width': 84, 'height': 34, 'depth': 60,
-                       'ports': [('rj45', -26, 0), ('sock', 2, 0), ('sock', 24, 0)]}),
+    'r48-3000e3b': ('vertiv-esure', {'label': 'R48-3000E3B', 'width': 84.5, 'height': 41, 'depth': 330,
+                                     'label_swatch': 'led-green'}),
+    'r48-3500e3': ('vertiv-esure', {'label': 'R48-3500e3', 'width': 84.5, 'height': 41, 'depth': 330,
+                                    'label_swatch': 'led-green'}),
+    'r48-3500e4': ('vertiv-esure', {'label': 'R48-3500E4', 'width': 84.5, 'height': 41, 'depth': 330,
+                                    'label_swatch': 'led-green', 'light_legend': True}),
+    'i230-1200': ('vertiv-esure', {'label': 'I230-1200', 'width': 84.5, 'height': 41, 'depth': 252.5,
+                                   'label_swatch': 'rubber'}),
+    '9pxebm72rt': ('eaton9pxebm', {'label': '9PXEBM72RT', 'width': 439.42, 'height': 86.36, 'depth': 604.52}),
+    '9pxebm72rt2u': ('eaton9pxebm', {'label': '9PXEBM72RT2U', 'width': 440, 'height': 86.5, 'depth': 605}),
+    'dpr-2900b-48': ('dpr2900b', {'label': 'DPR 2900B', 'width': 125.5, 'height': 41, 'depth': 269.9}),
+    'network-m3': ('networkm3', {'width': 66, 'height': 41, 'depth': 132}),
+    'rmcard205': ('rmcard205', {'width': 54, 'height': 36.1, 'depth': 76.5}),
+    'ap9641': ('ap9641', {'width': 121, 'height': 38, 'depth': 114}),
+    'rdu120': ('rdu120', {'width': 75.5, 'height': 37, 'depth': 132}),
+    '02312tmx': ('huawei-pm30k', {'width': 442, 'height': 86, 'depth': 620}),
+    '3915102002-s': ('delta-dph20', {'width': 445, 'height': 88, 'depth': 576}),
+    'xn-acpwr-1600w-f': ('extreme-slx-psu', {'label': 'XN-ACPWR-1600W-F', 'width': 86.3, 'height': 40.1, 'depth': 240,
+                                             'input_kind': 'ac', 'airflow': 'front-to-back'}),
+    'xn-acpwr-1600w-r': ('extreme-slx-psu', {'label': 'XN-ACPWR-1600W-R', 'width': 86.3, 'height': 40.1, 'depth': 240,
+                                             'input_kind': 'ac', 'airflow': 'back-to-front'}),
+    'xn-dcpwr-1600w-f': ('extreme-slx-psu', {'label': 'XN-DCPWR-1600W-F', 'width': 86.3, 'height': 40.1, 'depth': 255,
+                                             'input_kind': 'dc', 'airflow': 'front-to-back'}),
+    'xn-fan-003-f': ('extreme-slx-fan', {'label': 'XN-FAN-003-F', 'width': 40.1, 'height': 40.1, 'depth': 139.9,
+                                         'airflow': 'front-to-back'}),
+    'xn-fan-003-r': ('extreme-slx-fan', {'label': 'XN-FAN-003-R', 'width': 40.1, 'height': 40.1, 'depth': 139.9,
+                                         'airflow': 'back-to-front'}),
 })
 def _xcvr_module(out, family, iface):
     """Pluggable transceiver / DAC / AOC outline per its MSA. Origin = cage positive stop (the bezel plane), -Y is the
@@ -1128,14 +2777,196 @@ def _xcvr_module(out, family, iface):
     fx.export(m.finish(fx.make_materials('c9300', 'cisco')), out)
 
 
+def _mikrotik_splusrj10(out):
+    """Exact S+RJ10 SKU on its normative SFF-8432 body.
+
+    SFF-8432 Rev 5.2a verifies the 13.55 x 8.55 mm body and 47.50 mm
+    positive-stop-to-rear length. MikroTik publishes clear exact-product
+    photography but no dimensioned copper nose drawing, so nose dimensions,
+    latch offsets and the small pull cue are authored visual proportions.
+    """
+    body_w, body_h, rear = 13.55, 8.55, 47.5
+    nose_w, nose_h, nose_l = 15.5, 13.2, 18.0
+    m = fx.Model('mikrotik-splusrj10', spec.c9300())
+
+    # Normative cage body. Its front face is omitted where the wider copper
+    # nose joins it; the rear remains closed around the card-edge cue.
+    m.box('transceiver', (0, rear / 2, 0), (body_w, rear, body_h), skip='-y')
+    m.box('contact-gold', (0, rear - .8, -1.35), (10.4, 1.6, .72), skip='+y -y')
+
+    # Official-photo-guided RJ45 service nose. Leave both end faces open so
+    # the real front opening and the body join do not create coplanar shards.
+    m.box('nickel', (0, -nose_l / 2, 0), (nose_w, nose_l, nose_h), skip='+y -y')
+    front = fx.Panel(m, -nose_l, -1, lambda x, y, z: spec.swatch_uv('nickel'),
+                     nose_w, nose_h, skirt=2.0, chamfer=.45)
+    fx.rj45(front, 0, .15, w=11.9, h=9.1, surround='nickel-dark', contacts=True)
+    front.build()
+
+    # The product photograph shows a white identification patch, twin top
+    # retention tabs and a small bottom pull/release cue. No vendor artwork is
+    # embedded; these shapes only reproduce the physical reading hierarchy.
+    m.box('psu-label', (0, 27.0, body_h / 2 + .08), (11.2, 25.5, .16), skip='-z')
+    for x in (-3.25, 3.25):
+        m.box('cage-spring', (x, 5.2, body_h / 2 + .42), (2.5, 6.6, .84), skip='-z')
+    m.box('nickel-dark', (0, -15.0, -nose_h / 2 - .55), (7.6, 4.4, 1.1), skip='+z')
+
+    fx.export(m.finish(fx.make_materials('c9300', 'cisco')), out)
+
+
 MODULE_BUILDERS.update({
     'xcvr-sfp-lc': ('xcvr', {'family': 'sfp', 'iface': 'lc'}),
     'xcvr-sfp-dac': ('xcvr', {'family': 'sfp', 'iface': 'dac'}),
     'xcvr-qsfp-lc': ('xcvr', {'family': 'qsfp', 'iface': 'lc'}),
     'xcvr-qsfp-mpo': ('xcvr', {'family': 'qsfp', 'iface': 'mpo'}),
     'xcvr-qsfp-dac': ('xcvr', {'family': 'qsfp', 'iface': 'dac'}),
+    'mikrotik-splusrj10': ('mikrotik-splusrj10', {}),
 })
-_MODULE_FUNCS = {'board': _board_module, 'ebm': _ebm_module, 'rect': _rect_module, 'nmc': _nmc_module, 'xcvr': _xcvr_module}
+
+
+def _cisco_stack_cable(out, label, length_m, family, turns=0, coil_diameter_mm=None):
+    """Dedicated posed visual for one orderable C9300 stacking cable SKU.
+
+    Stock length and the StackWise bend/coil limits are vendor facts. Cisco
+    publishes neither cable OD nor connector mechanical drawings, so those
+    parts are deliberately simple authored cues and are tagged UNVERIFIED in
+    the catalogue. The curve centreline is dressed to the published stock
+    length; a published minimum coil diameter is never undercut.
+    """
+    fx.Model(label.lower(), spec.c9300())  # clear all scene datablocks between isolated keys
+
+    def material(name, colour, metallic=0.0, roughness=.72):
+        mat = bpy.data.materials.new(f'{label}-{name}')
+        mat.use_nodes = True
+        bsdf = mat.node_tree.nodes.get('Principled BSDF')
+        bsdf.inputs['Base Color'].default_value = (*colour, 1)
+        bsdf.inputs['Metallic'].default_value = metallic
+        bsdf.inputs['Roughness'].default_value = roughness
+        return mat
+
+    rubber = material('cable-rubber', (.009, .011, .014))
+    shell = material('connector-shell', (.055, .064, .072), .12, .48)
+    metal = material('connector-contact', (.34, .38, .40), .72, .28)
+    green = material('green-end-band', (.045, .46, .17), 0, .42)
+    yellow = material('yellow-end-band', (.88, .66, .035), 0, .42)
+    stack_band = material('stackwise-band', (.08, .27, .48), .05, .38)
+
+    radius = (coil_diameter_mm or 0) * .0005
+    if turns:
+        if not radius:
+            radius = .08  # authored relaxed StackPower service loop
+        segments = turns * 96
+        layer = .0028
+        circle = [Vector((
+            radius * math.cos(math.pi + 2 * math.pi * turns * i / segments),
+            -layer * turns / 2 + layer * turns * i / segments,
+            radius * math.sin(math.pi + 2 * math.pi * turns * i / segments),
+        )) for i in range(segments + 1)]
+        circle_length = sum((b - a).length for a, b in zip(circle, circle[1:]))
+        tail = max(.025, (length_m - circle_length) / 2)
+        points = [circle[0] + Vector((-tail, 0, 0)), *circle, circle[-1] + Vector((-tail, 0, 0))]
+    else:
+        # Short cables are shown as a relaxed arch, never a falsely tight coil.
+        samples = 72
+        span, rise = length_m * .72, min(.07, length_m * .19)
+        points = [Vector((span * (i / samples - .5), 0, rise * math.sin(math.pi * i / samples)))
+                  for i in range(samples + 1)]
+        actual = sum((b - a).length for a, b in zip(points, points[1:]))
+        scale = length_m / actual
+        points = [p * scale for p in points]
+
+    centreline = sum((b - a).length for a, b in zip(points, points[1:]))
+    cable_data = bpy.data.curves.new(f'{label}-cable', 'CURVE')
+    cable_data.dimensions = '3D'
+    cable_data.resolution_u = 3
+    cable_data.bevel_depth = .0045 if family == 'stackwise' else .005
+    cable_data.bevel_resolution = 3
+    spline = cable_data.splines.new('POLY')
+    spline.points.add(len(points) - 1)
+    for point, co in zip(spline.points, points):
+        point.co = (*co, 1)
+    cable_data.materials.append(rubber)
+    cable = bpy.data.objects.new(f'{label}-cable', cable_data)
+    cable['sku'] = label
+    cable['stock_length_m'] = length_m
+    cable['centreline_length_m'] = round(centreline, 6)
+    cable['geometry_status'] = 'authored connector/OD; vendor-verified stock length'
+    if coil_diameter_mm:
+        cable['minimum_coiled_diameter_mm'] = coil_diameter_mm
+    bpy.context.scene.collection.objects.link(cable)
+    objects = [cable]
+
+    def box(name, centre, dims, direction, mat):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=centre)
+        obj = bpy.context.object
+        obj.name = f'{label}-{name}'
+        obj.scale = Vector(dims) / 2
+        obj.rotation_mode = 'QUATERNION'
+        obj.rotation_quaternion = Vector((1, 0, 0)).rotation_difference(Vector(direction).normalized())
+        obj.data.materials.append(mat)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        objects.append(obj)
+        return obj
+
+    start_tangent = (points[1] - points[0]).normalized()
+    end_tangent = (points[-1] - points[-2]).normalized()
+    connector = (.038, .030, .018) if family == 'stackpower' else (.035, .026, .015)
+    start_centre = points[0] - start_tangent * connector[0] / 2
+    end_centre = points[-1] + end_tangent * connector[0] / 2
+    box('connector-a', start_centre, connector, start_tangent, shell)
+    box('connector-b', end_centre, connector, end_tangent, shell)
+    band_a, band_b = ((green, yellow) if family == 'stackpower' else (stack_band, stack_band))
+    band_dims = (.008, connector[1] * 1.05, connector[2] * 1.05)
+    box('end-band-a', points[0] - start_tangent * .005, band_dims, start_tangent, band_a)
+    box('end-band-b', points[-1] + end_tangent * .005, band_dims, end_tangent, band_b)
+    contact_dims = (.003, connector[1] * .68, connector[2] * .68)
+    box('contact-a', points[0] - start_tangent * (connector[0] + .0015), contact_dims, start_tangent, metal)
+    box('contact-b', points[-1] + end_tangent * (connector[0] + .0015), contact_dims, end_tangent, metal)
+    fx.export(objects, out)
+
+
+MODULE_BUILDERS.update({
+    'stack-t1-50cm': ('cisco-stack-cable', {'label': 'STACK-T1-50CM', 'length_m': .5, 'family': 'stackwise'}),
+    'stack-t1-1m': ('cisco-stack-cable', {'label': 'STACK-T1-1M', 'length_m': 1.0, 'family': 'stackwise',
+                                          'turns': 2, 'coil_diameter_mm': 132}),
+    'stack-t1-3m': ('cisco-stack-cable', {'label': 'STACK-T1-3M', 'length_m': 3.0, 'family': 'stackwise',
+                                          'turns': 5, 'coil_diameter_mm': 182}),
+    'cab-spwr-30cm': ('cisco-stack-cable', {'label': 'CAB-SPWR-30CM', 'length_m': .3, 'family': 'stackpower'}),
+    'cab-spwr-150cm': ('cisco-stack-cable', {'label': 'CAB-SPWR-150CM', 'length_m': 1.5, 'family': 'stackpower',
+                                             'turns': 2}),
+    'ex4400-em-4s': ('juniper-ex4400-em', {'label': 'EX4400-EM-4S', 'port_kind': 'sfp',
+                                           'width': 74, 'height': 32, 'depth': 55}),
+    'ex4400-em-4y': ('juniper-ex4400-em', {'label': 'EX4400-EM-4Y', 'port_kind': 'sfp',
+                                           'width': 74, 'height': 32, 'depth': 55}),
+    'ex4400-em-1c': ('juniper-ex4400-em', {'label': 'EX4400-EM-1C', 'port_kind': 'qsfp',
+                                           'width': 74, 'height': 32, 'depth': 55}),
+})
+_MODULE_FUNCS = {
+    'board': _board_module, 'ebm': _ebm_module, 'bp72': _cyberpower_72v60a_ebm,
+    'bpe72': _cyberpower_72v60a_ebm,
+    'eaton9pxebm': _eaton_9px_ebm_module,
+    'rect': _rect_module,
+    'vertiv-esure': _vertiv_esure_module,
+    'dpr2900b': _delta_dpr2900b_module, 'nmc': _nmc_module,
+    'networkm3': _network_m3_module, 'ap9641': _ap9641_module,
+    'rdu120': _rdu120_module, 'rmcard205': _rmcard205_module,
+    'huawei-pm30k': _huawei_pm30k_module,
+    'delta-dph20': _delta_dph20_module,
+    'extreme-slx-psu': _extreme_slx9740_psu,
+    'extreme-slx-fan': _extreme_slx9740_fan,
+    'cisco-c9300-psu': _cisco_c9300_psu,
+    'cisco-c9300-fan': _cisco_c9300_fan,
+    'mikrotik-up1302c12': _mikrotik_up1302c12,
+    'ale-os6560-bppx': _ale_os6560_bppx,
+    'juniper-ex4400-1600w': _juniper_ex4400_1600w_psu,
+    'raisecom-rpd2151': _raisecom_rpd2151,
+    'raisecom-fans381': _raisecom_fans381,
+    'zte-9900-psu': _zte_9900_psu,
+    'zte-9900-fan': _zte_9900_fan,
+    'xcvr': _xcvr_module,
+    'mikrotik-splusrj10': _mikrotik_splusrj10,
+    'cisco-stack-cable': _cisco_stack_cable,
+    'juniper-ex4400-em': _juniper_ex4400_em,
+}
 
 
 def build_module_assets(out_dir, only=()):

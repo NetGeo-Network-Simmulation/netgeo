@@ -119,8 +119,34 @@ def test_default_assembly_totals():
     assert totals("zte-zxa10-c620")[1] == 32 + 8                 # unchanged from the former pack: 2 GPON cards + 2 x 4 uplinks
     assert totals("nokia-lightspan-fx-olt")[1] == 2 * 16 + 2 * 2
     assert totals("vsol-v5600x7")[1] == 16 + 8 + 1
-    assert totals("raisecom-iscom6860")[1] == 16 + 2
+    # GP16 16 PON + XP2A 2 uplinks + SMCA 1 management interface.
+    assert totals("raisecom-iscom6860")[1] == 16 + 2 + 1
     assert totals("calix-axos-e7-2")[1] == 2 * (8 + 4 + 2)       # unchanged: 16 PON + 8 SFP+ + 4 QSFP-DD
+
+
+def test_raisecom_iscom6860_exact_card_envelopes_and_power():
+    expected = {
+        "ISCOM6800-SMCA": ((392, 25, 222), 1.1, 72),
+        "ISCOM6800-GP16": ((392, 22.5, 222), 1.05, 70),
+        "ISCOM6800-XP2A": ((195, 25, 222), 0.41, 13),
+    }
+    for part, (envelope, weight, max_w) in expected.items():
+        module = CAT[part]
+        physical = module.model_extra["physical"]
+        assert tuple(physical[key] for key in ("width_mm", "height_mm", "depth_mm")) == envelope
+        assert module.model_extra["weight_kg"] == weight
+        assert module.power["max_w"] == max_w
+        assert module.field_provenance["dimensions"]["status"] == "V"
+    assert CAT["ISCOM6800-SMCA"].model_extra["hot_swap"] is True
+
+
+def test_calix_xg801_preserves_current_and_legacy_product_ids_without_transferring_power():
+    module = CAT["XG801"]
+    assert module.model_extra["part_numbers"] == ["100-05529", "100-06033"]
+    assert module.field_provenance["part_number"]["status"] == "V"
+    assert module.field_provenance["port_counts"]["status"] == "V"
+    assert module.field_provenance["ports"]["status"] == "UNVERIFIED"
+    assert module.power == {"typical_w": None, "max_w": None}
 
 
 # --- install / remove change the interfaces --------------------------------------------------------------------

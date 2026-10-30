@@ -1,14 +1,5 @@
 {
-  "asset_status": {
-    "modules:S+RJ10": {
-      "reason": "no verified outline: a 10GBASE-T copper SFP+ nose protrudes past the SFF-8432 Table 4-3 length A (10.00 mm recommended maximum) and the MikroTik page prints no mm outline",
-      "status": "placeholder"
-    },
-    "modules:UP1302C-12": {
-      "reason": "no verified module dimensions: MikroTik publishes no per-module mm figure (only the host chassis size; the product page read prints no adapter dimensions)",
-      "status": "placeholder"
-    }
-  },
+  "asset_status": {},
   "assets": {
     "devices": {
       "cell-site:mikrotik-ltap-lte7-fwa": {
@@ -52,11 +43,17 @@
       "modules:S+85DLC03D": {
         "glb": "/3d/modules/xcvr-sfp-lc.glb"
       },
+      "modules:S+RJ10": {
+        "glb": "/3d/modules/mikrotik-splusrj10.glb"
+      },
       "modules:S-31DLC20D": {
         "glb": "/3d/modules/xcvr-sfp-lc.glb"
       },
       "modules:S-85DLC05D": {
         "glb": "/3d/modules/xcvr-sfp-lc.glb"
+      },
+      "modules:UP1302C-12": {
+        "glb": "/3d/modules/up1302c-12.glb"
       },
       "modules:XQ+85MP01D": {
         "glb": "/3d/modules/xcvr-qsfp-mpo.glb"

@@ -8,9 +8,15 @@
       "category": "psu",
       "input": "ac",
       "power": {
-        "rated_w": 129.6
+        "rated_w": 130,
+        "efficiency": 0.9
       },
       "hot_swap": false,
+      "physical": {
+        "width_mm": 55,
+        "height_mm": 34,
+        "depth_mm": 106
+      },
       "compatible_hosts": [
         "device:mikrotik-ccr2116-12g-4splus",
         "device:mikrotik-crs326-l3"
@@ -18,18 +24,28 @@
       "field_provenance": {
         "power": {
           "status": "V",
-          "source": "https://mikrotik.com/product/up1302c_12",
-          "note": "MikroTik prints '12V 10.8A'; 12 x 10.8 = 129.6 W is derived arithmetic, not a vendor-printed wattage."
+          "source": "https://help.mikrotik.com/docs/spaces/UM/pages/14222381/UP1302C-12",
+          "note": "The exact MikroTik user manual identifies the open-frame PSU as 12 VDC, 10.8 A and 130 W."
         },
         "input": {
           "status": "V",
-          "source": "https://mikrotik.com/product/ccr2116_12g_4splus",
-          "note": "Fed from the 100-240 VAC, 47-63 Hz inlets on the CCR2116 page; the PSU page itself prints no input range."
+          "source": "https://help.mikrotik.com/docs/spaces/UM/pages/14222381/UP1302C-12",
+          "note": "The exact PSU manual publishes a 90-264 VAC input range."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://help.mikrotik.com/docs/spaces/UM/pages/14222381/UP1302C-12",
+          "note": "The exact PSU manual publishes 90% efficiency."
         },
         "hot_swap": {
           "status": "V",
-          "source": "https://forum.mikrotik.com/t/psu2-failure-on-mikrotik-cloud-router-ccr2116-12g-4s-after-power-outage/182712/2",
-          "note": "An internal open-frame supply: replacing it means opening the device (forum report; MikroTik does not say it is hot-swappable). Not a tool-free FRU."
+          "source": "https://help.mikrotik.com/docs/spaces/UM/pages/14222381/UP1302C-12",
+          "note": "Replacement requires removing the device top cover, unplugging the PCB lead and removing four screws. It is an internal service part, not a live hot-swap cartridge."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://help.mikrotik.com/docs/spaces/UM/pages/14222381/UP1302C-12",
+          "note": "MikroTik publishes 55 x 106 x 34 mm. The official product photograph and open-frame installation orientation establish 55 mm board width, 106 mm board depth and 34 mm assembled height."
         },
         "compatibility": {
           "status": "V",

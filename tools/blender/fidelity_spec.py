@@ -62,6 +62,10 @@ PALETTE = {
     'iec-body': ((16, 16, 18), .60, 0, None),
     'pin': ((190, 192, 196), .35, .70, None),
     'ear-black': ((28, 29, 32), .50, .35, None),
+    # Exposed management/line-card PCB substrate. Kept non-emissive and at the
+    # end of the atlas so adding it cannot move any established swatch UV.
+    'pcb-green': ((27, 92, 63), .58, 0, None),
+    'pull-green': ((74, 190, 34), .48, .08, None),
 }
 PAL_COLS, PAL_ROWS = 16, 4
 
@@ -105,6 +109,33 @@ SKINS = {
         'rear': (110, 114, 116), 'top': (191, 194, 194), 'brushed': .014,
         'ink': (36, 42, 48), 'ink_dim': (96, 102, 106), 'accent': (18, 82, 156),
         'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'nokia', 'logo_aspect': 4.6,
+    },
+    'dzs': {
+        # Velocity V14 official product photography shows the shelf, rack ears,
+        # fan cover and cable-management tray in the same saturated blue.
+        'shell': (28, 76, 132), 'shell_rough': .55, 'shell_metal': .34,
+        'face': (36, 91, 151), 'face_rough': .48, 'face_metal': .30,
+        'rear': (45, 68, 91), 'top': (31, 79, 135), 'brushed': .010,
+        'ink': (242, 246, 250), 'ink_dim': (194, 210, 226), 'accent': (111, 179, 224),
+        'ear': 'pull-blue', 'font': 'arialbd', 'logo': 'dzs', 'logo_aspect': 2.8,
+    },
+    'iskratel': {
+        # Current Kontron photography shows a galvanized/brushed shelf with
+        # Iskratel's bright green ejectors and centre switching blades.
+        'shell': (187, 190, 188), 'shell_rough': .43, 'shell_metal': .52,
+        'face': (198, 201, 198), 'face_rough': .40, 'face_metal': .48,
+        'rear': (137, 141, 140), 'top': (194, 197, 195), 'brushed': .020,
+        'ink': (82, 84, 88), 'ink_dim': (111, 114, 116), 'accent': (78, 190, 32),
+        'ear': 'ear-silver', 'font': 'arialbd', 'logo': 'iskratel', 'logo_aspect': 4.7,
+    },
+    'raisecom': {
+        # Current ISCOM6800E photography: galvanized silver card cage, black
+        # top cover/rack ears and a restrained orange Raisecom accent.
+        'shell': (57, 59, 59), 'shell_rough': .54, 'shell_metal': .30,
+        'face': (178, 181, 180), 'face_rough': .42, 'face_metal': .48,
+        'rear': (98, 101, 101), 'top': (53, 55, 55), 'brushed': .018,
+        'ink': (39, 41, 42), 'ink_dim': (91, 94, 95), 'accent': (224, 87, 30),
+        'ear': 'ear-black', 'font': 'arialbd', 'logo': 'raisecom', 'logo_aspect': 4.8,
     },
     'juniper': {
         'shell': (177, 181, 184), 'shell_rough': .42, 'shell_metal': .46,
@@ -745,6 +776,205 @@ def nokia_lightspan_fx16():
         tuple(f'lt{i}' for i in range(1, 17)) + ('nta', 'ntb'), 23,
         rear_frus={'fan': [0]},
     ) | {'ears': False}
+
+
+def dzs_velocity_v14():
+    """V-CHASSIS-V14: exact 441 x 622 x 280 mm envelope and 18-slot inventory.
+
+    The current DZS datasheet verifies slot counts but not faceplate offsets;
+    the band proportions and slot ordering below are authored from the official
+    front product image and intentionally remain visual-only cues.
+    """
+    W, H, L = 441, 622, 280
+    slot_ids = ('mgmt1', 'mgmt2') + tuple(f'svc{i}' for i in range(1, 8)) + ('fabric-a', 'fabric-b') + tuple(f'svc{i}' for i in range(8, 15))
+    gap, slot_w, slot_h, slot_z = 2.4, 19.0, 390.0, 17.0
+    start = -(len(slot_ids) * slot_w + (len(slot_ids) - 1) * gap) / 2 + slot_w / 2
+    brand = {'logo': (-194, 286, 8.5), 'title': (-166, 286, 4.2, 'l'), 'line': None}
+    sku = _rack('dzs-velocity-v14', 'dzs', W, H, L, 'Velocity V14', [], brand=brand)
+    sku['module_slots'] = [
+        (slot_id, start + index * (slot_w + gap), -4, slot_w, slot_h)
+        for index, slot_id in enumerate(slot_ids)
+    ]
+    # A representative population makes the tall shelf legible without
+    # asserting module SKUs that DZS does not publish in this ordering table.
+    # svc1 and fabric-a use the pack's explicitly UNVERIFIED port population;
+    # every other face remains a detailed filler/management visual cue.
+    card_faces = {slot_id: (slot_id.upper(), []) for slot_id in slot_ids}
+    card_faces['mgmt1'] = ('MGMT 1', [('rj45', 2), ('led', 3)])
+    card_faces['mgmt2'] = ('MGMT 2', [('rj45', 2), ('led', 3)])
+    card_faces['svc1'] = ('ACCESS 1', [('lc', 16), ('led', 2)])
+    card_faces['fabric-a'] = ('FABRIC A', [('qsfp', 2), ('lc', 4), ('rj45', 2), ('led', 2)])
+    sku['card_faces'] = card_faces
+    sku['front'] += [
+        ('vents', -202, 225, 202, 272, 6.4, 3.0, 'hex'),
+        ('text', -193, 216, 'FAN / AIR INLET', 1.8, 'l', 'ink_dim'),
+        ('line', -205, 205, 205, 205, .6, 'accent'),
+        ('text', 0, -218, '1   2   3   4   5   6   7        A   B        8   9   10   11   12   13   14', 1.35, 'c', 'ink_dim'),
+        ('line', -205, -229, 205, -229, .6, 'accent'),
+        ('vents', -205, -294, 205, -242, 6.2, 3.0, 'hex'),
+        ('text', -193, -237, 'CABLE MANAGEMENT / FILTER', 1.8, 'l', 'ink_dim'),
+    ]
+    sku['rear'] = [('text', -202, 292, 'V-CHASSIS-V14', 1.8, 'l', 'ink_dim')]
+    sku['module_base'] = (slot_w, slot_h)
+    sku['screws'] = False
+    return sku
+
+
+def iskratel_lumia_t14():
+    """Current Lumia T14 public model: 482.6 x 578 x 290 mm envelope.
+
+    Kontron's February 2026 overview verifies the envelope, 14 slots and the
+    12+2 / 13+1 subscriber-to-central layouts.  This authored face follows the
+    current manufacturer image in its duplicated-central, fully populated
+    presentation; exact millimetre offsets are visual cues, not CAD data.
+    """
+    W, H, L = 482.6, 578, 290
+    slot_ids = tuple(f'svc{i}' for i in range(1, 7)) + ('central-a', 'central-b') + tuple(f'svc{i}' for i in range(7, 13))
+    gap, slot_w, slot_h, slot_z = 3.0, 24.0, 430.0, 47.0
+    start = -(len(slot_ids) * slot_w + (len(slot_ids) - 1) * gap) / 2 + slot_w / 2
+    brand = {'logo': (-189, -247, 7.0), 'title': (-151, -247, 3.4, 'l'), 'line': (-207, -261, 207)}
+    sku = _rack('iskratel-lumia-t14', 'iskratel', W, H, L, 'Lumia T14', [], brand=brand)
+    sku['module_slots'] = [
+        (slot_id, start + index * (slot_w + gap), slot_z, slot_w, slot_h)
+        for index, slot_id in enumerate(slot_ids)
+    ]
+    card_faces = {slot_id: (slot_id.upper(), [('lc', 16), ('led', 2)]) for slot_id in slot_ids if slot_id.startswith('svc')}
+    card_faces['central-a'] = ('P300T A', [('rj45', 4), ('qsfp', 2), ('lc', 4), ('led', 3)])
+    card_faces['central-b'] = ('P300T B', [('rj45', 4), ('qsfp', 2), ('lc', 4), ('led', 3)])
+    sku['card_faces'] = card_faces
+    sku['card_face_swatch'] = 'ear-silver'
+    sku['card_face_swatches'] = {'central-a': 'pull-green', 'central-b': 'pull-green'}
+    sku['card_handle_swatch'] = 'pull-green'
+    sku['front'] += [
+        ('text', 0, -184, '1   2   3   4   5   6      7   8      9   10   11   12   13   14', 1.45, 'c', 'ink_dim'),
+        ('line', -211, -197, 211, -197, .65, 'accent'),
+        ('vents', -211, -227, 211, -206, 7.0, 3.2, 'slot'),
+        ('text', 190, -272, '13U / 14 SLOT', 1.55, 'r', 'ink_dim'),
+    ]
+    sku['rear'] = [('text', -218, 270, 'LUMIA T14', 1.8, 'l', 'ink_dim')]
+    sku['module_base'] = (slot_w, slot_h)
+    # The official 482.6 mm figure is the complete 19-inch width; adding
+    # generic ears would exceed the verified envelope.
+    sku['ears'] = False
+    sku['screws'] = False
+    return sku
+
+
+def raisecom_iscom6860():
+    """Exact ISCOM6860-10 base chassis from Raisecom Hardware Description Rel_03.
+
+    The 443 x 266 x 237 mm W x H x D figure excludes panels, screws and rack
+    brackets. Figures 1-1 through 1-3 establish a left full-height fan frame,
+    top power/uplink row, seven service rows and two bottom control rows. The
+    bay sizes are the exact per-card envelopes from Chapter 3; gaps and small
+    face offsets are authored because the guide is not mechanical CAD.
+    """
+    W, H, L = 443, 266, 237
+    sku = _rack('raisecom-iscom6860', 'raisecom', W, H, L, 'ISCOM6860-10', [],
+                brand={'logo': (-204, 119, 4.0), 'title': (-204, 107, 2.0, 'c'), 'line': None})
+
+    # The card cage is exactly 392 mm wide beside the exact 36.8 mm fan tray.
+    # Remaining width is the verified chassis structure, not stretched cards.
+    card_x, fan_x = 11.3, -203.1
+    top_z = 112.75
+    service_z = (87.0, 62.5, 38.0, 13.5, -11.0, -35.5, -60.0)
+    control_z = (-85.75, -112.75)
+    sku['module_slots'] = [
+        ('fan1', fan_x, 0, 36.8, 264.3),
+        ('psu2', -136.2, top_z, 97, 25),
+        ('psu1', -39.2, top_z, 97, 25),
+        ('upl', 106.3, top_z, 195, 25),
+        *[(f'svc{i}', card_x, z, 392, 22.5) for i, z in enumerate(service_z, 1)],
+        ('smc2', card_x, control_z[0], 392, 25),
+        ('smc1', card_x, control_z[1], 392, 25),
+    ]
+    sku['module_bases'] = {
+        'fan1': (36.8, 264.3), 'psu1': (97, 25), 'psu2': (97, 25),
+        'upl': (195, 25), 'smc1': (392, 25), 'smc2': (392, 25),
+        **{f'svc{i}': (392, 22.5) for i in range(1, 8)},
+    }
+    # Blank covers keep unpopulated bays service-safe. Default modules added
+    # by the frontend sit in front of these shallow plates at exact scale.
+    sku['card_face_swatch'] = 'ear-silver'
+    sku['card_faces'] = {
+        slot_id: (slot_id.upper(), [])
+        for slot_id in ('psu1', 'psu2', 'upl', 'svc1', 'svc2', 'svc3', 'svc4',
+                        'svc5', 'svc6', 'svc7', 'smc1', 'smc2')
+    }
+    sku['card_handle_swatch'] = 'nickel'
+    sku['front'] += [
+        ('line', -184.7, -131, -184.7, 131, .8, 'ink_dim'),
+        ('text', 11.3, 128, '12  POWER     11  POWER             10  UPLINK', 1.25, 'c', 'ink_dim'),
+        ('text', 11.3, -130, '2  CONTROL / STANDBY        1  CONTROL / ACTIVE', 1.25, 'c', 'ink_dim'),
+        ('text', -204, -122, 'FAN 13', 1.25, 'c', 'ink_dim'),
+    ]
+    sku['rear'] = [
+        ('vents', -211, -124, 211, 124, 7.0, 3.3, 'hex'),
+        ('text', -205, 127, 'ISCOM6860-10', 1.7, 'l', 'ink_dim'),
+    ]
+    sku['screws'] = False
+    return sku
+
+
+def raisecom_iscom6800e7():
+    """Current ISCOM6800E-7: exact 442 x 263.9 x 242.7 mm chassis.
+
+    The live 2026 Raisecom page verifies 13 slots, seven service slots, two
+    uplink/control slots, two PSU modules and one fan tray.  The nine card rows
+    and right-side fan/pull panel follow the manufacturer's current product
+    image; connector offsets are proportional because no mechanical CAD is
+    public.
+    """
+    W, H, L = 442, 263.9, 242.7
+    brand = {'logo': (185, 72, 4.5), 'title': (185, 61, 2.2, 'c'), 'line': None}
+    sku = _rack('raisecom-iscom6800e-7', 'raisecom', W, H, L, 'ISCOM6800E-7', [], brand=brand)
+
+    service_z = (75, 53, 31, -47, -69, -91, -113)
+    control_z = (3, -19)
+    slot_rows = (
+        ('svc1', 75), ('svc2', 53), ('svc3', 31),
+        ('ctrl-a', 3), ('ctrl-b', -19),
+        ('svc4', -47), ('svc5', -69), ('svc6', -91), ('svc7', -113),
+    )
+    sku['module_slots'] = [(slot_id, -25, z, 350, 19) for slot_id, z in slot_rows]
+    sku['module_base'] = (350, 19)
+    sku['card_face_swatch'] = 'ear-silver'
+    sku['card_faces'] = {slot_id: (slot_id.upper(), []) for slot_id, _z in slot_rows}
+
+    # Fully populated product-image presentation.  This is visual population,
+    # not a claim that a full set of cards ships as the default assembly.
+    service_ports = [(x, z) for z in service_z for x in (-168 + i * 18 for i in range(16))]
+    control_qsfp = [(x, z) for z in control_z for x in (-162, -140)]
+    control_sfp = [(x, z) for z in control_z for x in (-105, -87, -69, -51)]
+    control_rj45 = [(x, z) for z in control_z for x in (58, 82, 106, 130)]
+    management = [(-183 + i * 25, 108) for i in range(6)]
+    sku['ports'] = {
+        'sfp': service_ports,
+        'qsfp': control_qsfp,
+        'sfp28': control_sfp,
+        'rj45': [*management, *control_rj45],
+    }
+    sku['front'] += [
+        ('rect', -207, 88, 154, 127, 'face_inset'),
+        ('text', -198, 122, 'AUX / ALARM / TIMING', 1.45, 'l', 'ink_dim'),
+        ('rect', 9, 91, 64, 124, 'ink_dark'),
+        ('rect', 70, 91, 125, 124, 'ink_dark'),
+        ('text', 36, 86, 'PSU 1', 1.25, 'c', 'ink_dim'),
+        ('text', 98, 86, 'PSU 2', 1.25, 'c', 'ink_dim'),
+        ('line', 157, -126, 157, 128, .8, 'ink_dim'),
+        ('vents', 168, -111, 207, 36, 7.2, 3.2, 'hex'),
+        ('text', 185, 48, 'FAN / SYSTEM', 1.25, 'c', 'ink_dim'),
+        ('text', 185, 25, 'PWR', 1.15, 'c', 'ink_dim'),
+        ('text', 185, 7, 'ALM', 1.15, 'c', 'ink_dim'),
+    ]
+    sku['extras'] = [
+        ('led-green', 202, 25, '', 0),
+        ('led-red', 202, 7, '', 0),
+    ]
+    sku['front_handles'] = [(191, -42, 4.2, 62, 'nickel')]
+    sku['rear'] = [('text', -204, 121, 'ISCOM6800E-7', 1.8, 'l', 'ink_dim')]
+    sku['screws'] = False
+    return sku
 
 
 def nokia_1830_pss32():
@@ -1477,9 +1707,9 @@ def cambium_xv3():
 
 
 # ---------------------------------------------------------------------------
-# R5b rollout: exact-envelope ONU/ONT, RAN and wireless AP devices. Three
-# records without an exact three-axis envelope (Askey, Parallel Wireless and
-# Ericsson Baseband 6648) deliberately remain on the procedural fallback.
+# R5b rollout: exact-envelope ONU/ONT, RAN and wireless AP devices. Askey and
+# Parallel Wireless remain on the procedural fallback; Ericsson Baseband 6648
+# moved to an exact 2024 manufacturer-authored envelope in the follow-on slice.
 # ---------------------------------------------------------------------------
 def _r5b_desktop(prefix, skin, W, H, L, model, groups, extras=(), chamfer=6):
     brand = {'logo': (-W / 2 + min(18, W * .14), H / 2 - min(8, H * .22), min(5, H * .16)),
@@ -1589,6 +1819,50 @@ def humax_bgw320():
                  ('text', 10, -72, 'ETHERNET', 1.5, 'c', 'ink'),
                  ('text', 72, -72, 'PHONE', 1.5, 'c', 'ink')],
     }
+
+
+def ericsson_baseband_6648():
+    # Ericsson-authored 2024 equipment data: 483 x 44 x 352 mm body and
+    # 383 mm overall depth with protrusions. Connector coordinates are
+    # proportional cues from Figure 9, not mechanical-drawing dimensions.
+    tn_sfp = _grid(3, -184, pitch=17, rows=1, z=4)
+    radio = _grid(12, -118, pitch=16.2, rows=1, z=4)
+    extras = [
+        ('dcblock', -224, 9, 'A', 17), ('dcblock', -224, -2, 'B', -10),
+        ('rj45', 91, 8, 'TN-E', 17), ('rj45', 109, 8, 'LMT', 17),
+        ('rj45n', 127, 8, 'SYNC', 17), ('rj45n', 145, 8, 'ALM 1', 17),
+        ('rj45n', 163, 8, 'ALM 2', 17), ('usbc', 181, 8, 'SS', 17),
+        ('led-green', 201, 9, 'OP', 17), ('led-off', 211, 9, 'FLT', 17),
+        ('led-blue', 221, 9, 'MNT', 17), ('led-off', 231, 9, 'FAN', 17),
+    ]
+    brand = {'logo': (197, -8, 4.6), 'title': (217, -8, 2.5, 'r'), 'line': None}
+    sku = _r5_rack('ericsson-baseband-6648', 'ericsson', 483, 44, 352,
+                   'Baseband 6648', [
+                       ('qsfp', [(-207, 4)], ('A',)),
+                       ('sfp28', tn_sfp, ('B', 'C', 'D')),
+                       ('sfp28', radio, ('A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'J', 'K', 'L', 'M')),
+                   ], extras=extras)
+    sku['front'] += [
+        ('text', -181, 17, 'TN / IDL', 1.3, 'c', 'ink_dim'),
+        ('text', -31, 17, 'RADIO INTERFACE', 1.3, 'c', 'ink_dim'),
+        ('vents', -205, -19, 172, -12, 4.8, 2.2, 'hex'),
+    ]
+    sku['rear'] = [
+        ('vents', -210, -17, -120, 17, 5.5, 2.8, 'hex'),
+        ('vents', -105, -17, -15, 17, 5.5, 2.8, 'hex'),
+        ('vents', 15, -17, 105, 17, 5.5, 2.8, 'hex'),
+        ('vents', 120, -17, 210, 17, 5.5, 2.8, 'hex'),
+        ('text', 0, 0, 'REMOVABLE FAN TRAY', 1.6, 'c', 'ink_dim'),
+    ]
+    sku.update({
+        'ears': False,
+        # The left movable power/bracket assembly is the furthest visible
+        # front protrusion in the public product view. It constrains the GLB
+        # to the exact 383 mm overall depth while the body stays 352 mm.
+        'front_protrusions': [(-236, 0, 10, 31, 30, 'drive-handle')],
+        'screws': False,
+    })
+    return sku
 
 
 def solid_nbiu():
@@ -1897,6 +2171,8 @@ SKUS = {
     'huawei-ma5800-x2': huawei_ma5800_x2, 'huawei-ne40e': huawei_ne40e,
     'huawei-s5735': huawei_s5735, 'huawei-eg8145': huawei_eg8145,
     'nokia-lightspan-fx16': nokia_lightspan_fx16, 'nokia-1830-pss32': nokia_1830_pss32,
+    'dzs-velocity-v14': dzs_velocity_v14, 'iskratel-lumia-t14': iskratel_lumia_t14,
+    'raisecom-iscom6860': raisecom_iscom6860, 'raisecom-iscom6800e-7': raisecom_iscom6800e7,
     'zte-c620': zte_c620, 'zte-f6600p': zte_f6600p,
     'arista-7050sx3': arista_7050sx3, 'arista-7050cx3': arista_7050cx3,
     'fortinet-fg120g': fortinet_fg120g,
@@ -1931,6 +2207,7 @@ SKUS = {
     'glcom-x822u': glcom_x822u, 'comtrend-grg4361': comtrend_grg4361,
     'hitron-nova2208': hitron_nova2208, 'actiontec-xg99m': actiontec_xg99m,
     'vantiva-fxa530z': vantiva_fxa530z, 'humax-bgw320': humax_bgw320,
+    'ericsson-baseband-6648': ericsson_baseband_6648,
     'solid-nbiu': solid_nbiu, 'benetel-ran650': benetel_ran650,
     'airspan-airstrand2200': airspan_airstrand2200, 'samsung-mt6402': samsung_mt6402,
     'mavenir-mr44ea': mavenir_mr44ea, 'comba-cws4240': comba_cws4240,
@@ -1995,7 +2272,7 @@ def vertiv_gxt5():
                 fparts=[('lcd', 118, 0, 64, 40, 3), ('btn', 168, 12, 3.0), ('btn', 168, -12, 3.0), ('btn', 184, 12, 3.0),
                         ('btn', 184, -12, 3.0), ('btn', 203, 0, 3.8)],
                 rparts=[('c13', x, z) for x, z in c13] + [('c19', -78, 0), ('c20', 172, 22), ('brk', 130, 22, 14, 22),
-                                                           ('term', 95, 24, 44, 14, 4), ('bay', 'card1', 60, -16, 84, 34, 30),
+                                                           ('term', 95, 24, 44, 14, 4), ('bay', 'card1', 60, -16, 75.5, 37, 30),
                                                            ('screw', 192, -20)],
                 ebm=(2, 2, 10))
 
@@ -2038,25 +2315,37 @@ def apc_srtl3k():
 
 def _cyber_ol(prefix, model, outlets):
     return _pwr(prefix, 'cyberpower', 433, 88, 600, model, 'Online UPS 3000 VA / 2700 W', (-206, 28, 6),
-                front=[('frame', -208, -40, 208, 40, .45, 'ink_dim'), ('frame', 100, -36, 176, 36, .4, 'ink_dim')],
-                rear=[('text', -135, 36, 'OUTPUT', 1.5, 'c', 'ink'), ('text', 172, 36, 'INPUT', 1.5, 'c', 'ink'),
-                      ('text', 130, 15, 'EPO', 1.3, 'c', 'ink'), ('text', 95, 15, 'DRY CONTACT', 1.3, 'c', 'ink'),
-                      ('text', 80, -39, 'RMCARD', 1.4, 'c', 'ink'), ('vents', 118, -38, 205, -6, 6, 3.0, 'slot')],
-                fparts=[('lcd', 138, 0, 64, 40, 3), ('btn', 192, 24, 3.0), ('btn', 192, 8, 3.0), ('btn', 192, -8, 3.0),
-                        ('btn', 192, -24, 3.0)],
-                rparts=outlets + [('sock', 130, 26, 12, 9), ('term', 95, 26, 36, 14, 3), ('sock', 50, 28, 12, 11),
-                                  ('bay', 'card1', 80, -18, 54, 36.1, 30), ('screw', 192, -26)],
+                rear=[('text', 42, 34, 'EXPANSION PORT', 1.35, 'c', 'ink'),
+                      ('text', -145, 39, 'OUTPUT', 1.35, 'c', 'ink'),
+                      ('text', -48, 39, 'INPUT', 1.25, 'c', 'ink'),
+                      ('text', 181, 34, 'RELAY / EPO', 1.2, 'c', 'ink')],
+                fparts=[('ventslots', -82, 0, 242, 72, 15), ('ventslots', 177, 0, 66, 72, 15),
+                        ('lcd', 74, -2, 86, 34, 3),
+                        ('led', 45, 22, 'led-green'), ('led', 58, 22, 'led-amber'),
+                        ('led', 71, 22, 'led-off'), ('led', 84, 22, 'led-off'),
+                        ('btn', 43, -25, 3.0), ('btn', 59, -25, 3.0), ('btn', 75, -25, 3.0),
+                        ('btn', 91, -25, 3.0), ('btn', 107, -25, 3.0), ('btn', 191, 22, 3.3)],
+                rparts=[('fan', 132, 0, 72, 72, 31, 7),
+                        ('sock', 194, 18, 10, 8), ('sock', 194, 0, 10, 15),
+                        ('term', 174, -20, 24, 13, 3),
+                        ('bay', 'card1', 47, -13, 54, 36.1, 30),
+                        ('rj45', 2, 10), ('rj45', 2, -12)] + outlets,
                 ebm=(2, 2, 10))
 
 
 def cyberpower_ol3000e():
     return _cyber_ol('cyberpower-ol3000e', 'OL3000ERTXL2U',
-                     [('c13', x, z) for z in (24, -24) for x in (-188, -161, -134, -107)] + [('c19', -50, 0), ('c20', 172, 24)])
+                     [('c13', x, z) for z in (18, -18) for x in (-112, -140, -168, -196)]
+                     + [('c19', -51, -22), ('c20', -51, 20),
+                        ('redbrk', -84, 20, 12, 16), ('redbrk', -84, -18, 12, 16)])
 
 
 def cyberpower_ol3000():
     return _cyber_ol('cyberpower-ol3000', 'OL3000RTXL2U',
-                     [('n520', x, z) for z in (24, -24) for x in (-185, -150, -115)] + [('l530', -60, 0), ('boot', 175, 16, 9.5)])
+                     [('n520', x, z) for z in (17, -18) for x in (-101, -132, -163)]
+                     + [('l530', -196, 0), ('boot', -55, -19, 8.5),
+                        ('redbrk', -55, 19, 12, 16), ('brk', -102, 37, 12, 14),
+                        ('brk', -143, 37, 12, 14)])
 
 
 def raritan_px4():
@@ -2169,7 +2458,8 @@ def _card_rows(ids, x, z0, pitch, w, h):
 
 
 def ale_os6560():
-    # 1RU, 440 x 350 x 44 mm (datasheet matrix). 48 PoE+ RJ45, 2 SFP, 4 SFP+; the slide-in primary/backup PSU position is not stated (rear drawn).
+    # 1RU, 440 x 350 x 44 mm (datasheet matrix). 48 PoE+ RJ45, 2 SFP, 4 SFP+; the hardware guide shows the
+    # rear slide-in PSU service face, and the official PSU table publishes its 40 x 73 x 185 mm H x W x L envelope.
     rj, sfp, sfpp = _grid(48, -176, pitch=12.4, gap_every=12, gap=4.0), _grid(2, 128, rows=2, pitch=14.3), _grid(4, 148, pitch=16.0)
     extras = [('console', -207, 8.2, 'CON', 15.7), ('usb', -207, -8.2, 'USB', -15.0),
               ('led-green', -197, -8.2, 'PWR', -13.6), ('led-off', -190, -8.2, 'ALM', -13.6)]
@@ -2177,14 +2467,15 @@ def ale_os6560():
     brand = {'logo': (178, 9.5, 5.4), 'title': (178, -3.5, 2.4, 'l'), 'line': (178, -8.5, 212)}
     return _rack('ale-os6560-p48x4', 'ale', 440, 44, 350, 'OS6560-P48X4', [
         ('rj45', rj, 1), ('sfp', sfp, 49), ('sfp', sfpp, 51)], brand=brand, extras=extras, notes=notes) | {
-        'screws': False, 'rear_frus': {'psu': [-150, -70]}, 'psu_wh': (68, 34), 'bay_depth': 14,
+        'screws': False, 'rear_frus': {'psu': [-150, -70]}, 'psu_wh': (73, 40), 'bay_depth': 14,
         'rear': [('text', -150, 19.4, 'PSU 1', 1.5, 'c', 'ink'), ('text', -70, 19.4, 'PSU 2', 1.5, 'c', 'ink'),
                  ('vents', 0, -16, 200, 16, 6, 3.0, 'slot')]}
 
 
 def juniper_ex4400():
     # 1RU, 441.7 x 399 x 43.7 mm without PSU or fan modules. Front: 48 PoE-bt RJ45, console/USB cluster and one extension-module bay;
-    # rear: 2 x QSFP28, MGMT, two 1600 W PSU bays and two fan modules (PSU/fan positions follow the pack, offsets UNVERIFIED).
+    # rear: 2 x QSFP28, MGMT, two 1600 W PSU bays and two fan modules. Juniper publishes exact 83 x 40.4 mm PSU and
+    # 41.8 x 41.8 mm fan service-face envelopes; their centers are authored from the official, non-dimensioned rear view.
     rj = _grid(48, -166, pitch=12.4, gap_every=12, gap=4.0)
     extras = [('console', -207, 8.2, 'CON', 15.7), ('usb', -190, 8.2, 'USB', 15.7), ('usbc', -207, -8.2, 'USB-C', -15.0),
               ('led-green', -192, -8.2, 'SYS', -13.6), ('led-off', -185, -8.2, 'ALM', -13.6)]
@@ -2193,10 +2484,10 @@ def juniper_ex4400():
     qsfp, mgmt = [(78, 0), (104, 0)], [(150, 0)]
     return sku | {
         'screws': False, 'module_slots': [('em', 176, 0, 76, 34)],
-        'rear_ports': {'qsfp': qsfp, 'rj45': mgmt}, 'rear_frus': {'psu': [-170, -95], 'fan': [-30, 14]},
-        'psu_wh': (68, 34), 'fan_wh': (38, 34), 'bay_depth': 14,
-        'rear': [('text', -170, 19.4, 'PSU 1', 1.5, 'c', 'ink'), ('text', -95, 19.4, 'PSU 2', 1.5, 'c', 'ink'),
-                 ('text', -30, 19.4, 'FAN 1', 1.3, 'c', 'ink'), ('text', 14, 19.4, 'FAN 2', 1.3, 'c', 'ink'),
+        'rear_ports': {'qsfp': qsfp, 'rj45': mgmt}, 'rear_frus': {'psu': [-173, -86], 'fan': [-19, 26]},
+        'psu_wh': (83, 40.4), 'fan_wh': (41.8, 41.8), 'bay_depth': 14,
+        'rear': [('text', -173, 19.4, 'PSU 1', 1.5, 'c', 'ink'), ('text', -86, 19.4, 'PSU 2', 1.5, 'c', 'ink'),
+                 ('text', -19, 19.4, 'FAN 1', 1.3, 'c', 'ink'), ('text', 26, 19.4, 'FAN 2', 1.3, 'c', 'ink'),
                  ('text', 91, 12.4, 'QSFP28', 1.3, 'c', 'ink'), ('text', 150, 12.4, 'MGMT', 1.3, 'c', 'ink')]}
 
 
@@ -2308,13 +2599,15 @@ def vsol_v5600x7():
 
 
 def extreme_slx9740():
-    # 1RU, 450 x 640 x 43.1 mm. 40 x QSFP28 in two rows of 20; rear: two PSU bays and six fan modules (PSU/fan offsets UNVERIFIED).
+    # 1RU, 450 x 640 x 43.1 mm. 40 x QSFP28 in two rows of 20. Extreme publishes the exact rear-FRU envelopes:
+    # two 86.3 x 40.1 mm PSU faces and six 40.1 x 40.1 mm fan faces. The 4 mm service gaps below are authored.
     q = _grid(40, -197, pitch=20.4, rows=2)
     sku = _rack('extreme-slx-9740-40c', 'extreme', 450, 43.1, 640, 'SLX 9740-40C', [('qsfp', q, 1)], logo_x=-197, strip=True)
-    fans = [-20 + 40 * i for i in range(6)]
+    fans = [-19.95 + 44.1 * i for i in range(6)]
     return sku | {
-        'screws': False, 'rear_frus': {'psu': [-170, -95], 'fan': fans}, 'psu_wh': (68, 34), 'fan_wh': (36, 34), 'bay_depth': 14,
-        'rear': [('text', -170, 19.4, 'PSU 1', 1.5, 'c', 'ink'), ('text', -95, 19.4, 'PSU 2', 1.5, 'c', 'ink')]
+        'screws': False, 'rear_frus': {'psu': [-177.45, -87.15], 'fan': fans},
+        'psu_wh': (86.3, 40.1), 'fan_wh': (40.1, 40.1), 'bay_depth': 14,
+        'rear': [('text', -177.45, 19.4, 'PSU 1', 1.5, 'c', 'ink'), ('text', -87.15, 19.4, 'PSU 2', 1.5, 'c', 'ink')]
                 + [('text', x, 19.4, f'FAN {i + 1}', 1.2, 'c', 'ink') for i, x in enumerate(fans)]}
 
 
@@ -2327,42 +2620,73 @@ def cyberpower_pdu81105():
 
 
 def delta_dps2900b():
-    # 2U 19-inch shelf, 444 x 323 x 86.8 mm. Three rectifier bays, 12 load + 2 battery breakers, controller display.
-    brk = [('brk', -213 + 12.2 * i, 8 - 25 * r, 9, 18) for r in range(2) for i in range(6)]
-    return _pwr('delta-dps2900b', 'delta', 444, 86.8, 323, 'DPS 2900B-48-3', None, (-213, 33, 5.2),
+    # Delta's official CellD 100 gallery verifies the 2U arrangement: ORIONtouch
+    # controller at upper left, three vertical pairs of BF/F breakers across the
+    # upper row, and three DPR 2900B rectifiers across the lower row.  The fact
+    # sheet allows either 12 small load breakers or 4 large load breakers; the
+    # gallery is explicitly the 4-load + 2-battery visual configuration below.
+    return _pwr('delta-dps2900b', 'delta', 444, 86.8, 323, None, None, (-205, 31, 5.2),
                 rear=[('vents', -200, -30, 200, 30, 7, 3.2, 'slot')],
-                fparts=_rect_bays((-20, 70, 160), 0, 86.0, 78.0, 80.0) + brk + [('brk', -145, 8, 9, 18), ('brk', -133, 8, 9, 18),
-                                                                              ('lcd', -100, 20, 50, 24, 3)])
+                fparts=_rect_bays((-143, -13, 117), -21.0, 125.5, 41.0, 80.0),
+                upper_parts=[('lcd', -174, 21.0, 70, 32, 3)]
+                + [('brk', x, z, 27, 16) for x in (-92, 18, 128) for z in (30, 12)])
 
 
-def _eaton(prefix, model, sub, outlets, inlet, W, H, L, ebm=None, card=False):
-    rparts = outlets + inlet + [('brk', 130, 22, 14, 22), ('screw', 195, -30)]
+def _eaton(prefix, model, sub, outlets, inlet, W, H, L, ebm=None, card=False, logo=(-205, 26, 6), rear_extra=()):
+    """Verified Eaton envelopes/inventories with authored connector offsets.
+
+    The dedicated Blender builders draw the family-specific 5PX/9PX fascia;
+    this data keeps the rear inventory, removable card anchor and EBM anchors
+    shared with the texture/provenance pipeline. Rear offsets are scaled from
+    the corresponding Eaton product-gallery rear photograph and remain visual
+    cues rather than vendor mechanical-drawing coordinates.
+    """
+    rparts = outlets + inlet + list(rear_extra) + [('screw', W / 2 - 12, -H / 2 + 9)]
     if card:
-        rparts.append(('bay', 'card1', 70, -18, 84, 34, 30))
-    return _pwr(prefix, 'eaton', W, H, L, model, sub, (-205, 26, 6),
-                front=[('frame', -W / 2 + 10, -39, W / 2 - 10, 39, .45, 'ink_dim')],
-                rear=[('text', -135, 34, 'OUTPUT', 1.5, 'c', 'ink'), ('text', 172, 34, 'INPUT', 1.5, 'c', 'ink'),
-                      ('vents', 125, -38, 200, -6, 6, 3.0, 'slot')],
-                fparts=[('lcd', 130, 0, 60, 36, 3)] + [('btn', 175 + 14 * i, 0, 3.0) for i in range(2)],
-                rparts=rparts, **({'ebm': ebm} if ebm else {}))
+        rparts.append(('bay', 'card1', -52, 0, 62, 44, 30))
+    # Source coordinates above are authored as the operator sees the rear.
+    # The model's rear plane is viewed through +Y, which mirrors world X.
+    def mirror_rear(part):
+        kind, *values = part
+        if kind in ('bay', 'anchor'):
+            return (kind, values[0], -values[1], *values[2:])
+        return (kind, -values[0], *values[1:])
+
+    rparts = [mirror_rear(part) for part in rparts]
+    return _pwr(prefix, 'eaton', W, H, L, model, sub, logo,
+                front=[('frame', -W / 2 + 4, -H / 2 + 4, W / 2 - 4, H / 2 - 4, .45, 'ink_dim')],
+                rear=[('text', -165, 36, 'OUTPUT', 1.5, 'c', 'ink')],
+                fparts=[], rparts=rparts, **({'ebm': ebm} if ebm else {}))
 
 
 def eaton_5px1500():
-    return _eaton('eaton-5px1500', '5PX G2', '5PX1500RTNG2  1500 VA line-interactive',
-                  [('n515', x, z) for z in (22, -22) for x in (-185, -155, -125, -95)], [('sock', 172, 22, 22, 14)],
-                  436.9, 86.4, 447.0, card=True)
+    # Eaton 5PX G2 advanced guide: 448 x 438 x 85.5 mm (D x W x H).
+    # 5PX1500RTNG2 gallery: fixed 5-15P input, eight 5-15R outputs and the
+    # pre-installed network-card area on the rear.
+    return _eaton('eaton-5px1500', None, None,
+                  [('n515', x, z) for z in (18, -18) for x in (112, 142, 172, 202)],
+                  [('boot', -205, 0, 8.5, 20.0)], 438, 85.5, 448,
+                  card=True, logo=(-190, 10, 8),
+                  rear_extra=[('redsock', 37, -11, 27, 23), ('sock', 38, 21, 24, 12),
+                              ('brk', 82, 0, 12, 20)])
 
 
 def eaton_9px3000irt2u():
-    return _eaton('eaton-9px3000irt2u', '9PX', '9PX3000IRT2U  3000 VA online',
-                  [('c13', x, z) for z in (22, -22) for x in (-188, -161, -134, -107)] + [('c19', -62, 0), ('c19', -24, 0)],
-                  [('c20', 172, 22)], 440, 86.5, 605, ebm=(2, 2, 4))
+    return _eaton('eaton-9px3000irt2u', None, None,
+                  [('c13', x, z) for z in (20, -20) for x in (128, 154, 180, 206)]
+                  + [('c19', 88, 20), ('c19', 88, -20)],
+                  [('c20', -202, 0)], 440, 86.5, 605, ebm=(2, 2, 4), card=True,
+                  logo=(132, 8, 9),
+                  rear_extra=[('redsock', 30, -8, 28, 24), ('sock', 29, 22, 24, 12)])
 
 
 def eaton_9px3000rt():
-    return _eaton('eaton-9px3000rt', '9PX', '9PX3000RT  3000 VA online',
-                  [('n520', x, z) for z in (22, -22) for x in (-185, -150, -115)] + [('l530', -60, 0)],
-                  [('sock', 172, 22, 24, 16)], 439.4, 86.4, 604.5, ebm=(2, 2, 4), card=True)
+    # Eaton 9PX 1-3 kVA guide: 605 x 440 x 86.5 mm (D x W x H).
+    return _eaton('eaton-9px3000rt', None, None,
+                  [('n520', x, z) for z in (18, -18) for x in (118, 158, 198)]
+                  + [('l530', 68, 0)], [('boot', -207, 0, 8.5, 20.0)],
+                  440, 86.5, 605, ebm=(2, 2, 4), card=True, logo=(132, 8, 9),
+                  rear_extra=[('redsock', 27, -8, 28, 24), ('sock', 27, 22, 24, 12)])
 
 
 def vertiv_geist_vp8886():

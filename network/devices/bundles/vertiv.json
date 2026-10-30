@@ -1,14 +1,5 @@
 {
-  "asset_status": {
-    "power:I230-1200": {
-      "reason": "no verified module dimensions: the Vertiv datasheet publishes no module mm figure (pack dimensions UNVERIFIED)",
-      "status": "placeholder"
-    },
-    "power:R48-3000E3B": {
-      "reason": "no verified module dimensions: the Vertiv datasheet publishes no module mm figure (pack dimensions UNVERIFIED)",
-      "status": "placeholder"
-    }
-  },
+  "asset_status": {},
   "assets": {
     "devices": {
       "power:vertiv-geist-vp8886": {
@@ -36,14 +27,20 @@
       "power:GXT5-EBC72VRT2U": {
         "glb": "/3d/modules/gxt5-ebc72vrt2u.glb"
       },
+      "power:I230-1200": {
+        "glb": "/3d/modules/i230-1200.glb"
+      },
+      "power:R48-3000E3B": {
+        "glb": "/3d/modules/r48-3000e3b.glb"
+      },
       "power:R48-3500E4": {
-        "glb": "/3d/modules/r48-3500e.glb"
+        "glb": "/3d/modules/r48-3500e4.glb"
       },
       "power:R48-3500e": {
         "glb": "/3d/modules/r48-3500e.glb"
       },
       "power:R48-3500e3": {
-        "glb": "/3d/modules/r48-3500e.glb"
+        "glb": "/3d/modules/r48-3500e3.glb"
       },
       "power:RDU120": {
         "glb": "/3d/modules/rdu120.glb"

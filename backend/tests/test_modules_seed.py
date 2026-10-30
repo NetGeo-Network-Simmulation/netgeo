@@ -145,6 +145,51 @@ def test_ccr2116_cages_and_mikrotik_optics():
     assert code(inst, node, short, "JPSU-650W-AC-AO") == "host_incompatible"                         # Juniper PSU, not for a CCR
     assert {r["module"].part for r in compatible_modules(node, dev(short), CAT, port="sfp-sfpplus1")} >= {
         "S+85DLC03D", "S+31DLC10D", "S-85DLC05D", "S-31DLC20D", "S+RJ10"}
+    copper = CAT["S+RJ10"]
+    assert copper.power == {"typical_w": 2.7, "max_w": None}
+    assert copper.reach_m == {"cat6": 30}
+    assert copper.field_provenance["power"]["status"] == "V"
+    assert copper.field_provenance["reach"]["status"] == "V"
+    assert copper.field_provenance["cooling"]["status"] == "V"
+    assert copper.mechanical == {
+        "body_standard": "SFF-8432 Rev 5.2a",
+        "body_width_mm": 13.55,
+        "body_height_mm": 8.55,
+        "positive_stop_to_rear_mm": 47.5,
+        "service_nose": "authored from the official product image; no vendor dimensions published",
+    }
+    assert copper.field_provenance["mechanical_body"]["status"] == "V"
+    assert copper.field_provenance["visual_nose"]["status"] == "UNVERIFIED"
+
+
+# --- Juniper EX4400: hot-swappable extension modules -------------------------
+def test_ex4400_extension_modules_keep_real_skus_and_visual_boundary():
+    short = "juniper-ex4400-48p"
+    node = build(short)
+    expected = {
+        "EX4400-EM-4S": (4, "sfp+", 0.09),
+        "EX4400-EM-4Y": (4, "sfp28", 0.13),
+        "EX4400-EM-1C": (1, "qsfp28", 0.12),
+    }
+    for part, (count, cage, weight) in expected.items():
+        module = CAT[part]
+        installed = inst(node, short, part, "em")
+        assert installed.installed_modules[-1].part == part
+        assert module.ports[0]["count"] == count
+        assert module.ports[0]["cage"] == cage
+        assert module.hot_swap is True
+        assert module.weight_kg == weight
+        assert module.installed_host_depth_mm == 440.7
+        assert module.visual_envelope == {
+            "width_mm": 74,
+            "height_mm": 32,
+            "depth_mm": 55,
+            "basis": "authored to fit the NetGeo EX4400 extension-module bay; not a Juniper-published module envelope",
+        }
+        assert module.field_provenance["hot_swap"]["status"] == "V"
+        assert module.field_provenance["installed_host_depth"]["status"] == "V"
+        assert module.field_provenance["visual_layout"]["status"] == "V"
+        assert module.field_provenance["visual_envelope"]["status"] == "UNVERIFIED"
 
 
 # --- Lenovo SR650 V4: PCIe + OCP NICs ---------------------------------------------
@@ -168,6 +213,28 @@ def test_lenovo_sr650_v4_nic_slots():
     assert xc(out, short, "XS+DA0001", "ensr2s1f0").installed_modules[-1].part == "XS+DA0001"
     assert code(xc, both, short, "XS+DA0001", "ensr1s1f0") == "cage_mismatch"
     assert code(inst, node, short, "A9K-RSP5-SE") == "host_incompatible"                              # ASR card, not for this server
+
+
+def test_lenovo_sr650_v4_nics_preserve_exact_partial_mechanics_and_power():
+    broadcom_25g = CAT["4XC7A08238"]
+    assert broadcom_25g.physical == {"length_mm": 167, "height_mm": 63}
+    assert broadcom_25g.field_provenance["dimensions"]["status"] == "V"
+
+    cx6 = CAT["4XC7A62580"]
+    assert cx6.physical == {"width_mm": 96, "height_mm": 69}
+    assert cx6.power == {"typical_w": 11.53, "max_w": 12.94}
+    assert cx6.field_provenance["dimensions"]["status"] == "V"
+    assert cx6.field_provenance["power"]["status"] == "V"
+
+    cx7 = CAT["4XC7A81883"]
+    assert cx7.power == {"typical_w": 19.3, "max_w": None}
+    assert cx7.field_provenance["power"]["status"] == "V"
+
+    broadcom_ocp = CAT["4XC7A08235"]
+    assert broadcom_ocp.physical == {"width_mm": 76, "depth_mm": 115}
+    assert broadcom_ocp.lanes == 4
+    assert broadcom_ocp.field_provenance["dimensions"]["status"] == "V"
+    assert broadcom_ocp.field_provenance["host_interface"]["status"] == "V"
 
 
 # --- Juniper MX204: FRUs with airflow, rack budget --------------------------------
@@ -249,9 +316,34 @@ def test_ne40e_variant_is_flagged_unverified():
     assert note["status"] == "UNVERIFIED" and "M2K-B" in note["note"]
 
 
+def test_c9300_accessory_catalog_keeps_exact_stock_and_coil_facts():
+    expected = {
+        "STACK-T1-50CM": (0.5, 41, None, False),
+        "STACK-T1-1M": (1.0, 41, 132, True),
+        "STACK-T1-3M": (3.0, 82, 182, True),
+        "CAB-SPWR-30CM": (0.3, None, None, False),
+        "CAB-SPWR-150CM": (1.5, None, None, True),
+    }
+    for part, (length, bend, coil, loop) in expected.items():
+        module = CAT[part]
+        assert module.category == "cable-accessory"
+        assert module.length_m == length
+        assert getattr(module, "minimum_bend_radius_mm", None) == bend
+        assert getattr(module, "minimum_coiled_diameter_mm", None) == coil
+        assert module.service_loop_allowed is loop
+        assert module.compatible_hosts == ["device:cisco-c9300-48p-access"]
+        assert module.field_provenance["visual_geometry"]["status"] == "UNVERIFIED"
+    assert {CAT[p].category for p in ("ACC-KIT-T1", "4PT-KIT-T2")} == {"rack-accessory"}
+
+    manifest = json.loads((dt._PACKS_DIR / "modules/manifest.json").read_text(encoding="utf-8"))
+    assert {f"module:{part}" for part in expected} <= set(manifest["assets"])
+
+
 async def test_module_types_api_serves_the_seed(client):
     rows = (await client.get("/api/module-types", params={"category": "netmodule"})).json()
-    assert {r["part"] for r in rows} == {"C9300-NM-4G", "C9300-NM-8X", "C9300-NM-2Q", "C9300-NM-2Y"}
+    assert {"C9300-NM-4G", "C9300-NM-8X", "C9300-NM-2Q", "C9300-NM-2Y"} <= {
+        r["part"] for r in rows
+    }
     packs = (await client.get("/api/device-packs")).json()
     assert next(p for p in packs if p["id"] == "modules")["module_count"] == sum(m.pack_id == "modules" for m in CAT.values())
     types = (await client.get("/api/device-types")).json()

@@ -697,9 +697,10 @@
       "vendor_options": ["DZS"],
       "kind": "olt",
       "subcategory": "chassis",
-      "tags": ["ftth", "gpon", "xgs-pon", "combo-pon", "carrier", "tier1", "chassis", "usa-korea"],
+      "tags": ["ftth", "gpon", "xgs-pon", "combo-pon", "carrier", "tier1", "chassis", "indoor", "rackmount", "usa-korea"],
       "icon": { "name": "olt-chassis", "emoji": "🏢" },
       "nos": ["olt-firmware", "forgeos"],
+      "sku": "V-CHASSIS-V14",
       "default_mode": "sim",
       "emulation": { "available": false, "image": null, "ram_mb": null },
       "ports": [
@@ -708,7 +709,7 @@
         { "pattern": "uplink-sfp28{n}", "count": 4, "type": "sfp28", "speed_mbps": 25000 },
         { "pattern": "uplink-sfp{n}", "count": 2, "type": "sfp", "speed_mbps": 1000 }
       ],
-      "power": { "typical_w": null, "max_w": null, "psu": "dual A/B redundant", "feed": "DC (-43.75 to -59.9VDC)" },
+      "power": { "typical_w": 92, "max_w": null, "psu": "dual A/B redundant", "feed": "DC (-43.75 to -59.9VDC)" },
       "power_supply": {
         "kind": "shelf-feed",
         "count": 2,
@@ -716,12 +717,52 @@
         "redundant": true,
         "note": "Dual A/B redundant DC feeds (-43.75 to -59.9 VDC) into the shelf; no PSU module."
       },
-      "physical": { "ru": 14, "form_factor": "modular-chassis", "service_slots": 13 },
+      "physical": { "ru": 14, "form_factor": "19-inch indoor modular chassis", "width_mm": 441, "depth_mm": 280, "height_mm": 622, "service_slots": 14, "fabric_slots": 2, "management_slots": 2 },
+      "slots": [
+        { "id": "mgmt1", "slot_type": "management", "group": "management", "accepts": ["rsp"], "form_factor": "DZS-V14-MGMT" },
+        { "id": "mgmt2", "slot_type": "management", "group": "management", "accepts": ["rsp"], "form_factor": "DZS-V14-MGMT" },
+        { "id": "svc1", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "svc2", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "svc3", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "svc4", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "svc5", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "svc6", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "svc7", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "fabric-a", "slot_type": "uplink", "group": "fabric", "accepts": ["linecard"], "form_factor": "DZS-V14-FABRIC" },
+        { "id": "fabric-b", "slot_type": "uplink", "group": "fabric", "accepts": ["linecard"], "form_factor": "DZS-V14-FABRIC" },
+        { "id": "svc8", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "svc9", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "svc10", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "svc11", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "svc12", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "svc13", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" },
+        { "id": "svc14", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "DZS-V14-ACCESS" }
+      ],
       "field_provenance": {
         "ru": {
           "status": "V",
-          "source": "https://digicomm.com/wp-content/uploads/2023/01/V14-V16-OLT_DataSheet.pdf",
-          "note": "Datasheet collateral (reseller-hosted copy of the DZS document) states 14U explicitly in the ordering label."
+          "source": "https://zhone.com/resources/data-sheets/v14-v16/attachment/v14-v16-olt_datasheet/",
+          "note": "Current DZS/Zhone datasheet states 14U and lists V-CHASSIS-V14 as the 14U, 19-inch chassis."
+        },
+        "chassis_dimensions": {
+          "status": "V",
+          "source": "https://zhone.com/resources/data-sheets/v14-v16/attachment/v14-v16-olt_datasheet/",
+          "note": "Physical table explicitly labels H x W x D: 24.49 in (14U) x 17.38 in x 11.02 in, or 622 x 441 x 280 mm."
+        },
+        "base_sku": {
+          "status": "V",
+          "source": "https://zhone.com/resources/data-sheets/v14-v16/attachment/v14-v16-olt_datasheet/",
+          "note": "Ordering information lists V-CHASSIS-V14: Velocity 14U, 19-inch chassis, two network-facing and fourteen access service slots."
+        },
+        "environment": {
+          "status": "V",
+          "source": "https://zhone.com/resources/data-sheets/v14-v16/attachment/v14-v16-olt_datasheet/",
+          "note": "The chassis is ETSI EN300 compliant for indoor cabinets and remote outdoor cabinets; NetGeo models the primary indoor rackmount placement."
+        },
+        "slot_inventory": {
+          "status": "V",
+          "source": "https://zhone.com/resources/data-sheets/v14-v16/attachment/v14-v16-olt_datasheet/",
+          "note": "V14 provides fourteen access multi-service slots, two fabric/network-facing slots and two management slots. Slot order and millimetre offsets in the authored 3D face are proportional cues from the official product image, not dimensioned drawings."
         },
         "port_inventory": {
           "status": "UNVERIFIED",
@@ -729,9 +770,9 @@
           "note": "secondary only, checked 2026-10-25: 16-port GPON card is stated by the datasheet; the 2 x QSFP28 + 4 x SFP28 + 2 x GE uplink split is derived from the aggregate single-central-blade figure and the GE medium is not stated. The datasheet copy cited is hosted by a reseller (digicomm.com); zhone.com (DZS) lists V14 uplinks only as 100GE fabric-card capacity."
         },
         "power_typical_w": {
-          "status": "UNVERIFIED",
-          "source": "https://digicomm.com/wp-content/uploads/2023/01/V14-V16-OLT_DataSheet.pdf",
-          "note": "No system watt figure found for the V14/V16; pack leaves it null."
+          "status": "V",
+          "source": "https://zhone.com/resources/data-sheets/v14-v16/attachment/v14-v16-olt_datasheet/",
+          "note": "Physical specifications list 92 W nominal for the V14."
         },
         "power_max_w": {
           "status": "UNVERIFIED",
@@ -740,16 +781,16 @@
         },
         "psu": {
           "status": "V",
-          "source": "https://digicomm.com/wp-content/uploads/2023/01/V14-V16-OLT_DataSheet.pdf",
-          "note": "DC only, -43.75 to -59.9 VDC, dual A/B redundant feeds."
+          "source": "https://zhone.com/resources/data-sheets/v14-v16/attachment/v14-v16-olt_datasheet/",
+          "note": "DC only, -43.75 to -59.9 VDC, dual A/B redundant front-access feeds."
         },
         "power_supply": {
           "status": "V",
-          "source": "https://digicomm.com/wp-content/uploads/2023/01/V14-V16-OLT_DataSheet.pdf",
+          "source": "https://zhone.com/resources/data-sheets/v14-v16/attachment/v14-v16-olt_datasheet/",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
-      "datasheet_note": "Velocity V14: kartu XCelerate System-on-a-Card, mode single-central-blade (1 slot switch pusat + 13 slot subscriber). chassisMm dihilangkan di deviceTypes.ts — label vendor W×H×D tak konsisten matematis dengan 14U (digicomm.com PDF resmi DZS, V)."
+      "datasheet_note": "DZS Velocity V14 base SKU V-CHASSIS-V14: 14U indoor 19-inch OLT chassis, 622 x 441 x 280 mm (H x W x D), 14 access slots, 2 fabric/network slots, 2 management slots, front-access dual A/B -43.75 to -59.9 VDC feeds, 92 W nominal (current zhone.com DZS datasheet, V). The representative port population remains UNVERIFIED."
     },
     {
       "id": "adtran-sdx-6320",
@@ -807,14 +848,15 @@
     },
     {
       "id": "calix-axos-e7-2",
-      "display_name": "Calix AXOS E7-2 + XG801 (OLT Modular Selectable-PON)",
+      "display_name": "Calix AXOS E7-2 100-06029 + 2 x XG801 (Representative Assembly)",
       "vendor": "Calix",
       "vendor_options": ["Calix"],
       "kind": "olt",
       "subcategory": "chassis",
-      "tags": ["ftth", "xgs-pon", "gpon", "selectable-pon", "carrier", "north-america"],
+      "tags": ["ftth", "xgs-pon", "gpon", "selectable-pon", "carrier", "north-america", "indoor", "rackmount"],
       "icon": { "name": "olt-chassis", "emoji": "🏢" },
       "nos": ["olt-firmware", "forgeos"],
+      "sku": "100-06029",
       "default_mode": "sim",
       "emulation": { "available": false, "image": null, "ram_mb": null },
       "ports": [
@@ -829,32 +871,37 @@
         {"id": "lc1", "slot_type": "line-card", "group": "lc", "accepts": ["pon-board"], "name_prefix": "1", "default_module": "XG801"},
         {"id": "lc2", "slot_type": "line-card", "group": "lc", "accepts": ["pon-board"], "name_prefix": "2", "default_module": "XG801"}
       ],
-      "power": { "typical_w": null, "max_w": null, "psu": "UNVERIFIED (chassis; per-kartu XG801 typ 90W / max 130W)", "feed": "UNVERIFIED (chassis)" },
+      "power": { "typical_w": null, "max_w": null, "psu": "UNVERIFIED (current 100-06029 chassis)", "feed": "UNVERIFIED (current 100-06029 chassis)" },
       "power_supply": {
         "kind": "internal-unspecified",
-        "note": "Chassis PSU details are UNVERIFIED in the research; per-card XG801 draw is 90 W typical / 130 W maximum."
+        "note": "Current 100-06029 chassis power topology is not public. Legacy XG801 100-05529 collateral states 90 W typical / 130 W maximum per card, but those figures are not transferred to current BEAD 100-06033."
       },
-      "physical": { "ru": 1, "form_factor": "modular-chassis-small", "service_slots": 2 },
+      "physical": { "ru": 1, "form_factor": "19-inch 1RU modular shelf", "total_slots": 2, "service_slots": 2, "included_blank_cards": 1 },
       "field_provenance": {
+        "base_sku": {
+          "status": "V",
+          "source": "https://www.calix.com/legal/bead-compliant.html",
+          "note": "Calix's current BABA/BEAD list identifies product ID 100-06029 as the E7-2 Shelf, 1RU, 2 Slots, with 1 Blank Card. NetGeo's two-XG801 population is a separate representative planning assembly, not the factory contents of this base SKU."
+        },
         "ru": {
           "status": "V",
-          "source": "https://calix.com/products/platform/intelligent-access/systems/axos-e7-2.html",
-          "note": "Product page: chassis scalable from 1RU to 10RU; 1RU is the representative base configuration. Chassis mm dimensions are UNVERIFIED (login-gated) and not stored."
+          "source": "https://www.calix.com/legal/bead-compliant.html",
+          "note": "The exact 100-06029 shelf is explicitly 1RU. The product page's 1RU-to-10RU statement describes the wider E7 appliance family/deployment scale, not a variable-height E7-2 shelf."
         },
         "port_inventory": {
           "status": "V",
-          "source": "https://calix.com/products/platform/intelligent-access/systems/axos-e7-2.html",
-          "note": "Two XG801 cards: 2 x 8 selectable PON ports, 2 x 4 SFP+, 4 uplinks modelled as qsfp although the datasheet says QSFP-DD (approximation). Card data from the XG801 collateral hosted on telecomcauliffe.com."
+          "source": "https://www.calix.com/legal/bead-compliant.html",
+          "note": "Calix lists current XG801 product ID 100-06033 with 8 x XGS-PON/GPON OIM, 4 x SFP+ and 2 x QSFP-DD. NetGeo's representative two-card assembly doubles those counts; the schema renders QSFP-DD through its nearest generic QSFP cage type."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
-          "source": "https://calix.com/products/platform/intelligent-access/systems/axos-e7-2.html",
-          "note": "Chassis figure UNVERIFIED; only per-card typical 90 W is stated (not stored)."
+          "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
+          "note": "Current chassis and current BEAD card figures are not published. A distributor-hosted Calix-authored sheet states 90 W typical for legacy XG801 100-05529 only, so the current representative assembly remains null."
         },
         "power_max_w": {
           "status": "UNVERIFIED",
-          "source": "https://calix.com/products/platform/intelligent-access/systems/axos-e7-2.html",
-          "note": "Chassis figure UNVERIFIED; only per-card max 130 W is stated (not stored)."
+          "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
+          "note": "Current chassis and current BEAD card figures are not published. A distributor-hosted Calix-authored sheet states 130 W maximum for legacy XG801 100-05529 only, so the current representative assembly remains null."
         },
         "psu": {
           "status": "UNVERIFIED",
@@ -867,21 +914,21 @@
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         },
         "slots": {
-          "status": "UNVERIFIED",
-          "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
-          "note": "XG801 data sheet: 'card capacity of 1,024 PON ONTs, or 2048 per E7-2 1RU chassis' = two XG801 cards per 1RU shelf. Larger E7-2 shelves (up to 10RU) are not modelled; their slot count is not on the data sheet. source is a third-party copy of a vendor document (telecomcauliffe.com); vendor site blocked."
+          "status": "V",
+          "source": "https://www.calix.com/legal/bead-compliant.html",
+          "note": "The exact 100-06029 base shelf is explicitly a two-slot, 1RU E7-2 and ships with one blank card. The public source does not publish slot offsets or a three-axis chassis envelope."
         },
         "default_assembly": {
           "status": "UNVERIFIED",
-          "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
-          "note": "Two XG801 cards fill the 1RU E7-2 (the former pack ports, 16 PON + 8 SFP+ + 4 QSFP-DD, were exactly two XG801). source is a third-party copy of a vendor document (telecomcauliffe.com); vendor site blocked."
+          "source": "https://www.calix.com/legal/bead-compliant.html",
+          "note": "The NetGeo palette keeps two XG801 cards as a representative fully populated planning profile. Calix's exact 100-06029 shipment instead includes one blank card; users can remove either default XG801 in the module workflow to model another population."
         }
       },
-      "datasheet_note": "AXOS E7-2 + XG801: the 1RU E7-2 holds two XG801 cards (2,048 PON ONT, Calix data sheet); the shelf scales from 1RU to 10RU but the larger slot counts are login-gated, so only the two 1RU line-card slots are modelled. Ports mirror 2 x XG801 (each 8 selectable XGS-PON/GPON SFP, 4 SFP+, 2 QSFP-DD). Chassis PSU and fan details are UNVERIFIED. chassisMm omitted in deviceTypes.ts (chassis datasheet is login-gated)."
+      "datasheet_note": "Current real base SKU 100-06029 is an E7-2 1RU two-slot shelf supplied with one blank card. NetGeo deliberately keeps a separate representative fully populated assembly of 2 x current BEAD XG801 100-06033 for planning (16 selectable XGS-PON/GPON OIM, 8 x SFP+, 4 x QSFP-DD total); this is not the factory contents of 100-06029. The declarations page separately lists shelf 100-01449 and XG801 100-05529, so legacy dimensions or power figures are not transferred to the current BEAD variants without equivalence evidence. Chassis PSU, fan topology and current three-axis dimensions remain UNVERIFIED; chassisMm is omitted and no Calix chassis GLB is registered."
     },
     {
       "id": "raisecom-iscom6860",
-      "display_name": "Raisecom ISCOM6860 (OLT Chassis Multi-PON)",
+      "display_name": "Raisecom ISCOM6860-10 (6U Multi-PON OLT Chassis)",
       "vendor": "Raisecom",
       "vendor_options": [
         "Raisecom"
@@ -895,7 +942,8 @@
         "10g-epon",
         "xg-pon1",
         "carrier",
-        "china-usa-dual-hq"
+        "rackmount",
+        "legacy-generation"
       ],
       "icon": {
         "name": "olt-chassis",
@@ -905,6 +953,7 @@
         "olt-firmware",
         "forgeos"
       ],
+      "sku": "ISCOM6860-10",
       "default_mode": "sim",
       "emulation": {
         "available": false,
@@ -912,19 +961,29 @@
         "ram_mb": null
       },
       "ports": [
+        {"pattern": "mgmt0/1/{n}", "count": 1, "type": "eth", "speed_mbps": 100},
         {"pattern": "gpon0/3/{n}", "count": 16, "type": "gpon", "speed_mbps": 2488, "pon_standard": "GPON"},
         {"pattern": "xge0/10/{n}", "count": 2, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"}
       ],
       "power": {
         "typical_w": null,
-        "max_w": null,
+        "max_w": 900,
         "psu": "dual DC, 1+1 redundant",
         "feed": "DC (-38.4 to -57.6VDC)"
       },
       "physical": {
         "ru": 6,
         "form_factor": "modular-chassis",
-        "service_slots": 7
+        "width_mm": 443,
+        "height_mm": 266,
+        "depth_mm": 237,
+        "fully_loaded_weight_kg": 22.2,
+        "total_slots": 13,
+        "service_slots": 7,
+        "control_slots": 2,
+        "uplink_slots": 1,
+        "psu_slots": 2,
+        "fan_trays": 1
       },
       "slots": [
         {"id": "smc1", "slot_type": "control", "group": "control", "accepts": ["rsp"], "form_factor": "ISCOM6800-CTRL", "name_prefix": "1", "default_module": "ISCOM6800-SMCA"},
@@ -943,62 +1002,182 @@
       ],
       "field_provenance": {
         "ru": {
-          "status": "UNVERIFIED",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "pack value 6 RU / 443 x 237 x 266 mm matches only Rel_02 (secondary only mirror: 443 x 237 x 266 mm (6U): https://www.unicorsa.com.ar/Raisecom/Datasheet/RC_DS_ISCOM6860%20(Rel_02).pdf) and conflicts with the newest primary Rel_04 (V): 13U, 440(L) x 233(W) x 578.5(H) mm including air outlet frame (the Rel_04 highlights also say '6U', so the document is self-inconsistent): https://www.raisecom.com/?attachment_id=44573&download=1; reviewed 2026-10-10: left unchanged (sources contradict each other: Rel_02 mirror says 6U 443 x 237 x 266 mm, Rel_04 primary says 13U 440 x 233 x 578.5 mm and its own highlights say 6U; no single value can be chosen)."
+          "status": "V",
+          "source": "https://www.raisecom.com/?page_id=47554&post_type=products",
+          "note": "The current Raisecom page explicitly identifies orderable base chassis ISCOM6860-10 as 6U without its separately ordered FANS381 fan array."
         },
         "chassis_dimensions": {
-          "status": "UNVERIFIED",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "pack value 6 RU / 443 x 237 x 266 mm matches only Rel_02 (secondary only mirror: 443 x 237 x 266 mm (6U): https://www.unicorsa.com.ar/Raisecom/Datasheet/RC_DS_ISCOM6860%20(Rel_02).pdf) and conflicts with the newest primary Rel_04 (V): 13U, 440(L) x 233(W) x 578.5(H) mm including air outlet frame (the Rel_04 highlights also say '6U', so the document is self-inconsistent): https://www.raisecom.com/?attachment_id=44573&download=1; reviewed 2026-10-10: left unchanged (sources contradict each other: Rel_02 mirror says 6U 443 x 237 x 266 mm, Rel_04 primary says 13U 440 x 233 x 578.5 mm and its own highlights say 6U; no single value can be chosen)."
+          "status": "V",
+          "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
+          "note": "Raisecom-authored Hardware Description Rel_03 Table 1-1: 443 mm width x 237 mm depth x 266 mm height (6U), excluding panel, screws and brackets. Table 8-1 publishes 22.2 kg overall maximum weight. The former 13U conflict came from conflating the larger ISCOM6800 platform with the distinct ISCOM6860-10 chassis."
         },
         "port_inventory": {
-          "status": "UNVERIFIED",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "pack uplink 8 x SFP+ 10G is not confirmed: source Rel_04 (V) lists 10GE uplink cards XP4A 4 x SFP+ / XP2A 2 x SFP+ in slot 10 and 8 does not appear; 13 slots = 2 SMC + 7 general service cards (service_slots 7 matches), 112 PON ports, GPON split 1:128 matches: https://www.raisecom.com/?attachment_id=44573&download=1; reviewed 2026-10-10: left unchanged (not contradicted, only unconfirmed: uplink 8 x SFP+ 10G does not appear in the datasheet (uplink cards are XP4A 4 x SFP+ / XP2A 2 x SFP+))."
+          "status": "V",
+          "source": "https://www.raisecom.com/?page_id=47554&post_type=products",
+          "note": "The current Raisecom page and Hardware Description verify GP16 as sixteen GPON SFP ports in slots 3-9 and XP2A as two 10GE SFP+ ports in slot 10. The device-level inventory represents the published basic-kit population, not the 112-port fully loaded maximum."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "pack value null: typical power is not published by vendor."
+          "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
+          "note": "Typical operating draw is not published; only the 900 W overall maximum is stored."
         },
         "power_max_w": {
-          "status": "UNVERIFIED",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "pack value null is not contradicted, but the pack datasheet_note cites '<1000 W' (Rel_02 secondary only: https://www.unicorsa.com.ar/Raisecom/Datasheet/RC_DS_ISCOM6860%20(Rel_02).pdf) while the newest primary Rel_04 (V) states consumption <900 W: https://www.raisecom.com/?attachment_id=44573&download=1; reviewed 2026-10-10: left unchanged (pack value is null; the datasheet gives < 900 W (Rel_04) / < 1000 W (Rel_02) for a fully equipped system, which is not a per-chassis maximum, so no value is stored)."
+          "status": "V",
+          "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
+          "note": "Table 8-1 explicitly publishes 900 W overall maximum power."
         },
         "psu": {
           "status": "V",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "Dual DC power, -48 V nominal (-38.4 to -57.6 V DC)."
+          "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
+          "note": "RPD2151 is an intelligent -48 VDC 1500 W hot-swap card. Slots 11-12 provide dual-power redundancy; one supply can cover the 900 W chassis maximum."
         },
         "psu_slots": {
           "status": "V",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
+          "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
           "note": "Two power slots (1+1 power supplies), slots 11-12."
         },
         "psu_default": {
           "status": "UNVERIFIED",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "The basic kit ships one RPD2151-48S48 power card (V), so psu1 defaults to it; the second bay starts empty because no blank cover or second-card default is published."
+          "source": "https://www.raisecom.com/?page_id=47554&post_type=products",
+          "note": "Raisecom's published basic kit verifies one RPD2151-48S48. The second bay remains intentionally empty because no second-card or blank-panel default is published; the overall two-bay default is therefore not fully verified."
         },
         "fan_slots": {
           "status": "V",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
+          "source": "https://www.raisecom.com/?page_id=47554&post_type=products",
           "note": "One intelligent fan module (ISCOM6860-10-FANS381, slot 13) is part of the kit."
         },
         "slots": {
           "status": "V",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "Raisecom ISCOM6860 presentation (kit basico) and datasheet: SMCA works in slots 1 and 2 (1+1), GP16 in slots 3-9, 10GE uplink card in slot 10, DC power card in slots 11-12, fan module in slot 13. slots[] in slot-number order."
+          "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
+          "note": "Figure 1-3: SMCA slots 1-2, seven service slots 3-9, uplink slot 10, power slots 11-12 and fan frame 13."
         },
         "default_assembly": {
           "status": "V",
-          "source": "https://www.raisecom.com/?attachment_id=44573&download=1",
-          "note": "Raisecom's own 'ISCOM6860 kit basico' (chassis, FANS381, SMCA, RPD2151-48S48, XP2A, GP16 + 16 Class C+ SFPs). The SFPs are not modelled; the former pack ports (16 GPON + 8 x 10GE uplink) had no source for the 8 uplinks."
+          "source": "https://www.raisecom.com/?page_id=47554&post_type=products",
+          "note": "Raisecom's published basic kit comprises the ISCOM6860-10 chassis, FANS381, SMCA, RPD2151-48S48, XP2A, GP16 and sixteen Class C+ optics. The optics are not separate installed-module records."
+        },
+        "visual_layout": {
+          "status": "V",
+          "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
+          "note": "Figures 1-1 through 1-3 establish the left fan frame, top power/uplink row, seven horizontal service rows and two bottom control rows. Small connector offsets remain authored because the figures are not dimensioned CAD."
         }
       },
-      "datasheet_note": "ISCOM6860: slots 1-2 control, 3-9 service, 10 uplink, 11-12 power, 13 fan. Default assembly = Raisecom's basic kit: 1 x ISCOM6800-SMCA, 1 x ISCOM6800-GP16 (16 GPON, slots 3-9), 1 x ISCOM6800-XP2A (2 x 10GE SFP+, slot 10), 1 x RPD2151-48S48, the intelligent fan; the second control card and second power card are optional (1+1). Total consumption is below 1000 W for a FULLY populated system, not per card, so it is not used as max_w. Maximum capacity: GPON 112 interfaces / 14,336 ONU per full chassis (unicorsa.com.ar mirror of the Raisecom PDF, V)."
+      "datasheet_note": "Exact base chassis SKU ISCOM6860-10 is 6U without its separately identified FANS381 array. Raisecom-authored Rel_03 verifies the 443 x 237 x 266 mm body, 13-position layout, 900 W overall maximum and 22.2 kg fully loaded maximum. Default assembly follows Raisecom's published basic kit; second control/power bays remain unpopulated because no second-card or blank default is published."
+    },
+    {
+      "id": "raisecom-iscom6800e-7",
+      "display_name": "Raisecom ISCOM6800E-7 (Current 6U Multi-PON OLT)",
+      "vendor": "Raisecom",
+      "vendor_options": ["Raisecom"],
+      "kind": "olt",
+      "subcategory": "chassis",
+      "tags": ["ftth", "gpon", "xgs-pon", "combo-pon", "50g-pon-ready", "carrier", "rackmount", "current-generation"],
+      "icon": { "name": "olt-chassis", "emoji": "🏢" },
+      "nos": ["olt-firmware", "forgeos"],
+      "sku": "ISCOM6800E-7",
+      "default_mode": "sim",
+      "emulation": { "available": false, "image": null, "ram_mb": null },
+      "ports": [
+        { "pattern": "combo-pon0/1/{n}", "count": 16, "type": "gpon", "speed_mbps": 9953, "pon_standard": "Representative 16-port GPON/XG(S)-PON Combo service card" },
+        { "pattern": "uplink-100ge0/{n}", "count": 2, "type": "qsfp", "speed_mbps": 100000 },
+        { "pattern": "uplink-25ge0/{n}", "count": 4, "type": "sfp28", "speed_mbps": 25000 }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null,
+        "psu": "two modular power supplies; electrical type/rating not public",
+        "feed": "not published"
+      },
+      "physical": {
+        "ru": 6,
+        "form_factor": "rack-mounted modular OLT",
+        "width_mm": 442,
+        "depth_mm": 242.7,
+        "height_mm": 263.9,
+        "total_slots": 13,
+        "service_slots": 7,
+        "control_slots": 2,
+        "psu_slots": 2,
+        "fan_trays": 1
+      },
+      "slots": [
+        { "id": "svc1", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "ISCOM6800E-SVC", "name_prefix": "1" },
+        { "id": "svc2", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "ISCOM6800E-SVC", "name_prefix": "2" },
+        { "id": "svc3", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "ISCOM6800E-SVC", "name_prefix": "3" },
+        { "id": "ctrl1", "slot_type": "control", "group": "control", "accepts": ["rsp", "linecard"], "form_factor": "ISCOM6800E-CTRL", "name_prefix": "4" },
+        { "id": "ctrl2", "slot_type": "control", "group": "control", "accepts": ["rsp", "linecard"], "form_factor": "ISCOM6800E-CTRL", "name_prefix": "5" },
+        { "id": "svc4", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "ISCOM6800E-SVC", "name_prefix": "6" },
+        { "id": "svc5", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "ISCOM6800E-SVC", "name_prefix": "7" },
+        { "id": "svc6", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "ISCOM6800E-SVC", "name_prefix": "8" },
+        { "id": "svc7", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "ISCOM6800E-SVC", "name_prefix": "9" },
+        { "id": "aux10", "slot_type": "platform", "group": "platform", "accepts": ["blank"], "name_prefix": "10" },
+        { "id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"], "name_prefix": "11" },
+        { "id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"], "name_prefix": "12" },
+        { "id": "fan1", "slot_type": "fan", "group": "cooling", "accepts": ["fan"], "name_prefix": "13" }
+      ],
+      "field_provenance": {
+        "base_sku": {
+          "status": "V",
+          "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
+          "note": "Raisecom's current rack-mounted OLT page identifies the exact product model ISCOM6800E-7."
+        },
+        "chassis_dimensions": {
+          "status": "V",
+          "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
+          "note": "The live current Raisecom table explicitly labels W x H x D and publishes 442 x 263.9 x 242.7 mm for ISCOM6800E-7. Older search-index values are superseded by the live page."
+        },
+        "ru": {
+          "status": "UNVERIFIED",
+          "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
+          "note": "The page publishes 263.9 mm height, which occupies six rack units; the literal text '6U' is not printed in the current specification table."
+        },
+        "slot_capacity": {
+          "status": "V",
+          "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
+          "note": "Current table: 13 total slots, seven service-card slots, two uplink/control slots, two power-supply modules and one fan tray. These named counts total twelve; the remaining numbered position is represented as aux10 without asserting its unpublished function."
+        },
+        "slots": {
+          "status": "UNVERIFIED",
+          "source": "https://www.raisecom.com/qfy-content/uploads/2026/09/17f4c13c322e7b8e791870a8f4422a35.png",
+          "note": "Current official product image verifies numbered front positions and the visible 3+2+4 service/control row grouping, two top modules and right-side system/fan panel. Exact logical role of numbered position 10 is not stated, so aux10 is deliberately generic and accepts only a generic blank until a public module role is verified."
+        },
+        "port_capacity": {
+          "status": "V",
+          "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
+          "note": "Current table publishes up to 112 GPON, 112 XG(S)-PON Combo, 176 10GE and 88 100GE ports; the control/uplink row lists 2 x 100GE + 4 x 25GE/10GE."
+        },
+        "port_inventory": {
+          "status": "UNVERIFIED",
+          "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
+          "note": "NetGeo's 16 Combo + 2 x 100GE + 4 x 25GE port list is a one-service-card/one-control-card representative configuration, not a vendor-published default assembly."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
+          "note": "The current product page publishes no typical power figure."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
+          "note": "The current product page publishes no maximum power figure."
+        },
+        "power_supply": {
+          "status": "UNVERIFIED",
+          "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
+          "note": "Two PSU modules are verified, but exact order codes, input type, electrical rating, redundancy and powered-removal behavior are not published."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
+          "note": "The current specification table explicitly lists two power-supply modules."
+        },
+        "psu_default": {
+          "status": "UNVERIFIED",
+          "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
+          "note": "No default PSU population, order code, input class, rating or blank-panel part is published for ISCOM6800E-7, so both bays are intentionally unseeded."
+        }
+      },
+      "datasheet_note": "Current-generation ISCOM6800E-7 is kept distinct from legacy ISCOM6860. Exact current live-page envelope: 442 x 263.9 x 242.7 mm W x H x D; 13 positions, seven service slots, two control/uplink slots, two PSU modules and one fan tray. NetGeo stores only the exact public model identifier and does not invent module order codes."
     },
     {
       "id": "iskratel-lumia-t14",
@@ -1028,6 +1207,7 @@
         "olt-firmware",
         "forgeos"
       ],
+      "sku": "Lumia T14",
       "default_mode": "sim",
       "emulation": {
         "available": false,
@@ -1076,14 +1256,50 @@
       },
       "physical": {
         "ru": 13,
-        "form_factor": "modular-chassis",
-        "service_slots": 13
+        "form_factor": "19-inch / ETSI 300 indoor modular chassis",
+        "width_mm": 482.6,
+        "depth_mm": 290,
+        "height_mm": 578,
+        "total_slots": 14,
+        "service_slots": 13,
+        "central_slots": 1
       },
+      "slots": [
+        { "id": "svc1", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" },
+        { "id": "svc2", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" },
+        { "id": "svc3", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" },
+        { "id": "svc4", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" },
+        { "id": "svc5", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" },
+        { "id": "svc6", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" },
+        { "id": "central-a", "slot_type": "uplink", "group": "central", "accepts": ["linecard"], "form_factor": "LUMIA-T" },
+        { "id": "central-b-or-svc7", "slot_type": "hybrid", "group": "central-or-service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" },
+        { "id": "svc8", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" },
+        { "id": "svc9", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" },
+        { "id": "svc10", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" },
+        { "id": "svc11", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" },
+        { "id": "svc12", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" },
+        { "id": "svc13", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "LUMIA-T" }
+      ],
       "field_provenance": {
         "ru": {
           "status": "V",
           "source": "https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf",
           "note": "corrected 2026-10-10 from 14 RU to 13 RU; source height 578 mm (13U) (V, series leaflet, T14 column): https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf; width 482.6 mm (19 in as labelled), depth 290 mm."
+        },
+        "chassis_dimensions": {
+          "status": "V",
+          "source": "https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf",
+          "note": "Kontron's February 2026 current overview explicitly publishes 578 x 482.6 x 290 mm H x W x D, 13U, compliant with ETSI 300 and 19-inch mounting. The authored GLB uses the published full envelope and does not add generic rack ears."
+        },
+        "base_sku": {
+          "status": "V",
+          "source": "https://kontron-slovenia.com/products/high-capacity-olt/",
+          "note": "The current manufacturer identifies the public product model as Iskratel Lumia T14. The current public overview does not publish an order code, so NetGeo stores the real model identifier and does not reuse the obsolete SBB2500AA/AB codes from older 572 x 482.6 x 330 mm revisions."
+        },
+        "slot_inventory": {
+          "status": "V",
+          "source": "https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf",
+          "note": "Fourteen total slots support either 12 subscriber + 2 central blades or 13 subscriber + 1 central blade. The GLB depicts the duplicated-central 12+2 layout visible in the current manufacturer image; card offsets are proportional visual cues, not dimensioned CAD."
         },
         "port_inventory": {
           "status": "UNVERIFIED",
@@ -1111,7 +1327,7 @@
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
-      "datasheet_note": "Lumia T14: teknologi 50G-PON next-gen; typical_w 1755W adalah FULL chassis (12xC16T+1xP300T), bukan per konfigurasi representatif 1-kartu. chassisMm dihilangkan di deviceTypes.ts — lebar 482.6mm = persis 19in (kemungkinan faceplate); koreksi 2026-10-10: leaflet seri Lumia kolom T14 memberi tinggi 578 mm (13U), bukan 14U/572 mm. Nama badan hukum era transisi 'S&T Iskratel' kini Kontron d.o.o. sejak 2023/2024 (mirror hfctechnics.hu PDF resmi, V)."
+      "datasheet_note": "Lumia T14 current public model: 14-slot, 578 x 482.6 x 290 mm H x W x D, 13U, ETSI 300 and 19-inch. The current February 2026 Kontron overview supersedes older 2023 SBB2500AA/AB datasheets that described a different 572 x 482.6 x 330 mm, 14U/DC-only revision; those order codes are deliberately not attached to this current envelope. typical_w 1755W remains UNVERIFIED because it belongs to an older full-chassis configuration, not the current public overview."
     }
   ]
 }

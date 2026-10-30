@@ -1,20 +1,16 @@
 {
-  "asset_status": {
-    "modules:ISCOM6860-10-FANS381": {
-      "reason": "no verified module dimensions: the Raisecom ISCOM6860 datasheet publishes no per-module mm figure (only chassis data)",
-      "status": "placeholder"
-    },
-    "modules:RPD2151-48S48": {
-      "reason": "no verified module dimensions: the Raisecom ISCOM6860 datasheet publishes no per-module mm figure (only chassis data)",
-      "status": "placeholder"
-    },
-    "olt:raisecom-iscom6860": {
-      "reason": "no verified chassis dimensions: 443 x 237 x 266 mm (Rel_02, secondary) contradicts the newest primary datasheet Rel_04 (13U, 440 x 233 x 578.5 mm), chassis_dimensions UNVERIFIED",
-      "status": "placeholder"
-    }
-  },
+  "asset_status": {},
   "assets": {
-    "devices": {},
+    "devices": {
+      "olt:raisecom-iscom6800e-7": {
+        "chassis": "chassis-raisecom-iscom6800e-7",
+        "glb": "/3d/brands/raisecom/iscom6800e-7.glb"
+      },
+      "olt:raisecom-iscom6860": {
+        "chassis": "chassis-raisecom-iscom6860",
+        "glb": "/3d/brands/raisecom/iscom6860-10.glb"
+      }
+    },
     "modules": {
       "modules:ISCOM6800-GP16": {
         "glb": "/3d/modules/iscom6800-gp16.glb"
@@ -24,15 +20,23 @@
       },
       "modules:ISCOM6800-XP2A": {
         "glb": "/3d/modules/iscom6800-xp2a.glb"
+      },
+      "modules:ISCOM6860-10-FANS381": {
+        "glb": "/3d/modules/iscom6860-10-fans381.glb"
+      },
+      "modules:RPD2151-48S48": {
+        "glb": "/3d/modules/rpd2151-48s48.glb"
       }
     }
   },
   "devices": [
+    "olt:raisecom-iscom6800e-7",
     "olt:raisecom-iscom6860"
   ],
   "families": [
     {
       "devices": [
+        "olt:raisecom-iscom6800e-7",
         "olt:raisecom-iscom6860"
       ],
       "id": "olt/chassis",
@@ -55,8 +59,11 @@
       "modules",
       "olt"
     ],
-    "trademark_pending": false,
-    "trademark_pending_assets": []
+    "trademark_pending": true,
+    "trademark_pending_assets": [
+      "olt:raisecom-iscom6800e-7",
+      "olt:raisecom-iscom6860"
+    ]
   },
   "schema": "netgeo.vendor-bundle.v1",
   "signature": null,

@@ -187,6 +187,8 @@ def logo_texture(sku):
         draw.text((512, 128), 'HUAWEI', font=font('arialbd', 122), fill=accent, anchor='mm')
     elif name == 'nokia':
         draw.text((512, 128), 'NOKIA', font=font('arialbd', 124), fill=accent, anchor='mm')
+    elif name == 'dzs':
+        draw.text((512, 128), 'DZS', font=font('arialbd', 164), fill=ink, anchor='mm')
     elif name == 'zte':
         draw.text((512, 128), 'ZTE', font=font('arialbd', 132), fill=accent, anchor='mm')
     elif name == 'fortinet':

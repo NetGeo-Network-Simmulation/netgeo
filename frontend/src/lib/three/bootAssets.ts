@@ -100,6 +100,10 @@ export type ChassisFamily =
   | 'chassis-ubiquiti-u6-pro'
   | 'chassis-ubiquiti-u7-pro'
   | 'chassis-nokia-lightspan-fx16'
+  | 'chassis-dzs-velocity-v14'
+  | 'chassis-iskratel-lumia-t14'
+  | 'chassis-raisecom-iscom6860'
+  | 'chassis-raisecom-iscom6800e-7'
   | 'chassis-nokia-1830-pss32'
   | 'chassis-zte-f6600p'
   | 'chassis-tplink-omada-sg3428x'
@@ -131,6 +135,7 @@ export type ChassisFamily =
   | 'chassis-actiontec-xg-99m'
   | 'chassis-vantiva-fxa530z'
   | 'chassis-humax-bgw320-500'
+  | 'chassis-ericsson-baseband-6648'
   | 'chassis-benetel-ran650'
   | 'chassis-solid-alliance-nbiu'
   | 'chassis-airspan-airstrand-2200'
@@ -251,7 +256,7 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-cisco-c9300-48p-nm8x', 'chassis-huawei-ma5800-x2', 'chassis-huawei-s5735-l48t4s-a-v2',
   'chassis-huawei-bbu5900', 'chassis-huawei-ma5800-x7', 'chassis-huawei-ne40e-m2k', 'chassis-huawei-eg8145x6-10',
   'chassis-aruba-2930f', 'chassis-ubiquiti-udm-pro', 'chassis-ubiquiti-usw-pro-48', 'chassis-ubiquiti-u6-pro', 'chassis-ubiquiti-u7-pro',
-  'chassis-nokia-lightspan-fx16', 'chassis-nokia-1830-pss32',
+  'chassis-nokia-lightspan-fx16', 'chassis-dzs-velocity-v14', 'chassis-iskratel-lumia-t14', 'chassis-raisecom-iscom6860', 'chassis-raisecom-iscom6800e-7', 'chassis-nokia-1830-pss32',
   'chassis-zte-f6600p',
   'chassis-panduit-dp246x88tgy', 'chassis-panduit-dp48688tgy', 'chassis-corning-cch-01u',
   'chassis-hubersuhner-lisa-1u-right', 'chassis-rittal-pdu-7955-255', 'chassis-panduit-wmpfse',
@@ -286,7 +291,7 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-adtran-sdx-6320', 'chassis-cambium-xv3-8',
   'chassis-fiberhome-sfu-onu', 'chassis-skyworth-gn630v', 'chassis-glcom-gl-x822u-mtk',
   'chassis-comtrend-grg-4361', 'chassis-hitron-nova2208', 'chassis-actiontec-xg-99m',
-  'chassis-vantiva-fxa530z', 'chassis-humax-bgw320-500',
+  'chassis-vantiva-fxa530z', 'chassis-humax-bgw320-500', 'chassis-ericsson-baseband-6648',
   'chassis-benetel-ran650', 'chassis-solid-alliance-nbiu', 'chassis-airspan-airstrand-2200',
   'chassis-samsung-mmu-mt6402-48a', 'chassis-mavenir-b12-4t4r-mr44ea', 'chassis-comba-cws-4240-71',
   'chassis-grandstream-gwn7660', 'chassis-engenius-ecw230', 'chassis-araknis-an-520-ap-i',
@@ -406,6 +411,10 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'ubiquiti-u6-pro-wifi6': 'chassis-ubiquiti-u6-pro',
   'ubiquiti-u7-pro-wifi7': 'chassis-ubiquiti-u7-pro',
   'nokia-lightspan-fx-olt': 'chassis-nokia-lightspan-fx16',
+  'dzs-velocity-v14': 'chassis-dzs-velocity-v14',
+  'iskratel-lumia-t14': 'chassis-iskratel-lumia-t14',
+  'raisecom-iscom6860': 'chassis-raisecom-iscom6860',
+  'raisecom-iscom6800e-7': 'chassis-raisecom-iscom6800e-7',
   'nokia-1830-pss-roadm': 'chassis-nokia-1830-pss32',
   'tplink-omada-sg3428x': 'chassis-tplink-omada-sg3428x',
   'alliedtelesis-x230-28gp': 'chassis-alliedtelesis-x230-28gp',
@@ -436,6 +445,7 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'actiontec-xg-99m': 'chassis-actiontec-xg-99m',
   'vantiva-fxa530z': 'chassis-vantiva-fxa530z',
   'humax-bgw320-500': 'chassis-humax-bgw320-500',
+  'ericsson-baseband-6648-gnb': 'chassis-ericsson-baseband-6648',
   'benetel-ran650': 'chassis-benetel-ran650',
   'solid-alliance-nbiu': 'chassis-solid-alliance-nbiu',
   'airspan-airstrand-2200': 'chassis-airspan-airstrand-2200',

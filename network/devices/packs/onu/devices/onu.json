@@ -1103,7 +1103,7 @@
     },
     {
       "id": "askey-rtf6105vw",
-      "display_name": "Askey RTF6105VW (HGU ONT, 10G EPON/XGS-PON selectable)",
+      "display_name": "Askey RTF6105VW (HGU ONT, 10G EPON/XGS-PON)",
       "vendor": "Askey Computer Corp.",
       "vendor_options": [
         "Askey Computer Corp.",
@@ -1116,9 +1116,7 @@
         "10g-epon",
         "xgs-pon",
         "wifi5",
-        "hgu",
-        "movistar",
-        "spain-latam"
+        "hgu"
       ],
       "icon": {
         "name": "ont",
@@ -1140,7 +1138,7 @@
           "count": 1,
           "type": "gpon",
           "speed_mbps": 9953,
-          "pon_standard": "10G EPON atau XGS-PON (simultan/selectable UNVERIFIED)",
+          "pon_standard": "10G EPON atau XGS-PON (mode per deployment; simultaneous operation not published)",
           "role": "uplink"
         },
         {
@@ -1150,8 +1148,8 @@
           "speed_mbps": 1000
         },
         {
-          "pattern": "lan25g{n}",
-          "count": 4,
+          "pattern": "lan25g0",
+          "count": 1,
           "type": "eth",
           "speed_mbps": 2500
         },
@@ -1163,14 +1161,14 @@
           "wifi_standard": "802.11n 4x4 (2.4GHz) + 802.11ac 8x8 (5GHz) saat datasheet diterbitkan; upgrade ke 802.11ax 'soon' menurut vendor, belum dikonfirmasi shipping"
         },
         {
-          "pattern": "fxs{n}",
-          "count": 2,
+          "pattern": "fxs0",
+          "count": 1,
           "type": "voice"
         }
       ],
       "power": {
         "typical_w": null,
-        "max_w": 42,
+        "max_w": null,
         "psu": "single (external adapter)",
         "feed": "AC-adapter"
       },
@@ -1188,31 +1186,31 @@
       "field_provenance": {
         "port_inventory": {
           "status": "V",
-          "source": "https://www.askey.com.tw/product-technology-data/0/17/",
-          "note": "Official datasheet: 1 PON (10G EPON or XGS-PON, selectable vs simultaneous UNVERIFIED), 4 x GbE, 4 x 2.5G, 2 FXS. Order is secondary only from a Movistar forum and not stored. chassisMm and LEDs are UNVERIFIED."
+          "source": "https://www.askey.com/product-technology-data/0/17/",
+          "note": "Current official datasheet plus Askey's official rear product photograph: one XGS-PON/10G-EPON optical interface, 4 x yellow GbE LAN, 1 x grey 2.5GbE LAN and 1 x TEL/FXS RJ-11. The datasheet Hardware column repeats '4 x 2.5G' and '2 x FXS', but its summary, marketing sentence and rear photograph contradict those two rows; the photographed 4+1+1 inventory is retained and the conflict is explicit."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
-          "source": "https://www.askey.com.tw/product-technology-data/0/17/",
-          "note": "Research lists typical_w as UNVERIFIED; pack leaves it null."
+          "source": "https://www.askey.com/product-technology-data/0/17/",
+          "note": "The current official datasheet publishes only the adapter output rating, not typical device consumption; typical_w remains null."
         },
         "power_max_w": {
-          "status": "V",
-          "source": "https://www.askey.com.tw/product-technology-data/0/17/",
-          "note": "42 W is the 12 VDC x 3.5 A adapter rating, not a measured consumption."
+          "status": "UNVERIFIED",
+          "source": "https://www.askey.com/product-technology-data/0/17/",
+          "note": "The datasheet publishes a 12 VDC x 3.5 A adapter output rating (42 W capacity), not measured or maximum device consumption; max_w therefore remains null."
         },
         "psu": {
           "status": "V",
-          "source": "https://www.askey.com.tw/product-technology-data/0/17/",
+          "source": "https://www.askey.com/product-technology-data/0/17/",
           "note": "100-240 V AC input, 12 VDC 3.5 A output (external adapter)."
         },
         "power_supply": {
           "status": "V",
-          "source": "https://www.askey.com.tw/product-technology-data/0/17/",
+          "source": "https://www.askey.com/product-technology-data/0/17/",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         }
       },
-      "datasheet_note": "RTF6105VW: agregat throughput 'up to 4Gbps Ethernet + 2.5Gbps over ODN' (angka marketing, bukan per-port). Anomali suhu operasi vendor '-50°C to 40°C' dicatat apa adanya, tidak dikoreksi (askey.com.tw PDF resmi, V untuk port/power). chassisMm dan LED TIDAK terverifikasi sama sekali — 4 jalur pencarian buntu, lihat deviceTypes.ts. 2x FXS RJ-11 (voice) dimodelkan sbg PortType/pack-type baru."
+      "datasheet_note": "RTF6105VW: exact current Askey SKU and official gallery. The official summary, 'up to 4 Gbps Ethernet added to 2.5 Gbps' text and rear photograph show 4 x GbE + 1 x 2.5GbE + 1 x TEL/FXS; two duplicated Hardware rows claiming 4 x 2.5GbE and 2 x FXS are treated as document errors, not multiplied into the catalog. The vendor's anomalous '-50°C to 40°C' operating range is retained only as source context. Chassis dimensions remain unpublished, so no GLB envelope is guessed."
     }
   ]
 }

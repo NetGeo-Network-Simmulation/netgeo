@@ -144,6 +144,89 @@ def test_placeholder_part_numbers_are_flagged():
         assert CAT[part].field_provenance["part_number"]["note"], part
 
 
+def test_extreme_slx9740_frus_have_vendor_dimensions_and_hot_swap_evidence():
+    expected = {
+        "XN-ACPWR-1600W-F": {"width_mm": 86.3, "height_mm": 40.1, "depth_mm": 240, "weight_kg": 1.15},
+        "XN-ACPWR-1600W-R": {"width_mm": 86.3, "height_mm": 40.1, "depth_mm": 240, "weight_kg": 1.15},
+        "XN-DCPWR-1600W-F": {"width_mm": 86.3, "height_mm": 40.1, "depth_mm": 255, "weight_kg": 1.15},
+        "XN-FAN-003-F": {"width_mm": 40.1, "height_mm": 40.1, "depth_mm": 139.9, "weight_kg": 0.12},
+        "XN-FAN-003-R": {"width_mm": 40.1, "height_mm": 40.1, "depth_mm": 139.9, "weight_kg": 0.12},
+    }
+    for part, physical in expected.items():
+        module = CAT[part]
+        assert module.physical == physical
+        assert module.hot_swap is True
+        assert module.field_provenance["dimensions"]["status"] == "V"
+        assert module.field_provenance["hot_swap"]["status"] == "V"
+
+
+def test_cisco_c9300_frus_have_vendor_dimensions_and_hot_swap_evidence():
+    expected = {
+        "PWR-C1-715WAC-P": {"width_mm": 82.55, "height_mm": 40.1, "depth_mm": 309.9, "weight_kg": 1.2},
+        "PWR-C1-715WAC": {"width_mm": 82.55, "height_mm": 40.1, "depth_mm": 309.9, "weight_kg": 1.3},
+        "PWR-C1-1100WAC-P": {"width_mm": 82.55, "height_mm": 40.1, "depth_mm": 348.2, "weight_kg": 1.4},
+        "PWR-C1-1900WAC-P": {"width_mm": 82.55, "height_mm": 40.1, "depth_mm": 348.2, "weight_kg": 1.5},
+        "PWR-C1-715WDC": {"width_mm": 82.55, "height_mm": 40.1, "depth_mm": 309.9, "weight_kg": 1.3},
+        "FAN-T2": {"width_mm": 43.9, "height_mm": 41.1, "depth_mm": 107.6},
+    }
+    for part, physical in expected.items():
+        module = CAT[part]
+        assert module.physical == physical
+        assert module.hot_swap is True
+        assert module.field_provenance["dimensions"]["status"] == "V"
+        assert module.field_provenance["hot_swap"]["status"] == "V"
+
+
+def test_mikrotik_up1302c12_has_exact_internal_psu_evidence():
+    module = CAT["UP1302C-12"]
+    assert module.physical == {"width_mm": 55, "height_mm": 34, "depth_mm": 106}
+    assert module.power == {"rated_w": 130, "efficiency": 0.9}
+    assert module.hot_swap is False
+    assert module.field_provenance["dimensions"]["status"] == "V"
+    assert module.field_provenance["hot_swap"]["status"] == "V"
+
+
+def test_ale_os6560_bppx_has_exact_hot_swap_psu_evidence():
+    module = CAT["OS6560-BP-PX"]
+    assert module.physical == {"width_mm": 73, "height_mm": 40, "depth_mm": 185}
+    assert module.power == {"rated_w": 920, "efficiency": 0.89}
+    assert module.hot_swap is True
+    assert module.field_provenance["dimensions"]["status"] == "V"
+    assert module.field_provenance["part_number"]["status"] == "V"
+    assert module.field_provenance["visual_layout"]["status"] == "V"
+
+
+def test_juniper_ex4400_1600w_psu_has_exact_vendor_evidence():
+    module = CAT["JPSU-1600-C-AC-AFO"]
+    assert module.physical == {"width_mm": 83, "height_mm": 40.4, "depth_mm": 225.6}
+    assert module.weight_kg == 0.91
+    assert module.power == {"rated_w": 1600}
+    assert module.efficiency_rating == "80 PLUS Platinum"
+    assert module.hot_swap is True
+    assert module.field_provenance["dimensions"]["status"] == "V"
+    assert module.field_provenance["efficiency"]["status"] == "V"
+    assert module.field_provenance["visual_layout"]["status"] == "V"
+
+
+def test_zte_zxr10_9900_frus_have_exact_vendor_envelopes_and_operating_facts():
+    expected = {
+        "9900ACPWA": ({"width_mm": 102, "height_mm": 42, "depth_mm": 450.9}, {"rated_w": 2675}),
+        "9900DCPWA": ({"width_mm": 191.3, "height_mm": 42, "depth_mm": 174.7}, {"rated_w": 2880}),
+        "9900FANB": ({"width_mm": 84.4, "height_mm": 84.4, "depth_mm": 233.6}, {"max_w": 95}),
+    }
+    for part, (physical, power) in expected.items():
+        module = CAT[part]
+        assert module.physical == physical
+        assert module.power == power
+        assert module.hot_swap is True
+        assert module.field_provenance["dimensions"]["status"] == "V"
+        assert module.field_provenance["power"]["status"] == "V"
+        assert module.field_provenance["visual_layout"]["status"] == "UNVERIFIED"
+    assert CAT["9900ACPWA"].model_extra["weight_kg_max"] == 2.8
+    assert CAT["9900DCPWA"].weight_kg == 1.2
+    assert CAT["9900FANB"].model_extra["weight_kg_max"] == 1.1
+
+
 def test_airflow_variants_are_paired_per_host():
     """A host that lists a front-to-back PSU must also list its back-to-front sibling, and fans must match PSUs."""
     for did, d in DEVICES.items():
@@ -206,17 +289,18 @@ def test_palo_alto_pa5550_four_2700w_psus_2n_then_n_plus_1_then_insufficient():
     assert budget(prepared(did, ["psu2", "psu3", "psu4"]), did)["status"] == "insufficient"        # one 2700 W unit < 3100 W max
 
 
-def test_nvidia_sn5600_two_3kw_psus_and_unverified_psu_rating_is_not_counted():
+def test_nvidia_sn5600_and_raisecom_use_published_psu_capacity():
     did = next(i for i in DEVICES if i.endswith(":nvidia-sn5600-spine-400g"))
     p = budget(prepared(did), did)
     assert (p["capacity_w"], p["load_w"], p["status"], p["two_n"]) == (6000.0, 940.0, "redundant", True)   # load = typical: max_w is UNVERIFIED in the pack
-    # a catalogued PSU with an unpublished rating adds nothing and is reported, never estimated
+    # Raisecom's exact hardware guide verifies 1500 W per RPD2151-48S48.
     did2 = next(i for i in DEVICES if i.endswith(":raisecom-iscom6860"))
     d2 = DEVICES[did2]
     n = install_module(node(did2), d2, CAT, "RPD2151-48S48", "psu2")           # psu1 already ships one (Raisecom's basic kit)
     out = rack_power(RACK, [n], DEVICES, CAT)
-    assert out["nodes"][0]["psu"]["capacity_w"] is None
-    assert any(u["item"] == "RPD2151-48S48" and u["field"] == "rated_w" and u["reason"] == "unverified" for u in out["unknown"])
+    psu = out["nodes"][0]["psu"]
+    assert (psu["psu_count"], psu["capacity_w"], psu["status"], psu["two_n"]) == (2, 3000.0, "redundant", True)
+    assert not any(u["item"] == "RPD2151-48S48" and u["field"] == "rated_w" for u in out["unknown"])
 
 
 def test_c9300_blank_in_the_second_bay_and_a_second_psu_can_replace_it():

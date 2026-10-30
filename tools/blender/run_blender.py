@@ -15,6 +15,10 @@ Options (before the subcommand's own args):  --threads N  --max-ram-mb M  --lock
   across every agent/terminal; the others wait with a message and give up after --lock-timeout.
 * The child runs at below-normal priority with a thread cap (default min(4, cores/2)) and is killed
   cleanly if its working set exceeds --max-ram-mb (needs psutil; without it the guard is off, with a warning).
+* Hardware OpenGL is disabled for every background Blender process. Mesa llvmpipe keeps Blender off the desktop GPU;
+  render quality and samples are unchanged. Render commands refuse to run while a graphical desktop is active unless
+  the caller supplies --allow-active-desktop-render after the user has explicitly accepted that risk. An authorized
+  desktop render is forced into a one-thread, 25% duty-cycle quiet profile so sustained heat does not spin up the fan.
 """
 import argparse
 import glob
@@ -34,6 +38,14 @@ MAX_GROUP = 4
 # scene sits near 1.6 GB however many keys the process renders).
 PER_KEY_MB = {'build': 320, 'render': 800}
 HEADROOM_MB = 1024
+DESKTOP_RESERVE_MB = 4096
+DESKTOP_RESERVE_CORES = 2
+DESKTOP_RENDER_THREADS = 1
+DESKTOP_RENDER_DUTY = .25
+DESKTOP_RENDER_START_C = 45.0
+DESKTOP_RENDER_PAUSE_C = 50.0
+DESKTOP_RENDER_RESUME_C = 45.0
+GRAPHICAL_PROCESSES = {'gnome-shell', 'kwin_wayland', 'kwin_x11', 'plasmashell', 'Xorg', 'Xwayland'}
 
 try:
     import psutil
@@ -94,19 +106,71 @@ def release(f):
     f.close()  # closing drops the OS lock; the stale text is overwritten by the next holder
 
 
-def child_env(blender):
-    """Blender's glTF exporter dlopen()s libmeshoptimizer.so by bare name; a symlinked launcher (~/.local/bin/blender)
-    leaves it off the loader path, so add the install's own lib dir."""
+def graphical_desktop_processes():
+    """Return active desktop processes; an empty set means a headless/TTY session."""
+    if not psutil:
+        return set()
+    found = set()
+    for process in psutil.process_iter(['name']):
+        try:
+            name = process.info.get('name')
+            if name in GRAPHICAL_PROCESSES:
+                found.add(name)
+        except psutil.Error:
+            continue
+    return found
+
+
+def cpu_package_temp_c():
+    """Best-effort package temperature from Linux thermal zones; None elsewhere."""
+    if os.name == 'nt':
+        return None
+    for zone in glob.glob('/sys/class/thermal/thermal_zone*'):
+        try:
+            with open(os.path.join(zone, 'type'), encoding='utf-8') as f:
+                kind = f.read().strip().lower()
+            if kind not in ('x86_pkg_temp', 'cpu-thermal', 'cpu_thermal'):
+                continue
+            with open(os.path.join(zone, 'temp'), encoding='utf-8') as f:
+                raw = float(f.read().strip())
+            return raw / 1000 if raw > 1000 else raw
+        except (OSError, ValueError):
+            continue
+    return None
+
+
+def child_env(blender, threads):
+    """Create a bounded, CPU-only Blender environment.
+
+    Blender's glTF exporter dlopen()s libmeshoptimizer.so by bare name; a symlinked launcher
+    (~/.local/bin/blender) leaves it off the loader path, so add the install's own lib dir.
+    Mesa software rendering is mandatory here: repeated Eevee jobs on the Intel i915 desktop GPU
+    caused GPU hangs and host lockups even though process RSS stayed below the memory guard.
+    """
     env = dict(os.environ)
     lib = os.path.join(os.path.dirname(os.path.realpath(blender)), 'lib')
     if os.name != 'nt' and os.path.isdir(lib):
         env['LD_LIBRARY_PATH'] = lib + os.pathsep + env.get('LD_LIBRARY_PATH', '')
+    if os.name != 'nt':
+        env.update({
+            'LIBGL_ALWAYS_SOFTWARE': '1',
+            'GALLIUM_DRIVER': 'llvmpipe',
+            'LP_NUM_THREADS': str(max(1, threads)),
+            'MESA_SHADER_CACHE_DISABLE': 'true',
+            'OMP_NUM_THREADS': str(max(1, threads)),
+            'OPENBLAS_NUM_THREADS': str(max(1, threads)),
+            'MKL_NUM_THREADS': str(max(1, threads)),
+            'NUMEXPR_NUM_THREADS': str(max(1, threads)),
+        })
     return env
 
 
-def pick_group(requested, kind):
+def pick_group(requested, kind, desktop_active=False):
     """Shrink the group while MemAvailable is below group x per-key peak + 1 GB (needs psutil)."""
     group = max(1, min(requested, MAX_GROUP))
+    if desktop_active and group > 1:
+        print(f'[run_blender] graphical desktop active: group reduced {group} -> 1', flush=True)
+        group = 1
     if not psutil:
         return group
     avail = psutil.virtual_memory().available / 2**20
@@ -122,13 +186,22 @@ def run(script, args, opts, label):
     cmd = [find_blender(), '--background', '--factory-startup', '-t', str(opts.threads), '--python-exit-code', '1',
            '--python', script, '--', *args]
     lock = acquire(label, opts.lock_timeout)
+    child = None
     try:
         flags = 0x4000 if os.name == 'nt' else 0  # BELOW_NORMAL_PRIORITY_CLASS
-        child = subprocess.Popen(cmd, creationflags=flags, env=child_env(cmd[0]))
+        child = subprocess.Popen(cmd, creationflags=flags, env=child_env(cmd[0], opts.threads))
         if os.name != 'nt':
-            os.setpriority(os.PRIO_PROCESS, child.pid, 10)
+            os.setpriority(os.PRIO_PROCESS, child.pid, 15)
         proc = psutil.Process(child.pid) if psutil else None
+        if proc and os.name != 'nt':
+            try:
+                proc.ionice(psutil.IOPRIO_CLASS_IDLE)
+            except (AttributeError, psutil.Error, PermissionError):
+                pass
         peak, start, over = 0, time.time(), False
+        quiet_render = opts.cmd in ('render', 'render-many') and opts.desktop_active
+        thermal_paused = False
+        last_thermal_message = 0.0
         while child.poll() is None:
             if proc:
                 try:
@@ -146,7 +219,59 @@ def run(script, args, opts, label):
                     child.wait()
                     break
             time.sleep(.2)
+            if quiet_render and proc and child.poll() is None:
+                package_c = cpu_package_temp_c()
+                if package_c is not None and package_c >= DESKTOP_RENDER_PAUSE_C:
+                    try:
+                        proc.suspend()
+                        thermal_paused = True
+                        if time.time() - last_thermal_message >= 60:
+                            print(f'[run_blender] quiet thermal pause at {package_c:.1f} C; '
+                                  f'resume below {DESKTOP_RENDER_RESUME_C:.1f} C', flush=True)
+                            last_thermal_message = time.time()
+                        while child.poll() is None:
+                            time.sleep(2)
+                            package_c = cpu_package_temp_c()
+                            if package_c is None or package_c <= DESKTOP_RENDER_RESUME_C:
+                                break
+                    except psutil.Error:
+                        pass
+                    finally:
+                        if thermal_paused and child.poll() is None:
+                            try:
+                                proc.resume()
+                            except psutil.Error:
+                                pass
+                        thermal_paused = False
+                    continue
+                # A single llvmpipe worker can still hold one CPU at 100% long
+                # enough to make a laptop fan audible.  Suspend the whole
+                # Blender process for an equal interval: samples/resolution are
+                # unchanged, only wall time grows and average CPU heat halves.
+                try:
+                    proc.suspend()
+                    time.sleep(.2 * (1 - DESKTOP_RENDER_DUTY) / DESKTOP_RENDER_DUTY)
+                    proc.resume()
+                except psutil.Error:
+                    pass
         seconds = time.time() - start
+    except KeyboardInterrupt:
+        if child and child.poll() is None:
+            targets = []
+            if psutil:
+                try:
+                    targets = [*psutil.Process(child.pid).children(recursive=True), psutil.Process(child.pid)]
+                except psutil.Error:
+                    targets = []
+            for process in targets:
+                try:
+                    process.kill()
+                except psutil.Error:
+                    pass
+            if not targets:
+                child.kill()
+            child.wait()
+        raise
     finally:
         release(lock)
     if over:
@@ -159,29 +284,72 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--threads', type=int, default=max(1, min(4, (os.cpu_count() or 2) // 2)))
     ap.add_argument('--max-ram-mb', type=int, default=3072)
+    ap.add_argument('--desktop-reserve-mb', type=int, default=DESKTOP_RESERVE_MB,
+                    help='minimum MemAvailable left to the graphical desktop (default 4096)')
+    ap.add_argument('--desktop-reserve-cores', type=int, default=DESKTOP_RESERVE_CORES,
+                    help='logical CPU cores left outside Blender while the graphical desktop is active (default 2)')
     ap.add_argument('--lock-timeout', type=float, default=1800)
     ap.add_argument('--group', type=int, default=MAX_GROUP, help=f'build/render-many: keys per Blender process (1-{MAX_GROUP})')
+    ap.add_argument('--allow-active-desktop-render', action='store_true',
+                    help='override the desktop render guard only after explicit user authorization; software GL remains mandatory')
     ap.add_argument('cmd', choices=['build', 'render', 'render-many', 'script'])
     ap.add_argument('rest', nargs=argparse.REMAINDER)
     opts = ap.parse_args()
     if not psutil:
         print('[run_blender] psutil missing: RAM guard disabled (pip install psutil)', flush=True)
 
+    desktop = graphical_desktop_processes()
+    desktop_active = bool(desktop)
+    opts.desktop_active = desktop_active
+    if desktop_active:
+        total_cores = os.cpu_count() or 2
+        spare_cores = max(1, total_cores - max(1, opts.desktop_reserve_cores))
+        if opts.threads > spare_cores:
+            print(f'[run_blender] graphical desktop active: threads reduced {opts.threads} -> {spare_cores} '
+                  f'({opts.desktop_reserve_cores} logical cores reserved)', flush=True)
+            opts.threads = spare_cores
+        if psutil:
+            available_mb = int(psutil.virtual_memory().available / 2**20)
+            spare_ram_mb = max(512, available_mb - max(1024, opts.desktop_reserve_mb))
+            if opts.max_ram_mb > spare_ram_mb:
+                print(f'[run_blender] graphical desktop active: RAM guard reduced {opts.max_ram_mb} -> {spare_ram_mb} MB '
+                      f'({opts.desktop_reserve_mb} MB MemAvailable reserved)', flush=True)
+                opts.max_ram_mb = spare_ram_mb
+        if opts.cmd in ('render', 'render-many') and opts.threads > DESKTOP_RENDER_THREADS:
+            print(f'[run_blender] quiet desktop render: threads reduced {opts.threads} -> {DESKTOP_RENDER_THREADS}; '
+                  f'{DESKTOP_RENDER_DUTY:.0%} duty cycle; thermal pause at {DESKTOP_RENDER_PAUSE_C:.0f} C', flush=True)
+            opts.threads = DESKTOP_RENDER_THREADS
+    if opts.cmd in ('render', 'render-many') and desktop_active and not opts.allow_active_desktop_render:
+        names = ', '.join(sorted(desktop))
+        sys.exit('render deferred: graphical desktop is active '
+                 f'({names}). Full-quality rendering is intentionally blocked to protect desktop stability; '
+                 'run from a logged-out/headless session, or use --allow-active-desktop-render only with explicit user approval.')
+    if opts.cmd in ('render', 'render-many') and desktop_active:
+        package_c = cpu_package_temp_c()
+        if package_c is None or package_c >= DESKTOP_RENDER_START_C:
+            measured = 'unavailable' if package_c is None else f'{package_c:.1f} C'
+            sys.exit('render deferred: quiet desktop preflight requires a verified CPU package temperature below '
+                     f'{DESKTOP_RENDER_START_C:.1f} C (current: {measured}). No Blender process was started.')
+    if os.name != 'nt':
+        print(f'[run_blender] CPU-only Mesa llvmpipe, {opts.threads} thread(s); hardware GPU disabled', flush=True)
+
     results = []
     if opts.cmd == 'build':
         build = os.path.join(HERE, 'build_assets.py')
         keys = opts.rest
         if not keys:
-            probe = subprocess.run([find_blender(), '--background', '--factory-startup', '--python', build, '--', '--list-fidelity'],
-                                   capture_output=True, text=True, check=False).stdout
+            blender = find_blender()
+            probe = subprocess.run([blender, '--background', '--factory-startup', '--python', build, '--', '--list-fidelity'],
+                                   capture_output=True, text=True, check=False,
+                                   env=child_env(blender, opts.threads)).stdout
             keys = next(line.split()[1:] for line in probe.splitlines() if line.startswith('FIDELITY_KEYS'))
-        group = pick_group(opts.group, 'build')
+        group = pick_group(opts.group, 'build', desktop_active)
         jobs = [(build, ['--only-fidelity', *keys[i:i + group]], ' '.join(keys[i:i + group]))
                 for i in range(0, len(keys), group)]
     elif opts.cmd == 'render-many':
         outdir, rest = opts.rest[0], opts.rest[1:]
         glbs, views = [a for a in rest if a.endswith('.glb')], [a for a in rest if not a.endswith('.glb')]
-        group = pick_group(opts.group, 'render')
+        group = pick_group(opts.group, 'render', desktop_active)
         jobs = []
         for i in range(0, len(glbs), group):
             chunk = glbs[i:i + group]

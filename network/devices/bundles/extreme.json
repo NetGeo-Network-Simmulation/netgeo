@@ -1,26 +1,5 @@
 {
-  "asset_status": {
-    "modules:XN-ACPWR-1600W-F": {
-      "reason": "no verified module dimensions: the Extreme SLX 9740 hardware guide page publishes no per-module mm figure (only chassis data)",
-      "status": "placeholder"
-    },
-    "modules:XN-ACPWR-1600W-R": {
-      "reason": "no verified module dimensions: the Extreme SLX 9740 hardware guide page publishes no per-module mm figure (only chassis data)",
-      "status": "placeholder"
-    },
-    "modules:XN-DCPWR-1600W-F": {
-      "reason": "no verified module dimensions: the Extreme SLX 9740 hardware guide page publishes no per-module mm figure (only chassis data)",
-      "status": "placeholder"
-    },
-    "modules:XN-FAN-003-F": {
-      "reason": "no verified module dimensions: the Extreme SLX 9740 hardware guide page publishes no per-module mm figure (only chassis data)",
-      "status": "placeholder"
-    },
-    "modules:XN-FAN-003-R": {
-      "reason": "no verified module dimensions: the Extreme SLX 9740 hardware guide page publishes no per-module mm figure (only chassis data)",
-      "status": "placeholder"
-    }
-  },
+  "asset_status": {},
   "assets": {
     "devices": {
       "routers:extreme-slx-9740-40c": {
@@ -28,7 +7,23 @@
         "glb": "/3d/brands/extreme/slx-9740-40c.glb"
       }
     },
-    "modules": {}
+    "modules": {
+      "modules:XN-ACPWR-1600W-F": {
+        "glb": "/3d/modules/xn-acpwr-1600w-f.glb"
+      },
+      "modules:XN-ACPWR-1600W-R": {
+        "glb": "/3d/modules/xn-acpwr-1600w-r.glb"
+      },
+      "modules:XN-DCPWR-1600W-F": {
+        "glb": "/3d/modules/xn-dcpwr-1600w-f.glb"
+      },
+      "modules:XN-FAN-003-F": {
+        "glb": "/3d/modules/xn-fan-003-f.glb"
+      },
+      "modules:XN-FAN-003-R": {
+        "glb": "/3d/modules/xn-fan-003-r.glb"
+      }
+    }
   },
   "devices": [
     "routers:extreme-slx-9740-40c"

@@ -218,6 +218,12 @@
       },
       "efficiency_rating": "Platinum",
       "hot_swap": true,
+      "physical": {
+        "width_mm": 82.55,
+        "height_mm": 40.1,
+        "depth_mm": 309.9,
+        "weight_kg": 1.2
+      },
       "compatible_hosts": [
         "device:cisco-c9300-48p-access"
       ],
@@ -242,6 +248,11 @@
           "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-power-supply.html",
           "note": "The guide states the power supply is hot-swappable."
         },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/technical-specs.html",
+          "note": "Cisco physical specification: 40.1 x 82.55 x 309.9 mm H x W x D, including extraction handle and keying feature; 1.2 kg."
+        },
         "input": {
           "status": "V",
           "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-power-supply.html",
@@ -254,6 +265,13 @@
       "display_name": "Cisco FAN-T2 (hot-swap fan module, 12 V)",
       "vendor": "Cisco",
       "category": "fan",
+      "airflow": "front-to-back",
+      "hot_swap": true,
+      "physical": {
+        "width_mm": 43.9,
+        "height_mm": 41.1,
+        "depth_mm": 107.6
+      },
       "compatible_hosts": [
         "device:cisco-c9300-48p-access"
       ],
@@ -265,12 +283,27 @@
         "power": {
           "status": "UNVERIFIED",
           "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html",
-          "note": "Fan wattage and airflow direction are not stated on the page read."
+          "note": "Fan wattage is not published; airflow is verified separately."
         },
         "compatibility": {
           "status": "V",
           "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html",
           "note": "Three FAN-T2 per switch, hot-swap."
+        },
+        "airflow": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html",
+          "note": "Cisco states front-to-rear and side-to-rear chassis airflow; this module is registered as front-to-back in the rack coordinate system."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/technical-specs.html",
+          "note": "Cisco prints 41.1 x 43.9 x 107.6 mm for the fan module. NetGeo maps the installation drawing's long insertion axis to depth: 43.9 W x 41.1 H x 107.6 D. The published 0.21 kg is explicitly for all three fans, so no per-module weight is asserted."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-fan-module.html",
+          "note": "Cisco explicitly permits removal and replacement without interrupting normal switch operation."
         }
       }
     }

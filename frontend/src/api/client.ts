@@ -182,6 +182,9 @@ export interface CurrentUser {
 export const authApi = {
   login: (username: string, password: string) =>
     http.post<LoginResponse>('/auth/login', { username, password }).then((r) => r.data),
+  /** Packaged native-offline only: exchange the launcher's HttpOnly claim for a local session. */
+  nativeSession: () =>
+    http.post<LoginResponse>('/auth/native-session').then((r) => r.data),
   me: () => http.get<CurrentUser>('/auth/me').then((r) => r.data),
   /** First-run setup: is there no account yet? (public) */
   setupStatus: () =>
@@ -1090,6 +1093,8 @@ export interface DeviceType {
   /** Rack faceplate identity (N4) — verbatim from the pack JSON, only present
    *  for device-library-pack entries. None for _BUILTIN/custom entries. */
   vendor?: string | null;
+  /** Exact vendor orderable code when the pack has SKU-level evidence. */
+  sku?: string | null;
   ports?:
     | { pattern?: string; count: number; type: string; speed_mbps?: number; role?: string; poe?: boolean }[]
     | null;

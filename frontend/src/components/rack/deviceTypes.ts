@@ -2114,12 +2114,9 @@ export const DEVICE_TYPES: DeviceType[] = [
     manufacturer: 'DZS',
     model: 'Velocity V14',
     uHeight: 14,
-    // §8.1 chassisMm HILANGKAN — label vendor "622x441x280mm (W×H×D)" tidak
-    // konsisten matematis: 622mm = 14x44.45mm (tinggi 14U sebenarnya), BUKAN
-    // lebar seperti urutan label menyiratkan (digicomm.com PDF resmi DZS,
-    // dikutip via research/3d-device-specs-olt.md §4). Mana dari 441/280 itu
-    // width vs depth jadi simpulan, bukan kutipan langsung — tidak ditebak
-    // sebagai chassisMm nyata, 3D builder pakai fallback generic body size.
+    // V: current DZS/Zhone physical table explicitly labels H×W×D as
+    // 622×441×280 mm; the ordering table identifies V-CHASSIS-V14 as 14U/19in.
+    chassisMm: { widthMm: 441, depthMm: 280 },
     front: {
       portZones: [
         {
@@ -2208,13 +2205,15 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#0072CE', chassis: '#1B1B1B', label: 'Adtran', badge: 'stripe' },
   },
 
-  // ── Calix AXOS E7-2 + XG801 (small modular OLT) ─────────────────────────
+  // ── Calix AXOS E7-2 100-06029 + representative XG801 assembly ───────────
   {
     slug: 'calix-axos-e7-2',
     manufacturer: 'Calix',
-    model: 'AXOS E7-2 + XG801',
-    // V: chassis "scalable from 1RU to 10RU", 1RU dipilih sebagai
-    // konfigurasi dasar representatif, bukan satu-satunya ukuran.
+    model: 'AXOS E7-2 100-06029 + 2× XG801',
+    // V: current Calix BEAD entry explicitly identifies 100-06029 as a
+    // 1RU, two-slot shelf with one blank card. The product-page statement
+    // "scalable from 1RU to 10RU" describes the wider managed appliance
+    // family/deployment range, not a variable-height E7-2 shelf.
     uHeight: 1,
     // §8.1 chassisMm HILANGKAN — halaman produk resmi calix.com tak
     // mencantumkan dimensi fisik chassis, datasheet lengkap terkunci login
@@ -2223,10 +2222,9 @@ export const DEVICE_TYPES: DeviceType[] = [
     front: {
       portZones: [
         {
-          // V jenis/jumlah per kartu XG801; konfigurasi representatif = 2
-          // slot chassis dasar, kedua slot diisi kartu XG801 (port
-          // selectable GPON/XGS-PON/P2P Ethernet per-port) — bukan
-          // satu-satunya konfigurasi (chassis skalabel hingga 10RU/20 slot).
+          // V count per current BEAD XG801 100-06033; two cards remain an
+          // UNVERIFIED representative planning assembly. Factory SKU
+          // 100-06029 ships with one blank card, not two XG801 cards.
           ports: [{ type: 'pon', count: 16, label: 'Kartu XG801 slot 1+2 (16x port selectable XGS-PON/GPON/P2P Ethernet)' }],
           rows: 1,
           align: 'fill',
@@ -2254,14 +2252,9 @@ export const DEVICE_TYPES: DeviceType[] = [
         { label: 'ACT', color: 'green', position: 'left' },
       ],
     },
-    rear: {
-      // Power chassis (PSU/RU lengkap) UNVERIFIED — hanya power per-kartu
-      // yang diketahui (max 130W, typical 90W per XG801). Pakai 1 slot
-      // sebagai default minimal alih-alih menebak redundansi.
-      blocks: [
-        { type: 'psu-slot', count: 1 },
-      ],
-    },
+    // Current SKU rear power/fan topology is not published; do not invent a
+    // PSU bay from the separate legacy 100-01449 shelf documentation.
+    rear: { blocks: [] },
     // brand accent tidak cukup dikenal untuk ditebak dengan keyakinan —
     // pakai abu-abu netral sama seperti BDCOM alih-alih menebak warna logo.
     brand: { accent: '#4A4A4A', chassis: '#161616', label: 'Calix', badge: 'stripe' },
@@ -2313,19 +2306,58 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#4A4A4A', chassis: '#181818', label: 'Raisecom', badge: 'stripe' },
   },
 
+  // ── Raisecom ISCOM6800E-7 (current-generation 6U OLT) ──────────────────
+  {
+    slug: 'raisecom-iscom6800e-7',
+    manufacturer: 'Raisecom',
+    model: 'ISCOM6800E-7',
+    // Live 2026 Raisecom table publishes 263.9 mm height (six rack units)
+    // and explicitly labels the full envelope W×H×D.
+    uHeight: 6,
+    chassisMm: { widthMm: 442, depthMm: 242.7 },
+    front: {
+      portZones: [
+        {
+          // Representative one-card population; the chassis maximum is
+          // seven service cards / 112 PON ports.
+          ports: [{ type: 'pon', count: 16, label: 'Representative 16-port GPON/XG(S)-PON Combo service card' }],
+          rows: 1,
+          align: 'fill',
+        },
+        {
+          // Current control/uplink table: 2×100GE + 4×25GE/10GE.
+          ports: [
+            { type: 'qsfp28', count: 2, label: 'Control/uplink 100GE' },
+            { type: 'sfp28', count: 4, label: 'Control/uplink 25GE/10GE' },
+          ],
+          rows: 1,
+          align: 'right',
+          widthFraction: 0.20,
+        },
+      ],
+      leds: [
+        { label: 'PWR', color: 'green', position: 'right' },
+        { label: 'ALM', color: 'red', position: 'right' },
+      ],
+    },
+    rear: {
+      // Count is V; exact PSU electrical type and order codes are unpublished.
+      blocks: [{ type: 'psu-slot', count: 2 }],
+    },
+    brand: { accent: '#E0571E', chassis: '#B2B5B4', label: 'Raisecom', badge: 'stripe' },
+  },
+
   // ── Iskratel Lumia T14 (large chassis OLT, EU) ──────────────────────────
   {
     slug: 'iskratel-lumia-t14',
     manufacturer: 'Iskratel',
     model: 'Lumia T14',
-    // V (leaflet seri Lumia, kolom T14, koreksi 2026-10-10 dari 14U): "Height
-    // 578 mm (13U)", 14 slot. Brand kini bagian Kontron d.o.o. sejak rebrand
-    // 2023/2024.
+    // V: Kontron February 2026 overview gives 578×482.6×290 mm H×W×D,
+    // 13U, ETSI 300 / 19-inch, and 14 total slots.
     uHeight: 13,
-    // §8.1 chassisMm HILANGKAN — lebar mentah 482.6mm = persis 19 inci,
-    // kemungkinan besar faceplate+rack-ears, bukan chassis body murni, dan
-    // sumber tidak membedakan body vs telinga. Tidak ditebak — 3D builder
-    // pakai fallback generic body size.
+    // 482.6 mm is the verified full 19-inch envelope. The dedicated GLB keeps
+    // this total width and therefore does not add generic rack ears.
+    chassisMm: { widthMm: 482.6, depthMm: 290 },
     front: {
       portZones: [
         {
@@ -2823,7 +2855,7 @@ export const DEVICE_TYPES: DeviceType[] = [
     slug: 'askey-rtf6105vw',
     manufacturer: 'Askey Computer Corp.',
     model: 'RTF6105VW',
-    uHeight: 1, // shelf/desktop vertikal (klaim forum komunitas Movistar, V(2nd)/low-confidence) di rak NetGeo — vendor tak sebut RU sama sekali.
+    uHeight: 1, // UI shelf allocation only; the vendor calls this a desktop HGU and publishes no RU.
     // §8.1 chassisMm DIHILANGKAN (UNVERIFIED) — 4 jalur pencarian buntu
     // sesi riset: (1) PDF datasheet resmi askey.com.tw tak punya tabel
     // dimensi, (2) probe FCC ID grantee H8N pola H8NRTF6105VW 404, (3)
@@ -2832,44 +2864,41 @@ export const DEVICE_TYPES: DeviceType[] = [
     // angka. Tidak ditebak — preseden barracuda-cloudgen-f400 &
     // calix-axos-e7-2 di atas. 3D builder pakai fallback generic body size.
     front: {
-      portZones: [
-        {
-          ports: [{ type: 'pon', count: 1, label: '10G EPON atau XGS-PON (selectable UNVERIFIED)' }],
-          rows: 1,
-          align: 'left',
-          widthFraction: 0.2,
-        },
-        {
-          ports: [
-            { type: 'rj45', count: 4, label: '1000 Base-T' },
-            { type: 'rj45', count: 4, label: '2.5G Base-T' },
-          ],
-          rows: 2,
-          align: 'fill',
-        },
-        // 2x FXS RJ-11 — research/3d-device-specs-onu.md §8/§gap-1,
-        // askey.com.tw PDF resmi (V).
-        {
-          ports: [{ type: 'fxs', count: 2, label: 'FXS' }],
-          rows: 1,
-          align: 'right',
-          widthFraction: 0.12,
-        },
+      portZones: [],
+      // V visual inventory from the current official front photograph. The
+      // photographed idle/off colours are not operating-state colours, so
+      // neutral white is retained rather than inventing green/amber states.
+      leds: [
+        { label: 'TEL', color: 'white', position: 'left' },
+        { label: '2.4G', color: 'white', position: 'left' },
+        { label: '5G', color: 'white', position: 'left' },
+        { label: 'WiFi', color: 'white', position: 'left' },
       ],
-      // LED UNVERIFIED total — datasheet resmi vendor sama sekali tidak
-      // menyebut LED. Satu-satunya isyarat forum Movistar ("4 LED di
-      // depan", tanpa label/warna) TIDAK dipakai sebagai dasar array ini —
-      // pola minimal generik dipakai sebagai gantinya (keputusan leader).
-      leds: [{ label: 'PWR', color: 'green', position: 'left' }],
     },
     rear: {
-      blocks: [{ type: 'psu-slot', count: 1 }], // adaptor eksternal 12VDC/3.5A
+      // Current official rear photograph resolves the PDF's duplicated rows:
+      // one covered optical interface, four yellow GbE LAN, one grey 2.5GbE
+      // LAN and one grey TEL/FXS. All data/service ports are on the rear.
+      blocks: [
+        {
+          type: 'port-zone',
+          portZone: {
+            ports: [
+              { type: 'pon', count: 1, label: '10G EPON / XGS-PON' },
+              { type: 'rj45', count: 4, label: '1GbE LAN' },
+              { type: 'rj45', count: 1, label: '2.5GbE LAN' },
+              { type: 'fxs', count: 1, label: 'TEL' },
+            ],
+            rows: 1,
+            align: 'fill',
+          },
+        },
+        { type: 'psu-slot', count: 1 }, // external adapter, 12 VDC / 3.5 A
+      ],
     },
-    // brand: UNVERIFIED total — nol foto produk maupun deskripsi warna dari
-    // sumber manapun (beda dari 7 SKU lain yang setidaknya punya asumsi
-    // "putih/abu consumer CPE umum"). Abu netral placeholder, BUKAN tebakan
-    // warna produk asli — tunggu foto produk untuk final art.
-    brand: { accent: '#707070', chassis: '#707070', label: 'Askey', badge: 'stripe' },
+    // V visual palette from Askey's official current gallery: off-white body,
+    // medium-grey perimeter/rear shell and yellow 1GbE jack inserts.
+    brand: { accent: '#8A8D8D', chassis: '#F2F2F0', label: 'Askey', badge: 'stripe' },
   },
 
   // ── Padtec Combiner 10Gb/s ODU-XC 8x2 G.709 (1U standalone OTN muxponder) ──
@@ -4140,8 +4169,8 @@ export const DEVICE_TYPES: DeviceType[] = [
   },
 
   // ── Cell-site / RAN batch (research/3d-device-specs-cell-site.md) ─────────
-  // 6 dari 7 SKU adalah RRU/AAU/O-RU OUTDOOR (pole/wall/strand-mount), BUKAN
-  // rackmount — hanya SOLiD nBIU (headend DAS indoor) yang rackmount 19"/3U.
+  // Outdoor RRU/AAU/O-RU tetap non-rack. SOLiD nBIU dan Ericsson Baseband
+  // 6648 adalah indoor 19-inch rack equipment dengan envelope vendor-authored.
   // `uHeight: 1` pada 6 SKU outdoor adalah penempatan shelf/dudukan NetGeo
   // (keputusan leader), bukan klaim RU vendor. Konektor RF (N-type/4.3-10/
   // F-type/DB-15/QMA) TIDAK punya padanan `PortType` — dihilangkan, dicatat
@@ -4149,6 +4178,61 @@ export const DEVICE_TYPES: DeviceType[] = [
   // standar). Gating rak (`canRackMount` di plantAdapter.ts) dikendalikan
   // oleh `physical.form_factor` di pack JSON (cell-site.json), BUKAN oleh
   // field di sini — `DeviceType` (file ini) tidak punya field form_factor.
+
+  // ── Ericsson Baseband 6648 (KDU 137 0015/11) ─────────────────────────────
+  {
+    slug: 'ericsson-baseband-6648-gnb',
+    manufacturer: 'Ericsson',
+    model: 'Baseband 6648 KDU 137 0015/11',
+    uHeight: 1,
+    isFullDepth: true,
+    // V(2nd), Ericsson-authored 2024 equipment data: 483 W × 44 H × 352 D
+    // mm body, 383 mm including protrusions. chassisMm deliberately stores
+    // the body depth; the GLB separately reaches the exact overall depth.
+    chassisMm: { widthMm: 483, depthMm: 352 },
+    front: {
+      portZones: [
+        {
+          ports: [{ type: 'sfp28', count: 12, label: 'Radio Interface CPRI/eCPRI (2.5–25G)' }],
+          rows: 1,
+          align: 'fill',
+        },
+        {
+          ports: [
+            { type: 'sfp28', count: 3, label: 'TN/IDL 1/10/25G' },
+            { type: 'qsfp28', count: 1, label: 'TN/IDL 4×10G/4×25G' },
+          ],
+          rows: 1,
+          align: 'left',
+          widthFraction: 0.20,
+        },
+        {
+          ports: [
+            { type: 'mgmt-rj45', count: 1, label: 'TN-E 100M/1G' },
+            { type: 'mgmt-rj45', count: 1, label: 'LMT' },
+            { type: 'console-rj45', count: 3, label: 'SYNC + ALARM 1/2' },
+            { type: 'console-usb', count: 1, label: 'SS USB-C' },
+          ],
+          rows: 2,
+          align: 'right',
+          widthFraction: 0.24,
+        },
+      ],
+      leds: [
+        { label: 'Fault', color: 'red', position: 'right' },
+        { label: 'Operation', color: 'green', position: 'right' },
+        { label: 'Maintenance', color: 'blue', position: 'right' },
+        { label: 'Status', color: 'yellow', position: 'right' },
+        { label: 'Fan unit fault', color: 'yellow', position: 'right' },
+      ],
+    },
+    rear: {
+      // The unit uses two front -48 V inputs and one removable rear fan tray.
+      // Redundancy and powered hot-swap are not public, so only inventory is drawn.
+      blocks: [{ type: 'fan-tray', count: 1 }],
+    },
+    brand: { accent: '#005AAF', chassis: '#E2E4E5', label: 'Ericsson', badge: 'stripe' },
+  },
 
   // ── Benetel RAN650 (n78 O-RU) ─────────────────────────────────────────────
   {

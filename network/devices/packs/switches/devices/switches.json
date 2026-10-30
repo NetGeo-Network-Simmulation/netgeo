@@ -97,25 +97,66 @@
         {
           "sku": "FAN-T2",
           "kind": "fan module",
-          "metadata_only": true,
-          "dimensional_mesh": false,
+          "metadata_only": false,
+          "dimensional_mesh": true,
+          "asset": "/3d/modules/fan-t2.glb",
           "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html"
         },
         {
           "sku": "STACK-T1-50CM",
           "kind": "StackWise cable",
-          "metadata_only": true,
-          "dimensional_mesh": false,
+          "length_m": 0.5,
+          "minimum_bend_radius_mm": 41,
+          "minimum_coiled_diameter_mm": null,
+          "metadata_only": false,
+          "dimensional_mesh": true,
+          "asset": "/3d/modules/stack-t1-50cm.glb",
           "behavior_model": false,
-          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-swit-ser-cte-en.html"
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/connector-cable-specs.html"
+        },
+        {
+          "sku": "STACK-T1-1M",
+          "kind": "StackWise cable",
+          "length_m": 1.0,
+          "minimum_bend_radius_mm": 41,
+          "minimum_coiled_diameter_mm": 132,
+          "metadata_only": false,
+          "dimensional_mesh": true,
+          "asset": "/3d/modules/stack-t1-1m.glb",
+          "behavior_model": false,
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/connector-cable-specs.html"
+        },
+        {
+          "sku": "STACK-T1-3M",
+          "kind": "StackWise cable",
+          "length_m": 3.0,
+          "minimum_bend_radius_mm": 82,
+          "minimum_coiled_diameter_mm": 182,
+          "metadata_only": false,
+          "dimensional_mesh": true,
+          "asset": "/3d/modules/stack-t1-3m.glb",
+          "behavior_model": false,
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/connector-cable-specs.html"
         },
         {
           "sku": "CAB-SPWR-30CM",
           "kind": "StackPower cable",
-          "metadata_only": true,
-          "dimensional_mesh": false,
+          "length_m": 0.3,
+          "metadata_only": false,
+          "dimensional_mesh": true,
+          "asset": "/3d/modules/cab-spwr-30cm.glb",
           "behavior_model": false,
-          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html"
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/connector-cable-specs.html"
+        },
+        {
+          "sku": "CAB-SPWR-150CM",
+          "kind": "StackPower cable",
+          "length_m": 1.5,
+          "metadata_only": false,
+          "dimensional_mesh": true,
+          "asset": "/3d/modules/cab-spwr-150cm.glb",
+          "behavior_model": false,
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/connector-cable-specs.html"
         }
       ],
       "network_module": "C9300-NM-8X",
@@ -4486,6 +4527,7 @@
         },
         {
           "id": "em",
+          "hot_swappable": true,
           "slot_type": "network-module",
           "position": "front",
           "accepts": [
@@ -4558,8 +4600,8 @@
         },
         "hot_swappable": {
           "status": "V",
-          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-power-system.html",
-          "note": "Power system topic: 'The power supplies are fully redundant, load-sharing, and hot-removable and hot-insertable field-replaceable units (FRUs) when the second power supply is installed and running.' (slots psu1, psu2). Cooling topic: 'The fan modules are hot-removable and hot-insertable field-replaceable units (FRUs)' (slots fan1, fan2). Extension-module hot-swap requires taking the module offline first, so slot em stays unmarked."
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-system-overview.html",
+          "note": "Power supplies, fan modules and extension modules are hot-removable/hot-insertable FRUs. Power-supply redundancy and the module-specific request chassis pic offline step still apply; the extension module can be serviced while the switch stays powered."
         },
         "environment": {
           "status": "V",
@@ -4572,7 +4614,7 @@
           "note": "The hardware guide is current for the line but no vendor lifecycle statement for the exact SKU EX4400-48P was read; not asserted."
         }
       },
-      "datasheet_note": "EX4400-48P: 1U access switch with 48 x 1GbE PoE-bt (90 W per port), 2 x rear 100GbE QSFP28 and one extension-module slot under Junos (Juniper EX4400 Switch Hardware Guide, V). Typical/max system power UNVERIFIED. Converted PACK-IND4 2026-10-25; no GLB chassis yet."
+      "datasheet_note": "EX4400-48P: 1U access switch with 48 x 1GbE PoE-bt (90 W per port), 2 x rear 100GbE QSFP28 and one hot-service extension-module slot under Junos (Juniper EX4400 Switch Hardware Guide, V). Typical/max system power UNVERIFIED. Dedicated chassis and exact-SKU module GLBs are registered; panel offsets and extension-module standalone envelopes remain authored/UNVERIFIED."
     }
   ],
   "_notes": "Migrated from network/devices/library/switches.json (v1) — ids stay bare here, the loader (backend/app/api/device_types.py) prefixes with 'switches:' when merging into the registry. capabilities_ref dropped (no capabilities.md consumer exists). snmp_oids left absent — the loader's _device_json_to_type() already falls back to the generic IF-MIB set (_IF_MIB_OIDS) when a device has none."

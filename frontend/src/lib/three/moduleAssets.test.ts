@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { devicePacksApi } from '@/api/client';
 import { emptyModuleFor, getModuleAsset, loadModuleAssets, moduleAnchor, MODULE_ASSET_URLS, resetPackModuleUrls } from './moduleAssets';
 
@@ -78,19 +81,258 @@ describe('Moxa MDS-G4028 FRU assets', () => {
   });
 });
 
+describe('Extreme SLX 9740 FRU assets', () => {
+  const cases = [
+    ['XN-ACPWR-1600W-F', 'xn-acpwr-1600w-f.glb', 0.0863, 0.0401, 0.240],
+    ['XN-ACPWR-1600W-R', 'xn-acpwr-1600w-r.glb', 0.0863, 0.0401, 0.240],
+    ['XN-DCPWR-1600W-F', 'xn-dcpwr-1600w-f.glb', 0.0863, 0.0401, 0.255],
+    ['XN-FAN-003-F', 'xn-fan-003-f.glb', 0.0401, 0.0401, 0.1399],
+    ['XN-FAN-003-R', 'xn-fan-003-r.glb', 0.0401, 0.0401, 0.1399],
+  ] as const;
+
+  it.each(cases)('maps %s and keeps its exact published envelope', async (part, filename, w, h, d) => {
+    expect(MODULE_ASSET_URLS[part]).toBe(`/3d/modules/${filename}`);
+    const file = path.resolve(__dirname, `../../../public/3d/modules/${filename}`);
+    const buf = await readFile(file);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(w, 3);
+    expect(size.y).toBeCloseTo(h, 3);
+    expect(size.z).toBeCloseTo(d, 3);
+  });
+});
+
+describe('Cisco Catalyst 9300 exact FRU assets', () => {
+  const cases = [
+    ['PWR-C1-715WAC-P', 'pwr-c1-715wac-p.glb', 0.08255, 0.0401, 0.3099],
+    ['PWR-C1-715WAC', 'pwr-c1-715wac.glb', 0.08255, 0.0401, 0.3099],
+    ['PWR-C1-1100WAC-P', 'pwr-c1-1100wac-p.glb', 0.08255, 0.0401, 0.3482],
+    ['PWR-C1-1900WAC-P', 'pwr-c1-1900wac-p.glb', 0.08255, 0.0401, 0.3482],
+    ['PWR-C1-715WDC', 'pwr-c1-715wdc.glb', 0.08255, 0.0401, 0.3099],
+    ['FAN-T2', 'fan-t2.glb', 0.0439, 0.0411, 0.1076],
+  ] as const;
+
+  it.each(cases)('maps %s and keeps its Cisco-published envelope', async (part, filename, w, h, d) => {
+    expect(MODULE_ASSET_URLS[part]).toBe(`/3d/modules/${filename}`);
+    const file = path.resolve(__dirname, `../../../public/3d/modules/${filename}`);
+    const buf = await readFile(file);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(w, 3);
+    expect(size.y).toBeCloseTo(h, 3);
+    expect(size.z).toBeCloseTo(d, 3);
+  });
+});
+
+describe('Cisco Catalyst 9300 stacking cable assets', () => {
+  it('maps every published stock length to its dedicated GLB', () => {
+    expect(MODULE_ASSET_URLS['STACK-T1-50CM']).toBe('/3d/modules/stack-t1-50cm.glb');
+    expect(MODULE_ASSET_URLS['STACK-T1-1M']).toBe('/3d/modules/stack-t1-1m.glb');
+    expect(MODULE_ASSET_URLS['STACK-T1-3M']).toBe('/3d/modules/stack-t1-3m.glb');
+    expect(MODULE_ASSET_URLS['CAB-SPWR-30CM']).toBe('/3d/modules/cab-spwr-30cm.glb');
+    expect(MODULE_ASSET_URLS['CAB-SPWR-150CM']).toBe('/3d/modules/cab-spwr-150cm.glb');
+  });
+
+  it.each([
+    ['STACK-T1-1M', 'stack-t1-1m.glb', .132],
+    ['STACK-T1-3M', 'stack-t1-3m.glb', .182],
+  ] as const)('loads %s as a compact coil no tighter than Cisco permits', async (part, filename, minimumDiameter) => {
+    const file = path.resolve(__dirname, `../../../public/3d/modules/${filename}`);
+    const buf = await readFile(file);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    let meshes = 0;
+    gltf.scene.traverse((object) => { if ((object as THREE.Mesh).isMesh) meshes += 1; });
+    expect(MODULE_ASSET_URLS[part]).toBe(`/3d/modules/${filename}`);
+    expect(size.y).toBeGreaterThanOrEqual(minimumDiameter);
+    expect(size.x).toBeLessThan(.5);
+    expect(meshes).toBe(7);
+  });
+});
+
+describe('MikroTik S+RJ10 copper transceiver asset', () => {
+  it('maps the exact SKU and keeps its compact dedicated service envelope', async () => {
+    expect(MODULE_ASSET_URLS['S+RJ10']).toBe('/3d/modules/mikrotik-splusrj10.glb');
+    const file = path.resolve(__dirname, '../../../public/3d/modules/mikrotik-splusrj10.glb');
+    const buf = await readFile(file);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    let meshes = 0;
+    let triangles = 0;
+    gltf.scene.traverse((object) => {
+      if (!(object as THREE.Mesh).isMesh) return;
+      const mesh = object as THREE.Mesh;
+      meshes += 1;
+      const geometry = mesh.geometry;
+      triangles += geometry.index ? geometry.index.count / 3 : geometry.attributes.position.count / 3;
+    });
+    expect(size.x).toBeCloseTo(0.0155, 4);
+    expect(size.y).toBeCloseTo(0.0143, 4);
+    expect(size.z).toBeCloseTo(0.0655, 4);
+    expect(meshes).toBe(2);
+    expect(triangles).toBe(169);
+  });
+});
+
+describe('MikroTik UP1302C-12 internal PSU asset', () => {
+  it('maps the exact SKU and keeps the MikroTik-published envelope', async () => {
+    expect(MODULE_ASSET_URLS['UP1302C-12']).toBe('/3d/modules/up1302c-12.glb');
+    const file = path.resolve(__dirname, '../../../public/3d/modules/up1302c-12.glb');
+    const buf = await readFile(file);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(0.055, 3);
+    expect(size.y).toBeCloseTo(0.034, 3);
+    expect(size.z).toBeCloseTo(0.106, 3);
+  });
+});
+
+describe('ALE OS6560-BP-PX hot-swap PSU asset', () => {
+  it('maps the exact SKU and keeps the ALE-published H x W x L envelope', async () => {
+    expect(MODULE_ASSET_URLS['OS6560-BP-PX']).toBe('/3d/modules/os6560-bp-px.glb');
+    const file = path.resolve(__dirname, '../../../public/3d/modules/os6560-bp-px.glb');
+    const buf = await readFile(file);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(0.073, 3);
+    expect(size.y).toBeCloseTo(0.040, 3);
+    expect(size.z).toBeCloseTo(0.185, 3);
+  });
+});
+
+describe('Juniper JPSU-1600-C-AC-AFO hot-swap PSU asset', () => {
+  it('maps the exact SKU and keeps the Juniper-published W x H x D envelope', async () => {
+    expect(MODULE_ASSET_URLS['JPSU-1600-C-AC-AFO']).toBe('/3d/modules/jpsu-1600-c-ac-afo.glb');
+    const file = path.resolve(__dirname, '../../../public/3d/modules/jpsu-1600-c-ac-afo.glb');
+    const buf = await readFile(file);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(0.083, 3);
+    expect(size.y).toBeCloseTo(0.0404, 3);
+    expect(size.z).toBeCloseTo(0.2256, 3);
+  });
+});
+
+describe('Juniper EX4400 extension-module SKU assets', () => {
+  const cases = [
+    ['EX4400-EM-4S', 'ex4400-em-4s.glb', 838],
+    ['EX4400-EM-4Y', 'ex4400-em-4y.glb', 838],
+    ['EX4400-EM-1C', 'ex4400-em-1c.glb', 537],
+  ] as const;
+
+  it.each(cases)('maps %s to its dedicated host-fitting GLB', async (part, filename, expectedTriangles) => {
+    expect(MODULE_ASSET_URLS[part]).toBe(`/3d/modules/${filename}`);
+    const file = path.resolve(__dirname, `../../../public/3d/modules/${filename}`);
+    const buf = await readFile(file);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    let meshes = 0;
+    let triangles = 0;
+    gltf.scene.traverse((object) => {
+      if (!(object as THREE.Mesh).isMesh) return;
+      const geometry = (object as THREE.Mesh).geometry;
+      meshes += 1;
+      triangles += geometry.index ? geometry.index.count / 3 : geometry.attributes.position.count / 3;
+    });
+    expect(size.x).toBeCloseTo(0.074, 4);
+    expect(size.y).toBeCloseTo(0.032, 4);
+    expect(size.z).toBeCloseTo(0.0551, 4);
+    expect(meshes).toBe(2);
+    expect(triangles).toBe(expectedTriangles);
+  });
+});
+
+describe('Raisecom ISCOM6860 exact chassis FRU assets', () => {
+  const cases = [
+    ['ISCOM6800-SMCA', 'iscom6800-smca.glb', 0.392, 0.025, 0.222],
+    ['ISCOM6800-GP16', 'iscom6800-gp16.glb', 0.392, 0.0225, 0.222],
+    ['ISCOM6800-XP2A', 'iscom6800-xp2a.glb', 0.195, 0.025, 0.222],
+    ['RPD2151-48S48', 'rpd2151-48s48.glb', 0.097, 0.025, 0.222],
+    ['ISCOM6860-10-FANS381', 'iscom6860-10-fans381.glb', 0.0368, 0.2643, 0.216],
+  ] as const;
+
+  it.each(cases)('maps %s and keeps its Raisecom-published envelope', async (part, filename, w, h, d) => {
+    expect(MODULE_ASSET_URLS[part]).toBe(`/3d/modules/${filename}`);
+    const file = path.resolve(__dirname, `../../../public/3d/modules/${filename}`);
+    const buf = await readFile(file);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(w, 3);
+    expect(size.y).toBeCloseTo(h, 3);
+    expect(size.z).toBeCloseTo(d, 3);
+  });
+});
+
+describe('ZTE ZXR10 9900 exact hot-swap FRU assets', () => {
+  const cases = [
+    ['9900ACPWA', '9900acpwa.glb', 0.102, 0.042, 0.4509],
+    ['9900DCPWA', '9900dcpwa.glb', 0.1913, 0.042, 0.1747],
+    ['9900FANB', '9900fanb.glb', 0.0844, 0.0844, 0.2336],
+  ] as const;
+
+  it.each(cases)('maps %s and keeps its ZTE-published envelope', async (part, filename, w, h, d) => {
+    expect(MODULE_ASSET_URLS[part]).toBe(`/3d/modules/${filename}`);
+    const file = path.resolve(__dirname, `../../../public/3d/modules/${filename}`);
+    const buf = await readFile(file);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(w, 3);
+    expect(size.y).toBeCloseTo(h, 3);
+    expect(size.z).toBeCloseTo(d, 3);
+  });
+});
+
 describe('power pack module assets', () => {
   it('maps EBMs, rectifiers and network cards and anchors them on their slots', () => {
     expect(MODULE_ASSET_URLS['GXT5-EBC72VRT2U']).toBe('/3d/modules/gxt5-ebc72vrt2u.glb');
     expect(MODULE_ASSET_URLS['SRT192RMBP']).toBe('/3d/modules/srt192rmbp.glb');
     expect(MODULE_ASSET_URLS['BP72V60ART2U']).toBe('/3d/modules/bp72v60art2u.glb');
-    expect(MODULE_ASSET_URLS['BPE72V60ART2U']).toBeUndefined(); // envelope not published
-    for (const part of ['R48-3500e', 'R48-3500e3', 'R48-3500E4']) expect(MODULE_ASSET_URLS[part]).toBe('/3d/modules/r48-3500e.glb');
+    expect(MODULE_ASSET_URLS['BPE72V60ART2U']).toBe('/3d/modules/bpe72v60art2u.glb');
+    expect(MODULE_ASSET_URLS['R48-3500e']).toBe('/3d/modules/r48-3500e.glb');
+    expect(MODULE_ASSET_URLS['R48-3500e3']).toBe('/3d/modules/r48-3500e3.glb');
+    expect(MODULE_ASSET_URLS['R48-3500E4']).toBe('/3d/modules/r48-3500e4.glb');
+    expect(MODULE_ASSET_URLS['R48-3000E3B']).toBe('/3d/modules/r48-3000e3b.glb');
+    expect(MODULE_ASSET_URLS['I230-1200']).toBe('/3d/modules/i230-1200.glb');
     expect(MODULE_ASSET_URLS['AP9641']).toBe('/3d/modules/ap9641.glb');
     expect(MODULE_ASSET_URLS['RDU120']).toBe('/3d/modules/rdu120.glb');
     expect(MODULE_ASSET_URLS['RMCARD205']).toBe('/3d/modules/rmcard205.glb');
+    expect(MODULE_ASSET_URLS['02312TMX']).toBe('/3d/modules/02312tmx.glb');
+    expect(MODULE_ASSET_URLS['3915102002-S']).toBe('/3d/modules/3915102002-s.glb');
     expect(moduleAnchor('ebm3')).toBe('slot_ebm3');
     expect(moduleAnchor('rect5')).toBe('slot_rect5');
     expect(moduleAnchor('card1')).toBe('slot_card1');
+  });
+
+  it('keeps the Huawei 02312TMX GLB inside its exact published envelope', async () => {
+    const file = path.resolve(__dirname, '../../../public/3d/modules/02312tmx.glb');
+    const buf = await readFile(file);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(0.442, 3);
+    expect(size.y).toBeCloseTo(0.086, 3);
+    expect(size.z).toBeCloseTo(0.620, 3);
+  });
+
+  it('keeps the Delta 3915102002-S GLB inside its exact-SKU envelope', async () => {
+    const file = path.resolve(__dirname, '../../../public/3d/modules/3915102002-s.glb');
+    const buf = await readFile(file);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(0.445, 3);
+    expect(size.y).toBeCloseTo(0.088, 3);
+    expect(size.z).toBeCloseTo(0.576, 3);
   });
 });
 
@@ -137,6 +379,7 @@ describe('VB-4 transceiver and power-module assets', () => {
     expect(MODULE_ASSET_URLS['QSFP-100G-SR4-S']).toBe('/3d/modules/xcvr-qsfp-mpo.glb');
     expect(MODULE_ASSET_URLS['XQ+DA0001']).toBe('/3d/modules/xcvr-qsfp-dac.glb');
     expect(MODULE_ASSET_URLS['9PXEBM72RT2U']).toBe('/3d/modules/9pxebm72rt2u.glb');
+    expect(MODULE_ASSET_URLS['9PXEBM72RT']).toBe('/3d/modules/9pxebm72rt.glb');
     expect(MODULE_ASSET_URLS['DPR-2900B-48']).toBe('/3d/modules/dpr-2900b-48.glb');
     expect(MODULE_ASSET_URLS['NETWORK-M3']).toBe('/3d/modules/network-m3.glb');
   });

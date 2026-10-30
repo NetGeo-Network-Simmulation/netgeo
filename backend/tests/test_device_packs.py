@@ -30,7 +30,7 @@ def _isolate_user_pack_state(monkeypatch, tmp_path):
 # (network/devices/packs/<id>/manifest.json is the source of truth; this list
 # just needs to stay in sync so the parametrized test below is meaningful).
 _REAL_PACKS = {
-    "olt": 12,
+    "olt": 13,
     "routers": 21,
     "switches": 32,
     "firewalls": 20,
@@ -49,11 +49,11 @@ def test_real_olt_pack_is_enabled_by_default_and_merges_into_device_types():
     olt = next((p for p in packs if p["id"] == "olt"), None)
     assert olt is not None, "olt pack manifest not discovered"
     assert olt["enabled"] is True
-    assert olt["device_count"] == 12
+    assert olt["device_count"] == 13
 
     devices = dt._load_enabled_pack_devices()
     olt_devices = [d for d in devices if d.id.startswith("olt:")]
-    assert len(olt_devices) == 12
+    assert len(olt_devices) == 13
     ids = {d.id for d in olt_devices}
     assert ids == {
         "olt:huawei-ma5800-x7-chassis",
@@ -67,6 +67,7 @@ def test_real_olt_pack_is_enabled_by_default_and_merges_into_device_types():
         "olt:adtran-sdx-6320",
         "olt:calix-axos-e7-2",
         "olt:raisecom-iscom6860",
+        "olt:raisecom-iscom6800e-7",
         "olt:iskratel-lumia-t14",
     }
     huawei = next(d for d in olt_devices if d.id == "olt:huawei-ma5800-x7-chassis")
@@ -93,6 +94,75 @@ def test_real_olt_pack_is_enabled_by_default_and_merges_into_device_types():
         "weight_g_max": 9400,
         "rack_ears": "IEC 482.6mm / ETSI 535mm optional",
     }
+
+    dzs = next(d for d in olt_devices if d.id == "olt:dzs-velocity-v14")
+    assert dzs.sku == "V-CHASSIS-V14"
+    assert dzs.power_watts_idle == 92
+    assert dzs.physical == {
+        "ru": 14,
+        "form_factor": "19-inch indoor modular chassis",
+        "width_mm": 441,
+        "depth_mm": 280,
+        "height_mm": 622,
+        "service_slots": 14,
+        "fabric_slots": 2,
+        "management_slots": 2,
+    }
+    assert len(dzs.slots) == 18
+    assert [slot["id"] for slot in dzs.slots[:2]] == ["mgmt1", "mgmt2"]
+    assert [slot["id"] for slot in dzs.slots if slot["group"] == "service"] == [f"svc{i}" for i in range(1, 15)]
+    assert [slot["id"] for slot in dzs.slots if slot["group"] == "fabric"] == ["fabric-a", "fabric-b"]
+    assert olt["assets"]["chassis-dzs-velocity-v14"]["body"] == "/3d/brands/dzs/velocity-v14.glb"
+
+    iskratel = next(d for d in olt_devices if d.id == "olt:iskratel-lumia-t14")
+    assert iskratel.sku == "Lumia T14"
+    assert iskratel.physical == {
+        "ru": 13,
+        "form_factor": "19-inch / ETSI 300 indoor modular chassis",
+        "width_mm": 482.6,
+        "depth_mm": 290,
+        "height_mm": 578,
+        "total_slots": 14,
+        "service_slots": 13,
+        "central_slots": 1,
+    }
+    assert len(iskratel.slots) == 14
+    assert [slot["id"] for slot in iskratel.slots[6:8]] == ["central-a", "central-b-or-svc7"]
+    assert olt["assets"]["chassis-iskratel-lumia-t14"]["body"] == "/3d/brands/iskratel/lumia-t14.glb"
+
+    raisecom = next(d for d in olt_devices if d.id == "olt:raisecom-iscom6800e-7")
+    assert raisecom.sku == "ISCOM6800E-7"
+    assert raisecom.physical == {
+        "ru": 6,
+        "form_factor": "rack-mounted modular OLT",
+        "width_mm": 442,
+        "depth_mm": 242.7,
+        "height_mm": 263.9,
+        "total_slots": 13,
+        "service_slots": 7,
+        "control_slots": 2,
+        "psu_slots": 2,
+        "fan_trays": 1,
+    }
+    assert len(raisecom.slots) == 13
+    assert [slot["id"] for slot in raisecom.slots if slot["group"] == "service"] == [f"svc{i}" for i in range(1, 8)]
+    assert [slot["id"] for slot in raisecom.slots if slot["group"] == "control"] == ["ctrl1", "ctrl2"]
+    assert [slot["id"] for slot in raisecom.slots if slot["group"] == "power"] == ["psu1", "psu2"]
+    assert olt["assets"]["chassis-raisecom-iscom6800e-7"]["body"] == "/3d/brands/raisecom/iscom6800e-7.glb"
+
+    calix = next(d for d in olt_devices if d.id == "olt:calix-axos-e7-2")
+    assert calix.sku == "100-06029"
+    assert calix.physical == {
+        "ru": 1,
+        "form_factor": "19-inch 1RU modular shelf",
+        "total_slots": 2,
+        "service_slots": 2,
+        "included_blank_cards": 1,
+    }
+    assert [slot["id"] for slot in calix.slots] == ["lc1", "lc2"]
+    # No legacy 100-01449 dimensions may leak into current BEAD SKU 100-06029.
+    assert not {"width_mm", "height_mm", "depth_mm"} & calix.physical.keys()
+    assert "chassis-calix-axos-e7-2" not in olt["assets"]
 
 
 def test_ma5800_x2_uses_only_primary_per_field_provenance():
@@ -256,6 +326,34 @@ def test_no_decided_pack_device_still_awaits_a_data_decision():
         if "awaiting data decision" in item.get("note", "")
     ]
     assert pending == []
+
+
+def test_ericsson_baseband_6648_is_the_exact_indoor_sku_not_a_fake_radio_sector():
+    devices = dt._load_enabled_pack_devices()
+    bb = next(d for d in devices if d.id == "cell-site:ericsson-baseband-6648-gnb")
+    assert bb.sku == "KDU 137 0015/11"
+    assert bb.physical == {
+        "ru": 1,
+        "form_factor": "19-inch indoor baseband unit",
+        "width_mm": 483,
+        "height_mm": 44,
+        "depth_mm": 352,
+        "depth_with_protrusions_mm": 383,
+        "weight_g_max": 8500,
+        "fan_trays": 1,
+    }
+    assert [(p["pattern"], p["count"], p["type"], p["speed_mbps"]) for p in bb.ports] == [
+        ("radio-if-{n}", 12, "sfp28", 25000),
+        ("tn-idl-sfp-{n}", 3, "sfp28", 25000),
+        ("tn-idl-qsfp-{n}", 1, "qsfp", 100000),
+        ("tn-e-{n}", 1, "eth", 1000),
+        ("lmt-{n}", 1, "eth", 1000),
+    ]
+    source = json.loads((dt._PACKS_DIR / "cell-site" / "devices" / "cell-site.json").read_text(encoding="utf-8"))
+    raw = next(item for item in source["devices"] if item["id"] == "ericsson-baseband-6648-gnb")
+    assert "radio" not in raw
+    manifest = next(pack for pack in dt.list_packs() if pack["id"] == "cell-site")
+    assert manifest["assets"]["chassis-ericsson-baseband-6648"]["body"] == "/3d/brands/ericsson/baseband-6648.glb"
 
 
 def test_end_of_sale_skus_stay_out_of_every_pack():
@@ -557,14 +655,32 @@ def test_pack_values_corrected_to_primary_sources_2026_10_10():
         ("fxs0", 1, "voice", None),
         ("usb0", 1, "usb", None),
     ]
+    askey = devices["askey-rtf6105vw"]
+    assert [(p["pattern"], p["count"], p["type"], p.get("speed_mbps")) for p in askey["ports"]] == [
+        ("pon0", 1, "gpon", 9953),
+        ("lan{n}", 4, "eth", 1000),
+        ("lan25g0", 1, "eth", 2500),
+        ("wlan{n}", 1, "wifi", None),
+        ("fxs0", 1, "voice", None),
+    ]
+    assert askey["power"]["typical_w"] is None and askey["power"]["max_w"] is None
+    assert askey["field_provenance"]["port_inventory"]["status"] == "V"
+    assert askey["field_provenance"]["power_max_w"]["status"] == "UNVERIFIED"
     # model ambiguity resolved by naming the documented shelf
     assert devices["ciena-6500-dwdm"]["physical"]["ru"] == 13 and "D14" in devices["ciena-6500-dwdm"]["display_name"]
     assert devices["nokia-1830-pss-roadm"]["physical"]["ru"] == 14 and "PSS-32" in devices["nokia-1830-pss-roadm"]["display_name"]
     dcp = devices["smartoptics-dcp-m-mux"]
     assert (dcp["power"]["typical_w"], dcp["power"]["max_w"]) == (45, 65)
     assert [p["count"] for p in dcp["ports"] if p["role"] == "dwdm-client"] == [8]
-    # Raisecom sources contradict each other: deliberately unchanged
-    assert devices["raisecom-iscom6860"]["physical"]["ru"] == 6
+    # The exact 6U base chassis is ISCOM6860-10; the former 13U conflict was
+    # the larger ISCOM6800 platform being conflated with this distinct SKU.
+    raisecom = devices["raisecom-iscom6860"]
+    assert raisecom["sku"] == "ISCOM6860-10"
+    assert tuple(raisecom["physical"][key] for key in ("ru", "width_mm", "height_mm", "depth_mm")) == (
+        6, 443, 266, 237,
+    )
+    assert (raisecom["power"]["max_w"], raisecom["physical"]["fully_loaded_weight_kg"]) == (900, 22.2)
+    assert raisecom["field_provenance"]["chassis_dimensions"]["status"] == "V"
 
 
 def test_rb5009_pack_has_nine_network_ports_and_k79_mount():
@@ -688,6 +804,7 @@ def test_trademark_pending_assets_have_scoped_logo_rights_notice():
         "chassis-ubiquiti-udm-pro", "chassis-ubiquiti-usw-pro-48", "chassis-zte-f6600p",
         "chassis-zte-zxa10-c620",
         "chassis-dell-r760", "chassis-gigabyte-r264-s30-aav1", "chassis-hitachi-vsp-one-block",
+        "chassis-dzs-velocity-v14", "chassis-iskratel-lumia-t14", "chassis-raisecom-iscom6860", "chassis-raisecom-iscom6800e-7",
         "chassis-ibm-flashsystem-5600", "chassis-inspur-nf5280g7", "chassis-lenovo-sr650-v4",
         "chassis-netapp-aff-a90", "chassis-pure-flasharray-x70-r5", "chassis-qct-d55q-2u",
         "chassis-supermicro-sys-112c-tn", "chassis-wiwynn-sv328r",

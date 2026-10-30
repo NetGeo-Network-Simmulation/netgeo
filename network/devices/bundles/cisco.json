@@ -1,5 +1,13 @@
 {
   "asset_status": {
+    "modules:4PT-KIT-T2": {
+      "reason": "no verified component envelope: Cisco identifies the exact four-point rack-mount kit but does not publish complete three-axis dimensions for its constituent parts",
+      "status": "placeholder"
+    },
+    "modules:ACC-KIT-T1": {
+      "reason": "no verified component envelope: Cisco identifies the exact rack-mount kit but does not publish complete three-axis dimensions for its constituent parts",
+      "status": "placeholder"
+    },
     "modules:ASR-9006-FAN": {
       "reason": "no verified module dimensions: the Cisco ASR 9000 data sheet publishes no per-module mm figure (only the part number and the 444.5 mm chassis height)",
       "status": "placeholder"
@@ -9,11 +17,11 @@
       "status": "placeholder"
     },
     "modules:C9K-PWR-1600WAC-R": {
-      "reason": "no verified module dimensions: Cisco's Catalyst 9300/9500 documentation read publishes no per-module mm figure (only chassis sizes; only reseller or Cisco Outlet listings give a figure, which is not V)",
+      "reason": "no verified module dimensions: Cisco's Catalyst 9300/9500 documentation read publishes no per-module mm figure (only chassis sizes or per-module weights without a complete three-axis envelope)",
       "status": "placeholder"
     },
     "modules:C9K-PWR-1600WDC-R": {
-      "reason": "no verified module dimensions: Cisco's Catalyst 9300/9500 documentation read publishes no per-module mm figure (only chassis sizes; only reseller or Cisco Outlet listings give a figure, which is not V)",
+      "reason": "no verified module dimensions: Cisco's Catalyst 9300/9500 documentation read publishes no per-module mm figure (only chassis sizes or per-module weights without a complete three-axis envelope)",
       "status": "placeholder"
     },
     "modules:PWR-2KW-DC-V2": {
@@ -24,16 +32,8 @@
       "reason": "no verified module dimensions: the Cisco ASR 9000 data sheet publishes no per-module mm figure (only the part number and the 444.5 mm chassis height)",
       "status": "placeholder"
     },
-    "modules:PWR-C1-1900WAC-P": {
-      "reason": "no verified module dimensions: Cisco's Catalyst 9300/9500 documentation read publishes no per-module mm figure (only chassis sizes; only reseller or Cisco Outlet listings give a figure, which is not V)",
-      "status": "placeholder"
-    },
     "modules:PWR-C1-1900WHV-T": {
-      "reason": "no verified module dimensions: Cisco's Catalyst 9300/9500 documentation read publishes no per-module mm figure (only chassis sizes; only reseller or Cisco Outlet listings give a figure, which is not V)",
-      "status": "placeholder"
-    },
-    "modules:PWR-C1-715WDC": {
-      "reason": "no verified module dimensions: Cisco's Catalyst 9300/9500 documentation read publishes no per-module mm figure (only chassis sizes; only reseller or Cisco Outlet listings give a figure, which is not V)",
+      "reason": "no verified module dimensions: Cisco's Catalyst 9300/9500 documentation read publishes no per-module mm figure (only chassis sizes or per-module weights without a complete three-axis envelope)",
       "status": "placeholder"
     }
   },
@@ -100,6 +100,12 @@
       "modules:C9300-NM-BLANK": {
         "glb": "/3d/modules/c9300-nm-blank.glb"
       },
+      "modules:CAB-SPWR-150CM": {
+        "glb": "/3d/modules/cab-spwr-150cm.glb"
+      },
+      "modules:CAB-SPWR-30CM": {
+        "glb": "/3d/modules/cab-spwr-30cm.glb"
+      },
       "modules:FAN-T2": {
         "glb": "/3d/modules/fan-t2.glb"
       },
@@ -118,11 +124,17 @@
       "modules:PWR-C1-1100WAC-P": {
         "glb": "/3d/modules/pwr-c1-1100wac-p.glb"
       },
+      "modules:PWR-C1-1900WAC-P": {
+        "glb": "/3d/modules/pwr-c1-1900wac-p.glb"
+      },
       "modules:PWR-C1-715WAC": {
         "glb": "/3d/modules/pwr-c1-715wac.glb"
       },
       "modules:PWR-C1-715WAC-P": {
         "glb": "/3d/modules/pwr-c1-715wac-p.glb"
+      },
+      "modules:PWR-C1-715WDC": {
+        "glb": "/3d/modules/pwr-c1-715wdc.glb"
       },
       "modules:PWR-C1-BLANK": {
         "glb": "/3d/modules/pwr-c1-blank.glb"
@@ -147,6 +159,15 @@
       },
       "modules:SFP-H10GB-CU1M": {
         "glb": "/3d/modules/xcvr-sfp-dac.glb"
+      },
+      "modules:STACK-T1-1M": {
+        "glb": "/3d/modules/stack-t1-1m.glb"
+      },
+      "modules:STACK-T1-3M": {
+        "glb": "/3d/modules/stack-t1-3m.glb"
+      },
+      "modules:STACK-T1-50CM": {
+        "glb": "/3d/modules/stack-t1-50cm.glb"
       }
     }
   },
@@ -200,9 +221,11 @@
     }
   ],
   "modules": [
+    "modules:4PT-KIT-T2",
     "modules:A9K-24X10GE-1G-SE",
     "modules:A9K-4X100GE-QSFP28",
     "modules:A9K-RSP5-SE",
+    "modules:ACC-KIT-T1",
     "modules:ASR-9006-FAN",
     "modules:ASR-9006-FAN-V2",
     "modules:C-NIM-1M",
@@ -217,6 +240,8 @@
     "modules:C9300-NM-BLANK",
     "modules:C9K-PWR-1600WAC-R",
     "modules:C9K-PWR-1600WDC-R",
+    "modules:CAB-SPWR-150CM",
+    "modules:CAB-SPWR-30CM",
     "modules:FAN-T2",
     "modules:GLC-LH-SMD",
     "modules:GLC-SX-MMD",
@@ -237,7 +262,10 @@
     "modules:SFP-10G-LR-S",
     "modules:SFP-10G-SR-S",
     "modules:SFP-25G-SR-S",
-    "modules:SFP-H10GB-CU1M"
+    "modules:SFP-H10GB-CU1M",
+    "modules:STACK-T1-1M",
+    "modules:STACK-T1-3M",
+    "modules:STACK-T1-50CM"
   ],
   "nos_profile": {
     "targets": [

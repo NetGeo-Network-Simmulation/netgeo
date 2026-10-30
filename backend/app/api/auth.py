@@ -1,6 +1,7 @@
 """Authentication endpoints.
 
 POST /api/auth/login           — exchange credentials for a JWT token (public)
+POST /api/auth/native-session  — launcher-claimed local desktop JWT     (public)
 GET  /api/auth/setup           — is first-run setup still pending?    (public)
 POST /api/auth/setup           — create the admin account, one time   (public,
                                  needs the one-time setup token)
@@ -22,6 +23,7 @@ carry a valid Bearer token.
 from __future__ import annotations
 
 import logging
+import ipaddress
 from typing import Annotated
 
 from urllib.parse import urlsplit
@@ -47,6 +49,8 @@ from app.exceptions.base import Conflict, Forbidden, Unauthorized, ValidationErr
 SETUP_COOKIE = "netgeo_setup"
 
 logger = logging.getLogger(__name__)
+
+NATIVE_SESSION_EXPIRES_SECONDS = 7 * 24 * 60 * 60
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -132,6 +136,41 @@ async def login(body: LoginRequest, request: Request) -> TokenResponse:
     return TokenResponse(access_token=token, token_type="bearer", expires_in=expires_in)
 
 
+@router.post("/native-session", response_model=TokenResponse)
+async def native_session(request: Request) -> TokenResponse:
+    """Issue a local-only session to the packaged native desktop.
+
+    The launcher already opens the UI through ``/setup/claim`` with a fresh,
+    random one-time secret.  The claim is stored in an HttpOnly cookie, so the
+    native frontend can exchange it without exposing credentials to JS.  An
+    official/remote server has no matching launcher secret and a normal web
+    browser never calls this endpoint, so browser deployments keep the regular
+    username/password gate.
+    """
+    client_host = request.client.host if request.client else ""
+    try:
+        loopback = ipaddress.ip_address(client_host.split("%")[0]).is_loopback
+    except ValueError:
+        loopback = client_host == "localhost"
+    if not loopback:
+        raise Forbidden("Native sessions are available only from the local desktop launcher.")
+    if not verify_setup_token(request.cookies.get(SETUP_COOKIE)):
+        raise Forbidden("A valid native launcher claim is required.")
+
+    settings = get_settings()
+    token = create_access_token(
+        sub="local-desktop",
+        role="admin",
+        secret=settings.SECRET_KEY,
+        expires_in=NATIVE_SESSION_EXPIRES_SECONDS,
+    )
+    return TokenResponse(
+        access_token=token,
+        token_type="bearer",
+        expires_in=NATIVE_SESSION_EXPIRES_SECONDS,
+    )
+
+
 @router.get("/setup", response_model=SetupStatusResponse)
 async def setup_status() -> SetupStatusResponse:
     """Report whether first-run setup is still pending (no account exists yet).
@@ -202,7 +241,9 @@ async def claim_setup(token: str = "", next: str = "/") -> RedirectResponse:
     if parts.scheme or parts.netloc or not next.startswith("/") or next.startswith("//") or "\\" in next:
         next = "/"
     response = RedirectResponse(next, status_code=303)
-    if is_setup_required() and verify_setup_token(token):
+    # The same launcher claim also powers /native-session after first-run
+    # setup, so native-offline starts never return to a credential page.
+    if verify_setup_token(token):
         response.set_cookie(
             SETUP_COOKIE, token, max_age=3600, path="/api/auth",
             httponly=True, samesite="strict",

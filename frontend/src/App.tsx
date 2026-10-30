@@ -13,11 +13,12 @@
  * Real graph/window state lives in Zustand stores; server data is fetched via
  * the typed REST client and reconciled by the realtime channel.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppShell } from '@/components/shell/AppShell';
 import { ResizeHandles, useWindowChrome } from '@/components/shell/NativeTitleBar';
 import { LoginPage } from '@/components/LoginPage';
+import { StartupSplash } from '@/components/StartupSplash';
 import { projectsApi } from '@/api/client';
 import { useUiStore } from '@/store/uiStore';
 import { useTopologyStore } from '@/store/topologyStore';
@@ -26,9 +27,11 @@ import { useTopologyChannel } from '@/hooks/useTopologyChannel';
 import { useCollaboration } from '@/hooks/useCollaboration';
 import { applyTheme } from '@/theme/tokens';
 import { cn } from '@/lib/cn';
+import { readRuntimeProfile } from '@/config/runtimeProfile';
 
 export default function App() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const bootstrapNativeSession = useAuthStore((s) => s.bootstrapNativeSession);
   const { isNative, isMaximized, api } = useWindowChrome();
   const theme = useUiStore((s) => s.theme);
   const projectId = useUiStore((s) => s.projectId);
@@ -38,6 +41,28 @@ export default function App() {
   // Guards the one-time first-run project provisioning against React's
   // double-invoke (StrictMode) and re-renders, so we never create duplicates.
   const provisioningRef = useRef(false);
+  const [nativeStartupReady, setNativeStartupReady] = useState(
+    () => !(typeof window !== 'undefined' && 'pywebview' in window && readRuntimeProfile().mode === 'native-offline'),
+  );
+
+  // Native-offline owns its loopback engine, so the launcher's HttpOnly claim
+  // can safely create a local session without presenting account credentials.
+  // Keep the transition visible long enough to avoid a login-page flash.
+  useEffect(() => {
+    if (!isNative || readRuntimeProfile().mode !== 'native-offline') {
+      setNativeStartupReady(true);
+      return;
+    }
+    let alive = true;
+    setNativeStartupReady(false);
+    void Promise.all([
+      bootstrapNativeSession(),
+      new Promise((resolve) => window.setTimeout(resolve, 900)),
+    ]).finally(() => {
+      if (alive) setNativeStartupReady(true);
+    });
+    return () => { alive = false; };
+  }, [isNative, bootstrapNativeSession]);
 
   // Apply persisted theme on mount.
   useEffect(() => applyTheme(theme), [theme]);
@@ -113,7 +138,11 @@ export default function App() {
     >
       {isNative && api && <ResizeHandles api={api} />}
       <div className="relative min-h-0 flex-1 overflow-hidden">
-        {isAuthenticated ? <AppShell projectName={projectName} conn={conn} /> : <LoginPage />}
+        {!nativeStartupReady
+          ? <StartupSplash />
+          : isAuthenticated
+            ? <AppShell projectName={projectName} conn={conn} />
+            : <LoginPage />}
       </div>
     </div>
   );

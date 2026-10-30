@@ -4,7 +4,7 @@
      `--check` fails when stale. -->
 
 - Vendors: **103** (distinct brands after alias normalisation)
-- Vendor devices: 166; vendor modules: 254; device GLB coverage 158/166; non-vendor items excluded: 3 devices, 0 modules
+- Vendor devices: 167; vendor modules: 261; device GLB coverage 163/167; non-vendor items excluded: 3 devices, 0 modules
 - Packs scanned: cell-site, firewalls, modules, olt, onu, optical-transport, passive, power, routers, servers, switches, wireless-ap
 
 Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existing file; `rights_note` = every pack holding the vendor carries one; `TM` = devices whose asset is `trademark_pending`; `NOS` = non-forgeos `nos` ids declared by the vendor's devices, `*` = the id is a `config-gen/targets.yaml` row.
@@ -14,7 +14,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | actiontec-electronics | Actiontec Electronics | 1 | 0 | 1/1 | 0/0 | yes | 1 | ont-firmware |
 | adtran | Adtran | 2 | 0 | 2/2 | 0/0 | yes | 2 | olt-firmware |
 | airspan | Airspan | 1 | 0 | 1/1 | 0/0 | yes | 1 | ran-os |
-| alcatel-lucent-enterprise | Alcatel-Lucent Enterprise | 1 | 1 | 1/1 | 0/1 | yes | 1 | ale-aos |
+| alcatel-lucent-enterprise | Alcatel-Lucent Enterprise | 1 | 1 | 1/1 | 1/1 | yes | 1 | ale-aos |
 | allied-telesis | Allied Telesis | 1 | 0 | 1/1 | 0/0 | yes | 1 | alliedware-plus |
 | apc | APC | 4 | 2 | 4/4 | 2/2 | yes | 4 | - |
 | araknis-networks | Araknis Networks | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
@@ -31,22 +31,22 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | ceragon | Ceragon | 1 | 0 | 1/1 | 0/0 | yes | 1 | ceraos |
 | check-point | Check Point | 1 | 0 | 1/1 | 0/0 | yes | 1 | gaia-embedded |
 | ciena | Ciena | 1 | 0 | 1/1 | 0/0 | yes | 1 | saos |
-| cisco | Cisco | 5 | 38 | 5/5 | 29/38 | yes | 5 | ios*, ios-ap, iosxr* |
+| cisco | Cisco | 5 | 45 | 5/5 | 36/45 | yes | 5 | ios*, ios-ap, iosxr* |
 | comba | Comba | 1 | 0 | 1/1 | 0/0 | yes | 1 | ran-os |
 | comtrend | Comtrend | 1 | 0 | 1/1 | 0/0 | yes | 1 | ont-firmware |
 | corning | Corning | 1 | 0 | 1/1 | 0/0 | yes | 0 | - |
-| cyberpower | CyberPower | 4 | 3 | 4/4 | 2/3 | yes | 4 | - |
+| cyberpower | CyberPower | 4 | 3 | 4/4 | 3/3 | yes | 4 | - |
 | d-link | D-Link | 1 | 0 | 1/1 | 0/0 | yes | 1 | dlink-os |
 | dell | Dell | 1 | 11 | 1/1 | 11/11 | yes | 1 | esxi, linux |
-| delta | Delta | 2 | 2 | 2/2 | 1/2 | yes | 2 | - |
+| delta | Delta | 2 | 2 | 2/2 | 2/2 | yes | 2 | - |
 | draytek | DrayTek | 2 | 0 | 2/2 | 0/0 | yes | 0 | drayos, draytek-switch-os |
-| dzs | DZS | 1 | 0 | 0/1 | 0/0 | yes | 0 | olt-firmware |
-| eaton | Eaton | 3 | 3 | 3/3 | 2/3 | yes | 3 | - |
+| dzs | DZS | 1 | 0 | 1/1 | 0/0 | yes | 1 | olt-firmware |
+| eaton | Eaton | 3 | 3 | 3/3 | 3/3 | yes | 3 | - |
 | edgecore | Edgecore | 1 | 4 | 1/1 | 4/4 | yes | 1 | sonic |
 | ekinops | Ekinops | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
 | engenius | EnGenius | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
-| ericsson | Ericsson | 3 | 0 | 2/3 | 0/0 | yes | 1 | ericsson-router-os, ran-os |
-| extreme | Extreme | 1 | 5 | 1/1 | 0/5 | yes | 1 | slx-os |
+| ericsson | Ericsson | 3 | 0 | 3/3 | 0/0 | yes | 2 | ericsson-router-os, ran-os |
+| extreme | Extreme | 1 | 5 | 1/1 | 5/5 | yes | 1 | slx-os |
 | fiberhome | FiberHome | 1 | 0 | 1/1 | 0/0 | yes | 1 | ont-firmware |
 | forcepoint | Forcepoint | 1 | 0 | 1/1 | 0/0 | yes | 0 | forcepoint-ngfw |
 | fortinet | Fortinet | 4 | 2 | 4/4 | 2/2 | yes | 4 | fortios |
@@ -61,16 +61,16 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | hitachi-vantara | Hitachi Vantara | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
 | hitron-technologies | Hitron Technologies | 1 | 0 | 1/1 | 0/0 | yes | 1 | ont-firmware |
 | hpe | HPE | 2 | 0 | 2/2 | 0/0 | yes | 2 | arubaos-switch, linux |
-| huawei | Huawei | 7 | 30 | 7/7 | 29/30 | yes | 7 | ont-firmware, ran-os, vrp* |
+| huawei | Huawei | 7 | 30 | 7/7 | 30/30 | yes | 7 | ont-firmware, ran-os, vrp* |
 | huber-suhner | HUBER+SUHNER | 1 | 0 | 1/1 | 0/0 | yes | 0 | - |
 | humax | Humax | 1 | 0 | 1/1 | 0/0 | yes | 1 | ont-firmware |
 | ibm | IBM | 1 | 1 | 1/1 | 1/1 | yes | 1 | storage-virtualize |
 | inspur | Inspur | 1 | 5 | 1/1 | 5/5 | yes | 1 | linux |
-| iskratel | Iskratel | 1 | 0 | 0/1 | 0/0 | yes | 0 | olt-firmware |
-| juniper | Juniper | 4 | 16 | 4/4 | 8/16 | yes | 4 | junos* |
+| iskratel | Iskratel | 1 | 0 | 1/1 | 0/0 | yes | 1 | olt-firmware |
+| juniper | Juniper | 4 | 16 | 4/4 | 12/16 | yes | 4 | junos* |
 | lenovo | Lenovo | 1 | 14 | 1/1 | 10/14 | yes | 1 | linux |
 | mavenir | Mavenir | 1 | 0 | 1/1 | 0/0 | yes | 1 | ran-os |
-| mikrotik | MikroTik | 8 | 10 | 8/8 | 8/10 | yes | 8 | routeros*, swos |
+| mikrotik | MikroTik | 8 | 10 | 8/8 | 10/10 | yes | 8 | routeros*, swos |
 | mimosa | Mimosa | 1 | 0 | 1/1 | 0/0 | yes | 1 | mimosa-os |
 | moxa | Moxa | 2 | 4 | 2/2 | 4/4 | yes | 2 | moxa-edr, mx-nos |
 | netapp | NetApp | 1 | 2 | 1/1 | 2/2 | yes | 1 | ontap |
@@ -87,7 +87,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | pure-storage | Pure Storage | 1 | 0 | 1/1 | 0/0 | yes | 1 | purity |
 | qct | QCT | 1 | 5 | 1/1 | 5/5 | yes | 1 | linux |
 | radwin | RADWIN | 1 | 0 | 1/1 | 0/0 | yes | 1 | radwin-os |
-| raisecom | Raisecom | 1 | 5 | 0/1 | 3/5 | yes | 0 | olt-firmware |
+| raisecom | Raisecom | 2 | 5 | 2/2 | 5/5 | yes | 2 | olt-firmware |
 | raritan | Raritan | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
 | rittal | Rittal | 1 | 0 | 1/1 | 0/0 | yes | 0 | - |
 | ruckus | RUCKUS | 3 | 6 | 3/3 | 6/6 | yes | 3 | fastiron, ruckus-unleashed |
@@ -107,12 +107,12 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | ubiquiti | Ubiquiti | 4 | 0 | 4/4 | 0/0 | yes | 4 | unifi, unifi-os |
 | ufispace | UfiSpace | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
 | vantiva | Vantiva | 1 | 0 | 1/1 | 0/0 | yes | 1 | ont-firmware |
-| vertiv | Vertiv | 5 | 7 | 5/5 | 5/7 | yes | 5 | - |
+| vertiv | Vertiv | 5 | 7 | 5/5 | 7/7 | yes | 5 | - |
 | vsol | VSOL | 1 | 5 | 1/1 | 3/5 | yes | 1 | olt-firmware |
 | vyos | VyOS | 1 | 0 | 0/1 | 0/0 | yes | 0 | frr*, vyos* |
 | watchguard | WatchGuard | 2 | 0 | 2/2 | 0/0 | yes | 2 | fireboxos, fireware |
 | wiwynn | Wiwynn | 1 | 1 | 1/1 | 1/1 | yes | 1 | linux |
-| zte | ZTE | 6 | 21 | 6/6 | 10/21 | yes | 6 | olt-firmware, ont-firmware, zxr-os* |
+| zte | ZTE | 6 | 21 | 6/6 | 13/21 | yes | 6 | olt-firmware, ont-firmware, zxr-os* |
 | zyxel | Zyxel | 1 | 0 | 1/1 | 0/0 | yes | 1 | zynos |
 
 ## Alias decisions
@@ -131,11 +131,7 @@ Not vendors (excluded): generic, netgeo.
 
 - askey-computer-corp (1): askey-rtf6105vw
 - calix (1): calix-axos-e7-2
-- dzs (1): dzs-velocity-v14
-- ericsson (1): ericsson-baseband-6648-gnb
-- iskratel (1): iskratel-lumia-t14
 - parallel-wireless (1): parallel-wireless-crossfire-x2ru
-- raisecom (1): raisecom-iscom6860
 - vyos (1): vyos-virtual-router
 
 ### Packs without `rights_note`

@@ -1,7 +1,7 @@
 {
   "asset_status": {
     "onu:askey-rtf6105vw": {
-      "reason": "no verified chassis dimensions: Askey publishes no mm figures and four search routes found none (pack chassisMm UNVERIFIED)",
+      "reason": "no verified chassis dimensions: the current official Askey datasheet and front/rear product gallery verify the real SKU, port inventory, power adapter and visual layout but publish no three-axis mm envelope",
       "status": "placeholder"
     }
   },

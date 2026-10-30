@@ -225,3 +225,20 @@ describe('Juniper QFX5120-48Y chassis LEDs (docs/design/24-DEVICE-PHYSICAL-SPEC.
     }
   });
 });
+
+describe('Askey RTF6105VW official face inventory', () => {
+  it('keeps status icons on the front and all physical service ports on the rear', () => {
+    const askey = DEVICE_TYPES.find((d) => d.slug === 'askey-rtf6105vw');
+    expect(askey?.front.portZones).toEqual([]);
+    expect(askey?.front.leds.map((led) => led.label)).toEqual(['TEL', '2.4G', '5G', 'WiFi']);
+    const rearPorts = askey?.rear.blocks
+      .filter((block) => block.type === 'port-zone')
+      .flatMap((block) => block.portZone?.ports ?? []);
+    expect(rearPorts).toEqual([
+      { type: 'pon', count: 1, label: '10G EPON / XGS-PON' },
+      { type: 'rj45', count: 4, label: '1GbE LAN' },
+      { type: 'rj45', count: 1, label: '2.5GbE LAN' },
+      { type: 'fxs', count: 1, label: 'TEL' },
+    ]);
+  });
+});

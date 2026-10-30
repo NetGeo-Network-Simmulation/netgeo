@@ -1,7 +1,7 @@
 {
   "asset_status": {
     "modules:4XC7A08235": {
-      "reason": "no verified module dimensions: the Lenovo reference page prints none and no per-adapter guide with a physical-specifications table was read",
+      "reason": "no verified three-axis envelope: Lenovo Press TIPS0758 gives the OCP card as 76 x 115 mm but does not publish installed height/component thickness",
       "status": "placeholder"
     },
     "modules:4XC7A08238": {
@@ -9,11 +9,11 @@
       "status": "placeholder"
     },
     "modules:4XC7A62580": {
-      "reason": "no verified module dimensions: the Lenovo reference page prints none and no per-adapter guide with a physical-specifications table was read",
+      "reason": "no verified three-axis envelope: Lenovo Press LP1364 gives 96 x 69 mm for the low-profile PCIe card but does not publish card thickness",
       "status": "placeholder"
     },
     "modules:4XC7A81883": {
-      "reason": "no verified module dimensions: the Lenovo reference page prints none and no per-adapter guide with a physical-specifications table was read",
+      "reason": "no verified module dimensions: Lenovo Press LP1693 identifies the exact MCX755106AS-HEAT adapter and power but publishes no physical dimensions",
       "status": "placeholder"
     }
   },

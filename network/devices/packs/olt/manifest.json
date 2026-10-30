@@ -3,7 +3,7 @@
   "name": "OLT (GPON/XGS-PON)",
   "version": "1.0.0",
   "categories": ["olt"],
-  "device_count": 12,
+  "device_count": 13,
   "assets": {
     "chassis-bdcom-gp3600-8cgp": {"body": "/3d/brands/bdcom/gp3600-8cgp.glb", "trademark_pending": true},
     "chassis-cdata-fd1700s": {"body": "/3d/brands/c-data/fd1700s.glb", "trademark_pending": true},
@@ -24,6 +24,22 @@
       "body": "/3d/brands/nokia/lightspan-fx16.glb",
       "trademark_pending": true
     },
+    "chassis-dzs-velocity-v14": {
+      "body": "/3d/brands/dzs/velocity-v14.glb",
+      "trademark_pending": true
+    },
+    "chassis-iskratel-lumia-t14": {
+      "body": "/3d/brands/iskratel/lumia-t14.glb",
+      "trademark_pending": true
+    },
+    "chassis-raisecom-iscom6860": {
+      "body": "/3d/brands/raisecom/iscom6860-10.glb",
+      "trademark_pending": true
+    },
+    "chassis-raisecom-iscom6800e-7": {
+      "body": "/3d/brands/raisecom/iscom6800e-7.glb",
+      "trademark_pending": true
+    },
     "chassis-adtran-sdx-6320": {"body": "/3d/brands/adtran/sdx-6320.glb", "trademark_pending": true}
   },
   "provenance": [
@@ -35,6 +51,31 @@
       "scope": "zte-zxa10-c620",
       "source": "https://www.zte.com.cn/global/product_index/optical_access_en/pon-olt/zxa10/zxa10-c620.html",
       "note": "V for 88.1 x 482.6 x 283.5 mm, weight and input voltage/current; PON ports (2 x 16) and 4 x 10GE/GE uplink per card are V on https://www.zte.com.cn/global/home_and_enterprise/campus_network/zxa10_c620.html; the 2-card count is UNVERIFIED (retailer listing only, checked 2026-10-25); power in watts is UNVERIFIED. Replaces the end-of-sale C320 per https://support.zte.com.cn/support/news/NewsDetail.aspx?newsId=1023324."
+    },
+    {
+      "scope": "dzs-velocity-v14",
+      "source": "https://zhone.com/resources/data-sheets/v14-v16/attachment/v14-v16-olt_datasheet/",
+      "note": "V for base SKU V-CHASSIS-V14, 14U/19-inch form, 622 x 441 x 280 mm H x W x D, fourteen access slots, two fabric/network-facing slots, two management slots, 92 W nominal and dual A/B -43.75 to -59.9 VDC front-access feeds. Faceplate order and offsets are proportional authored cues from the official product image because the datasheet provides no dimensioned panel drawing."
+    },
+    {
+      "scope": "iskratel-lumia-t14",
+      "source": "https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf",
+      "note": "V for the current Lumia T14 public model, 14 total slots, 578 x 482.6 x 290 mm H x W x D, 13U, ETSI 300 / 19-inch, and 12+2 or 13+1 subscriber/central layouts. The GLB depicts the duplicated-central 12+2 layout from Kontron's current product image; face offsets are proportional authored cues, not CAD. Older SBB2500AA/AB codes belong to a conflicting 572 x 482.6 x 330 mm 2023 revision and are deliberately not reused."
+    },
+    {
+      "scope": "calix-axos-e7-2",
+      "source": "https://www.calix.com/legal/bead-compliant.html",
+      "note": "V for current exact base SKU 100-06029 as an E7-2 1RU two-slot shelf supplied with one blank card, and current XG801 100-06033 as 8 x XGS-PON/GPON OIM + 4 x SFP+ + 2 x QSFP-DD. NetGeo's two-XG801 population is an explicitly representative planning assembly, not factory contents. Calix's declarations separately list legacy shelf 100-01449 and XG801 100-05529; no dimensions, power, fan or PSU facts cross that revision boundary without equivalence evidence, so the current chassis remains a non-rendered placeholder."
+    },
+    {
+      "scope": "raisecom-iscom6860",
+      "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
+      "note": "Raisecom-authored Hardware Description Rel_03 verifies exact ISCOM6860-10 body dimensions 443 x 266 x 237 mm W x H x D, 6U, 13-position layout, 900 W overall maximum, 22.2 kg fully loaded maximum and exact card envelopes. Current raisecom.com product content independently verifies base SKU ISCOM6860-10. Figures 1-1 through 1-3 guide the left fan frame and horizontal card stack; small offsets remain authored because the figures are not CAD."
+    },
+    {
+      "scope": "raisecom-iscom6800e-7",
+      "source": "https://www.raisecom.com/?page_id=48076&post_type=products",
+      "note": "V for current public SKU/model ISCOM6800E-7, explicit 442 x 263.9 x 242.7 mm W x H x D, 13 total slots, seven service slots, two uplink/control slots, two PSU modules and one fan tray. The official 2026 image guides the 3+2+4 card rows and right system/fan panel; connector offsets and aux10 role remain authored/UNVERIFIED."
     },
     {
       "scope": "nokia-lightspan-fx-olt",
@@ -54,7 +95,7 @@
   ],
   "licenses": [
     { "name": "Apache-2.0", "scope": "NetGeo-authored MA5800-X2 and ZTE ZXA10 C620 chassis GLBs" },
-    {"name": "Apache-2.0", "scope": "NetGeo-authored BDCOM GP3600-8CGP, C-DATA FD1700S, V-SOL V5600X7 chassis GLBs (generated vendor logo meshes excluded, see rights_note)"}
+    {"name": "Apache-2.0", "scope": "NetGeo-authored BDCOM GP3600-8CGP, C-DATA FD1700S, V-SOL V5600X7, DZS Velocity V14, Iskratel Lumia T14, Raisecom ISCOM6860-10 and Raisecom ISCOM6800E-7 chassis GLBs (generated vendor logo meshes excluded, see rights_note)"}
   ],
   "rights_note": "Product names and trademarks of Adtran, BDCOM, C-DATA, Calix, DZS, Huawei, Iskratel, Nokia, Raisecom, VSOL, ZTE and SmartAX are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor photo, CAD or documentation text is included. Each asset marked trademark_pending includes a vendor logo; permission is pending, and it is not licensed under Apache-2.0.",
   "enabled_by_default": true,

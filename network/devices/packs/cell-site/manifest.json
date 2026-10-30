@@ -18,7 +18,8 @@
     "chassis-airspan-airstrand-2200": {"body": "/3d/brands/airspan/airstrand-2200.glb", "trademark_pending": true},
     "chassis-samsung-mmu-mt6402-48a": {"body": "/3d/brands/samsung/mmu-mt6402-48a.glb", "trademark_pending": true},
     "chassis-mavenir-b12-4t4r-mr44ea": {"body": "/3d/brands/mavenir/b12-4t4r-mr44ea.glb", "trademark_pending": true},
-    "chassis-comba-cws-4240-71": {"body": "/3d/brands/comba/cws-4240-71.glb", "trademark_pending": true}
+    "chassis-comba-cws-4240-71": {"body": "/3d/brands/comba/cws-4240-71.glb", "trademark_pending": true},
+    "chassis-ericsson-baseband-6648": {"body": "/3d/brands/ericsson/baseband-6648.glb", "trademark_pending": true}
   },
   "provenance": [
     {"source": "NetGeo Blender-built MikroTik LtAP LTE7 kit chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The vendor logo is a separate hideable mesh (trademark_pending)."},
@@ -30,9 +31,10 @@
     {"scope": "radwin-jet-duo-5ghz", "source": "https://www.radwin.com/web/content/2788?unique=66991b92edc8cb391961337c72d291cb5dc16761", "note": "V for ports, weight and maximum power; dimensions and exact visual offsets are UNVERIFIED."},
     {"scope": "tarana-g2-base-node", "source": "https://resourcesapi.taranawireless.com/storage/resource_files/documentation/1765240715_IG-BN-2025-12-08.pdf", "note": "V for dimensions, ports and power; exact offsets and neutral authored colours are visual cues."},
     {"scope": "mimosa-b6x-backhaul", "source": "https://mimosa.co/sites/default/files/2025-11/Mimosa-Radisys-B6x-DS-11-2025.pdf", "note": "V for dimensions, ports, mounting and maximum power; exact offsets and neutral authored colours are visual cues."},
-    {"source": "NetGeo Blender-built Benetel, SOLiD, Airspan, Samsung, Mavenir and Comba chassis", "note": "Geometry authored for NetGeo from the pack's cited product dimensions and interface inventory; no vendor mesh, photo or texture. Logos are separate hideable meshes (trademark_pending); exact offsets and neutral colours are authored cues."}
+    {"source": "NetGeo Blender-built Benetel, SOLiD, Airspan, Samsung, Mavenir and Comba chassis", "note": "Geometry authored for NetGeo from the pack's cited product dimensions and interface inventory; no vendor mesh, photo or texture. Logos are separate hideable meshes (trademark_pending); exact offsets and neutral colours are authored cues."},
+    {"scope": "ericsson-baseband-6648-gnb", "source": "https://www.tsc.uc3m.es/~aamor/grema_webpage/integration1/6G-INTEGRATION-01-E17-Integration_testing_report_v1.0.pdf", "note": "V(2nd) Ericsson-authored 2024 evidence for the indoor 19-inch Baseband 6648, 483 x 44 x 352 mm body, 383 mm with protrusions, maximum 8.5 kg, two front -48 VDC inputs, exact front connector inventory and one easily removable fan tray. Exact SKU KDU 137 0015/11 is independently identified in the regulator-hosted ITSAR report. The authored GLB uses the exact body and overall-depth envelopes; connector offsets, protrusion shape and rear vent pitch are proportional cues from public figures, not CAD."}
   ],
-  "licenses": [{"name": "Apache-2.0", "scope": "NetGeo-authored Baicells, MikroTik, RADWIN, Tarana, Mimosa, Benetel, SOLiD, Airspan, Samsung, Mavenir and Comba chassis geometry excluding vendor marks"}],
+  "licenses": [{"name": "Apache-2.0", "scope": "NetGeo-authored Baicells, MikroTik, RADWIN, Tarana, Mimosa, Benetel, SOLiD, Airspan, Samsung, Mavenir, Comba and Ericsson Baseband chassis geometry excluding vendor marks"}],
   "rights_note": "Product names and trademarks of Airspan, Baicells, Benetel, Comba, Ericsson, Huawei, Mavenir, MikroTik, Mimosa, Parallel Wireless, RADWIN, Samsung, SOLiD and Tarana are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor photo, CAD or documentation text is included. Each asset marked trademark_pending includes a vendor logo; permission is pending, and it is not licensed under Apache-2.0.",
   "enabled_by_default": true,
   "source_note": "Migrated from network/devices/library/cell-site.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4."

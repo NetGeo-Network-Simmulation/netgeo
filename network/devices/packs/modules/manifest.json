@@ -6,7 +6,7 @@
     "modules"
   ],
   "device_count": 0,
-  "module_count": 236,
+  "module_count": 243,
   "assets": {
     "module:A9K-24X10GE-1G-SE": {"body": "/3d/modules/a9k-24x10ge-1g-se.glb"},
     "module:A9K-4X100GE-QSFP28": {"body": "/3d/modules/a9k-4x100ge-qsfp28.glb"},
@@ -23,6 +23,19 @@
     "module:C9300-NM-2Q": {"body": "/3d/modules/c9300-nm-2q.glb"},
     "module:C9300-NM-2Y": {"body": "/3d/modules/c9300-nm-2y.glb"},
     "module:C9300-NM-BLANK": {"body": "/3d/modules/c9300-nm-blank.glb"},
+    "module:STACK-T1-50CM": {"body": "/3d/modules/stack-t1-50cm.glb"},
+    "module:STACK-T1-1M": {"body": "/3d/modules/stack-t1-1m.glb"},
+    "module:STACK-T1-3M": {"body": "/3d/modules/stack-t1-3m.glb"},
+    "module:CAB-SPWR-30CM": {"body": "/3d/modules/cab-spwr-30cm.glb"},
+    "module:CAB-SPWR-150CM": {"body": "/3d/modules/cab-spwr-150cm.glb"},
+    "module:S+RJ10": {"body": "/3d/modules/mikrotik-splusrj10.glb"},
+    "module:OS6560-BP-PX": {"body": "/3d/modules/os6560-bp-px.glb"},
+    "module:JPSU-1600-C-AC-AFO": {"body": "/3d/modules/jpsu-1600-c-ac-afo.glb"},
+    "module:EX4400-EM-4S": {"body": "/3d/modules/ex4400-em-4s.glb"},
+    "module:EX4400-EM-4Y": {"body": "/3d/modules/ex4400-em-4y.glb"},
+    "module:EX4400-EM-1C": {"body": "/3d/modules/ex4400-em-1c.glb"},
+    "module:RPD2151-48S48": {"body": "/3d/modules/rpd2151-48s48.glb"},
+    "module:ISCOM6860-10-FANS381": {"body": "/3d/modules/iscom6860-10-fans381.glb"},
     "module:H901GPHF": {"body": "/3d/modules/h901gphf.glb"},
     "module:H901GPSF": {"body": "/3d/modules/h901gpsf.glb"},
     "module:H901XGHD": {"body": "/3d/modules/h901xghd.glb"},
@@ -69,6 +82,9 @@
     "module:ISCOM6800-SMCA": {"body": "/3d/modules/iscom6800-smca.glb"},
     "module:ISCOM6800-GP16": {"body": "/3d/modules/iscom6800-gp16.glb"},
     "module:ISCOM6800-XP2A": {"body": "/3d/modules/iscom6800-xp2a.glb"},
+    "module:9900ACPWA": {"body": "/3d/modules/9900acpwa.glb"},
+    "module:9900DCPWA": {"body": "/3d/modules/9900dcpwa.glb"},
+    "module:9900FANB": {"body": "/3d/modules/9900fanb.glb"},
     "module:XG801": {"body": "/3d/modules/xg801.glb"},
     "module:MA5800-X7-BLANK": {"body": "/3d/modules/ma5800-x7-blank.glb"},
     "module:MA5800-X2-BLANK": {"body": "/3d/modules/ma5800-x2-blank.glb"},
@@ -78,7 +94,7 @@
   "provenance": [
     {
       "source": "https://www.cisco.com/c/en/us/products/collateral/routers/secure-routers/8200-series-secure-routers-ds.html",
-      "note": "Cisco Catalyst 8200 NIMs, Catalyst 9300 network modules, PSU and fan, ASR 9006 cards: Cisco data sheets and installation guides cited per field in each module's field_provenance."
+      "note": "Cisco Catalyst 8200 NIMs, Catalyst 9300 network modules, PSU, fan, stacking cables and rack accessories, and ASR 9006 cards: Cisco data sheets and installation guides cited per field in each module's field_provenance."
     },
     {
       "source": "https://lenovopress.lenovo.com/lp1594-thinksystem-ethernet-infiniband-omni-path-adapter-reference",
@@ -117,8 +133,8 @@
       "note": "VSOL V5600X7 cards (vsol-v5600x7-boards.json, vsol-psu.json): vendor datasheet V1.0, slot positions per card."
     },
     {
-      "source": "https://www.eventos.telesintese.com.br/wp-content/uploads/2019/10/Raisecom.pdf",
-      "note": "Raisecom ISCOM6860 cards (raisecom-iscom6860-boards.json, raisecom-psu.json): Raisecom presentation (basic kit) and the ISCOM6860 datasheet."
+      "source": "https://www.raisecom.com/?page_id=47554&post_type=products",
+      "note": "Current Raisecom product content verifies ISCOM6800-SMCA, ISCOM6800-GP16 and ISCOM6800-XP2A identities, ports and ISCOM6860 slot compatibility; exact dimensions, weight and power are in the Raisecom-authored hardware guide cited below."
     },
     {
       "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
@@ -126,14 +142,24 @@
     },
     {"source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/power-system.html", "note": "Juniper MX301 PSU/fan FRUs (juniper-mx301-fru.json): 850 W rating and hot-swap V; HV input class, airflow and fan wattage UNVERIFIED."},
     {"source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf", "note": "Fortinet FortiGate 900G PSUs (fortinet-fortigate-900g-psu.json): part numbers, input and hot-swap V; the PSU wattage is UNVERIFIED (rated_w null)."},
-    {"source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf", "note": "ZTE ZXR10 9900 PSU/fan FRUs (zte-zxr10-fru.json): part numbers, input class and hot-plug V; per-PSU wattage UNVERIFIED (null). Datasheet dated 2018."},
+    {"source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf", "note": "Official ZTE ZXR10 9900/9900-S datasheet: exact 9900ACPWA/9900DCPWA/9900FANB identities, 9908 compatibility, input class and hot-plug behavior; 9900-S variants remain mechanically unresolved."},
+    {"source": "https://www.scribd.com/document/724303339/IP-SS1007-E01-1-ZXR10-9900-Product-Introduction-V1-02-10-56p", "note": "ZTE-authored ZXR10 9900 Product Introduction V1.02.10 mirror: exact module envelopes and operating facts for 9900ACPWA, 9900DCPWA and 9900FANB. Service-face offsets are authored because the slides are not coordinate CAD."},
     {"source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf", "note": "ZTE ZXR10 5960 PSU/fan FRUs (zte-zxr10-fru.json): part numbers and input class V; per-PSU wattage, PSU/fan hot-swap and airflow UNVERIFIED. Datasheet dated 2019."},
-    {"source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf", "note": "Juniper EX4400 PSU and extension modules (juniper-ex4400-fru.json): JPSU-1600-C-AC-AFO and EX4400-EM-1C/4S/4Y part numbers, PSU rating/input/airflow/weight, extension-module ports and weights V; extension-module interface names and wattage UNVERIFIED. Fan modules are not modelled (order code not published in the pages read)."}
+    {"source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-system-overview.html", "note": "Juniper EX4400 PSU and extension modules (juniper-ex4400-fru.json): JPSU-1600-C-AC-AFO and EX4400-EM-1C/4S/4Y identities, ports, weights, hot-service behavior and official service-face figures V. The three dedicated extension-module GLBs use authored 74 x 32 x 55 mm visual envelopes because Juniper publishes no standalone module dimensions; interface names and wattage remain UNVERIFIED. Fan modules are not separately modelled because the pages read publish no order code."},
+    {"source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf", "note": "Raisecom-authored ISCOM6860 (A) Hardware Description Rel_03 via distributor mirror: exact envelopes/weights/max power for SMCA (392 x 25 x 222 mm, 1.1 kg, 72 W), GP16 (392 x 22.5 x 222 mm, 1.05 kg, 70 W), XP2A (195 x 25 x 222 mm, 0.41 kg, 13 W), RPD2151-48S48 and FANS381 are V. SMCA, PSU and fan hot-swap statements are explicit. Current exact identities and compatibility are independently present on raisecom.com; small GLB offsets remain authored because the figures are not dimensioned CAD."}
   ],
   "licenses": [
     {
       "name": "Apache-2.0",
       "scope": "NetGeo module data arrangement; vendor facts are attributed per field"
+    },
+    {
+      "name": "Apache-2.0",
+      "scope": "NetGeo-authored 9900ACPWA, 9900DCPWA and 9900FANB geometry; vendor names and marks excluded"
+    },
+    {
+      "name": "Apache-2.0",
+      "scope": "NetGeo-authored EX4400-EM-1C, EX4400-EM-4S and EX4400-EM-4Y visual geometry; vendor line figures are references only and are not embedded"
     }
   ],
   "rights_note": "Part numbers and product names are the property of their respective owners and identify the parts only. Specifications are factual references attributed per field; NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. Fields marked UNVERIFIED were not confirmed against a vendor primary source and must not be relied on.",

@@ -474,8 +474,15 @@
         "S+RJ10"
       ],
       "connector": "rj45",
+      "mechanical": {
+        "body_standard": "SFF-8432 Rev 5.2a",
+        "body_width_mm": 13.55,
+        "body_height_mm": 8.55,
+        "positive_stop_to_rear_mm": 47.5,
+        "service_nose": "authored from the official product image; no vendor dimensions published"
+      },
       "power": {
-        "typical_w": null,
+        "typical_w": 2.7,
         "max_w": null
       },
       "compatible_hosts": [],
@@ -483,16 +490,36 @@
       "field_provenance": {
         "standard": {
           "status": "V",
-          "source": "https://mikrotik.com/products/group/sfp-qsfp"
+          "source": "https://mikrotik.com/product/s_rj10/"
         },
         "power": {
+          "status": "V",
+          "source": "https://help.mikrotik.com/docs/spaces/ROS/pages/240156916/S%2BRJ10%2Bgeneral%2Bguidance",
+          "note": "MikroTik publishes 2.7 W average consumption at 10GBASE-T over a 30 m link. No maximum is published in the current guidance."
+        },
+        "reach": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/s_rj10/",
+          "note": "The current product specification publishes up to 30 m at 10 Gbps. Slower rates have separate longer limits and are retained in speeds_mbps rather than misrepresented as the primary-speed reach."
+        },
+        "cooling": {
+          "status": "V",
+          "source": "https://help.mikrotik.com/docs/spaces/ROS/pages/240156916/S%2BRJ10%2Bgeneral%2Bguidance",
+          "note": "The copper SFP+ runs hot; MikroTik recommends spacing modules and requires additional airflow for adjacent use or passively cooled hosts."
+        },
+        "mechanical_body": {
+          "status": "V",
+          "source": "https://members.snia.org/document/dl/25892",
+          "note": "SFF-8432 Rev 5.2a specifies the interoperable SFP+ body at 13.55 mm wide, 8.55 mm high and 47.50 mm from positive stop to rear."
+        },
+        "visual_nose": {
           "status": "UNVERIFIED",
-          "source": "https://mikrotik.com/products/group/sfp-qsfp",
-          "note": "Wattage not published for this part in the source read."
+          "source": "https://cdn.mikrotik.com/web-assets/rb_images/1351_lg.webp",
+          "note": "The dedicated GLB follows MikroTik's exact-product photograph for the shielded RJ45 nose, label patch, latch and pull cue. Their dimensions and offsets are proportional because MikroTik publishes no mechanical drawing."
         }
       },
       "reach_m": {
-        "cat6a": 100
+        "cat6": 30
       },
       "speeds_mbps": [
         10,
@@ -501,7 +528,8 @@
         2500,
         5000,
         10000
-      ]
+      ],
+      "note": "Use active cooling or additional airflow; do not place S+RJ10 modules directly adjacent when spacing is available. The dedicated GLB uses the SFF-8432 body and an explicitly authored official-photo-guided RJ45 nose."
     },
     {
       "part": "XS+31LC10D",
