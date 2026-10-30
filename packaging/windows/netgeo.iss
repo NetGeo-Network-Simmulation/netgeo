@@ -41,6 +41,21 @@ SolidCompression=yes
 SetupIconFile=..\icons\netgeo.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 ArchitecturesInstallIn64BitMode=x64compatible
+; File metadata of the installer .exe. Required by the SignPath Foundation
+; terms (product name = project name, consistent product version) and matched
+; by .signpath/artifact-configuration.xml. VersionInfoVersion must be numeric
+; (a.b.c.d); CI passes APP_VERSION, which is already numeric.
+AppPublisher=NetGeo project
+AppPublisherURL=https://github.com/NetGeo-Network-Simmulation/netgeo
+AppSupportURL=https://github.com/NetGeo-Network-Simmulation/netgeo/issues
+AppUpdatesURL=https://github.com/NetGeo-Network-Simmulation/netgeo/releases
+VersionInfoVersion={#MyAppVersion}
+VersionInfoProductName={#MyAppName}
+VersionInfoProductVersion={#MyAppVersion}
+VersionInfoProductTextVersion={#MyAppVersion}
+VersionInfoCompany=NetGeo project
+VersionInfoDescription={#MyAppName} Setup
+VersionInfoCopyright=Apache-2.0
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Additional icons:"; Flags: unchecked

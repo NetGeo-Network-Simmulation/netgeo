@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SignPath artifact configuration for the NetGeo Windows installer.
+
+  Upload this file under SignPath > Project "netgeo" > Artifact configuration
+  (slug: initial / release - whatever is set in the repo variable
+  SIGNPATH_ARTIFACT_CONFIGURATION_SLUG). It is kept in the repo so reviewers can
+  see exactly what is signed.
+
+  Docs:
+    Syntax:            https://docs.signpath.io/artifact-configuration/syntax
+    GitHub action:     https://docs.signpath.io/trusted-build-systems/github
+    Open source terms: https://signpath.org/terms
+
+  The CI job uploads the Inno Setup output with actions/upload-artifact (v4+),
+  which wraps it in a ZIP. The ZIP root therefore contains exactly one file,
+  netgeo-<version>-setup.exe (see OutputBaseFilename in packaging/windows/netgeo.iss).
+
+  product-name / product-version are verified by SignPath against the file's
+  version resource (set in netgeo.iss via VersionInfoProductName /
+  VersionInfoProductVersion) - the Foundation terms require product name =
+  project name and a consistent version. "version" is passed by the workflow
+  as a parameter (APP_VERSION from backend/app/core/config.py).
+
+  Only the installer is signed. The bundled application files are installed
+  as-is inside the installer (no separate PE signing in this version).
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" default-value="0.0.0" />
+  </parameters>
+  <zip-file>
+    <pe-file path="netgeo-${version}-setup.exe"
+             product-name="NetGeo"
+             product-version="${version}">
+      <authenticode-sign/>
+    </pe-file>
+  </zip-file>
+</artifact-configuration>
