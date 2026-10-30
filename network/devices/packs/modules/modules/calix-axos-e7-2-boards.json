@@ -3,7 +3,11 @@
   "modules": [
     {
       "part": "XG801",
-      "display_name": "Calix AXOS E7-2 XG801 (8 x XGS-PON/GPON + 4 x SFP+ + 2 x QSFP-DD line card, part 100-05529)",
+      "part_numbers": [
+        "100-05529",
+        "100-06033"
+      ],
+      "display_name": "Calix AXOS E7-2 XG801 (8 x XGS-PON/GPON + 4 x SFP+ + 2 x QSFP-DD; 100-05529 / BEAD 100-06033)",
       "vendor": "Calix",
       "category": "pon-board",
       "ports": [
@@ -39,27 +43,32 @@
       "field_provenance": {
         "ports": {
           "status": "UNVERIFIED",
-          "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
-          "note": "Calix XG801 data sheet (copy hosted by a distributor, Calix document): 8 SFP ports with selectable XGS-PON/GPON optics, 4 SFP+ for 10GE/2.5GE/GE, 2 QSFP-DD for 40GE/100GE; two cards per 1RU chassis. source is a third-party copy of a vendor document (telecomcauliffe.com); vendor site blocked."
+          "source": "https://www.calix.com/legal/bead-compliant.html",
+          "note": "Calix's current BEAD listing verifies the connector-family counts for XG801 100-06033. NetGeo's speed and selectable-Ethernet fields still come from the Calix-authored 100-05529 collateral copy, so the composite ports object stays UNVERIFIED rather than transferring every legacy field to the current variant."
+        },
+        "port_counts": {
+          "status": "V",
+          "source": "https://www.calix.com/legal/bead-compliant.html",
+          "note": "Current XG801 100-06033 is explicitly listed with 8 x XGS-PON/GPON OIM, 4 x SFP+ and 2 x QSFP-DD."
         },
         "compatibility": {
-          "status": "UNVERIFIED",
-          "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
-          "note": "E7-2 AXOS line card, AXOS release 21.2 or later, co-exists with other E7-2 cards; the slot count of larger E7-2 shelves is not published on the sheet. source is a third-party copy of a vendor document (telecomcauliffe.com); vendor site blocked."
+          "status": "V",
+          "source": "https://www.calix.com/legal/bead-compliant.html",
+          "note": "Calix names 100-06033 as the E7-2 XG801 XGS-PON card. Software-release and co-existence details remain specific to the distributor-hosted Calix-authored 100-05529 sheet and are not elevated here."
         },
         "part_number": {
-          "status": "UNVERIFIED",
-          "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
-          "note": "Data sheet title 'XG801' (ordering code 100-05529 from the research note). source is a third-party copy of a vendor document (telecomcauliffe.com); vendor site blocked."
+          "status": "V",
+          "source": "https://www.calix.com/p/declarations.html",
+          "note": "Calix's declarations page lists E7-2 XG801 card 100-05529; the current BEAD page separately lists XG801 variant 100-06033. Both identities are retained, without treating legacy electrical or mechanical figures as automatically interchangeable."
         },
         "power": {
           "status": "UNVERIFIED",
           "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
-          "note": "Data sheet: power/heat dissipation 130 W maximum, 90 W typical. source is a third-party copy of a vendor document (telecomcauliffe.com); vendor site blocked."
+          "note": "The distributor-hosted Calix-authored 100-05529 sheet states 130 W maximum and 90 W typical. These figures are not stored because equivalence with current BEAD variant 100-06033 is not publicly established."
         },
         "port_naming": {
           "status": "UNVERIFIED",
-          "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
+          "source": "https://www.calix.com/legal/bead-compliant.html",
           "note": "Interface names are a NetGeo convention; Calix AXOS port names are not on the data sheet."
         }
       }

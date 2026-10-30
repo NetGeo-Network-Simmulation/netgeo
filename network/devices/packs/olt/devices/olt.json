@@ -848,14 +848,15 @@
     },
     {
       "id": "calix-axos-e7-2",
-      "display_name": "Calix AXOS E7-2 + XG801 (OLT Modular Selectable-PON)",
+      "display_name": "Calix AXOS E7-2 100-06029 + 2 x XG801 (Representative Assembly)",
       "vendor": "Calix",
       "vendor_options": ["Calix"],
       "kind": "olt",
       "subcategory": "chassis",
-      "tags": ["ftth", "xgs-pon", "gpon", "selectable-pon", "carrier", "north-america"],
+      "tags": ["ftth", "xgs-pon", "gpon", "selectable-pon", "carrier", "north-america", "indoor", "rackmount"],
       "icon": { "name": "olt-chassis", "emoji": "🏢" },
       "nos": ["olt-firmware", "forgeos"],
+      "sku": "100-06029",
       "default_mode": "sim",
       "emulation": { "available": false, "image": null, "ram_mb": null },
       "ports": [
@@ -870,32 +871,37 @@
         {"id": "lc1", "slot_type": "line-card", "group": "lc", "accepts": ["pon-board"], "name_prefix": "1", "default_module": "XG801"},
         {"id": "lc2", "slot_type": "line-card", "group": "lc", "accepts": ["pon-board"], "name_prefix": "2", "default_module": "XG801"}
       ],
-      "power": { "typical_w": null, "max_w": null, "psu": "UNVERIFIED (chassis; per-kartu XG801 typ 90W / max 130W)", "feed": "UNVERIFIED (chassis)" },
+      "power": { "typical_w": null, "max_w": null, "psu": "UNVERIFIED (current 100-06029 chassis)", "feed": "UNVERIFIED (current 100-06029 chassis)" },
       "power_supply": {
         "kind": "internal-unspecified",
-        "note": "Chassis PSU details are UNVERIFIED in the research; per-card XG801 draw is 90 W typical / 130 W maximum."
+        "note": "Current 100-06029 chassis power topology is not public. Legacy XG801 100-05529 collateral states 90 W typical / 130 W maximum per card, but those figures are not transferred to current BEAD 100-06033."
       },
-      "physical": { "ru": 1, "form_factor": "modular-chassis-small", "service_slots": 2 },
+      "physical": { "ru": 1, "form_factor": "19-inch 1RU modular shelf", "total_slots": 2, "service_slots": 2, "included_blank_cards": 1 },
       "field_provenance": {
+        "base_sku": {
+          "status": "V",
+          "source": "https://www.calix.com/legal/bead-compliant.html",
+          "note": "Calix's current BABA/BEAD list identifies product ID 100-06029 as the E7-2 Shelf, 1RU, 2 Slots, with 1 Blank Card. NetGeo's two-XG801 population is a separate representative planning assembly, not the factory contents of this base SKU."
+        },
         "ru": {
           "status": "V",
-          "source": "https://calix.com/products/platform/intelligent-access/systems/axos-e7-2.html",
-          "note": "Product page: chassis scalable from 1RU to 10RU; 1RU is the representative base configuration. Chassis mm dimensions are UNVERIFIED (login-gated) and not stored."
+          "source": "https://www.calix.com/legal/bead-compliant.html",
+          "note": "The exact 100-06029 shelf is explicitly 1RU. The product page's 1RU-to-10RU statement describes the wider E7 appliance family/deployment scale, not a variable-height E7-2 shelf."
         },
         "port_inventory": {
           "status": "V",
-          "source": "https://calix.com/products/platform/intelligent-access/systems/axos-e7-2.html",
-          "note": "Two XG801 cards: 2 x 8 selectable PON ports, 2 x 4 SFP+, 4 uplinks modelled as qsfp although the datasheet says QSFP-DD (approximation). Card data from the XG801 collateral hosted on telecomcauliffe.com."
+          "source": "https://www.calix.com/legal/bead-compliant.html",
+          "note": "Calix lists current XG801 product ID 100-06033 with 8 x XGS-PON/GPON OIM, 4 x SFP+ and 2 x QSFP-DD. NetGeo's representative two-card assembly doubles those counts; the schema renders QSFP-DD through its nearest generic QSFP cage type."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
-          "source": "https://calix.com/products/platform/intelligent-access/systems/axos-e7-2.html",
-          "note": "Chassis figure UNVERIFIED; only per-card typical 90 W is stated (not stored)."
+          "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
+          "note": "Current chassis and current BEAD card figures are not published. A distributor-hosted Calix-authored sheet states 90 W typical for legacy XG801 100-05529 only, so the current representative assembly remains null."
         },
         "power_max_w": {
           "status": "UNVERIFIED",
-          "source": "https://calix.com/products/platform/intelligent-access/systems/axos-e7-2.html",
-          "note": "Chassis figure UNVERIFIED; only per-card max 130 W is stated (not stored)."
+          "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
+          "note": "Current chassis and current BEAD card figures are not published. A distributor-hosted Calix-authored sheet states 130 W maximum for legacy XG801 100-05529 only, so the current representative assembly remains null."
         },
         "psu": {
           "status": "UNVERIFIED",
@@ -908,17 +914,17 @@
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         },
         "slots": {
-          "status": "UNVERIFIED",
-          "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
-          "note": "XG801 data sheet: 'card capacity of 1,024 PON ONTs, or 2048 per E7-2 1RU chassis' = two XG801 cards per 1RU shelf. Larger E7-2 shelves (up to 10RU) are not modelled; their slot count is not on the data sheet. source is a third-party copy of a vendor document (telecomcauliffe.com); vendor site blocked."
+          "status": "V",
+          "source": "https://www.calix.com/legal/bead-compliant.html",
+          "note": "The exact 100-06029 base shelf is explicitly a two-slot, 1RU E7-2 and ships with one blank card. The public source does not publish slot offsets or a three-axis chassis envelope."
         },
         "default_assembly": {
           "status": "UNVERIFIED",
-          "source": "https://telecomcauliffe.com/wp-content/uploads/2025/04/Calix-Axos-e7-2_XG801_100-05529.pdf",
-          "note": "Two XG801 cards fill the 1RU E7-2 (the former pack ports, 16 PON + 8 SFP+ + 4 QSFP-DD, were exactly two XG801). source is a third-party copy of a vendor document (telecomcauliffe.com); vendor site blocked."
+          "source": "https://www.calix.com/legal/bead-compliant.html",
+          "note": "The NetGeo palette keeps two XG801 cards as a representative fully populated planning profile. Calix's exact 100-06029 shipment instead includes one blank card; users can remove either default XG801 in the module workflow to model another population."
         }
       },
-      "datasheet_note": "AXOS E7-2 + XG801: the 1RU E7-2 holds two XG801 cards (2,048 PON ONT, Calix data sheet); the shelf scales from 1RU to 10RU but the larger slot counts are login-gated, so only the two 1RU line-card slots are modelled. Ports mirror 2 x XG801 (each 8 selectable XGS-PON/GPON SFP, 4 SFP+, 2 QSFP-DD). Chassis PSU and fan details are UNVERIFIED. chassisMm omitted in deviceTypes.ts (chassis datasheet is login-gated)."
+      "datasheet_note": "Current real base SKU 100-06029 is an E7-2 1RU two-slot shelf supplied with one blank card. NetGeo deliberately keeps a separate representative fully populated assembly of 2 x current BEAD XG801 100-06033 for planning (16 selectable XGS-PON/GPON OIM, 8 x SFP+, 4 x QSFP-DD total); this is not the factory contents of 100-06029. The declarations page separately lists shelf 100-01449 and XG801 100-05529, so legacy dimensions or power figures are not transferred to the current BEAD variants without equivalence evidence. Chassis PSU, fan topology and current three-axis dimensions remain UNVERIFIED; chassisMm is omitted and no Calix chassis GLB is registered."
     },
     {
       "id": "raisecom-iscom6860",

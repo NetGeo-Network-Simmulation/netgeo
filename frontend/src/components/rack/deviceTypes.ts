@@ -2205,13 +2205,15 @@ export const DEVICE_TYPES: DeviceType[] = [
     brand: { accent: '#0072CE', chassis: '#1B1B1B', label: 'Adtran', badge: 'stripe' },
   },
 
-  // ── Calix AXOS E7-2 + XG801 (small modular OLT) ─────────────────────────
+  // ── Calix AXOS E7-2 100-06029 + representative XG801 assembly ───────────
   {
     slug: 'calix-axos-e7-2',
     manufacturer: 'Calix',
-    model: 'AXOS E7-2 + XG801',
-    // V: chassis "scalable from 1RU to 10RU", 1RU dipilih sebagai
-    // konfigurasi dasar representatif, bukan satu-satunya ukuran.
+    model: 'AXOS E7-2 100-06029 + 2× XG801',
+    // V: current Calix BEAD entry explicitly identifies 100-06029 as a
+    // 1RU, two-slot shelf with one blank card. The product-page statement
+    // "scalable from 1RU to 10RU" describes the wider managed appliance
+    // family/deployment range, not a variable-height E7-2 shelf.
     uHeight: 1,
     // §8.1 chassisMm HILANGKAN — halaman produk resmi calix.com tak
     // mencantumkan dimensi fisik chassis, datasheet lengkap terkunci login
@@ -2220,10 +2222,9 @@ export const DEVICE_TYPES: DeviceType[] = [
     front: {
       portZones: [
         {
-          // V jenis/jumlah per kartu XG801; konfigurasi representatif = 2
-          // slot chassis dasar, kedua slot diisi kartu XG801 (port
-          // selectable GPON/XGS-PON/P2P Ethernet per-port) — bukan
-          // satu-satunya konfigurasi (chassis skalabel hingga 10RU/20 slot).
+          // V count per current BEAD XG801 100-06033; two cards remain an
+          // UNVERIFIED representative planning assembly. Factory SKU
+          // 100-06029 ships with one blank card, not two XG801 cards.
           ports: [{ type: 'pon', count: 16, label: 'Kartu XG801 slot 1+2 (16x port selectable XGS-PON/GPON/P2P Ethernet)' }],
           rows: 1,
           align: 'fill',
@@ -2251,14 +2252,9 @@ export const DEVICE_TYPES: DeviceType[] = [
         { label: 'ACT', color: 'green', position: 'left' },
       ],
     },
-    rear: {
-      // Power chassis (PSU/RU lengkap) UNVERIFIED — hanya power per-kartu
-      // yang diketahui (max 130W, typical 90W per XG801). Pakai 1 slot
-      // sebagai default minimal alih-alih menebak redundansi.
-      blocks: [
-        { type: 'psu-slot', count: 1 },
-      ],
-    },
+    // Current SKU rear power/fan topology is not published; do not invent a
+    // PSU bay from the separate legacy 100-01449 shelf documentation.
+    rear: { blocks: [] },
     // brand accent tidak cukup dikenal untuk ditebak dengan keyakinan —
     // pakai abu-abu netral sama seperti BDCOM alih-alih menebak warna logo.
     brand: { accent: '#4A4A4A', chassis: '#161616', label: 'Calix', badge: 'stripe' },

@@ -1,7 +1,7 @@
 {
   "asset_status": {
     "olt:calix-axos-e7-2": {
-      "reason": "no verified chassis dimensions: the E7-2 shelf scales from 1RU to 10RU and its chassis datasheet is login-gated (chassisMm UNVERIFIED)",
+      "reason": "no verified current chassis dimensions: Calix verifies exact BEAD shelf 100-06029 as 1RU and two-slot, but publishes no three-axis envelope; the older 100-01449 envelope is not transferred across the revision boundary",
       "status": "placeholder"
     }
   },

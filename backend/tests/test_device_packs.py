@@ -150,6 +150,20 @@ def test_real_olt_pack_is_enabled_by_default_and_merges_into_device_types():
     assert [slot["id"] for slot in raisecom.slots if slot["group"] == "power"] == ["psu1", "psu2"]
     assert olt["assets"]["chassis-raisecom-iscom6800e-7"]["body"] == "/3d/brands/raisecom/iscom6800e-7.glb"
 
+    calix = next(d for d in olt_devices if d.id == "olt:calix-axos-e7-2")
+    assert calix.sku == "100-06029"
+    assert calix.physical == {
+        "ru": 1,
+        "form_factor": "19-inch 1RU modular shelf",
+        "total_slots": 2,
+        "service_slots": 2,
+        "included_blank_cards": 1,
+    }
+    assert [slot["id"] for slot in calix.slots] == ["lc1", "lc2"]
+    # No legacy 100-01449 dimensions may leak into current BEAD SKU 100-06029.
+    assert not {"width_mm", "height_mm", "depth_mm"} & calix.physical.keys()
+    assert "chassis-calix-axos-e7-2" not in olt["assets"]
+
 
 def test_ma5800_x2_uses_only_primary_per_field_provenance():
     source = json.loads((dt._PACKS_DIR / "olt" / "devices" / "olt.json").read_text(encoding="utf-8"))

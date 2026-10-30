@@ -140,6 +140,15 @@ def test_raisecom_iscom6860_exact_card_envelopes_and_power():
     assert CAT["ISCOM6800-SMCA"].model_extra["hot_swap"] is True
 
 
+def test_calix_xg801_preserves_current_and_legacy_product_ids_without_transferring_power():
+    module = CAT["XG801"]
+    assert module.model_extra["part_numbers"] == ["100-05529", "100-06033"]
+    assert module.field_provenance["part_number"]["status"] == "V"
+    assert module.field_provenance["port_counts"]["status"] == "V"
+    assert module.field_provenance["ports"]["status"] == "UNVERIFIED"
+    assert module.power == {"typical_w": None, "max_w": None}
+
+
 # --- install / remove change the interfaces --------------------------------------------------------------------
 def test_installing_and_removing_a_pon_board_changes_interfaces_on_the_x7():
     short = "huawei-ma5800-x7-chassis"
