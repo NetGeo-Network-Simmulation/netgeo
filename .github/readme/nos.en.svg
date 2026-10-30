@@ -8,41 +8,42 @@ text{font-family:"NetGeo Hand","xkcd Script","Humor Sans","Comic Neue","Patrick 
 .t{font-size:22px}.l{font-size:16px}.s{font-size:13px;fill:var(--mut)}.big{font-size:34px}
 </style>
 <text x="360" y="30" class="t" text-anchor="middle">Console depth per NOS</text>
-<text x="290" y="62" class="s" text-anchor="middle">fallback</text>
-<text x="410" y="62" class="s" text-anchor="middle">shape</text>
-<text x="530" y="62" class="s" text-anchor="middle">prompt</text>
-<text x="650" y="62" class="s" text-anchor="middle">deep</text>
+<path d="M219.8 69.4C366.4 72.5 514.9 71.7 664.3 71.6M220.1 70.6C364.5 72.7 513.2 68.1 664.8 71.8" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="290" y="56" class="s" text-anchor="middle">fallback</text><path d="M290.3 63.9C289.4 67.4 289.4 71.9 289.7 75.9M290.2 64.3C290.5 67.6 290.3 71.4 290.0 75.7" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="410" y="56" class="s" text-anchor="middle">shape</text><path d="M409.8 63.9C410.5 67.7 410.4 72.5 409.7 76.0M409.8 64.0C409.8 68.3 410.1 72.4 409.9 76.3" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="530" y="56" class="s" text-anchor="middle">prompt</text><path d="M529.6 64.3C529.6 67.5 529.7 72.4 529.6 76.3M529.6 64.0C529.6 68.1 529.6 72.4 530.3 76.3" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="650" y="56" class="s" text-anchor="middle">deep</text><path d="M650.3 64.0C649.5 68.2 649.6 72.2 649.7 76.3M649.7 64.0C649.5 68.1 649.9 72.5 649.8 75.8" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="30" y="97" class="l" text-anchor="start">cisco / iosxr</text>
-<path d="M219.9 91.8C242.8 93.0 266.4 92.7 289.3 92.7M220.0 92.2C242.0 93.1 265.7 91.2 289.5 92.7" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M219.7 92.2C243.8 92.7 267.0 91.8 289.4 91.7M220.6 91.9C242.1 92.9 265.4 93.1 289.6 92.0" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="290" cy="92" r="8" fill="var(--a)" fill-opacity=".9" stroke="var(--ink)" stroke-width="2"/>
 <text x="30" y="125" class="l" text-anchor="start">cisco / nxos</text>
-<path d="M220.6 119.7C241.9 118.9 265.0 119.9 289.5 119.9M220.4 120.5C244.2 119.3 266.7 119.0 289.9 119.3" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M220.6 119.8C241.9 121.0 265.2 120.4 290.0 120.8M220.5 119.6C242.1 119.9 266.8 119.2 289.5 120.7" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="290" cy="120" r="8" fill="var(--a)" fill-opacity=".9" stroke="var(--ink)" stroke-width="2"/>
 <text x="30" y="153" class="l" text-anchor="start">vyos / vyos</text>
-<path d="M219.6 147.8C244.2 147.5 266.9 149.2 289.4 148.0M219.5 148.0C242.7 148.6 266.4 149.0 289.8 148.6" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M220.6 148.3C243.5 147.7 266.1 148.1 290.3 148.6M220.1 148.2C243.4 146.9 265.2 149.0 289.3 148.4" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="290" cy="148" r="8" fill="var(--a)" fill-opacity=".9" stroke="var(--ink)" stroke-width="2"/>
 <text x="30" y="181" class="l" text-anchor="start">zte / zxr-os</text>
-<path d="M219.3 176.6C281.9 175.0 344.8 177.0 409.3 176.5M219.3 175.9C281.9 176.3 344.6 176.9 410.7 176.6" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M220.1 175.5C282.2 176.1 344.5 176.3 410.2 175.6M219.4 175.7C283.0 177.0 345.2 175.5 409.3 175.4" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="410" cy="176" r="8" fill="var(--a)" fill-opacity=".9" stroke="var(--ink)" stroke-width="2"/>
 <text x="30" y="209" class="l" text-anchor="start">nokia / srl</text>
-<path d="M220.7 204.0C321.3 204.5 423.8 204.6 529.4 204.7M219.5 204.1C321.3 204.3 424.3 205.2 529.6 203.7" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M219.6 203.6C323.5 204.0 425.7 204.8 530.6 203.4M220.1 204.6C322.1 204.2 424.6 204.2 529.7 203.3" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="530" cy="204" r="8" fill="var(--a)" fill-opacity=".9" stroke="var(--ink)" stroke-width="2"/>
 <text x="30" y="237" class="l" text-anchor="start">nokia / sros</text>
-<path d="M219.7 232.2C323.0 232.7 425.4 231.8 529.4 231.7M220.6 231.9C321.3 232.9 423.8 233.1 529.6 232.0" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M219.9 231.3C323.3 231.7 425.1 233.1 529.9 231.6M220.7 231.3C322.9 232.6 424.9 231.0 529.5 232.3" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="530" cy="232" r="8" fill="var(--a)" fill-opacity=".9" stroke="var(--ink)" stroke-width="2"/>
 <text x="30" y="265" class="l" text-anchor="start">arista / eos</text>
-<path d="M220.6 259.8C360.7 261.0 502.8 260.4 650.0 260.8M220.5 259.6C360.9 259.9 504.4 259.2 649.5 260.7" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M219.8 260.8C361.1 259.3 503.0 260.7 650.1 259.7M220.6 260.3C362.4 260.1 503.6 258.9 650.6 260.8" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="650" cy="260" r="8" fill="var(--a)" fill-opacity=".9" stroke="var(--ink)" stroke-width="2"/>
 <text x="30" y="293" class="l" text-anchor="start">cisco / ios</text>
-<path d="M220.6 288.3C362.3 287.7 503.7 288.1 650.3 288.6M220.1 288.2C362.2 286.9 502.8 289.0 649.3 288.4" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M219.8 288.4C362.5 288.2 503.4 287.7 649.2 287.4M220.4 287.5C363.1 288.3 503.1 287.7 649.5 288.6" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="650" cy="288" r="8" fill="var(--a)" fill-opacity=".9" stroke="var(--ink)" stroke-width="2"/>
 <text x="30" y="321" class="l" text-anchor="start">huawei / vrp</text>
-<path d="M220.1 315.5C361.4 316.1 502.9 316.3 650.2 315.6M219.4 315.7C362.2 317.0 503.6 315.5 649.3 315.4" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M219.2 315.8C361.9 317.2 502.9 316.0 649.6 316.6M219.7 315.5C362.6 315.4 502.8 316.1 649.8 315.3" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="650" cy="316" r="8" fill="var(--a)" fill-opacity=".9" stroke="var(--ink)" stroke-width="2"/>
 <text x="30" y="349" class="l" text-anchor="start">juniper / junos</text>
-<path d="M219.6 343.6C363.1 344.0 504.9 344.8 650.6 343.4M220.1 344.6C361.7 344.2 503.8 344.2 649.7 343.3" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M220.3 343.2C361.9 343.1 503.8 344.8 650.5 344.4M220.5 343.8C361.9 344.4 503.1 343.6 649.5 343.8" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="650" cy="344" r="8" fill="var(--a)" fill-opacity=".9" stroke="var(--ink)" stroke-width="2"/>
 <text x="30" y="377" class="l" text-anchor="start">mikrotik / routeros</text>
-<path d="M219.9 371.3C362.9 371.7 504.3 373.1 649.9 371.6M220.7 371.3C362.5 372.6 504.1 371.0 649.5 372.3" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M219.8 372.0C362.5 371.9 503.7 371.0 649.4 371.9M220.1 371.5C362.8 371.4 504.4 371.5 650.8 372.3" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="650" cy="372" r="8" fill="var(--a)" fill-opacity=".9" stroke="var(--ink)" stroke-width="2"/>
 </svg>

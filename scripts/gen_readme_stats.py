@@ -294,18 +294,20 @@ def chart_history(s: dict, lang: int) -> str:
     if len(dates) < 2:
         return frame(lang, "hist_t", 120, txt(W // 2, 80, T["no_hist"][lang], "l", "middle"))
     H, x0, x1, y0, y1 = 380, 76, W - 64, 70, 380 - 56
-    ymax = nice_max(max(vals))
+    step, n = nice_ticks(max(vals))
+    ymax = step * n
     ords = [date.fromisoformat(d).toordinal() for d in dates]
-    X = lambda i: x0 + (x1 - x0) * (ords[i] - ords[0]) / max(1, ords[-1] - ords[0])  # noqa: E731
+    X0 = ords[0]
+    X = lambda o: x0 + (x1 - x0) * (o - X0) / max(1, ords[-1] - X0)  # noqa: E731
     Y = lambda v: y1 - (y1 - y0) * v / ymax  # noqa: E731
-    pts = [(X(i), Y(v)) for i, v in enumerate(vals)]
-    body = [sk.axes(x0, y0, x1 + 12, y1), txt(x0 - 12, y1 + 5, 0, "s", "end"), txt(x0 - 12, y0 + 5, ymax, "s", "end"),
-            txt(x0, y1 + 26, day_label(dates[0], lang), "s", "middle"), txt(round(pts[-1][0]), y1 + 26, day_label(dates[-1], lang), "s", "middle"),
-            sk.curve(pts, "var(--a)", 4, 1.0),
-            f'<circle cx="{sk.n(pts[-1][0])}" cy="{sk.n(pts[-1][1])}" r="5" fill="none" stroke="var(--a)" stroke-width="3"/>',
-            txt(round(pts[-1][0]) - 12, round(pts[-1][1]) - 4, vals[-1], "l", "end", ' style="fill:var(--a)"'),
-            sk.box(x0 + 20, y0 + 2, 190, 34, "var(--ink)", 2, 8), sk.line(x0 + 32, y0 + 19, x0 + 62, y0 + 19, "var(--a)", 3.6, 1),
-            txt(x0 + 72, y0 + 24, T["devices"][lang], "s")]
+    pts = [(X(o), Y(v)) for o, v in zip(ords, vals)]
+    body = [sk.axes(x0, y0, x1 + 12, y1), x_ticks(sk, dates, ords, X, y1, lang)]
+    body += [sk.line(x0 - 7, Y(i * step), x0, Y(i * step), "var(--ink)", 2, .4) + txt(x0 - 12, round(Y(i * step)) + 5, i * step, "s", "end") for i in range(n + 1)]
+    body += [sk.curve(pts, "var(--a)", 4, 1.0),
+             f'<circle cx="{sk.n(pts[-1][0])}" cy="{sk.n(pts[-1][1])}" r="5" fill="none" stroke="var(--a)" stroke-width="3"/>',
+             txt(round(pts[-1][0]) - 12, round(pts[-1][1]) - 4, vals[-1], "l", "end", ' style="fill:var(--a)"'),
+             sk.box(x0 + 20, y0 + 2, 190, 34, "var(--ink)", 2, 8), sk.line(x0 + 32, y0 + 19, x0 + 62, y0 + 19, "var(--a)", 3.6, 1),
+             txt(x0 + 72, y0 + 24, T["devices"][lang], "s")]
     return frame(lang, "hist_t", H, "\n".join(body))
 
 
@@ -319,13 +321,16 @@ def chart_hero(s: dict, lang: int) -> str:
     body = []
     for i, (hk, val, key) in enumerate(cols):
         cx = 30 + 82 + i * 165
-        x0, x1, y0, y1 = cx - 66, cx + 66, 62, 140
+        x0, x1, y0, y1 = cx - 60, cx + 70, 56, 132
         body.append(sk.axes(x0, y0, x1, y1))
         if len(ords) > 1:
-            top = max(h[hk]) or 1
-            pts = [(x0 + 6 + (x1 - x0 - 12) * (o - ords[0]) / max(1, ords[-1] - ords[0]), y1 - 4 - (y1 - y0 - 12) * v / top) for o, v in zip(ords, h[hk])]
-            body.append(sk.curve(pts, "var(--a)", 3, .6))
-        body.append(txt(cx, 184, val, "big", "middle", ' style="fill:var(--a)"') + txt(cx, 206, T[key][lang], "s", "middle"))
+            step, n = nice_ticks(max(h[hk]), 3)
+            X = lambda o: x0 + 4 + (x1 - x0 - 12) * (o - ords[0]) / max(1, ords[-1] - ords[0])  # noqa: E731
+            Y = lambda v: y1 - (y1 - y0 - 8) * v / (step * n)  # noqa: E731
+            body.append(x_ticks(sk, h["dates"], ords, X, y1, lang, "s", 4, 17).replace('class="s"', 'class="s" style="font-size:10px"'))
+            body += [sk.line(x0 - 5, Y(k * step), x0, Y(k * step), "var(--ink)", 1.6, .3) + txt(x0 - 8, round(Y(k * step)) + 4, k * step, "s", "end", ' style="font-size:10px"') for k in range(n + 1)]
+            body.append(sk.curve([(X(o), Y(v)) for o, v in zip(ords, h[hk])], "var(--a)", 3, .6))
+        body.append(txt(cx + 5, 184, val, "big", "middle", ' style="fill:var(--a)"') + txt(cx + 5, 206, T[key][lang], "s", "middle"))
     return frame(lang, "hero_t", 226, "\n".join(body))
 
 
@@ -333,13 +338,16 @@ def chart_categories(s: dict, lang: int) -> str:
     """Hand-coloured bars, one per category, value after each bar."""
     sk = Sketch(f"categories-{lang}")
     rows = sorted(((n, c["devices"]) for n, c in s["categories"].items() if c["devices"]), key=lambda kv: (-kv[1], kv[0]))
-    x0, top, peak = 190, 62, max(v for _, v in rows)
-    body = [sk.line(x0, top - 8, x0, top + len(rows) * 28, "var(--ink)", 2.6)]
+    x0, top = 190, 62
+    step, n = nice_ticks(max(v for _, v in rows), 4)
+    scale, yb = 330 / (step * n), top + len(rows) * 28
+    body = [sk.axes(x0, top, x0 + 346, yb)]
     for i, (name, v) in enumerate(rows):
-        y, bw = top + i * 28, max(8, round(330 * v / peak))
+        y, bw = top + i * 28, max(8, round(scale * v))
         body += [txt(x0 - 12, y + 17, PACK_LABELS.get(name, (name, name))[lang], "l", "end"), sk.blob(x0 + 3, y + 3, bw, 18), sk.box(x0 + 3, y + 3, bw, 18, "var(--ink)", 1.6, 4),
                  txt(x0 + bw + 14, y + 18, v, "l")]
-    return frame(lang, "cat_t", top + len(rows) * 28 + 20, "\n".join(body))
+    body += [sk.line(x0 + scale * k * step, yb, x0 + scale * k * step, yb + 6, "var(--ink)", 2, .4) + txt(round(x0 + scale * k * step), yb + 24, k * step, "s", "middle") for k in range(n + 1)]
+    return frame(lang, "cat_t", yb + 40, "\n".join(body))
 
 
 def chart_3d(s: dict, lang: int) -> str:
@@ -383,7 +391,8 @@ def chart_nos(s: dict, lang: int) -> str:
     rows = s["nos"]["rows"]
     order = ["fallback", "shape", "prompt", "deep"]
     X = lambda lv: 290 + order.index(lv) * 120  # noqa: E731
-    body = [txt(X(lv), 62, T["lvl_" + lv][lang], "s", "middle") for lv in order]
+    body = [sk.line(220, 70, X("deep") + 16, 70, "var(--ink)", 2.2)]
+    body += [txt(X(lv), 56, T["lvl_" + lv][lang], "s", "middle") + sk.line(X(lv), 64, X(lv), 76, "var(--ink)", 2, .4) for lv in order]
     for i, r in enumerate(rows):
         y = 92 + i * 28
         body += [txt(30, y + 5, f"{r['vendor']} / {r['nos']}", "l"), sk.line(220, y, X(r["level"]), y, "var(--ink)", 2, .8),
@@ -391,9 +400,28 @@ def chart_nos(s: dict, lang: int) -> str:
     return frame(lang, "nos_t", 92 + len(rows) * 28 + 6, "\n".join(body))
 
 
-def nice_max(v: float) -> int:
-    mag = 10 ** math.floor(math.log10(max(v, 1)))
-    return int(next(m * mag for m in (1, 2, 2.5, 5, 10) if m * mag >= v * 1.05))
+def nice_ticks(top: float, maxn: int = 5) -> tuple[int, int]:
+    """(step, n): the roundest 1/2/5 x 10^k step that covers `top` in at most `maxn` intervals."""
+    step = next(m * 10 ** e for e in range(9) for m in (1, 2, 5) if math.ceil(top / (m * 10 ** e)) <= maxn)
+    return step, max(1, math.ceil(top / step))
+
+
+def month_starts(dates: list[str]) -> list[tuple[int, int]]:
+    """[(ordinal, month 1-12)] for every first-of-month inside the date range."""
+    first, last = date.fromisoformat(dates[0]), date.fromisoformat(dates[-1])
+    y, m, out = first.year, first.month, []
+    while True:
+        d = date(y, m, 1)
+        if d > last:
+            return out
+        if d >= first:
+            out.append((d.toordinal(), m))
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+
+
+def x_ticks(sk: Sketch, dates, ords, X, y1, lang, cls="s", tick=6, label_dy=24) -> str:
+    return "".join(sk.line(X(o), y1, X(o), y1 + tick, "var(--ink)", 2, .4) + txt(round(X(o)), y1 + label_dy, MONTHS[lang][m - 1], cls, "middle")
+                   for o, m in month_starts(dates))
 
 
 CHARTS = {"hero": chart_hero, "history": chart_history, "categories": chart_categories, "3d": chart_3d,
