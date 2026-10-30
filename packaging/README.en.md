@@ -374,3 +374,30 @@ uninstall/reinstall cycle unless removed by hand.
 - No onefile mode (onedir chosen for faster startup / easier debugging).
 - `launcher.py` always picks a random free port; no `--port` flag, no config
   file, no single-instance lock.
+
+## Release signing (free)
+
+Policy page: [`../CODE_SIGNING_POLICY.en.md`](../CODE_SIGNING_POLICY.en.md).
+
+- **Windows installer, SignPath Foundation (free for OSS).** `desktop.yml` submits the
+  Inno Setup installer to SignPath on `v*` tags, only when the repo has the secret
+  `SIGNPATH_API_TOKEN` and the variables `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG`,
+  `SIGNPATH_SIGNING_POLICY_SLUG` (optional `SIGNPATH_ARTIFACT_CONFIGURATION_SLUG`). Without
+  them the build stays unsigned. The artifact configuration to paste into SignPath is
+  [`../.signpath/artifact-configuration.xml`](../.signpath/artifact-configuration.xml); it
+  expects the file metadata set in `windows/netgeo.iss` (`VersionInfoProductName=NetGeo`,
+  `VersionInfoProductVersion=APP_VERSION`). The signing policy must require manual approval.
+- **Git tags + Linux artifacts, GPG (free).**
+  1. Once: `scripts/release/create-release-key.sh` (interactive; you enter the passphrase;
+     only adds a new ed25519 sign-only key, never touches existing keys). Commit
+     `packaging/keys/netgeo-release.asc` and `.fpr`. Back up the secret key and the
+     revocation certificate offline.
+  2. Per release: `scripts/release/sign-release.sh tag vX.Y.Z` (signed annotated tag), push
+     it, let CI build and approve the SignPath request, then
+     `scripts/release/sign-release.sh sums vX.Y.Z [--verify-assets] [--upload]` to attach
+     `SHA256SUMS.asc`.
+  3. `install.sh` installs `packaging/keys/netgeo-release.asc` to
+     `/etc/netgeo/update-keyring.gpg` when that file exists and no keyring is installed yet.
+     From then on `scripts/self-update.sh` accepts only tags signed by that key
+     (`git verify-tag`). Opt out with `install.sh --no-release-key` or by removing the keyring.
+  Verify a download: `gpg --import packaging/keys/netgeo-release.asc && gpg --verify SHA256SUMS.asc SHA256SUMS && sha256sum -c SHA256SUMS`.
