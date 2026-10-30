@@ -5,7 +5,7 @@
 NetGeo 1.2.125.2 is licensed under Apache-2.0 (see [LICENSE](LICENSE), [NOTICE](NOTICE)). It depends on the third-party packages below; each stays under its own licence and copyright. The machine-readable list is [sbom/netgeo.cdx.json](sbom/netgeo.cdx.json) (CycloneDX 1.5).
 
 - Distributed (runtime) components: **141** (58 Python, 83 npm)
-- Development/build/test only (not distributed): **236**
+- Development/build/test only (not distributed): **237**
 
 Licence strings are read from each package's own metadata and are not independently verified. Python entries not pinned in a requirements file are transitive dependencies resolved from an installed environment at generation time.
 
@@ -427,3 +427,9 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 | why-is-node-running | 2.3.0 | MIT | https://www.npmjs.com/package/why-is-node-running |
 | ws | 8.21.3 | MIT | https://www.npmjs.com/package/ws |
 | yallist | 3.1.1 | ISC | https://www.npmjs.com/package/yallist |
+
+### Bundled assets (1)
+
+| Name | Version | Licence | URL |
+|---|---|---|---|
+| Patrick Hand (subset, outlined into README chart SVGs) | 2012 | OFL-1.1 | https://github.com/google/fonts/tree/main/ofl/patrickhand |

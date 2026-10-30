@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:8634f80d-4174-535f-ade9-2133530238d6",
+  "serialNumber": "urn:uuid:5857f653-c11d-557f-9d7d-981572422f2e",
   "version": 1,
   "metadata": {
     "tools": {
@@ -26,6 +26,27 @@
     }
   },
   "components": [
+    {
+      "type": "data",
+      "bom-ref": "pkg:generic/patrick-hand@2012",
+      "name": "Patrick Hand (subset, outlined into README chart SVGs)",
+      "version": "2012",
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ],
+      "purl": "pkg:generic/patrick-hand@2012",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/google/fonts/tree/main/ofl/patrickhand"
+        }
+      ]
+    },
     {
       "type": "library",
       "bom-ref": "pkg:npm/%40alloc/quick-lru@5.2.0",

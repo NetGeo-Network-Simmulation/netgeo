@@ -1,4 +1,4 @@
-*Bahasa: Indonesia | [English](README.en.md)*
+*Bahasa Indonesia | [English](README.en.md)*
 
 <div align="center">
 
@@ -24,12 +24,9 @@ Gambar jaringan, rusak-kan, perbaiki, lalu lihat dalam 3D dan di peta, semuanya 
 
 ## Perkembangan dari waktu ke waktu
 
-<p align="center">
-  <img src=".github/readme/history.id.svg" alt="Perkembangan dari waktu ke waktu: device records, modules and 3D model files over time" width="720"><br>
-  <img src=".github/readme/history-tests.id.svg" alt="Perkembangan dari waktu ke waktu: test functions over time" width="720">
-</p>
+<p align="center"><img src=".github/readme/history.id.svg" alt="Perkembangan dari waktu ke waktu: data perangkat dari waktu ke waktu" width="720"></p>
 
-<sub>Cuplikan mingguan dari riwayat git (jalankan ulang `python3 scripts/gen_readme_stats.py` untuk menyegarkan); grafik lainnya dicek CI sehingga tidak bisa basi.</sub>
+<sub>Cuplikan mingguan dari riwayat git (jalankan ulang `python3 scripts/gen_readme_stats.py` untuk menyegarkan); CI menggambar ulang semua grafik dari riwayat tersimpan sehingga tidak ada yang melenceng dari datanya.</sub>
 
 <!-- TODO(screenshot): gambar hero, mis. .github/assets/hero.png - kanvas topologi + peta + rak 3D dalam satu tampilan.
      Jangan merujuk ke docs/ (lokal-only). Tambahkan file-nya, lalu ganti komentar ini dengan tag <img>. -->
@@ -62,10 +59,10 @@ fitur lab/penilaian untuk pengajaran. Kanal rilis: **beta**.
 Grafik gambar-tangan pustaka perangkat, dibuat oleh [`scripts/gen_readme_stats.py`](scripts/gen_readme_stats.py) dari pack perangkat, bundle, registry NOS, dan suite uji.
 
 <p align="center">
-  <img src=".github/readme/categories.id.svg" alt="Diagram batang data perangkat per kategori, dengan jumlah modul di samping tiap batang" width="720"><br>
-  <img src=".github/readme/3d.id.svg" alt="Meter progres: berapa perangkat dan modul yang sudah punya model 3D" width="720"><br>
-  <img src=".github/readme/evidence.id.svg" alt="Per kategori, berapa fakta perangkat yang sudah dicek ke sumber (V) dan yang masih UNVERIFIED" width="720"><br>
-  <img src=".github/readme/nos.id.svg" alt="Kedalaman dialek konsol tiap target NOS: deep, prompt, shape, atau fallback" width="720">
+  <img src=".github/readme/categories.id.svg" alt="Diagram batang data perangkat per kategori" width="720"><br>
+  <img src=".github/readme/3d.id.svg" alt="Donat: porsi data perangkat yang sudah punya model 3D" width="720"><br>
+  <img src=".github/readme/evidence.id.svg" alt="Grid waffle: porsi fakta perangkat yang dicek ke sumber (V) dan yang masih UNVERIFIED" width="720"><br>
+  <img src=".github/readme/nos.id.svg" alt="Diagram titik-dan-batang: seberapa dalam konsol NOS tiap vendor" width="720">
 </p>
 
 ---

@@ -9,8 +9,8 @@ line in README.md / README.en.md.
 
 Usage: python scripts/gen_readme_stats.py [--check]   (--check exits 1 if anything is stale)
 
-The history chart/JSON depend on the checkout's git history (shallow clones, merge refs), so --check only
-requires them to exist; everything else is compared byte for byte. Re-run the script to refresh them.
+The git history differs per checkout (shallow clones, merge refs), so --check redraws every chart from the committed
+history.json and compares byte for byte; a normal run re-reads git and refreshes history.json.
 """
 from __future__ import annotations
 
@@ -33,40 +33,25 @@ import vendor_inventory as inv  # noqa: E402
 OUT = ROOT / ".github" / "readme"
 LANGS = ("en", "id")
 MAX_SAMPLES = 40
-GIT_DERIVED = {"history", "history-tests"}  # + history.json; skipped by --check content compare
 
 T = {  # strings per language; numbers are never hard-coded here
     "hero_t": ("NetGeo in numbers", "NetGeo dalam angka"),
-    "hero_s": ("Counted from the repo on every update, never typed by hand.",
-               "Dihitung dari repo di setiap pembaruan, bukan diketik manual."),
     "version": ("version", "versi"), "vendors": ("vendors", "vendor"), "devices": ("device records", "data perangkat"),
     "modules": ("modules", "modul"), "targets": ("config targets", "target konfigurasi"),
     "tests": ("test functions", "fungsi uji"), "glb": ("3D model files", "berkas model 3D"),
     "cat_t": ("Device library by category", "Pustaka perangkat per kategori"),
-    "cat_s": ("Bars = device records; the number at the right = plug-in modules.",
-              "Batang = data perangkat; angka di kanan = modul."),
-    "mod": ("modules", "modul"),
     "d3_t": ("3D model coverage", "Cakupan model 3D"),
-    "d3_s": ("Honest meter: the rest still wear a placeholder.", "Meter jujur: sisanya masih pakai placeholder."),
-    "d3_dev": ("devices with a model", "perangkat bermodel"), "d3_mod": ("modules with a model", "modul bermodel"),
-    "d3_ph": ("asset entries still marked placeholder in bundles", "entri aset masih berstatus placeholder di bundle"),
-    "ev_t": ("How well is each fact sourced?", "Seberapa kuat sumber tiap fakta?"),
-    "ev_s": ("V = checked against a source; UNVERIFIED = still waiting for one.",
-             "V = dicek ke sumber; UNVERIFIED = masih menunggu sumber."),
-    "ev_all": ("all packs", "semua pack"),
-    "nos_t": ("Console realism per NOS", "Kedalaman konsol per NOS"),
-    "nos_s": ("deep = own command tables; fallback = borrows the base Cisco-like CLI.",
-              "deep = tabel perintah sendiri; fallback = meminjam CLI dasar mirip Cisco."),
+    "d3_dev": ("devices with a model", "perangkat bermodel"),
+    "ev_t": ("How many facts are sourced?", "Berapa fakta yang bersumber?"),
+    "nos_t": ("Console depth per NOS", "Kedalaman konsol per NOS"),
     "nos_rows": ("vendor NOS rows in the registry", "baris NOS vendor di registry"),
-    "lvl_deep": ("deep", "deep"), "lvl_prompt": ("prompt", "prompt"), "lvl_shape": ("shape", "shape"),
-    "lvl_fallback": ("fallback", "fallback"),
-    "hist_t": ("Growing, week by week", "Tumbuh, pekan demi pekan"),
-    "hist_s": ("Weekly snapshots read from git history.", "Cuplikan mingguan dari riwayat git."),
-    "hist2_t": ("The test suite, week by week", "Suite uji, pekan demi pekan"),
-    "hist2_s": ("Test functions under backend/tests.", "Fungsi uji di backend/tests."),
+    "lvl_deep": ("deep", "dalam"), "lvl_prompt": ("prompt", "prompt"), "lvl_shape": ("shape", "bentuk"),
+    "lvl_fallback": ("fallback", "cadangan"),
+    "hist_t": ("Device records over time", "Data perangkat dari waktu ke waktu"),
+    "d3_dev_line": ("{h} of {t} devices have a 3D model", "{h} dari {t} perangkat punya model 3D"),
+    "ev_v": ("sourced (V)", "bersumber (V)"), "ev_u": ("UNVERIFIED", "belum terverifikasi"),
     "no_hist": ("not enough git history here", "riwayat git belum cukup"),
 }
-SERIES = {"devices": ("a", "devices"), "modules": ("b", "modules"), "glb_files": ("c", "glb"), "tests": ("a", "tests")}
 
 
 # ---------------------------------------------------------------- data
@@ -103,7 +88,9 @@ def collect() -> dict:
                     "glb_files": len(list((ROOT / "frontend/public/3d").rglob("*.glb"))),
                     "bundle_asset_status": dict(sorted(bundle_status.items()))},
         "provenance": {k: dict(sorted(prov[k].items())) for k in sorted(prov)},
-        "nos": {"config_targets": len(targets), "registry_vendors": len(registry),
+        "nos": {"rows": sorted(({"vendor": v, "nos": r["nos"], "level": r["dialect_level"]} for v, rs in registry.items() for r in rs),
+                              key=lambda r: (("fallback", "shape", "prompt", "deep").index(r["level"]), r["vendor"], r["nos"])),
+                "config_targets": len(targets), "registry_vendors": len(registry),
                 "registry_rows": sum(levels.values()), "dialect_levels": dict(sorted(levels.items()))},
         "backend_tests": {"functions": tests},
     }
@@ -117,75 +104,117 @@ def _git(*args: str, data: bytes | None = None) -> bytes:
     return subprocess.run(["git", "-C", str(ROOT), *args], input=data, capture_output=True, check=True).stdout
 
 
-def _blob_counts(oids: list[str], paths: dict[str, str], cache: dict[str, tuple[int, int]]) -> None:
-    """Fill cache[oid] = (items, tests) for blobs not seen yet, with one `git cat-file --batch`."""
-    todo = [o for o in dict.fromkeys(oids) if o not in cache]
-    if not todo:
-        return
-    raw = _git("cat-file", "--batch", data=("\n".join(todo) + "\n").encode())
-    pos = 0
-    for oid in todo:
+def _batch(specs: list[str]) -> list[bytes]:
+    """Contents of `git cat-file --batch` specs (an oid, or `<sha>:<path>` exactly like `git show <sha>:<path>`)."""
+    raw = _git("cat-file", "--batch", data=("\n".join(specs) + "\n").encode())
+    out, pos = [], 0
+    for _ in specs:
         eol = raw.index(b"\n", pos)
-        size = int(raw[pos:eol].split()[2])
-        body = raw[eol + 1:eol + 1 + size]
+        head = raw[pos:eol].split()
+        if head[-1] == b"missing":
+            raise KeyError(raw[pos:eol].decode())
+        size = int(head[2])
+        out.append(raw[eol + 1:eol + 1 + size])
         pos = eol + 1 + size + 1
-        path = paths[oid]
-        if path.endswith(".json"):
-            try:
-                doc = json.loads(body)
-                items = [i for i in doc.get("devices", doc.get("modules", [])) if inv.norm(i["vendor"]) not in inv.NON_VENDORS]
-            except (ValueError, KeyError, TypeError, AttributeError):
-                items = []
-            cache[oid] = (len(items), 0)
-        else:
-            cache[oid] = (0, len(TEST_RE.findall(body.decode("utf-8", "replace"))))
+    return out
+
+
+def _count(path: str, body: bytes) -> tuple[int, int]:
+    """(vendor items, test functions) in one pack JSON / test .py blob."""
+    if path.endswith(".json"):
+        try:
+            doc = json.loads(body)
+            return len([i for i in doc.get("devices", doc.get("modules", [])) if inv.norm(i["vendor"]) not in inv.NON_VENDORS]), 0
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return 0, 0
+    return 0, len(TEST_RE.findall(body.decode("utf-8", "replace")))
+
+
+def _tree(sha: str) -> tuple[int, dict[str, str]]:
+    """(GLB file count, {path: blob oid}) of the tracked pack JSONs and backend tests at `sha`."""
+    glb, files = 0, {}
+    tree = _git("ls-tree", "-r", "-z", sha, "--", "network/devices/packs", "frontend/public/3d", "backend/tests")
+    for ent in filter(None, tree.decode().split("\0")):
+        meta, path = ent.split("\t", 1)
+        if path.startswith("frontend/public/3d/") and path.endswith(".glb"):
+            glb += 1
+        elif PACK_RE.match(path) or (path.startswith("backend/tests/") and path.endswith(".py")):
+            files[path] = meta.split()[2]
+    return glb, files
+
+
+def _totals(files: dict[str, tuple[int, int]]) -> tuple[int, int, int]:
+    kind = lambda p: p.split("/")[4] if p.startswith("network/") else ""  # noqa: E731
+    return (sum(c[0] for p, c in files.items() if kind(p) == "devices"), sum(c[0] for p, c in files.items() if kind(p) == "modules"),
+            sum(c[1] for p, c in files.items() if p.endswith(".py")))
 
 
 def history() -> dict:
-    """Weekly first-parent snapshots (<= MAX_SAMPLES) of devices / modules / GLB files / test functions."""
-    empty = {"dates": [], "devices": [], "modules": [], "glb_files": [], "tests": []}
+    """Real samples: per ISO week the LAST first-parent commit of that week, at its own date (<= MAX_SAMPLES)."""
     try:
         log = _git("log", "--first-parent", "--format=%H %cs", "HEAD").decode().split("\n")
     except (subprocess.CalledProcessError, FileNotFoundError):
-        return empty
+        return {"rows": []}
+    commits = [tuple(x.split()) for x in reversed([x for x in log if x])]  # oldest first
     weeks: dict[tuple[int, int], tuple[str, str]] = {}
-    for line in reversed([x for x in log if x]):  # oldest first, so the last commit of a week wins
-        sha, day = line.split()
-        weeks[date.fromisoformat(day).isocalendar()[:2]] = (sha, day)
-    picks = list(weeks.values())
+    for sha, day in commits:
+        weeks[date.fromisoformat(day).isocalendar()[:2]] = (sha, day)  # later commit of the same week wins
+    picks = list(weeks.values()) if len(weeks) >= 8 else commits[-MAX_SAMPLES:]
     if len(picks) > MAX_SAMPLES:
-        idx = sorted({round(i * (len(picks) - 1) / (MAX_SAMPLES - 1)) for i in range(MAX_SAMPLES)})
-        picks = [picks[i] for i in idx]
-    out, cache = empty, {}
+        picks = [picks[i] for i in sorted({round(i * (len(picks) - 1) / (MAX_SAMPLES - 1)) for i in range(MAX_SAMPLES)})]
+    rows, cache = [], {}
     for sha, day in picks:
-        tree = _git("ls-tree", "-r", "-z", sha, "--", "network/devices/packs", "frontend/public/3d", "backend/tests")
-        glb, paths, oids = 0, {}, []
-        for ent in filter(None, tree.decode().split("\0")):
-            meta, path = ent.split("\t", 1)
-            oid = meta.split()[2]
-            if path.startswith("frontend/public/3d/") and path.endswith(".glb"):
-                glb += 1
-            elif PACK_RE.match(path) or (path.startswith("backend/tests/") and path.endswith(".py")):
-                paths[oid] = path
-                oids.append(oid)
-        _blob_counts(oids, paths, cache)
-        dev = sum(cache[o][0] for o in oids if paths[o].startswith("network/") and paths[o].split("/")[4] == "devices")
-        mod = sum(cache[o][0] for o in oids if paths[o].startswith("network/") and paths[o].split("/")[4] == "modules")
-        tst = sum(cache[o][1] for o in oids if paths[o].endswith(".py"))
-        for k, v in zip(("dates", "devices", "modules", "glb_files", "tests"), (day, dev, mod, glb, tst)):
-            out[k].append(v)
-    return out
+        glb, files = _tree(sha)
+        todo = [o for o in dict.fromkeys(files.values()) if o not in cache]
+        by_oid = {o: p for p, o in files.items()}
+        for o, body in zip(todo, _batch(todo)):
+            cache[o] = _count(by_oid[o], body)
+        dev, mod, tst = _totals({p: cache[o] for p, o in files.items()})
+        rows.append({"date": day, "sha": sha[:12], "devices": dev, "modules": mod, "glb_files": glb, "tests": tst})
+    return {"rows": rows}
+
+
+def columns(h: dict) -> dict:
+    return {k: [r[k] for r in h["rows"]] for k in ("date", "sha", "devices", "modules", "glb_files", "tests")} | {"dates": [r["date"] for r in h["rows"]]}
+
+
+def verify_history(h: dict) -> list[str]:
+    """Recompute every plotted value from `git show <sha>:<path>` and check dates; returns problems (and prints the table)."""
+    rows, problems = h["rows"], []
+    print("date        sha           devices modules glb_files tests")
+    for r in rows:
+        print(f"{r['date']}  {r['sha']}  {r['devices']:>7} {r['modules']:>7} {r['glb_files']:>9} {r['tests']:>5}")
+    if any(a["date"] > b["date"] for a, b in zip(rows, rows[1:])):
+        problems.append("history dates are not non-decreasing")
+    skipped = 0
+    for r in rows:
+        try:
+            full = _git("rev-parse", "--verify", "-q", r["sha"] + "^{commit}").decode().strip()
+        except (subprocess.CalledProcessError, FileNotFoundError):
+            skipped += 1  # commit not in this clone (shallow, or rewritten by a rebase merge)
+            continue
+        if _git("show", "-s", "--format=%cs", full).decode().strip() != r["date"]:
+            problems.append(f"{r['sha']}: commit date differs from {r['date']}")
+        glb, files = _tree(full)
+        bodies = _batch([f"{full}:{p}" for p in files])
+        got = _totals({p: _count(p, b) for p, b in zip(files, bodies)})
+        if got != (r["devices"], r["modules"], r["tests"]) or glb != r["glb_files"]:
+            problems.append(f"{r['sha']} {r['date']}: git says devices/modules/tests/glb = {got}/{glb}, table says "
+                            f"{r['devices']}/{r['modules']}/{r['tests']}/{r['glb_files']}")
+    if skipped:
+        print(f"note: {skipped} sampled commit(s) not present in this clone; their rows were not re-verified")
+    return problems
 
 
 # ---------------------------------------------------------------- hand-drawn primitives
 W = 720
-FONT = "xkcd Script, Humor Sans, Comic Neue, Comic Sans MS, cursive"
-CSS = f"""<style>
-:root{{--bg:#16191f;--ink:#f4f4f2;--mut:#b6bac2;--trk:#262b34;--a:#ff6b5b;--b:#ffb347;--c:#5fd3c5}}
-@media (prefers-color-scheme:light){{:root{{--bg:#fffdf8;--ink:#1d1d1d;--mut:#55575c;--trk:#ece7dc;--a:#e0452f;--b:#c77700;--c:#12877a}}}}
-text{{font-family:{FONT};fill:var(--ink)}}
-.t{{font-size:24px;font-weight:700}}.s{{font-size:14px;fill:var(--mut)}}.l{{font-size:15px}}.v{{font-size:15px;font-weight:700}}
-.big{{font-size:34px;font-weight:700}}.m{{fill:var(--mut)}}
+GLYPHS = json.loads((ROOT / "scripts" / "fonts" / "patrickhand-glyphs.json").read_text(encoding="utf-8"))  # OFL-1.1 outlines
+UPM = GLYPHS["upm"]
+SIZES = {"t": 22, "l": 16, "s": 13, "big": 34}
+# Text is drawn as glyph outlines (<use> of paths), not <text>: no viewer needs the font, a font loader, or a fallback.
+CSS = """<style>
+:root{--ink:#1d1d1d;--mut:#55575c;--a:#e0452f}
+@media (prefers-color-scheme:dark){:root{--ink:#f4f4f2;--mut:#b6bac2;--a:#ff6b5b}}
 </style>"""
 
 
@@ -212,6 +241,36 @@ class Sketch:
             parts.append(f"M{n(p[0][0])} {n(p[0][1])}C{n(p[1][0])} {n(p[1][1])} {n(p[2][0])} {n(p[2][1])} {n(p[3][0])} {n(p[3][1])}")
         return "".join(parts)
 
+    def d_monotone(self, pts, amp=1.1) -> str:
+        """Monotone cubic (Fritsch-Carlson: no overshoot) sampled every ~9px, then hand-wobbled; drawn twice."""
+        h = [pts[i + 1][0] - pts[i][0] for i in range(len(pts) - 1)]
+        d = [(pts[i + 1][1] - pts[i][1]) / h[i] for i in range(len(h))]
+        m = [d[0]] + [0 if d[i - 1] * d[i] <= 0 else (d[i - 1] + d[i]) / 2 for i in range(1, len(d))] + [d[-1]]
+        for i, di in enumerate(d):
+            if di == 0:
+                m[i] = m[i + 1] = 0
+            else:
+                a, b = m[i] / di, m[i + 1] / di
+                if a * a + b * b > 9:
+                    t = 3 / math.hypot(a, b)
+                    m[i], m[i + 1] = t * a * di, t * b * di
+        base = [pts[0]]
+        for i, hi in enumerate(h):
+            k = max(2, math.ceil(hi / 9))
+            for j in range(1, k + 1):
+                t = j / k
+                y = ((2 * t ** 3 - 3 * t ** 2 + 1) * pts[i][1] + (t ** 3 - 2 * t ** 2 + t) * hi * m[i]
+                     + (-2 * t ** 3 + 3 * t ** 2) * pts[i + 1][1] + (t ** 3 - t ** 2) * hi * m[i + 1])
+                base.append((pts[i][0] + hi * t, y))
+        n, out = self.n, []
+        for _ in range(2):
+            q = [(x + self.j(amp * .6), y + self.j(amp)) for x, y in base]
+            path = f"M{n(q[0][0])} {n(q[0][1])}"
+            for i in range(1, len(q) - 1):
+                path += f"Q{n(q[i][0])} {n(q[i][1])} {n((q[i][0] + q[i + 1][0]) / 2)} {n((q[i][1] + q[i + 1][1]) / 2)}"
+            out.append(path + f"L{n(q[-1][0])} {n(q[-1][1])}")
+        return "".join(out)
+
     def d_rrect(self, x, y, w, h, rad=8, amp=1.2) -> str:
         n, parts = self.n, []
         for _ in range(2):
@@ -226,184 +285,213 @@ class Sketch:
             parts.append(s)
         return "".join(parts)
 
+    def d_ring(self, cx, cy, r, a0, a1, amp=.8) -> str:
+        k = max(6, round(56 * (a1 - a0) / (2 * math.pi)))
+        pts = [(cx + (r + self.j(amp)) * math.cos(a0 + (a1 - a0) * i / k), cy + (r + self.j(amp)) * math.sin(a0 + (a1 - a0) * i / k)) for i in range(k + 1)]
+        return "M" + "L".join(f"{self.n(x)} {self.n(y)}" for x, y in pts)
+
     def stroke(self, d: str, color="var(--ink)", w=2.4, extra="") -> str:
         return f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"{extra}/>'
 
     def line(self, x1, y1, x2, y2, color="var(--ink)", w=2.4, amp=None) -> str:
         return self.stroke(self.d_line(x1, y1, x2, y2, amp), color, w)
 
+    def curve(self, pts, color="var(--a)", w=3.6, amp=1.1) -> str:
+        return self.stroke(self.d_monotone(pts, amp), color, w)
+
     def box(self, x, y, w, h, color="var(--ink)", sw=2.2, rad=8) -> str:
         return self.stroke(self.d_rrect(x, y, w, h, min(rad, h / 2), 1.1), color, sw)
 
-    def fill(self, x, y, w, h, color: str) -> str:
-        """Solid jittered blob plus a hatch of short diagonal scribbles: the 'coloured in' look."""
-        a, n = 1.4, self.n
+    def blob(self, x, y, w, h, color="var(--a)", opacity=.8) -> str:
+        a, n = 1.3, self.n
         c = [(x + self.j(a), y + self.j(a)), (x + w + self.j(a), y + self.j(a)), (x + w + self.j(a), y + h + self.j(a)), (x + self.j(a), y + h + self.j(a))]
-        blob = f'<path d="M{n(c[0][0])} {n(c[0][1])}L{n(c[1][0])} {n(c[1][1])}L{n(c[2][0])} {n(c[2][1])}L{n(c[3][0])} {n(c[3][1])}Z" fill="{color}" fill-opacity=".85"/>'
-        hatch, xx = [], x + 5
-        while xx < x + w - 2:
-            hatch.append(self.d_line(xx, y + h - 2, min(xx + h * .6, x + w - 1), y + 2, 0.5))
-            xx += 9
-        return blob + (self.stroke("".join(hatch), "var(--bg)", 1.1, ' stroke-opacity=".45"') if hatch else "")
+        return f'<path d="M{n(c[0][0])} {n(c[0][1])}L{n(c[1][0])} {n(c[1][1])}L{n(c[2][0])} {n(c[2][1])}L{n(c[3][0])} {n(c[3][1])}Z" fill="{color}" fill-opacity="{opacity}"/>'
 
-    def squiggle(self, x, y, w, color="var(--a)") -> str:
-        n, pts, xx, up = self.n, [], x, True
-        d = f"M{n(x)} {n(y)}"
-        while xx < x + w:
-            xx += 9
-            d += f"Q{n(xx - 4.5 + self.j(.6))} {n(y + (-3.2 if up else 3.2) + self.j(.6))} {n(xx)} {n(y + self.j(.5))}"
-            up = not up
-        return self.stroke(d, color, 2.4)
+    def axes(self, x0, y0, x1, y1) -> str:
+        return self.line(x0, y0 - 8, x0, y1, "var(--ink)", 2.6) + self.line(x0, y1, x1, y1, "var(--ink)", 2.6)
+
+
+MONTHS = (("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
+          ("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"))
+PACK_LABELS = {"cell-site": ("cell-site", "situs seluler"), "firewalls": ("firewalls", "firewall"), "modules": ("modules", "modul"),
+               "olt": ("OLT", "OLT"), "onu": ("ONU", "ONU"), "optical-transport": ("optical transport", "transport optik"),
+               "passive": ("passive", "pasif"), "power": ("power", "daya"), "routers": ("routers", "router"),
+               "servers": ("servers", "server"), "switches": ("switches", "switch"), "wireless-ap": ("wireless AP", "AP nirkabel")}
+
+
+def day_label(iso: str, lang: int) -> str:
+    """'2026-10-30' -> 'Oct 30' (en) / '30 Okt' (id)."""
+    m, d = MONTHS[lang][int(iso[5:7]) - 1], int(iso[8:])
+    return f"{m} {d}" if lang == 0 else f"{d} {m}"
 
 
 def txt(x, y, s, cls="l", anchor="start", extra="") -> str:
-    return f'<text x="{x}" y="{y}" class="{cls}" text-anchor="{anchor}"{extra}>{escape(str(s))}</text>'
+    """Hand-lettered text as glyph outlines: <use> of per-glyph paths (see GLYPHS)."""
+    parts = cls.split()
+    size = int(m[1]) if (m := re.search(r"font-size:(\d+)px", extra)) else SIZES.get(parts[0], 16)
+    fill = m[1] if (m := re.search(r"fill:([^;\"]+)", extra)) else ("var(--mut)" if parts[0] == "s" or "m" in parts[1:] else "var(--ink)")
+    chars = [c if c in GLYPHS["glyphs"] else " " for c in str(s)]
+    width = sum(GLYPHS["glyphs"][c]["w"] for c in chars) * size / UPM
+    x0 = x - (width if anchor == "end" else width / 2 if anchor == "middle" else 0)
+    uses, dx = [], 0
+    for c in chars:
+        if GLYPHS["glyphs"][c]["d"]:
+            uses.append(f'<use xlink:href="#g{ord(c)}" x="{dx}"/>')
+        dx += GLYPHS["glyphs"][c]["w"]
+    return f'<g transform="translate({x0:.1f},{y}) scale({size / UPM:.4f},{-size / UPM:.4f})" fill="{fill}">{"".join(uses)}</g>'
 
 
-def svg_open(height: int, label: str, width: int = W) -> str:
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" '
-            f'role="img" aria-label="{escape(label)}">\n<title>{escape(label)}</title>\n{CSS}\n')
-
-
-def frame(sk: Sketch, lang: int, key_t: str, key_s: str, height: int, body: str) -> str:
+def frame(lang: int, key_t: str, height: int, body: str) -> str:
+    """Transparent canvas: only a small centred hand-written title and the drawing."""
     label = T[key_t][lang]
-    return (svg_open(height, label)
-            + f'<rect x="2" y="2" width="{W - 4}" height="{height - 4}" rx="18" fill="var(--bg)"/>\n'
-            + sk.stroke(sk.d_rrect(3, 3, W - 6, height - 6, 16, 1.6), "var(--ink)", 2.2, ' stroke-opacity=".7"') + "\n"
-            + txt(28, 44, label, "t") + "\n" + sk.squiggle(28, 56, min(300, 11 * len(label))) + "\n"
-            + txt(28, 80, T[key_s][lang], "s") + "\n"
-            + f"{body}\n</svg>\n")
+    content = f'{txt(W // 2, 30, label, "t", "middle")}\n{body}'
+    defs = "".join(f'<path id="g{i}" d="{GLYPHS["glyphs"][chr(int(i))]["d"]}"/>' for i in sorted(set(re.findall(r'xlink:href="#g(\d+)"', content)), key=int))
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 {W} {height}" '
+            f'width="{W}" height="{height}" role="img" aria-label="{escape(label)}">\n<title>{escape(label)}</title>\n{CSS}\n'
+            f'<defs>{defs}</defs>\n{content}\n</svg>\n')
 
 
-def bar_rows(sk, rows, x0, top, bar_w, accent, row_h=30, label_x=28, val_fmt=str, extra=None) -> str:
-    """rows: [(label, value, color)] -> labels, sketchy axis and coloured-in bars with the value after the bar."""
-    peak = max((v for _, v, _ in rows), default=1) or 1
-    out = [sk.line(x0, top - 6, x0, top + len(rows) * row_h, "var(--ink)", 2.4)]
-    for i, (label, v, color) in enumerate(rows):
-        y = top + i * row_h
-        bw = max(8, round(bar_w * v / peak)) if v else 0
-        out.append(txt(label_x, y + 17, label))
-        if bw:
-            out.append(sk.fill(x0 + 3, y + 2, bw, 20, f"var(--{color})"))
-            out.append(sk.box(x0 + 3, y + 2, bw, 20, "var(--ink)", 1.6, 4))
-        out.append(txt(x0 + 3 + bw + 10, y + 18, val_fmt(v), "v"))
-        if extra:
-            out.append(extra(i))
-    return "\n".join(out)
+# ---------------------------------------------------------------- charts (one idea each, nothing else)
+def chart_history(s: dict, lang: int) -> str:
+    """One coral line (device records over time), labelled at its end, tiny legend box."""
+    sk = Sketch(f"history-{lang}")
+    h = s["_history"]
+    dates, vals = h["dates"], h["devices"]
+    if len(dates) < 2:
+        return frame(lang, "hist_t", 120, txt(W // 2, 80, T["no_hist"][lang], "l", "middle"))
+    H, x0, x1, y0, y1 = 380, 76, W - 64, 70, 380 - 56
+    step, n = nice_ticks(max(vals))
+    ymax = step * n
+    ords = [date.fromisoformat(d).toordinal() for d in dates]
+    X0 = ords[0]
+    X = lambda o: x0 + (x1 - x0) * (o - X0) / max(1, ords[-1] - X0)  # noqa: E731
+    Y = lambda v: y1 - (y1 - y0) * v / ymax  # noqa: E731
+    pts = [(X(o), Y(v)) for o, v in zip(ords, vals)]
+    body = [sk.axes(x0, y0, x1 + 12, y1), x_ticks(sk, dates, ords, X, y1, lang)]
+    body += [sk.line(x0 - 7, Y(i * step), x0, Y(i * step), "var(--ink)", 2, .4) + txt(x0 - 12, round(Y(i * step)) + 5, i * step, "s", "end") for i in range(n + 1)]
+    body += [sk.curve(pts, "var(--a)", 4),
+             f'<circle cx="{sk.n(pts[-1][0])}" cy="{sk.n(pts[-1][1])}" r="5" fill="none" stroke="var(--a)" stroke-width="3"/>',
+             txt(round(pts[-1][0]) - 12, round(pts[-1][1]) - 4, vals[-1], "l", "end", ' style="fill:var(--a)"'),
+             sk.box(x0 + 20, y0 + 2, 190, 34, "var(--ink)", 2, 8), sk.line(x0 + 32, y0 + 19, x0 + 62, y0 + 19, "var(--a)", 3.6, 1),
+             txt(x0 + 72, y0 + 24, T["devices"][lang], "s")]
+    return frame(lang, "hist_t", H, "\n".join(body))
 
 
-# ---------------------------------------------------------------- charts
 def chart_hero(s: dict, lang: int) -> str:
+    """Four tiny axes-and-line panels with the current number under each; no boxes."""
     sk = Sketch(f"hero-{lang}")
-    tiles = [(f"v{s['version']}", "version"), (s["vendors"], "vendors"), (s["devices"], "devices"),
-             (s["modules"], "modules"), (s["nos"]["config_targets"], "targets"), (s["backend_tests"]["functions"], "tests")]
+    h = s["_history"]
+    cols = [("devices", s["devices"], "devices"), ("modules", s["modules"], "modules"),
+            ("glb_files", s["three_d"]["glb_files"], "glb"), ("tests", s["backend_tests"]["functions"], "tests")]
+    ords = [date.fromisoformat(d).toordinal() for d in h["dates"]]
     body = []
-    for i, (val, key) in enumerate(tiles):
-        x, y = 28 + (i % 3) * 223, 100 + (i // 3) * 104
-        body.append(sk.fill(x + 2, y + 2, 205, 86, "var(--trk)").replace('fill-opacity=".85"', 'fill-opacity="1"'))
-        body.append(sk.box(x, y, 209, 90, "var(--ink)", 2.2, 14))
-        body.append(txt(x + 18, y + 48, val, "big", extra=f' style="fill:var(--{("a", "b", "c")[i % 3]})"'))
-        body.append(txt(x + 18, y + 74, T[key][lang], "l m"))
-    return frame(sk, lang, "hero_t", "hero_s", 320, "\n".join(body))
+    for i, (hk, val, key) in enumerate(cols):
+        cx = 30 + 82 + i * 165
+        x0, x1, y0, y1 = cx - 60, cx + 70, 56, 132
+        body.append(sk.axes(x0, y0, x1, y1))
+        if len(ords) > 1:
+            step, n = nice_ticks(max(h[hk]), 3)
+            X = lambda o: x0 + 4 + (x1 - x0 - 12) * (o - ords[0]) / max(1, ords[-1] - ords[0])  # noqa: E731
+            Y = lambda v: y1 - (y1 - y0 - 8) * v / (step * n)  # noqa: E731
+            body.append(x_ticks(sk, h["dates"], ords, X, y1, lang, "s", 4, 17).replace('class="s"', 'class="s" style="font-size:10px"'))
+            body += [sk.line(x0 - 5, Y(k * step), x0, Y(k * step), "var(--ink)", 1.6, .3) + txt(x0 - 8, round(Y(k * step)) + 4, k * step, "s", "end", ' style="font-size:10px"') for k in range(n + 1)]
+            body.append(sk.curve([(X(o), Y(v)) for o, v in zip(ords, h[hk])], "var(--a)", 3))
+        body.append(txt(cx + 5, 184, val, "big", "middle", ' style="fill:var(--a)"') + txt(cx + 5, 206, T[key][lang], "s", "middle"))
+    return frame(lang, "hero_t", 226, "\n".join(body))
 
 
 def chart_categories(s: dict, lang: int) -> str:
+    """Hand-coloured bars, one per category, value after each bar."""
     sk = Sketch(f"categories-{lang}")
-    cats = sorted(s["categories"].items(), key=lambda kv: (-kv[1]["devices"], kv[0]))
-    mods = [c["modules"] for _, c in cats]
-    extra = lambda i: txt(W - 28, 100 + i * 30 + 18, f"+ {mods[i]} {T['mod'][lang]}", "s", "end") if mods[i] else ""  # noqa: E731
-    body = bar_rows(sk, [(n, c["devices"], "a") for n, c in cats], 190, 100, 300, "a", extra=extra)
-    return frame(sk, lang, "cat_t", "cat_s", 118 + len(cats) * 30, body)
+    rows = sorted(((n, c["devices"]) for n, c in s["categories"].items() if c["devices"]), key=lambda kv: (-kv[1], kv[0]))
+    x0, top = 190, 62
+    step, n = nice_ticks(max(v for _, v in rows), 4)
+    scale, yb = 330 / (step * n), top + len(rows) * 28
+    body = [sk.axes(x0, top, x0 + 346, yb)]
+    for i, (name, v) in enumerate(rows):
+        y, bw = top + i * 28, max(8, round(scale * v))
+        body += [txt(x0 - 12, y + 17, PACK_LABELS.get(name, (name, name))[lang], "l", "end"), sk.blob(x0 + 3, y + 3, bw, 18), sk.box(x0 + 3, y + 3, bw, 18, "var(--ink)", 1.6, 4),
+                 txt(x0 + bw + 14, y + 18, v, "l")]
+    body += [sk.line(x0 + scale * k * step, yb, x0 + scale * k * step, yb + 6, "var(--ink)", 2, .4) + txt(round(x0 + scale * k * step), yb + 24, k * step, "s", "middle") for k in range(n + 1)]
+    return frame(lang, "cat_t", yb + 40, "\n".join(body))
 
 
 def chart_3d(s: dict, lang: int) -> str:
+    """A hand-drawn ring: share of device records that already have a 3D model."""
     sk = Sketch(f"3d-{lang}")
     d = s["three_d"]
-    meters = [(T["d3_dev"][lang], d["devices_with_glb"], s["devices"], "a"), (T["d3_mod"][lang], d["modules_with_glb"], s["modules"], "c")]
-    body = []
-    for i, (label, have, total, color) in enumerate(meters):
-        y = 112 + i * 70
-        body.append(txt(28, y, label) + txt(W - 28, y, f"{have} / {total}  ({round(100 * have / total)}%)", "v", "end"))
-        body.append(sk.fill(30, y + 12, round((W - 60) * have / total), 24, f"var(--{color})"))
-        body.append(sk.box(28, y + 10, W - 56, 28, "var(--ink)", 2.2, 10))
-    ph = d["bundle_asset_status"].get("placeholder", 0)
-    body.append(txt(28, 262, f"{d['glb_files']} GLB files in the app  |  {ph} {T['d3_ph'][lang]}", "s"))
-    return frame(sk, lang, "d3_t", "d3_s", 284, "\n".join(body))
+    frac = d["devices_with_glb"] / s["devices"]
+    cx, cy, r = W // 2, 168, 80
+    body = [sk.stroke(sk.d_ring(cx, cy, r, -math.pi / 2, -math.pi / 2 + 2 * math.pi * frac, .7), "var(--a)", 24, ' stroke-opacity=".9"'),
+            sk.stroke(sk.d_ring(cx, cy, r + 13, 0, 2 * math.pi), "var(--ink)", 2), sk.stroke(sk.d_ring(cx, cy, r - 13, 0, 2 * math.pi), "var(--ink)", 2),
+            txt(cx, cy + 14, f"{round(100 * frac)}%", "big", "middle"),
+            txt(cx, 290, T["d3_dev_line"][lang].format(h=d["devices_with_glb"], t=s["devices"]), "s", "middle")]
+    return frame(lang, "d3_t", 308, "\n".join(body))
 
 
 def chart_evidence(s: dict, lang: int) -> str:
+    """A 10x10 waffle: filled squares = facts checked against a source (V), empty = UNVERIFIED."""
     sk = Sketch(f"evidence-{lang}")
-    prov = dict(s["provenance"])
     tot: Counter = Counter()
-    for c in prov.values():
+    for c in s["provenance"].values():
         tot.update(c)
-    rows = [(T["ev_all"][lang], tot)] + sorted(prov.items(), key=lambda kv: (-sum(kv[1].values()), kv[0]))
-    body = [sk.line(190, 94, 190, 100 + len(rows) * 30 + 14, "var(--ink)", 2.4)]
-    for i, (name, c) in enumerate(rows):
-        y = 100 + i * 30 + (14 if i else 0)
-        n = sum(c.values()) or 1
-        v = c.get("V", 0)
-        body.append(txt(28, y + 17, name, "v" if i == 0 else "l"))
-        body.append(sk.fill(193, y + 2, max(6, round(330 * v / n)), 20, "var(--c)"))
-        body.append(sk.box(193, y + 2, 330, 20, "var(--ink)", 1.8, 5))
-        body.append(txt(W - 28, y + 18, f"V {v} | UNVERIFIED {n - v}", "s", "end"))
-    ly = 100 + len(rows) * 30 + 34
-    body.append(sk.fill(28, ly, 16, 14, "var(--c)") + txt(52, ly + 13, "V", "s") + sk.box(86, ly, 16, 14, "var(--ink)", 1.6, 3) + txt(110, ly + 13, "UNVERIFIED", "s"))
-    return frame(sk, lang, "ev_t", "ev_s", ly + 36, "\n".join(body))
+    n, v = sum(tot.values()), tot.get("V", 0)
+    filled, x0, y0 = round(100 * v / n), (W - 290) // 2, 56
+    body = []
+    for k in range(100):
+        x, y = x0 + (k % 10) * 29, y0 + (k // 10) * 29
+        q = [(x + sk.j(.9), y + sk.j(.9)), (x + 22 + sk.j(.9), y + sk.j(.9)), (x + 22 + sk.j(.9), y + 22 + sk.j(.9)), (x + sk.j(.9), y + 22 + sk.j(.9))]
+        d = "M" + "L".join(f"{sk.n(px)} {sk.n(py)}" for px, py in q) + "Z"
+        body.append(f'<path d="{d}" fill="var(--a)" fill-opacity=".85" stroke="var(--ink)" stroke-width="1.4" stroke-linejoin="round"/>' if k < filled
+                    else f'<path d="{d}" fill="none" stroke="var(--ink)" stroke-opacity=".6" stroke-width="1.6" stroke-linejoin="round"/>')
+    ly = y0 + 10 * 29 + 18
+    body += [sk.box(W // 2 - 230, ly, 460, 34, "var(--ink)", 2, 8), sk.blob(W // 2 - 214, ly + 10, 14, 14),
+             txt(W // 2 - 192, ly + 23, f"{T['ev_v'][lang]} {v}", "s"), sk.box(W // 2 + 6, ly + 10, 14, 14, "var(--ink)", 1.6, 3),
+             txt(W // 2 + 28, ly + 23, f"{T['ev_u'][lang]} {n - v}", "s")]
+    return frame(lang, "ev_t", ly + 56, "\n".join(body))
 
 
 def chart_nos(s: dict, lang: int) -> str:
+    """Lollipops: how deep each vendor NOS console goes, from borrowed (fallback) to its own tables (deep)."""
     sk = Sketch(f"nos-{lang}")
-    n = s["nos"]
-    colors = {"deep": "c", "prompt": "b", "shape": "b", "fallback": "a"}
-    rows = [(T["lvl_" + lv][lang], n["dialect_levels"].get(lv, 0), colors[lv]) for lv in ("deep", "prompt", "shape", "fallback")]
-    body = bar_rows(sk, rows, 150, 100, 340, "a", row_h=36)
-    body += "\n" + txt(28, 100 + 4 * 36 + 22, f"{n['registry_rows']} {T['nos_rows'][lang]}  |  {n['config_targets']} {T['targets'][lang]}", "s")
-    return frame(sk, lang, "nos_t", "nos_s", 100 + 4 * 36 + 44, body)
+    rows = s["nos"]["rows"]
+    order = ["fallback", "shape", "prompt", "deep"]
+    X = lambda lv: 290 + order.index(lv) * 120  # noqa: E731
+    body = [sk.line(220, 70, X("deep") + 16, 70, "var(--ink)", 2.2)]
+    body += [txt(X(lv), 56, T["lvl_" + lv][lang], "s", "middle") + sk.line(X(lv), 64, X(lv), 76, "var(--ink)", 2, .4) for lv in order]
+    for i, r in enumerate(rows):
+        y = 92 + i * 28
+        body += [txt(30, y + 5, f"{r['vendor']} / {r['nos']}", "l"), sk.line(220, y, X(r["level"]), y, "var(--ink)", 2, .8),
+                 f'<circle cx="{X(r["level"])}" cy="{y}" r="8" fill="var(--a)" fill-opacity=".9" stroke="var(--ink)" stroke-width="2"/>']
+    return frame(lang, "nos_t", 92 + len(rows) * 28 + 6, "\n".join(body))
 
 
-def nice_max(v: float) -> int:
-    mag = 10 ** math.floor(math.log10(max(v, 1)))
-    return int(next(m * mag for m in (1, 2, 2.5, 5, 10) if m * mag >= v * 1.05))
+def nice_ticks(top: float, maxn: int = 5) -> tuple[int, int]:
+    """(step, n): the roundest 1/2/5 x 10^k step that covers `top` in at most `maxn` intervals."""
+    step = next(m * 10 ** e for e in range(9) for m in (1, 2, 5) if math.ceil(top / (m * 10 ** e)) <= maxn)
+    return step, max(1, math.ceil(top / step))
 
 
-def chart_history(h: dict, lang: int, name: str, keys: list[str], tkey: str, skey: str) -> str:
-    sk = Sketch(f"{name}-{lang}")
-    H, x0, x1, y0, y1 = 410, 84, W - 44, 112, 410 - 62
-    dates = h["dates"]
-    if len(dates) < 2:
-        return frame(sk, lang, tkey, skey, 160, txt(28, 120, T["no_hist"][lang], "l"))
-    ymax = nice_max(max(max(h[k]) for k in keys))
-    ords = [date.fromisoformat(d).toordinal() for d in dates]
-    span = max(1, ords[-1] - ords[0])
-    X = lambda i: x0 + (x1 - x0) * (ords[i] - ords[0]) / span  # noqa: E731
-    Y = lambda v: y1 - (y1 - y0) * v / ymax  # noqa: E731
-    body = [sk.line(x0, y0 - 10, x0, y1, "var(--ink)", 2.6), sk.line(x0, y1, x1 + 8, y1, "var(--ink)", 2.6)]
-    for t in range(0, 5):  # y ticks
-        v = ymax * t / 4
-        body.append(sk.line(x0 - 6, Y(v), x0, Y(v), "var(--ink)", 2, .5) + txt(x0 - 12, round(Y(v)) + 5, round(v), "s", "end"))
-    for i in sorted({round(k * (len(dates) - 1) / 4) for k in range(5)}):  # x ticks
-        body.append(sk.line(X(i), y1, X(i), y1 + 6, "var(--ink)", 2, .5) + txt(round(X(i)), y1 + 24, dates[i][5:], "s", "middle"))
-    for k in keys:
-        color = f"var(--{SERIES[k][0]})"
-        pts = [(X(i), Y(v)) for i, v in enumerate(h[k])]
-        body.append("".join(sk.line(*pts[i], *pts[i + 1], color, 3.6, 1.1) for i in range(len(pts) - 1)))
-        body.append("".join(f'<circle cx="{sk.n(px)}" cy="{sk.n(py)}" r="3.6" fill="var(--bg)" stroke="{color}" stroke-width="2.2"/>' for px, py in pts[-1:]))
-        body.append(txt(round(pts[-1][0]) - 8, round(pts[-1][1]) - 12, h[k][-1], "v", "end", f' style="fill:{color}"'))
-    lh = 26 * len(keys) + 14  # legend box in the empty top-left of the plot
-    body.append(f'<rect x="{x0 + 18}" y="{y0 - 4}" width="250" height="{lh}" rx="10" fill="var(--bg)"/>' + sk.box(x0 + 18, y0 - 4, 250, lh, "var(--ink)", 2, 8))
-    for r, k in enumerate(keys):
-        ly = y0 + 22 + r * 26 - 4
-        body.append(sk.line(x0 + 32, ly - 5, x0 + 62, ly - 5, f"var(--{SERIES[k][0]})", 3.6, 1) + txt(x0 + 72, ly, T[SERIES[k][1]][lang], "l"))
-    return frame(sk, lang, tkey, skey, H, "\n".join(body))
+def month_starts(dates: list[str]) -> list[tuple[int, int]]:
+    """[(ordinal, month 1-12)] for every first-of-month inside the date range."""
+    first, last = date.fromisoformat(dates[0]), date.fromisoformat(dates[-1])
+    y, m, out = first.year, first.month, []
+    while True:
+        d = date(y, m, 1)
+        if d > last:
+            return out
+        if d >= first:
+            out.append((d.toordinal(), m))
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
 
 
-def chart_hist_main(s, lang): return chart_history(s["_history"], lang, "history", ["devices", "modules", "glb_files"], "hist_t", "hist_s")
-def chart_hist_tests(s, lang): return chart_history(s["_history"], lang, "history-tests", ["tests"], "hist2_t", "hist2_s")
+def x_ticks(sk: Sketch, dates, ords, X, y1, lang, cls="s", tick=6, label_dy=24) -> str:
+    return "".join(sk.line(X(o), y1, X(o), y1 + tick, "var(--ink)", 2, .4) + txt(round(X(o)), y1 + label_dy, MONTHS[lang][m - 1], cls, "middle")
+                   for o, m in month_starts(dates))
 
 
-CHARTS = {"hero": chart_hero, "history": chart_hist_main, "history-tests": chart_hist_tests, "categories": chart_categories,
-          "3d": chart_3d, "evidence": chart_evidence, "nos": chart_nos}
+CHARTS = {"hero": chart_hero, "history": chart_history, "categories": chart_categories, "3d": chart_3d,
+          "evidence": chart_evidence, "nos": chart_nos}
 
 
 # ---------------------------------------------------------------- README line + driver
@@ -416,9 +504,10 @@ def stats_line(s: dict, lang: int) -> str:
     return "<!-- stats:begin -->" + " | ".join(parts) + "<!-- stats:end -->"
 
 
-def expected_files() -> dict[Path, str]:
+def expected_files(hist: dict | None = None) -> dict[Path, str]:
     s = collect()
-    s["_history"] = hist = history()
+    hist = hist or history()
+    s["_history"] = columns(hist)
     files = {OUT / "stats.json": json.dumps({k: v for k, v in s.items() if k != "_history"}, indent=2, sort_keys=True) + "\n",
              OUT / "history.json": json.dumps(hist, indent=1) + "\n"}
     for name, fn in CHARTS.items():
@@ -434,30 +523,30 @@ def expected_files() -> dict[Path, str]:
     return files
 
 
-def is_git_derived(p: Path) -> bool:
-    return p.name == "history.json" or p.name.split(".")[0] in GIT_DERIVED
-
-
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--check", action="store_true", help="exit 1 if committed charts/JSON/README line are stale")
     check = ap.parse_args().check
-    files = expected_files()
-    short_history = len(json.loads(files[OUT / "history.json"])["dates"]) < 2
-
-    def differs(p: Path, text: str) -> bool:
-        if not p.is_file():
-            return True
-        if is_git_derived(p):  # depends on the checkout's history; --check only needs it to exist
-            return False if check or short_history else p.read_text(encoding="utf-8").replace("\r\n", "\n") != text
-        return p.read_text(encoding="utf-8").replace("\r\n", "\n") != text
-
-    stale = [p for p, text in files.items() if differs(p, text)]
+    committed = OUT / "history.json"
+    saved = json.loads(committed.read_text(encoding="utf-8")) if committed.is_file() else None
+    if saved is not None and "rows" not in saved:
+        saved = None  # old column format: regenerate
+    # --check redraws from the committed history.json (git history differs per checkout) but re-verifies every row against git;
+    # a normal run re-reads git, keeping the saved file when this clone has too little history (shallow).
+    fresh = None if check else history()
+    hist = saved if (check or len(fresh["rows"]) < 2) and saved else fresh
+    problems = verify_history(hist)
+    files = expected_files(hist)
+    stale = [p for p, text in files.items() if not p.is_file() or p.read_text(encoding="utf-8").replace("\r\n", "\n") != text]
+    for msg in problems:
+        print(f"HISTORY MISMATCH: {msg}")
     if check:
         for p in stale:
             print(f"STALE {p.relative_to(ROOT)}: run python scripts/gen_readme_stats.py")
-        print("OK readme stats are current" if not stale else f"{len(stale)} stale file(s)")
-        return 1 if stale else 0
+        print("OK readme stats are current" if not (stale or problems) else f"{len(stale)} stale file(s), {len(problems)} history problem(s)")
+        return 1 if stale or problems else 0
+    if problems:
+        return 1
     OUT.mkdir(parents=True, exist_ok=True)
     for p in stale:
         p.write_text(files[p], encoding="utf-8", newline="\n")
