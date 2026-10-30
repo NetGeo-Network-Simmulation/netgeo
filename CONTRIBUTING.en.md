@@ -66,6 +66,8 @@ cd backend && .venv/bin/python -m pytest -m podman tests/test_podman_adaptor.py 
 
 ## Developer Certificate of Origin (DCO)
 
+The full text is in the [`DCO`](DCO) file. A `-s` sign-off is required on every commit. Community conduct is governed by the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 NetGeo is Apache-2.0 licensed. To keep future licensing options clean, every
 commit must be signed (`Signed-off-by:`) as a statement that you have the
 right to submit that contribution:

@@ -1220,7 +1220,7 @@ export const deviceTypesApi = {
   /**
    * Upload an appliance image (ISO/qcow2/img) to register a custom device type.
    * Sent as multipart/form-data to `/device-types/upload`.
-   * NOTE: this backend endpoint is a cross-area dependency — see frontend/NEEDS.md.
+   * NOTE: this depends on the backend `/device-types/upload` endpoint.
    */
   uploadImage: (
     file: File,

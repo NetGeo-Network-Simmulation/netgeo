@@ -66,6 +66,8 @@ cd backend && .venv/bin/python -m pytest -m podman tests/test_podman_adaptor.py 
 
 ## Developer Certificate of Origin (DCO)
 
+Teks lengkap ada di berkas [`DCO`](DCO). Sign-off `-s` wajib di setiap commit. Perilaku di komunitas diatur [Code of Conduct](CODE_OF_CONDUCT.md).
+
 NetGeo berlisensi Apache-2.0. Untuk menjaga opsi lisensi ke depan tetap
 bersih, tiap commit harus ditandatangani (`Signed-off-by:`) sebagai
 pernyataan bahwa kamu berhak mengirim kontribusi itu:

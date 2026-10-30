@@ -224,7 +224,7 @@ class Node(_Base):
     # can never disagree with the rack's own site. Settable directly too, for
     # outdoor nodes (tower/pole) deployed on the map without a rack.
     site_id: str | None = None
-    # extension fields used by the ForgeOS compiler (see protocols/NEEDS.md)
+    # extension fields used by the ForgeOS compiler (see config-gen/forgeos/schema.md)
     intent: dict | None = None
     # Which /api/device-types entry this node was created from (e.g.
     # "switches:cisco-c9300-48p-access"), so the rack faceplate can render

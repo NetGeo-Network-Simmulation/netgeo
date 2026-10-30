@@ -65,3 +65,6 @@ packaging/*.rpm
 *.ngpack
 .qa/
 /build/
+
+# Blender textures are generated locally (tools/blender/fidelity_textures.py); logos are trademark_pending
+tools/blender/textures/

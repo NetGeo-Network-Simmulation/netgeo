@@ -2,7 +2,7 @@
 
 `fidelity.py` is the shared Blender geometry library, `fidelity_spec.py` holds
 vendor skins and physical faceplate coordinates, and `fidelity_textures.py`
-draws the committed texture atlases without copying vendor photos or artwork.
+draws the texture atlases (generated locally, not committed) without copying vendor photos or artwork.
 
 ## Primitive API
 
@@ -32,7 +32,12 @@ nodes named `psu_bay_<n>` / `fan_bay_<n>` at the exterior bay face; every FRU's
 origin is its exterior face and its body extends inward. Adding a part to the
 frontend registry is enough to make it loadable by the rack view.
 
-Regenerate textures before Blender builds:
+Textures are not tracked in git (`tools/blender/textures/` is git-ignored).
+Generate them locally before every Blender build. The generated logos are
+`trademark_pending` re-drawings outside the Apache-2.0 grant; there is no private
+distribution of them, and logo nodes are pruned from public GLB bundles.
+
+Generate textures, then build:
 
 ```powershell
 python tools/blender/fidelity_textures.py

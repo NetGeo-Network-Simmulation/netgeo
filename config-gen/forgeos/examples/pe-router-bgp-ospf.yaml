@@ -6,8 +6,7 @@
 #     dimodelkan di schema v1, dicatat sbg roadmap di schema.md §VRF)
 #   - VRF untuk satu pelanggan (CUST-A) yang terhubung via PE-CE link
 #
-# Dipakai sebagai input node.intent untuk node bernama "PE1" pada skenario
-# network/protocols/scenarios/03-mpls-l3vpn.md
+# Dipakai sebagai input node.intent untuk node bernama "PE1" (contoh PE router L3VPN).
 #
 # Referensi skema lengkap: ../schema.md
 # Referensi pemetaan ke tiap vendor: ../mappings/intent-to-vendor-mapping.md
