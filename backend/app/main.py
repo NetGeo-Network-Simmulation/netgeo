@@ -16,11 +16,13 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI
+from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import api_router
 from app.api.ws import router as ws_router
+from app.core.clientip import client_ip
 from app.core.config import APP_CHANNEL, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging, install_secret_redaction
@@ -83,13 +85,11 @@ class RateLimitMiddleware:
     def _client_ip(scope: dict) -> str:
         """Best-effort source IP from the ASGI scope.
 
-        Uses the direct TCP peer address for rate-limiting so that spoofed
-        X-Forwarded-For headers cannot be used to bypass limits.
+        The TCP peer, unless it is a configured trusted proxy (see
+        ``app.core.clientip``): spoofed X-Forwarded-For cannot dodge limits.
         """
         client = scope.get("client")
-        if client:
-            return client[0]
-        return "unknown"
+        return client_ip(client[0] if client else None, Headers(scope=scope))
 
     @staticmethod
     async def _send_429(send: Any) -> None:

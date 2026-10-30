@@ -52,4 +52,4 @@ HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \
 # websockets 16.x fails to find the installed library, so every /ws/* upgrade
 # is answered 404 ("No supported WebSocket library detected") instead of
 # reaching auth. The library is present; only the auto-probe is broken (D5).
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--ws", "websockets"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--ws", "websockets", "--no-proxy-headers"]
