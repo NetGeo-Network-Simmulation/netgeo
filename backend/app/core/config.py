@@ -138,6 +138,11 @@ class Settings(BaseSettings):
     # docker socket mounted). Otherwise it only drops the trigger file for a
     # host-side watcher to pick up — the safer default in containers.
     UPDATE_INPROC: bool = False
+    # Privacy default: NetGeo contacts GitHub only when the user clicks "Check now"
+    # unless this is turned on (here for headless/server installs, or per user in
+    # Settings -> General, which persists to NETGEO_PREFS_STORE and wins over this).
+    NETGEO_AUTO_UPDATE_CHECK: bool = False
+    NETGEO_PREFS_STORE: str = "~/.config/netgeo/preferences.json"
 
     # StorageHub backup connector (C-2): POST /projects/{id}/backup-to-storagehub
     # pushes a project archive into a StorageHub instance's log-ingest endpoint.
@@ -152,7 +157,8 @@ class Settings(BaseSettings):
     # ---------------------------------------------------------------------------
 
     @field_validator(
-        "ENABLE_HSTS", "UPDATE_INPROC", "NETGEO_STORAGEHUB_VERIFY_TLS", mode="before"
+        "ENABLE_HSTS", "UPDATE_INPROC", "NETGEO_STORAGEHUB_VERIFY_TLS",
+    "NETGEO_AUTO_UPDATE_CHECK", mode="before"
     )
     @classmethod
     def _parse_bool(cls, v):

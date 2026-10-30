@@ -1,6 +1,9 @@
 """In-app update endpoints.
 
 GET  /api/update/check   — read-only; compare running version with GitHub.
+                           Only ever called by the user ("Check now") or by the
+                           UI's scheduler when the user opted in.
+GET/PUT /api/update/settings — the opt-in flag for automatic checks (default off).
 GET  /api/update/status  — progress reported by scripts/self-update.sh.
 POST /api/update/apply   — trigger pull+rebuild+restart.
 
@@ -22,6 +25,7 @@ import hmac
 import logging
 
 from fastapi import APIRouter, Header, HTTPException, status
+from pydantic import BaseModel
 
 from app.core.config import get_settings
 from app.services import updater
@@ -46,6 +50,20 @@ def update_check() -> dict:
             "update_available": False,
             "error": "Update check failed unexpectedly on the backend.",
         }
+
+
+class UpdateSettings(BaseModel):
+    auto_check: bool
+
+
+@router.get("/update/settings")
+def update_settings() -> UpdateSettings:
+    return UpdateSettings(auto_check=updater.auto_check_enabled())
+
+
+@router.put("/update/settings")
+def update_settings_put(body: UpdateSettings) -> UpdateSettings:
+    return UpdateSettings(auto_check=updater.set_auto_check(body.auto_check))
 
 
 @router.get("/update/status")

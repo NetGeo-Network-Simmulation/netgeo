@@ -27,6 +27,7 @@ import urllib.request
 from pathlib import Path
 
 from app.core.config import get_settings
+from app.core.fileio import write_private_text
 
 _RELEASES_LATEST = "https://api.github.com/repos/{repo}/releases/latest"
 _TAGS = "https://api.github.com/repos/{repo}/tags"
@@ -117,6 +118,42 @@ def _latest_release(repo: str) -> dict | None:
     except (urllib.error.HTTPError, urllib.error.URLError, ValueError, OSError):
         pass
     return None
+
+
+# --------------------------------------------------------------------------- #
+# Opt-in for *automatic* checks (privacy: nothing leaves the machine unasked).
+# --------------------------------------------------------------------------- #
+_PREF = "auto_update_check"
+
+
+def _prefs_path() -> Path | None:
+    raw = get_settings().NETGEO_PREFS_STORE
+    return Path(raw).expanduser() if raw else None
+
+
+def auto_check_enabled() -> bool:
+    """Stored choice if the user ever made one, else the env default (False)."""
+    path = _prefs_path()
+    try:
+        value = json.loads(path.read_text(encoding="utf-8")).get(_PREF) if path else None
+    except (OSError, ValueError, AttributeError):
+        value = None
+    return value if isinstance(value, bool) else bool(get_settings().NETGEO_AUTO_UPDATE_CHECK)
+
+
+def set_auto_check(enabled: bool) -> bool:
+    path = _prefs_path()
+    if path is None:  # persistence disabled (tests): keep the choice for this process
+        get_settings().NETGEO_AUTO_UPDATE_CHECK = enabled
+        return enabled
+    try:
+        prefs = json.loads(path.read_text(encoding="utf-8"))
+        prefs = prefs if isinstance(prefs, dict) else {}
+    except (OSError, ValueError):
+        prefs = {}
+    prefs[_PREF] = enabled
+    write_private_text(path, json.dumps(prefs))
+    return enabled
 
 
 # --------------------------------------------------------------------------- #

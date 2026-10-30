@@ -24,7 +24,8 @@ import {
 import { useUiStore, type SettingsSection } from '@/store/uiStore';
 import { useAuthStore } from '@/store/authStore';
 import { useNosStore, type CustomNosEntry } from '@/store/nosStore';
-import { devicePacksApi, mapsApi, type ApiError, type DevicePack } from '@/api/client';
+import { devicePacksApi, mapsApi, updateApi, type ApiError, type DevicePack } from '@/api/client';
+import { UPDATE_PREFS_KEY } from '@/components/shell/UpdatesButton';
 import { invalidatePackAssetRegistry } from '@/lib/three/bootAssets';
 import { cn } from '@/lib/cn';
 import { Select } from '@/components/ui/Select';
@@ -359,6 +360,7 @@ function GeneralSection() {
       <OfflineMapSection />
 
       <SectionHeading>About</SectionHeading>
+      <AutoUpdateCheckRow />
       <div className="rounded-lg border border-fg/10 bg-fg/5 px-4 py-3 text-sm text-fg/60">
         <p className="font-medium text-fg/80">NetGeo v{__APP_VERSION__} Alpha</p>
         <p className="mt-0.5 text-xs">
@@ -366,6 +368,31 @@ function GeneralSection() {
         </p>
       </div>
     </div>
+  );
+}
+
+/** Opt-in for background update checks (off by default; "Check now" lives in the Updates menu). */
+function AutoUpdateCheckRow() {
+  const queryClient = useQueryClient();
+  const { data } = useQuery({ queryKey: UPDATE_PREFS_KEY, queryFn: updateApi.settings });
+  const save = useMutation({
+    mutationFn: (on: boolean) => updateApi.setSettings(on),
+    onSuccess: (next) => queryClient.setQueryData(UPDATE_PREFS_KEY, next),
+  });
+  return (
+    <Row
+      label="Check for updates automatically"
+      description="Off by default. When on, NetGeo asks GitHub for new releases on open and once a day. Otherwise it contacts GitHub only when you press Check now."
+    >
+      <input
+        type="checkbox"
+        aria-label="Check for updates automatically"
+        checked={data?.auto_check === true}
+        disabled={!data || save.isPending}
+        onChange={(e) => save.mutate(e.target.checked)}
+        className="h-4 w-4 accent-accent"
+      />
+    </Row>
   );
 }
 

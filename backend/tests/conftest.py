@@ -27,6 +27,8 @@ os.environ.setdefault("NETGEO_STATE_STORE", "")
 # ~/.config/netgeo/offline-map.mbtiles milik developer; kosongkan supaya tes
 # tidak diam-diam melihat "available: true" kalau file itu kebetulan ada.
 os.environ.setdefault("NETGEO_OFFLINE_MAP_PATH", "")
+# Preferensi (opt-in cek update) — jangan baca/tulis ~/.config/netgeo milik developer.
+os.environ.setdefault("NETGEO_PREFS_STORE", "")
 # Launcher tests start the real local engine, which persists a per-install
 # SECRET_KEY next to runtime.json; keep that out of the developer's real
 # ~/.config/netgeo.
