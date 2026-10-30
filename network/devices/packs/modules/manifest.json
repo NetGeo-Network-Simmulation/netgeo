@@ -85,6 +85,7 @@
     "module:9900ACPWA": {"body": "/3d/modules/9900acpwa.glb"},
     "module:9900DCPWA": {"body": "/3d/modules/9900dcpwa.glb"},
     "module:9900FANB": {"body": "/3d/modules/9900fanb.glb"},
+    "module:4XC7A08235": {"body": "/3d/modules/4xc7a08235.glb"},
     "module:XG801": {"body": "/3d/modules/xg801.glb"},
     "module:MA5800-X7-BLANK": {"body": "/3d/modules/ma5800-x7-blank.glb"},
     "module:MA5800-X2-BLANK": {"body": "/3d/modules/ma5800-x2-blank.glb"},
@@ -144,6 +145,7 @@
     {"source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf", "note": "Fortinet FortiGate 900G PSUs (fortinet-fortigate-900g-psu.json): part numbers, input and hot-swap V; the PSU wattage is UNVERIFIED (rated_w null)."},
     {"source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf", "note": "Official ZTE ZXR10 9900/9900-S datasheet: exact 9900ACPWA/9900DCPWA/9900FANB identities, 9908 compatibility, input class and hot-plug behavior; 9900-S variants remain mechanically unresolved."},
     {"source": "https://www.scribd.com/document/724303339/IP-SS1007-E01-1-ZXR10-9900-Product-Introduction-V1-02-10-56p", "note": "ZTE-authored ZXR10 9900 Product Introduction V1.02.10 mirror: exact module envelopes and operating facts for 9900ACPWA, 9900DCPWA and 9900FANB. Service-face offsets are authored because the slides are not coordinate CAD."},
+    {"source": "https://opencompute.org/documents/ocp-nic-3-0-r1v00-20191219a-tn-no-cb-pdf", "note": "OCP NIC 3.0 Design Specification Rev 1.00 (OCP Server Workgroup): SFF 76 x 115 mm (s2.1) and the 11.50 mm component keep-in plus 2.00 mm bottom-side keep-in (s2.5.1 Fig. 27) give the 76 x 13.5 x 115 mm envelope of Lenovo 4XC7A08235 (stated OCP 3.0 SFF by Lenovo TIPS0758). It is the form-factor maximum, not a measured card; jack pitch and lamps are authored."},
     {"source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf", "note": "ZTE ZXR10 5960 PSU/fan FRUs (zte-zxr10-fru.json): part numbers and input class V; per-PSU wattage, PSU/fan hot-swap and airflow UNVERIFIED. Datasheet dated 2019."},
     {"source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-system-overview.html", "note": "Juniper EX4400 PSU and extension modules (juniper-ex4400-fru.json): JPSU-1600-C-AC-AFO and EX4400-EM-1C/4S/4Y identities, ports, weights, hot-service behavior and official service-face figures V. The three dedicated extension-module GLBs use authored 74 x 32 x 55 mm visual envelopes because Juniper publishes no standalone module dimensions; interface names and wattage remain UNVERIFIED. Fan modules are not separately modelled because the pages read publish no order code."},
     {"source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf", "note": "Raisecom-authored ISCOM6860 (A) Hardware Description Rel_03 via distributor mirror: exact envelopes/weights/max power for SMCA (392 x 25 x 222 mm, 1.1 kg, 72 W), GP16 (392 x 22.5 x 222 mm, 1.05 kg, 70 W), XP2A (195 x 25 x 222 mm, 0.41 kg, 13 W), RPD2151-48S48 and FANS381 are V. SMCA, PSU and fan hot-swap statements are explicit. Current exact identities and compatibility are independently present on raisecom.com; small GLB offsets remain authored because the figures are not dimensioned CAD."}
@@ -156,6 +158,10 @@
     {
       "name": "Apache-2.0",
       "scope": "NetGeo-authored 9900ACPWA, 9900DCPWA and 9900FANB geometry; vendor names and marks excluded"
+    },
+    {
+      "name": "Apache-2.0",
+      "scope": "NetGeo-authored 4XC7A08235 OCP NIC 3.0 SFF envelope geometry; vendor names and marks excluded"
     },
     {
       "name": "Apache-2.0",

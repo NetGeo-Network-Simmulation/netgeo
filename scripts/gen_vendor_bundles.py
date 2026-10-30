@@ -39,18 +39,18 @@ NO_MODULE_GLB = "no module GLB is registered for this part in the modules manife
 # height and depth; where the host datasheet/guide checked prints none, the part stays a placeholder (never a neutral guess).
 _FRU = "no verified module dimensions: %s publishes no per-module mm figure (only %s)"
 _WHY_MODULES = {
-    "modules:ACC-KIT-T1": "no verified component envelope: Cisco identifies the exact rack-mount kit but does not publish complete three-axis dimensions for its constituent parts",
-    "modules:4PT-KIT-T2": "no verified component envelope: Cisco identifies the exact four-point rack-mount kit but does not publish complete three-axis dimensions for its constituent parts",
+    "modules:ACC-KIT-T1": "no verified component envelope: the Catalyst 9300 hardware installation guide (technical specifications and rack-mount chapters) names the kit but prints no bracket dimensions, and Cisco publishes no per-part three-axis drawing",
+    "modules:4PT-KIT-T2": "no verified component envelope: the Catalyst 9300 hardware installation guide lists the kit (extension rails and five brackets) but prints no dimensions; its depth also varies per host model",
     **{f"modules:{p}": _FRU % ("the Cisco ASR 9000 data sheet", "the part number and the 444.5 mm chassis height")
-       for p in ("ASR-9006-FAN", "ASR-9006-FAN-V2", "PWR-2KW-DC-V2", "PWR-3KW-AC-V2")},
-    **{f"modules:{p}": _FRU % ("Cisco's Catalyst 9300/9500 documentation read", "chassis sizes or per-module weights without a complete three-axis envelope")
-       for p in ("PWR-C1-1900WHV-T", "C9K-PWR-1600WAC-R", "C9K-PWR-1600WDC-R")},
-    **{f"modules:{p}": _FRU % ("the Juniper QFX5120 hardware guide", "chassis data")
+       for p in ("ASR-9006-FAN", "ASR-9006-FAN-V2", "PWR-2KW-DC-V2", "PWR-3KW-AC-V2")},  # overview/reference guide ch.1 re-read 2026-10-30: no module mm figures
+    "modules:PWR-C1-1900WHV-T": "no verified module dimensions: the Catalyst 9300 hardware installation guide gives PWR-C1-1900WHV-T a weight (3.25 lb) but its dimensions table has only a PWR-C1-1900WAC-P row, which is not transferred across part numbers; the data sheet lists no PSU dimensions",
+    **{f"modules:{p}": _FRU % ("the Catalyst 9500 hardware installation guide technical specifications", "switch-chassis sizes")
+       for p in ("C9K-PWR-1600WAC-R", "C9K-PWR-1600WDC-R")},
+    **{f"modules:{p}": _FRU % ("the Juniper QFX5120 and QFX5110 hardware guides (2026-09 PDFs, re-read 2026-10-30)", "chassis dimensions and whole-switch weights")
        for p in ("JPSU-650W-AC-AI", "JPSU-650W-DC-AFI", "QFX5110-FANAFI", "QFX5110-FANAFO")},
-    "modules:4XC7A08238": "no verified module dimensions: Lenovo Press LP0781 gives length 167 x height 63 mm but no card thickness, and the PCI Express CEM drawings are members-only",
+    "modules:4XC7A08238": "no verified module dimensions: Lenovo Press LP0781 gives length 167 x height 63 mm but no card thickness; NVIDIA/Broadcom pages repeat only length x height and the PCI Express CEM thickness drawings are members-only",
     "modules:4XC7A62580": "no verified three-axis envelope: Lenovo Press LP1364 gives 96 x 69 mm for the low-profile PCIe card but does not publish card thickness",
-    "modules:4XC7A81883": "no verified module dimensions: Lenovo Press LP1693 identifies the exact MCX755106AS-HEAT adapter and power but publishes no physical dimensions",
-    "modules:4XC7A08235": "no verified three-axis envelope: Lenovo Press TIPS0758 gives the OCP card as 76 x 115 mm but does not publish installed height/component thickness",
+    "modules:4XC7A81883": "no verified module dimensions: Lenovo Press LP1693 identifies the exact MCX755106AS-HEAT adapter but publishes no physical dimensions, and NVIDIA's ConnectX-7 specifications page gives only a 167.65 x 68.90 mm card size (no thickness) without binding it to this PID",
     **{f"modules:{p}": _FRU % ("the Raisecom ISCOM6860 datasheet", "chassis data") for p in ("RPD2151-48S48", "ISCOM6860-10-FANS381")},
     **{f"modules:{p}": _FRU % ("the SOLiD ALLIANCE nBIU datasheet", "the 19 in unit sizes") for p in ("nMPSU_AC", "nMPSU_DC")},
     **{f"modules:{p}": _FRU % ("the V-SOL V5600X datasheet", "chassis data") for p in ("PDX701", "FX701")},

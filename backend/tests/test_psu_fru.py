@@ -227,6 +227,13 @@ def test_zte_zxr10_9900_frus_have_exact_vendor_envelopes_and_operating_facts():
     assert CAT["9900FANB"].model_extra["weight_kg_max"] == 1.1
 
 
+def test_lenovo_ocp_nic_envelope_is_the_ocp_form_factor_standard():
+    module = CAT["4XC7A08235"]
+    assert module.physical == {"width_mm": 76, "height_mm": 13.5, "depth_mm": 115}
+    prov = module.field_provenance["dimensions"]
+    assert prov["status"] == "V" and "opencompute.org" in prov["source"]
+
+
 def test_airflow_variants_are_paired_per_host():
     """A host that lists a front-to-back PSU must also list its back-to-front sibling, and fans must match PSUs."""
     for did, d in DEVICES.items():

@@ -121,6 +121,7 @@ export const MODULE_ASSET_URLS: Readonly<Record<string, string>> = {
   '9900ACPWA': '/3d/modules/9900acpwa.glb',
   '9900DCPWA': '/3d/modules/9900dcpwa.glb',
   '9900FANB': '/3d/modules/9900fanb.glb',
+  '4XC7A08235': '/3d/modules/4xc7a08235.glb',
   'XG801': '/3d/modules/xg801.glb',
   'MA5800-X7-BLANK': '/3d/modules/ma5800-x7-blank.glb',
   'MA5800-X2-BLANK': '/3d/modules/ma5800-x2-blank.glb',

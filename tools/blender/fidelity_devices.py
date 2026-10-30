@@ -2666,6 +2666,31 @@ def _zte_9900_fan(out, label, width, height, depth):
     fx.export(objs, out)
 
 
+def _ocp_nic_sff(out, label, width, height, depth, jacks):
+    """OCP NIC 3.0 SFF card at its standard keep-in envelope (76 x 115 mm, 13.50 mm thick).
+
+    OCP NIC 3.0 Design Specification Rev 1.00 s2.1 gives the SFF footprint (76 x 115 mm) and s2.5.1 Fig. 27 the
+    11.50 mm restricted component height above the PCB plus the 2.00 mm bottom-side keep-in: 13.50 mm in total.
+    This is the form-factor maximum, not a measured card. The jack pitch, status lamps and edge-connector cue are
+    authored; the service face is Y=0 and the card inserts toward -Y.
+    """
+    m = fx.Model(f'ocp-{label.lower()}', spec.c9300())
+    m.box('nickel', (0, -depth / 2, 0), (width, depth, height), skip='-y +y')
+    face = fx.Panel(m, -.28, 1, spec.swatch_uv('nickel'), width, height, skirt=1.0, chamfer=.5)
+    back = fx.Panel(m, -depth + .28, -1, spec.swatch_uv('nickel'), width, height, skirt=1.0, chamfer=.5)
+    pitch = 17.0
+    for i in range(jacks):
+        fx.rj45(face, (i - (jacks - 1) / 2) * pitch, -1.0, leds=('led-off', 'led-off'))
+    for y in (-depth * .3, -depth * .62):
+        m.box('nickel-dark', (0, y, height / 2 - .6), (width - 4.0, 1.0, 1.0))
+    m.box('contact-gold', (0, -depth + .8, 0), (width * .6, 1.1, 5.0), skip='-y')
+    face.build()
+    back.build()
+    objs = m.finish(fx.make_materials('c9300', 'cisco'))
+    objs.append(_rear_labels(((label, 0, -5.4, .00016),), f'ocp-{label.lower()}-labels', y_mm=-.02))
+    fx.export(objs, out)
+
+
 def _extreme_slx9740_fan(out, label, width, height, depth, airflow):
     """Exact-envelope XN-FAN-003 hot-swap fan cartridge for SLX 9740-40C."""
     sku = spec.c9300()
@@ -2717,6 +2742,7 @@ MODULE_BUILDERS.update({
                                    'depth': 450.9, 'input_kind': 'ac'}),
     '9900dcpwa': ('zte-9900-psu', {'label': '9900DCPWA', 'width': 191.3, 'height': 42,
                                    'depth': 174.7, 'input_kind': 'dc'}),
+    '4xc7a08235': ('ocp-nic-sff', {'label': '4XC7A08235', 'width': 76, 'height': 13.5, 'depth': 115, 'jacks': 4}),
     '9900fanb': ('zte-9900-fan', {'label': '9900FANB', 'width': 84.4, 'height': 84.4,
                                   'depth': 233.6}),
     'gxt5-ebc72vrt2u': ('ebm', {'label': 'GXT5-EBC72VRT2U', 'width': 430, 'height': 85, 'depth': 540}),
@@ -2962,6 +2988,7 @@ _MODULE_FUNCS = {
     'raisecom-fans381': _raisecom_fans381,
     'zte-9900-psu': _zte_9900_psu,
     'zte-9900-fan': _zte_9900_fan,
+    'ocp-nic-sff': _ocp_nic_sff,
     'xcvr': _xcvr_module,
     'mikrotik-splusrj10': _mikrotik_splusrj10,
     'cisco-stack-cable': _cisco_stack_cable,

@@ -296,6 +296,19 @@ describe('ZTE ZXR10 9900 exact hot-swap FRU assets', () => {
   });
 });
 
+describe('Lenovo 4XC7A08235 OCP NIC 3.0 SFF envelope asset', () => {
+  it('maps the part and keeps the OCP-published 76 x 13.5 x 115 mm form-factor envelope', async () => {
+    expect(MODULE_ASSET_URLS['4XC7A08235']).toBe('/3d/modules/4xc7a08235.glb');
+    const buf = await readFile(path.resolve(__dirname, '../../../public/3d/modules/4xc7a08235.glb'));
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(0.076, 3);
+    expect(size.y).toBeCloseTo(0.0135, 3);
+    expect(size.z).toBeCloseTo(0.115, 3);
+  });
+});
+
 describe('power pack module assets', () => {
   it('maps EBMs, rectifiers and network cards and anchors them on their slots', () => {
     expect(MODULE_ASSET_URLS['GXT5-EBC72VRT2U']).toBe('/3d/modules/gxt5-ebc72vrt2u.glb');
