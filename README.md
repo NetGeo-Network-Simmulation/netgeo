@@ -18,7 +18,18 @@ Gambar jaringan, rusak-kan, perbaiki, lalu lihat dalam 3D dan di peta, semuanya 
 
 </div>
 
-<p align="center"><img src=".github/readme/hero.id.svg" alt="NetGeo dalam angka: versi, vendor, data perangkat, modul, target konfigurasi, dan fungsi uji, dihitung dari repositori" width="720"></p>
+## NetGeo dalam angka
+
+<p align="center"><img src=".github/readme/hero.id.svg" alt="NetGeo dalam angka" width="720"></p>
+
+## Perkembangan dari waktu ke waktu
+
+<p align="center">
+  <img src=".github/readme/history.id.svg" alt="Perkembangan dari waktu ke waktu: device records, modules and 3D model files over time" width="720"><br>
+  <img src=".github/readme/history-tests.id.svg" alt="Perkembangan dari waktu ke waktu: test functions over time" width="720">
+</p>
+
+<sub>Cuplikan mingguan dari riwayat git (jalankan ulang `python3 scripts/gen_readme_stats.py` untuk menyegarkan); grafik lainnya dicek CI sehingga tidak bisa basi.</sub>
 
 <!-- TODO(screenshot): gambar hero, mis. .github/assets/hero.png - kanvas topologi + peta + rak 3D dalam satu tampilan.
      Jangan merujuk ke docs/ (lokal-only). Tambahkan file-nya, lalu ganti komentar ini dengan tag <img>. -->
@@ -46,10 +57,9 @@ fitur lab/penilaian untuk pengajaran. Kanal rilis: **beta**.
 
 ---
 
-## Progres, langsung dari repo
+## Pustaka, cakupan, dan bukti
 
-Grafik di bawah **dibuat otomatis oleh [`scripts/gen_readme_stats.py`](scripts/gen_readme_stats.py)** dari pack
-perangkat, bundle, registry NOS, dan suite uji. CI gagal bila grafik tidak sinkron, jadi tidak bisa basi.
+Grafik gambar-tangan pustaka perangkat, dibuat oleh [`scripts/gen_readme_stats.py`](scripts/gen_readme_stats.py) dari pack perangkat, bundle, registry NOS, dan suite uji.
 
 <p align="center">
   <img src=".github/readme/categories.id.svg" alt="Diagram batang data perangkat per kategori, dengan jumlah modul di samping tiap batang" width="720"><br>
