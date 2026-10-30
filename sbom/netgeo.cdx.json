@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:1d6e41a1-8d68-5423-b092-3e17b5add04a",
+  "serialNumber": "urn:uuid:5857f653-c11d-557f-9d7d-981572422f2e",
   "version": 1,
   "metadata": {
     "tools": {
@@ -29,7 +29,7 @@
     {
       "type": "data",
       "bom-ref": "pkg:generic/patrick-hand@2012",
-      "name": "Patrick Hand (subset, embedded in README chart SVGs)",
+      "name": "Patrick Hand (subset, outlined into README chart SVGs)",
       "version": "2012",
       "scope": "excluded",
       "licenses": [

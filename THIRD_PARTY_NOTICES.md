@@ -432,4 +432,4 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 
 | Name | Version | Licence | URL |
 |---|---|---|---|
-| Patrick Hand (subset, embedded in README chart SVGs) | 2012 | OFL-1.1 | https://github.com/google/fonts/tree/main/ofl/patrickhand |
+| Patrick Hand (subset, outlined into README chart SVGs) | 2012 | OFL-1.1 | https://github.com/google/fonts/tree/main/ofl/patrickhand |

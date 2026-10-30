@@ -38,7 +38,7 @@ SBOM = ROOT / "sbom" / "netgeo.cdx.json"
 LOCK = ROOT / "frontend" / "package-lock.json"
 
 # Repo-bundled assets that are neither pip nor npm packages (not shipped in the app: scope "dev").
-ASSETS = [{"eco": "asset", "name": "Patrick Hand (subset, embedded in README chart SVGs)", "version": "2012",
+ASSETS = [{"eco": "asset", "name": "Patrick Hand (subset, outlined into README chart SVGs)", "version": "2012",
            "scope": "dev", "license": "OFL-1.1", "url": "https://github.com/google/fonts/tree/main/ofl/patrickhand",
            "purl": "pkg:generic/patrick-hand@2012"}]
 

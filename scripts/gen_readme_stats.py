@@ -15,7 +15,6 @@ history.json and compares byte for byte; a normal run re-reads git and refreshes
 from __future__ import annotations
 
 import argparse
-import base64
 import json
 import math
 import random
@@ -209,18 +208,13 @@ def verify_history(h: dict) -> list[str]:
 
 # ---------------------------------------------------------------- hand-drawn primitives
 W = 720
-FONT_FILE = ROOT / "scripts" / "fonts" / "PatrickHand-subset.woff2"  # OFL-1.1, see scripts/fonts/OFL-PatrickHand.txt
-STACK = '"NetGeo Hand","xkcd Script","Humor Sans","Comic Neue","Patrick Hand","Comic Sans MS",cursive'
-
-
-def css() -> str:
-    b64 = base64.b64encode(FONT_FILE.read_bytes()).decode()  # embedded: viewers rarely have a handwriting font
-    return f"""<style>
-@font-face{{font-family:"NetGeo Hand";src:url(data:font/woff2;base64,{b64}) format("woff2")}}
-:root{{--ink:#f4f4f2;--mut:#b6bac2;--a:#ff6b5b}}
-@media (prefers-color-scheme:light){{:root{{--ink:#1d1d1d;--mut:#55575c;--a:#e0452f}}}}
-text{{font-family:{STACK};fill:var(--ink)}}
-.t{{font-size:22px}}.l{{font-size:16px}}.s{{font-size:13px;fill:var(--mut)}}.big{{font-size:34px}}
+GLYPHS = json.loads((ROOT / "scripts" / "fonts" / "patrickhand-glyphs.json").read_text(encoding="utf-8"))  # OFL-1.1 outlines
+UPM = GLYPHS["upm"]
+SIZES = {"t": 22, "l": 16, "s": 13, "big": 34}
+# Text is drawn as glyph outlines (<use> of paths), not <text>: no viewer needs the font, a font loader, or a fallback.
+CSS = """<style>
+:root{--ink:#1d1d1d;--mut:#55575c;--a:#e0452f}
+@media (prefers-color-scheme:dark){:root{--ink:#f4f4f2;--mut:#b6bac2;--a:#ff6b5b}}
 </style>"""
 
 
@@ -247,27 +241,34 @@ class Sketch:
             parts.append(f"M{n(p[0][0])} {n(p[0][1])}C{n(p[1][0])} {n(p[1][1])} {n(p[2][0])} {n(p[2][1])} {n(p[3][0])} {n(p[3][1])}")
         return "".join(parts)
 
-    def d_monotone(self, pts, amp=.5) -> str:
-        """Monotone cubic through pts (Fritsch-Carlson): never overshoots a real value. Drawn twice with a tiny wobble."""
+    def d_monotone(self, pts, amp=1.1) -> str:
+        """Monotone cubic (Fritsch-Carlson: no overshoot) sampled every ~9px, then hand-wobbled; drawn twice."""
+        h = [pts[i + 1][0] - pts[i][0] for i in range(len(pts) - 1)]
+        d = [(pts[i + 1][1] - pts[i][1]) / h[i] for i in range(len(h))]
+        m = [d[0]] + [0 if d[i - 1] * d[i] <= 0 else (d[i - 1] + d[i]) / 2 for i in range(1, len(d))] + [d[-1]]
+        for i, di in enumerate(d):
+            if di == 0:
+                m[i] = m[i + 1] = 0
+            else:
+                a, b = m[i] / di, m[i + 1] / di
+                if a * a + b * b > 9:
+                    t = 3 / math.hypot(a, b)
+                    m[i], m[i + 1] = t * a * di, t * b * di
+        base = [pts[0]]
+        for i, hi in enumerate(h):
+            k = max(2, math.ceil(hi / 9))
+            for j in range(1, k + 1):
+                t = j / k
+                y = ((2 * t ** 3 - 3 * t ** 2 + 1) * pts[i][1] + (t ** 3 - 2 * t ** 2 + t) * hi * m[i]
+                     + (-2 * t ** 3 + 3 * t ** 2) * pts[i + 1][1] + (t ** 3 - t ** 2) * hi * m[i + 1])
+                base.append((pts[i][0] + hi * t, y))
         n, out = self.n, []
         for _ in range(2):
-            q = [(x + self.j(amp), y + self.j(amp)) for x, y in pts]
-            h = [q[i + 1][0] - q[i][0] for i in range(len(q) - 1)]
-            d = [(q[i + 1][1] - q[i][1]) / h[i] for i in range(len(h))]
-            m = [d[0]] + [0 if d[i - 1] * d[i] <= 0 else (d[i - 1] + d[i]) / 2 for i in range(1, len(d))] + [d[-1]]
-            for i, di in enumerate(d):
-                if di == 0:
-                    m[i] = m[i + 1] = 0
-                else:
-                    a, b = m[i] / di, m[i + 1] / di
-                    if a * a + b * b > 9:
-                        t = 3 / math.hypot(a, b)
-                        m[i], m[i + 1] = t * a * di, t * b * di
+            q = [(x + self.j(amp * .6), y + self.j(amp)) for x, y in base]
             path = f"M{n(q[0][0])} {n(q[0][1])}"
-            for i, hi in enumerate(h):
-                path += (f"C{n(q[i][0] + hi / 3)} {n(q[i][1] + m[i] * hi / 3)} {n(q[i + 1][0] - hi / 3)} {n(q[i + 1][1] - m[i + 1] * hi / 3)} "
-                         f"{n(q[i + 1][0])} {n(q[i + 1][1])}")
-            out.append(path)
+            for i in range(1, len(q) - 1):
+                path += f"Q{n(q[i][0])} {n(q[i][1])} {n((q[i][0] + q[i + 1][0]) / 2)} {n((q[i][1] + q[i + 1][1]) / 2)}"
+            out.append(path + f"L{n(q[-1][0])} {n(q[-1][1])}")
         return "".join(out)
 
     def d_rrect(self, x, y, w, h, rad=8, amp=1.2) -> str:
@@ -295,7 +296,7 @@ class Sketch:
     def line(self, x1, y1, x2, y2, color="var(--ink)", w=2.4, amp=None) -> str:
         return self.stroke(self.d_line(x1, y1, x2, y2, amp), color, w)
 
-    def curve(self, pts, color="var(--a)", w=3.6, amp=.5) -> str:
+    def curve(self, pts, color="var(--a)", w=3.6, amp=1.1) -> str:
         return self.stroke(self.d_monotone(pts, amp), color, w)
 
     def box(self, x, y, w, h, color="var(--ink)", sw=2.2, rad=8) -> str:
@@ -325,15 +326,29 @@ def day_label(iso: str, lang: int) -> str:
 
 
 def txt(x, y, s, cls="l", anchor="start", extra="") -> str:
-    return f'<text x="{x}" y="{y}" class="{cls}" text-anchor="{anchor}"{extra}>{escape(str(s))}</text>'
+    """Hand-lettered text as glyph outlines: <use> of per-glyph paths (see GLYPHS)."""
+    parts = cls.split()
+    size = int(m[1]) if (m := re.search(r"font-size:(\d+)px", extra)) else SIZES.get(parts[0], 16)
+    fill = m[1] if (m := re.search(r"fill:([^;\"]+)", extra)) else ("var(--mut)" if parts[0] == "s" or "m" in parts[1:] else "var(--ink)")
+    chars = [c if c in GLYPHS["glyphs"] else " " for c in str(s)]
+    width = sum(GLYPHS["glyphs"][c]["w"] for c in chars) * size / UPM
+    x0 = x - (width if anchor == "end" else width / 2 if anchor == "middle" else 0)
+    uses, dx = [], 0
+    for c in chars:
+        if GLYPHS["glyphs"][c]["d"]:
+            uses.append(f'<use xlink:href="#g{ord(c)}" x="{dx}"/>')
+        dx += GLYPHS["glyphs"][c]["w"]
+    return f'<g transform="translate({x0:.1f},{y}) scale({size / UPM:.4f},{-size / UPM:.4f})" fill="{fill}">{"".join(uses)}</g>'
 
 
 def frame(lang: int, key_t: str, height: int, body: str) -> str:
     """Transparent canvas: only a small centred hand-written title and the drawing."""
     label = T[key_t][lang]
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {height}" width="{W}" height="{height}" '
-            f'role="img" aria-label="{escape(label)}">\n<title>{escape(label)}</title>\n{css()}\n'
-            f'{txt(W // 2, 30, label, "t", "middle")}\n{body}\n</svg>\n')
+    content = f'{txt(W // 2, 30, label, "t", "middle")}\n{body}'
+    defs = "".join(f'<path id="g{i}" d="{GLYPHS["glyphs"][chr(int(i))]["d"]}"/>' for i in sorted(set(re.findall(r'xlink:href="#g(\d+)"', content)), key=int))
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 {W} {height}" '
+            f'width="{W}" height="{height}" role="img" aria-label="{escape(label)}">\n<title>{escape(label)}</title>\n{CSS}\n'
+            f'<defs>{defs}</defs>\n{content}\n</svg>\n')
 
 
 # ---------------------------------------------------------------- charts (one idea each, nothing else)
