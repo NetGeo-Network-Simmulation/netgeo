@@ -179,6 +179,7 @@
       },
       "physical": {
         "width_mm": 76,
+        "height_mm": 13.5,
         "depth_mm": 115
       },
       "compatible_hosts": [
@@ -206,8 +207,13 @@
         },
         "dimensions": {
           "status": "V",
+          "source": "https://opencompute.org/documents/ocp-nic-3-0-r1v00-20191219a-tn-no-cb-pdf",
+          "note": "Lenovo TIPS0758 states 'OCP 3.0 SFF' and 76 mm x 115 mm for this adapter. The OCP NIC 3.0 Design Specification Rev 1.00 s2.1 defines the SFF as '76 mm x 115 mm' and s2.5.1 Fig. 27 limits it to an 11.50 mm restricted component height plus a 2.00 mm bottom-side keep-in, so 13.5 mm is the form-factor maximum thickness (not a measured card figure); GLB envelope = 76 x 13.5 x 115 mm."
+        },
+        "visual_layout": {
+          "status": "UNVERIFIED",
           "source": "https://lenovopress.lenovo.com/tips0758-broadcom-5719-5720-gigabit-ethernet-adapters",
-          "note": "Lenovo Press OCP adapter physical specifications: 76 mm width and 115 mm depth. Installed height/component thickness is not published, so no three-axis GLB envelope is claimed."
+          "note": "Four-jack pitch, status lamps and edge-connector cue are authored; Lenovo publishes no dimensioned faceplate drawing."
         },
         "host_interface": {
           "status": "V",

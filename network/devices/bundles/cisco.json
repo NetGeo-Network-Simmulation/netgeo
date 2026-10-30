@@ -1,11 +1,11 @@
 {
   "asset_status": {
     "modules:4PT-KIT-T2": {
-      "reason": "no verified component envelope: Cisco identifies the exact four-point rack-mount kit but does not publish complete three-axis dimensions for its constituent parts",
+      "reason": "no verified component envelope: the Catalyst 9300 hardware installation guide lists the kit (extension rails and five brackets) but prints no dimensions; its depth also varies per host model",
       "status": "placeholder"
     },
     "modules:ACC-KIT-T1": {
-      "reason": "no verified component envelope: Cisco identifies the exact rack-mount kit but does not publish complete three-axis dimensions for its constituent parts",
+      "reason": "no verified component envelope: the Catalyst 9300 hardware installation guide (technical specifications and rack-mount chapters) names the kit but prints no bracket dimensions, and Cisco publishes no per-part three-axis drawing",
       "status": "placeholder"
     },
     "modules:ASR-9006-FAN": {
@@ -17,11 +17,11 @@
       "status": "placeholder"
     },
     "modules:C9K-PWR-1600WAC-R": {
-      "reason": "no verified module dimensions: Cisco's Catalyst 9300/9500 documentation read publishes no per-module mm figure (only chassis sizes or per-module weights without a complete three-axis envelope)",
+      "reason": "no verified module dimensions: the Catalyst 9500 hardware installation guide technical specifications publishes no per-module mm figure (only switch-chassis sizes)",
       "status": "placeholder"
     },
     "modules:C9K-PWR-1600WDC-R": {
-      "reason": "no verified module dimensions: Cisco's Catalyst 9300/9500 documentation read publishes no per-module mm figure (only chassis sizes or per-module weights without a complete three-axis envelope)",
+      "reason": "no verified module dimensions: the Catalyst 9500 hardware installation guide technical specifications publishes no per-module mm figure (only switch-chassis sizes)",
       "status": "placeholder"
     },
     "modules:PWR-2KW-DC-V2": {
@@ -33,7 +33,7 @@
       "status": "placeholder"
     },
     "modules:PWR-C1-1900WHV-T": {
-      "reason": "no verified module dimensions: Cisco's Catalyst 9300/9500 documentation read publishes no per-module mm figure (only chassis sizes or per-module weights without a complete three-axis envelope)",
+      "reason": "no verified module dimensions: the Catalyst 9300 hardware installation guide gives PWR-C1-1900WHV-T a weight (3.25 lb) but its dimensions table has only a PWR-C1-1900WAC-P row, which is not transferred across part numbers; the data sheet lists no PSU dimensions",
       "status": "placeholder"
     }
   },

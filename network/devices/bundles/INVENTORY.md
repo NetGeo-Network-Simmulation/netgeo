@@ -68,7 +68,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | inspur | Inspur | 1 | 5 | 1/1 | 5/5 | yes | 1 | linux |
 | iskratel | Iskratel | 1 | 0 | 1/1 | 0/0 | yes | 1 | olt-firmware |
 | juniper | Juniper | 4 | 16 | 4/4 | 12/16 | yes | 4 | junos* |
-| lenovo | Lenovo | 1 | 14 | 1/1 | 10/14 | yes | 1 | linux |
+| lenovo | Lenovo | 1 | 14 | 1/1 | 11/14 | yes | 1 | linux |
 | mavenir | Mavenir | 1 | 0 | 1/1 | 0/0 | yes | 1 | ran-os |
 | mikrotik | MikroTik | 8 | 10 | 8/8 | 10/10 | yes | 8 | routeros*, swos |
 | mimosa | Mimosa | 1 | 0 | 1/1 | 0/0 | yes | 1 | mimosa-os |

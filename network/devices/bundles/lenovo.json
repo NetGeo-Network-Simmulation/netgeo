@@ -1,11 +1,7 @@
 {
   "asset_status": {
-    "modules:4XC7A08235": {
-      "reason": "no verified three-axis envelope: Lenovo Press TIPS0758 gives the OCP card as 76 x 115 mm but does not publish installed height/component thickness",
-      "status": "placeholder"
-    },
     "modules:4XC7A08238": {
-      "reason": "no verified module dimensions: Lenovo Press LP0781 gives length 167 x height 63 mm but no card thickness, and the PCI Express CEM drawings are members-only",
+      "reason": "no verified module dimensions: Lenovo Press LP0781 gives length 167 x height 63 mm but no card thickness; NVIDIA/Broadcom pages repeat only length x height and the PCI Express CEM thickness drawings are members-only",
       "status": "placeholder"
     },
     "modules:4XC7A62580": {
@@ -13,7 +9,7 @@
       "status": "placeholder"
     },
     "modules:4XC7A81883": {
-      "reason": "no verified module dimensions: Lenovo Press LP1693 identifies the exact MCX755106AS-HEAT adapter and power but publishes no physical dimensions",
+      "reason": "no verified module dimensions: Lenovo Press LP1693 identifies the exact MCX755106AS-HEAT adapter but publishes no physical dimensions, and NVIDIA's ConnectX-7 specifications page gives only a 167.65 x 68.90 mm card size (no thickness) without binding it to this PID",
       "status": "placeholder"
     }
   },
@@ -25,6 +21,9 @@
       }
     },
     "modules": {
+      "modules:4XC7A08235": {
+        "glb": "/3d/modules/4xc7a08235.glb"
+      },
       "modules:LENOVO-SR650V4-CRPS-1300W-48VDC": {
         "glb": "/3d/modules/lenovo-sr650v4-crps-1300w-48vdc.glb"
       },

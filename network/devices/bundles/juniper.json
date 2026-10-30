@@ -1,19 +1,19 @@
 {
   "asset_status": {
     "modules:JPSU-650W-AC-AI": {
-      "reason": "no verified module dimensions: the Juniper QFX5120 hardware guide publishes no per-module mm figure (only chassis data)",
+      "reason": "no verified module dimensions: the Juniper QFX5120 and QFX5110 hardware guides (2026-09 PDFs, re-read 2026-10-30) publishes no per-module mm figure (only chassis dimensions and whole-switch weights)",
       "status": "placeholder"
     },
     "modules:JPSU-650W-DC-AFI": {
-      "reason": "no verified module dimensions: the Juniper QFX5120 hardware guide publishes no per-module mm figure (only chassis data)",
+      "reason": "no verified module dimensions: the Juniper QFX5120 and QFX5110 hardware guides (2026-09 PDFs, re-read 2026-10-30) publishes no per-module mm figure (only chassis dimensions and whole-switch weights)",
       "status": "placeholder"
     },
     "modules:QFX5110-FANAFI": {
-      "reason": "no verified module dimensions: the Juniper QFX5120 hardware guide publishes no per-module mm figure (only chassis data)",
+      "reason": "no verified module dimensions: the Juniper QFX5120 and QFX5110 hardware guides (2026-09 PDFs, re-read 2026-10-30) publishes no per-module mm figure (only chassis dimensions and whole-switch weights)",
       "status": "placeholder"
     },
     "modules:QFX5110-FANAFO": {
-      "reason": "no verified module dimensions: the Juniper QFX5120 hardware guide publishes no per-module mm figure (only chassis data)",
+      "reason": "no verified module dimensions: the Juniper QFX5120 and QFX5110 hardware guides (2026-09 PDFs, re-read 2026-10-30) publishes no per-module mm figure (only chassis dimensions and whole-switch weights)",
       "status": "placeholder"
     }
   },
