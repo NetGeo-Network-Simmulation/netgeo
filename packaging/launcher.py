@@ -309,8 +309,55 @@ def _check_remote_health(origin: str, timeout: float = 5.0) -> str:
     return str(payload.get("version", "unknown"))
 
 
+_TILE_HOSTS = (
+    "https://*.tile.openstreetmap.org https://tile.openstreetmap.org "
+    "https://*.tile.opentopomap.org https://server.arcgisonline.com "
+    "https://*.basemaps.cartocdn.com"
+)
+_CONNECT_HOSTS = (
+    "https://nominatim.openstreetmap.org https://overpass-api.de "
+    "https://api.open-elevation.com"
+)
+
+
+def _remote_csp(engine_origin: str) -> str:
+    """CSP for the static UI in native-remote mode. Same policy the engine sends
+    with its own bundle (app.main.CONTENT_SECURITY_POLICY) except that the page
+    must also reach the remote engine: REST/glTF/tile fetches (connect-src, plus
+    img-src for tile images) and its WebSocket (ws/wss of the same host:port)."""
+    parts = urlsplit(engine_origin)
+    ws_origin = f"{'wss' if parts.scheme == 'https' else 'ws'}://{parts.netloc}"
+    engine = f"{engine_origin} {ws_origin}"
+    return "; ".join([
+        "default-src 'self'",
+        "script-src 'self' 'wasm-unsafe-eval'",
+        "style-src 'self' 'unsafe-inline'",
+        f"img-src 'self' data: blob: {engine_origin} {_TILE_HOSTS}",
+        "font-src 'self' data:",
+        f"connect-src 'self' blob: data: {engine} {_TILE_HOSTS} {_CONNECT_HOSTS}",
+        "worker-src 'self' blob:",
+        "child-src 'self' blob:",
+        "object-src 'none'",
+        "frame-src 'none'",
+        "frame-ancestors 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+    ])
+
+
 class _FrontendOnlyHandler(SimpleHTTPRequestHandler):
     """Serve the bundled SPA without importing it into the FastAPI engine."""
+
+    csp = ""  # set per remote engine by _start_remote_frontend
+
+    def end_headers(self) -> None:
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        if self.csp:
+            self.send_header("Content-Security-Policy", self.csp)
+        super().end_headers()
 
     def do_GET(self) -> None:
         path = urlsplit(self.path).path
@@ -392,7 +439,8 @@ def _start_remote_frontend(
             f"[netgeo-launcher] {FRONTEND_DIST} not found; remote native mode needs a built frontend"
         )
     port = _free_port()
-    handler = functools.partial(_FrontendOnlyHandler, directory=str(FRONTEND_DIST))
+    handler_class = type("RemoteFrontendHandler", (_FrontendOnlyHandler,), {"csp": _remote_csp(engine_origin)})
+    handler = functools.partial(handler_class, directory=str(FRONTEND_DIST))
     server = ThreadingHTTPServer(("127.0.0.1", port), handler)
     server_thread = threading.Thread(target=server.serve_forever, daemon=True)
     server_thread.start()
@@ -423,10 +471,22 @@ def _start_local_backend(host: str, port: int, mode: str) -> tuple[str, object, 
     setup_token = secrets.token_urlsafe(24)
     _allow_hosts(hosts)
     os.environ["NETGEO_SETUP_TOKEN"] = setup_token
-    config = uvicorn.Config(app, host=host, port=port, log_level="info")
+    # Password-less desktop session: only the native window (never the headless /
+    # system-browser path) gets it, with a per-start secret held in this process
+    # only (not env, not disk, never logged) and distinct from the setup token.
+    native_secret = None
+    if mode == "native-offline":
+        from app.core.native_session import enable_native_session
+
+        native_secret = secrets.token_urlsafe(32)
+        enable_native_session(native_secret)
+    # proxy_headers off: request.client must be the real TCP peer, never a value
+    # taken from X-Forwarded-For.
+    config = uvicorn.Config(app, host=host, port=port, log_level="info", proxy_headers=False)
     server = uvicorn.Server(config)
     server._netgeo_hosts = hosts
     server._netgeo_setup_token = setup_token
+    server._netgeo_native_secret = native_secret
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
     if not _wait_until_ready(port, thread, host=host):
@@ -437,12 +497,20 @@ def _start_local_backend(host: str, port: int, mode: str) -> tuple[str, object, 
     # Opening through /api/auth/setup/claim hands the one-time setup token to the
     # webview as an HttpOnly cookie, so the first-run form works unchanged. After
     # setup (or with a wrong token) it is just a redirect to "/".
-    claim = urlencode({"token": setup_token, "next": f"/?{query}"})
+    claim_params = {"token": setup_token, "next": f"/?{query}"}
+    if native_secret:
+        claim_params["native"] = native_secret
+    claim = urlencode(claim_params)
     return f"{engine_origin}/api/auth/setup/claim?{claim}", server, thread
 
 
 def _stop_uvicorn(server, thread: threading.Thread) -> None:
     _revoke_hosts(getattr(server, "_netgeo_hosts", []))
+    native_secret = getattr(server, "_netgeo_native_secret", None)
+    if native_secret:
+        from app.core.native_session import disable_native_session
+
+        disable_native_session(native_secret)
     if os.environ.get("NETGEO_SETUP_TOKEN") == getattr(server, "_netgeo_setup_token", None):
         os.environ.pop("NETGEO_SETUP_TOKEN", None)
     server.should_exit = True
