@@ -263,34 +263,6 @@ def top_legend(name, label, x, y, size=0.007):
     obj.data.materials.append(mat)
 
 
-def pierced_k79_plate(name, dims, centre, holes):
-    """One inferred formed plate with through-slots matching official imagery."""
-    plate = painted_box(name, dims, centre, 'k79-black-steel',
-                        (0.095, 0.102, 0.113), 0.52)
-    for x, z, width, height in holes:
-        radius = height / 2
-        half = (width-height)/2
-        tools = []
-        if width > height:
-            tools.append(cube_at('slot-core', width-height, 0.009, height,
-                                 x, centre[1], z))
-        for end in ((-1, 1) if width > height else (0,)):
-            bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=radius,
-                                                depth=0.009,
-                                                location=(x+end*half, centre[1], z),
-                                                rotation=(math.pi/2, 0, 0))
-            tools.append(bpy.context.object)
-        for tool in tools:
-            bpy.context.view_layer.objects.active = plate
-            mod = plate.modifiers.new('punched-slot', 'BOOLEAN')
-            mod.operation = 'DIFFERENCE'
-            mod.solver = 'EXACT'
-            mod.object = tool
-            bpy.ops.object.modifier_apply(modifier=mod.name)
-            bpy.data.objects.remove(tool, do_unlink=True)
-    return plate
-
-
 def export_visual_glb(filename, predicate=lambda obj: True):
     """Keep separate mesh materials: a merged, recoloured geometry loses them."""
     bpy.ops.object.select_all(action='DESELECT')
@@ -320,7 +292,7 @@ def compact_scene_by_material(prefix):
 
 
 def build_rb5009_k79():
-    """RB5009UG+S+IN with its K-79 1U adapter, authored entirely in Blender.
+    """RB5009UG+S+IN device body, authored entirely in Blender (the K-79 kit lives in fidelity_k79.py).
 
     Sourced: RB5009 outer 220x125x22 mm and port TYPES/COUNTS from
     https://mikrotik.com/product/rb5009ug_s_in ; K-79 supports up to four
@@ -353,32 +325,6 @@ def build_rb5009_k79():
                     (x, 0.0614, 0), 'heatsink-ribs', charcoal, 0.52)
     top_legend('mikrotik-top-mark', 'MikroTik', -0.094, -0.048)
     top_legend('rb5009-top-mark', 'RB5009', -0.094, -0.057, 0.0035)
-    # K-79: pierced outer rack wings, narrower stepped inner tabs, folds and
-    # long side carriers. Openings are real voids rather than square black art.
-    # Their pitch/shape is proportional to the official image, not measured.
-    for sign, side in ((-1, 'left'), (1, 'right')):
-        pierced_k79_plate(f'k79-{side}-ear', (0.090, 0.0025, 0.04445),
-                          (sign*0.1963, -0.063, 0),
-                          [(sign*x, z, 0.013, 0.007)
-                           for x in (0.159, 0.229) for z in (-0.015, 0.015)] +
-                          [(sign*x, z, 0.0045, 0.0045)
-                           for x in (0.186, 0.210) for z in (-0.008, 0.008)])
-        pierced_k79_plate(f'k79-{side}-adapter-tab', (0.040, 0.0025, 0.030),
-                          (sign*0.1313, -0.063, 0),
-                          [(sign*0.136, 0, 0.014, 0.006)])
-        for z in (-0.020, 0.020):
-            painted_box(f'k79-{side}-fold-{z}', (0.075, 0.012, 0.002),
-                        (sign*0.197, -0.055, z), 'k79-fold-dark', charcoal, 0.55)
-        painted_box(f'k79-{side}-side-carrier', (0.0025, 0.078, 0.016),
-                    (sign*0.1112, -0.015, 0), 'k79-black-steel',
-                    (0.095, 0.102, 0.113), 0.52)
-        for z in (-0.012, 0.012):
-            painted_box(f'k79-{side}-interconnect-rail-{z}',
-                        (0.026, 0.054, 0.002), (sign*0.123, -0.013, z),
-                        'k79-fold-dark', charcoal, 0.55)
-        for y in (-0.046, 0.010):
-            painted_box(f'k79-{side}-side-fastener-{y}', (0.001, 0.006, 0.006),
-                        (sign*0.113, y, 0), 'screw-steel', rim, 0.7)
     # Left-to-right front order visible on MikroTik's RB5009/K-79 image:
     # DC jack, SFP+, USB-A, 2.5G RJ45, then Ethernet 2-8.
     front_y = -0.0630
@@ -418,13 +364,8 @@ def build_rb5009_k79():
                 (0.1095, 0.030, -0.001), 'terminal-green', (0.10, 0.27, 0.13))
     painted_box('front-power-led', (0.002, 0.0007, 0.001),
                 (-0.107, front_y-0.002, 0.008), 'led-green', (0.05, 0.55, 0.22))
-    # Device and accessory remain independent packages: a desktop RB5009 is
-    # still its real 220mm body, while K-79 can be lazy-composed only for the
-    # rackmount presentation. K-79 hole/ear geometry remains visual inference.
-    export_visual_glb('brands/mikrotik/rb5009ug-s-in.glb',
-                      lambda obj: not obj.name.startswith('k79-'))
-    export_visual_glb('brands/mikrotik/k79-rackmount.glb',
-                      lambda obj: obj.name.startswith('k79-'))
+    # The K-79 kit is a separate package built by fidelity_k79.py (`run_blender.py build k79`).
+    export_visual_glb('brands/mikrotik/rb5009ug-s-in.glb')
 
 
 def render_rb5009_preview():
