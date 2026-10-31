@@ -1,6 +1,6 @@
 {
   "backend_tests": {
-    "functions": 1751
+    "functions": 1811
   },
   "categories": {
     "cell-site": {
@@ -57,24 +57,14 @@
   "nos": {
     "config_targets": 13,
     "dialect_levels": {
-      "deep": 5,
-      "fallback": 3,
+      "deep": 7,
+      "fallback": 1,
       "prompt": 2,
       "shape": 1
     },
     "registry_rows": 11,
     "registry_vendors": 8,
     "rows": [
-      {
-        "level": "fallback",
-        "nos": "iosxr",
-        "vendor": "cisco"
-      },
-      {
-        "level": "fallback",
-        "nos": "nxos",
-        "vendor": "cisco"
-      },
       {
         "level": "fallback",
         "nos": "vyos",
@@ -103,6 +93,16 @@
       {
         "level": "deep",
         "nos": "ios",
+        "vendor": "cisco"
+      },
+      {
+        "level": "deep",
+        "nos": "iosxr",
+        "vendor": "cisco"
+      },
+      {
+        "level": "deep",
+        "nos": "nxos",
         "vendor": "cisco"
       },
       {
