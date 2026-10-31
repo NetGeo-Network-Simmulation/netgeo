@@ -26,6 +26,7 @@ import { useUiStore } from '@/store/uiStore';
 import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
 import { ConfirmDialog } from '@/components/shell/ConfirmDialog';
 import { cn } from '@/lib/cn';
+import { useToast } from '@/components/ui/Toast';
 
 const RECENT_KEY = 'netgeo.recentProjects';
 
@@ -87,7 +88,7 @@ export function ProjectsWorkspace() {
   });
 
   const inputRef = useRef<HTMLInputElement>(null);
-  const [error, setError] = useState('');
+  const toast = useToast();
   const [deleting, setDeleting] = useState<Project | null>(null);
   const [busy, setBusy] = useState(false);
   const [recent, setRecent] = useState<string[]>(getRecent);
@@ -113,13 +114,12 @@ export function ProjectsWorkspace() {
   const importProject = async (file?: File) => {
     if (!file) return;
     setBusy(true);
-    setError('');
     try {
       const project = await projectsApi.importArchive(JSON.parse(await file.text()));
       await qc.invalidateQueries({ queryKey: ['projects'] });
       open(project.id);
     } catch (e) {
-      setError(e instanceof SyntaxError ? 'Invalid JSON file.' : errorMessage(e, 'Import failed.'));
+      toast.error(e instanceof SyntaxError ? 'Invalid JSON file.' : errorMessage(e, 'Import failed.'));
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = '';
@@ -127,7 +127,6 @@ export function ProjectsWorkspace() {
   };
 
   const exportProject = async (project: Project) => {
-    setError('');
     try {
       const archive = await projectsApi.archive(project.id);
       const url = URL.createObjectURL(new Blob([JSON.stringify(archive, null, 2)], { type: 'application/json' }));
@@ -137,14 +136,13 @@ export function ProjectsWorkspace() {
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {
-      setError(errorMessage(e, 'Export failed.'));
+      toast.error(errorMessage(e, 'Export failed.'));
     }
   };
 
   const removeProject = async () => {
     if (!deleting || busy) return;
     setBusy(true);
-    setError('');
     try {
       await projectsApi.remove(deleting.id);
       const nextRecent = getRecent().filter((id) => id !== deleting.id);
@@ -155,7 +153,7 @@ export function ProjectsWorkspace() {
       qc.removeQueries({ queryKey: ['topology', deleting.id] });
       setDeleting(null);
     } catch (e) {
-      setError(errorMessage(e, 'Delete failed.'));
+      toast.error(errorMessage(e, 'Delete failed.'));
       setDeleting(null);
     } finally {
       setBusy(false);
@@ -188,7 +186,7 @@ export function ProjectsWorkspace() {
             </button>
         </div>
 
-        {(error || listError || createMut.error) && <p role="alert" className="mb-4 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">{error || errorMessage(listError || createMut.error, 'Could not load projects.')}</p>}
+        {(listError || createMut.error) && <p role="alert" className="mb-4 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">{errorMessage(listError || createMut.error, 'Could not load projects.')}</p>}
 
         {isLoading ? (
           <div className="grid h-[50vh] place-items-center text-fg/50">

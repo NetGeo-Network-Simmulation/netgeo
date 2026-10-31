@@ -8,6 +8,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from './App';
+import { ToastProvider } from '@/components/ui/Toast';
 // Design-system fonts (design §2.3): Geist Sans (headings), Inter (body),
 // JetBrains Mono (IP/CLI/ledger). Variable `wght` axis only = lightest bundle;
 // unicode-range in each @font-face lazy-loads only the latin subset at runtime.
@@ -32,7 +33,9 @@ if (!rootEl) throw new Error('Root element #root not found');
 createRoot(rootEl).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <App />
+      <ToastProvider>
+        <App />
+      </ToastProvider>
     </QueryClientProvider>
   </StrictMode>,
 );
