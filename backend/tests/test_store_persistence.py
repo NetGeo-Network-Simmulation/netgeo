@@ -312,3 +312,11 @@ def test_server_composes_persist_state_in_shared_volume():
     for name in ("docker-compose.yml", "docker-compose.prod.yml"):
         env = yaml.safe_load((infra / name).read_text())["services"]["backend"]["environment"]
         assert env["NETGEO_STATE_STORE"] == "/var/lib/netgeo/state.json"
+
+
+def test_prod_compose_runs_single_backend_replica():
+    import pathlib
+    import yaml
+
+    p = pathlib.Path(__file__).resolve().parents[2] / "infra" / "docker-compose.prod.yml"
+    assert yaml.safe_load(p.read_text())["services"]["backend"]["deploy"]["replicas"] == 1

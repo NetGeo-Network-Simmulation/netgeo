@@ -8,7 +8,7 @@
 #   * Credential via env-file / Docker secret, BUKAN literal.
 #   * Resource limits + restart policy ketat + healthcheck di semua service.
 #   * Port DB/Redis TIDAK di-expose ke host (hanya internal network).
-#   * Backend bisa di-scale (deploy.replicas) — Redis pub/sub jadi fan-out WS.
+#   * Backend: SATU replika (state, sim, lab, event bus ada di dalam proses; tidak ada Redis fan-out).
 #
 # Multi-arch: build & push via buildx (lihat infra/ci/). Image base sudah
 # mendukung linux/amd64 + linux/arm64.
@@ -94,7 +94,7 @@ services:
       redis:
         condition: service_healthy
     deploy:
-      replicas: 2          # WS fan-out lintas replica via Redis pub/sub
+      replicas: 1          # state lives in-process; >1 replica = data random per request
       resources:
         limits: { cpus: "2.0", memory: 1g }
 
