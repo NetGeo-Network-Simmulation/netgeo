@@ -72,6 +72,7 @@ class Model:
 
     def __init__(self, prefix, sku):
         self.prefix, self.sku, self.meshes, self.part = prefix, sku, {}, None
+        self.empties, self.leds = [], []  # interaction hooks: named empties + LED quads (see FIDELITY.md)
         for obj in list(bpy.data.objects):
             bpy.data.objects.remove(obj, do_unlink=True)
         for mesh in list(bpy.data.meshes):
@@ -151,10 +152,36 @@ class Model:
             self.quad(sw_side, [(a0, y, b0), (a1, y, b1), (c1, y1, d1), (c0, y1, d0)], Vector(mid))
         self.face('detail', [(a, y1, b) for a, b in ring1], spec.swatch_uv(sw_top), Vector((0, side, 0)))
 
+    # ─── interaction hooks ───────────────────────────────────────────────────
+    def empty(self, name, x, y, z, **extras):
+        """Named anchor (mm) exported as a glTF node with `extras`; consumers find ports/buttons/screens by name."""
+        self.empties.append((name, (x, y, z), extras))
+
+    def led_quad(self, name, p, x, z, w=1.5, h=.9, sw='led-off', **extras):
+        """A flat LED quad on plane `p` (merged into the single `leds` mesh, 4 vertices per LED, vertex attribute
+        `_LEDIDX` = index) plus the empty `name` at its centre carrying `led_index`."""
+        y = p.out(.12)
+        idx = len(self.leds)
+        pts = [(x - w / 2, y, z - h / 2), (x + w / 2, y, z - h / 2), (x + w / 2, y, z + h / 2), (x - w / 2, y, z + h / 2)]
+        self.leds.append((pts, sw, Vector((0, p.side, 0))))
+        self.empty(name, x, y, z, led_index=idx, w_mm=w, h_mm=h, **extras)
+
     # ─── export ──────────────────────────────────────────────────────────────
     def finish(self, materials, names=None):
         """Create one scene object per (material, part), scaled to metres. Returns the objects."""
         objs = []
+        led_bm_key = None
+        if self.leds:
+            keep, self.part = self.part, 'leds'
+            for pts, sw, normal in self.leds:
+                self.quad(sw, pts, normal)
+            self.part = keep
+            led_bm_key = ('detail', 'leds')
+            bm = self.meshes[led_bm_key]
+            layer = bm.verts.layers.float.new('_LEDIDX')
+            bm.verts.ensure_lookup_table()
+            for i, v in enumerate(bm.verts):
+                v[layer] = float(i // 4)
         for (mat, part), bm in self.meshes.items():
             bmesh.ops.scale(bm, vec=(.001, .001, .001), verts=bm.verts)
             name = part or (names or {}).get(mat) or f'{self.prefix}-{mat}'
@@ -163,6 +190,14 @@ class Model:
             bm.free()
             mesh.materials.append(materials[mat])
             obj = bpy.data.objects.new(name, mesh)
+            bpy.context.scene.collection.objects.link(obj)
+            objs.append(obj)
+        for name, loc, extras in self.empties:
+            obj = bpy.data.objects.new(name, None)
+            obj.empty_display_type = 'PLAIN_AXES'
+            obj.location = Vector(loc) * .001
+            for key, value in extras.items():
+                obj[key] = value
             bpy.context.scene.collection.objects.link(obj)
             objs.append(obj)
         return objs
@@ -269,32 +304,40 @@ def rj45(p, x, z, w=11.9, h=9.1, leds=None, surround=None, contacts=True):
         p.m.box(sw, (x + sign * (w / 2 - t - 1.3), y, z + h / 2 - t * .55 - .2), (1.5, .1, .9), skip=p.back)
 
 
-def sfp_cage(p, x, z, w=13.4, h=8.5, quad=False, populated=None, pull='pull-blue', depth=11.0):
+def sfp_cage(p, x, z, w=13.4, h=8.5, quad=False, populated=None, pull='pull-blue', depth=11.0, lite=False):
     """SFP / SFP+ / SFP28 (quad=False) or QSFP / QSFP28 / QSFP-DD (quad=True) cage.
     Metal lip frame, dark interior with EMI spring fingers and a card-edge slot at
-    the back; `populated` = 'lc' or 'dac' seats a transceiver with a pull tab."""
+    the back; `populated` = 'lc' or 'dac' seats a transceiver with a pull tab. `lite` keeps the frame, cavity and
+    transceiver but drops the spring fingers, card-edge slot, bore ring detail and pull tab (dense line cards)."""
     t = .4
-    poly = rect_poly(x, z, w - 2 * t, h - 2 * t, chamfer=.7)
+    poly = rect_poly(x, z, w - 2 * t, h - 2 * t, chamfer=0 if lite else .7)
     top = _opening(p, poly, x, z, w, h, 'cage', .5, depth)
     fingers = 7 if quad else 5
-    for s in (1, -1):
+    for s in (() if lite else (1, -1)):
         edge = z + s * (h / 2 - t)
         for i in range(fingers):
             fx = x + (i - (fingers - 1) / 2) * ((w - 4) / max(1, fingers - 1)) * .86
             p.m.quad('cage-spring', [(fx - .55, top, edge), (fx + .55, top, edge), (fx + .55, p.inn(3.6), edge - s * .9),
                                      (fx - .55, p.inn(3.6), edge - s * .9)], Vector((0, 0, -s)))
-    p.m.box('card-slot', (x, p.inn(depth - .3), z - h * .12), (w * .62, .1, 1.1), skip=p.back)
+    if not lite:
+        p.m.box('card-slot', (x, p.inn(depth - .3), z - h * .12), (w * .62, .1, 1.1), skip=p.back)
     if populated:
         sx, sz = w - 2 * t - .5, h - 2 * t - .5
-        p.m.box('transceiver', (x, p.out(1.4 + .4), z), (sx, 2.2, sz), skip=p.back)
+        p.m.box('transceiver', (x, p.out(1.4 + .4), z), (sx, 2.2, sz), skip=p.back + (' +x -x +z -z' if lite else ''))
         for sgn in ((-1, 1) if populated == 'lc' else ()):
-            p.m.frustum('bore', 'bore', x + sgn * min(3.1, w * .24), p.out(1.8), z + .3, 1.15, 1.0, .1, p.side, n=8)
+            bx = x + sgn * min(3.1, w * .24)
+            if lite:  # one flat quad per LC bore
+                p.m.quad('bore', [(bx - 1.0, p.out(1.8), z - .7), (bx + 1.0, p.out(1.8), z - .7), (bx + 1.0, p.out(1.8), z + 1.3),
+                                  (bx - 1.0, p.out(1.8), z + 1.3)], Vector((0, p.side, 0)))
+            else:
+                p.m.frustum('bore', 'bore', bx, p.out(1.8), z + .3, 1.15, 1.0, .1, p.side, n=8)
         if populated == 'mpo':
             # Closed MPO dust cap: the recessed centre and bright latch keep it
             # legible at rack-view distance without copying vendor geometry.
             p.m.box('rubber', (x, p.out(2.55), z + .2), (min(7.2, sx * .62), .45, min(3.7, sz * .52)), skip=p.back)
             p.m.box('pull-blue', (x, p.out(2.82), z - 2.0), (min(8.0, sx * .70), .35, 1.1), skip=p.back)
-        p.m.box(pull, (x, p.out(2.4), z - sz / 2 - 2.6), (sx * .75, .5, 5.0), skip=p.back)
+        if not lite:
+            p.m.box(pull, (x, p.out(2.4), z - sz / 2 - 2.6), (sx * .75, .5, 5.0), skip=p.back)
 
 
 def qsfp_cage(p, x, z, w=17.2, h=9.0, **kw):
@@ -311,6 +354,12 @@ def socket(p, x, z, w, h, ring='nickel-dark', depth=8.0):
     """Plain shielded rectangular opening (StackWise, StackPower, SD slot, generic proprietary ports)."""
     t = .6
     _opening(p, rect_poly(x, z, w - 2 * t, h - 2 * t), x, z, w, h, ring, .5, depth)
+
+
+def sc_apc(p, x, z, w=12.6, h=9.6):
+    """SC/APC simplex adapter (GPON ONT optical port): shielded square opening with the green APC dust cap seated in it."""
+    socket(p, x, z, w, h, depth=9.0)
+    p.m.box('pull-green', (x, p.inn(2.6), z), (w - 3.6, 4.6, h - 3.6), skip=p.back)
 
 
 def iec_inlet(p, x, z, w=24.0, h=13.0):
@@ -631,7 +680,7 @@ def export(objs, path):
     bpy.context.view_layer.objects.active = objs[0]
     os.makedirs(os.path.dirname(path), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format='GLB', export_apply=True,
-                              export_yup=True, export_image_format='AUTO',
+                              export_yup=True, export_image_format='AUTO', export_extras=True, export_attributes=True,
                               export_meshopt_compression_enable=True)
     print('wrote', path, os.path.getsize(path), 'bytes')
     release()

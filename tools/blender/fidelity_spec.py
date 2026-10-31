@@ -561,6 +561,46 @@ def _rack(prefix, skin, W, H, L, model, groups, logo_x=132, brand=None, strip=Fa
             'bays': [b[:5] for b in bays], 'screws': not strip and H >= 30}
 
 
+class Hooks:
+    """Interaction-hook list for a SKU (naming convention in FIDELITY.md): ports (`port_NNN`, NNN = pack interface
+    ordinal) with their link/activity LED quads, buttons (`btn_*`) and system LEDs (`led_sys_*`). Pure data: the
+    Blender builder turns each entry into an empty node / LED quad on the front or rear plane."""
+
+    def __init__(self):
+        self.items = []
+
+    def port(self, plane, conn, pack_type, ordinal, x, z, ifname, leds=None, **extra):
+        """conn = physical connector (rj45, sfp, sfp28, qsfp, usb-a, usb-c, mini-dp, ocp3-slot, sc-apc, rj11);
+        pack_type = the pack's `ports[].type`; leds: 'rj45' (link left + act right in the jack's LED windows),
+        'sfp' (one link/act LED above the cage) or None."""
+        pid = f'{ordinal:03d}'
+        self.items.append({'t': 'port', 'name': f'port_{pid}', 'plane': plane, 'x': x, 'z': z,
+                           'extras': {'type': conn, 'pack_type': pack_type, 'ordinal': ordinal, 'ifname': ifname, **extra}})
+        if leds == 'rj45':
+            for sign, kind in ((-1, 'link'), (1, 'act')):
+                self.items.append({'t': 'led', 'name': f'led_p{pid}_{kind}', 'plane': plane, 'x': x + sign * 4.0,
+                                   'z': z + 3.99, 'w': 1.5, 'h': .9, 'sw': 'led-off',
+                                   'extras': {'port': f'port_{pid}', 'scheme': 'rj45-2led'}})
+        elif leds == 'sfp':
+            self.items.append({'t': 'led', 'name': f'led_p{pid}_link', 'plane': plane, 'x': x, 'z': z + 6.0,
+                               'w': 1.6, 'h': .9, 'sw': 'led-off', 'extras': {'port': f'port_{pid}', 'scheme': 'sfp-1led'}})
+        return self
+
+    def btn(self, plane, name, x, z, **extra):
+        self.items.append({'t': 'btn', 'name': name, 'plane': plane, 'x': x, 'z': z, 'extras': extra})
+        return self
+
+    def led(self, plane, name, x, z, w=1.9, h=1.9, sw='led-off', **extra):
+        self.items.append({'t': 'led', 'name': name, 'plane': plane, 'x': x, 'z': z, 'w': w, 'h': h, 'sw': sw, 'extras': extra})
+        return self
+
+    def run(self, plane, conn, pack_type, start, points, names, leds=None, **extra):
+        """Consecutive ports of one kind: ordinals start.., one (x, z) per name."""
+        for i, ((x, z), name) in enumerate(zip(points, names)):
+            self.port(plane, conn, pack_type, start + i, x, z, name, leds, **extra)
+        return self
+
+
 def _divider(x, h=19.0):
     return ('line', x, -h, x, h, .3, 'ink_dim')
 
@@ -612,8 +652,14 @@ def asr9006():
                     front.append(('text', cx + (-22 if c == 0 else 22), 106 - 19 * r, str(2 * r + c), 1.2, 'c', 'ink'))
         else:
             front += [('vents', cx - 22, -108, cx + 22, 108, 6, 3.0, 'slot'), ('text', cx, 126, 'FILLER', 1.5, 'c', 'ink_dim')]
-    front += [('vents', -190, 164, 190, 210, 6, 3.0, 'slot'), ('text', -170, 154, 'FAN TRAY', 1.6, 'l', 'ink_dim'),
+    front += [('vents', -190, 164, 190, 210, 6, 3.0, 'slot'),
               ('vents', 40, -214, 195, -166, 6, 3.0, 'slot'), ('text', 40, -160, 'AIR FILTER', 1.6, 'l', 'ink_dim')]
+    # Pack (V): one power tray with 4 PSU modules and 2 fan trays, all REAR. Module sizes are unpublished, so only the
+    # bay anchors are emitted (rear x/z authored); the old front 'FAN TRAY' label contradicted the pack and is gone.
+    sku['rear_anchors'] = [(f'psu_bay_{i + 1}', -150 + 100 * i, 170) for i in range(4)] + \
+        [(f'fan_bay_{i + 1}', -100 + 200 * i, -100) for i in range(2)]
+    sku['rear'] = [('text', -200, 195, 'POWER TRAY 1-4', 1.8, 'l', 'ink_dim'), ('text', -200, -70, 'FAN TRAY 1-2', 1.8, 'l', 'ink_dim'),
+                   ('line', -210, 140, 210, 140, .6, 'ink_dim'), ('line', -210, -130, 210, -130, .6, 'ink_dim')]
     sku['cards'] = cards
     sku['bays'] = []
     return sku
@@ -636,8 +682,17 @@ def mx204():
 
 
 def qfx5120():
-    return _rack('qfx5120-48y', 'juniper', 441, 43.7, 520, 'QFX5120-48Y', [
+    # 1U 440.9 x 43.7 x 520.2 (V). 48 x SFP28 + 8 x QSFP28 (pack ordinals 0..55, et-0/0/N); rear (V, Juniper chassis page): 2 PSU bays
+    # and 5 fan modules. PSU/fan module sizes are unpublished, so only bay anchors are emitted; rear x/z authored.
+    sku = _rack('qfx5120-48y', 'juniper', 441, 43.7, 520, 'QFX5120-48Y', [
         ('sfp28', _qfx_sfp(), 0), ('qsfp', _grid(8, 148, pitch=19.4), 48)], 70, strip=True)
+    h = Hooks()
+    h.run('front', 'sfp28', 'sfp28', 1, sku['ports']['sfp28'], [f'et-0/0/{i}' for i in range(48)], leds='sfp')
+    h.run('front', 'qsfp', 'qsfp', 49, sku['ports']['qsfp'], [f'et-0/0/{i}' for i in range(48, 56)], leds='sfp')
+    anchors = [(f'psu_bay_{i + 1}', -176 + 74 * i, 0) for i in range(2)] + [(f'fan_bay_{i + 1}', -35 + 46 * i, 0) for i in range(5)]
+    rear = [('text', x, 15, f'PSU {i}', 1.3, 'c', 'ink') for i, x in enumerate((-176, -102))] + \
+           [('text', -35 + 46 * i, 15, f'FAN {i}', 1.3, 'c', 'ink') for i in range(5)]
+    return _hooked(sku, h, rear_anchors=anchors, rear=rear)
 
 
 def ccr2004():
@@ -765,9 +820,19 @@ def huawei_s5735():
 
 
 def huawei_eg8145():
-    return _ap('huawei-eg8145x6', 'huawei', 195, 35, 125, 'OptiXstar EG8145X6-10',
-               _grid(4, -34, pitch=22, rows=1, z=0),
-               {'logo': (-82, 10, 5), 'title': (82, 10, 2.5, 'r'), 'line': None}, chamfer=5.0)
+    # Desktop ONT 195 x 35 x 125 (V). Pack (V, port_inventory): GPON, 4 x GE, Wi-Fi, 1 x POTS, 1 x USB; LEDs Power, PON, LOS, LAN,
+    # TEL, USB, WLAN, WPS. LEDs on the front plate; connectors on the rear plate (mm authored, order = pack ordinals).
+    leds = _led_row(-84, -5, ('PWR', 'PON', 'LOS', 'LAN', 'TEL', 'USB', 'WLAN', 'WPS'), -12.5, pitch=14, lit=2)
+    sku = _r5b_desktop('huawei-eg8145x6', 'huawei', 195, 35, 125, 'OptiXstar EG8145X6-10', [], leds, chamfer=5.0)
+    lan = _grid(4, -44, pitch=20, rows=1, z=-3)
+    h = Hooks().port('rear', 'sc-apc', 'gpon', 1, -76, -3, 'pon0', role='uplink')
+    h.run('rear', 'rj45', 'eth', 2, lan, [f'lan{i}' for i in range(1, 5)], leds='rj45')
+    h.port('top', 'radio', 'wifi', 6, 0, 0, 'wlan1', virtual=True, bands='2.4+5GHz')
+    h.port('rear', 'rj11', 'voice', 7, 44, -3, 'fxs0', role='pots').port('rear', 'usb-a', 'usb', 8, 68, -3, 'usb0', role='aux')
+    return _hooked(sku, h, rear_ports={'sc': [(-76, -3)], 'rj45': lan, 'voice': [(44, -3)]},
+                   rear_parts=[('usb', 68, -3), ('dc', 90, -3)],
+                   rear=[('text', -76, 5, 'OPTICAL', 1.2, 'c', 'ink'), ('text', -14, 5, 'LAN1-4', 1.2, 'c', 'ink'),
+                         ('text', 44, 5, 'TEL', 1.2, 'c', 'ink'), ('text', 68, 5, 'USB', 1.2, 'c', 'ink'), ('text', 90, 5, 'DC IN', 1.2, 'c', 'ink')])
 
 
 def nokia_lightspan_fx16():
@@ -853,6 +918,16 @@ def iskratel_lumia_t14():
     ]
     sku['rear'] = [('text', -218, 270, 'LUMIA T14', 1.8, 'l', 'ink_dim')]
     sku['module_base'] = (slot_w, slot_h)
+    # Weight: 12 populated service cards x 16 cages made this 30k tris; dense cards use the lite cage (no spring fingers,
+    # card-edge slot or pull tab). Hooks cover the pack's default population only (svc1 + central-a, pack ordinals 1-22);
+    # the pack's 2 x SFP uplink is UNVERIFIED and has no drawn counterpart.
+    sku['lite_ports'] = True
+    sku['hook_leds'] = True
+    sku['card_hooks'] = {
+        'svc1': [(i + 1, f'combo-pon{i + 1}', 'lc-sfp', 'gpon') for i in range(16)],
+        'central-a': [None] * 4 + [(17 + i, f'uplink-qsfp28{i + 1}', 'qsfp28', 'qsfp') for i in range(2)]
+                     + [(19 + i, f'uplink-sfp28{i + 1}', 'sfp28', 'sfp28') for i in range(4)],
+    }
     # The official 482.6 mm figure is the complete 19-inch width; adding
     # generic ears would exceed the verified envelope.
     sku['ears'] = False
@@ -941,12 +1016,13 @@ def raisecom_iscom6800e7():
     sku['card_face_swatch'] = 'ear-silver'
     sku['card_faces'] = {slot_id: (slot_id.upper(), []) for slot_id, _z in slot_rows}
 
-    # Fully populated product-image presentation.  This is visual population,
-    # not a claim that a full set of cards ships as the default assembly.
-    service_ports = [(x, z) for z in service_z for x in (-168 + i * 18 for i in range(16))]
-    control_qsfp = [(x, z) for z in control_z for x in (-162, -140)]
-    control_sfp = [(x, z) for z in control_z for x in (-105, -87, -69, -51)]
-    control_rj45 = [(x, z) for z in control_z for x in (58, 82, 106, 130)]
+    # Pack default population (the pack's representative configuration: one 16-port combo service card in svc1 and one
+    # control card in ctrl1 with 2 x 100GE + 4 x 25GE); the other slots stay blank plates. The old fully populated
+    # shelf (112 SFP+ ...) did not match the pack's interface list.
+    service_ports = [(x, service_z[0]) for x in (-168 + i * 18 for i in range(16))]
+    control_qsfp = [(x, control_z[0]) for x in (-162, -140)]
+    control_sfp = [(x, control_z[0]) for x in (-105, -87, -69, -51)]
+    control_rj45 = [(x, control_z[0]) for x in (58, 82, 106, 130)]
     management = [(-183 + i * 25, 108) for i in range(6)]
     sku['ports'] = {
         'sfp': service_ports,
@@ -968,13 +1044,20 @@ def raisecom_iscom6800e7():
         ('text', 185, 7, 'ALM', 1.15, 'c', 'ink_dim'),
     ]
     sku['extras'] = [
-        ('led-green', 202, 25, '', 0),
-        ('led-red', 202, 7, '', 0),
+        ('led-green', 202, 25, 'PWR', 0),
+        ('led-red', 202, 7, 'ALM', 0),
     ]
     sku['front_handles'] = [(191, -42, 4.2, 62, 'nickel')]
     sku['rear'] = [('text', -204, 121, 'ISCOM6800E-7', 1.8, 'l', 'ink_dim')]
     sku['screws'] = False
-    return sku
+    # Pack (V): 2 PSU modules + 1 fan tray, drawn on the front per the manufacturer image (two top modules, right-side
+    # fan/system panel). Module sizes are unpublished, so bay outlines are authored; anchors psu_bay_1/2, fan_bay_1.
+    sku['front_frus_list'] = [('psu', 36.5, 107.5, 55, 33), ('psu', 97.5, 107.5, 55, 33), ('fan', 187.5, -58.5, 39, 105)]
+    sku['bay_depth'] = 14
+    h = Hooks().run('front', 'sfp', 'gpon', 1, service_ports, [f'combo-pon0/1/{i}' for i in range(1, 17)], leds='sfp', slot='slot_svc1')
+    h.run('front', 'qsfp28', 'qsfp', 17, control_qsfp, ['uplink-100ge0/1', 'uplink-100ge0/2'], leds='sfp', slot='slot_ctrl-a')
+    h.run('front', 'sfp28', 'sfp28', 19, control_sfp, [f'uplink-25ge0/{i}' for i in range(1, 5)], leds='sfp', slot='slot_ctrl-a')
+    return _hooked(sku, h)
 
 
 def nokia_1830_pss32():
@@ -990,10 +1073,19 @@ def zte_c620():
 
 
 def zte_f6600p():
-    ports = _grid(4, -36, pitch=24, rows=1, z=-54) + [(0, -78)]
+    # Pack: GPON uplink + 4 x GE LAN + Wi-Fi. The old 5th RJ45 at (0, -78) was really the optical port: it is now an SC/APC
+    # (pack `pon0` first). FXS/USB exist on the device but have no V count in the pack (port_inventory UNVERIFIED) so they are not drawn.
+    # Overall mm are not in the pack (unchanged from the earlier build).
+    lan = _grid(4, -36, pitch=24, rows=1, z=-54)
     extras = [('led-green', -42 + i * 12, 72, label, 64) for i, label in enumerate(('PWR', 'PON', 'LOS', 'LAN'))]
-    return _ap('zte-f6600p', 'zte', 130, 210, 35, 'ZXHN F6600P', ports,
-               {'logo': (-48, 92, 7), 'title': (48, 92, 3.0, 'r'), 'line': None}, extras, chamfer=7.0)
+    sku = _ap('zte-f6600p', 'zte', 130, 210, 35, 'ZXHN F6600P', lan,
+              {'logo': (-48, 92, 7), 'title': (48, 92, 3.0, 'r'), 'line': None}, extras, chamfer=7.0)
+    sku['ports']['sc'] = [(0, -78)]
+    sku['front'].append(('text', 0, -88, 'PON', 1.25, 'c', 'ink'))
+    h = Hooks().port('front', 'sc-apc', 'gpon', 1, 0, -78, 'pon0', role='uplink')
+    h.run('front', 'rj45', 'eth', 2, lan, [f'lan{i}' for i in range(1, 5)], leds='rj45')
+    h.port('top', 'radio', 'wifi', 6, 0, 0, 'wlan1', virtual=True)
+    return _hooked(sku, h)
 
 
 def arista_7050sx3():
@@ -1186,17 +1278,96 @@ def _server(prefix, skin, W, H, L, model, drives, columns, drive_kind='2.5', psu
             'rear_slots': slots, 'screws': True, 'drive_kind': drive_kind}
 
 
-def dell_r760(): return _server('dell-r760', 'dell', 482, 86.8, 772.1, 'PowerEdge R760', 24, 8, 'u3')
+def _hooked(sku, hooks, **over):
+    """Attach interaction hooks (and switch the builder to LED quads); `over` replaces keys of the base SKU."""
+    return sku | {'hooks': hooks.items, 'hook_leds': True, **over}
+
+
+def _frame(x0, z0, x1, z1, tone='ink_dim'):
+    return ('frame', x0, z0, x1, z1, .6, tone)
+
+
+def dell_r760():
+    # R760: rear LOM 2 x RJ45 (eno1-2), OCP 3.0 card with 2 x SFP28, PCIe low-profile bracket with 2 x QSFP.
+    # Inventory = pack port_inventory (V, Dell ISM nic-port-specifications, one configuration); mm offsets authored.
+    sku = _server('dell-r760', 'dell', 482, 86.8, 772.1, 'PowerEdge R760', 24, 8, 'u3')
+    h = Hooks().run('rear', 'rj45', 'eth', 1, [(-50, -26), (-34, -26)], ('eno1', 'eno2'), leds='rj45', role='mgmt')
+    h.run('rear', 'sfp28', 'sfp28', 3, [(7, -26), (33, -26)], ('ens1f0', 'ens2f0'), leds='sfp', role='data-nic', card='ocp3')
+    h.run('rear', 'qsfp', 'qsfp', 5, [(120, 18), (120, -18)], ('ens1f-100g', 'ens2f-100g'), leds='sfp', role='data-nic', card='pcie-lp')
+    rear = sku['rear'][:1] + [('text', -42, -12, 'LOM', 1.3, 'c', 'ink'), ('text', 20, -12, 'OCP 3.0', 1.3, 'c', 'ink'),
+                              _frame(-18, -35, 58, -17), ('text', 120, 44.5, 'PCIe', 1.3, 'c', 'ink'), _frame(109, -41, 131, 41),
+                              ('vents', 150, -38, 232, 38, 6, 3.0, 'slot')]
+    return _hooked(sku, h, rear=rear, rear_parts=[('rj45', -50, -26), ('rj45', -34, -26), ('sfp28', 7, -26), ('sfp28', 33, -26),
+                                                  ('qsfp', 120, 18), ('qsfp', 120, -18)])
+
+
 def lenovo_sr650_v4():
     slots = tuple((sid, -78 + (i % 4) * 52, 25 - (i // 4) * 25, 46, 18) for i, sid in enumerate(
         ('r1s1','r1s2','r2s1','r2s2','r2s3','r3s1','r3s2','r3s3','r4s1','r4s2','ocp1','ocp2')))
     return _server('lenovo-sr650-v4', 'lenovo', 445, 87, 764, 'ThinkSystem SR650 V4', 24, 8, 'u3', slots=slots)
-def supermicro_sys112(): return _server('supermicro-sys112', 'supermicro', 437, 43, 747, 'SYS-112C-TN', 12, 12)
-def gigabyte_r264(): return _server('gigabyte-r264', 'gigabyte', 438, 87.5, 710, 'R264-S30-AAV1', 12, 4, '3.5')
-def inspur_nf5280(): return _server('inspur-nf5280g7', 'inspur', 435, 87, 800, 'NF5280G7', 24, 8, 'u3')
-def qct_d55q(): return _server('qct-d55q-2u', 'qct', 447, 87.5, 780, 'QuantaGrid D55Q-2U', 24, 8, 'u2')
-def wiwynn_sv328r(): return _server('wiwynn-sv328r', 'wiwynn', 438, 87, 770.2, 'SV328R', 24, 8, 'u2')
-def netapp_aff_a90(): return _server('netapp-aff-a90', 'netapp', 447, 177.8, 876.3, 'AFF A90', 48, 12, psus=4)
+def supermicro_sys112():
+    # 1U 437 x 43 x 747 (V). Rear (V: manual rear-view table): DC-SCM BMC GbE, 2 x USB-A, USB-C/UART, mini-DP; AIOM slot, 2 PSU.
+    # PCIe FHHL slots are not drawn (no pack interface, no V position); mm offsets authored.
+    sku = _server('supermicro-sys112', 'supermicro', 437, 43, 747, 'SYS-112C-TN', 12, 12)
+    h = Hooks().port('rear', 'rj45', 'eth', 1, 195, 10, 'bmc0', 'rj45', role='mgmt')
+    h.port('rear', 'usb-a', 'usb', 2, 172, 10, 'usb1').port('rear', 'usb-a', 'usb', 3, 150, 10, 'usb2')
+    h.port('rear', 'usb-c', 'usb', 4, 195, -10, 'usb3', uart=True).port('rear', 'mini-dp', 'mini-dp', 5, 172, -10, 'mdp0')
+    rear = sku['rear'][:1] + [('text', 195, 17, 'BMC', 1.2, 'c', 'ink'), ('text', -25, 16, 'AIOM', 1.3, 'c', 'ink'),
+                              ('vents', -60, -19, 120, -9, 6, 3.0, 'slot')]
+    return _hooked(sku, h, rear=rear, rear_slots=(('aiom', -25, 0, 76, 16),), slot_depth=10,
+                   rear_parts=[('rj45', 195, 10), ('usb', 172, 10), ('usb', 150, 10), ('usbc', 195, -10), ('mdp', 172, -10)])
+
+
+def gigabyte_r264():
+    # 2U 438 x 87.5 x 710 (V). Rear (V: datasheet + manual): LAN, management LAN, 2 x USB, mini-DP, 2 x OCP 3.0 slots, 2 PSU;
+    # 2 more USB on the front panel. pack ordinals: lan0, mlan0, usb1-2 (rear), usb3-4 (front), mdp0. mm offsets authored.
+    sku = _server('gigabyte-r264', 'gigabyte', 438, 87.5, 710, 'R264-S30-AAV1', 12, 4, '3.5')
+    cx = 438 / 2 - 25
+    h = Hooks().port('rear', 'rj45', 'eth', 1, 160, 22, 'lan0', 'rj45', role='data')
+    h.port('rear', 'rj45', 'eth', 2, 160, -22, 'mlan0', 'rj45', role='mgmt')
+    h.port('rear', 'usb-a', 'usb', 3, 125, 22, 'usb1').port('rear', 'usb-a', 'usb', 4, 125, -22, 'usb2')
+    h.port('front', 'usb-a', 'usb', 5, cx, -14.0, 'usb3').port('front', 'usb-a', 'usb', 6, cx, -28.0, 'usb4')
+    h.port('rear', 'mini-dp', 'mini-dp', 7, 92, 0, 'mdp0')
+    rear = sku['rear'][:1] + [('text', 160, 31, 'LAN', 1.2, 'c', 'ink'), ('text', 160, -13, 'MLAN', 1.2, 'c', 'ink'),
+                              ('text', -10, 36, 'OCP 3.0', 1.3, 'c', 'ink'), ('vents', 185, -38, 208, 38, 6, 3.0, 'slot')]
+    extras = sku['extras'] + [('usb', cx, -28.0, '', 0)]
+    return _hooked(sku, h, rear=rear, extras=extras, slot_depth=10, rear_slots=(('ocp1', -10, 22, 76, 18), ('ocp2', -10, -22, 76, 18)),
+                   rear_parts=[('rj45', 160, 22), ('rj45', 160, -22), ('usb', 125, 22), ('usb', 125, -22), ('mdp', 92, 0)])
+
+
+def _ocp_server(prefix, skin, W, H, L, model, drives, columns, drive_kind, ocp_ids, bmc_x=160):
+    """2U server whose rear has one dedicated BMC RJ45 and OCP NIC 3.0 slots (pack: `mgmt-eth0`, `ocp-nic*`); the
+    NIC ports live in the OCP module, so each slot is a `port_NNN` anchor (conn 'ocp3-slot') at the slot centre."""
+    sku = _server(prefix, skin, W, H, L, model, drives, columns, drive_kind)
+    slots = tuple((sid, 20, 22 - 44 * i, 76, 18) for i, sid in enumerate(ocp_ids))
+    h = Hooks().port('rear', 'rj45', 'eth', 1, bmc_x, 0, 'mgmt-eth0', 'rj45', role='mgmt')
+    for i, (sid, x, z, _, _) in enumerate(slots):
+        h.port('rear', 'ocp3-slot', 'eth', 2 + i, x, z, f'ocp-nic{i + 1}', role='data-nic', populated=False, slot=f'slot_{sid}')
+    rear = sku['rear'][:1] + [('text', bmc_x, 10, 'BMC', 1.2, 'c', 'ink'), ('text', 20, 36, 'OCP 3.0', 1.3, 'c', 'ink'),
+                              ('vents', 190, -38, 212, 38, 6, 3.0, 'slot')]
+    return _hooked(sku, h, rear=rear, rear_slots=slots, slot_depth=10, rear_parts=[('rj45', bmc_x, 0)])
+
+
+def inspur_nf5280(): return _ocp_server('inspur-nf5280g7', 'inspur', 435, 87, 800, 'NF5280G7', 24, 8, 'u3', ('ocp1', 'ocp2'))
+def qct_d55q(): return _ocp_server('qct-d55q-2u', 'qct', 447, 87.5, 780, 'QuantaGrid D55Q-2U', 24, 8, 'u2', ('ocp1', 'ocp2'))
+def wiwynn_sv328r(): return _ocp_server('wiwynn-sv328r', 'wiwynn', 438, 87, 770.2, 'SV328R', 24, 8, 'u2', ('ocp1',))
+def netapp_aff_a90():
+    # 4U HA pair 447 x 177.8 x 876.3 (V). Two controllers share the rear (A above, B below), two PSUs each inside the
+    # controller (V: ONTAP install/PSU docs); per controller 1 mgmt RJ45 + 2 fixed 100GbE cluster/HA QSFP28. The A90 has
+    # no front power button, so no front controls are drawn. Stacking order and mm offsets authored.
+    sku = _server('netapp-aff-a90', 'netapp', 447, 177.8, 876.3, 'AFF A90', 48, 12, psus=4)
+    zc = (44.0, -44.0)
+    h = Hooks()
+    for i, (name, z) in enumerate(zip(('mgmt-a', 'mgmt-b'), zc)):
+        h.port('rear', 'rj45', 'eth', 1 + i, -20, z, name, 'rj45', role='mgmt', controller='AB'[i])
+    for i, (x, z) in enumerate([(40, zc[0]), (75, zc[0]), (40, zc[1]), (75, zc[1])]):
+        h.port('rear', 'qsfp28', 'eth', 3 + i, x, z, f'cluster-ha-{i + 1}', 'sfp', role='cluster-ha', controller='AB'[i // 2])
+    psus = [(-181.5, zc[0]), (-105.5, zc[0]), (-181.5, zc[1]), (-105.5, zc[1])]
+    rear = [('text', -215, 82, 'CONTROLLER A', 1.5, 'l', 'ink_dim'), ('text', -215, -6, 'CONTROLLER B', 1.5, 'l', 'ink_dim'),
+            ('line', -218, 0, 218, 0, .8, 'ink_dim'), ('text', -20, 54, 'e0M', 1.2, 'c', 'ink'), ('text', -20, -34, 'e0M', 1.2, 'c', 'ink'),
+            ('vents', 110, -80, 215, 80, 6, 3.0, 'slot')]
+    return _hooked(sku, h, rear=rear, extras=[], rear_frus={'psu': psus},
+                   rear_parts=[('rj45', -20, zc[0]), ('rj45', -20, zc[1]), ('qsfp', 40, zc[0]), ('qsfp', 75, zc[0]), ('qsfp', 40, zc[1]), ('qsfp', 75, zc[1])])
 def ibm_fs5600(): return _server('ibm-fs5600', 'ibm', 482, 42.7, 876, 'FlashSystem 5600', 12, 12, 'e1s')
 def pure_x70_r5(): return _server('pure-x70-r5', 'pure', 482.6, 130.5, 762, 'FlashArray //X70 R5', 20, 10, 'nvme', psus=0)
 def hitachi_vsp_one(): return _server('hitachi-vsp-one', 'hitachi', 482.6, 87, 852, 'VSP One Block', 24, 12, psus=0)
@@ -1275,14 +1446,21 @@ def dlink_dgs3630():
     sfpp = _grid(4, 174, pitch=16.0)
     sku = _rack('dlink-dgs3630', 'dlink', 441, 44, 380, 'DGS-3630-52PC', [('rj45', rj, 1), ('sfp', cmb, 45), ('sfp', sfpp, 49)],
                 brand=brand, extras=extras, notes=notes)
-    return sku | {
+    # Pack (V, installation guide): 44 PoE RJ45 + 4 combo RJ45/SFP + 4 SFP+ on the front, MGMT on the rear. A combo port is ONE
+    # logical interface with two connectors, so the 4 combo SFP cages drawn beside the combo jacks share ports 45-48 (`combo_sfp`).
+    h = Hooks().run('front', 'rj45', 'eth', 1, rj[:44], [f'eth{i}' for i in range(1, 45)], leds='rj45', role='access')
+    for i in range(4):
+        h.port('front', 'rj45', 'eth', 45 + i, *rj[44 + i], f'combo{i + 1}', 'rj45', role='access-combo', combo_sfp=[cmb[i][0], cmb[i][1]])
+    h.run('front', 'sfp+', 'sfp', 49, sfpp, [f'uplink{i}' for i in range(1, 5)], leds='sfp', role='uplink')
+    h.port('rear', 'rj45', 'eth', 53, -140, 0, 'mgmt-eth0', 'rj45', role='mgmt')
+    return _hooked(sku, h, **{
         'screws': False, 'anchors': _anchors(('rj45', rj), ('sfp', sfpp)),
         'rear': [('text', -200, 15.2, 'CONSOLE', 1.3, 'c', 'ink'), ('text', -170, 15.2, 'CONSOLE', 1.3, 'c', 'ink'),
                  ('text', -140, 15.2, 'MGMT', 1.3, 'c', 'ink'), ('text', -110, 15.2, 'USB', 1.3, 'c', 'ink'),
                  ('text', 125, 12.4, 'RPS', 1.5, 'c', 'ink'), ('text', 175, 12.4, 'AC IN', 1.5, 'c', 'ink'),
                  ('vents', -80, -16, 90, 16, 6, 3.0, 'slot')],
         'rear_parts': [('console', -200, 0), ('micro', -170, 0), ('rj45', -140, 0), ('usb', -110, 0),
-                       ('rps', 125, 0), ('iec', 175, 0)]}
+                       ('rps', 125, 0), ('iec', 175, 0)]})
 
 
 def zyxel_xgs4600():

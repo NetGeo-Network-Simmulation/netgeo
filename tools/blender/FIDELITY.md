@@ -53,6 +53,30 @@ python tools/blender/fidelity_textures.py
 python tools/blender/run_blender.py build            # every fidelity GLB, or: build c9300 mx204 ...
 ```
 
+## Interaction hooks (naming convention)
+
+Rebuilt GLBs carry named nodes so a later instancing / LED-shader slice can drive them without re-exporting. All are
+empties (glTF nodes, units m, Blender -Y front) with `extras`; positions are the real connector / LED / button centres
+on the front or rear plane. Source of truth: `fidelity_spec.Hooks` (data in the SKU) -> `fidelity_devices._emit_hooks`.
+
+| Node | extras | Meaning |
+|---|---|---|
+| `port_NNN` | `type` (physical connector: rj45, sfp, sfp28, qsfp, usb-a, usb-c, mini-dp, sc-apc, rj11, ocp3-slot, radio), `pack_type` (the pack `ports[].type`), `ordinal` (= NNN, pack interface order), `ifname`, `plane`, optional `role`/`slot`/`populated`/`virtual` | one pack interface; combo ports have one node (`combo_sfp` = second connector position); an OCP NIC interface sits at its slot centre (`populated: false`) |
+| `led_pNNN_link`, `led_pNNN_act` | `led_index`, `port`, `scheme` (`rj45-2led` link left / act right in the jack's LED windows; `sfp-1led` one LED above the cage) | per-port LED |
+| `led_sys_<name>` | `led_index`, `palette` | chassis LED (power, uid, sys, alm ...) |
+| `btn_<action>` | `action`, `travel_mm`, `latch` | physical button (power, reset, mode, uid) |
+| `scr_main` | `kind`, `px` | real display only (none of the rebuilt devices has one) |
+| `psu_bay_N`, `fan_bay_N`, `slot_<id>` | none | module anchors (unchanged) |
+
+LED geometry is one merged mesh named `leds` (material `detail`, swatch `led-off`): 4 vertices per LED, vertex attribute
+`_LEDIDX` (float, = the node's `led_index`, exported with `export_attributes`), so a shader can address LED *i* from a data
+texture. The LED quad stands 0.12 mm proud of its plane (this adds <= 0.2 mm to the depth bbox). A SKU opts in with
+`hook_leds: True` (set by `fidelity_spec._hooked`): RJ45 jacks are then drawn without baked LED boxes and sys LEDs become
+quads. `export_extras` is on for every build; GLBs without hooks are byte-identical to before.
+
+Inventory (count/type/slot) of a hooked port comes from the pack's V fields; its millimetre offset is authored unless the
+pack says otherwise (vendor rear-view figures are images and cannot be measured from text).
+
 ## Running Blender safely
 
 The machine has little RAM and several agents share it, so never call `blender` directly.
