@@ -339,7 +339,8 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     for (const bay of c.bays) expect(scene.getObjectByName(bay), bay).toBeDefined();
     let meshes = 0;
     scene.traverse((obj) => { if ((obj as THREE.Mesh).isMesh) meshes += 1; });
-    expect(meshes).toBe(HAS_LOGOS ? 4 : 3); // face atlas, shell, merged detail, (logo)
+    const ledMesh = scene.getObjectByName('leds') ? 1 : 0; // hooked SKUs: one merged LED-quad mesh (FIDELITY.md)
+    expect(meshes).toBe((HAS_LOGOS ? 4 : 3) + ledMesh); // face atlas, shell, merged detail, (logo), (leds)
   });
 
   const R5B: { slug: string; family: string; pack: string; w: number; h: number; l: number }[] = [

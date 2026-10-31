@@ -50,6 +50,27 @@ def _ears(m, sku, f0, sw):
         fx.rack_ear(m, side, f0, W, ear_width, H, sw)
 
 
+_SYS_NAMES = {'PWR': 'power', 'ID': 'uid', 'UID': 'uid', 'RST': 'reset', 'RESET': 'reset', 'SYS': 'sys', 'MODE': 'mode', 'ST': 'status'}
+
+
+def _sys_name(label):
+    return _SYS_NAMES.get(label.upper(), label.lower().replace(' ', '_').replace('/', '_'))
+
+
+def _emit_hooks(m, sku, front, rear):
+    """Turn `sku['hooks']` (fidelity_spec.Hooks) into named empties / LED quads on the front or rear plane."""
+    planes = {'front': front, 'rear': rear}
+    for item in sku.get('hooks', ()):
+        if item['plane'] == 'top':  # no connector on a panel: a virtual port (radio) anchored at the top face; z = depth
+            m.empty(item['name'], item['x'], item['z'], sku['H'] / 2, **item['extras'], plane='top')
+            continue
+        p = planes[item['plane']]
+        if item['t'] == 'led':
+            m.led_quad(item['name'], p, item['x'], item['z'], item['w'], item['h'], item['sw'], plane=item['plane'], **item['extras'])
+        else:
+            m.empty(item['name'], item['x'], p.y, item['z'], plane=item['plane'], **item['extras'])
+
+
 def _finish(m, sku, front, rear, out, names=None, anchors=(), shift_z=0.0):
     fx.logo(front, sku)
     for p in (front, rear):
@@ -177,8 +198,15 @@ def build_icx7850(out):
 
 def _extras(front, items):
     """Console / mgmt / USB / reset / SIM / LED parts listed in the SKU spec (kind 'led-*' = status LED)."""
-    for kind, x, z, *_ in items:
-        if kind.startswith('led'):
+    hooked = front.m.sku.get('hook_leds')
+    for kind, x, z, *rest in items:
+        label = rest[0] if rest else ''
+        if hooked and kind.startswith('led') and label:
+            front.m.led_quad(f'led_sys_{_sys_name(label)}', front, x, z, 1.9, 1.9, kind, plane='front', palette=kind)
+        elif hooked and kind == 'button' and label:
+            fx.button(front, x, z, 2.1)
+            front.m.empty(f'btn_{_sys_name(label)}', x, front.y, z, plane='front', action=_sys_name(label), travel_mm=.9, latch='momentary')
+        elif kind.startswith('led'):
             fx.led(front, x, z, kind)
         elif kind == 'rj45':
             fx.rj45(front, x, z, leds=('led-off', 'led-off'))
@@ -213,9 +241,11 @@ def _ports(panel, groups, populated=None):
     for kind, points in groups.items():
         for x, z in points:
             if kind == 'rj45':
-                fx.rj45(panel, x, z, leds=('led-off', 'led-off'))
+                fx.rj45(panel, x, z, leds=None if panel.m.sku.get('hook_leds') else ('led-off', 'led-off'))
             elif kind == 'voice':
                 fx.rj45(panel, x, z, w=9.85, h=6.6, contacts=False)
+            elif kind == 'sc':
+                fx.sc_apc(panel, x, z)
             elif kind in ('sfp', 'sfp28'):
                 fx.sfp_cage(panel, x, z, 13.4, 8.5, populated=populated.get(kind))
             elif kind == 'qsfpdd':
@@ -246,18 +276,21 @@ def _populate_card_face(m, plane_y, x, z, w, h, ports):
     # A non-built Panel supplies the primitive's recessed/outset semantics;
     # the surrounding card plate is authored separately by the caller.
     p = fx.Panel(m, plane_y, -1, spec.swatch_uv('blank-plate'), w, h, outset=1.8)
+    lite, placed = m.sku.get('lite_ports', False), []
     for index, kind in enumerate(items):
         px = x + (index % cols - (cols - 1) / 2) * pitch_x
         pz = z + ((rows - 1) / 2 - index // cols) * pitch_z
+        placed.append((kind, px, pz))
         if kind == 'rj45':
             fx.rj45(p, px, pz, leds=('led-green', 'led-off'))
         elif kind == 'lc':
-            fx.sfp_cage(p, px, pz, populated='lc')
+            fx.sfp_cage(p, px, pz, populated='lc', lite=lite)
         else:
-            fx.qsfp_cage(p, px, pz, populated='mpo')
+            fx.qsfp_cage(p, px, pz, populated='mpo', lite=lite)
     led_count = sum(count for kind, count in ports if kind == 'led')
     for index in range(max(1, led_count)):
         fx.led(p, x + w / 2 - 8, z + h / 2 - 7 - index * 7, 'led-green' if index == 0 else 'led-off', r=.8, proud=.3)
+    return placed
 
 
 def _ap_shell(m, sku, f0, r0):
@@ -285,7 +318,19 @@ def _rear_parts(m, rear, sku):
         elif kind == 'console':
             fx.rj45_console(rear, x, z)
         elif kind == 'rj45':
-            fx.rj45(rear, x, z, leds=('led-green', 'led-off'))
+            fx.rj45(rear, x, z, leds=None if sku.get('hook_leds') else ('led-green', 'led-off'))
+        elif kind in ('sfp', 'sfp28'):
+            fx.sfp_cage(rear, x, z, 13.4, 8.5)
+        elif kind == 'sc':
+            fx.sc_apc(rear, x, z)
+        elif kind == 'qsfp':
+            fx.qsfp_cage(rear, x, z)
+        elif kind == 'mdp':  # mini DisplayPort
+            fx.socket(rear, x, z, 7.8, 4.4, depth=6)
+        elif kind == 'usbc':
+            fx.usb_c(rear, x, z)
+        elif kind == 'slot':  # recessed card slot (w, h): OCP NIC 3.0 SFF faceplate, PCIe bracket
+            fx.socket(rear, x, z, *dims, depth=sku.get('slot_depth', 10))
         elif kind == 'micro':
             fx.micro_usb(rear, x, z)
         elif kind == 'usb':
@@ -481,7 +526,18 @@ def _build_rollout(key, out):
             m.box(face_swatch, (x, f0 + 3.2, z), (w - 4, 1.2, h - 4), skip='-y')
             for edge_x in (x - w / 2 + 5, x + w / 2 - 5):
                 m.box(handle_swatch, (edge_x, f0 + 2.4, z), (3, 2.2, h * .60), skip='-y')
-            _populate_card_face(m, f0 + 1.0, x, z, w, h, ports)
+            placed = _populate_card_face(m, f0 + 1.0, x, z, w, h, ports)
+            for (kind, px, pz), entry in zip(placed, sku.get('card_hooks', {}).get(slot_id, ())):
+                if entry is None:  # drawn but not a pack interface (e.g. the central card's service RJ45s)
+                    continue
+                ordinal, ifname, conn, pack_type = entry
+                pid = f'{ordinal:03d}'
+                m.empty(f'port_{pid}', px, f0 + 1.0, pz, plane='front', type=conn, pack_type=pack_type, ordinal=ordinal, ifname=ifname, slot=f'slot_{slot_id}')
+                m.led_quad(f'led_p{pid}_link', fx.Plane(m, f0 + 2.6, -1), px, pz + 6.0, 1.6, .9, 'led-off', plane='front', port=f'port_{pid}', scheme='sfp-1led')
+    for kind, x, z, w, h in sku.get('front_frus_list', ()):
+        fx.socket(front, x, z, w, h, depth=sku.get('bay_depth', 14))
+        index = sum(1 for a in anchors if a[0].startswith(f'{kind}_bay_')) + 1
+        anchors.append((f'{kind}_bay_{index}', (x, f0, z)))
     frus = sku.get('rear_frus', {})
     psu_wh, fan_wh = sku.get('psu_wh', (68, 34)), sku.get('fan_wh', (sku.get('fan_width', 44), 34))
     for i, bay in enumerate(frus.get('psu', []), 1):
@@ -504,6 +560,7 @@ def _build_rollout(key, out):
             fx.screw(front, x, sku['H'] / 2 - 6, r=1.25)
             fx.screw(front, x, -sku['H'] / 2 + 6, r=1.25)
     anchors += [(name, (x, r0, z)) for name, x, z in sku.get('rear_anchors', ())]
+    _emit_hooks(m, sku, front, rear)
     return _finish(m, sku, front, rear, out, anchors=anchors)
 
 
@@ -523,6 +580,7 @@ def build_asr9006(out):
         for z in (147, -147):
             m.box('nickel-dark', (cx, f0 + 2.8, z), (58, 5.6, 4), skip='+y')
         anchors.append((f'slot_{slot_id}', (cx, f0 + .1, 0)))
+    anchors += [(name, (x, r0, z)) for name, x, z in sku.get('rear_anchors', ())]  # PSU / fan tray bays (V count, mm authored)
     fx.logo(front, sku)
     for p in (front, rear):
         p.build()
@@ -583,6 +641,7 @@ def _build_server(key, out):
     for x in (-sku['W'] / 2 + 10, sku['W'] / 2 - 10):
         fx.screw(front, x, sku['H'] / 2 - 6, r=1.25)
         fx.screw(front, x, -sku['H'] / 2 + 6, r=1.25)
+    _emit_hooks(m, sku, front, rear)
     return _finish(m, sku, front, rear, out, anchors=anchors)
 
 
