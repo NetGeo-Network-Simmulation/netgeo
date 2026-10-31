@@ -1,7 +1,7 @@
 {
   "asset_status": {
     "cell-site:parallel-wireless-crossfire-x2ru": {
-      "reason": "no verified chassis dimensions: the FCC manual gives no mm figures or mounting type (chassisMm UNVERIFIED)",
+      "reason": "no verified chassis dimensions: the FCC manual gives no mm figures or mounting type (chassisMm UNVERIFIED); no vendor-domain datasheet or installation guide found in a 2026-10-31 re-search",
       "status": "placeholder"
     }
   },

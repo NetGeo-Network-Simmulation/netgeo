@@ -28,10 +28,10 @@ NO_GLB = "no chassis GLB is registered for this device in the pack manifests or 
 # Precise placeholder reasons (device ref -> reason) where the generic NO_GLB would mislead. GLB-VB4, 2026-10-25.
 WHY_PLACEHOLDER = {
     "routers:vyos-virtual-router": "virtual device: VyOS runs as a software router image (form_factor virtual), so there is no physical chassis to model",
-    "onu:askey-rtf6105vw": "no verified chassis dimensions: the current official Askey datasheet and front/rear product gallery verify the real SKU, port inventory, power adapter and visual layout but publish no three-axis mm envelope",
-    "olt:calix-axos-e7-2": "no verified current chassis dimensions: Calix verifies exact BEAD shelf 100-06029 as 1RU and two-slot, but publishes no three-axis envelope; the older 100-01449 envelope is not transferred across the revision boundary",
+    "onu:askey-rtf6105vw": "no verified chassis dimensions: the current official Askey datasheet and front/rear product gallery verify the real SKU, port inventory, power adapter and visual layout but publish no three-axis mm envelope (datasheet PDF re-read 2026-10-31: no size, weight or mounting figure)",
+    "olt:calix-axos-e7-2": "no verified current chassis dimensions: Calix verifies exact BEAD shelf 100-06029 as 1RU and two-slot, but publishes no three-axis envelope (product page re-read 2026-10-31 gives only the 1RU-10RU range); the older 100-01449 envelope is not transferred across the revision boundary",
     "olt:raisecom-iscom6860": "no verified chassis dimensions: 443 x 237 x 266 mm (Rel_02, secondary) contradicts the newest primary datasheet Rel_04 (13U, 440 x 233 x 578.5 mm), chassis_dimensions UNVERIFIED",
-    "cell-site:parallel-wireless-crossfire-x2ru": "no verified chassis dimensions: the FCC manual gives no mm figures or mounting type (chassisMm UNVERIFIED)",
+    "cell-site:parallel-wireless-crossfire-x2ru": "no verified chassis dimensions: the FCC manual gives no mm figures or mounting type (chassisMm UNVERIFIED); no vendor-domain datasheet or installation guide found in a 2026-10-31 re-search",
 }
 NO_MODULE_GLB = "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts"
 
@@ -52,11 +52,11 @@ _WHY_MODULES = {
     "modules:4XC7A62580": "no verified three-axis envelope: Lenovo Press LP1364 gives 96 x 69 mm for the low-profile PCIe card but does not publish card thickness",
     "modules:4XC7A81883": "no verified module dimensions: Lenovo Press LP1693 identifies the exact MCX755106AS-HEAT adapter but publishes no physical dimensions, and NVIDIA's ConnectX-7 specifications page gives only a 167.65 x 68.90 mm card size (no thickness) without binding it to this PID",
     **{f"modules:{p}": _FRU % ("the Raisecom ISCOM6860 datasheet", "chassis data") for p in ("RPD2151-48S48", "ISCOM6860-10-FANS381")},
-    **{f"modules:{p}": _FRU % ("the SOLiD ALLIANCE nBIU datasheet", "the 19 in unit sizes") for p in ("nMPSU_AC", "nMPSU_DC")},
-    **{f"modules:{p}": _FRU % ("the V-SOL V5600X datasheet", "chassis data") for p in ("PDX701", "FX701")},
-    **{f"modules:{p}": _FRU % ("the ZTE ZXR10 9900 datasheet", "chassis data")
+    **{f"modules:{p}": _FRU % ("the SOLiD ALLIANCE nBIU datasheet v1.0c (re-read 2026-10-31)", "the 482.6 x 132.5 x 455.0 mm nBIU chassis and its 28 kg loaded weight") for p in ("nMPSU_AC", "nMPSU_DC")},
+    **{f"modules:{p}": _FRU % ("the V-SOL V5600X datasheet V1.0 (re-read 2026-10-31)", "the V5600X7 442 x 299 x 266.7 mm chassis and the ordering table") for p in ("PDX701", "FX701")},
+    **{f"modules:{p}": _FRU % ("the ZTE ZXR10 9900/9900-S datasheet (re-read 2026-10-31)", "order codes and whole-chassis weights; non-S 9900 module envelopes are not transferred to S-series parts")
        for p in ("9900ACPWA", "9900DCPWA", "9900FANB", "9900-SACPWA", "9900-SDCPWA", "9900-SFANA")},
-    **{f"modules:{p}": _FRU % ("the ZTE ZXR10 5960 datasheet", "chassis data")
+    **{f"modules:{p}": _FRU % ("the ZTE ZXR10 5960 product page and datasheet (re-read 2026-10-31)", "chassis H x W x D and the two internal 40 x 40 x 20 mm fans per fan module")
        for p in ("5960-PWR-AC70", "5960-PWR-DC40", "5960-PWR-DC80", "5960H-FAN", "5960M-FAN")},
     "power:BPE72V60ART2U": "no verified module dimensions: the pack dimensions are UNVERIFIED (CyberPower page not read) and the V figures of BP72V60ART2U must not be transferred",
     **{f"power:{p}": "no verified module dimensions: the Vertiv datasheet publishes no module mm figure (pack dimensions UNVERIFIED)"
