@@ -42,9 +42,24 @@ DESKTOP_RESERVE_MB = 4096
 DESKTOP_RESERVE_CORES = 2
 DESKTOP_RENDER_THREADS = 1
 DESKTOP_RENDER_DUTY = .25
-DESKTOP_RENDER_START_C = 70.0  # Surya 2026-10-31: laptop idles at ~61-63 C
-DESKTOP_RENDER_PAUSE_C = 80.0
-DESKTOP_RENDER_RESUME_C = 70.0
+def _on_ac_power():
+    """True when a mains adapter reports online (Linux sysfs); False on battery or unknown."""
+    for path in glob.glob('/sys/class/power_supply/*'):
+        try:
+            with open(os.path.join(path, 'type')) as t, open(os.path.join(path, 'online')) as o:
+                if t.read().strip() == 'Mains' and o.read().strip() == '1':
+                    return True
+        except OSError:
+            continue
+    return False
+
+
+# Surya 2026-10-31: the strict limits apply on battery only (laptop idles ~62 C).
+# On AC there is no start gate; the pause stays as a hardware-safety backstop.
+if _on_ac_power():
+    DESKTOP_RENDER_START_C, DESKTOP_RENDER_PAUSE_C, DESKTOP_RENDER_RESUME_C = 999.0, 95.0, 85.0
+else:
+    DESKTOP_RENDER_START_C, DESKTOP_RENDER_PAUSE_C, DESKTOP_RENDER_RESUME_C = 70.0, 80.0, 70.0
 GRAPHICAL_PROCESSES = {'gnome-shell', 'kwin_wayland', 'kwin_x11', 'plasmashell', 'Xorg', 'Xwayland'}
 
 try:
