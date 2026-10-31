@@ -64,7 +64,7 @@ def render_job(glb, prefix):
     scene.eevee.shadow_pool_size = '128'  # default 512 MB of shadow atlas; three softboxes need a fraction
     scene.render.image_settings.file_format = 'PNG'
     scene.view_settings.view_transform = 'AgX'
-    scene.view_settings.exposure = -0.7
+    scene.view_settings.exposure = -0.4  # was -0.7; dark-object boost below is QA lighting only, the GLB is untouched
 
     world = bpy.data.worlds.new('studio')
     scene.world = world
@@ -90,6 +90,18 @@ def render_job(glb, prefix):
     softbox('key', centre + Vector((-.35, -.7, .55)), 28, .7)
     softbox('fill', centre + Vector((.6, -.6, .1)), 10, .7)
     softbox('rim', centre + Vector((.1, .8, .5)), 16, .6)
+
+    # Dark objects (black cabinets, black chassis) vanish against the dark backdrop: mean base-colour luminance below
+    # ~0.12 gets a low frontal fill and two grazing side rims so edges and perforation still read.
+    lums = []
+    for m in bpy.data.materials:
+        if m.use_nodes and 'Principled BSDF' in m.node_tree.nodes:
+            c = m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value
+            lums.append(.2126 * c[0] + .7152 * c[1] + .0722 * c[2])
+    if lums and sum(lums) / len(lums) < .12:
+        softbox('dark-fill', centre + Vector((0, -1.0, .05)), 220, 1.2)
+        softbox('dark-rim-l', centre + Vector((-.9, .1, .3)), 260, .6)
+        softbox('dark-rim-r', centre + Vector((.9, .1, .3)), 260, .6)
 
     bpy.ops.mesh.primitive_plane_add(size=3, location=(centre.x, centre.y, lo.z - .03))
     floor = bpy.context.object
