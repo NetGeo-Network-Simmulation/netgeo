@@ -16,13 +16,17 @@ export const RACK_ASSET_URLS: Readonly<Record<string, string>> = {
 const cache: Record<string, THREE.Group> = {};
 const inflight: Record<string, Promise<void> | undefined> = {};
 
-/** The exporter writes the rail alpha as BLEND; the EIA holes want a hard cut-out, the perforated doors want blending. */
+/**
+ * Rail holes and door perforation export as alphaMode MASK (hard cut-out, cutoff 0.5 rail / 0.1 door): the metal between
+ * holes renders opaque, never blended. Both are seen from either side, so they are double-sided.
+ */
 function tuneMaterials(scene: THREE.Group) {
   scene.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
     const m = o.material as THREE.MeshStandardMaterial;
-    if (m.name.endsWith('-rail')) { m.transparent = false; m.alphaTest = 0.5; m.depthWrite = true; m.side = THREE.DoubleSide; }
-    else if (m.name.endsWith('-door')) { m.transparent = true; m.alphaTest = 0.02; m.depthWrite = false; }
+    if (!/-(rail|door)$/.test(m.name)) return;
+    m.transparent = false; m.depthWrite = true; m.side = THREE.DoubleSide;
+    m.alphaTest ||= m.name.endsWith('-door') ? 0.1 : 0.5;
   });
 }
 

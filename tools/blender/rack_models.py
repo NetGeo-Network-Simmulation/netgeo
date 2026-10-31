@@ -34,8 +34,9 @@ HOLE_OFFS = (6.35, 22.225, 38.1)   # 15.875 / 15.875 mm inside a U, 12.7 mm acro
 RAIL_Z0 = 55.0             # same as rack3d.ts
 FRONT_RAIL_OFF, REAR_RAIL_OFF = 90.0, 160.0   # from the envelope; same as rack3d.ts
 DOOR_T, HANDLE = 14.0, 14.0
-PX_U = 96                  # rail texture pixels per U
-RAIL_W_PX = 55             # 25.5 mm flange
+PX_U = 192                 # rail texture pixels per U
+RAIL_W_PX = 110            # 25.5 mm flange
+GLYPH_SX, GLYPH_SY = 4, 6  # rail number pixel size: 0.93 x 1.39 mm per font cell, glyph 2.8 x 6.9 mm
 FLANGE_W = RAIL_W_PX * RU / PX_U
 PERF_PITCH = 8.0           # authored hole pitch of the door texture, mm
 
@@ -85,10 +86,10 @@ def _image(name, w, h, pixels):
 
 
 def rail_image(u):
-    """Zinc flange, square EIA holes (alpha 0), a number at the middle hole of every U (1 = bottom)."""
+    """Zinc flange, square EIA holes (alpha 0), a 7 mm tall number beside the middle hole of every U (1 = bottom)."""
     s = PX_U / RU
     w, h = RAIL_W_PX, PX_U * u
-    zinc, ink = (.69, .71, .72, 1.0), (.10, .10, .11, 1.0)
+    zinc, ink = (.69, .71, .72, 1.0), (.06, .06, .07, 1.0)
     hole_rows = set()
     for o in HOLE_OFFS:
         c = o * s
@@ -97,22 +98,22 @@ def rail_image(u):
     solid = list(zinc) * w
     holed = list(zinc) * x0 + [0, 0, 0, 0] * (x1 - x0) + list(zinc) * (w - x1)
     mid = int(round(HOLE_OFFS[1] * s))
+    gh = 5 * GLYPH_SY
+    cell = 3 * GLYPH_SX + 2
     pix = []
     for k in range(1, u + 1):
         text = str(k)
-        tw = len(text) * 6 + (len(text) - 1) * 2
         for r in range(PX_U):
             row = list(holed if r in hole_rows else solid)
-            gy = r - (mid - 5)          # glyph row from the bottom of a 10 px tall glyph
-            if 0 <= gy < 10:
+            gy = r - (mid - gh // 2)    # glyph row from the bottom
+            if 0 <= gy < gh and len(text) * cell - 2 <= x0 - 3:
                 for i, ch in enumerate(text):
-                    bits = _FONT[ch][(4 - gy // 2) * 3:(4 - gy // 2) * 3 + 3]
+                    bits = _FONT[ch][(4 - gy // GLYPH_SY) * 3:(4 - gy // GLYPH_SY) * 3 + 3]
                     for bx, bit in enumerate(bits):
                         if bit == '1':
-                            for dx in (0, 1):
-                                px = 2 + i * 8 + bx * 2 + dx
-                                if px < x0 - 1 and px < w and tw <= x0:
-                                    row[px * 4:px * 4 + 4] = ink
+                            for dx in range(GLYPH_SX):
+                                px = 3 + i * cell + bx * GLYPH_SX + dx
+                                row[px * 4:px * 4 + 4] = ink
             pix += row
     return _image('rail-holes', w, h, pix)
 
@@ -136,7 +137,7 @@ def perf_image(open_fraction, rgb):
     return _image('perforation', tw, th, pix)
 
 
-def _material(name, rgb, rough, metal, image=None, double=False, blend=False):
+def _material(name, rgb, rough, metal, image=None, double=False, cutoff=0.5):
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     bsdf = mat.node_tree.nodes['Principled BSDF']
@@ -149,10 +150,14 @@ def _material(name, rgb, rough, metal, image=None, double=False, blend=False):
         tex.image = image
         tex.interpolation = 'Linear'
         mat.node_tree.links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
-        mat.node_tree.links.new(tex.outputs['Alpha'], bsdf.inputs['Alpha'])
+        # alpha > cutoff -> glTF alphaMode MASK: holes are cut out, the metal between them stays fully opaque. The perforation
+        # cutoff is low (0.1) so mip-averaged texels at a distance (15-30 % metal) still read as solid sheet, not as a ghost.
+        clip = mat.node_tree.nodes.new('ShaderNodeMath')
+        clip.operation = 'GREATER_THAN'
+        clip.inputs[1].default_value = cutoff
+        mat.node_tree.links.new(tex.outputs['Alpha'], clip.inputs[0])
+        mat.node_tree.links.new(clip.outputs['Value'], bsdf.inputs['Alpha'])
     mat.use_backface_culling = not double
-    if blend and hasattr(mat, 'surface_render_method'):
-        mat.surface_render_method = 'BLENDED'
     return mat
 
 
@@ -179,7 +184,7 @@ class Parts:
                 for loop in f.loops:
                     loop[layer].uv = uv(loop.vert.co) if callable(uv) else uv
 
-    def box(self, group, mat, c, s, bevel=0.0, uv=(.02, .5)):
+    def box(self, group, mat, c, s, bevel=0.0, uv=(.02, .5), segs=1):
         bm = self.bm(group, mat)
         verts = bmesh.ops.create_cube(bm, size=1.0)['verts']
         bmesh.ops.scale(bm, vec=Vector(s), verts=verts)
@@ -187,7 +192,7 @@ class Parts:
         faces = list({f for v in verts for f in v.link_faces})
         if bevel > 0 and min(s) > 2.5 * bevel:
             edges = list({e for v in verts for e in v.link_edges})
-            res = bmesh.ops.bevel(bm, geom=edges, offset=bevel, offset_type='OFFSET', segments=1, affect='EDGES')
+            res = bmesh.ops.bevel(bm, geom=edges, offset=bevel, offset_type='OFFSET', segments=segs, affect='EDGES')
             faces = [g for g in res['faces']] + faces
             faces = [f for f in set(faces) if f.is_valid]
         self._uv(bm, faces, uv)
@@ -278,7 +283,7 @@ def build(key, out):
     for sx in (-1, 1):
         for sy in (-1, 1):
             P.box('shell', 'main', (sx * (fw - post_w / 2), sy * (door_in - post_d / 2), (h - 20) / 2),
-                  (post_w, post_d, h - 20), bevel=3)
+                  (post_w, post_d, h - 20), bevel=3, segs=2)
     for sy in (-1, 1):
         for z, hh in ((20.0, 40.0), (h - 20 - 15, 30.0)):
             P.box('shell', 'main', (0, sy * (door_in - post_d / 2), z), (2 * fw - 2 * post_w, post_d, hh), bevel=2.5)
@@ -320,7 +325,17 @@ def build(key, out):
     else:  # 'strips': side cable entry via brush strips across the entire depth
         holes = [(sx * (w / 2 - 130), 0, 210, 2 * door_in - 120) for sx in (-1, 1)]
     hole_rects = [(cx - ww / 2, cy - dd / 2, cx + ww / 2, cy + dd / 2) for cx, cy, ww, dd in holes]
-    P.plate_with_holes('shell', 'main', (-w / 2, -door_in, w / 2, door_in), hole_rects, h - 20, h)
+    # the slab top sits 1.2 mm under the envelope; a raised perimeter lip and dark seam lines (panel joints) bring it to h
+    P.plate_with_holes('shell', 'main', (-w / 2, -door_in, w / 2, door_in), hole_rects, h - 20, h - 1.2)
+    lip = 7.0
+    for sy in (-1, 1):
+        P.box('shell', 'main', (0, sy * (door_in - lip / 2), h - .6), (w, lip, 1.2))
+    for sx in (-1, 1):
+        P.box('shell', 'main', (sx * (w / 2 - lip / 2), 0, h - .6), (lip, 2 * door_in - 2 * lip, 1.2))
+    seams = [(0, -150.0, w - 2 * lip, 1.6)] if s['roof'] == 'apc' else [(0, 0, 2 * (w / 2 - 235) - 4, 1.6)]  # joints between roof pieces
+    seams += [(0, sy * (door_in - lip - 12), w - 2 * lip - 24, 1.4) for sy in (-1, 1)]                          # inset fold lines
+    for cx, cy, sw, sd in seams:
+        P.box('shell', 'dark', (cx, cy, h - 1.2 + .3), (sw, sd, .6))
     for i, (cx, cy, ww, dd) in enumerate(holes):
         along_x = ww >= dd
         for sgn in (-1, 1):
@@ -329,57 +344,86 @@ def build(key, out):
             else:
                 P.box('shell', 'dark', (cx + sgn * (ww / 4 + 1.5), cy, h - 12), (ww / 2 - 3, dd - 4, 10), bevel=1.2)
 
-    # side panels with lock cylinder (V: removable, locking); Rittal ships without side panels
+    # side panels (V: removable, locking); Rittal ships without side panels. Latch hardware stays inside the w envelope.
     if s['sides']:
         for sx in (-1, 1):
-            P.box('shell', 'main', (sx * (w / 2 - 4), 0, h / 2), (8.0, 2 * door_in - 4, h - 60), bevel=2)
-            P.cyl('shell', 'dark', (sx * (w / 2 - 3), -door_in + 40, h / 2 + 150), 9, 6, axis='x')
+            P.box('shell', 'main', (sx * (w / 2 - 4.4), 0, h / 2), (7.2, 2 * door_in - 8, h - 70), bevel=2, segs=2)
+            ly = -door_in + 45
+            P.box('shell', 'dark', (sx * (w / 2 - 1.5), ly, h / 2 + 150), (3.0, 30, 78), bevel=1.2)      # lock escutcheon
+            P.cyl('shell', 'dark', (sx * (w / 2 - 1.5), ly, h / 2 + 168), 8, 3, axis='x')               # key cylinder
+            P.box('shell', 'main', (sx * (w / 2 - 1.5), ly, h / 2 + 130), (3.0, 20, 24), bevel=1.0)     # turn tab
+            for zz in (110.0, h - 110.0):                                                                # edge latches
+                P.box('shell', 'dark', (sx * (w / 2 - 1.5), ly, zz), (3.0, 24, 16), bevel=1.0)
 
     # casters + leveling feet below the frame (V: AR3100 has both; the cabinet 1991 mm height excludes them, see ledger)
     if s['casters']:
         for sx in (-1, 1):
             for sy in (-1, 1):
-                P.cyl('casters', 'dark', (sx * (w / 2 - 60), sy * (d / 2 - 70), -44), 26, 16, axis='x', n=18)
-                P.box('casters', 'dark', (sx * (w / 2 - 60), sy * (d / 2 - 70), -12), (30, 40, 14), bevel=2)
-                P.cyl('feet', 'dark', (sx * (w / 2 - 22), sy * (d / 2 - 28), -22), 16, 22, n=12)
+                cx, cy = sx * (w / 2 - 60), sy * (d / 2 - 70)
+                P.box('casters', 'dark', (cx, cy, -4), (64, 64, 8), bevel=2, segs=2)                  # mounting plate
+                P.box('casters', 'dark', (cx, cy, -14), (22, 22, 12), bevel=2)                        # swivel stem
+                for fx_ in (-1, 1):
+                    P.box('casters', 'dark', (cx + fx_ * 15, cy, -36), (4, 34, 46), bevel=1)          # fork legs
+                P.cyl('casters', 'dark', (cx, cy, -44), 26, 18, axis='x', n=22)                      # wheel
+                P.cyl('casters', 'main', (cx, cy, -44), 8, 26, axis='x', n=10)                       # hub / axle
+                fx2, fy2 = sx * (w / 2 - 22), sy * (d / 2 - 28)
+                P.cyl('feet', 'dark', (fx2, fy2, -20), 5, 36, n=8)                                   # threaded stem
+                P.box('feet', 'dark', (fx2, fy2, -4), (30, 30, 8), bevel=1.5)                         # stem nut plate
+                P.cyl('feet', 'dark', (fx2, fy2, -40), 18, 8, n=16)                                  # pad
 
     # doors
     perf = perf_image(s['perf'], s['main'])
     pivots = {}
 
-    def door(group, side_y, sx_hinge, x_lo, x_hi, handle_x, rod):
-        """Door leaf spanning x_lo..x_hi; hinge on the `sx_hinge` edge, skin faces `side_y` (-1 front, +1 rear)."""
+    def door(group, side_y, sx_hinge, x_lo, x_hi, handle_x, rod, outer_handle=True):
+        """Door leaf spanning x_lo..x_hi; hinge on the `sx_hinge` edge, skin faces `side_y` (-1 front, +1 rear).
+        rod = number of locking points (0 none, 2 top/bottom, 4 adds two bolts on the latch stile)."""
         y_out = side_y * (d / 2 - HANDLE)
+        y_in = y_out - side_y * DOOR_T                                  # inner skin
         y_mid = y_out - side_y * DOOR_T / 2
         piv_x = x_lo + 7 if sx_hinge < 0 else x_hi - 7
         pivots[group] = (piv_x, y_mid, h / 2)
         z0, z1, st = 30.0, h - 30.0, 40.0
         for sx0, sx1 in ((x_lo, x_lo + st), (x_hi - st, x_hi)):
-            P.box(group, 'main', ((sx0 + sx1) / 2, y_mid, (z0 + z1) / 2), (sx1 - sx0, DOOR_T, z1 - z0), bevel=2)
+            P.box(group, 'main', ((sx0 + sx1) / 2, y_mid, (z0 + z1) / 2), (sx1 - sx0, DOOR_T, z1 - z0), bevel=2.4, segs=2)
         for zz in (z0 + st / 2, z1 - st / 2):
-            P.box(group, 'main', ((x_lo + x_hi) / 2, y_mid, zz), (x_hi - x_lo - 2 * st, DOOR_T, st), bevel=2)
+            P.box(group, 'main', ((x_lo + x_hi) / 2, y_mid, zz), (x_hi - x_lo - 2 * st, DOOR_T, st), bevel=2.4, segs=2)
         px0, px1, pz0, pz1 = x_lo + st, x_hi - st, z0 + st, z1 - st
         P.quad(group, 'door', [(px0, y_mid, pz0), (px1, y_mid, pz0), (px1, y_mid, pz1), (px0, y_mid, pz1)], (0, -side_y, 0),
                lambda v: ((v.x - px0) / PERF_PITCH, (v.z - pz0) / (PERF_PITCH * math.sqrt(3))))
-        P.box(group, 'dark', (handle_x, y_out + side_y * HANDLE / 2, h / 2), (26, HANDLE, 130), bevel=3)
-        P.cyl(group, 'dark', (handle_x, y_out + side_y * HANDLE / 2, h / 2 + 90), 9, HANDLE, axis='y')
+        lock_dir = 1 if handle_x > (x_lo + x_hi) / 2 else -1             # latch stile side
+        if outer_handle:                                                  # base plate, lever, key cylinder (all inside the d envelope)
+            P.box(group, 'dark', (handle_x, y_out + side_y * 2, h / 2), (36, 4, 160), bevel=1.5)
+            P.box(group, 'dark', (handle_x, y_out + side_y * 9.5, h / 2 - 10), (20, 9, 104), bevel=3, segs=2)
+            P.cyl(group, 'main', (handle_x, y_out + side_y * 5, h / 2 + 62), 8, 6, axis='y', n=14)
+        else:                                                             # adjacent door: internal swing lever only (V)
+            P.box(group, 'dark', (handle_x, y_in - side_y * 5, h / 2), (18, 8, 120), bevel=2)
+            P.cyl(group, 'dark', (handle_x, y_in - side_y * 5, h / 2 + 70), 9, 8, axis='y', n=12)
+        hx = x_lo + 14 if sx_hinge < 0 else x_hi - 14                      # hinge leaves: door side on the inner skin
+        hdir = 1 if sx_hinge < 0 else -1
         for zz in (120.0, h / 3, 2 * h / 3, h - 120.0):
-            P.cyl(group, 'dark', (piv_x, y_mid, zz), 7, 70, n=10)
-        if rod:  # four-point locking rod on the inner face of the latch stile (V: Rittal)
+            P.cyl(group, 'dark', (piv_x, y_mid, zz), 6.5, 62, n=12)        # captive pin barrel
+            P.box(group, 'dark', (hx + hdir * 6, y_in - side_y * 1.5, zz), (28, 3, 60), bevel=1.0)
+            P.box('shell', 'dark', (piv_x, side_y * (door_in + 1.5), zz), (18, 11, 56), bevel=1.2)   # frame-side bracket
+        if rod:                                                           # locking rod on the inner face of the latch stile (V: Rittal)
             lx = handle_x
-            P.box(group, 'dark', (lx, y_mid - side_y * (DOOR_T / 2 + 3), h / 2), (8, 6, h - 260), bevel=1)
+            P.box(group, 'dark', (lx, y_in - side_y * 3, h / 2), (8, 6, h - 260), bevel=1)
             for zz in (150.0, h - 150.0):
-                P.box(group, 'dark', (lx, y_mid - side_y * (DOOR_T / 2 + 6), zz), (20, 12, 20), bevel=1.5)
+                P.box(group, 'dark', (lx, y_in - side_y * 6, zz), (20, 12, 20), bevel=1.5)
+            if rod >= 4:                                                  # four-point: side bolts into the latch-side post
+                for zz in (h / 3, 2 * h / 3):
+                    P.box(group, 'dark', (x_hi - 14 if lock_dir > 0 else x_lo + 14, y_in - side_y * 3, zz), (14, 6, 24), bevel=1)
 
-    door('door_front', -1, -1, -w / 2 + 2, w / 2 - 2, w / 2 - 40, s['rod'])
-    door('door_rear_l', 1, -1, -w / 2 + 2, -2, -22, s['rod'])
-    door('door_rear_r', 1, 1, 2, w / 2 - 2, 22, False)
+    gap = 3.5                                                             # reveal between door leaf and frame / roof / base
+    door('door_front', -1, -1, -w / 2 + gap, w / 2 - gap, w / 2 - 40, 4 if s['rod'] else 0)
+    door('door_rear_l', 1, -1, -w / 2 + gap, -1.5, -22, 4 if s['rod'] else 0)
+    door('door_rear_r', 1, 1, 1.5, w / 2 - gap, 22, 2 if s['rod'] else 0, outer_handle=not s['rod'])
 
     mats = {
         'main': _material(f'{key}-main', s['main'], s['main_rough'], s['main_metal']),
         'dark': _material(f'{key}-dark', s['dark'], .55, .45),
         'rail': _material(f'{key}-rail', (176, 180, 184), .45, .55, image=rail_image(u), double=False),
-        'door': _material(f'{key}-door', s['main'], .55, .35, image=perf, double=True, blend=True),
+        'door': _material(f'{key}-door', s['main'], .55, .35, image=perf, double=True, cutoff=0.1),
     }
     for g in pivots:
         pivots_obj[g] = _empty(g, pivots[g], hinge='left' if g in ('door_front', 'door_rear_l') else 'right', hinge_axis='y')
