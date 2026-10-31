@@ -1,0 +1,181 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "NXA-PAC-650W-PE",
+      "vendor": "Cisco",
+      "category": "psu",
+      "airflow": "back-to-front",
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:cisco-n9k-c93180yc-fx3-leaf"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_n93xxx_system_specs.html",
+          "note": "650 W, 12 VDC output, 100-240 VAC input, 47-63 Hz."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_n93xxx_system_specs.html",
+          "note": "AC input 100-240 VAC nominal, 90-132 / 180-264 VAC ranges."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_n93xxx_system_specs.html",
+          "note": "80 PLUS Platinum (Climate Savers Platinum efficiency)."
+        },
+        "airflow": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_n93xxx_system_specs.html",
+          "note": "Cisco labels the module 'PE' (port-side exhaust). NetGeo draws the port side as the front, so exhaust through the port side is back-to-front and intake is front-to-back; the mapping is derived, the Cisco label is V."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_overview1.html",
+          "note": "Field replaceable during operation with the second supply installed."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_n93xxx_system_specs.html",
+          "note": "Power supply module 2.42 lb (1.1 kg)."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/datasheet-c78-744052.html",
+          "note": "Listed as a compatible power supply of N9K-C93180YC-FX3 (data sheet Table 5)."
+        }
+      },
+      "display_name": "Cisco NXA-PAC-650W-PE (650 W AC power supply, port-side exhaust)",
+      "input": "ac",
+      "power": {
+        "rated_w": 650
+      },
+      "efficiency_rating": "80 PLUS Platinum",
+      "weight_kg": 1.1
+    },
+    {
+      "part": "NXA-PAC-650W-PI",
+      "vendor": "Cisco",
+      "category": "psu",
+      "airflow": "front-to-back",
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:cisco-n9k-c93180yc-fx3-leaf"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_n93xxx_system_specs.html",
+          "note": "650 W, 12 VDC output, 100-240 VAC input, 47-63 Hz."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_n93xxx_system_specs.html",
+          "note": "AC input 100-240 VAC nominal, 90-132 / 180-264 VAC ranges."
+        },
+        "efficiency": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_n93xxx_system_specs.html",
+          "note": "80 PLUS Platinum (Climate Savers Platinum efficiency)."
+        },
+        "airflow": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_n93xxx_system_specs.html",
+          "note": "Cisco labels the module 'PI' (port-side intake). NetGeo draws the port side as the front, so exhaust through the port side is back-to-front and intake is front-to-back; the mapping is derived, the Cisco label is V."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_overview1.html",
+          "note": "Field replaceable during operation with the second supply installed."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_n93xxx_system_specs.html",
+          "note": "Power supply module 2.42 lb (1.1 kg)."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/datasheet-c78-744052.html",
+          "note": "Listed as a compatible power supply of N9K-C93180YC-FX3 (data sheet Table 5)."
+        }
+      },
+      "display_name": "Cisco NXA-PAC-650W-PI (650 W AC power supply, port-side intake)",
+      "input": "ac",
+      "power": {
+        "rated_w": 650
+      },
+      "efficiency_rating": "80 PLUS Platinum",
+      "weight_kg": 1.1
+    },
+    {
+      "part": "NXA-FAN-35CFM-PE",
+      "vendor": "Cisco",
+      "category": "fan",
+      "airflow": "back-to-front",
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:cisco-n9k-c93180yc-fx3-leaf"
+      ],
+      "field_provenance": {
+        "airflow": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_n93xxx_system_specs.html",
+          "note": "Cisco labels the module 'PE' (port-side exhaust). NetGeo draws the port side as the front, so exhaust through the port side is back-to-front and intake is front-to-back; the mapping is derived, the Cisco label is V."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_overview1.html",
+          "note": "Field replaceable during operation; the switch runs in +1 fan redundancy."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_n93xxx_system_specs.html",
+          "note": "Fan module 0.26 lb (0.12 kg)."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/datasheet-c78-744052.html",
+          "note": "Listed as a compatible fan module of N9K-C93180YC-FX3 (data sheet Table 6)."
+        }
+      },
+      "display_name": "Cisco NXA-FAN-35CFM-PE (35 CFM fan module, port-side exhaust)",
+      "weight_kg": 0.12
+    },
+    {
+      "part": "NXA-FAN-35CFM-PI",
+      "vendor": "Cisco",
+      "category": "fan",
+      "airflow": "front-to-back",
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:cisco-n9k-c93180yc-fx3-leaf"
+      ],
+      "field_provenance": {
+        "airflow": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_n93xxx_system_specs.html",
+          "note": "Cisco labels the module 'PI' (port-side intake). NetGeo draws the port side as the front, so exhaust through the port side is back-to-front and intake is front-to-back; the mapping is derived, the Cisco label is V."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_overview1.html",
+          "note": "Field replaceable during operation; the switch runs in +1 fan redundancy."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_n93xxx_system_specs.html",
+          "note": "Fan module 0.26 lb (0.12 kg)."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/datasheet-c78-744052.html",
+          "note": "Listed as a compatible fan module of N9K-C93180YC-FX3 (data sheet Table 6)."
+        }
+      },
+      "display_name": "Cisco NXA-FAN-35CFM-PI (35 CFM fan module, port-side intake)",
+      "weight_kg": 0.12
+    }
+  ]
+}

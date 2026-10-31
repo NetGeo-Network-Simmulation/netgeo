@@ -6,7 +6,7 @@
     "modules"
   ],
   "device_count": 0,
-  "module_count": 243,
+  "module_count": 247,
   "assets": {
     "module:A9K-24X10GE-1G-SE": {"body": "/3d/modules/a9k-24x10ge-1g-se.glb"},
     "module:A9K-4X100GE-QSFP28": {"body": "/3d/modules/a9k-4x100ge-qsfp28.glb"},

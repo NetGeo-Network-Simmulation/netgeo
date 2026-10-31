@@ -32,8 +32,8 @@ def _isolate_user_pack_state(monkeypatch, tmp_path):
 # just needs to stay in sync so the parametrized test below is meaningful).
 _REAL_PACKS = {
     "olt": 13,
-    "routers": 21,
-    "switches": 32,
+    "routers": 22,
+    "switches": 34,
     "firewalls": 20,
     "onu": 11,
     "wireless-ap": 12,
@@ -755,7 +755,8 @@ async def test_bundled_switches_pack_exposes_c9300_provenance_and_rights_note(cl
     builder = (Path(__file__).resolve().parents[2] / "scripts/build_c9300_pack.py").read_text(encoding="utf-8")
     packs = {p["id"]: p for p in (await client.get("/api/device-packs")).json()}
     switches = packs["switches"]
-    cisco = [p for p in switches["provenance"] if p["source"].startswith("https://www.cisco.com/")]
+    cisco = [p for p in switches["provenance"]
+             if p["source"].startswith("https://www.cisco.com/") and p.get("scope") != "cisco-n9k-c93180yc-fx3-leaf"]
     assert len(cisco) == 6
     assert all(p["scope"] == "cisco-c9300-48p-access" and p["source"] in builder for p in cisco)
     assert "does not claim ownership of or relicense these names or facts" in switches["rights_note"]
@@ -792,6 +793,7 @@ def test_trademark_pending_assets_have_scoped_logo_rights_notice():
     assert sorted(key for manifest in manifests for key, asset in manifest.get("assets", {}).items()
                   if asset.get("trademark_pending")) == sorted([
         "chassis-arista-7050cx3-32c", "chassis-arista-7050sx3-48yc8c", "chassis-aruba-2930f",
+        "chassis-cisco-n93180yc-fx3", "chassis-nokia-7220-ixr-d3l", "chassis-nokia-7750-sr-1se",
         "chassis-cisco-asr9006", "chassis-cisco-c8235-e-g2", "chassis-cisco-c9166",
         "chassis-cisco-c9300-48p-nm8x", "chassis-cisco-c9500-32c", "chassis-fortinet-fg120g",
         "chassis-huawei-bbu5900", "chassis-huawei-eg8145x6-10", "chassis-huawei-ma5800-x2",

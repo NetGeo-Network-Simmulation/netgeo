@@ -443,6 +443,15 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
       slug: 'hpe-dl380-gen12-8sff', family: 'chassis-hpe-dl380-gen12', pack: 'servers', w: 0.4826, h: 0.0875, l: 0.727,
       bays: ['slot_ocp1', 'slot_ocp2'], absent: ['psu_bay_1', 'fan_bay_1'],
     },
+    {
+      slug: 'cisco-n9k-c93180yc-fx3-leaf', family: 'chassis-cisco-n93180yc-fx3', pack: 'switches', w: 0.4826, h: 0.044, l: 0.496,
+      bays: ['psu_bay_1', 'psu_bay_2', ...Array.from({ length: 4 }, (_, i) => `fan_bay_${i + 1}`)], absent: ['psu_bay_3', 'fan_bay_5'],
+    },
+    {
+      slug: 'nokia-7220-ixr-d3l-leaf', family: 'chassis-nokia-7220-ixr-d3l', pack: 'switches', w: 0.4826, h: 0.0432, l: 0.515,
+      bays: ['psu_bay_1', 'psu_bay_2', ...Array.from({ length: 6 }, (_, i) => `fan_bay_${i + 1}`)], absent: ['psu_bay_3', 'fan_bay_7'],
+    },
+    { slug: 'nokia-7750-sr-1se-edge', family: 'chassis-nokia-7750-sr-1se', pack: 'routers', w: 0.4826, h: 0.1333, l: 0.6779, bays: [], absent: ['psu_bay_1', 'fan_bay_1'] },
   ];
   it.each(IND2)('loads the $slug IND2 fidelity chassis with its exact envelope, logo mesh and bay anchors', async (c) => {
     const manifest = JSON.parse(await readFile(path.resolve(__dirname, `../../../../network/devices/packs/${c.pack}/manifest.json`), 'utf8'));

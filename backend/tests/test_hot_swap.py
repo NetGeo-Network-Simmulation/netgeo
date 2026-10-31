@@ -32,7 +32,10 @@ EVIDENCE_DEVICES = {  # every V=true row of memory-vault/research/hot-swap-evide
     # NETGEAR PSU installation guide (APS1000W/PSU_IG_EN.pdf) lists M4300-52G-POE+: "In models with more than one PSU, the PSUs are hot-pluggable."
     # Juniper EX4400 hardware guide: PSUs, fans and extension modules are hot-removable/hot-insertable FRUs;
     # an extension module must be taken offline first, but the switch itself stays powered.
-    "netgear-m4300-52g-poe-plus", "juniper-ex4400-48p"}
+    "netgear-m4300-52g-poe-plus", "juniper-ex4400-48p",
+    # Cisco hardware overview: "Replace one fan module or one power supply module during operations"; Nokia 7220 IXR-D data sheet Table 1:
+    # hot-swappable power supplies and fan modules "Yes".
+    "cisco-n9k-c93180yc-fx3-leaf", "nokia-7220-ixr-d3l-leaf"}
 
 
 def slot(sid, **kw):
@@ -99,7 +102,7 @@ def test_pack_data_comes_only_from_the_v_rows():
     assert "r1s1" not in marked["lenovo-sr650-v4"] and "ocp1" not in marked["lenovo-sr650-v4"]
     assert "nm" not in marked["cisco-c9300-48p-access"]
     assert marked["juniper-ex4400-48p"] == {"psu1": True, "psu2": True, "fan1": True, "fan2": True, "em": True}
-    assert sum(len(v) for v in marked.values()) == 105  # previous 104 plus the verified EX4400 extension-module FRU slot
+    assert sum(len(v) for v in marked.values()) == 119  # previous 105 plus 6 Cisco N93180YC-FX3 and 8 Nokia 7220 IXR-D3L PSU/fan slots
 
 
 # --- API -----------------------------------------------------------------------
