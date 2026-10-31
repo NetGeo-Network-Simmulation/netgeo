@@ -79,6 +79,7 @@ from fastapi.concurrency import run_in_threadpool
 
 from app.exceptions.base import SeekUnavailable
 from app.models import Topology, project_capabilities
+from app.models.schemas import NODE_UI_ONLY_FIELDS
 from app.services.events import get_bus
 from engine.netstack import Network
 from engine.netstack.cli import CliSession
@@ -124,7 +125,7 @@ def _console_config(node):
 
 
 def _fingerprint(topo: Topology) -> str:
-    blob = topo.model_dump_json()
+    blob = topo.model_dump_json(exclude={"nodes": {"__all__": NODE_UI_ONLY_FIELDS}})
     return hashlib.sha256(blob.encode()).hexdigest()
 
 

@@ -246,6 +246,13 @@ class Node(_Base):
     power_state: PowerState = "on"
 
 
+# Node fields that never change lab behaviour: canvas/map/rack placement, runtime status, config pointer.
+# Lab fingerprints skip them so tidying the canvas does not rebuild a lab (audit #4).
+NODE_UI_ONLY_FIELDS = frozenset(
+    {"x", "y", "lat", "lon", "status", "rack_id", "ru_start", "ru_span", "site_id", "mount", "config_ref"}
+)
+
+
 class NodeCreate(_Base):
     project_id: str
     name: str

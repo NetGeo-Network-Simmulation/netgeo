@@ -14,6 +14,7 @@ from __future__ import annotations
 import logging
 
 from app.models import Link, Node
+from app.models.schemas import NODE_UI_ONLY_FIELDS
 from app.services import wireless as wsvc
 from app.services.events import get_bus
 from app.store import MemoryRepository, NotFound
@@ -32,10 +33,12 @@ async def _publish_plan(repo: MemoryRepository, project_id: str) -> None:
     )
 
 
-async def node_changed(repo: MemoryRepository, node: Node) -> None:
-    """A node was created or updated."""
-    from app.services.emul_lab import get_emul_lab_manager
-    await get_emul_lab_manager().destroy(node.project_id)
+async def node_changed(repo: MemoryRepository, node: Node, fields: set[str] | None = None) -> None:
+    """A node was created or updated. ``fields`` = what a PATCH touched; a pure
+    move/placement edit keeps the live emulated lab (audit #4)."""
+    if fields is None or not fields <= NODE_UI_ONLY_FIELDS:
+        from app.services.emul_lab import get_emul_lab_manager
+        await get_emul_lab_manager().destroy(node.project_id)
     try:
         get_bus().publish(
             {"type": "node.updated", "node": node.model_dump(mode="json")},
