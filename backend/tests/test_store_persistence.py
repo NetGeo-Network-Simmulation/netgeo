@@ -287,3 +287,28 @@ async def test_delete_node_frees_neighbour_port_and_drops_configs(tmp_path):
     assert (await repo.get_node("b")).interfaces[0].peer_link_id is None
     assert await repo.configs_for_node("a") == []
     assert "c1" not in repo._configs
+
+
+# --- Audit must-fix #1: failed saves are visible, server composes persist state ---
+async def test_failed_save_is_reported_and_logged(caplog):
+    repo = MemoryRepository(state_path="/proc/nope/state.json")
+    with caplog.at_level("ERROR"):
+        await repo.create_project("lost")  # still no crash
+    st = repo.save_status()
+    assert st["last_save_ok"] is False and st["error"]
+    assert any(r.levelname == "ERROR" for r in caplog.records)
+
+
+async def test_health_reports_store(client):
+    body = (await client.get("/api/health")).json()
+    assert body["store"]["last_save_ok"] is True
+
+
+def test_server_composes_persist_state_in_shared_volume():
+    import pathlib
+    import yaml
+
+    infra = pathlib.Path(__file__).resolve().parents[2] / "infra"
+    for name in ("docker-compose.yml", "docker-compose.prod.yml"):
+        env = yaml.safe_load((infra / name).read_text())["services"]["backend"]["environment"]
+        assert env["NETGEO_STATE_STORE"] == "/var/lib/netgeo/state.json"

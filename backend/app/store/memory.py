@@ -132,6 +132,7 @@ class MemoryRepository:
         raw = get_settings().NETGEO_STATE_STORE if state_path is None else state_path
         self._state_path = Path(raw).expanduser() if raw else None
         self.pruned_on_load = 0  # orphan links dropped by the last _load (ADF-01)
+        self._save_error: str | None = None  # last _save failure, surfaced by /api/health
         self._load()
 
     def _load(self) -> None:
@@ -201,8 +202,13 @@ class MemoryRepository:
                 for attr, _, _ in _PERSISTED
             }
             write_private_text(self._state_path, json.dumps(payload))
-        except Exception:
+            self._save_error = None
+        except Exception as exc:
+            self._save_error = f"{type(exc).__name__}: {exc}"
             logger.exception("Failed to persist state to %s", self._state_path)
+
+    def save_status(self) -> dict:
+        return {"last_save_ok": self._save_error is None, "error": self._save_error}
 
     # --- projects -----------------------------------------------------------
     async def list_projects(self) -> list[Project]:

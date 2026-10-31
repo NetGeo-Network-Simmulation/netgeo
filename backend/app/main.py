@@ -25,6 +25,7 @@ from app.core.config import APP_CHANNEL, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging, install_secret_redaction
 from app.core.setup_token import init_setup_token
+from app.store import get_repo
 from app.core.security import (
     check_rate_limit,
     configure_auth_store,
@@ -483,6 +484,7 @@ def create_app() -> FastAPI:
             "app": settings.APP_NAME,
             "version": settings.APP_VERSION,
             "channel": APP_CHANNEL,
+            "store": get_repo().save_status(),
         }
 
     return app
