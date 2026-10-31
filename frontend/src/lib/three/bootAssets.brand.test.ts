@@ -316,6 +316,12 @@ describe('optional device brand assets', () => {
     expect(ray.intersectObject(ear).length).toBe(0); // punched rack slot
     ray.set(new THREE.Vector3(-0.200, 0, 0.1), new THREE.Vector3(0, 0, -1));
     expect(ray.intersectObject(ear).length).toBeGreaterThan(0);
+    // Real K-79 kit: 1U sheet-metal brackets, EIA-310 slots 15.875 mm off centre, anchors for device + ears.
+    const earBox = new THREE.Box3().setFromObject(ear).getSize(new THREE.Vector3());
+    expect(earBox.y).toBeCloseTo(0.04445, 3);
+    expect(earBox.x).toBeCloseTo(0.1313, 3);
+    for (const name of ['mount_device', 'ear_l', 'ear_r']) expect(scene.getObjectByName(name)).toBeDefined();
+    expect(scene.getObjectByName('ear_r')!.userData.slot_z_mm).toBeCloseTo(15.875, 3);
     expect(materials.size).toBeGreaterThanOrEqual(4);
   });
   it('keeps optional brand failures out of the critical scene load', async () => {

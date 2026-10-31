@@ -13,6 +13,7 @@ import os
 
 import bpy
 import fidelity as fx
+import fidelity_k79 as fk79
 import fidelity_spec as spec
 import rack_models
 from mathutils import Vector
@@ -909,6 +910,7 @@ BUILDERS = {
     'ccr2116': (build_ccr2116, os.path.join('brands', 'mikrotik', 'ccr2116-12g-4splus.glb')),
     'crs326': (_rollout('crs326'), os.path.join('brands', 'mikrotik', 'crs326-24s-2q.glb')),
     'rb5009': (_rollout('rb5009'), os.path.join('brands', 'mikrotik', 'rb5009ug-s-in.glb')),
+    'k79': (fk79.build_k79, os.path.join('brands', 'mikrotik', 'k79-rackmount.glb')),
     'hex': (_rollout('hex'), os.path.join('brands', 'mikrotik', 'hex-rb750gr3.glb')),
     'cap-ax': (_rollout('cap-ax'), os.path.join('brands', 'mikrotik', 'cap-ax.glb')),
     'ltap': (_rollout('ltap'), os.path.join('brands', 'mikrotik', 'ltap-lte7-kit.glb')),
