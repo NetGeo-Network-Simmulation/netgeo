@@ -89,7 +89,7 @@
       {
         "byoi_kind": null,
         "dialect_id": "sros",
-        "dialect_level": "prompt",
+        "dialect_level": "deep",
         "nos_id": "sros",
         "oracle_level": "yang",
         "template_id": "nokia_sros.j2"
@@ -97,7 +97,7 @@
       {
         "byoi_kind": "srl",
         "dialect_id": "srl",
-        "dialect_level": "prompt",
+        "dialect_level": "deep",
         "nos_id": "srl",
         "oracle_level": "yang",
         "template_id": "nokia_srlinux.j2"
