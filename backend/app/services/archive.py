@@ -24,11 +24,13 @@ from app.models import (
     Activity,
     Cable,
     ConfigArtifact,
+    FiberPath,
     Link,
     Node,
     Project,
     PowerFeed,
     Rack,
+    RfStudy,
     Scenario,
     Site,
 )
@@ -54,6 +56,8 @@ _SECTIONS: dict[str, type] = {
     "power_feeds": PowerFeed,
     "scenarios": Scenario,
     "configs": ConfigArtifact,
+    "fiber_paths": FiberPath,
+    "rf_studies": RfStudy,
 }
 
 
@@ -216,6 +220,12 @@ def remap(parsed: dict, new_project_id: str) -> dict:
         )
         for c in parsed["configs"]
     ]
+    fiber_paths = [
+        f.model_copy(update={"id": new_id(), "project_id": new_project_id}) for f in parsed["fiber_paths"]
+    ]
+    rf_studies = [
+        r.model_copy(update={"id": new_id(), "project_id": new_project_id}) for r in parsed["rf_studies"]
+    ]
     # Persistence order matters: sites -> racks (ref sites) -> nodes (ref racks)
     # -> links -> cables (add_cable requires the link to exist).
     return {
@@ -227,4 +237,6 @@ def remap(parsed: dict, new_project_id: str) -> dict:
         "power_feeds": power_feeds,
         "scenarios": scenarios,
         "configs": configs,
+        "fiber_paths": fiber_paths,
+        "rf_studies": rf_studies,
     }

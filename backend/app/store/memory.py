@@ -326,6 +326,8 @@ class MemoryRepository:
             "power_feeds": [f for f in self._power_feeds.values() if f.project_id == pid],
             "scenarios": [s for s in self._scenarios.values() if s.project_id == pid],
             "configs": [c for c in self._configs.values() if c.node_id in node_ids],
+            "fiber_paths": [f for f in self._fiber_paths.values() if f.project_id == pid],
+            "rf_studies": [s for s in self._rf_studies.values() if s.project_id == pid],
         }
 
     async def topology(self, pid: str) -> Topology:
