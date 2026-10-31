@@ -96,7 +96,10 @@ def render_job(glb, prefix):
     lums = []
     for m in bpy.data.materials:
         if m.use_nodes and 'Principled BSDF' in m.node_tree.nodes:
-            c = m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value
+            sock = m.node_tree.nodes['Principled BSDF'].inputs['Base Color']
+            if sock.links:  # textured (rails, perforation): the factor is white and says nothing about the paint
+                continue
+            c = sock.default_value
             lums.append(.2126 * c[0] + .7152 * c[1] + .0722 * c[2])
     if lums and sum(lums) / len(lums) < .12:
         softbox('dark-fill', centre + Vector((0, -1.0, .05)), 220, 1.2)
