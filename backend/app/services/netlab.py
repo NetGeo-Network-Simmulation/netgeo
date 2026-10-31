@@ -70,6 +70,7 @@ import contextlib
 import hashlib
 import logging
 import threading
+import time
 from collections import defaultdict
 from dataclasses import dataclass, field
 from functools import lru_cache, partial
@@ -104,6 +105,7 @@ from engine.netstack.switching import Switch
 logger = logging.getLogger("netgeo.netlab")
 
 _MBPS = 1_000_000
+_LAB_IDLE_TTL_S = 1800.0  # labs untouched this long are evicted on the next lab build
 
 # Node kinds that behave as an L2 bridge in the lab.
 _L2_KINDS = {"switch", "ap", "olt", "cloud"}
@@ -680,6 +682,7 @@ class LabManager:
 
     def __init__(self) -> None:
         self._labs: dict[str, Lab] = {}
+        self._last_used: dict[str, float] = {}
         self._locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
 
     def lock(self, project_id: str) -> threading.Lock:
@@ -704,6 +707,7 @@ class LabManager:
     def get(self, topo: Topology, seed: int = 0) -> Lab:
         pid = topo.project.id
         fp = _fingerprint(topo)
+        self._evict_idle(pid)
         lab = self._labs.get(pid)
         if lab is not None and lab.fingerprint == fp:
             return lab
@@ -712,6 +716,7 @@ class LabManager:
         lab = Lab(project_id=pid, fingerprint=fp, net=net, seed=seed)
         lab.do_run(until=net.now + _settle_time(net))
         self._labs[pid] = lab
+        self._last_used[pid] = time.monotonic()
         logger.info(
             "lab built for %s: %s devices, %s links, settled to t=%.1fs",
             pid,
@@ -765,6 +770,18 @@ class LabManager:
 
     def invalidate(self, project_id: str) -> None:
         self._labs.pop(project_id, None)
+        self._last_used.pop(project_id, None)
+        get_lab_run_manager().discard(project_id)  # a run on a dropped lab only burns CPU
+
+    def _evict_idle(self, keep: str) -> None:
+        """Drop labs nobody touched for _LAB_IDLE_TTL_S (a settled 10-router lab is ~70 MB)."""
+        now = time.monotonic()
+        self._last_used[keep] = now
+        for pid, ts in list(self._last_used.items()):
+            run = get_lab_run_manager()._runs.get(pid)
+            if pid != keep and now - ts > _LAB_IDLE_TTL_S and not (run and run.state == "running"):
+                self._labs.pop(pid, None)
+                self._last_used.pop(pid, None)
 
     def peek(self, project_id: str) -> Lab | None:
         return self._labs.get(project_id)
@@ -786,6 +803,7 @@ def get_lab_manager() -> LabManager:
 # ---------------------------------------------------------------------------
 
 _LAB_TICK_BATCH = 128  # same batch size as SimManager._TICK_BATCH
+_LAB_PACE_S = 0.25  # wall-clock quantum of the Play driver (one journal entry per quantum)
 
 
 def _lab_metrics(net: Network) -> dict[str, float]:
@@ -825,6 +843,8 @@ class _LabRun:
     state: str = "running"          # running|paused|stopped|completed|error
     stopped: bool = False
     task: asyncio.Task | None = None
+    speed: float = 1.0              # sim-seconds per wall-second
+    base: tuple[float, float] | None = None  # (sim now, monotonic) the pacing is measured from
     # gate is *set* while running, *cleared* while paused; the driver awaits it.
     gate: asyncio.Event = field(default_factory=asyncio.Event)
 
@@ -857,21 +877,26 @@ class LabRunManager:
         except Exception:  # pragma: no cover - telemetry is best-effort
             logger.exception("sim.tick publish failed for %s", run.project_id)
 
-    def _batch(self, run: _LabRun) -> int:
+    def _batch(self, run: _LabRun, until: float | None = None) -> int:
         """Dispatch one batch of events. Runs under the project's Lab lock
         (F62): the Lab is mutated by other ``/lab/*`` requests on worker
         threads too, so this must never touch it unlocked."""
 
         def work() -> int:
-            return run.lab.do_run(until=None, max_events=_LAB_TICK_BATCH)
+            mgr = get_lab_manager()
+            if mgr.peek(run.project_id) is not run.lab:  # rebuilt, evicted or invalidated
+                run.stopped = True
+                return 0
+            mgr._last_used[run.project_id] = time.monotonic()
+            return run.lab.do_run(until=until, max_events=_LAB_TICK_BATCH)
 
         return get_lab_manager().call_locked(run.project_id, work)
 
-    async def start(self, topo: Topology) -> dict:
+    async def start(self, topo: Topology, speed: float = 1.0) -> dict:
         pid = topo.project.id
         await self._cancel(pid)
         lab = await run_in_threadpool(get_lab_manager().get, topo)
-        run = _LabRun(project_id=pid, lab=lab, state="running")
+        run = _LabRun(project_id=pid, lab=lab, state="running", speed=max(0.1, min(speed, 100.0)))
         run.gate.set()
         self._runs[pid] = run
         # Publish the "running" tick synchronously, before the background
@@ -888,11 +913,15 @@ class LabRunManager:
                 await run.gate.wait()           # parks here while paused
                 if run.stopped:
                     break
-                n = await run_in_threadpool(self._batch, run)
+                if run.base is None:                 # (re)start the pacing clock after Play/Resume
+                    run.base = (run.lab.net.now, time.monotonic())
+                sim0, wall0 = run.base
+                until = sim0 + (time.monotonic() - wall0) * run.speed  # never run ahead of wall time
+                n = await run_in_threadpool(self._batch, run, until)
                 self._publish(run)
-                if n == 0:                       # nothing left queued
+                if run.stopped or not run.lab.net.scheduler.queue:  # dropped, or nothing left queued
                     break
-                await asyncio.sleep(0)           # cooperative yield
+                await asyncio.sleep(0 if n >= _LAB_TICK_BATCH else _LAB_PACE_S)  # caught up -> wait
             run.state = "stopped" if run.stopped else "completed"
             self._publish(run)
         except asyncio.CancelledError:
@@ -907,6 +936,7 @@ class LabRunManager:
         if run and run.state == "running":
             run.gate.clear()
             run.state = "paused"
+            run.base = None
             self._publish(run)
         return self.status(project_id)
 
@@ -943,16 +973,22 @@ class LabRunManager:
         await self._cancel(project_id)
         return {"project_id": project_id, "state": "idle", "sim_time": 0.0, "metrics": {}}
 
-    async def _cancel(self, project_id: str) -> None:
+    def discard(self, project_id: str) -> asyncio.Task | None:
+        """Stop and forget a project's run without awaiting; safe from any thread."""
         run = self._runs.pop(project_id, None)
         if run is None:
-            return
+            return None
         run.stopped = True
-        run.gate.set()  # unblock a paused driver so it can observe `stopped`
         if run.task is not None:
-            run.task.cancel()
+            with contextlib.suppress(RuntimeError):  # its event loop already closed
+                run.task.get_loop().call_soon_threadsafe(run.task.cancel)
+        return run.task
+
+    async def _cancel(self, project_id: str) -> None:
+        task = self.discard(project_id)
+        if task is not None:
             with contextlib.suppress(asyncio.CancelledError, Exception):
-                await run.task
+                await task
 
     def status(self, project_id: str) -> dict:
         run = self._runs.get(project_id)

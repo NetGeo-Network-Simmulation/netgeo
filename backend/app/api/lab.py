@@ -712,10 +712,10 @@ async def lab_auto_address(
 
 
 @router.post("/{project_id}/run")
-async def lab_run(project_id: str, r: Annotated[MemoryRepository, Depends(repo)]):
+async def lab_run(project_id: str, r: Annotated[MemoryRepository, Depends(repo)], speed: float = 1.0):
     topo = await _topo(r, project_id)
     try:
-        return await netlab.get_lab_run_manager().start(topo)
+        return await netlab.get_lab_run_manager().start(topo, speed)
     except Exception as exc:
         raise SimulationError(str(exc)) from exc
 
