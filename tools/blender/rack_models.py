@@ -1,0 +1,413 @@
+"""Parametric 19-inch enclosure builder: one builder, one RACKS table, one GLB per vendor SKU.
+
+Only SKUs whose vendor documents were read (see SOURCES in the table below and the RACK-1 research ledger
+`research/rack-real-models-2026-10-31.md`) are listed. A rack without a primary source stays on the procedural
+fallback in `frontend/src/lib/three/rack3d.ts` instead of getting a guessed model.
+
+Coordinates are millimetres in Blender's frame: +X right, -Y front, +Z up; the origin is the footprint centre
+at the bottom of the frame (casters / feet hang below z = 0). glTF export (Y-up) maps that onto the runtime
+rack group (+Z front, +Y up, same origin), so the EIA rail planes below are byte-for-byte the planes
+`rack3d.ts` mounts devices on: front flange centre y = -(d/2 - 90), rear y = d/2 - 160, first hole z = 55.
+
+Named nodes the frontend reads (empties unless stated): `door_front`, `door_rear_l`, `door_rear_r` (hinge pivots,
+rotate about Y; the door meshes are children), `rail_fl/fr/rl/rr` (extras: ru_count, ru_pitch_mm, ru_centers_mm,
+hole_pitch_mm), `pdu_mount_l/r`, `roof_entry_<n>` (extras: w_mm, d_mm). Mesh objects are `<group>__<material>`.
+Budget: <= 4 materials (main, dark, rail, door), <= ~15k triangles, no external textures (rail and perforation
+alpha textures are generated here and packed into the GLB).
+"""
+import math
+import os
+import sys
+import tempfile
+
+import bmesh
+import bpy
+from mathutils import Matrix, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import fidelity as fx
+
+RU = 44.45                 # EIA-310 1U
+HOLE_X = 232.55            # EIA-310 hole-centre spacing 465.1 mm
+HOLE_SQ = 9.5              # square hole, EIA-310
+HOLE_OFFS = (6.35, 22.225, 38.1)   # 15.875 / 15.875 mm inside a U, 12.7 mm across the U boundary
+RAIL_Z0 = 55.0             # same as rack3d.ts
+FRONT_RAIL_OFF, REAR_RAIL_OFF = 90.0, 160.0   # from the envelope; same as rack3d.ts
+DOOR_T, HANDLE = 14.0, 14.0
+PX_U = 96                  # rail texture pixels per U
+RAIL_W_PX = 55             # 25.5 mm flange
+FLANGE_W = RAIL_W_PX * RU / PX_U
+PERF_PITCH = 8.0           # authored hole pitch of the door texture, mm
+
+RACKS = {
+    'apc': dict(
+        out='racks/apc-netshelter-sx-ar3100.glb', u=42, w=600.0, d=1070.0, h=1991.0,
+        # V: apc.com/se.com AR3100 page + 990-2183J user guide (sha256 in the ledger): 1991x600x1070, black, 69% perforated
+        # door, removable/reversible front door, split rear doors, lockable side panels, casters + leveling feet, roof/side/bottom
+        # cable openings, two rear 0U accessory channels.
+        main=(26, 26, 28), dark=(58, 60, 64), main_rough=.55, main_metal=.35,
+        perf=.69, perf_shape='hex', sides=True, casters=True, channels=True, rod=False,
+        roof='apc',
+    ),
+    'rittal': dict(
+        out='racks/rittal-ts-it-5508-110.glb', u=42, w=597.0, d=1024.0, h=1998.5,
+        # V: rittal.com variantdetail 5508110 + "Tecnica en detalle" TS IT sheet: 597x1998.5x1024 outer, RAL 7035 frame/doors,
+        # RAL 9005 interior, 85% honeycomb front door (aluminium), split vented rear door, no side panels, open base frame,
+        # multi-piece roof with brush strips across the full depth, four-point locking rod.
+        main=(203, 208, 204), dark=(16, 16, 18), main_rough=.5, main_metal=.3,
+        perf=.85, perf_shape='hex', sides=False, casters=False, channels=False, rod=True,
+        roof='strips',
+    ),
+}
+
+
+# --------------------------------------------------------------------------- textures / materials
+_FONT = {'0': '111101101101111', '1': '010110010010111', '2': '111001111100111', '3': '111001111001111',
+         '4': '101101111001001', '5': '111100111001111', '6': '111100111101111', '7': '111001001001001',
+         '8': '111101111101111', '9': '111101111001111'}
+
+
+def _image(name, w, h, pixels):
+    """Generated pixels -> temp PNG -> file-backed packed image (the glTF exporter re-renders GENERATED images as black)."""
+    gen = bpy.data.images.new(name + '-gen', w, h, alpha=True)
+    gen.pixels.foreach_set(pixels)
+    path = os.path.join(tempfile.mkdtemp(prefix='rackimg-'), name + '.png')
+    gen.filepath_raw, gen.file_format = path, 'PNG'
+    gen.save()
+    bpy.data.images.remove(gen)
+    img = bpy.data.images.load(path)
+    img.colorspace_settings.name = 'sRGB'
+    img.pack()
+    img.filepath = ''
+    os.remove(path)
+    os.rmdir(os.path.dirname(path))
+    return img
+
+
+def rail_image(u):
+    """Zinc flange, square EIA holes (alpha 0), a number at the middle hole of every U (1 = bottom)."""
+    s = PX_U / RU
+    w, h = RAIL_W_PX, PX_U * u
+    zinc, ink = (.69, .71, .72, 1.0), (.10, .10, .11, 1.0)
+    hole_rows = set()
+    for o in HOLE_OFFS:
+        c = o * s
+        hole_rows.update(range(int(round(c - HOLE_SQ * s / 2)), int(round(c + HOLE_SQ * s / 2))))
+    x0, x1 = int(round(w / 2 - HOLE_SQ * s / 2)), int(round(w / 2 + HOLE_SQ * s / 2))
+    solid = list(zinc) * w
+    holed = list(zinc) * x0 + [0, 0, 0, 0] * (x1 - x0) + list(zinc) * (w - x1)
+    mid = int(round(HOLE_OFFS[1] * s))
+    pix = []
+    for k in range(1, u + 1):
+        text = str(k)
+        tw = len(text) * 6 + (len(text) - 1) * 2
+        for r in range(PX_U):
+            row = list(holed if r in hole_rows else solid)
+            gy = r - (mid - 5)          # glyph row from the bottom of a 10 px tall glyph
+            if 0 <= gy < 10:
+                for i, ch in enumerate(text):
+                    bits = _FONT[ch][(4 - gy // 2) * 3:(4 - gy // 2) * 3 + 3]
+                    for bx, bit in enumerate(bits):
+                        if bit == '1':
+                            for dx in (0, 1):
+                                px = 2 + i * 8 + bx * 2 + dx
+                                if px < x0 - 1 and px < w and tw <= x0:
+                                    row[px * 4:px * 4 + 4] = ink
+            pix += row
+    return _image('rail-holes', w, h, pix)
+
+
+def perf_image(open_fraction, rgb):
+    """Hex lattice tile (2 cells): holes alpha 0. Hexagon across-flats a gives open fraction (a/p)^2."""
+    tw, th = 64, 111                      # p = 64 px, p*sqrt(3) = 110.85 px
+    a = math.sqrt(open_fraction) * tw
+    r, g, b = (c / 255 for c in rgb)
+    pix = []
+    for y in range(th):
+        for x in range(tw):
+            hole = False
+            for cx, cy in ((0, 0), (tw / 2, th / 2), (tw, 0), (0, th), (tw, th)):
+                dx, dy = x + .5 - cx, y + .5 - cy
+                # flats facing the neighbours at 0, 60 and 120 degrees
+                if all(abs(dx * math.cos(t) + dy * math.sin(t)) <= a / 2 for t in (0, math.pi / 3, 2 * math.pi / 3)):
+                    hole = True
+                    break
+            pix += [r, g, b, 0.0 if hole else 1.0]
+    return _image('perforation', tw, th, pix)
+
+
+def _material(name, rgb, rough, metal, image=None, double=False, blend=False):
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes['Principled BSDF']
+    lin = [fx._srgb_to_linear(c) for c in rgb]
+    mat.diffuse_color = (*lin, 1)
+    bsdf.inputs['Base Color'].default_value = (*lin, 1)
+    bsdf.inputs['Roughness'].default_value, bsdf.inputs['Metallic'].default_value = rough, metal
+    if image is not None:
+        tex = mat.node_tree.nodes.new('ShaderNodeTexImage')
+        tex.image = image
+        tex.interpolation = 'Linear'
+        mat.node_tree.links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
+        mat.node_tree.links.new(tex.outputs['Alpha'], bsdf.inputs['Alpha'])
+    mat.use_backface_culling = not double
+    if blend and hasattr(mat, 'surface_render_method'):
+        mat.surface_render_method = 'BLENDED'
+    return mat
+
+
+# --------------------------------------------------------------------------- geometry collector
+class Parts:
+    """bmesh per (group, material); a group is either the shell (root) or a door/hinge pivot (children)."""
+
+    def __init__(self, uv_mats=('rail', 'door')):
+        self.bms, self.uv_mats = {}, uv_mats
+
+    def bm(self, group, mat):
+        key = (group, mat)
+        if key not in self.bms:
+            bm = bmesh.new()
+            if mat in self.uv_mats:
+                bm.loops.layers.uv.new('UVMap')
+            self.bms[key] = bm
+        return self.bms[key]
+
+    def _uv(self, bm, faces, uv):
+        if bm.loops.layers.uv:
+            layer = bm.loops.layers.uv.active
+            for f in faces:
+                for loop in f.loops:
+                    loop[layer].uv = uv(loop.vert.co) if callable(uv) else uv
+
+    def box(self, group, mat, c, s, bevel=0.0, uv=(.02, .5)):
+        bm = self.bm(group, mat)
+        verts = bmesh.ops.create_cube(bm, size=1.0)['verts']
+        bmesh.ops.scale(bm, vec=Vector(s), verts=verts)
+        bmesh.ops.translate(bm, vec=Vector(c), verts=verts)
+        faces = list({f for v in verts for f in v.link_faces})
+        if bevel > 0 and min(s) > 2.5 * bevel:
+            edges = list({e for v in verts for e in v.link_edges})
+            res = bmesh.ops.bevel(bm, geom=edges, offset=bevel, offset_type='OFFSET', segments=1, affect='EDGES')
+            faces = [g for g in res['faces']] + faces
+            faces = [f for f in set(faces) if f.is_valid]
+        self._uv(bm, faces, uv)
+
+    def cyl(self, group, mat, c, r, length, axis='z', n=14):
+        bm = self.bm(group, mat)
+        rot = {'z': Matrix.Identity(4), 'x': Matrix.Rotation(math.pi / 2, 4, 'Y'), 'y': Matrix.Rotation(math.pi / 2, 4, 'X')}[axis]
+        res = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=n, radius1=r, radius2=r, depth=length,
+                                    matrix=Matrix.Translation(Vector(c)) @ rot)
+        self._uv(bm, list({f for v in res['verts'] for f in v.link_faces}), (.02, .5))
+
+    def quad(self, group, mat, pts, want, uv):
+        bm = self.bm(group, mat)
+        vs = [Vector(p) for p in pts]
+        if (vs[1] - vs[0]).cross(vs[2] - vs[0]).dot(Vector(want)) < 0:
+            vs.reverse()
+        f = bm.faces.new([bm.verts.new(p) for p in vs])
+        layer = bm.loops.layers.uv.active if bm.loops.layers.uv else None
+        for loop in f.loops:
+            if layer is not None:
+                loop[layer].uv = uv(loop.vert.co) if callable(uv) else uv
+
+    def plate_with_holes(self, group, mat, rect, holes, z0, z1):
+        """Roof slab: triangulated top and bottom with real openings, walls around the rim and every opening."""
+        bm = self.bm(group, mat)
+
+        def ring(r):
+            return [(r[0], r[1]), (r[2], r[1]), (r[2], r[3]), (r[0], r[3])]
+        loops = [ring(rect)] + [ring(hh) for hh in holes]
+        for level, up in ((z1, True), (z0, False)):
+            edges = []
+            for lp in loops:
+                vs = [bm.verts.new((x, y, level)) for x, y in lp]
+                edges += [bm.edges.new((vs[i], vs[(i + 1) % 4])) for i in range(4)]
+            for f in [g for g in bmesh.ops.triangle_fill(bm, edges=edges, use_beauty=False)['geom'] if isinstance(g, bmesh.types.BMFace)]:
+                if (f.normal.z > 0) != up:
+                    f.normal_flip()
+        for i, lp in enumerate(loops):
+            for (ax, ay), (bx, by) in zip(lp, lp[1:] + lp[:1]):
+                out = Vector((by - ay, -(bx - ax), 0)) * (1 if i == 0 else -1)
+                self.quad(group, mat, [(ax, ay, z0), (bx, by, z0), (bx, by, z1), (ax, ay, z1)], out, (.02, .5))
+
+    def finish(self, mats, pivots):
+        objs = []
+        for (group, mat), bm in self.bms.items():
+            piv = pivots.get(group)
+            bmesh.ops.translate(bm, vec=-Vector(piv) if piv else Vector(), verts=bm.verts)
+            bmesh.ops.scale(bm, vec=(.001, .001, .001), verts=bm.verts)
+            name = f'{group}__{mat}'
+            mesh = bpy.data.meshes.new(name)
+            bm.to_mesh(mesh)
+            bm.free()
+            mesh.materials.append(mats[mat])
+            obj = bpy.data.objects.new(name, mesh)
+            bpy.context.scene.collection.objects.link(obj)
+            if piv:
+                obj.parent = pivots_obj[group]
+            objs.append(obj)
+        return objs
+
+
+pivots_obj = {}
+
+
+def _empty(name, loc, **extras):
+    e = bpy.data.objects.new(name, None)
+    e.empty_display_type = 'PLAIN_AXES'
+    e.location = Vector(loc) * .001
+    for k, v in extras.items():
+        e[k] = v
+    bpy.context.scene.collection.objects.link(e)
+    return e
+
+
+# --------------------------------------------------------------------------- the rack
+def build(key, out):
+    s = RACKS[key]
+    w, d, h, u = s['w'], s['d'], s['h'], s['u']
+    fx.release()
+    pivots_obj.clear()
+    P = Parts()
+    door_in = d / 2 - HANDLE - DOOR_T            # inner plane of both doors (|y|)
+    fw = w / 2 - (8.0 if s['sides'] else 0.0)    # half-width of the frame
+    post_w, post_d = 30.0, 50.0
+    rail_h = u * RU
+
+    # frame: corner uprights, base and top perimeter (the top/bottom side bars are the depth stays the rails hang from)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            P.box('shell', 'main', (sx * (fw - post_w / 2), sy * (door_in - post_d / 2), (h - 20) / 2),
+                  (post_w, post_d, h - 20), bevel=3)
+    for sy in (-1, 1):
+        for z, hh in ((20.0, 40.0), (h - 20 - 15, 30.0)):
+            P.box('shell', 'main', (0, sy * (door_in - post_d / 2), z), (2 * fw - 2 * post_w, post_d, hh), bevel=2.5)
+    for sx in (-1, 1):
+        for z, hh in ((20.0, 40.0), (h - 20 - 15, 30.0)):
+            P.box('shell', 'main', (sx * (fw - post_w / 2), 0, z), (post_w, 2 * door_in - 2 * post_d, hh), bevel=2.5)
+
+    # rails: flange quads carry the EIA hole/number texture; the web keeps the L-section; brackets tie it to the stays
+    rails = {}
+    for name, sx, ry, web_dir in (('rail_fl', -1, -(d / 2 - FRONT_RAIL_OFF), 1), ('rail_fr', 1, -(d / 2 - FRONT_RAIL_OFF), 1),
+                                  ('rail_rl', -1, d / 2 - REAR_RAIL_OFF, -1), ('rail_rr', 1, d / 2 - REAR_RAIL_OFF, -1)):
+        cx = sx * HOLE_X
+        x0, x1, z0, z1 = cx - FLANGE_W / 2, cx + FLANGE_W / 2, RAIL_Z0, RAIL_Z0 + rail_h
+        for face_y, want, flip in ((ry - 1.0, (0, -1, 0), False), (ry + 1.0, (0, 1, 0), True)):
+            P.quad('shell', 'rail', [(x0, face_y, z0), (x1, face_y, z0), (x1, face_y, z1), (x0, face_y, z1)], want,
+                   lambda v, x0=x0, z0=z0, flip=flip: ((1 - (v.x - x0) / FLANGE_W) if flip else (v.x - x0) / FLANGE_W,
+                                                       (v.z - z0) / rail_h))
+        web_x = cx + sx * (FLANGE_W / 2 - 1.0)
+        P.box('shell', 'rail', (web_x, ry + web_dir * 11.0, (z0 + z1) / 2), (2.0, 20.0, rail_h))
+        for zz in (z0 - 17.0, z1 + 17.0):
+            P.box('shell', 'main', (sx * (HOLE_X + fw - post_w / 2) / 2, ry, zz),
+                  (fw - post_w / 2 - HOLE_X + 10, 6.0, 34.0), bevel=1.5)
+        rails[name] = (cx, ry)
+
+    # accessory channels (PDU / organiser mounting) in the rear corners
+    chan_y = door_in - post_d - 20.0
+    for sx in (-1, 1):
+        if s['channels']:
+            P.box('shell', 'dark', (sx * (fw - 30.0), chan_y, RAIL_Z0 + rail_h / 2), (40.0, 40.0, rail_h), bevel=2.5)
+
+    # roof with real cable openings + brush halves that leave a 6 mm gap
+    holes = []
+    if s['roof'] == 'apc':
+        # first slot = the aperture rack3d.ts routes every roof-exit cable through; the rest are its authored brush slots
+        slots = [(w / 2 - 130, -(d / 2 - 200), 210, 110), (-(w / 2 - 130), -(d / 2 - 200), 175, 60),
+                 (w / 2 - 130, 20, 175, 60), (-(w / 2 - 130), 20, 175, 60), (0, 20, 167, 79),
+                 (w / 2 - 130, d / 2 - 160, 167, 79), (-60, d / 2 - 160, 245, 79)]
+        holes = slots
+    else:  # 'strips': side cable entry via brush strips across the entire depth
+        holes = [(sx * (w / 2 - 130), 0, 210, 2 * door_in - 120) for sx in (-1, 1)]
+    hole_rects = [(cx - ww / 2, cy - dd / 2, cx + ww / 2, cy + dd / 2) for cx, cy, ww, dd in holes]
+    P.plate_with_holes('shell', 'main', (-w / 2, -door_in, w / 2, door_in), hole_rects, h - 20, h)
+    for i, (cx, cy, ww, dd) in enumerate(holes):
+        along_x = ww >= dd
+        for sgn in (-1, 1):
+            if along_x:
+                P.box('shell', 'dark', (cx, cy + sgn * (dd / 4 + 1.5), h - 12), (ww - 4, dd / 2 - 3, 10), bevel=1.2)
+            else:
+                P.box('shell', 'dark', (cx + sgn * (ww / 4 + 1.5), cy, h - 12), (ww / 2 - 3, dd - 4, 10), bevel=1.2)
+
+    # side panels with lock cylinder (V: removable, locking); Rittal ships without side panels
+    if s['sides']:
+        for sx in (-1, 1):
+            P.box('shell', 'main', (sx * (w / 2 - 4), 0, h / 2), (8.0, 2 * door_in - 4, h - 60), bevel=2)
+            P.cyl('shell', 'dark', (sx * (w / 2 - 3), -door_in + 40, h / 2 + 150), 9, 6, axis='x')
+
+    # casters + leveling feet below the frame (V: AR3100 has both; the cabinet 1991 mm height excludes them, see ledger)
+    if s['casters']:
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                P.cyl('casters', 'dark', (sx * (w / 2 - 60), sy * (d / 2 - 70), -44), 26, 16, axis='x', n=18)
+                P.box('casters', 'dark', (sx * (w / 2 - 60), sy * (d / 2 - 70), -12), (30, 40, 14), bevel=2)
+                P.cyl('feet', 'dark', (sx * (w / 2 - 22), sy * (d / 2 - 28), -22), 16, 22, n=12)
+
+    # doors
+    perf = perf_image(s['perf'], s['main'])
+    pivots = {}
+
+    def door(group, side_y, sx_hinge, x_lo, x_hi, handle_x, rod):
+        """Door leaf spanning x_lo..x_hi; hinge on the `sx_hinge` edge, skin faces `side_y` (-1 front, +1 rear)."""
+        y_out = side_y * (d / 2 - HANDLE)
+        y_mid = y_out - side_y * DOOR_T / 2
+        piv_x = x_lo + 7 if sx_hinge < 0 else x_hi - 7
+        pivots[group] = (piv_x, y_mid, h / 2)
+        z0, z1, st = 30.0, h - 30.0, 40.0
+        for sx0, sx1 in ((x_lo, x_lo + st), (x_hi - st, x_hi)):
+            P.box(group, 'main', ((sx0 + sx1) / 2, y_mid, (z0 + z1) / 2), (sx1 - sx0, DOOR_T, z1 - z0), bevel=2)
+        for zz in (z0 + st / 2, z1 - st / 2):
+            P.box(group, 'main', ((x_lo + x_hi) / 2, y_mid, zz), (x_hi - x_lo - 2 * st, DOOR_T, st), bevel=2)
+        px0, px1, pz0, pz1 = x_lo + st, x_hi - st, z0 + st, z1 - st
+        P.quad(group, 'door', [(px0, y_mid, pz0), (px1, y_mid, pz0), (px1, y_mid, pz1), (px0, y_mid, pz1)], (0, -side_y, 0),
+               lambda v: ((v.x - px0) / PERF_PITCH, (v.z - pz0) / (PERF_PITCH * math.sqrt(3))))
+        P.box(group, 'dark', (handle_x, y_out + side_y * HANDLE / 2, h / 2), (26, HANDLE, 130), bevel=3)
+        P.cyl(group, 'dark', (handle_x, y_out + side_y * HANDLE / 2, h / 2 + 90), 9, HANDLE, axis='y')
+        for zz in (120.0, h / 3, 2 * h / 3, h - 120.0):
+            P.cyl(group, 'dark', (piv_x, y_mid, zz), 7, 70, n=10)
+        if rod:  # four-point locking rod on the inner face of the latch stile (V: Rittal)
+            lx = handle_x
+            P.box(group, 'dark', (lx, y_mid - side_y * (DOOR_T / 2 + 3), h / 2), (8, 6, h - 260), bevel=1)
+            for zz in (150.0, h - 150.0):
+                P.box(group, 'dark', (lx, y_mid - side_y * (DOOR_T / 2 + 6), zz), (20, 12, 20), bevel=1.5)
+
+    door('door_front', -1, -1, -w / 2 + 2, w / 2 - 2, w / 2 - 40, s['rod'])
+    door('door_rear_l', 1, -1, -w / 2 + 2, -2, -22, s['rod'])
+    door('door_rear_r', 1, 1, 2, w / 2 - 2, 22, False)
+
+    mats = {
+        'main': _material(f'{key}-main', s['main'], s['main_rough'], s['main_metal']),
+        'dark': _material(f'{key}-dark', s['dark'], .55, .45),
+        'rail': _material(f'{key}-rail', (176, 180, 184), .45, .55, image=rail_image(u), double=False),
+        'door': _material(f'{key}-door', s['main'], .55, .35, image=perf, double=True, blend=True),
+    }
+    for g in pivots:
+        pivots_obj[g] = _empty(g, pivots[g], hinge='left' if g in ('door_front', 'door_rear_l') else 'right', hinge_axis='y')
+    objs = P.finish(mats, pivots) + list(pivots_obj.values())
+
+    for name, (cx, ry) in rails.items():
+        centres = [RAIL_Z0 + (k - 0.5) * RU for k in range(1, u + 1)]
+        objs.append(_empty(name, (cx, ry, RAIL_Z0), ru_count=u, ru_pitch_mm=RU,
+                           ru_centers_mm=[round(c, 3) for c in centres], hole_pitch_mm=[15.875, 15.875, 12.7],
+                           hole_mm=HOLE_SQ, front=name.startswith('rail_f')))
+    for sx, tag in ((-1, 'l'), (1, 'r')):
+        objs.append(_empty(f'pdu_mount_{tag}', (sx * (fw - 30.0), chan_y, RAIL_Z0 + rail_h / 2), height_mm=rail_h,
+                           has_channel=bool(s['channels'])))
+    for i, (cx, cy, ww, dd) in enumerate(holes):
+        objs.append(_empty(f'roof_entry_{i}', (cx, cy, h), w_mm=ww, d_mm=dd))
+    _export(objs, os.path.join(out) if os.path.isabs(out) else out)
+
+
+def _export(objs, path):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format='GLB', export_apply=True, export_yup=True,
+                              export_image_format='AUTO', export_extras=True, export_meshopt_compression_enable=True)
+    print('wrote', path, os.path.getsize(path), 'bytes')
+    fx.release()
+
+
+BUILDERS = {f'rack-{k}': (lambda out, k=k: build(k, out), os.path.join(*RACKS[k]['out'].split('/'))) for k in RACKS}
