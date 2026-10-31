@@ -76,7 +76,7 @@ async def generate_config(
         artifact = configgen.build_artifact(node, body.vendor, body.version)
     except configgen.ConfigGenError as exc:
         raise ConfigGenFailed(str(exc)) from exc
-    await r.add_config(artifact)
+    artifact = await r.add_config(artifact)
     # link the latest artifact back onto the node
     await r.update_node(node.id, {"config_ref": artifact.id})
     return artifact

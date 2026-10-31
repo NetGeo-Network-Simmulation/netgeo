@@ -15,6 +15,8 @@ import asyncio
 import json
 import logging
 import re
+import threading
+import time
 from collections import defaultdict
 from pathlib import Path
 
@@ -103,7 +105,15 @@ def _unique_node_name(proposed: str, taken: set[str]) -> str:
 
 
 class MemoryRepository:
-    def __init__(self, state_path: str | Path | None = None) -> None:
+    # Max one disk write per this many seconds (audit #3); <= 0 writes synchronously.
+    FLUSH_INTERVAL = 1.0
+
+    def __init__(self, state_path: str | Path | None = None, flush_interval: float | None = None) -> None:
+        self._flush_interval = self.FLUSH_INTERVAL if flush_interval is None else flush_interval
+        self._dirty = False
+        self._io_lock = threading.Lock()
+        self._wake = threading.Event()
+        self._worker: threading.Thread | None = None
         self._lock = asyncio.Lock()
         self._projects: dict[str, Project] = {}
         self._nodes: dict[str, Node] = {}
@@ -191,21 +201,45 @@ class MemoryRepository:
             logger.warning("device type alias resolution skipped", exc_info=True)
 
     def _save(self) -> None:
-        # ponytail: synchronous write on every mutation per the S2 PERSIST-01
-        # brief; revisit with a debounce/background task only if profiling on a
-        # real project shows this write is actually slow.
+        """Mark state dirty; a daemon thread writes it at most once per FLUSH_INTERVAL."""
         if self._state_path is None:
             return
-        try:
-            payload = {
-                attr: [obj.model_dump(mode="json") for obj in getattr(self, attr).values()]
-                for attr, _, _ in _PERSISTED
-            }
-            write_private_text(self._state_path, json.dumps(payload))
-            self._save_error = None
-        except Exception as exc:
-            self._save_error = f"{type(exc).__name__}: {exc}"
-            logger.exception("Failed to persist state to %s", self._state_path)
+        self._dirty = True
+        if self._flush_interval <= 0:
+            self.flush()
+            return
+        if self._worker is None:
+            self._worker = threading.Thread(target=self._run_worker, name="state-flush", daemon=True)
+            self._worker.start()
+        self._wake.set()
+
+    def _run_worker(self) -> None:
+        while True:
+            self._wake.wait()
+            self._wake.clear()
+            self.flush()
+            time.sleep(self._flush_interval)  # the rate cap; edits made meanwhile coalesce
+
+    def flush(self) -> None:
+        """Write pending changes now (shutdown, export). Atomic temp+rename+fsync; a failure
+        leaves the old file in place and the state dirty so the next flush retries."""
+        if self._state_path is None:
+            return
+        with self._io_lock:
+            if not self._dirty:
+                return
+            self._dirty = False  # clear first: an edit during the write re-marks it
+            try:
+                payload = {
+                    attr: [obj.model_dump(mode="json") for obj in list(getattr(self, attr).values())]
+                    for attr, _, _ in _PERSISTED
+                }
+                write_private_text(self._state_path, json.dumps(payload))
+                self._save_error = None
+            except Exception as exc:
+                self._dirty = True
+                self._save_error = f"{type(exc).__name__}: {exc}"
+                logger.exception("Failed to persist state to %s", self._state_path)
 
     def save_status(self) -> dict:
         return {"last_save_ok": self._save_error is None, "error": self._save_error}
@@ -254,6 +288,7 @@ class MemoryRepository:
         Raises :class:`NotFound` if the project id is unknown.
         """
         proj = await self.get_project(pid)  # raises NotFound
+        self.flush()  # disk matches what is being exported
         node_ids = {n.id for n in self._nodes.values() if n.project_id == pid}
         return {
             "project": proj,
@@ -804,6 +839,9 @@ class MemoryRepository:
     # --- config artifacts (append-only history) -----------------------------
     async def add_config(self, artifact: ConfigArtifact) -> ConfigArtifact:
         async with self._lock:
+            ids = self._configs_by_node.get(artifact.node_id)
+            if ids and self._configs[ids[-1]].content == artifact.content:
+                return self._configs[ids[-1]]  # unchanged: don't grow the history
             self._configs[artifact.id] = artifact
             self._configs_by_node[artifact.node_id].append(artifact.id)
             self._save()

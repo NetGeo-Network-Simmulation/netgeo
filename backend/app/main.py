@@ -427,6 +427,7 @@ async def lifespan(_: FastAPI):
         yield
     finally:
         await manager.shutdown_all()
+        get_repo().flush()
         logger.info("NetGeo backend shutting down.")
 
 
