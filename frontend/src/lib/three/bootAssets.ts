@@ -118,6 +118,9 @@ export type ChassisFamily =
   | 'chassis-moxa-edr-g9010'
   | 'chassis-ericsson-router6671'
   | 'chassis-edgecore-as7726-32x'
+  | 'chassis-cisco-n93180yc-fx3'
+  | 'chassis-nokia-7220-ixr-d3l'
+  | 'chassis-nokia-7750-sr-1se'
   | 'chassis-nvidia-sn5600'
   | 'chassis-ufispace-s9600-72xc'
   | 'chassis-ciena-6500-dwdm'
@@ -285,6 +288,7 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-netberg-aurora830', 'chassis-ruckus-icx7850-32q', 'chassis-draytek-q2200x',
   'chassis-watchguard-m695', 'chassis-ruckus-r770', 'chassis-moxa-edr-g9010',
   'chassis-ericsson-router6671',
+  'chassis-cisco-n93180yc-fx3', 'chassis-nokia-7220-ixr-d3l', 'chassis-nokia-7750-sr-1se',
   'chassis-edgecore-as7726-32x', 'chassis-nvidia-sn5600', 'chassis-ufispace-s9600-72xc',
   'chassis-ciena-6500-dwdm', 'chassis-smartoptics-dcp-m-mux',
   'chassis-padtec-combiner-10g-odu-xc', 'chassis-ekinops-ekinops360-c200hc',
@@ -428,6 +432,9 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'moxa-edr-g9010-vpn-2mgsfp': 'chassis-moxa-edr-g9010',
   'ericsson-router-6671': 'chassis-ericsson-router6671',
   'edgecore-as7726-32x': 'chassis-edgecore-as7726-32x',
+  'cisco-n9k-c93180yc-fx3-leaf': 'chassis-cisco-n93180yc-fx3',
+  'nokia-7220-ixr-d3l-leaf': 'chassis-nokia-7220-ixr-d3l',
+  'nokia-7750-sr-1se-edge': 'chassis-nokia-7750-sr-1se',
   'nvidia-sn5600-spine-400g': 'chassis-nvidia-sn5600',
   'ufispace-s9600-72xc': 'chassis-ufispace-s9600-72xc',
   'ciena-6500-dwdm': 'chassis-ciena-6500-dwdm',

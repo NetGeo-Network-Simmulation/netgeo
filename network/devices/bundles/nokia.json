@@ -9,6 +9,14 @@
       "optical-transport:nokia-1830-pss-roadm": {
         "chassis": "chassis-nokia-1830-pss32",
         "glb": "/3d/brands/nokia/1830-pss32.glb"
+      },
+      "routers:nokia-7750-sr-1se-edge": {
+        "chassis": "chassis-nokia-7750-sr-1se",
+        "glb": "/3d/brands/nokia/7750-sr-1se.glb"
+      },
+      "switches:nokia-7220-ixr-d3l-leaf": {
+        "chassis": "chassis-nokia-7220-ixr-d3l",
+        "glb": "/3d/brands/nokia/7220-ixr-d3l.glb"
       }
     },
     "modules": {
@@ -31,7 +39,9 @@
   },
   "devices": [
     "olt:nokia-lightspan-fx-olt",
-    "optical-transport:nokia-1830-pss-roadm"
+    "optical-transport:nokia-1830-pss-roadm",
+    "routers:nokia-7750-sr-1se-edge",
+    "switches:nokia-7220-ixr-d3l-leaf"
   ],
   "families": [
     {
@@ -44,11 +54,27 @@
     },
     {
       "devices": [
+        "routers:nokia-7750-sr-1se-edge"
+      ],
+      "id": "router/edge",
+      "kind": "router",
+      "subcategory": "edge"
+    },
+    {
+      "devices": [
         "optical-transport:nokia-1830-pss-roadm"
       ],
       "id": "router/optical-dwdm",
       "kind": "router",
       "subcategory": "optical-dwdm"
+    },
+    {
+      "devices": [
+        "switches:nokia-7220-ixr-d3l-leaf"
+      ],
+      "id": "switch/leaf",
+      "kind": "switch",
+      "subcategory": "leaf"
     }
   ],
   "modules": [
@@ -84,12 +110,16 @@
     "rights_note_packs": [
       "modules",
       "olt",
-      "optical-transport"
+      "optical-transport",
+      "routers",
+      "switches"
     ],
     "trademark_pending": true,
     "trademark_pending_assets": [
       "olt:nokia-lightspan-fx-olt",
-      "optical-transport:nokia-1830-pss-roadm"
+      "optical-transport:nokia-1830-pss-roadm",
+      "routers:nokia-7750-sr-1se-edge",
+      "switches:nokia-7220-ixr-d3l-leaf"
     ]
   },
   "schema": "netgeo.vendor-bundle.v1",

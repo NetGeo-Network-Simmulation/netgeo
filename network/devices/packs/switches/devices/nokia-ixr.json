@@ -1,0 +1,234 @@
+{
+  "$schema": "netgeo.device.v2",
+  "category": "switches",
+  "devices": [
+    {
+      "id": "nokia-7220-ixr-d3l-leaf",
+      "display_name": "Nokia 7220 IXR-D3L (SR Linux)",
+      "vendor": "Nokia",
+      "vendor_options": [
+        "Nokia"
+      ],
+      "kind": "switch",
+      "subcategory": "leaf",
+      "tags": [
+        "datacenter",
+        "leaf",
+        "spine",
+        "evpn-vxlan",
+        "100g",
+        "sr-linux"
+      ],
+      "icon": {
+        "name": "switch-leaf",
+        "emoji": "🍃"
+      },
+      "nos": [
+        "srl",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": false,
+        "image": null,
+        "ram_mb": null
+      },
+      "ports": [
+        {
+          "pattern": "ethernet-1/{n}",
+          "base": 1,
+          "count": 32,
+          "type": "qsfp",
+          "speed_mbps": 100000,
+          "role": "fabric",
+          "note": "100G QSFP28 (QSFP+ 40G capable); breakout 2 x 50G, 4 x 25G, 4 x 10G"
+        },
+        {
+          "pattern": "ethernet-1/{n}",
+          "base": 33,
+          "count": 2,
+          "type": "sfp",
+          "speed_mbps": 10000,
+          "role": "access",
+          "note": "10G SFP+; the ethernet-1/33-34 ids follow SR Linux convention and are UNVERIFIED"
+        },
+        {
+          "pattern": "mgmt{n}",
+          "base": 0,
+          "count": 1,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "role": "mgmt",
+          "note": "1 x 1000BASE-T management port"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null,
+        "psu": "redundant",
+        "feed": "AC/DC/HVDC"
+      },
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-fixed, 438.4x515x43.2mm",
+        "width_mm": 438.4,
+        "depth_mm": 515,
+        "height_mm": 43.2,
+        "weight_g": 6650,
+        "psu_slots": 2,
+        "fan_tray_slots": 6
+      },
+      "slots": [
+        {
+          "id": "psu1",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "position": "rear",
+          "group": "power",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "psu2",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "position": "rear",
+          "group": "power",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "fan1",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan2",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan3",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan4",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan5",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan6",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "accepts": [
+            "fan"
+          ]
+        }
+      ],
+      "field_provenance": {
+        "lifecycle": {
+          "status": "V",
+          "source": "https://onestore.nokia.com/asset/207599/",
+          "note": "Current: the Release 26 7220 IXR-D series data sheet lists the 7220 IXR-D3L (3.2 Tb/s FD, 32 x QSFP28 + 2 x SFP+) as one of five variants; Nokia publishes no end-of-sale statement for it."
+        },
+        "nos": {
+          "status": "V",
+          "source": "https://onestore.nokia.com/asset/207599/",
+          "note": "'Powered by Nokia Service Router (SR) Linux, the 7220 IXR-D series is available in five variants'; SR Linux is the NOS."
+        },
+        "hot_swappable": {
+          "status": "V",
+          "source": "https://onestore.nokia.com/asset/207599/",
+          "note": "Table 1: hot-swappable fan modules: Yes; hot-swappable power supplies: Yes (slots psu1, psu2, fan1-fan6); evidence 2026-10-31."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://onestore.nokia.com/asset/207599/",
+          "note": "Table 1 (continued): 4.32 cm H (1.70 in), 43.84 cm W, 51.5 cm D; 6.65 kg unpopulated, 9.38 kg fully populated."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://onestore.nokia.com/asset/207599/",
+          "note": "1 RU, fits a standard 19-in rack."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://onestore.nokia.com/asset/207599/",
+          "note": "Table 1: 32 x 100G QSFP28/QSFP+ and 2 x 10G SFP+, 1 x 1000BASE-T management, 1 x RJ45 console, 1 x USB 2.0. Console and USB are not modelled as ports."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://onestore.nokia.com/asset/207599/",
+          "note": "The data sheet lists PSU ratings (650 W AC / 650 W DC) but no system power draw."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://onestore.nokia.com/asset/207599/",
+          "note": "The data sheet lists PSU ratings (650 W AC / 650 W DC) but no system power draw; a PSU output rating is not maximum device draw."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://onestore.nokia.com/asset/207599/",
+          "note": "1+1 redundant, AC 100-240 V, DC -48/-60 V or HVDC 190-310 V; 650 W AC and 650 W DC."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://documentation.nokia.com/srlinux/26-3/books/product-overview/hardware-overview.html",
+          "note": "'The 7220 IXR-Dx platform chassis can be powered by either dual removable AC PSUs or DC PSUs.'"
+        },
+        "psu_default": {
+          "status": "UNVERIFIED",
+          "source": "https://onestore.nokia.com/asset/207599/",
+          "note": "The PSU part numbers are in the 7220 IXR-D2L and 7220 IXR-D3L Chassis Installation Guide, which is not retrievable without the Nokia Doc Center; a third-party catalogue lists 3HE17648AA for the AC unit and that is not a vendor-domain source. No default_module is set."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://documentation.nokia.com/srlinux/26-3/books/product-overview/hardware-overview.html",
+          "note": "The 7220 IXR-D2L, D3L, D4 and D5 platforms have six fan modules; N+1, front-to-back or back-to-front airflow. Part numbers are UNVERIFIED and no fan module is modelled."
+        },
+        "rear_panel_order": {
+          "status": "UNVERIFIED",
+          "source": "https://onestore.nokia.com/asset/207599/",
+          "note": "No drawing is read; connector and PSU/fan positions in the GLB are authored cues."
+        }
+      },
+      "datasheet_note": "Nokia 7220 IXR-D3L: 3.2 Tb/s FD, 32x100G QSFP28 + 2x10G SFP+, SR Linux; the SR Linux emulation default type ixr-d3l matches this platform."
+    }
+  ],
+  "_notes": "Nokia 7220 IXR-D3L added by PACK-NOS1 so the srl dialect has a pack device. ids stay bare; the loader prefixes 'switches:'."
+}

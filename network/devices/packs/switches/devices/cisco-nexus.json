@@ -1,0 +1,221 @@
+{
+  "$schema": "netgeo.device.v2",
+  "category": "switches",
+  "devices": [
+    {
+      "id": "cisco-n9k-c93180yc-fx3-leaf",
+      "display_name": "Cisco Nexus 93180YC-FX3 (N9K-C93180YC-FX3, NX-OS)",
+      "vendor": "Cisco",
+      "vendor_options": [
+        "Cisco"
+      ],
+      "kind": "switch",
+      "subcategory": "leaf",
+      "tags": [
+        "datacenter",
+        "leaf",
+        "tor",
+        "evpn-vxlan",
+        "25g",
+        "nx-os"
+      ],
+      "icon": {
+        "name": "switch-leaf",
+        "emoji": "🍃"
+      },
+      "nos": [
+        "nxos",
+        "forgeos"
+      ],
+      "sku": "N9K-C93180YC-FX3",
+      "default_mode": "sim",
+      "emulation": {
+        "available": false,
+        "image": null,
+        "ram_mb": null
+      },
+      "ports": [
+        {
+          "pattern": "Ethernet1/{n}",
+          "base": 1,
+          "count": 48,
+          "type": "sfp28",
+          "speed_mbps": 25000,
+          "role": "access",
+          "note": "100M/1/10/25G SFP28 downlinks"
+        },
+        {
+          "pattern": "Ethernet1/{n}",
+          "base": 49,
+          "count": 6,
+          "type": "qsfp",
+          "speed_mbps": 100000,
+          "role": "uplink",
+          "note": "10/25/40/50/100G QSFP28 uplinks"
+        },
+        {
+          "pattern": "mgmt{n}",
+          "base": 0,
+          "count": 1,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "role": "mgmt",
+          "note": "RJ-45 management port on the power-supply (back) side; the speed is UNVERIFIED"
+        }
+      ],
+      "power": {
+        "typical_w": 325,
+        "max_w": 600,
+        "psu": "redundant",
+        "feed": "AC/DC/HVDC"
+      },
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-fixed, 439x496x44mm",
+        "width_mm": 439,
+        "depth_mm": 496,
+        "height_mm": 44,
+        "weight_g": 9520,
+        "psu_slots": 2,
+        "fan_tray_slots": 4
+      },
+      "slots": [
+        {
+          "id": "psu1",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "position": "rear",
+          "group": "power",
+          "default_module": "NXA-PAC-650W-PE",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "psu2",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "position": "rear",
+          "group": "power",
+          "default_module": "NXA-PAC-650W-PE",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "fan1",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "default_module": "NXA-FAN-35CFM-PE",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan2",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "default_module": "NXA-FAN-35CFM-PE",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan3",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "default_module": "NXA-FAN-35CFM-PE",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan4",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "default_module": "NXA-FAN-35CFM-PE",
+          "accepts": [
+            "fan"
+          ]
+        }
+      ],
+      "field_provenance": {
+        "lifecycle": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/datasheet-c78-744052.html",
+          "note": "Current orderable SKU: the N9300-FX3 data sheet (updated October 9, 2026) lists N9K-C93180YC-FX3 as a base SKU and carries no end-of-sale statement. Cisco's end-of-sale notice for N9K-C93180YC-FX (last order date July 31, 2024) names N9K-C93180YC-FX3 as the replacement product, so the FX3 is the successor and the FX is not used here."
+        },
+        "nos": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/datasheet-c78-744052.html",
+          "note": "Data sheet minimum software: NX-OS 9.3.7 (NX-OS mode) and ACI 15.1.3. The NetGeo dialect for this platform is the Cisco NX-OS one."
+        },
+        "hot_swappable": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_overview1.html",
+          "note": "'The fan and power supply modules are field replaceable' and 'Replace one fan module or one power supply module during operations'; PSU 1 for operation plus 1 for redundancy, fans in +1 redundancy (slots psu1, psu2, fan1-fan4); evidence 2026-10-31."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_n93xxx_system_specs.html",
+          "note": "1.72 x 17.3 x 19.5 in = 4.4 x 43.9 x 49.6 cm (H x W x D), 21 lb (9.52 kg) chassis without power supplies or fans; the data sheet prints depth as 19.6 in (49.6 cm)."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/datasheet-c78-744052.html",
+          "note": "1RU: 'The Cisco Nexus 93180YC-FX3 Switch is a 1RU switch'."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_overview1.html",
+          "note": "48 x 100M/1/10/25G SFP28 and 6 x 10/25/40/50/100G QSFP28 on the front; one RJ-45 management port, one RS-232 console and one USB port on the power-supply side. The front also carries GPS/GNSS, 1PPS and 10 MHz timing connectors and a ToD port is on the back; the timing connectors are not modelled as ports and the USB and console ports are not modelled either."
+        },
+        "power_typical_w": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/datasheet-c78-744052.html",
+          "note": "325 W typical (AC/DC). The hardware installation guide prints 375 without a unit; the data sheet figure is used."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/datasheet-c78-744052.html",
+          "note": "600 W maximum (AC/DC); the hardware installation guide agrees. Optics of 5 W or more on all 36 ports need the 1100 W-class supply."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_n93xxx_system_specs.html",
+          "note": "Two supplies, 1+1: 650 W AC (NXA-PAC-650W-PE/-PI, 80 PLUS Platinum), 930 W DC (NXA-PDC-930W-PE/-PI) or 1200 W HVAC/HVDC (N9K-PUV-1200W, dual direction)."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_overview1.html",
+          "note": "Two power supply modules on the back (one for operation, one for redundancy)."
+        },
+        "psu_default": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/datasheet-c78-744052.html",
+          "note": "No shipping default is stated: the PSU and its airflow direction are an order choice. The data assumes 650 W AC port-side exhaust (NXA-PAC-650W-PE, the first listed); The part is V as an orderable PID; its choice as the shipping default is UNVERIFIED."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_overview1.html",
+          "note": "'Fan modules (four)', numbered 1 (left) to 4 (right) on the back view; NXA-FAN-35CFM-PE (port-side exhaust) and NXA-FAN-35CFM-PI (port-side intake)."
+        },
+        "rear_panel_order": {
+          "status": "UNVERIFIED",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_overview1.html",
+          "note": "The back view lists PSUs, fans, management, console, USB and ToD ports but no dimensioned drawing; the left-to-right PSU/fan order in the GLB is an authored cue."
+        }
+      },
+      "datasheet_note": "Cisco Nexus 9300-FX3 ToR leaf: 48x25G SFP28 + 6x100G QSFP28, 3.6 Tbps, NX-OS 9.3.7+. Successor of the end-of-sale N9K-C93180YC-FX."
+    }
+  ],
+  "_notes": "Cisco Nexus 9300-FX3 leaf added by PACK-NOS1 so the nxos dialect has a pack device. ids stay bare; the loader prefixes 'switches:'."
+}

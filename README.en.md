@@ -14,7 +14,7 @@ Draw a network, break it, fix it, and see it in 3D and on a map, all in one self
 ![Python](https://img.shields.io/badge/python-3.12+-blue)
 ![React](https://img.shields.io/badge/react-18-61dafb)
 
-<sub><!-- stats:begin -->v1.2.125.2 | 103 vendors | 167 device records | 261 modules | 163/167 devices with a model | 13 config targets | 1751 test functions<!-- stats:end --></sub>
+<sub><!-- stats:begin -->v1.2.125.2 | 103 vendors | 170 device records | 265 modules | 166/170 devices with a model | 13 config targets | 1751 test functions<!-- stats:end --></sub>
 
 </div>
 

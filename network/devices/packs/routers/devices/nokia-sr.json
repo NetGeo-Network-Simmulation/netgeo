@@ -1,0 +1,126 @@
+{
+  "$schema": "netgeo.device.v2",
+  "category": "routers",
+  "devices": [
+    {
+      "id": "nokia-7750-sr-1se-edge",
+      "display_name": "Nokia 7750 SR-1se (SR OS)",
+      "vendor": "Nokia",
+      "vendor_options": [
+        "Nokia"
+      ],
+      "kind": "router",
+      "subcategory": "edge",
+      "tags": [
+        "provider-edge",
+        "pe",
+        "core",
+        "mpls",
+        "segment-routing",
+        "800g",
+        "carrier-grade"
+      ],
+      "icon": {
+        "name": "router-edge",
+        "emoji": "🛜"
+      },
+      "nos": [
+        "sros",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": false,
+        "image": null,
+        "ram_mb": null
+      },
+      "ports": [
+        {
+          "pattern": "1/1/c{n}/1",
+          "base": 1,
+          "count": 24,
+          "type": "qsfp",
+          "speed_mbps": 800000,
+          "role": "network",
+          "note": "QSFP-DD connectors; breakout to 4 x 100G, 8 x 100G-class and 10G/25G is listed per connector in the data sheet density table, so the CLI port ids are UNVERIFIED"
+        }
+      ],
+      "power": {
+        "typical_w": null,
+        "max_w": null,
+        "psu": "redundant",
+        "feed": "AC/DC/HVDC"
+      },
+      "power_supply": {
+        "kind": "hot-swap-bays-unmodelled",
+        "count": null,
+        "input": null,
+        "rated_w": null,
+        "redundant": true,
+        "note": "Integrated 1RU power shelf, N+N redundancy; LVDC -48/-60 V (80 A max per feed), HVDC 260-400 V (12 A per source) or AC 200-240 V 50/60 Hz (16 A per feed), with PSUs shared across the SR-s family. The PSU count, ratings and part numbers are in the SR-1se Chassis Installation Guide, which is not retrievable without the Nokia Doc Center, so no bays or modules are modelled."
+      },
+      "physical": {
+        "ru": 3,
+        "form_factor": "3RU-fixed incl. 1RU integrated power shelf, 444.5x677.9x133.3mm",
+        "width_mm": 444.5,
+        "depth_mm": 677.9,
+        "height_mm": 133.3,
+        "weight_g": 51700
+      },
+      "field_provenance": {
+        "lifecycle": {
+          "status": "V",
+          "source": "https://onestore.nokia.com/asset/205421/",
+          "note": "Current: the Release 26 7750 SR-s data sheet lists the FP5-based 7750 SR-1se (9.6 to 19.2 Tb/s FD, fixed form factor) alongside SR-1s, SR-2s, SR-2se, SR-7s and SR-14s; no end-of-sale statement is made for it. FP5 SR-1se is used rather than the FP4 SR-1s."
+        },
+        "nos": {
+          "status": "V",
+          "source": "https://onestore.nokia.com/asset/205421/",
+          "note": "The data sheet states the 7750 SR-s family runs Nokia SR OS ('Nokia's feature-rich, 64-bit SR OS'); release 26 is the sheet's release."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://onestore.nokia.com/asset/205421/",
+          "note": "Table 2: SR-1se 3RU incl. integrated power shelf; height 13.33 cm, width 44.45 cm, depth 67.79 cm."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://onestore.nokia.com/asset/205421/",
+          "note": "Table 2: 3RU, includes integrated power shelf."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://onestore.nokia.com/asset/205421/",
+          "note": "Table 3 maximum density: SR-1se 24 x 800G QSFP-DD (48 x 400G, 192 x 100G with breakout). Management, console and USB ports are not listed in the data sheet and are not modelled."
+        },
+        "power_typical_w": {
+          "status": "UNVERIFIED",
+          "source": "https://onestore.nokia.com/asset/205421/",
+          "note": "The data sheet publishes no system power draw."
+        },
+        "power_max_w": {
+          "status": "UNVERIFIED",
+          "source": "https://onestore.nokia.com/asset/205421/",
+          "note": "The data sheet publishes no system power draw."
+        },
+        "power_supply": {
+          "status": "V",
+          "source": "https://onestore.nokia.com/asset/205421/",
+          "note": "Hot-swappable PSU and fan modules, integrated 1RU power shelf, N+N redundancy, LVDC/HVDC/AC inputs; 'Cooling: Front to back'. Counts and part numbers are UNVERIFIED."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://onestore.nokia.com/asset/205421/",
+          "note": "Table 2: SR-1se loaded 51.7 kg (114.1 lb), excludes optics."
+        },
+        "rear_panel_order": {
+          "status": "UNVERIFIED",
+          "source": "https://onestore.nokia.com/asset/205421/",
+          "note": "No front or rear drawing is read; connector layout, the position of the power shelf and the vent pattern in the GLB are authored cues."
+        }
+      },
+      "datasheet_note": "FP5 fixed 3RU edge/core router: 24 x 800G QSFP-DD, 19.2 Tb/s FD, front-to-back cooling, integrated 1RU power shelf. FP4 SR-1s is the predecessor class and is not modelled."
+    }
+  ],
+  "_notes": "Nokia 7750 SR-1se added by PACK-NOS1 so the sros dialect has a pack device. ids stay bare; the loader prefixes 'routers:'."
+}

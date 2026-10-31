@@ -1865,6 +1865,40 @@ def ericsson_baseband_6648():
     return sku
 
 
+def cisco_n93180yc_fx3():
+    # 1RU, 439 x 44 x 496 mm (Cisco N9300-FX3 data sheet / hardware guide: 43.9 x 4.4 x 49.6 cm), two PSU and four fan modules.
+    # V: 48 SFP28 + 6 QSFP28 on the front, PSUs / fans / management RJ45 / RS-232 console on the back, fan slots numbered 1 (left) to 4 (right).
+    # Every x/z offset, the PSU-left / fan-right order, the unmodelled USB and timing connectors are authored cues (UNVERIFIED).
+    sfp, qsfp = _grid(48, -190, pitch=12.6), _grid(6, 134, pitch=24)
+    extras = [('led-green', -211, 8.2, '', 0), ('led-off', -211, -8.2, '', 0)]
+    return _r5_rack('cisco-n93180yc-fx3', 'cisco', 439, 44, 496, 'N9K-C93180YC-FX3',
+                    [('sfp28', sfp, 1), ('qsfp', qsfp, 49)], extras, 2, 4) | {
+        'rear_ports': {'rj45': [(-45, 0), (-20, 0)]}, 'bay_depth': 14,
+        'rear_frus': {'psu': [-176.5, -100.5], 'fan': [71.5, 113.5, 155.5, 197.5]},  # fan 1 is the left-most (Cisco overview)
+        'rear': [('text', -176.5, 19.4, 'PSU 1', 1.5, 'c', 'ink'), ('text', -100.5, 19.4, 'PSU 2', 1.5, 'c', 'ink'),
+                 ('text', -45, 11, 'MGMT', 1.3, 'c', 'ink'), ('text', -20, 11, 'CON', 1.3, 'c', 'ink')]
+                + [('text', 71.5 + 42 * i, 19.4, f'FAN {i + 1}', 1.3, 'c', 'ink') for i in range(4)]}
+
+
+def nokia_ixr_d3l():
+    # 1RU, 438.4 x 43.2 x 515 mm (Nokia 7220 IXR-D data sheet), 2 PSU and 6 fan modules. 32 x QSFP28 + 2 x SFP+ are V;
+    # the connector offsets and the management / USB / console positions are authored cues (UNVERIFIED).
+    q, sfp = _grid(32, -165, pitch=18.6), [(171, 8.2), (171, -8.2)]
+    extras = [('usb', 193, 8.2, 'USB', 15.5), ('console', 211, 8.2, 'CON', 15.5)]
+    return _r5_rack('nokia-ixr-d3l', 'nokia', 438.4, 43.2, 515, '7220 IXR-D3L',
+                    [('qsfp', q, 1), ('rj45', [(151, 8.2)], 'M'), ('sfp', sfp, 33)], extras, 2, 6)
+
+
+def nokia_sr1se():
+    # 3RU incl. a 1RU integrated power shelf, 444.5 x 133.3 x 677.9 mm (Nokia 7750 SR-s data sheet). 24 fixed QSFP-DD800 cages are V;
+    # the PSU / fan counts and layout are not published, so no FRU bay anchors are drawn and the shelf is a plain cue (UNVERIFIED).
+    top, low = _grid(12, -176, pitch=32, rows=1, z=36.2), _grid(12, -176, pitch=32, rows=1, z=8.2)
+    sku = _r5_rack('nokia-sr1se', 'nokia', 444.5, 133.3, 677.9, '7750 SR-1se', [('qsfpdd', top, 1), ('qsfpdd', low, 13)])
+    sku['front'] += [('vents', -190, -64, 190, -26, 6, 3.0, 'slot'),
+                     ('text', -186, -22.8, 'INTEGRATED POWER SHELF', 1.5, 'l', 'ink_dim')]
+    return sku
+
+
 def solid_nbiu():
     return _r5_rack('solid-nbiu', 'solid', 482.6, 132.5, 455, 'ALLIANCE nBIU',
                     [('sfp', _grid(16, -165, pitch=19, rows=2, z=18), 1),
@@ -2208,6 +2242,7 @@ SKUS = {
     'hitron-nova2208': hitron_nova2208, 'actiontec-xg99m': actiontec_xg99m,
     'vantiva-fxa530z': vantiva_fxa530z, 'humax-bgw320': humax_bgw320,
     'ericsson-baseband-6648': ericsson_baseband_6648,
+    'cisco-n93180yc-fx3': cisco_n93180yc_fx3, 'nokia-ixr-d3l': nokia_ixr_d3l, 'nokia-sr1se': nokia_sr1se,
     'solid-nbiu': solid_nbiu, 'benetel-ran650': benetel_ran650,
     'airspan-airstrand2200': airspan_airstrand2200, 'samsung-mt6402': samsung_mt6402,
     'mavenir-mr44ea': mavenir_mr44ea, 'comba-cws4240': comba_cws4240,

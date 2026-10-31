@@ -45,7 +45,7 @@ YANG_MODULES = {"sros": "test_sros_yang", "srl": "test_srl_yang"}
 SHOW_RUN = {"junos": "show configuration", "mikrotik": "/export", "vrp": "display current-configuration", "sros": "info", "srl": "info flat"}
 # (vendor, nos) whose bundle lists no device that declares the NOS: bundle data gap, reported not hidden.
 # test_known_no_device_entries_are_current forces removal once a device declares it.
-KNOWN_NO_DEVICE = {("cisco", "nxos"), ("nokia", "sros"), ("nokia", "srl")}
+KNOWN_NO_DEVICE: set[tuple[str, str]] = set()
 
 
 def _device_nos(ref: str) -> set[str]:

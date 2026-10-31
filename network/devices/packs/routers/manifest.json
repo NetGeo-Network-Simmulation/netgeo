@@ -5,8 +5,9 @@
   "categories": [
     "routers"
   ],
-  "device_count": 21,
+  "device_count": 22,
   "assets": {
+    "chassis-nokia-7750-sr-1se": {"body": "/3d/brands/nokia/7750-sr-1se.glb", "trademark_pending": true},
     "chassis-extreme-slx-9740-40c": {"body": "/3d/brands/extreme/slx-9740-40c.glb", "trademark_pending": true},
     "chassis-tplink-omada-er8411": {"body": "/3d/brands/tp-link/omada-er8411.glb", "trademark_pending": true},
     "chassis-ubiquiti-udm-pro": {"body": "/3d/brands/ubiquiti/udm-pro.glb", "trademark_pending": true},
@@ -65,6 +66,8 @@
     }
   },
   "provenance": [
+    {"scope": "nokia-7750-sr-1se-edge", "source": "https://onestore.nokia.com/asset/205421/", "note": "V for lifecycle (Release 26 SR-s data sheet), 3RU envelope, weight and 24 x QSFP-DD800 inventory; PSU/fan counts and part numbers, power draw, management ports and the front layout are UNVERIFIED."},
+    {"source": "NetGeo Blender-built Nokia 7750 SR-1se chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The Nokia mark is a generated re-drawing on a separate logo mesh (trademark_pending)."},
     {"source": "NetGeo Blender-built TP-Link Omada ER8411 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The TP-Link mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED and rear offsets are UNVERIFIED."},
     {"source": "NetGeo Blender-built Ubiquiti UDM-Pro chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The Ubiquiti mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED, display and rear offsets are UNVERIFIED. The cluster order is inferred."},
     {
@@ -179,9 +182,10 @@
     {"scope": "ruijie-rg-nbr6215-e", "source": "https://www.ruijie.com/en-global/support/xw/end-of-sale-announcement-for-nbr-series-products", "note": "Last sale 2026-06-07, last support 2031-06-07 (R-IND4); record kept and marked via its lifecycle provenance, vendor-named replacement RG-EG1510XS not yet specified."},
     {"source": "NetGeo Blender-built chassis: Extreme SLX 9740-40C", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. Envelopes are the pack-verified (V) chassis dimensions (19-inch units include the rack ears). Generated vendor marks are separate logo meshes (trademark_pending). Port, LED, slot and rear offsets, row or column orientation and colours are UNVERIFIED authored cues; PSU, fan and card bays are anchors only (no module GLB)."}
   ],
-  "licenses": [{"name": "Apache-2.0", "scope": "NetGeo-authored Ceragon IP-50GP, Cisco C8235-E-G2, Ericsson Router 6671 and 6678, Juniper MX301, MikroTik E50UG, Ruijie Reyee RG-NBR6215-E and DrayTek Vigor3912 chassis GLBs and the MX301 PSU/fan module GLBs"},
+  "licenses": [
+    {"name": "Apache-2.0", "scope": "NetGeo-authored Nokia 7750 SR-1se chassis GLB (generated vendor logo mesh excluded, see rights_note)"},{"name": "Apache-2.0", "scope": "NetGeo-authored Ceragon IP-50GP, Cisco C8235-E-G2, Ericsson Router 6671 and 6678, Juniper MX301, MikroTik E50UG, Ruijie Reyee RG-NBR6215-E and DrayTek Vigor3912 chassis GLBs and the MX301 PSU/fan module GLBs"},
     {"name": "Apache-2.0", "scope": "NetGeo-authored Extreme SLX 9740-40C chassis GLBs (generated vendor logo meshes excluded, see rights_note)"}],
-  "rights_note": "Product names and trademarks of Ceragon, Cisco, DrayTek, Ericsson, Extreme, Huawei, Juniper, MikroTik, Ruijie, TP-Link, Ubiquiti, UfiSpace and VyOS are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor photo, CAD or documentation text is included. Each asset marked trademark_pending includes a vendor logo; permission is pending, and it is not licensed under Apache-2.0.",
+  "rights_note": "Product names and trademarks of Ceragon, Cisco, DrayTek, Ericsson, Extreme, Huawei, Juniper, MikroTik, Nokia, Ruijie, TP-Link, Ubiquiti, UfiSpace and VyOS are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor photo, CAD or documentation text is included. Each asset marked trademark_pending includes a vendor logo; permission is pending, and it is not licensed under Apache-2.0.",
   "enabled_by_default": true,
   "source_note": "Migrated from network/devices/library/routers.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4."
 }

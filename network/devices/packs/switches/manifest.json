@@ -5,7 +5,7 @@
   "categories": [
     "switches"
   ],
-  "device_count": 32,
+  "device_count": 34,
   "assets": {
     "chassis-ale-os6560-p48x4": {"body": "/3d/brands/ale/os6560-p48x4.glb", "trademark_pending": true},
     "chassis-juniper-ex4400-48p": {"body": "/3d/brands/juniper/ex4400-48p.glb", "trademark_pending": true},
@@ -44,9 +44,14 @@
     "chassis-h3c-s6530x-48y8c": {"body": "/3d/brands/h3c/s6530x-48y8c.glb", "trademark_pending": true},
     "chassis-netberg-aurora830": {"body": "/3d/brands/netberg/aurora-830.glb", "trademark_pending": true},
     "chassis-ruckus-icx7850-32q": {"body": "/3d/brands/ruckus/icx7850-32q.glb", "trademark_pending": true},
-    "chassis-draytek-q2200x": {"body": "/3d/brands/draytek/vigorswitch-q2200x.glb"}
+    "chassis-draytek-q2200x": {"body": "/3d/brands/draytek/vigorswitch-q2200x.glb"},
+    "chassis-cisco-n93180yc-fx3": {"body": "/3d/brands/cisco/n93180yc-fx3.glb", "trademark_pending": true},
+    "chassis-nokia-7220-ixr-d3l": {"body": "/3d/brands/nokia/7220-ixr-d3l.glb", "trademark_pending": true}
   },
   "provenance": [
+    {"scope": "cisco-n9k-c93180yc-fx3-leaf", "source": "https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/datasheet-c78-744052.html", "note": "V for lifecycle (current orderable SKU, successor of the end-of-sale N9K-C93180YC-FX), dimensions, ports, power and the NXA PSU/fan PIDs; exact connector offsets, the PSU-left / fan-right order and neutral colours are UNVERIFIED authored cues."},
+    {"scope": "nokia-7220-ixr-d3l-leaf", "source": "https://onestore.nokia.com/asset/207599/", "note": "V for lifecycle, dimensions, ports and the PSU/fan counts; PSU and fan part numbers, power draw and connector offsets are UNVERIFIED."},
+    {"source": "NetGeo Blender-built Cisco N9K-C93180YC-FX3 and Nokia 7220 IXR-D3L chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The Cisco and Nokia marks are generated re-drawings on separate logo meshes (trademark_pending)."},
     {"source": "NetGeo Blender-built Zyxel XGS4600-52F chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The Zyxel mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED and rear offsets are UNVERIFIED."},
     {"source": "NetGeo Blender-built D-Link DGS-3630-52PC chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The D-Link mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED and rear offsets are UNVERIFIED."},
     {"source": "NetGeo Blender-built Netgear M4300-52G-PoE+ chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The Netgear mark is a generated re-drawing on a separate logo mesh (trademark_pending); port, LED and rear offsets are UNVERIFIED."},
@@ -99,6 +104,7 @@
     {"source": "NetGeo Blender-built chassis: Alcatel-Lucent Enterprise OS6560-P48X4, Juniper EX4400-48P, ZTE ZXR10 5960-4M-HC, ZTE ZXR10 5960-56QU-HC, ZTE ZXR10 9904-S, ZTE ZXR10 9908", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. Envelopes are the pack-verified (V) chassis dimensions (19-inch units include the rack ears). Generated vendor marks are separate logo meshes (trademark_pending). Port, LED, slot and rear offsets, row or column orientation and colours are UNVERIFIED authored cues; bay anchors accept separately registered module-pack GLBs where an exact SKU is known."}
   ],
   "licenses": [
+    {"name": "Apache-2.0", "scope": "NetGeo-authored Cisco N9K-C93180YC-FX3 and Nokia 7220 IXR-D3L chassis GLBs (generated vendor logo meshes excluded, see rights_note)"},
     { "name": "Apache-2.0", "scope": "NetGeo-authored chassis GLBs including Arista 7050X3, Netberg Aurora 615 and RUCKUS ICX 8200-48P" },
     { "name": "Apache-2.0", "scope": "NetGeo-authored Huawei S5735-L48T4S-A-V2 chassis GLB" },
     { "name": "Apache-2.0", "scope": "NetGeo-authored TP-Link Omada SG3428X chassis GLB" },
@@ -110,7 +116,7 @@
     { "name": "Apache-2.0", "scope": "NetGeo-authored Celestica DS5000 and ES1500-48 chassis GLBs" },
     {"name": "Apache-2.0", "scope": "NetGeo-authored Alcatel-Lucent Enterprise OS6560-P48X4, Juniper EX4400-48P, ZTE ZXR10 5960-4M-HC, ZTE ZXR10 5960-56QU-HC, ZTE ZXR10 9904-S, ZTE ZXR10 9908 chassis GLBs (generated vendor logo meshes excluded, see rights_note)"}
   ],
-  "rights_note": "Product names and trademarks of Alcatel-Lucent Enterprise, Allied Telesis, Arista, Celestica, Cisco, D-Link, DrayTek, Edgecore, FS.com, H3C, HPE Aruba, Huawei, Juniper, MikroTik, Moxa, Netberg, Netgear, NVIDIA, RUCKUS, TP-Link, Ubiquiti, Zyxel, ZTE, ZXR10, Catalyst, CloudEngine, Comware, MDS, Omada, S5860 and x230 are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor photo, CAD or documentation text is included. Each asset marked trademark_pending includes a vendor logo; permission is pending, and it is not licensed under Apache-2.0.",
+  "rights_note": "Product names and trademarks of Alcatel-Lucent Enterprise, Allied Telesis, Arista, Celestica, Cisco, D-Link, DrayTek, Edgecore, FS.com, H3C, HPE Aruba, Huawei, Juniper, MikroTik, Moxa, Netberg, Netgear, Nokia, NVIDIA, RUCKUS, TP-Link, Ubiquiti, Zyxel, ZTE, ZXR10, Catalyst, CloudEngine, Comware, MDS, Omada, S5860 and x230 are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor photo, CAD or documentation text is included. Each asset marked trademark_pending includes a vendor logo; permission is pending, and it is not licensed under Apache-2.0.",
   "enabled_by_default": true,
   "source_note": "Migrated from network/devices/library/switches.json — see docs/design/15-DEVICE-LIBRARY-PACKS.md §3.4."
 }

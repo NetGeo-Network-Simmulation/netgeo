@@ -24,6 +24,22 @@
       "reason": "no verified module dimensions: the Catalyst 9500 hardware installation guide technical specifications publishes no per-module mm figure (only switch-chassis sizes)",
       "status": "placeholder"
     },
+    "modules:NXA-FAN-35CFM-PE": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:NXA-FAN-35CFM-PI": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:NXA-PAC-650W-PE": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
+    "modules:NXA-PAC-650W-PI": {
+      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
+      "status": "placeholder"
+    },
     "modules:PWR-2KW-DC-V2": {
       "reason": "no verified module dimensions: the Cisco ASR 9000 data sheet publishes no per-module mm figure (only the part number and the 444.5 mm chassis height)",
       "status": "placeholder"
@@ -54,6 +70,10 @@
       "switches:cisco-c9500-distribution": {
         "chassis": "chassis-cisco-c9500-32c",
         "glb": "/3d/brands/cisco/c9500-32c.glb"
+      },
+      "switches:cisco-n9k-c93180yc-fx3-leaf": {
+        "chassis": "chassis-cisco-n93180yc-fx3",
+        "glb": "/3d/brands/cisco/n93180yc-fx3.glb"
       },
       "wireless-ap:cisco-c9166-wifi6e": {
         "chassis": "chassis-cisco-c9166",
@@ -176,6 +196,7 @@
     "routers:cisco-c8235-e-g2-access",
     "switches:cisco-c9300-48p-access",
     "switches:cisco-c9500-distribution",
+    "switches:cisco-n9k-c93180yc-fx3-leaf",
     "wireless-ap:cisco-c9166-wifi6e"
   ],
   "families": [
@@ -218,6 +239,14 @@
       "id": "switch/distribution-l3",
       "kind": "switch",
       "subcategory": "distribution-l3"
+    },
+    {
+      "devices": [
+        "switches:cisco-n9k-c93180yc-fx3-leaf"
+      ],
+      "id": "switch/leaf",
+      "kind": "switch",
+      "subcategory": "leaf"
     }
   ],
   "modules": [
@@ -247,6 +276,10 @@
     "modules:GLC-SX-MMD",
     "modules:NIM-2T",
     "modules:NIM-4T",
+    "modules:NXA-FAN-35CFM-PE",
+    "modules:NXA-FAN-35CFM-PI",
+    "modules:NXA-PAC-650W-PE",
+    "modules:NXA-PAC-650W-PI",
     "modules:PWR-2KW-DC-V2",
     "modules:PWR-3KW-AC-V2",
     "modules:PWR-C1-1100WAC-P",
@@ -310,6 +343,7 @@
       "routers:cisco-c8235-e-g2-access",
       "switches:cisco-c9300-48p-access",
       "switches:cisco-c9500-distribution",
+      "switches:cisco-n9k-c93180yc-fx3-leaf",
       "wireless-ap:cisco-c9166-wifi6e"
     ]
   },

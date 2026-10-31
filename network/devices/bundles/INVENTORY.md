@@ -4,7 +4,7 @@
      `--check` fails when stale. -->
 
 - Vendors: **103** (distinct brands after alias normalisation)
-- Vendor devices: 167; vendor modules: 261; device GLB coverage 163/167; non-vendor items excluded: 3 devices, 0 modules
+- Vendor devices: 170; vendor modules: 265; device GLB coverage 166/170; non-vendor items excluded: 3 devices, 0 modules
 - Packs scanned: cell-site, firewalls, modules, olt, onu, optical-transport, passive, power, routers, servers, switches, wireless-ap
 
 Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existing file; `rights_note` = every pack holding the vendor carries one; `TM` = devices whose asset is `trademark_pending`; `NOS` = non-forgeos `nos` ids declared by the vendor's devices, `*` = the id is a `config-gen/targets.yaml` row.
@@ -31,7 +31,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | ceragon | Ceragon | 1 | 0 | 1/1 | 0/0 | yes | 1 | ceraos |
 | check-point | Check Point | 1 | 0 | 1/1 | 0/0 | yes | 1 | gaia-embedded |
 | ciena | Ciena | 1 | 0 | 1/1 | 0/0 | yes | 1 | saos |
-| cisco | Cisco | 5 | 45 | 5/5 | 36/45 | yes | 5 | ios*, ios-ap, iosxr* |
+| cisco | Cisco | 6 | 49 | 6/6 | 36/49 | yes | 6 | ios*, ios-ap, iosxr*, nxos* |
 | comba | Comba | 1 | 0 | 1/1 | 0/0 | yes | 1 | ran-os |
 | comtrend | Comtrend | 1 | 0 | 1/1 | 0/0 | yes | 1 | ont-firmware |
 | corning | Corning | 1 | 0 | 1/1 | 0/0 | yes | 0 | - |
@@ -77,7 +77,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | netberg | Netberg | 2 | 9 | 2/2 | 9/9 | yes | 2 | sonic |
 | netgate | Netgate | 1 | 0 | 1/1 | 0/0 | yes | 1 | frr*, pfsense-plus |
 | netgear | NETGEAR | 1 | 2 | 1/1 | 2/2 | yes | 1 | netgear-os |
-| nokia | Nokia | 2 | 5 | 2/2 | 5/5 | yes | 2 | sr-os |
+| nokia | Nokia | 4 | 5 | 4/4 | 5/5 | yes | 4 | sr-os, srl*, sros* |
 | nvidia | NVIDIA | 1 | 2 | 1/1 | 2/2 | yes | 1 | cumulus, sonic |
 | padtec | Padtec | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
 | palo-alto-networks | Palo Alto Networks | 3 | 5 | 3/3 | 5/5 | yes | 3 | panos |

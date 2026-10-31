@@ -146,10 +146,10 @@
   },
   {
    "date": "2026-10-31",
-   "sha": "9522134fb010",
-   "devices": 167,
-   "modules": 261,
-   "glb_files": 409,
+   "sha": "decfba7d7d00",
+   "devices": 170,
+   "modules": 265,
+   "glb_files": 412,
    "tests": 1751
   }
  ]
