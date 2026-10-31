@@ -110,8 +110,8 @@ def test_each_dialect_has_its_own_error_style(nos: str, bad: str, marker: str):
     ("junos", "show route", "+ = Active Route"),
     ("vrp", "display ip routing-table", "Route Flags:"),
     ("sros", "show router route-table", "Route Table (Router: Base)"),
-    ("srl", "show network-instance default route-table", "Codes:"),
-    ("srl", "show interface brief", "Interface"),
+    ("srl", "show network-instance default route-table", "IPv4 unicast route table"),
+    ("srl", "show interface brief", "Oper State"),
 ])
 def test_vendor_command_names_reach_the_sim_tables(nos: str, cmd: str, needle: str):
     assert needle in _s(nos).execute(cmd)

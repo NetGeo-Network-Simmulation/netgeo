@@ -166,15 +166,15 @@ def test_srl_candidate_commit_discard_diff():
     s, _ = _session("srl")
     s.execute("enter candidate")
     s.execute("set / system name host-name PE9")
-    assert "+ set / system name host-name PE9" in s.execute("diff")
+    assert "+ set / system name host-name PE9" in s.execute("diff flat")
     assert "PE9" not in s.execute("info from running")       # running untouched until commit
     assert "PE9" in s.execute("info")
     s.execute("discard stay")
     assert s.execute("diff") == "" and s.mode == "candidate"
     s.execute("set / system name host-name PE9")
-    assert s.execute("commit stay") == "" and s.mode == "candidate"
+    assert s.execute("commit stay") == "All changes have been committed. Starting new transaction.\n" and s.mode == "candidate"
     s.execute("delete / system name")
-    assert "- set / system name host-name PE9" in s.execute("diff")
+    assert "- set / system name host-name PE9" in s.execute("diff flat")
     s.execute("discard now")
     assert s.mode == "running"
     assert "set / system name host-name PE9" in s.execute("info flat")
