@@ -15,13 +15,16 @@ import asyncio
 import json
 import logging
 import re
+import shutil
 import threading
 import time
 from collections import defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 
 from app.core.config import get_settings
 from app.core.fileio import write_private_text
+from app.models.schemas import IGNORE_UNKNOWN_FIELDS
 from app.models import (
     Activity,
     Cable,
@@ -145,18 +148,41 @@ class MemoryRepository:
         self._save_error: str | None = None  # last _save failure, surfaced by /api/health
         self._load()
 
+    def _rescue_path(self) -> Path:
+        """state.corrupt-<UTC timestamp>; never an existing file."""
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        path = self._state_path.with_name(f"{self._state_path.stem}.corrupt-{stamp}")
+        n = 1
+        while path.exists():
+            path = path.with_name(f"{path.name}-{n}")
+            n += 1
+        return path
+
     def _load(self) -> None:
         if self._state_path is None or not self._state_path.is_file():
             return
         try:
             data = json.loads(self._state_path.read_text(encoding="utf-8"))
             loaded: dict[str, dict] = {attr: {} for attr, _, _ in _PERSISTED}
-            for attr, model, key in _PERSISTED:
-                for raw in data.get(attr, []):
-                    obj = model.model_validate(raw)
-                    loaded[attr][getattr(obj, key)] = obj
-            # All-or-nothing: only commit to self once every entity parsed clean,
-            # so a partial failure never leaves a half-loaded, falsely-logged state.
+            skipped = 0
+            token = IGNORE_UNKNOWN_FIELDS.set(True)
+            try:
+                for attr, model, key in _PERSISTED:
+                    for raw in data.get(attr, []):
+                        try:
+                            obj = model.model_validate(raw)
+                        except Exception:
+                            # One broken record must not hide every project (audit #6).
+                            skipped += 1
+                            logger.warning("Skipped unreadable %s record %r", attr, raw.get("id") if isinstance(raw, dict) else raw, exc_info=True)
+                            continue
+                        loaded[attr][getattr(obj, key)] = obj
+            finally:
+                IGNORE_UNKNOWN_FIELDS.reset(token)
+            if skipped:  # keep the original: the next save would drop those records for good
+                backup = self._rescue_path()
+                shutil.copy2(self._state_path, backup)
+                logger.warning("Skipped %d unreadable record(s); original kept at %s", skipped, backup)
             for attr, values in loaded.items():
                 getattr(self, attr).update(values)
             for cfg in self._configs.values():
@@ -167,9 +193,9 @@ class MemoryRepository:
             if self.pruned_on_load:
                 self._save()
         except Exception:
-            # Corrupt file would otherwise be silently overwritten by the next
-            # _save() with an empty state — rescue it first so nothing is lost.
-            corrupt = self._state_path.with_suffix(".corrupt")
+            # Unreadable file (not JSON, wrong shape): rescue it before the next
+            # _save() replaces it with an empty state.
+            corrupt = self._rescue_path()
             self._state_path.replace(corrupt)
             logger.warning(
                 "State store was corrupt — moved to %s and starting empty.", corrupt, exc_info=True
