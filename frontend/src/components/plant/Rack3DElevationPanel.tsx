@@ -39,6 +39,7 @@ import { portCompatibility } from '@/lib/cablePorts';
 import { layoutRackInstalledNode } from '@/lib/rackTopologySync';
 import { confirmAutoRack as confirmAutoRackPlan } from '@/lib/autoRack';
 import { loadAssetFamilies, loadBrandAssets } from '@/lib/three/bootAssets';
+import { loadRackAssets } from '@/lib/three/rackAssets';
 import { loadModuleAssets } from '@/lib/three/moduleAssets';
 import { mountElevationM, structureSpecFor } from '@/lib/three/outdoorPlacement';
 import { RackDevicePicker } from './RackDevicePicker';
@@ -65,6 +66,8 @@ import {
   applyLod,
   applySelection,
   assetFamiliesForScene,
+  doorPivotOf,
+  toggleDoor,
   buildScene,
   devicePortWorld,
   disposeScene,
@@ -282,6 +285,7 @@ export function Rack3DElevationPanel() {
       loadAssetFamilies(assetFamiliesForScene(adapted)),
       loadBrandAssets(families, undefined, rackmountAccessories),
       loadModuleAssets(moduleParts),
+      loadRackAssets(adapted.racks.map((rack) => rack.enclosure)),
     ])
       .then(() => { if (live) setAssetsLoaded((loaded) => !loaded); })
       .catch(() => {});
@@ -1218,6 +1222,12 @@ export function Rack3DElevationPanel() {
       const devId = hitDevice(hits);
       if (devId) {
         focusDevice(devId);
+        return;
+      }
+      // Blender rack shells: a click on a door (no device behind the hit) opens / shuts that door.
+      const doorHit = hits.map((h) => doorPivotOf(h.object)).find((p) => p != null);
+      if (doorHit) {
+        toggleDoor(doorHit);
         return;
       }
 

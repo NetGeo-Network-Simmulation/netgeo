@@ -14,6 +14,7 @@ import os
 import bpy
 import fidelity as fx
 import fidelity_spec as spec
+import rack_models
 from mathutils import Vector
 
 
@@ -992,6 +993,7 @@ BUILDERS = {
     'eaton-9px3000rt': (build_eaton_9px3000rt, os.path.join('brands', 'eaton', '9px3000rt.glb')),
     'vertiv-geist-vp8886': (_power('vertiv-geist-vp8886'), os.path.join('brands', 'vertiv', 'geist-vp8886.glb')),
 }
+BUILDERS.update(rack_models.BUILDERS)  # enclosures (RACK-1): rack-apc, rack-rittal -> public/3d/racks/
 
 
 def _module(out, kind, width, height, depth, inlet=True):

@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { getBootGeometry, getVisualChassis, type AssetFamily, type BootFamily, type CageFamily, type ChassisFamily, type StructureFamily } from './bootAssets';
 import { getModuleAsset, moduleAnchor } from './moduleAssets';
+import { getRackAsset } from './rackAssets';
 import { R1_PORT_ANCHORS } from './r1Anchors';
 
 /* ─── Real-world geometry (EIA-310): 1U = 44.45 mm, 19" panel = 482.6 mm ─── */
@@ -353,7 +354,7 @@ export interface Registry {
   fans: THREE.Group[];
   packets: { dot: THREE.Mesh; curve: THREE.Curve<THREE.Vector3>; t: number; speed: number }[];
   labels: THREE.Sprite[];
-  doors: THREE.Group[];
+  doors: THREE.Object3D[];
   disposables: (THREE.BufferGeometry | THREE.Material | THREE.Texture)[];
   /** NG-PH3D 3b LOD: per-port fine detail (cages, latch notches, LC bores,
    *  LED pips) — hidden by `applyLod()` once the camera is zoomed out past
@@ -882,136 +883,154 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       }
     }
 
+    // RACK-1: a vendor GLB (Blender-authored from V sources) replaces the procedural frame, rails, casters, panels,
+    // doors and roof entries. The EIA rail planes inside it are the ones the procedural build uses, so device RU
+    // placement is identical; PDU, vertical manager and cable routing below are unchanged. A rack whose U count
+    // differs from the template SKU has no model (a different real SKU), so it stays procedural.
+    const shell = !ruHeight || ruHeight === RACK_SPECS[specKey]!.u ? getRackAsset(specKey)?.clone(true) : undefined;
+    if (shell) {
+      shell.name = 'rack-shell-' + specKey;
+      g.add(shell);
+      for (const [pivot, rear] of [['door_front', 0], ['door_rear_l', 1], ['door_rear_r', -1]] as const) {
+        const hinge = shell.getObjectByName(pivot);
+        if (!hinge) continue;
+        hinge.userData.doorPivot = true;
+        if (rear) hinge.userData.rear = rear; // GLB pivots swing outward (the procedural rear pair swings inward)
+        registry.doors.push(hinge);
+      }
+    }
     const frameMat = track(mat('frame-' + specKey, s.frame, { roughness: 0.5, metalness: 0.35 }));
-    const postW = 0.024, postD = 0.05;
-    const railX = MOUNT_W / 2; // EIA-310 hole centres, 465.1 mm apart
-    const postX = w / 2 - postW / 2;
+    if (!shell) {
+      const postW = 0.024, postD = 0.05;
+      const railX = MOUNT_W / 2; // EIA-310 hole centres, 465.1 mm apart
+      const postX = w / 2 - postW / 2;
 
-    // four 16-gauge corner uprights; EIA rails front and rear, square-punched
-    const railMat = track(mat('rail-' + specKey, 0xffffff, { roughness: 0.55, metalness: 0.35 }));
-    railMat.map = track(railTexture(s.u));
-    const railH = s.u * U;
-    // NG-PH3D P4: uprights/rails/accessory channels/frame rails/roof/base
-    // beams/casters/feet are fixed per rack (not device-count-scaled) but
-    // were still ~30 draw calls of static, never-picked geometry — accumulate
-    // by material below, merge once each instead of one draw per part.
-    const frameGeos: THREE.BufferGeometry[] = [];
-    const railGeos: THREE.BufferGeometry[] = [];
-    for (const sx of [-1, 1]) {
-      for (const sz of [-1, 1]) {
-        frameGeos.push(boxGeo(postW, h, postD, sx * postX, h / 2, sz * (d / 2 - postD / 2)));
-      }
-      for (const rz of [d / 2 - 0.09, -d / 2 + 0.16]) {
-        railGeos.push(boxGeo(0.022, railH, 0.02, sx * railX, 0.055 + railH / 2, rz));
-      }
-    }
-    // zero-U accessory channels in the rear corners (PDU / organiser bays)
-    for (const sx of [-1, 1]) {
-      frameGeos.push(boxGeo(0.05, railH, 0.05, sx * (w / 2 - 0.028), 0.055 + railH / 2, -d / 2 + 0.095));
-    }
-    // top/bottom frame rails
-    for (const sz of [-1, 1]) {
-      for (const sy of [0.02, h - 0.02]) {
-        frameGeos.push(boxGeo(w, 0.03, postD, 0, sy, sz * (d / 2 - postD / 2)));
-      }
-    }
-    // roof + plinth + side panels
-    const ex = { x: w / 2 - 0.13, z: d / 2 - 0.2, w: 0.21, d: 0.11 };
-    if (s.exit === 'top') {
-      // roof in four pieces around the brush-plate aperture
-      const parts: [number, number, number, number][] = [
-        [w, d / 2 - ex.z - ex.d / 2, 0, (ex.z + ex.d / 2 + d / 2) / 2],
-        [w, ex.z - ex.d / 2 + d / 2, 0, (ex.z - ex.d / 2 - d / 2) / 2],
-        [ex.x - ex.w / 2 + w / 2, ex.d, (ex.x - ex.w / 2 - w / 2) / 2, ex.z],
-        [w / 2 - (ex.x + ex.w / 2), ex.d, (ex.x + ex.w / 2 + w / 2) / 2, ex.z],
-      ];
-      for (const [pw, pd, px, pz] of parts) {
-        if (pw <= 0.001 || pd <= 0.001) continue;
-        frameGeos.push(boxGeo(pw, 0.02, pd, px, h + 0.01, pz));
-      }
-    } else {
-      frameGeos.push(boxGeo(w, 0.02, d, 0, h + 0.01, 0));
-    }
-    for (const sz of [-1, 1]) {
-      frameGeos.push(boxGeo(w, 0.035, 0.045, 0, -0.018, sz * (d / 2 - 0.03)));
-    }
-    g.add(mergeParts('rack-frame-merged', frameMat, frameGeos));
-    g.add(mergeParts('rack-rails-merged', railMat, railGeos));
-
-    const casterGeos: THREE.BufferGeometry[] = [];
-    const footGeos: THREE.BufferGeometry[] = [];
-    for (const sx of [-1, 1]) {
-      for (const sz of [-1, 1]) {
-        casterGeos.push(place(new THREE.CylinderGeometry(0.026, 0.026, 0.016, 12), sx * (w / 2 - 0.06), -0.044, sz * (d / 2 - 0.07), 0, 0, Math.PI / 2));
-        footGeos.push(place(new THREE.CylinderGeometry(0.016, 0.019, 0.03, 10), sx * (w / 2 - 0.022), -0.037, sz * (d / 2 - 0.028)));
-      }
-    }
-    g.add(mergeParts('casters-merged', mats.velcro, casterGeos));
-    g.add(mergeParts('feet-merged', mats.handle, footGeos));
-    if (s.door) {
-      const sideExit = s.exit === 'side';
-      const sideGeos: THREE.BufferGeometry[] = [];
-      const latchGeos: THREE.BufferGeometry[] = [];
+      // four 16-gauge corner uprights; EIA rails front and rear, square-punched
+      const railMat = track(mat('rail-' + specKey, 0xffffff, { roughness: 0.55, metalness: 0.35 }));
+      railMat.map = track(railTexture(s.u));
+      const railH = s.u * U;
+      // NG-PH3D P4: uprights/rails/accessory channels/frame rails/roof/base
+      // beams/casters/feet are fixed per rack (not device-count-scaled) but
+      // were still ~30 draw calls of static, never-picked geometry — accumulate
+      // by material below, merge once each instead of one draw per part.
+      const frameGeos: THREE.BufferGeometry[] = [];
+      const railGeos: THREE.BufferGeometry[] = [];
       for (const sx of [-1, 1]) {
-        if (sideExit && sx === 1) {
-          // right-hand panel split around the cable cutout
-          const cy = h * 0.86, cz = d / 2 - 0.22, ch = 0.36, cd = 0.12;
-          const segs: [number, number, number, number][] = [
-            [h - 0.08 - (cy + ch / 2 - 0.04), d - 0.06, (cy + ch / 2 + h - 0.04) / 2, 0],
-            [cy - ch / 2 - 0.04, d - 0.06, (0.04 + cy - ch / 2) / 2, 0],
-            [ch, d / 2 - 0.03 - (cz + cd / 2), cy, (cz + cd / 2 + d / 2 - 0.03) / 2],
-            [ch, cz - cd / 2 + (d / 2 - 0.03), cy, (cz - cd / 2 - d / 2 + 0.03) / 2],
-          ];
-          for (const [ph, pd, py, pz] of segs) {
-            if (ph <= 0.001 || pd <= 0.001) continue;
-            sideGeos.push(boxGeo(0.008, ph, pd, w / 2 - 0.004, py, pz));
-          }
-        } else {
-          for (const half of [0, 1]) {
-            const ph = (h - 0.1) / 2;
-            sideGeos.push(boxGeo(0.008, ph - 0.004, d - 0.06, sx * (w / 2 - 0.004), 0.05 + ph / 2 + half * ph, 0));
-            latchGeos.push(boxGeo(0.01, 0.03, 0.012, sx * (w / 2 - 0.008), 0.05 + ph * (half + 0.5), d / 2 - 0.09));
-          }
+        for (const sz of [-1, 1]) {
+          frameGeos.push(boxGeo(postW, h, postD, sx * postX, h / 2, sz * (d / 2 - postD / 2)));
+        }
+        for (const rz of [d / 2 - 0.09, -d / 2 + 0.16]) {
+          railGeos.push(boxGeo(0.022, railH, 0.02, sx * railX, 0.055 + railH / 2, rz));
         }
       }
-      if (sideGeos.length) g.add(mergeParts('side-panels-merged', mats.panelDark, sideGeos));
-      if (latchGeos.length) g.add(mergeParts('panel-latches-merged', mats.handle, latchGeos));
-      // perforated front door on a hinge group
-      const hinge = new THREE.Group();
-      hinge.name = 'door-hinge-' + key;
-      hinge.position.set(-w / 2, h / 2, d / 2 + 0.115);
-      const door = box(w, h - 0.06, 0.014, mats.mesh, 'mesh-door');
-      door.position.set(w / 2, 0, 0.007);
-      hinge.add(door);
-      // stand-off brackets that carry the door clear of the patch field
-      for (const sy of [h * 0.47, -h * 0.47]) {
-        const arm = box(0.016, 0.016, 0.115, frameMat, 'door-standoff');
-        arm.position.set(0, sy, -0.0575);
-        hinge.add(arm);
-      }
-      const handle = box(0.022, 0.13, 0.026, mats.handle, 'door-handle');
-      handle.position.set(w - 0.052, 0, 0.022);
-      hinge.add(handle);
-      const lockRod = box(0.008, h - 0.3, 0.01, frameMat, 'three-point-rod');
-      lockRod.position.set(w - 0.052, 0, 0.014);
-      hinge.add(lockRod);
-      g.add(hinge);
-      registry.doors.push(hinge);
-
-      // rear pair of split doors, hinged outboard on each side
+      // zero-U accessory channels in the rear corners (PDU / organiser bays)
       for (const sx of [-1, 1]) {
-        const rh = new THREE.Group();
-        rh.name = 'rear-door-hinge-' + key + (sx > 0 ? '-r' : '-l');
-        rh.position.set(sx * (w / 2), h / 2, -d / 2 - 0.01);
-        const leaf = box(w / 2, h - 0.08, 0.012, mats.mesh, 'rear-door');
-        leaf.position.set(-sx * (w / 4), 0, -0.006);
-        rh.add(leaf);
-        const rHandle = box(0.02, 0.1, 0.022, mats.handle, 'rear-door-handle');
-        rHandle.position.set(-sx * (w / 2 - 0.05), 0, -0.016);
-        rh.add(rHandle);
-        rh.userData.rear = sx;
-        g.add(rh);
-        registry.doors.push(rh);
+        frameGeos.push(boxGeo(0.05, railH, 0.05, sx * (w / 2 - 0.028), 0.055 + railH / 2, -d / 2 + 0.095));
+      }
+      // top/bottom frame rails
+      for (const sz of [-1, 1]) {
+        for (const sy of [0.02, h - 0.02]) {
+          frameGeos.push(boxGeo(w, 0.03, postD, 0, sy, sz * (d / 2 - postD / 2)));
+        }
+      }
+      // roof + plinth + side panels
+      const ex = { x: w / 2 - 0.13, z: d / 2 - 0.2, w: 0.21, d: 0.11 };
+      if (s.exit === 'top') {
+        // roof in four pieces around the brush-plate aperture
+        const parts: [number, number, number, number][] = [
+          [w, d / 2 - ex.z - ex.d / 2, 0, (ex.z + ex.d / 2 + d / 2) / 2],
+          [w, ex.z - ex.d / 2 + d / 2, 0, (ex.z - ex.d / 2 - d / 2) / 2],
+          [ex.x - ex.w / 2 + w / 2, ex.d, (ex.x - ex.w / 2 - w / 2) / 2, ex.z],
+          [w / 2 - (ex.x + ex.w / 2), ex.d, (ex.x + ex.w / 2 + w / 2) / 2, ex.z],
+        ];
+        for (const [pw, pd, px, pz] of parts) {
+          if (pw <= 0.001 || pd <= 0.001) continue;
+          frameGeos.push(boxGeo(pw, 0.02, pd, px, h + 0.01, pz));
+        }
+      } else {
+        frameGeos.push(boxGeo(w, 0.02, d, 0, h + 0.01, 0));
+      }
+      for (const sz of [-1, 1]) {
+        frameGeos.push(boxGeo(w, 0.035, 0.045, 0, -0.018, sz * (d / 2 - 0.03)));
+      }
+      g.add(mergeParts('rack-frame-merged', frameMat, frameGeos));
+      g.add(mergeParts('rack-rails-merged', railMat, railGeos));
+
+      const casterGeos: THREE.BufferGeometry[] = [];
+      const footGeos: THREE.BufferGeometry[] = [];
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          casterGeos.push(place(new THREE.CylinderGeometry(0.026, 0.026, 0.016, 12), sx * (w / 2 - 0.06), -0.044, sz * (d / 2 - 0.07), 0, 0, Math.PI / 2));
+          footGeos.push(place(new THREE.CylinderGeometry(0.016, 0.019, 0.03, 10), sx * (w / 2 - 0.022), -0.037, sz * (d / 2 - 0.028)));
+        }
+      }
+      g.add(mergeParts('casters-merged', mats.velcro, casterGeos));
+      g.add(mergeParts('feet-merged', mats.handle, footGeos));
+      if (s.door) {
+        const sideExit = s.exit === 'side';
+        const sideGeos: THREE.BufferGeometry[] = [];
+        const latchGeos: THREE.BufferGeometry[] = [];
+        for (const sx of [-1, 1]) {
+          if (sideExit && sx === 1) {
+            // right-hand panel split around the cable cutout
+            const cy = h * 0.86, cz = d / 2 - 0.22, ch = 0.36, cd = 0.12;
+            const segs: [number, number, number, number][] = [
+              [h - 0.08 - (cy + ch / 2 - 0.04), d - 0.06, (cy + ch / 2 + h - 0.04) / 2, 0],
+              [cy - ch / 2 - 0.04, d - 0.06, (0.04 + cy - ch / 2) / 2, 0],
+              [ch, d / 2 - 0.03 - (cz + cd / 2), cy, (cz + cd / 2 + d / 2 - 0.03) / 2],
+              [ch, cz - cd / 2 + (d / 2 - 0.03), cy, (cz - cd / 2 - d / 2 + 0.03) / 2],
+            ];
+            for (const [ph, pd, py, pz] of segs) {
+              if (ph <= 0.001 || pd <= 0.001) continue;
+              sideGeos.push(boxGeo(0.008, ph, pd, w / 2 - 0.004, py, pz));
+            }
+          } else {
+            for (const half of [0, 1]) {
+              const ph = (h - 0.1) / 2;
+              sideGeos.push(boxGeo(0.008, ph - 0.004, d - 0.06, sx * (w / 2 - 0.004), 0.05 + ph / 2 + half * ph, 0));
+              latchGeos.push(boxGeo(0.01, 0.03, 0.012, sx * (w / 2 - 0.008), 0.05 + ph * (half + 0.5), d / 2 - 0.09));
+            }
+          }
+        }
+        if (sideGeos.length) g.add(mergeParts('side-panels-merged', mats.panelDark, sideGeos));
+        if (latchGeos.length) g.add(mergeParts('panel-latches-merged', mats.handle, latchGeos));
+        // perforated front door on a hinge group
+        const hinge = new THREE.Group();
+        hinge.name = 'door-hinge-' + key;
+        hinge.position.set(-w / 2, h / 2, d / 2 + 0.115);
+        const door = box(w, h - 0.06, 0.014, mats.mesh, 'mesh-door');
+        door.position.set(w / 2, 0, 0.007);
+        hinge.add(door);
+        // stand-off brackets that carry the door clear of the patch field
+        for (const sy of [h * 0.47, -h * 0.47]) {
+          const arm = box(0.016, 0.016, 0.115, frameMat, 'door-standoff');
+          arm.position.set(0, sy, -0.0575);
+          hinge.add(arm);
+        }
+        const handle = box(0.022, 0.13, 0.026, mats.handle, 'door-handle');
+        handle.position.set(w - 0.052, 0, 0.022);
+        hinge.add(handle);
+        const lockRod = box(0.008, h - 0.3, 0.01, frameMat, 'three-point-rod');
+        lockRod.position.set(w - 0.052, 0, 0.014);
+        hinge.add(lockRod);
+        g.add(hinge);
+        registry.doors.push(hinge);
+
+        // rear pair of split doors, hinged outboard on each side
+        for (const sx of [-1, 1]) {
+          const rh = new THREE.Group();
+          rh.name = 'rear-door-hinge-' + key + (sx > 0 ? '-r' : '-l');
+          rh.position.set(sx * (w / 2), h / 2, -d / 2 - 0.01);
+          const leaf = box(w / 2, h - 0.08, 0.012, mats.mesh, 'rear-door');
+          leaf.position.set(-sx * (w / 4), 0, -0.006);
+          rh.add(leaf);
+          const rHandle = box(0.02, 0.1, 0.022, mats.handle, 'rear-door-handle');
+          rHandle.position.set(-sx * (w / 2 - 0.05), 0, -0.016);
+          rh.add(rHandle);
+          rh.userData.rear = sx;
+          g.add(rh);
+          registry.doors.push(rh);
+        }
       }
     }
     // vertical PDU in the rear channel
@@ -1025,36 +1044,38 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       outletGeos.push(boxGeo(0.03, 0.012, 0.006, w / 2 - 0.05, h * 0.13 + i * ((h * 0.74) / 20), -d / 2 + 0.075));
     }
     g.add(mergeParts('pdu-outlets-merged', mats.panelDark, outletGeos));
-    // cable exit: brush plate on the roof, side cutout, or rear gland plate
-    if (s.exit === 'top') {
-      // AR3100 roof: brush-filled slots. Plates + bristles were up to ~60
-      // draw calls per rack on their own (the plan's own named worst offender)
-      // — merged per material into two meshes instead of one per part.
-      const slots: [number, number, number, number][] = [
-        [0.09, 0.06, w / 2 - 0.048, d / 2 - 0.2], [0.175, 0.06, -(w / 2 - 0.13), d / 2 - 0.2],
-        [0.175, 0.06, 0, d / 2 - 0.2], [0.175, 0.06, w / 2 - 0.13, -0.02],
-        [0.175, 0.06, -(w / 2 - 0.13), -0.02], [0.167, 0.079, 0, -0.02],
-        [0.167, 0.079, w / 2 - 0.13, -d / 2 + 0.16], [0.245, 0.079, -0.06, -d / 2 + 0.16],
-      ];
-      const plateGeos: THREE.BufferGeometry[] = [];
-      const bristleGeos: THREE.BufferGeometry[] = [];
-      for (const [sw, sd, sx2, sz2] of slots) {
-        plateGeos.push(boxGeo(Math.min(sw, w - 0.06), 0.005, sd, sx2, h + 0.012, sz2));
-        const n = Math.max(3, Math.round(sd / 0.012));
-        for (let i = 0; i < n; i++) {
-          bristleGeos.push(boxGeo(Math.min(sw, w - 0.07), 0.012, 0.0035, sx2, h + 0.019, sz2 - sd / 2 + 0.004 + i * (sd / n)));
+    if (!shell) {
+      // cable exit: brush plate on the roof, side cutout, or rear gland plate
+      if (s.exit === 'top') {
+        // AR3100 roof: brush-filled slots. Plates + bristles were up to ~60
+        // draw calls per rack on their own (the plan's own named worst offender)
+        // — merged per material into two meshes instead of one per part.
+        const slots: [number, number, number, number][] = [
+          [0.09, 0.06, w / 2 - 0.048, d / 2 - 0.2], [0.175, 0.06, -(w / 2 - 0.13), d / 2 - 0.2],
+          [0.175, 0.06, 0, d / 2 - 0.2], [0.175, 0.06, w / 2 - 0.13, -0.02],
+          [0.175, 0.06, -(w / 2 - 0.13), -0.02], [0.167, 0.079, 0, -0.02],
+          [0.167, 0.079, w / 2 - 0.13, -d / 2 + 0.16], [0.245, 0.079, -0.06, -d / 2 + 0.16],
+        ];
+        const plateGeos: THREE.BufferGeometry[] = [];
+        const bristleGeos: THREE.BufferGeometry[] = [];
+        for (const [sw, sd, sx2, sz2] of slots) {
+          plateGeos.push(boxGeo(Math.min(sw, w - 0.06), 0.005, sd, sx2, h + 0.012, sz2));
+          const n = Math.max(3, Math.round(sd / 0.012));
+          for (let i = 0; i < n; i++) {
+            bristleGeos.push(boxGeo(Math.min(sw, w - 0.07), 0.012, 0.0035, sx2, h + 0.019, sz2 - sd / 2 + 0.004 + i * (sd / n)));
+          }
         }
+        g.add(mergeParts('exit-brush-plates-merged', mats.panelDark, plateGeos));
+        g.add(mergeParts('exit-brush-bristles-merged', mats.velcro, bristleGeos));
+      } else if (s.exit === 'side') {
+        const cut = box(0.008, 0.34, 0.1, mats.panelDark, 'exit-side-cutout');
+        cut.position.set(w / 2 - 0.004, h * 0.86, d / 2 - 0.22);
+        g.add(cut);
+      } else {
+        const gland = box(0.2, 0.1, 0.006, mats.panelDark, 'exit-gland-plate');
+        gland.position.set(0, h * 0.9, -d / 2 + 0.02);
+        g.add(gland);
       }
-      g.add(mergeParts('exit-brush-plates-merged', mats.panelDark, plateGeos));
-      g.add(mergeParts('exit-brush-bristles-merged', mats.velcro, bristleGeos));
-    } else if (s.exit === 'side') {
-      const cut = box(0.008, 0.34, 0.1, mats.panelDark, 'exit-side-cutout');
-      cut.position.set(w / 2 - 0.004, h * 0.86, d / 2 - 0.22);
-      g.add(cut);
-    } else {
-      const gland = box(0.2, 0.1, 0.006, mats.panelDark, 'exit-gland-plate');
-      gland.position.set(0, h * 0.9, -d / 2 + 0.02);
-      g.add(gland);
     }
 
     // vertical manager: backing trough + D-ring anchors every 2U
@@ -1078,10 +1099,12 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       g.add(mergeParts('d-ring-posts-merged', frameMat, postGeos));
     }
 
-    // engraved nameplate strip
-    const plate = box(0.16, 0.02, 0.004, frameMat, 'nameplate');
-    plate.position.set(0, h + 0.03, d / 2 - 0.02);
-    g.add(plate);
+    if (!shell) {
+      // engraved nameplate strip
+      const plate = box(0.16, 0.02, 0.004, frameMat, 'nameplate');
+      plate.position.set(0, h + 0.03, d / 2 - 0.02);
+      g.add(plate);
+    }
 
     registry.racks[key] = { group: g, spec: s, specKey, w, d, h, x };
     return g;
@@ -2797,6 +2820,18 @@ export function applyDoors(registry: Registry, closed: boolean) {
     if (rear) hinge.rotation.y = closed ? 0 : rear * 1.85; // split pair
     else hinge.rotation.y = closed ? 0 : -1.95; // front leaf
   }
+}
+
+/** The GLB door pivot (`door_front`, `door_rear_l/r`) under a raycast hit, if any. */
+export function doorPivotOf(obj: THREE.Object3D): THREE.Object3D | undefined {
+  for (let o: THREE.Object3D | null = obj; o; o = o.parent) if (o.userData.doorPivot) return o;
+  return undefined;
+}
+
+/** Click-to-open: flip one door between shut and its open angle (applyDoors() sets them all again). */
+export function toggleDoor(pivot: THREE.Object3D) {
+  const rear = pivot.userData.rear as number | undefined;
+  pivot.rotation.y = pivot.rotation.y === 0 ? (rear ? rear * 1.85 : -1.95) : 0;
 }
 
 /** with 25 runs in frame, showing every label at once is unreadable: without a
