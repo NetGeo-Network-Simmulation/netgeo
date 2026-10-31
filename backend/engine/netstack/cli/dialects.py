@@ -23,6 +23,8 @@ Sources (prompts/modes read on 2026-10-16, facts only):
   Interfaces Guide (23-7). Details in :class:`SrlDialect`.
 - IOS-XE: cisco.com CLI chapter, show/ping references; grammar and UNVERIFIED list in
   :mod:`engine.netstack.cli.iosxe` (Slice 3.4).
+- NX-OS / IOS-XR: cisco.com command references; sources and UNVERIFIED lists in :mod:`engine.netstack.cli.nxos` and
+  :mod:`engine.netstack.cli.iosxr` (founder plan C9).
 - RouterOS: help.mikrotik.com CLI pages: ``[admin@name] /menu/path>``, ``/export``;
   menu/item depth in :mod:`engine.netstack.cli.routeros` (Slice 3.3).
 
@@ -35,7 +37,7 @@ from __future__ import annotations
 import difflib
 from typing import TYPE_CHECKING, ClassVar
 
-from engine.netstack.cli import eos, iosxe, junos, routeros, vrp
+from engine.netstack.cli import eos, iosxe, iosxr, junos, nxos, routeros, vrp
 from engine.netstack.cli.runcfg import RunningConfig
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -95,8 +97,7 @@ class Dialect:
 class CiscoDialect(Dialect):
     """IOS / IOS-XR / NX-OS / FRR vtysh / anything without a dedicated dialect.
 
-    ponytail: IOS-XR (``RP/0/RP0/CPU0:`` prompt, ``commit``) and NX-OS keep the IOS
-    prompt style until they get their own dialect.
+    ponytail: IOS-XR and NX-OS now have their own dialects (C9, :mod:`.iosxr`, :mod:`.nxos`).
     """
 
     name = "cisco"
@@ -207,6 +208,39 @@ class EosDialect(CiscoDialect):
 
     def start(self, s: CliSession) -> None:
         eos.start(s)
+
+
+class NxosDialect(CiscoDialect):
+    """Cisco NX-OS: ``feature`` gating, interface-level OSPF, neighbor blocks, checkpoint/rollback in :mod:`.nxos` (C9)."""
+
+    name = "nxos"
+    step = 2                            # block indent of the NX-OS running config (read by iosxe._put)
+    keyf = staticmethod(nxos._key)
+
+    def prompt(self, s: CliSession) -> str:
+        return nxos.prompt(s)
+
+    def run(self, s: CliSession, line: str) -> str:
+        return nxos.run(s, line)
+
+    def start(self, s: CliSession) -> None:
+        nxos.start(s)
+
+
+class IosxrDialect(CiscoDialect):
+    """Cisco IOS-XR: two-stage ``commit`` / ``abort`` / ``rollback configuration``, eBGP route-policy requirement in :mod:`.iosxr` (C9)."""
+
+    name = "iosxr"
+    keyf = staticmethod(iosxr._key)
+
+    def prompt(self, s: CliSession) -> str:
+        return iosxr.prompt(s)
+
+    def run(self, s: CliSession, line: str) -> str:
+        return iosxr.run(s, line)
+
+    def start(self, s: CliSession) -> None:
+        iosxr.start(s)
 
 
 class ZxrosDialect(CiscoDialect):
@@ -437,6 +471,8 @@ _BY_NOS: dict[str, Dialect] = {
     "junos": JunosDialect(),
     "vrp": VrpDialect(),
     "eos": EosDialect(),
+    "nxos": NxosDialect(),
+    "iosxr": IosxrDialect(),
     "zxr-os": ZxrosDialect(),
     "sros": SrosDialect(),
     "srl": SrlDialect(),

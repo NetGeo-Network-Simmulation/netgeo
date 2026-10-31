@@ -19,8 +19,8 @@ from tests.test_configgen_golden import CASES, _node
 # vendor -> (enter config, leave config, running-config command, bad line, error marker)
 DIALECTS = {
     "ios": (["enable", "conf t"], ["end"], "show running-config", "frobnicate now", "% Invalid input detected at '^' marker."),
-    "iosxr": (["enable", "conf t"], ["end"], "show running-config", "frobnicate now", "% Invalid input detected at '^' marker."),
-    "nxos": (["enable", "conf t"], ["end"], "show running-config", "frobnicate now", "% Invalid input detected at '^' marker."),
+    "iosxr": (["conf t"], ["end", "yes"], "show running-config", "frobnicate now", "% Invalid input detected at '^' marker."),
+    "nxos": (["conf t"], ["end"], "show running-config", "frobnicate now", "% Invalid command at '^' marker."),
     "frr": (["enable", "conf t"], ["end"], "show running-config", "frobnicate now", "% Invalid input detected at '^' marker."),
     "eos": (["enable", "conf t"], ["end"], "show running-config", "frobnicate now", "% Invalid input"),
     "junos": (["configure"], ["commit", "exit"], "show configuration | display set", "set frobnicate now", "syntax error."),

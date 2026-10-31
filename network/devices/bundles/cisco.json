@@ -312,16 +312,16 @@
       },
       {
         "byoi_kind": null,
-        "dialect_id": "cisco",
-        "dialect_level": "fallback",
+        "dialect_id": "iosxr",
+        "dialect_level": "deep",
         "nos_id": "iosxr",
         "oracle_level": "batfish",
         "template_id": "cisco_iosxr.j2"
       },
       {
         "byoi_kind": null,
-        "dialect_id": "cisco",
-        "dialect_level": "fallback",
+        "dialect_id": "nxos",
+        "dialect_level": "deep",
         "nos_id": "nxos",
         "oracle_level": "batfish",
         "template_id": "cisco_nxos.j2"

@@ -503,7 +503,7 @@ def _put(s: CliSession, stmt: str, header: bool = False, keyf=None) -> None:
     shape = rc.match(stmt, s.stack)
     step = getattr(s.dialect, "step", 1)   # EOS indents 3 spaces per level, and a template shape at another depth is shadowed
     want = s.stack[-1][0] + step if s.stack else 0
-    if shape is None or (step > 1 and (shape.indent != want or shape.header != header)):
+    if shape is None or shape.header != header or (step > 1 and shape.indent != want):   # a shape that is no block there (IOS-XR ``interface`` in ``area``) gets one
         indent = want
         parent = re.escape(s.stack[-1][1]).replace(r"\ ", r"\s+") if s.stack else ""
         pat = re.escape(stmt).replace(r"\ ", r"\s+")
