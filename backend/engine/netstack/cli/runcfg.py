@@ -70,13 +70,18 @@ class RunningConfig:
         for s, rx, parent in _compiled(self.shapes):
             if not rx.fullmatch(stmt):
                 continue
+            imm = False
             if parent is not None:
                 above = [t for i, t in (stack or []) if i < s.indent]
                 if not above or not parent.fullmatch(above[-1]):
                     continue
-            hits.append(s)
-        # a nested statement whose parent is open beats a same-text top-level one
-        return max(hits, key=lambda s: (s.lit, bool(s.parent))) if hits else None
+                imm = bool(stack) and stack[-1][0] < s.indent    # its parent is the innermost open block
+            hits.append((s, imm))
+        # a nested statement whose parent is open beats a same-text top-level one; of two nested shapes the one directly
+        # under the innermost open block wins, then the shallower (NX-OS ``address-family`` under ``router bgp`` and again
+        # under its ``neighbor``; IOS-XR under ``vrf`` and under ``router static`` / ``vrf``)
+        best = max(hits, key=lambda h: (h[0].lit, bool(h[0].parent), h[1], -h[0].indent, h[0].header), default=None)
+        return best[0] if best else None
 
     def _parse(self) -> list[tuple[int, tuple[str, ...], str]]:
         """[(line index, context, statement)] for every non-comment line."""

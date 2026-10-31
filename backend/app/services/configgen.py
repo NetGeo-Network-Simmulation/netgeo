@@ -311,7 +311,7 @@ def console_shapes(vendor: str) -> tuple[Shape, ...]:
 
 
 # Last line some dialects close their config file with, and their "remove" keyword.
-_TRAILER = {"ios": "end", "iosxr": "end", "eos": "end", "vrp": "return"}
+_TRAILER = {"ios": "end", "iosxr": "end", "nxos": "end", "eos": "end", "vrp": "return"}
 _NEGATIONS = {"vrp": ("undo",), **dict.fromkeys(("ios", "iosxr", "nxos", "eos", "frr"), ("no",))}
 
 

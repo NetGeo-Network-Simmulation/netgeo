@@ -22,7 +22,8 @@ def _s(nos: str, name: str = "PE1") -> CliSession:
 
 def test_registry_maps_nos_to_dialect():
     assert for_nos("ios").name == "iosxe"      # Slice 3.4 gave IOS-XE its own dialect (a Cisco-like subclass)
-    assert [for_nos(n).name for n in ("iosxr", "nxos", "frr", "vyos", "forgeos")] == ["cisco"] * 5
+    assert [for_nos(n).name for n in ("iosxr", "frr", "vyos", "forgeos")] == ["cisco"] * 4
+    assert for_nos("nxos").name == "nxos"      # C9: deep dialect
     assert for_nos("srl").name == "srl"
     assert [for_nos(n).name for n in ("eos", "junos", "vrp", "sros", "routeros")] == [
         "eos", "junos", "vrp", "sros", "mikrotik",
