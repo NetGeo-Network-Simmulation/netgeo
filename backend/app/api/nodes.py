@@ -81,7 +81,7 @@ async def update_node(
         updated = await r.update_node(node_id, fields)
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc
-    await notify.node_changed(r, updated)
+    await notify.node_changed(r, updated, set(fields))
     return updated
 
 

@@ -14,6 +14,7 @@ from pathlib import Path
 from app.core.config import get_settings
 from app.exceptions.base import Conflict, NotFound, SimulationError
 from app.models import NodeMode, Topology
+from app.models.schemas import NODE_UI_ONLY_FIELDS
 from app.services import byoi, configgen
 from engine.emulation.ip_alloc import segment_plan
 from engine.emulation.kinds import KINDS, is_routing, routing_kinds_text, srl_chassis
@@ -347,7 +348,7 @@ class EmulLabManager:
         used = {str(n.nos): images.get(str(n.nos)) or (KINDS[str(n.nos)].image if str(n.nos) in KINDS else "")
                 for n in topo.nodes}
         return hashlib.sha256(json.dumps(
-            {"nodes": [n.model_dump(mode="json", exclude={"config_ref"}) for n in topo.nodes],
+            {"nodes": [n.model_dump(mode="json", exclude=NODE_UI_ONLY_FIELDS) for n in topo.nodes],
              "links": [l.model_dump(mode="json") for l in topo.links],
              "images": used,
              "nos_types": {n.id: n.nos_type for n in topo.nodes}},

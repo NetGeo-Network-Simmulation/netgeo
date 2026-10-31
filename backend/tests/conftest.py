@@ -72,6 +72,13 @@ def make_auth_headers() -> dict[str, str]:
 # ---- autouse fixtures — run for every test ---------------------------------
 
 @pytest.fixture(autouse=True)
+def _sync_state_writes(monkeypatch):
+    """Persistence tests reload from disk right after a mutation; the debounce
+    is exercised explicitly in test_store_debounce.py."""
+    monkeypatch.setattr("app.store.memory.MemoryRepository.FLUSH_INTERVAL", 0)
+
+
+@pytest.fixture(autouse=True)
 def _reset_repo():
     """Kosongkan repo in-memory singleton sebelum setiap test."""
     repo = get_repo()

@@ -10,6 +10,7 @@ Field names MUST match across all four. `extra="forbid"` is deliberate
 """
 from __future__ import annotations
 
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Literal
@@ -21,6 +22,11 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+# Set only while loading stored state: unknown fields (written by a newer release) are dropped
+# instead of rejected, so a rollback does not make the whole store unreadable (audit #6).
+IGNORE_UNKNOWN_FIELDS: ContextVar[bool] = ContextVar("netgeo_ignore_unknown_fields", default=False)
+
+
 class _Base(BaseModel):
     # validate_default: enum defaults must coerce to their string values just
     # like explicit input — otherwise `status: LinkStatus = LinkStatus.up`
@@ -28,6 +34,13 @@ class _Base(BaseModel):
     model_config = ConfigDict(
         extra="forbid", use_enum_values=True, validate_default=True
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_unknown_when_loading(cls, data):
+        if isinstance(data, dict) and IGNORE_UNKNOWN_FIELDS.get():
+            return {k: v for k, v in data.items() if k in cls.model_fields}
+        return data
 
 
 # --- enumerations (identical to schema.sql ENUMs) ---------------------------
@@ -244,6 +257,13 @@ class Node(_Base):
     # Chassis power (C7-A). Toggled with POST /nodes/{id}/power; only the module install/remove
     # rules read it today (hot-swap check) — the simulator ignores it.
     power_state: PowerState = "on"
+
+
+# Node fields that never change lab behaviour: canvas/map/rack placement, runtime status, config pointer.
+# Lab fingerprints skip them so tidying the canvas does not rebuild a lab (audit #4).
+NODE_UI_ONLY_FIELDS = frozenset(
+    {"x", "y", "lat", "lon", "status", "rack_id", "ru_start", "ru_span", "site_id", "mount", "config_ref"}
+)
 
 
 class NodeCreate(_Base):

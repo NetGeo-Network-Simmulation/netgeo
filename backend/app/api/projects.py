@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends
 
 from app.api.deps import repo, translate_not_found
 from app.core.config import storagehub_enabled
+from app.exceptions.base import ValidationError
 from app.models import Project, ProjectCreate, Topology, project_capabilities
 from app.services import archive as archive_svc
 from app.services import storagehub_client
@@ -42,25 +43,35 @@ async def import_archive(body: dict, r: Annotated[MemoryRepository, Depends(repo
     parsed = archive_svc.parse_archive(body)  # raises ValidationError -> 422
     src = parsed["project"]
     project = await r.create_project(src.name, src.description)
-    remapped = archive_svc.remap(parsed, project.id)
-    for site in remapped["sites"]:
-        await r.add_site(site)
-    for rack in remapped["racks"]:
-        await r.add_rack(rack)
-    from app.api.device_types import realias_nodes
+    try:
+        remapped = archive_svc.remap(parsed, project.id)
+        for site in remapped["sites"]:
+            await r.add_site(site)
+        for rack in remapped["racks"]:
+            await r.add_rack(rack)
+        from app.api.device_types import realias_nodes
 
-    for node in realias_nodes(remapped["nodes"]):
-        await r.add_node(node)
-    for link in remapped["links"]:
-        await r.add_link(link)
-    for cable in remapped["cables"]:  # after links: add_cable needs the link
-        await r.add_cable(cable)
-    for feed in remapped["power_feeds"]:  # after nodes: add_power_feed needs both ends
-        await r.add_power_feed(feed)
-    for scenario in remapped["scenarios"]:
-        await r.add_scenario(scenario)
-    for config in remapped["configs"]:
-        await r.add_config(config)
+        for node in realias_nodes(remapped["nodes"]):
+            await r.add_node(node)
+        for link in remapped["links"]:
+            await r.add_link(link)
+        for cable in remapped["cables"]:  # after links: add_cable needs the link
+            await r.add_cable(cable)
+        for feed in remapped["power_feeds"]:  # after nodes: add_power_feed needs both ends
+            await r.add_power_feed(feed)
+        for scenario in remapped["scenarios"]:
+            await r.add_scenario(scenario)
+        for config in remapped["configs"]:
+            await r.add_config(config)
+        for path in remapped["fiber_paths"]:
+            await r.add_fiber_path(path)
+        for study in remapped["rf_studies"]:
+            await r.add_rf_study(study)
+    except Exception as exc:  # all-or-nothing: never leave a half-made project behind
+        await r.delete_project(project.id)
+        if isinstance(exc, StoreNotFound):
+            raise ValidationError(f"archive references a missing entity: {exc}") from exc
+        raise
     return project
 
 
@@ -82,11 +93,13 @@ async def get_project(project_id: str, r: Annotated[MemoryRepository, Depends(re
 @router.delete("/projects/{project_id}", status_code=204)
 async def delete_project(project_id: str, r: Annotated[MemoryRepository, Depends(repo)]):
     from app.services.emul_lab import get_emul_lab_manager
+    from app.services.netlab import get_lab_manager
     try:
         await r.delete_project(project_id)
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc
     await get_emul_lab_manager().destroy(project_id)
+    get_lab_manager().invalidate(project_id)  # also stops a running Play
 
 
 @router.get("/projects/{project_id}/topology", response_model=Topology)

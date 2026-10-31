@@ -1,0 +1,75 @@
+"""Audit must-fix #5: Play is paced to wall time, stops with its lab/project, idle labs are evicted."""
+from __future__ import annotations
+
+import asyncio
+import time
+
+import pytest
+
+from app.services import netlab
+from app.services.netlab import get_lab_manager, get_lab_run_manager
+from tests.test_lab_api import _iface, _mk_link, _mk_node, _mk_project
+
+
+@pytest.fixture(autouse=True)
+def _fresh():
+    get_lab_manager()._labs.clear()
+    get_lab_run_manager()._runs.clear()
+    yield
+    get_lab_manager()._labs.clear()
+    get_lab_run_manager()._runs.clear()
+
+
+async def _ospf_triangle_line(client) -> str:
+    """r1 - r2 - r3 running OSPF: timers keep the queue non-empty forever."""
+    pid = await _mk_project(client)
+
+    def ospf(rid, areas):
+        return {"ospf": {"enabled": True, "router_id": rid, "hello": 10, "areas": areas}}
+
+    r1 = await _mk_node(client, pid, "r1", "router", [_iface("eth0", ["10.0.12.1/30"])], ospf("1.1.1.1", {"eth0": 0}))
+    r2 = await _mk_node(client, pid, "r2", "router",
+                        [_iface("eth0", ["10.0.12.2/30"]), _iface("eth1", ["10.0.23.1/30"])],
+                        ospf("2.2.2.2", {"eth0": 0, "eth1": 0}))
+    r3 = await _mk_node(client, pid, "r3", "router", [_iface("eth0", ["10.0.23.2/30"])], ospf("3.3.3.3", {"eth0": 0}))
+    ifc = lambda n, name: next(i["id"] for i in n["interfaces"] if i["name"] == name)  # noqa: E731
+    await _mk_link(client, pid, ifc(r1, "eth0"), ifc(r2, "eth0"))
+    await _mk_link(client, pid, ifc(r2, "eth1"), ifc(r3, "eth0"))
+    return pid
+
+
+async def test_play_is_paced_and_stops_with_the_project(client):
+    pid = await _ospf_triangle_line(client)
+    resp = await client.post(f"/api/lab/{pid}/run?speed=2")
+    assert resp.status_code == 200, resp.text
+    t0, w0 = resp.json()["sim_time"], time.monotonic()
+    await asyncio.sleep(3)
+    status = (await client.get(f"/api/lab/{pid}/run/status")).json()
+    advanced, wall = status["sim_time"] - t0, time.monotonic() - w0
+    assert status["state"] == "running"
+    assert 2.0 < advanced <= wall * 2 + 0.5  # was ~8000 sim-s in 3 s
+
+    assert (await client.delete(f"/api/projects/{pid}")).status_code == 204
+    assert pid not in get_lab_run_manager()._runs
+    assert get_lab_run_manager().status(pid)["state"] == "idle"
+
+
+async def test_invalidate_stops_the_run(client):
+    pid = await _ospf_triangle_line(client)
+    await client.post(f"/api/lab/{pid}/run")
+    task = get_lab_run_manager()._runs[pid].task
+    get_lab_manager().invalidate(pid)
+    await asyncio.sleep(0.1)
+    assert pid not in get_lab_run_manager()._runs and task.done()
+
+
+async def test_idle_labs_are_evicted(client, monkeypatch):
+    p1, p2 = await _ospf_triangle_line(client), await _ospf_triangle_line(client)
+    from app.api.lab import _topo
+    from app.store import get_repo
+
+    mgr = get_lab_manager()
+    mgr.get(await _topo(get_repo(), p1))
+    mgr._last_used[p1] -= netlab._LAB_IDLE_TTL_S + 1
+    mgr.get(await _topo(get_repo(), p2))
+    assert mgr.peek(p1) is None and mgr.peek(p2) is not None

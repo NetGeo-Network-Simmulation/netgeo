@@ -163,3 +163,36 @@ async def test_import_malformed_entity_is_4xx_not_500(client):
     }
     resp = await client.post("/api/projects/import", json=archive)
     assert 400 <= resp.status_code < 500, resp.text
+
+
+# --- Audit must-fix #7: atomic import, complete archive ----------------------
+async def test_bad_import_leaves_no_ghost_project(client):
+    orig = await _build_project(client)
+    archive = (await client.get(f"/api/projects/{orig['pid']}/archive")).json()
+    archive["cables"][0]["link_id"] = "missing-link"
+    before = len((await client.get("/api/projects")).json())
+
+    resp = await client.post("/api/projects/import", json=archive)
+
+    assert resp.status_code == 422, resp.text
+    assert len((await client.get("/api/projects")).json()) == before
+
+
+async def test_archive_carries_fiber_paths_and_rf_studies(client):
+    from app.models import FiberElement, FiberPath, RfStudy
+    from app.store import get_repo
+
+    pid = (await client.post("/api/projects", json={"name": "plant"})).json()["id"]
+    repo = get_repo()
+    await repo.add_fiber_path(
+        FiberPath(id="fp1", project_id=pid, name="OLT-1", elements=[FiberElement(kind="fiber", length_m=500)])
+    )
+    await repo.add_rf_study(RfStudy(id="rf1", project_id=pid, kind="ptp", name="A-B", result={"loss_db": 90.5}))
+
+    archive = (await client.get(f"/api/projects/{pid}/archive")).json()
+    new_pid = (await client.post("/api/projects/import", json=archive)).json()["id"]
+
+    (fp,) = await repo.list_fiber_paths(new_pid)
+    (rf,) = await repo.list_rf_studies(new_pid)
+    assert fp.name == "OLT-1" and fp.id != "fp1" and fp.elements[0].length_m == 500
+    assert rf.name == "A-B" and rf.id != "rf1" and rf.result == {"loss_db": 90.5}

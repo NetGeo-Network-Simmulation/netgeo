@@ -15,11 +15,16 @@ import asyncio
 import json
 import logging
 import re
+import shutil
+import threading
+import time
 from collections import defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 
 from app.core.config import get_settings
 from app.core.fileio import write_private_text
+from app.models.schemas import IGNORE_UNKNOWN_FIELDS
 from app.models import (
     Activity,
     Cable,
@@ -103,7 +108,15 @@ def _unique_node_name(proposed: str, taken: set[str]) -> str:
 
 
 class MemoryRepository:
-    def __init__(self, state_path: str | Path | None = None) -> None:
+    # Max one disk write per this many seconds (audit #3); <= 0 writes synchronously.
+    FLUSH_INTERVAL = 1.0
+
+    def __init__(self, state_path: str | Path | None = None, flush_interval: float | None = None) -> None:
+        self._flush_interval = self.FLUSH_INTERVAL if flush_interval is None else flush_interval
+        self._dirty = False
+        self._io_lock = threading.Lock()
+        self._wake = threading.Event()
+        self._worker: threading.Thread | None = None
         self._lock = asyncio.Lock()
         self._projects: dict[str, Project] = {}
         self._nodes: dict[str, Node] = {}
@@ -132,7 +145,18 @@ class MemoryRepository:
         raw = get_settings().NETGEO_STATE_STORE if state_path is None else state_path
         self._state_path = Path(raw).expanduser() if raw else None
         self.pruned_on_load = 0  # orphan links dropped by the last _load (ADF-01)
+        self._save_error: str | None = None  # last _save failure, surfaced by /api/health
         self._load()
+
+    def _rescue_path(self) -> Path:
+        """state.corrupt-<UTC timestamp>; never an existing file."""
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        path = self._state_path.with_name(f"{self._state_path.stem}.corrupt-{stamp}")
+        n = 1
+        while path.exists():
+            path = path.with_name(f"{path.name}-{n}")
+            n += 1
+        return path
 
     def _load(self) -> None:
         if self._state_path is None or not self._state_path.is_file():
@@ -140,12 +164,25 @@ class MemoryRepository:
         try:
             data = json.loads(self._state_path.read_text(encoding="utf-8"))
             loaded: dict[str, dict] = {attr: {} for attr, _, _ in _PERSISTED}
-            for attr, model, key in _PERSISTED:
-                for raw in data.get(attr, []):
-                    obj = model.model_validate(raw)
-                    loaded[attr][getattr(obj, key)] = obj
-            # All-or-nothing: only commit to self once every entity parsed clean,
-            # so a partial failure never leaves a half-loaded, falsely-logged state.
+            skipped = 0
+            token = IGNORE_UNKNOWN_FIELDS.set(True)
+            try:
+                for attr, model, key in _PERSISTED:
+                    for raw in data.get(attr, []):
+                        try:
+                            obj = model.model_validate(raw)
+                        except Exception:
+                            # One broken record must not hide every project (audit #6).
+                            skipped += 1
+                            logger.warning("Skipped unreadable %s record %r", attr, raw.get("id") if isinstance(raw, dict) else raw, exc_info=True)
+                            continue
+                        loaded[attr][getattr(obj, key)] = obj
+            finally:
+                IGNORE_UNKNOWN_FIELDS.reset(token)
+            if skipped:  # keep the original: the next save would drop those records for good
+                backup = self._rescue_path()
+                shutil.copy2(self._state_path, backup)
+                logger.warning("Skipped %d unreadable record(s); original kept at %s", skipped, backup)
             for attr, values in loaded.items():
                 getattr(self, attr).update(values)
             for cfg in self._configs.values():
@@ -156,9 +193,9 @@ class MemoryRepository:
             if self.pruned_on_load:
                 self._save()
         except Exception:
-            # Corrupt file would otherwise be silently overwritten by the next
-            # _save() with an empty state — rescue it first so nothing is lost.
-            corrupt = self._state_path.with_suffix(".corrupt")
+            # Unreadable file (not JSON, wrong shape): rescue it before the next
+            # _save() replaces it with an empty state.
+            corrupt = self._rescue_path()
             self._state_path.replace(corrupt)
             logger.warning(
                 "State store was corrupt — moved to %s and starting empty.", corrupt, exc_info=True
@@ -190,19 +227,48 @@ class MemoryRepository:
             logger.warning("device type alias resolution skipped", exc_info=True)
 
     def _save(self) -> None:
-        # ponytail: synchronous write on every mutation per the S2 PERSIST-01
-        # brief; revisit with a debounce/background task only if profiling on a
-        # real project shows this write is actually slow.
+        """Mark state dirty; a daemon thread writes it at most once per FLUSH_INTERVAL."""
         if self._state_path is None:
             return
-        try:
-            payload = {
-                attr: [obj.model_dump(mode="json") for obj in getattr(self, attr).values()]
-                for attr, _, _ in _PERSISTED
-            }
-            write_private_text(self._state_path, json.dumps(payload))
-        except Exception:
-            logger.exception("Failed to persist state to %s", self._state_path)
+        self._dirty = True
+        if self._flush_interval <= 0:
+            self.flush()
+            return
+        if self._worker is None:
+            self._worker = threading.Thread(target=self._run_worker, name="state-flush", daemon=True)
+            self._worker.start()
+        self._wake.set()
+
+    def _run_worker(self) -> None:
+        while True:
+            self._wake.wait()
+            self._wake.clear()
+            self.flush()
+            time.sleep(self._flush_interval)  # the rate cap; edits made meanwhile coalesce
+
+    def flush(self) -> None:
+        """Write pending changes now (shutdown, export). Atomic temp+rename+fsync; a failure
+        leaves the old file in place and the state dirty so the next flush retries."""
+        if self._state_path is None:
+            return
+        with self._io_lock:
+            if not self._dirty:
+                return
+            self._dirty = False  # clear first: an edit during the write re-marks it
+            try:
+                payload = {
+                    attr: [obj.model_dump(mode="json") for obj in list(getattr(self, attr).values())]
+                    for attr, _, _ in _PERSISTED
+                }
+                write_private_text(self._state_path, json.dumps(payload))
+                self._save_error = None
+            except Exception as exc:
+                self._dirty = True
+                self._save_error = f"{type(exc).__name__}: {exc}"
+                logger.exception("Failed to persist state to %s", self._state_path)
+
+    def save_status(self) -> dict:
+        return {"last_save_ok": self._save_error is None, "error": self._save_error}
 
     # --- projects -----------------------------------------------------------
     async def list_projects(self) -> list[Project]:
@@ -248,6 +314,7 @@ class MemoryRepository:
         Raises :class:`NotFound` if the project id is unknown.
         """
         proj = await self.get_project(pid)  # raises NotFound
+        self.flush()  # disk matches what is being exported
         node_ids = {n.id for n in self._nodes.values() if n.project_id == pid}
         return {
             "project": proj,
@@ -259,6 +326,8 @@ class MemoryRepository:
             "power_feeds": [f for f in self._power_feeds.values() if f.project_id == pid],
             "scenarios": [s for s in self._scenarios.values() if s.project_id == pid],
             "configs": [c for c in self._configs.values() if c.node_id in node_ids],
+            "fiber_paths": [f for f in self._fiber_paths.values() if f.project_id == pid],
+            "rf_studies": [s for s in self._rf_studies.values() if s.project_id == pid],
         }
 
     async def topology(self, pid: str) -> Topology:
@@ -798,6 +867,9 @@ class MemoryRepository:
     # --- config artifacts (append-only history) -----------------------------
     async def add_config(self, artifact: ConfigArtifact) -> ConfigArtifact:
         async with self._lock:
+            ids = self._configs_by_node.get(artifact.node_id)
+            if ids and self._configs[ids[-1]].content == artifact.content:
+                return self._configs[ids[-1]]  # unchanged: don't grow the history
             self._configs[artifact.id] = artifact
             self._configs_by_node[artifact.node_id].append(artifact.id)
             self._save()

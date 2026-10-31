@@ -12,7 +12,7 @@ import sys
 import pytest
 
 from app.models import Node, Site
-from app.store.memory import MemoryRepository
+from app.store.memory import MemoryRepository, NotFound
 
 
 async def test_restart_reloads_identical_entities(tmp_path):
@@ -173,8 +173,8 @@ async def test_corrupt_state_file_starts_empty_and_warns(tmp_path, caplog):
 
     assert await repo.list_projects() == []
     assert any("corrupt" in r.message for r in caplog.records)
-    # corrupt file is rescued to <state>.corrupt, not silently overwritten later
-    corrupt_file = state_file.with_suffix(".corrupt")
+    # corrupt file is rescued to state.corrupt-<UTC timestamp>, not silently overwritten later
+    (corrupt_file,) = tmp_path.glob("state.corrupt-*")
     assert not state_file.exists()
     assert corrupt_file.read_text(encoding="utf-8") == "{not valid json"
 
@@ -184,25 +184,29 @@ async def test_corrupt_state_file_starts_empty_and_warns(tmp_path, caplog):
     assert corrupt_file.read_text(encoding="utf-8") == "{not valid json"
 
 
-async def test_corrupt_state_file_rescue_overwrites_stale_corrupt_copy(tmp_path):
+async def test_second_corruption_never_overwrites_first_backup(tmp_path):
     state_file = tmp_path / "state.json"
-    corrupt_file = state_file.with_suffix(".corrupt")
-    corrupt_file.write_text("stale leftover", encoding="utf-8")
-    state_file.write_text("{also not valid", encoding="utf-8")
-
-    MemoryRepository(state_path=state_file)
-
-    assert corrupt_file.read_text(encoding="utf-8") == "{also not valid"
+    for text in ("{first", "{second"):
+        state_file.write_text(text, encoding="utf-8")
+        MemoryRepository(state_path=state_file)
+    assert sorted(p.read_text() for p in tmp_path.glob("state.corrupt-*")) == ["{first", "{second"]
 
 
-async def test_partial_load_failure_discards_everything(tmp_path):
-    """One bad entity in an otherwise-valid file must not leave a half-loaded repo."""
+async def test_unknown_field_on_one_entity_does_not_hide_the_others(tmp_path):
+    """Audit #6: rollback after a newer release wrote an extra field must not empty the app."""
     state_file = tmp_path / "state.json"
     state_file.write_text(
         json.dumps(
             {
-                "_projects": [{"id": "p1", "name": "Lab", "description": ""}],
-                "_nodes": [{"id": "n1", "not_a_real_field": "boom"}],
+                "_projects": [
+                    {"id": "p1", "name": "Lab", "description": "", "from_the_future": 1},
+                    {"id": "p2", "name": "Other"},
+                ],
+                "_nodes": [
+                    {"id": "n1", "project_id": "p2", "name": "R1",
+                     "interfaces": [{"id": "i1", "node_id": "n1", "name": "eth0", "new_iface_field": True}]},
+                    {"id": "bad", "name": "no project_id"},  # truly broken -> only this one is skipped
+                ],
             }
         ),
         encoding="utf-8",
@@ -210,7 +214,11 @@ async def test_partial_load_failure_discards_everything(tmp_path):
 
     repo = MemoryRepository(state_path=state_file)
 
-    assert await repo.list_projects() == []
+    assert {p.id for p in await repo.list_projects()} == {"p1", "p2"}
+    assert (await repo.get_node("n1")).interfaces[0].name == "eth0"
+    with pytest.raises(NotFound):
+        await repo.get_node("bad")
+    assert list(tmp_path.glob("state.corrupt-*"))  # the original is kept for the skipped entity
 
 
 async def test_missing_state_file_starts_empty_silently(tmp_path, caplog):
@@ -287,3 +295,36 @@ async def test_delete_node_frees_neighbour_port_and_drops_configs(tmp_path):
     assert (await repo.get_node("b")).interfaces[0].peer_link_id is None
     assert await repo.configs_for_node("a") == []
     assert "c1" not in repo._configs
+
+
+# --- Audit must-fix #1: failed saves are visible, server composes persist state ---
+async def test_failed_save_is_reported_and_logged(caplog):
+    repo = MemoryRepository(state_path="/proc/nope/state.json")
+    with caplog.at_level("ERROR"):
+        await repo.create_project("lost")  # still no crash
+    st = repo.save_status()
+    assert st["last_save_ok"] is False and st["error"]
+    assert any(r.levelname == "ERROR" for r in caplog.records)
+
+
+async def test_health_reports_store(client):
+    body = (await client.get("/api/health")).json()
+    assert body["store"]["last_save_ok"] is True
+
+
+def test_server_composes_persist_state_in_shared_volume():
+    import pathlib
+    import yaml
+
+    infra = pathlib.Path(__file__).resolve().parents[2] / "infra"
+    for name in ("docker-compose.yml", "docker-compose.prod.yml"):
+        env = yaml.safe_load((infra / name).read_text())["services"]["backend"]["environment"]
+        assert env["NETGEO_STATE_STORE"] == "/var/lib/netgeo/state.json"
+
+
+def test_prod_compose_runs_single_backend_replica():
+    import pathlib
+    import yaml
+
+    p = pathlib.Path(__file__).resolve().parents[2] / "infra" / "docker-compose.prod.yml"
+    assert yaml.safe_load(p.read_text())["services"]["backend"]["deploy"]["replicas"] == 1
