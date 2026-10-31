@@ -22,10 +22,9 @@ carry a valid Bearer token.
 
 from __future__ import annotations
 
-import logging
 import ipaddress
+import logging
 from typing import Annotated
-
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, Request
@@ -35,6 +34,7 @@ from pydantic import BaseModel, Field
 from app.api.deps import get_current_user
 from app.core.clientip import request_ip
 from app.core.config import get_settings
+from app.core.native_session import native_session_enabled, verify_native_claim
 from app.core.security import (
     MIN_PASSWORD_LENGTH,
     authenticate_user,
@@ -44,9 +44,14 @@ from app.core.security import (
     create_initial_admin,
     is_setup_required,
 )
-from app.core.native_session import native_session_enabled, verify_native_claim
 from app.core.setup_token import clear_setup_token, verify_setup_token
-from app.exceptions.base import Conflict, Forbidden, NotFound, Unauthorized, ValidationError
+from app.exceptions.base import (
+    Conflict,
+    Forbidden,
+    NotFound,
+    Unauthorized,
+    ValidationError,
+)
 
 SETUP_COOKIE = "netgeo_setup"
 NATIVE_COOKIE = "netgeo_native"

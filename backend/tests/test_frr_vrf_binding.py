@@ -5,7 +5,11 @@ import pytest
 
 from app.models import Interface, Node
 from app.services import configgen
-from engine.emulation.podman_adaptor import PodmanAdaptor, _running_contains, frr_vrf_plan
+from engine.emulation.podman_adaptor import (
+    PodmanAdaptor,
+    _running_contains,
+    frr_vrf_plan,
+)
 
 VRF_INTENT = {"vrfs": [{"name": "CUST-A", "rd": "65000:100", "import": ["65000:100"], "export": ["65000:100"],
                         "interfaces": ["eth1"]},
@@ -32,8 +36,8 @@ class FakeBox:
 
     def exec_run(self, argv, demux=True):
         self.log.append(argv)
-        ok = lambda out="": (0, (out.encode(), b""))  # noqa: E731
-        bad = lambda out: (1, (b"", out.encode()))  # noqa: E731
+        ok = lambda out="": (0, (out.encode(), b""))
+        bad = lambda out: (1, (b"", out.encode()))
         if argv[:2] == ["vtysh", "-c"]:
             return ok("mgmtd zebra staticd bgpd")
         if argv[0] == "vtysh":

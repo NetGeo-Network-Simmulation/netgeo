@@ -16,9 +16,9 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException
-from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import api_router
 from app.api.ws import router as ws_router
@@ -26,14 +26,14 @@ from app.core.clientip import client_ip
 from app.core.config import APP_CHANNEL, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging, install_secret_redaction
-from app.core.setup_token import init_setup_token
-from app.store import get_repo
 from app.core.security import (
     check_rate_limit,
     configure_auth_store,
     init_admin_user,
     is_setup_required,
 )
+from app.core.setup_token import init_setup_token
+from app.store import get_repo
 
 logger = logging.getLogger(__name__)
 

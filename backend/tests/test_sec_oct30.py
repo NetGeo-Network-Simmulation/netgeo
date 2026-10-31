@@ -82,7 +82,7 @@ async def test_middleware_counts_received_bytes():
     async def send(msg):
         sent.append(msg)
 
-    import app.main as main
+    from app import main
 
     old = main._MAX_BODY_BYTES
     main._MAX_BODY_BYTES = 4096
@@ -195,7 +195,7 @@ def test_redact_filter_is_noop_for_clean_records():
 async def test_docs_only_outside_production(monkeypatch, env, expected):
     from httpx import ASGITransport, AsyncClient
 
-    import app.main as main
+    from app import main
 
     monkeypatch.setattr(main.settings, "ENVIRONMENT", env)
     fresh = main.create_app()

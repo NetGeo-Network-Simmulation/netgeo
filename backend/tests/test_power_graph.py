@@ -10,8 +10,18 @@ import pytest
 from app.services.power_graph import analyze
 from app.services.power_source import runtime
 from app.services.rack_power import project_graph, rack_power
-
-from tests.power_graph_support import CAT, RACK, RUNTIME, ats, devices, feed, node, pdu, server, ups
+from tests.power_graph_support import (
+    CAT,
+    RACK,
+    RUNTIME,
+    ats,
+    devices,
+    feed,
+    node,
+    pdu,
+    server,
+    ups,
+)
 
 HOP_400 = 400 / 0.95 + 20            # 441.0526...: a UPS delivering 400 W draws this
 HOP_441 = HOP_400 / 0.95 + 20        # 484.2659...: a second UPS in front of the first

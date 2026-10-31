@@ -14,6 +14,7 @@ import json
 import re
 
 import pytest
+
 from app.api import device_types as dt
 
 

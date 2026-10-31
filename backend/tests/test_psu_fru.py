@@ -13,7 +13,13 @@ from app.api import device_types as dt
 from app.api.modules import load_catalog
 from app.models import Node, Rack
 from app.services.device_pack_archive import PSU_INPUTS
-from app.services.modules import adopt_defaults, check_slot_install, install_module, node_state, remove_module
+from app.services.modules import (
+    adopt_defaults,
+    check_slot_install,
+    install_module,
+    node_state,
+    remove_module,
+)
 from app.services.rack_power import rack_power
 
 DEVICES = {d.id: d for d in dt._load_enabled_pack_devices()}

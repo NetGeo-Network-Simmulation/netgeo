@@ -300,7 +300,7 @@ def test_the_candidate_and_history_belong_to_the_device_not_the_session(lab):
 
 # ----------------------------- abbreviation & errors -----------------------------------------
 def test_unique_prefix_abbreviation_everywhere(lab):
-    s, pe, *_ = lab
+    s, _pe, *_ = lab
     assert s.execute("sh int te").splitlines()[0].startswith("Interface")
     assert "+ = Active Route" in s.execute("sho route")
     assert s.execute("conf") == "Entering configuration mode\n"
@@ -366,7 +366,7 @@ def test_open_containers_accept_what_the_schema_does_not_list(lab):
 
 # ----------------------------- sim effects only after commit ---------------------------------
 def test_addresses_and_interface_state_reach_the_sim_on_commit(lab):
-    s, pe, p, *_ = lab
+    s, pe, _p, *_ = lab
     _cfg(s, "delete interfaces ge-0/0/0 unit 0 family inet address 10.0.12.1/30",
          "set interfaces ge-0/0/0 unit 0 family inet address 10.0.12.5/30",
          "set interfaces ge-0/0/0 unit 0 family inet6 address 2001:db8:12::1/64",
@@ -394,7 +394,7 @@ def test_rollback_commit_reverts_the_sim(lab):
 
 
 def test_static_routes_reach_the_sim_on_commit(lab):
-    s, pe, p, *_ = lab
+    s, pe, _p, *_ = lab
     s.execute("configure")
     s.execute("set routing-options static route 10.77.0.0/24 next-hop 10.0.12.2")
     s.execute("set routing-options static route 2001:db8:77::/64 next-hop 2001:db8:12::2")
@@ -425,7 +425,7 @@ def test_static_route_in_a_routing_instance_needs_the_sim_vrf(lab):
 
 
 def test_ethernet_switching_reaches_the_port(lab):
-    s, pe, _p, sw, _r = lab
+    s, pe, _p, _sw, _r = lab
     _commit(s, "set vlans v10 vlan-id 10", "set vlans v20 vlan-id 20",
             "set interfaces ge-0/0/1 unit 0 family ethernet-switching interface-mode access",
             "set interfaces ge-0/0/1 unit 0 family ethernet-switching vlan members v10")
@@ -493,7 +493,7 @@ def test_show_configuration_path_and_prune(lab):
 
 
 def test_show_interfaces_terse_and_detail(lab):
-    s, pe, *_ = lab
+    s, _pe, *_ = lab
     out = s.execute("show interfaces terse").splitlines()
     assert out[0] == "Interface               Admin Link Proto    Local                 Remote"
     assert out[1] == "ge-0/0/0                up    up"
@@ -514,7 +514,7 @@ def test_show_interfaces_terse_and_detail(lab):
 
 
 def test_show_route_format_and_filters(lab):
-    s, pe, p, *_ = lab
+    s, pe, _p, *_ = lab
     out = s.execute("show route")
     assert out.splitlines()[0] == "inet.0: 3 destinations, 3 routes (3 active, 0 holddown, 0 hidden)"
     assert "+ = Active Route, - = Last Active, * = Both" in out
@@ -569,7 +569,7 @@ def test_show_ospf_and_bgp_over_live_processes():
 
 
 def test_show_vlans_version_arp_lldp(lab):
-    s, pe, p, sw, _r = lab
+    s, _pe, _p, _sw, _r = lab
     assert s.execute("show version") == (
         "Hostname: PE1\nModel: NetGeo emulated router\nJunos: 26.2R1\n"
         "NetGeo emulated console: no Juniper image runs on this device.\n")
@@ -654,7 +654,7 @@ def test_display_set_paste_round_trip_into_an_empty_box():
 
 
 def test_config_gen_render_pastes_with_load_set_including_comments_and_deletes(lab):
-    s, *_, render = lab
+    _s, *_, render = lab
     s2, *_ = _lab(empty=True)
     s2.execute("configure")
     s2.execute("load set terminal")
@@ -664,7 +664,7 @@ def test_config_gen_render_pastes_with_load_set_including_comments_and_deletes(l
 
 
 def test_curly_brace_round_trip_through_load_merge():
-    s, pe, *_ , render = _lab(empty=True)
+    s, _pe, *_ , _render = _lab(empty=True)
     ref, *_ = _lab()
     curly = ref.execute("show configuration")
     s.execute("configure")

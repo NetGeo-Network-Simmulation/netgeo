@@ -363,7 +363,7 @@ def test_a_restart_that_errors_in_netavark_still_leaves_the_node_started():
     started = []
 
     def restart(timeout=None):
-        setattr(box, "boot_log", "Commit of initial factory configuration finished")
+        box.boot_log = "Commit of initial factory configuration finished"
         box.status = "exited"
         raise APIError("500 Server Error: netavark: failed to delete container veth eth0")
 

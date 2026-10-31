@@ -25,7 +25,7 @@ ROLE_ORDER = ("router", "firewall", "olt", "switch", "server")   # top of the ra
 RACKMOUNT_KINDS = frozenset(ROLE_ORDER)
 
 
-def node_ru(node: Node, device: "DeviceType | None") -> int | None:
+def node_ru(node: Node, device: DeviceType | None) -> int | None:
     """RU span to reserve, or None when the node is not rack equipment."""
     if node.mount is not None:
         return None
@@ -35,7 +35,7 @@ def node_ru(node: Node, device: "DeviceType | None") -> int | None:
     return max(node.ru_span or 1, 1) if node.kind in RACKMOUNT_KINDS else None
 
 
-def _load_w(node: Node, device: "DeviceType | None", catalog: Catalog, unknown: list) -> float:
+def _load_w(node: Node, device: DeviceType | None, catalog: Catalog, unknown: list) -> float:
     row = node_power(node, device, catalog, unknown)
     return row["max_w"] or row["typical_w"]
 
@@ -51,7 +51,7 @@ def _free_start(used: set[int], height: int, span: int) -> int | None:
     return None
 
 
-def revision(nodes: list[Node], racks: list[Rack], devices: dict[str, "DeviceType"], catalog: Catalog) -> str:
+def revision(nodes: list[Node], racks: list[Rack], devices: dict[str, DeviceType], catalog: Catalog) -> str:
     """Token over everything a plan reads: placement fields, RU/watts per node, rack size and ceilings."""
     rows = []
     for n in sorted(nodes, key=lambda n: n.id):
@@ -64,7 +64,7 @@ def revision(nodes: list[Node], racks: list[Rack], devices: dict[str, "DeviceTyp
     return hashlib.sha256(raw.encode()).hexdigest()[:32]
 
 
-def plan(nodes: list[Node], racks: list[Rack], devices: dict[str, "DeviceType"], catalog: Catalog,
+def plan(nodes: list[Node], racks: list[Rack], devices: dict[str, DeviceType], catalog: Catalog,
          node_ids: set[str] | None = None, rack_ids: set[str] | None = None) -> dict:
     unknown: list[dict] = []
     targets = sorted((r for r in racks if rack_ids is None or r.id in rack_ids), key=lambda r: (r.name, r.id))

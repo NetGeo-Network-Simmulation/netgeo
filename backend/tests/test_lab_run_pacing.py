@@ -32,7 +32,7 @@ async def _ospf_triangle_line(client) -> str:
                         [_iface("eth0", ["10.0.12.2/30"]), _iface("eth1", ["10.0.23.1/30"])],
                         ospf("2.2.2.2", {"eth0": 0, "eth1": 0}))
     r3 = await _mk_node(client, pid, "r3", "router", [_iface("eth0", ["10.0.23.2/30"])], ospf("3.3.3.3", {"eth0": 0}))
-    ifc = lambda n, name: next(i["id"] for i in n["interfaces"] if i["name"] == name)  # noqa: E731
+    ifc = lambda n, name: next(i["id"] for i in n["interfaces"] if i["name"] == name)
     await _mk_link(client, pid, ifc(r1, "eth0"), ifc(r2, "eth0"))
     await _mk_link(client, pid, ifc(r2, "eth1"), ifc(r3, "eth0"))
     return pid

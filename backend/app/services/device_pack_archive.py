@@ -9,6 +9,7 @@ import shutil
 import struct
 import tempfile
 import zipfile
+from itertools import pairwise
 from pathlib import Path
 
 from app.core.config import APP_VERSION
@@ -241,7 +242,7 @@ def _check_battery(owner: dict, bad) -> None:
                       and all(isinstance(r, list) and len(r) == 2 and _num(r[0], hi=200) and _num(r[1]) for r in rows))
                 if ok:
                     loads, mins = [r[0] for r in rows], [r[1] for r in rows]
-                    ok = loads == sorted(set(loads)) and all(a >= c for a, c in zip(mins, mins[1:]))
+                    ok = loads == sorted(set(loads)) and all(a >= c for a, c in pairwise(mins))
                 if not ok:
                     bad(f"battery.runtime_table[{count!r}] needs >= 2 rows, load_pct strictly rising, minutes not rising")
     ebm = b.get("ebm")

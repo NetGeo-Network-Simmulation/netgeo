@@ -21,15 +21,19 @@ from fastapi import HTTPException
 
 from app.api import device_types as dt
 from app.services import configgen
-from app.services.device_pack_archive import MODULE_CATEGORIES, install_archive, validate_glb
+from app.services.device_pack_archive import (
+    MODULE_CATEGORIES,
+    install_archive,
+    validate_glb,
+)
 from engine.emulation.kinds import KINDS
-from tests.test_cli_runcfg import DIALECTS, _enter, _leave, _session, _want
+from tests.test_cli_runcfg import DIALECTS, _leave, _session, _want
 from tests.test_configgen_golden import CASES, _node, _ros_lint
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
-import build_vendor_pack as bvp  # noqa: E402
-import glb_logo_prune as prune  # noqa: E402
+import build_vendor_pack as bvp
+import glb_logo_prune as prune
 
 PACKS = ROOT / "network/devices/packs"
 BUNDLES = ROOT / "network/devices/bundles"
@@ -371,7 +375,7 @@ def test_g_public_profile_has_zero_logo_bytes(vendor, built):
     glbs = {n: raw for n, raw in files.items() if n.endswith(".glb")}
     if not glbs:  # nothing to scan: every reference is a placeholder with a reason (checked in (c))
         assert json.loads(files["index.json"])["archive"] == {} and len(json.loads(files["index.json"])["asset_status"]) == len(_bundle(vendor)["devices"]) + len(_bundle(vendor)["modules"])
-    for name, raw in glbs.items():
+    for raw in glbs.values():
         _scan_glb(raw)
     index = json.loads(files["index.json"])
     assert index["rights"]["trademark_pending"] is False and index["rights"]["trademark_pending_assets"] == []
@@ -427,7 +431,7 @@ def test_g_logo_mesh_on_a_non_logo_node_is_reported_not_shipped():
 
 def test_g_plain_glb_without_meshopt_prunes_and_validates():
     tri = struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0)
-    prim = lambda a, m: {"attributes": {"POSITION": a}, "material": m}  # noqa: E731
+    prim = lambda a, m: {"attributes": {"POSITION": a}, "material": m}
     doc = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0, 1]}],
            "nodes": [{"mesh": 0, "name": "body"}, {"mesh": 1, "name": "Logo"}],
            "meshes": [{"primitives": [prim(0, 0)]}, {"primitives": [prim(1, 1)]}],

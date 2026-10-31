@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
-import glb_logo_prune as prune  # noqa: E402
+import glb_logo_prune as prune
 
 
 def test_tracked_glbs_have_no_logo_bytes():

@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from app.models import Interface, Nos, Node
+from app.models import Interface, Node, Nos
 from app.services import configgen
 
 _GOLDEN = Path(__file__).parent / "golden" / "zxr-os"
@@ -75,8 +75,8 @@ def test_bundle_scopes_zxros_to_the_ztes_switches_only():
 @pytest.mark.parametrize("node", [R1, R2], ids=lambda n: n.name)
 def test_every_network_is_covered_by_an_emitted_interface(node: Node):
     out = configgen.render(node, "zxr-os")
-    addrs = [ipaddress.ip_address(m[1]) for m in re.finditer(r"^ ip address (\S+) \S+$", out, re.M)]
-    nets = re.findall(r"^ network (\S+) (\S+) area \S+$", out, re.M)
+    addrs = [ipaddress.ip_address(m[1]) for m in re.finditer(r"^ ip address (\S+) \S+$", out, re.MULTILINE)]
+    nets = re.findall(r"^ network (\S+) (\S+) area \S+$", out, re.MULTILINE)
     assert nets and addrs
     for base, wild in nets:
         mask = ".".join(str(255 - int(o)) for o in wild.split("."))

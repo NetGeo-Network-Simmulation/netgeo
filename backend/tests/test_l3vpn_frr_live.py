@@ -42,7 +42,12 @@ from app.models import Interface, Node
 from app.services import configgen
 from engine.emulation.ip_alloc import link_subnet
 from engine.emulation.kinds import KINDS
-from engine.emulation.podman_adaptor import CONTAINER_PREFIX, LINK_NETWORK_PREFIX, PodmanAdaptor, socket_reachable
+from engine.emulation.podman_adaptor import (
+    CONTAINER_PREFIX,
+    LINK_NETWORK_PREFIX,
+    PodmanAdaptor,
+    socket_reachable,
+)
 from engine.model import InterfaceModel, LinkModel
 from engine.netstack.device import Device
 from tests.test_oracle_ospf import _iface_for_ip, _put_text
@@ -144,7 +149,7 @@ def _mpls_on(name: str, ifaces: list[str]) -> None:
                          capture_output=True, text=True, check=True).stdout.strip()
     script = "echo 1048575 > /proc/sys/net/mpls/platform_labels; " + "; ".join(
         f"echo 1 > /proc/sys/net/mpls/conf/{i}/input" for i in ifaces)
-    run = subprocess.run(["podman", "unshare", "nsenter", "-t", pid, "-n", "sh", "-c", script], capture_output=True, text=True)
+    run = subprocess.run(["podman", "unshare", "nsenter", "-t", pid, "-n", "sh", "-c", script], capture_output=True, text=True, check=False)
     assert run.returncode == 0, f"{name}: MPLS sysctls: {run.stderr}"
 
 

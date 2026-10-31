@@ -6,7 +6,6 @@ from app.services import netlab, notify
 from app.services.emul_lab import EmulLabManager
 from app.store import NotFound
 
-
 _PROJECT = Project(id="p", name="P", mode="pure-emul")  # fixed created_at
 
 

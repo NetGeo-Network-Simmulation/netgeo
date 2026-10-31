@@ -7,7 +7,6 @@ from app.api import device_types as dt
 from app.exceptions.base import AppException
 from app.models import PowerFeed
 from app.services.power_graph import connector_compat, validate_feed
-
 from tests.power_graph_support import PROJECT, devices, feed, node, pdu, server, ups
 
 DEVS = devices(ups(), ups("p:ups2"), pdu(), server(), server("p:one", psus=1))

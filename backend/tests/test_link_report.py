@@ -47,7 +47,7 @@ async def test_report_keeps_link_id_and_cable(client):
 
 @pytest.mark.asyncio
 async def test_reported_link_survives_a_topology_read(client):
-    pid, a, b, lk, cable = await _setup(client)
+    pid, _a, b, lk, cable = await _setup(client)
     await client.patch(f"/api/links/{lk['id']}", json={"b_iface": iface(b, "ge1")})
     topo = (await client.get(f"/api/projects/{pid}/topology")).json()
     assert [(x["id"], x["b_iface"]) for x in topo["links"]] == [(lk["id"], iface(b, "ge1"))]
@@ -76,7 +76,7 @@ async def test_store_relink_rechecks_under_the_lock(client):
 
 @pytest.mark.asyncio
 async def test_unknown_same_and_foreign_ports(client):
-    pid, a, b, lk, _ = await _setup(client)
+    _pid, _a, _b, lk, _ = await _setup(client)
     url = f"/api/links/{lk['id']}"
     r = await client.patch(url, json={"a_iface": "nope"})
     assert (r.status_code, r.json()["error"]["code"]) == (404, "port_not_found")
@@ -91,7 +91,7 @@ async def test_unknown_same_and_foreign_ports(client):
 
 @pytest.mark.asyncio
 async def test_media_must_fit_the_new_port(client):
-    pid, a, b, lk, _ = await _setup(client)
+    _pid, a, _b, lk, _ = await _setup(client)
     r = await client.patch(f"/api/links/{lk['id']}", json={"a_iface": iface(a, "xe0")})   # cat6a onto an SFP port
     assert (r.status_code, r.json()["error"]["code"]) == (422, "media_port_mismatch")
     assert (await client.get(f"/api/links/{lk['id']}")).json()["a_iface"] == iface(a, "ge0")
@@ -142,6 +142,6 @@ async def test_rollover_cable_keeps_its_console_end(client):
 
 @pytest.mark.asyncio
 async def test_property_only_patch_is_unchanged(client):
-    pid, a, b, lk, _ = await _setup(client)
+    _pid, _a, _b, lk, _ = await _setup(client)
     r = await client.patch(f"/api/links/{lk['id']}", json={"bandwidth": 10000})
     assert r.status_code == 200 and r.json()["bandwidth"] == 10000 and r.json()["a_iface"] == lk["a_iface"]

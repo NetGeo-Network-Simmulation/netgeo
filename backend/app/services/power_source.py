@@ -12,6 +12,7 @@ upstream hop. ponytail: battery aging (SOH/temperature) and alarms are PWR-2b.
 from __future__ import annotations
 
 import math
+from itertools import pairwise
 
 # How a device with several power supplies shares its load across the feeds that reach it (pack device key ``psu_policy``).
 # ``1+1`` is the common name of active-active 50/50; the default when a pack does not say is active-active.
@@ -20,7 +21,7 @@ PSU_POLICIES = ("1+1", "active-active", "active-standby", "n+1")
 
 def _loglog(rows: list[list[float]], x: float) -> float:
     """Interpolate ``y(x)`` between table rows, linear in log-log (exact for the power-law shape of a runtime curve)."""
-    for (x0, y0), (x1, y1) in zip(rows, rows[1:]):
+    for (x0, y0), (x1, y1) in pairwise(rows):
         if x0 <= x <= x1:
             if x in (x0, x1):
                 return y0 if x == x0 else y1
@@ -68,7 +69,7 @@ def _eta(points: list[dict], load_pct: float | None) -> tuple[float, bool]:
         return pts[0][1], load_pct == pts[0][0]
     if load_pct >= pts[-1][0]:
         return pts[-1][1], load_pct == pts[-1][0]
-    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+    for (x0, y0), (x1, y1) in pairwise(pts):
         if x0 <= load_pct <= x1:
             return y0 + (y1 - y0) * (load_pct - x0) / (x1 - x0), True
     raise AssertionError("unreachable")

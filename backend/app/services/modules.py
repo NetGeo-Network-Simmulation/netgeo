@@ -80,7 +80,7 @@ _IFACE_TYPE = {"eth": "eth", "sfp": "sfp", "sfp+": "sfp", "sfp28": "sfp28", "qsf
 
 
 # --- host / port helpers -----------------------------------------------------
-def host_matches(ref: str, device: "DeviceType") -> bool:
+def host_matches(ref: str, device: DeviceType) -> bool:
     kind, _, value = ref.partition(":")
     if ref == "*":
         return True
@@ -93,7 +93,7 @@ def host_matches(ref: str, device: "DeviceType") -> bool:
     return False
 
 
-def check_host(device: "DeviceType", module: ModuleType) -> None:
+def check_host(device: DeviceType, module: ModuleType) -> None:
     if any(host_matches(r, device) for r in module.incompatible_hosts):
         raise ModuleError("host_incompatible", f"{module.part} is not supported on {device.name}")
     if module.compatible_hosts and not any(host_matches(r, device) for r in module.compatible_hosts):
@@ -135,7 +135,7 @@ def _slot_prefix(slot: dict) -> str:
     return slot.get("name_prefix") or slot["id"]
 
 
-def _slot(device: "DeviceType", slot_id: str) -> dict:
+def _slot(device: DeviceType, slot_id: str) -> dict:
     for slot in device.slots or []:
         if slot["id"] == slot_id:
             return slot
@@ -155,7 +155,7 @@ def expand_module_ports(module: ModuleType, slot: dict) -> list[dict]:
 
 
 # --- defaults / occupancy ----------------------------------------------------
-def _chain(device: "DeviceType", slot: dict, count: int) -> list[str]:
+def _chain(device: DeviceType, slot: dict, count: int) -> list[str]:
     """``count`` adjacent slot ids starting at ``slot`` (same slot_type + group, declaration order)."""
     same = [s for s in device.slots or []
             if s["slot_type"] == slot["slot_type"] and s.get("group") == slot.get("group")]
@@ -164,7 +164,7 @@ def _chain(device: "DeviceType", slot: dict, count: int) -> list[str]:
     return ids[start:start + count]
 
 
-def default_installed(device: "DeviceType", catalog: Catalog) -> list[InstalledModule]:
+def default_installed(device: DeviceType, catalog: Catalog) -> list[InstalledModule]:
     out = []
     for slot in device.slots or []:
         part = slot.get("default_module")
@@ -174,7 +174,7 @@ def default_installed(device: "DeviceType", catalog: Catalog) -> list[InstalledM
     return out
 
 
-def effective_installed(node: Node, device: "DeviceType | None", catalog: Catalog) -> list[InstalledModule]:
+def effective_installed(node: Node, device: DeviceType | None, catalog: Catalog) -> list[InstalledModule]:
     if node.installed_modules is not None:
         return list(node.installed_modules)
     return default_installed(device, catalog) if device else []
@@ -184,7 +184,7 @@ def _occupied(installed: list[InstalledModule]) -> dict[str, InstalledModule]:
     return {sid: rec for rec in installed if rec.slot_id for sid in (rec.occupies or [rec.slot_id])}
 
 
-def adopt_defaults(node: Node, device: "DeviceType", catalog: Catalog) -> Node:
+def adopt_defaults(node: Node, device: DeviceType, catalog: Catalog) -> Node:
     """First touch: record the default modules and stamp ``module_ref`` on the interfaces they own."""
     if node.installed_modules is not None:
         return node
@@ -199,14 +199,14 @@ def adopt_defaults(node: Node, device: "DeviceType", catalog: Catalog) -> Node:
 
 
 # --- hot swap ----------------------------------------------------------------
-def slot_hot_swap(device: "DeviceType | None", slot_id: str) -> bool | str:
+def slot_hot_swap(device: DeviceType | None, slot_id: str) -> bool | str:
     """``True`` / ``False`` when the pack states it for this slot (vendor evidence), else ``"unknown"``."""
     slot = next((s for s in (device.slots if device else None) or [] if s["id"] == slot_id), None)
     value = (slot or {}).get("hot_swappable", "unknown")
     return value if isinstance(value, bool) else "unknown"
 
 
-def check_hot_swap(node: Node, device: "DeviceType | None", slot_id: str) -> list[str]:
+def check_hot_swap(node: Node, device: DeviceType | None, slot_id: str) -> list[str]:
     """Module change in ``slot_id``: refuse on a powered-on node when the slot is known not to be
     hot-swappable; return a warning when it is unknown (allowed, never inferred), nothing otherwise."""
     if node.power_state != "on":
@@ -219,7 +219,7 @@ def check_hot_swap(node: Node, device: "DeviceType | None", slot_id: str) -> lis
 
 
 # --- slot install / remove ---------------------------------------------------
-def check_slot_install(device: "DeviceType", slot: dict, module: ModuleType,
+def check_slot_install(device: DeviceType, slot: dict, module: ModuleType,
                        installed: list[InstalledModule]) -> list[str]:
     """Raise ``ModuleError`` unless ``module`` fits ``slot``; returns the slot ids it would occupy."""
     check_host(device, module)
@@ -243,7 +243,7 @@ def check_slot_install(device: "DeviceType", slot: dict, module: ModuleType,
     return span
 
 
-def pick_slot(device: "DeviceType", module: ModuleType, installed: list[InstalledModule]) -> dict:
+def pick_slot(device: DeviceType, module: ModuleType, installed: list[InstalledModule]) -> dict:
     """First free slot that takes ``module`` (auto-placement when the caller names no slot)."""
     check_host(device, module)
     candidates = [s for s in device.slots or [] if module.category in s["accepts"]]
@@ -259,7 +259,7 @@ def pick_slot(device: "DeviceType", module: ModuleType, installed: list[Installe
     raise ModuleError(code, f"no free {module.category} slot for {module.part} on {device.name}", 409)
 
 
-def install_module(node: Node, device: "DeviceType", catalog: Catalog, part: str,
+def install_module(node: Node, device: DeviceType, catalog: Catalog, part: str,
                    slot_id: str | None = None, licenses: list[str] | None = None) -> Node:
     """Return ``node`` with ``part`` installed (and its ports materialised)."""
     module = catalog.get(part)
@@ -287,7 +287,7 @@ def install_module(node: Node, device: "DeviceType", catalog: Catalog, part: str
                                    "interfaces": list(node.interfaces) + new})
 
 
-def remove_module(node: Node, device: "DeviceType | None", catalog: Catalog,
+def remove_module(node: Node, device: DeviceType | None, catalog: Catalog,
                   slot_id: str, cabled: set[str]) -> Node:
     """Return ``node`` without the module in ``slot_id`` (any of its occupied slots)."""
     if device is not None:
@@ -309,7 +309,7 @@ def remove_module(node: Node, device: "DeviceType | None", catalog: Catalog,
 
 
 # --- transceivers ------------------------------------------------------------
-def fixed_port(device: "DeviceType | None", name: str) -> dict | None:
+def fixed_port(device: DeviceType | None, name: str) -> dict | None:
     """Chassis (non-module) port group of ``device`` that interface ``name`` belongs to."""
     for port in (device.ports if device else None) or []:
         pat = port.get("pattern") or port.get("name") or ""
@@ -318,7 +318,7 @@ def fixed_port(device: "DeviceType | None", name: str) -> dict | None:
     return None
 
 
-def resolve_port(node: Node, device: "DeviceType | None", catalog: Catalog, name: str) -> dict | None:
+def resolve_port(node: Node, device: DeviceType | None, catalog: Catalog, name: str) -> dict | None:
     """Port definition (type, speed_mbps, cage) behind interface ``name``, from its owner."""
     iface = next((i for i in node.interfaces if i.name == name), None)
     if iface is None:
@@ -333,7 +333,7 @@ def resolve_port(node: Node, device: "DeviceType | None", catalog: Catalog, name
     return {**port, "cage": cage_family(port)} if port else None
 
 
-def check_cage(node: Node, device: "DeviceType", catalog: Catalog, port: str, module: ModuleType) -> dict:
+def check_cage(node: Node, device: DeviceType, catalog: Catalog, port: str, module: ModuleType) -> dict:
     """Raise unless ``module`` fits the cage behind interface ``port``; returns the port def."""
     check_host(device, module)
     if not any(i.name == port for i in node.interfaces):
@@ -350,7 +350,7 @@ def check_cage(node: Node, device: "DeviceType", catalog: Catalog, port: str, mo
     return pdef
 
 
-def install_transceiver(node: Node, device: "DeviceType", catalog: Catalog, part: str, port: str) -> Node:
+def install_transceiver(node: Node, device: DeviceType, catalog: Catalog, part: str, port: str) -> Node:
     module = catalog.get(part)
     if module is None:
         raise ModuleError("unknown_module", f"unknown module '{part}'", 404)
@@ -367,7 +367,7 @@ def install_transceiver(node: Node, device: "DeviceType", catalog: Catalog, part
                                    "interfaces": ifaces})
 
 
-def remove_transceiver(node: Node, device: "DeviceType | None", catalog: Catalog, port: str) -> Node:
+def remove_transceiver(node: Node, device: DeviceType | None, catalog: Catalog, port: str) -> Node:
     if device is not None:
         node = adopt_defaults(node, device, catalog)
     installed = list(node.installed_modules or [])
@@ -380,7 +380,7 @@ def remove_transceiver(node: Node, device: "DeviceType | None", catalog: Catalog
 
 
 # --- queries (UI) ------------------------------------------------------------
-def blank_node(device: "DeviceType") -> Node:
+def blank_node(device: DeviceType) -> Node:
     """A node-shaped stand-in for a bare device type (library view): the chassis ports as interfaces
     and every slot empty, so the node-scoped rules above apply unchanged without a real node."""
     ifaces: list[Interface] = []
@@ -395,7 +395,7 @@ def blank_node(device: "DeviceType") -> Node:
 
 
 
-def compatible_modules(node: Node, device: "DeviceType", catalog: Catalog, *, slot_id: str | None = None,
+def compatible_modules(node: Node, device: DeviceType, catalog: Catalog, *, slot_id: str | None = None,
                        port: str | None = None, include_incompatible: bool = False) -> list[dict]:
     """Catalogue entries that fit ``slot_id`` or cage ``port`` (``{module, ok, code?}`` rows)."""
     node = adopt_defaults(node, device, catalog)
@@ -420,7 +420,7 @@ def compatible_modules(node: Node, device: "DeviceType", catalog: Catalog, *, sl
     return rows
 
 
-def node_state(node: Node, device: "DeviceType | None", catalog: Catalog) -> dict:
+def node_state(node: Node, device: DeviceType | None, catalog: Catalog) -> dict:
     """Slots (with occupant), cages (with transceiver) and warnings for the module UI."""
     if device is None:
         return {"slots": [], "cages": [], "installed_modules": [], "warnings": []}

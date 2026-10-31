@@ -23,7 +23,7 @@ async def test_burst_of_edits_is_coalesced(tmp_path, monkeypatch):
     proj = await repo.create_project("p")
     for i in range(50):
         await repo.add_node(Node(id=f"n{i}", project_id=proj.id, name=f"R{i}"))
-    time.sleep(0.8)
+    time.sleep(0.8)  # noqa: ASYNC251  # blocking on purpose: lets the debounce timer thread fire
     assert len(calls) <= 3  # 51 edits, not 51 full rewrites
     repo.flush()
     assert len(json.loads((tmp_path / "s.json").read_text())["_nodes"]) == 50

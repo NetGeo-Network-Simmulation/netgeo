@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import pytest
+
 from app.api import device_types as dt
 from app.api.device_types import DeviceType
 from app.models import Interface, Node
@@ -314,7 +315,7 @@ async def test_api_install_list_remove_roundtrip(client, packs):
     done = await client.post(f"/api/nodes/{nid}/modules", json={"part": "NIM-4G", "slot_id": "nim0"})
     assert done.status_code == 201, done.text
     body = done.json()
-    assert [i["name"] for i in body["node"]["interfaces"] if i["module_ref"] == "nim0"][0] == "GigabitEthernet0/1/0"
+    assert next(i["name"] for i in body["node"]["interfaces"] if i["module_ref"] == "nim0") == "GigabitEthernet0/1/0"
     assert {s["id"]: s["part"] for s in body["modules"]["slots"]}["nim0"] == "NIM-4G"
     # the new ports are ordinary node interfaces everywhere else
     again = (await client.get(f"/api/nodes/{nid}")).json()

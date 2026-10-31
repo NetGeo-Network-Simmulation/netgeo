@@ -15,10 +15,24 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from app.models import (
-    Activity, Cable, ConfigArtifact, FiberPath, GradeResult, ImportSnapshot, Interface, Link, Node,
-    PowerFeed, Project, Rack, RfStudy, Scenario, Site,
+    Activity,
+    Cable,
+    ConfigArtifact,
+    FiberPath,
+    GradeResult,
+    ImportSnapshot,
+    Interface,
+    Link,
+    Node,
+    PowerFeed,
+    Project,
+    Rack,
+    RfStudy,
+    Scenario,
+    Site,
 )
-from app.store import memory, postgres as pg
+from app.store import memory
+from app.store import postgres as pg
 
 COLUMN_MODELS = {Project: pg.ProjectRow, Node: pg.NodeRow, Link: pg.LinkRow,
                  Scenario: pg.ScenarioRow, ConfigArtifact: pg.ConfigRow}
@@ -37,7 +51,7 @@ NODE = Node(
 LINK = Link(id="l1", project_id="p", a_iface="i1", b_iface="i2", type="fiber", bandwidth=10000, delay=1.5,
             loss=0.01, mtu=9000, status="down")
 
-WHEN = datetime(2026, 1, 2, 3, 4, 5)  # naive: SQLite drops tzinfo, Postgres timestamptz keeps it
+WHEN = datetime(2026, 1, 2, 3, 4, 5)  # noqa: DTZ001  # naive: SQLite drops tzinfo, Postgres timestamptz keeps it
 SAMPLES = [
     Project(id="p", name="P", description="d", version=3, mode="mixed", created_at=WHEN),
     NODE,
@@ -185,10 +199,10 @@ def test_migrations_match_the_orm():
                       if not p.name.startswith(("0001", "0002")))
     sql = (folder / "0002_store_full_model.up.sql").read_text(encoding="utf-8") + later
     for table in pg.Base.metadata.sorted_tables:
-        block = re.search(rf"CREATE TABLE IF NOT EXISTS {table.name} \((.*?)\n\);", sql, re.S)
+        block = re.search(rf"CREATE TABLE IF NOT EXISTS {table.name} \((.*?)\n\);", sql, re.DOTALL)
         assert block, f"migration lacks table {table.name}"
         declared = {line.split()[0] for line in block.group(1).splitlines()
                     if line.strip() and not line.strip().startswith(("PRIMARY", "FOREIGN"))}
-        for alter in re.finditer(rf"ALTER TABLE {table.name}\s+(.*?);", later, re.S):
+        for alter in re.finditer(rf"ALTER TABLE {table.name}\s+(.*?);", later, re.DOTALL):
             declared |= set(re.findall(r"ADD COLUMN IF NOT EXISTS (\w+)", alter.group(1)))
         assert declared == {c.name for c in table.columns}, table.name

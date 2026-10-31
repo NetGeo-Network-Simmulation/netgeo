@@ -122,8 +122,8 @@ async def test_a_node_whose_first_commit_failed_is_restarted_and_comes_back_read
     adaptor, node = await asyncio.to_thread(boot, "ixr-d3l")
     container = adaptor._owned_container(node, kind="srl")
     started = container.attrs["State"]["StartedAt"]
-    code, _ = adaptor._exec(container, ["bash", "-c", "echo 'Finish  Commit of initial factory configuration failed in "
-                                                      "33016 milliseconds' >> /var/log/srlinux/debug/sr_mgmt_server.log"])
+    code, _ = adaptor._exec(container, ["bash", "-c", ("echo 'Finish  Commit of initial factory configuration failed in "
+                                                       "33016 milliseconds' >> /var/log/srlinux/debug/sr_mgmt_server.log")])
     assert code == 0
     adaptor._srl_ready.clear()
     began = time.monotonic()

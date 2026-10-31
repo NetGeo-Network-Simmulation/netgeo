@@ -19,7 +19,8 @@ import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field, ValidationError as PydanticValidationError
+from pydantic import BaseModel, Field
+from pydantic import ValidationError as PydanticValidationError
 
 from app.api import device_types as dt
 from app.api.deps import repo, translate_not_found
@@ -29,9 +30,9 @@ from app.services import notify
 from app.services.modules import (
     Catalog,
     ModuleError,
+    ModuleType,
     blank_node,
     check_hot_swap,
-    ModuleType,
     compatible_modules,
     install_module,
     install_transceiver,
@@ -64,7 +65,7 @@ def load_catalog() -> Catalog:
     return out
 
 
-def _device(node: Node) -> "dt.DeviceType | None":
+def _device(node: Node) -> dt.DeviceType | None:
     return dt.device_index().get(node.device_type_id or "")
 
 
@@ -75,7 +76,7 @@ async def _node(r: MemoryRepository, node_id: str) -> Node:
         raise translate_not_found(exc) from exc
 
 
-def _need_device(node: Node) -> "dt.DeviceType":
+def _need_device(node: Node) -> dt.DeviceType:
     device = _device(node)
     if device is None:
         raise ModuleError("unknown_device", f"{node.name} has no pack device (device_type_id "

@@ -11,7 +11,14 @@ from app.api import modules as modules_api
 from app.api.device_types import DeviceType
 from app.models import Node
 from app.services import device_pack_archive as pack
-from app.services.modules import ModuleError, ModuleType, install_module, node_state, remove_module, slot_hot_swap
+from app.services.modules import (
+    ModuleError,
+    ModuleType,
+    install_module,
+    node_state,
+    remove_module,
+    slot_hot_swap,
+)
 
 C9300 = "switches:cisco-c9300-48p-access"
 EVIDENCE_DEVICES = {  # every V=true row of memory-vault/research/hot-swap-evidence-2026-10-17.md that has modelled slots

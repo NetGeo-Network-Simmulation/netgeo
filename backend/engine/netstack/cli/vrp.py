@@ -91,8 +91,8 @@ from typing import TYPE_CHECKING
 from engine.netstack.addr import parse_ip_interface6
 from engine.netstack.cli.iosxe import (
     Bad,
-    Cmd,
     CliErr,
+    Cmd,
     Err,
     Incomplete,
     Pat,
@@ -100,16 +100,18 @@ from engine.netstack.cli.iosxe import (
     _del,
     _ipv4,
     _mac,
+    _optional,
     _pats,
-    _put as _iput,
     _resolve,
     _slot,
     _stmts,
     _target_version,
     _walk,
-    _optional,
     _wild_ok,
     _words,
+)
+from engine.netstack.cli.iosxe import (
+    _put as _iput,
 )
 from engine.netstack.cli.runcfg import RunningConfig, Shape
 from engine.netstack.routing import Route, Router
@@ -363,7 +365,7 @@ def _put(s: CliSession, stmt: str, header: bool = False) -> None:
     rc, st = s.runcfg, s.stack
     sh = rc.match(stmt, st)
     if sh is not None and not (sh.header == header and (sh.indent > st[-1][0] if st else sh.indent == 0)):
-        sp = lambda x: re.escape(x).replace(r"\ ", r"\s+")  # noqa: E731
+        sp = lambda x: re.escape(x).replace(r"\ ", r"\s+")
         rc.shapes = (*rc.shapes, Shape(st[-1][0] + 1 if st else 0, sp(stmt), header,
                                        len(stmt.replace(" ", "")), sp(st[-1][1]) if st else ""))
     _iput(s, stmt, header, keyf=_vkey)
@@ -1428,7 +1430,7 @@ def h_route(s, c):
         "Route Flags: R - relay, D - download to fib", "-" * 78, f"Routing Tables: {vrf or 'Public'}",
         f"        Destinations : {len({e[0] for e in ents}):<9}Routes : {len(ents)}", "",
         f"{'Destination/Mask':<21}{'Proto':<8}{'Pre':<5}{'Cost':<12}{'Flags':<6}{'NextHop':<16}Interface", "",
-        *[f"{str(e[0]):>19}  {e[1]:<8}{e[2]:<5}{e[3]:<12}{e[4]:<6}{e[5]:<16}{e[6]}" for e in ents],
+        *[f"{e[0]!s:>19}  {e[1]:<8}{e[2]:<5}{e[3]:<12}{e[4]:<6}{e[5]:<16}{e[6]}" for e in ents],
     ]) + "\n"
 
 
@@ -1477,8 +1479,8 @@ def h_ospf_nbr(s, c):
         local = i.ips[0].ip if i and i.ips else "-"
         out += [f" Area {_dotted_area(n['area'])} interface {local}({n['iface']})'s neighbors",
                 f" Router ID: {n['router_id']:<16} Address: {n['ip']}",
-                f"   State: {_OSPF_STATE.get(str(n['state']).lower(), str(n['state']).capitalize())}  "
-                f"Priority: {n['priority']}", ""]
+                (f"   State: {_OSPF_STATE.get(str(n['state']).lower(), str(n['state']).capitalize())}  "
+                 f"Priority: {n['priority']}"), ""]
     return "\n".join(out) + "\n"
 
 

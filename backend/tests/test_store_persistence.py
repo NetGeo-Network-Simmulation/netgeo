@@ -314,6 +314,7 @@ async def test_health_reports_store(client):
 
 def test_server_composes_persist_state_in_shared_volume():
     import pathlib
+
     import yaml
 
     infra = pathlib.Path(__file__).resolve().parents[2] / "infra"
@@ -324,6 +325,7 @@ def test_server_composes_persist_state_in_shared_volume():
 
 def test_prod_compose_runs_single_backend_replica():
     import pathlib
+
     import yaml
 
     p = pathlib.Path(__file__).resolve().parents[2] / "infra" / "docker-compose.prod.yml"

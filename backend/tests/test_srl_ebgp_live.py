@@ -194,8 +194,8 @@ async def test_traffic_crosses_both_sr_linux_hops_in_both_directions(lab):
     def received(out: str) -> int:
         return int(re.search(r"(\d+) (?:packets )?received", out).group(1))
 
-    code, out = adaptor._exec(frr, ["ping", "-I", "203.0.113.1", "-c", "4", "-W", "2", "10.255.0.2"])
+    _code, out = adaptor._exec(frr, ["ping", "-I", "203.0.113.1", "-c", "4", "-W", "2", "10.255.0.2"])
     assert received(out) >= 3, out  # frr1 -> srl1 -> srl2
-    code, out = adaptor._exec(srl2, ["ip", "netns", "exec", "srbase-default",
+    _code, out = adaptor._exec(srl2, ["ip", "netns", "exec", "srbase-default",
                                      "ping", "-I", "10.255.0.2", "-c", "4", "-W", "2", "203.0.113.1"])
     assert received(out) >= 3, out  # srl2 -> srl1 -> frr1, from SR Linux's own routing namespace

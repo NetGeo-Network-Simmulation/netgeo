@@ -248,7 +248,7 @@ def test_shutdown_and_undo_shutdown(lab):
     assert pe.interfaces["GigabitEthernet0/0/0"].enabled is False
     s.execute("display this")
     assert " shutdown" in s.execute("display this").splitlines() and " undo shutdown" not in s.execute("display this")
-    assert "*down" in [ln for ln in s.execute("display ip interface brief").splitlines() if ln.startswith("GigabitEthernet0/0/0")][0]
+    assert "*down" in next(ln for ln in s.execute("display ip interface brief").splitlines() if ln.startswith("GigabitEthernet0/0/0"))
     assert s.execute("ping -c 1 10.0.12.2").count("Request time out") == 1
     s.execute("undo shutdown")
     assert pe.interfaces["GigabitEthernet0/0/0"].enabled is True
@@ -264,7 +264,7 @@ def test_ipv6_address_reaches_the_sim(lab):
 
 
 def test_static_route_reaches_the_sim(lab):
-    s, pe, p, *_ = lab
+    s, pe, _p, *_ = lab
     _sys(s, "ip route-static 10.77.0.0 24 10.0.12.2")
     rt = [r for r in pe.routes if r.prefix == IPv4Network("10.77.0.0/24")]
     assert len(rt) == 1 and rt[0].source == "static" and str(rt[0].next_hop) == "10.0.12.2"
@@ -301,7 +301,7 @@ def test_static_route_keeps_preference_and_replaces_by_next_hop(lab):
 
 
 def test_switch_port_commands_reach_the_sim():
-    s, pe, p, sw, _ = _lab()
+    s, _pe, _p, sw, _ = _lab()
     sw_s = CliSession(s.net, sw)
     i1, i2 = sw.interfaces["GigabitEthernet0/0/1"], sw.interfaces.setdefault(
         "GigabitEthernet0/0/2", s.net.add_iface(sw, "GigabitEthernet0/0/2"))
@@ -594,7 +594,7 @@ def test_display_interface(lab):
 
 
 def test_display_ip_routing_table_shape(lab):
-    s, pe, *_ = lab
+    s, _pe, *_ = lab
     _sys(s, "ip route-static 10.77.0.0 24 10.0.12.2", "ip route-static 0.0.0.0 0 10.0.12.2")
     out = s.execute("display ip routing-table").splitlines()
     assert out[:3] == ["Route Flags: R - relay, D - download to fib", "-" * 78, "Routing Tables: Public"]
@@ -655,7 +655,7 @@ def test_display_bgp_peer_lists_configured_peers_as_idle_without_a_process(lab):
 
 
 def test_display_vlan_arp_lldp_version(lab):
-    s, pe, p, sw, _ = lab
+    s, _pe, _p, sw, _ = lab
     sw_s = CliSession(s.net, sw)
     sw.interfaces["GigabitEthernet0/0/2"] = s.net.add_iface(sw, "GigabitEthernet0/0/2")
     _sys(sw_s, "vlan batch 10", "vlan 20", "name VOICE", "quit", "interface g0/0/1", "port default vlan 10", "quit",

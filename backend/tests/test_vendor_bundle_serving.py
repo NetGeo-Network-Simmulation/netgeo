@@ -22,7 +22,7 @@ from app.services.device_pack_archive import install_archive
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
-import build_vendor_pack as bvp  # noqa: E402
+import build_vendor_pack as bvp
 
 BUNDLES = ROOT / "network/devices/bundles"
 

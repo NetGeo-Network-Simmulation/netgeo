@@ -11,8 +11,7 @@ import pytest
 
 from app.services import configgen
 from engine.netstack import Network
-from engine.netstack.cli import CliSession
-from engine.netstack.cli import junos
+from engine.netstack.cli import CliSession, junos
 from engine.netstack.cli.runcfg import RunningConfig
 from engine.netstack.routing import Router
 from tests.test_configgen_golden import CASES, _node

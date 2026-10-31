@@ -15,7 +15,8 @@ from fastapi import APIRouter, Depends
 
 from app.api.deps import repo, translate_not_found
 from app.api.physical import check_rollover
-from app.exceptions.base import Conflict, NotFound as ApiNotFound, ValidationError
+from app.exceptions.base import Conflict, ValidationError
+from app.exceptions.base import NotFound as ApiNotFound
 from app.models import Interface, Link, LinkCreate, LinkUpdate
 from app.services import notify
 from app.services.physical import pack_devices, port_cable_error

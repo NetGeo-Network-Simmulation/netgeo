@@ -16,9 +16,9 @@ import yaml
 
 jsonschema = pytest.importorskip("jsonschema")  # transitive dep (mcp); not in requirements.txt
 
-from app.services.configgen import _TEMPLATE_MAP  # noqa: E402
-from engine.emulation.kinds import KINDS  # noqa: E402
-from engine.netstack.cli.dialects import for_nos  # noqa: E402
+from app.services.configgen import _TEMPLATE_MAP
+from engine.emulation.kinds import KINDS
+from engine.netstack.cli.dialects import for_nos
 
 ROOT = Path(__file__).resolve().parents[2]
 BUNDLES = ROOT / "network/devices/bundles"
@@ -26,7 +26,7 @@ PACKS = ROOT / "network/devices/packs"
 PUBLIC = ROOT / "frontend/public"
 NOT_BUNDLES = {"schema.json", "nos_registry.json"}
 sys.path.insert(0, str(ROOT / "scripts"))
-import vendor_inventory as inv  # noqa: E402
+import vendor_inventory as inv
 
 SCHEMA = json.loads((BUNDLES / "schema.json").read_text(encoding="utf-8"))
 REGISTRY = json.loads((BUNDLES / "nos_registry.json").read_text(encoding="utf-8"))
@@ -155,5 +155,5 @@ def test_generic_and_netgeo_are_not_vendors():
 @pytest.mark.parametrize("script", ["gen_vendor_bundles.py", "vendor_inventory.py"])
 def test_generated_files_have_no_drift(script):
     run = subprocess.run([sys.executable, str(ROOT / "scripts" / script), "--check"], cwd=ROOT,
-                         capture_output=True, text=True, timeout=120)
+                         capture_output=True, text=True, timeout=120, check=False)
     assert run.returncode == 0, run.stdout + run.stderr

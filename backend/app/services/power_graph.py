@@ -20,15 +20,15 @@ if TYPE_CHECKING:  # pragma: no cover
 
 
 # --- device facts read from the pack --------------------------------------------------------------------------------
-def _ps(device: "DeviceType | None") -> dict | None:
+def _ps(device: DeviceType | None) -> dict | None:
     return getattr(device, "power_source", None) or None
 
 
-def _psu_slots(device: "DeviceType | None") -> list[str]:
+def _psu_slots(device: DeviceType | None) -> list[str]:
     return [s["id"] for s in (device.slots if device else None) or [] if "psu" in s.get("accepts", [])]
 
 
-def _psu_capacity(device: "DeviceType | None") -> int | None:
+def _psu_capacity(device: DeviceType | None) -> int | None:
     """How many supplies a consumer can take: its PSU bays, else the pack's ``power_supply.count``; None = unknown."""
     if not device:
         return None
@@ -89,7 +89,7 @@ def _only(types: set[str]) -> str | None:
     return next(iter(types)) if len(types) == 1 else None
 
 
-def feed_connectors(feed: PowerFeed, source: "DeviceType | None", target: "DeviceType | None") -> tuple[str | None, str | None]:
+def feed_connectors(feed: PowerFeed, source: DeviceType | None, target: DeviceType | None) -> tuple[str | None, str | None]:
     """The outlet / inlet connector types of a feed: the explicit field, else the device's only type of that kind."""
     out = feed.from_outlet or _only({o["type"] for o in (_ps(source) or {}).get("outlets") or []})
     inp = feed.to_inlet or _only({i["type"] for i in (_ps(target) or {}).get("inlets") or []})
@@ -107,7 +107,7 @@ def _reachable(start: str, edges: dict[str, set[str]]) -> set[str]:
     return seen
 
 
-def validate_feed(feed: PowerFeed, nodes: dict[str, Node], devices: "dict[str, DeviceType]", others: list[PowerFeed]) -> dict:
+def validate_feed(feed: PowerFeed, nodes: dict[str, Node], devices: dict[str, DeviceType], others: list[PowerFeed]) -> dict:
     """Raise a coded error when ``feed`` cannot exist next to ``others`` (every feed of the project except ``feed`` itself).
 
     Codes: ``unknown_node`` 404 | ``not_a_power_source`` ``unknown_outlet`` ``unknown_outlet_group`` ``unknown_inlet``
@@ -197,7 +197,7 @@ def _src(f: PowerFeed) -> str:
     return f.from_node_id or f"utility:{f.from_utility}"
 
 
-def source_context(node: Node, device: "DeviceType", catalog: Catalog) -> tuple[list[dict], int, int | None]:
+def source_context(node: Node, device: DeviceType, catalog: Catalog) -> tuple[list[dict], int, int | None]:
     """(installed power-module dicts, EBM count, parallel strings per EBM) of a power device, as PWR-1 reads them."""
     installed = [catalog.get(r.part) for r in effective_installed(node, device, catalog)]
     ebm = [m for m in installed if m and m.category == "battery-module"]
@@ -205,7 +205,7 @@ def source_context(node: Node, device: "DeviceType", catalog: Catalog) -> tuple[
             sum((m.battery or {}).get("strings") or 0 for m in ebm) or None)
 
 
-def _policy(device: "DeviceType | None") -> str:
+def _policy(device: DeviceType | None) -> str:
     if _ps(device) and _ps(device)["kind"] == "ats":
         return "active-standby"                 # an ATS takes its preferred source (side A first) and falls back to the other
     return getattr(device, "psu_policy", None) or "active-active"
@@ -236,7 +236,7 @@ def _verdict(ins: list[PowerFeed], shared: list[dict], psu: dict | None) -> dict
             "capacity_limited": capped, "sides": {"A": sides.count("A"), "B": sides.count("B")}}
 
 
-def analyze(nodes: dict[str, Node], feeds: list[PowerFeed], devices: "dict[str, DeviceType]", catalog: Catalog,
+def analyze(nodes: dict[str, Node], feeds: list[PowerFeed], devices: dict[str, DeviceType], catalog: Catalog,
             it_rows: dict[str, dict], incomplete: frozenset[str] | set[str] = frozenset(), failed: dict | None = None) -> dict:
     """Walk the feed graph from the consumers' PSUs up to the sources.
 
@@ -385,7 +385,7 @@ def analyze(nodes: dict[str, Node], feeds: list[PowerFeed], devices: "dict[str, 
 
 
 # --- failure simulation -----------------------------------------------------------------------------------------------
-def simulate_failure(nodes: dict[str, Node], feeds: list[PowerFeed], devices: "dict[str, DeviceType]", catalog: Catalog,
+def simulate_failure(nodes: dict[str, Node], feeds: list[PowerFeed], devices: dict[str, DeviceType], catalog: Catalog,
                      it_rows: dict[str, dict], incomplete: frozenset[str] | set[str], failed: dict) -> dict:
     """What happens when ``failed`` (``{"nodes", "feeds", "utilities"}`` ids) goes out of service.
 

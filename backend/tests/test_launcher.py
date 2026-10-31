@@ -1239,7 +1239,7 @@ def test_minimize_and_close_are_marshaled_not_called_directly():
 # ---- SPA deep-link fallback (fix/spa-deeplink-126) -------------------------
 # Codex QA: GET /map (browser refresh / deep link) returned 404 while / worked.
 
-import http.client  # noqa: E402
+import http.client
 
 _INDEX = "<!doctype html><title>NetGeo SPA</title>"
 _HTML = {"Accept": "text/html,application/xhtml+xml"}

@@ -30,6 +30,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import re
 import shutil
 import struct
 import sys
@@ -38,7 +39,6 @@ import threading
 import zipfile
 from functools import lru_cache
 from pathlib import Path
-import re
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, File, HTTPException, UploadFile, status
@@ -273,7 +273,7 @@ def _pack_asset_urls(manifest: dict) -> dict[str, dict]:
     assets = manifest.get("assets", {})
     if isinstance(assets, dict):
         return assets  # bundled/repo pack format
-    url = lambda item: f"/api/device-packs/{manifest['id']}/{item['path']}"  # noqa: E731
+    url = lambda item: f"/api/device-packs/{manifest['id']}/{item['path']}"
     accessory = {a["device_id"]: url(a) for a in assets if a.get("kind") == "rackmount-accessory-glb"}
     return {f"{manifest['id']}:{item['device_id']}":
             {"body": url(item),
@@ -290,7 +290,7 @@ def _module_asset_urls(manifest: dict) -> dict[str, str]:
     return {a["part"]: f"/api/device-packs/{manifest['id']}/{a['path']}" for a in assets if a.get("kind") == "module-glb"}
 
 
-_OUTDOOR_FORM = re.compile(r"outdoor|pole|mast|strand|radio", re.I)
+_OUTDOOR_FORM = re.compile(r"outdoor|pole|mast|strand|radio", re.IGNORECASE)
 
 
 def _evidence_tier(dev: dict) -> str:

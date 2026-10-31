@@ -5,15 +5,14 @@ import pytest
 
 from app.api import device_types as dt
 from app.services.power_source import runtime
-
-from tests.power_graph_support import RUNTIME, devices, ups, server
+from tests.power_graph_support import RUNTIME, devices, server, ups
 
 DEVS = devices(ups(), server())
 
 
 async def build(client, monkeypatch, **rack_extra):
     monkeypatch.setattr(dt, "_load_enabled_pack_devices", lambda: list(DEVS.values()))
-    monkeypatch.setattr(dt, "_load_enabled_pack_modules", lambda: [])
+    monkeypatch.setattr(dt, "_load_enabled_pack_modules", list)
     pid = (await client.post("/api/projects", json={"name": "dc"})).json()["id"]
     rack = (await client.post("/api/racks", json={"project_id": pid, "name": "R1", **rack_extra})).json()
     ids = {}
@@ -33,7 +32,7 @@ async def build(client, monkeypatch, **rack_extra):
 
 
 async def test_rack_power_reports_the_feed_graph_and_keeps_its_old_fields(client, monkeypatch):
-    pid, rack, ids = await build(client, monkeypatch, power_capacity_w=1000)
+    _pid, rack, ids = await build(client, monkeypatch, power_capacity_w=1000)
     out = (await client.get(f"/api/racks/{rack['id']}/power")).json()
     assert {"rack_id", "rack", "node_count", "totals", "redundancy", "nodes", "unknown", "unknown_count"} <= set(out)
     assert out["feeds_mode"] == "graph" and out["node_count"] == 4
@@ -62,7 +61,7 @@ async def test_project_power_graph_view(client, monkeypatch):
 
 
 async def test_failure_simulation_endpoint(client, monkeypatch):
-    pid, rack, ids = await build(client, monkeypatch)
+    pid, _rack, ids = await build(client, monkeypatch)
     url = f"/api/projects/{pid}/power-graph/simulate"
     sim = await client.post(url, json={"fail_nodes": [ids["ua"]]})
     assert sim.status_code == 200, sim.text

@@ -55,7 +55,7 @@ CABLE_SPECS: dict[CableMedia, MediaSpec] = {
 }
 
 _COPPER = {CableMedia.cat5e, CableMedia.cat6, CableMedia.cat6a}
-_CONSOLE_NAME = re.compile(r"^(console|con)(\d|[-_/ ]|$)", re.I)
+_CONSOLE_NAME = re.compile(r"^(console|con)(\d|[-_/ ]|$)", re.IGNORECASE)
 
 
 def pack_devices() -> dict:

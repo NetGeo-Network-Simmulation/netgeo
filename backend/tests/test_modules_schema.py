@@ -8,6 +8,7 @@ import json
 import zipfile
 
 import pytest
+
 from app.api import device_types as dt
 from app.services.device_pack_archive import (
     check_device,

@@ -6,6 +6,7 @@ import re
 from collections import Counter
 
 import pytest
+
 from app.api import device_types as dt
 from app.api.modules import load_catalog
 from app.models import Interface, Node

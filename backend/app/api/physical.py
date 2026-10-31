@@ -31,7 +31,12 @@ from app.models import (
     SiteUpdate,
 )
 from app.services import notify
-from app.services.physical import is_console_port, pack_devices, plant_report, unracked_nodes_by_site
+from app.services.physical import (
+    is_console_port,
+    pack_devices,
+    plant_report,
+    unracked_nodes_by_site,
+)
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
 from app.utils.ids import new_id

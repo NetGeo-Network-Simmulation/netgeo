@@ -42,7 +42,7 @@ class _SparseContainer:
     def __init__(self, inner):
         self._inner = inner
 
-    status = property(lambda self: "running"["State"])  # TypeError, as in podman-py
+    status = property(lambda self: "running"["State"])  # noqa: RUF016  # deliberate TypeError, as in podman-py
 
     def __getattr__(self, name):
         return getattr(self._inner, name)

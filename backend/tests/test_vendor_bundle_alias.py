@@ -23,7 +23,7 @@ from app.store.memory import MemoryRepository
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
-import build_vendor_pack as bvp  # noqa: E402
+import build_vendor_pack as bvp
 
 PACKS = ROOT / "network/devices/packs"
 VENDOR = "cisco"

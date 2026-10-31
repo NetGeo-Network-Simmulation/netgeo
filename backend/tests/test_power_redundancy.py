@@ -6,8 +6,17 @@ import pytest
 from app.exceptions.base import AppException
 from app.services.power_source import runtime
 from app.services.rack_power import project_failure, project_graph
-
-from tests.power_graph_support import CAT, RUNTIME, ats, devices, feed, node, pdu, server, ups
+from tests.power_graph_support import (
+    CAT,
+    RUNTIME,
+    ats,
+    devices,
+    feed,
+    node,
+    pdu,
+    server,
+    ups,
+)
 
 HOP_400 = 400 / 0.95 + 20
 DEVS = devices(ups(), ups("p:ups500", rated_w=500), pdu(), ats(), server(), server("p:one", psus=1), server("p:three", psus=3),

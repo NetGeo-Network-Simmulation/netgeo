@@ -94,9 +94,8 @@ async def test_host_entry_without_port_matches_any_port(monkeypatch, anon):
 def test_host_check_covers_websocket_upgrade(monkeypatch):
     monkeypatch.setenv("NETGEO_ALLOWED_HOSTS", "127.0.0.1:8123")
     client = TestClient(app, raise_server_exceptions=False, base_url="http://evil.example")
-    with pytest.raises(WebSocketDisconnect) as exc:
-        with client.websocket_connect("/ws/topology"):
-            pass
+    with pytest.raises(WebSocketDisconnect) as exc, client.websocket_connect("/ws/topology"):
+        pass
     assert exc.value.code == 1008
 
 

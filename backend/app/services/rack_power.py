@@ -16,7 +16,13 @@ from typing import TYPE_CHECKING
 
 from app.models import Node, PowerFeed, Rack
 from app.services.modules import Catalog, effective_installed
-from app.services.power_graph import AB_IMBALANCE_WARN_PCT, BASES, analyze, simulate_failure, source_context
+from app.services.power_graph import (
+    AB_IMBALANCE_WARN_PCT,
+    BASES,
+    analyze,
+    simulate_failure,
+    source_context,
+)
 from app.services.power_source import runtime, source_heat
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -50,7 +56,7 @@ def _redundancy(rated: list[float], load: float | None, slots_empty: int) -> dic
     return {**out, "status": status, "n_plus_1": n_plus_1, "two_n": two_n}
 
 
-def node_power(node: Node, device: "DeviceType | None", catalog: Catalog, unknown: list) -> dict:
+def node_power(node: Node, device: DeviceType | None, catalog: Catalog, unknown: list) -> dict:
     ctx = {"node_id": node.id, "node": node.name}
     typical = max_w = 0.0
     if device is None:
@@ -92,7 +98,7 @@ def node_power(node: Node, device: "DeviceType | None", catalog: Catalog, unknow
                   "n_plus_1": None, "two_n": None, "psu_slots_empty": 0}}
 
 
-def source_row(node: Node, device: "DeviceType", catalog: Catalog, load: dict[str, float], load_basis: str, unknown: list,
+def source_row(node: Node, device: DeviceType, catalog: Catalog, load: dict[str, float], load_basis: str, unknown: list,
                **extra) -> dict:
     """A UPS / PDU / ATS / plant / inverter node: its own loss heat (counted in the totals as typical_w/max_w) and runtime.
 
@@ -119,7 +125,7 @@ def source_row(node: Node, device: "DeviceType", catalog: Catalog, load: dict[st
             "power_source": out}
 
 
-def _consumers(nodes: list[Node], devices: dict[str, "DeviceType"], catalog: Catalog) -> tuple[dict[str, dict], set[str]]:
+def _consumers(nodes: list[Node], devices: dict[str, DeviceType], catalog: Catalog) -> tuple[dict[str, dict], set[str]]:
     """``node_power`` row per consumer (non-source) node, and the ids whose draw has unpublished parts."""
     unknown: list[dict] = []
     rows = {n.id: node_power(n, devices.get(n.device_type_id or ""), catalog, unknown) for n in nodes
@@ -127,13 +133,13 @@ def _consumers(nodes: list[Node], devices: dict[str, "DeviceType"], catalog: Cat
     return rows, {u["node_id"] for u in unknown}
 
 
-def project_graph(nodes: list[Node], feeds: list[PowerFeed], devices: dict[str, "DeviceType"], catalog: Catalog) -> dict:
+def project_graph(nodes: list[Node], feeds: list[PowerFeed], devices: dict[str, DeviceType], catalog: Catalog) -> dict:
     """The feed graph analysis (``power_graph.analyze``) over every node of a project, consumers priced by ``node_power``."""
     rows, incomplete = _consumers(nodes, devices, catalog)
     return analyze({n.id: n for n in nodes}, feeds, devices, catalog, rows, incomplete)
 
 
-def project_view(project_id: str, nodes: list[Node], feeds: list[PowerFeed], devices: dict[str, "DeviceType"],
+def project_view(project_id: str, nodes: list[Node], feeds: list[PowerFeed], devices: dict[str, DeviceType],
                  catalog: Catalog) -> dict:
     """``GET /projects/{id}/power-graph``: the analysis as lists, plus a summary and the loss heat per rack.
 
@@ -141,7 +147,6 @@ def project_view(project_id: str, nodes: list[Node], feeds: list[PowerFeed], dev
     hop whose efficiency is unknown adds nothing and is counted in ``unknown_heat`` (never guessed).
     """
     g = project_graph(nodes, feeds, devices, catalog)
-    by_id = {n.id: n for n in nodes}
     rows = list(g["nodes"].values())
     consumers = [r for r in rows if r["kind"] == "consumer"]
     heat: dict[str | None, dict[str, float]] = {}
@@ -178,7 +183,7 @@ def project_view(project_id: str, nodes: list[Node], feeds: list[PowerFeed], dev
     }
 
 
-def project_failure(nodes: list[Node], feeds: list[PowerFeed], devices: dict[str, "DeviceType"], catalog: Catalog,
+def project_failure(nodes: list[Node], feeds: list[PowerFeed], devices: dict[str, DeviceType], catalog: Catalog,
                     failed: dict) -> dict:
     """``power_graph.simulate_failure`` over a whole project."""
     rows, incomplete = _consumers(nodes, devices, catalog)
@@ -209,7 +214,7 @@ def _ab_balance(feeds: list[dict]) -> dict:
     return out
 
 
-def rack_power(rack: Rack, nodes: list[Node], devices: dict[str, "DeviceType"], catalog: Catalog,
+def rack_power(rack: Rack, nodes: list[Node], devices: dict[str, DeviceType], catalog: Catalog,
                feeds: list[PowerFeed] = ()) -> dict:
     """Power / heat budget of one rack.
 

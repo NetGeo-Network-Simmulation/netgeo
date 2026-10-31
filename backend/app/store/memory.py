@@ -24,7 +24,6 @@ from pathlib import Path
 
 from app.core.config import get_settings
 from app.core.fileio import write_private_text
-from app.models.schemas import IGNORE_UNKNOWN_FIELDS
 from app.models import (
     Activity,
     Cable,
@@ -44,6 +43,7 @@ from app.models import (
     Topology,
     derive_project_mode,
 )
+from app.models.schemas import IGNORE_UNKNOWN_FIELDS
 from app.services.physical import apply_physical
 from app.utils.ids import new_id
 
@@ -219,7 +219,9 @@ class MemoryRepository:
         """VB-2: a node saved against `<vendor>:<id>` keeps resolving when the core pack wins the dedupe,
         and the reverse. Best effort, never fails a load."""
         try:
-            from app.api.device_types import realias_nodes  # lazy: the API layer imports this store
+            from app.api.device_types import (
+                realias_nodes,  # lazy: the API layer imports this store
+            )
 
             for node in realias_nodes(list(self._nodes.values())):
                 self._nodes[node.id] = node

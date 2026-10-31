@@ -98,9 +98,9 @@ _TX_OFF_PY = (
 # or FRR has no VRF to put the port in. config-gen's `! netgeo vrf V table T` comment carries T (vrf.table,
 # else 100 + position, as vyos.j2). Names are IFNAMSIZ-safe and never start with `-`: they go to `ip` as argv.
 _VRF_NAME = r"[A-Za-z][\w.-]{0,14}"
-_VRF_STANZA = re.compile(rf"^vrf ({_VRF_NAME})$", re.M)
-_VRF_TABLE = re.compile(rf"^! netgeo vrf ({_VRF_NAME}) table (\d+)$", re.M)
-_VRF_PORT = re.compile(rf"^interface ([\w.-]+) vrf ({_VRF_NAME})$", re.M)
+_VRF_STANZA = re.compile(rf"^vrf ({_VRF_NAME})$", re.MULTILINE)
+_VRF_TABLE = re.compile(rf"^! netgeo vrf ({_VRF_NAME}) table (\d+)$", re.MULTILINE)
+_VRF_PORT = re.compile(rf"^interface ([\w.-]+) vrf ({_VRF_NAME})$", re.MULTILINE)
 
 
 def frr_vrf_plan(config: str) -> tuple[dict[str, int], list[tuple[str, str]]]:

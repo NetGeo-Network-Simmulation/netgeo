@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 
 import pytest
+
 from app.api import device_types as dt
 from app.api.modules import load_catalog
 from app.models import Interface, Node, Rack
@@ -78,7 +79,7 @@ def test_every_default_module_exists_and_fits_its_slot():
 
 def test_no_made_up_100g_dr4_name():
     assert not [m.part for m in CAT.values() if "DR4" in (getattr(m, "pmd", "") or "")]
-    assert getattr(CAT["QSFP-100G-DR"], "pmd") == "100GBASE-DR" and CAT["QSFP-100G-DR"].lanes == 1
+    assert CAT["QSFP-100G-DR"].pmd == "100GBASE-DR" and CAT["QSFP-100G-DR"].lanes == 1
 
 
 # --- Cisco C8235-E-G2: NIM slot ----------------------------------------------------
@@ -347,4 +348,4 @@ async def test_module_types_api_serves_the_seed(client):
     packs = (await client.get("/api/device-packs")).json()
     assert next(p for p in packs if p["id"] == "modules")["module_count"] == sum(m.pack_id == "modules" for m in CAT.values())
     types = (await client.get("/api/device-types")).json()
-    assert [s["id"] for s in next(t for t in types if t["id"].endswith("cisco-c9300-48p-access"))["slots"]][0] == "nm"
+    assert next(s["id"] for s in next(t for t in types if t["id"].endswith("cisco-c9300-48p-access"))["slots"]) == "nm"

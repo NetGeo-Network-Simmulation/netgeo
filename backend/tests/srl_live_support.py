@@ -13,7 +13,12 @@ import subprocess
 
 import pytest
 
-from engine.emulation.podman_adaptor import CONTAINER_PREFIX, LINK_NETWORK_PREFIX, PodmanAdaptor, socket_reachable
+from engine.emulation.podman_adaptor import (
+    CONTAINER_PREFIX,
+    LINK_NETWORK_PREFIX,
+    PodmanAdaptor,
+    socket_reachable,
+)
 
 SRL_REF = os.environ.get("NETGEO_SRL_IMAGE", "ghcr.io/nokia/srlinux:26.7.2")
 
