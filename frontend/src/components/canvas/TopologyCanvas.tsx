@@ -30,7 +30,8 @@ import {
   type ReactFlowInstance,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Search, Plus, X, Waypoints, AlertTriangle, Cable as CableIcon, Undo2 } from 'lucide-react';
+import { useToast } from '@/components/ui/Toast';
+import { Search, Plus, X, Waypoints, Cable as CableIcon, Undo2 } from 'lucide-react';
 import { DeviceNode, type DeviceNodeData } from './DeviceNode';
 import { PulseEdge } from './PulseEdge';
 import { ConnectionLine } from './ConnectionLine';
@@ -123,11 +124,8 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   // (clearing focusNodeId first flipped the prop back and the late fit
   // overrode setCenter; QA round 2).
   const [suppressInitialFit] = useState(() => Boolean(useUiStore.getState().focusNodeId));
-  // Visible, non-blocking report for a failed mutation (auto-cable, delete) —
-  // same local-state + inline banner idiom Rack3DElevationPanel already uses,
-  // not a new toast system (ponytail). Also the sink for window.alert's old
-  // job on failed deletes (QA-visual #2).
-  const [mutationError, setMutationError] = useState<string | null>(null);
+  // Failed mutations (auto-cable, delete, re-port) surface as transient toasts (#29).
+  const toast = useToast();
   // QA-visual #2: themed replacement for window.confirm — set by auto-layout
   // and delete to describe the pending action, consumed by one <ConfirmDialog>
   // rendered below the canvas.
@@ -250,7 +248,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   const onNodeDragStop: OnNodeDrag<Node<DeviceNodeData>> = useCallback((_e, node) => {
     void nodesApi
       .move(node.id, node.position.x, node.position.y)
-      .catch(() => setMutationError('Failed to save the new position — it may revert on reload.'));
+      .catch(() => toast.error('Failed to save the new position — it may revert on reload.'));
   }, []);
 
   /* --- Auto-layout (E3): explicit, destructive, never runs on its own ------ */
@@ -271,7 +269,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         ).then((results) => {
           const failed = results.filter((r) => r.status === 'rejected').length;
           if (failed > 0) {
-            setMutationError(
+            toast.error(
               `Auto-layout applied, but ${failed} node position${failed === 1 ? '' : 's'} failed to save — they may revert on reload.`,
             );
           }
@@ -287,7 +285,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         return;
       }
       if (!cableStart) setPortTarget({ nodeId: node.id, phase: 'source' });
-      else if (cableStart.nodeId === node.id) setMutationError('Choose a different device for the other cable end.');
+      else if (cableStart.nodeId === node.id) toast.error('Choose a different device for the other cable end.');
       else setPortTarget({ nodeId: node.id, phase: 'target' });
     },
     [tool, cableStart, select],
@@ -316,7 +314,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           void nodesApi
             .remove(id)
             .then(() => removeNode(id))
-            .catch(() => setMutationError(`Failed to delete "${node.name}". It was not removed — try again.`));
+            .catch(() => toast.error(`Failed to delete "${node.name}". It was not removed — try again.`));
         },
       });
     },
@@ -329,7 +327,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
       void linksApi
         .remove(id)
         .then(() => removeLink(id))
-        .catch(() => setMutationError('Failed to delete link. It was not removed — try again.'));
+        .catch(() => toast.error('Failed to delete link. It was not removed — try again.'));
     },
     [linksMap, removeLink],
   );
@@ -366,7 +364,6 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         ifaceType(nodesMap, link.b_iface),
       );
       if (!media) return;
-      setMutationError(null);
       void physicalApi
         .createCable({ project_id: link.project_id, link_id: link.id, media, length_m: 1, label: 'estimate' })
         .then((cable) => {
@@ -375,7 +372,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             : current);
         })
         .catch(() => {
-          setMutationError('The logical link was created, but its cable plan was not. The edge remains marked “not yet planned”.');
+          toast.error('The logical link was created, but its cable plan was not. The edge remains marked “not yet planned”.');
         });
     },
     [nodesMap, queryClient],
@@ -405,11 +402,10 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
       .then((applied) => {
         cacheRePort(lastRePort.projectId, applied);
         clearRePort();
-        setMutationError(null);
       })
       .catch((error) => {
         void queryClient.invalidateQueries({ queryKey: ['topology', projectId] });
-        setMutationError(`Undo failed. ${rePortErrorMessage(error)}`);
+        toast.error(`Undo failed. ${rePortErrorMessage(error)}`);
       });
   }, [lastRePort, projectId, cacheRePort, clearRePort, queryClient]);
 
@@ -418,7 +414,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
       if (!projectId || aNodeId === bNodeId) return;
       const compatibility = portCompatibility(aPort, bPort, replace ? 'auto' : cableChoice); // a re-port keeps its cable
       if (!compatibility.ok) {
-        setMutationError(compatibility.reason);
+        toast.error(compatibility.reason);
         return;
       }
       const duplicate = Array.from(linksMap.values()).some((link) => {
@@ -428,14 +424,14 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         return (source === aNodeId && target === bNodeId) || (source === bNodeId && target === aNodeId);
       });
       if (duplicate) {
-        setMutationError('These devices already have a link. Re-port the existing cable instead.');
+        toast.error('These devices already have a link. Re-port the existing cable instead.');
         return;
       }
 
       if (replace) {
         const movedEnd = replace.a_iface === aPort.id ? 'b' : replace.b_iface === aPort.id ? 'a' : null;
         if (!movedEnd) {
-          setMutationError('The fixed cable end no longer matches this link. Refresh and try again.');
+          toast.error('The fixed cable end no longer matches this link. Refresh and try again.');
           return;
         }
         const cable = cableByLink.get(replace.id) ?? null;
@@ -449,10 +445,9 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         );
         try {
           await commitRePort(plan);
-          setMutationError(null);
         } catch (error) {
           void queryClient.invalidateQueries({ queryKey: ['topology', projectId] });
-          setMutationError(rePortErrorMessage(error));
+          toast.error(rePortErrorMessage(error));
         }
         return;
       }
@@ -475,10 +470,9 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         removeLink(tempId);
         upsertLink(real);
         attachPhysicalCable(real, compatibility.media);
-        setMutationError(null);
       } catch {
         removeLink(tempId);
-        setMutationError('Cable creation failed. No link was added.');
+        toast.error('Cable creation failed. No link was added.');
       }
     },
     [projectId, cableChoice, linksMap, nodesMap, cableByLink, removeLink, upsertLink, attachPhysicalCable, commitRePort, queryClient],
@@ -491,7 +485,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
       const aPort = candidatePorts(nodesMap.get(conn.source)?.interfaces ?? [], conn.source).find((port) => port.peer_link_id == null);
       const bPort = candidatePorts(nodesMap.get(conn.target)?.interfaces ?? [], conn.target).find((port) => port.peer_link_id == null);
       if (!aPort || !bPort) {
-        setMutationError('No free ports are available for this cable.');
+        toast.error('No free ports are available for this cable.');
         return;
       }
       void createCableLink(conn.source, conn.target, aPort, bPort);
@@ -559,7 +553,6 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     if (portTarget.phase === 'source') {
       setCableStart({ nodeId: portTarget.nodeId, port });
       setPortTarget(null);
-      setMutationError(null);
       return;
     }
     if (cableStart) void createCableLink(cableStart.nodeId, portTarget.nodeId, cableStart.port, port, portTarget.replace);
@@ -619,25 +612,6 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
       >
         <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--ng-border)" />
         <Controls position="bottom-right" className="!border-fg/10 !bg-fg/5 backdrop-blur" />
-
-        {mutationError && (
-          <Panel position="top-center" className="!m-3">
-            <div
-              role="alert"
-              className="flex items-center gap-1.5 rounded-lg border border-fg/10 bg-danger/10 px-3 py-1.5 text-xs text-danger shadow-glass backdrop-blur"
-            >
-              <AlertTriangle size={13} className="shrink-0" />
-              {mutationError}
-              <button
-                onClick={() => setMutationError(null)}
-                aria-label="Dismiss"
-                className="ml-1 text-danger/70 hover:text-danger"
-              >
-                <X size={12} />
-              </button>
-            </div>
-          </Panel>
-        )}
 
         {portTarget && portTargetNode && (
           <Panel position="top-center" className="!mt-14">
