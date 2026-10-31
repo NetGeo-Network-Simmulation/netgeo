@@ -199,9 +199,9 @@
           "note": "Two power supply modules on the back (one for operation, one for redundancy)."
         },
         "psu_default": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/datasheet-c78-744052.html",
-          "note": "No shipping default is stated: the PSU and its airflow direction are an order choice. The data assumes 650 W AC port-side exhaust (NXA-PAC-650W-PE, the first listed); UNVERIFIED as a default, V as an orderable PID."
+          "note": "No shipping default is stated: the PSU and its airflow direction are an order choice. The data assumes 650 W AC port-side exhaust (NXA-PAC-650W-PE, the first listed); The part is V as an orderable PID; its choice as the shipping default is UNVERIFIED."
         },
         "fan_slots": {
           "status": "V",
