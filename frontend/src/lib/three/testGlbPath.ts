@@ -1,9 +1,9 @@
-/** Test-only: logo originals sit in the git-ignored public/3d-local/ overlay; CI has only the pruned tracked models. */
+/** Test-only: logo originals sit in the git-ignored public/3d-local/ overlay; CI has only the pruned tracked models. The overlay counts only when VITE_LOCAL_3D=1 (same opt-in as glbFetch), so a stray or partial local overlay cannot change results. */
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 
 const PUBLIC = path.resolve(__dirname, '../../../public');
-export const HAS_LOGOS = existsSync(path.join(PUBLIC, '3d-local'));
+export const HAS_LOGOS = import.meta.env.VITE_LOCAL_3D === '1' && existsSync(path.join(PUBLIC, '3d-local'));
 
 /** Absolute file for a `/3d/...` url: the logo original when the overlay has it, else the tracked model. */
 export function glbFile(url: string): string {
