@@ -44,3 +44,11 @@ exists for any tower type (only vendor-blog numbers, excluded as a fact
 source — see the `tower-structure-taxonomy` memory note), so these meshes
 are representative silhouettes meant to be rescaled at render time, not a
 vendor dimension claim.
+
+## Enclosures (RACK-1)
+
+`rack_models.py` builds vendor enclosures from one parametric builder (RACKS table: only SKUs with read vendor
+documents). `python3 tools/blender/run_blender.py --group 4 build rack-apc rack-rittal` writes
+`frontend/public/3d/racks/*.glb`; `rack3d.ts` loads them through `rackAssets.ts` and keeps the procedural enclosure for
+any rack without a model. Named nodes: `door_front`, `door_rear_l/r` (hinge pivots), `rail_fl/fr/rl/rr`,
+`pdu_mount_l/r`, `roof_entry_*`. Budget: <= 4 materials, ~4k triangles.
