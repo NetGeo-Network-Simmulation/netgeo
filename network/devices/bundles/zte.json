@@ -1,35 +1,35 @@
 {
   "asset_status": {
     "modules:5960-PWR-AC70": {
-      "reason": "no verified module dimensions: the ZTE ZXR10 5960 datasheet publishes no per-module mm figure (only chassis data)",
+      "reason": "no verified module dimensions: the ZTE ZXR10 5960 product page and datasheet (re-read 2026-10-31) publishes no per-module mm figure (only chassis H x W x D and the two internal 40 x 40 x 20 mm fans per fan module)",
       "status": "placeholder"
     },
     "modules:5960-PWR-DC40": {
-      "reason": "no verified module dimensions: the ZTE ZXR10 5960 datasheet publishes no per-module mm figure (only chassis data)",
+      "reason": "no verified module dimensions: the ZTE ZXR10 5960 product page and datasheet (re-read 2026-10-31) publishes no per-module mm figure (only chassis H x W x D and the two internal 40 x 40 x 20 mm fans per fan module)",
       "status": "placeholder"
     },
     "modules:5960-PWR-DC80": {
-      "reason": "no verified module dimensions: the ZTE ZXR10 5960 datasheet publishes no per-module mm figure (only chassis data)",
+      "reason": "no verified module dimensions: the ZTE ZXR10 5960 product page and datasheet (re-read 2026-10-31) publishes no per-module mm figure (only chassis H x W x D and the two internal 40 x 40 x 20 mm fans per fan module)",
       "status": "placeholder"
     },
     "modules:5960H-FAN": {
-      "reason": "no verified module dimensions: the ZTE ZXR10 5960 datasheet publishes no per-module mm figure (only chassis data)",
+      "reason": "no verified module dimensions: the ZTE ZXR10 5960 product page and datasheet (re-read 2026-10-31) publishes no per-module mm figure (only chassis H x W x D and the two internal 40 x 40 x 20 mm fans per fan module)",
       "status": "placeholder"
     },
     "modules:5960M-FAN": {
-      "reason": "no verified module dimensions: the ZTE ZXR10 5960 datasheet publishes no per-module mm figure (only chassis data)",
+      "reason": "no verified module dimensions: the ZTE ZXR10 5960 product page and datasheet (re-read 2026-10-31) publishes no per-module mm figure (only chassis H x W x D and the two internal 40 x 40 x 20 mm fans per fan module)",
       "status": "placeholder"
     },
     "modules:9900-SACPWA": {
-      "reason": "no verified module dimensions: the ZTE ZXR10 9900 datasheet publishes no per-module mm figure (only chassis data)",
+      "reason": "no verified module dimensions: the ZTE ZXR10 9900/9900-S datasheet (re-read 2026-10-31) publishes no per-module mm figure (only order codes and whole-chassis weights; non-S 9900 module envelopes are not transferred to S-series parts)",
       "status": "placeholder"
     },
     "modules:9900-SDCPWA": {
-      "reason": "no verified module dimensions: the ZTE ZXR10 9900 datasheet publishes no per-module mm figure (only chassis data)",
+      "reason": "no verified module dimensions: the ZTE ZXR10 9900/9900-S datasheet (re-read 2026-10-31) publishes no per-module mm figure (only order codes and whole-chassis weights; non-S 9900 module envelopes are not transferred to S-series parts)",
       "status": "placeholder"
     },
     "modules:9900-SFANA": {
-      "reason": "no verified module dimensions: the ZTE ZXR10 9900 datasheet publishes no per-module mm figure (only chassis data)",
+      "reason": "no verified module dimensions: the ZTE ZXR10 9900/9900-S datasheet (re-read 2026-10-31) publishes no per-module mm figure (only order codes and whole-chassis weights; non-S 9900 module envelopes are not transferred to S-series parts)",
       "status": "placeholder"
     }
   },

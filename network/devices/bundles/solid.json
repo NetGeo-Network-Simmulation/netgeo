@@ -1,11 +1,11 @@
 {
   "asset_status": {
     "modules:nMPSU_AC": {
-      "reason": "no verified module dimensions: the SOLiD ALLIANCE nBIU datasheet publishes no per-module mm figure (only the 19 in unit sizes)",
+      "reason": "no verified module dimensions: the SOLiD ALLIANCE nBIU datasheet v1.0c (re-read 2026-10-31) publishes no per-module mm figure (only the 482.6 x 132.5 x 455.0 mm nBIU chassis and its 28 kg loaded weight)",
       "status": "placeholder"
     },
     "modules:nMPSU_DC": {
-      "reason": "no verified module dimensions: the SOLiD ALLIANCE nBIU datasheet publishes no per-module mm figure (only the 19 in unit sizes)",
+      "reason": "no verified module dimensions: the SOLiD ALLIANCE nBIU datasheet v1.0c (re-read 2026-10-31) publishes no per-module mm figure (only the 482.6 x 132.5 x 455.0 mm nBIU chassis and its 28 kg loaded weight)",
       "status": "placeholder"
     }
   },

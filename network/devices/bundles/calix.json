@@ -1,7 +1,7 @@
 {
   "asset_status": {
     "olt:calix-axos-e7-2": {
-      "reason": "no verified current chassis dimensions: Calix verifies exact BEAD shelf 100-06029 as 1RU and two-slot, but publishes no three-axis envelope; the older 100-01449 envelope is not transferred across the revision boundary",
+      "reason": "no verified current chassis dimensions: Calix verifies exact BEAD shelf 100-06029 as 1RU and two-slot, but publishes no three-axis envelope (product page re-read 2026-10-31 gives only the 1RU-10RU range); the older 100-01449 envelope is not transferred across the revision boundary",
       "status": "placeholder"
     }
   },

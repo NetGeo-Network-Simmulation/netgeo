@@ -1,11 +1,11 @@
 {
   "asset_status": {
     "modules:FX701": {
-      "reason": "no verified module dimensions: the V-SOL V5600X datasheet publishes no per-module mm figure (only chassis data)",
+      "reason": "no verified module dimensions: the V-SOL V5600X datasheet V1.0 (re-read 2026-10-31) publishes no per-module mm figure (only the V5600X7 442 x 299 x 266.7 mm chassis and the ordering table)",
       "status": "placeholder"
     },
     "modules:PDX701": {
-      "reason": "no verified module dimensions: the V-SOL V5600X datasheet publishes no per-module mm figure (only chassis data)",
+      "reason": "no verified module dimensions: the V-SOL V5600X datasheet V1.0 (re-read 2026-10-31) publishes no per-module mm figure (only the V5600X7 442 x 299 x 266.7 mm chassis and the ordering table)",
       "status": "placeholder"
     }
   },
