@@ -383,9 +383,36 @@ _MCS_LADDER: list[tuple[float, int, str, float]] = [
 ]
 
 
-def mcs_for_rssi(rssi_dbm: float, bandwidth_mhz: float) -> dict:
-    """Highest MCS whose RSSI floor ≤ ``rssi_dbm``. Below the lowest floor the
-    link carries no data (mcs=None, 0 Mbps). Monotonic: lower RSSI → lower MCS."""
+# 3GPP TS 36.213 Table 7.2.3-1 (4-bit CQI table 1, LTE): CQI -> (modulation, code rate x 1024,
+# efficiency bits/RE). CQI 0 = out of range. Efficiency = bits/symbol x rate/1024.
+_LTE_CQI: list[tuple[int, str, int, float]] = [
+    (1, "QPSK", 78, 0.1523), (2, "QPSK", 120, 0.2344), (3, "QPSK", 193, 0.3770),
+    (4, "QPSK", 308, 0.6016), (5, "QPSK", 449, 0.8770), (6, "QPSK", 602, 1.1758),
+    (7, "16QAM", 378, 1.4766), (8, "16QAM", 490, 1.9141), (9, "16QAM", 616, 2.4063),
+    (10, "64QAM", 466, 2.7305), (11, "64QAM", 567, 3.3223), (12, "64QAM", 666, 3.9023),
+    (13, "64QAM", 772, 4.5234), (14, "64QAM", 873, 5.1152), (15, "64QAM", 948, 5.5547),
+]
+# UNVERIFIED: TS 36.213 defines the CQI table but NOT an SINR->CQI mapping (the UE reports CQI for
+# BLER<=10%, vendor-specific). Engineering approximation: Shannon with an SNR gap,
+# eff = log2(1 + SINR/gap), gap = -ln(5*BER)/1.5 at BER=5e-5 (the AMC model open LTE simulators such
+# as ns-3 use, recalled from memory, not checked against source); CQI = highest row with efficiency
+# <= eff. Interference is not modelled, so SINR == SNR. Throughput stays an idealised PHY rate
+# (efficiency x bandwidth_mhz: no control/RB-guard overhead), same convention as the 802.11 ladder.
+_LTE_SNR_GAP = -math.log(5 * 5e-5) / 1.5
+
+
+def mcs_for_rssi(rssi_dbm: float, bandwidth_mhz: float, technology: str | None = None) -> dict:
+    """802.11 ladder: highest MCS whose RSSI floor <= ``rssi_dbm``; ``technology="lte"`` uses the
+    TS 36.213 CQI table instead (``mcs`` then carries the CQI index). Below the lowest step the link
+    carries no data (mcs=None, 0 Mbps). Monotonic: lower RSSI -> lower MCS."""
+    if technology == "lte":
+        sinr = 10.0 ** ((rssi_dbm - rf.noise_floor_dbm(bandwidth_mhz)) / 10.0)
+        eff = math.log2(1.0 + sinr / _LTE_SNR_GAP)
+        row = next((r for r in reversed(_LTE_CQI) if r[3] <= eff), None)
+        if row is None:
+            return {"mcs": None, "modulation": None, "throughput_mbps": 0.0}
+        return {"mcs": row[0], "modulation": f"{row[1]} {row[2]}/1024",
+                "throughput_mbps": round(row[3] * bandwidth_mhz, 2)}
     for floor, mcs, mod, se in _MCS_LADDER:
         if rssi_dbm >= floor:
             return {"mcs": mcs, "modulation": mod,
@@ -452,7 +479,7 @@ def ptmp_plan(req: PtmpRequest) -> dict:
             req.model_id, dist, req.freq_mhz, req.height_m, c.height_m, **req.params
         )
         rssi = req.tx_power_dbm + gain + c.rx_gain_dbi - loss - c.misc_loss_db
-        mcs = mcs_for_rssi(rssi, req.bandwidth_mhz)
+        mcs = mcs_for_rssi(rssi, req.bandwidth_mhz, req.technology)
         served = in_beam and mcs["mcs"] is not None and rssi >= req.rx_sensitivity_dbm
         if served:
             served_rates.append(mcs["throughput_mbps"])

@@ -1229,6 +1229,7 @@ class PtmpRequest(_Base):
     tx_gain_dbi: float = 16.0
     rx_sensitivity_dbm: float = -85.0
     model_id: str = "fspl"
+    technology: str | None = None                     # "lte" -> TS 36.213 CQI table; else 802.11 ladder
     params: dict[str, object] = Field(default_factory=dict)
     cpes: list[PtmpCpe] = Field(..., min_length=1)
 

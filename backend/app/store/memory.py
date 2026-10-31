@@ -27,6 +27,7 @@ from app.models import (
     FiberPath,
     GradeResult,
     ImportSnapshot,
+    Interface,
     Link,
     Node,
     PowerFeed,
@@ -130,6 +131,7 @@ class MemoryRepository:
         # "" (e.g. NETGEO_STATE_STORE="") disables it — same convention as auth store.
         raw = get_settings().NETGEO_STATE_STORE if state_path is None else state_path
         self._state_path = Path(raw).expanduser() if raw else None
+        self.pruned_on_load = 0  # orphan links dropped by the last _load (ADF-01)
         self._load()
 
     def _load(self) -> None:
@@ -150,6 +152,9 @@ class MemoryRepository:
                 self._configs_by_node[cfg.node_id].append(cfg.id)
             logger.info("Loaded state from %s", self._state_path)
             self._realias_device_types()
+            self.pruned_on_load = self._prune_orphan_links()
+            if self.pruned_on_load:
+                self._save()
         except Exception:
             # Corrupt file would otherwise be silently overwritten by the next
             # _save() with an empty state — rescue it first so nothing is lost.
@@ -158,6 +163,20 @@ class MemoryRepository:
             logger.warning(
                 "State store was corrupt — moved to %s and starting empty.", corrupt, exc_info=True
             )
+
+    def _prune_orphan_links(self) -> int:
+        """ADF-01: drop links (and their cables) whose endpoint interface no longer exists on any node.
+        Idempotent; returns the count. Caller holds the lock (or is in __init__)."""
+        live = {i.id for n in self._nodes.values() for i in n.interfaces}
+        dead = [lid for lid, l in self._links.items() if l.a_iface not in live or l.b_iface not in live]
+        for lid in dead:
+            for end in (self._links[lid].a_iface, self._links[lid].b_iface):
+                self._mark_iface(end, None)  # no-op for the end that no longer exists
+            del self._links[lid]
+            self._drop_cables_for_link(lid)
+        if dead:
+            logger.warning("Pruned %d orphan link(s) with a missing endpoint: %s", len(dead), ", ".join(dead))
+        return len(dead)
 
     def _realias_device_types(self) -> None:
         """VB-2: a node saved against `<vendor>:<id>` keeps resolving when the core pack wins the dedupe,
@@ -360,8 +379,13 @@ class MemoryRepository:
                                     f"(U{o_lo}-{o_hi}) di rak {rack.name!r}"
                                 )
 
+            if "interfaces" in filtered:  # PATCH bodies carry plain dicts; model_copy would store them raw
+                filtered["interfaces"] = [Interface.model_validate(i) if isinstance(i, dict) else i
+                                          for i in filtered["interfaces"]]
             updated = node.model_copy(update=filtered)
             self._nodes[nid] = updated
+            if "interfaces" in filtered:
+                self._prune_orphan_links()  # an interface removed here takes its link with it
             self._save()
             return updated
 
@@ -416,8 +440,13 @@ class MemoryRepository:
             dead = [lid for lid, l in self._links.items()
                     if l.a_iface in iface_ids or l.b_iface in iface_ids]
             for lid in dead:
+                for end in (self._links[lid].a_iface, self._links[lid].b_iface):
+                    if end not in iface_ids:
+                        self._mark_iface(end, None)  # free the neighbour's port
                 del self._links[lid]
                 self._drop_cables_for_link(lid)
+            for cid in self._configs_by_node.pop(nid, []):
+                self._configs.pop(cid, None)
             # cascade: drop import snapshot for this node (NG-TW-03) and the power feeds touching it (PWR-2a)
             self._import_snapshots.pop(nid, None)
             for fid in [f.id for f in self._power_feeds.values() if nid in (f.from_node_id, f.to_node_id)]:

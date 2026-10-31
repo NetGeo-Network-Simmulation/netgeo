@@ -240,3 +240,27 @@ def test_sector_gain_is_monotonic_non_increasing_0_to_180():
         cur = sector_gain_dbi(float(deg), 60.0, 20.0)
         assert cur <= prev + 1e-9
         prev = cur
+
+
+# --- #30: LTE sectors use the TS 36.213 CQI table, Wi-Fi keeps the 802.11 ladder -----------------
+def test_lte_sector_uses_cqi_table():
+    from app.services.wireless import _LTE_CQI
+
+    c = wsvc.ptmp_plan(_ptmp(technology="lte", freq_mhz=1800.0))["cpes"][0]
+    _, mod, rate, eff = next(r for r in _LTE_CQI if r[0] == c["mcs"])
+    assert c["modulation"] == f"{mod} {rate}/1024"
+    assert c["throughput_mbps"] == round(eff * 20.0, 2)  # table efficiency x bandwidth
+
+
+def test_lte_cqi_monotonic_and_bounded():
+    rssis = range(-110, -40)
+    cqis = [wsvc.mcs_for_rssi(r, 20.0, "lte")["mcs"] for r in rssis]
+    assert cqis[0] is None and cqis[-1] == 15            # below CQI 1 -> no data; top row is 64QAM 948
+    assert [c or 0 for c in cqis] == sorted(c or 0 for c in cqis)
+    assert wsvc.mcs_for_rssi(-110, 20.0, "lte")["throughput_mbps"] == 0.0
+
+
+def test_wifi_ladder_unchanged():
+    base = wsvc.ptmp_plan(_ptmp())["cpes"][0]
+    assert wsvc.ptmp_plan(_ptmp(technology="wifi_5ghz"))["cpes"][0] == base
+    assert wsvc.mcs_for_rssi(-58.0, 20.0) == {"mcs": 8, "modulation": "256QAM 3/4", "throughput_mbps": 120.0}

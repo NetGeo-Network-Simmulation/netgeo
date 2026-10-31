@@ -74,3 +74,14 @@ async def test_multi_link_same_node_pair_allowed(client):
     # the two links must use distinct interface ids
     assert r1.json()["a_iface"] != r2.json()["a_iface"]
     assert r1.json()["b_iface"] != r2.json()["b_iface"]
+
+
+@pytest.mark.asyncio
+async def test_unknown_endpoint_rejected(client):
+    """An endpoint that is neither an interface nor a node must be refused, not stored opaque."""
+    pid = await _project(client)
+    a = await _node(client, pid, "sw-a")
+    r = await client.post("/api/links", json={"project_id": pid, "a_iface": a["id"], "b_iface": "nope"})
+    assert r.status_code == 422
+    topo = (await client.get(f"/api/projects/{pid}/topology")).json()
+    assert topo["links"] == [] and topo["nodes"][0]["interfaces"] == []  # nothing half-attached

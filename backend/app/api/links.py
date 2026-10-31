@@ -55,7 +55,7 @@ async def _resolve_endpoint(
     try:
         node = await r.get_node(ref)
     except StoreNotFound:
-        return ref  # opaque endpoint (legacy payloads) — keep as-is
+        raise ValidationError(f"unknown link endpoint {ref!r}", code="unknown_endpoint") from None
     existing = {i.name for i in node.interfaces}
     n = 0
     while f"eth{n}" in existing:
@@ -86,6 +86,16 @@ async def _detach_endpoint(
 @router.post("/links", response_model=Link, status_code=201)
 async def create_link(body: LinkCreate, r: Annotated[MemoryRepository, Depends(repo)]):
     link_id = new_id()
+    nodes = (await r.topology(body.project_id)).nodes
+    known = {x for n in nodes for x in (n.id, *(i.id for i in n.interfaces))}
+    by_name = {n.name: n.id for n in nodes}  # frontend fallback: a node *name* means "a new port on it"
+    refs = []
+    for ref in (body.a_iface, body.b_iface):  # check both ends first: resolving the 1st mutates its node
+        ref = ref if ref in known else by_name.get(ref, ref)
+        if ref not in known and ref not in by_name.values():
+            raise ValidationError(f"unknown link endpoint {ref!r}", code="unknown_endpoint")
+        refs.append(ref)
+    body = body.model_copy(update={"a_iface": refs[0], "b_iface": refs[1]})
     payload = body.model_dump()
     payload["a_iface"] = await _resolve_endpoint(
         r, body.project_id, body.a_iface, link_id
