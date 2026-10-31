@@ -298,10 +298,16 @@ def facts(lines: list[str]) -> tuple[dict[str, dict], set[tuple[str, str]]]:
 
 def apply_diff(s: CliSession, old: list[str], new: list[str]) -> None:
     """Push what changed between two config texts into the sim (only the touched interfaces and routes)."""
+    apply_facts(s, facts(old), facts(new))
+
+
+def apply_facts(s: CliSession, old: tuple[dict, set], new: tuple[dict, set]) -> None:
+    """The same for already extracted ``(interfaces {name: {"ips", "shut"}}, static routes {(prefix, next hop)})`` facts
+    (the Nokia dialects extract their own)."""
     if getattr(s, "dry", False):
         return
     dev = s.device
-    (oi, orr), (ni, nr) = facts(old), facts(new)
+    (oi, orr), (ni, nr) = old, new
     by_low = {n.lower(): i for n, i in dev.interfaces.items()}
     for name in oi.keys() | ni.keys():
         a, b = oi.get(name), ni.get(name) or {"ips": [], "shut": None}

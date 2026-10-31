@@ -37,7 +37,7 @@ from __future__ import annotations
 import difflib
 from typing import TYPE_CHECKING, ClassVar
 
-from engine.netstack.cli import eos, iosxe, iosxr, junos, nxos, routeros, vrp
+from engine.netstack.cli import eos, iosxe, iosxr, junos, nxos, routeros, sros, vrp
 from engine.netstack.cli.runcfg import RunningConfig
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -313,70 +313,19 @@ class VrpDialect(Dialect):
 
 # =============================== Nokia SR OS (MD-CLI) ============================
 class SrosDialect(Dialect):
-    """MD-CLI: ``edit-config private`` -> candidate, ``commit`` -> running, ``info``.
-
-    ponytail: the real prompt carries a context line (``(pr)[/configure]``) above
-    ``A:admin@name#``; here one line, ``pwc`` would print the context.
-    """
+    """MD-CLI: ``edit-config`` / ``configure`` modes, the configure tree with path validation, candidate / commit / confirmed /
+    rollback and the show tables live in :mod:`engine.netstack.cli.sros` (founder plan C9)."""
 
     name = "sros"
-    user = "admin"
-    ops: ClassVar[dict[str, str]] = {
-        "show router route-table": "show ip route",
-        "show router interface": "show ip interface brief",
-        "show router ospf neighbor": "show ip ospf neighbor",
-        "show router isis adjacency": "show isis neighbors",
-        "show router bgp summary": "show ip bgp summary",
-        "show router arp": "show arp",
-        "show version": "show version",
-    }
 
     def prompt(self, s: CliSession) -> str:
-        return f"A:{self.user}@{s.device.name}#"
-
-    def _err(self, s: CliSession, what: str = "Unrecognized command") -> str:
-        # UNVERIFIED wording and number; the "MINOR:" severity prefix is the SR OS style.
-        return f"MINOR: CLI {what}.\n"
+        return sros.prompt(s)
 
     def run(self, s: CliSession, line: str) -> str:
-        words = line.split()
-        low = " ".join(words)
-        rc = s.runcfg
-        if words[0] == "edit-config" and len(words) >= 2:
-            if words[1] not in ("private", "exclusive", "global", "read-only"):
-                return self._err(s, "Invalid element value")
-            s.mode = "candidate"
-            s.candidate = RunningConfig(rc.text(), rc.shapes, rc.comment) if rc else None
-            return ""
-        if words[0] == "quit-config" and s.mode == "candidate":   # UNVERIFIED command name
-            s.mode, s.candidate = "oper", None
-            return ""
-        if low in ("info", "info flat", "admin show configuration", "admin show configuration flat") and rc is not None:
-            return (s.candidate or rc).text() if s.mode == "candidate" else rc.text()
-        if s.mode == "candidate" and s.candidate is not None:
-            cand = s.candidate
-            if words[0] == "commit":
-                rc.lines = list(cand.lines)
-                return ""
-            if words[0] == "discard":
-                s.candidate = RunningConfig(rc.text(), rc.shapes, rc.comment)
-                return ""
-            if words[0] == "compare":
-                return JunosDialect._compare(rc.lines, cand.lines)
-            if words[0] == "delete" and len(words) > 1 and cand.match(low) is None:
-                return "" if cand.delete_path(" ".join(words[1:])) else self._err(s, "Invalid element value")
-            if cand.is_comment(low):
-                return ""
-            if cand.feed(s.stack, low) is not None:
-                return ""
-        elif low.startswith("/configure"):
-            return self._err(s, "Operation not allowed in this mode (use edit-config)")
-        if words[0] == "ping" and len(words) >= 2:
-            return s._do_ping(words[1], count=_opts(words, "count", 5))
-        if words[0] == "traceroute" and len(words) >= 2:
-            return s._do_traceroute(words[1])
-        out = self._sim_exec(s, words, self.ops)
-        return out if out is not None else self._err(s)
+        return sros.run(s, line)
+
+    def start(self, s: CliSession) -> None:
+        sros.start(s)
 
 
 # =============================== Nokia SR Linux ==================================

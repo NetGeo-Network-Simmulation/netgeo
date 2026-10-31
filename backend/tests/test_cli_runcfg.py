@@ -25,7 +25,7 @@ DIALECTS = {
     "eos": (["enable", "conf t"], ["end"], "show running-config", "frobnicate now", "% Invalid input"),
     "junos": (["configure"], ["commit", "exit"], "show configuration | display set", "set frobnicate now", "syntax error."),
     "vrp": (["system-view"], ["return"], "display current-configuration", "frobnicate now", "Error: Unrecognized command found at '^' position."),
-    "sros": (["edit-config private"], ["commit", "quit-config"], "info", "/configure frobnicate now", "MINOR: CLI Unrecognized command."),
+    "sros": (["edit-config private"], ["commit", "quit-config"], "info flat", "/configure frobnicate now", "MINOR: MGMT_CORE #2201: Unknown element - 'frobnicate'"),
     "srl": (["enter candidate"], ["commit now"], "info flat", "set / frobnicate now", "Parsing error: Unknown token 'frobnicate'."),
     "routeros": ([], [], "/export", "/frobnicate now", "bad command name /frobnicate (line 1 column 1)"),
 }
@@ -146,17 +146,19 @@ def test_sros_candidate_modes():
     s, _ = _session("sros")
     assert s.prompt == "A:admin@PE1#"
     assert s.execute("/configure system name \"X\"").startswith("MINOR:")   # needs edit-config
-    s.execute("edit-config private")
+    assert s.execute("edit-config private").startswith("INFO: CLI #2070")
     assert s.mode == "candidate"
     s.execute('/configure system name "PE9"')
-    assert '/configure system name "PE9"' in s.execute("compare")
+    cmp = s.execute("compare")
+    assert '-           name "PE1"' in cmp and '+           name "PE9"' in cmp
     s.execute("discard")
     assert s.execute("compare") == ""
     s.execute('/configure system name "PE9"')
     s.execute("commit")
     s.execute("quit-config")
     assert s.mode == "oper"
-    assert '/configure system name "PE9"' in s.execute("info")
+    assert '/configure system name "PE9"' in s.execute("info flat")
+    assert s.prompt == "A:admin@PE9#"
     assert s.execute("edit-config bogus").startswith("MINOR:")
 
 
