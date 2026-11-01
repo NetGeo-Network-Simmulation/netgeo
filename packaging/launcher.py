@@ -20,6 +20,7 @@ import functools
 import ipaddress
 import json
 import os
+import re
 import secrets
 import signal
 import socket
@@ -1108,6 +1109,67 @@ def _button_layout() -> dict:
     return default
 
 
+_PYWEBVIEW_EVAL_RE = re.compile(r"new Function\(\s*sanitize_params\(params\),\s*funcBody\s*\)")
+# Closure twin of pywebview 6.2.1 js/api.js's `new Function(params, body)` stub
+# (same body; `arguments` makes the param names irrelevant). No '%' here: api.js
+# is %-formatted by pywebview afterwards.
+_PYWEBVIEW_NO_EVAL = (
+    "(function (fn) { return function () {"
+    ' var __id = (Math.random() + "").substring(2);'
+    " var promise = new Promise(function (resolve, reject) {"
+    " window.pywebview._checkValue(fn, resolve, reject, __id); });"
+    " window.pywebview._jsApiCallback(fn, Array.prototype.slice.call(arguments), __id);"
+    " return promise; }; })(funcName)"
+)
+
+
+def _strip_pywebview_eval(js_code: str) -> str:
+    """pywebview builds every js_api stub with `new Function`, which our CSP
+    (no 'unsafe-eval', deliberately) refuses, killing window.pywebview.api.*
+    (title-bar min/max/close). Swap it for a closure; warn if api.js changed."""
+    out, n = _PYWEBVIEW_EVAL_RE.subn(lambda _m: _PYWEBVIEW_NO_EVAL, js_code)
+    if not n:
+        print("[netgeo-launcher] pywebview api.js has no new Function stub to rewrite "
+              "(pywebview upgraded?) - js_api may be CSP-blocked", file=sys.stderr)
+    return out
+
+
+class _RunJsWindow:
+    """pywebview returns every js_api result via window.evaluate_js, which wraps
+    the code in eval() - refused by our CSP, so each api call would hang its
+    promise. Same window, but evaluate_js is run_js (plain runJavaScript)."""
+
+    def __init__(self, window):
+        self._w = window
+
+    def __getattr__(self, name):
+        return getattr(self._w, name)
+
+    def evaluate_js(self, script, callback=None):
+        return self._w.run_js(script)
+
+
+def _patch_pywebview_no_eval() -> None:
+    try:
+        import webview.util as wu
+    except ImportError:  # stubbed/partial webview (tests) - nothing to patch
+        return
+
+    orig_load, orig_call = wu.load_js_files, wu.js_bridge_call
+
+    def load_js_files(window, platform):
+        js_code, finish = orig_load(window, platform)
+        return _strip_pywebview_eval(js_code), finish
+
+    def js_bridge_call(window, func_name, param, value_id):
+        return orig_call(_RunJsWindow(window), func_name, param, value_id)
+
+    wu.load_js_files, wu.js_bridge_call = load_js_files, js_bridge_call
+    qt = sys.modules.get("webview.platforms.qt")  # imported lazily; patch if already in
+    if qt is not None:
+        qt.js_bridge_call = js_bridge_call
+
+
 def _try_webview(url: str, control_path: Path | None = None) -> bool:
     """Open `url` in a native window (pywebview/WebKitGTK). Blocks on this
     (main) thread until the window closes; returns True if it ran that way.
@@ -1186,6 +1248,8 @@ def _try_webview(url: str, control_path: Path | None = None) -> bool:
             except ImportError as exc:
                 print(f"[netgeo-launcher] Qt binding import: {exc}", file=sys.stderr)
         import webview
+
+        _patch_pywebview_no_eval()
     except ImportError as exc:
         print(_webview_unavailable(exc), file=sys.stderr)
         return False
@@ -1280,9 +1344,11 @@ def _try_webview(url: str, control_path: Path | None = None) -> bool:
         # window-state-event: both call events.maximized/restored.set()
         # from the native window's own state-change callback, which is
         # already running on the GUI thread — no _run_on_gui_thread
-        # marshaling needed for the evaluate_js() call itself).
-        window.events.maximized += lambda: window.evaluate_js("window.dispatchEvent(new Event('netgeo:maximize'))")
-        window.events.restored += lambda: window.evaluate_js("window.dispatchEvent(new Event('netgeo:restore'))")
+        # marshaling needed for the run_js() call itself).
+        # run_js, not evaluate_js: the latter wraps the code in eval(), which our CSP
+        # (no unsafe-eval) refuses (EvalError) so the event would never fire.
+        window.events.maximized += lambda: window.run_js("window.dispatchEvent(new Event('netgeo:maximize'))")
+        window.events.restored += lambda: window.run_js("window.dispatchEvent(new Event('netgeo:restore'))")
     except Exception:  # noqa: BLE001, S110
         pass  # ponytail: best-effort corner-rounding sync only, never fatal
     try:

@@ -638,10 +638,10 @@ class _FakeEvent:
 class _FakeWindow:
     def __init__(self) -> None:
         self.events = type("Events", (), {"maximized": _FakeEvent(), "restored": _FakeEvent()})()
-        self.evaluate_js_calls: list[str] = []
+        self.run_js_calls: list[str] = []
 
-    def evaluate_js(self, script: str) -> None:
-        self.evaluate_js_calls.append(script)
+    def run_js(self, script: str) -> None:
+        self.run_js_calls.append(script)
 
 
 def test_try_webview_succeeds_when_backend_available(monkeypatch):
@@ -699,7 +699,7 @@ def test_try_webview_subscribes_maximize_restore_for_corner_rounding(monkeypatch
     GNOME/Windows/macOS convention) can react to ANY state change, not just
     clicks inside NativeTitleBar — a WM keybinding or drag-to-edge snap
     included. Firing the subscribed handler must dispatch the matching JS
-    event via evaluate_js()."""
+    event via run_js()."""
     fake_webview = type(sys)("webview")
     fake_window = _FakeWindow()
     fake_webview.create_window = lambda title, url, **kwargs: fake_window
@@ -713,8 +713,8 @@ def test_try_webview_subscribes_maximize_restore_for_corner_rounding(monkeypatch
 
     fake_window.events.maximized.handlers[0]()
     fake_window.events.restored.handlers[0]()
-    assert "netgeo:maximize" in fake_window.evaluate_js_calls[0]
-    assert "netgeo:restore" in fake_window.evaluate_js_calls[1]
+    assert "netgeo:maximize" in fake_window.run_js_calls[0]
+    assert "netgeo:restore" in fake_window.run_js_calls[1]
 
 
 # ---- _button_layout() -------------------------------------------------------
@@ -1348,3 +1348,28 @@ def test_remote_frontend_server_spa_fallback(monkeypatch, tmp_path):
         server.shutdown()
         server.server_close()
         thread.join(timeout=2)
+
+
+# ---- pywebview js_api stubs must not need 'unsafe-eval' ---------------------
+
+
+def test_strip_pywebview_eval_removes_new_function():
+    api_js = (
+        "nestedObject[functionName] = new Function(\n"
+        "        sanitize_params(params),\n        funcBody\n      );"
+    )
+    out = launcher._strip_pywebview_eval(api_js)
+    assert "new Function" not in out
+    assert "%" not in launcher._PYWEBVIEW_NO_EVAL  # api.js is %-formatted afterwards
+
+
+def test_run_js_window_routes_evaluate_js_to_run_js():
+    class W:
+        _functions = {"f": 1}
+
+        def run_js(self, script):
+            return "ran:" + script
+
+    w = launcher._RunJsWindow(W())
+    assert w.evaluate_js("x()") == "ran:x()"
+    assert w._functions == {"f": 1}  # everything else delegates

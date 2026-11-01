@@ -46,6 +46,11 @@ for size in 128 256 512; do
     cp "$REPO_ROOT/packaging/icons/netgeo-${size}.png" "$dest_dir/netgeo.png"
 done
 
+# libxkbfile1..libwayland-server0 (2nd half): the bundled Qt xcb/wayland plugins, libgbm
+# and QtWebEngine need these; a minimal ubuntu:26.10 image lacked them (QA 2026-11-01).
+# No t64 `|` alternatives needed: only libasound2/libatspi2.0-0 were renamed on
+# 24.04+ and their t64 packages Provide the old names.
+#
 # Debian/Ubuntu names for the same Qt/QtWebEngine runtime libs listed under
 # Fedora names in packaging/linux/rpm/netgeo.spec — see also the
 # "Install Qt runtime libs" step in .github/workflows/desktop.yml, which
@@ -65,7 +70,7 @@ Version: $VERSION
 Section: net
 Priority: optional
 Architecture: amd64
-Depends: libgl1, libegl1, libxkbcommon0, libxcb-cursor0, libnss3, libxcomposite1, libxdamage1, libxrandr2, libxtst6, libasound2, libatspi2.0-0, libstdc++6, libx11-6
+Depends: libgl1, libegl1, libxkbcommon0, libxcb-cursor0, libnss3, libxcomposite1, libxdamage1, libxrandr2, libxtst6, libasound2, libatspi2.0-0, libstdc++6, libx11-6, libxkbfile1, libxkbcommon-x11-0, libxcb-xkb1, libxcb-shape0, libxcb-keysyms1, libxcb-icccm4, libfreetype6, libfontconfig1, libwayland-cursor0, libpulse0, libxfixes3, libpango-1.0-0, libharfbuzz0b, libcairo2, libwayland-server0
 Maintainer: NetGeo <noreply@netgeo.invalid>
 Homepage: https://github.com/NetGeo-Network-Simmulation/netgeo
 Description: Network simulation + GIS/digital-twin platform
