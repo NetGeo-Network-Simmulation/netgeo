@@ -23,10 +23,11 @@ import { glbFile } from './testGlbPath';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import * as THREE from 'three';
-import { buildScene, disposeScene, type BuildOptions, type DeviceDef, type LinkDef } from './rack3d';
+import { applyLod, buildScene, disposeScene, lodViewFor, type BuildOptions, type DeviceDef, type LinkDef } from './rack3d';
 import { loadBootAssets, loadBrandAssets } from './bootAssets';
 import { devicePacksApi } from '@/api/client';
 import { SWITCH_CONVERSIONS } from './switchConversions.fixture';
+import { chassisOf, countDrawCalls, gpuTextureBytes, loadPerfAssets, syntheticPlant } from './perfFixture';
 
 async function nodeFetch(url: string): Promise<ArrayBuffer> {
   const file = glbFile(url);
@@ -167,7 +168,7 @@ describe('draw-call budget (Sesi LOD tuning, 78-device dense scenario)', () => {
       racks: [{ key: 'rack-a', enclosure: 'apc', devices: [sw] }], links: [],
     });
     try {
-      expect(countDrawable(built.root.getObjectByName('chassis')!)).toBeLessThan(10);
+      expect(countDrawable(chassisOf(built))).toBeLessThan(10);
       expect((built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh).count).toBe(52);
     } finally { disposeScene(built); }
   });
@@ -183,7 +184,7 @@ describe('draw-call budget (Sesi LOD tuning, 78-device dense scenario)', () => {
       racks: [{ key: 'rack-a', enclosure: 'apc', devices: [sw] }], links: [],
     });
     try {
-      expect(countDrawable(built.root.getObjectByName('chassis')!)).toBeLessThan(10);
+      expect(countDrawable(chassisOf(built))).toBeLessThan(10);
       expect((built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh).count).toBe(ports);
     } finally { disposeScene(built); }
   });
@@ -199,7 +200,7 @@ describe('draw-call budget (Sesi LOD tuning, 78-device dense scenario)', () => {
       racks: [{ key: 'rack-a', enclosure: 'apc', devices: [router] }], links: [],
     });
     try {
-      expect(countDrawable(built.root.getObjectByName('chassis')!)).toBeLessThan(12);
+      expect(countDrawable(chassisOf(built))).toBeLessThan(12);
       expect((built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh).count).toBe(18);
     } finally { disposeScene(built); }
   });
@@ -215,7 +216,7 @@ describe('draw-call budget (Sesi LOD tuning, 78-device dense scenario)', () => {
       racks: [{ key: 'rack-a', enclosure: 'apc', devices: [router] }], links: [],
     });
     try {
-      expect(countDrawable(built.root.getObjectByName('chassis')!)).toBeLessThan(12);
+      expect(countDrawable(chassisOf(built))).toBeLessThan(12);
       expect((built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh).count).toBe(5);
     } finally { disposeScene(built); }
   });
@@ -231,9 +232,68 @@ describe('draw-call budget (Sesi LOD tuning, 78-device dense scenario)', () => {
       racks: [{ key: 'rack-a', enclosure: 'apc', devices: [olt] }], links: [],
     });
     try {
-      const chassis = built.root.getObjectByName('chassis')!;
+      const chassis = chassisOf(built);
       expect(countDrawable(chassis)).toBeLessThan(10);
       expect(built.root.getObjectByName('port-hit-instanced')).toBeFalsy();
     } finally { disposeScene(built); }
   });
+});
+
+/**
+ * 3D-PERF-1: synthetic 1 000 / 5 000-device plants (60% Blender SKUs, 40% procedural, 40 devices per 42U rack).
+ * Counts what a renderer would submit (visible drawables, instanced meshes once) - no WebGL. Founder budget:
+ * <= 300 draw calls, <= 512 MB GPU textures, whatever the node count. Measured before this slice (same fixture,
+ * same camera): 1 000 nodes 17 697 calls / 424 MB, 5 000 nodes 88 434 calls / 2 119 MB.
+ */
+describe('3D-PERF-1 scale budget (synthetic plants)', () => {
+  beforeAll(loadPerfAssets, 120_000);
+  const views = [['near (span 0.5)', 0.5], ['mid (span 1.1)', 1.1], ['whole site (span 40)', 40]] as const;
+  it.each([1000, 5000])('%i devices stay within 300 draw calls and 512 MB textures at every zoom', (n) => {
+    const built = buildScene(syntheticPlant(n));
+    try {
+      for (const [label, span] of views) {
+        applyLod(built.registry, span, lodViewFor(span, 16 / 9, 0, 0.9));
+        expect(countDrawCalls(built.root), `${n} @ ${label}`).toBeLessThanOrEqual(300);
+        expect(gpuTextureBytes(built), `${n} @ ${label}`).toBeLessThan(512e6);
+      }
+    } finally { disposeScene(built); }
+  }, 300_000);
+
+  it('draw calls do not grow with the number of devices', () => {
+    const counts = [1000, 5000].map((n) => {
+      const built = buildScene(syntheticPlant(n));
+      try {
+        applyLod(built.registry, 0.5, lodViewFor(0.5, 16 / 9, 0, 0.9));
+        return countDrawCalls(built.root);
+      } finally { disposeScene(built); }
+    });
+    expect(counts[1]).toBeLessThanOrEqual(counts[0]! * 1.1);
+  }, 300_000);
+
+  it('a Blender SKU is one InstancedMesh per source mesh, never a clone per device', () => {
+    const built = buildScene(syntheticPlant(300, ['chassis-tplink-omada-sg3428x']));
+    try {
+      const glb = built.registry.instancer.entries.filter((e) => e.sku).length;
+      expect(glb).toBeGreaterThan(100);
+      const inst: THREE.InstancedMesh[] = [];
+      built.root.traverse((o) => { if (o.name.startsWith('chassis-instanced:')) inst.push(o as THREE.InstancedMesh); });
+      expect(inst.length).toBeGreaterThan(0);
+      expect(inst.length).toBeLessThan(10); // parts of ONE sku, not 100+ per-device meshes
+      expect(inst.every((m) => m.count === glb)).toBe(true); // below the far span every device is `near`
+      expect(inst[0]!.userData.instDev).toHaveLength(glb);
+    } finally { disposeScene(built); }
+  });
+
+  it('large plants keep small scenes untouched and only cull when they are large', () => {
+    const small = buildScene(syntheticPlant(78));
+    const big = buildScene(syntheticPlant(1000));
+    try {
+      expect(small.registry.instancer.large).toBe(false);
+      expect(big.registry.instancer.large).toBe(true);
+      applyLod(small.registry, 0.5, lodViewFor(0.5, 16 / 9, 50, 0.9)); // view far away from everything
+      expect(small.registry.instancer.entries.every((e) => e.level === 'near')).toBe(true);
+      applyLod(big.registry, 0.5, lodViewFor(0.5, 16 / 9, 5000, 0.9));
+      expect(big.registry.instancer.entries.every((e) => e.level === 'cull')).toBe(true);
+    } finally { disposeScene(small); disposeScene(big); }
+  }, 120_000);
 });

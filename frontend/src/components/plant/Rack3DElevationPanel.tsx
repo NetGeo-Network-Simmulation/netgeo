@@ -38,6 +38,10 @@ import { applyRePort, planRePort, rePortErrorMessage, useRePortUndo, type Applie
 import { portCompatibility } from '@/lib/cablePorts';
 import { layoutRackInstalledNode } from '@/lib/rackTopologySync';
 import { confirmAutoRack as confirmAutoRackPlan } from '@/lib/autoRack';
+import { instancedDev } from '@/lib/three/deviceInstancing';
+import { startPanelFeed } from '@/lib/three/panelFeed';
+import { createPanelSource, type PanelButton } from '@/api/panelState';
+import { ConfirmDialog } from '@/components/shell/ConfirmDialog';
 import { loadAssetFamilies, loadBrandAssets } from '@/lib/three/bootAssets';
 import { loadRackAssets } from '@/lib/three/rackAssets';
 import { loadModuleAssets } from '@/lib/three/moduleAssets';
@@ -64,6 +68,7 @@ import {
   applyDoors,
   applyLabels,
   applyLod,
+  lodViewFor,
   applySelection,
   assetFamiliesForScene,
   doorPivotOf,
@@ -104,6 +109,8 @@ function webglAvailable(): boolean {
 // window resize barely changed it); 1.4 was 40% headroom on top of an
 // already-safe fit. 1.05 keeps a small buffer, not zero — bumped up if a
 // future enclosure profile turns out to need more.
+/** Tooltip text for the GLB `btn_<action>` hit boxes. */
+const BUTTON_LABEL: Record<string, string> = { power: 'Tombol daya', reset: 'Tombol reset', uid: 'Tombol UID', mode: 'Tombol mode' };
 const POV = { az: (7 * Math.PI) / 180, elev: (4 * Math.PI) / 180, span: 1.05, dist: 14 };
 const EMPTY_BAYS: RackBay[] = [];
 const EMPTY_LINKS: LinkDef[] = [];
@@ -341,6 +348,23 @@ export function Rack3DElevationPanel() {
   const rememberRePort = useRePortUndo((s) => s.remember);
   const clearRePort = useRePortUndo((s) => s.clear);
   const [autoRackPreview, setAutoRackPreview] = useState<AutoRackPreview | null>(null);
+  const [buttonTip, setButtonTip] = useState<{ x: number; y: number; text: string } | null>(null);
+  const [pendingPanel, setPendingPanel] = useState<{ dev: string; button: PanelButton } | null>(null);
+  const panelSourceRef = useRef<ReturnType<typeof createPanelSource> | null>(null);
+  const postPanelAction = async (dev: string, button: PanelButton) => {
+    try {
+      await panelSourceRef.current?.action(dev, button);
+      setStatus(`${BUTTON_LABEL[button]} terkirim ke ${dev}`);
+    } catch {
+      setError(`Tombol ${BUTTON_LABEL[button]} gagal dikirim ke ${dev}.`);
+    }
+  };  /** Power/reset interrupt a live device, so they ask first; UID/mode are harmless and go straight through. */
+  const requestPanelAction = useCallback((dev: string, button: PanelButton) => {
+    if (button === 'power' || button === 'reset') { setPendingPanel({ dev, button }); return; }
+    void postPanelAction(dev, button);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const [autoRackBusy, setAutoRackBusy] = useState(false);
   const [autoRackNotice, setAutoRackNotice] = useState<string | null>(null);
 
@@ -625,7 +649,8 @@ export function Rack3DElevationPanel() {
     // (POV.dist) — "zoom" only changes the frustum half-height (`span`), so
     // that's the signal to drive fine-detail visibility from, not
     // distance-to-camera (see applyLod()'s own comment).
-    if (builtRef.current) applyLod(builtRef.current.registry, span);
+    const pose = cameraPoseRef.current;
+    if (builtRef.current) applyLod(builtRef.current.registry, span, pose ? lodViewFor(span, aspect, pose.cx, pose.cy, pose.az) : undefined);
   }, [spanFor]);
 
   /** Resolve the complete camera target for the fixed 2.5D POV. Works for
@@ -670,7 +695,7 @@ export function Rack3DElevationPanel() {
     cam.top = pose.span;
     cam.bottom = -pose.span;
     cam.updateProjectionMatrix();
-    if (builtRef.current) applyLod(builtRef.current.registry, pose.span);
+    if (builtRef.current) applyLod(builtRef.current.registry, pose.span, lodViewFor(pose.span, aspect, pose.cx, pose.cy, pose.az));
     const d = POV.dist, el = POV.elev;
     cam.position.set(
       pose.cx + Math.sin(pose.az) * Math.cos(el) * d,
@@ -775,6 +800,7 @@ export function Rack3DElevationPanel() {
       const built = builtRef.current;
       if (built && (view.current.anim || wasAnimated)) tick(built.registry, Math.min(0.05, dt), view.current.anim);
       wasAnimated = view.current.anim;
+      built?.registry.instancer.setTime(now / 1000, now); // one uniform drives every LED blink; screens redraw at <= 2 Hz
       renderer.render(scene, cam);
     };
     raf = requestAnimationFrame(loop);
@@ -1020,8 +1046,16 @@ export function Rack3DElevationPanel() {
       return null;
     };
     const hitDevice = (hits: THREE.Intersection[]) => {
-      const hit = hits.find((h) => h.object.userData?.dev !== undefined || hitPort(h) != null);
-      return hit ? ((hit.object.userData?.dev as string | undefined) ?? hitPort(hit)?.dev ?? null) : null;
+      const hit = hits.find((h) => h.object.userData?.dev !== undefined || hitPort(h) != null || instancedDev(h) != null);
+      return hit ? ((hit.object.userData?.dev as string | undefined) ?? hitPort(hit)?.dev ?? instancedDev(hit) ?? null) : null;
+    };
+    /** Front-panel button under the pointer (instanced invisible hit box), if it is the nearest thing hit. */
+    const hitButton = (hits: THREE.Intersection[]): { dev: string; action: PanelButton } | null => {
+      const first = hits.find((h) => h.object.name === 'button-hit-instanced' || hitPort(h) != null
+        || h.object.userData?.dev !== undefined || instancedDev(h) != null);
+      if (!first || first.object.name !== 'button-hit-instanced' || first.instanceId == null) return null;
+      const map = first.object.userData.btnMap as { dev: string; action: PanelButton }[] | undefined;
+      return map?.[first.instanceId] ?? null;
     };
     const raycastFromEvent = (e: PointerEvent) => {
       const r = canvas.getBoundingClientRect();
@@ -1064,8 +1098,9 @@ export function Rack3DElevationPanel() {
         return;
       }
       if (mode !== null) return;
-      const picked = hits.find((h) => hitPort(h) != null || h.object.userData?.dev !== undefined);
+      const picked = hits.find((h) => hitPort(h) != null || h.object.userData?.dev !== undefined || instancedDev(h) != null);
       if (picked && hitPort(picked)) return;
+      if (hitButton(hits)) return;
       const devId = hitDevice(hits);
       if (!devId) return;
       const entry = built.registry.devices[devId];
@@ -1087,7 +1122,14 @@ export function Rack3DElevationPanel() {
       }
       const cand = dragRef.current;
       const built = builtRef.current;
-      if (!cand || !built) return;
+      if (!cand || !built) {
+        // hover: pointer cursor + tooltip over a front-panel button (only the nearest hit counts)
+        const btn = built && mode === null ? hitButton(raycastFromEvent(e)) : null;
+        canvas.style.cursor = btn ? 'pointer' : '';
+        const r = canvas.getBoundingClientRect();
+        setButtonTip(btn ? { x: e.clientX - r.left, y: e.clientY - r.top, text: BUTTON_LABEL[btn.action] ?? btn.action } : null);
+        return;
+      }
       if (!cand.moved) {
         if (Math.hypot(e.clientX - cand.startX, e.clientY - cand.startY) < 4) return;
         cand.moved = true;
@@ -1217,8 +1259,10 @@ export function Rack3DElevationPanel() {
         }
         return;
       }
-      const picked = hits.find((h) => hitPort(h) != null || h.object.userData?.dev !== undefined);
+      const picked = hits.find((h) => hitPort(h) != null || h.object.userData?.dev !== undefined || instancedDev(h) != null);
       if (picked && hitPort(picked)) return;
+      const button = hitButton(hits);
+      if (button) { requestPanelAction(button.dev, button.action); return; }
       const devId = hitDevice(hits);
       if (devId) {
         focusDevice(devId);
@@ -1286,7 +1330,17 @@ export function Rack3DElevationPanel() {
       window.removeEventListener('keydown', onKeyDown);
       clearGhost();
     };
-  }, [mode, handlePortPick, handleAddDevice, selectDevice, adapted, rePortPhysicalCable]);
+  }, [mode, handlePortPick, handleAddDevice, selectDevice, adapted, rePortPhysicalCable, requestPanelAction]);
+
+  /* ─── live front-panel state (LEDs / screens): subscribe to the devices drawn in detail ─────────────────────── */
+  useEffect(() => {
+    const built = builtRef.current;
+    if (!built || !projectId) return;
+    const src = createPanelSource(projectId, (id) => built.registry.instancer.ifnamesOf(id));
+    panelSourceRef.current = src;
+    const stop = startPanelFeed(built.registry.instancer, src);
+    return () => { stop(); panelSourceRef.current = null; };
+  }, [adapted, links, assetsLoaded, projectId]);
 
   const toggleMode = (id: Exclude<Mode, null>) => {
     setPick(null);
@@ -1643,6 +1697,30 @@ export function Rack3DElevationPanel() {
           busy={addDevice.isPending}
           onPick={pickDeviceType}
           onClose={() => { setDevicePicker(null); setStatus('Dibatalkan — tidak ada perubahan dikirim'); }}
+        />
+      )}
+
+      {buttonTip && (
+        <div
+          role="tooltip"
+          className="glass pointer-events-none absolute z-20 rounded-md px-2 py-1 text-[11px] text-fg shadow-glass"
+          style={{ left: buttonTip.x + 12, top: buttonTip.y + 12 }}
+        >
+          {buttonTip.text}
+        </div>
+      )}
+
+      {pendingPanel && (
+        <ConfirmDialog
+          title={`${BUTTON_LABEL[pendingPanel.button]} — ${pendingPanel.dev}`}
+          message={pendingPanel.button === 'power'
+            ? `Menekan tombol daya akan mengubah status daya ${pendingPanel.dev}. Lanjutkan?`
+            : `Reset akan memulai ulang ${pendingPanel.dev} dan memutus layanannya sesaat. Lanjutkan?`}
+          confirmLabel="Tekan tombol"
+          cancelLabel="Batal"
+          danger
+          onConfirm={() => { const p = pendingPanel; setPendingPanel(null); void postPanelAction(p.dev, p.button); }}
+          onCancel={() => setPendingPanel(null)}
         />
       )}
 

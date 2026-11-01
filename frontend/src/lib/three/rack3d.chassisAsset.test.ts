@@ -8,6 +8,7 @@ import { chassisFamilyForDeviceSlug, loadBrandAssets } from './bootAssets';
 import { loadModuleAssets } from './moduleAssets';
 import { buildScene, disposeScene, type DeviceDef } from './rack3d';
 import { SWITCH_CONVERSIONS } from './switchConversions.fixture';
+import { chassisOf } from './perfFixture';
 
 async function nodeFetch(url: string): Promise<ArrayBuffer> {
   const file = path.resolve(__dirname, '../../../public', url.replace(/^\//, ''));
@@ -86,7 +87,7 @@ describe('rack3d Blender chassis envelope', () => {
       bodyWidthM: 0.442, bodyDepthM: 0.2687, ports: 0,
     });
     try {
-      const chassis = built.root.getObjectByName('chassis')!;
+      const chassis = chassisOf(built);
       const size = new THREE.Box3().setFromObject(chassis).getSize(new THREE.Vector3());
       expect(size.x).toBeCloseTo(0.4826, 3);
       expect(size.y).toBeCloseTo(0.0881, 4);
@@ -119,7 +120,7 @@ describe('rack3d Blender chassis envelope', () => {
       bodyWidthM: 0.441, bodyDepthM: 0.280, ports: 0,
     });
     try {
-      const chassis = built.root.getObjectByName('chassis')!;
+      const chassis = chassisOf(built);
       const size = new THREE.Box3().setFromObject(chassis).getSize(new THREE.Vector3());
       expect(size.x).toBeCloseTo(0.4824, 3);
       expect(size.y).toBeCloseTo(0.622, 3);
@@ -151,7 +152,7 @@ describe('rack3d Blender chassis envelope', () => {
       bodyWidthM: 0.4826, bodyDepthM: 0.290, ports: 0,
     });
     try {
-      const chassis = built.root.getObjectByName('chassis')!;
+      const chassis = chassisOf(built);
       const size = new THREE.Box3().setFromObject(chassis).getSize(new THREE.Vector3());
       expect(size.x).toBeCloseTo(0.4826, 3);
       expect(size.y).toBeCloseTo(0.578, 3);
@@ -196,7 +197,7 @@ describe('rack3d Blender chassis envelope', () => {
       bodyWidthM: 0.443, bodyDepthM: 0.237, ports: 0,
     });
     try {
-      const chassis = built.root.getObjectByName('chassis')!;
+      const chassis = chassisOf(built);
       const size = new THREE.Box3().setFromObject(chassis).getSize(new THREE.Vector3());
       // Raisecom excludes the rack brackets from its 443 mm chassis body.
       expect(size.x).toBeCloseTo(0.4824, 3);
@@ -215,7 +216,7 @@ describe('rack3d Blender chassis envelope', () => {
       bodyWidthM: 0.442, bodyDepthM: 0.2427, ports: 0,
     });
     try {
-      const chassis = built.root.getObjectByName('chassis')!;
+      const chassis = chassisOf(built);
       const size = new THREE.Box3().setFromObject(chassis).getSize(new THREE.Vector3());
       // The published 442 mm chassis body sits behind standard 19-inch ears.
       expect(size.x).toBeCloseTo(0.4824, 3);
@@ -314,7 +315,7 @@ describe('rack3d Blender chassis envelope', () => {
       bodyWidthM: 0.113, bodyDepthM: 0.089, ports: 5,
     });
     try {
-      const chassis = built.root.getObjectByName('chassis')!;
+      const chassis = chassisOf(built);
       const size = new THREE.Box3().setFromObject(chassis).getSize(new THREE.Vector3());
       expect(size.x).toBeCloseTo(0.113, 3);
       expect(size.y).toBeCloseTo(0.028, 3);
@@ -403,7 +404,7 @@ describe('rack3d Blender chassis envelope', () => {
       chassisAsset: 'chassis-supermicro-sys-112c-tn', bodyWidthM: 0.437, bodyDepthM: 0.747, ports: 1,
     });
     try {
-      const size = new THREE.Box3().setFromObject(built.root.getObjectByName('chassis')!).getSize(new THREE.Vector3());
+      const size = new THREE.Box3().setFromObject(chassisOf(built)).getSize(new THREE.Vector3());
       expect(size.x).toBeCloseTo(0.483, 3); // V body plus generic EIA ear plates.
       expect(size.y).toBeCloseTo(0.043, 3);
       expect(size.z).toBeCloseTo(0.747, 3);
@@ -543,7 +544,7 @@ describe('rack3d Blender chassis envelope', () => {
       portGroups: [{ type: 'sfp28', count: 1 }, { type: 'rj45', count: 8 }],
     });
     try {
-      const chassis = built.root.getObjectByName('chassis')!;
+      const chassis = chassisOf(built);
       const size = new THREE.Box3().setFromObject(chassis).getSize(new THREE.Vector3());
       expect(size.x).toBeCloseTo(0.4826, 3);
       expect(size.y).toBeCloseTo(0.04445, 3);
@@ -567,8 +568,8 @@ describe('rack3d Blender chassis envelope', () => {
         racks: [{ key: 'r1', enclosure: 'apc', ruHeight: 42, devices }], links: [],
       });
       try {
-        const desktop = built.registry.devices.desktop!.group.getObjectByName('chassis')!;
-        const mounted = built.registry.devices.mounted!.group.getObjectByName('chassis')!;
+        const desktop = chassisOf(built, 'desktop');
+        const mounted = chassisOf(built, 'mounted');
         expect(desktop.getObjectByName('k79-left-ear')).toBeUndefined();
         expect(mounted.getObjectByName('k79-left-ear')).toBeDefined();
         expect(new THREE.Box3().setFromObject(desktop).getSize(new THREE.Vector3()).x).toBeCloseTo(0.220, 3);
@@ -619,7 +620,7 @@ describe('rack3d Blender chassis envelope', () => {
       ports: 15,
     });
     try {
-      const chassis = built.root.getObjectByName('chassis') as THREE.Mesh;
+      const chassis = chassisOf(built) as THREE.Mesh;
       const size = new THREE.Vector3();
       new THREE.Box3().setFromObject(chassis).getSize(size);
       expect(size.x).toBeCloseTo(0.4826, 3);
@@ -635,7 +636,7 @@ describe('rack3d Blender chassis envelope', () => {
   it('uses the cached CRS317 GLB without moving the catalog-driven faceplate', () => {
     const built = build({ ...base, chassisAsset: 'chassis-mikrotik-crs317' });
     try {
-      const chassis = built.root.getObjectByName('chassis') as THREE.Mesh;
+      const chassis = chassisOf(built) as THREE.Mesh;
       const size = new THREE.Vector3();
       new THREE.Box3().setFromObject(chassis).getSize(size);
       expect(size.x).toBeCloseTo(0.443, 3);
@@ -660,7 +661,7 @@ describe('rack3d Blender chassis envelope', () => {
       ],
     });
     try {
-      const chassis = built.root.getObjectByName('chassis')!;
+      const chassis = chassisOf(built);
       const size = new THREE.Box3().setFromObject(chassis).getSize(new THREE.Vector3());
       expect(size.x).toBeCloseTo(0.4826, 3);
       expect(size.z).toBeCloseTo(0.449, 4);
@@ -686,7 +687,7 @@ describe('rack3d Blender chassis envelope', () => {
   it('keeps the existing procedural body when no SKU asset is mapped', () => {
     const built = build(base);
     try {
-      const chassis = built.root.getObjectByName('chassis') as THREE.Mesh;
+      const chassis = chassisOf(built) as THREE.Mesh;
       const size = new THREE.Vector3();
       new THREE.Box3().setFromObject(chassis).getSize(size);
       expect(size.x).toBeCloseTo(0.443, 3);

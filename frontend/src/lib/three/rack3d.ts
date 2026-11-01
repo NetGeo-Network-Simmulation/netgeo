@@ -16,6 +16,7 @@ import { getBootGeometry, getVisualChassis, type AssetFamily, type BootFamily, t
 import { getModuleAsset, moduleAnchor } from './moduleAssets';
 import { getRackAsset } from './rackAssets';
 import { R1_PORT_ANCHORS } from './r1Anchors';
+import { DeviceInstancer, LARGE_SCENE, type LodView } from './deviceInstancing';
 
 /* ─── Real-world geometry (EIA-310): 1U = 44.45 mm, 19" panel = 482.6 mm ─── */
 export const U = 0.04445;
@@ -332,6 +333,8 @@ export interface DeviceEntry {
 
 export interface CableEntry {
   mesh: THREE.Mesh;
+  /** Loose end meshes (procedural plugs, stub cap) — hidden together with the cable in large plants. */
+  parts: THREE.Mesh[];
   serviceLoops: THREE.Mesh[];
   curve: THREE.Curve<THREE.Vector3>;
   mediaKey: string;
@@ -365,6 +368,10 @@ export interface Registry {
   fineDetail: THREE.Object3D[];
   /** One baked-faceplate box per authored chassis, visible only in far LOD. */
   coarseDetail: THREE.Object3D[];
+  /** Per-SKU instancing, per-device LOD, LED/screen/button runtime (3D-PERF-1). */
+  instancer: DeviceInstancer;
+  /** Large plants only: one instanced back-slab standing in for every rack drawn from far away. */
+  rackImpostor?: THREE.InstancedMesh;
 }
 
 function mat(name: string, color: number, opts: THREE.MeshStandardMaterialParameters = {}) {
@@ -727,6 +734,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
   const mats = makeMaterials();
   const registry: Registry = {
     racks: {}, devices: {}, cables: [], fans: [], packets: [], labels: [], doors: [], disposables: [], fineDetail: [], coarseDetail: [],
+    instancer: new DeviceInstancer(),
   };
   const root = new THREE.Group();
   root.name = 'netgeo-physical-plant';
@@ -1157,6 +1165,8 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     return out;
   }
 
+  const deferTextures = opts.racks.reduce((n, b) => n + b.devices.length, 0) > LARGE_SCENE;
+
   function buildDevice(def: DeviceDef, rackKey: string) {
     const rack = registry.racks[rackKey]!;
     const g = new THREE.Group();
@@ -1200,37 +1210,31 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     const visualChassis = def.chassisAsset ? getVisualChassis(def.chassisAsset, rackMounted) : undefined;
     // Cached GLB geometry is shared across scene rebuilds and therefore is
     // deliberately not registered in this scene's disposable list.
-    const body = visualChassis ? visualChassis.clone(true)
+    // A Blender SKU is never cloned per device: `body` is an empty anchor and the DeviceInstancer draws one instance
+    // of the SKU's shared meshes at its world matrix (chassis, LEDs, FRU modules, far impostor).
+    const body: THREE.Object3D = visualChassis ? new THREE.Group()
       : chassisGeo ? new THREE.Mesh(chassisGeo, chassisMat) : box(bodyW, h, depth, chassisMat, 'chassis');
     body.name = 'chassis';
     body.position.set(0, 0, rack.d / 2 - 0.09 - depth / 2);
     body.userData.dev = def.id;
-    if (visualChassis) body.traverse((part) => { part.userData.dev = def.id; });
+    g.add(body);
+    let instModules: { slotId: string; part: string; asset: THREE.Object3D; anchorName: string }[] = [];
     if (visualChassis) {
       for (const mount of def.moduleMounts ?? []) {
         const anchorName = moduleAnchor(mount.slotId);
-        const anchor = anchorName ? body.getObjectByName(anchorName) : undefined;
+        const anchor = anchorName ? visualChassis.getObjectByName(anchorName) : undefined;
         const asset = getModuleAsset(mount.part);
         if (anchor && asset) {
-          const module = asset.clone(true);
-          module.name = `module-${mount.slotId}-${mount.part}`;
-          module.userData.dev = def.id;
-          module.userData.slot = mount.slotId;
-          anchor.add(module);
+          // empty marker keeps the node addressable (`module-<slot>-<part>`); the module meshes are instanced
+          const marker = new THREE.Group();
+          marker.name = `module-${mount.slotId}-${mount.part}`;
+          marker.userData.dev = def.id;
+          marker.userData.slot = mount.slotId;
+          body.add(marker);
+          instModules.push({ slotId: mount.slotId, part: mount.part, asset, anchorName: anchorName! });
         }
       }
-      const farMat = track(new THREE.MeshStandardMaterial({ color: lift(baseHex), roughness: 0.58, metalness: 0.25 }));
-      farMat.name = `chassis-lod-far-${def.id}`;
-      farMat.map = track(faceTexture(def, false));
-      const farBody = box(bodyW, h, depth, farMat, 'chassis-lod-far');
-      farBody.position.copy(body.position);
-      farBody.visible = false;
-      farBody.userData.dev = def.id;
-      g.add(farBody);
-      registry.fineDetail.push(body);
-      registry.coarseDetail.push(farBody);
     }
-    g.add(body);
     if (visualChassis) {
       // Full visual chassis own their ports, metal and rack brackets. Their
       // decorative sockets never create logical ports; transparent hit meshes
@@ -1331,29 +1335,26 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         }
       }
       const proxyCount = Math.min(def.ports, anchors.length);
-      if (proxyCount > 0) {
-        const proxyMat = track(new THREE.MeshBasicMaterial({
-          transparent: true, opacity: 0, depthWrite: false,
-        }));
-        const proxies = new THREE.InstancedMesh(
-          track(new THREE.BoxGeometry(1, 1, 1)), proxyMat, proxyCount,
-        );
-        proxies.name = 'port-hit-instanced';
-        const proxyMatrix = new THREE.Matrix4();
-        for (let i = 0; i < proxyCount; i++) {
-          const anchor = anchors[i]!;
-          proxyMatrix.compose(
-            new THREE.Vector3(anchor.x, anchor.y, faceZ + 0.003),
-            new THREE.Quaternion(), new THREE.Vector3(anchor.w, anchor.h, 0.002),
-          );
-          proxies.setMatrixAt(i, proxyMatrix);
-          portRefs[i] = new THREE.Vector3(anchor.x, anchor.y, faceZ + 0.01);
-        }
-        proxies.instanceMatrix.needsUpdate = true;
-        proxies.userData.portMap = anchors.slice(0, proxyCount)
-          .map((_, port) => ({ dev: def.id, port }));
-        g.add(proxies);
+      // Port hit boxes are shared scene-level instances (DeviceInstancer): local [x y z sx sy sz] per port.
+      const portLocal = new Float32Array(proxyCount * 6);
+      for (let i = 0; i < proxyCount; i++) {
+        const anchor = anchors[i]!;
+        portLocal.set([anchor.x, anchor.y, faceZ + 0.003, anchor.w, anchor.h, 0.002], i * 6);
+        portRefs[i] = new THREE.Vector3(anchor.x, anchor.y, faceZ + 0.01);
       }
+      registry.instancer.addGlb({
+        dev: def.id, skuKey: `${def.chassisAsset}|${rackMounted}`, source: visualChassis, node: body,
+        dims: new THREE.Vector3(bodyW, h, depth), vendor: def.brand, modules: instModules, portLocal, portCount: proxyCount,
+        // Same model => same baked face texture, so a 5 000-node plant allocates one texture per model, not per device.
+        impKey: `${def.chassisAsset}|${def.brand}|${def.model}|${def.ports}|${def.h}|${rackMounted}`,
+        impMat: () => {
+          const m = new THREE.MeshStandardMaterial({ color: lift(baseHex), roughness: 0.58, metalness: 0.25 });
+          m.name = `chassis-lod-far-${def.chassisAsset}`;
+          m.map = faceTexture(def, false);
+          registry.disposables.push(m.map);
+          return m;
+        },
+      });
       g.position.y = devY;
       registry.devices[def.id] = { def, group: g, rackKey, portRefs, faceZ };
       return g;
@@ -1369,8 +1370,14 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       }
     }
     const faceZ = rack.d / 2 - 0.088;
+    // Large plants build a procedural device's two 0.5 MB canvases only when it is first drawn (see DeviceInstancer).
+    const lazyTextures: (() => void)[] = [];
+    const setMap = (m: THREE.MeshStandardMaterial, rear: boolean) => {
+      const make = () => { m.map = track(faceTexture(def, rear)); m.needsUpdate = true; };
+      if (deferTextures) lazyTextures.push(make); else make();
+    };
     const faceMat = track(mat('face-' + def.id, 0xffffff, { roughness: 0.52, metalness: 0.28 }));
-    faceMat.map = track(faceTexture(def, false));
+    setMap(faceMat, false);
     const plate = box(panelW - 0.006, h - 0.0018, 0.003, faceMat, 'front-plate');
     plate.position.set(0, 0, faceZ - 0.0005);
     plate.userData.dev = def.id;
@@ -1539,7 +1546,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     // ── rear detail: PSUs, IEC inlets, mgmt ports, exhaust grille ─────────
     const rearZ = rack.d / 2 - 0.09 - depth;
     const rearMat = track(mat('rear-face-' + def.id, 0xffffff, { roughness: 0.55, metalness: 0.3 }));
-    rearMat.map = track(faceTexture(def, true));
+    setMap(rearMat, true);
     const rearPlate = box(panelW - 0.006, h - 0.0018, 0.003, rearMat, 'rear-plate');
     rearPlate.position.set(0, 0, rearZ - 0.0015);
     rearPlate.userData.dev = def.id;
@@ -1609,6 +1616,20 @@ export function buildScene(opts: BuildOptions): BuiltScene {
 
     g.position.y = devY;
     registry.devices[def.id] = { def, group: g, rackKey, portRefs, faceZ };
+    // Large plants collapse far/off-screen procedural devices into one shared impostor per model (see DeviceInstancer).
+    let cost = 0;
+    g.traverse((o) => { if ((o as THREE.Mesh).isMesh) cost++; });
+    registry.instancer.addProc({
+      dev: def.id, group: g, vendor: def.brand, cost, ensure: lazyTextures,
+      center: new THREE.Vector3(0, 0, faceZ), dims: new THREE.Vector3(panelW - 0.006, h - 0.0018, 0.004),
+      impKey: `proc|${def.kind}|${def.brand}|${def.model}|${JSON.stringify(portGroupsOf(def))}|${def.h}|${def.chassis ?? ''}|${rackMounted}`,
+      impMat: () => {
+        const m = mat('face-lod-' + def.model, 0xffffff, { roughness: 0.52, metalness: 0.28 });
+        m.map = faceTexture(def, false);
+        registry.disposables.push(m.map);
+        return m;
+      },
+    });
     return g;
   }
 
@@ -1623,11 +1644,10 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       g.add(side);
     }
     const rungs = Math.max(1, Math.floor(len / 0.16));
-    for (let i = 0; i <= rungs; i++) {
-      const rung = box(0.012, 0.012, 0.3, mats.tray, 'tray-rung');
-      rung.position.set(minX + i * (len / rungs), y - 0.018, 0);
-      g.add(rung);
-    }
+    // one merged mesh: a 100-rack row has hundreds of rungs
+    const rungGeos: THREE.BufferGeometry[] = [];
+    for (let i = 0; i <= rungs; i++) rungGeos.push(boxGeo(0.012, 0.012, 0.3, minX + i * (len / rungs), y - 0.018, 0));
+    g.add(mergeParts('tray-rungs-merged', mats.tray, rungGeos));
     // threaded drop rods to the ceiling
     for (const x of [minX + 0.15, (minX + maxX) / 2, maxX - 0.15]) {
       const rod = new THREE.Mesh(track(new THREE.CylinderGeometry(0.006, 0.006, 0.5, 10)), mats.tray);
@@ -2236,6 +2256,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     const stockLengthM = meta.stockLengthM;
     const excessLengthM = Math.max(0, (stockLengthM ?? routedLength) - routedLength);
     const serviceLoops: THREE.Mesh[] = [];
+    const parts: THREE.Mesh[] = [];
     // A real pre-terminated patch lead is not cut to the calculated route.
     // Dress meaningful slack into one-to-three horizontal service loops on
     // the ladder tray. The loop radius is never smaller than the cable's own
@@ -2298,6 +2319,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       cap.quaternion.copy(q);
       cap.position.copy(curve.getPointAt(1)).addScaledVector(tan, -0.01);
       root.add(cap);
+      parts.push(cap);
     }
     // Connector family is resolved per endpoint, not just per cable media:
     // the same optical run can terminate at an LC panel on one side and an
@@ -2317,6 +2339,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         m.position.copy(seat).addScaledVector(tan, along * endSign);
         if (up) m.position.y += up;
         root.add(m);
+        parts.push(m);
         return m;
       };
       // NG-PH3D 3a: rj45/lc are the two connector families with a Blender-
@@ -2392,7 +2415,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     }
     const length = routedLength;
     registry.cables.push({
-      mesh, serviceLoops, curve, mediaKey, meta, length,
+      mesh, parts, serviceLoops, curve, mediaKey, meta, length,
       profileKey: profile.key, radiusM: profile.radiusM,
       minBendM: profile.minBendM,
       minCoilDiameterM: profile.minCoilDiameterM,
@@ -2807,6 +2830,16 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     }
   }
 
+  root.updateMatrixWorld(true);
+  registry.instancer.flush(root, track);
+  if (registry.instancer.large) {
+    const m = new THREE.InstancedMesh(track(new THREE.BoxGeometry(1, 1, 1)), track(mat('rack-lod-far', 0x1c1c1a)), bays.length);
+    m.name = 'rack-lod-far-instanced';
+    m.frustumCulled = false;
+    m.count = 0;
+    root.add(m);
+    registry.rackImpostor = m;
+  }
   return { root, registry, trayY, rowWidthM: rowWidth };
 }
 
@@ -2870,6 +2903,8 @@ export function applySelection(registry: Registry, sel: string | null) {
  *  changes with "zoom", so a real per-object THREE.LOD's distance-to-camera
  *  metric wouldn't track the user's actual zoom level). */
 export const LOD_FAR_SPAN_M = 1.2;
+/** Draw calls spent on individually drawn cables in a large plant. */
+const CABLE_BUDGET = 60;
 
 /** Hide (`spanHeightM` beyond `LOD_FAR_SPAN_M`) or show every per-port fine
  *  detail object queued into `registry.fineDetail` during buildScene — the
@@ -2878,10 +2913,59 @@ export const LOD_FAR_SPAN_M = 1.2;
  *  already paints the port pattern at low res (faceTexture()'s decorative
  *  outlines), so dropping the 3D detail on top of it reads as one
  *  simplification, not a pop-in. */
-export function applyLod(registry: Registry, spanHeightM: number) {
+/** Visible world rectangle for LodView, from the ortho half-height `span` (metres), aspect and camera target. Generous
+ *  margins: the camera orbits, so x is only culled when looking roughly front-on. */
+export function lodViewFor(span: number, aspect: number, cx: number, cy: number, az = 0): Omit<LodView, 'far'> {
+  const front = Math.abs(Math.sin(az)) < 0.6;
+  return { cx, cy, halfW: front ? span * aspect * 1.15 + 0.35 : 1e9, halfH: span * 1.3 + 0.3 };
+}
+
+export function applyLod(registry: Registry, spanHeightM: number, view?: Omit<LodView, 'far'>) {
   const detailed = spanHeightM < LOD_FAR_SPAN_M;
   for (const o of registry.fineDetail) o.visible = detailed;
   for (const o of registry.coarseDetail) o.visible = !detailed;
+  const inst = registry.instancer;
+  inst.applyView({ ...view, far: !detailed });
+  if (!inst.large) return;
+  applyRackLod(registry, !detailed, view);
+  // Large plant: a cable costs several draw calls, so only the nearest cables whose device is drawn in detail are shown,
+  // up to CABLE_BUDGET calls (power cords only beside `near` devices).
+  const cand: { c: CableEntry; d: number; cost: number }[] = [];
+  for (const c of registry.cables) {
+    const lv = c.meta.devs.map((d) => inst.levelOf(d));
+    const ok = c.mediaKey.startsWith('pwr') ? lv.includes('near') : lv.includes('near') || lv.includes('mid');
+    c.mesh.visible = false;
+    for (const m of [...c.serviceLoops, ...c.parts]) m.visible = false;
+    if (ok) cand.push({ c, d: Math.min(...c.meta.devs.map((x) => inst.distOf(x))), cost: 1 + c.serviceLoops.length + c.parts.length });
+  }
+  cand.sort((a, b) => a.d - b.d);
+  let budget = CABLE_BUDGET;
+  for (const { c, cost } of cand) {
+    if (cost > budget) continue;
+    budget -= cost;
+    c.mesh.visible = true;
+    for (const m of [...c.serviceLoops, ...c.parts]) m.visible = true;
+  }
+}
+
+/** Large plants: racks outside the view are hidden; only the RACK_FULL_MAX racks nearest the view centre (and none from
+ *  far away) keep their full enclosure, every other visible rack is one instance of a shared back-slab. */
+const RACK_FULL_MAX = 3;
+function applyRackLod(registry: Registry, far: boolean, view?: Omit<LodView, 'far'>) {
+  const imp = registry.rackImpostor;
+  const m4 = new THREE.Matrix4();
+  const rect = view?.halfW != null && view.halfH != null && view.cx != null && view.cy != null;
+  const inView = Object.values(registry.racks).filter((r) =>
+    !rect || (Math.abs(r.x - view!.cx!) <= view!.halfW! + r.w / 2 && view!.cy! - view!.halfH! <= r.h));
+  const full = new Set(far ? [] : [...inView].sort((a, b) => Math.abs(a.x - (view?.cx ?? 0)) - Math.abs(b.x - (view?.cx ?? 0))).slice(0, RACK_FULL_MAX));
+  for (const r of Object.values(registry.racks)) r.group.visible = full.has(r);
+  let k = 0;
+  for (const r of inView) {
+    if (full.has(r) || !imp || k >= imp.instanceMatrix.count) continue;
+    m4.compose(new THREE.Vector3(r.x, r.h / 2, -r.d / 2 + 0.01), new THREE.Quaternion(), new THREE.Vector3(r.w, r.h, 0.02));
+    imp.setMatrixAt(k++, m4);
+  }
+  if (imp) { imp.count = k; imp.visible = k > 0; imp.instanceMatrix.needsUpdate = true; imp.boundingSphere = null; }
 }
 
 /** One animation step: fans spin, packets crawl their curve. */
@@ -2914,6 +2998,7 @@ export function mediaFor(a: DeviceDef, b: DeviceDef) {
 
 /** Free every geometry/material/texture the build allocated. */
 export function disposeScene(built: BuiltScene) {
+  built.registry.instancer.dispose();
   for (const d of built.registry.disposables) d.dispose();
   built.registry.disposables.length = 0;
   built.root.removeFromParent();
