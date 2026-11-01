@@ -25,6 +25,7 @@ from fastapi.concurrency import run_in_threadpool
 from app.api.deps import get_current_user_ws
 from app.exceptions.base import Conflict, SimulationError
 from app.services import netlab as netlab_service
+from app.services import panel as panel_service
 from app.services import wireless as wsvc
 from app.services.emul_lab import get_emul_lab_manager
 from app.services.events import get_bus
@@ -109,7 +110,21 @@ async def ws_topology(
             if msg == "ping":
                 # Send plain-text "pong" so the frontend's ev.data === 'pong' check works.
                 await ws.send_text("pong")
+            elif stream is not None and msg.startswith("{"):
+                with contextlib.suppress(json.JSONDecodeError):
+                    data = json.loads(msg)
+                    if isinstance(data, dict) and data.get("type") == "panel-sub":
+                        stream.subscribe(data.get("nodes"))
 
+    async def pump_panel() -> None:
+        """Push port deltas of the subscribed nodes, at most one frame per PANEL_INTERVAL_S (coalesced)."""
+        while True:
+            await asyncio.sleep(panel_service.PANEL_INTERVAL_S)
+            frame = await stream.delta()
+            if frame:
+                await ws.send_json(frame)
+
+    stream = panel_service.PanelStream(repo, project) if project else None
     async with bus.subscription(project) as events:
 
         async def pump_bus() -> None:
@@ -118,16 +133,19 @@ async def ws_topology(
 
         client_task = asyncio.create_task(pump_client())
         bus_task = asyncio.create_task(pump_bus())
+        panel_task = asyncio.create_task(pump_panel()) if stream else None
         # asyncio.wait() does NOT propagate task exceptions — each task's
         # exception is stored on the task object.  Disconnect is handled
         # implicitly: pump_client raises WebSocketDisconnect inside its task,
         # FIRST_COMPLETED fires, and the finally block cancels both tasks.
         try:
             await asyncio.wait(
-                {client_task, bus_task}, return_when=asyncio.FIRST_COMPLETED
+                {client_task, bus_task, *([panel_task] if panel_task else [])}, return_when=asyncio.FIRST_COMPLETED
             )
         finally:
-            for t in (client_task, bus_task):
+            for t in (client_task, bus_task, panel_task):
+                if t is None:
+                    continue
                 t.cancel()
                 with contextlib.suppress(asyncio.CancelledError, Exception):
                     await t

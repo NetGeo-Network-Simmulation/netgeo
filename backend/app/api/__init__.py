@@ -27,6 +27,7 @@ from app.api import (
     maps,
     modules,
     nodes,
+    panel,
     physical,
     power,
     projects,
@@ -54,6 +55,7 @@ api_router.include_router(auth.router)
 # ---- Protected (JWT required) ----------------------------------------------
 api_router.include_router(projects.router, dependencies=_require_auth)
 api_router.include_router(nodes.router, dependencies=_require_auth)
+api_router.include_router(panel.router, dependencies=_require_auth)   # front-panel state + buttons (3D rack view)
 api_router.include_router(modules.router, dependencies=_require_auth)   # slots / transceivers / rack power
 api_router.include_router(auto_rack.router, dependencies=_require_auth)   # UX-BE auto-rack
 api_router.include_router(links.router, dependencies=_require_auth)
