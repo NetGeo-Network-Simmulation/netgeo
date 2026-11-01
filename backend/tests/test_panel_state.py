@@ -14,7 +14,6 @@ from app.main import app
 from app.models import Interface, Link, Node, PowerFeed, Project
 from app.services import panel
 from app.store import get_repo
-from tests.power_graph_support import devices as dev_map
 from tests.power_graph_support import ups
 
 PID = "pp"
@@ -107,7 +106,7 @@ class _FakeLab:
 
 
 async def test_activity_buckets_from_counter_deltas(monkeypatch):
-    repo = seed(get_repo())
+    seed(get_repo())
     lab, clock = _FakeLab(), [100.0]
     ifc = type("I", (), {})()
     ifc.counters = type("C", (), {"rx_frames": 0, "tx_frames": 0})()
@@ -287,7 +286,7 @@ async def test_unknown_or_undeclared_buttons_are_409(client):
     put_devices(DeviceType(id="sw", name="sw", device_class="patch-panel-copper"))
     assert (await client.post(url, json={"button": "power"})).status_code == 409    # passive
     assert (await client.post(f"/api/projects/{PID}/nodes/ghost/panel-action", json={"button": "power"})).status_code == 404
-    assert (await client.post(f"/api/projects/other/nodes/n0/panel-action", json={"button": "power"})).status_code == 404
+    assert (await client.post("/api/projects/other/nodes/n0/panel-action", json={"button": "power"})).status_code == 404
 
 
 # --- cost -------------------------------------------------------------------------------------------------------------
