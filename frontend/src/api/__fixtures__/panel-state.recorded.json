@@ -1,0 +1,147 @@
+{
+  "nodes": {
+    "n0": {
+      "leds": {
+        "fan": "green",
+        "psu1": "green",
+        "sys": "green",
+        "uid": "blink"
+      },
+      "ports": {
+        "p0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "p1": [
+          1,
+          0,
+          7,
+          1
+        ]
+      },
+      "power": "on",
+      "screen": {
+        "lines": [
+          "n0",
+          "PORTS UP 1/2",
+          "CPU 2%"
+        ]
+      }
+    },
+    "n1": {
+      "leds": {
+        "fan": "green",
+        "psu1": "green",
+        "sys": "green",
+        "uid": "off"
+      },
+      "ports": {
+        "p0": [
+          1,
+          0,
+          7,
+          1
+        ],
+        "p1": [
+          1,
+          0,
+          6,
+          1
+        ]
+      },
+      "power": "on",
+      "screen": {
+        "lines": [
+          "n1",
+          "PORTS UP 2/2",
+          "CPU 2%"
+        ]
+      }
+    },
+    "n2": {
+      "leds": {
+        "fan": "green",
+        "psu1": "green",
+        "sys": "green",
+        "uid": "off"
+      },
+      "ports": {
+        "p0": [
+          1,
+          0,
+          6,
+          1
+        ],
+        "p1": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "power": "on",
+      "screen": {
+        "lines": [
+          "n2",
+          "PORTS UP 1/2",
+          "CPU 2%"
+        ]
+      }
+    },
+    "n3": {
+      "leds": {
+        "fan": "green",
+        "psu1": "green",
+        "sys": "blink",
+        "uid": "off"
+      },
+      "ports": {
+        "p0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "p1": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "power": "booting",
+      "screen": {
+        "lines": [
+          "BOOTING..."
+        ]
+      }
+    },
+    "n4": {
+      "leds": {
+        "fan": "off",
+        "psu1": "off",
+        "sys": "off",
+        "uid": "off"
+      },
+      "ports": {
+        "p0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "p1": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "power": "off",
+      "screen": null
+    }
+  },
+  "t": 0.0
+}

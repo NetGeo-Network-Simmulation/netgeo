@@ -13,7 +13,7 @@
  * procedural devices are left alone.
  */
 import * as THREE from 'three';
-import { LedPanel, ledMaterial, parseLedNode, type LedSlot } from './ledPanel';
+import { LedPanel, isPowered, ledMaterial, parseLedNode, type LedSlot } from './ledPanel';
 import { ScreenAtlas, slotUv } from './screenAtlas';
 import type { PanelNodeState } from '@/api/panelState';
 
@@ -414,7 +414,7 @@ export class DeviceInstancer {
         this.led.applyNode(e.ledRow, sku.hooks.leds, st, e.vendor, (o) => sku.hooks.ifnameByOrdinal.get(o) ?? Object.keys(st.ports)[o - 1]);
         dirty.push(e.ledRow);
       }
-      if (sku.hooks.screen) this.atlas?.setLines(dev, st.power === true || st.power === 1 ? st.screen?.lines ?? null : null, sku.hooks.screen.kind);
+      if (sku.hooks.screen) this.atlas?.setLines(dev, isPowered(st) ? st.screen?.lines ?? null : null, sku.hooks.screen.kind);
     }
     if (this.led && dirty.length) {
       dirty.sort((a, b) => a - b);

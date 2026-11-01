@@ -83,16 +83,16 @@ describe('DeviceInstancer', () => {
 
   it('panel state becomes texels: link colour by vendor speed, activity blink rate, sys LED, power-off clears', () => {
     const { inst } = plant(2);
-    const on: PanelNodeState = { power: true, ports: { eth0: [1, 2, 5, 1] }, leds: {}, screen: { lines: ['x'] } };
+    const on: PanelNodeState = { power: 'on', ports: { eth0: [1, 2, 4, 1] }, leds: {}, screen: { lines: ['x'] } };
     inst.applyStates({ d1: on });
-    expect(texel(inst, 1, 1).slice(0, 3)).toEqual([1, LED_COLOR.green, 0]); // Dell: 10G (code 5) = green, solid
+    expect(texel(inst, 1, 1).slice(0, 3)).toEqual([1, LED_COLOR.green, 0]); // Dell: 10G (code 4) = green, solid
     expect(texel(inst, 1, 2).slice(0, 3)).toEqual([2, LED_COLOR.green, 32]); // act level 2 = 4 Hz => 4*8
     expect(texel(inst, 1, 0).slice(0, 2)).toEqual([1, LED_COLOR.green]); // pwr sys LED defaults on
     expect(texel(inst, 0, 1)[0]).toBe(0); // d0 untouched
     inst.applyStates({ d1: { ...on, ports: { eth0: [1, 0, 3, 1] } } });
     expect(texel(inst, 1, 1).slice(0, 2)).toEqual([1, LED_COLOR.amber]); // Dell 1G = amber
     expect(texel(inst, 1, 2)[0]).toBe(0);
-    inst.applyStates({ d1: { ...on, power: false } });
+    inst.applyStates({ d1: { ...on, power: 'off' } });
     expect([0, 1, 2].map((i) => texel(inst, 1, i)[0])).toEqual([0, 0, 0]);
   });
 

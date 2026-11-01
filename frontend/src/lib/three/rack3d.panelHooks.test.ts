@@ -44,12 +44,12 @@ describe('hooked Blender GLB in a real scene', () => {
     const built = buildScene({ racks: [{ key: 'r', enclosure: 'apc', devices: [r760] }], links: [] });
     try {
       const inst = built.registry.instancer;
-      inst.applyStates({ r760: { power: true, ports: { eno1: [1, 1, 3, 1] }, leds: { uid: true }, screen: null } });
+      inst.applyStates({ r760: { power: 'on', ports: { eno1: [1, 1, 3, 1] }, leds: { uid: 'blink' }, screen: null } });
       // GLB port_001 ifname = eno1, LED indices from the GLB: link 1, act 2, sys_uid 0
       const t = (i: number) => Array.from(inst.led!.data.slice(i * 4, i * 4 + 4)).slice(0, 2);
       expect(t(1)).toEqual([1, LED_COLOR.amber]); // Dell 1G
       expect(t(2)).toEqual([2, LED_COLOR.green]); // activity blink
-      expect(t(0)).toEqual([1, LED_COLOR.blue]); // uid, palette led-blue
+      expect(t(0)).toEqual([2, LED_COLOR.blue]); // uid 'blink', palette led-blue
       expect(inst.led!.data.length).toBe(LED_W * 4);
       applyLod(built.registry, 1.6);
       expect((built.root.getObjectByName('button-hit-instanced') as THREE.InstancedMesh).count).toBe(0);

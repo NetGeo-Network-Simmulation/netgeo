@@ -16,12 +16,12 @@ export const ACT_HZ = [0, 1.5, 4, 10] as const;
 
 /** Link LED colour by speed code (see SPEED_LABEL). UNVERIFIED convention defaults per vendor; `generic` is the fallback. */
 const SPEED_TABLE: Record<string, ColorName[]> = {
-  //            down   10M     100M    1G       2.5G     10G      25G      40G+
+  //            down   10M     100M    1G       10G      25G      40G      100G+
   generic:   ['off', 'amber', 'amber', 'green', 'green', 'green', 'green', 'green'],
   mikrotik:  ['off', 'amber', 'amber', 'green', 'green', 'green', 'green', 'green'], // RouterOS: orange = 10/100, green = 1G
-  ubiquiti:  ['off', 'amber', 'amber', 'white', 'white', 'blue', 'blue', 'blue'],    // UniFi: amber = FE, white = GbE, blue = 10G+
-  dell:      ['off', 'amber', 'amber', 'amber', 'amber', 'green', 'green', 'green'], // amber = 1G, green = 10G+
-  juniper:   ['off', 'amber', 'amber', 'amber', 'amber', 'green', 'green', 'green'],
+  ubiquiti:  ['off', 'amber', 'amber', 'white', 'blue', 'blue', 'blue', 'blue'],     // UniFi: amber = FE, white = GbE, blue = 10G+
+  dell:      ['off', 'amber', 'amber', 'amber', 'green', 'green', 'green', 'green'], // amber = 1G, green = 10G+
+  juniper:   ['off', 'amber', 'amber', 'amber', 'green', 'green', 'green', 'green'],
   hpe:       ['off', 'amber', 'amber', 'green', 'green', 'green', 'green', 'green'],
   cisco:     ['off', 'amber', 'amber', 'green', 'green', 'green', 'green', 'green'],
 };
@@ -48,6 +48,9 @@ type Texel = [state: number, color: number, hz8: number];
 const OFF: Texel = [0, 0, 0];
 const SOLID = (c: ColorName): Texel => [1, LED_COLOR[c], 0];
 const BLINK = (c: ColorName, hz: number): Texel => [2, LED_COLOR[c], Math.round(hz * 8)];
+
+/** Contract `power` is 'on' | 'off' | 'booting'; booting still shows the blinking sys LED and the BOOTING screen. */
+export const isPowered = (st: Pick<PanelNodeState, 'power'>) => st.power === 'on' || st.power === 'booting';
 
 /** Backend chassis-LED value -> texel. true/'on'/'ok' = the LED's own palette colour (green if none); words pick colour/blink. */
 export function sysLedValue(v: unknown, palette?: string): Texel {
@@ -90,7 +93,7 @@ export class LedPanel {
    * A port without its own `act` LED (sfp-1led) blinks its link LED instead.
    */
   applyNode(row: number, slots: readonly LedSlot[], st: PanelNodeState, vendor: string, ifnameOf: (ordinal: number) => string | undefined) {
-    const on = st.power === true || st.power === 1;
+    const on = isPowered(st);
     const hasAct = new Set(slots.filter((s) => s.kind === 'act').map((s) => s.port));
     for (const s of slots) {
       if (!on) { this.set(row, s.index, OFF); continue; }

@@ -13,8 +13,9 @@ describe('LED semantics', () => {
 
   it('speed colour: documented vendor defaults with a generic fallback', () => {
     expect(speedColor('Dell', 3)).toBe('amber'); // 1G amber
-    expect(speedColor('Dell', 5)).toBe('green'); // 10G green
-    expect(speedColor('Ubiquiti', 5)).toBe('blue');
+    expect(speedColor('Dell', 4)).toBe('green'); // 10G green (contract: 4 = 10G)
+    expect(speedColor('Ubiquiti', 3)).toBe('white'); // 1G
+    expect(speedColor('Ubiquiti', 4)).toBe('blue'); // 10G
     expect(speedColor('MikroTik', 2)).toBe('amber');
     expect(speedColor('SomeUnknownVendor', 3)).toBe('green');
     expect(speedColor('SomeUnknownVendor', 0)).toBe('off');
@@ -29,12 +30,17 @@ describe('LED semantics', () => {
     expect(sysLedValue(false)).toEqual([0, 0, 0]);
     expect(sysLedValue('???')).toEqual([0, 0, 0]);
     expect(sysLedValue(undefined)).toEqual([0, 0, 0]);
+    // contract words: green | amber | off | blink
+    expect(sysLedValue('green')).toEqual([1, LED_COLOR.green, 0]);
+    expect(sysLedValue('off')).toEqual([0, 0, 0]);
+    expect(sysLedValue('blink')).toEqual([2, LED_COLOR.green, 16]);
+    expect(sysLedValue('blink', 'led-blue')).toEqual([2, LED_COLOR.blue, 16]);
   });
 
   it('activity level maps to a blink rate; a link LED without an act LED blinks itself', () => {
     const p = new LedPanel(1);
     const slots = [{ index: 0, kind: 'link' as const, port: 1 }];
-    const st = (act: number) => ({ power: true, ports: { e: [1, act, 3, 1] as [number, number, number, number] }, leds: {}, screen: null });
+    const st = (act: number) => ({ power: 'on' as const, ports: { e: [1, act, 3, 1] as [number, number, number, number] }, leds: {}, screen: null });
     p.applyNode(0, slots, st(3), 'x', () => 'e');
     expect([...p.data.slice(0, 3)]).toEqual([2, LED_COLOR.green, ACT_HZ[3]! * 8]);
     p.applyNode(0, slots, st(0), 'x', () => 'e');
