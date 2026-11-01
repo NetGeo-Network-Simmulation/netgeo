@@ -20,10 +20,20 @@
 # is NOT touched here — it's pulled in for XML parsing, never dlopen'd
 # alongside the GL driver, so there is no shared-ABI hazard to fix.
 #
+# libgbm.so.1 (same class, found 2026-11-01 on Ubuntu 26.10 / Mesa 26.2): the
+# bundled ubuntu-22.04 libgbm loads the host's iris_dri.so but fails the DRI
+# loader handshake ("did not find extension DRI_Mesa version 1" / "failed to
+# bind extensions"), so gbm_create_device() returns NULL, Chromium's GPU
+# process loses EGL, WebGL drops to SwiftShader on the CPU and the Qt window
+# goes "not responding". The host libgbm (Mesa's own, matched to its DRI
+# drivers) works. libgbm is dlopen-coupled to the driver set exactly like
+# libstdc++ above, so it is never bundled: .deb/.rpm declare libgbm1 /
+# mesa-libgbm.
+#
 # Runs on the onedir bundle BEFORE it is wrapped into AppImage/.deb/.rpm/
 # tarball (all four copy this same directory verbatim) — one strip here
 # fixes all of them. .deb/.rpm declare Depends/Requires on the distro's
-# libstdc++/libX11 packages (see build-deb.sh, rpm/netgeo.spec) so
+# libstdc++/libX11/libgbm packages (see build-deb.sh, rpm/netgeo.spec) so
 # apt/dnf guarantee they exist; libgcc_s rides along as libstdc++'s own
 # transitive dependency, so it isn't declared by name (that package name
 # has changed across distro releases — libgcc1 vs libgcc-s1 — declaring
@@ -41,7 +51,7 @@ BUNDLE_DIR="${1:?usage: strip-system-libs.sh <onedir bundle dir>}"
 LIBDIR="$BUNDLE_DIR/_internal"
 [ -d "$LIBDIR" ] || LIBDIR="$BUNDLE_DIR"  # older PyInstaller: flat layout
 
-for lib in libstdc++.so.6 libgcc_s.so.1 libX11.so.6; do
+for lib in libstdc++.so.6 libgcc_s.so.1 libX11.so.6 libgbm.so.1; do
     if [ -e "$LIBDIR/$lib" ]; then
         rm -f "$LIBDIR/$lib"
         echo "strip-system-libs: removed bundled $lib (must match system driver ABI)"

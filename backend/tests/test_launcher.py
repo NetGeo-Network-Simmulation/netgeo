@@ -1105,6 +1105,22 @@ def test_hardware_gl_available_false_when_gbm_create_device_fails(monkeypatch):
     "did not find extension DRI_Mesa version 1", gbm_create_device fails."""
     _stub_gbm_probe(monkeypatch, gbm_device=0)
     assert launcher._hardware_gl_available() is False
+    assert "gbm_create_device" in launcher._GL_PROBE_WHY  # the log says WHY, not just "failed"
+
+
+def test_strip_system_libs_removes_bundled_libgbm(tmp_path):
+    """A bundled ubuntu-22.04 libgbm cannot bind the host's newer Mesa DRI
+    drivers (gbm_create_device NULL -> SwiftShader -> frozen UI), so it must
+    never ship; libstdc++ etc. keep the same treatment, other libs stay."""
+    import subprocess
+
+    lib = tmp_path / "_internal"
+    lib.mkdir()
+    for name in ("libgbm.so.1", "libstdc++.so.6", "libz.so.1"):
+        (lib / name).write_bytes(b"x")
+    script = Path(__file__).resolve().parents[2] / "packaging" / "linux" / "strip-system-libs.sh"
+    subprocess.run(["bash", str(script), str(tmp_path)], check=True, capture_output=True)
+    assert sorted(p.name for p in lib.iterdir()) == ["libz.so.1"]
 
 
 def test_hardware_gl_available_false_when_no_platform_display_ext(monkeypatch):

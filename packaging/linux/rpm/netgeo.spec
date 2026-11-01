@@ -28,7 +28,7 @@ BuildArch: x86_64
 # Declaring them here is what makes `dnf install ./netgeo-*.rpm` guarantee
 # they exist. libgcc_s.so.1 isn't named directly: libstdc++ already
 # requires the matching libgcc, so it rides along transitively.
-Requires: mesa-libGL, mesa-libEGL, libxkbcommon, xcb-util-cursor, nss, libXcomposite, libXdamage, libXrandr, libXtst, alsa-lib, at-spi2-core, libstdc++, libX11
+Requires: mesa-libGL, mesa-libEGL, libxkbcommon, xcb-util-cursor, nss, libXcomposite, libXdamage, libXrandr, libXtst, alsa-lib, at-spi2-core, libstdc++, libX11, mesa-libgbm
 
 %description
 NetGeo simulates IP/routing networks with a GIS/digital-twin overlay for

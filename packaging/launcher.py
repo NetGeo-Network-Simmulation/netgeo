@@ -610,6 +610,21 @@ def _dri_driver_path() -> str | None:
 
 
 _EGL_PLATFORM_GBM_KHR = 0x31D7
+_GL_PROBE_WHY = ""  # why _hardware_gl_available() last returned False; logged by _decide_gl_mode()
+
+
+def _loaded_lib(stem: str) -> str:
+    """Path of the shared object whose basename starts with `stem` that this
+    process actually mapped (shows a bundled copy shadowing the host's)."""
+    try:
+        with open("/proc/self/maps", encoding="utf-8") as maps:
+            for line in maps:
+                path = line.rsplit(None, 1)[-1]
+                if os.path.basename(path).startswith(stem):
+                    return path
+    except OSError:
+        pass
+    return "unknown"
 
 
 def _dri_render_node() -> str | None:
@@ -676,8 +691,10 @@ def _hardware_gl_available() -> bool:
     libgbm/libEGL at all, no permission on the node) means no usable
     hardware surface either way.
     """
+    global _GL_PROBE_WHY
     render_node = _dri_render_node()
     if render_node is None:
+        _GL_PROBE_WHY = "no /dev/dri/renderD* node (headless, or no access)"
         return False
     fd = None
     try:
@@ -689,24 +706,36 @@ def _hardware_gl_available() -> bool:
         lib_gbm.gbm_create_device.argtypes = [ctypes.c_int]
         gbm_device = lib_gbm.gbm_create_device(fd)
         if not gbm_device:
+            _GL_PROBE_WHY = (
+                f"gbm_create_device({render_node}) returned NULL; libgbm={_loaded_lib('libgbm')}, "
+                f"LIBGL_DRIVERS_PATH={os.environ.get('LIBGL_DRIVERS_PATH')}, "
+                f"dri dir={_dri_driver_path()} (a bundled libgbm older than the host Mesa "
+                "fails here with 'failed to bind extensions')"
+            )
             return False
 
         egl.eglGetProcAddress.restype = ctypes.c_void_p
         egl.eglGetProcAddress.argtypes = [ctypes.c_char_p]
         get_platform_display_addr = egl.eglGetProcAddress(b"eglGetPlatformDisplayEXT")
         if not get_platform_display_addr:
+            _GL_PROBE_WHY = f"eglGetPlatformDisplayEXT missing; libEGL={_loaded_lib('libEGL')}"
             return False
         get_platform_display = ctypes.CFUNCTYPE(
             ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_void_p
         )(get_platform_display_addr)
         display = get_platform_display(_EGL_PLATFORM_GBM_KHR, ctypes.c_void_p(gbm_device), None)
         if not display:
+            _GL_PROBE_WHY = f"eglGetPlatformDisplayEXT(GBM) returned EGL_NO_DISPLAY; libEGL={_loaded_lib('libEGL')}"
             return False
 
         egl.eglInitialize.restype = ctypes.c_int
         egl.eglInitialize.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
-        return bool(egl.eglInitialize(display, None, None))
-    except OSError:
+        if egl.eglInitialize(display, None, None):
+            return True
+        _GL_PROBE_WHY = f"eglInitialize failed; libEGL={_loaded_lib('libEGL')}"
+        return False
+    except OSError as exc:
+        _GL_PROBE_WHY = f"{type(exc).__name__}: {exc} (errno={exc.errno}, node={render_node})"
         return False
     finally:
         if fd is not None:
@@ -729,7 +758,7 @@ def _decide_gl_mode() -> tuple[str, str]:
         return "hw", "native graphics auto-selection (no Linux EGL probe)"
     if _hardware_gl_available():
         return "hw", "EGL probe succeeded"
-    return "sw", "EGL probe failed (no hardware GL surface)"
+    return "sw", f"EGL probe failed (no hardware GL surface): {_GL_PROBE_WHY}"
 
 
 def _webview_unavailable(exc: Exception | None) -> str:
@@ -1170,6 +1199,44 @@ def _patch_pywebview_no_eval() -> None:
         qt.js_bridge_call = js_bridge_call
 
 
+def _start_ui_heartbeat(interval: float = 10.0) -> None:
+    """NETGEO_DIAGNOSTIC_LOG only: every `interval` s post a queued call to the
+    Qt GUI thread and log how long it took to run. A GUI thread that is blocked
+    (e.g. software GL on the CPU) is what GNOME reports as "not responding";
+    this makes that visible in the log (>1 s = stalled)."""
+    import threading
+    import time
+
+    from PySide6.QtCore import QObject, Signal, Slot
+
+    class _Pong(QObject):  # created on the GUI thread, so emit() from the worker is queued to it
+        ping = Signal()
+
+        def __init__(self) -> None:
+            super().__init__()
+            self.done = threading.Event()
+            self.ping.connect(self._on_ping)
+
+        @Slot()
+        def _on_ping(self) -> None:
+            self.done.set()
+
+    pong = _Pong()
+
+    def loop() -> None:
+        while True:
+            pong.done.clear()
+            started = time.monotonic()
+            pong.ping.emit()
+            ok = pong.done.wait(30)
+            took = time.monotonic() - started
+            state = "STALLED" if not ok or took > 1 else "ok"
+            print(f"[netgeo-launcher] ui-heartbeat {state}: GUI thread answered in {took * 1000:.0f} ms", file=sys.stderr)
+            time.sleep(interval)
+
+    threading.Thread(target=loop, daemon=True, name="ui-heartbeat").start()
+
+
 def _try_webview(url: str, control_path: Path | None = None) -> bool:
     """Open `url` in a native window (pywebview/WebKitGTK). Blocks on this
     (main) thread until the window closes; returns True if it ran that way.
@@ -1247,6 +1314,11 @@ def _try_webview(url: str, control_path: Path | None = None) -> bool:
                 import PySide6.QtCore  # noqa: F401
             except ImportError as exc:
                 print(f"[netgeo-launcher] Qt binding import: {exc}", file=sys.stderr)
+            else:
+                try:
+                    _start_ui_heartbeat()
+                except Exception as exc:  # noqa: BLE001 - diagnostics must never break startup
+                    print(f"[netgeo-launcher] ui-heartbeat unavailable: {exc}", file=sys.stderr)
         import webview
 
         _patch_pywebview_no_eval()
