@@ -119,6 +119,7 @@ class MemoryRepository:
         self._worker: threading.Thread | None = None
         self._lock = asyncio.Lock()
         self._projects: dict[str, Project] = {}
+        self._iface_idx: dict[str, tuple[str, Interface]] | None = None
         self._nodes: dict[str, Node] = {}
         self._links: dict[str, Link] = {}
         self._scenarios: dict[str, Scenario] = {}
@@ -228,8 +229,24 @@ class MemoryRepository:
         except Exception:
             logger.warning("device type alias resolution skipped", exc_info=True)
 
+    def iface_index(self) -> dict[str, tuple[str, Interface]]:
+        """``iface id -> (node id, Interface)`` for the whole store; rebuilt lazily after any mutation (panel-state peers)."""
+        if self._iface_idx is None:
+            self._iface_idx = {i.id: (n.id, i) for n in self._nodes.values() for i in n.interfaces}
+        return self._iface_idx
+
+    def peek_node(self, nid: str) -> Node | None:
+        return self._nodes.get(nid)
+
+    def peek_link(self, lid: str) -> Link | None:
+        return self._links.get(lid)
+
+    def project_nodes(self, pid: str) -> list[Node]:
+        return [n for n in self._nodes.values() if n.project_id == pid]
+
     def _save(self) -> None:
         """Mark state dirty; a daemon thread writes it at most once per FLUSH_INTERVAL."""
+        self._iface_idx = None
         if self._state_path is None:
             return
         self._dirty = True

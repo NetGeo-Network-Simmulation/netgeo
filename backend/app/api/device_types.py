@@ -239,6 +239,8 @@ def _load_pack_overrides() -> dict[str, bool]:
 
 
 def _save_pack_overrides(overrides: dict[str, bool], path: Path | None = None) -> None:
+    from app.services.panel import invalidate_catalog  # the panel-state catalog caches the enabled packs
+    invalidate_catalog()
     with _PACKS_LOCK:
         path = path or _USER_PACKS_STATE_FILE
         path.parent.mkdir(parents=True, exist_ok=True)

@@ -44,6 +44,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     DateTime,
     Float,
     ForeignKey,
@@ -126,6 +127,7 @@ class NodeRow(Base):
     # None (SQL NULL) = default_module berlaku; [] = sengaja kosong.
     installed_modules: Mapped[list | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     power_state: Mapped[str] = mapped_column(String(3), default="on")
+    uid_led: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class LinkRow(Base):

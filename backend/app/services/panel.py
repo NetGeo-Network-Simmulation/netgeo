@@ -1,0 +1,298 @@
+"""Front-panel state (ports, LEDs, screens) for the 3D rack view, plus the physical-button actions.
+
+Pure reads over the store, the live lab (if one exists) and the power graph; nothing here mutates the sim.
+
+LED rules (vendor-neutral; the 3D layer maps them onto each vendor's palette):
+* ``sys``: off when unpowered, ``blink`` while booting, ``amber`` when degraded (a redundant PSU lost its feed, a UPS on
+  battery, a cable errored by the physics run), else ``green``.
+* ``psuN``: ``green`` = that supply is fed, ``amber`` = wired but its feed is dead, ``off`` = no feed / unpowered. Without a
+  power-feed graph every supply of a powered device is ``green``.
+* ``fan``: ``green`` when powered, else ``off``. ``uid``: ``blink`` when the locator is on.
+
+Port tuple: ``[link 0/1, activity 0-3, speed_code, duplex 0/1]``. Link is up only when the port is admin-enabled, the cable is up,
+the peer port is admin-enabled and both chassis are ``on``. Speed = min(port, peer port, cable bandwidth). Duplex is full (1)
+unless ``node.intent.duplex[<iface>] == "half"``. Activity buckets the frames/s on the lab interface counters since the last
+sample (>=250 ms apart, shared by every client): 0 idle, 1 <10/s, 2 <100/s, 3 more; 0 when no lab has been built.
+
+ponytail: boot time and battery discharge run on the wall clock (no sim-time); the power-graph analysis is cached 1 s.
+"""
+from __future__ import annotations
+
+import asyncio
+import time
+from dataclasses import dataclass, field
+
+from app.models import Node
+from app.services.events import get_bus
+from app.services.netlab import get_lab_manager
+from app.services.power_graph import _psu_capacity
+
+BOOT_S = 25.0               # a reset / power-on keeps the chassis "booting" (ports down) this long
+SAMPLE_S = 0.25             # activity bucket window; also the WS push period (4 Hz)
+PANEL_INTERVAL_S = 0.25
+MAX_NODES = 500
+CATALOG_TTL_S = 30.0
+GRAPH_TTL_S = 1.0
+BUTTONS = ("power", "reset", "uid", "mode")
+_SPEED_STEPS = ((100_000, 7), (40_000, 6), (25_000, 5), (10_000, 4), (1_000, 3), (100, 2), (10, 1))
+
+_clock = time.monotonic
+_catalog: dict = {"t": -1e9, "devices": {}, "modules": {}}
+_graph: dict[str, tuple[float, dict]] = {}
+_act: dict[tuple[str, str], list] = {}      # (node id, iface) -> [frames, sampled at, level]
+
+
+@dataclass
+class _Rt:
+    boot_until: float = 0.0
+    batt_since: float | None = None
+    timer: asyncio.TimerHandle | None = field(default=None, repr=False)
+
+
+_rt: dict[str, _Rt] = {}
+
+
+def reset() -> None:
+    """Forget caches and runtime state (tests, project switch)."""
+    _catalog["t"] = -1e9
+    _graph.clear()
+    _act.clear()
+    for r in _rt.values():
+        if r.timer:
+            r.timer.cancel()
+    _rt.clear()
+
+
+def invalidate_catalog() -> None:
+    _catalog["t"] = -1e9
+
+
+def catalog() -> tuple[dict, dict]:
+    """(device index, module catalog) from the packs, re-read at most every ``CATALOG_TTL_S`` (the packs are on disk)."""
+    if _clock() - _catalog["t"] > CATALOG_TTL_S:
+        from app.api import device_types as dt
+        from app.api.modules import load_catalog
+        _catalog.update(t=_clock(), devices=dt.device_index(), modules=load_catalog())
+    return _catalog["devices"], _catalog["modules"]
+
+
+def speed_code(mbps: float) -> int:
+    return next((c for floor, c in _SPEED_STEPS if mbps >= floor), 0)
+
+
+def buttons_for(device) -> tuple[str, ...]:
+    """Buttons a device has: the pack's ``physical.buttons`` when it lists them, else power/reset/uid for any active device."""
+    if device is not None and getattr(device, "device_class", None):
+        return ()                                              # passive: patch panel, cable manager...
+    declared = ((device.physical or {}).get("buttons") if device is not None else None)
+    if isinstance(declared, list):
+        return tuple(b for b in BUTTONS if b in {str(x).lower() for x in declared})
+    return ("power", "reset", "uid")
+
+
+def _bucket(pps: float) -> int:
+    return 0 if pps <= 0 else 1 if pps < 10 else 2 if pps < 100 else 3
+
+
+def _activity(lab, nid: str, name: str, now: float) -> int:
+    if lab is None:
+        return 0
+    dev = lab.net.devices_by_id.get(nid)
+    ifc = dev.interfaces.get(name) if dev else None
+    if ifc is None:
+        return 0
+    frames = ifc.counters.rx_frames + ifc.counters.tx_frames
+    s = _act.get((nid, name))
+    if s is None:
+        if len(_act) > 200_000:
+            _act.clear()
+        _act[(nid, name)] = [frames, now, 0]
+        return 0
+    if now - s[1] >= SAMPLE_S:
+        d = frames - s[0] if frames >= s[0] else frames          # a rebuilt lab restarts its counters
+        s[0], s[2], s[1] = frames, _bucket(d / (now - s[1])), now
+    return s[2]
+
+
+def _graph_rows(repo, pid: str, feeds: list, devices: dict, modules: dict, now: float) -> dict:
+    hit = _graph.get(pid)
+    if hit and now - hit[0] < GRAPH_TTL_S:
+        return hit[1]
+    from app.services.power_graph import analyze
+    from app.services.rack_power import _consumers
+    nodes = repo.project_nodes(pid)
+    it_rows, incomplete = _consumers(nodes, devices, modules)
+    off = [n.id for n in nodes if n.power_state == "off"]              # a switched-off UPS/PDU feeds nothing
+    rows = analyze({n.id: n for n in nodes}, feeds, devices, modules, it_rows, incomplete, {"nodes": off})["nodes"]
+    _graph[pid] = (now, rows)
+    return rows
+
+
+class _Ctx:
+    __slots__ = ("devices", "lab", "now", "repo", "rows")
+
+    def __init__(self, repo, devices, lab, rows, now):
+        self.repo, self.devices, self.lab, self.rows, self.now = repo, devices, lab, rows, now
+
+    def power(self, node: Node) -> str:
+        if node.power_state == "off" or (self.rows.get(node.id) or {}).get("state") == "dead":
+            return "off"
+        rt = _rt.get(node.id)
+        return "booting" if rt and rt.boot_until > self.now else "on"
+
+
+def _ports(node: Node, ctx: _Ctx, power: str) -> dict[str, list[int]]:
+    idx = ctx.repo.iface_index()
+    half = ((node.intent or {}).get("duplex") or {}) if node.intent else {}
+    out: dict[str, list[int]] = {}
+    for i in node.interfaces:
+        link = ctx.repo.peek_link(i.peer_link_id) if i.peer_link_id else None
+        peer = None
+        if power == "on" and i.admin_enabled and link is not None and str(link.status) == "up":
+            peer_id = link.b_iface if link.a_iface == i.id else link.a_iface
+            hit = idx.get(peer_id)
+            pn = ctx.repo.peek_node(hit[0]) if hit else None
+            if hit and pn is not None and hit[1].admin_enabled and ctx.power(pn) == "on":
+                peer = hit[1]
+        if peer is None:
+            out[i.name] = [0, 0, 0, 0]
+            continue
+        speed = speed_code(min(i.speed, peer.speed, link.bandwidth))
+        out[i.name] = [1, _activity(ctx.lab, node.id, i.name, ctx.now) if speed else 0, speed,
+                       0 if half.get(i.name) == "half" else 1]
+    return out
+
+
+def _leds(node: Node, device, ctx: _Ctx, power: str, ports: dict) -> dict[str, str]:
+    row = ctx.rows.get(node.id)
+    leds: dict[str, str] = {"uid": "blink" if node.uid_led else "off"}
+    n_psu = min(max(_psu_capacity(device) or 1, 1), 4)
+    feeds_in = row["feeds_in"] if row else []
+    live = set(row["feeds_live"]) if row else set()
+    degraded = False
+    for n in range(n_psu):
+        if power == "off":
+            state = "off"
+        elif not row or not feeds_in:
+            state = "green"
+        elif n >= len(feeds_in):
+            state = "off"
+        else:
+            state = "green" if feeds_in[n] in live else "amber"
+        degraded |= state == "amber" and bool(live)
+        leds[f"psu{n + 1}"] = state
+    errored = any(
+        (lk := ctx.repo.peek_link(i.peer_link_id)) is not None and str(lk.status) == "errored"
+        for i in node.interfaces if i.peer_link_id)
+    on_batt = bool(row and row.get("state") == "battery")
+    leds["fan"] = "green" if power != "off" else "off"
+    leds["sys"] = "off" if power == "off" else "blink" if power == "booting" else \
+        "amber" if (degraded or errored or on_batt) else "green"
+    return leds
+
+
+def _screen(node: Node, device, ctx: _Ctx, power: str, ports: dict) -> dict | None:
+    if device is None or power == "off":
+        return None
+    ps = getattr(device, "power_source", None) or {}
+    if power == "booting":
+        return {"lines": ["BOOTING..."]} if (ps.get("kind") == "ups" or (device.physical or {}).get("screen")) else None
+    if ps.get("kind") == "ups":
+        row = ctx.rows.get(node.id) or {}
+        t = row.get("typical") or {}
+        rated = ps.get("rated_w")
+        load = t.get("p_out_w")
+        load_pct = f"{round(100 * load / rated)}%" if rated and load is not None else "--"
+        rt = _rt.setdefault(node.id, _Rt())
+        mins = (t.get("runtime") or {}).get("runtime_min")
+        if row.get("state") == "battery":
+            rt.batt_since = rt.batt_since if rt.batt_since is not None else ctx.now
+            batt = f"{max(0, round(100 * (1 - (ctx.now - rt.batt_since) / (mins * 60))))}%" if mins else "--"
+        else:
+            rt.batt_since, batt = None, "100%"
+        src = {"mains": "MAINS", "battery": "BATTERY", "dead": "NONE"}.get(row.get("state"), "MAINS")
+        # input voltage is not modelled: show the source, not an invented figure
+        return {"lines": [node.name, f"LOAD {load_pct}", f"RUNTIME {round(mins) if mins else '--'} min",
+                          f"INPUT {src}", f"BATT {batt}"]}
+    if (device.physical or {}).get("screen"):
+        up = sum(1 for p in ports.values() if p[0])
+        cpu = min(95, 2 + 2 * sum(p[1] for p in ports.values()))   # placeholder: busier ports -> busier CPU
+        return {"lines": [node.name, f"PORTS UP {up}/{len(ports)}", f"CPU {cpu}%"]}
+    return None
+
+
+def _ctx(repo, pid: str, feeds: list) -> _Ctx:
+    now = _clock()
+    devices, modules = catalog()
+    lab = get_lab_manager().peek(pid)
+    rows = _graph_rows(repo, pid, feeds, devices, modules, now) if feeds else {}
+    return _Ctx(repo, devices, lab, rows, now)
+
+
+async def panel_state(repo, pid: str, ids: list[str], *, ports_only: bool = False) -> dict:
+    """``{"t", "nodes": {id: {...}}}``; ids that are not nodes of the project are left out. Yields to the loop every 200 nodes."""
+    ctx = _ctx(repo, pid, await repo.list_power_feeds(pid))
+    out: dict[str, dict] = {}
+    for k, nid in enumerate(ids):
+        node = repo.peek_node(nid)
+        if node is None or node.project_id != pid:
+            continue
+        power = ctx.power(node)
+        ports = _ports(node, ctx, power)
+        if ports_only:
+            out[nid] = {"ports": ports}
+        else:
+            device = ctx.devices.get(node.device_type_id or "")
+            out[nid] = {"power": power, "ports": ports, "leds": _leds(node, device, ctx, power, ports),
+                        "screen": _screen(node, device, ctx, power, ports)}
+        if k % 200 == 199:
+            await asyncio.sleep(0)
+    return {"t": round(ctx.lab.net.now, 6) if ctx.lab else 0.0, "nodes": out}
+
+
+class PanelStream:
+    """One WebSocket client's subscription: ``delta()`` returns only the ports that changed since the last call."""
+
+    def __init__(self, repo, pid: str) -> None:
+        self.repo, self.pid = repo, pid
+        self.nodes: list[str] = []
+        self._sent: dict[str, dict] = {}
+
+    def subscribe(self, ids) -> None:
+        self.nodes = list(dict.fromkeys(str(i) for i in ids if i))[:MAX_NODES] if isinstance(ids, list) else []
+        self._sent = {}                                # the next delta is a full baseline
+
+    async def delta(self) -> dict | None:
+        if not self.nodes:
+            return None
+        snap = await panel_state(self.repo, self.pid, self.nodes, ports_only=True)
+        d = {}
+        for nid, v in snap["nodes"].items():
+            prev = self._sent.get(nid, {})
+            ch = {k: p for k, p in v["ports"].items() if prev.get(k) != p}
+            if ch:
+                d[nid] = {"ports": ch}
+        self._sent = {nid: v["ports"] for nid, v in snap["nodes"].items()}
+        return {"type": "panel", "t": snap["t"], "d": d} if d else None
+
+
+# --- boot / reset ------------------------------------------------------------------------------------------------------
+def start_boot(node: Node) -> None:
+    """Keep the chassis down for ``BOOT_S``, announce start and end on the topology bus."""
+    rt = _rt.setdefault(node.id, _Rt())
+    if rt.timer:
+        rt.timer.cancel()
+    rt.boot_until = _clock() + BOOT_S
+    ev = {"type": "node.panel", "node_id": node.id}
+    get_bus().publish({**ev, "phase": "booting", "boot_s": BOOT_S}, node.project_id)
+    rt.timer = asyncio.get_running_loop().call_later(
+        BOOT_S, lambda: get_bus().publish({**ev, "phase": "online"}, node.project_id))
+
+
+def stop_boot(node_id: str) -> None:
+    rt = _rt.get(node_id)
+    if rt:
+        rt.boot_until = 0.0
+        if rt.timer:
+            rt.timer.cancel()
+            rt.timer = None

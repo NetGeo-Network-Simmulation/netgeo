@@ -257,12 +257,14 @@ class Node(_Base):
     # Chassis power (C7-A). Toggled with POST /nodes/{id}/power; only the module install/remove
     # rules read it today (hot-swap check) — the simulator ignores it.
     power_state: PowerState = "on"
+    # Front-panel UID/locator LED (panel-state API); toggled by POST .../panel-action {"button":"uid"}.
+    uid_led: bool = False
 
 
 # Node fields that never change lab behaviour: canvas/map/rack placement, runtime status, config pointer.
 # Lab fingerprints skip them so tidying the canvas does not rebuild a lab (audit #4).
 NODE_UI_ONLY_FIELDS = frozenset(
-    {"x", "y", "lat", "lon", "status", "rack_id", "ru_start", "ru_span", "site_id", "mount", "config_ref"}
+    {"x", "y", "lat", "lon", "status", "rack_id", "ru_start", "ru_span", "site_id", "mount", "config_ref", "uid_led"}
 )
 
 
