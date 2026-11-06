@@ -932,6 +932,27 @@ def test_run_on_gui_thread_uses_qtimer_singleshot_not_invokemethod(monkeypatch):
     assert ran == [True]  # the scheduled callable is the real op
 
 
+def test_button_layout_macos_traffic_lights_without_gsettings(monkeypatch):
+    monkeypatch.setattr(launcher.sys, "platform", "darwin")
+    monkeypatch.setattr(launcher.subprocess, "run", lambda *a, **k: pytest.fail("gsettings is Linux-only"))
+    assert launcher._button_layout() == {"side": "left", "order": ["close", "minimize", "maximize"]}
+
+
+def test_run_on_gui_thread_cocoa_marshals_via_apphelper(monkeypatch):
+    calls = []
+    helper = type(sys)("PyObjCTools.AppHelper")
+    helper.callAfter = lambda fn: calls.append(fn)
+    pkg = type(sys)("PyObjCTools")
+    pkg.AppHelper = helper
+    monkeypatch.setitem(sys.modules, "PyObjCTools", pkg)
+    monkeypatch.setitem(sys.modules, "PyObjCTools.AppHelper", helper)
+    bridge = launcher._WindowBridge()
+    bridge.bind(type("FakeWindow", (), {"gui": type(sys)("webview.platforms.cocoa")})())
+    fn = lambda: None
+    bridge._run_on_gui_thread(fn)
+    assert calls == [fn]
+
+
 def test_run_on_gui_thread_skips_op_when_marshal_fails(monkeypatch):
     """If scheduling onto the GUI thread itself fails (e.g. PySide6 not
     importable), the window operation must be skipped — never run directly

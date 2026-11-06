@@ -676,6 +676,7 @@ def _dri_driver_path() -> str | None:
     for candidate in (
         "/usr/lib64/dri",  # Fedora / RHEL / openSUSE 64-bit
         "/usr/lib/x86_64-linux-gnu/dri",  # Debian / Ubuntu 64-bit
+        "/usr/lib/aarch64-linux-gnu/dri",  # Debian / Ubuntu arm64
         "/usr/lib/dri",  # Arch (and Debian/Ubuntu's own default guess)
     ):
         for so_path in glob.glob(f"{candidate}/*_dri.so"):
@@ -974,8 +975,11 @@ class _WindowBridge:
         the way the old check did: as long as pywebview keeps using `.gui`
         to dispatch (its own core mechanism), this reads the true answer.
         """
+        return self._gui_name() == "qt"
+
+    def _gui_name(self) -> str:
         gui = getattr(self._window, "gui", None)
-        return bool(gui) and gui.__name__.rsplit(".", 1)[-1] == "qt"
+        return gui.__name__.rsplit(".", 1)[-1] if gui else ""
 
     def _run_on_gui_thread(self, fn) -> None:
         try:
@@ -984,6 +988,10 @@ class _WindowBridge:
                 from PySide6.QtWidgets import QApplication
 
                 QTimer.singleShot(0, QApplication.instance(), fn)
+            elif self._gui_name() == "cocoa":
+                from PyObjCTools import AppHelper
+
+                AppHelper.callAfter(fn)  # same main-thread hop pywebview's own cocoa backend uses
             else:
                 from gi.repository import GLib
 
@@ -1033,6 +1041,8 @@ class _WindowBridge:
             native = self._native()
             if self._is_qt():
                 native.showNormal() if native.isMaximized() else native.showMaximized()
+            elif self._gui_name() == "cocoa":
+                getattr(native, "window", native).zoom_(None)  # NSWindow zoom toggles maximize
             else:
                 native.unmaximize() if native.is_maximized() else native.maximize()
 
@@ -1045,6 +1055,10 @@ class _WindowBridge:
                 handle = native.windowHandle()
                 if handle is not None:
                     handle.startSystemMove()
+            elif self._gui_name() == "cocoa":
+                from AppKit import NSApp
+
+                getattr(native, "window", native).performWindowDragWithEvent_(NSApp.currentEvent())
             else:
                 from gi.repository import Gdk
 
@@ -1076,6 +1090,8 @@ class _WindowBridge:
                 handle = native.windowHandle()
                 if handle is not None and edge in edges:
                     handle.startSystemResize(edges[edge])
+            elif self._gui_name() == "cocoa":
+                return  # shortcut: no edge-drag resize on macOS yet, window keeps its native resize edges
             else:
                 from gi.repository import Gdk
 
@@ -1187,6 +1203,8 @@ def _button_layout() -> dict:
     block window creation.
     """
     default = {"side": "right", "order": ["minimize", "maximize", "close"]}
+    if sys.platform == "darwin":
+        return {"side": "left", "order": ["close", "minimize", "maximize"]}  # macOS traffic lights
     try:
         result = subprocess.run(
             ["gsettings", "get", "org.gnome.desktop.wm.preferences", "button-layout"],
@@ -1423,7 +1441,8 @@ def _try_webview(url: str, control_path: Path | None = None) -> bool:
     # to collect in full (helper binary, resources, translations). setdefault
     # so a source-run dev with only system GTK installed can still force it
     # back with PYWEBVIEW_GUI=gtk.
-    os.environ.setdefault("PYWEBVIEW_GUI", "qt")
+    # macOS ships WKWebView (Cocoa); no Qt bundled there, see netgeo.spec.
+    os.environ.setdefault("PYWEBVIEW_GUI", "cocoa" if sys.platform == "darwin" else "qt")
     # setdefault: never override a user who already set LIBGL_DRIVERS_PATH
     # themselves. See _dri_driver_path() for why this can't be a hardcoded
     # path (would just swap which distro it's wrong on).
@@ -1746,7 +1765,7 @@ def _print_help() -> None:
     print("  NETGEO_ALLOW_INSECURE_LAN=1  same as --allow-insecure-lan")
     print("  NETGEO_ENGINE_HOST    same as --engine-host")
     print("  NETGEO_ENGINE_PORT    same as --engine-port")
-    print("  PYWEBVIEW_GUI=gtk|qt  force the native-window backend")
+    print("  PYWEBVIEW_GUI=gtk|qt|cocoa  force the native-window backend")
     print("  NETGEO_GL=hw|sw|auto  force/auto-probe hardware GL for WebGL (default: auto)")
     print("  Log: $XDG_STATE_HOME/netgeo/netgeo.log (default ~/.local/state/netgeo; Windows %LOCALAPPDATA%/netgeo)")
     print("       rotating 1 MB x 3, includes the window process stderr and any GUI stall > 2 s")

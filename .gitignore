@@ -130,6 +130,7 @@ htmlcov/
 /packaging/*.AppImage
 /packaging/*.deb
 /packaging/*.rpm
+/packaging/macos/netgeo.icns
 # Stray downloads
 /NetGeo/*.zip
 /NetGeo/*.crdownload

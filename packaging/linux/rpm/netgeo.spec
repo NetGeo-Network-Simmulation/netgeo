@@ -18,7 +18,7 @@ Release: 1%{?dist}
 Summary: Network simulation + GIS/digital-twin platform
 License: Apache-2.0
 URL: https://github.com/NetGeo-Network-Simmulation/netgeo
-BuildArch: x86_64
+# no BuildArch: the bundle holds native .so files, so rpmbuild stamps the host arch (x86_64 / aarch64)
 # Fedora/RHEL names for the same Qt/QtWebEngine runtime libs apt installs
 # under Debian/Ubuntu names in .github/workflows/desktop.yml.
 #

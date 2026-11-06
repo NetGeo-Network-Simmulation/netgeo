@@ -40,7 +40,14 @@ Compression=lzma2
 SolidCompression=yes
 SetupIconFile=..\icons\netgeo.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
+; CI passes /DMyArch=arm64 on the windows-11-arm leg (native arm64 bundle);
+; the default stays x64compatible (also installs on arm64 Windows via emulation).
+#ifdef MyArch
+ArchitecturesAllowed={#MyArch}
+ArchitecturesInstallIn64BitMode={#MyArch}
+#else
 ArchitecturesInstallIn64BitMode=x64compatible
+#endif
 ; File metadata of the installer .exe. Required by the SignPath Foundation
 ; terms (product name = project name, consistent product version) and matched
 ; by .signpath/artifact-configuration.xml. VersionInfoVersion must be numeric

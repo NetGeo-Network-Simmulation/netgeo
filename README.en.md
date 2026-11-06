@@ -134,14 +134,15 @@ NetGeo ships in five forms. The downloads are large on purpose: a real native wi
 | 5 | Full online | browser | your server | online | **works today** - the Docker install below |
 
 **Download a release (fastest).** Grab the assets from [Releases](https://github.com/NetGeo-Network-Simmulation/netgeo/releases/latest):
-`NetGeo-x86_64.AppImage` (Linux, `chmod +x` and run), `netgeo_<version>_amd64.deb` (Debian/Ubuntu),
-`netgeo-<version>-1.x86_64.rpm` (Fedora/RHEL), `netgeo-<version>-setup.exe` (Windows, still needs real-Windows QA)
-and `netgeo-linux-x86_64.tar.gz`. On Debian-family and Fedora-family systems prefer the `.deb`/`.rpm`: the
-package manager installs the Qt runtime for you.
+files named `netgeo_<version>_<os>_<arch>.<ext>`, `<os>` = `linux`/`windows`/`macos`, `<arch>` = `amd64`/`arm64`:
+`.deb` (Debian/Ubuntu), `.rpm` (Fedora/RHEL), `.AppImage` and `.tar.gz` (Linux), `.exe` (Windows, still needs real-Windows QA;
+arm64 is best-effort), `.dmg` (macOS arm64 and Intel, not notarized: right-click > Open on first launch).
+Linux amd64 needs glibc 2.35+, Linux arm64 glibc 2.39+ (Ubuntu 24.04+). On Debian-family and Fedora-family systems prefer
+the `.deb`/`.rpm`: the package manager installs the Qt runtime for you.
 
 ```bash
-sudo apt install ./netgeo_<version>_amd64.deb      # Debian, Ubuntu
-sudo dnf install ./netgeo-<version>-1.x86_64.rpm   # Fedora, RHEL
+sudo apt install ./netgeo_<version>_linux_<arch>.deb   # Debian, Ubuntu
+sudo dnf install ./netgeo_<version>_linux_<arch>.rpm   # Fedora, RHEL
 ```
 
 **Docker / server (form 5).** Needs Git, Docker + Compose and a free port **8090** (`HTTP_PORT` overrides it).

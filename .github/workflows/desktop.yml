@@ -1,28 +1,37 @@
 # =============================================================================
-# NetGeo CI — Desktop artifact (Windows installer signed via SignPath on release)
+# NetGeo CI — Desktop installers, 6 legs per release tag
 # =============================================================================
-# Builds the PyInstaller all-in-one bundle (D1 edition, docs/design/13) for
-# Windows and Linux, wraps it into an install-ready artifact per platform
-# (Windows: Inno Setup .exe installer; Linux: tarball + packaging/linux/
-# install.sh + AppImage + .deb + .rpm), and uploads both the raw onedir
-# bundle and the wrapped artifacts. The Windows installer is code-signed by
-# SignPath Foundation (free for OSS) on release tags once the repo secret/vars
-# below exist; see the signing step and CODE_SIGNING_POLICY.md. Linux artifacts
-# are covered by SHA256SUMS + a detached GPG signature (scripts/release/).
+# Builds the PyInstaller all-in-one bundle (D1 edition, docs/design/13) natively
+# on each runner and wraps it into the platform installer(s). Every leg uploads
+# files named  netgeo_<version>_<os>_<arch>.<ext>  as artifact
+# netgeo-release-<leg>; the `release` job (tags only) merges them, writes
+# SHA256SUMS and publishes the GitHub Release.
+#
+#   leg             runner            artifacts
+#   linux-amd64     ubuntu-22.04      .deb .rpm .AppImage .tar.gz
+#   linux-arm64     ubuntu-24.04-arm  .deb .rpm .AppImage .tar.gz
+#   windows-amd64   windows-latest    .exe (Inno Setup; SignPath on release)
+#   windows-arm64   windows-11-arm    .exe (best-effort, continue-on-error)
+#   macos-arm64     macos-14          .dmg (ad-hoc signed, not notarized)
+#   macos-amd64     macos-15-intel    .dmg (ad-hoc signed, not notarized)
+#
+# Linux glibc floors (a PyInstaller bundle links the *build host's* glibc,
+# forward-compatible only): amd64 builds on ubuntu-22.04 -> glibc 2.35+.
+# arm64 builds on ubuntu-24.04-arm -> glibc 2.39+: PySide6 6.11's aarch64 wheel
+# is tagged manylinux_2_39, so pip refuses it on 22.04 (the oldest arm64 image);
+# lowering the floor means pinning an older PySide6 for arm64. Local dev builds
+# on a newer-glibc host (Fedora) MUST use packaging/linux/build-in-container.sh.
+#
+# macos-13 was retired by GitHub (Dec 2025); Intel Macs build on macos-15-intel.
+# macOS uses pywebview's Cocoa/WKWebView backend (no Qt), see packaging/requirements.txt.
+#
+# The Windows installer is code-signed by SignPath Foundation (free for OSS) on
+# release tags once the repo secret/vars below exist; see CODE_SIGNING_POLICY.md.
+# Linux/macOS artifacts are covered by SHA256SUMS + a detached GPG signature
+# (scripts/release/).
 #
 # Trigger: manual + release tags only (not every push — desktop builds are
 # comparatively expensive wall-clock).
-#
-# Linux glibc floor: a PyInstaller bundle links against the *build host's*
-# glibc, which is forward-compatible only. `ubuntu-latest` drifts forward
-# over time (24.04/glibc 2.39 as of this writing) while our supported floor
-# is glibc 2.35 (see packaging/linux/build-in-container.sh). Pinning to
-# `ubuntu-22.04` keeps the CI-built bundle at or below that floor without
-# needing a container inside CI — actions/setup-python's Linux interpreter
-# is already a portable prebuilt (not the OS package), so the only extra
-# risk was the runner's own (drifting) glibc; pinning removes it. Local dev
-# builds on this machine (Fedora, glibc 2.43) MUST use
-# packaging/linux/build-in-container.sh instead — see packaging/README.md.
 on:
   workflow_dispatch:
   push:
@@ -30,15 +39,9 @@ on:
       - "v*"
 
 jobs:
-  build:
-    strategy:
-      matrix:
-        os: [windows-latest, ubuntu-22.04]
-    runs-on: ${{ matrix.os }}
-    env:
-      # true only for release tags with all SignPath settings present.
-      SIGNPATH_ENABLED: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' && vars.SIGNPATH_PROJECT_SLUG != '' && vars.SIGNPATH_SIGNING_POLICY_SLUG != '' }}
-
+  # Built once, shared by all six legs (node on win/mac-arm runners is not worth the risk).
+  frontend:
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -54,6 +57,43 @@ jobs:
           npm ci
           npm run build
 
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: frontend-dist
+          path: frontend/dist/
+          if-no-files-found: error
+          retention-days: 3
+
+  build:
+    needs: frontend
+    name: build (${{ matrix.leg }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { leg: linux-amd64, os: ubuntu-22.04, arch: amd64, experimental: false }
+          - { leg: linux-arm64, os: ubuntu-24.04-arm, arch: arm64, experimental: false }
+          - { leg: windows-amd64, os: windows-latest, arch: amd64, experimental: false }
+          # win-arm64: PySide6 ships win_arm64 wheels, but psutil/pyyaml/httptools/
+          # asyncpg do not (sdist builds) and QtWebEngine on Windows-on-Arm is
+          # unproven -> never block the release on this leg.
+          - { leg: windows-arm64, os: windows-11-arm, arch: arm64, experimental: true }
+          - { leg: macos-arm64, os: macos-14, arch: arm64, experimental: false }
+          - { leg: macos-amd64, os: macos-15-intel, arch: amd64, experimental: false }
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.experimental }}
+    env:
+      # true only for release tags with all SignPath settings present.
+      SIGNPATH_ENABLED: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' && vars.SIGNPATH_PROJECT_SLUG != '' && vars.SIGNPATH_SIGNING_POLICY_SLUG != '' }}
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: frontend-dist
+          path: frontend/dist
+
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
@@ -66,15 +106,19 @@ jobs:
       # Analysis step must actually `import PySide6.QtWebEngineWidgets` to
       # find it, which dlopen()s libQt6*.so and pulls in base X11/OpenGL libs
       # this runner image doesn't ship by default. Without these the build
-      # itself fails at Analysis, not just at runtime.
-      - name: Install Qt runtime libs (Linux, for PySide6 import at build time)
-        if: matrix.os == 'ubuntu-22.04'
+      # itself fails at Analysis, not just at runtime. 24.04 renamed two of
+      # them to the t64 ABI names (the .deb Depends keep the old names, which
+      # the t64 packages Provide).
+      - name: Install Qt runtime libs + rpm (Linux)
+        if: runner.os == 'Linux'
         run: |
+          . /etc/os-release
+          if [ "${VERSION_ID%%.*}" -ge 24 ]; then alsa=libasound2t64; atspi=libatspi2.0-0t64; else alsa=libasound2; atspi=libatspi2.0-0; fi
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libgl1 libegl1 libxkbcommon0 libxcb-cursor0 libnss3 \
-            libxcomposite1 libxdamage1 libxrandr2 libxtst6 libasound2 \
-            libatspi2.0-0 rpm
+            libxcomposite1 libxdamage1 libxrandr2 libxtst6 "$alsa" \
+            "$atspi" rpm
 
       - name: Install backend + packaging dependencies
         run: |
@@ -82,27 +126,47 @@ jobs:
           pip install -r backend/requirements.txt
           pip install -r packaging/requirements.txt
 
+      - name: Read app version from source of truth
+        # backend/app/core/config.py APP_VERSION — see that file's comment.
+        id: appver
+        shell: bash
+        run: |
+          v="$(sed -n 's/^APP_VERSION = "\(.*\)"/\1/p' backend/app/core/config.py)"
+          [ -n "$v" ] || { echo "APP_VERSION not found" >&2; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      # macOS runs PyInstaller inside build-dmg.sh (needs the .icns first).
       - name: PyInstaller build
+        if: runner.os != 'macOS'
         working-directory: packaging
         run: pyinstaller netgeo.spec --distpath ./dist --workpath ./build --noconfirm
 
-      # Must run before every downstream step (raw artifact upload, tarball,
-      # AppImage, .deb, .rpm) — they all copy packaging/dist/netgeo verbatim,
-      # so stripping here once fixes all of them. See the script itself for
-      # why these specific libs and not others.
+      # ---------------------------- Linux ---------------------------------
+      # Must run before every downstream step (tarball, AppImage, .deb, .rpm) —
+      # they all copy packaging/dist/netgeo verbatim, so stripping here once
+      # fixes all of them. See the script itself for why these specific libs.
       - name: Strip bundled libs that must match the system driver (Linux)
-        if: matrix.os == 'ubuntu-22.04'
+        if: runner.os == 'Linux'
         run: ./packaging/linux/strip-system-libs.sh packaging/dist/netgeo
 
-      - name: Upload unsigned artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: netgeo-desktop-${{ matrix.os }}-unsigned
-          path: packaging/dist/netgeo/
-          if-no-files-found: error
+      # build-appimage.sh normally chains after build-in-container.sh (podman,
+      # for non-Ubuntu dev machines). The runner IS Ubuntu, so the onedir
+      # bundle is passed straight in via the scripts' $1 override. All three
+      # scripts pick the architecture from `uname -m`.
+      - name: Build Linux AppImage, .deb, .rpm
+        if: runner.os == 'Linux'
+        run: |
+          ./packaging/linux/build-appimage.sh packaging/dist/netgeo
+          ./packaging/linux/build-deb.sh packaging/dist/netgeo
+          ./packaging/linux/build-rpm.sh packaging/dist/netgeo
 
+      - name: Stage Linux release files
+        if: runner.os == 'Linux'
+        run: ./packaging/linux/stage-release.sh release-out packaging/dist/netgeo
+
+      # ---------------------------- Windows -------------------------------
       - name: Ensure Inno Setup (iscc) is available
-        if: matrix.os == 'windows-latest'
+        if: runner.os == 'Windows'
         shell: pwsh
         run: |
           if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
@@ -112,87 +176,26 @@ jobs:
             echo "C:\Program Files (x86)\Inno Setup 6" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           }
 
-      - name: Read app version from source of truth
-        # backend/app/core/config.py APP_VERSION — see that file's comment.
-        if: matrix.os == 'windows-latest'
-        id: appver
+      - name: Build Windows installer (Inno Setup; signed later by SignPath on release)
+        if: runner.os == 'Windows'
+        working-directory: packaging/windows
         shell: pwsh
         run: |
-          $m = Select-String -Path backend/app/core/config.py -Pattern '^APP_VERSION = "([^"]+)"'
-          echo "version=$($m.Matches[0].Groups[1].Value)" >> $env:GITHUB_OUTPUT
+          $arch = if ("${{ matrix.arch }}" -eq "arm64") { "/DMyArch=arm64" } else { "/DMyArch=x64compatible" }
+          iscc /DMyAppVersion=${{ steps.appver.outputs.version }} $arch netgeo.iss
 
-      - name: Build Windows installer (Inno Setup; signed later by SignPath on release)
-        if: matrix.os == 'windows-latest'
-        working-directory: packaging/windows
-        run: iscc /DMyAppVersion=${{ steps.appver.outputs.version }} netgeo.iss
-
-      - name: Upload Windows installer
+      # SignPath signs a GitHub artifact of this same run, so the unsigned
+      # installer is uploaded separately (only when signing is on); the
+      # release artifact is staged below from the signed or unsigned file.
+      - name: Upload unsigned installer for SignPath
         id: upload_installer
-        if: matrix.os == 'windows-latest'
+        if: runner.os == 'Windows' && env.SIGNPATH_ENABLED == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: netgeo-installer-windows-unsigned
+          name: netgeo-signpath-input-${{ matrix.leg }}
           path: packaging/windows/dist-installer/*.exe
           if-no-files-found: error
-
-      - name: Build Linux install-ready tarball
-        if: matrix.os == 'ubuntu-22.04'
-        run: |
-          mkdir -p packaging/tarball/netgeo
-          cp -r packaging/dist/netgeo packaging/tarball/netgeo/netgeo
-          cp -r packaging/linux packaging/tarball/netgeo/linux
-          cp -r packaging/icons packaging/tarball/netgeo/icons
-          tar -C packaging/tarball -czf packaging/netgeo-linux-x86_64.tar.gz netgeo
-
-      - name: Upload Linux install-ready tarball
-        if: matrix.os == 'ubuntu-22.04'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: netgeo-installer-linux-unsigned
-          path: packaging/netgeo-linux-x86_64.tar.gz
-          if-no-files-found: error
-
-      # build-appimage.sh normally chains after build-in-container.sh
-      # (podman, for building on a non-Ubuntu dev machine — see that
-      # script). This runner already IS glibc-2.35 Ubuntu, so the onedir
-      # bundle from the "PyInstaller build" step above (packaging/dist/
-      # netgeo) is passed straight in via the script's $1 override —
-      # no container needed here, no script rewrite either.
-      - name: Build Linux AppImage
-        if: matrix.os == 'ubuntu-22.04'
-        run: ./packaging/linux/build-appimage.sh packaging/dist/netgeo
-
-      - name: Upload Linux AppImage
-        if: matrix.os == 'ubuntu-22.04'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: netgeo-appimage-linux-unsigned
-          path: packaging/NetGeo-x86_64.AppImage
-          if-no-files-found: error
-
-      - name: Build Linux .deb package
-        if: matrix.os == 'ubuntu-22.04'
-        run: ./packaging/linux/build-deb.sh packaging/dist/netgeo
-
-      - name: Upload Linux .deb package
-        if: matrix.os == 'ubuntu-22.04'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: netgeo-deb-linux-unsigned
-          path: packaging/*.deb
-          if-no-files-found: error
-
-      - name: Build Linux .rpm package
-        if: matrix.os == 'ubuntu-22.04'
-        run: ./packaging/linux/build-rpm.sh packaging/dist/netgeo
-
-      - name: Upload Linux .rpm package
-        if: matrix.os == 'ubuntu-22.04'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: netgeo-rpm-linux-unsigned
-          path: packaging/*.rpm
-          if-no-files-found: error
+          retention-days: 7
 
       # -----------------------------------------------------------------
       # Windows code signing — SignPath Foundation (free OSS program).
@@ -210,7 +213,7 @@ jobs:
       # Action pinned by full commit SHA (tag v3.0).
       - name: Submit Windows signing request (SignPath)
         id: signpath
-        if: matrix.os == 'windows-latest' && env.SIGNPATH_ENABLED == 'true'
+        if: runner.os == 'Windows' && env.SIGNPATH_ENABLED == 'true'
         uses: signpath/github-action-submit-signing-request@f6d04783b4569d051e0c80105fe66e82819d0092 # v3.0
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -227,7 +230,7 @@ jobs:
             version: "${{ steps.appver.outputs.version }}"
 
       - name: Verify Authenticode signature of the installer
-        if: matrix.os == 'windows-latest' && env.SIGNPATH_ENABLED == 'true'
+        if: runner.os == 'Windows' && env.SIGNPATH_ENABLED == 'true'
         shell: pwsh
         run: |
           $exe = Get-ChildItem packaging/dist-signed -Filter *.exe | Select-Object -First 1
@@ -236,19 +239,44 @@ jobs:
           $sig | Format-List Status, StatusMessage, SignerCertificate
           if ($sig.Status -ne 'Valid') { throw "installer signature is not valid: $($sig.Status)" }
 
-      - name: Upload signed Windows installer
-        if: matrix.os == 'windows-latest' && env.SIGNPATH_ENABLED == 'true'
+      - name: Stage Windows installer
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$SIGNPATH_ENABLED" = "true" ]; then dir=packaging/dist-signed; else dir=packaging/windows/dist-installer; fi
+          mkdir -p release-out
+          cp "$(ls "$dir"/*.exe | head -1)" "release-out/netgeo_${{ steps.appver.outputs.version }}_windows_${{ matrix.arch }}.exe"
+
+      # ---------------------------- macOS ---------------------------------
+      # Ad-hoc signed only (`codesign -s -`): no Apple Developer ID, so no
+      # notarization. First launch needs right-click > Open (Gatekeeper).
+      - name: Build macOS .app and .dmg
+        if: runner.os == 'macOS'
+        run: ./packaging/macos/build-dmg.sh release-out
+
+      # ---------------------------- all legs ------------------------------
+      - name: Upload release files
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: netgeo-installer-windows-signed
-          path: packaging/dist-signed/*.exe
+          name: netgeo-release-${{ matrix.leg }}
+          path: release-out/*
           if-no-files-found: error
 
+      - name: Upload raw onedir bundle (manual runs only, for debugging)
+        if: github.event_name == 'workflow_dispatch' && runner.os != 'macOS'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: netgeo-bundle-${{ matrix.leg }}
+          path: packaging/dist/netgeo/
+          retention-days: 3
+
   # ---------------------------------------------------------------------
-  # Publish the artifacts this job already built to a GitHub Release, so
-  # tagging a version produces something the public can actually download
-  # (previously: 12 tagged releases, zero assets — CI artifacts expire
-  # after 90 days and aren't public downloads).
+  # Publish the artifacts the build job already produced to a GitHub Release,
+  # so tagging a version yields public downloads (CI artifacts expire after 90
+  # days and aren't public). `needs` is satisfied when only the
+  # continue-on-error leg (windows-arm64) failed; its files are then simply
+  # absent and the generated notes say so.
   # ---------------------------------------------------------------------
   release:
     needs: build
@@ -257,48 +285,19 @@ jobs:
     permissions:
       contents: write
     steps:
-      # Prefer the SignPath-signed installer; fall back to the unsigned one only
-      # when signing is not configured (the build job fails if signing was
-      # configured but did not succeed, so this never masks a signing error).
-      - name: Download signed Windows installer
-        id: dl_signed
-        continue-on-error: true
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: netgeo-installer-windows-signed
-          path: dist-release
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - name: Download unsigned Windows installer (signing not configured)
-        if: steps.dl_signed.outcome != 'success'
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: netgeo-installer-windows-unsigned
-          path: dist-release
-
+      # Each leg already stages the SignPath-signed installer when signing is on.
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: netgeo-installer-linux-unsigned
-          path: dist-release
-
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: netgeo-appimage-linux-unsigned
-          path: dist-release
-
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: netgeo-deb-linux-unsigned
-          path: dist-release
-
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: netgeo-rpm-linux-unsigned
+          pattern: netgeo-release-*
+          merge-multiple: true
           path: dist-release
 
       # Integrity manifest for every published artifact. Built here (after the
       # download, before upload) so it covers exactly the bytes that get
       # attached. Users verify with:  sha256sum -c SHA256SUMS
-      # The Windows installer carries an Authenticode signature (SignPath). For
+      # The Windows installers carry an Authenticode signature (SignPath). For
       # everything else, the maintainer attaches SHA256SUMS.asc (detached GPG
       # signature) after the release exists: scripts/release/sign-release.sh.
       # The in-app updater does not download these artifacts (it pulls a tag via
@@ -314,14 +313,23 @@ jobs:
           sha256sum -c SHA256SUMS
           cat SHA256SUMS
 
+      - name: Generate release notes header
+        run: |
+          set -euo pipefail
+          v="$(sed -n 's/^APP_VERSION = "\(.*\)"/\1/p' backend/app/core/config.py)"
+          {
+            ./scripts/release/gen-release-notes.sh dist-release "$v"
+            echo
+            echo "Code signing policy, team roles and privacy policy: [CODE_SIGNING_POLICY.en.md](https://github.com/${{ github.repository }}/blob/main/CODE_SIGNING_POLICY.en.md)"
+            echo
+            echo "Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org)"
+          } > release-notes.md
+
       - uses: softprops/action-gh-release@f3cad8bcbf209fe591aa1823e372c5d96b7fc800 # v2.3.1
         with:
           files: dist-release/*
           fail_on_unmatched_files: true
-          body: |
-            Verify your download: `sha256sum -c SHA256SUMS` (and `SHA256SUMS.asc` once the maintainer has attached it).
-            The Windows installer is signed with Authenticode.
-
-            Code signing policy, team roles and privacy policy: [CODE_SIGNING_POLICY.en.md](https://github.com/${{ github.repository }}/blob/main/CODE_SIGNING_POLICY.en.md)
-
-            Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org)
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          body_path: release-notes.md

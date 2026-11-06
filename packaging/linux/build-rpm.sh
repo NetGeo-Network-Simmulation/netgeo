@@ -28,6 +28,9 @@ if [ -z "$VERSION" ]; then
     exit 1
 fi
 
+RPM_ARCH="$(uname -m)"  # x86_64 | aarch64 — native build only
+case "$RPM_ARCH" in x86_64|aarch64) ;; *) echo "error: unsupported architecture $RPM_ARCH" >&2; exit 1 ;; esac
+
 rm -rf "$TOPDIR"
 mkdir -p "$TOPDIR"/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
 DESKTOP_FILE="$TOPDIR/netgeo.desktop"
@@ -50,7 +53,7 @@ if [ -z "$BUILT_RPM" ]; then
     exit 1
 fi
 
-OUT_FILE="$OUT_DIR/netgeo-${VERSION}-1.x86_64.rpm"
+OUT_FILE="$OUT_DIR/netgeo-${VERSION}-1.${RPM_ARCH}.rpm"
 cp "$BUILT_RPM" "$OUT_FILE"
 
 echo "Built: $OUT_FILE ($(du -h "$OUT_FILE" | cut -f1))"

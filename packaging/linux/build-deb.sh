@@ -5,7 +5,7 @@
 # gives a clean `apt remove netgeo`.
 #
 # ponytail: dpkg-deb is already present here and on the ubuntu-22.04 CI
-# runner — no fpm/nfpm dependency needed for a single (amd64) architecture.
+# runner — no fpm/nfpm dependency needed for a native build (amd64 or arm64, picked from uname -m).
 set -euo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." &>/dev/null && pwd)"
@@ -27,6 +27,12 @@ if [ -z "$VERSION" ]; then
     echo "error: could not read APP_VERSION from backend/app/core/config.py" >&2
     exit 1
 fi
+
+case "$(uname -m)" in
+    x86_64)  DEB_ARCH=amd64 ;;
+    aarch64) DEB_ARCH=arm64 ;;
+    *) echo "error: unsupported architecture $(uname -m)" >&2; exit 1 ;;
+esac
 
 echo "Building .deb staging tree at $STAGE ..."
 rm -rf "$STAGE"
@@ -69,7 +75,7 @@ Package: netgeo
 Version: $VERSION
 Section: net
 Priority: optional
-Architecture: amd64
+Architecture: $DEB_ARCH
 Depends: libgl1, libegl1, libxkbcommon0, libxcb-cursor0, libnss3, libxcomposite1, libxdamage1, libxrandr2, libxtst6, libasound2, libatspi2.0-0, libstdc++6, libx11-6, libxkbfile1, libxkbcommon-x11-0, libxcb-xkb1, libxcb-shape0, libxcb-keysyms1, libxcb-icccm4, libfreetype6, libfontconfig1, libwayland-cursor0, libpulse0, libxfixes3, libpango-1.0-0, libharfbuzz0b, libcairo2, libwayland-server0, libgbm1
 Maintainer: NetGeo <noreply@netgeo.invalid>
 Homepage: https://github.com/NetGeo-Network-Simmulation/netgeo
@@ -92,7 +98,7 @@ cp "$STAGE/DEBIAN/postinst" "$STAGE/DEBIAN/postrm"
 chmod 755 "$STAGE/DEBIAN/postinst" "$STAGE/DEBIAN/postrm"
 
 echo "Packing .deb ..."
-OUT_FILE="$OUT_DIR/netgeo_${VERSION}_amd64.deb"
+OUT_FILE="$OUT_DIR/netgeo_${VERSION}_${DEB_ARCH}.deb"
 rm -f "$OUT_FILE"
 dpkg-deb --root-owner-group --build "$STAGE" "$OUT_FILE"
 

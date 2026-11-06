@@ -3,9 +3,13 @@
 pyinstaller==6.22.2
 # pywebview IS a launcher.py runtime dependency (native window, falls back
 # to the system browser if this is missing or its backend fails to start —
-# see README.md). [pyside6] pulls qtpy + PySide6 so the native window ships
-# as a self-contained Qt runtime instead of depending on system WebKitGTK/
-# PyGObject typelibs (which PyInstaller has no hook to collect at all).
-pywebview[pyside6]==6.2.1
-PySide6==6.11.2
-QtPy==2.4.3
+# see README.md). Linux/Windows: [pyside6] pulls qtpy + PySide6 so the native
+# window ships as a self-contained Qt runtime instead of depending on system
+# WebKitGTK/PyGObject typelibs (which PyInstaller has no hook to collect at
+# all). macOS: plain pywebview — its pyobjc base deps give the Cocoa/WKWebView
+# backend, so no Qt (and no 400 MB QtWebEngine) is bundled in the .dmg.
+# darwin line first: scripts/gen_third_party.py keeps the LAST pin per name (needs the pyside6 extras)
+pywebview==6.2.1 ; sys_platform == "darwin"
+pywebview[pyside6]==6.2.1 ; sys_platform != "darwin"
+PySide6==6.11.2 ; sys_platform != "darwin"
+QtPy==2.4.3 ; sys_platform != "darwin"

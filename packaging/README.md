@@ -34,14 +34,25 @@ ini). Ini **kerangka** — hal paling sederhana yang jalan, bukan produk jadi.
   `NetGeo-x86_64.AppImage` via `linuxdeploy` + `linuxdeploy-plugin-appimage`,
   diunduh sesuai kebutuhan ke `packaging/linux/.appimage-tools/`,
   di-gitignore).
+- `linux/stage-release.sh` — mengumpulkan .deb/.rpm/.AppImage + tarball ke
+  `netgeo_<versi>_linux_<amd64|arm64>.<ext>` (arsitektur = `uname -m`,
+  build native saja; arm64 dibangun di runner `ubuntu-24.04-arm`).
+- `macos/build-dmg.sh` — `NetGeo.app` (PyInstaller `BUNDLE`, backend jendela
+  Cocoa/WKWebView, tanpa Qt) + ad-hoc `codesign -s -` + `.dmg` via `hdiutil`.
+  Tidak dinotarisasi: pengguna klik-kanan > Open saat pertama (Gatekeeper),
+  atau `xattr -dr com.apple.quarantine /Applications/NetGeo.app`. Belum
+  pernah dijalankan di Mac asli (CI-only).
 - `windows/netgeo.iss` — script Inno Setup yang menghasilkan
   `netgeo-<version>-setup.exe` per-user (shortcut Start Menu + Desktop
   opsional, uninstaller, tanpa hak admin).
-- `../.github/workflows/desktop.yml` — build bundle onedir unsigned di
-  `windows-latest` + `ubuntu-22.04` (dipin, bukan `ubuntu-latest` — lihat
-  komentar di workflow-nya untuk alasannya), lalu membungkusnya jadi
-  artifact siap-install per platform (Windows: `.exe` Inno Setup; Linux:
-  tarball dari bundle + `linux/`), upload keduanya. Trigger:
+- `../.github/workflows/desktop.yml` — matriks 6 leg: linux amd64
+  (`ubuntu-22.04`, glibc 2.35) + arm64 (`ubuntu-24.04-arm`, glibc 2.39 karena
+  wheel PySide6 aarch64 bertag manylinux_2_39), windows x64 + arm64
+  (`windows-11-arm`, best-effort/continue-on-error), macOS arm64 (`macos-14`)
+  + Intel (`macos-15-intel`; `macos-13` sudah dipensiunkan GitHub). Tiap leg
+  membangun bundle onedir secara native, membungkusnya jadi installer, dan
+  meng-upload `netgeo-release-<leg>`; job `release` (tag `v*`) menggabungkan
+  semuanya, membuat `SHA256SUMS` dan GitHub Release. Trigger:
   `workflow_dispatch` dan tag `v*` saja (bukan tiap push). *Signing*
   Windows (terpisah dari installer) adalah stub step yang dimatikan
   (`if: false`) — tidak ada kredensial jenis apa pun di repo ini.

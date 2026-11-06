@@ -42,9 +42,19 @@ if [ ! -x "$BUNDLE_DIR/netgeo" ]; then
     exit 1
 fi
 
+# Native build only (CI uses an arm64 runner for aarch64): tool + AppImage arch follow the host.
+ARCH="$(uname -m)"
+case "$ARCH" in
+    x86_64)  LD_SHA=c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d
+             PL_SHA=992d502a248e14ab185448ddf6f6e7d25558cb84d4623c354c3af350c25fccb3 ;;
+    aarch64) LD_SHA=620095110d693282b8ebeb244a95b5e911cf8f65f76c88b4b47d16ae6346fcff
+             PL_SHA=83c292149274965a865dcd44c135cfca8ba28c6b7de3eb628d4b8b5f248af17c ;;
+    *) echo "error: unsupported architecture $ARCH" >&2; exit 1 ;;
+esac
+
 mkdir -p "$TOOLS_DIR"
-LINUXDEPLOY="$TOOLS_DIR/linuxdeploy-x86_64.AppImage"
-PLUGIN="$TOOLS_DIR/linuxdeploy-plugin-appimage-x86_64.AppImage"
+LINUXDEPLOY="$TOOLS_DIR/linuxdeploy-$ARCH.AppImage"
+PLUGIN="$TOOLS_DIR/linuxdeploy-plugin-appimage-$ARCH.AppImage"
 # ponytail: pinned dated release tags, not "continuous" (a rolling tag —
 # the file behind it changes over time, so a rebuild months later would
 # silently pack a different linuxdeploy/appimagetool). Bump these two
@@ -53,8 +63,8 @@ PLUGIN="$TOOLS_DIR/linuxdeploy-plugin-appimage-x86_64.AppImage"
 # SHA-256 (a re-pushed release asset or a hijacked CDN must fail the build, not
 # get packed into the shipped AppImage). Bump URL and hash together.
 for triple in \
-    "$LINUXDEPLOY c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage" \
-    "$PLUGIN 992d502a248e14ab185448ddf6f6e7d25558cb84d4623c354c3af350c25fccb3 https://github.com/linuxdeploy/linuxdeploy-plugin-appimage/releases/download/1-alpha-20250213-1/linuxdeploy-plugin-appimage-x86_64.AppImage"
+    "$LINUXDEPLOY $LD_SHA https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-$ARCH.AppImage" \
+    "$PLUGIN $PL_SHA https://github.com/linuxdeploy/linuxdeploy-plugin-appimage/releases/download/1-alpha-20250213-1/linuxdeploy-plugin-appimage-$ARCH.AppImage"
 do
     read -r dest sha url <<<"$triple"
     if [ ! -f "$dest" ]; then
@@ -103,8 +113,8 @@ cp "$REPO_ROOT/packaging/icons/netgeo-256.png" "$APPDIR/netgeo.png"
 
 echo "Packing AppImage ..."
 cd "$OUT_DIR"
-rm -f NetGeo-x86_64.AppImage
-ARCH=x86_64 "$PLUGIN" $RUN_FLAG --appdir "$APPDIR"
-mv ./*-x86_64.AppImage NetGeo-x86_64.AppImage 2>/dev/null || true
+rm -f "NetGeo-$ARCH.AppImage"
+ARCH="$ARCH" "$PLUGIN" $RUN_FLAG --appdir "$APPDIR"
+mv ./*-"$ARCH".AppImage "NetGeo-$ARCH.AppImage" 2>/dev/null || true
 
-echo "Built: $OUT_DIR/NetGeo-x86_64.AppImage ($(du -h "$OUT_DIR/NetGeo-x86_64.AppImage" | cut -f1))"
+echo "Built: $OUT_DIR/NetGeo-$ARCH.AppImage ($(du -h "$OUT_DIR/NetGeo-$ARCH.AppImage" | cut -f1))"

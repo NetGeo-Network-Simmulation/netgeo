@@ -133,13 +133,15 @@ NetGeo hadir dalam lima bentuk. Unduhannya besar dengan sengaja: jendela native 
 | 5 | Online penuh | browser | server kamu | online | **jalan hari ini** - instalasi Docker di bawah |
 
 **Unduh rilis (tercepat).** Ambil aset dari [Releases](https://github.com/NetGeo-Network-Simmulation/netgeo/releases/latest):
-`NetGeo-x86_64.AppImage` (Linux, `chmod +x` lalu jalankan), `netgeo_<versi>_amd64.deb` (Debian/Ubuntu),
-`netgeo-<versi>-1.x86_64.rpm` (Fedora/RHEL), `netgeo-<versi>-setup.exe` (Windows, masih butuh QA di Windows asli),
-dan `netgeo-linux-x86_64.tar.gz`. Di keluarga Debian dan Fedora, pilih `.deb`/`.rpm`: package manager memasang runtime Qt untukmu.
+file bernama `netgeo_<versi>_<os>_<arch>.<ext>` dengan `<os>` = `linux`/`windows`/`macos` dan `<arch>` = `amd64`/`arm64`:
+`.deb` (Debian/Ubuntu), `.rpm` (Fedora/RHEL), `.AppImage` dan `.tar.gz` (Linux), `.exe` (Windows, masih butuh QA di Windows asli;
+arm64 best-effort), `.dmg` (macOS arm64 dan Intel, tanpa notarization: klik-kanan > Open saat pertama dibuka).
+Linux amd64 butuh glibc 2.35+, Linux arm64 glibc 2.39+ (Ubuntu 24.04+). Di keluarga Debian dan Fedora, pilih `.deb`/`.rpm`:
+package manager memasang runtime Qt untukmu.
 
 ```bash
-sudo apt install ./netgeo_<versi>_amd64.deb      # Debian, Ubuntu
-sudo dnf install ./netgeo-<versi>-1.x86_64.rpm   # Fedora, RHEL
+sudo apt install ./netgeo_<versi>_linux_<arch>.deb   # Debian, Ubuntu
+sudo dnf install ./netgeo_<versi>_linux_<arch>.rpm   # Fedora, RHEL
 ```
 
 **Docker / server (bentuk 5).** Butuh Git, Docker + Compose, dan port **8090** yang bebas (ubah dengan `HTTP_PORT`).
