@@ -34,3 +34,43 @@ describe('token persistence window', () => {
     expect(sessionStorage.getItem('netgeo.token')).toBeNull();
   });
 });
+
+describe('session renewal (T5)', () => {
+  it('shares one renewal across concurrent 401s and reports failure as false', async () => {
+    vi.resetModules();
+    const token = await import('./token');
+    expect(await token.renewSession()).toBe(false); // no renewer: 401 is final
+    const fn = vi.fn().mockResolvedValue(true);
+    token.setSessionRenewer(fn);
+    expect(await Promise.all([token.renewSession(), token.renewSession()])).toEqual([true, true]);
+    expect(fn).toHaveBeenCalledTimes(1);
+    token.setSessionRenewer(() => Promise.reject(new Error('cookie gone')));
+    expect(await token.renewSession()).toBe(false);
+  });
+
+  it('client retries a 401 once after renewal, and signs out when renewal fails', async () => {
+    vi.resetModules();
+    localStorage.clear();
+    const token = await import('./token');
+    const { http } = await import('./client');
+    token.setToken('old', 60);
+    const unauth = vi.fn();
+    token.setUnauthorizedHandler(unauth);
+    let calls = 0;
+    http.defaults.adapter = async (cfg) => {
+      calls += 1;
+      const auth = (cfg.headers as unknown as Record<string, string>).Authorization;
+      if (auth === 'Bearer new') return { data: { ok: 1 }, status: 200, statusText: 'OK', headers: {}, config: cfg };
+      const { AxiosError } = await import('axios');
+      throw new AxiosError('x', '401', cfg, null, { data: {}, status: 401, statusText: '', headers: {}, config: cfg });
+    };
+    token.setSessionRenewer(async () => { token.setToken('new', 60); return true; });
+    expect((await http.get('/projects')).data).toEqual({ ok: 1 });
+    expect(calls).toBe(2);
+    expect(unauth).not.toHaveBeenCalled();
+    token.setToken('old', 60);
+    token.setSessionRenewer(async () => false);
+    await expect(http.get('/projects')).rejects.toMatchObject({ status: 401 });
+    expect(unauth).toHaveBeenCalledTimes(1);
+  });
+});

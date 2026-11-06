@@ -41,7 +41,7 @@ import {
   type PageMeta,
   type PageParams,
 } from './envelope';
-import { getToken, notifyUnauthorized } from './token';
+import { getToken, notifyUnauthorized, renewSession } from './token';
 import { runtimeApiBase } from '@/config/runtimeProfile';
 
 export const API_BASE = runtimeApiBase();
@@ -118,7 +118,7 @@ http.interceptors.response.use(
     }
     return res;
   },
-  (err: AxiosError<{ detail?: unknown; error?: ApiErrorBody; message?: string }>) => {
+  async (err: AxiosError<{ detail?: unknown; error?: ApiErrorBody; message?: string }>) => {
     const data = err.response?.data;
     const envError = data?.error;
     // A 401 on an authenticated request means the session is dead (expired or
@@ -134,6 +134,12 @@ http.interceptors.response.use(
       !url.includes('/auth/login') &&
       !url.includes('/auth/change-password')
     ) {
+      // Native-offline can re-claim its local session: retry once with it.
+      const cfg = err.config as (typeof err.config & { _renewed?: boolean }) | undefined;
+      if (cfg && !cfg._renewed && !url.includes('/auth/') && (await renewSession())) {
+        cfg._renewed = true;
+        return http.request(cfg);
+      }
       notifyUnauthorized();
     }
     const apiError: ApiError = {

@@ -73,3 +73,19 @@ export function setUnauthorizedHandler(fn: (() => void) | null): void {
 export function notifyUnauthorized(): void {
   onUnauthorized?.();
 }
+
+let renewer: (() => Promise<boolean>) | null = null;
+let renewing: Promise<boolean> | null = null;
+
+/** Register how a dead session is renewed without credentials (native-offline
+ *  re-claims its loopback session). Unset elsewhere: a 401 is final there. */
+export function setSessionRenewer(fn: (() => Promise<boolean>) | null): void {
+  renewer = fn;
+}
+
+/** True when a session was renewed. Concurrent callers share one attempt. */
+export function renewSession(): Promise<boolean> {
+  if (!renewer) return Promise.resolve(false);
+  renewing ??= renewer().catch(() => false).finally(() => { renewing = null; });
+  return renewing;
+}

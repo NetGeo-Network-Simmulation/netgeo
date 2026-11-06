@@ -8,7 +8,7 @@
  */
 import { create } from 'zustand';
 import { authApi, type ApiError } from '@/api/client';
-import { getToken, setToken, setUnauthorizedHandler } from '@/api/token';
+import { getToken, setSessionRenewer, setToken, setUnauthorizedHandler } from '@/api/token';
 
 interface AuthState {
   isAuthenticated: boolean;
@@ -92,6 +92,11 @@ export const useAuthStore = create<AuthState>((set) => ({
     try {
       const { access_token, expires_in } = await authApi.nativeSession();
       setToken(access_token, expires_in);
+      setSessionRenewer(async () => {
+        const next = await authApi.nativeSession();
+        setToken(next.access_token, next.expires_in);
+        return true;
+      });
       set({
         isAuthenticated: true,
         username: 'Local desktop',
@@ -182,5 +187,8 @@ export const useAuthStore = create<AuthState>((set) => ({
 // Wire the transport-layer 401/4401 signal to a session teardown. Registered
 // once at module load; the REST client and WS layer call notifyUnauthorized().
 setUnauthorizedHandler(() => {
-  useAuthStore.getState().logout();
+  const s = useAuthStore.getState();
+  s.logout();
+  // Never drop to an unexplained empty state: say why the sign-in screen appeared.
+  useAuthStore.setState({ loginError: 'Your session has ended. Please sign in again.' });
 });
