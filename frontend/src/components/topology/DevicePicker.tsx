@@ -22,7 +22,9 @@ import { deviceCatalog, deviceByKey, type DeviceTemplate } from '@/data/deviceCa
 import { nodeColors } from '@/theme/tokens';
 import { useTopoUiStore } from '@/store/topoUiStore';
 import { useUiStore } from '@/store/uiStore';
-import { placeDevice } from '@/lib/placeDevice';
+import { placeDevice, packMatches, placePackDevice } from '@/lib/placeDevice';
+import { useQuery } from '@tanstack/react-query';
+import { deviceTypesApi } from '@/api/client';
 import { zc } from '@/theme/z';
 import type { NodeKind } from '@/api/types';
 import { cn } from '@/lib/cn';
@@ -67,6 +69,7 @@ export function DevicePicker() {
   const projectId = useUiStore((s) => s.projectId);
   const [q, setQ] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const packsQ = useQuery({ queryKey: ['device-types'], queryFn: () => deviceTypesApi.list(), staleTime: Infinity, enabled: open });
 
   // Focus the search field whenever the modal opens; reset the query on close.
   useEffect(() => {
@@ -92,6 +95,7 @@ export function DevicePicker() {
     closePicker();
   };
 
+  const packHits = (packsQ.data ?? []).filter((dt) => dt.vendor && packMatches(dt, q)).slice(0, 12);
   const matches = (d: DeviceTemplate) =>
     !query ||
     d.label.toLowerCase().includes(query) ||
@@ -125,6 +129,7 @@ export function DevicePicker() {
               if (e.key === 'Enter') {
                 const first = deviceCatalog.flatMap((g) => g.devices).find(matches);
                 if (first) pick(first);
+                else if (packHits[0] && projectId) { placePackDevice(projectId, packHits[0], pickerPos ?? undefined); closePicker(); }
               }
             }}
             placeholder="Search devices, templates, vendors…"
@@ -171,7 +176,25 @@ export function DevicePicker() {
             );
           })}
 
-          {query && deviceCatalog.every((g) => g.devices.every((d) => !matches(d))) && (
+          {packHits.length > 0 && (
+            <section>
+              <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-fg/35">Vendor catalog</h3>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {packHits.map((dt) => (
+                  <button
+                    key={dt.id}
+                    onClick={() => { if (projectId) { placePackDevice(projectId, dt, pickerPos ?? undefined); closePicker(); } }}
+                    className="rounded-lg border border-fg/8 bg-fg/4 p-2.5 text-left text-xs transition-all duration-fast hover:border-fg/20 hover:bg-fg/8"
+                  >
+                    <span className="block truncate font-medium text-fg/90">{dt.name}</span>
+                    <span className="block truncate text-[10px] text-fg/40">{dt.vendor}{dt.sku ? ` · ${dt.sku}` : ''}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {query && packHits.length === 0 && deviceCatalog.every((g) => g.devices.every((d) => !matches(d))) && (
             <p className="px-1 py-6 text-center text-sm text-fg/40">No device matches “{q}”.</p>
           )}
         </div>

@@ -8,7 +8,8 @@
 import { useTopologyStore } from '@/store/topologyStore';
 import { nodesApi } from '@/api/client';
 import { deviceByKey } from '@/data/deviceCatalog';
-import type { NodeModel } from '@/api/types';
+import type { NodeModel, NodeKind, Nos } from '@/api/types';
+import type { DeviceType } from '@/api/client';
 
 /**
  * Suggest the next per-type auto-name ("EdgeRouter1", "EdgeRouter2", …) by
@@ -34,9 +35,33 @@ function staggeredPos(count: number): { x: number; y: number } {
   return { x: 120 + (count % 6) * 48, y: 120 + (count % 6) * 48 };
 }
 
+/** Vendor/model/SKU/id match for the Add palette's pack catalog (F3). */
+export function packMatches(dt: DeviceType, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  return !!q && [dt.vendor, dt.name, dt.sku, dt.id].some((f) => f?.toLowerCase().includes(q));
+}
+
+const PACK_KINDS = new Set<string>(['router', 'switch', 'host', 'ap', 'cpe', 'olt', 'firewall', 'server', 'cloud']);
+
+/** Place a pack device; the backend fills its ports from `device_type_id`. */
+export function placePackDevice(projectId: string, dt: DeviceType, pos?: { x: number; y: number }): void {
+  const kind = (PACK_KINDS.has(dt.icon ?? '') ? dt.icon : 'switch') as NodeKind;
+  const nos = ((dt as { nos?: string[] | null }).nos?.[0] ?? 'forgeos') as Nos;
+  place(projectId, { label: dt.name, kind, defaultNos: nos }, pos, dt.id);
+}
+
 export function placeDevice(projectId: string, key: string, pos?: { x: number; y: number }): void {
   const tpl = deviceByKey[key];
   if (!tpl) return;
+  place(projectId, tpl, pos);
+}
+
+function place(
+  projectId: string,
+  tpl: { label: string; kind: NodeKind; defaultNos: Nos },
+  pos?: { x: number; y: number },
+  deviceTypeId?: string,
+): void {
   const { nodes, upsertNode, removeNode, select } = useTopologyStore.getState();
   const { x, y } = pos ?? staggeredPos(nodes.size);
 
@@ -58,7 +83,7 @@ export function placeDevice(projectId: string, key: string, pos?: { x: number; y
   upsertNode(draft);
   select({ nodeId: tempId });
   void nodesApi
-    .create({ project_id: projectId, name: draft.name, kind: draft.kind, nos: draft.nos, mode: 'sim', x, y })
+    .create({ project_id: projectId, name: draft.name, kind: draft.kind, nos: draft.nos, mode: 'sim', x, y, device_type_id: deviceTypeId })
     .then((real) => {
       removeNode(tempId);
       upsertNode(real);
