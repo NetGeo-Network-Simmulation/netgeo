@@ -10,7 +10,7 @@
  *
  * Honest deviations from the clay mock (the backend has no data for them):
  *  - No Archived status — the Project model has no archive flag, so every card
- *    shows Active and there is no Archive action.
+ *    shows a derived status (Open / Ready / Empty) and there is no Archive action.
  *  - "Created" replaces the mock's "Modified" — the model only has created_at.
  *  - No thumbnails / owner — no snapshot image or owner field exists, so cards
  *    use a schematic placeholder and the table drops the Owner column.
@@ -256,6 +256,11 @@ export function ProjectsWorkspace() {
 
 function ProjectCard({ project, onOpen, onExport, onDelete }: { project: Project; onOpen: () => void; onExport: () => void; onDelete: () => void }) {
   const counts = useCounts(project.id);
+  const isOpen = useUiStore((s) => s.projectId === project.id);
+  // Status is derived from what we know: no archive flag exists on Project.
+  const [statusLabel, dot, tone] = isOpen
+    ? ['Open', 'bg-success', 'text-success']
+    : counts?.nodes === 0 ? ['Empty', 'bg-fg-muted', 'text-fg-muted'] : ['Ready', 'bg-info', 'text-info'];
   return (
     <div className="group relative flex flex-col gap-4 rounded-xl border border-fg/10 bg-panel-2 p-5 text-left shadow-soft transition-colors hover:border-accent/40">
       <div className="flex items-center gap-3">
@@ -276,8 +281,8 @@ function ProjectCard({ project, onOpen, onExport, onDelete }: { project: Project
       <button onClick={onOpen} aria-label={`Open ${project.name} workspace`} className="relative grid h-28 place-items-center overflow-hidden rounded-lg border border-fg/10 bg-recess/25">
         <Network className="h-8 w-8 text-fg/10" aria-hidden />
         <span className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded border border-fg/10 bg-surface px-2 py-0.5 backdrop-blur-sm">
-          <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden />
-          <span className="font-mono text-[11px] text-success">Active</span>
+          <span className={`h-1.5 w-1.5 rounded-full ${dot}`} aria-hidden />
+          <span className={`font-mono text-[11px] ${tone}`}>{statusLabel}</span>
         </span>
         {/* Hover / focus affordance for the card's Open action. */}
         <span className="pointer-events-none absolute inset-0 grid place-items-center bg-recess/70 opacity-0 backdrop-blur-[1px] transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">

@@ -343,7 +343,7 @@ export function Rack3DElevationPanel() {
     [sel, topoQ.data],
   );
   const [pick, setPick] = useState<{ devId: string; portIx: number } | null>(null);
-  const [status, setStatus] = useState('Klik perangkat di scene');
+  const [status, setStatus] = useState('Click a device in the scene');
   const [error, setError] = useState<string | null>(null);
   const lastRePort = useRePortUndo((s) => s.last);
   const rememberRePort = useRePortUndo((s) => s.remember);
@@ -397,7 +397,7 @@ export function Rack3DElevationPanel() {
     mutationFn: (v: { rackId: string; profile: string }) =>
       physicalApi.updateRack(v.rackId, { enclosure_profile: v.profile }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['topology', projectId] }),
-    onError: () => setError('Gagal menyimpan profil enclosure.'),
+    onError: () => setError('Could not save the enclosure profile.'),
   });
 
   // Cable Mode (NG-PH3D P2): a patched port pair becomes a real logical link
@@ -427,7 +427,7 @@ export function Rack3DElevationPanel() {
     // without this the 2D canvas/map link only appeared once `invalidate()`'s
     // refetch came back, a full extra round-trip after the backend accepted it.
     onSuccess: (link) => { setError(null); useTopologyStore.getState().upsertLink(link); invalidate(); },
-    onError: (e) => setError((e as unknown as ApiError).message || 'Gagal menyimpan kabel.'),
+    onError: (e) => setError((e as unknown as ApiError).message || 'Could not save the cable.'),
   });
 
   const cacheRePort = useCallback((project: string, applied: AppliedRePort) => {
@@ -459,7 +459,7 @@ export function Rack3DElevationPanel() {
     const fixedPort = ifaceById.get(movedEnd === 'a' ? link.b_iface : link.a_iface);
     const targetPort = ifaceById.get(targetIfaceId);
     if (!fixedPort || !targetPort) {
-      setError('Interface kabel berubah. Muat ulang topologi lalu coba lagi.');
+      setError('The cable interface changed. Reload the topology and try again.');
       return;
     }
     const compatibility = portCompatibility(fixedPort, targetPort, 'auto');
@@ -508,7 +508,7 @@ export function Rack3DElevationPanel() {
     setAutoRackNotice(null);
     void autoRackApi.preview(projectId, { rack_ids: autoRackRackIds })
       .then(setAutoRackPreview)
-      .catch((e) => setError((e as ApiError).message || 'Gagal memuat preview auto-rack.'))
+      .catch((e) => setError((e as ApiError).message || 'Could not load the auto-rack preview.'))
       .finally(() => setAutoRackBusy(false));
   }, [projectId, autoRackRackIds]);
 
@@ -528,13 +528,13 @@ export function Rack3DElevationPanel() {
           if (node) graph.upsertNode({ ...node, rack_id: placed.rack_id, ru_start: placed.ru_start, ru_span: placed.ru_span, site_id: placed.site_id });
         }
         invalidate();
-        setStatus(`${outcome.applied.length} perangkat ditempatkan dari preview auto-rack.`);
+        setStatus(`${outcome.applied.length} devices placed from the auto-rack preview.`);
         setAutoRackPreview(null);
         setAutoRackNotice(null);
       })
       .catch((e) => {
         setAutoRackPreview(null);
-        setError((e as ApiError).message || 'Auto-rack gagal; tidak ada perangkat yang dipindahkan.');
+        setError((e as ApiError).message || 'Auto-rack failed; no devices were moved.');
       })
       .finally(() => setAutoRackBusy(false));
   }, [projectId, autoRackPreview, autoRackRackIds, invalidate]);
@@ -563,7 +563,7 @@ export function Rack3DElevationPanel() {
       for (const node of laidOut) graph.upsertNode(node);
       void Promise.allSettled(laidOut.map((node) => nodesApi.move(node.id, node.x, node.y))).then(invalidate);
     },
-    onError: (e) => setError((e as unknown as ApiError).message || 'Gagal menambah perangkat.'),
+    onError: (e) => setError((e as unknown as ApiError).message || 'Could not add the device.'),
   });
 
   // Pindah perangkat antar-rack (permintaan Surya, P2): backend is the one
@@ -581,7 +581,7 @@ export function Rack3DElevationPanel() {
       invalidate();
       setStatus('Perangkat dipindahkan.');
     },
-    onError: (e) => setError((e as unknown as ApiError).message || 'Gagal memindahkan perangkat.'),
+    onError: (e) => setError((e as unknown as ApiError).message || 'Could not move the device.'),
   });
 
   // "Latest" ref (permintaan Surya, slice C: drag straight in the 3D view,
@@ -925,7 +925,7 @@ export function Rack3DElevationPanel() {
   const selectDevice = useCallback((id: string | null) => {
     setSel(id);
     if (!id) {
-      setStatus('Klik perangkat di scene');
+      setStatus('Click a device in the scene');
       return;
     }
     const built = builtRef.current;
@@ -969,7 +969,7 @@ export function Rack3DElevationPanel() {
     const aIface = aIfaceId ? ifaceById.get(aIfaceId) : undefined;
     const bIface = bIfaceId ? ifaceById.get(bIfaceId) : undefined;
     if (!aIface || !bIface) {
-      setStatus('Port ini tidak punya interface nyata untuk dikabel');
+      setStatus('This port has no real interface to cable');
       return;
     }
     const m = mediaFor(built.registry.devices[a.devId]!.def, built.registry.devices[devId]!.def);
@@ -981,7 +981,7 @@ export function Rack3DElevationPanel() {
     const pa = devicePortWorld(built.registry, a.devId, a.portIx);
     const pb = devicePortWorld(built.registry, devId, portIx);
     const lengthM = stockLength(pa && pb ? pa.distanceTo(pb) : 1);
-    setStatus(`Menyimpan kabel ${MEDIA[m]!.label.split(' · ')[0]} · ${lengthM} m (estimate)…`);
+    setStatus(`Saving ${MEDIA[m]!.label.split(' · ')[0]} · ${lengthM} m (estimate) cable…`);
     createPatch.mutate({ aIface, bIface, media: m, lengthM });
   }, [pick, adapted, topoQ.data, createPatch]);
 
@@ -1005,7 +1005,7 @@ export function Rack3DElevationPanel() {
       setStatus(`U${u} sudah terisi — pilih U yang kosong`);
       return;
     }
-    setStatus(`Pilih perangkat untuk U${u}…`);
+    setStatus(`Pick a device for U${u}…`);
     setDevicePicker({ rackId: rackKey, ruStart: u, px });
   }, [bays]);
 
@@ -1020,7 +1020,7 @@ export function Rack3DElevationPanel() {
     const ruSpan = dt.physical?.ru ?? 1;
     const rackObj = viewRacks.find((r) => r.id === rackId);
     if (!rackObj || !canPlaceDevice(bays, rackId, ruStart, ruSpan, rackObj.ru_height ?? 42, undefined, dt.physical?.form_factor)) {
-      setStatus(`${dt.name} (${ruSpan}U) tidak muat di U${ruStart} — pilih perangkat lain atau slot lain`);
+      setStatus(`${dt.name} (${ruSpan}U) does not fit at U${ruStart} — pick another device or slot`);
       return;
     }
     setStatus(`Menambahkan ${dt.name} di U${ruStart}…`);
@@ -1119,7 +1119,7 @@ export function Rack3DElevationPanel() {
       if (cableDrag) {
         if (!cableDrag.moved && Math.hypot(e.clientX - cableDrag.startX, e.clientY - cableDrag.startY) >= 4) {
           cableDrag.moved = true;
-          setStatus('Seret ujung kabel ke port tujuan, lalu lepas');
+          setStatus('Drag the cable end to the target port, then release');
         }
         return;
       }
@@ -1180,7 +1180,7 @@ export function Rack3DElevationPanel() {
       if (!dragRef.current?.moved) { dragRef.current = null; return; }
       clearGhost();
       dragRef.current = null;
-      setStatus('Dibatalkan — tidak ada perubahan dikirim');
+      setStatus('Cancelled — nothing was sent');
     };
 
     const focusDevice = (devId: string) => {
@@ -1208,7 +1208,7 @@ export function Rack3DElevationPanel() {
         const startPoint = devicePortWorld(built.registry, cableDrag.devId, cableDrag.portIx);
         const targetPoint = devicePortWorld(built.registry, target.dev, target.port);
         if (!startIface || !targetIface) {
-          setError('Port ini tidak punya interface nyata untuk dipindahkan.');
+          setError('This port has no real interface to move.');
           return;
         }
         const lengthM = stockLength(startPoint && targetPoint ? startPoint.distanceTo(targetPoint) : 1);
@@ -1225,7 +1225,7 @@ export function Rack3DElevationPanel() {
         if (decision.commit) {
           curMove.mutate({ nodeId: cand.devId, rackId: decision.rackId, ruStart: decision.ruStart, ruSpan: cand.span });
         } else {
-          setStatus('Dibatalkan — tidak ada perubahan dikirim');
+          setStatus('Cancelled — nothing was sent');
         }
         return;
       }
@@ -1296,7 +1296,7 @@ export function Rack3DElevationPanel() {
         // reads as a bug, not a rule) — a pole/wall/strand/ceiling device
         // must never "succeed" into a 19" rack slot.
         if (!canRackMount(formFactor)) {
-          setStatus(`${currentSelNode.current.name} bukan perangkat rackmount (${formFactor}) — tidak bisa dipasang ke rak`);
+          setStatus(`${currentSelNode.current.name} is not a rackmount device (${formFactor}) — it cannot be racked`);
           return;
         }
         if (target && rackObj && canPlaceDevice(curBays, target.rackKey, target.ru, span, rackObj.ru_height ?? 42)) {
@@ -1350,8 +1350,8 @@ export function Rack3DElevationPanel() {
     setMode((prev) => {
       const on = prev !== id;
       setStatus(on
-        ? id === 'cable' ? 'Cable Mode: pilih dua port' : 'Tambah perangkat: pilih U yang kosong'
-        : 'Klik perangkat di scene');
+        ? id === 'cable' ? 'Cable Mode: pilih dua port' : 'Add device: pick an empty U'
+        : 'Click a device in the scene');
       return on ? id : null;
     });
   };
@@ -1461,7 +1461,7 @@ export function Rack3DElevationPanel() {
         <div className="flex shrink-0 items-center gap-1.5 text-xs text-fg-muted">
           Site
           <Select
-            aria-label="Site ditampilkan"
+            aria-label="Site shown"
             value={viewSiteId}
             onChange={(id) => { setViewSiteId(id); setNewRackSiteOverride(null); }}
             className="w-28"
@@ -1469,7 +1469,7 @@ export function Rack3DElevationPanel() {
           />
         </div>
         <div className="mx-1 h-5 w-px shrink-0 bg-fg/10" />
-        <div className="ng-scroll-hidden flex min-w-0 items-center gap-2 overflow-x-auto">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <button
             type="button"
             className={cn(btn(enclosuresOpen), 'shrink-0')}
@@ -1491,20 +1491,20 @@ export function Rack3DElevationPanel() {
             <Boxes className="size-3.5" /> Modules & power
           </button>
           <div className="mx-1 h-5 w-px shrink-0 bg-fg/10" />
-          <button type="button" className={cn(btn(face === 'front'), 'shrink-0')} onClick={() => setFace('front')}>Depan</button>
-          <button type="button" className={cn(btn(face === 'back'), 'shrink-0')} onClick={() => setFace('back')}>Belakang</button>
+          <button type="button" className={cn(btn(face === 'front'), 'shrink-0')} onClick={() => setFace('front')}>Front</button>
+          <button type="button" className={cn(btn(face === 'back'), 'shrink-0')} onClick={() => setFace('back')}>Back</button>
           <div className="mx-1 h-5 w-px shrink-0 bg-fg/10" />
-          <button type="button" className={cn(btn(doors), 'shrink-0')} onClick={() => setDoors((v) => !v)} title="Tutup pintu mesh depan">
-            <DoorClosed className="size-3.5" /> Pintu
+          <button type="button" className={cn(btn(doors), 'shrink-0')} onClick={() => setDoors((v) => !v)} title="Close the front mesh doors">
+            <DoorClosed className="size-3.5" /> Doors
           </button>
           <button type="button" className={cn(btn(labels), 'shrink-0')} onClick={() => setLabels((v) => !v)}>
             <Tag className="size-3.5" /> Label
           </button>
           <button type="button" className={cn(btn(anim), 'shrink-0')} onClick={() => setAnim((v) => !v)}>
-            <Zap className="size-3.5" /> Animasi
+            <Zap className="size-3.5" /> Animate
           </button>
           <div className="mx-1 h-5 w-px shrink-0 bg-fg/10" />
-          <button type="button" className={cn(btn(mode === 'cable'), 'shrink-0')} onClick={() => toggleMode('cable')} title="Buat kabel patch nyata">
+          <button type="button" className={cn(btn(mode === 'cable'), 'shrink-0')} onClick={() => toggleMode('cable')} title="Create a real patch cable">
             <Cable className="size-3.5" /> Cable Mode
           </button>
           {lastRePort?.projectId === projectId && (
@@ -1516,8 +1516,8 @@ export function Rack3DElevationPanel() {
               <Undo2 className="size-3.5" aria-hidden /> Undo re-port
             </button>
           )}
-          <button type="button" className={cn(btn(mode === 'adddev'), 'shrink-0')} onClick={() => toggleMode('adddev')} title="Tambah perangkat ke rak">
-            <Plus className="size-3.5" /> Tambah perangkat
+          <button type="button" className={cn(btn(mode === 'adddev'), 'shrink-0')} onClick={() => toggleMode('adddev')} title="Add a device to the rack">
+            <Plus className="size-3.5" /> Add device
           </button>
           <button
             type="button"
@@ -1538,7 +1538,7 @@ export function Rack3DElevationPanel() {
       )}
       {topoQ.isError && (
         <div className="pointer-events-auto flex items-center gap-1.5 rounded-xl border border-danger/25 bg-panel px-3 py-2 text-xs text-danger shadow-glass">
-          <AlertTriangle size={13} /> Gagal memuat topologi project.
+          <AlertTriangle size={13} /> Could not load the project topology.
         </div>
       )}
 
@@ -1607,8 +1607,8 @@ export function Rack3DElevationPanel() {
           <span className="text-fg">{selNode.name}</span>
           <span className="text-fg-muted">
             {selNode.rack_id
-              ? 'Seret perangkat di scene untuk memindahkannya'
-              : 'Klik U kosong di sebuah rak untuk menempatkannya'}
+              ? 'Drag the device in the scene to move it'
+              : 'Click an empty U in a rack to place it'}
           </span>
         </div>
       )}
@@ -1699,7 +1699,7 @@ export function Rack3DElevationPanel() {
           types={pickableTypes}
           busy={addDevice.isPending}
           onPick={pickDeviceType}
-          onClose={() => { setDevicePicker(null); setStatus('Dibatalkan — tidak ada perubahan dikirim'); }}
+          onClose={() => { setDevicePicker(null); setStatus('Cancelled — nothing was sent'); }}
         />
       )}
 
@@ -1745,7 +1745,7 @@ export function Rack3DElevationPanel() {
         <span className="flex items-center gap-1 text-[var(--ng-warning)]">
           <Zap size={12} /> {shownWatts} W · {wattsToBtu(shownWatts)} BTU/hr
         </span>
-        <span className="ml-auto">{deviceCount} perangkat · {links.length} kabel</span>
+        <span className="ml-auto">{deviceCount} devices · {links.length} cables</span>
         <div className="flex flex-wrap items-center gap-2">
           {[...new Set(links.map((l) => l.m))].map((k) => (
             <span key={k} className="flex items-center gap-1" title={MEDIA[k]?.label}>

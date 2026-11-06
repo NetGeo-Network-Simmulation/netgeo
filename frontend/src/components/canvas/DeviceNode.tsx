@@ -78,7 +78,7 @@ function DeviceNodeImpl({ data, selected }: NodeProps) {
           ? 'border-accent shadow-glass ring-1 ring-accent/40'
           : 'border-fg/10 hover:border-fg/25 hover:bg-fg/5',
         d.highlight && 'border-accent ring-2 ring-accent/70',
-        d.dim && 'opacity-30',
+        d.dim && 'opacity-60 grayscale',
       )}
     >
       {/* Kind accent bar */}

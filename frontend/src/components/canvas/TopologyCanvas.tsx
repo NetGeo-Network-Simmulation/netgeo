@@ -685,7 +685,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             className={cn(
               '!rounded-lg !border !border-fg/10 !bg-surface !shadow-glass backdrop-blur transition-all duration-fast',
               // Slide clear of the 360px inspector when it's open (BUG-05).
-              inspectorOpen ? '!mb-3 !mt-3 !mr-[372px]' : '!m-3',
+              inspectorOpen ? '!mb-16 !mt-3 !mr-[372px]' : '!mb-16 !m-3',
             )}
           />
         )}
