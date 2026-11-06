@@ -35,6 +35,13 @@ async def create_node(body: NodeCreate, r: Annotated[MemoryRepository, Depends(r
     ]
     # ensure node_id is set even when client supplied iface ids
     ifaces = [i.model_copy(update={"node_id": nid}) for i in ifaces]
+    if not ifaces and body.device_type_id:  # same ports the pack device declares (library view helper)
+        from app.api.device_types import device_index
+        from app.services.modules import blank_node
+
+        dev = device_index().get(body.device_type_id)
+        if dev:
+            ifaces = [i.model_copy(update={"id": new_id(), "node_id": nid}) for i in blank_node(dev).interfaces]
     node = Node(
         id=nid,
         project_id=body.project_id,

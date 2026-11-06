@@ -160,3 +160,15 @@ async def test_simulate_unknown_project_404(client):
     resp = await client.post("/api/simulate", json={"project_id": "nope", "seed": 0})
     assert resp.status_code == 404
     assert resp.json()["error"]["code"] == "NOT_FOUND"
+
+
+async def test_create_node_with_device_type_gets_pack_ports(client):
+    from app.api.device_types import device_index
+
+    did = next(i for i, d in device_index().items() if d.ports and d.nos)
+    pid = await _make_project(client, "ports")
+    resp = await client.post("/api/nodes", json={"project_id": pid, "name": "x", "kind": "switch", "device_type_id": did})
+    assert resp.status_code == 201, resp.text
+    ifaces = resp.json()["interfaces"]
+    assert ifaces and len({i["id"] for i in ifaces}) == len(ifaces)
+    assert all(i["node_id"] == resp.json()["id"] for i in ifaces)
