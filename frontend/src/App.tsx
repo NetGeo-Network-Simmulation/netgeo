@@ -20,7 +20,8 @@ import { ResizeHandles, useWindowChrome } from '@/components/shell/NativeTitleBa
 import { LoginPage } from '@/components/LoginPage';
 import { StartupSplash } from '@/components/StartupSplash';
 import { projectsApi } from '@/api/client';
-import { useUiStore } from '@/store/uiStore';
+import { useTopologySnapshot } from '@/hooks/useTopologySnapshot';
+import { useUiStore, lastProjectId, pickProject } from '@/store/uiStore';
 import { useTopologyStore } from '@/store/topologyStore';
 import { useAuthStore } from '@/store/authStore';
 import { useTopologyChannel } from '@/hooks/useTopologyChannel';
@@ -92,7 +93,7 @@ export default function App() {
   useEffect(() => {
     if (projectId || !projects) return; // wait until the list has loaded
     if (projects.length > 0) {
-      setProject(projects[0]!.id);
+      setProject(pickProject(projects, lastProjectId()).id);
       return;
     }
     if (provisioningRef.current) return;
@@ -115,9 +116,7 @@ export default function App() {
     enabled: !!projectId && isAuthenticated,
   });
 
-  useEffect(() => {
-    if (topology) loadSnapshot(topology);
-  }, [topology, loadSnapshot]);
+  useTopologySnapshot(topology, loadSnapshot);
 
   // Realtime channel (auto-reconnect) — only when a project is active.
   const conn = useTopologyChannel(isAuthenticated, projectId);

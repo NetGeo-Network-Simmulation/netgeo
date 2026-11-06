@@ -55,6 +55,31 @@ function syncPath(view: ViewMode) {
   if (window.location.pathname !== next) window.history.replaceState(null, '', next);
 }
 
+const PROJECT_KEY = 'netgeo.lastProject';
+
+/** Last opened project id, so a reload reopens it instead of the first project. */
+export function lastProjectId(): string | null {
+  try {
+    return localStorage.getItem(PROJECT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** The remembered project if it still exists, else the first one. */
+export function pickProject<T extends { id: string }>(projects: T[], last: string | null): T {
+  return projects.find((p) => p.id === last) ?? projects[0]!;
+}
+
+function rememberProject(id: string | null) {
+  try {
+    if (id) localStorage.setItem(PROJECT_KEY, id);
+    else localStorage.removeItem(PROJECT_KEY);
+  } catch {
+    /* storage unavailable: falls back to the first project */
+  }
+}
+
 function initialTheme(): ThemeMode {
   const saved = localStorage.getItem(THEME_KEY);
   if (saved === 'light') return 'light';
@@ -152,7 +177,10 @@ export const useUiStore = create<UiState>((set, get) => ({
       else if (state === 'running' || state === 'paused') next = state;
       return { simTime: t, simMetrics: metrics ?? s.simMetrics, simState: next };
     }),
-  setProject: (projectId) => set({ projectId }),
+  setProject: (projectId) => {
+    rememberProject(projectId);
+    set({ projectId });
+  },
   setViewMode: (viewMode) => {
     syncPath(viewMode);
     set((s) => {
