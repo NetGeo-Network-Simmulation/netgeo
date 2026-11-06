@@ -336,7 +336,8 @@ async def test_api_install_list_remove_roundtrip(client, packs):
     # a cabled module cannot be pulled
     wired = (await client.get(f"/api/nodes/{nid}")).json()["interfaces"]
     nim_if = next(i for i in wired if i["module_ref"] == "nim0")
-    other = (await make_node(client, node["project_id"]))[1]
+    other = (await client.post("/api/nodes", json={"project_id": node["project_id"], "name": "peer", "interfaces": [
+        {"id": "", "node_id": "", "name": "ge9", "type": "eth", "speed": 1000}]})).json()  # copper peer: the NIM port is eth
     link = await client.post("/api/links", json={"project_id": node["project_id"], "a_iface": nim_if["id"],
                                                  "b_iface": other["interfaces"][0]["id"]})
     assert link.status_code == 201, link.text

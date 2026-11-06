@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.exceptions.base import AppException
 from app.models import InstalledModule, Interface, Node
 from app.services.device_pack_archive import CAGE_MODULES, SLOT_WIDTHS
+from app.services.ifnames import pattern_base
 from app.utils.ids import new_id
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -75,6 +76,7 @@ CAGE_ACCEPTS: dict[str, frozenset[str]] = {
 }
 
 # Interface.type is the small legacy IfaceType enum; map pack port types onto it.
+_NOT_DATA_PORTS = {"console", "usb", "serial", "mini-dp", "voice", "hdmi", "vga"}
 _IFACE_TYPE = {"eth": "eth", "sfp": "sfp", "sfp+": "sfp", "sfp28": "sfp28", "qsfp": "qsfp",
                "gpon": "gpon", "wifi": "wifi"}
 
@@ -386,7 +388,9 @@ def blank_node(device: DeviceType) -> Node:
     ifaces: list[Interface] = []
     for port in device.ports or []:
         pattern = port.get("pattern") or port.get("name")
-        for name in port_names({**port, "pattern": pattern, "base": int(port.get("base", 0))}, "") if pattern else []:
+        if port.get("type") in _NOT_DATA_PORTS:  # console/usb are not interfaces of the node
+            continue
+        for name in port_names({**port, "pattern": pattern, "base": int(port.get("base", pattern_base(pattern)))}, "") if pattern else []:
             ifaces.append(Interface(id=f"{device.id}/{name}", node_id=device.id, name=name,
                                     type=_IFACE_TYPE.get(port.get("type", "eth"), "eth"),
                                     speed=int(port.get("speed_mbps") or 1000)))

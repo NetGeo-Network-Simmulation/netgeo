@@ -172,3 +172,37 @@ async def test_create_node_with_device_type_gets_pack_ports(client):
     ifaces = resp.json()["interfaces"]
     assert ifaces and len({i["id"] for i in ifaces}) == len(ifaces)
     assert all(i["node_id"] == resp.json()["id"] for i in ifaces)
+
+
+async def test_pack_node_matches_legacy_palette_node(client):
+    """Catalog node: 1-based vendor port names, no console iface, kind/NOS from the device, clean hostname."""
+    pid = await _make_project(client, "pack")
+
+    async def mk(did, name):
+        resp = await client.post("/api/nodes", json={"project_id": pid, "name": name, "device_type_id": did})
+        assert resp.status_code == 201, resp.text
+        return resp.json()
+
+    ccr = await mk("routers:mikrotik-ccr2116-12g-4splus", "CCR2116-12G-4S+ (x)")
+    names = [i["name"] for i in ccr["interfaces"]]
+    assert (ccr["kind"], ccr["nos"], ccr["name"]) == ("router", "routeros", "CCR2116-12G-4Sx")
+    assert names == [f"ether{n}" for n in range(1, 14)] + [f"sfp-sfpplus{n}" for n in range(1, 5)]
+    c9k = await mk("switches:cisco-c9300-48p-access", "C9300")
+    names = [i["name"] for i in c9k["interfaces"]]
+    assert (c9k["kind"], c9k["nos"]) == ("switch", "ios")
+    assert names[0] == "GigabitEthernet1/0/1" and "GigabitEthernet1/0/48" in names and "GigabitEthernet1/0/0" not in names
+    assert names[-1] == "TenGigabitEthernet1/1/8"
+
+
+async def test_link_refuses_copper_to_sfp_and_node_endpoint_wires_first_free_port(client):
+    pid = await _make_project(client, "media")
+    ccr = (await client.post("/api/nodes", json={"project_id": pid, "name": "R", "device_type_id": "routers:mikrotik-ccr2004-1g-12s-2xs"})).json()
+    host = (await client.post("/api/nodes", json={"project_id": pid, "name": "H", "kind": "host", "interfaces": [
+        {"id": "", "node_id": "", "name": "eth0", "type": "eth"}]})).json()
+    sfp = next(i for i in ccr["interfaces"] if i["name"] == "sfp-sfpplus1")
+    bad = await client.post("/api/links", json={"project_id": pid, "a_iface": host["interfaces"][0]["id"], "b_iface": sfp["id"]})
+    assert bad.status_code == 422 and bad.json()["error"]["code"] == "media_port_mismatch", bad.text
+    ok = await client.post("/api/links", json={"project_id": pid, "a_iface": host["interfaces"][0]["id"], "b_iface": ccr["id"]})
+    assert ok.status_code == 201, ok.text
+    ccr = (await client.get(f"/api/nodes/{ccr['id']}")).json()
+    assert [i["name"] for i in ccr["interfaces"] if i["peer_link_id"]] == ["ether1"]

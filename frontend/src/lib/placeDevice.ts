@@ -43,11 +43,18 @@ export function packMatches(dt: DeviceType, query: string): boolean {
 
 const PACK_KINDS = new Set<string>(['router', 'switch', 'host', 'ap', 'cpe', 'olt', 'firewall', 'server', 'cloud']);
 
+/** Short hostname base: model without the vendor word or "(OS)" suffix. */
+export function packLabel(dt: DeviceType): string {
+  const model = dt.name.replace(/\([^)]*\)/g, '').trim();
+  const v = dt.vendor?.toLowerCase();
+  return v && model.toLowerCase().startsWith(v) ? model.slice(v.length).trim() || model : model;
+}
+
 /** Place a pack device; the backend fills its ports from `device_type_id`. */
 export function placePackDevice(projectId: string, dt: DeviceType, pos?: { x: number; y: number }): void {
   const kind = (PACK_KINDS.has(dt.icon ?? '') ? dt.icon : 'switch') as NodeKind;
   const nos = ((dt as { nos?: string[] | null }).nos?.[0] ?? 'forgeos') as Nos;
-  place(projectId, { label: dt.name, kind, defaultNos: nos }, pos, dt.id);
+  place(projectId, { label: packLabel(dt), kind, defaultNos: nos }, pos, dt.id);
 }
 
 export function placeDevice(projectId: string, key: string, pos?: { x: number; y: number }): void {
@@ -66,7 +73,7 @@ function place(
   const { x, y } = pos ?? staggeredPos(nodes.size);
 
   const tempId = `tmp-node-${Date.now()}`;
-  const base = tpl.label.replace(/\s/g, '');
+  const base = tpl.label.replace(/[^A-Za-z0-9._-]/g, '');
   const draft: NodeModel = {
     id: tempId,
     project_id: projectId,

@@ -3,12 +3,13 @@ the client did not supply them)."""
 
 from __future__ import annotations
 
+import re
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.deps import repo, translate_not_found
-from app.models import Node, NodeCreate, NodePower, NodeUpdate
+from app.models import Node, NodeCreate, NodeKind, NodePower, NodeUpdate, Nos
 from app.services import notify
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
@@ -35,19 +36,27 @@ async def create_node(body: NodeCreate, r: Annotated[MemoryRepository, Depends(r
     ]
     # ensure node_id is set even when client supplied iface ids
     ifaces = [i.model_copy(update={"node_id": nid}) for i in ifaces]
-    if not ifaces and body.device_type_id:  # same ports the pack device declares (library view helper)
+    dev = None
+    if body.device_type_id:  # a pack node must equal the legacy palette node: same ports, kind, NOS, hostname
         from app.api.device_types import device_index
         from app.services.modules import blank_node
 
         dev = device_index().get(body.device_type_id)
-        if dev:
+    kind, nos, name = body.kind, body.nos, body.name
+    if dev:
+        if not ifaces:
             ifaces = [i.model_copy(update={"id": new_id(), "node_id": nid}) for i in blank_node(dev).interfaces]
+        if "kind" not in body.model_fields_set and dev.icon in NodeKind._value2member_map_:
+            kind = NodeKind(dev.icon)
+        if "nos" not in body.model_fields_set or nos == Nos.forgeos:
+            nos = next((Nos(n) for n in dev.nos or [] if n in Nos._value2member_map_), nos)
+        name = re.sub(r"[^A-Za-z0-9._-]", "", name) or name  # hostnames carry no spaces/brackets/'+'
     node = Node(
         id=nid,
         project_id=body.project_id,
-        name=body.name,
-        kind=body.kind,
-        nos=body.nos,
+        name=name,
+        kind=kind,
+        nos=nos,
         nos_type=body.nos_type,
         mode=body.mode,
         x=body.x,

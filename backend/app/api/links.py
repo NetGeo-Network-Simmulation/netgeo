@@ -19,7 +19,7 @@ from app.exceptions.base import Conflict, ValidationError
 from app.exceptions.base import NotFound as ApiNotFound
 from app.models import Interface, Link, LinkCreate, LinkUpdate
 from app.services import notify
-from app.services.physical import pack_devices, port_cable_error
+from app.services.physical import _MEDIA_BY_PORT, pack_devices, port_cable_error
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
 from app.utils.ids import new_id
@@ -57,6 +57,11 @@ async def _resolve_endpoint(
         node = await r.get_node(ref)
     except StoreNotFound:
         raise ValidationError(f"unknown link endpoint {ref!r}", code="unknown_endpoint") from None
+    free = next((i for i in node.interfaces if i.peer_link_id is None and i.type != "wifi"), None)
+    if free is not None:  # a node with real ports (pack device) wires its first free one, not a new ethN
+        await r.update_node(node.id, {"interfaces": [i.model_copy(update={"peer_link_id": link_id}) if i is free else i
+                                                      for i in node.interfaces]})
+        return free.id
     existing = {i.name for i in node.interfaces}
     n = 0
     while f"eth{n}" in existing:
@@ -84,6 +89,16 @@ async def _detach_endpoint(
         await r.update_node(node.id, {"interfaces": ifaces})
 
 
+def _check_media(nodes, refs, link_type: str) -> None:
+    """A copper port never wires to an SFP cage (no transceiver): same rule as the port picker."""
+    ends = [next((i for n in nodes for i in n.interfaces if i.id == ref), None) for ref in refs]
+    if link_type == "wireless" or None in ends:
+        return
+    a, b = ends
+    if "wifi" not in (a.type, b.type) and not _MEDIA_BY_PORT[a.type] & _MEDIA_BY_PORT[b.type]:
+        raise ValidationError(f"{a.name} ({a.type}) and {b.name} ({b.type}) share no cable medium", code="media_port_mismatch")
+
+
 @router.post("/links", response_model=Link, status_code=201)
 async def create_link(body: LinkCreate, r: Annotated[MemoryRepository, Depends(repo)]):
     link_id = new_id()
@@ -97,6 +112,7 @@ async def create_link(body: LinkCreate, r: Annotated[MemoryRepository, Depends(r
             raise ValidationError(f"unknown link endpoint {ref!r}", code="unknown_endpoint")
         refs.append(ref)
     body = body.model_copy(update={"a_iface": refs[0], "b_iface": refs[1]})
+    _check_media(nodes, refs, str(body.type))
     payload = body.model_dump()
     payload["a_iface"] = await _resolve_endpoint(
         r, body.project_id, body.a_iface, link_id
