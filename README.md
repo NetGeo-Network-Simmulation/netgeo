@@ -14,7 +14,7 @@ Gambar jaringan, rusak-kan, perbaiki, lalu lihat dalam 3D dan di peta, semuanya 
 ![Python](https://img.shields.io/badge/python-3.12+-blue)
 ![React](https://img.shields.io/badge/react-18-61dafb)
 
-<sub><!-- stats:begin -->v1.2.125.2 | 103 vendor | 170 data perangkat | 265 modul | 166/170 perangkat bermodel | 13 target konfigurasi | 1888 fungsi uji<!-- stats:end --></sub>
+<sub><!-- stats:begin -->v1.2.126 | 103 vendor | 170 data perangkat | 265 modul | 166/170 perangkat bermodel | 13 target konfigurasi | 1901 fungsi uji<!-- stats:end --></sub>
 
 </div>
 
@@ -67,33 +67,19 @@ Grafik gambar-tangan pustaka perangkat, dibuat oleh [`scripts/gen_readme_stats.p
 
 ---
 
-## Status fitur
+## Fitur yang sudah ada
 
-"Stabil" berarti terimplementasi sesuai cakupan yang didokumentasikan, tercakup tes CI, dan dipakai rutin.
-"Beta" berarti berfungsi tetapi punya celah yang tercatat di kolom catatan, atau belum divalidasi di luar tes
-dan pemeriksaan oracle yang disebut. "Direncanakan" berarti belum ada.
+Hanya yang sudah ada kode dan tesnya di repo ini.
 
-| Area | Status | Catatan |
-|---|---|---|
-| Netstack L2/L3: MAC learning, VLAN 802.1Q, STP/RSTP, LACP, routing statis, NAT44, ACL, DHCP, DNS, dual-stack IPv4/IPv6 | Stabil | Engine deterministik, Python murni |
-| OSPF (multi-area, DR/BDR) | Stabil | Pemilihan DR/BDR cocok dengan FRR 10.7 di tes oracle |
-| BGP (FSM, best-path, route reflector, community) | Beta | Oracle mencakup panjang AS-path dan eBGP-atas-iBGP; local-pref/ORIGIN/MED bisa diatur tetapi belum dicocokkan dengan FRR |
-| IS-IS, MPLS (LDP-lite, L3VPN dasar), Segment Routing di atas OSPF, VXLAN/EVPN, VRRP | Beta | IS-IS L2 single-area; LDP, VPNv4, dan EVPN lewat jalur samping yang disederhanakan, bukan sesi penuh; tanpa RSVP-TE dan EVPN Type-5 |
-| QoS (antrean DSCP, policing, shaping), state machine TCP, NAT64, NPTv6, DNS64 | Beta | Model perilaku, bukan stack transport byte-akurat |
-| Capture paket (ekspor pcapng), konsol per perangkat (gaya IOS-XE, EOS, Junos, RouterOS, VRP, SR OS) | Beta | Dialek konsol mendekati CLI asli (lihat grafik konsol di atas) |
-| Emulasi NOS nyata (FRR, BIRD, Open vSwitch, VyOS, SR Linux via BYOI) | Beta | Linux dengan Podman rootless; image tidak disertakan (lihat [LEGAL.md](LEGAL.md)) |
-| Generasi config (satu intent, banyak template NOS target) | Beta | Divalidasi offline terhadap Batfish dan model YANG Nokia oleh workflow CI khusus yang masih dibuktikan |
-| Impor config ke digital twin + reachability | Beta | Dialek mirip IOS dan RouterOS, parse parsial secara desain |
-| Perencanaan RF: path loss (FSPL, Okumura-Hata, COST-231, ITU-R P.1546 lite), PtP/PtMP, raster coverage, rain fade, elevasi/LOS | Beta | Alat bantu perencanaan, bukan pengganti alat RF berlisensi |
-| Anggaran fiber, physical plant, rak, daya | Beta | |
-| Pustaka perangkat dan model 3D | Beta | Kualitas bukti berbeda per data dan belum semua punya model 3D; angka terkini ada di grafik di atas dan [network/devices/bundles/INVENTORY.md](network/devices/bundles/INVENTORY.md) |
-| Fitur lab dan penilaian, laporan | Beta | |
-| Peta GIS, MBTiles offline | Beta | Default tile online; offline butuh file MBTiles dari kamu |
-| Aplikasi desktop native (AppImage, .deb, .rpm) | Beta | Terverifikasi di Linux |
-| Installer Windows native | Beta | Sudah dibangun dan diperiksa, belum diverifikasi ujung ke ujung di Windows asli |
-| Native + Google Maps | Direncanakan | Belum ada integrasi |
-| Isolasi multi-tenant pada bentuk server bersama | Direncanakan | Satu instance, satu set data |
-| Lokalisasi UI, portal pustaka device-pack | Direncanakan | |
+- **Simulasi jaringan deterministik:** MAC learning, VLAN, RSTP, LACP/LAG, VRRP, OSPF (multi-area, DR/BDR, eksternal), IS-IS (DIS), BGP (FSM, best-path, kebijakan), MPLS L3VPN, VXLAN/EVPN, Segment Routing tanpa LDP, NAT44/NAT64/NPTv6/DNS64, ACL dan ECMP IPv6, fragmentasi IPv4, state machine TCP, QoS shaping, DHCP, ARP aging.
+- **Replay dan debugging:** mesin waktu (seek), antrean event, capture paket per link (pcapng + filter).
+- **Emulasi NOS nyata:** FRR, BIRD, Open vSwitch, dan SR Linux (bring-your-own-image) di Podman rootless, dengan kuota node dan anggaran RAM host; dibandingkan dengan simulator lewat tes oracle (FRR, Batfish).
+- **Config multi-vendor:** generator dari satu intent, impor config, diff, ekspor; digital twin (impor, drift, inferensi link).
+- **Rencana fisik:** physical plant 2.5D, rak 3D dengan modul/PSU/hot-swap, auto-rack, jenis kabel straight/crossover dengan auto-MDIX, anggaran daya dan panas, graf daya PLN-ATS-UPS-PDU-PSU dengan simulasi gagal (N/N+1/2N), panel-state 3D (LED dan tombol), rak APC dan Rittal.
+- **Rencana RF dan peta:** FSPL, Okumura-Hata, COST-231, P.1546-lite, rain fade P.838, PtP/PtMP, raster coverage, profil elevasi/LOS/Fresnel, peta offline MBTiles vektor.
+- **Pendidikan:** aktivitas dengan penilaian otomatis, penulis dan mode siswa, laporan PDF/HTML, skenario injeksi kegagalan.
+- **Pustaka perangkat:** 103 vendor, 170 data perangkat, 265 modul, bundle `.ngpack` yang bisa dipasang dan dilepas (angka terkini di grafik di atas).
+- **Distribusi:** jendela native (AppImage, .deb, .rpm, .tar.gz, .exe, .dmg), mode headless, updater dengan pin tag, hardening keamanan (auth, SSRF, batas ukuran body).
 
 Batasan yang diketahui ada [di bawah](#batasan-yang-diketahui).
 
@@ -132,17 +118,30 @@ NetGeo hadir dalam lima bentuk. Unduhannya besar dengan sengaja: jendela native 
 | 4 | Headless | browser | lokal | online atau lokal | **jalan hari ini** - `--no-window` |
 | 5 | Online penuh | browser | server kamu | online | **jalan hari ini** - instalasi Docker di bawah |
 
-**Unduh rilis (tercepat).** Ambil aset dari [Releases](https://github.com/NetGeo-Network-Simmulation/netgeo/releases/latest):
-file bernama `netgeo_<versi>_<os>_<arch>.<ext>` dengan `<os>` = `linux`/`windows`/`macos` dan `<arch>` = `amd64`/`arm64`:
-`.deb` (Debian/Ubuntu), `.rpm` (Fedora/RHEL), `.AppImage` dan `.tar.gz` (Linux), `.exe` (Windows, masih butuh QA di Windows asli;
-arm64 best-effort), `.dmg` (macOS arm64 dan Intel, tanpa notarization: klik-kanan > Open saat pertama dibuka).
-Linux amd64 butuh glibc 2.35+, Linux arm64 glibc 2.39+ (Ubuntu 24.04+). Di keluarga Debian dan Fedora, pilih `.deb`/`.rpm`:
-package manager memasang runtime Qt untukmu.
+**Unduh rilis (tercepat).** Ambil dari [Releases](https://github.com/NetGeo-Network-Simmulation/netgeo/releases/latest) (versi `1.2.126`):
 
-```bash
-sudo apt install ./netgeo_<versi>_linux_<arch>.deb   # Debian, Ubuntu
-sudo dnf install ./netgeo_<versi>_linux_<arch>.rpm   # Fedora, RHEL
-```
+| Platform | Arsitektur | Berkas |
+|---|---|---|
+| Linux | amd64 | `netgeo_1.2.126_linux_amd64.deb` / `.rpm` / `.AppImage` / `.tar.gz` |
+| Linux | arm64 | `netgeo_1.2.126_linux_arm64.deb` / `.rpm` / `.AppImage` / `.tar.gz` |
+| Windows | x64 | `netgeo_1.2.126_windows_amd64.exe` |
+| Windows | arm64 (eksperimental) | `netgeo_1.2.126_windows_arm64.exe` |
+| macOS | Apple Silicon | `netgeo_1.2.126_macos_arm64.dmg` |
+| macOS | Intel | `netgeo_1.2.126_macos_amd64.dmg` |
+
+Verifikasi integritas: unduh `SHA256SUMS` dari rilis yang sama, lalu jalankan `sha256sum -c SHA256SUMS --ignore-missing` (macOS: `shasum -a 256 -c SHA256SUMS`; Windows PowerShell: `Get-FileHash <berkas>` dan cocokkan barisnya).
+
+Catatan jujur:
+- **macOS belum ditandatangani/dinotarisasi.** Saat pertama dibuka: klik-kanan aplikasi > **Open** > Open (atau System Settings > Privacy & Security > Open Anyway).
+- **Windows arm64 eksperimental:** build-nya tidak menahan rilis dan belum diverifikasi di perangkat asli.
+- **Linux arm64 butuh glibc 2.39+** (mis. Ubuntu 24.04+); Linux amd64 butuh glibc 2.35+.
+
+Panduan singkat per OS:
+- **Debian/Ubuntu:** `sudo apt install ./netgeo_1.2.126_linux_amd64.deb`
+- **Fedora/RHEL:** `sudo dnf install ./netgeo_1.2.126_linux_amd64.rpm`
+- **Distro lain:** `chmod +x netgeo_1.2.126_linux_amd64.AppImage && ./netgeo_1.2.126_linux_amd64.AppImage`
+- **Windows:** jalankan `.exe`, ikuti wizard.
+- **macOS:** buka `.dmg`, seret NetGeo ke Applications, buka pertama kali lewat klik-kanan > Open.
 
 **Docker / server (bentuk 5).** Butuh Git, Docker + Compose, dan port **8090** yang bebas (ubah dengan `HTTP_PORT`).
 
@@ -199,8 +198,7 @@ hasilnya dibandingkan dengan aturan RFC, bukan format CLI atau waktu.
 | BGP best-path - eBGP atas iBGP | Rute hasil eBGP dipilih atas iBGP bila semua hal lain sama | **Cocok** |
 
 Nol ketidakcocokan pada kasus yang sudah dijalankan. Lihat [`backend/tests/ORACLE_HARNESS.md`](backend/tests/ORACLE_HARNESS.md)
-untuk cara menyusun satu kasus. Tie-breaker sisanya (local-pref, ORIGIN, MED) bisa diatur, tetapi kasus oracle-nya
-belum ditulis. Workflow oracle berjalan sesuai permintaan dan mingguan, bukan check wajib.
+untuk cara menyusun satu kasus. Tie-breaker local-pref, ORIGIN, dan MED juga punya kasus oracle (`test_oracle_bgp.py`). Workflow oracle berjalan sesuai permintaan dan mingguan, bukan check wajib.
 
 ---
 
@@ -212,7 +210,6 @@ Ditulis apa adanya, karena fitur yang diketahui belum ada lebih baik daripada kl
   yang disederhanakan, bukan sesi MP-BGP penuh.
 - Tanpa RSVP-TE dan tanpa EVPN Type-5 atau anycast gateway.
 - QoS dan TCP adalah model perilaku; TCP bukan stack transport byte-akurat.
-- local-pref/ORIGIN/MED BGP belum dicocokkan dengan FRR.
 - Impor config hanya memahami config mirip IOS dan RouterOS, dan mengabaikan stanza yang tidak dikenal.
 - Installer Windows sudah dibangun dan diperiksa, tetapi belum pernah dijalankan ujung ke ujung di Windows asli.
 - Bentuk server bersama (5) belum punya isolasi multi-tenant.

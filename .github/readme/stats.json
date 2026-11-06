@@ -1,6 +1,6 @@
 {
   "backend_tests": {
-    "functions": 1888
+    "functions": 1901
   },
   "categories": {
     "cell-site": {
@@ -176,5 +176,5 @@
     "modules_with_glb": 233
   },
   "vendors": 103,
-  "version": "1.2.125.2"
+  "version": "1.2.126"
 }
