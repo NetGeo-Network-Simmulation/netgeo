@@ -292,6 +292,7 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
             dev,
             router_id=ospf_cfg.get("router_id"),
             hello_interval=float(ospf_cfg.get("hello", 10.0)),
+            ifaces=ospf_cfg.get("ifaces"),
             areas={
                 str(k): int(v) for k, v in (ospf_cfg.get("areas") or {}).items()
             },

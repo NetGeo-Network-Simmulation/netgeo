@@ -1476,7 +1476,7 @@ def h_interfaces(s, c):
 def h_route(s, c):
     dev = s.device
     if not isinstance(dev, Router):
-        return "% This device does not route\n"
+        return _no_l3(s) if isinstance(dev, Switch) else "% This device does not route\n"
     vrf = c.w[4] if len(c.w) > 4 else None
     if vrf:
         if not _vrf_known(s, vrf):
@@ -1675,7 +1675,17 @@ def _dst(s: CliSession, tok: str):
         return getattr(s.device, "dns_cache", {}).get(tok)
 
 
+def _no_l3(s: CliSession) -> str:
+    """A switch model has no L3 engine: say which IOS-XE prerequisite is missing, or that forwarding is not simulated."""
+    if any(ln.strip() == "ip routing" for ln in s.runcfg.lines):
+        return ("% Layer-3 forwarding is not simulated on switch models (routed ports and SVIs are kept in the "
+                "config only); use a router for routed paths\n")
+    return "% IP routing is not enabled; enter 'ip routing' in global configuration mode first\n"
+
+
 def h_ping(s, c):
+    if isinstance(s.device, Switch):
+        return _no_l3(s)
     i = 2 if c.w[1] in ("ip", "ipv6") else 1
     dst = _dst(s, c.w[i])
     if dst is None:
@@ -1701,6 +1711,8 @@ def h_ping(s, c):
 
 
 def h_trace(s, c):
+    if isinstance(s.device, Switch):
+        return _no_l3(s)
     dst = _dst(s, c.w[2 if c.w[1] == "ip" else 1])
     if dst is None:
         return _NOHOST

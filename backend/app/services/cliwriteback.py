@@ -1,0 +1,55 @@
+"""Console edits -> stored node (T2/T3).
+
+The console changes the living lab's devices (addresses, static routes, host gateway, OSPF). The lab is rebuilt
+from the stored topology, so the same state must land in ``Node.interfaces[].ip`` and ``Node.intent`` — the two
+things :func:`app.services.netlab.build_network` reads and config-gen renders. ``node_patch`` is the diff.
+"""
+from __future__ import annotations
+
+from ipaddress import ip_interface
+
+from app.models import Node
+from engine.netstack.device import Device, Host
+from engine.netstack.routing import Router
+
+
+def _ospf(dev: Router, old: dict) -> dict | None:
+    proc = next((p for p in dev.processes if p.proto == "ospf"), None)
+    if proc is None:
+        return None
+    ifaces = proc._enabled_ifaces()
+    areas = {i.name: proc.iface_area(i.name) for i in ifaces}
+    nets = [{"prefix": str(ip_interface(str(i.ips[0])).network), "area": areas[i.name]} for i in ifaces]
+    return {**old, "enabled": True, "router_id": proc.router_id, "ifaces": list(areas), "areas": areas, "networks": nets}
+
+
+def node_patch(node: Node, dev: Device) -> dict | None:
+    """``{"interfaces": [...], "intent": {...}}`` when the device differs from the stored node, else None."""
+    patch: dict = {}
+    ifaces, changed = [], False
+    for i in node.interfaces:
+        live = dev.interfaces.get(i.name)
+        ips = [str(x) for x in (*live.ips, *getattr(live, "ips6", ()))] if live is not None else i.ip
+        changed |= ips != list(i.ip)
+        ifaces.append(i.model_copy(update={"ip": ips}) if ips != list(i.ip) else i)
+    if changed:
+        patch["interfaces"] = ifaces
+    intent = dict(node.intent or {})
+    if isinstance(dev, Router):
+        routes = [{"prefix": str(r.prefix), "next_hop": str(r.next_hop)} for r in dev.routes
+                  if r.source == "static" and r.next_hop is not None]
+        if routes != (intent.get("static_routes") or []):
+            intent["static_routes"] = routes
+        if (ospf := _ospf(dev, intent.get("ospf") or {})) is not None:
+            intent["ospf"] = ospf
+        elif (intent.get("ospf") or {}).get("enabled"):
+            del intent["ospf"]
+    elif isinstance(dev, Host):
+        gw = str(dev.default_gateway) if dev.default_gateway else None
+        if gw != intent.get("gateway"):
+            intent["gateway"] = gw
+            if gw is None:
+                del intent["gateway"]
+    if intent != (node.intent or {}):
+        patch["intent"] = intent
+    return patch or None

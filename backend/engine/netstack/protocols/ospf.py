@@ -369,6 +369,7 @@ class OspfProcess:
         self._my_ext_prefix: dict[str, OpaqueLsa] = {}
         self._seq = 0
         self._started = False
+        self._stopped = False  # a replaced process (CLI reconfig) stops ticking
         self._spf_pending = False
         router.processes.append(self)
 
@@ -439,7 +440,14 @@ class OspfProcess:
         self._originate_external_lsas(net, flood=False)
         self._tick(net)
 
+    def stop(self) -> None:
+        self._stopped = True
+        if self in self.router.processes:
+            self.router.processes.remove(self)
+
     def _tick(self, net: Network) -> None:
+        if self._stopped:
+            return
         # ponytail: keep the loop alive across power-cycles (F36/F47) — gate
         # the work, not the reschedule, so a power-on self-heals within one
         # interval instead of needing an explicit restart.

@@ -19,7 +19,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.api.deps import repo, translate_not_found
 from app.exceptions.base import NotFound, SimulationError
 from app.models import Link, Node, NodeMode, Topology, project_capabilities
-from app.services import netlab, notify
+from app.services import cliwriteback, netlab, notify
+from app.services.events import get_bus
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
 from engine.emulation.kinds import is_routing, routing_kinds_text
@@ -302,6 +303,7 @@ async def lab_cli(
     project_id: str, body: CliRequest, r: Annotated[MemoryRepository, Depends(repo)]
 ):
     topo = await _topo(r, project_id)
+    stored = _topo_node(topo, body.node)
 
     def work():
         lab = _lab_for(topo)
@@ -309,14 +311,20 @@ async def lab_cli(
         if output is None:
             raise NotFound(f"node '{body.node}' not found in lab")
         session = lab.session_for(body.node)
-        return {"node": body.node, "output": output, "prompt": session.prompt}
+        patch = stored and cliwriteback.node_patch(stored, lab.net.find_device(body.node))
+        return lab, {"node": body.node, "output": output, "prompt": session.prompt}, patch
 
     try:
-        return await _locked(project_id, work)
+        lab, out, patch = await _locked(project_id, work)
     except NotFound:
         raise
     except ValueError as exc:
         raise SimulationError(str(exc)) from exc
+    if patch:  # console edits persist (state.json) and show in config-gen / inspector; the live lab keeps its session
+        node = await r.update_node(stored.id, patch)
+        lab.fingerprint = netlab._fingerprint(await r.topology(project_id))
+        get_bus().publish({"type": "node.updated", "node": node.model_dump(mode="json")}, project_id)
+    return out
 
 
 @router.get("/{project_id}/ledger")

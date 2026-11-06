@@ -37,10 +37,11 @@ from __future__ import annotations
 import re
 import textwrap
 from dataclasses import dataclass, field
-from ipaddress import IPv4Interface, IPv4Network, ip_address
+from ipaddress import IPv4Address, IPv4Interface, IPv4Network, ip_address
 from typing import TYPE_CHECKING
 
 from engine.netstack.cli.runcfg import RunningConfig
+from engine.netstack.protocols.ospf import OspfProcess
 from engine.netstack.routing import Route, Router
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -500,11 +501,47 @@ def _apply(s: CliSession, path: tuple[str, ...], p: dict[str, str], on: bool) ->
             dev.routes = [r for r in dev.routes if r not in have]
 
 
+def _area_num(text: str) -> int:
+    return int(IPv4Address(text)) if "." in text else int(text)
+
+
+def _sync_ospf(s: CliSession) -> None:
+    """(Re)build the device's OSPF process from the ``/routing ospf`` rows: instance -> router-id, area -> area-id,
+    interface-template -> the ports (by ``interfaces=`` or by ``networks=`` containing the port address) that join it."""
+    dev = s.device
+    if not isinstance(dev, Router):
+        return
+    on = lambda leaf: [r.stored for r in _cfg_rows(s.runcfg, ("routing", "ospf", leaf), MENUS[("routing", "ospf", leaf)]) if not r.off]  # noqa: E731
+    inst, areas, templates = on("instance"), {"backbone": 0}, on("interface-template")
+    for a in on("area"):
+        if a.get("name") and a.get("area-id"):
+            areas[a["name"]] = _area_num(a["area-id"])
+    joined: dict[str, int] = {}
+    for t in templates:
+        nets = [IPv4Network(n, strict=False) for n in t.get("networks", "").split(",") if _norm_net(n)]
+        names = [n for n in t.get("interfaces", "").split(",") if n]
+        for name, ifc in dev.interfaces.items():
+            if name in names or any(ip.ip in n for ip in ifc.ips for n in nets):
+                joined.setdefault(name, areas.get(t.get("area", "backbone"), 0))
+    rows = bool(inst or templates or on("area"))
+    for old in [p for p in dev.processes if p.proto == "ospf" and (rows or getattr(p, "from_cli", False))]:
+        old.stop()
+    if inst and joined:
+        proc = OspfProcess(dev, router_id=inst[0].get("router-id"), ifaces=list(joined), areas=joined)
+        proc.from_cli = True
+        if s.net._started:
+            proc.start(s.net)
+
+
 def _resync(s: CliSession, path: tuple[str, ...], old: dict | None, new: dict | None) -> None:
+    if path[:2] == ("routing", "ospf"):
+        return _sync_ospf(s)
     if old is not None and old.get("disabled") not in _YES:
         _apply(s, path, old, False)
     if new is not None and new.get("disabled") not in _YES:
         _apply(s, path, new, True)
+    if path == ("ip", "address"):
+        _sync_ospf(s)  # a template given by `networks=` follows the port addresses
 
 
 # =============================== item commands ==================================
@@ -657,6 +694,8 @@ def _remove(s: CliSession, path: tuple[str, ...], m: Menu, args: list[tuple[str,
         _resync(s, path, r.stored, None)
     for i in sorted({r.line for r in hit if r.line is not None}, reverse=True):
         del s.runcfg.lines[i]
+    if path[:2] == ("routing", "ospf"):
+        _sync_ospf(s)  # the rows are gone only now
     return ""
 
 

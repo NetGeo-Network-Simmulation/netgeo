@@ -14,7 +14,7 @@ running-config command prints that text and config-mode lines are merged into it
 """
 from __future__ import annotations
 
-from ipaddress import IPv4Interface, IPv4Network, ip_address
+from ipaddress import IPv4Address, IPv4Interface, IPv4Network, ip_address
 from typing import TYPE_CHECKING
 
 from engine.netstack.addr import parse_ip_interface6
@@ -198,6 +198,17 @@ class CliSession:
         if words[0] == "tcp" and len(words) >= 3 and words[1] == "listen":
             try:
                 dev.tcp_listen(int(words[2]))
+            except ValueError as exc:
+                return f"% {exc}\n"
+            return ""
+        if isinstance(dev, Host) and words[0] == "ip" and (words[1:2] == ["default-gateway"] or words[1:2] == ["route"]):
+            # a host has one default gateway: `ip default-gateway GW` or `ip route 0.0.0.0 0.0.0.0 GW` (also 0.0.0.0/0 GW)
+            gw = words[-1] if len(words) >= 3 else ""
+            default = words[1] == "default-gateway" or (len(words) in (4, 5) and words[2] in ("0.0.0.0", "0.0.0.0/0"))
+            if not default:
+                return "% A host only takes a default route: ip route 0.0.0.0 0.0.0.0 <gateway>\n"
+            try:
+                dev.default_gateway = IPv4Address(gw)
             except ValueError as exc:
                 return f"% {exc}\n"
             return ""
