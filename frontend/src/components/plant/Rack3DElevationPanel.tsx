@@ -63,6 +63,7 @@ import {
   frustumSpan,
   racksForSite,
   resolveDropTarget,
+  deviceLabel,
 } from '@/lib/three/plantAdapter';
 import {
   applyDoors,
@@ -932,7 +933,9 @@ export function Rack3DElevationPanel() {
     if (!d) return;
     const cables = built!.registry.cables.filter((c) => c.meta.devs.includes(id));
     const media = [...new Set(cables.map((c) => MEDIA[c.mediaKey]!.label.split(' · ')[0]))];
-    setStatus(`${d.def.brand} ${d.def.model} · U${d.def.u} · ${d.def.h}U · rack ${d.rackKey} · ${cables.length} kabel${media.length ? ' · ' + media.join(', ') : ''}`);
+    const { viewRacks: vr, rackLabel: rl } = dragCtxRef.current;
+    const rackObj = vr.find((r) => r.id === d.rackKey);
+    setStatus(`${deviceLabel(d.def.brand, d.def.model)} · U${d.def.u} · ${d.def.h}U · rack ${rackObj ? rl(rackObj) : d.rackKey} · ${cables.length} kabel${media.length ? ' · ' + media.join(', ') : ''}`);
   }, []);
 
   /** Tray click (NG-PH3D P3): select an unplaced node — it has no mesh yet,
@@ -951,7 +954,7 @@ export function Rack3DElevationPanel() {
     if (!pick) {
       setPick({ devId, portIx });
       const d = built.registry.devices[devId]!;
-      setStatus(`Port A: ${d.def.brand} ${d.def.model} :${portIx} — pilih port B`);
+      setStatus(`Port A: ${deviceLabel(d.def.brand, d.def.model)} :${portIx} — pilih port B`);
       return;
     }
     const a = pick;

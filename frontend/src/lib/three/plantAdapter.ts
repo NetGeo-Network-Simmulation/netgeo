@@ -221,6 +221,11 @@ function adaptRackDevices(
   return { devices, ordinals, ifaceByDevPort };
 }
 
+/** "brand model" without repeating the vendor the model name already starts with (F5). */
+export function deviceLabel(brand: string, model: string): string {
+  return model.toLowerCase().startsWith(brand.toLowerCase()) ? model : `${brand} ${model}`;
+}
+
 /** Every real rack in `topology` that belongs to `siteId` ('' / null bucket
  *  for a rack with no site), in the topology's own order — the incremental-
  *  reveal contract (Surya's spec): whatever the backend returns for the
