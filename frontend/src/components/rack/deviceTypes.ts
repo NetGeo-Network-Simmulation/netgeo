@@ -4759,7 +4759,8 @@ function buildFromPack(pack: CatalogEntry, kind: NodeKind): DeviceType | null {
       align: 'fill',
     });
   }
-  if (portZones.length === 0 && !pack.device_class) return null;
+  // portless devices (UPS, PDU) still carry physical data: build them, don't fall back to a generic OLT
+  if (portZones.length === 0 && !pack.device_class && !pack.physical) return null;
 
   const vendorStyle = pack.vendor
     ? DEVICE_TYPES.find((dt) => dt.manufacturer.toLowerCase() === pack.vendor!.toLowerCase())?.brand
@@ -4778,7 +4779,7 @@ function buildFromPack(pack: CatalogEntry, kind: NodeKind): DeviceType | null {
       leds: [{ label: 'PWR', color: 'green', position: 'left' }],
     },
     rear: { blocks: [{ type: 'psu-slot', count: 1 }] },
-    brand: vendorStyle ?? genericFor('forgeos', kind).brand,
+    brand: vendorStyle ?? { ...genericFor('forgeos', kind).brand, label: pack.vendor ?? genericFor('forgeos', kind).brand.label },
   };
 }
 
