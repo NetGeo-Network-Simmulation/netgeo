@@ -1396,10 +1396,10 @@ export function Rack3DElevationPanel() {
         </div>
       )}
 
-      <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-col items-start gap-2">
+      <div className="pointer-events-none absolute left-[108px] right-3 top-3 z-10 flex flex-col items-start gap-2">
         {/* Select popovers remain outside the scrollable action strip so they
             cannot be clipped; action-only buttons use the shared toolbar. */}
-        <div className="glass-strong pointer-events-auto flex w-fit max-w-full min-w-0 items-center gap-2 rounded-xl px-2.5 py-2 shadow-glass">
+        <div className="glass-strong pointer-events-auto flex w-fit max-w-full min-w-0 flex-wrap items-center gap-2 rounded-xl px-2.5 py-2 shadow-glass">
         {/* Create site / rack — moved here from the deleted 2D elevation
             panel, the only place these existed before. */}
         <button
