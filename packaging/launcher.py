@@ -62,6 +62,86 @@ _WEBKIT_INSTALL_HINT = (
 )
 
 
+# ---- persistent diagnostics -------------------------------------------------
+# QA 2026-11-06: the installed app often showed the desktop's "not responding"
+# dialog and nothing was logged (stderr of a .desktop launch goes nowhere), so
+# the cause could not be diagnosed afterwards. The launcher (one writer, so the
+# rotation is safe) now keeps a rotating log in $XDG_STATE_HOME/netgeo (Windows:
+# %LOCALAPPDATA%/netgeo) with its own stderr, the native-window child's
+# stderr (Python + Qt/Chromium messages) and any GUI stall the child detects.
+_LOG_MAX_BYTES = 1_000_000
+_LOG_BACKUPS = 3
+_LOG_SKIP = re.compile(r'^INFO:\s+(\d+\.\d+\.\d+\.\d+:\d+ - "|connection (open|closed))')  # uvicorn per-request noise
+_STALL_WARN_SECONDS = 2.0  # GUI event loop silent this long = compositor "not responding" territory
+_fault_file = None  # keeps the faulthandler target open for the process lifetime
+
+
+def _state_dir() -> Path:
+    if sys.platform == "win32":
+        base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+    else:
+        base = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
+    return Path(base) / "netgeo"
+
+
+class _StderrTee:
+    """File-like that mirrors everything written to stderr into the log."""
+
+    def __init__(self, original, log) -> None:
+        self._original, self._log, self._partial = original, log, ""
+        self._lock = threading.Lock()  # the main thread and the child-stderr pump both write
+
+    def write(self, text: str) -> int:
+        n = self._original.write(text)
+        with self._lock:
+            self._partial += text
+            *lines, self._partial = self._partial.split("\n")
+        for line in lines:
+            if line.strip() and not _LOG_SKIP.match(line):
+                self._log.info(line.rstrip())
+        return n
+
+    def __getattr__(self, name):  # flush/fileno/isatty/encoding...
+        return getattr(self._original, name)
+
+
+def _setup_diagnostics(role: str):
+    """Rotating log + faulthandler. Best effort: a read-only home must not
+    stop the app. `role` is only a tag in the log line. Returns the logger."""
+    import faulthandler
+    import logging
+    from logging.handlers import RotatingFileHandler
+
+    global _fault_file
+    log = logging.getLogger("netgeo.launcher")
+    if log.handlers:
+        return log
+    try:
+        directory = _state_dir()
+        directory.mkdir(parents=True, exist_ok=True)
+        handler = RotatingFileHandler(
+            directory / "netgeo.log", maxBytes=_LOG_MAX_BYTES, backupCount=_LOG_BACKUPS, encoding="utf-8"
+        )
+        _fault_file = open(directory / "netgeo-fault.log", "a", buffering=1, encoding="utf-8")  # noqa: SIM115
+    except OSError:
+        return log
+    handler.setFormatter(logging.Formatter(f"%(asctime)s %(levelname)s {role}[{os.getpid()}] %(message)s"))
+    log.setLevel(logging.INFO)
+    log.addHandler(handler)
+    log.propagate = False
+    faulthandler.enable(file=_fault_file, all_threads=True)  # SIGSEGV/SIGABRT/SIGBUS/SIGFPE/SIGILL stacks
+    if sys.stderr is not None:
+        sys.stderr = _StderrTee(sys.stderr, log)
+    log.info("start argv=%s frozen=%s python=%s", sys.argv[1:], FROZEN, sys.version.split()[0])
+    return log
+
+
+def _log(level: str, message: str, *args: object) -> None:
+    import logging
+
+    logging.getLogger("netgeo.launcher").log(getattr(logging, level), message, *args)
+
+
 def _free_port(host: str = "127.0.0.1") -> int:
     family = socket.AF_INET6 if host == "::1" else socket.AF_INET
     with socket.socket(family, socket.SOCK_STREAM) as s:
@@ -1199,13 +1279,67 @@ def _patch_pywebview_no_eval() -> None:
         qt.js_bridge_call = js_bridge_call
 
 
-def _start_ui_heartbeat(interval: float = 10.0) -> None:
-    """NETGEO_DIAGNOSTIC_LOG only: every `interval` s post a queued call to the
-    Qt GUI thread and log how long it took to run. A GUI thread that is blocked
-    (e.g. software GL on the CPU) is what GNOME reports as "not responding";
-    this makes that visible in the log (>1 s = stalled)."""
-    import threading
-    import time
+def _cpu_jiffies() -> dict[str, int]:
+    """{"pid:comm[:tid]": utime+stime jiffies} for this process's threads and
+    all its descendants (QtWebEngineProcess renderer/gpu/utility). Linux only,
+    empty elsewhere; used to show WHO burned the CPU while the GUI stalled."""
+    out: dict[str, int] = {}
+    proc = Path("/proc")
+    if not proc.is_dir():
+        return out
+    parent: dict[int, int] = {}
+    for entry in proc.iterdir():
+        if entry.name.isdigit():
+            try:
+                parent[int(entry.name)] = int((entry / "stat").read_text().rsplit(")", 1)[1].split()[1])
+            except (OSError, ValueError, IndexError):
+                continue
+    mine = {os.getpid()}
+    grew = True
+    while grew:
+        grew = False
+        for pid, ppid in parent.items():
+            if ppid in mine and pid not in mine:
+                mine.add(pid)
+                grew = True
+    for pid in mine:
+        try:
+            for task in (proc / str(pid) / "task").iterdir():
+                stat = (task / "stat").read_text()
+                comm = stat[stat.index("(") + 1 : stat.rindex(")")]
+                fields = stat.rsplit(")", 1)[1].split()
+                out[f"{pid}:{comm}:{task.name}"] = int(fields[11]) + int(fields[12])
+        except (OSError, ValueError, IndexError):
+            continue
+    return out
+
+
+def _busiest(before: dict[str, int], after: dict[str, int], seconds: float, top: int = 6) -> str:
+    hz = os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100
+    delta = sorted(((after[k] - before.get(k, 0), k) for k in after), reverse=True)[:top]
+    return ", ".join(f"{k} {100 * d / hz / max(seconds, 0.001):.0f}%" for d, k in delta if d > 0) or "n/a"
+
+
+def _mem_available_mb() -> str:
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemAvailable:"):
+                return f"{int(line.split()[1]) // 1024} MB"
+    except OSError:
+        pass
+    return "n/a"
+
+
+def _start_gui_watchdog(interval: float = 0.25) -> None:
+    """Always on in the native-window child. GNOME/KDE show "not responding"
+    when the Qt GUI thread has not answered the compositor's ping for ~5 s, and
+    the user can only tell us *that* it happened. This posts a queued call to the
+    GUI thread every `interval` s and times the answer: one WARNING (with every
+    Python thread's stack, load, free memory) as soon as the answer is more than
+    _STALL_WARN_SECONDS late, one line when it recovers (how long, and which
+    threads/processes burned the CPU meanwhile), and a 60 s summary of the worst
+    gap whenever it exceeded 0.5 s. Everything goes to stderr -> parent -> log."""
+    import traceback
 
     from PySide6.QtCore import QObject, Signal, Slot
 
@@ -1223,18 +1357,55 @@ def _start_ui_heartbeat(interval: float = 10.0) -> None:
 
     pong = _Pong()
 
+    def say(message: str) -> None:
+        try:
+            print(f"[netgeo-gui] {message}", file=sys.stderr, flush=True)
+        except (OSError, ValueError):  # parent gone / stream closed: never kill the watchdog
+            pass
+
     def loop() -> None:
+        armed = stalled = False  # armed after the first answer: window creation itself is not a stall
+        worst = 0.0
+        window_start = time.monotonic()
+        cpu_before: dict[str, int] = {}
+        stall_started = 0.0
         while True:
             pong.done.clear()
             started = time.monotonic()
             pong.ping.emit()
-            ok = pong.done.wait(30)
+            while not pong.done.wait(0.25):
+                waited = time.monotonic() - started
+                if armed and waited > _STALL_WARN_SECONDS and not stalled:
+                    stalled, stall_started, cpu_before = True, started, _cpu_jiffies()
+                    names = {t.ident: t.name for t in threading.enumerate()}
+                    stacks = "\n".join(
+                        f"--- thread {names.get(ident, ident)}\n" + "".join(traceback.format_stack(frame))
+                        for ident, frame in sys._current_frames().items()
+                    )
+                    load = f"{os.getloadavg()[0]:.1f}" if hasattr(os, "getloadavg") else "n/a"
+                    say(
+                        f"WARNING GUI thread unresponsive for >{_STALL_WARN_SECONDS:.0f}s "
+                        f"(load={load} MemAvailable={_mem_available_mb()})\n{stacks}"
+                    )
             took = time.monotonic() - started
-            state = "STALLED" if not ok or took > 1 else "ok"
-            print(f"[netgeo-launcher] ui-heartbeat {state}: GUI thread answered in {took * 1000:.0f} ms", file=sys.stderr)
+            if armed:
+                worst = max(worst, took)
+                if stalled:
+                    say(
+                        f"GUI thread recovered after {took:.1f}s; busiest during the stall: "
+                        f"{_busiest(cpu_before, _cpu_jiffies(), time.monotonic() - stall_started)}"
+                    )
+                    stalled = False
+                elif took > 0.5:
+                    say(f"GUI gap {took:.2f}s")
+            armed = True
+            if time.monotonic() - window_start >= 60:
+                if worst > 0.5:
+                    say(f"worst GUI gap in the last 60s: {worst:.2f}s")
+                worst, window_start = 0.0, time.monotonic()
             time.sleep(interval)
 
-    threading.Thread(target=loop, daemon=True, name="ui-heartbeat").start()
+    threading.Thread(target=loop, daemon=True, name="gui-watchdog").start()
 
 
 def _try_webview(url: str, control_path: Path | None = None) -> bool:
@@ -1253,15 +1424,6 @@ def _try_webview(url: str, control_path: Path | None = None) -> bool:
     # so a source-run dev with only system GTK installed can still force it
     # back with PYWEBVIEW_GUI=gtk.
     os.environ.setdefault("PYWEBVIEW_GUI", "qt")
-    # ponytail: forces Qt's own compositor (QRhi) to a CPU rasterizer instead
-    # of probing EGL/GLX/Vulkan/GBM. Confirmed empirically (2026-09-13, this
-    # bug) on Fedora 44 Wayland with no EGL surface available: without this,
-    # Qt fails RHI init and QtWebEngine never renders (or the process aborts
-    # outright); with it, the window opens and WebEngine renders normally
-    # (falls back to Chromium's --disable-gpu-compositing on its own).
-    # setdefault so a machine that *does* have working GL can override back.
-    if sys.platform.startswith("linux"):
-        os.environ.setdefault("QT_QUICK_BACKEND", "software")
     # setdefault: never override a user who already set LIBGL_DRIVERS_PATH
     # themselves. See _dri_driver_path() for why this can't be a hardcoded
     # path (would just swap which distro it's wrong on).
@@ -1299,6 +1461,14 @@ def _try_webview(url: str, control_path: Path | None = None) -> bool:
     # QTWEBENGINE_CHROMIUM_FLAGS.
     gl_mode, gl_reason = _decide_gl_mode()
     if gl_mode == "sw":
+        # Forces Qt's own compositor (QRhi) to a CPU rasterizer instead of probing
+        # EGL/GLX/Vulkan/GBM: with no EGL surface Qt fails RHI init and QtWebEngine
+        # never renders (Fedora 44 Wayland, 2026-09-13). ONLY here: it used to be
+        # forced on every Linux host, and with a software scene graph QtWebEngine
+        # also runs --disable-gpu, so even a host whose GPU works lost WebGL
+        # ("WebGL2 is required to display this map" - Map and Physical Plant 3D),
+        # measured 2026-11-06 under headless mutter 51 + i915 with the hw probe passing.
+        os.environ.setdefault("QT_QUICK_BACKEND", "software")
         os.environ.setdefault(
             "QTWEBENGINE_CHROMIUM_FLAGS",
             "--enable-unsafe-swiftshader --use-gl=angle --use-angle=swiftshader-webgl",
@@ -1307,18 +1477,16 @@ def _try_webview(url: str, control_path: Path | None = None) -> bool:
     else:
         print(f"[netgeo-launcher] WebGL: hardware — {gl_reason}", file=sys.stderr)
     try:
-        if os.environ.get("NETGEO_DIAGNOSTIC_LOG"):
-            # qtpy suppresses the binding's original ImportError. Preserve
-            # it for explicit diagnostics of frozen Windows builds.
+        try:
+            import PySide6.QtCore  # noqa: F401
+        except ImportError as exc:
+            # qtpy suppresses the binding's original ImportError; keep it in the log.
+            print(f"[netgeo-launcher] Qt binding import: {exc}", file=sys.stderr)
+        else:
             try:
-                import PySide6.QtCore  # noqa: F401
-            except ImportError as exc:
-                print(f"[netgeo-launcher] Qt binding import: {exc}", file=sys.stderr)
-            else:
-                try:
-                    _start_ui_heartbeat()
-                except Exception as exc:  # noqa: BLE001 - diagnostics must never break startup
-                    print(f"[netgeo-launcher] ui-heartbeat unavailable: {exc}", file=sys.stderr)
+                _start_gui_watchdog()
+            except Exception as exc:  # noqa: BLE001 - diagnostics must never break startup
+                print(f"[netgeo-launcher] gui-watchdog unavailable: {exc}", file=sys.stderr)
         import webview
 
         _patch_pywebview_no_eval()
@@ -1440,7 +1608,26 @@ def _relaunch_argv() -> list[str]:
     return [sys.executable, str(Path(__file__).resolve())]
 
 
-def _run_webview_in_subprocess(url: str, control_path: Path | None = None) -> bool:
+def _pump_child_stderr(stream) -> None:
+    """Copy the window child's stderr to ours (-> terminal + log) until EOF."""
+    if sys.platform.startswith("linux"):
+        try:  # F_SETPIPE_SZ: a stalled reader must not block Chromium's logging on a full 64 KB pipe
+            import fcntl
+
+            fcntl.fcntl(stream.fileno(), 1031, 1 << 20)
+        except (OSError, ImportError):
+            pass
+    buffered = b""
+    while chunk := os.read(stream.fileno(), 65536):
+        buffered += chunk
+        *lines, buffered = buffered.split(b"\n")
+        for line in lines:
+            sys.stderr.write(line.decode("utf-8", "replace") + "\n")
+    if buffered:
+        sys.stderr.write(buffered.decode("utf-8", "replace") + "\n")
+
+
+def _run_webview_in_subprocess(url: str, control_path: Path | None = None, force_sw: bool = False) -> bool:
     """Try the native window in a child process, not this one.
 
     Qt can die with SIGABRT when it can't build a usable GL/EGL/GLX/Vulkan
@@ -1455,17 +1642,37 @@ def _run_webview_in_subprocess(url: str, control_path: Path | None = None) -> bo
     if control_path is not None:
         child_args.extend(["--control-file", str(control_path)])
     try:
-        result = subprocess.run(_relaunch_argv() + child_args, check=False)
+        started = time.monotonic()
+        child = subprocess.Popen(
+            _relaunch_argv() + child_args,
+            stderr=subprocess.PIPE,
+            env={**os.environ, "NETGEO_GL": "sw"} if force_sw else None,
+        )
     except OSError as exc:
         print(_webview_unavailable(exc), file=sys.stderr)
         return False
-    if result.returncode == 0:
+    # The child's stderr (its Python prints, GUI-stall reports and Qt/Chromium
+    # messages) goes through this process so ONE writer owns the rotating log.
+    pump = threading.Thread(target=_pump_child_stderr, args=(child.stderr,), daemon=True, name="window-stderr")
+    pump.start()
+    returncode = child.wait()
+    pump.join(timeout=2)
+    _log("INFO", "native window exited with code %s", returncode)
+    if returncode == 0:
         return True
-    if result.returncode < 0:
-        sig = signal.Signals(-result.returncode).name
+    if returncode < 0:
+        sig = signal.Signals(-returncode).name
+        crashed = sig in ("SIGABRT", "SIGSEGV", "SIGBUS", "SIGILL", "SIGFPE")  # not a user's kill
+        if crashed and not force_sw and "NETGEO_GL" not in os.environ and time.monotonic() - started < 20:
+            # The window now only takes the software path when the GL probe says so;
+            # if a "hardware" window still dies at startup, retry once in software
+            # before giving up on the native window.
+            msg = f"[netgeo-launcher] native window died at startup ({sig}) - retrying with software GL (NETGEO_GL=sw)"
+            print(msg, file=sys.stderr)
+            return _run_webview_in_subprocess(url, control_path, force_sw=True)
         reason = f"jendela asli dihentikan paksa oleh sinyal {sig} (kemungkinan driver grafis tidak sanggup membuat context GL/EGL/GLX/Vulkan)"
     else:
-        reason = f"jendela asli keluar dengan kode {result.returncode}"
+        reason = f"jendela asli keluar dengan kode {returncode}"
     print(_webview_unavailable(RuntimeError(reason)), file=sys.stderr)
     return False
 
@@ -1541,6 +1748,8 @@ def _print_help() -> None:
     print("  NETGEO_ENGINE_PORT    same as --engine-port")
     print("  PYWEBVIEW_GUI=gtk|qt  force the native-window backend")
     print("  NETGEO_GL=hw|sw|auto  force/auto-probe hardware GL for WebGL (default: auto)")
+    print("  Log: $XDG_STATE_HOME/netgeo/netgeo.log (default ~/.local/state/netgeo; Windows %LOCALAPPDATA%/netgeo)")
+    print("       rotating 1 MB x 3, includes the window process stderr and any GUI stall > 2 s")
 
 
 def _start_runtime(profile: dict, args: list[str], headless_ui: bool = False):
@@ -1594,12 +1803,24 @@ def main() -> None:
         # subprocess — undocumented on purpose, never typed by a user.
         # Isolated here (before mounting/serving anything) so this process
         # does nothing but try the window and report success via exit code.
+        # No log file of its own: stderr is a pipe to the parent, which logs it.
+        import faulthandler
+
+        faulthandler.enable(all_threads=True)
+        if sys.platform.startswith("linux"):
+            try:  # PR_SET_PDEATHSIG: never outlive the launcher that owns the engine
+                ctypes.CDLL(None).prctl(1, int(signal.SIGTERM))
+            except (OSError, AttributeError):
+                pass
+            if os.getppid() == 1:
+                sys.exit(1)
         url = args[args.index("--window-child") + 1]
         control_path = None
         if "--control-file" in args:
             control_path = Path(args[args.index("--control-file") + 1])
         sys.exit(0 if _try_webview(url, control_path) else 1)
 
+    _setup_diagnostics("launcher")
     profile = _load_runtime_profile(args)
     if os.environ.get("NETGEO_NO_BROWSER") == "1" and profile["mode"] == "native-remote":
         version = _check_remote_health(profile["engineOrigin"])

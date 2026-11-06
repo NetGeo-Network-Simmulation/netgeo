@@ -1389,3 +1389,152 @@ def test_run_js_window_routes_evaluate_js_to_run_js():
     w = launcher._RunJsWindow(W())
     assert w.evaluate_js("x()") == "ran:x()"
     assert w._functions == {"f": 1}  # everything else delegates
+
+
+# ---- persistent diagnostics (QA 2026-11-06: native window "not responding", no logs) -----------
+
+
+@pytest.fixture
+def diag_log(tmp_path, monkeypatch):
+    import logging
+
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+    monkeypatch.setattr(sys, "stderr", sys.__stderr__)
+    logger = logging.getLogger("netgeo.launcher")
+    for h in list(logger.handlers):
+        logger.removeHandler(h)
+    yield tmp_path / "netgeo" / "netgeo.log"
+    for h in list(logger.handlers):
+        logger.removeHandler(h)
+        h.close()
+    launcher._fault_file.close()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="XDG_STATE_HOME is the POSIX location")
+def test_state_dir_honours_xdg_state_home(monkeypatch, tmp_path):
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+    assert launcher._state_dir() == tmp_path / "netgeo"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="XDG_STATE_HOME is the POSIX location")
+def test_setup_diagnostics_logs_stderr_and_child_pipe(diag_log, capfd):
+    launcher._setup_diagnostics("launcher")
+    print("hello from the launcher", file=sys.stderr)
+    r, w = os.pipe()
+    os.write(w, b"qt: child line\npartial")
+    os.close(w)
+    with os.fdopen(r, "rb") as stream:
+        launcher._pump_child_stderr(stream)
+    text = diag_log.read_text(encoding="utf-8")
+    assert "hello from the launcher" in text and "qt: child line" in text and "partial" in text
+    assert (diag_log.parent / "netgeo-fault.log").is_file()  # faulthandler target
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="XDG_STATE_HOME is the POSIX location")
+def test_setup_diagnostics_never_raises_on_unwritable_state_dir(monkeypatch, tmp_path):
+    import logging
+
+    blocker = tmp_path / "file"
+    blocker.write_text("x")
+    monkeypatch.setenv("XDG_STATE_HOME", str(blocker))  # mkdir under a regular file -> OSError
+    logger = logging.getLogger("netgeo.launcher")
+    assert launcher._setup_diagnostics("launcher") is logger and not logger.handlers
+
+
+def test_log_rotates(diag_log, monkeypatch):
+    monkeypatch.setattr(launcher, "_LOG_MAX_BYTES", 2000)
+    log = launcher._setup_diagnostics("launcher")
+    for i in range(200):
+        log.info("line %d %s", i, "x" * 50)
+    assert (diag_log.parent / "netgeo.log.1").is_file()
+
+
+def test_busiest_ranks_cpu_deltas():
+    out = launcher._busiest({"1:a:1": 0, "1:b:2": 10}, {"1:a:1": 300, "1:b:2": 20, "1:c:3": 0}, seconds=1.0)
+    assert out.startswith("1:a:1") and "1:c:3" not in out
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="PR_SET_PDEATHSIG is Linux-only")
+def test_window_child_dies_with_parent(tmp_path):
+    """No orphan: the window child must exit when the launcher is SIGKILLed
+    (otherwise it would sit on a dead engine for the rest of the session)."""
+    import signal
+    import subprocess
+
+    child_py = (
+        "import importlib.util, sys, time;"
+        f"s=importlib.util.spec_from_file_location('l', {str(LAUNCHER_PATH)!r});m=importlib.util.module_from_spec(s);s.loader.exec_module(m);"
+        "m._try_webview=lambda *a, **k: (time.sleep(60), True)[1];"
+        "sys.argv=['netgeo','--window-child','http://x'];m.main()"
+    )
+    parent_py = (
+        "import subprocess, sys, time;"
+        f"c=subprocess.Popen([sys.executable,'-c',{child_py!r}]);"
+        f"open({str(tmp_path / 'pid')!r},'w').write(str(c.pid));time.sleep(60)"
+    )
+    parent = subprocess.Popen([sys.executable, "-c", parent_py])
+    try:
+        deadline = time.monotonic() + 15
+        while not (tmp_path / "pid").exists() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        child_pid = int((tmp_path / "pid").read_text())
+        time.sleep(1)  # let the child reach prctl()
+        assert os.path.exists(f"/proc/{child_pid}")
+        parent.send_signal(signal.SIGKILL)
+        parent.wait()
+        def dead() -> bool:
+            try:  # a zombie is dead too: its parent was SIGKILLed, so init reaps it later
+                return Path(f"/proc/{child_pid}/stat").read_text().rsplit(")", 1)[1].split()[0] == "Z"
+            except OSError:
+                return True
+
+        deadline = time.monotonic() + 10
+        while not dead() and time.monotonic() < deadline:
+            time.sleep(0.1)
+        assert dead(), "window child survived its parent"
+    finally:
+        parent.kill()
+
+
+# ---- GL mode drives the Qt Quick backend; startup crash retries once in software ----------------
+
+
+def _run_try_webview(monkeypatch, mode, reason="stub"):
+    for name in ("NETGEO_GL", "QT_QUICK_BACKEND", "QTWEBENGINE_CHROMIUM_FLAGS", "LIBGL_DRIVERS_PATH"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setattr(launcher, "_decide_gl_mode", lambda: (mode, reason))
+    monkeypatch.setattr(launcher, "_dri_driver_path", lambda: None)
+    fake_webview = type(sys)("webview")
+    fake_webview.create_window = lambda *a, **k: _FakeWindow()
+    fake_webview.start = lambda **k: None
+    monkeypatch.setitem(sys.modules, "webview", fake_webview)
+    monkeypatch.setattr(launcher, "_start_gui_watchdog", lambda: None)
+    assert launcher._try_webview("http://127.0.0.1:1") is True
+
+
+def test_software_scene_graph_only_forced_in_software_gl_mode(monkeypatch):
+    """A forced software Qt Quick backend makes QtWebEngine run --disable-gpu, i.e. no WebGL
+    even when the GPU works (measured: "WebGL2 is required to display this map")."""
+    _run_try_webview(monkeypatch, "sw")
+    assert os.environ["QT_QUICK_BACKEND"] == "software"
+    assert "swiftshader" in os.environ["QTWEBENGINE_CHROMIUM_FLAGS"]
+    monkeypatch.delenv("QT_QUICK_BACKEND")
+    monkeypatch.delenv("QTWEBENGINE_CHROMIUM_FLAGS")
+    _run_try_webview(monkeypatch, "hw")
+    assert "QT_QUICK_BACKEND" not in os.environ
+    assert "QTWEBENGINE_CHROMIUM_FLAGS" not in os.environ
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX signals")
+def test_window_that_crashes_at_startup_is_retried_once_in_software_gl(monkeypatch):
+    seen = []
+    script = "import os, signal; os.kill(os.getpid(), signal.SIGABRT) if os.environ.get('NETGEO_GL') != 'sw' else None"
+    real_popen = launcher.subprocess.Popen
+    monkeypatch.delenv("NETGEO_GL", raising=False)
+    monkeypatch.setattr(launcher, "_relaunch_argv", lambda: [sys.executable, "-c", script])
+    monkeypatch.setattr(
+        launcher.subprocess, "Popen", lambda *a, **k: (seen.append((k.get("env") or {}).get("NETGEO_GL")), real_popen(*a, **k))[1]
+    )
+    assert launcher._run_webview_in_subprocess("http://127.0.0.1:1") is True
+    assert seen == [None, "sw"]
