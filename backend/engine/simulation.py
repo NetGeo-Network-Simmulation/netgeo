@@ -26,6 +26,7 @@ from engine.events import EventType, SimEvent
 from engine.model import NetworkModel
 from engine.packet import Packet
 from engine.runtime import NodeRuntime
+from engine.kernel import get_kernel_factory
 from engine.scheduler import Scheduler
 
 logger = logging.getLogger(__name__)
@@ -83,7 +84,9 @@ class Simulation:
         self.config = config or SimulationConfig()
         self.adaptor = adaptor or NullEmulationAdaptor()
         self.rng = random.Random(self.config.seed)
-        self.scheduler = Scheduler(context=self)
+        self.kernel = get_kernel_factory()()
+        self.kernel.initialize(lambda _seed: Scheduler(context=self), seed=self.config.seed)
+        self.scheduler = self.kernel.scheduler  # alias for runtimes' schedule_after
         self.result = SimulationResult()
         self.runtimes: dict[str, NodeRuntime] = {
             nid: NodeRuntime(node, model) for nid, node in model.nodes.items()
@@ -94,7 +97,7 @@ class Simulation:
         """Schedule ``packet`` to enter the network at its source at time ``at``."""
         packet.created_at = at
         self.result.injected += 1
-        self.scheduler.schedule(
+        self.kernel.schedule_event(
             SimEvent(
                 time=at,
                 type=EventType.PACKET_RX,
@@ -114,7 +117,7 @@ class Simulation:
 
     def record_delivery(self, packet: Packet) -> None:
         self.result.delivered += 1
-        self.result.latencies.append(self.scheduler.now - packet.created_at)
+        self.result.latencies.append(self.kernel.now - packet.created_at)
 
     def record_drop(self, packet: Packet | None, reason: str) -> None:
         self.result.dropped += 1
@@ -123,9 +126,9 @@ class Simulation:
     # ----- runs ---------------------------------------------------------
     def run(self) -> SimulationResult:
         """Synchronous, as-fast-as-possible run. Returns the result."""
-        self.scheduler.run(until=self.config.horizon, max_events=self.config.max_events)
-        self.result.sim_time = self.scheduler.now
-        self.result.events_dispatched = self.scheduler.dispatched
+        self.kernel.step(until=self.config.horizon, max_events=self.config.max_events)
+        self.result.sim_time = self.kernel.now
+        self.result.events_dispatched = self.kernel.dispatched
         return self.result
 
     async def run_realtime(self, batch: int = 256):
@@ -136,17 +139,15 @@ class Simulation:
         the wall clock (0 = no pacing). Designed to back ``/ws/topology``.
         """
         wall_start = time.monotonic()
-        while self.scheduler.queue:
-            dispatched = self.scheduler.run(
-                until=self.config.horizon, max_events=batch
-            )
+        while self.kernel.pending:
+            dispatched = self.kernel.step(until=self.config.horizon, max_events=batch).dispatched
             if dispatched == 0:
                 break
-            self.result.sim_time = self.scheduler.now
-            self.result.events_dispatched = self.scheduler.dispatched
+            self.result.sim_time = self.kernel.now
+            self.result.events_dispatched = self.kernel.dispatched
 
             if self.config.realtime_factor > 0:
-                target = wall_start + self.scheduler.now / self.config.realtime_factor
+                target = wall_start + self.kernel.now / self.config.realtime_factor
                 drift = target - time.monotonic()
                 if drift > 0:
                     await asyncio.sleep(drift)
@@ -154,9 +155,9 @@ class Simulation:
                 await asyncio.sleep(0)  # cooperative yield
 
             yield {
-                "sim_time": round(self.scheduler.now, 6),
+                "sim_time": round(self.kernel.now, 6),
                 "delivered": self.result.delivered,
                 "dropped": self.result.dropped,
-                "pending_events": len(self.scheduler.queue),
+                "pending_events": self.kernel.pending,
             }
-        self.result.sim_time = self.scheduler.now
+        self.result.sim_time = self.kernel.now

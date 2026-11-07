@@ -97,8 +97,8 @@ class Network:
         self.rng = random.Random(seed)
         self.kernel = get_kernel_factory()()
         self.kernel.initialize(lambda _seed: Scheduler(context=self), seed=seed)
-        self.scheduler = self.kernel._s  # alias kept for callers (K4/K5 migrate them)
-        self.ledger = self.kernel._ledger  # the kernel's Ledger: same feed, one instance
+        self.scheduler = self.kernel.scheduler  # alias kept for callers (K4/K5 migrate them)
+        self.ledger = self.kernel.ledger  # the kernel's Ledger: same feed, one instance
         self.capture = CaptureManager()
         self.devices: dict[str, Device] = {}          # by name
         self.devices_by_id: dict[str, Device] = {}    # by node id

@@ -35,6 +35,16 @@ class PythonKernel:
             raise RuntimeError("kernel not initialized")
         return self._sched
 
+    @property
+    def scheduler(self) -> Scheduler:
+        """Public accessor for handler code that schedules follow-ups (``schedule_after``); Python kernel only."""
+        return self._s
+
+    @property
+    def ledger(self) -> Ledger:
+        assert self._ledger is not None
+        return self._ledger
+
     def schedule_event(self, ev: EventSpec) -> int:
         self._injected.append((self._s.dispatched, ev))
         self._s.schedule(ev)

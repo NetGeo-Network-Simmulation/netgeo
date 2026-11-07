@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from typing import Literal, Protocol
 
 from engine.events import SimEvent
+from engine.ledger import Ledger
 from engine.scheduler import Scheduler
 
 ScenarioSpec = Callable[[int], Scheduler]
@@ -52,6 +53,8 @@ class Kernel(Protocol):
     dispatched: int
     pending: int
     trace_hash: str
+    scheduler: Scheduler  # handlers schedule follow-ups through it; a non-Python kernel must supply an equivalent
+    ledger: Ledger
 
     def initialize(self, scenario: ScenarioSpec, *, seed: int = 0) -> None: ...
     def schedule_event(self, ev: EventSpec) -> int: ...
