@@ -4,6 +4,7 @@
   "devices": [
     {
       "id": "cisco-c9300-48p-access",
+      "fidelity": "verified",
       "display_name": "Cisco Catalyst 9300-48P (IOS-XE)",
       "vendor": "Cisco",
       "vendor_options": [

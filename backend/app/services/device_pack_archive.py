@@ -393,6 +393,8 @@ def check_device(pack_id: str, fname: str, dev: object, findings: list[str]) -> 
             bad(f"lifecycle_status must be 'current' or 'eos', got {dev['lifecycle_status']!r}")
         elif ((dev.get("field_provenance") or {}).get("lifecycle") or {}).get("status") != "V":
             bad("lifecycle_status needs field_provenance.lifecycle with status V")
+    if dev.get("fidelity") not in (None, "preview", "verified"):
+        bad(f"fidelity must be 'preview' or 'verified', got {dev['fidelity']!r}")
     chassis = dev.get("chassis")
     if chassis is not None:
         if not isinstance(chassis, dict) or not isinstance(chassis.get("ru"), int) or chassis["ru"] < 0:

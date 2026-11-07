@@ -140,6 +140,9 @@ class DeviceType(BaseModel):
     evidence_tier: Literal["V", "Mixed", "Unverified", "Core"] = "Core"
     # "unknown" unless the pack states it (`lifecycle_status` backed by a V `field_provenance.lifecycle`).
     lifecycle_status: Literal["current", "eos", "unknown"] = "unknown"
+    # 3D model fidelity (C-3D13): "verified" only when the pack says so (the device passed the full blender-for-3d-devices
+    # checklist, evidence in network/devices/evidence/); every other device is a "preview" model with no identical-to-hardware claim.
+    fidelity: Literal["preview", "verified"] = "preview"
     placement: Literal["indoor", "outdoor"] = "indoor"
 
 
@@ -342,6 +345,7 @@ def _device_json_to_type(pack_id: str, dev: dict, manifest: dict | None = None) 
         power_supply=dev["power_supply"] if isinstance(dev.get("power_supply"), dict) else None,
         evidence_tier=_evidence_tier(dev),
         lifecycle_status=_lifecycle(dev),
+        fidelity="verified" if dev.get("fidelity") == "verified" else "preview",
         placement=_placement(dev),
         power_source=dev["power_source"] if isinstance(dev.get("power_source"), dict) else None,
         battery=dev["battery"] if isinstance(dev.get("battery"), dict) else None,

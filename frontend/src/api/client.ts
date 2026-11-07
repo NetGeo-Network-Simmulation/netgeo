@@ -1119,6 +1119,8 @@ export interface DeviceType {
   /** Server-derived (UX-BE). Absent on an older backend; the library then shows neutral defaults. */
   evidence_tier?: 'V' | 'Mixed' | 'Unverified' | 'Core';
   lifecycle_status?: 'current' | 'eos' | 'unknown';
+  /** 'verified' = passed the full 3D fidelity checklist; absent/'preview' = preview model (no identical-to-hardware claim). */
+  fidelity?: 'preview' | 'verified';
   placement?: 'indoor' | 'outdoor';
 }
 

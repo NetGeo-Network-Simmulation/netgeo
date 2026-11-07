@@ -456,8 +456,16 @@ def c9300():
             ('text', 9.5, 15.2, 'STACKWISE-480', 1.3, 'c', 'ink'), ('text', 41, 15.2, 'STACKPOWER', 1.3, 'c', 'ink')]
     top = [('vents', -190, -150, 190, -20, 6, 3.0, 'slot'), ('vents', -190, 20, 190, 160, 6, 3.0, 'slot'),
            ('rect', 70, -120, 165, -80, 'sticker'), ('text', 117.5, -100, 'Catalyst 9300-48P', 2.4, 'c', 'ink_dark')]
+    # Hooks: pack order = Gi1/0/1..48 (ordinal 1..48, label order of `rj45`), then the C9300-NM-8X uplinks Te1/1/1..8 (49..56).
+    # The NM is a separate module GLB (`slot_nm`), so its ports get empties here but no LED quads (those belong to the module).
+    h = Hooks().run('front', 'rj45', 'eth', 1, rj45, [f'GigabitEthernet1/0/{i + 1}' for i in range(48)], leds='rj45', poe='poe+')
+    h.run('front', 'sfp', 'sfp+', 49, sfpp, [f'TenGigabitEthernet1/1/{i + 1}' for i in range(8)], cage='sfp+', slot='slot_nm', populated=True)
+    for x, name, palette in zip((-216, -208, -200, -192, -184), ('syst', 'actv', 'stck', 'poe', 'bcn'),
+                                ('led-green', 'led-green', 'led-green', 'led-green', 'led-blue')):
+        h.led('front', f'led_sys_{name}', x, 7.2, 1.9, 1.9, palette=palette)
+    h.btn('front', 'btn_mode', -216, -8, action='mode', travel_mm=.9, latch='momentary', w_mm=4.6, h_mm=4.6)
     return {'prefix': 'c9300', 'skin': 'cisco', 'W': W, 'H': H, 'L': L, 'yc': -20.,
-            'rj45': rj45, 'sfpp': sfpp, 'front': front, 'rear': rear, 'top': top}
+            'rj45': rj45, 'sfpp': sfpp, 'front': front, 'rear': rear, 'top': top, 'hooks': h.items, 'hook_leds': True}
 
 
 def ccr2116():
@@ -480,8 +488,20 @@ def ccr2116():
     rear = [('text', -156, 19.4, 'PSU1', 1.5, 'c', 'ink'), ('text', -95, 19.4, 'PSU2', 1.5, 'c', 'ink')]
     top = [('vents', -205, -90, 55, 90, 6.5, 3.2, 'slot'),
            ('rect', 15, 20, 100, 50, 'sticker'), ('text', 57, 35, 'CCR2116-12G-4S+', 3.0, 'c', 'ink_dark')]
+    # Hooks, pack order: ether1..12 (1..12), ether13 mgmt (13), sfp-sfpplus1..4 (14..17), console0 (18). The USB 3.0 port is
+    # not a pack interface, so it has no hook. SFP+ LEDs sit below the cage (the label row above is taken).
+    h = Hooks().run('front', 'rj45', 'eth', 1, eth, [f'ether{i + 1}' for i in range(12)], leds='rj45', role='data')
+    h.port('front', 'rj45', 'eth', 13, -6, 8.2, 'ether13', 'rj45', role='mgmt')
+    for i, (x, z) in enumerate(sfp):
+        h.port('front', 'sfp', 'sfp', 14 + i, x, z, f'sfp-sfpplus{i + 1}', cage='sfp+', role='uplink')
+        h.led('front', f'led_p{14 + i:03d}_link', x, -6.0, 1.6, .9, port=f'port_{14 + i:03d}', scheme='sfp-1led')
+    h.port('front', 'rj45', 'console', 18, 13, 8.2, 'console0', role='console')
+    for x, name, palette in zip((48, 58, 68, 78), ('pwr1', 'pwr2', 'fault', 'user'), ('led-green', 'led-green', 'led-amber', 'led-green')):
+        h.led('front', f'led_sys_{name}', x, -8.2, 1.9, 1.9, palette=palette)
+    h.btn('front', 'btn_mode', 92, -8.2, action='mode', travel_mm=.9, latch='momentary', w_mm=4.4, h_mm=4.4)
     return {'prefix': 'ccr2116', 'skin': 'mikrotik', 'W': W, 'H': H, 'L': L,
-            'sfp': sfp, 'eth': eth, 'front': front, 'rear': rear, 'top': top}
+            'sfp': sfp, 'eth': eth, 'front': front, 'rear': rear, 'top': top, 'hooks': h.items, 'hook_leds': True,
+            'rear_psu_x': (-156, -95)}
 
 
 def icx7850():
@@ -699,9 +719,15 @@ def ccr2004():
     # Pack: ether1 + 12 SFP+ + 2 SFP28; the second RJ45 is the serial console.
     extras = [('console', -28, -8.2, 'CON', -15.0), ('led-green', 3, 8.2, 'PWR', 3.4), ('led-off', 11, 8.2, 'USER', 3.4),
               ('usb', 28, -8.2, 'USB', -15.0)]
-    return _rack('ccr2004', 'mikrotik', 443, 44, 224, 'CCR2004-1G-12S+2XS', [
+    sku = _rack('ccr2004', 'mikrotik', 443, 44, 224, 'CCR2004-1G-12S+2XS', [
         ('sfp', _grid(12, -190, pitch=16.0), 1), ('sfp28', [(-77, 8.2), (-77, -8.2)], 13),
         ('rj45', [(-28, 8.2)], 1)], 70, extras=extras)
+    # Hooks, pack order: ether1 (1), sfp-sfpplus1..12 (2..13), sfp28-1..2 (14..15); the second RJ45 is the serial console (no pack port).
+    # Rear: two AC inputs/PSUs (V count); module size, hot-swap and fans are unpublished, so only bay anchors are emitted (x authored).
+    h = Hooks().port('front', 'rj45', 'eth', 1, *sku['ports']['rj45'][0], 'ether1', 'rj45')
+    h.run('front', 'sfp', 'sfp', 2, sku['ports']['sfp'], [f'sfp-sfpplus{i + 1}' for i in range(12)], leds='sfp', cage='sfp+')
+    h.run('front', 'sfp28', 'sfp28', 14, sku['ports']['sfp28'], ['sfp28-1', 'sfp28-2'], leds='sfp')
+    return _hooked(sku, h, rear_anchors=[('psu_bay_1', -150, 0), ('psu_bay_2', -90, 0)])
 
 
 def crs326():
@@ -2885,12 +2911,25 @@ def eaton_5px1500():
 
 
 def eaton_9px3000irt2u():
-    return _eaton('eaton-9px3000irt2u', None, None,
-                  [('c13', x, z) for z in (20, -20) for x in (128, 154, 180, 206)]
-                  + [('c19', 88, 20), ('c19', 88, -20)],
-                  [('c20', -202, 0)], 440, 86.5, 605, ebm=(2, 2, 4), card=True,
-                  logo=(132, 8, 9),
-                  rear_extra=[('redsock', 30, -8, 28, 24), ('sock', 29, 22, 24, 12)])
+    c13 = [(x, z) for z in (20, -20) for x in (128, 154, 180, 206)]
+    c19 = [(88, 20), (88, -20)]
+    sku = _eaton('eaton-9px3000irt2u', None, None,
+                 [('c13', x, z) for x, z in c13] + [('c19', x, z) for x, z in c19],
+                 [('c20', -202, 0)], 440, 86.5, 605, ebm=(2, 2, 4), card=True,
+                 logo=(132, 8, 9),
+                 rear_extra=[('redsock', 30, -8, 28, 24), ('sock', 29, 22, 24, 12)])
+    # Hooks: the pack lists no network ports (the NMC lives in the card module), so there are no port_/led_p nodes. Power connectors
+    # are emitted as `outlet_NN` (8 x C13 then 2 x C19, V counts) and `inlet_1` (C20) on the rear plane in the operator's view of the rear
+    # (x mirrored like the drawn parts); the front LCD is `scr_main` (size = drawn bezel window). The five hard keys have no V function
+    # mapping, so no `btn_` nodes are emitted rather than dead or wrongly-mapped controls.
+    h = Hooks()
+    for i, (kind, (x, z)) in enumerate([('c13', p) for p in c13] + [('c19', p) for p in c19]):
+        h.items.append({'t': 'empty', 'name': f'outlet_{i + 1:02d}', 'plane': 'rear', 'x': -x, 'z': z,
+                        'extras': {'type': f'iec-{kind}', 'ordinal': i + 1}})
+    h.items.append({'t': 'empty', 'name': 'inlet_1', 'plane': 'rear', 'x': 202, 'z': 0, 'extras': {'type': 'iec-c20', 'ordinal': 1}})
+    h.items.append({'t': 'empty', 'name': 'scr_main', 'plane': 'front', 'x': 0, 'z': 7.0,
+                    'extras': {'kind': 'lcm', 'px': [128, 64], 'w_mm': 55.0, 'h_mm': 31.0}})
+    return sku | {'hooks': h.items}
 
 
 def eaton_9px3000rt():

@@ -1,0 +1,136 @@
+"""C-3D13 flagship gate: the verified 3D devices carry evidence, `fidelity: verified`, and GLB hooks that match the pack.
+
+Every other pack device must stay `preview`. The GLB is read as plain glTF JSON (no bpy / three needed)."""
+from __future__ import annotations
+
+import json
+import struct
+from pathlib import Path
+
+import pytest
+
+from app.api import device_types as dt
+from app.services.panel import BUTTONS
+
+ROOT = Path(__file__).resolve().parents[2]
+PACKS = ROOT / "network" / "devices" / "packs"
+GLBS = ROOT / "frontend" / "public" / "3d" / "brands"
+EVIDENCE = ROOT / "network" / "devices" / "evidence"
+
+# pack id -> (GLB, expected btn_ actions, expected extra PSU depth in mm that the seated module adds beyond the bare chassis GLB)
+FLAGSHIP = {
+    "routers:mikrotik-ccr2116-12g-4splus": ("mikrotik/ccr2116-12g-4splus.glb", {"mode"}, 0),
+    "routers:mikrotik-ccr2004-1g-12s-2xs": ("mikrotik/ccr2004-1g-12s-2xs.glb", set(), 0),
+    "switches:cisco-c9300-48p-access": ("cisco/c9300-48p-nm8x.glb", {"mode"}, 40),
+    "power:eaton-9px3000irt2u": ("eaton/9px3000irt2u.glb", set(), 0),
+}
+
+
+def _pack_device(key: str) -> dict:
+    pack, dev_id = key.split(":")
+    doc = json.loads((PACKS / pack / "devices" / f"{pack}.json").read_text(encoding="utf-8"))
+    return next(d for d in (doc["devices"] if isinstance(doc, dict) else doc) if d["id"] == dev_id)
+
+
+def _glb(rel: str) -> dict:
+    raw = (GLBS / rel).read_bytes()
+    return json.loads(raw[20:20 + struct.unpack("<I", raw[12:16])[0]])
+
+
+def _nodes(rel: str) -> dict[str, dict]:
+    return {n["name"]: n.get("extras", {}) for n in _glb(rel)["nodes"] if "name" in n}
+
+
+def _pack_ifnames(dev: dict) -> list[str]:
+    out: list[str] = []
+    for p in dev.get("ports", []):
+        pattern, count = p["pattern"], p.get("count", 1)
+        out += [pattern.format(n=i + 1) for i in range(count)] if "{n}" in pattern else [pattern] * count
+    return out
+
+
+@pytest.mark.parametrize("key", FLAGSHIP)
+def test_ports_and_hooks_match_pack(key):
+    glb, _, _ = FLAGSHIP[key]
+    nodes, dev = _nodes(glb), _pack_device(key)
+    ports = sorted((n for name, n in nodes.items() if name.startswith("port_")), key=lambda e: e["ordinal"])
+    # GLB port count and order == pack interface order
+    assert [p["ifname"] for p in ports] == _pack_ifnames(dev)
+    assert [p["ordinal"] for p in ports] == list(range(1, len(ports) + 1))
+    for p in ports:
+        pid = f"{p['ordinal']:03d}"
+        assert nodes[f"port_{pid}"] is p
+        if p.get("slot") or p.get("role") == "console":  # module-hosted / serial console ports carry no chassis LED
+            continue
+        assert f"led_p{pid}_link" in nodes
+        assert (f"led_p{pid}_act" in nodes) == (p["type"] == "rj45")
+    # LED indices are unique (the shader addresses LED i from a data texture)
+    idx = [e["led_index"] for name, e in nodes.items() if name.startswith("led_")]
+    assert len(idx) == len(set(idx))
+
+
+@pytest.mark.parametrize("key", FLAGSHIP)
+def test_buttons_and_sys_leds(key):
+    glb, actions, _ = FLAGSHIP[key]
+    nodes = _nodes(glb)
+    assert {e["action"] for name, e in nodes.items() if name.startswith("btn_")} == actions
+    assert actions <= set(BUTTONS)
+    if key.startswith(("routers:mikrotik-ccr2116", "switches:cisco")):
+        assert [n for n in nodes if n.startswith("led_sys_")]
+
+
+@pytest.mark.parametrize("key", FLAGSHIP)
+def test_module_anchors_match_pack(key):
+    glb, _, _ = FLAGSHIP[key]
+    nodes, dev = _nodes(glb), _pack_device(key)
+    slots = dev.get("slots") or []
+    psu = sum(s["slot_type"] == "psu" for s in slots) or (dev.get("power_supply") or {}).get("count", 0)
+    assert len([n for n in nodes if n.startswith("psu_bay_")]) == psu
+    assert len([n for n in nodes if n.startswith("fan_bay_")]) == sum(s["slot_type"] == "fan" for s in slots)
+    other = {f"slot_{s['id']}" for s in slots if s["slot_type"] not in ("psu", "fan")}
+    assert {n for n in nodes if n.startswith("slot_")} == other
+
+
+def test_eaton_power_connectors_and_screen():
+    nodes, dev = _nodes(FLAGSHIP["power:eaton-9px3000irt2u"][0]), _pack_device("power:eaton-9px3000irt2u")
+    outs = [e["type"] for n, e in sorted(nodes.items()) if n.startswith("outlet_")]
+    assert outs == [f"iec-{o['type'].split('-')[1]}" for o in dev["power_source"]["outlets"] for _ in range(o["count"])]
+    assert [e["type"] for n, e in nodes.items() if n.startswith("inlet_")] == ["iec-c20"]
+    assert nodes["scr_main"]["kind"] == "lcm"
+
+
+@pytest.mark.parametrize("key", FLAGSHIP)
+def test_glb_depth_matches_pack(key):
+    """Chassis bbox (accessor min/max, metres) vs the pack's V dimensions; the C9300 pack depth is the assembled one (bare chassis + PSU)."""
+    glb, _, extra = FLAGSHIP[key]
+    doc, phys = _glb(glb), _pack_device(key)["physical"]
+    pos = [doc["accessors"][p["attributes"]["POSITION"]] for m in doc["meshes"] for p in m["primitives"]]
+    lo = [min(a["min"][i] for a in pos) for i in range(3)]
+    hi = [max(a["max"][i] for a in pos) for i in range(3)]
+    height, depth = (hi[1] - lo[1]) * 1000, (hi[2] - lo[2]) * 1000
+    assert abs(height - phys["height_mm"]) < 1.0
+    assert abs(depth + extra - phys["depth_mm"]) < 1.5
+
+
+def test_only_flagships_are_verified():
+    verified = set()
+    for pack in sorted(PACKS.glob("*/devices/*.json")):
+        doc = json.loads(pack.read_text(encoding="utf-8"))
+        for d in doc["devices"] if isinstance(doc, dict) else doc:
+            assert d.get("fidelity", "preview") in ("preview", "verified")
+            if d.get("fidelity") == "verified":
+                verified.add(f"{pack.parent.parent.name}:{d['id']}")
+            assert dt._device_json_to_type(pack.parent.parent.name, d).fidelity == d.get("fidelity", "preview")
+    assert verified == set(FLAGSHIP)
+
+
+@pytest.mark.parametrize("key", FLAGSHIP)
+def test_evidence_table_is_tracked_and_complete(key):
+    text = (EVIDENCE / f"{key.split(':')[1]}.md").read_text(encoding="utf-8")
+    for heading in ("## Chassis", "## Ports", "## PSU, fans and slots", "## Hooks", "## Open items"):
+        assert heading in text
+    dev = _pack_device(key)
+    for p in dev.get("ports", []):  # every pack port group is named (first and last interface) in the table
+        names = _pack_ifnames({"ports": [p]})
+        assert names[0] in text and names[-1] in text
+    assert "V" in text and "UNVERIFIED" in text

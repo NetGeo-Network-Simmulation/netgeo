@@ -255,6 +255,7 @@
     },
     {
       "id": "mikrotik-ccr2004-1g-12s-2xs",
+      "fidelity": "verified",
       "display_name": "MikroTik CCR2004-1G-12S+2XS",
       "vendor": "MikroTik",
       "vendor_options": [
@@ -317,9 +318,17 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-rackmount"
+        "form_factor": "1U-rackmount",
+        "width_mm": 443,
+        "depth_mm": 224,
+        "height_mm": 44
       },
       "field_provenance": {
+      "dimensions": {
+        "status": "V",
+        "source": "https://cdn.mikrotik.com/web-assets/product_files/CCR2004-1G-12S2XS_250452.pdf",
+        "note": "Brochure: 443 x 224 x 44 mm without naming the axes. Mapping 443 = body width, 224 = depth, 44 = 1U height is a geometric inference (UNVERIFIED), same convention as the CCR2116 record."
+      },
         "ru": {
           "status": "V",
           "source": "https://cdn.mikrotik.com/web-assets/product_files/CCR2004-1G-12S2XS_250452.pdf",
@@ -355,6 +364,7 @@
     },
     {
       "id": "mikrotik-ccr2116-12g-4splus",
+      "fidelity": "verified",
       "display_name": "MikroTik CCR2116-12G-4S+",
       "vendor": "MikroTik",
       "vendor_options": [

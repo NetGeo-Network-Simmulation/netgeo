@@ -1879,6 +1879,7 @@
     },
     {
       "id": "eaton-9px3000irt2u",
+      "fidelity": "verified",
       "display_name": "Eaton 9PX 9PX3000IRT2U (online UPS, 2U, 230 V)",
       "vendor": "Eaton",
       "kind": "ups",
@@ -1982,6 +1983,13 @@
           "accepts": [
             "battery-module"
           ]
+        },
+        {
+          "id": "card1",
+          "slot_type": "card-slot",
+          "accepts": [
+            "nmc"
+          ]
         }
       ],
       "field_provenance": {
@@ -2014,6 +2022,11 @@
           "status": "UNVERIFIED",
           "source": "https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html",
           "note": "A live vendor page lists the product and no discontinuation notice was read; that is not a formal lifecycle statement, so lifecycle_status is not set."
+        },
+        "card_slot": {
+          "status": "UNVERIFIED",
+          "source": "https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html",
+          "note": "Eaton MiniSlot network-card bay modelled as card1 (empty by default) to match the GLB rear bay anchor slot_card1. The bay is drawn from the official rear gallery image; the exact-SKU page text read for this record does not state it and NETWORK-M3 lists compatible_hosts only for 9PX3000RT, so no default module is set."
         }
       },
       "datasheet_note": "9PX3000IRT2U: 3 kVA / 3 kW online UPS, 230 V, six internal hot-swap batteries and up to four 9PXEBM72RT2U."

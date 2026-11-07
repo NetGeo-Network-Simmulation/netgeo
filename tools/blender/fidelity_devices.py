@@ -107,9 +107,7 @@ def build_c9300(out):
     front.hole(fx.rect_poly(181, 0, 69, 36, chamfer=.8))
     for x in (148.7, 213.3):
         fx.screw(front, x, 0, r=1.45)
-    for x, sw in zip((-216, -208, -200, -192, -184), ('led-green', 'led-green', 'led-off', 'led-off', 'led-off')):
-        fx.led(front, x, 7.2, sw)
-    fx.button(front, -216, -8, 2.3)
+    fx.button(front, -216, -8, 2.3)  # system LEDs are the led_sys_* quads from the hooks
     fx.micro_usb(front, -207, -8, 7.4, 3.8)
     fx.usb_a(front, -194, -8, 10.5, 5.4, tongue='usb-white')
     fan_x = (-183, -133, -83)
@@ -131,6 +129,7 @@ def build_c9300(out):
     anchors = [(f'psu_bay_{i + 1}', (x, r0 + 40, 0)) for i, x in enumerate(psu_x)]
     anchors += [(f'fan_bay_{i + 1}', (x, r0, 0)) for i, x in enumerate(fan_x)]
     anchors.append(('slot_nm', (181, f0 + .1, 0)))
+    _emit_hooks(m, sku, front, rear)
     return _finish(m, sku, front, rear, out, {'shell': 'c9300-48p-chassis'}, anchors)
 
 
@@ -145,19 +144,18 @@ def build_ccr2116(out):
     for x, z in sku['sfp']:
         fx.sfp_cage(front, x, z, 13.4, 8.5)
     for x, z in sku['eth']:
-        fx.rj45(front, x, z, leds=('led-off', 'led-off'))
-    fx.rj45(front, -6, 8.2, leds=('led-off', 'led-off'))
+        fx.rj45(front, x, z)  # link/act LEDs are the led_pNNN_* quads from the hooks
+    fx.rj45(front, -6, 8.2)
     fx.rj45(front, 13, 8.2)
     fx.usb_a(front, 32, 8.2, 13, 7)
-    for x, sw in zip((48, 58, 68, 78), ('led-green', 'led-off', 'led-off', 'led-off')):
-        fx.led(front, x, -8.2, sw)
     fx.button(front, 92, -8.2, 2.1)
     for x in (-25, 35, 95, 155):
         fx.fan_tray(rear, x, 0, 40, 36, 14.5)
-    m.part = 'rear-psu-1'
-    fx.psu_module(rear, -156, 0, 52, 34, 2.5)
-    m.part = 'rear-psu-2'
-    fx.psu_module(rear, -95, 0, 52, 34, 2.5)
+    # PSU bays are open (UP1302C-12 module GLB seats at psu_bay_N); the module is 55 x 34 mm (V, MikroTik manual)
+    anchors = []
+    for i, x in enumerate(sku['rear_psu_x'], 1):
+        rear.hole(fx.rect_poly(x, 0, 55, 34))
+        anchors.append((f'psu_bay_{i}', (x, r0, 0)))
     m.part = 'm2-access-panel'
     hz = sku['H'] / 2
     x, y, w, l = cover
@@ -168,7 +166,8 @@ def build_ccr2116(out):
         for sy in (-1, 1):
             m.box('screw', (x + sx * (w / 2 - 5), y + sy * (l / 2 - 5), hz - .4), (3.0, 3.0, .4), skip='-z')
     m.part = None
-    return _finish(m, sku, front, rear, out)
+    _emit_hooks(m, sku, front, rear)
+    return _finish(m, sku, front, rear, out, anchors=anchors)
 
 
 def build_icx7850(out):
@@ -883,6 +882,7 @@ def _build_eaton_rack_ups(key, out, family):
         ru_ups, ru_ebm, count = sku['ebm']
         anchors += [(f'slot_ebm{k}', (0, f0 + .1, -44.45 * (ru_ups / 2 + ru_ebm * (k - .5))))
                     for k in range(1, count + 1)]
+    _emit_hooks(m, sku, front, rear)
     return _finish(m, sku, front, rear, out, anchors=anchors)
 
 
