@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { networkIconKind, vendorBadge } from './NetworkDeviceIcon';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { NETWORK_ICON_KINDS, NetworkDeviceIcon, networkIconKind, vendorBadge } from './NetworkDeviceIcon';
 
 describe('network icon map', () => {
   it.each([
@@ -16,5 +17,15 @@ describe('network icon map', () => {
 
   it('uses short vendor text, never a logo asset', () => {
     expect(vendorBadge({ name: 'Example router', device_type_id: 'juniper:mx204' })).toBe('JUNI');
+  });
+});
+
+describe('sketch icons', () => {
+  it.each(NETWORK_ICON_KINDS)('renders %s as a currentColor outline with no solid fill', (kind) => {
+    const html = renderToStaticMarkup(<NetworkDeviceIcon kind={kind} />);
+    expect(html).toContain('stroke="currentColor"');
+    expect(html).toContain('fill="none"');
+    expect((html.match(/<path/g) ?? []).length).toBeGreaterThan(1);
+    expect(html).toMatchSnapshot();
   });
 });

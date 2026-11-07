@@ -1,9 +1,9 @@
 /**
  * DeviceNode — custom React Flow node renderer for a NetGeo device.
- * UISP-style device card: kind-colored icon with a status badge, node name,
- * and a secondary line (mgmt IP / kind + NOS). A kind accent bar and clean
- * selected/hover states read as planning-grade. Handles on all four sides
- * allow link creation in any direction (revealed on hover).
+ * Sketch style (no card box): hand-drawn icon, name below, small IP / gateway
+ * caption, so dense labs stay readable. Status dot on the icon corner; selection
+ * is an outline glow around the icon. Handles on all four sides allow link
+ * creation in any direction (revealed on hover).
  * Memoized: with thousands of nodes, re-rendering only changed nodes matters.
  */
 import { memo } from 'react';
@@ -21,6 +21,8 @@ export interface DeviceNodeData extends Record<string, unknown> {
   status: NodeStatus;
   /** Management IP (first configured interface address), if any. */
   ip?: string;
+  /** Default gateway, shown as `gw x` under the IP on hosts. */
+  gateway?: string;
   /** Protocol overlay active but this node isn't a member → fade it back. */
   dim?: boolean;
   /** Protocol overlay member → ring it so the set stands out. */
@@ -36,15 +38,6 @@ const STATUS_DOT: Record<NodeStatus, string> = {
   running: 'bg-success',
   booting: 'bg-warning animate-pulse',
   stopped: 'bg-fg/30',
-  degraded: 'bg-warning',
-  error: 'bg-danger',
-};
-
-/** Status → 2.5D beacon glow under the tile (icons25d.png reference style). */
-const STATUS_GLOW: Record<NodeStatus, string> = {
-  running: 'bg-success',
-  booting: 'bg-warning',
-  stopped: 'bg-fg/20',
   degraded: 'bg-warning',
   error: 'bg-danger',
 };
@@ -66,31 +59,14 @@ const SIDES = [
 
 function DeviceNodeImpl({ data, selected }: NodeProps) {
   const d = data as DeviceNodeData;
-  const secondary = d.ip ?? d.kind;
 
   return (
     <div
-      title={`${d.name} — ${STATUS_LABEL[d.status]}`}
-      className={cn(
-        'group relative flex w-[184px] items-center gap-2.5 rounded-lg px-2.5 py-2',
-        'glass border transition-all duration-fast',
-        selected
-          ? 'border-accent shadow-glass ring-1 ring-accent/40'
-          : 'border-fg/10 hover:border-fg/25 hover:bg-fg/5',
-        d.highlight && 'border-accent ring-2 ring-accent/70',
-        d.dim && 'opacity-60 grayscale',
-      )}
+      title={`${d.name} — ${STATUS_LABEL[d.status]} (${d.nos})`}
+      className={cn('group relative flex w-[120px] flex-col items-center gap-0.5 px-1 py-1', d.dim && 'opacity-60 grayscale')}
     >
-      {/* Kind accent bar */}
-      <span
-        className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-accent"
-        aria-hidden
-      />
-
-      {/* Connection ports (n8n-style): 8px visual dot with a 12px grab target.
-          Size lives only in globals.css `.react-flow__handle` — do not re-declare
-          it here, the two copies drifted apart and made the dots hang off-card.
-          Fully revealed on hover; faint at rest so they don't crowd the canvas. */}
+      {/* Connection ports (n8n-style): size lives only in globals.css `.react-flow__handle`.
+          Faint at rest so they don't crowd the canvas; fully revealed on hover. */}
       {SIDES.map(([side, position]) => (
         <Handle
           key={side}
@@ -101,51 +77,33 @@ function DeviceNodeImpl({ data, selected }: NodeProps) {
         />
       ))}
 
-      {/* Icon tile with 2.5D beacon glow + status badge */}
-      <span className="relative shrink-0">
-        {/* Beacon: soft status-colored glow pooling at the tile's base */}
+      <span
+        className={cn(
+          'relative grid h-14 w-14 place-items-center rounded-full text-fg/85 transition-shadow duration-fast',
+          selected && 'text-fg shadow-[0_0_0_1.5px_rgb(var(--ng-fg-rgb)/0.55),0_0_12px_rgb(var(--ng-fg-rgb)/0.25)]',
+          !selected && 'group-hover:text-fg',
+          d.highlight && 'shadow-[0_0_0_2px_var(--ng-primary)]',
+        )}
+      >
+        <DeviceIcon kind={d.kind} iconKind={d.iconKind} iconId={d.icon} className="h-12 w-12" />
         <span
-          className={cn(
-            'pointer-events-none absolute -bottom-1 left-1/2 h-1.5 w-8 -translate-x-1/2 rounded-full opacity-70 blur-[5px]',
-            STATUS_GLOW[d.status],
-          )}
-          aria-hidden
-        />
-        {/* Tile: subtle top-lit gradient in the kind color + lift shadow */}
-        <span
-          className="relative grid h-9 w-9 place-items-center rounded-lg bg-accent/12 text-accent shadow-soft ring-1 ring-inset ring-fg/15"
-        >
-          <DeviceIcon kind={d.kind} iconKind={d.iconKind} iconId={d.icon} className="h-[20px] w-[20px]" />
-        </span>
-        <span
-          className={cn(
-            'absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-recess/30',
-            STATUS_DOT[d.status],
-          )}
+          className={cn('absolute bottom-1 right-1 h-2.5 w-2.5 rounded-full ring-2 ring-recess/40', STATUS_DOT[d.status])}
           aria-hidden
         />
       </span>
 
-      {/* Name + secondary line */}
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-semibold leading-tight text-fg/90">{d.name}</p>
-        <div className="mt-0.5 flex items-center gap-1.5">
-          <span className="truncate font-mono text-[10px] leading-none text-fg/55">{secondary}</span>
-          {d.vendorBadge && (
-            <span className="shrink-0 rounded border border-fg/15 px-1 py-0.5 text-[8px] font-semibold uppercase leading-none tracking-wide text-fg/45">
-              {d.vendorBadge}
-            </span>
-          )}
-          <span className="shrink-0 rounded bg-fg/10 px-1 py-0.5 text-[9px] uppercase leading-none tracking-wide text-fg/50">
-            {d.nos}
-          </span>
-          {d.mode === 'emul' && (
-            <span className="shrink-0 rounded bg-accent/25 px-1 py-0.5 text-[9px] uppercase leading-none tracking-wide text-accent-soft">
-              emul
+      <p className="max-w-full truncate text-[12px] font-semibold leading-tight text-fg/90">{d.name}</p>
+      {(d.ip || d.gateway || d.mode === 'emul' || d.vendorBadge) && (
+        <div className="flex max-w-full flex-col items-center font-mono text-[10px] leading-tight text-fg/70">
+          {d.ip && <span className="max-w-full truncate">{d.ip}</span>}
+          {d.gateway && <span className="max-w-full truncate text-fg/60">gw {d.gateway}</span>}
+          {(d.mode === 'emul' || d.vendorBadge) && (
+            <span className="text-[9px] uppercase tracking-wide text-fg/60">
+              {[d.vendorBadge, d.mode === 'emul' ? 'emul' : ''].filter(Boolean).join(' · ')}
             </span>
           )}
         </div>
-      </div>
+      )}
     </div>
   );
 }
