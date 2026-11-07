@@ -13,7 +13,7 @@
  * Real graph/window state lives in Zustand stores; server data is fetched via
  * the typed REST client and reconciled by the realtime channel.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppShell } from '@/components/shell/AppShell';
 import { ResizeHandles, useWindowChrome } from '@/components/shell/NativeTitleBar';
@@ -45,6 +45,10 @@ export default function App() {
   const [nativeStartupReady, setNativeStartupReady] = useState(
     () => !(typeof window !== 'undefined' && 'pywebview' in window && readRuntimeProfile().mode === 'native-offline'),
   );
+
+  // The splash outlives nativeStartupReady until its wordmark finale finishes.
+  const [splashDone, setSplashDone] = useState(nativeStartupReady);
+  const finishSplash = useCallback(() => setSplashDone(true), []);
 
   // Native-offline owns its loopback engine, so the launcher's HttpOnly claim
   // can safely create a local session without presenting account credentials.
@@ -137,8 +141,8 @@ export default function App() {
     >
       {isNative && api && <ResizeHandles api={api} />}
       <div className="relative min-h-0 flex-1 overflow-hidden">
-        {!nativeStartupReady
-          ? <StartupSplash />
+        {!splashDone
+          ? <StartupSplash ready={nativeStartupReady} onDone={finishSplash} />
           : isAuthenticated
             ? <AppShell projectName={projectName} conn={conn} />
             : <LoginPage />}
