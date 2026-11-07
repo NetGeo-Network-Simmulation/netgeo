@@ -159,3 +159,24 @@ def test_engine_ready_line_port0_and_shutdown(how):
     finally:
         if p.poll() is None:
             p.kill()
+
+
+def test_engine_e2e_health_then_sigterm(tmp_path):
+    """Sidecar contract end to end: ready line -> /api/health 200 -> SIGTERM -> exit 0."""
+    pytest.importorskip("uvicorn")
+    pytest.importorskip("app.main")
+    from urllib.request import urlopen
+    env = {**os.environ, "XDG_STATE_HOME": str(tmp_path / "state"), "XDG_CONFIG_HOME": str(tmp_path / "cfg"),
+           "NETGEO_STATE_STORE": str(tmp_path / "state.json")}
+    p = subprocess.Popen([sys.executable, str(_LAUNCHER), "engine", "--port", "0"], env=env,
+                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    try:
+        m = re.fullmatch(r"NETGEO_ENGINE_READY port=(\d+)", p.stdout.readline().strip())
+        assert m
+        with urlopen(f"http://127.0.0.1:{m.group(1)}{sc.HEALTH_PATH}", timeout=10) as r:
+            assert r.status == 200
+        p.send_signal(signal.SIGTERM)
+        assert p.wait(timeout=20) == 0
+    finally:
+        if p.poll() is None:
+            p.kill()
