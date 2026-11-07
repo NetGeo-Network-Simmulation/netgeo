@@ -717,17 +717,18 @@ def qfx5120():
 
 def ccr2004():
     # Pack: ether1 + 12 SFP+ + 2 SFP28; the second RJ45 is the serial console.
-    extras = [('console', -28, -8.2, 'CON', -15.0), ('led-green', 3, 8.2, 'PWR', 3.4), ('led-off', 11, 8.2, 'USER', 3.4),
+    # LEDs stay baked and unlabelled: the pack and sources list no LED inventory (UNVERIFIED), so no led_sys_* hooks.
+    extras = [('console', -28, -8.2, 'CON', -15.0), ('led-green', 3, 8.2, '', 3.4), ('led-off', 11, 8.2, '', 3.4),
               ('usb', 28, -8.2, 'USB', -15.0)]
     sku = _rack('ccr2004', 'mikrotik', 443, 44, 224, 'CCR2004-1G-12S+2XS', [
         ('sfp', _grid(12, -190, pitch=16.0), 1), ('sfp28', [(-77, 8.2), (-77, -8.2)], 13),
         ('rj45', [(-28, 8.2)], 1)], 70, extras=extras)
     # Hooks, pack order: ether1 (1), sfp-sfpplus1..12 (2..13), sfp28-1..2 (14..15); the second RJ45 is the serial console (no pack port).
-    # Rear: two AC inputs/PSUs (V count); module size, hot-swap and fans are unpublished, so only bay anchors are emitted (x authored).
+    # Rear: PSU module size, hot-swap and fans are unpublished, so no rear anchors or hooks are emitted.
     h = Hooks().port('front', 'rj45', 'eth', 1, *sku['ports']['rj45'][0], 'ether1', 'rj45')
     h.run('front', 'sfp', 'sfp', 2, sku['ports']['sfp'], [f'sfp-sfpplus{i + 1}' for i in range(12)], leds='sfp', cage='sfp+')
     h.run('front', 'sfp28', 'sfp28', 14, sku['ports']['sfp28'], ['sfp28-1', 'sfp28-2'], leds='sfp')
-    return _hooked(sku, h, rear_anchors=[('psu_bay_1', -150, 0), ('psu_bay_2', -90, 0)])
+    return _hooked(sku, h)
 
 
 def crs326():

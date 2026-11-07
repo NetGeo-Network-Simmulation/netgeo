@@ -84,7 +84,7 @@ def test_module_anchors_match_pack(key):
     glb, _, _ = FLAGSHIP[key]
     nodes, dev = _nodes(glb), _pack_device(key)
     slots = dev.get("slots") or []
-    psu = sum(s["slot_type"] == "psu" for s in slots) or (dev.get("power_supply") or {}).get("count", 0)
+    psu = sum(s["slot_type"] == "psu" for s in slots)  # CCR2004 PSU size/hot-swap unpublished: no anchors
     assert len([n for n in nodes if n.startswith("psu_bay_")]) == psu
     assert len([n for n in nodes if n.startswith("fan_bay_")]) == sum(s["slot_type"] == "fan" for s in slots)
     other = {f"slot_{s['id']}" for s in slots if s["slot_type"] not in ("psu", "fan")}
@@ -112,6 +112,10 @@ def test_glb_depth_matches_pack(key):
     assert abs(depth + extra - phys["depth_mm"]) < 1.5
 
 
+# C9300 faceplate numbering is unconfirmed (CEO C-3D13b): hooks and evidence stay, but the pack is preview.
+VERIFIED = set(FLAGSHIP) - {"switches:cisco-c9300-48p-access"}
+
+
 def test_only_flagships_are_verified():
     verified = set()
     for pack in sorted(PACKS.glob("*/devices/*.json")):
@@ -121,7 +125,7 @@ def test_only_flagships_are_verified():
             if d.get("fidelity") == "verified":
                 verified.add(f"{pack.parent.parent.name}:{d['id']}")
             assert dt._device_json_to_type(pack.parent.parent.name, d).fidelity == d.get("fidelity", "preview")
-    assert verified == set(FLAGSHIP)
+    assert verified == VERIFIED
 
 
 @pytest.mark.parametrize("key", FLAGSHIP)
@@ -133,4 +137,4 @@ def test_evidence_table_is_tracked_and_complete(key):
     for p in dev.get("ports", []):  # every pack port group is named (first and last interface) in the table
         names = _pack_ifnames({"ports": [p]})
         assert names[0] in text and names[-1] in text
-    assert "V" in text and "UNVERIFIED" in text
+    assert "V" in text and "UNVERIFIED" in text and "position_source" in text
