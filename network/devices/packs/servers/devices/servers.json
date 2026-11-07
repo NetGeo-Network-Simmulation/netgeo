@@ -220,6 +220,7 @@
     },
     {
       "id": "lenovo-sr650-v4",
+      "fidelity": "verified",
       "display_name": "Lenovo ThinkSystem SR650 V4 (2U Rack Server)",
       "vendor": "Lenovo",
       "vendor_options": [
@@ -265,7 +266,10 @@
       },
       "physical": {
         "ru": 2,
-        "form_factor": "2U-rackmount"
+        "form_factor": "2U-rackmount",
+        "width_mm": 445,
+        "depth_mm": 796,
+        "height_mm": 87
       },
       "slots": [
         {"id": "r1s1", "slot_type": "pcie", "position": "rear", "group": "r1", "form_factor": "pcie", "lanes": 16, "height": "lp", "accepts": ["nic-pcie"]},
@@ -284,6 +288,11 @@
         {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]}
       ],
       "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_mechanical",
+          "note": "Height 87 mm, width 445 mm without rack latches (482 mm with), depth 796 mm (with latches, security bezel removed); read 7 Nov 2026."
+        },
         "hot_swappable": {"status": "V", "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server", "note": "hot-swappable per vendor documentation (slots psu1, psu2); evidence 2026-10-17"},
         "psu_slots": {"status": "V", "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server", "note": "'Up to two hot-swap redundant AC power supplies'; the bays are at the rear (existing slot record)."},
         "psu_default": {"status": "UNVERIFIED", "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical", "note": "Ten CRPS / CRPS Premium models (800-3200 W; AC, HVAC/HVDC, -48 V dc) are orderable and the preconfigured models vary (for example 2x 800W PT); no single standard supply or PSU blank is named, so no default is set. Lenovo requires same wattage, vendor and part number across the installed CRPS supplies (mixing is not enforced in the pack)."},

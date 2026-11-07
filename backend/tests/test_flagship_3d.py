@@ -28,6 +28,9 @@ FLAGSHIP = {
     "firewalls:fortinet-fortigate-120g-utm": ("fortinet/fg-120g.glb", set(), 0),
     "switches:ale-os6560-p48x4": ("ale/os6560-p48x4.glb", set(), 0),
     "switches:ubiquiti-usw-pro-48": ("ubiquiti/usw-pro-48.glb", set(), 0),
+    # S3 servers (7 Nov): SR650 V4 verified (official Lenovo Press figures); DL380 Gen12 preview (hpe.com unreachable)
+    "servers:lenovo-sr650-v4": ("lenovo/sr650-v4.glb", set(), 0),
+    "servers:hpe-dl380-gen12-8sff": ("hpe/dl380-gen12-8sff.glb", set(), 0),
 }
 
 
@@ -120,7 +123,7 @@ def test_glb_depth_matches_pack(key):
 
 
 # Preview devices (7 Nov 2026): C9300 (cisco.com blocks the official image), Eaton (eaton.com unreachable), OS6560-P48X4 (no front image).
-PREVIEW = {"switches:cisco-c9300-48p-access", "power:eaton-9px3000irt2u", "switches:ale-os6560-p48x4"}
+PREVIEW = {"switches:cisco-c9300-48p-access", "power:eaton-9px3000irt2u", "switches:ale-os6560-p48x4", "servers:hpe-dl380-gen12-8sff"}
 VERIFIED = set(FLAGSHIP) - PREVIEW
 
 
@@ -167,3 +170,17 @@ def test_evidence_records_scale_factor_status(key):
         assert "## Measurement (official images" in text
     else:
         assert "UNMEASURED" in text and "## Measurement attempt" in text
+
+
+@pytest.mark.parametrize("name", ["huawei-ma5800-x2", "zte-zxa10-c620"])
+def test_olt_evidence_present_and_preview(name):
+    """S3 OLTs stay preview (module-hosted ports, no official image / PSU mismatch): evidence must say so."""
+    text = (EVIDENCE / f"{name}.md").read_text(encoding="utf-8")
+    for heading in ("## Chassis", "## Ports", "## PSU, fans and slots", "## Hooks", "## Open items", "## Measurement attempt"):
+        assert heading in text
+    assert "`fidelity: preview`" in text and "UNMEASURED" in text
+    dev = _pack_device(f"olt:{name}")
+    assert dev.get("fidelity", "preview") == "preview"
+    for p in dev["ports"]:
+        names = _pack_ifnames({"ports": [p]})
+        assert names[0] in text and names[-1] in text

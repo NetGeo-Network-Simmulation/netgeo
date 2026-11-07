@@ -1344,9 +1344,31 @@ def dell_r760():
 
 
 def lenovo_sr650_v4():
-    slots = tuple((sid, -78 + (i % 4) * 52, 25 - (i // 4) * 25, 46, 18) for i, sid in enumerate(
-        ('r1s1','r1s2','r2s1','r2s2','r2s3','r3s1','r3s2','r3s3','r4s1','r4s2','ocp1','ocp2')))
-    return _server('lenovo-sr650-v4', 'lenovo', 445, 87, 764, 'ThinkSystem SR650 V4', 24, 8, 'u3', slots=slots)
+    # 2U, 445 (body) x 796 x 87 mm (pubs.lenovo.com mechanical; 796 = with latches, bezel removed). Front: 24 x 2.5-inch bays in ONE row numbered 0-23
+    # (official Lenovo Press front figure, scale_factor 0.4335 mm/px = 482 mm width with latches / 1112 px; USB, mini-DP and operator panel sit in the
+    # rack ears, outside the 445 mm body, so they are not modelled). Rear: measured on the official rear figure, scale_factor 0.4049 mm/px = 445 mm / 1099 px.
+    W, H, L = 445, 87, 796
+    fs, bay_w, bay_h = 17.41, 15.2, 70.2
+    bays = [('drive', -198.7 + i * fs, -2.8, bay_w, bay_h, str(i)) for i in range(24)]
+    front = [('logo', 'lenovo', -205, -40.4, 3.0), ('text', -190, -40.4, 'ThinkSystem SR650 V4', 2.0, 'l', 'ink')]
+    front += [('text', x, 38.0, label, 1.5, 'c', 'ink_dim') for _, x, _, _, _, label in bays]
+    psus = [(-178.7, -21.5), (179.0, -21.5)]
+    rows = (30.0, 10.1, -9.7)  # PCIe slots 1-10: riser 1 (2 low-profile), 2 and 3 (3 full-height), 4 (2 low-profile)
+    ids = (('r1s1', -173.5, 0, 60.3), ('r1s2', -173.5, 1, 60.3), ('r2s1', -74.7, 0, 100.4), ('r2s2', -74.7, 1, 100.4), ('r2s3', -74.7, 2, 100.4),
+           ('r3s1', 67.1, 0, 100.4), ('r3s2', 67.1, 1, 100.4), ('r3s3', 67.1, 2, 100.4), ('r4s1', 181.6, 0, 60.3), ('r4s2', 181.6, 1, 60.3))
+    slots = tuple((sid, x, rows[r], w, 13.5) for sid, x, r, w in ids) + (('ocp1', -92.9, -32.0, 69.6, 16.2), ('ocp2', 91.8, -32.0, 69.6, 16.2))
+    rear = [('text', -178.7, -1.5, 'PSU 1', 1.4, 'c', 'ink_dim'), ('text', 179.0, -1.5, 'PSU 2', 1.4, 'c', 'ink_dim'),
+            ('text', 19.7, -41.2, 'XCC', 1.2, 'c', 'ink_dim'), ('text', -92.9, -41.8, 'OCP 1', 1.2, 'c', 'ink_dim'),
+            ('text', 91.8, -41.8, 'OCP 2', 1.2, 'c', 'ink_dim')]
+    top = [('vents', -W / 2 + 16, -L / 2 + 22, W / 2 - 16, L / 2 - 22, 7, 3.2, 'slot'), ('text', 0, 0, 'ThinkSystem SR650 V4', 2.2, 'c', 'ink_dim')]
+    sku = _server('lenovo-sr650-v4', 'lenovo', W, H, L, 'ThinkSystem SR650 V4', 24, 24, 'u3', slots=slots)
+    # Pack interface 1 = mgmt-eth0 = the dedicated XCC RJ45 (only chassis-resident pack port; USB/VGA are not topology ports).
+    h = Hooks().port('rear', 'rj45', 'eth', 1, 19.7, -33.2, 'mgmt-eth0', 'rj45', role='mgmt')
+    return _hooked(sku | {'bays': bays, 'front': front, 'extras': [], 'rear': rear, 'top': top, 'slot_depth': 8,
+                          'rear_frus': {'psu': psus}, 'psu_wh': (77.7, 42.1),
+                          'rear_parts': [('rj45', 19.7, -33.2), ('usb', 1.9, -28.3), ('usb', 1.9, -36.0), ('vga', -29.7, -33.2)]}, h)
+
+
 def supermicro_sys112():
     # 1U 437 x 43 x 747 (V). Rear (V: manual rear-view table): DC-SCM BMC GbE, 2 x USB-A, USB-C/UART, mini-DP; AIOM slot, 2 PSU.
     # PCIe FHHL slots are not drawn (no pack interface, no V position); mm offsets authored.
@@ -2411,8 +2433,10 @@ def hpe_dl380_gen12():
     rear = [('text', x, z - 13, f'OCP {i}', 1.3, 'c', 'ink') for i, (_, x, z, _, _) in enumerate(ocp, 1)]
     rear += [('text', 196, 4, 'iLO', 1.3, 'c', 'ink'), ('text', 151, 4, 'USB', 1.3, 'c', 'ink'),
              ('text', 125, 4, 'VGA', 1.3, 'c', 'ink'), ('vents', -40, -34, 100, 20, 6, 3.0, 'slot')]
-    return sku | {'rear': rear, 'rear_slots': ocp, 'slot_depth': 10, 'rear_frus': {},
-                  'rear_parts': [('rj45', 196, 14), ('usb', 160, 14), ('usb', 142, 14), ('vga', 125, 14)]}
+    # Pack interface 1 = ilo = the dedicated iLO RJ45; position authored by eye (no official rear image reached, preview).
+    h = Hooks().port('rear', 'rj45', 'eth', 1, 196, 14, 'ilo', 'rj45', role='mgmt')
+    return _hooked(sku | {'rear': rear, 'rear_slots': ocp, 'slot_depth': 10, 'rear_frus': {},
+                          'rear_parts': [('rj45', 196, 14), ('usb', 160, 14), ('usb', 142, 14), ('vga', 125, 14)]}, h)
 
 
 SKUS = {
