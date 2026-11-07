@@ -4,6 +4,7 @@
   "devices": [
     {
       "id": "paloalto-pa3410-ngfw",
+      "fidelity": "verified",
       "display_name": "Palo Alto PA-3410 (NGFW)",
       "vendor": "Palo Alto Networks",
       "vendor_options": [
@@ -118,6 +119,7 @@
     },
     {
       "id": "fortinet-fortigate-120g-utm",
+      "fidelity": "verified",
       "display_name": "FortiGate 120G (NGFW/UTM)",
       "vendor": "Fortinet",
       "vendor_options": [

@@ -980,6 +980,7 @@
     },
     {
       "id": "ubiquiti-usw-pro-48",
+      "fidelity": "verified",
       "display_name": "Ubiquiti UniFi Switch Pro 48",
       "vendor": "Ubiquiti",
       "vendor_options": [
@@ -1528,13 +1529,21 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed, 440x350x44mm",
+        "width_mm": 440,
+        "depth_mm": 350,
+        "height_mm": 44
       },
       "slots": [
         {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "OS6560-BP-PX", "accepts": ["psu"]},
         {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"]}
       ],
       "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.al-enterprise.com/-/media/assets/internet/documents/omniswitch-6560-6560e-datasheet-en.pdf",
+          "note": "Datasheet product matrix (read 7 Nov 2026): height 4.4 cm, width 44 cm, depth 35 cm for the OS6560 family columns including P48X4."
+        },
         "ru": {
           "status": "V",
           "source": "https://www.al-enterprise.com/-/media/assets/internet/documents/omniswitch-6560-6560e-datasheet-en.pdf",

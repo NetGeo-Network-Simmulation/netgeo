@@ -145,11 +145,12 @@ def build_ccr2116(out):
         fx.sfp_cage(front, x, z)
     for x, z in sku['eth']:
         fx.rj45(front, x, z)  # link/act LEDs are the led_pNNN_* quads from the hooks
-    fx.rj45(front, -6, 8.2)
-    fx.rj45(front, 13, 8.2)
-    fx.usb_a(front, 32, 8.2, 13, 7)
-    fx.button(front, 92, -8.2, 2.1)
-    for x in (-25, 35, 95, 155):
+    fx.rj45(front, 45.4, -9.1)
+    fx.rj45_console(front, 45.4, 5.4)
+    fx.usb_a(front, 60.1, -7.5, 13, 7)
+    fx.button(front, 69.2, -9.0, 2.1)
+    fx.reset_pinhole(front, 79.0, -9.0)
+    for x in sku['fan_x']:
         fx.fan_tray(rear, x, 0, 40, 36, 14.5)
     # PSU bays are open (UP1302C-12 module GLB seats at psu_bay_N); the module is 55 x 34 mm (V, MikroTik manual)
     anchors = []

@@ -469,39 +469,37 @@ def c9300():
 
 
 def ccr2116():
+    # Offsets measured on the official datasheet front photo (scale_factor 0.2338 mm/px = 443 mm / 1895 px) and rear photo (0.1396 mm/px).
     W, H, L = 443, 44, 199
-    sfp = [(x, 0.) for x in (-190, -174.5, -159, -143.5)]
-    eth = [(-111 + c * 15, (8.2, -8.2)[r]) for c in range(6) for r in range(2)]
-    front = [('logo', 'mikrotik', 112, -9.5, 6.4), ('text', 112, 11, 'CCR2116-12G-4S+', 5.2, 'l', 'ink'),
-             ('text', 112, 3.6, 'Cloud Core Router', 2.4, 'l', 'ink_dim'), ('line', 112, -1.6, 214, -1.6, .45, 'accent')]
-    _numbers(front, eth, zoff=15.9, slit_w=0)
-    for i, (x, z) in enumerate(sfp):
-        front.append(('text', x, 6.9, f'SFP+{i + 1}', 1.5, 'c', 'ink'))
-    _bracket(front, -197.5, -136.5, 11.4)
-    front += [('text', -167, 14.2, 'SFP+', 1.7, 'c', 'ink_dim'),
-              ('frame', -120, -19.6, -30.6, 19.6, .35, 'ink_dim'),
-              ('text', -75, 19.3, 'ETHERNET', 1.5, 'c', 'ink_dim'),
-              ('text', -6, 15.9, 'MGMT', 1.5, 'c', 'ink'), ('text', 13, 15.9, 'CONSOLE', 1.5, 'c', 'ink'),
-              ('text', 32, 15.9, 'USB', 1.5, 'c', 'ink'), ('text', 92, -14.6, 'MODE', 1.3, 'c', 'ink_dim')]
-    for x, name in zip((48, 58, 68, 78), ('PWR1', 'PWR2', 'FAULT', 'USER')):
-        front.append(('text', x, -14.6, name, 1.3, 'c', 'ink_dim'))
-    rear = [('text', -156, 19.4, 'PSU1', 1.5, 'c', 'ink'), ('text', -95, 19.4, 'PSU2', 1.5, 'c', 'ink')]
+    sfp = [(-205.3, -10.3), (-205.3, 5.4), (-189.1, -10.3), (-189.1, 5.4)]  # faceplate: 1 and 3 below, 2 and 4 above
+    eth = [(-168.6 + c * 16.8 + (c // 4) * 4.0, -7.5) for c in range(12)]  # one row, three groups of four
+    front = [('logo', 'mikrotik', 198, 13.6, 4.6), ('text', 176, 7.4, 'CCR2116-12G-4S+', 2.2, 'l', 'ink')]
+    _numbers(front, eth, zoff=17.2, slit_w=0)
+    _numbers(front, sfp, zoff=15.5, slit_w=0, size=1.5)
+    front += [('text', 45.4, 13.6, 'CONSOLE', 1.4, 'c', 'ink_dim'), ('text', 45.4, -17.2, 'ETH/BOOT', 1.4, 'c', 'ink_dim'),
+              ('text', 60.1, -17.2, 'USB', 1.4, 'c', 'ink_dim'), ('text', 69.2, -17.2, 'MODE', 1.3, 'c', 'ink_dim'),
+              ('text', 79.0, -17.2, 'RESET', 1.3, 'c', 'ink_dim')]
+    leds = (('user', 3.7, 'led-green', 'USER'), ('fault', -1.2, 'led-amber', 'FAULT'),
+            ('pwr2', -6.1, 'led-green', 'PWR 2'), ('pwr1', -11.0, 'led-green', 'PWR 1'))
+    for _, z, _, name in leds:
+        front.append(('text', 90.5, z, name, 1.2, 'l', 'ink_dim'))
+    rear = [('text', -192.7, 19.4, 'PSU1', 1.5, 'c', 'ink'), ('text', -114.4, 19.4, 'PSU2', 1.5, 'c', 'ink')]
     top = [('vents', -205, -90, 55, 90, 6.5, 3.2, 'slot'),
            ('rect', 15, 20, 100, 50, 'sticker'), ('text', 57, 35, 'CCR2116-12G-4S+', 3.0, 'c', 'ink_dark')]
     # Hooks, pack order: ether1..12 (1..12), ether13 mgmt (13), sfp-sfpplus1..4 (14..17), console0 (18). The USB 3.0 port is
-    # not a pack interface, so it has no hook. SFP+ LEDs sit below the cage (the label row above is taken).
+    # not a pack interface, so it has no hook.
     h = Hooks().run('front', 'rj45', 'eth', 1, eth, [f'ether{i + 1}' for i in range(12)], leds='rj45', role='data')
-    h.port('front', 'rj45', 'eth', 13, -6, 8.2, 'ether13', 'rj45', role='mgmt')
+    h.port('front', 'rj45', 'eth', 13, 45.4, -9.1, 'ether13', 'rj45', role='mgmt')
     for i, (x, z) in enumerate(sfp):
         h.port('front', 'sfp', 'sfp', 14 + i, x, z, f'sfp-sfpplus{i + 1}', cage='sfp+', role='uplink')
-        h.led('front', f'led_p{14 + i:03d}_link', x, -6.0, 1.6, .9, port=f'port_{14 + i:03d}', scheme='sfp-1led')
-    h.port('front', 'rj45', 'console', 18, 13, 8.2, 'console0', role='console')
-    for x, name, palette in zip((48, 58, 68, 78), ('pwr1', 'pwr2', 'fault', 'user'), ('led-green', 'led-green', 'led-amber', 'led-green')):
-        h.led('front', f'led_sys_{name}', x, -8.2, 1.9, 1.9, palette=palette)
-    h.btn('front', 'btn_mode', 92, -8.2, action='mode', travel_mm=.9, latch='momentary', w_mm=4.4, h_mm=4.4)
+        h.led('front', f'led_p{14 + i:03d}_link', x, z + 5.0, 1.6, .9, port=f'port_{14 + i:03d}', scheme='sfp-1led')
+    h.port('front', 'rj45', 'console', 18, 45.4, 5.4, 'console0', role='console')
+    for name, z, palette, _ in leds:
+        h.led('front', f'led_sys_{name}', 87.0, z, 1.9, 1.9, palette=palette)
+    h.btn('front', 'btn_mode', 69.2, -9.0, action='mode', travel_mm=.9, latch='momentary', w_mm=4.4, h_mm=4.4)
     return {'prefix': 'ccr2116', 'skin': 'mikrotik', 'W': W, 'H': H, 'L': L,
             'sfp': sfp, 'eth': eth, 'front': front, 'rear': rear, 'top': top, 'hooks': h.items, 'hook_leds': True,
-            'rear_psu_x': (-156, -95)}
+            'rear_psu_x': (-192.7, -114.4), 'fan_x': (0.0, 39.2, 79.2, 119.3)}
 
 
 def icx7850():
@@ -716,13 +714,14 @@ def qfx5120():
 
 
 def ccr2004():
-    # Pack: ether1 + 12 SFP+ + 2 SFP28; the second RJ45 is the serial console.
-    # LEDs stay baked and unlabelled: the pack and sources list no LED inventory (UNVERIFIED), so no led_sys_* hooks.
-    extras = [('console', -28, -8.2, 'CON', -15.0), ('led-green', 3, 8.2, '', 3.4), ('led-off', 11, 8.2, '', 3.4),
-              ('usb', 28, -8.2, 'USB', -15.0)]
+    # Pack: ether1 + 12 SFP+ + 2 SFP28; the second RJ45 is the serial console. Offsets measured on the official datasheet front
+    # photo (scale_factor 0.1629 mm/px = 443 mm / 2719 px). Faceplate: SFP28 1 below / 2 above (printed 1v 2^), MGMT/BOOT below CONSOLE.
+    # LEDs stay baked: the pack lists no LED inventory (UNVERIFIED), so no led_sys_* hooks.
+    extras = [('console', 63.7, 3.3, 'CON', 14.0), ('reset', 76.2, -9.6, '', 0),
+              ('led-green', 84.1, 3.3, '', 0), ('led-off', 84.1, -1.2, '', 0), ('led-off', 84.1, -5.8, '', 0), ('led-off', 84.1, -10.3, '', 0)]
     sku = _rack('ccr2004', 'mikrotik', 443, 44, 224, 'CCR2004-1G-12S+2XS', [
-        ('sfp', _grid(12, -190, pitch=16.0), 1), ('sfp28', [(-77, 8.2), (-77, -8.2)], 13),
-        ('rj45', [(-28, 8.2)], 1)], 70, extras=extras)
+        ('sfp', _grid(12, -178.9, pitch=19.65, rows=1, z=-9.8), 1), ('sfp28', [(-199.9, -9.6), (-199.9, 5.1)], 13),
+        ('rj45', [(63.7, -9.6)], 1)], 70, extras=extras)
     # Hooks, pack order: ether1 (1), sfp-sfpplus1..12 (2..13), sfp28-1..2 (14..15); the second RJ45 is the serial console (no pack port).
     # Rear: PSU module size, hot-swap and fans are unpublished, so no rear anchors or hooks are emitted.
     h = Hooks().port('front', 'rj45', 'eth', 1, *sku['ports']['rj45'][0], 'ether1', 'rj45')
@@ -1146,17 +1145,16 @@ def _status_leds(x0, rows, names, pitch=9):
 
 
 def fortinet_fg120g():
-    # 1RU, 432 x 254 mm (datasheet). Left: console / USB, MGMT / HA, status LEDs; then 16 GE, 8 SFP, 4 SFP+ (X1-X4). Two fixed AC inlets.
-    extras = [('rj45n', -203, 8.2, 'CONSOLE', 15.7), ('usb', -203, -8.2, 'USB', -15.0),
-              ('rj45', -186, 8.2, 'MGMT', 15.7), ('rj45', -186, -8.2, 'HA', -15.0),
-              ('led-green', -172, 8.2, 'PWR', 3.4), ('led-green', -164, 8.2, 'STA', 3.4),
-              ('led-off', -172, -8.2, 'ALM', -13.6), ('led-off', -164, -8.2, 'HA', -13.6)]
-    notes = [_divider(-158), _divider(-40), _divider(30), ('text', -102, 19.6, 'GE', 1.4, 'c', 'ink_dim'),
-             ('text', -3, 19.6, 'SFP', 1.4, 'c', 'ink_dim'), ('text', 48.6, 19.6, 'SFP+', 1.4, 'c', 'ink_dim')]
-    brand = {'logo': (112, 9.5, 5.6), 'title': (112, -3.5, 3.4, 'l'), 'line': (112, -8.5, 205)}
+    # 1RU, 432 x 254 mm (datasheet). Offsets measured on the official datasheet front photo (scale_factor 0.0864 mm/px = 432 mm / 5002 px).
+    # Faceplate prints 1-24 odd on top / even below, X1 X3 top / X2 X4 below, HA above MGMT; the SFP block is 17-24 (pack port-sfp1..8).
+    extras = [('console', -91.4, -6.0, 'CONSOLE', 3.6), ('usb', -108.0, -4.0, 'USB', 7.5),
+              ('rj45', -68.8, -7.4, 'MGMT', -15.7), ('rj45', -68.8, 7.4, 'HA', 15.7),
+              ('led-green', -124.0, 1.6, '', 0), ('led-off', -124.0, -2.3, '', 0),
+              ('led-off', -124.0, -6.3, '', 0), ('led-green', -124.0, -10.3, '', 0)]
+    brand = {'logo': (-177, 8.5, 5.0), 'title': (-198, -2.5, 3.0, 'l'), 'line': None}
     sku = _rack('fortinet-fg120g', 'fortinet', 432, 44, 254, 'FortiGate 120G', [
-        ('rj45', _grid(16, -150, pitch=13.7), 1), ('sfp', _grid(8, -26, pitch=15.2), 'S'),
-        ('sfp', _grid(4, 41, pitch=15.2), 'X')], brand=brand, extras=extras, notes=notes) | {
+        ('rj45', _grid(16, -45.9, pitch=15.2, gap_every=4, gap=17.0, z=7.4), 1), ('sfp', _grid(8, 135.0, pitch=15.0, z=7.4), 17),
+        ('sfp', _grid(4, 96.7, pitch=19.4, z=7.4), 'X')], brand=brand, extras=extras) | {
         'screws': False,
         'rear': [('text', -170, 17.6, 'AC 1', 1.5, 'c', 'ink'), ('text', -110, 17.6, 'AC 2', 1.5, 'c', 'ink'),
                  ('vents', -62, -16, 190, 16, 6, 3.0, 'slot')],
@@ -1165,16 +1163,16 @@ def fortinet_fg120g():
 
 
 def paloalto_pa3410():
-    # 1RU, 434.9 x 361.4 x 43.2 mm. Eight status LEDs, MGT / HA1 / console / USB, 12 RJ-45, 10 SFP/SFP+, 4 SFP28; two PSU bays.
-    leds = _status_leds(-207, ((8.2, 3.4), (-8.2, -13.6)), (('PWR', 'STS', 'HA', 'TMP'), ('ALM', 'FAN', 'PS1', 'PS2')))
-    extras = leds + [('rj45', -161, 8.2, 'MGT', 15.7), ('rj45', -161, -8.2, 'HA1', -15.0),
-                     ('rj45n', -145, 8.2, 'CON', 15.7), ('micro', -145, -8.2, 'CON', -15.0), ('usb', -129, 8.2, 'USB', 15.7)]
-    notes = [_divider(-174), _divider(-30.5), _divider(54.4), ('text', -77, 19.4, 'RJ-45', 1.4, 'c', 'ink_dim'),
-             ('text', 12.4, 19.4, 'SFP / SFP+', 1.4, 'c', 'ink_dim'), ('text', 73.6, 19.4, 'SFP28', 1.4, 'c', 'ink_dim')]
-    brand = {'logo': (104, 9.5, 5.4), 'title': (104, -3.5, 3.4, 'l'), 'line': (104, -8.5, 208)}
+    # 1RU, 434.9 x 361.4 x 43.2 mm. Offsets measured on the official PA-3410/3420 front-panel figure (scale_factor 0.2334 mm/px = 434.9 mm / 1863 px).
+    # Faceplate prints odd on top / even below (1/2 .. 25/26); HSCI is one SFP+ cage; HA1-A above HA1-B; MGT above the RJ-45 console.
+    extras = [('sfp', 73.4, 0.0, 'HSCI', 15.5), ('rj45', 96.8, 6.6, 'HA1-A', 15.5), ('rj45', 96.8, -6.6, 'HA1-B', -15.5),
+              ('rj45', 119.9, 6.6, 'MGT', 15.5), ('rj45n', 119.9, -6.6, 'CON', -15.5), ('usb', 139.5, 0.0, 'USB', -15.5),
+              ('micro', 151.4, 0.0, 'CON', -15.5)]
+    extras += _status_leds(163.0, ((6.6, 13.6), (-6.6, -13.6)), (('', '', '', ''), ('', '', '', '')), pitch=4.0)
+    brand = {'logo': (-199, 9.5, 4.2), 'title': (-199, -12.5, 2.8, 'l'), 'line': None}
     sku = _rack('paloalto-pa3410', 'paloalto', 434.9, 43.2, 361.4, 'PA-3410', [
-        ('rj45', _grid(12, -112, pitch=14.0), 1), ('sfp', _grid(10, -18, pitch=15.2), 13),
-        ('sfp28', _grid(4, 66, pitch=15.2), 23)], brand=brand, extras=extras, notes=notes) | {
+        ('rj45', _grid(12, -175.4, pitch=14.0, gap_every=4, gap=11.0, z=6.6), 1), ('sfp', _grid(10, -71.1, pitch=14.3, z=6.6), 13),
+        ('sfp28', _grid(4, 7.8, pitch=14.7, z=6.6), 23)], brand=brand, extras=extras) | {
         'screws': False, 'rear_frus': {'psu': [-150, 150]},
         'rear': [('text', -150, 19.2, 'PS1', 1.5, 'c', 'ink'), ('text', 150, 19.2, 'PS2', 1.5, 'c', 'ink'),
                  ('vents', -90, -16, 90, 16, 6, 3.0, 'slot')]}
@@ -1230,10 +1228,11 @@ def ubiquiti_udm_pro():
 
 def ubiquiti_usw_pro_48():
     # 1RU, 442 x 285 x 44 mm (techspecs). LCM at the left, 48 GbE in two rows of 24 (a gap every 12 columns), 4 SFP+; fanless.
-    brand = {'logo': (182, 7.0, 5.0), 'title': (182, -3.5, 2.2, 'l'), 'line': None}
+    brand = {'logo': (-204, -15.5, 3.0), 'title': (-196, -15.5, 2.2, 'l'), 'line': None}
+    # Offsets measured on the official techspecs front photo (scale_factor 0.1896 mm/px = 442.4 mm / 2334 px); faceplate prints odd top / even below, 49/51 top, 50/52 below.
     sku = _rack('ubiquiti-usw-pro-48', 'ubiquiti', 442, 44, 285, 'USW-Pro-48', [
-        ('rj45', _grid(48, -168, pitch=12.7, gap_every=12, gap=4), 1), ('sfp', _grid(4, 148, pitch=15.2), 49)],
-        brand=brand, extras=[('lcm', -198, 0, '', 0)]) | {
+        ('rj45', _grid(48, -175.7, pitch=14.0, gap_every=6, gap=3.2, z=7.0), 1), ('sfp', _grid(4, 176.3, pitch=16.0, z=7.0), 49)],
+        brand=brand, extras=[('lcm', -204, 0, '', 0)]) | {
         'screws': False,
         'rear': [('text', 150, 12.4, 'AC IN', 1.5, 'c', 'ink'), ('text', 110, 12.4, 'RPS', 1.5, 'c', 'ink')],
         'rear_parts': [('iec', 150, 0), ('rps', 110, 0)]}

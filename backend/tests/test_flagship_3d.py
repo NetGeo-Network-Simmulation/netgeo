@@ -23,7 +23,7 @@ FLAGSHIP = {
     "routers:mikrotik-ccr2004-1g-12s-2xs": ("mikrotik/ccr2004-1g-12s-2xs.glb", set(), 0),
     "switches:cisco-c9300-48p-access": ("cisco/c9300-48p-nm8x.glb", {"mode"}, 40),
     "power:eaton-9px3000irt2u": ("eaton/9px3000irt2u.glb", set(), 0),
-    # S2: hooks + evidence landed, fidelity stays preview (faceplate port order is image-only in the sources)
+    # S3 (7 Nov): order and offsets measured on official images => verified, except where the image could not be obtained
     "firewalls:paloalto-pa3410-ngfw": ("paloalto/pa-3410.glb", set(), 0),
     "firewalls:fortinet-fortigate-120g-utm": ("fortinet/fg-120g.glb", set(), 0),
     "switches:ale-os6560-p48x4": ("ale/os6560-p48x4.glb", set(), 0),
@@ -119,9 +119,9 @@ def test_glb_depth_matches_pack(key):
     assert abs(depth + extra - phys["depth_mm"]) < 1.5
 
 
-# C9300 faceplate numbering is unconfirmed (CEO C-3D13b): hooks and evidence stay, but the pack is preview.
-S2 = {k for k in FLAGSHIP if k.split(":")[0] in ("firewalls",) or k.endswith(("ale-os6560-p48x4", "ubiquiti-usw-pro-48"))}
-VERIFIED = set(FLAGSHIP) - {"switches:cisco-c9300-48p-access"} - S2
+# Preview devices (7 Nov 2026): C9300 (cisco.com blocks the official image), Eaton (eaton.com unreachable), OS6560-P48X4 (no front image).
+PREVIEW = {"switches:cisco-c9300-48p-access", "power:eaton-9px3000irt2u", "switches:ale-os6560-p48x4"}
+VERIFIED = set(FLAGSHIP) - PREVIEW
 
 
 def test_only_flagships_are_verified():
@@ -159,4 +159,11 @@ def test_sfp_cage_opening_fits_sff8432_body():
 
 @pytest.mark.parametrize("key", FLAGSHIP)
 def test_evidence_records_scale_factor_status(key):
-    assert "scale_factor=" in (EVIDENCE / f"{key.split(':')[1]}.md").read_text(encoding="utf-8") or key.startswith("power:")
+    import re
+    text = (EVIDENCE / f"{key.split(':')[1]}.md").read_text(encoding="utf-8")
+    assert "scale_factor=" in text
+    if key in VERIFIED:  # verified devices carry a measured numeric scale_factor and the measurement section
+        assert "UNMEASURED" not in text and re.search(r"scale_factor=0\.\d+ mm/px", text)
+        assert "## Measurement (official images" in text
+    else:
+        assert "UNMEASURED" in text and "## Measurement attempt" in text
