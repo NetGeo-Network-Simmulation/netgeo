@@ -34,7 +34,7 @@ set routing-options router-id {{ (ospf or bgp).router_id }}
 {% if ospf %}
 {% for area, names in ospf.networks | default([]) | ospf_areas(interfaces) %}
 {% for name in names %}
-set protocols ospf area {{ area | area_id }} interface {{ jif(name) }}{{ ' passive' if name.startswith('lo0') }}
+set protocols ospf area {{ area | area_id }} interface {{ jif(name) }}{{ ' passive' if name.startswith('lo0') or name in (ospf.passive | default([])) }}
 {% endfor %}
 {% endfor %}
 {% endif %}
@@ -126,6 +126,9 @@ set routing-instances {{ vrf.name }} vrf-export {{ vrf.name }}-EXPORT
 set routing-instances {{ vrf.name }} routing-options static route {{ r.prefix }} next-hop {{ r.next_hop }}
 {% endfor %}
 {% endfor %}
+{% if gateway %}
+set routing-options static route 0.0.0.0/0 next-hop {{ gateway }}
+{% endif %}
 {% for r in static_routes if not r.vrf %}
 set routing-options static route {{ r.prefix }} next-hop {{ r.next_hop }}
 {% endfor %}

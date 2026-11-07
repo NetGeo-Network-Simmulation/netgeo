@@ -40,6 +40,9 @@ router ospf {{ ospf.process_id | default(1) }}
 {% for net in ospf.networks | default([]) %}
    network {{ net.prefix | net_addr }}/{{ net.prefix | prefixlen }} area {{ net.area }}
 {% endfor %}
+{% for p in ospf.passive | default([]) %}
+   passive-interface {{ p }}
+{% endfor %}
 !
 {% endif %}
 {% if isis %}
@@ -102,6 +105,9 @@ interface Vxlan1
    vxlan vlan {{ vni.vlan }} vni {{ vni.vni }}
 {% endfor %}
 !
+{% endif %}
+{% if gateway %}
+ip route 0.0.0.0/0 {{ gateway }}
 {% endif %}
 {% for r in static_routes %}
 ip route {{ 'vrf ' ~ r.vrf ~ ' ' if r.vrf }}{{ r.prefix }} {{ r.next_hop }}

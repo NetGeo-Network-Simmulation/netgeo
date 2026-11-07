@@ -49,6 +49,9 @@ router ospf
 {% for net in ospf.networks | default([]) %}
  network {{ net.prefix | net_addr }}/{{ net.prefix | prefixlen }} area {{ net.area }}
 {% endfor %}
+{% for p in ospf.passive | default([]) %}
+ passive-interface {{ p }}
+{% endfor %}
 !
 {% endif %}
 {% if isis %}
@@ -126,6 +129,9 @@ router bgp {{ bgp.asn }} vrf {{ vrf.name }}
  exit-address-family
 !
 {% endfor %}
+{% endif %}
+{% if gateway %}
+ip route 0.0.0.0/0 {{ gateway }}
 {% endif %}
 {% for r in static_routes %}
 ip route {{ r.prefix }} {{ r.next_hop }}{{ ' vrf ' ~ r.vrf if r.vrf }}

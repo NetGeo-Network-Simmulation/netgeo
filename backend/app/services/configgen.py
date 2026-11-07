@@ -19,7 +19,7 @@ import difflib
 import re
 import sys
 from functools import cache, lru_cache
-from ipaddress import ip_interface, ip_network
+from ipaddress import ip_address, ip_interface, ip_network
 from pathlib import Path
 
 import yaml
@@ -212,7 +212,16 @@ def _context(node: Node, version: str, vendor: str | None = None) -> dict:
         srl_ipvpn = srl_chassis(srl_type).ipvpn
     except ValueError as exc:  # a hand-edited state file; the API refuses it
         raise ConfigGenError(str(exc)) from exc
+    ospf = intent.get("ospf")
+    if ospf and ospf.get("passive"):
+        pas = {nm(n) for n in ospf["passive"]}
+        by_name = {i["name"]: i for i in interfaces}
+        ospf = {**ospf, "passive": sorted(pas), "networks": [
+            {**n, "passive": any(_ip_only(a) and ip_address(_ip_only(a)) in ip_network(n["prefix"], strict=False)
+                                 for p in pas if p in by_name for a in by_name[p]["ip"] if ":" not in a)}
+            for n in ospf.get("networks") or []]}
     return {
+        "gateway": intent.get("gateway"),
         "srl_type": srl_type,
         "srl_ipvpn": srl_ipvpn,
         "source_if": source_if,
@@ -225,7 +234,7 @@ def _context(node: Node, version: str, vendor: str | None = None) -> dict:
         "interfaces": interfaces,
         # intent sub-trees (see config-gen/forgeos/schema.md)
         "bgp": intent.get("bgp"),
-        "ospf": intent.get("ospf"),
+        "ospf": ospf,
         "isis": isis,
         "vrfs": vrfs,
         "vlans": intent.get("vlans", []),

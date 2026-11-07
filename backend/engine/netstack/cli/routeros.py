@@ -517,18 +517,22 @@ def _sync_ospf(s: CliSession) -> None:
         if a.get("name") and a.get("area-id"):
             areas[a["name"]] = _area_num(a["area-id"])
     joined: dict[str, int] = {}
+    passive: set[str] = set()
     for t in templates:
         nets = [IPv4Network(n, strict=False) for n in t.get("networks", "").split(",") if _norm_net(n)]
         names = [n for n in t.get("interfaces", "").split(",") if n]
         for name, ifc in dev.interfaces.items():
             if name in names or any(ip.ip in n for ip in ifc.ips for n in nets):
                 joined.setdefault(name, areas.get(t.get("area", "backbone"), 0))
+                if t.get("passive") == "yes":
+                    passive.add(name)
     rows = bool(inst or templates or on("area"))
     for old in [p for p in dev.processes if p.proto == "ospf" and (rows or getattr(p, "from_cli", False))]:
         old.stop()
     if inst and joined:
         proc = OspfProcess(dev, router_id=inst[0].get("router-id"), ifaces=list(joined), areas=joined)
         proc.from_cli = True
+        proc.passive = passive  # recorded for write-back/config-gen only; the engine still sends hellos
         if s.net._started:
             proc.start(s.net)
 

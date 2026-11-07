@@ -53,7 +53,7 @@
 /routing ospf area add name={{ area_name(net) }} area-id={{ net.area | area_id }} instance=default
 {% endfor %}
 {% for net in ospf.networks | default([]) %}
-/routing ospf interface-template add area={{ area_name(net) }} networks={{ net.prefix | net_addr }}/{{ net.prefix | prefixlen }}
+/routing ospf interface-template add area={{ area_name(net) }} networks={{ net.prefix | net_addr }}/{{ net.prefix | prefixlen }}{{ ' passive=yes' if net.passive }}
 {% endfor %}
 {% endif %}
 {% if bgp %}
@@ -71,6 +71,9 @@
 {% for r in static_routes %}
 /ip route add dst-address={{ r.prefix | net_addr }}/{{ r.prefix | prefixlen }} gateway={{ r.next_hop }}{{ (('@' ~ r.vrf ~ ' routing-table=' ~ r.vrf) if r.vrf else '') }}
 {% endfor %}
+{% if gateway %}
+/ip route add dst-address=0.0.0.0/0 gateway={{ gateway }}
+{% endif %}
 {% if fhrp %}
 /interface vrrp add name=vrrp{{ fhrp.group }} interface={{ fhrp.interface }} vrid={{ fhrp.group }} priority={{ fhrp.priority | default(100) }}
 /ip address add address={{ fhrp.vip }}/32 interface=vrrp{{ fhrp.group }}

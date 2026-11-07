@@ -50,6 +50,9 @@ set protocols ospf parameters router-id '{{ ospf.router_id }}'
 {% for net in ospf.networks | default([]) %}
 set protocols ospf area '{{ net.area }}' network '{{ net.prefix | net_addr }}/{{ net.prefix | prefixlen }}'
 {% endfor %}
+{% for p in ospf.passive | default([]) %}
+set protocols ospf passive-interface '{{ p }}'
+{% endfor %}
 {% endif %}
 {% if isis %}
 set protocols isis net '{{ isis.net }}'
@@ -87,6 +90,9 @@ set interfaces vxlan vxlan0 source-interface 'lo'
 {% for vni in evpn.vnis | default([]) %}
 set interfaces vxlan vxlan0 vni-to-vlan vni {{ vni.vni }} vlan {{ vni.vlan }}
 {% endfor %}
+{% endif %}
+{% if gateway %}
+set protocols static route 0.0.0.0/0 next-hop '{{ gateway }}'
 {% endif %}
 {% for r in static_routes if not r.vrf %}
 set protocols static route {{ r.prefix }} next-hop '{{ r.next_hop }}'

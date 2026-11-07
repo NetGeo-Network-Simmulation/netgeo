@@ -34,7 +34,7 @@ def test_ws_console_config_persists_and_feeds_configgen(tmp_path, monkeypatch):
     console(r1, "/ip address add address=192.168.1.1/24 interface=ether1",
             "/routing ospf instance add name=default version=2 router-id=1.1.1.1",
             "/routing ospf area add name=backbone area-id=0.0.0.0 instance=default",
-            "/routing ospf interface-template add area=backbone networks=192.168.1.0/24")
+            "/routing ospf interface-template add area=backbone networks=192.168.1.0/24 passive=yes")
     console(host, "enable", "configure terminal", "ip default-gateway 192.168.1.1")
 
     get_repo().flush()
@@ -43,3 +43,6 @@ def test_ws_console_config_persists_and_feeds_configgen(tmp_path, monkeypatch):
     assert nodes["PC1"].intent["gateway"] == "192.168.1.1"
     cfg = c.post("/api/configs/generate", json={"node_id": r1["id"]}, headers=h).json()["content"]
     assert "address=192.168.1.1/24 interface=ether1" in cfg and "/routing ospf" in cfg, cfg
+    assert "networks=192.168.1.0/24 passive=yes" in cfg, cfg  # N3
+    gen = lambda n, **kw: c.post("/api/configs/generate", json={"node_id": n["id"], **kw}, headers=h).json()["content"]  # noqa: E731
+    assert "gateway: 192.168.1.1" in gen(host), "N4 forgeos"

@@ -16,6 +16,9 @@ interfaces:
     addresses: [{{ if.ip | join(', ') }}]
 {% endif %}
 {% endfor %}
+{% if gateway %}
+gateway: {{ gateway }}
+{% endif %}
 {% if ospf %}
 routing:
   ospf:
