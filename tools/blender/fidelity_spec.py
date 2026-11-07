@@ -2014,7 +2014,7 @@ def _r5b_square_ap(prefix, skin, width, height, model, port_count, chamfer=24):
 
 def fiberhome_an5506():
     return _r5b_desktop('fiberhome-an5506', 'fiberhome', 112, 27.5, 112, 'AN5506-01-A',
-                        [('sfp', [(-18, -4)], 1), ('rj45', [(18, -4)], 1)])
+                        [('sc', [(-18, -4)], 1), ('rj45', [(18, -4)], 1)])  # pack: 1 GPON (SC/APC) + 1 GE, not an SFP cage
 
 
 def skyworth_gn630v():

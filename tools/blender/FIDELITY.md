@@ -147,3 +147,7 @@ sha256 of the 4 GLBs is identical between the two modes and equal to the earlier
 4. Add a skin and a separate generated logo only when `trademark_pending` metadata and rights wording are present.
 5. Rebuild only the intended GLB, keep it at or below 1.5 MB, and inspect front plus three-quarter renders.
 6. Run focused ruff, frontend typecheck, asset/anchor tests, manifest rights tests, and `git diff --check`.
+
+## Known GLB != pack port mismatches (8 Nov 2026, all `fidelity: preview`, shown with the "Preview model" label)
+Resolved: dlink-dgs-3630-52pc, huawei-eg8145x6-ont, zte-f6600p-ont (hooks now follow the pack), raisecom-iscom6800e-7 (GLB = pack default 16 PON combo + 2 QSFP + 4 SFP28), fiberhome-sfu-onu (PON is an SC/APC port, not an SFP cage; GLB rebuilt).
+Open (not verifiable, stay preview): zte-zxr10-5960-56qu-hc (pack 48 SFP28 + 2 SFP+ + mgmt SFP vs GLB 48 SFP28 + 8 QSFP, no spec note says which is right); sonicwall-nssp-15700 (pack mgmt + 2 aux RJ45 not in GLB); smartoptics-dcp-m-mux (pack entry describes the wrong product, DCP-M8/40 vs DCP-1610; ch/line SFP match, 4 mgmt RJ45 not modelled).
