@@ -1,16 +1,17 @@
 /**
- * ConsolePanel — interactive device terminal bound to /ws/console/{node_id}.
- * Renders the streamed output ring buffer and a command input, with a Cisco-
- * grade feel: dynamic per-device prompt (server-authoritative), command history
- * (↑/↓), history-based Tab completion, and `?` help. Inline config diff/export
- * (NG-CFG-01/03) surface straight from the terminal header.
- *
- * This stays a line-oriented terminal (not a full xterm) to protect the RAM
- * budget; the CLI grammar is line-oriented so xterm buys nothing here. Swap to
- * xterm.js only if raw TTY control is ever needed.
+ * ConsolePanel — interactive device terminal bound to /ws/console/{node_id},
+ * rendered with xterm.js (real cursor, ANSI, scrollback, copy/paste, resize).
+ * Command mode keeps the Cisco-style feel through a small line editor
+ * (lib/consoleLine.ts): dynamic server-authoritative prompt, history (↑/↓),
+ * history Tab completion, bare `?` help, Ctrl+C, Ctrl+L. PTY mode forwards raw
+ * keys to the device. Inline config diff/export (NG-CFG-01/03) sit in the header.
+ * The same view backs the drawer tab and the pop-out window (`/console/<id>`).
  */
 import { useEffect, useRef, useState } from 'react';
-import { Download, GitCompareArrows, TerminalSquare, X } from 'lucide-react';
+import { Download, ExternalLink, GitCompareArrows, TerminalSquare, X } from 'lucide-react';
+import { Terminal } from '@xterm/xterm';
+import { FitAddon } from '@xterm/addon-fit';
+import '@xterm/xterm/css/xterm.css';
 import { useConsoleChannel } from '@/hooks/useConsoleChannel';
 import { useTopologyStore } from '@/store/topologyStore';
 import { useUiStore } from '@/store/uiStore';
@@ -18,6 +19,9 @@ import { configsApi, type ConfigDiff } from '@/api/client';
 import { cn } from '@/lib/cn';
 import { Select } from '@/components/ui/Select';
 import { emulUnavailable } from '@/lib/emulNos';
+import { editLine, NEW_LINE, promptText, redraw, type LineState } from '@/lib/consoleLine';
+import { popOutConsole } from '@/lib/consolePopout';
+import { applyTheme } from '@/theme/tokens';
 
 // Vendors the backend can render/diff to (mirrors configgen._TEMPLATE_MAP; the
 // server is authoritative and 422s on anything it lacks a template for).
@@ -25,62 +29,27 @@ import { emulUnavailable } from '@/lib/emulNos';
 const VENDORS = ['native', 'ios', 'junos', 'eos', 'routeros', 'vyos', 'frr', 'forgeos', 'sros', 'srl', 'vrp'];
 const VENDOR_OPTIONS = VENDORS.map((v) => ({ value: v, label: v }));
 
+const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+/** xterm theme from the app's CSS tokens (re-read on every theme switch). */
+function terminalTheme() {
+  const rgb = (v: string) => `rgb(${cssVar(v)})`;
+  return {
+    background: rgb('--ng-recess-rgb'),
+    foreground: rgb('--ng-fg-rgb'),
+    cursor: rgb('--ng-accent-rgb'),
+    selectionBackground: `rgb(${cssVar('--ng-accent-rgb')} / 0.35)`,
+    green: cssVar('--ng-success'),
+    red: cssVar('--ng-danger'),
+    yellow: cssVar('--ng-warning'),
+    cyan: cssVar('--ng-info'),
+  };
+}
+
+/** Drawer tab: the console of the node selected on the canvas. */
 export function ConsolePanel() {
   const nodeId = useTopologyStore((s) => s.selectedNodeId);
-  const nodes = useTopologyStore((s) => s.nodes);
-  const projectId = useUiStore((s) => s.projectId);
-  const node = nodeId ? nodes.get(nodeId) : null;
-
-  const { lines, prompt, state, send, ptyState, openPty, sendPtyInput, resizePty } = useConsoleChannel(nodeId);
-  const [cmd, setCmd] = useState('');
-  const [history, setHistory] = useState<string[]>([]);
-  const [histIdx, setHistIdx] = useState(-1); // -1 = composing a fresh line
-  const [vendor, setVendor] = useState('native');
-  const [diff, setDiff] = useState<ConfigDiff | null>(null);
-  const [busy, setBusy] = useState<null | 'diff' | 'export'>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  const terminalSize = () => ({
-    cols: Math.max(20, Math.floor((scrollRef.current?.clientWidth ?? 640) / 7.6)),
-    rows: Math.max(5, Math.floor((scrollRef.current?.clientHeight ?? 360) / 18)),
-  });
-
-  // A new device is a new session — drop history/diff/errors.
-  useEffect(() => {
-    setHistory([]);
-    setHistIdx(-1);
-    setDiff(null);
-    setErr(null);
-  }, [nodeId]);
-
-  // Auto-scroll to bottom on new output.
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
-  }, [lines.length]);
-
-  useEffect(() => {
-    if (ptyState !== 'available' || state !== 'open') return;
-    const { cols, rows } = terminalSize();
-    openPty(cols, rows);
-  }, [openPty, ptyState, state]);
-
-  useEffect(() => {
-    const target = scrollRef.current;
-    if (ptyState !== 'open' || !target || typeof ResizeObserver === 'undefined') return;
-    let previous = '';
-    const observer = new ResizeObserver(() => {
-      const { cols, rows } = terminalSize();
-      const next = `${cols}x${rows}`;
-      if (next !== previous) {
-        previous = next;
-        resizePty(cols, rows);
-      }
-    });
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [ptyState, resizePty]);
-
+  const node = useTopologyStore((s) => (s.selectedNodeId ? s.nodes.get(s.selectedNodeId) : null));
   if (!nodeId) {
     return (
       <div className="grid h-full place-items-center text-center text-fg/40">
@@ -92,71 +61,131 @@ export function ConsolePanel() {
       </div>
     );
   }
-
   const unavailable = node?.mode === 'emul' ? emulUnavailable(node.nos, 'console') : null;
+  return <ConsoleView nodeId={nodeId} name={node?.name ?? nodeId} unavailable={unavailable} />;
+}
 
-  const run = (raw: string) => {
-    const c = raw.trim();
-    if (!c) return;
-    send(c);
-    setHistory((h) => (h[h.length - 1] === c ? h : [...h, c])); // skip dup of last
-    setHistIdx(-1);
-    setCmd('');
-  };
+export function ConsoleView({
+  nodeId,
+  name,
+  unavailable = null,
+  popout = false,
+}: {
+  nodeId: string;
+  name: string;
+  unavailable?: string | null;
+  popout?: boolean;
+}) {
+  const projectId = useUiStore((s) => s.projectId);
+  const theme = useUiStore((s) => s.theme);
+  const { getPrompt, subscribe, state, send, ptyState, openPty, sendPtyInput, resizePty } = useConsoleChannel(nodeId);
+  const [vendor, setVendor] = useState('native');
+  const [diff, setDiff] = useState<ConfigDiff | null>(null);
+  const [busy, setBusy] = useState<null | 'diff' | 'export'>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
+  const termRef = useRef<Terminal | null>(null);
+  const lineRef = useRef<LineState>(NEW_LINE);
+  // Latest PTY plumbing for the long-lived xterm callbacks below.
+  const live = useRef({ ptyState, sendPtyInput, resizePty, send, getPrompt });
+  live.current = { ptyState, sendPtyInput, resizePty, send, getPrompt };
 
-  const onSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    run(cmd);
-  };
+  // A new device is a new session — drop history/diff/errors.
+  useEffect(() => {
+    lineRef.current = NEW_LINE;
+    setDiff(null);
+    setErr(null);
+  }, [nodeId]);
 
-  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (ptyState === 'open') {
-      const control = e.ctrlKey
-        ? ({ c: '\x03', d: '\x04', l: '\x0c', z: '\x1a' } as Record<string, string>)[e.key.toLowerCase()]
-        : undefined;
-      const sequence = control ?? ({
-        Enter: '\r', Backspace: '\x7f', Tab: '\t', ArrowUp: '\x1b[A', ArrowDown: '\x1b[B',
-        ArrowRight: '\x1b[C', ArrowLeft: '\x1b[D', Escape: '\x1b', Delete: '\x1b[3~',
-        Home: '\x1b[H', End: '\x1b[F', PageUp: '\x1b[5~', PageDown: '\x1b[6~',
-      } as Record<string, string>)[e.key];
-      if (sequence) {
-        e.preventDefault();
-        sendPtyInput(sequence);
+  // One xterm per (node, diff-closed) mount; the diff view replaces the host div.
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host || diff) return;
+    const term = new Terminal({
+      fontFamily: '"JetBrains Mono Variable", ui-monospace, monospace',
+      fontSize: 13,
+      cursorBlink: true,
+      scrollback: 5000,
+      theme: terminalTheme(),
+    });
+    const fit = new FitAddon();
+    term.loadAddon(fit);
+    term.open(host);
+    termRef.current = term;
+    const refit = () => {
+      try { fit.fit(); } catch { /* host hidden (0 size) — next resize refits */ }
+    };
+    refit();
+    term.focus();
+    // Ctrl+C copies when text is selected (else it is ^C to the device).
+    term.attachCustomKeyEventHandler((e) => {
+      if (e.type === 'keydown' && e.ctrlKey && e.key.toLowerCase() === 'c' && term.hasSelection()) {
+        void navigator.clipboard?.writeText(term.getSelection());
+        return false;
       }
-      return;
-    }
-    if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      if (!history.length) return;
-      const i = histIdx < 0 ? history.length - 1 : Math.max(0, histIdx - 1);
-      setHistIdx(i);
-      setCmd(history[i] ?? '');
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      if (histIdx < 0) return;
-      const i = histIdx + 1;
-      if (i >= history.length) {
-        setHistIdx(-1);
-        setCmd('');
-      } else {
-        setHistIdx(i);
-        setCmd(history[i] ?? '');
+      return true;
+    });
+
+    const prompt = () => promptText(live.current.getPrompt());
+    const norm = (t: string) => t.replace(/(?<!\r)\n/g, '\r\n');
+    const off = subscribe((chunk, kind) => {
+      if (kind === 'stream') return void term.write(chunk);
+      if (live.current.ptyState === 'open') return void (kind === 'text' && term.write(norm(chunk)));
+      if (kind === 'text') {
+        const t = norm(chunk);
+        term.write(`\r\x1b[K${t}${t.endsWith('\n') || !t ? '' : '\r\n'}`);
       }
-    } else if (e.key === 'Tab') {
-      // Readline-style completion from *history* only — no client-side grammar
-      // parser (the server owns the CLI; `?` gives real context help).
-      // ponytail: history-prefix complete; add a backend completion endpoint
-      // only if true grammar-aware completion is ever needed.
-      e.preventDefault();
-      const matches = [...new Set(history.filter((h) => h.startsWith(cmd) && h !== cmd))];
-      if (matches.length === 1) setCmd(matches[0] ?? '');
-      else if (matches.length > 1) setCmd(longestCommonPrefix(matches));
-    } else if (e.key === '?' && cmd === '') {
-      // Cisco reflex: a bare `?` asks the device for help immediately.
-      e.preventDefault();
-      run('?');
+      term.write(redraw(prompt(), lineRef.current.cmd));
+    });
+
+    const keys = term.onData((data) => {
+      const l = live.current;
+      if (l.ptyState === 'open') return l.sendPtyInput(data);
+      const r = editLine(lineRef.current, data, l.getPrompt());
+      lineRef.current = r.s;
+      if (r.clear) {
+        term.clear();
+        term.write(redraw(l.getPrompt(), r.s.cmd));
+        return;
+      }
+      term.write(r.out);
+      if (r.run) l.send(r.run);
+      else if (r.out === '\r\n' || r.interrupt) term.write(prompt()); // empty Enter / Ctrl+C
+    });
+    const resized = term.onResize(({ cols, rows }) => live.current.ptyState === 'open' && live.current.resizePty(cols, rows));
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(refit);
+    ro?.observe(host);
+
+    return () => {
+      ro?.disconnect();
+      off();
+      keys.dispose();
+      resized.dispose();
+      term.dispose();
+      termRef.current = null;
+    };
+  }, [nodeId, diff, subscribe]);
+
+  // Theme: tokens must be applied before they are read (child effects run first).
+  useEffect(() => {
+    applyTheme(theme);
+    if (termRef.current) termRef.current.options.theme = terminalTheme();
+  }, [theme, diff]);
+
+  // Server offers a PTY → take it, sized to the visible terminal.
+  useEffect(() => {
+    const term = termRef.current;
+    if (ptyState === 'available' && state === 'open' && term) openPty(term.cols, term.rows);
+  }, [openPty, ptyState, state]);
+
+  // Leaving PTY mode (or entering command mode) → show a fresh prompt.
+  const wasPty = useRef(false);
+  useEffect(() => {
+    if (ptyState === 'command' && wasPty.current && termRef.current) {
+      termRef.current.write(redraw(getPrompt(), lineRef.current.cmd));
     }
-  };
+    wasPty.current = ptyState === 'opening' || ptyState === 'open';
+  }, [ptyState, getPrompt]);
 
   const showDiff = async () => {
     setBusy('diff');
@@ -186,7 +215,7 @@ export function ConsolePanel() {
   return (
     <div className="flex h-full flex-col bg-recess/40 font-mono text-[12.5px]">
       <div className="flex items-center gap-2 border-b border-fg/10 px-3 py-1 text-[11px] text-fg/50">
-        <span className="text-fg/70">{node?.name ?? nodeId}</span>
+        <span className="text-fg/70">{name}</span>
         <span className="rounded border border-fg/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-fg/50">
           {ptyState === 'open' ? 'PTY' : ptyState === 'opening' ? 'PTY…' : 'command'}
         </span>
@@ -222,6 +251,17 @@ export function ConsolePanel() {
           >
             <Download className="h-3.5 w-3.5" /> Export
           </button>
+          {!popout && (
+            <button
+              type="button"
+              onClick={() => popOutConsole(nodeId, name)}
+              aria-label="Open this console in its own window"
+              title="Pop out"
+              className="grid h-7 w-7 place-items-center rounded text-fg/70 hover:bg-fg/10"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -233,50 +273,10 @@ export function ConsolePanel() {
 
       {diff ? (
         <DiffView diff={diff} onClose={() => setDiff(null)} />
+      ) : unavailable ? (
+        <p role="status" className="px-3 py-2 text-warning">{unavailable}</p>
       ) : (
-        <>
-          <div
-            ref={scrollRef}
-            className="ng-scroll flex-1 overflow-auto px-3 py-2 leading-relaxed text-emerald-200/90"
-          >
-            {unavailable ? (
-              <p role="status" className="text-warning">{unavailable}</p>
-            ) : lines.length === 0 ? (
-              <p className="text-fg/30">Connecting to {node?.nos.toUpperCase()} console…</p>
-            ) : (
-              lines.map((l, i) => (
-                <div key={i} className="whitespace-pre-wrap break-words">
-                  {l}
-                </div>
-              ))
-            )}
-          </div>
-
-          <form onSubmit={onSubmit} className="flex items-center gap-2 border-t border-fg/10 px-3 py-2">
-            {ptyState !== 'open' && (
-              <span className="shrink-0 text-accent-soft">{prompt || `${node?.name ?? 'device'}>`}</span>
-            )}
-            <input
-              value={cmd}
-              onChange={(e) => {
-                if (ptyState === 'open') {
-                  if (e.target.value) sendPtyInput(e.target.value);
-                  setCmd('');
-                } else {
-                  setCmd(e.target.value);
-                }
-              }}
-              onKeyDown={onKeyDown}
-              autoFocus
-              disabled={!!unavailable}
-              spellCheck={false}
-              autoComplete="off"
-              aria-label={ptyState === 'open' ? 'Interactive terminal input' : 'Console command input'}
-              className="w-full bg-transparent text-emerald-100 outline-none placeholder:text-fg/30"
-              placeholder={ptyState === 'open' ? 'Interactive PTY · Ctrl+C supported' : '↑ history · Tab complete · ? help'}
-            />
-          </form>
-        </>
+        <div ref={hostRef} aria-label="Device terminal" className="min-h-0 flex-1 overflow-hidden px-2 py-1" />
       )}
     </div>
   );
@@ -329,11 +329,4 @@ function diffLineClass(line: string): string {
   if (line.startsWith('+')) return 'bg-success/10 text-success';
   if (line.startsWith('-')) return 'bg-danger/10 text-danger';
   return 'text-fg/70';
-}
-
-/** Longest common prefix — used for multi-match Tab completion. */
-function longestCommonPrefix(strs: string[]): string {
-  let p = strs[0] ?? '';
-  for (const s of strs) while (p && !s.startsWith(p)) p = p.slice(0, -1);
-  return p;
 }

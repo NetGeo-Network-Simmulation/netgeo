@@ -942,9 +942,31 @@ class _WindowBridge:
     wrong at the Python level.
     """
 
-    def __init__(self, control_path: Path | None = None) -> None:
+    def __init__(self, control_path: Path | None = None, origin: str = "") -> None:
         self._window = None  # bound to the webview.Window via bind() once created
         self._control_path = control_path
+        self._origin = origin  # engine origin, so pop-outs only ever load our own UI
+
+    def open_console(self, path: str) -> bool:
+        """Pop a device console (`/console/<id>?...`) into a real second OS window.
+
+        window.open() is not honoured by the webview, so the frontend calls this
+        (consolePopout.ts). Framed, not frameless: the frameless title bar chrome
+        lives in the main shell only. Same process => same cookies/localStorage.
+        """
+        if not self._origin or not path.startswith("/console/") or "//" in path or "\\" in path:
+            return False
+        import webview
+
+        webview.create_window(
+            "NetGeo console",
+            f"{self._origin}{path}",
+            width=900,
+            height=560,
+            min_size=(480, 240),
+            background_color="#0F0F0E",
+        )
+        return True
 
     def bind(self, window: object) -> None:
         self._window = window
@@ -1524,7 +1546,8 @@ def _try_webview(url: str, control_path: Path | None = None) -> bool:
         pass  # ponytail: cosmetic only (taskbar grouping) — never fatal
 
     icon_path = ICONS_DIR / "netgeo-256.png"
-    bridge = _WindowBridge(control_path)
+    parts = urlsplit(url)
+    bridge = _WindowBridge(control_path, f"{parts.scheme}://{parts.netloc}")
     window = webview.create_window(
         "NetGeo",
         url,
