@@ -1,0 +1,117 @@
+"""Unit tests for packaging/shell_contract.py (launcher <-> engine seam)."""
+from __future__ import annotations
+
+import importlib.util
+import json
+import threading
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+
+_PATH = Path(__file__).resolve().parents[2] / "packaging" / "shell_contract.py"
+_spec = importlib.util.spec_from_file_location("netgeo_shell_contract", _PATH)
+sc = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(sc)
+
+
+@pytest.mark.parametrize("value,lan,expected", [
+    ("https://engine.example.com/", False, "https://engine.example.com"),
+    ("http://127.0.0.1:8090", False, "http://127.0.0.1:8090"),
+    ("http://192.168.1.5:8090", True, "http://192.168.1.5:8090"),
+    ("http://node.tail.ts.net", True, "http://node.tail.ts.net"),
+])
+def test_normalize_ok(value, lan, expected):
+    assert sc.normalize_engine_origin(value, lan) == expected
+
+
+@pytest.mark.parametrize("value,lan", [
+    ("http://192.168.1.5", False), ("http://example.com", True), ("ftp://x", False),
+    ("https://u:p@x.com", False), ("https://x.com:0", False), ("https://x.com:99999", False), ("", False),
+])
+def test_normalize_rejects(value, lan):
+    with pytest.raises(SystemExit):
+        sc.normalize_engine_origin(value, lan)
+
+
+def test_remote_profile_and_switch_validation():
+    assert sc.remote_profile("https://e", False) == {"mode": "native-remote", "engineOrigin": "https://e"}
+    assert sc.validated_switch_command({"mode": "native-offline", "engineOrigin": "junk"}) == {
+        "mode": "native-offline", "engineOrigin": ""}
+    assert sc.validated_switch_command(
+        {"mode": "native-remote", "engineOrigin": "http://10.0.0.2:1", "allowInsecureLan": True}
+    ) == {"mode": "native-remote", "engineOrigin": "http://10.0.0.2:1", "allowInsecureLan": True}
+    with pytest.raises(SystemExit):  # cleartext LAN without opt-in
+        sc.validated_switch_command({"mode": "native-remote", "engineOrigin": "http://10.0.0.2:1"})
+    with pytest.raises(RuntimeError):
+        sc.validated_switch_command({"mode": "bogus"})
+
+
+def test_local_bind(monkeypatch):
+    monkeypatch.delenv("NETGEO_ENGINE_HOST", raising=False)
+    monkeypatch.delenv("NETGEO_ENGINE_PORT", raising=False)
+    host, port = sc.local_bind([])
+    assert host == "127.0.0.1" and 1 <= port <= 65535
+    assert sc.local_bind(["--engine-port", "8123"]) == ("127.0.0.1", 8123)
+    for bad in (["--engine-host", "0.0.0.0"], ["--engine-port", "0"], ["--engine-port", "x"], ["--engine-port"]):
+        with pytest.raises(SystemExit):
+            sc.local_bind(bad)
+
+
+def test_origin_and_claim_url():
+    assert sc.origin("::1", 5) == "http://[::1]:5"
+    url = sc.claim_url("http://127.0.0.1:9", "tok", "native-offline", "sec")
+    parts = urlsplit(url)
+    assert (parts.path, parts.netloc) == (sc.CLAIM_PATH, "127.0.0.1:9")
+    q = parse_qs(parts.query)
+    assert q["token"] == ["tok"] and q["native"] == ["sec"]
+    assert "netgeoRuntime=native-offline" in q["next"][0]
+    assert "native" not in parse_qs(urlsplit(sc.claim_url("http://h:1", "t", "headless")).query)
+
+
+def test_control_file_and_ready_marker(tmp_path):
+    control = tmp_path / sc.CONTROL_FILE_NAME
+    assert sc.read_switch_command(control) is None
+    assert sc.ready_marker_path(control) == tmp_path / "ready"
+    control.write_text(json.dumps({"mode": "native-offline"}))
+    assert sc.read_switch_command(control) == {"mode": "native-offline"}
+    control.write_text("[1]")
+    assert sc.read_switch_command(control) is None
+    control.write_text("{bad")
+    with pytest.raises(RuntimeError):
+        sc.read_switch_command(control)
+
+
+def test_runtime_config_path(monkeypatch, tmp_path):
+    monkeypatch.setenv("NETGEO_RUNTIME_CONFIG", str(tmp_path / "r.json"))
+    assert sc.runtime_config_path() == tmp_path / "r.json"
+    monkeypatch.delenv("NETGEO_RUNTIME_CONFIG")
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    assert sc.runtime_config_path() == tmp_path / "netgeo" / "runtime.json"
+
+
+def test_wait_until_ready_dead_thread_false():
+    t = threading.Thread(target=lambda: None)
+    t.start(); t.join()
+    assert sc.wait_until_ready(sc.free_port(), t, timeout=1) is False
+
+
+def test_check_remote_health():
+    class Resp:
+        def __init__(self, url, payload): self._u, self._p = url, payload
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def geturl(self): return self._u
+        def read(self, *a): return json.dumps(self._p).encode()
+
+    def factory(payload, url="https://e.example.com/api/health"):
+        class O:
+            def open(self, req, timeout): return Resp(url, payload)
+        return lambda *_a: O()
+
+    ok = {"status": "ok", "app": "NetGeo", "version": "1.3"}
+    assert sc.check_remote_health("https://e.example.com", opener_factory=factory(ok)) == "1.3"
+    with pytest.raises(SystemExit):
+        sc.check_remote_health("https://e.example.com", opener_factory=factory({"status": "ok", "app": "x"}))
+    with pytest.raises(SystemExit):  # redirect to another origin
+        sc.check_remote_health("https://e.example.com", opener_factory=factory(ok, "https://evil.com/api/health"))

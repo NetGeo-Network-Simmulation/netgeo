@@ -17,7 +17,6 @@ from __future__ import annotations
 import ctypes
 import ctypes.util
 import functools
-import ipaddress
 import json
 import os
 import re
@@ -32,9 +31,8 @@ import time
 import webbrowser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.error import HTTPError, URLError
 from urllib.parse import unquote, urlencode, urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import build_opener
 
 FROZEN = getattr(sys, "frozen", False)
 if FROZEN:
@@ -48,6 +46,26 @@ else:
     sys.path.insert(0, str(REPO_ROOT / "backend"))
     FRONTEND_DIST = REPO_ROOT / "frontend" / "dist"
     ICONS_DIR = REPO_ROOT / "packaging" / "icons"
+    sys.path.insert(0, str(Path(__file__).resolve().parent))  # shell_contract sits beside this file
+
+import shell_contract  # noqa: E402  (after the sys.path setup above)
+from shell_contract import (  # noqa: E402
+    allow_insecure_lan as _allow_insecure_lan,
+    cleartext_ok as _cleartext_ok,
+    free_port as _free_port,
+    local_bind as _local_bind,
+    normalize_engine_origin as _normalize_engine_origin,
+    option_value as _option_value,
+    origin as _origin,
+    remote_profile as _remote_profile,
+    runtime_config_path as _runtime_config_path,
+    validated_switch_command as _validated_switch_command,
+    wait_until_ready as _wait_until_ready,
+)
+
+
+def _check_remote_health(origin: str, timeout: float = 5.0) -> str:
+    return shell_contract.check_remote_health(origin, timeout, build_opener)  # build_opener looked up here so tests can stub it
 
 # Distro-specific WebKitGTK prerequisites (see docs/qa/2026-08-30-shell-dan-
 # desktop.md §6 / 2026-08-30-format-installer-linux.md §D — package names
@@ -140,36 +158,6 @@ def _log(level: str, message: str, *args: object) -> None:
     import logging
 
     logging.getLogger("netgeo.launcher").log(getattr(logging, level), message, *args)
-
-
-def _free_port(host: str = "127.0.0.1") -> int:
-    family = socket.AF_INET6 if host == "::1" else socket.AF_INET
-    with socket.socket(family, socket.SOCK_STREAM) as s:
-        s.bind((host, 0))
-        return s.getsockname()[1]
-
-
-def _wait_until_ready(
-    port: int,
-    server_thread: threading.Thread,
-    timeout: float = 10.0,
-    interval: float = 0.05,
-    host: str = "127.0.0.1",
-) -> bool:
-    """Poll for uvicorn to accept TCP connections instead of a blind sleep
-    (measured median ready time ~0.24s vs the old fixed 1.0s — see
-    docs/qa/native-lag-2026-09-18.md). Returns False on timeout or if the
-    server thread died; caller proceeds either way (no new failure mode)."""
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if not server_thread.is_alive():
-            return False
-        try:
-            with socket.create_connection((host, port), timeout=interval):
-                return True
-        except OSError:
-            time.sleep(interval)
-    return False
 
 
 _MIN_SECRET_KEY_LENGTH = 32
@@ -310,127 +298,6 @@ def _mount_frontend(app) -> None:
         )
 
 
-def _option_value(args: list[str], name: str, env_name: str) -> str | None:
-    """Read a single-value launcher option, with an environment fallback."""
-    if name in args:
-        index = args.index(name)
-        if index + 1 >= len(args) or args[index + 1].startswith("--"):
-            raise SystemExit(f"[netgeo-launcher] {name} requires a value")
-        return args[index + 1]
-    value = os.environ.get(env_name)
-    return value if value else None
-
-
-_LAN_NETS = tuple(
-    ipaddress.ip_network(n)
-    for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "fc00::/7")
-)
-
-
-def _cleartext_ok(host: str, allow_insecure_lan: bool) -> bool:
-    """http:// is acceptable for loopback, or (explicitly opted in) a private/tailnet
-    address. shortcut: other hostnames need https because DNS could point anywhere;
-    only IP literals and *.ts.net (tailnet, WireGuard-encrypted) are recognised."""
-    host = host.rstrip(".").lower()
-    if host == "localhost":
-        return True
-    try:
-        ip = ipaddress.ip_address(host)
-    except ValueError:
-        return allow_insecure_lan and host.endswith(".ts.net")
-    return ip.is_loopback or (allow_insecure_lan and any(ip in n for n in _LAN_NETS if n.version == ip.version))
-
-
-def _remote_profile(origin: str, allow_insecure_lan: bool) -> dict:
-    # The opt-in key is stored only when set, so a default profile stays minimal.
-    profile = {"mode": "native-remote", "engineOrigin": origin}
-    return {**profile, "allowInsecureLan": True} if allow_insecure_lan else profile
-
-
-def _allow_insecure_lan(args: list[str]) -> bool:
-    return "--allow-insecure-lan" in args or os.environ.get("NETGEO_ALLOW_INSECURE_LAN") == "1"
-
-
-def _normalize_engine_origin(value: str, allow_insecure_lan: bool = False) -> str:
-    """Return an HTTP(S) origin suitable for both REST and WebSocket use.
-
-    Plain http:// would send the password and JWT in cleartext, so it is refused
-    unless the host is loopback or (with ``allow_insecure_lan``) a private/tailnet
-    address."""
-    try:
-        parsed = urlsplit(value.strip())
-        # Accessing .port is deliberate: urllib raises for malformed/out-of-range ports.
-        port = parsed.port
-    except ValueError as exc:
-        raise SystemExit(f"[netgeo-launcher] invalid engine origin: {exc}") from exc
-    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
-        raise SystemExit("[netgeo-launcher] engine origin must be an http:// or https:// URL")
-    if parsed.username or parsed.password or port == 0:
-        raise SystemExit("[netgeo-launcher] engine origin cannot contain credentials or port 0")
-    if parsed.scheme == "http" and not _cleartext_ok(parsed.hostname, allow_insecure_lan):
-        raise SystemExit(
-            "[netgeo-launcher] remote engine must use https:// (plain http would expose the "
-            "password and session token). For a trusted LAN/tailnet address only, opt in with "
-            "--allow-insecure-lan or NETGEO_ALLOW_INSECURE_LAN=1."
-        )
-    return f"{parsed.scheme}://{parsed.netloc}"
-
-
-def _local_bind(args: list[str]) -> tuple[str, int]:
-    host = _option_value(args, "--engine-host", "NETGEO_ENGINE_HOST") or "127.0.0.1"
-    if host not in {"localhost", "127.0.0.1", "::1"}:
-        raise SystemExit(
-            "[netgeo-launcher] local engine host must be a loopback: localhost, 127.0.0.1, or ::1"
-        )
-    raw_port = _option_value(args, "--engine-port", "NETGEO_ENGINE_PORT")
-    if raw_port is None:
-        return host, _free_port(host)
-    try:
-        port = int(raw_port)
-    except ValueError as exc:
-        raise SystemExit("[netgeo-launcher] engine port must be an integer from 1 to 65535") from exc
-    if not 1 <= port <= 65535:
-        raise SystemExit("[netgeo-launcher] engine port must be an integer from 1 to 65535")
-    return host, port
-
-
-def _origin(host: str, port: int) -> str:
-    url_host = f"[{host}]" if host == "::1" else host
-    return f"http://{url_host}:{port}"
-
-
-class _NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return None
-
-
-def _check_remote_health(origin: str, timeout: float = 5.0) -> str:
-    """Fail closed when a configured remote is not a healthy NetGeo engine."""
-    health_url = f"{origin}/api/health"
-    request = Request(health_url, headers={"Accept": "application/json"})
-    try:
-        with build_opener(_NoRedirect()).open(request, timeout=timeout) as response:
-            final_origin = _normalize_engine_origin(response.geturl(), allow_insecure_lan=True)  # caller validated origin
-            if response.geturl() != health_url or final_origin != origin:
-                raise SystemExit(
-                    "[netgeo-launcher] remote health check changed URL/origin; redirects are not allowed"
-                )
-            payload = json.load(response)
-    except HTTPError as exc:
-        if 300 <= exc.code < 400:
-            detail = "health check redirected; redirects are not allowed"
-        elif exc.code in {401, 403}:
-            detail = "server denied the health check; verify authentication or proxy policy"
-        else:
-            detail = f"health check returned HTTP {exc.code}"
-        raise SystemExit(f"[netgeo-launcher] remote engine unavailable: {detail}") from exc
-    except (URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
-        raise SystemExit(f"[netgeo-launcher] remote engine unavailable: {exc}") from exc
-    if not isinstance(payload, dict) or payload.get("status") != "ok" or payload.get("app") != "NetGeo":
-        raise SystemExit("[netgeo-launcher] remote engine did not identify as a healthy NetGeo backend")
-    return str(payload.get("version", "unknown"))
-
-
 _TILE_HOSTS = (
     "https://*.tile.openstreetmap.org https://tile.openstreetmap.org "
     "https://*.tile.opentopomap.org https://server.arcgisonline.com "
@@ -511,14 +378,6 @@ def _write_json_atomic(path: Path, payload: dict) -> None:
         os.fsync(handle.fileno())
         temporary = Path(handle.name)
     os.replace(temporary, path)
-
-
-def _runtime_config_path() -> Path:
-    override = os.environ.get("NETGEO_RUNTIME_CONFIG")
-    if override:
-        return Path(override)
-    config_home = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
-    return config_home / "netgeo" / "runtime.json"
 
 
 def _load_runtime_profile(args: list[str]) -> dict:
@@ -617,15 +476,10 @@ def _start_local_backend(host: str, port: int, mode: str) -> tuple[str, object, 
         _stop_uvicorn(server, thread)
         raise RuntimeError(f"Local engine failed readiness check on {_origin(host, port)}")
     engine_origin = _origin(host, port)
-    query = urlencode({"netgeoRuntime": mode, "netgeoEngine": engine_origin})
-    # Opening through /api/auth/setup/claim hands the one-time setup token to the
-    # webview as an HttpOnly cookie, so the first-run form works unchanged. After
-    # setup (or with a wrong token) it is just a redirect to "/".
-    claim_params = {"token": setup_token, "next": f"/?{query}"}
-    if native_secret:
-        claim_params["native"] = native_secret
-    claim = urlencode(claim_params)
-    return f"{engine_origin}/api/auth/setup/claim?{claim}", server, thread
+    # The claim URL hands the one-time setup token to the webview as an HttpOnly
+    # cookie, so the first-run form works unchanged. After setup (or with a wrong
+    # token) it is just a redirect to "/".
+    return shell_contract.claim_url(engine_origin, setup_token, mode, native_secret), server, thread
 
 
 def _stop_uvicorn(server, thread: threading.Thread) -> None:
@@ -1636,7 +1490,7 @@ def _try_webview(url: str, control_path: Path | None = None) -> bool:
         # run_js, not evaluate_js: the latter wraps the code in eval(), which our CSP
         # (no unsafe-eval) refuses (EvalError) so the event would never fire.
         if control_path is not None:  # parent reads this marker to tell a startup crash from a later one
-            window.events.loaded += lambda: control_path.with_name("ready").touch()
+            window.events.loaded += lambda: shell_contract.ready_marker_path(control_path).touch()
         window.events.maximized += lambda: window.run_js("window.dispatchEvent(new Event('netgeo:maximize'))")
         window.events.restored += lambda: window.run_js("window.dispatchEvent(new Event('netgeo:restore'))")
     except Exception:  # noqa: BLE001, S110
@@ -1698,7 +1552,7 @@ def _run_webview_in_subprocess(url: str, control_path: Path | None = None, force
     child_args = ["--window-child", url]
     if control_path is not None:
         child_args.extend(["--control-file", str(control_path)])
-    ready_path = control_path.with_name("ready") if control_path is not None else None
+    ready_path = shell_contract.ready_marker_path(control_path) if control_path is not None else None
     try:
         started = time.monotonic()
         child = subprocess.Popen(
@@ -1738,25 +1592,9 @@ def _run_webview_in_subprocess(url: str, control_path: Path | None = None, force
 def _run_native_session(url: str) -> tuple[bool, dict | None]:
     """Run one native window and return an optional validated switch request."""
     with tempfile.TemporaryDirectory(prefix="netgeo-runtime-") as directory:
-        control_path = Path(directory) / "switch.json"
+        control_path = Path(directory) / shell_contract.CONTROL_FILE_NAME
         opened = _run_webview_in_subprocess(url, control_path)
-        if not control_path.is_file():
-            return opened, None
-        try:
-            command = json.loads(control_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
-            raise RuntimeError(f"Invalid native runtime control message: {exc}") from exc
-        return opened, command if isinstance(command, dict) else None
-
-
-def _validated_switch_command(command: dict) -> dict:
-    mode = command.get("mode")
-    if mode == "native-offline":
-        return {"mode": mode, "engineOrigin": ""}
-    if mode == "native-remote":
-        allow = command.get("allowInsecureLan") is True
-        return _remote_profile(_normalize_engine_origin(str(command.get("engineOrigin", "")), allow), allow)
-    raise RuntimeError(f"Unsupported runtime switch mode: {mode}")
+        return opened, shell_contract.read_switch_command(control_path)
 
 
 def _no_window_reason(args: list[str]) -> str | None:

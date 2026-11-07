@@ -103,6 +103,7 @@ a = Analysis(
     binaries=[],
     datas=datas,
     hiddenimports=[
+        "shell_contract",
         "uvicorn.lifespan.on",
         "uvicorn.protocols.http.auto",
         "uvicorn.protocols.websockets.auto",
