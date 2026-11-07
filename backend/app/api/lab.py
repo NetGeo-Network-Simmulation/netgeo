@@ -320,10 +320,7 @@ async def lab_cli(
         raise
     except ValueError as exc:
         raise SimulationError(str(exc)) from exc
-    if patch:  # console edits persist (state.json) and show in config-gen / inspector; the live lab keeps its session
-        node = await r.update_node(stored.id, patch)
-        lab.fingerprint = netlab._fingerprint(await r.topology(project_id))
-        get_bus().publish({"type": "node.updated", "node": node.model_dump(mode="json")}, project_id)
+    await cliwriteback.persist(r, project_id, lab, stored, patch)  # console edits survive restart + feed config-gen
     return out
 
 

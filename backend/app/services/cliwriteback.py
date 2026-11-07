@@ -53,3 +53,15 @@ def node_patch(node: Node, dev: Device) -> dict | None:
     if intent != (node.intent or {}):
         patch["intent"] = intent
     return patch or None
+
+
+async def persist(r, project_id: str, lab, stored: Node | None, patch: dict | None) -> None:
+    """Store a :func:`node_patch` (state.json), keep the live lab's session, tell the UI. Shared by REST and WS consoles."""
+    if not patch or stored is None:
+        return
+    from app.services import netlab  # local import: avoid a cycle at module load
+    from app.services.events import get_bus
+
+    node = await r.update_node(stored.id, patch)
+    lab.fingerprint = netlab._fingerprint(await r.topology(project_id))
+    get_bus().publish({"type": "node.updated", "node": node.model_dump(mode="json")}, project_id)

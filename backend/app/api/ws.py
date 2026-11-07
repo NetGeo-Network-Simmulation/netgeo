@@ -24,6 +24,7 @@ from fastapi.concurrency import run_in_threadpool
 
 from app.api.deps import get_current_user_ws
 from app.exceptions.base import Conflict, SimulationError
+from app.services import cliwriteback
 from app.services import netlab as netlab_service
 from app.services import panel as panel_service
 from app.services import wireless as wsvc
@@ -351,11 +352,17 @@ async def ws_console(
                     if session is None:
                         output, prompt = "% node not present in lab\n", f"{node.name}> "
                     else:
-                        output = await run_in_threadpool(
-                            netlab_service.get_lab_manager().call_locked,
-                            node.project_id,
-                            lambda session=session, cmd=cmd: session.execute(cmd),
+                        def _run(session=session, cmd=cmd):
+                            out = session.execute(cmd)
+                            lab = netlab_service.get_lab_manager().get(topo_)
+                            return out, lab, cliwriteback.node_patch(stored_, lab.net.find_device(node_id))
+
+                        stored_ = await repo.get_node(node_id)
+                        topo_ = await repo.topology(node.project_id)
+                        output, lab, patch = await run_in_threadpool(
+                            netlab_service.get_lab_manager().call_locked, node.project_id, _run
                         )
+                        await cliwriteback.persist(repo, node.project_id, lab, stored_, patch)
                         prompt = session.prompt
             except Exception as exc:
                 if emulated and isinstance(exc, SimulationError):  # our own bounded text, e.g. ovs unsupported

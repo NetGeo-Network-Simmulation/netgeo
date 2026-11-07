@@ -47,7 +47,7 @@ import { useTopoUiStore, type OverlayKey } from '@/store/topoUiStore';
 import { nodesApi, linksApi, physicalApi, projectsApi } from '@/api/client';
 import { placeDevice } from '@/lib/placeDevice';
 import { mediaForIfaceTypes } from '@/lib/cableMedia';
-import { candidatePorts, portCompatibility, type CableChoice } from '@/lib/cablePorts';
+import { candidatePorts, hasUnknownPort, portCompatibility, type CableChoice } from '@/lib/cablePorts';
 import { topologyEdgeVisual } from '@/lib/topologyEdgeStyle';
 import { applyRePort, planRePort, rePortErrorMessage, useRePortUndo, type AppliedRePort } from '@/lib/cableSync';
 import type { CableMedia, IfaceType, Interface, LinkModel, NodeModel, Topology } from '@/api/types';
@@ -469,6 +469,10 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         const real = await linksApi.create({ project_id: projectId, a_iface: aPort.id, b_iface: bPort.id, type: compatibility.linkType });
         removeLink(tempId);
         upsertLink(real);
+        // T4: a host/server end is auto-provisioned server-side; refetch so the edge has a node to attach to
+        if (hasUnknownPort(nodesMap.values(), [real.a_iface, real.b_iface])) {
+          void queryClient.invalidateQueries({ queryKey: ['topology', projectId] });
+        }
         attachPhysicalCable(real, compatibility.media);
       } catch {
         removeLink(tempId);

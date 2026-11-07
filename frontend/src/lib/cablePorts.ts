@@ -50,3 +50,11 @@ export function candidatePorts(interfaces: Interface[], nodeId: string): Interfa
     poe_enabled: false,
   }];
 }
+
+/** True when a link end names a port no stored node owns yet (the backend auto-provisioned it, e.g. a host's eth0),
+ *  so the edge cannot attach until the node list is refreshed. */
+export function hasUnknownPort(nodes: Iterable<{ interfaces: { id: string }[] }>, ifaceIds: string[]): boolean {
+  const known = new Set<string>();
+  for (const n of nodes) for (const i of n.interfaces) known.add(i.id);
+  return ifaceIds.some((id) => !known.has(id));
+}
