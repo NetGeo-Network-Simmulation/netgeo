@@ -30,6 +30,14 @@
 # libstdc++ above, so it is never bundled: .deb/.rpm declare libgbm1 /
 # mesa-libgbm.
 #
+# libxkbcommon.so.0 / libxkbcommon-x11.so.0 (found 2026-11-07, SIGSEGV on window
+# close): the bundled ubuntu-22.04 libxkbcommon frees xkb_keymap/xkb_state objects
+# that the HOST libxkbcommon-x11 (1.13) created, so the struct layouts disagree
+# and xkb_keymap_unref crashes during QXcbConnection teardown. Both xkb libs
+# must come from one place -> neither is bundled; .deb/.rpm declare
+# libxkbcommon0 + libxkbcommon-x11-0 / libxkbcommon + libxkbcommon-x11. AppImage
+# and tarball rely on the host (any X11/Wayland desktop ships them).
+#
 # Runs on the onedir bundle BEFORE it is wrapped into AppImage/.deb/.rpm/
 # tarball (all four copy this same directory verbatim) — one strip here
 # fixes all of them. .deb/.rpm declare Depends/Requires on the distro's
@@ -51,7 +59,8 @@ BUNDLE_DIR="${1:?usage: strip-system-libs.sh <onedir bundle dir>}"
 LIBDIR="$BUNDLE_DIR/_internal"
 [ -d "$LIBDIR" ] || LIBDIR="$BUNDLE_DIR"  # older PyInstaller: flat layout
 
-for lib in libstdc++.so.6 libgcc_s.so.1 libX11.so.6 libgbm.so.1; do
+for lib in libstdc++.so.6 libgcc_s.so.1 libX11.so.6 libgbm.so.1 "$LIBDIR"/libxkbcommon*.so*; do
+    lib="${lib##*/}"
     if [ -e "$LIBDIR/$lib" ]; then
         rm -f "$LIBDIR/$lib"
         echo "strip-system-libs: removed bundled $lib (must match system driver ABI)"

@@ -843,6 +843,12 @@ def _decide_gl_mode() -> tuple[str, str]:
 
 
 def _webview_unavailable(exc: Exception | None) -> str:
+    if exc is not None and not isinstance(exc, ImportError):
+        # a crash or failed start is not a missing package: the WebKitGTK hint would mislead
+        return (
+            f"[netgeo-launcher] The NetGeo window crashed ({exc}) - see {_state_dir() / 'netgeo.log'} - "
+            "opening the system browser instead."
+        )
     detail = f" ({exc})" if exc else ""
     return (
         f"[netgeo-launcher] Jendela aplikasi asli tidak tersedia{detail} — "
@@ -1629,6 +1635,8 @@ def _try_webview(url: str, control_path: Path | None = None) -> bool:
         # marshaling needed for the run_js() call itself).
         # run_js, not evaluate_js: the latter wraps the code in eval(), which our CSP
         # (no unsafe-eval) refuses (EvalError) so the event would never fire.
+        if control_path is not None:  # parent reads this marker to tell a startup crash from a later one
+            window.events.loaded += lambda: control_path.with_name("ready").touch()
         window.events.maximized += lambda: window.run_js("window.dispatchEvent(new Event('netgeo:maximize'))")
         window.events.restored += lambda: window.run_js("window.dispatchEvent(new Event('netgeo:restore'))")
     except Exception:  # noqa: BLE001, S110
@@ -1636,9 +1644,16 @@ def _try_webview(url: str, control_path: Path | None = None) -> bool:
     try:
         webview.start(icon=str(icon_path) if icon_path.is_file() else None)
     except Exception as exc:  # noqa: BLE001 - webview.errors.WebViewException when GTK/Qt missing; last-resort fallback to browser
-        print(_webview_unavailable(exc), file=sys.stderr)
+        print(_webview_unavailable(ImportError(str(exc))), file=sys.stderr)
         return False
     return True
+
+
+def _should_retry_software(sig: str, force_sw: bool, ready: bool, elapsed: float) -> bool:
+    """Retry in software GL only for a crash at startup: the window never
+    reported ready (a crash after ready, e.g. teardown on user close, must not reopen it)."""
+    crashed = sig in ("SIGABRT", "SIGSEGV", "SIGBUS", "SIGILL", "SIGFPE")
+    return crashed and not force_sw and "NETGEO_GL" not in os.environ and not ready and elapsed < 10
 
 
 def _relaunch_argv() -> list[str]:
@@ -1683,6 +1698,7 @@ def _run_webview_in_subprocess(url: str, control_path: Path | None = None, force
     child_args = ["--window-child", url]
     if control_path is not None:
         child_args.extend(["--control-file", str(control_path)])
+    ready_path = control_path.with_name("ready") if control_path is not None else None
     try:
         started = time.monotonic()
         child = subprocess.Popen(
@@ -1704,17 +1720,17 @@ def _run_webview_in_subprocess(url: str, control_path: Path | None = None, force
         return True
     if returncode < 0:
         sig = signal.Signals(-returncode).name
-        crashed = sig in ("SIGABRT", "SIGSEGV", "SIGBUS", "SIGILL", "SIGFPE")  # not a user's kill
-        if crashed and not force_sw and "NETGEO_GL" not in os.environ and time.monotonic() - started < 20:
+        ready = ready_path is not None and ready_path.exists()
+        if _should_retry_software(sig, force_sw, ready, time.monotonic() - started):
             # The window now only takes the software path when the GL probe says so;
             # if a "hardware" window still dies at startup, retry once in software
             # before giving up on the native window.
             msg = f"[netgeo-launcher] native window died at startup ({sig}) - retrying with software GL (NETGEO_GL=sw)"
             print(msg, file=sys.stderr)
             return _run_webview_in_subprocess(url, control_path, force_sw=True)
-        reason = f"jendela asli dihentikan paksa oleh sinyal {sig} (kemungkinan driver grafis tidak sanggup membuat context GL/EGL/GLX/Vulkan)"
+        reason = f"signal {sig}"
     else:
-        reason = f"jendela asli keluar dengan kode {returncode}"
+        reason = f"exit code {returncode}"
     print(_webview_unavailable(RuntimeError(reason)), file=sys.stderr)
     return False
 

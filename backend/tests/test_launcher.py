@@ -68,6 +68,33 @@ def test_webview_unavailable_message_names_distro_packages():
     assert "libwebkit2gtk-4.1-0" in msg
 
 
+def test_webview_unavailable_crash_message_has_no_webkit_hint():
+    msg = launcher._webview_unavailable(RuntimeError("signal SIGSEGV"))
+    assert "window crashed" in msg and "netgeo.log" in msg
+    assert "webkit" not in msg.lower()
+
+
+@pytest.mark.parametrize(
+    ("sig", "ready", "elapsed", "expected"),
+    [("SIGSEGV", False, 2, True), ("SIGSEGV", True, 2, False), ("SIGSEGV", False, 30, False), ("SIGTERM", False, 2, False)],
+)
+def test_should_retry_software(monkeypatch, sig, ready, elapsed, expected):
+    monkeypatch.delenv("NETGEO_GL", raising=False)
+    assert launcher._should_retry_software(sig, False, ready, elapsed) is expected
+    assert launcher._should_retry_software(sig, True, ready, elapsed) is False
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX signals")
+def test_crash_after_ready_is_not_retried(monkeypatch, tmp_path, capsys):
+    ctl = tmp_path / "switch.json"
+    script = f"import os, signal, pathlib; pathlib.Path({str(tmp_path / 'ready')!r}).touch(); os.kill(os.getpid(), signal.SIGSEGV)"
+    monkeypatch.delenv("NETGEO_GL", raising=False)
+    monkeypatch.setattr(launcher, "_relaunch_argv", lambda: [sys.executable, "-c", script])
+    assert launcher._run_webview_in_subprocess("http://127.0.0.1:1", ctl) is False
+    err = capsys.readouterr().err
+    assert "retrying" not in err and "window crashed" in err
+
+
 def test_try_webview_falls_back_when_module_missing(monkeypatch, capsys):
     """`import webview` raising ImportError must not propagate — fall back."""
     monkeypatch.setitem(sys.modules, "webview", None)  # forces ImportError on import
@@ -1142,6 +1169,24 @@ def test_strip_system_libs_removes_bundled_libgbm(tmp_path):
     script = Path(__file__).resolve().parents[2] / "packaging" / "linux" / "strip-system-libs.sh"
     subprocess.run(["bash", str(script), str(tmp_path)], check=True, capture_output=True)
     assert sorted(p.name for p in lib.iterdir()) == ["libz.so.1"]
+
+
+def test_strip_system_libs_removes_bundled_libxkbcommon(tmp_path):
+    lib = tmp_path / "_internal"
+    lib.mkdir()
+    for name in ("libxkbcommon.so.0", "libxkbcommon-x11.so.0", "libz.so.1"):
+        (lib / name).write_bytes(b"x")
+    script = Path(__file__).resolve().parents[2] / "packaging" / "linux" / "strip-system-libs.sh"
+    import subprocess
+
+    subprocess.run(["bash", str(script), str(tmp_path)], check=True, capture_output=True)
+    assert sorted(p.name for p in lib.iterdir()) == ["libz.so.1"]
+
+
+def test_packages_declare_libxkbcommon_x11():
+    root = Path(__file__).resolve().parents[2] / "packaging" / "linux"
+    assert "libxkbcommon-x11-0" in (root / "build-deb.sh").read_text()
+    assert "libxkbcommon-x11" in (root / "rpm" / "netgeo.spec").read_text()
 
 
 def test_hardware_gl_available_false_when_no_platform_display_ext(monkeypatch):
