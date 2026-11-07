@@ -1683,6 +1683,39 @@ def _stop_runtime(runtime) -> None:
         _stop_static_server(server, thread)
 
 
+def _run_engine(args: list[str]) -> None:
+    """Hidden `engine` mode (shell sidecar seam): uvicorn only, no window, loopback only.
+
+    Prints one `NETGEO_ENGINE_READY port=<n>` stdout line once health is OK. The setup
+    token and native secret are deliberately NOT emitted. Exits on SIGTERM or stdin EOF."""
+    raw = _option_value(args, "--port", "NETGEO_ENGINE_PORT") or "0"
+    if not raw.isdigit() or not 0 <= int(raw) <= 65535:
+        sys.exit(f"{shell_contract._ERR} invalid --port {raw!r} (0-65535)")
+    port = int(raw) or _free_port("127.0.0.1")  # shortcut: free_port has a small bind race, fine on loopback
+    _setup_diagnostics("engine")
+    ready_out, sys.stdout = sys.stdout, sys.stderr  # stdout carries only the ready line
+    _, server, thread = _start_local_backend("127.0.0.1", port, "headless")
+    stop = threading.Event()
+    signal.signal(signal.SIGTERM, lambda *_: stop.set())
+    signal.signal(signal.SIGINT, lambda *_: stop.set())
+
+    def _watch_stdin() -> None:
+        try:
+            while sys.stdin.read(4096):
+                pass
+        except (OSError, ValueError):
+            pass
+        stop.set()
+
+    threading.Thread(target=_watch_stdin, daemon=True).start()
+    print(f"NETGEO_ENGINE_READY port={port}", file=ready_out, flush=True)
+    try:
+        while not stop.wait(0.2) and thread.is_alive():
+            pass
+    finally:
+        _stop_uvicorn(server, thread)
+
+
 def main() -> None:
     # ponytail: handled before touching the server/frontend at all — a user
     # running `netgeo --version` should get an instant answer, not a bound
@@ -1693,6 +1726,9 @@ def main() -> None:
         return
     if "--help" in args or "-h" in args:
         _print_help()
+        return
+    if args[:1] == ["engine"]:  # hidden from --help, like --window-child
+        _run_engine(args[1:])
         return
     if "--window-child" in args:
         # ponytail: internal-only re-exec target for _run_webview_in_

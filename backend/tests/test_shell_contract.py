@@ -115,3 +115,47 @@ def test_check_remote_health():
         sc.check_remote_health("https://e.example.com", opener_factory=factory({"status": "ok", "app": "x"}))
     with pytest.raises(SystemExit):  # redirect to another origin
         sc.check_remote_health("https://e.example.com", opener_factory=factory(ok, "https://evil.com/api/health"))
+
+
+# --- S2: hidden `engine` mode -------------------------------------------------
+import os
+import re
+import signal
+import subprocess
+import sys
+
+_LAUNCHER = Path(__file__).resolve().parents[2] / "packaging" / "launcher.py"
+
+
+def _spawn_engine(*extra):
+    return subprocess.Popen(
+        [sys.executable, str(_LAUNCHER), "engine", *extra],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+    )
+
+
+def test_engine_hidden_from_help():
+    out = subprocess.run([sys.executable, str(_LAUNCHER), "--help"], capture_output=True, text=True).stdout
+    assert not re.search(r"^\s*engine\b|\[engine\]", out, re.M)
+
+
+def test_engine_rejects_bad_port():
+    r = subprocess.run([sys.executable, str(_LAUNCHER), "engine", "--port", "99999"], capture_output=True, text=True)
+    assert r.returncode != 0 and "invalid --port" in (r.stderr + r.stdout)
+
+
+@pytest.mark.parametrize("how", ["sigterm", "stdin"])
+def test_engine_ready_line_port0_and_shutdown(how):
+    p = _spawn_engine("--port", "0")
+    try:
+        line = p.stdout.readline().strip()
+        m = re.fullmatch(r"NETGEO_ENGINE_READY port=(\d+)", line)
+        assert m and int(m.group(1)) > 0 and "token" not in line
+        if how == "sigterm":
+            p.send_signal(signal.SIGTERM)
+        else:
+            p.stdin.close()
+        assert p.wait(timeout=20) == 0
+    finally:
+        if p.poll() is None:
+            p.kill()
