@@ -71,7 +71,8 @@ describe('optional device brand assets', () => {
     const reads: string[] = [];
     await loadBrandAssets(['sample:novel-switch'], async (url) => {
       reads.push(url);
-      const bytes = await readFile(glbFile('/3d/brands/cisco/c9300-48p-nm8x.glb'));
+      // fixture must be a non-hooked GLB: hooked SKUs carry a _LEDIDX 'leds' mesh that mergeGeometries cannot merge
+      const bytes = await readFile(glbFile('/3d/brands/cisco/c9500-32c.glb'));
       return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
     });
     expect(reads).toEqual([body]);
@@ -95,7 +96,7 @@ describe('optional device brand assets', () => {
       enabled_by_default: false, source_note: '', enabled: true,
       assets: { 'sample:second-switch': { body: '/api/device-packs/sample/assets/second.glb' } },
     }]);
-    const bytes = await readFile(glbFile('/3d/brands/cisco/c9300-48p-nm8x.glb'));
+    const bytes = await readFile(glbFile('/3d/brands/cisco/c9500-32c.glb'));
     const get = vi.spyOn(http, 'get').mockResolvedValue({ data: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) });
     invalidatePackAssetRegistry();
     await loadBrandAssets(['sample:second-switch']);

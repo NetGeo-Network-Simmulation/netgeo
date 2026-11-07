@@ -275,13 +275,13 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     const size = box.getSize(new THREE.Vector3());
     expect(size.x).toBeCloseTo(0.4826, 3);
     expect(size.y).toBeCloseTo(0.044, 4);
-    expect(size.z).toBeCloseTo(0.199, 4);
+    expect(size.z).toBeCloseTo(0.19912, 4); // 199 mm chassis + 0.12 mm proud LED quads (led_quad out(.12), flagship hooks)
     const detail = scene.getObjectByName('ccr2116-detail')!;
     const detailBox = new THREE.Box3().setFromObject(detail);
     expect(detailBox.max.z).toBeGreaterThan(box.max.z - 0.001);
     expect(detailBox.min.z).toBeLessThan(box.min.z + 0.001);
-    expect(scene.getObjectByName('rear-psu-1')).toBeDefined();
-    expect(scene.getObjectByName('rear-psu-2')).toBeDefined();
+    expect(scene.getObjectByName('psu_bay_1')).toBeDefined(); // rebuilt from the official rear photo: PSU anchors replace the old rear-psu-N names (evidence mikrotik-ccr2116-12g-4splus.md)
+    expect(scene.getObjectByName('psu_bay_2')).toBeDefined();
     expect(scene.getObjectByName('m2-access-panel')).toBeDefined();
     expectLogo(scene, expect);
   });
@@ -508,7 +508,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     for (const bay of c.bays) expect(scene.getObjectByName(bay), bay).toBeDefined();
     let meshes = 0;
     scene.traverse((obj) => { if ((obj as THREE.Mesh).isMesh) meshes += 1; });
-    expect(meshes).toBe(HAS_LOGOS ? 4 : 3); // face atlas, shell, merged detail, (logo)
+    expect(meshes).toBe((HAS_LOGOS ? 4 : 3) + (scene.getObjectByName('leds') ? 1 : 0)); // face atlas, shell, merged detail, (logo), (leds: hooked flagships FG-120G/PA-3410/USW-Pro-48)
   });
 
   // GLB-PWR: PWR-1 power pack chassis (UPS, PDU, ATS, -48 V shelves, floor cabinets). Exact pack envelopes
@@ -552,7 +552,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     for (const anchor of c.anchors) expect(scene.getObjectByName(`slot_${anchor}`), anchor).toBeDefined();
     let meshes = 0;
     scene.traverse((obj) => { if ((obj as THREE.Mesh).isMesh) meshes += 1; });
-    expect(meshes).toBe(HAS_LOGOS ? 4 : 3); // face atlas, shell, merged detail, (logo)
+    expect(meshes).toBe((HAS_LOGOS ? 4 : 3) + (scene.getObjectByName('leds') ? 1 : 0)); // face atlas, shell, merged detail, (logo), (leds: hooked flagships FG-120G/PA-3410/USW-Pro-48)
   });
 
   it('rj11 jack cage parses and is narrower/shorter than the 8P8C rj45 cross-section', async () => {

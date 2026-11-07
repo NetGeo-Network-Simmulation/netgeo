@@ -664,7 +664,7 @@ describe('rack3d Blender chassis envelope', () => {
       const chassis = chassisOf(built);
       const size = new THREE.Box3().setFromObject(chassis).getSize(new THREE.Vector3());
       expect(size.x).toBeCloseTo(0.4826, 3);
-      expect(size.z).toBeCloseTo(0.449, 4);
+      expect(size.z).toBeCloseTo(0.44912, 4); // 449 mm chassis + 0.12 mm proud LED quads (led_quad out(.12))
       expect(chassis.getObjectByName('module-psu1-PWR-C1-715WAC-P')).toBeDefined();
       expect(chassis.getObjectByName('module-psu2-PWR-C1-BLANK')).toBeDefined();
       expect(chassis.getObjectByName('module-nm-C9300-NM-8X')).toBeDefined();
