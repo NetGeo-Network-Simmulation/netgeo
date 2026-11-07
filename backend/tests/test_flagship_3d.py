@@ -31,6 +31,8 @@ FLAGSHIP = {
     # S3 servers (7 Nov): SR650 V4 verified (official Lenovo Press figures); DL380 Gen12 preview (hpe.com unreachable)
     "servers:lenovo-sr650-v4": ("lenovo/sr650-v4.glb", set(), 0),
     "servers:hpe-dl380-gen12-8sff": ("hpe/dl380-gen12-8sff.glb", {"power"}, 0),
+    # C-3D13c substitute (8 Nov): official labelled front+rear brochure photos measured
+    "switches:mikrotik-crs326-l3": ("mikrotik/crs326-24s-2q.glb", set(), 0),
 }
 
 

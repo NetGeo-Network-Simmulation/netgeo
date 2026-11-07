@@ -733,10 +733,32 @@ def ccr2004():
 
 
 def crs326():
-    # Pack: 24 SFP+ and 2 QSFP+ only; the RJ45 is the serial console (not a data port).
-    extras = [('console', 36, 8.2, 'CON', 15.7), ('led-green', 52, 8.2, 'PWR', 3.4), ('led-off', 60, 8.2, 'USER', 3.4)]
-    return _rack('crs326-24s-2q', 'mikrotik', 443, 44, 200, 'CRS326-24S+2Q+RM', [
-        ('sfp', _grid(24, -188, pitch=15.6), 1), ('qsfp', [(4, 8.2), (4, -8.2)], 25)], 100, extras=extras)
+    # Measured on the official brochure photos (CRS326-24Splus2QplusRM_250749.pdf p.1, front 2879x746 px, rear 2782x726 px).
+    # Front scale 0.17575 mm/px = 482.6 mm (19-inch ear width, derived; the cage pitch 14.0 mm clears the 13.55 mm SFF-8432 body, the
+    # 443 mm V body width is not visible in the flat front photo). Rear scale 0.1666 mm/px = 443 mm (V) over the rear panel.
+    # Faceplate: odd SFP+ on the bottom row, even on top; QSFP+ 1 below / 2 above; CONSOLE above MGMT/BOOT (printed).
+    S, xc = 0.17575, 1445
+    top = [315.5, 396.5, 478.5, 559.5, 674.5, 756.5, 838, 919.5, 1035.5, 1117, 1198.5, 1280]
+    bot = [318.5, 399.5, 481.5, 562.5, 677.5, 759, 840.5, 921.5, 1038.5, 1120, 1201.5, 1283]
+    zt, zb = 6.4, -9.0
+    sfp = [(round(((bot if n % 2 == 0 else top)[n // 2] - xc) * S, 1), zb if n % 2 == 0 else zt) for n in range(24)]
+    qsfp = [(-4.7, zb), (-4.7, zt)]
+    extras = [('console', 19.7, 6.0, '', 0), ('rj45n', 19.7, -10.2, '', 0), ('usb', 41.8, -3.9, '', 0), ('reset', 33.2, -10.2, '', 0)]
+    sku = _rack('crs326-24s-2q', 'mikrotik', 443, 44, 200, 'CRS326-24S+2Q+RM', [('sfp', sfp, 1), ('qsfp', qsfp, 25)], 100,
+                brand={'logo': (198, 13.6, 4.6), 'title': (176, 7.4, 2.2, 'l'), 'line': None}, extras=extras)
+    sku['front'] += [('text', 19.7, 15.5, 'CONSOLE', 1.3, 'c', 'ink_dim'), ('text', 19.7, -17.6, 'MGMT/BOOT', 1.3, 'c', 'ink_dim'),
+                     ('text', 33.2, -17.6, 'RESET', 1.2, 'c', 'ink_dim')]
+    for name, z in (('USER', 4.0), ('FAULT', -.9), ('PWR 2', -5.8), ('PWR 1', -10.5)):
+        sku['front'].append(('text', 54.0, z, name, 1.2, 'l', 'ink_dim'))
+    # Hooks, pack order: sfp-sfpplus1..24 (1..24), qsfpplus1..2 (25..26); MGMT/BOOT, console and USB are not pack interfaces.
+    h = Hooks().run('front', 'sfp', 'sfp', 1, sfp, [f'sfp-sfpplus{i + 1}' for i in range(24)], leds='sfp', cage='sfp+')
+    h.run('front', 'qsfp', 'qsfp', 25, qsfp, ['qsfpplus1', 'qsfpplus2'], leds='sfp')
+    for name, z, palette in (('user', 4.0, 'led-green'), ('fault', -.9, 'led-red'), ('pwr2', -5.8, 'led-blue'), ('pwr1', -10.5, 'led-blue')):
+        h.led('front', f'led_sys_{name}', 51.1, z, 1.9, 1.9, palette=palette)
+    psu_x = (-194.9, -109.1)
+    sku['rear'] = [('text', x, 12.0, f'POWER {i + 1}', 1.3, 'c', 'ink_dim') for i, x in enumerate(psu_x)]
+    return _hooked(sku, h, rear_parts=[('iec', x, -4.2) for x in psu_x] + [('fan', x, -1.7) for x in (4.2, 52.3, 114.9)],
+                   fan_wh=(36, 36), fan_r=16, rear_anchors=[(f'psu_bay_{i + 1}', x, -4.2) for i, x in enumerate(psu_x)])
 
 
 def rb5009():

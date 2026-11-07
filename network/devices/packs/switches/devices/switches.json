@@ -766,6 +766,7 @@
     },
     {
       "id": "mikrotik-crs326-l3",
+      "fidelity": "verified",
       "display_name": "MikroTik CRS326-24S+2Q+ (L3 budget)",
       "vendor": "MikroTik",
       "vendor_options": [
@@ -817,13 +818,21 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed",
+        "width_mm": 443,
+        "depth_mm": 200,
+        "height_mm": 44
       },
       "slots": [
         {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "UP1302C-12", "accepts": ["psu"]},
         {"id": "psu2", "slot_type": "psu", "group": "power", "default_module": "UP1302C-12", "accepts": ["psu"]}
       ],
       "field_provenance": {
+        "dimensions": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/CRS326-24Splus2QplusRM_250749.pdf",
+          "note": "Brochure: 443 x 200 x 44 mm without naming the axes. Mapping 443 = body width, 200 = depth, 44 = 1U height is a geometric inference (UNVERIFIED), same convention as the CCR2116/CCR2004 records."
+        },
         "ru": {
           "status": "V",
           "source": "https://cdn.mikrotik.com/web-assets/product_files/CRS326-24Splus2QplusRM_250749.pdf",
