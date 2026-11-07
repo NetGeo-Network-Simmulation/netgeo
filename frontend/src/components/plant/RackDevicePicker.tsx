@@ -20,6 +20,7 @@ import { Search, X, Loader, Server } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { zc } from '@/theme/z';
 import type { DeviceType } from '@/api/client';
+import { FidelityLabel } from '@/components/ui/FidelityLabel';
 
 interface Props {
   px: { x: number; y: number };
@@ -116,6 +117,7 @@ export function RackDevicePicker({ px, rackLabel, ruStart, types, busy, onPick, 
                 <p className="truncate text-[11px] font-medium text-fg/85">{dt.name}</p>
                 {sub && <p className="truncate text-[9px] text-fg/40">{sub}</p>}
               </div>
+              <FidelityLabel fidelity={dt.fidelity} className="text-[9px]" />
               {ru != null && (
                 <span className="shrink-0 rounded border border-fg/15 px-1 py-0.5 text-[9px] text-fg/50">
                   {ru}U

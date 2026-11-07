@@ -6,6 +6,7 @@ import { ConfirmDialog } from '@/components/shell/ConfirmDialog';
 import { Select } from '@/components/ui/Select';
 import { cn } from '@/lib/cn';
 import { DevicePreview3D } from './DevicePreview3D';
+import { FidelityLabel } from '@/components/ui/FidelityLabel';
 
 const ROW_HEIGHT = 64;
 const LIST_HEIGHT = 392;
@@ -108,6 +109,7 @@ export function DeviceLibraryBrowser({ types, isLoading, isError, error, onChang
               {visible.map((item, offset) => <button key={item.id} id={`device-${item.id}`} role="option" aria-selected={item.id === selected?.id} onClick={() => setSelectedId(item.id)} className={cn('absolute left-0 flex w-full items-center gap-3 border-b border-fg/8 px-3 text-left transition-colors hover:bg-fg/5', item.id === selected?.id && 'bg-fg/10')} style={{ height: ROW_HEIGHT, top: (start + offset) * ROW_HEIGHT }}>
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-fg/8 text-xs font-bold uppercase text-fg/60">{(item.vendor ?? item.name).slice(0, 2)}</span>
                 <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-fg/90">{item.name}</span><span className="block truncate text-[11px] text-fg/40">{item.vendor ?? 'NetGeo'} · {item.category} · {devicePlacement(item)}</span></span>
+                <FidelityLabel fidelity={item.fidelity} />
               </button>)}
             </div>
           </div>
@@ -116,9 +118,9 @@ export function DeviceLibraryBrowser({ types, isLoading, isError, error, onChang
 
       <section className="ng-scroll min-h-0 overflow-auto rounded-xl border border-fg/10 bg-recess/15 p-4" aria-label="Device details">
         {selected && <>
-          <DevicePreview3D family={selected.chassis_asset} label={selected.name} />
+          <DevicePreview3D family={selected.chassis_asset} label={selected.name} fidelity={selected.fidelity} />
           <div className="mt-4 flex items-start gap-3"><div className="min-w-0 flex-1"><p className="text-xs font-medium text-fg/45">{selected.vendor ?? 'NetGeo'}</p><h3 className="truncate font-display text-lg font-semibold text-fg">{selected.name}</h3></div>{!selected.builtin && <button onClick={() => setConfirmRemove(selected)} aria-label={`Delete ${selected.name}`} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-fg/45 hover:bg-danger/10 hover:text-danger"><Trash2 className="h-4 w-4" /></button>}</div>
-          <div className="mt-3 flex flex-wrap gap-1.5"><Badge tone={evidenceTier(selected) === 'V' ? 'good' : 'warn'}>Evidence {evidenceTier(selected)}</Badge>{lifecycle(selected) === 'eos' && <Badge tone="danger">EoS</Badge>}{lifecycle(selected) === 'current' && <Badge tone="good">Current</Badge>}{trademarkPending(selected, selectedPack) && <Badge tone="warn">Trademark pending</Badge>}<Badge>{devicePlacement(selected)}</Badge></div>
+          <div className="mt-3 flex flex-wrap gap-1.5"><Badge tone={evidenceTier(selected) === 'V' ? 'good' : 'warn'}>Evidence {evidenceTier(selected)}</Badge>{lifecycle(selected) === 'eos' && <Badge tone="danger">EoS</Badge>}{lifecycle(selected) === 'current' && <Badge tone="good">Current</Badge>}{trademarkPending(selected, selectedPack) && <Badge tone="warn">Trademark pending</Badge>}<Badge>{devicePlacement(selected)}</Badge>{selected.fidelity === 'verified' && <Badge>Verified</Badge>}</div>
           <div className="mt-4 flex gap-1 border-b border-fg/10" role="tablist"><button role="tab" aria-selected={detailTab === 'details'} onClick={() => setDetailTab('details')} className={cn('px-3 py-2 text-xs font-semibold', detailTab === 'details' ? 'border-b-2 border-fg/40 text-fg' : 'text-fg/45')}>Details</button><button role="tab" aria-selected={detailTab === 'modules'} onClick={() => setDetailTab('modules')} className={cn('px-3 py-2 text-xs font-semibold', detailTab === 'modules' ? 'border-b-2 border-fg/40 text-fg' : 'text-fg/45')}>Modules {selected.slots?.length ? `(${selected.slots.length} slots)` : ''}</button></div>
           {detailTab === 'details' ? <div className="space-y-4 pt-4"><p className="text-sm leading-relaxed text-fg/65">{selected.description || 'No device description is available.'}</p><dl className="grid grid-cols-2 gap-2 text-xs">{[['Category', selected.category], ['Form factor', selected.physical?.form_factor], ['Rack units', selected.physical?.ru], ['Ports', selected.ports?.reduce((sum, port) => sum + port.count, 0)], ['Typical power', selected.power_watts_idle != null ? `${selected.power_watts_idle} W` : null], ['Maximum power', selected.power_watts_max != null ? `${selected.power_watts_max} W` : null]].map(([term, value]) => <div key={String(term)} className="rounded-lg bg-fg/5 p-2.5"><dt className="text-fg/40">{term}</dt><dd className="mt-1 font-medium text-fg/80">{value ?? 'Not specified'}</dd></div>)}</dl></div> : <ModulesPane device={selected} />}
         </>}

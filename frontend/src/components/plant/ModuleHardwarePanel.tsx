@@ -226,7 +226,7 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
               <h3 id="physical-faceplate-heading" className="sr-only">Device faceplate</h3>
               {deviceType ? (
                 <>
-                  <DevicePreview3D family={deviceType.chassis_asset} label={deviceType.name} />
+                  <DevicePreview3D family={deviceType.chassis_asset} label={deviceType.name} fidelity={deviceType.fidelity} />
                   <div className="rounded-xl border border-fg/10 bg-fg/5 p-3">
                     <p className="text-xs font-semibold text-fg/85">{deviceType.vendor ?? 'NetGeo'} · {deviceType.name}</p>
                     <p className="mt-1 text-xs leading-relaxed text-fg/55">{deviceType.description || 'No physical description is available for this SKU.'}</p>

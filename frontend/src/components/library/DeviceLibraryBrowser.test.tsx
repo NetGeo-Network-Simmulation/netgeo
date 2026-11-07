@@ -68,6 +68,14 @@ describe('DeviceLibraryBrowser', () => {
     expect(container.textContent).not.toContain('EoS');
   });
 
+  it('marks unverified models as Preview model and verified ones as Verified', async () => {
+    vi.spyOn(devicePacksApi, 'list').mockResolvedValue([]);
+    await mount([{ ...indoor, fidelity: 'verified' }, { ...outdoor, fidelity: 'preview' }]);
+    expect(container.textContent).toContain('Verified');
+    expect(container.textContent).toContain('Preview model');
+    expect(container.querySelectorAll('[title="Geometry not yet verified against official drawings"]').length).toBeGreaterThan(0);
+  });
+
   it('labels each row with the typed placement', async () => {
     vi.spyOn(devicePacksApi, 'list').mockResolvedValue([]);
     await mount([indoor, outdoor]);

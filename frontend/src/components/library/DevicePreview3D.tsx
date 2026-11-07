@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Box } from 'lucide-react';
+import { FidelityLabel } from '@/components/ui/FidelityLabel';
+import type { DeviceType } from '@/api/client';
 import { getBootGeometry, getVisualChassis, loadBrandAssets, type ChassisFamily } from '@/lib/three/bootAssets';
 
-export function DevicePreview3D({ family, label }: { family?: string | null; label: string }) {
+export function DevicePreview3D({ family, label, fidelity }: { family?: string | null; label: string; fidelity?: DeviceType['fidelity'] }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'error'>(family ? 'loading' : 'idle');
 
@@ -81,6 +83,7 @@ export function DevicePreview3D({ family, label }: { family?: string | null; lab
   return (
     <div className="relative h-52 overflow-hidden rounded-xl border border-fg/10 bg-recess/35" aria-label={`3D preview of ${label}`}>
       <div ref={hostRef} className="h-full w-full" />
+      <FidelityLabel fidelity={fidelity} className="absolute bottom-2 left-2 bg-recess/60" />
       {state !== 'ready' && (
         <div className="absolute inset-0 grid place-items-center text-center text-fg/40">
           <div><Box className="mx-auto h-7 w-7" /><p className="mt-2 text-xs">{state === 'loading' ? 'Loading 3D preview…' : '3D preview unavailable'}</p></div>
