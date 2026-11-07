@@ -3,7 +3,7 @@
 GLB `frontend/public/3d/brands/eaton/9px3000irt2u.glb`, builder `_build_eaton_rack_ups(..., '9px')`, spec `fidelity_spec.eaton_9px3000irt2u`.
 
 Status key: V = vendor-primary source read; UNVERIFIED = authored from product imagery or inference (no vendor mm table). Connector openings use the shared
-primitives in `tools/blender/fidelity.py` (RJ45 11.9 x 9.1 mm opening incl. latch notch, SFP/SFP+ cage 13.4 x 8.5 mm); see Standards status below.
+primitives in `tools/blender/fidelity.py` (RJ45 11.9 x 9.1 mm opening incl. latch notch, SFP/SFP+ cage opening 13.8 x 8.8 mm, derived); see Standards status below.
 All X/Z offsets are mm from the front/rear plane centre (+X right), authored from the vendor product image; vendor figures are images, not CAD.
 
 ## Chassis
@@ -15,23 +15,23 @@ All X/Z offsets are mm from the front/rear plane centre (+X right), authored fro
 The pack lists no network ports (the optional NMC lives in the card module), so there are no `port_` nodes. Power connectors (V counts, IEC 60320):
 | Hook | Connector | Standard | Position (x, z) as seen from the rear | Status | position_source |
 |---|---|---|---|---| --- |
-| outlet_01 .. outlet_08 | C13 8x | generic outlet pocket (no standard claim, UNVERIFIED) | x=-128,-154,-180,-206 at z=+20 and -20 | count V, position UNVERIFIED | derived-from-official-image: https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html (official gallery); scale factor not recorded (offset authored by eye, UNVERIFIED) |
-| outlet_09, outlet_10 | C19 2x | generic outlet pocket (no standard claim, UNVERIFIED) | (-88, 20), (-88, -20) | count V, position UNVERIFIED | derived-from-official-image: https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html (official gallery); scale factor not recorded (offset authored by eye, UNVERIFIED) |
-| inlet_1 | C20 1x | generic inlet (no standard claim, UNVERIFIED) | (202, 0) | count V, position UNVERIFIED | derived-from-official-image: https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html (official gallery); scale factor not recorded (offset authored by eye, UNVERIFIED) |
+| outlet_01 .. outlet_08 | C13 8x | generic outlet pocket (no standard claim, UNVERIFIED) | x=-128,-154,-180,-206 at z=+20 and -20 | count V, position UNVERIFIED | derived-from-official-image: https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html (official gallery); scale_factor=UNMEASURED (chassis V width mm / official-image chassis width px: image px not measured, no download authority; offset authored by eye, UNVERIFIED) |
+| outlet_09, outlet_10 | C19 2x | generic outlet pocket (no standard claim, UNVERIFIED) | (-88, 20), (-88, -20) | count V, position UNVERIFIED | derived-from-official-image: https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html (official gallery); scale_factor=UNMEASURED (chassis V width mm / official-image chassis width px: image px not measured, no download authority; offset authored by eye, UNVERIFIED) |
+| inlet_1 | C20 1x | generic inlet (no standard claim, UNVERIFIED) | (202, 0) | count V, position UNVERIFIED | derived-from-official-image: https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html (official gallery); scale_factor=UNMEASURED (chassis V width mm / official-image chassis width px: image px not measured, no download authority; offset authored by eye, UNVERIFIED) |
 
 ## PSU, fans and slots
 | Item | Value | Status | position_source |
 |---|---|---| --- |
-| EBM bays | 4 x 9PXEBM72RT2U, hot-swappable; anchors `slot_ebm1..4` | V | derived-from-official-image: https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html (official gallery); scale factor not recorded (offset authored by eye, UNVERIFIED) |
-| Internal batteries | six 12 V / 9 Ah, hot-swappable (no anchor: internal) | V | derived-from-official-image: https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html (official gallery); scale factor not recorded (offset authored by eye, UNVERIFIED) |
-| Card bay | `slot_card1` (Mini-Slot) in pack as `card1`, no default module | slot UNVERIFIED (page text does not state it) | derived-from-official-image: https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html (official gallery); scale factor not recorded (offset authored by eye, UNVERIFIED) |
-| Fan | one baked rear fan; count not published | UNVERIFIED, no anchor | derived-from-official-image: https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html (official gallery); scale factor not recorded (offset authored by eye, UNVERIFIED) |
-| PSU | none (UPS has no replaceable PSU in the pack) | n/a | derived-from-official-image: https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html (official gallery); scale factor not recorded (offset authored by eye, UNVERIFIED) |
+| EBM bays | 4 x 9PXEBM72RT2U, hot-swappable; anchors `slot_ebm1..4` | V | derived-from-official-image: https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html (official gallery); scale_factor=UNMEASURED (chassis V width mm / official-image chassis width px: image px not measured, no download authority; offset authored by eye, UNVERIFIED) |
+| Internal batteries | six 12 V / 9 Ah, hot-swappable (no anchor: internal) | V | derived-from-official-image: https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html (official gallery); scale_factor=UNMEASURED (chassis V width mm / official-image chassis width px: image px not measured, no download authority; offset authored by eye, UNVERIFIED) |
+| Card bay | `slot_card1` (Mini-Slot) in pack as `card1`, no default module | slot UNVERIFIED (page text does not state it) | derived-from-official-image: https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html (official gallery); scale_factor=UNMEASURED (chassis V width mm / official-image chassis width px: image px not measured, no download authority; offset authored by eye, UNVERIFIED) |
+| Fan | one baked rear fan; count not published | UNVERIFIED, no anchor | derived-from-official-image: https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html (official gallery); scale_factor=UNMEASURED (chassis V width mm / official-image chassis width px: image px not measured, no download authority; offset authored by eye, UNVERIFIED) |
+| PSU | none (UPS has no replaceable PSU in the pack) | n/a | derived-from-official-image: https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html (official gallery); scale_factor=UNMEASURED (chassis V width mm / official-image chassis width px: image px not measured, no download authority; offset authored by eye, UNVERIFIED) |
 
 ## Standards status (CEO C-3D13b)
 | Connector | Standard claim | Status |
 |---|---|---|
-| SFP / SFP+ module body | SFF-8432 Rev 5.2a: 13.55 mm wide, 8.55 mm high, 47.50 mm positive stop to rear | V (vault research r-rack1a, https://members.snia.org/document/dl/25892). The modelled cage opening 13.4 x 8.5 mm is NOT in that document and is slightly smaller than the V body envelope: opening UNVERIFIED, geometry not changed in this slice |
+| SFP / SFP+ module body | SFF-8432 Rev 5.2a: 13.55 mm wide, 8.55 mm high, 47.50 mm positive stop to rear | V (vault research r-rack1a, https://members.snia.org/document/dl/25892). Modelled cage opening 13.8 x 8.8 mm = V body + 0.25 mm clearance: `derived` (the clearance is not in that document); builder constant `SFP_OPEN` in `tools/blender/fidelity.py` |
 | RJ45 jack | none claimed; generic 8P8C opening 11.9 x 9.1 mm | UNVERIFIED (IEC 60603-7 text not read) |
 | SFP28 | none claimed beyond the SFP envelope above | UNVERIFIED |
 | IEC C13 / C19 / C20 | none claimed; generic outlet pockets | UNVERIFIED (IEC 60320 text not read) |

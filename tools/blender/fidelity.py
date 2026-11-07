@@ -304,7 +304,10 @@ def rj45(p, x, z, w=11.9, h=9.1, leds=None, surround=None, contacts=True):
         p.m.box(sw, (x + sign * (w / 2 - t - 1.3), y, z + h / 2 - t * .55 - .2), (1.5, .1, .9), skip=p.back)
 
 
-def sfp_cage(p, x, z, w=13.4, h=8.5, quad=False, populated=None, pull='pull-blue', depth=11.0, lite=False):
+SFP_OPEN = (13.8, 8.8)  # SFF-8432 body 13.55 x 8.55 mm (V) + 0.25 mm clearance: derived, not a standard figure
+
+
+def sfp_cage(p, x, z, w=SFP_OPEN[0], h=SFP_OPEN[1], quad=False, populated=None, pull='pull-blue', depth=11.0, lite=False):
     """SFP / SFP+ / SFP28 (quad=False) or QSFP / QSFP28 / QSFP-DD (quad=True) cage.
     Metal lip frame, dark interior with EMI spring fingers and a card-edge slot at
     the back; `populated` = 'lc' or 'dac' seats a transceiver with a pull tab. `lite` keeps the frame, cavity and

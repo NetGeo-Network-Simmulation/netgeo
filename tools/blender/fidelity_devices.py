@@ -142,7 +142,7 @@ def build_ccr2116(out):
     front, rear = _chassis(m, sku, f0, r0, top_hole=cover)
     _ears(m, sku, f0, spec.SKINS['mikrotik']['ear'])
     for x, z in sku['sfp']:
-        fx.sfp_cage(front, x, z, 13.4, 8.5)
+        fx.sfp_cage(front, x, z)
     for x, z in sku['eth']:
         fx.rj45(front, x, z)  # link/act LEDs are the led_pNNN_* quads from the hooks
     fx.rj45(front, -6, 8.2)
@@ -231,7 +231,7 @@ def _extras(front, items):
         elif kind == 'reset':
             fx.reset_pinhole(front, x, z)
         elif kind in ('sfp', 'sfp28'):
-            fx.sfp_cage(front, x, z, 13.4, 8.5)
+            fx.sfp_cage(front, x, z)
         elif kind == 'sim':
             fx.socket(front, x, z, 13, 3.6, depth=5)
 
@@ -247,7 +247,7 @@ def _ports(panel, groups, populated=None):
             elif kind == 'sc':
                 fx.sc_apc(panel, x, z)
             elif kind in ('sfp', 'sfp28'):
-                fx.sfp_cage(panel, x, z, 13.4, 8.5, populated=populated.get(kind))
+                fx.sfp_cage(panel, x, z, populated=populated.get(kind))
             elif kind == 'qsfpdd':
                 fx.qsfp_cage(panel, x, z, 18.4, 10.2, populated=populated.get(kind))
             elif kind == 'osfp':
@@ -320,7 +320,7 @@ def _rear_parts(m, rear, sku):
         elif kind == 'rj45':
             fx.rj45(rear, x, z, leds=None if sku.get('hook_leds') else ('led-green', 'led-off'))
         elif kind in ('sfp', 'sfp28'):
-            fx.sfp_cage(rear, x, z, 13.4, 8.5)
+            fx.sfp_cage(rear, x, z)
         elif kind == 'sc':
             fx.sc_apc(rear, x, z)
         elif kind == 'qsfp':

@@ -3,7 +3,7 @@
 GLB `frontend/public/3d/brands/cisco/c9300-48p-nm8x.glb`, builder `build_c9300`, spec `fidelity_spec.c9300`. Modules (PSU, FAN-T2, NM) are separate GLBs under `public/3d/modules/`.
 
 Status key: V = vendor-primary source read; UNVERIFIED = authored from product imagery or inference (no vendor mm table). Connector openings use the shared
-primitives in `tools/blender/fidelity.py` (RJ45 11.9 x 9.1 mm opening incl. latch notch, SFP/SFP+ cage 13.4 x 8.5 mm); see Standards status below.
+primitives in `tools/blender/fidelity.py` (RJ45 11.9 x 9.1 mm opening incl. latch notch, SFP/SFP+ cage opening 13.8 x 8.8 mm, derived); see Standards status below.
 All X/Z offsets are mm from the front/rear plane centre (+X right), authored from the vendor product image; vendor figures are images, not CAD.
 
 ## Chassis
@@ -18,23 +18,23 @@ All X/Z offsets are mm from the front/rear plane centre (+X right), authored fro
 ## Ports
 | Ordinal | Pack ifname | Connector | Standard | Position | Status | position_source |
 |---|---|---|---|---|---| --- |
-| 1-48 | GigabitEthernet1/0/1 .. GigabitEthernet1/0/48 (PoE+) | RJ45 48x | RJ45, generic 8P8C opening (no standard claim, UNVERIFIED); PoE+ per datasheet | x=-172+12.9*c, z=+8.2 (ports 1-24) / -8.2 (25-48) | count V, numbering UNVERIFIED | derived-from-official-image: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html (Figure 1, front panel); scale factor not recorded (offset authored by eye, UNVERIFIED) |
-| 49-56 | TenGigabitEthernet1/1/1 .. TenGigabitEthernet1/1/8 (C9300-NM-8X) | SFP+ 8x in the NM | SFP+ cage (module body V per SFF-8432; opening UNVERIFIED) | x=158+15.2*c, z=+8 / -8 (NM face centre x=181, 69 x 36 mm) | count V (HIG), offsets UNVERIFIED | derived-from-official-image: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html (Figure 1, front panel); scale factor not recorded (offset authored by eye, UNVERIFIED) |
+| 1-48 | GigabitEthernet1/0/1 .. GigabitEthernet1/0/48 (PoE+) | RJ45 48x | RJ45, generic 8P8C opening (no standard claim, UNVERIFIED); PoE+ per datasheet | x=-172+12.9*c, z=+8.2 (ports 1-24) / -8.2 (25-48) | count V, numbering UNVERIFIED | derived-from-official-image: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html (Figure 1, front panel); scale_factor=UNMEASURED (chassis V width mm / official-image chassis width px: image px not measured, no download authority; offset authored by eye, UNVERIFIED) |
+| 49-56 | TenGigabitEthernet1/1/1 .. TenGigabitEthernet1/1/8 (C9300-NM-8X) | SFP+ 8x in the NM | SFP+ cage (module body V per SFF-8432; opening derived 13.8 x 8.8) | x=158+15.2*c, z=+8 / -8 (NM face centre x=181, 69 x 36 mm) | count V (HIG), offsets UNVERIFIED | derived-from-official-image: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html (Figure 1, front panel); scale_factor=UNMEASURED (chassis V width mm / official-image chassis width px: image px not measured, no download authority; offset authored by eye, UNVERIFIED) |
 Not pack ports (no hook): micro-USB console (-207,-8), USB-A (-194,-8), rear RJ45 mgmt (-37, 8.5), rear console RJ45, StackWise-480/StackPower sockets (rear).
 NM ports have `port_049..056` empties (slot `slot_nm`, populated) but no LED quads: those live in the module GLB (not in scope S1).
 
 ## PSU, fans and slots
 | Item | Value | Status | position_source |
 |---|---|---| --- |
-| PSU bays | 2, rear, x=174.5 and 91, hole 82.55 x 40.1; `psu_bay_1/2`; default bay 1 PWR-C1-715WAC-P, bay 2 blank; hot-swap | V (count, size, hot-swap) / x UNVERIFIED | derived-from-official-image: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html (Figure 1, front panel); scale factor not recorded (offset authored by eye, UNVERIFIED) |
-| Fan modules | 3 x FAN-T2, rear, x=-183,-133,-83, hole 43.9 x 41.1; `fan_bay_1..3`; hot-swap | V count and hot-swap / x UNVERIFIED | derived-from-official-image: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html (Figure 1, front panel); scale factor not recorded (offset authored by eye, UNVERIFIED) |
-| NM slot | `slot_nm` at (181, 0) | V (one uplink slot) | derived-from-official-image: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html (Figure 1, front panel); scale factor not recorded (offset authored by eye, UNVERIFIED) |
+| PSU bays | 2, rear, x=174.5 and 91, hole 82.55 x 40.1; `psu_bay_1/2`; default bay 1 PWR-C1-715WAC-P, bay 2 blank; hot-swap | V (count, size, hot-swap) / x UNVERIFIED | derived-from-official-image: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html (Figure 1, front panel); scale_factor=UNMEASURED (chassis V width mm / official-image chassis width px: image px not measured, no download authority; offset authored by eye, UNVERIFIED) |
+| Fan modules | 3 x FAN-T2, rear, x=-183,-133,-83, hole 43.9 x 41.1; `fan_bay_1..3`; hot-swap | V count and hot-swap / x UNVERIFIED | derived-from-official-image: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html (Figure 1, front panel); scale_factor=UNMEASURED (chassis V width mm / official-image chassis width px: image px not measured, no download authority; offset authored by eye, UNVERIFIED) |
+| NM slot | `slot_nm` at (181, 0) | V (one uplink slot) | derived-from-official-image: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html (Figure 1, front panel); scale_factor=UNMEASURED (chassis V width mm / official-image chassis width px: image px not measured, no download authority; offset authored by eye, UNVERIFIED) |
 Source: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html
 
 ## Standards status (CEO C-3D13b)
 | Connector | Standard claim | Status |
 |---|---|---|
-| SFP / SFP+ module body | SFF-8432 Rev 5.2a: 13.55 mm wide, 8.55 mm high, 47.50 mm positive stop to rear | V (vault research r-rack1a, https://members.snia.org/document/dl/25892). The modelled cage opening 13.4 x 8.5 mm is NOT in that document and is slightly smaller than the V body envelope: opening UNVERIFIED, geometry not changed in this slice |
+| SFP / SFP+ module body | SFF-8432 Rev 5.2a: 13.55 mm wide, 8.55 mm high, 47.50 mm positive stop to rear | V (vault research r-rack1a, https://members.snia.org/document/dl/25892). Modelled cage opening 13.8 x 8.8 mm = V body + 0.25 mm clearance: `derived` (the clearance is not in that document); builder constant `SFP_OPEN` in `tools/blender/fidelity.py` |
 | RJ45 jack | none claimed; generic 8P8C opening 11.9 x 9.1 mm | UNVERIFIED (IEC 60603-7 text not read) |
 | SFP28 | none claimed beyond the SFP envelope above | UNVERIFIED |
 | IEC C13 / C19 / C20 | none claimed; generic outlet pockets | UNVERIFIED (IEC 60320 text not read) |

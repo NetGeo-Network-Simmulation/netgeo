@@ -1154,13 +1154,14 @@ def fortinet_fg120g():
     notes = [_divider(-158), _divider(-40), _divider(30), ('text', -102, 19.6, 'GE', 1.4, 'c', 'ink_dim'),
              ('text', -3, 19.6, 'SFP', 1.4, 'c', 'ink_dim'), ('text', 48.6, 19.6, 'SFP+', 1.4, 'c', 'ink_dim')]
     brand = {'logo': (112, 9.5, 5.6), 'title': (112, -3.5, 3.4, 'l'), 'line': (112, -8.5, 205)}
-    return _rack('fortinet-fg120g', 'fortinet', 432, 44, 254, 'FortiGate 120G', [
+    sku = _rack('fortinet-fg120g', 'fortinet', 432, 44, 254, 'FortiGate 120G', [
         ('rj45', _grid(16, -150, pitch=13.7), 1), ('sfp', _grid(8, -26, pitch=15.2), 'S'),
         ('sfp', _grid(4, 41, pitch=15.2), 'X')], brand=brand, extras=extras, notes=notes) | {
         'screws': False,
         'rear': [('text', -170, 17.6, 'AC 1', 1.5, 'c', 'ink'), ('text', -110, 17.6, 'AC 2', 1.5, 'c', 'ink'),
                  ('vents', -62, -16, 190, 16, 6, 3.0, 'slot')],
         'rear_parts': [('iec', -170, 0), ('iec', -110, 0)]}
+    return _hook_ports(sku, [('rj45', 16, 'rj45', 'eth', 'port{n}', 'rj45', {}), ('sfp', 8, 'sfp', 'sfp', 'port-sfp{n}', 'sfp', {}), ('sfp', 4, 'sfp', 'sfp', 'x{n}', 'sfp', {'cage': 'sfp+'})])
 
 
 def paloalto_pa3410():
@@ -1171,12 +1172,13 @@ def paloalto_pa3410():
     notes = [_divider(-174), _divider(-30.5), _divider(54.4), ('text', -77, 19.4, 'RJ-45', 1.4, 'c', 'ink_dim'),
              ('text', 12.4, 19.4, 'SFP / SFP+', 1.4, 'c', 'ink_dim'), ('text', 73.6, 19.4, 'SFP28', 1.4, 'c', 'ink_dim')]
     brand = {'logo': (104, 9.5, 5.4), 'title': (104, -3.5, 3.4, 'l'), 'line': (104, -8.5, 208)}
-    return _rack('paloalto-pa3410', 'paloalto', 434.9, 43.2, 361.4, 'PA-3410', [
+    sku = _rack('paloalto-pa3410', 'paloalto', 434.9, 43.2, 361.4, 'PA-3410', [
         ('rj45', _grid(12, -112, pitch=14.0), 1), ('sfp', _grid(10, -18, pitch=15.2), 13),
         ('sfp28', _grid(4, 66, pitch=15.2), 23)], brand=brand, extras=extras, notes=notes) | {
         'screws': False, 'rear_frus': {'psu': [-150, 150]},
         'rear': [('text', -150, 19.2, 'PS1', 1.5, 'c', 'ink'), ('text', 150, 19.2, 'PS2', 1.5, 'c', 'ink'),
                  ('vents', -90, -16, 90, 16, 6, 3.0, 'slot')]}
+    return _hook_ports(sku, [('rj45', 12, 'rj45', 'eth', 'ethernet1/{n}', 'rj45', {}), ('sfp', 10, 'sfp', 'sfp', 'ethernet1/sfpplus{n}', 'sfp', {'cage': 'sfp+'}), ('sfp28', 4, 'sfp28', 'sfp28', 'ethernet1/sfp28-{n}', 'sfp', {})])
 
 
 def paloalto_pa5550():
@@ -1229,12 +1231,13 @@ def ubiquiti_udm_pro():
 def ubiquiti_usw_pro_48():
     # 1RU, 442 x 285 x 44 mm (techspecs). LCM at the left, 48 GbE in two rows of 24 (a gap every 12 columns), 4 SFP+; fanless.
     brand = {'logo': (182, 7.0, 5.0), 'title': (182, -3.5, 2.2, 'l'), 'line': None}
-    return _rack('ubiquiti-usw-pro-48', 'ubiquiti', 442, 44, 285, 'USW-Pro-48', [
+    sku = _rack('ubiquiti-usw-pro-48', 'ubiquiti', 442, 44, 285, 'USW-Pro-48', [
         ('rj45', _grid(48, -168, pitch=12.7, gap_every=12, gap=4), 1), ('sfp', _grid(4, 148, pitch=15.2), 49)],
         brand=brand, extras=[('lcm', -198, 0, '', 0)]) | {
         'screws': False,
         'rear': [('text', 150, 12.4, 'AC IN', 1.5, 'c', 'ink'), ('text', 110, 12.4, 'RPS', 1.5, 'c', 'ink')],
         'rear_parts': [('iec', 150, 0), ('rps', 110, 0)]}
+    return _hook_ports(sku, [('rj45', 48, 'rj45', 'eth', 'eth{n}', 'rj45', {}), ('sfp', 4, 'sfp', 'sfp', 'sfp+{n}', 'sfp', {'cage': 'sfp+'})])
 
 
 def aruba_2930f():
@@ -1308,6 +1311,19 @@ def _server(prefix, skin, W, H, L, model, drives, columns, drive_kind='2.5', psu
 def _hooked(sku, hooks, **over):
     """Attach interaction hooks (and switch the builder to LED quads); `over` replaces keys of the base SKU."""
     return sku | {'hooks': hooks.items, 'hook_leds': True, **over}
+
+
+def _hook_ports(sku, plan, **over):
+    """S2 flagship hooks from the SKU's own port coordinates: plan rows = (kind, count, conn, pack_type, ifname_fmt, leds, extra)
+    consumed in pack order, so ordinal N == pack interface N. Console/MGMT/HA are not pack ports, so they get no hook."""
+    pts = {k: list(v) for k, v in sku['ports'].items()}
+    h, n = Hooks(), 1
+    for kind, count, conn, ptype, fmt, leds, extra in plan:
+        take, pts[kind] = pts[kind][:count], pts[kind][count:]
+        assert len(take) == count, (sku['prefix'], kind)
+        h.run('front', conn, ptype, n, take, [fmt.format(n=i + 1) for i in range(count)], leds, **extra)
+        n += count
+    return _hooked(sku, h, **over)
 
 
 def _frame(x0, z0, x1, z1, tone='ink_dim'):
@@ -2705,11 +2721,12 @@ def ale_os6560():
               ('led-green', -197, -8.2, 'PWR', -13.6), ('led-off', -190, -8.2, 'ALM', -13.6)]
     notes = [_divider(-185), ('text', 156, 19.6, 'SFP / SFP+', 1.4, 'c', 'ink_dim')]
     brand = {'logo': (178, 9.5, 5.4), 'title': (178, -3.5, 2.4, 'l'), 'line': (178, -8.5, 212)}
-    return _rack('ale-os6560-p48x4', 'ale', 440, 44, 350, 'OS6560-P48X4', [
+    sku = _rack('ale-os6560-p48x4', 'ale', 440, 44, 350, 'OS6560-P48X4', [
         ('rj45', rj, 1), ('sfp', sfp, 49), ('sfp', sfpp, 51)], brand=brand, extras=extras, notes=notes) | {
         'screws': False, 'rear_frus': {'psu': [-150, -70]}, 'psu_wh': (73, 40), 'bay_depth': 14,
         'rear': [('text', -150, 19.4, 'PSU 1', 1.5, 'c', 'ink'), ('text', -70, 19.4, 'PSU 2', 1.5, 'c', 'ink'),
                  ('vents', 0, -16, 200, 16, 6, 3.0, 'slot')]}
+    return _hook_ports(sku, [('rj45', 48, 'rj45', 'eth', 'eth{n}', 'rj45', {'poe': 'poe+'}), ('sfp', 2, 'sfp', 'sfp', 'sfp{n}', 'sfp', {}), ('sfp', 4, 'sfp', 'sfp', 'sfp+{n}', 'sfp', {'cage': 'sfp+'})])
 
 
 def juniper_ex4400():

@@ -23,6 +23,11 @@ FLAGSHIP = {
     "routers:mikrotik-ccr2004-1g-12s-2xs": ("mikrotik/ccr2004-1g-12s-2xs.glb", set(), 0),
     "switches:cisco-c9300-48p-access": ("cisco/c9300-48p-nm8x.glb", {"mode"}, 40),
     "power:eaton-9px3000irt2u": ("eaton/9px3000irt2u.glb", set(), 0),
+    # S2: hooks + evidence landed, fidelity stays preview (faceplate port order is image-only in the sources)
+    "firewalls:paloalto-pa3410-ngfw": ("paloalto/pa-3410.glb", set(), 0),
+    "firewalls:fortinet-fortigate-120g-utm": ("fortinet/fg-120g.glb", set(), 0),
+    "switches:ale-os6560-p48x4": ("ale/os6560-p48x4.glb", set(), 0),
+    "switches:ubiquiti-usw-pro-48": ("ubiquiti/usw-pro-48.glb", set(), 0),
 }
 
 
@@ -104,6 +109,8 @@ def test_glb_depth_matches_pack(key):
     """Chassis bbox (accessor min/max, metres) vs the pack's V dimensions; the C9300 pack depth is the assembled one (bare chassis + PSU)."""
     glb, _, extra = FLAGSHIP[key]
     doc, phys = _glb(glb), _pack_device(key)["physical"]
+    if "depth_mm" not in phys:  # ALE OS6560: pack carries no chassis dimensions
+        pytest.skip("pack has no V depth")
     pos = [doc["accessors"][p["attributes"]["POSITION"]] for m in doc["meshes"] for p in m["primitives"]]
     lo = [min(a["min"][i] for a in pos) for i in range(3)]
     hi = [max(a["max"][i] for a in pos) for i in range(3)]
@@ -113,7 +120,8 @@ def test_glb_depth_matches_pack(key):
 
 
 # C9300 faceplate numbering is unconfirmed (CEO C-3D13b): hooks and evidence stay, but the pack is preview.
-VERIFIED = set(FLAGSHIP) - {"switches:cisco-c9300-48p-access"}
+S2 = {k for k in FLAGSHIP if k.split(":")[0] in ("firewalls",) or k.endswith(("ale-os6560-p48x4", "ubiquiti-usw-pro-48"))}
+VERIFIED = set(FLAGSHIP) - {"switches:cisco-c9300-48p-access"} - S2
 
 
 def test_only_flagships_are_verified():
@@ -138,3 +146,17 @@ def test_evidence_table_is_tracked_and_complete(key):
         names = _pack_ifnames({"ports": [p]})
         assert names[0] in text and names[-1] in text
     assert "V" in text and "UNVERIFIED" in text and "position_source" in text
+
+
+def test_sfp_cage_opening_fits_sff8432_body():
+    """The shared builder's SFP opening must clear the V SFF-8432 body (13.55 x 8.55 mm)."""
+    import re
+    src = (ROOT / "tools" / "blender" / "fidelity.py").read_text(encoding="utf-8")
+    w, h = map(float, re.search(r"SFP_OPEN = \(([\d.]+), ([\d.]+)\)", src).groups())
+    assert w > 13.55 and h > 8.55
+    assert "13.4, 8.5" not in (ROOT / "tools" / "blender" / "fidelity_devices.py").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("key", FLAGSHIP)
+def test_evidence_records_scale_factor_status(key):
+    assert "scale_factor=" in (EVIDENCE / f"{key.split(':')[1]}.md").read_text(encoding="utf-8") or key.startswith("power:")
