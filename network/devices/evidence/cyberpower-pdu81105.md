@@ -26,3 +26,6 @@ scale_factor=UNMEASURED (no official image with a usable port/outlet face was ob
 
 ## Open items
 - The vendor page serves only a generic placeholder image (a tower UPS, not this PDU) and no datasheet with a drawing: no official outlet layout -> preview.
+
+## Measurement attempt (8 Nov 2026, built-in browser)
+cyberpower.com /us/en and /global/en `product/sku/pdu81105` redirect to the site home page (no product page, no image) in the browser pane. scale_factor stays UNMEASURED; device stays `fidelity: preview` (reason: no official image).

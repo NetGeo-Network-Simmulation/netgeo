@@ -26,3 +26,6 @@ scale_factor=UNMEASURED (no official image with a usable port/outlet face was ob
 ## Open items
 - Port position mismatch (rim vs underside recess); the round builder has no underside panel. Remaining UNVERIFIED: radio anchors, reset button position.
 - Verified requires a rebuilt underside port; stays preview.
+
+## Note (8 Nov 2026)
+Underside-port support not added: the round builder only has a rim plate and the `rim` anchor plane is consumed by the frontend; an underside plane would change both, and the recess position is only qualitative in the official images (UNMEASURED). Stays `fidelity: preview` (reason: underside port).

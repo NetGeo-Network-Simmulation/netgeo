@@ -39,3 +39,6 @@ Not pack ports (no hook): rear USB x2, VGA, optional serial; front USB / iLO ser
 
 ## Measurement attempt (7 Nov 2026)
 `https://www.hpe.com/psnow/doc/a00073551enw.pdf` (also with `?jumpid=in_pdp-psnow-qs`): curl HTTP/2 stream reset, WebFetch timeout (60 s) twice. No other route used. Folder `research/3d-sources/hpe-dl380-gen12-8sff/` is empty.
+
+## Measurement attempt (8 Nov 2026, built-in browser)
+hpe.com product page `https://www.hpe.com/us/en/products/compute/proliant/dl380-gen12.html` opens in the browser pane (curl does not). Its only image, `https://www.hpe.com/content/dam/hpe/shared-publishing/images-norend/marquee-png/ProLiant-DL380-Gen12-L-600x580.png` (600x528 px), is a three-quarter perspective render with the bezel covering the drive bays; no orthographic face to scale. scale_factor stays UNMEASURED; device stays `fidelity: preview` (reason: perspective-only image).

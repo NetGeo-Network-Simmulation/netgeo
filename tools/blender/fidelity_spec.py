@@ -433,18 +433,20 @@ def _bracket(front, x0, x1, z, tick=1.2, w=.35):
 
 
 def c9300():
+    # Measured on Cisco HIG Figure 2 (https://www.cisco.com/c/dam/en/us/td/i/300001-400000/350001-360000/355001-356000/355373.jpg, 650x502 px):
+    # chassis x 33..602 px = 445 mm => scale_factor 0.7821 mm/px; RJ45 column centres below are the pixel centres of the 24 jacks.
+    # Numbering (HIG Figure 2 label strip, derived): odd port on the top row, even on the bottom row, so ordinal n sits in column (n-1)//2.
     W, H, L = 445, 44, 405
-    rj45 = [(-172 + c * 12.9, (8.2, -8.2)[r]) for r in range(2) for c in range(24)]
+    S = 445 / 569
+    cols = [51.5, 69.5, 87.5, 105, 123, 141, 168, 184.5, 202.5, 220, 238, 256, 282, 299.5, 317.5, 335.5, 353, 371, 397, 415, 432.5, 450.5, 468.5, 486]
+    xs = [round((c - 317.5) * S, 1) for c in cols]
+    rj45 = [(xs[i // 2], (7.4, -7.8)[i % 2]) for i in range(48)]
     sfpp = [(158 + c * 15.2, (8., -8.)[r]) for r in range(2) for c in range(4)]
-    front = [('logo', 'cisco', -218, 17.2, 5.0), ('text', -202.5, 17.2, 'Catalyst 9300 Series', 1.8, 'l', 'ink')]
+    front = [('logo', 'cisco', -213.5, 18., 4.5)]
     _numbers(front, rj45)
-    for g in range(2):
-        for s in (1, -1):
-            _bracket(front, rj45[g * 12][0] - 5.6 + g * .5, rj45[g * 12 + 11][0] + 5.6 - (1 - g) * .5, s * 19.9)
-    for x, name in zip((-216, -208, -200, -192, -184), ('SYST', 'ACTV', 'STCK', 'POE', 'BCN')):
-        front.append(('text', x, 3.4, name, 1.35, 'c', 'ink_dim'))
-    front += [('text', -216, -14.2, 'MODE', 1.4, 'c', 'ink_dim'), ('text', -207, -14.2, 'CONSOLE', 1.4, 'c', 'ink_dim'),
-              ('text', -194, -14.2, 'USB', 1.4, 'c', 'ink_dim'), ('line', -180.6, -19, -180.6, 19, .3, 'ink_dim')]
+    front[:] = [it for it in front if not (it[0] == 'text' and it[2] == 17.6 and it[1] < -125)]  # keep the LED/console strip clear
+    for g in range(4):
+        _bracket(front, xs[g * 6] - 5.6, xs[g * 6 + 5] + 5.6, -19.9)
     front += [('rect', 146.5, -18, 215.5, 18, 'face_inset'),
               ('text', 181, 0, 'C9300-NM-8X', 1.9, 'c', 'ink_dim')]
     for i, (x, z) in enumerate(sfpp):
@@ -460,10 +462,10 @@ def c9300():
     # The NM is a separate module GLB (`slot_nm`), so its ports get empties here but no LED quads (those belong to the module).
     h = Hooks().run('front', 'rj45', 'eth', 1, rj45, [f'GigabitEthernet1/0/{i + 1}' for i in range(48)], leds='rj45', poe='poe+')
     h.run('front', 'sfp', 'sfp+', 49, sfpp, [f'TenGigabitEthernet1/1/{i + 1}' for i in range(8)], cage='sfp+', slot='slot_nm', populated=True)
-    for x, name, palette in zip((-216, -208, -200, -192, -184), ('syst', 'actv', 'stck', 'poe', 'bcn'),
+    for x, name, palette in zip((-191.5, -183.5, -175.5, -167.5, -159.5), ('syst', 'actv', 'stck', 'poe', 'bcn'),
                                 ('led-green', 'led-green', 'led-green', 'led-green', 'led-blue')):
-        h.led('front', f'led_sys_{name}', x, 7.2, 1.9, 1.9, palette=palette)
-    h.btn('front', 'btn_mode', -216, -8, action='mode', travel_mm=.9, latch='momentary', w_mm=4.6, h_mm=4.6)
+        h.led('front', f'led_sys_{name}', x, 19.5, 1.9, 1.9, palette=palette)
+    h.btn('front', 'btn_mode', -218.5, 17.5, action='mode', travel_mm=.9, latch='momentary', w_mm=4.6, h_mm=4.6)
     return {'prefix': 'c9300', 'skin': 'cisco', 'W': W, 'H': H, 'L': L, 'yc': -20.,
             'rj45': rj45, 'sfpp': sfpp, 'front': front, 'rear': rear, 'top': top, 'hooks': h.items, 'hook_leds': True}
 
@@ -2568,23 +2570,25 @@ def vertiv_gxt5():
 
 
 def apc_smt3000():
+    # Rear offsets measured on the official orthographic rear photo (download.se.com SPD_CENZ-AW7THD_B_H, 1500x1500 px, scale_factor 0.3000 mm/px = 432 mm / 1440 px);
+    # mirrored (seen from behind). Front LCD only from an in-rack render (perspective-free but low contrast, +/-4 mm), so the device stays preview.
     # S4 hooks (preview): outlet_01-08 = C13, outlet_09 = C19 (pack order), inlet_1 = C20, scr_main = front LCD; rear x as drawn. The four front keys have no
     # published function mapping, so no btn_ nodes.
     h = Hooks()
-    for i, (x, z) in enumerate([(x, z) for z in (22, -22) for x in (-185, -158, -131, -104)] + [(-55, 0)]):
+    for i, (x, z) in enumerate([(x, z) for z in (19.7, -15.5) for x in (-176.1, -152.6, -129.2, -105.5)] + [(-55.8, 17.3)]):
         h.items.append({'t': 'empty', 'name': f'outlet_{i + 1:02d}', 'plane': 'rear', 'x': x, 'z': z,
                         'extras': {'type': 'iec-c13' if i < 8 else 'iec-c19', 'ordinal': i + 1}})
-    h.items.append({'t': 'empty', 'name': 'inlet_1', 'plane': 'rear', 'x': 172, 'z': 22, 'extras': {'type': 'iec-c20', 'ordinal': 1}})
+    h.items.append({'t': 'empty', 'name': 'inlet_1', 'plane': 'rear', 'x': -53.4, 'z': -19.1, 'extras': {'type': 'iec-c20', 'ordinal': 1}})
     h.items.append({'t': 'empty', 'name': 'scr_main', 'plane': 'front', 'x': 135, 'z': 6, 'extras': {'kind': 'lcm', 'w_mm': 60.0, 'h_mm': 28.0}})
     return _pwr('apc-smt3000', 'apc', 432, 86, 683, 'Smart-UPS', 'SMT3000RMI2UC  3000 VA line-interactive', (-205, 26, 6),
                 front=[('frame', -207, -39, 207, 39, .45, 'ink_dim')],
-                rear=[('text', -145, 34, 'OUTPUT', 1.5, 'c', 'ink'), ('text', 172, 34, 'INPUT', 1.5, 'c', 'ink'),
-                      ('text', 80, -36, 'SMARTSLOT', 1.4, 'c', 'ink'), ('text', 10, -33, 'SMARTCONNECT', 1.2, 'c', 'ink'),
-                      ('vents', 148, -38, 205, -6, 6, 3.0, 'slot')],
+                rear=[('text', -141, 35, 'OUTPUT', 1.5, 'c', 'ink'), ('text', -95, -19, 'INPUT', 1.5, 'c', 'ink'),
+                      ('text', 174, -4, 'SMARTSLOT', 1.4, 'c', 'ink'), ('text', 164, -34, 'SMARTCONNECT', 1.2, 'c', 'ink'),
+                      ('vents', -2, 0, 66, 36, 6, 3.0, 'slot')],
                 fparts=[('lcd', 135, 6, 60, 28, 3)] + [('btn', 105 + 20 * i, -20, 3.0) for i in range(4)] + [('btn', 192, 0, 3.8)],
-                rparts=[('c13', x, z) for z in (22, -22) for x in (-185, -158, -131, -104)]
-                + [('c19', -55, 0), ('c20', 172, 22), ('rj45', 10, -22), ('bay', 'card1', 80, -20, 121, 38, 30),
-                   ('screw', 192, -26)]) | {'hooks': h.items}
+                rparts=[('c13', x, z) for z in (19.7, -15.5) for x in (-176.1, -152.6, -129.2, -105.5)]
+                + [('c19', -55.8, 17.3), ('c20', -53.4, -19.1), ('rj45', 173.9, -22.2), ('rj45', 154.2, -22.2),
+                   ('bay', 'card1', 174.2, 19, 63, 36, 30), ('screw', 192, -26)]) | {'hooks': h.items}
 
 
 def apc_srt5k():

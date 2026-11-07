@@ -27,3 +27,6 @@ scale_factor=UNMEASURED (no official image with a usable port/outlet face was ob
 ## Open items
 - Which RJ-45 is the 10G PoE port is not stated in the datasheet text; eth0/eth1 order UNVERIFIED, hence preview.
 - LED/reset positions authored.
+
+## Measurement attempt (8 Nov 2026)
+Datasheet `https://es.ruckusnetworks.com/globalassets/digizuite/986963-ds-ruckus-r770-pa-118269-en.pdf` text confirms (V): "One 100M/1/2.5/5/10G Ethernet (PoE) port and one 10M/100M/1G Ethernet port", so eth0 = the 10G PoE jack. The page-2 underside photo is perspective and shows, left to right, USB-A, RJ45, RJ45, DC jack with no legible labels, so which RJ45 is the 10G port is still not identifiable; no scale_factor possible (UNMEASURED). commscope.com R770 product page returned 404. Stays `fidelity: preview` (reason: jack order).

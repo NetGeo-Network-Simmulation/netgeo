@@ -122,7 +122,7 @@ def test_glb_depth_matches_pack(key):
     assert abs(depth + extra - phys["depth_mm"]) < 1.5
 
 
-# Preview devices (7 Nov 2026): C9300 (cisco.com blocks the official image), Eaton (eaton.com unreachable), OS6560-P48X4 (no front image).
+# Preview devices (8 Nov 2026): C9300 (NM port order), Eaton (perspective image), OS6560-P48X4 (no front image), DL380 (perspective render).
 PREVIEW = {"switches:cisco-c9300-48p-access", "power:eaton-9px3000irt2u", "switches:ale-os6560-p48x4", "servers:hpe-dl380-gen12-8sff"}
 VERIFIED = set(FLAGSHIP) - PREVIEW
 

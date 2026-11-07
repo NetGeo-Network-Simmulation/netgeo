@@ -42,3 +42,6 @@ All pack ports are module-hosted: no chassis `port_` hook; hooks belong to the b
 
 ## Measurement attempt (7 Nov 2026)
 Official product photo downloaded (`research/3d-sources/zte-c620/dl1.jpg`, 690x495, zte.com.cn). `c620-1.png`/`c620-2.png` (1052x709) were fetched by an earlier run (source URL not recorded, so not cited as evidence). The second photo URL (`.../jcr:content/parsys/textimage/image.img.jpg/1694685549320.jpg`) timed out. No scale measured.
+
+## Measurement attempt (8 Nov 2026, built-in browser)
+The ZTE product page opens but renders only the site chrome (no spec text, no PSU statement) in the browser pane; PSU count (pack 2 vs photo 1 board) is still undocumented. Stays `fidelity: preview` (reason: PSU count).

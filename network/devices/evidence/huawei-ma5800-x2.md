@@ -41,3 +41,6 @@ All pack ports are module-hosted: the chassis GLB carries no `port_` hook (the s
 
 ## Measurement attempt (7 Nov 2026)
 `https://e.huawei.com/en/products/optical-access/ma5800` returned HTTP 403 (WebFetch). Product description PDF hosted at aleashop.es is a third-party copy, not used as official source. Folder `research/3d-sources/huawei-ma5800-x2/` is empty.
+
+## Note (8 Nov 2026)
+Not re-attempted in the browser: ports are board-hosted and the pack lists no fixed faceplate, so a chassis image would not settle port order. Stays `fidelity: preview` (reason: board-hosted ports).

@@ -47,3 +47,6 @@ documented in the sources read, and the panel API only knows power/reset/uid/mod
 
 ## Measurement attempt (7 Nov 2026)
 `https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html` and an Eaton datasheet URL timed out (curl exit 28, HTTP 000) from this machine, so no official image was downloaded: scale_factor stays UNMEASURED. Per the rule "verified requires a measured scale_factor" the pack is demoted to `fidelity: preview` until the image is measured (V chassis size 440 x 605 x 86.5 mm and V connector counts are unaffected).
+
+## Measurement attempt (8 Nov 2026, built-in browser)
+Official image `https://www.eaton.com/mdmfiles/PDM22630134/Eaton-9PX-UPS_FM/500x500_72dpi` opened (500x500 px). It is a tower-orientation perspective photo of a 9PX with an EBM beside it, not an orthographic 2U rack face or rear: no usable scale_factor. It shows the LCD with five keys below it (function of each key not published). scale_factor remains UNMEASURED; the device stays `fidelity: preview` (reason: perspective-only image, rear outlets not shown).

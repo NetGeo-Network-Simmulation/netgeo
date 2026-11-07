@@ -107,9 +107,9 @@ def build_c9300(out):
     front.hole(fx.rect_poly(181, 0, 69, 36, chamfer=.8))
     for x in (148.7, 213.3):
         fx.screw(front, x, 0, r=1.45)
-    fx.button(front, -216, -8, 2.3)  # system LEDs are the led_sys_* quads from the hooks
-    fx.micro_usb(front, -207, -8, 7.4, 3.8)
-    fx.usb_a(front, -194, -8, 10.5, 5.4, tongue='usb-white')
+    fx.button(front, -218.5, 17.5, 2.3)  # system LEDs are the led_sys_* quads from the hooks
+    fx.micro_usb(front, -153.4, 17.5, 7.4, 3.8)
+    fx.usb_a(front, -138.4, 17.5, 10.5, 5.4, tongue='usb-white')
     fan_x = (-183, -133, -83)
     for x in fan_x:
         rear.hole(fx.rect_poly(x, 0, 43.9, 41.1))
