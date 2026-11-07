@@ -58,3 +58,5 @@ Natural size 650x502 px, read from the same-origin image by pixel scan. Chassis 
 
 ## NM documentation check (8 Nov 2026)
 Cisco HIG "Installing a Network Module" (https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-network-module.html, read in the built-in browser) gives only the interface names TenGigabitEthernet1/1/1 through 1/1/8 (Table 5) and a perspective figure of the NM-8X (385457.jpg, 1717x879 px): two rows of four SFP+ cages, only link arrows and "C9300-NM-8G" printed, no port numbers. No Cisco page read states which cage is 1/1/1, so the NM port order stays UNVERIFIED and the pack stays `fidelity: preview`. Layout (2 x 4) matches the model.
+
+8 Nov 2026: the chassis GLB no longer emits port_049..056 hooks (NM ports belong to the C9300-NM-8X module GLB; chassis hooks = pack ports 1-48). Chassis stays `fidelity: preview`.

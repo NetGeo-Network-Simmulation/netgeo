@@ -458,10 +458,9 @@ def c9300():
             ('text', 9.5, 15.2, 'STACKWISE-480', 1.3, 'c', 'ink'), ('text', 41, 15.2, 'STACKPOWER', 1.3, 'c', 'ink')]
     top = [('vents', -190, -150, 190, -20, 6, 3.0, 'slot'), ('vents', -190, 20, 190, 160, 6, 3.0, 'slot'),
            ('rect', 70, -120, 165, -80, 'sticker'), ('text', 117.5, -100, 'Catalyst 9300-48P', 2.4, 'c', 'ink_dark')]
-    # Hooks: pack order = Gi1/0/1..48 (ordinal 1..48, label order of `rj45`), then the C9300-NM-8X uplinks Te1/1/1..8 (49..56).
-    # The NM is a separate module GLB (`slot_nm`), so its ports get empties here but no LED quads (those belong to the module).
+    # Hooks: pack order = Gi1/0/1..48 (ordinal 1..48, label order of `rj45`), (chassis only).
+    # The NM uplinks (Te1/1/1..8) belong to the C9300-NM-8X module GLB (`slot_nm`), so the chassis emits no NM hooks.
     h = Hooks().run('front', 'rj45', 'eth', 1, rj45, [f'GigabitEthernet1/0/{i + 1}' for i in range(48)], leds='rj45', poe='poe+')
-    h.run('front', 'sfp', 'sfp+', 49, sfpp, [f'TenGigabitEthernet1/1/{i + 1}' for i in range(8)], cage='sfp+', slot='slot_nm', populated=True)
     for x, name, palette in zip((-191.5, -183.5, -175.5, -167.5, -159.5), ('syst', 'actv', 'stck', 'poe', 'bcn'),
                                 ('led-green', 'led-green', 'led-green', 'led-green', 'led-blue')):
         h.led('front', f'led_sys_{name}', x, 19.5, 1.9, 1.9, palette=palette)

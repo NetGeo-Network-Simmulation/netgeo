@@ -65,8 +65,7 @@ def test_ports_and_hooks_match_pack(key):
     nodes, dev = _nodes(glb), _pack_device(key)
     ports = sorted((n for name, n in nodes.items() if name.startswith("port_")), key=lambda e: e["ordinal"])
     # GLB port count and order == pack interface order
-    expected = _pack_ifnames(dev) + (  # C9300: the `nm` slot's default module (C9300-NM-8X) hosts Te1/1/1-8, not the chassis pack
-        [f"TenGigabitEthernet1/1/{i}" for i in range(1, 9)] if any(s.get("nm") for s in dev.get("slots", [])) else [])
+    expected = _pack_ifnames(dev)  # C9300: NM ports (Te1/1/1-8) live in the module GLB, not the chassis
     assert [p["ifname"] for p in ports] == expected
     assert [p["ordinal"] for p in ports] == list(range(1, len(ports) + 1))
     for p in ports:
