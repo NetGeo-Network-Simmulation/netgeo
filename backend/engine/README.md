@@ -145,3 +145,11 @@ lengkap, pakai `engine.netstack` lewat `app/services/netlab.py` — lihat
   that actually constructs and passes it — today `EmulationAdaptor` has no
   caller outside its own package.
 - Flow-level model + sharding multi-worker (Redis-backed run-manager).
+
+## Kernel seam (K1-K6)
+
+Product code (`app/`, services, API) reaches the DES core only through `engine.kernel` (`kernel.step`,
+`.pending`, `.dispatched`, `.now`, `.trace_hash`, `.tail`, `.set_dispatch_cap`, `.schedule_event`).
+`kernel.scheduler` / `kernel.ledger` exist for event handlers (`engine/netstack`, `engine/runtime.py`) that
+schedule follow-ups with `schedule_after`. `tests/test_arch_boundaries.py` fails if anything else imports
+`engine.scheduler` or touches `.scheduler` / `.ledger`; extend its allowlist only with a reason.
