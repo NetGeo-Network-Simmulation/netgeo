@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from ipaddress import IPv4Address, IPv6Address, IPv6Interface, ip_address
 
 from engine.events import EventType, SimEvent
-from engine.ledger import Ledger
+from engine.kernel import get_kernel_factory
 from engine.netstack.addr import mac_from_int
 from engine.netstack.capture import CaptureManager
 from engine.netstack.device import Device, Host
@@ -95,8 +95,10 @@ class Network:
     def __init__(self, seed: int = 0) -> None:
         self.seed = seed
         self.rng = random.Random(seed)
-        self.scheduler = Scheduler(context=self)
-        self.ledger = Ledger().attach(self.scheduler)
+        self.kernel = get_kernel_factory()()
+        self.kernel.initialize(lambda _seed: Scheduler(context=self), seed=seed)
+        self.scheduler = self.kernel._s  # alias kept for callers (K4/K5 migrate them)
+        self.ledger = self.kernel._ledger  # the kernel's Ledger: same feed, one instance
         self.capture = CaptureManager()
         self.devices: dict[str, Device] = {}          # by name
         self.devices_by_id: dict[str, Device] = {}    # by node id
@@ -201,7 +203,7 @@ class Network:
     def run(self, until: float | None = None, max_events: int | None = 500_000) -> int:
         """Drain events synchronously. Returns events dispatched."""
         self.start()
-        return self.scheduler.run(until=until, max_events=max_events)
+        return self.kernel.step(until=until, max_events=max_events).dispatched
 
     def run_for(self, duration: float, max_events: int | None = 500_000) -> int:
         return self.run(until=self.now + duration, max_events=max_events)
