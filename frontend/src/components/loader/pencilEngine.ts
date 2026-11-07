@@ -127,7 +127,7 @@ export function startPencil(p: PencilParts, hooks: PencilHooks = {}) {
   }
   function crumb(x: number, y: number) {
     const c = document.createElementNS(NS, 'circle');
-    c.setAttribute('r', (0.8 + Math.random()).toFixed(2)); c.setAttribute('fill', Math.random() < .5 ? '#E88F9B' : '#9A9A9A'); crumbs.appendChild(c);
+    c.setAttribute('r', (0.8 + Math.random()).toFixed(2)); c.setAttribute('fill', 'var(--ng-fg-muted)'); crumbs.appendChild(c);
     const dx = (Math.random() - .5) * 14;
     void frame(600, (u) => { c.setAttribute('cx', String(x + dx * u)); c.setAttribute('cy', String(y + 4 + u * u * 16)); c.setAttribute('opacity', String(1 - u)); }, true).then(() => c.remove());
   }

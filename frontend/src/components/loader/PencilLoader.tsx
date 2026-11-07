@@ -11,6 +11,15 @@ interface Props {
   className?: string;
 }
 
+// Monochrome pencil, theme tokens only (reads in dark and light).
+const PEN = {
+  line: { stroke: 'var(--ng-fg)' },
+  body: { fill: 'var(--ng-bg-1)', stroke: 'var(--ng-fg)' },
+  lead: { fill: 'var(--ng-fg)', stroke: 'none' },
+  cap: { fill: 'var(--ng-fg-muted)', stroke: 'var(--ng-fg)' },
+  muted: { stroke: 'var(--ng-fg-muted)' },
+} as const;
+
 const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** Hand-drawn loader: a pencil sketches globe / topology / map pin, erases, and always ends a cycle with the NetGeo wordmark. */
@@ -57,13 +66,13 @@ export default function PencilLoader({ ready = false, onDone, size = 330, captio
         <g data-p="A" className="text-accent" />
         <circle data-p="pk" r="4" className="fill-accent" opacity="0" />
         <g data-p="crumbs" />
-        <g data-p="pen">
-          <polygon points="12,-5 5,-12 35,-42 42,-35" fill="#F2B33D" stroke="#3a2a2a" strokeWidth="1" />
-          <line x1="8.5" y1="-8.5" x2="38.5" y2="-38.5" stroke="#D9952A" strokeWidth="1.2" />
-          <polygon points="0,0 5,-12 12,-5" fill="#E8C79A" stroke="#3a2a2a" strokeWidth="1" />
-          <polygon points="0,0 2,-5 5,-2" fill="#333" />
-          <polygon points="35,-42 39,-46 46,-39 42,-35" fill="#A9B1BA" stroke="#3a2a2a" strokeWidth="1" />
-          <polygon points="39,-46 43,-50 50,-43 46,-39" fill="#E88F9B" stroke="#3a2a2a" strokeWidth="1" />
+        <g data-p="pen" strokeWidth="1" style={PEN.line}>
+          <polygon points="12,-5 5,-12 35,-42 42,-35" style={PEN.body} />
+          <line x1="8.5" y1="-8.5" x2="38.5" y2="-38.5" strokeWidth="1.2" style={PEN.muted} />
+          <polygon points="0,0 5,-12 12,-5" style={PEN.body} />
+          <polygon points="0,0 2,-5 5,-2" style={PEN.lead} />
+          <polygon points="35,-42 39,-46 46,-39 42,-35" style={PEN.body} />
+          <polygon points="39,-46 43,-50 50,-43 46,-39" style={PEN.cap} />
         </g>
       </svg>
       {text !== false && <div className="min-h-5 text-[13px] text-fg/55">{still ? '' : text}</div>}

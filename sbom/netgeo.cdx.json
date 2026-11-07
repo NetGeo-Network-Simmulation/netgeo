@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:5857f653-c11d-557f-9d7d-981572422f2e",
+  "serialNumber": "urn:uuid:ae73af98-1bcd-53fe-837f-8d5b6001ad64",
   "version": 1,
   "metadata": {
     "tools": {
@@ -4205,6 +4205,27 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:npm/hachure-fill@0.5.2",
+      "name": "hachure-fill",
+      "version": "0.5.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/hachure-fill@0.5.2",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://www.npmjs.com/package/hachure-fill"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:npm/happy-dom@21.0.4",
       "name": "happy-dom",
       "version": "21.0.4",
@@ -5024,6 +5045,27 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:npm/path-data-parser@0.1.0",
+      "name": "path-data-parser",
+      "version": "0.1.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/path-data-parser@0.1.0",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://www.npmjs.com/package/path-data-parser"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:npm/path-parse@1.0.7",
       "name": "path-parse",
       "version": "1.0.7",
@@ -5208,6 +5250,48 @@
         {
           "type": "website",
           "url": "https://www.npmjs.com/package/pirates"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/points-on-curve@0.2.0",
+      "name": "points-on-curve",
+      "version": "0.2.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/points-on-curve@0.2.0",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://www.npmjs.com/package/points-on-curve"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/points-on-path@0.2.1",
+      "name": "points-on-path",
+      "version": "0.2.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/points-on-path@0.2.1",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://www.npmjs.com/package/points-on-path"
         }
       ]
     },
@@ -5649,6 +5733,27 @@
         {
           "type": "website",
           "url": "https://www.npmjs.com/package/rollup"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/roughjs@4.6.6",
+      "name": "roughjs",
+      "version": "4.6.6",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/roughjs@4.6.6",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://www.npmjs.com/package/roughjs"
         }
       ]
     },
@@ -6347,9 +6452,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/annotated-doc@0.0.4",
+      "bom-ref": "pkg:pypi/annotated-doc@0.0.5",
       "name": "annotated-doc",
-      "version": "0.0.4",
+      "version": "0.0.5",
       "scope": "required",
       "licenses": [
         {
@@ -6358,7 +6463,7 @@
           }
         }
       ],
-      "purl": "pkg:pypi/annotated-doc@0.0.4",
+      "purl": "pkg:pypi/annotated-doc@0.0.5",
       "externalReferences": [
         {
           "type": "website",
@@ -6368,9 +6473,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/annotated-types@0.7.0",
+      "bom-ref": "pkg:pypi/annotated-types@0.8.0",
       "name": "annotated-types",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "scope": "required",
       "licenses": [
         {
@@ -6379,7 +6484,7 @@
           }
         }
       ],
-      "purl": "pkg:pypi/annotated-types@0.7.0",
+      "purl": "pkg:pypi/annotated-types@0.8.0",
       "externalReferences": [
         {
           "type": "website",
@@ -6389,9 +6494,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/anyio@4.12.1",
+      "bom-ref": "pkg:pypi/anyio@4.15.1",
       "name": "anyio",
-      "version": "4.12.1",
+      "version": "4.15.1",
       "scope": "required",
       "licenses": [
         {
@@ -6400,7 +6505,7 @@
           }
         }
       ],
-      "purl": "pkg:pypi/anyio@4.12.1",
+      "purl": "pkg:pypi/anyio@4.15.1",
       "externalReferences": [
         {
           "type": "website",
@@ -6434,7 +6539,7 @@
       "bom-ref": "pkg:pypi/attrs@26.1.0",
       "name": "attrs",
       "version": "26.1.0",
-      "scope": "excluded",
+      "scope": "required",
       "licenses": [
         {
           "license": {
@@ -6447,27 +6552,6 @@
         {
           "type": "website",
           "url": "https://github.com/python-attrs/attrs"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:pypi/bottle@0.13.4",
-      "name": "bottle",
-      "version": "0.13.4",
-      "scope": "required",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:pypi/bottle@0.13.4",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://github.com/bottlepy/bottle"
         }
       ]
     },
@@ -6515,30 +6599,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/cffi@2.1.0",
-      "name": "cffi",
-      "version": "2.1.0",
-      "scope": "required",
-      "licenses": [
-        {
-          "license": {
-            "name": "MIT-0"
-          }
-        }
-      ],
-      "purl": "pkg:pypi/cffi@2.1.0",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://github.com/python-cffi/cffi"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:pypi/charset-normalizer@3.4.9",
+      "bom-ref": "pkg:pypi/charset-normalizer@3.5.2",
       "name": "charset-normalizer",
-      "version": "3.4.9",
+      "version": "3.5.2",
       "scope": "required",
       "licenses": [
         {
@@ -6547,7 +6610,7 @@
           }
         }
       ],
-      "purl": "pkg:pypi/charset-normalizer@3.4.9",
+      "purl": "pkg:pypi/charset-normalizer@3.5.2",
       "externalReferences": [
         {
           "type": "website",
@@ -6557,9 +6620,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/click@8.3.3",
+      "bom-ref": "pkg:pypi/click@8.5.0",
       "name": "click",
-      "version": "8.3.3",
+      "version": "8.5.0",
       "scope": "required",
       "licenses": [
         {
@@ -6568,53 +6631,11 @@
           }
         }
       ],
-      "purl": "pkg:pypi/click@8.3.3",
+      "purl": "pkg:pypi/click@8.5.0",
       "externalReferences": [
         {
           "type": "website",
           "url": "https://github.com/pallets/click/"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:pypi/clr-loader@0.3.1",
-      "name": "clr_loader",
-      "version": "0.3.1",
-      "scope": "required",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:pypi/clr-loader@0.3.1",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://pypi.org/project/clr_loader/"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:pypi/colorama@0.4.6",
-      "name": "colorama",
-      "version": "0.4.6",
-      "scope": "required",
-      "licenses": [
-        {
-          "license": {
-            "name": "BSD License"
-          }
-        }
-      ],
-      "purl": "pkg:pypi/colorama@0.4.6",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://github.com/tartley/colorama"
         }
       ]
     },
@@ -6662,16 +6683,16 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/greenlet@3.5.3",
+      "bom-ref": "pkg:pypi/greenlet@3.5.6",
       "name": "greenlet",
-      "version": "3.5.3",
+      "version": "3.5.6",
       "scope": "required",
       "licenses": [
         {
           "expression": "MIT AND PSF-2.0"
         }
       ],
-      "purl": "pkg:pypi/greenlet@3.5.3",
+      "purl": "pkg:pypi/greenlet@3.5.6",
       "externalReferences": [
         {
           "type": "website",
@@ -6723,9 +6744,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/httptools@0.8.0",
+      "bom-ref": "pkg:pypi/httptools@0.9.0",
       "name": "httptools",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "scope": "required",
       "licenses": [
         {
@@ -6734,7 +6755,7 @@
           }
         }
       ],
-      "purl": "pkg:pypi/httptools@0.8.0",
+      "purl": "pkg:pypi/httptools@0.9.0",
       "externalReferences": [
         {
           "type": "website",
@@ -6765,9 +6786,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/idna@3.18",
+      "bom-ref": "pkg:pypi/idna@3.20",
       "name": "idna",
-      "version": "3.18",
+      "version": "3.20",
       "scope": "required",
       "licenses": [
         {
@@ -6776,7 +6797,7 @@
           }
         }
       ],
-      "purl": "pkg:pypi/idna@3.18",
+      "purl": "pkg:pypi/idna@3.20",
       "externalReferences": [
         {
           "type": "website",
@@ -6786,9 +6807,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/iniconfig@2.3.0",
+      "bom-ref": "pkg:pypi/iniconfig@2.3.1",
       "name": "iniconfig",
-      "version": "2.3.0",
+      "version": "2.3.1",
       "scope": "required",
       "licenses": [
         {
@@ -6797,7 +6818,7 @@
           }
         }
       ],
-      "purl": "pkg:pypi/iniconfig@2.3.0",
+      "purl": "pkg:pypi/iniconfig@2.3.1",
       "externalReferences": [
         {
           "type": "website",
@@ -6870,9 +6891,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/lxml@6.1.1",
+      "bom-ref": "pkg:pypi/lxml@6.1.3",
       "name": "lxml",
-      "version": "6.1.1",
+      "version": "6.1.3",
       "scope": "excluded",
       "licenses": [
         {
@@ -6881,7 +6902,7 @@
           }
         }
       ],
-      "purl": "pkg:pypi/lxml@6.1.1",
+      "purl": "pkg:pypi/lxml@6.1.3",
       "externalReferences": [
         {
           "type": "website",
@@ -6891,9 +6912,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/markupsafe@3.0.3",
+      "bom-ref": "pkg:pypi/markupsafe@3.0.4",
       "name": "MarkupSafe",
-      "version": "3.0.3",
+      "version": "3.0.4",
       "scope": "required",
       "licenses": [
         {
@@ -6902,7 +6923,7 @@
           }
         }
       ],
-      "purl": "pkg:pypi/markupsafe@3.0.3",
+      "purl": "pkg:pypi/markupsafe@3.0.4",
       "externalReferences": [
         {
           "type": "website",
@@ -6933,9 +6954,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/numpy@2.5.1",
+      "bom-ref": "pkg:pypi/numpy@2.5.4",
       "name": "numpy",
-      "version": "2.5.1",
+      "version": "2.5.4",
       "scope": "excluded",
       "licenses": [
         {
@@ -6944,7 +6965,7 @@
           }
         }
       ],
-      "purl": "pkg:pypi/numpy@2.5.1",
+      "purl": "pkg:pypi/numpy@2.5.4",
       "externalReferences": [
         {
           "type": "website",
@@ -6975,16 +6996,16 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/packaging@26.2",
+      "bom-ref": "pkg:pypi/packaging@26.3",
       "name": "packaging",
-      "version": "26.2",
+      "version": "26.3",
       "scope": "required",
       "licenses": [
         {
           "expression": "Apache-2.0 OR BSD-2-Clause"
         }
       ],
-      "purl": "pkg:pypi/packaging@26.2",
+      "purl": "pkg:pypi/packaging@26.3",
       "externalReferences": [
         {
           "type": "website",
@@ -6994,18 +7015,18 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/pandas@3.0.3",
+      "bom-ref": "pkg:pypi/pandas@3.1.0",
       "name": "pandas",
-      "version": "3.0.3",
+      "version": "3.1.0",
       "scope": "excluded",
       "licenses": [
         {
           "license": {
-            "name": "BSD License"
+            "id": "BSD-3-Clause"
           }
         }
       ],
-      "purl": "pkg:pypi/pandas@3.0.3",
+      "purl": "pkg:pypi/pandas@3.1.0",
       "externalReferences": [
         {
           "type": "website",
@@ -7015,30 +7036,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/pefile@2024.8.26",
-      "name": "pefile",
-      "version": "2024.8.26",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:pypi/pefile@2024.8.26",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://github.com/erocarrera/pefile"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:pypi/pluggy@1.6.0",
+      "bom-ref": "pkg:pypi/pluggy@1.7.0",
       "name": "pluggy",
-      "version": "1.6.0",
+      "version": "1.7.0",
       "scope": "required",
       "licenses": [
         {
@@ -7047,11 +7047,11 @@
           }
         }
       ],
-      "purl": "pkg:pypi/pluggy@1.6.0",
+      "purl": "pkg:pypi/pluggy@1.7.0",
       "externalReferences": [
         {
           "type": "website",
-          "url": "https://pypi.org/project/pluggy/"
+          "url": "https://github.com/pytest-dev/pluggy"
         }
       ]
     },
@@ -7073,27 +7073,6 @@
         {
           "type": "website",
           "url": "https://github.com/containers/podman-py"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:pypi/proxy-tools@0.1.0",
-      "name": "proxy_tools",
-      "version": "0.1.0",
-      "scope": "required",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:pypi/proxy-tools@0.1.0",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "http://github.com/jtushman/proxy_tools"
         }
       ]
     },
@@ -7162,30 +7141,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/pycparser@3.0",
-      "name": "pycparser",
-      "version": "3.0",
-      "scope": "required",
-      "licenses": [
-        {
-          "license": {
-            "id": "BSD-3-Clause"
-          }
-        }
-      ],
-      "purl": "pkg:pypi/pycparser@3.0",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://github.com/eliben/pycparser"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:pypi/pydantic-core@2.46.5",
+      "bom-ref": "pkg:pypi/pydantic-core@2.46.4",
       "name": "pydantic_core",
-      "version": "2.46.5",
+      "version": "2.46.4",
       "scope": "required",
       "licenses": [
         {
@@ -7194,7 +7152,7 @@
           }
         }
       ],
-      "purl": "pkg:pypi/pydantic-core@2.46.5",
+      "purl": "pkg:pypi/pydantic-core@2.46.4",
       "externalReferences": [
         {
           "type": "website",
@@ -7246,9 +7204,30 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/pyinstaller-hooks-contrib@2026.8",
+      "bom-ref": "pkg:pypi/pygments@2.21.0",
+      "name": "Pygments",
+      "version": "2.21.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-2-Clause"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/pygments@2.21.0",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://pygments.org"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pyinstaller-hooks-contrib@2026.9",
       "name": "pyinstaller-hooks-contrib",
-      "version": "2026.8",
+      "version": "2026.9",
       "scope": "excluded",
       "licenses": [
         {
@@ -7257,7 +7236,7 @@
           }
         }
       ],
-      "purl": "pkg:pypi/pyinstaller-hooks-contrib@2026.8",
+      "purl": "pkg:pypi/pyinstaller-hooks-contrib@2026.9",
       "externalReferences": [
         {
           "type": "website",
@@ -7387,9 +7366,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/python-dateutil@2.9.0.post0",
+      "bom-ref": "pkg:pypi/python-dateutil@3.0.0",
       "name": "python-dateutil",
-      "version": "2.9.0.post0",
+      "version": "3.0.0",
       "scope": "excluded",
       "licenses": [
         {
@@ -7398,7 +7377,7 @@
           }
         }
       ],
-      "purl": "pkg:pypi/python-dateutil@2.9.0.post0",
+      "purl": "pkg:pypi/python-dateutil@3.0.0",
       "externalReferences": [
         {
           "type": "website",
@@ -7408,9 +7387,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/python-dotenv@1.2.2",
+      "bom-ref": "pkg:pypi/python-dotenv@1.2.4",
       "name": "python-dotenv",
-      "version": "1.2.2",
+      "version": "1.2.4",
       "scope": "required",
       "licenses": [
         {
@@ -7419,7 +7398,7 @@
           }
         }
       ],
-      "purl": "pkg:pypi/python-dotenv@1.2.2",
+      "purl": "pkg:pypi/python-dotenv@1.2.4",
       "externalReferences": [
         {
           "type": "website",
@@ -7450,27 +7429,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/pythonnet@3.2.1",
-      "name": "pythonnet",
-      "version": "3.2.1",
-      "scope": "required",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:pypi/pythonnet@3.2.1",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://pythonnet.github.io/"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:pypi/pywebview@6.2.1",
       "name": "pywebview",
       "version": "6.2.1",
@@ -7487,27 +7445,6 @@
         {
           "type": "website",
           "url": "https://pywebview.flowrl.com/"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:pypi/pywin32-ctypes@0.2.3",
-      "name": "pywin32-ctypes",
-      "version": "0.2.3",
-      "scope": "excluded",
-      "licenses": [
-        {
-          "license": {
-            "id": "BSD-3-Clause"
-          }
-        }
-      ],
-      "purl": "pkg:pypi/pywin32-ctypes@0.2.3",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://github.com/enthought/pywin32-ctypes"
         }
       ]
     },
@@ -7618,9 +7555,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/requests@2.33.0",
+      "bom-ref": "pkg:pypi/requests@2.34.2",
       "name": "requests",
-      "version": "2.33.0",
+      "version": "2.34.2",
       "scope": "required",
       "licenses": [
         {
@@ -7629,7 +7566,7 @@
           }
         }
       ],
-      "purl": "pkg:pypi/requests@2.33.0",
+      "purl": "pkg:pypi/requests@2.34.2",
       "externalReferences": [
         {
           "type": "website",
@@ -7681,9 +7618,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/setuptools@84.0.0",
+      "bom-ref": "pkg:pypi/setuptools@84.2.1",
       "name": "setuptools",
-      "version": "84.0.0",
+      "version": "84.2.1",
       "scope": "excluded",
       "licenses": [
         {
@@ -7692,7 +7629,7 @@
           }
         }
       ],
-      "purl": "pkg:pypi/setuptools@84.0.0",
+      "purl": "pkg:pypi/setuptools@84.2.1",
       "externalReferences": [
         {
           "type": "website",
@@ -7763,6 +7700,25 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:pypi/sniffio@1.3.1",
+      "name": "sniffio",
+      "version": "1.3.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:pypi/sniffio@1.3.1",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/python-trio/sniffio"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:pypi/sqlalchemy@2.0.35",
       "name": "SQLAlchemy",
       "version": "2.0.35",
@@ -7805,9 +7761,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/typing-extensions@4.15.0",
+      "bom-ref": "pkg:pypi/typing-extensions@4.16.0",
       "name": "typing_extensions",
-      "version": "4.15.0",
+      "version": "4.16.0",
       "scope": "required",
       "licenses": [
         {
@@ -7816,7 +7772,7 @@
           }
         }
       ],
-      "purl": "pkg:pypi/typing-extensions@4.15.0",
+      "purl": "pkg:pypi/typing-extensions@4.16.0",
       "externalReferences": [
         {
           "type": "website",
@@ -7826,9 +7782,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/typing-inspection@0.4.2",
+      "bom-ref": "pkg:pypi/typing-inspection@0.4.4",
       "name": "typing-inspection",
-      "version": "0.4.2",
+      "version": "0.4.4",
       "scope": "required",
       "licenses": [
         {
@@ -7837,7 +7793,7 @@
           }
         }
       ],
-      "purl": "pkg:pypi/typing-inspection@0.4.2",
+      "purl": "pkg:pypi/typing-inspection@0.4.4",
       "externalReferences": [
         {
           "type": "website",
@@ -7847,9 +7803,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/tzdata@2026.3",
+      "bom-ref": "pkg:pypi/tzdata@2026.5",
       "name": "tzdata",
-      "version": "2026.3",
+      "version": "2026.5",
       "scope": "excluded",
       "licenses": [
         {
@@ -7858,7 +7814,7 @@
           }
         }
       ],
-      "purl": "pkg:pypi/tzdata@2026.3",
+      "purl": "pkg:pypi/tzdata@2026.5",
       "externalReferences": [
         {
           "type": "website",
@@ -7868,9 +7824,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/urllib3@2.7.0",
+      "bom-ref": "pkg:pypi/urllib3@2.8.0",
       "name": "urllib3",
-      "version": "2.7.0",
+      "version": "2.8.0",
       "scope": "required",
       "licenses": [
         {
@@ -7879,7 +7835,7 @@
           }
         }
       ],
-      "purl": "pkg:pypi/urllib3@2.7.0",
+      "purl": "pkg:pypi/urllib3@2.8.0",
       "externalReferences": [
         {
           "type": "website",
@@ -7910,9 +7866,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/watchfiles@1.2.0",
-      "name": "watchfiles",
-      "version": "1.2.0",
+      "bom-ref": "pkg:pypi/uvloop@0.23.0",
+      "name": "uvloop",
+      "version": "0.23.0",
       "scope": "required",
       "licenses": [
         {
@@ -7921,7 +7877,28 @@
           }
         }
       ],
-      "purl": "pkg:pypi/watchfiles@1.2.0",
+      "purl": "pkg:pypi/uvloop@0.23.0",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/MagicStack/uvloop"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/watchfiles@1.3.0",
+      "name": "watchfiles",
+      "version": "1.3.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/watchfiles@1.3.0",
       "externalReferences": [
         {
           "type": "website",

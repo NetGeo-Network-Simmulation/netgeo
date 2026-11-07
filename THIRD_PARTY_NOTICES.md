@@ -4,8 +4,8 @@
 
 NetGeo 1.2.126 is licensed under Apache-2.0 (see [LICENSE](LICENSE), [NOTICE](NOTICE)). It depends on the third-party packages below; each stays under its own licence and copyright. The machine-readable list is [sbom/netgeo.cdx.json](sbom/netgeo.cdx.json) (CycloneDX 1.5).
 
-- Distributed (runtime) components: **141** (58 Python, 83 npm)
-- Development/build/test only (not distributed): **237**
+- Distributed (runtime) components: **143** (55 Python, 88 npm)
+- Development/build/test only (not distributed): **234**
 
 Licence strings are read from each package's own metadata and are not independently verified. Python entries not pinned in a requirements file are transitive dependencies resolved from an installed environment at generation time.
 
@@ -22,77 +22,74 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 
 ## Not covered by this list
 
-- Python transitive dependencies that were not installed on the machine that generated this list (platform-specific ones, for example `uvloop` on Linux) are missing: `async-timeout`, `exceptiongroup`, `importlib-metadata`, `importlib-resources`, `macholib`, `pyobjc-core`, `pyobjc-framework-cocoa`, `pyobjc-framework-quartz`, `pyobjc-framework-security`, `pyobjc-framework-uniformtypeidentifiers`, `pyobjc-framework-webkit`, `tomli`, `uvloop`. Regenerate on Linux to include them.
+- Python transitive dependencies that were not installed on the machine that generated this list (platform-specific ones, for example `uvloop` on Linux) are missing: `async-timeout`, `backports-asyncio-runner`, `bottle`, `colorama`, `exceptiongroup`, `importlib-metadata`, `importlib-resources`, `macholib`, `pefile`, `proxy-tools`, `pyobjc-core`, `pyobjc-framework-cocoa`, `pyobjc-framework-quartz`, `pyobjc-framework-security`, `pyobjc-framework-uniformtypeidentifiers`, `pyobjc-framework-webkit`, `pythonnet`, `pywin32-ctypes`, `tomli`. Regenerate on Linux to include them.
 - The Qt libraries (including QtWebEngine/Chromium) shipped inside the PySide6 wheels carry their own additional licences that this list does not enumerate.
 - Container base images (Python, nginx, PostgreSQL, Redis), operating-system packages pulled in by the `.deb`/`.rpm` dependencies, and the FRR/BIRD/OVS images built from `packaging/nos/` are separate artifacts; see [LEGAL.md](LEGAL.md).
 - Project-authored assets (3D models under `frontend/public/3d/`, device packs) are Apache-2.0 unless a file states otherwise; vendor names and logos are trademarks of their owners.
 
 ## Distributed (runtime) components
 
-### Python (58)
+### Python (55)
 
 | Name | Version | Licence | URL |
 |---|---|---|---|
-| annotated-doc | 0.0.4 | MIT | https://github.com/fastapi/annotated-doc |
-| annotated-types | 0.7.0 | MIT | https://github.com/annotated-types/annotated-types |
-| anyio | 4.12.1 | MIT | https://github.com/agronholm/anyio |
+| annotated-doc | 0.0.5 | MIT | https://github.com/fastapi/annotated-doc |
+| annotated-types | 0.8.0 | MIT | https://github.com/annotated-types/annotated-types |
+| anyio | 4.15.1 | MIT | https://github.com/agronholm/anyio |
 | asyncpg | 0.29.0 | Apache-2.0 | https://github.com/MagicStack/asyncpg |
-| bottle | 0.13.4 | MIT | https://github.com/bottlepy/bottle |
+| attrs | 26.1.0 | MIT | https://github.com/python-attrs/attrs |
 | certifi | 2026.10.23 | MPL-2.0 | https://github.com/certifi/python-certifi |
-| cffi | 2.1.0 | MIT-0 | https://github.com/python-cffi/cffi |
-| charset-normalizer | 3.4.9 | MIT | https://pypi.org/project/charset_normalizer/ |
-| click | 8.3.3 | BSD-3-Clause | https://github.com/pallets/click/ |
-| clr_loader | 0.3.1 | MIT | https://pypi.org/project/clr_loader/ |
-| colorama | 0.4.6 | BSD License | https://github.com/tartley/colorama |
+| charset-normalizer | 3.5.2 | MIT | https://pypi.org/project/charset_normalizer/ |
+| click | 8.5.0 | BSD-3-Clause | https://github.com/pallets/click/ |
 | fastapi | 0.138.0 | MIT | https://github.com/fastapi/fastapi |
-| greenlet | 3.5.3 | MIT AND PSF-2.0 | https://greenlet.readthedocs.io |
+| greenlet | 3.5.6 | MIT AND PSF-2.0 | https://greenlet.readthedocs.io |
 | h11 | 0.16.0 | MIT | https://github.com/python-hyper/h11 |
 | httpcore | 1.0.9 | BSD-3-Clause | https://www.encode.io/httpcore/ |
-| httptools | 0.8.0 | MIT | https://github.com/MagicStack/httptools |
+| httptools | 0.9.0 | MIT | https://github.com/MagicStack/httptools |
 | httpx | 0.27.2 | BSD-3-Clause | https://github.com/encode/httpx |
-| idna | 3.18 | BSD-3-Clause | https://github.com/kjd/idna |
-| iniconfig | 2.3.0 | MIT | https://github.com/pytest-dev/iniconfig |
+| idna | 3.20 | BSD-3-Clause | https://github.com/kjd/idna |
+| iniconfig | 2.3.1 | MIT | https://github.com/pytest-dev/iniconfig |
 | Jinja2 | 3.1.6 | BSD License | https://github.com/pallets/jinja/ |
 | jsonschema | 4.26.0 | MIT | https://github.com/python-jsonschema/jsonschema |
 | jsonschema-specifications | 2025.9.1 | MIT | https://github.com/python-jsonschema/jsonschema-specifications |
-| MarkupSafe | 3.0.3 | BSD-3-Clause | https://github.com/pallets/markupsafe/ |
+| MarkupSafe | 3.0.4 | BSD-3-Clause | https://github.com/pallets/markupsafe/ |
 | networkx | 3.6.1 | BSD-3-Clause | https://networkx.org/ |
-| packaging | 26.2 | Apache-2.0 OR BSD-2-Clause | https://github.com/pypa/packaging |
-| pluggy | 1.6.0 | MIT | https://pypi.org/project/pluggy/ |
+| packaging | 26.3 | Apache-2.0 OR BSD-2-Clause | https://github.com/pypa/packaging |
+| pluggy | 1.7.0 | MIT | https://github.com/pytest-dev/pluggy |
 | podman | 5.8.0 | Apache-2.0 | https://github.com/containers/podman-py |
-| proxy_tools | 0.1.0 | MIT | http://github.com/jtushman/proxy_tools |
 | psutil | 6.0.0 | BSD-3-Clause | https://github.com/giampaolo/psutil |
-| pycparser | 3.0 | BSD-3-Clause | https://github.com/eliben/pycparser |
 | pydantic | 2.13.4 | MIT | https://github.com/pydantic/pydantic |
-| pydantic_core | 2.46.5 | MIT | https://github.com/pydantic |
+| pydantic_core | 2.46.4 | MIT | https://github.com/pydantic |
 | pydantic-settings | 2.14.2 | MIT | https://github.com/pydantic/pydantic-settings |
+| Pygments | 2.21.0 | BSD-2-Clause | https://pygments.org |
 | PySide6 | 6.11.2 | LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only | https://pyside.org |
 | PySide6_Addons | 6.11.2 | LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only | https://pyside.org |
 | PySide6_Essentials | 6.11.2 | LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only | https://pyside.org |
 | pytest | 9.0.3 | MIT | https://docs.pytest.org/en/latest/ |
 | pytest-asyncio | 1.4.0 | Apache-2.0 | https://github.com/pytest-dev/pytest-asyncio |
-| python-dotenv | 1.2.2 | BSD-3-Clause | https://github.com/theskumar/python-dotenv |
+| python-dotenv | 1.2.4 | BSD-3-Clause | https://github.com/theskumar/python-dotenv |
 | python-multipart | 0.0.31 | Apache-2.0 | https://github.com/Kludex/python-multipart |
-| pythonnet | 3.2.1 | MIT | https://pythonnet.github.io/ |
 | pywebview | 6.2.1 | BSD License | https://pywebview.flowrl.com/ |
 | PyYAML | 6.0.2 | MIT | https://github.com/yaml/pyyaml |
 | QtPy | 2.4.3 | MIT | https://github.com/spyder-ide/qtpy |
 | redis | 5.0.8 | MIT | https://github.com/redis/redis-py |
 | referencing | 0.37.0 | MIT | https://github.com/python-jsonschema/referencing |
-| requests | 2.33.0 | Apache-2.0 | https://github.com/psf/requests |
+| requests | 2.34.2 | Apache-2.0 | https://github.com/psf/requests |
 | rpds-py | 2026.9.1 | MIT | https://github.com/crate-py/rpds |
 | ruff | 0.16.4 | MIT | https://github.com/astral-sh/ruff |
 | shiboken6 | 6.11.2 | LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only | https://pyside.org |
+| sniffio | 1.3.1 | MIT OR Apache-2.0 | https://github.com/python-trio/sniffio |
 | SQLAlchemy | 2.0.35 | MIT | https://www.sqlalchemy.org |
 | starlette | 1.3.1 | BSD-3-Clause | https://github.com/Kludex/starlette |
-| typing_extensions | 4.15.0 | PSF-2.0 | https://github.com/python/typing_extensions |
-| typing-inspection | 0.4.2 | MIT | https://github.com/pydantic/typing-inspection |
-| urllib3 | 2.7.0 | MIT | https://pypi.org/project/urllib3/ |
+| typing_extensions | 4.16.0 | PSF-2.0 | https://github.com/python/typing_extensions |
+| typing-inspection | 0.4.4 | MIT | https://github.com/pydantic/typing-inspection |
+| urllib3 | 2.8.0 | MIT | https://pypi.org/project/urllib3/ |
 | uvicorn | 0.49.0 | BSD-3-Clause | https://uvicorn.dev/ |
-| watchfiles | 1.2.0 | MIT | https://github.com/samuelcolvin/watchfiles |
+| uvloop | 0.23.0 | MIT | https://github.com/MagicStack/uvloop |
+| watchfiles | 1.3.0 | MIT | https://github.com/samuelcolvin/watchfiles |
 | websockets | 13.0.1 | BSD-3-Clause | https://github.com/python-websockets/websockets |
 
-### npm (83)
+### npm (88)
 
 | Name | Version | Licence | URL |
 |---|---|---|---|
@@ -150,6 +147,7 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 | get-proto | 1.0.1 | MIT | https://www.npmjs.com/package/get-proto |
 | gl-matrix | 3.4.4 | MIT | https://www.npmjs.com/package/gl-matrix |
 | gopd | 1.2.0 | MIT | https://www.npmjs.com/package/gopd |
+| hachure-fill | 0.5.2 | MIT | https://www.npmjs.com/package/hachure-fill |
 | has-symbols | 1.1.0 | MIT | https://www.npmjs.com/package/has-symbols |
 | has-tostringtag | 1.0.2 | MIT | https://www.npmjs.com/package/has-tostringtag |
 | hasown | 2.0.4 | MIT | https://www.npmjs.com/package/hasown |
@@ -166,7 +164,10 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 | minimist | 1.2.8 | MIT | https://www.npmjs.com/package/minimist |
 | ms | 2.1.3 | MIT | https://www.npmjs.com/package/ms |
 | murmurhash-js | 1.0.0 | MIT | https://www.npmjs.com/package/murmurhash-js |
+| path-data-parser | 0.1.0 | MIT | https://www.npmjs.com/package/path-data-parser |
 | pbf | 5.1.2 | BSD-3-Clause | https://www.npmjs.com/package/pbf |
+| points-on-curve | 0.2.0 | MIT | https://www.npmjs.com/package/points-on-curve |
+| points-on-path | 0.2.1 | MIT | https://www.npmjs.com/package/points-on-path |
 | potpack | 2.1.0 | ISC | https://www.npmjs.com/package/potpack |
 | protocol-buffers-schema | 3.6.1 | MIT | https://www.npmjs.com/package/protocol-buffers-schema |
 | proxy-from-env | 2.1.0 | MIT | https://www.npmjs.com/package/proxy-from-env |
@@ -174,6 +175,7 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 | react | 18.3.1 | MIT | https://www.npmjs.com/package/react |
 | react-dom | 18.3.1 | MIT | https://www.npmjs.com/package/react-dom |
 | resolve-protobuf-schema | 2.1.0 | MIT | https://www.npmjs.com/package/resolve-protobuf-schema |
+| roughjs | 4.6.6 | MIT | https://www.npmjs.com/package/roughjs |
 | scheduler | 0.23.2 | MIT | https://www.npmjs.com/package/scheduler |
 | three | 0.185.1 | MIT | https://www.npmjs.com/package/three |
 | tinyqueue | 3.0.0 | ISC | https://www.npmjs.com/package/tinyqueue |
@@ -182,30 +184,27 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 
 ## Development, build and test components (not distributed)
 
-### Python (20)
+### Python (17)
 
 | Name | Version | Licence | URL |
 |---|---|---|---|
 | altgraph | 0.17.5 | MIT | https://github.com/ronaldoussoren/altgraph |
-| attrs | 26.1.0 | MIT | https://github.com/python-attrs/attrs |
 | cachebox | 5.2.3 | MIT | https://github.com/awolverp/cachebox |
 | deepdiff | 9.1.0 | MIT | https://zepworks.com/deepdiff/ |
-| lxml | 6.1.1 | BSD-3-Clause | https://github.com/lxml/lxml |
-| numpy | 2.5.1 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | https://numpy.org |
+| lxml | 6.1.3 | BSD-3-Clause | https://github.com/lxml/lxml |
+| numpy | 2.5.4 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | https://numpy.org |
 | orderly-set | 5.5.0 | MIT | https://github.com/seperman/orderly-set |
-| pandas | 3.0.3 | BSD License | https://pandas.pydata.org |
-| pefile | 2024.8.26 | MIT | https://github.com/erocarrera/pefile |
+| pandas | 3.1.0 | BSD-3-Clause | https://pandas.pydata.org |
 | pyang | 2.7.1 | BSD | https://github.com/mbj4668/pyang |
 | pybatfish | 2025.7.7.2423 | Apache-2.0 | https://github.com/batfish/pybatfish |
 | pyinstaller | 6.22.2 | GNU General Public License v2 (GPLv2) | https://pyinstaller.org |
-| pyinstaller-hooks-contrib | 2026.8 | Apache-2.0 OR GNU General Public License v2 (GPLv2) | https://github.com/pyinstaller/pyinstaller-hooks-contrib |
-| python-dateutil | 2.9.0.post0 | Dual License | https://github.com/dateutil/dateutil |
-| pywin32-ctypes | 0.2.3 | BSD-3-Clause | https://github.com/enthought/pywin32-ctypes |
+| pyinstaller-hooks-contrib | 2026.9 | Apache-2.0 OR GNU General Public License v2 (GPLv2) | https://github.com/pyinstaller/pyinstaller-hooks-contrib |
+| python-dateutil | 3.0.0 | Dual License | https://github.com/dateutil/dateutil |
 | requests-toolbelt | 1.0.0 | Apache-2.0 | https://github.com/requests/toolbelt |
-| setuptools | 84.0.0 | MIT | https://github.com/pypa/setuptools |
+| setuptools | 84.2.1 | MIT | https://github.com/pypa/setuptools |
 | simplejson | 4.2.0 | MIT OR AFL-2.1 | https://github.com/simplejson/simplejson |
 | six | 1.17.0 | MIT | https://github.com/benjaminp/six |
-| tzdata | 2026.3 | Apache-2.0 | https://github.com/python/tzdata |
+| tzdata | 2026.5 | Apache-2.0 | https://github.com/python/tzdata |
 
 ### npm (216)
 
