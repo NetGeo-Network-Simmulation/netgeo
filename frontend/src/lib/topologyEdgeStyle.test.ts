@@ -8,7 +8,7 @@ describe('topologyEdgeVisual', () => {
     ['dac', 'DAC', '10 3'],
     ['aoc', 'AOC', '10 3 2 3'],
     ['coax', 'Coax', '1 3'],
-    ['serial', 'Serial', '7 4'],
+    ['serial', 'Serial', undefined],
   ])('maps %s media to its visual language', (media, label, dash) => {
     const visual = topologyEdgeVisual({ media, linkType: 'copper', status: 'up' });
     expect(visual.label).toBe(label);

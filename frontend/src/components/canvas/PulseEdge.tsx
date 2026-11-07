@@ -8,12 +8,30 @@
 import {
   BaseEdge,
   EdgeLabelRenderer,
-  getBezierPath,
+  Position,
   useInternalNode,
+  useStore,
   type EdgeProps,
 } from '@xyflow/react';
 import type { PacketPulse } from '@/store/labStore';
+import { useUiStore } from '@/store/uiStore';
+import { routingOf, useTopoUiStore } from '@/store/topoUiStore';
 import { getFloatingEdgeParams } from './floatingEdge';
+import { edgePath, showEdgeDetail, zigzagPath } from './edgeRouting';
+
+/** Port-label anchor next to a cable end, pushed outward from the icon. */
+export function portLabelPos(x: number, y: number, side: Position) {
+  switch (side) {
+    case Position.Right:
+      return { x: x + 6, y: y - 4, anchor: 'start' as const };
+    case Position.Left:
+      return { x: x - 6, y: y - 4, anchor: 'end' as const };
+    case Position.Top:
+      return { x: x + 5, y: y - 6, anchor: 'start' as const };
+    default:
+      return { x: x + 5, y: y + 12, anchor: 'start' as const };
+  }
+}
 
 export interface PulseEdgeData extends Record<string, unknown> {
   pulse?: PacketPulse;
@@ -25,10 +43,19 @@ export interface PulseEdgeData extends Record<string, unknown> {
   a_iface?: string;
   b_iface?: string;
   statusFill?: string;
+  /** Per-end dot fill (a = source end); falls back to statusFill. */
+  aFill?: string;
+  bFill?: string;
+  aPort?: string;
+  bPort?: string;
+  /** Serial cable: lightning zig-zag instead of a routed path. */
+  zigzag?: boolean;
   mediaLabel?: string;
 }
 
 export function PulseEdge(props: EdgeProps) {
+  const mode = useTopoUiStore((s) => routingOf(s.edgeRouting, useUiStore.getState().projectId));
+  const detail = useStore((s) => showEdgeDetail(s.transform[2]));
   const sourceNode = useInternalNode(props.source);
   const targetNode = useInternalNode(props.target);
 
@@ -36,7 +63,8 @@ export function PulseEdge(props: EdgeProps) {
   if (!sourceNode || !targetNode) return null;
 
   const { sx, sy, tx, ty, sourcePos, targetPos } = getFloatingEdgeParams(sourceNode, targetNode);
-  const [path, labelX, labelY] = getBezierPath({
+  const data = (props.data ?? {}) as PulseEdgeData;
+  const [routed, routedX, routedY] = edgePath(mode, {
     sourceX: sx,
     sourceY: sy,
     sourcePosition: sourcePos,
@@ -44,7 +72,15 @@ export function PulseEdge(props: EdgeProps) {
     targetY: ty,
     targetPosition: targetPos,
   });
-  const data = (props.data ?? {}) as PulseEdgeData;
+  const path = data.zigzag ? zigzagPath(sx, sy, tx, ty) : routed;
+  const labelX = data.zigzag ? (sx + tx) / 2 : routedX;
+  const labelY = data.zigzag ? (sy + ty) / 2 : routedY;
+  const aFill = data.aFill ?? data.statusFill ?? 'var(--ng-fg-muted)';
+  const bFill = data.bFill ?? data.statusFill ?? 'var(--ng-fg-muted)';
+  const ends = [
+    { x: sx, y: sy, side: sourcePos, text: data.aPort },
+    { x: tx, y: ty, side: targetPos, text: data.bPort },
+  ];
   const pulse = data.pulse;
   // Show Figma-style endpoint handles on hover or selection.
   const showHandles = props.selected;
@@ -62,8 +98,25 @@ export function PulseEdge(props: EdgeProps) {
       )}
 
       <g pointerEvents="none">
-        <circle cx={sx} cy={sy} r={3} fill={data.statusFill ?? 'var(--ng-fg-muted)'} stroke="var(--ng-panel)" strokeWidth={1} />
-        <circle cx={tx} cy={ty} r={3} fill={data.statusFill ?? 'var(--ng-fg-muted)'} stroke="var(--ng-panel)" strokeWidth={1} />
+        <circle cx={sx} cy={sy} r={3.5} fill={aFill} stroke="var(--ng-panel)" strokeWidth={1.2} />
+        <circle cx={tx} cy={ty} r={3.5} fill={bFill} stroke="var(--ng-panel)" strokeWidth={1.2} />
+        {detail &&
+          ends.map((e, i) => {
+            if (!e.text) return null;
+            const p = portLabelPos(e.x, e.y, e.side);
+            return (
+              <text
+                key={i}
+                x={p.x}
+                y={p.y}
+                textAnchor={p.anchor}
+                className="fill-fg/70 font-mono"
+                style={{ fontSize: 8, paintOrder: 'stroke', stroke: 'var(--ng-panel)', strokeWidth: 2.5 }}
+              >
+                {e.text}
+              </text>
+            );
+          })}
         <title>{data.mediaLabel ?? 'Unplanned link'}</title>
       </g>
 

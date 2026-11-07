@@ -22,6 +22,8 @@ export interface EdgeVisual {
   opacity: number;
   label: string;
   statusFill: string;
+  /** Serial cables draw as a lightning zig-zag. */
+  zigzag?: boolean;
 }
 
 const STATUS_FILL: Record<LinkStatus, string> = {
@@ -29,7 +31,7 @@ const STATUS_FILL: Record<LinkStatus, string> = {
   down: 'var(--ng-danger)',
   admin_down: 'var(--ng-warning)',
   errored: 'var(--ng-danger)',
-  unknown: 'var(--ng-fg-muted)',
+  unknown: 'var(--ng-warning)',
 };
 
 /** Pure mapping shared by the canvas and its legend/specs. */
@@ -67,7 +69,7 @@ export function topologyEdgeVisual({
   } else if (media === 'coax') {
     visual = { stroke: 'var(--ng-fg)', strokeWidth: 2.2, strokeDasharray: '1 3', opacity: 0.85, label: 'Coax' };
   } else if (media === 'serial') {
-    visual = { stroke: 'var(--ng-fg-subtle)', strokeWidth: 2, strokeDasharray: '7 4', opacity: 0.9, label: 'Serial' };
+    visual = { stroke: 'var(--ng-danger)', strokeWidth: 1.8, opacity: 0.95, label: 'Serial', zigzag: true };
   } else {
     visual = { stroke: 'var(--ng-fg-muted)', strokeWidth: 2, opacity: 0.9, label: 'Copper' };
   }

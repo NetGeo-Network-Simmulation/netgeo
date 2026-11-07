@@ -18,6 +18,7 @@ import {
   Background,
   BackgroundVariant,
   ConnectionMode,
+  ControlButton,
   Controls,
   MiniMap,
   Panel,
@@ -43,7 +44,7 @@ import { ConfirmDialog } from '@/components/shell/ConfirmDialog';
 import { useTopologyStore } from '@/store/topologyStore';
 import { useUiStore } from '@/store/uiStore';
 import { useLabStore } from '@/store/labStore';
-import { useTopoUiStore, type OverlayKey } from '@/store/topoUiStore';
+import { routingOf, useTopoUiStore, type OverlayKey } from '@/store/topoUiStore';
 import { nodesApi, linksApi, physicalApi, projectsApi } from '@/api/client';
 import { placeDevice } from '@/lib/placeDevice';
 import { mediaForIfaceTypes } from '@/lib/cableMedia';
@@ -78,6 +79,8 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   const setCenterOn = useTopoUiStore((s) => s.setCenterOn);
   const setDeleteSelected = useTopoUiStore((s) => s.setDeleteSelected);
   const overlays = useTopoUiStore((s) => s.overlays);
+  const routing = useTopoUiStore((s) => routingOf(s.edgeRouting, projectId));
+  const setEdgeRouting = useTopoUiStore((s) => s.setEdgeRouting);
   const inspectorPinned = useTopoUiStore((s) => s.inspectorPinned);
   const topologyQ = useQuery({
     queryKey: ['topology', projectId],
@@ -167,6 +170,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             mode: n.mode,
             status: n.status,
             ip: mgmtIp(n),
+            gateway: nodeGateway(n),
             highlight: member,
             dim: protoActive && !member,
             icon: typeof n.intent?.icon === 'string' ? (n.intent.icon as string) : undefined,
@@ -224,6 +228,8 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             label: `${visual.label}${l.bandwidth ? ` · ${l.bandwidth >= 1000 ? `${l.bandwidth / 1000}G` : `${l.bandwidth}M`}` : ''}${cable?.label === 'estimate' ? ` · ${cable.length_m} m estimate` : ''}`,
             mediaLabel: visual.label,
             statusFill: visual.statusFill,
+            zigzag: visual.zigzag,
+            ...endData(nodesMap, l, visual.statusFill),
             // Stashed for onReconnect rollback (not rendered).
             a_iface: l.a_iface,
             b_iface: l.b_iface,
@@ -615,7 +621,17 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         defaultEdgeOptions={{ type: 'pulse', reconnectable: true }}
       >
         <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--ng-border)" />
-        <Controls position="bottom-right" className="!border-fg/10 !bg-fg/5 backdrop-blur" />
+        <Controls position="bottom-right" className="!border-fg/10 !bg-fg/5 backdrop-blur">
+          <ControlButton
+            onClick={() => projectId && setEdgeRouting(projectId, routing === 'orthogonal' ? 'curve' : 'orthogonal')}
+            title={routing === 'orthogonal' ? 'Cables: right-angle (click for curves)' : 'Cables: curved (click for right-angle)'}
+            aria-label="Toggle cable routing"
+          >
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <path d={routing === 'orthogonal' ? 'M2 12V4h6v8h6' : 'M2 12C2 4 14 12 14 4'} />
+            </svg>
+          </ControlButton>
+        </Controls>
 
         {portTarget && portTargetNode && (
           <Panel position="top-center" className="!mt-14">
@@ -875,6 +891,12 @@ function CanvasToolbar({
 
 /* ----------------------------- helpers ----------------------------------- */
 /** First configured interface address — the device's management IP for the card. */
+/** Default gateway from the node's free-form `intent.gateway` (same source Problems reads). */
+export function nodeGateway(node: NodeModel): string | undefined {
+  const gw = (node.intent as Record<string, unknown> | null | undefined)?.gateway;
+  return typeof gw === 'string' && gw ? gw : undefined;
+}
+
 function mgmtIp(node: NodeModel): string | undefined {
   return node.interfaces.find((i) => i.ip.length > 0)?.ip[0];
 }
@@ -885,6 +907,25 @@ function mgmtIp(node: NodeModel): string | undefined {
  * lazy, robust check (works whatever nested shape the engine writes).
  * ponytail: highlight-only heuristic; no per-node engine/diagnostics call.
  */
+/** Port names + per-end status dot; an admin-disabled port reads as down. */
+function endData(nodes: Map<string, NodeModel>, l: LinkModel, linkFill: string) {
+  const find = (id: string) => {
+    for (const n of nodes.values()) {
+      const i = n.interfaces.find((x) => x.id === id);
+      if (i) return i;
+    }
+    return undefined;
+  };
+  const a = find(l.a_iface);
+  const b = find(l.b_iface);
+  return {
+    aPort: a?.name,
+    bPort: b?.name,
+    aFill: a && !a.admin_enabled ? 'var(--ng-danger)' : linkFill,
+    bFill: b && !b.admin_enabled ? 'var(--ng-danger)' : linkFill,
+  };
+}
+
 function nodeInOverlay(n: NodeModel, o: Record<OverlayKey, boolean>): boolean {
   if (!n.intent) return false;
   const bag = JSON.stringify(n.intent).toLowerCase();

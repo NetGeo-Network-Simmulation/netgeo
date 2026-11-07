@@ -6,6 +6,7 @@
  * global `F` shortcut can drive React Flow without prop-drilling the instance.
  */
 import { create } from 'zustand';
+import { DEFAULT_EDGE_ROUTING, type EdgeRouting } from '@/components/canvas/edgeRouting';
 import { useUiStore } from './uiStore';
 
 export type TopoTool = 'select' | 'link' | 'group';
@@ -18,7 +19,19 @@ export interface FlowPos {
   y: number;
 }
 
+const ROUTING_KEY = 'ng.edgeRouting';
+function loadRouting(): Record<string, EdgeRouting> {
+  try {
+    return JSON.parse(localStorage.getItem(ROUTING_KEY) ?? '{}') as Record<string, EdgeRouting>;
+  } catch {
+    return {};
+  }
+}
+
 interface TopoUiState {
+  /** Edge routing per project id (persisted); missing = orthogonal default. */
+  edgeRouting: Record<string, EdgeRouting>;
+  setEdgeRouting: (projectId: string, mode: EdgeRouting) => void;
   tool: TopoTool;
   /** Flow-coords where a picked device should land (double-click), else null.
    *  The picker's open/close state lives in uiStore.activeModal ('devicePicker'). */
@@ -45,6 +58,17 @@ interface TopoUiState {
 }
 
 export const useTopoUiStore = create<TopoUiState>((set) => ({
+  edgeRouting: loadRouting(),
+  setEdgeRouting: (projectId, mode) =>
+    set((s) => {
+      const edgeRouting = { ...s.edgeRouting, [projectId]: mode };
+      try {
+        localStorage.setItem(ROUTING_KEY, JSON.stringify(edgeRouting));
+      } catch {
+        /* storage unavailable: keep in-memory */
+      }
+      return { edgeRouting };
+    }),
   tool: 'select',
   pickerPos: null,
   inspectorPinned: false,
@@ -72,3 +96,7 @@ export const useTopoUiStore = create<TopoUiState>((set) => ({
   setCenterOn: (centerOn) => set({ centerOn }),
   setDeleteSelected: (deleteSelected) => set({ deleteSelected }),
 }));
+
+/** Routing for a project, orthogonal unless the user chose curve. */
+export const routingOf = (m: Record<string, EdgeRouting>, id: string | null): EdgeRouting =>
+  (id && m[id]) || DEFAULT_EDGE_ROUTING;

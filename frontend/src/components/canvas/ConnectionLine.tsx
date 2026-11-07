@@ -3,7 +3,10 @@
  * Dashed stroke with a glow dot at the free end tracks the cursor.
  * Registered via `connectionLineComponent` prop on ReactFlow.
  */
-import { getBezierPath, type ConnectionLineComponentProps } from '@xyflow/react';
+import type { ConnectionLineComponentProps } from '@xyflow/react';
+import { useUiStore } from '@/store/uiStore';
+import { routingOf, useTopoUiStore } from '@/store/topoUiStore';
+import { edgePath } from './edgeRouting';
 
 export function ConnectionLine({
   fromX,
@@ -13,7 +16,8 @@ export function ConnectionLine({
   toY,
   toPosition,
 }: ConnectionLineComponentProps) {
-  const [path] = getBezierPath({ sourceX: fromX, sourceY: fromY, sourcePosition: fromPosition, targetX: toX, targetY: toY, targetPosition: toPosition });
+  const mode = useTopoUiStore((s) => routingOf(s.edgeRouting, useUiStore.getState().projectId));
+  const [path] = edgePath(mode, { sourceX: fromX, sourceY: fromY, sourcePosition: fromPosition, targetX: toX, targetY: toY, targetPosition: toPosition });
 
   return (
     <g>
