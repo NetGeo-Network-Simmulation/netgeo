@@ -29,6 +29,7 @@ beforeEach(() => {
   vi.spyOn(performance, 'now').mockImplementation(() => now);
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
   // happy-dom has no SVG geometry
+  Object.assign(Object.getPrototypeOf(document.createElementNS('http://www.w3.org/2000/svg', 'g')), { getBBox: () => ({ x: 0, y: 0, width: 100, height: 60 }) });
   Object.assign(Element.prototype, {
     getTotalLength: () => 40,
     getPointAtLength: () => ({ x: 20, y: 20 }),
@@ -51,6 +52,36 @@ describe('PencilLoader', () => {
     await run(3500);
     expect(onDone).toHaveBeenCalledTimes(1);
     act(() => m.root.unmount());
+  });
+
+  // ready -> onDone must stay within Surya's 1.8 s budget wherever ready lands.
+  async function doneAfterReady(warm: (m: ReturnType<typeof mount>) => Promise<void>) {
+    const onDone = vi.fn();
+    const m = mount({ ready: false, onDone });
+    await warm(m);
+    expect(onDone).not.toHaveBeenCalled();
+    m.set({ ready: true, onDone });
+    const t0 = now;
+    for (let i = 0; i < 200 && !onDone.mock.calls.length; i++) await run(16);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    const dt = now - t0; act(() => m.root.unmount());
+    return dt;
+  }
+  const until = (m: ReturnType<typeof mount>, ok: () => boolean) => async () => { for (let i = 0; i < 2000 && !ok(); i++) await run(16); expect(ok()).toBe(true); void m; };
+  it('hands over within 1.8 s when ready arrives mid-draw', async () => {
+    expect(await doneAfterReady(async () => { await run(700); })).toBeLessThanOrEqual(1800);
+  });
+  it('hands over within 1.8 s when ready arrives mid-erase', async () => {
+    let erasing = () => false;
+    const dt = await doneAfterReady(async (m) => { erasing = () => m.host.querySelector('[data-p="trail"]')!.childNodes.length > 0; await until(m, erasing)(); await run(160); });
+    expect(dt).toBeLessThanOrEqual(1800);
+  });
+  it('hands over within 1.8 s when ready arrives during the final hold', async () => {
+    const dt = await doneAfterReady(async (m) => {
+      const fin = () => m.host.firstElementChild!.getAttribute('data-phase') === 'finale';
+      await until(m, fin)(); await run(3000); // well into the hold (finale drawn, 1.7 s hold running)
+    });
+    expect(dt).toBeLessThanOrEqual(1800);
   });
 
   it('cancels pending animation frames on unmount', async () => {

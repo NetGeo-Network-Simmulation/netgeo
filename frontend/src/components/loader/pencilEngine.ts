@@ -36,7 +36,8 @@ export function startPencil(p: PencilParts, hooks: PencilHooks = {}) {
   const { svg, art, L, W, A, pk, pen, trail, crumbs } = p;
   const rc = rough.svg(svg);
   const P = { x: 186, y: 40, a: 0, tilt: -14 };
-  let IDLE = true, SPD = 1, dead = false, ready = false, raf = 0;
+  let IDLE = true, SPD = 1, dead = false, ready = false, rush = false, inFinale = false, readyAt = 0, raf = 0;
+  const DEADLINE = 1800, FINAL_HOLD = 450; // ready -> onDone budget (Surya)
   const live = new Set<number>(); // pending one-shot rAF ids, cancelled on stop()
 
   function frame(ms: number, step: (u: number, n: number) => void, detached = false) {
@@ -46,13 +47,24 @@ export function startPencil(p: PencilParts, hooks: PencilHooks = {}) {
       const f = (n: number) => {
         live.delete(id);
         if (dead) { if (!detached) rej(CANCELLED); return; }
-        const u = Math.min(1, (n - t0) / ms); step(u, n);
+        const u = rush && !detached ? 1 : Math.min(1, (n - t0) / ms); step(u, n); // rush: ready fast-forwards every non-finale frame
         if (u < 1) { id = requestAnimationFrame(f); live.add(id); } else res();
       };
       id = requestAnimationFrame(f); live.add(id);
     });
   }
-  const tick = (n: number) => { if (dead) return; if (IDLE) pose(n, false); raf = requestAnimationFrame(tick); };
+  // Hold that ready shortens to FINAL_HOLD after it arrives (or after the hold starts).
+  const hold = (ms: number) => new Promise<void>((res, rej) => {
+    const t0 = performance.now(); let id = 0;
+    const f = () => {
+      live.delete(id); if (dead) { rej(CANCELLED); return; }
+      const t = performance.now();
+      if (t >= (ready ? Math.min(t0 + ms, Math.max(t0, readyAt) + FINAL_HOLD) : t0 + ms)) res(); else { id = requestAnimationFrame(f); live.add(id); }
+    };
+    id = requestAnimationFrame(f); live.add(id);
+  });
+  function finish() { if (dead) return; dead = true; hooks.onPhase?.('done'); }
+  const tick = (n: number) => { if (dead) return; if (ready && performance.now() - readyAt >= DEADLINE) { finish(); return; } if (IDLE) pose(n, false); raf = requestAnimationFrame(tick); };
   raf = requestAnimationFrame(tick);
 
   function pose(n: number, wob: boolean) {
@@ -72,7 +84,7 @@ export function startPencil(p: PencilParts, hooks: PencilHooks = {}) {
     IDLE = false; const a0 = P.a, t0 = P.tilt;
     return frame(SP.flip / SPD, (u, n) => { const e = eob(u); P.a = a0 + (to - a0) * e; P.tilt = t0 * (1 - u); pose(n, false); });
   }
-  const pause = (r: [number, number]) => frame(r[0] + Math.random() * (r[1] - r[0]), () => {});
+  const pause = (r: [number, number]) => frame((r[0] + Math.random() * (r[1] - r[0])) / SPD, () => {});
   const hide = (ps: SVGPathElement[]) => ps.forEach((x) => { const l = x.getTotalLength(); x.style.strokeDasharray = `${l} ${l}`; x.style.strokeDashoffset = String(l); });
   const paths = (g: Element) => Array.from(g.querySelectorAll('path')) as SVGPathElement[];
   function split(g: Element) {
@@ -99,7 +111,7 @@ export function startPencil(p: PencilParts, hooks: PencilHooks = {}) {
       const l = x.getTotalLength(); if (l < 0.5) continue;
       const s = x.getPointAtLength(0), d = Math.hypot(s.x - P.x, s.y - P.y);
       if (d > 3) await moveTo(s, Math.min(12, d / 5), Math.min(300, 70 + d * 2.4) / SPD);
-      await frame(60 + l / (rate * SPD), (u, n) => { const e = eio(u); x.style.strokeDashoffset = String(l * (1 - e)); const q = x.getPointAtLength(e * l); P.x = q.x; P.y = q.y; pose(n, true); });
+      await frame((60 + l / rate) / SPD, (u, n) => { const e = eio(u); x.style.strokeDashoffset = String(l * (1 - e)); const q = x.getPointAtLength(e * l); P.x = q.x; P.y = q.y; pose(n, true); });
       await pause(gap || SP.strokePause);
     }
   }
@@ -145,7 +157,7 @@ export function startPencil(p: PencilParts, hooks: PencilHooks = {}) {
   }
 
   async function finale() {
-    hooks.onPhase?.('finale'); hooks.onCaption?.('Ready');
+    inFinale = true; rush = false; hooks.onPhase?.('finale'); hooks.onCaption?.('Ready');
     const s = seed();
     WORD.forEach((d, k) => W.appendChild(rc.path(big(d), o(s + 20 + k, 3.2, 0, Math.min(R * 0.35, 0.9)))));
     split(W); const wp = paths(W); hide(wp);
@@ -170,16 +182,15 @@ export function startPencil(p: PencilParts, hooks: PencilHooks = {}) {
         await erase();
       }
       await finale();
-      if (ready) { await frame(450, () => {}); hooks.onPhase?.('done'); return; }
-      await frame(SP.finalHold, () => {});
-      if (ready) { hooks.onPhase?.('done'); return; }
-      await erase();
+      await hold(SP.finalHold);
+      if (ready) { finish(); return; }
+      inFinale = false; await erase();
     }
   }
   loop().catch((e) => { if (e !== CANCELLED) throw e; });
 
   return {
-    setReady() { ready = true; SPD = 2.2; }, // hurry whatever is left
+    setReady() { if (ready) return; ready = true; readyAt = performance.now(); SPD = 2.2; rush = !inFinale; }, // hurry whatever is left
     stop() { dead = true; cancelAnimationFrame(raf); live.forEach((id) => cancelAnimationFrame(id)); live.clear(); },
   };
 }
