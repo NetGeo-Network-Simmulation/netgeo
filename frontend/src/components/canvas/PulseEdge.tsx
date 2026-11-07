@@ -17,6 +17,7 @@ import type { PacketPulse } from '@/store/labStore';
 import { useUiStore } from '@/store/uiStore';
 import { routingOf, useTopoUiStore } from '@/store/topoUiStore';
 import { getFloatingEdgeParams } from './floatingEdge';
+import { edgeStroke } from '@/lib/topologyEdgeStyle';
 import { edgePath, showEdgeDetail, zigzagPath } from './edgeRouting';
 
 /** Port-label anchor next to a cable end, pushed outward from the icon. */
@@ -50,6 +51,7 @@ export interface PulseEdgeData extends Record<string, unknown> {
   bPort?: string;
   /** Serial cable: lightning zig-zag instead of a routed path. */
   zigzag?: boolean;
+  rails?: boolean;
   mediaLabel?: string;
 }
 
@@ -87,7 +89,11 @@ export function PulseEdge(props: EdgeProps) {
 
   return (
     <>
-      <BaseEdge id={props.id} path={path} style={props.style} />
+      <BaseEdge id={props.id} path={path} style={{ ...props.style, stroke: edgeStroke({ stroke: String(props.style?.stroke ?? 'var(--ng-fg-muted)') }, props.selected) }} />
+      {data.rails && (
+        // Inner bg-coloured stroke carves the thick line into two parallel rails.
+        <path d={path} fill="none" stroke="var(--ng-panel)" strokeWidth={2} pointerEvents="none" />
+      )}
 
       {/* Figma-style endpoint circles — visible when edge is selected. */}
       {showHandles && (
@@ -133,7 +139,7 @@ export function PulseEdge(props: EdgeProps) {
       {pulse && (
         // Keyed by pulse so a new pulse restarts the SMIL animation.
         <g key={pulse.key} pointerEvents="none" className="motion-reduce:hidden">
-          <circle r={5} fill="var(--ng-warning)" stroke="var(--ng-panel)" strokeWidth={1.5}>
+          <circle r={5} fill="var(--ng-primary)" stroke="var(--ng-panel)" strokeWidth={1.5}>
             <animateMotion
               dur="0.9s"
               repeatCount="1"

@@ -35,8 +35,8 @@ describe('cable style', () => {
   it('maps copper/fiber/serial/wireless', () => {
     expect(v('cat6', 'copper').stroke).toBe('var(--ng-fg-muted)');
     expect(v('cat6', 'copper').strokeDasharray).toBeUndefined();
-    expect(v('smf_os2', 'fiber').stroke).toBe('var(--ng-warning)');
-    expect(v('serial', 'copper')).toMatchObject({ stroke: 'var(--ng-danger)', zigzag: true });
+    expect(v('smf_os2', 'fiber')).toMatchObject({ stroke: 'var(--ng-fg-muted)', rails: true });
+    expect(v('serial', 'copper')).toMatchObject({ stroke: 'var(--ng-fg-muted)', zigzag: true });
     expect(v(undefined, 'wireless').strokeDasharray).toBeTruthy();
   });
   it('unknown status dot is amber', () => {

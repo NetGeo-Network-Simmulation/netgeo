@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { topologyEdgeVisual } from './topologyEdgeStyle';
+import { edgeStroke, topologyEdgeVisual } from './topologyEdgeStyle';
 
 describe('topologyEdgeVisual', () => {
   it.each([
@@ -28,5 +28,24 @@ describe('topologyEdgeVisual', () => {
     expect(topologyEdgeVisual({ media: 'cat6', linkType: 'copper' }).strokeDasharray).toBeUndefined();
     expect(topologyEdgeVisual({ media: 'cat6', linkType: 'copper', wiring: 'crossover' }).strokeDasharray).toBe('7 4');
     expect(topologyEdgeVisual({ media: 'cat6', linkType: 'copper', wiring: 'rollover' }).strokeDasharray).toBe('2 3');
+  });
+
+  it('distinguishes cable types by pattern, never by hue', () => {
+    const v = (media: string | null, linkType: 'copper' | 'wireless' | 'virtual') =>
+      topologyEdgeVisual({ media, linkType });
+    const copper = v('cat6a', 'copper');
+    expect([copper.strokeDasharray, copper.rails, copper.zigzag]).toEqual([undefined, undefined, undefined]);
+    expect(v('smf_os2', 'copper').rails).toBe(true);
+    expect(v(null, 'wireless').strokeDasharray).toBe('2 6');
+    expect(v('serial', 'copper').zigzag).toBe(true);
+    for (const [m, t] of [['cat6a', 'copper'], ['smf_os2', 'copper'], ['dac', 'copper'], ['aoc', 'copper'], ['coax', 'copper'], ['serial', 'copper'], [null, 'wireless'], [null, 'virtual']] as const) {
+      expect(v(m, t).stroke).toBe('var(--ng-fg-muted)');
+    }
+  });
+
+  it('uses the accent only when selected', () => {
+    const visual = topologyEdgeVisual({ media: 'cat6', linkType: 'copper' });
+    expect(edgeStroke(visual, true)).toBe('var(--ng-primary)');
+    expect(edgeStroke(visual, false)).toBe('var(--ng-fg-muted)');
   });
 });

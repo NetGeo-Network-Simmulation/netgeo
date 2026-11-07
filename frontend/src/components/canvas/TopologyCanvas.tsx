@@ -229,6 +229,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             mediaLabel: visual.label,
             statusFill: visual.statusFill,
             zigzag: visual.zigzag,
+            rails: visual.rails,
             ...endData(nodesMap, l, visual.statusFill),
             // Stashed for onReconnect rollback (not rendered).
             a_iface: l.a_iface,
@@ -778,6 +779,7 @@ function EdgeLegend() {
         <span key={label} className="flex items-center gap-1">
           <svg width="24" height="8" aria-hidden="true">
             <line x1="1" y1="4" x2="23" y2="4" stroke={visual.stroke} strokeWidth={visual.strokeWidth} strokeDasharray={visual.strokeDasharray} opacity={visual.opacity} />
+            {visual.rails && <line x1="1" y1="4" x2="23" y2="4" stroke="var(--ng-panel)" strokeWidth={2} />}
           </svg>
           {label}
         </span>
