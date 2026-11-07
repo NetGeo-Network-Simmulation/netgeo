@@ -421,6 +421,11 @@ def _build_rollout(key, out):
         for i in range(count):
             fx.rj45(port_panel, (i - (count - 1) / 2) * 20, 0, leds=('led-off', 'led-off'))
         port_panel.build()
+        for item in sku.get('hooks', ()):  # round APs have no front/rear plane: anchors only (top = radios/ring, rim = RJ-45 plate)
+            if item['plane'] == 'top':
+                m.empty(item['name'], item['x'], item['z'], hz, **item['extras'], plane='top')
+            else:
+                m.empty(item['name'], item['x'], -ry, item['z'], **item['extras'], plane='front')
         margin = hz - 11  # frame height above and below the 22 mm port plate (13 mm on the cAP ax)
         for z in (-(11 + margin / 2), 11 + margin / 2):
             m.box('ear-white', (0, -ry + 1, z), (pw + 6, 2, margin), skip='+y')
@@ -737,6 +742,7 @@ def _build_power(key, out):
     if sku.get('boot'):
         r_top, r_end = sku['boot']
         _boot_z(m, r_top, r_end, 2 * sku['shift_z'], -sku['H'] / 2)
+    _emit_hooks(m, sku, front, rear)
     return _finish(m, sku, front, rear, out, anchors=anchors, shift_z=sku.get('shift_z', 0.0))
 
 

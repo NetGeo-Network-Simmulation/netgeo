@@ -1266,7 +1266,14 @@ def ubiquiti_u6_pro():
 
 
 def ubiquiti_u7_pro():
-    return _unifi_ap('ubiquiti-u7-pro', 206, 46, 'U7 Pro')
+    # S4 hooks (preview): pack interfaces 1-3 are virtual radios (top-plane anchors, z = depth offset), 4 = eth0, the single 1/2.5 GbE RJ-45.
+    # The builder draws that jack in a rim plate (-Y); the official bottom view shows it in an underside recess, so the model is NOT verified.
+    h = Hooks()
+    for i, name in enumerate(('radio-2g4', 'radio-5g', 'radio-6g')):
+        h.port('top', 'radio', 'wifi', i + 1, (i - 1) * 40, 0, name)
+    h.port('rim', 'rj45', 'eth', 4, 0, 0, 'eth0', role='uplink')
+    h.led('top', 'led_sys_status', 0, 0, kind='ring', colors=['white', 'blue'])
+    return _unifi_ap('ubiquiti-u7-pro', 206, 46, 'U7 Pro') | {'hooks': h.items}
 
 
 def _server(prefix, skin, W, H, L, model, drives, columns, drive_kind='2.5', psus=2, slots=(), bay_wh=None):
@@ -1566,7 +1573,11 @@ def ruckus_r770():
     brand = {'logo': (-100, 10.0, 5.6), 'title': (-100, -2.5, 3.4, 'l'), 'line': (-100, -8.0, -66)}
     extras = [('led-green', 96, 12, 'STATUS', 5.0), ('reset', 96, -12, 'RST', -17.0)]
     notes = [('text', 38, 5.2, 'PoE 10G', 1.4, 'c', 'ink_dim'), ('text', 62, 5.2, '1G', 1.4, 'c', 'ink_dim')]
-    return _ap('ruckus-r770', 'ruckus-ap', 233, 59, 233, 'R770', [(38, -4), (62, -4)], brand, extras, notes, chamfer=14.0)
+    # S4 hooks (preview): the datasheet photo shows two RJ-45 + DC jack + USB on the rim but does not say which RJ-45 is the 10G PoE port, so eth0/eth1 order is unconfirmed.
+    h = Hooks().port('front', 'rj45', 'eth', 1, 38, -4, 'eth0', 'rj45', role='uplink').port('front', 'rj45', 'eth', 2, 62, -4, 'eth1', 'rj45')
+    h.led('front', 'led_sys_status', 96, 12, w=5.0, h=5.0)
+    h.btn('front', 'btn_reset', 96, -12, action='reset')
+    return _ap('ruckus-r770', 'ruckus-ap', 233, 59, 233, 'R770', [(38, -4), (62, -4)], brand, extras, notes, chamfer=14.0) | {'hooks': h.items, 'hook_leds': True}
 
 
 
@@ -2557,6 +2568,14 @@ def vertiv_gxt5():
 
 
 def apc_smt3000():
+    # S4 hooks (preview): outlet_01-08 = C13, outlet_09 = C19 (pack order), inlet_1 = C20, scr_main = front LCD; rear x as drawn. The four front keys have no
+    # published function mapping, so no btn_ nodes.
+    h = Hooks()
+    for i, (x, z) in enumerate([(x, z) for z in (22, -22) for x in (-185, -158, -131, -104)] + [(-55, 0)]):
+        h.items.append({'t': 'empty', 'name': f'outlet_{i + 1:02d}', 'plane': 'rear', 'x': x, 'z': z,
+                        'extras': {'type': 'iec-c13' if i < 8 else 'iec-c19', 'ordinal': i + 1}})
+    h.items.append({'t': 'empty', 'name': 'inlet_1', 'plane': 'rear', 'x': 172, 'z': 22, 'extras': {'type': 'iec-c20', 'ordinal': 1}})
+    h.items.append({'t': 'empty', 'name': 'scr_main', 'plane': 'front', 'x': 135, 'z': 6, 'extras': {'kind': 'lcm', 'w_mm': 60.0, 'h_mm': 28.0}})
     return _pwr('apc-smt3000', 'apc', 432, 86, 683, 'Smart-UPS', 'SMT3000RMI2UC  3000 VA line-interactive', (-205, 26, 6),
                 front=[('frame', -207, -39, 207, 39, .45, 'ink_dim')],
                 rear=[('text', -145, 34, 'OUTPUT', 1.5, 'c', 'ink'), ('text', 172, 34, 'INPUT', 1.5, 'c', 'ink'),
@@ -2565,7 +2584,7 @@ def apc_smt3000():
                 fparts=[('lcd', 135, 6, 60, 28, 3)] + [('btn', 105 + 20 * i, -20, 3.0) for i in range(4)] + [('btn', 192, 0, 3.8)],
                 rparts=[('c13', x, z) for z in (22, -22) for x in (-185, -158, -131, -104)]
                 + [('c19', -55, 0), ('c20', 172, 22), ('rj45', 10, -22), ('bay', 'card1', 80, -20, 121, 38, 30),
-                   ('screw', 192, -26)])
+                   ('screw', 192, -26)]) | {'hooks': h.items}
 
 
 def apc_srt5k():
@@ -2894,9 +2913,14 @@ def extreme_slx9740():
 def cyberpower_pdu81105():
     # 0U, 56 x 48 x 1665 mm. 21 x C13 + 3 x C19 switched and metered outlets on the front, two 20 A bank breakers; the fixed input cord is not modelled.
     c13 = [('c13', 0, 735 - 33 * i) for i in range(21)]
+    # S4 hooks (preview): outlet_01-21 = C13, outlet_22-24 = C19 (pack order); the fixed input cord is not modelled, so no inlet_ node.
+    h = Hooks()
+    for i, (kind, x, z) in enumerate(c13 + [('c19', 0, 20 - 40 * i) for i in range(3)]):
+        h.items.append({'t': 'empty', 'name': f'outlet_{i + 1:02d}', 'plane': 'front', 'x': x, 'z': z,
+                        'extras': {'type': f'iec-{kind}', 'ordinal': i + 1}})
     return _pwr('cyberpower-pdu81105', 'cyberpower', 56, 1665, 48, None, None, (-26, 785, 6), atlas_w=128,
                 fparts=c13 + [('c19', 0, 20 - 40 * i) for i in range(3)] + [('brk', 0, -140, 14, 22), ('brk', 0, -180, 14, 22)]
-                + [('led', 20, 735 - 33 * i, 'led-green') for i in range(0, 21, 5)])
+                + [('led', 20, 735 - 33 * i, 'led-green') for i in range(0, 21, 5)]) | {'hooks': h.items}
 
 
 def delta_dps2900b():
