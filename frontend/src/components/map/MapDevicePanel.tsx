@@ -17,9 +17,9 @@ const FREQ_OPTIONS = [
 ];
 
 const KIND_META: Record<MapDeviceKind, { label: string; icon: typeof Radio; color: string }> = {
-  ap:    { label: 'Access Point',  icon: Radio,       color: '#5856D6' },
-  cpe:   { label: 'CPE / Client',  icon: Smartphone,  color: '#007AFF' },
-  tower: { label: 'Tower / Relay', icon: RadioTower,  color: '#FF9F0A' },
+  ap:    { label: 'Access Point',  icon: Radio,       color: 'rgb(var(--ng-fg-rgb))' },
+  cpe:   { label: 'CPE / Client',  icon: Smartphone,  color: 'rgb(var(--ng-fg-rgb))' },
+  tower: { label: 'Tower / Relay', icon: RadioTower,  color: 'rgb(var(--ng-fg-rgb))' },
 };
 
 const LOS_BADGE: Record<string, { label: string; color: string }> = {
@@ -49,11 +49,11 @@ export function MapDevicePanel() {
         {/* Header */}
         <div
           className="flex items-center gap-2.5 border-b border-fg/10 px-4 py-3"
-          style={{ background: `${meta.color}15` }}
+          style={{ background: `rgb(var(--ng-fg-rgb) / 0.15)` }}
         >
           <div
             className="grid h-9 w-9 shrink-0 place-items-center rounded-lg"
-            style={{ background: `${meta.color}25`, color: meta.color }}
+            style={{ background: 'rgb(var(--ng-fg-rgb) / 0.15)', color: 'rgb(var(--ng-fg-rgb))' }}
           >
             <Icon className="h-5 w-5" />
           </div>
@@ -76,7 +76,7 @@ export function MapDevicePanel() {
             <input
               value={device.name}
               onChange={(e) => patch({ name: e.target.value })}
-              className="w-full rounded-md border border-fg/10 bg-recess/20 px-2.5 py-1.5 text-sm text-fg/90 outline-none transition-colors focus:border-accent"
+              className="w-full rounded-md border border-fg/10 bg-recess/20 px-2.5 py-1.5 text-sm text-fg/90 outline-none transition-colors focus:border-fg/50"
             />
           </Field>
 
@@ -158,7 +158,7 @@ export function MapDevicePanel() {
               value={device.ip}
               onChange={(e) => patch({ ip: e.target.value })}
               placeholder="192.168.1.1/24"
-              className="w-full rounded-md border border-fg/10 bg-recess/20 px-2.5 py-1.5 font-mono text-sm text-fg/90 outline-none transition-colors focus:border-accent"
+              className="w-full rounded-md border border-fg/10 bg-recess/20 px-2.5 py-1.5 font-mono text-sm text-fg/90 outline-none transition-colors focus:border-fg/50"
             />
           </Field>
 

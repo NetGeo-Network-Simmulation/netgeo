@@ -80,7 +80,7 @@ function FilterBar() {
             aria-pressed={seg[c.key]}
             className={cn(
               'rounded-md px-2 py-1 text-[11px] font-medium transition-colors',
-              seg[c.key] ? 'bg-accent/20 text-accent' : 'text-fg/45 hover:bg-fg/8 hover:text-fg/70',
+              seg[c.key] ? 'bg-fg/10 text-fg' : 'text-fg/45 hover:bg-fg/8 hover:text-fg/70',
             )}
           >
             {c.label}

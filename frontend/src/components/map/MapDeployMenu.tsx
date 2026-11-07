@@ -117,9 +117,9 @@ export function MapDeployMenu({ px, lat, lon, onClose, siteId }: Props) {
       <button
         disabled={busy}
         onClick={() => void deploy('ap')}
-        className="mb-0.5 w-full rounded-lg border border-accent/20 bg-accent/10 px-3 py-2 text-left transition-colors hover:bg-accent/20 disabled:opacity-50"
+        className="mb-0.5 w-full rounded-lg border border-fg/25 bg-fg/10 px-3 py-2 text-left transition-colors hover:bg-fg/10 disabled:opacity-50"
       >
-        <p className="text-xs font-semibold text-accent">Wireless</p>
+        <p className="text-xs font-semibold text-fg">Wireless</p>
         <p className="text-[10px] text-fg/50">AP / CPE radio</p>
       </button>
 
@@ -144,7 +144,7 @@ export function MapDeployMenu({ px, lat, lon, onClose, siteId }: Props) {
               key={kind}
               disabled={busy}
               onClick={() => void deploy(kind)}
-              className="flex flex-col items-center gap-0.5 rounded-lg border border-fg/10 py-1.5 text-[10px] text-fg/70 transition-colors hover:border-fg/25 hover:bg-fg/10 hover:text-fg disabled:opacity-50"
+              className="flex flex-col items-center gap-0.5 rounded-lg border border-fg/10 py-1.5 text-[10px] text-fg/70 transition-colors hover:border-fg/40 hover:bg-fg/10 hover:text-fg disabled:opacity-50"
               aria-label={`Deploy ${label}`}
             >
               <Icon className="h-3.5 w-3.5" />

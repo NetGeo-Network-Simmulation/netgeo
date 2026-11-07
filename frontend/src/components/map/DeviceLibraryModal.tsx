@@ -68,7 +68,7 @@ export function DeviceLibraryModal() {
       <div className="glass-strong relative flex h-[min(82vh,780px)] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-fg/15 shadow-glass-lg animate-scale-in">
         {/* Header */}
         <div className="flex items-center gap-3 border-b border-fg/10 px-6 py-4">
-          <div className="grid h-9 w-9 place-items-center rounded-lg bg-accent/20 text-accent">
+          <div className="grid h-9 w-9 place-items-center rounded-lg bg-fg/10 text-fg">
             <Boxes className="h-5 w-5" />
           </div>
           <div className="flex-1">
@@ -163,7 +163,7 @@ function UploadIsoForm({ onDone }: { onDone: () => void }) {
       <label
         className={cn(
           'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-8 text-center transition-colors',
-          file ? 'border-accent/50 bg-accent/5' : 'border-fg/20 hover:border-fg/35 hover:bg-fg/5',
+          file ? 'border-fg/25 bg-fg/5' : 'border-fg/20 hover:border-fg/35 hover:bg-fg/5',
         )}
       >
         <UploadCloud className="h-7 w-7 text-fg/40" />
@@ -189,13 +189,13 @@ function UploadIsoForm({ onDone }: { onDone: () => void }) {
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="e.g. MikroTik CHR 7.x"
-          className="w-full rounded-md border border-fg/10 bg-recess/20 px-2.5 py-1.5 text-sm text-fg/90 outline-none focus:border-accent"
+          className="w-full rounded-md border border-fg/10 bg-recess/20 px-2.5 py-1.5 text-sm text-fg/90 outline-none focus:border-fg/50"
         />
       </Field>
 
       {upload.isPending && pct > 0 && (
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-fg/10">
-          <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${pct}%` }} />
+          <div className="h-full rounded-full bg-fg/60 transition-all" style={{ width: `${pct}%` }} />
         </div>
       )}
 
@@ -246,7 +246,7 @@ function DockerForm({ onDone }: { onDone: () => void }) {
           value={image}
           onChange={(e) => setImage(e.target.value)}
           placeholder="e.g. frrouting/frr:latest"
-          className="w-full rounded-md border border-fg/10 bg-recess/20 px-2.5 py-1.5 font-mono text-sm text-fg/90 outline-none focus:border-accent"
+          className="w-full rounded-md border border-fg/10 bg-recess/20 px-2.5 py-1.5 font-mono text-sm text-fg/90 outline-none focus:border-fg/50"
         />
       </Field>
 
@@ -255,7 +255,7 @@ function DockerForm({ onDone }: { onDone: () => void }) {
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Defaults to the image name"
-          className="w-full rounded-md border border-fg/10 bg-recess/20 px-2.5 py-1.5 text-sm text-fg/90 outline-none focus:border-accent"
+          className="w-full rounded-md border border-fg/10 bg-recess/20 px-2.5 py-1.5 text-sm text-fg/90 outline-none focus:border-fg/50"
         />
       </Field>
 
@@ -307,7 +307,7 @@ function ManualForm({ onDone }: { onDone: () => void }) {
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="e.g. Ubiquiti LiteBeam 5AC"
-          className="w-full rounded-md border border-fg/10 bg-recess/20 px-2.5 py-1.5 text-sm text-fg/90 outline-none focus:border-accent"
+          className="w-full rounded-md border border-fg/10 bg-recess/20 px-2.5 py-1.5 text-sm text-fg/90 outline-none focus:border-fg/50"
         />
       </Field>
 
@@ -327,7 +327,7 @@ function ManualForm({ onDone }: { onDone: () => void }) {
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
           placeholder="Notes about this device type…"
-          className="w-full resize-none rounded-md border border-fg/10 bg-recess/20 px-2.5 py-1.5 text-sm text-fg/90 outline-none focus:border-accent"
+          className="w-full resize-none rounded-md border border-fg/10 bg-recess/20 px-2.5 py-1.5 text-sm text-fg/90 outline-none focus:border-fg/50"
         />
       </Field>
 

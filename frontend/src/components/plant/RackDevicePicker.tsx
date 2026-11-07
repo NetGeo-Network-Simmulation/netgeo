@@ -94,7 +94,7 @@ export function RackDevicePicker({ px, rackLabel, ruStart, types, busy, onPick, 
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search devices…"
           disabled={busy}
-          className="w-full rounded-lg border border-fg/10 bg-recess/20 py-1.5 pl-7 pr-2.5 text-xs text-fg/90 outline-none focus:border-accent"
+          className="w-full rounded-lg border border-fg/10 bg-recess/20 py-1.5 pl-7 pr-2.5 text-xs text-fg/90 outline-none focus:border-fg/50"
         />
       </div>
 

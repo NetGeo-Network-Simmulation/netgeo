@@ -667,7 +667,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
               <button
                 type="button"
                 onClick={undoRePort}
-                className="flex min-h-9 items-center gap-1.5 rounded-lg border border-fg/15 bg-panel px-3 text-xs text-fg/80 shadow-glass transition-colors hover:bg-fg/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+                className="flex min-h-9 items-center gap-1.5 rounded-lg border border-fg/15 bg-panel px-3 text-xs text-fg/80 shadow-glass transition-colors hover:bg-fg/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/60"
               >
                 <Undo2 className="size-3.5" aria-hidden /> Undo re-port
               </button>
@@ -748,13 +748,13 @@ const CABLE_OPTIONS: { value: CableChoice; label: string }[] = [
 function CableModeBar({ choice, onChoice, hint }: { choice: CableChoice; onChoice: (choice: CableChoice) => void; hint: string }) {
   return (
     <div className="glass flex max-w-[560px] items-center gap-2 rounded-lg border border-fg/12 px-2.5 py-2 shadow-glass">
-      <CableIcon className="h-4 w-4 shrink-0 text-accent" />
+      <CableIcon className="h-4 w-4 shrink-0 text-fg" />
       <label className="sr-only" htmlFor="topology-cable-choice">Cable type</label>
       <select
         id="topology-cable-choice"
         value={choice}
         onChange={(event) => onChoice(event.target.value as CableChoice)}
-        className="h-9 rounded-md border border-fg/15 bg-recess px-2 text-xs font-medium text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="h-9 rounded-md border border-fg/15 bg-recess px-2 text-xs font-medium text-fg outline-none focus-visible:ring-2 focus-visible:ring-fg/40"
       >
         {CABLE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>

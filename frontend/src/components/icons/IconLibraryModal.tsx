@@ -74,7 +74,7 @@ export function IconLibraryModal() {
           <label
             className={cn(
               'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-fg/20 bg-fg/3 px-4 py-5',
-              'transition-colors hover:border-accent/50 hover:bg-accent/5',
+              'transition-colors hover:border-fg/40 hover:bg-fg/5',
             )}
           >
             <ImagePlus className="h-5 w-5 text-fg/35" />
@@ -110,8 +110,8 @@ export function IconLibraryModal() {
                   className={cn(
                     'group relative flex flex-col items-center gap-1.5 rounded-lg border p-2 transition-colors',
                     isAssigned
-                      ? 'border-accent/60 bg-accent/8'
-                      : 'border-fg/10 hover:border-fg/25 hover:bg-fg/4',
+                      ? 'border-fg/25 bg-fg/8'
+                      : 'border-fg/10 hover:border-fg/40 hover:bg-fg/4',
                   )}
                 >
                   {/* Thumbnail */}
@@ -139,7 +139,7 @@ export function IconLibraryModal() {
 
                   {/* Assigned badge */}
                   {isAssigned && (
-                    <CheckCircle2 className="absolute right-1 top-1 h-3 w-3 text-accent" aria-hidden />
+                    <CheckCircle2 className="absolute right-1 top-1 h-3 w-3 text-fg" aria-hidden />
                   )}
 
                   {/* Delete button */}

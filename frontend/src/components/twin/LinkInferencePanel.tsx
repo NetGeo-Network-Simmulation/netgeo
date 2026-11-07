@@ -58,7 +58,7 @@ export function LinkInferencePanel({
     >
       <header className="flex shrink-0 items-center justify-between border-b border-fg/10 px-4 py-3">
         <div className="flex items-center gap-2">
-          <Link2 className="h-4 w-4 text-accent" />
+          <Link2 className="h-4 w-4 text-fg" />
           <h2 className="text-sm font-semibold text-fg/90">Link Inference</h2>
         </div>
         <span className="rounded-full bg-fg/10 px-2 py-0.5 text-[11px] font-medium text-fg/60">
@@ -71,7 +71,7 @@ export function LinkInferencePanel({
           onClick={() => inferAll.mutate()}
           disabled={!projectId || inferAll.isPending}
           title="Wire every interface pair that shares a subnet (idempotent)"
-          className="flex w-full items-center justify-center gap-1.5 rounded-md border border-fg/10 bg-fg/5 px-3 py-2 text-xs font-medium text-fg/80 transition-colors hover:border-accent/40 hover:text-fg disabled:opacity-40"
+          className="flex w-full items-center justify-center gap-1.5 rounded-md border border-fg/10 bg-fg/5 px-3 py-2 text-xs font-medium text-fg/80 transition-colors hover:border-fg/40 hover:text-fg disabled:opacity-40"
         >
           {inferAll.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
           Infer all links

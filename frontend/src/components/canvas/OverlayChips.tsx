@@ -31,13 +31,13 @@ export function OverlayChips() {
             className={cn(
               'flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium shadow-glass transition-colors',
               active
-                ? 'border-accent/60 bg-accent/20 text-accent'
+                ? 'border-fg/25 bg-fg/10 text-fg'
                 : 'glass border-fg/10 text-fg/60 hover:text-fg/90',
             )}
           >
             <span className={cn('h-1.5 w-1.5 rounded-full', active ? dot : 'bg-fg/25')} aria-hidden />
             {label}
-            {active && key !== 'l3' && <span className="text-[9px] text-accent/70">Active</span>}
+            {active && key !== 'l3' && <span className="text-[9px] text-fg/70">Active</span>}
           </button>
         );
       })}

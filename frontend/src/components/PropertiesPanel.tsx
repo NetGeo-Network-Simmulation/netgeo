@@ -42,7 +42,7 @@ const BUILTIN_NOS: { value: string; label: string }[] = [
 const STATUS_COLORS: Record<string, string> = {
   running: semantic.success,
   booting: semantic.warning,
-  stopped: '#8A93A6',
+  stopped: 'rgb(var(--ng-fg-rgb) / 0.5)',
   error: semantic.danger,
 };
 
@@ -122,7 +122,7 @@ export function PropertiesPanel() {
   // per-node node.status events — so we derive the effective status here.
   const effectiveStatus =
     simState === 'running' || simState === 'paused' ? 'running' : node.status;
-  const statusColor = STATUS_COLORS[effectiveStatus] ?? '#8A93A6';
+  const statusColor = STATUS_COLORS[effectiveStatus] ?? "rgb(var(--ng-fg-rgb) / 0.5)";
 
   // Custom icon assigned to this node (via intent.icon), if any.
   const assignedIconId = typeof node.intent?.icon === 'string' ? node.intent.icon : undefined;
@@ -181,7 +181,7 @@ export function PropertiesPanel() {
           value={name}
           onChange={(e) => setName(e.target.value)}
           onBlur={() => name !== node.name && patch({ name })}
-          className="w-full rounded-md border border-fg/10 bg-recess/20 px-2 py-1.5 text-sm text-fg/90 outline-none transition-colors focus:border-accent"
+          className="w-full rounded-md border border-fg/10 bg-recess/20 px-2 py-1.5 text-sm text-fg/90 outline-none transition-colors focus:border-fg/50"
         />
       </Field>
 
@@ -217,7 +217,7 @@ export function PropertiesPanel() {
               }
             }}
             placeholder="-6.121435, 106.774213"
-            className="w-full rounded-md border border-fg/10 bg-recess/20 py-1.5 pl-8 pr-2 text-sm text-fg/90 outline-none transition-colors focus:border-accent"
+            className="w-full rounded-md border border-fg/10 bg-recess/20 py-1.5 pl-8 pr-2 text-sm text-fg/90 outline-none transition-colors focus:border-fg/50"
           />
         </div>
       </Field>
@@ -240,7 +240,7 @@ export function PropertiesPanel() {
                 onClick={() => patch({ mode: m })}
                 className={`flex-1 rounded px-2 py-1 text-xs uppercase transition-colors ${
                   node.mode === m
-                    ? 'bg-accent text-accent-fg'
+                    ? 'bg-fg/15 text-fg'
                     : 'text-fg/50 hover:text-fg/80'
                 }`}
               >
@@ -261,7 +261,7 @@ export function PropertiesPanel() {
       <Field label="Icon">
         <button
           onClick={() => openModal('iconLibrary')}
-          className="flex w-full items-center gap-2 rounded-md border border-fg/10 bg-recess/20 px-2 py-1.5 text-sm text-fg/80 outline-none transition-colors hover:border-accent/40 hover:text-fg"
+          className="flex w-full items-center gap-2 rounded-md border border-fg/10 bg-recess/20 px-2 py-1.5 text-sm text-fg/80 outline-none transition-colors hover:border-fg/40 hover:text-fg"
         >
           {assignedIcon ? (
             <img src={assignedIcon.dataUrl} alt="" className="h-5 w-5 shrink-0 object-contain" />
@@ -297,7 +297,7 @@ export function PropertiesPanel() {
           <button
             onClick={() => openModal('settings')}
             title="Manage custom NOS in Settings"
-            className="flex items-center justify-center rounded-md border border-fg/10 bg-fg/5 px-2.5 py-2 text-fg/50 transition-colors hover:border-accent/40 hover:text-accent"
+            className="flex items-center justify-center rounded-md border border-fg/10 bg-fg/5 px-2.5 py-2 text-fg/50 transition-colors hover:border-fg/40 hover:text-fg"
           >
             <Settings2 className="h-4 w-4" />
           </button>

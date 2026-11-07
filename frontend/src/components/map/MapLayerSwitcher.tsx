@@ -66,7 +66,7 @@ export function MapLayerSwitcher({ tileStatus = 'ready', offline = null }: MapLa
               aria-pressed={active}
               className={cn(
                 'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors',
-                active ? 'bg-accent/25 text-accent' : 'text-fg/55 hover:bg-fg/10 hover:text-fg',
+                active ? 'bg-fg/15 text-fg' : 'text-fg/55 hover:bg-fg/10 hover:text-fg',
               )}
             >
               <Icon className="h-3.5 w-3.5" />

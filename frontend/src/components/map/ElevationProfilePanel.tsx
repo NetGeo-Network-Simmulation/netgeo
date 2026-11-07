@@ -78,7 +78,7 @@ function NumField({
         onBlur={commit}
         onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
         aria-label={`${label} (${unit})`}
-        className="w-14 rounded-md border border-fg/15 bg-recess/50 px-1.5 py-0.5 text-right font-mono text-xs text-fg/85 focus:border-accent/50 focus:outline-none"
+        className="w-14 rounded-md border border-fg/15 bg-recess/50 px-1.5 py-0.5 text-right font-mono text-xs text-fg/85 focus:border-fg/40 focus:outline-none"
       />
       <span className="text-fg/30">{unit}</span>
     </label>
@@ -120,7 +120,7 @@ export function ElevationProfilePanel() {
       <div className="glass-strong rounded-xl border border-fg/15 shadow-glass-lg">
         {/* Header */}
         <div className="flex items-center gap-2 border-b border-fg/10 px-3 py-2">
-          <Mountain className="h-4 w-4 text-accent" />
+          <Mountain className="h-4 w-4 text-fg" />
           <h2 className="text-xs font-semibold uppercase tracking-wider text-fg/70">Elevation Profile</h2>
           <div className="ml-auto flex items-center gap-3">
             <NumField label="TX" unit="m" value={txH} step={1} min={0} onCommit={(v) => setParams({ txH: v })} />
@@ -140,7 +140,7 @@ export function ElevationProfilePanel() {
         <div className="px-3 py-2.5">
           {loading ? (
             <div className="grid h-40 place-items-center gap-2 text-xs text-fg/50">
-              <Loader2 className="h-5 w-5 animate-spin text-accent" />
+              <Loader2 className="h-5 w-5 animate-spin text-fg" />
               Fetching terrain elevation…
             </div>
           ) : error ? (
@@ -149,7 +149,7 @@ export function ElevationProfilePanel() {
               <p className="max-w-xs">{error}</p>
               <button
                 onClick={() => void runProfile()}
-                className="mt-1 flex items-center gap-1.5 rounded-lg border border-fg/15 px-3 py-1.5 text-fg/70 hover:border-accent/40 hover:text-accent"
+                className="mt-1 flex items-center gap-1.5 rounded-lg border border-fg/15 px-3 py-1.5 text-fg/70 hover:border-fg/40 hover:text-fg"
               >
                 <RefreshCw className="h-3.5 w-3.5" /> Retry
               </button>

@@ -77,7 +77,7 @@ function SubNavStrip() {
             title={m.label}
             className={cn(
               'flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
-              active ? 'bg-accent/20 text-accent' : 'text-fg/55 hover:bg-fg/8 hover:text-fg/90',
+              active ? 'bg-fg/10 text-fg' : 'text-fg/55 hover:bg-fg/8 hover:text-fg/90',
             )}
           >
             <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -244,7 +244,7 @@ export function TopBar({ projectName, conn }: TopBarProps) {
           <button
             onClick={() => (userMenuOpen ? closeModal() : openModal('userMenu'))}
             aria-label="User menu"
-            className="grid h-8 w-8 place-items-center rounded-full bg-accent/25 text-xs font-semibold text-accent transition-colors hover:bg-accent/40"
+            className="grid h-8 w-8 place-items-center rounded-full bg-fg/15 text-xs font-semibold text-fg transition-colors hover:bg-fg/20"
           >
             {username?.[0]?.toUpperCase() ?? '?'}
           </button>

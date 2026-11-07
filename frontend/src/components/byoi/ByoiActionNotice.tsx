@@ -37,7 +37,7 @@ export function ByoiActionNotice() {
           <button
             type="button"
             onClick={() => { openSettings('nos'); setIssue(null); }}
-            className="mt-3 min-h-11 rounded-md bg-accent px-3 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="mt-3 min-h-11 rounded-md bg-accent px-3 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/40"
           >
             Manage my images
           </button>

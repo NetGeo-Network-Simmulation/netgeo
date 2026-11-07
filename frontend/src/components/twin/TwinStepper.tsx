@@ -30,7 +30,7 @@ export function TwinStepper({
               <span
                 className={cn(
                   'flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs transition-colors',
-                  active && 'bg-accent/20 font-semibold text-accent',
+                  active && 'bg-fg/10 font-semibold text-fg',
                   done && 'text-fg/70',
                   !active && !done && 'text-fg/40',
                 )}
@@ -40,7 +40,7 @@ export function TwinStepper({
                   className={cn(
                     'grid h-4 w-4 place-items-center rounded-full text-[9px] font-bold',
                     done && 'bg-success/25 text-success',
-                    active && 'bg-accent text-accent-fg',
+                    active && 'bg-fg/15 text-fg',
                     !active && !done && 'bg-fg/10 text-fg/50',
                   )}
                   aria-hidden
@@ -59,7 +59,7 @@ export function TwinStepper({
 
       <button
         onClick={onImport}
-        className="glass flex shrink-0 items-center gap-1.5 rounded-full border border-accent/40 bg-accent/15 px-3.5 py-2 text-xs font-semibold text-accent shadow-glass transition-colors hover:bg-accent/25"
+        className="glass flex shrink-0 items-center gap-1.5 rounded-full border border-fg/25 bg-fg/10 px-3.5 py-2 text-xs font-semibold text-fg shadow-glass transition-colors hover:bg-fg/15"
       >
         <FileInput className="h-4 w-4" /> Import Config
       </button>

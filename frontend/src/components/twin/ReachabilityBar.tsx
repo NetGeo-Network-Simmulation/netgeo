@@ -50,7 +50,7 @@ export function ReachabilityBar({ nodes }: { nodes: NodeModel[] }) {
           list="twin-reach-dst"
           placeholder="device or IP"
           aria-label="Destination device or IP"
-          className="w-[140px] rounded-md border border-fg/10 bg-fg/5 px-2 py-1 text-xs text-fg/85 outline-none placeholder:text-fg/30 focus:border-accent/60"
+          className="w-[140px] rounded-md border border-fg/10 bg-fg/5 px-2 py-1 text-xs text-fg/85 outline-none placeholder:text-fg/30 focus:border-fg/40"
         />
         <datalist id="twin-reach-dst">
           {nodes.map((n) => (

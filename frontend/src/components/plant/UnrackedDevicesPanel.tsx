@@ -16,7 +16,7 @@ import { cn } from '@/lib/cn';
 const MOUNT_TYPES: NodeMountType[] = ['pole', 'wall', 'strand', 'ground', 'ceiling'];
 
 const fieldCls =
-  'min-w-0 rounded-md border border-fg/10 bg-transparent px-1.5 py-1 text-xs text-fg outline-none focus:border-accent/50';
+  'min-w-0 rounded-md border border-fg/10 bg-transparent px-1.5 py-1 text-xs text-fg outline-none focus:border-fg/40';
 
 export function UnrackedDevicesPanel({
   projectId,

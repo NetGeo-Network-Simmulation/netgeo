@@ -108,7 +108,7 @@ function OtherPaths() {
             <li key={p.id}>
               <button
                 onClick={() => select(p.id)}
-                className="flex w-full items-center justify-between gap-2 rounded-lg border border-fg/10 bg-recess/30 px-2.5 py-1.5 text-left hover:border-fg/25"
+                className="flex w-full items-center justify-between gap-2 rounded-lg border border-fg/10 bg-recess/30 px-2.5 py-1.5 text-left hover:border-fg/40"
               >
                 <span className="flex items-center gap-2 truncate">
                   <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', passed ? 'bg-success' : 'bg-danger')} />
@@ -169,7 +169,7 @@ export function FiberBudgetPanel() {
       className={cn('glass-strong pointer-events-auto absolute right-0 top-0 flex h-full w-[380px] max-w-[85vw] flex-col border-l border-fg/12 shadow-glass-lg', zc.workspace)}
     >
       <div className="flex items-center gap-2 border-b border-fg/10 px-4 py-3">
-        <Cable className="h-4 w-4 text-accent" />
+        <Cable className="h-4 w-4 text-fg" />
         <h2 className="truncate text-sm font-semibold text-fg/85">{path ? path.name : 'Optical Budget'}</h2>
         {path && (
           <span className="ml-auto rounded-full bg-fg/8 px-2 py-0.5 font-mono text-[10px] text-fg/60">
@@ -183,7 +183,7 @@ export function FiberBudgetPanel() {
           <p className="py-10 text-center text-xs text-fg/50">Select a fiber path to see its budget.</p>
         ) : busy && !budget ? (
           <div className="grid place-items-center gap-2 py-10 text-xs text-fg/55">
-            <Loader2 className="h-5 w-5 animate-spin text-accent" /> Computing budget…
+            <Loader2 className="h-5 w-5 animate-spin text-fg" /> Computing budget…
           </div>
         ) : !budget ? (
           <p className="py-10 text-center text-xs text-fg/50">No budget available for this path.</p>
@@ -246,7 +246,7 @@ function BomModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2 border-b border-fg/10 px-4 py-3">
-          <ListTree className="h-4 w-4 text-accent" />
+          <ListTree className="h-4 w-4 text-fg" />
           <h3 className="text-sm font-semibold text-fg/85">Bill of Materials</h3>
           <button
             onClick={onClose}
@@ -263,7 +263,7 @@ function BomModal({
             </p>
           ) : items === null ? (
             <div className="grid place-items-center gap-2 py-10 text-xs text-fg/55">
-              <Loader2 className="h-5 w-5 animate-spin text-accent" /> Loading…
+              <Loader2 className="h-5 w-5 animate-spin text-fg" /> Loading…
             </div>
           ) : items.length === 0 ? (
             <p className="py-8 text-center text-xs text-fg/50">No materials yet — add plant and fiber paths.</p>

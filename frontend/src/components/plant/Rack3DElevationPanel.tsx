@@ -1359,7 +1359,7 @@ export function Rack3DElevationPanel() {
   const deviceCount = bays.reduce((n, b) => n + b.devices.length, 0);
   const btn = (on: boolean) =>
     `flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs transition ${
-      on ? 'bg-accent/20 text-accent ring-1 ring-accent/40' : 'text-fg-muted hover:bg-fg/5 hover:text-fg'
+      on ? 'bg-fg/10 text-fg ring-1 ring-fg/40' : 'text-fg-muted hover:bg-fg/5 hover:text-fg'
     }`;
 
   // NG-PH3D P4: no WebGL, no scene — a black/blank canvas here would look
@@ -1422,7 +1422,7 @@ export function Rack3DElevationPanel() {
           onChange={(e) => setNewRackName(e.target.value)}
           placeholder="New rack name"
           aria-label="New rack name"
-          className="w-28 shrink-0 rounded-lg border border-fg/15 bg-panel px-2 py-1.5 text-xs text-fg outline-none placeholder:text-fg/55 focus:border-accent/50"
+          className="w-28 shrink-0 rounded-lg border border-fg/15 bg-panel px-2 py-1.5 text-xs text-fg outline-none placeholder:text-fg/55 focus:border-fg/40"
         />
         <Select
           aria-label="New rack site"
@@ -1510,7 +1510,7 @@ export function Rack3DElevationPanel() {
           {lastRePort?.projectId === projectId && (
             <button
               type="button"
-              className={cn(btn(false), 'min-h-9 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60')}
+              className={cn(btn(false), 'min-h-9 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/60')}
               onClick={undoRePort}
             >
               <Undo2 className="size-3.5" aria-hidden /> Undo re-port
@@ -1573,7 +1573,7 @@ export function Rack3DElevationPanel() {
               className={cn(
                 'rounded px-2 py-0.5 text-[11px]',
                 sel === n.id
-                  ? 'bg-accent/20 text-accent ring-1 ring-accent/40'
+                  ? 'bg-fg/10 text-fg ring-1 ring-fg/40'
                   : 'bg-fg/10 text-fg/70 hover:bg-fg/20',
               )}
             >
@@ -1658,9 +1658,9 @@ export function Rack3DElevationPanel() {
                           disabled={updateEnclosure.isPending}
                           onClick={() => updateEnclosure.mutate({ rackId: rack.id, profile: key })}
                           className={cn(
-                            'truncate rounded-md border px-2 py-1.5 text-left text-[11px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40',
+                            'truncate rounded-md border px-2 py-1.5 text-left text-[11px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-fg/60 disabled:opacity-40',
                             active
-                              ? 'border-accent bg-accent/12 text-fg'
+                              ? 'border-fg/40 bg-fg/10 text-fg'
                               : 'border-fg/10 text-fg/60 hover:bg-fg/8 hover:text-fg',
                           )}
                         >

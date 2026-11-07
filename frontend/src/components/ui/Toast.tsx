@@ -63,7 +63,7 @@ function ToastCard({ item, onClose }: { item: ToastItem; onClose: (id: number) =
         type="button"
         onClick={() => onClose(item.id)}
         aria-label="Dismiss notification"
-        className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-fg/50 hover:bg-fg/10 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-fg/50 hover:bg-fg/10 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/40"
       >
         <X className="h-3.5 w-3.5" aria-hidden="true" />
       </button>

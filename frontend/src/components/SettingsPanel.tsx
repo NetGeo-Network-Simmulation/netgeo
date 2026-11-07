@@ -89,7 +89,7 @@ export function SettingsPanel() {
             className={cn(
               'flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm transition-colors',
               activeSection === key
-                ? 'bg-accent/15 font-medium text-accent'
+                ? 'bg-fg/10 font-medium text-fg'
                 : 'text-fg/60 hover:bg-fg/5 hover:text-fg/85',
             )}
           >
@@ -217,7 +217,7 @@ function RuntimeSection() {
             { remote: false, label: 'Local / offline', detail: 'Same origin or headless loopback' },
             { remote: true, label: 'Remote / online', detail: 'Configured server' },
           ] as const).map((choice) => (
-            <label key={choice.label} className={cn('cursor-pointer rounded-lg border px-3 py-2 text-sm', remote === choice.remote ? 'border-accent bg-accent/10 text-accent' : 'border-fg/10 bg-fg/5 text-fg/70')}>
+            <label key={choice.label} className={cn('cursor-pointer rounded-lg border px-3 py-2 text-sm', remote === choice.remote ? 'border-fg/40 bg-fg/10 text-fg' : 'border-fg/10 bg-fg/5 text-fg/70')}>
               <input type="radio" name="engine-execution" className="mr-2 accent-accent" checked={remote === choice.remote}
                 onChange={() => { setProfile((current) => ({ ...current, mode: modeForEngine(current.mode, choice.remote) })); setError(null); setHealth(null); }} />
               {choice.label}<span className="ml-2 text-xs text-fg/45">{choice.detail}</span>
@@ -240,8 +240,8 @@ function RuntimeSection() {
               className={cn(
                 'w-full rounded-lg border px-3 py-2.5 text-left transition-colors',
                 selected
-                  ? 'border-accent bg-accent/10'
-                  : 'border-fg/10 bg-fg/5 hover:border-fg/25',
+                  ? 'border-fg/40 bg-fg/10'
+                  : 'border-fg/10 bg-fg/5 hover:border-fg/40',
                 disabled && 'cursor-not-allowed opacity-45',
               )}
             >
@@ -304,7 +304,7 @@ function RuntimeSection() {
       )}
       {engineOrigin && <p className="text-xs text-fg/45">The server must allow this app origin through CORS. A separate server may require a new login after reconnect.</p>}
       {error && <p role="alert" className="text-xs text-danger">{error}</p>}
-      {health && <p role="status" className="text-xs text-accent">{health}</p>}
+      {health && <p role="status" className="text-xs text-fg">{health}</p>}
 
       <div className="flex flex-wrap gap-2">
         {(remote || local) && <button type="button" onClick={() => { if (engineOrigin) void verify(engineOrigin); }} disabled={checking || !engineOrigin}
@@ -323,7 +323,7 @@ function RuntimeSection() {
           <button
             type="button"
             onClick={() => window.open(normalizedOrigin, '_blank', 'noopener,noreferrer')}
-            className="rounded-md border border-fg/10 bg-fg/5 px-3 py-1.5 text-xs text-fg/70 transition-colors hover:border-accent/50 hover:text-accent"
+            className="rounded-md border border-fg/10 bg-fg/5 px-3 py-1.5 text-xs text-fg/70 transition-colors hover:border-fg/40 hover:text-fg"
           >
             Open server in browser
           </button>
@@ -358,7 +358,7 @@ function GeneralSection() {
               className={cn(
                 'flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs transition-colors',
                 theme === key
-                  ? 'border-accent bg-accent/15 text-accent'
+                  ? 'border-fg/40 bg-fg/10 text-fg'
                   : 'border-fg/10 bg-fg/5 text-fg/60 hover:border-fg/20 hover:text-fg/85',
               )}
             >
@@ -492,7 +492,7 @@ function OfflineMapSection() {
         <button
           onClick={() => fileInputRef.current?.click()}
           disabled={busy}
-          className="rounded-md border border-fg/10 bg-fg/5 px-3 py-1.5 text-xs text-fg/70 transition-colors hover:border-accent/50 hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-md border border-fg/10 bg-fg/5 px-3 py-1.5 text-xs text-fg/70 transition-colors hover:border-fg/40 hover:text-fg disabled:cursor-not-allowed disabled:opacity-50"
         >
           {uploadMutation.isPending ? 'Installing…' : 'Upload .mbtiles file…'}
         </button>
@@ -586,7 +586,7 @@ function NosSection() {
         <SectionHeading>Custom Network OS</SectionHeading>
         <button
           onClick={() => setShowForm((v) => !v)}
-          className="flex items-center gap-1.5 rounded-md border border-fg/10 bg-fg/5 px-3 py-1.5 text-xs text-fg/70 transition-colors hover:border-accent/50 hover:text-accent"
+          className="flex items-center gap-1.5 rounded-md border border-fg/10 bg-fg/5 px-3 py-1.5 text-xs text-fg/70 transition-colors hover:border-fg/40 hover:text-fg"
         >
           <Plus className="h-3.5 w-3.5" />
           Add NOS
@@ -595,7 +595,7 @@ function NosSection() {
 
       {/* Add form */}
       {showForm && (
-        <div className="space-y-3 rounded-lg border border-accent/20 bg-accent/5 p-4">
+        <div className="space-y-3 rounded-lg border border-fg/25 bg-fg/5 p-4">
           <h3 className="text-sm font-medium text-fg/80">New Network OS</h3>
           <div className="grid grid-cols-2 gap-3">
             <FormField label="Label *" hint="e.g. OpenWRT 23.05">
@@ -689,7 +689,7 @@ function CustomNosRow({ entry, onRemove }: { entry: CustomNosEntry; onRemove: ()
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <p className="text-sm font-medium text-fg/85">{entry.label}</p>
-          <span className="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[10px] text-accent">
+          <span className="rounded bg-fg/10 px-1.5 py-0.5 font-mono text-[10px] text-fg">
             {entry.key}
           </span>
         </div>
@@ -786,12 +786,6 @@ function DeviceTypesSection() {
     },
   };
 
-  const kindColor: Record<CustomDeviceType['kind'], string> = {
-    docker: '#007AFF',
-    iso:    '#FF9F0A',
-    manual: '#34C759',
-  };
-
   return (
     <div className="space-y-5">
       <SectionHeading>Custom Device Types</SectionHeading>
@@ -804,7 +798,7 @@ function DeviceTypesSection() {
         <span className="text-xs text-fg/50">{types.length} custom type{types.length !== 1 ? 's' : ''}</span>
         <button
           onClick={() => setShowForm((v) => !v)}
-          className="flex items-center gap-1.5 rounded-md border border-fg/10 bg-fg/5 px-3 py-1.5 text-xs text-fg/70 transition-colors hover:border-accent/50 hover:text-accent"
+          className="flex items-center gap-1.5 rounded-md border border-fg/10 bg-fg/5 px-3 py-1.5 text-xs text-fg/70 transition-colors hover:border-fg/40 hover:text-fg"
         >
           <Plus className="h-3.5 w-3.5" />
           Add Device Type
@@ -812,7 +806,7 @@ function DeviceTypesSection() {
       </div>
 
       {showForm && (
-        <div className="space-y-3 rounded-lg border border-accent/20 bg-accent/5 p-4">
+        <div className="space-y-3 rounded-lg border border-fg/25 bg-fg/5 p-4">
           <h3 className="text-sm font-medium text-fg/80">New Device Type</h3>
 
           {/* Kind selector */}
@@ -827,7 +821,7 @@ function DeviceTypesSection() {
                     ? 'text-fg'
                     : 'text-fg/50 hover:text-fg/80',
                 )}
-                style={kind === k ? { background: `${kindColor[k]}30`, color: kindColor[k] } : undefined}
+                style={kind === k ? { background: 'rgb(var(--ng-fg-rgb) / 0.15)', color: 'rgb(var(--ng-fg-rgb))' } : undefined}
               >
                 {k}
               </button>
@@ -898,7 +892,7 @@ function DeviceTypesSection() {
                   <p className="text-sm font-medium text-fg/85">{t.name}</p>
                   <span
                     className="rounded px-1.5 py-0.5 text-[10px] capitalize"
-                    style={{ background: `${kindColor[t.kind]}20`, color: kindColor[t.kind] }}
+                    style={{ background: 'rgb(var(--ng-fg-rgb) / 0.12)', color: 'rgb(var(--ng-fg-rgb))' }}
                   >
                     {t.kind}
                   </span>
@@ -1053,7 +1047,7 @@ function DevicePacksSection() {
                 className={cn(
                   'shrink-0 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors',
                   p.enabled
-                    ? 'border-accent bg-accent/15 text-accent'
+                    ? 'border-fg/40 bg-fg/10 text-fg'
                     : 'border-fg/10 bg-fg/5 text-fg/50 hover:border-fg/20 hover:text-fg/85',
                 )}
               >
@@ -1078,7 +1072,7 @@ function AccountSection() {
       <SectionHeading>Signed-in account</SectionHeading>
 
       <div className="flex items-center gap-4 rounded-lg border border-fg/10 bg-fg/5 px-4 py-3">
-        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent/20 text-lg font-semibold text-accent">
+        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-fg/10 text-lg font-semibold text-fg">
           {username?.[0]?.toUpperCase() ?? '?'}
         </div>
         <div>
@@ -1212,7 +1206,7 @@ function ChangePasswordForm() {
 /* ---------- Shared helpers ---------- */
 
 const inputCls =
-  'w-full rounded-md border border-fg/10 bg-recess/25 px-3 py-1.5 text-sm text-fg/90 outline-none transition-colors focus:border-accent placeholder:text-fg/25';
+  'w-full rounded-md border border-fg/10 bg-recess/25 px-3 py-1.5 text-sm text-fg/90 outline-none transition-colors focus:border-fg/50 placeholder:text-fg/25';
 
 function SectionHeading({ children }: { children: React.ReactNode }) {
   return (

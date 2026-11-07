@@ -60,7 +60,7 @@ interface Problem {
 const SEV_META: Record<Severity, { icon: LucideIcon; tone: string; label: string; order: number }> = {
   critical: { icon: CircleAlert, tone: 'text-danger', label: 'Critical', order: 0 },
   warning: { icon: AlertTriangle, tone: 'text-warning', label: 'Warning', order: 1 },
-  info: { icon: Info, tone: 'text-accent', label: 'Info', order: 2 },
+  info: { icon: Info, tone: 'text-fg', label: 'Info', order: 2 },
 };
 
 /** Stable relative-freshness label — NOT a real clock (see header). */
@@ -308,7 +308,7 @@ export function ProblemsWorkspace() {
                 label="Info"
                 count={counts.info}
                 icon={Info}
-                tone="text-accent"
+                tone="text-fg"
               />
             </div>
             <div className="flex items-center">
@@ -430,7 +430,7 @@ function FilterChip({
       className={cn(
         'flex items-center gap-2 rounded-full border px-3 py-1 text-[13px] transition-colors',
         active
-          ? 'border-accent bg-accent/10 text-fg'
+          ? 'border-fg/40 bg-fg/10 text-fg'
           : 'border-fg/10 text-fg/55 hover:bg-fg/5 hover:text-fg/85',
       )}
     >
@@ -502,7 +502,7 @@ function Inspector({
 }) {
   const { icon: Icon, tone, label } = SEV_META[problem.severity];
   const bannerTone =
-    problem.severity === 'critical' ? 'bg-danger' : problem.severity === 'warning' ? 'bg-warning' : 'bg-accent';
+    problem.severity === 'critical' ? 'bg-danger' : problem.severity === 'warning' ? 'bg-warning' : 'bg-fg/40';
   return (
     <>
       <div className={cn('h-1.5 w-full shrink-0', bannerTone)} aria-hidden />
@@ -531,7 +531,7 @@ function Inspector({
 
           <div className="rounded-lg border border-fg/10 bg-recess/30 p-4">
             <div className="mb-2 flex items-center gap-2">
-              <Wrench className="h-[18px] w-[18px] text-accent" aria-hidden />
+              <Wrench className="h-[18px] w-[18px] text-fg" aria-hidden />
               <h3 className="text-[13px] font-medium text-fg">Suggested Actions</h3>
             </div>
             <ul className="list-inside list-disc space-y-1 text-[13px] text-fg/70">

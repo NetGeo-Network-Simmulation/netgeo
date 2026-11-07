@@ -53,7 +53,7 @@ export function ActivityListPanel() {
     >
       {/* Header */}
       <header className="flex items-center gap-2 border-b border-fg/10 px-4 py-3">
-        <GraduationCap className="h-4 w-4 text-accent" />
+        <GraduationCap className="h-4 w-4 text-fg" />
         <h1 className="text-sm font-semibold text-fg/90">Education Lab</h1>
         <span className="ml-1 rounded-full bg-fg/8 px-2 py-0.5 text-[11px] font-medium text-fg/55">
           {activities.length}
@@ -96,7 +96,7 @@ export function ActivityListPanel() {
           >
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
             <span className="flex-1">{error}</span>
-            <button onClick={() => void loadActivities()} className="font-semibold text-accent hover:underline">
+            <button onClick={() => void loadActivities()} className="font-semibold text-fg hover:underline">
               Retry
             </button>
           </div>
@@ -104,7 +104,7 @@ export function ActivityListPanel() {
 
         {loading ? (
           <div className="grid place-items-center gap-2 py-14 text-xs text-fg/55">
-            <Loader2 className="h-5 w-5 animate-spin text-accent" />
+            <Loader2 className="h-5 w-5 animate-spin text-fg" />
             Loading activities…
           </div>
         ) : activities.length === 0 ? (
@@ -144,7 +144,7 @@ export function ActivityListPanel() {
                     onClick={() => void instantiate(a.id)}
                     disabled={saving}
                     title="Start this activity as a student"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-accent/15 px-2.5 py-1.5 text-xs font-semibold text-accent hover:bg-accent/25 disabled:opacity-40"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-fg/10 px-2.5 py-1.5 text-xs font-semibold text-fg hover:bg-fg/15 disabled:opacity-40"
                   >
                     <Play className="h-3.5 w-3.5" />
                     Take

@@ -117,7 +117,7 @@ function SegButton({
       aria-label={label}
       className={cn(
         'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors',
-        active ? 'bg-accent text-accent-fg' : 'text-fg/55 hover:text-fg/85',
+        active ? 'bg-fg/15 text-fg' : 'text-fg/55 hover:text-fg/85',
       )}
     >
       <Icon className="h-3.5 w-3.5" />

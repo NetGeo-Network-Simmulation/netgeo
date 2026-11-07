@@ -97,7 +97,7 @@ export function ActivityStudentPanel() {
     return (
       <aside className={cn('glass-strong pointer-events-auto absolute left-3 top-36 w-[340px] max-w-[calc(100vw-5rem)] rounded-2xl border border-fg/12 p-5 text-center shadow-glass-lg', zc.workspace)}>
         <p className="text-sm text-fg/70">This activity is no longer available.</p>
-        <button onClick={toBrowse} className="mt-3 text-xs font-semibold text-accent hover:underline">
+        <button onClick={toBrowse} className="mt-3 text-xs font-semibold text-fg hover:underline">
           Back to activities
         </button>
       </aside>
@@ -209,7 +209,7 @@ export function ActivityStudentPanel() {
           </div>
 
           {liveReport && (
-            <span className="shrink-0 rounded-md bg-accent/12 px-2.5 py-1 font-mono text-xs font-bold text-accent">
+            <span className="shrink-0 rounded-md bg-fg/10 px-2.5 py-1 font-mono text-xs font-bold text-fg">
               {Math.round(liveReport.score_pct)}%
             </span>
           )}
@@ -226,7 +226,7 @@ export function ActivityStudentPanel() {
             value={student}
             onChange={(e) => setStudent(e.target.value)}
             placeholder="student"
-            className="w-24 shrink-0 rounded-md border border-fg/15 bg-recess/20 px-2 py-1 text-xs text-fg/85 placeholder:text-fg/30 focus:border-accent/50 focus:outline-none"
+            className="w-24 shrink-0 rounded-md border border-fg/15 bg-recess/20 px-2 py-1 text-xs text-fg/85 placeholder:text-fg/30 focus:border-fg/40 focus:outline-none"
           />
 
           {!started ? (
@@ -347,8 +347,8 @@ function FeedbackCard({
   return (
     <div className="border-t border-fg/10 p-4">
       <div className="glass relative flex items-start gap-3 overflow-hidden rounded-lg p-3.5">
-        <div className="pointer-events-none absolute -right-6 -top-6 h-16 w-16 rounded-full bg-accent/20 blur-xl" aria-hidden />
-        <Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+        <div className="pointer-events-none absolute -right-6 -top-6 h-16 w-16 rounded-full bg-fg/10 blur-xl" aria-hidden />
+        <Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-fg" />
         <p className="text-[13px] leading-relaxed text-fg/80">{body}</p>
       </div>
     </div>

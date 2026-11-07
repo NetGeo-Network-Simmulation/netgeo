@@ -11,7 +11,6 @@ import { zc } from '@/theme/z';
 
 interface QuickstartOption {
   icon: typeof Radio;
-  color: string;
   title: string;
   description: string;
   tool: MapTool;
@@ -20,21 +19,18 @@ interface QuickstartOption {
 const OPTIONS: QuickstartOption[] = [
   {
     icon: Radio,
-    color: '#5856D6',
     title: 'Multi-Point Network',
     description: 'Place an Access Point, then add CPE clients. Links and signal coverage drawn automatically.',
     tool: 'ap',
   },
   {
     icon: ArrowRightLeft,
-    color: '#007AFF',
     title: 'Point-to-Point Bridge',
     description: 'Place two Towers for a directional backhaul link with RSSI estimation.',
     tool: 'tower',
   },
   {
     icon: Cable,
-    color: '#FF9F0A',
     title: 'Custom Placement',
     description: 'Use the toolbar to freely mix Access Points, CPEs, and Towers on the map.',
     tool: 'select',
@@ -74,7 +70,7 @@ export function MapOnboardingModal() {
 
         {/* Header */}
         <div className="border-b border-fg/10 px-8 pb-5 pt-8 text-center">
-          <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-xl bg-accent/20 text-accent">
+          <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-xl bg-fg/10 text-fg">
             <Radio className="h-6 w-6" />
           </div>
           <h2 className="text-lg font-semibold text-fg">Start a Network Design</h2>
@@ -97,8 +93,7 @@ export function MapOnboardingModal() {
                 )}
               >
                 <div
-                  className="grid h-10 w-10 shrink-0 place-items-center rounded-lg transition-transform group-hover:scale-110"
-                  style={{ background: `${opt.color}22`, color: opt.color }}
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-fg/10 text-fg transition-transform group-hover:scale-110"
                 >
                   <Icon className="h-5 w-5" />
                 </div>

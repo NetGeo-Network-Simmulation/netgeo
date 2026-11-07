@@ -58,7 +58,7 @@ export function CloudUplink({
   const selected = uplink?.adapter;
 
   return (
-    <section className="space-y-2 rounded-md border border-accent/30 bg-accent/5 p-2.5">
+    <section className="space-y-2 rounded-md border border-fg/25 bg-fg/5 p-2.5">
       <div className="flex items-center justify-between">
         <h4 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-fg/60">
           <Globe className="h-3.5 w-3.5" /> Real-world uplink
@@ -125,7 +125,7 @@ export function CloudUplink({
               onClick={() => selected && setUplink({ adapter: selected, mode: m })}
               disabled={!selected}
               className={`flex-1 rounded px-2 py-1 text-xs uppercase ${
-                uplink?.mode === m ? 'bg-accent text-accent-fg' : 'text-fg/60'
+                uplink?.mode === m ? 'bg-fg/15 text-fg' : 'text-fg/60'
               } disabled:opacity-40`}
             >
               {m}

@@ -39,7 +39,7 @@ export function AutoRackPreviewDialog({
       >
         <header className="flex items-start justify-between gap-4 border-b border-fg/10 px-5 py-4">
           <div>
-            <h2 id="auto-rack-title" className="flex items-center gap-2 text-base font-semibold text-fg"><Server className="size-4 text-accent" />Auto-rack preview</h2>
+            <h2 id="auto-rack-title" className="flex items-center gap-2 text-base font-semibold text-fg"><Server className="size-4 text-fg" />Auto-rack preview</h2>
             <p className="mt-1 text-xs text-fg/55">Planned by the server: role, then RU size, into the first rack with free RU and power/heat headroom. Nothing changes until you confirm.</p>
           </div>
           <button type="button" onClick={onClose} disabled={busy} aria-label="Close auto-rack preview" className="grid size-11 shrink-0 place-items-center rounded-lg text-fg/55 hover:bg-fg/10 hover:text-fg disabled:opacity-40"><X className="size-4" /></button>
@@ -99,7 +99,7 @@ export function AutoRackPreviewDialog({
         </div>
         <footer className="flex justify-end gap-2 border-t border-fg/10 px-5 py-4">
           <button type="button" onClick={onClose} disabled={busy} className="min-h-11 rounded-lg px-4 text-sm text-fg/65 hover:bg-fg/10 disabled:opacity-40">Cancel</button>
-          <button ref={confirmRef} type="button" onClick={onConfirm} disabled={busy || count === 0} className="min-h-11 rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-not-allowed disabled:opacity-40">{busy ? 'Applying…' : `Place ${count} device${count === 1 ? '' : 's'}`}</button>
+          <button ref={confirmRef} type="button" onClick={onConfirm} disabled={busy || count === 0} className="min-h-11 rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/60 disabled:cursor-not-allowed disabled:opacity-40">{busy ? 'Applying…' : `Place ${count} device${count === 1 ? '' : 's'}`}</button>
         </footer>
       </section>
     </div>

@@ -69,7 +69,7 @@ export function AddressingWizard() {
                     className={cn(
                       'grid h-5 w-5 place-items-center rounded-full border text-[10px]',
                       active
-                        ? 'border-accent bg-accent text-accent-fg'
+                        ? 'border-fg/40 bg-accent text-accent-fg'
                         : done
                           ? 'border-success bg-success/15 text-success'
                           : 'border-fg/25 text-fg/45',
@@ -77,7 +77,7 @@ export function AddressingWizard() {
                   >
                     {done ? <Check className="h-3 w-3" aria-hidden /> : i + 1}
                   </span>
-                  <span className={cn(active ? 'text-accent' : done ? 'text-fg/70' : 'text-fg/45')}>{s.label}</span>
+                  <span className={cn(active ? 'text-fg' : done ? 'text-fg/70' : 'text-fg/45')}>{s.label}</span>
                 </span>
                 {i < STEPS.length - 1 && <span className="mx-4 h-px flex-1 bg-fg/10" aria-hidden />}
               </li>
@@ -107,7 +107,7 @@ export function AddressingWizard() {
         {step === 'preview' &&
           (preview.isPending ? (
             <div className="grid flex-1 place-items-center py-8 text-fg/40">
-              <Loader2 className="h-6 w-6 animate-spin text-accent" aria-hidden />
+              <Loader2 className="h-6 w-6 animate-spin text-fg" aria-hidden />
             </div>
           ) : preview.error ? (
             <div className="grid flex-1 place-items-center py-8 text-center text-sm text-danger">
@@ -121,7 +121,7 @@ export function AddressingWizard() {
                 <Chip icon={GitCompareArrows} label={`${summary.p2p_links} p2p links`} />
               </div>
               {summary.ipv4.length > 0 && (
-                <Section dotClass="bg-accent" title="IPv4 domains">
+                <Section dotClass="bg-fg/50" title="IPv4 domains">
                   <table className="w-full border-collapse text-left font-mono text-[12px]">
                     <thead>
                       <tr className="text-fg/50">

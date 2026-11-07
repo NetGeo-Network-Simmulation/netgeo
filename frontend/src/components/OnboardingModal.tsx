@@ -25,7 +25,6 @@ interface Step {
    *  (coral/orange) — the fixed hexes below are per-step decoration, not
    *  brand color, so they stay as-is; this step is the one users see first
    *  and read as "the app's color," so it must track the theme (D1). */
-  color?: string;
   title: string;
   description: string;
   hint?: string;
@@ -41,7 +40,6 @@ const STEPS: Step[] = [
   },
   {
     icon: PanelRightOpen,
-    color: '#5856D6',
     title: 'Device Palette',
     description:
       'The Device Palette (left panel) lists all available device templates grouped by category: routers, switches, firewalls, hosts, and more.',
@@ -49,7 +47,6 @@ const STEPS: Step[] = [
   },
   {
     icon: Network,
-    color: '#34C759',
     title: 'Topology Canvas',
     description:
       'The Topology canvas is your network workspace. Place devices, draw links between them by dragging from one port handle to another, and pan/zoom freely.',
@@ -57,7 +54,6 @@ const STEPS: Step[] = [
   },
   {
     icon: SlidersHorizontal,
-    color: '#FF9F0A',
     title: 'Properties Panel',
     description:
       'Click any device to select it. The Properties panel shows its name, Network OS (NOS), mode (sim vs. emulation), and interface list.',
@@ -65,7 +61,6 @@ const STEPS: Step[] = [
   },
   {
     icon: Play,
-    color: '#34C759',
     title: 'Simulate & Generate',
     description:
       'Use the top toolbar to start, pause, or step through the simulation. Once your topology is ready, generate device configurations for any supported NOS from the Properties panel.',
@@ -109,13 +104,8 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
           <div
             className={cn(
               'mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl shadow-lg',
-              !current.color && 'bg-accent/15 text-accent shadow-[0_8px_24px_rgb(var(--ng-accent-rgb)_/_0.25)]',
+              'bg-fg/10 text-fg',
             )}
-            style={
-              current.color
-                ? { background: `${current.color}22`, color: current.color, boxShadow: `0 8px 24px ${current.color}40` }
-                : undefined
-            }
           >
             <Icon className="h-7 w-7" />
           </div>
@@ -143,7 +133,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
               aria-label={`Go to step ${i + 1}`}
               className={cn(
                 'h-1.5 rounded-full transition-all duration-std',
-                i === step ? 'w-6 bg-accent' : 'w-1.5 bg-fg/20 hover:bg-fg/40',
+                i === step ? 'w-6 bg-fg' : 'w-1.5 bg-fg/20 hover:bg-fg/40',
               )}
             />
           ))}

@@ -63,7 +63,7 @@ export function ContextInspector() {
             title={pinned ? 'Unpin (auto-hide when nothing selected)' : 'Pin open'}
             className={cn(
               'grid h-6 w-6 place-items-center rounded transition-colors',
-              pinned ? 'text-accent hover:bg-fg/10' : 'text-fg/50 hover:bg-fg/10 hover:text-fg/80',
+              pinned ? 'text-fg hover:bg-fg/10' : 'text-fg/50 hover:bg-fg/10 hover:text-fg/80',
             )}
           >
             {pinned ? <Pin className="h-3.5 w-3.5" /> : <PinOff className="h-3.5 w-3.5" />}

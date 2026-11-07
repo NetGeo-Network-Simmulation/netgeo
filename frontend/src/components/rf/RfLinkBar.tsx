@@ -79,7 +79,7 @@ function PlaceButton({
       title={label}
       className={cn(
         'flex items-center gap-1.5 rounded-md px-2 py-1 text-xs transition-colors',
-        active ? 'bg-accent/20 text-accent' : 'text-fg/60 hover:bg-fg/10 hover:text-fg',
+        active ? 'bg-fg/10 text-fg' : 'text-fg/60 hover:bg-fg/10 hover:text-fg',
       )}
     >
       <Icon className="h-3.5 w-3.5" />

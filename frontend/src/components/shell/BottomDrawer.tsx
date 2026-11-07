@@ -90,7 +90,7 @@ export function BottomDrawer() {
             aria-pressed={tab === id}
             className={cn(
               'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors',
-              tab === id ? 'bg-accent/20 text-accent' : 'text-fg/55 hover:bg-fg/8 hover:text-fg/85',
+              tab === id ? 'bg-fg/10 text-fg' : 'text-fg/55 hover:bg-fg/8 hover:text-fg/85',
             )}
           >
             <Icon className="h-3.5 w-3.5" />

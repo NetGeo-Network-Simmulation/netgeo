@@ -182,12 +182,12 @@ export function UpdatesButton() {
         title={available ? `Update available: ${info?.latest}` : 'Check for updates'}
         className={cn(
           'relative grid h-7 w-7 place-items-center rounded-md hover:bg-fg/10',
-          available && 'text-accent',
+          available && 'text-fg',
         )}
       >
         <Download className="h-4 w-4" />
         {available && (
-          <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-accent" />
+          <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-fg" />
         )}
       </button>
 

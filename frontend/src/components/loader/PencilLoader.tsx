@@ -63,8 +63,8 @@ export default function PencilLoader({ ready = false, onDone, size = 330, captio
           </mask>
         </defs>
         <g data-p="art" mask={`url(#${maskId})`}><g data-p="L" /><g data-p="W" /></g>
-        <g data-p="A" className="text-accent" />
-        <circle data-p="pk" r="4" className="fill-accent" opacity="0" />
+        <g data-p="A" className="text-fg" />
+        <circle data-p="pk" r="4" className="fill-fg" opacity="0" />
         <g data-p="crumbs" />
         <g data-p="pen" strokeWidth="1" style={PEN.line}>
           <polygon points="12,-5 5,-12 35,-42 42,-35" style={PEN.body} />

@@ -45,7 +45,7 @@ interface ToolGroup {
 // `site` the one entry that reads a token while its seven siblings don't;
 // a partial migration would look like an accident, not a decision. If this
 // ever gets tokenized, do the whole array in one pass.
-const SELECT_TOOL: ToolItem = { tool: 'select', icon: MousePointer2, label: 'Select', color: '#8E8E93' };
+const SELECT_TOOL: ToolItem = { tool: 'select', icon: MousePointer2, label: 'Select', color: 'rgb(var(--ng-fg-rgb))' };
 
 const TOOL_GROUPS: ToolGroup[] = [
   {
@@ -53,8 +53,8 @@ const TOOL_GROUPS: ToolGroup[] = [
     label: 'Place',
     icon: MapPin,
     tools: [
-      { tool: 'deploy', icon: MapPin, label: 'Deploy Device', color: '#FF9F0A' },
-      { tool: 'site', icon: Building2, label: 'Place Site', color: '#27C28B' }, // matches TopologySiteLayer's SITE_COLOR (MapView.tsx)
+      { tool: 'deploy', icon: MapPin, label: 'Deploy Device', color: 'rgb(var(--ng-fg-rgb))' },
+      { tool: 'site', icon: Building2, label: 'Place Site', color: 'rgb(var(--ng-fg-rgb))' }, // matches TopologySiteLayer's SITE_COLOR (MapView.tsx)
     ],
   },
   {
@@ -62,9 +62,9 @@ const TOOL_GROUPS: ToolGroup[] = [
     label: 'RF Planning (sandbox)',
     icon: Radio,
     tools: [
-      { tool: 'ap', icon: Radio, label: 'Place AP (RF planning)', color: '#5856D6' },
-      { tool: 'cpe', icon: Smartphone, label: 'Place CPE (RF planning)', color: '#007AFF' },
-      { tool: 'tower', icon: RadioTower, label: 'Place Tower (RF planning)', color: '#FF9F0A' },
+      { tool: 'ap', icon: Radio, label: 'Place AP (RF planning)', color: 'rgb(var(--ng-fg-rgb))' },
+      { tool: 'cpe', icon: Smartphone, label: 'Place CPE (RF planning)', color: 'rgb(var(--ng-fg-rgb))' },
+      { tool: 'tower', icon: RadioTower, label: 'Place Tower (RF planning)', color: 'rgb(var(--ng-fg-rgb))' },
     ],
   },
   {
@@ -72,8 +72,8 @@ const TOOL_GROUPS: ToolGroup[] = [
     label: 'Measure',
     icon: Ruler,
     tools: [
-      { tool: 'measure', icon: Ruler, label: 'Measure Distance', color: '#34C759' },
-      { tool: 'profile', icon: Mountain, label: 'Elevation Profile', color: '#A0785A' },
+      { tool: 'measure', icon: Ruler, label: 'Measure Distance', color: 'rgb(var(--ng-fg-rgb))' },
+      { tool: 'profile', icon: Mountain, label: 'Elevation Profile', color: 'rgb(var(--ng-fg-rgb))' },
     ],
   },
 ];
@@ -108,7 +108,7 @@ export function MapToolbar() {
           )}
           style={
             tool === SELECT_TOOL.tool
-              ? { background: `${SELECT_TOOL.color}25`, color: SELECT_TOOL.color, boxShadow: `0 4px 16px ${SELECT_TOOL.color}40` }
+              ? { background: 'rgb(var(--ng-fg-rgb) / 0.15)', color: 'rgb(var(--ng-fg-rgb))'  }
               : undefined
           }
         >
@@ -140,7 +140,7 @@ export function MapToolbar() {
                 )}
                 style={
                   activeChild
-                    ? { background: `${color}25`, color, boxShadow: `0 4px 16px ${color}40` }
+                    ? { background: 'rgb(var(--ng-fg-rgb) / 0.15)', color  }
                     : undefined
                 }
               >
@@ -166,7 +166,7 @@ export function MapToolbar() {
                         'flex items-center gap-2 whitespace-nowrap rounded-md px-2 py-1.5 text-left text-xs transition-colors',
                         tool === t ? '' : 'text-fg/60 hover:bg-fg/10 hover:text-fg',
                       )}
-                      style={tool === t ? { background: `${c}25`, color: c } : undefined}
+                      style={tool === t ? { background: 'rgb(var(--ng-fg-rgb) / 0.15)', color: c } : undefined}
                     >
                       <SubIcon className="h-4 w-4 shrink-0" />
                       {label}
@@ -209,7 +209,7 @@ export function MapToolbar() {
                 ? 'text-info'
                 : 'text-fg/40 hover:bg-fg/10 hover:text-fg/80',
             )}
-            style={rainRate > 0 ? { background: 'rgba(59,130,246,0.15)' } : undefined}
+            style={rainRate > 0 ? { background: 'rgb(var(--ng-fg-rgb) / 0.15)' } : undefined}
           >
             <Droplets className="h-5 w-5" />
           </button>

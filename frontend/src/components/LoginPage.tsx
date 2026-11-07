@@ -87,7 +87,7 @@ export function LoginPage() {
       className="fixed inset-0 flex items-center justify-center"
       style={{
         background:
-          'radial-gradient(120% 120% at 12% 0%, #141a2e 0%, #0b1020 60%)',
+          'radial-gradient(120% 120% at 12% 0%, var(--ng-bg-1) 0%, var(--ng-bg-0) 60%)',
       }}
     >
       {/* Native chrome overlay — same single-row contract as TopBar (no
@@ -119,11 +119,11 @@ export function LoginPage() {
       {/* Decorative blobs */}
       <div
         className="pointer-events-none absolute left-1/4 top-1/4 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-20 blur-3xl"
-        style={{ background: 'radial-gradient(circle, #007AFF 0%, transparent 70%)' }}
+        style={{ background: 'radial-gradient(circle, rgb(var(--ng-fg-rgb) / 0.5) 0%, transparent 70%)' }}
       />
       <div
         className="pointer-events-none absolute right-1/4 bottom-1/4 h-64 w-64 translate-x-1/2 translate-y-1/2 rounded-full opacity-10 blur-3xl"
-        style={{ background: 'radial-gradient(circle, #5856D6 0%, transparent 70%)' }}
+        style={{ background: 'radial-gradient(circle, rgb(var(--ng-fg-rgb) / 0.3) 0%, transparent 70%)' }}
       />
 
       {/* Login card */}
@@ -131,8 +131,8 @@ export function LoginPage() {
         <div className="glass-strong overflow-hidden rounded-2xl border border-fg/10 shadow-glass-lg">
           {/* Header stripe */}
           <div className="border-b border-fg/10 px-8 pb-6 pt-8 text-center">
-            <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-accent shadow-lg shadow-accent/40">
-              <BrandMark className="h-7 w-7 text-accent-fg" />
+            <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-fg/10 ">
+              <BrandMark className="h-7 w-7 text-fg" />
             </div>
             <h1 className="text-xl font-semibold text-fg">NetGeo</h1>
             <p className="mt-1 text-sm text-fg/50">
@@ -160,7 +160,7 @@ export function LoginPage() {
                     'w-full rounded-md border bg-recess/25 py-2.5 pl-9 pr-3 text-sm text-fg/90 outline-none transition-colors placeholder:text-fg/25',
                     loginError
                       ? 'border-danger focus:border-danger'
-                      : 'border-fg/10 focus:border-accent',
+                      : 'border-fg/10 focus:border-fg/50',
                   )}
                 />
               </div>
@@ -183,7 +183,7 @@ export function LoginPage() {
                     'w-full rounded-md border bg-recess/25 py-2.5 pl-9 pr-10 text-sm text-fg/90 outline-none transition-colors placeholder:text-fg/25',
                     loginError || passwordTooShort
                       ? 'border-danger focus:border-danger'
-                      : 'border-fg/10 focus:border-accent',
+                      : 'border-fg/10 focus:border-fg/50',
                   )}
                 />
                 <button
@@ -221,7 +221,7 @@ export function LoginPage() {
                       'w-full rounded-md border bg-recess/25 py-2.5 pl-9 pr-3 text-sm text-fg/90 outline-none transition-colors placeholder:text-fg/25',
                       passwordsMismatch
                         ? 'border-danger focus:border-danger'
-                        : 'border-fg/10 focus:border-accent',
+                        : 'border-fg/10 focus:border-fg/50',
                     )}
                   />
                 </div>

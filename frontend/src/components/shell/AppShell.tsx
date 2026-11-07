@@ -162,7 +162,7 @@ export function AppShell({ projectName, conn }: { projectName: string; conn: Con
             <Suspense
               fallback={
                 <div className="grid h-full w-full place-items-center bg-surface text-fg/50">
-                  <Loader2 className="h-6 w-6 animate-spin text-accent" />
+                  <Loader2 className="h-6 w-6 animate-spin text-fg" />
                 </div>
               }
             >
@@ -172,7 +172,7 @@ export function AppShell({ projectName, conn }: { projectName: string; conn: Con
             <Suspense
               fallback={
                 <div className="grid h-full w-full place-items-center bg-surface text-fg/50">
-                  <Loader2 className="h-6 w-6 animate-spin text-accent" />
+                  <Loader2 className="h-6 w-6 animate-spin text-fg" />
                 </div>
               }
             >
@@ -184,7 +184,7 @@ export function AppShell({ projectName, conn }: { projectName: string; conn: Con
             <Suspense
               fallback={
                 <div className="grid h-full w-full place-items-center bg-surface text-fg/50">
-                  <Loader2 className="h-6 w-6 animate-spin text-accent" />
+                  <Loader2 className="h-6 w-6 animate-spin text-fg" />
                 </div>
               }
             >
@@ -198,7 +198,7 @@ export function AppShell({ projectName, conn }: { projectName: string; conn: Con
             <Suspense
               fallback={
                 <div className="grid h-full w-full place-items-center bg-surface text-fg/50">
-                  <Loader2 className="h-6 w-6 animate-spin text-accent" />
+                  <Loader2 className="h-6 w-6 animate-spin text-fg" />
                 </div>
               }
             >
@@ -208,7 +208,7 @@ export function AppShell({ projectName, conn }: { projectName: string; conn: Con
             <Suspense
               fallback={
                 <div className="grid h-full w-full place-items-center bg-surface text-fg/50">
-                  <Loader2 className="h-6 w-6 animate-spin text-accent" />
+                  <Loader2 className="h-6 w-6 animate-spin text-fg" />
                 </div>
               }
             >
@@ -218,7 +218,7 @@ export function AppShell({ projectName, conn }: { projectName: string; conn: Con
             <Suspense
               fallback={
                 <div className="grid h-full w-full place-items-center bg-surface text-fg/50">
-                  <Loader2 className="h-6 w-6 animate-spin text-accent" />
+                  <Loader2 className="h-6 w-6 animate-spin text-fg" />
                 </div>
               }
             >
@@ -228,7 +228,7 @@ export function AppShell({ projectName, conn }: { projectName: string; conn: Con
             <Suspense
               fallback={
                 <div className="grid h-full w-full place-items-center bg-surface text-fg/50">
-                  <Loader2 className="h-6 w-6 animate-spin text-accent" />
+                  <Loader2 className="h-6 w-6 animate-spin text-fg" />
                 </div>
               }
             >

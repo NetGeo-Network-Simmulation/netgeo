@@ -106,7 +106,7 @@ export function EventLedgerPanel() {
         <span
           className={cn(
             'rounded-full px-2 py-0.5 text-[11px] font-medium',
-            simMode ? 'bg-accent/25 text-accent' : 'bg-fg/10 text-fg/60',
+            simMode ? 'bg-fg/15 text-fg' : 'bg-fg/10 text-fg/60',
           )}
         >
           {simMode ? 'Simulation' : 'Realtime'}
@@ -123,7 +123,7 @@ export function EventLedgerPanel() {
             onChange={(e) => setFilter(e.target.value)}
             placeholder="Filter events…"
             aria-label="Filter events"
-            className="w-40 rounded-md border border-fg/10 bg-fg/5 py-1 pl-6 pr-2 text-[11px] outline-none placeholder:text-fg/30 focus:border-accent"
+            className="w-40 rounded-md border border-fg/10 bg-fg/5 py-1 pl-6 pr-2 text-[11px] outline-none placeholder:text-fg/30 focus:border-fg/50"
           />
         </div>
 
@@ -162,7 +162,7 @@ export function EventLedgerPanel() {
             onChange={(e) => setSeekTo(e.target.value.replace(/\D/g, ''))}
             placeholder="seek #"
             aria-label="Seek to event"
-            className="w-[64px] rounded-md border border-fg/10 bg-fg/5 px-1.5 py-1 font-mono text-[11px] outline-none placeholder:text-fg/30 focus:border-accent"
+            className="w-[64px] rounded-md border border-fg/10 bg-fg/5 px-1.5 py-1 font-mono text-[11px] outline-none placeholder:text-fg/30 focus:border-fg/50"
           />
           <LedgerButton
             label="Seek to event"

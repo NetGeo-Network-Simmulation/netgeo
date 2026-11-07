@@ -190,7 +190,7 @@ export function ProjectsWorkspace() {
 
         {isLoading ? (
           <div className="grid h-[50vh] place-items-center text-fg/50">
-            <Loader2 className="h-6 w-6 animate-spin text-accent" />
+            <Loader2 className="h-6 w-6 animate-spin text-fg" />
           </div>
         ) : listError ? null : list.length === 0 && !creating ? (
           <div className="relative h-[60vh]">
@@ -262,12 +262,12 @@ function ProjectCard({ project, onOpen, onExport, onDelete }: { project: Project
     ? ['Open', 'bg-success', 'text-success']
     : counts?.nodes === 0 ? ['Empty', 'bg-fg-muted', 'text-fg-muted'] : ['Ready', 'bg-info', 'text-info'];
   return (
-    <div className="group relative flex flex-col gap-4 rounded-xl border border-fg/10 bg-panel-2 p-5 text-left shadow-soft transition-colors hover:border-accent/40">
+    <div className="group relative flex flex-col gap-4 rounded-xl border border-fg/10 bg-panel-2 p-5 text-left shadow-soft transition-colors hover:border-fg/40">
       <div className="flex items-center gap-3">
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-fg/10 bg-recess/30">
-          <Network className="h-4 w-4 text-accent" aria-hidden />
+          <Network className="h-4 w-4 text-fg" aria-hidden />
         </span>
-        <button onClick={onOpen} className="min-w-0 flex-1 truncate text-left font-medium text-fg hover:text-accent" aria-label={`Open ${project.name}`}>{project.name}</button>
+        <button onClick={onOpen} className="min-w-0 flex-1 truncate text-left font-medium text-fg hover:text-fg" aria-label={`Open ${project.name}`}>{project.name}</button>
         <details className="relative">
           <summary className="grid h-8 w-8 cursor-pointer list-none place-items-center rounded-lg text-fg/60 hover:bg-fg/10" aria-label={`Actions for ${project.name}`}><MoreHorizontal className="h-4 w-4" /></summary>
           <div className="glass-strong absolute right-0 top-9 z-20 w-36 rounded-lg border border-fg/15 p-1 shadow-glass-lg">
@@ -310,7 +310,7 @@ function RecentRow({ project, onOpen }: { project: Project; onOpen: () => void }
     >
       <td className="px-4">
         <span className="flex items-center gap-2">
-          <Network className="h-4 w-4 text-accent" aria-hidden />
+          <Network className="h-4 w-4 text-fg" aria-hidden />
           <span className="text-sm font-medium text-fg">{project.name}</span>
         </span>
       </td>
@@ -344,7 +344,7 @@ function NewProjectCard({
         e.preventDefault();
         onSubmit();
       }}
-      className="flex flex-col justify-center gap-3 rounded-xl border border-dashed border-accent/40 bg-panel-2 p-5"
+      className="flex flex-col justify-center gap-3 rounded-xl border border-dashed border-fg/25 bg-panel-2 p-5"
     >
       <label
         htmlFor="new-project-name"
@@ -361,7 +361,7 @@ function NewProjectCard({
           if (e.key === 'Escape') onCancel();
         }}
         placeholder="e.g. jakarta-metro-ring"
-        className="rounded-lg border border-fg/10 bg-recess/30 px-3 py-2 text-sm text-fg placeholder:text-fg/35 focus:border-accent/50 focus:outline-none"
+        className="rounded-lg border border-fg/10 bg-recess/30 px-3 py-2 text-sm text-fg placeholder:text-fg/35 focus:border-fg/40 focus:outline-none"
       />
       <div className="flex gap-2">
         <button

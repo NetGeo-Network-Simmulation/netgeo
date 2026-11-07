@@ -163,7 +163,7 @@ export function Select({
           // max-w-* / w-NN via `className` — there is only ever one width
           // utility in the merged list, so there is no same-property Tailwind
           // ordering hazard to reason about.
-          'inline-flex items-center justify-between gap-1.5 rounded-md border border-fg/10 bg-recess/20 px-2 py-1.5 text-left text-xs text-fg/85 transition-colors focus:border-accent disabled:cursor-not-allowed disabled:opacity-40',
+          'inline-flex items-center justify-between gap-1.5 rounded-md border border-fg/10 bg-recess/20 px-2 py-1.5 text-left text-xs text-fg/85 transition-colors focus:border-fg/50 disabled:cursor-not-allowed disabled:opacity-40',
           className,
         )}
       >
@@ -197,12 +197,12 @@ export function Select({
                 o.disabled
                   ? 'cursor-not-allowed text-fg/30'
                   : i === activeIndex
-                    ? 'bg-accent/20 text-fg'
+                    ? 'bg-fg/10 text-fg'
                     : 'text-fg/80 hover:bg-fg/8',
               )}
             >
               <span className="truncate">{o.label}</span>
-              {o.value === value && <Check className="h-3 w-3 shrink-0 text-accent" />}
+              {o.value === value && <Check className="h-3 w-3 shrink-0 text-fg" />}
             </li>
           ))}
         </ul>

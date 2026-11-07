@@ -100,7 +100,7 @@ export function ConfirmDialog({
               autoComplete="off"
               value={pw}
               onChange={(e) => setPw(e.target.value)}
-              className="mt-1 w-full rounded-md border border-fg/15 bg-fg/5 px-2.5 py-1.5 text-sm text-fg outline-none focus:border-accent/50"
+              className="mt-1 w-full rounded-md border border-fg/15 bg-fg/5 px-2.5 py-1.5 text-sm text-fg outline-none focus:border-fg/40"
             />
           </label>
         )}

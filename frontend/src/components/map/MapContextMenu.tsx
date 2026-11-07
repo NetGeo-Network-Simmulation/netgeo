@@ -203,7 +203,7 @@ export function MapContextMenu({ px, lat, lon, onClose, siteId, initialCategoryK
             <button
               key={c.key}
               onClick={() => setCategory(c)}
-              className="flex w-full items-center gap-2 rounded-lg border border-fg/10 px-2.5 py-2 text-left transition-colors hover:border-fg/25 hover:bg-fg/10"
+              className="flex w-full items-center gap-2 rounded-lg border border-fg/10 px-2.5 py-2 text-left transition-colors hover:border-fg/40 hover:bg-fg/10"
             >
               <c.icon className="h-3.5 w-3.5 text-fg/60" />
               <span className="text-xs font-medium text-fg/85">{c.label}</span>
@@ -220,7 +220,7 @@ export function MapContextMenu({ px, lat, lon, onClose, siteId, initialCategoryK
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search products…"
               disabled={busy}
-              className="w-full rounded-lg border border-fg/10 bg-recess/20 py-1.5 pl-7 pr-2.5 text-xs text-fg/90 outline-none focus:border-accent"
+              className="w-full rounded-lg border border-fg/10 bg-recess/20 py-1.5 pl-7 pr-2.5 text-xs text-fg/90 outline-none focus:border-fg/50"
             />
           </div>
           <div className="ng-scroll max-h-56 space-y-0.5 overflow-y-auto">

@@ -64,7 +64,7 @@ export function FiberCanvas() {
   ];
 
   const width = PAD * 2 + (nodes.length - 1) * GAP;
-  const strokeStatus = passed ? 'stroke-accent' : 'stroke-danger';
+  const strokeStatus = passed ? 'stroke-fg' : 'stroke-danger';
 
   return (
     <div className="absolute inset-0 overflow-auto">
@@ -119,7 +119,7 @@ function NodeGlyph({
       {kind === 'splitter' && (
         <polygon
           points={`${x},${CY - 20} ${x + 20},${CY} ${x},${CY + 20} ${x - 20},${CY}`}
-          className={cn('fill-recess', passed ? 'stroke-accent' : 'stroke-danger')}
+          className={cn('fill-recess', passed ? 'stroke-fg' : 'stroke-danger')}
           strokeWidth={1.75}
         />
       )}
@@ -136,7 +136,7 @@ function NodeGlyph({
             cx={x}
             cy={CY}
             r={17}
-            className={cn(passed ? 'fill-accent/15 stroke-accent' : 'fill-danger/15 stroke-danger')}
+            className={cn(passed ? 'fill-fg/15 stroke-fg' : 'fill-danger/15 stroke-danger')}
             strokeWidth={2}
           />
           {!passed && (

@@ -61,11 +61,11 @@ function StatCard({ label, value, highlight }: { label: string; value: string; h
     <div
       className={
         'rounded-lg border px-2.5 py-2 ' +
-        (highlight ? 'border-accent/40 bg-accent/10' : 'border-fg/10 bg-recess/40')
+        (highlight ? 'border-fg/25 bg-fg/10' : 'border-fg/10 bg-recess/40')
       }
     >
       <p className="text-[10px] uppercase tracking-wide text-fg/40">{label}</p>
-      <p className={'mt-0.5 font-mono text-sm ' + (highlight ? 'text-accent' : 'text-fg/85')}>{value}</p>
+      <p className={'mt-0.5 font-mono text-sm ' + (highlight ? 'text-fg' : 'text-fg/85')}>{value}</p>
     </div>
   );
 }
@@ -360,7 +360,7 @@ function StudySaveLoad({
           onChange={(e) => setName(e.target.value)}
           placeholder="Study name (optional)"
           aria-label="Study name"
-          className="min-w-0 flex-1 rounded-md border border-fg/15 bg-recess/50 px-2 py-1 text-xs text-fg/85 placeholder:text-fg/35 focus:border-accent/50 focus:outline-none"
+          className="min-w-0 flex-1 rounded-md border border-fg/15 bg-recess/50 px-2 py-1 text-xs text-fg/85 placeholder:text-fg/35 focus:border-fg/40 focus:outline-none"
         />
         <button
           onClick={() => {
@@ -520,7 +520,7 @@ function PtmpBody() {
             placeholder="lat"
             aria-label="Manual CPE latitude"
             inputMode="decimal"
-            className="w-0 flex-1 rounded-md border border-fg/15 bg-recess/50 px-2 py-1 text-xs text-fg/85 placeholder:text-fg/35 focus:border-accent/50 focus:outline-none"
+            className="w-0 flex-1 rounded-md border border-fg/15 bg-recess/50 px-2 py-1 text-xs text-fg/85 placeholder:text-fg/35 focus:border-fg/40 focus:outline-none"
           />
           <input
             value={manualLon}
@@ -528,7 +528,7 @@ function PtmpBody() {
             placeholder="lon"
             aria-label="Manual CPE longitude"
             inputMode="decimal"
-            className="w-0 flex-1 rounded-md border border-fg/15 bg-recess/50 px-2 py-1 text-xs text-fg/85 placeholder:text-fg/35 focus:border-accent/50 focus:outline-none"
+            className="w-0 flex-1 rounded-md border border-fg/15 bg-recess/50 px-2 py-1 text-xs text-fg/85 placeholder:text-fg/35 focus:border-fg/40 focus:outline-none"
           />
           <button
             onClick={() => {
@@ -542,7 +542,7 @@ function PtmpBody() {
             }}
             disabled={!manualLat || !manualLon}
             aria-label="Add manual CPE"
-            className="shrink-0 grid h-7 w-7 place-items-center rounded-md border border-fg/15 text-fg/60 hover:border-accent/50 hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
+            className="shrink-0 grid h-7 w-7 place-items-center rounded-md border border-fg/15 text-fg/60 hover:border-fg/40 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Plus className="h-3.5 w-3.5" />
           </button>
@@ -715,7 +715,7 @@ function ProductSelectBody() {
         {ptpResult && (
           <button
             onClick={fillFromPtp}
-            className="mt-2 text-[11px] font-medium text-accent hover:underline"
+            className="mt-2 text-[11px] font-medium text-fg hover:underline"
           >
             Use last PtP link's distance + frequency
           </button>
@@ -739,7 +739,7 @@ function ProductSelectBody() {
         </div>
         <button
           onClick={addCandidate}
-          className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-fg/15 bg-recess/50 px-2.5 py-1 text-xs font-medium text-fg/80 hover:border-accent/50 hover:text-fg"
+          className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-fg/15 bg-recess/50 px-2.5 py-1 text-xs font-medium text-fg/80 hover:border-fg/40 hover:text-fg"
         >
           <Plus className="h-3 w-3" /> Add candidate
         </button>
@@ -795,7 +795,7 @@ export function RfAnalysisPanel() {
     >
       {/* Header */}
       <div className="flex items-center gap-2 border-b border-fg/10 px-4 py-3">
-        <RadioTower className="h-4 w-4 text-accent" />
+        <RadioTower className="h-4 w-4 text-fg" />
         <h2 className="text-sm font-semibold text-fg/85">RF Planning</h2>
         {mode === 'ptp' && (
           <button
@@ -818,7 +818,7 @@ export function RfAnalysisPanel() {
             onClick={() => setMode(m.id)}
             className={
               'rounded-md px-2.5 py-1 text-xs font-medium transition-colors ' +
-              (mode === m.id ? 'bg-accent/20 text-accent' : 'text-fg/55 hover:bg-fg/8 hover:text-fg/85')
+              (mode === m.id ? 'bg-fg/10 text-fg' : 'text-fg/55 hover:bg-fg/8 hover:text-fg/85')
             }
           >
             {m.label}
@@ -837,7 +837,7 @@ export function RfAnalysisPanel() {
               onClick={() => setTab(t.id)}
               className={
                 'rounded-md px-2.5 py-1 text-xs transition-colors ' +
-                (tab === t.id ? 'bg-accent/20 text-accent' : 'text-fg/55 hover:bg-fg/8 hover:text-fg/85')
+                (tab === t.id ? 'bg-fg/10 text-fg' : 'text-fg/55 hover:bg-fg/8 hover:text-fg/85')
               }
             >
               {t.label}
@@ -859,7 +859,7 @@ export function RfAnalysisPanel() {
           </div>
         ) : loading ? (
           <div className="grid place-items-center gap-2 py-10 text-xs text-fg/55">
-            <Loader2 className="h-5 w-5 animate-spin text-accent" />
+            <Loader2 className="h-5 w-5 animate-spin text-fg" />
             Computing link budget…
           </div>
         ) : !result ? (

@@ -79,8 +79,8 @@ export function ImportConfigModal({ onClose }: { onClose: () => void }) {
                 className={cn(
                   'flex-1 rounded-md border px-3 py-2 text-left text-xs transition-colors',
                   vendor === v.id
-                    ? 'border-accent bg-accent/15 text-fg/90'
-                    : 'border-fg/10 bg-fg/5 text-fg/60 hover:border-fg/25',
+                    ? 'border-fg/40 bg-fg/10 text-fg/90'
+                    : 'border-fg/10 bg-fg/5 text-fg/60 hover:border-fg/40',
                 )}
               >
                 <div className="font-semibold">{v.label}</div>
@@ -95,7 +95,7 @@ export function ImportConfigModal({ onClose }: { onClose: () => void }) {
             onChange={(e) => setText(e.target.value)}
             spellCheck={false}
             placeholder={'hostname R1\ninterface Gig0/0\n ip address 10.0.0.1 255.255.255.252\n...'}
-            className="h-56 w-full resize-none rounded-md border border-fg/10 bg-recess/20 p-3 font-mono text-[12px] leading-relaxed text-fg/85 outline-none placeholder:text-fg/30 focus:border-accent/60"
+            className="h-56 w-full resize-none rounded-md border border-fg/10 bg-recess/20 p-3 font-mono text-[12px] leading-relaxed text-fg/85 outline-none placeholder:text-fg/30 focus:border-fg/40"
           />
 
           {err && (
@@ -117,7 +117,7 @@ export function ImportConfigModal({ onClose }: { onClose: () => void }) {
         <div className="flex items-center justify-between gap-2 border-t border-fg/10 px-4 py-3">
           <button
             onClick={() => fileRef.current?.click()}
-            className="flex items-center gap-1.5 rounded-md border border-fg/10 bg-fg/5 px-3 py-2 text-xs text-fg/70 transition-colors hover:border-fg/25 hover:text-fg/90"
+            className="flex items-center gap-1.5 rounded-md border border-fg/10 bg-fg/5 px-3 py-2 text-xs text-fg/70 transition-colors hover:border-fg/40 hover:text-fg/90"
           >
             <FileUp className="h-4 w-4" /> Load file
           </button>

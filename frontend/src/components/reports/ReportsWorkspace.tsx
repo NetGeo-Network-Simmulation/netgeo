@@ -141,9 +141,9 @@ export function ReportsWorkspace() {
               title={disabledHint ?? title}
               onClick={() => available && setSelected(id)}
               className={cn(
-                'flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-35',
+                'flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-fg/60 disabled:cursor-not-allowed disabled:opacity-35',
                 id === selected
-                  ? 'bg-accent text-accent-fg'
+                  ? 'bg-fg/15 text-fg'
                   : 'text-fg/65 hover:bg-fg/8 hover:text-fg',
               )}
             >
@@ -206,7 +206,7 @@ function PreviewGate({
   if (loading)
     return (
       <div className="grid h-full place-items-center text-fg/40">
-        <Loader2 className="h-6 w-6 animate-spin text-accent" aria-hidden />
+        <Loader2 className="h-6 w-6 animate-spin text-fg" aria-hidden />
       </div>
     );
   if (error)

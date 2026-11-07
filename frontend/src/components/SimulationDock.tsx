@@ -196,7 +196,7 @@ function DockBtn({
       title={label}
       className={cn(
         'grid h-8 w-8 place-items-center rounded-full transition-colors',
-        active ? 'bg-accent/20 text-accent' : 'text-fg/75 hover:bg-fg/10 hover:text-fg',
+        active ? 'bg-fg/10 text-fg' : 'text-fg/75 hover:bg-fg/10 hover:text-fg',
         disabled && 'opacity-40',
       )}
     >

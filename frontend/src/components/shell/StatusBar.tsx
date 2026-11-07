@@ -62,7 +62,7 @@ export function StatusBar({ conn }: { conn: ConnState }) {
                 title={label}
                 className={cn(
                   'grid h-5 w-5 place-items-center rounded transition-colors',
-                  active ? 'bg-accent/20 text-accent' : 'text-fg/45 hover:bg-fg/10 hover:text-fg/80',
+                  active ? 'bg-fg/10 text-fg' : 'text-fg/45 hover:bg-fg/10 hover:text-fg/80',
                 )}
               >
                 <Icon className="h-3 w-3" />

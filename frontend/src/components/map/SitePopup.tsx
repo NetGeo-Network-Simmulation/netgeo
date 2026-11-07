@@ -96,7 +96,7 @@ const STATUS_DOT: Record<NodeStatus, string> = {
   booting: semantic.warning,
   degraded: semantic.warning,
   error: semantic.danger,
-  stopped: '#8A93A6',
+  stopped: 'rgb(var(--ng-fg-rgb) / 0.5)',
 };
 
 export function SitePopup({ site, px, onClose }: Props) {
@@ -212,7 +212,7 @@ export function SitePopup({ site, px, onClose }: Props) {
                   if (e.key === 'Escape') cancelEdit();
                 }}
                 disabled={renameSite.isPending}
-                className="w-full rounded-md border border-accent/40 bg-recess/30 px-1.5 py-0.5 text-sm font-semibold text-fg/90 outline-none"
+                className="w-full rounded-md border border-fg/25 bg-recess/30 px-1.5 py-0.5 text-sm font-semibold text-fg/90 outline-none"
               />
             ) : (
               <div className="flex items-center gap-1">
@@ -253,7 +253,7 @@ export function SitePopup({ site, px, onClose }: Props) {
                 disabled={site.lat == null || site.lon == null}
                 title={site.lat == null || site.lon == null ? 'Site has no coordinates yet' : 'Move this site'}
                 aria-label="Move site"
-                className="grid h-6 w-6 place-items-center rounded-md text-fg/40 hover:bg-accent/10 hover:text-accent disabled:opacity-30"
+                className="grid h-6 w-6 place-items-center rounded-md text-fg/40 hover:bg-fg/10 hover:text-fg disabled:opacity-30"
               >
                 <Move className="h-3.5 w-3.5" />
               </button>
@@ -350,7 +350,7 @@ export function SitePopup({ site, px, onClose }: Props) {
               onClick={() => setAddCategory('wireless')}
               disabled={site.lat == null || site.lon == null}
               title={site.lat == null || site.lon == null ? 'Site has no coordinates yet' : 'Add a wireless AP to this site'}
-              className="flex items-center justify-center gap-1 rounded-lg border border-accent/20 bg-accent/10 px-2 py-1.5 text-[11px] font-semibold text-accent transition-colors hover:bg-accent/20 disabled:opacity-40"
+              className="flex items-center justify-center gap-1 rounded-lg border border-fg/25 bg-fg/10 px-2 py-1.5 text-[11px] font-semibold text-fg transition-colors hover:bg-fg/10 disabled:opacity-40"
             >
               <Radio className="h-3 w-3" /> Add AP
             </button>
@@ -372,7 +372,7 @@ export function SitePopup({ site, px, onClose }: Props) {
               onClick={() => setAddCategory('fiber')}
               disabled={site.lat == null || site.lon == null}
               title={site.lat == null || site.lon == null ? 'Site has no coordinates yet' : 'Add a fiber device to this site'}
-              className="flex items-center justify-center gap-1 rounded-lg border border-accent/20 bg-accent/10 px-2 py-1.5 text-[11px] font-semibold text-accent transition-colors hover:bg-accent/20 disabled:opacity-40"
+              className="flex items-center justify-center gap-1 rounded-lg border border-fg/25 bg-fg/10 px-2 py-1.5 text-[11px] font-semibold text-fg transition-colors hover:bg-fg/10 disabled:opacity-40"
             >
               <Cable className="h-3 w-3" /> Add Fiber
             </button>

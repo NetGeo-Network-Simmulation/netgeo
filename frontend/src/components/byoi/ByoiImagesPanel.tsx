@@ -43,7 +43,7 @@ const copy = {
 } as const;
 
 const inputCls =
-  'w-full rounded-md border border-fg/15 bg-recess/25 px-3 py-2 text-sm text-fg/90 outline-none transition-colors placeholder:text-fg/30 focus:border-accent focus:ring-2 focus:ring-accent/20';
+  'w-full rounded-md border border-fg/15 bg-recess/25 px-3 py-2 text-sm text-fg/90 outline-none transition-colors placeholder:text-fg/30 focus:border-fg/50 focus:ring-2 focus:ring-fg/20';
 
 function errorMessage(error: unknown, fallback: string): string {
   const apiError = error as ApiError;
@@ -92,7 +92,7 @@ export function ByoiImagesPanel() {
         <button
           type="button"
           onClick={() => { setShowRegister((value) => !value); setRegisterError(null); }}
-          className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-fg/15 bg-fg/5 px-3 py-2 text-xs text-fg/75 transition-colors hover:border-accent/50 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-fg/15 bg-fg/5 px-3 py-2 text-xs text-fg/75 transition-colors hover:border-fg/40 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/40"
         >
           <Plus className="h-3.5 w-3.5" />
           {copy.add}
@@ -101,7 +101,7 @@ export function ByoiImagesPanel() {
 
       {showRegister && (
         <form
-          className="space-y-3 rounded-lg border border-accent/25 bg-accent/5 p-4"
+          className="space-y-3 rounded-lg border border-fg/25 bg-fg/5 p-4"
           onSubmit={(event) => { event.preventDefault(); register.mutate(); }}
         >
           <label className="block text-xs font-medium text-fg/75">
@@ -180,7 +180,7 @@ function ImageRow({ image, onReview }: { image: EmulationImage; onReview: () => 
           {image.kind} · {image.digest || image.image_id.slice(0, 18)}
         </p>
         {image.eula_ack && (
-          <a href={image.eula_ack.url} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[11px] text-accent hover:underline">
+          <a href={image.eula_ack.url} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[11px] text-fg hover:underline">
             {copy.acknowledged}<ExternalLink className="h-3 w-3" />
           </a>
         )}
@@ -230,7 +230,7 @@ function EulaDialog({ image, onClose }: { image: EmulationImage; onClose: () => 
           <input type="url" value={url} onChange={(event) => { setUrl(event.target.value); setError(null); }} className={cn(inputCls, 'mt-1')} placeholder="https://vendor.example/legal/eula" />
         </label>
         {urlIsValid && (
-          <a href={url.trim()} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-accent hover:underline">
+          <a href={url.trim()} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-fg hover:underline">
             {copy.openOfficial}<ExternalLink className="h-3.5 w-3.5" />
           </a>
         )}

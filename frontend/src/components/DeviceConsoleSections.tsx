@@ -36,7 +36,7 @@ export function Toggle({
       onClick={onChange}
       className={cn(
         'relative h-4 w-7 shrink-0 rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-30',
-        on ? 'border-accent bg-accent' : 'border-fg/15 bg-fg/10',
+        on ? 'border-fg/40 bg-accent' : 'border-fg/15 bg-fg/10',
       )}
     >
       <span
@@ -94,7 +94,7 @@ export function PortStrip({ ports }: { ports: ConsolePort[] }) {
               )}
               {port.poeCapable && port.iface?.poe_enabled && (
                 <Zap
-                  className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-panel text-accent"
+                  className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-panel text-fg"
                   fill="currentColor"
                 />
               )}
@@ -108,7 +108,7 @@ export function PortStrip({ ports }: { ports: ConsolePort[] }) {
         <Legend swatch="border-fg/20">Disconnected</Legend>
         <Legend swatch="border-danger bg-danger/10">Disabled</Legend>
         <span className="flex items-center gap-1.5">
-          <Zap className="h-2.5 w-2.5 text-accent" fill="currentColor" />
+          <Zap className="h-2.5 w-2.5 text-fg" fill="currentColor" />
           PoE Active
         </span>
       </div>
@@ -171,7 +171,7 @@ export function PoeBudget({
         </span>
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-fg/10">
-        <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-fg/60" style={{ width: `${pct}%` }} />
       </div>
       <p className="text-[10px] text-fg/35">Estimated from {activePoe} active PoE port(s).</p>
     </section>
@@ -257,7 +257,7 @@ export function ConfigTabs({
             className={cn(
               'px-3 py-1.5 font-medium transition-colors',
               tab === t
-                ? 'border-b-2 border-accent text-accent'
+                ? 'border-b-2 border-fg/40 text-fg'
                 : 'text-fg/45 hover:text-fg/70',
             )}
           >
@@ -354,7 +354,7 @@ function IpRow({
             if (next.join(', ') !== iface.ip.join(', ')) patchInterface(iface.id, { ip: next });
           }}
           placeholder="unassigned"
-          className="w-full rounded border border-transparent bg-transparent px-1 py-0.5 font-mono text-fg/90 outline-none transition-colors focus:border-accent focus:bg-recess/20"
+          className="w-full rounded border border-transparent bg-transparent px-1 py-0.5 font-mono text-fg/90 outline-none transition-colors focus:border-fg/50 focus:bg-recess/20"
         />
       </td>
       <td className="px-2.5 py-1.5">

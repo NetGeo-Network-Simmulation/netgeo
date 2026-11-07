@@ -258,14 +258,14 @@ function RailButton({
       className={cn(
         'rail-socket group relative grid h-[52px] w-full place-items-center rounded-md transition-colors',
         active
-          ? 'border border-accent/20 text-accent shadow-[inset_0_0_15px_rgb(var(--ng-accent-rgb)_/_0.15)]'
+          ? 'border border-fg/25 text-fg '
           : 'text-fg-muted hover:text-fg hover:shadow-[inset_0_0_12px_rgb(var(--ng-fg-rgb)_/_0.1)]',
       )}
     >
       {active && (
         <>
           <span
-            className="absolute -right-1 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-accent shadow-[0_0_6px_rgb(var(--ng-accent-rgb)_/_0.7)]"
+            className="absolute -right-1 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-fg "
             aria-hidden
           />
           <span className="absolute inset-y-1 left-0 w-0.5 rounded-r-sm bg-accent" aria-hidden />

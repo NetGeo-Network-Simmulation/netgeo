@@ -73,7 +73,7 @@ export function FirstRunMapSetup({ onDone }: FirstRunMapSetupProps) {
     >
       <div className="glass-strong relative w-full max-w-md overflow-hidden rounded-2xl border border-fg/15 shadow-glass-lg animate-scale-in">
         <div className="px-8 pb-4 pt-8 text-center">
-          <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-accent/15 text-accent shadow-[0_8px_24px_rgb(var(--ng-accent-rgb)_/_0.25)]">
+          <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-fg/10 text-fg ">
             <Globe className="h-7 w-7" />
           </div>
           <h2 className="text-lg font-semibold text-fg">Map source</h2>
@@ -110,7 +110,7 @@ export function FirstRunMapSetup({ onDone }: FirstRunMapSetupProps) {
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="w-full truncate rounded-md border border-fg/15 bg-fg/5 px-3 py-2 text-left text-xs text-fg/70 hover:border-accent/50"
+                  className="w-full truncate rounded-md border border-fg/15 bg-fg/5 px-3 py-2 text-left text-xs text-fg/70 hover:border-fg/40"
                 >
                   {file ? file.name : 'Choose file…'}
                 </button>
@@ -130,7 +130,7 @@ export function FirstRunMapSetup({ onDone }: FirstRunMapSetupProps) {
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 placeholder="https://example.com/region.mbtiles"
-                className="mt-2 w-full rounded-md border border-fg/15 bg-fg/5 px-3 py-2 text-xs text-fg outline-none placeholder:text-fg/30 focus:border-accent/50"
+                className="mt-2 w-full rounded-md border border-fg/15 bg-fg/5 px-3 py-2 text-xs text-fg outline-none placeholder:text-fg/30 focus:border-fg/40"
               />
             )}
           </SourceOption>
@@ -199,20 +199,20 @@ function SourceOption({
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onClick()}
       className={cn(
         'cursor-pointer rounded-lg border p-3 text-left transition-colors',
-        active ? 'border-accent bg-accent/10' : 'border-fg/10 bg-fg/5 hover:border-fg/20',
+        active ? 'border-fg/40 bg-fg/10' : 'border-fg/10 bg-fg/5 hover:border-fg/20',
       )}
     >
       <div className="flex items-start gap-2.5">
         <div
           className={cn(
             'mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border',
-            active ? 'border-accent bg-accent text-accent-fg' : 'border-fg/25 text-transparent',
+            active ? 'border-fg/40 bg-accent text-accent-fg' : 'border-fg/25 text-transparent',
           )}
         >
           <Check className="h-3 w-3" />
         </div>
         <div className="min-w-0 flex-1">
-          <Icon className={cn('mb-1 h-4 w-4', active ? 'text-accent' : 'text-fg/40')} />
+          <Icon className={cn('mb-1 h-4 w-4', active ? 'text-fg' : 'text-fg/40')} />
           <p className="text-sm font-medium text-fg/90">{title}</p>
           <p className="text-xs text-fg/50">{description}</p>
           {children}

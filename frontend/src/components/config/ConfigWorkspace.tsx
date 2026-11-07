@@ -193,9 +193,9 @@ export function ConfigWorkspace() {
                 aria-selected={tab === t}
                 onClick={() => setTab(t)}
                 className={cn(
-                  'rounded-full px-3 py-1.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+                  'rounded-full px-3 py-1.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-fg/60',
                   tab === t
-                    ? 'bg-accent text-accent-fg'
+                    ? 'bg-fg/15 text-fg'
                     : 'text-fg/70 hover:bg-fg/10 hover:text-fg',
                 )}
               >
@@ -224,7 +224,7 @@ export function ConfigWorkspace() {
               <button onClick={() => void apply()} disabled={!!applyReason || pendingApply}
                 title={pendingApply && !currentApply ? 'Finish applying to the previous selection first.' : applyReason ?? 'Apply stored CLI config to the lab'}
                 aria-describedby="config-apply-status"
-                className="flex shrink-0 items-center gap-1.5 rounded-full border border-accent/40 px-3 py-1.5 text-xs font-medium text-accent transition-colors hover:bg-accent/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50">
+                className="flex shrink-0 items-center gap-1.5 rounded-full border border-fg/25 px-3 py-1.5 text-xs font-medium text-fg transition-colors hover:bg-fg/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-fg/60 disabled:cursor-not-allowed disabled:opacity-50">
                 {pendingApply ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
                   : currentApply?.status === 'failed' ? <AlertCircle className="h-3.5 w-3.5" aria-hidden />
                   : <Check className="h-3.5 w-3.5" aria-hidden />}
@@ -235,7 +235,7 @@ export function ConfigWorkspace() {
               </span>
               {currentApply?.status === 'applied' && <button
                 onClick={() => { selectNode({ nodeId }); setViewMode('topology'); setDrawerTab('console'); }}
-                className="flex shrink-0 items-center gap-1.5 rounded-full border border-fg/15 px-3 py-1.5 text-xs text-fg/80 hover:bg-fg/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+                className="flex shrink-0 items-center gap-1.5 rounded-full border border-fg/15 px-3 py-1.5 text-xs text-fg/80 hover:bg-fg/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-fg/60">
                 <TerminalSquare className="h-3.5 w-3.5" aria-hidden />Open console
               </button>}
             </>}
@@ -339,12 +339,12 @@ function DeviceRow({ node, active, onSelect }: { node: NodeModel; active: boolea
       onClick={onSelect}
       className={cn(
         'relative flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left transition-colors',
-        active ? 'bg-accent/12' : 'hover:bg-fg/5',
+        active ? 'bg-fg/10' : 'hover:bg-fg/5',
       )}
     >
       {active && <span className="absolute inset-y-2 right-0 w-0.5 rounded-full bg-accent" aria-hidden />}
       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-fg/10 bg-surface">
-        <Icon className={cn('h-[18px] w-[18px]', active ? 'text-accent' : 'text-fg/55')} aria-hidden />
+        <Icon className={cn('h-[18px] w-[18px]', active ? 'text-fg' : 'text-fg/55')} aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
         <span className={cn('block truncate text-xs font-medium', active ? 'text-fg' : 'text-fg/70')}>

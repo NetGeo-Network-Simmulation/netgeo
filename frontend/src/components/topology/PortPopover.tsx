@@ -22,7 +22,7 @@ export function PortPopover({
   return (
     <section aria-label={`Choose a port on ${node.name}`} className="glass-strong w-[340px] overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg">
       <header className="flex items-center gap-2 border-b border-fg/10 px-3 py-2.5">
-        <Cable className="h-4 w-4 text-accent" />
+        <Cable className="h-4 w-4 text-fg" />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-xs font-semibold text-fg">{node.name}</h2>
           <p className="text-[10px] text-fg/45">Choose {source ? 'the destination' : 'a source'} port</p>
@@ -42,8 +42,8 @@ export function PortPopover({
               disabled={disabled}
               onClick={() => onPick(port)}
               className={cn(
-                'flex min-h-12 w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
-                disabled ? 'cursor-not-allowed border-fg/8 bg-fg/[0.025] opacity-45' : 'border-fg/10 bg-recess/25 hover:border-accent/45 hover:bg-accent/8',
+                'flex min-h-12 w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-fg/60',
+                disabled ? 'cursor-not-allowed border-fg/8 bg-fg/[0.025] opacity-45' : 'border-fg/10 bg-recess/25 hover:border-fg/40 hover:bg-fg/8',
               )}
             >
               {disabled ? <CircleOff className="h-4 w-4 shrink-0 text-fg/35" /> : <Check className="h-4 w-4 shrink-0 text-success" />}

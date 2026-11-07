@@ -24,7 +24,7 @@ function AppendButton({ label, onClick, disabled }: { label: string; onClick: ()
     <button
       onClick={onClick}
       disabled={disabled}
-      className="inline-flex items-center gap-1 rounded-md border border-fg/15 bg-recess/50 px-2.5 py-1 text-xs font-medium text-fg/80 hover:border-accent/50 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
+      className="inline-flex items-center gap-1 rounded-md border border-fg/15 bg-recess/50 px-2.5 py-1 text-xs font-medium text-fg/80 hover:border-fg/40 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
     >
       <Plus className="h-3 w-3" /> {label}
     </button>
@@ -85,7 +85,7 @@ export function FiberToolbar() {
             onBlur={() => setNewName(null)}
             aria-label="New fiber path name"
             placeholder="Path name — Enter to create"
-            className="w-32 rounded-md border border-accent/50 bg-recess/20 px-2 py-1 text-xs text-fg/85 placeholder:text-fg/35 focus:outline-none"
+            className="w-32 rounded-md border border-fg/25 bg-recess/20 px-2 py-1 text-xs text-fg/85 placeholder:text-fg/35 focus:outline-none"
           />
         ) : (
           <button

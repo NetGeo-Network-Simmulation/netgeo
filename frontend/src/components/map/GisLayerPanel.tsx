@@ -77,7 +77,7 @@ export function GisLayerPanel() {
       >
         {/* Header */}
         <div className="flex items-center gap-2 border-b border-fg/10 px-3 py-2">
-          <Layers className="h-4 w-4 text-accent" />
+          <Layers className="h-4 w-4 text-fg" />
           <h2 className="text-xs font-semibold uppercase tracking-wider text-fg/70">
             GIS Layers
           </h2>
@@ -111,7 +111,7 @@ export function GisLayerPanel() {
                   />
                   <span className="uppercase tracking-wide">{label}</span>
                   {visibleCount > 0 && (
-                    <span className="ml-auto rounded-full bg-accent/25 px-1.5 text-[9px] font-medium text-accent">
+                    <span className="ml-auto rounded-full bg-fg/15 px-1.5 text-[9px] font-medium text-fg">
                       {visibleCount}
                     </span>
                   )}

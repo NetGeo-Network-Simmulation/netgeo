@@ -68,7 +68,7 @@ function TabButton({
       onClick={onClick}
       className={cn(
         'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors',
-        active ? 'bg-accent text-accent-fg' : 'text-fg/55 hover:bg-fg/8 hover:text-fg/85',
+        active ? 'bg-fg/15 text-fg' : 'text-fg/55 hover:bg-fg/8 hover:text-fg/85',
       )}
     >
       <Icon className="h-3.5 w-3.5" />
@@ -126,7 +126,7 @@ function SrcDstRow({
         placeholder="IPv4/IPv6 or device"
         aria-label="Destination"
         spellCheck={false}
-        className="w-[190px] rounded-md border border-fg/10 bg-fg/5 px-2 py-1.5 text-xs outline-none placeholder:text-fg/30 focus:border-accent"
+        className="w-[190px] rounded-md border border-fg/10 bg-fg/5 px-2 py-1.5 text-xs outline-none placeholder:text-fg/30 focus:border-fg/50"
       />
       <datalist id="ng-diag-dst-options">
         {options.map((o) => (
@@ -293,7 +293,7 @@ function CaptureTool() {
           spellCheck={false}
           className={cn(
             'w-[240px] rounded-md border bg-fg/5 px-2 py-1.5 font-mono text-[11px] outline-none placeholder:text-fg/25',
-            filterError ? 'border-danger/60' : 'border-fg/10 focus:border-accent',
+            filterError ? 'border-danger/60' : 'border-fg/10 focus:border-fg/50',
           )}
         />
         <button

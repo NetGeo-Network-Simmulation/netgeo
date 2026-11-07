@@ -176,7 +176,7 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
       className="glass-strong absolute right-3 top-[76px] z-20 flex max-h-[calc(100%-152px)] w-[820px] max-w-[calc(100%-24px)] flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg"
     >
       <header className="flex items-center gap-3 border-b border-fg/10 px-4 py-3">
-        <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent/12 text-accent"><Boxes className="size-4.5" /></div>
+        <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-fg/10 text-fg"><Boxes className="size-4.5" /></div>
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold text-fg">Device hardware</h2>
           <p className="truncate text-[11px] text-fg/50">{node ? `${node.name} · ${deviceType?.name ?? node.device_type_id ?? 'custom device'}` : 'Select a device to manage modules'}</p>
@@ -322,8 +322,8 @@ function SlotTarget({ slot, module, active, busy, onSelect, onDrop, onRemove }: 
       onDrop={onDrop}
       aria-pressed={active}
       className={cn(
-        'group relative min-h-[92px] rounded-lg border p-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
-        active ? 'border-accent bg-accent/10' : 'border-fg/15 bg-recess/30 hover:border-fg/30',
+        'group relative min-h-[92px] rounded-lg border p-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-fg/60',
+        active ? 'border-fg/40 bg-fg/10' : 'border-fg/15 bg-recess/30 hover:border-fg/30',
         consumed && 'cursor-not-allowed opacity-45',
       )}
     >
@@ -376,14 +376,14 @@ function CageTarget({ cage, module, active, busy, onSelect, onDrop, onRemove }: 
       onDragOver={(event) => event.preventDefault()}
       onDrop={onDrop}
       aria-pressed={active}
-      className={cn('group relative min-h-[84px] rounded-lg border p-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent', active ? 'border-accent bg-accent/10' : 'border-fg/15 bg-recess/30 hover:border-fg/30')}
+      className={cn('group relative min-h-[84px] rounded-lg border p-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-fg/60', active ? 'border-fg/40 bg-fg/10' : 'border-fg/15 bg-recess/30 hover:border-fg/30')}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="truncate font-mono text-[10px] font-semibold text-fg/60">{cage.port}</span>
         <span className="rounded bg-fg/10 px-1.5 py-0.5 text-[9px] uppercase text-fg/50">{cage.cage}</span>
       </div>
       <div className="mt-2 flex items-center gap-2">
-        <span className={cn('h-4 w-7 rounded-sm border-2', cage.part ? 'border-accent bg-accent/25' : 'border-fg/25 bg-black/25')} />
+        <span className={cn('h-4 w-7 rounded-sm border-2', cage.part ? 'border-fg/40 bg-fg/15' : 'border-fg/25 bg-black/25')} />
         <span className="truncate text-xs font-medium text-fg/80">{cage.part ?? 'Empty cage'}</span>
       </div>
       <p className="mt-1 text-[10px] text-fg/45">{module?.pmd ?? `${cage.max_speed_mbps / 1000}G max`}</p>
@@ -404,7 +404,7 @@ function PartRow({ row, busy, onDragStart, onInstall }: { row: CompatibleModule;
         <p className="truncate text-xs font-medium text-fg/80">{row.module.display_name || row.module.part}</p>
         <p className="truncate font-mono text-[10px] text-fg/40">{row.module.part} · {reason ?? modulePorts(row.module)}</p>
       </div>
-      <button type="button" disabled={!row.ok || busy} onClick={onInstall} className="min-h-9 rounded-md border border-fg/15 px-2 text-[10px] font-medium text-fg/60 hover:border-accent/45 hover:text-accent disabled:cursor-not-allowed disabled:opacity-40">Install</button>
+      <button type="button" disabled={!row.ok || busy} onClick={onInstall} className="min-h-9 rounded-md border border-fg/15 px-2 text-[10px] font-medium text-fg/60 hover:border-fg/40 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40">Install</button>
     </div>
   );
 }

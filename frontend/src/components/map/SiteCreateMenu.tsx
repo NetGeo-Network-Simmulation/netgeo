@@ -114,7 +114,7 @@ export function SiteCreateMenu({ px, lat, lon, defaultName, onClose }: Props) {
           if (e.key === 'Enter') void create();
         }}
         disabled={busy}
-        className="w-full rounded-lg border border-fg/10 bg-recess/20 px-2.5 py-1.5 text-xs text-fg/90 outline-none focus:border-accent"
+        className="w-full rounded-lg border border-fg/10 bg-recess/20 px-2.5 py-1.5 text-xs text-fg/90 outline-none focus:border-fg/50"
       />
 
       <div className="mt-2 flex items-center justify-between">

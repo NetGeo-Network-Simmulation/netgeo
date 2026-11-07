@@ -2170,7 +2170,7 @@ function SignalLegend() {
       <button
         onClick={() => void triggerLosCheck()}
         disabled={checkingLos}
-        className="glass-strong flex w-full items-center justify-center gap-1.5 rounded-lg border border-fg/15 px-3 py-1.5 text-xs text-fg/80 transition-colors hover:border-accent/40 hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
+        className="glass-strong flex w-full items-center justify-center gap-1.5 rounded-lg border border-fg/15 px-3 py-1.5 text-xs text-fg/80 transition-colors hover:border-fg/40 hover:text-fg disabled:cursor-not-allowed disabled:opacity-50"
       >
         {checkingLos ? (
           <>
@@ -2319,7 +2319,7 @@ function GisLayerToggle() {
       title="GIS layers"
       className={cn(
         'pointer-events-auto grid h-9 w-9 place-items-center rounded-lg border border-fg/15 shadow-glass backdrop-blur transition-colors',
-        open ? 'bg-accent/25 text-accent' : 'bg-recess/55 text-fg/70 hover:text-fg',
+        open ? 'bg-fg/15 text-fg' : 'bg-recess/55 text-fg/70 hover:text-fg',
       )}
     >
       <LayersIcon className="h-4 w-4" />

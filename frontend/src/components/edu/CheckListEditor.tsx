@@ -116,7 +116,7 @@ function CheckRow({ index, check }: { index: number; check: GradeCheck }) {
                     [f]: meta.type === 'number' ? (v === '' ? null : Number(v)) : v || null,
                   } as Partial<GradeCheck>);
                 }}
-                className="rounded-md border border-fg/15 bg-recess/20 px-2 py-1 text-xs text-fg/85 placeholder:text-fg/30 focus:border-accent/50 focus:outline-none"
+                className="rounded-md border border-fg/15 bg-recess/20 px-2 py-1 text-xs text-fg/85 placeholder:text-fg/30 focus:border-fg/40 focus:outline-none"
               />
             </label>
           );
@@ -130,7 +130,7 @@ function CheckRow({ index, check }: { index: number; check: GradeCheck }) {
             placeholder="Shown to the student as the objective"
             value={check.label ?? ''}
             onChange={(e) => updateCheck(index, { label: e.target.value || null })}
-            className="rounded-md border border-fg/15 bg-recess/20 px-2 py-1 text-xs text-fg/85 placeholder:text-fg/30 focus:border-accent/50 focus:outline-none"
+            className="rounded-md border border-fg/15 bg-recess/20 px-2 py-1 text-xs text-fg/85 placeholder:text-fg/30 focus:border-fg/40 focus:outline-none"
           />
         </label>
       </div>
