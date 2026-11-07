@@ -30,7 +30,7 @@ FLAGSHIP = {
     "switches:ubiquiti-usw-pro-48": ("ubiquiti/usw-pro-48.glb", set(), 0),
     # S3 servers (7 Nov): SR650 V4 verified (official Lenovo Press figures); DL380 Gen12 preview (hpe.com unreachable)
     "servers:lenovo-sr650-v4": ("lenovo/sr650-v4.glb", set(), 0),
-    "servers:hpe-dl380-gen12-8sff": ("hpe/dl380-gen12-8sff.glb", set(), 0),
+    "servers:hpe-dl380-gen12-8sff": ("hpe/dl380-gen12-8sff.glb", {"power"}, 0),
 }
 
 

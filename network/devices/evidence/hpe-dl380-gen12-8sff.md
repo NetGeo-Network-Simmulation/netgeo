@@ -32,7 +32,7 @@ Not pack ports (no hook): rear USB x2, VGA, optional serial; front USB / iLO ser
 | OCP 3.0 | none claimed | UNVERIFIED |
 
 ## Hooks
-`port_001` (ilo) with `led_p001_link/act`; `slot_ocp1/2`. No `psu_bay` (count unread), no `fan_bay`, no `btn_`/`led_sys_*`.
+`port_001` (ilo) with `led_p001_link/act`; `slot_ocp1/2`. No `psu_bay` (count unread), no `fan_bay`. `btn_` power from the generic server builder (UNVERIFIED position, preview).
 
 ## Open items
 - Promote to verified only after the QuickSpecs rear/front figure is read: PSU bay count, iLO / OCP positions, front bay order, then measure the scale factor.
