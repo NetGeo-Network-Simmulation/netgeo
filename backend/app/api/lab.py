@@ -338,14 +338,14 @@ async def lab_ledger(
 
     def work():
         lab = _lab_for(topo)
-        led = lab.net.ledger
+        k = lab.net.kernel
         return {
-            "hash": led.hash(),
-            "total": led.seq,
+            "hash": k.trace_hash,
+            "total": k.dispatched,
             "mode": lab.mode,
             "sim_time": round(lab.net.now, 9),
-            "pending_events": len(lab.net.scheduler.queue),
-            "records": led.tail(from_seq, min(limit, 2000), type_prefix, node),
+            "pending_events": lab.net.kernel.pending,
+            "records": k.tail(from_seq, min(limit, 2000), type_prefix, node),
         }
 
     return await _locked(project_id, work)
@@ -363,7 +363,7 @@ async def lab_mode(
     def work():
         lab = _lab_for(topo)
         lab.do_mode(body.mode)
-        return {"project_id": project_id, "mode": lab.mode, "seq": lab.net.ledger.seq}
+        return {"project_id": project_id, "mode": lab.mode, "seq": lab.net.kernel.dispatched}
 
     return await _locked(project_id, work)
 
@@ -383,14 +383,14 @@ async def lab_step(
             dispatched = lab.do_run(
                 until=None, max_events=max(1, min(body.events or 1, 100_000))
             )
-        led = lab.net.ledger
+        k = lab.net.kernel
         return {
             "project_id": project_id,
             "dispatched": dispatched,
-            "seq": led.seq,
+            "seq": k.dispatched,
             "sim_time": round(lab.net.now, 9),
-            "pending_events": len(lab.net.scheduler.queue),
-            "records": led.tail(led.seq - dispatched, min(dispatched, 500)),
+            "pending_events": lab.net.kernel.pending,
+            "records": k.tail(k.dispatched - dispatched, min(dispatched, 500)),
         }
 
     return await _locked(project_id, work)
@@ -432,10 +432,10 @@ async def lab_seek(
         return {
             "project_id": project_id,
             "mode": lab.mode,
-            "seq": lab.net.ledger.seq,
-            "hash": lab.net.ledger.hash(),
+            "seq": lab.net.kernel.dispatched,
+            "hash": lab.net.kernel.trace_hash,
             "sim_time": round(lab.net.now, 9),
-            "pending_events": len(lab.net.scheduler.queue),
+            "pending_events": lab.net.kernel.pending,
         }
 
     return await _locked(project_id, work)

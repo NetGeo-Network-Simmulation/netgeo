@@ -573,7 +573,7 @@ class Lab:
     def _record(self, kind: str, **args) -> None:
         if self._recording:
             self.journal.append(
-                {"kind": kind, "seq_before": self.net.ledger.seq, "args": args}
+                {"kind": kind, "seq_before": self.net.kernel.dispatched, "args": args}
             )
 
     # ----- journaled operations ----------------------------------------------
@@ -744,10 +744,10 @@ class LabManager:
                 "berlaku."
             )
         lab = self.get(topo)
-        target_seq = max(0, min(target_seq, lab.net.ledger.seq))
+        target_seq = max(0, min(target_seq, lab.net.kernel.dispatched))
         net = build_network(topo, seed=lab.seed)
         net.start()
-        net.scheduler.dispatch_cap = target_seq
+        net.kernel.set_dispatch_cap(target_seq)
         replayed = Lab(
             project_id=lab.project_id,
             fingerprint=lab.fingerprint,
@@ -761,7 +761,7 @@ class LabManager:
                 break
             replayed._apply(entry)
             kept.append(entry)
-        net.scheduler.dispatch_cap = None
+        net.kernel.set_dispatch_cap(None)
         replayed.journal = kept
         replayed.mode = "simulation"     # stepping implies simulation mode
         replayed.net.auto_run = False
@@ -831,8 +831,8 @@ def _lab_metrics(net: Network) -> dict[str, float]:
         "delivered": sum(rep.received for rep in reports),
         "dropped": sum(net.drops.values()),
         "injected": sum(rep.sent for rep in reports),
-        "pending_events": len(net.scheduler.queue),
-        "events_dispatched": net.scheduler.dispatched,
+        "pending_events": net.kernel.pending,
+        "events_dispatched": net.kernel.dispatched,
         "avg_latency_s": round(sum(rtts) / len(rtts) / 1000.0, 6) if rtts else 0.0,
     }
 
@@ -920,7 +920,7 @@ class LabRunManager:
                 until = sim0 + (time.monotonic() - wall0) * run.speed  # never run ahead of wall time
                 n = await run_in_threadpool(self._batch, run, until)
                 self._publish(run)
-                if run.stopped or not run.lab.net.scheduler.queue:  # dropped, or nothing left queued
+                if run.stopped or not run.lab.net.kernel.pending:  # dropped, or nothing left queued
                     break
                 await asyncio.sleep(0 if n >= _LAB_TICK_BATCH else _LAB_PACE_S)  # caught up -> wait
             run.state = "stopped" if run.stopped else "completed"
