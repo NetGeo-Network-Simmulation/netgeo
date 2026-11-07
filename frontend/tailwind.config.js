@@ -40,7 +40,7 @@ export default {
         primary: { DEFAULT: 'var(--ng-primary)', fg: 'var(--ng-accent-fg)' },
         secondary: { DEFAULT: 'var(--ng-secondary)', fg: 'var(--ng-accent-fg)' },
 
-        // --- Anthropic clay accent (theme-aware, CSS-variable backed) --------
+        // --- Warm clay accent (theme-aware, CSS-variable backed) --------
         // Coral terracotta in both themes: deep #A84B2A in light, #D97757 in dark.
         // Channel form so `bg-accent/NN` alpha modifiers still resolve. All
         // ~45 accent consumers re-skin per theme with no per-file changes.

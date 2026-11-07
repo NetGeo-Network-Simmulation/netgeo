@@ -20,10 +20,10 @@ export type ThemeMode = 'light' | 'dark';
  * neutral ramp + surface tokens are theme-dependent (see THEMES below).
  */
 export const semantic = {
-  // Full Clay Anthropic across both themes (user pick 2026-07-13): coral
+  // Full warm-clay across both themes (user pick 2026-07-13): coral
   // terracotta primary + warm teal secondary. Per-theme values live in THEMES
   // below; these defaults mirror the dark (warm charcoal) theme.
-  primary: '#D97757', // Anthropic coral — AA as text on charcoal (5.3:1) AND carries ink on fills (5.9:1)
+  primary: '#D97757', // warm coral — AA as text on charcoal (5.3:1) AND carries ink on fills (5.9:1)
   secondary: '#3BAFBF', // warm teal — AI / planning, legible on charcoal (6.4:1)
   success: '#27C28B',
   warning: '#F5A623',
@@ -67,7 +67,7 @@ type ThemeVars = Record<string, string>;
 
 const THEMES: Record<ThemeMode, ThemeVars> = {
   dark: {
-    // Full Clay Anthropic dark (user pick 2026-07-13): warm charcoal ink, NOT
+    // Full warm-clay dark (user pick 2026-07-13): warm charcoal ink, NOT
     // navy/blue. Three layers read as layers — ground (darkest) < surface <
     // elevated. Warm charcoal keeps the coral accent feeling native, not glued on.
     '--ng-bg-0': '#0F0F0E', // warm ink ground (darkest layer, gradient outer)
@@ -89,7 +89,7 @@ const THEMES: Record<ThemeMode, ThemeVars> = {
     '--ng-glass-bg': 'rgba(31,30,29,0.62)',
     '--ng-glass-border': 'rgba(250,249,245,0.10)',
     '--ng-elevate': '0 16px 50px rgba(0,0,0,0.55)', // soft warm-charcoal drop
-    // Accent = Anthropic coral #D97757. One token serves both roles: reads as
+    // Accent = warm coral #D97757. One token serves both roles: reads as
     // text/link on charcoal (5.3:1 on surface, AA) AND carries warm ink on the
     // coral fill (5.9:1). Channels power `bg-accent/NN` alpha modifiers.
     '--ng-accent-rgb': '217 119 87', // #D97757
@@ -103,7 +103,7 @@ const THEMES: Record<ThemeMode, ThemeVars> = {
     '--ng-info': semantic.info,
   },
   light: {
-    // Full Clay Anthropic (user pick 2026-07-13): warm ivory/cream surfaces,
+    // Full warm-clay (user pick 2026-07-13): warm ivory/cream surfaces,
     // ink text, terracotta accent. Three layers read as layers — cream ground
     // (canvas) < ivory panels < white elevated surfaces.
     '--ng-bg-0': '#EFEDE6', // warm cream canvas ground (darkest layer)
@@ -122,7 +122,7 @@ const THEMES: Record<ThemeMode, ThemeVars> = {
     '--ng-panel-2': '#F0EEE6', // recessed panel
     '--ng-border': 'rgba(20,20,19,0.12)',
     '--ng-border-strong': 'rgba(20,20,19,0.22)',
-    '--ng-fg': '#141413', // Anthropic ink
+    '--ng-fg': '#141413', // ink
     '--ng-fg-muted': '#6B6862', // warm grey
     '--ng-fg-subtle': '#928E85',
     '--ng-fg-rgb': '20 20 19', // ink — legible foreground/hairline on clay surfaces
@@ -134,7 +134,7 @@ const THEMES: Record<ThemeMode, ThemeVars> = {
     // on ivory (5.4:1) and carries white on fills (5.7:1). Brand coral #D97757
     // lives in --ng-accent-soft for decorative/hover fills.
     '--ng-accent-rgb': '168 75 42', // #A84B2A
-    '--ng-accent-soft': '#D97757', // Anthropic brand coral — hover / soft fills (pair with ink)
+    '--ng-accent-soft': '#D97757', // brand coral — hover / soft fills (pair with ink)
     '--ng-accent-fg': '#FFFFFF', // white on the deep terracotta fill
     '--ng-primary': '#A84B2A',
     '--ng-secondary': '#0E7C88', // teal — AI / planning

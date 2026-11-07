@@ -34,13 +34,12 @@ for n in ico_sizes:
     hdr += struct.pack("<BBBBHHII", n % 256, n % 256, 0, 0, 1, 32, len(data), off + len(body))
     body += data
 (ICONS / "netgeo.ico").write_bytes(hdr + body)
-(ROOT / "frontend/public/netgeo.svg").write_text((ICONS / "svg/netgeo-64.svg").read_text())
 
 if len(sys.argv) > 1:
     W = sum(SIZES) + 40 * (len(SIZES) + 1); H = 592
     sheet = QImage(W, 2 * H, QImage.Format_RGB32)
     p = QPainter(sheet)
-    for row, bg in enumerate(["#F4F1EA", "#14161A"]):
+    for row, bg in enumerate(["#EFEDE6", "#0F0F0E"]):  # light/dark bg-0, backdrops only
         p.fillRect(0, row * H, W, H, QColor(bg))
         x = 40
         for n in SIZES:
