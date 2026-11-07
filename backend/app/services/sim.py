@@ -148,7 +148,7 @@ class _SimRun:
         return {
             "project_id": self.project_id,
             "state": self.state,
-            "sim_time": round(self.sim.scheduler.now, 6),
+            "sim_time": round(self.sim.kernel.now, 6),
             "metrics": _metrics(self.sim),
         }
 
@@ -159,8 +159,8 @@ def _metrics(sim: Simulation) -> dict[str, float]:
         "delivered": res.delivered,
         "dropped": res.dropped,
         "injected": res.injected,
-        "pending_events": len(sim.scheduler.queue),
-        "events_dispatched": sim.scheduler.dispatched,
+        "pending_events": sim.kernel.pending,
+        "events_dispatched": sim.kernel.dispatched,
         "avg_latency_s": round(res.avg_latency, 6),
     }
 
@@ -179,7 +179,7 @@ class SimManager:
             get_bus().publish(
                 {
                     "type": "sim.tick",
-                    "t": round(run.sim.scheduler.now, 6),
+                    "t": round(run.sim.kernel.now, 6),
                     "metrics": _metrics(run.sim),
                     "state": run.state,
                 },
@@ -201,13 +201,13 @@ class SimManager:
         return run.status()
 
     async def _drive(self, run: _SimRun) -> None:
-        sched = run.sim.scheduler
+        sched = run.sim.kernel
         try:
-            while sched.queue and not run.stopped:
+            while sched.pending and not run.stopped:
                 await run.gate.wait()           # parks here while paused
                 if run.stopped:
                     break
-                n = sched.run(until=run.sim.config.horizon, max_events=_TICK_BATCH)
+                n = sched.step(until=run.sim.config.horizon, max_events=_TICK_BATCH).dispatched
                 run.sim.result.sim_time = sched.now
                 run.sim.result.events_dispatched = sched.dispatched
                 self._publish(run)
@@ -260,11 +260,11 @@ class SimManager:
             run.state = "paused"
             run.gate.clear()
 
-        sched = run.sim.scheduler
-        n = sched.run(until=run.sim.config.horizon, max_events=_TICK_BATCH)
+        sched = run.sim.kernel
+        n = sched.step(until=run.sim.config.horizon, max_events=_TICK_BATCH).dispatched
         run.sim.result.sim_time = sched.now
         run.sim.result.events_dispatched = sched.dispatched
-        if not sched.queue or n == 0:
+        if not sched.pending or n == 0:
             run.state = "completed"
         self._publish(run)
         return run.status()
