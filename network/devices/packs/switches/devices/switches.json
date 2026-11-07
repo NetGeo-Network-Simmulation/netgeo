@@ -39,12 +39,6 @@
           "type": "eth",
           "speed_mbps": 1000,
           "poe": "poe+"
-        },
-        {
-          "pattern": "TenGigabitEthernet1/1/{n}",
-          "count": 8,
-          "type": "sfp+",
-          "speed_mbps": 10000
         }
       ],
       "power": {
@@ -161,7 +155,7 @@
       ],
       "network_module": "C9300-NM-8X",
       "slots": [
-        {"id": "nm", "slot_type": "network-module", "position": "front", "form_factor": "C9300-NM", "name_prefix": "1/1", "must_be_filled": true, "blank_part": "C9300-NM-BLANK", "default_module": "C9300-NM-8X", "accepts": ["netmodule", "blank"]},
+        {"id": "nm", "nm": true, "slot_type": "network-module", "position": "front", "form_factor": "C9300-NM", "name_prefix": "1/1", "must_be_filled": true, "blank_part": "C9300-NM-BLANK", "default_module": "C9300-NM-8X", "accepts": ["netmodule", "blank"]},
         {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "form_factor": "C9300-PSU", "default_module": "PWR-C1-715WAC-P", "blank_part": "PWR-C1-BLANK", "accepts": ["psu", "blank"]},
         {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "form_factor": "C9300-PSU", "blank_part": "PWR-C1-BLANK", "accepts": ["psu", "blank"]},
         {"id": "fan1", "hot_swappable": true, "slot_type": "fan", "position": "rear", "group": "cooling", "default_module": "FAN-T2", "accepts": ["fan"]},

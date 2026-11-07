@@ -382,11 +382,14 @@ def remove_transceiver(node: Node, device: DeviceType | None, catalog: Catalog, 
 
 
 # --- queries (UI) ------------------------------------------------------------
-def blank_node(device: DeviceType) -> Node:
+def blank_node(device: DeviceType, catalog: Catalog | None = None) -> Node:
     """A node-shaped stand-in for a bare device type (library view): the chassis ports as interfaces
-    and every slot empty, so the node-scoped rules above apply unchanged without a real node."""
+    and every slot empty, so the node-scoped rules above apply unchanged without a real node.
+    With ``catalog`` (fresh node creation) slots flagged ``nm`` also contribute their default module's ports."""
     ifaces: list[Interface] = []
-    for port in device.ports or []:
+    nm_ports = [p for sl in device.slots or [] if sl.get("nm") and catalog and sl.get("default_module") in catalog
+                for p in expand_module_ports(catalog[sl["default_module"]], sl)]
+    for port in [*(device.ports or []), *({"pattern": p["name"], "type": p["type"], "speed_mbps": p["speed_mbps"]} for p in nm_ports)]:
         pattern = port.get("pattern") or port.get("name")
         if port.get("type") in _NOT_DATA_PORTS:  # console/usb are not interfaces of the node
             continue

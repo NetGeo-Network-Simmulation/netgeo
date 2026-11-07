@@ -192,6 +192,7 @@ async def test_pack_node_matches_legacy_palette_node(client):
     assert (c9k["kind"], c9k["nos"]) == ("switch", "ios")
     assert names[0] == "GigabitEthernet1/0/1" and "GigabitEthernet1/0/48" in names and "GigabitEthernet1/0/0" not in names
     assert names[-1] == "TenGigabitEthernet1/1/8"
+    assert len(names) == 56 and c9k["interfaces"][-1]["module_ref"] in (None, "nm")  # chassis pack lists 48; the nm slot's default module adds Te1/1/1-8
 
 
 async def test_link_refuses_copper_to_sfp_and_node_endpoint_wires_first_free_port(client):

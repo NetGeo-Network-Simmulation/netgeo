@@ -143,6 +143,8 @@ class DeviceType(BaseModel):
     # 3D model fidelity (C-3D13): "verified" only when the pack says so (the device passed the full blender-for-3d-devices
     # checklist, evidence in network/devices/evidence/); every other device is a "preview" model with no identical-to-hardware claim.
     fidelity: Literal["preview", "verified"] = "preview"
+    # C-3D13d: how a verified port layout was confirmed (vendor figure, or >=2 independent third-party sources); badge stays "verified"
+    verification_tier: Literal["vendor", "third-party"] = "vendor"
     placement: Literal["indoor", "outdoor"] = "indoor"
 
 
@@ -346,6 +348,7 @@ def _device_json_to_type(pack_id: str, dev: dict, manifest: dict | None = None) 
         evidence_tier=_evidence_tier(dev),
         lifecycle_status=_lifecycle(dev),
         fidelity="verified" if dev.get("fidelity") == "verified" else "preview",
+        verification_tier="third-party" if dev.get("verification_tier") == "third-party" else "vendor",
         placement=_placement(dev),
         power_source=dev["power_source"] if isinstance(dev.get("power_source"), dict) else None,
         battery=dev["battery"] if isinstance(dev.get("battery"), dict) else None,

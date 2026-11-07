@@ -19,6 +19,7 @@ from app.services.modules import (
     port_names,
     remove_module,
 )
+from app.services.modules import expand_module_ports
 from app.services.rack_power import rack_power
 
 DEVICES = {d.id: d for d in dt._load_enabled_pack_devices()}
@@ -33,7 +34,9 @@ def build(short, bases=None):
     """A node as the palette would create it: one interface per pack port."""
     d = dev(short)
     ifaces = []
-    for p in d.ports or []:
+    nm = [{"pattern": q["name"], "type": q["type"], "speed_mbps": q["speed_mbps"]}  # `nm`-flagged slots add their default module's ports
+          for s in d.slots or [] if s.get("nm") for q in expand_module_ports(CAT[s["default_module"]], s)]
+    for p in [*(d.ports or []), *nm]:
         if p.get("type") in ("console", "usb", "mini-dp") or not p.get("pattern"):
             continue
         for name in port_names({**p, "base": (bases or {}).get(p["pattern"], 0)}, ""):

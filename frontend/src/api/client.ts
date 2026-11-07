@@ -1121,6 +1121,8 @@ export interface DeviceType {
   lifecycle_status?: 'current' | 'eos' | 'unknown';
   /** 'verified' = passed the full 3D fidelity checklist; absent/'preview' = preview model (no identical-to-hardware claim). */
   fidelity?: 'preview' | 'verified';
+  /** How a verified layout was confirmed; the UI badge is 'verified' for both. Default vendor. */
+  verification_tier?: 'vendor' | 'third-party';
   placement?: 'indoor' | 'outdoor';
 }
 

@@ -60,7 +60,7 @@ def test_c9300_pack_build_install_lifecycle(tmp_path, monkeypatch):
         assert by_sku["STACK-T1-3M"]["minimum_bend_radius_mm"] == 82
         assert by_sku["CAB-SPWR-30CM"]["source"].endswith("connector-cable-specs.html")
         assert by_sku["CAB-SPWR-30CM"]["behavior_model"] is False
-        assert [port["count"] for port in device["ports"]] == [48, 8]
+        assert [port["count"] for port in device["ports"]] == [48]  # the 8 NM uplinks come from the nm slot default module
         assert device["network_module"] == "C9300-NM-8X"
         assert all(entry["sha256"] == hashlib.sha256(archive.read(entry["path"])).hexdigest()
                    for entry in manifest["files"])

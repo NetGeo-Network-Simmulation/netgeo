@@ -39,13 +39,14 @@ async def create_node(body: NodeCreate, r: Annotated[MemoryRepository, Depends(r
     dev = None
     if body.device_type_id:  # a pack node must equal the legacy palette node: same ports, kind, NOS, hostname
         from app.api.device_types import device_index
+        from app.api.modules import load_catalog
         from app.services.modules import blank_node
 
         dev = device_index().get(body.device_type_id)
     kind, nos, name = body.kind, body.nos, body.name
     if dev:
         if not ifaces:
-            ifaces = [i.model_copy(update={"id": new_id(), "node_id": nid}) for i in blank_node(dev).interfaces]
+            ifaces = [i.model_copy(update={"id": new_id(), "node_id": nid}) for i in blank_node(dev, load_catalog()).interfaces]
         if "kind" not in body.model_fields_set and dev.icon in NodeKind._value2member_map_:
             kind = NodeKind(dev.icon)
         if "nos" not in body.model_fields_set or nos == Nos.forgeos:
