@@ -17,6 +17,7 @@ import { DiagnosticsPanel } from '@/components/DiagnosticsPanel';
 import { EventLedgerPanel } from '@/components/EventLedgerPanel';
 import { ConfigViewer } from '@/components/ConfigViewer';
 import { cn } from '@/lib/cn';
+import { DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
 import { zc } from '@/theme/z';
 
 const TABS: { id: DrawerTab; label: string; icon: LucideIcon }[] = [
@@ -34,6 +35,10 @@ export function BottomDrawer() {
   const setDrawerTab = useUiStore((s) => s.setDrawerTab);
   const setDrawerHeight = useUiStore((s) => s.setDrawerHeight);
   const dragRef = useRef<number | null>(null);
+  const dock = useDock('console-drawer', {
+    mode: 'docked',
+    rect: { x: 140, y: Math.max(0, window.innerHeight - 420), w: Math.min(820, window.innerWidth - 160), h: 360 },
+  });
 
   // Drag the top edge to resize — pointer capture keeps it smooth over the canvas.
   const onHandleDown = useCallback(
@@ -58,6 +63,54 @@ export function BottomDrawer() {
 
   if (!open) return null;
 
+  const floating = dock.mode === 'floating';
+  const content = (
+    <>
+      {/* tab strip */}
+      <div data-dock-drag className="flex shrink-0 items-center gap-1 border-b border-fg/10 px-2 py-1.5">
+        {TABS.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            onClick={() => setDrawerTab(id)}
+            aria-pressed={tab === id}
+            className={cn(
+              'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors',
+              tab === id ? 'bg-fg/10 text-fg' : 'text-fg/55 hover:bg-fg/8 hover:text-fg/85',
+            )}
+          >
+            <Icon className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">{label}</span>
+          </button>
+        ))}
+        <div className="flex-1" />
+        <DockToggle mode={dock.mode} onChange={dock.setMode} edge="bottom" />
+        <button
+          onClick={() => setDrawerOpen(false)}
+          aria-label="Close drawer"
+          className="grid h-6 w-6 place-items-center rounded text-fg/50 hover:bg-fg/10 hover:text-fg"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      {/* body — one panel per tab, rendered 1:1 */}
+      <div className="min-h-0 flex-1 overflow-hidden">
+        {tab === 'console' && <ConsolePanel />}
+        {tab === 'diagnostics' && <DiagnosticsPanel />}
+        {tab === 'ledger' && <EventLedgerPanel />}
+        {tab === 'config' && <ConfigViewer />}
+      </div>
+    </>
+  );
+
+  if (floating) {
+    return (
+      <FloatingWindow label="Console drawer" rect={dock.rect} onRect={dock.setRect}>
+        {content}
+      </FloatingWindow>
+    );
+  }
+
   return (
     <section
       aria-label="Diagnostics drawer"
@@ -80,40 +133,7 @@ export function BottomDrawer() {
       >
         <span className="mx-auto mt-0.5 block h-0.5 w-10 rounded-full bg-fg/20 group-hover:bg-fg/40" />
       </div>
-
-      {/* tab strip */}
-      <div className="flex shrink-0 items-center gap-1 border-b border-fg/10 px-2 py-1.5">
-        {TABS.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            onClick={() => setDrawerTab(id)}
-            aria-pressed={tab === id}
-            className={cn(
-              'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors',
-              tab === id ? 'bg-fg/10 text-fg' : 'text-fg/55 hover:bg-fg/8 hover:text-fg/85',
-            )}
-          >
-            <Icon className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">{label}</span>
-          </button>
-        ))}
-        <div className="flex-1" />
-        <button
-          onClick={() => setDrawerOpen(false)}
-          aria-label="Close drawer"
-          className="grid h-6 w-6 place-items-center rounded text-fg/50 hover:bg-fg/10 hover:text-fg"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
-
-      {/* body — one panel per tab, rendered 1:1 */}
-      <div className="min-h-0 flex-1 overflow-hidden">
-        {tab === 'console' && <ConsolePanel />}
-        {tab === 'diagnostics' && <DiagnosticsPanel />}
-        {tab === 'ledger' && <EventLedgerPanel />}
-        {tab === 'config' && <ConfigViewer />}
-      </div>
+      {content}
     </section>
   );
 }
