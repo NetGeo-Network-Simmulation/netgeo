@@ -40,3 +40,15 @@ export function zigzagPath(sx: number, sy: number, tx: number, ty: number, amp =
   }
   return `${d} L${tx},${ty}`;
 }
+
+/**
+ * Edge label anchor, or null when it should stay hidden. Hidden at low zoom and on
+ * edges too short to clear both node captions, unless the edge is selected; shifted
+ * off the line so it never sits on the cable or a node.
+ */
+export function edgeLabelAnchor(sx: number, sy: number, tx: number, ty: number, zoom: number, selected: boolean) {
+  const len = Math.hypot(tx - sx, ty - sy);
+  if (!selected && (!showEdgeDetail(zoom) || len < 120)) return null;
+  const nx = len ? -(ty - sy) / len : 0, ny = len ? (tx - sx) / len : -1;
+  return { x: (sx + tx) / 2 + nx * 14, y: (sy + ty) / 2 + ny * 14 };
+}

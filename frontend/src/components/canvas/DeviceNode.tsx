@@ -66,14 +66,14 @@ function DeviceNodeImpl({ data, selected }: NodeProps) {
       className={cn('group relative flex w-[120px] flex-col items-center gap-0.5 px-1 py-1', d.dim && 'opacity-60 grayscale')}
     >
       {/* Connection ports (n8n-style): size lives only in globals.css `.react-flow__handle`.
-          Faint at rest so they don't crowd the canvas; fully revealed on hover. */}
+          Invisible at rest (still hit-testable); revealed on hover or while linking (globals.css). */}
       {SIDES.map(([side, position]) => (
         <Handle
           key={side}
           type="source"
           position={position}
           id={side}
-          className="!opacity-40 transition-opacity duration-fast group-hover:!opacity-100"
+          className="!opacity-0 transition-opacity duration-fast group-hover:!opacity-100"
         />
       ))}
 
@@ -94,7 +94,7 @@ function DeviceNodeImpl({ data, selected }: NodeProps) {
 
       <p className="max-w-full truncate text-[12px] font-semibold leading-tight text-fg/90">{d.name}</p>
       {(d.ip || d.gateway || d.mode === 'emul' || d.vendorBadge) && (
-        <div className="flex max-w-full flex-col items-center font-mono text-[10px] leading-tight text-fg/70">
+        <div className="flex max-w-full flex-col items-center text-[10px] leading-tight text-fg/70">
           {d.ip && <span className="max-w-full truncate">{d.ip}</span>}
           {d.gateway && <span className="max-w-full truncate text-fg/60">gw {d.gateway}</span>}
           {(d.mode === 'emul' || d.vendorBadge) && (

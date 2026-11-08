@@ -11,6 +11,7 @@ const COL_W = 180;
 const ROW_H = 150;
 const GAP = 1; // empty slots between components
 const SWEEPS = 12;
+const LOOSE_COLS = 4;
 
 type P = { x: number; y: number };
 const L3_HINT = /(?:l3|layer[ -]?3|core|distribution)/i;
@@ -69,7 +70,10 @@ export function hierarchyLayout(nodes: NodeModel[], links: LinkModel[]): Map<str
 
   const out = new Map<string, P>();
   let xOff = 0;
-  for (const comp of comps) {
+  // Unlinked nodes would each become a one-node component and cascade diagonally by tier;
+  // they go to a per-kind grid beside the linked topology instead.
+  const loose = comps.filter((c) => c.length === 1).map((c) => c[0]!);
+  for (const comp of comps.filter((c) => c.length > 1)) {
     const tiers = [...new Set(comp.map((id) => tier.get(id)!))].sort((a, b) => a - b);
     const rows = tiers.map((t) => comp.filter((id) => tier.get(id) === t));
     const rowOf = new Map<string, number>();
@@ -114,6 +118,14 @@ export function hierarchyLayout(nodes: NodeModel[], links: LinkModel[]): Map<str
     const min = Math.min(...x.values()); const max = Math.max(...x.values());
     for (const id of comp) out.set(id, { x: xOff + (x.get(id)! - min), y: rowOf.get(id)! * ROW_H + 0 });
     xOff += max - min + COL_W * (1 + GAP);
+  }
+  let y = 0;
+  const kinds = [...new Set(loose.map((id) => byId.get(id)!.kind))];
+  for (const k of kinds) {
+    const g = loose.filter((id) => byId.get(id)!.kind === k);
+    const cols = Math.min(LOOSE_COLS, g.length);
+    g.forEach((id, i) => out.set(id, { x: xOff + (i % cols) * COL_W, y: y + Math.floor(i / cols) * ROW_H }));
+    y += Math.ceil(g.length / cols) * ROW_H;
   }
   return out;
 }

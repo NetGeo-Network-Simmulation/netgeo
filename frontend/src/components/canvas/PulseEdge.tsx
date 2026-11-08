@@ -18,7 +18,7 @@ import { useUiStore } from '@/store/uiStore';
 import { routingOf, useTopoUiStore } from '@/store/topoUiStore';
 import { getFloatingEdgeParams } from './floatingEdge';
 import { edgeStroke } from '@/lib/topologyEdgeStyle';
-import { edgePath, showEdgeDetail, zigzagPath } from './edgeRouting';
+import { edgeLabelAnchor, edgePath, showEdgeDetail, zigzagPath } from './edgeRouting';
 
 /** Port-label anchor next to a cable end, pushed outward from the icon. */
 export function portLabelPos(x: number, y: number, side: Position) {
@@ -58,6 +58,7 @@ export interface PulseEdgeData extends Record<string, unknown> {
 export function PulseEdge(props: EdgeProps) {
   const mode = useTopoUiStore((s) => routingOf(s.edgeRouting, useUiStore.getState().projectId));
   const detail = useStore((s) => showEdgeDetail(s.transform[2]));
+  const zoom = useStore((s) => s.transform[2]);
   const sourceNode = useInternalNode(props.source);
   const targetNode = useInternalNode(props.target);
 
@@ -66,7 +67,7 @@ export function PulseEdge(props: EdgeProps) {
 
   const { sx, sy, tx, ty, sourcePos, targetPos } = getFloatingEdgeParams(sourceNode, targetNode);
   const data = (props.data ?? {}) as PulseEdgeData;
-  const [routed, routedX, routedY] = edgePath(mode, {
+  const [routed] = edgePath(mode, {
     sourceX: sx,
     sourceY: sy,
     sourcePosition: sourcePos,
@@ -75,8 +76,7 @@ export function PulseEdge(props: EdgeProps) {
     targetPosition: targetPos,
   });
   const path = data.zigzag ? zigzagPath(sx, sy, tx, ty) : routed;
-  const labelX = data.zigzag ? (sx + tx) / 2 : routedX;
-  const labelY = data.zigzag ? (sy + ty) / 2 : routedY;
+  const labelAt = edgeLabelAnchor(sx, sy, tx, ty, zoom, !!props.selected);
   const aFill = data.aFill ?? data.statusFill ?? 'var(--ng-fg-muted)';
   const bFill = data.bFill ?? data.statusFill ?? 'var(--ng-fg-muted)';
   const ends = [
@@ -116,7 +116,7 @@ export function PulseEdge(props: EdgeProps) {
                 x={p.x}
                 y={p.y}
                 textAnchor={p.anchor}
-                className="fill-fg/70 font-mono"
+                className="fill-fg/70"
                 style={{ fontSize: 8, paintOrder: 'stroke', stroke: 'var(--ng-panel)', strokeWidth: 2.5 }}
               >
                 {e.text}
@@ -126,11 +126,11 @@ export function PulseEdge(props: EdgeProps) {
         <title>{data.mediaLabel ?? 'Unplanned link'}</title>
       </g>
 
-      {data.label && (
+      {data.label && labelAt && (
         <EdgeLabelRenderer>
           <div
-            style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
-            className="pointer-events-none absolute rounded border border-fg/10 bg-panel px-1 py-0.5 font-mono text-[9px] text-fg/70 backdrop-blur-sm"
+            style={{ transform: `translate(-50%, -50%) translate(${labelAt.x}px, ${labelAt.y}px)` }}
+            className="pointer-events-none absolute rounded border border-fg/10 bg-panel px-1 py-0.5 text-[10px] text-fg/70 backdrop-blur-sm"
           >
             {data.label}
           </div>
