@@ -6,6 +6,7 @@
  * authoritative copy (replacing the temp id so names never duplicate).
  */
 import { useTopologyStore } from '@/store/topologyStore';
+import { NOTIFY_ERROR_EVENT } from '@/components/ui/Toast';
 import { nodesApi } from '@/api/client';
 import { deviceByKey } from '@/data/deviceCatalog';
 import type { NodeModel, NodeKind, Nos } from '@/api/types';
@@ -97,5 +98,10 @@ function place(
       upsertNode(real);
       select({ nodeId: real.id });
     })
-    .catch(() => removeNode(tempId)); // a failed create must not leave a phantom node with no model/NOS
+    .catch((err) => {
+      // The node was never stored: drop the optimistic copy and say so, never a phantom node.
+      removeNode(tempId);
+      const why = err instanceof Error ? err.message : 'unknown error';
+      window.dispatchEvent(new CustomEvent(NOTIFY_ERROR_EVENT, { detail: `Could not add ${draft.name}: ${why}` }));
+    });
 }

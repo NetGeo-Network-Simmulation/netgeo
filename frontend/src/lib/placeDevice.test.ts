@@ -28,3 +28,22 @@ describe('placePackDevice', () => {
     expect(create.mock.calls[0]![0]).toMatchObject({ device_type_id: 'firewalls:pa3410', kind: 'firewall' });
   });
 });
+
+describe('placeDevice failure', () => {
+  it('removes the optimistic node and raises an error notice when create fails', async () => {
+    const { placeDevice } = await import('./placeDevice');
+    const { nodesApi } = await import('@/api/client');
+    const { useTopologyStore } = await import('@/store/topologyStore');
+    const { NOTIFY_ERROR_EVENT } = await import('@/components/ui/Toast');
+    const { deviceByKey } = await import('@/data/deviceCatalog');
+    vi.spyOn(nodesApi, 'create').mockRejectedValue(new Error('Network Error'));
+    const seen: string[] = [];
+    window.addEventListener(NOTIFY_ERROR_EVENT, (e) => seen.push(String((e as CustomEvent).detail)));
+    const before = useTopologyStore.getState().nodes.size;
+    placeDevice('p1', Object.keys(deviceByKey)[0]!);
+    expect(useTopologyStore.getState().nodes.size).toBe(before + 1);
+    await vi.waitFor(() => expect(seen.length).toBe(1));
+    expect(useTopologyStore.getState().nodes.size).toBe(before);
+    expect(seen[0]).toContain('Network Error');
+  });
+});

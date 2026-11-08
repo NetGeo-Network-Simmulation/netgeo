@@ -330,3 +330,21 @@ def test_prod_compose_runs_single_backend_replica():
 
     p = pathlib.Path(__file__).resolve().parents[2] / "infra" / "docker-compose.prod.yml"
     assert yaml.safe_load(p.read_text())["services"]["backend"]["deploy"]["replicas"] == 1
+
+
+# --- P0 (QA 1.3.0-RC2): an acknowledged create must be on disk before add_node returns ---
+async def test_acknowledged_creates_are_durable_with_default_debounce(tmp_path):
+    import asyncio
+
+    state_file = tmp_path / "state.json"
+    repo = MemoryRepository(state_path=state_file, flush_interval=1.0)  # production default
+    proj = await repo.create_project("Lab")
+    nodes = await asyncio.gather(
+        *(repo.add_node(Node(id=f"n{i}", project_id=proj.id, name=f"PA-{i}")) for i in range(9))
+    )
+    # lab writeback racing creates, then a "kill": no flush(), read straight from a fresh repo
+    await repo.update_node("n0", {"name": "renamed"})
+    await repo.add_node(Node(id="late", project_id=proj.id, name="late"))
+    fresh = MemoryRepository(state_path=state_file)
+    names = {n.name for n in fresh.project_nodes(proj.id)}
+    assert {n.name for n in nodes} <= names | {"PA-0"} and "late" in names and len(names) == 10

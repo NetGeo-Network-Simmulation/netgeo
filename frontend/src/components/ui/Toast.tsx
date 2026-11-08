@@ -19,6 +19,9 @@ export const MAX_TOASTS = 3;
 // Errors linger longer: they are the ones people need time to read.
 export const TOAST_MS: Record<ToastKind, number> = { success: 4000, info: 4000, error: 8000 };
 
+/** For non-React code (lib/*): window.dispatchEvent(new CustomEvent(NOTIFY_ERROR_EVENT, { detail: message })). */
+export const NOTIFY_ERROR_EVENT = 'netgeo:notify-error';
+
 const ToastContext = createContext<ToastApi | null>(null);
 
 export function useToast(): ToastApi {
@@ -84,6 +87,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       return [...cur, { id: nextId.current++, kind, message, n: 0 }].slice(-MAX_TOASTS);
     });
   }, []);
+  useEffect(() => {
+    const on = (e: Event) => push('error', String((e as CustomEvent).detail));
+    window.addEventListener(NOTIFY_ERROR_EVENT, on);
+    return () => window.removeEventListener(NOTIFY_ERROR_EVENT, on);
+  }, [push]);
   const api = useMemo<ToastApi>(() => ({
     success: (m) => push('success', m),
     info: (m) => push('info', m),

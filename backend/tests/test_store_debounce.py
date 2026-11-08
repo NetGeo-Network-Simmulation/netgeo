@@ -21,12 +21,14 @@ async def test_burst_of_edits_is_coalesced(tmp_path, monkeypatch):
     calls = _count_writes(monkeypatch)
     repo = MemoryRepository(state_path=tmp_path / "s.json", flush_interval=0.3)
     proj = await repo.create_project("p")
-    for i in range(50):
-        await repo.add_node(Node(id=f"n{i}", project_id=proj.id, name=f"R{i}"))
+    await repo.add_node(Node(id="n0", project_id=proj.id, name="R0"))  # creates are write-through
+    calls.clear()
+    for i in range(50):  # drag/writeback-style edits are the coalesced path
+        await repo.update_node("n0", {"x": float(i)})
     time.sleep(0.8)  # noqa: ASYNC251  # blocking on purpose: lets the debounce timer thread fire
-    assert len(calls) <= 3  # 51 edits, not 51 full rewrites
+    assert len(calls) <= 3  # 50 edits, not 50 full rewrites
     repo.flush()
-    assert len(json.loads((tmp_path / "s.json").read_text())["_nodes"]) == 50
+    assert json.loads((tmp_path / "s.json").read_text())["_nodes"][0]["x"] == 49.0
 
 
 async def test_flush_persists_pending_edits(tmp_path):
@@ -44,14 +46,16 @@ async def test_failed_flush_keeps_old_file(tmp_path, monkeypatch):
     await repo.create_project("p")
     repo.flush()
     before = path.read_text()
-    await repo.create_project("q")
+    await repo.add_node(Node(id="n1", project_id=(await repo.list_projects())[0].id, name="R"))
+    before = path.read_text()
+    await repo.update_node("n1", {"x": 5.0})  # lazy: dirty, not yet written
     monkeypatch.setattr(os, "fsync", lambda fd: (_ for _ in ()).throw(OSError("disk full")))
     repo.flush()
     assert path.read_text() == before and not list(tmp_path.glob("*.tmp"))
     assert repo.save_status()["last_save_ok"] is False
     monkeypatch.undo()
     repo.flush()  # still dirty -> retried
-    assert len(json.loads(path.read_text())["_projects"]) == 2
+    assert json.loads(path.read_text())["_nodes"][0]["x"] == 5.0
 
 
 async def test_add_config_skips_identical_content(tmp_path):

@@ -16,6 +16,7 @@ import json
 import logging
 import re
 import shutil
+import atexit
 import threading
 import time
 from collections import defaultdict
@@ -244,16 +245,18 @@ class MemoryRepository:
     def project_nodes(self, pid: str) -> list[Node]:
         return [n for n in self._nodes.values() if n.project_id == pid]
 
-    def _save(self) -> None:
-        """Mark state dirty; a daemon thread writes it at most once per FLUSH_INTERVAL."""
+    def _save(self, lazy: bool = False) -> None:
+        """Mark state dirty and write it before returning (an acknowledged create/delete must
+        survive a kill). ``lazy`` (high-rate edits: drags, writeback) coalesces to FLUSH_INTERVAL."""
         self._iface_idx = None
         if self._state_path is None:
             return
         self._dirty = True
-        if self._flush_interval <= 0:
+        if self._flush_interval <= 0 or not lazy:
             self.flush()
             return
         if self._worker is None:
+            atexit.register(self.flush)  # a daemon thread dies with the process; drain on exit
             self._worker = threading.Thread(target=self._run_worker, name="state-flush", daemon=True)
             self._worker.start()
         self._wake.set()
@@ -474,7 +477,7 @@ class MemoryRepository:
             self._nodes[nid] = updated
             if "interfaces" in filtered:
                 self._prune_orphan_links()  # an interface removed here takes its link with it
-            self._save()
+            self._save(lazy=True)
             return updated
 
     async def place_nodes(self, project_id: str, placements: list[dict], guard=None) -> list[Node]:
@@ -517,7 +520,7 @@ class MemoryRepository:
                                                   "site_id": rack.site_id or node.site_id})
                 self._nodes[node.id] = updated
                 out.append(updated)
-            self._save()
+            self._save(lazy=True)
             return out
 
     async def delete_node(self, nid: str) -> None:
