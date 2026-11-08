@@ -1396,7 +1396,7 @@ export function Rack3DElevationPanel() {
         </div>
       )}
 
-      <div className="pointer-events-none absolute left-[108px] right-3 top-3 z-10 flex flex-col items-start gap-2">
+      <div className="pointer-events-none absolute left-3 right-3 top-3 z-10 flex flex-col items-start gap-2">
         {/* Select popovers remain outside the scrollable action strip so they
             cannot be clipped; action-only buttons use the shared toolbar. */}
         <div className="glass-strong pointer-events-auto flex w-fit max-w-full min-w-0 flex-wrap items-center gap-2 rounded-xl px-2.5 py-2 shadow-glass">
@@ -1621,7 +1621,7 @@ export function Rack3DElevationPanel() {
         <section
           id="rack-enclosure-panel"
           aria-label="Rack enclosure profiles"
-          className="glass-strong absolute top-[76px] right-3 z-20 flex max-h-[calc(100%-152px)] w-[340px] flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg"
+          className="glass-strong absolute top-[140px] right-3 z-20 flex max-h-[calc(100%-216px)] xl:top-[76px] xl:max-h-[calc(100%-152px)] w-[340px] flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg"
         >
           <div className="flex items-center justify-between border-b border-fg/10 px-3 py-2.5">
             <div>
