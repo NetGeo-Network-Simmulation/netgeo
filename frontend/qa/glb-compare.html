@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><title>glb compare</title>
+<body style="margin:0;background:#2a2d31"><canvas id="c" style="display:block"></canvas>
+<script type="module">
+// Dev-only QA page (not part of the build): renders one GLB straight-on, posts a PNG to a local collector.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+const q = new URLSearchParams(location.search);
+const glb = q.get('glb'), view = q.get('view') || 'front', name = q.get('name'), W = +(q.get('w') || 1800);
+const canvas = document.getElementById('c');
+const r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0; r.setClearColor(0xe9ebee);
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+const key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(-0.4, 0.8, 1.2); scene.add(key);
+const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(glb);
+scene.add(gltf.scene);
+const box = new THREE.Box3().setFromObject(gltf.scene), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+const rear = view === 'rear', pad = 1.04;
+const H = Math.round(W * s.y / s.x * 1.08 + 20);
+r.setSize(W, H, false); canvas.style.width = '100%';
+const cam = new THREE.OrthographicCamera(-s.x * pad / 2, s.x * pad / 2, s.y * pad / 2 * (W / W), -s.y * pad / 2, 0.001, 10);
+const ar = W / H; const hh = s.x * pad / 2 / ar;
+cam.left = -s.x * pad / 2; cam.right = s.x * pad / 2; cam.top = hh; cam.bottom = -hh; cam.updateProjectionMatrix();
+cam.position.set(c.x, c.y, c.z + (rear ? -1 : 1) * (s.z / 2 + 1)); cam.lookAt(c.x, c.y, c.z);
+key.position.set(c.x - 0.4, c.y + 0.8, c.z + (rear ? -1 : 1) * 1.2);
+r.render(scene, cam);
+if (name) await fetch('http://127.0.0.1:9911/save?name=' + name, { method: 'POST', body: await new Promise(res => canvas.toBlob(res, 'image/png')) });
+document.title = 'done';
+</script>

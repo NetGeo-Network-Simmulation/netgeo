@@ -136,14 +136,17 @@ def render_job(glb, prefix):
                 aim = Vector((centre.x, centre.y, cz))
                 cam.location = aim + Vector((-.5, -.86, .22)).normalized() * .55
                 cam.rotation_euler = (aim - cam.location).to_track_quat('-Z', 'Y').to_euler()
-        elif view in ('front', 'zoomL', 'zoomC', 'zoomR'):
+        elif view in ('front', 'rear', 'zoomL', 'zoomC', 'zoomR'):
             cam.data.type = 'ORTHO'
-            span = {'front': w * 1.03, 'zoomL': w * .36, 'zoomC': w * .36, 'zoomR': w * .36}[view]
+            span = {'front': w * 1.03, 'rear': w * 1.03, 'zoomL': w * .36, 'zoomC': w * .36, 'zoomR': w * .36}[view]
             cx = centre.x + {'front': 0, 'zoomL': -w * .32, 'zoomC': 0, 'zoomR': w * .32}[view]
             cam.location = (cx, lo.y - 1, centre.z)
             cam.rotation_euler = (math.pi / 2, 0, 0)
-            res_x = round(args.width * (1 if view == 'front' else .75))
-            res_y = round(res_x * (size.z * (1.35 if view == 'front' else 1.9)) / span)
+            if view == 'rear':  # straight-on from +Y (QA compare against the official rear photo)
+                cam.location = (cx, hi.y + 1, centre.z)
+                cam.rotation_euler = (math.pi / 2, 0, math.pi)
+            res_x = round(args.width * (1 if view in ('front', 'rear') else .75))
+            res_y = round(res_x * (size.z * (1.35 if view in ('front', 'rear') else 1.9)) / span)
             if res_y > args.width:  # tall, narrow devices (DIN-rail units): keep the frame no taller than it is wide
                 res_x, res_y = round(res_x * args.width / res_y), args.width
             scene.render.resolution_x, scene.render.resolution_y = res_x, res_y
