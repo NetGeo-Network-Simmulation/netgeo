@@ -49,6 +49,8 @@ async def node_changed(repo: MemoryRepository, node: Node, fields: set[str] | No
         await _publish_plan(repo, node.project_id)
     except Exception:  # pragma: no cover - broadcast is best-effort
         logger.exception("node_changed broadcast failed for %s", node.id)
+    if fields is None and any(i.peer_link_id for i in node.interfaces):
+        await cable_changed(repo, node.project_id)   # power on/off flips the node's links: re-emit the topology
 
 
 async def node_removed(repo: MemoryRepository, project_id: str, node_id: str) -> None:

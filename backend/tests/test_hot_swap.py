@@ -151,3 +151,25 @@ async def test_api_refuses_a_non_hot_swap_slot_while_on(client, monkeypatch):
     await client.post(f"/api/nodes/{n['id']}/power", json={"state": "on"})
     again = await client.delete(url, params={"slot_id": "fixed"})
     assert (again.status_code, again.json()["error"]["code"]) == (409, "not_hot_swappable")
+
+
+@pytest.mark.asyncio
+async def test_pulling_every_psu_downs_node_and_links_everywhere_and_reinsert_restores(client):
+    ccr = "routers:mikrotik-ccr2116-12g-4splus"
+    pid = (await client.post("/api/projects", json={"name": "hs"})).json()["id"]
+    a, b = [(await client.post("/api/nodes", json={"project_id": pid, "name": n, "device_type_id": ccr})).json() for n in "AB"]
+    link = (await client.post("/api/links", json={"project_id": pid, "a_iface": a["interfaces"][0]["id"],
+                                                  "b_iface": b["interfaces"][0]["id"]})).json()
+
+    async def topo():
+        t = (await client.get(f"/api/projects/{pid}/topology")).json()
+        return {n["id"]: n["status"] for n in t["nodes"]}, next(l["status"] for l in t["links"] if l["id"] == link["id"])
+
+    for slot in ("psu1", "psu2"):
+        assert (await client.delete(f"/api/nodes/{a['id']}/modules", params={"slot_id": slot})).status_code == 200
+    nodes, status = await topo()
+    assert (nodes[a["id"]], status) == ("stopped", "down")
+    ports = (await client.get(f"/api/projects/{pid}/panel-state", params={"nodes": a["id"]})).json()["nodes"][a["id"]]
+    assert ports["power"] == "off"
+    assert (await client.post(f"/api/nodes/{a['id']}/modules", json={"part": "UP1302C-12", "slot_id": "psu1"})).status_code == 201
+    assert (await topo())[1] == "up"

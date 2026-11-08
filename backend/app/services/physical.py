@@ -209,6 +209,19 @@ def unracked_nodes_by_site(topo: Topology) -> dict[str, list[Node]]:
     return dict(by_site)
 
 
+def apply_power(topo: Topology) -> Topology:
+    """Copy of ``topo`` where a dead chassis (``power_state == "off"``: switched off, or its last PSU pulled) reads
+    ``stopped`` and its links read ``down``. One fold so the topology API, the sim/lab runtime and WS events agree."""
+    dead = {n.id for n in topo.nodes if n.power_state == "off"}
+    if not dead:
+        return topo
+    ifaces = {i.id for n in topo.nodes if n.id in dead for i in n.interfaces}
+    return topo.model_copy(update={
+        "nodes": [n.model_copy(update={"status": "stopped"}) if n.id in dead else n for n in topo.nodes],
+        "links": [l.model_copy(update={"status": "down"}) if l.status == LinkStatus.up and {l.a_iface, l.b_iface} & ifaces
+                  else l for l in topo.links]})
+
+
 def apply_physical(topo: Topology) -> Topology:
     """Return a copy of ``topo`` with cable physics folded into its links.
 

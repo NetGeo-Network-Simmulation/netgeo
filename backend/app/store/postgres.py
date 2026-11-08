@@ -76,7 +76,7 @@ from app.models import (
     Topology,
     derive_project_mode,
 )
-from app.services.physical import apply_physical
+from app.services.physical import apply_physical, apply_power
 from app.store.memory import MemoryRepository, NotFound, _unique_node_name
 from app.utils.ids import new_id
 
@@ -420,10 +420,10 @@ class PostgresRepository:
         derived = derive_project_mode(data["nodes"])
         if proj.mode != derived:
             proj = proj.model_copy(update={"mode": derived})
-        return apply_physical(Topology(
+        return apply_power(apply_physical(Topology(
             project=proj, nodes=data["nodes"], links=data["links"],
             sites=data["sites"], racks=data["racks"], cables=data["cables"],
-        ))
+        )))
 
     # --- nodes --------------------------------------------------------------
     async def get_node(self, nid: str) -> Node:

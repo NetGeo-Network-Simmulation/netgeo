@@ -45,7 +45,7 @@ from app.models import (
     derive_project_mode,
 )
 from app.models.schemas import IGNORE_UNKNOWN_FIELDS
-from app.services.physical import apply_physical
+from app.services.physical import apply_physical, apply_power
 from app.utils.ids import new_id
 
 logger = logging.getLogger(__name__)
@@ -371,7 +371,7 @@ class MemoryRepository:
         )
         # Fold cable physics (propagation delay + over-length errors, NG-PH-03)
         # into the links so every consumer — view, sim, lab — is consistent.
-        return apply_physical(topo)
+        return apply_power(apply_physical(topo))
 
     # --- nodes --------------------------------------------------------------
     async def get_node(self, nid: str) -> Node:
