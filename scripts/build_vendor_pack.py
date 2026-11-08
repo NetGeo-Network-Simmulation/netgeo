@@ -156,7 +156,8 @@ def _manifest(bundle: dict, profile: str, files: dict[str, bytes], entries: list
     }
 
 
-def build(vendor: str, profile: str = "public", out_dir: Path | None = None) -> Path:
+def build(vendor: str, profile: str = "public", out_dir: Path | None = None, bundle: dict | None = None) -> Path:
+    """`bundle` overrides the bundles/<vendor>.json manifest (the release QC gate passes the filtered one)."""
     if profile not in ("public", "pending"):
         raise SystemExit("profile must be public or pending")
     if profile == "pending" and vendor in PUBLIC_ONLY:
@@ -164,7 +165,7 @@ def build(vendor: str, profile: str = "public", out_dir: Path | None = None) -> 
     out_dir = (out_dir or BUILD / ("ngpack-pending" if profile == "pending" else "ngpack")).resolve()
     if profile == "pending" and not out_dir.is_relative_to(BUILD):
         raise SystemExit(f"the pending profile writes only under {BUILD}: logos are never publishable")
-    bundle = json.loads((BUNDLES / f"{vendor}.json").read_text(encoding="utf-8"))
+    bundle = bundle or json.loads((BUNDLES / f"{vendor}.json").read_text(encoding="utf-8"))
     docs, n_dev, n_mod = _documents(bundle, vendor)
     assets, archive, entries, logos = _assets(bundle, profile)
     files = {**docs, **assets}
