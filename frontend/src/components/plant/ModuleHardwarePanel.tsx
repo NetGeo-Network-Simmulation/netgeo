@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -133,9 +133,10 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
     ['topology', projectId],
     (current) => current ? { ...current, nodes: current.nodes.map((item) => item.id === updated.id ? updated : item) } : current,
   );
+  const installing = useRef(false);
   const install = useMutation({
     mutationFn: (part: string) => modulesApi.install(node!.id, { part, ...targetParams(target!) }),
-    onSuccess: async ({ node: updated }) => { updateNode(updated); setMessage('Hardware terpasang. Port node dan rack budget diperbarui.'); await refresh(); },
+    onSuccess: async ({ node: updated }) => { updateNode(updated); setTarget(null); setMessage('Hardware terpasang. Port node dan rack budget diperbarui.'); await refresh(); },
     onError: (error) => setMessage(apiMessage(error)),
   });
   const remove = useMutation({
@@ -145,13 +146,15 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
   });
 
   const installPart = (part: string) => {
+    if (installing.current) return; // a second click/drop while the first is in flight would 409 "already holds" over the success message
     const row = compatible.data?.find((item) => item.module.part === part);
     if (!target || !row?.ok) {
       setMessage(row?.reason || (row?.code ? errorCopy[row.code] : undefined) || 'Pilih target yang kompatibel terlebih dahulu.');
       return;
     }
     setMessage(null);
-    install.mutate(part);
+    installing.current = true;
+    install.mutate(part, { onSettled: () => { installing.current = false; } });
   };
   const drop = (event: DragEvent, next: Target) => {
     event.preventDefault();

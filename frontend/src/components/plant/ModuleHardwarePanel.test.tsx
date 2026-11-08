@@ -109,6 +109,17 @@ describe('ModuleHardwarePanel', () => {
     expect(modulesApi.install).toHaveBeenCalledWith(node.id, { part: 'C9300-NM-2Q', slot_id: 'nm' });
   });
 
+  it('sends one install for a double click and keeps the success message (no stale "already holds")', async () => {
+    await renderPanel();
+    await waitForText('C9300-NM-8X');
+    await act(async () => { button('C9300-NM-8X').click(); });
+    await waitForText('C9300-NM-2Q');
+    vi.mocked(modulesApi.install).mockClear();
+    await act(async () => { const b = button('Install'); b.click(); b.click(); await Promise.resolve(); });
+    await waitForText('Hardware terpasang');
+    expect(modulesApi.install).toHaveBeenCalledTimes(1);
+  });
+
   it('shows a MikroTik optic in its SFP+ cage and reports incompatible vendor locking', async () => {
     const state: NodeModuleState = { slots: [], cages: [{ port: 'sfp-sfpplus1', cage: 'sfp+', speed_mbps: 10000, max_speed_mbps: 10000, part: 'S+85DLC03D' }], installed_modules: [], warnings: [] };
     await renderPanel({ state, compatible: [{ module: optic, ok: false, code: 'host_incompatible', reason: 'Cisco-coded optic is not listed for MikroTik CCR2116' }] });
