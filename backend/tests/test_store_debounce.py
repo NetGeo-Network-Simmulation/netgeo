@@ -48,8 +48,10 @@ async def test_failed_flush_keeps_old_file(tmp_path, monkeypatch):
     before = path.read_text()
     await repo.add_node(Node(id="n1", project_id=(await repo.list_projects())[0].id, name="R"))
     before = path.read_text()
-    await repo.update_node("n1", {"x": 5.0})  # lazy: dirty, not yet written
+    # Fail fsync BEFORE the lazy edit: it wakes the flush worker, which writes immediately
+    # (first write has no delay) and would race a late patch.
     monkeypatch.setattr(os, "fsync", lambda fd: (_ for _ in ()).throw(OSError("disk full")))
+    await repo.update_node("n1", {"x": 5.0})
     repo.flush()
     assert path.read_text() == before and not list(tmp_path.glob("*.tmp"))
     assert repo.save_status()["last_save_ok"] is False
