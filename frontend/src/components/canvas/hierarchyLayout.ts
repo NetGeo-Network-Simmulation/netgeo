@@ -30,7 +30,7 @@ export function countCrossings(pos: Map<string, P>, edges: [string, string][]): 
   const o = (a: P, b: P, c: P) => Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
   let n = 0;
   for (let i = 0; i < edges.length; i++) for (let j = i + 1; j < edges.length; j++) {
-    const [a, b] = edges[i]; const [c, d] = edges[j];
+    const [a, b] = edges[i]!; const [c, d] = edges[j]!;
     if (a === c || a === d || b === c || b === d) continue;
     const [A, B, C, D] = [pos.get(a)!, pos.get(b)!, pos.get(c)!, pos.get(d)!];
     if (o(A, B, C) * o(A, B, D) < 0 && o(C, D, A) * o(C, D, B) < 0) n++;
@@ -62,7 +62,7 @@ export function hierarchyLayout(nodes: NodeModel[], links: LinkModel[]): Map<str
   for (const n of nodes) {
     if (seen.has(n.id)) continue;
     const comp = [n.id]; seen.add(n.id);
-    for (let i = 0; i < comp.length; i++) for (const nb of adj.get(comp[i])!) if (!seen.has(nb)) { seen.add(nb); comp.push(nb); }
+    for (let i = 0; i < comp.length; i++) for (const nb of adj.get(comp[i]!)!) if (!seen.has(nb)) { seen.add(nb); comp.push(nb); }
     comps.push(comp);
   }
   comps.sort((a, b) => b.length - a.length);
@@ -91,8 +91,8 @@ export function hierarchyLayout(nodes: NodeModel[], links: LinkModel[]): Map<str
       const down = s % 2 === 0;
       const order = down ? rows.map((_, i) => i) : rows.map((_, i) => rows.length - 1 - i);
       for (const ri of order) {
-        const key = new Map(rows[ri].map((id) => [id, bary(id, (r) => (down ? r < ri : r > ri))]));
-        rows[ri].sort((a, b) => key.get(a)! - key.get(b)! || idx.get(a)! - idx.get(b)!);
+        const key = new Map(rows[ri]!.map((id) => [id, bary(id, (r) => (down ? r < ri : r > ri))]));
+        rows[ri]!.sort((a, b) => key.get(a)! - key.get(b)! || idx.get(a)! - idx.get(b)!);
         reindex();
       }
       const c = cross();
