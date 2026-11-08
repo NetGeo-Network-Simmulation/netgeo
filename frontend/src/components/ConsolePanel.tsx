@@ -65,6 +65,10 @@ export function ConsolePanel() {
   return <ConsoleView nodeId={nodeId} name={node?.name ?? nodeId} unavailable={unavailable} />;
 }
 
+/** Per-node output history so a remount (dock/float) does not blank the session. */
+const HISTORY = new Map<string, string>();
+const HISTORY_MAX = 200_000;
+
 export function ConsoleView({
   nodeId,
   name,
@@ -117,6 +121,13 @@ export function ConsoleView({
     };
     refit();
     term.focus();
+    // Dock<->float (and tab/diff switches) remount xterm: replay what this node's session showed.
+    const put = (t: string) => {
+      HISTORY.set(nodeId, ((HISTORY.get(nodeId) ?? '') + t).slice(-HISTORY_MAX));
+      term.write(t);
+    };
+    const past = HISTORY.get(nodeId);
+    if (past) term.write(past);
     // Ctrl+C copies when text is selected (else it is ^C to the device).
     term.attachCustomKeyEventHandler((e) => {
       if (e.type === 'keydown' && e.ctrlKey && e.key.toLowerCase() === 'c' && term.hasSelection()) {
@@ -129,13 +140,13 @@ export function ConsoleView({
     const prompt = () => promptText(live.current.getPrompt());
     const norm = (t: string) => t.replace(/(?<!\r)\n/g, '\r\n');
     const off = subscribe((chunk, kind) => {
-      if (kind === 'stream') return void term.write(chunk);
-      if (live.current.ptyState === 'open') return void (kind === 'text' && term.write(norm(chunk)));
+      if (kind === 'stream') return void put(chunk);
+      if (live.current.ptyState === 'open') return void (kind === 'text' && put(norm(chunk)));
       if (kind === 'text') {
         const t = norm(chunk);
-        term.write(`\r\x1b[K${t}${t.endsWith('\n') || !t ? '' : '\r\n'}`);
+        put(`\r\x1b[K${t}${t.endsWith('\n') || !t ? '' : '\r\n'}`);
       }
-      term.write(redraw(prompt(), lineRef.current.cmd));
+      put(redraw(prompt(), lineRef.current.cmd));
     });
 
     const keys = term.onData((data) => {
@@ -145,12 +156,13 @@ export function ConsoleView({
       lineRef.current = r.s;
       if (r.clear) {
         term.clear();
-        term.write(redraw(l.getPrompt(), r.s.cmd));
+        HISTORY.delete(nodeId);
+        put(redraw(l.getPrompt(), r.s.cmd));
         return;
       }
-      term.write(r.out);
+      put(r.out);
       if (r.run) l.send(r.run);
-      else if (r.out === '\r\n' || r.interrupt) term.write(prompt()); // empty Enter / Ctrl+C
+      else if (r.out === '\r\n' || r.interrupt) put(prompt()); // empty Enter / Ctrl+C
     });
     const resized = term.onResize(({ cols, rows }) => live.current.ptyState === 'open' && live.current.resizePty(cols, rows));
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(refit);
@@ -182,7 +194,7 @@ export function ConsoleView({
   const wasPty = useRef(false);
   useEffect(() => {
     if (ptyState === 'command' && wasPty.current && termRef.current) {
-      termRef.current.write(redraw(getPrompt(), lineRef.current.cmd));
+      { const t = redraw(getPrompt(), lineRef.current.cmd); HISTORY.set(nodeId, ((HISTORY.get(nodeId) ?? '') + t).slice(-HISTORY_MAX)); termRef.current.write(t); }
     }
     wasPty.current = ptyState === 'opening' || ptyState === 'open';
   }, [ptyState, getPrompt]);

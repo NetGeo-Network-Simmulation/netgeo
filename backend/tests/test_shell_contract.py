@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import importlib.util
+import asyncio
 import json
 import threading
 from pathlib import Path
@@ -180,3 +181,42 @@ def test_engine_e2e_health_then_sigterm(tmp_path):
     finally:
         if p.poll() is None:
             p.kill()
+
+
+_EDIT_THEN_SERVE = """
+import asyncio, importlib.util, sys
+spec = importlib.util.spec_from_file_location("launcher", sys.argv[1]); m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+orig = m._start_local_backend
+def patched(*a):
+    r = orig(*a)
+    from app.store import get_repo
+    for name in ("first", "second"):  # 2nd lands inside the debounce window: only a shutdown flush saves it
+        asyncio.run(get_repo().update_node("n1", {"name": name}))
+    return r
+m._start_local_backend = patched
+m._run_engine(["--port", "0"])
+"""
+
+
+def test_engine_sigterm_flushes_debounced_node_edit(tmp_path):
+    """Console CLI writeback goes through update_node (debounced): SIGTERM must not lose it."""
+    pytest.importorskip("uvicorn")
+    pytest.importorskip("app.main")
+    from app.models import Node
+    from app.store.memory import MemoryRepository
+    state = tmp_path / "state.json"
+    seed = MemoryRepository(state_path=state)
+    asyncio.run(seed.add_node(Node(id="n1", project_id="p", name="orig")))
+    env = {**os.environ, "XDG_STATE_HOME": str(tmp_path / "s"), "XDG_CONFIG_HOME": str(tmp_path / "c"),
+           "NETGEO_STATE_STORE": str(state)}
+    p = subprocess.Popen([sys.executable, "-c", _EDIT_THEN_SERVE, str(_LAUNCHER)], env=env,
+                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    try:
+        assert re.fullmatch(r"NETGEO_ENGINE_READY port=\d+", p.stdout.readline().strip())
+        p.send_signal(signal.SIGTERM)
+        assert p.wait(timeout=20) == 0
+    finally:
+        if p.poll() is None:
+            p.kill()
+    assert MemoryRepository(state_path=state)._nodes["n1"].name == "second"
