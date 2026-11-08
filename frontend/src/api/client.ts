@@ -1156,6 +1156,7 @@ export interface ModuleType {
   power?: { typical_w?: number | null; max_w?: number | null; rated_w?: number | null } | null;
   field_provenance: Record<string, { status?: string; source?: string; note?: string }>;
   pack_id?: string | null;
+  compatible_hosts?: string[];
   pmd?: string | null;
   reach_m?: number | Record<string, number> | null;
   connector?: string | null;
@@ -1180,6 +1181,8 @@ export interface NodeModuleState {
   cages: ModuleStateCage[];
   installed_modules: InstalledModule[];
   warnings: string[];
+  power?: { psu_bays: number; psu_installed: number; psu_state: 'n/a' | 'no_power' | 'not_redundant' | 'ok';
+    fans_installed: number; fans_required: number | null; powered: boolean; thermal_warning: boolean; warnings: string[] };
 }
 
 export interface CompatibleModule {

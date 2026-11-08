@@ -81,8 +81,10 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
   const [target, setTarget] = useState<Target | null>(null);
   const [dragPart, setDragPart] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
   useEffect(() => {
     setTarget(null);
+    setShowAll(false);
     setDragPart(null);
     setMessage(null);
   }, [node?.id]);
@@ -121,6 +123,8 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
   const refresh = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['node-modules', node?.id] }),
+      // slot occupancy changed: every cached compatibility list for this node is stale (else "already holds" after a removal)
+      queryClient.invalidateQueries({ queryKey: ['compatible-modules', node?.id] }),
       queryClient.invalidateQueries({ queryKey: ['topology', projectId] }),
       queryClient.invalidateQueries({ queryKey: ['rack-power'] }),
     ]);
@@ -171,6 +175,12 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
   }) ?? [];
   const cages = state.data?.cages ?? [];
   const busy = install.isPending || remove.isPending;
+  // Slot parts: the chassis vendor's own plus vendor-neutral ones; "Show all" lifts it (cages keep every third-party optic).
+  const vendor = deviceType?.vendor?.toLowerCase();
+  const parts = (compatible.data ?? []).filter((row) => showAll || target?.kind === 'cage' || !vendor || !row.module.vendor
+    || row.module.vendor.toLowerCase() === vendor || (row.module.compatible_hosts ?? []).length > 0);
+  const hidden = (compatible.data?.length ?? 0) - parts.length;
+  const power = state.data?.power;
 
   const staticParts = [...new Map(slotFits.flatMap((query) => query.data ?? []).map((row) => [row.module.part, row.module] as const)).values()];
 
@@ -204,7 +214,13 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
               {target ? (
                 compatible.isLoading ? <p role="status" className="mt-3 text-xs text-fg/50">Memeriksa kompatibilitas…</p> : (
                   <div className="mt-2 space-y-1.5">
-                    {(compatible.data ?? []).map((row) => (
+                    {(hidden > 0 || showAll) && (
+                      <label className="flex items-center gap-2 text-[10px] text-fg/55">
+                        <input type="checkbox" checked={showAll} onChange={(event) => setShowAll(event.target.checked)} />
+                        Show all vendors{hidden > 0 ? ` (+${hidden} hidden)` : ''}
+                      </label>
+                    )}
+                    {parts.map((row) => (
                       <PartRow
                         key={row.module.part}
                         row={row}
@@ -213,7 +229,7 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
                         onInstall={() => installPart(row.module.part)}
                       />
                     ))}
-                    {!compatible.data?.length && <p className="rounded-lg border border-fg/10 p-3 text-xs text-fg/45">Tidak ada part untuk target ini.</p>}
+                    {!parts.length && <p className="rounded-lg border border-fg/10 p-3 text-xs text-fg/45">Tidak ada part untuk target ini.</p>}
                   </div>
                 )
               ) : slotFits.some((query) => query.isLoading) ? <p role="status" className="mt-3 text-xs text-fg/45">Loading modules…</p> : staticParts.length ? (
@@ -287,6 +303,13 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
                 ) : <p className="rounded-lg border border-dashed border-fg/15 p-3 text-xs text-fg/45">Tidak ada cage pluggable pada konfigurasi saat ini.</p>}
               </section>
 
+              {power && power.psu_state !== 'n/a' && (
+                <p data-testid="power-state" className={cn('flex items-center gap-1.5 text-xs', power.powered ? 'text-fg/60' : 'font-medium text-danger')}>
+                  <PlugZap className="size-3.5" />
+                  {power.powered ? `${power.psu_installed}/${power.psu_bays} PSU · ${power.psu_state === 'ok' ? 'redundant' : 'not redundant'}` : 'No power'}
+                  {power.fans_required ? ` · ${power.fans_installed}/${power.fans_required} fans` : ''}
+                </p>
+              )}
               {state.data?.warnings.length ? (
                 <div className="rounded-lg border border-warning/25 bg-warning/10 p-3 text-xs text-fg/70">
                   <p className="mb-1 flex items-center gap-1.5 font-medium text-warning"><AlertTriangle className="size-3.5" />Hardware warnings</p>

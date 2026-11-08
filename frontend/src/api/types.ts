@@ -132,6 +132,7 @@ export interface NodeModel {
    *  null = untouched (the device's default_module slots apply). Written only via
    *  POST/DELETE /api/nodes/{id}/modules, never through the node PATCH. */
   installed_modules?: InstalledModule[] | null;
+  power_state?: 'on' | 'off';
 }
 
 /** One pluggable part on a node: a slot module (`slot_id`) or a cage transceiver (`port`). */

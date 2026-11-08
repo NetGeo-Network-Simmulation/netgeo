@@ -22,6 +22,7 @@
  * draws zero enclosures (WorkspaceEmptyState instead), and switching site
  * swaps the whole row for that site's racks. No manual per-rack picking.
  */
+import { HotSwapAnimator, diffMounts } from '@/lib/three/hotSwapAnim';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Boxes, Cable, DoorClosed, Move, Plus, Server, SlidersHorizontal, Tag, Undo2, X, Zap } from 'lucide-react';
@@ -77,6 +78,7 @@ import {
   buildScene,
   devicePortWorld,
   disposeScene,
+  type DeviceDef,
   mediaFor,
   stockLength,
   tick,
@@ -153,6 +155,8 @@ export function Rack3DElevationPanel() {
   const queryClient = useQueryClient();
   const hostRef = useRef<HTMLDivElement>(null);
   const builtRef = useRef<BuiltScene | null>(null);
+  const swapRef = useRef<HotSwapAnimator | null>(null);
+  const prevDevicesRef = useRef<DeviceDef[] | undefined>(undefined);
   const camRef = useRef<THREE.OrthographicCamera | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const cameraPoseRef = useRef<CameraPose | null>(null);
@@ -799,6 +803,7 @@ export function Rack3DElevationPanel() {
       if (!Number.isFinite(dt) || dt < 0) dt = 0;
       last = now;
       const built = builtRef.current;
+      swapRef.current?.update(Math.min(0.05, dt));
       if (built && (view.current.anim || wasAnimated)) tick(built.registry, Math.min(0.05, dt), view.current.anim);
       wasAnimated = view.current.anim;
       built?.registry.instancer.setTime(now / 1000, now); // one uniform drives every LED blink; screens redraw at <= 2 Hz
@@ -855,6 +860,15 @@ export function Rack3DElevationPanel() {
       applyDoors(built.registry, view.current.doors);
       applyLabels(built.registry, view.current.labels, view.current.sel);
       applySelection(built.registry, view.current.sel);
+
+      // hot-swap: LEDs follow the power verdict; a changed slot plays a slide (skipped under reduced motion)
+      const devices = adapted.racks.flatMap((rack) => rack.devices);
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+      const swap = new HotSwapAnimator(built.root, built.registry.instancer, reduced);
+      swap.addLeds(devices);
+      swap.play(diffMounts(prevDevicesRef.current, devices));
+      swapRef.current = swap;
+      prevDevicesRef.current = devices;
 
       // NG-PH3D P3 §5: a device just placed/moved from this panel — its
       // cables' stored length_m predates the new geometry. Recompute only
