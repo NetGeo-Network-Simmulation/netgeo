@@ -140,8 +140,8 @@ export const MEDIA: Record<string, MediaSpec> = {
   // Feed colours follow vendor PDU practice (A red / B blue; Raritan, Server
   // Technology, Panduit, a convention, not a standard), muted so they sit
   // beside the monochrome UI. 5xOD bend for 7.6 mm OD H05VV-F = 0.038 m.
-  pwrA: { label: 'Power C13/C14, feed A', jacket: 0xb23a30, boot: 0xb23a30, r: 0.0038, minBendM: 0.038 },
-  pwrB: { label: 'Power C13/C14, feed B', jacket: 0x3a64c8, boot: 0x3a64c8, r: 0.0038, minBendM: 0.038 },
+  pwrA: { label: 'Power C13/C14, feed A', jacket: 0xb23a30, boot: 0xb23a30, r: 0.0042, minBendM: 0.038 },
+  pwrB: { label: 'Power C13/C14, feed B', jacket: 0x3a64c8, boot: 0x3a64c8, r: 0.0042, minBendM: 0.038 },
 };
 
 /** Official cable profiles used by routing, tube radius and strain relief.
@@ -410,7 +410,7 @@ function makeMaterials() {
   // lookup by media string cannot collide with a named part material.
   const media: Record<string, { jk: THREE.MeshStandardMaterial; jkDim: THREE.MeshStandardMaterial; bt: THREE.MeshStandardMaterial }> = {};
   for (const [k, spec] of Object.entries(MEDIA)) {
-    const jacket = mat('jacket-' + k, spec.jacket, { roughness: 0.5, metalness: 0.1 });
+    const jacket = mat('jacket-' + k, spec.jacket, { roughness: 0.88, metalness: 0 });
     media[k] = {
       jk: jacket,
       jkDim: jacket.clone(),
@@ -697,9 +697,14 @@ export function powerCordCurve(
  *  moulded body ~19 x 25 mm face, strain-relief boot 25-30 mm). Tip at the
  *  origin, cable leaves along +y. Vertex colour: dark body, white boot, so the
  *  per-instance colour tints only the boot with the feed colour. */
-function c13PlugGeometry(odRadius: number): THREE.BufferGeometry {
-  const body = new THREE.BoxGeometry(0.019, 0.03, 0.025); body.translate(0, 0.015, 0);
-  const boot = new THREE.CylinderGeometry(odRadius, 0.0095, 0.028, 10); boot.translate(0, 0.044, 0);
+function c13PlugGeometry(odRadius: number, wide = 1): THREE.BufferGeometry {
+  // moulded body: rectangle with chamfered tip corners, extruded for depth
+  const w = 0.0095 * wide, c = 0.0045, l = 0.03;
+  const sh = new THREE.Shape();
+  sh.moveTo(-w + c, 0); sh.lineTo(w - c, 0); sh.lineTo(w, c); sh.lineTo(w, l); sh.lineTo(-w, l); sh.lineTo(-w, c); sh.closePath();
+  const body = new THREE.ExtrudeGeometry(sh, { depth: 0.025, bevelEnabled: false });
+  body.translate(0, 0, -0.0125);
+  const boot = new THREE.CylinderGeometry(odRadius, 0.0095, 0.028, 10).toNonIndexed(); boot.translate(0, 0.044, 0);
   const paint = (g: THREE.BufferGeometry, v: number) => {
     const a = g.getAttribute('position').count;
     g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(a * 3).fill(v), 3));
@@ -2779,7 +2784,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     }
   }
   if (plugs.length) {
-    const plugMat = track(mat('power-plug', 0xffffff, { roughness: 0.5, metalness: 0.1, vertexColors: true }));
+    const plugMat = track(mat('power-plug', 0xffffff, { roughness: 0.85, metalness: 0, vertexColors: true }));
     const im = new THREE.InstancedMesh(track(c13PlugGeometry(MEDIA.pwrA!.r)), plugMat, plugs.length);
     im.name = 'power-plugs-c13';
     const m4 = new THREE.Matrix4();
