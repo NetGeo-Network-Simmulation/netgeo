@@ -554,10 +554,10 @@ def _keys(m: Menu, toks: list[tuple[str, int]]) -> list[tuple[str, str]]:
     ``expected end of command`` at their column."""
     out = []
     for t, col in toks:
-        kv = _KV.fullmatch(t)
+        kv = _KV.fullmatch(t) or (re.fullmatch(r"(passive)()", t) if m.props and "passive" in m.props else None)
         if not kv:
             raise Ros(f"expected end of command (line 1 column {col + 1})")
-        k = kv[1]
+        k, kv = kv[1], (kv if kv[2] else [None, None, "yes"])
         if m.props is not None and k not in m.props:
             hit = [p for p in m.props if p.startswith(k)]
             if len(hit) != 1:

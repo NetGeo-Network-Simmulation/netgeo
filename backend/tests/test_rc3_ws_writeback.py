@@ -34,7 +34,7 @@ def test_ws_console_config_persists_and_feeds_configgen(tmp_path, monkeypatch):
     console(r1, "/ip address add address=192.168.1.1/24 interface=ether1",
             "/routing ospf instance add name=default version=2 router-id=1.1.1.1",
             "/routing ospf area add name=backbone area-id=0.0.0.0 instance=default",
-            "/routing ospf interface-template add area=backbone networks=192.168.1.0/24 passive=yes")
+            "/routing ospf interface-template add area=backbone networks=192.168.1.0/24 passive")  # bare flag == passive=yes
     console(host, "enable", "configure terminal", "ip default-gateway 192.168.1.1")
 
     get_repo().flush()

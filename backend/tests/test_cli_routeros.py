@@ -360,3 +360,10 @@ def test_works_without_a_config_source():
     assert "/ip address add address=10.4.4.1/24 interface=ether2" in s.execute("/export")
     assert s.execute("/ip address remove [ find address=10.0.12.1/30 ]") == ""
     assert pe.interfaces["ether1"].ips == []
+
+
+def test_ospf_template_accepts_bare_passive_and_passive_no(lab):
+    s = lab[0] if isinstance(lab, tuple) else lab
+    assert s.execute("/routing ospf interface-template add area=backbone networks=10.0.0.0/30 passive") == ""
+    assert s.execute("/routing ospf interface-template add area=backbone networks=10.1.0.0/30 passive=no") == ""
+    assert "passive=yes" in s.execute("/export")
