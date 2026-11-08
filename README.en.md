@@ -14,7 +14,7 @@ Draw a network, break it, fix it, and see it in 3D and on a map, all in one self
 ![Python](https://img.shields.io/badge/python-3.12+-blue)
 ![React](https://img.shields.io/badge/react-18-61dafb)
 
-<sub><!-- stats:begin -->v1.2.126 | 103 vendors | 170 device records | 265 modules | 166/170 devices with a model | 13 config targets | 1901 test functions<!-- stats:end --></sub>
+<sub><!-- stats:begin -->v1.3.0 | 103 vendors | 170 device records | 265 modules | 166/170 devices with a model | 13 config targets | 1951 test functions<!-- stats:end --></sub>
 
 </div>
 
@@ -54,6 +54,15 @@ includes lab and grading features for teaching. Release channel: **beta**.
 *Screenshots are being prepared.*
 
 ---
+
+## New in v1.3
+
+- **xterm console** per device, with a pop-out window. Console config now persists, and **Generate config** includes IP, OSPF (passive interfaces too) and the host gateway.
+- **Hand-drawn device icons** and **orthogonal or curved cables** told apart by line pattern, so they read without relying on colour.
+- **Calm monochrome UI:** accent colour only on primary actions and the selected item. Plus a **pencil startup loader** and a new **light app icon**.
+- **Native window** no longer crashes on close.
+- **Honest 3D:** verified flagship devices carry a **Verified** badge; other models show a neutral **Preview model** label.
+- The engine is prepared for a faster kernel and a desktop shell in the future.
 
 ## Library, coverage and evidence
 
@@ -119,16 +128,16 @@ NetGeo ships in five forms. The downloads are large on purpose: a real native wi
 | 4 | Headless | browser | local | online or local | **works today** - `--no-window` |
 | 5 | Full online | browser | your server | online | **works today** - the Docker install below |
 
-**Download a release (fastest).** Get them from [Releases](https://github.com/NetGeo-Network-Simmulation/netgeo/releases/latest) (version `1.2.126`):
+**Download a release (fastest).** Get them from [Releases](https://github.com/NetGeo-Network-Simmulation/netgeo/releases/latest) (version `1.3.0`):
 
 | Platform | Architecture | File |
 |---|---|---|
-| Linux | amd64 | `netgeo_1.2.126_linux_amd64.deb` / `.rpm` / `.AppImage` / `.tar.gz` |
-| Linux | arm64 | `netgeo_1.2.126_linux_arm64.deb` / `.rpm` / `.AppImage` / `.tar.gz` |
-| Windows | x64 | `netgeo_1.2.126_windows_amd64.exe` |
-| Windows | arm64 (experimental) | `netgeo_1.2.126_windows_arm64.exe` |
-| macOS | Apple Silicon | `netgeo_1.2.126_macos_arm64.dmg` |
-| macOS | Intel | `netgeo_1.2.126_macos_amd64.dmg` |
+| Linux | amd64 | `netgeo_1.3.0_linux_amd64.deb` / `.rpm` / `.AppImage` / `.tar.gz` |
+| Linux | arm64 | `netgeo_1.3.0_linux_arm64.deb` / `.rpm` / `.AppImage` / `.tar.gz` |
+| Windows | x64 | `netgeo_1.3.0_windows_amd64.exe` |
+| Windows | arm64 (experimental) | `netgeo_1.3.0_windows_arm64.exe` |
+| macOS | Apple Silicon | `netgeo_1.3.0_macos_arm64.dmg` |
+| macOS | Intel | `netgeo_1.3.0_macos_amd64.dmg` |
 
 Verify integrity: download `SHA256SUMS` from the same release, then run `sha256sum -c SHA256SUMS --ignore-missing` (macOS: `shasum -a 256 -c SHA256SUMS`; Windows PowerShell: `Get-FileHash <file>` and compare the line).
 
@@ -138,9 +147,9 @@ Honest notes:
 - **Linux arm64 needs glibc 2.39+** (e.g. Ubuntu 24.04+); Linux amd64 needs glibc 2.35+.
 
 Quick per-OS guide:
-- **Debian/Ubuntu:** `sudo apt install ./netgeo_1.2.126_linux_amd64.deb`
-- **Fedora/RHEL:** `sudo dnf install ./netgeo_1.2.126_linux_amd64.rpm`
-- **Other distros:** `chmod +x netgeo_1.2.126_linux_amd64.AppImage && ./netgeo_1.2.126_linux_amd64.AppImage`
+- **Debian/Ubuntu:** `sudo apt install ./netgeo_1.3.0_linux_amd64.deb`
+- **Fedora/RHEL:** `sudo dnf install ./netgeo_1.3.0_linux_amd64.rpm`
+- **Other distros:** `chmod +x netgeo_1.3.0_linux_amd64.AppImage && ./netgeo_1.3.0_linux_amd64.AppImage`
 - **Windows:** run the `.exe` and follow the wizard.
 - **macOS:** open the `.dmg`, drag NetGeo to Applications, first launch via right-click > Open.
 

@@ -200,7 +200,7 @@ def test_remote_mode_never_mounts_or_runs_bundled_backend(monkeypatch):
     opened = []
     monkeypatch.setattr(sys, "argv", ["netgeo", "--engine-origin", "https://engine.test:9443/path"])
     monkeypatch.delenv("NETGEO_NO_BROWSER", raising=False)
-    monkeypatch.setattr(launcher, "_check_remote_health", lambda origin: "1.2.126" if origin == "https://engine.test:9443" else "bad")
+    monkeypatch.setattr(launcher, "_check_remote_health", lambda origin: "1.3.0" if origin == "https://engine.test:9443" else "bad")
     monkeypatch.setattr(
         launcher,
         "_start_remote_frontend",
@@ -593,11 +593,11 @@ def test_window_bridge_writes_switch_request_then_closes(monkeypatch, tmp_path):
     bridge = launcher._WindowBridge(control)
     bridge.bind(window)
     monkeypatch.setattr(bridge, "_run_on_gui_thread", lambda callback: callback())
-    monkeypatch.setattr(launcher, "_check_remote_health", lambda _origin: "1.2.126")
+    monkeypatch.setattr(launcher, "_check_remote_health", lambda _origin: "1.3.0")
 
     result = bridge.switch_runtime_profile("native-remote", "https://engine.test:9443/path")
 
-    assert result == {"restarting": True, "version": "1.2.126"}
+    assert result == {"restarting": True, "version": "1.3.0"}
     assert json.loads(control.read_text(encoding="utf-8")) == {
         "mode": "native-remote",
         "engineOrigin": "https://engine.test:9443",

@@ -7,11 +7,11 @@
 #
 # Release flow (the CI build is triggered by the tag push):
 #   1. make sure the commit is on origin/main, then
-#        scripts/release/sign-release.sh tag v1.2.126 [<commit>]     # git tag -s (annotated + signed)
-#        git push origin v1.2.126                                    # you push; this script never does
+#        scripts/release/sign-release.sh tag v1.3.0 [<commit>]     # git tag -s (annotated + signed)
+#        git push origin v1.3.0                                    # you push; this script never does
 #   2. CI builds, the Windows installer gets signed by SignPath (you approve), and a
 #      GitHub Release with SHA256SUMS is created.
-#   3.   scripts/release/sign-release.sh sums v1.2.126 [--verify-assets] [--upload]
+#   3.   scripts/release/sign-release.sh sums v1.3.0 [--verify-assets] [--upload]
 #      downloads SHA256SUMS, shows it, detach-signs it (SHA256SUMS.asc), verifies the
 #      signature against the public key committed in packaging/keys/, and (only with
 #      --upload, needs the GitHub CLI `gh` logged in) attaches the .asc to the release.

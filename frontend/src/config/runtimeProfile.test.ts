@@ -120,12 +120,12 @@ describe('runtime profile', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => ({
       ok: true,
       url: String(url),
-      json: async () => ({ status: 'ok', app: 'NetGeo', version: '1.2.126' }),
+      json: async () => ({ status: 'ok', app: 'NetGeo', version: '1.3.0' }),
     } as Response));
-    expect(await checkRemoteEngine('https://netgeo.example.test/path')).toBe('1.2.126');
+    expect(await checkRemoteEngine('https://netgeo.example.test/path')).toBe('1.3.0');
     expect(fetchMock).toHaveBeenCalledWith('https://netgeo.example.test/api/health', expect.any(Object));
     expect(localStorage.length).toBe(0);
-    expect(await checkRemoteEngine('http://localhost:8000')).toBe('1.2.126');
+    expect(await checkRemoteEngine('http://localhost:8000')).toBe('1.3.0');
     expect(fetchMock).toHaveBeenLastCalledWith('http://localhost:8000/api/health', expect.any(Object));
     fetchMock.mockResolvedValue({ ok: true, url: 'https://netgeo.example.test/api/health', json: async () => ({ status: 'ok', app: 'Other' }) } as Response);
     await expect(checkRemoteEngine('https://netgeo.example.test')).rejects.toThrow('healthy NetGeo');
@@ -174,7 +174,7 @@ describe('runtime profile', () => {
 
   it('hands both native local and remote switches to the launcher lifecycle', async () => {
     const reload = vi.fn();
-    const switchRuntime = vi.fn().mockResolvedValue({ restarting: true, version: '1.2.126' });
+    const switchRuntime = vi.fn().mockResolvedValue({ restarting: true, version: '1.3.0' });
     window.pywebview = {
       api: { switch_runtime_profile: switchRuntime } as never,
       platform: 'qt',
@@ -183,7 +183,7 @@ describe('runtime profile', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => ({
       ok: true,
       url: String(url),
-      json: async () => ({ status: 'ok', app: 'NetGeo', version: '1.2.126' }),
+      json: async () => ({ status: 'ok', app: 'NetGeo', version: '1.3.0' }),
     } as Response));
 
     await applyRuntimeProfile({ mode: 'native-remote', remoteOrigin: 'https://engine.test:9443/path' }, reload);

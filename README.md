@@ -14,7 +14,7 @@ Gambar jaringan, rusak-kan, perbaiki, lalu lihat dalam 3D dan di peta, semuanya 
 ![Python](https://img.shields.io/badge/python-3.12+-blue)
 ![React](https://img.shields.io/badge/react-18-61dafb)
 
-<sub><!-- stats:begin -->v1.2.126 | 103 vendor | 170 data perangkat | 265 modul | 166/170 perangkat bermodel | 13 target konfigurasi | 1901 fungsi uji<!-- stats:end --></sub>
+<sub><!-- stats:begin -->v1.3.0 | 103 vendor | 170 data perangkat | 265 modul | 166/170 perangkat bermodel | 13 target konfigurasi | 1951 fungsi uji<!-- stats:end --></sub>
 
 </div>
 
@@ -53,6 +53,15 @@ fitur lab/penilaian untuk pengajaran. Kanal rilis: **beta**.
 *Screenshot sedang disiapkan.*
 
 ---
+
+## Baru di v1.3
+
+- **Konsol xterm** per perangkat, bisa dilepas ke jendela sendiri (pop-out). Konfigurasi konsol kini tersimpan, dan **Generate config** sudah memuat IP, OSPF (termasuk antarmuka passive), dan gateway host.
+- **Ikon perangkat gambar-tangan** dan **kabel ortogonal atau melengkung** yang dibedakan lewat pola garis, jadi tetap terbaca tanpa bergantung warna.
+- **UI monokrom** yang tenang: aksen warna hanya untuk tombol utama dan item terpilih. Ada **loader pensil** saat startup dan **ikon aplikasi terang** yang baru.
+- **Jendela native** tidak lagi crash saat ditutup.
+- **3D lebih jujur:** perangkat unggulan yang sudah diverifikasi ditandai **Verified**; model lain diberi label netral **Preview model**.
+- Mesin disiapkan untuk kernel yang lebih cepat dan cangkang desktop di masa depan.
 
 ## Pustaka, cakupan, dan bukti
 
@@ -118,16 +127,16 @@ NetGeo hadir dalam lima bentuk. Unduhannya besar dengan sengaja: jendela native 
 | 4 | Headless | browser | lokal | online atau lokal | **jalan hari ini** - `--no-window` |
 | 5 | Online penuh | browser | server kamu | online | **jalan hari ini** - instalasi Docker di bawah |
 
-**Unduh rilis (tercepat).** Ambil dari [Releases](https://github.com/NetGeo-Network-Simmulation/netgeo/releases/latest) (versi `1.2.126`):
+**Unduh rilis (tercepat).** Ambil dari [Releases](https://github.com/NetGeo-Network-Simmulation/netgeo/releases/latest) (versi `1.3.0`):
 
 | Platform | Arsitektur | Berkas |
 |---|---|---|
-| Linux | amd64 | `netgeo_1.2.126_linux_amd64.deb` / `.rpm` / `.AppImage` / `.tar.gz` |
-| Linux | arm64 | `netgeo_1.2.126_linux_arm64.deb` / `.rpm` / `.AppImage` / `.tar.gz` |
-| Windows | x64 | `netgeo_1.2.126_windows_amd64.exe` |
-| Windows | arm64 (eksperimental) | `netgeo_1.2.126_windows_arm64.exe` |
-| macOS | Apple Silicon | `netgeo_1.2.126_macos_arm64.dmg` |
-| macOS | Intel | `netgeo_1.2.126_macos_amd64.dmg` |
+| Linux | amd64 | `netgeo_1.3.0_linux_amd64.deb` / `.rpm` / `.AppImage` / `.tar.gz` |
+| Linux | arm64 | `netgeo_1.3.0_linux_arm64.deb` / `.rpm` / `.AppImage` / `.tar.gz` |
+| Windows | x64 | `netgeo_1.3.0_windows_amd64.exe` |
+| Windows | arm64 (eksperimental) | `netgeo_1.3.0_windows_arm64.exe` |
+| macOS | Apple Silicon | `netgeo_1.3.0_macos_arm64.dmg` |
+| macOS | Intel | `netgeo_1.3.0_macos_amd64.dmg` |
 
 Verifikasi integritas: unduh `SHA256SUMS` dari rilis yang sama, lalu jalankan `sha256sum -c SHA256SUMS --ignore-missing` (macOS: `shasum -a 256 -c SHA256SUMS`; Windows PowerShell: `Get-FileHash <berkas>` dan cocokkan barisnya).
 
@@ -137,9 +146,9 @@ Catatan jujur:
 - **Linux arm64 butuh glibc 2.39+** (mis. Ubuntu 24.04+); Linux amd64 butuh glibc 2.35+.
 
 Panduan singkat per OS:
-- **Debian/Ubuntu:** `sudo apt install ./netgeo_1.2.126_linux_amd64.deb`
-- **Fedora/RHEL:** `sudo dnf install ./netgeo_1.2.126_linux_amd64.rpm`
-- **Distro lain:** `chmod +x netgeo_1.2.126_linux_amd64.AppImage && ./netgeo_1.2.126_linux_amd64.AppImage`
+- **Debian/Ubuntu:** `sudo apt install ./netgeo_1.3.0_linux_amd64.deb`
+- **Fedora/RHEL:** `sudo dnf install ./netgeo_1.3.0_linux_amd64.rpm`
+- **Distro lain:** `chmod +x netgeo_1.3.0_linux_amd64.AppImage && ./netgeo_1.3.0_linux_amd64.AppImage`
 - **Windows:** jalankan `.exe`, ikuti wizard.
 - **macOS:** buka `.dmg`, seret NetGeo ke Applications, buka pertama kali lewat klik-kanan > Open.
 

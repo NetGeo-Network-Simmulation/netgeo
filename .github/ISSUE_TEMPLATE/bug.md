@@ -25,7 +25,7 @@ about: Laporkan perilaku yang salah supaya bisa diperbaiki
 
 ## Lingkungan / Environment
 
-- Versi NetGeo / version: <!-- mis. v1.2.126 -->
+- Versi NetGeo / version: <!-- mis. v1.3.0 -->
 - Bentuk pasang / install form: <!-- native AppImage/deb/rpm/exe, headless, Docker -->
 - Backend OS: <!-- Linux distro / Windows / macOS -->
 - Browser (untuk FE): <!-- Chrome 124 / Firefox 127 / … -->
