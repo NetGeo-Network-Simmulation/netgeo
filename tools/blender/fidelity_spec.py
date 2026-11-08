@@ -21,11 +21,12 @@ PALETTE = {
     'nickel-dark': ((112, 116, 120), .40, .60, None),
     'cage': ((150, 154, 160), .38, .60, None),
     'cage-spring': ((196, 200, 205), .30, .65, None),
-    'cavity': ((12, 13, 15), .90, 0, None),
-    'cavity-wall': ((24, 26, 29), .85, 0, None),
+    'cavity': ((30, 32, 36), .90, 0, None),
+    'cavity-wall': ((66, 69, 75), .70, .15, None),  # lit enough that jack/cage openings read in a front view
     'jack-plastic': ((30, 31, 34), .55, 0, None),
-    'jack-tongue': ((52, 54, 58), .55, 0, None),
-    'contact-gold': ((200, 154, 62), .30, .60, None),
+    'jack-tongue': ((92, 94, 100), .55, 0, None),
+    'tab-red': ((190, 28, 32), .50, 0, None),
+    'contact-gold': ((228, 178, 74), .28, .70, None),
     'card-slot': ((8, 8, 9), .90, 0, None),
     'usb-blue': ((26, 96, 196), .50, 0, None),
     'usb-black': ((22, 22, 24), .55, 0, None),
@@ -264,6 +265,10 @@ SKINS = {
         'ear': 'ear-white', 'font': 'arialbd', 'logo': 'zte', 'logo_aspect': 2.8,
     },
 }
+# Official-photo finishes for single SKUs (FG-120G is white; PA-3410 front plate is light grey with dark port frames).
+SKINS['fortinet-white'] = dict(SKINS['fortinet'], shell=(226, 228, 230), face=(238, 240, 242), rear=(204, 206, 208), top=(232, 234, 236),
+                               ink=(38, 40, 44), ink_dim=(108, 112, 118), ear='ear-white')
+SKINS['paloalto-light'] = dict(SKINS['paloalto'], face=(218, 221, 224), rear=(150, 154, 160), ink=(34, 36, 40), ink_dim=(96, 100, 106))
 
 # Server/storage skins use neutral authored materials and generated wordmarks;
 # no vendor photography or artwork is embedded.
@@ -425,6 +430,24 @@ def _numbers(front, pts, start=1, size=1.7, zoff=17.6, slit_off=14.7, slit_w=3.0
             front.append(('slit', x, slit_off if up else -slit_off, slit_w, .8))
 
 
+def _group(front, silk, name, pts, label='', side=1, vertical=False, pw=12.0, ph=9.0, pad=1.4, tick=1.2):
+    """Silkscreen group outline derived ONLY from its port anchors: bbox of the ports (pw x ph jack footprint) + pad.
+    A bracket is drawn on `side` (+1 above / below -1; vertical: +1 right / -1 left) with the label centred on it, and the
+    group is recorded in `silk` so a test can assert the bbox encloses exactly these ports."""
+    x0, x1 = min(x for x, _ in pts) - pw / 2 - pad, max(x for x, _ in pts) + pw / 2 + pad
+    z0, z1 = min(z for _, z in pts) - ph / 2 - pad, max(z for _, z in pts) + ph / 2 + pad
+    if vertical:
+        x = x1 if side > 0 else x0
+        front += [('line', x, z0, x, z1, .35, 'ink_dim'), ('line', x, z0, x - side * tick, z0, .35, 'ink_dim'),
+                  ('line', x, z1, x - side * tick, z1, .35, 'ink_dim')]
+    else:
+        z = z1 if side > 0 else z0
+        _bracket(front, x0, x1, z, tick)
+        if label:
+            front.append(('text', (x0 + x1) / 2, z + side * 1.6, label, 1.2, 'c', 'ink_dim'))
+    silk.append({'name': name, 'bbox': (x0, z0, x1, z1), 'ports': list(pts)})
+
+
 def _bracket(front, x0, x1, z, tick=1.2, w=.35):
     s = 1 if z > 0 else -1
     front += [('line', x0, z, x1, z, w, 'ink_dim'),
@@ -475,8 +498,11 @@ def ccr2116():
     sfp = [(-205.3, -10.3), (-205.3, 5.4), (-189.1, -10.3), (-189.1, 5.4)]  # faceplate: 1 and 3 below, 2 and 4 above
     eth = [(-168.6 + c * 16.8 + (c // 4) * 4.0, -7.5) for c in range(12)]  # one row, three groups of four
     front = [('logo', 'mikrotik', 198, 13.6, 4.6), ('text', 176, 7.4, 'CCR2116-12G-4S+', 2.2, 'l', 'ink')]
-    _numbers(front, eth, zoff=17.2, slit_w=0)
+    silk = []
+    _numbers(front, eth, zoff=17.2, slit_w=0)   # one row: numbers 1..12 under their own jack
     _numbers(front, sfp, zoff=15.5, slit_w=0, size=1.5)
+    _group(front, silk, 'gigabit-ethernet', eth, 'GIGABIT ETHERNET', side=1, ph=9.0, pad=1.0)
+    _group(front, silk, 'sfp+', sfp, side=-1, vertical=True, ph=9.0, pad=1.6)
     front += [('text', 45.4, 13.6, 'CONSOLE', 1.4, 'c', 'ink_dim'), ('text', 45.4, -17.2, 'ETH/BOOT', 1.4, 'c', 'ink_dim'),
               ('text', 60.1, -17.2, 'USB', 1.4, 'c', 'ink_dim'), ('text', 69.2, -17.2, 'MODE', 1.3, 'c', 'ink_dim'),
               ('text', 79.0, -17.2, 'RESET', 1.3, 'c', 'ink_dim')]
@@ -499,7 +525,7 @@ def ccr2116():
         h.led('front', f'led_sys_{name}', 87.0, z, 1.9, 1.9, palette=palette)
     h.btn('front', 'btn_mode', 69.2, -9.0, action='mode', travel_mm=.9, latch='momentary', w_mm=4.4, h_mm=4.4)
     return {'prefix': 'ccr2116', 'skin': 'mikrotik', 'W': W, 'H': H, 'L': L,
-            'sfp': sfp, 'eth': eth, 'front': front, 'rear': rear, 'top': top, 'hooks': h.items, 'hook_leds': True,
+            'sfp': sfp, 'eth': eth, 'silk': silk, 'front': front, 'rear': rear, 'top': top, 'hooks': h.items, 'hook_leds': True,
             'rear_psu_x': (-192.7, -114.4), 'fan_x': (0.0, 39.2, 79.2, 119.3)}
 
 
@@ -1175,7 +1201,7 @@ def fortinet_fg120g():
               ('led-green', -124.0, 1.6, '', 0), ('led-off', -124.0, -2.3, '', 0),
               ('led-off', -124.0, -6.3, '', 0), ('led-green', -124.0, -10.3, '', 0)]
     brand = {'logo': (-177, 8.5, 5.0), 'title': (-198, -2.5, 3.0, 'l'), 'line': None}
-    sku = _rack('fortinet-fg120g', 'fortinet', 432, 44, 254, 'FortiGate 120G', [
+    sku = _rack('fortinet-fg120g', 'fortinet-white', 432, 44, 254, 'FortiGate 120G', [
         ('rj45', _grid(16, -45.9, pitch=15.2, gap_every=4, gap=17.0, z=7.4), 1), ('sfp', _grid(8, 135.0, pitch=15.0, z=7.4), 17),
         ('sfp', _grid(4, 96.7, pitch=19.4, z=7.4), 'X')], brand=brand, extras=extras) | {
         'screws': False,
@@ -1193,7 +1219,7 @@ def paloalto_pa3410():
               ('micro', 151.4, 0.0, 'CON', -15.5)]
     extras += _status_leds(163.0, ((6.6, 13.6), (-6.6, -13.6)), (('', '', '', ''), ('', '', '', '')), pitch=4.0)
     brand = {'logo': (-199, 9.5, 4.2), 'title': (-199, -12.5, 2.8, 'l'), 'line': None}
-    sku = _rack('paloalto-pa3410', 'paloalto', 434.9, 43.2, 361.4, 'PA-3410', [
+    sku = _rack('paloalto-pa3410', 'paloalto-light', 434.9, 43.2, 361.4, 'PA-3410', [
         ('rj45', _grid(12, -175.4, pitch=14.0, gap_every=4, gap=11.0, z=6.6), 1), ('sfp', _grid(10, -71.1, pitch=14.3, z=6.6), 13),
         ('sfp28', _grid(4, 7.8, pitch=14.7, z=6.6), 23)], brand=brand, extras=extras) | {
         'screws': False, 'rear_frus': {'psu': [-150, 150]},
@@ -1391,7 +1417,7 @@ def lenovo_sr650_v4():
             ('text', 19.7, -41.2, 'XCC', 1.2, 'c', 'ink_dim'), ('text', -92.9, -41.8, 'OCP 1', 1.2, 'c', 'ink_dim'),
             ('text', 91.8, -41.8, 'OCP 2', 1.2, 'c', 'ink_dim')]
     top = [('vents', -W / 2 + 16, -L / 2 + 22, W / 2 - 16, L / 2 - 22, 7, 3.2, 'slot'), ('text', 0, 0, 'ThinkSystem SR650 V4', 2.2, 'c', 'ink_dim')]
-    sku = _server('lenovo-sr650-v4', 'lenovo', W, H, L, 'ThinkSystem SR650 V4', 24, 24, 'u3', slots=slots)
+    sku = _server('lenovo-sr650-v4', 'lenovo', W, H, L, 'ThinkSystem SR650 V4', 24, 24, 'u3', slots=slots) | {'bay_tab': 'tab-red', 'bay_latch': 'drive-caddy'}
     # Pack interface 1 = mgmt-eth0 = the dedicated XCC RJ45 (only chassis-resident pack port; USB/VGA are not topology ports).
     h = Hooks().port('rear', 'rj45', 'eth', 1, 19.7, -33.2, 'mgmt-eth0', 'rj45', role='mgmt')
     return _hooked(sku | {'bays': bays, 'front': front, 'extras': [], 'rear': rear, 'top': top, 'slot_depth': 8,

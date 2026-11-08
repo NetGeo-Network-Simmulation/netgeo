@@ -622,7 +622,9 @@ def _build_server(key, out):
         for side_x in (x - w / 2 + 1.3, x + w / 2 - 1.3):
             m.box('nickel-dark', (side_x, f0 + .45, z), (1.2, .7, h - 2.4), skip='-y')
         latch_x = x + w / 2 - max(3.0, w * .12)
-        m.box('drive-latch', (latch_x, f0 + .28, z), (max(3.5, w * .14), .45, h * .66), skip='-y')
+        m.box(sku.get('bay_latch', 'drive-latch'), (latch_x, f0 + .28, z), (max(3.5, w * .14), .45, h * .66), skip='-y')
+        if sku.get('bay_tab'):  # coloured release tab along the top edge of every bay (official Lenovo front)
+            m.box(sku['bay_tab'], (x, f0 + .22, z + h / 2 - 2.4), (w - 2.0, .5, 2.4), skip='-y')
         m.box('drive-handle', (x - w * .06, f0 + .25, z - h * .31), (w * .66, .4, 2.3), skip='-y')
         m.box('sticker', (x - w * .18, f0 + .24, z + h * .29), (w * .28, .35, 2.2), skip='-y')
         led_x = x + w / 2 - 2.7
