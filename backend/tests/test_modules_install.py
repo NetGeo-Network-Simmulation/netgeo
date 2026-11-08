@@ -222,7 +222,7 @@ def test_default_module_is_adopted_and_swappable():
 def test_empty_must_be_filled_slot_warns():
     node = remove_module(new_node(), DEVICE, CAT, "nm", set())
     assert any("'nm' must be filled" in w and "BLANK" in w for w in node_state(node, DEVICE, CAT)["warnings"])
-    assert not node_state(new_node(), DEVICE, CAT)["warnings"]
+    assert not [w for w in node_state(new_node(), DEVICE, CAT)["warnings"] if "must be filled" in w]
 
 
 # --- transceivers ----------------------------------------------------------------
@@ -372,3 +372,31 @@ async def test_installed_modules_survive_a_state_file_roundtrip(tmp_path):
     assert got.interfaces[-1].module_ref == "nim0"
     legacy = (await MemoryRepository(None).add_node(new_node()))
     assert legacy.installed_modules is None
+
+
+# --- hot-swap power model ------------------------------------------------------
+def test_power_health_follows_installed_psus_and_required_fans():
+    from app.services.modules import power_health
+    dev = DEVICE.model_copy(update={"required_fans": 1})
+    node = new_node()
+    h = power_health(node, dev, CAT)
+    assert h["thermal_warning"] and "fans" in h["warnings"][-1]
+    assert (h["psu_state"], h["powered"]) == ("no_power", False)       # bays empty by default
+    node = install(node, "PSU-700", "psu1")
+    h = power_health(node, DEVICE, CAT)
+    assert (h["psu_state"], h["powered"]) == ("not_redundant", True) and "Not redundant" in h["warnings"][0]
+    node = install(node, "PSU-700", "psu2")
+    assert power_health(node, DEVICE, CAT)["psu_state"] == "ok"
+    node = remove_module(remove_module(node, DEVICE, CAT, "psu1", set()), DEVICE, CAT, "psu2", set())
+    assert power_health(node, DEVICE, CAT)["powered"] is False
+
+
+def test_unpowered_node_takes_its_links_down():
+    from app.models import Link, Project, Topology
+    from app.services.sim import build_model
+    a = Node(id="a", project_id="p", name="a", interfaces=[Interface(id="ia", node_id="a", name="e0")], power_state="off")
+    b = Node(id="b", project_id="p", name="b", interfaces=[Interface(id="ib", node_id="b", name="e0")])
+    topo = Topology(project=Project(id="p", name="p"), nodes=[a, b], links=[Link(id="l", project_id="p", a_iface="ia", b_iface="ib")])
+    assert not build_model(topo).links["l"].up
+    topo.nodes[0] = a.model_copy(update={"power_state": "on"})
+    assert build_model(topo).links["l"].up

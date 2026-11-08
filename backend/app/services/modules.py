@@ -427,6 +427,24 @@ def compatible_modules(node: Node, device: DeviceType, catalog: Catalog, *, slot
     return rows
 
 
+def power_health(node: Node, device: DeviceType | None, catalog: Catalog) -> dict:
+    """Power verdict from the installed PSUs/fans: 0 PSUs -> ``no_power``, 1 of >=2 bays -> ``not_redundant``,
+    else ``ok`` (``n/a`` for a chassis with no PSU bay). Fans warn only when the pack declares ``required_fans``."""
+    slots = (device.slots if device else None) or []
+    installed = effective_installed(node, device, catalog)
+    count = lambda cat: sum(1 for r in installed if r.slot_id and (catalog.get(r.part) and catalog[r.part].category == cat))
+    bays, psus = sum(1 for s in slots if "psu" in s["accepts"]), count("psu")
+    psu = "n/a" if not bays else "no_power" if not psus else "not_redundant" if psus < 2 <= bays else "ok"
+    need = int(device.required_fans or 0) if device else 0
+    fans = count("fan")
+    warnings = ([f"No PSU installed: {node.name} has no power"] if psu == "no_power" else
+                [f"Not redundant: 1 of {bays} PSUs installed"] if psu == "not_redundant" else [])
+    if need and fans < need:
+        warnings.append(f"Thermal warning: {fans} of {need} required fans installed")
+    return {"psu_bays": bays, "psu_installed": psus, "psu_state": psu, "fans_installed": fans, "fans_required": need or None,
+            "powered": psu != "no_power", "thermal_warning": bool(need and fans < need), "warnings": warnings}
+
+
 def node_state(node: Node, device: DeviceType | None, catalog: Catalog) -> dict:
     """Slots (with occupant), cages (with transceiver) and warnings for the module UI."""
     if device is None:
@@ -455,4 +473,6 @@ def node_state(node: Node, device: DeviceType | None, catalog: Catalog) -> dict:
             rec = by_port.get(iface.name)
             cages.append({"port": iface.name, "cage": family, "speed_mbps": iface.speed,
                           "max_speed_mbps": pdef.get("speed_mbps"), "part": rec.part if rec else None})
-    return {"slots": slots, "cages": cages, "installed_modules": installed, "warnings": warnings}
+    health = power_health(node, device, catalog)
+    return {"slots": slots, "cages": cages, "installed_modules": installed,
+            "warnings": warnings + health["warnings"], "power": health}

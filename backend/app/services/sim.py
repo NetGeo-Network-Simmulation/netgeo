@@ -61,6 +61,7 @@ def build_model(topo: Topology) -> NetworkModel:
                 status="up",
             )
         )
+    unpowered = {i.id for n in topo.nodes if n.power_state == "off" for i in n.interfaces}
     for l in topo.links:
         model.add_link(
             LinkModel(
@@ -76,7 +77,7 @@ def build_model(topo: Topology) -> NetworkModel:
                 # UI must actually stop carrying traffic. Without this the engine
                 # left every link up=True, so disabling a link had no effect on
                 # the run (packets were still delivered over a "down" link).
-                up=str(l.status) == "up",
+                up=str(l.status) == "up" and not {l.a_iface, l.b_iface} & unpowered,
             )
         )
     return model

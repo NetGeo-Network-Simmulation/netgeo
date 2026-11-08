@@ -27,6 +27,7 @@ from app.api.deps import repo, translate_not_found
 from app.exceptions.base import ValidationError
 from app.models import Node
 from app.services import notify
+from app.services.events import get_bus
 from app.services.modules import (
     Catalog,
     ModuleError,
@@ -38,6 +39,7 @@ from app.services.modules import (
     install_transceiver,
     node_state,
     remove_module,
+    power_health,
     remove_transceiver,
 )
 from app.services.rack_power import rack_power
@@ -84,10 +86,23 @@ def _need_device(node: Node) -> dt.DeviceType:
     return device
 
 
-async def _save(r: MemoryRepository, new: Node, warnings: list[str] | None = None) -> dict:
-    saved = await r.update_node(new.id, {"installed_modules": new.installed_modules,
-                                         "interfaces": new.interfaces})
+async def _save(r: MemoryRepository, new: Node, warnings: list[str] | None = None,
+                before: Node | None = None, slot_id: str | None = None, action: str | None = None) -> dict:
+    fields = {"installed_modules": new.installed_modules, "interfaces": new.interfaces}
+    device, catalog = _device(new), load_catalog()
+    had, has = (power_health(before, device, catalog)["powered"] if before else True), power_health(new, device, catalog)["powered"]
+    if had and not has:
+        fields["power_state"] = "off"      # last PSU pulled: the chassis goes dark
+    elif has and not had:
+        fields["power_state"] = "on"       # a PSU back in a dead chassis powers it up (feeds permitting)
+    saved = await r.update_node(new.id, fields)
     await notify.node_changed(r, saved)
+    if action:
+        try:
+            get_bus().publish({"type": "node.hotswap", "node_id": saved.id, "slot_id": slot_id, "action": action,
+                               "power": power_health(saved, device, catalog)}, saved.project_id)
+        except Exception:  # pragma: no cover - broadcast is best-effort
+            logger.exception("hotswap broadcast failed for %s", saved.id)
     return {"node": saved, "modules": node_state(saved, _device(saved), load_catalog()),
             "warnings": warnings or []}
 
@@ -144,7 +159,8 @@ async def install(node_id: str, body: InstallRequest, r: Annotated[MemoryReposit
     else:
         new = install_module(node, device, catalog, body.part, body.slot_id, body.licenses)
         # the rejection already happened in install_module; this only collects the "unknown" warning
-        return await _save(r, new, check_hot_swap(node, device, new.installed_modules[-1].slot_id))
+        return await _save(r, new, check_hot_swap(node, device, new.installed_modules[-1].slot_id),
+                           node, new.installed_modules[-1].slot_id, "insert")
     return await _save(r, new)
 
 
@@ -162,7 +178,8 @@ async def remove(node_id: str, r: Annotated[MemoryRepository, Depends(repo)],
         new = remove_module(node, device, catalog, slot_id, cabled)
         record = next((m for m in node_state(node, device, catalog)["installed_modules"]
                        if slot_id in (m.occupies or [m.slot_id])), None)
-        return await _save(r, new, check_hot_swap(node, device, record.slot_id) if record else None)
+        return await _save(r, new, check_hot_swap(node, device, record.slot_id) if record else None,
+                           node, slot_id, "remove")
     return await _save(r, new)
 
 

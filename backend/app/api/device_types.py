@@ -115,6 +115,7 @@ class DeviceType(BaseModel):
     slots: list[dict] | None = Field(
         default=None, description="Pluggable slots straight from the pack JSON's slots[]"
     )
+    required_fans: int | None = Field(default=None, description="Fans the chassis needs to stay cool; fewer installed -> thermal warning (pack-declared only)")
     # Devices whose PSU is NOT a modelled bay (fixed internal, external adapter, PoE, shelf feed): the pack JSON's `power_supply`
     # note, verbatim ({kind, count, input, rated_w, redundant, note}). None for modular devices and when the pack has none.
     power_supply: dict | None = Field(
@@ -346,6 +347,7 @@ def _device_json_to_type(pack_id: str, dev: dict, manifest: dict | None = None) 
         device_class=dev.get("class"),
         chassis_asset=family if manifest and family in _pack_asset_urls(manifest) else None,
         slots=dev["slots"] if isinstance(dev.get("slots"), list) else None,
+        required_fans=dev.get("required_fans"),
         power_provenance=_power_provenance(dev),
         power_supply=dev["power_supply"] if isinstance(dev.get("power_supply"), dict) else None,
         evidence_tier=_evidence_tier(dev),

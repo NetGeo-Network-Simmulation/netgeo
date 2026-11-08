@@ -179,6 +179,7 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
 
         _apply_intent(net, dev, intent)
 
+    unpowered = {n.id for n in topo.nodes if n.power_state == "off"}  # a dead chassis carries nothing
     for l in topo.links:
         a = _resolve_iface(net, iface_owner, l.a_iface)
         b = _resolve_iface(net, iface_owner, l.b_iface)
@@ -193,7 +194,7 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
             delay=l.delay / 1000.0,
             loss=l.loss,
             mtu=l.mtu,
-            up=str(l.status) == "up",
+            up=str(l.status) == "up" and not {iface_owner[l.a_iface][0], iface_owner[l.b_iface][0]} & unpowered,
             kind=str(l.type),
         )
     return net
