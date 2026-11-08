@@ -17,6 +17,7 @@ import { getModuleAsset, moduleAnchor } from './moduleAssets';
 import { getRackAsset } from './rackAssets';
 import { R1_PORT_ANCHORS } from './r1Anchors';
 import { DeviceInstancer, LARGE_SCENE, type LodView } from './deviceInstancing';
+import { EIA_HOLE_OFFSETS_M, EIA_HOLE_SQUARE_M, U_M, managerGeometry, mountHardware, pduOutlets, pickManagerSlots } from './rackHardware';
 
 /* ─── Real-world geometry (EIA-310): 1U = 44.45 mm, 19" panel = 482.6 mm ─── */
 export const U = 0.04445;
@@ -424,7 +425,7 @@ function makeMaterials() {
 }
 
 function railTexture(u: number) {
-  const perU = 24; // px per U in the texture
+  const perU = 48; // px per U in the texture
   const cvs = document.createElement('canvas');
   cvs.width = 32;
   cvs.height = perU * u;
@@ -433,15 +434,18 @@ function railTexture(u: number) {
   // near-black background — matches the RACK_SPECS frame lift above.
   ctx.fillStyle = '#35353A';
   ctx.fillRect(0, 0, cvs.width, cvs.height);
-  // EIA-310: three holes per U at 15.875 / 15.875 / 12.7 mm centres
-  const offs = [0.1786, 0.5, 0.8214].map((f) => f * perU);
+  // EIA-310: three 9.5 mm square holes per U at 15.875 / 15.875 / 12.7 mm centres
+  // (rackHardware.ts). Row 0 is the top U, so offsets above the U's lower
+  // boundary are mirrored. Texture is 32 px for the 22 mm rail.
+  const offs = EIA_HOLE_OFFSETS_M.map((o) => (1 - o / U_M) * perU);
+  const holeH = (EIA_HOLE_SQUARE_M / U_M) * perU, holeW = (EIA_HOLE_SQUARE_M / 0.022) * 32;
   for (let i = 0; i < u; i++) {
     const y0 = i * perU;
     ctx.fillStyle = '#141416';
-    for (const o of offs) ctx.fillRect(11, y0 + o - 3.4, 7, 6.8);
+    for (const o of offs) ctx.fillRect(16 - holeW / 2, y0 + o - holeH / 2, holeW, holeH);
     ctx.fillStyle = 'rgba(250,249,245,0.42)';
-    ctx.font = '600 7px monospace';
-    ctx.fillText(String(u - i), 1.5, y0 + perU * 0.62);
+    ctx.font = '600 11px monospace';
+    ctx.fillText(String(u - i), 1, y0 + perU * 0.62);
   }
   const tex = new THREE.CanvasTexture(cvs);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -767,6 +771,9 @@ export interface BuildOptions {
   /** Nodes with this site but no rack (`Node.mount`) — rendered as simple
    *  markers next to the structure, not real chassis geometry. */
   outdoorNodes?: OutdoorNodeMarker[];
+  /** Side panels on doored racks are solid by default; 'perforated' swaps in
+   *  an alpha-tested hole pattern (20 mm pitch, 5 mm holes, authored). */
+  sidePanels?: 'solid' | 'perforated';
 }
 
 export interface BuiltScene {
@@ -955,8 +962,23 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     return mesh;
   };
 
+  const perforatedPanelMat = (specKey: string, d: number, h: number) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 16;
+    const cx = c.getContext('2d')!;
+    cx.fillStyle = '#fff'; cx.fillRect(0, 0, 16, 16);
+    cx.globalCompositeOperation = 'destination-out';
+    cx.beginPath(); cx.arc(8, 8, 4, 0, Math.PI * 2); cx.fill();
+    const t = track(new THREE.CanvasTexture(c));
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(d / 0.02, h / 0.02);
+    const pm = track(mat('side-panel-perf-' + specKey, 0x2a2a2d, { roughness: 0.55, metalness: 0.3, side: THREE.DoubleSide }));
+    pm.map = t; pm.alphaTest = 0.5;
+    return pm;
+  };
+
   /* ─── Enclosure ───────────────────────────────────────────────────────── */
-  function buildRack(key: string, specKey: string, x: number, ruHeight?: number) {
+  function buildRack(key: string, specKey: string, x: number, ruHeight?: number, devices: readonly DeviceDef[] = []) {
     const s = deriveSpec(specKey, ruHeight);
     const w = s.w / 1000, d = s.d / 1000, h = s.h / 1000;
     const g = new THREE.Group();
@@ -1000,6 +1022,8 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       }
     }
     const frameMat = track(mat('frame-' + specKey, s.frame, { roughness: 0.5, metalness: 0.35 }));
+    const mgX = w / 2 - 0.041, mgZ = d / 2 - 0.115;
+    const railTop = 0.055 + s.u * U;
     if (!shell) {
       const postW = 0.024, postD = 0.05;
       const railX = MOUNT_W / 2; // EIA-310 hole centres, 465.1 mm apart
@@ -1053,8 +1077,20 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       for (const sz of [-1, 1]) {
         frameGeos.push(boxGeo(w, 0.035, 0.045, 0, -0.018, sz * (d / 2 - 0.03)));
       }
+      // folded into the frame merge (same material): nameplate, plus 1U
+      // horizontal cable managers in free U
+      frameGeos.push(boxGeo(0.16, 0.02, 0.004, 0, h + 0.03, d / 2 - 0.02));
+      const faceZ0 = d / 2 - 0.088;
+      for (const u of pickManagerSlots(devices, s.u)) frameGeos.push(...managerGeometry(u, PANEL_W - 0.016, faceZ0));
       g.add(mergeParts('rack-frame-merged', frameMat, frameGeos));
       g.add(mergeParts('rack-rails-merged', railMat, railGeos));
+      // M6 screws (front) and cage nuts (behind the front rail), one merged draw
+      const hw = mountHardware(devices.filter((dv) => dv.rackMounted !== false && dv.u >= 1 && dv.u + dv.h - 1 <= s.u), MOUNT_W, faceZ0, d / 2 - 0.1 - 0.002);
+      if (hw.length) {
+        const steel = mergeParts('mount-hardware-merged', track(mat('mount-steel', 0xa9acb0, { roughness: 0.4, metalness: 0.8 })), hw);
+        g.add(steel);
+        registry.fineDetail.push(steel);
+      }
 
       const casterGeos: THREE.BufferGeometry[] = [];
       const footGeos: THREE.BufferGeometry[] = [];
@@ -1092,7 +1128,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
             }
           }
         }
-        if (sideGeos.length) g.add(mergeParts('side-panels-merged', mats.panelDark, sideGeos));
+        if (sideGeos.length) g.add(mergeParts('side-panels-merged', opts.sidePanels === 'perforated' ? perforatedPanelMat(specKey, d, h) : mats.panelDark, sideGeos));
         if (latchGeos.length) g.add(mergeParts('panel-latches-merged', mats.handle, latchGeos));
         // perforated front door on a hinge group
         const hinge = new THREE.Group();
@@ -1133,16 +1169,19 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         }
       }
     }
-    // vertical PDU in the rear channel
-    const pdu = box(0.052, h * 0.78, 0.05, mats.pdu, 'pdu-vertical');
-    pdu.position.set(w / 2 - 0.05, h * 0.5, -d / 2 + 0.1);
-    g.add(pdu);
-    // NG-PH3D P4: 20 identical outlet boxes were 20 draw calls per rack for a
-    // part nothing ever picks — one merged mesh instead (§ perf budget).
+    // 0U PDUs in the rear channels: feed A at +x, feed B at -x, each with a
+    // C19 block and C13 rows (rackHardware.pduOutlets; counts UNVERIFIED).
+    // NG-PH3D P4: bodies and outlets are two merged meshes, not 2 + 20 draws.
+    const pduH = h * 0.78, pduBottom = h * 0.5 - pduH / 2;
+    const pduBodies: THREE.BufferGeometry[] = [];
     const outletGeos: THREE.BufferGeometry[] = [];
-    for (let i = 0; i < 20; i++) {
-      outletGeos.push(boxGeo(0.03, 0.012, 0.006, w / 2 - 0.05, h * 0.13 + i * ((h * 0.74) / 20), -d / 2 + 0.075));
+    for (const sx of [1, -1]) {
+      pduBodies.push(boxGeo(0.052, pduH, 0.05, sx * (w / 2 - 0.05), h * 0.5, -d / 2 + 0.1));
+      for (const o of pduOutlets(pduH)) {
+        outletGeos.push(boxGeo(o.w, o.h, 0.006, sx * (w / 2 - 0.05), pduBottom + o.y, -d / 2 + 0.075));
+      }
     }
+    g.add(mergeParts('pdu-vertical', mats.pdu, pduBodies));
     g.add(mergeParts('pdu-outlets-merged', mats.panelDark, outletGeos));
     if (!shell) {
       // cable exit: brush plate on the roof, side cutout, or rear gland plate
@@ -1179,8 +1218,6 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     }
 
     // vertical manager: backing trough + D-ring anchors every 2U
-    const mgX = w / 2 - 0.041, mgZ = d / 2 - 0.115;
-    const railTop = 0.055 + s.u * U;
     const trough = box(0.03, railTop - 0.1, 0.012, frameMat, 'manager-trough');
     trough.position.set(mgX + 0.017, 0.075 + (railTop - 0.1) / 2, mgZ - 0.012);
     g.add(trough);
@@ -1197,13 +1234,6 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     if (ringGeos.length) {
       g.add(mergeParts('manager-d-rings-merged', mats.handle, ringGeos));
       g.add(mergeParts('d-ring-posts-merged', frameMat, postGeos));
-    }
-
-    if (!shell) {
-      // engraved nameplate strip
-      const plate = box(0.16, 0.02, 0.004, frameMat, 'nameplate');
-      plate.position.set(0, h + 0.03, d / 2 - 0.02);
-      g.add(plate);
     }
 
     registry.racks[key] = { group: g, spec: s, specKey, w, d, h, x };
@@ -2575,7 +2605,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
   bays.forEach((b, i) => {
     const x = rawX[i]! - rowOffset;
     xOf.set(b.key, x);
-    root.add(buildRack(b.key, b.enclosure, x, b.ruHeight));
+    root.add(buildRack(b.key, b.enclosure, x, b.ruHeight, b.devices));
   });
   for (const b of bays) {
     for (const def of b.devices) registry.racks[b.key]!.group.add(buildDevice(def, b.key));
