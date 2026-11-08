@@ -50,5 +50,6 @@ export function edgeLabelAnchor(sx: number, sy: number, tx: number, ty: number, 
   const len = Math.hypot(tx - sx, ty - sy);
   if (!selected && (!showEdgeDetail(zoom) || len < 120)) return null;
   const nx = len ? -(ty - sy) / len : 0, ny = len ? (tx - sx) / len : -1;
-  return { x: (sx + tx) / 2 + nx * 14, y: (sy + ty) / 2 + ny * 14 };
+  const d = 14 + Math.abs(nx) * 58; // near-vertical edges: clear the line by half the label width
+  return { x: (sx + tx) / 2 + nx * d, y: (sy + ty) / 2 + ny * 14 };
 }

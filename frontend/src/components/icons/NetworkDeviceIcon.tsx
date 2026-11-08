@@ -31,9 +31,13 @@ export function networkIconKind(node: Pick<NodeModel, 'kind' | 'name' | 'device_
   return node.kind as Exclude<NodeKind, 'switch' | 'cpe' | 'ap' | 'host'>;
 }
 
-/** Full vendor slug ("JUNIPER"); no device type -> no badge (the old name-prefix fallback cut words: "Switch" -> "SWIT"). */
+const CATEGORY = new Set(['routers', 'switches', 'firewalls', 'servers', 'hosts', 'olts', 'onus', 'access-points', 'accesspoints', 'cpes']);
+
+/** Caption under the node name: first device_type_id segment in sentence case ("Juniper"); pack categories ("ROUTERS") become the singular ("Router"), whatever the data casing. No device type -> no caption. */
 export function vendorBadge(node: Pick<NodeModel, 'name' | 'device_type_id'>): string {
-  return (node.device_type_id?.split(':', 1)[0] ?? '').replace(/[^a-z0-9]/gi, '').toUpperCase();
+  const w = (node.device_type_id?.split(':', 1)[0] ?? '').replace(/[^a-z0-9]/gi, '').toLowerCase();
+  const one = CATEGORY.has(w) ? w.slice(0, w.endsWith('ches') ? -2 : -1) : w;
+  return one.charAt(0).toUpperCase() + one.slice(1);
 }
 
 const BODY = 'color-mix(in srgb, currentColor 16%, transparent)';

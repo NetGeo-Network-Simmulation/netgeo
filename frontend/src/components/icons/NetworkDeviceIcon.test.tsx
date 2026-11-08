@@ -16,7 +16,8 @@ describe('network icon map', () => {
   });
 
   it('uses short vendor text, never a logo asset', () => {
-    expect(vendorBadge({ name: 'Example router', device_type_id: 'juniper:mx204' })).toBe('JUNIPER');
+    expect(vendorBadge({ name: 'Example router', device_type_id: 'juniper:mx204' })).toBe('Juniper');
+    for (const [id, want] of [['ROUTERS:ccr2116', 'Router'], ['switches:crs326', 'Switch'], ['Firewalls:pa-3410', 'Firewall'], ['POWER:ups1', 'Power'], ['ruckus:r750', 'Ruckus']]) expect(vendorBadge({ name: 'x', device_type_id: id })).toBe(want);
     expect(vendorBadge({ name: 'Switch 1', device_type_id: null })).toBe('');
   });
 });

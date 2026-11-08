@@ -1,7 +1,11 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { ReactFlowProvider } from '@xyflow/react';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { LinkModel, NodeKind, NodeModel } from '@/api/types';
 import { edgeLabelAnchor } from './edgeRouting';
+import { DeviceNode } from './DeviceNode';
+import { vendorBadge } from '@/components/icons/NetworkDeviceIcon';
 import { hierarchyLayout } from './hierarchyLayout';
 
 const N = (id: string, kind: NodeKind) => ({ id, name: id, kind, interfaces: [{ id: `${id}:i` }] }) as unknown as NodeModel;
@@ -43,5 +47,13 @@ describe('canvas RC3 fixture', () => {
       expect(src).not.toMatch(/uppercase|font-mono|text-transform/);
     }
     expect(readFileSync('src/components/canvas/DeviceNode.tsx', 'utf8')).toMatch(/!opacity-0[^"]*group-hover:!opacity-100/);
+  });
+  it('rendered captions: singular sentence-case kind, whatever the pack data casing', () => {
+    const cases: [string, string][] = [['ROUTERS:ccr2116', 'Router'], ['SWITCHES:crs326', 'Switch'], ['FIREWALLS:pa3410', 'Firewall'], ['POWER:ups', 'Power']];
+    for (const [dt, want] of cases) {
+      const html = renderToStaticMarkup(<ReactFlowProvider><DeviceNode {...({ id: 'x', selected: false, data: { name: 'n', kind: 'router', nos: 'frr', mode: 'sim', status: 'running', vendorBadge: vendorBadge({ name: 'n', device_type_id: dt }) } } as never)} /></ReactFlowProvider>);
+      expect(html).toContain(`>${want}<`);
+      expect(html).not.toContain(want.toUpperCase());
+    }
   });
 });
