@@ -24,10 +24,10 @@ def test_preview_device_is_excluded_with_reason():
     assert why and "not verified" in why[0]
 
 
-def test_verified_device_with_unverified_axis_mapping_is_excluded():
-    # CCR2116: chassis axis mapping is UNVERIFIED (MikroTik does not label W/D/H)
-    why = " ".join(qc.check_device("routers:mikrotik-ccr2116-12g-4splus", _bundle("mikrotik")))
-    assert "dimension_axis_mapping" in why
+def test_verified_device_with_unverified_power_is_excluded():
+    # CCR2004: MikroTik documents disagree on max power (60 W page vs 49 W brochure/quick guide), so power stays UNVERIFIED
+    why = " ".join(qc.check_device("routers:mikrotik-ccr2004-1g-12s-2xs", _bundle("mikrotik")))
+    assert "power_max_w" in why
 
 
 def test_gate_is_deterministic():

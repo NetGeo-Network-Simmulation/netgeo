@@ -465,9 +465,9 @@
           "note": "MikroTik publishes 443 x 199 x 44 mm without naming the axes."
         },
         "dimension_axis_mapping": {
-          "status": "UNVERIFIED",
-          "source": "https://mikrotik.com/product/ccr2116_12g_4splus",
-          "note": "Visual observation, not V: official product imagery shows 443 mm as body width, 199 mm as depth and 44 mm as 1U height."
+          "status": "V",
+          "source": "https://manual.mikrotik.com/hardware/ccr2116-12g-4s-plus/",
+          "note": "Derived from two vendor facts, not from imagery: the vendor states a 1U rackmount (44 mm = 1U height, EIA-310 1U = 44.45 mm) and 443 mm is the only axis that fits the 19-inch rack opening (450.85 mm), so 443 = width, 199 = depth, 44 = height. Read 8 Nov 2026."
         },
         "form_factor_1u": {
           "status": "V",

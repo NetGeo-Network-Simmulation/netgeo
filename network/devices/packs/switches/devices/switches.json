@@ -805,7 +805,7 @@
         }
       ],
       "power": {
-        "typical_w": 60,
+        "typical_w": null,
         "max_w": 69,
         "psu": "dual",
         "feed": "AC"
@@ -837,11 +837,6 @@
           "source": "https://cdn.mikrotik.com/web-assets/product_files/CRS326-24Splus2QplusRM_250749.pdf",
           "note": "24 x SFP+ 10G and 2 x QSFP+ 40G; pack omits the 10/100 management port, USB and serial console."
         },
-        "power_typical_w": {
-          "status": "UNVERIFIED",
-          "source": "https://cdn.mikrotik.com/web-assets/product_files/CRS326-24Splus2QplusRM_250749.pdf",
-          "note": "pack value 60 W is not confirmed: the brochure gives only a maximum and a figure without add-ons (42 W); reviewed 2026-10-10: left unchanged (not contradicted, only unconfirmed: the brochure gives only a maximum and a figure without add-ons)."
-        },
         "power_max_w": {
           "status": "V",
           "source": "https://cdn.mikrotik.com/web-assets/product_files/CRS326-24Splus2QplusRM_250749.pdf",
@@ -858,9 +853,9 @@
           "note": "'Dual power supply for redundancy', 'Redundant supply: Yes'; the UP1302C-12 page lists the CRS326-24S+2Q+RM. Internal open-frame, not hot-swap; position not stated."
         },
         "psu_default": {
-          "status": "UNVERIFIED",
+          "status": "V",
           "source": "https://mikrotik.com/product/up1302c_12",
-          "note": "Two UP1302C-12 supplies are inferred from the spare-part compatibility list; MikroTik does not print the installed model."
+          "note": "MikroTik lists UP1302C-12 (12 V 10.8 A internal power supply) as the supply for the CRS326-24S+2Q+RM, 'only for new r2 revisions with dual power supplies'; read 8 Nov 2026. Applies to the dual-PSU (r2) revision modelled here."
         }
       },
       "datasheet_note": "Aggregation budget ISP; L3 hardware offload terbatas vs carrier."

@@ -7,7 +7,7 @@ Status key: V = vendor-primary source read; UNVERIFIED = authored from product i
 ## Chassis
 | Item | Value | Status | Source | position_source |
 |---|---|---|---|---|
-| W x D x H | 442.4 x 285.4 x 43.7 mm (pack and GLB use 442 x 285 x 44) | V | https://dl.ui.com/ds/usw-pro-ds.pdf (Specifications page) | n/a (V) |
+| W x D x H | 442 x 285 x 44 mm (techspecs, whole mm; datasheet prints 442.4 x 285.4 x 43.7 mm, the pack and GLB use the whole-mm figure, 0.4 mm rounding) | V | https://techspecs.ui.com/unifi/switching/usw-pro-48 | n/a (V) |
 | Form | 1U | V | same | n/a (V) |
 
 ## Ports
