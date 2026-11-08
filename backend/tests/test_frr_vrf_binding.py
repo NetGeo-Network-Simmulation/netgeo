@@ -44,6 +44,8 @@ class FakeBox:
             return ok()
         if argv[:2] == ["cat", "/etc/frr/frr.conf"]:
             return ok(self.config)
+        if argv[0] in ("sed", "grep"):  # daemons file: enabling and the readiness probe
+            return ok()
         assert argv[0] == "ip" and argv[1] == "link", argv
         if argv[2] == "show":
             return ok() if argv[3] in self.links else bad("does not exist")
@@ -114,9 +116,9 @@ def test_apply_file_binds_after_the_restart_and_before_vtysh_b(wipes):
     box.log.clear()
     assert PodmanAdaptor._apply_file(box) == (0, "")
     order = [a[0] if a[0] != "vtysh" else a[1] for a in box.log]
-    assert order.index("restart") < order.index("cat") < order.index("-b")
+    assert order.index("cat") < order.index("restart") < order.index("-b")  # config is read first: it names the daemons to enable
     bind_at = [i for i, a in enumerate(box.log) if a[0] == "ip"]
-    assert bind_at and max(bind_at) < order.index("-b")
+    assert bind_at and order.index("restart") < min(bind_at) and max(bind_at) < order.index("-b")
     assert box.links["eth1"]["master"] == "CUST-A" and box.links["CUST-A"]["table"] == 101
 
 

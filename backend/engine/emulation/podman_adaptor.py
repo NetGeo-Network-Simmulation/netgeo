@@ -14,6 +14,7 @@ import json
 import logging
 import os
 import re
+import signal
 import socket as _socket
 import tarfile
 import time
@@ -206,6 +207,12 @@ class ImageNotLocal(RuntimeError):
         )
 
 
+# frr.conf section -> daemon that must be enabled in /etc/frr/daemons
+FRR_CONFIG_DAEMONS = {"router ospf": "ospfd", "router ospf6": "ospf6d", "router bgp": "bgpd", "router isis": "isisd",
+                      "router rip": "ripd", "router ripng": "ripngd", "router eigrp": "eigrpd",
+                      "router babel": "babeld", "mpls ldp": "ldpd", "bfd": "bfdd"}
+
+
 def _parse_busybox_ping(output: str, sent: int) -> dict:
     """Parse Alpine/busybox ``ping -c`` output (the FRR image's shell) into
     the shape ``PingReport.as_dict()`` uses for sim-mode pings."""
@@ -356,7 +363,8 @@ class PodmanAdaptor(EmulationAdaptor):
             if used + 1 > self._max_nodes:
                 raise QuotaExceeded(
                     f"emulation quota reached: project already has {used} of "
-                    f"{self._max_nodes} emulated nodes (MAX_EMUL_NODES_PER_PROJECT)"
+                    f"{self._max_nodes} emulated nodes (MAX_EMUL_NODES_PER_PROJECT); remove a node, or raise "
+                    "MAX_EMUL_NODES_PER_PROJECT in the server environment if this host has the RAM"
                 )
         # Only containers that can hold RAM count; a stopped one frees its cgroup.
         reserved = sum(
@@ -366,7 +374,8 @@ class PodmanAdaptor(EmulationAdaptor):
         if reserved + mem_limit_mb > self._ram_budget_mb:
             raise QuotaExceeded(
                 f"emulation RAM budget exceeded: {reserved} MB reserved + {mem_limit_mb} MB "
-                f"for this node > {self._ram_budget_mb} MB (EMUL_RAM_BUDGET_MB)"
+                f"for this node > {self._ram_budget_mb} MB (EMUL_RAM_BUDGET_MB); stop another lab, or raise "
+                "EMUL_RAM_BUDGET_MB in the server environment if this host has the RAM"
             )
 
     async def spawn(self, device: Device) -> EmulatedNodeHandle:
@@ -476,19 +485,60 @@ class PodmanAdaptor(EmulationAdaptor):
         return container
 
     @staticmethod
-    def _exec(container, argv: list[str]) -> tuple[int, str]:
+    def _reap_exec_conmon(container) -> None:
+        """Podman's REST exec leaves its conmon alive for ``--exit-delay 300`` after the command
+        ended (the CLI does not); thousands of execs pile up. Kill the ones whose session finished.
+        Linux ``/proc`` only; best effort, never raises."""
+        try:
+            cid, done = str(container.id), {}
+            for d in os.scandir("/proc"):
+                if not d.name.isdigit():
+                    continue
+                try:
+                    with open(f"{d.path}/cmdline", "rb") as f:
+                        a = f.read().split(b"\0")
+                except OSError:
+                    continue
+                if not a[0].endswith(b"conmon") or b"-c" not in a or a[a.index(b"-c") + 1].decode() != cid:
+                    continue
+                sid = a[a.index(b"-u") + 1].decode() if b"-u" in a else cid
+                if sid == cid:  # the container's own conmon
+                    continue
+                if sid not in done:
+                    r = container.client.get(f"/exec/{sid}/json")
+                    done[sid] = r.status_code == 200 and not r.json().get("Running", True)
+                if done[sid]:
+                    os.kill(int(d.name), signal.SIGTERM)
+        except Exception:  # noqa: BLE001 - leak cleanup must never fail the exec that triggered it
+            logger.debug("exec conmon reap skipped", exc_info=True)
+
+    @classmethod
+    def _exec(cls, container, argv: list[str]) -> tuple[int, str]:
         code, streams = container.exec_run(argv, demux=True)
+        cls._reap_exec_conmon(container)
         stdout, stderr = streams if isinstance(streams, tuple) else (streams, None)
         return code, ((stdout or b"") + (stderr or b"")).decode(errors="replace")
+
+    @classmethod
+    def _enable_daemons(cls, container, config: str) -> None:
+        """The image ships ``ospfd=no`` etc.: a ``router ospf`` section needs its daemon switched on
+        before the restart, or ``vtysh -b`` cannot apply it."""
+        names = {FRR_CONFIG_DAEMONS[m] for m in re.findall(r"^(router \w+|mpls ldp|bfd)\b", config, re.M)
+                 if m in FRR_CONFIG_DAEMONS}
+        for name in sorted(names):
+            if cls._exec(container, ["sed", "-i", f"s/^{name}=no/{name}=yes/", "/etc/frr/daemons"])[0]:
+                raise RuntimeError(f"could not enable {name}")
 
     @classmethod
     def _restart_ready(cls, container) -> None:
         # Restart resets daemon state, making the file a replacement instead
         # of vtysh -b's additive merge. Podman keeps container networks.
         container.restart()
+        _, enabled = cls._exec(container, ["grep", "-E", "^[a-z0-9]+d=yes", "/etc/frr/daemons"])
+        want = {"mgmtd", "zebra", "staticd"} | {l.split("=")[0] for l in enabled.split()}
         for _ in range(int(KINDS["frr"].boot_timeout_s / 0.5)):
             code, daemons = cls._exec(container, ["vtysh", "-c", "show daemons"])
-            if code == 0 and {"mgmtd", "zebra", "staticd"}.issubset(daemons.split()):
+            if code == 0 and want.issubset(daemons.split()):
                 return
             time.sleep(0.5)
         raise RuntimeError("FRR daemons did not become ready after restart")
@@ -515,9 +565,11 @@ class PodmanAdaptor(EmulationAdaptor):
 
     @classmethod
     def _apply_file(cls, container) -> tuple[int, str]:
+        code, config = cls._exec(container, ["cat", "/etc/frr/frr.conf"])
+        if code == 0:
+            cls._enable_daemons(container, config)
         cls._restart_ready(container)
         # A restart may have dropped the VRF devices, and `vtysh -b` needs them in place first.
-        code, config = cls._exec(container, ["cat", "/etc/frr/frr.conf"])
         if code == 0:
             cls._bind_vrfs(container, config)
         return cls._exec(container, ["vtysh", "-b"])
@@ -1021,6 +1073,7 @@ class PodmanAdaptor(EmulationAdaptor):
         _exit_code, (stdout, _stderr) = container.exec_run(
             ["ping", "-c", str(count), "-W", "2", dest_ip], demux=True
         )
+        self._reap_exec_conmon(container)
         text = (stdout or b"").decode(errors="replace")
         return _parse_busybox_ping(text, count)
 
@@ -1067,6 +1120,7 @@ class PodmanAdaptor(EmulationAdaptor):
                 if code not in (0, 124):
                     raise RuntimeError("tcpdump capture failed")
                 code, data = container.exec_run(["head", "-c", "65537", path], demux=True)
+                self._reap_exec_conmon(container)
                 payload = data[0] if isinstance(data, tuple) else data
                 if code or not isinstance(payload, bytes) or len(payload) > 65536 or payload[:4] not in (
                     b"\xd4\xc3\xb2\xa1", b"\xa1\xb2\xc3\xd4",
