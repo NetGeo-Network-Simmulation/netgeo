@@ -80,7 +80,7 @@ function rememberProject(id: string | null) {
   }
 }
 
-function initialTheme(): ThemeMode {
+export function initialTheme(): ThemeMode {
   try {
     if (localStorage.getItem(THEME_KEY) === 'light') return 'light';
   } catch { /* storage unavailable: default dark */ }

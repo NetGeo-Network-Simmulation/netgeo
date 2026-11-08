@@ -21,7 +21,8 @@ import { LoginPage } from '@/components/LoginPage';
 import { StartupSplash } from '@/components/StartupSplash';
 import { projectsApi } from '@/api/client';
 import { useTopologySnapshot } from '@/hooks/useTopologySnapshot';
-import { useUiStore, lastProjectId, pickProject } from '@/store/uiStore';
+import { useUiStore, lastProjectId, pickProject, initialTheme } from '@/store/uiStore';
+import { hydratePrefs } from '@/lib/prefsSync';
 import { useTopologyStore } from '@/store/topologyStore';
 import { useAuthStore } from '@/store/authStore';
 import { useTopologyChannel } from '@/hooks/useTopologyChannel';
@@ -68,6 +69,20 @@ export default function App() {
     });
     return () => { alive = false; };
   }, [isNative, bootstrapNativeSession]);
+
+  // The webview origin changes every native launch: pull this user's UI prefs from the server into localStorage
+  // before the shell reads them (theme, tour seen, dock layouts), then re-apply the theme.
+  const [prefsReady, setPrefsReady] = useState(false);
+  useEffect(() => {
+    if (!isAuthenticated) { setPrefsReady(false); return; }
+    let alive = true;
+    void hydratePrefs().then(() => {
+      if (!alive) return;
+      useUiStore.getState().setTheme(initialTheme());
+      setPrefsReady(true);
+    });
+    return () => { alive = false; };
+  }, [isAuthenticated]);
 
   // Apply persisted theme on mount.
   useEffect(() => applyTheme(theme), [theme]);
@@ -144,7 +159,7 @@ export default function App() {
         {!splashDone
           ? <StartupSplash ready={nativeStartupReady} onDone={finishSplash} />
           : isAuthenticated
-            ? <AppShell projectName={projectName} conn={conn} />
+            ? (prefsReady ? <AppShell projectName={projectName} conn={conn} /> : null)
             : <LoginPage />}
       </div>
     </div>

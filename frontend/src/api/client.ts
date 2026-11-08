@@ -1355,6 +1355,15 @@ export const systemApi = {
   internet: () => http.get<InternetStatus>('/system/internet').then((r) => r.data),
 };
 
+/* ------------------------------ UI preferences --------------------------- */
+export const prefsApi = {
+  get: () => http.get<{ prefs: Record<string, string> }>('/ui-prefs').then((r) => r.data.prefs),
+  put: (prefs: Record<string, string | null>) => http.put('/ui-prefs', { prefs }).then(() => undefined),
+};
+
+export interface BackendHealth { version: string; channel?: string }
+export const healthApi = { get: () => http.get<BackendHealth>('/health').then((r) => r.data) };
+
 /* ----------------------------- Self-update ------------------------------- */
 export interface UpdateCheck {
   current: string;

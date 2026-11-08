@@ -38,6 +38,7 @@ from app.api import (
     simulate,
     system,
     twin,
+    ui_prefs,
     update,
     wireless,
 )
@@ -68,6 +69,7 @@ api_router.include_router(scenarios.router, dependencies=_require_auth)
 api_router.include_router(simulate.router, dependencies=_require_auth)
 api_router.include_router(configs.router, dependencies=_require_auth)
 api_router.include_router(system.router, dependencies=_require_auth)
+api_router.include_router(ui_prefs.router, dependencies=_require_auth)   # RC3: UI prefs survive a new native origin
 api_router.include_router(update.router, dependencies=_require_auth)   # RB-05
 api_router.include_router(signal.router, dependencies=_require_auth)
 api_router.include_router(device_types.router, dependencies=_require_auth)
