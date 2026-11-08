@@ -21,12 +21,17 @@ describe('network icon map', () => {
   });
 });
 
-describe('sketch icons', () => {
-  it.each(NETWORK_ICON_KINDS)('renders %s as a currentColor outline with no solid fill', (kind) => {
+describe('solid icons', () => {
+  it.each(NETWORK_ICON_KINDS)('renders %s as a filled silhouette with fg outline, token colours only', (kind) => {
     const html = renderToStaticMarkup(<NetworkDeviceIcon kind={kind} />);
     expect(html).toContain('stroke="currentColor"');
-    expect(html).toContain('fill="none"');
-    expect((html.match(/<path/g) ?? []).length).toBeGreaterThan(1);
+    expect(html).toContain('fill="color-mix(');
+    expect(html).not.toMatch(/fill="#|stroke="#/);
+    expect(html).not.toContain('data-accent');
+    expect((html.match(/<(path|rect|ellipse|circle)/g) ?? []).length).toBeGreaterThan(1);
     expect(html).toMatchSnapshot();
+  });
+  it('shows the accent mark only when selected', () => {
+    expect(renderToStaticMarkup(<NetworkDeviceIcon kind="router" selected />)).toContain('data-accent');
   });
 });
