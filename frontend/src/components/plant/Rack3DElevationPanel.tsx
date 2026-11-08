@@ -1419,10 +1419,10 @@ export function Rack3DElevationPanel() {
         </div>
       )}
 
-      <div className="pointer-events-none absolute left-3 right-3 top-3 z-10 flex flex-col items-start gap-2">
+      <div className="pointer-events-none absolute bottom-12 left-[136px] top-3 z-10 flex w-[300px] flex-col items-start gap-2">
         {/* Select popovers remain outside the scrollable action strip so they
             cannot be clipped; action-only buttons use the shared toolbar. */}
-        <div className="glass-strong pointer-events-auto flex w-fit max-w-full min-w-0 flex-wrap items-center gap-2 rounded-xl px-2.5 py-2 shadow-glass">
+        <div className="glass-strong pointer-events-auto grid w-full grid-cols-2 items-center gap-1.5 rounded-xl p-2 shadow-glass">
         {/* Create site / rack — moved here from the deleted 2D elevation
             panel, the only place these existed before. */}
         <button
@@ -1445,20 +1445,20 @@ export function Rack3DElevationPanel() {
           onChange={(e) => setNewRackName(e.target.value)}
           placeholder="New rack name"
           aria-label="New rack name"
-          className="w-28 shrink-0 rounded-lg border border-fg/15 bg-panel px-2 py-1.5 text-xs text-fg outline-none placeholder:text-fg/55 focus:border-fg/40"
+          className="col-span-2 w-full shrink-0 rounded-lg border border-fg/15 bg-panel px-2 py-1.5 text-xs text-fg outline-none placeholder:text-fg/55 focus:border-fg/40"
         />
         <Select
           aria-label="New rack site"
           value={newRackSite}
           onChange={setNewRackSiteOverride}
-          className="w-24 shrink-0"
+          className="w-full"
           options={[{ value: '', label: '(no site)' }, ...sites.map((s) => ({ value: s.id, label: s.name }))]}
         />
         <Select
           aria-label="Rack height"
           value={String(newRackU)}
           onChange={(v) => setNewRackU(Number(v))}
-          className="w-16 shrink-0"
+          className="w-full"
           options={RACK_SIZES.map((u) => ({ value: String(u), label: `${u}U` }))}
         />
         <button
@@ -1477,22 +1477,20 @@ export function Rack3DElevationPanel() {
         >
           <Plus className="size-3.5" /> Rack
         </button>
-        <div className="mx-1 h-5 w-px shrink-0 bg-fg/10" />
-        {/* Site being viewed — every rack in it renders, no manual per-rack
+                {/* Site being viewed — every rack in it renders, no manual per-rack
             picking (permintaan Surya). Switching this is what "resets to 0"
             and then shows only the new site's racks. */}
-        <div className="flex shrink-0 items-center gap-1.5 text-xs text-fg-muted">
+        <div className="col-span-2 flex shrink-0 items-center gap-1.5 text-xs text-fg-muted">
           Site
           <Select
             aria-label="Site shown"
             value={viewSiteId}
             onChange={(id) => { setViewSiteId(id); setNewRackSiteOverride(null); }}
-            className="w-28"
+            className="min-w-0 flex-1"
             options={[{ value: '', label: '(no site)' }, ...sites.map((s) => ({ value: s.id, label: s.name }))]}
           />
         </div>
-        <div className="mx-1 h-5 w-px shrink-0 bg-fg/10" />
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <div className="col-span-2 grid grid-cols-2 items-center gap-1.5">
           <button
             type="button"
             className={cn(btn(enclosuresOpen), 'shrink-0')}
@@ -1513,11 +1511,9 @@ export function Rack3DElevationPanel() {
           >
             <Boxes className="size-3.5" /> Modules & power
           </button>
-          <div className="mx-1 h-5 w-px shrink-0 bg-fg/10" />
-          <button type="button" className={cn(btn(face === 'front'), 'shrink-0')} onClick={() => setFace('front')}>Front</button>
+                    <button type="button" className={cn(btn(face === 'front'), 'shrink-0')} onClick={() => setFace('front')}>Front</button>
           <button type="button" className={cn(btn(face === 'back'), 'shrink-0')} onClick={() => setFace('back')}>Back</button>
-          <div className="mx-1 h-5 w-px shrink-0 bg-fg/10" />
-          <button type="button" className={cn(btn(doors), 'shrink-0')} onClick={() => setDoors((v) => !v)} title="Close the front mesh doors">
+                    <button type="button" className={cn(btn(doors), 'shrink-0')} onClick={() => setDoors((v) => !v)} title="Close the front mesh doors">
             <DoorClosed className="size-3.5" /> Doors
           </button>
           <button type="button" className={cn(btn(labels), 'shrink-0')} onClick={() => setLabels((v) => !v)}>
@@ -1526,14 +1522,13 @@ export function Rack3DElevationPanel() {
           <button type="button" className={cn(btn(anim), 'shrink-0')} onClick={() => setAnim((v) => !v)}>
             <Zap className="size-3.5" /> Animate
           </button>
-          <div className="mx-1 h-5 w-px shrink-0 bg-fg/10" />
-          <button type="button" className={cn(btn(mode === 'cable'), 'shrink-0')} onClick={() => toggleMode('cable')} title="Create a real patch cable">
+                    <button type="button" className={cn(btn(mode === 'cable'), 'shrink-0')} onClick={() => toggleMode('cable')} title="Create a real patch cable">
             <Cable className="size-3.5" /> Cable Mode
           </button>
           {lastRePort?.projectId === projectId && (
             <button
               type="button"
-              className={cn(btn(false), 'min-h-9 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/60')}
+              className={cn(btn(false), 'col-span-2 min-h-9 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/60')}
               onClick={undoRePort}
             >
               <Undo2 className="size-3.5" aria-hidden /> Undo re-port
@@ -1644,7 +1639,7 @@ export function Rack3DElevationPanel() {
         <section
           id="rack-enclosure-panel"
           aria-label="Rack enclosure profiles"
-          className="glass-strong absolute top-[140px] right-3 z-20 flex max-h-[calc(100%-216px)] xl:top-[76px] xl:max-h-[calc(100%-152px)] w-[340px] flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg"
+          className="glass-strong absolute top-3 right-3 z-20 flex max-h-[calc(100%-96px)] w-[340px] flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg"
         >
           <div className="flex items-center justify-between border-b border-fg/10 px-3 py-2.5">
             <div>
