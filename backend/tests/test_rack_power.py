@@ -133,3 +133,12 @@ async def test_rack_power_endpoint(client, monkeypatch):
     third = await client.post(f"/api/nodes/{nid}/modules", json={"part": "PSU-700"})
     assert third.json()["error"]["code"] == "psu_bays_full"
     assert (await client.get("/api/racks/nope/power")).status_code == 404
+
+
+def test_a_switched_off_node_draws_nothing_and_is_counted_off():
+    dev = device("d", typical=100, max_w=165, psu_slots=2)
+    on = node("a", "d", psus("psu1", "psu2"))
+    off = on.model_copy(update={"power_state": "off", "installed_modules": []})
+    got = rack_power(RACK, [off], {"d": dev}, CAT)
+    assert (got["totals"]["typical_w"], got["totals"]["max_w"], got["redundancy"]["off"]) == (0.0, 0.0, 1)
+    assert rack_power(RACK, [on], {"d": dev}, CAT)["totals"]["max_w"] == 165

@@ -1197,7 +1197,7 @@ export interface RackPowerReport {
   rack: string;
   node_count: number;
   totals: { typical_w: number; max_w: number; typical_btu_h: number; max_btu_h: number; psu_capacity_w: number };
-  redundancy: Record<'redundant' | 'non-redundant' | 'insufficient' | 'unknown' | 'unmodeled', number>;
+  redundancy: Record<'redundant' | 'non-redundant' | 'insufficient' | 'unknown' | 'unmodeled', number> & { off?: number };
   nodes: { node_id: string; name: string; typical_w: number; max_w: number; psu: { status: string; capacity_w: number | null; load_w: number | null; n_plus_1: boolean | null; two_n: boolean | null } }[];
   unknown: { node_id?: string; node?: string; item?: string; field: string; reason: string; claimed_w?: number }[];
   unknown_count: number;

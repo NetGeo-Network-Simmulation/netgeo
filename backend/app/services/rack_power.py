@@ -59,6 +59,11 @@ def _redundancy(rated: list[float], load: float | None, slots_empty: int) -> dic
 def node_power(node: Node, device: DeviceType | None, catalog: Catalog, unknown: list) -> dict:
     ctx = {"node_id": node.id, "node": node.name}
     typical = max_w = 0.0
+    if node.power_state == "off":   # switched off or last PSU pulled: draws nothing, counts in no total
+        return {"node_id": node.id, "name": node.name, "device_type_id": node.device_type_id,
+                "typical_w": 0.0, "max_w": 0.0,
+                "psu": {"status": "off", "psu_count": 0, "capacity_w": None, "load_w": None, "n_plus_1": None,
+                        "two_n": None, "psu_slots_empty": 0}}
     if device is None:
         unknown.append({**ctx, "item": node.device_type_id or "device", "field": "typical_w/max_w",
                         "reason": "no-pack-device"})
@@ -283,7 +288,7 @@ def rack_power(rack: Rack, nodes: list[Node], devices: dict[str, DeviceType], ca
                    "max_btu_h": round(max_w * BTU_PER_WATT_HOUR, 1),
                    "psu_capacity_w": sum(r["psu"]["capacity_w"] or 0 for r in rows)},
         "redundancy": {s: statuses.count(s) for s in
-                       ("redundant", "non-redundant", "insufficient", "unknown", "unmodeled")},
+                       ("redundant", "non-redundant", "insufficient", "unknown", "unmodeled", "off")},
         "nodes": rows,
         "unknown": unknown,
         "unknown_count": len(unknown),

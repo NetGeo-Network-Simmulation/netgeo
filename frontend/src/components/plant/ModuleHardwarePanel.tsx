@@ -445,6 +445,7 @@ function PowerCard({ rack, query }: { rack: Rack; query: { data?: RackPowerRepor
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2"><Server className="size-4 text-fg/45" /><div><h4 className="text-xs font-medium text-fg/85">{rack.name}</h4><p className="text-[10px] text-fg/40">{report.node_count} devices</p></div></div>
         {report.redundancy.insufficient > 0 ? <span className="flex items-center gap-1 text-[10px] text-danger"><AlertTriangle className="size-3" />Insufficient PSU</span> : <span className="flex items-center gap-1 text-[10px] text-success"><CheckCircle2 className="size-3" />{report.redundancy.redundant} redundant</span>}
+        {(report.redundancy.off ?? 0) > 0 ? <span className="flex items-center gap-1 text-[10px] text-danger"><AlertTriangle className="size-3" />{report.redundancy.off} no power</span> : null}
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2 font-mono tabular-nums">
         <div className="rounded-md bg-recess/35 p-2"><p className="text-[10px] text-fg/40">Typical</p><p className="mt-0.5 text-sm text-fg/85">{report.totals.typical_w} W</p><p className="text-[10px] text-fg/45">{report.totals.typical_btu_h} BTU/h</p></div>

@@ -38,6 +38,7 @@ export function wattsByIconMap(deviceTypes: DeviceType[] | undefined): Map<strin
 /** Per-device wattage: prefers the /device-types datasheet, falls back to
  *  `KIND_WATTS` for kinds with no catalog match. */
 export function nodeWatts(n: NodeModel, byIcon?: Map<string, DeviceType>): number {
+  if (n.power_state === 'off') return 0; // a dead chassis draws nothing
   const dt = byIcon?.get(KIND_TO_ICON[n.kind] ?? n.kind);
   const watts = dt?.power_watts_max ?? dt?.power_watts_idle;
   return watts ?? KIND_WATTS[n.kind] ?? 150;

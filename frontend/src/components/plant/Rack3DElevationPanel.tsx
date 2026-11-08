@@ -24,11 +24,11 @@
  */
 import { HotSwapAnimator, diffMounts } from '@/lib/three/hotSwapAnim';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Boxes, Cable, DoorClosed, Move, Plus, Server, SlidersHorizontal, Tag, Undo2, X, Zap } from 'lucide-react';
 import * as THREE from 'three';
 import type { Interface, NodeKind, Rack, Topology } from '@/api/types';
-import { autoRackApi, deviceTypesApi, linksApi, nodesApi, physicalApi, projectsApi, type ApiError, type AutoRackPreview, type DeviceType } from '@/api/client';
+import { autoRackApi, deviceTypesApi, linksApi, modulesApi, nodesApi, physicalApi, projectsApi, type ApiError, type AutoRackPreview, type DeviceType } from '@/api/client';
 import { useUiStore } from '@/store/uiStore';
 import { useTopologyStore } from '@/store/topologyStore';
 import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
@@ -319,11 +319,19 @@ export function Rack3DElevationPanel() {
   // Power/heat for exactly the devices in the bays actually on screen — the
   // 2D panel rolls this up per site; comparing the same racks' watts in both
   // views is the apples-to-apples check (see QA doc).
+  // Same figure as the hardware panel's "Maximum" (backend rack power), so a pulled PSU shows here too; the
+  // datasheet estimate only stands in until the backend answers.
+  const rackPowerQs = useQueries({
+    queries: viewRackIds.map((id) => ({ queryKey: ['rack-power', id], queryFn: () => modulesApi.rackPower(id) })),
+  });
   const shownWatts = useMemo(() => {
     const shown = new Set(viewRackIds);
+    if (rackPowerQs.length > 0 && rackPowerQs.every((q) => q.data)) {
+      return Math.round(rackPowerQs.reduce((sum, q) => sum + (q.data?.totals.max_w ?? 0), 0));
+    }
     const nodes = (topoQ.data?.nodes ?? []).filter((n) => n.rack_id != null && shown.has(n.rack_id));
     return nodes.reduce((sum, n) => sum + nodeWatts(n, wattsByIcon), 0);
-  }, [topoQ.data, viewRackIds, wattsByIcon]);
+  }, [topoQ.data, viewRackIds, wattsByIcon, rackPowerQs]);
 
   // Create-rack controls — moved here from the deleted 2D elevation panel,
   // the only place a rack could be created before this (see slice notes).
@@ -378,6 +386,7 @@ export function Rack3DElevationPanel() {
   const invalidate = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: ['topology', projectId] });
     queryClient.invalidateQueries({ queryKey: ['plant', projectId] });
+    queryClient.invalidateQueries({ queryKey: ['rack-power'] });
   }, [queryClient, projectId]);
 
   const createRack = useMutation({
