@@ -51,7 +51,7 @@ describe('canvas RC3 fixture', () => {
   it('rendered captions: singular sentence-case kind, whatever the pack data casing', () => {
     const cases: [string, string][] = [['ROUTERS:ccr2116', 'Router'], ['SWITCHES:crs326', 'Switch'], ['FIREWALLS:pa3410', 'Firewall'], ['POWER:ups', 'Power']];
     for (const [dt, want] of cases) {
-      const html = renderToStaticMarkup(<ReactFlowProvider><DeviceNode {...({ id: 'x', selected: false, data: { name: 'n', kind: 'router', nos: 'frr', mode: 'sim', status: 'running', vendorBadge: vendorBadge({ name: 'n', device_type_id: dt }) } } as never)} /></ReactFlowProvider>);
+      const html = renderToStaticMarkup(<ReactFlowProvider><DeviceNode {...({ id: 'x', selected: false, data: { name: 'n', kind: 'router', nos: 'frr', mode: 'sim', status: 'running', vendorBadge: vendorBadge({ name: 'n', device_type_id: dt }) } } as any)} /></ReactFlowProvider>);
       expect(html).toContain(`>${want}<`);
       expect(html).not.toContain(want.toUpperCase());
     }
