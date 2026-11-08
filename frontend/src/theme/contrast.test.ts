@@ -46,3 +46,15 @@ describe('dark theme is calm, not glaring', () => {
     expect(lum(hex(t['--ng-panel']))).toBeLessThan(lum(hex(t['--ng-panel-2'])));
   });
 });
+
+describe.each(['dark', 'light'] as const)('%s 2.5D icon tones', (mode) => {
+  const t = THEMES[mode] as Record<string, string>;
+  it('body holds 3:1 against every ground and 4.5:1 under glyphs', () => {
+    for (const k of ['--ng-bg-0', '--ng-bg-1', '--ng-panel', '--ng-panel-2']) expect(ratio(hex(t['--ng-icon-front']), hex(t[k]))).toBeGreaterThanOrEqual(3);
+    expect(ratio(hex(t['--ng-icon-glyph']), hex(t['--ng-icon-front']))).toBeGreaterThanOrEqual(4.5);
+  });
+  it('top face is lighter and side face darker than the body', () => {
+    expect(lum(hex(t['--ng-icon-top']))).toBeGreaterThan(lum(hex(t['--ng-icon-front'])));
+    expect(lum(hex(t['--ng-icon-side']))).toBeLessThan(lum(hex(t['--ng-icon-front'])));
+  });
+});
