@@ -91,7 +91,7 @@ export interface MediaSpec {
   r: number;
   /** Minimum installed bend radius (metres), docs/design/24-DEVICE-PHYSICAL-
    *  SPEC.md §2.b. Undefined where the doc has no verified number for this
-   *  media (dac/aoc/pwrA/pwrB) — the invariant test skips those rather than
+   *  media (dac/aoc) — the invariant test skips those rather than
    *  guessing a threshold. */
   minBendM?: number;
 }
@@ -137,8 +137,11 @@ export const MEDIA: Record<string, MediaSpec> = {
   // Cisco QSFP-100G-AOC: 3.5mm OD and 30mm minimum bend. Endpoint-family
   // resolution below prevents this optical profile being reused as DAC.
   aoc: { label: 'AOC active optical · aqua', jacket: 0x2fa9a4, boot: 0x15171b, r: 0.00175, minBendM: 0.03 },
-  pwrA: { label: 'Power C13/C14 · feed A', jacket: 0x121211, boot: 0x121211, r: 0.0038 },
-  pwrB: { label: 'Power C13/C14 · feed B', jacket: 0xc0392b, boot: 0xc0392b, r: 0.0038 },
+  // Feed colours follow vendor PDU practice (A red / B blue; Raritan, Server
+  // Technology, Panduit — a convention, not a standard), muted so they sit
+  // beside the monochrome UI. 5xOD bend for 7.6 mm OD H05VV-F = 0.038 m.
+  pwrA: { label: 'Power C13/C14 · feed A', jacket: 0xb23a30, boot: 0xb23a30, r: 0.0038, minBendM: 0.038 },
+  pwrB: { label: 'Power C13/C14 · feed B', jacket: 0x3a64c8, boot: 0x3a64c8, r: 0.0038, minBendM: 0.038 },
 };
 
 /** Official cable profiles used by routing, tube radius and strain relief.
@@ -621,6 +624,88 @@ export function catenarySpan(p0: THREE.Vector3, p1: THREE.Vector3, minRadius: nu
     pts.push(new THREE.Vector3(p0.x + ux * u, p0.y + y, p0.z + uz * u));
   }
   return pts;
+}
+
+
+/* ─── Rack power cords ───────────────────────────────────────────────────── */
+
+/** Round every interior corner of `pts` with a circular fillet of radius `r`.
+ *  Returns the dense path, or null when a leg is too short to hold both
+ *  neighbouring tangent lengths (a fillet that small would break `r`). */
+export function filletPolyline(pts: THREE.Vector3[], r: number): THREE.Vector3[] | null {
+  const out: THREE.Vector3[] = [pts[0]!.clone()];
+  const tl: number[] = [0];
+  const dirs = pts.slice(1).map((p, i) => p.clone().sub(pts[i]!).normalize());
+  for (let i = 1; i < pts.length - 1; i++) {
+    const cosT = THREE.MathUtils.clamp(dirs[i - 1]!.dot(dirs[i]!), -1, 1);
+    tl[i] = r * Math.tan(Math.acos(cosT) / 2);
+  }
+  tl.push(0);
+  for (let i = 0; i < pts.length - 1; i++) {
+    if (tl[i]! + tl[i + 1]! > pts[i]!.distanceTo(pts[i + 1]!) + 1e-9) return null;
+  }
+  for (let i = 1; i < pts.length - 1; i++) {
+    const d1 = dirs[i - 1]!, d2 = dirs[i]!, t = tl[i]!;
+    const theta = Math.acos(THREE.MathUtils.clamp(d1.dot(d2), -1, 1));
+    if (theta < 1e-4) { out.push(pts[i]!.clone()); continue; }
+    const n = d2.clone().addScaledVector(d1, -d1.dot(d2)).normalize();
+    const t1 = pts[i]!.clone().addScaledVector(d1, -t);
+    const c = t1.clone().addScaledVector(n, r);
+    const steps = Math.max(2, Math.ceil((theta * r) / 0.0015));
+    for (let k = 0; k <= steps; k++) {
+      const phi = (theta * k) / steps;
+      out.push(c.clone().addScaledVector(n, -r * Math.cos(phi)).addScaledVector(d1, r * Math.sin(phi)));
+    }
+  }
+  out.push(pts[pts.length - 1]!.clone());
+  return out;
+}
+
+/** One power cord: straight pig-tail out of the inlet (-z), filleted bends
+ *  (radius 1.12 x minBend), a gravity
+ *  droop on the free span behind the chassis (depth from catenarySpan, shrunk
+ *  until the bends still fit) and a straight final run into the PDU outlet.
+ *  Everything lies at z <= inlet.z, i.e. behind the chassis rear face. */
+export function powerCordCurve(
+  inlet: THREE.Vector3, laneX: number, sweepZ: number, endZ: number, minBend: number,
+): THREE.CatmullRomCurve3 {
+  const r = minBend * 1.12; // margin over the spline estimate; 1.2 would not fit the 43 mm outlet leg
+  const c1 = new THREE.Vector3(inlet.x, inlet.y, sweepZ);
+  const c2 = new THREE.Vector3(laneX, inlet.y, sweepZ);
+  const e = new THREE.Vector3(laneX, inlet.y, endZ);
+  const full = -catenarySpan(c1, c2, minBend, 2)[1]!.y + c1.y;
+  let dense: THREE.Vector3[] | null = null;
+  // 0.065 keeps the droop above the rack's base frame (the U1 cord otherwise dips into it)
+  for (let s = Math.min(0.06, full, Math.max(0, inlet.y - 0.065)), k = 0; k < 8 && s > 0.004 && !dense; k++, s *= 0.75) {
+    const d = c1.clone().lerp(c2, 0.5); d.y -= s;
+    dense = filletPolyline([inlet, c1, d, c2, e], r);
+  }
+  dense ??= filletPolyline([inlet, c1, c2, e], r) ?? [inlet, c1, c2, e];
+  // spline fidelity: no span longer than 1.5 mm, so straight legs stay straight and arcs keep their radius
+  const pts: THREE.Vector3[] = [];
+  dense.forEach((p, i) => {
+    const q = dense![i - 1];
+    if (q) for (let k = 1, n = Math.ceil(p.distanceTo(q) / 0.0015); k < n; k++) pts.push(q.clone().lerp(p, k / n));
+    if (!q || p.distanceTo(q) > 1e-4) pts.push(p);
+  });
+  return new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+}
+
+/** Generic IEC C13 cord-end (UNVERIFIED dimensions, research 2026-11-08 §1:
+ *  moulded body ~19 x 25 mm face, strain-relief boot 25-30 mm). Tip at the
+ *  origin, cable leaves along +y. Vertex colour: dark body, white boot, so the
+ *  per-instance colour tints only the boot with the feed colour. */
+function c13PlugGeometry(odRadius: number): THREE.BufferGeometry {
+  const body = new THREE.BoxGeometry(0.019, 0.03, 0.025); body.translate(0, 0.015, 0);
+  const boot = new THREE.CylinderGeometry(odRadius, 0.0095, 0.028, 10); boot.translate(0, 0.044, 0);
+  const paint = (g: THREE.BufferGeometry, v: number) => {
+    const a = g.getAttribute('position').count;
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(a * 3).fill(v), 3));
+  };
+  paint(body, 0.1); paint(boot, 1);
+  const merged = mergeGeometries([body, boot], false)!;
+  body.dispose(); boot.dispose();
+  return merged;
 }
 
 /* ─── Scene builder ──────────────────────────────────────────────────────── */
@@ -2633,41 +2718,72 @@ export function buildScene(opts: BuildOptions): BuiltScene {
 
   for (const b of bays) buildBundle(registry.racks[b.key]!, bundleMedia[b.key]!);
 
-  // power cords: PDU → each server rear, alternating feed A (black) / feed B (red)
+  // Power cords: one per PSU inlet (servers and 2U+ devices: PSU1 -> feed A,
+  // PSU2 -> feed B; other devices one inlet, feeds alternating). All cords of
+  // one rack+feed are merged into ONE mesh; plugs are one InstancedMesh.
+  const POWER_STOCK_M = [0.6, 1, 1.5, 2, 3]; // common stock lengths (research §3)
+  const plugs: { pos: THREE.Vector3; quat: THREE.Quaternion; color: THREE.Color }[] = [];
   for (const b of bays) {
-    const rackKey = b.key;
-    const rack = registry.racks[rackKey]!;
-    const powered = b.devices.filter((d) => d.kind === 'server' || d.kind === 'switch');
-    powered.forEach((def, i) => {
+    const rack = registry.racks[b.key]!;
+    const groups = new Map<string, { feed: string; geoms: THREE.BufferGeometry[]; cords: Omit<CableEntry, 'mesh'>[] }>();
+    b.devices.filter((d) => d.kind === 'server' || d.kind === 'switch').forEach((def, i) => {
       const d = registry.devices[def.id];
       if (!d) return;
+      const heuristicDepth = def.kind === 'server' ? Math.min(0.72, rack.d - 0.18) : 0.42;
+      const depth = def.bodyDepthM != null ? Math.min(def.bodyDepthM, Math.max(0.05, rack.d - 0.18)) : heuristicDepth;
+      const rearZ = rack.d / 2 - 0.09 - depth;
       const y = d.group.position.y;
-      const rearZ = -rack.d / 2 + 0.18;
-      const pduX = rack.x + rack.w / 2 - 0.05;
-      const feed = i % 2 === 0 ? 'pwrA' : 'pwrB';
-      // the outlet strip faces +z at z = -d/2 + 0.075; stop just in front of it
-      const outletZ = -rack.d / 2 + 0.075;
-      const inletX = pduX - 0.042; // clear of the 52 mm PDU body
-      // NG-PH3D P4: the direct diagonal this used to take (rearZ straight to
-      // outletZ while x also swept toward the PDU) let the Catmull-Rom curve
-      // bulge into the accessory-channel/mounting-rail/PDU-body hazard band
-      // that all share this rear corner — caught by the no-intersection
-      // test. Route one axis at a time instead: drop to a z clear of every
-      // hazard while x is still far from them (segment 1), sweep x to the
-      // inlet while at that safe z (segment 2 — `inletX` is analytically
-      // clear of the rail/channel/PDU x-ranges for every RACK_SPECS width),
-      // then rise straight into the inlet at that already-safe x (segment 3).
-      const sweepZ = -rack.d / 2 + 0.04;
-      const pts = [
-        new THREE.Vector3(rack.x + 0.09, y, rearZ),
-        new THREE.Vector3(rack.x + 0.09, y - 0.01, sweepZ),
-        new THREE.Vector3(inletX, y, sweepZ),
-        new THREE.Vector3(inletX, y + 0.03, outletZ + 0.022),
-        new THREE.Vector3(inletX, y + 0.038, outletZ + 0.008),
-      ];
-      addCable(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.4), feed,
-        { name: 'power-' + def.id, devs: [def.id], live: false, media: feed });
+      const laneX = rack.x + rack.w / 2 - 0.05 - 0.042; // clear of the 52 mm PDU body
+      const sweepZ = -rack.d / 2 + 0.04; // behind every rail/channel hazard (NG-PH3D P4)
+      const endZ = -rack.d / 2 + 0.075 + 0.008; // PDU outlet strip face
+      const psus = def.kind === 'server' || def.h >= 2 ? 2 : 1;
+      const dx = Math.min(0.12, (def.bodyWidthM ?? CHASSIS_BODY_W) * 0.27);
+      for (let j = 0; j < psus; j++) {
+        const feed = (psus === 2 ? j : i) % 2 === 0 ? 'pwrA' : 'pwrB';
+        const inletX = psus === 2 ? rack.x + (j === 0 ? dx : -dx) : rack.x - dx;
+        const curve = powerCordCurve(new THREE.Vector3(inletX, y, rearZ), laneX, sweepZ, endZ, MEDIA[feed]!.minBendM!);
+        const r = MEDIA[feed]!.r;
+        const len = curve.getLength();
+        const geo = new THREE.TubeGeometry(curve, Math.min(160, Math.max(24, Math.ceil(len / 0.012))), r, 8, false);
+        const stock = POWER_STOCK_M.find((m) => m >= len) ?? Math.ceil(len);
+        const g = groups.get(b.key + feed) ?? { feed, geoms: [], cords: [] };
+        groups.set(b.key + feed, g);
+        g.geoms.push(geo);
+        g.cords.push({
+          parts: [], serviceLoops: [], curve, mediaKey: feed, length: len, profileKey: feed, radiusM: r,
+          minBendM: MEDIA[feed]!.minBendM, serviceLoopAllowed: false, stockLengthM: stock, excessLengthM: stock - len,
+          meta: { name: 'power-' + def.id + '-psu' + (j + 1), devs: [def.id], live: false, media: feed, stockLengthM: stock },
+        });
+        const color = mats.media[feed]!.bt.color;
+        for (const t of [0, 1]) {
+          const dir = curve.getTangentAt(t).normalize();
+          plugs.push({
+            pos: curve.getPointAt(t), color,
+            quat: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), t === 0 ? dir : dir.negate()),
+          });
+        }
+      }
     });
+    for (const g of groups.values()) {
+      const pair = mats.media[g.feed]!;
+      const mesh = new THREE.Mesh(track(mergeGeometries(g.geoms, false)!), pair.jk);
+      g.geoms.forEach((x) => x.dispose());
+      mesh.name = 'power-cords-' + b.key + '-' + g.feed;
+      mesh.userData.litMaterial = pair.jk;
+      mesh.userData.dimMaterial = pair.jkDim;
+      mesh.userData.link = g.cords[0]!.meta;
+      root.add(mesh);
+      for (const c of g.cords) registry.cables.push({ ...c, mesh });
+    }
+  }
+  if (plugs.length) {
+    const plugMat = track(mat('power-plug', 0xffffff, { roughness: 0.5, metalness: 0.1, vertexColors: true }));
+    const im = new THREE.InstancedMesh(track(c13PlugGeometry(MEDIA.pwrA!.r)), plugMat, plugs.length);
+    im.name = 'power-plugs-c13';
+    const m4 = new THREE.Matrix4();
+    plugs.forEach((p, k) => { m4.compose(p.pos, p.quat, new THREE.Vector3(1, 1, 1)); im.setMatrixAt(k, m4); im.setColorAt(k, p.color); });
+    root.add(im);
+    registry.fineDetail.push(im);
   }
 
   // NG-PH3D 3a: flush the queued rj45/lc boot instances — one InstancedMesh

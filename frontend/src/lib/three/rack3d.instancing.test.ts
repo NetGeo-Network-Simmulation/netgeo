@@ -87,7 +87,7 @@ describe('rj45/lc boot instancing (NG-PH3D 3a)', () => {
     expect(afterCount.names).not.toContain('rj45-plug');
     expect(afterCount.names).not.toContain('lc-connector');
     // Power remains on its explicit IEC fallback, never an LC connector.
-    expect(afterCount.names).toContain('iec-connector');
+    expect(afterCount.names).toContain('power-plugs-c13');
 
     // instancing must reduce draw-call-contributing objects, not add to them
     expect(afterCount.meshes).toBeLessThan(beforeCount.meshes);
@@ -141,7 +141,7 @@ describe('rj45/lc boot instancing (NG-PH3D 3a)', () => {
       const pullLoop = built.root.getObjectByName('boot-instanced-qsfp-pull-loop') as THREE.InstancedMesh;
       expect(pullLoop.count).toBe(1);
       expect(built.registry.fineDetail).toContain(pullLoop);
-      expect(built.root.getObjectByName('iec-connector')).toBeTruthy();
+      expect(built.root.getObjectByName('power-plugs-c13')).toBeTruthy();
     } finally { disposeScene(built); }
   });
 
