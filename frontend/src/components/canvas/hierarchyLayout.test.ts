@@ -12,22 +12,22 @@ function campus() {
   const nodes = [N('cloud', 'cloud'), N('fw', 'firewall'), ...core.map((i) => N(i, 'switch', `L3 core ${i}`)), ...dist.map((i) => N(i, 'switch', `L3 dist ${i}`)), ...acc.map((i) => N(i, 'switch')), ...hosts.map((i) => N(i, 'host'))];
   const links = [E('cloud', 'fw'), ...core.map((c) => E('fw', c)), E('c0', 'c1')];
   dist.forEach((d) => core.forEach((c) => links.push(E(c, d))));
-  acc.forEach((a, i) => { links.push(E(dist[i % 4], a), E(dist[(i + 1) % 4], a)); });
-  hosts.forEach((h, i) => links.push(E(acc[i % 8], h)));
+  acc.forEach((a, i) => { links.push(E(dist[i % 4]!, a), E(dist[(i + 1) % 4]!, a)); });
+  hosts.forEach((h, i) => links.push(E(acc[i % 8]!, h)));
   return { nodes, links };
 }
 const FIXTURES: Record<string, { nodes: NodeModel[]; links: LinkModel[] }> = {
-  ring: { nodes: ids('r', 8).map((i) => N(i, 'router')), links: ids('r', 8).map((r, i, a) => E(r, a[(i + 1) % 8])) },
+  ring: { nodes: ids('r', 8).map((i) => N(i, 'router')), links: ids('r', 8).map((r, i, a) => E(r, a[(i + 1) % 8]!)) },
   star: { nodes: [N('s', 'switch'), ...ids('h', 7).map((i) => N(i, 'host'))], links: ids('h', 7).map((h) => E('s', h)) },
   campus: campus(),
   twoComponents: { nodes: [N('r1', 'router'), N('s1', 'switch'), N('h1', 'host'), N('h2', 'host'), N('r2', 'router'), N('s2', 'switch'), N('h3', 'host')], links: [E('r1', 's1'), E('s1', 'h1'), E('s1', 'h2'), E('r2', 's2'), E('s2', 'h3')] },
 };
-const edgesOf = (links: LinkModel[]): [string, string][] => links.map((l) => [l.a_iface.split(':')[0], l.b_iface.split(':')[0]]);
+const edgesOf = (links: LinkModel[]): [string, string][] => links.map((l) => [l.a_iface.split(':')[0]!, l.b_iface.split(':')[0]!]);
 
 describe('hierarchyLayout', () => {
   const report: Record<string, [number, number]> = {};
   it.each(Object.keys(FIXTURES))('%s: crossings not worse than legacy; connected nodes closer than unconnected', (name) => {
-    const { nodes, links } = FIXTURES[name];
+    const { nodes, links } = FIXTURES[name]!;
     const edges = edgesOf(links);
     const next = hierarchyLayout(nodes, links), old = legacyHierarchyLayout(nodes, links);
     report[name] = [countCrossings(old, edges), countCrossings(next, edges)];
@@ -35,10 +35,10 @@ describe('hierarchyLayout', () => {
     const d = (p: Map<string, { x: number; y: number }>, a: string, b: string) => Math.hypot(p.get(a)!.x - p.get(b)!.x, p.get(a)!.y - p.get(b)!.y);
     const linked = new Set(edges.map(([a, b]) => `${a}|${b}`));
     let cs = 0, cn = 0, us = 0, un = 0;
-    const all = nodes.map((n) => n.id);
+    const all = nodes.map((n) => n.id) as string[];
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-      const isL = linked.has(`${all[i]}|${all[j]}`) || linked.has(`${all[j]}|${all[i]}`);
-      if (isL) { cs += d(next, all[i], all[j]); cn++; } else { us += d(next, all[i], all[j]); un++; }
+      const isL = linked.has(`${all[i]!}|${all[j]!}`) || linked.has(`${all[j]!}|${all[i]!}`);
+      if (isL) { cs += d(next, all[i]!, all[j]!); cn++; } else { us += d(next, all[i]!, all[j]!); un++; }
     }
     if (name !== 'star') expect(cs / cn).toBeLessThan(us / un); // star: leaves sit closer to each other than to the hub row
   });
@@ -51,7 +51,7 @@ describe('hierarchyLayout', () => {
     }
   });
   it('tiers: cloud above router above switch above host; components do not overlap', () => {
-    const { nodes, links } = FIXTURES.twoComponents;
+    const { nodes, links } = FIXTURES.twoComponents!;
     const p = hierarchyLayout(nodes, links);
     expect(p.get('r1')!.y).toBeLessThan(p.get('s1')!.y);
     expect(p.get('s1')!.y).toBeLessThan(p.get('h1')!.y);
