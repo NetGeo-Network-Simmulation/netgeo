@@ -31,9 +31,9 @@ export function networkIconKind(node: Pick<NodeModel, 'kind' | 'name' | 'device_
   return node.kind as Exclude<NodeKind, 'switch' | 'cpe' | 'ap' | 'host'>;
 }
 
+/** Full vendor slug ("JUNIPER"); no device type -> no badge (the old name-prefix fallback cut words: "Switch" -> "SWIT"). */
 export function vendorBadge(node: Pick<NodeModel, 'name' | 'device_type_id'>): string {
-  const source = node.device_type_id?.split(':', 1)[0] ?? node.name.split(/\s+/, 1)[0] ?? 'NG';
-  return source.replace(/[^a-z0-9]/gi, '').slice(0, 4).toUpperCase() || 'NG';
+  return (node.device_type_id?.split(':', 1)[0] ?? '').replace(/[^a-z0-9]/gi, '').toUpperCase();
 }
 
 const common = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };

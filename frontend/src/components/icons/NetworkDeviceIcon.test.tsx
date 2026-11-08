@@ -16,7 +16,8 @@ describe('network icon map', () => {
   });
 
   it('uses short vendor text, never a logo asset', () => {
-    expect(vendorBadge({ name: 'Example router', device_type_id: 'juniper:mx204' })).toBe('JUNI');
+    expect(vendorBadge({ name: 'Example router', device_type_id: 'juniper:mx204' })).toBe('JUNIPER');
+    expect(vendorBadge({ name: 'Switch 1', device_type_id: null })).toBe('');
   });
 });
 

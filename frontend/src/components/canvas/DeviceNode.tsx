@@ -98,7 +98,7 @@ function DeviceNodeImpl({ data, selected }: NodeProps) {
           {d.ip && <span className="max-w-full truncate">{d.ip}</span>}
           {d.gateway && <span className="max-w-full truncate text-fg/60">gw {d.gateway}</span>}
           {(d.mode === 'emul' || d.vendorBadge) && (
-            <span className="text-[9px] uppercase tracking-wide text-fg/60">
+            <span className="max-w-full truncate text-[9px] uppercase tracking-wide text-fg/60">
               {[d.vendorBadge, d.mode === 'emul' ? 'emul' : ''].filter(Boolean).join(' · ')}
             </span>
           )}
