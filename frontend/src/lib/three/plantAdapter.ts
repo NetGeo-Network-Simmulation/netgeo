@@ -173,6 +173,20 @@ function adaptRackDevices(
         ?? emptyModuleFor(chassisAsset, slot.id);
       return part ? [{ slotId: slot.id, part }] : [];
     });
+    // Bay LEDs mirror the backend verdict (see modules.power_health): no PSU -> all off, 1 of >=2 -> amber, else green.
+    const psuSlots = (pack?.slots ?? []).filter((slot) => slot.accepts.includes('psu'));
+    const filled = (slot: { id: string; blank_part?: string | null }) => {
+      const part = moduleMounts.find((mount) => mount.slotId === slot.id)?.part;
+      return Boolean(part && part !== slot.blank_part && !/blank/i.test(part));
+    };
+    const psuCount = psuSlots.filter(filled).length;
+    const dead = node.power_state === 'off' || (psuSlots.length > 0 && psuCount === 0);
+    const bayLeds = (pack?.slots ?? []).flatMap((slot) => {
+      if (!/^(psu|fan)\d+$/.test(slot.id)) return [];
+      const state = dead || !filled(slot) ? 'off' as const
+        : slot.accepts.includes('psu') && psuCount < 2 && psuSlots.length >= 2 ? 'amber' as const : 'green' as const;
+      return [{ slotId: slot.id, state }];
+    });
     // True when `dt` is one of deviceTypes.ts's curated 9 real-model seeds
     // (not a generic-* fallback, not a pack-sourced buildFromPack() entry)
     // but its dimensions are UNVERIFIED (no `chassisMm`) — e.g.
@@ -216,6 +230,7 @@ function adaptRackDevices(
       chassisAsset,
       hasLcd: dt.front.hasLcd,
       moduleMounts,
+      bayLeds,
     });
   }
   return { devices, ordinals, ifaceByDevPort };

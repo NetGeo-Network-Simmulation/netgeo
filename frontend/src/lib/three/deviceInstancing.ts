@@ -265,6 +265,16 @@ export class DeviceInstancer {
     return g;
   }
 
+  /** World matrix + local outward sign (+1 front / -1 rear) of a named bay anchor, for hot-swap animation. */
+  anchorWorld(dev: string, anchorName: string): { world: THREE.Matrix4; outward: 1 | -1 } | undefined {
+    const e = this.byDev.get(dev);
+    const anchor = e?.sku?.source.getObjectByName(anchorName);
+    if (!e || !anchor) return undefined;
+    e.node.updateWorldMatrix(true, false);
+    const local = rel(e.sku!.source, anchor);
+    return { world: new THREE.Matrix4().multiplyMatrices(e.node.matrixWorld, local), outward: local.elements[14] >= 0 ? 1 : -1 };
+  }
+
   /** Backend interface names in GLB `port_NNN` order, for the dev-mode mock. */
   ifnamesOf(dev: string): string[] { return [...(this.byDev.get(dev)?.sku?.hooks.ifnameByOrdinal.entries() ?? [])].sort((a, b) => a[0] - b[0]).map((x) => x[1]); }
 

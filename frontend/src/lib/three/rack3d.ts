@@ -278,6 +278,8 @@ export interface DeviceDef {
   hasLcd?: boolean;
   /** Rear FRUs resolved from node state/default slots; mounted at named GLB anchors. */
   moduleMounts?: { slotId: string; part: string }[];
+  /** PSU/fan bay LED colour from the backend power model (hot-swap). */
+  bayLeds?: { slotId: string; state: 'off' | 'amber' | 'green' }[];
 }
 
 export interface LinkDef {
