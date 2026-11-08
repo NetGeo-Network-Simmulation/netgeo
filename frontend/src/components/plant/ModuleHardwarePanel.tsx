@@ -164,7 +164,11 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
     else setMessage(row?.reason || (row?.code ? errorCopy[row.code] : undefined) || 'Part tidak kompatibel dengan target ini.');
   };
 
-  const slots: ModuleStateSlot[] = state.data?.slots ?? deviceType?.slots?.map((slot) => ({ ...slot, state: 'empty' as const, part: null, consumed_by: null })) ?? [];
+  const slots: ModuleStateSlot[] = state.data?.slots ?? deviceType?.slots?.map((slot) => {
+    // Before the node's module state loads, show what an untouched node ships with (backend default_installed), not EMPTY.
+    const part = (slot as { default_module?: string }).default_module ?? null;
+    return { ...slot, state: part ? ('installed' as const) : ('empty' as const), part, consumed_by: null };
+  }) ?? [];
   const cages = state.data?.cages ?? [];
   const busy = install.isPending || remove.isPending;
 

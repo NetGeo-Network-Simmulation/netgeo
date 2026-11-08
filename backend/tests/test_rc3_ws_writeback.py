@@ -53,3 +53,12 @@ def test_create_node_from_bundle_alias_stores_listed_id():
     pid = c.post("/api/projects", json={"name": "alias"}, headers=h).json()["id"]
     n = c.post("/api/nodes", json={"project_id": pid, "name": "PA", "device_type_id": "palo-alto-networks:paloalto-pa3410-ngfw"}, headers=h).json()
     assert n["device_type_id"] == "firewalls:paloalto-pa3410-ngfw" and n["kind"] == "firewall"
+
+
+def test_fresh_c9300_ships_nm8x_and_one_psu():
+    c, h = TestClient(app), make_auth_headers()
+    pid = c.post("/api/projects", json={"name": "c93"}, headers=h).json()["id"]
+    n = c.post("/api/nodes", json={"project_id": pid, "name": "S", "device_type_id": "switches:cisco-c9300-48p-access"}, headers=h).json()
+    slots = {s["id"]: s for s in c.get(f"/api/nodes/{n['id']}/modules", headers=h).json()["slots"]}
+    assert len(n["interfaces"]) == 56 and slots["nm"]["part"] == "C9300-NM-8X"
+    assert slots["psu1"]["state"] == "installed" and slots["psu2"]["state"] == "empty"
