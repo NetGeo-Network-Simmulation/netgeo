@@ -222,6 +222,9 @@ def _iter_pack_manifests() -> list[tuple[Path, dict]]:
             logger.warning("device pack %s: invalid manifest.json: %s", manifest_path.parent.name, exc)
             continue
         manifest.setdefault("id", manifest_path.parent.name)
+        if any(m["id"] == manifest["id"] for _, m in found):  # a stale user copy must not shadow/duplicate the shipped pack (install refuses this id too)
+            logger.warning("device pack %s: id %r already shipped, ignoring the user copy", manifest_path.parent, manifest["id"])
+            continue
         found.append((manifest_path.parent, manifest))
     return found
 
@@ -487,6 +490,14 @@ class DevicePack(BaseModel):
     assets: dict[str, DevicePackAsset] = {}
     module_assets: dict[str, str] = {}  # part -> GLB URL, served only while the pack is enabled
     removable: bool = False
+    summary: str = ""  # generated from licenses/assets (never hand-written, so it cannot go stale)
+
+
+def pack_summary(manifest: dict) -> str:
+    lic = " + ".join(dict.fromkeys(l["name"] for l in manifest.get("licenses", []) if l.get("name"))) or "license unspecified"
+    assets = manifest.get("assets") or []
+    pending = any(isinstance(a, dict) and a.get("trademark_pending") for a in (assets.values() if isinstance(assets, dict) else assets))
+    return f"{lic} · Geometry by NetGeo from official datasheets · " + ("vendor logo meshes excluded from the license" if pending else "no vendor logos")
 
 
 # ---------------------------------------------------------------------------
@@ -504,7 +515,7 @@ async def list_device_packs() -> list[DevicePack]:
     """List every discovered device library pack and its enabled state."""
     overrides = _load_pack_overrides()
     return [DevicePack(**{**manifest, "assets": _pack_asset_urls(manifest), "module_assets": _module_asset_urls(manifest),
-                          "enabled": _pack_enabled(manifest["id"], manifest, overrides),
+                          "summary": pack_summary(manifest), "enabled": _pack_enabled(manifest["id"], manifest, overrides),
                           "removable": pack_dir.is_relative_to(_USER_PACKS_DIR)})
             for pack_dir, manifest in _iter_pack_manifests()]
 
@@ -526,7 +537,7 @@ async def install_device_pack(file: Annotated[UploadFile, File()]) -> DevicePack
         except (ValueError, TypeError, OSError, zipfile.BadZipFile, UnicodeError, RecursionError) as exc:
             raise HTTPException(400, str(exc)) from exc
     return DevicePack(**{**manifest, "assets": _pack_asset_urls(manifest), "module_assets": _module_asset_urls(manifest),
-                         "enabled": False, "removable": True})
+                         "summary": pack_summary(manifest), "enabled": False, "removable": True})
 
 
 @router.delete("/device-packs/{pack_id}")

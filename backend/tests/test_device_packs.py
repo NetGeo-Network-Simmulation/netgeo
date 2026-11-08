@@ -1130,3 +1130,19 @@ def test_enable_override_persists_across_calls(tmp_path, monkeypatch):
 
     dt._set_pack_enabled("demo", False)
     assert dt._load_enabled_pack_devices() == []
+
+
+def test_pack_summary_is_generated_and_stale_user_copy_is_ignored(tmp_path):
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from app.api import device_types as dt
+    from tests.conftest import make_auth_headers
+
+    stale = dt._USER_PACKS_DIR / "oldmikrotik"
+    stale.mkdir(parents=True)
+    (stale / "manifest.json").write_text('{"id": "firewalls", "name": "Old", "version": "9.9.9", "device_count": 14}')
+    packs = TestClient(app).get("/api/device-packs", headers=make_auth_headers()).json()
+    fw = [p for p in packs if p["id"] == "firewalls"]
+    assert len(fw) == 1 and fw[0]["version"] == "1.0.0"
+    assert fw[0]["summary"].startswith("Apache-2.0 · Geometry by NetGeo from official datasheets")
+    assert "PA-5550" not in fw[0]["summary"] and "UNVERIFIED" not in fw[0]["summary"]
