@@ -128,6 +128,30 @@ class Plate:
             elif kind == 'ring':
                 self.ring(a[0], a[1], a[2], a[3], colors[a[4]])
 
+    def bake_ao(self, anchors, pw=13.0, ph=10.0):
+        """Baked AO + edge wear in the face atlas itself (no extra texture or draw call): soft occlusion halo around every
+        connector footprint, darker plate rim, and a thin lit edge-wear line on the very border."""
+        from PIL import ImageFilter
+        W, H = self.img.size
+        occ = Image.new('L', (W, H), 0)
+        d = ImageDraw.Draw(occ)
+        for x, z in anchors:
+            px, py = self.px(x, z)
+            d.rectangle([px - pw / 2 * self.k, py - ph / 2 * self.k, px + pw / 2 * self.k, py + ph / 2 * self.k], fill=255)
+        occ = occ.filter(ImageFilter.GaussianBlur(max(1.0, 1.6 * self.k)))
+        rim = Image.new('L', (W, H), 0)
+        ImageDraw.Draw(rim).rectangle([0, 0, W - 1, H - 1], outline=255, width=max(1, round(1.6 * self.k)))
+        rim = rim.filter(ImageFilter.GaussianBlur(max(1.0, 1.4 * self.k)))
+        a = np.asarray(self.img).astype(np.float32)
+        shade = 1 - .16 * np.asarray(occ, np.float32) / 255 - .12 * np.asarray(rim, np.float32) / 255
+        a *= shade[..., None]
+        wear = np.zeros((H, W), np.float32)
+        t = max(1, round(.35 * self.k))
+        wear[:t, :] = wear[-t:, :] = wear[:, :t] = wear[:, -t:] = 1
+        a += wear[..., None] * 14
+        self.img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGB')
+        self.d = ImageDraw.Draw(self.img)
+
     def paste(self, atlas_img):
         x, y, w, h = self.box
         atlas_img.paste(self.img.resize((w, h), Image.LANCZOS), (x, y))
@@ -143,6 +167,9 @@ def face_atlas(sku):
     for region, base, mirror in (('front', skin['face'], False), ('rear', skin['rear'], True), ('top', skin['top'], False)):
         plate = Plate(sku, region, base, skin['brushed'] if region != 'top' else 0, mirror)
         plate.draw(sku[region], skin, colors)
+        if region == 'front':
+            plate.bake_ao([(x, z) for v in sku.get('ports', {}).values() for x, z in v] + list(sku.get('eth', [])) + list(sku.get('sfp', []))
+                          + [(b[1], b[2]) for b in sku.get('bays', ())] + [(e[1], e[2]) for e in sku.get('extras', ()) if e[0] in ('rj45', 'rj45n', 'console', 'usb', 'sfp')])
         plate.paste(img)
     img.save(os.path.join(OUT, f"{sku['prefix']}-face.png"), optimize=True)
     print('wrote', sku['prefix'], img.size)

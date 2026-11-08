@@ -299,6 +299,10 @@ def rj45(p, x, z, w=11.9, h=9.1, leds=None, surround=None, contacts=True):
             cx = x + (i - 3.5) * 1.02
             p.m.box('contact-gold', (cx, p.inn(5.2), z + h / 2 - t - nh - .5), (.38, 3.4, .9), skip='+y -y +z')
         p.m.box('jack-tongue', (x, p.inn(5.6), z - h / 2 + t + .4), (ow - 1.2, 5.2, .8), skip='-z +y')
+    ring_y = p.inn(.1) if p.outset <= 0 else p.out(min(.6, p.outset))
+    for sign in (-1, 1):  # dark LED window per jack corner (same spot as the hooked led_pNNN_* quads: x +-4.0, z +3.99)
+        p.m.box('cavity', (x + sign * 4.0, ring_y, z + h / 2 - t * .55 - .2), (2.3, .12, 1.2), skip=p.back)
+        p.m.box('nickel-dark', (x + sign * (w / 2 - t * .5), ring_y, z - h / 2 + 2.0), (t * .9, .14, 2.6), skip=p.back)  # shield tab
     for sign, sw in zip((-1, 1), leds or ()):
         y = p.inn(.05) if p.outset <= 0 else p.out(min(.75, p.outset))
         p.m.box(sw, (x + sign * (w / 2 - t - 1.3), y, z + h / 2 - t * .55 - .2), (1.5, .1, .9), skip=p.back)
@@ -324,6 +328,8 @@ def sfp_cage(p, x, z, w=SFP_OPEN[0], h=SFP_OPEN[1], quad=False, populated=None, 
                                      (fx - .55, p.inn(3.6), edge - s * .9)], Vector((0, 0, -s)))
     if not lite:
         p.m.box('card-slot', (x, p.inn(depth - .3), z - h * .12), (w * .62, .1, 1.1), skip=p.back)
+        p.m.box('cage', (x, p.inn(.9), z + h / 2 - t - .15), (w * .5, 1.6, .3), skip=p.back)  # top spring lip
+        p.m.box('cage-spring', (x, p.inn(2.2), z - h / 2 + t + .5), (w * .34, 3.6, .5), skip=p.back)  # bail/latch tab
     if populated:
         sx, sz = w - 2 * t - .5, h - 2 * t - .5
         p.m.box('transceiver', (x, p.out(1.4 + .4), z), (sx, 2.2, sz), skip=p.back + (' +x -x +z -z' if lite else ''))
@@ -344,6 +350,8 @@ def sfp_cage(p, x, z, w=SFP_OPEN[0], h=SFP_OPEN[1], quad=False, populated=None, 
 
 
 def qsfp_cage(p, x, z, w=17.2, h=9.0, **kw):
+    # Only the 17.2 x 9.0 QSFP/QSFP28 and the callers' QSFP-DD / OSFP openings are authored dims; any other cage size stays this
+    # generic frame (UNVERIFIED) rather than an invented per-vendor shape.
     sfp_cage(p, x, z, w, h, quad=True, **kw)
 
 
@@ -351,6 +359,8 @@ def usb_a(p, x, z, w=13.0, h=7.0, tongue='usb-blue'):
     t = .6
     _opening(p, rect_poly(x, z, w - 2 * t, h - 2 * t), x, z, w, h, 'nickel', .5, 9.0)
     p.m.box(tongue, (x, p.inn(5.6), z - .5), (w - 2 * t - 2.2, 6.0, 1.5), skip='+y')
+    for sign in (-1, 1):  # shield retention tabs on the frame
+        p.m.box('nickel-dark', (x + sign * (w / 2 - t * .5), p.inn(.1) if p.outset <= 0 else p.out(.4), z), (t * .9, .14, 2.2), skip=p.back)
 
 
 def socket(p, x, z, w, h, ring='nickel-dark', depth=8.0):
@@ -366,8 +376,8 @@ def sc_apc(p, x, z, w=12.6, h=9.6):
 
 
 def iec_inlet(p, x, z, w=24.0, h=13.0):
-    """Fixed-supply IEC C14 inlet: shielded opening with three pins."""
-    socket(p, x, z, w, h, depth=9.0)
+    """Fixed-supply IEC C14 inlet: keyed (two lower corners cut, IEC 60320; cut size derived, UNVERIFIED) opening with three pins."""
+    _opening(p, _key_poly(x, z, w - 1.2, h - 1.2, 2.0), x, z, w, h, 'nickel-dark', .5, 9.0)
     for dx, dz in ((-6, 2), (6, 2), (0, -2.4)):
         p.m.box('pin', (x + dx, p.inn(6), z + dz), (1.8, 3.5, 1.0), skip=p.back)
 
@@ -597,6 +607,31 @@ def vent_slots(p, x, z, w, h, n, depth=6.0):
     pitch = h / n
     for i in range(n):
         pit(p, rect_poly(x, z + h / 2 - pitch * (i + .5), w, pitch * .45, chamfer=.3), depth)
+
+
+def vent_hex(p, x, z, w, h, r=2.0, depth=5.0):
+    """Hexagonal perforation filling a w x h area (flat-top hexes, r = circumradius, 12% web)."""
+    dx, dz = 1.5 * r * 1.12, math.sqrt(3) * r * 1.12
+    cols, rows = int(w // dx), int(h // dz)
+    for i in range(cols):
+        for j in range(rows):
+            cx = x - (cols - 1) * dx / 2 + i * dx
+            cz = z - (rows - 1) * dz / 2 + j * dz + (dz / 4 if i % 2 else -dz / 4)
+            if abs(cz - z) <= h / 2 - r * .87:
+                pit(p, [(cx + r * math.cos(math.pi / 3 * k), cz + r * math.sin(math.pi / 3 * k)) for k in range(6)], depth)
+
+
+def vent_zigzag(p, x0, x1, za, zb, n, thick=1.3, depth=2.0):
+    """Chevron band: n teeth between x0..x1, rising from za to zb and back (thick = vertical stroke width)."""
+    for i in range(n):
+        xa, xb = x0 + i * (x1 - x0) / n, x0 + (i + 1) * (x1 - x0) / n
+        pit(p, [(xa, za), ((xa + xb) / 2, zb), (xb, za), (xb, za - thick), ((xa + xb) / 2, zb - thick), (xa, za - thick)], depth)
+
+
+def vent_geo(p, items):
+    """Apply a spec `vent_geo` list: ('slot', x, z, w, h, n) | ('hex', x, z, w, h, r) | ('zigzag', x0, x1, za, zb, n)."""
+    for kind, *a in items:
+        {'slot': vent_slots, 'hex': vent_hex, 'zigzag': vent_zigzag}[kind](p, *a)
 
 
 def lcd_bars(p, x, z, w, h, lit, total=5):

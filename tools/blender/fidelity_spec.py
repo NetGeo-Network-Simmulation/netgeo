@@ -503,6 +503,8 @@ def ccr2116():
     _numbers(front, sfp, zoff=15.5, slit_w=0, size=1.5)
     _group(front, silk, 'gigabit-ethernet', eth, 'GIGABIT ETHERNET', side=1, ph=9.0, pad=1.0)
     _group(front, silk, 'sfp+', sfp, side=-1, vertical=True, ph=9.0, pad=1.6)
+    zx0, zx1 = min(x for x, _ in eth) - 6.0, max(x for x, _ in eth) + 6.0  # chevron vent band above the jacks (official front)
+    zig = [('zigzag', zx0, zx1, 2.2, 8.4, int((zx1 - zx0) / 7.0), 1.1, 2.0)]
     front += [('text', 45.4, 13.6, 'CONSOLE', 1.4, 'c', 'ink_dim'), ('text', 45.4, -17.2, 'ETH/BOOT', 1.4, 'c', 'ink_dim'),
               ('text', 60.1, -17.2, 'USB', 1.4, 'c', 'ink_dim'), ('text', 69.2, -17.2, 'MODE', 1.3, 'c', 'ink_dim'),
               ('text', 79.0, -17.2, 'RESET', 1.3, 'c', 'ink_dim')]
@@ -525,7 +527,7 @@ def ccr2116():
         h.led('front', f'led_sys_{name}', 87.0, z, 1.9, 1.9, palette=palette)
     h.btn('front', 'btn_mode', 69.2, -9.0, action='mode', travel_mm=.9, latch='momentary', w_mm=4.4, h_mm=4.4)
     return {'prefix': 'ccr2116', 'skin': 'mikrotik', 'W': W, 'H': H, 'L': L,
-            'sfp': sfp, 'eth': eth, 'silk': silk, 'front': front, 'rear': rear, 'top': top, 'hooks': h.items, 'hook_leds': True,
+            'sfp': sfp, 'eth': eth, 'silk': silk, 'front': front, 'rear': rear, 'top': top, 'hooks': h.items, 'hook_leds': True, 'vent_geo': zig,
             'rear_psu_x': (-192.7, -114.4), 'fan_x': (0.0, 39.2, 79.2, 119.3)}
 
 
@@ -1285,7 +1287,10 @@ def ubiquiti_usw_pro_48():
         'screws': False,
         'rear': [('text', 150, 12.4, 'AC IN', 1.5, 'c', 'ink'), ('text', 110, 12.4, 'RPS', 1.5, 'c', 'ink')],
         'rear_parts': [('iec', 150, 0), ('rps', 110, 0)]}
-    return _hook_ports(sku, [('rj45', 48, 'rj45', 'eth', 'eth{n}', 'rj45', {}), ('sfp', 4, 'sfp', 'sfp', 'sfp+{n}', 'sfp', {'cage': 'sfp+'})])
+    sku = _hook_ports(sku, [('rj45', 48, 'rj45', 'eth', 'eth{n}', 'rj45', {}), ('sfp', 4, 'sfp', 'sfp', 'sfp+{n}', 'sfp', {'cage': 'sfp+'})])
+    # LCM glass = the drawn bezel window (30x18 outer, 3 mm bezel); pixel grid is UNVERIFIED so px is omitted (frontend default).
+    sku['hooks'].append({'t': 'empty', 'name': 'scr_main', 'plane': 'front', 'x': -204, 'z': 0, 'extras': {'kind': 'lcm', 'w_mm': 27.0, 'h_mm': 15.0}})
+    return sku
 
 
 def aruba_2930f():
@@ -1417,7 +1422,7 @@ def lenovo_sr650_v4():
             ('text', 19.7, -41.2, 'XCC', 1.2, 'c', 'ink_dim'), ('text', -92.9, -41.8, 'OCP 1', 1.2, 'c', 'ink_dim'),
             ('text', 91.8, -41.8, 'OCP 2', 1.2, 'c', 'ink_dim')]
     top = [('vents', -W / 2 + 16, -L / 2 + 22, W / 2 - 16, L / 2 - 22, 7, 3.2, 'slot'), ('text', 0, 0, 'ThinkSystem SR650 V4', 2.2, 'c', 'ink_dim')]
-    sku = _server('lenovo-sr650-v4', 'lenovo', W, H, L, 'ThinkSystem SR650 V4', 24, 24, 'u3', slots=slots) | {'bay_tab': 'tab-red', 'bay_latch': 'drive-caddy'}
+    sku = _server('lenovo-sr650-v4', 'lenovo', W, H, L, 'ThinkSystem SR650 V4', 24, 24, 'u3', slots=slots) | {'bay_tab': 'tab-red', 'bay_latch': 'drive-caddy', 'bay_perf': True}
     # Pack interface 1 = mgmt-eth0 = the dedicated XCC RJ45 (only chassis-resident pack port; USB/VGA are not topology ports).
     h = Hooks().port('rear', 'rj45', 'eth', 1, 19.7, -33.2, 'mgmt-eth0', 'rj45', role='mgmt')
     return _hooked(sku | {'bays': bays, 'front': front, 'extras': [], 'rear': rear, 'top': top, 'slot_depth': 8,
@@ -2499,6 +2504,35 @@ def hpe_dl380_gen12():
                           'rear_parts': [('rj45', 196, 14), ('usb', 160, 14), ('usb', 142, 14), ('vga', 125, 14)]}, h)
 
 
+def _auto_silk(fn):
+    """Every device with front port rows gets silkscreen brackets derived from its anchors (existing `silk` is kept). A row group is
+    emitted only when its bbox encloses exactly its own ports; its label is skipped when printed text already sits at that spot."""
+    def build():
+        sku = fn()
+        if sku.get('silk') or not sku.get('ports'):
+            return sku
+        front, silk = list(sku['front']), []
+        allp = [p for v in sku['ports'].values() for p in v] + list(sku.get('eth', [])) + list(sku.get('sfp', []))
+        allp += [(b[1], b[2]) for b in sku.get('bays', [])] + [(e[1], e[2]) for e in sku.get('extras', [])]
+        allp += [(h['x'], h['z']) for h in sku.get('hooks', []) if h['t'] == 'port' and h['plane'] == 'front']
+        for kind, pts in sku['ports'].items():
+            rows = {}
+            for pt in pts:
+                rows.setdefault(round(pt[1], 1), []).append(pt)
+            for row in rows.values():
+                if len(row) < 3:
+                    continue
+                x0, x1 = min(x for x, _ in row) - 7.4, max(x for x, _ in row) + 7.4
+                z0, z1 = min(z for _, z in row) - 5.9, max(z for _, z in row) + 5.9
+                if {p for p in allp if x0 < p[0] < x1 and z0 < p[1] < z1} != set(row):
+                    continue
+                if any(it[0] in ('text', 'line') and x0 - 2 < it[1] < x1 + 2 and z1 - 1.5 < it[2] < z1 + 3.5 for it in sku['front']):
+                    continue  # printed art already sits at the bracket line; do not overprint
+                _group(front, silk, f'{kind}-{len(silk) + 1}', row, '', side=1, pad=1.4)
+        return sku | {'front': front, 'silk': silk} if silk else sku
+    return build
+
+
 SKUS = {
     'c9300': c9300, 'c8235': c8235, 'c9500': c9500, 'asr9006': asr9006, 'c9166': c9166,
     'mx204': mx204, 'qfx5120': qfx5120,
@@ -3074,3 +3108,5 @@ SKUS.update({
     'delta-dps2900b': delta_dps2900b, 'eaton-5px1500': eaton_5px1500, 'eaton-9px3000irt2u': eaton_9px3000irt2u,
     'eaton-9px3000rt': eaton_9px3000rt, 'vertiv-geist-vp8886': vertiv_geist_vp8886,
 })
+
+SKUS = {k: _auto_silk(f) for k, f in SKUS.items()}  # after every SKUS.update above

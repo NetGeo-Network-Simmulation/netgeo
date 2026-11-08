@@ -10,7 +10,7 @@ _s = importlib.util.spec_from_file_location('fidelity_spec_t', _p)
 spec = importlib.util.module_from_spec(_s)
 _s.loader.exec_module(spec)
 
-KEYS = ['ccr2116', 'ccr2004', 'crs326', 'fortinet-fg120g', 'paloalto-pa3410', 'ubiquiti-usw-pro-48', 'lenovo-sr650-v4']
+KEYS = sorted(spec.SKUS)  # every fidelity device, not only the 7 verified
 LABEL = re.compile(r'^[A-Z]{0,2}\d{1,2}$')
 
 
@@ -26,6 +26,8 @@ def _anchors(sku):
 def test_number_labels_centred_on_a_port_column(key):
     sku = spec.SKUS[key]()
     xs = [x for x, _ in _anchors(sku)]
+    if not xs:  # modular chassis: ports live on line-card modules, no front anchors here
+        return
     for it in sku['front']:
         if it[0] == 'text' and LABEL.match(str(it[3])):
             assert min(abs(it[1] - x) for x in xs) <= 1.0, (key, it[3], it[1])

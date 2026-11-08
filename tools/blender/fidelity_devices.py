@@ -74,6 +74,7 @@ def _emit_hooks(m, sku, front, rear):
 
 def _finish(m, sku, front, rear, out, names=None, anchors=(), shift_z=0.0):
     fx.logo(front, sku)
+    fx.vent_geo(front, sku.get('vent_geo', ()))
     for p in (front, rear):
         p.build()
     mats = fx.make_materials(sku['prefix'], sku['skin'])
@@ -627,6 +628,10 @@ def _build_server(key, out):
             m.box(sku['bay_tab'], (x, f0 + .22, z + h / 2 - 2.4), (w - 2.0, .5, 2.4), skip='-y')
         m.box('drive-handle', (x - w * .06, f0 + .25, z - h * .31), (w * .66, .4, 2.3), skip='-y')
         m.box('sticker', (x - w * .18, f0 + .24, z + h * .29), (w * .28, .35, 2.2), skip='-y')
+        if sku.get('bay_perf'):  # perforated carrier face: two columns of vent slots (official SR650 caddy)
+            for col in (-.2, .2):
+                for k in range(int(h / 5.0) - 2):
+                    m.box('card-slot', (x + col * w, f0 + .15, z - h / 2 + 8 + k * 4.2), (w * .22, .3, 1.6), skip='-y')
         led_x = x + w / 2 - 2.7
         m.box('led-green', (led_x, f0 + .20, z + h * .30), (1.2, .3, 1.2), skip='-y')
         m.box('led-off', (led_x, f0 + .20, z + h * .17), (1.2, .3, 1.2), skip='-y')
