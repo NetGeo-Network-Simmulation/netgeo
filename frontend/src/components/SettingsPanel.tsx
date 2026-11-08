@@ -24,7 +24,7 @@ import {
 import { useUiStore, type SettingsSection } from '@/store/uiStore';
 import { useAuthStore } from '@/store/authStore';
 import { useNosStore, type CustomNosEntry } from '@/store/nosStore';
-import { devicePacksApi, mapsApi, updateApi, type ApiError, type DevicePack } from '@/api/client';
+import { devicePacksApi, healthApi, mapsApi, updateApi, type ApiError, type DevicePack } from '@/api/client';
 import { UPDATE_PREFS_KEY } from '@/components/shell/UpdatesButton';
 import { invalidatePackAssetRegistry } from '@/lib/three/bootAssets';
 import { cn } from '@/lib/cn';
@@ -336,6 +336,7 @@ function RuntimeSection() {
 /* ---------- General ---------- */
 
 function GeneralSection() {
+  const { data: health } = useQuery({ queryKey: ['health'], queryFn: healthApi.get, staleTime: Infinity, retry: 0 });
   const theme = useUiStore((s) => s.theme);
   const setTheme = useUiStore((s) => s.setTheme);
   const simSpeed = useUiStore((s) => s.simSpeed);
@@ -387,7 +388,7 @@ function GeneralSection() {
       <SectionHeading>About</SectionHeading>
       <AutoUpdateCheckRow />
       <div className="rounded-lg border border-fg/10 bg-fg/5 px-4 py-3 text-sm text-fg/60">
-        <p className="font-medium text-fg/80">NetGeo v{__APP_VERSION__} Alpha</p>
+        <p className="font-medium text-fg/80">NetGeo v{health?.version ?? __APP_VERSION__}</p>
         <p className="mt-0.5 text-xs">
           Network Simulation, Planning, GIS Digital-Twin, AI — React + FastAPI
         </p>
