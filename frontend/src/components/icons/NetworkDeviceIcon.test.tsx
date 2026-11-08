@@ -23,10 +23,10 @@ describe('network icon map', () => {
 });
 
 describe('solid icons', () => {
-  it.each(NETWORK_ICON_KINDS)('renders %s as a filled silhouette with fg outline, token colours only', (kind) => {
+  it.each(NETWORK_ICON_KINDS)('renders %s as a 2.5D neutral-face drawing with fg outline, token colours only', (kind) => {
     const html = renderToStaticMarkup(<NetworkDeviceIcon kind={kind} />);
     expect(html).toContain('stroke="currentColor"');
-    expect(html).toContain('fill="var(--ng-fg-muted');
+    expect(html).toMatch(/fill="var\(--ng-icon-(top|front)/);
     expect(html).not.toMatch(/fill="#|stroke="#/);
     expect(html).not.toContain('data-selected');
     expect((html.match(/<(path|rect|ellipse|circle)/g) ?? []).length).toBeGreaterThanOrEqual(1);

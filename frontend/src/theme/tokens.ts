@@ -79,6 +79,10 @@ export const THEMES: Record<ThemeMode, ThemeVars> = {
     '--ng-border': 'rgba(234,230,222,0.10)',
     '--ng-border-strong': 'rgba(234,230,222,0.18)',
     '--ng-fg': '#EAE6DE', // soft bone, 13.5:1 on ground (not glaring)
+    // 2.5D icon faces (neutral, readable on both themes)
+    '--ng-icon-top': '#8F8B83',
+    '--ng-icon-front': '#6A6760',
+    '--ng-icon-side': '#504E48',
     '--ng-fg-muted': '#BDB9B1', // 8.6:1
     '--ng-fg-subtle': '#A39F97', // 6.4:1
     // Alpha-capable channels for the theme-aware `fg`/`recess` Tailwind aliases
@@ -123,6 +127,9 @@ export const THEMES: Record<ThemeMode, ThemeVars> = {
     '--ng-border': 'rgba(42,33,27,0.14)',
     '--ng-border-strong': 'rgba(42,33,27,0.24)',
     '--ng-fg': '#2A211B', // brown ink
+    '--ng-icon-top': '#FFFFFF',
+    '--ng-icon-front': '#DDD6C8',
+    '--ng-icon-side': '#BDB4A3',
     '--ng-fg-muted': '#66594D', // warm umber
     '--ng-fg-subtle': '#6E6154', // AA on sand panels
     '--ng-fg-rgb': '42 33 27', // ink — legible foreground/hairline on clay surfaces
