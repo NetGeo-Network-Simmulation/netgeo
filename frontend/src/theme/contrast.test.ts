@@ -18,7 +18,7 @@ describe.each(['dark', 'light'] as const)('%s earth theme AA contrast', (mode) =
   it('fg and muted/subtle text pass AA on every ground', () => {
     for (const g of grounds) {
       expect(ratio(hex(t['--ng-fg']), g)).toBeGreaterThanOrEqual(7);
-      expect(ratio(hex(t['--ng-fg-muted']), g)).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(hex(t['--ng-fg-muted']), g)).toBeGreaterThanOrEqual(mode === 'dark' ? 7 : 4.5);
       expect(ratio(hex(t['--ng-fg-subtle']), g)).toBeGreaterThanOrEqual(4.5);
     }
   });
@@ -26,5 +26,23 @@ describe.each(['dark', 'light'] as const)('%s earth theme AA contrast', (mode) =
     const acc = ch(t['--ng-accent-rgb']);
     expect(ratio(hex(t['--ng-accent-fg']), acc)).toBeGreaterThanOrEqual(4.5);
     expect(ratio(acc, hex(t['--ng-panel']))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('dark theme is calm, not glaring', () => {
+  const t = THEMES.dark as Record<string, string>;
+  it('fg is 13-15:1 on the app ground and never above 15 on any ground', () => {
+    const r = ratio(hex(t['--ng-fg']), hex(t['--ng-bg-1']));
+    expect(r).toBeGreaterThanOrEqual(13);
+    expect(r).toBeLessThanOrEqual(15);
+    for (const k of ['--ng-bg-0', '--ng-panel', '--ng-panel-2']) expect(ratio(hex(t[k]), hex(t['--ng-fg']))).toBeLessThanOrEqual(15);
+  });
+  it('ground is neutral-warm (r>=g>=b, small chroma) and surfaces step lighter', () => {
+    for (const k of ['--ng-bg-1', '--ng-panel', '--ng-panel-2']) {
+      const [r = 0, g = 0, b = 0] = hex(t[k]);
+      expect(r).toBeGreaterThanOrEqual(g); expect(g).toBeGreaterThanOrEqual(b); expect(r - b).toBeLessThanOrEqual(8);
+    }
+    expect(lum(hex(t['--ng-bg-1']))).toBeLessThan(lum(hex(t['--ng-panel'])));
+    expect(lum(hex(t['--ng-panel']))).toBeLessThan(lum(hex(t['--ng-panel-2'])));
   });
 });

@@ -70,31 +70,31 @@ export const THEMES: Record<ThemeMode, ThemeVars> = {
     // Full warm-clay dark (user pick 2026-07-13): warm charcoal ink, NOT
     // navy/blue. Three layers read as layers — ground (darkest) < surface <
     // elevated. Warm charcoal keeps the coral accent feeling native, not glued on.
-    '--ng-bg-0': '#141110', // warm ink-brown ground (darkest layer, gradient outer)
-    '--ng-bg-1': '#1A1614', // app background (gradient center highlight)
-    '--ng-surface': 'rgba(34,29,26,0.72)', // #221D1A glass surface
-    '--ng-surface-2': 'rgba(43,37,33,0.72)', // #2B2521 elevated glass
-    '--ng-panel': '#221D1A', // docked panels — warm clay-brown
-    '--ng-panel-2': '#2B2521', // elevated panel
-    '--ng-border': 'rgba(243,235,225,0.13)',
-    '--ng-border-strong': 'rgba(243,235,225,0.22)',
-    '--ng-fg': '#F3EBE1', // warm bone
-    '--ng-fg-muted': '#B0A395', // warm stone
-    '--ng-fg-subtle': '#9A8D7F', // faint stone
+    '--ng-bg-0': '#1A1917', // soft warm charcoal ground (darkest layer, L*~9)
+    '--ng-bg-1': '#1E1D1B', // app background (L*~11)
+    '--ng-surface': 'rgba(37,36,33,0.72)', // #252421 glass surface
+    '--ng-surface-2': 'rgba(43,41,38,0.72)', // #2B2926 elevated glass
+    '--ng-panel': '#252421', // docked panels (+3.4 L*)
+    '--ng-panel-2': '#2B2926', // elevated panel (+2.5 L*)
+    '--ng-border': 'rgba(234,230,222,0.10)',
+    '--ng-border-strong': 'rgba(234,230,222,0.18)',
+    '--ng-fg': '#EAE6DE', // soft bone, 13.5:1 on ground (not glaring)
+    '--ng-fg-muted': '#BDB9B1', // 8.6:1
+    '--ng-fg-subtle': '#A39F97', // 6.4:1
     // Alpha-capable channels for the theme-aware `fg`/`recess` Tailwind aliases
     // (replace hardcoded text-white/border-white/bg-white and bg-black wells).
     // Dark uses ivory/warm-ink so `text-fg/NN` stays warm; light inverts to ink.
-    '--ng-fg-rgb': '243 235 225', // bone
-    '--ng-recess-rgb': '20 17 16', // warm near-black recessed wells
-    '--ng-glass-bg': 'rgba(34,29,26,0.62)',
-    '--ng-glass-border': 'rgba(243,235,225,0.10)',
+    '--ng-fg-rgb': '234 230 222', // bone
+    '--ng-recess-rgb': '22 21 19', // warm near-black recessed wells
+    '--ng-glass-bg': 'rgba(37,36,33,0.62)',
+    '--ng-glass-border': 'rgba(234,230,222,0.08)',
     '--ng-elevate': '0 16px 50px rgba(0,0,0,0.55)', // soft warm-charcoal drop
     // Accent = warm coral #D97757. One token serves both roles: reads as
     // text/link on charcoal (5.3:1 on surface, AA) AND carries warm ink on the
     // coral fill (5.9:1). Channels power `bg-accent/NN` alpha modifiers.
-    '--ng-accent-rgb': '205 110 72', // #CD6E48 terracotta
-    '--ng-accent-soft': '#D98660', // lighter terracotta — hover fill
-    '--ng-accent-fg': '#1A1614', // warm ink on the coral fill
+    '--ng-accent-rgb': '210 122 88', // #D27A58 muted terracotta, CTA/selection only
+    '--ng-accent-soft': '#DB8A68', // lighter terracotta — hover fill
+    '--ng-accent-fg': '#1E1D1B', // ink on the accent fill (5.4:1)
     '--ng-primary': semantic.primary,
     '--ng-secondary': semantic.secondary,
     '--ng-success': semantic.success,
