@@ -532,6 +532,7 @@ def _sync_ospf(s: CliSession) -> None:
     if inst and joined:
         proc = OspfProcess(dev, router_id=inst[0].get("router-id"), ifaces=list(joined), areas=joined)
         proc.from_cli = True
+        proc.instance_name = inst[0].get("name")  # recorded for write-back/config-gen only
         proc.passive = passive  # recorded for write-back/config-gen only; the engine still sends hellos
         if s.net._started:
             proc.start(s.net)

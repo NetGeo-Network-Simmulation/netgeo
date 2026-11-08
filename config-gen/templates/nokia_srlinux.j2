@@ -45,6 +45,9 @@ set / interface {{ if.name }} subinterface 0 ip-mtu {{ if.mtu }}
 {% if if.ip %}
 set / interface {{ if.name }} subinterface 0 ipv4 admin-state enable
 set / interface {{ if.name }} subinterface 0 ipv4 address {{ if.ip[0] }}
+{% for a in if.ip[1:] if ':' not in a %}
+set / interface {{ if.name }} subinterface 0 ipv4 address {{ a }}
+{% endfor %}
 {% endif %}
 {% if if.name not in vrf_if.names %}
 set / network-instance default interface {{ sub(if.name) }}
@@ -55,14 +58,14 @@ set / network-instance default interface {{ sub(if.name) }}
 set / routing-policy policy NETGEO-ACCEPT-ALL default-action policy-result accept
 {% endif %}
 {% if ospf %}
-set / network-instance default protocols ospf instance NETGEO admin-state enable
-set / network-instance default protocols ospf instance NETGEO version ospf-v2
-set / network-instance default protocols ospf instance NETGEO router-id {{ ospf.router_id }}
+set / network-instance default protocols ospf instance {{ ospf.name | default('NETGEO') }} admin-state enable
+set / network-instance default protocols ospf instance {{ ospf.name | default('NETGEO') }} version ospf-v2
+set / network-instance default protocols ospf instance {{ ospf.name | default('NETGEO') }} router-id {{ ospf.router_id }}
 {% for area, names in ospf.networks | default([]) | ospf_areas(interfaces) %}
 {% for name in names %}
-set / network-instance default protocols ospf instance NETGEO area {{ area | area_id }} interface {{ sub(name) }} admin-state enable
+set / network-instance default protocols ospf instance {{ ospf.name | default('NETGEO') }} area {{ area | area_id }} interface {{ sub(name) }} admin-state enable
 {% if name == 'system0' or name.startswith('lo') %}
-set / network-instance default protocols ospf instance NETGEO area {{ area | area_id }} interface {{ sub(name) }} passive true
+set / network-instance default protocols ospf instance {{ ospf.name | default('NETGEO') }} area {{ area | area_id }} interface {{ sub(name) }} passive true
 {% endif %}
 {% endfor %}
 {% endfor %}

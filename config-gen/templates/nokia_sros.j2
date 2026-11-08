@@ -40,6 +40,9 @@
 {% for if in interfaces if if.name not in vprn_if.names %}
 {% if if.ip %}
 /configure router "Base" interface "{{ if.name }}" ipv4 primary address {{ if.ip[0] | ip_only }} prefix-length {{ if.ip[0] | prefixlen }}
+{% for a in if.ip[1:] if ':' not in a %}
+/configure router "Base" interface "{{ if.name }}" ipv4 secondary address {{ a | ip_only }} prefix-length {{ a | prefixlen }}
+{% endfor %}
 {% endif %}
 {% if if.loopback and if.name != 'system' %}
 /configure router "Base" interface "{{ if.name }}" loopback true

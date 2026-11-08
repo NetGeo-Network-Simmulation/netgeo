@@ -32,6 +32,9 @@
 {% endif %}
 {% if if.ip %}
 /ip address add address={{ if.ip[0] }} interface={{ if.name }}
+{% for a in if.ip[1:] if ':' not in a %}
+/ip address add address={{ a }} interface={{ if.name }}
+{% endfor %}
 {% endif %}
 {% endfor %}
 {% for vrf in vrfs %}
@@ -48,9 +51,9 @@
 {% endfor %}
 {% endif %}
 {% if ospf %}
-/routing ospf instance add name=default version=2 router-id={{ ospf.router_id }}
+/routing ospf instance add name={{ ospf.name | default('default') }} version=2 router-id={{ ospf.router_id }}
 {% for net in ospf.networks | default([]) | unique(attribute='area') %}
-/routing ospf area add name={{ area_name(net) }} area-id={{ net.area | area_id }} instance=default
+/routing ospf area add name={{ area_name(net) }} area-id={{ net.area | area_id }} instance={{ ospf.name | default('default') }}
 {% endfor %}
 {% for net in ospf.networks | default([]) %}
 /routing ospf interface-template add area={{ area_name(net) }} networks={{ net.prefix | net_addr }}/{{ net.prefix | prefixlen }}{{ ' passive=yes' if net.passive }}

@@ -33,6 +33,9 @@ interface {{ if.name }}
 {% endfor %}
 {% if if.ip %}
  ip address {{ if.ip[0] | ip_only }} {{ if.ip[0] | cidr_to_mask }}
+{% for a in if.ip[1:] if ':' not in a %}
+ ip address {{ a | ip_only }} {{ a | cidr_to_mask }} secondary
+{% endfor %}
 {% else %}
  no ip address
 {% endif %}

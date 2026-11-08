@@ -29,6 +29,9 @@ vrf {{ vrf.name }}
 {% for if in interfaces if if.ip %}
 interface {{ if.name }}{{ ' vrf ' ~ vrf_of.m[if.name] if if.name in vrf_of.m }}
  ip address {{ if.ip[0] }}
+{% for a in if.ip[1:] if ':' not in a %}
+ ip address {{ a }}
+{% endfor %}
 !
 {% endfor %}
 {% if mpls_ifaces and bgp %}

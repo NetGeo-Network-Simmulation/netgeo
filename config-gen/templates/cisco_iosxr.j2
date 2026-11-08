@@ -46,6 +46,9 @@ interface {{ if.name }}
 {% endfor %}
 {% if if.ip %}
  ipv4 address {{ if.ip[0] | ip_only }} {{ if.ip[0] | cidr_to_mask }}
+{% for a in if.ip[1:] if ':' not in a %}
+ ipv4 address {{ a | ip_only }} {{ a | cidr_to_mask }} secondary
+{% endfor %}
 {% endif %}
 {% if not if.loopback %}
  mtu {{ if.mtu + 14 }}
@@ -54,7 +57,7 @@ interface {{ if.name }}
 !
 {% endfor %}
 {% if ospf %}
-router ospf {{ ospf.process_id | default(1) }}
+router ospf {{ ospf.name | default(ospf.process_id | default(1)) }}
  router-id {{ ospf.router_id }}
 {% for area, names in ospf.networks | default([]) | ospf_areas(interfaces) %}
  area {{ area }}

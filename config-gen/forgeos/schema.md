@@ -92,6 +92,7 @@ bgp:
 ```yaml
 ospf:
   process_id: int                # opsional, default 1 (hanya dipakai cisco_iosxe.j2/cisco_iosxr.j2/cisco_nxos.j2/arista_eos.j2; junos/vyos/frr tidak punya konsep process-id terpisah)
+  name: string                   # opsional, nama instance (mikrotik_routeros/nokia_srlinux/cisco_iosxr/cisco_nxos/bird); default per dialek
   router_id: "a.b.c.d"           # wajib
   networks:                      # opsional — daftar network+area
     - prefix: "a.b.c.d/nn"

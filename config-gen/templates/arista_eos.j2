@@ -27,6 +27,9 @@ interface {{ if.name }}
 {% endfor %}
 {% if if.ip %}
    ip address {{ if.ip[0] }}
+{% for a in if.ip[1:] if ':' not in a %}
+   ip address {{ a }} secondary
+{% endfor %}
 {% endif %}
 {% if not if.loopback %}
    mtu {{ if.mtu }}

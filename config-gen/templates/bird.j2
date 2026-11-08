@@ -37,7 +37,7 @@ protocol static {
 {% endif %}
 {% if ospf %}
 
-protocol ospf v2 netgeo {
+protocol ospf v2 {{ ospf.name | default('netgeo') }} {
   ipv4 { import all; export all; };
 {% for area in ospf.networks | default([]) | map(attribute='area') | unique %}
   area {{ area | area_id }} {

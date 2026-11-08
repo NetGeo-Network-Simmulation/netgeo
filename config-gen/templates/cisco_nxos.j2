@@ -48,20 +48,23 @@ interface {{ if.name }}
 {% endfor %}
 {% if if.ip %}
   ip address {{ if.ip[0] }}
+{% for a in if.ip[1:] if ':' not in a %}
+  ip address {{ a }} secondary
+{% endfor %}
 {% endif %}
 {% if not if.loopback %}
   mtu {{ if.mtu }}
 {% endif %}
 {% if ospf %}
 {% for area, names in ospf.networks | default([]) | ospf_areas(interfaces) if if.name in names %}
-  ip router ospf {{ ospf.process_id | default(1) }} area {{ area | area_id }}
+  ip router ospf {{ ospf.name | default(ospf.process_id | default(1)) }} area {{ area | area_id }}
 {% endfor %}
 {% endif %}
   no shutdown
 !
 {% endfor %}
 {% if ospf %}
-router ospf {{ ospf.process_id | default(1) }}
+router ospf {{ ospf.name | default(ospf.process_id | default(1)) }}
   router-id {{ ospf.router_id }}
 !
 {% endif %}

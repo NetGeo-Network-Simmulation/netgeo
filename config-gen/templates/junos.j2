@@ -21,6 +21,9 @@ set system host-name {{ hostname }}
 {% set unit = (ifc.name.split('.')[1:] or ['0'])[0] %}
 {% if ifc.ip %}
 set interfaces {{ phys }} unit {{ unit }} family inet address {{ ifc.ip[0] }}
+{% for a in ifc.ip[1:] if ':' not in a %}
+set interfaces {{ phys }} unit {{ unit }} family inet address {{ a }}
+{% endfor %}
 {% else %}
 set interfaces {{ phys }} unit {{ unit }}
 {% endif %}

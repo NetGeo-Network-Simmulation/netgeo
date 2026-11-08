@@ -21,6 +21,8 @@ def _ospf(dev: Router, old: dict) -> dict | None:
     areas = {i.name: proc.iface_area(i.name) for i in ifaces}
     nets = [{"prefix": str(ip_interface(str(i.ips[0])).network), "area": areas[i.name]} for i in ifaces]
     out = {**old, "enabled": True, "router_id": proc.router_id, "ifaces": list(areas), "areas": areas, "networks": nets}
+    if (name := getattr(proc, "instance_name", None)) is not None:
+        out["name"] = name
     if (passive := getattr(proc, "passive", None)) is not None:  # only the RouterOS console records it
         out["passive"] = sorted(passive)
     return out

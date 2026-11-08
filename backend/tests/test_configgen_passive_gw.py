@@ -38,3 +38,23 @@ def test_host_gateway(vendor, line):
 def test_no_passive_no_gateway_unchanged():
     out = render(_node("routeros", ospf={**_OSPF, "passive": []}), "routeros")
     assert "passive=yes" not in out and "0.0.0.0/0" not in out
+
+
+_TWO = [Interface(id="i1", node_id="n", name="ether1", type="eth", ip=["10.0.1.1/24", "10.9.9.1/30"])]
+
+
+@pytest.mark.parametrize("vendor,needle", [("routeros", "address=10.9.9.1/30"), ("ios", "10.9.9.1 255.255.255.252 secondary"),
+                                           ("eos", "10.9.9.1/30 secondary"), ("nxos", "10.9.9.1/30 secondary"),
+                                           ("iosxr", "10.9.9.1 255.255.255.252 secondary"), ("frr", "ip address 10.9.9.1/30"),
+                                           ("junos", "address 10.9.9.1/30"), ("srl", "ipv4 address 10.9.9.1/30"),
+                                           ("sros", "ipv4 secondary address 10.9.9.1"), ("forgeos", "10.9.9.1/30")])
+def test_every_ipv4_address_of_an_interface_is_rendered(vendor, needle):
+    node = Node(id="n", project_id="p", name="R1", nos=vendor, interfaces=_TWO, intent={})
+    assert needle in render(node, vendor)
+
+
+@pytest.mark.parametrize("vendor,needle", [("routeros", "instance add name=o1 "), ("srl", "ospf instance o1 "),
+                                           ("iosxr", "router ospf o1"), ("nxos", "router ospf o1"), ("bird", "protocol ospf v2 o1 ")])
+def test_ospf_instance_name_is_rendered(vendor, needle):
+    node = Node(id="n", project_id="p", name="R1", nos=vendor, interfaces=_IF, intent={"ospf": {**_OSPF, "name": "o1"}})
+    assert needle in render(node, vendor)
