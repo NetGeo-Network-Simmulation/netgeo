@@ -10,6 +10,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { Eye, EyeOff, Lock, LogIn, ShieldCheck, User } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
+import { useUiStore } from '@/store/uiStore';
 import { applyTheme } from '@/theme/tokens';
 import { useWindowChrome, WindowButtons, BrandGlyph } from '@/components/shell/NativeTitleBar';
 import { cn } from '@/lib/cn';
@@ -49,6 +50,9 @@ export function LoginPage() {
   useEffect(() => {
     applyTheme('dark');
     checkSetup();
+    // Restore the persisted theme: App's effect only re-runs when `theme` changes,
+    // so without this a saved light theme stayed dark after login.
+    return () => applyTheme(useUiStore.getState().theme);
   }, [checkSetup]);
 
   // Focus + prefill once the mode is known.

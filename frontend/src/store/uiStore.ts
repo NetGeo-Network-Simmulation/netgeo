@@ -81,8 +81,9 @@ function rememberProject(id: string | null) {
 }
 
 function initialTheme(): ThemeMode {
-  const saved = localStorage.getItem(THEME_KEY);
-  if (saved === 'light') return 'light';
+  try {
+    if (localStorage.getItem(THEME_KEY) === 'light') return 'light';
+  } catch { /* storage unavailable: default dark */ }
   // 'high-contrast' was removed in v1 (deferred to v2); migrate to 'dark'.
   return 'dark';
 }
@@ -160,7 +161,7 @@ export const useUiStore = create<UiState>((set, get) => ({
 
   setTheme: (mode) => {
     applyTheme(mode);
-    localStorage.setItem(THEME_KEY, mode);
+    try { localStorage.setItem(THEME_KEY, mode); } catch { /* not persisted */ }
     set({ theme: mode });
   },
   toggleTheme: () => {
