@@ -710,9 +710,6 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             )}
           />
         )}
-        <Panel position="bottom-center" className="!mb-3">
-          <EdgeLegend />
-        </Panel>
       </ReactFlow>
       {confirmRequest && (
         <ConfirmDialog
@@ -759,32 +756,6 @@ function CableModeBar({ choice, onChoice, hint }: { choice: CableChoice; onChoic
         {CABLE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>
       <p className="text-[11px] leading-4 text-fg/55">{hint}</p>
-    </div>
-  );
-}
-
-function EdgeLegend() {
-  const entries = [
-    ['Copper', topologyEdgeVisual({ media: 'cat6a', linkType: 'copper' })],
-    ['Fiber', topologyEdgeVisual({ media: 'mmf_om4', linkType: 'fiber' })],
-    ['DAC/AOC', topologyEdgeVisual({ media: 'dac', linkType: 'copper' })],
-    ['Coax', topologyEdgeVisual({ media: 'coax', linkType: 'copper' })],
-    ['Wireless', topologyEdgeVisual({ linkType: 'wireless' })],
-    ['Serial', topologyEdgeVisual({ media: 'serial', linkType: 'virtual' })],
-    ['Unplanned', topologyEdgeVisual({ linkType: 'virtual' })],
-  ] as const;
-  return (
-    <div aria-label="Topology edge legend" className="glass flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg border border-fg/10 px-3 py-1.5 text-[9px] text-fg/55 shadow-glass">
-      {entries.map(([label, visual]) => (
-        <span key={label} className="flex items-center gap-1">
-          <svg width="24" height="8" aria-hidden="true">
-            <line x1="1" y1="4" x2="23" y2="4" stroke={visual.stroke} strokeWidth={visual.strokeWidth} strokeDasharray={visual.strokeDasharray} opacity={visual.opacity} />
-            {visual.rails && <line x1="1" y1="4" x2="23" y2="4" stroke="var(--ng-panel)" strokeWidth={2} />}
-          </svg>
-          {label}
-        </span>
-      ))}
-      <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-success" />port status</span>
     </div>
   );
 }

@@ -2,8 +2,8 @@
  * TopologyToolbar — floating bottom-left tool dock (design §5.1).
  * Add opens the device picker; Select/Link are the canvas tool modes
  * (Select is the default direct-manipulation pointer; Link is a hint mode —
- * links are drawn by dragging between device ports). Group is reserved for a
- * later phase and is disabled so it never reads as a dead control.
+ * links are drawn by dragging between device ports). The cable legend and the
+ * not-yet-available Group action live in the Legend popover.
  *
  * The topology workspace bleeds its canvas to x=0 (AppShell), and the
  * floating nav rail is vertically centered (NavigationRail.tsx) — this dock
@@ -12,9 +12,10 @@
  * this used to borrow `CHROME_INSET`'s 136px meant for chrome the rail
  * actually floats over, leaving a dead gap at the left edge for no reason).
  */
-import { MousePointer2, Spline, Group as GroupIcon, Plus, Trash2 } from 'lucide-react';
+import { MousePointer2, Spline, Plus, Trash2 } from 'lucide-react';
 import { useTopoUiStore } from '@/store/topoUiStore';
 import { useTopologyStore } from '@/store/topologyStore';
+import { LegendPopover } from './LegendPopover';
 import { cn } from '@/lib/cn';
 import { zc } from '@/theme/z';
 
@@ -30,7 +31,7 @@ export function TopologyToolbar() {
 
   return (
     <div className={cn('pointer-events-auto absolute bottom-4 left-4 flex items-center gap-1', zc.workspace)}>
-      <div className="glass flex items-center gap-1 rounded-full border border-fg/12 p-1 shadow-glass">
+      <div className="glass flex items-center gap-0.5 rounded-full border border-fg/10 p-1">
         <button
           onClick={() => openPicker()}
           aria-label="Add device"
@@ -45,7 +46,6 @@ export function TopologyToolbar() {
 
         <ToolButton active={tool === 'select'} onClick={() => setTool('select')} icon={MousePointer2} label="Select" hint="Select (V)" />
         <ToolButton active={tool === 'link'} onClick={() => setTool('link')} icon={Spline} label="Link" hint="Link mode (L) — drag between device ports" />
-        <ToolButton active={false} onClick={() => {}} icon={GroupIcon} label="Group" hint="Grouping — coming in a later phase" disabled />
 
         <span className="mx-0.5 h-6 w-px bg-fg/10" aria-hidden />
 
@@ -64,6 +64,10 @@ export function TopologyToolbar() {
           <Trash2 className="h-4 w-4" />
           <span className="hidden md:inline">Delete</span>
         </button>
+
+        <span className="mx-0.5 h-6 w-px bg-fg/10" aria-hidden />
+
+        <LegendPopover />
       </div>
     </div>
   );
