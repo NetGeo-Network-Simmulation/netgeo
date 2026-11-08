@@ -46,3 +46,10 @@ def test_ws_console_config_persists_and_feeds_configgen(tmp_path, monkeypatch):
     assert "networks=192.168.1.0/24 passive=yes" in cfg, cfg  # N3
     gen = lambda n, **kw: c.post("/api/configs/generate", json={"node_id": n["id"], **kw}, headers=h).json()["content"]  # noqa: E731
     assert "gateway: 192.168.1.1" in gen(host), "N4 forgeos"
+
+
+def test_create_node_from_bundle_alias_stores_listed_id():
+    c, h = TestClient(app), make_auth_headers()
+    pid = c.post("/api/projects", json={"name": "alias"}, headers=h).json()["id"]
+    n = c.post("/api/nodes", json={"project_id": pid, "name": "PA", "device_type_id": "palo-alto-networks:paloalto-pa3410-ngfw"}, headers=h).json()
+    assert n["device_type_id"] == "firewalls:paloalto-pa3410-ngfw" and n["kind"] == "firewall"

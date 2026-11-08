@@ -53,8 +53,8 @@ export function packLabel(dt: DeviceType): string {
 /** Place a pack device; the backend fills its ports from `device_type_id`. */
 export function placePackDevice(projectId: string, dt: DeviceType, pos?: { x: number; y: number }): void {
   const kind = (PACK_KINDS.has(dt.icon ?? '') ? dt.icon : 'switch') as NodeKind;
-  const nos = ((dt as { nos?: string[] | null }).nos?.[0] ?? 'forgeos') as Nos;
-  place(projectId, { label: packLabel(dt), kind, defaultNos: nos }, pos, dt.id);
+  // No nos: dt.nos may list vendor OSes outside the API's Nos enum ("panos" -> 422, node never created); the backend picks the first valid one.
+  place(projectId, { label: packLabel(dt), kind, defaultNos: 'forgeos' }, pos, dt.id, true);
 }
 
 export function placeDevice(projectId: string, key: string, pos?: { x: number; y: number }): void {
@@ -68,6 +68,7 @@ function place(
   tpl: { label: string; kind: NodeKind; defaultNos: Nos },
   pos?: { x: number; y: number },
   deviceTypeId?: string,
+  backendPicksNos = false,
 ): void {
   const { nodes, upsertNode, removeNode, select } = useTopologyStore.getState();
   const { x, y } = pos ?? staggeredPos(nodes.size);
@@ -90,11 +91,11 @@ function place(
   upsertNode(draft);
   select({ nodeId: tempId });
   void nodesApi
-    .create({ project_id: projectId, name: draft.name, kind: draft.kind, nos: draft.nos, mode: 'sim', x, y, device_type_id: deviceTypeId })
+    .create({ project_id: projectId, name: draft.name, kind: draft.kind, ...(backendPicksNos ? {} : { nos: draft.nos }), mode: 'sim', x, y, device_type_id: deviceTypeId })
     .then((real) => {
       removeNode(tempId);
       upsertNode(real);
       select({ nodeId: real.id });
     })
-    .catch(() => {});
+    .catch(() => removeNode(tempId)); // a failed create must not leave a phantom node with no model/NOS
 }

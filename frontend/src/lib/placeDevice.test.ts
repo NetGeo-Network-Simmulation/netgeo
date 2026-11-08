@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { packLabel, packMatches } from './placeDevice';
+import { describe, expect, it, vi } from 'vitest';
+import { packLabel, packMatches, placePackDevice } from './placeDevice';
+import { nodesApi } from '@/api/client';
 import type { DeviceType } from '@/api/client';
 
 const c9300 = { id: 'cisco:cisco-c9300-48p', name: 'Cisco Catalyst 9300-48P', vendor: 'Cisco', sku: 'C9300-48P-E' } as DeviceType;
@@ -16,5 +17,14 @@ describe('packLabel', () => {
   it('drops vendor, brackets and spaces so the hostname is console-safe', () => {
     expect(packLabel({ name: 'Cisco Catalyst 9300-48P (IOS-XE)', vendor: 'Cisco' } as DeviceType)).toBe('Catalyst 9300-48P');
     expect(packLabel({ name: 'MikroTik CCR2116-12G-4S+', vendor: 'MikroTik' } as DeviceType)).toBe('CCR2116-12G-4S+');
+  });
+});
+
+describe('placePackDevice', () => {
+  it('does not send a vendor nos outside the API enum (panos -> 422 left a phantom node)', () => {
+    const create = vi.spyOn(nodesApi, 'create').mockReturnValue(new Promise(() => {}));
+    placePackDevice('p1', { id: 'firewalls:pa3410', name: 'Palo Alto PA-3410', vendor: 'Palo Alto', icon: 'firewall', nos: ['panos', 'forgeos'] } as unknown as DeviceType);
+    expect(create.mock.calls[0]![0]).not.toHaveProperty('nos');
+    expect(create.mock.calls[0]![0]).toMatchObject({ device_type_id: 'firewalls:pa3410', kind: 'firewall' });
   });
 });
