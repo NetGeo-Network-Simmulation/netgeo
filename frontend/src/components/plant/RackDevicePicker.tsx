@@ -75,8 +75,8 @@ export function RackDevicePicker({ px, rackLabel, ruStart, types, busy, onPick, 
     >
       <div className="mb-1.5 flex items-center gap-1 px-0.5">
         <Server className="h-3 w-3 shrink-0 text-fg/50" />
-        <span className="flex-1 truncate text-[10px] font-semibold uppercase tracking-wider text-fg/50">
-          {rackLabel} · U{ruStart}
+        <span className="flex-1 truncate text-[10px] font-medium text-fg/50">
+          {rackLabel}, U{ruStart}
         </span>
         <button
           onClick={onClose}
@@ -105,7 +105,7 @@ export function RackDevicePicker({ px, rackLabel, ruStart, types, busy, onPick, 
         )}
         {results.map((dt) => {
           const ru = dt.physical?.ru;
-          const sub = [dt.vendor, dt.category].filter(Boolean).join(' · ');
+          const sub = [dt.vendor, dt.category].filter(Boolean).join(', ');
           return (
             <button
               key={dt.id}

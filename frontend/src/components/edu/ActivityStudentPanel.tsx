@@ -144,7 +144,7 @@ export function ActivityStudentPanel() {
       >
         <header className="flex items-start gap-2 border-b border-fg/10 px-4 py-3">
           <div className="min-w-0 flex-1">
-            <span className="mb-1 inline-block rounded bg-fg/8 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-fg/55">
+            <span className="mb-1 inline-block rounded bg-fg/8 px-2 py-0.5 text-[10px] font-medium text-fg/55">
               Lab
             </span>
             <h2 className="truncate text-base font-semibold text-fg/90">{activity.name}</h2>
@@ -166,7 +166,7 @@ export function ActivityStudentPanel() {
           )}
 
           <div>
-            <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.05em] text-fg/50">
+            <h3 className="mb-3 text-[11px] font-medium text-fg/50">
               Objectives
             </h3>
             {checks.length === 0 ? (
@@ -371,7 +371,7 @@ function StatusChip({ label, status }: { label: string; status: CheckStatus }) {
       title={`${label}: ${meta.word}`}
     >
       <span className={cn('h-1.5 w-1.5 rounded-full', meta.dot)} aria-hidden />
-      <span className="max-w-[9rem] truncate text-[9px] font-semibold uppercase tracking-wider">
+      <span className="max-w-[9rem] truncate text-[9px] font-medium r">
         {label} {meta.word}
       </span>
     </span>

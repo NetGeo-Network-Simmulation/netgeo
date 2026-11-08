@@ -317,7 +317,7 @@ function CaptureTool() {
           .pcapng
         </button>
         <span className="text-xs text-fg/40">
-          {q.data?.length ?? 0} frames · auto-refresh
+          {q.data?.length ?? 0} frames, auto-refresh
         </span>
       </div>
       {filterError && (
@@ -537,7 +537,7 @@ function TablesTool() {
             <TableCard title="MAC address table">
               {t.mac_table!.map((m, i) => (
                 <p key={i} className="text-fg/60">
-                  vlan {m.vlan} · {m.mac} → {m.port}
+                  vlan {m.vlan}, {m.mac} → {m.port}
                 </p>
               ))}
             </TableCard>
@@ -593,7 +593,7 @@ const sourceCode = (s: string) =>
 function TableCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="rounded-lg border border-fg/10 bg-recess/25 p-3">
-      <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-fg/40">
+      <p className="mb-1 text-[10px] font-medium text-fg/40">
         {title}
       </p>
       {children}

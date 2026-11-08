@@ -143,7 +143,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-fg/50">
+      <span className="mb-1 block text-[11px] font-medium text-fg/50">
         {label}
         {required && <span className="ml-0.5 text-danger">*</span>}
       </span>
@@ -175,7 +175,7 @@ function CaptureButton({
           : 'border-fg/15 bg-recess/40 hover:border-fg/40')
       }
     >
-      <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-fg/55">
+      <span className="flex items-center gap-1.5 text-[11px] font-medium text-fg/55">
         {captured ? (
           <CheckCircle2 className="h-3.5 w-3.5 text-success" />
         ) : (

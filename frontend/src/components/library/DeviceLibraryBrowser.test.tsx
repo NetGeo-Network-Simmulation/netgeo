@@ -80,7 +80,7 @@ describe('DeviceLibraryBrowser', () => {
     vi.spyOn(devicePacksApi, 'list').mockResolvedValue([]);
     await mount([indoor, outdoor]);
     expect(container.textContent).toContain('2 of 2 SKUs');
-    expect(container.textContent).toContain('wireless · outdoor');
+    expect(container.textContent).toContain('wireless, outdoor');
   });
 
   it('asks the server which modules fit each slot instead of deriving it', async () => {

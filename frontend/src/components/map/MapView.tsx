@@ -929,7 +929,7 @@ function topoLinksFC(links: LinkModel[], nodeById: Map<string, NodeModel>): GeoJ
         color: wireless ? '#7C5CFC' : '#27B5C2',
         midLng: (a.lon + b.lon) / 2,
         midLat: (a.lat + b.lat) / 2,
-        label: `${a.name} ↔ ${b.name} · ${link.type}`,
+        label: `${a.name} ↔ ${b.name}, ${link.type}`,
       },
     });
   }
@@ -1675,7 +1675,7 @@ function RfCoverageLayer() {
   return (
     <div className={cn('pointer-events-none absolute bottom-10', CHROME_INSET, zc.workspace)}>
       <div className="rounded-xl border border-fg/15 bg-recess/60 px-3 py-2 shadow-glass backdrop-blur">
-        <p className="mb-1.5 flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-wider text-fg/40">
+        <p className="mb-1.5 flex items-center gap-1.5 text-[9px] font-medium text-fg/40">
           RF Coverage
           {status === 'loading' && (
             <span className="inline-block h-2 w-2 animate-spin rounded-full border-2 border-fg/25 border-t-fg/70" />
@@ -1703,7 +1703,7 @@ function RfCoverageLayer() {
               <span className="text-[10px] text-fg/60">−55</span>
             </div>
             <p className="mt-1 text-[9px] text-fg/35">
-              dBm · best-server · {siteCount} site{siteCount === 1 ? '' : 's'}
+              dBm, best-server, {siteCount} site{siteCount === 1 ? '' : 's'}
             </p>
           </>
         )}
@@ -1826,7 +1826,7 @@ function RfBeamLayer() {
         id: 'rf-beam-chip',
         lat: (a.lat + b.lat) / 2,
         lng: (a.lng + b.lng) / 2,
-        text: `${freqGhz} GHz · ${fmtKm(distM)}`,
+        text: `${freqGhz} GHz, ${fmtKm(distM)}`,
         color,
       },
     ];
@@ -2131,7 +2131,7 @@ function MapClickHandler({
         id: 'measure-dist',
         lat: midLat,
         lng: midLng,
-        text: `${Math.round(measureDist).toLocaleString()} m · ${(measureDist / 1000).toFixed(2)} km`,
+        text: `${Math.round(measureDist).toLocaleString()} m, ${(measureDist / 1000).toFixed(2)} km`,
         color: '#2DD4BF',
       },
     ];
@@ -2184,7 +2184,7 @@ function SignalLegend() {
 
       {/* Signal legend */}
       <div className="glass-strong rounded-xl border border-fg/15 px-3 py-2 shadow-glass">
-        <p className="mb-1.5 text-[9px] font-semibold uppercase tracking-wider text-fg/60">
+        <p className="mb-1.5 text-[9px] font-medium text-fg/60">
           Signal Quality
         </p>
         <div className="flex flex-col gap-0.5">
@@ -2204,7 +2204,7 @@ function SignalLegend() {
 
         <div className="my-1.5 border-t border-fg/10" />
 
-        <p className="mb-1 text-[9px] font-semibold uppercase tracking-wider text-fg/60">
+        <p className="mb-1 text-[9px] font-medium text-fg/60">
           LOS Status
         </p>
         <div className="flex flex-col gap-0.5">
@@ -2298,7 +2298,7 @@ function WeatherBar() {
       <div className="flex items-center gap-2 rounded-full border border-info/30 bg-info/20 px-4 py-1.5 text-xs text-info backdrop-blur">
         <span>🌧</span>
         <span>
-          {rainRateLabel(rainRate)} — {rainRate} mm/hr · Rain fade active
+          {rainRateLabel(rainRate)} — {rainRate} mm/hr, Rain fade active
         </span>
       </div>
     </div>
@@ -2334,7 +2334,7 @@ function GradientLegend() {
   return (
     <div className={cn('pointer-events-none absolute right-4 top-28', zc.workspace)}>
       <div className="glass-strong rounded-xl border border-fg/15 px-3 py-2 shadow-glass">
-        <p className="mb-1.5 text-[9px] font-semibold uppercase tracking-wider text-fg/60">
+        <p className="mb-1.5 text-[9px] font-medium text-fg/60">
           Signal Strength
         </p>
         <div className="flex items-center gap-2">

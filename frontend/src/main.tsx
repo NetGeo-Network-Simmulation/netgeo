@@ -11,12 +11,6 @@ import App from './App';
 import ConsoleWindow from './ConsoleWindow';
 import { consoleNodeIdFromPath } from '@/lib/consolePopout';
 import { ToastProvider } from '@/components/ui/Toast';
-// Design-system fonts (design §2.3): Geist Sans (headings), Inter (body),
-// JetBrains Mono (IP/CLI/ledger). Variable `wght` axis only = lightest bundle;
-// unicode-range in each @font-face lazy-loads only the latin subset at runtime.
-import '@fontsource-variable/geist/wght.css';
-import '@fontsource-variable/inter/wght.css';
-import '@fontsource-variable/jetbrains-mono/wght.css';
 import './theme/globals.css';
 
 const queryClient = new QueryClient({

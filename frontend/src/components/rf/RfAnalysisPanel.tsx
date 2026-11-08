@@ -64,7 +64,7 @@ function StatCard({ label, value, highlight }: { label: string; value: string; h
         (highlight ? 'border-fg/25 bg-fg/10' : 'border-fg/10 bg-recess/40')
       }
     >
-      <p className="text-[10px] uppercase tracking-wide text-fg/40">{label}</p>
+      <p className="text-[10px] text-fg/40">{label}</p>
       <p className={'mt-0.5 font-mono text-sm ' + (highlight ? 'text-fg' : 'text-fg/85')}>{value}</p>
     </div>
   );
@@ -98,7 +98,7 @@ function FieldInput({
 }) {
   return (
     <label className="block rounded-lg border border-fg/10 bg-recess/40 px-2.5 py-2">
-      <span className="text-[10px] uppercase tracking-wide text-fg/40">{label}</span>
+      <span className="text-[10px] text-fg/40">{label}</span>
       <div className="mt-0.5 flex items-center gap-1">
         <input
           type="number"
@@ -179,7 +179,7 @@ function SummaryTab({ res }: { res: PtpResult }) {
       <StatusChip res={res} />
 
       <div>
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-fg/50">RF Parameters</p>
+        <p className="mb-2 text-[11px] font-medium text-fg/50">RF Parameters</p>
         <div className="grid grid-cols-2 gap-2">
           <StatCard label="Distance" value={fmtKm(res.distance_m)} />
           <StatCard label="Frequency" value={`${freqGhz} GHz`} />
@@ -194,7 +194,7 @@ function SummaryTab({ res }: { res: PtpResult }) {
 
       {res.profile && (
         <div>
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-fg/50">Elevation Profile</p>
+          <p className="mb-1.5 text-[11px] font-medium text-fg/50">Elevation Profile</p>
           <TerrainSourceNotice source={res.profile.terrain_source} />
           <div className="mt-1.5">
             <ProfileChart
@@ -286,7 +286,7 @@ function FresnelTab({ res }: { res: PtpResult }) {
     <div className="space-y-3">
       <div className="flex items-center justify-between rounded-lg border border-fg/10 bg-recess/40 px-3 py-2.5">
         <div>
-          <p className="text-[10px] uppercase tracking-wide text-fg/40">Min Fresnel Clearance</p>
+          <p className="text-[10px] text-fg/40">Min Fresnel Clearance</p>
           <p className="mt-0.5 font-mono text-xl text-fg/90">{pct}%</p>
         </div>
         <VerdictBadge ok={res.fresnel_clear} okLabel="Clear" badLabel="Obstructed" />
@@ -345,7 +345,7 @@ function StudySaveLoad({
 
   return (
     <div className="rounded-lg border border-fg/10 bg-recess/30 p-2.5">
-      <p className="mb-1.5 text-[10px] uppercase tracking-wide text-fg/40">Saved Studies</p>
+      <p className="mb-1.5 text-[10px] text-fg/40">Saved Studies</p>
       <Select
         aria-label="Open saved study"
         value=""
@@ -400,7 +400,7 @@ function PtmpResultView({ res }: { res: PtmpResult }) {
   return (
     <div className="space-y-3">
       <div>
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-fg/50">Sector Roll-up</p>
+        <p className="mb-2 text-[11px] font-medium text-fg/50">Sector Roll-up</p>
         <div className="grid grid-cols-3 gap-2">
           <StatCard label="Served" value={`${res.served_count}/${res.cpes.length}`} highlight />
           <StatCard label="Sum PHY" value={`${res.sum_phy_mbps.toFixed(0)} Mbps`} />
@@ -408,7 +408,7 @@ function PtmpResultView({ res }: { res: PtmpResult }) {
         </div>
       </div>
       <div>
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-fg/50">Per-CPE</p>
+        <p className="mb-2 text-[11px] font-medium text-fg/50">Per-CPE</p>
         <div className="space-y-1.5">
           {res.cpes.map((c) => (
             <div key={c.cpe_id} className="rounded-lg border border-fg/10 bg-recess/40 px-2.5 py-1.5">
@@ -456,7 +456,7 @@ function PtmpBody() {
   return (
     <div className="space-y-4">
       <div>
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-fg/50">Sector</p>
+        <p className="mb-2 text-[11px] font-medium text-fg/50">Sector</p>
         <EndpointSelect value={ptmpApId} onChange={setPtmpApId} options={apOptions} label="AP / Tower site" />
         <div className="mt-2">
           <CatalogPicker
@@ -480,7 +480,7 @@ function PtmpBody() {
           <FieldInput label="RX Sens." value={ptmpRxSensitivityDbm} onChange={setPtmpRxSens} suffix="dBm" step={1} />
         </div>
         <label className="mt-2 block rounded-lg border border-fg/10 bg-recess/40 px-2.5 py-2">
-          <span className="text-[10px] uppercase tracking-wide text-fg/40">Model</span>
+          <span className="text-[10px] text-fg/40">Model</span>
           <Select
             value={ptmpModelId}
             onChange={setPtmpModel}
@@ -496,7 +496,7 @@ function PtmpBody() {
       </div>
 
       <div>
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-fg/50">
+        <p className="mb-2 text-[11px] font-medium text-fg/50">
           CPEs ({ptmpCpes.length})
         </p>
         <div className="space-y-1.5">
@@ -633,7 +633,7 @@ function CandidateRow({
 function MiniField({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
   return (
     <label className="flex items-center justify-between gap-1 rounded border border-fg/10 bg-recess/50 px-1.5 py-0.5">
-      <span className="text-[9px] uppercase text-fg/40">{label}</span>
+      <span className="text-[9px] text-fg/40">{label}</span>
       <input
         type="number"
         inputMode="decimal"
@@ -649,7 +649,7 @@ function MiniField({ label, value, onChange }: { label: string; value: number; o
 function ProductSelectResultView({ res }: { res: ProductSelectResult }) {
   return (
     <div>
-      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-fg/50">
+      <p className="mb-2 text-[11px] font-medium text-fg/50">
         Ranked (best margin/cost first)
       </p>
       <div className="space-y-1.5">
@@ -689,7 +689,7 @@ function ProductSelectBody() {
   return (
     <div className="space-y-4">
       <div>
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-fg/50">Link Requirement</p>
+        <p className="mb-2 text-[11px] font-medium text-fg/50">Link Requirement</p>
         <div className="grid grid-cols-2 gap-2">
           <FieldInput label="Distance" value={psDistanceM} onChange={setPsDistance} suffix="m" step={10} min={1} />
           <FieldInput label="Frequency" value={psFreqMhz} onChange={setPsFreq} suffix="MHz" step={100} min={1} />
@@ -699,7 +699,7 @@ function ProductSelectBody() {
           <FieldInput label="RX Height" value={psRxHeightM} onChange={setPsRxHeight} suffix="m" step={1} min={0.1} />
         </div>
         <label className="mt-2 block rounded-lg border border-fg/10 bg-recess/40 px-2.5 py-2">
-          <span className="text-[10px] uppercase tracking-wide text-fg/40">Model</span>
+          <span className="text-[10px] text-fg/40">Model</span>
           <Select
             value={psModelId}
             onChange={setPsModel}
@@ -723,7 +723,7 @@ function ProductSelectBody() {
       </div>
 
       <div>
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-fg/50">
+        <p className="mb-2 text-[11px] font-medium text-fg/50">
           Candidates ({psCandidates.length})
         </p>
         <div className="space-y-1.5">

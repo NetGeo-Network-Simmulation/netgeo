@@ -348,7 +348,7 @@ function NewProjectCard({
     >
       <label
         htmlFor="new-project-name"
-        className="font-mono text-[10px] uppercase tracking-wide text-fg/45"
+        className="text-[10px] text-fg/45"
       >
         New project name
       </label>
@@ -387,7 +387,7 @@ function NewProjectCard({
 function Meta({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col">
-      <span className="font-mono text-[10px] uppercase tracking-wide text-fg/40">{label}</span>
+      <span className="text-[10px] text-fg/40">{label}</span>
       <span className="font-mono text-[13px] text-fg/85">{value}</span>
     </div>
   );
@@ -397,7 +397,7 @@ function Th({ children, className }: { children: ReactNode; className?: string }
   return (
     <th
       className={cn(
-        'px-4 py-2.5 font-mono text-[11px] font-medium uppercase tracking-wider text-fg/45',
+        'px-4 py-2.5 text-[11px] font-medium text-fg/45',
         className,
       )}
     >

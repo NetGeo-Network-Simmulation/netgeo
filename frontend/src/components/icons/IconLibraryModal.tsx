@@ -162,7 +162,7 @@ export function IconLibraryModal() {
         {/* Node assignment section */}
         {node && (
           <div className="rounded-lg border border-fg/10 bg-fg/4 px-3 py-2.5 space-y-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-fg/45">
+            <p className="text-[11px] font-medium text-fg/45">
               Selected node
             </p>
             <div className="flex items-center justify-between gap-2">

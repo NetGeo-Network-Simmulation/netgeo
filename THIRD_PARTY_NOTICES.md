@@ -4,7 +4,7 @@
 
 NetGeo 1.3.0 is licensed under Apache-2.0 (see [LICENSE](LICENSE), [NOTICE](NOTICE)). It depends on the third-party packages below; each stays under its own licence and copyright. The machine-readable list is [sbom/netgeo.cdx.json](sbom/netgeo.cdx.json) (CycloneDX 1.5).
 
-- Distributed (runtime) components: **148** (58 Python, 90 npm)
+- Distributed (runtime) components: **145** (58 Python, 87 npm)
 - Development/build/test only (not distributed): **237**
 
 Licence strings are read from each package's own metadata and are not independently verified. Python entries not pinned in a requirements file are transitive dependencies resolved from an installed environment at generation time.
@@ -92,13 +92,10 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 | watchfiles | 1.2.0 | MIT | https://github.com/samuelcolvin/watchfiles |
 | websockets | 13.0.1 | BSD-3-Clause | https://github.com/python-websockets/websockets |
 
-### npm (90)
+### npm (87)
 
 | Name | Version | Licence | URL |
 |---|---|---|---|
-| @fontsource-variable/geist | 5.2.9 | OFL-1.1 | https://www.npmjs.com/package/@fontsource-variable/geist |
-| @fontsource-variable/inter | 5.2.8 | OFL-1.1 | https://www.npmjs.com/package/@fontsource-variable/inter |
-| @fontsource-variable/jetbrains-mono | 5.2.8 | OFL-1.1 | https://www.npmjs.com/package/@fontsource-variable/jetbrains-mono |
 | @mapbox/jsonlint-lines-primitives | 2.0.3 | MIT | https://www.npmjs.com/package/@mapbox/jsonlint-lines-primitives |
 | @mapbox/point-geometry | 1.1.0 | ISC | https://www.npmjs.com/package/@mapbox/point-geometry |
 | @mapbox/tiny-sdf | 2.2.0 | BSD-2-Clause | https://www.npmjs.com/package/@mapbox/tiny-sdf |

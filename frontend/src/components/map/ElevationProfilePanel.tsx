@@ -24,7 +24,7 @@ function Chip({ color, icon: Icon, label, value }: { color: string; icon: typeof
   return (
     <div className="flex items-center gap-1.5 rounded-lg border border-fg/10 bg-recess/40 px-2.5 py-1">
       <Icon className="h-3.5 w-3.5 shrink-0" style={{ color }} />
-      <span className="text-[10px] uppercase tracking-wide text-fg/40">{label}</span>
+      <span className="text-[10px] text-fg/40">{label}</span>
       <span className="ml-auto text-xs font-medium text-fg/80">{value}</span>
     </div>
   );
@@ -70,7 +70,7 @@ function NumField({
   };
   return (
     <label className="flex items-center gap-1.5 text-[10px] text-fg/50">
-      <span className="uppercase tracking-wide">{label}</span>
+      <span className="">{label}</span>
       <input
         type="number" inputMode="decimal" step={step} min={min}
         value={local}
@@ -121,7 +121,7 @@ export function ElevationProfilePanel() {
         {/* Header */}
         <div className="flex items-center gap-2 border-b border-fg/10 px-3 py-2">
           <Mountain className="h-4 w-4 text-fg" />
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-fg/70">Elevation Profile</h2>
+          <h2 className="text-xs font-medium text-fg/70">Elevation Profile</h2>
           <div className="ml-auto flex items-center gap-3">
             <NumField label="TX" unit="m" value={txH} step={1} min={0} onCommit={(v) => setParams({ txH: v })} />
             <NumField label="RX" unit="m" value={rxH} step={1} min={0} onCommit={(v) => setParams({ rxH: v })} />

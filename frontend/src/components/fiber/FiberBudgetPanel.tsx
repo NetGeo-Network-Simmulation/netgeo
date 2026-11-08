@@ -49,7 +49,7 @@ function BudgetBody({ budget }: { budget: LossBudget }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-fg/50">Optical Budget</p>
+        <p className="text-[11px] font-medium text-fg/50">Optical Budget</p>
         <PassChip passed={budget.passed} />
       </div>
 
@@ -67,7 +67,7 @@ function BudgetBody({ budget }: { budget: LossBudget }) {
       </div>
 
       <div>
-        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-fg/50">GPON Checks</p>
+        <p className="mb-1.5 text-[11px] font-medium text-fg/50">GPON Checks</p>
         <ul className="space-y-1.5">
           {budget.checks.map((c, i) => (
             <li key={i} className="flex items-start gap-2 text-xs leading-relaxed text-fg/70">
@@ -99,7 +99,7 @@ function OtherPaths() {
 
   return (
     <div className="mt-5">
-      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-fg/50">Other ODPs</p>
+      <p className="mb-1.5 text-[11px] font-medium text-fg/50">Other ODPs</p>
       <ul className="space-y-1">
         {others.map((p) => {
           const b = budgets[p.id];
@@ -270,7 +270,7 @@ function BomModal({
           ) : (
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="text-[10px] uppercase tracking-wide text-fg/40">
+                <tr className="text-[10px] text-fg/40">
                   <th className="py-1 pr-2 font-medium">Category</th>
                   <th className="py-1 pr-2 font-medium">Item</th>
                   <th className="py-1 pr-2 text-right font-medium">Qty</th>

@@ -72,7 +72,7 @@ export function ConfigViewer() {
                 i === active ? 'bg-fg/15 text-fg' : 'bg-fg/5 text-fg/60 hover:bg-fg/10',
               )}
             >
-              {a.vendor} · {a.format}
+              {a.vendor}, {a.format}
             </button>
           ))}
         </div>

@@ -44,7 +44,7 @@ export function ContextInspector() {
       )}
     >
       <div className="flex shrink-0 items-center justify-between border-b border-fg/10 px-3 py-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-fg/50">Inspector</span>
+        <span className="text-xs font-medium text-fg/50">Inspector</span>
         <div className="flex items-center gap-1">
           {hasSelection && (
             <button

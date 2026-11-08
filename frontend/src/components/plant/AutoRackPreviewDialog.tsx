@@ -55,8 +55,8 @@ export function AutoRackPreviewDialog({
               <div key={rack.rack_id} className="rounded-xl border border-fg/10 bg-recess/30 p-3">
                 <p className="text-xs font-medium text-fg/85">{rack.name}</p>
                 <p className="mt-1 text-[11px] tabular-nums text-fg/55">
-                  {rack.ru_used}/{rack.ru_height} RU after placement · {rack.power_w} W{rack.power_capacity_w != null ? ` of ${rack.power_capacity_w} W` : ''}
-                  {rack.heat_capacity_w != null ? ` · heat ceiling ${rack.heat_capacity_w} W` : ''}
+                  {rack.ru_used}/{rack.ru_height} RU after placement, {rack.power_w} W{rack.power_capacity_w != null ? ` of ${rack.power_capacity_w} W` : ''}
+                  {rack.heat_capacity_w != null ? `, heat ceiling ${rack.heat_capacity_w} W` : ''}
                 </p>
               </div>
             ))}
@@ -68,7 +68,7 @@ export function AutoRackPreviewDialog({
               <div key={item.node_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-fg/8 px-4 py-3 text-xs last:border-0">
                 <span className="min-w-32 flex-1 font-medium text-fg/85">{item.name}</span>
                 <span className="text-fg/55">{item.kind}</span>
-                <span className="tabular-nums text-fg/70">{item.rack} · {span(item.ru_start, item.ru_span)}</span>
+                <span className="tabular-nums text-fg/70">{item.rack}, {span(item.ru_start, item.ru_span)}</span>
                 <span className="tabular-nums text-fg/45">{item.watts > 0 ? `${item.watts} W` : 'power unknown'}</span>
               </div>
             ))}

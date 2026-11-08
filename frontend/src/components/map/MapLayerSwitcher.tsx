@@ -84,7 +84,7 @@ export function MapLayerSwitcher({ tileStatus = 'ready', offline = null }: MapLa
           role="status"
           className="glass-strong rounded-md border border-fg/15 px-2 py-0.5 text-[11px] font-medium text-fg/55"
         >
-          Offline{offline.region ? ` · ${offline.region}` : ''}
+          Offline{offline.region ? `, ${offline.region}` : ''}
         </span>
       )}
       {tileStatus !== 'ready' && (

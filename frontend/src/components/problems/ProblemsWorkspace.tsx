@@ -377,7 +377,7 @@ export function ProblemsWorkspace() {
                 </div>
                 <p className="mt-3 px-1 text-[11px] text-fg/35">
                   {visible.length} of {counts.all} problem{counts.all === 1 ? '' : 's'}
-                  {acks.size > 0 ? ` · ${acks.size} acknowledged` : ''}
+                  {acks.size > 0 ? `, ${acks.size} acknowledged` : ''}
                 </p>
               </div>
             )}
@@ -516,7 +516,7 @@ function Inspector({
         <div className="p-6 pb-4">
           <div className="mb-2 flex items-center gap-2">
             <Icon className={cn('h-5 w-5', tone)} aria-hidden />
-            <span className={cn('font-mono text-[12px] uppercase tracking-wider', tone)}>{label} event</span>
+            <span className={cn('text-[12px] r', tone)}>{label} event</span>
           </div>
           <h2 className="mb-1 font-display text-xl font-semibold text-fg">{problem.title}</h2>
           <div className="mb-5 font-mono text-[12px] text-fg/55">{problem.node}</div>

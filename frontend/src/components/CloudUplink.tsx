@@ -60,7 +60,7 @@ export function CloudUplink({
   return (
     <section className="space-y-2 rounded-md border border-fg/25 bg-fg/5 p-2.5">
       <div className="flex items-center justify-between">
-        <h4 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-fg/60">
+        <h4 className="flex items-center gap-1.5 text-[11px] font-medium text-fg/60">
           <Globe className="h-3.5 w-3.5" /> Real-world uplink
         </h4>
         <button
@@ -82,13 +82,13 @@ export function CloudUplink({
         {net == null
           ? 'Checking internet…'
           : net.online
-            ? `Internet reachable · ${net.latency_ms ?? '?'} ms${net.source_ip ? ` · src ${net.source_ip}` : ''}`
+            ? `Internet reachable, ${net.latency_ms ?? '?'} ms${net.source_ip ? `, src ${net.source_ip}` : ''}`
             : 'No internet from host'}
       </div>
 
       {/* Adapter selector */}
       <label className="block space-y-1">
-        <span className="text-[10px] font-medium uppercase tracking-wide text-fg/45">
+        <span className="text-[10px] font-medium text-fg/45">
           Host adapter
         </span>
         {ifaces == null ? (
@@ -107,8 +107,8 @@ export function CloudUplink({
                 i.name +
                 (i.is_primary ? ' ★' : '') +
                 (i.is_virtual ? ' (virtual)' : '') +
-                (i.ipv4[0] ? ` · ${i.ipv4[0]}` : '') +
-                (i.is_up ? '' : ' · down'),
+                (i.ipv4[0] ? `, ${i.ipv4[0]}` : '') +
+                (i.is_up ? '' : ', down'),
             }))}
             className="w-full"
           />
@@ -117,7 +117,7 @@ export function CloudUplink({
 
       {/* NAT vs bridge */}
       <label className="block space-y-1">
-        <span className="text-[10px] font-medium uppercase tracking-wide text-fg/45">Mode</span>
+        <span className="text-[10px] font-medium text-fg/45">Mode</span>
         <div className="flex rounded-md border border-fg/10 bg-recess/20 p-0.5">
           {(['nat', 'bridge'] as UplinkMode[]).map((m) => (
             <button

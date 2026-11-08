@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:6f26e355-d9f3-5189-8ea7-04bed9a47469",
+  "serialNumber": "urn:uuid:08d1b03a-06c6-5510-8fb5-577c25b32bd3",
   "version": 1,
   "metadata": {
     "tools": {
@@ -1031,69 +1031,6 @@
         {
           "type": "website",
           "url": "https://www.npmjs.com/package/@esbuild/win32-x64"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40fontsource-variable/geist@5.2.9",
-      "name": "@fontsource-variable/geist",
-      "version": "5.2.9",
-      "scope": "required",
-      "licenses": [
-        {
-          "license": {
-            "id": "OFL-1.1"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40fontsource-variable/geist@5.2.9",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@fontsource-variable/geist"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40fontsource-variable/inter@5.2.8",
-      "name": "@fontsource-variable/inter",
-      "version": "5.2.8",
-      "scope": "required",
-      "licenses": [
-        {
-          "license": {
-            "id": "OFL-1.1"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40fontsource-variable/inter@5.2.8",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@fontsource-variable/inter"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40fontsource-variable/jetbrains-mono@5.2.8",
-      "name": "@fontsource-variable/jetbrains-mono",
-      "version": "5.2.8",
-      "scope": "required",
-      "licenses": [
-        {
-          "license": {
-            "id": "OFL-1.1"
-          }
-        }
-      ],
-      "purl": "pkg:npm/%40fontsource-variable/jetbrains-mono@5.2.8",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.npmjs.com/package/@fontsource-variable/jetbrains-mono"
         }
       ]
     },

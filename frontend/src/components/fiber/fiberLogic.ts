@@ -12,9 +12,9 @@ export const GPON_LABEL: Record<GponClass, string> = {
 };
 
 export const GPON_OPTIONS: { id: GponClass; label: string }[] = [
-  { id: 'b_plus', label: 'B+ · 28 dB' },
-  { id: 'c_plus', label: 'C+ · 32 dB' },
-  { id: 'c2', label: 'C2 · 32 dB' },
+  { id: 'b_plus', label: 'B+, 28 dB' },
+  { id: 'c_plus', label: 'C+, 32 dB' },
+  { id: 'c2', label: 'C2, 32 dB' },
 ];
 
 /** Common physical/logical split ratios offered by the splitter button. */

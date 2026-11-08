@@ -31,7 +31,7 @@ export function portCompatibility(a: Interface, b: Interface, choice: CableChoic
   }
   if (picked === 'wireless') return { ok: true, reason: 'Wireless radios are compatible.', media: null, linkType: 'wireless' };
   const linkType: LinkType = ['mmf_om3', 'mmf_om4', 'smf_os2', 'gpon_drop'].includes(picked) ? 'fiber' : 'copper';
-  return { ok: true, reason: `${picked} · ${Math.min(a.speed, b.speed)} Mbps`, media: picked, linkType };
+  return { ok: true, reason: `${picked}, ${Math.min(a.speed, b.speed)} Mbps`, media: picked, linkType };
 }
 
 export function candidatePorts(interfaces: Interface[], nodeId: string): Interface[] {

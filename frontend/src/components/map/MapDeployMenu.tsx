@@ -101,7 +101,7 @@ export function MapDeployMenu({ px, lat, lon, onClose, siteId }: Props) {
     >
       {/* Header */}
       <div className="mb-1.5 flex items-center justify-between px-1">
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-fg/50">
+        <span className="text-[10px] font-medium text-fg/50">
           Deploy device here
         </span>
         <button
@@ -135,7 +135,7 @@ export function MapDeployMenu({ px, lat, lon, onClose, siteId }: Props) {
 
       {/* Separator + presets */}
       <div className="border-t border-fg/10 pt-1.5">
-        <p className="mb-1 px-1 text-[9px] font-semibold uppercase tracking-wider text-fg/35">
+        <p className="mb-1 px-1 text-[9px] font-medium text-fg/35">
           Preset
         </p>
         <div className="grid grid-cols-3 gap-1">

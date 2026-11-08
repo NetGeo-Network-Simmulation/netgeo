@@ -225,7 +225,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             pulseReverse: pulse ? pulse.fromNode === target : false,
             // Bandwidth pill shows whenever the link carries a rate (n8n-look),
             // no overlay required; no data → no label (never fabricated).
-            label: `${visual.label}${l.bandwidth ? ` · ${l.bandwidth >= 1000 ? `${l.bandwidth / 1000}G` : `${l.bandwidth}M`}` : ''}${cable?.label === 'estimate' ? ` · ${cable.length_m} m estimate` : ''}`,
+            label: `${visual.label}${l.bandwidth ? `, ${l.bandwidth >= 1000 ? `${l.bandwidth / 1000}G` : `${l.bandwidth}M`}` : ''}${cable?.label === 'estimate' ? `, ${cable.length_m} m estimate` : ''}`,
             mediaLabel: visual.label,
             statusFill: visual.statusFill,
             zigzag: visual.zigzag,
@@ -660,7 +660,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
               <CableModeBar
                 choice={cableChoice}
                 onChoice={(choice) => { setCableChoice(choice); cancelCable(); }}
-                hint={cableStart ? `A: ${nodesMap.get(cableStart.nodeId)?.name} · ${cableStart.port.name}. Click device B.` : 'Click device A, choose a free port, then click device B.'}
+                hint={cableStart ? `A: ${nodesMap.get(cableStart.nodeId)?.name}, ${cableStart.port.name}. Click device B.` : 'Click device A, choose a free port, then click device B.'}
               />
             )}
             {lastRePort?.projectId === projectId && (

@@ -351,7 +351,7 @@ function DeviceRow({ node, active, onSelect }: { node: NodeModel; active: boolea
           {node.name}
         </span>
         <span className="mt-0.5 block truncate text-[11px] text-fg/45">
-          {NOS_LABEL[node.nos]} · {node.kind}
+          {NOS_LABEL[node.nos]}, {node.kind}
         </span>
       </span>
     </button>

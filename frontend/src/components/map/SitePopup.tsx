@@ -285,7 +285,7 @@ export function SitePopup({ site, px, onClose }: Props) {
         {/* Devices + links — scrollable so a busy site still fits on screen (f). */}
         <div className="ng-scroll max-h-80 overflow-y-auto px-3.5 py-2.5">
           <div className="mb-3">
-            <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-fg/40">
+            <p className="mb-1 text-[10px] font-medium text-fg/40">
               Devices ({devicesAtSite.length})
             </p>
             {devicesAtSite.length === 0 ? (
@@ -314,7 +314,7 @@ export function SitePopup({ site, px, onClose }: Props) {
           ) : (
             linkGroups.map((g) => (
               <div key={g.type} className="mb-2 last:mb-0">
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-fg/40">
+                <p className="mb-1 text-[10px] font-medium text-fg/40">
                   {g.label} ({g.rows.length})
                 </p>
                 <table className="w-full text-left text-[11px]">

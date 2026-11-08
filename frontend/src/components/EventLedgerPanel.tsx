@@ -112,8 +112,8 @@ export function EventLedgerPanel() {
           {simMode ? 'Simulation' : 'Realtime'}
         </span>
         <span className="font-mono text-[11px] text-fg/50">
-          t={q.data ? q.data.sim_time.toFixed(6) : '—'}s · event {total}
-          {q.data ? ` · ${q.data.pending_events} queued` : ''}
+          t={q.data ? q.data.sim_time.toFixed(6) : '—'}s, event {total}
+          {q.data ? `, ${q.data.pending_events} queued` : ''}
         </span>
 
         <div className="relative ml-1">
@@ -185,7 +185,7 @@ export function EventLedgerPanel() {
         ) : (
           <table className="w-full border-collapse">
             <thead className="sticky top-0 z-10">
-              <tr className="glass-strong text-left font-display text-[9px] uppercase tracking-wider text-fg/45">
+              <tr className="glass-strong text-left font-display text-[9px] text-fg/45">
                 <th className="px-2 py-1.5 font-medium">Time</th>
                 <th className="px-1 py-1.5 font-medium">Device</th>
                 <th className="px-1 py-1.5 font-medium">Layer</th>
@@ -236,7 +236,7 @@ function LedgerRow({
     <tr
       onClick={onPick}
       onDoubleClick={onJump}
-      title={`Click: locate & highlight · Double-click: rewind to this event\n${r.info ?? ''}`}
+      title={`Click: locate & highlight, Double-click: rewind to this event\n${r.info ?? ''}`}
       className="cursor-pointer border-b border-fg/5 hover:bg-fg/8"
     >
       <td className="whitespace-nowrap px-2 py-0.5 tabular-nums text-fg/40">{r.t.toFixed(6)}</td>

@@ -351,7 +351,7 @@ function ManualForm({ onDone }: { onDone: () => void }) {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block space-y-1">
-      <span className="text-[10px] font-medium uppercase tracking-wide text-fg/40">{label}</span>
+      <span className="text-[10px] font-medium text-fg/40">{label}</span>
       {children}
     </label>
   );

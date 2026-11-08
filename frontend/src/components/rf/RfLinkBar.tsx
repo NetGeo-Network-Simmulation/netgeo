@@ -55,7 +55,7 @@ function ParamChip({
 }) {
   return (
     <div className="flex items-center gap-1.5 rounded-md border border-fg/15 bg-recess/50 px-2 py-1">
-      <span className="text-[9px] font-semibold uppercase tracking-wider text-fg/40">{label}</span>
+      <span className="text-[9px] font-medium text-fg/40">{label}</span>
       {children}
     </div>
   );

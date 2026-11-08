@@ -279,7 +279,7 @@ function BomPreview({
         <header className="mb-8 border-b-2 border-[#1F1E1D] pb-4">
           <h2 className="font-display text-2xl font-bold">NetGeo — {title}</h2>
           <div className="mt-3 font-mono text-[11px] text-[#494740]">
-            Generated {new Date().toISOString().slice(0, 10)} · {rows.reduce((s, r) => s + r.qty, 0)} items
+            Generated {new Date().toISOString().slice(0, 10)}, {rows.reduce((s, r) => s + r.qty, 0)} items
           </div>
         </header>
         <table className="w-full border-collapse text-left">

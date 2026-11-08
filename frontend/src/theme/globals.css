@@ -315,13 +315,13 @@ html.native-shell body {
 }
 .ng-popup-coord {
   margin: 0;
-  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace;
   font-size: 10px;
   color: var(--ng-fg-subtle, rgba(255, 255, 255, 0.4));
 }
 .ng-popup-ip {
   margin: 0;
-  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace;
   font-size: 11px;
   font-weight: 600;
   color: #5aa9ff;

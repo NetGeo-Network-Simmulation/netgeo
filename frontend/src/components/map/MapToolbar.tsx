@@ -152,7 +152,7 @@ export function MapToolbar() {
                   by Tab even though it's visually hidden until then. */}
               <div className="pointer-events-auto absolute left-[calc(100%+10px)] top-1/2 hidden -translate-y-1/2 group-hover:block group-focus-within:block">
                 <div className="glass-strong flex flex-col gap-0.5 rounded-lg border border-fg/15 p-1.5 shadow-glass-lg">
-                  <p className="px-1.5 pb-0.5 text-[9px] font-semibold uppercase tracking-wide text-fg/45">
+                  <p className="px-1.5 pb-0.5 text-[9px] font-medium text-fg/45">
                     {group.label}
                   </p>
                   {group.tools.map(({ tool: t, icon: SubIcon, label, color: c }) => (
@@ -218,7 +218,7 @@ export function MapToolbar() {
           <div className="pointer-events-auto absolute left-[calc(100%+10px)] top-1/2 -translate-y-1/2 hidden w-56 group-hover:block group-focus-within:block">
             <div className="glass-strong rounded-lg border border-fg/15 p-3 shadow-glass-lg">
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-[10px] font-semibold uppercase tracking-wide text-fg/50">
+                <span className="text-[10px] font-medium text-fg/50">
                   Rain Rate
                 </span>
                 <span className="font-mono text-xs text-info">

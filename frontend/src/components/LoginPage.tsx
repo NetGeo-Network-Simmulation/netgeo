@@ -148,7 +148,7 @@ export function LoginPage() {
           <form onSubmit={handleSubmit} className="space-y-4 px-8 py-6">
             {/* Username */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium uppercase tracking-wide text-fg/50">
+              <label className="block text-xs font-medium text-fg/50">
                 Username
               </label>
               <div className="relative">
@@ -172,7 +172,7 @@ export function LoginPage() {
 
             {/* Password */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium uppercase tracking-wide text-fg/50">
+              <label className="block text-xs font-medium text-fg/50">
                 {isSetup ? 'New password' : 'Password'}
               </label>
               <div className="relative">
@@ -210,7 +210,7 @@ export function LoginPage() {
             {/* Confirm password — setup mode only */}
             {isSetup && (
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium uppercase tracking-wide text-fg/50">
+                <label className="block text-xs font-medium text-fg/50">
                   Confirm password
                 </label>
                 <div className="relative">

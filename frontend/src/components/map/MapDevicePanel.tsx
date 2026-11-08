@@ -90,7 +90,7 @@ export function MapDevicePanel() {
 
           {/* Signal Settings */}
           <section>
-            <h4 className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-fg/40">
+            <h4 className="mb-2 flex items-center gap-1.5 text-[10px] font-medium text-fg/40">
               <Signal className="h-3 w-3" /> Signal Settings
             </h4>
             <div className="space-y-2.5">
@@ -136,7 +136,7 @@ export function MapDevicePanel() {
 
           {/* Antenna Height */}
           <section>
-            <h4 className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-fg/40">
+            <h4 className="mb-2 flex items-center gap-1.5 text-[10px] font-medium text-fg/40">
               <Mountain className="h-3 w-3" /> Antenna Height (m AGL)
             </h4>
             <div className="flex items-center gap-2">
@@ -165,7 +165,7 @@ export function MapDevicePanel() {
           {/* Links & Signal Quality */}
           {myLinks.length > 0 && (
             <section>
-              <h4 className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-fg/40">
+              <h4 className="mb-2 text-[10px] font-medium text-fg/40">
                 Connected Links
               </h4>
               <ul className="space-y-1.5">
@@ -224,7 +224,7 @@ export function MapDevicePanel() {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className={cn('block space-y-1')}>
-      <span className="text-[10px] font-medium uppercase tracking-wide text-fg/40">{label}</span>
+      <span className="text-[10px] font-medium text-fg/40">{label}</span>
       {children}
     </label>
   );

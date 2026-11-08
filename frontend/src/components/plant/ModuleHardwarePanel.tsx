@@ -57,7 +57,7 @@ function modulePorts(module: ModuleType | undefined): string {
   if (!module?.ports.length) return 'tanpa port';
   return module.ports
     .map((port) => `${port.count ?? 1}× ${port.type ?? 'port'}${port.speed_mbps ? ` ${port.speed_mbps / 1000}G` : ''}`)
-    .join(' · ');
+    .join(', ');
 }
 
 function moduleIcon(category: string) {
@@ -183,7 +183,7 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
         <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-fg/10 text-fg"><Boxes className="size-4.5" /></div>
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold text-fg">Device hardware</h2>
-          <p className="truncate text-[11px] text-fg/50">{node ? `${node.name} · ${deviceType?.name ?? node.device_type_id ?? 'custom device'}` : 'Select a device to manage modules'}</p>
+          <p className="truncate text-[11px] text-fg/50">{node ? `${node.name}, ${deviceType?.name ?? node.device_type_id ?? 'custom device'}` : 'Select a device to manage modules'}</p>
         </div>
         <button type="button" onClick={onClose} aria-label="Close modules panel" className="grid size-11 place-items-center rounded-lg text-fg/55 hover:bg-fg/10 hover:text-fg">
           <X className="size-4" />
@@ -198,8 +198,8 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
         ) : (
           <div className="grid min-h-[360px] grid-cols-[240px_minmax(0,1fr)] gap-4 max-[1279px]:grid-cols-[210px_minmax(0,1fr)]">
             <section aria-labelledby="physical-compatible-heading" className="min-w-0 rounded-xl border border-fg/10 bg-recess/20 p-3">
-              <h3 id="physical-compatible-heading" className="text-[11px] font-semibold uppercase tracking-wider text-fg/45">
-                {target ? `Compatible parts · ${target.id}` : 'Compatible modules'}
+              <h3 id="physical-compatible-heading" className="text-[11px] font-medium text-fg/45">
+                {target ? `Compatible parts, ${target.id}` : 'Compatible modules'}
               </h3>
               {target ? (
                 compatible.isLoading ? <p role="status" className="mt-3 text-xs text-fg/50">Memeriksa kompatibilitas…</p> : (
@@ -219,11 +219,11 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
               ) : slotFits.some((query) => query.isLoading) ? <p role="status" className="mt-3 text-xs text-fg/45">Loading modules…</p> : staticParts.length ? (
                 <>
                   <ul className="mt-2 space-y-1.5">
-                    {staticParts.map((module) => <li key={module.part} className="rounded-lg border border-fg/10 bg-fg/5 p-2"><p className="truncate text-xs font-medium text-fg/80">{module.display_name || module.part}</p><p className="mt-0.5 truncate font-mono text-[10px] text-fg/40">{module.part} · {modulePorts(module)}</p></li>)}
+                    {staticParts.map((module) => <li key={module.part} className="rounded-lg border border-fg/10 bg-fg/5 p-2"><p className="truncate text-xs font-medium text-fg/80">{module.display_name || module.part}</p><p className="mt-0.5 truncate font-mono text-[10px] text-fg/40">{module.part}, {modulePorts(module)}</p></li>)}
                   </ul>
                   <p className="mt-2 text-[10px] text-fg/40">Pilih slot atau cage, lalu seret part ke target.</p>
                 </>
-              ) : <p className="mt-3 text-xs leading-relaxed text-fg/45">Fixed configuration · no compatible field modules.</p>}
+              ) : <p className="mt-3 text-xs leading-relaxed text-fg/45">Fixed configuration, no compatible field modules.</p>}
             </section>
 
             <section aria-labelledby="physical-faceplate-heading" className="min-w-0 space-y-4">
@@ -232,7 +232,7 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
                 <>
                   <DevicePreview3D family={deviceType.chassis_asset} label={deviceType.name} fidelity={deviceType.fidelity} />
                   <div className="rounded-xl border border-fg/10 bg-fg/5 p-3">
-                    <p className="text-xs font-semibold text-fg/85">{deviceType.vendor ?? 'NetGeo'} · {deviceType.name}</p>
+                    <p className="text-xs font-semibold text-fg/85">{deviceType.vendor ?? 'NetGeo'}, {deviceType.name}</p>
                     <p className="mt-1 text-xs leading-relaxed text-fg/55">{deviceType.description || 'No physical description is available for this SKU.'}</p>
                   </div>
                 </>
@@ -246,7 +246,7 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
 
               <section aria-labelledby="module-slots-heading">
                 <div className="mb-2 flex items-center justify-between">
-                  <h3 id="module-slots-heading" className="text-[11px] font-semibold uppercase tracking-wider text-fg/45">Slots</h3>
+                  <h3 id="module-slots-heading" className="text-[11px] font-medium text-fg/45">Slots</h3>
                   <span className="text-[10px] text-fg/40">Klik target, lalu seret part</span>
                 </div>
                 {slots.length ? (
@@ -264,11 +264,11 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
                       />
                     ))}
                   </div>
-                ) : <p className="rounded-lg border border-dashed border-fg/15 p-3 text-xs text-fg/45">Fixed device · tidak ada slot modul.</p>}
+                ) : <p className="rounded-lg border border-dashed border-fg/15 p-3 text-xs text-fg/45">Fixed device, tidak ada slot modul.</p>}
               </section>
 
               <section aria-labelledby="module-cages-heading">
-                <h3 id="module-cages-heading" className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-fg/45">Transceiver cages</h3>
+                <h3 id="module-cages-heading" className="mb-2 text-[11px] font-medium text-fg/45">Transceiver cages</h3>
                 {cages.length ? (
                   <div className="grid grid-cols-2 gap-2">
                     {cages.map((cage) => (
@@ -300,7 +300,7 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
         {message && <p role="status" className={cn('rounded-lg border p-3 text-xs', message.includes('terpasang') || message.includes('dilepas') ? 'border-success/25 bg-success/10 text-success' : 'border-warning/25 bg-warning/10 text-fg/75')}>{message}</p>}
 
         <section aria-labelledby="rack-power-heading" className="border-t border-fg/10 pt-4">
-          <h3 id="rack-power-heading" className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-fg/45">Rack power & heat</h3>
+          <h3 id="rack-power-heading" className="mb-2 text-[11px] font-medium text-fg/45">Rack power & heat</h3>
           <div className="space-y-2">
             {racks.map((rack, index) => <PowerCard key={rack.id} rack={rack} query={powerQueries[index]!} />)}
             {!racks.length && <p className="text-xs text-fg/45">Tidak ada rack pada site ini.</p>}
@@ -332,12 +332,12 @@ function SlotTarget({ slot, module, active, busy, onSelect, onDrop, onRemove }: 
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-[10px] font-semibold uppercase text-fg/55">{slot.id} · {slot.position ?? 'internal'}</span>
+        <span className="font-mono text-[10px] font-semibold uppercase text-fg/55">{slot.id}, {slot.position ?? 'internal'}</span>
         <span className={cn('rounded px-1.5 py-0.5 text-[9px] font-medium uppercase', installed ? 'bg-success/15 text-success' : 'bg-fg/10 text-fg/45')}>{slot.state}</span>
       </div>
       <p className="mt-2 truncate text-xs font-medium text-fg/85" title={slot.part ?? undefined}>{slot.part ?? (consumed ? `oleh ${slot.consumed_by}` : 'Drop module here')}</p>
       {module && <ModulePortPreview module={module} />}
-      <p className="mt-1 line-clamp-2 text-[10px] text-fg/45">{module ? modulePorts(module) : `${slot.form_factor ?? slot.slot_type} · ${slot.accepts.join(', ')}`}</p>
+      <p className="mt-1 line-clamp-2 text-[10px] text-fg/45">{module ? modulePorts(module) : `${slot.form_factor ?? slot.slot_type}, ${slot.accepts.join(', ')}`}</p>
       {installed && (
         <span
           role="button"
@@ -406,7 +406,7 @@ function PartRow({ row, busy, onDragStart, onInstall }: { row: CompatibleModule;
       <Icon className="size-4 shrink-0 text-fg/45" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-xs font-medium text-fg/80">{row.module.display_name || row.module.part}</p>
-        <p className="truncate font-mono text-[10px] text-fg/40">{row.module.part} · {reason ?? modulePorts(row.module)}</p>
+        <p className="truncate font-mono text-[10px] text-fg/40">{row.module.part}, {reason ?? modulePorts(row.module)}</p>
       </div>
       <button type="button" disabled={!row.ok || busy} onClick={onInstall} className="min-h-9 rounded-md border border-fg/15 px-2 text-[10px] font-medium text-fg/60 hover:border-fg/40 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40">Install</button>
     </div>
@@ -424,13 +424,13 @@ function PowerCard({ rack, query }: { rack: Rack; query: { data?: RackPowerRepor
         {report.redundancy.insufficient > 0 ? <span className="flex items-center gap-1 text-[10px] text-danger"><AlertTriangle className="size-3" />Insufficient PSU</span> : <span className="flex items-center gap-1 text-[10px] text-success"><CheckCircle2 className="size-3" />{report.redundancy.redundant} redundant</span>}
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2 font-mono tabular-nums">
-        <div className="rounded-md bg-recess/35 p-2"><p className="text-[9px] uppercase text-fg/40">Typical</p><p className="mt-0.5 text-sm text-fg/85">{report.totals.typical_w} W</p><p className="text-[10px] text-fg/45">{report.totals.typical_btu_h} BTU/h</p></div>
-        <div className="rounded-md bg-recess/35 p-2"><p className="text-[9px] uppercase text-fg/40">Maximum</p><p className="mt-0.5 text-sm text-fg/85">{report.totals.max_w} W</p><p className="text-[10px] text-fg/45">{report.totals.max_btu_h} BTU/h</p></div>
+        <div className="rounded-md bg-recess/35 p-2"><p className="text-[10px] text-fg/40">Typical</p><p className="mt-0.5 text-sm text-fg/85">{report.totals.typical_w} W</p><p className="text-[10px] text-fg/45">{report.totals.typical_btu_h} BTU/h</p></div>
+        <div className="rounded-md bg-recess/35 p-2"><p className="text-[10px] text-fg/40">Maximum</p><p className="mt-0.5 text-sm text-fg/85">{report.totals.max_w} W</p><p className="text-[10px] text-fg/45">{report.totals.max_btu_h} BTU/h</p></div>
       </div>
       {report.unknown_count > 0 && (
         <details className="mt-2 text-[10px] text-warning">
           <summary className="cursor-pointer">{report.unknown_count} wattage figures unknown (not zero)</summary>
-          <ul className="mt-1 space-y-0.5 pl-4 text-fg/55">{report.unknown.map((item, index) => <li key={`${item.node_id}-${item.item}-${item.field}-${index}`} className="list-disc">{item.node ?? item.item ?? 'device'} · {item.field}: {item.reason}</li>)}</ul>
+          <ul className="mt-1 space-y-0.5 pl-4 text-fg/55">{report.unknown.map((item, index) => <li key={`${item.node_id}-${item.item}-${item.field}-${index}`} className="list-disc">{item.node ?? item.item ?? 'device'}, {item.field}: {item.reason}</li>)}</ul>
         </details>
       )}
     </article>

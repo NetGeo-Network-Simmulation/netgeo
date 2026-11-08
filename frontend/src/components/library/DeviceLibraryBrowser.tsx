@@ -95,7 +95,7 @@ export function DeviceLibraryBrowser({ types, isLoading, isError, error, onChang
             <Select aria-label="Category" value={category} onChange={setCategory} options={[{ value: 'all', label: 'All categories' }, ...categories.map((value) => ({ value, label: value }))]} className="w-full" />
             <Select aria-label="Placement" value={placement} onChange={(value) => setPlacement(value as Placement)} options={[{ value: 'all', label: 'Any placement' }, { value: 'indoor', label: 'Indoor' }, { value: 'outdoor', label: 'Outdoor' }]} className="w-full" />
           </div>
-          <p className="text-[10px] font-medium uppercase tracking-wider text-fg/40">{filtered.length} of {all.length} SKUs</p>
+          <p className="text-[10px] font-medium text-fg/40">{filtered.length} of {all.length} SKUs</p>
         </div>
         {filtered.length ? (
           <div ref={listRef} role="listbox" aria-label="Device SKUs" tabIndex={0} aria-activedescendant={selected ? `device-${selected.id}` : undefined} onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)} onKeyDown={(event) => {
@@ -108,7 +108,7 @@ export function DeviceLibraryBrowser({ types, isLoading, isError, error, onChang
             <div className="relative" style={{ height: filtered.length * ROW_HEIGHT }}>
               {visible.map((item, offset) => <button key={item.id} id={`device-${item.id}`} role="option" aria-selected={item.id === selected?.id} onClick={() => setSelectedId(item.id)} className={cn('absolute left-0 flex w-full items-center gap-3 border-b border-fg/8 px-3 text-left transition-colors hover:bg-fg/5', item.id === selected?.id && 'bg-fg/10')} style={{ height: ROW_HEIGHT, top: (start + offset) * ROW_HEIGHT }}>
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-fg/8 text-xs font-bold uppercase text-fg/60">{(item.vendor ?? item.name).slice(0, 2)}</span>
-                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-fg/90">{item.name}</span><span className="block truncate text-[11px] text-fg/40">{item.vendor ?? 'NetGeo'} · {item.category} · {devicePlacement(item)}</span></span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-fg/90">{item.name}</span><span className="block truncate text-[11px] text-fg/40">{item.vendor ?? 'NetGeo'}, {item.category}, {devicePlacement(item)}</span></span>
                 <FidelityLabel fidelity={item.fidelity} />
               </button>)}
             </div>
@@ -138,5 +138,5 @@ function ModulesPane({ device }: { device: DeviceType }) {
 /** The backend decides what fits (`GET /device-types/{id}/compatible-modules`); nothing is re-derived here. */
 function SlotModules({ device, slot }: { device: DeviceType; slot: DeviceSlot }) {
   const fits = useQuery({ queryKey: ['device-type-modules', device.id, slot.id], queryFn: () => deviceTypesApi.compatibleModules(device.id, { slot_id: slot.id }), staleTime: 60_000 });
-  return <section className="rounded-lg border border-fg/10 bg-fg/3 p-3"><div className="flex items-start justify-between gap-2"><div><h4 className="text-xs font-semibold text-fg/85">{slot.id}</h4><p className="text-[10px] uppercase tracking-wider text-fg/40">{slot.slot_type} · {slot.position ?? 'position unspecified'}</p></div>{slot.default_module && <Badge tone="good">Default {slot.default_module}</Badge>}</div><div className="mt-2 flex flex-wrap gap-1.5">{fits.isLoading ? <span role="status" className="text-xs text-fg/45">Loading compatible modules…</span> : fits.isError ? <span role="alert" className="text-xs text-danger">Couldn’t load compatible modules: {(fits.error as unknown as ApiError).message}</span> : fits.data?.length ? fits.data.map((row) => <Badge key={row.module.part}>{row.module.part}</Badge>) : <span className="text-xs text-fg/40">No compatible modules in enabled packs.</span>}</div></section>;
+  return <section className="rounded-lg border border-fg/10 bg-fg/3 p-3"><div className="flex items-start justify-between gap-2"><div><h4 className="text-xs font-semibold text-fg/85">{slot.id}</h4><p className="text-[10px] text-fg/40">{slot.slot_type}, {slot.position ?? 'position unspecified'}</p></div>{slot.default_module && <Badge tone="good">Default {slot.default_module}</Badge>}</div><div className="mt-2 flex flex-wrap gap-1.5">{fits.isLoading ? <span role="status" className="text-xs text-fg/45">Loading compatible modules…</span> : fits.isError ? <span role="alert" className="text-xs text-danger">Couldn’t load compatible modules: {(fits.error as unknown as ApiError).message}</span> : fits.data?.length ? fits.data.map((row) => <Badge key={row.module.part}>{row.module.part}</Badge>) : <span className="text-xs text-fg/40">No compatible modules in enabled packs.</span>}</div></section>;
 }

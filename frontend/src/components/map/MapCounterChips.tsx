@@ -60,7 +60,7 @@ export function MapCounterChips() {
           className="glass-strong flex items-center gap-1 rounded-lg border border-fg/15 px-2 py-1 shadow-glass"
         >
           <span className="text-xs font-semibold text-fg">{value}</span>
-          <span className="text-[9px] uppercase tracking-wide text-fg/55">{label}</span>
+          <span className="text-[9px] text-fg/55">{label}</span>
         </div>
       ))}
     </div>

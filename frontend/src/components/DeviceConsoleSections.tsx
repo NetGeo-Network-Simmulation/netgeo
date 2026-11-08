@@ -70,7 +70,7 @@ export function PortStrip({ ports }: { ports: ConsolePort[] }) {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-center justify-between border-b border-fg/8 pb-2">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-fg/45">
+        <h3 className="text-[11px] font-medium text-fg/45">
           Physical Ports
         </h3>
         <span className="text-[11px] text-fg/40">{ports.length} Ports</span>
@@ -144,7 +144,7 @@ export function PoeBudget({
   if (!budget) {
     return (
       <section className="flex flex-col gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-fg/45">
+        <span className="text-[11px] font-medium text-fg/45">
           PoE Power Availability
         </span>
         <p className="rounded-md border border-dashed border-fg/10 px-3 py-2 text-xs text-fg/35">
@@ -163,7 +163,7 @@ export function PoeBudget({
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-end justify-between">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-fg/45">
+        <span className="text-[11px] font-medium text-fg/45">
           PoE Power Availability
         </span>
         <span className="font-mono text-xs text-fg/80">
@@ -202,7 +202,7 @@ export function LinksTable({
 
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="border-b border-fg/8 pb-2 text-[11px] font-semibold uppercase tracking-wider text-fg/45">
+      <h3 className="border-b border-fg/8 pb-2 text-[11px] font-medium text-fg/45">
         Logical Links
       </h3>
       {rows.length === 0 ? (

@@ -120,28 +120,28 @@ export interface CableProfile {
 // Cat6A/coax use the doc's own numbers directly (no range to pick from, or
 // the single value given).
 export const MEDIA: Record<string, MediaSpec> = {
-  os2: { label: 'OS2 single-mode · LC/UPC', jacket: 0xf2c21b, boot: 0x1e6fd9, r: 0.0017, minBendM: 0.02 },
-  os2apc: { label: 'OS2 single-mode · LC/APC', jacket: 0xf2c21b, boot: 0x1fa34a, r: 0.0017, minBendM: 0.02 },
-  om3: { label: 'OM3 multimode · aqua', jacket: 0x36c6c0, boot: 0x36c6c0, r: 0.0017, minBendM: 0.03 },
-  om4: { label: 'OM4 multimode · violet', jacket: 0xae7bc6, boot: 0xae7bc6, r: 0.0017, minBendM: 0.03 },
-  cat6a: { label: 'Cat6A horizontal · blue', jacket: 0x2f6bff, boot: 0x2f6bff, r: 0.0034, minBendM: 0.051 },
+  os2: { label: 'OS2 single-mode, LC/UPC', jacket: 0xf2c21b, boot: 0x1e6fd9, r: 0.0017, minBendM: 0.02 },
+  os2apc: { label: 'OS2 single-mode, LC/APC', jacket: 0xf2c21b, boot: 0x1fa34a, r: 0.0017, minBendM: 0.02 },
+  om3: { label: 'OM3 multimode, aqua', jacket: 0x36c6c0, boot: 0x36c6c0, r: 0.0017, minBendM: 0.03 },
+  om4: { label: 'OM4 multimode, violet', jacket: 0xae7bc6, boot: 0xae7bc6, r: 0.0017, minBendM: 0.03 },
+  cat6a: { label: 'Cat6A horizontal, blue', jacket: 0x2f6bff, boot: 0x2f6bff, r: 0.0034, minBendM: 0.051 },
   // Runtime refines DAC by endpoint family/stock length below. This base is
   // FS SFP-10G-AC01's maximum documented 6.0mm OD / 5xOD bend.
-  dac: { label: 'DAC twinax 25/100G · black', jacket: 0x16150f, boot: 0x2a2a26, r: 0.003, minBendM: 0.03 },
-  coax: { label: 'Coax 50Ω · black', jacket: 0x16150f, boot: 0x1a1a1c, r: 0.004, minBendM: 0.05 },
+  dac: { label: 'DAC twinax 25/100G, black', jacket: 0x16150f, boot: 0x2a2a26, r: 0.003, minBendM: 0.03 },
+  coax: { label: 'Coax 50Ω, black', jacket: 0x16150f, boot: 0x1a1a1c, r: 0.004, minBendM: 0.05 },
   // DEAD CODE — P6: no backend CableMedia counterpart today.
-  om5: { label: 'OM5 wideband · lime', jacket: 0xa6d608, boot: 0xa6d608, r: 0.0017, minBendM: 0.03 },
+  om5: { label: 'OM5 wideband, lime', jacket: 0xa6d608, boot: 0xa6d608, r: 0.0017, minBendM: 0.03 },
   mpo: { label: 'MPO/MTP trunk 12F', jacket: 0x36c6c0, boot: 0x15171b, r: 0.0032, minBendM: 0.03 },
-  cat6a_xc: { label: 'Cat6A cross-connect · orange', jacket: 0xf07020, boot: 0xf07020, r: 0.0034, minBendM: 0.051 },
-  cat6a_oob: { label: 'Cat6A mgmt / OOB · green', jacket: 0x27c28b, boot: 0x27c28b, r: 0.003, minBendM: 0.051 },
+  cat6a_xc: { label: 'Cat6A cross-connect, orange', jacket: 0xf07020, boot: 0xf07020, r: 0.0034, minBendM: 0.051 },
+  cat6a_oob: { label: 'Cat6A mgmt / OOB, green', jacket: 0x27c28b, boot: 0x27c28b, r: 0.003, minBendM: 0.051 },
   // Cisco QSFP-100G-AOC: 3.5mm OD and 30mm minimum bend. Endpoint-family
   // resolution below prevents this optical profile being reused as DAC.
-  aoc: { label: 'AOC active optical · aqua', jacket: 0x2fa9a4, boot: 0x15171b, r: 0.00175, minBendM: 0.03 },
+  aoc: { label: 'AOC active optical, aqua', jacket: 0x2fa9a4, boot: 0x15171b, r: 0.00175, minBendM: 0.03 },
   // Feed colours follow vendor PDU practice (A red / B blue; Raritan, Server
-  // Technology, Panduit — a convention, not a standard), muted so they sit
+  // Technology, Panduit, a convention, not a standard), muted so they sit
   // beside the monochrome UI. 5xOD bend for 7.6 mm OD H05VV-F = 0.038 m.
-  pwrA: { label: 'Power C13/C14 · feed A', jacket: 0xb23a30, boot: 0xb23a30, r: 0.0038, minBendM: 0.038 },
-  pwrB: { label: 'Power C13/C14 · feed B', jacket: 0x3a64c8, boot: 0x3a64c8, r: 0.0038, minBendM: 0.038 },
+  pwrA: { label: 'Power C13/C14, feed A', jacket: 0xb23a30, boot: 0xb23a30, r: 0.0038, minBendM: 0.038 },
+  pwrB: { label: 'Power C13/C14, feed B', jacket: 0x3a64c8, boot: 0x3a64c8, r: 0.0038, minBendM: 0.038 },
 };
 
 /** Official cable profiles used by routing, tube radius and strain relief.
@@ -548,7 +548,7 @@ function faceTexture(def: DeviceDef, rear: boolean) {
     }
     // brand + model, left of the port field
     ctx.fillStyle = ink;
-    ctx.font = '700 ' + Math.round(uPx * 0.2) + 'px Inter, sans-serif';
+    ctx.font = '700 ' + Math.round(uPx * 0.2) + 'px system-ui, sans-serif';
     ctx.fillText(def.brand.toUpperCase(), 30, midY - uPx * 0.1);
     ctx.font = '500 ' + Math.round(uPx * 0.15) + 'px monospace';
     ctx.fillText(def.model.replace(/^.*?(?= )/, '').trim() || def.model, 30, midY + uPx * 0.14);
@@ -2529,7 +2529,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     ctx.roundRect(2, 20, 508, 56, 12);
     ctx.fill();
     ctx.fillStyle = '#FAF9F5';
-    ctx.font = '600 38px "JetBrains Mono", monospace';
+    ctx.font = '600 38px ui-monospace, monospace';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, 18, 49);
     const tex = track(new THREE.CanvasTexture(cvs));
@@ -2659,7 +2659,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       }, true, [endpointType, undefined],
       [endpoint, undefined], cableProfile);
       const sprite = makeLabel(
-        MEDIA[l.m]!.label.split(' · ')[0] + '  ' + (l.cable?.stockLengthM ?? stockLength(len)) + ' m',
+        MEDIA[l.m]!.label.split(', ')[0] + '  ' + (l.cable?.stockLengthM ?? stockLength(len)) + ' m',
         curve.getPointAt(0.5).clone().add(new THREE.Vector3(0, 0.06, 0)),
       );
       sprite.userData.devs = [end[0]];
@@ -2709,7 +2709,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     }, false, endpointTypes,
     l.endpoints, cableProfile);
     const sprite = makeLabel(
-      MEDIA[l.m]!.label.split(' · ')[0] + '  ' + (l.cable?.stockLengthM ?? stockLength(len)) + ' m',
+      MEDIA[l.m]!.label.split(', ')[0] + '  ' + (l.cable?.stockLengthM ?? stockLength(len)) + ' m',
       curve.getPointAt(0.5).clone().add(new THREE.Vector3(0, 0.06, 0)),
     );
     sprite.userData.devs = [l.a[0], l.b[0]];

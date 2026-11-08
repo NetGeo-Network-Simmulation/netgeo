@@ -102,7 +102,7 @@ export function ConsoleView({
     const host = hostRef.current;
     if (!host || diff) return;
     const term = new Terminal({
-      fontFamily: '"JetBrains Mono Variable", ui-monospace, monospace',
+      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace',
       fontSize: 13,
       cursorBlink: true,
       scrollback: 5000,
@@ -216,7 +216,7 @@ export function ConsoleView({
     <div className="flex h-full flex-col bg-recess/40 font-mono text-[12.5px]">
       <div className="flex items-center gap-2 border-b border-fg/10 px-3 py-1 text-[11px] text-fg/50">
         <span className="text-fg/70">{name}</span>
-        <span className="rounded border border-fg/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-fg/50">
+        <span className="rounded border border-fg/10 px-1.5 py-0.5 text-[10px] text-fg/50">
           {ptyState === 'open' ? 'PTY' : ptyState === 'opening' ? 'PTY…' : 'command'}
         </span>
         <span className={state === 'open' ? 'text-success' : 'text-warning'}>● {state}</span>
@@ -293,7 +293,7 @@ function DiffView({ diff, onClose }: { diff: ConfigDiff; onClose: () => void }) 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-2 border-b border-fg/10 px-3 py-1 text-[11px] text-fg/60">
-        <span className="text-fg/70">diff · {diff.vendor}</span>
+        <span className="text-fg/70">diff, {diff.vendor}</span>
         <span className="text-fg/40">{status}</span>
         <button
           type="button"

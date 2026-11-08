@@ -149,7 +149,7 @@ export function DevicePicker() {
           {/* Recent */}
           {!query && recent.length > 0 && (
             <section>
-              <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-fg/35">Recent</h3>
+              <h3 className="mb-2 text-[10px] font-medium text-fg/35">Recent</h3>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {recent.map((d) => (
                   <DeviceButton key={`r-${d.key}`} device={d} onPick={pick} />
@@ -164,7 +164,7 @@ export function DevicePicker() {
             if (devices.length === 0) return null;
             return (
               <section key={group.category}>
-                <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-fg/35">
+                <h3 className="mb-2 text-[10px] font-medium text-fg/35">
                   {group.category}
                 </h3>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -178,7 +178,7 @@ export function DevicePicker() {
 
           {packHits.length > 0 && (
             <section>
-              <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-fg/35">Vendor catalog</h3>
+              <h3 className="mb-2 text-[10px] font-medium text-fg/35">Vendor catalog</h3>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {packHits.map((dt) => (
                   <button
@@ -187,7 +187,7 @@ export function DevicePicker() {
                     className="rounded-lg border border-fg/8 bg-fg/4 p-2.5 text-left text-xs transition-all duration-fast hover:border-fg/20 hover:bg-fg/8"
                   >
                     <span className="block truncate font-medium text-fg/90">{dt.name}</span>
-                    <span className="block truncate text-[10px] text-fg/40">{dt.vendor}{dt.sku ? ` · ${dt.sku}` : ''}</span>
+                    <span className="block truncate text-[10px] text-fg/40">{dt.vendor}{dt.sku ? `, ${dt.sku}` : ''}</span>
                   </button>
                 ))}
               </div>
@@ -200,7 +200,7 @@ export function DevicePicker() {
         </div>
 
         <div className="shrink-0 border-t border-fg/8 px-3.5 py-2 text-[10px] text-fg/30">
-          Enter to add the first match · Esc to close
+          Enter to add the first match, Esc to close
         </div>
       </div>
     </div>
@@ -225,7 +225,7 @@ function DeviceButton({ device, onPick }: { device: DeviceTemplate; onPick: (d: 
       <span className="min-w-0 flex-1">
         <span className="block truncate text-xs font-medium text-fg/90">{device.label}</span>
         <span className="block truncate text-[10px] text-fg/40">
-          {device.defaultNos.toUpperCase()} · {device.kind}
+          {device.defaultNos.toUpperCase()}, {device.kind}
         </span>
       </span>
     </button>

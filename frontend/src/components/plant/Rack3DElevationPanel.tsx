@@ -273,7 +273,7 @@ export function Rack3DElevationPanel() {
     const dupe = racks.filter((x) => x.name === r.name).length > 1;
     if (!dupe) return r.name;
     const siteName = r.site_id ? siteNameById.get(r.site_id) : undefined;
-    return `${r.name} · ${siteName ?? r.id.slice(0, 6)}`;
+    return `${r.name}, ${siteName ?? r.id.slice(0, 6)}`;
   }, [racks, siteNameById]);
   const adapted = useMemo(
     () => (topoQ.data ? adaptTopology(topoQ.data, viewRackIds, deviceTypesById) : null),
@@ -476,7 +476,7 @@ export function Rack3DElevationPanel() {
       cacheRePort(plan.projectId, applied);
       rememberRePort(applied.undoPlan);
       setError(null);
-      setStatus(`Kabel dipindah ke ${targetPort.name} · ${lengthM} m (estimate)`);
+      setStatus(`Kabel dipindah ke ${targetPort.name}, ${lengthM} m (estimate)`);
     } catch (error) {
       invalidate();
       setError(rePortErrorMessage(error));
@@ -932,10 +932,10 @@ export function Rack3DElevationPanel() {
     const d = built?.registry.devices[id];
     if (!d) return;
     const cables = built!.registry.cables.filter((c) => c.meta.devs.includes(id));
-    const media = [...new Set(cables.map((c) => MEDIA[c.mediaKey]!.label.split(' · ')[0]))];
+    const media = [...new Set(cables.map((c) => MEDIA[c.mediaKey]!.label.split(', ')[0]))];
     const { viewRacks: vr, rackLabel: rl } = dragCtxRef.current;
     const rackObj = vr.find((r) => r.id === d.rackKey);
-    setStatus(`${deviceLabel(d.def.brand, d.def.model)} · U${d.def.u} · ${d.def.h}U · rack ${rackObj ? rl(rackObj) : d.rackKey} · ${cables.length} kabel${media.length ? ' · ' + media.join(', ') : ''}`);
+    setStatus(`${deviceLabel(d.def.brand, d.def.model)}, U${d.def.u}, ${d.def.h}U, rack ${rackObj ? rl(rackObj) : d.rackKey}, ${cables.length} kabel${media.length ? ', ' + media.join(', ') : ''}`);
   }, []);
 
   /** Tray click (NG-PH3D P3): select an unplaced node — it has no mesh yet,
@@ -981,7 +981,7 @@ export function Rack3DElevationPanel() {
     const pa = devicePortWorld(built.registry, a.devId, a.portIx);
     const pb = devicePortWorld(built.registry, devId, portIx);
     const lengthM = stockLength(pa && pb ? pa.distanceTo(pb) : 1);
-    setStatus(`Saving ${MEDIA[m]!.label.split(' · ')[0]} · ${lengthM} m (estimate) cable…`);
+    setStatus(`Saving ${MEDIA[m]!.label.split(', ')[0]}, ${lengthM} m (estimate) cable…`);
     createPatch.mutate({ aIface, bIface, media: m, lengthM });
   }, [pick, adapted, topoQ.data, createPatch]);
 
@@ -1743,9 +1743,9 @@ export function Rack3DElevationPanel() {
         {/* NG-PH3D P3: watts/BTU for exactly the two racks shown — same
             nodeWatts()/wattsToBtu() the 2D panel's per-site rollup uses. */}
         <span className="flex items-center gap-1 text-[var(--ng-warning)]">
-          <Zap size={12} /> {shownWatts} W · {wattsToBtu(shownWatts)} BTU/hr
+          <Zap size={12} /> {shownWatts} W, {wattsToBtu(shownWatts)} BTU/hr
         </span>
-        <span className="ml-auto">{deviceCount} devices · {links.length} cables</span>
+        <span className="ml-auto">{deviceCount} devices, {links.length} cables</span>
         <div className="flex flex-wrap items-center gap-2">
           {[...new Set(links.map((l) => l.m))].map((k) => (
             <span key={k} className="flex items-center gap-1" title={MEDIA[k]?.label}>
@@ -1753,7 +1753,7 @@ export function Rack3DElevationPanel() {
                 className="inline-block size-2 rounded-full"
                 style={{ background: '#' + (MEDIA[k]?.jacket ?? 0).toString(16).padStart(6, '0') }}
               />
-              {MEDIA[k]?.label.split(' · ')[0]}
+              {MEDIA[k]?.label.split(', ')[0]}
             </span>
           ))}
         </div>

@@ -14,11 +14,10 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        // Bundled variable fonts (see main.tsx) with system fallbacks so text
-        // stays legible before the woff2 loads. `display` = Geist for headings.
-        sans: ['Inter Variable', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
-        display: ['Geist Variable', 'Inter Variable', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-        mono: ['JetBrains Mono Variable', 'JetBrains Mono', 'SF Mono', 'ui-monospace', 'Menlo', 'monospace'],
+        // Platform system stacks, no bundled fonts. Mono only for console/config/code.
+        sans: ['system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Ubuntu', 'Cantarell', 'Noto Sans', 'sans-serif'],
+        display: ['system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Ubuntu', 'Cantarell', 'Noto Sans', 'sans-serif'],
+        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'DejaVu Sans Mono', 'monospace'],
       },
       colors: {
         // --- Theme-aware semantic aliases (CSS-variable backed) ---------------

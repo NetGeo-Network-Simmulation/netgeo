@@ -34,7 +34,7 @@ export function PortPopover({
           const compatibility = source ? portCompatibility(source, port, choice) : null;
           const used = port.peer_link_id != null && port.peer_link_id !== currentLinkId;
           const disabled = used || compatibility?.ok === false;
-          const reason = used ? `Used by link ${port.peer_link_id}` : compatibility?.reason ?? `${port.type} · ${port.speed} Mbps`;
+          const reason = used ? `Used by link ${port.peer_link_id}` : compatibility?.reason ?? `${port.type}, ${port.speed} Mbps`;
           return (
             <button
               key={port.id}

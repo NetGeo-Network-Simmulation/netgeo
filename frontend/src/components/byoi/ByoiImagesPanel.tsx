@@ -83,7 +83,7 @@ export function ByoiImagesPanel() {
     <section className="space-y-3" aria-labelledby="byoi-images-heading">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h3 id="byoi-images-heading" className="text-[11px] font-semibold uppercase tracking-wider text-fg/45">
+          <h3 id="byoi-images-heading" className="text-[11px] font-medium text-fg/45">
             {copy.title}
           </h3>
           <p className="mt-1 text-xs text-fg/55">{copy.intro}</p>
@@ -177,7 +177,7 @@ function ImageRow({ image, onReview }: { image: EmulationImage; onReview: () => 
           </span>
         </div>
         <p className="mt-1 text-[11px] text-fg/45">
-          {image.kind} · {image.digest || image.image_id.slice(0, 18)}
+          {image.kind}, {image.digest || image.image_id.slice(0, 18)}
         </p>
         {image.eula_ack && (
           <a href={image.eula_ack.url} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[11px] text-fg hover:underline">
@@ -219,7 +219,7 @@ function EulaDialog({ image, onClose }: { image: EmulationImage; onClose: () => 
           <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-warning/15 text-warning"><ShieldCheck className="h-5 w-5" /></div>
           <div>
             <h2 className="text-base font-semibold text-fg/90">{copy.dialogTitle}</h2>
-            <p className="mt-1 text-xs text-fg/55">{image.kind} · {image.image_ref}</p>
+            <p className="mt-1 text-xs text-fg/55">{image.kind}, {image.image_ref}</p>
           </div>
         </div>
         <p className="mt-4 text-sm text-fg/70">{copy.dialogIntro}</p>

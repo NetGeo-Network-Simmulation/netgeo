@@ -90,7 +90,7 @@ export function SiteCreateMenu({ px, lat, lon, defaultName, onClose }: Props) {
       aria-label="Name new site"
     >
       <div className="mb-1.5 flex items-center justify-between px-0.5">
-        <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-fg/50">
+        <span className="flex items-center gap-1.5 text-[10px] font-medium text-fg/50">
           <Building2 className="h-3 w-3" /> New site here
         </span>
         <button

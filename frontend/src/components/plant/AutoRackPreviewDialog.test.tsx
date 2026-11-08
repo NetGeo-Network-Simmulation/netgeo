@@ -43,7 +43,7 @@ describe('AutoRackPreviewDialog', () => {
     mount();
     const text = container.textContent ?? '';
     expect(text).toContain('Core-1');
-    expect(text).toContain('Rack A · U1–2');
+    expect(text).toContain('Rack A, U1–2');
     expect(text).toContain('AP-3 is not rack equipment');
     expect(text).toContain("SRV-4 would exceed a rack's power capacity");
     expect(text).toContain('Core-1 would raise power load to 1200 W, over the 1000 W ceiling');

@@ -78,8 +78,8 @@ export function ReachabilityBar({ nodes }: { nodes: NodeModel[] }) {
             {res.reachable ? 'Reachable' : 'Unreachable'}
             {res.reachable && (
               <span className="text-fg/50">
-                · {res.path.length} hop{res.path.length === 1 ? '' : 's'}
-                {res.rtt_avg_ms != null && ` · ${res.rtt_avg_ms} ms`}
+               , {res.path.length} hop{res.path.length === 1 ? '' : 's'}
+                {res.rtt_avg_ms != null && `, ${res.rtt_avg_ms} ms`}
               </span>
             )}
           </span>
