@@ -279,6 +279,8 @@ export interface DeviceDef {
   hasLcd?: boolean;
   /** Rear FRUs resolved from node state/default slots; mounted at named GLB anchors. */
   moduleMounts?: { slotId: string; part: string }[];
+  /** Rear power inlet: C14 (10 A, default) or C20 (16 A, takes a C19 cord). */
+  powerInlet?: 'c14' | 'c20';
   /** PSU/fan bay LED colour from the backend power model (hot-swap). */
   bayLeds?: { slotId: string; state: 'off' | 'amber' | 'green' }[];
 }
@@ -701,13 +703,13 @@ export function powerCordCurve(
  *  moulded body ~19 x 25 mm face, strain-relief boot 25-30 mm). Tip at the
  *  origin, cable leaves along +y. Vertex colour: dark body, white boot, so the
  *  per-instance colour tints only the boot with the feed colour. */
-function c13PlugGeometry(odRadius: number, wide = 1): THREE.BufferGeometry {
+function c13PlugGeometry(odRadius: number, wide = 1, deep = 1): THREE.BufferGeometry {
   // moulded body: rectangle with chamfered tip corners, extruded for depth
   const w = 0.0095 * wide, c = 0.0045, l = 0.03;
   const sh = new THREE.Shape();
   sh.moveTo(-w + c, 0); sh.lineTo(w - c, 0); sh.lineTo(w, c); sh.lineTo(w, l); sh.lineTo(-w, l); sh.lineTo(-w, c); sh.closePath();
-  const body = new THREE.ExtrudeGeometry(sh, { depth: 0.025, bevelEnabled: false });
-  body.translate(0, 0, -0.0125);
+  const body = new THREE.ExtrudeGeometry(sh, { depth: 0.025 * deep, bevelEnabled: false });
+  body.translate(0, 0, -0.0125 * deep);
   const boot = new THREE.CylinderGeometry(odRadius, 0.0095, 0.028, 10).toNonIndexed(); boot.translate(0, 0.044, 0);
   const paint = (g: THREE.BufferGeometry, v: number) => {
     const a = g.getAttribute('position').count;
@@ -1681,9 +1683,14 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         psu.position.set(panelW / 2 - 0.062, def.h >= 2 ? (i ? -h * 0.24 : h * 0.24) : 0, rearZ - 0.005);
         psu.userData.dev = def.id;
         g.add(psu);
-        // C14 inlet + retention clip
-        const inlet = box(0.019, 0.014, 0.008, mats.port, 'iec-c14-inlet');
-        inlet.position.set(panelW / 2 - 0.062, psu.position.y - h * 0.1, rearZ - 0.011);
+        // C14 / C20 inlet: a dark pocket just proud of the PSU face (the cord's plug
+        // body is seated inside, so the recess reads from the opening). C20 ~1.4x
+        // wider than C14, UNVERIFIED (research 2026-11-08).
+        const c20 = def.powerInlet === 'c20';
+        const inlet = c20
+          ? box(0.0266, 0.019, 0.003, mats.port, 'iec-c20-inlet')
+          : box(0.019, 0.014, 0.003, mats.port, 'iec-c14-inlet');
+        inlet.position.set(panelW / 2 - 0.062, psu.position.y - h * 0.1, rearZ - 0.0115);
         g.add(inlet);
         const clip = box(0.026, 0.0025, 0.004, mats.handle, 'psu-clip');
         clip.position.set(panelW / 2 - 0.062, psu.position.y + h * 0.22, rearZ - 0.012);
@@ -2760,7 +2767,8 @@ export function buildScene(opts: BuildOptions): BuiltScene {
   // PSU2 -> feed B; other devices one inlet, feeds alternating). All cords of
   // one rack+feed are merged into ONE mesh; plugs are one InstancedMesh.
   const POWER_STOCK_M = [0.6, 1, 1.5, 2, 3]; // common stock lengths (research §3)
-  const plugs: { pos: THREE.Vector3; quat: THREE.Quaternion; color: THREE.Color }[] = [];
+  const plugs: { pos: THREE.Vector3; quat: THREE.Quaternion; color: THREE.Color; c19: boolean }[] = [];
+  const C19_R = 0.005, C19_BEND = 0.05; // SJT 12/3 ~10 mm OD, 5xOD (UNVERIFIED OD)
   for (const b of bays) {
     const rack = registry.racks[b.key]!;
     const groups = new Map<string, { feed: string; geoms: THREE.BufferGeometry[]; cords: Omit<CableEntry, 'mesh'>[] }>();
@@ -2771,7 +2779,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       const depth = def.bodyDepthM != null ? Math.min(def.bodyDepthM, Math.max(0.05, rack.d - 0.18)) : heuristicDepth;
       const rearZ = rack.d / 2 - 0.09 - depth;
       const y = d.group.position.y;
-      const laneX = rack.x + rack.w / 2 - 0.05 - 0.042; // clear of the 52 mm PDU body
+      const laneOff = rack.w / 2 - 0.05 - 0.042; // clear of the 52 mm PDU body
       const sweepZ = -rack.d / 2 + 0.04; // behind every rail/channel hazard (NG-PH3D P4)
       const endZ = -rack.d / 2 + 0.075 + 0.008; // PDU outlet strip face
       const psus = def.kind === 'server' || def.h >= 2 ? 2 : 1;
@@ -2779,8 +2787,12 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       for (let j = 0; j < psus; j++) {
         const feed = (psus === 2 ? j : i) % 2 === 0 ? 'pwrA' : 'pwrB';
         const inletX = psus === 2 ? rack.x + (j === 0 ? dx : -dx) : rack.x - dx;
-        const curve = powerCordCurve(new THREE.Vector3(inletX, y, rearZ), laneX, sweepZ, endZ, MEDIA[feed]!.minBendM!);
-        const r = MEDIA[feed]!.r;
+        // feed A runs down the +x rear channel to PDU A, feed B down -x to PDU B
+        const laneX = rack.x + (feed === 'pwrA' ? laneOff : -laneOff);
+        const c19 = def.powerInlet === 'c20';
+        const minBend = c19 ? C19_BEND : MEDIA[feed]!.minBendM!;
+        const curve = powerCordCurve(new THREE.Vector3(inletX, y, rearZ), laneX, sweepZ, endZ, minBend);
+        const r = c19 ? C19_R : MEDIA[feed]!.r;
         const len = curve.getLength();
         const geo = new THREE.TubeGeometry(curve, Math.min(160, Math.max(24, Math.ceil(len / 0.012))), r, 8, false);
         const stock = POWER_STOCK_M.find((m) => m >= len) ?? Math.ceil(len);
@@ -2789,14 +2801,14 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         g.geoms.push(geo);
         g.cords.push({
           parts: [], serviceLoops: [], curve, mediaKey: feed, length: len, profileKey: feed, radiusM: r,
-          minBendM: MEDIA[feed]!.minBendM, serviceLoopAllowed: false, stockLengthM: stock, excessLengthM: stock - len,
+          minBendM: minBend, serviceLoopAllowed: false, stockLengthM: stock, excessLengthM: stock - len,
           meta: { name: 'power-' + def.id + '-psu' + (j + 1), devs: [def.id], live: false, media: feed, stockLengthM: stock },
         });
         const color = mats.media[feed]!.bt.color;
         for (const t of [0, 1]) {
           const dir = curve.getTangentAt(t).normalize();
           plugs.push({
-            pos: curve.getPointAt(t), color,
+            pos: curve.getPointAt(t), color, c19,
             quat: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), t === 0 ? dir : dir.negate()),
           });
         }
@@ -2814,12 +2826,14 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       for (const c of g.cords) registry.cables.push({ ...c, mesh });
     }
   }
-  if (plugs.length) {
-    const plugMat = track(mat('power-plug', 0xffffff, { roughness: 0.85, metalness: 0, vertexColors: true }));
-    const im = new THREE.InstancedMesh(track(c13PlugGeometry(MEDIA.pwrA!.r)), plugMat, plugs.length);
-    im.name = 'power-plugs-c13';
+  const plugMat = plugs.length ? track(mat('power-plug', 0xffffff, { roughness: 0.85, metalness: 0, vertexColors: true })) : null;
+  for (const c19 of [false, true]) {
+    const list = plugs.filter((p) => p.c19 === c19);
+    if (!list.length) continue;
+    const im = new THREE.InstancedMesh(track(c19 ? c13PlugGeometry(C19_R, 1.4, 1.3) : c13PlugGeometry(MEDIA.pwrA!.r)), plugMat!, list.length);
+    im.name = c19 ? 'power-plugs-c19' : 'power-plugs-c13';
     const m4 = new THREE.Matrix4();
-    plugs.forEach((p, k) => { m4.compose(p.pos, p.quat, new THREE.Vector3(1, 1, 1)); im.setMatrixAt(k, m4); im.setColorAt(k, p.color); });
+    list.forEach((p, k) => { m4.compose(p.pos, p.quat, new THREE.Vector3(1, 1, 1)); im.setMatrixAt(k, m4); im.setColorAt(k, p.color); });
     root.add(im);
     registry.fineDetail.push(im);
   }

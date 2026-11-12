@@ -76,4 +76,31 @@ describe('rack power cords', () => {
       expect(plugs.count).toBe(6 * 2);
     } finally { disposeScene(built); }
   });
+
+  it('routes feed A to the +x rear PDU, feed B to the -x one', () => {
+    const built = buildScene(fixture());
+    try {
+      const rackX = built.registry.racks.A!.x;
+      for (const c of built.registry.cables.filter((x) => x.mediaKey.startsWith('pwr'))) {
+        const end = c.curve.getPointAt(1).x - rackX;
+        expect(Math.sign(end), c.meta.name).toBe(c.mediaKey === 'pwrA' ? 1 : -1);
+      }
+      const pdu = built.root.getObjectByName('pdu-vertical') as THREE.Mesh;
+      expect((pdu.userData.partBoxes as THREE.Box3[]).map((b) => Math.sign(b.getCenter(new THREE.Vector3()).x)).sort()).toEqual([-1, 1]);
+    } finally { disposeScene(built); }
+  });
+
+  it('a C20-inlet device gets a C19 cord: fatter, 5xOD bend, own plug instances, wider inlet', () => {
+    const f = fixture();
+    f.racks[0]!.devices.push({ ...dev('big', 12, 2, 'server'), powerInlet: 'c20' });
+    const built = buildScene(f);
+    try {
+      const cords = built.registry.cables.filter((c) => c.meta.devs[0] === 'big');
+      expect(cords).toHaveLength(2);
+      for (const c of cords) { expect(c.radiusM).toBe(0.005); expect(c.minBendM).toBe(0.05); }
+      expect((built.root.getObjectByName('power-plugs-c19') as THREE.InstancedMesh).count).toBe(4);
+      expect(built.root.getObjectByName('power-plugs-c13')).toBeTruthy();
+      expect(built.registry.devices.big!.group.getObjectByName('iec-c20-inlet')).toBeTruthy();
+    } finally { disposeScene(built); }
+  });
 });
