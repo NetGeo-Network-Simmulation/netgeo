@@ -176,7 +176,7 @@ describe('MikroTik S+RJ10 copper transceiver asset', () => {
     expect(size.y).toBeCloseTo(0.0143, 4);
     expect(size.z).toBeCloseTo(0.0655, 4);
     expect(meshes).toBe(2);
-    expect(triangles).toBe(169);
+    expect(triangles).toBe(209);
   });
 });
 
@@ -224,9 +224,9 @@ describe('Juniper JPSU-1600-C-AC-AFO hot-swap PSU asset', () => {
 
 describe('Juniper EX4400 extension-module SKU assets', () => {
   const cases = [
-    ['EX4400-EM-4S', 'ex4400-em-4s.glb', 838],
-    ['EX4400-EM-4Y', 'ex4400-em-4y.glb', 838],
-    ['EX4400-EM-1C', 'ex4400-em-1c.glb', 537],
+    ['EX4400-EM-4S', 'ex4400-em-4s.glb', 918],
+    ['EX4400-EM-4Y', 'ex4400-em-4y.glb', 918],
+    ['EX4400-EM-1C', 'ex4400-em-1c.glb', 557],
   ] as const;
 
   it.each(cases)('maps %s to its dedicated host-fitting GLB', async (part, filename, expectedTriangles) => {
