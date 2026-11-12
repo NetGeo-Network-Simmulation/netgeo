@@ -24,13 +24,13 @@ from mathutils import Vector
 ap = argparse.ArgumentParser()
 ap.add_argument('glb', nargs='?')
 ap.add_argument('prefix', nargs='?')
-ap.add_argument('views', nargs='*', default=['front', '34'])
+ap.add_argument('views', nargs='*', default=[])
 ap.add_argument('--job', nargs=2, action='append', metavar=('GLB', 'PREFIX'), help='repeatable: render several GLBs in this process')
 ap.add_argument('--width', type=int, default=1600, help='render width in px for front/3-4 views (zooms use 0.75x)')
 ap.add_argument('--samples', type=int, default=48, help='Eevee TAA render samples (16 left visible grain in soft shadows)')
-args = ap.parse_args(sys.argv[sys.argv.index('--') + 1:])
+args = ap.parse_intermixed_args(sys.argv[sys.argv.index('--') + 1:])
 jobs = args.job or [(args.glb, args.prefix)]
-views = args.views
+views = ([v for v in (args.glb, args.prefix, *args.views) if v] if args.job else args.views) or ['front', '34']  # with --job the leading positionals are views
 
 
 def reset():
@@ -139,7 +139,7 @@ def render_job(glb, prefix):
         elif view in ('front', 'rear', 'zoomL', 'zoomC', 'zoomR'):
             cam.data.type = 'ORTHO'
             span = {'front': w * 1.03, 'rear': w * 1.03, 'zoomL': w * .36, 'zoomC': w * .36, 'zoomR': w * .36}[view]
-            cx = centre.x + {'front': 0, 'zoomL': -w * .32, 'zoomC': 0, 'zoomR': w * .32}[view]
+            cx = centre.x + {'front': 0, 'rear': 0, 'zoomL': -w * .32, 'zoomC': 0, 'zoomR': w * .32}[view]
             cam.location = (cx, lo.y - 1, centre.z)
             cam.rotation_euler = (math.pi / 2, 0, 0)
             if view == 'rear':  # straight-on from +Y (QA compare against the official rear photo)
