@@ -272,6 +272,7 @@ def _better(a: PlannedLink, b: PlannedLink) -> bool:
 
 # --- Fresnel zone & line-of-sight ------------------------------------------
 _C = 299_792_458.0  # speed of light, m/s
+_EARTH_RADIUS_M = 6_371_000.0  # mean earth radius a (ITU-R P.453-14 / P.530-19)
 
 
 def fresnel_radius_m(d1_m: float, d2_m: float, freq_hz: float, n: int = 1) -> float:
@@ -296,9 +297,11 @@ class LosResult:
     worst_obstruction_m: float   # max terrain intrusion above the LoS line (m; <0 = clearance)
     min_clearance_ratio: float   # min (clearance / fresnel_radius) along the path
     distance_m: float
+    k_factor: float = 4.0 / 3.0  # effective-earth-radius factor used (P.453-14 median)
 
     def as_dict(self) -> dict:
         return {
+            "k_factor": round(self.k_factor, 3),
             "los_clear": self.los_clear,
             "fresnel_clear": self.fresnel_clear,
             "worst_obstruction_m": round(self.worst_obstruction_m, 2),
@@ -314,6 +317,7 @@ def line_of_sight(
     rx_height_m: float,
     profile: list[tuple[float, float]],
     clearance_fraction: float = 0.6,
+    k_factor: float = 4.0 / 3.0,
 ) -> LosResult:
     """Analyse terrain clearance between two antennas.
 
@@ -325,7 +329,14 @@ def line_of_sight(
     differing ground elevations at each end). At every sample we compare terrain
     against (a) that line for plain LoS, and (b) the line minus the required
     Fresnel clearance (default 60% of the first zone) for a usable RF path.
+
+    Earth curvature (ITU-R P.530-19 §2.2): terrain is raised by the earth bulge
+    h = d1·d2 / (2·k_e·a), a = 6371 km, with the effective-earth-radius factor
+    ``k_factor`` = k_e (median 4/3 from ITU-R P.453-14; pass 1.0 for the true
+    earth, <4/3 for sub-refractive conditions).
     """
+    if k_factor <= 0:
+        raise ValueError("k_factor must be > 0")
     if not profile or distance_m <= 0:
         return LosResult(True, True, -math.inf, math.inf, distance_m)
 
@@ -342,6 +353,7 @@ def line_of_sight(
         d2 = distance_m - d1
         # height of the optical LoS line above sea level at this point
         los_amsl = tx_amsl + (rx_amsl - tx_amsl) * (d1 / distance_m)
+        ground += d1 * d2 / (2.0 * k_factor * _EARTH_RADIUS_M)  # earth bulge
         intrusion = ground - los_amsl       # >0 => terrain above the LoS line
         worst = max(worst, intrusion)
         if intrusion > 0:
@@ -361,6 +373,7 @@ def line_of_sight(
         worst_obstruction_m=worst,
         min_clearance_ratio=min_ratio,
         distance_m=distance_m,
+        k_factor=k_factor,
     )
 
 

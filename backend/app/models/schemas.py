@@ -1043,6 +1043,7 @@ class LosCheckResult(_Base):
     worst_obstruction_m: float
     min_clearance_ratio: float
     distance_m: float
+    k_factor: float = 4.0 / 3.0
     profile: ElevationProfile | None = None
 
 

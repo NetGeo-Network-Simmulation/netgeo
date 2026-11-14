@@ -44,3 +44,31 @@ def test_effective_path_shorter_than_geometric_for_long_links():
 
 def test_rain_rate_capped_at_100():
     assert rf.rain_attenuation_db(23.0, 300.0, 5000.0) == rf.rain_attenuation_db(23.0, 100.0, 5000.0)
+
+
+# --- RF-2: earth bulge, ITU-R P.530-19 §2.2 / P.453-14 (k_e median 4/3) ------
+FLAT_20KM = [(i * 1000.0, 0.0) for i in range(21)]
+
+
+def test_earth_bulge_20km_midpoint_is_5_9m_at_k_4_3():
+    # h = d1*d2/(2*k*a) = 1e4*1e4 / (2 * 4/3 * 6371e3) = 5.887 m
+    res = rf.line_of_sight(20_000.0, 5.8e9, 5.0, 5.0, FLAT_20KM)
+    assert res.k_factor == pytest.approx(4 / 3)
+    assert res.worst_obstruction_m == pytest.approx(5.887 - 5.0, abs=0.01)
+    assert not res.los_clear  # 5 m masts: flat ground is no longer LoS
+
+
+def test_earth_bulge_true_earth_k1_is_larger():
+    res = rf.line_of_sight(20_000.0, 5.8e9, 5.0, 5.0, FLAT_20KM, k_factor=1.0)
+    assert res.worst_obstruction_m == pytest.approx(1e8 / (2 * 6371e3) - 5.0, abs=0.01)
+
+
+def test_tall_masts_clear_20km_with_bulge_but_fresnel_checked():
+    res = rf.line_of_sight(20_000.0, 5.8e9, 40.0, 40.0, FLAT_20KM)
+    assert res.los_clear
+    assert res.min_clearance_ratio == pytest.approx((40.0 - 5.887) / rf.fresnel_radius_m(1e4, 1e4, 5.8e9), rel=1e-2)
+
+
+def test_k_factor_must_be_positive():
+    with pytest.raises(ValueError):
+        rf.line_of_sight(20_000.0, 5.8e9, 5.0, 5.0, FLAT_20KM, k_factor=0.0)
