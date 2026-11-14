@@ -82,3 +82,47 @@ def test_public_vendor_bundle_provenance_mentions_no_logo_art():
             "(trademark_pending); port offsets are UNVERIFIED.")
     out = _no_logo_text({"note": note})["note"]
     assert "logo" not in out and "re-drawing" not in out and "UNVERIFIED" in out
+
+
+async def test_topology_reads_never_see_a_used_port_without_its_link(client, monkeypatch):
+    import asyncio
+
+    from app.store.memory import MemoryRepository
+
+    def yielding(name):  # hand the loop to the readers after every separate store mutation (what a real refresh racing a create does)
+        original = getattr(MemoryRepository, name)
+
+        async def wrapped(self, *a, **k):
+            result = await original(self, *a, **k)
+            await asyncio.sleep(0)
+            return result
+        monkeypatch.setattr(MemoryRepository, name, wrapped)
+
+    for name in ("update_node", "add_link", "delete_link"):
+        yielding(name)
+
+    pid = (await client.post("/api/projects", json={"name": "atomic"})).json()["id"]
+    ids = [(await client.post("/api/nodes", json={"project_id": pid, "name": f"R{i}", "kind": "router"})).json()["id"] for i in range(8)]
+    stop = asyncio.Event()
+    bad: list[str] = []
+
+    async def reader():
+        while not stop.is_set():
+            topo = (await client.get(f"/api/projects/{pid}/topology")).json()
+            linked = {x for l in topo["links"] for x in (l["a_iface"], l["b_iface"])}
+            bad.extend(i["name"] for n in topo["nodes"] for i in n["interfaces"] if i["peer_link_id"] and i["id"] not in linked)
+            link_ids = {l["id"] for l in topo["links"]}
+            bad.extend(i["name"] for n in topo["nodes"] for i in n["interfaces"] if i["peer_link_id"] and i["peer_link_id"] not in link_ids)
+
+    async def writer():
+        made = []
+        for a, b in zip(ids[::2], ids[1::2]):
+            made.append((await client.post("/api/links", json={"project_id": pid, "a_iface": a, "b_iface": b})).json()["id"])
+        for lid in made:
+            await client.delete(f"/api/links/{lid}")
+        stop.set()
+
+    await asyncio.gather(writer(), *(reader() for _ in range(4)))
+    assert bad == []
+    topo = (await client.get(f"/api/projects/{pid}/topology")).json()
+    assert topo["links"] == [] and not any(i["peer_link_id"] for n in topo["nodes"] for i in n["interfaces"])

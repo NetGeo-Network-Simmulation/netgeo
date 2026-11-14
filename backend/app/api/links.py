@@ -28,71 +28,42 @@ from app.utils.ids import new_id
 router = APIRouter(tags=["links"])
 
 
-async def _find_iface_owner(r: MemoryRepository, project_id: str, iface_id: str):
-    """(node, index) owning ``iface_id`` within the project, or None."""
-    topo = await r.topology(project_id)
-    for node in topo.nodes:
-        for i, iface in enumerate(node.interfaces):
-            if iface.id == iface_id:
-                return node, i
-    return None
-
-
 def _port_name(node, n: int) -> str:
     """``ethN``, or the vendor name on a JunOS node (ge-0/0/N) so the UI and the console agree."""
     return native_name(f"eth{n}", "junos") if str(node.nos) == "junos" else f"eth{n}"
 
 
-async def _resolve_endpoint(
-    r: MemoryRepository, project_id: str, ref: str, link_id: str
-) -> str:
-    """Return a real interface id for a link endpoint reference.
+def _mark(updated: dict, node, iface_id: str, link_id: str) -> None:
+    """Point the interface at the link in the pending ``updated`` overlay."""
+    node = updated.get(node.id, node)
+    updated[node.id] = node.model_copy(update={"interfaces": [
+        i.model_copy(update={"peer_link_id": link_id}) if i.id == iface_id else i for i in node.interfaces]})
 
-    ``ref`` may be an existing interface id (marked attached) or a node id
-    (a new ``ethN`` interface is created on that node).
-    """
-    hit = await _find_iface_owner(r, project_id, ref)
-    if hit is not None:
-        node, i = hit
-        if node.interfaces[i].peer_link_id != link_id:
-            ifaces = list(node.interfaces)
-            ifaces[i] = ifaces[i].model_copy(update={"peer_link_id": link_id})
-            await r.update_node(node.id, {"interfaces": ifaces})
-        return ref
-    try:
-        node = await r.get_node(ref)
-    except StoreNotFound:
-        raise ValidationError(f"unknown link endpoint {ref!r}", code="unknown_endpoint") from None
+
+def _resolve_endpoint(nodes: dict, updated: dict, project_id: str, ref: str, link_id: str) -> str:
+    """Real interface id for a link endpoint reference; marks it attached in ``updated`` (nothing is stored here).
+
+    ``ref`` may be an existing interface id or a node id (its first free port, or a new ``ethN`` one)."""
+    for n in nodes.values():
+        n = updated.get(n.id, n)
+        if n.project_id == project_id and any(i.id == ref for i in n.interfaces):
+            _mark(updated, n, ref, link_id)
+            return ref
+    node = nodes.get(ref)
+    if node is None:
+        raise ValidationError(f"unknown link endpoint {ref!r}", code="unknown_endpoint")
+    node = updated.get(node.id, node)
     free = next((i for i in node.interfaces if i.peer_link_id is None and i.type != "wifi"), None)
     if free is not None:  # a node with real ports (pack device) wires its first free one, not a new ethN
-        await r.update_node(node.id, {"interfaces": [i.model_copy(update={"peer_link_id": link_id}) if i is free else i
-                                                      for i in node.interfaces]})
+        _mark(updated, node, free.id, link_id)
         return free.id
     existing = {i.name for i in node.interfaces}
     n = 0
     while _port_name(node, n) in existing:
         n += 1
-    iface = Interface(
-        id=new_id(),
-        node_id=node.id,
-        name=_port_name(node, n),
-        peer_link_id=link_id,
-    )
-    await r.update_node(node.id, {"interfaces": [*node.interfaces, iface]})
+    iface = Interface(id=new_id(), node_id=node.id, name=_port_name(node, n), peer_link_id=link_id)
+    updated[node.id] = node.model_copy(update={"interfaces": [*node.interfaces, iface]})
     return iface.id
-
-
-async def _detach_endpoint(
-    r: MemoryRepository, project_id: str, iface_id: str, link_id: str
-) -> None:
-    hit = await _find_iface_owner(r, project_id, iface_id)
-    if hit is None:
-        return
-    node, i = hit
-    if node.interfaces[i].peer_link_id == link_id:
-        ifaces = list(node.interfaces)
-        ifaces[i] = ifaces[i].model_copy(update={"peer_link_id": None})
-        await r.update_node(node.id, {"interfaces": ifaces})
 
 
 def _check_media(nodes, refs, link_type: str) -> None:
@@ -119,15 +90,14 @@ async def create_link(body: LinkCreate, r: Annotated[MemoryRepository, Depends(r
         refs.append(ref)
     body = body.model_copy(update={"a_iface": refs[0], "b_iface": refs[1]})
     _check_media(nodes, refs, str(body.type))
-    payload = body.model_dump()
-    payload["a_iface"] = await _resolve_endpoint(
-        r, body.project_id, body.a_iface, link_id
-    )
-    payload["b_iface"] = await _resolve_endpoint(
-        r, body.project_id, body.b_iface, link_id
-    )
-    link = Link(id=link_id, **payload)
-    created = await r.add_link(link)
+    def build(all_nodes: dict):
+        updated: dict = {}
+        payload = body.model_dump()
+        payload["a_iface"] = _resolve_endpoint(all_nodes, updated, body.project_id, body.a_iface, link_id)
+        payload["b_iface"] = _resolve_endpoint(all_nodes, updated, body.project_id, body.b_iface, link_id)
+        return Link(id=link_id, **payload), updated
+
+    created = await r.add_link_atomic(build)
     await notify.link_changed(r, created)
     return created
 
@@ -206,7 +176,5 @@ async def delete_link(
         await r.delete_link(link_id)
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc
-    await _detach_endpoint(r, link.project_id, link.a_iface, link_id)
-    await _detach_endpoint(r, link.project_id, link.b_iface, link_id)
     await notify.link_removed(link.project_id, link_id)
     return {"deleted": link_id}
