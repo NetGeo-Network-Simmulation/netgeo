@@ -2337,6 +2337,13 @@ if __name__ == '__main__':
         raise SystemExit(1 if failed else 0)
     if '--only-legacy' in sys.argv:  # per-device rebuild by GLB file stem (run_blender.py build <stem>)
         EXPORT_ONLY = set(sys.argv[sys.argv.index('--only-legacy') + 1:])
+        # A stem a fidelity builder also writes is superseded by it (the full build runs fidelity last): never let a
+        # legacy rebuild overwrite that GLB with the older model.
+        owned = {os.path.splitext(os.path.basename(rel))[0] for _, rel in fidelity_devices.BUILDERS.values()}
+        for stem in sorted(EXPORT_ONLY & owned):
+            print(f'FAILED {stem}: owned by a fidelity builder, rebuild it by its fidelity key instead', flush=True)
+        if EXPORT_ONLY & owned:
+            raise SystemExit(1)
         # A stem whose GLB path is a literal inside a top-level zero-argument builder runs only that builder (the full
         # legacy pass takes minutes under the desktop CPU cap); anything else falls back to the full pass.
         import inspect
