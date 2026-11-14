@@ -37,6 +37,11 @@ Node ``intent`` fields understood by the builder (all optional):
     bgp: {"asn": 65001, "router_id": "1.1.1.1",
           "neighbors": [{"ip": "10.0.0.2", "asn": 65002}],
           "networks": ["198.51.100.0/24"]}
+          # optional: "ebgp_requires_policy": true (RFC 8212; default off),
+          # "prefix_lists": {"PL": [{"action", "prefix", "ge", "le"}]},
+          # "route_maps": {"RM": [{"seq", "action", "match": {...}, "set": {...}}]}
+          # (see bgp.RouteMap.parse), neighbor "route_map_in"/"route_map_out": "RM",
+          # "next_hop_self": true
     mpls: true                             # routers: run LDP-lite label dist.
           # or {"enabled": true, "label_base": 100} for a distinct label space
     vrf: {"<iface-name>": {"name": "red", "rd": "65000:1",
@@ -72,6 +77,7 @@ import asyncio
 import contextlib
 import hashlib
 import logging
+import re
 import threading
 import time
 from collections import defaultdict
@@ -88,7 +94,7 @@ from app.services.events import get_bus
 from engine.netstack import Network
 from engine.netstack.cli import CliSession
 from engine.netstack.device import Device, Host, L3Device
-from engine.netstack.protocols.bgp import BgpProcess
+from engine.netstack.protocols.bgp import BgpProcess, RouteMap
 from engine.netstack.protocols.isis import IsisProcess
 from engine.netstack.protocols.mpls import L3vpnProcess, LdpProcess
 from engine.netstack.protocols.ospf import OspfProcess
@@ -367,9 +373,18 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
             asn=int(bgp_cfg["asn"]),
             router_id=bgp_cfg.get("router_id"),
             keepalive_interval=float(bgp_cfg.get("keepalive", 30.0)),
+            ebgp_requires_policy=bool(bgp_cfg.get("ebgp_requires_policy", False)),
         )
+        rmaps: dict[str, RouteMap] = {}
+        for name, entries in (bgp_cfg.get("route_maps") or {}).items():
+            try:
+                rmaps[str(name)] = RouteMap.parse(entries, bgp_cfg.get("prefix_lists") or {})
+            except (KeyError, ValueError, TypeError, re.error) as exc:
+                logger.warning("%s: bad route-map %r: %s", dev.name, name, exc)
+                rmaps[str(name)] = RouteMap()   # a broken policy denies rather than permits
         for nb in bgp_cfg.get("neighbors") or []:
             try:
+                rm_in, rm_out = nb.get("route_map_in"), nb.get("route_map_out")
                 proc.add_neighbor(
                     nb["ip"],
                     int(nb["asn"]),
@@ -377,6 +392,9 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
                     prefix_list_in=nb.get("prefix_list_in"),
                     prefix_list_out=nb.get("prefix_list_out"),
                     next_hop_self=bool(nb.get("next_hop_self", False)),
+                    # an unknown route-map name denies everything (empty map = implicit deny)
+                    route_map_in=rmaps.get(rm_in, RouteMap()) if rm_in else None,
+                    route_map_out=rmaps.get(rm_out, RouteMap()) if rm_out else None,
                 )
             except (KeyError, ValueError) as exc:
                 logger.warning("%s: bad bgp neighbor %r: %s", dev.name, nb, exc)

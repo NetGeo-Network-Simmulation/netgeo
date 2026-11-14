@@ -19,6 +19,12 @@ What is modelled (v3, NG-SIM-08 follow-on — full FSM):
   (never advertised to an eBGP peer);
 - **prefix filtering**: per-neighbor in/out prefix lists with ge/le, first
   match wins, implicit deny when a list is configured;
+- **route maps** (per-neighbor in/out, after the prefix list): match
+  prefix-list / community (RFC 1997, RFC 8092 large) / AS-path regex, set
+  local-pref / MED / community (replace, additive, none) / AS-path prepend;
+  first match wins, implicit deny. Well-known NO_ADVERTISE is honoured too;
+- **RFC 8212** eBGP default-deny without policy (``ebgp_requires_policy``,
+  off by default to match the vendor defaults NetGeo renders);
 - **simple import/export policy knobs** (no route-map language): per-neighbor
   ``local_pref_in`` stamps local-pref on receipt (never itself accepted from
   a peer — §5.1.5 well-known discretionary, intra-AS only); per-neighbor
@@ -56,6 +62,7 @@ out its transport handshake.
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from ipaddress import IPv4Address, IPv4Network
@@ -71,7 +78,19 @@ if TYPE_CHECKING:  # pragma: no cover
 
 logger = logging.getLogger(__name__)
 
+# RFC 1997 well-known communities. No confederations here, so NO_EXPORT_SUBCONFED
+# ("local-AS") behaves like NO_EXPORT.
 NO_EXPORT = "no-export"
+NO_ADVERTISE = "no-advertise"
+NO_EXPORT_SUBCONFED = "local-AS"
+_WELL_KNOWN = {NO_EXPORT, NO_ADVERTISE, NO_EXPORT_SUBCONFED}
+# RFC 8212 per vendor (shipped defaults; field memory, UNVERIFIED primary page):
+# - IOS-XR: deny without route-policy; modelled by its console dialect
+#   (``route-policy`` / ``bgp unsafe-ebgp-policy``, cli/iosxr.py), not here;
+# - FRR: ``bgp ebgp-requires-policy`` on by default, but config-gen's frr.j2
+#   renders ``no bgp ebgp-requires-policy`` on every eBGP node, so off;
+# - IOS-XE, NX-OS, EOS, JunOS, forgeos: accept/advertise without policy.
+# Hence ``ebgp_requires_policy`` defaults to False; set it to get RFC 8212.
 
 # RFC 4271 §8: the six FSM states, in the order a session normally climbs.
 STATES = ("idle", "connect", "active", "open-sent", "open-confirm", "established")
@@ -172,6 +191,100 @@ def _parse_plist(rules: Iterable | None) -> tuple[PrefixRule, ...]:
     return tuple(out)
 
 
+def check_community(c: str) -> str:
+    """RFC 1997 ``ASN:value`` (16+16 bit), RFC 8092 large ``a:b:c`` (3x32 bit) or a well-known name."""
+    parts = c.split(":")
+    ok = c in _WELL_KNOWN or (
+        len(parts) in (2, 3) and all(x.isdigit() for x in parts)
+        and all(int(x) < (1 << (16 if len(parts) == 2 else 32)) for x in parts))
+    if not ok:
+        raise ValueError(f"bad BGP community {c!r}")
+    return c
+
+
+@dataclass(slots=True)
+class RouteMapEntry:
+    """One ``route-map NAME permit|deny SEQ``: every ``match_*`` given must hold
+    (a community match is any-of); sets apply only on permit."""
+
+    action: str = "permit"
+    seq: int = 10
+    match_prefix_list: tuple[PrefixRule, ...] | None = None
+    match_community: tuple[str, ...] | None = None
+    match_as_path: str | None = None          # Cisco-style regex, ``_`` = delimiter
+    set_local_pref: int | None = None
+    set_med: int | None = None
+    set_community: tuple[str, ...] | None = None   # ("none",) clears
+    community_additive: bool = False
+    set_as_path_prepend: tuple[int, ...] = ()
+
+    def matches(self, prefix: IPv4Network, attrs: BgpAttrs) -> bool:
+        if self.match_prefix_list is not None and not _plist_permits(self.match_prefix_list, prefix):
+            return False
+        if self.match_community is not None and not set(self.match_community) & set(attrs.communities):
+            return False
+        if self.match_as_path is not None:
+            rx = self.match_as_path.replace("_", r"(?:^|$|[ ,{}()])")
+            if not re.search(rx, " ".join(map(str, attrs.as_path))):
+                return False
+        return True
+
+
+@dataclass(slots=True)
+class RouteMap:
+    """Ordered entries, first match wins, implicit deny when nothing matches."""
+
+    entries: tuple[RouteMapEntry, ...] = ()
+
+    def apply(self, prefix: IPv4Network, attrs: BgpAttrs) -> BgpAttrs | None:
+        for e in sorted(self.entries, key=lambda e: e.seq):
+            if not e.matches(prefix, attrs):
+                continue
+            if e.action != "permit":
+                return None
+            comms = attrs.communities
+            if e.set_community is not None:
+                new = () if e.set_community == ("none",) else e.set_community
+                comms = tuple(dict.fromkeys((*comms, *new))) if e.community_additive else new
+            return replace(
+                attrs,
+                local_pref=attrs.local_pref if e.set_local_pref is None else e.set_local_pref,
+                med=attrs.med if e.set_med is None else e.set_med,
+                communities=comms,
+                as_path=(*e.set_as_path_prepend, *attrs.as_path),
+            )
+        return None
+
+    @classmethod
+    def parse(cls, entries: Iterable, prefix_lists: dict | None = None) -> RouteMap:
+        """From intent JSON: ``[{"seq", "action", "match": {"prefix_list": NAME|[rules],
+        "community": [...], "as_path": RX}, "set": {"local_pref", "med", "community": [...],
+        "community_additive": bool, "as_path_prepend": [asn, ...]}}]``."""
+        out = []
+        for raw in entries:
+            m, st = raw.get("match") or {}, raw.get("set") or {}
+            pl = m.get("prefix_list")
+            if isinstance(pl, str):
+                pl = (prefix_lists or {})[pl]
+            action = str(raw.get("action", "permit"))
+            if action not in ("permit", "deny"):
+                raise ValueError(f"bad route-map action {action!r}")
+            out.append(RouteMapEntry(
+                action=action, seq=int(raw.get("seq", 10 * (len(out) + 1))),
+                match_prefix_list=_parse_plist(pl) if pl is not None else None,
+                match_community=tuple(check_community(c) for c in m["community"]) if m.get("community") else None,
+                match_as_path=re.compile(str(m["as_path"])).pattern if m.get("as_path") else None,
+                set_local_pref=int(st["local_pref"]) if st.get("local_pref") is not None else None,
+                set_med=int(st["med"]) if st.get("med") is not None else None,
+                set_community=(("none",) if st["community"] in ("none", ["none"]) else
+                               tuple(check_community(c) for c in st["community"]))
+                if st.get("community") is not None else None,
+                community_additive=bool(st.get("community_additive", False)),
+                set_as_path_prepend=tuple(int(a) for a in st.get("as_path_prepend") or ()),
+            ))
+        return cls(tuple(out))
+
+
 def _plist_permits(plist: tuple[PrefixRule, ...], p: IPv4Network) -> bool:
     if not plist:
         return True
@@ -261,6 +374,8 @@ class _Peer:
     # RFC 4271 §5.1.3: eBGP-learned routes keep their NEXT_HOP toward iBGP
     # peers unless this is set (vendor "neighbor X next-hop-self").
     next_hop_self: bool = False
+    route_map_in: RouteMap | None = None
+    route_map_out: RouteMap | None = None
     rib_in: dict[IPv4Network, BgpAttrs] = field(default_factory=dict)
     # Last Adj-RIB-Out snapshot actually sent — updates go out only on
     # change, otherwise two speakers ping-pong identical UPDATEs forever
@@ -281,6 +396,7 @@ class BgpProcess:
         keepalive_interval: float = 30.0,
         hold_time: float = 90.0,
         always_compare_med: bool = False,
+        ebgp_requires_policy: bool = False,
     ) -> None:
         self.router = router
         self.asn = asn
@@ -296,6 +412,9 @@ class BgpProcess:
         # routes from the same neighboring AS. Some deployments turn this
         # off ("bgp always-compare-med") to compare MED across ASes too.
         self.always_compare_med = always_compare_med
+        # RFC 8212 §2: no routes in from / out to an eBGP peer without policy
+        # (vendor defaults differ, see the note at the top of this module).
+        self.ebgp_requires_policy = ebgp_requires_policy
         self.peers: dict[IPv4Address, _Peer] = {}
         # (prefix, communities, origin) advertised by this speaker
         self.networks: list[tuple[IPv4Network, tuple[str, ...], str]] = []
@@ -313,6 +432,8 @@ class BgpProcess:
         local_pref_in: int | None = None,
         med_out: int | None = None,
         next_hop_self: bool = False,
+        route_map_in: RouteMap | None = None,
+        route_map_out: RouteMap | None = None,
     ) -> None:
         ip = IPv4Address(peer_ip)
         self.peers[ip] = _Peer(
@@ -325,6 +446,8 @@ class BgpProcess:
             local_pref_in=local_pref_in,
             med_out=med_out,
             next_hop_self=next_hop_self,
+            route_map_in=route_map_in,
+            route_map_out=route_map_out,
         )
 
     def advertise_network(
@@ -636,9 +759,15 @@ class BgpProcess:
         )
         self._close_session(net, peer)
 
+    def _no_policy(self, peer: _Peer, out: bool) -> bool:
+        """RFC 8212 §2: an eBGP session with no import (or export) policy exchanges nothing."""
+        if not self.ebgp_requires_policy or peer.remote_asn == self.asn:
+            return False
+        return not (peer.plist_out or peer.route_map_out) if out else not (peer.plist_in or peer.route_map_in)
+
     def _on_update(self, net: Network, peer: _Peer, update: BgpUpdate) -> None:
         rib: dict[IPv4Network, BgpAttrs] = {}
-        for prefix_s, attrs in update.routes.items():
+        for prefix_s, attrs in update.routes.items() if not self._no_policy(peer, out=False) else ():
             if self.asn in attrs.as_path:
                 continue  # AS-path loop prevention
             if attrs.originator and attrs.originator == self.router_id:
@@ -648,6 +777,10 @@ class BgpProcess:
                 continue
             if peer.local_pref_in is not None:
                 attrs = replace(attrs, local_pref=peer.local_pref_in)
+            if peer.route_map_in is not None:
+                attrs = peer.route_map_in.apply(prefix, attrs)
+                if attrs is None:
+                    continue
             rib[prefix] = attrs
         if rib == peer.rib_in:
             return  # nothing changed — no re-decision, no re-advertisement
@@ -797,8 +930,16 @@ class BgpProcess:
         out: dict[str, BgpAttrs] = {}
 
         def offer(prefix: IPv4Network, attrs: BgpAttrs) -> None:
+            if NO_ADVERTISE in attrs.communities or self._no_policy(peer, out=True):
+                return
             if not _plist_permits(peer.plist_out, prefix):
                 return
+            if peer.route_map_out is not None:
+                attrs = peer.route_map_out.apply(prefix, attrs)
+                if attrs is None:
+                    return
+                if not is_ibgp_peer:
+                    attrs = replace(attrs, local_pref=100)   # §5.1.5: never sent to eBGP
             out[str(prefix)] = attrs
 
         # Locally-originated networks.
@@ -827,7 +968,7 @@ class BgpProcess:
             learned_ibgp = src_peer.remote_asn == self.asn
             if learned_from == peer.ip:
                 continue  # don't echo a peer's routes back to it
-            if not is_ibgp_peer and NO_EXPORT in attrs.communities:
+            if not is_ibgp_peer and {NO_EXPORT, NO_EXPORT_SUBCONFED} & set(attrs.communities):
                 continue  # RFC 1997: received no-export never leaves this AS
             if learned_ibgp and is_ibgp_peer:
                 # Plain iBGP split-horizon — unless we are a route reflector
