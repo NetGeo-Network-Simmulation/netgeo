@@ -30,7 +30,7 @@ export function TopologyToolbar() {
   const deleteLabel = selectedNodeId ? 'Delete device' : selectedLinkId ? 'Delete link' : 'Delete';
 
   return (
-    <div className={cn('pointer-events-auto absolute bottom-4 left-4 flex items-center gap-1', zc.workspace)}>
+    <div data-canvas-cover className={cn('pointer-events-auto absolute bottom-4 left-4 flex items-center gap-1', zc.workspace)}>
       <div className="glass flex items-center gap-0.5 rounded-full border border-fg/10 p-1">
         <button
           onClick={() => openPicker()}

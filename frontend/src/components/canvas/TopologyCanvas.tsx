@@ -11,7 +11,7 @@
  * cheap. Node moves are committed locally immediately, pushed to the server
  * on drag-stop only (not on every frame).
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ReactFlow,
@@ -24,6 +24,7 @@ import {
   Panel,
   type Connection,
   type Edge,
+  type FitViewOptions,
   type Node,
   type NodeChange,
   type OnNodeDrag,
@@ -38,6 +39,7 @@ import { PulseEdge } from './PulseEdge';
 import { ConnectionLine } from './ConnectionLine';
 import { LinkLabels } from './LinkLabels';
 import { parallelBends } from './edgeRouting';
+import { viewInsets } from './viewInsets';
 import { OverlayChips } from './OverlayChips';
 import { hierarchyLayout } from './hierarchyLayout';
 import { PortPopover } from '@/components/topology/PortPopover';
@@ -79,6 +81,18 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   const tool = useTopoUiStore((s) => s.tool);
   const setFit = useTopoUiStore((s) => s.setFit);
   const setCenterOn = useTopoUiStore((s) => s.setCenterOn);
+  const setViewCenter = useTopoUiStore((s) => s.setViewCenter);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  /** Fit options that keep nodes clear of the rail, toolbars and docked panels (F06); never zoom past 1.2x. */
+  const fitOptions = useCallback((): FitViewOptions => {
+    const el = wrapRef.current;
+    if (!el) return { padding: 0.1, maxZoom: 1.2 };
+    const i = viewInsets(el);
+    const px = (n: number) => `${Math.round(n)}px` as const;
+    return { padding: { top: px(i.top), right: px(i.right), bottom: px(i.bottom), left: px(i.left) }, maxZoom: 1.2 };
+  }, []);
+  const [initialFit, setInitialFit] = useState<FitViewOptions>({ padding: 0.1, maxZoom: 1.2 });
+  useLayoutEffect(() => setInitialFit(fitOptions()), [fitOptions]);
   const setDeleteSelected = useTopoUiStore((s) => s.setDeleteSelected);
   const overlays = useTopoUiStore((s) => s.overlays);
   const routing = useTopoUiStore((s) => routingOf(s.edgeRouting, projectId));
@@ -147,13 +161,13 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     if (!n) {
       // Stale id (node deleted) — drop the request and do the fit we suppressed.
       setFocusNode(null);
-      rfRef.current?.fitView({ duration: 400 });
+      rfRef.current?.fitView({ ...fitOptions(), duration: 400 });
       return;
     }
     select({ nodeId: focusNodeId });
     rfRef.current?.setCenter(n.x, n.y, { zoom: 1.2, duration: 400 });
     setFocusNode(null);
-  }, [focusNodeId, rfReady, nodesMap, select, setFocusNode]);
+  }, [focusNodeId, rfReady, nodesMap, select, setFocusNode, fitOptions]);
 
   // Project store Maps -> React Flow nodes/edges (memoized by identity).
   const rfNodes: Node<DeviceNodeData>[] = useMemo(
@@ -587,14 +601,21 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   };
 
   return (
-    <div className={cn('h-full w-full', tool === 'link' && 'ng-link-mode')} onDragOver={onDragOver} onDrop={onDrop} onDoubleClick={onDoubleClick}>
+    <div ref={wrapRef} className={cn('h-full w-full', tool === 'link' && 'ng-link-mode')} onDragOver={onDragOver} onDrop={onDrop} onDoubleClick={onDoubleClick}>
       <ReactFlow
         onInit={(inst) => {
           rfRef.current = inst;
           setRfReady(true);
           // Register the fit action so the global `F` shortcut and the command
           // palette can fit the view without holding the React Flow instance.
-          setFit(() => inst.fitView({ duration: 400 }));
+          setFit(() => inst.fitView({ ...fitOptions(), duration: 400 }));
+          // New devices land at a free spot around the centre of the visible canvas (F08).
+          setViewCenter(() => {
+            const el = wrapRef.current;
+            if (!el) return inst.screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
+            const r = el.getBoundingClientRect(), i = viewInsets(el);
+            return inst.screenToFlowPosition({ x: r.left + (i.left + r.width - i.right) / 2, y: r.top + (i.top + r.height - i.bottom) / 2 });
+          });
           // Register a "center on point" action so the event ledger can bring a
           // clicked event's device into view (design §6.4).
           setCenterOn((x, y) => inst.setCenter(x, y, { zoom: 1.2, duration: 400 }));
@@ -625,6 +646,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         // fit for this mount (see suppressInitialFit above) so it can't
         // override the focus-node setCenter (BUG-08).
         fitView={!suppressInitialFit}
+        fitViewOptions={initialFit}
         snapToGrid
         snapGrid={[16, 16]}
         minZoom={0.2}

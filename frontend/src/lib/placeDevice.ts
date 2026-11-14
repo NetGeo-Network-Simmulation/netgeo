@@ -6,6 +6,7 @@
  * authoritative copy (replacing the temp id so names never duplicate).
  */
 import { useTopologyStore } from '@/store/topologyStore';
+import { useTopoUiStore } from '@/store/topoUiStore';
 import { NOTIFY_ERROR_EVENT } from '@/components/ui/Toast';
 import { nodesApi } from '@/api/client';
 import { deviceByKey } from '@/data/deviceCatalog';
@@ -28,12 +29,25 @@ function nextNodeName(nodes: Iterable<NodeModel>, base: string): string {
   return `${base}${highest + 1}`;
 }
 
+/** DeviceNode box (icon + caption) and the clear spacing kept around it when auto-placing. */
+const NODE_W = 120, NODE_H = 100, STEP_X = 160, STEP_Y = 140;
+
 /**
- * When the picker has no click position, stagger new nodes off the current
- * count so they don't stack on the origin — the user can drag from there.
+ * Top-left position for a new node with no click position: the free grid cell
+ * nearest `center` (the visible canvas centre), spiralling outward, so new
+ * devices never stack and stay in view at the current zoom.
  */
-function staggeredPos(count: number): { x: number; y: number } {
-  return { x: 120 + (count % 6) * 48, y: 120 + (count % 6) * 48 };
+export function freeSpot(center: { x: number; y: number }, nodes: Iterable<{ x: number; y: number }>): { x: number; y: number } {
+  const taken = Array.from(nodes);
+  const cells: [number, number][] = [];
+  for (let dx = -6; dx <= 6; dx++) for (let dy = -6; dy <= 6; dy++) cells.push([dx, dy]);
+  cells.sort((a, b) => Math.hypot(a[0] * STEP_X, a[1] * STEP_Y) - Math.hypot(b[0] * STEP_X, b[1] * STEP_Y));
+  const at = ([dx, dy]: [number, number]) => ({ x: Math.round(center.x - NODE_W / 2 + dx * STEP_X), y: Math.round(center.y - NODE_H / 2 + dy * STEP_Y) });
+  for (const c of cells) {
+    const p = at(c);
+    if (taken.every((n) => Math.abs(n.x - p.x) >= STEP_X - 20 || Math.abs(n.y - p.y) >= STEP_Y - 20)) return p;
+  }
+  return at(cells[cells.length - 1]!); // shortcut: 169 cells all full (very dense view) -> outermost cell, user drags it
 }
 
 /** Vendor/model/SKU/id match for the Add palette's pack catalog (F3). */
@@ -72,7 +86,7 @@ function place(
   backendPicksNos = false,
 ): void {
   const { nodes, upsertNode, removeNode, select } = useTopologyStore.getState();
-  const { x, y } = pos ?? staggeredPos(nodes.size);
+  const { x, y } = pos ?? freeSpot(useTopoUiStore.getState().viewCenter?.() ?? { x: 400, y: 300 }, nodes.values());
 
   const tempId = `tmp-node-${Date.now()}`;
   const base = tpl.label.replace(/[^A-Za-z0-9._-]/g, '');

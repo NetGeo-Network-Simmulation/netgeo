@@ -1,0 +1,56 @@
+/**
+ * Insets the canvas must keep clear when fitting or placing: the floating rail,
+ * the bottom toolbar, React Flow's own panels and any docked panel lying over
+ * the canvas. Each cover pushes the one nearest edge where clearing it costs
+ * the least room.
+ */
+export interface Rect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+export interface Insets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+export function coverInsets(canvas: Rect, covers: Rect[], gap = 16): Insets {
+  const out: Insets = { top: gap, right: gap, bottom: gap, left: gap };
+  const cw = canvas.right - canvas.left, ch = canvas.bottom - canvas.top;
+  // Biggest covers first, edges measured from what earlier covers already cleared: a panel parked
+  // against a docked inspector (the minimap slides there) still counts as hugging the right edge.
+  for (const r of [...covers].sort((a, b) => (b.right - b.left) * (b.bottom - b.top) - (a.right - a.left) * (a.bottom - a.top))) {
+    const w = r.right - r.left, h = r.bottom - r.top;
+    if (w <= 0 || h <= 0 || r.right <= canvas.left || r.left >= canvas.right || r.bottom <= canvas.top || r.top >= canvas.bottom) continue;
+    if (w >= cw * 0.9 && h >= ch * 0.9) continue; // a full-canvas layer is not a cover
+    const e = { left: canvas.left + out.left - gap, right: canvas.right - out.right + gap, top: canvas.top + out.top - gap, bottom: canvas.bottom - out.bottom + gap };
+    // A floating window or a panel parked mid-canvas is not an edge cover: only covers within 48px of an edge count.
+    if (Math.min(r.left - e.left, e.right - r.right, r.top - e.top, e.bottom - r.bottom) > 48) continue;
+    // Push whichever nearest edge costs less room: a corner cover (minimap, toolbar) eats one side, not both.
+    const lx = r.left - e.left <= e.right - r.right ? (['left', r.right - canvas.left + gap] as const) : (['right', canvas.right - r.left + gap] as const);
+    const ty = r.top - e.top <= e.bottom - r.bottom ? (['top', r.bottom - canvas.top + gap] as const) : (['bottom', canvas.bottom - r.top + gap] as const);
+    const [side, px] = lx[1] <= ty[1] ? lx : ty;
+    out[side] = Math.max(out[side], px);
+  }
+  // Never squeeze the usable area below a third of the canvas.
+  const fx = Math.min(1, (cw * 2) / 3 / Math.max(1, out.left + out.right));
+  const fy = Math.min(1, (ch * 2) / 3 / Math.max(1, out.top + out.bottom));
+  return { top: out.top * fy, bottom: out.bottom * fy, left: out.left * fx, right: out.right * fx };
+}
+
+/** Covers currently on screen: rail, toolbar, React Flow panels, docked panel bodies. */
+export function canvasCovers(canvasEl: Element): Rect[] {
+  const els = [
+    ...document.querySelectorAll('nav[aria-label="Primary"], [data-canvas-cover]'),
+    ...canvasEl.querySelectorAll('.react-flow__panel'),
+    ...Array.from(document.querySelectorAll('[data-dock-drag]'), (h) => h.parentElement).filter((e): e is HTMLElement => !!e),
+  ];
+  return els.map((e) => e.getBoundingClientRect());
+}
+
+export function viewInsets(canvasEl: Element): Insets {
+  return coverInsets(canvasEl.getBoundingClientRect(), canvasCovers(canvasEl));
+}
