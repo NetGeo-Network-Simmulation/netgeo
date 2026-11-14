@@ -104,8 +104,8 @@ async def test_legacy_payload_without_radio_a_b_still_passes(client):
 # --- RF-1: ITU-R P.838 rain fade wired into ptp_budget() -------------------
 async def test_rain_rate_lowers_fade_margin_by_exact_p838_attenuation(client):
     """15 GHz / 5 km, rain_rate_mm_hr=42 vs 0: fade_margin_db drops by exactly
-    rain_specific_attenuation_db_km(15, 42) * 5 km (pure math, so tight abs)."""
-    from engine.wireless import rain_specific_attenuation_db_km
+    rain_attenuation_db (γ_R·d_eff, P.838-3 + P.530 §2.4.1; pure math, tight abs)."""
+    from engine.wireless import rain_attenuation_db
 
     # ~5 km apart along the equator (half of the 10 km fixture above).
     b_lon = 0.04491575
@@ -120,7 +120,7 @@ async def test_rain_rate_lowers_fade_margin_by_exact_p838_attenuation(client):
     assert dry.status_code == 200 and wet.status_code == 200
     dry_body, wet_body = dry.json(), wet.json()
 
-    expected_rain_db = rain_specific_attenuation_db_km(15.0, 42.0) * 5.0
+    expected_rain_db = rain_attenuation_db(15.0, 42.0, 5000.0)
     assert dry_body["fade_margin_db"] - wet_body["fade_margin_db"] == pytest.approx(
         expected_rain_db, abs=0.01
     )
@@ -129,13 +129,14 @@ async def test_rain_rate_lowers_fade_margin_by_exact_p838_attenuation(client):
 
 
 def test_p838_15ghz_matches_literal_itu_table_point(client):
-    """Sanity-check the embedded P.838-3 table itself against the literal
-    k=0.00367, alpha=1.1540 published for 15 GHz (an exact breakpoint in the
-    table, not interpolated) — not a self-comparison of the function."""
-    from engine.wireless import rain_specific_attenuation_db_km
+    """ITU-R P.838-3 Table 5 breakpoint at 15 GHz (horizontal):
+    k = 0.04481, alpha = 1.1233 (the old test locked the wrong k = 0.00367)."""
+    from engine.wireless import p838_coefficients, rain_specific_attenuation_db_km
 
-    literal = 0.00367 * (42.0 ** 1.1540)
-    assert rain_specific_attenuation_db_km(15.0, 42.0) == pytest.approx(literal, abs=1e-6)
+    k, a = p838_coefficients(15.0)
+    assert k == pytest.approx(0.04481, rel=1e-3)
+    assert a == pytest.approx(1.1233, abs=1e-3)
+    assert rain_specific_attenuation_db_km(15.0, 42.0) == pytest.approx(k * 42.0 ** a)
 
 
 async def test_legacy_ptp_request_without_rain_rate_is_unchanged(client):
