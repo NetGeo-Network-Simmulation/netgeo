@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -116,6 +117,13 @@ def _assets(bundle: dict, profile: str) -> tuple[dict[str, bytes], dict[str, str
     return files, archive, entries, sorted(logos)
 
 
+def _no_logo_text(item: dict) -> dict:
+    """The public profile ships no logo geometry: drop the provenance clauses about the (pruned) generated vendor mark."""
+    note = re.sub(r"\s*[^.;]*(?:logo|\bmark\b|trademark_pending)[^.;]*[.;]", " ", item.get("note", ""), flags=re.I)
+    note = re.sub(r"(^|\. )([a-z])", lambda m: m[1] + m[2].upper(), " ".join(note.split()))
+    return {**item, "note": note}
+
+
 def _mentions(item: dict, needles: set[str]) -> bool:
     text = f"{item.get('source', '')} {item.get('note', '')} {item.get('scope', '')} {item.get('name', '')}".casefold()
     return any(n in text for n in needles)
@@ -130,6 +138,8 @@ def _manifest(bundle: dict, profile: str, files: dict[str, bytes], entries: list
         m = json.loads((PACKS / pack / "manifest.json").read_text(encoding="utf-8"))
         provenance += [p for p in m.get("provenance", []) if _mentions(p, needles)]
         licenses += [p for p in m.get("licenses", []) if _mentions(p, needles)]
+    if profile == "public":
+        provenance = [_no_logo_text(p) for p in provenance]
     provenance.append({"source": f"NetGeo category packs: {', '.join(packs)}",
                        "note": "Device and module records are copied unchanged from these packs; per-field evidence stays in each record's field_provenance."})
     licenses.append({"name": "Apache-2.0", "scope": "Original NetGeo schema arrangement and Blender-authored GLB geometry only, excluding vendor marks"})

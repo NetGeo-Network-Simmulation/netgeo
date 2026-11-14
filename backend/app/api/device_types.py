@@ -147,6 +147,8 @@ class DeviceType(BaseModel):
     # C-3D13d: how a verified port layout was confirmed (vendor figure, or >=2 independent third-party sources); badge stays "verified"
     verification_tier: Literal["vendor", "third-party"] = "vendor"
     placement: Literal["indoor", "outdoor"] = "indoor"
+    # Multilayer switch (pack tags l3 / l3-lite / layer3, or an *-l3 subcategory): the sim forwards IP on its routed ports.
+    l3_capable: bool = False
 
 
 class DeviceTypeCreate(BaseModel):
@@ -355,6 +357,7 @@ def _device_json_to_type(pack_id: str, dev: dict, manifest: dict | None = None) 
         fidelity="verified" if dev.get("fidelity") == "verified" else "preview",
         verification_tier="third-party" if dev.get("verification_tier") == "third-party" else "vendor",
         placement=_placement(dev),
+        l3_capable=bool({"l3", "l3-lite", "layer3"} & set(dev.get("tags") or ())) or str(dev.get("subcategory", "")).endswith("l3"),
         power_source=dev["power_source"] if isinstance(dev.get("power_source"), dict) else None,
         battery=dev["battery"] if isinstance(dev.get("battery"), dict) else None,
         psu_policy=dev.get("psu_policy"),

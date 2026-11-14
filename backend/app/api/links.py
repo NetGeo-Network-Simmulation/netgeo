@@ -19,6 +19,7 @@ from app.exceptions.base import Conflict, ValidationError
 from app.exceptions.base import NotFound as ApiNotFound
 from app.models import Interface, Link, LinkCreate, LinkUpdate
 from app.services import notify
+from app.services.ifnames import native_name
 from app.services.physical import _MEDIA_BY_PORT, pack_devices, port_cable_error
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
@@ -35,6 +36,11 @@ async def _find_iface_owner(r: MemoryRepository, project_id: str, iface_id: str)
             if iface.id == iface_id:
                 return node, i
     return None
+
+
+def _port_name(node, n: int) -> str:
+    """``ethN``, or the vendor name on a JunOS node (ge-0/0/N) so the UI and the console agree."""
+    return native_name(f"eth{n}", "junos") if str(node.nos) == "junos" else f"eth{n}"
 
 
 async def _resolve_endpoint(
@@ -64,12 +70,12 @@ async def _resolve_endpoint(
         return free.id
     existing = {i.name for i in node.interfaces}
     n = 0
-    while f"eth{n}" in existing:
+    while _port_name(node, n) in existing:
         n += 1
     iface = Interface(
         id=new_id(),
         node_id=node.id,
-        name=f"eth{n}",
+        name=_port_name(node, n),
         peer_link_id=link_id,
     )
     await r.update_node(node.id, {"interfaces": [*node.interfaces, iface]})
