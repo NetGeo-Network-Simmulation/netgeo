@@ -87,6 +87,14 @@ NOTIFICATION_SUBCODES = {
 }
 
 
+def _rid_key(router_id: str) -> int:
+    """BGP Identifier as its 32-bit unsigned value (RFC 6286 §2.1)."""
+    try:
+        return int(IPv4Address(router_id))
+    except ValueError:
+        return 0
+
+
 # --- route attributes ----------------------------------------------------------
 
 #: RFC 4271 §9.1.2.2 (c): IGP < EGP < Incomplete, lowest wins.
@@ -714,8 +722,10 @@ class BgpProcess:
         # (g) route age -- no-op, see docstring above.
         # (h) lowest BGP router-id (originator-id for a reflected route,
         # else the sending peer's own router-id from its OPEN)
-        new_rid = attrs.originator or new_peer.router_id
-        cur_rid = cur_attrs.originator or cur_peer.router_id
+        # Compared as 32-bit unsigned integers (RFC 6286 §2.1 BGP Identifier,
+        # RFC 4456 §9 ORIGINATOR_ID), never as dotted strings.
+        new_rid = _rid_key(attrs.originator or new_peer.router_id)
+        cur_rid = _rid_key(cur_attrs.originator or cur_peer.router_id)
         if new_rid != cur_rid:
             return new_rid < cur_rid
         # (i) cluster-list length -- no-op, see docstring above.

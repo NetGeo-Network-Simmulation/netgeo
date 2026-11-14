@@ -92,6 +92,25 @@ def test_bgp_bestpath_peer_ip_is_last_resort_not_first():
     assert _winner(proc2) == lo2.ip
 
 
+def test_bgp_bestpath_router_id_compared_as_32bit_integer():
+    """RFC 4271 §9.1.2.2(f) lowest BGP Identifier, an unsigned 32-bit value
+    (RFC 6286 §2.1): 10.0.0.9 < 10.0.0.10, although "10.0.0.10" < "10.0.0.9"
+    as strings. Same for ORIGINATOR_ID on reflected routes (RFC 4456 §9)."""
+    proc = _hub()
+    nine = _peer(proc, "192.0.2.2", 65010, router_id="10.0.0.9")
+    ten = _peer(proc, "192.0.2.1", 65020, router_id="10.0.0.10")
+    nine.rib_in[IPv4Network(PFX)] = BgpAttrs(as_path=(65010,), next_hop=str(nine.ip))
+    ten.rib_in[IPv4Network(PFX)] = BgpAttrs(as_path=(65020,), next_hop=str(ten.ip))
+    assert _winner(proc) == nine.ip
+
+    proc = _hub(asn=65000)
+    a = _peer(proc, "192.0.2.2", 65000, router_id="1.1.1.1")
+    b = _peer(proc, "192.0.2.1", 65000, router_id="1.1.1.1")
+    a.rib_in[IPv4Network(PFX)] = BgpAttrs(as_path=(65099,), next_hop="192.0.2.2", originator="10.0.0.9")
+    b.rib_in[IPv4Network(PFX)] = BgpAttrs(as_path=(65099,), next_hop="192.0.2.1", originator="10.0.0.10")
+    assert _winner(proc) == a.ip
+
+
 def _link(net: Network, a: Router, an: str, aip: str, b: Router, bn: str, bip: str):
     net.connect(f"{a.name}-{b.name}", net.add_iface(a, an, [aip]),
                 net.add_iface(b, bn, [bip]))
