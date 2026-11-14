@@ -147,8 +147,8 @@ export const THEMES: Record<ThemeMode, ThemeVars> = {
     '--ng-accent-fg': '#FFFFFF', // white on the deep terracotta fill
     '--ng-primary': '#A84B2A',
     '--ng-secondary': '#0E7C88', // teal — AI / planning
-    '--ng-success': '#15805C',
-    '--ng-warning': '#B45309',
+    '--ng-success': '#0F6B4B', // 4.8:1 on the darkest light ground (sand), 5.8:1 on panels
+    '--ng-warning': '#8A4207', // 5.4:1 on sand
     '--ng-danger': '#C0392B',
     '--ng-info': '#0E7C88',
   },

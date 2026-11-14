@@ -10,7 +10,7 @@ import { PropertiesPanel } from '@/components/PropertiesPanel';
 import { useTopologyStore } from '@/store/topologyStore';
 import { useTopoUiStore } from '@/store/topoUiStore';
 import { cn } from '@/lib/cn';
-import { DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
+import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
 import { zc } from '@/theme/z';
 
 export function ContextInspector() {
@@ -50,6 +50,7 @@ export function ContextInspector() {
               <Trash2 className="h-3.5 w-3.5" />
             </button>
           )}
+          {dock.mode === 'floating' && <CollapseToggle collapsed={dock.collapsed} onChange={dock.setCollapsed} />}
           <DockToggle mode={dock.mode} onChange={dock.setMode} edge="right" />
           <button
             onClick={togglePin}
@@ -80,7 +81,7 @@ export function ContextInspector() {
   );
   if (dock.mode === 'floating') {
     return (
-      <FloatingWindow label="Selection inspector" rect={dock.rect} onRect={dock.setRect}>
+      <FloatingWindow label="Selection inspector" rect={dock.rect} onRect={dock.setRect} collapsed={dock.collapsed} onClose={close}>
         {body}
       </FloatingWindow>
     );
@@ -88,6 +89,7 @@ export function ContextInspector() {
   return (
     <aside
       aria-label="Selection inspector"
+      data-occupant
       className={cn(
         // B2-glitch-2 fix: removed animate-fade-in — its opacity:0→1 + translateY
         // left the panel semi-transparent over the map workspace during the

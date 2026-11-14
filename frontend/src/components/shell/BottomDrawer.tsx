@@ -17,7 +17,7 @@ import { DiagnosticsPanel } from '@/components/DiagnosticsPanel';
 import { EventLedgerPanel } from '@/components/EventLedgerPanel';
 import { ConfigViewer } from '@/components/ConfigViewer';
 import { cn } from '@/lib/cn';
-import { DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
+import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
 import { zc } from '@/theme/z';
 
 const TABS: { id: DrawerTab; label: string; icon: LucideIcon }[] = [
@@ -83,6 +83,7 @@ export function BottomDrawer() {
           </button>
         ))}
         <div className="flex-1" />
+        {floating && <CollapseToggle collapsed={dock.collapsed} onChange={dock.setCollapsed} />}
         <DockToggle mode={dock.mode} onChange={dock.setMode} edge="bottom" />
         <button
           onClick={() => setDrawerOpen(false)}
@@ -105,7 +106,7 @@ export function BottomDrawer() {
 
   if (floating) {
     return (
-      <FloatingWindow label="Console drawer" rect={dock.rect} onRect={dock.setRect}>
+      <FloatingWindow label="Console drawer" rect={dock.rect} onRect={dock.setRect} collapsed={dock.collapsed} onClose={() => setDrawerOpen(false)}>
         {content}
       </FloatingWindow>
     );
@@ -114,6 +115,7 @@ export function BottomDrawer() {
   return (
     <section
       aria-label="Diagnostics drawer"
+      data-occupant
       className={cn(
         'glass-strong pointer-events-auto absolute inset-x-0 bottom-0 flex flex-col border-t border-fg/15 shadow-glass-lg',
         zc.drawer,

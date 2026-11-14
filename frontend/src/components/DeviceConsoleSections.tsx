@@ -345,7 +345,9 @@ function IpRow({
       <td className="px-2.5 py-1.5">
         <input
           value={text}
+          aria-label={`IP address for ${iface.name}`}
           onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           onBlur={() => {
             const next = text
               .split(',')

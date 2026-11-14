@@ -14,6 +14,8 @@ import { useUiStore } from '@/store/uiStore';
 import { nodesApi, configsApi, deviceTypesApi, physicalApi } from '@/api/client';
 import { CloudUplink } from '@/components/CloudUplink';
 import { Select } from '@/components/ui/Select';
+import { DeviceIcon } from '@/components/canvas/DeviceIcon';
+import { networkIconKind } from '@/components/icons/NetworkDeviceIcon';
 import { semantic } from '@/theme/tokens';
 import { frontPortList } from '@/components/rack/DeviceFaceplate';
 import { PortStrip, PoeBudget, LinksTable, ConfigTabs } from '@/components/DeviceConsoleSections';
@@ -113,6 +115,9 @@ export function PropertiesPanel() {
   const selectedDeviceType = deviceTypesQ.data?.find((dt) => dt.id === deviceTypeId);
   // N4: same id -> catalog entry lookup RackElevationPanel/Rack3DElevationPanel
   // use, so the console's port strip matches the rack faceplate's real ports.
+  // A catalog product is always shown by name (its id while the catalog loads); no product = "Generic".
+  const productOptions = (deviceTypesQ.data ?? []).map((dt) => ({ value: dt.id, label: dt.name }));
+  if (deviceTypeId && !selectedDeviceType) productOptions.unshift({ value: deviceTypeId, label: deviceTypeId });
   const deviceTypesById = new Map((deviceTypesQ.data ?? []).map((dt) => [dt.id, dt]));
   // The node's interfaces are the source of truth for the port count; a catalog port without one is not listed.
   const ports = frontPortList(node, deviceTypesById).filter((p) => p.iface || node.interfaces.length === 0);
@@ -153,10 +158,15 @@ export function PropertiesPanel() {
       {/* Node summary header */}
       <div className="flex items-center gap-2.5 rounded-lg border border-fg/8 bg-fg/4 px-3 py-2">
         <div
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-xs font-bold uppercase"
-          style={{ background: `${statusColor}20`, color: statusColor }}
+          className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-fg/5 text-fg/85"
+          title={effectiveStatus}
         >
-          {node.kind[0]?.toUpperCase()}
+          <DeviceIcon kind={node.kind} iconKind={networkIconKind(node)} iconId={assignedIconId} className="h-8 w-8" />
+          <span
+            className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full ring-2 ring-recess/40"
+            style={{ background: statusColor }}
+            aria-label={`Status: ${effectiveStatus}`}
+          />
         </div>
         <div className="min-w-0">
           <p className="truncate text-sm font-medium text-fg/90">{node.name}</p>
@@ -171,8 +181,8 @@ export function PropertiesPanel() {
           aria-label="Product model"
           value={deviceTypeId}
           onChange={(v) => patch({ device_type_id: v || null })}
-          placeholder="Select product model…"
-          options={(deviceTypesQ.data ?? []).map((dt) => ({ value: dt.id, label: dt.name }))}
+          placeholder="Generic"
+          options={productOptions}
           className="w-full"
         />
       </Field>
@@ -180,6 +190,8 @@ export function PropertiesPanel() {
       <Field label="Hostname">
         <input
           value={name}
+          aria-label="Hostname"
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           onChange={(e) => setName(e.target.value)}
           onBlur={() => name !== node.name && patch({ name })}
           className="w-full rounded-md border border-fg/10 bg-recess/20 px-2 py-1.5 text-sm text-fg/90 outline-none transition-colors focus:border-fg/50"
@@ -202,6 +214,8 @@ export function PropertiesPanel() {
           <MapPin className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg/35" />
           <input
             value={locationText}
+            aria-label="Location (lat, lon)"
+            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
             onChange={(e) => setLocationText(e.target.value)}
             onBlur={() => {
               const parts = locationText.split(',').map((s) => s.trim());

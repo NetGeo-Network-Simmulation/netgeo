@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it } from 'vitest';
-import { DockToggle, FloatingWindow, useDock } from './FloatingWindow';
+import { CollapseToggle, DockToggle, FloatingWindow, useDock } from './FloatingWindow';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -31,9 +31,40 @@ describe('dock toggle', () => {
       win.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true, bubbles: true }));
     });
     expect(el.querySelector<HTMLElement>('[data-floating-window]')!.style.left).toBe('34px');
-    expect(localStorage.getItem('ng.dock.anon.t')).toContain('"mode":"floating"');
+    expect(localStorage.getItem('ng.dock.t')).toContain('"mode":"floating"');
     await act(async () => el.querySelector<HTMLButtonElement>('button')!.click());
     expect(el.querySelector('[data-floating-window]')).toBeNull();
     root.unmount();
+  });
+});
+
+describe('window controls', () => {
+  it('Esc closes, collapse hides the body but keeps the title bar, 8 grips resize, focus enters and returns', async () => {
+    const el = document.createElement('div');
+    document.body.appendChild(el);
+    const opener = document.createElement('button');
+    document.body.appendChild(opener);
+    opener.focus();
+    const root = createRoot(el);
+    let closed = 0;
+    const view = (collapsed: boolean) => (
+      <FloatingWindow label="W" rect={{ x: 10, y: 10, w: 300, h: 200 }} onRect={() => {}} collapsed={collapsed} onClose={() => closed++}>
+        <div data-dock-drag>bar<CollapseToggle collapsed={collapsed} onChange={() => {}} /></div>
+        <div id="body">body</div>
+      </FloatingWindow>
+    );
+    await act(async () => root.render(view(false)));
+    const win = el.querySelector<HTMLElement>('[data-floating-window]')!;
+    expect(document.activeElement).toBe(win);
+    expect(win.hasAttribute('data-occupant')).toBe(true);
+    expect(el.querySelectorAll('[data-grip]').length).toBe(8);
+    await act(async () => { win.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+    expect(closed).toBe(1);
+    await act(async () => root.render(view(true)));
+    expect(win.dataset.collapsed).toBe('true');
+    expect(el.querySelectorAll('[data-grip]').length).toBe(0);
+    expect(win.style.height).toBe('');
+    await act(async () => root.unmount());
+    expect(document.activeElement).toBe(opener);
   });
 });

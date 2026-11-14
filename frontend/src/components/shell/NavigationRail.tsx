@@ -165,6 +165,7 @@ export function NavigationRail() {
       <nav
         ref={chassisRef}
         aria-label="Primary"
+        data-occupant
         className={cn(
           'rail-chassis pointer-events-auto relative flex w-full min-h-0 max-h-full flex-col items-center gap-1 overflow-hidden rounded-xl border py-4',
           zc.workspace,

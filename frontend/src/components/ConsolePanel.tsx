@@ -35,7 +35,8 @@ const cssVar = (name: string) => getComputedStyle(document.documentElement).getP
 function terminalTheme() {
   const rgb = (v: string) => `rgb(${cssVar(v)})`;
   return {
-    background: rgb('--ng-recess-rgb'),
+    // Panel ground, not the recess well: in the light theme the well is dark brown and the ink text vanished on it.
+    background: document.documentElement.classList.contains('dark') ? rgb('--ng-recess-rgb') : cssVar('--ng-panel'),
     foreground: rgb('--ng-fg-rgb'),
     cursor: rgb('--ng-accent-rgb'),
     selectionBackground: `rgb(${cssVar('--ng-accent-rgb')} / 0.35)`,

@@ -75,6 +75,8 @@ function SubNavStrip() {
             aria-label={m.label}
             onClick={() => activateMember(m)}
             title={m.label}
+            // Inset ring: the strip scrolls (overflow clips), so the default 1px-outside outline was cut off (QA F20).
+            style={{ outlineOffset: -2 }}
             className={cn(
               'flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
               active ? 'bg-fg/10 text-fg' : 'text-fg/55 hover:bg-fg/8 hover:text-fg/90',
@@ -198,14 +200,17 @@ export function TopBar({ projectName, conn }: TopBarProps) {
             aria-label="Open the auto-addressing wizard"
             title="Auto-address: preview and apply a dual-stack IP plan"
             className={cn(
-              'grid h-8 w-8 place-items-center rounded-md transition-colors',
+              // Below lg the strip needs the room (QA F12); the wizard stays reachable from the command palette.
+              'hidden h-8 w-8 place-items-center rounded-md transition-colors lg:grid',
               'text-fg/60 hover:bg-fg/10 hover:text-fg disabled:opacity-40',
             )}
           >
             <Wand2 className="h-4 w-4" />
           </button>
 
-          <PresenceBar />
+          <div className="hidden lg:contents">
+            <PresenceBar />
+          </div>
 
           <div
             className={cn('flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs', online ? 'text-success' : 'text-warning')}
