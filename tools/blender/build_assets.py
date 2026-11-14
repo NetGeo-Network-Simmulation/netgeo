@@ -2339,7 +2339,10 @@ if __name__ == '__main__':
             for rel in re.findall(r"'brands/[^']+\.glb'", line):
                 if current:
                     fast.setdefault(os.path.splitext(os.path.basename(rel.strip("'")))[0], current)
+        # f-string paths are invisible to the scan above: map those stems to their builder by hand
         fast.update({stem: build_passive_assets for stem in ('panduit-dp246x88tgy', 'panduit-dp48688tgy')})
+        fast.update({'corning-cch-01u': build_corning_cch_01u, 'hubersuhner-lisa-1u-right': build_hubersuhner_lisa_1u,
+                     'rittal-pdu-7955-255': build_rittal_pdu_7955_255})
         if EXPORT_ONLY <= set(fast):
             for builder in dict.fromkeys(fast[stem] for stem in sorted(EXPORT_ONLY)):
                 builder()
