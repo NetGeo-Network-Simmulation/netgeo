@@ -1578,12 +1578,11 @@ MODULE_BUILDERS.update({
     'ma5800-x2-blank': ('board', {'label': '', 'width': 82, 'height': 54.1, 'depth': 5, 'ports': [], 'skin': 'huawei'}),
     'c620-blank': ('board', {'label': '', 'width': 82, 'height': 54.1, 'depth': 5, 'ports': [], 'skin': 'zte'}),
     'lightspan-fx16-blank': ('board', {'label': '', 'width': 23, 'height': 588.5, 'depth': 5, 'ports': [], 'skin': 'nokia'}),
-    # RC4 round 3: filler panels for the empty VSOL / Raisecom card rows (slot envelopes from fidelity_spec), and the
-    # VSOL PDX701 DC power card in its 110 x 100 mm rear bay (rating unpublished, no AC inlet).
+    # RC4 round 3: filler panels for the empty VSOL / Raisecom card rows (slot envelopes from fidelity_spec). VSOL PDX701
+    # stays a placeholder: the datasheet publishes no module dimensions (bundle asset_status), so no mesh is built.
     'v5600x7-blank': ('board', {'label': '', 'width': 380, 'height': 20, 'depth': 5, 'ports': [], 'skin': 'vsol'}),
     'iscom6860-blank-svc': ('board', {'label': '', 'width': 392, 'height': 22.5, 'depth': 5, 'ports': [], 'skin': 'raisecom'}),
     'iscom6860-blank-smc': ('board', {'label': '', 'width': 392, 'height': 25, 'depth': 5, 'ports': [], 'skin': 'raisecom'}),
-    'pdx701': ('psu', 110, 100, 180, False),
 })
 
 

@@ -130,7 +130,6 @@ export const MODULE_ASSET_URLS: Readonly<Record<string, string>> = {
   'V5600X7-BLANK': '/3d/modules/v5600x7-blank.glb',
   'ISCOM6860-BLANK-SVC': '/3d/modules/iscom6860-blank-svc.glb',
   'ISCOM6860-BLANK-SMC': '/3d/modules/iscom6860-blank-smc.glb',
-  'PDX701': '/3d/modules/pdx701.glb',
   'LIGHTSPAN-FX16-BLANK': '/3d/modules/lightspan-fx16-blank.glb',
   'DELL-R760-PSU-700W-TI-HLAC': '/3d/modules/dell-r760-psu-700w-ti-hlac.glb',
   'DELL-R760-PSU-800W-PT': '/3d/modules/dell-r760-psu-800w-pt.glb',

@@ -108,7 +108,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | ufispace | UfiSpace | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
 | vantiva | Vantiva | 1 | 0 | 1/1 | 0/0 | yes | 1 | ont-firmware |
 | vertiv | Vertiv | 5 | 7 | 5/5 | 7/7 | yes | 5 | - |
-| vsol | VSOL | 1 | 5 | 1/1 | 4/5 | yes | 1 | olt-firmware |
+| vsol | VSOL | 1 | 5 | 1/1 | 3/5 | yes | 1 | olt-firmware |
 | vyos | VyOS | 1 | 0 | 0/1 | 0/0 | yes | 0 | frr*, vyos* |
 | watchguard | WatchGuard | 2 | 0 | 2/2 | 0/0 | yes | 2 | fireboxos, fireware |
 | wiwynn | Wiwynn | 1 | 1 | 1/1 | 1/1 | yes | 1 | linux |
