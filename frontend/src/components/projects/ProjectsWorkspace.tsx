@@ -12,8 +12,8 @@
  *  - No Archived status — the Project model has no archive flag, so every card
  *    shows a derived status (Open / Ready / Empty) and there is no Archive action.
  *  - "Created" replaces the mock's "Modified" — the model only has created_at.
- *  - No thumbnails / owner — no snapshot image or owner field exists, so cards
- *    use a schematic placeholder and the table drops the Owner column.
+ *  - No owner field exists, so the table drops the Owner column. Card thumbnails
+ *    are drawn client-side from the topology's node positions (no stored image).
  * ponytail: counts fetch one topology per card (fine at self-hosted scale); the
  * upgrade path is a node/link count field on the /projects list payload.
  */
@@ -21,7 +21,7 @@ import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, ExternalLink, FolderKanban, Loader2, MoreHorizontal, Network, Plus, Upload } from 'lucide-react';
 import { projectsApi } from '@/api/client';
-import type { Project } from '@/api/types';
+import type { Project, Topology } from '@/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
 import { ConfirmDialog } from '@/components/shell/ConfirmDialog';
@@ -66,14 +66,40 @@ function timeAgo(iso: string): string {
   return 'just now';
 }
 
-/** Real node/link counts from the project's topology snapshot (cached 60s). */
-function useCounts(id: string): { nodes: number; links: number } | null {
-  const { data } = useQuery({
+/** The project's topology snapshot (cached 60s): real counts and the thumbnail both read it. */
+function useTopology(id: string): Topology | undefined {
+  return useQuery({
     queryKey: ['topology', id],
     queryFn: () => projectsApi.topology(id),
     staleTime: 60_000,
-  });
-  return data ? { nodes: data.nodes.length, links: data.links.length } : null;
+  }).data;
+}
+
+/** Schematic of the stored layout: nodes as dots, links as lines, scaled to fit. */
+export function TopologyThumb({ topology }: { topology: Topology }) {
+  const { nodes, links } = topology;
+  if (nodes.length === 0) return <Network className="h-8 w-8 text-fg/10" aria-hidden />;
+  const xs = nodes.map((n) => n.x);
+  const ys = nodes.map((n) => n.y);
+  const [x0, y0] = [Math.min(...xs), Math.min(...ys)];
+  const span = Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0, 1);
+  const pos = (n: { x: number; y: number }): [number, number] => [8 + ((n.x - x0) / span) * 84, 8 + ((n.y - y0) / span) * 84];
+  const byIface = new Map(nodes.flatMap((n) => n.interfaces.map((i) => [i.id, n] as const)));
+  return (
+    <svg viewBox="0 0 100 100" className="h-full w-full p-2 text-fg/45" data-testid="project-thumb" aria-hidden>
+      {links.map((l) => {
+        const [a, b] = [byIface.get(l.a_iface), byIface.get(l.b_iface)];
+        if (!a || !b) return null;
+        const [ax, ay] = pos(a);
+        const [bx, by] = pos(b);
+        return <line key={l.id} x1={ax} y1={ay} x2={bx} y2={by} stroke="currentColor" strokeWidth="0.8" opacity="0.6" />;
+      })}
+      {nodes.map((n) => {
+        const [cx, cy] = pos(n);
+        return <circle key={n.id} cx={cx} cy={cy} r="2.6" fill="currentColor" />;
+      })}
+    </svg>
+  );
 }
 
 export function ProjectsWorkspace() {
@@ -255,7 +281,8 @@ export function ProjectsWorkspace() {
 }
 
 function ProjectCard({ project, onOpen, onExport, onDelete }: { project: Project; onOpen: () => void; onExport: () => void; onDelete: () => void }) {
-  const counts = useCounts(project.id);
+  const topology = useTopology(project.id);
+  const counts = topology ? { nodes: topology.nodes.length, links: topology.links.length } : null;
   const isOpen = useUiStore((s) => s.projectId === project.id);
   // Status is derived from what we know: no archive flag exists on Project.
   const [statusLabel, dot, tone] = isOpen
@@ -277,9 +304,9 @@ function ProjectCard({ project, onOpen, onExport, onDelete }: { project: Project
         </details>
       </div>
 
-      {/* Schematic preview placeholder — no thumbnails are generated server-side. */}
+      {/* Thumbnail drawn from the stored node positions. */}
       <button onClick={onOpen} aria-label={`Open ${project.name} workspace`} className="relative grid h-28 place-items-center overflow-hidden rounded-lg border border-fg/10 bg-recess/25">
-        <Network className="h-8 w-8 text-fg/10" aria-hidden />
+        {topology ? <TopologyThumb topology={topology} /> : <Network className="h-8 w-8 text-fg/10" aria-hidden />}
         <span className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded border border-fg/10 bg-surface px-2 py-0.5 backdrop-blur-sm">
           <span className={`h-1.5 w-1.5 rounded-full ${dot}`} aria-hidden />
           <span className={`font-mono text-[11px] ${tone}`}>{statusLabel}</span>
@@ -302,7 +329,8 @@ function ProjectCard({ project, onOpen, onExport, onDelete }: { project: Project
 }
 
 function RecentRow({ project, onOpen }: { project: Project; onOpen: () => void }) {
-  const counts = useCounts(project.id);
+  const topology = useTopology(project.id);
+  const counts = topology ? { nodes: topology.nodes.length, links: topology.links.length } : null;
   return (
     <tr
       onClick={onOpen}
@@ -359,6 +387,11 @@ function NewProjectCard({
         onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Escape') onCancel();
+          // Submit on the key itself: implicit form submission was not reliable in the native webview.
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            if (name.trim() && !busy) onSubmit();
+          }
         }}
         placeholder="e.g. jakarta-metro-ring"
         className="rounded-lg border border-fg/10 bg-recess/30 px-3 py-2 text-sm text-fg placeholder:text-fg/35 focus:border-fg/40 focus:outline-none"

@@ -114,7 +114,8 @@ export function PropertiesPanel() {
   // N4: same id -> catalog entry lookup RackElevationPanel/Rack3DElevationPanel
   // use, so the console's port strip matches the rack faceplate's real ports.
   const deviceTypesById = new Map((deviceTypesQ.data ?? []).map((dt) => [dt.id, dt]));
-  const ports = frontPortList(node, deviceTypesById);
+  // The node's interfaces are the source of truth for the port count; a catalog port without one is not listed.
+  const ports = frontPortList(node, deviceTypesById).filter((p) => p.iface || node.interfaces.length === 0);
 
   // During a live sim run the engine is stepping every node; reflect that in the
   // status indicator rather than showing the stored topology state ("stopped").

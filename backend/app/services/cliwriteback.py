@@ -19,7 +19,10 @@ def _ospf(dev: Router, old: dict) -> dict | None:
         return None
     ifaces = proc._enabled_ifaces()
     areas = {i.name: proc.iface_area(i.name) for i in ifaces}
-    nets = [{"prefix": str(ip_interface(str(i.ips[0])).network), "area": areas[i.name]} for i in ifaces]
+    # only the RouterOS console records area names; a lab rebuilt from the stored node keeps the old ones
+    names = {n["area"]: n["area_name"] for n in old.get("networks", []) if n.get("area_name")} | getattr(proc, "area_names", {})
+    nets = [{"prefix": str(ip_interface(str(i.ips[0])).network), "area": areas[i.name],
+             **({"area_name": names[areas[i.name]]} if areas[i.name] in names else {})} for i in ifaces]
     out = {**old, "enabled": True, "router_id": proc.router_id, "ifaces": list(areas), "areas": areas, "networks": nets}
     if (name := getattr(proc, "instance_name", None)) is not None:
         out["name"] = name
@@ -68,5 +71,6 @@ async def persist(r, project_id: str, lab, stored: Node | None, patch: dict | No
     from app.services.events import get_bus
 
     node = await r.update_node(stored.id, patch)
-    lab.fingerprint = netlab._fingerprint(await r.topology(project_id))
+    if netlab._routes_ip(node) == netlab._routes_ip(stored):  # a multilayer switch gaining its first address becomes a router: rebuild
+        lab.fingerprint = netlab._fingerprint(await r.topology(project_id))
     get_bus().publish({"type": "node.updated", "node": node.model_dump(mode="json")}, project_id)

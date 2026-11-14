@@ -565,6 +565,23 @@ class MemoryRepository:
             self._save()
             return link
 
+    async def add_link_atomic(self, build) -> Link:
+        """Create a link and mark its ports used in ONE lock hold and one disk write, so no reader sees a
+        used port without its link (QA RC4 F01/F16). ``build(nodes)`` is sync and pure: it returns
+        ``(link, {node_id: updated Node})`` from the current nodes, and runs under the lock so two creates
+        cannot pick the same free port."""
+        async with self._lock:
+            link, updated = build(self._nodes)
+            occupied = {i for l in self._links.values() for i in (l.a_iface, l.b_iface)}
+            busy = [iid for iid in (link.a_iface, link.b_iface) if iid in occupied]
+            if busy:
+                from app.exceptions.base import Conflict
+                raise Conflict(f"interface(s) already in use by another link: {', '.join(busy)}")
+            self._nodes.update(updated)
+            self._links[link.id] = link
+            self._save()
+            return link
+
     async def get_link(self, lid: str) -> Link:
         try:
             return self._links[lid]
@@ -617,8 +634,12 @@ class MemoryRepository:
 
     async def delete_link(self, lid: str) -> None:
         async with self._lock:
-            await self.get_link(lid)
+            link = await self.get_link(lid)
             del self._links[lid]
+            for iid in (link.a_iface, link.b_iface):  # release the ports in the same hold as the link
+                for node in self._nodes.values():
+                    if any(i.id == iid and i.peer_link_id == lid for i in node.interfaces):
+                        self._mark_iface(iid, None)
             self._drop_cables_for_link(lid)
             self._save()
 

@@ -135,6 +135,14 @@ def _fingerprint(topo: Topology) -> str:
 # Builder
 # ---------------------------------------------------------------------------
 
+def _routes_ip(n) -> bool:
+    """A multilayer switch (catalog l3_capable) with an address on a port forwards IP: the sim models it as a router."""
+    from app.api.device_types import device_index
+
+    dt = device_index().get(n.device_type_id or "")
+    return str(n.kind) == "switch" and bool(dt and dt.l3_capable) and any(i.ip for i in n.interfaces)
+
+
 def build_network(topo: Topology, seed: int = 0) -> Network:
     """Construct a runnable lab from a stored topology."""
     net = Network(seed=seed)
@@ -143,7 +151,7 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
     for n in topo.nodes:
         kind = str(n.kind)
         mode = str(n.mode)
-        if kind in _L2_KINDS:
+        if kind in _L2_KINDS and not _routes_ip(n):
             dev: Device = Switch(n.name, node_id=n.id, nos=str(n.nos), mode=mode)
         elif kind == "firewall":
             dev = Firewall(n.name, node_id=n.id, nos=str(n.nos), mode=mode)

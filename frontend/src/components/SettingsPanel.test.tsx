@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { devicePacksApi, mapsApi, type DevicePack } from '@/api/client';
+import { ToastProvider } from '@/components/ui/Toast';
 import { SettingsPanel } from './SettingsPanel';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -45,7 +46,7 @@ describe('SettingsPanel device packs', () => {
     root = createRoot(container);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     await act(async () => {
-      root.render(<QueryClientProvider client={client}><SettingsPanel /></QueryClientProvider>);
+      root.render(<QueryClientProvider client={client}><ToastProvider><SettingsPanel /></ToastProvider></QueryClientProvider>);
     });
     await act(async () => {
       (Array.from(container.querySelectorAll('button')).find((button) => button.textContent === 'Device Packs') as HTMLButtonElement).click();

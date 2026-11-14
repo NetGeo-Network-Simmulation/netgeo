@@ -1272,7 +1272,10 @@ def _start_gui_watchdog(interval: float = 0.25) -> None:
         while True:
             pong.done.clear()
             started = time.monotonic()
-            pong.ping.emit()
+            try:
+                pong.ping.emit()
+            except RuntimeError:  # Qt deleted the signal source at shutdown ("Signal source has been deleted"): done
+                return
             while not pong.done.wait(0.25):
                 waited = time.monotonic() - started
                 if armed and waited > _STALL_WARN_SECONDS and not stalled:

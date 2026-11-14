@@ -38,7 +38,9 @@
       "note": "Panduit PatchLink horizontal cable manager spec RKSP154; 1RU front-only dimensions."
     }
   ],
-  "licenses": [],
+  "licenses": [
+    {"name": "Apache-2.0", "scope": "NetGeo-authored passive device records (specification data; no 3D assets or vendor artwork)"}
+  ],
   "rights_note": "Product names and trademarks of Corning, HUBER+SUHNER, Panduit, Rittal, DP6A, DP6 PLUS, PatchLink and LISA are the property of their respective owners and are used only to identify the devices. Technical specifications are factual references, attributed in provenance where available. NetGeo is not affiliated with or endorsed by these vendors and does not claim ownership of or relicense these names or facts. No vendor artwork, CAD, logo, photo, texture, or documentation text is included.",
   "enabled_by_default": true,
   "source_note": "Researched 2026-10-10 (batch 13). Passive devices carry a class field; rack enclosures belong in the rack profiles, not in this pack."
