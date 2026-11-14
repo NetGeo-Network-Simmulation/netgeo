@@ -266,6 +266,49 @@ describe('rack3d no-intersection invariant (NG-PH3D P4)', () => {
   });
 });
 
+describe('rack data-cable routing (RC4 s6)', () => {
+  const opts = (): BuildOptions => ({
+    racks: [{ key: 'A', enclosure: 'apc', devices: [
+      dev('sw1', 2, 1, 'switch', 24, 'rj45'), dev('sw2', 6, 1, 'switch', 24, 'rj45'), dev('sw3', 30, 1, 'switch', 24, 'rj45'),
+    ] }],
+    links: [
+      link(['sw1', 0], ['sw2', 0]), link(['sw1', 23], ['sw3', 23]), // short and long in-rack runs
+      link(['sw2', 4], ['unplaced-pc', 0]), // other end not in the scene
+    ],
+  });
+
+  it('in-rack links stay inside the rack: below the roof, nothing dangling from it', () => {
+    const built = buildScene(opts());
+    try {
+      const rack = built.registry.racks.A!;
+      const inRack = built.registry.cables.filter((c) => c.meta.devs.length === 2 && !c.mediaKey.startsWith('pwr'));
+      expect(inRack).toHaveLength(2);
+      for (const c of inRack) {
+        for (let i = 0; i <= 100; i++) {
+          const p = c.curve.getPointAt(i / 100);
+          expect(p.y, c.meta.name).toBeLessThan(rack.h - 0.05);
+          expect(Math.abs(p.x - rack.x), c.meta.name).toBeLessThan(rack.w / 2);
+        }
+      }
+      let strands = 0;
+      built.root.traverse((o) => { if (/^(bundle-strand|velcro-strap)/.test(o.name)) strands++; });
+      expect(strands).toBe(0);
+    } finally { disposeScene(built); }
+  });
+
+  it('an external run ends inside the overhead tray, not past its end', () => {
+    const built = buildScene(opts());
+    try {
+      const tray = new THREE.Box3().setFromObject(built.root.getObjectByName('overhead-ladder-tray')!);
+      const ext = built.registry.cables.find((c) => c.meta.devs.length === 1 && !c.mediaKey.startsWith('pwr'))!;
+      const end = ext.curve.getPointAt(1);
+      expect(end.x).toBeGreaterThan(tray.min.x);
+      expect(end.x).toBeLessThan(tray.max.x);
+      expect(Math.abs(end.z)).toBeLessThan(0.14); // between the tray side rails
+    } finally { disposeScene(built); }
+  });
+});
+
 /**
  * NG-PH3D P5 (docs/design/24-DEVICE-PHYSICAL-SPEC.md) — a device with real
  * per-model port data (`portGroups`, sourced from deviceTypes.ts's curated

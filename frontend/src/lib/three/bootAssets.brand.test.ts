@@ -3,7 +3,7 @@ import { glbFile, HAS_LOGOS } from './testGlbPath';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import * as THREE from 'three';
-import { chassisFamilyForDeviceSlug, getBootGeometry, getVisualChassis, invalidatePackAssetRegistry, loadBootAssets, loadBrandAssets } from './bootAssets';
+import { chassisFamilyForDeviceSlug, chassisFamilyForType, getBootGeometry, getVisualChassis, invalidatePackAssetRegistry, loadBootAssets, loadBrandAssets } from './bootAssets';
 import { devicePacksApi, http } from '@/api/client';
 import { buildScene, disposeScene } from './rack3d';
 import { SWITCH_CONVERSIONS } from './switchConversions.fixture';
@@ -331,5 +331,13 @@ describe('optional device brand assets', () => {
     await expect(loadBrandAssets(['chassis-mikrotik-crs328'], missing)).resolves.toBeUndefined();
     await loadBrandAssets(['chassis-mikrotik-crs328'], missing);
     expect(attempts).toBe(1);
+  });
+});
+
+describe('chassisFamilyForType (RC4 F14: C9300 "3D preview unavailable")', () => {
+  it('falls back to the bundled family when the catalog entry has no pack-scoped chassis_asset', () => {
+    expect(chassisFamilyForType({ id: 'switches:cisco-c9300-48p-access', chassis_asset: null })).toBe('chassis-cisco-c9300-48p-nm8x');
+    expect(chassisFamilyForType({ id: 'x:y', chassis_asset: 'x:y' })).toBe('x:y');
+    expect(chassisFamilyForType({ id: 'custom:unknown' })).toBeUndefined();
   });
 });

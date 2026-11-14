@@ -9,8 +9,8 @@
  *   far  : one shared impostor box per model (baked face texture), no LEDs
  *   mid  : instanced chassis + LED shader
  *   near : mid + FRU modules + screen tile + button hit boxes (+ port hit boxes)
- * Scenes of <= LARGE_SCENE devices keep the exact pre-instancing look: everything is `near` below the far span and
- * procedural devices are left alone.
+ * Scenes of <= LARGE_SCENE devices keep the exact pre-instancing look: everything is `near` at every zoom (no
+ * impostor swap) and procedural devices are left alone.
  */
 import * as THREE from 'three';
 import { LedPanel, isPowered, ledMaterial, parseLedNode, type LedSlot } from './ledPanel';
@@ -295,7 +295,9 @@ export class DeviceInstancer {
       e.level = inView ? 'far' : 'cull';
       if (inView) cand.push(e);
     }
-    if (!view.far) {
+    // Small plants never swap a Blender chassis for its far impostor: the impostor's painted face is a different
+    // material, so every device visibly changed look whenever the zoom crossed the far span (RC4 F13).
+    if (!view.far || !large) {
       if (large) cand.sort((p, q) => p.dist - q.dist);
       let budget = PROC_BUDGET, nearN = 0;
       for (const e of cand) {

@@ -95,6 +95,19 @@ describe('rack GLB shells', () => {
     });
   }
 
+  it('perforated doors use alpha-to-coverage, so they read the same open mesh at every zoom (RC4 F13)', async () => {
+    await loadRackAssets(Object.keys(RACK_ASSET_URLS), nodeFetch);
+    for (const key of Object.keys(RACK_ASSET_URLS)) {
+      const doors: THREE.MeshStandardMaterial[] = [];
+      getRackAsset(key)!.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+        if (m?.name.endsWith('-door')) doors.push(m);
+      });
+      expect(doors.length, key).toBeGreaterThan(0);
+      for (const m of doors) expect([m.alphaToCoverage, m.alphaTest, m.transparent]).toEqual([true, 0, false]);
+    }
+  });
+
   it('doors register as pivots, open outward, and toggle on click', async () => {
     await loadRackAssets(['apc'], nodeFetch);
     const built = buildScene(scene());

@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { fetchGlb } from './glbFetch';
+import { upliftScene } from './surfaceDetail';
 
 export const RACK_ASSET_URLS: Readonly<Record<string, string>> = {
   apc: '/3d/racks/apc-netshelter-sx-ar3100.glb',
@@ -17,8 +18,8 @@ const cache: Record<string, THREE.Group> = {};
 const inflight: Record<string, Promise<void> | undefined> = {};
 
 /**
- * Rail holes and door perforation export as alphaMode MASK (hard cut-out, cutoff 0.5 rail / 0.1 door): the metal between
- * holes renders opaque, never blended. Both are seen from either side, so they are double-sided.
+ * Rail holes and door perforation export as alphaMode MASK: rail holes are a hard 0.5 cut-out, the door uses alpha-to-coverage
+ * (see below); the metal between holes renders opaque, never blended. Both are seen from either side, so they are double-sided.
  */
 function tuneMaterials(scene: THREE.Group) {
   scene.traverse((o) => {
@@ -26,7 +27,11 @@ function tuneMaterials(scene: THREE.Group) {
     const m = o.material as THREE.MeshStandardMaterial;
     if (!/-(rail|door)$/.test(m.name)) return;
     m.transparent = false; m.depthWrite = true; m.side = THREE.DoubleSide;
-    m.alphaTest ||= m.name.endsWith('-door') ? 0.1 : 0.5;
+    if (m.name.endsWith('-door')) {
+      // RC4 F13: the 70%-open perforation mip-averages to alpha ~0.3, which a 0.1 cut-off turned into a solid grey slab
+      // at rack distance and a see-through mesh up close. Alpha-to-coverage (MSAA) keeps the same openness at every zoom.
+      m.alphaTest = 0; m.alphaToCoverage = true;
+    } else m.alphaTest ||= 0.5;
   });
 }
 
@@ -41,6 +46,7 @@ export function loadRackAssets(
     inflight[key] ??= (async () => {
       const gltf = await loader.parseAsync(await fetchArrayBuffer(url), '');
       tuneMaterials(gltf.scene);
+      upliftScene(gltf.scene);
       cache[key] = gltf.scene;
     })().catch((error) => { console.warn(`Optional rack model unavailable: ${key}`, error); });
     return inflight[key];

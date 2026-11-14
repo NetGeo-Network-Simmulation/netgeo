@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { upliftScene } from './surfaceDetail';
 import { fetchGlb } from './glbFetch';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -301,6 +302,7 @@ export async function loadModuleAssets(
       inflight.set(part, (async () => {
         const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
           .parseAsync(await fetchArrayBuffer(url), '');
+        upliftScene(gltf.scene);
         cache.set(part, gltf.scene);
       })().finally(() => { inflight.delete(part); }));
     }
