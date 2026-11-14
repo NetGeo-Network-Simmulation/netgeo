@@ -48,7 +48,7 @@ export function vendorBadge(node: Pick<NodeModel, 'name' | 'device_type_id'>): s
 // (stateless, so snapshots are stable and shared vertices stay joined). Original drawings; identity marks are generic notation.
 type Pt = [number, number];
 type Role = 'top' | 'front' | 'side' | 'line' | 'glyph' | 'hatch' | 'dot' | 'node';
-type Shape = { d: string; role: Role };
+type Shape = { d: string; role: Role; w?: number };
 
 const common = { stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 const TONE: Record<Exclude<Role, 'line' | 'glyph' | 'hatch'>, string> = {
@@ -101,7 +101,7 @@ const arrow = (a: Pt, b: Pt, s = 1.6): string => { // hand-lettered: head angle/
   return `${poly([a, b], false, 1.6)}${poly([h(k), b, h(-k - 0.12)], false)}`;
 };
 const L = (d: string): Shape => ({ d, role: 'line' }); // structural stroke outside the body (antenna, mast): outline colour
-const G = (d: string): Shape => ({ d, role: 'glyph' }); // near-white mark on the body
+const G = (d: string, w?: number): Shape => ({ d, role: 'glyph', w }); // near-white mark on the body (w: thinner pattern lines)
 const dot = (x: number, y: number): Shape => ({ d: blob(ring(x, y, 0.7, 0.7, 0, 360, 6)), role: 'dot' });
 const TAN = Math.tan((25 * Math.PI) / 180); // shared oblique angle: depth d runs right d, up d*TAN
 const box = (x: number, y0: number, w: number, h: number, d: number): Shape[] => {
@@ -123,7 +123,7 @@ const GLYPHS: Record<NetworkIconKind, Shape[]> = {
   router: [...puck(12, 8.5, 9.5, 4.6, 7), G(arrow([12, 8.5], [6.6, 6.7]) + arrow([12, 8.5], [17.4, 6.7]) + arrow([12, 8.5], [6.6, 10.3]) + arrow([12, 8.5], [17.4, 10.3]))],
   'switch-l2': [...box(2, 6, 17, 10, 4), G(arrow([5, 14.2], [15.5, 14.2]) + arrow([16, 17.6], [5.5, 17.6]))],
   'switch-l3': [...box(2, 6, 17, 10, 4), G(arrow([4.5, 14.2], [10, 14.2], 1.4) + arrow([10.5, 17.6], [5, 17.6], 1.4)), { d: blob(ring(14.8, 16, 2.8, 2.8, 0, 360, 8)), role: 'top' }, G(poly([[14.8, 13.9], [14.8, 18.1]], false) + poly([[12.7, 16], [16.9, 16]], false))],
-  firewall: [...box(2, 4, 17, 15, 4), G(poly([[2, 13], [19, 13]], false) + poly([[2, 18], [19, 18]], false) + poly([[10, 8], [10, 13]], false) + poly([[6, 13], [6, 18]], false) + poly([[14, 13], [14, 18]], false) + poly([[10, 18], [10, 23]], false))],
+  firewall: [...box(2, 4, 17, 15, 4), G(poly([[2, 13], [19, 13]], false) + poly([[2, 18], [19, 18]], false) + poly([[10, 8], [10, 13]], false) + poly([[6, 13], [6, 18]], false) + poly([[14, 13], [14, 18]], false) + poly([[10, 18], [10, 23]], false), 1.1)],
   server: [...box(4, 2, 12, 17, 4), G(poly([[4, 12], [16, 12]], false) + poly([[4, 17.5], [16, 17.5]], false) + poly([[9, 8.8], [14, 8.8]], false) + poly([[9, 14.8], [14, 14.8]], false) + poly([[9, 20.3], [14, 20.3]], false)), dot(6.4, 8.8), dot(6.4, 14.8), dot(6.4, 20.3)],
   olt: [...box(2, 5, 17, 12, 4), G(poly([[2, 13], [19, 13]], false) + poly([[2, 17], [19, 17]], false)), dot(4.6, 11.1), dot(7.4, 11.1), dot(4.6, 15), dot(7.4, 15), dot(4.6, 19), dot(7.4, 19)],
   onu: [...box(3, 9, 14, 8, 4), L(poly([[6, 9.6], [5, 3]], false) + poly([[14, 9.6], [15, 3]], false)), dot(6, 17), dot(8.8, 17), G(poly([[12, 17], [15, 17]], false))],
@@ -138,12 +138,19 @@ const GLYPHS: Record<NetworkIconKind, Shape[]> = {
   rack: [...box(3, 2, 14, 18, 4), G(poly([[3, 12], [17, 12]], false) + poly([[3, 17], [17, 17]], false) + poly([[6, 9], [14, 9]], false) + poly([[6, 14.5], [14, 14.5]], false) + poly([[6, 20], [14, 20]], false)), dot(15.4, 9), dot(15.4, 14.5), dot(15.4, 20)],
 };
 
+/** Drawn art box [x0, y0, x1, y1] in viewBox units (outline offset + stroke included): the canvas ends cables on it. */
+export function iconBounds(kind: NetworkIconKind): [number, number, number, number] {
+  const n = GLYPHS[kind].flatMap((s) => s.d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+  const xs = n.filter((_, i) => i % 2 === 0), ys = n.filter((_, i) => i % 2 === 1);
+  return [Math.min(...xs) - 0.4, Math.min(...ys) - 0.4, Math.max(...xs) + 1.1, Math.max(...ys) + 1.1];
+}
+
 export function NetworkDeviceIcon({ kind, selected, ...props }: SVGProps<SVGSVGElement> & { kind: NetworkIconKind; selected?: boolean }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" data-icon={kind} fill="none" {...common} {...(selected ? { stroke: 'var(--ng-primary, currentColor)', 'data-selected': '' } : {})} {...props}>
       {GLYPHS[kind].map((sh, i) => {
         if (sh.role === 'dot' || sh.role === 'node') return <path key={i} d={sh.d} fill={TONE[sh.role]} stroke="none" />;
-        if (sh.role === 'glyph') return <path key={i} d={sh.d} stroke="var(--ng-icon-glyph, currentColor)" strokeWidth={1.5} />;
+        if (sh.role === 'glyph') return <path key={i} d={sh.d} stroke="var(--ng-icon-glyph, currentColor)" strokeWidth={sh.w ?? 1.5} />;
         if (sh.role === 'hatch') return <path key={i} d={sh.d} strokeWidth={0.8} strokeOpacity={0.55} transform="translate(0.5 0.5)" data-hatch="" />;
         if (sh.role === 'line') return <path key={i} d={sh.d} strokeWidth={1.3} />;
         // ink over colour: solid fill, then the pencil outline nudged ~1px (at 48px) off register
