@@ -381,8 +381,8 @@ def _build_rollout(key, out):
                    (0, 0), Vector((b[1] - a[1], a[0] - b[0], bev)))
         if sku.get('top_led'):
             lx, ly = sku['top_led']
-            m.box('jack-plastic', (lx, ly, hz + .25), (7, 7, .5), skip='-z')
-            m.box('led-green', (lx, ly, hz + .6), (4, 4, .4), skip='-z')
+            m.box('jack-plastic', (lx, ly, hz + .1), (7, 7, .2), skip='-z')   # stays inside the 0.5 mm height tolerance
+            m.box('led-green', (lx, ly, hz + .25), (4, 4, .3), skip='-z')
         for item in sku.get('hooks', ()):  # side port plate sits on the front (-y) wall
             m.empty(item['name'], item['x'], -ry, item['z'], **item['extras'], plane='front')
         m.part = 'logo'
@@ -822,7 +822,8 @@ def build_cabinet(key, out):
     m = fx.Model(sku['prefix'], sku)
     b, P = 10.0, cab['plinth']                       # edge chamfer, plinth height
     hx, ztop, zb = W / 2, H / 2, -H / 2 + P
-    yF, yR = -L / 2 + 3.0, L / 2 - 3.0               # faces 3 mm inside the envelope: the LCD bezel / handle fit in front
+    # front face sits just behind the envelope by what stands proud of it (LCD bezel 3 mm, else the 1.2 mm status LEDs)
+    yF, yR = -L / 2 + (3.0 if cab.get('lcd') else 1.2), L / 2
     x0, x1, z1 = -hx + b, hx - b, ztop - b
     quads = []
     for y, s in ((yF, -1), (yR, 1)):                 # front/rear chamfer ring (sides + top), corners closed
