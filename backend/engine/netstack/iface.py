@@ -28,13 +28,13 @@ from ipaddress import IPv4Address, IPv4Interface, IPv6Address, IPv6Interface
 from typing import TYPE_CHECKING
 
 
-def _three_zeros() -> list:
-    return [0, 0, 0]
+def _zeros() -> list:
+    return [0] * N_CLASSES
 
 from engine.events import EventType, SimEvent
 from engine.netstack.addr import MacAddr, link_local_for, solicited_node
 from engine.netstack.frames import EthernetFrame, Ipv4Packet, Ipv6Packet
-from engine.netstack.qos import QosClass, QosConfig, class_name, classify
+from engine.netstack.qos import DRAIN_ORDER, N_CLASSES, QosClass, QosConfig, class_name, classify
 
 if TYPE_CHECKING:  # pragma: no cover
     from engine.netstack.device import Device
@@ -77,10 +77,10 @@ class IfaceCounters:
     drops_mtu: int = 0
     drops_down: int = 0
     drops_policed: int = 0
-    # Per-class counters (len 3: EF=0, AF=1, BE=2) — additive; zero when QoS disabled.
-    tx_by_class: list = field(default_factory=_three_zeros)
-    drops_queue_by_class: list = field(default_factory=_three_zeros)
-    drops_policed_by_class: list = field(default_factory=_three_zeros)
+    # Per-class counters (len N_CLASSES: EF=0, AF=1, BE=2, NC=3, LE=4) — additive; zero when QoS disabled.
+    tx_by_class: list = field(default_factory=_zeros)
+    drops_queue_by_class: list = field(default_factory=_zeros)
+    drops_policed_by_class: list = field(default_factory=_zeros)
     # Times the egress shaper held a frame back for lack of tokens (not a
     # drop — counts distinct wait decisions, see Interface._arm_shaper_retry).
     shaper_delays: int = 0
@@ -162,12 +162,12 @@ class Interface:
         # Three deques indexed by QosClass (EF=0, AF=1, BE=2).
         # When QoS is disabled only EF and BE slots are used — mirrors the
         # former _queue_prio / _queue_be split for disabled-path parity.
-        self._queues: tuple[deque[EthernetFrame], ...] = (deque(), deque(), deque())
+        self._queues: tuple[deque[EthernetFrame], ...] = tuple(deque() for _ in range(N_CLASSES))
         self._transmitting = False
         # Token-bucket policing state per class (EF/AF/BE); tokens=None means
         # not yet primed (bucket starts full on first use of that class).
-        self._tokens: list = [None, None, None]
-        self._bucket_ts: list = [0.0, 0.0, 0.0]
+        self._tokens: list = [None] * N_CLASSES
+        self._bucket_ts: list = [0.0] * N_CLASSES
         # Egress shaper state — one bucket for the whole interface (not
         # per-class, unlike the policer). None tokens = not yet primed.
         self._shaper_tokens: float | None = None
@@ -261,7 +261,7 @@ class Interface:
         # class (police_bps[cls] is not None) — unconfigured classes are
         # unmetered, same opt-in shape as depth_per_class.
         if qos_cfg.enabled:
-            rate = qos_cfg.police_bps[int(cls)]
+            rate = qos_cfg.police_bps[int(cls)] if int(cls) < len(qos_cfg.police_bps) else None
             if rate is not None and not self._police(net, cls, rate, qos_cfg.police_burst_bytes, frame.size_bytes):
                 self.counters.drops_policed += 1
                 self.counters.drops_policed_by_class[int(cls)] += 1
@@ -446,7 +446,7 @@ class Interface:
             offset += chunk
 
     def _start_next(self, net: Network) -> None:
-        # Strict-priority drain: EF first, then AF, then BE.
+        # Strict-priority drain: NC, EF, AF, BE, LE (qos.DRAIN_ORDER).
         # Disabled path: AF queue is always empty so EF→BE order is preserved
         # bit-for-bit (same as former _queue_prio → _queue_be drain).
         # Peeked, not popped: a shaper delay (below) must leave the frame in
@@ -454,10 +454,10 @@ class Interface:
         # actually leaves — shaping only changes *when*, never the order.
         frame = None
         drained_cls: QosClass | None = None
-        for i, q in enumerate(self._queues):
-            if q:
-                frame = q[0]
-                drained_cls = QosClass(i)
+        for c in DRAIN_ORDER:
+            if self._queues[c]:
+                frame = self._queues[c][0]
+                drained_cls = c
                 break
         if frame is None:
             self._transmitting = False

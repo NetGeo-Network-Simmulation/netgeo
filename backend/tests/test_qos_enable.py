@@ -114,8 +114,8 @@ def test_frame_context_ledger_fields_without_qos_class():
 
 def test_iface_counters_initial_state():
     c = IfaceCounters()
-    assert c.tx_by_class == [0, 0, 0]
-    assert c.drops_queue_by_class == [0, 0, 0]
+    assert c.tx_by_class == [0] * 5
+    assert c.drops_queue_by_class == [0] * 5
 
 
 def test_iface_counters_independence():
@@ -169,8 +169,8 @@ def test_disabled_path_class_counters_stay_zero():
     net.connect("link", i1, i2)
     net.ping("h1", "10.1.0.2", count=3)
     # QoS disabled — no per-class tx increments
-    assert i1.counters.tx_by_class == [0, 0, 0]
-    assert i1.counters.drops_queue_by_class == [0, 0, 0]
+    assert i1.counters.tx_by_class == [0] * 5
+    assert i1.counters.drops_queue_by_class == [0] * 5
 
 
 # ---------------------------------------------------------------------------
@@ -480,5 +480,5 @@ async def test_tables_endpoint_has_qos_section(client):
     row = qos_rows[0]
     assert "iface" in row and "qos_enabled" in row and "classes" in row
     classes = row["classes"]
-    assert len(classes) == 3
-    assert {c["class"] for c in classes} == {"EF", "AF", "BE"}
+    assert len(classes) == 5
+    assert {c["class"] for c in classes} == {"EF", "AF", "BE", "NC", "LE"}
