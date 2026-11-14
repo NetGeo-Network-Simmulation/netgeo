@@ -1704,9 +1704,9 @@ def build_pack_batch7_assets():
     # four SFP+ cages. The similar PQ2200xb PoE badge/budget is not modelled.
     _, _, _, f0, r0 = _refresh4_shell('draytek-q2200x', (0.440, 0.205, 0.044))
     switch_grid('draytek-q2200x', '2p5ge', f0, 16, -0.165, 0.0150,
-                0.0125, 0.0095, contacts=True, hooks=(1, ['port{n}'.format(n=i + 1) for i in range(16)], 'eth'))
+                0.0125, 0.0095, contacts=True, hooks=(1, [f'port{i + 1}' for i in range(16)], 'eth'))
     switch_grid('draytek-q2200x', 'sfpplus', f0, 4, 0.090, 0.0160,
-                0.0140, 0.0085, hooks=(17, ['sfpplus-{n}'.format(n=i + 1) for i in range(4)], 'sfp+'))
+                0.0140, 0.0085, hooks=(17, [f'sfpplus-{i + 1}' for i in range(4)], 'sfp+'))
     switch_socket('draytek-q2200x', 'console', f0, 1, 0.155, 0,
                   0.0119, 0.0091, True)
     for col in range(8):  # per-column link LEDs above the 2.5GbE banks (cue)
@@ -1762,11 +1762,11 @@ def build_pack_batch7_assets():
     # Ericsson Router 6671: three published front data-port groups.
     _, _, _, f0, r0 = _refresh4_shell('ericsson-router6671', (0.444, 0.250, 0.044))
     switch_grid('ericsson-router6671', 'sfp28', f0, 12, -0.185, 0.0152,
-                0.0134, 0.0085, hooks=(1, ['sfp28-{n}'.format(n=i + 1) for i in range(12)], 'sfp28'))
+                0.0134, 0.0085, hooks=(1, [f'sfp28-{i + 1}' for i in range(12)], 'sfp28'))
     switch_grid('ericsson-router6671', 'sfpplus', f0, 4, -0.075, 0.0152,
-                0.0134, 0.0085, hooks=(13, ['sfpplus-{n}'.format(n=i + 1) for i in range(4)], 'sfp+'))
+                0.0134, 0.0085, hooks=(13, [f'sfpplus-{i + 1}' for i in range(4)], 'sfp+'))
     switch_grid('ericsson-router6671', 'combo', f0, 4, 0.005, 0.0152,
-                0.0134, 0.0085, hooks=(17, ['combo-{n}'.format(n=i + 1) for i in range(4)], 'sfp'))
+                0.0134, 0.0085, hooks=(17, [f'combo-{i + 1}' for i in range(4)], 'sfp'))
     for x, colour in ((0.110, 'green'), (0.122, 'green'), (0.134, 'amber')):  # PWR / STATUS / FAULT cue (UNVERIFIED)
         switch_led('ericsson-router6671', f0, x, 0, colour)
     vent_slots('ericsson-router6671', f0 + 0.001, 1, 0.185, 0, 0.040, 0.030, 6, axis='z')  # front intake cue
@@ -2338,7 +2338,9 @@ if __name__ == '__main__':
         import inspect
         import re
         fast, current = {}, None
-        for line in open(__file__, encoding='utf-8'):
+        with open(__file__, encoding='utf-8') as handle:
+            source = handle.read().splitlines()
+        for line in source:
             if line.startswith('def '):
                 name = line[4:line.index('(')]
                 fn = globals().get(name)
