@@ -159,6 +159,66 @@ def _lpm(
     return ordered[idx]
 
 
+_MASKS = [(0xFFFFFFFF << (32 - n)) & 0xFFFFFFFF for n in range(33)]
+
+
+class RouteTable(list):
+    """The global v4 RIB: still a plain ``list[Route]`` (callers append and
+    reassign freely) plus a prefix index for LPM. Any list mutation drops the
+    index; it is rebuilt on the next lookup. Route objects are never edited in
+    place (replacement installs a new Route), so the index stays valid."""
+
+    _idx: tuple | None = None   # ({plen: {net_int: [Route] in list order}}, [(mask, nets)] longest first)
+
+    def index(self) -> tuple:
+        if self._idx is None:
+            by_len: dict[int, dict[int, list[Route]]] = {}
+            for r in self:
+                p = r.prefix
+                by_len.setdefault(p.prefixlen, {}).setdefault(int(p.network_address), []).append(r)
+            self._idx = (by_len, [(_MASKS[n], by_len[n]) for n in sorted(by_len, reverse=True)])
+        return self._idx
+
+    def lookup(self, dst: IPv4Address, flow_key: bytes | None = None) -> Route | None:
+        """Same answer as ``_lpm(self, dst, flow_key)``: the longest matching
+        prefix bucket holds exactly the routes that tie on prefix length, in
+        list order, and ``_lpm`` applies the (ad, metric) + ECMP tie-break."""
+        d = int(dst)
+        for mask, nets in self.index()[1]:
+            cands = nets.get(d & mask)
+            if cands:
+                return _lpm(cands, dst, flow_key)
+        return None
+
+    def same_prefix(self, prefix: IPv4Network) -> list[Route]:
+        return self.index()[0].get(prefix.prefixlen, {}).get(int(prefix.network_address), [])
+
+    def add(self, route: Route) -> None:
+        """Append and keep the index current (no O(R) rebuild)."""
+        list.append(self, route)
+        if self._idx is not None:
+            p = route.prefix
+            nets = self._idx[0].get(p.prefixlen)
+            if nets is None:  # new prefix length: the longest-first order changes
+                self._idx = None
+            else:
+                nets.setdefault(int(p.network_address), []).append(route)
+
+
+def _dropping_index(name: str):
+    method = getattr(list, name)
+
+    def mutate(self, *args):
+        self._idx = None
+        return method(self, *args)
+    return mutate
+
+
+for _name in ("append", "extend", "insert", "remove", "pop", "clear", "sort", "reverse",
+              "__setitem__", "__delitem__", "__iadd__", "__imul__"):
+    setattr(RouteTable, _name, _dropping_index(_name))
+
+
 @dataclass(slots=True)
 class LfibEntry:
     """One MPLS forwarding entry: swap the top label (or pop at the egress LSR)
@@ -587,7 +647,7 @@ class Router(L3Device):
         self, name: str, node_id: str | None = None, nos: str = "forgeos", mode: str = "sim"
     ) -> None:
         super().__init__(name, node_id, nos, mode)
-        self.routes: list[Route] = []
+        self.routes = []
         self.routes6: list[Route6] = []
         self.ra_enabled = False           # advertise prefixes for SLAAC
         self.ra_interval = 30.0
@@ -640,6 +700,14 @@ class Router(L3Device):
         self._frag_timer_seq: dict[tuple, int] = {}
 
     # ----- route table management -------------------------------------------------
+    @property
+    def routes(self) -> RouteTable:
+        return self._routes
+
+    @routes.setter
+    def routes(self, value: list[Route]) -> None:
+        self._routes = value if type(value) is RouteTable else RouteTable(value)
+
     def sync_connected_routes(self) -> None:
         """(Re)derive connected routes from interface addressing (v4 + v6)."""
         self.routes = [r for r in self.routes if r.source != "connected"]
@@ -679,12 +747,13 @@ class Router(L3Device):
 
     def install_route(self, route: Route) -> None:
         """Install/replace a dynamic route (same prefix + source)."""
-        self.routes = [
-            r
-            for r in self.routes
-            if not (r.prefix == route.prefix and r.source == route.source)
-        ]
-        self.routes.append(route)
+        if any(r.source == route.source for r in self.routes.same_prefix(route.prefix)):
+            self.routes = [
+                r
+                for r in self.routes
+                if not (r.prefix == route.prefix and r.source == route.source)
+            ]
+        self.routes.add(route)
 
     def withdraw_routes(self, source: str, prefixes: set[IPv4Network] | None = None) -> None:
         self.routes = [
@@ -696,7 +765,7 @@ class Router(L3Device):
     def lookup(self, dst: IPv4Address, flow_key: bytes | None = None) -> Route | None:
         """Longest-prefix match; ties broken by admin distance/metric, then
         (for a genuine equal-cost group) a deterministic per-flow hash."""
-        return _lpm(self.routes, dst, flow_key)
+        return self.routes.lookup(dst, flow_key)
 
     def egress_for(
         self, dst: IPv4Address, flow_key: bytes | None = None
