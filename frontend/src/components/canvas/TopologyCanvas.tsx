@@ -52,7 +52,7 @@ import { routingOf, useTopoUiStore, type OverlayKey } from '@/store/topoUiStore'
 import { nodesApi, linksApi, physicalApi, projectsApi } from '@/api/client';
 import { placeDevice } from '@/lib/placeDevice';
 import { mediaForIfaceTypes } from '@/lib/cableMedia';
-import { candidatePorts, hasUnknownPort, portCompatibility, type CableChoice } from '@/lib/cablePorts';
+import { candidatePorts, portCompatibility, type CableChoice } from '@/lib/cablePorts';
 import { topologyEdgeVisual } from '@/lib/topologyEdgeStyle';
 import { applyRePort, planRePort, rePortErrorMessage, useRePortUndo, type AppliedRePort } from '@/lib/cableSync';
 import type { CableMedia, IfaceType, Interface, LinkModel, NodeModel, Topology } from '@/api/types';
@@ -500,10 +500,13 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         const real = await linksApi.create({ project_id: projectId, a_iface: aPort.id, b_iface: bPort.id, type: compatibility.linkType });
         removeLink(tempId);
         upsertLink(real);
-        // T4: a host/server end is auto-provisioned server-side; refetch so the edge has a node to attach to
-        if (hasUnknownPort(nodesMap.values(), [real.a_iface, real.b_iface])) {
-          void queryClient.invalidateQueries({ queryKey: ['topology', projectId] });
-        }
+        // F01: a topology GET already in flight was read before this link existed (the server marks both
+        // ports used first, then adds the link). Landing late, its snapshot replaced the store and the new
+        // link vanished until restart, while the port's peer_link_id pointed at it ("Unknown" remote).
+        // Drop that stale response, then refetch: also brings the server-side port updates
+        // (peer_link_id, auto-provisioned ethN) the store never receives otherwise.
+        await queryClient.cancelQueries({ queryKey: ['topology', projectId] });
+        void queryClient.invalidateQueries({ queryKey: ['topology', projectId] });
         attachPhysicalCable(real, compatibility.media);
       } catch {
         removeLink(tempId);
