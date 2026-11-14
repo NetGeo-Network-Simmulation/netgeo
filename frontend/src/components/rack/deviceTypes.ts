@@ -1964,7 +1964,7 @@ export const DEVICE_TYPES: DeviceType[] = [
           // CBG1601 16-port GPON di slot 1 dari 7 slot servis) — chassis
           // punya 6 slot lain yang dibiarkan kosong di representasi ini,
           // bukan konfigurasi maksimum 112 port.
-          ports: [{ type: 'pon', count: 16, label: 'GPON slot 1 (kartu CBG1601)' }],
+          ports: [{ type: 'pon', count: 16, label: 'GPON slot 1 (CBG1601 card)' }],
           rows: 1,
           align: 'fill',
         },
@@ -2027,7 +2027,7 @@ export const DEVICE_TYPES: DeviceType[] = [
         {
           // V jenis/jumlah; konfigurasi representatif = 1x kartu 16-port
           // GPON (opsi 8/24/32-port juga tersedia, tidak dimodelkan di sini).
-          ports: [{ type: 'pon', count: 16, label: 'GPON slot (kartu 16-port, opsi 8/24/32 juga tersedia)' }],
+          ports: [{ type: 'pon', count: 16, label: 'GPON slot (16-port card; 8/24/32-port options also exist)' }],
           rows: 1,
           align: 'fill',
         },
@@ -2035,7 +2035,7 @@ export const DEVICE_TYPES: DeviceType[] = [
           // V jumlah, derived representasi: opsi "4x1G(SFP)/10G(SFP+)"
           // diwakili sfp+ murni; opsi kedua "4x10G(SFP+)/25G(SFP28)" tidak
           // dipakai di konfigurasi representatif ini.
-          ports: [{ type: 'sfp+', count: 4, label: 'Uplink (opsi 4x10G SFP+, varian 25G tidak dimodelkan)' }],
+          ports: [{ type: 'sfp+', count: 4, label: 'Uplink (4x10G SFP+ option; 25G variant not modelled)' }],
           rows: 1,
           align: 'right',
           widthFraction: 0.14,
@@ -2124,7 +2124,7 @@ export const DEVICE_TYPES: DeviceType[] = [
           // single-central-blade (1 slot switch pusat + 13 slot subscriber),
           // 1x kartu 16-port GPON OLT service card di salah satu dari 13
           // slot — bukan satu-satunya konfigurasi yang mungkin.
-          ports: [{ type: 'pon', count: 16, label: 'Kartu GPON OLT 16-port, 1 dari 13 slot subscriber (mode single-central-blade)' }],
+          ports: [{ type: 'pon', count: 16, label: '16-port GPON OLT card, 1 of 13 subscriber slots (single-central-blade mode)' }],
           rows: 1,
           align: 'fill',
         },
@@ -2225,7 +2225,7 @@ export const DEVICE_TYPES: DeviceType[] = [
           // V count per current BEAD XG801 100-06033; two cards remain an
           // UNVERIFIED representative planning assembly. Factory SKU
           // 100-06029 ships with one blank card, not two XG801 cards.
-          ports: [{ type: 'pon', count: 16, label: 'Kartu XG801 slot 1+2 (16x port selectable XGS-PON/GPON/P2P Ethernet)' }],
+          ports: [{ type: 'pon', count: 16, label: 'XG801 card, slots 1+2 (16 ports selectable XGS-PON/GPON/P2P Ethernet)' }],
           rows: 1,
           align: 'fill',
         },
@@ -2278,7 +2278,7 @@ export const DEVICE_TYPES: DeviceType[] = [
           // satu-satunya konfigurasi. Slot SMC (Switch/Main Control) x2 tak
           // dirinci portnya di sumber — UNVERIFIED, tidak dimasukkan sebagai
           // PortSpec.
-          ports: [{ type: 'pon', count: 16, label: 'Kartu GPON 16-port, 1 dari 7 slot servis' }],
+          ports: [{ type: 'pon', count: 16, label: '16-port GPON card, 1 of 7 service slots' }],
           rows: 1,
           align: 'fill',
         },
@@ -2365,7 +2365,7 @@ export const DEVICE_TYPES: DeviceType[] = [
           // single-central-blade (1 slot switch pusat + 13 slot subscriber),
           // 1x kartu Lumia C16T combo di salah satu slot subscriber, bukan
           // satu-satunya konfigurasi.
-          ports: [{ type: 'pon', count: 16, label: 'Kartu Lumia C16T combo GPON/XGS-PON/Combo, 1 dari 13 slot subscriber (mode single-central-blade)' }],
+          ports: [{ type: 'pon', count: 16, label: 'Lumia C16T combo GPON/XGS-PON card, 1 of 13 subscriber slots (single-central-blade mode)' }],
           rows: 1,
           align: 'fill',
         },
@@ -2988,7 +2988,7 @@ export const DEVICE_TYPES: DeviceType[] = [
       // dipakai sbg dasar PortSpec presisi — jangan mengarang jumlah/jenis.
       portZones: [
         {
-          ports: [{ type: 'mgmt-rj45', count: 1, label: 'MGMT (kartu PM_MNGT4-2, UNVERIFIED)' }],
+          ports: [{ type: 'mgmt-rj45', count: 1, label: 'MGMT (PM_MNGT4-2 card, UNVERIFIED)' }],
           rows: 1,
           align: 'left',
           widthFraction: 0.12,
@@ -3094,7 +3094,7 @@ export const DEVICE_TYPES: DeviceType[] = [
         {
           // V: kartu "Software-defined 400G transponder" (representatif, 1
           // dari 2 slot traffic) — 4x client 100GbE/OTU4 QSFP28.
-          ports: [{ type: 'qsfp28', count: 4, label: 'Client (kartu 400G transponder)' }],
+          ports: [{ type: 'qsfp28', count: 4, label: 'Client (400G transponder card)' }],
           rows: 1,
           align: 'left',
           widthFraction: 0.24,
@@ -3275,9 +3275,9 @@ export const DEVICE_TYPES: DeviceType[] = [
       // aktif" pada sumber -O sengaja dihilangkan (spesifik outdoor, -I tak
       // punya heater).
       leds: [
-        { label: 'Power (dari sibling -O, lihat komentar)', color: 'blue', position: 'left' },
-        { label: 'Radio 2.4/5GHz (dari sibling -O, lihat komentar)', color: 'blue', position: 'left' },
-        { label: 'LAN1/LAN2 (dari sibling -O, lihat komentar)', color: 'blue', position: 'left' },
+        { label: 'Power (from the -O sibling, see comment)', color: 'blue', position: 'left' },
+        { label: 'Radio 2.4/5GHz (from the -O sibling, see comment)', color: 'blue', position: 'left' },
+        { label: 'LAN1/LAN2 (from the -O sibling, see comment)', color: 'blue', position: 'left' },
       ],
     },
     rear: {
@@ -3364,7 +3364,7 @@ export const DEVICE_TYPES: DeviceType[] = [
       // router 2026-09-06) — dikoreksi ke warna asli vendor; representasi
       // dipilih 'yellow' sebagai LED status utama, palet lengkap (kuning/
       // hijau/biru) tetap dicatat di komentar ini.
-      leds: [{ label: 'Status (palet kuning/hijau/biru, pola tak dirinci)', color: 'yellow', position: 'left' }],
+      leds: [{ label: 'Status (yellow/green/blue palette, patterns not detailed)', color: 'yellow', position: 'left' }],
     },
     rear: {
       blocks: [{ type: 'psu-slot', count: 1 }], // PoE 802.3af/at atau DC 12V/1.5A adapter
@@ -4249,7 +4249,7 @@ export const DEVICE_TYPES: DeviceType[] = [
           // V (PDF resmi Tabel 4): 2x SFP+ 10GbE fronthaul O-RAN split 7.2x
           // (eCPRI berbasis Ethernet optik langsung, bukan CPRI legacy) —
           // "hanya 1 dari 2 aktif di revisi HW saat ini", dicatat di label.
-          ports: [{ type: 'sfp+', count: 2, label: 'Fronthaul (1 aktif di HW rev ini)' }],
+          ports: [{ type: 'sfp+', count: 2, label: 'Fronthaul (1 active in this HW revision)' }],
           rows: 1,
           align: 'fill',
         },
@@ -4308,7 +4308,7 @@ export const DEVICE_TYPES: DeviceType[] = [
         { label: 'nMDBU Alarm', color: 'red', position: 'left' },
         { label: 'nMCPU Power', color: 'green', position: 'left' },
         { label: 'nMCPU Alarm', color: 'red', position: 'left' },
-        { label: 'nMCPU Link (berkedip = komunikasi)', color: 'green', position: 'left' },
+        { label: 'nMCPU Link (blinking = communicating)', color: 'green', position: 'left' },
         { label: 'nMPSU Power', color: 'green', position: 'left' },
         { label: 'nMPSU Alarm', color: 'amber', position: 'left' },
       ],
@@ -4344,7 +4344,7 @@ export const DEVICE_TYPES: DeviceType[] = [
       // Wireless di bawah). Backhaul LED (state/warna tidak dirinci) diomit.
       leds: [
         { label: 'System (powering up)', color: 'white', position: 'left' },
-        { label: 'System (software loading, kedip 3Hz)', color: 'green', position: 'left' },
+        { label: 'System (software loading, 3 Hz blink)', color: 'green', position: 'left' },
         { label: 'System (operasi normal)', color: 'blue', position: 'left' },
         { label: 'System (critical alarm)', color: 'red', position: 'left' },
         { label: 'System (major alarm)', color: 'amber', position: 'left' },
@@ -4529,8 +4529,8 @@ export const DEVICE_TYPES: DeviceType[] = [
       leds: [
         { label: 'OPS Optical (normal)', color: 'green', position: 'left' },
         { label: 'OPM Optical (normal)', color: 'green', position: 'left' },
-        { label: 'System Run (bekerja, tanpa alarm)', color: 'green', position: 'left' },
-        { label: 'System Run (bekerja, dengan alarm)', color: 'red', position: 'left' },
+        { label: 'System Run (running, no alarm)', color: 'green', position: 'left' },
+        { label: 'System Run (running, with alarm)', color: 'red', position: 'left' },
         { label: 'System Run (upgrading software)', color: 'amber', position: 'left' },
       ],
     },
@@ -4553,8 +4553,6 @@ function scoreMatch(dt: DeviceType, nos: Nos, kind: NodeKind, ifaces?: Interface
   // kind heuristic
   const k = kind;
   if (k === 'olt' && dt.slug.includes('olt')) score += 5;
-  if (k === 'server' && dt.uHeight >= 2) score += 4;
-  if (k === 'firewall' && dt.manufacturer === 'Fortinet') score += 4;
   if (!ifaces?.length) return score;
 
   // port-count match (rough):
@@ -4807,13 +4805,12 @@ export function resolveDeviceType(
     if (built) return built;
   }
 
-  // Filter to candidates that match NOS (seeded) or kind heuristic
+  // Every NOS-seeded curated model is a switch, so a NOS match only stands
+  // for a switch node; any other kind without a pack gets the neutral generic
+  // chassis for its kind, never another kind's or vendor's SKU (RC4 F14: a
+  // generic Firewall drew as a Juniper QFX5120 through nos 'junos').
   const candidates = DEVICE_TYPES.filter(
-    (dt) =>
-      dt.nos === nos ||
-      (kind === 'olt' && dt.slug.includes('olt')) ||
-      (kind === 'server' && dt.uHeight >= 2 && dt.front.isServerBezel) ||
-      (kind === 'firewall' && dt.slug.includes('fortigate')),
+    (dt) => (kind === 'switch' && dt.nos === nos) || (kind === 'olt' && dt.slug === 'generic-olt'),
   );
 
   if (candidates.length === 0) return genericFor(nos, kind);

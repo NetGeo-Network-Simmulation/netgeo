@@ -94,10 +94,17 @@ def node_power(node: Node, device: DeviceType | None, catalog: Catalog, unknown:
                 typical += w
             else:
                 max_w += w
+    load = max_w or typical or None  # PSU redundancy judges the published draw only, never the PSU-rating bound below
+    max_basis = "published"
+    if device is not None and device.power_watts_max is None and rated:
+        # No published chassis maximum: the largest installed PSU's verified rating bounds the whole node's draw
+        # (modules included), so planning counts that ceiling instead of 0 W (RC4 QA F29, C9300-48P + 715 W PSU).
+        max_w, max_basis = max(rated), "psu_rated"
+        unknown[:] = [u for u in unknown if not (u.get("node_id") == node.id and u.get("item") == device.id
+                                                 and u.get("field") == "max_w")]
     psu_slots = [s for s in (device.slots if device else None) or [] if "psu" in s["accepts"]]
-    load = max_w or typical or None
     return {"node_id": node.id, "name": node.name, "device_type_id": node.device_type_id,
-            "typical_w": typical, "max_w": max_w,
+            "typical_w": typical, "max_w": max_w, "max_basis": max_basis,
             "psu": _redundancy(rated, load, max(len(psu_slots) - len(rated), 0)) if psu_slots
             else {"status": "unmodeled", "psu_count": 0, "capacity_w": None, "load_w": load,
                   "n_plus_1": None, "two_n": None, "psu_slots_empty": 0}}

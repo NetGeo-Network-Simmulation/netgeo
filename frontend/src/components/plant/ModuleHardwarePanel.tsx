@@ -26,27 +26,29 @@ import {
 } from '@/api/client';
 import type { NodeModel, Rack, Topology } from '@/api/types';
 import { DevicePreview3D } from '@/components/library/DevicePreview3D';
+import { chassisFamilyForType } from '@/lib/three/bootAssets';
+import { ConfirmDialog } from '@/components/shell/ConfirmDialog';
 import { cn } from '@/lib/cn';
 
 type Target = { kind: 'slot'; id: string } | { kind: 'cage'; id: string };
 
 const errorCopy: Record<string, string> = {
-  host_incompatible: 'Part ini dikunci untuk host vendor atau model lain.',
-  slot_occupied: 'Slot sudah terisi. Lepas modul lama lebih dulu.',
-  wrong_category: 'Kategori modul tidak cocok dengan slot ini.',
-  form_factor_mismatch: 'Form factor modul tidak cocok.',
-  width_mismatch: 'Modul lebih lebar daripada slot.',
-  lanes_exceeded: 'Jumlah PCIe lane modul melebihi kemampuan slot.',
-  consumes_unavailable: 'Modul memerlukan slot bersebelahan yang tidak tersedia.',
-  cage_mismatch: 'Form factor optic tidak cocok dengan cage.',
-  speed_exceeds_cage: 'Kecepatan optic melebihi batas cage.',
-  port_occupied: 'Cage sudah berisi transceiver.',
-  ports_in_use: 'Port modul sedang terhubung. Lepas kabel sebelum melepas modul.',
+  host_incompatible: 'This part is locked to another vendor or model.',
+  slot_occupied: 'The slot is occupied. Remove the old module first.',
+  wrong_category: 'This module category does not fit this slot.',
+  form_factor_mismatch: 'The module form factor does not match.',
+  width_mismatch: 'The module is wider than the slot.',
+  lanes_exceeded: 'The module needs more PCIe lanes than the slot provides.',
+  consumes_unavailable: 'The module needs an adjacent slot that is not free.',
+  cage_mismatch: 'The optic form factor does not match the cage.',
+  speed_exceeds_cage: 'The optic is faster than the cage supports.',
+  port_occupied: 'The cage already holds a transceiver.',
+  ports_in_use: 'The module ports are cabled. Unplug the cables before removing the module.',
 };
 
 function apiMessage(error: unknown): string {
   const value = error as ApiError;
-  return (typeof value.code === 'string' && errorCopy[value.code]) || value.message || 'Perubahan hardware gagal disimpan.';
+  return (typeof value.code === 'string' && errorCopy[value.code]) || value.message || 'Could not save the hardware change.';
 }
 
 function targetParams(target: Target) {
@@ -54,7 +56,7 @@ function targetParams(target: Target) {
 }
 
 function modulePorts(module: ModuleType | undefined): string {
-  if (!module?.ports.length) return 'tanpa port';
+  if (!module?.ports.length) return 'no ports';
   return module.ports
     .map((port) => `${port.count ?? 1}× ${port.type ?? 'port'}${port.speed_mbps ? ` ${port.speed_mbps / 1000}G` : ''}`)
     .join(', ');
@@ -82,6 +84,7 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
   const [dragPart, setDragPart] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const [pendingRemove, setPendingRemove] = useState<{ target: Target; part: string } | null>(null);
   useEffect(() => {
     setTarget(null);
     setShowAll(false);
@@ -136,12 +139,12 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
   const installing = useRef(false);
   const install = useMutation({
     mutationFn: (part: string) => modulesApi.install(node!.id, { part, ...targetParams(target!) }),
-    onSuccess: async ({ node: updated }) => { updateNode(updated); setTarget(null); setMessage('Hardware terpasang. Port node dan rack budget diperbarui.'); await refresh(); },
+    onSuccess: async ({ node: updated }) => { updateNode(updated); setTarget(null); setMessage('Hardware installed. Node ports and rack budget updated.'); await refresh(); },
     onError: (error) => setMessage(apiMessage(error)),
   });
   const remove = useMutation({
     mutationFn: (removeTarget: Target) => modulesApi.remove(node!.id, targetParams(removeTarget)),
-    onSuccess: async ({ node: updated }) => { updateNode(updated); setMessage('Hardware dilepas.'); await refresh(); },
+    onSuccess: async ({ node: updated }) => { updateNode(updated); setMessage('Hardware removed.'); await refresh(); },
     onError: (error) => setMessage(apiMessage(error)),
   });
 
@@ -149,7 +152,7 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
     if (installing.current) return; // a second click/drop while the first is in flight would 409 "already holds" over the success message
     const row = compatible.data?.find((item) => item.module.part === part);
     if (!target || !row?.ok) {
-      setMessage(row?.reason || (row?.code ? errorCopy[row.code] : undefined) || 'Pilih target yang kompatibel terlebih dahulu.');
+      setMessage(row?.reason || (row?.code ? errorCopy[row.code] : undefined) || 'Pick a compatible target first.');
       return;
     }
     setMessage(null);
@@ -164,11 +167,11 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
     // Compatibility belongs to the selected target. Requiring one click before
     // drag also gives keyboard users the same explicit target/picker sequence.
     if (target?.kind !== next.kind || target.id !== next.id) {
-      setMessage('Target dipilih. Seret part lagi setelah daftar kompatibilitas dimuat.');
+      setMessage('Target selected. Drag the part again once the compatibility list loads.');
       return;
     }
     if (part && row?.ok) installPart(part);
-    else setMessage(row?.reason || (row?.code ? errorCopy[row.code] : undefined) || 'Part tidak kompatibel dengan target ini.');
+    else setMessage(row?.reason || (row?.code ? errorCopy[row.code] : undefined) || 'This part does not fit this target.');
   };
 
   const slots: ModuleStateSlot[] = state.data?.slots ?? deviceType?.slots?.map((slot) => {
@@ -178,10 +181,14 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
   }) ?? [];
   const cages = state.data?.cages ?? [];
   const busy = install.isPending || remove.isPending;
-  // Slot parts: the chassis vendor's own plus vendor-neutral ones; "Show all" lifts it (cages keep every third-party optic).
+  // Slot parts: only ones that fit (RC4 F15: other vendors' locked PSUs used to lead the list), the chassis vendor's own
+  // plus vendor-neutral or host-listed ones; fitting and own-vendor parts first. "Show all" lifts the filter; cages keep
+  // every optic so a vendor lock is explained, not hidden.
   const vendor = deviceType?.vendor?.toLowerCase();
-  const parts = (compatible.data ?? []).filter((row) => showAll || target?.kind === 'cage' || !vendor || !row.module.vendor
-    || row.module.vendor.toLowerCase() === vendor || (row.module.compatible_hosts ?? []).length > 0);
+  const own = (row: CompatibleModule) => !!vendor && row.module.vendor?.toLowerCase() === vendor;
+  const parts = (compatible.data ?? []).filter((row) => showAll || target?.kind === 'cage' || (row.ok && (!vendor
+    || !row.module.vendor || own(row) || (row.module.compatible_hosts ?? []).length > 0)))
+    .sort((a, b) => Number(!a.ok) - Number(!b.ok) || Number(!own(a)) - Number(!own(b)));
   const hidden = (compatible.data?.length ?? 0) - parts.length;
   const power = state.data?.power;
 
@@ -205,9 +212,9 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
 
       <div className="ng-scroll min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
         {!node ? (
-          <div className="rounded-lg border border-fg/10 bg-fg/5 p-4 text-sm text-fg/60">Klik perangkat di rack untuk melihat slot dan cage-nya.</div>
+          <div className="rounded-lg border border-fg/10 bg-fg/5 p-4 text-sm text-fg/60">Click a device in the rack to see its slots and cages.</div>
         ) : !node.device_type_id ? (
-          <div className="rounded-lg border border-warning/25 bg-warning/10 p-4 text-sm text-fg/70">Perangkat custom tidak memiliki definisi slot dari device pack.</div>
+          <div className="rounded-lg border border-warning/25 bg-warning/10 p-4 text-sm text-fg/70">A custom device has no slot definition from a device pack.</div>
         ) : (
           <div className="grid min-h-[360px] grid-cols-[240px_minmax(0,1fr)] gap-4 max-[1279px]:grid-cols-[210px_minmax(0,1fr)]">
             <section aria-labelledby="physical-compatible-heading" className="min-w-0 rounded-xl border border-fg/10 bg-recess/20 p-3">
@@ -215,7 +222,7 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
                 {target ? `Compatible parts, ${target.id}` : 'Compatible modules'}
               </h3>
               {target ? (
-                compatible.isLoading ? <p role="status" className="mt-3 text-xs text-fg/50">Memeriksa kompatibilitas…</p> : (
+                compatible.isLoading ? <p role="status" className="mt-3 text-xs text-fg/50">Checking compatibility…</p> : (
                   <div className="mt-2 space-y-1.5">
                     {(hidden > 0 || showAll) && (
                       <label className="flex items-center gap-2 text-[10px] text-fg/55">
@@ -232,7 +239,7 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
                         onInstall={() => installPart(row.module.part)}
                       />
                     ))}
-                    {!parts.length && <p className="rounded-lg border border-fg/10 p-3 text-xs text-fg/45">Tidak ada part untuk target ini.</p>}
+                    {!parts.length && <p className="rounded-lg border border-fg/10 p-3 text-xs text-fg/45">No parts for this target.</p>}
                   </div>
                 )
               ) : slotFits.some((query) => query.isLoading) ? <p role="status" className="mt-3 text-xs text-fg/45">Loading modules…</p> : staticParts.length ? (
@@ -240,7 +247,7 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
                   <ul className="mt-2 space-y-1.5">
                     {staticParts.map((module) => <li key={module.part} className="rounded-lg border border-fg/10 bg-fg/5 p-2"><p className="truncate text-xs font-medium text-fg/80">{module.display_name || module.part}</p><p className="mt-0.5 truncate font-mono text-[10px] text-fg/40">{module.part}, {modulePorts(module)}</p></li>)}
                   </ul>
-                  <p className="mt-2 text-[10px] text-fg/40">Pilih slot atau cage, lalu seret part ke target.</p>
+                  <p className="mt-2 text-[10px] text-fg/40">Pick a slot or cage, then drag a part onto it.</p>
                 </>
               ) : <p className="mt-3 text-xs leading-relaxed text-fg/45">Fixed configuration, no compatible field modules.</p>}
             </section>
@@ -249,7 +256,7 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
               <h3 id="physical-faceplate-heading" className="sr-only">Device faceplate</h3>
               {deviceType ? (
                 <>
-                  <DevicePreview3D family={deviceType.chassis_asset} label={deviceType.name} fidelity={deviceType.fidelity} />
+                  <DevicePreview3D family={chassisFamilyForType(deviceType)} label={deviceType.name} fidelity={deviceType.fidelity} />
                   <div className="rounded-xl border border-fg/10 bg-fg/5 p-3">
                     <p className="text-xs font-semibold text-fg/85">{deviceType.vendor ?? 'NetGeo'}, {deviceType.name}</p>
                     <p className="mt-1 text-xs leading-relaxed text-fg/55">{deviceType.description || 'No physical description is available for this SKU.'}</p>
@@ -266,7 +273,7 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
               <section aria-labelledby="module-slots-heading">
                 <div className="mb-2 flex items-center justify-between">
                   <h3 id="module-slots-heading" className="text-[11px] font-medium text-fg/45">Slots</h3>
-                  <span className="text-[10px] text-fg/40">Klik target, lalu seret part</span>
+                  <span className="text-[10px] text-fg/40">Click a target, then drag a part</span>
                 </div>
                 {slots.length ? (
                   <div className="grid grid-cols-2 gap-2">
@@ -279,11 +286,11 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
                         busy={busy}
                         onSelect={() => { setTarget({ kind: 'slot', id: slot.id }); setMessage(null); }}
                         onDrop={(event) => drop(event, { kind: 'slot', id: slot.id })}
-                        onRemove={() => remove.mutate({ kind: 'slot', id: slot.id })}
+                        onRemove={() => slot.part && setPendingRemove({ target: { kind: 'slot', id: slot.id }, part: slot.part })}
                       />
                     ))}
                   </div>
-                ) : <p className="rounded-lg border border-dashed border-fg/15 p-3 text-xs text-fg/45">Fixed device, tidak ada slot modul.</p>}
+                ) : <p className="rounded-lg border border-dashed border-fg/15 p-3 text-xs text-fg/45">Fixed device, no module slots.</p>}
               </section>
 
               <section aria-labelledby="module-cages-heading">
@@ -299,11 +306,11 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
                         busy={busy}
                         onSelect={() => { setTarget({ kind: 'cage', id: cage.port }); setMessage(null); }}
                         onDrop={(event) => drop(event, { kind: 'cage', id: cage.port })}
-                        onRemove={() => remove.mutate({ kind: 'cage', id: cage.port })}
+                        onRemove={() => cage.part && setPendingRemove({ target: { kind: 'cage', id: cage.port }, part: cage.part })}
                       />
                     ))}
                   </div>
-                ) : <p className="rounded-lg border border-dashed border-fg/15 p-3 text-xs text-fg/45">Tidak ada cage pluggable pada konfigurasi saat ini.</p>}
+                ) : <p className="rounded-lg border border-dashed border-fg/15 p-3 text-xs text-fg/45">No pluggable cages in the current configuration.</p>}
               </section>
 
               {power && power.psu_state !== 'n/a' && (
@@ -323,16 +330,27 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
           </div>
         )}
 
-        {message && <p role="status" className={cn('rounded-lg border p-3 text-xs', message.includes('terpasang') || message.includes('dilepas') ? 'border-success/25 bg-success/10 text-success' : 'border-warning/25 bg-warning/10 text-fg/75')}>{message}</p>}
+        {message && <p role="status" className={cn('rounded-lg border p-3 text-xs', message.startsWith('Hardware installed') || message.startsWith('Hardware removed') ? 'border-success/25 bg-success/10 text-success' : 'border-warning/25 bg-warning/10 text-fg/75')}>{message}</p>}
 
         <section aria-labelledby="rack-power-heading" className="border-t border-fg/10 pt-4">
           <h3 id="rack-power-heading" className="mb-2 text-[11px] font-medium text-fg/45">Rack power & heat</h3>
           <div className="space-y-2">
             {racks.map((rack, index) => <PowerCard key={rack.id} rack={rack} query={powerQueries[index]!} />)}
-            {!racks.length && <p className="text-xs text-fg/45">Tidak ada rack pada site ini.</p>}
+            {!racks.length && <p className="text-xs text-fg/45">No racks on this site.</p>}
           </div>
         </section>
       </div>
+      {pendingRemove && (
+        // RC4 F22: pulling a PSU can power the device off, so removal asks first.
+        <ConfirmDialog
+          title={`Remove ${pendingRemove.part}?`}
+          message={`${pendingRemove.part} comes out of ${pendingRemove.target.id} on ${node?.name ?? 'this device'}. Removing a power supply can power the device off.`}
+          confirmLabel="Remove"
+          danger
+          onConfirm={() => { remove.mutate(pendingRemove.target); setPendingRemove(null); }}
+          onCancel={() => setPendingRemove(null)}
+        />
+      )}
     </aside>
   );
 }

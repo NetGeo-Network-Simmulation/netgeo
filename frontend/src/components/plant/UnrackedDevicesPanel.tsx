@@ -50,7 +50,7 @@ export function UnrackedDevicesPanel({
           <div key={n.id} className="flex flex-wrap items-center gap-1.5">
             <span className="min-w-0 flex-1 truncate text-fg">{n.name}</span>
             <Select
-              aria-label={`Tipe mount untuk ${n.name}`}
+              aria-label={`Mount type for ${n.name}`}
               className="w-28"
               value={n.mount?.type ?? ''}
               onChange={(v) => {
@@ -58,13 +58,13 @@ export function UnrackedDevicesPanel({
                 patchMount.mutate({ nodeId: n.id, type, heightAglM: n.mount?.height_agl_m ?? null });
               }}
               options={[
-                { value: '', label: '(belum dipasang)' },
+                { value: '', label: '(not mounted)' },
                 ...MOUNT_TYPES.map((t) => ({ value: t, label: t })),
               ]}
             />
             <input
               type="number"
-              aria-label={`Tinggi AGL (m) untuk ${n.name}`}
+              aria-label={`Height AGL (m) for ${n.name}`}
               placeholder="tinggi (m)"
               disabled={!n.mount}
               className={cn(fieldCls, 'w-24 disabled:cursor-not-allowed disabled:opacity-40')}
