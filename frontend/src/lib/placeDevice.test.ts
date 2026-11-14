@@ -53,10 +53,10 @@ describe('freeSpot (F08)', () => {
   it('six devices added in a row land on distinct, non-overlapping cells around the view centre', () => {
     const placed: { x: number; y: number }[] = [];
     for (let i = 0; i < 6; i++) placed.push(freeSpot({ x: 500, y: 400 }, placed));
-    expect(placed[0]).toEqual({ x: 440, y: 350 }); // first one centred
+    expect(placed[0]).toEqual({ x: 428, y: 340 }); // first one centred
     for (let i = 0; i < placed.length; i++) for (let j = i + 1; j < placed.length; j++)
       expect(Math.abs(placed[i]!.x - placed[j]!.x) >= 140 || Math.abs(placed[i]!.y - placed[j]!.y) >= 120).toBe(true);
-    for (const p of placed) expect(Math.hypot(p.x - 440, p.y - 350)).toBeLessThan(400); // stays near the centre, no zoom-out needed
+    for (const p of placed) expect(Math.hypot(p.x - 428, p.y - 340)).toBeLessThan(450); // stays near the centre, no zoom-out needed
   });
 });
 

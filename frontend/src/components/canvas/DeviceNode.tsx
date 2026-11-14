@@ -50,6 +50,22 @@ export const STATUS_LABEL: Record<NodeStatus, string> = {
   error: 'Error',
 };
 
+const KIND_LABEL: Record<NodeKind, string> = {
+  router: 'Router',
+  switch: 'Switch',
+  host: 'Host',
+  ap: 'Access point',
+  cpe: 'CPE',
+  olt: 'OLT',
+  firewall: 'Firewall',
+  server: 'Server',
+  cloud: 'Cloud',
+};
+
+/** Kind line under the name: the pack category / vendor when known, else the device kind. */
+export const kindCaption = (d: Pick<DeviceNodeData, 'vendorBadge' | 'kind' | 'mode'>) =>
+  [d.vendorBadge || KIND_LABEL[d.kind], d.mode === 'emul' ? 'emul' : ''].filter(Boolean).join(', ');
+
 const SIDES = [
   ['top', Position.Top],
   ['right', Position.Right],
@@ -59,14 +75,14 @@ const SIDES = [
 
 function DeviceNodeImpl({ data, selected }: NodeProps) {
   const d = data as DeviceNodeData;
-  const caption = [d.vendorBadge, d.mode === 'emul' ? 'emul' : ''].filter(Boolean).join(', ');
+  const caption = kindCaption(d);
 
   return (
     // No native `title`: the desktop webview paints native tooltips as an empty black box (RC4 s4).
-    <div className={cn('group relative flex w-[120px] flex-col items-center gap-0.5 px-1 py-1', d.dim && 'opacity-60 grayscale')}>
+    <div className={cn('group relative flex w-[144px] flex-col items-center gap-0.5 px-1 py-1', d.dim && 'opacity-60 grayscale')}>
       <span
         className={cn(
-          'ng-node-disc relative grid h-14 w-14 place-items-center rounded-2xl text-fg/85 transition-shadow duration-fast',
+          'ng-node-disc relative grid h-[72px] w-[72px] place-items-center rounded-[20px] text-fg/85 transition-shadow duration-fast',
           selected ? 'text-fg shadow-[0_0_0_2px_var(--ng-primary)]' : 'group-hover:text-fg',
           !selected && d.highlight && 'shadow-[0_0_0_1.5px_rgb(var(--ng-fg-rgb)/0.45)]',
         )}
@@ -76,9 +92,9 @@ function DeviceNodeImpl({ data, selected }: NodeProps) {
         {SIDES.map(([side, position]) => (
           <Handle key={side} type="source" position={position} id={side} className="ng-port-handle" />
         ))}
-        <DeviceIcon kind={d.kind} iconKind={d.iconKind} iconId={d.icon} className="h-12 w-12" />
+        <DeviceIcon kind={d.kind} iconKind={d.iconKind} iconId={d.icon} className="h-[60px] w-[60px]" size={60} />
         <span
-          className={cn('absolute bottom-0.5 right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[var(--ng-bg-0)]', STATUS_DOT[d.status])}
+          className={cn('absolute bottom-1 right-1 h-3 w-3 rounded-full ring-2 ring-[var(--ng-bg-0)]', STATUS_DOT[d.status])}
           aria-hidden
         />
       </span>
@@ -86,10 +102,10 @@ function DeviceNodeImpl({ data, selected }: NodeProps) {
       {/* Caption halo: a ground-coloured backing so a cable passing under it never strikes through the text.
           Long names truncate; hovering the node shows the whole name. */}
       <div className="ng-node-caption flex max-w-full flex-col items-center rounded-md px-1 leading-tight group-hover:z-10 group-hover:max-w-none">
-        <p className="max-w-[112px] truncate text-[12px] font-semibold text-fg/90 group-hover:max-w-none group-hover:overflow-visible">{d.name}</p>
-        {caption && <span className="max-w-full truncate text-[10px] text-fg/60">{caption}</span>}
-        {d.ip && <span className="max-w-full truncate text-[10px] text-fg/70">{d.ip}</span>}
-        {d.gateway && <span className="max-w-full truncate text-[10px] text-fg/60">gw {d.gateway}</span>}
+        <p className="max-w-[136px] truncate text-[13px] font-semibold leading-[17px] text-fg/90 group-hover:max-w-none group-hover:overflow-visible">{d.name}</p>
+        {caption && <span className="max-w-full truncate text-[11px] leading-[14px] text-fg/60">{caption}</span>}
+        {d.ip && <span className="max-w-full truncate text-[11px] leading-[14px] text-fg/70">{d.ip}</span>}
+        {d.gateway && <span className="max-w-full truncate text-[11px] leading-[14px] text-fg/60">gw {d.gateway}</span>}
       </div>
     </div>
   );

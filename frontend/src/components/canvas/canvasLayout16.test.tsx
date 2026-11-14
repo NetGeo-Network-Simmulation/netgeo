@@ -12,7 +12,7 @@ const N = (id: string, kind: NodeKind) => ({ id, name: id, kind, interfaces: [{ 
 const kinds: NodeKind[] = ['host', 'server', 'router', 'router', 'switch', 'switch', 'switch', 'firewall', 'firewall', 'firewall', 'firewall', 'server', 'host', 'host', 'ap', 'cpe'];
 const nodes = kinds.map((k, i) => N(`n${i}`, k));
 const links = [{ id: 'l', a_iface: 'n2:i', b_iface: 'n4:i' }] as unknown as LinkModel[];
-const W = 120, H = 100; // DeviceNode box: icon + name + IP caption
+const W = 144, H = 120; // DeviceNode box: 72px icon disc + name + kind/IP caption
 
 describe('canvas RC3 fixture', () => {
   const pos = hierarchyLayout(nodes, links);

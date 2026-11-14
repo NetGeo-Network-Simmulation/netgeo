@@ -83,15 +83,19 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   const setCenterOn = useTopoUiStore((s) => s.setCenterOn);
   const setViewCenter = useTopoUiStore((s) => s.setViewCenter);
   const wrapRef = useRef<HTMLDivElement>(null);
-  /** Fit options that keep nodes clear of the rail, toolbars and docked panels (F06); never zoom past 1.2x. */
+  /**
+   * Fit options that keep nodes clear of the rail, toolbars and docked panels (F06). Fit centres and never
+   * zooms past 1.0, so a small lab shows its 60px icons at full size instead of being blown up or shrunk
+   * to fill the view; it only shrinks when the lab does not fit.
+   */
   const fitOptions = useCallback((): FitViewOptions => {
     const el = wrapRef.current;
-    if (!el) return { padding: 0.1, maxZoom: 1.2 };
+    if (!el) return { padding: 0.1, maxZoom: 1 };
     const i = viewInsets(el);
     const px = (n: number) => `${Math.round(n)}px` as const;
-    return { padding: { top: px(i.top), right: px(i.right), bottom: px(i.bottom), left: px(i.left) }, maxZoom: 1.2 };
+    return { padding: { top: px(i.top), right: px(i.right), bottom: px(i.bottom), left: px(i.left) }, maxZoom: 1 };
   }, []);
-  const [initialFit, setInitialFit] = useState<FitViewOptions>({ padding: 0.1, maxZoom: 1.2 });
+  const [initialFit, setInitialFit] = useState<FitViewOptions>({ padding: 0.1, maxZoom: 1 });
   useLayoutEffect(() => setInitialFit(fitOptions()), [fitOptions]);
   const setDeleteSelected = useTopoUiStore((s) => s.setDeleteSelected);
   const overlays = useTopoUiStore((s) => s.overlays);

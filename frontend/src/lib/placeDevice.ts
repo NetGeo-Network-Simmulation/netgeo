@@ -30,7 +30,7 @@ function nextNodeName(nodes: Iterable<NodeModel>, base: string): string {
 }
 
 /** DeviceNode box (icon + caption) and the clear spacing kept around it when auto-placing. */
-const NODE_W = 120, NODE_H = 100, STEP_X = 160, STEP_Y = 140;
+const NODE_W = 144, NODE_H = 120, STEP_X = 200, STEP_Y = 170;
 
 /**
  * Top-left position for a new node with no click position: the free grid cell

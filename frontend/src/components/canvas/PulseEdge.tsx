@@ -62,8 +62,8 @@ export function PulseEdge(props: EdgeProps) {
 
       {/* Link lights: on the cable end, which sits on the icon edge. */}
       <g pointerEvents="none">
-        <circle cx={g.sx} cy={g.sy} r={3.5} fill={aFill} stroke="var(--ng-bg-0)" strokeWidth={1.25} />
-        <circle cx={g.tx} cy={g.ty} r={3.5} fill={bFill} stroke="var(--ng-bg-0)" strokeWidth={1.25} />
+        <circle cx={g.sx} cy={g.sy} r={4} fill={aFill} stroke="var(--ng-bg-0)" strokeWidth={1.25} />
+        <circle cx={g.tx} cy={g.ty} r={4} fill={bFill} stroke="var(--ng-bg-0)" strokeWidth={1.25} />
       </g>
 
       {pulse && (

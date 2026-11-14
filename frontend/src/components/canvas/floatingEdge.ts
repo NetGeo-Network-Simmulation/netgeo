@@ -7,10 +7,10 @@
 import type { InternalNode, Node } from '@xyflow/react';
 import { iconBounds, type NetworkIconKind } from '@/components/icons/NetworkDeviceIcon';
 
-/** DeviceNode layout: wrapper py-1 (4px) + `h-14 w-14` icon disc holding a 48px (`h-12`) icon. Keep in sync. */
+/** DeviceNode layout: wrapper py-1 (4px) + 72px icon disc holding a 60px icon. Keep in sync. */
 export const ICON_TOP = 4;
-export const DISC_R = 28;
-const ICON_PX = 48;
+export const DISC_R = 36;
+const ICON_PX = 60;
 const SCALE = ICON_PX / 24;
 
 type P = { x: number; y: number };

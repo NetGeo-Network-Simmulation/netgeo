@@ -11,21 +11,24 @@ import { edgeGeometry, iconBox, ICON_TOP, DISC_R } from './floatingEdge';
 import { shortPort, showEdgeDetail } from './edgeRouting';
 import { placeBeside, textWidth, type Box } from './labelPlacement';
 import type { PulseEdgeData } from './PulseEdge';
-import type { DeviceNodeData } from './DeviceNode';
+import { kindCaption, type DeviceNodeData } from './DeviceNode';
 
-const PORT_PX = 9;
-const TIP_PX = 10;
+const PORT_PX = 10;
+const PORT_H = 13;
+const TIP_PX = 11;
 
 /** Icon art box and caption box of a device node: what labels must not cover. */
 function nodeBoxes(n: InternalNode<Node>): Box[] {
   const b = iconBox(n);
   const { x, y } = n.internals.positionAbsolute;
-  const w = n.measured.width ?? 120, h = n.measured.height ?? 100;
+  const w = n.measured.width ?? 144, h = n.measured.height ?? 120;
   const d = n.data as DeviceNodeData;
   const top = ICON_TOP + DISC_R * 2 + 2;
-  const cw = Math.min(w, Math.max(textWidth(d.name ?? '', 12) + 4, ...[d.ip, d.gateway, d.vendorBadge].map((t) => textWidth(t ?? '', 10))) + 8);
+  const cw = Math.min(w, Math.max(textWidth(d.name ?? '', 13) + 6, ...[d.ip, d.gateway, kindCaption(d)].map((t) => textWidth(t ?? '', 11))) + 8);
+  const dot = { x: x + w / 2 + DISC_R - 18, y: y + ICON_TOP + DISC_R * 2 - 18, w: 16, h: 16 }; // status dot corner
   return [
     { x: b.cx - b.hw, y: b.cy - b.hh, w: b.hw * 2, h: b.hh * 2 },
+    dot,
     { x: x + (w - cw) / 2, y: y + top, w: cw, h: Math.max(0, h - top) },
   ];
 }
@@ -65,9 +68,9 @@ export function LinkLabels({ edges, activeId }: { edges: Edge[]; activeId: strin
         const end = { x, y };
         if (!text || !inView(end)) continue;
         const label = shortPort(text);
-        const box = placeBeside(end, u, textWidth(label, PORT_PX), 12, taken, {
-          steps: [5, 12, 20, 30, 42, 56],
-          gap: 3,
+        const box = placeBeside(end, u, textWidth(label, PORT_PX), PORT_H, taken, {
+          steps: [6, 14, 24, 36, 50, 66, 84],
+          gap: 4,
           anchor: 'end',
           maxAlong: g.len / 2 - 2,
         });
@@ -78,7 +81,7 @@ export function LinkLabels({ edges, activeId }: { edges: Edge[]; activeId: strin
     if (tip) {
       const text = String((tip.e.data as PulseEdgeData).label);
       const u = { x: tip.g.su.x, y: tip.g.su.y };
-      const box = placeBeside(tip.g.mid, u, textWidth(text, TIP_PX) + 10, 18, taken, { steps: [0, -24, 24, -48, 48, -72, 72], gap: 8, anchor: 'mid' });
+      const box = placeBeside(tip.g.mid, u, textWidth(text, TIP_PX) + 12, 20, taken, { steps: [0, -28, 28, -56, 56, -84, 84], gap: 10, anchor: 'mid' });
       out.push({ ...box, key: 'tip', text, tip: true });
     }
     return out;
@@ -93,8 +96,8 @@ export function LinkLabels({ edges, activeId }: { edges: Edge[]; activeId: strin
           style={{ transform: `translate(${l.x}px, ${l.y}px)`, width: l.w, height: l.h }}
           className={
             l.tip
-              ? 'pointer-events-none absolute left-0 top-0 z-10 whitespace-nowrap rounded-md border border-fg/15 bg-panel text-center text-[10px] leading-[16px] text-fg/80 shadow-glass'
-              : 'ng-port-label pointer-events-none absolute left-0 top-0 whitespace-nowrap text-center text-[9px] leading-[12px] text-fg/70'
+              ? 'pointer-events-none absolute left-0 top-0 z-10 whitespace-nowrap rounded-md border border-fg/15 bg-panel text-center text-[11px] leading-[18px] text-fg/80 shadow-glass'
+              : 'ng-port-label pointer-events-none absolute left-0 top-0 whitespace-nowrap text-center text-[10px] leading-[13px] text-fg/75'
           }
         >
           {l.text}
