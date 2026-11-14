@@ -28,6 +28,7 @@ import { devicePacksApi, healthApi, mapsApi, updateApi, type ApiError, type Devi
 import { UPDATE_PREFS_KEY } from '@/components/shell/UpdatesButton';
 import { invalidatePackAssetRegistry } from '@/lib/three/bootAssets';
 import { cn } from '@/lib/cn';
+import { useToast } from '@/components/ui/Toast';
 import { Select } from '@/components/ui/Select';
 import { ConfirmDialog } from '@/components/shell/ConfirmDialog';
 import { ByoiImagesPanel } from '@/components/byoi/ByoiImagesPanel';
@@ -943,8 +944,15 @@ function DeviceTypesSection() {
 
 /* ---------- Device Library Packs (NG-DL-02) ---------- */
 
+/** The native file picker and a slow install must not dismiss Settings (QA RC4 F19): the scrim ignores
+ *  click-outside closes until this time. Escape and the X button still close. */
+let keepOpenUntil = 0;
+export const settingsKeepsOpen = (): boolean => Date.now() < keepOpenUntil;
+const holdSettingsOpen = (ms: number): void => { keepOpenUntil = Date.now() + ms; };
+
 function DevicePacksSection() {
   const qc = useQueryClient();
+  const toast = useToast();
   const { data: packs, isLoading, isError } = useQuery({
     queryKey: ['device-packs'],
     queryFn: devicePacksApi.list,
@@ -967,15 +975,20 @@ function DevicePacksSection() {
     },
   });
   const install = useMutation({
-    mutationFn: devicePacksApi.install,
-    onSuccess: () => {
+    mutationFn: (file: File) => { holdSettingsOpen(30_000); return devicePacksApi.install(file); },
+    onSettled: () => holdSettingsOpen(2_000),
+    onSuccess: (pack) => {
+      toast.success(`Installed "${pack.name}". It is disabled until you enable it below.`);
       invalidatePackAssetRegistry();
       setInstallFile(null);
       setToggleError(null);
       qc.invalidateQueries({ queryKey: ['device-packs'] });
       qc.invalidateQueries({ queryKey: ['device-types'] });
     },
-    onError: (e: ApiError) => setToggleError(e.message || 'Pack installation failed.'),
+    onError: (e: ApiError) => {
+      setToggleError(e.message || 'Pack installation failed.');
+      toast.error(e.message || 'Pack installation failed.');
+    },
   });
   const [confirmPack, setConfirmPack] = useState<{ id: string; name: string } | null>(null);
   const uninstall = useMutation({
@@ -998,7 +1011,7 @@ function DevicePacksSection() {
         relevant to the project you're working on — this keeps the catalog fast.
       </p>
       <div className="flex items-center gap-2">
-        <input aria-label="Device pack archive" type="file" accept=".zip" onChange={(e) => setInstallFile(e.target.files?.[0] ?? null)} className="text-xs text-fg/70" />
+        <input aria-label="Device pack archive" type="file" accept=".zip" onClick={() => { holdSettingsOpen(30_000); window.addEventListener('focus', () => holdSettingsOpen(1_500), { once: true }); }} onChange={(e) => { holdSettingsOpen(2_000); setInstallFile(e.target.files?.[0] ?? null); }} className="text-xs text-fg/70" />
         <button type="button" disabled={!installFile || install.isPending} onClick={() => installFile && install.mutate(installFile)} className="rounded-md border border-fg/20 px-3 py-1.5 text-xs text-fg/80 disabled:opacity-50">Install pack</button>
       </div>
 

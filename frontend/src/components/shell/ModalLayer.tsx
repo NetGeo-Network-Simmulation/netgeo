@@ -12,7 +12,7 @@ import { useEffect } from 'react';
 import { useUiStore } from '@/store/uiStore';
 import { useAuthStore } from '@/store/authStore';
 import { ModalScrim } from './ModalScrim';
-import { SettingsPanel } from '@/components/SettingsPanel';
+import { SettingsPanel, settingsKeepsOpen } from '@/components/SettingsPanel';
 import { ScenariosPanel } from '@/components/ScenariosPanel';
 import { OnboardingModal, ONBOARDING_KEY } from '@/components/OnboardingModal';
 import { FirstRunMapSetup } from '@/components/FirstRunMapSetup';
@@ -61,7 +61,7 @@ export function ModalLayer() {
 
   if (activeModal === 'settings')
     return (
-      <ModalScrim label="Settings" onClose={closeModal} className="max-w-3xl">
+      <ModalScrim label="Settings" onClose={() => !settingsKeepsOpen() && closeModal()} className="max-w-3xl">
         <div className="h-[70vh]">
           <SettingsPanel />
         </div>
