@@ -972,14 +972,40 @@ class Router(L3Device):
                 src_mac=out.mac,
                 dst_mac=fec.nh_mac,
                 ethertype=ETH_MPLS,
-                payload=MplsPacket(labels=[fec.out_label, route.vpn_label], inner=pkt),
+                # RFC 3443 §3.1 uniform model: label TTL = IP TTL (already decremented);
+                # TC from the DSCP class selector (RFC 5462 / RFC 3270 default mapping).
+                payload=MplsPacket(labels=[fec.out_label, route.vpn_label], inner=pkt,
+                                   ttl=pkt.ttl, tc=pkt.dscp >> 3),
             ),
         )
 
     def _mpls_forward(self, net: Network, iface: Interface, mpls: MplsPacket) -> None:
         """Label-switch: pop VPN labels into the local VRF, pop our own transport
-        label at the LSP egress, swap transit labels toward the next LSR."""
+        label at the LSP egress, swap transit labels toward the next LSR.
+
+        TTL (RFC 3032 §2.4, uniform model RFC 3443 §3.1): a received packet's label
+        TTL is decremented once here; at <= 1 it is dropped with ICMP Time Exceeded
+        to the inner source. Popping to bare IP copies the outgoing TTL into the IP
+        header when smaller. ``iface is None`` = imposed locally (SR head end), no
+        decrement. shortcut: no ICMP tunnelling along the LSP (RFC 3032 §2.3.2), so
+        a P router without a route to the source drops the error; upgrade with a
+        VPN-aware traceroute."""
         labels = list(mpls.labels)
+        ttl = mpls.ttl
+        inner = mpls.inner
+        if iface is not None:
+            if ttl <= 1:
+                net.record_drop("mpls_ttl_expired")
+                if isinstance(inner, Ipv4Packet):
+                    self._send_icmp_error(net, inner, icmp_type=11, code=0)
+                return
+            ttl -= 1
+        if isinstance(inner, Ipv4Packet) and ttl < inner.ttl:
+            inner.ttl = ttl    # uniform model: the hidden IP TTL tracks the label TTL, seen once popped
+
+        def labelled(stack: list[int]) -> MplsPacket:
+            return MplsPacket(labels=stack, inner=inner, ttl=ttl, tc=mpls.tc)
+
         while labels:
             top = labels[0]
             vrf_name = self.vpn_labels.get(top)
@@ -1001,7 +1027,7 @@ class Router(L3Device):
                         src_mac=out.mac,
                         dst_mac=adj.nh_mac,
                         ethertype=ETH_MPLS,
-                        payload=MplsPacket(labels=labels, inner=mpls.inner),
+                        payload=labelled(labels),
                     ),
                 )
                 return
@@ -1025,7 +1051,7 @@ class Router(L3Device):
                             src_mac=out.mac,
                             dst_mac=entry.nh_mac,
                             ethertype=ETH_MPLS,
-                            payload=MplsPacket(labels=labels, inner=mpls.inner),
+                            payload=labelled(labels),
                         ),
                     )
                 elif mpls.inner is not None:    # implicit-null: bare packet to the egress
@@ -1050,7 +1076,7 @@ class Router(L3Device):
                     src_mac=out.mac,
                     dst_mac=entry.nh_mac,
                     ethertype=ETH_MPLS,
-                    payload=MplsPacket(labels=labels, inner=mpls.inner),
+                    payload=labelled(labels),
                 ),
             )
             return

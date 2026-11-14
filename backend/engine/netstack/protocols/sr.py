@@ -238,7 +238,9 @@ class SrProcess:
         """Impose an explicit SID label stack on ``inner`` and inject it into our
         own forwarding plane. A leading adjacency-SID we own selects the egress
         link (popped here); the rest are switched hop-by-hop as usual."""
-        self.router._mpls_forward(net, None, MplsPacket(labels=list(sid_list), inner=inner))
+        self.router._mpls_forward(net, None, MplsPacket(labels=list(sid_list), inner=inner,
+                                                        ttl=getattr(inner, "ttl", 255),
+                                                        tc=getattr(inner, "dscp", 0) >> 3))
 
     # ----- introspection -----------------------------------------------------
     def sid_rows(self) -> list[dict]:

@@ -549,10 +549,16 @@ ALL_LDP_MAC = "01:00:5e:00:00:02"   # 224.0.0.2 all-routers, used for LDP disc.
 @dataclass(slots=True)
 class MplsPacket:
     """A label-switched packet: ``labels`` is the stack (top first), ``inner``
-    the payload IPv4 packet. Egress pops to the inner packet."""
+    the payload IPv4 packet. Egress pops to the inner packet.
+
+    Label stack entry fields (RFC 3032 §2.1, TC per RFC 5462): ``ttl`` and
+    ``tc`` are the top entry's; the uniform model (RFC 3443 §3.1) gives every
+    entry the same TTL, and S is implied by position (last label = bottom)."""
 
     labels: list[int] = field(default_factory=list)
     inner: Any = None       # Ipv4Packet
+    ttl: int = 255
+    tc: int = 0
 
     @property
     def wire_size(self) -> int:
@@ -562,7 +568,7 @@ class MplsPacket:
     def copy(self) -> MplsPacket:
         import copy
 
-        return MplsPacket(list(self.labels), copy.deepcopy(self.inner))
+        return MplsPacket(list(self.labels), copy.deepcopy(self.inner), self.ttl, self.tc)
 
     def summary(self) -> str:
         stack = "/".join(str(l) for l in self.labels)
