@@ -178,6 +178,17 @@ html.native-shell body {
   outline-offset: 1px;
 }
 
+/* Search fields (Add device / command palette): the field container shows
+   focus as a soft themed border + ring instead of the global terracotta box
+   inside the input. Still a visible :focus-visible indicator (WCAG 2.4.7). */
+.ng-field input:focus-visible:focus-visible:focus-visible {
+  outline: none;
+}
+.ng-field:focus-within {
+  border-color: rgb(var(--ng-fg-rgb) / 0.45);
+  box-shadow: 0 0 0 3px rgb(var(--ng-fg-rgb) / 0.08);
+}
+
 /* ---- React Flow theming overrides ----------------------------------------- */
 .react-flow__attribution {
   display: none;
