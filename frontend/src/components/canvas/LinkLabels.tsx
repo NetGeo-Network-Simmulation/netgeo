@@ -69,7 +69,7 @@ export function LinkLabels({ edges, activeId }: { edges: Edge[]; activeId: strin
         if (!text || !inView(end)) continue;
         const label = shortPort(text);
         const box = placeBeside(end, u, textWidth(label, PORT_PX), PORT_H, taken, {
-          steps: [6, 14, 24, 36, 50, 66, 84],
+          steps: [6, 14, 24, 36, 50, 66, 84, 104],
           gap: 4,
           anchor: 'end',
           maxAlong: g.len / 2 - 2,

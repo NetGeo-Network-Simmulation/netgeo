@@ -36,7 +36,8 @@ export function placeBeside(
       const cx = p.x + u.x * along + n.x * side * (en + gap);
       const cy = p.y + u.y * along + n.y * side * (en + gap);
       const box = { x: cx - w / 2, y: cy - h / 2, w, h };
-      let cost = (Math.abs(along) + eu > maxAlong ? 1e4 : 0) + Math.abs(s) * 1e-3;
+      // Past maxAlong is a soft cost: on a short link, sliding past the midpoint beats covering a node caption.
+      let cost = (Math.abs(along) + eu > maxAlong ? 80 : 0) + Math.abs(s) * 1e-3;
       for (const t of taken) cost += overlapArea(box, t);
       if (cost < 1) return box;
       if (cost < bestCost) [best, bestCost] = [box, cost];
