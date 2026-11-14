@@ -2773,23 +2773,28 @@ def vertiv_netsure7100():
 
 def vertiv_pss4850():
     return _pwr('vertiv-pss4850', 'vertiv', 584.2, 133.35, 444.5, None, None, (-290, 0, 5),
-                rear=[('vents', -250, -55, 250, 55, 7, 3.2, 'slot')],
+                rparts=[('ventslots', 0, 0, 500, 110, 7, 5.0)],  # same authored exhaust area, now real slots (RC4 triage)
                 fparts=_rect_bays([-225 + 90 * i for i in range(6)], 0, 85.7, 132.2, 80.0))
 
 
 def vertiv_inverter():
     return _pwr('vertiv-invcassette', 'vertiv', 482.5, 44.1, 367, None, None, (-239, 0, 3.5),
                 front=[('text', 0, 17.5, 'INVERTER MODULES', 1.2, 'c', 'ink_dim')],
-                rear=[('text', 150, 15.5, 'DC INPUT', 1.3, 'c', 'ink'), ('vents', -220, -18, 90, 18, 6, 2.8, 'slot')],
+                rear=[('text', 150, 15.5, 'DC INPUT', 1.3, 'c', 'ink')],
                 fparts=_rect_bays((-150, 0, 150), 0, 140.0, 38.0, 60.0, 'inv'),
-                rparts=[('term', 150, 0, 60, 24, 2), ('screw', 205, 0)])
+                rparts=[('term', 150, 0, 60, 24, 2), ('screw', 205, 0), ('ventslots', -65, 0, 310, 36, 6, 4.0)])  # exhaust: real slots
 
 
 def _cabinet(prefix, skin, W, H, L, model, logo, lcd=None):
     door = [('frame', -W / 2 + 15, -H / 2 + 40, W / 2 - 15, H / 2 - 40, .8, 'ink_dim')]
     pm = [('anchor', f'pm{i + 1}', 0, 180 - 88.9 * i) for i in range(4)]  # module bay positions UNVERIFIED
-    return _pwr(prefix, skin, W, H, L, model, None, logo, front=door, fparts=([lcd] if lcd else []) + pm, atlas_w=256,
-                rear=[('vents', -W / 2 + 60, -H / 2 + 80, W / 2 - 60, H / 2 - 80, 14, 5.0, 'slot')])
+    # RC4 shape triage: the door read as a flat painted slab. Real intake slot bands (top and bottom of the door) and a
+    # recessed door pull give a floor cabinet its depth; band sizes, counts and the pull position are authored cues.
+    vw, top_z = W - 140, H / 2 - 260 if not lcd else min(H / 2 - 260, lcd[2] - lcd[4] / 2 - 130)  # clear of logo / LCD
+    shape = [('ventslots', 0, top_z, vw, 220, 18, 5.0), ('ventslots', 0, -H / 2 + 260, vw, 300, 24, 5.0),
+             ('sock', W / 2 - 42, 0, 18, 180)]
+    return _pwr(prefix, skin, W, H, L, model, None, logo, front=door, fparts=([lcd] if lcd else []) + shape + pm, atlas_w=256,
+                rparts=[('ventslots', 0, 0, W - 160, H - 220, 40, 6.0)])  # rear exhaust: real slots, no longer painted
 
 
 def delta_dph80k():
