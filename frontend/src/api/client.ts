@@ -963,7 +963,7 @@ export type GponClass = 'b_plus' | 'c_plus' | 'c2';
 export interface FiberElement {
   kind: FiberKind;
   length_m?: number; // fiber only
-  atten_db_km?: number; // fiber only (G.652 default 0.22)
+  atten_db_km?: number; // fiber only; omitted = G.652.D worst case 0.40 dB/km (backend)
   split_ratio?: number; // splitter only (the N in 1:N)
   loss_db?: number | null; // explicit override for any element
   label?: string;

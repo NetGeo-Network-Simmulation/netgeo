@@ -828,7 +828,7 @@ class FiberElement(_Base):
 
     kind: FiberKind
     length_m: float = 0.0        # fiber only
-    atten_db_km: float = 0.22    # fiber only (G.652 @1550)
+    atten_db_km: float | None = None  # fiber only; None = G.652.D worst case (see services/fiber.py)
     split_ratio: int = 32        # splitter only (the N in 1:N)
     loss_db: float | None = None  # explicit override for any element
     label: str = ""

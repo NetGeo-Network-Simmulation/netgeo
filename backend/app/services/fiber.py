@@ -24,7 +24,17 @@ SPLITTER_LOSS_DB: dict[int, float] = {
 _CONNECTOR_DB = 0.3
 _SPLICE_DB = 0.1
 
-# GPON usable power budget by class (dB).
+# Max cable attenuation, ITU-T G.652 (08/2024) Table 2 (G.652.D, cable
+# attributes): <= 0.40 dB/km anywhere in 1310-1625 nm, <= 0.30 dB/km at
+# 1530-1565 nm. GPON (G.984.2) is 1310 nm up / 1490 nm down, so both sit in
+# the 0.40 band; 1550 nm (RF video overlay) is the 0.30 figure the old 0.22
+# default came close to. Worst case over the wavelengths in use is the budget.
+G652D_MAX_DB_KM: dict[int, float] = {1310: 0.40, 1490: 0.40, 1550: 0.30}
+GPON_WAVELENGTHS_NM = (1310, 1490)  # upstream, downstream (ITU-T G.984.2)
+GPON_FIBER_DB_KM = max(G652D_MAX_DB_KM[w] for w in GPON_WAVELENGTHS_NM)
+
+# GPON usable power budget by class (dB): ITU-T G.984.2 Amd.1 B+ 13-28,
+# C+ 17-32. (G.9807.1 N1/N2 classes do not exist in the enum yet.)
 GPON_BUDGET_DB: dict[str, float] = {
     GponClass.b_plus.value: 28.0,
     GponClass.c_plus.value: 32.0,
@@ -41,7 +51,7 @@ def element_loss_db(el: FiberElement) -> float:
     if el.loss_db is not None:
         return el.loss_db
     if el.kind == FiberKind.fiber:
-        return el.length_m / 1000.0 * el.atten_db_km
+        return el.length_m / 1000.0 * (GPON_FIBER_DB_KM if el.atten_db_km is None else el.atten_db_km)
     if el.kind == FiberKind.splitter:
         # ponytail: table lookup; unknown ratios fall back to a log2 estimate
         # (~3.4 dB/stage + 1 dB excess) — override with loss_db for odd taps.

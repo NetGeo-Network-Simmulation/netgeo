@@ -133,7 +133,7 @@ export function FiberToolbar() {
           <AppendButton
             label="Fiber"
             disabled={disabled}
-            onClick={() => void append({ kind: 'fiber', length_m: km * 1000, atten_db_km: 0.22 })}
+            onClick={() => void append({ kind: 'fiber', length_m: km * 1000 })}
           />
         </div>
         <div className="flex items-center gap-1 rounded-md border border-fg/15 bg-recess/40 px-1.5 py-0.5">
