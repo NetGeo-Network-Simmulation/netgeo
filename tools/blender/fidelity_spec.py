@@ -3145,3 +3145,11 @@ SKUS.update({
 })
 
 SKUS = {k: _auto_silk(f) for k, f in SKUS.items()}  # after every SKUS.update above
+
+# RC4 round-2 renders: painted steel, powder coat and plastic are not metal. Every skin's shell/face finish is matte and
+# non-metallic (bare metal stays in the palette swatches: nickel, ears, screws), so dark plastics no longer wash out.
+for _skin in SKINS.values():
+    _skin['shell_metal'] = min(_skin.get('shell_metal', 0), .06)
+    _skin['face_metal'] = min(_skin.get('face_metal', 0), .06)
+    _skin['shell_rough'] = max(_skin.get('shell_rough', .6), .62)
+    _skin['face_rough'] = max(_skin.get('face_rough', .5), .55)

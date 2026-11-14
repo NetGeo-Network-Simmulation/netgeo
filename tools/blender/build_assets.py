@@ -251,7 +251,8 @@ def paint(obj, material, rgb, metallic=0.0):
         bsdf = mat.node_tree.nodes.get('Principled BSDF')
         bsdf.inputs['Base Color'].default_value = (*rgb, 1)
         bsdf.inputs['Metallic'].default_value = metallic
-        bsdf.inputs['Roughness'].default_value = 0.38 if metallic else 0.65
+        # bare metal (cages, screws, nickel) stays glossy; painted / powder-coated / plastic parts are matte (RC4 r2 renders)
+        bsdf.inputs['Roughness'].default_value = 0.38 if metallic >= 0.4 else 0.72
     obj.data.materials.append(mat)
     return obj
 
@@ -905,6 +906,7 @@ _SW_ROWS = (0.0082, -0.0082)       # top, bottom
 
 
 _SW_CAVITY = (0.035, 0.037, 0.040)
+_MATTE_DARK = (0.055, 0.058, 0.062)   # default chassis when the vendor colour is not verified: matte dark grey
 _LED_RGB = {'green': (0.10, 0.85, 0.30), 'amber': (0.95, 0.55, 0.05), 'blue': (0.15, 0.45, 0.95), 'off': (0.10, 0.11, 0.10)}
 
 
@@ -967,7 +969,7 @@ def side_vents(prefix, w, d, h, x_front, n=8, length=0.06):
                         (sign * (w / 2 + 0.0001), y, 0), f'{prefix}-vent', _SW_SHADOW)
 
 
-def _detail_panels(prefix, w, d, h, panel, panel_metal, ears=True, ear_rgb=None, vents=True):
+def _detail_panels(prefix, w, d, h, panel, panel_metal, ears=True, ear_rgb=None, vents=True, shell=None):
     """Shell + recessed front/rear panels with a rolled lip, a top-cover seam, side vents and slotted EIA ears.
 
     The panels sit 3.5 mm inside the published envelope, so port cavities get real depth and the face reads as a
@@ -978,27 +980,28 @@ def _detail_panels(prefix, w, d, h, panel, panel_metal, ears=True, ear_rgb=None,
     r = 0.0035                     # panel face depth behind the envelope plane
     _FACE_RECESS = r - 0.001       # builder plane = legacy panel position, so old part offsets land on the new face
     f0, r0 = -d / 2, d / 2
-    steel = (0.37, 0.39, 0.40)
-    painted_box(f'{prefix}-shell', (w, d - 2 * (r + 0.002), h), (0, 0, 0), f'{prefix}-steel', steel, 0.52)
+    # Chassis colour per vendor (RC4 r2 renders: the old bare brushed silver read wrong); unverified = matte dark grey.
+    steel = shell or _MATTE_DARK
+    painted_box(f'{prefix}-shell', (w, d - 2 * (r + 0.002), h), (0, 0, 0), f'{prefix}-steel', steel, 0.05)
     for edge, side, tag in ((f0, 1, 'front'), (r0, -1, 'rear')):
         painted_box(f'{prefix}-{tag}', (w - 0.002, 0.002, h - 0.002), (0, edge + side * (r + 0.001), 0),
                     f'{prefix}-panel', panel, panel_metal)
         lip = 0.0011
         for dz in (h / 2 - lip / 2, -h / 2 + lip / 2):
             painted_box(f'{prefix}-{tag}-lip-h', (w, r + 0.002, lip), (0, edge + side * (r + 0.002) / 2, dz),
-                        f'{prefix}-steel', steel, 0.52)
+                        f'{prefix}-steel', steel, 0.05)
         for dx in (w / 2 - lip / 2, -w / 2 + lip / 2):
             painted_box(f'{prefix}-{tag}-lip-v', (lip, r + 0.002, h - 2 * lip), (dx, edge + side * (r + 0.002) / 2, 0),
-                        f'{prefix}-steel', steel, 0.52)
+                        f'{prefix}-steel', steel, 0.05)
     painted_box(f'{prefix}-cover-seam', (w - 0.004, 0.0008, 0.0002), (0, f0 + 0.045, h / 2 + 0.0001), f'{prefix}-shadow', _SW_SHADOW)
     if vents:
         side_vents(prefix, w, d, h, f0)
     ear_w = (0.4826 - w) / 2
     if ears and ear_w > 0.002:
-        er = ear_rgb or panel
+        er = ear_rgb or steel
         for sign, tag in ((-1, 'left'), (1, 'right')):
             ex = sign * (w / 2 + ear_w / 2)
-            painted_box(f'{prefix}-{tag}-ear', (ear_w, 0.003, h), (ex, f0 + 0.0019, 0), f'{prefix}-ear', er, 0.45)
+            painted_box(f'{prefix}-{tag}-ear', (ear_w, 0.003, h), (ex, f0 + 0.0019, 0), f'{prefix}-ear', er, 0.05)
             for dz in ((-h / 2 + 0.0063, h / 2 - 0.0063) if h < 0.06 else (-h / 2 + 0.0063, 0, h / 2 - 0.0063)):
                 painted_box(f'{prefix}-{tag}-ear-slot', (min(0.0095, ear_w * .55), 0.0004, 0.0066),
                             (ex, f0 + 0.0002, dz), f'{prefix}-shadow', _SW_SHADOW)
@@ -1008,7 +1011,7 @@ def _detail_panels(prefix, w, d, h, panel, panel_metal, ears=True, ear_rgb=None,
 def switch_body(prefix, w, d, h):
     """Rack switch body shared by the generic-panel builders below (recessed panels, see _detail_panels).
     Returns the outer front/rear planes (f0, r0). Ears are generic EIA-310 482.6mm plates (UNVERIFIED)."""
-    return _detail_panels(prefix, w, d, h, _SW_PANEL, 0.32, ear_rgb=_SW_STEEL)
+    return _detail_panels(prefix, w, d, h, _SW_PANEL, 0.05)
 
 
 def port_hook(name, x, y, z, ordinal, ifname, pack_type):
@@ -1150,7 +1153,7 @@ def build_forcepoint_n60l():
     shadow = (0.004, 0.005, 0.006)
     green, amber = (0.20, 0.68, 0.30), (0.88, 0.48, 0.08)
     # RC4 round 3: recessed panels with lip and cover seam (desktop: no ears); its own V side vents stay below.
-    f0, r0 = _detail_panels('n60l', w, d, h, panel, 0.18, ears=False, vents=False)
+    f0, r0 = _detail_panels('n60l', w, d, h, panel, 0.05, ears=False, vents=False)  # colour unverified: matte dark grey
     # V side ventilation presence; pitch/count are proportional.
     for side in (-1, 1):
         for index in range(7):
@@ -1299,7 +1302,8 @@ def build_draytek_vigor3912():
     and 4 fixed GbE ports; one AC input. Official imagery verifies front-panel
     grouping; exact offsets and the 1RU label are UNVERIFIED. No vendor art.
     """
-    f0, r0 = switch_body('vigor3912', 0.443, 0.285, 0.045)
+    f0, r0 = _detail_panels('vigor3912', 0.443, 0.285, 0.045, (0.025, 0.026, 0.028), 0.05,
+                            shell=(0.045, 0.047, 0.05))  # black front on a dark grey body (RC4 r2 feedback)
     for i, x in enumerate((-0.205, -0.190)):
         switch_socket('vigor3912', f'usb-{i + 1}', f0, 1, x, 0, 0.012, 0.006)
     painted_box('vigor3912-reset', (0.0025, 0.0006, 0.0025),
@@ -1420,10 +1424,10 @@ def build_sku_refresh3_assets():
         render_device_preview('sku-refresh3-mikrotik-ltap-lte7.png', -0.42, 0.30)
 
 
-def _refresh4_shell(prefix, dimensions, panel=(0.045, 0.050, 0.055), ears=True):
+def _refresh4_shell(prefix, dimensions, panel=(0.045, 0.050, 0.055), ears=True, shell=None):
     """Verified outer envelope with neutral recessed panels (see _detail_panels); generic EIA ears unless `ears` is False."""
     w, d, h = dimensions
-    f0, r0 = _detail_panels(prefix, w, d, h, panel, 0.22, ears=ears)
+    f0, r0 = _detail_panels(prefix, w, d, h, panel, 0.05, ears=ears, shell=shell)
     return w, d, h, f0, r0
 
 
@@ -1602,7 +1606,7 @@ def build_pack_batch5_assets():
 
     # Sangfor Athena NSF-7500A-I: 2U, 440 x 600 x 89 mm.
     _, _, _, f0, r0 = _refresh4_shell('sangfor-nsf7500', (0.440, 0.600, 0.089),
-                                      (0.08, 0.09, 0.10))
+                                      (0.03, 0.031, 0.034), shell=(0.06, 0.062, 0.066))  # matte black / dark grey
     for index in range(8):
         switch_socket('sangfor-nsf7500', f'sangfor-nsf7500-ge-{index}', f0, 1,
                       -0.165 + index * 0.021, 0.018, 0.0119, 0.0091, True, hook=(index + 1, f'ge-{index + 1}', 'eth'))
@@ -1691,7 +1695,8 @@ def build_pack_batch7_assets():
 
     # DrayTek VigorSwitch Q2200x (non-PoE): two banks of eight 2.5GbE and
     # four SFP+ cages. The similar PQ2200xb PoE badge/budget is not modelled.
-    _, _, _, f0, r0 = _refresh4_shell('draytek-q2200x', (0.440, 0.205, 0.044))
+    _, _, _, f0, r0 = _refresh4_shell('draytek-q2200x', (0.440, 0.205, 0.044),
+                                      (0.025, 0.026, 0.028), shell=(0.045, 0.047, 0.05))  # black / dark grey
     switch_grid('draytek-q2200x', '2p5ge', f0, 16, -0.165, 0.0150,
                 0.0125, 0.0095, contacts=True, hooks=(1, [f'port{i + 1}' for i in range(16)], 'eth'))
     switch_grid('draytek-q2200x', 'sfpplus', f0, 4, 0.090, 0.0160,
@@ -1749,7 +1754,8 @@ def build_pack_batch7_assets():
     _batch7_finish('moxa-edr-g9010', 'brands/moxa/edr-g9010-vpn-2mgsfp.glb', -0.31, 0.30)
 
     # Ericsson Router 6671: three published front data-port groups.
-    _, _, _, f0, r0 = _refresh4_shell('ericsson-router6671', (0.444, 0.250, 0.044))
+    _, _, _, f0, r0 = _refresh4_shell('ericsson-router6671', (0.444, 0.250, 0.044),
+                                      (0.085, 0.088, 0.092), shell=(0.12, 0.125, 0.13))  # dark grey (RC4 r2 feedback)
     switch_grid('ericsson-router6671', 'sfp28', f0, 12, -0.185, 0.0152,
                 0.0134, 0.0085, hooks=(1, [f'sfp28-{i + 1}' for i in range(12)], 'sfp28'))
     switch_grid('ericsson-router6671', 'sfpplus', f0, 4, -0.075, 0.0152,
@@ -1857,7 +1863,7 @@ def build_ruijie_rg_nbr6215_e():
     steel, panel = (0.36, 0.38, 0.39), (0.075, 0.080, 0.085)
     nickel, shadow = (0.38, 0.40, 0.41), (0.004, 0.005, 0.006)
     green, orange = (0.20, 0.68, 0.30), (0.92, 0.38, 0.06)
-    f0, r0 = _detail_panels('nbr6215', w, d, h, panel, 0.22, ear_rgb=steel)  # recessed panels, seams, side vents
+    f0, r0 = _detail_panels('nbr6215', w, d, h, panel, 0.05, shell=(0.05, 0.052, 0.056))  # dark chassis, recessed panels
 
     for index, z in enumerate((0.010, 0, -0.010)):
         painted_box(f'nbr6215-status-led-{index}', (0.0026, 0.0006, 0.0026),
@@ -1979,7 +1985,7 @@ def build_panduit_patch_panel(sku, ports, height):
     """Panduit patch panel (24 or 48 ports): recessed steel face with real RJ45 jack cavities, `port_NNN` hooks in pack
     order and a write-on label strip per row. The 29.6 mm depth is the drawing's unlabeled axis, used as a cue only."""
     body_w, depth = 0.437, 0.0296
-    f0, _ = _detail_panels(sku, body_w, depth, height, (0.08, 0.085, 0.09), 0.3, ear_rgb=(0.28, 0.30, 0.32), vents=False)
+    f0, _ = _detail_panels(sku, body_w, depth, height, (0.03, 0.031, 0.033), 0.05, shell=(0.035, 0.036, 0.038), vents=False)  # black
     rows = 1 if ports == 24 else 2
     columns, pitch = ports // rows, 0.0148
     zs = [0.0] if rows == 1 else [0.018, -0.018]
@@ -2011,7 +2017,7 @@ def build_corning_cch_01u():
     Two CCH panel positions (V); the pack lists 24 fiber ports, drawn as 12 LC duplex adapters per panel (adapter type
     and per-panel split UNVERIFIED, authored). Sliding-drawer front with its seam and pull; no vents, no LEDs (passive)."""
     sku, body_w, depth, height = 'corning-cch-01u', 0.437, 0.433, 0.04711
-    f0, _ = _detail_panels(sku, body_w, depth, height, (0.11, 0.12, 0.13), 0.25, ear_rgb=(0.25, 0.27, 0.29), vents=False)
+    f0, _ = _detail_panels(sku, body_w, depth, height, (0.04, 0.042, 0.045), 0.05, shell=(0.05, 0.052, 0.055), vents=False)  # black / dark
     face = f0 + 0.001
     for index, x in enumerate((-0.105, 0.105), start=1):
         painted_box(f'{sku}-panel-{index}', (0.188, 0.0006, 0.031), (x, face - 0.0002, 0.002), f'{sku}-cch-panel', (0.16, 0.17, 0.18), 0.2)
@@ -2033,7 +2039,7 @@ def build_hubersuhner_lisa_1u():
     Two cassette positions (V) holding the pack's 36 LC duplex maximum as 18 adapters per cassette (installed
     inventory UNVERIFIED, authored), each cassette with its orange latch; no vents, no LEDs (passive)."""
     sku, body_w, depth, height = 'hubersuhner-lisa-1u-right', 0.437, 0.264, 0.0436
-    f0, _ = _detail_panels(sku, body_w, depth, height, (0.58, 0.60, 0.60), 0.4, ear_rgb=(0.68, 0.70, 0.70), vents=False)
+    f0, _ = _detail_panels(sku, body_w, depth, height, (0.05, 0.052, 0.055), 0.05, shell=(0.06, 0.062, 0.066), vents=False)  # dark
     face = f0 + 0.001
     for index, x in enumerate((-0.102, 0.102), start=1):
         painted_box(f'{sku}-cassette-{index}', (0.184, 0.0006, 0.030), (x, face - 0.0002, 0), f'{sku}-cassette', (0.16, 0.18, 0.19), 0.25)
@@ -2062,7 +2068,7 @@ def build_rittal_pdu_7955_255():
     """Rittal PDU metered 1U (DK 7955.255): 440 x 135 x 44 mm (V). 8 C13 outlets + C20 input (pack V); OLED display
     with status LEDs; outlet pitch, display position and LED colours are authored cues."""
     sku, body_w, depth, height = 'rittal-pdu-7955-255', 0.440, 0.135, 0.044
-    f0, r0 = _detail_panels(sku, body_w, depth, height, (0.07, 0.08, 0.09), 0.4, vents=False)
+    f0, r0 = _detail_panels(sku, body_w, depth, height, (0.05, 0.052, 0.056), 0.05, vents=False)  # housing colour per model unverified: matte dark
     for index in range(8):
         _c13_receptacle(sku, f'{sku}-c13-{index + 1}', f0, -0.151 + index * 0.043, 0, (index + 1, f'outlet{index + 1}', 'c13'))
     painted_box(f'{sku}-oled-bezel', (0.043, 0.0012, 0.026), (0.187, f0 + 0.001 - 0.0006, 0), f'{sku}-socket', (0.015, 0.018, 0.022))
