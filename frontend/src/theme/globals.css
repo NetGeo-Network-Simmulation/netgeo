@@ -183,6 +183,17 @@ html.native-shell body {
   outline-offset: 1px;
 }
 
+/* Search fields (Add device / command palette): the field container shows
+   focus as a soft themed border + ring instead of the global terracotta box
+   inside the input. Still a visible :focus-visible indicator (WCAG 2.4.7). */
+.ng-field input:focus-visible:focus-visible:focus-visible {
+  outline: none;
+}
+.ng-field:focus-within {
+  border-color: rgb(var(--ng-fg-rgb) / 0.45);
+  box-shadow: 0 0 0 3px rgb(var(--ng-fg-rgb) / 0.08);
+}
+
 /* ---- React Flow theming overrides ----------------------------------------- */
 .react-flow__attribution {
   display: none;
@@ -200,35 +211,54 @@ html.native-shell body {
 .react-flow__edge:hover .react-flow__edge-path {
   stroke-width: 3 !important;
 }
-/* Port dots — neutral chrome at rest so they don't read as errors/accents.
-   Active-connection states (connecting/valid) reveal the coral accent so the
-   user clearly sees valid snap targets. WCAG AA: fg-muted is 4.8:1 on dark
-   panel (#1F1E1D) and 5.2:1 on light panel (#FAF9F5). Ring stays theme-aware.
-   Single source of truth for dot size — DeviceNode sets no !h-/!w- override.
-   During an active connection drag React Flow adds .react-flow__handle-connecting
-   to the canvas root — reveal all handles so the user can see snap targets. */
+/* Link ports (DeviceNode handles) sit on the icon disc. Hidden at rest and in
+   Select mode (still hit-testable for drag-to-link); a subtle dot on hover in
+   Link mode, terracotta only while a connection drag is live (snap targets).
+   The invisible ::after keeps the grab target at 12px around the 8px dot. */
 .react-flow__handle {
   width: 8px;
   height: 8px;
-  border: 1.5px solid rgb(var(--ng-recess-rgb) / 0.55);
+  border: 1.5px solid var(--ng-bg-0);
   background: var(--ng-fg-muted);
 }
-/* React Flow v12 centres the handle ON the card border, so overhang is always
-   size/2: a 12px dot hangs 6px over the canvas and reads as *floating beside*
-   the card. 8px halves that to 4px so the dot reads as attached, while this
-   invisible ::after keeps the grab target at 12px (pointer-events is inherited,
-   and React Flow flips the handle to `all` via .connectionindicator). */
+.react-flow__handle.ng-port-handle {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.ng-link-mode .react-flow__node:hover .react-flow__handle.ng-port-handle {
+  opacity: 0.55;
+}
 .react-flow__handle::after {
   content: '';
   position: absolute;
   inset: -2px;
   border-radius: 100%;
 }
-/* Show coral accent only while dragging a new connection (n8n snap feel). */
 .react-flow__handle-connecting .react-flow__handle,
 .react-flow__handle-valid .react-flow__handle {
   opacity: 1 !important;
   background: var(--ng-primary);
+}
+/* Keyboard focus on a node or link: the same tight terracotta ring / path
+   highlight as selection, never the global outline (which drew a huge box
+   around the node wrapper or the link's bounding box). Higher specificity than
+   the global :focus-visible rule above. */
+.react-flow__node.react-flow__node:focus-visible:focus-visible,
+.react-flow__edge.react-flow__edge:focus-visible:focus-visible {
+  outline: none;
+}
+.react-flow__node:focus-visible .ng-node-disc {
+  box-shadow: 0 0 0 2px var(--ng-primary);
+}
+.react-flow__edge:focus-visible .react-flow__edge-path {
+  stroke: var(--ng-primary) !important;
+}
+/* Ground-coloured halo behind canvas text so a cable never strikes through it. */
+.ng-node-caption {
+  background: color-mix(in srgb, var(--ng-bg-0) 82%, transparent);
+}
+.ng-port-label {
+  text-shadow: 0 0 2px var(--ng-bg-0), 0 0 2px var(--ng-bg-0), 0 0 3px var(--ng-bg-0);
 }
 .react-flow__controls {
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);

@@ -7,8 +7,8 @@
  */
 import type { LinkModel, NodeModel } from '@/api/types';
 
-const COL_W = 180;
-const ROW_H = 150;
+const COL_W = 210; // DeviceNode is 144px wide (60px icon + caption); leaves room for port labels
+const ROW_H = 160;
 const GAP = 1; // empty slots between components
 const SWEEPS = 12;
 const LOOSE_COLS = 4;

@@ -1,30 +1,36 @@
-/** Pure edge helpers: routing mode path, serial zig-zag, label level-of-detail. */
-import { getBezierPath, getSmoothStepPath, type Position } from '@xyflow/react';
+/** Pure edge helpers: routing mode, parallel-link bends, serial zig-zag, label level-of-detail. */
 
-export type EdgeRouting = 'orthogonal' | 'curve';
-export const DEFAULT_EDGE_ROUTING: EdgeRouting = 'orthogonal';
+/** Straight centre-to-centre links (Packet Tracer logical view) or a gentle bow on every link. */
+export type EdgeRouting = 'straight' | 'curve';
+export const DEFAULT_EDGE_ROUTING: EdgeRouting = 'straight';
 /** Below this zoom, port labels hide so dense topologies stay clean. */
 export const EDGE_DETAIL_MIN_ZOOM = 0.7;
+/** Sideways spacing between parallel links, and the bow of a single link in curve mode. */
+export const PARALLEL_GAP = 26;
+export const CURVE_BOW = 18;
 
 export const showEdgeDetail = (zoom: number) => zoom >= EDGE_DETAIL_MIN_ZOOM;
 
-export interface PathPoints {
-  sourceX: number;
-  sourceY: number;
-  sourcePosition: Position;
-  targetX: number;
-  targetY: number;
-  targetPosition: Position;
-}
-
-/** [path, labelX, labelY] for the chosen routing mode. */
-export function edgePath(mode: EdgeRouting, p: PathPoints): [string, number, number] {
-  if (mode === 'curve') {
-    const [d, x, y] = getBezierPath(p);
-    return [d, x, y];
+/**
+ * Bend per link id: links sharing the same two nodes fan out symmetrically.
+ * The sign follows a canonical node order so A->B and B->A links bow apart, not onto each other.
+ */
+export function parallelBends(links: { id: string; source: string; target: string }[], mode: EdgeRouting): Map<string, number> {
+  const groups = new Map<string, { id: string; flip: boolean }[]>();
+  for (const l of links) {
+    const flip = l.source > l.target;
+    const key = flip ? `${l.target}|${l.source}` : `${l.source}|${l.target}`;
+    groups.set(key, [...(groups.get(key) ?? []), { id: l.id, flip }]);
   }
-  const [d, x, y] = getSmoothStepPath({ ...p, borderRadius: 2 });
-  return [d, x, y];
+  const out = new Map<string, number>();
+  const base = mode === 'curve' ? CURVE_BOW : 0;
+  for (const g of groups.values()) {
+    g.forEach((l, i) => {
+      const b = base + (i - (g.length - 1) / 2) * PARALLEL_GAP;
+      out.set(l.id, l.flip ? -b : b);
+    });
+  }
+  return out;
 }
 
 /** Lightning-style serial cable: straight run with alternating offsets. */
@@ -41,15 +47,19 @@ export function zigzagPath(sx: number, sy: number, tx: number, ty: number, amp =
   return `${d} L${tx},${ty}`;
 }
 
-/**
- * Edge label anchor, or null when it should stay hidden. Hidden at low zoom and on
- * edges too short to clear both node captions, unless the edge is selected; shifted
- * off the line so it never sits on the cable or a node.
- */
-export function edgeLabelAnchor(sx: number, sy: number, tx: number, ty: number, zoom: number, selected: boolean) {
-  const len = Math.hypot(tx - sx, ty - sy);
-  if (!selected && (!showEdgeDetail(zoom) || len < 120)) return null;
-  const nx = len ? -(ty - sy) / len : 0, ny = len ? (tx - sx) / len : -1;
-  const d = 14 + Math.abs(nx) * 58; // near-vertical edges: clear the line by half the label width
-  return { x: (sx + tx) / 2 + nx * d, y: (sy + ty) / 2 + ny * 14 };
+const PORT_ABBR: [RegExp, string][] = [
+  [/^HundredGig(?:abit)?E(?:thernet)?/i, 'Hu'],
+  [/^FortyGig(?:abit)?E(?:thernet)?/i, 'Fo'],
+  [/^TwentyFiveGig(?:abit)?E(?:thernet)?/i, 'Twe'],
+  [/^TenGig(?:abit)?E(?:thernet)?/i, 'Te'],
+  [/^GigabitEthernet/i, 'Gi'],
+  [/^FastEthernet/i, 'Fa'],
+  [/^Ethernet/i, 'Eth'],
+  [/^Serial/i, 'Se'],
+];
+
+/** Short port name for canvas labels, IOS show-style ("GigabitEthernet1/0/2" -> "Gi1/0/2"). */
+export function shortPort(name: string): string {
+  for (const [re, abbr] of PORT_ABBR) if (re.test(name)) return name.replace(re, abbr);
+  return name;
 }

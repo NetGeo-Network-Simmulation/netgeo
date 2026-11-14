@@ -6,40 +6,16 @@
  * Picking a device places it via the shared placeDevice() flow and closes.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Router,
-  Network,
-  Monitor,
-  Wifi,
-  Cable,
-  ShieldAlert,
-  Server,
-  Cloud,
-  Search,
-  X,
-} from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { deviceCatalog, deviceByKey, type DeviceTemplate } from '@/data/deviceCatalog';
-import { nodeColors } from '@/theme/tokens';
+import { NetworkDeviceIcon, networkIconKind } from '@/components/icons/NetworkDeviceIcon';
 import { useTopoUiStore } from '@/store/topoUiStore';
 import { useUiStore } from '@/store/uiStore';
 import { placeDevice, packMatches, placePackDevice } from '@/lib/placeDevice';
 import { useQuery } from '@tanstack/react-query';
 import { deviceTypesApi } from '@/api/client';
 import { zc } from '@/theme/z';
-import type { NodeKind } from '@/api/types';
 import { cn } from '@/lib/cn';
-
-const KIND_ICON: Record<NodeKind, typeof Router> = {
-  router: Router,
-  switch: Network,
-  host: Monitor,
-  ap: Wifi,
-  cpe: Wifi,   // CPE is a wireless client
-  olt: Cable,
-  firewall: ShieldAlert,
-  server: Server,
-  cloud: Cloud,
-};
 
 const RECENT_KEY = 'netgeo.recentDevices';
 
@@ -118,8 +94,9 @@ export function DevicePicker() {
 
       <div className="glass-strong relative z-10 flex max-h-[70vh] w-[min(560px,92vw)] flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg animate-scale-in">
         {/* Search */}
-        <div className="flex items-center gap-2 border-b border-fg/10 px-3.5 py-3">
-          <Search className="h-4 w-4 shrink-0 text-fg/40" />
+        <div className="flex items-center gap-2 border-b border-fg/10 p-3">
+          <label className="ng-field flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-fg/10 bg-fg/5 px-2.5">
+          <Search className="h-4 w-4 shrink-0 text-fg/40" aria-hidden />
           <input
             ref={inputRef}
             value={q}
@@ -134,22 +111,23 @@ export function DevicePicker() {
             }}
             placeholder="Search devices, templates, vendors…"
             aria-label="Search devices"
-            className="w-full bg-transparent text-sm text-fg/90 placeholder:text-fg/35 outline-none"
+            className="w-full bg-transparent text-sm text-fg/90 placeholder:text-fg/40 outline-none"
           />
+          </label>
           <button
             onClick={closePicker}
             aria-label="Close"
-            className="grid h-6 w-6 shrink-0 place-items-center rounded text-fg/40 hover:bg-fg/10 hover:text-fg/80"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-fg/45 hover:bg-fg/10 hover:text-fg/80"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="ng-scroll flex-1 space-y-4 overflow-auto p-3.5">
+        <div className="ng-scroll flex-1 space-y-4 overflow-auto px-3 py-3">
           {/* Recent */}
           {!query && recent.length > 0 && (
             <section>
-              <h3 className="mb-2 text-[10px] font-medium text-fg/35">Recent</h3>
+              <h3 className="mb-1.5 px-0.5 text-[11px] font-medium text-fg/50">Recent</h3>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {recent.map((d) => (
                   <DeviceButton key={`r-${d.key}`} device={d} onPick={pick} />
@@ -164,7 +142,7 @@ export function DevicePicker() {
             if (devices.length === 0) return null;
             return (
               <section key={group.category}>
-                <h3 className="mb-2 text-[10px] font-medium text-fg/35">
+                <h3 className="mb-1.5 px-0.5 text-[11px] font-medium text-fg/50">
                   {group.category}
                 </h3>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -178,13 +156,13 @@ export function DevicePicker() {
 
           {packHits.length > 0 && (
             <section>
-              <h3 className="mb-2 text-[10px] font-medium text-fg/35">Vendor catalog</h3>
+              <h3 className="mb-1.5 px-0.5 text-[11px] font-medium text-fg/50">Vendor catalog</h3>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {packHits.map((dt) => (
                   <button
                     key={dt.id}
                     onClick={() => { if (projectId) { placePackDevice(projectId, dt, pickerPos ?? undefined); closePicker(); } }}
-                    className="rounded-lg border border-fg/8 bg-fg/4 p-2.5 text-left text-xs transition-all duration-fast hover:border-fg/20 hover:bg-fg/8"
+                    className="rounded-lg border border-fg/10 bg-fg/5 p-2.5 text-left text-xs transition-all duration-fast hover:border-fg/20 hover:bg-fg/10"
                   >
                     <span className="block truncate font-medium text-fg/90">{dt.name}</span>
                     <span className="block truncate text-[10px] text-fg/40">{dt.vendor}{dt.sku ? `, ${dt.sku}` : ''}</span>
@@ -199,7 +177,7 @@ export function DevicePicker() {
           )}
         </div>
 
-        <div className="shrink-0 border-t border-fg/8 px-3.5 py-2 text-[10px] text-fg/30">
+        <div className="shrink-0 border-t border-fg/10 px-3.5 py-2 text-[11px] text-fg/45">
           Enter to add the first match, Esc to close
         </div>
       </div>
@@ -208,19 +186,19 @@ export function DevicePicker() {
 }
 
 function DeviceButton({ device, onPick }: { device: DeviceTemplate; onPick: (d: DeviceTemplate) => void }) {
-  const Icon = KIND_ICON[device.kind];
-  const color = nodeColors[device.kind];
+  // Same monochrome v3 drawing the canvas uses, in theme tokens (no per-kind colour tiles).
+  const icon = networkIconKind({ kind: device.kind, name: device.label, device_type_id: null });
   return (
     <button
       onClick={() => onPick(device)}
       title={device.description}
       className={cn(
-        'flex items-center gap-2.5 rounded-lg border border-fg/8 bg-fg/4 p-2.5 text-left',
-        'transition-all duration-fast hover:border-fg/20 hover:bg-fg/8 active:scale-[0.98]',
+        'flex items-center gap-2.5 rounded-lg border border-fg/10 bg-fg/5 px-2.5 py-2 text-left',
+        'transition-all duration-fast hover:border-fg/20 hover:bg-fg/10 active:scale-[0.98]',
       )}
     >
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md" style={{ background: `${color}1a`, color }}>
-        <Icon className="h-4 w-4" />
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-fg/5 text-fg/80">
+        <NetworkDeviceIcon kind={icon} className="h-7 w-7" size={28} />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-xs font-medium text-fg/90">{device.label}</span>

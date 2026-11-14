@@ -189,16 +189,17 @@ export function LinksTable({
   links: Map<string, LinkModel>;
   nodesById: Map<string, NodeModel>;
 }) {
-  const rows = node.interfaces
-    .filter((i) => i.peer_link_id)
-    .map((i) => {
-      const link = links.get(i.peer_link_id!);
-      const remoteIfaceId = link ? (link.a_iface === i.id ? link.b_iface : link.a_iface) : null;
-      const remoteNode = remoteIfaceId
-        ? [...nodesById.values()].find((n) => n.interfaces.some((ri) => ri.id === remoteIfaceId))
-        : undefined;
-      return { key: i.id, localPort: i.name, remoteLabel: remoteNode?.name ?? 'Unknown' };
-    });
+  // Rows come from the links themselves (what the canvas draws), not from each port's
+  // peer_link_id: that copy can lag the link list (F16 showed "Unknown" on one side only).
+  const mine = new Map(node.interfaces.map((i) => [i.id, i]));
+  const rows = [...links.values()].flatMap((link) => {
+    const local = mine.get(link.a_iface) ?? mine.get(link.b_iface);
+    if (!local) return [];
+    const remoteIfaceId = local.id === link.a_iface ? link.b_iface : link.a_iface;
+    const remoteNode = [...nodesById.values()].find((n) => n.interfaces.some((ri) => ri.id === remoteIfaceId));
+    const remotePort = remoteNode?.interfaces.find((ri) => ri.id === remoteIfaceId)?.name;
+    return [{ key: link.id, localPort: local.name, remoteLabel: remoteNode ? `${remoteNode.name}${remotePort ? ` ${remotePort}` : ''}` : 'Unknown' }];
+  });
 
   return (
     <section className="flex flex-col gap-2">

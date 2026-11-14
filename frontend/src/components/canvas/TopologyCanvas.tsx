@@ -11,7 +11,7 @@
  * cheap. Node moves are committed locally immediately, pushed to the server
  * on drag-stop only (not on every frame).
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ReactFlow,
@@ -24,6 +24,7 @@ import {
   Panel,
   type Connection,
   type Edge,
+  type FitViewOptions,
   type Node,
   type NodeChange,
   type OnNodeDrag,
@@ -33,9 +34,12 @@ import {
 import '@xyflow/react/dist/style.css';
 import { useToast } from '@/components/ui/Toast';
 import { Search, Plus, X, Waypoints, Cable as CableIcon, Undo2 } from 'lucide-react';
-import { DeviceNode, type DeviceNodeData } from './DeviceNode';
+import { DeviceNode, STATUS_LABEL, type DeviceNodeData } from './DeviceNode';
 import { PulseEdge } from './PulseEdge';
 import { ConnectionLine } from './ConnectionLine';
+import { LinkLabels } from './LinkLabels';
+import { parallelBends } from './edgeRouting';
+import { viewInsets } from './viewInsets';
 import { OverlayChips } from './OverlayChips';
 import { hierarchyLayout } from './hierarchyLayout';
 import { PortPopover } from '@/components/topology/PortPopover';
@@ -49,14 +53,16 @@ import { routingOf, useTopoUiStore, type OverlayKey } from '@/store/topoUiStore'
 import { nodesApi, linksApi, physicalApi, projectsApi } from '@/api/client';
 import { placeDevice } from '@/lib/placeDevice';
 import { mediaForIfaceTypes } from '@/lib/cableMedia';
-import { candidatePorts, hasUnknownPort, portCompatibility, type CableChoice } from '@/lib/cablePorts';
+import { candidatePorts, portCompatibility, type CableChoice } from '@/lib/cablePorts';
 import { topologyEdgeVisual } from '@/lib/topologyEdgeStyle';
 import { applyRePort, planRePort, rePortErrorMessage, useRePortUndo, type AppliedRePort } from '@/lib/cableSync';
 import type { CableMedia, IfaceType, Interface, LinkModel, NodeModel, Topology } from '@/api/types';
 import { cn } from '@/lib/cn';
 
 const MINIMAP_BOX = { w: 148, h: 100 };
-const NODE_BOX = 96;
+// DeviceNode footprint: w-[144px], 60px icon + name/caption lines.
+const NODE_W = 144;
+const NODE_H = 96;
 const MINIMAP_NODE = 'rgb(var(--ng-fg-rgb) / 0.6)';
 const nodeTypes = { device: DeviceNode };
 const edgeTypes = { pulse: PulseEdge };
@@ -81,6 +87,22 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   const tool = useTopoUiStore((s) => s.tool);
   const setFit = useTopoUiStore((s) => s.setFit);
   const setCenterOn = useTopoUiStore((s) => s.setCenterOn);
+  const setViewCenter = useTopoUiStore((s) => s.setViewCenter);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  /**
+   * Fit options that keep nodes clear of the rail, toolbars and docked panels (F06). Fit centres and never
+   * zooms past 1.0, so a small lab shows its 60px icons at full size instead of being blown up or shrunk
+   * to fill the view; it only shrinks when the lab does not fit.
+   */
+  const fitOptions = useCallback((): FitViewOptions => {
+    const el = wrapRef.current;
+    if (!el) return { padding: 0.1, maxZoom: 1 };
+    const i = viewInsets(el);
+    const px = (n: number) => `${Math.round(n)}px` as const;
+    return { padding: { top: px(i.top), right: px(i.right), bottom: px(i.bottom), left: px(i.left) }, maxZoom: 1 };
+  }, []);
+  const [initialFit, setInitialFit] = useState<FitViewOptions>({ padding: 0.1, maxZoom: 1 });
+  useLayoutEffect(() => setInitialFit(fitOptions()), [fitOptions]);
   const setDeleteSelected = useTopoUiStore((s) => s.setDeleteSelected);
   const overlays = useTopoUiStore((s) => s.overlays);
   const routing = useTopoUiStore((s) => routingOf(s.edgeRouting, projectId));
@@ -102,8 +124,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   const clearRePort = useRePortUndo((s) => s.clear);
   const protoActive = overlays.ospf || overlays.bgp || overlays.vlan;
   // The minimap sits where no panel/rail/control covers (a free corner, else beside a docked panel); re-measured as panels move or dock.
-  const canvasRef = useRef<HTMLDivElement>(null);
-  const spot = useFreeSpot(canvasRef, MINIMAP_BOX);
+  const spot = useFreeSpot(wrapRef, MINIMAP_BOX);
 
   /** Select a node and pan/zoom the viewport to center it (search "locate"). */
   const locateNode = useCallback(
@@ -147,13 +168,13 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     if (!n) {
       // Stale id (node deleted) — drop the request and do the fit we suppressed.
       setFocusNode(null);
-      rfRef.current?.fitView({ duration: 400 });
+      rfRef.current?.fitView({ ...fitOptions(), duration: 400 });
       return;
     }
     select({ nodeId: focusNodeId });
     rfRef.current?.setCenter(n.x, n.y, { zoom: 1.2, duration: 400 });
     setFocusNode(null);
-  }, [focusNodeId, rfReady, nodesMap, select, setFocusNode]);
+  }, [focusNodeId, rfReady, nodesMap, select, setFocusNode, fitOptions]);
 
   // Project store Maps -> React Flow nodes/edges (memoized by identity).
   const rfNodes: Node<DeviceNodeData>[] = useMemo(
@@ -166,9 +187,10 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           position: { x: n.x, y: n.y },
           // The MiniMap reads OUR node objects (never the measured copies, as these are controlled), so without a
           // size it draws nothing: an empty box (QA F10). Real size still comes from measuring.
-          initialWidth: NODE_BOX,
-          initialHeight: NODE_BOX,
+          initialWidth: NODE_W,
+          initialHeight: NODE_H,
           selected: n.id === selectedNodeId,
+          ariaLabel: `${n.name}, ${n.kind}, ${STATUS_LABEL[n.status]}`,
           data: {
             name: n.name,
             kind: n.kind,
@@ -196,9 +218,10 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     return map;
   }, [pulses]);
 
-  const rfEdges: Edge[] = useMemo(
-    () =>
-      Array.from(linksMap.values()).map((l) => {
+  const rfEdges: Edge[] = useMemo(() => {
+    const ends = Array.from(linksMap.values(), (l) => ({ id: l.id, source: ifaceNodeId(nodesMap, l.a_iface), target: ifaceNodeId(nodesMap, l.b_iface) }));
+    const bends = parallelBends(ends, routing);
+    return Array.from(linksMap.values()).map((l) => {
         const cable = cableByLink.get(l.id);
         const visual = topologyEdgeVisual({
           media: cable?.media,
@@ -212,11 +235,16 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         // On a protocol overlay, keep only edges whose both ends are members.
         const onOverlay =
           !protoActive || (memberById(nodesMap, source, overlays) && memberById(nodesMap, target, overlays));
+        const end = endData(nodesMap, l, visual.statusFill);
         return {
           id: l.id,
           source,
           target,
           type: 'pulse',
+          // Controlled edges: selection must come from the store or the selected styling never shows (F09).
+          selected: l.id === selectedLinkId,
+          // Accessible name instead of the link UUID (F20).
+          ariaLabel: `${nodesMap.get(source)?.name ?? 'Unknown'} ${end.aPort ?? ''} to ${nodesMap.get(target)?.name ?? 'Unknown'} ${end.bPort ?? ''}`.replace(/ +/g, ' ').trim(),
           animated: false,
           style: {
             stroke: visual.stroke,
@@ -236,15 +264,16 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             statusFill: visual.statusFill,
             zigzag: visual.zigzag,
             rails: visual.rails,
-            ...endData(nodesMap, l, visual.statusFill),
+            ...end,
+            bend: bends.get(l.id) ?? 0,
             // Stashed for onReconnect rollback (not rendered).
             a_iface: l.a_iface,
             b_iface: l.b_iface,
           },
         } as Edge;
-      }),
-    [linksMap, nodesMap, cableByLink, pulseByLink, overlays, protoActive],
-  );
+      });
+  }, [linksMap, nodesMap, cableByLink, pulseByLink, overlays, protoActive, routing, selectedLinkId]);
+  const [hoverEdgeId, setHoverEdgeId] = useState<string | null>(null);
 
   /* --- Node drag: local move now, persist on drag-stop --------------------- */
   const onNodesChange = useCallback(
@@ -482,10 +511,13 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         const real = await linksApi.create({ project_id: projectId, a_iface: aPort.id, b_iface: bPort.id, type: compatibility.linkType });
         removeLink(tempId);
         upsertLink(real);
-        // T4: a host/server end is auto-provisioned server-side; refetch so the edge has a node to attach to
-        if (hasUnknownPort(nodesMap.values(), [real.a_iface, real.b_iface])) {
-          void queryClient.invalidateQueries({ queryKey: ['topology', projectId] });
-        }
+        // F01: a topology GET already in flight was read before this link existed (the server marks both
+        // ports used first, then adds the link). Landing late, its snapshot replaced the store and the new
+        // link vanished until restart, while the port's peer_link_id pointed at it ("Unknown" remote).
+        // Drop that stale response, then refetch: also brings the server-side port updates
+        // (peer_link_id, auto-provisioned ethN) the store never receives otherwise.
+        await queryClient.cancelQueries({ queryKey: ['topology', projectId] });
+        void queryClient.invalidateQueries({ queryKey: ['topology', projectId] });
         attachPhysicalCable(real, compatibility.media);
       } catch {
         removeLink(tempId);
@@ -583,14 +615,21 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   };
 
   return (
-    <div ref={canvasRef} className="h-full w-full" onDragOver={onDragOver} onDrop={onDrop} onDoubleClick={onDoubleClick}>
+    <div ref={wrapRef} className={cn('h-full w-full', tool === 'link' && 'ng-link-mode')} onDragOver={onDragOver} onDrop={onDrop} onDoubleClick={onDoubleClick}>
       <ReactFlow
         onInit={(inst) => {
           rfRef.current = inst;
           setRfReady(true);
           // Register the fit action so the global `F` shortcut and the command
           // palette can fit the view without holding the React Flow instance.
-          setFit(() => inst.fitView({ duration: 400 }));
+          setFit(() => inst.fitView({ ...fitOptions(), duration: 400 }));
+          // New devices land at a free spot around the centre of the visible canvas (F08).
+          setViewCenter(() => {
+            const el = wrapRef.current;
+            if (!el) return inst.screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
+            const r = el.getBoundingClientRect(), i = viewInsets(el);
+            return inst.screenToFlowPosition({ x: r.left + (i.left + r.width - i.right) / 2, y: r.top + (i.top + r.height - i.bottom) / 2 });
+          });
           // Register a "center on point" action so the event ledger can bring a
           // clicked event's device into view (design §6.4).
           setCenterOn((x, y) => inst.setCenter(x, y, { zoom: 1.2, duration: 400 }));
@@ -606,6 +645,8 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         onReconnect={onReconnect}
         onPaneClick={() => select({ nodeId: null, linkId: null })}
         onEdgeClick={(_e, edge) => select({ linkId: edge.id })}
+        onEdgeMouseEnter={(_e, edge) => setHoverEdgeId(edge.id)}
+        onEdgeMouseLeave={() => setHoverEdgeId(null)}
         connectionMode={ConnectionMode.Loose}
         // BUG-02: links are made by DRAGGING a port to another port. Disabling
         // click-to-connect kills React Flow's pending click-connect state — the
@@ -619,6 +660,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         // fit for this mount (see suppressInitialFit above) so it can't
         // override the focus-node setCenter (BUG-08).
         fitView={!suppressInitialFit}
+        fitViewOptions={initialFit}
         snapToGrid
         snapGrid={[16, 16]}
         minZoom={0.2}
@@ -628,14 +670,14 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         defaultEdgeOptions={{ type: 'pulse', reconnectable: true }}
       >
         <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--ng-border)" />
+        <LinkLabels edges={rfEdges} activeId={hoverEdgeId ?? selectedLinkId} />
         <Controls position="bottom-right" data-occupant className="!border-fg/10 !bg-fg/5 backdrop-blur">
           <ControlButton
-            onClick={() => projectId && setEdgeRouting(projectId, routing === 'orthogonal' ? 'curve' : 'orthogonal')}
-            title={routing === 'orthogonal' ? 'Cables: right-angle (click for curves)' : 'Cables: curved (click for right-angle)'}
-            aria-label="Toggle cable routing"
+            onClick={() => projectId && setEdgeRouting(projectId, routing === 'straight' ? 'curve' : 'straight')}
+            aria-label={routing === 'straight' ? 'Cables: straight. Switch to gentle curves' : 'Cables: curved. Switch to straight'}
           >
             <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.5">
-              <path d={routing === 'orthogonal' ? 'M2 12V4h6v8h6' : 'M2 12C2 4 14 12 14 4'} />
+              <path d={routing === 'straight' ? 'M2 13L14 3' : 'M2 13Q4 4 14 3'} />
             </svg>
           </ControlButton>
         </Controls>

@@ -1,9 +1,9 @@
 /**
  * DeviceNode — custom React Flow node renderer for a NetGeo device.
- * Sketch style (no card box): hand-drawn icon, name below, small IP / gateway
- * caption, so dense labs stay readable. Status dot on the icon corner; selection
- * is an outline glow around the icon. Handles on all four sides allow link
- * creation in any direction (revealed on hover).
+ * Packet Tracer logical-view style (no card box): hand-drawn icon, name and kind
+ * below on a ground-coloured halo, then IP / gateway. Status dot on the icon
+ * corner; selection is a tight terracotta ring around the icon. Handles on the
+ * icon's four sides allow drag-to-link (revealed only in Link mode).
  * Memoized: with thousands of nodes, re-rendering only changed nodes matters.
  */
 import { memo } from 'react';
@@ -42,13 +42,29 @@ const STATUS_DOT: Record<NodeStatus, string> = {
   error: 'bg-danger',
 };
 
-const STATUS_LABEL: Record<NodeStatus, string> = {
+export const STATUS_LABEL: Record<NodeStatus, string> = {
   running: 'Running',
   booting: 'Booting',
   stopped: 'Stopped',
   degraded: 'Degraded',
   error: 'Error',
 };
+
+const KIND_LABEL: Record<NodeKind, string> = {
+  router: 'Router',
+  switch: 'Switch',
+  host: 'Host',
+  ap: 'Access point',
+  cpe: 'CPE',
+  olt: 'OLT',
+  firewall: 'Firewall',
+  server: 'Server',
+  cloud: 'Cloud',
+};
+
+/** Kind line under the name: the pack category / vendor when known, else the device kind. */
+export const kindCaption = (d: Pick<DeviceNodeData, 'vendorBadge' | 'kind' | 'mode'>) =>
+  [d.vendorBadge || KIND_LABEL[d.kind], d.mode === 'emul' ? 'emul' : ''].filter(Boolean).join(', ');
 
 const SIDES = [
   ['top', Position.Top],
@@ -59,51 +75,38 @@ const SIDES = [
 
 function DeviceNodeImpl({ data, selected }: NodeProps) {
   const d = data as DeviceNodeData;
+  const caption = kindCaption(d);
 
   return (
-    <div
-      title={`${d.name} — ${STATUS_LABEL[d.status]} (${d.nos})`}
-      className={cn('group relative flex w-[120px] flex-col items-center gap-0.5 px-1 py-1', d.dim && 'opacity-60 grayscale')}
-    >
-      {/* Connection ports (n8n-style): size lives only in globals.css `.react-flow__handle`.
-          Invisible at rest (still hit-testable); revealed on hover or while linking (globals.css). */}
-      {SIDES.map(([side, position]) => (
-        <Handle
-          key={side}
-          type="source"
-          position={position}
-          id={side}
-          className="!opacity-0 transition-opacity duration-fast group-hover:!opacity-100"
-        />
-      ))}
-
+    // No native `title`: the desktop webview paints native tooltips as an empty black box (RC4 s4).
+    <div className={cn('group relative flex w-[144px] flex-col items-center gap-0.5 px-1 py-1', d.dim && 'opacity-60 grayscale')}>
       <span
         className={cn(
-          'relative grid h-14 w-14 place-items-center rounded-full text-fg/85 transition-shadow duration-fast',
-          selected && 'text-fg shadow-[0_0_0_1.5px_rgb(var(--ng-fg-rgb)/0.55),0_0_12px_rgb(var(--ng-fg-rgb)/0.25)]',
-          !selected && 'group-hover:text-fg',
-          d.highlight && 'shadow-[0_0_0_2px_var(--ng-primary)]',
+          'ng-node-disc relative grid h-[72px] w-[72px] place-items-center rounded-[20px] text-fg/85 transition-shadow duration-fast',
+          selected ? 'text-fg shadow-[0_0_0_2px_var(--ng-primary)]' : 'group-hover:text-fg',
+          !selected && d.highlight && 'shadow-[0_0_0_1.5px_rgb(var(--ng-fg-rgb)/0.45)]',
         )}
       >
-        <DeviceIcon kind={d.kind} iconKind={d.iconKind} iconId={d.icon} className="h-12 w-12" />
+        {/* Link ports sit on the icon disc. Hidden; shown subtly only on hover in Link mode
+            or while a connection is being dragged (globals.css). Still hit-testable for drag-to-link. */}
+        {SIDES.map(([side, position]) => (
+          <Handle key={side} type="source" position={position} id={side} className="ng-port-handle" />
+        ))}
+        <DeviceIcon kind={d.kind} iconKind={d.iconKind} iconId={d.icon} className="h-[60px] w-[60px]" size={60} />
         <span
-          className={cn('absolute bottom-1 right-1 h-2.5 w-2.5 rounded-full ring-2 ring-recess/40', STATUS_DOT[d.status])}
+          className={cn('absolute bottom-1 right-1 h-3 w-3 rounded-full ring-2 ring-[var(--ng-bg-0)]', STATUS_DOT[d.status])}
           aria-hidden
         />
       </span>
 
-      <p className="max-w-full truncate text-[12px] font-semibold leading-tight text-fg/90">{d.name}</p>
-      {(d.ip || d.gateway || d.mode === 'emul' || d.vendorBadge) && (
-        <div className="flex max-w-full flex-col items-center text-[10px] leading-tight text-fg/70">
-          {d.ip && <span className="max-w-full truncate">{d.ip}</span>}
-          {d.gateway && <span className="max-w-full truncate text-fg/60">gw {d.gateway}</span>}
-          {(d.mode === 'emul' || d.vendorBadge) && (
-            <span className="max-w-full truncate text-[9px] text-fg/60">
-              {[d.vendorBadge, d.mode === 'emul' ? 'emul' : ''].filter(Boolean).join(', ')}
-            </span>
-          )}
-        </div>
-      )}
+      {/* Caption halo: a ground-coloured backing so a cable passing under it never strikes through the text.
+          Long names truncate; hovering the node shows the whole name. */}
+      <div className="ng-node-caption flex max-w-full flex-col items-center rounded-md px-1 leading-tight group-hover:z-10 group-hover:max-w-none">
+        <p className="max-w-[136px] truncate text-[13px] font-semibold leading-[17px] text-fg/90 group-hover:max-w-none group-hover:overflow-visible">{d.name}</p>
+        {caption && <span className="max-w-full truncate text-[11px] leading-[14px] text-fg/60">{caption}</span>}
+        {d.ip && <span className="max-w-full truncate text-[11px] leading-[14px] text-fg/70">{d.ip}</span>}
+        {d.gateway && <span className="max-w-full truncate text-[11px] leading-[14px] text-fg/60">gw {d.gateway}</span>}
+      </div>
     </div>
   );
 }

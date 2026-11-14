@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { packLabel, packMatches, placePackDevice } from './placeDevice';
+import { freeSpot, packLabel, packMatches, placePackDevice } from './placeDevice';
+import { coverInsets } from '@/components/canvas/viewInsets';
 import { nodesApi } from '@/api/client';
 import type { DeviceType } from '@/api/client';
 
@@ -45,5 +46,37 @@ describe('placeDevice failure', () => {
     await vi.waitFor(() => expect(seen.length).toBe(1));
     expect(useTopologyStore.getState().nodes.size).toBe(before);
     expect(seen[0]).toContain('Network Error');
+  });
+});
+
+describe('freeSpot (F08)', () => {
+  it('six devices added in a row land on distinct, non-overlapping cells around the view centre', () => {
+    const placed: { x: number; y: number }[] = [];
+    for (let i = 0; i < 6; i++) placed.push(freeSpot({ x: 500, y: 400 }, placed));
+    expect(placed[0]).toEqual({ x: 428, y: 340 }); // first one centred
+    for (let i = 0; i < placed.length; i++) for (let j = i + 1; j < placed.length; j++)
+      expect(Math.abs(placed[i]!.x - placed[j]!.x) >= 140 || Math.abs(placed[i]!.y - placed[j]!.y) >= 120).toBe(true);
+    for (const p of placed) expect(Math.hypot(p.x - 428, p.y - 340)).toBeLessThan(450); // stays near the centre, no zoom-out needed
+  });
+});
+
+describe('coverInsets (F06)', () => {
+  it('tall rail pushes left, wide toolbar/drawer push bottom, docked panel pushes right', () => {
+    const canvas = { left: 0, top: 0, right: 1280, bottom: 720 };
+    const i = coverInsets(canvas, [
+      { left: 24, top: 140, right: 100, bottom: 640 }, // rail
+      { left: 16, top: 660, right: 420, bottom: 704 }, // bottom toolbar
+      { left: 920, top: 0, right: 1280, bottom: 720 }, // docked inspector
+      { left: 2000, top: 0, right: 2100, bottom: 50 }, // off canvas: ignored
+      { left: 500, top: 300, right: 800, bottom: 500 }, // floating window mid-canvas: ignored
+    ]);
+    // a minimap parked against the docked inspector clears the bottom, not a second right band
+    const j = coverInsets(canvas, [{ left: 920, top: 0, right: 1280, bottom: 720 }, { left: 760, top: 600, right: 908, bottom: 700 }]);
+    expect(j.right).toBe(376);
+    expect(j.bottom).toBe(136);
+    expect(i.left).toBe(116);
+    expect(i.bottom).toBe(76);
+    expect(i.right).toBe(376);
+    expect(i.top).toBe(16);
   });
 });

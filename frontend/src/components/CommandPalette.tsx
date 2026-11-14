@@ -234,8 +234,9 @@ export function CommandPalette() {
       <div className="absolute inset-0 bg-recess/50 backdrop-blur-sm" aria-hidden />
 
       <div className="glass-strong relative z-10 flex max-h-[60vh] w-[min(600px,92vw)] flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg animate-scale-in">
-        <div className="flex items-center gap-2 border-b border-fg/10 px-3.5 py-3">
-          <Search className="h-4 w-4 shrink-0 text-fg/40" />
+        <div className="flex items-center gap-2 border-b border-fg/10 p-3">
+          <label className="ng-field flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-fg/10 bg-fg/5 px-2.5">
+          <Search className="h-4 w-4 shrink-0 text-fg/40" aria-hidden />
           <input
             ref={inputRef}
             value={q}
@@ -258,8 +259,9 @@ export function CommandPalette() {
             }}
             placeholder="Type a command, search devices/IPs, or find a place…"
             aria-label="Command palette input"
-            className="w-full bg-transparent text-sm text-fg/90 placeholder:text-fg/35 outline-none"
+            className="w-full bg-transparent text-sm text-fg/90 placeholder:text-fg/40 outline-none"
           />
+          </label>
           <kbd className="hidden shrink-0 rounded border border-fg/15 px-1.5 py-0.5 font-mono text-[10px] text-fg/40 sm:inline">
             ⌘K
           </kbd>
@@ -276,7 +278,7 @@ export function CommandPalette() {
                   onClick={() => run(c)}
                   className={cn(
                     'flex w-full items-center justify-between gap-3 px-4 py-2 text-left',
-                    i === active ? 'bg-fg/10' : 'hover:bg-fg/6',
+                    i === active ? 'bg-fg/10' : 'hover:bg-fg/5',
                   )}
                 >
                   <span className="truncate text-sm text-fg/90">{c.title}</span>

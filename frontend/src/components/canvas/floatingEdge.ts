@@ -1,46 +1,78 @@
 /**
- * floatingEdge — anchors a cable on the node's 56px icon (not the 120px caption
- * wrapper), on the cardinal side that faces the other node. Pure geometry.
+ * floatingEdge — Packet Tracer style link geometry. A cable aims from the centre
+ * of one device drawing to the other and is clipped where it meets each drawing,
+ * so its end (and the link light drawn on it) sits exactly on the icon's edge.
+ * Parallel links bow apart with a gentle quadratic curve. Pure geometry.
  */
-import { Position, type InternalNode, type Node } from '@xyflow/react';
+import type { InternalNode, Node } from '@xyflow/react';
+import { iconBounds, type NetworkIconKind } from '@/components/icons/NetworkDeviceIcon';
 
-/** DeviceNode layout: wrapper py-1 (4px) + `h-14 w-14` icon disc. Keep in sync. */
+/** DeviceNode layout: wrapper py-1 (4px) + 72px icon disc holding a 60px icon. Keep in sync. */
 export const ICON_TOP = 4;
-export const ICON_R = 28;
+export const DISC_R = 36;
+const ICON_PX = 60;
+const SCALE = ICON_PX / 24;
 
-function iconCentre(n: InternalNode<Node>): { x: number; y: number } {
+type P = { x: number; y: number };
+
+/** Art box of a node's icon in flow coords plus whether it is round (puck/dish). */
+export function iconBox(n: InternalNode<Node>) {
   const { x, y } = n.internals.positionAbsolute;
-  return { x: x + (n.measured.width ?? 0) / 2, y: y + ICON_TOP + ICON_R };
+  const d = n.data as { iconKind?: NetworkIconKind; icon?: string };
+  const [x0, y0, x1, y1] = d.iconKind && !d.icon ? iconBounds(d.iconKind) : [2, 2, 22, 22];
+  const ox = x + (n.measured.width ?? 0) / 2 - ICON_PX / 2;
+  const oy = y + ICON_TOP + DISC_R - ICON_PX / 2;
+  return {
+    cx: ox + ((x0 + x1) / 2) * SCALE,
+    cy: oy + ((y0 + y1) / 2) * SCALE,
+    hw: ((x1 - x0) / 2) * SCALE,
+    hh: ((y1 - y0) / 2) * SCALE,
+    round: d.iconKind === 'router' || d.iconKind === 'ptp-radio',
+  };
+}
+export type IconBox = ReturnType<typeof iconBox>;
+
+/** Distance from the box centre to its rim along unit vector u. */
+export function rimDistance(b: Pick<IconBox, 'hw' | 'hh' | 'round'>, u: P): number {
+  if (b.round) return 1 / Math.hypot(u.x / b.hw, u.y / b.hh);
+  return Math.min(Math.abs(u.x) > 1e-6 ? b.hw / Math.abs(u.x) : Infinity, Math.abs(u.y) > 1e-6 ? b.hh / Math.abs(u.y) : Infinity);
 }
 
-export interface FloatingEdgeParams {
+const unit = (a: P, b: P): P => {
+  const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  return { x: (b.x - a.x) / l, y: (b.y - a.y) / l };
+};
+
+export interface LinkGeometry {
   sx: number;
   sy: number;
   tx: number;
   ty: number;
-  sourcePos: Position;
-  targetPos: Position;
+  path: string;
+  /** Point halfway along the drawn link. */
+  mid: P;
+  /** Unit direction the cable leaves the source / target icon. */
+  su: P;
+  tu: P;
+  len: number;
 }
 
-/** Side + anchor on the icon rim facing `toward`. */
-export function iconAnchor(c: { x: number; y: number }, toward: { x: number; y: number }) {
-  const dx = toward.x - c.x;
-  const dy = toward.y - c.y;
-  if (Math.abs(dx) >= Math.abs(dy)) {
-    const right = dx >= 0;
-    return { x: c.x + (right ? ICON_R : -ICON_R), y: c.y, pos: right ? Position.Right : Position.Left };
-  }
-  const down = dy >= 0;
-  return { x: c.x, y: c.y + (down ? ICON_R : -ICON_R), pos: down ? Position.Bottom : Position.Top };
+/** `bend` = sideways offset of the link's midpoint in px (0 = straight). */
+export function linkGeometry(a: IconBox, b: IconBox, bend = 0): LinkGeometry {
+  const ac = { x: a.cx, y: a.cy }, bc = { x: b.cx, y: b.cy };
+  const n = unit(ac, bc);
+  const q = { x: (a.cx + b.cx) / 2 - n.y * bend * 2, y: (a.cy + b.cy) / 2 + n.x * bend * 2 };
+  const su = bend ? unit(ac, q) : n;
+  const tu = bend ? unit(bc, q) : { x: -n.x, y: -n.y };
+  const ra = rimDistance(a, su), rb = rimDistance(b, tu);
+  const sx = a.cx + su.x * ra, sy = a.cy + su.y * ra, tx = b.cx + tu.x * rb, ty = b.cy + tu.y * rb;
+  const r = (v: number) => +v.toFixed(2);
+  const path = bend ? `M${r(sx)},${r(sy)} Q${r(q.x)},${r(q.y)} ${r(tx)},${r(ty)}` : `M${r(sx)},${r(sy)} L${r(tx)},${r(ty)}`;
+  const mid = bend ? { x: 0.25 * sx + 0.5 * q.x + 0.25 * tx, y: 0.25 * sy + 0.5 * q.y + 0.25 * ty } : { x: (sx + tx) / 2, y: (sy + ty) / 2 };
+  return { sx, sy, tx, ty, path, mid, su, tu, len: Math.hypot(tx - sx, ty - sy) };
 }
 
-export function getFloatingEdgeParams(
-  source: InternalNode<Node>,
-  target: InternalNode<Node>,
-): FloatingEdgeParams {
-  const sc = iconCentre(source);
-  const tc = iconCentre(target);
-  const s = iconAnchor(sc, tc);
-  const t = iconAnchor(tc, sc);
-  return { sx: s.x, sy: s.y, tx: t.x, ty: t.y, sourcePos: s.pos, targetPos: t.pos };
+/** Geometry of a rendered edge from its two internal nodes. */
+export function edgeGeometry(source: InternalNode<Node>, target: InternalNode<Node>, bend = 0): LinkGeometry {
+  return linkGeometry(iconBox(source), iconBox(target), bend);
 }

@@ -29,7 +29,7 @@ function loadRouting(): Record<string, EdgeRouting> {
 }
 
 interface TopoUiState {
-  /** Edge routing per project id (persisted); missing = orthogonal default. */
+  /** Edge routing per project id (persisted); missing = straight default. */
   edgeRouting: Record<string, EdgeRouting>;
   setEdgeRouting: (projectId: string, mode: EdgeRouting) => void;
   tool: TopoTool;
@@ -43,6 +43,8 @@ interface TopoUiState {
   fit: (() => void) | null;
   /** Registered by TopologyCanvas.onInit; centers the viewport on a point. */
   centerOn: ((x: number, y: number) => void) | null;
+  /** Registered by TopologyCanvas.onInit; flow coords of the visible canvas centre (clear of rail/panels). */
+  viewCenter: (() => FlowPos) | null;
   /** Registered by TopologyCanvas; deletes the current selection (confirms,
    *  calls the API, then updates the store). Null while the canvas isn't mounted. */
   deleteSelected: (() => void) | null;
@@ -54,6 +56,7 @@ interface TopoUiState {
   toggleOverlay: (k: OverlayKey) => void;
   setFit: (fn: (() => void) | null) => void;
   setCenterOn: (fn: ((x: number, y: number) => void) | null) => void;
+  setViewCenter: (fn: (() => FlowPos) | null) => void;
   setDeleteSelected: (fn: (() => void) | null) => void;
 }
 
@@ -75,6 +78,7 @@ export const useTopoUiStore = create<TopoUiState>((set) => ({
   overlays: { ospf: false, bgp: false, vlan: false, l3: false },
   fit: null,
   centerOn: null,
+  viewCenter: null,
   deleteSelected: null,
 
   setTool: (tool) => set({ tool }),
@@ -94,9 +98,10 @@ export const useTopoUiStore = create<TopoUiState>((set) => ({
     set((s) => ({ overlays: { ...s.overlays, [k]: !s.overlays[k] } })),
   setFit: (fit) => set({ fit }),
   setCenterOn: (centerOn) => set({ centerOn }),
+  setViewCenter: (viewCenter) => set({ viewCenter }),
   setDeleteSelected: (deleteSelected) => set({ deleteSelected }),
 }));
 
-/** Routing for a project, orthogonal unless the user chose curve. */
+/** Routing for a project: straight unless the user chose curve (a stored legacy 'orthogonal' reads as straight). */
 export const routingOf = (m: Record<string, EdgeRouting>, id: string | null): EdgeRouting =>
-  (id && m[id]) || DEFAULT_EDGE_ROUTING;
+  id && m[id] === 'curve' ? 'curve' : DEFAULT_EDGE_ROUTING;
