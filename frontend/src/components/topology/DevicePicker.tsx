@@ -198,7 +198,7 @@ function DeviceButton({ device, onPick }: { device: DeviceTemplate; onPick: (d: 
       )}
     >
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-fg/5 text-fg/80">
-        <NetworkDeviceIcon kind={icon} className="h-7 w-7" />
+        <NetworkDeviceIcon kind={icon} className="h-7 w-7" size={28} />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-xs font-medium text-fg/90">{device.label}</span>

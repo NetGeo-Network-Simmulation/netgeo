@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { NETWORK_ICON_KINDS, NetworkDeviceIcon, networkIconKind, vendorBadge } from './NetworkDeviceIcon';
+import { iconStrokes, NETWORK_ICON_KINDS, NetworkDeviceIcon, networkIconKind, vendorBadge } from './NetworkDeviceIcon';
 
 describe('network icon map', () => {
   it.each([
@@ -31,6 +31,18 @@ describe('solid icons', () => {
     expect(html).not.toContain('data-selected');
     expect((html.match(/<(path|rect|ellipse|circle)/g) ?? []).length).toBeGreaterThanOrEqual(1);
     expect(html).toMatchSnapshot();
+  });
+  it('weights the pencil line per rendered size, hatching only where it reads, highlight from a token', () => {
+    const px = (size: number) => iconStrokes(size).outline / iconStrokes(size).u;
+    expect(px(24)).toBeCloseTo(1.62, 2);
+    expect(px(60)).toBeCloseTo(2.25, 2);
+    expect(px(60) / 60).toBeLessThan(px(24) / 24); // lighter relative to the drawing when big
+    const big = renderToStaticMarkup(<NetworkDeviceIcon kind="switch-l2" size={60} />);
+    const small = renderToStaticMarkup(<NetworkDeviceIcon kind="switch-l2" size={24} />);
+    expect(big).toContain('data-hatch');
+    expect(small).not.toContain('data-hatch');
+    expect(big).toContain('stroke="var(--ng-icon-hi');
+    expect(renderToStaticMarkup(<NetworkDeviceIcon kind="router" size={60} />)).toContain('data-hi');
   });
   it('switches to the accent outline when selected', () => {
     expect(renderToStaticMarkup(<NetworkDeviceIcon kind="router" selected />)).toContain('stroke="var(--ng-primary');

@@ -20,13 +20,16 @@ export function DeviceIcon({
   iconKind,
   iconId,
   className,
+  size,
 }: {
   kind: NodeKind;
   iconKind?: NetworkIconKind;
   iconId?: string;
   className?: string;
+  /** Rendered px, so the pencil stroke is weighted for it. */
+  size?: number;
 }) {
   const icon = useIconStore((s) => (iconId ? s.icons.find((item) => item.id === iconId) : undefined));
   if (icon) return <img src={icon.dataUrl} alt="" className={cn('object-contain', className)} />;
-  return <NetworkDeviceIcon kind={iconKind ?? DEFAULT_ICON[kind]} className={className} />;
+  return <NetworkDeviceIcon kind={iconKind ?? DEFAULT_ICON[kind]} className={className} size={size} />;
 }

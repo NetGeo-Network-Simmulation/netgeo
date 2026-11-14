@@ -47,11 +47,11 @@ export function vendorBadge(node: Pick<NodeModel, 'name' | 'device_type_id'>): s
 // 2.5D hand-drawn icons: oblique top + front (+ side) faces in neutral tokens, fg outline, wobble from a fixed hash
 // (stateless, so snapshots are stable and shared vertices stay joined). Original drawings; identity marks are generic notation.
 type Pt = [number, number];
-type Role = 'top' | 'front' | 'side' | 'line' | 'glyph' | 'hatch' | 'dot' | 'node';
+type Role = 'top' | 'front' | 'side' | 'line' | 'glyph' | 'hatch' | 'hi' | 'dot' | 'node';
 type Shape = { d: string; role: Role; w?: number };
 
 const common = { stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
-const TONE: Record<Exclude<Role, 'line' | 'glyph' | 'hatch'>, string> = {
+const TONE: Record<Exclude<Role, 'line' | 'glyph' | 'hatch' | 'hi'>, string> = {
   top: 'var(--ng-icon-top, currentColor)',
   front: 'var(--ng-icon-front, currentColor)',
   side: 'var(--ng-icon-side, currentColor)',
@@ -112,11 +112,14 @@ const box = (x: number, y0: number, w: number, h: number, d: number): Shape[] =>
     { d: hatch, role: 'hatch' },
     { d: poly([[x, y + e], [x + w, y + e], [x + w, y + e + h], [x, y + e + h]]), role: 'front' },
     { d: poly([[x, y + e], [x + d, y], [x + w + d, y], [x + w, y + e]]), role: 'top' },
+    // light catches the front-top edge: a thin highlight just under it
+    { d: poly([[x + 0.9, y + e + 0.65], [x + w - 0.9, y + e + 0.65]], false, 0.6), role: 'hi' },
   ];
 };
 const puck = (cx: number, top: number, rx: number, ry: number, h: number): Shape[] => [
   { d: blob([[cx - rx, top], [cx - rx, top + h], ...ring(cx, top + h, rx, ry, 160, 20, 6).slice(0, 6), [cx + rx, top + h], [cx + rx, top]]), role: 'front' },
   { d: blob(ring(cx, top, rx, ry)), role: 'top' },
+  { d: poly(ring(cx, top + 0.2, rx - 1, ry - 0.9, 30, 150, 7), false, 0.6), role: 'hi' },
 ];
 
 const GLYPHS: Record<NetworkIconKind, Shape[]> = {
@@ -145,16 +148,29 @@ export function iconBounds(kind: NetworkIconKind): [number, number, number, numb
   return [Math.min(...xs) - 0.4, Math.min(...ys) - 0.4, Math.max(...xs) + 1.1, Math.max(...ys) + 1.1];
 }
 
-export function NetworkDeviceIcon({ kind, selected, ...props }: SVGProps<SVGSVGElement> & { kind: NetworkIconKind; selected?: boolean }) {
+/**
+ * Stroke weights in viewBox units for an icon drawn `size` px wide: the pencil line grows slower than the
+ * icon (1.6 px at 24, 2 px at 48, 2.25 px at 60) so big canvas icons stay light and small ones stay legible.
+ */
+export function iconStrokes(size: number) {
+  const u = 24 / size; // viewBox units per screen px
+  const outline = +((1.2 + size * 0.0175) * u).toFixed(3);
+  return { outline, offset: +(Math.max(0.6, size / 48) * u).toFixed(3), hatch: size >= 30, u };
+}
+
+export function NetworkDeviceIcon({ kind, selected, size = 48, ...props }: SVGProps<SVGSVGElement> & { kind: NetworkIconKind; selected?: boolean; size?: number }) {
+  const k = iconStrokes(size);
+  const nudge = `translate(${k.offset} ${k.offset})`;
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" data-icon={kind} fill="none" {...common} {...(selected ? { stroke: 'var(--ng-primary, currentColor)', 'data-selected': '' } : {})} {...props}>
+    <svg viewBox="0 0 24 24" aria-hidden="true" data-icon={kind} fill="none" shapeRendering="geometricPrecision" {...common} strokeWidth={k.outline} {...(selected ? { stroke: 'var(--ng-primary, currentColor)', 'data-selected': '' } : {})} {...props}>
       {GLYPHS[kind].map((sh, i) => {
         if (sh.role === 'dot' || sh.role === 'node') return <path key={i} d={sh.d} fill={TONE[sh.role]} stroke="none" />;
-        if (sh.role === 'glyph') return <path key={i} d={sh.d} stroke="var(--ng-icon-glyph, currentColor)" strokeWidth={sh.w ?? 1.5} />;
-        if (sh.role === 'hatch') return <path key={i} d={sh.d} strokeWidth={0.8} strokeOpacity={0.55} transform="translate(0.5 0.5)" data-hatch="" />;
-        if (sh.role === 'line') return <path key={i} d={sh.d} strokeWidth={1.3} />;
-        // ink over colour: solid fill, then the pencil outline nudged ~1px (at 48px) off register
-        return <g key={i}><path d={sh.d} fill={TONE[sh.role]} stroke="none" /><path d={sh.d} transform="translate(0.5 0.5)" /></g>;
+        if (sh.role === 'glyph') return <path key={i} d={sh.d} stroke="var(--ng-icon-glyph, currentColor)" strokeWidth={+((k.outline * (sh.w ?? 1.5)) / 1.5).toFixed(3)} />;
+        if (sh.role === 'hatch') return k.hatch ? <path key={i} d={sh.d} strokeWidth={+(k.outline * 0.5).toFixed(3)} strokeOpacity={0.5} transform={nudge} data-hatch="" /> : null;
+        if (sh.role === 'hi') return <path key={i} d={sh.d} stroke="var(--ng-icon-hi, transparent)" strokeWidth={+(k.outline * 0.55).toFixed(3)} data-hi="" />;
+        if (sh.role === 'line') return <path key={i} d={sh.d} strokeWidth={+(k.outline * 0.87).toFixed(3)} />;
+        // ink over colour: solid fill, then the pencil outline nudged ~1px off register
+        return <g key={i}><path d={sh.d} fill={TONE[sh.role]} stroke="none" /><path d={sh.d} transform={nudge} /></g>;
       })}
     </svg>
   );
