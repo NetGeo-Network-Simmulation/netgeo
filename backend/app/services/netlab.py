@@ -376,6 +376,7 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
                     rr_client=bool(nb.get("rr_client", False)),
                     prefix_list_in=nb.get("prefix_list_in"),
                     prefix_list_out=nb.get("prefix_list_out"),
+                    next_hop_self=bool(nb.get("next_hop_self", False)),
                 )
             except (KeyError, ValueError) as exc:
                 logger.warning("%s: bad bgp neighbor %r: %s", dev.name, nb, exc)

@@ -31,7 +31,11 @@ What is modelled (v3, NG-SIM-08 follow-on — full FSM):
   the next-hop, route age, router-id, cluster-list length, peer address
   (last resort, not first — see ``BgpProcess._better`` for which of these
   are no-ops in this engine and why);
-- iBGP split-horizon for non-reflectors; next-hop-self on advertisement.
+- iBGP split-horizon for non-reflectors; NEXT_HOP per RFC 4271 §5.1.3 (own
+  address to eBGP; an eBGP-learned NEXT_HOP is kept toward iBGP unless
+  ``next_hop_self``) and RFC 4456 §10 (a reflector never changes it); a route
+  whose NEXT_HOP does not resolve via a non-BGP route is excluded (§9.1.2.1)
+  and BGP routes resolve recursively through the IGP when forwarding.
 
 Not modelled: confederations, MP-BGP, dynamic capability negotiation (so
 NOTIFICATION 2/4 "Unsupported Optional Parameter" has no live trigger — the
@@ -254,6 +258,9 @@ class _Peer:
     local_pref_in: int | None = None
     # Export policy (§5.1.4): MED offered specifically to this neighbor.
     med_out: int | None = None
+    # RFC 4271 §5.1.3: eBGP-learned routes keep their NEXT_HOP toward iBGP
+    # peers unless this is set (vendor "neighbor X next-hop-self").
+    next_hop_self: bool = False
     rib_in: dict[IPv4Network, BgpAttrs] = field(default_factory=dict)
     # Last Adj-RIB-Out snapshot actually sent — updates go out only on
     # change, otherwise two speakers ping-pong identical UPDATEs forever
@@ -305,6 +312,7 @@ class BgpProcess:
         prefix_list_out: Iterable | None = None,
         local_pref_in: int | None = None,
         med_out: int | None = None,
+        next_hop_self: bool = False,
     ) -> None:
         ip = IPv4Address(peer_ip)
         self.peers[ip] = _Peer(
@@ -316,6 +324,7 @@ class BgpProcess:
             plist_out=_parse_plist(prefix_list_out),
             local_pref_in=local_pref_in,
             med_out=med_out,
+            next_hop_self=next_hop_self,
         )
 
     def advertise_network(
@@ -512,6 +521,7 @@ class BgpProcess:
             return  # session moved on (or died) — this chain simply ends
         if self.router.powered_on:
             self._send(net, peer, BgpKeepalive())
+            self._track_next_hops(net)
         self._arm_keepalive(net, peer)
 
     # ----- transport ---------------------------------------------------------------
@@ -653,10 +663,30 @@ class BgpProcess:
             if peer.state != "established":
                 continue
             for prefix, attrs in peer.rib_in.items():
+                if not self._resolvable(attrs.next_hop):
+                    continue  # §9.1.2.1: unresolvable NEXT_HOP is excluded
                 cur = best.get(prefix)
                 if cur is None or self._better(attrs, peer.ip, cur):
                     best[prefix] = (attrs, peer.ip)
         return best
+
+    def _resolvable(self, next_hop: str) -> bool:
+        """§9.1.2.1: NEXT_HOP resolves through a non-BGP route (connected / IGP / static)."""
+        try:
+            route = self.router.lookup(IPv4Address(next_hop))
+        except ValueError:
+            return False
+        return route is not None and route.source not in ("ebgp", "ibgp")
+
+    def _track_next_hops(self, net: Network) -> None:
+        """Re-run the decision when an iBGP NEXT_HOP's reachability changed (IGP converged
+        or failed after the UPDATE). shortcut: polled at the keepalive cadence, not
+        event-driven next-hop tracking; upgrade if a lab times sub-keepalive failover."""
+        sig = tuple(self._resolvable(a.next_hop) for p in self.peers.values() for a in p.rib_in.values())
+        if sig != getattr(self, "_nh_sig", sig):
+            self._decide_and_install(net)
+            self._advertise_all(net)
+        self._nh_sig = sig
 
     def _igp_metric_to(self, next_hop: str) -> int:
         """IGP cost from this router to a BGP next-hop, for tie-break (f).
@@ -806,12 +836,15 @@ class BgpProcess:
                     continue
                 if attrs.originator and attrs.originator == peer.router_id:
                     continue  # never reflect a route back to its originator
+            # RFC 4271 §5.1.3: to eBGP our own address; to iBGP an eBGP-learned NEXT_HOP is
+            # kept unless next-hop-self; RFC 4456 §10: a reflected (iBGP-learned) route keeps it.
+            keep_nh = is_ibgp_peer and (learned_ibgp or not peer.next_hop_self)
             offer(
                 prefix,
                 replace(
                     attrs,
                     as_path=attrs.as_path if is_ibgp_peer else (self.asn, *attrs.as_path),
-                    next_hop=str(my_nh),
+                    next_hop=attrs.next_hop if keep_nh else str(my_nh),
                     local_pref=attrs.local_pref if is_ibgp_peer else 100,
                     # First injection into the AS stamps the originator;
                     # stripped again when the route leaves the AS.

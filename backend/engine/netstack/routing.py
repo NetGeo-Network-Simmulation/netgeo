@@ -721,6 +721,12 @@ class Router(L3Device):
                 for ip in cand.ips:
                     if next_hop in ip.network:
                         return cand, next_hop
+            # A BGP route's NEXT_HOP (kept unchanged across iBGP, RFC 4271 §5.1.3)
+            # resolves through the IGP/static route toward it.
+            if route.source in ("ebgp", "ibgp") and next_hop != dst:
+                via = self.lookup(next_hop, flow_key)
+                if via is not None and via.source not in ("ebgp", "ibgp"):
+                    return self.egress_for(next_hop, flow_key)
             return None
         return iface, next_hop
 

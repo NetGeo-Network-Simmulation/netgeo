@@ -19,7 +19,10 @@ PFX = "203.0.113.0/24"
 
 
 def _hub(asn: int = 65000, router_id: str = "9.9.9.9", **kw) -> BgpProcess:
-    return BgpProcess(Router("hub"), asn=asn, router_id=router_id, **kw)
+    r = Router("hub")
+    # Every poked NEXT_HOP must resolve (RFC 4271 §9.1.2.1) for these tie-break tests.
+    r.add_static_route("0.0.0.0/0", "198.51.100.1")
+    return BgpProcess(r, asn=asn, router_id=router_id, **kw)
 
 
 def _peer(proc: BgpProcess, ip: str, remote_asn: int, router_id: str = "0.0.0.0"):
