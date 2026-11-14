@@ -2002,26 +2002,18 @@ def passive_rack_ears(prefix, body_w, depth, height, material, rgb):
 
 
 def build_panduit_patch_panel(sku, ports, height):
-    clear_scene()
-    body_w = 0.437
-    # The vendor drawing leaves the 29.6mm axis unlabeled. It is used only as
-    # an explicit proportional depth cue, never promoted into catalog data.
-    depth = 0.0296
-    dark, steel, mouth = (0.08, 0.085, 0.09), (0.28, 0.30, 0.32), (0.005, 0.006, 0.008)
-    painted_box(f'{sku}-body', (body_w, depth, height), (0, 0, 0),
-                f'{sku}-steel', steel, 0.45)
-    passive_rack_ears(sku, body_w, depth, height, f'{sku}-steel', steel)
+    """Panduit patch panel (24 or 48 ports): recessed steel face with real RJ45 jack cavities, `port_NNN` hooks in pack
+    order and a write-on label strip per row. The 29.6 mm depth is the drawing's unlabeled axis, used as a cue only."""
+    body_w, depth = 0.437, 0.0296
+    f0, _ = _detail_panels(sku, body_w, depth, height, (0.08, 0.085, 0.09), 0.3, ear_rgb=(0.28, 0.30, 0.32), vents=False)
     rows = 1 if ports == 24 else 2
-    columns = ports // rows
-    pitch = 0.0148
-    for index in range(ports):
-        row, col = divmod(index, columns)
-        x = (col - (columns - 1) / 2) * pitch
-        z = 0 if rows == 1 else (0.018 if row == 0 else -0.018)
-        painted_box(f'{sku}-port-{index + 1}-bezel', (0.0122, 0.0012, 0.0105),
-                    (x, -depth / 2 - 0.0010, z), f'{sku}-bezel', dark)
-        painted_box(f'{sku}-port-{index + 1}-mouth', (0.0098, 0.0010, 0.0075),
-                    (x, -depth / 2 - 0.0021, z), f'{sku}-mouth', mouth)
+    columns, pitch = ports // rows, 0.0148
+    zs = [0.0] if rows == 1 else [0.018, -0.018]
+    for z in zs:
+        painted_box(f'{sku}-label-{z}', (columns * pitch, 0.0004, 0.0042), (0, f0 + 0.0006, z + 0.0085),
+                    f'{sku}-label', (0.82, 0.83, 0.80))
+    _passive_ports(sku, f0, [(c - (columns - 1) / 2) * pitch for c in range(columns)], zs, 0.0118, 0.0094,
+                   'rj45', 'port{n}', 'eth')
     compact_scene_by_material(sku)
     export_visual_glb(f'brands/passive/{sku}.glb')
     if '--render-passive' in sys.argv:
@@ -2345,11 +2337,20 @@ if __name__ == '__main__':
         raise SystemExit(1 if failed else 0)
     if '--only-legacy' in sys.argv:  # per-device rebuild by GLB file stem (run_blender.py build <stem>)
         EXPORT_ONLY = set(sys.argv[sys.argv.index('--only-legacy') + 1:])
-        # Known stems run only their own builder (the full legacy pass takes minutes under the desktop CPU cap).
-        fast = {'corning-cch-01u': build_corning_cch_01u, 'hubersuhner-lisa-1u-right': build_hubersuhner_lisa_1u,
-                'rittal-pdu-7955-255': build_rittal_pdu_7955_255, 'vigor3912': build_draytek_vigor3912,
-                'router-6671': build_pack_batch7_assets, 'vigorswitch-q2200x': build_pack_batch7_assets,
-                'athena-nsf-7500a-i': build_pack_batch5_assets}
+        # A stem whose GLB path is a literal inside a top-level zero-argument builder runs only that builder (the full
+        # legacy pass takes minutes under the desktop CPU cap); anything else falls back to the full pass.
+        import inspect
+        import re
+        fast, current = {}, None
+        for line in open(__file__, encoding='utf-8'):
+            if line.startswith('def '):
+                name = line[4:line.index('(')]
+                fn = globals().get(name)
+                current = fn if fn and not inspect.signature(fn).parameters else None
+            for rel in re.findall(r"'brands/[^']+\.glb'", line):
+                if current:
+                    fast.setdefault(os.path.splitext(os.path.basename(rel.strip("'")))[0], current)
+        fast.update({stem: build_passive_assets for stem in ('panduit-dp246x88tgy', 'panduit-dp48688tgy')})
         if EXPORT_ONLY <= set(fast):
             for builder in dict.fromkeys(fast[stem] for stem in sorted(EXPORT_ONLY)):
                 builder()
