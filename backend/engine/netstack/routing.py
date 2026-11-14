@@ -275,9 +275,11 @@ class AclRule:
     dst6: IPv6Network | None = None
     dst_port: int | None = None
     icmp_type: int | None = None                # matches IcmpMessage/Icmpv6Message.type
+    src_port: int | None = None
 
     def matches(self, pkt: Ipv4Packet | Ipv6Packet) -> bool:
-        if self.proto is not None and pkt.proto_name != self.proto:
+        # ``proto`` is a name ("tcp") or a protocol / RFC 8200 §3 Next Header number ("6")
+        if self.proto is not None and self.proto not in (pkt.proto_name, str(pkt.proto)):
             return False
         if isinstance(pkt, Ipv6Packet):
             if self.src is not None or self.dst is not None:
@@ -307,6 +309,8 @@ class AclRule:
             # like the fixed IPv4 header does across fragments.
             if port != self.dst_port:
                 return False
+        if self.src_port is not None and getattr(pkt.payload, "src_port", None) != self.src_port:
+            return False
         return self.icmp_type is None or getattr(pkt.payload, "type", None) == self.icmp_type
 
     def as_dict(self) -> dict:
@@ -318,6 +322,7 @@ class AclRule:
             "src6": str(self.src6) if self.src6 else None,
             "dst6": str(self.dst6) if self.dst6 else None,
             "dst_port": self.dst_port,
+            "src_port": self.src_port,
             "icmp_type": self.icmp_type,
         }
 
@@ -593,6 +598,10 @@ class Router(L3Device):
         self.ra_interval = 30.0
         self.acl_in: dict[str, list[AclRule]] = {}    # iface name -> rules
         self.acl_out: dict[str, list[AclRule]] = {}
+        # IPv6-only ACLs (``ipv6 traffic-filter`` / ``family inet6 filter``): when an iface has one,
+        # IPv6 packets use it instead of ``acl_in``/``acl_out``, and IPv4 never sees it.
+        self.acl6_in: dict[str, list[AclRule]] = {}
+        self.acl6_out: dict[str, list[AclRule]] = {}
         # NAT
         self.nat_inside: set[str] = set()             # iface names
         self.nat_outside: str | None = None
@@ -1176,7 +1185,7 @@ class Router(L3Device):
 
     # ----- IPv6 ingress + forwarding pipeline ----------------------------------------
     def _on_ipv6(self, net: Network, iface: Interface, pkt: Ipv6Packet) -> None:
-        if not self._acl_permits(self.acl_in.get(iface.name), pkt):
+        if not self._acl_permits(self.acl6_in.get(iface.name, self.acl_in.get(iface.name)), pkt):
             net.record_drop("acl_deny_in")
             # RFC 4443 §2.4(e.1): never send an ICMPv6 error about a packet
             # destined to a multicast address (NS/RS/RA all are) — deny
@@ -1260,7 +1269,7 @@ class Router(L3Device):
                 return
             pkt.src = translated
 
-        if not self._acl_permits(self.acl_out.get(out.name), pkt):
+        if not self._acl_permits(self.acl6_out.get(out.name, self.acl_out.get(out.name)), pkt):
             net.record_drop("acl_deny_out")
             self._send_icmpv6_error(net, pkt, icmp_type=1, code=1)
             return

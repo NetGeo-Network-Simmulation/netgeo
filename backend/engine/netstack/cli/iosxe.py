@@ -62,7 +62,8 @@ Deliberate simplifications (``ponytail:``):
   BGP counters/uptime and OSPF dead time are not exposed by the sim (printed as 0 / ``-``),
   ARP age is 0, CDP holdtime is the 180 s default;
 - static-route administrative distance and interface ``mtu`` / OSPF / BGP / VRF / VLAN /
-  ACL / route-map statements change the running config only (the sim has no knob for them);
+  IPv4 ACL / route-map statements change the running config only (the sim has no knob for them);
+  ``ipv6 access-list`` + ``ipv6 traffic-filter`` are applied to the sim (:mod:`.acl6`);
   a second ``address-family`` block gets its own ``exit-address-family`` line, but a paste
   of two identical-looking blocks collapses them (runcfg dedupes by context + text);
 - ``show running-config`` / ``show startup-config`` also answer in user EXEC (a device wants
@@ -91,6 +92,7 @@ from ipaddress import (
 from typing import TYPE_CHECKING
 
 from engine.netstack.addr import parse_ip_interface6
+from engine.netstack.cli import acl6
 from engine.netstack.cli.runcfg import RunningConfig, Shape
 from engine.netstack.routing import Route, Router
 from engine.netstack.switching import Switch
@@ -273,6 +275,7 @@ CFG = _pats([
     ("ipv6 route <rest...>", "ipv6route", "g"),
     ("ip access-list standard <name?>", "acl", "g"), ("ip access-list extended <name?>", "acl", "g"),
     ("access-list <n?> <rest...>", "numacl", "g"),
+    ("ipv6 access-list <name?>", "acl", "g"),
     ("route-map <name?>", "rmap", "g"), ("route-map <name> permit <seq?>", "rmap", "g"),
     ("route-map <name> deny <seq?>", "rmap", "g"),
     ("ip domain-lookup", "cfg", "g"), ("ip domain name <n?>", "cfg", "g"), ("ip domain-name <n?>", "cfg", "g"),
@@ -319,10 +322,11 @@ CFG = _pats([
     # line
     *[(f"{k} <rest...>", "cfg", "line") for k in _LINE_GEN],
     # acl
-    ("permit <rest...>", "ace", "acl-std acl-ext"), ("deny <rest...>", "ace", "acl-std acl-ext"),
-    ("remark <rest...>", "ace", "acl-std acl-ext"),
-    ("<seq> permit <rest...>", "ace", "acl-std acl-ext"), ("<seq> deny <rest...>", "ace", "acl-std acl-ext"),
-    ("<seq> remark <rest...>", "ace", "acl-std acl-ext"),
+    ("permit <rest...>", "ace", "acl-std acl-ext acl6"), ("deny <rest...>", "ace", "acl-std acl-ext acl6"),
+    ("remark <rest...>", "ace", "acl-std acl-ext acl6"),
+    ("<seq> permit <rest...>", "ace", "acl-std acl-ext acl6"), ("<seq> deny <rest...>", "ace", "acl-std acl-ext acl6"),
+    ("<seq> remark <rest...>", "ace", "acl-std acl-ext acl6"),
+    ("sequence <seq> permit <rest...>", "ace", "acl6"), ("sequence <seq> deny <rest...>", "ace", "acl6"),
     # route-map
     ("match <rest...>", "cfg", "rmap"), ("set <rest...>", "cfg", "rmap"), ("continue <rest...>", "cfg", "rmap"),
 ])
@@ -375,6 +379,8 @@ def _kind(s: CliSession) -> str:
         return "bgp-af" if up[:2] == ["router", "bgp"] else "vrf-af"
     if h[0] == "ip" and h[1:2] == ["access-list"]:
         return "acl-std" if h[2:3] == ["standard"] else "acl-ext"
+    if h[:2] == ["ipv6", "access-list"]:
+        return "acl6"
     return {"vrf": "vrf", "vlan": "vlan", "line": "line", "route-map": "rmap"}.get(h[0], "other")
 
 
@@ -383,7 +389,7 @@ def sub_name(s: CliSession) -> str:
     if k in ("ospf", "bgp", "isis", "eigrp", "rip"):
         return "router"
     return {"if": "if", "bgp-af": "router-af", "vrf": "vrf", "vrf-af": "vrf-af", "vlan": "vlan", "line": "line",
-            "acl-std": "std-nacl", "acl-ext": "ext-nacl", "rmap": "route-map"}.get(k) or s.stack[-1][1].split()[0]
+            "acl-std": "std-nacl", "acl-ext": "ext-nacl", "acl6": "ipv6-acl", "rmap": "route-map"}.get(k) or s.stack[-1][1].split()[0]
 
 
 def _canon_if(s: CliSession, tok: str) -> str | None:
@@ -718,7 +724,9 @@ def run(s: CliSession, line: str) -> str:
             return _help(s, line[:-1])
         if s.mode in ("exec", "priv"):
             return _exec(s, line, 0, s.mode == "priv")
-        return _dispatch(s, line, 0, _pats_for(s, True), cfg=True)
+        out = _dispatch(s, line, 0, _pats_for(s, True), cfg=True)
+        acl6.sync_cisco(s, "traffic-filter", nd_permit=True)
+        return out
     except CliErr as e:
         return e.text
 
@@ -1226,6 +1234,8 @@ _PROTOS = _words(
 
 
 def h_ace(s, c):
+    if c.w[0] == "sequence":   # IOS-XE IPv6 ACE form ``sequence 10 permit ...`` == ``10 permit ...``
+        c.w = c.w[1:]
     w = c.w[1:] if c.w[0].isdigit() else c.w[:]
     off = 1 if c.w[0].isdigit() else 0
     if not c.w[0].isdigit() and c.w[0] not in ("permit", "deny", "remark"):
@@ -1247,7 +1257,7 @@ def h_ace(s, c):
 
 
 def h_acl(s, c):
-    if len(c.w) < 4:
+    if len(c.w) < (3 if c.w[0] == "ipv6" else 4):
         raise Incomplete
     if c.neg:
         return _negate(s, " ".join(c.w))
@@ -1648,6 +1658,9 @@ def h_acls(s, c):
             blocks.append((m[1].capitalize(), m[2], ents))
         elif m := re.fullmatch(r"access-list (\d+) (.*)", ln):
             num.setdefault(m[1], []).append(m[2])
+        elif m := re.fullmatch(r"ipv6 access-list (\S+)", ln):
+            ents = [rc.lines[j].strip() for j in range(i + 1, _block_end(rc, i) + 1)]
+            blocks.append(("IPv6", m[1], ents))
     for n, ents in num.items():
         blocks.append(("Standard" if int(n) < 100 or 1300 <= int(n) < 2000 else "Extended", n, ents))
     base = 2 if c.w[1] == "access-lists" else 3
@@ -1656,12 +1669,15 @@ def h_acls(s, c):
     for kind, name, ents in blocks:
         if want and want != name:
             continue
-        out.append(f"{kind} IP access list {name}")
+        out.append(f"IPv6 access list {name}" if kind == "IPv6" else f"{kind} IP access list {name}")
         seq = 0
         for e in ents:
             first = e.split()[0]
             seq = int(first) if first.isdigit() else seq + 10
-            out.append(f"    {e if first.isdigit() else f'{seq} {e}'}")
+            if kind == "IPv6":   # IOS prints the IPv6 sequence number last
+                out.append(f"    {' '.join(e.split()[1:]) if first.isdigit() else e} sequence {seq}")
+            else:
+                out.append(f"    {e if first.isdigit() else f'{seq} {e}'}")
     return "\n".join(out) + "\n" if out else ""
 
 

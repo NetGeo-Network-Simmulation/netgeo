@@ -65,10 +65,10 @@ not implemented in the NetGeo console`` line.
 Deliberate simplifications (``ponytail:``):
 - show output is a shape replica over the sim tables: no OSPF dead timer or DR role, BGP counters / uptime, ARP age or
   interface speed type are exposed by the sim (printed as ``-`` / 0), and ``ping`` prints every reply first;
-- interface / OSPF / BGP / VRF / VLAN / ACL / route-map / management statements change the running config only; sim
-  effects are addresses (IPv4 + IPv6, connected routes), ``shutdown``, ``switchport mode|access vlan|trunk``, ``ip route``
+- interface / OSPF / BGP / VRF / VLAN / IPv4 ACL / route-map / management statements change the running config only; sim
+  effects are ``ipv6 access-list`` + ``ipv6 access-group`` (:mod:`.acl6`), addresses (IPv4 + IPv6, connected routes), ``shutdown``, ``switchport mode|access vlan|trunk``, ``ip route``
   and ``ipv6 route`` (global + per VRF) - the static-route distance operand is kept in the text;
-- ``interface Ethernet1-3`` ranges, ``ip access-list`` MAC / IPv6 variants, ``vrf`` sub-blocks of ``management api``,
+- ``interface Ethernet1-3`` ranges, ``mac access-list``, ``vrf`` sub-blocks of ``management api``,
   multi-agent routing model, ``rollback`` / ``configure replace`` / ``configure checkpoint``, ``?`` descriptions,
   ``| grep`` / ``| count`` and chained pipes are not modelled (``show running-config`` itself answers unprivileged);
 - a new statement is appended at the end of its block (EOS would print ``ip address`` before ``no shutdown``, ``neighbor``
@@ -87,7 +87,7 @@ from dataclasses import dataclass, field
 from ipaddress import IPv4Interface, IPv4Network, IPv6Address, IPv6Network
 from typing import TYPE_CHECKING
 
-from engine.netstack.cli import iosxe
+from engine.netstack.cli import acl6, iosxe
 from engine.netstack.cli.iosxe import (
     _PROTOS,
     _RD,
@@ -191,7 +191,7 @@ _IF_GEN = _words(
     "spanning-tree speed storm-control traffic-policy tx-queue vrrp vxlan lldp"
 )
 _IF_IP = _words("access-group directed-broadcast helper-address igmp nat ospf pim proxy-arp unnumbered verify virtual-router")
-_IF_IP6 = _words("dhcp enable mtu nd ospf traffic-filter")
+_IF_IP6 = _words("access-group dhcp enable mtu nd ospf traffic-filter")
 _OSPF_GEN = _words(
     "area auto-cost bfd default-information distance fast-reroute graceful-restart log-adjacency-changes max-lsa "
     "maximum-paths mpls redistribute summary-address timers"
@@ -262,6 +262,7 @@ CFG = _pats([
     ("ip route vrf <name> <rest...>", "iproute", "g"), ("ip route <rest...>", "iproute", "g"),
     ("ipv6 route <rest...>", "ipv6route", "g"), ("ipv6 unicast-routing", "cfg", "g"),
     ("ip access-list <name?>", "acl", "g"), ("ip access-list standard <name?>", "acl", "g"),
+    ("ipv6 access-list <name?>", "acl", "g"),
     ("route-map <name?>", "rmap", "g"), ("route-map <name> permit <seq?>", "rmap", "g"),
     ("route-map <name> deny <seq?>", "rmap", "g"),
     *[(f"ip {k} <rest...>", "cfg", "g") for k in _IP_GEN],
@@ -349,6 +350,8 @@ def _kind(s: CliSession) -> str:
         return "vrf" if h[1] == "instance" else "bgp-vrf"
     if h[:2] == ["ip", "access-list"]:
         return "acl-std" if h[2:3] == ["standard"] else "acl"
+    if h[:2] == ["ipv6", "access-list"]:
+        return "acl"
     return {"vlan": "vlan", "route-map": "rmap", "management": "mgmt", "mlag": "mlag"}.get(h[0], "other")
 
 
@@ -368,6 +371,8 @@ def sub_name(s: CliSession) -> str:
             out.append("vlan-" + w[1])
         elif w[:2] == ["ip", "access-list"]:
             out.append(("std-acl-" if w[2:3] == ["standard"] else "acl-") + w[-1])
+        elif w[:2] == ["ipv6", "access-list"]:
+            out.append("ipv6-acl-" + w[-1])
         elif w[0] == "route-map":
             out.append("route-map-" + w[1])
         elif w[0] == "management":
@@ -602,6 +607,7 @@ def run(s: CliSession, line: str) -> str:
             head, sep = line, ""     # a `|` inside a config statement is part of it
         out = _exec(s, head, 0, s.mode != "exec") if s.mode in ("exec", "priv") else \
             _dispatch(s, head, 0, _pats_for(s, True), cfg=True)
+        acl6.sync_cisco(s, "access-group", nd_permit=False)
         return _pipe(s, out, tail, len(head.split()) + 1) if sep else out
     except CliErr as e:
         return e.text

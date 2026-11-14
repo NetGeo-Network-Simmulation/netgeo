@@ -63,6 +63,8 @@ Node ``intent`` fields understood by the builder (all optional):
           # IPv6 rules use "src6"/"dst6" (IPv6Network strings) instead of
           # "src"/"dst", and proto "icmpv6"; "icmp_type" matches
           # IcmpMessage/Icmpv6Message.type (e.g. 135/136 = NDP NS/NA).
+          # "src_port" matches the L4 source port; "proto" may also be a
+          # protocol / IPv6 Next Header number as a string ("58").
 """
 from __future__ import annotations
 
@@ -507,6 +509,7 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
                         src6=IPv6Network(r["src6"]) if r.get("src6") else None,
                         dst6=IPv6Network(r["dst6"]) if r.get("dst6") else None,
                         dst_port=int(r["dst_port"]) if r.get("dst_port") else None,
+                        src_port=int(r["src_port"]) if r.get("src_port") else None,
                         icmp_type=(
                             int(r["icmp_type"]) if r.get("icmp_type") is not None else None
                         ),

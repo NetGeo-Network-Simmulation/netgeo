@@ -86,6 +86,7 @@ from ipaddress import IPv4Interface, IPv4Network, ip_address, ip_network
 from typing import TYPE_CHECKING
 
 from engine.netstack.addr import parse_ip_interface6
+from engine.netstack.cli import acl6
 from engine.netstack.cli.iosxe import Err, _pats, _resolve, _slot, _walk
 from engine.netstack.cli.runcfg import RunningConfig
 from engine.netstack.routing import Route, Router
@@ -1665,9 +1666,46 @@ def _facts(root: N) -> dict[str, set]:
     return f
 
 
+def _filters6(root: N) -> tuple[dict, dict]:
+    """``firewall family inet6 filter`` bound by ``family inet6 filter input|output`` -> (acl6_in, acl6_out)."""
+    filters: dict[str, list] = {}
+    for _, fw in _kids(root, "firewall"):
+        for fk, fam in _kids(fw, "family"):
+            if fk[1:] != ("inet6",) or fam.inactive:
+                continue
+            for (_f, name), flt in _kids(fam, "filter"):
+                rules = []
+                for _t, term in _kids(flt, "term"):
+                    if term.inactive:
+                        continue
+                    frm: dict[str, list[str]] = {}
+                    for _k, fn in _kids(term, "from"):
+                        for k in fn.kids:
+                            frm.setdefault(k[0], []).extend(k[1:])
+                    then = {k[0] for _k, tn in _kids(term, "then") for k in tn.kids}
+                    action = "deny" if then & {"discard", "reject"} else "permit"
+                    rules += acl6.junos_term(frm, action)
+                filters[name] = rules
+    acl_in: dict[str, list] = {}
+    acl_out: dict[str, list] = {}
+    for _, ifs in _kids(root, "interfaces"):
+        for (ifname, *_r), ic in ifs.kids.items():
+            for u, un in _units(ic):
+                for fk, fam in _kids(un, "family"):
+                    if u != "0" or fk[1:] != ("inet6",):
+                        continue
+                    for _k, fl in _kids(fam, "filter"):
+                        for d, *name in fl.kids:
+                            if d in ("input", "output") and name and name[0] in filters:
+                                (acl_in if d == "input" else acl_out)[ifname] = filters[name[0]]
+    return acl_in, acl_out
+
+
 def _sim(s: CliSession, old: N, new: N) -> None:
     """Push the difference between two active configurations into the simulator."""
     dev, a, b = s.device, _facts(old), _facts(new)
+    if isinstance(dev, Router):
+        dev.acl6_in, dev.acl6_out = _filters6(new)
     ifs = dev.interfaces
     for name, addr in a["addr"] - b["addr"]:
         if name in ifs:
