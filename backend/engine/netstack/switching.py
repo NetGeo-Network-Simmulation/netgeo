@@ -1,11 +1,22 @@
-"""L2 switching: MAC learning, 802.1Q VLANs and RSTP (802.1w) port roles.
+"""L2 switching: MAC learning, VLANs and RSTP port roles (IEEE 802.1Q-2022).
+
+Standards: VLAN bridging and RSTP per IEEE 802.1Q-2022 (RSTP/MSTP is its
+clause 13; BPDU encoding clause 14). 802.1w and 802.1D-2004 clause 17 are
+superseded editions of the same RSTP; the section names below keep their
+historical labels only where 802.1Q-2022 keeps the same mechanism.
+
+Root path cost (802.1Q-2022 clause 13, Table 13-4 Port Path Cost): each
+received root path cost is increased by the receiving port's Port Path Cost,
+by default 20 000 000 / link speed in Mb/s (100M = 200 000, 1G = 20 000,
+10G = 2 000, 100G = 200), clamped to 1..200 000 000; a LAG counts its members'
+summed speed; ``Switch.stp_port_cost`` overrides per port.
 
 The switch floods unknown/broadcast frames within a VLAN, learns source MACs
 per VLAN, and runs a compact spanning-tree implementation (root election via
 BPDUs, root/designated/alternate/backup port roles) so redundant L2
 topologies converge instead of melting down in a broadcast storm.
 
-Port roles (IEEE 802.1w / 802.1D-2004 §17): every non-root bridge has one
+Port roles (802.1Q-2022 cl. 13): every non-root bridge has one
 root port (best path to root) and zero-or-more designated ports (one per
 segment it wins). A port that loses the comparison discards instead — which
 of the two discarding roles it gets is decided by *who* sent the superior
@@ -14,13 +25,14 @@ BPDU it lost to: the same neighbour bridge already used by the root port
 different neighbour bridge (a path to root via someone else entirely) is an
 **alternate** port. See ``_recompute_roles`` for the comparison.
 
-Port state transitions (802.1D §8.4, unchanged by the RSTP role split): a
+Port state transitions (legacy 802.1D Listening kept before Learning; RSTP in
+802.1Q-2022 cl. 13 has only Discarding/Learning/Forwarding): a
 port moving onto the forwarding track (root or designated) passes through
 Listening (no forwarding, no MAC learning) then Learning (MAC learning,
 still no forwarding) before Forwarding, each phase lasting one Forward
 Delay. A port moving to discarding (alternate/backup/blocked) does so
 immediately — the whole point is to stop forwarding fast enough to avoid a
-loop. Two shortcuts around that slow path (RSTP-b, §17.3):
+loop. Two shortcuts around that slow path (RSTP-b, 802.1Q-2022 cl. 13 proposal/agreement):
 
 - **Proposal/Agreement rapid transition** on point-to-point links: a
   designated port not yet forwarding sets ``proposal`` on its BPDUs. A
@@ -38,7 +50,7 @@ loop. Two shortcuts around that slow path (RSTP-b, §17.3):
   vendor-style err-disable) and the port follows the normal role/state
   machine (including the handshake above) from then on.
 
-Topology Change (§17.31, ex-802.1w — see ``_signal_tc``): a non-edge port
+Topology Change (802.1Q-2022 cl. 13 tcWhile — see ``_signal_tc``): a non-edge port
 entering Forwarding is the only TC trigger (going to Blocking is not, and
 edge ports never trigger it). No separate TCN BPDU — the TC flag rides the
 ordinary BPDU for one tcWhile (2x Hello Time), flooding outward on every
@@ -47,7 +59,7 @@ hop reacting to that flag flushes its own MAC table (everywhere but the
 receiving port and any edge port) and re-arms its own tcWhile, cascading
 the flush through the whole tree.
 
-Simplifications vs. real 802.1w (documented, deliberate):
+Simplifications vs. 802.1Q-2022 RSTP (documented, deliberate):
 - legacy-STP compatibility mode (separate TCN BPDU + TCA flag) is not
   modelled — this bridge only ever speaks RST BPDUs;
 - BPDU max-age pruning uses the same dead-interval mechanism as hellos;
@@ -71,12 +83,12 @@ if TYPE_CHECKING:  # pragma: no cover
 
 STP_HELLO = 2.0
 STP_MAX_AGE = 20.0
-# 802.1D §8.4 Forward Delay: derived from STP_HELLO (one Hello Time per
+# Forward Delay (802.1Q-2022 cl. 13): derived from STP_HELLO (one Hello Time per
 # Listening/Learning phase) rather than a new hardcoded constant, so a
 # freshly-designated port's convergence stays proportional to this module's
 # own BPDU cadence instead of the (much larger) textbook 15s default.
 STP_FORWARD_DELAY = STP_HELLO
-# 802.1D-2004 §17.31 tcWhile: how long a bridge keeps flagging TC on its
+# 802.1Q-2022 cl. 13 tcWhile: how long a bridge keeps flagging TC on its
 # outgoing BPDUs after detecting/relaying a topology change. Standard value
 # is 2x Hello Time.
 STP_TC_WHILE = 2 * STP_HELLO
@@ -94,8 +106,10 @@ class _PortBpdu:
     port_id: int
     heard_at: float
 
-    def vector(self) -> tuple:
-        return (self.root_prio, self.root_mac, self.cost, self.bridge_prio, self.bridge_mac, self.port_id)
+    def vector(self, port_cost: int = 0) -> tuple:
+        """Root path priority vector as seen through the receiving port (cost + its Port Path Cost)."""
+        return (self.root_prio, self.root_mac, self.cost + port_cost, self.bridge_prio, self.bridge_mac,
+                self.port_id)
 
 
 def _parse_bridge_id(bid: str) -> tuple[int, str]:
@@ -145,6 +159,8 @@ class Switch(Device):
         # carrying the TC flag back out (see _hello / _signal_tc).
         self._tc_seq: dict[str, int] = {}
         self._tc_active_origins: set[str] = set()
+        # Admin Port Path Cost overrides (iface name -> cost), else Table 13-4 default.
+        self.stp_port_cost: dict[str, int] = {}
 
     # ----- identity ----------------------------------------------------------
     @property
@@ -244,11 +260,20 @@ class Switch(Device):
             ),
         )
 
+    def port_path_cost(self, name: str) -> int:
+        """802.1Q-2022 Table 13-4 default (20 000 000 / Mb/s) unless overridden."""
+        if name in self.stp_port_cost:
+            return self.stp_port_cost[name]
+        iface = self.interfaces.get(name)
+        ports = getattr(iface, "members", None) or ([iface] if iface else [])
+        bps = sum(p.attachment.bandwidth_bps for p in ports if p.attachment) or 1_000_000_000.0
+        return max(1, min(200_000_000, round(20_000_000 * 1_000_000 / bps)))
+
     def _current_root(self, net: Network) -> tuple[int, str, int]:
         """(root_prio, root_mac, my_cost_to_root)."""
         best = (self.priority, self.bridge_mac, 0)
-        for pb in self._port_best.values():
-            candidate = (pb.root_prio, pb.root_mac, pb.cost + 1)
+        for port, pb in self._port_best.items():
+            candidate = (pb.root_prio, pb.root_mac, pb.cost + self.port_path_cost(port))
             if candidate[:2] < best[:2] or (candidate[:2] == best[:2] and candidate[2] < best[2]):
                 best = candidate
         return best
@@ -270,7 +295,7 @@ class Switch(Device):
             for name, pb in self._port_best.items():
                 if (pb.root_prio, pb.root_mac) != (root_prio, root_mac):
                     continue
-                vec = pb.vector()
+                vec = pb.vector(self.port_path_cost(name))
                 if best_vec is None or vec < best_vec:
                     best_vec = vec
                     root_port = name
@@ -386,7 +411,7 @@ class Switch(Device):
             self._signal_tc(net, iface)
 
     def _signal_tc(self, net: Network, origin: Interface) -> None:
-        """RSTP Topology Change (802.1D-2004 §17.31, ex-802.1w). Two
+        """RSTP Topology Change (802.1Q-2022 cl. 13). Two
         callers converge here: a local non-edge port just entered
         Forwarding (_set_forwarding), or a TC-flagged BPDU arrived on
         ``origin`` (_handle_bpdu) -- both are "TC detected/received on

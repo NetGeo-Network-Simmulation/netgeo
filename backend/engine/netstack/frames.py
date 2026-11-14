@@ -415,7 +415,7 @@ class LacpFrame:
 
 @dataclass(slots=True)
 class BpduFrame:
-    """RST BPDU (IEEE 802.1w §9.3.3, simplified: one flags byte modelled as
+    """RST BPDU (IEEE 802.1Q-2022 clause 14, simplified: one flags byte modelled as
     four separate booleans instead of a bitfield).
 
     ``port_role``/``learning``/``forwarding`` mirror the sending port's own
