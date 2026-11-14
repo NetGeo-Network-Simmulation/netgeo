@@ -107,12 +107,14 @@ class Device:
     def iface(self, name: str) -> Interface | None:
         return self.interfaces.get(name)
 
-    def create_lag(self, name: str, member_names: list[str], mode: str = "lacp"):
-        """Bundle existing ports into a logical port-channel (NG-SIM-04)."""
+    def create_lag(self, name: str, member_names: list[str], mode: str = "lacp", **lacp):
+        """Bundle existing ports into a logical port-channel (NG-SIM-04).
+
+        ``lacp`` passes ``rate``/``max_bundle``/``system_priority`` to :class:`LagInterface`."""
         from engine.netstack.lag import LagInterface
 
         members = [self.interfaces[m] for m in member_names if m in self.interfaces]
-        lag = LagInterface(name=name, device=self, members=members, mode=mode)
+        lag = LagInterface(name=name, device=self, members=members, mode=mode, **lacp)
         return self.add_interface(lag)
 
     # ----- frame entry point --------------------------------------------------

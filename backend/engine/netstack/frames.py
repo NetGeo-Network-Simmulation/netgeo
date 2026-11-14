@@ -380,18 +380,37 @@ class ArpPacket:
 
 @dataclass(slots=True)
 class LacpFrame:
-    """802.1AX LACPDU (simplified): enough state to negotiate membership."""
+    """IEEE 802.1AX-2020 §6.4.2.3 LACPDU: Actor and Partner information TLVs.
 
-    system: str                  # sender's system id (device identity)
-    key: str                     # aggregation group key (port-channel name)
-    port: str                    # sending physical member port
+    ``system``/``key``/``port`` are the Actor's System ID, Key and Port (kept as
+    names: the device id, the port-channel name, the member name);
+    ``port_number`` orders ports like the 16-bit Port Number does. ``state``
+    and ``partner_state`` are the Actor_State / Partner_State octets (bit
+    constants in :mod:`engine.netstack.lag`). The Partner fields echo what the
+    sender currently believes about the receiver (its Partner_Oper values).
+    """
+
+    system: str                  # Actor_System (device identity)
+    key: str                     # Actor_Key (port-channel name)
+    port: str                    # Actor_Port (member name)
+    system_priority: int = 32768
+    port_priority: int = 32768
+    port_number: int = 0
+    state: int = 0               # Actor_State octet
+    partner_system: str = ""
+    partner_system_priority: int = 0
+    partner_key: str = ""
+    partner_port: str = ""
+    partner_port_priority: int = 0
+    partner_port_number: int = 0
+    partner_state: int = 0       # Partner_State octet
 
     @property
     def wire_size(self) -> int:
         return 110               # fixed LACPDU size on the wire
 
     def summary(self) -> str:
-        return f"LACP {self.system} key={self.key} port={self.port}"
+        return f"LACP {self.system} key={self.key} port={self.port} state=0x{self.state:02x}"
 
 
 @dataclass(slots=True)

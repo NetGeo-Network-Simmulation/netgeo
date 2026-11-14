@@ -23,7 +23,8 @@ Node ``intent`` fields understood by the builder (all optional):
     ipv6_ra: {"enabled": true, "interval": 30}   # routers: advertise /64s
     vrrp: [{"iface": "eth0", "vrid": 10, "vip": "192.168.1.254",
             "priority": 120, "adv_interval": 1.0, "preempt": true}]
-    lag: [{"name": "po1", "members": ["eth1", "eth2"], "mode": "lacp"}]
+    lag: [{"name": "po1", "members": ["eth1", "eth2"], "mode": "lacp"|"passive"|"static",
+           "rate": "fast"|"slow", "max_bundle": N}]
     ospf: {"enabled": true, "router_id": "1.1.1.1", "hello": 10,
            "areas": {"eth0": 0, "eth1": 1}, "default_originate": false,
            "redistribute": {"static": {"metric": 20, "metric_type": 2}}}
@@ -233,8 +234,10 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
                 str(lag["name"]),
                 [str(m) for m in lag.get("members") or []],
                 mode=str(lag.get("mode", "lacp")),
+                rate=str(lag.get("rate", "fast")),
+                max_bundle=int(lag["max_bundle"]) if lag.get("max_bundle") is not None else None,
             )
-        except (KeyError, ValueError) as exc:
+        except (KeyError, ValueError, TypeError) as exc:
             logger.warning("%s: bad lag config %r: %s", dev.name, lag, exc)
 
     arp_cfg = intent.get("arp") or {}
