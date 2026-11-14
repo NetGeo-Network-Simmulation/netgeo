@@ -664,7 +664,7 @@ class _FakeEvent:
 
 class _FakeWindow:
     def __init__(self) -> None:
-        self.events = type("Events", (), {"maximized": _FakeEvent(), "restored": _FakeEvent()})()
+        self.events = type("Events", (), {"maximized": _FakeEvent(), "restored": _FakeEvent(), "closed": _FakeEvent()})()
         self.run_js_calls: list[str] = []
 
     def run_js(self, script: str) -> None:
@@ -737,6 +737,7 @@ def test_try_webview_subscribes_maximize_restore_for_corner_rounding(monkeypatch
     assert ok is True
     assert len(fake_window.events.maximized.handlers) == 1
     assert len(fake_window.events.restored.handlers) == 1
+    assert len(fake_window.events.closed.handlers) == 1  # pop-outs close with the main window
 
     fake_window.events.maximized.handlers[0]()
     fake_window.events.restored.handlers[0]()
@@ -1604,3 +1605,19 @@ def test_window_that_crashes_at_startup_is_retried_once_in_software_gl(monkeypat
     )
     assert launcher._run_webview_in_subprocess("http://127.0.0.1:1") is True
     assert seen == [None, "sw"]
+
+
+def test_console_popout_reclaims_native_session_and_dies_with_main(monkeypatch):
+    import types
+    created = []
+    fake = types.SimpleNamespace(create_window=lambda *a, **k: created.append((a, k)) or types.SimpleNamespace(destroy=lambda: created.append("destroyed")))
+    monkeypatch.setitem(sys.modules, "webview", fake)
+    bridge = launcher._WindowBridge(None, "http://127.0.0.1:9", "s3cret")
+    monkeypatch.setattr(bridge, "_run_on_gui_thread", lambda callback: callback())
+
+    assert bridge.open_console("/console/n1?name=R1") is True
+    url = created[0][0][1]
+    assert url.startswith("http://127.0.0.1:9/api/auth/setup/claim?") and "native=s3cret" in url and "next=%2Fconsole%2Fn1%3Fname%3DR1" in url
+    assert bridge.open_console("//evil") is False
+    bridge.close_popouts()
+    assert created[-1] == "destroyed"

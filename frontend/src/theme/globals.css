@@ -30,6 +30,11 @@ body {
   overflow: hidden;
 }
 
+/* Status text on the light grounds: Tailwind's bright success/warning fills are ~2:1 on cream (QA F11), so plain
+   `text-success` / `text-warning` read the darker light-theme tokens (>= 4.5:1). Dark/HC keep the bright fills. */
+html:not(.dark):not(.hc) .text-success { color: var(--ng-success); }
+html:not(.dark):not(.hc) .text-warning { color: var(--ng-warning); }
+
 /* ---- Native window frame (pywebview only) ---------------------------------
    packaging/launcher.py opens the desktop window `frameless=True,
    transparent=True` so real rounded corners can show through — but that

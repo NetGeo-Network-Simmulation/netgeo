@@ -39,6 +39,7 @@ import { ConnectionLine } from './ConnectionLine';
 import { OverlayChips } from './OverlayChips';
 import { hierarchyLayout } from './hierarchyLayout';
 import { PortPopover } from '@/components/topology/PortPopover';
+import { useFreeSpot } from './useFreeSpot';
 import { networkIconKind, vendorBadge } from '@/components/icons/NetworkDeviceIcon';
 import { ConfirmDialog } from '@/components/shell/ConfirmDialog';
 import { useTopologyStore } from '@/store/topologyStore';
@@ -54,6 +55,9 @@ import { applyRePort, planRePort, rePortErrorMessage, useRePortUndo, type Applie
 import type { CableMedia, IfaceType, Interface, LinkModel, NodeModel, Topology } from '@/api/types';
 import { cn } from '@/lib/cn';
 
+const MINIMAP_BOX = { w: 148, h: 100 };
+const NODE_BOX = 96;
+const MINIMAP_NODE = 'rgb(var(--ng-fg-rgb) / 0.6)';
 const nodeTypes = { device: DeviceNode };
 const edgeTypes = { pulse: PulseEdge };
 
@@ -81,7 +85,6 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   const overlays = useTopoUiStore((s) => s.overlays);
   const routing = useTopoUiStore((s) => routingOf(s.edgeRouting, projectId));
   const setEdgeRouting = useTopoUiStore((s) => s.setEdgeRouting);
-  const inspectorPinned = useTopoUiStore((s) => s.inspectorPinned);
   const topologyQ = useQuery({
     queryKey: ['topology', projectId],
     queryFn: () => projectsApi.topology(projectId!),
@@ -98,10 +101,9 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   const rememberRePort = useRePortUndo((s) => s.remember);
   const clearRePort = useRePortUndo((s) => s.clear);
   const protoActive = overlays.ospf || overlays.bgp || overlays.vlan;
-  // BUG-05: the ContextInspector (360px right panel) is on-screen whenever
-  // something is selected or the inspector is pinned — mirror that condition so
-  // the minimap can slide clear of it instead of hiding underneath.
-  const inspectorOpen = Boolean(selectedNodeId || selectedLinkId) || inspectorPinned;
+  // The minimap sits where no panel/rail/control covers (a free corner, else beside a docked panel); re-measured as panels move or dock.
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const spot = useFreeSpot(canvasRef, MINIMAP_BOX);
 
   /** Select a node and pan/zoom the viewport to center it (search "locate"). */
   const locateNode = useCallback(
@@ -162,6 +164,10 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           id: n.id,
           type: 'device',
           position: { x: n.x, y: n.y },
+          // The MiniMap reads OUR node objects (never the measured copies, as these are controlled), so without a
+          // size it draws nothing: an empty box (QA F10). Real size still comes from measuring.
+          initialWidth: NODE_BOX,
+          initialHeight: NODE_BOX,
           selected: n.id === selectedNodeId,
           data: {
             name: n.name,
@@ -577,7 +583,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   };
 
   return (
-    <div className="h-full w-full" onDragOver={onDragOver} onDrop={onDrop} onDoubleClick={onDoubleClick}>
+    <div ref={canvasRef} className="h-full w-full" onDragOver={onDragOver} onDrop={onDrop} onDoubleClick={onDoubleClick}>
       <ReactFlow
         onInit={(inst) => {
           rfRef.current = inst;
@@ -622,7 +628,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         defaultEdgeOptions={{ type: 'pulse', reconnectable: true }}
       >
         <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--ng-border)" />
-        <Controls position="bottom-right" className="!border-fg/10 !bg-fg/5 backdrop-blur">
+        <Controls position="bottom-right" data-occupant className="!border-fg/10 !bg-fg/5 backdrop-blur">
           <ControlButton
             onClick={() => projectId && setEdgeRouting(projectId, routing === 'orthogonal' ? 'curve' : 'orthogonal')}
             title={routing === 'orthogonal' ? 'Cables: right-angle (click for curves)' : 'Cables: curved (click for right-angle)'}
@@ -647,7 +653,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           </Panel>
         )}
 
-        <Panel position="top-left" className="!m-3">
+        <Panel position="top-left" className="!m-3" data-occupant>
           {/* One flex-col owns every top-left element (design 12-UI §2.4): a
               workspace (twin/edu) can inject its own bar via `topLeftExtra` and
               it stacks above the canvas's own chips/toolbar row with a
@@ -698,16 +704,14 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           <MiniMap
             pannable
             zoomable
+            position="top-left"
             nodeStrokeWidth={0}
             nodeBorderRadius={3}
             offsetScale={4}
-            nodeColor={() => 'var(--ng-primary)'}
-            style={{ width: 148, height: 100 }}
-            className={cn(
-              '!rounded-lg !border !border-fg/10 !bg-surface !shadow-glass backdrop-blur transition-all duration-fast',
-              // Slide clear of the 360px inspector when it's open (BUG-05).
-              inspectorOpen ? '!mb-16 !mt-3 !mr-[372px]' : '!mb-16 !m-3',
-            )}
+            nodeColor={() => MINIMAP_NODE}
+            style={{ width: MINIMAP_BOX.w, height: MINIMAP_BOX.h, margin: 0, left: spot.x, top: spot.y }}
+            aria-label="Topology overview"
+            className="!rounded-lg !border !border-fg/10 !bg-surface !shadow-glass backdrop-blur"
           />
         )}
       </ReactFlow>

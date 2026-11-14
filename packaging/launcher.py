@@ -31,7 +31,7 @@ import time
 import webbrowser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlencode, urlsplit
+from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 from urllib.request import build_opener
 
 FROZEN = getattr(sys, "frozen", False)
@@ -802,10 +802,12 @@ class _WindowBridge:
     wrong at the Python level.
     """
 
-    def __init__(self, control_path: Path | None = None, origin: str = "") -> None:
+    def __init__(self, control_path: Path | None = None, origin: str = "", native_secret: str = "") -> None:
         self._window = None  # bound to the webview.Window via bind() once created
         self._control_path = control_path
         self._origin = origin  # engine origin, so pop-outs only ever load our own UI
+        self._native_secret = native_secret  # per-start launcher claim, re-presented by each pop-out
+        self._popouts: list = []
 
     def open_console(self, path: str) -> bool:
         """Pop a device console (`/console/<id>?...`) into a real second OS window.
@@ -818,15 +820,27 @@ class _WindowBridge:
             return False
         import webview
 
-        webview.create_window(
+        target = f"{self._origin}{path}"
+        if self._native_secret:
+            # Same claim the main window used: sets the HttpOnly native cookie in THIS window's own cookie
+            # jar (a second QtWebEngine window does not reliably share it), then 303s to the console route.
+            target = f"{self._origin}{shell_contract.CLAIM_PATH}?{urlencode({'native': self._native_secret, 'next': path})}"
+        window = webview.create_window(
             "NetGeo console",
-            f"{self._origin}{path}",
+            target,
             width=900,
             height=560,
             min_size=(480, 240),
             background_color="#0F0F0E",
         )
+        self._popouts.append(window)
         return True
+
+    def close_popouts(self) -> None:
+        """Main window closed: take every pop-out with it, or the orphan keeps the whole app (and its port) alive."""
+        popouts, self._popouts = self._popouts, []
+        for w in popouts:
+            self._run_on_gui_thread(w.destroy)
 
     def bind(self, window: object) -> None:
         self._window = window
@@ -1407,7 +1421,8 @@ def _try_webview(url: str, control_path: Path | None = None) -> bool:
 
     icon_path = ICONS_DIR / "netgeo-256.png"
     parts = urlsplit(url)
-    bridge = _WindowBridge(control_path, f"{parts.scheme}://{parts.netloc}")
+    native_secret = (parse_qs(parts.query).get("native") or [""])[0]
+    bridge = _WindowBridge(control_path, f"{parts.scheme}://{parts.netloc}", native_secret)
     window = webview.create_window(
         "NetGeo",
         url,
@@ -1489,6 +1504,7 @@ def _try_webview(url: str, control_path: Path | None = None) -> bool:
         # marshaling needed for the run_js() call itself).
         # run_js, not evaluate_js: the latter wraps the code in eval(), which our CSP
         # (no unsafe-eval) refuses (EvalError) so the event would never fire.
+        window.events.closed += bridge.close_popouts  # a pop-out must not outlive the main window (QA F03)
         if control_path is not None:  # parent reads this marker to tell a startup crash from a later one
             window.events.loaded += lambda: shell_contract.ready_marker_path(control_path).touch()
         window.events.maximized += lambda: window.run_js("window.dispatchEvent(new Event('netgeo:maximize'))")

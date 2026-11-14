@@ -14,13 +14,14 @@ export default function ConsoleWindow({ nodeId }: { nodeId: string }) {
   const bootstrapNativeSession = useAuthStore((s) => s.bootstrapNativeSession);
   const theme = useUiStore((s) => s.theme);
   const name = new URLSearchParams(window.location.search).get('name') ?? nodeId;
-  const native = 'pywebview' in window;
 
   useEffect(() => applyTheme(theme), [theme]);
   useEffect(() => {
     document.title = `${name} - NetGeo console`;
-    if (native && !isAuthenticated) void bootstrapNativeSession();
-  }, [name, native, isAuthenticated, bootstrapNativeSession]);
+    // Not gated on window.pywebview: a pop-out window is created without a js_api, so the flag can be missing
+    // there. The endpoint simply 404s outside the native app and the browser path keeps its stored token.
+    if (!isAuthenticated) void bootstrapNativeSession();
+  }, [name, isAuthenticated, bootstrapNativeSession]);
 
   if (!isAuthenticated) {
     return <p className="grid h-screen place-items-center text-sm text-fg/60">Sign in from the main NetGeo window first.</p>;

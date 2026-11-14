@@ -8,7 +8,7 @@
  * mono font) to protect the bundle/RAM budget; a lazy highlighter can be
  * dropped in later behind a dynamic import.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, FileCode2, RefreshCw } from 'lucide-react';
 import { configsApi } from '@/api/client';
 import { useTopologyStore } from '@/store/topologyStore';
@@ -35,6 +35,26 @@ export function ConfigViewer() {
       .catch((e) => setError(e?.message ?? 'Failed to load configs'))
       .finally(() => setLoading(false));
   }, [nodeId]);
+
+  // An edit in the Inspector (name, NOS, interface IPs/admin state) re-renders the config; debounced so the
+  // PATCH has landed. `seen` skips the first pass and node switches, which the effect above already loads.
+  const edit = useTopologyStore((s) => {
+    const n = s.selectedNode();
+    return n ? JSON.stringify([n.id, n.name, n.nos, n.mode, n.interfaces.map((i) => [i.id, i.ip, i.admin_enabled])]) : '';
+  });
+  const seen = useRef('');
+  useEffect(() => {
+    const prev = seen.current;
+    seen.current = edit;
+    if (!nodeId || !prev || prev === edit || JSON.parse(prev)[0] !== JSON.parse(edit)[0]) return;
+    const t = setTimeout(() => {
+      configsApi
+        .generate(nodeId)
+        .then((a) => { setArtifacts((p) => [a, ...p]); setActive(0); })
+        .catch((e) => setError(e?.message ?? 'Generation failed'));
+    }, 600);
+    return () => clearTimeout(t);
+  }, [edit, nodeId]);
 
   if (!nodeId) {
     return (
