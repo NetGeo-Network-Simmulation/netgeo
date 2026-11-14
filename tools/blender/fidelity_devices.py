@@ -343,10 +343,12 @@ def _rear_parts(m, rear, sku):
             fx.reset_pinhole(rear, x, z)
         elif kind == 'dc':
             m.frustum('nickel-dark', 'bore', x, rear.y, z, 4.8, 3.2, .1, rear.side, n=16)
-        elif kind == 'coax':
-            m.frustum('nickel', 'bore', x, rear.y, z, 4.6, 3.2, .1, rear.side, n=16)
-        elif kind == 'aisg':
-            m.frustum('nickel-dark', 'bore', x, rear.y, z, 7.0, 5.2, .1, rear.side, n=16)
+        elif kind == 'coax':  # N-type / 4.3-10 bulkhead: hex flange, threaded barrel, dark bore (RC4 round 3)
+            plate = sku.get('outdoor') and abs(x) < sku['W'] * .29 and abs(z) < sku['H'] * .30
+            _rf_connector(m, rear, x, z, 4.0 if plate else 10.0, recessed=False)
+        elif kind == 'aisg':  # 8-pin circular AISG: knurled coupling ring on a short barrel
+            m.frustum('nickel-dark', 'nickel-dark', x, rear.y, z, 7.0, 7.0, 3.0, rear.side, n=12)
+            m.frustum('nickel-dark', 'bore', x, rear.out(3.0), z, 5.6, 5.2, 4.0, rear.side, n=16)
         elif kind == 'alarm':
             fx.socket(rear, x, z, 13, 7, ring='nickel-dark', depth=5)
         elif kind == 'button':
@@ -417,12 +419,35 @@ def _build_rollout(key, out):
         logo_x, logo_y, logo_w, logo_h = sku.get('round_logo', (0, 20, 70, 16))
         pw = 18 * (len(sku.get('ports', {}).get('rj45', ())) or 2) + 6  # port plate: 42 mm for the two-port cAP ax
         logo_hole = fx.rect_poly(logo_x, logo_y, logo_w, logo_h)
-        m.fill('face', [ring, logo_hole], hz, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
+        # RC4 round 3: radome dome (cosine profile from the rim up to a flat crown that carries the face atlas and
+        # logo), an LED ring on the crown and a mounting plate under the base. The published height is the crown.
+        dome, crown = min(7.0, sku['H'] * .16), .56
+        zr = hz - dome
+        crown_ring = [(x * crown, y * crown) for x, y in ring]
+        m.fill('face', [crown_ring, logo_hole], hz, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
+        steps = 5
+        for k in range(steps):
+            t0, t1 = k / steps, (k + 1) / steps
+            s0, s1 = 1 - (1 - crown) * t0, 1 - (1 - crown) * t1
+            z0, z1 = zr + dome * math.sin(t0 * math.pi / 2), zr + dome * math.sin(t1 * math.pi / 2)
+            for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
+                m.face('shell', [(x0 * s0, y0 * s0, z0), (x1 * s0, y1 * s0, z0), (x1 * s1, y1 * s1, z1), (x0 * s1, y0 * s1, z1)],
+                       (0, 0), Vector(((x0 + x1) * (1 - t0), (y0 + y1) * (1 - t0), rx * (t0 + .2))))
+        led_sw = sku.get('led_ring', 'led-blue')
+        r_led = min(rx, ry) * crown * .82
+        for i in range(48):
+            a0, a1 = 2 * math.pi * i / 48, 2 * math.pi * (i + 1) / 48
+            pts = [(r_led * math.cos(a0), r_led * math.sin(a0)), (r_led * math.cos(a1), r_led * math.sin(a1)),
+                   ((r_led - 2.4) * math.cos(a1), (r_led - 2.4) * math.sin(a1)), ((r_led - 2.4) * math.cos(a0), (r_led - 2.4) * math.sin(a0))]
+            m.quad(led_sw, [(x, y, hz + .08) for x, y in pts], Vector((0, 0, 1)))
         m.fill('shell', [ring], -hz, -1, spec.swatch_uv('ear-white'), plane='z')
+        m.box('ear-silver', (0, 0, -hz + 1.6), (min(rx, ry) * 1.1, min(rx, ry) * 1.1, 3.2), skip='+z')
+        for x, y in ((-rx * .38, 0), (rx * .38, 0), (0, -ry * .38), (0, ry * .38)):
+            m.box('screw', (x, y, -hz - .1), (6, 6, .3), skip='+z')
         for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
             if min(y0, y1) < -ry + 2 and abs((x0 + x1) / 2) < pw / 2 + 3:
                 continue
-            m.face('shell', [(x0, y0, -hz), (x1, y1, -hz), (x1, y1, hz), (x0, y0, hz)],
+            m.face('shell', [(x0, y0, -hz), (x1, y1, -hz), (x1, y1, zr), (x0, y0, zr)],
                    (0, 0), Vector((x0 + x1, y0 + y1, 0)))
         m.part = 'logo'
         m.face('logo', [(logo_x - logo_w / 2, logo_y - logo_h / 2, hz), (logo_x + logo_w / 2, logo_y - logo_h / 2, hz),
@@ -439,9 +464,10 @@ def _build_rollout(key, out):
                 m.empty(item['name'], item['x'], item['z'], hz, **item['extras'], plane='top')
             else:
                 m.empty(item['name'], item['x'], -ry, item['z'], **item['extras'], plane='front')
-        margin = hz - 11  # frame height above and below the 22 mm port plate (13 mm on the cAP ax)
-        for z in (-(11 + margin / 2), 11 + margin / 2):
-            m.box('ear-white', (0, -ry + 1, z), (pw + 6, 2, margin), skip='+y')
+        margin, top_m = hz - 11, zr - 11  # frame above / below the 22 mm port plate; the upper one stops at the dome rim
+        for z, hgt in ((-(11 + margin / 2), margin), (11 + top_m / 2, top_m)):
+            if hgt > .2:
+                m.box('ear-white', (0, -ry + 1, z), (pw + 6, 2, hgt), skip='+y')
         for x in (-(pw / 2 + 2), pw / 2 + 2):
             m.box('ear-white', (x, -ry + 1, 0), (4, 2, 22), skip='+y')
         objs = m.finish(fx.make_materials(sku['prefix'], sku['skin']))
@@ -490,8 +516,17 @@ def _build_rollout(key, out):
         m.box('rubber', (x, y, z), (7, length, 4))
         m.box('nickel-dark', (x, y + length / 2 + 2, z - 1), (9, 5, 6))
     if sku.get('outdoor'):
-        m.box('ear-white', (0, f0 - 3, 0), (sku['W'] * .92, 6, sku['H'] * .90), skip='-y')
-        m.box('ear-edge', (0, f0 - 6, 0), (sku['W'] * .84, .8, sku['H'] * .82), skip='-y')
+        # RC4 round 3: the radome cover stops above the connector band (it used to hide the ports), which gets
+        # weatherproof glands and recessed RF connectors; cooling fins flank the rear mount.
+        conn = [z for pts in sku.get('ports', {}).values() for _, z in pts] + [z for _, z in sku.get('coax', ())]
+        z_lo = max(-sku['H'] * .45, max(conn) + 14) if conn else -sku['H'] * .45
+        z_hi = sku['H'] * .45
+        m.box('ear-white', (0, f0 - 3, (z_lo + z_hi) / 2), (sku['W'] * .92, 6, z_hi - z_lo), skip='-y')
+        m.box('ear-edge', (0, f0 - 6, (z_lo + z_hi) / 2), (sku['W'] * .84, .8, (z_hi - z_lo) * .91), skip='-y')
+        for kind_pts in sku.get('ports', {}).values():
+            for x, z in kind_pts:
+                _gland(m, x, f0, z, -1)
+        _fins(m, sku, r0)
         if sku.get('strand_mount'):
             m.box('rubber', (0, r0 + 10, sku['H'] * .28), (sku['W'] * .92, 4, 8), skip='-y')
             for x in (-sku['W'] * .28, sku['W'] * .28):
@@ -519,17 +554,29 @@ def _build_rollout(key, out):
         # Radome seams and a weather boot around each copper data connector.
         for x in (-sku['W'] * .28, -sku['W'] * .14, 0, sku['W'] * .14, sku['W'] * .28):
             m.box('ear-edge', (x, f0 - .7, 0), (1.1, 1.2, sku['H'] * .72), skip='-y')
-        for x, z in sku.get('ports', {}).get('rj45', ()):
-            for dx, dz, bw, bh in ((0, -7.2, 18, 3), (0, 7.2, 18, 3), (-7.5, 0, 3, 12), (7.5, 0, 3, 12)):
-                m.box('rubber', (x + dx, f0 - 1.5, z + dz), (bw, 3, bh), skip='-y')
         for x, z in sku.get('coax', ()):
-            m.frustum('nickel', 'bore', x, f0, z, 4.8, 3.2, 6, -1, n=16)
+            _rf_connector(m, front, x, z, 5.5)
     anchors = []
     bay_faces = {index: (label, ports) for index, label, ports in sku.get('bay_faces', [])}
     for bay_index, (kind, x, z, w, h) in enumerate(sku.get('bays', [])):
         if kind == 'nim':
             front.hole(fx.rect_poly(x, z, w, h, chamfer=.8))
             anchors.append(('slot_nim0', (x, f0 + .1, z)))
+        elif kind == 'card' and bay_index not in bay_faces:
+            # RC4 round 3: a card bay is a board set 3 mm into the shelf with ejector levers, captive screws and two
+            # status LEDs (all inside the envelope), not a flush painted blank.
+            front.hole(fx.rect_poly(x, z, w, h, chamfer=.6))
+            m.wall('cavity-wall', fx.ccw(fx.rect_poly(x, z, w, h, chamfer=.6)), f0, f0 + 3.0, inward=True)
+            card = fx.Plane(m, f0 + 3.0, -1)
+            m.box('blank-plate', (x, f0 + 4.0, z), (w - .6, 2.0, h - .6), skip='+y')
+            tall = h > w
+            for sgn in (-1, 1):
+                ex, ez = (x, z + sgn * (h / 2 - 7)) if tall else (x + sgn * (w / 2 - 6), z)
+                m.box('psu-handle', (ex, f0 + 1.6, ez), ((w * .55, 2.8, 5) if tall else (5, 2.8, h * .62)), skip='+y')
+                fx.screw(card, (x + sgn * (w / 2 - 3.5)) if not tall else x - w * .3, (z + h / 2 - 3.5) if not tall else z + sgn * (h / 2 - 14), r=1.3)
+            for i, sw in enumerate(('led-green', 'led-off')):
+                lx, lz = (x - w * .18 + i * 4.5, z + h / 2 - 12) if tall else (x - w / 2 + 14 + i * 4.5, z + h * .28)
+                fx.led(card, lx, lz, sw, r=.8)
         else:
             fx.blank_plate(front, x, z, w, h, 2.5, sw='ear-silver' if kind == 'hdd' else 'blank-plate')
             if bay_index in bay_faces:
@@ -618,6 +665,52 @@ def build_asr9006(out):
         objs.append(anchor)
     fx.export(objs, out)
     return objs
+
+
+def _rf_connector(m, p, x, z, protrude, recessed=True):
+    """N-type style RF bulkhead on plane `p`: optional recessed well, hex flange, threaded barrel and dark bore with a
+    white dielectric pin, standing at most `protrude` mm out of the plane (envelope-safe)."""
+    if recessed:
+        fx.pit(p, fx.circle_poly(x, z, 9.5, 20), 5.0)
+        base = p.inn(5.0)
+        reach = protrude + 5.0
+    else:
+        base, reach = p.y, protrude
+    nut = min(3.5, reach * .35)
+    m.frustum('nickel', 'nickel', x, base, z, 10.0, 10.0, nut, p.side, n=6)
+    top = base + p.side * nut
+    m.frustum('nickel', 'bore', x, top, z, 7.9, 7.6, reach - nut, p.side, n=20)
+    m.frustum('jack-plastic', 'ear-white', x, top + p.side * (reach - nut), z, 2.6, 2.4, .05, p.side, n=10)
+
+
+def _ring(m, sw, x, y0, z, r_in, r_out, h, side, n=6):
+    """Open ring (hex nut / gland body) standing `h` out of plane y0: top annulus plus inner and outer walls."""
+    y1 = y0 + side * h
+    pts = [(math.cos(2 * math.pi * i / n + math.pi / n), math.sin(2 * math.pi * i / n + math.pi / n)) for i in range(n)]
+    for (c0, s0), (c1, s1) in zip(pts, pts[1:] + pts[:1]):
+        m.quad(sw, [(x + r_in * c0, y1, z + r_in * s0), (x + r_in * c1, y1, z + r_in * s1),
+                    (x + r_out * c1, y1, z + r_out * s1), (x + r_out * c0, y1, z + r_out * s0)], Vector((0, side, 0)))
+        for r, sign in ((r_out, 1), (r_in, -1)):
+            m.quad(sw, [(x + r * c0, y0, z + r * s0), (x + r * c1, y0, z + r * s1),
+                        (x + r * c1, y1, z + r * s1), (x + r * c0, y1, z + r * s0)],
+                   Vector((sign * (c0 + c1), 0, sign * (s0 + s1))))
+
+
+def _gland(m, x, f0, z, side):
+    """Weatherproof cable gland around a data connector on the outdoor front plane: hex body and sealing collar,
+    both open so the connector stays visible."""
+    _ring(m, 'rubber', x, f0, z, 8.8, 12.0, 2.5, side, n=6)
+    _ring(m, 'rubber', x, f0 + side * 2.5, z, 8.8, 10.2, 2.8, side, n=16)
+
+
+def _fins(m, sku, r0):
+    """Vertical cooling fins on the rear face, left and right of the pole-mount plate (8 mm deep, inside the envelope)."""
+    W, H = sku['W'], sku['H']
+    x0, x1 = W * .31, W / 2 - sku.get('chamfer', 10) - 2
+    n = int((x1 - x0) // 9)
+    for i in range(max(0, n)):
+        for sx in (-1, 1):
+            m.box('ear-silver', (sx * (x0 + 4 + i * 9), r0 + 4, 0), (2.2, 8, H * .72), skip='-y')
 
 
 def _rollout(key):
@@ -1299,16 +1392,26 @@ def _board_module(out, label, width, height, depth, ports, skin='cisco'):
             else:
                 fx.socket(panel, x, z, 14, 8)
         cursor += count
+    filler = not ports and not label
     for x in (-width / 2 + 4.5, width / 2 - 4.5):
         fx.screw(panel, x, -height / 2 + 4.5, r=1.35)
-    for x, sw in ((-width / 2 + 5, 'led-green'), (-width / 2 + 10, 'led-off')):
-        fx.led(panel, x, height / 2 - 4.5, sw, r=.7)
-    # Flush ejector handle cues stay inside the stated module envelope.
-    if height > 100:
-        for z in (-height / 2 + 12, height / 2 - 12):
-            m.box('psu-handle', (width / 2 - 4, -.05, z), (5, .1, 18), skip='+y')
+        if filler:  # filler panel: captive screw at both ends, no LEDs
+            fx.screw(panel, x, height / 2 - 4.5, r=1.35)
+    if not filler:
+        for x, sw in ((-width / 2 + 5, 'led-green'), (-width / 2 + 10, 'led-off')):
+            fx.led(panel, x, height / 2 - 4.5, sw, r=.7)
+    # RC4 round 3: real ejector levers standing 2.8 mm proud (pivot block + lever + dark finger notch); they were 0.1 mm
+    # flush cues. A filler gets a small pull tab instead.
+    if filler:
+        m.box('psu-handle', (0, -1.0, 0), (min(18, width * .3), 2.0, min(6, height * .4)), skip='+y')
+    elif height > 100:
+        for z, sz in ((-height / 2 + 14, 1), (height / 2 - 14, -1)):
+            m.box('nickel-dark', (width / 2 - 4, -1.0, z + sz * 8), (6, 2.0, 5), skip='+y')
+            m.box('psu-handle', (width / 2 - 4, -1.4, z), (5, 2.8, 20), skip='+y')
+            m.box('cavity', (width / 2 - 4, -2.85, z - sz * 6), (3, .1, 4), skip='+y')
     else:
-        m.box('psu-handle', (width / 2 - 5, -.05, 0), (6, .1, height - 12), skip='+y')
+        m.box('psu-handle', (width / 2 - 5, -1.4, 0), (6, 2.8, height - 12), skip='+y')
+        m.box('cavity', (width / 2 - 5, -2.85, height / 2 - 10), (3.5, .1, 4), skip='+y')
     panel.build()
     # Reuse the vendor atlas; module labels are geometry, so no per-part texture is needed.
     materials = fx.make_materials('c9300', skin)
@@ -1468,6 +1571,12 @@ MODULE_BUILDERS.update({
     'ma5800-x2-blank': ('board', {'label': '', 'width': 82, 'height': 54.1, 'depth': 5, 'ports': [], 'skin': 'huawei'}),
     'c620-blank': ('board', {'label': '', 'width': 82, 'height': 54.1, 'depth': 5, 'ports': [], 'skin': 'zte'}),
     'lightspan-fx16-blank': ('board', {'label': '', 'width': 23, 'height': 588.5, 'depth': 5, 'ports': [], 'skin': 'nokia'}),
+    # RC4 round 3: filler panels for the empty VSOL / Raisecom card rows (slot envelopes from fidelity_spec), and the
+    # VSOL PDX701 DC power card in its 110 x 100 mm rear bay (rating unpublished, no AC inlet).
+    'v5600x7-blank': ('board', {'label': '', 'width': 380, 'height': 20, 'depth': 5, 'ports': [], 'skin': 'vsol'}),
+    'iscom6860-blank-svc': ('board', {'label': '', 'width': 392, 'height': 22.5, 'depth': 5, 'ports': [], 'skin': 'raisecom'}),
+    'iscom6860-blank-smc': ('board', {'label': '', 'width': 392, 'height': 25, 'depth': 5, 'ports': [], 'skin': 'raisecom'}),
+    'pdx701': ('psu', 110, 100, 180, False),
 })
 
 

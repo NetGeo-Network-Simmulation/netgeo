@@ -114,6 +114,17 @@ def rows() -> list[dict]:
             slots = dev.get("slots") or []
             want_psu = any("psu" in (s_.get("accepts") or []) for s_ in slots)
             want_fan = any("fan" in (s_.get("accepts") or []) for s_ in slots)
+            # modular chassis: the app mounts the pack's default boards/PSUs/fans at its slot anchors, so judge the assembly
+            mod_tris = 0
+            if s["module_slots"] or s["psu_bays"] or s["fan_bays"]:
+                for slot in slots:
+                    part = slot.get("default_module")
+                    glb_mod = PUBLIC / "3d" / "modules" / f"{str(part).lower()}.glb"
+                    if part and glb_mod.exists():
+                        mod_tris += stats(gltf_json(glb_mod))["tris"]
+            s["assembled_tris"] = s["tris"] + mod_tris
+            boards = mod_tris > 0  # mounted boards carry the status LEDs
+            fan_mod = any("fan" in (sl.get("accepts") or []) and sl.get("default_module") for sl in slots)
             missing = []
             if want_ports and s["ports"] == 0 and s["module_slots"]:
                 pass  # modular chassis: ports arrive with the line cards mounted at its slot_* anchors
@@ -123,20 +134,20 @@ def rows() -> list[dict]:
                 missing.append(f"ports {s['ports']}/{want_ports}")
             kind = dev.get("kind", "?")
             passive = kind in PASSIVE
-            if s["leds"] == 0 and not passive and not (sku and has_static_leds(sku)):
+            if s["leds"] == 0 and not passive and not boards and not (sku and has_static_leds(sku)):
                 missing.append("leds")
             if want_psu and not s["psu_bays"]:
                 missing.append("psu-anchor")
             if want_fan and not s["fan_bays"]:
                 missing.append("fan-anchor")
             s["vent_geo"] = s.pop("vent_named") or (has_vent_geo(sku) if sku else None)
-            if passive or kind in SEALED:
+            if passive or kind in SEALED or fan_mod:  # fan_mod: the mounted fan tray is the airflow path
                 pass  # passive panels and sealed ceiling APs have no ventilation to model
             elif s["vent_geo"] is False:
                 missing.append("vent-geo")
             elif s["vent_geo"] is None:
                 missing.append("vent?")
-            low_detail = 2 if s["tris"] < 800 else 1 if s["tris"] < 1600 else 0
+            low_detail = 2 if s["assembled_tris"] < 800 else 1 if s["assembled_tris"] < 1600 else 0
             out.append({
                 "device": dev_id, "glb": asset["glb"], "kind": dev.get("kind", "?"), "fidelity": dev.get("fidelity", "preview"),
                 **s, "want_ports": want_ports, "missing": missing,
@@ -154,9 +165,10 @@ def main() -> None:
     if args.json:
         Path(args.json).write_text(json.dumps(table, indent=1) + "\n", encoding="utf-8")
     shown = table[: args.top] if args.top else table
-    print(f"{'weak':>4} {'fidelity':9} {'kind':10} {'tris':>6} {'prim':>4} {'ports':>9}  device / missing")
+    print(f"{'weak':>4} {'fidelity':9} {'kind':10} {'tris':>6} {'+mods':>6} {'prim':>4} {'ports':>9}  device / missing")
     for r in shown:
-        print(f"{r['weak']:>4} {r['fidelity']:9} {r['kind'][:10]:10} {r['tris']:>6} {r['prims']:>4} {r['ports']:>4}/{r['want_ports']:<4}  "
+        print(f"{r['weak']:>4} {r['fidelity']:9} {r['kind'][:10]:10} {r['tris']:>6} {r['assembled_tris']:>6} {r['prims']:>4} "
+              f"{r['ports']:>4}/{r['want_ports']:<4}  "
               f"{r['device']}  [{', '.join(r['missing']) or 'ok'}]")
     print(f"{len(table)} device GLBs; weak>=4: {sum(r['weak'] >= 4 for r in table)}")
 

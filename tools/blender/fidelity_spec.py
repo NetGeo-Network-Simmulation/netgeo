@@ -1974,7 +1974,9 @@ def ceragon_ip50gp():
                     [('sfp28', _grid(2, -145, rows=1, pitch=18), 1),
                      ('sfp', _grid(6, -82, rows=1, pitch=17), 1),
                      ('sfp', _grid(4, 45, rows=1, pitch=18), 1)],
-                    [('rj45', 146, 0, 'MGMT', 9)])
+                    [('rj45', 146, 0, 'MGMT', 9), ('led-green', -196, 7, 'PWR', 13), ('led-green', -186, 7, 'SYS', 13),
+                     ('led-off', -176, 7, 'ALM', 13)]) | {
+        'vent_geo': [('slot', -186, -9, 30, 10, 3)]}  # RC4 round 3: LED / intake cues (positions authored)
 
 
 def _outdoor(prefix, skin, W, H, L, model, groups, coax=()):
@@ -2010,7 +2012,7 @@ def mimosa_b6x():
 def cambium_xv3():
     brand = {'logo': (-92, 8, 5.2), 'title': (-92, -3.5, 2.5, 'l'), 'line': None}
     return _ap('cambium-xv3', 'cambium', 235, 42, 235, 'XV3-8', [(-12, 0), (12, 0)], brand,
-               [('usb', 35, 0, 'USB 3', 8)], chamfer=28) | {'top_radome': True}
+               [('usb', 35, 0, 'USB 3', 8)], chamfer=28) | {'top_radome': True, 'top_led': (70, -70)}
 
 
 # ---------------------------------------------------------------------------
@@ -2072,7 +2074,11 @@ def glcom_x822u():
              'voice': [(56, -4)]}
     sku = _r5b_desktop('glcom-x822u', 'glcom', 205, 30, 155, 'GL-X822U-MTK', [],
                        _led_row(-64, -4, ('PWR', 'PON', 'LOS', 'LAN'), -11, pitch=18, lit=2))
-    return sku | {'rear_ports': ports, 'rear_parts': [('usb', 76, 5), ('usb', 92, 5), ('dc', 84, -7)]}
+    h = Hooks().run('rear', 'sfp', 'gpon', 1, ports['sfp'], ['pon0'])   # RC4 round 3: pack-order hooks, top vents
+    h.run('rear', 'rj45', 'eth', 2, ports['rj45'], [f'lan{i}' for i in range(1, 5)], leds='rj45')
+    h.port('top', 'radio', 'wifi', 6, 0, 0, 'wlan1', virtual=True)
+    h.run('rear', 'rj11', 'voice', 7, ports['voice'], ['fxs0'])
+    return _hooked(sku, h, top_slots=(14, .5)) | {'rear_ports': ports, 'rear_parts': [('usb', 76, 5), ('usb', 92, 5), ('dc', 84, -7)]}
 
 
 def comtrend_grg4361():
@@ -2108,7 +2114,10 @@ def actiontec_xg99m():
              'voice': [(45, -5), (64, -5)]}
     sku = _r5b_desktop('actiontec-xg99m', 'actiontec', 208, 35, 150, 'XG-99M', [],
                        _led_row(-62, -5, ('PWR', 'PON', '10G', 'MOCA'), -12.5, pitch=22, lit=3))
-    return sku | {
+    h = Hooks().run('rear', 'sfp', 'gpon', 1, ports['sfp'], ['pon0'])   # RC4 round 3: pack-order hooks, top vents
+    h.run('rear', 'rj45', 'eth', 2, ports['rj45'], ['eth10g', 'eth1g'], leds='rj45')
+    h.run('rear', 'rj11', 'voice', 4, ports['voice'], ['fxs1', 'fxs2'])
+    return _hooked(sku, h, top_slots=(14, .5)) | {
         'rear_ports': ports,
         'rear_parts': [('coax', 86, 5), ('dc', 86, -7), ('reset', 98, -7)],
     }
@@ -2128,6 +2137,10 @@ def humax_bgw320():
              'voice': [(72, -58)]}
     sku = _r5b_desktop('humax-bgw320', 'humax', 200, 188, 100, 'BGW320-500', [],
                        [('led-green', 0, 50, 'STATUS', 40)], chamfer=12)
+    h = Hooks().run('rear', 'sfp', 'gpon', 1, ports['sfp'], ['pon0'])   # RC4 round 3: pack-order hooks (rj45 walk authored)
+    h.run('rear', 'rj45', 'eth', 2, ports['rj45'], ['wan-eth0', 'lan1', 'lan2', 'lan3', 'lan-multigig0'], leds='rj45')
+    h.run('rear', 'rj11', 'voice', 7, ports['voice'], ['fxs0'])
+    sku = _hooked(sku, h, top_slots=(12, .55))
     sku['front'] += [('line', -78, -48, 78, -48, .55, 'ink_dim'),
                      ('line', -78, 36, 78, 36, .35, 'ink_dim')]
     return sku | {
@@ -2221,7 +2234,9 @@ def solid_nbiu():
     return _r5_rack('solid-nbiu', 'solid', 482.6, 132.5, 455, 'ALLIANCE nBIU',
                     [('sfp', _grid(16, -165, pitch=19, rows=2, z=18), 1),
                      ('rj45', [(172, 18)], 1)],
-                    [('usb', 172, -18, 'USB', -28)], psus=2, fans=2)
+                    [('usb', 172, -18, 'USB', -28), ('led-green', 60, 40, 'PWR', 32), ('led-green', 75, 40, 'RUN', 32),
+                     ('led-off', 90, 40, 'ALM', 32)], psus=2, fans=2) | {
+        'vent_geo': [('slot', 75, -22, 130, 44, 9)]}  # RC4 round 3: LED / intake cues (positions authored)
 
 
 def benetel_ran650():

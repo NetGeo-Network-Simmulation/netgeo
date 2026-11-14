@@ -127,6 +127,10 @@ export const MODULE_ASSET_URLS: Readonly<Record<string, string>> = {
   'MA5800-X7-BLANK': '/3d/modules/ma5800-x7-blank.glb',
   'MA5800-X2-BLANK': '/3d/modules/ma5800-x2-blank.glb',
   'C620-BLANK': '/3d/modules/c620-blank.glb',
+  'V5600X7-BLANK': '/3d/modules/v5600x7-blank.glb',
+  'ISCOM6860-BLANK-SVC': '/3d/modules/iscom6860-blank-svc.glb',
+  'ISCOM6860-BLANK-SMC': '/3d/modules/iscom6860-blank-smc.glb',
+  'PDX701': '/3d/modules/pdx701.glb',
   'LIGHTSPAN-FX16-BLANK': '/3d/modules/lightspan-fx16-blank.glb',
   'DELL-R760-PSU-700W-TI-HLAC': '/3d/modules/dell-r760-psu-700w-ti-hlac.glb',
   'DELL-R760-PSU-800W-PT': '/3d/modules/dell-r760-psu-800w-pt.glb',
@@ -281,6 +285,9 @@ export function emptyModuleFor(chassis: string | undefined, slotId: string): str
   if (chassis === 'chassis-huawei-ma5800-x2' && !/^(psu|fan)/.test(slotId)) return 'MA5800-X2-BLANK';
   if (chassis === 'chassis-zte-zxa10-c620' && !/^(psu|fan)/.test(slotId)) return 'C620-BLANK';
   if (chassis === 'chassis-nokia-lightspan-fx16' && !slotId.startsWith('fan')) return 'LIGHTSPAN-FX16-BLANK';
+  if (chassis === 'chassis-vsol-v5600x7' && /^(svc|csmu|exp)/.test(slotId)) return 'V5600X7-BLANK';
+  if (chassis === 'chassis-raisecom-iscom6860' && slotId.startsWith('svc')) return 'ISCOM6860-BLANK-SVC';
+  if (chassis === 'chassis-raisecom-iscom6860' && slotId.startsWith('smc')) return 'ISCOM6860-BLANK-SMC';
   return undefined;
 }
 

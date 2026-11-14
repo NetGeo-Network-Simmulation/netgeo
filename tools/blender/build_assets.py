@@ -1144,34 +1144,24 @@ def build_forcepoint_n60l():
     remains UNVERIFIED. Exact offsets and vent pitch are proportional cues.
     No vendor artwork, text, CAD, photo or texture is used.
     """
-    clear_scene()
     w, d, h = 0.225, 0.150, 0.044
-    f0, r0 = -d / 2, d / 2
-    case = (0.23, 0.24, 0.25)
     panel = (0.08, 0.085, 0.09)
     nickel = (0.37, 0.39, 0.40)
     shadow = (0.004, 0.005, 0.006)
     green, amber = (0.20, 0.68, 0.30), (0.88, 0.48, 0.08)
-
-    painted_box('n60l-shell', (w, d - 0.006, h), (0, 0, 0), 'n60l-case', case, 0.32)
-    painted_box('n60l-front-panel', (w - 0.010, 0.002, h - 0.006),
-                (0, f0 + 0.002, 0), 'n60l-panel', panel, 0.18)
-    painted_box('n60l-rear-panel', (w - 0.010, 0.002, h - 0.006),
-                (0, r0 - 0.002, 0), 'n60l-panel', panel, 0.18)
+    # RC4 round 3: recessed panels with lip and cover seam (desktop: no ears); its own V side vents stay below.
+    f0, r0 = _detail_panels('n60l', w, d, h, panel, 0.18, ears=False, vents=False)
     # V side ventilation presence; pitch/count are proportional.
     for side in (-1, 1):
         for index in range(7):
             painted_box(f'n60l-side-vent-{side}-{index}', (0.0004, 0.010, 0.0025),
                         (side * (w / 2 + 0.0002), -0.030 + index * 0.010, 0),
-                        'n60l-shadow', shadow)
+                        'n60l-vent', shadow)
 
     # Front: Nano-SIM, USB, Ethernet indicator matrix, STATUS/MGMT/HA, LTE/PWR/SSD.
     painted_box('n60l-sim-slot', (0.020, 0.0008, 0.0023),
                 (-0.090, f0 + 0.0004, 0), 'n60l-shadow', shadow)
-    painted_box('n60l-front-usb-bezel', (0.014, 0.0010, 0.008),
-                (-0.061, f0 + 0.0009, 0), 'n60l-nickel', nickel, 0.52)
-    painted_box('n60l-front-usb-mouth', (0.0118, 0.0008, 0.0058),
-                (-0.061, f0 + 0.0004, 0), 'n60l-shadow', shadow)
+    switch_socket('n60l', 'n60l-front-usb', f0, 1, -0.061, 0, 0.014, 0.008, kind='usb')
     for col, x in enumerate((-0.025, -0.010)):
         for row, z in enumerate((0.013, 0.0045, -0.0045, -0.013)):
             painted_box(f'n60l-eth-led-{col}-{row}', (0.0025, 0.0006, 0.0025),
@@ -1184,11 +1174,8 @@ def build_forcepoint_n60l():
                     (0.072, f0 + 0.0003, z),
                     'n60l-led-amber' if index == 0 else 'n60l-led-green', amber if index == 0 else green)
 
-    def rear_socket(name, x, z, width=0.012, height=0.009):
-        painted_box(f'{name}-bezel', (width, 0.0010, height),
-                    (x, r0 - 0.0009, z), 'n60l-nickel', nickel, 0.52)
-        painted_box(f'{name}-mouth', (width - 0.002, 0.0008, height - 0.002),
-                    (x, r0 - 0.0004, z), 'n60l-shadow', shadow)
+    def rear_socket(name, x, z, width=0.012, height=0.009, kind='rj45', hook=None):
+        switch_socket('n60l', name, r0, -1, x, z, width, height, kind=kind, hook=hook)
 
     painted_cylinder('n60l-ground', 0.003, 0.002, (-0.098, r0 - 0.001, -0.011),
                      'n60l-nickel', nickel, 0.52)
@@ -1196,14 +1183,16 @@ def build_forcepoint_n60l():
                      'n60l-shadow', shadow)
     for col, x in enumerate((-0.047, -0.031)):
         for row, z in enumerate((0.007, -0.007)):
-            rear_socket(f'n60l-ether-{col}-{row}', x, z)
+            n = col * 2 + row + 1  # pack eth1..eth4, walked column by column (order UNVERIFIED)
+            rear_socket(f'n60l-ether-{col}-{row}', x, z, hook=(n, f'eth{n}', 'eth'))
     rear_socket('n60l-console', 0.006, 0.007)
-    rear_socket('n60l-rear-usb', 0.006, -0.007, 0.014, 0.008)
+    rear_socket('n60l-rear-usb', 0.006, -0.007, 0.014, 0.008, 'usb')
     painted_cylinder('n60l-power-button', 0.004, 0.0012, (0.083, r0 - 0.0006, -0.006),
                      'n60l-button', (0.20, 0.21, 0.22), 0.25)
     for index, x in enumerate((-0.098, 0.098)):
         painted_cylinder(f'n60l-lte-{index}', 0.004, 0.004, (x, r0 - 0.002, 0.014),
                          'n60l-nickel', nickel, 0.52)
+        painted_cylinder(f'n60l-lte-{index}-pin', 0.0012, 0.0005, (x, r0 + 0.00025, 0.014), 'n60l-shadow', shadow)
 
     compact_scene_by_material('n60l')
     export_visual_glb('brands/forcepoint/n60l.glb')
@@ -1942,7 +1931,7 @@ def build_baicells_neutrino430():
     for index, x in enumerate((-0.018, -0.006, 0.006, 0.018)):
         painted_box(f'neutrino430-led-{index}', (0.004, 0.006, 0.0006),
                     (x, -0.078, h / 2 + 0.0003),
-                    'neutrino430-red' if index == 3 else 'neutrino430-green',
+                    'neutrino430-led-red' if index == 3 else 'neutrino430-led-green',
                     red if index == 3 else green)
 
     # One thin edge is selected as the authored edge-strip orientation; the
@@ -1953,13 +1942,9 @@ def build_baicells_neutrino430():
                      (-0.035, f0 + 0.0006, 0), 'neutrino430-shadow', shadow)
     painted_cylinder('neutrino430-gps-sma', 0.004, 0.0016,
                      (-0.012, f0 + 0.0008, 0), 'neutrino430-nickel', nickel, 0.52)
-    for name, x, width, height in (
-        ('wan-poe', 0.018, 0.012, 0.009), ('opt-sfp', 0.050, 0.014, 0.0085),
-    ):
-        painted_box(f'neutrino430-{name}-bezel', (width, 0.0010, height),
-                    (x, f0 + 0.0009, 0), 'neutrino430-nickel', nickel, 0.52)
-        painted_box(f'neutrino430-{name}-mouth', (width - 0.002, 0.0008, height - 0.002),
-                    (x, f0 + 0.0004, 0), 'neutrino430-shadow', shadow)
+    # RC4 round 3: WAN/PoE+ and OPT as real cavities with pack-order hooks (wan-poe, opt).
+    switch_socket('neutrino430', 'neutrino430-wan-poe', f0, 1, 0.018, 0, 0.012, 0.009, kind='rj45', hook=(1, 'wan-poe', 'eth'))
+    switch_socket('neutrino430', 'neutrino430-opt-sfp', f0, 1, 0.050, 0, 0.014, 0.0085, kind='sfp', hook=(2, 'opt', 'sfp'))
     # Verified two-part mounting system, represented by a neutral back plate.
     painted_box('neutrino430-mount-plate', (0.130, 0.130, 0.002),
                 (0, 0, -h / 2 + 0.001), 'neutrino430-mount', (0.52, 0.53, 0.52), 0.30)
