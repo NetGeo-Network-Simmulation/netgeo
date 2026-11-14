@@ -20,6 +20,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PUBLIC = ROOT / "frontend" / "public"
+PASSIVE = {"odf", "patch", "duct"}
+SEALED = {"ap"}
 NON_DATA = {"console", "usb", "usb-a", "usb-c", "micro-usb", "mini-dp", "serial", "hdmi", "vga", "voice", "power"}
 
 
@@ -45,7 +47,8 @@ def stats(doc: dict) -> dict:
     return {
         "tris": tris, "prims": prims,
         "ports": sum(1 for n in names if re.fullmatch(r"port_\d+", n)),
-        "leds": sum(1 for n in names if n.startswith("led_")) + (1 if "leds" in names else 0),
+        "leds": sum(1 for n in names if n.startswith("led_")) + (1 if "leds" in names else 0)
+        + sum(1 for label in labels if "-led-" in label),
         "psu_bays": sum(1 for n in names if n.startswith(("psu_bay", "slot_psu"))),
         "fan_bays": sum(1 for n in names if n.startswith(("fan_bay", "slot_fan"))),
         "module_slots": sum(1 for n in names if n.startswith("slot_")),
@@ -67,6 +70,13 @@ def spec_by_glb() -> dict[str, dict]:
             except Exception as error:  # noqa: BLE001 - a spec that needs build-time context just stays unknown
                 print(f"[triage] {key}: spec unavailable ({error})", file=sys.stderr)
     return out
+
+
+def has_static_leds(sku: dict) -> bool:
+    """Painted (unhooked) LEDs / displays the fidelity builder bakes into the detail mesh."""
+    items = [i for side in ("extras", "fparts", "rparts") for i in sku.get(side) or [] if isinstance(i, (list, tuple)) and i]
+    return bool(sku.get("top_led") or (sku.get("cabinet") or {}).get("lcd")) or any(
+        str(i[0]).startswith("led") or i[0] == "lcd" for i in items)
 
 
 def has_vent_geo(sku: dict) -> bool:
@@ -99,6 +109,7 @@ def rows() -> list[dict]:
             seen.add(dev_id)
             dev = devices.get(dev_id, {})
             s = stats(gltf_json(glb))
+            sku = specs.get(asset["glb"])
             want_ports = sum(int(p.get("count") or 1) for p in dev.get("ports") or [] if str(p.get("type", "")).lower() not in NON_DATA)
             slots = dev.get("slots") or []
             want_psu = any("psu" in (s_.get("accepts") or []) for s_ in slots)
@@ -110,15 +121,18 @@ def rows() -> list[dict]:
                 missing.append("ports")
             elif want_ports and s["ports"] < want_ports:
                 missing.append(f"ports {s['ports']}/{want_ports}")
-            if s["leds"] == 0:
+            kind = dev.get("kind", "?")
+            passive = kind in PASSIVE
+            if s["leds"] == 0 and not passive and not (sku and has_static_leds(sku)):
                 missing.append("leds")
             if want_psu and not s["psu_bays"]:
                 missing.append("psu-anchor")
             if want_fan and not s["fan_bays"]:
                 missing.append("fan-anchor")
-            sku = specs.get(asset["glb"])
             s["vent_geo"] = s.pop("vent_named") or (has_vent_geo(sku) if sku else None)
-            if s["vent_geo"] is False:
+            if passive or kind in SEALED:
+                pass  # passive panels and sealed ceiling APs have no ventilation to model
+            elif s["vent_geo"] is False:
                 missing.append("vent-geo")
             elif s["vent_geo"] is None:
                 missing.append("vent?")

@@ -1,6 +1,6 @@
 """Memory-safe Blender launcher. Always go through this instead of calling `blender` directly.
 
-  python3 tools/blender/run_blender.py build [key ...]             # fidelity GLBs, up to 4 keys per Blender (none = all)
+  python3 tools/blender/run_blender.py build [key ...]             # fidelity keys or build_assets GLB stems, <= 4 per Blender (none = all fidelity)
   python3 tools/blender/run_blender.py render <glb> <prefix> [view ...] [--width 1600] [--samples 16]
   python3 tools/blender/run_blender.py render-many <outdir> <glb> [<glb> ...] [view ...] [--width N]   # <outdir>/<glb stem>-<view>.png
   python3 tools/blender/run_blender.py script <script.py> [args ...]  # any other script, same guard rails
@@ -352,15 +352,21 @@ def main():
     if opts.cmd == 'build':
         build = os.path.join(HERE, 'build_assets.py')
         keys = opts.rest
-        if not keys:
-            blender = find_blender()
-            probe = subprocess.run([blender, '--background', '--factory-startup', '--python', build, '--', '--list-fidelity'],
-                                   capture_output=True, text=True, check=False,
-                                   env=child_env(blender, opts.threads)).stdout
-            keys = next(line.split()[1:] for line in probe.splitlines() if line.startswith('FIDELITY_KEYS'))
+        blender = find_blender()
+        probe = subprocess.run([blender, '--background', '--factory-startup', '--python', build, '--', '--list-fidelity'],
+                               capture_output=True, text=True, check=False,
+                               env=child_env(blender, opts.threads)).stdout
+        fidelity = next(line.split()[1:] for line in probe.splitlines() if line.startswith('FIDELITY_KEYS'))
+        keys = keys or fidelity
+        # Anything that is not a fidelity key is a build_assets.py GLB file stem (e.g. corning-cch-01u, router-6671):
+        # that run builds the legacy models but writes only the requested files.
+        legacy = [k for k in keys if k not in fidelity]
+        keys = [k for k in keys if k in fidelity]
         group = pick_group(opts.group, 'build', desktop_active)
         jobs = [(build, ['--only-fidelity', *keys[i:i + group]], ' '.join(keys[i:i + group]))
                 for i in range(0, len(keys), group)]
+        jobs += [(build, ['--only-legacy', *legacy[i:i + group]], 'legacy ' + ' '.join(legacy[i:i + group]))
+                 for i in range(0, len(legacy), group)]
     elif opts.cmd == 'render-many':
         outdir, rest = opts.rest[0], opts.rest[1:]
         glbs, views = [a for a in rest if a.endswith('.glb')], [a for a in rest if not a.endswith('.glb')]

@@ -365,14 +365,26 @@ def _build_rollout(key, out):
     m = fx.Model(sku['prefix'], sku)
     if sku.get('top_radome'):
         rx, ry, hz = sku['W'] / 2, sku['L'] / 2, sku['H'] / 2
-        outline = fx.rect_poly(0, 0, sku['W'], sku['L'], chamfer=sku.get('chamfer', 18))
+        # RC4 round 2: rounded corners (arc, not one chamfer cut) and a 3 mm bevel into a slightly smaller radome top.
+        rad, bev = sku.get('chamfer', 18), 3.0
+        outline = _rounded_rect(sku['W'], sku['L'], rad)
+        top_ol = _rounded_rect(sku['W'] - 2 * bev, sku['L'] - 2 * bev, rad - bev)
         logo_x, logo_y, logo_w, logo_h = sku.get('round_logo', (0, 20, 70, 16))
         logo_hole = fx.rect_poly(logo_x, logo_y, logo_w, logo_h)
-        m.fill('face', [outline, logo_hole], hz, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
+        m.fill('face', [top_ol, logo_hole], hz, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
         m.fill('shell', [outline], -hz, -1, spec.swatch_uv('ear-white'), plane='z')
         for (x0, y0), (x1, y1) in zip(outline, outline[1:] + outline[:1]):
-            m.face('shell', [(x0, y0, -hz), (x1, y1, -hz), (x1, y1, hz), (x0, y0, hz)],
+            m.face('shell', [(x0, y0, -hz), (x1, y1, -hz), (x1, y1, hz - bev), (x0, y0, hz - bev)],
                    (0, 0), Vector((y1 - y0, x0 - x1, 0)))
+        for (a, b), (c, d) in zip(zip(outline, outline[1:] + outline[:1]), zip(top_ol, top_ol[1:] + top_ol[:1])):
+            m.face('shell', [(a[0], a[1], hz - bev), (b[0], b[1], hz - bev), (d[0], d[1], hz), (c[0], c[1], hz)],
+                   (0, 0), Vector((b[1] - a[1], a[0] - b[0], bev)))
+        if sku.get('top_led'):
+            lx, ly = sku['top_led']
+            m.box('jack-plastic', (lx, ly, hz + .25), (7, 7, .5), skip='-z')
+            m.box('led-green', (lx, ly, hz + .6), (4, 4, .4), skip='-z')
+        for item in sku.get('hooks', ()):  # side port plate sits on the front (-y) wall
+            m.empty(item['name'], item['x'], -ry, item['z'], **item['extras'], plane='front')
         m.part = 'logo'
         m.face('logo', [(logo_x - logo_w / 2, logo_y - logo_h / 2, hz),
                         (logo_x + logo_w / 2, logo_y - logo_h / 2, hz),
@@ -456,6 +468,12 @@ def _build_rollout(key, out):
         m.box('contact-gold', (-61, f0 + 3.8, -1.8), (8.5, 5.5, 1.1), skip='+y -z')
         m.box('led-green', (sku['W'] / 2 - .5, 30, -1), (1, 10, 8), skip='+x')
     populated = sku.get('populated_ports', {})
+    if sku.get('top_slots'):  # desktop vent slots across the top, toward the rear (count / depth share authored)
+        n, frac = sku['top_slots']
+        sl, yc = sku['L'] * frac, r0 - sku['L'] * frac / 2 - 8
+        for k in range(n):
+            x = -sku['W'] * .34 + k * (sku['W'] * .68) / max(1, n - 1)
+            m.box('cavity', (x, yc, sku['H'] / 2 + .15), (2.4, sl, .3), skip='-z')
     _ports(front, sku.get('ports', {}), populated)
     _ports(rear, sku.get('rear_ports', {}), populated)
     _extras(front, sku.get('extras', ()))
@@ -604,6 +622,16 @@ def build_asr9006(out):
 
 def _rollout(key):
     return lambda out: _build_rollout(key, out)
+
+
+def _rounded_rect(w, l, r, n=6):
+    """Rectangle (x, y) with arc corners of radius r, `n` segments per corner, counter-clockwise."""
+    pts = []
+    for cx, cy, a0 in ((w / 2 - r, -l / 2 + r, -90), (w / 2 - r, l / 2 - r, 0), (-w / 2 + r, l / 2 - r, 90), (-w / 2 + r, -l / 2 + r, 180)):
+        for i in range(n + 1):
+            a = math.radians(a0 + 90 * i / n)
+            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    return pts
 
 
 def _build_server(key, out):
@@ -755,6 +783,113 @@ def _build_power(key, out):
 
 def _power(key):
     return lambda out: _build_power(key, out)
+
+
+def _louvres(m, p, x0, x1, zc, h, n, slat='shell', depth=9.0, tilt=6.0):
+    """Real louvre band on plane `p`: `n` slots cut through the plate, each with an angled blade (top edge `tilt` mm
+    inside, bottom edge on the plate), side walls and a dark back. Returns the slot holes for the plate fill."""
+    holes, pitch = [], h / n
+    for k in range(n):
+        zt = zc + h / 2 - k * pitch
+        zb = zt - pitch * .72
+        holes.append(fx.ccw([(x0, zb), (x1, zb), (x1, zt), (x0, zt)]))
+        top, back = p.inn(tilt), p.inn(depth)
+        blade = [(x0, top, zt), (x1, top, zt), (x1, p.y, zb), (x0, p.y, zb)]
+        want = Vector((0, p.side, 0)) + Vector((0, 0, 1))
+        if slat == 'shell':
+            m.face('shell', blade, (0, 0), want)
+            m.face('shell', [(x0, p.y, zt), (x1, p.y, zt), (x1, top, zt), (x0, top, zt)], (0, 0), Vector((0, 0, -1)))
+        else:
+            m.quad(slat, blade, want)
+        for x, nx in ((x0, 1), (x1, -1)):
+            m.quad('cavity-wall', [(x, p.y, zb), (x, back, zb), (x, back, zt), (x, p.y, zt)], Vector((nx, 0, 0)))
+        m.fill('detail', [holes[-1]], back, p.side, 'cavity')
+    return holes
+
+
+def _shell_quads(m, pts_list):
+    for pts, normal in pts_list:
+        m.face('shell', pts, (0, 0), Vector(normal))
+
+
+def build_cabinet(key, out):
+    """Floor UPS cabinet (RC4 round 2): chamfered body on a recessed plinth, header with logo / LCD in a raised bezel,
+    a door recessed into the frame with hinge knuckles, a pull handle and angled-slat louvres, and a louvred rear.
+    The W x H x L envelope is the pack (V) figure; door, louvre, hinge, handle and plinth sizes are authored cues."""
+    sku = spec.SKUS[key]()
+    cab = sku['cabinet']
+    W, H, L = sku['W'], sku['H'], sku['L']
+    m = fx.Model(sku['prefix'], sku)
+    b, P = 10.0, cab['plinth']                       # edge chamfer, plinth height
+    hx, ztop, zb = W / 2, H / 2, -H / 2 + P
+    yF, yR = -L / 2 + 3.0, L / 2 - 3.0               # faces 3 mm inside the envelope: the LCD bezel / handle fit in front
+    x0, x1, z1 = -hx + b, hx - b, ztop - b
+    quads = []
+    for y, s in ((yF, -1), (yR, 1)):                 # front/rear chamfer ring (sides + top), corners closed
+        yi = y - s * b
+        quads += [([(x0, y, zb), (x0, y, z1), (-hx, yi, z1), (-hx, yi, zb)], (-1, s, 0)),
+                  ([(x1, y, zb), (hx, yi, zb), (hx, yi, z1), (x1, y, z1)], (1, s, 0)),
+                  ([(x0, y, z1), (x1, y, z1), (x1, yi, ztop), (x0, yi, ztop)], (0, s, 1)),
+                  ([(x0, y, z1), (-hx, yi, z1), (-hx, yi, ztop)], (-1, s, 1)), ([(x0, y, z1), (-hx, yi, ztop), (x0, yi, ztop)], (-1, s, 1)),
+                  ([(x1, y, z1), (hx, yi, ztop), (hx, yi, z1)], (1, s, 1)), ([(x1, y, z1), (x1, yi, ztop), (hx, yi, ztop)], (1, s, 1)),
+                  ([(x0, y, zb), (x1, y, zb), (hx, yi, zb), (-hx, yi, zb)], (0, 0, -1))]
+    yf, yr = yF + b, yR - b
+    quads += [([(-hx, yf, zb), (-hx, yr, zb), (-hx, yr, ztop), (-hx, yf, ztop)], (-1, 0, 0)),
+              ([(hx, yf, zb), (hx, yf, ztop), (hx, yr, ztop), (hx, yr, zb)], (1, 0, 0)),
+              ([(-hx, yf, ztop), (-hx, yr, ztop), (hx, yr, ztop), (hx, yf, ztop)], (0, 0, 1)),
+              ([(-hx, yf, zb), (hx, yf, zb), (hx, yr, zb), (-hx, yr, zb)], (0, 0, -1))]
+    _shell_quads(m, quads)
+    # plinth / kick plate, recessed 22 mm on every side
+    m.box('ear-black', (0, 0, -H / 2 + P / 2), (W - 44, L - 50, P), skip='+z')
+
+    front = fx.Panel(m, yF, -1, lambda x, y, z: spec.uv_front(sku, x, z), W - 2 * b, H)
+    outline = [(x0, zb), (x1, zb), (x1, z1), (x0, z1)]
+    dx0, dx1, dz0, dz1 = x0 + 22, x1 - 22, zb + 22, cab['door_top']
+    door = front.hole([(dx0, dz0), (dx1, dz0), (dx1, dz1), (dx0, dz1)])
+    yD = yF + 14.0                                   # door face recessed into the frame
+    m.wall('psu-body', door, yF, yD, inward=True)
+    door_p = fx.Plane(m, yD, -1)
+    holes = []
+    for zc, h, n in cab['louvres']:
+        holes += _louvres(m, door_p, dx0 + 40, dx1 - 40, zc, h, n)
+    m.fill('shell', [fx.ccw([(dx0, dz0), (dx1, dz0), (dx1, dz1), (dx0, dz1)])] + holes, yD, -1, (0, 0))
+    for zc in (dz0 + 90, (dz0 + dz1) / 2, dz1 - 90):  # hinge knuckles on the left door edge
+        m.box('nickel', (dx0 + 5, yD - 5, zc), (7, 10, 46), skip='+y')
+    hz = (dz0 + dz1) / 2
+    m.box('psu-handle', (dx1 - 34, yD - 8, hz), (14, 9, 170), skip='+y')
+    for dzh in (-78, 78):
+        m.box('nickel-dark', (dx1 - 34, yD - 2, hz + dzh), (18, 4, 18), skip='+y')
+    m.box('screw', (dx1 - 34, yD - 1, hz - 110), (10, 2, 10), skip='+y')   # key lock
+    lcd = cab.get('lcd')
+    if lcd:
+        _, lx, lz, lw, lh, lit = lcd
+        fx.lcm(front, lx, lz, lw, lh)
+        fx.lcd_bars(front, lx, lz, lw, lh, lit)
+        bw, bh, t = lw + 18, lh + 18, 9.0              # raised bezel frame standing 3 mm proud of the header
+        for c, sz in (((lx, yF - 1.5, lz + bh / 2 - t / 2), (bw, 3, t)), ((lx, yF - 1.5, lz - bh / 2 + t / 2), (bw, 3, t)),
+                      ((lx - bw / 2 + t / 2, yF - 1.5, lz), (t, 3, bh - 2 * t)), ((lx + bw / 2 - t / 2, yF - 1.5, lz), (t, 3, bh - 2 * t))):
+            m.box('jack-plastic', c, sz, skip='+y')
+        for i, (sx, sw) in enumerate(((lx + lw / 2 + 24, 'led-green'), (lx + lw / 2 + 24, 'led-amber'))):
+            m.frustum('jack-plastic', sw, sx, yF, lz + 14 - 28 * i, 3.2, 2.6, 1.2, -1, n=14)
+    fx.logo(front, sku)
+    m.fill('face', [fx.ccw(outline)] + front.holes, yF, -1, front.uv)
+
+    rear = fx.Panel(m, yR, 1, lambda x, y, z: spec.uv_rear(sku, x, z), W - 2 * b, H)
+    rh = []
+    for zc, h, n in cab['rear_louvres']:
+        rh += _louvres(m, rear, x0 + 60, x1 - 60, zc, h, n, slat='nickel-dark')
+    m.fill('face', [fx.ccw(outline)] + rh, yR, 1, rear.uv)
+    objs = m.finish(fx.make_materials(sku['prefix'], sku['skin']))
+    for name, x, z in cab.get('anchors', ()):
+        anchor = bpy.data.objects.new(name, None)
+        anchor.empty_display_type = 'PLAIN_AXES'
+        anchor.location = Vector((x, -L / 2 + .1, z)) * .001
+        bpy.context.scene.collection.objects.link(anchor)
+        objs.append(anchor)
+    fx.export(objs, out)
+    return objs
+
+
 
 
 def build_delta_dps2900b(out):
@@ -1049,8 +1184,8 @@ BUILDERS = {
     'vertiv-netsure7100': (_power('vertiv-netsure7100'), os.path.join('brands', 'vertiv', 'netsure-7100-17k5.glb')),
     'vertiv-pss4850': (_power('vertiv-pss4850'), os.path.join('brands', 'vertiv', 'pss4850-23gv.glb')),
     'vertiv-invcassette': (_power('vertiv-invcassette'), os.path.join('brands', 'vertiv', 'netsure-inverter-cassette.glb')),
-    'delta-dph80k': (_power('delta-dph80k'), os.path.join('brands', 'delta', 'modulon-dph-80k.glb')),
-    'huawei-ups5000e': (_power('huawei-ups5000e'), os.path.join('brands', 'huawei', 'ups5000-e-120k-fm.glb')),
+    'delta-dph80k': (lambda out: build_cabinet('delta-dph80k', out), os.path.join('brands', 'delta', 'modulon-dph-80k.glb')),
+    'huawei-ups5000e': (lambda out: build_cabinet('huawei-ups5000e', out), os.path.join('brands', 'huawei', 'ups5000-e-120k-fm.glb')),
     'ale-os6560': (_rollout('ale-os6560'), os.path.join('brands', 'ale', 'os6560-p48x4.glb')),
     'juniper-ex4400': (_rollout('juniper-ex4400'), os.path.join('brands', 'juniper', 'ex4400-48p.glb')),
     'zte-5960-4m': (_rollout('zte-5960-4m'), os.path.join('brands', 'zte', 'zxr10-5960-4m-hc.glb')),

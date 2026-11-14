@@ -2038,14 +2038,20 @@ def _r5b_round_ap(prefix, skin, diameter, height, model, port_count):
 
 def _r5b_square_ap(prefix, skin, width, height, model, port_count, chamfer=24):
     brand = {'logo': (-width * .25, 0, min(8, width * .035)), 'title': (0, 0, 1, 'l'), 'line': None}
+    # RC4 round 2: pack eth0 hook on the side port plate (ordinal 1) and a radome status LED (position authored).
+    hooks = Hooks().run('front', 'rj45', 'eth', 1, [((i - (port_count - 1) / 2) * 18, 0) for i in range(port_count)],
+                        [f'eth{i}' for i in range(port_count)])
     return _ap(prefix, skin, width, height, width, model,
                _grid(port_count, -(port_count - 1) * 10, pitch=20, rows=1), brand,
-               chamfer=chamfer) | {'top_radome': True}
+               chamfer=chamfer) | {'top_radome': True, 'hooks': hooks.items, 'top_led': (width * .30, -width * .30)}
 
 
 def fiberhome_an5506():
-    return _r5b_desktop('fiberhome-an5506', 'fiberhome', 112, 27.5, 112, 'AN5506-01-A',
-                        [('sc', [(-18, -4)], 1), ('rj45', [(18, -4)], 1)])  # pack: 1 GPON (SC/APC) + 1 GE, not an SFP cage
+    sku = _r5b_desktop('fiberhome-an5506', 'fiberhome', 112, 27.5, 112, 'AN5506-01-A',
+                       [('sc', [(-18, -4)], 1), ('rj45', [(18, -4)], 1)])  # pack: 1 GPON (SC/APC) + 1 GE, not an SFP cage
+    h = Hooks().run('front', 'sc-apc', 'gpon', 1, [(-18, -4)], ['pon0'])
+    h.run('front', 'rj45', 'eth', 2, [(18, -4)], ['lan0'], leds='rj45')
+    return _hooked(sku, h, top_slots=(8, 0.62))
 
 
 def skyworth_gn630v():
@@ -2073,7 +2079,10 @@ def comtrend_grg4361():
     ports = {'sfp': [(-40, -7)], 'rj45': [(0, -7)], 'voice': [(34, -7)]}
     sku = _r5b_desktop('comtrend-grg4361', 'comtrend', 148, 46, 98, 'GRG-4361', [],
                        _led_row(-42, -7, ('PWR', 'GPON', '10G', 'PHONE'), -16, pitch=22, lit=2))
-    return sku | {
+    h = Hooks().run('rear', 'sfp', 'gpon', 1, ports['sfp'], ['pon0'])
+    h.run('rear', 'rj45', 'eth', 2, ports['rj45'], ['lan0'], leds='rj45')
+    h.run('rear', 'rj11', 'voice', 3, ports['voice'], ['fxs0'])
+    return _hooked(sku, h, top_slots=(12, 0.55)) | {
         'rear_ports': ports,
         'rear_parts': [('reset', 55, -7), ('dc', 66, 7)],
         'top': [('vents', -58, -35, 58, 35, 7, 3.2, 'slot')],
@@ -2109,7 +2118,9 @@ def vantiva_fxa530z():
     ports = {'sfp': [(-28, -6)], 'rj45': [(18, -6)]}
     sku = _r5b_desktop('vantiva-fxa530z', 'vantiva', 148, 40.75, 105, 'FXA530Z', [],
                        _led_row(-28, -6, ('PWR', 'PON', '10G'), -15, pitch=22, lit=2))
-    return sku | {'rear_ports': ports, 'rear_parts': [('dc', 55, -6)]}
+    h = Hooks().run('rear', 'sfp', 'gpon', 1, ports['sfp'], ['pon0'])
+    h.run('rear', 'rj45', 'eth', 2, ports['rj45'], ['eth0'], leds='rj45')
+    return _hooked(sku, h, top_slots=(12, 0.55)) | {'rear_ports': ports, 'rear_parts': [('dc', 55, -6)]}
 
 
 def humax_bgw320():
@@ -2786,15 +2797,19 @@ def vertiv_inverter():
 
 
 def _cabinet(prefix, skin, W, H, L, model, logo, lcd=None):
-    door = [('frame', -W / 2 + 15, -H / 2 + 40, W / 2 - 15, H / 2 - 40, .8, 'ink_dim')]
-    pm = [('anchor', f'pm{i + 1}', 0, 180 - 88.9 * i) for i in range(4)]  # module bay positions UNVERIFIED
-    # RC4 shape triage: the door read as a flat painted slab. Real intake slot bands (top and bottom of the door) and a
-    # recessed door pull give a floor cabinet its depth; band sizes, counts and the pull position are authored cues.
-    vw, top_z = W - 140, H / 2 - 260 if not lcd else min(H / 2 - 260, lcd[2] - lcd[4] / 2 - 130)  # clear of logo / LCD
-    shape = [('ventslots', 0, top_z, vw, 220, 18, 5.0), ('ventslots', 0, -H / 2 + 260, vw, 300, 24, 5.0),
-             ('sock', W / 2 - 42, 0, 18, 180)]
-    return _pwr(prefix, skin, W, H, L, model, None, logo, front=door, fparts=([lcd] if lcd else []) + shape + pm, atlas_w=256,
-                rparts=[('ventslots', 0, 0, W - 160, H - 220, 40, 6.0)])  # rear exhaust: real slots, no longer painted
+    """Floor UPS cabinet for fidelity_devices.build_cabinet: header (logo, model, optional LCD) above a recessed door
+    with louvre bands, plinth and a louvred rear. Door/louvre/plinth sizes and the module anchors are authored cues."""
+    lz, lh = logo[1], logo[2]
+    header = min(lz - lh / 2, lcd[2] - lcd[4] / 2 if lcd else lz - lh / 2) - 40   # door top sits below logo and LCD
+    plinth = 90.0
+    door_h = header - (-H / 2 + plinth + 22)
+    louvres = [(header - 40 - 110, 220, 14), (-H / 2 + plinth + 60 + 150, 300, 18)]
+    if door_h < 900:   # short cabinet: one centred band
+        louvres = [(-H / 2 + plinth + 22 + door_h / 2, door_h * .45, 14)]
+    pm = [(f'slot_pm{i + 1}', 0, 180 - 88.9 * i) for i in range(4)]  # module bay positions UNVERIFIED
+    sku = _pwr(prefix, skin, W, H, L, model, None, logo, atlas_w=256)
+    return sku | {'cabinet': {'plinth': plinth, 'door_top': header, 'louvres': louvres, 'lcd': lcd,
+                              'rear_louvres': [(plinth / 2 + 20, H - plinth - 260, 46)], 'anchors': pm}}
 
 
 def delta_dph80k():
