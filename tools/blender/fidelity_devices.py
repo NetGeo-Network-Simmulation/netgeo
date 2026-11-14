@@ -344,8 +344,11 @@ def _rear_parts(m, rear, sku):
         elif kind == 'dc':
             m.frustum('nickel-dark', 'bore', x, rear.y, z, 4.8, 3.2, .1, rear.side, n=16)
         elif kind == 'coax':  # N-type / 4.3-10 bulkhead: hex flange, threaded barrel, dark bore (RC4 round 3)
-            plate = sku.get('outdoor') and abs(x) < sku['W'] * .29 and abs(z) < sku['H'] * .30
-            _rf_connector(m, rear, x, z, 4.0 if plate else 10.0, recessed=False)
+            if not sku.get('outdoor'):  # indoor box: no room behind the envelope, the connector sits in a well
+                _rf_connector(m, rear, x, z, 0.0)
+            else:
+                plate = abs(x) < sku['W'] * .29 and abs(z) < sku['H'] * .30
+                _rf_connector(m, rear, x, z, 4.0 if plate else 10.0, recessed=False)
         elif kind == 'aisg':  # 8-pin circular AISG: knurled coupling ring on a short barrel
             m.frustum('nickel-dark', 'nickel-dark', x, rear.y, z, 7.0, 7.0, 3.0, rear.side, n=12)
             m.frustum('nickel-dark', 'bore', x, rear.out(3.0), z, 5.6, 5.2, 4.0, rear.side, n=16)
@@ -1366,8 +1369,12 @@ def _board_module(out, label, width, height, depth, ports, skin='cisco'):
     sku = spec.c9300()
     prefix = label.lower().replace('+', 'p').replace(' ', '-')
     m = fx.Model(prefix, sku)
-    panel = fx.Panel(m, -.1, -1, spec.swatch_uv('psu-body'), width, height, skirt=2, chamfer=.7)
-    m.box('psu-body', (0, depth / 2, 0), (width, depth, height), skip='-y')
+    # RC4 round 3: a board's faceplate sits 2.75 mm into the slot so its ejector levers can stand proud of it while the
+    # module still ends at the slot face (y = -0.1, the published envelope); a filler panel stays flush.
+    filler = not ports and not label
+    rec = 0.0 if filler else 2.75
+    panel = fx.Panel(m, -.1 + rec, -1, spec.swatch_uv('psu-body'), width, height, skirt=2, chamfer=.7)
+    m.box('psu-body', (0, (depth + rec) / 2, 0), (width, depth - rec, height), skip='-y')
 
     total = sum(count for _, count in ports)
     max_w = max((17.2 if kind == 'qsfp' else 13.4 if kind in ('sfp', 'sfp+') else 11.9
@@ -1392,7 +1399,6 @@ def _board_module(out, label, width, height, depth, ports, skin='cisco'):
             else:
                 fx.socket(panel, x, z, 14, 8)
         cursor += count
-    filler = not ports and not label
     for x in (-width / 2 + 4.5, width / 2 - 4.5):
         fx.screw(panel, x, -height / 2 + 4.5, r=1.35)
         if filler:  # filler panel: captive screw at both ends, no LEDs
@@ -1400,18 +1406,19 @@ def _board_module(out, label, width, height, depth, ports, skin='cisco'):
     if not filler:
         for x, sw in ((-width / 2 + 5, 'led-green'), (-width / 2 + 10, 'led-off')):
             fx.led(panel, x, height / 2 - 4.5, sw, r=.7)
-    # RC4 round 3: real ejector levers standing 2.8 mm proud (pivot block + lever + dark finger notch); they were 0.1 mm
-    # flush cues. A filler gets a small pull tab instead.
+    # Real ejector levers from the recessed faceplate out to the slot face (pivot block, lever, dark finger notch);
+    # they used to be 0.1 mm flush cues.
+    lever_y, lever_d = (rec - .1) / 2 - .05, rec
     if filler:
-        m.box('psu-handle', (0, -1.0, 0), (min(18, width * .3), 2.0, min(6, height * .4)), skip='+y')
+        pass
     elif height > 100:
         for z, sz in ((-height / 2 + 14, 1), (height / 2 - 14, -1)):
-            m.box('nickel-dark', (width / 2 - 4, -1.0, z + sz * 8), (6, 2.0, 5), skip='+y')
-            m.box('psu-handle', (width / 2 - 4, -1.4, z), (5, 2.8, 20), skip='+y')
-            m.box('cavity', (width / 2 - 4, -2.85, z - sz * 6), (3, .1, 4), skip='+y')
+            m.box('nickel-dark', (width / 2 - 4, rec - 1.0, z + sz * 8), (6, 2.0, 5), skip='+y')
+            m.box('psu-handle', (width / 2 - 4, lever_y, z), (5, lever_d, 20), skip='+y')
+            m.box('cavity', (width / 2 - 4, -.11, z - sz * 6), (3, .02, 4), skip='+y')
     else:
-        m.box('psu-handle', (width / 2 - 5, -1.4, 0), (6, 2.8, height - 12), skip='+y')
-        m.box('cavity', (width / 2 - 5, -2.85, height / 2 - 10), (3.5, .1, 4), skip='+y')
+        m.box('psu-handle', (width / 2 - 5, lever_y, 0), (6, lever_d, height - 12), skip='+y')
+        m.box('cavity', (width / 2 - 5, -.11, height / 2 - 10), (3.5, .02, 4), skip='+y')
     panel.build()
     # Reuse the vendor atlas; module labels are geometry, so no per-part texture is needed.
     materials = fx.make_materials('c9300', skin)
@@ -1828,8 +1835,12 @@ def _rect_module(out, label, width, height, depth, skin='cisco'):
     """-48 V rectifier: vented front, power/protection/alarm LEDs and a bottom pull handle."""
     sku = spec.c9300()
     m = fx.Model('rect', sku)
-    panel = fx.Panel(m, -.1, -1, spec.swatch_uv('psu-body'), width, height, skirt=2, chamfer=.7)
-    m.box('psu-body', (0, depth / 2, 0), (width, depth, height), skip='-y')
+    # RC4 round 3: a board's faceplate sits 2.75 mm into the slot so its ejector levers can stand proud of it while the
+    # module still ends at the slot face (y = -0.1, the published envelope); a filler panel stays flush.
+    filler = not ports and not label
+    rec = 0.0 if filler else 2.75
+    panel = fx.Panel(m, -.1 + rec, -1, spec.swatch_uv('psu-body'), width, height, skirt=2, chamfer=.7)
+    m.box('psu-body', (0, (depth + rec) / 2, 0), (width, depth - rec, height), skip='-y')
     tall = height > 100
     fx.vent_slots(panel, 0, 6 if tall else -3, width - 16, 56 if tall else height * .45, 9)
     for x, sw in zip((-20, 0, 20), ('led-green', 'led-amber', 'led-red')):
