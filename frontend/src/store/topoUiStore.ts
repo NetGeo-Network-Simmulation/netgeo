@@ -29,7 +29,7 @@ function loadRouting(): Record<string, EdgeRouting> {
 }
 
 interface TopoUiState {
-  /** Edge routing per project id (persisted); missing = orthogonal default. */
+  /** Edge routing per project id (persisted); missing = straight default. */
   edgeRouting: Record<string, EdgeRouting>;
   setEdgeRouting: (projectId: string, mode: EdgeRouting) => void;
   tool: TopoTool;
@@ -97,6 +97,6 @@ export const useTopoUiStore = create<TopoUiState>((set) => ({
   setDeleteSelected: (deleteSelected) => set({ deleteSelected }),
 }));
 
-/** Routing for a project, orthogonal unless the user chose curve. */
+/** Routing for a project: straight unless the user chose curve (a stored legacy 'orthogonal' reads as straight). */
 export const routingOf = (m: Record<string, EdgeRouting>, id: string | null): EdgeRouting =>
-  (id && m[id]) || DEFAULT_EDGE_ROUTING;
+  id && m[id] === 'curve' ? 'curve' : DEFAULT_EDGE_ROUTING;

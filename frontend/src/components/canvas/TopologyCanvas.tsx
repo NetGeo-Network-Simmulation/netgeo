@@ -33,9 +33,11 @@ import {
 import '@xyflow/react/dist/style.css';
 import { useToast } from '@/components/ui/Toast';
 import { Search, Plus, X, Waypoints, Cable as CableIcon, Undo2 } from 'lucide-react';
-import { DeviceNode, type DeviceNodeData } from './DeviceNode';
+import { DeviceNode, STATUS_LABEL, type DeviceNodeData } from './DeviceNode';
 import { PulseEdge } from './PulseEdge';
 import { ConnectionLine } from './ConnectionLine';
+import { LinkLabels } from './LinkLabels';
+import { parallelBends } from './edgeRouting';
 import { OverlayChips } from './OverlayChips';
 import { hierarchyLayout } from './hierarchyLayout';
 import { PortPopover } from '@/components/topology/PortPopover';
@@ -163,6 +165,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           type: 'device',
           position: { x: n.x, y: n.y },
           selected: n.id === selectedNodeId,
+          ariaLabel: `${n.name}, ${n.kind}, ${STATUS_LABEL[n.status]}`,
           data: {
             name: n.name,
             kind: n.kind,
@@ -190,9 +193,10 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     return map;
   }, [pulses]);
 
-  const rfEdges: Edge[] = useMemo(
-    () =>
-      Array.from(linksMap.values()).map((l) => {
+  const rfEdges: Edge[] = useMemo(() => {
+    const ends = Array.from(linksMap.values(), (l) => ({ id: l.id, source: ifaceNodeId(nodesMap, l.a_iface), target: ifaceNodeId(nodesMap, l.b_iface) }));
+    const bends = parallelBends(ends, routing);
+    return Array.from(linksMap.values()).map((l) => {
         const cable = cableByLink.get(l.id);
         const visual = topologyEdgeVisual({
           media: cable?.media,
@@ -206,11 +210,16 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         // On a protocol overlay, keep only edges whose both ends are members.
         const onOverlay =
           !protoActive || (memberById(nodesMap, source, overlays) && memberById(nodesMap, target, overlays));
+        const end = endData(nodesMap, l, visual.statusFill);
         return {
           id: l.id,
           source,
           target,
           type: 'pulse',
+          // Controlled edges: selection must come from the store or the selected styling never shows (F09).
+          selected: l.id === selectedLinkId,
+          // Accessible name instead of the link UUID (F20).
+          ariaLabel: `${nodesMap.get(source)?.name ?? 'Unknown'} ${end.aPort ?? ''} to ${nodesMap.get(target)?.name ?? 'Unknown'} ${end.bPort ?? ''}`.replace(/ +/g, ' ').trim(),
           animated: false,
           style: {
             stroke: visual.stroke,
@@ -230,15 +239,16 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             statusFill: visual.statusFill,
             zigzag: visual.zigzag,
             rails: visual.rails,
-            ...endData(nodesMap, l, visual.statusFill),
+            ...end,
+            bend: bends.get(l.id) ?? 0,
             // Stashed for onReconnect rollback (not rendered).
             a_iface: l.a_iface,
             b_iface: l.b_iface,
           },
         } as Edge;
-      }),
-    [linksMap, nodesMap, cableByLink, pulseByLink, overlays, protoActive],
-  );
+      });
+  }, [linksMap, nodesMap, cableByLink, pulseByLink, overlays, protoActive, routing, selectedLinkId]);
+  const [hoverEdgeId, setHoverEdgeId] = useState<string | null>(null);
 
   /* --- Node drag: local move now, persist on drag-stop --------------------- */
   const onNodesChange = useCallback(
@@ -577,7 +587,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   };
 
   return (
-    <div className="h-full w-full" onDragOver={onDragOver} onDrop={onDrop} onDoubleClick={onDoubleClick}>
+    <div className={cn('h-full w-full', tool === 'link' && 'ng-link-mode')} onDragOver={onDragOver} onDrop={onDrop} onDoubleClick={onDoubleClick}>
       <ReactFlow
         onInit={(inst) => {
           rfRef.current = inst;
@@ -600,6 +610,8 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         onReconnect={onReconnect}
         onPaneClick={() => select({ nodeId: null, linkId: null })}
         onEdgeClick={(_e, edge) => select({ linkId: edge.id })}
+        onEdgeMouseEnter={(_e, edge) => setHoverEdgeId(edge.id)}
+        onEdgeMouseLeave={() => setHoverEdgeId(null)}
         connectionMode={ConnectionMode.Loose}
         // BUG-02: links are made by DRAGGING a port to another port. Disabling
         // click-to-connect kills React Flow's pending click-connect state — the
@@ -622,14 +634,14 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         defaultEdgeOptions={{ type: 'pulse', reconnectable: true }}
       >
         <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--ng-border)" />
+        <LinkLabels edges={rfEdges} activeId={hoverEdgeId ?? selectedLinkId} />
         <Controls position="bottom-right" className="!border-fg/10 !bg-fg/5 backdrop-blur">
           <ControlButton
-            onClick={() => projectId && setEdgeRouting(projectId, routing === 'orthogonal' ? 'curve' : 'orthogonal')}
-            title={routing === 'orthogonal' ? 'Cables: right-angle (click for curves)' : 'Cables: curved (click for right-angle)'}
-            aria-label="Toggle cable routing"
+            onClick={() => projectId && setEdgeRouting(projectId, routing === 'straight' ? 'curve' : 'straight')}
+            aria-label={routing === 'straight' ? 'Cables: straight. Switch to gentle curves' : 'Cables: curved. Switch to straight'}
           >
             <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.5">
-              <path d={routing === 'orthogonal' ? 'M2 12V4h6v8h6' : 'M2 12C2 4 14 12 14 4'} />
+              <path d={routing === 'straight' ? 'M2 13L14 3' : 'M2 13Q4 4 14 3'} />
             </svg>
           </ControlButton>
         </Controls>

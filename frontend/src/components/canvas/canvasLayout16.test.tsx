@@ -3,7 +3,6 @@ import { ReactFlowProvider } from '@xyflow/react';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { LinkModel, NodeKind, NodeModel } from '@/api/types';
-import { edgeLabelAnchor } from './edgeRouting';
 import { DeviceNode } from './DeviceNode';
 import { vendorBadge } from '@/components/icons/NetworkDeviceIcon';
 import { hierarchyLayout } from './hierarchyLayout';
@@ -28,25 +27,18 @@ describe('canvas RC3 fixture', () => {
     expect(Math.min(...loose.map((q) => q.x))).toBeGreaterThan(linkedMaxX);
     expect(new Set(loose.map((q) => q.x)).size).toBeLessThanOrEqual(4);
   });
-  it('edge label stays off both node boxes, hidden when short or zoomed out', () => {
-    const a = pos.get('n2')!, b = pos.get('n4')!;
-    const [top, bot] = a.y <= b.y ? [a, b] : [b, a];
-    // floating edges attach at the node-box borders
-    const [s, t] = [{ x: top.x + W / 2, y: top.y + H }, { x: bot.x + W / 2, y: bot.y }];
-    expect(edgeLabelAnchor(s.x, s.y, t.x, t.y, 1, false)).toBeNull(); // too short to clear both captions
-    expect(edgeLabelAnchor(0, 0, 60, 0, 1, false)).toBeNull(); // 1 m link
-    const l = edgeLabelAnchor(s.x, s.y, t.x, t.y, 1, true)!; // selected: shown, ~100x18 box
-    for (const q of [a, b]) {
-      const hit = Math.abs(l.x - (q.x + W / 2)) < W / 2 + 50 && Math.abs(l.y - (q.y + H / 2)) < H / 2 + 9;
-      expect(hit).toBe(false);
-    }
-  });
-  it('canvas sources: no uppercase/mono text, handles invisible until hover', () => {
-    for (const f of ['DeviceNode.tsx', 'PulseEdge.tsx', 'OverlayChips.tsx']) {
+  it('canvas sources: no uppercase/mono text, handles hidden outside Link mode, no native tooltips', () => {
+    for (const f of ['DeviceNode.tsx', 'PulseEdge.tsx', 'OverlayChips.tsx', 'LinkLabels.tsx']) {
       const src = readFileSync(`src/components/canvas/${f}`, 'utf8');
       expect(src).not.toMatch(/uppercase|font-mono|text-transform/);
     }
-    expect(readFileSync('src/components/canvas/DeviceNode.tsx', 'utf8')).toMatch(/!opacity-0[^"]*group-hover:!opacity-100/);
+    const node = readFileSync('src/components/canvas/DeviceNode.tsx', 'utf8');
+    expect(node).toContain('className="ng-port-handle"');
+    expect(node).not.toMatch(/\btitle=/); // the desktop webview paints native tooltips as a black box
+    expect(readFileSync('src/components/canvas/PulseEdge.tsx', 'utf8')).not.toContain('<title>{data');
+    const css = readFileSync('src/theme/globals.css', 'utf8');
+    expect(css).toMatch(/\.react-flow__handle\.ng-port-handle \{\s*opacity: 0;/);
+    expect(css).toMatch(/\.ng-link-mode \.react-flow__node:hover \.react-flow__handle\.ng-port-handle/);
   });
   it('rendered captions: singular sentence-case kind, whatever the pack data casing', () => {
     const cases: [string, string][] = [['ROUTERS:ccr2116', 'Router'], ['SWITCHES:crs326', 'Switch'], ['FIREWALLS:pa3410', 'Firewall'], ['POWER:ups', 'Power']];
