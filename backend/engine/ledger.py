@@ -39,18 +39,18 @@ class Ledger:
         return self
 
     def _on_event(self, now: float, event: SimEvent) -> None:
-        self.seq += 1
-        record = {
-            "seq": self.seq,
-            "t": round(now, 9),
-            "type": event.type.name,
-            "node": event.node_id or "",
-            **_payload_fields(event.payload),
-        }
+        # Hot path (one call per dispatched event): payload fields -- and with
+        # them the one frame.summary() per event -- are computed once and
+        # reused for both the record and the digest line.
+        self.seq = seq = self.seq + 1
+        t = round(now, 9)
+        kind = event.type.name
+        node = event.node_id or ""
+        fields = _payload_fields(event.payload)
+        record = {"seq": seq, "t": t, "type": kind, "node": node, **fields}
         self.records.append(record)
         self._hash.update(
-            f'{record["seq"]}|{record["t"]:.9f}|{record["type"]}|'
-            f'{record["node"]}|{record.get("link", "")}|{record.get("info", "")}\n'.encode()
+            f'{seq}|{t:.9f}|{kind}|{node}|{fields.get("link", "")}|{fields.get("info", "")}\n'.encode()
         )
 
     def hash(self) -> str:
