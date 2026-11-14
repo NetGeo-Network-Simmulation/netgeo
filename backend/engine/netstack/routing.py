@@ -24,7 +24,7 @@ from ipaddress import (
 from typing import TYPE_CHECKING, Any
 
 from engine.events import EventType, SimEvent
-from engine.netstack.addr import ALL_NODES_V6, ALL_ROUTERS_V6, BROADCAST_MAC, MacAddr
+from engine.netstack.addr import ALL_NODES_V6, ALL_ROUTERS_V6, BROADCAST_MAC, LIMITED_BROADCAST, MacAddr
 from engine.netstack.device import L3Device
 from engine.netstack.frames import (
     ETH_IPV4,
@@ -905,7 +905,7 @@ class Router(L3Device):
             self._forward(net, iface, pkt)
             return
 
-        broadcastish = str(pkt.dst) == "255.255.255.255" or (
+        broadcastish = pkt.dst == LIMITED_BROADCAST or (
             iface.ip and pkt.dst == iface.ip.network.broadcast_address
         )
         if self.owns_ip(pkt.dst) or broadcastish or pkt.dst.is_multicast:

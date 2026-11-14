@@ -21,6 +21,7 @@ from ipaddress import (
 from typing import Self
 
 BROADCAST_MAC = "ff:ff:ff:ff:ff:ff"
+LIMITED_BROADCAST = IPv4Address("255.255.255.255")
 STP_MULTICAST_MAC = "01:80:c2:00:00:00"
 
 # Well-known IPv6 group addresses (RFC 4291).
@@ -143,6 +144,7 @@ __all__ = [
     "ALL_NODES_V6",
     "ALL_ROUTERS_V6",
     "BROADCAST_MAC",
+    "LIMITED_BROADCAST",
     "LINK_LOCAL_NET",
     "STP_MULTICAST_MAC",
     "IPv4Address",

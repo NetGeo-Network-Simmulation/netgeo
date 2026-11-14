@@ -185,7 +185,14 @@ class Interface:
         return self.ips[0] if self.ips else None
 
     def has_ip(self, addr: IPv4Address) -> bool:
-        return any(i.ip == addr for i in self.ips)
+        # Hot path (every routed frame): compare the ints already held by the
+        # IPv4Interface entries instead of building a fresh ``i.ip`` per entry.
+        # Exact type check keeps the old ``i.ip == addr`` answer (False) for
+        # non-addresses, IPv6 and IPv4Interface arguments.
+        if type(addr) is not IPv4Address:
+            return False
+        a = int(addr)
+        return any(int(i) == a for i in self.ips)
 
     # ----- IPv6 addressing -------------------------------------------------
     @property

@@ -24,6 +24,7 @@ from engine.events import EventType, SimEvent
 from engine.netstack.addr import (
     ALL_ROUTERS_V6,
     BROADCAST_MAC,
+    LIMITED_BROADCAST,
     MacAddr,
     ipv6_multicast_mac,
     slaac_address,
@@ -701,7 +702,7 @@ class Host(L3Device):
             return
 
         pkt = payload
-        broadcastish = str(pkt.dst) == "255.255.255.255" or (
+        broadcastish = pkt.dst == LIMITED_BROADCAST or (
             iface.ip and pkt.dst == iface.ip.network.broadcast_address
         )
         if not (self.owns_ip(pkt.dst) or broadcastish):
