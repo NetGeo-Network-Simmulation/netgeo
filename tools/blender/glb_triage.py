@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PUBLIC = ROOT / "frontend" / "public"
 PASSIVE = {"odf", "patch", "duct"}
-SEALED = {"ap"}
+SEALED = {"ap", "pdu"}  # sealed ceiling APs and fanless rack PDUs: no vents to model
 NON_DATA = {"console", "usb", "usb-a", "usb-c", "micro-usb", "mini-dp", "serial", "hdmi", "vga", "voice", "power"}
 
 
@@ -75,13 +75,13 @@ def spec_by_glb() -> dict[str, dict]:
 def has_static_leds(sku: dict) -> bool:
     """Painted (unhooked) LEDs / displays the fidelity builder bakes into the detail mesh."""
     items = [i for side in ("extras", "fparts", "rparts") for i in sku.get(side) or [] if isinstance(i, (list, tuple)) and i]
-    return bool(sku.get("top_led") or (sku.get("cabinet") or {}).get("lcd")) or any(
+    return bool(sku.get("top_led") or sku.get("cabinet")) or any(
         str(i[0]).startswith("led") or i[0] == "lcd" for i in items)
 
 
 def has_vent_geo(sku: dict) -> bool:
     items = [i for side in ("front", "rear", "top", "fparts", "rparts") for i in sku.get(side) or [] if isinstance(i, (list, tuple)) and i]
-    return bool(sku.get("vent_geo")) or any(i[0] in ("ventslots", "vent-hex", "vent_hex", "zigzag") for i in items)
+    return bool(sku.get("vent_geo") or sku.get("top_slots") or (sku.get("cabinet") or {}).get("louvres")) or any(i[0] in ("ventslots", "vent-hex", "vent_hex", "zigzag") for i in items)
 
 
 def pack_devices() -> dict[str, dict]:

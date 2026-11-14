@@ -869,8 +869,11 @@ def build_cabinet(key, out):
         for c, sz in (((lx, yF - 1.5, lz + bh / 2 - t / 2), (bw, 3, t)), ((lx, yF - 1.5, lz - bh / 2 + t / 2), (bw, 3, t)),
                       ((lx - bw / 2 + t / 2, yF - 1.5, lz), (t, 3, bh - 2 * t)), ((lx + bw / 2 - t / 2, yF - 1.5, lz), (t, 3, bh - 2 * t))):
             m.box('jack-plastic', c, sz, skip='+y')
-        for i, (sx, sw) in enumerate(((lx + lw / 2 + 24, 'led-green'), (lx + lw / 2 + 24, 'led-amber'))):
-            m.frustum('jack-plastic', sw, sx, yF, lz + 14 - 28 * i, 3.2, 2.6, 1.2, -1, n=14)
+        led_x, led_z = lx + lw / 2 + 24, lz + 14
+    else:
+        led_x, led_z = x1 - 60, (dz1 + z1) / 2
+    for i, sw in enumerate(('led-green', 'led-amber')):  # normal / alarm indicators in the header (authored cue)
+        m.frustum('jack-plastic', sw, led_x, yF, led_z - 28 * i, 3.2, 2.6, 1.2, -1, n=14)
     fx.logo(front, sku)
     m.fill('face', [fx.ccw(outline)] + front.holes, yF, -1, front.uv)
 
