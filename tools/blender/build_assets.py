@@ -1148,7 +1148,7 @@ def build_forcepoint_n60l():
     No vendor artwork, text, CAD, photo or texture is used.
     """
     w, d, h = 0.225, 0.150, 0.044
-    panel = (0.08, 0.085, 0.09)
+    panel = (0.03, 0.031, 0.034)  # dark faceplate (RC4 r4: 0.08 read mid grey)
     nickel = (0.37, 0.39, 0.40)
     shadow = (0.004, 0.005, 0.006)
     green, amber = (0.20, 0.68, 0.30), (0.88, 0.48, 0.08)

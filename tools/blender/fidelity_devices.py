@@ -420,7 +420,6 @@ def _build_rollout(key, out):
         seg = 128  # 64 showed visible flat-shading bands on the side wall
         ring = [(rx * math.cos(2 * math.pi * i / seg), ry * math.sin(2 * math.pi * i / seg)) for i in range(seg)]
         logo_x, logo_y, logo_w, logo_h = sku.get('round_logo', (0, 20, 70, 16))
-        pw = 18 * (len(sku.get('ports', {}).get('rj45', ())) or 2) + 6  # port plate: 42 mm for the two-port cAP ax
         logo_hole = fx.rect_poly(logo_x, logo_y, logo_w, logo_h)
         # RC4 round 3: radome dome (cosine profile from the rim up to a flat crown that carries the face atlas and
         # logo), an LED ring on the crown and a mounting plate under the base. The published height is the crown.
@@ -442,14 +441,35 @@ def _build_rollout(key, out):
             a0, a1 = 2 * math.pi * i / 48, 2 * math.pi * (i + 1) / 48
             pts = [(r_led * math.cos(a0), r_led * math.sin(a0)), (r_led * math.cos(a1), r_led * math.sin(a1)),
                    ((r_led - 2.4) * math.cos(a1), (r_led - 2.4) * math.sin(a1)), ((r_led - 2.4) * math.cos(a0), (r_led - 2.4) * math.sin(a0))]
-            m.quad(led_sw, [(x, y, hz + .08) for x, y in pts], Vector((0, 0, 1)))
-        m.fill('shell', [ring], -hz, -1, spec.swatch_uv('ear-white'), plane='z')
-        m.box('ear-silver', (0, 0, -hz + 1.6), (min(rx, ry) * 1.1, min(rx, ry) * 1.1, 3.2), skip='+z')
-        for x, y in ((-rx * .38, 0), (rx * .38, 0), (0, -ry * .38), (0, ry * .38)):
-            m.box('screw', (x, y, -hz - .1), (6, 6, .3), skip='+z')
+            m.quad(led_sw, [(x, y, hz + .05) for x, y in pts], Vector((0, 0, 1)))
+        # RC4 round 4: the RJ-45 port(s) sit recessed in a pocket on the underside, inside the mounting-plate area, as
+        # on the real units; the visible rim is clean. Pocket: open at the base, ports on its -y wall, cable exits down.
+        count = len(sku.get('ports', {}).get('rj45', ())) or 2
+        pk_w, pk_d, pk_h = 18 * count + 8, 20.0, min(15.0, hz * 2 - dome - 4)
+        pk_y1 = min(rx, ry) * .18
+        pk_y0 = pk_y1 - pk_d
+        pocket = fx.ccw(fx.rect_poly(0, (pk_y0 + pk_y1) / 2, pk_w, pk_d))
+        m.fill('shell', [ring, pocket], -hz, -1, spec.swatch_uv('ear-white'), plane='z')
+        zc = -hz + pk_h
+        m.face('shell', [(-pk_w / 2, pk_y0, zc), (pk_w / 2, pk_y0, zc), (pk_w / 2, pk_y1, zc), (-pk_w / 2, pk_y1, zc)],
+               (0, 0), Vector((0, 0, -1)))
+        for x, nx in ((-pk_w / 2, 1), (pk_w / 2, -1)):
+            m.face('shell', [(x, pk_y0, -hz), (x, pk_y1, -hz), (x, pk_y1, zc), (x, pk_y0, zc)], (0, 0), Vector((nx, 0, 0)))
+        m.face('shell', [(-pk_w / 2, pk_y1, -hz), (pk_w / 2, pk_y1, -hz), (pk_w / 2, pk_y1, zc), (-pk_w / 2, pk_y1, zc)],
+               (0, 0), Vector((0, -1, 0)))
+        port_y, port_z = pk_y0 + .6, -hz + pk_h / 2
+        port_panel = fx.Panel(m, port_y, 1, spec.swatch_uv('ear-white'), pk_w, pk_h, chamfer=0)
+        port_panel.outer = fx.rect_poly(0, port_z, pk_w, pk_h)
+        for i in range(count):
+            fx.rj45(port_panel, (i - (count - 1) / 2) * 18, port_z, leds=('led-off', 'led-off'))
+        # mounting plate as a ring around the pocket (the plate's centre opening clears the cable)
+        r_in, r_out = min(rx, ry) * .30, min(rx, ry) * .52
+        plate = [(r_out * math.cos(2 * math.pi * i / 48), r_out * math.sin(2 * math.pi * i / 48)) for i in range(48)]
+        hole = [(r_in * math.cos(2 * math.pi * i / 48), r_in * math.sin(2 * math.pi * i / 48)) for i in range(48)]
+        m.fill('detail', [plate, fx.ccw(hole)], -hz - .05, -1, 'ear-silver', plane='z')  # envelope tolerance: <0.3 mm proud
+        for x, y in ((-r_out * .78, 0), (r_out * .78, 0), (0, -r_out * .78), (0, r_out * .78)):
+            m.box('screw', (x, y, -hz - .12), (6, 6, .1), skip='+z')
         for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
-            if min(y0, y1) < -ry + 2 and abs((x0 + x1) / 2) < pw / 2 + 3:
-                continue
             m.face('shell', [(x0, y0, -hz), (x1, y1, -hz), (x1, y1, zr), (x0, y0, zr)],
                    (0, 0), Vector((x0 + x1, y0 + y1, 0)))
         m.part = 'logo'
@@ -457,22 +477,13 @@ def _build_rollout(key, out):
                         (logo_x + logo_w / 2, logo_y + logo_h / 2, hz), (logo_x - logo_w / 2, logo_y + logo_h / 2, hz)],
                lambda x, y, z: (((x - logo_x) / logo_w) + .5, (y - logo_y) / logo_h + .5), Vector((0, 0, 1)))
         m.part = None
-        count = len(sku.get('ports', {}).get('rj45', ())) or 2
-        port_panel = fx.Panel(m, -ry + .5, -1, spec.swatch_uv('ear-white'), pw, 22, chamfer=4)
-        for i in range(count):
-            fx.rj45(port_panel, (i - (count - 1) / 2) * 20, 0, leds=('led-off', 'led-off'))
         port_panel.build()
-        for item in sku.get('hooks', ()):  # round APs have no front/rear plane: anchors only (top = radios/ring, rim = RJ-45 plate)
+        for item in sku.get('hooks', ()):  # round APs: anchors only (top = radios/ring, ports = underside pocket wall)
             if item['plane'] == 'top':
                 m.empty(item['name'], item['x'], item['z'], hz, **item['extras'], plane='top')
             else:
-                m.empty(item['name'], item['x'], -ry, item['z'], **item['extras'], plane='front')
-        margin, top_m = hz - 11, zr - 11  # frame above / below the 22 mm port plate; the upper one stops at the dome rim
-        for z, hgt in ((-(11 + margin / 2), margin), (11 + top_m / 2, top_m)):
-            if hgt > .2:
-                m.box('ear-white', (0, -ry + 1, z), (pw + 6, 2, hgt), skip='+y')
-        for x in (-(pw / 2 + 2), pw / 2 + 2):
-            m.box('ear-white', (x, -ry + 1, 0), (4, 2, 22), skip='+y')
+                k = item['extras'].get('ordinal', 1) - 1
+                m.empty(item['name'], (k - (count - 1) / 2) * 18, port_y, port_z, **item['extras'], plane='bottom')
         objs = m.finish(fx.make_materials(sku['prefix'], sku['skin']))
         fx.export(objs, out)
         return objs
@@ -506,6 +517,10 @@ def _build_rollout(key, out):
     _ports(front, sku.get('ports', {}), populated)
     _ports(rear, sku.get('rear_ports', {}), populated)
     _extras(front, sku.get('extras', ()))
+    if sku.get('light_bar'):  # front status light bar in a dark bezel (stays within 0.3 mm of the front plane)
+        lx, lz, lw, lh = sku['light_bar']
+        m.box('jack-plastic', (lx, f0 - .1, lz), (lw + 4, .2, lh + 3), skip='+y')
+        m.box('led-green', (lx, f0 - .25, lz), (lw, .1, lh), skip='+y')
     for x, z, w, depth, h, swatch in sku.get('front_protrusions', ()):
         # `L` is the published body depth; explicit protrusions may extend the
         # model to a separately published overall depth without fattening the
@@ -524,8 +539,14 @@ def _build_rollout(key, out):
         conn = [z for pts in sku.get('ports', {}).values() for _, z in pts] + [z for _, z in sku.get('coax', ())]
         z_lo = max(-sku['H'] * .45, max(conn) + 14) if conn else -sku['H'] * .45
         z_hi = sku['H'] * .45
-        m.box('ear-white', (0, f0 - 3, (z_lo + z_hi) / 2), (sku['W'] * .92, 6, z_hi - z_lo), skip='-y')
-        m.box('ear-edge', (0, f0 - 6, (z_lo + z_hi) / 2), (sku['W'] * .84, .8, (z_hi - z_lo) * .91), skip='-y')
+        if sku.get('front_fins'):  # die-cast heat-sink face: vertical fins over the whole band above the connectors
+            n_f = int(sku['W'] * .88 // 10)
+            for i in range(n_f):
+                x = -sku['W'] * .44 + 5 + i * 10
+                m.box('ear-silver', (x, f0 - 2.75, (z_lo + z_hi) / 2), (2.2, 5.5, z_hi - z_lo), skip='+y')
+        else:
+            m.box('ear-white', (0, f0 - 3, (z_lo + z_hi) / 2), (sku['W'] * .92, 6, z_hi - z_lo), skip='-y')
+            m.box('ear-edge', (0, f0 - 6, (z_lo + z_hi) / 2), (sku['W'] * .84, .8, (z_hi - z_lo) * .91), skip='-y')
         for kind_pts in sku.get('ports', {}).values():
             for x, z in kind_pts:
                 _gland(m, x, f0, z, -1)

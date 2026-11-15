@@ -268,6 +268,8 @@ SKINS = {
 # Official-photo finishes for single SKUs (FG-120G is white; PA-3410 front plate is light grey with dark port frames).
 SKINS['fortinet-white'] = dict(SKINS['fortinet'], shell=(226, 228, 230), face=(238, 240, 242), rear=(204, 206, 208), top=(232, 234, 236),
                                ink=(38, 40, 44), ink_dim=(108, 112, 118), ear='ear-white')
+SKINS['huawei-dark'] = dict(SKINS['huawei'], shell=(40, 42, 45), face=(52, 54, 57), rear=(46, 48, 51), top=(46, 48, 51),
+                           ink=(232, 234, 236), ink_dim=(150, 154, 158), ear='ear-black')
 SKINS['paloalto-light'] = dict(SKINS['paloalto'], face=(218, 221, 224), rear=(150, 154, 160), ink=(34, 36, 40), ink_dim=(96, 100, 106))
 
 # Server/storage skins use neutral authored materials and generated wordmarks;
@@ -348,7 +350,7 @@ for _name, _face, _accent, _aspect, _light in (
     ('fiberhome', (238, 239, 236), (31, 122, 184), 4.3, True),
     ('skyworth', (242, 242, 239), (0, 126, 188), 4.4, True),
     ('glcom', (239, 240, 237), (25, 142, 92), 3.8, True),
-    ('comtrend', (34, 36, 39), (29, 111, 173), 4.4, False),
+    ('comtrend', (236, 237, 234), (29, 111, 173), 4.4, True),  # ONU: white plastic (paint unverified, RC4 r4)
     ('hitron', (44, 47, 51), (39, 143, 199), 3.9, False),
     ('actiontec', (235, 237, 235), (230, 92, 38), 4.5, True),
     ('vantiva', (235, 236, 233), (118, 72, 159), 3.8, True),
@@ -862,7 +864,8 @@ def _olt_shelf(prefix, skin, W, H, L, model, slot_ids, slot_width, rear_frus=Non
 
 
 def huawei_bbu5900():
-    return _modular_shelf('huawei-bbu5900', 'huawei', 442, 86, 310, 'BBU5900', 8)
+    # RC4 round 4: not the light-grey MA5800 shelf paint; colour unverified, so matte dark grey per the colour rule.
+    return _modular_shelf('huawei-bbu5900', 'huawei-dark', 442, 86, 310, 'BBU5900', 8)
 
 
 def huawei_ma5800_x7():
@@ -2137,6 +2140,9 @@ def humax_bgw320():
              'voice': [(72, -58)]}
     sku = _r5b_desktop('humax-bgw320', 'humax', 200, 188, 100, 'BGW320-500', [],
                        [('led-green', 0, 50, 'STATUS', 40)], chamfer=12)
+    # RC4 r4: front status light bar and a ventilation grille band (positions/sizes authored, LED colour as the spec row)
+    sku['vent_geo'] = [('slot', 0, -66, 150, 26, 7)]
+    sku['light_bar'] = (0, 62, 56, 3.2)
     h = Hooks().run('rear', 'sfp', 'gpon', 1, ports['sfp'], ['pon0'])   # RC4 round 3: pack-order hooks (rj45 walk authored)
     h.run('rear', 'rj45', 'eth', 2, ports['rj45'], ['wan-eth0', 'lan1', 'lan2', 'lan3', 'lan-multigig0'], leds='rj45')
     h.run('rear', 'rj11', 'voice', 7, ports['voice'], ['fxs0'])
@@ -2266,7 +2272,7 @@ def samsung_mt6402():
 
 def mavenir_mr44ea():
     sku = _outdoor('mavenir-mr44ea', 'mavenir', 400, 144, 295, 'B12 4T4R MR44EA', [], [])
-    return sku | {
+    return sku | {'front_fins': True,  # RC4 r4: heat-sink fin face instead of a plain radome slab (fin pitch authored)
         'rear_ports': {'sfp28': [(-14, -47), (14, -47)]},
         'rear_parts': [('coax', x, -47) for x in (-112, -78, 78, 112)]
                       + [('aisg', 150, -47), ('alarm', 172, -47), ('dc', -155, -47)],
