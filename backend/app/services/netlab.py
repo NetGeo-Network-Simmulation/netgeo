@@ -23,7 +23,8 @@ Node ``intent`` fields understood by the builder (all optional):
     ipv6_ra: {"enabled": true, "interval": 30}   # routers: advertise /64s
     vrrp: [{"iface": "eth0", "vrid": 10, "vip": "192.168.1.254",
             "priority": 120, "adv_interval": 1.0, "preempt": true}]
-    lag: [{"name": "po1", "members": ["eth1", "eth2"], "mode": "lacp"}]
+    lag: [{"name": "po1", "members": ["eth1", "eth2"], "mode": "lacp"|"passive"|"static",
+           "rate": "fast"|"slow", "max_bundle": N}]
     ospf: {"enabled": true, "router_id": "1.1.1.1", "hello": 10,
            "areas": {"eth0": 0, "eth1": 1}, "default_originate": false,
            "redistribute": {"static": {"metric": 20, "metric_type": 2}}}
@@ -36,6 +37,11 @@ Node ``intent`` fields understood by the builder (all optional):
     bgp: {"asn": 65001, "router_id": "1.1.1.1",
           "neighbors": [{"ip": "10.0.0.2", "asn": 65002}],
           "networks": ["198.51.100.0/24"]}
+          # optional: "ebgp_requires_policy": true (RFC 8212; default off),
+          # "prefix_lists": {"PL": [{"action", "prefix", "ge", "le"}]},
+          # "route_maps": {"RM": [{"seq", "action", "match": {...}, "set": {...}}]}
+          # (see bgp.RouteMap.parse), neighbor "route_map_in"/"route_map_out": "RM",
+          # "next_hop_self": true
     mpls: true                             # routers: run LDP-lite label dist.
           # or {"enabled": true, "label_base": 100} for a distinct label space
     vrf: {"<iface-name>": {"name": "red", "rd": "65000:1",
@@ -62,6 +68,8 @@ Node ``intent`` fields understood by the builder (all optional):
           # IPv6 rules use "src6"/"dst6" (IPv6Network strings) instead of
           # "src"/"dst", and proto "icmpv6"; "icmp_type" matches
           # IcmpMessage/Icmpv6Message.type (e.g. 135/136 = NDP NS/NA).
+          # "src_port" matches the L4 source port; "proto" may also be a
+          # protocol / IPv6 Next Header number as a string ("58").
 """
 from __future__ import annotations
 
@@ -69,6 +77,7 @@ import asyncio
 import contextlib
 import hashlib
 import logging
+import re
 import threading
 import time
 from collections import defaultdict
@@ -85,7 +94,7 @@ from app.services.events import get_bus
 from engine.netstack import Network
 from engine.netstack.cli import CliSession
 from engine.netstack.device import Device, Host, L3Device
-from engine.netstack.protocols.bgp import BgpProcess
+from engine.netstack.protocols.bgp import BgpProcess, RouteMap
 from engine.netstack.protocols.isis import IsisProcess
 from engine.netstack.protocols.mpls import L3vpnProcess, LdpProcess
 from engine.netstack.protocols.ospf import OspfProcess
@@ -233,8 +242,10 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
                 str(lag["name"]),
                 [str(m) for m in lag.get("members") or []],
                 mode=str(lag.get("mode", "lacp")),
+                rate=str(lag.get("rate", "fast")),
+                max_bundle=int(lag["max_bundle"]) if lag.get("max_bundle") is not None else None,
             )
-        except (KeyError, ValueError) as exc:
+        except (KeyError, ValueError, TypeError) as exc:
             logger.warning("%s: bad lag config %r: %s", dev.name, lag, exc)
 
     arp_cfg = intent.get("arp") or {}
@@ -362,15 +373,28 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
             asn=int(bgp_cfg["asn"]),
             router_id=bgp_cfg.get("router_id"),
             keepalive_interval=float(bgp_cfg.get("keepalive", 30.0)),
+            ebgp_requires_policy=bool(bgp_cfg.get("ebgp_requires_policy", False)),
         )
+        rmaps: dict[str, RouteMap] = {}
+        for name, entries in (bgp_cfg.get("route_maps") or {}).items():
+            try:
+                rmaps[str(name)] = RouteMap.parse(entries, bgp_cfg.get("prefix_lists") or {})
+            except (KeyError, ValueError, TypeError, re.error) as exc:
+                logger.warning("%s: bad route-map %r: %s", dev.name, name, exc)
+                rmaps[str(name)] = RouteMap()   # a broken policy denies rather than permits
         for nb in bgp_cfg.get("neighbors") or []:
             try:
+                rm_in, rm_out = nb.get("route_map_in"), nb.get("route_map_out")
                 proc.add_neighbor(
                     nb["ip"],
                     int(nb["asn"]),
                     rr_client=bool(nb.get("rr_client", False)),
                     prefix_list_in=nb.get("prefix_list_in"),
                     prefix_list_out=nb.get("prefix_list_out"),
+                    next_hop_self=bool(nb.get("next_hop_self", False)),
+                    # an unknown route-map name denies everything (empty map = implicit deny)
+                    route_map_in=rmaps.get(rm_in, RouteMap()) if rm_in else None,
+                    route_map_out=rmaps.get(rm_out, RouteMap()) if rm_out else None,
                 )
             except (KeyError, ValueError) as exc:
                 logger.warning("%s: bad bgp neighbor %r: %s", dev.name, nb, exc)
@@ -504,6 +528,7 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
                         src6=IPv6Network(r["src6"]) if r.get("src6") else None,
                         dst6=IPv6Network(r["dst6"]) if r.get("dst6") else None,
                         dst_port=int(r["dst_port"]) if r.get("dst_port") else None,
+                        src_port=int(r["src_port"]) if r.get("src_port") else None,
                         icmp_type=(
                             int(r["icmp_type"]) if r.get("icmp_type") is not None else None
                         ),

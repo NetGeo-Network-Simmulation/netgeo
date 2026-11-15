@@ -6,8 +6,18 @@ matches the standard it claims to implement. An oracle test runs the
 **same topology** on our sim engine and on a real NOS (FRR, today) and
 compares only the outcome the RFC actually mandates.
 
-See `test_oracle_ospf.py` for the first (and so far only) case: OSPF
-DR/BDR election (RFC 2328 §9.4/§7.3).
+Cases so far: `test_oracle_ospf.py` (OSPF DR/BDR election, RFC 2328
+§9.4/§7.3), `test_oracle_sr_ospf.py`, `test_oracle_bgp.py` (RFC 4271
+§9.1.2.2 tie-breaks), `test_oracle_bgp_policy.py` (route maps, communities,
+prefix-list ge/le, RFC 8212), `test_oracle_isis.py` (DIS election and
+preemption, ISO 10589 §8.4.5; SPF metric) and `test_oracle_ipv6.py` (ND
+address resolution, RFC 4861 §7.2; static routing and Hop Limit expiry,
+RFC 8200 §3 / RFC 4443 §3.3). There is no OSPFv3 in the sim yet, so no
+OSPFv3 case.
+
+IPv6 forwarding in an emulated FRR node: `/proc/sys` is read-only in a
+rootless container and the `frr` kind sets no `net.ipv6.conf.all.forwarding`
+sysctl, so `test_oracle_ipv6.py` adds it at create time for that test only.
 
 ## What counts as a valid oracle comparison
 

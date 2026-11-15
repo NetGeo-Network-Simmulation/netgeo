@@ -275,9 +275,11 @@ class AclRule:
     dst6: IPv6Network | None = None
     dst_port: int | None = None
     icmp_type: int | None = None                # matches IcmpMessage/Icmpv6Message.type
+    src_port: int | None = None
 
     def matches(self, pkt: Ipv4Packet | Ipv6Packet) -> bool:
-        if self.proto is not None and pkt.proto_name != self.proto:
+        # ``proto`` is a name ("tcp") or a protocol / RFC 8200 §3 Next Header number ("6")
+        if self.proto is not None and self.proto not in (pkt.proto_name, str(pkt.proto)):
             return False
         if isinstance(pkt, Ipv6Packet):
             if self.src is not None or self.dst is not None:
@@ -307,6 +309,8 @@ class AclRule:
             # like the fixed IPv4 header does across fragments.
             if port != self.dst_port:
                 return False
+        if self.src_port is not None and getattr(pkt.payload, "src_port", None) != self.src_port:
+            return False
         return self.icmp_type is None or getattr(pkt.payload, "type", None) == self.icmp_type
 
     def as_dict(self) -> dict:
@@ -318,6 +322,7 @@ class AclRule:
             "src6": str(self.src6) if self.src6 else None,
             "dst6": str(self.dst6) if self.dst6 else None,
             "dst_port": self.dst_port,
+            "src_port": self.src_port,
             "icmp_type": self.icmp_type,
         }
 
@@ -593,6 +598,10 @@ class Router(L3Device):
         self.ra_interval = 30.0
         self.acl_in: dict[str, list[AclRule]] = {}    # iface name -> rules
         self.acl_out: dict[str, list[AclRule]] = {}
+        # IPv6-only ACLs (``ipv6 traffic-filter`` / ``family inet6 filter``): when an iface has one,
+        # IPv6 packets use it instead of ``acl_in``/``acl_out``, and IPv4 never sees it.
+        self.acl6_in: dict[str, list[AclRule]] = {}
+        self.acl6_out: dict[str, list[AclRule]] = {}
         # NAT
         self.nat_inside: set[str] = set()             # iface names
         self.nat_outside: str | None = None
@@ -712,6 +721,12 @@ class Router(L3Device):
                 for ip in cand.ips:
                     if next_hop in ip.network:
                         return cand, next_hop
+            # A BGP route's NEXT_HOP (kept unchanged across iBGP, RFC 4271 §5.1.3)
+            # resolves through the IGP/static route toward it.
+            if route.source in ("ebgp", "ibgp") and next_hop != dst:
+                via = self.lookup(next_hop, flow_key)
+                if via is not None and via.source not in ("ebgp", "ibgp"):
+                    return self.egress_for(next_hop, flow_key)
             return None
         return iface, next_hop
 
@@ -957,14 +972,40 @@ class Router(L3Device):
                 src_mac=out.mac,
                 dst_mac=fec.nh_mac,
                 ethertype=ETH_MPLS,
-                payload=MplsPacket(labels=[fec.out_label, route.vpn_label], inner=pkt),
+                # RFC 3443 §3.1 uniform model: label TTL = IP TTL (already decremented);
+                # TC from the DSCP class selector (RFC 5462 / RFC 3270 default mapping).
+                payload=MplsPacket(labels=[fec.out_label, route.vpn_label], inner=pkt,
+                                   ttl=pkt.ttl, tc=pkt.dscp >> 3),
             ),
         )
 
     def _mpls_forward(self, net: Network, iface: Interface, mpls: MplsPacket) -> None:
         """Label-switch: pop VPN labels into the local VRF, pop our own transport
-        label at the LSP egress, swap transit labels toward the next LSR."""
+        label at the LSP egress, swap transit labels toward the next LSR.
+
+        TTL (RFC 3032 §2.4, uniform model RFC 3443 §3.1): a received packet's label
+        TTL is decremented once here; at <= 1 it is dropped with ICMP Time Exceeded
+        to the inner source. Popping to bare IP copies the outgoing TTL into the IP
+        header when smaller. ``iface is None`` = imposed locally (SR head end), no
+        decrement. shortcut: no ICMP tunnelling along the LSP (RFC 3032 §2.3.2), so
+        a P router without a route to the source drops the error; upgrade with a
+        VPN-aware traceroute."""
         labels = list(mpls.labels)
+        ttl = mpls.ttl
+        inner = mpls.inner
+        if iface is not None:
+            if ttl <= 1:
+                net.record_drop("mpls_ttl_expired")
+                if isinstance(inner, Ipv4Packet):
+                    self._send_icmp_error(net, inner, icmp_type=11, code=0)
+                return
+            ttl -= 1
+        if isinstance(inner, Ipv4Packet) and ttl < inner.ttl:
+            inner.ttl = ttl    # uniform model: the hidden IP TTL tracks the label TTL, seen once popped
+
+        def labelled(stack: list[int]) -> MplsPacket:
+            return MplsPacket(labels=stack, inner=inner, ttl=ttl, tc=mpls.tc)
+
         while labels:
             top = labels[0]
             vrf_name = self.vpn_labels.get(top)
@@ -986,7 +1027,7 @@ class Router(L3Device):
                         src_mac=out.mac,
                         dst_mac=adj.nh_mac,
                         ethertype=ETH_MPLS,
-                        payload=MplsPacket(labels=labels, inner=mpls.inner),
+                        payload=labelled(labels),
                     ),
                 )
                 return
@@ -1010,7 +1051,7 @@ class Router(L3Device):
                             src_mac=out.mac,
                             dst_mac=entry.nh_mac,
                             ethertype=ETH_MPLS,
-                            payload=MplsPacket(labels=labels, inner=mpls.inner),
+                            payload=labelled(labels),
                         ),
                     )
                 elif mpls.inner is not None:    # implicit-null: bare packet to the egress
@@ -1035,7 +1076,7 @@ class Router(L3Device):
                     src_mac=out.mac,
                     dst_mac=entry.nh_mac,
                     ethertype=ETH_MPLS,
-                    payload=MplsPacket(labels=labels, inner=mpls.inner),
+                    payload=labelled(labels),
                 ),
             )
             return
@@ -1176,7 +1217,7 @@ class Router(L3Device):
 
     # ----- IPv6 ingress + forwarding pipeline ----------------------------------------
     def _on_ipv6(self, net: Network, iface: Interface, pkt: Ipv6Packet) -> None:
-        if not self._acl_permits(self.acl_in.get(iface.name), pkt):
+        if not self._acl_permits(self.acl6_in.get(iface.name, self.acl_in.get(iface.name)), pkt):
             net.record_drop("acl_deny_in")
             # RFC 4443 §2.4(e.1): never send an ICMPv6 error about a packet
             # destined to a multicast address (NS/RS/RA all are) — deny
@@ -1260,7 +1301,7 @@ class Router(L3Device):
                 return
             pkt.src = translated
 
-        if not self._acl_permits(self.acl_out.get(out.name), pkt):
+        if not self._acl_permits(self.acl6_out.get(out.name, self.acl_out.get(out.name)), pkt):
             net.record_drop("acl_deny_out")
             self._send_icmpv6_error(net, pkt, icmp_type=1, code=1)
             return

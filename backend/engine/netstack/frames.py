@@ -380,23 +380,42 @@ class ArpPacket:
 
 @dataclass(slots=True)
 class LacpFrame:
-    """802.1AX LACPDU (simplified): enough state to negotiate membership."""
+    """IEEE 802.1AX-2020 §6.4.2.3 LACPDU: Actor and Partner information TLVs.
 
-    system: str                  # sender's system id (device identity)
-    key: str                     # aggregation group key (port-channel name)
-    port: str                    # sending physical member port
+    ``system``/``key``/``port`` are the Actor's System ID, Key and Port (kept as
+    names: the device id, the port-channel name, the member name);
+    ``port_number`` orders ports like the 16-bit Port Number does. ``state``
+    and ``partner_state`` are the Actor_State / Partner_State octets (bit
+    constants in :mod:`engine.netstack.lag`). The Partner fields echo what the
+    sender currently believes about the receiver (its Partner_Oper values).
+    """
+
+    system: str                  # Actor_System (device identity)
+    key: str                     # Actor_Key (port-channel name)
+    port: str                    # Actor_Port (member name)
+    system_priority: int = 32768
+    port_priority: int = 32768
+    port_number: int = 0
+    state: int = 0               # Actor_State octet
+    partner_system: str = ""
+    partner_system_priority: int = 0
+    partner_key: str = ""
+    partner_port: str = ""
+    partner_port_priority: int = 0
+    partner_port_number: int = 0
+    partner_state: int = 0       # Partner_State octet
 
     @property
     def wire_size(self) -> int:
         return 110               # fixed LACPDU size on the wire
 
     def summary(self) -> str:
-        return f"LACP {self.system} key={self.key} port={self.port}"
+        return f"LACP {self.system} key={self.key} port={self.port} state=0x{self.state:02x}"
 
 
 @dataclass(slots=True)
 class BpduFrame:
-    """RST BPDU (IEEE 802.1w §9.3.3, simplified: one flags byte modelled as
+    """RST BPDU (IEEE 802.1Q-2022 clause 14, simplified: one flags byte modelled as
     four separate booleans instead of a bitfield).
 
     ``port_role``/``learning``/``forwarding`` mirror the sending port's own
@@ -530,10 +549,16 @@ ALL_LDP_MAC = "01:00:5e:00:00:02"   # 224.0.0.2 all-routers, used for LDP disc.
 @dataclass(slots=True)
 class MplsPacket:
     """A label-switched packet: ``labels`` is the stack (top first), ``inner``
-    the payload IPv4 packet. Egress pops to the inner packet."""
+    the payload IPv4 packet. Egress pops to the inner packet.
+
+    Label stack entry fields (RFC 3032 §2.1, TC per RFC 5462): ``ttl`` and
+    ``tc`` are the top entry's; the uniform model (RFC 3443 §3.1) gives every
+    entry the same TTL, and S is implied by position (last label = bottom)."""
 
     labels: list[int] = field(default_factory=list)
     inner: Any = None       # Ipv4Packet
+    ttl: int = 255
+    tc: int = 0
 
     @property
     def wire_size(self) -> int:
@@ -543,7 +568,7 @@ class MplsPacket:
     def copy(self) -> MplsPacket:
         import copy
 
-        return MplsPacket(list(self.labels), copy.deepcopy(self.inner))
+        return MplsPacket(list(self.labels), copy.deepcopy(self.inner), self.ttl, self.tc)
 
     def summary(self) -> str:
         stack = "/".join(str(l) for l in self.labels)

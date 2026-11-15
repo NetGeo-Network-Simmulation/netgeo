@@ -464,11 +464,11 @@ class CliSession:
             for lag in lags:
                 r = lag.status_row(self.net.now)
                 ports = " ".join(
-                    f"{m['name']}({'P' if m['bundled'] else 'D' if m['up'] else 's'})"
+                    f"{m['name']}({'P' if m['bundled'] else 'H' if m.get('selected') == 'STANDBY' else 'D' if m['up'] else 's'})"
                     for m in r["members"]
                 )
                 rows.append(f"{r['name']:<6} {r['mode']:<7} {ports}")
-            rows.append("(P) bundled  (D) up, not bundled  (s) link down")
+            rows.append("(P) bundled  (H) hot-standby  (D) up, not bundled  (s) link down")
             return "\n".join(rows) + "\n"
         if low.startswith(("show vrrp", "show standby")):
             procs = [

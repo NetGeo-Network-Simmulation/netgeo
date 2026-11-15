@@ -114,6 +114,7 @@ class OspfHello:
     priority: int = 1
     dr: str = ""   # router-id the sender believes is DR ("" = none yet)
     bdr: str = ""  # router-id the sender believes is BDR ("" = none yet)
+    network_mask: int | None = None   # sending iface prefix length (RFC 2328 §A.3.2)
 
     @property
     def wire_size(self) -> int:
@@ -643,6 +644,7 @@ class OspfProcess:
                             priority=self.iface_priority(iface.name),
                             dr=st.dr if st else "",
                             bdr=st.bdr if st else "",
+                            network_mask=iface.ip.network.prefixlen,
                         ),
                     ),
                 ),
@@ -663,6 +665,13 @@ class OspfProcess:
         area = self.iface_area(iface.name)
         if hello.area != area:
             net.record_drop("ospf_area_mismatch")
+            return
+        # RFC 2328 §10.5: HelloInterval and RouterDeadInterval must match, and on
+        # broadcast/NBMA (not point-to-point) the Network Mask too, else drop.
+        if (hello.hello_interval != self.hello_interval or hello.dead_interval != self.dead_interval
+                or (iface.name in self._iface_dr and hello.network_mask is not None and iface.ip is not None
+                    and hello.network_mask != iface.ip.network.prefixlen)):
+            net.record_drop("ospf_hello_mismatch")
             return
         key = (hello.router_id, area)
         nbr = self.neighbors.get(key)
