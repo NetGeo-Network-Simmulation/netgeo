@@ -93,4 +93,12 @@ describe('plantAdapter — per-SKU chassis dimensions (§8.1)', () => {
     expect(crs317.bodyWidthM).not.toBeCloseTo(qfx.bodyWidthM!, 3);
     expect(crs317.bodyDepthM).not.toBeCloseTo(qfx.bodyDepthM!, 2);
   });
+
+  it.each(['firewall', 'router', 'server'] as const)('a generic %s with no pack never borrows a NOS-matched switch SKU (RC4 F14)', (kind) => {
+    const topology: Topology = { nodes: [{ ...node('fw', 'junos', 1), kind }], links: [], racks: [rack] };
+    const dev = adaptTopology(topology, ['r1'])!.racks[0]!.devices[0]!;
+    expect(dev.chassisAsset).toBeUndefined();
+    expect(dev.brand).toBe('NetGeo');
+    expect(dev.generic).toBe(true);
+  });
 });

@@ -8,15 +8,15 @@
  * factor was applied.
  */
 import { describe, expect, it } from 'vitest';
-import { frustumSpan } from './plantAdapter';
+import { FRAME_FLOOR_Y, FRAME_TOP_PAD_M, frameCenterY, frustumSpan } from './plantAdapter';
 import { U } from './rack3d';
 
 /** A frustum centred on cy with the given half-extent must cover
  *  [floor, meshTop] — the whole rack — with no gap at either edge. */
 function fits(railTopM: number, span: number) {
-  const meshTop = railTopM + 0.3;
-  const cy = railTopM * 0.46;
-  const floorY = -0.08;
+  const meshTop = railTopM + FRAME_TOP_PAD_M;
+  const cy = frameCenterY(railTopM);
+  const floorY = FRAME_FLOOR_Y;
   return cy - span <= floorY + 1e-9 && cy + span >= meshTop - 1e-9;
 }
 

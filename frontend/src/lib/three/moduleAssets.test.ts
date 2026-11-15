@@ -17,6 +17,10 @@ describe('OLT board assets', () => {
     expect(moduleAnchor('psu2')).toBe('psu_bay_2');
     expect(emptyModuleFor('chassis-huawei-ma5800-x7', 'svc3')).toBe('MA5800-X7-BLANK');
     expect(emptyModuleFor('chassis-zte-zxa10-c620', 'ctl2')).toBe('C620-BLANK');
+    expect(emptyModuleFor('chassis-vsol-v5600x7', 'svc3')).toBe('V5600X7-BLANK');
+    expect(emptyModuleFor('chassis-raisecom-iscom6860', 'svc2')).toBe('ISCOM6860-BLANK-SVC');
+    expect(emptyModuleFor('chassis-raisecom-iscom6860', 'smc2')).toBe('ISCOM6860-BLANK-SMC');
+    expect(emptyModuleFor('chassis-raisecom-iscom6860', 'psu2')).toBeUndefined();
     expect(emptyModuleFor('chassis-nokia-lightspan-fx16', 'lt16')).toBe('LIGHTSPAN-FX16-BLANK');
   });
 });

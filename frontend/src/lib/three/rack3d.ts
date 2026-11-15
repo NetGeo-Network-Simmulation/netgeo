@@ -18,6 +18,7 @@ import { getRackAsset } from './rackAssets';
 import { R1_PORT_ANCHORS } from './r1Anchors';
 import { DeviceInstancer, LARGE_SCENE, type LodView } from './deviceInstancing';
 import { EIA_HOLE_OFFSETS_M, EIA_HOLE_SQUARE_M, U_M, managerGeometry, mountHardware, pduOutlets, pickManagerSlots } from './rackHardware';
+import { applyFinish } from './surfaceDetail';
 
 /* ─── Real-world geometry (EIA-310): 1U = 44.45 mm, 19" panel = 482.6 mm ─── */
 export const U = 0.04445;
@@ -423,6 +424,8 @@ function makeMaterials() {
     media[k]!.jkDim.transparent = true;
     media[k]!.jkDim.opacity = 0.12;
   }
+  for (const k of ['frame', 'panelDark', 'tray', 'pdu', 'bezel'] as const) applyFinish(m[k], 'powder');
+  applyFinish(m.handle, 'brushed');
   return { ...m, media };
 }
 
@@ -1327,6 +1330,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     };
     const baseHex = def.chassis ?? (def.kind === 'patch' || def.kind === 'odf' || def.kind === 'duct' ? 0x3a3a3c : 0x1c1c1a);
     const chassisMat = track(new THREE.MeshStandardMaterial({ color: lift(baseHex), roughness: 0.5, metalness: 0.34 }));
+    applyFinish(chassisMat, 'powder');
     chassisMat.name = 'chassis-' + def.id;
     // body is the sheet-metal box between the rack ears — narrower than the
     // 482.6mm faceplate/ears (CHASSIS_BODY_W, see its own comment above).
@@ -1501,6 +1505,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       if (deferTextures) lazyTextures.push(make); else make();
     };
     const faceMat = track(mat('face-' + def.id, 0xffffff, { roughness: 0.52, metalness: 0.28 }));
+    applyFinish(faceMat, 'powder');
     setMap(faceMat, false);
     const plate = box(panelW - 0.006, h - 0.0018, 0.003, faceMat, 'front-plate');
     plate.position.set(0, 0, faceZ - 0.0005);
@@ -1779,9 +1784,10 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     g.add(mergeParts('tray-rungs-merged', mats.tray, rungGeos));
     // threaded drop rods to the ceiling
     for (const x of [minX + 0.15, (minX + maxX) / 2, maxX - 0.15]) {
-      const rod = new THREE.Mesh(track(new THREE.CylinderGeometry(0.006, 0.006, 0.5, 10)), mats.tray);
+      // short enough to stay inside the framed view (plantAdapter FRAME_TOP_PAD_M)
+      const rod = new THREE.Mesh(track(new THREE.CylinderGeometry(0.006, 0.006, 0.22, 10)), mats.tray);
       rod.name = 'drop-rod';
-      rod.position.set(x, y + 0.25, 0);
+      rod.position.set(x, y + 0.11, 0);
       g.add(rod);
     }
     return g;
@@ -1943,51 +1949,6 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       else if (from >= hi) z = Math.max(z, hi);
     }
     return z;
-  }
-
-  /** The gathered bundle: each run keeps its jacket colour, strands twist
-   *  around the channel axis, and velcro straps cinch them every 180 mm. */
-  function buildBundle(rack: RackEntry, medias: string[]) {
-    if (!medias.length) return;
-    const g = new THREE.Group();
-    g.name = 'cable-bundle-' + rack.specKey;
-    // same source as the routing, converted to the group's local frame
-    const ex = exitPoint(rack);
-    const bx = ex.p.x - rack.x;
-    const bz = ex.kind === 'rear' ? ex.p.z + 0.05 : ex.p.z;
-    // start where the runs leave the comb, not at the very top of the rail
-    const topU = 0.055 + (rack.spec.u - 9) * U;
-    const y1 = ex.kind === 'top' ? rack.h + 0.02 : ex.p.y; // stop at the port it leaves by
-    const span = y1 - topU;
-    if (span < 0.03) return;
-    const ring = Math.min(0.0075, 0.0016 * Math.sqrt(medias.length) + 0.003);
-    medias.forEach((mk, i) => {
-      const spec = MEDIA[mk] ?? MEDIA.cat6a!;
-      const jacket = mats.media[mk]?.jk ?? mats.media.cat6a!.jk;
-      const phase = (i / medias.length) * Math.PI * 2;
-      const pts: THREE.Vector3[] = [];
-      for (let s = 0; s <= 14; s++) {
-        const t = s / 14;
-        const a = phase + t * Math.PI * 1.15; // gentle lay twist
-        const r = ring * (0.55 + 0.45 * Math.min(1, t * 3));
-        pts.push(new THREE.Vector3(bx + Math.cos(a) * r, topU + span * t, bz + Math.sin(a) * r * 0.85));
-      }
-      const strand = new THREE.Mesh(
-        track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.5), 26, spec.r, 6, false)),
-        jacket,
-      );
-      strand.name = 'bundle-strand-' + mk;
-      g.add(strand);
-    });
-    const straps = Math.max(2, Math.floor(span / 0.18));
-    for (let i = 0; i < straps; i++) {
-      const strap = new THREE.Mesh(track(new THREE.TorusGeometry(ring * 1.5, 0.0028, 6, 16)), mats.velcro);
-      strap.name = 'velcro-strap';
-      strap.rotation.x = Math.PI / 2;
-      strap.position.set(bx, topU + span * ((i + 0.6) / straps), bz);
-      g.add(strap);
-    }
-    rack.group.add(g);
   }
 
   /** Short front jumper between two panels in the same rack: a true
@@ -2250,7 +2211,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
    *  melewati cable tray di atas dan harus natural serta rapih ... boleh
    *  terlihat terpotong ... tapi harus tetap rapih" — so it doesn't stop at
    *  the exit aperture, it continues a short way along the tray (toward
-   *  whichever end of the centred row is nearer) and stops there, where
+   *  its own rack's centre, so it ends inside the tray) and stops there, where
    *  `addCable`'s stub cap reads as "this run continues past the tray edge"
    *  instead of a cable dangling in mid-air. */
   function externalCableCurve(
@@ -2322,24 +2283,14 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     // 51mm) to hit its own minimum radius here; the first new edge is kept
     // purely horizontal (off the actual landing point, not a fixed height)
     // so its full length counts, not just its x-component.
+    // Turn along the tray toward the rack's own centre and stop inside the tray (RC4 s6: the old outward stub overshot
+    // the tray end and hung in mid-air). The run already sits above the roof here, so no rack part is in the way.
     const land = pts[pts.length - 1]!;
-    const dir = land.x < 0 ? -1 : 1;
-    // NG-PH3D 3e/D2: `half` also has to clear whatever rack A itself is
-    // wide, or the stub re-enters its OWN chassis/rails — caught by the
-    // no-intersection test. This used to guess the widest RACK_SPECS enclosure
-    // (600mm) rather than measure rackA itself; derive it instead from the
-    // real distance between the landing point and this bay's own far edge
-    // (rackA.x ± rackA.w/2, whichever side `dir` is heading), plus an
-    // explicit clearance margin past that edge. z is held constant (no pull
-    // toward the tray centreline) so both new edges stay a clean `half`
-    // long, well past what the bend-radius floor below alone would need.
-    const bayEdgeX = rackA.x + dir * (rackA.w / 2);
-    const marginPastEdge = 0.05;
-    const clearHalf = dir * (bayEdgeX - land.x) + marginPastEdge;
-    const bendHalf = minBend * 3.3; // per the fillet-clamp floor above (minBend*1.45/0.49)
-    const half = Math.max(bendHalf, clearHalf);
-    pts.push(new THREE.Vector3(land.x + dir * half, land.y, land.z));
-    pts.push(new THREE.Vector3(land.x + dir * half * 2, trayY + 0.012, land.z));
+    const dir = land.x > rackA.x ? -1 : 1;
+    const half = minBend * 3.3; // fillet-clamp floor: minBend*1.45/0.49
+    const tz = ((runIx % 9) - 4) * 0.0115 * 0.6; // same spread as cross-rack runs, on the tray centreline
+    pts.push(new THREE.Vector3(land.x + dir * half, trayY + 0.012, (land.z + tz) / 2));
+    pts.push(new THREE.Vector3(land.x + dir * half * 2, trayY + 0.012, tz));
     return routeCurve(pts, minBend * 1.45, 5, prefixEnd);
   }
 
@@ -2660,8 +2611,6 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     laneCount[key] = n + 1;
     return n;
   };
-  const bundleMedia: Record<string, string[]> = {};
-  for (const b of bays) bundleMedia[b.key] = [];
   let crossIx = 0;
   for (const [i, l] of opts.links.entries()) {
     const aPresent = !!registry.devices[l.a[0]];
@@ -2696,7 +2645,6 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         cableProfile = routedProfile;
         curve = route(cableProfile);
       }
-      bundleMedia[key]?.push(l.m);
       const len = addCable(curve, l.m, {
         name: end[0] + ':' + end[1] + ' → luar scene',
         devs: [end[0]], live: l.live, media: l.m,
@@ -2743,10 +2691,6 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       cableProfile = routedProfile;
       curve = route(cableProfile);
     }
-    if (!panelHop) {
-      bundleMedia[ka]?.push(l.m);
-      bundleMedia[kb]?.push(l.m);
-    }
     const len = addCable(curve, l.m, {
       name: l.a[0] + ':' + l.a[1] + '→' + l.b[0] + ':' + l.b[1],
       devs: [l.a[0], l.b[0]], live: l.live, media: l.m,
@@ -2760,8 +2704,6 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     sprite.userData.devs = [l.a[0], l.b[0]];
     sprite.userData.keyRun = !same; // cross-rack runs are the ones worth naming
   }
-
-  for (const b of bays) buildBundle(registry.racks[b.key]!, bundleMedia[b.key]!);
 
   // Power cords: one per PSU inlet (servers and 2U+ devices: PSU1 -> feed A,
   // PSU2 -> feed B; other devices one inlet, feeds alternating). All cords of
@@ -2930,7 +2872,8 @@ export function buildScene(opts: BuildOptions): BuiltScene {
   // QA 2026-09-01: room ambient raised a touch so the near-black frame/rails
   // pick up some fill too — the faceplate-vs-rack imbalance wasn't just the
   // faceplate being too hot, the frame was also under-lit relative to it.
-  const amb = new THREE.HemisphereLight(0xdce6ff, 0x1a1a18, 1.45);
+  // RC4 uplift: the panel's studio IBL now carries most of the fill, so the flat ambient terms are cut back.
+  const amb = new THREE.HemisphereLight(0xdce6ff, 0x1a1a18, 0.6);
   amb.name = 'room-ambient';
   root.add(amb);
   // Slice G bug 2: HemisphereLight still scales with a surface normal's
@@ -2939,7 +2882,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
   // read as flat black regardless of how much its own material was lifted.
   // A small orientation-independent AmbientLight is the one light every
   // face picks up no matter which way it's turned.
-  const flat = new THREE.AmbientLight(0xd8d4cc, 0.95);
+  const flat = new THREE.AmbientLight(0xd8d4cc, 0.3);
   flat.name = 'omni-fill';
   root.add(flat);
   // was 2.1 — paired with the chassis lift() above, this alone was enough to

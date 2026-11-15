@@ -63,12 +63,24 @@ describe('DeviceInstancer', () => {
     expect(by(root, 'screen-instanced')[0]!.count).toBe(1);
   });
 
-  it('far: impostor only - no chassis, LEDs, buttons or screens', () => {
-    const { root, inst } = plant(1);
+  it('small plant: zooming out keeps the same chassis meshes and materials, never the impostor (RC4 F13)', () => {
+    const { root, inst } = plant(3);
+    const mats = by(root, 'chassis-instanced:').map((m) => m.material);
+    inst.applyView({ far: true });
+    expect(inst.levelOf('d0')).toBe('near');
+    expect(by(root, 'chassis-instanced:')[0]!.count).toBe(3);
+    expect(by(root, 'chassis-instanced:').map((m) => m.material)).toEqual(mats);
+    expect(by(root, 'chassis-lod-far-instanced:')[0]!.count).toBe(0);
+    inst.applyView({ far: false });
+    expect(by(root, 'chassis-instanced:').map((m) => m.material)).toEqual(mats);
+  });
+
+  it('large plant far: impostor only - no chassis, LEDs, buttons or screens', () => {
+    const { root, inst } = plant(LARGE_SCENE + 1);
     inst.applyView({ far: true });
     expect(inst.levelOf('d0')).toBe('far');
     expect(by(root, 'chassis-instanced:')[0]!.count).toBe(0);
-    expect(by(root, 'chassis-lod-far-instanced:')[0]!.count).toBe(1);
+    expect(by(root, 'chassis-lod-far-instanced:')[0]!.count).toBe(LARGE_SCENE + 1);
     expect(by(root, 'led-instanced:')[0]!.count).toBe(0);
     expect(by(root, 'button-hit-instanced')[0]!.count).toBe(0);
     expect(by(root, 'screen-instanced')[0]!.count).toBe(0);

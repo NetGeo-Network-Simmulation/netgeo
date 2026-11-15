@@ -54,7 +54,29 @@ OUT_DIR = os.path.join(PROJECT_ROOT, 'frontend', 'public', '3d')
 QA_DIR = os.path.join(PROJECT_ROOT, '.qa')
 
 
+# Per-device rebuilds (run_blender.py build <stem>): when set, only GLBs whose file stem is listed are written; every
+# other builder still runs (cheap) but exports nothing, so a targeted rebuild never rewrites unrelated models.
+EXPORT_ONLY = None
+EXPORTED = set()
+EXPORTED_ALL = set()
+# Distance from a builder's f0/r0 plane out to the true envelope plane (see _detail_panels): cavity walls run from the
+# panel face (plane + 1 mm) out to the envelope. clear_scene() resets it to 0 for builders with their own shells.
+_FACE_RECESS = 0.0
+
+
+def _export_allowed(filename):
+    stem = os.path.splitext(os.path.basename(filename))[0]
+    EXPORTED_ALL.add(stem)
+    if EXPORT_ONLY is not None and stem not in EXPORT_ONLY:
+        print('skip', filename)
+        return False
+    EXPORTED.add(stem)
+    return True
+
+
 def clear_scene():
+    global _FACE_RECESS
+    _FACE_RECESS = 0.0
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.object.delete(use_global=False)
     for coll in (bpy.data.meshes, bpy.data.materials, bpy.data.objects):
@@ -188,6 +210,8 @@ def join(objs, name):
 
 
 def export_glb(obj, filename):
+    if not _export_allowed(filename):
+        return
     bpy.ops.object.select_all(action='DESELECT')
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
@@ -227,7 +251,8 @@ def paint(obj, material, rgb, metallic=0.0):
         bsdf = mat.node_tree.nodes.get('Principled BSDF')
         bsdf.inputs['Base Color'].default_value = (*rgb, 1)
         bsdf.inputs['Metallic'].default_value = metallic
-        bsdf.inputs['Roughness'].default_value = 0.38 if metallic else 0.65
+        # bare metal (cages, screws, nickel) stays glossy; painted / powder-coated / plastic parts are matte (RC4 r2 renders)
+        bsdf.inputs['Roughness'].default_value = 0.38 if metallic >= 0.4 else 0.72
     obj.data.materials.append(mat)
     return obj
 
@@ -264,15 +289,21 @@ def top_legend(name, label, x, y, size=0.007):
 
 
 def export_visual_glb(filename, predicate=lambda obj: True):
-    """Keep separate mesh materials: a merged, recoloured geometry loses them."""
+    """Keep separate mesh materials: a merged, recoloured geometry loses them. `port_NNN` hook empties ride along."""
+    if not _export_allowed(filename):
+        return
     bpy.ops.object.select_all(action='DESELECT')
+    hooks = False
     for obj in bpy.context.scene.objects:
         if obj.type == 'MESH' and predicate(obj):
             obj.select_set(True)
+        elif obj.type == 'EMPTY' and obj.name.startswith('port_'):
+            obj.select_set(True)
+            hooks = True
     os.makedirs(OUT_DIR, exist_ok=True)
     path = os.path.join(OUT_DIR, filename)
-    bpy.ops.export_scene.gltf(filepath=path, use_selection=True,
-                              export_format='GLB', export_apply=True, export_yup=True)
+    bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format='GLB', export_apply=True,
+                              export_yup=True, **({'export_extras': True} if hooks else {}))
     print('wrote', path)
 
 
@@ -874,54 +905,146 @@ _SW_GOLD = (0.54, 0.37, 0.14)
 _SW_ROWS = (0.0082, -0.0082)       # top, bottom
 
 
-def switch_body(prefix, w, d, h):
-    """Rack switch body shared by the generic-panel builders below.
+_SW_CAVITY = (0.035, 0.037, 0.040)
+_MATTE_DARK = (0.055, 0.058, 0.062)   # default chassis when the vendor colour is not verified: matte dark grey
+_LED_RGB = {'green': (0.10, 0.85, 0.30), 'amber': (0.95, 0.55, 0.05), 'blue': (0.15, 0.45, 0.95), 'off': (0.10, 0.11, 0.10)}
 
-    The shell sits BETWEEN the front and rear panels (C9300 lesson), so every
-    bezel, inlet and fan stands proud of a panel face instead of being
-    coplanar with, or buried in, the shell. Returns the outer front/rear
-    planes (f0, r0). Ears are generic EIA-310 482.6mm plates (UNVERIFIED).
-    """
+
+def led_dot(prefix, edge, side, x, z, colour='green', size=0.0022):
+    """Status LED: an emissive lens 0.3 mm proud of the surface at `edge` (side +1 front, -1 rear; static, unhooked)."""
+    name = f'{prefix}-led-{colour}'
+    obj = painted_box(f'{name}-{x:.4f}-{z:.4f}', (size, 0.0006, size), (x, edge - side * 0.0003, z), name, _LED_RGB[colour])
+    mat = obj.data.materials[0]
+    if colour != 'off' and mat.node_tree:
+        bsdf = mat.node_tree.nodes.get('Principled BSDF')
+        bsdf.inputs['Emission Color'].default_value = (*_LED_RGB[colour], 1)
+        bsdf.inputs['Emission Strength'].default_value = 1.2
+    return obj
+
+
+def cavity(prefix, name, edge, side, x, z, width, height, kind='rj45', face_y=None, out_y=None):
+    """A real port opening on the panel of builder plane `edge` (side +1 front, -1 rear): four walls from the panel face
+    (`face_y`, default edge + side*1mm, the legacy panel face) out to the envelope plane (`out_y`, default
+    edge - side*_FACE_RECESS), a near-black floor on the face and, per kind, gold contacts plus a latch notch
+    (RJ45/console), a lighter card-edge slot (SFP/QSFP) or ferrule sleeves (LC). Walls stay narrower than any pitch."""
+    face_y = edge + side * 0.001 if face_y is None else face_y
+    out_y = edge - side * _FACE_RECESS if out_y is None else out_y
+    d, y = abs(face_y - out_y), (face_y + out_y) / 2
+    t = 0.0006 if kind in ('sfp', 'qsfp') else 0.0008
+    wall = (f'{prefix}-nickel', _SW_METAL, 0.52) if kind in ('sfp', 'qsfp', 'usb') else (f'{prefix}-cavity', _SW_CAVITY, 0.0)
+    for dx, dz, sw, sh in ((0, height / 2 - t / 2, width, t), (0, -height / 2 + t / 2, width, t),
+                           (-width / 2 + t / 2, 0, t, height - 2 * t), (width / 2 - t / 2, 0, t, height - 2 * t)):
+        painted_box(f'{name}-wall', (sw, d, sh), (x + dx, y, z + dz), wall[0], wall[1], wall[2])
+    floor_y = face_y - side * 0.0004  # just proud of the panel face (and of a blank blade lying on it)
+    out = -side * 0.0003
+    painted_box(f'{name}-floor', (width - 2 * t, 0.0004, height - 2 * t), (x, floor_y, z), f'{prefix}-shadow', _SW_SHADOW)
+    if kind in ('rj45', 'console'):
+        painted_box(f'{name}-contacts', (width * 0.58, 0.0004, 0.0012),
+                    (x, floor_y + out, z + height / 2 - t - 0.0012), f'{prefix}-gold', _SW_GOLD, 0.55)
+        painted_box(f'{name}-notch', (width * 0.30, d, 0.0016), (x, y, z - height / 2 - 0.0008), f'{prefix}-shadow', _SW_SHADOW)
+    elif kind in ('sfp', 'qsfp'):
+        painted_box(f'{name}-card', (width * 0.62, 0.0004, 0.0010), (x, floor_y + out, z), f'{prefix}-cavity', _SW_CAVITY)
+    elif kind == 'lc':  # duplex adapter: two ferrule sleeves stacked in the opening
+        for dz in (-height * 0.22, height * 0.22):
+            painted_box(f'{name}-sleeve', (width * 0.34, 0.0004, width * 0.34), (x, floor_y + out, z + dz),
+                        f'{prefix}-sleeve', (0.62, 0.64, 0.60), 0.1)
+
+
+def vent_slots(prefix, edge, side, x, z, width, height, n, axis='x'):
+    """`n` dark ventilation slots just proud of the surface at `edge` (side +1 front, -1 rear; axis 'x' = horizontal slots)."""
+    for k in range(n):
+        if axis == 'x':
+            pos, size = (x, edge - side * 0.0002, z + height / 2 - (k + .5) * height / n), (width, 0.0004, height / n * .45)
+        else:
+            pos, size = (x - width / 2 + (k + .5) * width / n, edge - side * 0.0002, z), (width / n * .45, 0.0004, height)
+        painted_box(f'{prefix}-vent-{edge:.3f}-{x:.3f}-{z:.3f}-{k}', size, pos, f'{prefix}-vent', _SW_SHADOW)
+
+
+def side_vents(prefix, w, d, h, x_front, n=8, length=0.06):
+    """Side-wall intake slots on both flanks near the front (authored cue): slots run along the depth."""
+    for sign in (-1, 1):
+        for k in range(n):
+            y = x_front + 0.020 + k * (length / n)
+            painted_box(f'{prefix}-side-vent-{sign}-{k}', (0.0002, length / n * .45, h * .42),
+                        (sign * (w / 2 + 0.0001), y, 0), f'{prefix}-vent', _SW_SHADOW)
+
+
+def _detail_panels(prefix, w, d, h, panel, panel_metal, ears=True, ear_rgb=None, vents=True, shell=None):
+    """Shell + recessed front/rear panels with a rolled lip, a top-cover seam, side vents and slotted EIA ears.
+
+    The panels sit 3.5 mm inside the published envelope, so port cavities get real depth and the face reads as a
+    pressed bezel; the outer envelope (W x D x H, ears 482.6 mm) is unchanged. Returns builder planes 2.5 mm inside the
+    envelope: every legacy offset (f0 + 0.3 mm ...) then still lands on the panel face exactly as before."""
+    global _FACE_RECESS
     clear_scene()
+    r = 0.0035                     # panel face depth behind the envelope plane
+    _FACE_RECESS = r - 0.001       # builder plane = legacy panel position, so old part offsets land on the new face
     f0, r0 = -d / 2, d / 2
-    painted_box(f'{prefix}-shell', (w, d - 0.006, h), (0, 0, 0), f'{prefix}-steel', _SW_STEEL, 0.45)
-    for name, y in (('front', f0 + 0.002), ('rear', r0 - 0.002)):
-        painted_box(f'{prefix}-{name}-panel', (w, 0.002, h), (0, y, 0),
-                    f'{prefix}-panel', _SW_PANEL, 0.32)     # face 1mm in from the plane
+    # Chassis colour per vendor (RC4 r2 renders: the old bare brushed silver read wrong); unverified = matte dark grey.
+    steel = shell or _MATTE_DARK
+    painted_box(f'{prefix}-shell', (w, d - 2 * (r + 0.002), h), (0, 0, 0), f'{prefix}-steel', steel, 0.05)
+    for edge, side, tag in ((f0, 1, 'front'), (r0, -1, 'rear')):
+        painted_box(f'{prefix}-{tag}', (w - 0.002, 0.002, h - 0.002), (0, edge + side * (r + 0.001), 0),
+                    f'{prefix}-panel', panel, panel_metal)
+        lip = 0.0011
+        for dz in (h / 2 - lip / 2, -h / 2 + lip / 2):
+            painted_box(f'{prefix}-{tag}-lip-h', (w, r + 0.002, lip), (0, edge + side * (r + 0.002) / 2, dz),
+                        f'{prefix}-steel', steel, 0.05)
+        for dx in (w / 2 - lip / 2, -w / 2 + lip / 2):
+            painted_box(f'{prefix}-{tag}-lip-v', (lip, r + 0.002, h - 2 * lip), (dx, edge + side * (r + 0.002) / 2, 0),
+                        f'{prefix}-steel', steel, 0.05)
+    painted_box(f'{prefix}-cover-seam', (w - 0.004, 0.0008, 0.0002), (0, f0 + 0.045, h / 2 + 0.0001), f'{prefix}-shadow', _SW_SHADOW)
+    if vents:
+        side_vents(prefix, w, d, h, f0)
     ear_w = (0.4826 - w) / 2
-    for sign, side in ((-1, 'left'), (1, 'right')):
-        painted_box(f'{prefix}-{side}-ear', (ear_w, 0.003, h),
-                    (sign * (w / 2 + ear_w / 2), f0 + 0.0015, 0),
-                    f'{prefix}-steel', _SW_STEEL, 0.45)
-    return f0, r0
+    if ears and ear_w > 0.002:
+        er = ear_rgb or steel
+        for sign, tag in ((-1, 'left'), (1, 'right')):
+            ex = sign * (w / 2 + ear_w / 2)
+            painted_box(f'{prefix}-{tag}-ear', (ear_w, 0.003, h), (ex, f0 + 0.0019, 0), f'{prefix}-ear', er, 0.05)
+            for dz in ((-h / 2 + 0.0063, h / 2 - 0.0063) if h < 0.06 else (-h / 2 + 0.0063, 0, h / 2 - 0.0063)):
+                painted_box(f'{prefix}-{tag}-ear-slot', (min(0.0095, ear_w * .55), 0.0004, 0.0066),
+                            (ex, f0 + 0.0002, dz), f'{prefix}-shadow', _SW_SHADOW)
+    return f0 + _FACE_RECESS, r0 - _FACE_RECESS
 
 
-def switch_socket(prefix, name, edge, side, x, z, width, height, contacts=False):
-    """Bezel + dark mouth (+ gold contacts) on the front (side=+1, edge=f0) or
-    rear (side=-1, edge=r0) panel. Each layer stands 0.2-0.6mm proud of the one
-    behind it, and the bezel is narrower than any pitch it is used with."""
-    painted_box(f'{name}-bezel', (width, 0.0010, height), (x, edge + side * 0.0009, z),
-                f'{prefix}-nickel', _SW_METAL, 0.52)
-    painted_box(f'{name}-mouth', (width - 0.0019, 0.0008, height - 0.0019),
-                (x, edge + side * 0.0006, z), f'{prefix}-shadow', _SW_SHADOW)
-    if contacts:
-        painted_box(f'{name}-contacts', (0.0070, 0.0004, 0.0012),
-                    (x, edge + side * 0.0002, z - 0.0020), f'{prefix}-gold', _SW_GOLD, 0.55)
+def switch_body(prefix, w, d, h):
+    """Rack switch body shared by the generic-panel builders below (recessed panels, see _detail_panels).
+    Returns the outer front/rear planes (f0, r0). Ears are generic EIA-310 482.6mm plates (UNVERIFIED)."""
+    return _detail_panels(prefix, w, d, h, _SW_PANEL, 0.05)
+
+
+def port_hook(name, x, y, z, ordinal, ifname, pack_type):
+    """`port_NNN` empty at a connector centre (FIDELITY.md hook convention; blender -Y front)."""
+    obj = bpy.data.objects.new(name, None)
+    obj.location = (x, y, z)
+    obj['ordinal'], obj['ifname'], obj['pack_type'] = ordinal, ifname, pack_type
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
+
+
+def switch_socket(prefix, name, edge, side, x, z, width, height, contacts=False, kind=None, hook=None):
+    """Port cavity on the front (side=+1, edge=f0) or rear (side=-1, edge=r0) panel; `contacts` marks an RJ45/console
+    jack, otherwise a cage. `hook` = (ordinal, ifname, pack_type) adds the port_NNN empty."""
+    cavity(prefix, name, edge, side, x, z, width, height, kind or ('rj45' if contacts else 'sfp'))
+    if hook:
+        port_hook(f'port_{hook[0]:03d}', x, edge, z, *hook)
 
 
 def switch_grid(prefix, name, f0, count, x0, pitch, width, height,
-                gap_every=0, gap=0.0, contacts=False):
+                gap_every=0, gap=0.0, contacts=False, hooks=None):
     """Two-row field numbered top to bottom, then left to right (column-major),
-    with an optional extra gap after every `gap_every` columns."""
+    with an optional extra gap after every `gap_every` columns. `hooks` = (first ordinal, [ifname...], pack_type)."""
     for i in range(count):
         col, row = divmod(i, 2)
         x = x0 + col * pitch + (col // gap_every * gap if gap_every else 0)
-        switch_socket(prefix, f'{name}-{i + 1}', f0, 1, x, _SW_ROWS[row], width, height, contacts)
+        hook = (hooks[0] + i, hooks[1][i], hooks[2]) if hooks else None
+        switch_socket(prefix, f'{name}-{i + 1}', f0, 1, x, _SW_ROWS[row], width, height, contacts, hook=hook)
 
 
-def switch_led(prefix, f0, x, z):
-    painted_box('led-generic', (0.0022, 0.0006, 0.0022), (x, f0 + 0.0003, z),
-                f'{prefix}-led', (0.30, 0.52, 0.40))
+def switch_led(prefix, f0, x, z, colour='green'):
+    """Front LED on the panel face (`f0` = builder plane, face at f0 + 1 mm)."""
+    led_dot(prefix, f0 + 0.001, 1, x, z, colour)
 
 
 def switch_inlet(prefix, r0, x):
@@ -1024,34 +1147,24 @@ def build_forcepoint_n60l():
     remains UNVERIFIED. Exact offsets and vent pitch are proportional cues.
     No vendor artwork, text, CAD, photo or texture is used.
     """
-    clear_scene()
     w, d, h = 0.225, 0.150, 0.044
-    f0, r0 = -d / 2, d / 2
-    case = (0.23, 0.24, 0.25)
-    panel = (0.08, 0.085, 0.09)
+    panel = (0.03, 0.031, 0.034)  # dark faceplate (RC4 r4: 0.08 read mid grey)
     nickel = (0.37, 0.39, 0.40)
     shadow = (0.004, 0.005, 0.006)
     green, amber = (0.20, 0.68, 0.30), (0.88, 0.48, 0.08)
-
-    painted_box('n60l-shell', (w, d - 0.006, h), (0, 0, 0), 'n60l-case', case, 0.32)
-    painted_box('n60l-front-panel', (w - 0.010, 0.002, h - 0.006),
-                (0, f0 + 0.002, 0), 'n60l-panel', panel, 0.18)
-    painted_box('n60l-rear-panel', (w - 0.010, 0.002, h - 0.006),
-                (0, r0 - 0.002, 0), 'n60l-panel', panel, 0.18)
+    # RC4 round 3: recessed panels with lip and cover seam (desktop: no ears); its own V side vents stay below.
+    f0, r0 = _detail_panels('n60l', w, d, h, panel, 0.05, ears=False, vents=False)  # colour unverified: matte dark grey
     # V side ventilation presence; pitch/count are proportional.
     for side in (-1, 1):
         for index in range(7):
             painted_box(f'n60l-side-vent-{side}-{index}', (0.0004, 0.010, 0.0025),
                         (side * (w / 2 + 0.0002), -0.030 + index * 0.010, 0),
-                        'n60l-shadow', shadow)
+                        'n60l-vent', shadow)
 
     # Front: Nano-SIM, USB, Ethernet indicator matrix, STATUS/MGMT/HA, LTE/PWR/SSD.
     painted_box('n60l-sim-slot', (0.020, 0.0008, 0.0023),
                 (-0.090, f0 + 0.0004, 0), 'n60l-shadow', shadow)
-    painted_box('n60l-front-usb-bezel', (0.014, 0.0010, 0.008),
-                (-0.061, f0 + 0.0009, 0), 'n60l-nickel', nickel, 0.52)
-    painted_box('n60l-front-usb-mouth', (0.0118, 0.0008, 0.0058),
-                (-0.061, f0 + 0.0004, 0), 'n60l-shadow', shadow)
+    switch_socket('n60l', 'n60l-front-usb', f0, 1, -0.061, 0, 0.014, 0.008, kind='usb')
     for col, x in enumerate((-0.025, -0.010)):
         for row, z in enumerate((0.013, 0.0045, -0.0045, -0.013)):
             painted_box(f'n60l-eth-led-{col}-{row}', (0.0025, 0.0006, 0.0025),
@@ -1064,11 +1177,8 @@ def build_forcepoint_n60l():
                     (0.072, f0 + 0.0003, z),
                     'n60l-led-amber' if index == 0 else 'n60l-led-green', amber if index == 0 else green)
 
-    def rear_socket(name, x, z, width=0.012, height=0.009):
-        painted_box(f'{name}-bezel', (width, 0.0010, height),
-                    (x, r0 - 0.0009, z), 'n60l-nickel', nickel, 0.52)
-        painted_box(f'{name}-mouth', (width - 0.002, 0.0008, height - 0.002),
-                    (x, r0 - 0.0004, z), 'n60l-shadow', shadow)
+    def rear_socket(name, x, z, width=0.012, height=0.009, kind='rj45', hook=None):
+        switch_socket('n60l', name, r0, -1, x, z, width, height, kind=kind, hook=hook)
 
     painted_cylinder('n60l-ground', 0.003, 0.002, (-0.098, r0 - 0.001, -0.011),
                      'n60l-nickel', nickel, 0.52)
@@ -1076,14 +1186,16 @@ def build_forcepoint_n60l():
                      'n60l-shadow', shadow)
     for col, x in enumerate((-0.047, -0.031)):
         for row, z in enumerate((0.007, -0.007)):
-            rear_socket(f'n60l-ether-{col}-{row}', x, z)
+            n = col * 2 + row + 1  # pack eth1..eth4, walked column by column (order UNVERIFIED)
+            rear_socket(f'n60l-ether-{col}-{row}', x, z, hook=(n, f'eth{n}', 'eth'))
     rear_socket('n60l-console', 0.006, 0.007)
-    rear_socket('n60l-rear-usb', 0.006, -0.007, 0.014, 0.008)
+    rear_socket('n60l-rear-usb', 0.006, -0.007, 0.014, 0.008, 'usb')
     painted_cylinder('n60l-power-button', 0.004, 0.0012, (0.083, r0 - 0.0006, -0.006),
                      'n60l-button', (0.20, 0.21, 0.22), 0.25)
     for index, x in enumerate((-0.098, 0.098)):
         painted_cylinder(f'n60l-lte-{index}', 0.004, 0.004, (x, r0 - 0.002, 0.014),
                          'n60l-nickel', nickel, 0.52)
+        painted_cylinder(f'n60l-lte-{index}-pin', 0.0012, 0.0005, (x, r0 + 0.00025, 0.014), 'n60l-shadow', shadow)
 
     compact_scene_by_material('n60l')
     export_visual_glb('brands/forcepoint/n60l.glb')
@@ -1093,13 +1205,20 @@ def build_forcepoint_n60l():
 
 
 def _refresh_rear_psus(prefix, r0, count, x0, pitch, height=0.036):
-    """Simple rear power-module cues; dimensions/offsets are not vendor claims."""
+    """Rear hot-swap power-module cues: module plate, pull handle, C14 inlet cavity, status LED and exhaust slots.
+    Dimensions/offsets are not vendor claims."""
+    face = r0 - 0.001
     for index in range(count):
         x = x0 + index * pitch
-        painted_box(f'{prefix}-psu-{index + 1}', (0.060, 0.0025, height),
-                    (x, r0 - 0.00175, 0), f'{prefix}-inlet', (0.015, 0.016, 0.018), 0.2)
-        painted_box(f'{prefix}-psu-{index + 1}-pins', (0.018, 0.0006, 0.010),
-                    (x, r0 - 0.0003, 0), f'{prefix}-shadow', _SW_SHADOW)
+        painted_box(f'{prefix}-psu-{index + 1}', (0.060, 0.0012, height), (x, face + 0.0006, 0),
+                    f'{prefix}-inlet', (0.015, 0.016, 0.018), 0.2)
+        mod = face + 0.0012
+        cavity(prefix, f'{prefix}-psu-{index + 1}-c14', r0, -1, x - 0.012, 0, 0.0240, min(0.0160, height - 0.006), 'c14',
+               face_y=mod)  # walls from the module face out to the envelope plane
+        painted_box(f'{prefix}-psu-{index + 1}-handle', (0.006, 0.0018, height * 0.72), (x + 0.024, r0 - 0.0009, 0),
+                    f'{prefix}-handle', (0.10, 0.11, 0.12), 0.25)
+        led_dot(prefix, mod, -1, x + 0.014, height / 2 - 0.004, 'green', 0.0016)
+        vent_slots(prefix, mod, -1, x + 0.010, -0.002, 0.008, height * 0.6, 5)
 
 
 def build_paloalto_pa3410():
@@ -1183,7 +1302,8 @@ def build_draytek_vigor3912():
     and 4 fixed GbE ports; one AC input. Official imagery verifies front-panel
     grouping; exact offsets and the 1RU label are UNVERIFIED. No vendor art.
     """
-    f0, r0 = switch_body('vigor3912', 0.443, 0.285, 0.045)
+    f0, r0 = _detail_panels('vigor3912', 0.443, 0.285, 0.045, (0.025, 0.026, 0.028), 0.05,
+                            shell=(0.045, 0.047, 0.05))  # black front on a dark grey body (RC4 r2 feedback)
     for i, x in enumerate((-0.205, -0.190)):
         switch_socket('vigor3912', f'usb-{i + 1}', f0, 1, x, 0, 0.012, 0.006)
     painted_box('vigor3912-reset', (0.0025, 0.0006, 0.0025),
@@ -1196,8 +1316,12 @@ def build_draytek_vigor3912():
     for i in range(8):
         switch_socket('vigor3912', f'ge-{i + 1}', f0, 1,
                       -0.045 + i * 0.017, 0, 0.0125, 0.0095, True)
-    for index, x in enumerate((0.115, 0.125, 0.135)):
-        switch_led('vigor3912', f0, x, -0.010)
+    for x, colour in ((0.115, 'green'), (0.125, 'green'), (0.135, 'off')):  # ACT / USB / DMZ cue (UNVERIFIED)
+        switch_led('vigor3912', f0, x, -0.010, colour)
+    for i in range(8):  # per-port link LEDs above the GbE row
+        switch_led('vigor3912', f0, -0.045 + i * 0.017, 0.0115, 'green' if i < 2 else 'off')
+    vent_slots('vigor3912', f0 + 0.001, 1, 0.170, 0, 0.060, 0.030, 7, axis='z')
+    vent_slots('vigor3912', r0 - 0.001, -1, 0.040, 0, 0.200, 0.028, 6)
     switch_inlet('vigor3912', r0, -0.165)
     compact_scene_by_material('vigor3912')
     export_visual_glb('brands/draytek/vigor3912.glb')
@@ -1300,22 +1424,10 @@ def build_sku_refresh3_assets():
         render_device_preview('sku-refresh3-mikrotik-ltap-lte7.png', -0.42, 0.30)
 
 
-def _refresh4_shell(prefix, dimensions, panel=(0.045, 0.050, 0.055), ears=True):
-    """Verified outer envelope with neutral panels; generic EIA ears unless `ears` is False."""
-    clear_scene()
+def _refresh4_shell(prefix, dimensions, panel=(0.045, 0.050, 0.055), ears=True, shell=None):
+    """Verified outer envelope with neutral recessed panels (see _detail_panels); generic EIA ears unless `ears` is False."""
     w, d, h = dimensions
-    f0, r0 = -d / 2, d / 2
-    painted_box(f'{prefix}-shell', (w, d - 0.006, h), (0, 0, 0),
-                f'{prefix}-steel', (0.37, 0.39, 0.40), 0.52)
-    painted_box(f'{prefix}-front', (w, 0.002, h), (0, f0 + 0.002, 0),
-                f'{prefix}-panel', panel, 0.22)
-    painted_box(f'{prefix}-rear', (w, 0.002, h), (0, r0 - 0.002, 0),
-                f'{prefix}-panel', panel, 0.22)
-    ear_w = max(0.001, (0.4826 - w) / 2)
-    for sign, side in ((-1, 'left'), (1, 'right')) if ears else ():
-        painted_box(f'{prefix}-{side}-ear', (ear_w, 0.003, h),
-                    (sign * (w / 2 + ear_w / 2), f0 + 0.0015, 0),
-                    f'{prefix}-panel', panel, 0.22)
+    f0, r0 = _detail_panels(prefix, w, d, h, panel, 0.05, ears=ears, shell=shell)
     return w, d, h, f0, r0
 
 
@@ -1494,15 +1606,22 @@ def build_pack_batch5_assets():
 
     # Sangfor Athena NSF-7500A-I: 2U, 440 x 600 x 89 mm.
     _, _, _, f0, r0 = _refresh4_shell('sangfor-nsf7500', (0.440, 0.600, 0.089),
-                                      (0.08, 0.09, 0.10))
+                                      (0.03, 0.031, 0.034), shell=(0.06, 0.062, 0.066))  # matte black / dark grey
     for index in range(8):
         switch_socket('sangfor-nsf7500', f'sangfor-nsf7500-ge-{index}', f0, 1,
-                      -0.165 + index * 0.021, 0.018, 0.0119, 0.0091, True)
+                      -0.165 + index * 0.021, 0.018, 0.0119, 0.0091, True, hook=(index + 1, f'ge-{index + 1}', 'eth'))
         switch_socket('sangfor-nsf7500', f'sangfor-nsf7500-sfp-{index}', f0, 1,
-                      -0.165 + index * 0.021, -0.018, 0.0130, 0.0090, False)
+                      -0.165 + index * 0.021, -0.018, 0.0130, 0.0090, False, hook=(index + 9, f'sfp-{index + 1}', 'sfp'))
+        switch_led('sangfor-nsf7500', f0, -0.165 + index * 0.021, 0.029, 'green' if index < 2 else 'off')
     for index in range(8):
         switch_socket('sangfor-nsf7500', f'sangfor-nsf7500-sfpplus-{index}', f0, 1,
-                      0.025 + index * 0.021, 0, 0.0130, 0.0090, False)
+                      0.025 + index * 0.021, 0, 0.0130, 0.0090, False, hook=(index + 17, f'sfpplus-{index + 1}', 'sfp+'))
+    switch_socket('sangfor-nsf7500', 'sangfor-nsf7500-mgmt', f0, 1, -0.195, 0.018, 0.0119, 0.0091, True,
+                  hook=(25, 'mgmt-eth0', 'eth'))
+    switch_socket('sangfor-nsf7500', 'sangfor-nsf7500-console', f0, 1, -0.195, -0.018, 0.0119, 0.0091, True)
+    for z, colour in ((0.030, 'green'), (0.022, 'green'), (0.014, 'amber')):  # PWR / RUN / ALM cue (UNVERIFIED)
+        switch_led('sangfor-nsf7500', f0, 0.200, z, colour)
+    vent_slots('sangfor-nsf7500', f0 + 0.001, 1, 0.200, -0.018, 0.022, 0.040, 8)
     _refresh_rear_psus('sangfor-nsf7500', r0, 2, -0.160, 0.070, 0.065)
     _batch5_finish('sangfor-nsf7500', 'brands/sangfor/athena-nsf-7500a-i.glb', -0.90, 0.96)
 
@@ -1576,13 +1695,19 @@ def build_pack_batch7_assets():
 
     # DrayTek VigorSwitch Q2200x (non-PoE): two banks of eight 2.5GbE and
     # four SFP+ cages. The similar PQ2200xb PoE badge/budget is not modelled.
-    _, _, _, f0, r0 = _refresh4_shell('draytek-q2200x', (0.440, 0.205, 0.044))
+    _, _, _, f0, r0 = _refresh4_shell('draytek-q2200x', (0.440, 0.205, 0.044),
+                                      (0.025, 0.026, 0.028), shell=(0.045, 0.047, 0.05))  # black / dark grey
     switch_grid('draytek-q2200x', '2p5ge', f0, 16, -0.165, 0.0150,
-                0.0125, 0.0095, contacts=True)
+                0.0125, 0.0095, contacts=True, hooks=(1, [f'port{i + 1}' for i in range(16)], 'eth'))
     switch_grid('draytek-q2200x', 'sfpplus', f0, 4, 0.090, 0.0160,
-                0.0140, 0.0085)
+                0.0140, 0.0085, hooks=(17, [f'sfpplus-{i + 1}' for i in range(4)], 'sfp+'))
     switch_socket('draytek-q2200x', 'console', f0, 1, 0.155, 0,
                   0.0119, 0.0091, True)
+    for col in range(8):  # per-column link LEDs above the 2.5GbE banks (cue)
+        switch_led('draytek-q2200x', f0, -0.165 + col * 0.0150, 0.0172, 'green' if col < 3 else 'off')
+    for z, colour in ((0.008, 'green'), (-0.008, 'green')):  # PWR / SYS
+        switch_led('draytek-q2200x', f0, 0.190, z, colour)
+    vent_slots('draytek-q2200x', r0 - 0.001, -1, 0.060, 0, 0.150, 0.026, 6)
     switch_inlet('draytek-q2200x', r0, -0.170)
     _batch7_finish('draytek-q2200x', 'brands/draytek/vigorswitch-q2200x.glb', -0.48, 0.56)
 
@@ -1629,18 +1754,21 @@ def build_pack_batch7_assets():
     _batch7_finish('moxa-edr-g9010', 'brands/moxa/edr-g9010-vpn-2mgsfp.glb', -0.31, 0.30)
 
     # Ericsson Router 6671: three published front data-port groups.
-    _, _, _, f0, r0 = _refresh4_shell('ericsson-router6671', (0.444, 0.250, 0.044))
+    _, _, _, f0, r0 = _refresh4_shell('ericsson-router6671', (0.444, 0.250, 0.044),
+                                      (0.085, 0.088, 0.092), shell=(0.12, 0.125, 0.13))  # dark grey (RC4 r2 feedback)
     switch_grid('ericsson-router6671', 'sfp28', f0, 12, -0.185, 0.0152,
-                0.0134, 0.0085)
+                0.0134, 0.0085, hooks=(1, [f'sfp28-{i + 1}' for i in range(12)], 'sfp28'))
     switch_grid('ericsson-router6671', 'sfpplus', f0, 4, -0.075, 0.0152,
-                0.0134, 0.0085)
+                0.0134, 0.0085, hooks=(13, [f'sfpplus-{i + 1}' for i in range(4)], 'sfp+'))
     switch_grid('ericsson-router6671', 'combo', f0, 4, 0.005, 0.0152,
-                0.0134, 0.0085)
-    for index, x in enumerate((0.110, 0.122, 0.134)):
-        switch_led('ericsson-router6671', f0, x, 0)
-    painted_box('ericsson-router6671-rear-fan-zone', (0.150, 0.0025, 0.032),
-                (0.100, r0 - 0.00175, 0), 'ericsson-router6671-fan',
-                (0.15, 0.16, 0.17), 0.30)
+                0.0134, 0.0085, hooks=(17, [f'combo-{i + 1}' for i in range(4)], 'sfp'))
+    for x, colour in ((0.110, 'green'), (0.122, 'green'), (0.134, 'amber')):  # PWR / STATUS / FAULT cue (UNVERIFIED)
+        switch_led('ericsson-router6671', f0, x, 0, colour)
+    vent_slots('ericsson-router6671', f0 + 0.001, 1, 0.185, 0, 0.040, 0.030, 6, axis='z')  # front intake cue
+    for index, x in enumerate((0.050, 0.100, 0.150)):  # rear fan grilles: hub + perforated ring as slots
+        painted_box(f'ericsson-router6671-fan-{index}', (0.036, 0.0025, 0.034), (x, r0 - 0.001 + 0.0006, 0),
+                    'ericsson-router6671-fan', (0.15, 0.16, 0.17), 0.30)
+        vent_slots('ericsson-router6671', r0 - 0.001 + 0.0019, -1, x, 0, 0.030, 0.028, 7)
     _batch7_finish('ericsson-router6671', 'brands/ericsson/router-6671.glb', -0.52, 0.58)
 
 
@@ -1731,46 +1859,34 @@ def build_ruijie_rg_nbr6215_e():
     Copper interface name-to-position mapping and exact offsets are
     UNVERIFIED. No logo, text, CAD, photo or texture.
     """
-    clear_scene()
     w, d, h = 0.440, 0.200, 0.0436
-    f0, r0 = -d / 2, d / 2
     steel, panel = (0.36, 0.38, 0.39), (0.075, 0.080, 0.085)
     nickel, shadow = (0.38, 0.40, 0.41), (0.004, 0.005, 0.006)
     green, orange = (0.20, 0.68, 0.30), (0.92, 0.38, 0.06)
-
-    painted_box('nbr6215-shell', (w, d - 0.006, h), (0, 0, 0), 'nbr6215-steel', steel, 0.46)
-    painted_box('nbr6215-front-panel', (w, 0.002, h), (0, f0 + 0.002, 0), 'nbr6215-panel', panel, 0.22)
-    painted_box('nbr6215-rear-panel', (w, 0.002, h), (0, r0 - 0.002, 0), 'nbr6215-panel', panel, 0.22)
-    ear_w = (0.4826 - w) / 2
-    for sign, side in ((-1, 'left'), (1, 'right')):
-        painted_box(f'nbr6215-{side}-ear', (ear_w, 0.003, h),
-                    (sign * (w / 2 + ear_w / 2), f0 + 0.0015, 0),
-                    'nbr6215-steel', steel, 0.46)
+    f0, r0 = _detail_panels('nbr6215', w, d, h, panel, 0.05, shell=(0.05, 0.052, 0.056))  # dark chassis, recessed panels
 
     for index, z in enumerate((0.010, 0, -0.010)):
         painted_box(f'nbr6215-status-led-{index}', (0.0026, 0.0006, 0.0026),
-                    (-0.204, f0 + 0.0003, z), 'nbr6215-green', green)
+                    (-0.204, f0 + 0.0003, z), 'nbr6215-led-green', green)
     painted_cylinder('nbr6215-reset', 0.0016, 0.0010,
                      (-0.188, f0 + 0.0005, 0), 'nbr6215-shadow', shadow)
 
-    def socket(name, x, z, width=0.012, height=0.009):
-        painted_box(f'{name}-bezel', (width, 0.0010, height),
-                    (x, f0 + 0.0009, z), 'nbr6215-nickel', nickel, 0.52)
-        painted_box(f'{name}-mouth', (width - 0.002, 0.0008, height - 0.002),
-                    (x, f0 + 0.0004, z), 'nbr6215-shadow', shadow)
+    def socket(name, x, z, width=0.012, height=0.009, kind='rj45', hook=None):
+        switch_socket('nbr6215', name, f0, 1, x, z, width, height, kind=kind, hook=hook)
 
     socket('nbr6215-console', -0.170, 0)
     for index, z in enumerate((0.007, -0.007)):
-        socket(f'nbr6215-usb-{index}', -0.150, z, 0.014, 0.008)
+        socket(f'nbr6215-usb-{index}', -0.150, z, 0.014, 0.008, 'usb')
     rj45_xs = [-0.115 + index * 0.029 for index in range(8)]
     for index, x in enumerate(rj45_xs):
-        socket(f'nbr6215-copper-{index}', x, -0.003)
+        names = ['wan0', 'lan0'] + [f'ge{n}' for n in range(1, 7)]  # pack order; copper name-to-socket walk UNVERIFIED
+        socket(f'nbr6215-copper-{index}', x, -0.003, hook=(index + 1, names[index], 'eth'))
         painted_box(f'nbr6215-link-{index}', (0.0023, 0.0006, 0.0023),
-                    (x - 0.002, f0 + 0.0003, 0.012), 'nbr6215-green', green)
+                    (x - 0.002, f0 + 0.0003, 0.012), 'nbr6215-led-green', green)
         painted_box(f'nbr6215-speed-{index}', (0.0023, 0.0006, 0.0023),
-                    (x + 0.002, f0 + 0.0003, 0.012), 'nbr6215-orange', orange)
-    socket('nbr6215-sfpplus', 0.130, -0.003, 0.014, 0.0085)
-    socket('nbr6215-sfp', 0.149, -0.003, 0.014, 0.0085)
+                    (x + 0.002, f0 + 0.0003, 0.012), 'nbr6215-led-orange', orange)
+    socket('nbr6215-sfpplus', 0.130, -0.003, 0.014, 0.0085, 'sfp', (10, 'sfpplus0', 'sfp'))  # pack: SFP then SFP+
+    socket('nbr6215-sfp', 0.149, -0.003, 0.014, 0.0085, 'sfp', (9, 'sfp0', 'sfp'))
 
     painted_box('nbr6215-rear-ac', (0.028, 0.0025, 0.020),
                 (-0.195, r0 - 0.00175, 0), 'nbr6215-shadow', shadow)
@@ -1781,6 +1897,7 @@ def build_ruijie_rg_nbr6215_e():
     for index, x in enumerate((0.015, 0.095)):
         painted_box(f'nbr6215-rear-blank-{index}', (0.070, 0.0020, 0.030),
                     (x, r0 - 0.001, 0), 'nbr6215-steel', steel, 0.46)
+    vent_slots('nbr6215', r0 - 0.001, -1, 0.170, 0, 0.040, 0.030, 6, axis='z')  # rear exhaust cue
     painted_cylinder('nbr6215-ground', 0.0035, 0.0025,
                      (0.207, r0 - 0.00125, 0), 'nbr6215-nickel', nickel, 0.52)
 
@@ -1820,7 +1937,7 @@ def build_baicells_neutrino430():
     for index, x in enumerate((-0.018, -0.006, 0.006, 0.018)):
         painted_box(f'neutrino430-led-{index}', (0.004, 0.006, 0.0006),
                     (x, -0.078, h / 2 + 0.0003),
-                    'neutrino430-red' if index == 3 else 'neutrino430-green',
+                    'neutrino430-led-red' if index == 3 else 'neutrino430-led-green',
                     red if index == 3 else green)
 
     # One thin edge is selected as the authored edge-strip orientation; the
@@ -1831,13 +1948,9 @@ def build_baicells_neutrino430():
                      (-0.035, f0 + 0.0006, 0), 'neutrino430-shadow', shadow)
     painted_cylinder('neutrino430-gps-sma', 0.004, 0.0016,
                      (-0.012, f0 + 0.0008, 0), 'neutrino430-nickel', nickel, 0.52)
-    for name, x, width, height in (
-        ('wan-poe', 0.018, 0.012, 0.009), ('opt-sfp', 0.050, 0.014, 0.0085),
-    ):
-        painted_box(f'neutrino430-{name}-bezel', (width, 0.0010, height),
-                    (x, f0 + 0.0009, 0), 'neutrino430-nickel', nickel, 0.52)
-        painted_box(f'neutrino430-{name}-mouth', (width - 0.002, 0.0008, height - 0.002),
-                    (x, f0 + 0.0004, 0), 'neutrino430-shadow', shadow)
+    # RC4 round 3: WAN/PoE+ and OPT as real cavities with pack-order hooks (wan-poe, opt).
+    switch_socket('neutrino430', 'neutrino430-wan-poe', f0, 1, 0.018, 0, 0.012, 0.009, kind='rj45', hook=(1, 'wan-poe', 'eth'))
+    switch_socket('neutrino430', 'neutrino430-opt-sfp', f0, 1, 0.050, 0, 0.014, 0.0085, kind='sfp', hook=(2, 'opt', 'sfp'))
     # Verified two-part mounting system, represented by a neutral back plate.
     painted_box('neutrino430-mount-plate', (0.130, 0.130, 0.002),
                 (0, 0, -h / 2 + 0.001), 'neutrino430-mount', (0.52, 0.53, 0.52), 0.30)
@@ -1869,45 +1982,51 @@ def passive_rack_ears(prefix, body_w, depth, height, material, rgb):
 
 
 def build_panduit_patch_panel(sku, ports, height):
-    clear_scene()
-    body_w = 0.437
-    # The vendor drawing leaves the 29.6mm axis unlabeled. It is used only as
-    # an explicit proportional depth cue, never promoted into catalog data.
-    depth = 0.0296
-    dark, steel, mouth = (0.08, 0.085, 0.09), (0.28, 0.30, 0.32), (0.005, 0.006, 0.008)
-    painted_box(f'{sku}-body', (body_w, depth, height), (0, 0, 0),
-                f'{sku}-steel', steel, 0.45)
-    passive_rack_ears(sku, body_w, depth, height, f'{sku}-steel', steel)
+    """Panduit patch panel (24 or 48 ports): recessed steel face with real RJ45 jack cavities, `port_NNN` hooks in pack
+    order and a write-on label strip per row. The 29.6 mm depth is the drawing's unlabeled axis, used as a cue only."""
+    body_w, depth = 0.437, 0.0296
+    f0, _ = _detail_panels(sku, body_w, depth, height, (0.03, 0.031, 0.033), 0.05, shell=(0.035, 0.036, 0.038), vents=False)  # black
     rows = 1 if ports == 24 else 2
-    columns = ports // rows
-    pitch = 0.0148
-    for index in range(ports):
-        row, col = divmod(index, columns)
-        x = (col - (columns - 1) / 2) * pitch
-        z = 0 if rows == 1 else (0.018 if row == 0 else -0.018)
-        painted_box(f'{sku}-port-{index + 1}-bezel', (0.0122, 0.0012, 0.0105),
-                    (x, -depth / 2 - 0.0010, z), f'{sku}-bezel', dark)
-        painted_box(f'{sku}-port-{index + 1}-mouth', (0.0098, 0.0010, 0.0075),
-                    (x, -depth / 2 - 0.0021, z), f'{sku}-mouth', mouth)
+    columns, pitch = ports // rows, 0.0148
+    zs = [0.0] if rows == 1 else [0.018, -0.018]
+    for z in zs:
+        painted_box(f'{sku}-label-{z}', (columns * pitch, 0.0004, 0.0042), (0, f0 + 0.0006, z + 0.0085),
+                    f'{sku}-label', (0.82, 0.83, 0.80))
+    _passive_ports(sku, f0, [(c - (columns - 1) / 2) * pitch for c in range(columns)], zs, 0.0118, 0.0094,
+                   'rj45', 'port{n}', 'eth')
     compact_scene_by_material(sku)
     export_visual_glb(f'brands/passive/{sku}.glb')
     if '--render-passive' in sys.argv:
         render_device_preview(f'passive-{sku}.png', -0.60)
 
 
+def _passive_ports(prefix, f0, xs, z_rows, width, height, kind, fmt, ptype, first=1):
+    """A port field of real cavities with `port_NNN` hooks in pack order (left to right, then rows top to bottom)."""
+    n = first
+    for z in z_rows:
+        for x in xs:
+            switch_socket(prefix, f'{prefix}-port-{n}', f0, 1, x, z, width, height, kind=kind,
+                          hook=(n, fmt.format(n=n - first + 1), ptype))
+            n += 1
+    return n
+
+
 def build_corning_cch_01u():
-    clear_scene()
+    """Corning CCH-01U closet connector housing, 1U: envelope 437 (body) x 433 x 47.11 mm (V, ecatalog.corning.com).
+
+    Two CCH panel positions (V); the pack lists 24 fiber ports, drawn as 12 LC duplex adapters per panel (adapter type
+    and per-panel split UNVERIFIED, authored). Sliding-drawer front with its seam and pull; no vents, no LEDs (passive)."""
     sku, body_w, depth, height = 'corning-cch-01u', 0.437, 0.433, 0.04711
-    steel, panel, handle = (0.25, 0.27, 0.29), (0.11, 0.12, 0.13), (0.55, 0.58, 0.60)
-    painted_box(f'{sku}-body', (body_w, depth, height), (0, 0, 0), f'{sku}-steel', steel, 0.5)
-    passive_rack_ears(sku, body_w, depth, height, f'{sku}-steel', steel)
-    # The housing page verifies two module/panel positions but not the adapter
-    # type installed, so both bays remain honest blank plates (no fake LC/SC).
+    f0, _ = _detail_panels(sku, body_w, depth, height, (0.04, 0.042, 0.045), 0.05, shell=(0.05, 0.052, 0.055), vents=False)  # black / dark
+    face = f0 + 0.001
     for index, x in enumerate((-0.105, 0.105), start=1):
-        painted_box(f'{sku}-blank-module-{index}', (0.188, 0.002, 0.027),
-                    (x, -depth / 2 - 0.0016, 0), f'{sku}-panel', panel, 0.25)
-    painted_box(f'{sku}-drawer-handle', (0.070, 0.008, 0.007),
-                (0, -depth / 2 - 0.006, -0.016), f'{sku}-handle', handle, 0.65)
+        painted_box(f'{sku}-panel-{index}', (0.188, 0.0006, 0.031), (x, face - 0.0002, 0.002), f'{sku}-cch-panel', (0.16, 0.17, 0.18), 0.2)
+        for sx in (x - 0.088, x + 0.088):  # panel push-pin fasteners
+            painted_cylinder(f'{sku}-pin', 0.0022, 0.0012, (sx, face - 0.0008, 0.002), f'{sku}-pin', (0.02, 0.02, 0.02))
+    _passive_ports(sku, f0, [x0 + 0.0125 * c for x0 in (-0.174, 0.036) for c in range(12)], [0.002], 0.0098, 0.0128,
+                   'lc', 'fiber-port{n}', 'fiber-port')
+    painted_box(f'{sku}-drawer-seam', (body_w - 0.006, 0.0004, 0.0006), (0, face - 0.0003, -0.0175), f'{sku}-shadow', _SW_SHADOW)
+    painted_box(f'{sku}-drawer-pull', (0.070, 0.004, 0.006), (0, f0 - 0.0005, -0.0195), f'{sku}-handle', (0.55, 0.58, 0.60), 0.65)
     compact_scene_by_material(sku)
     export_visual_glb(f'brands/passive/{sku}.glb')
     if '--render-passive' in sys.argv:
@@ -1915,38 +2034,48 @@ def build_corning_cch_01u():
 
 
 def build_hubersuhner_lisa_1u():
-    clear_scene()
+    """HUBER+SUHNER LISA chassis right 1U (85109680): 437 (body) x 264 x 43.6 mm (V, hubersuhner.com shop page).
+
+    Two cassette positions (V) holding the pack's 36 LC duplex maximum as 18 adapters per cassette (installed
+    inventory UNVERIFIED, authored), each cassette with its orange latch; no vents, no LEDs (passive)."""
     sku, body_w, depth, height = 'hubersuhner-lisa-1u-right', 0.437, 0.264, 0.0436
-    steel, cassette, latch = (0.68, 0.70, 0.70), (0.16, 0.18, 0.19), (0.78, 0.42, 0.10)
-    painted_box(f'{sku}-body', (body_w, depth, height), (0, 0, 0), f'{sku}-steel', steel, 0.45)
-    passive_rack_ears(sku, body_w, depth, height, f'{sku}-steel', steel)
-    # Two verified cassette positions; 36 duplex LC is maximum capacity, not
-    # installed inventory, so the cassettes stay closed instead of faking ports.
+    f0, _ = _detail_panels(sku, body_w, depth, height, (0.05, 0.052, 0.055), 0.05, shell=(0.06, 0.062, 0.066), vents=False)  # dark
+    face = f0 + 0.001
     for index, x in enumerate((-0.102, 0.102), start=1):
-        painted_box(f'{sku}-cassette-{index}', (0.184, 0.003, 0.026),
-                    (x, -depth / 2 - 0.0018, 0), f'{sku}-cassette', cassette, 0.25)
-        painted_box(f'{sku}-cassette-{index}-latch', (0.010, 0.003, 0.010),
-                    (x + 0.078, -depth / 2 - 0.0036, 0), f'{sku}-latch', latch)
+        painted_box(f'{sku}-cassette-{index}', (0.184, 0.0006, 0.030), (x, face - 0.0002, 0), f'{sku}-cassette', (0.16, 0.18, 0.19), 0.25)
+        painted_box(f'{sku}-cassette-{index}-latch', (0.008, 0.0035, 0.014), (x + 0.086, f0 - 0.0007, 0), f'{sku}-latch', (0.78, 0.42, 0.10))
+    _passive_ports(sku, f0, [x0 + 0.0094 * c for x0 in (-0.186, 0.018) for c in range(18)], [0.0], 0.0082, 0.0136,
+                   'lc', 'lc-duplex{n}', 'lc')
     compact_scene_by_material(sku)
     export_visual_glb(f'brands/passive/{sku}.glb')
     if '--render-passive' in sys.argv:
         render_device_preview(f'passive-{sku}.png', -0.64)
 
 
+def _c13_receptacle(prefix, name, f0, x, z, hook):
+    """IEC 60320 C13 receptacle: keyed opening (chamfered upper corners), three contact slots, moulded surround."""
+    face = f0 + 0.001
+    painted_box(f'{name}-surround', (0.030, 0.0012, 0.026), (x, face - 0.0006, z), f'{prefix}-socket', (0.015, 0.018, 0.022))
+    switch_socket(prefix, name, f0, 1, x, z, 0.0244, 0.0151, kind='c13', hook=hook)
+    for sx in (-1, 1):  # key chamfers fill the upper corners of the rectangular cavity
+        painted_box(f'{name}-key', (0.0040, _FACE_RECESS + 0.001, 0.0040), (x + sx * 0.0102, f0 + (0.001 - _FACE_RECESS) / 2, z + 0.0055),
+                    f'{prefix}-cavity', _SW_CAVITY)
+    for dx, dz, w, h in ((-0.0069, -0.0012, 0.0020, 0.0060), (0.0069, -0.0012, 0.0020, 0.0060), (0, 0.0035, 0.0060, 0.0020)):
+        painted_box(f'{name}-pin', (w, 0.0004, h), (x + dx, f0 + 0.001 - 0.0009, z + dz), f'{prefix}-pinhole', (0.0, 0.0, 0.0))
+
+
 def build_rittal_pdu_7955_255():
-    clear_scene()
+    """Rittal PDU metered 1U (DK 7955.255): 440 x 135 x 44 mm (V). 8 C13 outlets + C20 input (pack V); OLED display
+    with status LEDs; outlet pitch, display position and LED colours are authored cues."""
     sku, body_w, depth, height = 'rittal-pdu-7955-255', 0.440, 0.135, 0.044
-    body, socket, screen = (0.07, 0.08, 0.09), (0.015, 0.018, 0.022), (0.12, 0.52, 0.62)
-    painted_box(f'{sku}-body', (body_w, depth, height), (0, 0, 0), f'{sku}-body-mat', body, 0.4)
-    passive_rack_ears(sku, body_w, depth, height, f'{sku}-body-mat', body)
+    f0, r0 = _detail_panels(sku, body_w, depth, height, (0.05, 0.052, 0.056), 0.05, vents=False)  # housing colour per model unverified: matte dark
     for index in range(8):
-        x = -0.151 + index * 0.043
-        painted_box(f'{sku}-c13-{index + 1}', (0.030, 0.003, 0.026),
-                    (x, -depth / 2 - 0.002, 0), f'{sku}-socket', socket)
-        painted_box(f'{sku}-c13-{index + 1}-mouth', (0.014, 0.001, 0.011),
-                    (x, -depth / 2 - 0.0041, 0), f'{sku}-mouth', (0.002, 0.003, 0.004))
-    painted_box(f'{sku}-oled', (0.039, 0.002, 0.022),
-                (0.187, -depth / 2 - 0.002, 0), f'{sku}-screen', screen)
+        _c13_receptacle(sku, f'{sku}-c13-{index + 1}', f0, -0.151 + index * 0.043, 0, (index + 1, f'outlet{index + 1}', 'c13'))
+    painted_box(f'{sku}-oled-bezel', (0.043, 0.0012, 0.026), (0.187, f0 + 0.001 - 0.0006, 0), f'{sku}-socket', (0.015, 0.018, 0.022))
+    painted_box(f'{sku}-oled', (0.034, 0.0004, 0.016), (0.187, f0 + 0.001 - 0.0014, 0.002), f'{sku}-screen', (0.12, 0.52, 0.62))
+    led_dot(sku, f0 + 0.001 - 0.0012, 1, 0.176, -0.010, 'green', 0.0018)
+    led_dot(sku, f0 + 0.001 - 0.0012, 1, 0.183, -0.010, 'off', 0.0018)
+    switch_socket(sku, f'{sku}-c20-in', r0, -1, 0.150, 0, 0.0300, 0.0175, kind='c20', hook=(9, 'input1', 'c20'))
     compact_scene_by_material(sku)
     export_visual_glb(f'brands/passive/{sku}.glb')
     if '--render-passive' in sys.argv:
@@ -2134,6 +2263,50 @@ def build_fidelity_assets(only=()):
     return failed + fidelity_devices.build_module_assets(os.path.join(OUT_DIR, 'modules'), only) + unknown
 
 
+def build_legacy_assets():
+    """Every build_assets.py model (connectors, cages, legacy chassis, passive, structures); fidelity GLBs excluded."""
+    build_rj45()
+    build_lc()
+    build_sfp_lc()
+    build_sfp_dac()
+    build_qsfp_dac()
+    build_qsfp_optical('lc')
+    build_qsfp_optical('mpo')
+    build_sfp_rj45()
+    build_strain_relief()
+    build_qsfp_pull_loop()
+    build_sfp_cage()
+    build_qsfp_cage()
+    build_chassis_mikrotik_ccr2004()
+    build_chassis_mikrotik_crs317()
+    build_chassis_mikrotik_crs328()
+    build_rb5009_k79()
+    if '--preview-rb5009' in sys.argv:
+        render_rb5009_preview()
+    build_huawei_ma5800_x2()
+    build_huawei_s5735_l48t4s_a_v2()
+    build_tplink_sg3428x()
+    build_alliedtelesis_x230_28gp()
+    build_fs_s5860_48sc()
+    build_mikrotik_hex_rb750gr3()
+    build_forcepoint_n60l()
+    build_sku_refresh_assets()
+    build_sku_refresh4_assets()
+    build_pack_batch5_assets()
+    build_pack_batch6_assets()
+    build_pack_batch7_assets()
+    build_sku_refresh2_assets()
+    build_sku_refresh3_assets()
+    build_ruijie_rg_nbr6215_e()
+    build_baicells_neutrino430()
+    build_passive_assets()
+    build_rj11_cage()
+    build_cabinet_outdoor()
+    build_monopole()
+    build_lattice4()
+    build_lattice3()
+
+
 if __name__ == '__main__':
     if '--list-fidelity' in sys.argv:  # keys for tools/blender/run_blender.py
         print('FIDELITY_KEYS', *fidelity_devices.BUILDERS, *fidelity_devices.MODULE_BUILDERS)
@@ -2142,6 +2315,47 @@ if __name__ == '__main__':
         failed = build_fidelity_assets(sys.argv[sys.argv.index('--only-fidelity') + 1:])
         print('done', 'FAILED: ' + ' '.join(failed) if failed else '')
         raise SystemExit(1 if failed else 0)
+    if '--only-legacy' in sys.argv:  # per-device rebuild by GLB file stem (run_blender.py build <stem>)
+        EXPORT_ONLY = set(sys.argv[sys.argv.index('--only-legacy') + 1:])
+        # A stem a fidelity builder also writes is superseded by it (the full build runs fidelity last): never let a
+        # legacy rebuild overwrite that GLB with the older model.
+        owned = {os.path.splitext(os.path.basename(rel))[0] for _, rel in fidelity_devices.BUILDERS.values()}
+        for stem in sorted(EXPORT_ONLY & owned):
+            print(f'FAILED {stem}: owned by a fidelity builder, rebuild it by its fidelity key instead', flush=True)
+        if EXPORT_ONLY & owned:
+            raise SystemExit(1)
+        # A stem whose GLB path is a literal inside a top-level zero-argument builder runs only that builder (the full
+        # legacy pass takes minutes under the desktop CPU cap); anything else falls back to the full pass.
+        import inspect
+        import re
+        fast, current = {}, None
+        with open(__file__, encoding='utf-8') as handle:
+            source = handle.read().splitlines()
+        for line in source:
+            if line.startswith('def '):
+                name = line[4:line.index('(')]
+                fn = globals().get(name)
+                current = fn if fn and not inspect.signature(fn).parameters else None
+            for rel in re.findall(r"'brands/[^']+\.glb'", line):
+                if current:
+                    fast.setdefault(os.path.splitext(os.path.basename(rel.strip("'")))[0], current)
+        # f-string paths are invisible to the scan above: map those stems to their builder by hand
+        fast.update({stem: build_passive_assets for stem in ('panduit-dp246x88tgy', 'panduit-dp48688tgy')})
+        fast.update({'corning-cch-01u': build_corning_cch_01u, 'hubersuhner-lisa-1u-right': build_hubersuhner_lisa_1u,
+                     'rittal-pdu-7955-255': build_rittal_pdu_7955_255})
+        if EXPORT_ONLY <= set(fast):
+            for builder in dict.fromkeys(fast[stem] for stem in sorted(EXPORT_ONLY)):
+                builder()
+        else:
+            build_legacy_assets()
+        missing = sorted(EXPORT_ONLY - EXPORTED)
+        print('done', 'FAILED unknown legacy stems: ' + ' '.join(missing) if missing else '')
+        raise SystemExit(1 if missing else 0)
+    if '--list-legacy' in sys.argv:
+        EXPORT_ONLY = set()  # build everything, write nothing: collects every legacy stem
+        build_legacy_assets()
+        print('LEGACY_STEMS', *sorted(EXPORTED_ALL))
+        raise SystemExit(0)
     if '--only-passive' in sys.argv:
         build_passive_assets()
         print('done')
@@ -2174,45 +2388,6 @@ if __name__ == '__main__':
         build_pack_batch7_assets()
         print('done')
         raise SystemExit(0)
-    build_rj45()
-    build_lc()
-    build_sfp_lc()
-    build_sfp_dac()
-    build_qsfp_dac()
-    build_qsfp_optical('lc')
-    build_qsfp_optical('mpo')
-    build_sfp_rj45()
-    build_strain_relief()
-    build_qsfp_pull_loop()
-    build_sfp_cage()
-    build_qsfp_cage()
-    build_chassis_mikrotik_ccr2004()
-    build_chassis_mikrotik_crs317()
-    build_chassis_mikrotik_crs328()
-    build_rb5009_k79()
-    if '--preview-rb5009' in sys.argv:
-        render_rb5009_preview()
-    build_huawei_ma5800_x2()
-    build_huawei_s5735_l48t4s_a_v2()
-    build_tplink_sg3428x()
-    build_alliedtelesis_x230_28gp()
-    build_fs_s5860_48sc()
+    build_legacy_assets()
     build_fidelity_assets()
-    build_mikrotik_hex_rb750gr3()
-    build_forcepoint_n60l()
-    build_sku_refresh_assets()
-    build_sku_refresh4_assets()
-    build_pack_batch5_assets()
-    build_pack_batch6_assets()
-    build_pack_batch7_assets()
-    build_sku_refresh2_assets()
-    build_sku_refresh3_assets()
-    build_ruijie_rg_nbr6215_e()
-    build_baicells_neutrino430()
-    build_passive_assets()
-    build_rj11_cage()
-    build_cabinet_outdoor()
-    build_monopole()
-    build_lattice4()
-    build_lattice3()
     print('done')

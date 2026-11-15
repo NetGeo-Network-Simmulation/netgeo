@@ -262,11 +262,12 @@ def test_mx204_default_frus_and_rack_budget():
     assert code(xc, node, short, "QSFP-100G-DR", "xe-0/1/0") == "cage_mismatch"
 
 
-def test_rack_budget_reports_unknown_wattage_for_c9300():
+def test_rack_budget_bounds_c9300_max_by_its_psu_and_keeps_typical_unknown():
     short = "cisco-c9300-48p-access"
     out = rack_power(Rack(id="r1", project_id="p", name="R"), [build(short)], DEVICES, CAT)
-    assert out["totals"]["max_w"] == 0.0                       # Cisco publishes no whole-switch figure in the pack: nothing guessed
-    assert {u["field"] for u in out["unknown"] if u["item"] == dev(short).id} == {"typical_w", "max_w"}
+    # Cisco publishes no whole-switch figure in the pack: the verified 715 W PSU bounds max (RC4 QA F29), typical is not guessed
+    assert (out["totals"]["max_w"], out["nodes"][0]["max_basis"]) == (715.0, "psu_rated")
+    assert {u["field"] for u in out["unknown"] if u["item"] == dev(short).id} == {"typical_w"}
     assert out["nodes"][0]["psu"]["capacity_w"] == 715.0 and out["nodes"][0]["psu"]["status"] == "unknown"
 
 

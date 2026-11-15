@@ -16,6 +16,7 @@
  * rack frame and towers simply don't render until cached (Slice 6).
  */
 import * as THREE from 'three';
+import { upliftScene } from './surfaceDetail';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -519,6 +520,12 @@ export function chassisFamilyForDeviceSlug(slug: string): ChassisFamily | undefi
   return CHASSIS_BY_DEVICE_SLUG[slug];
 }
 
+/** Visual family for a catalog entry: its pack-scoped asset, else the bundled family its id maps to (bundled packs ship
+ *  no `chassis_asset`, which left e.g. the C9300 hardware panel on "3D preview unavailable", RC4 F14). */
+export function chassisFamilyForType(t: { id: string; chassis_asset?: string | null }): string | undefined {
+  return t.chassis_asset ?? CHASSIS_BY_DEVICE_SLUG[t.id.split(':').pop()!];
+}
+
 const cache: Partial<Record<AssetFamily, THREE.BufferGeometry>> = {};
 const visualCache: Partial<Record<ChassisFamily, THREE.Group>> = {};
 const accessoryCache: Partial<Record<ChassisFamily, THREE.Group>> = {};
@@ -534,7 +541,8 @@ function mergedGeometry(gltf: GLTF): THREE.BufferGeometry {
   const geos: THREE.BufferGeometry[] = [];
   gltf.scene.updateMatrixWorld(true);
   gltf.scene.traverse((o) => {
-    if (o instanceof THREE.Mesh) geos.push(o.geometry.clone().applyMatrix4(o.matrixWorld));
+    // the hooked `leds` quads carry an extra _ledidx attribute that mergeGeometries rejects (whole merge -> null)
+    if (o instanceof THREE.Mesh && !o.geometry.getAttribute('_ledidx')) geos.push(o.geometry.clone().applyMatrix4(o.matrixWorld));
   });
   return geos.length === 1 ? geos[0]! : mergeGeometries(geos, false);
 }
@@ -599,6 +607,7 @@ export function loadBrandAssets(
         const gltfs = await Promise.all(urls.map(async (url) => (
           new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await fetchArrayBuffer(url), '')
         )));
+        for (const g of gltfs) upliftScene(g.scene);
         if (VISUAL_CHASSIS.has(fam)) {
           if (appendAccessory) accessoryCache[fam] = gltfs[0]!.scene;
           else {

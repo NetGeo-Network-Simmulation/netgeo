@@ -343,10 +343,15 @@ def _rear_parts(m, rear, sku):
             fx.reset_pinhole(rear, x, z)
         elif kind == 'dc':
             m.frustum('nickel-dark', 'bore', x, rear.y, z, 4.8, 3.2, .1, rear.side, n=16)
-        elif kind == 'coax':
-            m.frustum('nickel', 'bore', x, rear.y, z, 4.6, 3.2, .1, rear.side, n=16)
-        elif kind == 'aisg':
-            m.frustum('nickel-dark', 'bore', x, rear.y, z, 7.0, 5.2, .1, rear.side, n=16)
+        elif kind == 'coax':  # N-type / 4.3-10 bulkhead: hex flange, threaded barrel, dark bore (RC4 round 3)
+            if not sku.get('outdoor'):  # indoor box: no room behind the envelope, the connector sits in a well
+                _rf_connector(m, rear, x, z, 0.0)
+            else:
+                plate = abs(x) < sku['W'] * .29 and abs(z) < sku['H'] * .30
+                _rf_connector(m, rear, x, z, 4.0 if plate else 10.0, recessed=False)
+        elif kind == 'aisg':  # 8-pin circular AISG: knurled coupling ring on a short barrel
+            m.frustum('nickel-dark', 'nickel-dark', x, rear.y, z, 7.0, 7.0, 3.0, rear.side, n=12)
+            m.frustum('nickel-dark', 'bore', x, rear.out(3.0), z, 5.6, 5.2, 4.0, rear.side, n=16)
         elif kind == 'alarm':
             fx.socket(rear, x, z, 13, 7, ring='nickel-dark', depth=5)
         elif kind == 'button':
@@ -365,14 +370,26 @@ def _build_rollout(key, out):
     m = fx.Model(sku['prefix'], sku)
     if sku.get('top_radome'):
         rx, ry, hz = sku['W'] / 2, sku['L'] / 2, sku['H'] / 2
-        outline = fx.rect_poly(0, 0, sku['W'], sku['L'], chamfer=sku.get('chamfer', 18))
+        # RC4 round 2: rounded corners (arc, not one chamfer cut) and a 3 mm bevel into a slightly smaller radome top.
+        rad, bev = sku.get('chamfer', 18), 3.0
+        outline = _rounded_rect(sku['W'], sku['L'], rad)
+        top_ol = _rounded_rect(sku['W'] - 2 * bev, sku['L'] - 2 * bev, rad - bev)
         logo_x, logo_y, logo_w, logo_h = sku.get('round_logo', (0, 20, 70, 16))
         logo_hole = fx.rect_poly(logo_x, logo_y, logo_w, logo_h)
-        m.fill('face', [outline, logo_hole], hz, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
+        m.fill('face', [top_ol, logo_hole], hz, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
         m.fill('shell', [outline], -hz, -1, spec.swatch_uv('ear-white'), plane='z')
         for (x0, y0), (x1, y1) in zip(outline, outline[1:] + outline[:1]):
-            m.face('shell', [(x0, y0, -hz), (x1, y1, -hz), (x1, y1, hz), (x0, y0, hz)],
+            m.face('shell', [(x0, y0, -hz), (x1, y1, -hz), (x1, y1, hz - bev), (x0, y0, hz - bev)],
                    (0, 0), Vector((y1 - y0, x0 - x1, 0)))
+        for (a, b), (c, d) in zip(zip(outline, outline[1:] + outline[:1]), zip(top_ol, top_ol[1:] + top_ol[:1])):
+            m.face('shell', [(a[0], a[1], hz - bev), (b[0], b[1], hz - bev), (d[0], d[1], hz), (c[0], c[1], hz)],
+                   (0, 0), Vector((b[1] - a[1], a[0] - b[0], bev)))
+        if sku.get('top_led'):
+            lx, ly = sku['top_led']
+            m.box('jack-plastic', (lx, ly, hz + .1), (7, 7, .2), skip='-z')   # stays inside the 0.5 mm height tolerance
+            m.box('led-green', (lx, ly, hz + .25), (4, 4, .3), skip='-z')
+        for item in sku.get('hooks', ()):  # side port plate sits on the front (-y) wall
+            m.empty(item['name'], item['x'], -ry, item['z'], **item['extras'], plane='front')
         m.part = 'logo'
         m.face('logo', [(logo_x - logo_w / 2, logo_y - logo_h / 2, hz),
                         (logo_x + logo_w / 2, logo_y - logo_h / 2, hz),
@@ -403,35 +420,70 @@ def _build_rollout(key, out):
         seg = 128  # 64 showed visible flat-shading bands on the side wall
         ring = [(rx * math.cos(2 * math.pi * i / seg), ry * math.sin(2 * math.pi * i / seg)) for i in range(seg)]
         logo_x, logo_y, logo_w, logo_h = sku.get('round_logo', (0, 20, 70, 16))
-        pw = 18 * (len(sku.get('ports', {}).get('rj45', ())) or 2) + 6  # port plate: 42 mm for the two-port cAP ax
         logo_hole = fx.rect_poly(logo_x, logo_y, logo_w, logo_h)
-        m.fill('face', [ring, logo_hole], hz, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
-        m.fill('shell', [ring], -hz, -1, spec.swatch_uv('ear-white'), plane='z')
+        # RC4 round 3: radome dome (cosine profile from the rim up to a flat crown that carries the face atlas and
+        # logo), an LED ring on the crown and a mounting plate under the base. The published height is the crown.
+        dome, crown = min(7.0, sku['H'] * .16), .56
+        zr = hz - dome
+        crown_ring = [(x * crown, y * crown) for x, y in ring]
+        m.fill('face', [crown_ring, logo_hole], hz, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
+        steps = 5
+        for k in range(steps):
+            t0, t1 = k / steps, (k + 1) / steps
+            s0, s1 = 1 - (1 - crown) * t0, 1 - (1 - crown) * t1
+            z0, z1 = zr + dome * math.sin(t0 * math.pi / 2), zr + dome * math.sin(t1 * math.pi / 2)
+            for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
+                m.face('shell', [(x0 * s0, y0 * s0, z0), (x1 * s0, y1 * s0, z0), (x1 * s1, y1 * s1, z1), (x0 * s1, y0 * s1, z1)],
+                       (0, 0), Vector(((x0 + x1) * (1 - t0), (y0 + y1) * (1 - t0), rx * (t0 + .2))))
+        led_sw = sku.get('led_ring', 'led-blue')
+        r_led = min(rx, ry) * crown * .82
+        for i in range(48):
+            a0, a1 = 2 * math.pi * i / 48, 2 * math.pi * (i + 1) / 48
+            pts = [(r_led * math.cos(a0), r_led * math.sin(a0)), (r_led * math.cos(a1), r_led * math.sin(a1)),
+                   ((r_led - 2.4) * math.cos(a1), (r_led - 2.4) * math.sin(a1)), ((r_led - 2.4) * math.cos(a0), (r_led - 2.4) * math.sin(a0))]
+            m.quad(led_sw, [(x, y, hz + .05) for x, y in pts], Vector((0, 0, 1)))
+        # RC4 round 4: the RJ-45 port(s) sit recessed in a pocket on the underside, inside the mounting-plate area, as
+        # on the real units; the visible rim is clean. Pocket: open at the base, ports on its -y wall, cable exits down.
+        count = len(sku.get('ports', {}).get('rj45', ())) or 2
+        pk_w, pk_d, pk_h = 18 * count + 8, 20.0, min(15.0, hz * 2 - dome - 4)
+        pk_y1 = min(rx, ry) * .18
+        pk_y0 = pk_y1 - pk_d
+        pocket = fx.ccw(fx.rect_poly(0, (pk_y0 + pk_y1) / 2, pk_w, pk_d))
+        m.fill('shell', [ring, pocket], -hz, -1, spec.swatch_uv('ear-white'), plane='z')
+        zc = -hz + pk_h
+        m.face('shell', [(-pk_w / 2, pk_y0, zc), (pk_w / 2, pk_y0, zc), (pk_w / 2, pk_y1, zc), (-pk_w / 2, pk_y1, zc)],
+               (0, 0), Vector((0, 0, -1)))
+        for x, nx in ((-pk_w / 2, 1), (pk_w / 2, -1)):
+            m.face('shell', [(x, pk_y0, -hz), (x, pk_y1, -hz), (x, pk_y1, zc), (x, pk_y0, zc)], (0, 0), Vector((nx, 0, 0)))
+        m.face('shell', [(-pk_w / 2, pk_y1, -hz), (pk_w / 2, pk_y1, -hz), (pk_w / 2, pk_y1, zc), (-pk_w / 2, pk_y1, zc)],
+               (0, 0), Vector((0, -1, 0)))
+        port_y, port_z = pk_y0 + .6, -hz + pk_h / 2
+        port_panel = fx.Panel(m, port_y, 1, spec.swatch_uv('ear-white'), pk_w, pk_h, chamfer=0)
+        port_panel.outer = fx.rect_poly(0, port_z, pk_w, pk_h)
+        for i in range(count):
+            fx.rj45(port_panel, (i - (count - 1) / 2) * 18, port_z, leds=('led-off', 'led-off'))
+        # mounting plate as a ring around the pocket (the plate's centre opening clears the cable)
+        r_in, r_out = min(rx, ry) * .30, min(rx, ry) * .52
+        plate = [(r_out * math.cos(2 * math.pi * i / 48), r_out * math.sin(2 * math.pi * i / 48)) for i in range(48)]
+        hole = [(r_in * math.cos(2 * math.pi * i / 48), r_in * math.sin(2 * math.pi * i / 48)) for i in range(48)]
+        m.fill('detail', [plate, fx.ccw(hole)], -hz - .05, -1, 'ear-silver', plane='z')  # envelope tolerance: <0.3 mm proud
+        for x, y in ((-r_out * .78, 0), (r_out * .78, 0), (0, -r_out * .78), (0, r_out * .78)):
+            m.box('screw', (x, y, -hz - .12), (6, 6, .1), skip='+z')
         for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
-            if min(y0, y1) < -ry + 2 and abs((x0 + x1) / 2) < pw / 2 + 3:
-                continue
-            m.face('shell', [(x0, y0, -hz), (x1, y1, -hz), (x1, y1, hz), (x0, y0, hz)],
+            m.face('shell', [(x0, y0, -hz), (x1, y1, -hz), (x1, y1, zr), (x0, y0, zr)],
                    (0, 0), Vector((x0 + x1, y0 + y1, 0)))
         m.part = 'logo'
         m.face('logo', [(logo_x - logo_w / 2, logo_y - logo_h / 2, hz), (logo_x + logo_w / 2, logo_y - logo_h / 2, hz),
                         (logo_x + logo_w / 2, logo_y + logo_h / 2, hz), (logo_x - logo_w / 2, logo_y + logo_h / 2, hz)],
                lambda x, y, z: (((x - logo_x) / logo_w) + .5, (y - logo_y) / logo_h + .5), Vector((0, 0, 1)))
         m.part = None
-        count = len(sku.get('ports', {}).get('rj45', ())) or 2
-        port_panel = fx.Panel(m, -ry + .5, -1, spec.swatch_uv('ear-white'), pw, 22, chamfer=4)
-        for i in range(count):
-            fx.rj45(port_panel, (i - (count - 1) / 2) * 20, 0, leds=('led-off', 'led-off'))
         port_panel.build()
-        for item in sku.get('hooks', ()):  # round APs have no front/rear plane: anchors only (top = radios/ring, rim = RJ-45 plate)
+        for item in sku.get('hooks', ()):  # round APs: anchors only (top = radios/ring, ports = underside pocket wall)
             if item['plane'] == 'top':
                 m.empty(item['name'], item['x'], item['z'], hz, **item['extras'], plane='top')
             else:
-                m.empty(item['name'], item['x'], -ry, item['z'], **item['extras'], plane='front')
-        margin = hz - 11  # frame height above and below the 22 mm port plate (13 mm on the cAP ax)
-        for z in (-(11 + margin / 2), 11 + margin / 2):
-            m.box('ear-white', (0, -ry + 1, z), (pw + 6, 2, margin), skip='+y')
-        for x in (-(pw / 2 + 2), pw / 2 + 2):
-            m.box('ear-white', (x, -ry + 1, 0), (4, 2, 22), skip='+y')
+                k = item['extras'].get('ordinal', 1) - 1
+                m.empty(item['name'], (k - (count - 1) / 2) * 18, port_y, port_z, **item['extras'], plane='bottom')
         objs = m.finish(fx.make_materials(sku['prefix'], sku['skin']))
         fx.export(objs, out)
         return objs
@@ -456,9 +508,19 @@ def _build_rollout(key, out):
         m.box('contact-gold', (-61, f0 + 3.8, -1.8), (8.5, 5.5, 1.1), skip='+y -z')
         m.box('led-green', (sku['W'] / 2 - .5, 30, -1), (1, 10, 8), skip='+x')
     populated = sku.get('populated_ports', {})
+    if sku.get('top_slots'):  # desktop vent slots across the top, toward the rear (count / depth share authored)
+        n, frac = sku['top_slots']
+        sl, yc = sku['L'] * frac, r0 - sku['L'] * frac / 2 - 8
+        for k in range(n):
+            x = -sku['W'] * .34 + k * (sku['W'] * .68) / max(1, n - 1)
+            m.box('cavity', (x, yc, sku['H'] / 2 + .15), (2.4, sl, .3), skip='-z')
     _ports(front, sku.get('ports', {}), populated)
     _ports(rear, sku.get('rear_ports', {}), populated)
     _extras(front, sku.get('extras', ()))
+    if sku.get('light_bar'):  # front status light bar in a dark bezel (stays within 0.3 mm of the front plane)
+        lx, lz, lw, lh = sku['light_bar']
+        m.box('jack-plastic', (lx, f0 - .1, lz), (lw + 4, .2, lh + 3), skip='+y')
+        m.box('led-green', (lx, f0 - .25, lz), (lw, .1, lh), skip='+y')
     for x, z, w, depth, h, swatch in sku.get('front_protrusions', ()):
         # `L` is the published body depth; explicit protrusions may extend the
         # model to a separately published overall depth without fattening the
@@ -472,8 +534,23 @@ def _build_rollout(key, out):
         m.box('rubber', (x, y, z), (7, length, 4))
         m.box('nickel-dark', (x, y + length / 2 + 2, z - 1), (9, 5, 6))
     if sku.get('outdoor'):
-        m.box('ear-white', (0, f0 - 3, 0), (sku['W'] * .92, 6, sku['H'] * .90), skip='-y')
-        m.box('ear-edge', (0, f0 - 6, 0), (sku['W'] * .84, .8, sku['H'] * .82), skip='-y')
+        # RC4 round 3: the radome cover stops above the connector band (it used to hide the ports), which gets
+        # weatherproof glands and recessed RF connectors; cooling fins flank the rear mount.
+        conn = [z for pts in sku.get('ports', {}).values() for _, z in pts] + [z for _, z in sku.get('coax', ())]
+        z_lo = max(-sku['H'] * .45, max(conn) + 14) if conn else -sku['H'] * .45
+        z_hi = sku['H'] * .45
+        if sku.get('front_fins'):  # die-cast heat-sink face: vertical fins over the whole band above the connectors
+            n_f = int(sku['W'] * .88 // 10)
+            for i in range(n_f):
+                x = -sku['W'] * .44 + 5 + i * 10
+                m.box('ear-silver', (x, f0 - 2.75, (z_lo + z_hi) / 2), (2.2, 5.5, z_hi - z_lo), skip='+y')
+        else:
+            m.box('ear-white', (0, f0 - 3, (z_lo + z_hi) / 2), (sku['W'] * .92, 6, z_hi - z_lo), skip='-y')
+            m.box('ear-edge', (0, f0 - 6, (z_lo + z_hi) / 2), (sku['W'] * .84, .8, (z_hi - z_lo) * .91), skip='-y')
+        for kind_pts in sku.get('ports', {}).values():
+            for x, z in kind_pts:
+                _gland(m, x, f0, z, -1)
+        _fins(m, sku, r0)
         if sku.get('strand_mount'):
             m.box('rubber', (0, r0 + 10, sku['H'] * .28), (sku['W'] * .92, 4, 8), skip='-y')
             for x in (-sku['W'] * .28, sku['W'] * .28):
@@ -501,17 +578,29 @@ def _build_rollout(key, out):
         # Radome seams and a weather boot around each copper data connector.
         for x in (-sku['W'] * .28, -sku['W'] * .14, 0, sku['W'] * .14, sku['W'] * .28):
             m.box('ear-edge', (x, f0 - .7, 0), (1.1, 1.2, sku['H'] * .72), skip='-y')
-        for x, z in sku.get('ports', {}).get('rj45', ()):
-            for dx, dz, bw, bh in ((0, -7.2, 18, 3), (0, 7.2, 18, 3), (-7.5, 0, 3, 12), (7.5, 0, 3, 12)):
-                m.box('rubber', (x + dx, f0 - 1.5, z + dz), (bw, 3, bh), skip='-y')
         for x, z in sku.get('coax', ()):
-            m.frustum('nickel', 'bore', x, f0, z, 4.8, 3.2, 6, -1, n=16)
+            _rf_connector(m, front, x, z, 5.5)
     anchors = []
     bay_faces = {index: (label, ports) for index, label, ports in sku.get('bay_faces', [])}
     for bay_index, (kind, x, z, w, h) in enumerate(sku.get('bays', [])):
         if kind == 'nim':
             front.hole(fx.rect_poly(x, z, w, h, chamfer=.8))
             anchors.append(('slot_nim0', (x, f0 + .1, z)))
+        elif kind == 'card' and bay_index not in bay_faces:
+            # RC4 round 3: a card bay is a board set 3 mm into the shelf with ejector levers, captive screws and two
+            # status LEDs (all inside the envelope), not a flush painted blank.
+            front.hole(fx.rect_poly(x, z, w, h, chamfer=.6))
+            m.wall('cavity-wall', fx.ccw(fx.rect_poly(x, z, w, h, chamfer=.6)), f0, f0 + 3.0, inward=True)
+            card = fx.Plane(m, f0 + 3.0, -1)
+            m.box('blank-plate', (x, f0 + 4.0, z), (w - .6, 2.0, h - .6), skip='+y')
+            tall = h > w
+            for sgn in (-1, 1):
+                ex, ez = (x, z + sgn * (h / 2 - 7)) if tall else (x + sgn * (w / 2 - 6), z)
+                m.box('psu-handle', (ex, f0 + 1.6, ez), ((w * .55, 2.8, 5) if tall else (5, 2.8, h * .62)), skip='+y')
+                fx.screw(card, (x + sgn * (w / 2 - 3.5)) if not tall else x - w * .3, (z + h / 2 - 3.5) if not tall else z + sgn * (h / 2 - 14), r=1.3)
+            for i, sw in enumerate(('led-green', 'led-off')):
+                lx, lz = (x - w * .18 + i * 4.5, z + h / 2 - 12) if tall else (x - w / 2 + 14 + i * 4.5, z + h * .28)
+                fx.led(card, lx, lz, sw, r=.8)
         else:
             fx.blank_plate(front, x, z, w, h, 2.5, sw='ear-silver' if kind == 'hdd' else 'blank-plate')
             if bay_index in bay_faces:
@@ -602,8 +691,64 @@ def build_asr9006(out):
     return objs
 
 
+def _rf_connector(m, p, x, z, protrude, recessed=True):
+    """N-type style RF bulkhead on plane `p`: optional recessed well, hex flange, threaded barrel and dark bore with a
+    white dielectric pin, standing at most `protrude` mm out of the plane (envelope-safe)."""
+    if recessed:
+        fx.pit(p, fx.circle_poly(x, z, 9.5, 20), 5.0)
+        base = p.inn(5.0)
+        reach = protrude + 5.0
+    else:
+        base, reach = p.y, protrude
+    nut = min(3.5, reach * .35)
+    m.frustum('nickel', 'nickel', x, base, z, 10.0, 10.0, nut, p.side, n=6)
+    top = base + p.side * nut
+    m.frustum('nickel', 'bore', x, top, z, 7.9, 7.6, reach - nut, p.side, n=20)
+    m.frustum('jack-plastic', 'ear-white', x, top + p.side * (reach - nut), z, 2.6, 2.4, .05, p.side, n=10)
+
+
+def _ring(m, sw, x, y0, z, r_in, r_out, h, side, n=6):
+    """Open ring (hex nut / gland body) standing `h` out of plane y0: top annulus plus inner and outer walls."""
+    y1 = y0 + side * h
+    pts = [(math.cos(2 * math.pi * i / n + math.pi / n), math.sin(2 * math.pi * i / n + math.pi / n)) for i in range(n)]
+    for (c0, s0), (c1, s1) in zip(pts, pts[1:] + pts[:1]):
+        m.quad(sw, [(x + r_in * c0, y1, z + r_in * s0), (x + r_in * c1, y1, z + r_in * s1),
+                    (x + r_out * c1, y1, z + r_out * s1), (x + r_out * c0, y1, z + r_out * s0)], Vector((0, side, 0)))
+        for r, sign in ((r_out, 1), (r_in, -1)):
+            m.quad(sw, [(x + r * c0, y0, z + r * s0), (x + r * c1, y0, z + r * s1),
+                        (x + r * c1, y1, z + r * s1), (x + r * c0, y1, z + r * s0)],
+                   Vector((sign * (c0 + c1), 0, sign * (s0 + s1))))
+
+
+def _gland(m, x, f0, z, side):
+    """Weatherproof cable gland around a data connector on the outdoor front plane: hex body and sealing collar,
+    both open so the connector stays visible."""
+    _ring(m, 'rubber', x, f0, z, 8.8, 12.0, 2.5, side, n=6)
+    _ring(m, 'rubber', x, f0 + side * 2.5, z, 8.8, 10.2, 2.8, side, n=16)
+
+
+def _fins(m, sku, r0):
+    """Vertical cooling fins on the rear face, left and right of the pole-mount plate (8 mm deep, inside the envelope)."""
+    W, H = sku['W'], sku['H']
+    x0, x1 = W * .31, W / 2 - sku.get('chamfer', 10) - 2
+    n = int((x1 - x0) // 9)
+    for i in range(max(0, n)):
+        for sx in (-1, 1):
+            m.box('ear-silver', (sx * (x0 + 4 + i * 9), r0 + 4, 0), (2.2, 8, H * .72), skip='-y')
+
+
 def _rollout(key):
     return lambda out: _build_rollout(key, out)
+
+
+def _rounded_rect(w, l, r, n=6):
+    """Rectangle (x, y) with arc corners of radius r, `n` segments per corner, counter-clockwise."""
+    pts = []
+    for cx, cy, a0 in ((w / 2 - r, -l / 2 + r, -90), (w / 2 - r, l / 2 - r, 0), (-w / 2 + r, l / 2 - r, 90), (-w / 2 + r, -l / 2 + r, 180)):
+        for i in range(n + 1):
+            a = math.radians(a0 + 90 * i / n)
+            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    return pts
 
 
 def _build_server(key, out):
@@ -755,6 +900,117 @@ def _build_power(key, out):
 
 def _power(key):
     return lambda out: _build_power(key, out)
+
+
+def _louvres(m, p, x0, x1, zc, h, n, slat='shell', depth=9.0, tilt=6.0):
+    """Real louvre band on plane `p`: `n` slots cut through the plate, each with an angled blade (top edge `tilt` mm
+    inside, bottom edge on the plate), side walls and a dark back. Returns the slot holes for the plate fill."""
+    holes, pitch = [], h / n
+    for k in range(n):
+        zt = zc + h / 2 - k * pitch
+        zb = zt - pitch * .72
+        holes.append(fx.ccw([(x0, zb), (x1, zb), (x1, zt), (x0, zt)]))
+        top, back = p.inn(tilt), p.inn(depth)
+        blade = [(x0, top, zt), (x1, top, zt), (x1, p.y, zb), (x0, p.y, zb)]
+        want = Vector((0, p.side, 0)) + Vector((0, 0, 1))
+        if slat == 'shell':
+            m.face('shell', blade, (0, 0), want)
+            m.face('shell', [(x0, p.y, zt), (x1, p.y, zt), (x1, top, zt), (x0, top, zt)], (0, 0), Vector((0, 0, -1)))
+        else:
+            m.quad(slat, blade, want)
+        for x, nx in ((x0, 1), (x1, -1)):
+            m.quad('cavity-wall', [(x, p.y, zb), (x, back, zb), (x, back, zt), (x, p.y, zt)], Vector((nx, 0, 0)))
+        m.fill('detail', [holes[-1]], back, p.side, 'cavity')
+    return holes
+
+
+def _shell_quads(m, pts_list):
+    for pts, normal in pts_list:
+        m.face('shell', pts, (0, 0), Vector(normal))
+
+
+def build_cabinet(key, out):
+    """Floor UPS cabinet (RC4 round 2): chamfered body on a recessed plinth, header with logo / LCD in a raised bezel,
+    a door recessed into the frame with hinge knuckles, a pull handle and angled-slat louvres, and a louvred rear.
+    The W x H x L envelope is the pack (V) figure; door, louvre, hinge, handle and plinth sizes are authored cues."""
+    sku = spec.SKUS[key]()
+    cab = sku['cabinet']
+    W, H, L = sku['W'], sku['H'], sku['L']
+    m = fx.Model(sku['prefix'], sku)
+    b, P = 10.0, cab['plinth']                       # edge chamfer, plinth height
+    hx, ztop, zb = W / 2, H / 2, -H / 2 + P
+    # front face sits just behind the envelope by what stands proud of it (LCD bezel 3 mm, else the 1.2 mm status LEDs)
+    yF, yR = -L / 2 + (3.0 if cab.get('lcd') else 1.2), L / 2
+    x0, x1, z1 = -hx + b, hx - b, ztop - b
+    quads = []
+    for y, s in ((yF, -1), (yR, 1)):                 # front/rear chamfer ring (sides + top), corners closed
+        yi = y - s * b
+        quads += [([(x0, y, zb), (x0, y, z1), (-hx, yi, z1), (-hx, yi, zb)], (-1, s, 0)),
+                  ([(x1, y, zb), (hx, yi, zb), (hx, yi, z1), (x1, y, z1)], (1, s, 0)),
+                  ([(x0, y, z1), (x1, y, z1), (x1, yi, ztop), (x0, yi, ztop)], (0, s, 1)),
+                  ([(x0, y, z1), (-hx, yi, z1), (-hx, yi, ztop)], (-1, s, 1)), ([(x0, y, z1), (-hx, yi, ztop), (x0, yi, ztop)], (-1, s, 1)),
+                  ([(x1, y, z1), (hx, yi, ztop), (hx, yi, z1)], (1, s, 1)), ([(x1, y, z1), (x1, yi, ztop), (hx, yi, ztop)], (1, s, 1)),
+                  ([(x0, y, zb), (x1, y, zb), (hx, yi, zb), (-hx, yi, zb)], (0, 0, -1))]
+    yf, yr = yF + b, yR - b
+    quads += [([(-hx, yf, zb), (-hx, yr, zb), (-hx, yr, ztop), (-hx, yf, ztop)], (-1, 0, 0)),
+              ([(hx, yf, zb), (hx, yf, ztop), (hx, yr, ztop), (hx, yr, zb)], (1, 0, 0)),
+              ([(-hx, yf, ztop), (-hx, yr, ztop), (hx, yr, ztop), (hx, yf, ztop)], (0, 0, 1)),
+              ([(-hx, yf, zb), (hx, yf, zb), (hx, yr, zb), (-hx, yr, zb)], (0, 0, -1))]
+    _shell_quads(m, quads)
+    # plinth / kick plate, recessed 22 mm on every side
+    m.box('ear-black', (0, 0, -H / 2 + P / 2), (W - 44, L - 50, P), skip='+z')
+
+    front = fx.Panel(m, yF, -1, lambda x, y, z: spec.uv_front(sku, x, z), W - 2 * b, H)
+    outline = [(x0, zb), (x1, zb), (x1, z1), (x0, z1)]
+    dx0, dx1, dz0, dz1 = x0 + 22, x1 - 22, zb + 22, cab['door_top']
+    door = front.hole([(dx0, dz0), (dx1, dz0), (dx1, dz1), (dx0, dz1)])
+    yD = yF + 14.0                                   # door face recessed into the frame
+    m.wall('psu-body', door, yF, yD, inward=True)
+    door_p = fx.Plane(m, yD, -1)
+    holes = []
+    for zc, h, n in cab['louvres']:
+        holes += _louvres(m, door_p, dx0 + 40, dx1 - 40, zc, h, n)
+    m.fill('shell', [fx.ccw([(dx0, dz0), (dx1, dz0), (dx1, dz1), (dx0, dz1)])] + holes, yD, -1, (0, 0))
+    for zc in (dz0 + 90, (dz0 + dz1) / 2, dz1 - 90):  # hinge knuckles on the left door edge
+        m.box('nickel', (dx0 + 5, yD - 5, zc), (7, 10, 46), skip='+y')
+    hz = (dz0 + dz1) / 2
+    m.box('psu-handle', (dx1 - 34, yD - 8, hz), (14, 9, 170), skip='+y')
+    for dzh in (-78, 78):
+        m.box('nickel-dark', (dx1 - 34, yD - 2, hz + dzh), (18, 4, 18), skip='+y')
+    m.box('screw', (dx1 - 34, yD - 1, hz - 110), (10, 2, 10), skip='+y')   # key lock
+    lcd = cab.get('lcd')
+    if lcd:
+        _, lx, lz, lw, lh, lit = lcd
+        fx.lcm(front, lx, lz, lw, lh)
+        fx.lcd_bars(front, lx, lz, lw, lh, lit)
+        bw, bh, t = lw + 18, lh + 18, 9.0              # raised bezel frame standing 3 mm proud of the header
+        for c, sz in (((lx, yF - 1.5, lz + bh / 2 - t / 2), (bw, 3, t)), ((lx, yF - 1.5, lz - bh / 2 + t / 2), (bw, 3, t)),
+                      ((lx - bw / 2 + t / 2, yF - 1.5, lz), (t, 3, bh - 2 * t)), ((lx + bw / 2 - t / 2, yF - 1.5, lz), (t, 3, bh - 2 * t))):
+            m.box('jack-plastic', c, sz, skip='+y')
+        led_x, led_z = lx + lw / 2 + 24, lz + 14
+    else:
+        led_x, led_z = x1 - 60, (dz1 + z1) / 2
+    for i, sw in enumerate(('led-green', 'led-amber')):  # normal / alarm indicators in the header (authored cue)
+        m.frustum('jack-plastic', sw, led_x, yF, led_z - 28 * i, 3.2, 2.6, 1.2, -1, n=14)
+    fx.logo(front, sku)
+    m.fill('face', [fx.ccw(outline)] + front.holes, yF, -1, front.uv)
+
+    rear = fx.Panel(m, yR, 1, lambda x, y, z: spec.uv_rear(sku, x, z), W - 2 * b, H)
+    rh = []
+    for zc, h, n in cab['rear_louvres']:
+        rh += _louvres(m, rear, x0 + 60, x1 - 60, zc, h, n, slat='nickel-dark')
+    m.fill('face', [fx.ccw(outline)] + rh, yR, 1, rear.uv)
+    objs = m.finish(fx.make_materials(sku['prefix'], sku['skin']))
+    for name, x, z in cab.get('anchors', ()):
+        anchor = bpy.data.objects.new(name, None)
+        anchor.empty_display_type = 'PLAIN_AXES'
+        anchor.location = Vector((x, -L / 2 + .1, z)) * .001
+        bpy.context.scene.collection.objects.link(anchor)
+        objs.append(anchor)
+    fx.export(objs, out)
+    return objs
+
+
 
 
 def build_delta_dps2900b(out):
@@ -1049,8 +1305,8 @@ BUILDERS = {
     'vertiv-netsure7100': (_power('vertiv-netsure7100'), os.path.join('brands', 'vertiv', 'netsure-7100-17k5.glb')),
     'vertiv-pss4850': (_power('vertiv-pss4850'), os.path.join('brands', 'vertiv', 'pss4850-23gv.glb')),
     'vertiv-invcassette': (_power('vertiv-invcassette'), os.path.join('brands', 'vertiv', 'netsure-inverter-cassette.glb')),
-    'delta-dph80k': (_power('delta-dph80k'), os.path.join('brands', 'delta', 'modulon-dph-80k.glb')),
-    'huawei-ups5000e': (_power('huawei-ups5000e'), os.path.join('brands', 'huawei', 'ups5000-e-120k-fm.glb')),
+    'delta-dph80k': (lambda out: build_cabinet('delta-dph80k', out), os.path.join('brands', 'delta', 'modulon-dph-80k.glb')),
+    'huawei-ups5000e': (lambda out: build_cabinet('huawei-ups5000e', out), os.path.join('brands', 'huawei', 'ups5000-e-120k-fm.glb')),
     'ale-os6560': (_rollout('ale-os6560'), os.path.join('brands', 'ale', 'os6560-p48x4.glb')),
     'juniper-ex4400': (_rollout('juniper-ex4400'), os.path.join('brands', 'juniper', 'ex4400-48p.glb')),
     'zte-5960-4m': (_rollout('zte-5960-4m'), os.path.join('brands', 'zte', 'zxr10-5960-4m-hc.glb')),
@@ -1134,8 +1390,12 @@ def _board_module(out, label, width, height, depth, ports, skin='cisco'):
     sku = spec.c9300()
     prefix = label.lower().replace('+', 'p').replace(' ', '-')
     m = fx.Model(prefix, sku)
-    panel = fx.Panel(m, -.1, -1, spec.swatch_uv('psu-body'), width, height, skirt=2, chamfer=.7)
-    m.box('psu-body', (0, depth / 2, 0), (width, depth, height), skip='-y')
+    # RC4 round 3: a board's faceplate sits 2.75 mm into the slot so its ejector levers can stand proud of it while the
+    # module still ends at the slot face (y = -0.1, the published envelope); a filler panel stays flush.
+    filler = not ports and not label
+    rec = 0.0 if filler else 2.75
+    panel = fx.Panel(m, -.1 + rec, -1, spec.swatch_uv('psu-body'), width, height, skirt=2, chamfer=.7)
+    m.box('psu-body', (0, (depth + rec) / 2, 0), (width, depth - rec, height), skip='-y')
 
     total = sum(count for _, count in ports)
     max_w = max((17.2 if kind == 'qsfp' else 13.4 if kind in ('sfp', 'sfp+') else 11.9
@@ -1162,14 +1422,24 @@ def _board_module(out, label, width, height, depth, ports, skin='cisco'):
         cursor += count
     for x in (-width / 2 + 4.5, width / 2 - 4.5):
         fx.screw(panel, x, -height / 2 + 4.5, r=1.35)
-    for x, sw in ((-width / 2 + 5, 'led-green'), (-width / 2 + 10, 'led-off')):
-        fx.led(panel, x, height / 2 - 4.5, sw, r=.7)
-    # Flush ejector handle cues stay inside the stated module envelope.
-    if height > 100:
-        for z in (-height / 2 + 12, height / 2 - 12):
-            m.box('psu-handle', (width / 2 - 4, -.05, z), (5, .1, 18), skip='+y')
+        if filler:  # filler panel: captive screw at both ends, no LEDs
+            fx.screw(panel, x, height / 2 - 4.5, r=1.35)
+    if not filler:
+        for x, sw in ((-width / 2 + 5, 'led-green'), (-width / 2 + 10, 'led-off')):
+            fx.led(panel, x, height / 2 - 4.5, sw, r=.7)
+    # Real ejector levers from the recessed faceplate out to the slot face (pivot block, lever, dark finger notch);
+    # they used to be 0.1 mm flush cues.
+    lever_y, lever_d = (rec - .1) / 2 - .05, rec
+    if filler:
+        pass
+    elif height > 100:
+        for z, sz in ((-height / 2 + 14, 1), (height / 2 - 14, -1)):
+            m.box('nickel-dark', (width / 2 - 4, rec - 1.0, z + sz * 8), (6, 2.0, 5), skip='+y')
+            m.box('psu-handle', (width / 2 - 4, lever_y, z), (5, lever_d, 20), skip='+y')
+            m.box('cavity', (width / 2 - 4, -.11, z - sz * 6), (3, .02, 4), skip='+y')
     else:
-        m.box('psu-handle', (width / 2 - 5, -.05, 0), (6, .1, height - 12), skip='+y')
+        m.box('psu-handle', (width / 2 - 5, lever_y, 0), (6, lever_d, height - 12), skip='+y')
+        m.box('cavity', (width / 2 - 5, -.11, height / 2 - 10), (3.5, .02, 4), skip='+y')
     panel.build()
     # Reuse the vendor atlas; module labels are geometry, so no per-part texture is needed.
     materials = fx.make_materials('c9300', skin)
@@ -1329,6 +1599,11 @@ MODULE_BUILDERS.update({
     'ma5800-x2-blank': ('board', {'label': '', 'width': 82, 'height': 54.1, 'depth': 5, 'ports': [], 'skin': 'huawei'}),
     'c620-blank': ('board', {'label': '', 'width': 82, 'height': 54.1, 'depth': 5, 'ports': [], 'skin': 'zte'}),
     'lightspan-fx16-blank': ('board', {'label': '', 'width': 23, 'height': 588.5, 'depth': 5, 'ports': [], 'skin': 'nokia'}),
+    # RC4 round 3: filler panels for the empty VSOL / Raisecom card rows (slot envelopes from fidelity_spec). VSOL PDX701
+    # stays a placeholder: the datasheet publishes no module dimensions (bundle asset_status), so no mesh is built.
+    'v5600x7-blank': ('board', {'label': '', 'width': 380, 'height': 20, 'depth': 5, 'ports': [], 'skin': 'vsol'}),
+    'iscom6860-blank-svc': ('board', {'label': '', 'width': 392, 'height': 22.5, 'depth': 5, 'ports': [], 'skin': 'raisecom'}),
+    'iscom6860-blank-smc': ('board', {'label': '', 'width': 392, 'height': 25, 'depth': 5, 'ports': [], 'skin': 'raisecom'}),
 })
 
 
@@ -1580,8 +1855,12 @@ def _rect_module(out, label, width, height, depth, skin='cisco'):
     """-48 V rectifier: vented front, power/protection/alarm LEDs and a bottom pull handle."""
     sku = spec.c9300()
     m = fx.Model('rect', sku)
-    panel = fx.Panel(m, -.1, -1, spec.swatch_uv('psu-body'), width, height, skirt=2, chamfer=.7)
-    m.box('psu-body', (0, depth / 2, 0), (width, depth, height), skip='-y')
+    # RC4 round 3: a board's faceplate sits 2.75 mm into the slot so its ejector levers can stand proud of it while the
+    # module still ends at the slot face (y = -0.1, the published envelope); a filler panel stays flush.
+    filler = not ports and not label
+    rec = 0.0 if filler else 2.75
+    panel = fx.Panel(m, -.1 + rec, -1, spec.swatch_uv('psu-body'), width, height, skirt=2, chamfer=.7)
+    m.box('psu-body', (0, (depth + rec) / 2, 0), (width, depth - rec, height), skip='-y')
     tall = height > 100
     fx.vent_slots(panel, 0, 6 if tall else -3, width - 16, 56 if tall else height * .45, 9)
     for x, sw in zip((-20, 0, 20), ('led-green', 'led-amber', 'led-red')):

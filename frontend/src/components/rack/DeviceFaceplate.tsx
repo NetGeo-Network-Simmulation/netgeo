@@ -683,7 +683,7 @@ export function DeviceFaceplate({
       role="img"
       aria-label={`${label} ${dt.model} ${face} view${isGenericShape ? ' (approximate shape — no verified physical data for this model)' : ''}`}
     >
-      {isGenericShape && <title>Bentuk perkiraan — data fisik belum diverifikasi untuk model ini</title>}
+      {isGenericShape && <title>Approximate shape: physical data not yet verified for this model</title>}
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={gradTop} />

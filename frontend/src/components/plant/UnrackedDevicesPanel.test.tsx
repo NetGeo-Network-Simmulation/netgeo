@@ -52,8 +52,8 @@ describe('UnrackedDevicesPanel', () => {
     // Themed combobox (components/ui/Select), not a native <select> — see
     // slice/ui-edge-fit part B: native <select> options render OS-coloured,
     // clashing with the app's dark theme.
-    const combo = container.querySelector('[aria-label="Tipe mount untuk rru1"]') as HTMLButtonElement;
-    expect(combo.textContent).toContain('(belum dipasang)');
+    const combo = container.querySelector('[aria-label="Mount type for rru1"]') as HTMLButtonElement;
+    expect(combo.textContent).toContain('(not mounted)');
     // height input starts disabled — nothing to set a height on yet.
     const heightInput = container.querySelector('input[type="number"]') as HTMLInputElement;
     expect(heightInput.disabled).toBe(true);

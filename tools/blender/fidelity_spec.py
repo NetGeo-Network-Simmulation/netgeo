@@ -268,6 +268,8 @@ SKINS = {
 # Official-photo finishes for single SKUs (FG-120G is white; PA-3410 front plate is light grey with dark port frames).
 SKINS['fortinet-white'] = dict(SKINS['fortinet'], shell=(226, 228, 230), face=(238, 240, 242), rear=(204, 206, 208), top=(232, 234, 236),
                                ink=(38, 40, 44), ink_dim=(108, 112, 118), ear='ear-white')
+SKINS['huawei-dark'] = dict(SKINS['huawei'], shell=(40, 42, 45), face=(52, 54, 57), rear=(46, 48, 51), top=(46, 48, 51),
+                           ink=(232, 234, 236), ink_dim=(150, 154, 158), ear='ear-black')
 SKINS['paloalto-light'] = dict(SKINS['paloalto'], face=(218, 221, 224), rear=(150, 154, 160), ink=(34, 36, 40), ink_dim=(96, 100, 106))
 
 # Server/storage skins use neutral authored materials and generated wordmarks;
@@ -348,7 +350,7 @@ for _name, _face, _accent, _aspect, _light in (
     ('fiberhome', (238, 239, 236), (31, 122, 184), 4.3, True),
     ('skyworth', (242, 242, 239), (0, 126, 188), 4.4, True),
     ('glcom', (239, 240, 237), (25, 142, 92), 3.8, True),
-    ('comtrend', (34, 36, 39), (29, 111, 173), 4.4, False),
+    ('comtrend', (236, 237, 234), (29, 111, 173), 4.4, True),  # ONU: white plastic (paint unverified, RC4 r4)
     ('hitron', (44, 47, 51), (39, 143, 199), 3.9, False),
     ('actiontec', (235, 237, 235), (230, 92, 38), 4.5, True),
     ('vantiva', (235, 236, 233), (118, 72, 159), 3.8, True),
@@ -862,7 +864,8 @@ def _olt_shelf(prefix, skin, W, H, L, model, slot_ids, slot_width, rear_frus=Non
 
 
 def huawei_bbu5900():
-    return _modular_shelf('huawei-bbu5900', 'huawei', 442, 86, 310, 'BBU5900', 8)
+    # RC4 round 4: not the light-grey MA5800 shelf paint; colour unverified, so matte dark grey per the colour rule.
+    return _modular_shelf('huawei-bbu5900', 'huawei-dark', 442, 86, 310, 'BBU5900', 8)
 
 
 def huawei_ma5800_x7():
@@ -1974,7 +1977,9 @@ def ceragon_ip50gp():
                     [('sfp28', _grid(2, -145, rows=1, pitch=18), 1),
                      ('sfp', _grid(6, -82, rows=1, pitch=17), 1),
                      ('sfp', _grid(4, 45, rows=1, pitch=18), 1)],
-                    [('rj45', 146, 0, 'MGMT', 9)])
+                    [('rj45', 146, 0, 'MGMT', 9), ('led-green', -196, 7, 'PWR', 13), ('led-green', -186, 7, 'SYS', 13),
+                     ('led-off', -176, 7, 'ALM', 13)]) | {
+        'vent_geo': [('slot', -186, -9, 30, 10, 3)]}  # RC4 round 3: LED / intake cues (positions authored)
 
 
 def _outdoor(prefix, skin, W, H, L, model, groups, coax=()):
@@ -2010,7 +2015,7 @@ def mimosa_b6x():
 def cambium_xv3():
     brand = {'logo': (-92, 8, 5.2), 'title': (-92, -3.5, 2.5, 'l'), 'line': None}
     return _ap('cambium-xv3', 'cambium', 235, 42, 235, 'XV3-8', [(-12, 0), (12, 0)], brand,
-               [('usb', 35, 0, 'USB 3', 8)], chamfer=28) | {'top_radome': True}
+               [('usb', 35, 0, 'USB 3', 8)], chamfer=28) | {'top_radome': True, 'top_led': (70, -70)}
 
 
 # ---------------------------------------------------------------------------
@@ -2038,14 +2043,20 @@ def _r5b_round_ap(prefix, skin, diameter, height, model, port_count):
 
 def _r5b_square_ap(prefix, skin, width, height, model, port_count, chamfer=24):
     brand = {'logo': (-width * .25, 0, min(8, width * .035)), 'title': (0, 0, 1, 'l'), 'line': None}
+    # RC4 round 2: pack eth0 hook on the side port plate (ordinal 1) and a radome status LED (position authored).
+    hooks = Hooks().run('front', 'rj45', 'eth', 1, [((i - (port_count - 1) / 2) * 18, 0) for i in range(port_count)],
+                        [f'eth{i}' for i in range(port_count)])
     return _ap(prefix, skin, width, height, width, model,
                _grid(port_count, -(port_count - 1) * 10, pitch=20, rows=1), brand,
-               chamfer=chamfer) | {'top_radome': True}
+               chamfer=chamfer) | {'top_radome': True, 'hooks': hooks.items, 'top_led': (width * .30, -width * .30)}
 
 
 def fiberhome_an5506():
-    return _r5b_desktop('fiberhome-an5506', 'fiberhome', 112, 27.5, 112, 'AN5506-01-A',
-                        [('sc', [(-18, -4)], 1), ('rj45', [(18, -4)], 1)])  # pack: 1 GPON (SC/APC) + 1 GE, not an SFP cage
+    sku = _r5b_desktop('fiberhome-an5506', 'fiberhome', 112, 27.5, 112, 'AN5506-01-A',
+                       [('sc', [(-18, -4)], 1), ('rj45', [(18, -4)], 1)])  # pack: 1 GPON (SC/APC) + 1 GE, not an SFP cage
+    h = Hooks().run('front', 'sc-apc', 'gpon', 1, [(-18, -4)], ['pon0'])
+    h.run('front', 'rj45', 'eth', 2, [(18, -4)], ['lan0'], leds='rj45')
+    return _hooked(sku, h, top_slots=(8, 0.62))
 
 
 def skyworth_gn630v():
@@ -2066,14 +2077,21 @@ def glcom_x822u():
              'voice': [(56, -4)]}
     sku = _r5b_desktop('glcom-x822u', 'glcom', 205, 30, 155, 'GL-X822U-MTK', [],
                        _led_row(-64, -4, ('PWR', 'PON', 'LOS', 'LAN'), -11, pitch=18, lit=2))
-    return sku | {'rear_ports': ports, 'rear_parts': [('usb', 76, 5), ('usb', 92, 5), ('dc', 84, -7)]}
+    h = Hooks().run('rear', 'sfp', 'gpon', 1, ports['sfp'], ['pon0'])   # RC4 round 3: pack-order hooks, top vents
+    h.run('rear', 'rj45', 'eth', 2, ports['rj45'], [f'lan{i}' for i in range(1, 5)], leds='rj45')
+    h.port('top', 'radio', 'wifi', 6, 0, 0, 'wlan1', virtual=True)
+    h.run('rear', 'rj11', 'voice', 7, ports['voice'], ['fxs0'])
+    return _hooked(sku, h, top_slots=(14, .5)) | {'rear_ports': ports, 'rear_parts': [('usb', 76, 5), ('usb', 92, 5), ('dc', 84, -7)]}
 
 
 def comtrend_grg4361():
     ports = {'sfp': [(-40, -7)], 'rj45': [(0, -7)], 'voice': [(34, -7)]}
     sku = _r5b_desktop('comtrend-grg4361', 'comtrend', 148, 46, 98, 'GRG-4361', [],
                        _led_row(-42, -7, ('PWR', 'GPON', '10G', 'PHONE'), -16, pitch=22, lit=2))
-    return sku | {
+    h = Hooks().run('rear', 'sfp', 'gpon', 1, ports['sfp'], ['pon0'])
+    h.run('rear', 'rj45', 'eth', 2, ports['rj45'], ['lan0'], leds='rj45')
+    h.run('rear', 'rj11', 'voice', 3, ports['voice'], ['fxs0'])
+    return _hooked(sku, h, top_slots=(12, 0.55)) | {
         'rear_ports': ports,
         'rear_parts': [('reset', 55, -7), ('dc', 66, 7)],
         'top': [('vents', -58, -35, 58, 35, 7, 3.2, 'slot')],
@@ -2099,7 +2117,10 @@ def actiontec_xg99m():
              'voice': [(45, -5), (64, -5)]}
     sku = _r5b_desktop('actiontec-xg99m', 'actiontec', 208, 35, 150, 'XG-99M', [],
                        _led_row(-62, -5, ('PWR', 'PON', '10G', 'MOCA'), -12.5, pitch=22, lit=3))
-    return sku | {
+    h = Hooks().run('rear', 'sfp', 'gpon', 1, ports['sfp'], ['pon0'])   # RC4 round 3: pack-order hooks, top vents
+    h.run('rear', 'rj45', 'eth', 2, ports['rj45'], ['eth10g', 'eth1g'], leds='rj45')
+    h.run('rear', 'rj11', 'voice', 4, ports['voice'], ['fxs1', 'fxs2'])
+    return _hooked(sku, h, top_slots=(14, .5)) | {
         'rear_ports': ports,
         'rear_parts': [('coax', 86, 5), ('dc', 86, -7), ('reset', 98, -7)],
     }
@@ -2109,7 +2130,9 @@ def vantiva_fxa530z():
     ports = {'sfp': [(-28, -6)], 'rj45': [(18, -6)]}
     sku = _r5b_desktop('vantiva-fxa530z', 'vantiva', 148, 40.75, 105, 'FXA530Z', [],
                        _led_row(-28, -6, ('PWR', 'PON', '10G'), -15, pitch=22, lit=2))
-    return sku | {'rear_ports': ports, 'rear_parts': [('dc', 55, -6)]}
+    h = Hooks().run('rear', 'sfp', 'gpon', 1, ports['sfp'], ['pon0'])
+    h.run('rear', 'rj45', 'eth', 2, ports['rj45'], ['eth0'], leds='rj45')
+    return _hooked(sku, h, top_slots=(12, 0.55)) | {'rear_ports': ports, 'rear_parts': [('dc', 55, -6)]}
 
 
 def humax_bgw320():
@@ -2117,6 +2140,13 @@ def humax_bgw320():
              'voice': [(72, -58)]}
     sku = _r5b_desktop('humax-bgw320', 'humax', 200, 188, 100, 'BGW320-500', [],
                        [('led-green', 0, 50, 'STATUS', 40)], chamfer=12)
+    # RC4 r4: front status light bar and a ventilation grille band (positions/sizes authored, LED colour as the spec row)
+    sku['vent_geo'] = [('slot', 0, -66, 150, 26, 7)]
+    sku['light_bar'] = (0, 62, 56, 3.2)
+    h = Hooks().run('rear', 'sfp', 'gpon', 1, ports['sfp'], ['pon0'])   # RC4 round 3: pack-order hooks (rj45 walk authored)
+    h.run('rear', 'rj45', 'eth', 2, ports['rj45'], ['wan-eth0', 'lan1', 'lan2', 'lan3', 'lan-multigig0'], leds='rj45')
+    h.run('rear', 'rj11', 'voice', 7, ports['voice'], ['fxs0'])
+    sku = _hooked(sku, h, top_slots=(12, .55))
     sku['front'] += [('line', -78, -48, 78, -48, .55, 'ink_dim'),
                      ('line', -78, 36, 78, 36, .35, 'ink_dim')]
     return sku | {
@@ -2210,7 +2240,9 @@ def solid_nbiu():
     return _r5_rack('solid-nbiu', 'solid', 482.6, 132.5, 455, 'ALLIANCE nBIU',
                     [('sfp', _grid(16, -165, pitch=19, rows=2, z=18), 1),
                      ('rj45', [(172, 18)], 1)],
-                    [('usb', 172, -18, 'USB', -28)], psus=2, fans=2)
+                    [('usb', 172, -18, 'USB', -28), ('led-green', 60, 40, 'PWR', 32), ('led-green', 75, 40, 'RUN', 32),
+                     ('led-off', 90, 40, 'ALM', 32)], psus=2, fans=2) | {
+        'vent_geo': [('slot', 75, -22, 130, 44, 9)]}  # RC4 round 3: LED / intake cues (positions authored)
 
 
 def benetel_ran650():
@@ -2240,7 +2272,7 @@ def samsung_mt6402():
 
 def mavenir_mr44ea():
     sku = _outdoor('mavenir-mr44ea', 'mavenir', 400, 144, 295, 'B12 4T4R MR44EA', [], [])
-    return sku | {
+    return sku | {'front_fins': True,  # RC4 r4: heat-sink fin face instead of a plain radome slab (fin pitch authored)
         'rear_ports': {'sfp28': [(-14, -47), (14, -47)]},
         'rear_parts': [('coax', x, -47) for x in (-112, -78, 78, 112)]
                       + [('aisg', 150, -47), ('alarm', 172, -47), ('dc', -155, -47)],
@@ -2773,23 +2805,32 @@ def vertiv_netsure7100():
 
 def vertiv_pss4850():
     return _pwr('vertiv-pss4850', 'vertiv', 584.2, 133.35, 444.5, None, None, (-290, 0, 5),
-                rear=[('vents', -250, -55, 250, 55, 7, 3.2, 'slot')],
+                rparts=[('ventslots', 0, 0, 500, 110, 7, 5.0)],  # same authored exhaust area, now real slots (RC4 triage)
                 fparts=_rect_bays([-225 + 90 * i for i in range(6)], 0, 85.7, 132.2, 80.0))
 
 
 def vertiv_inverter():
     return _pwr('vertiv-invcassette', 'vertiv', 482.5, 44.1, 367, None, None, (-239, 0, 3.5),
                 front=[('text', 0, 17.5, 'INVERTER MODULES', 1.2, 'c', 'ink_dim')],
-                rear=[('text', 150, 15.5, 'DC INPUT', 1.3, 'c', 'ink'), ('vents', -220, -18, 90, 18, 6, 2.8, 'slot')],
+                rear=[('text', 150, 15.5, 'DC INPUT', 1.3, 'c', 'ink')],
                 fparts=_rect_bays((-150, 0, 150), 0, 140.0, 38.0, 60.0, 'inv'),
-                rparts=[('term', 150, 0, 60, 24, 2), ('screw', 205, 0)])
+                rparts=[('term', 150, 0, 60, 24, 2), ('screw', 205, 0), ('ventslots', -65, 0, 310, 36, 6, 4.0)])  # exhaust: real slots
 
 
 def _cabinet(prefix, skin, W, H, L, model, logo, lcd=None):
-    door = [('frame', -W / 2 + 15, -H / 2 + 40, W / 2 - 15, H / 2 - 40, .8, 'ink_dim')]
-    pm = [('anchor', f'pm{i + 1}', 0, 180 - 88.9 * i) for i in range(4)]  # module bay positions UNVERIFIED
-    return _pwr(prefix, skin, W, H, L, model, None, logo, front=door, fparts=([lcd] if lcd else []) + pm, atlas_w=256,
-                rear=[('vents', -W / 2 + 60, -H / 2 + 80, W / 2 - 60, H / 2 - 80, 14, 5.0, 'slot')])
+    """Floor UPS cabinet for fidelity_devices.build_cabinet: header (logo, model, optional LCD) above a recessed door
+    with louvre bands, plinth and a louvred rear. Door/louvre/plinth sizes and the module anchors are authored cues."""
+    lz, lh = logo[1], logo[2]
+    header = min(lz - lh / 2, lcd[2] - lcd[4] / 2 if lcd else lz - lh / 2) - 40   # door top sits below logo and LCD
+    plinth = 90.0
+    door_h = header - (-H / 2 + plinth + 22)
+    louvres = [(header - 40 - 110, 220, 14), (-H / 2 + plinth + 60 + 150, 300, 18)]
+    if door_h < 900:   # short cabinet: one centred band
+        louvres = [(-H / 2 + plinth + 22 + door_h / 2, door_h * .45, 14)]
+    pm = [(f'slot_pm{i + 1}', 0, 180 - 88.9 * i) for i in range(4)]  # module bay positions UNVERIFIED
+    sku = _pwr(prefix, skin, W, H, L, model, None, logo, atlas_w=256)
+    return sku | {'cabinet': {'plinth': plinth, 'door_top': header, 'louvres': louvres, 'lcd': lcd,
+                              'rear_louvres': [(plinth / 2 + 20, H - plinth - 260, 46)], 'anchors': pm}}
 
 
 def delta_dph80k():
@@ -3110,3 +3151,11 @@ SKUS.update({
 })
 
 SKUS = {k: _auto_silk(f) for k, f in SKUS.items()}  # after every SKUS.update above
+
+# RC4 round-2 renders: painted steel, powder coat and plastic are not metal. Every skin's shell/face finish is matte and
+# non-metallic (bare metal stays in the palette swatches: nickel, ears, screws), so dark plastics no longer wash out.
+for _skin in SKINS.values():
+    _skin['shell_metal'] = min(_skin.get('shell_metal', 0), .06)
+    _skin['face_metal'] = min(_skin.get('face_metal', 0), .06)
+    _skin['shell_rough'] = max(_skin.get('shell_rough', .6), .62)
+    _skin['face_rough'] = max(_skin.get('face_rough', .5), .55)

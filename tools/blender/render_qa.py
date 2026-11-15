@@ -102,9 +102,11 @@ def render_job(glb, prefix):
             c = sock.default_value
             lums.append(.2126 * c[0] + .7152 * c[1] + .0722 * c[2])
     if lums and sum(lums) / len(lums) < .12:
-        softbox('dark-fill', centre + Vector((0, -1.0, .05)), 220, 1.2)
-        softbox('dark-rim-l', centre + Vector((-.9, .1, .3)), 260, .6)
-        softbox('dark-rim-r', centre + Vector((.9, .1, .3)), 260, .6)
+        # RC4 round 4: 220-260 W blew dark matte boxes (GRG-4361, IP-50GP, N60L) out to hazy light grey; a dark device
+        # must still read dark, so the boost only lifts edges.
+        softbox('dark-fill', centre + Vector((0, -1.0, .05)), 35, 1.2)
+        softbox('dark-rim-l', centre + Vector((-.9, .1, .3)), 60, .6)
+        softbox('dark-rim-r', centre + Vector((.9, .1, .3)), 60, .6)
 
     bpy.ops.mesh.primitive_plane_add(size=3, location=(centre.x, centre.y, lo.z - .03))
     floor = bpy.context.object

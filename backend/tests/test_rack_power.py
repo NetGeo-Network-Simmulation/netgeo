@@ -142,3 +142,18 @@ def test_a_switched_off_node_draws_nothing_and_is_counted_off():
     got = rack_power(RACK, [off], {"d": dev}, CAT)
     assert (got["totals"]["typical_w"], got["totals"]["max_w"], got["redundancy"]["off"]) == (0.0, 0.0, 1)
     assert rack_power(RACK, [on], {"d": dev}, CAT)["totals"]["max_w"] == 165
+
+
+def test_unpublished_chassis_max_is_bounded_by_the_installed_psu_rating():
+    """RC4 QA F29: a C9300-48P with a verified 715 W PSU but no published chassis draw read as 'power unknown'."""
+    d = device("a:c9300", psu_slots=2)
+    out = run([node("n1", "a:c9300", psus("psu1"))], [d])
+    row = out["nodes"][0]
+    assert (row["max_w"], row["max_basis"]) == (700.0, "psu_rated")
+    assert out["totals"]["max_w"] == 700.0
+    assert not [u for u in out["unknown"] if u["field"] == "max_w"]
+    assert [u["field"] for u in out["unknown"]] == ["typical_w"]       # typical stays honestly unknown
+    published = run([node("n1", "a:sw", psus("psu1"))], [device("a:sw", 100, 200, psu_slots=2)])["nodes"][0]
+    assert (published["max_w"], published["max_basis"]) == (200.0, "published")
+    bare = run([node("n1", "a:c9300", [])], [d])["nodes"][0]              # no PSU rating to bound it: still unknown
+    assert bare["max_w"] == 0.0

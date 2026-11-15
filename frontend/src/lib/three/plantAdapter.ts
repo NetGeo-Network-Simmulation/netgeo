@@ -486,6 +486,13 @@ export function dropDecision(
  *  the true vertical centre of [floor, meshTop], so halving the top alone
  *  left the frustum's top edge short of the real mesh top — the rack's own
  *  head got clipped regardless of any outer zoom factor. */
+/** Above the rails: frame cap, overhead tray and its drop rods (RC4 F14: the rods were cut by the header). */
+export const FRAME_TOP_PAD_M = 0.55;
+/** Casters/plinth sit slightly below the rail zero. */
+export const FRAME_FLOOR_Y = -0.08;
+/** Unfocused look-at height: the middle of floor..tray-rod top, so the frustum frames both ends evenly. */
+export const frameCenterY = (railTopM: number) => (railTopM + FRAME_TOP_PAD_M + FRAME_FLOOR_Y) / 2;
+
 export function frustumSpan(opts: {
   /** Tallest shown rack's real rail height (ru_height * U), metres. */
   railTopM: number;
@@ -495,10 +502,7 @@ export function frustumSpan(opts: {
   aspect: number;
   zoomed: boolean;
 }): number {
-  const meshTop = opts.railTopM + 0.3; // frame cap + cable-tray headroom above the rails
-  const cy = opts.railTopM * 0.46; // placeCamera's look-at height (unfocused)
-  const floorY = -0.08; // casters/plinth sit slightly below the rail zero
-  const heightSpan = Math.max(cy - floorY, meshTop - cy);
+  const heightSpan = (opts.railTopM + FRAME_TOP_PAD_M - FRAME_FLOOR_Y) / 2;
   const widthSpan = !opts.zoomed && opts.rowWidthM > 0 ? (opts.rowWidthM + 1.2) / 2 / opts.aspect : 0;
   return Math.max(heightSpan, widthSpan);
 }

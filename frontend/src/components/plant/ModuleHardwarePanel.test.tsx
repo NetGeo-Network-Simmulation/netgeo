@@ -89,7 +89,7 @@ afterEach(() => {
 describe('ModuleHardwarePanel', () => {
   it('asks the server which parts fit each slot of the device type before a slot is chosen', async () => {
     await renderPanel();
-    await waitForText('Pilih slot atau cage');
+    await waitForText('Pick a slot or cage');
     expect(deviceTypesApi.compatibleModules).toHaveBeenCalledWith('cisco-c9300-48p-access', { slot_id: 'nm' });
     expect(deviceTypesApi.compatibleModules).toHaveBeenCalledWith('cisco-c9300-48p-access', { slot_id: 'psu1' });
     expect(container!.textContent).toContain('Cisco C9300-NM-2Q');
@@ -116,7 +116,7 @@ describe('ModuleHardwarePanel', () => {
     await waitForText('C9300-NM-2Q');
     vi.mocked(modulesApi.install).mockClear();
     await act(async () => { const b = button('Install'); b.click(); b.click(); await Promise.resolve(); });
-    await waitForText('Hardware terpasang');
+    await waitForText('Hardware installed');
     expect(modulesApi.install).toHaveBeenCalledTimes(1);
   });
 
@@ -128,6 +128,34 @@ describe('ModuleHardwarePanel', () => {
     await act(async () => { button('S+85DLC03D').click(); });
     await waitForText('Cisco-coded optic is not listed for MikroTik CCR2116');
     expect(button('Install').disabled).toBe(true);
+  });
+
+  it('a PSU bay lists only fitting parts, own vendor first; other vendors\' locked PSUs need "Show all" (RC4 F15)', async () => {
+    const psu = (part: string, vendor: string): ModuleType => ({ part, display_name: `${vendor} ${part}`, vendor, category: 'psu', form_factor: 'psu', width: 'full', consumes: 1, ports: [], field_provenance: {} });
+    await renderPanel({ device: { ...device, vendor: 'Cisco' }, compatible: [
+      { module: psu('HW-PAC600', 'Huawei'), ok: false, code: 'host_incompatible', reason: 'HW-PAC600 is not listed for Cisco Catalyst 9300-48P' },
+      { module: psu('NEUTRAL-1', ''), ok: true },
+      { module: psu('PWR-C1-1100WAC-P', 'Cisco'), ok: true },
+    ] });
+    await waitForText('PWR-C1-715WAC-P');
+    await act(async () => { button('PWR-C1-715WAC-P').click(); });
+    await waitForText('PWR-C1-1100WAC-P');
+    const text = container!.textContent!;
+    expect(text).not.toContain('HW-PAC600');
+    expect(text.indexOf('PWR-C1-1100WAC-P')).toBeLessThan(text.indexOf('NEUTRAL-1'));
+    expect(text).toContain('+1 hidden');
+  });
+
+  it('asks before pulling a PSU and only removes on confirm (RC4 F22)', async () => {
+    await renderPanel();
+    await waitForText('PWR-C1-715WAC-P');
+    const trash = container!.querySelector('[aria-label="Remove PWR-C1-715WAC-P"]') as HTMLElement;
+    await act(async () => { trash.click(); });
+    expect(modulesApi.remove).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain('Removing a power supply can power the device off');
+    const confirm = Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent === 'Remove')!;
+    await act(async () => { confirm.click(); await Promise.resolve(); });
+    expect(modulesApi.remove).toHaveBeenCalledWith(node.id, { slot_id: 'psu1' });
   });
 
   it('places a server NIC into OCP and makes unknown watts explicit', async () => {

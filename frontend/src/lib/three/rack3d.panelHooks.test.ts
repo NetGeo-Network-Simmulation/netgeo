@@ -40,7 +40,7 @@ describe('hooked Blender GLB in a real scene', () => {
     } finally { disposeScene(built); }
   });
 
-  it('far span drops LEDs and buttons but keeps the impostor; backend state lights the LED texture', () => {
+  it('a small plant at the far span keeps the same chassis, LEDs and buttons (RC4 F13); backend state lights the LED texture', () => {
     const built = buildScene({ racks: [{ key: 'r', enclosure: 'apc', devices: [r760] }], links: [] });
     try {
       const inst = built.registry.instancer;
@@ -52,8 +52,11 @@ describe('hooked Blender GLB in a real scene', () => {
       expect(t(0)).toEqual([2, LED_COLOR.blue]); // uid 'blink', palette led-blue
       expect(inst.led!.data.length).toBe(LED_W * 4);
       applyLod(built.registry, 1.6);
-      expect((built.root.getObjectByName('button-hit-instanced') as THREE.InstancedMesh).count).toBe(0);
-      expect((built.root.getObjectByName('led-instanced:chassis-dell-r760|true') as THREE.InstancedMesh).count).toBe(0);
+      expect((built.root.getObjectByName('button-hit-instanced') as THREE.InstancedMesh).count).toBeGreaterThan(0);
+      expect((built.root.getObjectByName('led-instanced:chassis-dell-r760|true') as THREE.InstancedMesh).count).toBe(1);
+      let impostors = 0;
+      built.root.traverse((o) => { if (o.name.startsWith('chassis-lod-far-instanced:')) impostors += (o as THREE.InstancedMesh).count; });
+      expect(impostors).toBe(0);
       expect((built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh).count).toBe(6); // cable mode still works at rack zoom
     } finally { disposeScene(built); }
   });

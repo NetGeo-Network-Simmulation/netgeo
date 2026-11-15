@@ -32,6 +32,7 @@ import { autoRackApi, deviceTypesApi, linksApi, modulesApi, nodesApi, physicalAp
 import { useUiStore } from '@/store/uiStore';
 import { useTopologyStore } from '@/store/topologyStore';
 import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
+import { studioEnvironment } from '@/lib/three/surfaceDetail';
 import { cn } from '@/lib/cn';
 import { autoName } from '@/lib/mapDeploy';
 import { nodeWatts, overLengthCables, unplacedNodes, wattsByIconMap, wattsToBtu } from '@/lib/plant';
@@ -61,6 +62,7 @@ import {
   DEFAULT_ENCLOSURE,
   dropDecision,
   ENCLOSURE_KEYS,
+  frameCenterY,
   frustumSpan,
   racksForSite,
   resolveDropTarget,
@@ -113,7 +115,7 @@ function webglAvailable(): boolean {
 // already-safe fit. 1.05 keeps a small buffer, not zero — bumped up if a
 // future enclosure profile turns out to need more.
 /** Tooltip text for the GLB `btn_<action>` hit boxes. */
-const BUTTON_LABEL: Record<string, string> = { power: 'Tombol daya', reset: 'Tombol reset', uid: 'Tombol UID', mode: 'Tombol mode' };
+const BUTTON_LABEL: Record<string, string> = { power: 'Power button', reset: 'Reset button', uid: 'UID button', mode: 'Mode button' };
 const POV = { az: (7 * Math.PI) / 180, elev: (4 * Math.PI) / 180, span: 1.05, dist: 14 };
 const EMPTY_BAYS: RackBay[] = [];
 const EMPTY_LINKS: LinkDef[] = [];
@@ -367,9 +369,9 @@ export function Rack3DElevationPanel() {
   const postPanelAction = async (dev: string, button: PanelButton) => {
     try {
       await panelSourceRef.current?.action(dev, button);
-      setStatus(`${BUTTON_LABEL[button]} terkirim ke ${dev}`);
+      setStatus(`${BUTTON_LABEL[button]} sent to ${dev}`);
     } catch {
-      setError(`Tombol ${BUTTON_LABEL[button]} gagal dikirim ke ${dev}.`);
+      setError(`Could not send ${BUTTON_LABEL[button]} to ${dev}.`);
     }
   };  /** Power/reset interrupt a live device, so they ask first; UID/mode are harmless and go straight through. */
   const requestPanelAction = useCallback((dev: string, button: PanelButton) => {
@@ -460,11 +462,11 @@ export function Rack3DElevationPanel() {
     if (!topology) return;
     const link = topology.links.find((item) => item.a_iface === startIfaceId || item.b_iface === startIfaceId);
     if (!link) {
-      setError('Mulai seret dari port yang sudah memiliki kabel.');
+      setError('Start dragging from a port that already has a cable.');
       return;
     }
     if (topology.links.some((item) => item.id !== link.id && (item.a_iface === targetIfaceId || item.b_iface === targetIfaceId))) {
-      setError('Port tujuan sudah dipakai oleh link lain.');
+      setError('The target port is already used by another link.');
       return;
     }
     const ifaceById = new Map(topology.nodes.flatMap((node) => node.interfaces.map((iface) => [iface.id, iface] as const)));
@@ -489,7 +491,7 @@ export function Rack3DElevationPanel() {
       cacheRePort(plan.projectId, applied);
       rememberRePort(applied.undoPlan);
       setError(null);
-      setStatus(`Kabel dipindah ke ${targetPort.name}, ${lengthM} m (estimate)`);
+      setStatus(`Cable moved to ${targetPort.name}, ${lengthM} m (estimate)`);
     } catch (error) {
       invalidate();
       setError(rePortErrorMessage(error));
@@ -507,7 +509,7 @@ export function Rack3DElevationPanel() {
       })
       .catch((error) => {
         invalidate();
-        setError(`Undo gagal. ${rePortErrorMessage(error)}`);
+        setError(`Undo failed. ${rePortErrorMessage(error)}`);
       });
   }, [lastRePort, projectId, cacheRePort, clearRePort, invalidate]);
 
@@ -592,7 +594,7 @@ export function Rack3DElevationPanel() {
       setError(null);
       justMovedNodeId.current = v.nodeId; // NG-PH3D P3 §5: recompute its cables' length_m next rebuild
       invalidate();
-      setStatus('Perangkat dipindahkan.');
+      setStatus('Device moved.');
     },
     onError: (e) => setError((e as unknown as ApiError).message || 'Could not move the device.'),
   });
@@ -696,7 +698,7 @@ export function Rack3DElevationPanel() {
     const halfView = span;
     const cy = focusKey && view.current.focusY != null
       ? Math.max(Math.min(height - halfView * 0.75, view.current.focusY), halfView * 0.75)
-      : height * 0.46;
+      : frameCenterY(height);
     return { az, span, cx, cy };
   }, [spanFor]);
 
@@ -778,8 +780,10 @@ export function Rack3DElevationPanel() {
     // its contrast S-curve deepened the already-dark frame/panels further,
     // fighting the AmbientLight fix right below this effect for bug 2's
     // other half; Reinhard compresses highlights without crushing shadows.
-    renderer.toneMapping = THREE.ReinhardToneMapping;
-    renderer.toneMappingExposure = 1.5;
+    // RC4 3D uplift: Neutral keeps vendor colours (no ACES hue shift) and rolls highlights off like Reinhard did;
+    // with the studio IBL below, painted steel gets real reflections instead of flat ambient grey.
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 1.0;
     host.appendChild(renderer.domElement);
     rendererRef.current = renderer;
 
@@ -796,6 +800,8 @@ export function Rack3DElevationPanel() {
     }
 
     const scene = new THREE.Scene();
+    scene.environment = studioEnvironment(renderer);
+    scene.environmentIntensity = 0.85;
     const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 60);
     cam.name = 'iso-camera';
     camRef.current = cam;
@@ -837,6 +843,7 @@ export function Rack3DElevationPanel() {
       ro.disconnect();
       if (builtRef.current) disposeScene(builtRef.current);
       builtRef.current = null;
+      scene.environment?.dispose();
       renderer.dispose();
       renderer.domElement.remove();
       rendererRef.current = null;
@@ -934,7 +941,8 @@ export function Rack3DElevationPanel() {
 
   /* ─── one smooth transition for face, work zoom and device focus ───────── */
   useEffect(() => {
-    const on = mode !== null;
+    // RC4 F13: Cable Mode keeps the rack view steady (it used to dive to mid-rack, leaving the devices off-frame).
+    const on = mode === 'adddev';
     view.current.az = face === 'back' ? POV.az + Math.PI : POV.az;
     view.current.zoomed = on;
     if (!view.current.focusRack || !builtRef.current?.registry.racks[view.current.focusRack]) {
@@ -958,7 +966,7 @@ export function Rack3DElevationPanel() {
     const media = [...new Set(cables.map((c) => MEDIA[c.mediaKey]!.label.split(', ')[0]))];
     const { viewRacks: vr, rackLabel: rl } = dragCtxRef.current;
     const rackObj = vr.find((r) => r.id === d.rackKey);
-    setStatus(`${deviceLabel(d.def.brand, d.def.model)}, U${d.def.u}, ${d.def.h}U, rack ${rackObj ? rl(rackObj) : d.rackKey}, ${cables.length} kabel${media.length ? ', ' + media.join(', ') : ''}`);
+    setStatus(`${deviceLabel(d.def.brand, d.def.model)}, U${d.def.u}, ${d.def.h}U, rack ${rackObj ? rl(rackObj) : d.rackKey}, ${cables.length} cable${cables.length === 1 ? '' : 's'}${media.length ? ', ' + media.join(', ') : ''}`);
   }, []);
 
   /** Tray click (NG-PH3D P3): select an unplaced node — it has no mesh yet,
@@ -966,7 +974,7 @@ export function Rack3DElevationPanel() {
    *  through `selectDevice`'s scene-registry lookup. */
   const selectFromTray = useCallback((id: string, name: string) => {
     setSel(id);
-    setStatus(`Pilih rak + RU untuk ${name}`);
+    setStatus(`Pick a rack + RU for ${name}`);
   }, []);
 
   /** Cable Mode: first click arms a port, second click patches the pair and
@@ -977,13 +985,13 @@ export function Rack3DElevationPanel() {
     if (!pick) {
       setPick({ devId, portIx });
       const d = built.registry.devices[devId]!;
-      setStatus(`Port A: ${deviceLabel(d.def.brand, d.def.model)} :${portIx} — pilih port B`);
+      setStatus(`Port A: ${deviceLabel(d.def.brand, d.def.model)} :${portIx}, pick port B`);
       return;
     }
     const a = pick;
     setPick(null);
     if (a.devId === devId && a.portIx === portIx) {
-      setStatus('Cable Mode: pilih dua port');
+      setStatus('Cable Mode: pick two ports');
       return;
     }
     const aIfaceId = adapted?.ifaceByDevPort.get(`${a.devId}:${a.portIx}`);
@@ -1021,11 +1029,11 @@ export function Rack3DElevationPanel() {
     if (!rack || !bay) return;
     const u = Math.floor((y - 0.055) / U) + 1;
     if (u < 1 || u > rack.spec.u) {
-      setStatus('Di luar rail — pilih U yang kosong');
+      setStatus('Outside the rails, pick an empty U');
       return;
     }
     if (bay.devices.some((d) => u >= d.u && u < d.u + d.h)) {
-      setStatus(`U${u} sudah terisi — pilih U yang kosong`);
+      setStatus(`U${u} is taken, pick an empty U`);
       return;
     }
     setStatus(`Pick a device for U${u}…`);
@@ -1046,7 +1054,7 @@ export function Rack3DElevationPanel() {
       setStatus(`${dt.name} (${ruSpan}U) does not fit at U${ruStart} — pick another device or slot`);
       return;
     }
-    setStatus(`Menambahkan ${dt.name} di U${ruStart}…`);
+    setStatus(`Adding ${dt.name} at U${ruStart}…`);
     addDevice.mutate({ rackId, ruStart, deviceType: dt });
   }, [devicePicker, viewRacks, bays, addDevice]);
 
@@ -1176,7 +1184,7 @@ export function Rack3DElevationPanel() {
       const ghost = cand.ghost!;
       if (!target) {
         ghost.visible = false;
-        setStatus('Lepas di dalam rak untuk memindahkan, Esc untuk batal');
+        setStatus('Release inside a rack to move, Esc to cancel');
         return;
       }
       const { bays: curBays, viewRacks: curRacks, rackLabel: curLabel } = dragCtxRef.current;
@@ -1193,7 +1201,7 @@ export function Rack3DElevationPanel() {
       ghost.visible = true;
       const lo = target.ru, hi = target.ru + cand.span - 1;
       setStatus(
-        `${valid ? 'Lepas' : 'Tidak muat/terisi'} — ${rackObj ? curLabel(rackObj) : target.rackKey} U${lo}${hi > lo ? `-${hi}` : ''}`,
+        `${valid ? 'Release' : 'Does not fit / taken'}: ${rackObj ? curLabel(rackObj) : target.rackKey} U${lo}${hi > lo ? `-${hi}` : ''}`,
       );
     };
 
@@ -1223,7 +1231,7 @@ export function Rack3DElevationPanel() {
         const built = builtRef.current;
         const target = built ? raycastFromEvent(e).map(hitPort).find((item) => item != null) : null;
         if (!built || !target || (target.dev === cableDrag.devId && target.port === cableDrag.portIx)) {
-          setStatus('Re-port dibatalkan — lepas pada port lain.');
+          setStatus('Re-port cancelled, release on another port.');
           return;
         }
         const startIface = adapted?.ifaceByDevPort.get(`${cableDrag.devId}:${cableDrag.portIx}`);
@@ -1268,7 +1276,7 @@ export function Rack3DElevationPanel() {
           focusDevice(device);
           return;
         }
-        setStatus('Cable Mode: klik port, bukan chassis');
+        setStatus('Cable Mode: click a port, not the chassis');
         return;
       }
       if (mode === 'adddev') {
@@ -1323,11 +1331,11 @@ export function Rack3DElevationPanel() {
           return;
         }
         if (target && rackObj && canPlaceDevice(curBays, target.rackKey, target.ru, span, rackObj.ru_height ?? 42)) {
-          setStatus(`Menempatkan ${currentSelNode.current.name} di U${target.ru}…`);
+          setStatus(`Placing ${currentSelNode.current.name} at U${target.ru}…`);
           curMove.mutate({ nodeId: currentSelNode.current.id, rackId: target.rackKey, ruStart: target.ru, ruSpan: span });
           return;
         }
-        setStatus(target ? 'U ini terisi/di luar rak — pilih U lain' : 'Klik di dalam rak untuk menempatkan');
+        setStatus(target ? 'This U is taken or outside the rack, pick another U' : 'Click inside a rack to place it');
         return;
       }
       selectDevice(null);
@@ -1373,7 +1381,7 @@ export function Rack3DElevationPanel() {
     setMode((prev) => {
       const on = prev !== id;
       setStatus(on
-        ? id === 'cable' ? 'Cable Mode: pilih dua port' : 'Add device: pick an empty U'
+        ? id === 'cable' ? 'Cable Mode: pick two ports' : 'Add device: pick an empty U'
         : 'Click a device in the scene');
       return on ? id : null;
     });
@@ -1664,7 +1672,7 @@ export function Rack3DElevationPanel() {
                   <legend className="max-w-full truncate px-1 text-xs font-medium text-fg" title={rack.name}>
                     {rack.name}
                   </legend>
-                  <div className="mt-1 grid grid-cols-2 gap-1" role="group" aria-label={`Profil enclosure untuk ${rack.name}`}>
+                  <div className="mt-1 grid grid-cols-2 gap-1" role="group" aria-label={`Enclosure profile for ${rack.name}`}>
                     {options.map((key) => {
                       const active = key === value;
                       return (
@@ -1735,10 +1743,10 @@ export function Rack3DElevationPanel() {
         <ConfirmDialog
           title={`${BUTTON_LABEL[pendingPanel.button]} — ${pendingPanel.dev}`}
           message={pendingPanel.button === 'power'
-            ? `Menekan tombol daya akan mengubah status daya ${pendingPanel.dev}. Lanjutkan?`
-            : `Reset akan memulai ulang ${pendingPanel.dev} dan memutus layanannya sesaat. Lanjutkan?`}
-          confirmLabel="Tekan tombol"
-          cancelLabel="Batal"
+            ? `Pressing the power button changes the power state of ${pendingPanel.dev}. Continue?`
+            : `Reset restarts ${pendingPanel.dev} and briefly interrupts its service. Continue?`}
+          confirmLabel="Press button"
+          cancelLabel="Cancel"
           danger
           onConfirm={() => { const p = pendingPanel; setPendingPanel(null); void postPanelAction(p.dev, p.button); }}
           onCancel={() => setPendingPanel(null)}
