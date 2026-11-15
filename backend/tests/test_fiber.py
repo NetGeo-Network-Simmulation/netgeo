@@ -125,3 +125,15 @@ async def test_patch_elements_then_budget_bom_report(client):
 
     assert (await client.get(f"/api/projects/{pid}/bom")).status_code == 200
     assert (await client.get(f"/api/projects/{pid}/report")).status_code == 200
+
+
+def test_default_fibre_attenuation_is_g652d_worst_case_not_1550():
+    """ITU-T G.652 (08/2024) Table 2: <= 0.40 dB/km at 1310/1490 nm (GPON up/down).
+    The old 0.22 default was a 1550 nm figure and understated GPON loss."""
+    from app.services.fiber import G652D_MAX_DB_KM
+
+    assert G652D_MAX_DB_KM == {1310: 0.40, 1490: 0.40, 1550: 0.30}
+    path = FiberPath(id="f", project_id="p", name="n", elements=[FiberElement(kind="fiber", length_m=10_000)])
+    assert abs(loss_budget(path).total_loss_db - 4.0) < 1e-6
+    explicit = FiberPath(id="f", project_id="p", name="n", elements=[FiberElement(kind="fiber", length_m=10_000, atten_db_km=0.22)])
+    assert abs(loss_budget(explicit).total_loss_db - 2.2) < 1e-6

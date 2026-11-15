@@ -670,8 +670,8 @@ class Lab:
         shaper_bps = qos.get("shaper_bps")
         att.qos = QosConfig(
             enabled=bool(qos.get("enabled", False)),
-            ef_min_dscp=int(qos.get("ef_min_dscp", 40)),
-            af_min_dscp=int(qos.get("af_min_dscp", 8)),
+            ef_min_dscp=None if qos.get("ef_min_dscp") is None else int(qos["ef_min_dscp"]),
+            af_min_dscp=None if qos.get("af_min_dscp") is None else int(qos["af_min_dscp"]),
             depth_per_class=int(qos.get("depth_per_class", 32)),
             police_bps=tuple(qos.get("police_bps", (None, None, None))),
             police_burst_bytes=int(qos.get("police_burst_bytes", 8192)),

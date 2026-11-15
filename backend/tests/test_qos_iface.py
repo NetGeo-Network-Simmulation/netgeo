@@ -258,3 +258,28 @@ def test_police_disabled_qos_never_polices():
     rep = net.ping("h1", "10.8.0.2", count=5, interval=0.0)
     assert net.drops.get("qos_policed", 0) == 0
     assert rep.received == 5
+
+
+# --- QOS-1: default mapping per RFC 4594 as updated by RFC 8622 -------------
+def test_default_mapping_rfc4594_rfc8622():
+    cfg = QosConfig(enabled=True)  # no thresholds -> standard table
+    assert classify(1, cfg) == QosClass.LE      # RFC 8622 LE (DSCP 1)
+    assert classify(8, cfg) == QosClass.LE      # CS1, legacy lower-effort
+    assert classify(0, cfg) == QosClass.BE
+    for d in (46, 44, 40):
+        assert classify(d, cfg) == QosClass.EF, d
+    for d in (48, 56):                          # CS6/CS7 network control != EF
+        assert classify(d, cfg) == QosClass.NC, d
+    for d in (10, 18, 26, 34, 16, 24, 32):      # AFxy, CS2, CS3, CS4
+        assert classify(d, cfg) == QosClass.AF, d
+
+
+def test_default_mapping_drain_order_le_below_be_nc_above_ef():
+    from engine.netstack.qos import DRAIN_ORDER
+
+    assert DRAIN_ORDER == (QosClass.NC, QosClass.EF, QosClass.AF, QosClass.BE, QosClass.LE)
+
+
+def test_disabled_path_unchanged_by_default_table():
+    cfg = QosConfig(enabled=False)
+    assert classify(48, cfg) == QosClass.EF and classify(1, cfg) == QosClass.BE

@@ -272,6 +272,7 @@ def _better(a: PlannedLink, b: PlannedLink) -> bool:
 
 # --- Fresnel zone & line-of-sight ------------------------------------------
 _C = 299_792_458.0  # speed of light, m/s
+_EARTH_RADIUS_M = 6_371_000.0  # mean earth radius a (ITU-R P.453-14 / P.530-19)
 
 
 def fresnel_radius_m(d1_m: float, d2_m: float, freq_hz: float, n: int = 1) -> float:
@@ -296,9 +297,11 @@ class LosResult:
     worst_obstruction_m: float   # max terrain intrusion above the LoS line (m; <0 = clearance)
     min_clearance_ratio: float   # min (clearance / fresnel_radius) along the path
     distance_m: float
+    k_factor: float = 4.0 / 3.0  # effective-earth-radius factor used (P.453-14 median)
 
     def as_dict(self) -> dict:
         return {
+            "k_factor": round(self.k_factor, 3),
             "los_clear": self.los_clear,
             "fresnel_clear": self.fresnel_clear,
             "worst_obstruction_m": round(self.worst_obstruction_m, 2),
@@ -314,6 +317,7 @@ def line_of_sight(
     rx_height_m: float,
     profile: list[tuple[float, float]],
     clearance_fraction: float = 0.6,
+    k_factor: float = 4.0 / 3.0,
 ) -> LosResult:
     """Analyse terrain clearance between two antennas.
 
@@ -325,7 +329,14 @@ def line_of_sight(
     differing ground elevations at each end). At every sample we compare terrain
     against (a) that line for plain LoS, and (b) the line minus the required
     Fresnel clearance (default 60% of the first zone) for a usable RF path.
+
+    Earth curvature (ITU-R P.530-19 §2.2): terrain is raised by the earth bulge
+    h = d1·d2 / (2·k_e·a), a = 6371 km, with the effective-earth-radius factor
+    ``k_factor`` = k_e (median 4/3 from ITU-R P.453-14; pass 1.0 for the true
+    earth, <4/3 for sub-refractive conditions).
     """
+    if k_factor <= 0:
+        raise ValueError("k_factor must be > 0")
     if not profile or distance_m <= 0:
         return LosResult(True, True, -math.inf, math.inf, distance_m)
 
@@ -342,6 +353,7 @@ def line_of_sight(
         d2 = distance_m - d1
         # height of the optical LoS line above sea level at this point
         los_amsl = tx_amsl + (rx_amsl - tx_amsl) * (d1 / distance_m)
+        ground += d1 * d2 / (2.0 * k_factor * _EARTH_RADIUS_M)  # earth bulge
         intrusion = ground - los_amsl       # >0 => terrain above the LoS line
         worst = max(worst, intrusion)
         if intrusion > 0:
@@ -361,53 +373,82 @@ def line_of_sight(
         worst_obstruction_m=worst,
         min_clearance_ratio=min_ratio,
         distance_m=distance_m,
+        k_factor=k_factor,
     )
 
 
-# --- ITU-R P.838 rain attenuation ------------------------------------------
-# Coefficients (horizontal polarization) for the specific attenuation model
-#   γ_R = k · R^α   [dB/km]
-# sampled at the reference frequencies of Rec. ITU-R P.838-3. We log-log
-# interpolate in frequency between table rows — adequate for link planning.
-_P838_F_GHZ = [1, 2, 4, 6, 7, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100]
-_P838_K = [
-    0.0000259, 0.0000847, 0.0001071, 0.000302, 0.000454, 0.000650, 0.00101,
-    0.00188, 0.00367, 0.00751, 0.01240, 0.01870, 0.04330, 0.0780, 0.1250,
-    0.1870, 0.2630, 0.3500, 0.4400,
-]
-_P838_A = [
-    0.9691, 1.0664, 1.6009, 1.5900, 1.4750, 1.3795, 1.2760, 1.2170, 1.1540,
-    1.0990, 1.0610, 1.0210, 0.9390, 0.8500, 0.8020, 0.7790, 0.7610, 0.7530,
-    0.7430,
-]
+# --- ITU-R P.838-3 rain attenuation ----------------------------------------
+# Rec. ITU-R P.838-3 (03/2005), eq. (2)/(3): each coefficient is a sum of
+# Gaussians in log10(f[GHz]) plus a linear term (Tables 1-4):
+#   log10 k = sum_j a_j exp(-((log10 f - b_j)/c_j)^2) + m_k log10 f + c_k
+#   alpha   = sum_j a_j exp(-((log10 f - b_j)/c_j)^2) + m_a log10 f + c_a
+# Each entry: ((a_j, b_j, c_j)..., m, c). Valid 1-1000 GHz.
+_P838_KH = (((-5.33980, -0.10008, 1.13098), (-0.35351, 1.26970, 0.45400),
+             (-0.23789, 0.86036, 0.15354), (-0.94158, 0.64552, 0.16817)),
+            -0.18961, 0.71147)
+_P838_KV = (((-3.80595, 0.56934, 0.81061), (-3.44965, -0.22911, 0.51059),
+             (-0.39902, 0.73042, 0.11899), (0.50167, 1.07319, 0.27195)),
+            -0.16398, 0.63297)
+_P838_AH = (((-0.14318, 1.82442, -0.55187), (0.29591, 0.77564, 0.19822),
+             (0.32177, 0.63773, 0.13164), (-5.37610, -0.96230, 1.47828),
+             (16.1721, -3.29980, 3.43990)), 0.67849, -1.95537)
+_P838_AV = (((-0.07771, 2.33840, -0.76284), (0.56727, 0.95545, 0.54039),
+             (-0.20238, 1.14520, 0.26809), (-48.2991, 0.791669, 0.116226),
+             (48.5833, 0.791459, 0.116479)), -0.053739, 0.83433)
 
 
-def _interp_loglog(x: float, xs: list[float], ys: list[float]) -> float:
-    if x <= xs[0]:
-        return ys[0]
-    if x >= xs[-1]:
-        return ys[-1]
-    for i in range(1, len(xs)):
-        if x <= xs[i]:
-            lx0, lx1 = math.log10(xs[i - 1]), math.log10(xs[i])
-            ly0, ly1 = math.log10(ys[i - 1]), math.log10(ys[i])
-            t = (math.log10(x) - lx0) / (lx1 - lx0)
-            return 10.0 ** (ly0 + t * (ly1 - ly0))
-    return ys[-1]
+def _p838_coef(tbl: tuple, lf: float) -> float:
+    gauss, m, c = tbl
+    return sum(a * math.exp(-(((lf - b) / cc) ** 2)) for a, b, cc in gauss) + m * lf + c
 
 
-def rain_specific_attenuation_db_km(freq_ghz: float, rain_rate_mm_hr: float) -> float:
-    """ITU-R P.838 specific rain attenuation γ_R = k·R^α  [dB/km]."""
+def p838_coefficients(
+    freq_ghz: float, polarization_tilt_deg: float = 0.0, elevation_deg: float = 0.0
+) -> tuple[float, float]:
+    """(k, alpha) per P.838-3 eq. (2)-(5). tilt 0 = horizontal, 90 = vertical,
+    45 = circular; ``elevation_deg`` is the path elevation angle (0 for a
+    terrestrial link)."""
+    lf = math.log10(freq_ghz)
+    kh, kv = 10.0 ** _p838_coef(_P838_KH, lf), 10.0 ** _p838_coef(_P838_KV, lf)
+    ah, av = _p838_coef(_P838_AH, lf), _p838_coef(_P838_AV, lf)
+    x = math.cos(math.radians(elevation_deg)) ** 2 * math.cos(2.0 * math.radians(polarization_tilt_deg))
+    k = (kh + kv + (kh - kv) * x) / 2.0                                   # eq. (4)
+    alpha = (kh * ah + kv * av + (kh * ah - kv * av) * x) / (2.0 * k)     # eq. (5)
+    return k, alpha
+
+
+def rain_specific_attenuation_db_km(
+    freq_ghz: float,
+    rain_rate_mm_hr: float,
+    polarization_tilt_deg: float = 0.0,
+    elevation_deg: float = 0.0,
+) -> float:
+    """ITU-R P.838-3 specific rain attenuation γ_R = k·R^α  [dB/km] (eq. 1)."""
     if rain_rate_mm_hr <= 0 or freq_ghz <= 0:
         return 0.0
-    k = _interp_loglog(freq_ghz, _P838_F_GHZ, _P838_K)
-    a = _interp_loglog(freq_ghz, _P838_F_GHZ, _P838_A)
+    k, a = p838_coefficients(freq_ghz, polarization_tilt_deg, elevation_deg)
     return k * (rain_rate_mm_hr ** a)
 
 
-def rain_attenuation_db(freq_ghz: float, rain_rate_mm_hr: float, distance_m: float) -> float:
-    """Total rain attenuation over a path of ``distance_m`` metres (dB)."""
-    return rain_specific_attenuation_db_km(freq_ghz, rain_rate_mm_hr) * (distance_m / 1000.0)
+def rain_attenuation_db(
+    freq_ghz: float,
+    rain_rate_mm_hr: float,
+    distance_m: float,
+    polarization_tilt_deg: float = 0.0,
+) -> float:
+    """Rain attenuation exceeded for 0.01 % of the time over a terrestrial path
+    (dB): A = γ_R · d_eff, with ``rain_rate_mm_hr`` taken as R0.01 (capped at
+    100 mm/h) and the effective length d_eff = d·r from ITU-R P.530 §2.4.1
+    (r = 1/(0.477 d^0.633 R^(0.073α) f^0.123 − 10.579(1 − e^(−0.024 d))),
+    r ≤ 2.5; d in km). Formula as in P.530-17/18; P.530-19 text not verified."""
+    if rain_rate_mm_hr <= 0 or freq_ghz <= 0 or distance_m <= 0:
+        return 0.0
+    r001 = min(rain_rate_mm_hr, 100.0)
+    d = distance_m / 1000.0
+    _, a = p838_coefficients(freq_ghz, polarization_tilt_deg)
+    den = 0.477 * d ** 0.633 * r001 ** (0.073 * a) * freq_ghz ** 0.123 - 10.579 * (1.0 - math.exp(-0.024 * d))
+    r = 2.5 if den <= 0.4 else 1.0 / den
+    return rain_specific_attenuation_db_km(freq_ghz, r001, polarization_tilt_deg) * d * r
 
 
 def sector_gain_dbi(

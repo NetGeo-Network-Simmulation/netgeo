@@ -398,6 +398,8 @@ class NatBinding:
     # moment NAT is enabled (not created by outbound traffic) — must never
     # be touched by a dynamic-binding eviction/expiry mechanism.
     static: bool = False
+    last_used: float = 0.0       # sim time of the last packet (idle-timeout clock)
+    tcp_established: bool = False
 
 
 def _v6_words(addr: IPv6Address) -> list[int]:
@@ -522,11 +524,51 @@ class Nptv6Mapping:
 # prefixes, this one is fixed by the RFC — no config knob for it.
 NAT64_WELLKNOWN_PREFIX = IPv6Network("64:ff9b::/96")
 NAT64_MAX_PORT = 65535
-# RFC 6146 §3.5 recommends separate TCP/UDP/ICMP timers (TCP transitory vs.
-# established, UDP ~5 min, ICMP ~60s); one flat idle timeout collapses that
-# into a single number instead of three.
-# ponytail: split per-proto if a test ever needs TCP sessions to outlive UDP.
-NAT64_SESSION_TIMEOUT = 60.0
+# Binding idle timeouts (s). RFC 6146 §4: UDP >= 2 min, default 5 min;
+# TCP established 2 h 4 min; TCP transitory 4 min; ICMP query 60 s.
+# NAT44 reuses them: RFC 4787 REQ-5 (UDP >= 2 min), RFC 5382 REQ-5
+# (TCP established >= 2 h 4 min, transitory >= 4 min), RFC 5508 REQ-1 (ICMP 60 s).
+NAT_UDP_TIMEOUT = 300.0
+NAT_TCP_ESTABLISHED_TIMEOUT = 7440.0
+NAT_TCP_TRANSITORY_TIMEOUT = 240.0
+NAT_ICMP_TIMEOUT = 60.0
+NAT64_SESSION_TIMEOUT = NAT_ICMP_TIMEOUT  # legacy name: the shortest (ICMP) timer
+NAT_PORT_MIN = 1024   # dynamic outside port/ident range [1024, 65535]
+
+
+def _nat_timeout(proto: str, tcp_established: bool) -> float:
+    if proto == "udp":
+        return NAT_UDP_TIMEOUT
+    if proto == "tcp":
+        return NAT_TCP_ESTABLISHED_TIMEOUT if tcp_established else NAT_TCP_TRANSITORY_TIMEOUT
+    return NAT_ICMP_TIMEOUT
+
+
+def _tcp_established(l4: Any, inbound: bool, was: bool) -> bool:
+    """RFC 6146 §3.5.2 / RFC 5382 §5 simplified: a reply-direction segment that
+    is not SYN/FIN/RST means the handshake completed; FIN/RST drops back to the
+    transitory timer."""
+    if not isinstance(l4, TcpSegment):
+        return was
+    if l4.flags.startswith(("FIN", "RST")):
+        return False
+    return True if inbound and l4.flags != "SYN" else was
+
+
+# RFC 6052 §3.1: the Well-Known Prefix MUST NOT represent non-global IPv4
+# addresses (RFC 1918, shared/CGN, loopback, link-local, ...). RFC 8215
+# 64:ff9b:1::/48 is the local-use prefix for those (not implemented here).
+# Documentation ranges (192.0.2/24, 198.51.100/24, 203.0.113/24) are lab
+# stand-ins for global hosts, so they are accepted.
+_NON_GLOBAL_V4 = tuple(IPv4Network(n) for n in (
+    "0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16",
+    "172.16.0.0/12", "192.168.0.0/16", "192.0.0.0/24", "198.18.0.0/15",
+    "224.0.0.0/4", "240.0.0.0/4",
+))
+
+
+def nat64_wkp_allowed(v4: IPv4Address) -> bool:
+    return not any(v4 in n for n in _NON_GLOBAL_V4)
 
 
 def _nat64_embed(v4: IPv4Address) -> IPv6Address:
@@ -593,6 +635,7 @@ class Nat64Binding:
     outside_ip4: IPv4Address
     outside_key: int
     proto: str   # "icmp" | "udp" | "tcp" — the v4-side name, shared by both directions
+    tcp_established: bool = False
 
 
 @dataclass(slots=True)
@@ -1554,7 +1597,28 @@ class Router(L3Device):
             return l4.src_port
         return None
 
+    def _nat_expire(self, now: float) -> None:
+        """Drop idle dynamic bindings (lazy, driven by sim time so it stays
+        deterministic): RFC 4787 REQ-5, RFC 5382 REQ-5, RFC 5508 REQ-1."""
+        self._nat_bindings = [
+            b for b in self._nat_bindings
+            if b.static or now - b.last_used < _nat_timeout(b.proto, b.tcp_established)
+        ]
+
+    def _nat_alloc_key(self, proto: str) -> int | None:
+        """Next free outside port/ident in [NAT_PORT_MIN, 65535], wrapping and
+        skipping keys still bound for ``proto``; None when the pool is full."""
+        used = {b.outside_key for b in self._nat_bindings if b.proto == proto}
+        span = NAT64_MAX_PORT - NAT_PORT_MIN + 1
+        for i in range(1, span + 1):
+            key = NAT_PORT_MIN + (self._nat_next_key - NAT_PORT_MIN + i) % span
+            if key not in used:
+                self._nat_next_key = key
+                return key
+        return None
+
     def _nat_outbound(self, net: Network, out: Interface, pkt: Ipv4Packet) -> bool:
+        self._nat_expire(net.now)
         outside_ip = out.ip.ip if out.ip else None
         if outside_ip is None:
             net.record_drop("nat_no_outside_ip")
@@ -1575,15 +1639,20 @@ class Router(L3Device):
             None,
         )
         if binding is None:
-            self._nat_next_key += 1
+            out_key = self._nat_alloc_key(pkt.proto_name)
+            if out_key is None:
+                net.record_drop("nat_pool_exhausted")
+                return False
             binding = NatBinding(
                 inside_ip=pkt.src,
                 inside_key=key,
                 outside_ip=outside_ip,
-                outside_key=self._nat_next_key,
+                outside_key=out_key,
                 proto=pkt.proto_name,
             )
             self._nat_bindings.append(binding)
+        binding.last_used = net.now
+        binding.tcp_established = _tcp_established(pkt.payload, False, binding.tcp_established)
         pkt.src = binding.outside_ip
         l4 = pkt.payload
         if isinstance(l4, IcmpMessage):
@@ -1595,6 +1664,7 @@ class Router(L3Device):
     def _nat_inbound(self, net: Network, pkt: Ipv4Packet) -> bool:
         """Restore the inside destination for a reply. True if translated."""
         l4 = pkt.payload
+        self._nat_expire(net.now)
         key: int | None = None
         if isinstance(l4, IcmpMessage):
             key = l4.ident
@@ -1612,6 +1682,8 @@ class Router(L3Device):
         )
         if binding is None:
             return False
+        binding.last_used = net.now
+        binding.tcp_established = _tcp_established(l4, True, binding.tcp_established)
         pkt.dst = binding.inside_ip
         if isinstance(l4, IcmpMessage):
             l4.ident = binding.inside_key
@@ -1687,6 +1759,9 @@ class Router(L3Device):
         if dst4 is None or outside_ip is None or parsed is None:
             net.record_drop("nat64_untranslatable")
             return
+        if not nat64_wkp_allowed(dst4):  # RFC 6052 §3.1
+            net.record_drop("nat64_non_global_v4")
+            return
         proto, key, payload4 = parsed
         binding = next(
             (
@@ -1713,7 +1788,8 @@ class Router(L3Device):
             payload4.ident = binding.outside_key
         else:
             payload4.src_port = binding.outside_key
-        self._arm_nat64_timer(net, proto, binding.outside_key)
+        binding.tcp_established = _tcp_established(payload4, False, binding.tcp_established)
+        self._arm_nat64_timer(net, binding)
         ipv4_proto = {"icmp": PROTO_ICMP, "tcp": PROTO_TCP, "udp": PROTO_UDP}[proto]
         self.send_ip(
             net,
@@ -1751,7 +1827,8 @@ class Router(L3Device):
             payload6.ident = binding.inside_key
         else:
             payload6.dst_port = binding.inside_key
-        self._arm_nat64_timer(net, proto, binding.outside_key)
+        binding.tcp_established = _tcp_established(payload6, True, binding.tcp_established)
+        self._arm_nat64_timer(net, binding)
         self.send_ip6(
             net,
             Ipv6Packet(
@@ -1764,16 +1841,16 @@ class Router(L3Device):
         )
         return True
 
-    def _arm_nat64_timer(self, net: Network, proto: str, outside_key: int) -> None:
+    def _arm_nat64_timer(self, net: Network, binding: Nat64Binding) -> None:
         """(Re)start this session's idle-expiry timer — same sequence-guard
         idiom as ``_arm_frag_timer``/DHCP's ``_arm_lease_expiry``: a stale
         callback from a superseded (refreshed, or already-expired-and-reused)
         generation recognizes itself via the epoch mismatch and no-ops."""
-        key = (proto, outside_key)
+        key = (binding.proto, binding.outside_key)
         seq = self._nat64_seq.get(key, 0) + 1
         self._nat64_seq[key] = seq
         net.scheduler.schedule_after(
-            NAT64_SESSION_TIMEOUT,
+            _nat_timeout(binding.proto, binding.tcp_established),  # RFC 6146 §4
             SimEvent(
                 time=0.0,
                 type=EventType.TIMER,
@@ -1916,7 +1993,7 @@ class Router(L3Device):
             return str(real6), rcode
         if self.dns64_prefix is not None:
             v4 = self.dns_zone.get(qname)
-            if v4 is not None:
+            if v4 is not None and nat64_wkp_allowed(v4):  # RFC 6052 §3.1 / RFC 6147 §5.1.5
                 return str(_nat64_embed(v4)), "noerror"
         return None, rcode
 

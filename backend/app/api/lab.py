@@ -111,8 +111,9 @@ class SeekRequest(_Body):
 
 class LinkQosRequest(_Body):
     enabled: bool = False
-    ef_min_dscp: int = Field(default=40, ge=0, le=63)
-    af_min_dscp: int = Field(default=8, ge=0, le=63)
+    # None = RFC 4594/8622 default table; an int selects the legacy threshold split.
+    ef_min_dscp: int | None = Field(default=None, ge=0, le=63)
+    af_min_dscp: int | None = Field(default=None, ge=0, le=63)
     depth_per_class: int = Field(default=32, ge=1)
     police_bps: tuple[float | None, float | None, float | None] = (None, None, None)
     police_burst_bytes: int = Field(default=8192, ge=0)
@@ -121,7 +122,7 @@ class LinkQosRequest(_Body):
 
     @model_validator(mode="after")
     def valid_rates(self):
-        if self.af_min_dscp > self.ef_min_dscp:
+        if self.ef_min_dscp is not None and (self.af_min_dscp or 0) > self.ef_min_dscp:
             raise ValueError("af_min_dscp must not exceed ef_min_dscp")
         if any(rate is not None and rate <= 0 for rate in self.police_bps):
             raise ValueError("police_bps rates must be positive")
@@ -563,7 +564,7 @@ async def lab_tables(
                     "evpn": proc.evpn_rows(),
                 }
         # QoS per-class counters (NG-SIM-11 §2.6) — present on all devices.
-        _cls = ("EF", "AF", "BE")
+        _cls = ("EF", "AF", "BE", "NC", "LE")
         qos_rows = []
         for i in dev.interfaces.values():
             cfg = i.attachment.qos if i.attachment is not None else None
@@ -585,7 +586,7 @@ async def lab_tables(
                             "drops": i.counters.drops_queue_by_class[ci],
                             "drops_policed": i.counters.drops_policed_by_class[ci],
                         }
-                        for ci in range(3)
+                        for ci in range(len(_cls))
                     ],
                 }
             )
