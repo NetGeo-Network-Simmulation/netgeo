@@ -42,17 +42,17 @@ async def test_flush_persists_pending_edits(tmp_path):
 
 async def test_failed_flush_keeps_old_file(tmp_path, monkeypatch):
     path = tmp_path / "s.json"
-    repo = MemoryRepository(state_path=path, flush_interval=60)
+    # flush_interval=0: every save flushes synchronously, so no state-flush worker
+    # thread exists. With a worker, the lazy edit woke it and its own (failing) flush
+    # could still be mid-write, its .tmp on disk, while the asserts below ran (the
+    # 1-in-3 flake); the worker path itself is covered by test_burst_of_edits_is_coalesced.
+    repo = MemoryRepository(state_path=path, flush_interval=0)
     await repo.create_project("p")
-    repo.flush()
-    before = path.read_text()
     await repo.add_node(Node(id="n1", project_id=(await repo.list_projects())[0].id, name="R"))
     before = path.read_text()
-    # Fail fsync BEFORE the lazy edit: it wakes the flush worker, which writes immediately
-    # (first write has no delay) and would race a late patch.
     monkeypatch.setattr(os, "fsync", lambda fd: (_ for _ in ()).throw(OSError("disk full")))
-    await repo.update_node("n1", {"x": 5.0})
-    repo.flush()
+    await repo.update_node("n1", {"x": 5.0})   # its flush fails
+    repo.flush()                               # and so does an explicit one
     assert path.read_text() == before and not list(tmp_path.glob("*.tmp"))
     assert repo.save_status()["last_save_ok"] is False
     monkeypatch.undo()
