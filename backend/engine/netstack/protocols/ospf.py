@@ -441,6 +441,12 @@ class OspfProcess:
         self._originate_external_lsas(net, flood=False)
         self._tick(net)
 
+    def replace(self, old: OspfProcess) -> None:
+        """Take over from a reconfigured process: stop it and keep its LSA sequence going, or peers still holding
+        its old LSAs ignore ours as older (RFC 2328 §13.4 solves this by flooding our LSA back; the sim carries the number)."""
+        old.stop()
+        self._seq = old._seq
+
     def stop(self) -> None:
         self._stopped = True
         if self in self.router.processes:
@@ -688,6 +694,8 @@ class OspfProcess:
         nbr.hello_dr = hello.dr
         nbr.hello_bdr = hello.bdr
 
+        if nbr.state != "init" and self.router_id not in hello.neighbors_seen:
+            nbr.state = "init"  # RFC 2328 §10.3 1-WayReceived: the neighbor restarted and lost us; re-form and re-sync the LSDB
         if nbr.state == "init":
             if self.router_id in hello.neighbors_seen:
                 nbr.state = "2-way"

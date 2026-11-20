@@ -56,7 +56,7 @@
 /routing ospf area add name={{ area_name(net) }} area-id={{ net.area | area_id }} instance={{ ospf.name | default('default') }}
 {% endfor %}
 {% for net in ospf.networks | default([]) %}
-/routing ospf interface-template add area={{ area_name(net) }} networks={{ net.prefix | net_addr }}/{{ net.prefix | prefixlen }}{{ ' passive=yes' if net.passive }}
+/routing ospf interface-template add area={{ area_name(net) }} networks={{ net.prefix | net_addr }}/{{ net.prefix | prefixlen }}{{ ' passive=yes' if net.passive }}{{ ' hello-interval=' ~ (ospf.hello | int) ~ 's' if ospf.hello and ospf.hello | int != 10 }}{{ ' dead-interval=' ~ (ospf.dead | int) ~ 's' if ospf.dead and ospf.dead | int != (ospf.hello | default(10) | int) * 4 }}
 {% endfor %}
 {% endif %}
 {% if bgp %}

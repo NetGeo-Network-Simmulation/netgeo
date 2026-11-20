@@ -92,7 +92,7 @@ from ipaddress import (
 from typing import TYPE_CHECKING
 
 from engine.netstack.addr import parse_ip_interface6
-from engine.netstack.cli import acl6
+from engine.netstack.cli import acl6, cfgsim
 from engine.netstack.cli.runcfg import RunningConfig, Shape
 from engine.netstack.routing import Route, Router
 from engine.netstack.switching import Switch
@@ -192,7 +192,7 @@ _GHOST_SHOW_IP = _words("cef dhcp eigrp igmp protocols rip rsvp sla ssh traffic-
 _PASS_SHOW = [   # existing sim tables, rendered by the generic Cisco table code
     "show ip nat translations", "show mpls forwarding-table", "show ip ospf database opaque-area",
     "show isis neighbors", "show clns neighbors", "show isis database", "show standby brief",
-    "show vrrp brief", "show etherchannel summary", "show ip dhcp binding", "show tcp brief",
+    "show vrrp brief", "show ip dhcp binding", "show tcp brief",
     "show spanning-tree", "show mac address-table", "show ipv6 route", "show ipv6 neighbors",
     "show ipv6 interface brief", "show bgp evpn", "show nve peers", "show segment-routing sid-database",
 ]
@@ -207,7 +207,10 @@ EXEC = _pats([
     ("show ip interface brief", "ipbrief", "user"),
     ("show interfaces", "interfaces", "user"), ("show interfaces <if>", "interfaces", "user"),
     ("show ip route", "route", "user"), ("show ip route vrf <name>", "route", "user"),
-    ("show ip ospf neighbor", "ospf_nbr", "user"),
+    ("show ip ospf neighbor", "ospf_nbr", "user"), ("show ip ospf", "ospf_sum", "user"),
+    ("show etherchannel summary", "etherchannel", "user"), ("show lacp neighbor", "lacp_nbr", "user"),
+    ("show ip protocols", "ip_protocols", "user"), ("show ip route ospf", "route", "user"),
+    ("show ip route connected", "route", "user"), ("show ip route static", "route", "user"),
     ("show ip bgp summary", "bgp_sum", "user"), ("show bgp ipv4 unicast summary", "bgp_sum", "user"),
     ("show vlan brief", "showvlan", "user"), ("show vlan", "showvlan", "user"),
     ("show ip arp", "arp", "user"), ("show arp", "arp", "user"),
@@ -1487,6 +1490,7 @@ def h_route(s, c):
     dev = s.device
     if not isinstance(dev, Router):
         return _no_l3(s) if isinstance(dev, Switch) else "% This device does not route\n"
+    only = c.w[3] if len(c.w) == 4 else None  # show ip route ospf|connected|static
     vrf = c.w[4] if len(c.w) > 4 else None
     if vrf:
         if not _vrf_known(s, vrf):
@@ -1501,6 +1505,8 @@ def h_route(s, c):
                       "metric": 0} for ip in i.ips]
     ents, gw = [], None
     for r in rows:
+        if only and r["source"] != only:
+            continue
         net = IPv4Network(r["prefix"])
         code = "L" if r["source"] == "local" else _CODE.get(r["source"], "?")
         if code == "S" and net.prefixlen == 0:
@@ -1552,6 +1558,29 @@ def h_ospf_nbr(s, c):
         out.append(f"{n['router_id']:<15} {n['priority']:>3}   {str(n['state']).upper() + '/  -':<15} {'-':<11} "
                    f"{n['ip']:<15} {n['iface']}")
     return "\n".join(out) + "\n"
+
+
+def h_ospf_sum(s, c):
+    proc = s._proc("ospf")
+    return cfgsim.ospf_summary(proc, True) if proc else ""
+
+
+def h_etherchannel(s, c):
+    return cfgsim.ios_etherchannel(s.device, s.net.now)
+
+
+def h_lacp_nbr(s, c):
+    return cfgsim.ios_lacp_neighbor(s.device, s.net.now)
+
+
+def h_ip_protocols(s, c):
+    proc = s._proc("ospf")
+    if proc is None:
+        return "*** IP Routing is NSF aware ***\n"
+    nets = [f"    {i.ips[0].network} area {proc.iface_area(i.name)}" for i in proc._enabled_ifaces() if i.ips]
+    return "\n".join(['Routing Protocol is "ospf 1"', f"  Router ID {proc.router_id}", "  Routing for Networks:", *nets,
+                      "  Routing Information Sources:", "    Gateway         Distance      Last Update",
+                      *[f"    {n['router_id']:<15} 110" for n in proc.neighbor_rows()]]) + "\n"
 
 
 _BGP_STATE = {"open-sent": "OpenSent", "open-confirm": "OpenConfirm"}

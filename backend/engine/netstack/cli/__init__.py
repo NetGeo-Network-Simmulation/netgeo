@@ -18,6 +18,7 @@ from ipaddress import IPv4Address, IPv4Interface, IPv4Network, ip_address
 from typing import TYPE_CHECKING
 
 from engine.netstack.addr import parse_ip_interface6
+from engine.netstack.cli import cfgsim
 from engine.netstack.cli.dialects import Dialect, for_nos
 from engine.netstack.device import Device, Host
 from engine.netstack.routing import Router
@@ -57,6 +58,7 @@ class CliSession:
         self.candidate = None                     # junos/sros uncommitted copy
         self.pasting = False                      # inside a multi-line paste (VRP may jump views)
         self.dialect.start(self)
+        self.cfg_base = self.sim_text = self.runcfg.text() if self.runcfg is not None else None  # text as stored; a diff means console edits
 
     # ----- prompt ---------------------------------------------------------
     @property
@@ -75,7 +77,9 @@ class CliSession:
         if not line:
             return ""
         try:
-            return self.dialect.run(self, line)
+            out = self.dialect.run(self, line)
+            cfgsim.sync(self)
+            return out
         except Exception as exc:  # noqa: BLE001 - never crash the console REPL
             return f"% error: {exc}\n"
 
@@ -123,6 +127,9 @@ class CliSession:
         # Exec/priv commands.
         if self.runcfg is not None and low.startswith(self.dialect.running_cmds):
             return self.runcfg.text()
+        if low in ("write", "write memory", "write file", "copy running-config startup-config") and self.runcfg is not None:
+            self.device.startup_config = self.runcfg.text()   # vtysh: the integrated config is the running text
+            return "Building Configuration...\nIntegrated configuration saved to /etc/frr/frr.conf\n[OK]\n"
         if words[0] == "show":
             return self._cisco_show(low)
         if words[0] == "ping" and len(words) >= 2:
@@ -403,6 +410,11 @@ class CliSession:
             for i in dev.interfaces.values():
                 rows.append(f"{i.name:<8} {i.stp_role:<11} {i.stp_state}")
             return "\n".join(rows) + "\n"
+        if low.startswith(("show ip prefix-list", "show route-map")) and self.runcfg is not None:
+            return cfgsim.show_policy(self.runcfg.lines, low.split())
+        if low == "show ip ospf":
+            proc = self._proc("ospf")
+            return cfgsim.ospf_summary(proc, False) if proc else "% OSPF is not running\n"
         if low.startswith("show ip ospf neighbor"):
             proc = self._proc("ospf")
             if proc is None:
@@ -623,6 +635,12 @@ class CliSession:
             ):
                 rows.append(f"{n}  {ip!s:<40} {mac:<20} {ifname}")
             return "\n".join(rows) + "\n"
+        if low == "/routing ospf neighbor print":
+            proc = self._proc("ospf")
+            rows = ["#  INSTANCE  AREA  ADDRESS      ROUTER-ID    STATE"]
+            for n, nb in enumerate(proc.neighbor_rows() if proc else []):
+                rows.append(f"{n}  {getattr(proc, 'instance_name', None) or 'default'}  {nb['area']}  {nb['ip']:<12} {nb['router_id']:<12} {nb['state']}")
+            return "\n".join(rows) + "\n" if len(rows) > 1 else ""
         if low == "/ip arp print":
             rows = ["#  ADDRESS         MAC-ADDRESS          INTERFACE"]
             arp = getattr(dev, "arp_table", {})

@@ -10,6 +10,7 @@ from ipaddress import ip_interface
 
 from app.models import Node
 from engine.netstack.device import Device, Host
+from engine.netstack.lag import LagInterface
 from engine.netstack.routing import Router
 
 
@@ -23,7 +24,8 @@ def _ospf(dev: Router, old: dict) -> dict | None:
     names = {n["area"]: n["area_name"] for n in old.get("networks", []) if n.get("area_name")} | getattr(proc, "area_names", {})
     nets = [{"prefix": str(ip_interface(str(i.ips[0])).network), "area": areas[i.name],
              **({"area_name": names[areas[i.name]]} if areas[i.name] in names else {})} for i in ifaces]
-    out = {**old, "enabled": True, "router_id": proc.router_id, "ifaces": list(areas), "areas": areas, "networks": nets}
+    out = {**old, "enabled": True, "router_id": proc.router_id, "ifaces": list(areas), "areas": areas, "networks": nets,
+           "hello": proc.hello_interval, "dead": proc.dead_interval}
     if (name := getattr(proc, "instance_name", None)) is not None:
         out["name"] = name
     if (passive := getattr(proc, "passive", None)) is not None:  # only the RouterOS console records it
@@ -31,8 +33,11 @@ def _ospf(dev: Router, old: dict) -> dict | None:
     return out
 
 
-def node_patch(node: Node, dev: Device) -> dict | None:
-    """``{"interfaces": [...], "intent": {...}}`` when the device differs from the stored node, else None."""
+def node_patch(node: Node, dev: Device, session=None) -> dict | None:
+    """``{"interfaces": [...], "intent": {...}}`` when the device differs from the stored node, else None.
+
+    ``session``: its running-config text (committed text on Junos) is stored too (``intent["console_config"]``), so
+    statements the sim does not model (policies, filters, ...) survive a restart in ``show running-config``."""
     patch: dict = {}
     ifaces, changed = [], False
     for i in node.interfaces:
@@ -43,6 +48,12 @@ def node_patch(node: Node, dev: Device) -> dict | None:
     if changed:
         patch["interfaces"] = ifaces
     intent = dict(node.intent or {})
+    lags = [{"name": i.name, "members": [m.name for m in i.members], "mode": i.mode, "rate": i.rate}
+            for i in dev.interfaces.values() if isinstance(i, LagInterface)]
+    if [(x["name"], x["members"], x["mode"]) for x in lags] != [(x.get("name"), x.get("members"), x.get("mode", "lacp")) for x in intent.get("lag") or []]:
+        intent["lag"] = lags  # a console-built port-channel is rebuilt from here after a restart
+        if not lags:
+            del intent["lag"]
     if isinstance(dev, Router):
         routes = [{"prefix": str(r.prefix), "next_hop": str(r.next_hop)} for r in dev.routes
                   if r.source == "static" and r.next_hop is not None]
@@ -58,6 +69,9 @@ def node_patch(node: Node, dev: Device) -> dict | None:
             intent["gateway"] = gw
             if gw is None:
                 del intent["gateway"]
+    rc = getattr(session, "runcfg", None)
+    if rc is not None and rc.text() != session.cfg_base:
+        intent["console_config"] = session.cfg_base = rc.text()
     if intent != (node.intent or {}):
         patch["intent"] = intent
     return patch or None

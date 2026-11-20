@@ -123,7 +123,7 @@ class LacpPort:
 class LagInterface(Interface):
     """The logical port-channel (Aggregator)."""
 
-    __slots__ = ("_started", "lacp", "max_bundle", "members", "mode", "rate", "system_priority")
+    __slots__ = ("_started", "_stopped", "lacp", "max_bundle", "members", "mode", "rate", "system_priority")
 
     def __init__(
         self,
@@ -153,6 +153,7 @@ class LagInterface(Interface):
         base = ST_AGGREGATION | (ST_ACTIVITY if mode == "lacp" else 0) | (ST_TIMEOUT if rate == "fast" else 0)
         self.lacp = {m.name: LacpPort(m, i + 1, base) for i, m in enumerate(members)}
         self._started = False
+        self._stopped = False
         for m in members:
             m.lag_parent = self
 
@@ -188,7 +189,17 @@ class LagInterface(Interface):
         self._started = True
         self._tick(net)
 
+    def dissolve(self) -> None:
+        """Console ``no channel-group`` / ``no interface Port-channel``: release the members, stop LACP."""
+        self._stopped = True
+        for m in self.members:
+            if m.lag_parent is self:
+                m.lag_parent = None
+        self.device.interfaces.pop(self.name, None)
+
     def _tick(self, net: Network) -> None:
+        if self._stopped:
+            return
         self._run(net)
         net.scheduler.schedule_after(
             TICK,

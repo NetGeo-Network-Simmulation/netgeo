@@ -130,9 +130,12 @@ def _console_config(node):
     from app.services import configgen
 
     try:
-        return configgen.running_config(node)
+        rc = configgen.running_config(node)
     except configgen.ConfigGenError:
         return None
+    if stored := (node.intent or {}).get("console_config"):  # console edits persisted by cliwriteback.node_patch
+        rc.lines = stored.rstrip("\n").split("\n")
+    return rc
 
 
 def _fingerprint(topo: Topology) -> str:
@@ -312,6 +315,7 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
             dev,
             router_id=ospf_cfg.get("router_id"),
             hello_interval=float(ospf_cfg.get("hello", 10.0)),
+            dead_interval=float(ospf_cfg["dead"]) if ospf_cfg.get("dead") is not None else None,
             ifaces=ospf_cfg.get("ifaces"),
             areas={
                 str(k): int(v) for k, v in (ospf_cfg.get("areas") or {}).items()
@@ -1006,6 +1010,7 @@ class LabRunManager:
 
     async def stop(self, project_id: str) -> dict:
         await self._cancel(project_id)
+        get_lab_manager().invalidate(project_id)  # the next Play rebuilds from the stored config with the clock at 0
         return {"project_id": project_id, "state": "idle", "sim_time": 0.0, "metrics": {}}
 
     def discard(self, project_id: str) -> asyncio.Task | None:
