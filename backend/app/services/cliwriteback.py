@@ -23,7 +23,8 @@ def _ospf(dev: Router, old: dict) -> dict | None:
     names = {n["area"]: n["area_name"] for n in old.get("networks", []) if n.get("area_name")} | getattr(proc, "area_names", {})
     nets = [{"prefix": str(ip_interface(str(i.ips[0])).network), "area": areas[i.name],
              **({"area_name": names[areas[i.name]]} if areas[i.name] in names else {})} for i in ifaces]
-    out = {**old, "enabled": True, "router_id": proc.router_id, "ifaces": list(areas), "areas": areas, "networks": nets}
+    out = {**old, "enabled": True, "router_id": proc.router_id, "ifaces": list(areas), "areas": areas, "networks": nets,
+           "hello": proc.hello_interval, "dead": proc.dead_interval}
     if (name := getattr(proc, "instance_name", None)) is not None:
         out["name"] = name
     if (passive := getattr(proc, "passive", None)) is not None:  # only the RouterOS console records it

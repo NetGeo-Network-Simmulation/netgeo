@@ -18,6 +18,7 @@ from ipaddress import IPv4Address, IPv4Interface, IPv4Network, ip_address
 from typing import TYPE_CHECKING
 
 from engine.netstack.addr import parse_ip_interface6
+from engine.netstack.cli import cfgsim
 from engine.netstack.cli.dialects import Dialect, for_nos
 from engine.netstack.device import Device, Host
 from engine.netstack.routing import Router
@@ -57,7 +58,7 @@ class CliSession:
         self.candidate = None                     # junos/sros uncommitted copy
         self.pasting = False                      # inside a multi-line paste (VRP may jump views)
         self.dialect.start(self)
-        self.cfg_base = self.runcfg.text() if self.runcfg is not None else None  # text as stored; a diff means console edits
+        self.cfg_base = self.sim_text = self.runcfg.text() if self.runcfg is not None else None  # text as stored; a diff means console edits
 
     # ----- prompt ---------------------------------------------------------
     @property
@@ -76,7 +77,9 @@ class CliSession:
         if not line:
             return ""
         try:
-            return self.dialect.run(self, line)
+            out = self.dialect.run(self, line)
+            cfgsim.sync(self)
+            return out
         except Exception as exc:  # noqa: BLE001 - never crash the console REPL
             return f"% error: {exc}\n"
 
@@ -407,6 +410,9 @@ class CliSession:
             for i in dev.interfaces.values():
                 rows.append(f"{i.name:<8} {i.stp_role:<11} {i.stp_state}")
             return "\n".join(rows) + "\n"
+        if low == "show ip ospf":
+            proc = self._proc("ospf")
+            return cfgsim.ospf_summary(proc, False) if proc else "% OSPF is not running\n"
         if low.startswith("show ip ospf neighbor"):
             proc = self._proc("ospf")
             if proc is None:
