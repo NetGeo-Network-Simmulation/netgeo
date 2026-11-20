@@ -126,8 +126,6 @@ export function FloatingWindow({
       onKeyDown={onKey}
       className={cn(
         'glass-strong pointer-events-auto fixed flex flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg outline-none focus-visible:ring-2 focus-visible:ring-fg/40',
-        // Collapsed: keep only the title bar (and the resize grips, which are hidden below).
-        'data-[collapsed=true]:[&>:not([data-dock-drag]):not([data-grip])]:hidden',
         zc.dock,
       )}
       style={{ left: shown.x, top: shown.y, width: shown.w, ...(collapsed ? {} : { height: shown.h }), zIndex: 300 + z }}

@@ -283,6 +283,11 @@ html.native-shell body {
 .react-flow__minimap {
   background: transparent;
 }
+/* A collapsed floating window keeps only its title bar. The old Tailwind arbitrary variant never generated, so the body stayed and
+   the window grew to 1782 px (RC5 R12). */
+[data-floating-window][data-collapsed='true'] > :not([data-dock-drag]):not([data-grip]) {
+  display: none;
+}
 /* Never over a dialog or picker (RC5 R03). */
 body:has([aria-modal='true']) .react-flow__minimap {
   visibility: hidden;
