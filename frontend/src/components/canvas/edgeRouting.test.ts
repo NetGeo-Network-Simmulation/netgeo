@@ -77,6 +77,11 @@ describe('label LOD + anchors + gateway', () => {
     const tip = placeBeside({ x: 120, y: 0 }, { x: 1, y: 0 }, 80, 18, [node, label], { steps: [0, -24, 24, -48, 48], gap: 8, anchor: 'mid' });
     expect(overlapArea(tip, label) + overlapArea(tip, node)).toBe(0);
   });
+  it('flags a label with no free spot so the canvas can hide it (R02)', () => {
+    const wall = { x: -500, y: -500, w: 1000, h: 1000 };
+    expect(placeBeside({ x: 0, y: 0 }, { x: 1, y: 0 }, 40, 12, [wall], { steps: [5, 12], gap: 3, anchor: 'end' }).clear).toBe(false);
+    expect(placeBeside({ x: 0, y: 0 }, { x: 1, y: 0 }, 40, 12, [], { steps: [5], gap: 3, anchor: 'end' }).clear).toBe(true);
+  });
   it('reads gateway from intent', () => {
     expect(nodeGateway({ intent: { gateway: '10.0.0.1' } } as unknown as NodeModel)).toBe('10.0.0.1');
     expect(nodeGateway({ intent: null } as unknown as NodeModel)).toBeUndefined();
