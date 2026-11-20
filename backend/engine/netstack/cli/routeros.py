@@ -527,10 +527,13 @@ def _sync_ospf(s: CliSession) -> None:
                 if t.get("passive") == "yes":
                     passive.add(name)
     rows = bool(inst or templates or on("area"))
-    for old in [p for p in dev.processes if p.proto == "ospf" and (rows or getattr(p, "from_cli", False))]:
+    olds = [p for p in dev.processes if p.proto == "ospf" and (rows or getattr(p, "from_cli", False))]
+    for old in olds:
         old.stop()
     if inst and joined:
         proc = OspfProcess(dev, router_id=inst[0].get("router-id"), ifaces=list(joined), areas=joined)
+        for old in olds:
+            proc.replace(old)
         proc.from_cli = True
         proc.instance_name = inst[0].get("name")  # recorded for write-back/config-gen only
         proc.area_names = {n: name for name, n in areas.items() if name != "backbone"}  # area number -> user's name, for config-gen

@@ -1010,6 +1010,7 @@ class LabRunManager:
 
     async def stop(self, project_id: str) -> dict:
         await self._cancel(project_id)
+        get_lab_manager().invalidate(project_id)  # the next Play rebuilds from the stored config with the clock at 0
         return {"project_id": project_id, "state": "idle", "sim_time": 0.0, "metrics": {}}
 
     def discard(self, project_id: str) -> asyncio.Task | None:

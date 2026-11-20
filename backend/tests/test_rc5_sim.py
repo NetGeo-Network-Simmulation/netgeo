@@ -95,3 +95,20 @@ async def test_ospf_config_forms_an_adjacency_and_survives_restart(client, nos):
     _restart()
     assert (await client.post(f"/api/lab/{pid}/step", json={"duration": 60})).status_code == 200
     assert "full" in (await _cli(client, pid, "R1", show)).lower()
+
+
+async def test_routeros_ospf_reconfig_converges_and_stop_play_resets_the_clock(client):
+    pid = await _pair(client, "routeros")
+    for n, ip in ((1, "10.0.0.1/30"), (2, "10.0.0.2/30")):
+        await _cli(client, pid, f"R{n}", f"/ip address add address={ip} interface=eth0", "/ip address add address=192.168.9.1/24 interface=eth0" if n == 1 else "",
+                   f"/routing ospf instance add name=default router-id={n}.{n}.{n}.{n}", "/routing ospf area add name=backbone area-id=0.0.0.0 instance=default",
+                   "/routing ospf interface-template add area=backbone networks=10.0.0.0/30")
+    await client.post(f"/api/lab/{pid}/step", json={"duration": 60})
+    # a reconfigured router re-originates with a continuing LSA sequence: the peer must learn the new stub
+    await _cli(client, pid, "R1", "/routing ospf interface-template add area=backbone networks=192.168.9.0/24")
+    await client.post(f"/api/lab/{pid}/step", json={"duration": 100})
+    out = await _cli(client, pid, "R2", "/ip route print")
+    assert "192.168.9.0/24" in out, out
+    await client.post(f"/api/lab/{pid}/run")
+    assert (await client.post(f"/api/lab/{pid}/run/stop")).json()["sim_time"] == 0.0
+    assert get_lab_manager().peek(pid) is None

@@ -82,6 +82,8 @@ def sync(s: CliSession) -> None:
     if cur is not None:
         cur.stop()
     proc = OspfProcess(dev, router_id=cfg["router_id"], hello_interval=hello, dead_interval=dead, ifaces=list(joined), areas=joined)
+    if cur is not None:
+        proc.replace(cur)
     proc.from_cli = True
     proc.passive = cfg["passive"]  # recorded only; the engine still sends hellos
     if s.net._started:
