@@ -671,7 +671,13 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
       >
         <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--ng-border)" />
         <LinkLabels edges={rfEdges} activeId={hoverEdgeId ?? selectedLinkId} />
-        <Controls position="bottom-right" data-occupant className="!border-fg/10 !bg-fg/5 backdrop-blur">
+        <Controls
+          position="bottom-right"
+          data-occupant
+          className="!border-fg/10 !bg-fg/5 backdrop-blur"
+          // The built-in fit button reads its OWN options (default maxZoom 2.5, no insets), so it ignored every overlay (RC5 R01).
+          onFitView={() => rfRef.current?.fitView({ ...fitOptions(), duration: 400 })}
+        >
           <ControlButton
             onClick={() => projectId && setEdgeRouting(projectId, routing === 'straight' ? 'curve' : 'straight')}
             aria-label={routing === 'straight' ? 'Cables: straight. Switch to gentle curves' : 'Cables: curved. Switch to straight'}
