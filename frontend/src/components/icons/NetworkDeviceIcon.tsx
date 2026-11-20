@@ -31,11 +31,14 @@ export function networkIconKind(node: Pick<NodeModel, 'kind' | 'name' | 'device_
   return node.kind as Exclude<NodeKind, 'switch' | 'cpe' | 'ap' | 'host'>;
 }
 
+// Pack categories whose id segment is not a plural word: shown as the canvas-pt labels ("wireless-ap" used to print "Wirelessap").
+const CATEGORY_LABEL: Record<string, string> = { wirelessap: 'Access point', accesspoints: 'Access point', accesspoint: 'Access point', cellsite: 'Cell site', opticaltransport: 'Optical transport', olt: 'OLT', onu: 'ONU', cpe: 'CPE' };
 const CATEGORY = new Set(['routers', 'switches', 'firewalls', 'servers', 'hosts', 'olts', 'onus', 'access-points', 'accesspoints', 'cpes']);
 
 /** Caption under the node name: first device_type_id segment in sentence case ("Juniper"); pack categories ("ROUTERS") become the singular ("Router"), whatever the data casing. No device type -> no caption. */
 export function vendorBadge(node: Pick<NodeModel, 'name' | 'device_type_id'>): string {
   const w = (node.device_type_id?.split(':', 1)[0] ?? '').replace(/[^a-z0-9]/gi, '').toLowerCase();
+  if (CATEGORY_LABEL[w]) return CATEGORY_LABEL[w];
   const one = CATEGORY.has(w) ? w.slice(0, w.endsWith('ches') ? -2 : -1) : w;
   return one.charAt(0).toUpperCase() + one.slice(1);
 }
