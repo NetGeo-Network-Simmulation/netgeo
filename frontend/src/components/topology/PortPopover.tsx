@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Cable, Check, CircleOff, X } from 'lucide-react';
 import type { Interface, NodeModel } from '@/api/types';
 import { candidatePorts, portCompatibility, type CableChoice } from '@/lib/cablePorts';
@@ -19,6 +20,16 @@ export function PortPopover({
   onClose: () => void;
 }) {
   const ports = candidatePorts(node.interfaces, node.id);
+  // Esc cancels the picker (RC5 R14); capture phase so the global handler does not also drop the selection.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
   return (
     <section aria-label={`Choose a port on ${node.name}`} className="glass-strong w-[340px] overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg">
       <header className="flex items-center gap-2 border-b border-fg/10 px-3 py-2.5">

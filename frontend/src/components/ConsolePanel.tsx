@@ -226,7 +226,7 @@ export function ConsoleView({
   };
 
   return (
-    <div className="flex h-full flex-col bg-recess/40 font-mono text-[12.5px]">
+    <div className="flex h-full flex-col bg-panel font-mono text-[12.5px]">
       <div className="flex items-center gap-2 border-b border-fg/10 px-3 py-1 text-[11px] text-fg/50">
         <span className="text-fg/70">{name}</span>
         <span className="rounded border border-fg/10 px-1.5 py-0.5 text-[10px] text-fg/50">

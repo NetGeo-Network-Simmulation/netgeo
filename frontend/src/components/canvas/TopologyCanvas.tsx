@@ -867,7 +867,7 @@ function CanvasToolbar({
           }}
           placeholder={nodes ? 'Find device or IP…' : 'No devices yet'}
           aria-label="Find device on canvas"
-          className="w-full bg-transparent text-xs text-fg/90 placeholder:text-fg/35 outline-none"
+          className="h-6 w-full bg-transparent text-xs text-fg/90 placeholder:text-fg/35 outline-none"
         />
         {q ? (
           <button

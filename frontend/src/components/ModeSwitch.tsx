@@ -80,7 +80,7 @@ function ModeButton({
       aria-label={label}
       aria-pressed={active}
       className={cn(
-        'flex items-center gap-1.5 whitespace-nowrap rounded px-2 py-1 text-xs transition-colors',
+        'flex min-h-6 min-w-6 items-center justify-center gap-1.5 whitespace-nowrap rounded px-2 py-1 text-xs transition-colors',
         active ? 'bg-fg/15 text-fg' : 'text-fg/50 hover:text-fg/80',
       )}
     >

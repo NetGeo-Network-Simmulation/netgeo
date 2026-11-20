@@ -23,6 +23,15 @@ afterEach(() => {
 });
 
 describe('PortPopover', () => {
+  it('Esc cancels the picker (R14)', () => {
+    host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+    const close = vi.fn();
+    act(() => root!.render(<PortPopover node={node([iface('eth1', 'eth')])} choice="cat6" onPick={() => {}} onClose={close} />));
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
+    expect(close).toHaveBeenCalledTimes(1);
+  });
   it('shows availability and rejects used or media-incompatible ports with reasons', () => {
     host = document.createElement('div');
     document.body.append(host);
