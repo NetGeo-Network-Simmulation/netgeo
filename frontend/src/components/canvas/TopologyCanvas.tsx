@@ -628,7 +628,9 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             const el = wrapRef.current;
             if (!el) return inst.screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
             const r = el.getBoundingClientRect(), i = viewInsets(el);
-            return inst.screenToFlowPosition({ x: r.left + (i.left + r.width - i.right) / 2, y: r.top + (i.top + r.height - i.bottom) / 2 });
+            const tl = inst.screenToFlowPosition({ x: r.left + i.left, y: r.top + i.top });
+            const br = inst.screenToFlowPosition({ x: r.right - i.right, y: r.bottom - i.bottom });
+            return { x: (tl.x + br.x) / 2, y: (tl.y + br.y) / 2, bounds: { x0: tl.x, y0: tl.y, x1: br.x, y1: br.y } };
           });
           // Register a "center on point" action so the event ledger can bring a
           // clicked event's device into view (design §6.4).
