@@ -192,7 +192,7 @@ _GHOST_SHOW_IP = _words("cef dhcp eigrp igmp protocols rip rsvp sla ssh traffic-
 _PASS_SHOW = [   # existing sim tables, rendered by the generic Cisco table code
     "show ip nat translations", "show mpls forwarding-table", "show ip ospf database opaque-area",
     "show isis neighbors", "show clns neighbors", "show isis database", "show standby brief",
-    "show vrrp brief", "show etherchannel summary", "show ip dhcp binding", "show tcp brief",
+    "show vrrp brief", "show ip dhcp binding", "show tcp brief",
     "show spanning-tree", "show mac address-table", "show ipv6 route", "show ipv6 neighbors",
     "show ipv6 interface brief", "show bgp evpn", "show nve peers", "show segment-routing sid-database",
 ]
@@ -208,6 +208,7 @@ EXEC = _pats([
     ("show interfaces", "interfaces", "user"), ("show interfaces <if>", "interfaces", "user"),
     ("show ip route", "route", "user"), ("show ip route vrf <name>", "route", "user"),
     ("show ip ospf neighbor", "ospf_nbr", "user"), ("show ip ospf", "ospf_sum", "user"),
+    ("show etherchannel summary", "etherchannel", "user"), ("show lacp neighbor", "lacp_nbr", "user"),
     ("show ip protocols", "ip_protocols", "user"), ("show ip route ospf", "route", "user"),
     ("show ip route connected", "route", "user"), ("show ip route static", "route", "user"),
     ("show ip bgp summary", "bgp_sum", "user"), ("show bgp ipv4 unicast summary", "bgp_sum", "user"),
@@ -1562,6 +1563,14 @@ def h_ospf_nbr(s, c):
 def h_ospf_sum(s, c):
     proc = s._proc("ospf")
     return cfgsim.ospf_summary(proc, True) if proc else ""
+
+
+def h_etherchannel(s, c):
+    return cfgsim.ios_etherchannel(s.device, s.net.now)
+
+
+def h_lacp_nbr(s, c):
+    return cfgsim.ios_lacp_neighbor(s.device, s.net.now)
 
 
 def h_ip_protocols(s, c):

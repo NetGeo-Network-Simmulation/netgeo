@@ -10,6 +10,7 @@ from ipaddress import ip_interface
 
 from app.models import Node
 from engine.netstack.device import Device, Host
+from engine.netstack.lag import LagInterface
 from engine.netstack.routing import Router
 
 
@@ -47,6 +48,12 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
     if changed:
         patch["interfaces"] = ifaces
     intent = dict(node.intent or {})
+    lags = [{"name": i.name, "members": [m.name for m in i.members], "mode": i.mode, "rate": i.rate}
+            for i in dev.interfaces.values() if isinstance(i, LagInterface)]
+    if [(x["name"], x["members"], x["mode"]) for x in lags] != [(x.get("name"), x.get("members"), x.get("mode", "lacp")) for x in intent.get("lag") or []]:
+        intent["lag"] = lags  # a console-built port-channel is rebuilt from here after a restart
+        if not lags:
+            del intent["lag"]
     if isinstance(dev, Router):
         routes = [{"prefix": str(r.prefix), "next_hop": str(r.next_hop)} for r in dev.routes
                   if r.source == "static" and r.next_hop is not None]

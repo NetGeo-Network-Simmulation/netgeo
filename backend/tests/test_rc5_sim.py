@@ -169,3 +169,22 @@ async def test_frr_accepts_prefix_list_and_route_map_and_keeps_them(client):
     _restart()
     assert "local-preference 200" in await _cli(client, pid, "R1", "show running-config")
     assert "PL" in await _cli(client, pid, "R1", "show ip prefix-list PL")
+
+
+async def test_ios_channel_group_builds_the_lag_and_survives_restart(client):
+    pid = (await client.post("/api/projects", json={"name": "lacp"})).json()["id"]
+    sw = [(await client.post("/api/nodes", json={"project_id": pid, "name": n, "kind": "router", "nos": "ios"})).json() for n in ("S1", "S2")]
+    for _ in range(2):  # two parallel cables
+        assert (await client.post("/api/links", json={"project_id": pid, "a_iface": sw[0]["id"], "b_iface": sw[1]["id"]})).status_code == 201
+    assert "No port-channels" in await _cli(client, pid, "S1", "show etherchannel summary")
+    for n in ("S1", "S2"):
+        for line in ("enable", "configure terminal", "interface eth0", "channel-group 1 mode active", "exit", "interface eth1",
+                     "channel-group 1 mode active", "end"):
+            assert "nvalid" not in await _cli(client, pid, n, line), (n, line)
+    await client.post(f"/api/lab/{pid}/step", json={"duration": 30})
+    out = await _cli(client, pid, "S1", "show etherchannel summary")
+    assert "Po1(SU)" in out and "eth0(P)" in out and "eth1(P)" in out, out
+    assert "eth0" in await _cli(client, pid, "S1", "show lacp neighbor")
+    _restart()
+    await client.post(f"/api/lab/{pid}/step", json={"duration": 30})
+    assert "Po1(SU)" in await _cli(client, pid, "S1", "show etherchannel summary")

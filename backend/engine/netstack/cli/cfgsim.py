@@ -84,11 +84,47 @@ def parse_junos(lines: list[str]) -> dict | None:
     return out if on else None
 
 
+_LAG_MODE = {"active": "lacp", "desirable": "lacp", "passive": "passive", "auto": "passive", "on": "static"}
+
+
+def parse_lags(lines: list[str]) -> dict[str, tuple[str, list[str]]]:
+    """``{"Port-channel1": ("lacp", ["Gi1/0/5", ...])}`` from ``channel-group N mode M`` under ``interface`` blocks."""
+    out: dict[str, tuple[str, list[str]]] = {}
+    port = None
+    for raw in lines:
+        w = raw.split()
+        if not raw.startswith(" "):
+            port = w[1] if w[:1] == ["interface"] and len(w) > 1 else None
+        elif port and w[:1] == ["channel-group"] and len(w) >= 4 and w[2] == "mode" and w[3] in _LAG_MODE:
+            out.setdefault(f"Port-channel{w[1]}", (_LAG_MODE[w[3]], []))[1].append(port)
+    return out
+
+
+def _sync_lags(s: CliSession) -> None:
+    from engine.netstack.lag import LagInterface
+
+    dev, want = s.device, parse_lags(s.runcfg.lines)
+    have = {n: i for n, i in dev.interfaces.items() if isinstance(i, LagInterface)}
+    for name, lag in have.items():
+        if name not in want or (lag.mode, [m.name for m in lag.members]) != (want[name][0], [m for m in want[name][1] if m in dev.interfaces]):
+            lag.dissolve()
+    for name, (mode, members) in want.items():
+        members = [m for m in members if m in dev.interfaces]
+        if members and name not in dev.interfaces:
+            lag = dev.create_lag(name, members, mode=mode)
+            if s.net._started:
+                lag.start(s.net)
+
+
 def sync(s: CliSession) -> None:
     dev, rc = s.device, s.runcfg
-    if rc is None or not isinstance(dev, Router) or dev.nos not in _NOS or rc.text() == s.sim_text:
+    if rc is None or rc.text() == s.sim_text:
         return
     s.sim_text = rc.text()
+    if dev.nos == "ios":
+        _sync_lags(s)
+    if not isinstance(dev, Router) or dev.nos not in _NOS:
+        return
     cfg = parse_junos(rc.lines) if dev.nos == "junos" else parse_ospf(rc.lines)
     cur = next((p for p in dev.processes if p.proto == "ospf"), None)
     if cfg is None:
@@ -149,3 +185,34 @@ def show_policy(lines: list[str], words: list[str]) -> str:
             keep = True
             out.append(f"route-map: {w[1]} {w[2]}, sequence {w[3]}")
     return "\n".join(out) + "\n" if out else ""
+
+
+def ios_etherchannel(dev, now: float) -> str:
+    """``show etherchannel summary`` over the live LAGs (shape replica)."""
+    from engine.netstack.lag import LagInterface
+
+    lags = [i for i in dev.interfaces.values() if isinstance(i, LagInterface)]
+    if not lags:
+        return "% No port-channels configured\n"
+    out = ["Flags:  D - down        P - bundled in port-channel", "        I - stand-alone s - suspended", "        U - in use      S - Layer2",
+           "", f"Number of channel-groups in use: {len(lags)}", f"Number of aggregators:           {len(lags)}", "",
+           "Group  Port-channel  Protocol    Ports", "------+-------------+-----------+-----------------------------------------------"]
+    for lag in lags:
+        r = lag.status_row(now)
+        ports = "  ".join(f"{m['name']}({'P' if m['bundled'] else 'D' if not m['up'] else 'I'})" for m in r["members"])
+        proto = {"lacp": "LACP", "passive": "LACP", "static": "-"}[lag.mode]
+        grp = re.sub(r"\D", "", lag.name) or "0"
+        out.append(f"{grp:<6} {'Po' + grp + ('(SU)' if r['members'] and any(m['bundled'] for m in r['members']) else '(SD)'):<13} {proto:<11} {ports}")
+    return "\n".join(out) + "\n"
+
+
+def ios_lacp_neighbor(dev, now: float) -> str:
+    from engine.netstack.lag import LagInterface
+
+    out = []
+    for lag in (i for i in dev.interfaces.values() if isinstance(i, LagInterface) and i.mode != "static"):
+        out += [f"Channel group {re.sub(r"\D", "", lag.name)} neighbors", "", "Port      Partner System ID        Oper Key  State"]
+        for m in lag.status_row(now)["members"]:
+            out.append(f"{m['name']:<9} {m.get('partner_system') or '-':<24} {m.get('partner_key') or '-':<9} 0x{m.get('partner_state', 0):02X}")
+        out.append("")
+    return "\n".join(out) + "\n" if out else "% No LACP port-channels configured\n"
