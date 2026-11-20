@@ -60,6 +60,15 @@ describe('freeSpot (F08)', () => {
   });
 });
 
+describe('freeSpot bounds (R05)', () => {
+  it('never lands outside the visible area even when the centre is crowded', () => {
+    const bounds = { x0: 100, y0: 100, x1: 900, y1: 600 };
+    const placed: { x: number; y: number }[] = [];
+    for (let i = 0; i < 7; i++) placed.push(freeSpot({ x: 500, y: 350, bounds }, placed));
+    for (const p of placed) expect(p.y >= 100 && p.x >= 100 && p.x + 144 <= 900 && p.y + 120 <= 600).toBe(true);
+  });
+});
+
 describe('coverInsets (F06)', () => {
   it('tall rail pushes left, wide toolbar/drawer push bottom, docked panel pushes right', () => {
     const canvas = { left: 0, top: 0, right: 1280, bottom: 720 };

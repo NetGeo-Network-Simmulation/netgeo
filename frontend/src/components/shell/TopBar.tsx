@@ -9,7 +9,7 @@
  * UpdatesButton so no simulation or collaboration behaviour is duplicated.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Check, LogOut, Moon, Search, Sun, Wand2, Wifi, WifiOff } from 'lucide-react';
+import { Check, LogOut, MoreHorizontal, Moon, Search, Sun, Wand2, Wifi, WifiOff } from 'lucide-react';
 import type { ConnState } from '@/api/ws';
 import { useUiStore } from '@/store/uiStore';
 import { useAuthStore } from '@/store/authStore';
@@ -96,6 +96,54 @@ function SubNavStrip() {
   );
 }
 
+/**
+ * Below lg the header cannot hold every control (RC5 R04: the user menu left the screen at 768 px). The
+ * lowest-value ones (lab mode, auto-address, theme, connection state) fold into this "…" menu; above lg
+ * the menu button is hidden and the same controls sit inline.
+ */
+function OverflowMenu({ online, conn, theme, toggleTheme, projectId, openModal }: {
+  online: boolean; conn: ConnState; theme: string; toggleTheme: () => void; projectId: string | null; openModal: (m: 'addressingWizard') => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', down);
+    document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key); };
+  }, [open]);
+  const item = 'flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-fg/80 hover:bg-fg/10 disabled:opacity-40';
+  return (
+    <div className="relative lg:hidden" ref={ref}>
+      <button
+        onClick={() => setOpen((o) => !o)}
+        aria-label="More"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="grid h-8 w-8 place-items-center rounded-md text-fg/60 hover:bg-fg/10 hover:text-fg"
+      >
+        <MoreHorizontal className="h-4 w-4" />
+      </button>
+      {open && (
+        <div role="menu" className={cn('glass-strong absolute right-0 top-10 min-w-[200px] overflow-hidden rounded-lg border border-fg/15 shadow-glass-lg', zc.popover)}>
+          <div className="border-b border-fg/10 p-2"><ModeSwitch /></div>
+          <button role="menuitem" className={item} disabled={!projectId} onClick={() => { setOpen(false); openModal('addressingWizard'); }}>
+            <Wand2 className="h-3.5 w-3.5" /> Auto-address
+          </button>
+          <button role="menuitem" className={item} onClick={toggleTheme}>
+            {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />} {theme === 'dark' ? 'Light theme' : 'Dark theme'}
+          </button>
+          <p className={cn('flex items-center gap-2 px-3 py-2 text-xs', online ? 'text-success' : 'text-warning')}>
+            {online ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />} Realtime: {conn}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function TopBar({ projectName, conn }: TopBarProps) {
   const chrome = useWindowChrome();
   const theme = useUiStore((s) => s.theme);
@@ -156,9 +204,9 @@ export function TopBar({ projectName, conn }: TopBarProps) {
           handle in the native shell. */}
       <div className="flex shrink-0 items-center gap-2 font-semibold">
         <NetGeoMark />
-        <span className="hidden font-display text-sm tracking-tight sm:inline">NetGeo</span>
-        <span className="text-fg/25">/</span>
-        <span className="max-w-20 truncate text-xs font-normal text-fg/70 2xl:max-w-[160px]">{projectName}</span>
+        <span className="hidden font-display text-sm tracking-tight lg:inline">NetGeo</span>
+        <span className="hidden text-fg/25 lg:inline">/</span>
+        <span className="max-w-[140px] truncate text-xs font-normal text-fg/70 lg:max-w-20 2xl:max-w-[160px]" title={projectName}>{projectName}</span>
         <span className={cn('hidden items-center gap-1 text-[11px] 2xl:inline-flex', dirty ? 'text-warning' : 'text-success')} title={dirty ? 'Unsaved local changes' : 'All changes saved'}>
           {dirty ? <span className="h-1.5 w-1.5 rounded-full bg-warning" /> : <Check className="h-3.5 w-3.5" />}
           {dirty ? 'Unsaved' : 'Saved'}
@@ -191,7 +239,8 @@ export function TopBar({ projectName, conn }: TopBarProps) {
         </button>
 
         <SimulationBar />
-        <ModeSwitch />
+        <OverflowMenu online={online} conn={conn} theme={theme} toggleTheme={toggleTheme} projectId={projectId} openModal={openModal} />
+        <div className="hidden lg:contents"><ModeSwitch /></div>
 
         <div className="flex shrink-0 items-center gap-1.5">
           <button
@@ -213,7 +262,7 @@ export function TopBar({ projectName, conn }: TopBarProps) {
           </div>
 
           <div
-            className={cn('flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs', online ? 'text-success' : 'text-warning')}
+            className={cn('hidden items-center gap-1 rounded-md px-1.5 py-0.5 text-xs lg:flex', online ? 'text-success' : 'text-warning')}
             title={`Realtime channel: ${conn}`}
           >
             {online ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
@@ -223,7 +272,7 @@ export function TopBar({ projectName, conn }: TopBarProps) {
           <button
             onClick={toggleTheme}
             aria-label="Toggle theme"
-            className="grid h-8 w-8 place-items-center rounded-md text-fg/60 hover:bg-fg/10 hover:text-fg"
+            className="hidden h-8 w-8 place-items-center rounded-md text-fg/60 hover:bg-fg/10 hover:text-fg lg:grid"
           >
             {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>

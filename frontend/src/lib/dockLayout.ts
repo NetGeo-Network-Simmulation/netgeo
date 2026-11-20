@@ -42,14 +42,20 @@ const overlap = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x + a.w, b.x + b.w)
 /**
  * Where a `box` goes inside an `area` so it covers none of the occupied rects: the four corners (inset `m`) first,
  * then spots flush against an occupant's left/right side along the top/bottom edge (a docked 360px panel leaves no
- * free corner). Least overlap wins; ties go to `prefer` (the current spot), then to the earlier candidate.
+ * free corner). Least overlap wins (rightmost, bottom-most among equals); ties go to `prefer` (the current spot), then to the earlier candidate.
  */
 export function pickSpot(occupied: Rect[], box: { w: number; h: number }, area: { w: number; h: number }, m = 12, prefer?: Spot): Spot {
   const cx = (x: number) => Math.round(Math.min(Math.max(x, m), Math.max(m, area.w - box.w - m)));
   const top = m, bottom = Math.max(m, Math.round(area.h - box.h - m));
   const cands: Spot[] = [
     { x: cx(area.w), y: bottom }, { x: cx(0), y: bottom }, { x: cx(area.w), y: top }, { x: cx(0), y: top },
-    ...occupied.flatMap((o) => [o.x - box.w - m, o.x + o.w + m].flatMap((x) => [{ x: cx(x), y: top }, { x: cx(x), y: bottom }])),
+    // Beside an occupant: rightmost first, bottom row before top, so a docked panel leaves the minimap flush at its
+    // bottom-left (the true corner of the visible canvas) rather than parked mid-edge next to a toolbar (RC5 R03).
+    ...occupied
+      .flatMap((o) => [o.x - box.w - m, o.x + o.w + m])
+      .map(cx)
+      .sort((a, b) => b - a)
+      .flatMap((x) => [{ x, y: bottom }, { x, y: top }]),
   ];
   if (prefer) cands.unshift(prefer);
   const cost = (c: Spot) => occupied.reduce((n, o) => n + overlap({ ...c, ...box }, o), 0);

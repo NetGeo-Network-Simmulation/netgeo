@@ -26,7 +26,8 @@ export function ModalScrim({
 }) {
   return (
     <div
-      className={cn('fixed inset-0 grid place-items-center p-4', zc.modal)}
+      // Native shell: the header is the window's title bar, so the scrim starts below it and Close/Minimize stay clickable (RC5 R15).
+      className={cn('fixed inset-x-0 bottom-0 grid place-items-center p-4', window.pywebview ? 'top-14' : 'top-0', zc.modal)}
       role="dialog"
       aria-modal="true"
       aria-label={label}

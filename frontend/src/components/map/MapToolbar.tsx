@@ -19,8 +19,9 @@
  * Tab focuses the parent button, which opens the flyout via
  * `group-focus-within`, then Tab continues into its buttons.
  */
-import { MousePointer2, Radio, Smartphone, RadioTower, Ruler, Mountain, Trash2, Droplets, MapPin, Building2, type LucideIcon } from 'lucide-react';
+import { MousePointer2, Radio, Smartphone, RadioTower, Ruler, Mountain, Trash2, Droplets, MapPin, Building2, Activity, type LucideIcon } from 'lucide-react';
 import { useMapStore, rainRateLabel, type MapTool } from '@/store/mapStore';
+import { useUiStore } from '@/store/uiStore';
 import { cn } from '@/lib/cn';
 import { zc } from '@/theme/z';
 import { CHROME_INSET } from '@/theme/shell';
@@ -86,6 +87,8 @@ export function MapToolbar() {
   const selectDevice = useMapStore((s) => s.selectDevice);
   const rainRate     = useMapStore((s) => s.rainRate);
   const setRainRate  = useMapStore((s) => s.setRainRate);
+  const viewMode     = useUiStore((s) => s.viewMode);
+  const setViewMode   = useUiStore((s) => s.setViewMode);
 
   const handleDelete = () => {
     if (selectedId) { removeDevice(selectedId); selectDevice(null); }
@@ -177,6 +180,18 @@ export function MapToolbar() {
             </div>
           );
         })}
+
+        {/* The RF link-budget / rain-fade / line-of-sight workspace is not on the rail: reach it from here (RC5 R13). */}
+        {viewMode === 'map' && (
+          <button
+            onClick={() => setViewMode('rf')}
+            title="RF link analysis: link budget, rain fade, line of sight"
+            aria-label="Open RF link analysis"
+            className="grid h-10 w-10 place-items-center rounded-lg text-fg/50 transition-all duration-fast hover:bg-fg/10 hover:text-fg"
+          >
+            <Activity className="h-5 w-5" />
+          </button>
+        )}
 
         {/* Delete separator */}
         <div className="my-0.5 border-t border-fg/10" />

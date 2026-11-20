@@ -21,15 +21,17 @@ const TIP_PX = 11;
 function nodeBoxes(n: InternalNode<Node>): Box[] {
   const b = iconBox(n);
   const { x, y } = n.internals.positionAbsolute;
-  const w = n.measured.width ?? 144, h = n.measured.height ?? 120;
+  const w = n.measured.width ?? 144;
   const d = n.data as DeviceNodeData;
   const top = ICON_TOP + DISC_R * 2 + 2;
   const cw = Math.min(w, Math.max(textWidth(d.name ?? '', 13) + 6, ...[d.ip, d.gateway, kindCaption(d)].map((t) => textWidth(t ?? '', 11))) + 8);
+  // Height from the content, not n.measured.height: that is still the pre-caption size on the first passes and the lookup Map mutates in place, so the memo never re-ran (RC5 R02).
+  const capH = 17 + 14 * [kindCaption(d), d.ip, d.gateway].filter(Boolean).length;
   const dot = { x: x + w / 2 + DISC_R - 18, y: y + ICON_TOP + DISC_R * 2 - 18, w: 16, h: 16 }; // status dot corner
   return [
     { x: b.cx - b.hw, y: b.cy - b.hh, w: b.hw * 2, h: b.hh * 2 },
     dot,
-    { x: x + (w - cw) / 2, y: y + top, w: cw, h: Math.max(0, h - top) },
+    { x: x + (w - cw) / 2 - 2, y: y + top, w: cw + 4, h: capH + 2 }, // caption: name, kind, IP, gateway
   ];
 }
 
@@ -74,7 +76,9 @@ export function LinkLabels({ edges, activeId }: { edges: Edge[]; activeId: strin
           anchor: 'end',
           maxAlong: g.len / 2 - 2,
         });
-        taken.push(box);
+        const lit = e.id === activeId || s.selected || t.selected;
+        if (box.clear) taken.push(box);
+        else if (!lit) continue; // would print over a caption, an IP or another label: hide until hover/selection
         out.push({ ...box, key: `${e.id}:${x},${y}`, text: label });
       }
     }

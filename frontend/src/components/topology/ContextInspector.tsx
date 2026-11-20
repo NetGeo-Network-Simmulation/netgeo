@@ -5,7 +5,9 @@
  * useShortcuts) or its close button. ~360px, resizing is deferred to a later
  * phase. The panel body is the untouched PropertiesPanel component.
  */
+import { useEffect, useState } from 'react';
 import { Pin, PinOff, Trash2, X } from 'lucide-react';
+import { clampRect, type Rect } from '@/lib/dockLayout';
 import { PropertiesPanel } from '@/components/PropertiesPanel';
 import { useTopologyStore } from '@/store/topologyStore';
 import { useTopoUiStore } from '@/store/topoUiStore';
@@ -13,7 +15,18 @@ import { cn } from '@/lib/cn';
 import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
 import { zc } from '@/theme/z';
 
+/** Below this width a docked inspector would swallow the topology (RC5 R04): it floats, narrow, instead. */
+export const NARROW_PX = 1024;
+const narrowRect = (): Rect => clampRect({ x: window.innerWidth - 292, y: 72, w: 280, h: Math.min(420, window.innerHeight - 160) }, window.innerWidth, window.innerHeight);
+
 export function ContextInspector() {
+  const [narrow, setNarrow] = useState(() => window.innerWidth < NARROW_PX);
+  const [nRect, setNRect] = useState<Rect>(narrowRect);
+  useEffect(() => {
+    const f = () => setNarrow(window.innerWidth < NARROW_PX);
+    window.addEventListener('resize', f);
+    return () => window.removeEventListener('resize', f);
+  }, []);
   const selectedNodeId = useTopologyStore((s) => s.selectedNodeId);
   const selectedLinkId = useTopologyStore((s) => s.selectedLinkId);
   const select = useTopologyStore((s) => s.select);
@@ -30,6 +43,8 @@ export function ContextInspector() {
   const visible = hasSelection || pinned;
   if (!visible) return null;
 
+  const floatNarrow = narrow && dock.mode === 'docked'; // not persisted: the saved dock choice returns when the window widens
+  const isFloating = dock.mode === 'floating' || floatNarrow;
   const close = () => {
     select({ nodeId: null, linkId: null });
     if (pinned) togglePin();
@@ -50,8 +65,8 @@ export function ContextInspector() {
               <Trash2 className="h-3.5 w-3.5" />
             </button>
           )}
-          {dock.mode === 'floating' && <CollapseToggle collapsed={dock.collapsed} onChange={dock.setCollapsed} />}
-          <DockToggle mode={dock.mode} onChange={dock.setMode} edge="right" />
+          {isFloating && <CollapseToggle collapsed={dock.collapsed} onChange={dock.setCollapsed} />}
+          <DockToggle mode={isFloating ? 'floating' : 'docked'} onChange={dock.setMode} edge="right" />
           <button
             onClick={togglePin}
             aria-label={pinned ? 'Unpin inspector' : 'Pin inspector'}
@@ -79,9 +94,9 @@ export function ContextInspector() {
       </div>
     </>
   );
-  if (dock.mode === 'floating') {
+  if (isFloating) {
     return (
-      <FloatingWindow label="Selection inspector" rect={dock.rect} onRect={dock.setRect} collapsed={dock.collapsed} onClose={close}>
+      <FloatingWindow label="Selection inspector" rect={floatNarrow ? nRect : dock.rect} onRect={floatNarrow ? setNRect : dock.setRect} collapsed={dock.collapsed} onClose={close}>
         {body}
       </FloatingWindow>
     );
@@ -90,6 +105,7 @@ export function ContextInspector() {
     <aside
       aria-label="Selection inspector"
       data-occupant
+      data-docked="right"
       className={cn(
         // B2-glitch-2 fix: removed animate-fade-in — its opacity:0→1 + translateY
         // left the panel semi-transparent over the map workspace during the

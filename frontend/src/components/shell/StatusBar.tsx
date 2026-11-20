@@ -61,7 +61,7 @@ export function StatusBar({ conn }: { conn: ConnState }) {
                 aria-pressed={active}
                 title={label}
                 className={cn(
-                  'grid h-5 w-5 place-items-center rounded transition-colors',
+                  'grid h-6 w-6 place-items-center rounded transition-colors',
                   active ? 'bg-fg/10 text-fg' : 'text-fg/45 hover:bg-fg/10 hover:text-fg/80',
                 )}
               >

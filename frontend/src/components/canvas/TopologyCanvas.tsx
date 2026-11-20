@@ -628,7 +628,9 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             const el = wrapRef.current;
             if (!el) return inst.screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
             const r = el.getBoundingClientRect(), i = viewInsets(el);
-            return inst.screenToFlowPosition({ x: r.left + (i.left + r.width - i.right) / 2, y: r.top + (i.top + r.height - i.bottom) / 2 });
+            const tl = inst.screenToFlowPosition({ x: r.left + i.left, y: r.top + i.top });
+            const br = inst.screenToFlowPosition({ x: r.right - i.right, y: r.bottom - i.bottom });
+            return { x: (tl.x + br.x) / 2, y: (tl.y + br.y) / 2, bounds: { x0: tl.x, y0: tl.y, x1: br.x, y1: br.y } };
           });
           // Register a "center on point" action so the event ledger can bring a
           // clicked event's device into view (design §6.4).
@@ -671,7 +673,14 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
       >
         <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--ng-border)" />
         <LinkLabels edges={rfEdges} activeId={hoverEdgeId ?? selectedLinkId} />
-        <Controls position="bottom-right" data-occupant className="!border-fg/10 !bg-fg/5 backdrop-blur">
+        <Controls
+          position="bottom-right"
+          style={{ marginRight: 15 + spot.dockRight, marginBottom: 15 + spot.lift }}
+          data-occupant
+          className="!border-fg/10 !bg-fg/5 backdrop-blur"
+          // The built-in fit button reads its OWN options (default maxZoom 2.5, no insets), so it ignored every overlay (RC5 R01).
+          onFitView={() => rfRef.current?.fitView({ ...fitOptions(), duration: 400 })}
+        >
           <ControlButton
             onClick={() => projectId && setEdgeRouting(projectId, routing === 'straight' ? 'curve' : 'straight')}
             aria-label={routing === 'straight' ? 'Cables: straight. Switch to gentle curves' : 'Cables: curved. Switch to straight'}
@@ -742,7 +751,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         </Panel>
 
         {/* MiniMap only once there's something to map — no empty gray box. */}
-        {rfNodes.length > 0 && (
+        {rfNodes.length > 0 && !portTarget && (
           <MiniMap
             pannable
             zoomable
@@ -858,7 +867,7 @@ function CanvasToolbar({
           }}
           placeholder={nodes ? 'Find device or IP…' : 'No devices yet'}
           aria-label="Find device on canvas"
-          className="w-full bg-transparent text-xs text-fg/90 placeholder:text-fg/35 outline-none"
+          className="h-6 w-full bg-transparent text-xs text-fg/90 placeholder:text-fg/35 outline-none"
         />
         {q ? (
           <button

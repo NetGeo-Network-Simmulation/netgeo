@@ -35,18 +35,27 @@ const NODE_W = 144, NODE_H = 120, STEP_X = 200, STEP_Y = 170;
 /**
  * Top-left position for a new node with no click position: the free grid cell
  * nearest `center` (the visible canvas centre), spiralling outward, so new
- * devices never stack and stay in view at the current zoom.
+ * devices never stack and stay in view at the current zoom. With `bounds` (the visible canvas minus every
+ * overlay, flow coords) only cells whose whole node box lies inside it qualify (RC5 R05: a crowded centre
+ * pushed the new node up under the header).
  */
-export function freeSpot(center: { x: number; y: number }, nodes: Iterable<{ x: number; y: number }>): { x: number; y: number } {
+export function freeSpot(
+  center: { x: number; y: number; bounds?: { x0: number; y0: number; x1: number; y1: number } },
+  nodes: Iterable<{ x: number; y: number }>,
+): { x: number; y: number } {
   const taken = Array.from(nodes);
   const cells: [number, number][] = [];
   for (let dx = -6; dx <= 6; dx++) for (let dy = -6; dy <= 6; dy++) cells.push([dx, dy]);
   cells.sort((a, b) => Math.hypot(a[0] * STEP_X, a[1] * STEP_Y) - Math.hypot(b[0] * STEP_X, b[1] * STEP_Y));
   const at = ([dx, dy]: [number, number]) => ({ x: Math.round(center.x - NODE_W / 2 + dx * STEP_X), y: Math.round(center.y - NODE_H / 2 + dy * STEP_Y) });
+  const b = center.bounds;
+  const inside = (p: { x: number; y: number }) => !b || (p.x >= b.x0 && p.y >= b.y0 && p.x + NODE_W <= b.x1 && p.y + NODE_H <= b.y1);
   for (const c of cells) {
     const p = at(c);
-    if (taken.every((n) => Math.abs(n.x - p.x) >= STEP_X - 20 || Math.abs(n.y - p.y) >= STEP_Y - 20)) return p;
+    if (inside(p) && taken.every((n) => Math.abs(n.x - p.x) >= STEP_X - 20 || Math.abs(n.y - p.y) >= STEP_Y - 20)) return p;
   }
+  // Nothing free inside the visible area: the nearest free cell anywhere, rather than stacking.
+  if (b) return freeSpot({ x: center.x, y: center.y }, taken);
   return at(cells[cells.length - 1]!); // shortcut: 169 cells all full (very dense view) -> outermost cell, user drags it
 }
 
