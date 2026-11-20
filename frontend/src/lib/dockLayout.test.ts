@@ -64,6 +64,10 @@ describe('pickSpot', () => {
     const hit = occ.some((o) => s.x < o.x + o.w && s.x + box.w > o.x && s.y < o.y + o.h && s.y + box.h > o.y);
     expect(hit).toBe(false);
   });
+  it('with a docked panel and a covered left side, lands bottom-right of the visible canvas, not beside the toolbar (R03)', () => {
+    const occ = [{ x: 640, y: 0, w: 360, h: 700 }, { x: 16, y: 640, w: 414, h: 42 }, { x: 12, y: 8, w: 373, h: 129 }];
+    expect(pickSpot(occ, box, area)).toEqual({ x: 640 - 148 - 12, y: 588 });
+  });
   it('keeps the current spot while it is still free', () => {
     expect(pickSpot([], box, area, 12, { x: 12, y: 12 })).toEqual({ x: 12, y: 12 });
   });

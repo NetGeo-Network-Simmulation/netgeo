@@ -90,6 +90,7 @@ export function ContextInspector() {
     <aside
       aria-label="Selection inspector"
       data-occupant
+      data-docked="right"
       className={cn(
         // B2-glitch-2 fix: removed animate-fade-in — its opacity:0→1 + translateY
         // left the panel semi-transparent over the map workspace during the

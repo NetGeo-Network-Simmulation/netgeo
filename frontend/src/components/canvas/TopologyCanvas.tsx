@@ -673,6 +673,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         <LinkLabels edges={rfEdges} activeId={hoverEdgeId ?? selectedLinkId} />
         <Controls
           position="bottom-right"
+          style={{ marginRight: 15 + spot.dockRight, marginBottom: 15 + spot.lift }}
           data-occupant
           className="!border-fg/10 !bg-fg/5 backdrop-blur"
           // The built-in fit button reads its OWN options (default maxZoom 2.5, no insets), so it ignored every overlay (RC5 R01).
@@ -748,7 +749,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         </Panel>
 
         {/* MiniMap only once there's something to map — no empty gray box. */}
-        {rfNodes.length > 0 && (
+        {rfNodes.length > 0 && !portTarget && (
           <MiniMap
             pannable
             zoomable
