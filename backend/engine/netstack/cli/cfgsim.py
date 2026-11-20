@@ -1,4 +1,4 @@
-"""Running-config text -> sim state for the Cisco-like text dialects that keep only statements (IOS-XE, FRR).
+"""Running-config text -> sim state for the text dialects that keep only statements (IOS-XE, FRR, Junos).
 
 ``router ospf`` + ``network`` statements (and ``ip ospf hello-interval``/``dead-interval`` under an interface) become the
 device's :class:`OspfProcess`, the same way RouterOS' ``_sync_ospf`` does it from its rows. Re-run whenever the text changed.
@@ -17,7 +17,7 @@ from engine.netstack.routing import Router
 if TYPE_CHECKING:  # pragma: no cover
     from engine.netstack.cli import CliSession
 
-_NOS = ("ios", "frr")
+_NOS = ("ios", "frr", "junos")
 _HEAD = re.compile(r"router ospf(?: \d+)?")
 
 
@@ -61,18 +61,42 @@ def parse_ospf(lines: list[str]) -> dict | None:
     return out if on else None
 
 
+def parse_junos(lines: list[str]) -> dict | None:
+    """Same shape as :func:`parse_ospf` from committed ``set protocols ospf area A interface IF [hello-interval|dead-interval N]``
+    lines (``nets`` is empty, ``ifaces`` maps port -> area)."""
+    out: dict = {"router_id": None, "nets": [], "ifaces": {}, "hello": None, "dead": None, "passive": set()}
+    on = False
+    for raw in lines:
+        w = raw.split()
+        try:
+            if w[:3] == ["set", "routing-options", "router-id"]:
+                out["router_id"] = w[3]
+            elif w[:4] == ["set", "protocols", "ospf", "area"] and w[5:6] == ["interface"] and len(w) >= 7:
+                on = True
+                port = re.sub(r"\.0$", "", w[6])
+                out["ifaces"][port] = _area(w[4])
+                if w[7:8] == ["passive"]:
+                    out["passive"].add(port)
+                elif w[7:8] in (["hello-interval"], ["dead-interval"]) and len(w) == 9:
+                    out["hello" if w[7][0] == "h" else "dead"] = float(w[8])
+        except (ValueError, IndexError):
+            continue
+    return out if on else None
+
+
 def sync(s: CliSession) -> None:
     dev, rc = s.device, s.runcfg
     if rc is None or not isinstance(dev, Router) or dev.nos not in _NOS or rc.text() == s.sim_text:
         return
     s.sim_text = rc.text()
-    cfg = parse_ospf(rc.lines)
+    cfg = parse_junos(rc.lines) if dev.nos == "junos" else parse_ospf(rc.lines)
     cur = next((p for p in dev.processes if p.proto == "ospf"), None)
     if cfg is None:
         if cur is not None and getattr(cur, "from_cli", False):
             cur.stop()
         return
     joined = {n: a for n, i in dev.interfaces.items() for net, a in reversed(cfg["nets"]) if any(ip.ip in net for ip in i.ips)}
+    joined |= {n: a for n, a in cfg.get("ifaces", {}).items() if n in dev.interfaces}
     hello = cfg["hello"] or 10.0
     dead = cfg["dead"] or hello * 4
     if cur is not None and (cur.router_id == (cfg["router_id"] or cur.router_id) and cur.areas == joined

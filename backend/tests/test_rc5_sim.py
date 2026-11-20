@@ -112,3 +112,45 @@ async def test_routeros_ospf_reconfig_converges_and_stop_play_resets_the_clock(c
     await client.post(f"/api/lab/{pid}/run")
     assert (await client.post(f"/api/lab/{pid}/run/stop")).json()["sim_time"] == 0.0
     assert get_lab_manager().peek(pid) is None
+
+
+_TIMERS = {  # nos -> (lines for router n, show-neighbor command)
+    "ios": lambda n, hello: ["enable", "configure terminal", "interface eth0", f"ip address 10.0.0.{n} 255.255.255.252", "no shutdown",
+                             f"ip ospf hello-interval {hello}", f"ip ospf dead-interval {hello * 4}", "exit", "router ospf 1",
+                             f"router-id {n}.{n}.{n}.{n}", "network 10.0.0.0 0.0.0.3 area 0", "end"],
+    "frr": lambda n, hello: ["enable", "configure terminal", "interface eth0", f"ip address 10.0.0.{n}/30", f"ip ospf hello-interval {hello}",
+                             f"ip ospf dead-interval {hello * 4}", "exit", "router ospf", f"ospf router-id {n}.{n}.{n}.{n}",
+                             "network 10.0.0.0/30 area 0", "end"],
+    "junos": lambda n, hello: ["configure", f"set interfaces ge-0/0/0 unit 0 family inet address 10.0.0.{n}/30", f"set routing-options router-id {n}.{n}.{n}.{n}",
+                               "set protocols ospf area 0.0.0.0 interface ge-0/0/0.0" + (f" hello-interval {hello}" if hello != 10 else ""),
+                               *([f"set protocols ospf area 0.0.0.0 interface ge-0/0/0.0 dead-interval {hello * 4}"] if hello != 10 else []),
+                               "commit", "exit"],
+    "routeros": lambda n, hello: [f"/ip address add address=10.0.0.{n}/30 interface=eth0", f"/routing ospf instance add name=default router-id={n}.{n}.{n}.{n}",
+                                  "/routing ospf area add name=backbone area-id=0.0.0.0 instance=default",
+                                  f"/routing ospf interface-template add area=backbone networks=10.0.0.0/30 hello-interval={hello}s dead-interval={hello * 4}s"],
+}
+_NBR = {"ios": "show ip ospf neighbor", "frr": "show ip ospf neighbor", "junos": "show ospf neighbor", "routeros": "/routing ospf neighbor print"}
+
+
+@pytest.mark.parametrize("nos", list(_TIMERS))
+async def test_ospf_hello_dead_timers_are_settable_and_mismatch_blocks_the_adjacency(client, nos):
+    pid = await _pair(client, nos)
+    for n, hello in ((1, 5), (2, 5)):
+        for line in _TIMERS[nos](n, hello):
+            out = await _cli(client, pid, f"R{n}", line)
+            assert "nvalid" not in out and "syntax error" not in out and "bad command" not in out and "expected end" not in out, (nos, line, out)
+    await client.post(f"/api/lab/{pid}/step", json={"duration": 60})
+    assert "1.1.1.1" in await _cli(client, pid, "R2", _NBR[nos])  # matching timers: adjacent
+    # R2 keeps its timers, R1 goes back to the default 10/40: Hello/Dead mismatch, no neighbor
+    pid2 = await _pair(client, nos)
+    for n, hello in ((1, 10), (2, 5)):
+        for line in _TIMERS[nos](n, hello):
+            await _cli(client, pid2, f"R{n}", line)
+    await client.post(f"/api/lab/{pid2}/step", json={"duration": 60})
+    assert "1.1.1.1" not in await _cli(client, pid2, "R2", _NBR[nos])
+
+
+async def test_routeros_export_keeps_ospf_timers(client):
+    pid = await _pair(client, "routeros")
+    out = await _cli(client, pid, "R1", *_TIMERS["routeros"](1, 5), "/routing ospf interface-template export")
+    assert "hello-interval=5s" in out and "dead-interval=20s" in out, out

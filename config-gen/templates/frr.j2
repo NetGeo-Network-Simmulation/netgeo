@@ -32,6 +32,12 @@ interface {{ if.name }}{{ ' vrf ' ~ vrf_of.m[if.name] if if.name in vrf_of.m }}
 {% for a in if.ip[1:] if ':' not in a %}
  ip address {{ a }}
 {% endfor %}
+{% if ospf and ospf.hello and ospf.hello | int != 10 %}
+ ip ospf hello-interval {{ ospf.hello | int }}
+{% endif %}
+{% if ospf and ospf.dead and ospf.dead | int != (ospf.hello | default(10) | int) * 4 %}
+ ip ospf dead-interval {{ ospf.dead | int }}
+{% endif %}
 !
 {% endfor %}
 {% if mpls_ifaces and bgp %}

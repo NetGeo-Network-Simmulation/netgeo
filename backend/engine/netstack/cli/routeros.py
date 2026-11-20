@@ -117,6 +117,7 @@ MENUS: dict[tuple[str, ...], Menu] = {
                                                   "retransmit-interval transmit-delay hello-interval dead-interval "
                                                   "priority cost passive auth auth-key auth-id use-bfd",
                                                   "area interfaces networks"),
+    ("routing", "ospf", "neighbor"): _m("view"),
     ("routing", "bgp", "instance"): _m("list", "name routing-table vrf router-id as cluster-id "
                                        "ignore-as-path-len multipath always-compare-med", "name as router-id"),
     ("routing", "bgp", "connection"): _m(
@@ -531,7 +532,10 @@ def _sync_ospf(s: CliSession) -> None:
     for old in olds:
         old.stop()
     if inst and joined:
-        proc = OspfProcess(dev, router_id=inst[0].get("router-id"), ifaces=list(joined), areas=joined)
+        secs = lambda key: next((float(re.sub(r"s$", "", t[key])) for t in templates if t.get(key)), None)  # noqa: E731
+        hello = secs("hello-interval") or 10.0
+        proc = OspfProcess(dev, router_id=inst[0].get("router-id"), hello_interval=hello,
+                           dead_interval=secs("dead-interval") or hello * 4, ifaces=list(joined), areas=joined)
         for old in olds:
             proc.replace(old)
         proc.from_cli = True

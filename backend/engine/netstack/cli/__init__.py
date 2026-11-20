@@ -633,6 +633,12 @@ class CliSession:
             ):
                 rows.append(f"{n}  {ip!s:<40} {mac:<20} {ifname}")
             return "\n".join(rows) + "\n"
+        if low == "/routing ospf neighbor print":
+            proc = self._proc("ospf")
+            rows = ["#  INSTANCE  AREA  ADDRESS      ROUTER-ID    STATE"]
+            for n, nb in enumerate(proc.neighbor_rows() if proc else []):
+                rows.append(f"{n}  {getattr(proc, 'instance_name', None) or 'default'}  {nb['area']}  {nb['ip']:<12} {nb['router_id']:<12} {nb['state']}")
+            return "\n".join(rows) + "\n" if len(rows) > 1 else ""
         if low == "/ip arp print":
             rows = ["#  ADDRESS         MAC-ADDRESS          INTERFACE"]
             arp = getattr(dev, "arp_table", {})
