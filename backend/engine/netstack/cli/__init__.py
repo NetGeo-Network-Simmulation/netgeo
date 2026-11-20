@@ -410,6 +410,8 @@ class CliSession:
             for i in dev.interfaces.values():
                 rows.append(f"{i.name:<8} {i.stp_role:<11} {i.stp_state}")
             return "\n".join(rows) + "\n"
+        if low.startswith(("show ip prefix-list", "show route-map")) and self.runcfg is not None:
+            return cfgsim.show_policy(self.runcfg.lines, low.split())
         if low == "show ip ospf":
             proc = self._proc("ospf")
             return cfgsim.ospf_summary(proc, False) if proc else "% OSPF is not running\n"

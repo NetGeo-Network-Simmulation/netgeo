@@ -154,3 +154,18 @@ async def test_routeros_export_keeps_ospf_timers(client):
     pid = await _pair(client, "routeros")
     out = await _cli(client, pid, "R1", *_TIMERS["routeros"](1, 5), "/routing ospf interface-template export")
     assert "hello-interval=5s" in out and "dead-interval=20s" in out, out
+
+
+async def test_frr_accepts_prefix_list_and_route_map_and_keeps_them(client):
+    pid = await _pair(client, "frr")
+    lines = ["enable", "configure terminal", "ip prefix-list PL seq 5 permit 10.0.0.0/8 le 24", "route-map RM permit 10",
+             "match ip address prefix-list PL", "set local-preference 200", "exit", "router bgp 65001",
+             "neighbor 10.0.0.2 remote-as 65002", "address-family ipv4 unicast", "neighbor 10.0.0.2 route-map RM in", "end"]
+    for line in lines:
+        out = await _cli(client, pid, "R1", line)
+        assert "nvalid" not in out, (line, out)
+    assert "seq 5 permit 10.0.0.0/8 le 24" in await _cli(client, pid, "R1", "show ip prefix-list")
+    assert "route-map: RM permit, sequence 10" in await _cli(client, pid, "R1", "show route-map RM")
+    _restart()
+    assert "local-preference 200" in await _cli(client, pid, "R1", "show running-config")
+    assert "PL" in await _cli(client, pid, "R1", "show ip prefix-list PL")

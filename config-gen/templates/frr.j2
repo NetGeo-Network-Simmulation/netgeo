@@ -79,6 +79,38 @@ interface {{ ifc.name }}
 {% endfor %}
 {% endif %}
 {% if bgp %}
+{% for name, rules in (bgp.prefix_lists | default({})).items() %}
+{% for r in rules %}
+ip prefix-list {{ name }} seq {{ loop.index * 5 }} {{ r.action | default('permit') }} {{ r.prefix }}{{ ' ge ' ~ r.ge if r.ge }}{{ ' le ' ~ r.le if r.le }}
+{% endfor %}
+{% endfor %}
+{% for name, entries in (bgp.route_maps | default({})).items() %}
+{% for e in entries %}
+route-map {{ name }} {{ e.action | default('permit') }} {{ e.seq | default(loop.index * 10) }}
+{% if e.match and e.match.prefix_list %}
+ match ip address prefix-list {{ e.match.prefix_list }}
+{% endif %}
+{% if e.match and e.match.community %}
+ match community {{ e.match.community | join(' ') }}
+{% endif %}
+{% if e.match and e.match.as_path %}
+ match as-path {{ e.match.as_path }}
+{% endif %}
+{% if e.set and e.set.local_pref is defined %}
+ set local-preference {{ e.set.local_pref }}
+{% endif %}
+{% if e.set and e.set.med is defined %}
+ set metric {{ e.set.med }}
+{% endif %}
+{% if e.set and e.set.community is defined %}
+ set community {{ e.set.community | join(' ') }}{{ ' additive' if e.set.community_additive }}
+{% endif %}
+{% if e.set and e.set.as_path_prepend %}
+ set as-path prepend {{ e.set.as_path_prepend | join(' ') }}
+{% endif %}
+!
+{% endfor %}
+{% endfor %}
 router bgp {{ bgp.asn }}
  bgp router-id {{ bgp.router_id }}
 {% if bgp.neighbors | default([]) | selectattr('remote_as', 'ne', bgp.asn) | list %}
@@ -93,6 +125,12 @@ router bgp {{ bgp.asn }}
  address-family ipv4 unicast
 {% for nb in bgp.neighbors | default([]) %}
   neighbor {{ nb.ip }} activate
+{% if nb.route_map_in %}
+  neighbor {{ nb.ip }} route-map {{ nb.route_map_in }} in
+{% endif %}
+{% if nb.route_map_out %}
+  neighbor {{ nb.ip }} route-map {{ nb.route_map_out }} out
+{% endif %}
 {% endfor %}
 {% for net in bgp.networks | default([]) %}
   network {{ net }}

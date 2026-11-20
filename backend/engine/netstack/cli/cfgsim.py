@@ -123,3 +123,29 @@ def ospf_summary(proc, ios: bool) -> str:
         ifs = [i.name for i in proc._enabled_ifaces() if proc.iface_area(i.name) == a]
         out += [f"    Area {a}", f"        Number of interfaces in this area is {len(ifs)}: {', '.join(ifs)}"]
     return "\n".join(out) + "\n"
+
+
+def show_policy(lines: list[str], words: list[str]) -> str:
+    """FRR ``show ip prefix-list [NAME]`` / ``show route-map [NAME]`` over the running-config statements (shape replica)."""
+    plist = words[1] == "ip"
+    want = words[3] if plist and len(words) > 3 else words[2] if not plist and len(words) > 2 else None
+    want = want.lower() if want else None  # the console hands the lower-cased line
+    out: list[str] = []
+    shown: set[str] = set()
+    keep = False
+    for raw in lines:
+        w = raw.split()
+        if raw.startswith(" "):
+            if keep and not plist:
+                out.append("  " + raw.strip())
+            continue
+        keep = False
+        if plist and w[:2] == ["ip", "prefix-list"] and len(w) >= 6 and want in (None, w[2].lower()):
+            if w[2] not in shown:
+                shown.add(w[2])
+                out.append(f"ZEBRA: ip prefix-list {w[2]}: {sum(1 for x in lines if x.split()[:3] == ['ip', 'prefix-list', w[2]])} entries")
+            out.append(f"   seq {w[4]} {' '.join(w[5:])}")
+        elif not plist and w[:1] == ["route-map"] and len(w) >= 4 and want in (None, w[1].lower()):
+            keep = True
+            out.append(f"route-map: {w[1]} {w[2]}, sequence {w[3]}")
+    return "\n".join(out) + "\n" if out else ""
