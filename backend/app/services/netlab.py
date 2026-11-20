@@ -130,9 +130,12 @@ def _console_config(node):
     from app.services import configgen
 
     try:
-        return configgen.running_config(node)
+        rc = configgen.running_config(node)
     except configgen.ConfigGenError:
         return None
+    if stored := (node.intent or {}).get("console_config"):  # console edits persisted by cliwriteback.node_patch
+        rc.lines = stored.rstrip("\n").split("\n")
+    return rc
 
 
 def _fingerprint(topo: Topology) -> str:

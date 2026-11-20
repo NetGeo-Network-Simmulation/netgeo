@@ -312,7 +312,7 @@ async def lab_cli(
         if output is None:
             raise NotFound(f"node '{body.node}' not found in lab")
         session = lab.session_for(body.node)
-        patch = stored and cliwriteback.node_patch(stored, lab.net.find_device(body.node))
+        patch = stored and cliwriteback.node_patch(stored, lab.net.find_device(body.node), session)
         return lab, {"node": body.node, "output": output, "prompt": session.prompt}, patch
 
     try:

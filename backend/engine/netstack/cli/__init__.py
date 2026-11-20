@@ -57,6 +57,7 @@ class CliSession:
         self.candidate = None                     # junos/sros uncommitted copy
         self.pasting = False                      # inside a multi-line paste (VRP may jump views)
         self.dialect.start(self)
+        self.cfg_base = self.runcfg.text() if self.runcfg is not None else None  # text as stored; a diff means console edits
 
     # ----- prompt ---------------------------------------------------------
     @property
@@ -123,6 +124,9 @@ class CliSession:
         # Exec/priv commands.
         if self.runcfg is not None and low.startswith(self.dialect.running_cmds):
             return self.runcfg.text()
+        if low in ("write", "write memory", "write file", "copy running-config startup-config") and self.runcfg is not None:
+            self.device.startup_config = self.runcfg.text()   # vtysh: the integrated config is the running text
+            return "Building Configuration...\nIntegrated configuration saved to /etc/frr/frr.conf\n[OK]\n"
         if words[0] == "show":
             return self._cisco_show(low)
         if words[0] == "ping" and len(words) >= 2:

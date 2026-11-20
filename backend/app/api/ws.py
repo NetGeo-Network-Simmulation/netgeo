@@ -355,7 +355,7 @@ async def ws_console(
                         def _run(session=session, cmd=cmd):
                             out = session.execute(cmd)
                             lab = netlab_service.get_lab_manager().get(topo_)
-                            return out, lab, cliwriteback.node_patch(stored_, lab.net.find_device(node_id))
+                            return out, lab, cliwriteback.node_patch(stored_, lab.net.find_device(node_id), session)
 
                         stored_ = await repo.get_node(node_id)
                         topo_ = await repo.topology(node.project_id)

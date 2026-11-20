@@ -31,8 +31,11 @@ def _ospf(dev: Router, old: dict) -> dict | None:
     return out
 
 
-def node_patch(node: Node, dev: Device) -> dict | None:
-    """``{"interfaces": [...], "intent": {...}}`` when the device differs from the stored node, else None."""
+def node_patch(node: Node, dev: Device, session=None) -> dict | None:
+    """``{"interfaces": [...], "intent": {...}}`` when the device differs from the stored node, else None.
+
+    ``session``: its running-config text (committed text on Junos) is stored too (``intent["console_config"]``), so
+    statements the sim does not model (policies, filters, ...) survive a restart in ``show running-config``."""
     patch: dict = {}
     ifaces, changed = [], False
     for i in node.interfaces:
@@ -58,6 +61,9 @@ def node_patch(node: Node, dev: Device) -> dict | None:
             intent["gateway"] = gw
             if gw is None:
                 del intent["gateway"]
+    rc = getattr(session, "runcfg", None)
+    if rc is not None and rc.text() != session.cfg_base:
+        intent["console_config"] = session.cfg_base = rc.text()
     if intent != (node.intent or {}):
         patch["intent"] = intent
     return patch or None
