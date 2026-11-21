@@ -211,7 +211,8 @@ def ios_lacp_neighbor(dev, now: float) -> str:
 
     out = []
     for lag in (i for i in dev.interfaces.values() if isinstance(i, LagInterface) and i.mode != "static"):
-        out += [f"Channel group {re.sub(r"\D", "", lag.name)} neighbors", "", "Port      Partner System ID        Oper Key  State"]
+        group = re.sub(r"\D", "", lag.name)
+        out += [f"Channel group {group} neighbors", "", "Port      Partner System ID        Oper Key  State"]
         for m in lag.status_row(now)["members"]:
             out.append(f"{m['name']:<9} {m.get('partner_system') or '-':<24} {m.get('partner_key') or '-':<9} 0x{m.get('partner_state', 0):02X}")
         out.append("")

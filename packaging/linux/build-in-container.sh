@@ -95,6 +95,9 @@ podman run --rm --network=host \
         cp -r /repo-ro/network/devices /work/network/devices
         cp -r /repo-ro/packaging /work/packaging
         cp -r /repo-ro/frontend/dist /work/frontend/dist
+        # PyInstaller silently drops a module that fails to compile (e.g. 3.12-only
+        # f-string quoting) and the bundle dies at import; fail the build instead.
+        /build-venv/bin/python -m compileall -q /work/backend/app /work/backend/engine >/dev/null
         cd /work/packaging
         /build-venv/bin/pyinstaller netgeo.spec --distpath /out/dist --workpath /tmp/build --noconfirm
     '
