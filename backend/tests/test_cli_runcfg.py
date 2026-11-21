@@ -207,6 +207,8 @@ def test_ping_and_traceroute_per_dialect():
 @pytest.mark.parametrize("vendor", sorted(DIALECTS))
 def test_running_config_is_the_render(vendor: str):
     s, render = _session(vendor)
+    if vendor == "ios":
+        s.execute("enable")   # show running-config is privileged EXEC
     assert s.execute(DIALECTS[vendor][2]) == _want(vendor, render)
 
 
@@ -223,6 +225,8 @@ def test_render_paste_render_is_identical(vendor: str):
 @pytest.mark.parametrize("vendor", sorted(DIALECTS))
 def test_paste_rebuilds_the_same_statements_from_nothing(vendor: str):
     s, render = _session(vendor, empty=True)
+    if vendor == "ios":
+        s.execute("enable")
     assert s.execute(DIALECTS[vendor][2]).strip() == ""
     _enter(s, vendor)
     out = s.execute(render)
@@ -303,3 +307,10 @@ def test_lab_build_hands_the_console_its_render():
     host = _node(*CASES["forgeos"]).model_copy(update={"kind": "host", "nos": "vyos"})
     hnet = build_network(Topology(project=Project(id="proj-golden", name="g"), nodes=[host]))
     assert CliSession(hnet, hnet.find_device(host.name)).runcfg is None     # NOS without a console dialect
+
+
+def test_export_project_uses_the_console_running_config():      # RC7 M03
+    node = _node(*CASES["frr"])
+    edited = node.model_copy(update={"intent": {**(node.intent or {}), "console_config": "hostname console-edited\n"}})
+    assert configgen.export_project([edited], None)[node.name] == "hostname console-edited\n"
+    assert configgen.export_project([edited], "frr")[node.name] != "hostname console-edited\n"   # other dialect: rendered

@@ -66,8 +66,6 @@ Deliberate simplifications (``ponytail:``):
   ``ipv6 access-list`` + ``ipv6 traffic-filter`` are applied to the sim (:mod:`.acl6`);
   a second ``address-family`` block gets its own ``exit-address-family`` line, but a paste
   of two identical-looking blocks collapses them (runcfg dedupes by context + text);
-- ``show running-config`` / ``show startup-config`` also answer in user EXEC (a device wants
-  ``enable`` first; the 3.2 console contract reads the config unprivileged);
 - ``interface`` accepts a name the sim does not know when the running config declares it, it
   is a Loopback/Vlan/Port-channel/Tunnel, or the sim has no port of that type (so a render
   pastes onto a bare device), and configures the text only;
@@ -202,13 +200,13 @@ EXEC = _pats([
     ("exit", "exit", "user"), ("logout", "exit", "user"),
     ("configure terminal", "conf", "priv"), ("configure", "conf", "priv"),
     ("show version", "version", "user"),
-    ("show running-config", "run", "user"), ("show running-config interface <if>", "run_if", "user"),
-    ("show startup-config", "startup", "user"),
+    ("show running-config", "run", "priv"), ("show running-config interface <if>", "run_if", "priv"),
+    ("show startup-config", "startup", "priv"),
     ("show ip interface brief", "ipbrief", "user"),
     ("show interfaces", "interfaces", "user"), ("show interfaces <if>", "interfaces", "user"),
     ("show ip route", "route", "user"), ("show ip route vrf <name>", "route", "user"),
     ("show ip ospf neighbor", "ospf_nbr", "user"), ("show ip ospf", "ospf_sum", "user"),
-    ("show ip ospf interface brief", "ospf_if", "user"),
+    ("show ip ospf interface brief", "ospf_if", "user"), ("show ip ospf interface", "ospf_if_all", "user"),
     ("show etherchannel summary", "etherchannel", "user"), ("show lacp neighbor", "lacp_nbr", "user"),
     ("show ip protocols", "ip_protocols", "user"), ("show ip route ospf", "route", "user"),
     ("show ip route connected", "route", "user"), ("show ip route static", "route", "user"),
@@ -1569,6 +1567,11 @@ def h_ospf_sum(s, c):
 def h_ospf_if(s, c):
     proc = s._proc("ospf")
     return cfgsim.ospf_interfaces(proc, True) if proc else ""
+
+
+def h_ospf_if_all(s, c):
+    proc = s._proc("ospf")
+    return cfgsim.ospf_interfaces(proc, False) if proc else ""
 
 
 def h_etherchannel(s, c):

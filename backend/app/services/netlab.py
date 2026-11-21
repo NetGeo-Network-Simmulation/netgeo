@@ -923,8 +923,12 @@ class LabRunManager:
 
         def work() -> int:
             mgr = get_lab_manager()
-            if mgr.peek(run.project_id) is not run.lab:  # rebuilt, evicted or invalidated
+            cur = mgr.peek(run.project_id)
+            if cur is None:  # evicted or invalidated (Stop)
                 run.stopped = True
+                return 0
+            if cur is not run.lab:  # topology edit rebuilt the lab mid-run: carry on with the new lab, clock re-paced
+                run.lab, run.base = cur, None
                 return 0
             mgr._last_used[run.project_id] = time.monotonic()
             return run.lab.do_run(until=until, max_events=_LAB_TICK_BATCH)

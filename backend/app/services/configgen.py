@@ -362,7 +362,10 @@ def export_project(nodes: list[Node], vendor: str | None) -> dict[str, str]:
     out: dict[str, str] = {}
     for node in sorted(nodes, key=lambda n: n.name):
         try:
-            out[node.name] = render(node, vendor_for(node, vendor))
+            v = vendor_for(node, vendor)
+            # the console's running-config (cliwriteback) is the truth for the node's own dialect
+            stored = (node.intent or {}).get("console_config")
+            out[node.name] = stored if stored and v == str(node.nos).lower() else render(node, v)
         except ConfigGenError:
             continue
     return out

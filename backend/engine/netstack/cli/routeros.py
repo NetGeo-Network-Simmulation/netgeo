@@ -315,10 +315,11 @@ def _norm_net(text: str) -> str | None:
 
 def _if_rows(s: CliSession, cfg: list[Row]) -> list[Row]:
     rows = []
+    bridges = {r.stored.get("name") for r in _cfg_rows(s.runcfg, ("interface", "bridge"), MENUS[("interface", "bridge")])}
     for i in s.device.interfaces.values():
         mtu = str(i.attachment.mtu if i.attachment else 1500)
         rows.append(Row({"default-name": i.name},
-                        {"name": i.name, "type": "ether", "actual-mtu": mtu, "mac-address": str(i.mac)},
+                        {"name": i.name, "type": "bridge" if i.name in bridges else "ether", "actual-mtu": mtu, "mac-address": str(i.mac)},
                         ("X" if not i.enabled else "") + ("R" if i.is_up else "")))
     return rows
 
@@ -479,7 +480,15 @@ def _static_match(r: Route, net: IPv4Network, gw: str) -> bool:
 def _apply(s: CliSession, path: tuple[str, ...], p: dict[str, str], on: bool) -> None:
     """Mirror one enabled item into the sim (``on``) or take it out of it."""
     dev = s.device
-    if path == ("ip", "address"):
+    if path == ("interface", "bridge") and p.get("name"):
+        # a bridge is a virtual port: it owns addresses and OSPF can advertise it as a stub network
+        if on and p["name"] not in dev.interfaces:
+            s.net.add_iface(dev, p["name"])
+        elif not on and (b := dev.interfaces.get(p["name"])) and b.attachment is None:
+            del dev.interfaces[p["name"]]
+            if isinstance(dev, Router):
+                dev.sync_connected_routes()
+    elif path == ("ip", "address"):
         ifc, ip = _iface(s, p.get("interface")), _ip4(p.get("address"))
         if ifc is None or ip is None:
             return
@@ -576,9 +585,22 @@ def _keys(m: Menu, toks: list[tuple[str, int]]) -> list[tuple[str, str]]:
     return out
 
 
-def _check(path: tuple[str, ...], p: dict[str, str]) -> None:
+def _virtual_names(s: CliSession) -> set[str]:
+    """Names of bridges / VLAN interfaces the running config declares (they are not sim ports)."""
+    out = set()
+    for path in (("interface", "bridge"), ("interface", "vlan")):
+        out |= {r.stored["name"] for r in _cfg_rows(s.runcfg, path, MENUS[path]) if r.stored.get("name")}
+    return out
+
+
+def _check(s: CliSession, path: tuple[str, ...], p: dict[str, str]) -> None:
     if path == ("ip", "address") and "address" in p and _ip4(p["address"]) is None:
         raise Ros("invalid value for argument address")
+    # a bare device (no ports) takes a pasted render as-is; one with ports rejects a name it does not have
+    if path == ("ip", "address") and "interface" in p:
+        virt = _virtual_names(s)
+        if {*s.device.interfaces} - virt and p["interface"] not in {*s.device.interfaces, *virt}:
+            raise Ros("input does not match any value of interface")
     if path == ("ip", "route") and "dst-address" in p and _norm_net(p["dst-address"]) is None:
         raise Ros("invalid value for argument dst-address")
     if p.get("disabled", "no") not in _YES + ("no", "false"):
@@ -624,7 +646,7 @@ def _add(s: CliSession, path: tuple[str, ...], m: Menu, args: list[tuple[str, in
     rc = s.runcfg
     kvs = _keys(m, args)
     new = {k: unq(v) for k, v in kvs}
-    _check(path, new)
+    _check(s, path, new)
     if any(r.stored == new for r in _cfg_rows(rc, path, m)):
         return ""
     if miss := [k for k in m.need if k not in new]:
@@ -669,7 +691,7 @@ def _mutate(s: CliSession, path: tuple[str, ...], m: Menu, verb: str, args: list
     changes = {k: unq(v) for k, v in _keys(m, rest)}
     if verb in ("enable", "disable"):
         changes = {"disabled": "no" if verb == "enable" else "yes"}
-    _check(path, changes)
+    _check(s, path, changes)
     for k in [k for k, v in changes.items() if (k == "disabled" and v in ("no", "false")) or (k == "comment" and v == "")]:
         changes[k] = None  # type: ignore[assignment]
     if m.kind == "iface":

@@ -137,3 +137,24 @@ async def test_lab_stop_is_idempotent():
     assert first == second == {
         "project_id": pid, "state": "idle", "sim_time": 0.0, "metrics": {},
     }
+
+
+async def test_topology_edit_during_run_keeps_the_run_on_the_rebuilt_lab():
+    """M02 (RC7): adding a node mid-run rebuilds the lab; the run must follow it, not die on the stale one."""
+    topo = _topo("p-hotedit")
+    pid = topo.project.id
+    mgr = get_lab_run_manager()
+    await mgr.start(topo)
+    run = mgr._runs[pid]
+    old = run.lab
+    pid_node = Node(id=f"{pid}-C", project_id=pid, name="C", kind="host",
+                    interfaces=[Interface(id=f"{pid}-C-e0", node_id=f"{pid}-C", name="e0", ip=["10.0.0.3/24"])])
+    edited = Topology(project=topo.project, nodes=[*topo.nodes, pid_node], links=topo.links)
+    new = await asyncio.to_thread(get_lab_manager().get, edited)
+    assert new is not old
+    for _ in range(50):
+        await asyncio.sleep(0.02)
+        if run.lab is new:
+            break
+    assert run.lab is new and run.state in ("running", "completed") and not run.stopped
+    await mgr.stop(pid)
