@@ -188,3 +188,47 @@ async def test_ios_channel_group_builds_the_lag_and_survives_restart(client):
     _restart()
     await client.post(f"/api/lab/{pid}/step", json={"duration": 30})
     assert "Po1(SU)" in await _cli(client, pid, "S1", "show etherchannel summary")
+
+
+async def test_routeros_timer_mismatch_drops_the_learned_route(client):
+    """RC6 N02: after a live Hello/Dead change the peer lists no neighbor and keeps no OSPF route."""
+    pid = await _pair(client, "routeros")
+    for n, ip in ((1, "10.0.0.1/30"), (2, "10.0.0.2/30")):
+        await _cli(client, pid, f"R{n}", f"/ip address add address={ip} interface=eth0",
+                   *(["/ip address add address=192.168.9.1/24 interface=eth0"] if n == 2 else []),
+                   f"/routing ospf instance add name=default router-id={n}.{n}.{n}.{n}", "/routing ospf area add name=backbone area-id=0.0.0.0 instance=default",
+                   "/routing ospf interface-template add area=backbone networks=10.0.0.0/30,192.168.9.0/24 hello-interval=5s dead-interval=20s")
+    await client.post(f"/api/lab/{pid}/step", json={"duration": 30})
+    assert "192.168.9.0/24" in await _cli(client, pid, "R1", "/ip route print")
+    await _cli(client, pid, "R2", "/routing ospf interface-template set 0 hello-interval=10s dead-interval=40s")
+    await client.post(f"/api/lab/{pid}/step", json={"duration": 60})
+    assert "2.2.2.2" not in await _cli(client, pid, "R1", "/routing ospf neighbor print")
+    assert "192.168.9.0/24" not in await _cli(client, pid, "R1", "/ip route print")
+    # removing the OSPF template on R1 later must not leave a stale route either
+    await _cli(client, pid, "R2", "/routing ospf interface-template set 0 hello-interval=5s dead-interval=20s")
+    await client.post(f"/api/lab/{pid}/step", json={"duration": 30})
+    assert "192.168.9.0/24" in await _cli(client, pid, "R1", "/ip route print")
+    await _cli(client, pid, "R1", "/routing ospf interface-template remove 0")
+    assert "192.168.9.0/24" not in await _cli(client, pid, "R1", "/ip route print")
+
+
+async def test_topology_reports_running_nodes_while_the_sim_runs(client):
+    """RC6 F22: node.status follows the run instead of the stored "stopped"."""
+    pid = await _pair(client, "frr")
+    status = lambda: client.get(f"/api/projects/{pid}/topology")  # noqa: E731
+    assert {n["status"] for n in (await status()).json()["nodes"]} == {"stopped"}
+    await client.post(f"/api/lab/{pid}/run")
+    assert {n["status"] for n in (await status()).json()["nodes"]} == {"running"}
+    await client.post(f"/api/lab/{pid}/run/stop")
+    assert {n["status"] for n in (await status()).json()["nodes"]} == {"stopped"}
+
+
+@pytest.mark.parametrize("nos,show", [("ios", "show ip ospf interface brief"), ("frr", "show ip ospf interface")])
+async def test_ospf_interface_show_lists_the_enabled_port(client, nos, show):
+    """RC6 N07: the interface view renders from the live process (JunOS ``show ospf interface`` and RouterOS ``lsa print`` skipped)."""
+    pid = await _pair(client, nos)
+    for line in _OSPF[nos][1](1, "10.0.0.1"):
+        await _cli(client, pid, "R1", line)
+    await client.post(f"/api/lab/{pid}/step", json={"duration": 5})
+    out = await _cli(client, pid, "R1", show)
+    assert "eth0" in out and "10.0.0.1/30" in out and "nvalid" not in out and "ncomplete" not in out, out

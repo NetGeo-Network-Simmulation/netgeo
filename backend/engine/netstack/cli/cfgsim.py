@@ -161,6 +161,27 @@ def ospf_summary(proc, ios: bool) -> str:
     return "\n".join(out) + "\n"
 
 
+def ospf_interfaces(proc, brief: bool) -> str:
+    """IOS ``show ip ospf interface brief`` / FRR ``show ip ospf interface`` over the live process (shape replica)."""
+    dr = {r["iface"]: r for r in proc.dr_rows()}
+    rows = [(i, proc.iface_area(i.name), dr.get(i.name)) for i in proc._enabled_ifaces()]
+    full = lambda i: sum(1 for n in proc.neighbors.values() if n.iface_name == i.name and n.state == "full")  # noqa: E731
+    if brief:
+        out = ["Interface    PID   Area            IP Address/Mask    Cost  State Nbrs F/C"]
+        for i, a, d in rows:
+            n = sum(1 for x in proc.neighbors.values() if x.iface_name == i.name)
+            out.append(f"{i.name:<12} 1     {a:<15} {str(i.ip) if i.ip else '-':<18} {proc._iface_cost(i):<5} "
+                       f"{(d['state'].upper() if d else 'P2P'):<5} {full(i)}/{n}")
+        return "\n".join(out) + "\n"
+    out = []
+    for i, a, d in rows:
+        out += [f"{i.name} is {'up' if i.is_up else 'down'}", f"  Internet Address {i.ip}, Area {a}",
+                f"  Router ID {proc.router_id}, Network Type {'BROADCAST' if d else 'POINTOPOINT'}, Cost: {proc._iface_cost(i)}",
+                f"  Timer intervals configured, Hello {proc.hello_interval:g}s, Dead {proc.dead_interval:g}s",
+                f"  Neighbor Count is {sum(1 for x in proc.neighbors.values() if x.iface_name == i.name)}, Adjacent neighbor count is {full(i)}"]
+    return "\n".join(out) + "\n"
+
+
 def show_policy(lines: list[str], words: list[str]) -> str:
     """FRR ``show ip prefix-list [NAME]`` / ``show route-map [NAME]`` over the running-config statements (shape replica)."""
     plist = words[1] == "ip"

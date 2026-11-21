@@ -34,8 +34,10 @@ export function SimulationBar() {
   // After a single step the engine is paused — reflect that so Play resumes.
   const onStep = () =>
     guarded('paused', () => simApi.step(projectId!));
-  const onStop = () =>
+  const onStop = () => {
     guarded('idle', () => simApi.stop(projectId!));
+    useUiStore.getState().applySimTick(0); // Stop drops the lab, so the footer clock restarts at 0 (RC6 N09)
+  };
 
   const running = simState === 'running';
 

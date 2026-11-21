@@ -415,6 +415,9 @@ class CliSession:
         if low == "show ip ospf":
             proc = self._proc("ospf")
             return cfgsim.ospf_summary(proc, False) if proc else "% OSPF is not running\n"
+        if low == "show ip ospf interface":
+            proc = self._proc("ospf")
+            return cfgsim.ospf_interfaces(proc, False) if proc else "% OSPF is not running\n"
         if low.startswith("show ip ospf neighbor"):
             proc = self._proc("ospf")
             if proc is None:
