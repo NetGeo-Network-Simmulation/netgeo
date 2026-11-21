@@ -9,7 +9,7 @@
  * top drag handle; height persists for the session (uiStore). AppShell mounts it
  * only in topology/map — other workspaces own their bottom edge.
  */
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Activity, FileCode2, ListVideo, TerminalSquare, X, type LucideIcon } from 'lucide-react';
 import { useUiStore, type DrawerTab } from '@/store/uiStore';
 import { ConsolePanel } from '@/components/ConsolePanel';
@@ -37,7 +37,8 @@ export function BottomDrawer() {
   const dragRef = useRef<number | null>(null);
   const dock = useDock('console-drawer', {
     mode: 'docked',
-    rect: { x: 140, y: Math.max(0, window.innerHeight - 420), w: Math.min(820, window.innerWidth - 160), h: 360 },
+    // Floats to the right of the bottom toolbar (RC7 M08), not over it.
+    rect: { x: window.innerWidth >= 900 ? 440 : 140, y: Math.max(0, window.innerHeight - 420), w: Math.min(820, window.innerWidth - (window.innerWidth >= 900 ? 460 : 160)), h: 360 },
   });
 
   // Drag the top edge to resize — pointer capture keeps it smooth over the canvas.
@@ -60,6 +61,13 @@ export function BottomDrawer() {
   const onHandleUp = useCallback(() => {
     dragRef.current = null;
   }, []);
+
+  // A docked drawer shrinks the workspace layer (AppShell reads this var) so no canvas control or node sits under it (RC7 M05).
+  const inset = open && dock.mode === 'docked' ? height : 0;
+  useEffect(() => {
+    document.documentElement.style.setProperty('--ng-dock-bottom', `${inset}px`);
+    return () => { document.documentElement.style.removeProperty('--ng-dock-bottom'); };
+  }, [inset]);
 
   if (!open) return null;
 

@@ -23,7 +23,11 @@ export function useFreeSpot(area: RefObject<HTMLElement | null>, box: { w: numbe
         .map((r) => ({ x: r.left - a.left, y: r.top - a.top, w: r.width, h: r.height }));
       // A docked right panel overlays the canvas: its width, so right-pinned controls can sit beside it.
       const dock = document.querySelector('[data-docked="right"]')?.getBoundingClientRect();
-      const dw = dock && dock.width > 0 ? Math.max(0, Math.round(a.right - dock.left)) : 0;
+      let dw = dock && dock.width > 0 ? Math.max(0, Math.round(a.right - dock.left)) : 0;
+      // A floating window hugging the right edge over the controls' band (narrow Inspector) pushes them left too (RC7 M06).
+      // Vertical overlap is judged on the controls' real rect (their height never depends on the horizontal shift, so this cannot oscillate).
+      const cr = document.querySelector('.react-flow__controls')?.getBoundingClientRect();
+      if (cr) for (const o of occupied) if (o.x + o.w > a.width - 80 && o.w < a.width * 0.6 && o.y < cr.bottom - a.top && o.y + o.h > cr.top - a.top) dw = Math.max(dw, Math.round(a.width - o.x));
       setDockRight((cur) => (cur === dw ? cur : dw));
       // A docked bottom Console overlays the canvas: lift bottom-right controls above it (RC6 N04).
       const db = document.querySelector('[data-docked="bottom"]')?.getBoundingClientRect();

@@ -60,7 +60,7 @@ export function PortPopover({
               {disabled ? <CircleOff className="h-4 w-4 shrink-0 text-fg/35" /> : <Check className="h-4 w-4 shrink-0 text-success" />}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-xs font-medium text-fg/85">{port.name}</span>
-                <span className="block truncate text-[10px] text-fg/45">{reason}</span>
+                <span className="block break-words text-[10px] leading-snug text-fg/45" title={reason}>{reason}</span>
               </span>
               <span className="rounded bg-fg/8 px-1.5 py-0.5 font-mono text-[9px] uppercase text-fg/55">{port.type}</span>
             </button>

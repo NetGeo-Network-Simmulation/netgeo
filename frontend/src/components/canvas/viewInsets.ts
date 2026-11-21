@@ -54,3 +54,12 @@ export function canvasCovers(canvasEl: Element): Rect[] {
 export function viewInsets(canvasEl: Element): Insets {
   return coverInsets(canvasEl.getBoundingClientRect(), canvasCovers(canvasEl));
 }
+
+/** Overlay rects lying on the canvas (full-canvas layers excluded), for placement that must clear every one of them. */
+export function overlayRects(canvasEl: Element): Rect[] {
+  const c = canvasEl.getBoundingClientRect();
+  return canvasCovers(canvasEl).filter((r) => {
+    const w = r.right - r.left, h = r.bottom - r.top;
+    return w > 0 && h > 0 && r.right > c.left && r.left < c.right && r.bottom > c.top && r.top < c.bottom && !(w >= c.width * 0.9 && h >= c.height * 0.9);
+  });
+}

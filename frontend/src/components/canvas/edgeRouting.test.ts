@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_EDGE_ROUTING, EDGE_DETAIL_MIN_ZOOM, parallelBends, PARALLEL_GAP, shortPort, showEdgeDetail, zigzagPath } from './edgeRouting';
+import { avoidNodes, DEFAULT_EDGE_ROUTING, EDGE_DETAIL_MIN_ZOOM, parallelBends, PARALLEL_GAP, shortPort, showEdgeDetail, zigzagPath } from './edgeRouting';
 import { linkGeometry, rimDistance } from './floatingEdge';
 import { placeBeside, overlapArea } from './labelPlacement';
 import { nodeGateway } from './TopologyCanvas';
@@ -85,5 +85,20 @@ describe('label LOD + anchors + gateway', () => {
   it('reads gateway from intent', () => {
     expect(nodeGateway({ intent: { gateway: '10.0.0.1' } } as unknown as NodeModel)).toBe('10.0.0.1');
     expect(nodeGateway({ intent: null } as unknown as NodeModel)).toBeUndefined();
+  });
+});
+
+describe('avoidNodes (RC7 M21)', () => {
+  const centers = new Map([['a', { x: 0, y: 0 }], ['b', { x: 400, y: 0 }], ['c', { x: 200, y: 10 }], ['d', { x: 200, y: 300 }]]);
+  it('bows a straight link that passes through another node, away from it', () => {
+    const out = avoidNodes([{ id: 'ab', source: 'a', target: 'b' }], centers, new Map([['ab', 0]]));
+    expect(Math.abs(out.get('ab')!)).toBeGreaterThan(20);
+    expect(out.get('ab')! < 0).toBe(true); // node sits on the +normal side, so the bow goes the other way
+  });
+  it('leaves clear and already-bent links alone', () => {
+    const clear = avoidNodes([{ id: 'ad', source: 'a', target: 'd' }], centers, new Map([['ad', 0]]));
+    expect(clear.get('ad')).toBe(0);
+    const bent = avoidNodes([{ id: 'ab', source: 'a', target: 'b' }], centers, new Map([['ab', 13]]));
+    expect(bent.get('ab')).toBe(13);
   });
 });

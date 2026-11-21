@@ -157,7 +157,7 @@ export function AppShell({ projectName, conn }: { projectName: string; conn: Con
               wrapper below (not this one): the drawer is hosted on topology
               AND map, so if it rode inside the bleed wrapper it would render
               under the rail on the map view. */}
-          <div className={cn('absolute inset-y-0 right-0', bleed ? 'left-0' : RAIL_INSET)}>
+          <div className={cn('absolute inset-y-0 right-0', bleed ? 'left-0' : RAIL_INSET)} style={{ bottom: 'var(--ng-dock-bottom, 0px)' }}>
           {viewMode === 'projects' ? (
             <Suspense
               fallback={

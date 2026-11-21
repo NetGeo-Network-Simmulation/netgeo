@@ -288,6 +288,10 @@ html.native-shell body {
 [data-floating-window][data-collapsed='true'] > :not([data-dock-drag]):not([data-grip]) {
   display: none;
 }
+/* Floating windows sit on top of icons and shadows: opaque panel surface so nothing shows through (light theme glass, RC7 M08). */
+[data-floating-window] {
+  background: var(--ng-panel);
+}
 /* Never over a dialog or picker (RC5 R03). */
 body:has([aria-modal='true']) .react-flow__minimap {
   visibility: hidden;

@@ -39,8 +39,8 @@ import { DeviceNode, STATUS_LABEL, type DeviceNodeData } from './DeviceNode';
 import { PulseEdge } from './PulseEdge';
 import { ConnectionLine } from './ConnectionLine';
 import { LinkLabels } from './LinkLabels';
-import { parallelBends } from './edgeRouting';
-import { viewInsets } from './viewInsets';
+import { avoidNodes, parallelBends } from './edgeRouting';
+import { overlayRects, viewInsets } from './viewInsets';
 import { OverlayChips } from './OverlayChips';
 import { hierarchyLayout } from './hierarchyLayout';
 import { PortPopover } from '@/components/topology/PortPopover';
@@ -60,6 +60,8 @@ import { applyRePort, planRePort, rePortErrorMessage, useRePortUndo, type Applie
 import type { CableMedia, IfaceType, Interface, LinkModel, NodeModel, Topology } from '@/api/types';
 import { cn } from '@/lib/cn';
 
+// Fit never shrinks below this: labels stay readable (~9px caption) even when a lab does not fit (RC7 M13).
+const FIT_MIN_ZOOM = 0.55;
 const MINIMAP_BOX = { w: 148, h: 100 };
 // DeviceNode footprint: w-[144px], 60px icon + name/caption lines.
 const NODE_W = 144;
@@ -97,10 +99,10 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
    */
   const fitOptions = useCallback((): FitViewOptions => {
     const el = wrapRef.current;
-    if (!el) return { padding: 0.1, maxZoom: 1 };
+    if (!el) return { padding: 0.1, maxZoom: 1, minZoom: FIT_MIN_ZOOM };
     const i = viewInsets(el);
     const px = (n: number) => `${Math.round(n)}px` as const;
-    return { padding: { top: px(i.top), right: px(i.right), bottom: px(i.bottom), left: px(i.left) }, maxZoom: 1 };
+    return { padding: { top: px(i.top), right: px(i.right), bottom: px(i.bottom), left: px(i.left) }, maxZoom: 1, minZoom: FIT_MIN_ZOOM };
   }, []);
   const [initialFit, setInitialFit] = useState<FitViewOptions>({ padding: 0.1, maxZoom: 1 });
   useLayoutEffect(() => setInitialFit(fitOptions()), [fitOptions]);
@@ -224,7 +226,9 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
 
   const rfEdges: Edge[] = useMemo(() => {
     const ends = Array.from(linksMap.values(), (l) => ({ id: l.id, source: ifaceNodeId(nodesMap, l.a_iface), target: ifaceNodeId(nodesMap, l.b_iface) }));
-    const bends = parallelBends(ends, routing);
+    // Icon centre of a DeviceNode: half its 144px width, 4px pad + 36px disc radius (floatingEdge ICON_TOP/DISC_R).
+    const centers = new Map(Array.from(nodesMap.values(), (n) => [n.id, { x: n.x + NODE_W / 2, y: n.y + 40 }] as const));
+    const bends = avoidNodes(ends, centers, parallelBends(ends, routing));
     return Array.from(linksMap.values()).map((l) => {
         const cable = cableByLink.get(l.id);
         const visual = topologyEdgeVisual({
@@ -617,6 +621,33 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     setCableStart(null);
     setPortTarget(null);
   };
+  // When the canvas is resized (the Console docks or grows), a selected node pushed out of view is panned back (RC7 M05).
+  const selectedRef = useRef<NodeModel | undefined>(undefined);
+  selectedRef.current = selectedNodeId ? nodesMap.get(selectedNodeId) : undefined;
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      const inst = rfRef.current, n = selectedRef.current;
+      if (!inst || !n) return;
+      const { x, y, zoom } = inst.getViewport(), w = el.clientWidth, h = el.clientHeight;
+      const l = n.x * zoom + x, t = n.y * zoom + y;
+      if (l < 0 || t < 0 || l + NODE_W * zoom > w || t + NODE_H * zoom > h) inst.setCenter(n.x + NODE_W / 2, n.y + NODE_H / 2, { zoom, duration: 300 });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // Esc drops a chosen cable start first (capture, like the port picker); the next Esc leaves Link mode (RC7 M07).
+  useEffect(() => {
+    if (!cableStart) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      setCableStart(null);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [cableStart]);
 
   return (
     <div ref={wrapRef} className={cn('h-full w-full', tool === 'link' && 'ng-link-mode')} onDragOver={onDragOver} onDrop={onDrop} onDoubleClick={onDoubleClick}>
@@ -634,7 +665,11 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             const r = el.getBoundingClientRect(), i = viewInsets(el);
             const tl = inst.screenToFlowPosition({ x: r.left + i.left, y: r.top + i.top });
             const br = inst.screenToFlowPosition({ x: r.right - i.right, y: r.bottom - i.bottom });
-            return { x: (tl.x + br.x) / 2, y: (tl.y + br.y) / 2, bounds: { x0: tl.x, y0: tl.y, x1: br.x, y1: br.y } };
+            const avoid = overlayRects(el).map((o) => {
+              const a = inst.screenToFlowPosition({ x: o.left, y: o.top }), z = inst.screenToFlowPosition({ x: o.right, y: o.bottom });
+              return { x0: a.x, y0: a.y, x1: z.x, y1: z.y };
+            });
+            return { x: (tl.x + br.x) / 2, y: (tl.y + br.y) / 2, bounds: { x0: tl.x, y0: tl.y, x1: br.x, y1: br.y }, avoid };
           });
           // Register a "center on point" action so the event ledger can bring a
           // clicked event's device into view (design §6.4).

@@ -6,7 +6,8 @@
  */
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Cpu, MapPin, RefreshCw, Settings2, Image as ImageIcon } from 'lucide-react';
+import { Cpu, MapPin, RefreshCw, Settings2, Trash2, Image as ImageIcon } from 'lucide-react';
+import { useTopoUiStore } from '@/store/topoUiStore';
 import { useTopologyStore } from '@/store/topologyStore';
 import { useNosStore } from '@/store/nosStore';
 import { useIconStore } from '@/store/iconStore';
@@ -56,6 +57,7 @@ export function PropertiesPanel() {
   const { customNos } = useNosStore();
   const icons = useIconStore((s) => s.icons);
   const simState = useUiStore((s) => s.simState);
+  const deleteSelected = useTopoUiStore((s) => s.deleteSelected);
   const links = useTopologyStore((s) => s.links);
   const nodesById = useTopologyStore((s) => s.nodes);
   const selectedLinkId = useTopologyStore((s) => s.selectedLinkId);
@@ -95,7 +97,8 @@ export function PropertiesPanel() {
       ['From', end(link.a_iface)],
       ['To', end(link.b_iface)],
       ['Cable type', link.type],
-      ['State', link.status ?? 'unknown'],
+      // A stopped sim carries no live state: "up" there was a lie (RC7 M19). An admin-down link stays down.
+      ['State', link.status === 'down' ? 'down' : simState === 'running' ? link.status ?? 'unknown' : 'idle (simulation stopped)'],
       ['Bandwidth', `${link.bandwidth} Mbps`],
     ];
     return (
@@ -109,6 +112,13 @@ export function PropertiesPanel() {
             </div>
           ))}
         </dl>
+        <button
+          type="button"
+          onClick={() => deleteSelected?.()}
+          className="flex min-h-9 items-center gap-1.5 rounded-lg border border-danger/30 px-3 text-xs text-danger/90 transition-colors hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/60"
+        >
+          <Trash2 className="size-3.5" aria-hidden /> Delete link
+        </button>
       </div>
     );
   }
@@ -264,7 +274,7 @@ export function PropertiesPanel() {
               }
             }}
             placeholder="-6.121435, 106.774213"
-            className="w-full rounded-md border border-fg/10 bg-recess/20 py-1.5 pl-8 pr-2 text-sm text-fg/90 outline-none transition-colors focus:border-fg/50"
+            className="w-full rounded-md border border-fg/15 bg-recess/20 py-1.5 pl-8 pr-2 text-sm text-fg/90 outline-none transition-colors placeholder:text-fg/55 focus:border-fg/50"
           />
         </div>
       </Field>

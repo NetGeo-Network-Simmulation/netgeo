@@ -35,28 +35,33 @@ const NODE_W = 144, NODE_H = 120, STEP_X = 200, STEP_Y = 170;
 /**
  * Top-left position for a new node with no click position: the free grid cell
  * nearest `center` (the visible canvas centre), spiralling outward, so new
- * devices never stack and stay in view at the current zoom. With `bounds` (the visible canvas minus every
- * overlay, flow coords) only cells whose whole node box lies inside it qualify (RC5 R05: a crowded centre
- * pushed the new node up under the header).
+ * devices never stack and stay in view at the current zoom. With `bounds` (the visible canvas minus the
+ * edge overlays) and `avoid` (every overlay rect, flow coords: header, toolbars, Auto-layout, floating windows)
+ * only spots whose whole node box lies inside bounds and clear of every overlay qualify (RC5 R05, RC7 M09).
  */
+type Box = { x0: number; y0: number; x1: number; y1: number };
 export function freeSpot(
-  center: { x: number; y: number; bounds?: { x0: number; y0: number; x1: number; y1: number } },
+  center: { x: number; y: number; bounds?: Box; avoid?: Box[] },
   nodes: Iterable<{ x: number; y: number }>,
 ): { x: number; y: number } {
   const taken = Array.from(nodes);
-  const cells: [number, number][] = [];
-  for (let dx = -6; dx <= 6; dx++) for (let dy = -6; dy <= 6; dy++) cells.push([dx, dy]);
-  cells.sort((a, b) => Math.hypot(a[0] * STEP_X, a[1] * STEP_Y) - Math.hypot(b[0] * STEP_X, b[1] * STEP_Y));
-  const at = ([dx, dy]: [number, number]) => ({ x: Math.round(center.x - NODE_W / 2 + dx * STEP_X), y: Math.round(center.y - NODE_H / 2 + dy * STEP_Y) });
   const b = center.bounds;
-  const inside = (p: { x: number; y: number }) => !b || (p.x >= b.x0 && p.y >= b.y0 && p.x + NODE_W <= b.x1 && p.y + NODE_H <= b.y1);
-  for (const c of cells) {
-    const p = at(c);
-    if (inside(p) && taken.every((n) => Math.abs(n.x - p.x) >= STEP_X - 20 || Math.abs(n.y - p.y) >= STEP_Y - 20)) return p;
+  const at = (dx: number, dy: number) => ({ x: Math.round(center.x - NODE_W / 2 + dx), y: Math.round(center.y - NODE_H / 2 + dy) });
+  const clear = (p: { x: number; y: number }, tight: boolean) =>
+    (!b || (p.x >= b.x0 && p.y >= b.y0 && p.x + NODE_W <= b.x1 && p.y + NODE_H <= b.y1)) &&
+    !(center.avoid ?? []).some((r) => p.x < r.x1 + 8 && p.x + NODE_W > r.x0 - 8 && p.y < r.y1 + 8 && p.y + NODE_H > r.y0 - 8) &&
+    taken.every((n) => (tight ? Math.abs(n.x - p.x) >= NODE_W + 16 || Math.abs(n.y - p.y) >= NODE_H + 16 : Math.abs(n.x - p.x) >= STEP_X - 20 || Math.abs(n.y - p.y) >= STEP_Y - 20));
+  // Pass 1: the roomy grid around the centre. Pass 2 (crowded view): a fine grid over the whole free area, nodes only need their boxes apart.
+  const coarse: [number, number][] = [];
+  for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) coarse.push([i * STEP_X, j * STEP_Y]);
+  const fine: [number, number][] = [];
+  if (b) for (let dx = -(b.x1 - b.x0); dx <= b.x1 - b.x0; dx += 32) for (let dy = -(b.y1 - b.y0); dy <= b.y1 - b.y0; dy += 32) fine.push([dx, dy]);
+  for (const [cells, tight] of [[coarse, false], [fine, true]] as const) {
+    const sorted = [...cells].sort((p, q) => Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1]));
+    for (const [dx, dy] of sorted) if (clear(at(dx, dy), tight)) return at(dx, dy);
   }
-  // Nothing free inside the visible area: the nearest free cell anywhere, rather than stacking.
-  if (b) return freeSpot({ x: center.x, y: center.y }, taken);
-  return at(cells[cells.length - 1]!); // shortcut: 169 cells all full (very dense view) -> outermost cell, user drags it
+  // shortcut: no free spot in view (very dense) -> the centre, user drags it
+  return at(0, 0);
 }
 
 /** Vendor/model/SKU/id match for the Add palette's pack catalog (F3). */

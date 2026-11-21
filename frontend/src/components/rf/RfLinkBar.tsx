@@ -111,7 +111,7 @@ export function RfLinkBar() {
 
   return (
     <div
-      className={cn('pointer-events-auto absolute bottom-6 -translate-x-1/2', zc.workspace)}
+      className={cn('pointer-events-auto absolute bottom-10 -translate-x-1/2', zc.workspace)}
       style={{ left: 'calc(50% - 190px)' }}
     >
       <div className="glass-strong flex flex-wrap items-center gap-2 rounded-xl border border-fg/15 px-3 py-2 shadow-glass-lg">
@@ -163,15 +163,15 @@ export function RfLinkBar() {
           <span className="text-[10px] text-fg/40">MHz</span>
         </ParamChip>
 
-        <ParamChip label="Mdl">
+        <ParamChip label="Model">
           <Select
             aria-label="Propagation model"
             value={modelId}
             onChange={setModel}
             options={
               models.length === 0
-                ? [{ value: modelId, label: modelId }]
-                : models.map((m) => ({ value: m.id, label: m.id }))
+                ? [{ value: modelId, label: modelId === 'fspl' ? 'Free space' : modelId }]
+                : models.map((m) => ({ value: m.id, label: m.name || m.id }))
             }
           />
         </ParamChip>

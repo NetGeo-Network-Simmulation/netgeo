@@ -40,6 +40,7 @@ export function useShortcuts() {
         if (ui.activeModal) return ui.closeModal();
         const t = useTopologyStore.getState();
         if (t.selectedNodeId || t.selectedLinkId) t.select({ nodeId: null, linkId: null });
+        else if (topo.tool === 'link') topo.setTool('select'); // RC7 M07: nothing left to cancel -> leave Link mode
         if (topo.inspectorPinned) topo.togglePin();
         return;
       }

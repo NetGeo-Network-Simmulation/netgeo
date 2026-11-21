@@ -640,6 +640,8 @@ export function Rack3DElevationPanel() {
    *  what frustumSpan() says is needed to avoid cropping the rack (Slice F
    *  bug 1 — the old `/scale` shrank the shot ~29% and always clipped the
    *  top). Zoomed work-mode still deliberately closes in (0.42). */
+  /** Share of the viewport height the floating bottom bar covers: the frustum grows by it and the look-at drops, so a 42U rack's base clears the bar (RC7 M10). */
+  const bottomReserve = () => Math.min(0.3, 56 / (hostRef.current?.clientHeight || 900));
   const spanFor = useCallback((scale: number, zoomed: boolean) => {
     const heights = Object.values(rackHeightRef.current);
     const railTopM = heights.length ? Math.max(...heights) : 42 * U;
@@ -647,7 +649,7 @@ export function Rack3DElevationPanel() {
     const aspect = host ? (host.clientWidth || 1) / (host.clientHeight || 1) : 16 / 9;
     const rowWidthM = builtRef.current?.rowWidthM ?? 0;
     const span = frustumSpan({ railTopM, rowWidthM, aspect, zoomed });
-    return zoomed ? span * 0.42 : span * Math.max(1, scale);
+    return (zoomed ? span * 0.42 : span * Math.max(1, scale)) / (1 - bottomReserve());
   }, []);
 
   const fitCamera = useCallback(() => {
@@ -698,7 +700,7 @@ export function Rack3DElevationPanel() {
     const halfView = span;
     const cy = focusKey && view.current.focusY != null
       ? Math.max(Math.min(height - halfView * 0.75, view.current.focusY), halfView * 0.75)
-      : frameCenterY(height);
+      : frameCenterY(height) - span * bottomReserve();
     return { az, span, cx, cy };
   }, [spanFor]);
 
@@ -1421,8 +1423,8 @@ export function Rack3DElevationPanel() {
             icon={Server}
             title="No racks yet"
             hint={racks.length > 0
-              ? 'This site has no racks yet — create one above, or switch Site to see another one’s racks.'
-              : 'Create a rack using the toolbar above — placed devices render as RU-accurate 3D blocks.'}
+              ? 'This site has no racks yet — create one with the toolbar on the left, or switch Site to see another one’s racks.'
+              : 'Create a rack using the toolbar on the left — placed devices render as RU-accurate 3D blocks.'}
           />
         </div>
       )}
