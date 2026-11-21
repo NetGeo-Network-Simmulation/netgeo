@@ -336,6 +336,8 @@ def test_f_console_enters_config_mode_and_shows_the_3_2_round_trip(nos):
     s, render = _session(nos)
     enter, _, show_run, *_ = DIALECTS[nos]
     want = _want(nos, render)  # Junos: `| display set` is the effective set statements (no `#` comments, no `delete`)
+    if nos == "ios":
+        s.execute("enable")  # IOS show running-config is privileged EXEC only
     assert s.execute(show_run) == want
     if nos == "junos":
         assert not any(ln.startswith("#") for ln in want.splitlines())

@@ -51,9 +51,10 @@ async def test_console_config_survives_restart(client, nos):
     for line in lines:
         out = await _cli(client, pid, "R1", line)
         assert "nvalid" not in out and "syntax error" not in out, (line, out)
-    assert keep in await _cli(client, pid, "R1", show)
+    pre = ["enable"] if nos == "ios" else []  # IOS show running-config needs privileged EXEC; a restart opens a fresh session
+    assert keep in await _cli(client, pid, "R1", *pre, show)
     _restart()
-    assert keep in await _cli(client, pid, "R1", show)
+    assert keep in await _cli(client, pid, "R1", *pre, show)
 
 
 async def test_junos_uncommitted_candidate_is_not_persisted(client):
