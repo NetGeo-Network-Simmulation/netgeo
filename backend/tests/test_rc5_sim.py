@@ -210,3 +210,14 @@ async def test_routeros_timer_mismatch_drops_the_learned_route(client):
     assert "192.168.9.0/24" in await _cli(client, pid, "R1", "/ip route print")
     await _cli(client, pid, "R1", "/routing ospf interface-template remove 0")
     assert "192.168.9.0/24" not in await _cli(client, pid, "R1", "/ip route print")
+
+
+async def test_topology_reports_running_nodes_while_the_sim_runs(client):
+    """RC6 F22: node.status follows the run instead of the stored "stopped"."""
+    pid = await _pair(client, "frr")
+    status = lambda: client.get(f"/api/projects/{pid}/topology")  # noqa: E731
+    assert {n["status"] for n in (await status()).json()["nodes"]} == {"stopped"}
+    await client.post(f"/api/lab/{pid}/run")
+    assert {n["status"] for n in (await status()).json()["nodes"]} == {"running"}
+    await client.post(f"/api/lab/{pid}/run/stop")
+    assert {n["status"] for n in (await status()).json()["nodes"]} == {"stopped"}

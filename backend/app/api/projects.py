@@ -104,10 +104,17 @@ async def delete_project(project_id: str, r: Annotated[MemoryRepository, Depends
 
 @router.get("/projects/{project_id}/topology", response_model=Topology)
 async def get_topology(project_id: str, r: Annotated[MemoryRepository, Depends(repo)]):
+    from app.models.schemas import NodeStatus
+    from app.services.netlab import get_lab_run_manager
     try:
-        return await r.topology(project_id)
+        topo = await r.topology(project_id)
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc
+    if get_lab_run_manager().status(project_id)["state"] in ("running", "paused"):  # F22: a stepping lab is not "stopped"
+        topo = topo.model_copy(update={"nodes": [
+            n.model_copy(update={"status": NodeStatus.running}) if n.status == NodeStatus.stopped and n.power_state != "off" else n
+            for n in topo.nodes]})
+    return topo
 
 
 @router.get("/projects/{project_id}/archive")
