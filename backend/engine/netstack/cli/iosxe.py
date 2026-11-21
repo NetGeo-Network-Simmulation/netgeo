@@ -208,6 +208,7 @@ EXEC = _pats([
     ("show interfaces", "interfaces", "user"), ("show interfaces <if>", "interfaces", "user"),
     ("show ip route", "route", "user"), ("show ip route vrf <name>", "route", "user"),
     ("show ip ospf neighbor", "ospf_nbr", "user"), ("show ip ospf", "ospf_sum", "user"),
+    ("show ip ospf interface brief", "ospf_if", "user"),
     ("show etherchannel summary", "etherchannel", "user"), ("show lacp neighbor", "lacp_nbr", "user"),
     ("show ip protocols", "ip_protocols", "user"), ("show ip route ospf", "route", "user"),
     ("show ip route connected", "route", "user"), ("show ip route static", "route", "user"),
@@ -1563,6 +1564,11 @@ def h_ospf_nbr(s, c):
 def h_ospf_sum(s, c):
     proc = s._proc("ospf")
     return cfgsim.ospf_summary(proc, True) if proc else ""
+
+
+def h_ospf_if(s, c):
+    proc = s._proc("ospf")
+    return cfgsim.ospf_interfaces(proc, True) if proc else ""
 
 
 def h_etherchannel(s, c):

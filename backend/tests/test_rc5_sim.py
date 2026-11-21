@@ -221,3 +221,14 @@ async def test_topology_reports_running_nodes_while_the_sim_runs(client):
     assert {n["status"] for n in (await status()).json()["nodes"]} == {"running"}
     await client.post(f"/api/lab/{pid}/run/stop")
     assert {n["status"] for n in (await status()).json()["nodes"]} == {"stopped"}
+
+
+@pytest.mark.parametrize("nos,show", [("ios", "show ip ospf interface brief"), ("frr", "show ip ospf interface")])
+async def test_ospf_interface_show_lists_the_enabled_port(client, nos, show):
+    """RC6 N07: the interface view renders from the live process (JunOS ``show ospf interface`` and RouterOS ``lsa print`` skipped)."""
+    pid = await _pair(client, nos)
+    for line in _OSPF[nos][1](1, "10.0.0.1"):
+        await _cli(client, pid, "R1", line)
+    await client.post(f"/api/lab/{pid}/step", json={"duration": 5})
+    out = await _cli(client, pid, "R1", show)
+    assert "eth0" in out and "10.0.0.1/30" in out and "nvalid" not in out and "ncomplete" not in out, out
