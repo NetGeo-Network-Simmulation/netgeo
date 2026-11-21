@@ -27,7 +27,8 @@ export function networkIconKind(node: Pick<NodeModel, 'kind' | 'name' | 'device_
   if (node.kind === 'switch') return /(?:l3|layer[ -]?3|core|distribution)/.test(hint) ? 'switch-l3' : 'switch-l2';
   if (node.kind === 'cpe') return /(?:onu|ont)/.test(hint) ? 'onu' : 'ptp-radio';
   if (node.kind === 'ap') return /(?:ptp|radio|bridge|backhaul)/.test(hint) ? 'ptp-radio' : 'ap';
-  if (node.kind === 'host') return /laptop|notebook/.test(hint) ? 'laptop' : 'desktop';
+  // Pack ONU/ONT devices are kind 'host' (RC6 N05): word-boundary match so "front" does not hit.
+  if (node.kind === 'host') return /(?:^|[^a-z])(?:onu|ont)(?:[^a-z]|$)/.test(hint) ? 'onu' : /laptop|notebook/.test(hint) ? 'laptop' : 'desktop';
   return node.kind as Exclude<NodeKind, 'switch' | 'cpe' | 'ap' | 'host'>;
 }
 

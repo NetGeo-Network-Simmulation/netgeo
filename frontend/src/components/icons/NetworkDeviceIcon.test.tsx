@@ -10,6 +10,8 @@ describe('network icon map', () => {
     ['cpe', 'Outdoor subscriber radio', 'ptp-radio'],
     ['ap', 'Office access point', 'ap'],
     ['host', 'Field laptop', 'laptop'],
+    ['host', 'ONU1', 'onu'],
+    ['host', 'Front desk PC', 'desktop'],
     ['host', 'Operator desktop', 'desktop'],
   ] as const)('maps %s / %s to %s', (kind, name, expected) => {
     expect(networkIconKind({ kind, name, device_type_id: null })).toBe(expected);

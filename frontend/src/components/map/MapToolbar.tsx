@@ -7,8 +7,8 @@
  * grouped parent buttons, each opening a flyout of its real sub-tools:
  *  - Place: deploy a real device / drop a Site — both create actual topology
  *    objects on the map.
- *  - RF Planning: the legacy, local-only AP/CPE/Tower sandbox (see each
- *    tool's own "(legacy, local-only)" label below — they were already
+ *  - RF Planning: the AP/CPE/Tower planning tools (see each
+ *    tool's own label below — they were already
  *    documented as one family, just not grouped in the UI).
  *  - Measure: Distance + Elevation Profile — both read the map, neither
  *    places anything.
@@ -60,7 +60,7 @@ const TOOL_GROUPS: ToolGroup[] = [
   },
   {
     id: 'rf-planning',
-    label: 'RF Planning (sandbox)',
+    label: 'RF Planning',
     icon: Radio,
     tools: [
       { tool: 'ap', icon: Radio, label: 'Place AP (RF planning)', color: 'rgb(var(--ng-fg-rgb))' },

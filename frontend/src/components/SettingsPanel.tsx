@@ -964,7 +964,10 @@ function DevicePacksSection() {
   const toggle = useMutation({
     mutationFn: (pack: DevicePack) =>
       pack.enabled ? devicePacksApi.disable(pack.id) : devicePacksApi.enable(pack.id),
-    onSuccess: () => {
+    onSuccess: (_d, pack) => {
+      toast.info(pack.enabled
+        ? `Disabled "${pack.name}". Its devices are hidden from the palette; devices already placed stay on the canvas.`
+        : `Enabled "${pack.name}". Its devices now appear in the device palette.`);
       invalidatePackAssetRegistry();
       setToggleError(null);
       qc.invalidateQueries({ queryKey: ['device-packs'] });

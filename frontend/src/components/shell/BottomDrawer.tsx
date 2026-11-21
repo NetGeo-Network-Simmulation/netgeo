@@ -116,6 +116,7 @@ export function BottomDrawer() {
     <section
       aria-label="Diagnostics drawer"
       data-occupant
+      data-docked="bottom"
       className={cn(
         'glass-strong pointer-events-auto absolute inset-x-0 bottom-0 flex flex-col border-t border-fg/15 shadow-glass-lg',
         zc.drawer,
