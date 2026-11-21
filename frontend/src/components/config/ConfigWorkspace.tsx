@@ -169,7 +169,7 @@ export function ConfigWorkspace() {
     );
   }
 
-  const runningText = artifact?.content ?? '';
+  const runningText = (selected?.intent?.console_config as string | undefined) || artifact?.content || '';
   const exportText = selected ? exportQ.data?.configs[selected.name] ?? '' : '';
   const copyText = tab === 'running' ? runningText : tab === 'diff' ? diffQ.data?.diff ?? '' : exportText;
 

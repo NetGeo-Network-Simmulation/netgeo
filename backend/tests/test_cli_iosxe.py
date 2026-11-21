@@ -63,6 +63,8 @@ def _cfg(s: CliSession, *cmds: str) -> CliSession:
 
 
 def _run(s: CliSession) -> str:
+    if s.mode == "exec":
+        _priv(s)
     return s.execute(("do " if s.mode.startswith("config") else "") + "show running-config")
 
 
@@ -584,7 +586,7 @@ def test_show_access_lists_numbers_entries():
 
 
 def test_show_running_config_interface_block(lab):
-    s = lab[0]
+    s = _priv(lab[0])
     out = s.execute("show running-config interface gi0/0/0")
     lines = out.splitlines()
     assert lines[0] == "Building configuration..."
@@ -628,7 +630,7 @@ def test_traceroute_has_the_ios_shape(lab):
 
 # ----------------------------- pipes --------------------------------------------------
 def test_pipe_include_exclude_begin_section(lab):
-    s = lab[0]
+    s = _priv(lab[0])
     assert s.execute("show running-config | include ^interface") == (
         "interface Loopback0\ninterface GigabitEthernet0/0/0\ninterface GigabitEthernet0/0/1\n")
     assert s.execute("sh run | i hostname|ip cef") == "hostname PE1\nip cef\n"
@@ -646,18 +648,20 @@ def test_pipe_include_exclude_begin_section(lab):
 
 
 def test_pipe_errors(lab):
-    s = lab[0]
+    s = _priv(lab[0])
     caret, msg = s.execute("show run | frob x").splitlines()
-    assert caret == " " * (len("PE1>") + len("show run | ")) + "^" and "Invalid input" in msg
+    assert caret == " " * (len("PE1#") + len("show run | ")) + "^" and "Invalid input" in msg
     assert s.execute("show run | include") == "% Incomplete command.\n"
     assert s.execute("show run | include (") == "% Invalid regular expression\n"
     out = s.execute("show frob | include x")                                      # an error skips the pipe
-    assert out.startswith(" " * (len("PE1>") + 5) + "^\n% Invalid input")
+    assert out.startswith(" " * (len("PE1#") + 5) + "^\n% Invalid input")
 
 
 # ----------------------------- persistence & round trip ------------------------------
 def test_write_memory_persists_the_running_config(lab):
     s, pe, *_ = lab
+    assert "Invalid input" in s.execute("show startup-config")                    # privileged EXEC only
+    _priv(s)
     assert s.execute("show startup-config") == "startup-config is not present\n"
     _cfg(s, "hostname edge-7")
     s.execute("end")
@@ -759,3 +763,9 @@ def test_switch_console_shows_the_mac_table_and_stp():
     assert c.prompt == "SW1>"
     assert c.execute("show mac address-table").startswith("Vlan")
     assert "Bridge ID" in c.execute("show spanning-tree")
+
+
+def test_show_running_config_needs_enable_and_ospf_interface_lists_all(lab):   # RC7 M14
+    s = lab[0]
+    assert "Invalid input" in s.execute("show running-config")
+    assert "Invalid input" not in s.execute("show ip ospf interface")

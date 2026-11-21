@@ -253,3 +253,33 @@ export async function deployAt(
   autoOpenRf(created);
   return created;
 }
+
+/**
+ * Map click-placement of an AP / tower / CPE (the `ap`, `tower`, `cpe` map tools): a real backend node, so the
+ * marker survives a reload and the RF panel lists it. A tower is `kind='ap'` + `intent.map_role='tower'`
+ * (backend wireless.py `_role_for`). No upstream auto-link and no view switch: the user is mid-wizard.
+ */
+export async function placeMapDevice(
+  projectId: string,
+  kind: 'ap' | 'tower' | 'cpe',
+  lat: number,
+  lon: number,
+): Promise<NodeModel> {
+  const nodeList = Array.from(useTopologyStore.getState().nodes.values());
+  const tower = kind === 'tower';
+  const label = { ap: 'AP', tower: 'TWR', cpe: 'CPE' }[kind];
+  const { x, y } = canvasPos(null, nodeList);
+  const created = await nodesApi.create({
+    project_id: projectId,
+    name: `${label}-${nodeList.filter((n) => n.name.startsWith(`${label}-`)).length + 1}`,
+    kind: tower ? 'ap' : kind,
+    lat,
+    lon,
+    x,
+    y,
+    intent: tower ? { map_role: 'tower' } : undefined,
+    radio: { tx_power_dbm: tower ? 27 : 20, frequency_ghz: 5.8, antenna_gain_dbi: 14, bandwidth_mhz: 20, rx_sensitivity_dbm: -85, misc_loss_db: 2, max_range_m: null, height_agl_m: tower ? 30 : 6 },
+  });
+  useTopologyStore.getState().upsertNode(created);
+  return created;
+}

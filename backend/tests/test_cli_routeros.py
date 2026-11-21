@@ -367,3 +367,18 @@ def test_ospf_template_accepts_bare_passive_and_passive_no(lab):
     assert s.execute("/routing ospf interface-template add area=backbone networks=10.0.0.0/30 passive") == ""
     assert s.execute("/routing ospf interface-template add area=backbone networks=10.1.0.0/30 passive=no") == ""
     assert "passive=yes" in s.execute("/export")
+
+
+def test_ip_address_on_a_missing_interface_is_rejected(lab):       # RC7 M04
+    s, pe, *_ = lab
+    assert s.execute("/ip address add address=192.168.9.1/24 interface=ether9") == "input does not match any value of interface\n"
+    assert not any(str(i) == "192.168.9.1/24" for i in pe.interfaces["ether2"].ips)
+
+
+def test_bridge_is_an_interface_that_owns_and_advertises_an_address(lab):   # RC7 M04
+    s, pe, *_ = lab
+    assert s.execute("/interface bridge add name=lo0") == ""
+    assert "lo0" in s.execute("/interface print")
+    assert s.execute("/ip address add address=10.9.9.9/32 interface=lo0") == ""
+    assert IPv4Interface("10.9.9.9/32") in pe.interfaces["lo0"].ips
+    assert any(str(r.prefix) == "10.9.9.9/32" for r in pe.routes)
