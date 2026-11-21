@@ -99,6 +99,7 @@ import { SitePopup } from './SitePopup';
 import { DeviceLibraryModal } from './DeviceLibraryModal';
 import { Layers as LayersIcon, AlertTriangle } from 'lucide-react';
 import { useUiStore } from '@/store/uiStore';
+import { placeMapDevice } from '@/lib/mapDeploy';
 import { cn } from '@/lib/cn';
 import { zc } from '@/theme/z';
 import { CHROME_INSET } from '@/theme/shell';
@@ -1908,7 +1909,6 @@ function ProfileLine() {
 /* queryRenderedFeatures guard instead of relying on MapLibre listener        */
 /* registration order (which, unlike DOM bubbling, has no stopPropagation).   */
 /* -------------------------------------------------------------------------- */
-const KIND_LABEL: Record<MapDeviceKind, string> = { ap: 'AP', cpe: 'CPE', tower: 'TWR' };
 
 const MEASURE_SRC = 'ng-measure-line';
 const MEASURE_LAYER = 'ng-measure-line-layer';
@@ -2033,28 +2033,21 @@ function MapClickHandler({
       }
 
       const kind = s.tool as MapDeviceKind;
-      const deviceList = s.deviceList();
+      const pid = useUiStore.getState().projectId;
+      if (!pid) return;
 
       // Reject stacking a device on top of an existing one (< 5 m): coincident
       // AP/tower/CPE markers hide each other and skew coverage/link math.
-      const tooClose = deviceList.find((d) => haversineM(d.lat, d.lng, lat, lng) < 5);
+      const tooClose = Array.from(useTopologyStore.getState().nodes.values()).find(
+        (n) => n.lat != null && n.lon != null && haversineM(n.lat, n.lon, lat, lng) < 5,
+      );
       if (tooClose) {
         s.flashNotice(`Too close to ${tooClose.name} (< 5 m) — zoom in or pick another spot.`);
         return;
       }
 
-      const count = deviceList.filter((d) => d.kind === kind).length + 1;
-      s.addDevice({
-        name: `${KIND_LABEL[kind]}-${count}`,
-        kind,
-        lat,
-        lng,
-        txPower: kind === 'tower' ? 27 : 20,
-        frequency: 5,
-        range: kind === 'tower' ? 2000 : 500,
-        antennaHeight: kind === 'tower' ? 30 : 6, // metres AGL
-        ip: '',
-      });
+      // Persisted through the node API (RC7 M01): the marker is the topology node, not frontend-only state.
+      placeMapDevice(pid, kind, lat, lng).catch(() => s.flashNotice('Could not save the placement — check the backend and retry.'));
       // Multi-point flow (UISP-style): after an AP goes down, the natural next
       // step is placing its CPE clients — switch so the hint guides the user.
       if (kind === 'ap') s.setTool('cpe');
