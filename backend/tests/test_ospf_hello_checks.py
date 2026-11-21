@@ -54,3 +54,30 @@ def test_mask_mismatch_blocks_on_broadcast():
 def test_mask_mismatch_ignored_on_point_to_point():
     _net, pa = _pair("10.0.0.1/24", "10.0.0.2/25")
     assert [n.state for n in pa.neighbors.values()] == ["full"]
+
+
+def test_stopped_process_leaves_no_routes_even_with_an_spf_queued():
+    """RC6 N02: stopping/replacing the process (CLI removed or reconfigured) must drop the OSPF routes it learned."""
+    net = Network(seed=102)
+    a, b = net.add_device(Router("a")), net.add_device(Router("b"))
+    net.connect("l", net.add_iface(a, "eth0", ["10.0.0.1/30"]), net.add_iface(b, "eth0", ["10.0.0.2/30"]))
+    net.add_iface(b, "eth1", ["192.168.9.1/24"])
+    pa = OspfProcess(a, router_id="1.1.1.1", areas={"eth0": 0}, hello_interval=1.0)
+    OspfProcess(b, router_id="2.2.2.2", areas={"eth0": 0, "eth1": 0}, hello_interval=1.0)
+    net.run(until=10.0)
+    assert any(r.source == "ospf" for r in a.routes)
+    pa._schedule_spf(net)
+    pa.stop()
+    net.run(until=20.0)
+    assert not any(r.source == "ospf" for r in a.routes)
+
+
+def test_no_neighbor_on_an_interface_outside_the_ospf_networks():
+    """RC6 N08: Hellos arriving on an interface OSPF is not enabled on are ignored."""
+    net = Network(seed=103)
+    a, b = net.add_device(Router("a")), net.add_device(Router("b"))
+    net.connect("l", net.add_iface(a, "eth0", ["10.0.0.1/30"]), net.add_iface(b, "eth0", ["10.0.0.2/30"]))
+    pa = OspfProcess(a, router_id="1.1.1.1", ifaces=[], areas={}, hello_interval=1.0)
+    OspfProcess(b, router_id="2.2.2.2", areas={"eth0": 0}, hello_interval=1.0)
+    net.run(until=10.0)
+    assert not pa.neighbors

@@ -449,6 +449,7 @@ class OspfProcess:
 
     def stop(self) -> None:
         self._stopped = True
+        self.router.withdraw_routes("ospf")  # a stopped/replaced process must not leave its learned routes behind
         if self in self.router.processes:
             self.router.processes.remove(self)
 
@@ -658,6 +659,8 @@ class OspfProcess:
 
     def on_packet(self, net: Network, iface: Interface, pkt: Ipv4Packet) -> None:
         payload = pkt.payload
+        if self.iface_names is not None and iface.name not in self.iface_names:
+            return  # OSPF is not enabled on this interface (N08): no Hellos in, so no neighbor on it
         if isinstance(payload, OspfHello):
             self._on_hello(net, iface, pkt.src, payload)
         elif isinstance(payload, OspfLsu):
@@ -1140,6 +1143,8 @@ class OspfProcess:
 
     def _run_spf(self, net: Network) -> None:
         self._spf_pending = False
+        if self._stopped:
+            return  # an SPF queued before stop() must not re-install routes from the dead LSDB
         local_prefixes = {ip.network for ip in self.router.all_ips()}
         # prefix -> (next_hop, iface, metric, rank, tiebreak)
         # rank: 0=intra-area, 1=inter-area (Type-3), 2=E1, 3=E2 (RFC 2328 §16.4.1)
