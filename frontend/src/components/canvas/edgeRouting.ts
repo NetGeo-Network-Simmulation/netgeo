@@ -33,6 +33,38 @@ export function parallelBends(links: { id: string; source: string; target: strin
   return out;
 }
 
+/**
+ * Straight single links that would run through another node's icon get a bow clear of it (RC7 M21).
+ * `centers` = icon centres in flow coords. Links already bent (parallel groups, curve mode) are left alone.
+ * shortcut: one pass, the bowed curve is not re-checked against a third node.
+ */
+export function avoidNodes(
+  links: { id: string; source: string; target: string }[],
+  centers: Map<string, { x: number; y: number }>,
+  bends: Map<string, number>,
+  radius = 56,
+): Map<string, number> {
+  const out = new Map(bends);
+  for (const l of links) {
+    const a = centers.get(l.source), b = centers.get(l.target);
+    if (!a || !b || out.get(l.id)) continue;
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (len < 1) continue;
+    const nx = (b.x - a.x) / len, ny = (b.y - a.y) / len;
+    let best = 0;
+    for (const [id, c] of centers) {
+      if (id === l.source || id === l.target) continue;
+      const s = ((c.x - a.x) * nx + (c.y - a.y) * ny) / len;
+      const d = (c.y - a.y) * nx - (c.x - a.x) * ny; // signed distance along the (-ny, nx) normal
+      if (s < 0.05 || s > 0.95 || Math.abs(d) >= radius) continue;
+      const need = (radius - Math.abs(d) + 8) / (4 * s * (1 - s));
+      if (need > Math.abs(best)) best = d > 0 ? -need : need;
+    }
+    if (best) out.set(l.id, Math.max(-160, Math.min(160, best)));
+  }
+  return out;
+}
+
 /** Lightning-style serial cable: straight run with alternating offsets. */
 export function zigzagPath(sx: number, sy: number, tx: number, ty: number, amp = 4, step = 10): string {
   const len = Math.hypot(tx - sx, ty - sy);

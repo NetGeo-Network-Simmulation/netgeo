@@ -1017,7 +1017,7 @@ function DevicePacksSection() {
       <div className="flex items-center gap-2">
         <input ref={packFileRef} aria-label="Device pack archive" type="file" accept=".zip" onClick={() => { holdSettingsOpen(30_000); window.addEventListener('focus', () => holdSettingsOpen(1_500), { once: true }); }} onChange={(e) => { holdSettingsOpen(2_000); setInstallFile(e.target.files?.[0] ?? null); }} className="hidden" />
         <button type="button" onClick={() => packFileRef.current?.click()} className="min-h-7 rounded-md border border-fg/20 bg-fg/5 px-3 py-1.5 text-xs text-fg/80 hover:bg-fg/10">Choose pack (.zip)…</button>
-        <span className="max-w-[16rem] truncate text-xs text-fg/60">{installFile?.name ?? 'No file chosen'}</span>
+        {installFile && <span className="max-w-[16rem] truncate text-xs text-fg/60">{installFile.name}</span>}
         <button type="button" disabled={!installFile || install.isPending} onClick={() => installFile && install.mutate(installFile)} className="rounded-md border border-fg/20 px-3 py-1.5 text-xs text-fg/80 disabled:opacity-50">Install pack</button>
       </div>
 
@@ -1054,7 +1054,7 @@ function DevicePacksSection() {
                   </span>
                 </div>
                 <p className="mt-0.5 text-xs text-fg/40">
-                  {p.device_count} device{p.device_count !== 1 ? 's' : ''}, v{p.version}
+                  {p.device_count === 0 ? 'No devices in this pack' : `${p.device_count} device${p.device_count !== 1 ? 's' : ''}`}, v{p.version}
                 </p>
                 {p.summary && <p className="text-[11px] text-fg/55">{p.summary}</p>}
                 <details className="text-[11px] text-fg/45">
@@ -1066,16 +1066,18 @@ function DevicePacksSection() {
               </div>
               {p.removable && <button type="button" disabled={uninstall.isPending} onClick={() => setConfirmPack({ id: p.id, name: p.name })} className="mr-2 rounded-md border border-danger/30 px-2 py-1.5 text-xs text-danger">Uninstall</button>}
               <button
+                type="button"
+                role="switch"
+                aria-checked={p.enabled}
+                aria-label={`${p.name}: ${p.enabled ? 'enabled' : 'disabled'}`}
+                title={p.enabled ? 'Enabled. Click to disable.' : 'Disabled. Click to enable.'}
                 onClick={() => toggle.mutate(p)}
                 disabled={toggle.isPending}
-                aria-pressed={p.enabled}
-                className={cn(
-                  'shrink-0 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors',
-                  p.enabled
-                    ? 'border-fg/40 bg-fg/10 text-fg'
-                    : 'border-fg/10 bg-fg/5 text-fg/50 hover:border-fg/20 hover:text-fg/85',
-                )}
+                className="flex shrink-0 items-center gap-2 rounded-md px-1.5 py-1 text-xs font-medium text-fg/80 transition-colors hover:bg-fg/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/60 disabled:opacity-50"
               >
+                <span aria-hidden className={cn('relative h-4 w-7 rounded-full border transition-colors', p.enabled ? 'border-fg/50 bg-fg/40' : 'border-fg/20 bg-fg/8')}>
+                  <span className={cn('absolute top-0.5 size-3 rounded-full bg-fg transition-all', p.enabled ? 'left-3.5' : 'left-0.5 opacity-50')} />
+                </span>
                 {p.enabled ? 'Enabled' : 'Disabled'}
               </button>
             </div>

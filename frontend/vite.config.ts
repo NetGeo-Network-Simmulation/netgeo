@@ -15,6 +15,9 @@ export default defineConfig({
   plugins: [
     react(),
     // public/ is copied verbatim; the logo overlay must never ship in dist/.
+    // maplibre's worker (copied as a hashed asset by the `?url` import in MapView) imports ./maplibre-gl-shared.mjs by its plain
+    // name; without this file next to it the request 404s every session (RC7 M16).
+    { name: 'maplibre-shared', apply: 'build' as const, generateBundle() { this.emitFile({ type: 'asset', fileName: 'assets/maplibre-gl-shared.mjs', source: readFileSync(path.resolve(__dirname, 'node_modules/maplibre-gl/dist/maplibre-gl-shared.mjs')) }); } },
     { name: 'drop-3d-local', apply: 'build' as const, closeBundle() { rmSync(path.resolve(__dirname, 'dist/3d-local'), { recursive: true, force: true }); } },
   ],
   define: {

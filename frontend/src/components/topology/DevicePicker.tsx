@@ -14,6 +14,7 @@ import { useUiStore } from '@/store/uiStore';
 import { placeDevice, packMatches, placePackDevice } from '@/lib/placeDevice';
 import { useQuery } from '@tanstack/react-query';
 import { deviceTypesApi } from '@/api/client';
+import type { NodeKind } from '@/api/types';
 import { zc } from '@/theme/z';
 import { cn } from '@/lib/cn';
 
@@ -58,7 +59,8 @@ export function DevicePicker() {
 
   const query = q.trim().toLowerCase();
   const recent = useMemo<DeviceTemplate[]>(
-    () => (open ? loadRecent().map((k) => deviceByKey[k]).filter((d): d is DeviceTemplate => Boolean(d)) : []),
+    // One entry per device label: two catalog keys can share a label (Core Router, Host/PC) (RC7 M12).
+    () => (open ? loadRecent().map((k) => deviceByKey[k]).filter((d): d is DeviceTemplate => Boolean(d)).filter((d, i, all) => all.findIndex((x) => x.label === d.label) === i) : []),
     [open],
   );
 
@@ -72,6 +74,7 @@ export function DevicePicker() {
   };
 
   const packHits = (packsQ.data ?? []).filter((dt) => dt.vendor && packMatches(dt, q)).slice(0, 12);
+  const showRecent = !query && recent.length > 0;
   const matches = (d: DeviceTemplate) =>
     !query ||
     d.label.toLowerCase().includes(query) ||
@@ -125,7 +128,7 @@ export function DevicePicker() {
 
         <div className="ng-scroll flex-1 space-y-4 overflow-auto px-3 py-3">
           {/* Recent */}
-          {!query && recent.length > 0 && (
+          {showRecent && (
             <section>
               <h3 className="mb-1.5 px-0.5 text-[11px] font-medium text-fg/50">Recent</h3>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -138,7 +141,8 @@ export function DevicePicker() {
 
           {/* Categories */}
           {deviceCatalog.map((group) => {
-            const devices = group.devices.filter(matches);
+            // A device listed under Recent is not repeated below it.
+            const devices = group.devices.filter(matches).filter((d) => !showRecent || !recent.some((r) => r.label === d.label));
             if (devices.length === 0) return null;
             return (
               <section key={group.category}>
@@ -162,10 +166,16 @@ export function DevicePicker() {
                   <button
                     key={dt.id}
                     onClick={() => { if (projectId) { placePackDevice(projectId, dt, pickerPos ?? undefined); closePicker(); } }}
-                    className="rounded-lg border border-fg/10 bg-fg/5 p-2.5 text-left text-xs transition-all duration-fast hover:border-fg/20 hover:bg-fg/10"
+                    title={`${dt.name}${dt.sku ? `, ${dt.sku}` : ''}`}
+                    className="flex items-center gap-2.5 rounded-lg border border-fg/10 bg-fg/5 p-2.5 text-left text-xs transition-all duration-fast hover:border-fg/20 hover:bg-fg/10"
                   >
-                    <span className="block truncate font-medium text-fg/90">{dt.name}</span>
-                    <span className="block truncate text-[10px] text-fg/40">{dt.vendor}{dt.sku ? `, ${dt.sku}` : ''}</span>
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-fg/5 text-fg/80">
+                      <NetworkDeviceIcon kind={networkIconKind({ kind: (dt.icon ?? 'switch') as NodeKind, name: dt.name, device_type_id: dt.id })} className="h-7 w-7" size={28} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-2 break-words font-medium text-fg/90">{dt.name}</span>
+                      <span className="block truncate text-[10px] text-fg/40">{dt.vendor}{dt.sku ? `, ${dt.sku}` : ''}</span>
+                    </span>
                   </button>
                 ))}
               </div>

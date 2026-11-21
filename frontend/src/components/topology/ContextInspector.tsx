@@ -17,7 +17,9 @@ import { zc } from '@/theme/z';
 
 /** Below this width a docked inspector would swallow the topology (RC5 R04): it floats, narrow, instead. */
 export const NARROW_PX = 1024;
-const narrowRect = (): Rect => clampRect({ x: window.innerWidth - 292, y: 72, w: 280, h: Math.min(420, window.innerHeight - 160) }, window.innerWidth, window.innerHeight);
+// A docked bottom Console owns the lower band (--ng-dock-bottom): a floating inspector stops above it so it never hides the ledger columns (RC7 M08).
+const dockPx = () => parseInt(document.documentElement.style.getPropertyValue('--ng-dock-bottom'), 10) || 0;
+const narrowRect = (): Rect => clampRect({ x: window.innerWidth - 292, y: 72, w: 280, h: Math.max(200, Math.min(420, window.innerHeight - 160 - dockPx())) }, window.innerWidth, window.innerHeight);
 
 export function ContextInspector() {
   const [narrow, setNarrow] = useState(() => window.innerWidth < NARROW_PX);
@@ -36,7 +38,7 @@ export function ContextInspector() {
 
   const dock = useDock('inspector', {
     mode: 'docked',
-    rect: { x: Math.max(0, window.innerWidth - 400), y: 96, w: 360, h: Math.min(520, window.innerHeight - 140) },
+    rect: { x: Math.max(0, window.innerWidth - 400), y: 96, w: 360, h: Math.max(200, Math.min(520, window.innerHeight - 140 - dockPx())) },
   });
 
   const hasSelection = Boolean(selectedNodeId || selectedLinkId);

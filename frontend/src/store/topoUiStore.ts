@@ -44,7 +44,7 @@ interface TopoUiState {
   /** Registered by TopologyCanvas.onInit; centers the viewport on a point. */
   centerOn: ((x: number, y: number) => void) | null;
   /** Registered by TopologyCanvas.onInit; flow coords of the visible canvas centre (clear of rail/panels). */
-  viewCenter: (() => FlowPos & { bounds?: { x0: number; y0: number; x1: number; y1: number } }) | null;
+  viewCenter: (() => FlowPos & { bounds?: { x0: number; y0: number; x1: number; y1: number }; avoid?: { x0: number; y0: number; x1: number; y1: number }[] }) | null;
   /** Registered by TopologyCanvas; deletes the current selection (confirms,
    *  calls the API, then updates the store). Null while the canvas isn't mounted. */
   deleteSelected: (() => void) | null;
