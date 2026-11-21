@@ -33,6 +33,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { useToast } from '@/components/ui/Toast';
+import { Select } from '@/components/ui/Select';
 import { Search, Plus, X, Waypoints, Cable as CableIcon, Undo2 } from 'lucide-react';
 import { DeviceNode, STATUS_LABEL, type DeviceNodeData } from './DeviceNode';
 import { PulseEdge } from './PulseEdge';
@@ -176,6 +177,9 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     setFocusNode(null);
   }, [focusNodeId, rfReady, nodesMap, select, setFocusNode, fitOptions]);
 
+  const simState = useUiStore((s) => s.simState);
+  // While the sim runs, a powered node the API still reports 'stopped' is up (RC6 N06); down/errored states pass through.
+  const effStatus = (n: NodeModel): NodeModel['status'] => (simState === 'running' && n.status === 'stopped' && n.power_state !== 'off' ? 'running' : n.status);
   // Project store Maps -> React Flow nodes/edges (memoized by identity).
   const rfNodes: Node<DeviceNodeData>[] = useMemo(
     () =>
@@ -190,13 +194,13 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           initialWidth: NODE_W,
           initialHeight: NODE_H,
           selected: n.id === selectedNodeId,
-          ariaLabel: `${n.name}, ${n.kind}, ${STATUS_LABEL[n.status]}`,
+          ariaLabel: `${n.name}, ${n.kind}, ${STATUS_LABEL[effStatus(n)]}`,
           data: {
             name: n.name,
             kind: n.kind,
             nos: n.nos,
             mode: n.mode,
-            status: n.status,
+            status: effStatus(n),
             ip: mgmtIp(n),
             gateway: nodeGateway(n),
             highlight: member,
@@ -207,7 +211,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           },
         };
       }),
-    [nodesMap, selectedNodeId, overlays, protoActive],
+    [nodesMap, selectedNodeId, overlays, protoActive, simState],
   );
 
   // Follow-the-packet animation (NG-CAP-04 MVP): latest fresh pulse per link.
@@ -675,7 +679,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         <LinkLabels edges={rfEdges} activeId={hoverEdgeId ?? selectedLinkId} />
         <Controls
           position="bottom-right"
-          style={{ marginRight: 15 + spot.dockRight, marginBottom: 15 + spot.lift }}
+          style={{ marginRight: 15 + spot.dockRight, marginBottom: 15 + spot.dockBottom + spot.lift }}
           data-occupant
           className="!border-fg/10 !bg-fg/5 backdrop-blur"
           // The built-in fit button reads its OWN options (default maxZoom 2.5, no insets), so it ignored every overlay (RC5 R01).
@@ -801,15 +805,13 @@ function CableModeBar({ choice, onChoice, hint }: { choice: CableChoice; onChoic
   return (
     <div className="glass flex max-w-[560px] items-center gap-2 rounded-lg border border-fg/12 px-2.5 py-2 shadow-glass">
       <CableIcon className="h-4 w-4 shrink-0 text-fg" />
-      <label className="sr-only" htmlFor="topology-cable-choice">Cable type</label>
-      <select
+      <Select
         id="topology-cable-choice"
+        aria-label="Cable type"
         value={choice}
-        onChange={(event) => onChoice(event.target.value as CableChoice)}
-        className="h-9 rounded-md border border-fg/15 bg-recess px-2 text-xs font-medium text-fg outline-none focus-visible:ring-2 focus-visible:ring-fg/40"
-      >
-        {CABLE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-      </select>
+        onChange={(value) => onChoice(value as CableChoice)}
+        options={CABLE_OPTIONS}
+      />
       <p className="text-[11px] leading-4 text-fg/55">{hint}</p>
     </div>
   );

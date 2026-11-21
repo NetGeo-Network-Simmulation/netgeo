@@ -58,6 +58,7 @@ export function PropertiesPanel() {
   const simState = useUiStore((s) => s.simState);
   const links = useTopologyStore((s) => s.links);
   const nodesById = useTopologyStore((s) => s.nodes);
+  const selectedLinkId = useTopologyStore((s) => s.selectedLinkId);
   const [name, setName] = useState('');
   const [locationText, setLocationText] = useState('');
   const [patchError, setPatchError] = useState<string | null>(null);
@@ -80,6 +81,37 @@ export function PropertiesPanel() {
     queryFn: () => physicalApi.listSites(node!.project_id),
     enabled: !!node?.project_id,
   });
+
+  if (!node && selectedLinkId && links.get(selectedLinkId)) {
+    const link = links.get(selectedLinkId)!;
+    const end = (ifaceId: string) => {
+      for (const n of nodesById.values()) {
+        const i = n.interfaces.find((x) => x.id === ifaceId);
+        if (i) return `${n.name} ${i.name}`;
+      }
+      return ifaceId;
+    };
+    const rows: [string, string][] = [
+      ['From', end(link.a_iface)],
+      ['To', end(link.b_iface)],
+      ['Cable type', link.type],
+      ['State', link.status ?? 'unknown'],
+      ['Bandwidth', `${link.bandwidth} Mbps`],
+    ];
+    return (
+      <div className="space-y-3 p-4">
+        <p className="text-sm font-medium">Link</p>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs">
+          {rows.map(([k, v]) => (
+            <div key={k} className="contents">
+              <dt className="text-fg/50">{k}</dt>
+              <dd className="break-words text-fg/90">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    );
+  }
 
   if (!node) {
     return (

@@ -2253,9 +2253,9 @@ const TOOL_HINTS: Record<string, string> = {
   deploy: 'Click the map to deploy a real device — choose wireless or cabled',
   site: 'Click the map to drop a Site — name it right after',
   'site-move': 'Click the map to move this site — Escape to cancel',
-  ap: 'Click the map to place an Access Point (legacy, local-only)',
-  cpe: 'Click the map to place a CPE client (legacy, local-only)',
-  tower: 'Click the map to place a Tower (legacy, local-only)',
+  ap: 'Click the map to place an Access Point',
+  cpe: 'Click the map to place a CPE client',
+  tower: 'Click the map to place a Tower',
   measure: 'Click two points to measure distance',
   profile: 'Click two points to draw a terrain elevation profile',
 };
