@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Interface, NodeModel } from '@/api/types';
 import { PortPopover } from './PortPopover';
+import { useTopologyStore } from '@/store/topologyStore';
 
 function iface(id: string, type: Interface['type'], peer_link_id: string | null = null): Interface {
   return { id, node_id: 'n', name: id, type, ip: [], mac: '', speed: 1000, mtu: 1500, peer_link_id, admin_enabled: true, poe_enabled: false };
@@ -39,12 +40,22 @@ describe('PortPopover', () => {
     const pick = vi.fn();
     act(() => root!.render(<PortPopover node={node([iface('eth1', 'eth'), iface('sfp1', 'sfp'), iface('eth2', 'eth', 'link-7')])} source={iface('source', 'eth')} choice="cat6" onPick={pick} onClose={() => {}} />));
     const buttons = [...host.querySelectorAll('button')];
-    expect(host.textContent).toContain('Used by link link-7');
+    expect(host.textContent).toContain('Used by link to another device');
     expect(host.textContent).toContain('do not share cat6');
     expect(buttons.find((button) => button.textContent?.includes('eth1'))?.disabled).toBe(false);
     expect(buttons.find((button) => button.textContent?.includes('sfp1'))?.disabled).toBe(true);
     expect(buttons.find((button) => button.textContent?.includes('eth2'))?.disabled).toBe(true);
     act(() => buttons.find((button) => button.textContent?.includes('eth1'))!.click());
     expect(pick).toHaveBeenCalledWith(expect.objectContaining({ id: 'eth1' }));
+  });
+  it('names the peer device and port instead of the link id (N07)', () => {
+    const peer = { ...node([iface('p-eth1', 'eth')]), id: 'n1', name: 'CCR2004', interfaces: [{ ...iface('p-eth1', 'eth'), name: 'ether1' }] };
+    useTopologyStore.setState({ nodes: new Map([['n1', peer]]), links: new Map([['link-7', { id: 'link-7', project_id: 'p', a_iface: 'p-eth1', b_iface: 'eth2', type: 'eth', bandwidth: 1000, delay: 0, loss: 0, mtu: 1500 } as never]]) });
+    host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+    act(() => root!.render(<PortPopover node={node([iface('eth2', 'eth', 'link-7')])} source={iface('source', 'eth')} choice="cat6" onPick={() => {}} onClose={() => {}} />));
+    expect(host.textContent).toContain('Used by link to CCR2004 ether1');
+    useTopologyStore.setState({ nodes: new Map(), links: new Map() });
   });
 });

@@ -994,7 +994,7 @@ function TopologyNodeLayer() {
         id: n.id,
         lat: n.lat as number,
         lng: n.lon as number,
-        text: `[${NODE_KIND_LABEL[n.kind] ?? n.kind.toUpperCase()}] ${n.name}`,
+        text: `[${n.intent?.map_role === 'tower' ? 'TWR' : NODE_KIND_LABEL[n.kind] ?? n.kind.toUpperCase()}] ${n.name}`,
         color: NODE_KIND_COLOR[n.kind] ?? '#8A93A6',
       })),
     [geoNodes],
@@ -1058,14 +1058,17 @@ function TopologyLinkLayer() {
 /* so no extra request, and `invalidateQueries` after create/delete refreshes  */
 /* it same as RackElevationPanel does for racks/cables.                       */
 /* -------------------------------------------------------------------------- */
-export function useSites(): Site[] {
+function useTopologyQuery() {
   const projectId = useUiStore((s) => s.projectId);
-  const { data } = useQuery({
+  return useQuery({
     queryKey: ['topology', projectId],
     queryFn: () => projectsApi.topology(projectId!),
     enabled: !!projectId,
   });
-  return data?.sites ?? [];
+}
+
+export function useSites(): Site[] {
+  return useTopologyQuery().data?.sites ?? [];
 }
 
 const SITE_SRC = 'ng-sites';
@@ -2419,10 +2422,14 @@ export function MapView({ rfMode = false }: { rfMode?: boolean } = {}) {
 
   // First visit to the standalone map claims the shared modal slot for the
   // quickstart (never in RF, which owns its own chrome). Exclusive by construction.
+  // Only an empty project (no sites, no nodes) gets it, and only once the topology has loaded (RC8 N10).
+  const topoQ = useTopologyQuery();
+  const nodeCount = useTopologyStore((s) => s.nodes.size);
+  const hasContent = (topoQ.data?.sites?.length ?? 0) > 0 || nodeCount > 0;
   useEffect(() => {
-    if (rfMode || !showOnboarding) return;
+    if (rfMode || !showOnboarding || !topoQ.isSuccess || hasContent) return;
     if (useUiStore.getState().activeModal === null) openModal('mapOnboarding');
-  }, [rfMode, showOnboarding, openModal]);
+  }, [rfMode, showOnboarding, topoQ.isSuccess, hasContent, openModal]);
 
   return (
     <div className="relative h-full w-full overflow-hidden">

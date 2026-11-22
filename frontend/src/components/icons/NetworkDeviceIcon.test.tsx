@@ -70,3 +70,11 @@ describe('RC8 N01: unknown icon keys never crash', () => {
     expect(() => renderToStaticMarkup(<NetworkDeviceIcon kind={kind} />)).not.toThrow();
   });
 });
+
+describe('RC8 N14: Map tower', () => {
+  it('uses the tower icon and caption when intent.map_role is tower', () => {
+    const n = { kind: 'ap' as const, name: 'TWR-1', device_type_id: null, intent: { map_role: 'tower' } };
+    expect(networkIconKind(n)).toBe('tower');
+    expect(vendorBadge(n)).toBe('Tower');
+  });
+});

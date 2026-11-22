@@ -3,6 +3,20 @@ import { Cable, Check, CircleOff, X } from 'lucide-react';
 import type { Interface, NodeModel } from '@/api/types';
 import { candidatePorts, portCompatibility, type CableChoice } from '@/lib/cablePorts';
 import { cn } from '@/lib/cn';
+import { useTopologyStore } from '@/store/topologyStore';
+
+/** "CCR2004 ether1": the far end of the link that occupies `portId` (RC8 N07), or undefined while the link is unknown to the store. */
+function peerOf(portId: string, linkId: string): string | undefined {
+  const { links, nodes } = useTopologyStore.getState();
+  const l = links.get(linkId);
+  if (!l) return undefined;
+  const other = l.a_iface === portId ? l.b_iface : l.a_iface;
+  for (const n of nodes.values()) {
+    const i = n.interfaces.find((x) => x.id === other);
+    if (i) return `${n.name} ${i.name}`;
+  }
+  return undefined;
+}
 
 export function PortPopover({
   node,
@@ -45,7 +59,7 @@ export function PortPopover({
           const compatibility = source ? portCompatibility(source, port, choice) : null;
           const used = port.peer_link_id != null && port.peer_link_id !== currentLinkId;
           const disabled = used || compatibility?.ok === false;
-          const reason = used ? `Used by link ${port.peer_link_id}` : compatibility?.reason ?? `${port.type}, ${port.speed} Mbps`;
+          const reason = used ? `Used by link to ${peerOf(port.id, port.peer_link_id!) ?? 'another device'}` : compatibility?.reason ?? `${port.type}, ${port.speed} Mbps`;
           return (
             <button
               key={port.id}

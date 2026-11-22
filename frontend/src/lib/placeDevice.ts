@@ -40,8 +40,27 @@ const NODE_W = 144, NODE_H = 120, STEP_X = 200, STEP_Y = 170;
  * only spots whose whole node box lies inside bounds and clear of every overlay qualify (RC5 R05, RC7 M09).
  */
 type Box = { x0: number; y0: number; x1: number; y1: number };
+type Seg = [{ x: number; y: number }, { x: number; y: number }];
+
+/** Cable centre-lines (icon centre to icon centre, flow coords) so a new node never lands on a cable (RC8 N15). */
+export function edgeSegments(nodes: ReadonlyMap<string, NodeModel>, links: Iterable<{ a_iface: string; b_iface: string }>): Seg[] {
+  const owner = new Map<string, NodeModel>();
+  for (const n of nodes.values()) { owner.set(n.id, n); for (const i of n.interfaces) owner.set(i.id, n); } // a temp link keys a node id directly
+  const c = (id: string) => { const n = owner.get(id); return n && { x: n.x + NODE_W / 2, y: n.y + 37 }; };
+  const out: Seg[] = [];
+  for (const l of links) { const a = c(l.a_iface), b = c(l.b_iface); if (a && b) out.push([a, b]); }
+  return out;
+}
+
+/** True if the segment crosses the box (sampled every ~8px: boxes are far larger than that). */
+const segHits = ([a, b]: Seg, x0: number, y0: number, x1: number, y1: number) => {
+  const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 8));
+  for (let i = 0; i <= n; i++) { const x = a.x + ((b.x - a.x) * i) / n, y = a.y + ((b.y - a.y) * i) / n; if (x >= x0 && x <= x1 && y >= y0 && y <= y1) return true; }
+  return false;
+};
+
 export function freeSpot(
-  center: { x: number; y: number; bounds?: Box; avoid?: Box[] },
+  center: { x: number; y: number; bounds?: Box; avoid?: Box[]; segments?: Seg[] },
   nodes: Iterable<{ x: number; y: number }>,
 ): { x: number; y: number } {
   const taken = Array.from(nodes);
@@ -50,6 +69,7 @@ export function freeSpot(
   const clear = (p: { x: number; y: number }, tight: boolean) =>
     (!b || (p.x >= b.x0 && p.y >= b.y0 && p.x + NODE_W <= b.x1 && p.y + NODE_H <= b.y1)) &&
     !(center.avoid ?? []).some((r) => p.x < r.x1 + 8 && p.x + NODE_W > r.x0 - 8 && p.y < r.y1 + 8 && p.y + NODE_H > r.y0 - 8) &&
+    !(center.segments ?? []).some((sg) => segHits(sg, p.x - 4, p.y - 4, p.x + NODE_W + 4, p.y + NODE_H + 4)) &&
     taken.every((n) => (tight ? Math.abs(n.x - p.x) >= NODE_W + 16 || Math.abs(n.y - p.y) >= NODE_H + 16 : Math.abs(n.x - p.x) >= STEP_X - 20 || Math.abs(n.y - p.y) >= STEP_Y - 20));
   // Pass 1: the roomy grid around the centre. Pass 2 (crowded view): a fine grid over the whole free area, nodes only need their boxes apart.
   const coarse: [number, number][] = [];
@@ -100,7 +120,7 @@ function place(
   backendPicksNos = false,
 ): void {
   const { nodes, upsertNode, removeNode, select } = useTopologyStore.getState();
-  const { x, y } = pos ?? freeSpot(useTopoUiStore.getState().viewCenter?.() ?? { x: 400, y: 300 }, nodes.values());
+  const { x, y } = pos ?? freeSpot({ ...(useTopoUiStore.getState().viewCenter?.() ?? { x: 400, y: 300 }), segments: edgeSegments(nodes, useTopologyStore.getState().links.values()) }, nodes.values());
 
   const tempId = `tmp-node-${Date.now()}`;
   const base = tpl.label.replace(/[^A-Za-z0-9._-]/g, '');

@@ -20,6 +20,7 @@ import {
   ConnectionMode,
   ControlButton,
   Controls,
+  getNodesBounds,
   MiniMap,
   Panel,
   type Connection,
@@ -34,13 +35,13 @@ import {
 import '@xyflow/react/dist/style.css';
 import { useToast } from '@/components/ui/Toast';
 import { Select } from '@/components/ui/Select';
-import { Search, Plus, X, Waypoints, Cable as CableIcon, Undo2 } from 'lucide-react';
+import { Search, Plus, X, Waypoints, Cable as CableIcon, Undo2, Maximize } from 'lucide-react';
 import { DeviceNode, STATUS_LABEL, type DeviceNodeData } from './DeviceNode';
 import { PulseEdge } from './PulseEdge';
 import { ConnectionLine } from './ConnectionLine';
 import { LinkLabels } from './LinkLabels';
 import { avoidNodes, parallelBends } from './edgeRouting';
-import { overlayRects, viewInsets } from './viewInsets';
+import { fitViewport, overlayRects, viewInsets } from './viewInsets';
 import { OverlayChips } from './OverlayChips';
 import { hierarchyLayout } from './hierarchyLayout';
 import { PortPopover } from '@/components/topology/PortPopover';
@@ -60,8 +61,8 @@ import { applyRePort, planRePort, rePortErrorMessage, useRePortUndo, type Applie
 import type { CableMedia, IfaceType, Interface, LinkModel, NodeModel, Topology } from '@/api/types';
 import { cn } from '@/lib/cn';
 
-// Fit never shrinks below this: labels stay readable (~9px caption) even when a lab does not fit (RC7 M13).
-const FIT_MIN_ZOOM = 0.55;
+// Fit never shrinks below this: labels stay readable (name ~10px) even when a lab does not fit; Fit then pans instead (RC7 M13, RC8 N17).
+const FIT_MIN_ZOOM = 0.8;
 const MINIMAP_BOX = { w: 148, h: 100 };
 // DeviceNode footprint: w-[144px], 60px icon + name/caption lines.
 const NODE_W = 144;
@@ -103,6 +104,14 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     const i = viewInsets(el);
     const px = (n: number) => `${Math.round(n)}px` as const;
     return { padding: { top: px(i.top), right: px(i.right), bottom: px(i.bottom), left: px(i.left) }, maxZoom: 1, minZoom: FIT_MIN_ZOOM };
+  }, []);
+  /** Fit the whole graph into the visible rect (canvas minus rail/toolbars/dock), holding the readable zoom floor (RC8 N17). */
+  const fitAll = useCallback(() => {
+    const inst = rfRef.current, el = wrapRef.current;
+    const nodes = inst?.getNodes() ?? [];
+    if (!inst || !el || !nodes.length) return;
+    const v = fitViewport(getNodesBounds(nodes), el.getBoundingClientRect(), viewInsets(el), FIT_MIN_ZOOM);
+    void inst.setViewport(v, { duration: 400 });
   }, []);
   const [initialFit, setInitialFit] = useState<FitViewOptions>({ padding: 0.1, maxZoom: 1 });
   useLayoutEffect(() => setInitialFit(fitOptions()), [fitOptions]);
@@ -171,13 +180,13 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     if (!n) {
       // Stale id (node deleted) — drop the request and do the fit we suppressed.
       setFocusNode(null);
-      rfRef.current?.fitView({ ...fitOptions(), duration: 400 });
+      fitAll();
       return;
     }
     select({ nodeId: focusNodeId });
     rfRef.current?.setCenter(n.x, n.y, { zoom: 1.2, duration: 400 });
     setFocusNode(null);
-  }, [focusNodeId, rfReady, nodesMap, select, setFocusNode, fitOptions]);
+  }, [focusNodeId, rfReady, nodesMap, select, setFocusNode, fitAll]);
 
   const simState = useUiStore((s) => s.simState);
   // While the sim runs, a powered node the API still reports 'stopped' is up (RC6 N06); down/errored states pass through.
@@ -329,11 +338,13 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   }, [nodesMap, linksMap, moveNode]);
 
   const onSelectionNode: NodeMouseHandler<Node<DeviceNodeData>> = useCallback(
-    (_e, node) => {
+    (e, node) => {
       if (tool !== 'link') {
         select({ nodeId: node.id });
         return;
       }
+      // Link mode never selects: drop the DOM focus so :focus-visible cannot paint a ring the store does not know (RC8 N09).
+      (e.currentTarget as HTMLElement).blur();
       if (!cableStart) setPortTarget({ nodeId: node.id, phase: 'source' });
       else if (cableStart.nodeId === node.id) toast.error('Choose a different device for the other cable end.');
       else setPortTarget({ nodeId: node.id, phase: 'target' });
@@ -657,7 +668,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           setRfReady(true);
           // Register the fit action so the global `F` shortcut and the command
           // palette can fit the view without holding the React Flow instance.
-          setFit(() => inst.fitView({ ...fitOptions(), duration: 400 }));
+          setFit(fitAll);
           // New devices land at a free spot around the centre of the visible canvas (F08).
           setViewCenter(() => {
             const el = wrapRef.current;
@@ -717,9 +728,12 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           style={{ marginRight: 15 + spot.dockRight, marginBottom: 15 + spot.dockBottom + spot.lift }}
           data-occupant
           className="!border-fg/10 !bg-fg/5 backdrop-blur"
-          // The built-in fit button reads its OWN options (default maxZoom 2.5, no insets), so it ignored every overlay (RC5 R01).
-          onFitView={() => rfRef.current?.fitView({ ...fitOptions(), duration: 400 })}
+          // The built-in fit button runs RF's own fit (default padding, no insets, no zoom floor) and lands after ours: replaced below (RC5 R01, RC8 N17).
+          showFitView={false}
         >
+          <ControlButton onClick={fitAll} aria-label="Fit view" title="Fit view">
+            <Maximize className="h-3 w-3" />
+          </ControlButton>
           <ControlButton
             onClick={() => projectId && setEdgeRouting(projectId, routing === 'straight' ? 'curve' : 'straight')}
             aria-label={routing === 'straight' ? 'Cables: straight. Switch to gentle curves' : 'Cables: curved. Switch to straight'}
@@ -790,7 +804,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         </Panel>
 
         {/* MiniMap only once there's something to map — no empty gray box. */}
-        {rfNodes.length > 0 && !portTarget && (
+        {rfNodes.length > 0 && !portTarget && !spot.narrow && (
           <MiniMap
             pannable
             zoomable
