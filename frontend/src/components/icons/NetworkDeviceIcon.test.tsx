@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { iconStrokes, NETWORK_ICON_KINDS, NetworkDeviceIcon, networkIconKind, vendorBadge } from './NetworkDeviceIcon';
 
 describe('network icon map', () => {
@@ -49,5 +51,22 @@ describe('solid icons', () => {
   });
   it('switches to the accent outline when selected', () => {
     expect(renderToStaticMarkup(<NetworkDeviceIcon kind="router" selected />)).toContain('stroke="var(--ng-primary');
+  });
+});
+
+describe('RC8 N01: unknown icon keys never crash', () => {
+  const keys = new Set<string>(['hu', 'ont', 'cell-site', 'olt-chassis', 'storage-array', 'docker', '']);
+  const walk = (dir: string) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.name.endsWith('.json')) for (const m of readFileSync(p, 'utf8').matchAll(/"icon"\s*:\s*(?:\{\s*"name"\s*:\s*)?"([^"]*)"/g)) keys.add(m[1]!);
+    }
+  };
+  walk(join(__dirname, '../../../../network/devices'));
+  it.each([...keys])('renders pack icon key %j', (key) => {
+    const kind = networkIconKind({ kind: key as never, name: 'x', device_type_id: null });
+    expect(NETWORK_ICON_KINDS).toContain(kind);
+    expect(() => renderToStaticMarkup(<NetworkDeviceIcon kind={kind} />)).not.toThrow();
   });
 });

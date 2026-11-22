@@ -29,7 +29,8 @@ export function networkIconKind(node: Pick<NodeModel, 'kind' | 'name' | 'device_
   if (node.kind === 'ap') return /(?:ptp|radio|bridge|backhaul)/.test(hint) ? 'ptp-radio' : 'ap';
   // Pack ONU/ONT devices are kind 'host' (RC6 N05): word-boundary match so "front" does not hit.
   if (node.kind === 'host') return /(?:^|[^a-z])(?:onu|ont)(?:[^a-z]|$)/.test(hint) ? 'onu' : /laptop|notebook/.test(hint) ? 'laptop' : 'desktop';
-  return node.kind as Exclude<NodeKind, 'switch' | 'cpe' | 'ap' | 'host'>;
+  // Pack icon keys ("cell-site", "olt-chassis") reach here as kind (RC8 N01): unknown -> generic, never undefined.
+  return node.kind in GLYPHS ? (node.kind as NetworkIconKind) : 'switch-l2';
 }
 
 // Pack categories whose id segment is not a plural word: shown as the canvas-pt labels ("wireless-ap" used to print "Wirelessap").

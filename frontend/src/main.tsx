@@ -11,6 +11,7 @@ import App from './App';
 import ConsoleWindow from './ConsoleWindow';
 import { consoleNodeIdFromPath } from '@/lib/consolePopout';
 import { ToastProvider } from '@/components/ui/Toast';
+import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import './theme/globals.css';
 
 const queryClient = new QueryClient({
@@ -29,10 +30,12 @@ if (!rootEl) throw new Error('Root element #root not found');
 
 createRoot(rootEl).render(
   <StrictMode>
+    <ErrorBoundary>
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
         {popoutNodeId ? <ConsoleWindow nodeId={popoutNodeId} /> : <App />}
       </ToastProvider>
     </QueryClientProvider>
+    </ErrorBoundary>
   </StrictMode>,
 );
