@@ -558,7 +558,7 @@ def _del(s: CliSession, stmt: str, deep: bool = False, exact: bool = False) -> i
 
 def _negate(s: CliSession, stmt: str) -> str:
     if _del(s, stmt) == 0:
-        if stmt == "ip domain-lookup" or s.runcfg.match("no " + stmt, s.stack):
+        if stmt in ("ip domain-lookup", "switchport") or s.runcfg.match("no " + stmt, s.stack):
             _put(s, "no " + stmt)
     elif stmt == "ip domain-lookup":
         _put(s, "no " + stmt)
@@ -847,6 +847,9 @@ def h_cfg(s, c):
         raise Incomplete
     if stmt == "ip domain-lookup":
         _del(s, "no ip domain-lookup")
+        return ""
+    if stmt == "switchport":  # back to the L2 default; `no switchport` (routed port, N16) is written via _negate
+        _del(s, "no switchport")
         return ""
     _put(s, stmt)
     return ""

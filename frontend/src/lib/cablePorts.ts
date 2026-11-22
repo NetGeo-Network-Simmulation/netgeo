@@ -34,12 +34,16 @@ export function portCompatibility(a: Interface, b: Interface, choice: CableChoic
   return { ok: true, reason: `${picked}, ${Math.min(a.speed, b.speed)} Mbps`, media: picked, linkType };
 }
 
+/** The node's ports, plus "Auto-provision ethN" (id = node id: the backend mints the port) when none is free (RC8 N03). */
 export function candidatePorts(interfaces: Interface[], nodeId: string): Interface[] {
-  if (interfaces.length) return interfaces;
-  return [{
+  if (interfaces.some((i) => i.peer_link_id == null && i.type !== 'wifi')) return interfaces;
+  const names = new Set(interfaces.map((i) => i.name));
+  let n = 0;
+  while (names.has(`eth${n}`)) n += 1;
+  return [...interfaces, {
     id: nodeId,
     node_id: nodeId,
-    name: 'Auto-provision eth0',
+    name: `Auto-provision eth${n}`,
     type: 'eth',
     ip: [],
     mac: '',

@@ -135,6 +135,7 @@ class Interface:
         # STP per-port state (used when the owning device is a Switch)
         "stp_state",
         "trunk_vlans",
+        "virtual",
         "vlan_mode",
     )
 
@@ -157,6 +158,7 @@ class Interface:
         self.trunk_vlans: set[int] | None = None  # None = allow all
         self.native_vlan: int = 1               # trunk only: untagged <-> this VLAN
         self.enabled: bool = True
+        self.virtual: bool = False              # console loopback/bridge: no link, up once it has an address
         self.attachment: LinkAttachment | None = None
         self.counters = IfaceCounters()
         # Three deques indexed by QosClass (EF=0, AF=1, BE=2).
@@ -223,6 +225,8 @@ class Interface:
     # ----- link state -----------------------------------------------------
     @property
     def is_up(self) -> bool:
+        if self.virtual and self.attachment is None:
+            return self.enabled and bool(self.ips or self.ips6)
         return (
             self.enabled
             and self.attachment is not None
@@ -245,6 +249,8 @@ class Interface:
             frame.id = net.next_frame_id()
         att = self.attachment
         if att is None or not self.is_up:
+            if att is None and self.virtual:
+                return  # a hello out a loopback/bridge goes nowhere; not a link-down drop
             self.counters.drops_down += 1
             net.record_drop("link_down")
             return

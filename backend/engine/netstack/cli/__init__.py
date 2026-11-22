@@ -133,7 +133,10 @@ class CliSession:
         if words[0] == "show":
             return self._cisco_show(low)
         if words[0] == "ping" and len(words) >= 2:
-            return self._do_ping(words[1], count=int(words[2]) if len(words) > 2 else 4)
+            n = words[words.index("repeat") + 1] if "repeat" in words[2:-1] else words[2] if len(words) == 3 else "4"
+            if not n.isdigit():
+                return f"% Invalid input detected: {line}\n"
+            return self._do_ping(words[1], count=int(n))
         if words[0] == "nslookup" and len(words) >= 2:
             return self._do_nslookup(words[1], words[2] if len(words) > 2 else "A")
         if words[0] in ("traceroute", "tracert") and len(words) >= 2:
@@ -638,6 +641,12 @@ class CliSession:
             ):
                 rows.append(f"{n}  {ip!s:<40} {mac:<20} {ifname}")
             return "\n".join(rows) + "\n"
+        if low == "/routing bgp session print":
+            proc = self._proc("bgp")
+            rows = ["#  REMOTE-ADDRESS  REMOTE-AS  STATE        PREFIX-COUNT"]
+            for n, p in enumerate(proc.summary_rows() if proc else []):
+                rows.append(f"{n}{' E' if p['state'] == 'established' else '  '} {p['neighbor']:<15} {p['remote_as']:<10} {p['state']:<12} {p['prefixes_received']}")
+            return "\n".join(rows) + "\n" if len(rows) > 1 else ""
         if low == "/routing ospf neighbor print":
             proc = self._proc("ospf")
             rows = ["#  INSTANCE  AREA  ADDRESS      ROUTER-ID    STATE"]

@@ -33,6 +33,17 @@ def _ospf(dev: Router, old: dict) -> dict | None:
     return out
 
 
+def _bgp(dev: Router, old: dict) -> dict | None:
+    """A console-built BGP speaker (cfgsim.apply_bgp) as ``intent.bgp``; UI-only keys (route-maps, ...) are kept."""
+    proc = next((p for p in dev.processes if p.proto == "bgp"), None)
+    if proc is None or not getattr(proc, "from_cli", False):
+        return None
+    prev = {str(n.get("ip")): n for n in old.get("neighbors") or [] if isinstance(n, dict)}
+    return {**old, "asn": proc.asn, "router_id": proc.router_id,
+            "neighbors": [{**prev.get(str(ip), {}), "ip": str(ip), "asn": p.remote_asn} for ip, p in proc.peers.items()],
+            "networks": [str(n) for n, _c, _o in proc.networks]}
+
+
 def node_patch(node: Node, dev: Device, session=None) -> dict | None:
     """``{"interfaces": [...], "intent": {...}}`` when the device differs from the stored node, else None.
 
@@ -48,6 +59,13 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
     if changed:
         patch["interfaces"] = ifaces
     intent = dict(node.intent or {})
+    stored = {i.name for i in node.interfaces}
+    virt = [{"name": n, "ip": [str(x) for x in (*i.ips, *getattr(i, "ips6", ()))]} for n, i in dev.interfaces.items()
+            if n not in stored and i.attachment is None and not isinstance(i, LagInterface)]
+    if virt != (intent.get("virtual_ifaces") or []):
+        intent["virtual_ifaces"] = virt  # console loopbacks/bridges are rebuilt from here after a restart (N04)
+        if not virt:
+            del intent["virtual_ifaces"]
     lags = [{"name": i.name, "members": [m.name for m in i.members], "mode": i.mode, "rate": i.rate}
             for i in dev.interfaces.values() if isinstance(i, LagInterface)]
     if [(x["name"], x["members"], x["mode"]) for x in lags] != [(x.get("name"), x.get("members"), x.get("mode", "lacp")) for x in intent.get("lag") or []]:
@@ -63,6 +81,10 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
             intent["ospf"] = ospf
         elif (intent.get("ospf") or {}).get("enabled"):
             del intent["ospf"]
+        if (bgp := _bgp(dev, intent.get("bgp") or {})) is not None:
+            intent["bgp"] = bgp
+        elif (intent.get("bgp") or {}).get("asn") and not any(p.proto == "bgp" for p in dev.processes):
+            del intent["bgp"]
     elif isinstance(dev, Host):
         gw = str(dev.default_gateway) if dev.default_gateway else None
         if gw != intent.get("gateway"):

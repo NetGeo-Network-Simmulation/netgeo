@@ -8,9 +8,10 @@ shortcut: one Hello/Dead pair per process (the engine has no per-interface timer
 from __future__ import annotations
 
 import re
-from ipaddress import IPv4Address, IPv4Network
+from ipaddress import IPv4Address, IPv4Interface, IPv4Network
 from typing import TYPE_CHECKING
 
+from engine.netstack.protocols.bgp import BgpProcess
 from engine.netstack.protocols.ospf import OspfProcess
 from engine.netstack.routing import Router
 
@@ -116,6 +117,124 @@ def _sync_lags(s: CliSession) -> None:
                 lag.start(s.net)
 
 
+_LOOP = re.compile(r"(?i)lo(?:opback)?\d*")
+
+
+def _sync_loopbacks(s: CliSession) -> None:
+    """``interface lo``/``Loopback0`` + ``ip address`` become a sim port (N04): it owns the address, OSPF/BGP can carry it."""
+    want: dict[str, list[IPv4Interface]] = {}
+    name = None
+    for raw in s.runcfg.lines:
+        w = raw.split()
+        if not raw.startswith(" "):
+            name = w[1] if w[:1] == ["interface"] and len(w) == 2 and _LOOP.fullmatch(w[1]) else None
+            if name:
+                want.setdefault(name, [])
+        elif name and w[:2] == ["ip", "address"] and len(w) >= 3:
+            try:
+                want[name].append(IPv4Interface(w[2] if "/" in w[2] else f"{w[2]}/{w[3]}"))
+            except (ValueError, IndexError):
+                continue
+    dev = s.device
+    for name, ips in want.items():
+        ifc = dev.interfaces.get(name) or s.net.add_iface(dev, name)
+        ifc.virtual = True
+        if ifc.attachment is None and ifc.ips != ips:
+            ifc.ips = ips
+            if isinstance(dev, Router):
+                dev.sync_connected_routes()
+
+
+def _classful(addr: str) -> IPv4Network:
+    first = int(addr.split(".")[0])
+    return IPv4Network(f"{addr}/{8 if first < 128 else 16 if first < 192 else 24}", strict=False)
+
+
+def parse_bgp(lines: list[str]) -> dict | None:
+    """``{"asn", "router_id", "neighbors": {ip: asn}, "networks": [IPv4Network], "connected": bool}`` from ``router bgp``."""
+    out: dict = {"asn": None, "router_id": None, "neighbors": {}, "networks": [], "connected": False}
+    ctx = ""
+    for raw in lines:
+        st = raw.strip()
+        if not st or st.startswith("!"):
+            continue
+        w = st.split()
+        if not raw.startswith(" "):
+            ctx = st
+            if w[:2] == ["router", "bgp"] and len(w) == 3 and w[2].isdigit():
+                out["asn"] = int(w[2])
+            continue
+        if not ctx.startswith("router bgp "):
+            continue
+        try:
+            if w[:2] == ["bgp", "router-id"]:
+                out["router_id"] = str(IPv4Address(w[2]))
+            elif w[0] == "neighbor" and w[2:3] == ["remote-as"] and len(w) == 4:
+                ras = out["asn"] if w[3] == "internal" else int(w[3])
+                out["neighbors"][IPv4Address(w[1])] = ras
+            elif w[0] == "network" and len(w) >= 2:
+                out["networks"].append(IPv4Network(w[1]) if "/" in w[1] else
+                                       IPv4Network(f"{w[1]}/{w[3]}") if w[2:3] == ["mask"] else _classful(w[1]))
+            elif w[:2] == ["redistribute", "connected"]:
+                out["connected"] = True
+        except (ValueError, IndexError):
+            continue
+    return out if out["asn"] else None
+
+
+def stop_bgp(proc: BgpProcess, net) -> None:
+    """Take a console-removed/replaced speaker down: Cease to every peer, drop its routes, leave the router."""
+    for ip in list(proc.peers):
+        proc.shutdown_neighbor(net, ip)
+    for src in ("ebgp", "ibgp"):
+        proc.router.withdraw_routes(src)
+    if proc in proc.router.processes:
+        proc.router.processes.remove(proc)
+
+
+def apply_bgp(s: CliSession, cfg: dict | None) -> None:
+    """Make the device's BGP speaker match ``cfg`` (shape of :func:`parse_bgp`), like ``router ospf`` does for OSPF (N02)."""
+    dev, net = s.device, s.net
+    cur = next((p for p in dev.processes if p.proto == "bgp"), None)
+    if cfg is None:
+        if cur is not None and getattr(cur, "from_cli", False):
+            stop_bgp(cur, net)
+        return
+    if cur is not None and cur.asn != cfg["asn"]:
+        stop_bgp(cur, net)
+        cur = None
+    if cur is None:
+        cur = BgpProcess(dev, asn=cfg["asn"], router_id=cfg["router_id"])
+        cur.from_cli = True
+    elif cfg["router_id"]:
+        cur.router_id = cfg["router_id"]
+    mine = getattr(cur, "from_cli", False)  # a speaker built from intent.bgp only gains console peers/networks
+    for ip in [ip for ip in cur.peers if mine and ip not in cfg["neighbors"]]:
+        cur.shutdown_neighbor(net, ip)
+        del cur.peers[ip]
+    for ip, ras in cfg["neighbors"].items():
+        if ip in cur.peers and cur.peers[ip].remote_asn == ras:
+            continue
+        if ip in cur.peers:
+            cur.shutdown_neighbor(net, ip)
+        cur.add_neighbor(ip, ras)
+        if cur._started:
+            cur._begin_connect(net, cur.peers[ip])
+    nets = list(dict.fromkeys(cfg["networks"]))
+    if cfg["connected"]:
+        nets += [i.network for ifc in dev.interfaces.values() for i in ifc.ips if i.network not in nets]
+    if not mine:
+        nets = list(dict.fromkeys([*(p for p, _c, _o in cur.networks), *nets]))
+    if [p for p, _c, _o in cur.networks] != nets:
+        keep = {p: (c, o) for p, c, o in cur.networks}
+        cur.networks = [(p, *keep.get(p, ((), "igp"))) for p in nets]
+        if cur._started:
+            cur._decide_and_install(net)
+            cur._advertise_all(net)
+    if net._started and not cur._started:
+        cur.start(net)
+
+
 def sync(s: CliSession) -> None:
     dev, rc = s.device, s.runcfg
     if rc is None or rc.text() == s.sim_text:
@@ -123,8 +242,12 @@ def sync(s: CliSession) -> None:
     s.sim_text = rc.text()
     if dev.nos == "ios":
         _sync_lags(s)
+    if dev.nos in ("ios", "frr"):
+        _sync_loopbacks(s)
     if not isinstance(dev, Router) or dev.nos not in _NOS:
         return
+    if dev.nos != "junos":
+        apply_bgp(s, parse_bgp(rc.lines))
     cfg = parse_junos(rc.lines) if dev.nos == "junos" else parse_ospf(rc.lines)
     cur = next((p for p in dev.processes if p.proto == "ospf"), None)
     if cfg is None:
