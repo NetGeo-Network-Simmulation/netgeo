@@ -809,8 +809,7 @@ class LabManager:
 
     def invalidate(self, project_id: str) -> None:
         self._labs.pop(project_id, None)
-        self._last_used.pop(project_id, None)
-        get_lab_run_manager().discard(project_id)  # a run on a dropped lab only burns CPU
+        self._last_used.pop(project_id, None)  # a running Play rebuilds from the store (M02); Stop/delete discard it
 
     def _evict_idle(self, keep: str) -> None:
         """Drop labs nobody touched for _LAB_IDLE_TTL_S (a settled 10-router lab is ~70 MB)."""
@@ -924,9 +923,8 @@ class LabRunManager:
         def work() -> int:
             mgr = get_lab_manager()
             cur = mgr.peek(run.project_id)
-            if cur is None:  # evicted or invalidated (Stop)
-                run.stopped = True
-                return 0
+            if cur is None:  # invalidated by a topology edit: _drive rebuilds it from the store
+                return -1
             if cur is not run.lab:  # topology edit rebuilt the lab mid-run: carry on with the new lab, clock re-paced
                 run.lab, run.base = cur, None
                 return 0
@@ -961,6 +959,8 @@ class LabRunManager:
                 sim0, wall0 = run.base
                 until = sim0 + (time.monotonic() - wall0) * run.speed  # never run ahead of wall time
                 n = await run_in_threadpool(self._batch, run, until)
+                if n < 0 and not await self._rebuild(run):
+                    run.stopped = True
                 self._publish(run)
                 if run.stopped or not run.lab.net.kernel.pending:  # dropped, or nothing left queued
                     break
@@ -973,6 +973,16 @@ class LabRunManager:
             run.state = "error"
             self._publish(run)
             logger.exception("lab driver crashed for %s", run.project_id)
+
+    async def _rebuild(self, run: _LabRun) -> bool:
+        """Re-attach a running Play to a lab rebuilt from the stored topology (M02); False if the project is gone."""
+        from app.store import NotFound, get_repo
+        try:
+            topo = await get_repo().topology(run.project_id)
+        except NotFound:
+            return False
+        run.lab, run.base = await run_in_threadpool(get_lab_manager().get, topo), None
+        return True
 
     def pause(self, project_id: str) -> dict:
         run = self._runs.get(project_id)
@@ -1005,6 +1015,7 @@ class LabRunManager:
         else:
             run.state = "paused"
             run.gate.clear()
+            run.lab = await run_in_threadpool(get_lab_manager().get, topo)  # follow a mid-run topology edit
 
         n = await run_in_threadpool(self._batch, run)
         if n == 0:
