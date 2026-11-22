@@ -106,12 +106,12 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     return { padding: { top: px(i.top), right: px(i.right), bottom: px(i.bottom), left: px(i.left) }, maxZoom: 1, minZoom: FIT_MIN_ZOOM };
   }, []);
   /** Fit the whole graph into the visible rect (canvas minus rail/toolbars/dock), holding the readable zoom floor (RC8 N17). */
-  const fitAll = useCallback(() => {
+  const fitAll = useCallback((duration = 400) => {
     const inst = rfRef.current, el = wrapRef.current;
     const nodes = inst?.getNodes() ?? [];
     if (!inst || !el || !nodes.length) return;
     const v = fitViewport(getNodesBounds(nodes), el.getBoundingClientRect(), viewInsets(el), FIT_MIN_ZOOM);
-    void inst.setViewport(v, { duration: 400 });
+    void inst.setViewport(v, { duration });
   }, []);
   const [initialFit, setInitialFit] = useState<FitViewOptions>({ padding: 0.1, maxZoom: 1 });
   useLayoutEffect(() => setInitialFit(fitOptions()), [fitOptions]);
@@ -237,6 +237,8 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     const ends = Array.from(linksMap.values(), (l) => ({ id: l.id, source: ifaceNodeId(nodesMap, l.a_iface), target: ifaceNodeId(nodesMap, l.b_iface) }));
     // Icon centre of a DeviceNode: half its 144px width, 4px pad + 36px disc radius (floatingEdge ICON_TOP/DISC_R).
     const centers = new Map(Array.from(nodesMap.values(), (n) => [n.id, { x: n.x + NODE_W / 2, y: n.y + 40 }] as const));
+    // Caption boxes hang under the icon: a cable under one is bowed away just like one under an icon (RC8 M21).
+    for (const n of nodesMap.values()) centers.set(`${n.id}#cap`, { x: n.x + NODE_W / 2, y: n.y + 98 });
     const bends = avoidNodes(ends, centers, parallelBends(ends, routing));
     return Array.from(linksMap.values()).map((l) => {
         const cable = cableByLink.get(l.id);
@@ -668,7 +670,9 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           setRfReady(true);
           // Register the fit action so the global `F` shortcut and the command
           // palette can fit the view without holding the React Flow instance.
-          setFit(fitAll);
+          setFit(() => fitAll());
+          // RF's own first fit runs before the minimap and toolbars have measured their spots: redo it once they have (RC8 M11).
+          if (!suppressInitialFit) setTimeout(() => fitAll(0), 300);
           // New devices land at a free spot around the centre of the visible canvas (F08).
           setViewCenter(() => {
             const el = wrapRef.current;
@@ -731,7 +735,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           // The built-in fit button runs RF's own fit (default padding, no insets, no zoom floor) and lands after ours: replaced below (RC5 R01, RC8 N17).
           showFitView={false}
         >
-          <ControlButton onClick={fitAll} aria-label="Fit view" title="Fit view">
+          <ControlButton onClick={() => fitAll()} aria-label="Fit view" title="Fit view">
             <Maximize className="h-3 w-3" />
           </ControlButton>
           <ControlButton

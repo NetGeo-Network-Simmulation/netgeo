@@ -451,3 +451,31 @@ optgroup {
 body:has([data-docked="bottom"]) [data-topo-toolbar] {
   left: 7rem;
 }
+
+/* Native checkboxes are nearly invisible on the sand light ground (RC8 N12): draw them from tokens in every theme. */
+input[type='checkbox'] {
+  appearance: none;
+  flex: none;
+  border: 2px solid rgb(var(--ng-fg-rgb) / 0.55);
+  border-radius: 4px;
+  background: var(--ng-surface-2, transparent);
+  cursor: pointer;
+}
+input[type='checkbox']:checked {
+  border-color: rgb(var(--ng-accent-rgb));
+  background: rgb(var(--ng-accent-rgb));
+}
+input[type='checkbox']:checked::after {
+  content: '';
+  display: block;
+  width: 4px;
+  height: 8px;
+  margin: 0 auto;
+  border: solid var(--ng-accent-fg);
+  border-width: 0 2px 2px 0;
+  transform: translateY(1px) rotate(45deg);
+}
+input[type='checkbox']:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

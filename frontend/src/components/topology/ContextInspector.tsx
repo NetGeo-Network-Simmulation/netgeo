@@ -12,14 +12,14 @@ import { PropertiesPanel } from '@/components/PropertiesPanel';
 import { useTopologyStore } from '@/store/topologyStore';
 import { useTopoUiStore } from '@/store/topoUiStore';
 import { cn } from '@/lib/cn';
-import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
+import { CollapseToggle, clearOfOverlays, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
 import { zc } from '@/theme/z';
 
 /** Below this width a docked inspector would swallow the topology (RC5 R04): it floats, narrow, instead. */
 export const NARROW_PX = 1024;
 // A docked bottom Console owns the lower band (--ng-dock-bottom): a floating inspector stops above it so it never hides the ledger columns (RC7 M08).
 const dockPx = () => parseInt(document.documentElement.style.getPropertyValue('--ng-dock-bottom'), 10) || 0;
-const narrowRect = (): Rect => clampRect({ x: window.innerWidth - 292, y: 72, w: 280, h: Math.max(200, Math.min(420, window.innerHeight - 160 - dockPx())) }, window.innerWidth, window.innerHeight);
+const narrowRect = (): Rect => clearOfOverlays(clampRect({ x: window.innerWidth - 292, y: 72, w: 280, h: Math.max(200, Math.min(420, window.innerHeight - 160 - dockPx())) }, window.innerWidth, window.innerHeight));
 
 export function ContextInspector() {
   const [narrow, setNarrow] = useState(() => window.innerWidth < NARROW_PX);

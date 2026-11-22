@@ -53,7 +53,8 @@ export function avoidNodes(
     const nx = (b.x - a.x) / len, ny = (b.y - a.y) / len;
     let best = 0;
     for (const [id, c] of centers) {
-      if (id === l.source || id === l.target) continue;
+      const owner = id.split('#')[0]; // 'n1#cap' is node n1's caption box (RC8 M21)
+      if (owner === l.source || owner === l.target) continue;
       const s = ((c.x - a.x) * nx + (c.y - a.y) * ny) / len;
       const d = (c.y - a.y) * nx - (c.x - a.x) * ny; // signed distance along the (-ny, nx) normal
       if (s < 0.05 || s > 0.95 || Math.abs(d) >= radius) continue;

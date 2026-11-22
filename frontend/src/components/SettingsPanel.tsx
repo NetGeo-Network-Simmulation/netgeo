@@ -398,6 +398,10 @@ function GeneralSection() {
   );
 }
 
+/** Pack size line: devices, else "Parts only" for module/FRU packs (RC8 M20). A pack with neither is hidden by the caller. */
+export const packCounts = (p: Pick<DevicePack, 'device_count' | 'module_count'>) =>
+  p.device_count > 0 ? `${p.device_count} device${p.device_count !== 1 ? 's' : ''}` : `Parts only \u00b7 ${p.module_count ?? 0} parts`;
+
 /** Opt-in for background update checks (off by default; "Check now" lives in the Updates menu). */
 function AutoUpdateCheckRow() {
   const queryClient = useQueryClient();
@@ -1041,7 +1045,7 @@ function DevicePacksSection() {
 
       {packs && packs.length > 0 && (
         <div className="space-y-1.5">
-          {packs.map((p) => (
+          {packs.filter((p) => p.device_count > 0 || (p.module_count ?? 0) > 0).map((p) => (
             <div
               key={p.id}
               className="flex items-center justify-between rounded-md border border-fg/10 bg-fg/5 px-3 py-2"
@@ -1054,7 +1058,7 @@ function DevicePacksSection() {
                   </span>
                 </div>
                 <p className="mt-0.5 text-xs text-fg/40">
-                  {p.device_count === 0 ? 'No devices in this pack' : `${p.device_count} device${p.device_count !== 1 ? 's' : ''}`}, v{p.version}
+                  {packCounts(p)}, v{p.version}
                 </p>
                 {p.summary && <p className="text-[11px] text-fg/55">{p.summary}</p>}
                 <details className="text-[11px] text-fg/45">
