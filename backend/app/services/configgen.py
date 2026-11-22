@@ -227,6 +227,7 @@ def _context(node: Node, version: str, vendor: str | None = None) -> dict:
         "source_if": source_if,
         "vpn_peers": vpn_peers,
         "mpls_ifaces": mpls_ifaces,
+        "vrf_ifaces": sorted(in_vrf),
         "hostname": node.name,
         "kind": node.kind,
         "nos": node.nos,

@@ -28,9 +28,14 @@ vrf definition {{ vrf.name }}
 {% endfor %}
 {% for if in interfaces %}
 interface {{ if.name }}
+{% set sw_l2 = kind == 'switch' and not if.ip and not if.loopback and if.name not in vrf_ifaces %}
+{% if not sw_l2 %}
 {% for v in vrfs if if.name in (v.interfaces | default([])) %}
  vrf forwarding {{ v.name }}
 {% endfor %}
+{% if kind == 'switch' and not if.loopback %}
+ no switchport
+{% endif %}
 {% if if.ip %}
  ip address {{ if.ip[0] | ip_only }} {{ if.ip[0] | cidr_to_mask }}
 {% for a in if.ip[1:] if ':' not in a %}
@@ -41,6 +46,7 @@ interface {{ if.name }}
 {% endif %}
  mtu {{ if.mtu }}
  no shutdown
+{% endif %}
 !
 {% endfor %}
 {% if ospf %}

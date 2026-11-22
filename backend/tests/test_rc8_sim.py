@@ -85,3 +85,18 @@ async def test_frr_ping_repeat_is_a_count_not_a_python_error(client):
     await _cli(client, pid, "R1", "enable", "configure terminal", "interface eth0", "ip address 10.0.0.1/30", "end")
     assert "Sending 1 ICMP" in await _cli(client, pid, "R1", "ping 10.0.0.1 repeat 1")
     assert "invalid literal" not in (out := await _cli(client, pid, "R1", "ping 10.0.0.1 repeat x")) and "Invalid input" in out
+
+
+async def test_catalyst_routed_port_says_no_switchport_and_empty_ports_stay_quiet(client):
+    pid = (await client.post("/api/projects", json={"name": "p-cat"})).json()["id"]
+    ifaces = [{"id": "", "node_id": "", "name": f"GigabitEthernet1/0/{n}", "ip": ["10.0.2.2/30"] if n == 1 else []} for n in (1, 2, 3)]
+    sw = (await client.post("/api/nodes", json={"project_id": pid, "name": "SW1", "kind": "switch", "nos": "ios", "interfaces": ifaces})).json()
+    from app.models import Node
+    from app.services import configgen
+    out = configgen.render(Node(**sw), "ios")
+    assert "interface GigabitEthernet1/0/1\n no switchport\n ip address 10.0.2.2 255.255.255.252" in out, out
+    assert "interface GigabitEthernet1/0/2\n!" in out and out.count("no ip address") == 0, out
+    # the console keeps a typed `no switchport` (it used to drop it)
+    out = await _cli(client, pid, "SW1", "enable", "configure terminal", "interface GigabitEthernet1/0/2", "no switchport",
+                     "ip address 10.0.3.1 255.255.255.252", "end", "show running-config")
+    assert "interface GigabitEthernet1/0/2\n no switchport\n ip address 10.0.3.1 255.255.255.252" in out, out
