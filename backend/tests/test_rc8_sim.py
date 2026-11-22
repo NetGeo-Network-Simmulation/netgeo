@@ -72,7 +72,9 @@ async def test_console_loopback_is_a_port_ospf_advertises_and_it_survives_play(c
     show_if, routes = ("/interface print", "/ip route print") if nos == "routeros" else ("show ip interface brief", "show ip route")
     assert (await client.post(f"/api/lab/{pid}/run/stop")).status_code == 200  # Stop + Play rebuilds the lab from the store
     assert (await client.post(f"/api/lab/{pid}/step", json={"duration": 80})).status_code == 200
-    assert "lo" in await _cli(client, pid, "R1", show_if)
+    rows = (await _cli(client, pid, "R1", show_if)).splitlines()
+    lo = next(r for r in rows if " lo" in f" {r}" and "eth" not in r)
+    assert (" R lo0" in f" {lo}") if nos == "routeros" else lo.split()[-1] == "up", rows  # a loopback with an address is up
     assert "1.1.1.1/32" in await _cli(client, pid, "R1", routes)
     assert "2.2.2.2/32" in await _cli(client, pid, "R1", routes)
     ping = "/ping 2.2.2.2 count=1" if nos == "routeros" else "ping 2.2.2.2"

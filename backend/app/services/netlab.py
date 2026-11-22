@@ -198,7 +198,7 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
             iface_owner[i.id] = (n.id, i.name)
         for v in intent.get("virtual_ifaces") or []:  # console-made loopbacks/bridges (cliwriteback, N04)
             if isinstance(v, dict) and v.get("name") and v["name"] not in dev.interfaces:
-                net.add_iface(dev, str(v["name"]), [str(x) for x in v.get("ip") or []])
+                net.add_iface(dev, str(v["name"]), [str(x) for x in v.get("ip") or []]).virtual = True
 
         _apply_intent(net, dev, intent)
 
@@ -886,14 +886,24 @@ class _LabRun:
     task: asyncio.Task | None = None
     speed: float = 1.0              # sim-seconds per wall-second
     base: tuple[float, float] | None = None  # (sim now, monotonic) the pacing is measured from
+    offset: float = 0.0             # footer clock = lab clock + offset, so a mid-run rebuild keeps counting up (M02)
     # gate is *set* while running, *cleared* while paused; the driver awaits it.
     gate: asyncio.Event = field(default_factory=asyncio.Event)
+
+    @property
+    def now(self) -> float:
+        return self.lab.net.now + self.offset
+
+    def follow(self, lab: Lab) -> None:
+        """Move onto a rebuilt lab; the reported clock carries on from where it was."""
+        if lab is not self.lab:
+            self.offset, self.lab, self.base = self.now - lab.net.now, lab, None
 
     def status(self) -> dict:
         return {
             "project_id": self.project_id,
             "state": self.state,
-            "sim_time": round(self.lab.net.now, 6),
+            "sim_time": round(self.now, 6),
             "metrics": _lab_metrics(self.lab.net),
         }
 
@@ -909,7 +919,7 @@ class LabRunManager:
             get_bus().publish(
                 {
                     "type": "sim.tick",
-                    "t": round(run.lab.net.now, 6),
+                    "t": round(run.now, 6),
                     "metrics": _lab_metrics(run.lab.net),
                     "state": run.state,
                 },
@@ -929,7 +939,7 @@ class LabRunManager:
             if cur is None:  # invalidated by a topology edit: _drive rebuilds it from the store
                 return -1
             if cur is not run.lab:  # topology edit rebuilt the lab mid-run: carry on with the new lab, clock re-paced
-                run.lab, run.base = cur, None
+                run.follow(cur)
                 return 0
             mgr._last_used[run.project_id] = time.monotonic()
             return run.lab.do_run(until=until, max_events=_LAB_TICK_BATCH)
@@ -984,7 +994,7 @@ class LabRunManager:
             topo = await get_repo().topology(run.project_id)
         except NotFound:
             return False
-        run.lab, run.base = await run_in_threadpool(get_lab_manager().get, topo), None
+        run.follow(await run_in_threadpool(get_lab_manager().get, topo))
         return True
 
     def pause(self, project_id: str) -> dict:
@@ -1018,7 +1028,7 @@ class LabRunManager:
         else:
             run.state = "paused"
             run.gate.clear()
-            run.lab = await run_in_threadpool(get_lab_manager().get, topo)  # follow a mid-run topology edit
+            run.follow(await run_in_threadpool(get_lab_manager().get, topo))  # follow a mid-run topology edit
 
         n = await run_in_threadpool(self._batch, run)
         if n == 0:

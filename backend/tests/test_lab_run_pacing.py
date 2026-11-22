@@ -59,6 +59,7 @@ async def test_topology_edit_keeps_play_running_over_http(client):
     pid = await _ospf_triangle_line(client)
     assert (await client.post(f"/api/lab/{pid}/run?speed=10")).status_code == 200  # hellos every 10 s: the clock moves per event
     await asyncio.sleep(1.0)
+    s0 = (await client.get(f"/api/lab/{pid}/run/status")).json()
     r4 = await _mk_node(client, pid, "r4", "router", [_iface("eth0", ["10.0.34.1/30"])])
     r3 = next(n for n in (await client.get(f"/api/projects/{pid}/topology")).json()["nodes"] if n["name"] == "r3")
     r3e1 = await client.patch(f"/api/nodes/{r3['id']}", json={"interfaces": [*r3["interfaces"], _iface("eth1", ["10.0.34.2/30"])]})
@@ -66,7 +67,11 @@ async def test_topology_edit_keeps_play_running_over_http(client):
     e1 = next(i["id"] for i in r3e1.json()["interfaces"] if i["name"] == "eth1")
     await _mk_link(client, pid, r4["interfaces"][0]["id"], e1)
     s1 = (await client.get(f"/api/lab/{pid}/run/status")).json()
-    await asyncio.sleep(2.5)
+    seen = [s0["sim_time"], s1["sim_time"]]
+    for _ in range(25):
+        await asyncio.sleep(0.1)
+        seen.append((await client.get(f"/api/lab/{pid}/run/status")).json()["sim_time"])
+    assert seen == sorted(seen), seen  # the rebuilt lab's clock never jumps back to its settle time
     s2 = (await client.get(f"/api/lab/{pid}/run/status")).json()
     assert s2["state"] == "running", s2
     assert s2["sim_time"] > s1["sim_time"] + 5, (s1, s2)

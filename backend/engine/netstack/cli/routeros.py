@@ -484,7 +484,7 @@ def _apply(s: CliSession, path: tuple[str, ...], p: dict[str, str], on: bool) ->
     if path == ("interface", "bridge") and p.get("name"):
         # a bridge is a virtual port: it owns addresses and OSPF can advertise it as a stub network
         if on and p["name"] not in dev.interfaces:
-            s.net.add_iface(dev, p["name"])
+            s.net.add_iface(dev, p["name"]).virtual = True
         elif not on and (b := dev.interfaces.get(p["name"])) and b.attachment is None:
             del dev.interfaces[p["name"]]
             if isinstance(dev, Router):

@@ -138,6 +138,7 @@ def _sync_loopbacks(s: CliSession) -> None:
     dev = s.device
     for name, ips in want.items():
         ifc = dev.interfaces.get(name) or s.net.add_iface(dev, name)
+        ifc.virtual = True
         if ifc.attachment is None and ifc.ips != ips:
             ifc.ips = ips
             if isinstance(dev, Router):
