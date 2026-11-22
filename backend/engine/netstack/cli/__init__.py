@@ -133,7 +133,10 @@ class CliSession:
         if words[0] == "show":
             return self._cisco_show(low)
         if words[0] == "ping" and len(words) >= 2:
-            return self._do_ping(words[1], count=int(words[2]) if len(words) > 2 else 4)
+            n = words[words.index("repeat") + 1] if "repeat" in words[2:-1] else words[2] if len(words) == 3 else "4"
+            if not n.isdigit():
+                return f"% Invalid input detected: {line}\n"
+            return self._do_ping(words[1], count=int(n))
         if words[0] == "nslookup" and len(words) >= 2:
             return self._do_nslookup(words[1], words[2] if len(words) > 2 else "A")
         if words[0] in ("traceroute", "tracert") and len(words) >= 2:

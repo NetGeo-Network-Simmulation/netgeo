@@ -78,3 +78,10 @@ async def test_console_loopback_is_a_port_ospf_advertises_and_it_survives_play(c
     ping = "/ping 2.2.2.2 count=1" if nos == "routeros" else "ping 2.2.2.2"
     out = await _cli(client, pid, "R1", ping)
     assert "timeout" not in out.lower() and "100% packet loss" not in out, out
+
+
+async def test_frr_ping_repeat_is_a_count_not_a_python_error(client):
+    pid = await _pair(client, "frr")
+    await _cli(client, pid, "R1", "enable", "configure terminal", "interface eth0", "ip address 10.0.0.1/30", "end")
+    assert "Sending 1 ICMP" in await _cli(client, pid, "R1", "ping 10.0.0.1 repeat 1")
+    assert "invalid literal" not in (out := await _cli(client, pid, "R1", "ping 10.0.0.1 repeat x")) and "Invalid input" in out
