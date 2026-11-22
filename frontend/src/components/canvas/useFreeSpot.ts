@@ -6,11 +6,12 @@ import { pickSpot, type Rect, type Spot } from '@/lib/dockLayout';
  * zoom controls). Re-measured on any DOM/style change or resize, coalesced to one frame; the choice is a pure function of the layout,
  * so the minimap never jitters.
  */
-export function useFreeSpot(area: RefObject<HTMLElement | null>, box: { w: number; h: number }): Spot & { dockRight: number; dockBottom: number; lift: number } {
+export function useFreeSpot(area: RefObject<HTMLElement | null>, box: { w: number; h: number }): Spot & { dockRight: number; dockBottom: number; lift: number; narrow: boolean } {
   const [spot, setSpot] = useState<Spot>({ x: 12, y: 12 });
   const [dockRight, setDockRight] = useState(0);
   const [dockBottom, setDockBottom] = useState(0);
   const [lift, setLift] = useState(0);
+  const [narrow, setNarrow] = useState(false);
   useEffect(() => {
     let raf = 0;
     const measure = () => {
@@ -29,6 +30,8 @@ export function useFreeSpot(area: RefObject<HTMLElement | null>, box: { w: numbe
       const cr = document.querySelector('.react-flow__controls')?.getBoundingClientRect();
       if (cr) for (const o of occupied) if (o.x + o.w > a.width - 80 && o.w < a.width * 0.6 && o.y < cr.bottom - a.top && o.y + o.h > cr.top - a.top) dw = Math.max(dw, Math.round(a.width - o.x));
       setDockRight((cur) => (cur === dw ? cur : dw));
+      // Too little canvas left beside a docked panel for a minimap on top of the zoom controls and toolbar (RC8 N13).
+      setNarrow(a.width - dw < 700);
       // A docked bottom Console overlays the canvas: lift bottom-right controls above it (RC6 N04).
       const db = document.querySelector('[data-docked="bottom"]')?.getBoundingClientRect();
       const dh = db && db.height > 0 ? Math.max(0, Math.round(a.bottom - db.top)) : 0;
@@ -38,7 +41,11 @@ export function useFreeSpot(area: RefObject<HTMLElement | null>, box: { w: numbe
       setSpot((cur) => (next.x === cur.x && next.y === cur.y ? cur : next));
       // Zoom controls share the right edge: when the minimap takes the bottom-right corner they stack above it.
       const atBR = next.x + box.w >= a.width - dw - 24 && next.y + box.h >= a.height - dh - 24;
-      setLift(atBR ? box.h + 12 : 0);
+      // A wide toolbar can reach under the controls when the canvas is narrow: lift them above it (RC8 N13).
+      const tb = document.querySelector('[data-topo-toolbar]')?.getBoundingClientRect();
+      const overToolbar = tb && tb.width > 0 && a.width - dw - 15 - 34 < tb.right - a.left + 8 ? Math.max(0, Math.round(a.bottom - dh - 15 - tb.top + 8)) : 0;
+      const nextLift = Math.max(atBR ? box.h + 12 : 0, overToolbar);
+      setLift((cur) => (cur === nextLift ? cur : nextLift));
     };
     const schedule = () => { if (!raf) raf = requestAnimationFrame(measure); };
     const mo = new MutationObserver(schedule);
@@ -47,5 +54,5 @@ export function useFreeSpot(area: RefObject<HTMLElement | null>, box: { w: numbe
     schedule();
     return () => { mo.disconnect(); window.removeEventListener('resize', schedule); if (raf) cancelAnimationFrame(raf); };
   }, [area, box.w, box.h]);
-  return { ...spot, dockRight, dockBottom, lift };
+  return { ...spot, dockRight, dockBottom, lift, narrow };
 }

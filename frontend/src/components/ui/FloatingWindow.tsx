@@ -9,14 +9,36 @@
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { PanelBottom, PanelRight, AppWindow, Minus, Maximize2 } from 'lucide-react';
-import { clampRect, loadDock, resizeRect, saveDock, snapMove, type DockMode, type DockState, type Rect } from '@/lib/dockLayout';
+import { clampRect, loadDock, pickSpot, resizeRect, saveDock, snapMove, type DockMode, type DockState, type Rect } from '@/lib/dockLayout';
 import { cn } from '@/lib/cn';
 import { zc } from '@/theme/z';
 
 const vp = () => ({ w: window.innerWidth, h: window.innerHeight });
 
+// The Console is itself the bottom dock it is leaving, so it must not count it as an obstacle.
+const overlaysFor = (panel: string) => [...document.querySelectorAll(panel === 'console-drawer' ? '[data-topo-toolbar], [data-docked="right"], [data-floating-window]' : '[data-topo-toolbar], [data-docked="bottom"], [data-floating-window]')];
+
+// The app header stays reachable: a window never opens over it.
+const headerPx = () => Math.max(0, Math.round((document.querySelector('header')?.getBoundingClientRect().bottom ?? 12) - 12));
+
+/** `rect` itself if it covers none of the bottom toolbar, the docked Console or another floating window; else the nearest free spot of its size (RC8 M08). */
+export function clearOfOverlays(rect: Rect, others: Element[] = overlaysFor('')): Rect {
+  const occupied: Rect[] = others.map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0).map((r) => ({ x: r.left, y: r.top, w: r.width, h: r.height }));
+  const hit = (a: Rect, b: Rect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  if (!occupied.some((o) => hit(rect, o))) return rect;
+  // A wide band (the docked Console) leaves a short strip above it: shrink the window to fit that strip rather than hide the columns under it.
+  const band = occupied.filter((o) => o.w > vp().w * 0.5 && o.y > 100).reduce((m, o) => Math.min(m, o.y - 24), Infinity);
+  const fitted = { ...rect, h: Math.max(200, Math.min(rect.h, band - headerPx())) };
+  const spot = pickSpot(occupied, { w: fitted.w, h: fitted.h }, vp(), 12);
+  return clampRect({ ...fitted, ...spot, y: Math.max(spot.y, 12 + headerPx()) }, vp().w, vp().h);
+}
+
 export function useDock(panel: string, fallback: DockState) {
-  const [state, setState] = useState<DockState>(() => loadDock(panel, fallback));
+  const [state, setState] = useState<DockState>(() => {
+    const s = loadDock(panel, fallback);
+    // Nothing saved yet and it starts floating: open it on free ground, not on the toolbar or ledger (RC8 M08).
+    return s === fallback && s.mode === 'floating' ? { ...s, rect: clearOfOverlays(s.rect, overlaysFor(panel)) } : s;
+  });
   // Always write against the latest state so two quick changes (mode then rect) never clobber each other.
   const ref = useRef(state);
   ref.current = state;
@@ -33,7 +55,7 @@ export function useDock(panel: string, fallback: DockState) {
     mode: state.mode,
     rect: state.rect,
     collapsed: state.collapsed === true,
-    setMode: (mode: DockMode) => update({ mode }),
+    setMode: (mode: DockMode) => update(mode === 'floating' ? { mode, rect: clearOfOverlays(ref.current.rect, overlaysFor(panel)) } : { mode }),
     setRect: (rect: Rect) => update({ rect: clampRect(rect, vp().w, vp().h) }),
     setCollapsed: (collapsed: boolean) => update({ collapsed }),
   };

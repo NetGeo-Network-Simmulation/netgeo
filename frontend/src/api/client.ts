@@ -1285,6 +1285,7 @@ export interface DevicePack {
   version: string;
   categories: string[];
   device_count: number;
+  module_count?: number;
   enabled_by_default: boolean;
   source_note: string;
   summary?: string;

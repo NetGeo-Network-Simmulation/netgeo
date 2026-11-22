@@ -113,14 +113,17 @@ export function isImported(node: NodeModel): boolean {
 }
 
 /**
- * Cheap lint over the twin: interfaces with no IP, and imported devices with no
+ * Cheap lint over the twin: cabled interfaces with no IP, and imported devices with no
  * links yet. Deliberately conservative — false positives erode trust.
  */
 export function deriveValidationIssues(nodes: NodeModel[], links: LinkModel[]): ValidationIssue[] {
   const wiredNodes = new Set<string>();
   const ifaceOwner = new Map<string, string>();
+  const linkedIfaces = new Set<string>();
   for (const n of nodes) for (const i of n.interfaces) ifaceOwner.set(i.id, n.id);
   for (const l of links) {
+    linkedIfaces.add(l.a_iface);
+    linkedIfaces.add(l.b_iface);
     const a = ifaceOwner.get(l.a_iface);
     const b = ifaceOwner.get(l.b_iface);
     if (a) wiredNodes.add(a);
@@ -130,7 +133,8 @@ export function deriveValidationIssues(nodes: NodeModel[], links: LinkModel[]): 
   const issues: ValidationIssue[] = [];
   for (const n of nodes) {
     for (const i of n.interfaces) {
-      if (i.ip.length === 0) {
+      // An empty, unlinked port is normal (RC8 N05); only a cabled port without an address is worth a warning.
+      if (i.ip.length === 0 && (i.peer_link_id != null || linkedIfaces.has(i.id))) {
         issues.push({
           id: `noip:${i.id}`,
           severity: 'warning',

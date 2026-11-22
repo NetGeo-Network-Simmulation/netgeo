@@ -88,6 +88,15 @@ describe('label LOD + anchors + gateway', () => {
   });
 });
 
+describe('avoidNodes captions (RC8 M21)', () => {
+  it('bows around a caption box but ignores the cable ends own caption', () => {
+    const c = new Map([['a', { x: 0, y: 0 }], ['b', { x: 400, y: 0 }], ['c#cap', { x: 200, y: 10 }], ['a#cap', { x: 20, y: 5 }]]);
+    expect(Math.abs(avoidNodes([{ id: 'ab', source: 'a', target: 'b' }], c, new Map([['ab', 0]])).get('ab')!)).toBeGreaterThan(20);
+    const own = new Map([['a', { x: 0, y: 0 }], ['b', { x: 400, y: 0 }], ['a#cap', { x: 20, y: 5 }]]);
+    expect(avoidNodes([{ id: 'ab', source: 'a', target: 'b' }], own, new Map([['ab', 0]])).get('ab')).toBe(0);
+  });
+});
+
 describe('avoidNodes (RC7 M21)', () => {
   const centers = new Map([['a', { x: 0, y: 0 }], ['b', { x: 400, y: 0 }], ['c', { x: 200, y: 10 }], ['d', { x: 200, y: 300 }]]);
   it('bows a straight link that passes through another node, away from it', () => {

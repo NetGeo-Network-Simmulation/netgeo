@@ -68,3 +68,15 @@ describe('window controls', () => {
     expect(document.activeElement).toBe(opener);
   });
 });
+
+describe('clearOfOverlays (RC8 M08)', () => {
+  it('keeps a clear rect and moves one that sits on the toolbar', async () => {
+    const { clearOfOverlays } = await import('./FloatingWindow');
+    const tb = document.createElement('div');
+    tb.getBoundingClientRect = () => ({ left: 0, top: 600, width: 400, height: 40, right: 400, bottom: 640, x: 0, y: 600, toJSON() {} }) as DOMRect;
+    const r = { x: 100, y: 100, w: 300, h: 200 };
+    expect(clearOfOverlays(r, [tb])).toEqual(r);
+    const moved = clearOfOverlays({ x: 50, y: 500, w: 300, h: 200 }, [tb]);
+    expect(moved.y + 200 <= 600 || moved.x >= 400).toBe(true);
+  });
+});

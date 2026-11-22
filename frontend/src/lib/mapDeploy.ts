@@ -13,6 +13,7 @@ import { useTopologyStore } from '@/store/topologyStore';
 import { haversineM } from '@/store/mapStore';
 import { useRfStore } from '@/store/rfStore';
 import { useUiStore } from '@/store/uiStore';
+import { freeSpot, edgeSegments } from '@/lib/placeDevice';
 
 // ponytail: haversine already in mapStore — reuse, don't copy
 
@@ -79,17 +80,12 @@ export function autoName(nodes: Iterable<NodeModel>, kind: NodeKind): string {
 
 /**
  * Find a non-colliding canvas position for a new node.
- * Offset from upstream by (160, 120), shifting by 40px for each collision.
+ * Offset from upstream by (160, 120), then the nearest free spot clear of nodes and cables (RC8 N14/N15).
  */
-function canvasPos(upstream: NodeModel | null, existing: NodeModel[]): { x: number; y: number } {
-  const base = upstream ? { x: upstream.x + 160, y: upstream.y + 120 } : { x: 120, y: 120 };
-  const occupied = new Set(existing.map((n) => `${Math.round(n.x)},${Math.round(n.y)}`));
-  let { x, y } = base;
-  let tries = 0;
-  while (occupied.has(`${Math.round(x)},${Math.round(y)}`) && tries < 20) {
-    x += 40; y += 40; tries++;
-  }
-  return { x, y };
+function canvasPos(upstream: NodeModel | null): { x: number; y: number } {
+  const { nodes, links } = useTopologyStore.getState();
+  const base = upstream ? { x: upstream.x + 160 + 72, y: upstream.y + 120 + 60 } : { x: 120 + 72, y: 120 + 60 };
+  return freeSpot({ ...base, segments: edgeSegments(nodes, links.values()) }, nodes.values());
 }
 
 /**
@@ -203,7 +199,7 @@ export async function deployAt(
   const nodeList = Array.from(nodes.values());
 
   const upstream = nearestUpstream(nodeList, lat, lon, kind);
-  const { x, y } = canvasPos(upstream, nodeList);
+  const { x, y } = canvasPos(upstream);
   const name = autoName(nodeList, kind);
 
   const created = await nodesApi.create({
@@ -268,7 +264,7 @@ export async function placeMapDevice(
   const nodeList = Array.from(useTopologyStore.getState().nodes.values());
   const tower = kind === 'tower';
   const label = { ap: 'AP', tower: 'TWR', cpe: 'CPE' }[kind];
-  const { x, y } = canvasPos(null, nodeList);
+  const { x, y } = canvasPos(null);
   const created = await nodesApi.create({
     project_id: projectId,
     name: `${label}-${nodeList.filter((n) => n.name.startsWith(`${label}-`)).length + 1}`,

@@ -1,5 +1,5 @@
 import type { SVGProps } from 'react';
-import type { NodeKind, NodeModel } from '@/api/types';
+import type { NodeModel } from '@/api/types';
 
 export type NetworkIconKind =
   | 'router'
@@ -22,14 +22,19 @@ export type NetworkIconKind =
 /** Every drawable kind, for tests and the contact sheet. */
 export const NETWORK_ICON_KINDS: NetworkIconKind[] = ['router', 'switch-l2', 'switch-l3', 'firewall', 'server', 'olt', 'onu', 'ap', 'ptp-radio', 'desktop', 'laptop', 'cloud', 'modem', 'tower', 'phone', 'rack'];
 
-export function networkIconKind(node: Pick<NodeModel, 'kind' | 'name' | 'device_type_id'>): NetworkIconKind {
+/** A Map-placed tower is kind 'ap' + intent.map_role 'tower' (RC8 N14). */
+const isTower = (node: Pick<NodeModel, 'intent'>) => node.intent?.map_role === 'tower';
+
+export function networkIconKind(node: Pick<NodeModel, 'kind' | 'name' | 'device_type_id'> & Pick<Partial<NodeModel>, 'intent'>): NetworkIconKind {
+  if (isTower(node)) return 'tower';
   const hint = `${node.name} ${node.device_type_id ?? ''}`.toLowerCase();
   if (node.kind === 'switch') return /(?:l3|layer[ -]?3|core|distribution)/.test(hint) ? 'switch-l3' : 'switch-l2';
   if (node.kind === 'cpe') return /(?:onu|ont)/.test(hint) ? 'onu' : 'ptp-radio';
   if (node.kind === 'ap') return /(?:ptp|radio|bridge|backhaul)/.test(hint) ? 'ptp-radio' : 'ap';
   // Pack ONU/ONT devices are kind 'host' (RC6 N05): word-boundary match so "front" does not hit.
   if (node.kind === 'host') return /(?:^|[^a-z])(?:onu|ont)(?:[^a-z]|$)/.test(hint) ? 'onu' : /laptop|notebook/.test(hint) ? 'laptop' : 'desktop';
-  return node.kind as Exclude<NodeKind, 'switch' | 'cpe' | 'ap' | 'host'>;
+  // Pack icon keys ("cell-site", "olt-chassis") reach here as kind (RC8 N01): unknown -> generic, never undefined.
+  return node.kind in GLYPHS ? (node.kind as NetworkIconKind) : 'switch-l2';
 }
 
 // Pack categories whose id segment is not a plural word: shown as the canvas-pt labels ("wireless-ap" used to print "Wirelessap").
@@ -37,7 +42,8 @@ const CATEGORY_LABEL: Record<string, string> = { wirelessap: 'Access point', acc
 const CATEGORY = new Set(['routers', 'switches', 'firewalls', 'servers', 'hosts', 'olts', 'onus', 'access-points', 'accesspoints', 'cpes']);
 
 /** Caption under the node name: first device_type_id segment in sentence case ("Juniper"); pack categories ("ROUTERS") become the singular ("Router"), whatever the data casing. No device type -> no caption. */
-export function vendorBadge(node: Pick<NodeModel, 'name' | 'device_type_id'>): string {
+export function vendorBadge(node: Pick<NodeModel, 'name' | 'device_type_id'> & Pick<Partial<NodeModel>, 'intent'>): string {
+  if (isTower(node)) return 'Tower';
   const w = (node.device_type_id?.split(':', 1)[0] ?? '').replace(/[^a-z0-9]/gi, '').toLowerCase();
   if (CATEGORY_LABEL[w]) return CATEGORY_LABEL[w];
   const one = CATEGORY.has(w) ? w.slice(0, w.endsWith('ches') ? -2 : -1) : w;

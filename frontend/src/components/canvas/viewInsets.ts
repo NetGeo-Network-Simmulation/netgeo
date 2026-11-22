@@ -63,3 +63,13 @@ export function overlayRects(canvasEl: Element): Rect[] {
     return w > 0 && h > 0 && r.right > c.left && r.left < c.right && r.bottom > c.top && r.top < c.bottom && !(w >= c.width * 0.9 && h >= c.height * 0.9);
   });
 }
+
+/**
+ * Viewport that shows `b` (flow coords) inside the canvas minus `i`, at most `maxZoom` and never below `minZoom`.
+ * Below the floor the graph is NOT shrunk further: its top-left lines up with the visible rect and the user pans (RC8 N17).
+ */
+export function fitViewport(b: { x: number; y: number; width: number; height: number }, canvas: { width: number; height: number }, i: Insets, minZoom: number, maxZoom = 1) {
+  const w = canvas.width - i.left - i.right, h = canvas.height - i.top - i.bottom;
+  const zoom = Math.min(maxZoom, Math.max(minZoom, Math.min(w / b.width, h / b.height)));
+  return { zoom, x: i.left - b.x * zoom + Math.max(0, (w - b.width * zoom) / 2), y: i.top - b.y * zoom + Math.max(0, (h - b.height * zoom) / 2) };
+}

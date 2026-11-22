@@ -89,3 +89,11 @@ describe('coverInsets (F06)', () => {
     expect(i.top).toBe(16);
   });
 });
+
+describe('freeSpot vs cables (RC8 N15)', () => {
+  it('never lands on a cable running through the view centre', () => {
+    const segments: [{ x: number; y: number }, { x: number; y: number }][] = [[{ x: 0, y: 300 }, { x: 800, y: 300 }]];
+    const p = freeSpot({ x: 400, y: 300, segments }, []);
+    expect(p.y + 120 < 296 || p.y > 304).toBe(true);
+  });
+});

@@ -19,7 +19,7 @@ import { cn } from '@/lib/cn';
 
 const TYPE_STYLES: Record<string, string> = {
   PACKET_TX: 'text-sky-300/90',
-  PACKET_RX: 'text-emerald-300/90',
+  PACKET_RX: 'text-success',
   TIMER: 'text-fg/40',
 };
 
