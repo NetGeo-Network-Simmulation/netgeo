@@ -196,6 +196,9 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
                 if "native" in vcfg:
                     iface.native_vlan = int(vcfg["native"])
             iface_owner[i.id] = (n.id, i.name)
+        for v in intent.get("virtual_ifaces") or []:  # console-made loopbacks/bridges (cliwriteback, N04)
+            if isinstance(v, dict) and v.get("name") and v["name"] not in dev.interfaces:
+                net.add_iface(dev, str(v["name"]), [str(x) for x in v.get("ip") or []])
 
         _apply_intent(net, dev, intent)
 

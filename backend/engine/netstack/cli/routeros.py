@@ -122,9 +122,10 @@ MENUS: dict[tuple[str, ...], Menu] = {
                                        "ignore-as-path-len multipath always-compare-med", "name as router-id"),
     ("routing", "bgp", "connection"): _m(
         "list", _BGP_COMMON + " instance remote.address remote.port remote.as remote.ttl remote.allowed-as "
-        "local.address local.port local.ttl local.role tcp-md5-key connect listen",
+        "local.address local.port local.ttl local.role tcp-md5-key connect listen router-id",
         "name remote.address remote.as local.role"),
     ("routing", "bgp", "template"): _m("list", _BGP_COMMON, "name as"),
+    ("routing", "bgp", "session"): _m("view"),
     ("routing", "bgp", "vpn"): _m("list", "name instance route-distinguisher vrf label-allocation-policy "
                                   "import.route-targets export.route-targets import.filter-chain "
                                   "export.filter-select export.filter-chain export.redistribute",
@@ -555,15 +556,44 @@ def _sync_ospf(s: CliSession) -> None:
             proc.start(s.net)
 
 
+def _sync_bgp(s: CliSession) -> None:
+    """``/routing bgp connection`` rows (``as`` from the row, its template or the instance) -> the BGP speaker (N02)."""
+    from engine.netstack.cli import cfgsim
+
+    if not isinstance(s.device, Router):
+        return
+    on = lambda leaf: [r.stored for r in _cfg_rows(s.runcfg, ("routing", "bgp", leaf), MENUS[("routing", "bgp", leaf)]) if not r.off]  # noqa: E731
+    inst, tmpl = on("instance"), {t.get("name"): t for t in on("template")}
+    cfg: dict = {"asn": None, "router_id": None, "neighbors": {}, "networks": [], "connected": False}
+    for c in on("connection"):
+        base = tmpl.get((c.get("templates") or "default").split(",")[0], {})
+        asn = c.get("as") or base.get("as") or (inst[0].get("as") if inst else None)
+        try:
+            cfg["neighbors"][IPv4Address(c["remote.address"].split("/")[0])] = int(c["remote.as"])
+            cfg["asn"] = cfg["asn"] or int(asn)
+        except (KeyError, TypeError, ValueError):
+            continue
+        cfg["router_id"] = cfg["router_id"] or c.get("router-id") or base.get("router-id")
+        red = (c.get("output.redistribute") or base.get("output.redistribute") or "").split(",")
+        cfg["connected"] |= "connected" in red
+        cfg["networks"] += [n for n in (_norm_net(x) for x in (c.get("output.network") or "").split(",")) if n]
+    cfg["networks"] = [IPv4Network(n) for n in cfg["networks"]]
+    cfg["router_id"] = cfg["router_id"] or (inst[0].get("router-id") if inst else None)
+    cfgsim.apply_bgp(s, cfg if cfg["asn"] else None)
+
+
 def _resync(s: CliSession, path: tuple[str, ...], old: dict | None, new: dict | None) -> None:
     if path[:2] == ("routing", "ospf"):
         return _sync_ospf(s)
+    if path[:2] == ("routing", "bgp"):
+        return _sync_bgp(s)
     if old is not None and old.get("disabled") not in _YES:
         _apply(s, path, old, False)
     if new is not None and new.get("disabled") not in _YES:
         _apply(s, path, new, True)
     if path == ("ip", "address"):
         _sync_ospf(s)  # a template given by `networks=` follows the port addresses
+        _sync_bgp(s)   # output.redistribute=connected follows them too
 
 
 # =============================== item commands ==================================

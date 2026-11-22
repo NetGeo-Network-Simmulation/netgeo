@@ -638,6 +638,12 @@ class CliSession:
             ):
                 rows.append(f"{n}  {ip!s:<40} {mac:<20} {ifname}")
             return "\n".join(rows) + "\n"
+        if low == "/routing bgp session print":
+            proc = self._proc("bgp")
+            rows = ["#  REMOTE-ADDRESS  REMOTE-AS  STATE        PREFIX-COUNT"]
+            for n, p in enumerate(proc.summary_rows() if proc else []):
+                rows.append(f"{n}{' E' if p['state'] == 'established' else '  '} {p['neighbor']:<15} {p['remote_as']:<10} {p['state']:<12} {p['prefixes_received']}")
+            return "\n".join(rows) + "\n" if len(rows) > 1 else ""
         if low == "/routing ospf neighbor print":
             proc = self._proc("ospf")
             rows = ["#  INSTANCE  AREA  ADDRESS      ROUTER-ID    STATE"]
