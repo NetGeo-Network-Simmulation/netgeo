@@ -207,7 +207,8 @@ def apply_bgp(s: CliSession, cfg: dict | None) -> None:
         cur.from_cli = True
     elif cfg["router_id"]:
         cur.router_id = cfg["router_id"]
-    for ip in [ip for ip in cur.peers if ip not in cfg["neighbors"]]:
+    mine = getattr(cur, "from_cli", False)  # a speaker built from intent.bgp only gains console peers/networks
+    for ip in [ip for ip in cur.peers if mine and ip not in cfg["neighbors"]]:
         cur.shutdown_neighbor(net, ip)
         del cur.peers[ip]
     for ip, ras in cfg["neighbors"].items():
@@ -221,6 +222,8 @@ def apply_bgp(s: CliSession, cfg: dict | None) -> None:
     nets = list(dict.fromkeys(cfg["networks"]))
     if cfg["connected"]:
         nets += [i.network for ifc in dev.interfaces.values() for i in ifc.ips if i.network not in nets]
+    if not mine:
+        nets = list(dict.fromkeys([*(p for p, _c, _o in cur.networks), *nets]))
     if [p for p, _c, _o in cur.networks] != nets:
         keep = {p: (c, o) for p, c, o in cur.networks}
         cur.networks = [(p, *keep.get(p, ((), "igp"))) for p in nets]
