@@ -183,7 +183,7 @@ function PingTool() {
             {m.data.src} → {m.data.dst}
           </p>
           {m.data.rtts_ms.map((rtt, i) => (
-            <p key={i} className="text-emerald-300/90">
+            <p key={i} className="text-success">
               reply seq={i + 1} time={rtt} ms
             </p>
           ))}
@@ -234,7 +234,7 @@ function TraceTool() {
           {m.data.hops.map((h) => (
             <p key={h.hop}>
               <span className="text-fg/40">{String(h.hop).padStart(2)} </span>
-              <span className={h.address ? 'text-emerald-300/90' : 'text-fg/30'}>
+              <span className={h.address ? 'text-success' : 'text-fg/30'}>
                 {h.address ?? '*'}
               </span>
               {h.rtt_ms !== null && <span className="text-fg/50"> {h.rtt_ms} ms</span>}
@@ -351,7 +351,7 @@ function CaptureTool() {
                     </td>
                     <td className="px-1 py-0.5 uppercase text-fg/50">{r.dir}</td>
                     <td className="whitespace-nowrap px-1 py-0.5 text-fg/50">{r.iface}</td>
-                    <td className="truncate px-2 py-0.5 text-emerald-200/85">{r.info}</td>
+                    <td className="truncate px-2 py-0.5 text-success">{r.info}</td>
                   </tr>
                 ))}
             </tbody>
@@ -417,8 +417,8 @@ function ConversationView({ records }: { records: CaptureRecord[] }) {
           <tbody>
             {rows.map((c) => (
               <tr key={`${c.a}|${c.b}|${c.proto}`} className="border-b border-fg/5">
-                <td className="px-2 py-0.5 text-emerald-200/85">{c.a}</td>
-                <td className="px-2 py-0.5 text-emerald-200/85">{c.b}</td>
+                <td className="px-2 py-0.5 text-success">{c.a}</td>
+                <td className="px-2 py-0.5 text-success">{c.b}</td>
                 <td className="px-2 py-0.5 uppercase text-fg/55">{c.proto}</td>
                 <td className="px-2 py-0.5 text-right text-fg/60">{c.frames}</td>
                 <td className="px-2 py-0.5 text-right text-fg/60">{c.bytes}</td>
