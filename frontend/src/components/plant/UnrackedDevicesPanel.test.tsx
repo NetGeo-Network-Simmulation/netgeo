@@ -59,7 +59,8 @@ describe('UnrackedDevicesPanel', () => {
     expect(heightInput.disabled).toBe(true);
 
     act(() => combo.click());
-    const option = Array.from(container.querySelectorAll('[role="option"]')).find((o) => o.textContent === 'pole')!;
+    // the Select listbox is portalled to document.body
+    const option = Array.from(document.querySelectorAll('[role="option"]')).find((o) => o.textContent === 'pole')!;
     await act(async () => {
       option.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await Promise.resolve();
