@@ -222,7 +222,7 @@ def apply_bgp(s: CliSession, cfg: dict | None) -> None:
             cur._begin_connect(net, cur.peers[ip])
     nets = list(dict.fromkeys(cfg["networks"]))
     if cfg["connected"]:
-        nets += [i.network for ifc in dev.interfaces.values() for i in ifc.ips if i.network not in nets]
+        nets += [i.network for ifc in dev.interfaces.values() if not ifc.uncabled for i in ifc.ips if i.network not in nets]
     if not mine:
         nets = list(dict.fromkeys([*(p for p, _c, _o in cur.networks), *nets]))
     if [p for p, _c, _o in cur.networks] != nets:

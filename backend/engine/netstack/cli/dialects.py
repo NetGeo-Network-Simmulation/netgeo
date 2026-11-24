@@ -135,6 +135,12 @@ class CiscoDialect(Dialect):
         if rc.is_comment(stmt):
             return ""
         shape = rc.match(stmt, s.stack)
+        if (shape is None and s.device.nos == "frr" and s.stack and s.stack[-1][1].startswith("router bgp ")
+                and rc.match(stmt, [*s.stack, (1, "address-family ipv4 unicast")])):
+            af = [*s.stack]  # FRR: ipv4 unicast is implicit directly under router bgp; the mode stays (R05)
+            rc.feed(af, "address-family ipv4 unicast")
+            rc.feed(af, stmt)
+            return ""
         ctx = tuple(t for i, t in s.stack if shape and i < shape.indent)
         if shape is not None and (ctx, stmt) in rc.statements():
             rc.feed(s.stack, stmt)           # already running: accept, only the mode moves

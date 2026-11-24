@@ -765,6 +765,8 @@ class Router(L3Device):
         self.routes = [r for r in self.routes if r.source != "connected"]
         self.routes6 = [r for r in self.routes6 if r.source != "connected"]
         for iface in self.interfaces.values():
+            if iface.uncabled:  # R07: a port whose cable was removed is not a connected network
+                continue
             for ip in iface.ips:
                 self.routes.append(
                     Route(
@@ -2061,7 +2063,11 @@ class Router(L3Device):
 
     # ----- introspection ---------------------------------------------------------------------
     def route_table_rows(self) -> list[dict]:
-        return [r.as_dict() for r in sorted(
+        """RIB rows; ``active``: the lowest distance for its prefix, the one :meth:`lookup` forwards on (R06)."""
+        best: dict = {}
+        for r in self.routes:
+            best[r.prefix] = min(best.get(r.prefix, r.ad), r.ad)
+        return [{**r.as_dict(), "active": r.ad == best[r.prefix]} for r in sorted(
             self.routes, key=lambda r: (r.prefix.network_address, r.prefix.prefixlen, r.ad)
         )]
 

@@ -179,6 +179,7 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
         vlans = intent.get("vlans") or {}
         for i in n.interfaces:
             iface = net.add_iface(dev, i.name, list(i.ip))
+            iface.wants_cable = True
             if i.mac:
                 try:
                     from engine.netstack.addr import MacAddr
@@ -382,6 +383,7 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
             keepalive_interval=float(bgp_cfg.get("keepalive", 30.0)),
             ebgp_requires_policy=bool(bgp_cfg.get("ebgp_requires_policy", False)),
         )
+        proc.from_cli = bool(bgp_cfg.get("console"))  # the console edits/removes its peers after a rebuild (R02)
         rmaps: dict[str, RouteMap] = {}
         for name, entries in (bgp_cfg.get("route_maps") or {}).items():
             try:
@@ -394,7 +396,7 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
                 rm_in, rm_out = nb.get("route_map_in"), nb.get("route_map_out")
                 proc.add_neighbor(
                     nb["ip"],
-                    int(nb["asn"]),
+                    int(nb["asn"] if "asn" in nb else nb["remote_as"]),  # templates/UI write remote_as
                     rr_client=bool(nb.get("rr_client", False)),
                     prefix_list_in=nb.get("prefix_list_in"),
                     prefix_list_out=nb.get("prefix_list_out"),

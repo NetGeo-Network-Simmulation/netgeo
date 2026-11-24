@@ -653,6 +653,7 @@ export const labApi = {
     http.post<StepResponse>(`/lab/${projectId}/step`, body).then((r) => r.data),
   seek: (projectId: string, seq: number) =>
     http.post<SeekResponse>(`/lab/${projectId}/seek`, { seq }).then((r) => r.data),
+  /** `fromSeq` -1: the newest `limit` records (a live view), else the records after `fromSeq`. */
   ledger: (projectId: string, fromSeq = 0, limit = 300) =>
     http
       .get<LedgerResponse>(`/lab/${projectId}/ledger`, {

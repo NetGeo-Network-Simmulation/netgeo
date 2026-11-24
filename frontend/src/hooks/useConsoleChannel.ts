@@ -43,6 +43,7 @@ export function useConsoleChannel(nodeId: string | null): ConsoleSession {
     setPtyState('command');
     const channel = consoleChannel(nodeId);
     channelRef.current = channel;
+    let greeted = false;
 
     const emit: ConsoleListener = (chunk, kind) => listeners.current.forEach((fn) => fn(chunk, kind));
     const setPrompt = (p: string) => {
@@ -59,7 +60,9 @@ export function useConsoleChannel(nodeId: string | null): ConsoleSession {
         // Backend greets with a `banner` (carrying the device prompt) and
         // reports failures via `error`; both are plain text to display.
         if (ev.type === 'banner' && ev.prompt) promptRef.current = ev.prompt;
-        emit(ev.text, 'text');
+        // every auto-reconnect is greeted again: print the banner once per console (R14)
+        if (ev.type === 'error' || !greeted) emit(ev.text, 'text');
+        if (ev.type === 'banner') greeted = true;
         if (ev.type === 'banner') setPtyState(ev.pty ? 'available' : 'command');
       } else if (ev.type === 'prompt') {
         setPrompt(ev.prompt);

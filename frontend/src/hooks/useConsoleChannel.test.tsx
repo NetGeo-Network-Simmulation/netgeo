@@ -92,3 +92,23 @@ describe('useConsoleChannel PTY negotiation', () => {
     expect(channel.sent).toContainEqual({ type: 'pty_close' });
   });
 });
+
+describe('useConsoleChannel banner', () => {
+  it('prints the banner once although every reconnect greets again (RC9 R14)', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    const out: string[] = [];
+    function Harness() {
+      const session = useConsoleChannel('node-1');
+      useEffect(() => session.subscribe((c, k) => out.push(`${k}:${c}`)), []);
+      return null;
+    }
+    await act(async () => root.render(<Harness />));
+    act(() => {
+      for (let i = 0; i < 3; i++) channel.emit({ type: 'banner', text: 'HostPC1 (forgeos) console\n', prompt: 'h> ' });
+    });
+    expect(out.filter((l) => l.includes('console'))).toHaveLength(1);
+    act(() => root.unmount());
+  });
+});

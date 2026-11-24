@@ -294,12 +294,12 @@ def _route_rows(s: CliSession, cfg: list[Row]) -> list[Row]:
                         and c.stored.get("gateway") in (r["next_hop"], r["iface"])), None)
         if hit:
             left.remove(hit)
-            hit.flags, hit.props = "As", {**hit.props, "gateway": hit.stored.get("gateway", gw), "distance": dist}
+            hit.flags, hit.props = ("A" if r["active"] else "") + "s", {**hit.props, "gateway": hit.stored.get("gateway", gw), "distance": dist}
             rows.append(hit)
         else:
             static = r["source"] == "static"
             st = {"dst-address": r["prefix"], "gateway": gw}
-            rows.append(Row(st, {"distance": dist}, ("" if static else "D") + "A" + code, None, not static))
+            rows.append(Row(st, {"distance": dist}, ("" if static else "D") + ("A" if r["active"] else "") + code, None, not static))
     for c in left:
         c.flags = ("X" if c.off else "") + "s"
         c.props.setdefault("dst-address", "0.0.0.0/0")
@@ -759,8 +759,8 @@ def _remove(s: CliSession, path: tuple[str, ...], m: Menu, args: list[tuple[str,
         _resync(s, path, r.stored, None)
     for i in sorted({r.line for r in hit if r.line is not None}, reverse=True):
         del s.runcfg.lines[i]
-    if path[:2] == ("routing", "ospf"):
-        _sync_ospf(s)  # the rows are gone only now
+    if path[:2] in (("routing", "ospf"), ("routing", "bgp")):
+        _resync(s, path, None, None)  # the rows are gone only now (R02: a removed bgp connection left its session)
     return ""
 
 

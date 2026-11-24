@@ -198,6 +198,8 @@ def _context(node: Node, version: str, vendor: str | None = None) -> dict:
     # VRFs + an iBGP neighbor mean an MPLS L3VPN PE, so those neighbors carry VPNv4 and
     # the IGP-facing, non-VRF ports run a label transport (LDP).
     bgp = intent.get("bgp") or {}
+    if bgp.get("neighbors"):  # the console/sim store a neighbor's AS as "asn", templates read "remote_as" (R01)
+        bgp = {**bgp, "neighbors": [{"remote_as": n.get("asn"), **n} for n in bgp["neighbors"]]}
     rid = bgp.get("router_id")
     source_if = next((i["name"] for i in interfaces
                       if i["loopback"] and any(_ip_only(a) == rid for a in i["ip"])), None)
@@ -234,7 +236,7 @@ def _context(node: Node, version: str, vendor: str | None = None) -> dict:
         "target_version": version,
         "interfaces": interfaces,
         # intent sub-trees (see config-gen/forgeos/schema.md)
-        "bgp": intent.get("bgp"),
+        "bgp": bgp or intent.get("bgp"),
         "ospf": ospf,
         "isis": isis,
         "vrfs": vrfs,
@@ -363,20 +365,25 @@ def export_project(nodes: list[Node], vendor: str | None) -> dict[str, str]:
     out: dict[str, str] = {}
     for node in sorted(nodes, key=lambda n: n.name):
         try:
-            v = vendor_for(node, vendor)
-            # the console's running-config (cliwriteback) is the truth for the node's own dialect
-            stored = (node.intent or {}).get("console_config")
-            out[node.name] = stored if stored and v == str(node.nos).lower() else render(node, v)
+            out[node.name] = live_config(node, vendor)
         except ConfigGenError:
             continue
     return out
+
+
+def live_config(node: Node, vendor: str | None = None, version: str | None = None) -> str:
+    """The node's config in ``vendor``: the console's running-config (cliwriteback) is the truth for the node's own
+    dialect, config-gen renders the rest. One source for Config Center, Export and the dock Config tab (R01)."""
+    v = vendor_for(node, vendor)
+    stored = (node.intent or {}).get("console_config")
+    return stored if stored and v == str(node.nos).lower() and version is None else render(node, v, version)
 
 
 def build_artifact(
     node: Node, requested_vendor: str | None, version: str | None = None
 ) -> ConfigArtifact:
     vendor = vendor_for(node, requested_vendor)
-    content = render(node, vendor, version)
+    content = live_config(node, vendor, version)
     return ConfigArtifact(
         id=new_id(),
         node_id=node.id,
