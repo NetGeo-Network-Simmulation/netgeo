@@ -13,6 +13,7 @@
  * Real graph/window state lives in Zustand stores; server data is fetched via
  * the typed REST client and reconciled by the realtime channel.
  */
+import { TooltipLayer } from '@/components/ui/TooltipLayer';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppShell } from '@/components/shell/AppShell';
@@ -154,6 +155,7 @@ export default function App() {
         isNative && isMaximized && 'ng-native-frame--maximized',
       )}
     >
+      <TooltipLayer />
       {isNative && api && <ResizeHandles api={api} />}
       <div className="relative min-h-0 flex-1 overflow-hidden">
         {!splashDone

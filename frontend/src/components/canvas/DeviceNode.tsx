@@ -78,8 +78,8 @@ function DeviceNodeImpl({ data, selected }: NodeProps) {
   const caption = kindCaption(d);
 
   return (
-    // No native `title`: the desktop webview paints native tooltips as an empty black box (RC4 s4).
-    <div className={cn('group relative flex w-[144px] flex-col items-center gap-0.5 px-1 py-1', d.dim && 'opacity-60 grayscale')}>
+    // `title` is safe: ui/TooltipLayer swaps it for a themed tooltip (native ones paint as a black box in the desktop webview).
+    <div title={`${d.name} — ${caption}`} className={cn('group relative flex w-[144px] flex-col items-center gap-0.5 px-1 py-1', d.dim && 'opacity-60 grayscale')}>
       <span
         className={cn(
           'ng-node-disc relative grid h-[72px] w-[72px] place-items-center rounded-[20px] text-fg/85 transition-shadow duration-fast',
@@ -103,7 +103,6 @@ function DeviceNodeImpl({ data, selected }: NodeProps) {
           Long names truncate; hovering the node shows the whole name. */}
       <div className="ng-node-caption flex max-w-full flex-col items-center rounded-md px-1 leading-tight group-hover:z-10 group-hover:max-w-none">
         <p className="max-w-[136px] truncate text-[13px] font-semibold leading-[17px] text-fg/90 group-hover:max-w-none group-hover:overflow-visible">{d.name}</p>
-        {caption && <span className="max-w-full truncate text-[11px] leading-[14px] text-fg/60">{caption}</span>}
         {d.ip && <span className="max-w-full truncate text-[11px] leading-[14px] text-fg/70">{d.ip}</span>}
         {d.gateway && <span className="max-w-full truncate text-[11px] leading-[14px] text-fg/60">gw {d.gateway}</span>}
       </div>
