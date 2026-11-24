@@ -144,7 +144,16 @@ export function NavigationRail() {
   const [showDecor, setShowDecor] = useState(true);
 
   useLayoutEffect(() => {
-    fullHeightRef.current = chassisRef.current?.scrollHeight ?? 0;
+    // Natural height (the scroll list uncapped): chassis.scrollHeight alone equals the cap once the band is short, so decor never hid (RC9 N13).
+    const c = chassisRef.current;
+    if (!c) return;
+    let h = 32; // py-4
+    for (const el of Array.from(c.children) as HTMLElement[]) {
+      const cs = getComputedStyle(el);
+      if (cs.position === 'absolute') continue;
+      h += (el.classList.contains('ng-scroll') ? el.scrollHeight : el.offsetHeight) + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom) + 4; // gap-1
+    }
+    fullHeightRef.current = h;
   }, []);
 
   useLayoutEffect(() => {

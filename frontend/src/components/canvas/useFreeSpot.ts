@@ -31,7 +31,9 @@ export function useFreeSpot(area: RefObject<HTMLElement | null>, box: { w: numbe
       if (cr) for (const o of occupied) if (o.x + o.w > a.width - 80 && o.w < a.width * 0.6 && o.y < cr.bottom - a.top && o.y + o.h > cr.top - a.top) dw = Math.max(dw, Math.round(a.width - o.x));
       setDockRight((cur) => (cur === dw ? cur : dw));
       // Too little canvas left beside a docked panel for a minimap on top of the zoom controls and toolbar (RC8 N13).
-      setNarrow(a.width - dw < 700);
+      // A narrow-screen Inspector is a floating window, not data-docked: count any tall panel hugging the right edge too (RC9 N13).
+      const hug = occupied.reduce((m, o) => (o.x + o.w >= a.width - 40 && o.w < a.width * 0.6 && o.h > a.height * 0.5 ? Math.max(m, Math.round(a.width - o.x)) : m), dw);
+      setNarrow(a.width - hug < 700);
       // A docked bottom Console overlays the canvas: lift bottom-right controls above it (RC6 N04).
       const db = document.querySelector('[data-docked="bottom"]')?.getBoundingClientRect();
       const dh = db && db.height > 0 ? Math.max(0, Math.round(a.bottom - db.top)) : 0;

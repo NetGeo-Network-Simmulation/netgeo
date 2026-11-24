@@ -18,6 +18,15 @@ describe('coverInsets', () => {
   });
 });
 
+describe('coverInsets tall columns (RC9 N13)', () => {
+  it('a zoom-control column beside a docked panel clears sideways, not by pushing the whole top down', () => {
+    const c = { left: 0, top: 56, right: 768, bottom: 447 };
+    const i = coverInsets(c, [box(477, 56, 268, 391), box(436, 100, 26, 130)]);
+    expect(i.right).toBeGreaterThanOrEqual(768 - 436 + 16);
+    expect(i.top).toBeLessThan(100);
+  });
+});
+
 describe('fitViewport', () => {
   const none = { top: 0, right: 0, bottom: 0, left: 0 };
   it('centres a graph that fits', () => {

@@ -32,7 +32,8 @@ export function coverInsets(canvas: Rect, covers: Rect[], gap = 16): Insets {
     // Push whichever nearest edge costs less room: a corner cover (minimap, toolbar) eats one side, not both.
     const lx = r.left - e.left <= e.right - r.right ? (['left', r.right - canvas.left + gap] as const) : (['right', canvas.right - r.left + gap] as const);
     const ty = r.top - e.top <= e.bottom - r.bottom ? (['top', r.bottom - canvas.top + gap] as const) : (['bottom', canvas.bottom - r.top + gap] as const);
-    const [side, px] = lx[1] <= ty[1] ? lx : ty;
+    // A tall column (zoom controls, rail, inspector) clears sideways, a wide bar (toolbar, dock, chips) vertically (RC9 N13).
+    const [side, px] = h > w * 1.5 ? lx : w > h * 1.5 ? ty : lx[1] <= ty[1] ? lx : ty;
     out[side] = Math.max(out[side], px);
   }
   // Never squeeze the usable area below a third of the canvas.

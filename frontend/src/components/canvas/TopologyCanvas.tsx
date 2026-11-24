@@ -680,15 +680,20 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   useEffect(() => {
     const el = wrapRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
+    // Wait for the zoom controls / minimap to settle beside the new panel before measuring what is covered (RC9 N13).
+    let timer = 0;
     const ro = new ResizeObserver(() => {
-      const inst = rfRef.current, n = selectedRef.current;
-      if (!inst || !n) return;
-      const { x, y, zoom } = inst.getViewport(), w = el.clientWidth, h = el.clientHeight, i = viewInsets(el);
-      const l = n.x * zoom + x, t = n.y * zoom + y;
-      if (l < i.left || t < i.top || l + NODE_W * zoom > w - i.right || t + NODE_H * zoom > h - i.bottom) centerIn(n.x + NODE_W / 2, n.y + NODE_H / 2, zoom, 300);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const inst = rfRef.current, n = selectedRef.current;
+        if (!inst || !n) return;
+        const { x, y, zoom } = inst.getViewport(), w = el.clientWidth, h = el.clientHeight, i = viewInsets(el);
+        const l = n.x * zoom + x, t = n.y * zoom + y;
+        if (l < i.left || t < i.top || l + NODE_W * zoom > w - i.right || t + NODE_H * zoom > h - i.bottom) centerIn(n.x + NODE_W / 2, n.y + NODE_H / 2, zoom, 300);
+      }, 150);
     });
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => { window.clearTimeout(timer); ro.disconnect(); };
   }, [centerIn]);
   // Esc drops a chosen cable start first (capture, like the port picker); the next Esc leaves Link mode (RC7 M07).
   useEffect(() => {
