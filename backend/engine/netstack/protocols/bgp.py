@@ -350,6 +350,10 @@ class BgpNotification:
         return f"BGP NOTIFICATION {name} (subcode {self.subcode})"
 
 
+BGP_PORT = 179
+_EPHEMERAL = 49152  # IANA dynamic range start (RFC 6335)
+
+
 def uptime_text(up_since: float | None, now: float, never: str = "never") -> str:
     """A summary row's ``up_since`` as the ``hh:mm:ss`` Up/Down column (R08)."""
     if up_since is None:
@@ -391,6 +395,9 @@ class _Peer:
     adj_out: dict[str, BgpAttrs] | None = None
     msgs_in: int = 0                     # messages received / sent (show bgp summary MsgRcvd/MsgSent, R08)
     msgs_out: int = 0
+    # TCP ports of this session: the connecting (active) side uses an ephemeral source port, the passive one 179.
+    lport: int = BGP_PORT
+    rport: int = BGP_PORT
 
 
 class BgpProcess:
@@ -429,6 +436,7 @@ class BgpProcess:
         # (prefix, communities, origin) advertised by this speaker
         self.networks: list[tuple[IPv4Network, tuple[str, ...], str]] = []
         self._started = False
+        self._next_port = _EPHEMERAL  # next ephemeral TCP source port for an outgoing connection
         router.processes.append(self)
 
     # ----- configuration -----------------------------------------------------
@@ -601,6 +609,7 @@ class BgpProcess:
         peer.connect_retry_seq += 1
         peer.rib_in.clear()
         peer.adj_out = None          # a new session must get a fresh UPDATE
+        peer.lport = peer.rport = BGP_PORT  # the next session opens a new TCP connection
         self._set_state(net, peer, "idle")
         if was_established:
             for process in self.router.processes:
@@ -681,10 +690,11 @@ class BgpProcess:
                 src=src_ip,
                 dst=peer.ip,
                 proto=PROTO_TCP,
-                ttl=64 if peer.remote_asn == self.asn else 2,  # eBGP is 1-hop-ish
+                # RFC 4271: single-hop eBGP is sent with TTL 1 (no multihop knob; a non-adjacent eBGP peer keeps 64)
+                ttl=1 if peer.remote_asn != self.asn and directly_connected else 64,
                 dscp=48,
                 payload=TcpSegment(
-                    src_port=179, dst_port=179, flags=flags, payload=msg
+                    src_port=peer.lport, dst_port=peer.rport, flags=flags, payload=msg
                 ),
             ),
         )
@@ -692,6 +702,8 @@ class BgpProcess:
         return True
 
     def _send_open(self, net: Network, peer: _Peer) -> bool:
+        if peer.lport == peer.rport == BGP_PORT:  # we connect: an ephemeral source port to the peer's 179
+            peer.lport, self._next_port = self._next_port, self._next_port + 1 if self._next_port < 65535 else _EPHEMERAL
         return self._send(
             net,
             peer,
@@ -717,6 +729,10 @@ class BgpProcess:
             return  # administratively shut down: don't reform the session
         peer.msgs_in += 1
         msg = seg.payload
+        if seg.dst_port == BGP_PORT and seg.src_port != BGP_PORT and peer.rport == BGP_PORT and (
+                peer.lport == BGP_PORT or (isinstance(msg, BgpOpen) and _rid_key(msg.router_id) > _rid_key(self.router_id))):
+            # the peer connected to us; on a collision the connection from the higher BGP Identifier stays (RFC 4271 §6.8)
+            peer.lport, peer.rport = BGP_PORT, seg.src_port
         if isinstance(msg, BgpNotification):
             self._on_notification(net, peer, msg)
         elif isinstance(msg, BgpOpen):

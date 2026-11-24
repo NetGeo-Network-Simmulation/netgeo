@@ -188,3 +188,17 @@ async def test_r08_bgp_summary_counts_messages_and_uptime(client, nos, show):
     if nos != "routeros":
         rcvd, sent = (int(row[3]), int(row[4])) if nos == "ios" else (int(row[2]), int(row[3]))
         assert rcvd > 2 and sent > 2, row
+
+
+async def test_r11_ebgp_is_single_hop_ttl_1_from_an_ephemeral_port(client):
+    from tests.test_rc5_sim import _pair
+    from tests.test_rc8_sim import _BGP
+    pid = await _pair(client, "frr")
+    for n in (1, 2):
+        await _ok(client, pid, f"R{n}", *_BGP["frr"][0](n))
+    await _step(client, pid, 60)
+    assert "established" in await _cli(client, pid, "R1", "show ip bgp summary")
+    recs = (await client.get(f"/api/lab/{pid}/ledger", params={"from_seq": -1, "limit": 2000})).json()["records"]
+    bgp = [r["info"] for r in recs if "BGP" in r.get("info", "")]
+    assert bgp and all("ttl=1" in i for i in bgp), bgp[:3]  # RFC 4271 single-hop eBGP
+    assert not any("179->179" in i or "179 -> 179" in i for i in bgp), bgp[:3]  # active side: ephemeral source port
