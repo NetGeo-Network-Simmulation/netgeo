@@ -279,6 +279,22 @@ def _make_spa_static_files():
     return SPAStaticFiles
 
 
+class _ReservedWebSocketGuard:
+    """Reject stray sockets under API/WS namespaces before the SPA mount sees them."""
+
+    def __init__(self, app) -> None:
+        self.app = app
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] == "websocket":
+            segments = [seg for seg in scope.get("path", "").split("/") if seg]
+            if segments and segments[0] in _SPA_RESERVED:
+                await receive()
+                await send({"type": "websocket.close", "code": 1008})  # handshake rejected -> HTTP 403, never a 500
+                return
+        await self.app(scope, receive, send)
+
+
 _FRONTEND_MOUNTED = False
 
 
@@ -288,7 +304,10 @@ def _mount_frontend(app) -> None:
         return
     if FRONTEND_DIST.is_dir():
         static_files = _make_spa_static_files()
-        app.mount("/", static_files(directory=str(FRONTEND_DIST), html=True), name="frontend")
+        mounted = _ReservedWebSocketGuard(
+            static_files(directory=str(FRONTEND_DIST), html=True)
+        )
+        app.mount("/", mounted, name="frontend")
         _FRONTEND_MOUNTED = True
     else:
         print(

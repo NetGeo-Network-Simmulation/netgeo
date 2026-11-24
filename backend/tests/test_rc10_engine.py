@@ -374,7 +374,7 @@ async def test_e09_ios_separators_and_frr_interface_order(client):
     assert export["FRR"].index("interface eth1") < export["FRR"].index("router ospf")
 
 
-async def test_e10_spa_mount_rejects_unknown_websocket_path_with_404(monkeypatch, tmp_path):
+async def test_e10_spa_mount_rejects_unknown_websocket_path(monkeypatch, tmp_path):
     import importlib.util
     from pathlib import Path
 
@@ -415,5 +415,4 @@ async def test_e10_spa_mount_rejects_unknown_websocket_path_with_404(monkeypatch
         receive,
         send,
     )
-    assert sent[0]["type"] == "websocket.http.response.start"
-    assert sent[0]["status"] == 404
+    assert sent == [{"type": "websocket.close", "code": 1008}]
