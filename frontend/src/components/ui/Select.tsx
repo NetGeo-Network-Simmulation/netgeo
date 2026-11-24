@@ -21,7 +21,8 @@
  * highlighted row is tracked in state and exposed via aria-activedescendant.
  * ArrowUp/Down move it, Enter commits, Escape closes and keeps focus put.
  */
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { zc } from '@/theme/z';
@@ -69,6 +70,8 @@ export function Select({
   const [activeIndex, setActiveIndex] = useState(-1);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number; minWidth: number; maxHeight: number } | null>(null);
   const baseId = useId();
 
   const selected = options.find((o) => o.value === value);
@@ -77,11 +80,44 @@ export function Select({
   useEffect(() => {
     if (!open) return;
     const handler = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+      const t = e.target as Node;
+      if (rootRef.current && !rootRef.current.contains(t) && !listRef.current?.contains(t)) setOpen(false);
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, [open]);
+
+  // Listbox is portalled to <body> with fixed coordinates: ancestors with
+  // backdrop-filter/transform (.glass banners, floating windows) trap an
+  // in-place z-index below their later siblings, and overflow clips it.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const r = triggerRef.current?.getBoundingClientRect();
+      if (!r) return;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const m = 8;
+      const below = vh - r.bottom - m - 4;
+      const above = r.top - m - 4;
+      const up = menuPosition === 'top' ? above >= 120 || above > below : below < 120 && above > below;
+      const h = Math.min(240, Math.max(96, up ? above : below));
+      const w = listRef.current?.offsetWidth ?? r.width;
+      setPos({
+        left: Math.max(m, Math.min(r.left, vw - w - m)),
+        top: up ? Math.max(m, r.top - 4 - Math.min(h, listRef.current?.scrollHeight ?? h)) : r.bottom + 4,
+        minWidth: r.width,
+        maxHeight: h,
+      });
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [open, menuPosition, options.length]);
 
   useEffect(() => {
     if (open) {
@@ -171,15 +207,17 @@ export function Select({
         <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 text-fg/40 transition-transform', open && 'rotate-180')} />
       </button>
 
-      {open && (
+      {open &&
+        createPortal(
         <ul
+          ref={listRef}
+          style={pos ? { left: pos.left, top: pos.top, minWidth: pos.minWidth, maxHeight: pos.maxHeight } : { visibility: 'hidden' }}
           role="listbox"
           aria-label={ariaLabel}
           id={`${baseId}-listbox`}
           className={cn(
-            'panel absolute left-0 max-h-60 min-w-full overflow-auto rounded-md border border-fg/15 py-1 shadow-glass-lg animate-fade-in',
-            menuPosition === 'top' ? 'bottom-[calc(100%+4px)]' : 'top-[calc(100%+4px)]',
-            zc.popover,
+            'panel fixed max-w-[calc(100vw-16px)] overflow-auto rounded-md border border-fg/15 py-1 shadow-glass-lg',
+            zc.toast, // above modals (z-500): selects inside Settings etc. must not open under them
           )}
         >
           {options.length === 0 && <li className="px-2.5 py-1.5 text-xs text-fg/40">No options</li>}
@@ -205,7 +243,8 @@ export function Select({
               {o.value === value && <Check className="h-3 w-3 shrink-0 text-fg" />}
             </li>
           ))}
-        </ul>
+        </ul>,
+        document.body,
       )}
     </div>
   );

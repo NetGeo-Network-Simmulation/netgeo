@@ -34,17 +34,18 @@ describe('canvas RC3 fixture', () => {
     }
     const node = readFileSync('src/components/canvas/DeviceNode.tsx', 'utf8');
     expect(node).toContain('className="ng-port-handle"');
-    expect(node).not.toMatch(/\btitle=/); // the desktop webview paints native tooltips as a black box
+    expect(readFileSync('src/App.tsx', 'utf8')).toContain('<TooltipLayer />'); // native title tooltips paint as a black box in the desktop webview; the layer themes them
     expect(readFileSync('src/components/canvas/PulseEdge.tsx', 'utf8')).not.toContain('<title>{data');
     const css = readFileSync('src/theme/globals.css', 'utf8');
     expect(css).toMatch(/\.react-flow__handle\.ng-port-handle \{\s*opacity: 0;/);
     expect(css).toMatch(/\.ng-link-mode \.react-flow__node:hover \.react-flow__handle\.ng-port-handle/);
   });
-  it('rendered captions: singular sentence-case kind, whatever the pack data casing', () => {
+  it('rendered captions: name only; singular sentence-case kind lives in the tooltip, whatever the pack data casing', () => {
     const cases: [string, string][] = [['ROUTERS:ccr2116', 'Router'], ['SWITCHES:crs326', 'Switch'], ['FIREWALLS:pa3410', 'Firewall'], ['POWER:ups', 'Power']];
     for (const [dt, want] of cases) {
       const html = renderToStaticMarkup(<ReactFlowProvider><DeviceNode {...({ id: 'x', selected: false, data: { name: 'n', kind: 'router', nos: 'frr', mode: 'sim', status: 'running', vendorBadge: vendorBadge({ name: 'n', device_type_id: dt }) } } as any)} /></ReactFlowProvider>);
-      expect(html).toContain(`>${want}<`);
+      expect(html).toContain(`title="n — ${want}"`);
+      expect(html).not.toContain(`>${want}<`);
       expect(html).not.toContain(want.toUpperCase());
     }
   });

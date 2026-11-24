@@ -81,7 +81,7 @@ export function ByoiImagesPanel() {
 
   return (
     <section className="space-y-3" aria-labelledby="byoi-images-heading">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-4 pr-8">
         <div>
           <h3 id="byoi-images-heading" className="text-[11px] font-medium text-fg/45">
             {copy.title}

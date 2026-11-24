@@ -11,7 +11,7 @@ import { edgeGeometry, iconBox, ICON_TOP, DISC_R } from './floatingEdge';
 import { shortPort, showEdgeDetail } from './edgeRouting';
 import { placeBeside, textWidth, type Box } from './labelPlacement';
 import type { PulseEdgeData } from './PulseEdge';
-import { kindCaption, type DeviceNodeData } from './DeviceNode';
+import { type DeviceNodeData } from './DeviceNode';
 
 const PORT_PX = 10;
 const PORT_H = 13;
@@ -24,9 +24,9 @@ function nodeBoxes(n: InternalNode<Node>): Box[] {
   const w = n.measured.width ?? 144;
   const d = n.data as DeviceNodeData;
   const top = ICON_TOP + DISC_R * 2 + 2;
-  const cw = Math.min(w, Math.max(textWidth(d.name ?? '', 13) + 6, ...[d.ip, d.gateway, kindCaption(d)].map((t) => textWidth(t ?? '', 11))) + 8);
+  const cw = Math.min(w, Math.max(textWidth(d.name ?? '', 13) + 6, ...[d.ip, d.gateway].map((t) => textWidth(t ?? '', 11))) + 8);
   // Height from the content, not n.measured.height: that is still the pre-caption size on the first passes and the lookup Map mutates in place, so the memo never re-ran (RC5 R02).
-  const capH = 17 + 14 * [kindCaption(d), d.ip, d.gateway].filter(Boolean).length;
+  const capH = 17 + 14 * [d.ip, d.gateway].filter(Boolean).length;
   const dot = { x: x + w / 2 + DISC_R - 18, y: y + ICON_TOP + DISC_R * 2 - 18, w: 16, h: 16 }; // status dot corner
   return [
     { x: b.cx - b.hw, y: b.cy - b.hh, w: b.hw * 2, h: b.hh * 2 },
