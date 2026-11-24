@@ -112,6 +112,7 @@ class Network:
         self.traceroutes: dict[int, TracerouteReport] = {}
         self.events_log: list[dict] = []               # notable control events
         self._started = False
+        self.display_offset = 0.0                       # console clock added after a mid-run rebuild
         # Simulation mode (NG-SIM-01): False = user-stepped; convenience APIs
         # (ping/traceroute/CLI) enqueue their events but do not run the sim.
         self.auto_run = True
@@ -338,6 +339,7 @@ class Network:
         interval: float = 1.0,
         run_after: bool = True,
         settle: float = 0.0,
+        source: IPv4Address | IPv6Address | None = None,
     ) -> PingReport:
         """Convenience: ping from a device and (optionally) run the sim until
         done. Dual stack — the destination's address family picks the path."""
@@ -347,7 +349,9 @@ class Network:
         self.start()
         if settle > 0:
             self.run_for(settle)
-        ident = _pingable(dev).ping(self, ip_address(dst_ip), count=count, interval=interval)
+        ident = _pingable(dev).ping(
+            self, ip_address(dst_ip), count=count, interval=interval, source=source
+        )
         if run_after and self.auto_run:
             self.run_for(count * interval + 5.0)
         return self.pings[ident]
@@ -425,7 +429,7 @@ class Network:
                     time=0.0,
                     type=EventType.TIMER,
                     handler=lambda _c, _e, t=ttl: pinger._send_echo(
-                        self, dst, ident, t, 36, t
+                        self, dst, ident, t, 36, t, None
                     ),
                     node_id=dev.node_id,
                 ),

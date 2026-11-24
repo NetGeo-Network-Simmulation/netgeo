@@ -206,6 +206,7 @@ EXEC = _pats([
     ("show ip interface brief", "ipbrief", "user"),
     ("show interfaces", "interfaces", "user"), ("show interfaces <if>", "interfaces", "user"),
     ("show ip route", "route", "user"), ("show ip route vrf <name>", "route", "user"),
+    ("show ip route <addr>", "route_q", "user"), ("show ip route <addr> <mask>", "route_q", "user"),
     ("show ip ospf neighbor", "ospf_nbr", "user"), ("show ip ospf", "ospf_sum", "user"),
     ("show ip ospf interface brief", "ospf_if", "user"), ("show ip ospf interface", "ospf_if_all", "user"),
     ("show etherchannel summary", "etherchannel", "user"), ("show lacp neighbor", "lacp_nbr", "user"),
@@ -1493,8 +1494,8 @@ def h_route(s, c):
     dev = s.device
     if not isinstance(dev, Router):
         return _no_l3(s) if isinstance(dev, Switch) else "% This device does not route\n"
-    only = c.w[3] if len(c.w) == 4 else None  # show ip route ospf|connected|static
-    vrf = c.w[4] if len(c.w) > 4 else None
+    only = c.w[3] if c.pat.h == "route" and len(c.w) == 4 else None  # show ip route ospf|connected|static
+    vrf = c.w[4] if c.pat.h == "route" and len(c.w) > 4 else None
     if vrf:
         if not _vrf_known(s, vrf):
             return f"% IP routing table VRF {vrf} does not exist\n"
@@ -1506,6 +1507,20 @@ def h_route(s, c):
         for i in dev.interfaces.values():
             rows += [{"prefix": f"{ip.ip}/32", "next_hop": None, "iface": i.name, "source": "local", "ad": 0,
                       "metric": 0} for ip in i.ips]
+    if c.pat.h == "route_q":
+        try:
+            query = c.w[3:]
+            if len(query) == 2:
+                wanted = IPv4Network(f"{query[0]}/{query[1]}", strict=False)
+                rows = [r for r in rows if IPv4Network(r["prefix"]).overlaps(wanted)
+                        and IPv4Network(r["prefix"]).prefixlen == wanted.prefixlen]
+            else:
+                wanted_ip = IPv4Address(query[0])
+                matched = [r for r in rows if wanted_ip in IPv4Network(r["prefix"])]
+                longest = max((IPv4Network(r["prefix"]).prefixlen for r in matched), default=None)
+                rows = [r for r in matched if IPv4Network(r["prefix"]).prefixlen == longest]
+        except ValueError:
+            raise Bad(3) from None
     ents, gw = [], None
     for r in rows:
         if only and r["source"] != only:
@@ -1543,6 +1558,10 @@ def h_route(s, c):
             out.append(f"      {major} is variably subnetted, {n} subnets, {len(masks)} masks")
         out += [line(*e) for e in es]
     return "\n".join(out) + "\n"
+
+
+def h_route_q(s, c):
+    return h_route(s, c)
 
 
 def _major(net: IPv4Network) -> IPv4Network:
@@ -1608,7 +1627,7 @@ def h_bgp_sum(s, c):
     if proc is not None:
         rid, asn = proc.router_id, proc.asn
         peers = [(p["neighbor"], p["remote_as"], p["state"], p["prefixes_received"], p["msgs_in"], p["msgs_out"],
-                  uptime_text(p["up_since"], s.net.now)) for p in proc.summary_rows()]
+                  uptime_text(p["up_since"], s.display_now)) for p in proc.summary_rows()]
     else:
         blk = rc.lines[_top_lines(rc, f"router bgp {cfg_as}")[0]:]
         rid = next((ln.split()[2] for ln in blk if ln.startswith(" bgp router-id ")), s.device.name)
@@ -1752,10 +1771,23 @@ def h_ping(s, c):
         return _NOHOST
     rest = [w.lower() for w in c.w[i + 1:]]
     count = 5
+    source = None
     if "repeat" in rest[:-1] and rest[rest.index("repeat") + 1].isdigit():
         count = int(rest[rest.index("repeat") + 1])
+    if "source" in rest[:-1]:
+        raw = rest[rest.index("source") + 1]
+        try:
+            source = ip_address(raw)
+        except ValueError:
+            iface = next(
+                (x for name, x in s.device.interfaces.items() if name.lower() == raw),
+                None,
+            )
+            source = iface.ips[0].ip if iface is not None and iface.ips else None
+            if source is None:
+                return _NOHOST
     try:
-        d = s.net.ping(s.device.name, dst, count=count).as_dict()
+        d = s.net.ping(s.device.name, dst, count=count, source=source).as_dict()
     except ValueError:
         return _NOHOST
     bad = "U" * sum("unreach" in e for e in d["errors"])

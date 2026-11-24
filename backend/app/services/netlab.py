@@ -315,7 +315,7 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
 
     ospf_cfg = intent.get("ospf") or {}
     if ospf_cfg.get("enabled"):
-        OspfProcess(
+        proc = OspfProcess(
             dev,
             router_id=ospf_cfg.get("router_id"),
             hello_interval=float(ospf_cfg.get("hello", 10.0)),
@@ -327,6 +327,15 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
             default_originate=bool(ospf_cfg.get("default_originate", False)),
             redistribute=ospf_cfg.get("redistribute"),
         )
+        if ospf_cfg.get("name") is not None:
+            proc.instance_name = str(ospf_cfg["name"])
+        if ospf_cfg.get("passive") is not None:
+            proc.passive = set(map(str, ospf_cfg["passive"]))
+        proc.area_names = {
+            int(n["area"]): str(n["area_name"])
+            for n in ospf_cfg.get("networks") or []
+            if n.get("area_name")
+        }
 
     isis_cfg = intent.get("isis") or {}
     if isis_cfg.get("enabled"):
@@ -658,7 +667,13 @@ class Lab:
         if session is None:
             return None
         self._record("cli", node=node_ref, command=command)
-        return session.execute(command)
+        before = self.net.now
+        output = session.execute(command)
+        if self.net.now > before:
+            # Console apps such as ping can auto-run the shared network. Keep
+            # the Play driver's wall-clock baseline aligned with that advance.
+            get_lab_run_manager().clock_advanced(self)
+        return output
 
     def do_set_link_qos(self, link_id: str, qos: dict) -> bool:
         """Journaled QoS config change on a link attachment (NG-SIM-11 §2.2).
@@ -899,7 +914,14 @@ class _LabRun:
     def follow(self, lab: Lab) -> None:
         """Move onto a rebuilt lab; the reported clock carries on from where it was."""
         if lab is not self.lab:
-            self.offset, self.lab, self.base = self.now - lab.net.now, lab, None
+            reported = self.now
+            self.offset, self.lab, self.base = reported - lab.net.now, lab, None
+            lab.net.display_offset = self.offset
+
+    def reanchor(self) -> None:
+        """Measure pacing from an externally advanced shared clock."""
+        if self.state == "running":
+            self.base = (self.lab.net.now, time.monotonic())
 
     def status(self) -> dict:
         return {
@@ -930,6 +952,21 @@ class LabRunManager:
         except Exception:  # pragma: no cover - telemetry is best-effort
             logger.exception("sim.tick publish failed for %s", run.project_id)
 
+    def offset_for(self, project_id: str, lab: Lab) -> float:
+        """Reported-clock offset for API/console views, following a rebuilt lab once."""
+        run = self._runs.get(project_id)
+        if run is None:
+            return float(getattr(lab.net, "display_offset", 0.0))
+        if run.lab is not lab:
+            run.follow(lab)
+        return run.offset
+
+    def clock_advanced(self, lab: Lab) -> None:
+        """Re-anchor Play after a console command auto-ran the shared lab."""
+        run = self._runs.get(lab.project_id)
+        if run is not None and run.lab is lab:
+            run.reanchor()
+
     def _batch(self, run: _LabRun, until: float | None = None) -> int:
         """Dispatch one batch of events. Runs under the project's Lab lock
         (F62): the Lab is mutated by other ``/lab/*`` requests on worker
@@ -944,7 +981,12 @@ class LabRunManager:
                 run.follow(cur)
                 return 0
             mgr._last_used[run.project_id] = time.monotonic()
-            return run.lab.do_run(until=until, max_events=_LAB_TICK_BATCH)
+            horizon = until
+            if horizon is not None:
+                # A console command may have advanced the clock after _drive
+                # computed this horizon but before this batch acquired the lock.
+                horizon = max(horizon, cur.net.now)
+            return cur.do_run(until=horizon, max_events=_LAB_TICK_BATCH)
 
         return get_lab_manager().call_locked(run.project_id, work)
 

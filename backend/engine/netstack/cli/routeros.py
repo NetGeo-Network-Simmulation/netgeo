@@ -802,7 +802,7 @@ _PING_KEYS = ("count", "size", "interval", "ttl", "src-address", "interface")
 def _ping(s: CliSession, args: list[tuple[str, int]]) -> str:
     if not args:
         raise Ros("missing value(s) of argument(s) address")
-    target, count = args[0][0], 4     # ponytail: the device pings until interrupted, the sim sends 4
+    target, count, source = args[0][0], 4, None  # the device pings until interrupted, the sim sends 4
     for tok, col in args[1:]:
         kv = _KV.fullmatch(tok)
         hit = [k for k in _PING_KEYS if kv and k.startswith(kv[1])]
@@ -812,9 +812,14 @@ def _ping(s: CliSession, args: list[tuple[str, int]]) -> str:
             if not kv[2].isdigit():
                 raise Ros("invalid value for argument count")
             count = int(kv[2])
+        elif hit[0] == "src-address":
+            try:
+                source = ip_address(kv[2])
+            except ValueError:
+                raise Ros("invalid value for argument src-address") from None
     try:
         dst = ip_address(target)
-        rep = s.net.ping(s.device.name, dst, count=count)
+        rep = s.net.ping(s.device.name, dst, count=count, source=source)
     except ValueError as exc:
         return f"failure: {exc}\n"
     d = rep.as_dict()

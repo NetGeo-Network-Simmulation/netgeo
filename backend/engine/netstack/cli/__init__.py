@@ -66,6 +66,10 @@ class CliSession:
     def prompt(self) -> str:
         return self.dialect.prompt(self)
 
+    @property
+    def display_now(self) -> float:
+        return self.net.now + getattr(self.net, "display_offset", 0.0)
+
     # ----- entry point ---------------------------------------------------------
     def execute(self, line: str) -> str:
         if "\n" in line.strip():     # a pasted block runs line by line
@@ -471,7 +475,7 @@ class CliSession:
             for p in proc.summary_rows():
                 rows.append(
                     f"{p['neighbor']:<16} {p['remote_as']:<7} {p['msgs_in']:>7} {p['msgs_out']:>7} "
-                    f"{uptime_text(p['up_since'], self.net.now):<8} {p['state']:<13} {p['prefixes_received']}"
+                    f"{uptime_text(p['up_since'], self.display_now):<8} {p['state']:<13} {p['prefixes_received']}"
                 )
             return "\n".join(rows) + "\n"
         if low.startswith(("show etherchannel", "show lacp")):
@@ -648,7 +652,7 @@ class CliSession:
             rows = ["#  REMOTE-ADDRESS  REMOTE-AS  STATE        PREFIX-COUNT  UPTIME"]
             for n, p in enumerate(proc.summary_rows() if proc else []):
                 rows.append(f"{n}{' E' if p['state'] == 'established' else '  '} {p['neighbor']:<15} {p['remote_as']:<10} "
-                            f"{p['state']:<12} {p['prefixes_received']:<13} {uptime_text(p['up_since'], self.net.now, '')}".rstrip())
+                            f"{p['state']:<12} {p['prefixes_received']:<13} {uptime_text(p['up_since'], self.display_now, '')}".rstrip())
             return "\n".join(rows) + "\n" if len(rows) > 1 else ""
         if low == "/routing ospf neighbor print":
             proc = self._proc("ospf")

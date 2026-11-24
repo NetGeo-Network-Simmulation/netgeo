@@ -49,6 +49,17 @@ def _opts(words: list[str], key: str, default: int) -> int:
     return int(words[words.index(key) + 1]) if key in words[:-1] else default
 
 
+_LOGICAL_IFACES = (
+    "lo", "loopback", "vlan", "port-channel", "tunnel", "irb", "ae", "gr", "lt", "st",
+    "management", "mgmt",
+)
+
+
+def _logical_iface(name: str) -> bool:
+    low = name.lower()
+    return any(low.startswith(prefix) for prefix in _LOGICAL_IFACES)
+
+
 class Dialect:
     """Base: name compares equal to its string (``session.dialect == "mikrotik"``)."""
 
@@ -134,6 +145,11 @@ class CiscoDialect(Dialect):
         stmt = " ".join(line.split())
         if rc.is_comment(stmt):
             return ""
+        if stmt.startswith("interface "):
+            name = stmt.split(None, 1)[1]
+            has_ports = any(not getattr(i, "virtual", False) for i in s.device.interfaces.values())
+            if has_ports and name not in s.device.interfaces and not _logical_iface(name):
+                return self.invalid(s, line)
         shape = rc.match(stmt, s.stack)
         if (shape is None and s.device.nos == "frr" and s.stack and s.stack[-1][1].startswith("router bgp ")
                 and rc.match(stmt, [*s.stack, (1, "address-family ipv4 unicast")])):
