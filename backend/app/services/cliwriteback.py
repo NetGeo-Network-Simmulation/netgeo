@@ -39,7 +39,7 @@ def _bgp(dev: Router, old: dict) -> dict | None:
     if proc is None or not getattr(proc, "from_cli", False):
         return None
     prev = {str(n.get("ip")): n for n in old.get("neighbors") or [] if isinstance(n, dict)}
-    return {**old, "asn": proc.asn, "router_id": proc.router_id,
+    return {**old, "console": True, "asn": proc.asn, "router_id": proc.router_id,  # console-owned across a rebuild (R02)
             "neighbors": [{**prev.get(str(ip), {}), "ip": str(ip), "asn": p.remote_asn} for ip, p in proc.peers.items()],
             "networks": [str(n) for n, _c, _o in proc.networks]}
 

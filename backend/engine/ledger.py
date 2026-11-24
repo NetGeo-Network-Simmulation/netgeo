@@ -64,9 +64,10 @@ class Ledger:
         type_prefix: str | None = None,
         node: str | None = None,
     ) -> list[dict]:
-        """Records after ``from_seq``, oldest first, optionally filtered."""
+        """Records after ``from_seq``, oldest first, optionally filtered. A negative ``from_seq`` is the newest
+        ``limit`` records (a live ledger view follows the run, R03)."""
         out: list[dict] = []
-        for r in self.records:
+        for r in reversed(self.records) if from_seq < 0 else self.records:
             if r["seq"] <= from_seq:
                 continue
             if type_prefix and not r["type"].startswith(type_prefix):
@@ -76,4 +77,4 @@ class Ledger:
             out.append(r)
             if len(out) >= limit:
                 break
-        return out
+        return out[::-1] if from_seq < 0 else out

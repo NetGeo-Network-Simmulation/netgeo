@@ -759,8 +759,8 @@ def _remove(s: CliSession, path: tuple[str, ...], m: Menu, args: list[tuple[str,
         _resync(s, path, r.stored, None)
     for i in sorted({r.line for r in hit if r.line is not None}, reverse=True):
         del s.runcfg.lines[i]
-    if path[:2] == ("routing", "ospf"):
-        _sync_ospf(s)  # the rows are gone only now
+    if path[:2] in (("routing", "ospf"), ("routing", "bgp")):
+        _resync(s, path, None, None)  # the rows are gone only now (R02: a removed bgp connection left its session)
     return ""
 
 

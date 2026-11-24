@@ -46,7 +46,7 @@ export function SimulationDock() {
 
   const q = useQuery({
     queryKey: ['ledger', projectId],
-    queryFn: () => labApi.ledger(projectId!, 0, 400),
+    queryFn: () => labApi.ledger(projectId!, -1, 400),
     enabled: !!projectId,
   });
   const total = q.data?.total ?? 0;

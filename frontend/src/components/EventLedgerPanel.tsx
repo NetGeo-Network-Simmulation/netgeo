@@ -40,7 +40,7 @@ export function EventLedgerPanel() {
 
   const q = useQuery({
     queryKey: ['ledger', projectId],
-    queryFn: () => labApi.ledger(projectId!, 0, 400),
+    queryFn: () => labApi.ledger(projectId!, -1, 400),
     enabled: !!projectId,
     refetchInterval: mode === 'realtime' ? 3000 : false,
   });

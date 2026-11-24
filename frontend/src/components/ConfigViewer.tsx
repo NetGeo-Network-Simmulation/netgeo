@@ -29,9 +29,10 @@ export function ConfigViewer() {
     setActive(0);
     setLoading(true);
     setError(null);
+    // the live config first (same source as Config Center, R01), then the stored history newest-first
     configsApi
-      .forNode(nodeId)
-      .then((a) => setArtifacts(a))
+      .generate(nodeId)
+      .then(async (a) => setArtifacts([a, ...(await configsApi.forNode(nodeId)).filter((x) => x.id !== a.id).reverse()]))
       .catch((e) => setError(e?.message ?? 'Failed to load configs'))
       .finally(() => setLoading(false));
   }, [nodeId]);
