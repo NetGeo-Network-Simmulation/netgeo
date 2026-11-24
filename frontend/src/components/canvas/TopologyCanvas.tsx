@@ -696,6 +696,9 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         const c = el.getBoundingClientRect(), over = overlayRects(el);
         const covered = inst.getNodes().some((nd) => {
           const l = c.left + nd.position.x * zoom + x, t = c.top + nd.position.y * zoom + y;
+          // Cut by the canvas edge (the docked panel took the room below it) counts; a node the user panned fully out of view does not.
+          const cw = NODE_W * zoom, ch = NODE_H * zoom, inside = l >= c.left && t >= c.top && l + cw <= c.right && t + ch <= c.bottom;
+          if (!inside && l < c.right && t < c.bottom && l + cw > c.left && t + ch > c.top) return true;
           return over.some((o) => l < o.right && l + NODE_W * zoom > o.left && t < o.bottom && t + NODE_H * zoom > o.top);
         });
         if (covered) { fitAll(300); return; }

@@ -59,6 +59,11 @@ def test_rejections_carry_a_reason():
     assert {r["reason"] for r in run([n("x", dev="t:sw1")], [])["rejected"]} == {"no_rack"}
 
 
+def test_tower_rejection_says_tower_not_ap():
+    msg = run([n("twr", "ap", intent={"map_role": "tower"})], [rk("r1")])["rejected"][0]["message"]
+    assert "tower" in msg and "kind ap" not in msg
+
+
 def test_existing_occupancy_and_sites_are_respected():
     racked = n("old", dev="t:sw2", rack_id="r1", ru_start=1, ru_span=2)
     out = run([racked, n("new", dev="t:sw1")], [rk("r1")])

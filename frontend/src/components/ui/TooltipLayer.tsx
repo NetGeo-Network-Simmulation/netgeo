@@ -10,7 +10,32 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { zc } from '@/theme/z';
 
-interface Tip { text: string; x: number; y: number; top: number }
+interface Tip { text: string; style: React.CSSProperties }
+
+const TIP_W = 240;
+const CONTROLS = 'button,a[href],input,select,textarea,[role=combobox],[role=tab]';
+
+/** Side of the trigger where the tip covers the fewest other controls (below wins ties), so hovering one button never hides its neighbours (RC12 UI-06). */
+function placeTip(el: HTMLElement, text: string): React.CSSProperties {
+  const r = el.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+  const w = Math.min(TIP_W, text.length * 6.2 + 16), h = Math.ceil((text.length * 6.2) / (w - 16)) * 16 + 8;
+  const cx = Math.max(w / 2 + 8, Math.min(r.left + r.width / 2, vw - w / 2 - 8));
+  const cy = Math.max(h / 2 + 8, Math.min(r.top + r.height / 2, vh - h / 2 - 8));
+  const sides = [
+    { b: { l: cx - w / 2, r: cx + w / 2, t: r.bottom + 6, b: r.bottom + 6 + h }, css: { left: cx, top: r.bottom + 6, transform: 'translateX(-50%)' } },
+    { b: { l: cx - w / 2, r: cx + w / 2, t: r.top - 6 - h, b: r.top - 6 }, css: { left: cx, bottom: vh - r.top + 6, transform: 'translateX(-50%)' } },
+    { b: { l: r.right + 8, r: r.right + 8 + w, t: cy - h / 2, b: cy + h / 2 }, css: { left: r.right + 8, top: cy, transform: 'translateY(-50%)' } },
+    { b: { l: r.left - 8 - w, r: r.left - 8, t: cy - h / 2, b: cy + h / 2 }, css: { left: r.left - 8, top: cy, transform: 'translate(-100%, -50%)' } },
+  ];
+  const others = [...document.querySelectorAll<HTMLElement>(CONTROLS)].filter((e) => e !== el && !el.contains(e) && !e.contains(el)).map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0);
+  let best = sides[0]!, bestCost = Infinity;
+  for (const c of sides) {
+    const off = c.b.l < 4 || c.b.r > vw - 4 || c.b.t < 4 || c.b.b > vh - 4;
+    const cost = (off ? 1000 : 0) + others.filter((o) => o.left < c.b.r && o.right > c.b.l && o.top < c.b.b && o.bottom > c.b.t).length;
+    if (cost < bestCost) [best, bestCost] = [c, cost];
+  }
+  return best.css;
+}
 
 export function TooltipLayer() {
   const [tip, setTip] = useState<Tip | null>(null);
@@ -43,8 +68,7 @@ export function TooltipLayer() {
         next.setAttribute('data-ng-tip-label', '');
       }
       timer = window.setTimeout(() => {
-        const r = next.getBoundingClientRect();
-        setTip({ text, x: r.left + r.width / 2, y: r.bottom + 6, top: r.top - 6 });
+        setTip({ text, style: placeTip(next, text) });
       }, 450);
     };
     const leave = (e: Event) => {
@@ -72,14 +96,10 @@ export function TooltipLayer() {
   }, []);
 
   if (!tip) return null;
-  const vw = window.innerWidth;
-  const w = 240;
-  const left = Math.max(w / 2 + 8, Math.min(tip.x, vw - w / 2 - 8)); // centred via translateX; clamped for the widest case
-  const flip = tip.y > window.innerHeight - 60;
   return createPortal(
     <div
       role="tooltip"
-      style={{ left, transform: 'translateX(-50%)', top: flip ? undefined : tip.y, bottom: flip ? window.innerHeight - tip.top : undefined, maxWidth: w }}
+      style={{ ...tip.style, maxWidth: TIP_W }}
       className={`panel pointer-events-none fixed rounded-md border border-fg/15 px-2 py-1 text-[11px] leading-4 text-fg shadow-glass ${zc.toast}`}
     >
       {tip.text}
