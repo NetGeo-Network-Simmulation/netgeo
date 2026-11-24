@@ -114,7 +114,7 @@ export function BottomDrawer() {
 
   if (floating) {
     return (
-      <FloatingWindow label="Console drawer" rect={dock.rect} onRect={dock.setRect} collapsed={dock.collapsed} onClose={() => setDrawerOpen(false)}>
+      <FloatingWindow label="Console drawer" rect={dock.rect} onRect={dock.setRect} collapsed={dock.collapsed} onClose={() => setDrawerOpen(false)} panel="console-drawer">
         {content}
       </FloatingWindow>
     );

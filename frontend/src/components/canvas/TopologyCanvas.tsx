@@ -58,11 +58,11 @@ import { mediaForIfaceTypes } from '@/lib/cableMedia';
 import { candidatePorts, portCompatibility, type CableChoice } from '@/lib/cablePorts';
 import { topologyEdgeVisual } from '@/lib/topologyEdgeStyle';
 import { applyRePort, planRePort, rePortErrorMessage, useRePortUndo, type AppliedRePort } from '@/lib/cableSync';
-import type { CableMedia, IfaceType, Interface, LinkModel, NodeModel, Topology } from '@/api/types';
+import type { Cable, CableMedia, IfaceType, Interface, LinkModel, NodeModel, Topology } from '@/api/types';
 import { cn } from '@/lib/cn';
 
-// Fit never shrinks below this: names stay legible (~5px+ at the floor) while every node stays on screen; below it Fit pans (RC7 M13, RC8 N17, RC9 N17).
-const FIT_MIN_ZOOM = 0.5;
+// Fit shrinks to show every node down to this floor (names get small, but nothing is hidden under a panel); below it Fit pans (RC7 M13, RC8 N17, RC9 N17).
+const FIT_MIN_ZOOM = 0.35;
 const MINIMAP_BOX = { w: 148, h: 100 };
 // DeviceNode footprint: w-[144px], 60px icon + name/caption lines.
 const NODE_W = 144;
@@ -83,6 +83,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   const selectedLinkId = useTopologyStore((s) => s.selectedLinkId);
   const moveNode = useTopologyStore((s) => s.moveNode);
   const upsertLink = useTopologyStore((s) => s.upsertLink);
+  const upsertNode = useTopologyStore((s) => s.upsertNode);
   const removeNode = useTopologyStore((s) => s.removeNode);
   const removeLink = useTopologyStore((s) => s.removeLink);
   const select = useTopologyStore((s) => s.select);
@@ -138,13 +139,22 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   // The minimap sits where no panel/rail/control covers (a free corner, else beside a docked panel); re-measured as panels move or dock.
   const spot = useFreeSpot(wrapRef, MINIMAP_BOX);
 
+  /** Centre a flow point in the part of the canvas no panel, rail, control or dock covers, not in the raw canvas (RC9 N13). */
+  const centerIn = useCallback((x: number, y: number, zoom: number, duration = 400) => {
+    const inst = rfRef.current, el = wrapRef.current;
+    if (!inst) return;
+    if (!el) return void inst.setCenter(x, y, { zoom, duration });
+    const r = el.getBoundingClientRect(), i = viewInsets(el);
+    void inst.setViewport({ zoom, x: i.left + (r.width - i.left - i.right) / 2 - x * zoom, y: i.top + (r.height - i.top - i.bottom) / 2 - y * zoom }, { duration });
+  }, []);
+
   /** Select a node and pan/zoom the viewport to center it (search "locate"). */
   const locateNode = useCallback(
     (n: NodeModel) => {
       select({ nodeId: n.id });
-      rfRef.current?.setCenter(n.x, n.y, { zoom: 1.2, duration: 400 });
+      centerIn(n.x, n.y, 1.2);
     },
-    [select],
+    [select, centerIn],
   );
 
   // BUG-08: "Open in Topology" (Problem Center) parks the node id in the ui
@@ -184,9 +194,9 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
       return;
     }
     select({ nodeId: focusNodeId });
-    rfRef.current?.setCenter(n.x, n.y, { zoom: 1.2, duration: 400 });
+    centerIn(n.x, n.y, 1.2);
     setFocusNode(null);
-  }, [focusNodeId, rfReady, nodesMap, select, setFocusNode, fitAll]);
+  }, [focusNodeId, rfReady, nodesMap, select, setFocusNode, fitAll, centerIn]);
 
   const simState = useUiStore((s) => s.simState);
   // While the sim runs, a powered node the API still reports 'stopped' is up (RC6 N06); down/errored states pass through.
@@ -356,14 +366,16 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
 
   /* --- Delete: confirm (nodes cascade their links), call the API, only then
    * touch the store — a failed DELETE must leave the object in place. -------- */
+  // Last deleted device with its links and cables, so one click puts it back (RC9 R13). Single level.
+  const [lastDelete, setLastDelete] = useState<{ node: NodeModel; links: LinkModel[]; cables: Cable[] } | null>(null);
   const deleteNode = useCallback(
     (id: string) => {
       const node = nodesMap.get(id);
       if (!node) return;
       const ifaceIds = new Set(node.interfaces.map((i) => i.id));
-      const linkCount = Array.from(linksMap.values()).filter(
-        (l) => ifaceIds.has(l.a_iface) || ifaceIds.has(l.b_iface),
-      ).length;
+      const touching = Array.from(linksMap.values()).filter((l) => ifaceIds.has(l.a_iface) || ifaceIds.has(l.b_iface));
+      const linkCount = touching.length;
+      const snapshot = { node, links: touching, cables: touching.flatMap((l) => cableByLink.get(l.id) ?? []) };
       const message =
         linkCount > 0
           ? `Its ${linkCount} connected link${linkCount === 1 ? '' : 's'} will be deleted too. This can't be undone.`
@@ -376,13 +388,41 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         onConfirm: () => {
           void nodesApi
             .remove(id)
-            .then(() => removeNode(id))
+            .then(() => { removeNode(id); setLastDelete(snapshot); })
             .catch(() => toast.error(`Failed to delete "${node.name}". It was not removed — try again.`));
         },
       });
     },
-    [nodesMap, linksMap, removeNode],
+    [nodesMap, linksMap, cableByLink, removeNode],
   );
+
+  // shortcut: rack slot, installed modules and the stored CLI config are not restored, only the device, its ports (same ids), links and cables.
+  const undoDelete = useCallback(async () => {
+    const d = lastDelete;
+    if (!d || !projectId) return;
+    setLastDelete(null);
+    try {
+      const n = d.node;
+      const body: Partial<NodeModel> & { nos_type?: string | null } = {
+        project_id: n.project_id, name: n.name, kind: n.kind, nos: n.nos, nos_type: (n as { nos_type?: string | null }).nos_type, mode: n.mode, x: n.x, y: n.y,
+        lat: n.lat, lon: n.lon, radio: n.radio, site_id: n.site_id, intent: n.intent, device_type_id: n.device_type_id, mount: n.mount,
+        interfaces: n.interfaces.map((i) => ({ ...i, peer_link_id: null })),
+      };
+      const restored = await nodesApi.create(body);
+      upsertNode(restored);
+      for (const l of d.links) {
+        const link = await linksApi.create({ project_id: l.project_id, a_iface: l.a_iface, b_iface: l.b_iface, type: l.type, bandwidth: l.bandwidth, delay: l.delay, loss: l.loss, mtu: l.mtu, status: l.status });
+        upsertLink(link);
+        const c = d.cables.find((x) => x.link_id === l.id);
+        if (c) await physicalApi.createCable({ project_id: l.project_id, link_id: link.id, media: c.media, length_m: c.length_m, label: c.label, transceivers: c.transceivers, cable_profile: c.cable_profile, stock_length_m: c.stock_length_m });
+      }
+      select({ nodeId: restored.id });
+    } catch {
+      toast.error(`Could not restore "${d.node.name}". Check the topology and re-add it if needed.`);
+    }
+    void queryClient.invalidateQueries({ queryKey: ['topology', projectId] });
+    void queryClient.invalidateQueries({ queryKey: ['plant', projectId] });
+  }, [lastDelete, projectId, upsertNode, upsertLink, select, queryClient]);
 
   const deleteLink = useCallback(
     (id: string) => {
@@ -643,13 +683,13 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     const ro = new ResizeObserver(() => {
       const inst = rfRef.current, n = selectedRef.current;
       if (!inst || !n) return;
-      const { x, y, zoom } = inst.getViewport(), w = el.clientWidth, h = el.clientHeight;
+      const { x, y, zoom } = inst.getViewport(), w = el.clientWidth, h = el.clientHeight, i = viewInsets(el);
       const l = n.x * zoom + x, t = n.y * zoom + y;
-      if (l < 0 || t < 0 || l + NODE_W * zoom > w || t + NODE_H * zoom > h) inst.setCenter(n.x + NODE_W / 2, n.y + NODE_H / 2, { zoom, duration: 300 });
+      if (l < i.left || t < i.top || l + NODE_W * zoom > w - i.right || t + NODE_H * zoom > h - i.bottom) centerIn(n.x + NODE_W / 2, n.y + NODE_H / 2, zoom, 300);
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [centerIn]);
   // Esc drops a chosen cable start first (capture, like the port picker); the next Esc leaves Link mode (RC7 M07).
   useEffect(() => {
     if (!cableStart) return;
@@ -688,7 +728,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           });
           // Register a "center on point" action so the event ledger can bring a
           // clicked event's device into view (design §6.4).
-          setCenterOn((x, y) => inst.setCenter(x, y, { zoom: 1.2, duration: 400 }));
+          setCenterOn((x, y) => centerIn(x, y, 1.2));
         }}
         nodes={rfNodes}
         edges={rfEdges}
@@ -776,6 +816,15 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
                 onChoice={(choice) => { setCableChoice(choice); cancelCable(); }}
                 hint={cableStart ? `A: ${nodesMap.get(cableStart.nodeId)?.name}, ${cableStart.port.name}. Click device B.` : 'Click device A, choose a free port, then click device B.'}
               />
+            )}
+            {lastDelete?.node.project_id === projectId && (
+              <button
+                type="button"
+                onClick={() => void undoDelete()}
+                className="flex min-h-9 items-center gap-1.5 rounded-lg border border-fg/15 bg-panel px-3 text-xs text-fg/80 shadow-glass transition-colors hover:bg-fg/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/60"
+              >
+                <Undo2 className="size-3.5" aria-hidden /> Deleted {lastDelete.node.name} · Undo
+              </button>
             )}
             {lastRePort?.projectId === projectId && (
               <button

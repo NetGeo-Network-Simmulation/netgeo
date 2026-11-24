@@ -98,7 +98,7 @@ export function ContextInspector() {
   );
   if (isFloating) {
     return (
-      <FloatingWindow label="Selection inspector" rect={floatNarrow ? nRect : dock.rect} onRect={floatNarrow ? setNRect : dock.setRect} collapsed={dock.collapsed} onClose={close}>
+      <FloatingWindow label="Selection inspector" rect={floatNarrow ? nRect : dock.rect} onRect={floatNarrow ? setNRect : dock.setRect} collapsed={dock.collapsed} onClose={close} panel="inspector">
         {body}
       </FloatingWindow>
     );

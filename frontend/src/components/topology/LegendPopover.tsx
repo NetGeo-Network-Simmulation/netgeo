@@ -43,7 +43,7 @@ export function LegendPopover() {
         )}
       >
         <Info className="h-4 w-4" />
-        <span className="hidden md:inline">Legend</span>
+        <span className="hidden lg:inline">Legend</span>
       </button>
       {open && (
         <div
