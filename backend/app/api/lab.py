@@ -148,7 +148,9 @@ async def _locked(project_id: str, fn):
 
 
 def _lab_for(topo):
-    return netlab.get_lab_manager().get(topo)
+    lab = netlab.get_lab_manager().get(topo)
+    netlab.get_lab_run_manager().offset_for(topo.project.id, lab)
+    return lab
 
 
 def _resolve_dst(lab: netlab.Lab, ref: str) -> str:
@@ -340,13 +342,17 @@ async def lab_ledger(
     def work():
         lab = _lab_for(topo)
         k = lab.net.kernel
+        offset = netlab.get_lab_run_manager().offset_for(project_id, lab)
+        records = k.tail(from_seq, min(limit, 2000), type_prefix, node)
+        if offset:
+            records = [{**r, "t": round(r["t"] + offset, 9)} for r in records]
         return {
             "hash": k.trace_hash,
             "total": k.dispatched,
             "mode": lab.mode,
-            "sim_time": round(lab.net.now, 9),
+            "sim_time": round(lab.net.now + offset, 9),
             "pending_events": lab.net.kernel.pending,
-            "records": k.tail(from_seq, min(limit, 2000), type_prefix, node),
+            "records": records,
         }
 
     return await _locked(project_id, work)

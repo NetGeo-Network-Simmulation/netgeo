@@ -121,20 +121,34 @@ _LOOP = re.compile(r"(?i)lo(?:opback)?\d*")
 
 
 def _sync_loopbacks(s: CliSession) -> None:
-    """``interface lo``/``Loopback0`` + ``ip address`` become a sim port (N04): it owns the address, OSPF/BGP can carry it."""
+    """Loopback config becomes a sim port (N04/E02), in both block and Junos set syntax."""
     want: dict[str, list[IPv4Interface]] = {}
-    name = None
-    for raw in s.runcfg.lines:
-        w = raw.split()
-        if not raw.startswith(" "):
-            name = w[1] if w[:1] == ["interface"] and len(w) == 2 and _LOOP.fullmatch(w[1]) else None
-            if name:
-                want.setdefault(name, [])
-        elif name and w[:2] == ["ip", "address"] and len(w) >= 3:
+    if s.device.nos == "junos":
+        for raw in s.runcfg.lines:
+            w = raw.split()
+            if w[:2] != ["set", "interfaces"] or len(w) < 9:
+                continue
+            name = w[2].split(".", 1)[0]
+            if not _LOOP.fullmatch(name) or w[3:4] != ["unit"]:
+                continue
             try:
-                want[name].append(IPv4Interface(w[2] if "/" in w[2] else f"{w[2]}/{w[3]}"))
+                pos = w.index("address")
+                want.setdefault(name, []).append(IPv4Interface(w[pos + 1]))
             except (ValueError, IndexError):
                 continue
+    else:
+        name = None
+        for raw in s.runcfg.lines:
+            w = raw.split()
+            if not raw.startswith(" "):
+                name = w[1] if w[:1] == ["interface"] and len(w) == 2 and _LOOP.fullmatch(w[1]) else None
+                if name:
+                    want.setdefault(name, [])
+            elif name and w[:2] == ["ip", "address"] and len(w) >= 3:
+                try:
+                    want[name].append(IPv4Interface(w[2] if "/" in w[2] else f"{w[2]}/{w[3]}"))
+                except (ValueError, IndexError):
+                    continue
     dev = s.device
     for name, ips in want.items():
         ifc = dev.interfaces.get(name) or s.net.add_iface(dev, name)
@@ -242,7 +256,7 @@ def sync(s: CliSession) -> None:
     s.sim_text = rc.text()
     if dev.nos == "ios":
         _sync_lags(s)
-    if dev.nos in ("ios", "frr"):
+    if dev.nos in ("ios", "frr", "junos"):
         _sync_loopbacks(s)
     if not isinstance(dev, Router) or dev.nos not in _NOS:
         return

@@ -124,7 +124,15 @@ class RunningConfig:
             pos = len(self.lines)
             if self.trailer and self.lines and self.lines[-1].strip() == self.trailer:
                 pos -= 1
-            if pos and self.lines[pos - 1].startswith(" ") and self.lines[pos - 1].strip() != self.comment:
+            if stmt.startswith("interface "):
+                pos = min(
+                    (
+                        i for i, c, s in self._parse()
+                        if c == () and s.startswith(("router ", "line "))
+                    ),
+                    default=pos,
+                )
+            if pos and self.lines[pos - 1].strip() != self.comment:
                 self.lines.insert(pos, self.comment)
                 pos += 1
         else:
@@ -135,6 +143,14 @@ class RunningConfig:
             )
             pos = last + 1
         self.lines.insert(pos, line)
+        if (
+            not ctx
+            and shape.header
+            and stmt.startswith("interface ")
+            and pos + 1 < len(self.lines)
+            and self.lines[pos + 1].strip() != self.comment
+        ):
+            self.lines.insert(pos + 1, self.comment)
 
     def negate(self, stack: list[tuple[int, str]], stmt: str) -> bool:
         """``no <stmt>`` / ``undo <stmt>``: drop the stored statement in the current

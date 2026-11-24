@@ -747,6 +747,7 @@ class Host(L3Device):
         interval: float = 1.0,
         size: int = 56,
         ttl: int = 64,
+        source: IPv4Address | IPv6Address | None = None,
     ) -> int:
         """Send ``count`` ICMP(v6) echo requests — dual stack, dispatched on
         the destination's address family. Returns the session ident used to
@@ -758,7 +759,9 @@ class Host(L3Device):
                 SimEvent(
                     time=0.0,
                     type=EventType.TIMER,
-                    handler=lambda _c, _e, s=seq: self._send_echo(net, dst, ident, s, size, ttl),
+                    handler=lambda _c, _e, s=seq: self._send_echo(
+                        net, dst, ident, s, size, ttl, source
+                    ),
                     node_id=self.node_id,
                 ),
             )
@@ -772,17 +775,33 @@ class Host(L3Device):
         seq: int,
         size: int,
         ttl: int,
+        source: IPv4Address | IPv6Address | None,
     ) -> None:
         if isinstance(dst, IPv6Address):
-            self._send_echo6(net, dst, ident, seq, size, ttl)
+            self._send_echo6(net, dst, ident, seq, size, ttl, source)
             return
         src_iface = self.egress_for(dst)
-        src_ip = (
+        src_ip = source if isinstance(source, IPv4Address) else (
             src_iface[0].ip.ip
             if src_iface and src_iface[0].ip
             else (self.all_ips()[0].ip if self.all_ips() else IPv4Address("0.0.0.0"))
         )
+        request = IcmpMessage(type=8, ident=ident, seq=seq, data_len=size)
         net.ping_sent(ident, seq)
+        if self.owns_ip(dst):
+            reply = IcmpMessage(type=0, ident=ident, seq=seq, data_len=size)
+            net.ping_reply_received(
+                self,
+                Ipv4Packet(
+                    src=dst,
+                    dst=src_ip,
+                    proto=PROTO_ICMP,
+                    ttl=ttl,
+                    payload=reply,
+                ),
+                reply,
+            )
+            return
         self.send_ip(
             net,
             Ipv4Packet(
@@ -790,23 +809,47 @@ class Host(L3Device):
                 dst=dst,
                 proto=PROTO_ICMP,
                 ttl=ttl,
-                payload=IcmpMessage(type=8, ident=ident, seq=seq, data_len=size),
+                payload=request,
             ),
         )
 
     def _send_echo6(
-        self, net: Network, dst: IPv6Address, ident: int, seq: int, size: int, hlim: int
+        self,
+        net: Network,
+        dst: IPv6Address,
+        ident: int,
+        seq: int,
+        size: int,
+        hlim: int,
+        source: IPv4Address | IPv6Address | None,
     ) -> None:
         route = self.egress_for6(dst)
         iface = route[0] if route else next(iter(self.interfaces.values()), None)
         if iface is None:
             net.record_drop("no_route6")
             return
-        if dst.is_link_local or dst.is_multicast or not iface.ips6:
+        if isinstance(source, IPv6Address):
+            src_ip = source
+        elif dst.is_link_local or dst.is_multicast or not iface.ips6:
             src_ip = iface.link_local.ip
         else:
             src_ip = iface.ips6[0].ip
+        request = Icmpv6Message(type=128, ident=ident, seq=seq, data_len=size)
         net.ping_sent(ident, seq)
+        if self.owns_ip6(dst):
+            reply = Icmpv6Message(type=129, ident=ident, seq=seq, data_len=size)
+            net.ping_reply_received(
+                self,
+                Ipv6Packet(
+                    src=dst,
+                    dst=src_ip,
+                    proto=PROTO_ICMPV6,
+                    hop_limit=hlim,
+                    payload=reply,
+                ),
+                reply,
+            )
+            return
         self.send_ip6(
             net,
             Ipv6Packet(
@@ -814,7 +857,7 @@ class Host(L3Device):
                 dst=dst,
                 proto=PROTO_ICMPV6,
                 hop_limit=hlim,
-                payload=Icmpv6Message(type=128, ident=ident, seq=seq, data_len=size),
+                payload=request,
             ),
         )
 

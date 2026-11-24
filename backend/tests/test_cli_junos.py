@@ -153,13 +153,13 @@ def test_set_touches_the_candidate_only_until_commit(lab):
 def test_compare_shows_edit_headers_and_markers(lab):
     s = lab[0]
     _cfg(s, "set system host-name R2", "set interfaces ge-0/0/0 mtu 9014",
-         "set interfaces ge-0/0/9 unit 0 family inet address 10.9.0.1/24",
+         "set interfaces lo1 unit 0 family inet address 10.9.0.1/24",
          "delete protocols ospf area 0.0.0.0 interface lo0.0")
     assert s.execute("show | compare") == (
         "[edit system]\n-   host-name PE1;\n+   host-name R2;\n"
         "[edit interfaces ge-0/0/0]\n-   mtu 1514;\n+   mtu 9014;\n"
         "[edit interfaces]\n"
-        "+   ge-0/0/9 {\n+       unit 0 {\n+           family inet {\n+               address 10.9.0.1/24;\n"
+        "+   lo1 {\n+       unit 0 {\n+           family inet {\n+               address 10.9.0.1/24;\n"
         "+           }\n+       }\n+   }\n"
         "[edit protocols ospf area 0.0.0.0]\n-   interface lo0.0 {\n-       passive;\n-   }\n"
     )

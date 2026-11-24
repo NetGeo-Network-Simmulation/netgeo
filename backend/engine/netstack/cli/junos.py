@@ -1293,7 +1293,7 @@ def h_ping(s, w):
     dst = _dst(s, w[1])
     if dst is None:
         return f"ping: cannot resolve {w[1]}: Name or service not known\n"
-    count, size, rapid, i, rest = 5, 56, False, 0, w[2:]
+    count, size, rapid, source, i, rest = 5, 56, False, None, 0, w[2:]
     while i < len(rest):
         k = rest[i]
         if k == "rapid":
@@ -1309,10 +1309,22 @@ def h_ping(s, w):
                 return "missing argument.\n"
             if k in ("count", "size"):
                 return "invalid value.\n"
+            if k == "source":
+                try:
+                    source = ip_address(rest[i + 1])
+                except ValueError:
+                    iface = next(
+                        (x for name, x in s.device.interfaces.items()
+                         if name.lower() == rest[i + 1].lower()),
+                        None,
+                    )
+                    source = iface.ips[0].ip if iface is not None and iface.ips else None
+                    if source is None:
+                        return "ping: sendto: No route to host\n"
             i += 1
         i += 1
     try:
-        d = s.net.ping(s.device.name, dst, count=count).as_dict()
+        d = s.net.ping(s.device.name, dst, count=count, source=source).as_dict()
     except ValueError:
         return "ping: sendto: No route to host\n"
     out = [f"PING {dst} ({dst}): {size} data bytes"]
@@ -1384,6 +1396,20 @@ def _cfg(s: CliSession, head: str, line: str) -> str:
 
 def _edit_cmd(s, verb, args, aoffs, end, head) -> str:
     st = s.j
+    if (
+        verb in ("set", "delete", "deactivate", "activate")
+        and not st.edit
+        and len(args) >= 2
+        and "interfaces".startswith(args[0])
+    ):
+        name = args[1].split(".", 1)[0]
+        logical = (
+            name in ("interface-range", "apply-groups")
+            or name.startswith(("lo", "irb", "ae", "vlan", "gr", "lt", "st", "em", "fxp", "mtun", "pime", "ipip"))
+        )
+        has_ports = any(not getattr(i, "virtual", False) for i in s.device.interfaces.values())
+        if has_ports and name not in s.device.interfaces and not logical:
+            raise JErr("invalid", 1)
     if st.cand is None:
         st.cand = copy.deepcopy(st.active)
     return _apply(st.cand, verb, args, aoffs, st.edit, end)
