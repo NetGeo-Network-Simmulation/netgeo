@@ -61,8 +61,8 @@ import { applyRePort, planRePort, rePortErrorMessage, useRePortUndo, type Applie
 import type { CableMedia, IfaceType, Interface, LinkModel, NodeModel, Topology } from '@/api/types';
 import { cn } from '@/lib/cn';
 
-// Fit never shrinks below this: labels stay readable (name ~10px) even when a lab does not fit; Fit then pans instead (RC7 M13, RC8 N17).
-const FIT_MIN_ZOOM = 0.8;
+// Fit never shrinks below this: names stay legible (~5px+ at the floor) while every node stays on screen; below it Fit pans (RC7 M13, RC8 N17, RC9 N17).
+const FIT_MIN_ZOOM = 0.5;
 const MINIMAP_BOX = { w: 148, h: 100 };
 // DeviceNode footprint: w-[144px], 60px icon + name/caption lines.
 const NODE_W = 144;

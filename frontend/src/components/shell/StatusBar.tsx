@@ -29,6 +29,7 @@ export function StatusBar({ conn }: { conn: ConnState }) {
   const drawerOpen = useUiStore((s) => s.drawerOpen);
   const drawerTab = useUiStore((s) => s.drawerTab);
   const openDrawer = useUiStore((s) => s.openDrawer);
+  const setDrawerTab = useUiStore((s) => s.setDrawerTab);
   const nodeCount = useTopologyStore((s) => s.nodes.size);
   const linkCount = useTopologyStore((s) => s.links.size);
   const selectedNode = useTopologyStore((s) => s.selectedNode());
@@ -73,9 +74,14 @@ export function StatusBar({ conn }: { conn: ConnState }) {
       )}
       <div className="flex-1" />
       {dropped > 0 && (
-        <span className="flex items-center gap-1 text-warning">
+        <button
+          type="button"
+          onClick={() => setDrawerTab('diagnostics')}
+          title="Packets the simulator discarded this run: no route, TTL expired, ACL deny or MTU exceeded. Click to open Diagnostics (the capture view marks dropped frames)."
+          className="flex items-center gap-1 rounded px-1 text-warning hover:bg-fg/10 focus-visible:ring-2 focus-visible:ring-fg/40"
+        >
           <AlertTriangle className="h-3 w-3" /> {dropped} dropped
-        </span>
+        </button>
       )}
       <span className="hidden tabular-nums lg:inline">t = {simTime.toFixed(2)}s</span>
       <span className={cn('tabular-nums', online ? 'text-success' : 'text-warning')}>{online ? 'online' : conn}</span>

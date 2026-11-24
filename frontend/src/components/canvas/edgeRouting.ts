@@ -34,9 +34,10 @@ export function parallelBends(links: { id: string; source: string; target: strin
 }
 
 /**
- * Straight single links that would run through another node's icon get a bow clear of it (RC7 M21).
- * `centers` = icon centres in flow coords. Links already bent (parallel groups, curve mode) are left alone.
- * shortcut: one pass, the bowed curve is not re-checked against a third node.
+ * Straight single links that would run through another node's icon or caption get a bow clear of every one of them
+ * (RC7 M21, RC9 M21). `centers` = icon centres in flow coords ('id#cap' = that node's caption box). Links already bent
+ * (parallel groups, curve mode) are left alone. The bowed curve is sampled against ALL obstacles, so clearing one never
+ * lands the cable on a third node; if no bow up to the cap is clear, the least-bad one is kept.
  */
 export function avoidNodes(
   links: { id: string; source: string; target: string }[],
@@ -51,17 +52,34 @@ export function avoidNodes(
     const len = Math.hypot(b.x - a.x, b.y - a.y);
     if (len < 1) continue;
     const nx = (b.x - a.x) / len, ny = (b.y - a.y) / len;
-    let best = 0;
-    for (const [id, c] of centers) {
-      const owner = id.split('#')[0]; // 'n1#cap' is node n1's caption box (RC8 M21)
-      if (owner === l.source || owner === l.target) continue;
-      const s = ((c.x - a.x) * nx + (c.y - a.y) * ny) / len;
-      const d = (c.y - a.y) * nx - (c.x - a.x) * ny; // signed distance along the (-ny, nx) normal
-      if (s < 0.05 || s > 0.95 || Math.abs(d) >= radius) continue;
-      const need = (radius - Math.abs(d) + 8) / (4 * s * (1 - s));
-      if (need > Math.abs(best)) best = d > 0 ? -need : need;
+    const others = [...centers].filter(([id]) => { const o = id.split('#')[0]; return o !== l.source && o !== l.target; }).map(([, c]) => c);
+    // Smallest distance from the bowed curve (midpoint offset `bend` along (-ny, nx), 4t(1-t) profile) to any obstacle centre.
+    const gap = (bend: number) => {
+      let m = Infinity;
+      for (let i = 1; i < 24; i++) {
+        const t = i / 24, off = bend * 4 * t * (1 - t);
+        const px = a.x + (b.x - a.x) * t - ny * off, py = a.y + (b.y - a.y) * t + nx * off;
+        for (const c of others) m = Math.min(m, Math.hypot(c.x - px, c.y - py));
+      }
+      return m;
+    };
+    if (gap(0) >= radius) continue;
+    // Away from the obstacle nearest the chord first, then the other side.
+    let near = 0, nearD = Infinity;
+    for (const c of others) {
+      const d = (c.y - a.y) * nx - (c.x - a.x) * ny;
+      if (Math.abs(d) < nearD) { nearD = Math.abs(d); near = d; }
     }
-    if (best) out.set(l.id, Math.max(-160, Math.min(160, best)));
+    const sign = near > 0 ? -1 : 1;
+    let best = 0, bestGap = gap(0);
+    search: for (const k of [30, 45, 60, 80, 100, 130, 160]) {
+      for (const bend of [sign * k, -sign * k]) {
+        const g = gap(bend);
+        if (g > bestGap) { best = bend; bestGap = g; }
+        if (g >= radius) { best = bend; break search; }
+      }
+    }
+    if (best) out.set(l.id, best);
   }
   return out;
 }
