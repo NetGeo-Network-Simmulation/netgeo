@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { zc } from '@/theme/z';
 
-interface Tip { text: string; x: number; y: number }
+interface Tip { text: string; x: number; y: number; top: number }
 
 export function TooltipLayer() {
   const [tip, setTip] = useState<Tip | null>(null);
@@ -44,7 +44,7 @@ export function TooltipLayer() {
       }
       timer = window.setTimeout(() => {
         const r = next.getBoundingClientRect();
-        setTip({ text, x: r.left + r.width / 2, y: r.bottom + 6 });
+        setTip({ text, x: r.left + r.width / 2, y: r.bottom + 6, top: r.top - 6 });
       }, 450);
     };
     const leave = (e: Event) => {
@@ -79,7 +79,7 @@ export function TooltipLayer() {
   return createPortal(
     <div
       role="tooltip"
-      style={{ left, transform: 'translateX(-50%)', top: flip ? undefined : tip.y, bottom: flip ? window.innerHeight - tip.y + 28 : undefined, maxWidth: w }}
+      style={{ left, transform: 'translateX(-50%)', top: flip ? undefined : tip.y, bottom: flip ? window.innerHeight - tip.top : undefined, maxWidth: w }}
       className={`panel pointer-events-none fixed rounded-md border border-fg/15 px-2 py-1 text-[11px] leading-4 text-fg shadow-glass ${zc.toast}`}
     >
       {tip.text}

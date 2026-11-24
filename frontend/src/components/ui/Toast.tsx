@@ -102,7 +102,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div className={cn('pointer-events-none fixed left-1/2 top-16 flex w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 flex-col gap-2', zc.toast)}>
+      <div className={cn('pointer-events-none fixed right-4 top-14 flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2', zc.toast)}>
         <div role="status" aria-live="polite" className="flex flex-col gap-2">
           {items.filter((t) => t.kind !== 'error').map(card)}
         </div>
