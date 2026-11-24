@@ -8,13 +8,12 @@
  * not here. It reuses the existing SimulationBar / ModeSwitch / PresenceBar /
  * UpdatesButton so no simulation or collaboration behaviour is duplicated.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, LogOut, MoreHorizontal, Moon, Search, Sun, Wand2, Wifi, WifiOff } from 'lucide-react';
 import type { ConnState } from '@/api/ws';
 import { useUiStore } from '@/store/uiStore';
 import { useAuthStore } from '@/store/authStore';
 import { useTopologyStore } from '@/store/topologyStore';
-import { zc } from '@/theme/z';
 import { SimulationBar } from '@/components/SimulationBar';
 import { ModeSwitch } from '@/components/ModeSwitch';
 import { UpdatesButton } from '@/components/shell/UpdatesButton';
@@ -23,6 +22,7 @@ import { HScrollToolbar } from '@/components/shell/HScrollToolbar';
 import { GROUPS, isGroupActive, activateMember, type RailMember } from '@/components/shell/NavigationRail';
 import { useWindowChrome, WindowButtons } from '@/components/shell/NativeTitleBar';
 import { cn } from '@/lib/cn';
+import { Popover } from '@/components/ui/Popover';
 
 /** Stops a mousedown from bubbling to the header's native-chrome drag
  * handler — the "no-drag on interactive elements" half of the drag contract
@@ -106,14 +106,7 @@ function OverflowMenu({ online, conn, theme, toggleTheme, projectId, openModal }
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const down = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    document.addEventListener('mousedown', down);
-    document.addEventListener('keydown', key);
-    return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key); };
-  }, [open]);
+  const close = useCallback(() => setOpen(false), []);
   const item = 'flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-fg/80 hover:bg-fg/10 disabled:opacity-40';
   return (
     <div className="relative lg:hidden" ref={ref}>
@@ -127,7 +120,7 @@ function OverflowMenu({ online, conn, theme, toggleTheme, projectId, openModal }
         <MoreHorizontal className="h-4 w-4" />
       </button>
       {open && (
-        <div role="menu" className={cn('glass-strong absolute right-0 top-10 min-w-[200px] overflow-hidden rounded-lg border border-fg/15 shadow-glass-lg', zc.popover)}>
+        <Popover anchorRef={ref} onClose={close} role="menu" className="min-w-[200px]">
           <div className="border-b border-fg/10 p-2"><ModeSwitch /></div>
           <button role="menuitem" className={item} disabled={!projectId} onClick={() => { setOpen(false); openModal('addressingWizard'); }}>
             <Wand2 className="h-3.5 w-3.5" /> Auto-address
@@ -138,7 +131,7 @@ function OverflowMenu({ online, conn, theme, toggleTheme, projectId, openModal }
           <p className={cn('flex items-center gap-2 px-3 py-2 text-xs', online ? 'text-success' : 'text-warning')}>
             {online ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />} Realtime: {conn}
           </p>
-        </div>
+        </Popover>
       )}
     </div>
   );
@@ -165,15 +158,6 @@ export function TopBar({ projectName, conn }: TopBarProps) {
     const t = setInterval(() => setClock(new Date()), 30_000);
     return () => clearInterval(t);
   }, []);
-
-  useEffect(() => {
-    if (!userMenuOpen) return;
-    const handler = (e: MouseEvent) => {
-      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) closeModal();
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [userMenuOpen, closeModal]);
 
   const online = conn === 'open';
 
@@ -304,7 +288,7 @@ export function TopBar({ projectName, conn }: TopBarProps) {
           </button>
 
           {userMenuOpen && (
-            <div className={cn('glass-strong absolute right-0 top-10 min-w-[160px] overflow-hidden rounded-lg border border-fg/15 shadow-glass-lg animate-fade-in', zc.popover)}>
+            <Popover anchorRef={userMenuRef} onClose={closeModal} className="min-w-[160px]">
               <div className="border-b border-fg/10 px-3 py-2">
                 <p className="text-xs font-medium text-fg/80">{username}</p>
                 <p className="text-[10px] text-fg/40">Local account</p>
@@ -318,7 +302,7 @@ export function TopBar({ projectName, conn }: TopBarProps) {
               >
                 <LogOut className="h-3.5 w-3.5" /> Sign out
               </button>
-            </div>
+            </Popover>
           )}
         </div>
       </div>

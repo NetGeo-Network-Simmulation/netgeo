@@ -17,7 +17,7 @@ const vp = () => ({ w: window.innerWidth, h: window.innerHeight });
 
 // The Console is itself the bottom dock it is leaving, so it must not count it as an obstacle.
 // The rail and the selected node are obstacles too: a window opened over them hides the very thing being worked on (RC9 M08).
-const overlaysFor = (panel: string) => [...document.querySelectorAll(`nav[aria-label="Primary"], .react-flow__node.selected, .react-flow__minimap, [data-topo-toolbar], [data-floating-window]:not([data-dock-panel="${panel}"]), ${panel === 'console-drawer' ? '[data-docked="right"]' : '[data-docked="bottom"]'}`)];
+const overlaysFor = (panel: string) => [...document.querySelectorAll(`nav[aria-label="Primary"], .react-flow__node.selected, .react-flow__minimap, .react-flow__controls, [data-topo-toolbar], [data-floating-window]:not([data-dock-panel="${panel}"]), ${panel === 'console-drawer' ? '[data-docked="right"]' : '[data-docked="bottom"]'}`)];
 
 // The app header stays reachable: a window never opens over it.
 const headerPx = () => Math.max(0, Math.round((document.querySelector('header')?.getBoundingClientRect().bottom ?? 12) - 12));

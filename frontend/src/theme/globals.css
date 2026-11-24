@@ -309,7 +309,7 @@ body:has([aria-modal='true']) .react-flow__minimap {
 }
 /* Theme-aware viewport mask: recessed tint + hairline outline of the view. */
 .react-flow__minimap-mask {
-  fill: rgb(var(--ng-recess-rgb) / 0.5);
+  fill: rgb(var(--ng-recess-rgb) / 0.28);
   stroke: rgb(var(--ng-fg-rgb) / 0.18);
   stroke-width: 1.5;
 }

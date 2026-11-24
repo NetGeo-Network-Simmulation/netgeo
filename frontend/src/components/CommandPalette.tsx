@@ -231,7 +231,7 @@ export function CommandPalette() {
         if (e.target === e.currentTarget) close();
       }}
     >
-      <div className="absolute inset-0 bg-recess/50 backdrop-blur-sm" aria-hidden />
+      <div className="pointer-events-none absolute inset-0 bg-recess/50 backdrop-blur-sm" aria-hidden />
 
       <div className="glass-strong relative z-10 flex max-h-[60vh] w-[min(600px,92vw)] flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg animate-scale-in">
         <div className="flex items-center gap-2 border-b border-fg/10 p-3">

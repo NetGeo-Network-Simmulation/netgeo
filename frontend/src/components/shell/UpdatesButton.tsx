@@ -19,7 +19,7 @@ import {
 import { useUiStore } from '@/store/uiStore';
 import { ConfirmDialog } from './ConfirmDialog';
 import { cn } from '@/lib/cn';
-import { zc } from '@/theme/z';
+import { Popover } from '@/components/ui/Popover';
 
 /**
  * Turn a normalized {@link ApiError} (or anything else thrown) into an honest,
@@ -119,16 +119,6 @@ export function UpdatesButton() {
 
   useEffect(() => () => clearInterval(pollRef.current), []);
 
-  // Close on click outside (same pattern as TopBar's user menu).
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) closeModal();
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [open, closeModal]);
-
   // QA-visual #2: the shared secret is typed into a themed dialog (password
   // field, never logged) instead of window.prompt — `runApply` is the actual
   // work, deferred behind `tokenPrompt` when the backend requires a token.
@@ -192,7 +182,7 @@ export function UpdatesButton() {
       </button>
 
       {open && (
-        <div className={cn('absolute right-0 top-9 w-72 rounded-lg border border-fg/10 bg-panel p-3 text-[13px] text-fg/85 shadow-xl backdrop-blur', zc.popover)}>
+        <Popover anchorRef={rootRef} onClose={closeModal} className="w-72 p-3 text-[13px] text-fg/85">
           <div className="mb-2 flex items-center justify-between">
             <span className="font-semibold">Software update</span>
             <button
@@ -271,7 +261,7 @@ export function UpdatesButton() {
               {status.message ? ` — ${status.message}` : ''}
             </p>
           )}
-        </div>
+        </Popover>
       )}
 
       {tokenPrompt && (

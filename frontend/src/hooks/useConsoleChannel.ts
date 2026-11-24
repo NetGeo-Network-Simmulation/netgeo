@@ -24,6 +24,9 @@ export interface ConsoleSession {
   resizePty: (cols: number, rows: number) => void;
 }
 
+/** Nodes whose banner this console session already printed: re-selecting a node remounts the hook but the xterm history survives (RC12 UI-09). */
+const greetedNodes = new Set<string>();
+
 export function useConsoleChannel(nodeId: string | null): ConsoleSession {
   const listeners = useRef(new Set<ConsoleListener>());
   const [state, setState] = useState<ConnState>('connecting');
@@ -43,7 +46,6 @@ export function useConsoleChannel(nodeId: string | null): ConsoleSession {
     setPtyState('command');
     const channel = consoleChannel(nodeId);
     channelRef.current = channel;
-    let greeted = false;
 
     const emit: ConsoleListener = (chunk, kind) => listeners.current.forEach((fn) => fn(chunk, kind));
     const setPrompt = (p: string) => {
@@ -61,8 +63,8 @@ export function useConsoleChannel(nodeId: string | null): ConsoleSession {
         // reports failures via `error`; both are plain text to display.
         if (ev.type === 'banner' && ev.prompt) promptRef.current = ev.prompt;
         // every auto-reconnect is greeted again: print the banner once per console (R14)
-        if (ev.type === 'error' || !greeted) emit(ev.text, 'text');
-        if (ev.type === 'banner') greeted = true;
+        if (ev.type === 'error' || !greetedNodes.has(nodeId)) emit(ev.text, 'text');
+        if (ev.type === 'banner') greetedNodes.add(nodeId);
         if (ev.type === 'banner') setPtyState(ev.pty ? 'available' : 'command');
       } else if (ev.type === 'prompt') {
         setPrompt(ev.prompt);

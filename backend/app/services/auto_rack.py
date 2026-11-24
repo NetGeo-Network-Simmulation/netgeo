@@ -90,7 +90,7 @@ def plan(nodes: list[Node], racks: list[Rack], devices: dict[str, DeviceType], c
         base = {"node_id": n.id, "name": n.name, "kind": n.kind}
         if ru is None:
             rejected.append({**base, "reason": "not_rackmountable",
-                             "message": f"{n.name} is not rack equipment (kind {n.kind}, mount or 0 RU)"})
+                             "message": f"{n.name} is not rack equipment ({'tower' if getattr(n, 'intent', None) and n.intent.get('map_role') == 'tower' else n.kind}, mounted outdoors or 0 RU)"})
             continue
         if not targets:
             rejected.append({**base, "reason": "no_rack", "message": "the project has no rack to place into"})

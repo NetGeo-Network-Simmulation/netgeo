@@ -49,7 +49,7 @@ export function PortPopover({
       <header className="flex items-center gap-2 border-b border-fg/10 px-3 py-2.5">
         <Cable className="h-4 w-4 text-fg" />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-xs font-semibold text-fg">{node.name}</h2>
+          <h2 title={node.name} className="truncate text-xs font-semibold text-fg">{node.name}</h2>
           <p className="text-[10px] text-fg/45">Choose {source ? 'the destination' : 'a source'} port</p>
         </div>
         <button type="button" onClick={onClose} aria-label="Cancel cable" className="grid h-9 w-9 place-items-center rounded-lg text-fg/50 hover:bg-fg/10 hover:text-fg"><X className="h-4 w-4" /></button>
@@ -73,7 +73,7 @@ export function PortPopover({
             >
               {disabled ? <CircleOff className="h-4 w-4 shrink-0 text-fg/35" /> : <Check className="h-4 w-4 shrink-0 text-success" />}
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-medium text-fg/85">{port.name}</span>
+                <span title={port.name} className="block truncate text-xs font-medium text-fg/85">{port.name}</span>
                 <span className="block break-words text-[10px] leading-snug text-fg/45" title={reason}>{reason}</span>
               </span>
               <span className="rounded bg-fg/8 px-1.5 py-0.5 font-mono text-[9px] uppercase text-fg/55">{port.type}</span>

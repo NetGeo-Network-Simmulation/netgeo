@@ -211,7 +211,7 @@ function DeviceButton({ device, onPick }: { device: DeviceTemplate; onPick: (d: 
         <NetworkDeviceIcon kind={icon} className="h-7 w-7" size={28} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-xs font-medium text-fg/90">{device.label}</span>
+        <span title={device.label} className="block truncate text-xs font-medium text-fg/90">{device.label}</span>
         <span className="block truncate text-[10px] text-fg/40">
           {device.defaultNos.toUpperCase()}, {device.kind}
         </span>

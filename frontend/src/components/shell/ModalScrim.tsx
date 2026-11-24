@@ -33,7 +33,7 @@ export function ModalScrim({
       aria-label={label}
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="absolute inset-0 bg-recess/50 backdrop-blur-sm" aria-hidden />
+      <div className="pointer-events-none absolute inset-0 bg-recess/50 backdrop-blur-sm" aria-hidden />
       <div
         className={cn(
           'glass-strong relative flex max-h-[85vh] w-full flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg animate-scale-in',

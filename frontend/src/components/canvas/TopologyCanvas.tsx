@@ -35,7 +35,7 @@ import {
 import '@xyflow/react/dist/style.css';
 import { useToast } from '@/components/ui/Toast';
 import { Select } from '@/components/ui/Select';
-import { Search, Plus, X, Waypoints, Cable as CableIcon, Undo2, Maximize } from 'lucide-react';
+import { Search, Plus, X, Waypoints, Cable as CableIcon, Undo2, Maximize, Map as MapIcon } from 'lucide-react';
 import { DeviceNode, STATUS_LABEL, type DeviceNodeData } from './DeviceNode';
 import { PulseEdge } from './PulseEdge';
 import { ConnectionLine } from './ConnectionLine';
@@ -138,6 +138,9 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   const protoActive = overlays.ospf || overlays.bgp || overlays.vlan;
   // The minimap sits where no panel/rail/control covers (a free corner, else beside a docked panel); re-measured as panels move or dock.
   const spot = useFreeSpot(wrapRef, MINIMAP_BOX);
+  // Collapsible: after a pan the minimap can sit over nodes (RC12 UI-05); the choice survives reloads.
+  const [miniOpen, setMiniOpen] = useState(() => { try { return localStorage.getItem('ng.minimap') !== 'off'; } catch { return true; } });
+  const toggleMini = () => setMiniOpen((o) => { try { localStorage.setItem('ng.minimap', o ? 'off' : 'on'); } catch { /* storage blocked: session-only */ } return !o; });
 
   /** Centre a flow point in the part of the canvas no panel, rail, control or dock covers, not in the raw canvas (RC9 N13). */
   const centerIn = useCallback((x: number, y: number, zoom: number, duration = 400) => {
@@ -818,7 +821,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             {tool === 'link' && (
               <CableModeBar
                 choice={cableChoice}
-                onChoice={(choice) => { setCableChoice(choice); cancelCable(); }}
+                onChoice={setCableChoice}
                 hint={cableStart ? `A: ${nodesMap.get(cableStart.nodeId)?.name}, ${cableStart.port.name}. Click device B.` : 'Click device A, choose a free port, then click device B.'}
               />
             )}
@@ -863,6 +866,19 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
 
         {/* MiniMap only once there's something to map — no empty gray box. */}
         {rfNodes.length > 0 && !portTarget && !spot.narrow && (
+          <button
+            type="button"
+            onClick={toggleMini}
+            aria-label={miniOpen ? 'Hide overview map' : 'Show overview map'}
+            aria-pressed={miniOpen}
+            title={miniOpen ? 'Hide overview map' : 'Show overview map'}
+            style={{ left: miniOpen ? spot.x + MINIMAP_BOX.w - 24 : spot.x, top: spot.y + (miniOpen ? 4 : 0) }}
+            className="absolute z-[6] grid size-6 place-items-center rounded-md border border-fg/15 bg-panel text-fg/60 shadow-glass hover:text-fg"
+          >
+            <MapIcon className="size-3.5" aria-hidden />
+          </button>
+        )}
+        {rfNodes.length > 0 && !portTarget && !spot.narrow && miniOpen && (
           <MiniMap
             pannable
             zoomable
@@ -1012,7 +1028,7 @@ function CanvasToolbar({
                     'hover:bg-fg/8',
                   )}
                 >
-                  <span className="truncate text-xs font-medium text-fg/90">{n.name}</span>
+                  <span title={n.name} className="truncate text-xs font-medium text-fg/90">{n.name}</span>
                   <span className="shrink-0 font-mono text-[10px] text-fg/45">
                     {mgmtIp(n) ?? n.kind}
                   </span>
