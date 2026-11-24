@@ -1,6 +1,8 @@
 """RC8 QA sim/console fixes (N02 BGP from the console, N04 console loopbacks, N06 FRR ping repeat)."""
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from app.services.netlab import get_lab_manager
@@ -43,7 +45,7 @@ async def test_console_ebgp_reaches_established_installs_the_route_and_survives_
             assert "nvalid" not in out and "error" not in out and "expected" not in out, (nos, line, out)
     assert (await client.post(f"/api/lab/{pid}/step", json={"duration": 60})).status_code == 200
     s = await _cli(client, pid, "R1", summary)
-    assert ("established" in s or "00:00:00" in s) and "never" not in s, s
+    assert ("established" in s or re.search(r" \d\d:\d\d:\d\d ", s)) and "never" not in s, s  # IOS: Up/Down runs (RC9 R08)
     assert "2.2.2.2/32" in await _cli(client, pid, "R1", routes)
     _restart()
     assert (await client.post(f"/api/lab/{pid}/step", json={"duration": 60})).status_code == 200

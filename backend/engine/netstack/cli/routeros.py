@@ -294,12 +294,12 @@ def _route_rows(s: CliSession, cfg: list[Row]) -> list[Row]:
                         and c.stored.get("gateway") in (r["next_hop"], r["iface"])), None)
         if hit:
             left.remove(hit)
-            hit.flags, hit.props = "As", {**hit.props, "gateway": hit.stored.get("gateway", gw), "distance": dist}
+            hit.flags, hit.props = ("A" if r["active"] else "") + "s", {**hit.props, "gateway": hit.stored.get("gateway", gw), "distance": dist}
             rows.append(hit)
         else:
             static = r["source"] == "static"
             st = {"dst-address": r["prefix"], "gateway": gw}
-            rows.append(Row(st, {"distance": dist}, ("" if static else "D") + "A" + code, None, not static))
+            rows.append(Row(st, {"distance": dist}, ("" if static else "D") + ("A" if r["active"] else "") + code, None, not static))
     for c in left:
         c.flags = ("X" if c.off else "") + "s"
         c.props.setdefault("dst-address", "0.0.0.0/0")

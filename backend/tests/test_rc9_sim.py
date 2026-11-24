@@ -126,3 +126,65 @@ async def test_r03_ledger_view_follows_the_run(client, relaunch):
         assert led["total"] > 20 and len(led["records"]) == 20, (led["total"], len(led["records"]))
         assert led["records"][-1]["seq"] == led["total"] and led["records"][-1]["t"] > led["sim_time"] - 15, led["records"][-1]
     assert (await client.get(f"/api/lab/{pid}/ledger", params={"from_seq": 0, "limit": 5})).json()["records"][0]["seq"] == 1
+
+
+async def test_r05_frr_network_and_redistribute_directly_under_router_bgp(client, relaunch):
+    pid, (a, b) = await _nodes(client, ("R1", "frr", "router"), ("R2", "frr", "router"))
+    await _link(client, pid, a, b)
+    for n in (1, 2):  # pasted from a real FRR: ipv4 unicast is implicit under router bgp
+        await _ok(client, pid, f"R{n}", "enable", "configure terminal", "interface eth0", f"ip address 10.0.0.{n}/30", "exit",
+                  "interface lo", f"ip address {n}.{n}.{n}.{n}/32", "exit", f"router bgp 6500{n}",
+                  f"neighbor 10.0.0.{3 - n} remote-as 6500{3 - n}", f"network {n}.{n}.{n}.{n}/32", "redistribute connected", "end")
+    await _step(client, pid)
+    assert "2.2.2.2/32" in await _cli(client, pid, "R1", "show ip route")
+    relaunch()
+    await _step(client, pid)
+    routes = await _cli(client, pid, "R1", "show ip route")
+    assert "2.2.2.2/32" in routes, routes
+    assert "network 1.1.1.1/32" in await _cli(client, pid, "R1", "show running-config")
+
+
+async def test_r06_r07_one_active_route_per_prefix_and_an_uncabled_port_is_not_connected(client, relaunch):
+    pid, (ros, frr, ros2) = await _nodes(client, ("CCR", "routeros", "router"), ("FRR", "frr", "router"),
+                                         ("CCR2", "routeros", "router"))
+    await _link(client, pid, ros, frr)
+    link2 = (await client.post("/api/links", json={"project_id": pid, "a_iface": ros, "b_iface": ros2})).json()
+    await _ok(client, pid, "CCR", *_ROS, "/ip address add address=10.0.9.1/30 interface=eth1",
+              "/routing ospf instance add name=default router-id=1.1.1.1",
+              "/routing ospf area add name=backbone area-id=0.0.0.0 instance=default",
+              "/routing ospf interface-template add area=backbone networks=10.0.0.0/30",
+              "/routing bgp connection add name=tofrr as=65001 remote.address=10.0.0.2 remote.as=65002 "
+              "local.role=ebgp output.redistribute=connected")
+    await _ok(client, pid, "FRR", *_FRR[:-1], "exit", "exit", "router ospf", "network 10.0.0.0/30 area 0",
+              "network 2.2.2.2/32 area 0", "end")
+    await _step(client, pid, 90)
+    rows = [r for r in (await _cli(client, pid, "CCR", "/ip route print")).splitlines() if "2.2.2.2/32" in r]
+    assert len(rows) == 2 and sum("A" in r.split()[1] for r in rows) == 1, rows  # BGP 20 active, OSPF 110 not (R06)
+    assert any("DAb" in r for r in rows) and any("Do" in r for r in rows), rows
+    assert "10.0.9.0/30" in await _cli(client, pid, "FRR", "show ip route")  # redistributed while cabled
+    assert (await client.delete(f"/api/links/{link2['id']}")).status_code in (200, 204)  # pull CCR eth1's cable
+    for _ in range(2):  # live, then after a relaunch
+        await _step(client, pid, 90)
+        assert "10.0.9.0/30" not in await _cli(client, pid, "CCR", "/ip route print")
+        assert "10.0.9.0/30" not in await _cli(client, pid, "FRR", "show ip route")
+        assert "1.1.1.1/32" in await _cli(client, pid, "FRR", "show ip route")  # the loopback still is
+        relaunch()
+
+
+@pytest.mark.parametrize("nos,show", [("ios", "show ip bgp summary"), ("frr", "show ip bgp summary"),
+                                      ("routeros", "/routing bgp session print")])
+async def test_r08_bgp_summary_counts_messages_and_uptime(client, nos, show):
+    from tests.test_rc8_sim import _BGP
+    from tests.test_rc5_sim import _pair
+    pid = await _pair(client, nos)
+    for n in (1, 2):
+        await _ok(client, pid, f"R{n}", *_BGP[nos][0](n))
+    await _step(client, pid, 60)
+    first = await _cli(client, pid, "R1", *(["enable"] if nos == "ios" else []), show)
+    await _step(client, pid, 65)
+    row = next(r for r in (await _cli(client, pid, "R1", show)).splitlines() if "10.0.0.2" in r).split()
+    up = [w for w in row if w.count(":") == 2]
+    assert up and up[0] != "00:00:00" and up[0] not in first, (first, row)  # Up/Down runs
+    if nos != "routeros":
+        rcvd, sent = (int(row[3]), int(row[4])) if nos == "ios" else (int(row[2]), int(row[3]))
+        assert rcvd > 2 and sent > 2, row

@@ -21,6 +21,7 @@ from engine.netstack.addr import parse_ip_interface6
 from engine.netstack.cli import cfgsim
 from engine.netstack.cli.dialects import Dialect, for_nos
 from engine.netstack.device import Device, Host
+from engine.netstack.protocols.bgp import uptime_text
 from engine.netstack.routing import Router
 from engine.netstack.switching import Switch
 
@@ -466,10 +467,11 @@ class CliSession:
             if proc is None:
                 return "% BGP is not running\n"
             rows = [f"BGP router identifier {proc.router_id}, local AS {proc.asn}",
-                    "Neighbor         AS      State         PfxRcd"]
+                    "Neighbor         AS      MsgRcvd MsgSent Up/Down  State         PfxRcd"]
             for p in proc.summary_rows():
                 rows.append(
-                    f"{p['neighbor']:<16} {p['remote_as']:<7} {p['state']:<13} {p['prefixes_received']}"
+                    f"{p['neighbor']:<16} {p['remote_as']:<7} {p['msgs_in']:>7} {p['msgs_out']:>7} "
+                    f"{uptime_text(p['up_since'], self.net.now):<8} {p['state']:<13} {p['prefixes_received']}"
                 )
             return "\n".join(rows) + "\n"
         if low.startswith(("show etherchannel", "show lacp")):
@@ -643,9 +645,10 @@ class CliSession:
             return "\n".join(rows) + "\n"
         if low == "/routing bgp session print":
             proc = self._proc("bgp")
-            rows = ["#  REMOTE-ADDRESS  REMOTE-AS  STATE        PREFIX-COUNT"]
+            rows = ["#  REMOTE-ADDRESS  REMOTE-AS  STATE        PREFIX-COUNT  UPTIME"]
             for n, p in enumerate(proc.summary_rows() if proc else []):
-                rows.append(f"{n}{' E' if p['state'] == 'established' else '  '} {p['neighbor']:<15} {p['remote_as']:<10} {p['state']:<12} {p['prefixes_received']}")
+                rows.append(f"{n}{' E' if p['state'] == 'established' else '  '} {p['neighbor']:<15} {p['remote_as']:<10} "
+                            f"{p['state']:<12} {p['prefixes_received']:<13} {uptime_text(p['up_since'], self.net.now, '')}".rstrip())
             return "\n".join(rows) + "\n" if len(rows) > 1 else ""
         if low == "/routing ospf neighbor print":
             proc = self._proc("ospf")

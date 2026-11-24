@@ -22,6 +22,7 @@ All transmission state lives here so devices only decide *what* to send and
 """
 from __future__ import annotations
 
+import re
 from collections import deque
 from dataclasses import dataclass, field, replace
 from ipaddress import IPv4Address, IPv4Interface, IPv6Address, IPv6Interface
@@ -35,6 +36,10 @@ from engine.events import EventType, SimEvent
 from engine.netstack.addr import MacAddr, link_local_for, solicited_node
 from engine.netstack.frames import EthernetFrame, Ipv4Packet, Ipv6Packet
 from engine.netstack.qos import DRAIN_ORDER, N_CLASSES, QosClass, QosConfig, class_name, classify
+
+# shortcut: logical ports are told apart from physical ones by name; upgrade when interfaces carry a kind.
+_LOGICAL = re.compile(r"(?i)(?:lo|loopback|vlan|vlanif|bvi|irb|system|tunnel|tun|gre|bridge|br|dummy|null|po"
+                      r"|port-channel|bond|ae|nve|vxlan)[\d/.:]*")
 
 if TYPE_CHECKING:  # pragma: no cover
     from engine.netstack.device import Device
@@ -137,6 +142,7 @@ class Interface:
         "trunk_vlans",
         "virtual",
         "vlan_mode",
+        "wants_cable",
     )
 
     def __init__(
@@ -159,6 +165,7 @@ class Interface:
         self.native_vlan: int = 1               # trunk only: untagged <-> this VLAN
         self.enabled: bool = True
         self.virtual: bool = False              # console loopback/bridge: no link, up once it has an address
+        self.wants_cable: bool = False          # a stored topology port (app layer): no cable = no carrier (R07)
         self.attachment: LinkAttachment | None = None
         self.counters = IfaceCounters()
         # Three deques indexed by QosClass (EF=0, AF=1, BE=2).
@@ -223,6 +230,12 @@ class Interface:
         return f"{self.device.name}:{self.name}"
 
     # ----- link state -----------------------------------------------------
+    @property
+    def uncabled(self) -> bool:
+        """A topology port whose cable was removed has no carrier: no connected route, nothing originated (R07).
+        Engine-only labs keep uncabled ports as stub networks (``wants_cable`` is set by the app's lab builder)."""
+        return self.wants_cable and self.attachment is None and not self.virtual and not _LOGICAL.fullmatch(self.name)
+
     @property
     def is_up(self) -> bool:
         if self.virtual and self.attachment is None:

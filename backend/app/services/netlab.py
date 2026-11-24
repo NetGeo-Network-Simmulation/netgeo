@@ -179,6 +179,7 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
         vlans = intent.get("vlans") or {}
         for i in n.interfaces:
             iface = net.add_iface(dev, i.name, list(i.ip))
+            iface.wants_cable = True
             if i.mac:
                 try:
                     from engine.netstack.addr import MacAddr

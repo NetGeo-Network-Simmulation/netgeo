@@ -92,6 +92,7 @@ from typing import TYPE_CHECKING
 from engine.netstack.addr import parse_ip_interface6
 from engine.netstack.cli import acl6, cfgsim
 from engine.netstack.cli.runcfg import RunningConfig, Shape
+from engine.netstack.protocols.bgp import uptime_text
 from engine.netstack.routing import Route, Router
 from engine.netstack.switching import Switch
 
@@ -1606,19 +1607,21 @@ def h_bgp_sum(s, c):
         return "% BGP not active\n"
     if proc is not None:
         rid, asn = proc.router_id, proc.asn
-        peers = [(p["neighbor"], p["remote_as"], p["state"], p["prefixes_received"]) for p in proc.summary_rows()]
+        peers = [(p["neighbor"], p["remote_as"], p["state"], p["prefixes_received"], p["msgs_in"], p["msgs_out"],
+                  uptime_text(p["up_since"], s.net.now)) for p in proc.summary_rows()]
     else:
         blk = rc.lines[_top_lines(rc, f"router bgp {cfg_as}")[0]:]
         rid = next((ln.split()[2] for ln in blk if ln.startswith(" bgp router-id ")), s.device.name)
         asn = cfg_as
-        peers = [(m[1], m[2], "Idle", 0) for ln in blk if (m := re.fullmatch(r" neighbor (\S+) remote-as (\d+)", ln))]
+        peers = [(m[1], m[2], "Idle", 0, 0, 0, "never") for ln in blk
+                 if (m := re.fullmatch(r" neighbor (\S+) remote-as (\d+)", ln))]
     up = sum(1 for p in peers if str(p[2]).lower() == "established")
     out = [f"BGP router identifier {rid}, local AS number {asn}",
            f"BGP table version is 1, IPv4 Unicast config peers {len(peers)}, capable peers {up}", "",
            "Neighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd"]
-    for nb, ras, st, pfx in peers:
+    for nb, ras, st, pfx, rcvd, sent, upt in peers:
         est = str(st).lower() == "established"
-        out.append(f"{nb:<15} 4 {ras:>11} {0:>7} {0:>7} {0:>8} {0:>4} {0:>4} {'00:00:00' if est else 'never':<8}  "
+        out.append(f"{nb:<15} 4 {ras:>11} {rcvd:>7} {sent:>7} {0:>8} {0:>4} {0:>4} {upt:<8}  "
                    f"{pfx if est else _BGP_STATE.get(str(st), str(st).capitalize())}")
     return "\n".join(out) + "\n"
 

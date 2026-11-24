@@ -350,6 +350,14 @@ class BgpNotification:
         return f"BGP NOTIFICATION {name} (subcode {self.subcode})"
 
 
+def uptime_text(up_since: float | None, now: float, never: str = "never") -> str:
+    """A summary row's ``up_since`` as the ``hh:mm:ss`` Up/Down column (R08)."""
+    if up_since is None:
+        return never
+    t = int(now - up_since)
+    return f"{t // 3600:02d}:{t // 60 % 60:02d}:{t % 60:02d}"
+
+
 @dataclass(slots=True)
 class _Peer:
     ip: IPv4Address
@@ -381,6 +389,8 @@ class _Peer:
     # change, otherwise two speakers ping-pong identical UPDATEs forever
     # and the storm tail-drops real traffic in the egress queues.
     adj_out: dict[str, BgpAttrs] | None = None
+    msgs_in: int = 0                     # messages received / sent (show bgp summary MsgRcvd/MsgSent, R08)
+    msgs_out: int = 0
 
 
 class BgpProcess:
@@ -678,6 +688,7 @@ class BgpProcess:
                 ),
             ),
         )
+        peer.msgs_out += 1
         return True
 
     def _send_open(self, net: Network, peer: _Peer) -> bool:
@@ -704,6 +715,7 @@ class BgpProcess:
         peer = self.peers.get(pkt.src)
         if peer is None or peer.admin_down:
             return  # administratively shut down: don't reform the session
+        peer.msgs_in += 1
         msg = seg.payload
         if isinstance(msg, BgpNotification):
             self._on_notification(net, peer, msg)
@@ -942,8 +954,12 @@ class BgpProcess:
                     attrs = replace(attrs, local_pref=100)   # §5.1.5: never sent to eBGP
             out[str(prefix)] = attrs
 
-        # Locally-originated networks.
+        # Locally-originated networks; a connected subnet only on uncabled ports has no route to originate (R07).
+        ifs = self.router.interfaces.values()
+        dead = {ip.network for i in ifs if i.uncabled for ip in i.ips} - {ip.network for i in ifs if not i.uncabled for ip in i.ips}
         for prefix, comms, origin in self.networks:
+            if prefix in dead:
+                continue
             offer(
                 prefix,
                 BgpAttrs(
@@ -1013,6 +1029,10 @@ class BgpProcess:
                 "state": p.state,
                 "prefixes_received": len(p.rib_in),
                 "rr_client": p.rr_client,
+                "msgs_in": p.msgs_in,
+                "msgs_out": p.msgs_out,
+                # sim time the session last came up (show bgp summary Up/Down, R08)
+                "up_since": p.transitions[-1][0] if p.state == "established" and p.transitions else None,
             }
             for p in self.peers.values()
         ]
