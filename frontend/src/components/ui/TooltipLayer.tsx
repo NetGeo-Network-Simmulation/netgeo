@@ -74,12 +74,12 @@ export function TooltipLayer() {
   if (!tip) return null;
   const vw = window.innerWidth;
   const w = 240;
-  const left = Math.max(8, Math.min(tip.x - w / 2, vw - w - 8));
+  const left = Math.max(w / 2 + 8, Math.min(tip.x, vw - w / 2 - 8)); // centred via translateX; clamped for the widest case
   const flip = tip.y > window.innerHeight - 60;
   return createPortal(
     <div
       role="tooltip"
-      style={{ left, top: flip ? undefined : tip.y, bottom: flip ? window.innerHeight - tip.y + 28 : undefined, maxWidth: w }}
+      style={{ left, transform: 'translateX(-50%)', top: flip ? undefined : tip.y, bottom: flip ? window.innerHeight - tip.y + 28 : undefined, maxWidth: w }}
       className={`panel pointer-events-none fixed rounded-md border border-fg/15 px-2 py-1 text-[11px] leading-4 text-fg shadow-glass ${zc.toast}`}
     >
       {tip.text}
