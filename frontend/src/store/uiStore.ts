@@ -141,6 +141,9 @@ interface UiState {
   setFocusNode: (id: string | null) => void;
 }
 
+/** Tallest the docked drawer may get: header (56) + status bar (28) + a 340 px canvas stay visible, so zoom controls and toolbar never end up clipped (RC12 UI-04). */
+export const drawerMax = () => Math.max(160, Math.min(720, (typeof window === 'undefined' ? 900 : window.innerHeight) - 424));
+
 export const useUiStore = create<UiState>((set, get) => ({
   theme: initialTheme(),
   simState: 'idle',
@@ -201,7 +204,7 @@ export const useUiStore = create<UiState>((set, get) => ({
     set((s) => (s.drawerOpen && s.drawerTab === tab ? { drawerOpen: false } : { drawerOpen: true, drawerTab: tab })),
   setDrawerOpen: (drawerOpen) => set({ drawerOpen }),
   setDrawerTab: (drawerTab) => set({ drawerTab, drawerOpen: true }),
-  setDrawerHeight: (drawerHeight) => set({ drawerHeight: Math.max(160, Math.min(720, drawerHeight)) }),
+  setDrawerHeight: (drawerHeight) => set({ drawerHeight: Math.max(160, Math.min(drawerMax(), drawerHeight)) }),
 
   // Single slot → opening any modal evicts the previous one; two can never stack.
   openModal: (activeModal) => set((state) => ({

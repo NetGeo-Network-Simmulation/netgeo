@@ -245,22 +245,25 @@ export function ConfigWorkspace() {
                 Compare: intent vs running
               </span>
             )}
-            <button
-              onClick={copy}
-              disabled={!copyText}
-              className="flex shrink-0 items-center gap-2 rounded-full border border-fg/10 px-3 py-1.5 text-xs font-medium text-fg/85 transition-colors hover:bg-fg/5 disabled:opacity-40"
-            >
-              {copied ? <Check className="h-4 w-4 text-success" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
-              Copy
-            </button>
-            <button
-              onClick={() => configsApi.downloadProjectConfigs(projectId, vendor || undefined)}
-              className="flex shrink-0 items-center gap-2 rounded-full bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-soft"
-            >
-              <Download className="h-4 w-4" aria-hidden />
-              Export vendor config
-            </button>
           </HScrollToolbar>
+          {/* Primary actions stay pinned: at narrow widths the scroll chevron used to cover them (RC12 UI-07). */}
+          <div className="flex shrink-0 items-center gap-3">
+  <button
+    onClick={copy}
+    disabled={!copyText}
+    className="flex shrink-0 items-center gap-2 rounded-full border border-fg/10 px-3 py-1.5 text-xs font-medium text-fg/85 transition-colors hover:bg-fg/5 disabled:opacity-40"
+  >
+    {copied ? <Check className="h-4 w-4 text-success" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
+    Copy
+  </button>
+  <button
+    onClick={() => configsApi.downloadProjectConfigs(projectId, vendor || undefined)}
+    className="flex shrink-0 items-center gap-2 rounded-full bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-soft"
+  >
+    <Download className="h-4 w-4" aria-hidden />
+    Export vendor config
+  </button>
+          </div>
         </div>
         {tab === 'running' && currentApply?.error && <p role="alert" className="border-b border-fg/10 px-4 py-2 text-xs text-danger">{currentApply.error}</p>}
 

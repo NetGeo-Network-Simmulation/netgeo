@@ -2168,7 +2168,7 @@ function SignalLegend() {
       <button
         onClick={() => void triggerLosCheck()}
         disabled={checkingLos}
-        className="glass-strong flex w-full items-center justify-center gap-1.5 rounded-lg border border-fg/15 px-3 py-1.5 text-xs text-fg/80 transition-colors hover:border-fg/40 hover:text-fg disabled:cursor-not-allowed disabled:opacity-50"
+        className="panel flex w-full items-center justify-center gap-1.5 rounded-lg border border-fg/30 px-3 py-1.5 text-xs font-medium text-fg shadow-glass transition-colors hover:border-fg/40 hover:text-fg disabled:cursor-not-allowed disabled:opacity-50"
       >
         {checkingLos ? (
           <>

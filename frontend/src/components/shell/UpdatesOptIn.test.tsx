@@ -80,7 +80,7 @@ describe('automatic update check is opt-in', () => {
     const check = vi.spyOn(updateApi, 'check').mockResolvedValue(CHECK);
     await mount(<UpdatesButton />);
     await act(async () => { useUiStore.getState().openModal('updates'); });
-    const btn = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Check now'));
+    const btn = Array.from(document.querySelectorAll('button')).find((b) => b.textContent?.includes('Check now'));
     await act(async () => { btn!.click(); });
     await until(() => check.mock.calls.length === 1);
   });

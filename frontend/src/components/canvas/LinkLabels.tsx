@@ -54,8 +54,20 @@ export function LinkLabels({ edges, activeId }: { edges: Edge[]; activeId: strin
     const view = { x: -vx / zoom - m, y: -vy / zoom - m, w: width / zoom + 2 * m, h: height / zoom + 2 * m };
     const inView = (p: { x: number; y: number }) => p.x >= view.x && p.x <= view.x + view.w && p.y >= view.y && p.y <= view.y + view.h;
     const taken: Box[] = [];
+    const cables: { id: string; box: Box }[] = [];
     for (const n of nodeLookup.values()) {
       if (n.measured.width && inView(n.internals.positionAbsolute)) taken.push(...nodeBoxes(n));
+    }
+    // Other cables are obstacles too: a label must not sit on a neighbouring cable (RC12 UI-03). 4 px cells along the chord; the
+    // label's own cable stays clear because labels sit `gap` (4 px) off their line. shortcut: chords not curves, skipped above 40 links (cost grows with links x length).
+    if (detail && edges.length <= 40) {
+      for (const e of edges) {
+        const s = nodeLookup.get(e.source), t = nodeLookup.get(e.target);
+        if (!s?.measured.width || !t?.measured.width) continue;
+        const g = edgeGeometry(s, t, ((e.data ?? {}) as PulseEdgeData).bend ?? 0);
+        const n = Math.ceil(Math.hypot(g.tx - g.sx, g.ty - g.sy) / 4);
+        for (let i = 1; i < n; i++) cables.push({ id: e.id, box: { x: g.sx + ((g.tx - g.sx) * i) / n - 2, y: g.sy + ((g.ty - g.sy) * i) / n - 2, w: 4, h: 4 } });
+      }
     }
     const out: Placed[] = [];
     let tip: { e: Edge; g: ReturnType<typeof edgeGeometry> } | null = null;
@@ -70,7 +82,7 @@ export function LinkLabels({ edges, activeId }: { edges: Edge[]; activeId: strin
         const end = { x, y };
         if (!text || !inView(end)) continue;
         const label = shortPort(text);
-        const box = placeBeside(end, u, textWidth(label, PORT_PX), PORT_H, taken, {
+        const box = placeBeside(end, u, textWidth(label, PORT_PX), PORT_H, [...taken, ...cables.filter((c) => c.id !== e.id).map((c) => c.box)], {
           steps: [6, 14, 24, 36, 50, 66, 84, 104],
           gap: 4,
           anchor: 'end',

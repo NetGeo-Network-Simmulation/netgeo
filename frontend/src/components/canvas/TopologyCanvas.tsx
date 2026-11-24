@@ -251,7 +251,8 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     // Icon centre of a DeviceNode: half its 144px width, 4px pad + 36px disc radius (floatingEdge ICON_TOP/DISC_R).
     const centers = new Map(Array.from(nodesMap.values(), (n) => [n.id, { x: n.x + NODE_W / 2, y: n.y + 40 }] as const));
     // Caption boxes hang under the icon: a cable under one is bowed away just like one under an icon (RC8 M21).
-    for (const n of nodesMap.values()) centers.set(`${n.id}#cap`, { x: n.x + NODE_W / 2, y: n.y + 98 });
+    // A caption is up to ~136 px wide, wider than one obstacle radius: two points cover its left and right halves (RC12 M21).
+    for (const n of nodesMap.values()) for (const [k, dx] of [['capL', -40], ['capR', 40]] as const) centers.set(`${n.id}#${k}`, { x: n.x + NODE_W / 2 + dx, y: n.y + 98 });
     const bends = avoidNodes(ends, centers, parallelBends(ends, routing));
     return Array.from(linksMap.values()).map((l) => {
         const cable = cableByLink.get(l.id);
@@ -689,15 +690,23 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         const inst = rfRef.current, n = selectedRef.current;
-        if (!inst || !n) return;
+        if (!inst) return;
         const { x, y, zoom } = inst.getViewport(), w = el.clientWidth, h = el.clientHeight, i = viewInsets(el);
+        // A resize (dock opened/grown, window narrowed) that leaves any node under the toolbar, chips or a panel refits the whole graph (RC12 UI-04/UI-10).
+        const c = el.getBoundingClientRect(), over = overlayRects(el);
+        const covered = inst.getNodes().some((nd) => {
+          const l = c.left + nd.position.x * zoom + x, t = c.top + nd.position.y * zoom + y;
+          return over.some((o) => l < o.right && l + NODE_W * zoom > o.left && t < o.bottom && t + NODE_H * zoom > o.top);
+        });
+        if (covered) { fitAll(300); return; }
+        if (!n) return;
         const l = n.x * zoom + x, t = n.y * zoom + y;
         if (l < i.left || t < i.top || l + NODE_W * zoom > w - i.right || t + NODE_H * zoom > h - i.bottom) centerIn(n.x + NODE_W / 2, n.y + NODE_H / 2, zoom, 300);
       }, 150);
     });
     ro.observe(el);
     return () => { window.clearTimeout(timer); ro.disconnect(); };
-  }, [centerIn]);
+  }, [centerIn, fitAll]);
   // Esc drops a chosen cable start first (capture, like the port picker); the next Esc leaves Link mode (RC7 M07).
   useEffect(() => {
     if (!cableStart) return;
@@ -777,7 +786,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         <LinkLabels edges={rfEdges} activeId={hoverEdgeId ?? selectedLinkId} />
         <Controls
           position="bottom-right"
-          style={{ marginRight: 15 + spot.dockRight, marginBottom: 15 + spot.dockBottom + spot.lift }}
+          style={{ marginRight: 15 + spot.dockRight, marginBottom: 15 + spot.dockBottom + (miniOpen ? spot.lift : 0) }}
           data-occupant
           className="!border-fg/10 !bg-fg/5 backdrop-blur"
           // The built-in fit button runs RF's own fit (default padding, no insets, no zoom floor) and lands after ours: replaced below (RC5 R01, RC8 N17).

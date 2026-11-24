@@ -1418,7 +1418,8 @@ export function Rack3DElevationPanel() {
       <div ref={hostRef} className="absolute inset-0" />
 
       {topoQ.isSuccess && viewRackIds.length === 0 && (
-        <div className="absolute inset-0">
+        // Centre in the space right of the left toolbar column (136 + 300 + 12 px), not behind it (RC12 UI-06).
+        <div className="absolute inset-y-0 left-[448px] right-0">
           <WorkspaceEmptyState
             icon={Server}
             title="No racks yet"

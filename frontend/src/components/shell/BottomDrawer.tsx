@@ -11,7 +11,7 @@
  */
 import { useCallback, useEffect, useRef } from 'react';
 import { Activity, FileCode2, ListVideo, TerminalSquare, X, type LucideIcon } from 'lucide-react';
-import { useUiStore, type DrawerTab } from '@/store/uiStore';
+import { drawerMax, useUiStore, type DrawerTab } from '@/store/uiStore';
 import { ConsolePanel } from '@/components/ConsolePanel';
 import { DiagnosticsPanel } from '@/components/DiagnosticsPanel';
 import { EventLedgerPanel } from '@/components/EventLedgerPanel';
@@ -30,7 +30,7 @@ const TABS: { id: DrawerTab; label: string; icon: LucideIcon }[] = [
 export function BottomDrawer() {
   const open = useUiStore((s) => s.drawerOpen);
   const tab = useUiStore((s) => s.drawerTab);
-  const height = useUiStore((s) => s.drawerHeight);
+  const height = Math.min(useUiStore((s) => s.drawerHeight), drawerMax());
   const setDrawerOpen = useUiStore((s) => s.setDrawerOpen);
   const setDrawerTab = useUiStore((s) => s.setDrawerTab);
   const setDrawerHeight = useUiStore((s) => s.setDrawerHeight);

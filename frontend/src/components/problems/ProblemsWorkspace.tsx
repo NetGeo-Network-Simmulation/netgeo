@@ -480,7 +480,7 @@ function ProblemRow({
             <Check className="h-3.5 w-3.5" aria-hidden /> Acknowledged
           </span>
         ) : (
-          <span className="inline-flex items-center rounded border border-fg/10 bg-recess/40 px-2 py-0.5 text-[11px] text-fg/80">
+          <span className="inline-flex items-center rounded border border-fg/30 bg-recess/40 px-2 py-0.5 text-[11px] font-medium text-fg">
             Open
           </span>
         )}

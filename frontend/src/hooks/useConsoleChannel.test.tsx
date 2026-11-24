@@ -100,7 +100,7 @@ describe('useConsoleChannel banner', () => {
     const root = createRoot(host);
     const out: string[] = [];
     function Harness() {
-      const session = useConsoleChannel('node-1');
+      const session = useConsoleChannel('node-banner');
       useEffect(() => session.subscribe((c, k) => out.push(`${k}:${c}`)), []);
       return null;
     }
@@ -109,6 +109,12 @@ describe('useConsoleChannel banner', () => {
       for (let i = 0; i < 3; i++) channel.emit({ type: 'banner', text: 'HostPC1 (forgeos) console\n', prompt: 'h> ' });
     });
     expect(out.filter((l) => l.includes('console'))).toHaveLength(1);
+    // Re-selecting the node remounts the hook: the banner is not printed again (RC12 UI-09).
     act(() => root.unmount());
+    const root2 = createRoot(host);
+    await act(async () => root2.render(<Harness />));
+    act(() => channel.emit({ type: 'banner', text: 'HostPC1 (forgeos) console\n', prompt: 'h> ' }));
+    expect(out.filter((l) => l.includes('console'))).toHaveLength(1);
+    act(() => root2.unmount());
   });
 });
