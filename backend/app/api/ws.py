@@ -20,12 +20,10 @@ import time
 import uuid
 
 from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
-from fastapi.concurrency import run_in_threadpool
 
 from app.api.deps import get_current_user_ws
 from app.exceptions.base import Conflict, SimulationError
-from app.services import cliwriteback
-from app.services import netlab as netlab_service
+from app.services import console as console_service
 from app.services import panel as panel_service
 from app.services import wireless as wsvc
 from app.services.emul_lab import get_emul_lab_manager
@@ -278,32 +276,14 @@ async def ws_console(
     except WebSocketDisconnect:
         return
 
-    async def _session():
-        """(Re)acquire the CLI session against the current topology snapshot.
-
-        The lab manager fingerprints the topology, so this is a cheap lookup
-        when nothing changed and a transparent rebuild after any edit.
-        """
-        topo = await repo.topology(node.project_id)
-        # F62: same lock the /api/lab/* endpoints use — this console shares
-        # the project's Lab/Network with them and is just as non-thread-safe.
-        manager = netlab_service.get_lab_manager()
-        lab = await run_in_threadpool(
-            manager.call_locked, node.project_id, lambda: manager.get(topo)
-        )
-        return lab.session_for(node_id)
-
     emulated = str(node.mode) == "emul"
-    if emulated:
-        session = None
-    else:
+    prompt = f"{node.name}> "
+    if not emulated:
         try:
-            session = await _session()
+            prompt = await console_service.prompt_for(repo, node) or f"{node.name}> "
         except Exception:
             logger.exception("console lab build failed for node=%s", node_id)
-            session = None
 
-    prompt = session.prompt if session else f"{node.name}> "
     # Opt-in interactive PTY: advertised here, started by the client's pty_open.
     # Everything else about the protocol is unchanged for clients that ignore it.
     pty_ok = False
@@ -348,22 +328,12 @@ async def ws_console(
                     output = await get_emul_lab_manager().command(topo, node_id, cmd)
                     prompt = f"{node.name}> "
                 else:
-                    session = await _session()
-                    if session is None:
+                    try:
+                        reply = await console_service.execute(repo, node_id, cmd)
+                    except KeyError:
                         output, prompt = "% node not present in lab\n", f"{node.name}> "
                     else:
-                        def _run(session=session, cmd=cmd):
-                            out = session.execute(cmd)
-                            lab = netlab_service.get_lab_manager().get(topo_)
-                            return out, lab, cliwriteback.node_patch(stored_, lab.net.find_device(node_id), session)
-
-                        stored_ = await repo.get_node(node_id)
-                        topo_ = await repo.topology(node.project_id)
-                        output, lab, patch = await run_in_threadpool(
-                            netlab_service.get_lab_manager().call_locked, node.project_id, _run
-                        )
-                        await cliwriteback.persist(repo, node.project_id, lab, stored_, patch)
-                        prompt = session.prompt
+                        output, prompt = reply.output, reply.prompt
             except Exception as exc:
                 if emulated and isinstance(exc, SimulationError):  # our own bounded text, e.g. ovs unsupported
                     output = f"% {exc.message}\n"

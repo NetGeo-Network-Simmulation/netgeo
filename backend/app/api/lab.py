@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections import deque
 from typing import Annotated
 
+from engine.emulation.kinds import is_routing, routing_kinds_text
 from fastapi import APIRouter, Depends
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
@@ -20,10 +21,8 @@ from app.api.deps import repo, translate_not_found
 from app.exceptions.base import NotFound, SimulationError
 from app.models import Link, Node, NodeMode, Topology, project_capabilities
 from app.services import cliwriteback, netlab, notify
-from app.services.events import get_bus
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
-from engine.emulation.kinds import is_routing, routing_kinds_text
 
 router = APIRouter(prefix="/lab", tags=["lab"])
 _EMUL_CAPTURE_REASON = (
@@ -325,6 +324,21 @@ async def lab_cli(
         raise SimulationError(str(exc)) from exc
     await cliwriteback.persist(r, project_id, lab, stored, patch)  # console edits survive restart + feed config-gen
     return out
+
+
+@router.get("/{project_id}/telnet")
+async def lab_telnet(
+    project_id: str,
+    r: Annotated[MemoryRepository, Depends(repo)],
+):
+    """List (and lazily open) the opt-in loopback Telnet port for each sim node."""
+    from app.services.telnet_console import get_telnet_console_manager
+
+    topo = await _topo(r, project_id)
+    try:
+        return await get_telnet_console_manager().sync(topo)
+    except OSError as exc:
+        raise SimulationError(f"could not open telnet console listener: {exc}") from exc
 
 
 @router.get("/{project_id}/ledger")
@@ -635,7 +649,9 @@ async def lab_rebuild(project_id: str, r: Annotated[MemoryRepository, Depends(re
     """Force a fresh lab (drops live CLI state and captures)."""
     topo = await _topo(r, project_id)
     from app.services.emul_lab import get_emul_lab_manager
+    from app.services.telnet_console import get_telnet_console_manager
     await get_emul_lab_manager().destroy(project_id)
+    await get_telnet_console_manager().close_project(project_id)
     netlab.get_lab_manager().invalidate(project_id)
 
     def work():
@@ -754,7 +770,9 @@ async def lab_run_step(project_id: str, r: Annotated[MemoryRepository, Depends(r
 @router.post("/{project_id}/run/stop")
 async def lab_run_stop(project_id: str):
     from app.services.emul_lab import get_emul_lab_manager
+    from app.services.telnet_console import get_telnet_console_manager
     await get_emul_lab_manager().destroy(project_id)
+    await get_telnet_console_manager().close_project(project_id)
     return await netlab.get_lab_run_manager().stop(project_id)
 
 
