@@ -113,7 +113,7 @@ describe('draw-call budget (Sesi LOD tuning, 78-device dense scenario)', () => {
     } finally {
       disposeScene(built);
     }
-  });
+  }, 30_000); // 78-device scene build exceeds the 5 s default under full-suite CPU load
 
   it('RJ45/LC port decoration collapses to one InstancedMesh per part, not one mesh per port', () => {
     const built = buildScene(denseScenario());
