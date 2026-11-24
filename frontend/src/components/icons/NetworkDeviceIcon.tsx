@@ -17,17 +17,22 @@ export type NetworkIconKind =
   | 'modem'
   | 'tower'
   | 'phone'
-  | 'rack';
+  | 'rack'
+  | 'power';
 
 /** Every drawable kind, for tests and the contact sheet. */
-export const NETWORK_ICON_KINDS: NetworkIconKind[] = ['router', 'switch-l2', 'switch-l3', 'firewall', 'server', 'olt', 'onu', 'ap', 'ptp-radio', 'desktop', 'laptop', 'cloud', 'modem', 'tower', 'phone', 'rack'];
+export const NETWORK_ICON_KINDS: NetworkIconKind[] = ['router', 'switch-l2', 'switch-l3', 'firewall', 'server', 'olt', 'onu', 'ap', 'ptp-radio', 'desktop', 'laptop', 'cloud', 'modem', 'tower', 'phone', 'rack', 'power'];
 
 /** A Map-placed tower is kind 'ap' + intent.map_role 'tower' (RC8 N14). */
 const isTower = (node: Pick<NodeModel, 'intent'>) => node.intent?.map_role === 'tower';
+/** Kind word for popups and headers: a Map tower is kind 'ap' on the wire but reads "tower" (RC9 N14). */
+export const kindLabel = (node: Pick<NodeModel, 'kind' | 'intent'>): string => (isTower(node) ? 'tower' : node.kind);
 
 export function networkIconKind(node: Pick<NodeModel, 'kind' | 'name' | 'device_type_id'> & Pick<Partial<NodeModel>, 'intent'>): NetworkIconKind {
   if (isTower(node)) return 'tower';
   const hint = `${node.name} ${node.device_type_id ?? ''}`.toLowerCase();
+  // Power packs (UPS, PDU, ATS, rectifier) are kind 'switch' on the wire (RC9 R12): the pack id picks the power glyph.
+  if (/^power:|^passive:.*pdu/i.test(node.device_type_id ?? '') || (node.kind === 'switch' && /(?:^|[^a-z])(?:ups|pdu)(?:[^a-z]|$)/i.test(node.name))) return 'power';
   if (node.kind === 'switch') return /(?:l3|layer[ -]?3|core|distribution)/.test(hint) ? 'switch-l3' : 'switch-l2';
   if (node.kind === 'cpe') return /(?:onu|ont)/.test(hint) ? 'onu' : 'ptp-radio';
   if (node.kind === 'ap') return /(?:ptp|radio|bridge|backhaul)/.test(hint) ? 'ptp-radio' : 'ap';
@@ -148,6 +153,7 @@ const GLYPHS: Record<NetworkIconKind, Shape[]> = {
   modem: [...box(2, 11, 17, 5, 4), L(poly([[6, 12], [4.6, 3.5]], false) + poly([[15, 12], [16.4, 3.5]], false)), dot(5, 18.6), dot(8, 18.6), dot(11, 18.6), G(poly([[14, 18.6], [17, 18.6]], false))],
   tower: [{ d: poly([[12, 3], [12, 22], [19, 20]]), role: 'side' }, { d: poly([[13, 12], [15.6, 16.6]], false, 0.8) + poly([[13, 15.6], [16.8, 18.3]], false, 0.8) + poly([[13, 18.6], [17.4, 19.6]], false, 0.8) + poly([[13, 9], [14.4, 12]], false, 0.8), role: 'hatch' }, { d: poly([[12, 3], [5, 20], [12, 22]]), role: 'front' }, G(poly([[7.4, 14.6], [12, 16.6]], false) + poly([[9.4, 9.4], [12, 10.4]], false) + poly([[12, 16.6], [16.6, 14.8]], false) + poly([[12, 10.4], [14.6, 9.6]], false) ), L(poly([[8.8, 3.6], [6.4, 5.8]], false) + poly([[15.2, 3.6], [17.6, 5.8]], false)), { d: blob(ring(12, 2.8, 0.9, 0.9, 0, 360, 6)), role: 'node' }],
   phone: [...box(7, 2, 9, 18, 2), { d: poly([[8.6, 6], [14.4, 6], [14.4, 19.2], [8.6, 19.2]]), role: 'side' }, dot(11.5, 21.4)],
+  power: [...box(3, 3, 14, 17, 4), G(poly([[11.2, 6.4], [7.8, 13.2], [10.8, 13.2], [8.8, 19.4], [13.8, 11.6], [10.8, 11.6], [12.8, 6.4]], false)), dot(15.4, 20)],
   rack: [...box(3, 2, 14, 18, 4), G(poly([[3, 12], [17, 12]], false) + poly([[3, 17], [17, 17]], false) + poly([[6, 9], [14, 9]], false) + poly([[6, 14.5], [14, 14.5]], false) + poly([[6, 20], [14, 20]], false)), dot(15.4, 9), dot(15.4, 14.5), dot(15.4, 20)],
 };
 

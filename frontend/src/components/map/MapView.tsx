@@ -103,6 +103,7 @@ import { placeMapDevice } from '@/lib/mapDeploy';
 import { cn } from '@/lib/cn';
 import { zc } from '@/theme/z';
 import { CHROME_INSET } from '@/theme/shell';
+import { kindLabel } from '@/components/icons/NetworkDeviceIcon';
 
 /* -------------------------------------------------------------------------- */
 /* Map instance context — lets the vector-layer components below reach the    */
@@ -891,7 +892,7 @@ function topoNodesFC(nodes: NodeModel[], selectedId: string | null): GeoJSON.Fea
         selected: n.id === selectedId,
         color: NODE_KIND_COLOR[n.kind] ?? '#8A93A6',
         name: n.name,
-        kind: n.kind,
+        kind: kindLabel(n),
         status: n.status,
         lat: n.lat,
         lon: n.lon,
@@ -1954,12 +1955,13 @@ function MapClickHandler({
 
   // "Move" (SitePopup) arms this tool with the site id already in the store —
   // the click just supplies the new lat/lon. Escape backs out with zero
-  // request, mirroring ElevationProfilePanel's escape route.
+  // request (any other tool just returns to Select).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && useMapStore.getState().tool === 'site-move') {
-        useMapStore.getState().setMovingSiteId(null);
-      }
+      if (e.key !== 'Escape') return;
+      const m = useMapStore.getState();
+      if (m.tool === 'site-move') m.setMovingSiteId(null);
+      else if (m.tool !== 'select') m.setTool('select'); // RC9 R04: Esc leaves any placement/measure tool, like Select
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

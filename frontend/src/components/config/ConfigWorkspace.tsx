@@ -32,6 +32,7 @@ import { Select } from '@/components/ui/Select';
 import { HScrollToolbar } from '@/components/shell/HScrollToolbar';
 import { cn } from '@/lib/cn';
 import { isEmulatedRouterNos } from '@/lib/emulNos';
+import { kindLabel } from '@/components/icons/NetworkDeviceIcon';
 
 type Tab = 'running' | 'diff' | 'export';
 
@@ -351,7 +352,7 @@ function DeviceRow({ node, active, onSelect }: { node: NodeModel; active: boolea
           {node.name}
         </span>
         <span className="mt-0.5 block truncate text-[11px] text-fg/45">
-          {NOS_LABEL[node.nos]}, {node.kind}
+          {NOS_LABEL[node.nos]}, {kindLabel(node)}
         </span>
       </span>
     </button>

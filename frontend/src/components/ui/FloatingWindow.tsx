@@ -16,21 +16,34 @@ import { zc } from '@/theme/z';
 const vp = () => ({ w: window.innerWidth, h: window.innerHeight });
 
 // The Console is itself the bottom dock it is leaving, so it must not count it as an obstacle.
-const overlaysFor = (panel: string) => [...document.querySelectorAll(panel === 'console-drawer' ? '[data-topo-toolbar], [data-docked="right"], [data-floating-window]' : '[data-topo-toolbar], [data-docked="bottom"], [data-floating-window]')];
+// The rail and the selected node are obstacles too: a window opened over them hides the very thing being worked on (RC9 M08).
+const overlaysFor = (panel: string) => [...document.querySelectorAll(`nav[aria-label="Primary"], .react-flow__node.selected, .react-flow__minimap, [data-topo-toolbar], [data-floating-window]:not([data-dock-panel="${panel}"]), ${panel === 'console-drawer' ? '[data-docked="right"]' : '[data-docked="bottom"]'}`)];
 
 // The app header stays reachable: a window never opens over it.
 const headerPx = () => Math.max(0, Math.round((document.querySelector('header')?.getBoundingClientRect().bottom ?? 12) - 12));
 
+const hit = (a: Rect, b: Rect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
 /** `rect` itself if it covers none of the bottom toolbar, the docked Console or another floating window; else the nearest free spot of its size (RC8 M08). */
 export function clearOfOverlays(rect: Rect, others: Element[] = overlaysFor('')): Rect {
   const occupied: Rect[] = others.map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0).map((r) => ({ x: r.left, y: r.top, w: r.width, h: r.height }));
-  const hit = (a: Rect, b: Rect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   if (!occupied.some((o) => hit(rect, o))) return rect;
   // A wide band (the docked Console) leaves a short strip above it: shrink the window to fit that strip rather than hide the columns under it.
   const band = occupied.filter((o) => o.w > vp().w * 0.5 && o.y > 100).reduce((m, o) => Math.min(m, o.y - 24), Infinity);
   const fitted = { ...rect, h: Math.max(200, Math.min(rect.h, band - headerPx())) };
   const spot = pickSpot(occupied, { w: fitted.w, h: fitted.h }, vp(), 12);
-  return clampRect({ ...fitted, ...spot, y: Math.max(spot.y, 12 + headerPx()) }, vp().w, vp().h);
+  let out = clampRect({ ...fitted, ...spot, y: Math.max(spot.y, 12 + headerPx()) }, vp().w, vp().h);
+  // No spot is free of everything on a small screen: trim the window instead of covering the toolbar, the rail or the selected node (RC9 M08).
+  const rects = (sel: string) => others.filter((e) => e.matches(sel)).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0).map((r) => ({ x: r.left, y: r.top, w: r.width, h: r.height }));
+  for (const g of rects('[data-topo-toolbar], .react-flow__node.selected')) {
+    if (!hit(out, g)) continue;
+    const below = { ...out, y: g.y + g.h + 12, h: out.y + out.h - (g.y + g.h + 12) }, above = { ...out, h: g.y - 12 - out.y };
+    out = [below, above].filter((c) => c.h >= 200).sort((a, b) => b.h - a.h)[0] ?? out;
+  }
+  for (const g of rects('nav[aria-label="Primary"]')) {
+    if (hit(out, g) && out.w - (g.x + g.w + 12 - out.x) >= 320) out = { ...out, w: out.w - (g.x + g.w + 12 - out.x), x: g.x + g.w + 12 };
+  }
+  return out;
 }
 
 export function useDock(panel: string, fallback: DockState) {
@@ -55,7 +68,13 @@ export function useDock(panel: string, fallback: DockState) {
     mode: state.mode,
     rect: state.rect,
     collapsed: state.collapsed === true,
-    setMode: (mode: DockMode) => update(mode === 'floating' ? { mode, rect: clearOfOverlays(ref.current.rect, overlaysFor(panel)) } : { mode }),
+    setMode: (mode: DockMode) => {
+      update(mode === 'floating' ? { mode, rect: clearOfOverlays(ref.current.rect, overlaysFor(panel)) } : { mode });
+      // Leaving the dock moves the toolbar back to its corner: measure again once that has painted (RC9 M08).
+      if (mode === 'floating') setTimeout(() => {
+        if (ref.current.mode === 'floating') update({ rect: clearOfOverlays(ref.current.rect, overlaysFor(panel)) });
+      }, 250);
+    },
     setRect: (rect: Rect) => update({ rect: clampRect(rect, vp().w, vp().h) }),
     setCollapsed: (collapsed: boolean) => update({ collapsed }),
   };
@@ -76,8 +95,8 @@ const EDGE_CLASS: Record<(typeof EDGES)[number], string> = {
 };
 
 export function FloatingWindow({
-  label, rect, onRect, collapsed = false, onClose, children,
-}: { label: string; rect: Rect; onRect: (r: Rect) => void; collapsed?: boolean; onClose?: () => void; children: ReactNode }) {
+  label, rect, onRect, collapsed = false, onClose, panel, children,
+}: { label: string; rect: Rect; onRect: (r: Rect) => void; collapsed?: boolean; onClose?: () => void; /** dock id, so other panels can tell this window from their own */ panel?: string; children: ReactNode }) {
   const [z, setZ] = useState(0);
   const root = useRef<HTMLElement>(null);
   const drag = useRef<{ edge: string; px: number; py: number; r: Rect } | null>(null);
@@ -137,6 +156,7 @@ export function FloatingWindow({
       aria-label={`${label} (floating window; Alt+arrows move, Alt+Shift+arrows resize, Esc closes)`}
       tabIndex={0}
       data-floating-window
+      data-dock-panel={panel}
       data-occupant
       data-collapsed={collapsed}
       onPointerDownCapture={focus}

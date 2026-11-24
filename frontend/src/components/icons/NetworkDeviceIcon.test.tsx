@@ -15,6 +15,7 @@ describe('network icon map', () => {
     ['host', 'ONU1', 'onu'],
     ['host', 'Front desk PC', 'desktop'],
     ['host', 'Operator desktop', 'desktop'],
+    ['switch', 'UPS5000-E-120k-FM', 'power'],
   ] as const)('maps %s / %s to %s', (kind, name, expected) => {
     expect(networkIconKind({ kind, name, device_type_id: null })).toBe(expected);
   });
@@ -76,5 +77,12 @@ describe('RC8 N14: Map tower', () => {
     const n = { kind: 'ap' as const, name: 'TWR-1', device_type_id: null, intent: { map_role: 'tower' } };
     expect(networkIconKind(n)).toBe('tower');
     expect(vendorBadge(n)).toBe('Tower');
+  });
+});
+
+describe('power icon (RC9 R12)', () => {
+  it('maps power-pack ids to the power glyph whatever the wire kind', () => {
+    for (const id of ['power:huawei-ups5000-e-120k-fm', 'power:apc-apdu9941', 'passive:rittal-pdu-7955-255']) expect(networkIconKind({ kind: 'switch', name: 'x', device_type_id: id })).toBe('power');
+    expect(networkIconKind({ kind: 'switch', name: 'Access 48P', device_type_id: 'switches:crs326' })).toBe('switch-l2');
   });
 });

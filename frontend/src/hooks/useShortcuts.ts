@@ -75,4 +75,14 @@ export function useShortcuts() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  // html[data-kbd] = the user is tabbing: canvas focus rings show only then, never after a mouse click (RC9 N09).
+  useEffect(() => {
+    const root = document.documentElement;
+    const on = (e: KeyboardEvent) => { if (e.key === 'Tab') root.setAttribute('data-kbd', ''); };
+    const off = () => root.removeAttribute('data-kbd');
+    window.addEventListener('keydown', on);
+    window.addEventListener('pointerdown', off, true);
+    return () => { window.removeEventListener('keydown', on); window.removeEventListener('pointerdown', off, true); };
+  }, []);
 }

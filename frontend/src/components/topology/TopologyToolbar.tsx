@@ -62,7 +62,7 @@ export function TopologyToolbar() {
           )}
         >
           <Trash2 className="h-4 w-4" />
-          <span className="hidden md:inline">Delete</span>
+          <span className="hidden lg:inline">Delete</span>
         </button>
 
         <span className="mx-0.5 h-6 w-px bg-fg/10" aria-hidden />
@@ -103,7 +103,7 @@ function ToolButton({
       )}
     >
       <Icon className="h-4 w-4" />
-      <span className="hidden md:inline">{label}</span>
+      <span className="hidden lg:inline">{label}</span>
     </button>
   );
 }

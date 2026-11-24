@@ -90,6 +90,13 @@ function useNodeOptions() {
   );
 }
 
+/** Source device: the user's pick, else the node selected on the canvas (RC9 R09). */
+function useSource(): [string, (v: string) => void] {
+  const selected = useTopologyStore((s) => s.selectedNodeId);
+  const [picked, setPicked] = useState<string | null>(null);
+  return [picked ?? selected ?? '', setPicked];
+}
+
 function SrcDstRow({
   src,
   setSrc,
@@ -116,7 +123,7 @@ function SrcDstRow({
         aria-label="Source device"
         placeholder="source device…"
         options={options.map((o) => ({ value: o.id, label: `${o.name} (${o.kind})` }))}
-        className="min-w-[130px]"
+        className="w-[210px]" /* fixed: the Run button must not shift once a source is picked (RC9 R09) */
       />
       <ArrowRight className="h-3.5 w-3.5 shrink-0 text-fg/35" />
       <input
@@ -158,7 +165,7 @@ function ErrorNote({ message }: { message?: string }) {
 
 function PingTool() {
   const projectId = useUiStore((s) => s.projectId);
-  const [src, setSrc] = useState('');
+  const [src, setSrc] = useSource();
   const [dst, setDst] = useState('');
 
   const m = useMutation<PingResult, { message?: string }>({
@@ -207,7 +214,7 @@ function PingTool() {
 
 function TraceTool() {
   const projectId = useUiStore((s) => s.projectId);
-  const [src, setSrc] = useState('');
+  const [src, setSrc] = useSource();
   const [dst, setDst] = useState('');
 
   const m = useMutation<TracerouteResult, { message?: string }>({

@@ -111,3 +111,12 @@ describe('avoidNodes (RC7 M21)', () => {
     expect(bent.get('ab')).toBe(13);
   });
 });
+
+describe('avoidNodes third node (RC9 M21)', () => {
+  it('a bow that clears one node never lands on another', () => {
+    // c sits on the chord; d is where the usual bow (away from c) would end up
+    const c = new Map([['a', { x: 0, y: 0 }], ['b', { x: 400, y: 0 }], ['c', { x: 200, y: 10 }], ['d', { x: 200, y: -70 }]]);
+    const bend = avoidNodes([{ id: 'ab', source: 'a', target: 'b' }], c, new Map([['ab', 0]])).get('ab')!;
+    expect(bend).toBeGreaterThan(0); // c is on the +normal side so the nearest-side bow is negative, but d is there: it goes the other way
+  });
+});

@@ -144,7 +144,16 @@ export function NavigationRail() {
   const [showDecor, setShowDecor] = useState(true);
 
   useLayoutEffect(() => {
-    fullHeightRef.current = chassisRef.current?.scrollHeight ?? 0;
+    // Natural height (the scroll list uncapped): chassis.scrollHeight alone equals the cap once the band is short, so decor never hid (RC9 N13).
+    const c = chassisRef.current;
+    if (!c) return;
+    let h = 32; // py-4
+    for (const el of Array.from(c.children) as HTMLElement[]) {
+      const cs = getComputedStyle(el);
+      if (cs.position === 'absolute') continue;
+      h += (el.classList.contains('ng-scroll') ? el.scrollHeight : el.offsetHeight) + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom) + 4; // gap-1
+    }
+    fullHeightRef.current = h;
   }, []);
 
   useLayoutEffect(() => {
@@ -202,7 +211,7 @@ export function NavigationRail() {
             — still invisible, just uncounted). `min-h-0`/`flex-1` only
             matter once the chassis above is actually height-capped. */}
         <div className="ng-scroll relative z-10 flex w-full min-h-0 flex-1 flex-col items-center overflow-y-auto">
-          <div className="flex w-full flex-col gap-3 px-2">
+          <div className="flex w-full flex-col gap-2 px-2">
             {GROUPS.map((group) => (
               <RailButton
                 key={group.key}
@@ -215,7 +224,7 @@ export function NavigationRail() {
           </div>
 
           {/* Divider groove */}
-          <div className="my-4 h-px w-[80%] shrink-0 bg-recess/70 shadow-[0_1px_0_rgba(255,255,255,0.05)]" aria-hidden />
+          <div className="my-3 h-px w-[80%] shrink-0 bg-recess/70 shadow-[0_1px_0_rgba(255,255,255,0.05)]" aria-hidden />
 
           <div className="w-full shrink-0 px-2">
             <RailButton
@@ -257,7 +266,7 @@ function RailButton({
       aria-current={active ? 'page' : undefined}
       title={label}
       className={cn(
-        'rail-socket group relative grid h-[52px] w-full place-items-center rounded-md transition-colors',
+        'rail-socket group relative grid h-12 w-full place-items-center rounded-md transition-colors',
         active
           ? 'border border-fg/25 text-fg '
           : 'text-fg-muted hover:text-fg hover:shadow-[inset_0_0_12px_rgb(var(--ng-fg-rgb)_/_0.1)]',

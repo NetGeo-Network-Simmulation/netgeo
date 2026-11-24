@@ -65,7 +65,9 @@ export function ConfirmDialog({
       if (e.key === 'Enter') {
         e.preventDefault();
         e.stopPropagation();
-        onConfirm(passwordLabel ? pw : undefined);
+        // A destructive dialog opens on Cancel: Enter there is Cancel, not a blind Delete (RC9 R13).
+        if (danger && document.activeElement === cancelRef.current) onCancel();
+        else onConfirm(passwordLabel ? pw : undefined);
         return;
       }
       if (e.key === 'Tab' && rootRef.current) {
@@ -84,7 +86,7 @@ export function ConfirmDialog({
     };
     window.addEventListener('keydown', onKey, { capture: true });
     return () => window.removeEventListener('keydown', onKey, { capture: true });
-  }, [onCancel, onConfirm, passwordLabel, pw]);
+  }, [onCancel, onConfirm, passwordLabel, pw, danger]);
 
   return (
     <ModalScrim label={title} onClose={onCancel} className="max-w-sm">

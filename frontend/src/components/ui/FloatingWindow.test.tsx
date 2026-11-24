@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it } from 'vitest';
-import { CollapseToggle, DockToggle, FloatingWindow, useDock } from './FloatingWindow';
+import { clearOfOverlays, CollapseToggle, DockToggle, FloatingWindow, useDock } from './FloatingWindow';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -78,5 +78,21 @@ describe('clearOfOverlays (RC8 M08)', () => {
     expect(clearOfOverlays(r, [tb])).toEqual(r);
     const moved = clearOfOverlays({ x: 50, y: 500, w: 300, h: 200 }, [tb]);
     expect(moved.y + 200 <= 600 || moved.x >= 400).toBe(true);
+  });
+});
+
+describe('clearOfOverlays (RC9 M08)', () => {
+  const box = (cls: Record<string, string>, r: { l: number; t: number; w: number; h: number }) => {
+    const e = document.createElement('div');
+    for (const [k, v] of Object.entries(cls)) e.setAttribute(k, v);
+    e.getBoundingClientRect = () => ({ left: r.l, top: r.t, right: r.l + r.w, bottom: r.t + r.h, width: r.w, height: r.h, x: r.l, y: r.t, toJSON() {} });
+    return e;
+  };
+  it('never lands on the bottom toolbar or the selected node: it is trimmed instead', () => {
+    const bar = box({ 'data-topo-toolbar': '' }, { l: 12, t: 700, w: 400, h: 42 });
+    const rect = { x: 100, y: 300, w: 700, h: 440 };
+    const out = clearOfOverlays(rect, [bar]);
+    expect(out.y + out.h <= 700 || out.y >= 742 + 12).toBe(true);
+    expect(out.h).toBeGreaterThanOrEqual(200);
   });
 });
