@@ -231,6 +231,7 @@
     {
       "id": "paloalto-pa5550-dc-ngfw",
       "display_name": "Palo Alto PA-5550 (DC NGFW)",
+      "fidelity": "verified",
       "vendor": "Palo Alto Networks",
       "vendor_options": [
         "Palo Alto Networks"
@@ -1569,6 +1570,7 @@
     {
       "id": "fortinet-fortigate-200g-ngfw",
       "display_name": "FortiGate 200G (NGFW)",
+      "fidelity": "verified",
       "vendor": "Fortinet",
       "vendor_options": [
         "Fortinet"

@@ -21,10 +21,15 @@ EVIDENCE = ROOT / "network" / "devices" / "evidence"
 FLAGSHIP = {
     "routers:mikrotik-ccr2116-12g-4splus": ("mikrotik/ccr2116-12g-4splus.glb", {"mode"}, 0),
     "routers:mikrotik-ccr2004-1g-12s-2xs": ("mikrotik/ccr2004-1g-12s-2xs.glb", set(), 0),
+    "routers:mikrotik-hex-rb750gr3": ("mikrotik/hex-rb750gr3.glb", set(), 0),
+    "routers:mikrotik-rb5009ug-s-in": ("mikrotik/rb5009ug-s-in.glb", set(), 0),
+    "routers:ubiquiti-udm-pro": ("ubiquiti/udm-pro.glb", set(), 0),
+    "routers:juniper-mx204-edge": ("juniper/mx204.glb", set(), 0),
     "switches:cisco-c9300-48p-access": ("cisco/c9300-48p-nm8x.glb", {"mode"}, 40),
     "power:eaton-9px3000irt2u": ("eaton/9px3000irt2u.glb", set(), 0),
     # S3 (7 Nov): order and offsets measured on official images => verified, except where the image could not be obtained
     "firewalls:paloalto-pa3410-ngfw": ("paloalto/pa-3410.glb", set(), 0),
+    "firewalls:paloalto-pa5550-dc-ngfw": ("paloalto/pa-5550.glb", set(), 0),
     "firewalls:fortinet-fortigate-120g-utm": ("fortinet/fg-120g.glb", set(), 0),
     "switches:ale-os6560-p48x4": ("ale/os6560-p48x4.glb", set(), 0),
     "switches:ubiquiti-usw-pro-48": ("ubiquiti/usw-pro-48.glb", set(), 0),
@@ -36,6 +41,7 @@ FLAGSHIP = {
     # Batch 1 (25 Nov): hooks and positions measured on labelled vendor panels.
     "firewalls:fortinet-fortigate-900g-ngfw": ("fortinet/fg-900g.glb", set(), 0),
     "firewalls:fortinet-fortigate-700g-ngfw": ("fortinet/fg-700g.glb", set(), 0),
+    "firewalls:fortinet-fortigate-200g-ngfw": ("fortinet/fg-200g.glb", set(), 0),
     "firewalls:paloalto-pa560-ngfw": ("paloalto/pa-560.glb", set(), 0),
     "switches:netgear-m4300-52g-poe-plus": ("netgear/m4300-52g-poe-plus.glb", set(), 0),
     "switches:juniper-ex4400-48p": ("juniper/ex4400-48p.glb", set(), 0),

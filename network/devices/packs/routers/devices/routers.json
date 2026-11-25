@@ -137,6 +137,7 @@
     {
       "id": "juniper-mx204-edge",
       "display_name": "Juniper MX204 (Junos)",
+      "fidelity": "verified",
       "vendor": "Juniper",
       "vendor_options": [
         "Juniper"
@@ -189,7 +190,10 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed",
+        "width_mm": 447,
+        "depth_mm": 470,
+        "height_mm": 43.7
       },
       "slots": [
         {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "default_module": "JPSU-650W-AC-AO", "blank_part": "JNP-PWR-BLNK-1", "accepts": ["psu", "blank"]},
@@ -535,6 +539,7 @@
     {
       "id": "mikrotik-hex-rb750gr3",
       "display_name": "MikroTik hEX RB750Gr3",
+      "fidelity": "verified",
       "vendor": "MikroTik",
       "vendor_options": [
         "MikroTik"
@@ -680,6 +685,7 @@
     {
       "id": "mikrotik-rb5009ug-s-in",
       "display_name": "MikroTik RB5009UG+S+IN",
+      "fidelity": "verified",
       "vendor": "MikroTik",
       "vendor_options": ["MikroTik"],
       "kind": "router",
@@ -708,7 +714,13 @@
         "redundant": false,
         "note": "DC jack or 2-pin terminal 24-57 V, or PoE-in 802.3af/at; one active supply, no redundant PSU."
       },
-      "physical": { "ru": 1, "form_factor": "K-79 1U adapter; device body 220x125x22mm" },
+      "physical": {
+        "ru": 1,
+        "form_factor": "K-79 1U adapter; device body 220x125x22mm",
+        "width_mm": 220,
+        "depth_mm": 125,
+        "height_mm": 22
+      },
       "field_provenance": {
         "ru": {
           "status": "V",
@@ -1557,6 +1569,7 @@
     {
       "id": "ubiquiti-udm-pro",
       "display_name": "Ubiquiti UniFi Dream Machine Pro (UDM-Pro)",
+      "fidelity": "verified",
       "vendor": "Ubiquiti",
       "vendor_options": [
         "Ubiquiti"
