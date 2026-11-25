@@ -47,6 +47,8 @@ import { ConfirmDialog } from '@/components/shell/ConfirmDialog';
 import { loadAssetFamilies, loadBrandAssets } from '@/lib/three/bootAssets';
 import { loadRackAssets } from '@/lib/three/rackAssets';
 import { loadModuleAssets } from '@/lib/three/moduleAssets';
+import { createRackRenderScheduler, rackPixelRatio } from '@/lib/three/rackRenderScheduler';
+import { beginInteraction, endInteraction } from '@/hooks/useInteractionQuality';
 import { mountElevationM, structureSpecFor } from '@/lib/three/outdoorPlacement';
 import { RackDevicePicker } from './RackDevicePicker';
 import { UnrackedDevicesPanel } from './UnrackedDevicesPanel';
@@ -163,6 +165,8 @@ export function Rack3DElevationPanel() {
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const cameraPoseRef = useRef<CameraPose | null>(null);
   const cameraTweenRef = useRef(0);
+  const requestRenderRef = useRef<() => void>(() => {});
+  const requestRender = useCallback(() => requestRenderRef.current(), []);
   // mutable view state the render loop reads every frame — deliberately not
   // React state: a 60 fps camera must not re-render the component tree.
   const view = useRef({ az: POV.az, anim: true, doors: false, labels: false, sel: null as string | null, zoomed: false, focusRack: '', focusY: null as number | null });
@@ -669,7 +673,8 @@ export function Rack3DElevationPanel() {
     // distance-to-camera (see applyLod()'s own comment).
     const pose = cameraPoseRef.current;
     if (builtRef.current) applyLod(builtRef.current.registry, span, pose ? lodViewFor(span, aspect, pose.cx, pose.cy, pose.az) : undefined);
-  }, [spanFor]);
+    requestRender();
+  }, [requestRender, spanFor]);
 
   /** Resolve the complete camera target for the fixed 2.5D POV. Works for
    *  any number of real bays (NG-PH3D P41) — the old fixed
@@ -723,7 +728,8 @@ export function Rack3DElevationPanel() {
     cam.up.set(0, 1, 0);
     cam.lookAt(new THREE.Vector3(pose.cx, pose.cy, 0));
     cameraPoseRef.current = pose;
-  }, []);
+    requestRender();
+  }, [requestRender]);
 
   const placeCamera = useCallback(() => {
     const target = cameraTarget();
@@ -771,7 +777,7 @@ export function Rack3DElevationPanel() {
       setWebglError(true);
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(rackPixelRatio(window.devicePixelRatio));
     renderer.setSize(host.clientWidth || 1, host.clientHeight || 1);
     // Slice G bug 2: no tone mapping meant any light hit above 1.0 (a device
     // top catching three overhead-ish lights at once, easily) clipped hard
@@ -808,31 +814,30 @@ export function Rack3DElevationPanel() {
     cam.name = 'iso-camera';
     camRef.current = cam;
 
-    let raf = 0;
     let last = performance.now();
-    let wasAnimated = true;
-    const loop = (now: number) => {
-      raf = requestAnimationFrame(loop);
-      // Idle view: halve render submissions; gestures/camera easing still
-      // repaint within 33ms, while running cable/fan animation stays full-rate.
-      if (!view.current.anim && !wasAnimated && now - last < 1000 / 30) return;
-      let dt = (now - last) / 1000;
-      if (!Number.isFinite(dt) || dt < 0) dt = 0;
+    const scheduler = createRackRenderScheduler((now) => {
+      const dt = Math.min(0.25, Math.max(0, (now - last) / 1000));
       last = now;
       const built = builtRef.current;
-      swapRef.current?.update(Math.min(0.05, dt));
-      if (built && (view.current.anim || wasAnimated)) tick(built.registry, Math.min(0.05, dt), view.current.anim);
-      wasAnimated = view.current.anim;
+      swapRef.current?.update(dt);
+      if (built) tick(built.registry, dt, view.current.anim);
       built?.registry.instancer.setTime(now / 1000, now); // one uniform drives every LED blink; screens redraw at <= 2 Hz
       renderer.render(scene, cam);
-    };
-    raf = requestAnimationFrame(loop);
+    }, () => {
+      if (swapRef.current?.active) return 'full';
+      const built = builtRef.current;
+      if (!built) return 'none';
+      if (view.current.anim && (built.registry.fans.length > 0 || built.registry.packets.length > 0)) return 'full';
+      return built.registry.instancer.hasBlinkingLeds() ? 'slow' : 'none';
+    });
+    requestRenderRef.current = scheduler.invalidate;
 
     const ro = new ResizeObserver(() => {
       const w = host.clientWidth || 1, h = host.clientHeight || 1;
       renderer.setSize(w, h);
       fitCamera();
       placeCamera();
+      scheduler.invalidate();
     });
     ro.observe(host);
 
@@ -840,7 +845,8 @@ export function Rack3DElevationPanel() {
     (renderer as unknown as { _sceneRef?: THREE.Scene })._sceneRef = scene;
 
     return () => {
-      cancelAnimationFrame(raf);
+      requestRenderRef.current = () => {};
+      scheduler.dispose();
       cancelAnimationFrame(cameraTweenRef.current);
       ro.disconnect();
       if (builtRef.current) disposeScene(builtRef.current);
@@ -905,14 +911,16 @@ export function Rack3DElevationPanel() {
     }
     fitCamera();
     placeCamera();
+    requestRender();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [adapted, links, fitCamera, placeCamera, assetsLoaded, structureSpec, outdoorNodeMarkers]);
+  }, [adapted, links, fitCamera, placeCamera, assetsLoaded, structureSpec, outdoorNodeMarkers, requestRender]);
 
   /* ─── toggles: mirror React state into the scene ───────────────────────── */
   useEffect(() => {
     view.current.doors = doors;
     if (builtRef.current) applyDoors(builtRef.current.registry, doors);
-  }, [doors]);
+    requestRender();
+  }, [doors, requestRender]);
 
   useEffect(() => {
     // A tray-selected node (NG-PH3D P3) may not exist in the scene yet — an
@@ -925,11 +933,13 @@ export function Rack3DElevationPanel() {
       applyLabels(builtRef.current.registry, labels, sceneSel);
       applySelection(builtRef.current.registry, sceneSel);
     }
-  }, [labels, sel]);
+    requestRender();
+  }, [labels, sel, requestRender]);
 
   useEffect(() => {
     view.current.anim = anim;
-  }, [anim]);
+    requestRender();
+  }, [anim, requestRender]);
 
   /* ─── real rack heights: keep the camera-framing ref in sync ───────────── */
   useEffect(() => {
@@ -1122,6 +1132,8 @@ export function Rack3DElevationPanel() {
       if (dragCtxRef.current.moveDevice.isPending) return;
       const built = builtRef.current;
       if (!built) return;
+      beginInteraction('rack');
+      requestRender();
       const hits = raycastFromEvent(e);
       if (mode === 'cable') {
         const port = hits.map(hitPort).find((item) => item != null);
@@ -1148,6 +1160,7 @@ export function Rack3DElevationPanel() {
     };
 
     const onMove = (e: PointerEvent) => {
+      requestRender();
       const cableDrag = cableDragRef.current;
       if (cableDrag) {
         if (!cableDrag.moved && Math.hypot(e.clientX - cableDrag.startX, e.clientY - cableDrag.startY) >= 4) {
@@ -1227,6 +1240,8 @@ export function Rack3DElevationPanel() {
     };
 
     const onUp = (e: PointerEvent) => {
+      endInteraction('rack');
+      requestRender();
       const cableDrag = cableDragRef.current;
       cableDragRef.current = null;
       if (mode === 'cable' && cableDrag?.moved) {
@@ -1345,13 +1360,18 @@ export function Rack3DElevationPanel() {
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        endInteraction('rack');
         cableDragRef.current = null;
         cancelDrag();
         setMode(null);
         setPick(null);
       }
     };
-    const onCancel = () => cancelDrag();
+    const onCancel = () => {
+      endInteraction('rack');
+      cancelDrag();
+      requestRender();
+    };
 
     canvas.addEventListener('pointerdown', onDown);
     canvas.addEventListener('pointermove', onMove);
@@ -1364,9 +1384,10 @@ export function Rack3DElevationPanel() {
       canvas.removeEventListener('pointerup', onUp);
       canvas.removeEventListener('pointercancel', onCancel);
       window.removeEventListener('keydown', onKeyDown);
+      endInteraction('rack');
       clearGhost();
     };
-  }, [mode, handlePortPick, handleAddDevice, selectDevice, adapted, rePortPhysicalCable, requestPanelAction]);
+  }, [mode, handlePortPick, handleAddDevice, selectDevice, adapted, rePortPhysicalCable, requestPanelAction, requestRender]);
 
   /* ─── live front-panel state (LEDs / screens): subscribe to the devices drawn in detail ─────────────────────── */
   useEffect(() => {
@@ -1374,9 +1395,9 @@ export function Rack3DElevationPanel() {
     if (!built || !projectId) return;
     const src = createPanelSource(projectId, (id) => built.registry.instancer.ifnamesOf(id));
     panelSourceRef.current = src;
-    const stop = startPanelFeed(built.registry.instancer, src);
+    const stop = startPanelFeed(built.registry.instancer, src, requestRender);
     return () => { stop(); panelSourceRef.current = null; };
-  }, [adapted, links, assetsLoaded, projectId]);
+  }, [adapted, links, assetsLoaded, projectId, requestRender]);
 
   const toggleMode = (id: Exclude<Mode, null>) => {
     setPick(null);

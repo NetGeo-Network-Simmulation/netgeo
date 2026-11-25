@@ -28,11 +28,13 @@ import { useTopologyStore } from '@/store/topologyStore';
 import { useAuthStore } from '@/store/authStore';
 import { useTopologyChannel } from '@/hooks/useTopologyChannel';
 import { useCollaboration } from '@/hooks/useCollaboration';
+import { useInteractionQuality } from '@/hooks/useInteractionQuality';
 import { applyTheme } from '@/theme/tokens';
 import { cn } from '@/lib/cn';
 import { readRuntimeProfile } from '@/config/runtimeProfile';
 
 export default function App() {
+  useInteractionQuality();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const bootstrapNativeSession = useAuthStore((s) => s.bootstrapNativeSession);
   const { isNative, isMaximized, api } = useWindowChrome();

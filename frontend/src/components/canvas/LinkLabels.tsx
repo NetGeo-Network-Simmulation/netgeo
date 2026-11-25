@@ -5,7 +5,7 @@
  * Port labels hide below EDGE_DETAIL_MIN_ZOOM; the tooltip shows only for the
  * hovered or selected link.
  */
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ViewportPortal, useStore, type Edge, type InternalNode, type Node } from '@xyflow/react';
 import { edgeGeometry, iconBox, ICON_TOP, DISC_R } from './floatingEdge';
 import { shortPort, showEdgeDetail } from './edgeRouting';
@@ -41,11 +41,25 @@ interface Placed extends Box {
   tip?: boolean;
 }
 
-export function LinkLabels({ edges, activeId }: { edges: Edge[]; activeId: string | null }) {
+export function LinkLabels({ edges, activeId, moving }: { edges: Edge[]; activeId: string | null; moving: boolean }) {
   const nodeLookup = useStore((s) => s.nodeLookup);
-  const [vx, vy, zoom] = useStore((s) => s.transform);
-  const width = useStore((s) => s.width);
-  const height = useStore((s) => s.height);
+  const [liveVx, liveVy, liveZoom] = useStore((s) => s.transform);
+  const liveWidth = useStore((s) => s.width);
+  const liveHeight = useStore((s) => s.height);
+  const [settled, setSettled] = useState(() => ({ vx: liveVx, vy: liveVy, zoom: liveZoom, width: liveWidth, height: liveHeight }));
+
+  useEffect(() => {
+    if (moving) return;
+    const next = { vx: liveVx, vy: liveVy, zoom: liveZoom, width: liveWidth, height: liveHeight };
+    setSettled((current) => (
+      current.vx === next.vx && current.vy === next.vy && current.zoom === next.zoom
+        && current.width === next.width && current.height === next.height
+        ? current
+        : next
+    ));
+  }, [moving, liveVx, liveVy, liveZoom, liveWidth, liveHeight]);
+
+  const { vx, vy, zoom, width, height } = settled;
   const detail = showEdgeDetail(zoom);
 
   const placed = useMemo(() => {

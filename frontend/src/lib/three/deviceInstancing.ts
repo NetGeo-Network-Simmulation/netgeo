@@ -13,7 +13,7 @@
  * impostor swap) and procedural devices are left alone.
  */
 import * as THREE from 'three';
-import { LedPanel, isPowered, ledMaterial, parseLedNode, type LedSlot } from './ledPanel';
+import { LED_W, LedPanel, isPowered, ledMaterial, parseLedNode, type LedSlot } from './ledPanel';
 import { ScreenAtlas, slotUv } from './screenAtlas';
 import type { PanelNodeState } from '@/api/panelState';
 
@@ -283,6 +283,18 @@ export class DeviceInstancer {
   distOf(dev: string): number { return this.byDev.get(dev)?.dist ?? Infinity; }
   /** Devices whose LEDs/screens are currently drawn (what the panel feed should subscribe to). */
   activeNodes(): string[] { return this.entries.filter((e) => e.level === 'mid' || e.level === 'near').filter((e) => e.sku?.hooks.leds.length || e.sku?.hooks.screen).map((e) => e.dev); }
+  /** True only while a visible LED is in blink state, so a settled solid panel can stop rendering. */
+  hasBlinkingLeds(): boolean {
+    if (!this.led) return false;
+    for (const entry of this.entries) {
+      if (entry.ledRow < 0 || (entry.level !== 'mid' && entry.level !== 'near')) continue;
+      const offset = entry.ledRow * LED_W * 4;
+      for (let index = 0; index < LED_W * 4; index += 4) {
+        if (this.led.data[offset + index] === 2 && this.led.data[offset + index + 2]! > 0) return true;
+      }
+    }
+    return false;
+  }
 
   applyView(view: LodView) {
     this.view = view;
