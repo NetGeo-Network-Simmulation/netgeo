@@ -35,6 +35,38 @@ afterEach(() => {
 });
 
 describe('useConsoleChannel PTY negotiation', () => {
+  it('sends a non-executing completion request and resolves its correlated answer', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    let session: ConsoleSession | undefined;
+    function Harness() {
+      session = useConsoleChannel('node-complete');
+      return null;
+    }
+
+    await act(async () => root.render(<Harness />));
+    let answer: Promise<unknown>;
+    act(() => {
+      answer = session!.complete('sh', 2, 'tab');
+    });
+    const request = channel.sent.at(-1) as { request_id: string; type: string };
+    expect(request).toMatchObject({ type: 'complete', line: 'sh', cursor: 2, trigger: 'tab' });
+    act(() => channel.emit({
+      type: 'complete',
+      request_id: request.request_id,
+      replace_start: 0,
+      replace_end: 2,
+      insert_text: 'show ',
+      items: ['show'],
+      help_text: '',
+      prompt: 'r1# ',
+    }));
+    await expect(answer!).resolves.toMatchObject({ insert_text: 'show ', prompt: 'r1# ' });
+    expect(session!.getPrompt()).toBe('r1# ');
+    await act(async () => root.unmount());
+  });
+
   it('opens, streams, resizes and closes PTY, then falls back to command mode', async () => {
     const host = document.createElement('div');
     document.body.append(host);

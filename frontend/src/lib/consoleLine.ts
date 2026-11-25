@@ -1,73 +1,115 @@
 /**
- * Line editor for command-mode consoles. xterm hands us raw keystrokes
- * (onData); this pure reducer turns them into echo output plus an optional
- * effect for the view. PTY mode bypasses it (keys go straight to the device).
- * shortcut: cursor is always at end of line (no mid-line ←/→ editing).
+ * Cursor-aware line editor for command-mode consoles. xterm hands us raw
+ * keystrokes; Tab and `?` ask the backend's dialect command tree, while local
+ * keys own cursor movement, editing and per-node history. PTY mode bypasses it.
  */
+import type { ConsoleCompletion } from '@/hooks/useConsoleChannel';
+
 export interface LineState {
   cmd: string;
+  cursor: number;
   history: string[];
   idx: number; // -1 = composing a fresh line
+  draft: string; // line to restore when moving down past the newest history item
 }
 
 export interface LineResult {
   s: LineState;
-  out: string; // bytes to echo into the terminal
-  run?: string; // command to send to the device
+  out: string;
+  run?: string;
   interrupt?: boolean;
   clear?: boolean;
+  complete?: 'tab' | 'question';
 }
 
-export const NEW_LINE: LineState = { cmd: '', history: [], idx: -1 };
+export const NEW_LINE: LineState = { cmd: '', cursor: 0, history: [], idx: -1, draft: '' };
 
-/** Prompt + single trailing space (servers send it with or without one). */
 export const promptText = (prompt: string) => (prompt.endsWith(' ') ? prompt : `${prompt} `);
-export const redraw = (prompt: string, cmd: string) => `\r\x1b[K${promptText(prompt)}${cmd}`;
 
-/** Longest common prefix — used for multi-match Tab completion. */
-export function longestCommonPrefix(strs: string[]): string {
-  let p = strs[0] ?? '';
-  for (const s of strs) while (p && !s.startsWith(p)) p = p.slice(0, -1);
-  return p;
+/** Redraw the line and leave the terminal cursor at the editor cursor. */
+export const redraw = (prompt: string, cmd: string, cursor = cmd.length) => {
+  const at = Math.max(0, Math.min(cursor, cmd.length));
+  const move = cmd.length - at;
+  return `\r\x1b[K${promptText(prompt)}${cmd}${move ? `\x1b[${move}D` : ''}`;
+};
+
+/** Apply the server's token-span replacement to the current editor state. */
+export function applyCompletion(s: LineState, answer: ConsoleCompletion): LineState {
+  const start = Math.max(0, Math.min(answer.replace_start, s.cmd.length));
+  const end = Math.max(start, Math.min(answer.replace_end, s.cmd.length));
+  const cmd = s.cmd.slice(0, start) + answer.insert_text + s.cmd.slice(end);
+  return { ...s, cmd, cursor: start + answer.insert_text.length, idx: -1 };
 }
 
 export function editLine(s: LineState, data: string, prompt: string): LineResult {
-  const set = (cmd: string, idx = s.idx): LineResult => ({ s: { ...s, cmd, idx }, out: redraw(prompt, cmd) });
+  const set = (cmd: string, cursor = cmd.length, idx = -1, draft = s.draft): LineResult => ({
+    s: { ...s, cmd, cursor, idx, draft },
+    out: redraw(prompt, cmd, cursor),
+  });
   const submit = (raw: string): LineResult => {
-    const c = raw.trim();
-    const history = c && s.history[s.history.length - 1] !== c ? [...s.history, c] : s.history;
-    return { s: { cmd: '', history, idx: -1 }, out: '\r\n', run: c || undefined };
+    const command = raw.trim();
+    const history = command && s.history[s.history.length - 1] !== command ? [...s.history, command] : s.history;
+    return {
+      s: { cmd: '', cursor: 0, history, idx: -1, draft: '' },
+      out: '\r\n',
+      run: command || undefined,
+    };
   };
 
   switch (data) {
     case '\r':
       return submit(s.cmd);
     case '\x7f':
-      return s.cmd ? set(s.cmd.slice(0, -1)) : { s, out: '' };
+      if (!s.cursor) return { s, out: '' };
+      return set(s.cmd.slice(0, s.cursor - 1) + s.cmd.slice(s.cursor), s.cursor - 1);
+    case '\x1b[3~':
+      if (s.cursor >= s.cmd.length) return { s, out: '' };
+      return set(s.cmd.slice(0, s.cursor) + s.cmd.slice(s.cursor + 1), s.cursor);
+    case '\x1b[D':
+      return s.cursor ? set(s.cmd, s.cursor - 1) : { s, out: '' };
+    case '\x1b[C':
+      return s.cursor < s.cmd.length ? set(s.cmd, s.cursor + 1) : { s, out: '' };
+    case '\x01':
+    case '\x1b[H':
+    case '\x1b[1~':
+      return set(s.cmd, 0);
+    case '\x05':
+    case '\x1b[F':
+    case '\x1b[4~':
+      return set(s.cmd, s.cmd.length);
+    case '\x15':
+      return s.cursor ? set(s.cmd.slice(s.cursor), 0) : { s, out: '' };
+    case '\x17': {
+      let start = s.cursor;
+      while (start && /\s/.test(s.cmd[start - 1] ?? '')) start -= 1;
+      while (start && !/\s/.test(s.cmd[start - 1] ?? '')) start -= 1;
+      return start === s.cursor ? { s, out: '' } : set(s.cmd.slice(0, start) + s.cmd.slice(s.cursor), start);
+    }
     case '\x03':
-      return { s: { ...s, cmd: '', idx: -1 }, out: '^C\r\n', interrupt: true };
+      return { s: { ...s, cmd: '', cursor: 0, idx: -1, draft: '' }, out: '^C\r\n', interrupt: true };
     case '\x0c':
       return { s, out: '', clear: true };
     case '\x1b[A': {
       if (!s.history.length) return { s, out: '' };
-      const i = s.idx < 0 ? s.history.length - 1 : Math.max(0, s.idx - 1);
-      return set(s.history[i] ?? '', i);
+      const draft = s.idx < 0 ? s.cmd : s.draft;
+      const idx = s.idx < 0 ? s.history.length - 1 : Math.max(0, s.idx - 1);
+      return set(s.history[idx] ?? '', (s.history[idx] ?? '').length, idx, draft);
     }
     case '\x1b[B': {
       if (s.idx < 0) return { s, out: '' };
-      const i = s.idx + 1;
-      return i >= s.history.length ? set('', -1) : set(s.history[i] ?? '', i);
+      const idx = s.idx + 1;
+      return idx >= s.history.length
+        ? set(s.draft, s.draft.length, -1, '')
+        : set(s.history[idx] ?? '', (s.history[idx] ?? '').length, idx, s.draft);
     }
-    case '\t': {
-      // History-prefix completion only: the server owns the CLI grammar (`?` asks it).
-      const m = [...new Set(s.history.filter((h) => h.startsWith(s.cmd) && h !== s.cmd))];
-      return m.length === 1 ? set(m[0] ?? '') : m.length > 1 ? set(longestCommonPrefix(m)) : { s, out: '' };
-    }
+    case '\t':
+      return { s, out: '', complete: 'tab' };
     case '?':
-      // Cisco reflex: a bare `?` asks the device for help immediately.
-      if (s.cmd === '') return { s, out: '?\r\n', run: '?' };
+      return { s, out: '', complete: 'question' };
   }
-  if (data.startsWith('\x1b')) return { s, out: '' }; // unhandled escape sequence (arrows, Fn…)
-  const text = data.replace(/[\x00-\x1f\x7f]/g, ''); // typed char or paste: drop control bytes
-  return text ? { s: { ...s, cmd: s.cmd + text, idx: -1 }, out: text } : { s, out: '' };
+  if (data.startsWith('\x1b')) return { s, out: '' };
+  const text = data.replace(/[\x00-\x1f\x7f]/g, '');
+  return text
+    ? set(s.cmd.slice(0, s.cursor) + text + s.cmd.slice(s.cursor), s.cursor + text.length, -1, '')
+    : { s, out: '' };
 }

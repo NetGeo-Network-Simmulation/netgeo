@@ -1,0 +1,124 @@
+"""Console completion is tree-driven, cursor-aware and non-mutating."""
+from __future__ import annotations
+
+from fastapi.testclient import TestClient
+
+from app.main import app
+from engine.netstack import Network
+from engine.netstack.cli import CliSession
+from engine.netstack.routing import Router
+from tests.conftest import make_auth_headers, make_test_token
+
+
+def _session(nos: str) -> CliSession:
+    net = Network(seed=1)
+    router = net.add_device(Router("R1", nos=nos))
+    net.add_iface(router, "eth0", ["10.0.0.1/24"])
+    net.add_iface(router, "eth1", [])
+    net.start()
+    return CliSession(net, router)
+
+
+def test_ios_tab_unique_prefix_ambiguity_and_context_help():
+    s = _session("ios")
+    assert s.complete("sh", 2)["insert_text"] == "show "
+
+    ambiguous = s.complete("show ip i", 9)
+    assert ambiguous["insert_text"] == ""
+    assert ambiguous["items"] == ["igmp", "interface"]
+
+    help_ = s.complete("show ", 5, "question")
+    assert "  ip\n" in help_["help_text"]
+    assert "interfaces" in help_["items"]
+    assert s.prompt == "R1>"
+
+
+def test_completion_replaces_only_the_token_under_the_cursor():
+    s = _session("ios")
+    line = "show ip ro vrf BLUE"
+    cursor = 10
+    answer = s.complete(line, cursor)
+    assert (answer["replace_start"], answer["replace_end"]) == (8, 10)
+    assert answer["insert_text"] == "route "
+    assert line[: answer["replace_start"]] + answer["insert_text"] + line[answer["replace_end"] :] == (
+        "show ip route  vrf BLUE"
+    )
+
+
+def test_frr_vtysh_uses_the_generic_cisco_completion_tree():
+    s = _session("frr")
+    assert s.complete("sh", 2)["insert_text"] == "show "
+    assert s.complete("show ip r", 9)["insert_text"] == "route "
+    s.execute("enable")
+    s.execute("configure terminal")
+    assert s.complete("int", 3)["insert_text"] == "interface "
+    assert s.complete("interface eth", 12)["items"] == ["eth0", "eth1"]
+
+
+def test_junos_operational_config_hierarchy_and_question_help():
+    s = _session("junos")
+    assert s.complete("sh", 2)["insert_text"] == "show "
+    assert s.complete("show int", 8)["insert_text"] == "interfaces "
+
+    s.execute("configure")
+    assert s.complete("se", 2)["insert_text"] == "set "
+    assert s.complete("set sys", 7)["insert_text"] == "system "
+    assert "host-name" in s.complete("set system ", 11, "question")["items"]
+    assert s.complete("set interfaces eth", 18)["items"] == ["eth0", "eth1"]
+
+
+def test_routeros_menu_verb_and_property_completion():
+    s = _session("routeros")
+    assert s.complete("/ip a", 5)["items"] == ["address", "arp"]
+    assert s.complete("/ip address ad", 14)["insert_text"] == "add "
+    assert s.complete("/ip address add int", 19)["insert_text"] == "interface "
+    help_ = s.complete("/ip address ", 12, "question")
+    assert "add" in help_["items"] and "set" in help_["items"]
+
+
+def test_completion_does_not_change_mode_stack_or_prompt():
+    s = _session("ios")
+    s.execute("enable")
+    s.execute("configure terminal")
+    before = (s.prompt, s.mode, list(s.stack), s.runcfg)
+    s.complete("interface eth", 12)
+    s.complete("ip address ", 11, "question")
+    assert (s.prompt, s.mode, s.stack, s.runcfg) == before
+
+
+def test_websocket_completion_is_a_non_executing_console_frame():
+    client = TestClient(app)
+    project = client.post(
+        "/api/projects", json={"name": "completion"}, headers=make_auth_headers()
+    ).json()
+    node = client.post(
+        "/api/nodes",
+        json={"project_id": project["id"], "name": "R1", "nos": "ios"},
+        headers=make_auth_headers(),
+    ).json()
+    with client.websocket_connect(
+        f"/ws/console/{node['id']}?token={make_test_token()}"
+    ) as ws:
+        assert ws.receive_json()["type"] == "banner"
+        ws.send_json({
+            "type": "complete",
+            "request_id": "c1",
+            "line": "sh",
+            "cursor": 2,
+            "trigger": "tab",
+        })
+        answer = ws.receive_json()
+        assert answer == {
+            "type": "complete",
+            "request_id": "c1",
+            "replace_start": 0,
+            "replace_end": 2,
+            "insert_text": "show ",
+            "items": ["show"],
+            "help_text": "",
+            "prompt": "R1>",
+        }
+        ws.send_json({"type": "input", "data": "show version"})
+        executed = ws.receive_json()
+        assert executed["type"] == "output"
+        assert "Cisco IOS" in executed["data"]

@@ -250,6 +250,16 @@ export type ConsoleEvent =
   | { type: 'banner'; node_id?: string; text: string; prompt?: string; pty?: boolean }
   | { type: 'output'; node_id?: string; data?: string; text?: string; prompt?: string }
   | { type: 'prompt'; node_id: string; prompt: string }
+  | {
+      type: 'complete';
+      request_id: string;
+      replace_start: number;
+      replace_end: number;
+      insert_text: string;
+      items: string[];
+      help_text: string;
+      prompt?: string;
+    }
   | { type: 'error'; node_id?: string; text: string }
   | { type: 'closed'; node_id: string; reason?: string }
   | { type: 'pty_open'; ok: true }

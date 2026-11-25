@@ -16,7 +16,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from app.core.config import get_settings
 from app.models import Node, NodeMode, Topology
@@ -43,6 +43,10 @@ _MAX_CLIENTS_PER_NODE = 8
 def _text(value: str) -> bytes:
     """Normalise CLI text to Telnet CRLF without doubling existing CRLF."""
     return value.replace("\r\n", "\n").replace("\r", "\n").replace("\n", "\r\n").encode("utf-8")
+
+
+def _prompt_text(prompt: str) -> str:
+    return prompt if prompt.endswith(" ") else f"{prompt} "
 
 
 class TelnetNegotiator:
@@ -104,6 +108,78 @@ class TelnetNegotiator:
                 elif byte != IAC:
                     self._state = "sub"
         return bytes(data), bytes(replies)
+
+
+@dataclass
+class TelnetLineEditor:
+    text: str = ""
+    cursor: int = 0
+    history: list[str] = field(default_factory=list)
+    history_pos: int = -1
+    draft: str = ""
+
+    def __post_init__(self) -> None:
+        self.cursor = max(0, min(self.cursor, len(self.text)))
+
+    def insert(self, value: str) -> None:
+        self.text = self.text[: self.cursor] + value + self.text[self.cursor :]
+        self.cursor += len(value)
+        self.history_pos = -1
+
+    def backspace(self) -> None:
+        if self.cursor:
+            self.text = self.text[: self.cursor - 1] + self.text[self.cursor :]
+            self.cursor -= 1
+
+    def delete(self) -> None:
+        self.text = self.text[: self.cursor] + self.text[self.cursor + 1 :]
+
+    def kill_start(self) -> None:
+        self.text, self.cursor = self.text[self.cursor :], 0
+
+    def kill_word(self) -> None:
+        end = self.cursor
+        while end and self.text[end - 1].isspace():
+            end -= 1
+        while end and not self.text[end - 1].isspace():
+            end -= 1
+        self.text = self.text[:end] + self.text[self.cursor :]
+        self.cursor = end
+
+    def history_up(self) -> None:
+        if not self.history:
+            return
+        if self.history_pos < 0:
+            self.draft = self.text
+            self.history_pos = len(self.history) - 1
+        else:
+            self.history_pos = max(0, self.history_pos - 1)
+        self.text = self.history[self.history_pos]
+        self.cursor = len(self.text)
+
+    def history_down(self) -> None:
+        if self.history_pos < 0:
+            return
+        self.history_pos += 1
+        if self.history_pos >= len(self.history):
+            self.history_pos = -1
+            self.text = self.draft
+        else:
+            self.text = self.history[self.history_pos]
+        self.cursor = len(self.text)
+
+    def replace(self, start: int, end: int, value: str) -> None:
+        start = max(0, min(start, len(self.text)))
+        end = max(start, min(end, len(self.text)))
+        self.text = self.text[:start] + value + self.text[end:]
+        self.cursor = start + len(value)
+
+    def submitted(self) -> str:
+        command = self.text.strip()
+        if command and (not self.history or self.history[-1] != command):
+            self.history.append(command)
+        self.text, self.cursor, self.history_pos, self.draft = "", 0, -1, ""
+        return command
 
 
 @dataclass(frozen=True)
@@ -173,6 +249,27 @@ class _TelnetListener:
         writer.write(value)
         await writer.drain()
 
+    async def _redraw(
+        self, writer: asyncio.StreamWriter, prompt: str, editor: TelnetLineEditor
+    ) -> None:
+        tail = len(editor.text) - editor.cursor
+        move = f"\x1b[{tail}D" if tail else ""
+        await self._write(writer, _text(f"\r\x1b[K{_prompt_text(prompt)}{editor.text}{move}"))
+
+    @staticmethod
+    def _escape(sequence: bytes) -> str | None:
+        return {
+            b"\x1b[A": "up",
+            b"\x1b[B": "down",
+            b"\x1b[C": "right",
+            b"\x1b[D": "left",
+            b"\x1b[H": "home",
+            b"\x1b[F": "end",
+            b"\x1b[1~": "home",
+            b"\x1b[3~": "delete",
+            b"\x1b[4~": "end",
+        }.get(sequence)
+
     async def _handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         if len(self.clients) >= _MAX_CLIENTS_PER_NODE:
             with contextlib.suppress(Exception):
@@ -184,8 +281,9 @@ class _TelnetListener:
         self.clients.add(writer)
         repo = get_repo()
         negotiator = TelnetNegotiator()
-        line = bytearray()
+        editor = TelnetLineEditor()
         skip_lf = False
+        escape = bytearray()
         current_prompt = f"{self.node.name}> "
         try:
             await self._write(writer, _INTRO)
@@ -198,7 +296,7 @@ class _TelnetListener:
                 writer,
                 b"NetGeo Telnet console - loopback only, no authentication\r\n"
                 + _text(f"{self.node.name} ({self.node.nos}) console. Type ? for help.\r\n")
-                + _text(current_prompt),
+                + _text(_prompt_text(current_prompt)),
             )
             while True:
                 chunk = await reader.read(1024)
@@ -212,28 +310,96 @@ class _TelnetListener:
                         skip_lf = False
                         continue
                     skip_lf = False
+                    if escape:
+                        escape.append(byte)
+                        if byte == 126 or (len(escape) >= 3 and byte in b"ABCDHFPQRS"):
+                            key = self._escape(bytes(escape))
+                            escape.clear()
+                            if key == "left":
+                                editor.cursor = max(0, editor.cursor - 1)
+                            elif key == "right":
+                                editor.cursor = min(len(editor.text), editor.cursor + 1)
+                            elif key == "home":
+                                editor.cursor = 0
+                            elif key == "end":
+                                editor.cursor = len(editor.text)
+                            elif key == "delete":
+                                editor.delete()
+                            elif key == "up":
+                                editor.history_up()
+                            elif key == "down":
+                                editor.history_down()
+                            if key:
+                                await self._redraw(writer, current_prompt, editor)
+                        continue
+                    if byte == 27:
+                        escape.append(byte)
+                        continue
                     if byte == 13:
                         skip_lf = True
                     if byte in (8, 127):
-                        if line:
-                            line.pop()
-                            if negotiator.server_echo:
-                                await self._write(writer, b"\b \b")
+                        editor.backspace()
+                        if negotiator.server_echo:
+                            await self._redraw(writer, current_prompt, editor)
                         continue
                     if byte == 3:  # Ctrl-C discards the current line.
-                        line.clear()
+                        editor.text, editor.cursor, editor.history_pos = "", 0, -1
                         await self._write(writer, _text(f"^C\r\n{current_prompt}"))
                         continue
-                    if byte == 4 and not line:  # Ctrl-D on an empty line.
+                    if byte == 1:
+                        editor.cursor = 0
+                        await self._redraw(writer, current_prompt, editor)
+                        continue
+                    if byte == 5:
+                        editor.cursor = len(editor.text)
+                        await self._redraw(writer, current_prompt, editor)
+                        continue
+                    if byte == 21:
+                        editor.kill_start()
+                        await self._redraw(writer, current_prompt, editor)
+                        continue
+                    if byte == 23:
+                        editor.kill_word()
+                        await self._redraw(writer, current_prompt, editor)
+                        continue
+                    if byte == 4 and not editor.text:  # Ctrl-D on an empty line.
                         return
+                    if byte in (9, 63):
+                        async with self.command_lock:
+                            answer = await console_service.complete(
+                                repo,
+                                self.node.id,
+                                editor.text,
+                                editor.cursor,
+                                "tab" if byte == 9 else "question",
+                            )
+                        if byte == 9:
+                            editor.replace(
+                                answer.replace_start,
+                                answer.replace_end,
+                                answer.insert_text,
+                            )
+                            if len(answer.items) > 1:
+                                await self._write(
+                                    writer,
+                                    _text(
+                                        "\r\n"
+                                        + "\r\n".join(answer.items)
+                                        + f"\r\n{answer.prompt}"
+                                    ),
+                                )
+                        if answer.help_text:
+                            await self._write(writer, _text("\r\n" + answer.help_text))
+                        current_prompt = answer.prompt
+                        await self._redraw(writer, current_prompt, editor)
+                        continue
                     if byte not in (10, 13):
                         if 32 <= byte < 127 or byte >= 128:
-                            line.append(byte)
+                            editor.insert(chr(byte))
                             if negotiator.server_echo:
-                                await self._write(writer, bytes((byte,)))
+                                await self._redraw(writer, current_prompt, editor)
                         continue
-                    command = line.decode("utf-8", "replace")
-                    line.clear()
+                    command = editor.submitted()
                     await self._write(writer, b"\r\n")
                     async with self.command_lock:
                         try:
@@ -244,7 +410,7 @@ class _TelnetListener:
                         current_prompt = reply.prompt
                     await self._write(
                         writer,
-                        _text(reply.output) + _text(current_prompt),
+                        _text(reply.output) + _text(_prompt_text(current_prompt)),
                     )
         except (ConnectionError, asyncio.CancelledError):
             return

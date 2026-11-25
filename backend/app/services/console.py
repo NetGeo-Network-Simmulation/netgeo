@@ -22,6 +22,16 @@ class ConsoleReply:
     prompt: str
 
 
+@dataclass(frozen=True)
+class ConsoleCompletion:
+    prompt: str
+    replace_start: int
+    replace_end: int
+    insert_text: str
+    items: list[str]
+    help_text: str
+
+
 async def prompt_for(repo: MemoryRepository, node: Node) -> str | None:
     """Return the shared session prompt, or ``None`` when the node is absent."""
     topo = await repo.topology(node.project_id)
@@ -33,6 +43,29 @@ async def prompt_for(repo: MemoryRepository, node: Node) -> str | None:
         return session.prompt if session is not None else None
 
     return await run_in_threadpool(manager.call_locked, node.project_id, work)
+
+
+async def complete(
+    repo: MemoryRepository,
+    node_id: str,
+    line: str,
+    cursor: int,
+    trigger: str,
+) -> ConsoleCompletion:
+    """Complete one edited line on the shared session without executing it."""
+    stored = await repo.get_node(node_id)
+    topo = await repo.topology(stored.project_id)
+    manager = netlab.get_lab_manager()
+
+    def work():
+        lab = manager.get(topo)
+        session = lab.session_for(node_id)
+        if session is None:
+            raise KeyError(node_id)
+        answer = session.complete(line, cursor, trigger)
+        return ConsoleCompletion(prompt=session.prompt, **answer)
+
+    return await run_in_threadpool(manager.call_locked, stored.project_id, work)
 
 
 async def execute(repo: MemoryRepository, node_id: str, command: str) -> ConsoleReply:

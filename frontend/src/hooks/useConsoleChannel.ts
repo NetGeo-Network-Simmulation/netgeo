@@ -11,6 +11,15 @@ import type { ConsoleEvent } from '@/api/types';
 /** 'stream' = raw PTY bytes (ANSI intact), 'text' = line-mode text, 'prompt' = prompt changed. */
 export type ConsoleChunkKind = 'stream' | 'text' | 'prompt';
 export type ConsoleListener = (chunk: string, kind: ConsoleChunkKind) => void;
+export interface ConsoleCompletion {
+  request_id: string;
+  replace_start: number;
+  replace_end: number;
+  insert_text: string;
+  items: string[];
+  help_text: string;
+  prompt?: string;
+}
 
 export interface ConsoleSession {
   /** Prompt is also readable synchronously via `getPrompt` inside a listener. */
@@ -18,6 +27,7 @@ export interface ConsoleSession {
   subscribe: (fn: ConsoleListener) => () => void;
   state: ConnState;
   send: (cmd: string) => void;
+  complete: (line: string, cursor: number, trigger: 'tab' | 'question' | 'double_tab') => Promise<ConsoleCompletion>;
   ptyState: 'command' | 'available' | 'opening' | 'open';
   openPty: (cols: number, rows: number) => void;
   sendPtyInput: (data: string) => void;
@@ -29,6 +39,11 @@ const greetedNodes = new Set<string>();
 
 export function useConsoleChannel(nodeId: string | null): ConsoleSession {
   const listeners = useRef(new Set<ConsoleListener>());
+  const pending = useRef(new Map<string, {
+    resolve: (answer: ConsoleCompletion) => void;
+    reject: (error: Error) => void;
+    timer: ReturnType<typeof setTimeout>;
+  }>());
   const [state, setState] = useState<ConnState>('connecting');
   const [ptyState, setPtyState] = useState<ConsoleSession['ptyState']>('command');
   const channelRef = useRef<ReturnType<typeof consoleChannel> | null>(null);
@@ -54,7 +69,15 @@ export function useConsoleChannel(nodeId: string | null): ConsoleSession {
     };
 
     const offMsg = channel.onMessage((ev: ConsoleEvent) => {
-      if (ev.type === 'output') {
+      if (ev.type === 'complete') {
+        const waiting = pending.current.get(ev.request_id);
+        if (waiting) {
+          clearTimeout(waiting.timer);
+          pending.current.delete(ev.request_id);
+          if (ev.prompt) promptRef.current = ev.prompt;
+          waiting.resolve(ev);
+        }
+      } else if (ev.type === 'output') {
         if (ev.prompt) promptRef.current = ev.prompt; // before emit: view redraws with the new prompt
         if (ev.text != null) emit(ev.text, 'stream');
         else emit(ev.data ?? '', 'text');
@@ -86,6 +109,11 @@ export function useConsoleChannel(nodeId: string | null): ConsoleSession {
     return () => {
       offMsg();
       offState();
+      pending.current.forEach((waiting) => {
+        clearTimeout(waiting.timer);
+        waiting.reject(new Error('console closed'));
+      });
+      pending.current.clear();
       if (ptyStateRef.current === 'opening' || ptyStateRef.current === 'open') {
         channel.send({ type: 'pty_close' });
       }
@@ -97,6 +125,24 @@ export function useConsoleChannel(nodeId: string | null): ConsoleSession {
   const send = useCallback((cmd: string) => {
     channelRef.current?.send({ type: 'input', data: cmd });
   }, []);
+
+  const complete = useCallback((
+    line: string,
+    cursor: number,
+    trigger: 'tab' | 'question' | 'double_tab',
+  ) => new Promise<ConsoleCompletion>((resolve, reject) => {
+    if (!channelRef.current) {
+      reject(new Error('console is not connected'));
+      return;
+    }
+    const request_id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const timer = setTimeout(() => {
+      pending.current.delete(request_id);
+      reject(new Error('completion timed out'));
+    }, 3000);
+    pending.current.set(request_id, { resolve, reject, timer });
+    channelRef.current.send({ type: 'complete', request_id, line, cursor, trigger });
+  }), []);
 
   const openPty = useCallback((cols: number, rows: number) => {
     setPtyState((current) => {
@@ -114,5 +160,5 @@ export function useConsoleChannel(nodeId: string | null): ConsoleSession {
     channelRef.current?.send({ type: 'resize', cols, rows });
   }, []);
 
-  return { getPrompt, subscribe, state, send, ptyState, openPty, sendPtyInput, resizePty };
+  return { getPrompt, subscribe, state, send, complete, ptyState, openPty, sendPtyInput, resizePty };
 }

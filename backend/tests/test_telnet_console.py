@@ -43,7 +43,10 @@ async def _project_with_router(client) -> tuple[str, dict]:
 async def _read_until(reader: asyncio.StreamReader, marker: bytes, timeout: float = 4.0) -> bytes:
     data = bytearray()
     while marker not in data:
-        data.extend(await asyncio.wait_for(reader.read(4096), timeout))
+        try:
+            data.extend(await asyncio.wait_for(reader.read(4096), timeout))
+        except TimeoutError as exc:
+            raise AssertionError(f"missing {marker!r} in {bytes(data)!r}") from exc
     return bytes(data)
 
 
@@ -64,6 +67,30 @@ def test_negotiator_strips_commands_across_chunks_and_answers_echo():
     assert parser.feed(bytes((IAC, DO)))[0] == b""
     data, _ = parser.feed(bytes((ECHO,)) + b"\r\n")
     assert data == b"\r\n"
+
+
+def test_line_editor_edits_mid_line_and_preserves_telnet_history():
+    from app.services.telnet_console import TelnetLineEditor
+
+    line = TelnetLineEditor()
+    line.insert("show ip")
+    line.cursor = 5
+    line.insert("verbose ")
+    assert line.text == "show verbose ip"
+    line.cursor = len(line.text)
+    line.insert(" route")
+    assert line.cursor == len(line.text)
+    line.cursor = 9
+    line.insert("short ")
+    assert line.text == "show verbshort ose ip route"
+    assert line.backspace() is None
+    assert line.text == "show verbshortose ip route"
+    line.replace(0, len(line.text), "show version")
+    assert line.submitted() == "show version"
+    line.history_up()
+    assert line.text == "show version"
+    line.history_down()
+    assert line.text == ""
 
 
 async def test_telnet_is_off_by_default(client):
@@ -92,6 +119,20 @@ async def test_telnet_shares_the_web_cli_session_and_persists_config(client, mon
         assert b"loopback only, no authentication" in intro
 
         assert b"R1#" in await _line(reader, writer, "enable", b"R1#")
+
+        writer.write(b"sh\t")
+        await writer.drain()
+        completed = await _read_until(reader, b"R1# show ")
+        assert b"R1# show " in completed
+        assert b"show " in completed
+
+        writer.write(b"?")
+        await writer.drain()
+        help_ = await _read_until(reader, b"  version")
+        assert b"  running-config" in help_
+        assert b"R1# show " in help_
+        writer.write(b"\x03")
+        await writer.drain()
 
         # The REST console sees the mode change made by Telnet: it is the same session.
         shared = await client.post(

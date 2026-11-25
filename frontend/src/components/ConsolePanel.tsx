@@ -2,9 +2,10 @@
  * ConsolePanel — interactive device terminal bound to /ws/console/{node_id},
  * rendered with xterm.js (real cursor, ANSI, scrollback, copy/paste, resize).
  * Command mode keeps the Cisco-style feel through a small line editor
- * (lib/consoleLine.ts): dynamic server-authoritative prompt, history (↑/↓),
- * history Tab completion, bare `?` help, Ctrl+C, Ctrl+L. PTY mode forwards raw
- * keys to the device. Inline config diff/export (NG-CFG-01/03) sit in the header.
+ * (lib/consoleLine.ts): dynamic server-authoritative prompt, cursor editing,
+ * history (↑/↓), backend Tab/`?` completion, Ctrl+C and Ctrl+L. PTY mode
+ * forwards raw keys to the device. Inline config diff/export (NG-CFG-01/03)
+ * sit in the header.
  * The same view backs the drawer tab and the pop-out window (`/console/<id>`).
  */
 import { useEffect, useRef, useState } from 'react';
@@ -19,7 +20,7 @@ import { configsApi, type ConfigDiff } from '@/api/client';
 import { cn } from '@/lib/cn';
 import { Select } from '@/components/ui/Select';
 import { emulUnavailable } from '@/lib/emulNos';
-import { editLine, NEW_LINE, promptText, redraw, type LineState } from '@/lib/consoleLine';
+import { applyCompletion, editLine, NEW_LINE, promptText, redraw, type LineState } from '@/lib/consoleLine';
 import { popOutConsole } from '@/lib/consolePopout';
 import { applyTheme } from '@/theme/tokens';
 
@@ -83,7 +84,7 @@ export function ConsoleView({
 }) {
   const projectId = useUiStore((s) => s.projectId);
   const theme = useUiStore((s) => s.theme);
-  const { getPrompt, subscribe, state, send, ptyState, openPty, sendPtyInput, resizePty } = useConsoleChannel(nodeId);
+  const { getPrompt, subscribe, state, send, complete, ptyState, openPty, sendPtyInput, resizePty } = useConsoleChannel(nodeId);
   const [vendor, setVendor] = useState('native');
   const [diff, setDiff] = useState<ConfigDiff | null>(null);
   const [busy, setBusy] = useState<null | 'diff' | 'export'>(null);
@@ -92,8 +93,8 @@ export function ConsoleView({
   const termRef = useRef<Terminal | null>(null);
   const lineRef = useRef<LineState>(NEW_LINE);
   // Latest PTY plumbing for the long-lived xterm callbacks below.
-  const live = useRef({ ptyState, sendPtyInput, resizePty, send, getPrompt });
-  live.current = { ptyState, sendPtyInput, resizePty, send, getPrompt };
+  const live = useRef({ ptyState, sendPtyInput, resizePty, send, getPrompt, complete });
+  live.current = { ptyState, sendPtyInput, resizePty, send, getPrompt, complete };
 
   // A new device is a new session — drop history/diff/errors.
   useEffect(() => {
@@ -140,6 +141,7 @@ export function ConsoleView({
 
     const prompt = () => promptText(live.current.getPrompt());
     const norm = (t: string) => t.replace(/(?<!\r)\n/g, '\r\n');
+    let disposed = false;
     const off = subscribe((chunk, kind) => {
       if (kind === 'stream') return void put(chunk);
       if (live.current.ptyState === 'open') return void (kind === 'text' && put(norm(chunk)));
@@ -147,7 +149,7 @@ export function ConsoleView({
         const t = norm(chunk);
         put(`\r\x1b[K${t}${t.endsWith('\n') || !t ? '' : '\r\n'}`);
       }
-      put(redraw(prompt(), lineRef.current.cmd));
+      put(redraw(prompt(), lineRef.current.cmd, lineRef.current.cursor));
     });
 
     const keys = term.onData((data) => {
@@ -158,7 +160,21 @@ export function ConsoleView({
       if (r.clear) {
         term.clear();
         HISTORY.delete(nodeId);
-        put(redraw(l.getPrompt(), r.s.cmd));
+        put(redraw(l.getPrompt(), r.s.cmd, r.s.cursor));
+        return;
+      }
+      if (r.complete) {
+        const asked = r.s.cmd;
+        const askedAt = r.s.cursor;
+        void l.complete(asked, askedAt, r.complete).then((answer) => {
+          if (disposed || lineRef.current.cmd !== asked || lineRef.current.cursor !== askedAt) return;
+          lineRef.current = applyCompletion(lineRef.current, answer);
+          const listing = answer.help_text.trimEnd() || (answer.items.length > 1 ? answer.items.join('\n') : '');
+          if (listing) put(`\r\n${norm(listing)}\r\n`);
+          put(redraw(answer.prompt ?? l.getPrompt(), lineRef.current.cmd, lineRef.current.cursor));
+        }).catch(() => {
+          if (!disposed) put(redraw(l.getPrompt(), lineRef.current.cmd, lineRef.current.cursor));
+        });
         return;
       }
       put(r.out);
@@ -170,6 +186,7 @@ export function ConsoleView({
     ro?.observe(host);
 
     return () => {
+      disposed = true;
       ro?.disconnect();
       off();
       keys.dispose();
@@ -195,7 +212,7 @@ export function ConsoleView({
   const wasPty = useRef(false);
   useEffect(() => {
     if (ptyState === 'command' && wasPty.current && termRef.current) {
-      { const t = redraw(getPrompt(), lineRef.current.cmd); HISTORY.set(nodeId, ((HISTORY.get(nodeId) ?? '') + t).slice(-HISTORY_MAX)); termRef.current.write(t); }
+      { const t = redraw(getPrompt(), lineRef.current.cmd, lineRef.current.cursor); HISTORY.set(nodeId, ((HISTORY.get(nodeId) ?? '') + t).slice(-HISTORY_MAX)); termRef.current.write(t); }
     }
     wasPty.current = ptyState === 'opening' || ptyState === 'open';
   }, [ptyState, getPrompt]);

@@ -318,6 +318,51 @@ async def ws_console(
                 elif isinstance(payload, dict) and payload.get("type") == "pty_open":
                     await _run_pty(ws, repo, node, payload, pty_ok)
                     continue
+                elif isinstance(payload, dict) and payload.get("type") == "complete":
+                    request_id = str(payload.get("request_id", ""))
+                    if emulated:
+                        await ws.send_json({
+                            "type": "complete",
+                            "request_id": request_id,
+                            "replace_start": 0,
+                            "replace_end": 0,
+                            "insert_text": "",
+                            "items": [],
+                            "help_text": "",
+                        })
+                        continue
+                    line = str(payload.get("line", ""))
+                    cursor = payload.get("cursor", len(line))
+                    trigger = str(payload.get("trigger", "tab"))
+                    if not isinstance(cursor, int) or isinstance(cursor, bool):
+                        cursor = len(line)
+                    try:
+                        answer = await console_service.complete(
+                            repo, node_id, line, cursor, trigger
+                        )
+                    except (KeyError, ValueError):
+                        await ws.send_json({
+                            "type": "complete",
+                            "request_id": request_id,
+                            "replace_start": cursor,
+                            "replace_end": cursor,
+                            "insert_text": "",
+                            "items": [],
+                            "help_text": "",
+                            "prompt": prompt,
+                        })
+                    else:
+                        await ws.send_json({
+                            "type": "complete",
+                            "request_id": request_id,
+                            "replace_start": answer.replace_start,
+                            "replace_end": answer.replace_end,
+                            "insert_text": answer.insert_text,
+                            "items": answer.items,
+                            "help_text": answer.help_text,
+                            "prompt": answer.prompt,
+                        })
+                    continue
             except json.JSONDecodeError:
                 pass
             try:
