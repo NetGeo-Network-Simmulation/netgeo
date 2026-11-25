@@ -724,15 +724,24 @@ def _qfx_sfp():
 
 
 def mx204():
-    # RE cluster at the left (console, mgmt, USB, alarm LEDs), 4x QSFP28 (PIC0) and 8x SFP+ (PIC1), blank right half with the mark.
-    extras = [('console', -207, 8.2, 'CON', 15.7), ('rj45', -191, 8.2, 'MGMT', 15.7), ('usb', -174, 8.2, 'USB', 15.7),
-              ('led-off', -207, -8.2, 'ALM', -13.6), ('led-green', -199, -8.2, 'SYS', -13.6),
-              ('led-green', -191, -8.2, 'PWR', -13.6)]
-    notes = [_divider(-158), ('text', -130, 19.4, 'QSFP28', 1.4, 'c', 'ink_dim'),
-             ('text', -64.75, 19.4, 'SFP+', 1.4, 'c', 'ink_dim')]
-    return _rack('mx204', 'juniper', 447, 43.7, 470, 'MX204', [
-        ('qsfp', _grid(4, -140, pitch=20), 0), ('sfp', _grid(8, -88, pitch=15.5), 0)], 92,
-        extras=extras, notes=notes) | {'rear_frus': {'psu': [128, 205], 'fan': [-90, -35, 20]}}
+    # 1RU, 447 mm body / 19-inch mounting width, 470 deep, 43.7 high (V).
+    # Official hardware-guide Figure 42: scale_factor=0.3283 mm/px
+    # (482.6 mm / 1470 px). QSFP28s form one row; SFP+ is two rows of four.
+    q = [(-165.9, -12.0), (-147.2, -12.0), (-128.5, -12.0), (-110.0, -12.0)]
+    sfp = [(x, z) for x in (-88.1, -73.0, -57.6, -42.2) for z in (2.5, -12.0)]
+    extras = [('rj45', 23.0, 0.0, 'MGMT', 7.5), ('rj45n', 62.0, 0.0, 'CON', -8.0),
+              ('usb', 102.0, 0.0, 'USB', -8.0), ('led-off', 128.0, 0.0, 'ALM', -8.0),
+              ('led-green', 136.0, 0.0, 'SYS', -8.0), ('led-green', 144.0, 0.0, 'PWR', -8.0)]
+    notes = [_divider(-99), ('text', -138.0, 17.0, 'QSFP28', 1.4, 'c', 'ink_dim'),
+             ('text', -65.1, 17.0, 'SFP+', 1.4, 'c', 'ink_dim')]
+    sku = _rack('mx204', 'juniper', 447, 43.7, 470, 'MX204', [
+        ('qsfp', q, 0), ('sfp', sfp, 0)], -220,
+        extras=extras, notes=notes) | {
+        'rear_frus': {'psu': [113, 150], 'fan': [-116, -71, -23]},
+        'psu_wh': (40, 35), 'fan_wh': (40, 38), 'bay_depth': 10}
+    h = Hooks().run('front', 'qsfp', 'qsfp', 1, q, [f'et-0/0/{i}' for i in range(1, 5)], 'sfp', cage='qsfp28')
+    h.run('front', 'sfp', 'sfp', 5, sfp, [f'xe-0/1/{i}' for i in range(1, 9)], 'sfp', cage='sfp+')
+    return _hooked(sku, h)
 
 
 def qfx5120():
@@ -796,19 +805,34 @@ def crs326():
 
 
 def rb5009():
-    # 220x22 mm body: SFP+ at the left, eight RJ45 in one row, USB 3.0 + LEDs to the right; mark in the top strip.
+    # 220 x 22 x 125 mm body (V datasheet). The official front photo has reset/DC,
+    # SFP+, USB, then two four-port RJ45 banks with a wider gap before Ethernet 5.
+    # scale_factor=0.2052 mm/px (220 mm across the 1072 px body front).
+    frus = [(-39.6, 0), (-27.3, 0), (-14.4, 0), (-1.8, 0),
+            (30.6, 0), (43.2, 0), (56.1, 0), (68.6, 0)]
     brand = {'logo': (-104, 8.0, 4.6), 'title': (104, 7.2, 2.6, 'r'), 'line': None}
     extras = [('led-green', -101, 3.4, '', 0), ('led-off', -101, -3.4, '', 0)]
-    # Port x match the hand-authored click anchors in rack3d.ts (SFP+ at -83, eight RJ45 from -39 at 19.3 mm pitch).
-    return _rack('rb5009', 'mikrotik', 220, 22, 125, 'RB5009UG+S+IN', [
-        ('sfp', [(-83, 0)], 1), ('rj45', _grid(8, -39, pitch=19.3, rows=1, z=0), 1)], brand=brand, extras=extras)
+    sku = _rack('rb5009', 'mikrotik', 220, 22, 125, 'RB5009UG+S+IN', [
+        ('sfp', [(-72.1, 0)], 1), ('rj45', frus, 1)], brand=brand, extras=extras)
+    h = Hooks().run('front', 'sfp', 'sfp', 1, sku['ports']['sfp'], ['sfp-sfpplus1'], leds='sfp', cage='sfp+')
+    h.run('front', 'rj45', 'eth', 2, sku['ports']['rj45'], [f'ether{i}' for i in range(1, 9)], leds='rj45')
+    return _hooked(sku, h)
 
 
 def hex_rb750():
+    # 113 x 89 x 28 mm (V datasheet). Official front photo:
+    # scale_factor=0.0431 mm/px (113 mm over the 2622 px front-panel width).
+    # The RJ45 row is deliberately right-aligned beside the power/reset/USB
+    # control block; its left edge is not the chassis centre.
+    eth = [(-13.1, -0.5), (0.9, -0.5), (14.9, -0.5), (29.0, -0.5), (43.0, -0.5)]
     brand = {'logo': (-52, 10.2, 4.4), 'title': (52, 10.2, 3.0, 'r'), 'line': None}
-    extras = [('usb', 43, -1, 'USB', 7.0)]
-    return _rack('hex-rb750gr3', 'mikrotik', 113, 28, 89, 'hEX', [
-        ('rj45', _grid(5, -27, pitch=13.5, rows=1, z=-1), 1)], brand=brand, extras=extras)
+    extras = [('usb', -25.8, -0.7, 'USB', 4.8), ('led-green', -37.4, -0.5, 'PWR', -5.2)]
+    # The hook LED quads stand 0.12 mm proud of the front skin, so recess the
+    # physical shell by that amount; the assembled bbox remains exactly 89 mm.
+    sku = _rack('hex-rb750gr3', 'mikrotik', 113, 28, 88.88, 'hEX', [
+        ('rj45', eth, 1)], brand=brand, extras=extras)
+    h = Hooks().run('front', 'rj45', 'eth', 1, eth, [f'ether{i}' for i in range(1, 6)], leds='rj45')
+    return _hooked(sku, h)
 
 
 def _ap(prefix, skin, W, H, L, model, ports, brand, extras=(), notes=(), chamfer=12.0, vents=()):
@@ -1239,50 +1263,73 @@ def paloalto_pa3410():
 
 
 def paloalto_pa5550():
-    # 3RU, 439.4 x 756.9 x 132.1 mm. 16 SFP28, 16 QSFP28, 4 QSFP-DD; four PSU bays (2x2) and five fan bays at the rear.
-    sfp28, qsfp = _rows(16, -160, 20, (42, 25)), _rows(16, -160, 20, (6, -11))
-    qdd = [(-160 + 27 * i, -41.0) for i in range(4)]
-    extras = _status_leds(-208, ((-44, -48.4), (-56, -60.4)), (('PWR', 'STS', 'HA', 'TMP'), ('ALM', 'FAN', 'PS1', 'PS2')))
-    extras += [('rj45n', -204, 42, 'CON', 48.6), ('rj45', -204, 25, 'MGT', 31.6), ('rj45', -204, 8, 'HA1', 14.6),
-               ('usb', -204, -9, 'USB', -2.4), ('micro', -204, -26, 'CON', -19.4)]
-    front = [('logo', 'paloalto', 60, 44, 9.0), ('text', 60, 27, 'PA-5550', 6.0, 'l', 'ink'),
-             ('line', 60, 20, 205, 20, .45, 'accent'), ('text', 60, 12, 'Next-Generation Firewall', 2.4, 'l', 'ink_dim'),
-             ('text', -6, 33.5, 'SFP28  1-16', 1.4, 'l', 'ink_dim'), ('text', -6, -2.5, 'QSFP28  17-32', 1.4, 'l', 'ink_dim'),
-             ('text', -45, -41, 'QSFP-DD  33-36', 1.4, 'l', 'ink_dim'), _divider(-172, 56)]
+    # 3RU, 439.4 x 756.9 x 132.1 mm. Official PA-5500 hardware guide Figure:
+    # scale_factor=0.2432 mm/px (439.4 mm / 1807 px). All data ports occupy
+    # two rows low on the face, odd on top and even below.
+    zs = (-34.9, -50.8)
+    sfp_x = (109.5, 168.5, 226.0, 284.5, 388.0, 465.0, 607.0, 684.0)
+    qsfp_x = (795.0, 908.0, 1050.0, 1127.5, 1272.0, 1349.0, 1449.5, 1508.5)
+    qdd_x = (1566.0, 1624.5)
+    xc, xscale = 930.5, 439.4 / 1807
+    sfp28 = [(round((x - xc) * xscale, 1), z) for x in sfp_x for z in zs]
+    qsfp = [(round((x - xc) * xscale, 1), z) for x in qsfp_x for z in zs]
+    qdd = [(round((x - xc) * xscale, 1), z) for x in qdd_x for z in zs]
+    extras = _status_leds(184, ((-37, -41.5), (-49, -53.5)), (('PWR', 'STS', 'HA', 'TMP'), ('ALM', 'FAN', 'PS1', 'PS2')), pitch=5.0)
+    extras += [('rj45n', 135, -34.9, 'CON', -39.0), ('rj45', 143, -34.9, 'MGT', -39.0),
+               ('rj45', 151, -34.9, 'HA1', -39.0), ('usb', 159, -34.9, 'USB', -39.0),
+               ('micro', 167, -34.9, 'C', -39.0)]
+    front = [('logo', 'paloalto', -185, 44, 9.0), ('text', -185, 27, 'PA-5550', 6.0, 'l', 'ink'),
+             ('line', -185, 20, 45, 20, .45, 'accent'), ('text', -185, 12, 'Next-Generation Firewall', 2.4, 'l', 'ink_dim'),
+             ('text', -154, -28.0, 'SFP28 1-16', 1.4, 'l', 'ink_dim'), ('text', -28, -28.0, 'QSFP28 17-32', 1.4, 'l', 'ink_dim'),
+             ('text', 158, -28.0, '33-36', 1.4, 'c', 'ink_dim'), ('text', 176, 12, 'PA-5550', 5.0, 'r', 'ink_dark')]
     _tag(front, sfp28, 1)
     _tag(front, qsfp, 17)
     _tag(front, qdd, 33)
     for _, x, z, label, label_z in extras:
         if label:
             front.append(('text', x, label_z, label, 1.2, 'c', 'ink_dim'))
-    psu = [(108, 30), (180, 30), (108, -30), (180, -30)]
-    fan = [(-180, 32), (-135, 32), (-90, 32), (-157.5, -32), (-112.5, -32)]
-    rear = [('text', 108, 60.6, 'PSU 1', 1.5, 'c', 'ink'), ('text', 180, 60.6, 'PSU 2', 1.5, 'c', 'ink'),
-            ('text', 108, -61, 'PSU 3', 1.5, 'c', 'ink'), ('text', 180, -61, 'PSU 4', 1.5, 'c', 'ink'),
-            ('vents', -64, -50, 68, 50, 7, 3.2, 'slot')]
-    return {'prefix': 'paloalto-pa5550', 'skin': 'paloalto', 'W': 439.4, 'H': 132.1, 'L': 756.9,
+    psu = [(-192, -42.2), (-96, -42.2), (83, -42.2), (177, -42.2)]
+    fan = [(-192, 31.7), (-96, 31.7), (0, 31.7), (96, 31.7), (191, 31.7)]
+    rear = [('text', x, -59.0, f'PSU {i + 1}', 1.5, 'c', 'ink') for i, (x, _) in enumerate(psu)]
+    sku = {'prefix': 'paloalto-pa5550', 'skin': 'paloalto', 'W': 439.4, 'H': 132.1, 'L': 756.9,
             'ports': {'sfp28': sfp28, 'qsfp': qsfp, 'qsfpdd': qdd}, 'front': front, 'rear': rear,
             'top': [('vents', -200, -340, 200, 340, 7, 3.2, 'slot'), ('rect', 100, -360, 200, -320, 'sticker'),
                     ('text', 150, -340, 'PA-5550', 2.2, 'c', 'ink_dark')],
             'extras': extras, 'bays': [], 'screws': False,
-            'rear_frus': {'psu': psu, 'fan': fan}, 'psu_wh': (66, 56), 'fan_wh': (40, 56)}
+            'rear_frus': {'psu': psu, 'fan': fan}, 'psu_wh': (86, 40), 'fan_wh': (82, 56)}
+    h = Hooks().run('front', 'sfp28', 'sfp28', 1, sfp28, [f'ethernet1/{i}' for i in range(1, 17)], 'sfp')
+    h.run('front', 'qsfp', 'qsfp', 17, qsfp, [f'ethernet1/qsfp{i}' for i in range(1, 17)], 'sfp')
+    h.run('front', 'qsfp', 'qsfp', 33, qdd, [f'ethernet1/qsfpdd{i}' for i in range(1, 5)], 'sfp', cage='qsfp-dd')
+    return _hooked(sku, h)
 
 
 def ubiquiti_udm_pro():
-    # 1RU, 442.4 x 285.6 x 43.7 mm (datasheet). HDD bay, 1.3in LCM, 8 LAN + WAN RJ-45, two SFP+ (LAN, WAN); cluster order inferred.
-    lan = _grid(8, -85, pitch=15.5, rows=1, z=0)
-    extras = [('lcm', -108, 0, '', 0), ('led-green', 100, 8.2, 'PSU', 3.4), ('led-off', 108, 8.2, 'RPS', 3.4),
-              ('led-off', 116, 8.2, 'HDD', 3.4), ('reset', 100, -8.2, 'RESET', -14.8)]
-    notes = [('text', x, -7.0, str(i + 1), 1.25, 'c', 'ink') for i, (x, _) in enumerate(lan)]
-    notes += [('text', 45, -7.0, 'WAN', 1.25, 'c', 'ink'), ('text', 66.5, 8.2, 'LAN', 1.25, 'r', 'ink_dim'),
-              ('text', 66.5, -8.2, 'WAN', 1.25, 'r', 'ink_dim')]
+    # 1RU, 442.4 x 43.7 x 285.6 mm (official Quick Start Guide). The front
+    # image gives scale_factor=0.6633 mm/px (442.4 mm / 667 px). LAN1-8 are
+    # odd-top/even-bottom; the lower SFP+ is LAN (printed 11) and the upper
+    # SFP+ is Internet (printed 10), although pack order is SFP+LAN then WAN.
+    lan = [(x, z) for x in (-95.6, -79.7, -64.1, -48.2) for z in (6.8, -6.8)]
+    wan = (174.1, -5.7)
+    sfp_lan, sfp_wan = (192.4, -7.9), (192.4, 7.6)
+    extras = [('lcm', -205, 0, '', 0), ('led-green', 194, 17, 'PSU', 22), ('led-off', 201, 17, 'RPS', 22),
+              ('led-off', 208, 17, 'HDD', 22), ('reset', 218, -5, 'RESET', -11)]
+    notes = [('text', x, z + (8.0 if z > 0 else -8.0), str(i + 1), 1.25, 'c', 'ink')
+             for i, (x, z) in enumerate(lan)]
+    notes += [('text', wan[0], -15.0, '9', 1.25, 'c', 'ink'), ('text', sfp_lan[0], -17.0, '11', 1.25, 'c', 'ink'),
+              ('text', sfp_wan[0], 17.0, '10', 1.25, 'c', 'ink')]
     sku = _rack('ubiquiti-udm-pro', 'ubiquiti', 442.4, 43.7, 285.6, 'UDM-Pro', [],
-                brand={'logo': (140, 6.0, 5.6), 'title': (140, -3.0, 2.8, 'l'), 'line': None},
-                extras=extras, notes=notes, bays=[('hdd', -167, 0, 80, 34, 'HDD')])
-    return sku | {'screws': False, 'ports': {'rj45': lan + [(45.0, 0.0)], 'sfp': [(75.0, 8.2), (75.0, -8.2)]},
+                brand={'logo': (150, 13, 5.6), 'title': (150, 3, 2.8, 'l'), 'line': None},
+                extras=extras, notes=notes, bays=[('hdd', 10, 0, 132, 30, 'HDD')])
+    sku = sku | {'screws': False, 'ports': {'rj45': lan + [wan], 'sfp': [sfp_lan, sfp_wan]},
                   'rear': [('text', 160, 12.4, 'AC IN', 1.5, 'c', 'ink'), ('text', 125, 12.4, 'RPS', 1.5, 'c', 'ink'),
                            ('vents', -190, -16, 100, 16, 6, 3.0, 'slot')],
                   'rear_parts': [('iec', 160, 0), ('rps', 125, 0)]}
+    h = Hooks().run('front', 'rj45', 'eth', 1, lan, ['LAN1-8'] * 8, 'rj45')
+    h.port('front', 'rj45', 'eth', 9, *wan, 'WAN', 'rj45', role='wan')
+    h.run('front', 'sfp', 'sfp', 10, [sfp_lan, sfp_wan], ['SFP+LAN', 'SFP+WAN'], 'sfp', cage='sfp+')
+    h.items.append({'t': 'empty', 'name': 'scr_main', 'plane': 'front', 'x': -205, 'z': 0,
+                    'extras': {'kind': 'lcm', 'w_mm': 27.0, 'h_mm': 15.0}})
+    return _hooked(sku, h)
 
 
 def ubiquiti_usw_pro_48():
@@ -2384,23 +2431,36 @@ def fortinet_fg700g():
 
 
 def fortinet_fg200g():
-    # 1RU, 432 x 380 x 44.45 mm. MGMT / HA, console / USB, ports 1-16 (5/2.5G from 9), X1-X8 (SFP+), 17-20 (SFP); two fixed AC inlets.
-    extras = [('rj45', -205, 8.2, 'MGMT', 15.7), ('rj45', -205, -8.2, 'HA', -15.0),
-              ('rj45n', -188, 8.2, 'CONSOLE', 15.7), ('usb', -188, -8.2, 'USB', -15.0),
-              ('led-green', -172, 8.2, 'PWR', 3.4), ('led-green', -164, 8.2, 'STA', 3.4),
-              ('led-off', -172, -8.2, 'ALM', -13.6), ('led-off', -164, -8.2, 'HA', -13.6),
-              ('button', -157, 8.2, 'SIGNED FW', 15.7)]
-    notes = [_divider(-37), _divider(29), _divider(70), ('text', -121, 19.6, '1-8 GE', 1.4, 'c', 'ink_dim'),
-             ('text', -68, 19.6, '9-16  5/2.5G', 1.4, 'c', 'ink_dim'), ('text', -4, 19.6, 'SFP+', 1.4, 'c', 'ink_dim'),
-             ('text', 47.6, 19.6, 'SFP', 1.4, 'c', 'ink_dim')]
-    brand = {'logo': (82, 9.5, 5.6), 'title': (82, -3.5, 3.4, 'l'), 'line': (82, -8.5, 205)}
-    return _rack('fortinet-fg200g', 'fortinet', 432, 44.45, 380, 'FortiGate 200G', [
-        ('rj45', _grid(16, -148, pitch=13.7, gap_every=4, gap=4.0), 1), ('sfp', _grid(8, -30, pitch=15.2), 'X'),
-        ('sfp', _grid(4, 40, pitch=15.2), 17)], brand=brand, extras=extras, notes=notes) | {
+    # 1RU, 432 x 380 x 44.45 mm. Official quick-start front diagram:
+    # scale_factor=0.1202 mm/px (432 mm / 3594 px). Odd-numbered RJ45/SFP
+    # ports are on the upper row and even ports directly below.
+    zs = (3.7, -8.1)
+    rj1 = [(x, z) for x in (-76.1, -62.4, -48.7, -34.9) for z in zs]
+    rj2 = [(x, z) for x in (-9.8, 4.3, 18.3, 32.3) for z in zs]
+    sfpp = [(x, z) for x in (73.1, 87.8, 101.9, 116.4) for z in zs]
+    sfp = [(x, z) for x in (138.7, 153.3) for z in zs]
+    extras = [('rj45', -128.5, 3.7, 'HA', -14.1), ('rj45', -128.5, -8.1, 'MGMT', -18.2),
+              ('rj45n', -149.5, 3.7, 'CONSOLE', -18.2), ('usb', -141.0, -8.1, 'USB', -18.2),
+              ('led-green', -101.0, -8.1, 'POWER', -18.2), ('led-off', -111.0, -8.1, 'ALARM', -18.2),
+              ('button', -149.5, -8.1, '', 0)]
+    notes = [_divider(-84), _divider(-18), _divider(59), ('text', -55.5, 18.2, '1-8 GE', 1.4, 'c', 'ink_dim'),
+             ('text', 11.2, 18.2, '9-16  5/2.5G', 1.4, 'c', 'ink_dim'), ('text', 94.8, 18.2, 'SFP+', 1.4, 'c', 'ink_dim'),
+             ('text', 146.0, 18.2, 'SFP', 1.4, 'c', 'ink_dim')]
+    brand = {'logo': (-194, 9.5, 5.6), 'title': (-194, -3.5, 3.4, 'l'), 'line': None}
+    sku = _rack('fortinet-fg200g', 'fortinet', 432, 44.45, 380, 'FortiGate 200G', [
+        ('rj45', rj1 + rj2, 1), ('sfp', sfpp, 'X'), ('sfp', sfp, 17)], brand=brand, extras=extras, notes=notes) | {
         'screws': False,
         'rear': [('text', -170, 17.6, 'PS1', 1.5, 'c', 'ink'), ('text', -110, 17.6, 'PS2', 1.5, 'c', 'ink'),
                  ('vents', -62, -16, 190, 16, 6, 3.0, 'slot')],
         'rear_parts': [('iec', -170, 0), ('iec', -110, 0)]}
+    h = Hooks()
+    h.run('front', 'rj45', 'eth', 1, rj1, [f'port{i}' for i in range(1, 9)], 'rj45')
+    h.run('front', 'rj45', 'eth', 9, rj2, [f'port-mg{i}' for i in range(1, 9)], 'rj45')
+    h.run('front', 'sfp', 'sfp+', 17, sfpp, [f'x-sfpplus-{i}' for i in range(1, 9)], 'sfp', cage='sfp+')
+    h.run('front', 'sfp', 'sfp', 25, sfp, [f'port-sfp{i}' for i in range(1, 5)], 'sfp')
+    h.port('front', 'rj45', 'eth', 29, -128.5, 3.7, 'ha', 'rj45', role='ha')
+    h.port('front', 'rj45', 'eth', 30, -128.5, -8.1, 'mgmt', 'rj45', role='mgmt')
+    return _hooked(sku, h)
 
 
 def sonicwall_nssp15700():

@@ -504,8 +504,8 @@ def _build_rollout(key, out):
             x = -103 + i * 10.3
             m.box('psu-body', (x, 20, 9), (3.3, 73, 4), skip='-z')
         fx.socket(front, -100, 0, 7, 8, depth=5)
-        fx.usb_a(front, -61, 0, 12, 7)
-        m.box('contact-gold', (-61, f0 + 3.8, -1.8), (8.5, 5.5, 1.1), skip='+y -z')
+        fx.usb_a(front, -59, 0, 12, 7)
+        m.box('contact-gold', (-59, f0 + 3.8, -1.8), (8.5, 5.5, 1.1), skip='+y -z')
         m.box('led-green', (sku['W'] / 2 - .5, 30, -1), (1, 10, 8), skip='+x')
     populated = sku.get('populated_ports', {})
     if sku.get('top_slots'):  # desktop vent slots across the top, toward the rear (count / depth share authored)
