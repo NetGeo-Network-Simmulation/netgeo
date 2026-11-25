@@ -29,10 +29,10 @@ export function ConfigViewer() {
     setActive(0);
     setLoading(true);
     setError(null);
-    // the live config first (same source as Config Center, R01), then the stored history newest-first
+    // One live-first loader keeps this tab and Config Center on the same source/query (R01/N-07).
     configsApi
-      .generate(nodeId)
-      .then(async (a) => setArtifacts([a, ...(await configsApi.forNode(nodeId)).filter((x) => x.id !== a.id).reverse()]))
+      .liveHistory(nodeId)
+      .then(setArtifacts)
       .catch((e) => setError(e?.message ?? 'Failed to load configs'))
       .finally(() => setLoading(false));
   }, [nodeId]);

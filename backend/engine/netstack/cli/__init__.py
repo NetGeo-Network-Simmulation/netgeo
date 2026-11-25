@@ -265,6 +265,12 @@ class CliSession:
     def _cisco_show(self, low: str) -> str:
         dev = self.device
         if low.startswith("show version"):
+            if dev.nos in ("frr", "cumulus", "sonic"):
+                return (
+                    f"FRRouting 10.0.1 ({dev.name}) on NetGeo simulated Linux\n"
+                    "Copyright 1996-2005 Kunihiro Ishiguro, et al.\n"
+                    "configured with: --enable-user=frr --enable-group=frr --enable-vty-group=frr\n"
+                )
             return (
                 f"NetGeo ForgeOS Software, {dev.kind.upper()} platform "
                 f"(nos={dev.nos})\nDevice {dev.name}, uptime {self.net.now:.1f}s sim-time\n"

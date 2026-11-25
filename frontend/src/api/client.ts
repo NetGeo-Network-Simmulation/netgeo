@@ -1057,6 +1057,12 @@ export const configsApi = {
       .then((r) => r.data),
   forNode: (nodeId: string) =>
     http.get<ConfigArtifact[]>('/configs', { params: { node_id: nodeId } }).then((r) => r.data),
+  /** Live config first, then stored history: the shared source for Config Center and the dock Config tab. */
+  liveHistory: async (nodeId: string) => {
+    const live = await configsApi.generate(nodeId);
+    const stored = await configsApi.forNode(nodeId).catch(() => []);
+    return [live, ...stored.filter((artifact) => artifact.id !== live.id).reverse()];
+  },
   /** Preview diff for one node; `vendor` omitted → the node's native NOS. */
   diff: (nodeId: string, vendor?: string) =>
     http

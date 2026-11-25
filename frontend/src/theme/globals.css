@@ -303,6 +303,7 @@ html[data-kbd] .react-flow__edge:focus-visible .react-flow__edge-path {
 }
 .react-flow__minimap {
   background: transparent;
+  border: 1px solid var(--ng-border) !important;
 }
 /* A collapsed floating window keeps only its title bar. The old Tailwind arbitrary variant never generated, so the body stayed and
    the window grew to 1782 px (RC5 R12). */

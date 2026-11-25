@@ -78,10 +78,10 @@ function AnnotationNodeImpl({ id, data, selected }: NodeProps<AnnotationFlowNode
           selected ? 'shadow-[0_0_0_2px_var(--ng-primary)]' : '',
         ].join(' ')}
         style={{
-          border: `1.5px solid ${token}`,
-          background: `color-mix(in srgb, ${token} 14%, transparent)`,
+          border: annotation.kind === 'text' ? 'none' : `1.5px solid ${token}`,
+          background: annotation.kind === 'text' ? 'transparent' : `color-mix(in srgb, ${token} 14%, transparent)`,
           color: 'var(--ng-fg)',
-          textShadow: '0 1px 2px var(--ng-bg-0)',
+          textShadow: annotation.kind === 'text' ? 'none' : '0 1px 2px var(--ng-bg-0)',
         }}
       >
         {editing ? (
@@ -106,7 +106,7 @@ function AnnotationNodeImpl({ id, data, selected }: NodeProps<AnnotationFlowNode
             }}
           />
         ) : annotation.label ? (
-          <span className={`whitespace-pre-wrap break-words font-medium ${FONT_CLASS[annotation.font_size]}`}>
+          <span className={`whitespace-pre-wrap break-words font-medium ${annotation.kind === 'text' ? FONT_CLASS[annotation.font_size] : 'text-lg leading-6'}`}>
             {annotation.label}
           </span>
         ) : selected ? (

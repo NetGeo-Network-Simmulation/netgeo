@@ -110,7 +110,7 @@ export function ConfigWorkspace() {
 
   const runningQ = useQuery({
     queryKey: ['configs', nodeId],
-    queryFn: () => configsApi.forNode(nodeId!),
+    queryFn: () => configsApi.liveHistory(nodeId!),
     enabled: tab === 'running' && !!nodeId,
     staleTime: 30_000,
   });
@@ -126,7 +126,8 @@ export function ConfigWorkspace() {
     enabled: tab === 'export' && !!projectId,
     staleTime: 30_000,
   });
-  const artifact = runningQ.data?.find((a) => a.id === selected?.config_ref) ?? runningQ.data?.[0];
+  // liveHistory always puts the freshly rendered artifact first; never prefer a stale stored config_ref.
+  const artifact = runningQ.data?.[0];
   const applyKey = `${projectId ?? ''}:${nodeId ?? ''}:${artifact?.id ?? ''}`;
   if (selectionKey.current !== applyKey) {
     selectionKey.current = applyKey;
@@ -173,7 +174,7 @@ export function ConfigWorkspace() {
     );
   }
 
-  const runningText = (selected?.intent?.console_config as string | undefined) || artifact?.content || '';
+  const runningText = artifact?.content || '';
   const exportText = selected ? exportQ.data?.configs[selected.name] ?? '' : '';
   const copyText = tab === 'running' ? runningText : tab === 'diff' ? diffQ.data?.diff ?? '' : exportText;
 

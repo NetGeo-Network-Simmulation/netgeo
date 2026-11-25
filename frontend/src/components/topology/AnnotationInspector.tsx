@@ -40,7 +40,7 @@ export function AnnotationInspector({ annotation }: { annotation: Annotation }) 
 
       <div className="space-y-2">
         <span className="text-xs font-medium text-fg/60">Fill colour</span>
-        <div className="flex flex-wrap gap-2">
+        <div className="inline-flex overflow-hidden rounded-full border border-fg/15">
           {ANNOTATION_COLORS.map((color) => {
             const active = annotation.color === color;
             const token = annotationToken(color);
@@ -53,8 +53,8 @@ export function AnnotationInspector({ annotation }: { annotation: Annotation }) 
                 aria-pressed={active}
                 title={color}
                 className={cn(
-                  'size-7 rounded-full border-2 transition-transform hover:scale-105',
-                  active ? 'border-fg' : 'border-transparent',
+                  'size-7 shrink-0 transition-transform hover:scale-105',
+                  active && 'ring-2 ring-inset ring-fg',
                 )}
                 style={{ backgroundColor: token }}
               />

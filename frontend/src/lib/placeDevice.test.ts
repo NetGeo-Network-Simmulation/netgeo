@@ -1,13 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
 import { freeSpot, packLabel, packMatches, placementCenter, placePackDevice } from './placeDevice';
 import { coverInsets } from '@/components/canvas/viewInsets';
+import { hierarchyLayout } from '@/components/canvas/hierarchyLayout';
 import { nodesApi } from '@/api/client';
 import type { DeviceType } from '@/api/client';
+import type { NodeModel } from '@/api/types';
 
 const c9300 = { id: 'cisco:cisco-c9300-48p', name: 'Cisco Catalyst 9300-48P', vendor: 'Cisco', sku: 'C9300-48P-E' } as DeviceType;
 
 describe('packMatches', () => {
-  it.each(['Cisco', '9300', 'c9300-48p-e', 'catalyst'])('finds C9300 by %s', (q) => expect(packMatches(c9300, q)).toBe(true));
+  it.each(['Cisco', '9300', 'C9300', 'c9300-48p-e', 'catalyst'])('finds C9300 by %s', (q) => expect(packMatches(c9300, q)).toBe(true));
+  it('matches normalized model names across spaces and dashes (N-06)', () => {
+    const udm = { id: 'ubiquiti-udm-pro', name: 'Ubiquiti UniFi Dream Machine Pro (UDM-Pro)', vendor: 'Ubiquiti', sku: 'UDM-Pro' } as DeviceType;
+    expect(packMatches(udm, 'UDM Pro')).toBe(true);
+    expect(packMatches(udm, 'udm-pro')).toBe(true);
+  });
   it('rejects empty and unrelated queries', () => {
     expect(packMatches(c9300, '  ')).toBe(false);
     expect(packMatches(c9300, 'mikrotik')).toBe(false);
@@ -50,6 +57,19 @@ describe('placeDevice failure', () => {
 });
 
 describe('freeSpot (F08)', () => {
+  it('spreads thirteen new nodes and the auto-layout result instead of stacking them (N-05)', () => {
+    const bounds = { x0: 100, y0: 80, x1: 520, y1: 330 };
+    const placed: { x: number; y: number }[] = [];
+    for (let i = 0; i < 13; i++) placed.push(freeSpot({ x: 300, y: 200, bounds, avoid: [] }, placed));
+    expect(new Set(placed.map((p) => `${p.x},${p.y}`)).size).toBe(13);
+
+    const nodes = Array.from({ length: 13 }, (_, i) => ({
+      id: `r${i}`, name: `CoreRouter-${i + 1}`, kind: 'router', interfaces: [],
+    } as unknown as NodeModel));
+    const layout = hierarchyLayout(nodes, []);
+    expect(new Set([...layout.values()].map((p) => `${p.x},${p.y}`)).size).toBe(13);
+  });
+
   it('six devices added in a row land on distinct, non-overlapping cells around the view centre', () => {
     const placed: { x: number; y: number }[] = [];
     for (let i = 0; i < 6; i++) placed.push(freeSpot({ x: 500, y: 400 }, placed));

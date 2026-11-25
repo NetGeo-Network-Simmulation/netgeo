@@ -9,8 +9,9 @@ import { useTopologyStore } from '@/store/topologyStore';
 
 const api = vi.hoisted(() => ({
   mode: 'pure-emul',
-  nodes: [{ id: 'n1', name: 'r1', kind: 'router', nos: 'frr', mode: 'emul', config_ref: 'a1' }],
+  nodes: [{ id: 'n1', name: 'r1', kind: 'router', nos: 'frr', mode: 'emul', config_ref: 'a1' as string | null }],
   artifacts: [{ id: 'a1', node_id: 'n1', vendor: 'frr', format: 'cli', content: 'hostname r1' }],
+  liveCalls: 0,
   apply: vi.fn(),
   download: vi.fn(),
 }));
@@ -21,6 +22,7 @@ vi.mock('@/api/client', () => ({
   },
   configsApi: {
     forNode: async () => api.artifacts,
+    liveHistory: async () => { api.liveCalls += 1; return api.artifacts; },
     diff: async () => ({ changed: false }),
     exportProject: async () => ({ configs: {} }),
     downloadProjectConfigs: (...args: unknown[]) => api.download(...args),
@@ -54,6 +56,7 @@ beforeEach(() => {
   api.mode = 'pure-emul';
   api.nodes = [{ id: 'n1', name: 'r1', kind: 'router', nos: 'frr', mode: 'emul', config_ref: 'a1' }];
   api.artifacts = [{ id: 'a1', node_id: 'n1', vendor: 'frr', format: 'cli', content: 'hostname r1' }];
+  api.liveCalls = 0;
   api.apply.mockReset().mockResolvedValue({ project_id: 'p1', node_id: 'n1', artifact_id: 'a1' });
   api.download.mockReset().mockResolvedValue(undefined);
   Object.defineProperty(navigator, 'clipboard', {
@@ -65,6 +68,14 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); container.remove(); });
 
 describe('Config Center emulated apply', () => {
+  it('uses the same live-first config query as the dock Config tab (N-07)', async () => {
+    api.nodes[0]!.config_ref = null;
+    await mount();
+    expect(api.liveCalls).toBe(1);
+    expect(container.textContent).toContain('hostname r1');
+    expect(container.textContent).not.toContain('has no generated config yet');
+  });
+
   it('reports copy success/failure and export initiation with toasts', async () => {
     await mount();
     const button = (label: string) => Array.from(container.querySelectorAll('button'))

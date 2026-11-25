@@ -29,10 +29,23 @@ from app.services import wireless as wsvc
 from app.services.emul_lab import get_emul_lab_manager
 from app.services.events import get_bus
 from app.store import NotFound, get_repo
+from engine.netstack.cli.dialects import canonical_nos, dialect_banner
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+
+def _banner_dialect(node) -> str:
+    """Use the pack's vendor NOS for the generic-fallback notice when the API enum stores forgeos."""
+    if str(node.nos) != "forgeos" or not node.device_type_id:
+        return dialect_banner(str(node.nos))
+    from app.api.device_types import device_index
+    from app.models import Nos
+
+    dev = device_index().get(str(node.device_type_id))
+    vendor_nos = next((str(n) for n in (dev.nos if dev else []) if canonical_nos(str(n)) not in Nos._value2member_map_), None)
+    return dialect_banner(vendor_nos) if vendor_nos else dialect_banner(str(node.nos))
 
 
 # ---------------------------------------------------------------------------
@@ -294,7 +307,7 @@ async def ws_console(
         await ws.send_json(
             {
                 "type": "banner",
-                "text": f"{node.name} ({node.nos}) console — NetGeo\nType ? for help.\n",
+                "text": f"{node.name} ({node.nos}) console — NetGeo [{_banner_dialect(node)}]\nType ? for help.\n",
                 "prompt": prompt,
                 "pty": pty_ok,
             }

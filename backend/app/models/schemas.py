@@ -338,7 +338,7 @@ class Link(_Base):
     b_iface: str
     type: LinkType = LinkType.virtual
     bandwidth: int = 1000      # Mbps
-    delay: float = 0.0         # ms one-way
+    delay: float = 1.0         # ms one-way; the console reports the round trip
     loss: float = 0.0          # 0..1 drop probability
     mtu: int = 1500
     status: LinkStatus = LinkStatus.up
@@ -350,7 +350,7 @@ class LinkCreate(_Base):
     b_iface: str
     type: LinkType = LinkType.virtual
     bandwidth: int = 1000
-    delay: float = 0.0
+    delay: float = 1.0         # ms one-way; keep API-created links realistic too
     loss: float = 0.0
     mtu: int = 1500
     status: LinkStatus = LinkStatus.up

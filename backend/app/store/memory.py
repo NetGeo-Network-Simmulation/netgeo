@@ -460,7 +460,7 @@ class MemoryRepository:
                         if lo < 1 or hi > rack.ru_height:
                             from app.exceptions.base import ValidationError
                             raise ValidationError(
-                                f"RU {lo}-{hi} tidak muat di rak {rack.name!r} "
+                                f"RU {lo}-{hi} does not fit rack {rack.name!r} "
                                 f"({rack.ru_height}U)"
                             )
                         for other in self._nodes.values():
@@ -475,8 +475,8 @@ class MemoryRepository:
                             if lo <= o_hi and o_lo <= hi:
                                 from app.exceptions.base import Conflict
                                 raise Conflict(
-                                    f"RU {lo}-{hi} bentrok dengan {other.name!r} "
-                                    f"(U{o_lo}-{o_hi}) di rak {rack.name!r}"
+                                    f"RU {lo}-{hi} conflicts with {other.name!r} "
+                                    f"(U{o_lo}-{o_hi}) in rack {rack.name!r}"
                                 )
 
             if "interfaces" in filtered:  # PATCH bodies carry plain dicts; model_copy would store them raw

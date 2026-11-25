@@ -15,6 +15,7 @@ from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
 from app.utils.ids import new_id
 from engine.emulation.kinds import check_nos_type
+from engine.netstack.cli.dialects import canonical_nos
 
 router = APIRouter(tags=["nodes"])
 
@@ -50,7 +51,7 @@ async def create_node(body: NodeCreate, r: Annotated[MemoryRepository, Depends(r
         if "kind" not in body.model_fields_set and dev.icon in NodeKind._value2member_map_:
             kind = NodeKind(dev.icon)
         if "nos" not in body.model_fields_set or nos == Nos.forgeos:
-            nos = next((Nos(n) for n in dev.nos or [] if n in Nos._value2member_map_), nos)
+            nos = next((Nos(canonical_nos(n)) for n in dev.nos or [] if canonical_nos(n) in Nos._value2member_map_), nos)
         name = re.sub(r"[^A-Za-z0-9._-]", "", name) or name  # hostnames carry no spaces/brackets/'+'
     node = Node(
         id=nid,

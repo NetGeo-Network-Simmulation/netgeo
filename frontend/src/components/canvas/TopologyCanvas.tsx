@@ -65,8 +65,8 @@ import { commitDraggedNodePositions } from './nodeDragCommit';
 import type { AnnotationKind, Cable, CableMedia, IfaceType, Interface, LinkModel, NodeModel, Topology } from '@/api/types';
 import { cn } from '@/lib/cn';
 
-// Fit shrinks to show every node down to this floor (names get small, but nothing is hidden under a panel); below it Fit pans (RC7 M13, RC8 N17, RC9 N17).
-const FIT_MIN_ZOOM = 0.35;
+// Match React Flow's own floor so a narrow canvas can still fit every node clear of the reserved panels (N-10).
+const FIT_MIN_ZOOM = 0.2;
 const MINIMAP_BOX = { w: 148, h: 100 };
 // DeviceNode footprint: w-[144px], 60px icon + name/caption lines.
 const NODE_W = 144;
@@ -165,6 +165,20 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     const r = el.getBoundingClientRect(), i = viewInsets(el);
     void inst.setViewport({ zoom, x: i.left + (r.width - i.left - i.right) / 2 - x * zoom, y: i.top + (r.height - i.top - i.bottom) / 2 - y * zoom }, { duration });
   }, []);
+
+  /** Refresh the placement target after pans, zooms, dock resizes and window resizes (N-05/N-10). */
+  const syncViewCenter = useCallback(() => {
+    const inst = rfRef.current, el = wrapRef.current;
+    if (!inst || !el) return;
+    const r = el.getBoundingClientRect(), i = viewInsets(el);
+    const tl = inst.screenToFlowPosition({ x: r.left + i.left, y: r.top + i.top });
+    const br = inst.screenToFlowPosition({ x: r.right - i.right, y: r.bottom - i.bottom });
+    const avoid = overlayRects(el).map((o) => {
+      const a = inst.screenToFlowPosition({ x: o.left, y: o.top }), z = inst.screenToFlowPosition({ x: o.right, y: o.bottom });
+      return { x0: a.x, y0: a.y, x1: z.x, y1: z.y };
+    });
+    setViewCenter(() => ({ x: (tl.x + br.x) / 2, y: (tl.y + br.y) / 2, bounds: { x0: tl.x, y0: tl.y, x1: br.x, y1: br.y }, avoid }));
+  }, [setViewCenter]);
 
   /** Select a node and pan/zoom the viewport to center it (search "locate"). */
   const locateNode = useCallback(
@@ -391,7 +405,8 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   const onViewportMoveEnd = useCallback(() => {
     setViewportMoving(false);
     endInteraction('topology');
-  }, []);
+    syncViewCenter();
+  }, [syncViewCenter]);
   useEffect(() => () => {
     endInteraction('topology');
     endInteraction('topology-node');
@@ -410,6 +425,13 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
       onConfirm: () => {
         const positions = hierarchyLayout(Array.from(nodesMap.values()), Array.from(linksMap.values()));
         for (const [id, pos] of positions) moveNode(id, pos.x, pos.y);
+        // Apply the result to React Flow immediately, then fit once its measurements settle. This also recovers
+        // controlled nodes whose live positions had been left behind by an interrupted drag.
+        setFlowNodes((current) => current.map((node) => {
+          const pos = positions.get(node.id);
+          return pos ? { ...node, position: { x: pos.x, y: pos.y } } : node;
+        }));
+        window.setTimeout(() => fitAll(300), 50);
         void Promise.allSettled(
           Array.from(positions, ([id, pos]) => nodesApi.move(id, pos.x, pos.y)),
         ).then((results) => {
@@ -422,7 +444,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         });
       },
     });
-  }, [nodesMap, linksMap, moveNode]);
+  }, [nodesMap, linksMap, moveNode, setFlowNodes, fitAll]);
 
   const onSelectionNode: NodeMouseHandler<Node<FlowNodeData>> = useCallback(
     (e, node) => {
@@ -799,6 +821,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
       timer = window.setTimeout(() => {
         const inst = rfRef.current, n = selectedRef.current;
         if (!inst) return;
+        syncViewCenter();
         const { x, y, zoom } = inst.getViewport(), w = el.clientWidth, h = el.clientHeight, i = viewInsets(el);
         // A resize (dock opened/grown, window narrowed) that leaves any node under the toolbar, chips or a panel refits the whole graph (RC12 UI-04/UI-10).
         const c = el.getBoundingClientRect(), over = overlayRects(el);
@@ -817,7 +840,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     });
     ro.observe(el);
     return () => { window.clearTimeout(timer); ro.disconnect(); };
-  }, [centerIn, fitAll]);
+  }, [centerIn, fitAll, syncViewCenter]);
   // Esc drops a chosen cable start first (capture, like the port picker); the next Esc leaves Link mode (RC7 M07).
   useEffect(() => {
     if (!cableStart) return;
@@ -848,18 +871,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           // RF's own first fit runs before the minimap and toolbars have measured their spots: redo it once they have (RC8 M11).
           if (!suppressInitialFit) setTimeout(() => fitAll(0), 300);
           // New devices land at a free spot around the centre of the visible canvas (F08).
-          setViewCenter(() => {
-            const el = wrapRef.current;
-            if (!el) return inst.screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
-            const r = el.getBoundingClientRect(), i = viewInsets(el);
-            const tl = inst.screenToFlowPosition({ x: r.left + i.left, y: r.top + i.top });
-            const br = inst.screenToFlowPosition({ x: r.right - i.right, y: r.bottom - i.bottom });
-            const avoid = overlayRects(el).map((o) => {
-              const a = inst.screenToFlowPosition({ x: o.left, y: o.top }), z = inst.screenToFlowPosition({ x: o.right, y: o.bottom });
-              return { x0: a.x, y0: a.y, x1: z.x, y1: z.y };
-            });
-            return { x: (tl.x + br.x) / 2, y: (tl.y + br.y) / 2, bounds: { x0: tl.x, y0: tl.y, x1: br.x, y1: br.y }, avoid };
-          });
+          syncViewCenter();
           // Register a "center on point" action so the event ledger can bring a
           // clicked event's device into view (design §6.4).
           setCenterOn((x, y) => centerIn(x, y, 1.2));
@@ -1020,7 +1032,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             nodeColor={() => MINIMAP_NODE}
             style={{ width: MINIMAP_BOX.w, height: MINIMAP_BOX.h, margin: 0, left: spot.x, top: spot.y }}
             aria-label="Topology overview"
-            className="!rounded-lg !border !border-fg/55 !bg-surface !shadow-glass backdrop-blur"
+            className="!rounded-lg !bg-surface !shadow-glass backdrop-blur"
           />
         )}
       </ReactFlow>
