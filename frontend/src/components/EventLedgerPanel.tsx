@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronsRight, Rewind, Search, StepBack, StepForward } from 'lucide-react';
-import { labApi, type LedgerRecord } from '@/api/client';
+import { labApi, type LabMode, type LedgerRecord, type LedgerResponse } from '@/api/client';
 import { parseLedgerInfo } from '@/lib/parseLedgerInfo';
 import { useLabStore } from '@/store/labStore';
 import { useTopologyStore } from '@/store/topologyStore';
@@ -18,10 +18,16 @@ import { useUiStore } from '@/store/uiStore';
 import { cn } from '@/lib/cn';
 
 const TYPE_STYLES: Record<string, string> = {
-  PACKET_TX: 'text-sky-300/90',
+  PACKET_TX: 'text-[var(--ng-info)]',
   PACKET_RX: 'text-success',
   TIMER: 'text-fg/40',
 };
+
+/** The live ledger keeps polling while the native window is unfocused or its webview is not visible. */
+export const ledgerPollingOptions = (mode: LabMode) => ({
+  refetchInterval: mode === 'realtime' ? 3000 : (false as const),
+  refetchIntervalInBackground: true as const,
+});
 
 export function EventLedgerPanel() {
   const projectId = useUiStore((s) => s.projectId);
@@ -38,11 +44,11 @@ export function EventLedgerPanel() {
   const [filter, setFilter] = useState('');
   const queryClient = useQueryClient();
 
-  const q = useQuery({
+  const q = useQuery<LedgerResponse>({
     queryKey: ['ledger', projectId],
     queryFn: () => labApi.ledger(projectId!, -1, 400),
     enabled: !!projectId,
-    refetchInterval: mode === 'realtime' ? 3000 : false,
+    ...ledgerPollingOptions(mode),
   });
 
   // Adopt the backend's authoritative mode + animate newly-arrived TX events.

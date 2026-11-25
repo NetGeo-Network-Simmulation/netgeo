@@ -152,7 +152,7 @@ export const THEMES: Record<ThemeMode, ThemeVars> = {
     '--ng-success': '#0F6B4B', // 4.8:1 on the darkest light ground (sand), 5.8:1 on panels
     '--ng-warning': '#8A4207', // 5.4:1 on sand
     '--ng-danger': '#C0392B',
-    '--ng-info': '#0E7C88',
+    '--ng-info': '#096A74', // >=4.5:1 on every light panel/ground
   },
 };
 

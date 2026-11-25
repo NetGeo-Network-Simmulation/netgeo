@@ -14,19 +14,19 @@ import type { NodeModel, NodeKind, Nos } from '@/api/types';
 import type { DeviceType } from '@/api/client';
 
 /**
- * Suggest the next per-type auto-name ("EdgeRouter1", "EdgeRouter2", …) by
+ * Suggest the next per-type auto-name ("EdgeRouter-1", "EdgeRouter-2", …) by
  * scanning current node names. A sensible default only — the backend enforces
  * final uniqueness and returns the real name, which we adopt.
  */
-function nextNodeName(nodes: Iterable<NodeModel>, base: string): string {
+export function nextDefaultDeviceName(nodes: Iterable<Pick<NodeModel, 'name'>>, base: string): string {
   const escaped = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const re = new RegExp(`^${escaped}(\\d+)$`);
+  const re = new RegExp(`^${escaped}-?(\\d+)$`);
   let highest = 0;
   for (const n of nodes) {
     const m = re.exec(n.name);
     if (m) highest = Math.max(highest, Number(m[1]));
   }
-  return `${base}${highest + 1}`;
+  return `${base}-${highest + 1}`;
 }
 
 /** DeviceNode box (icon + caption) and the clear spacing kept around it when auto-placing. */
@@ -41,6 +41,25 @@ const NODE_W = 144, NODE_H = 120, STEP_X = 200, STEP_Y = 170;
  */
 type Box = { x0: number; y0: number; x1: number; y1: number };
 type Seg = [{ x: number; y: number }, { x: number; y: number }];
+type PlacementView = { x: number; y: number; bounds?: Box; avoid?: Box[] };
+
+/**
+ * Palette placement anchors near the existing cluster when it is visible, otherwise at the visible viewport centre.
+ * The result stays inside the bounds already registered by TopologyCanvas (canvas minus rail, toolbar and panels).
+ */
+export function placementCenter(nodes: Iterable<{ x: number; y: number }>, view: PlacementView): PlacementView {
+  const all = Array.from(nodes);
+  if (!view.bounds || all.length === 0) return view;
+  const xs = all.map((n) => n.x + NODE_W / 2), ys = all.map((n) => n.y + NODE_H / 2);
+  const clusterX = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const clusterY = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
+  return {
+    ...view,
+    x: clamp(clusterX, view.bounds.x0 + NODE_W / 2, view.bounds.x1 - NODE_W / 2),
+    y: clamp(clusterY, view.bounds.y0 + NODE_H / 2, view.bounds.y1 - NODE_H / 2),
+  };
+}
 
 /** Cable centre-lines (icon centre to icon centre, flow coords) so a new node never lands on a cable (RC8 N15). */
 export function edgeSegments(nodes: ReadonlyMap<string, NodeModel>, links: Iterable<{ a_iface: string; b_iface: string }>): Seg[] {
@@ -80,8 +99,10 @@ export function freeSpot(
     const sorted = [...cells].sort((p, q) => Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1]));
     for (const [dx, dy] of sorted) if (clear(at(dx, dy), tight)) return at(dx, dy);
   }
-  // shortcut: no free spot in view (very dense) -> the centre, user drags it
-  return at(0, 0);
+  // shortcut: no free spot in view (very dense) -> the centre of the usable bounds, never the bare canvas origin under the rail.
+  const fallbackX = b ? Math.min(Math.max(center.x - NODE_W / 2, b.x0), Math.max(b.x0, b.x1 - NODE_W)) : center.x - NODE_W / 2;
+  const fallbackY = b ? Math.min(Math.max(center.y - NODE_H / 2, b.y0), Math.max(b.y0, b.y1 - NODE_H)) : center.y - NODE_H / 2;
+  return { x: Math.round(fallbackX), y: Math.round(fallbackY) };
 }
 
 /** Vendor/model/SKU/id match for the Add palette's pack catalog (F3). */
@@ -120,14 +141,15 @@ function place(
   backendPicksNos = false,
 ): void {
   const { nodes, upsertNode, removeNode, select } = useTopologyStore.getState();
-  const { x, y } = pos ?? freeSpot({ ...(useTopoUiStore.getState().viewCenter?.() ?? { x: 400, y: 300 }), segments: edgeSegments(nodes, useTopologyStore.getState().links.values()) }, nodes.values());
+  const view = placementCenter(nodes.values(), useTopoUiStore.getState().viewCenter?.() ?? { x: 400, y: 300 });
+  const { x, y } = pos ?? freeSpot({ ...view, segments: edgeSegments(nodes, useTopologyStore.getState().links.values()) }, nodes.values());
 
   const tempId = `tmp-node-${Date.now()}`;
   const base = tpl.label.replace(/[^A-Za-z0-9._-]/g, '');
   const draft: NodeModel = {
     id: tempId,
     project_id: projectId,
-    name: nextNodeName(nodes.values(), base),
+    name: nextDefaultDeviceName(nodes.values(), base),
     kind: tpl.kind,
     nos: tpl.defaultNos,
     mode: 'sim',

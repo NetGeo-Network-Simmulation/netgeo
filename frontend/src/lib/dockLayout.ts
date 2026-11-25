@@ -5,8 +5,14 @@ export interface DockState { mode: DockMode; rect: Rect; collapsed?: boolean }
 
 export const MIN_W = 280;
 export const MIN_H = 160;
+/** Below this width side panels become narrow / the bottom drawer stays docked. */
+export const NARROW_PANEL_PX = 1024;
 /** Window edges within this many px of a viewport edge stick to it. */
 export const SNAP = 16;
+
+/** Narrow viewports reserve canvas space by keeping the shared bottom drawer docked. */
+export const effectiveDockMode = (mode: DockMode, viewportWidth: number): DockMode =>
+  viewportWidth < NARROW_PANEL_PX ? 'docked' : mode;
 
 /** Keep the window inside the viewport: size within [min, viewport], origin so no edge leaves it. */
 export function clampRect(r: Rect, vw: number, vh: number): Rect {

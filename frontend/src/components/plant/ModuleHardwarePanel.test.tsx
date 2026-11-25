@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { deviceTypesApi, modulesApi, type CompatibleModule, type DeviceType, type ModuleType, type NodeModuleState, type RackPowerReport } from '@/api/client';
 import type { NodeModel, Rack } from '@/api/types';
-import { ModuleHardwarePanel } from './ModuleHardwarePanel';
+import { HARDWARE_PANEL_LEFT, ModuleHardwarePanel } from './ModuleHardwarePanel';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -87,6 +87,14 @@ afterEach(() => {
 });
 
 describe('ModuleHardwarePanel', () => {
+  it('keeps the hardware drawer clear of the 300px Plant toolbar at 980px', async () => {
+    await renderPanel();
+    const panel = container!.querySelector('aside[aria-label="Device physical hardware"]') as HTMLElement;
+    expect(panel.hasAttribute('data-occupant')).toBe(true);
+    expect(panel.style.left).toBe(`${HARDWARE_PANEL_LEFT}px`);
+    expect(HARDWARE_PANEL_LEFT).toBeGreaterThan(136 + 300);
+  });
+
   it('asks the server which parts fit each slot of the device type before a slot is chosen', async () => {
     await renderPanel();
     await waitForText('Pick a slot or cage');

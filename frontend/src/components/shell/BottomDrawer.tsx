@@ -9,7 +9,7 @@
  * top drag handle; height persists for the session (uiStore). AppShell mounts it
  * only in topology/map — other workspaces own their bottom edge.
  */
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Activity, FileCode2, ListVideo, TerminalSquare, X, type LucideIcon } from 'lucide-react';
 import { drawerMax, useUiStore, type DrawerTab } from '@/store/uiStore';
 import { ConsolePanel } from '@/components/ConsolePanel';
@@ -18,6 +18,7 @@ import { EventLedgerPanel } from '@/components/EventLedgerPanel';
 import { ConfigViewer } from '@/components/ConfigViewer';
 import { cn } from '@/lib/cn';
 import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
+import { effectiveDockMode } from '@/lib/dockLayout';
 import { zc } from '@/theme/z';
 
 const TABS: { id: DrawerTab; label: string; icon: LucideIcon }[] = [
@@ -35,6 +36,16 @@ export function BottomDrawer() {
   const setDrawerTab = useUiStore((s) => s.setDrawerTab);
   const setDrawerHeight = useUiStore((s) => s.setDrawerHeight);
   const dragRef = useRef<number | null>(null);
+  const [diagnosticsMounted, setDiagnosticsMounted] = useState(tab === 'diagnostics');
+  const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
+  useEffect(() => {
+    const onResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  useEffect(() => {
+    if (tab === 'diagnostics') setDiagnosticsMounted(true);
+  }, [tab]);
   const dock = useDock('console-drawer', {
     mode: 'docked',
     // Floats to the right of the bottom toolbar (RC7 M08), not over it.
@@ -62,8 +73,10 @@ export function BottomDrawer() {
     dragRef.current = null;
   }, []);
 
+  const floating = dock.mode === 'floating' && effectiveDockMode(dock.mode, viewportWidth) === 'floating';
   // A docked drawer shrinks the workspace layer (AppShell reads this var) so no canvas control or node sits under it (RC7 M05).
-  const inset = open && dock.mode === 'docked' ? height : 0;
+  // At narrow widths a saved floating drawer is presented docked: this caps its height/width without discarding the preference.
+  const inset = open && !floating ? height : 0;
   useEffect(() => {
     document.documentElement.style.setProperty('--ng-dock-bottom', `${inset}px`);
     return () => { document.documentElement.style.removeProperty('--ng-dock-bottom'); };
@@ -71,7 +84,6 @@ export function BottomDrawer() {
 
   if (!open) return null;
 
-  const floating = dock.mode === 'floating';
   const content = (
     <>
       {/* tab strip */}
@@ -105,7 +117,15 @@ export function BottomDrawer() {
       {/* body — one panel per tab, rendered 1:1 */}
       <div className="min-h-0 flex-1 overflow-hidden">
         {tab === 'console' && <ConsolePanel />}
-        {tab === 'diagnostics' && <DiagnosticsPanel />}
+        {diagnosticsMounted && (
+          <div
+            data-dock-panel-body="diagnostics"
+            aria-hidden={tab !== 'diagnostics'}
+            className={cn('h-full', tab !== 'diagnostics' && 'hidden')}
+          >
+            <DiagnosticsPanel />
+          </div>
+        )}
         {tab === 'ledger' && <EventLedgerPanel />}
         {tab === 'config' && <ConfigViewer />}
       </div>

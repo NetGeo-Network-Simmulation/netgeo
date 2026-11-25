@@ -32,6 +32,7 @@ import { Select } from '@/components/ui/Select';
 import { HScrollToolbar } from '@/components/shell/HScrollToolbar';
 import { useToast } from '@/components/ui/Toast';
 import { cn } from '@/lib/cn';
+import { DeviceName } from '@/components/ui/DeviceName';
 import { isEmulatedRouterNos } from '@/lib/emulNos';
 import { kindLabel } from '@/components/icons/NetworkDeviceIcon';
 
@@ -367,9 +368,7 @@ function DeviceRow({ node, active, onSelect }: { node: NodeModel; active: boolea
         <Icon className={cn('h-[18px] w-[18px]', active ? 'text-fg' : 'text-fg/55')} aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
-        <span className={cn('block truncate text-xs font-medium', active ? 'text-fg' : 'text-fg/70')}>
-          {node.name}
-        </span>
+        <DeviceName name={node.name} className={cn('text-xs font-medium', active ? 'text-fg' : 'text-fg/70')} />
         <span className="mt-0.5 block truncate text-[11px] text-fg/45">
           {NOS_LABEL[node.nos]}, {kindLabel(node)}
         </span>

@@ -1004,7 +1004,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             aria-pressed={miniOpen}
             title={miniOpen ? 'Hide overview map' : 'Show overview map'}
             style={{ left: miniOpen ? spot.x + MINIMAP_BOX.w - 24 : spot.x, top: spot.y + (miniOpen ? 4 : 0) }}
-            className="absolute z-[6] grid size-6 place-items-center rounded-md border border-fg/15 bg-panel text-fg/60 shadow-glass hover:text-fg"
+            className="absolute z-[6] grid size-6 place-items-center rounded-md border border-fg/55 bg-panel text-fg/60 shadow-glass hover:text-fg"
           >
             <MapIcon className="size-3.5" aria-hidden />
           </button>
@@ -1020,7 +1020,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             nodeColor={() => MINIMAP_NODE}
             style={{ width: MINIMAP_BOX.w, height: MINIMAP_BOX.h, margin: 0, left: spot.x, top: spot.y }}
             aria-label="Topology overview"
-            className="!rounded-lg !border !border-fg/10 !bg-surface !shadow-glass backdrop-blur"
+            className="!rounded-lg !border !border-fg/55 !bg-surface !shadow-glass backdrop-blur"
           />
         )}
       </ReactFlow>

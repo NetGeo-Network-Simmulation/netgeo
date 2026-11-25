@@ -12,6 +12,7 @@ import type { NodeKind, NodeMode, NodeStatus, Nos } from '@/api/types';
 import type { NetworkIconKind } from '@/components/icons/NetworkDeviceIcon';
 import { cn } from '@/lib/cn';
 import { DeviceIcon } from './DeviceIcon';
+import { DeviceName } from '@/components/ui/DeviceName';
 
 export interface DeviceNodeData extends Record<string, unknown> {
   name: string;
@@ -102,7 +103,9 @@ function DeviceNodeImpl({ data, selected }: NodeProps) {
       {/* Caption halo: a ground-coloured backing so a cable passing under it never strikes through the text.
           Long names truncate; hovering the node shows the whole name. */}
       <div className="ng-node-caption flex max-w-full flex-col items-center rounded-md px-1 leading-tight group-hover:z-10 group-hover:max-w-none">
-        <p className="max-w-[136px] truncate text-[13px] font-semibold leading-[17px] text-fg/90 group-hover:max-w-none group-hover:overflow-visible">{d.name}</p>
+        <p className="max-w-[136px] text-[13px] font-semibold leading-[17px] text-fg/90 group-hover:max-w-none group-hover:overflow-visible">
+          <DeviceName name={d.name} />
+        </p>
         {d.ip && <span className="max-w-full truncate text-[11px] leading-[14px] text-fg/70">{d.ip}</span>}
         {d.gateway && <span className="max-w-full truncate text-[11px] leading-[14px] text-fg/60">gw {d.gateway}</span>}
       </div>
