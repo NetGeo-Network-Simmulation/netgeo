@@ -1,6 +1,7 @@
-"""C-3D13 flagship gate: the verified 3D devices carry evidence, `fidelity: verified`, and GLB hooks that match the pack.
+"""C-3D13 fidelity gate: verified/spec-verified 3D devices carry evidence and GLB hooks that match the pack.
 
-Every other pack device must stay `preview`. The GLB is read as plain glTF JSON (no bpy / three needed)."""
+Every other pack device must stay `preview`. Spec-verified devices must name the measured same-family template that
+supplied their port positions. The GLB is read as plain glTF JSON (no bpy / three needed)."""
 from __future__ import annotations
 
 import json
@@ -10,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from app.api import device_types as dt
+from app.services.device_pack_archive import check_device
 from app.services.panel import BUTTONS
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -48,7 +50,16 @@ FLAGSHIP = {
     "routers:ufispace-s9600-72xc": ("ufispace/s9600-72xc.glb", set(), 0),
     "switches:celestica-es1500-48": ("celestica/es1500-48.glb", set(), 0),
     "switches:celestica-ds5000": ("celestica/ds5000.glb", set(), 0),
+    # Batch 3 (25 Nov): MikroTik non-flagship SKUs verified on their own official panel images.
+    "routers:mikrotik-e50ug": ("mikrotik/e50ug.glb", set(), 0),
+    "cell-site:mikrotik-ltap-lte7-fwa": ("mikrotik/ltap-lte7-kit.glb", set(), 0),
+    "wireless-ap:mikrotik-cap-ax-wifi6": ("mikrotik/cap-ax.glb", set(), 0),
 }
+
+# Pack key -> (measured same-family template sibling, why its panel geometry transfers).
+# These devices stay outside FLAGSHIP: their SKU datasheet is authoritative for dimensions and inventory,
+# while only the documented sibling layout supplies positions.
+SPEC_VERIFIED: dict[str, tuple[str, str]] = {}
 
 
 def _pack_device(key: str) -> dict:
@@ -86,7 +97,7 @@ def test_ports_and_hooks_match_pack(key):
     for p in ports:
         pid = f"{p['ordinal']:03d}"
         assert nodes[f"port_{pid}"] is p
-        if p.get("slot") or p.get("role") == "console":  # module-hosted / serial console ports carry no chassis LED
+        if p.get("virtual") or p.get("slot") or p.get("role") == "console":  # non-physical / module / serial port
             continue
         assert f"led_p{pid}_link" in nodes
         assert (f"led_p{pid}_act" in nodes) == (p["type"] == "rj45")
@@ -145,16 +156,43 @@ PREVIEW = {"switches:cisco-c9300-48p-access", "power:eaton-9px3000irt2u", "switc
 VERIFIED = set(FLAGSHIP) - PREVIEW
 
 
-def test_only_flagships_are_verified():
+def test_only_declared_devices_are_verified_or_spec_verified():
     verified = set()
+    spec_verified = set()
     for pack in sorted(PACKS.glob("*/devices/*.json")):
         doc = json.loads(pack.read_text(encoding="utf-8"))
         for d in doc["devices"] if isinstance(doc, dict) else doc:
-            assert d.get("fidelity", "preview") in ("preview", "verified")
-            if d.get("fidelity") == "verified":
-                verified.add(f"{pack.parent.parent.name}:{d['id']}")
+            fidelity = d.get("fidelity", "preview")
+            assert fidelity in ("preview", "verified", "spec-verified")
+            key = f"{pack.parent.parent.name}:{d['id']}"
+            if fidelity == "verified":
+                verified.add(key)
+            elif fidelity == "spec-verified":
+                assert key in SPEC_VERIFIED, f"{key} needs a measured template sibling"
+                spec_verified.add(key)
             assert dt._device_json_to_type(pack.parent.parent.name, d).fidelity == d.get("fidelity", "preview")
     assert verified == VERIFIED
+    assert spec_verified == set(SPEC_VERIFIED)
+
+
+@pytest.mark.parametrize("key", SPEC_VERIFIED)
+def test_spec_verified_records_template_sibling(key):
+    sibling, why = SPEC_VERIFIED[key]
+    dev, template = _pack_device(key), _pack_device(sibling)
+    assert dev.get("fidelity") == "spec-verified"
+    assert dev.get("physical") and template.get("physical")
+    text = (EVIDENCE / f"{key.split(':')[1]}.md").read_text(encoding="utf-8")
+    assert f"template_sibling: {sibling}" in text
+    assert why in text
+
+
+def test_spec_verified_tier_survives_the_device_type_contract():
+    dev = {"id": "same-family-sku", "display_name": "Same-family SKU", "kind": "router",
+           "vendor": "Example", "fidelity": "spec-verified"}
+    findings: list[str] = []
+    check_device("routers", "routers.json", dev, findings)
+    assert not findings
+    assert dt._device_json_to_type("routers", dev).fidelity == "spec-verified"
 
 
 @pytest.mark.parametrize("key", FLAGSHIP)

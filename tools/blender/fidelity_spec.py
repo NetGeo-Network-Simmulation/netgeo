@@ -852,18 +852,39 @@ def c9166():
 
 
 def cap_ax():
-    return _ap('cap-ax', 'mikrotik', 228, 48, 228, 'cAP ax', [(-10, -10), (10, -10)],
-               {'logo': (-35, 20, 6), 'title': (-35, 20, 1, 'l'), 'line': None}) | {'round': True}
+    # Official underside photo (2249_hi_res.png, 2500 x 2500): the 228 mm circular
+    # rim projects to a 4449.22 px major axis (scale_factor=0.05124 mm/px); the
+    # two RJ45 centres are x=1086.5/1441.5 px about rim centre x=1258.77 px.
+    # The connector row is 42.2 mm from the rim centre after correcting the
+    # measured perspective foreshortening.
+    sku = _ap('cap-ax', 'mikrotik', 228, 48, 228, 'cAP ax', [(-8.8, -10), (9.4, -10)],
+              {'logo': (-35, 20, 6), 'title': (-35, 20, 1, 'l'), 'line': None}) | {
+                  'round': True, 'port_panel_y': -42.2}
+    h = Hooks()
+    h.port('top', 'radio', 'wifi', 1, 0, 0, 'radio-2g4', virtual=True)
+    h.port('top', 'radio', 'wifi', 2, 0, 0, 'radio-5g', virtual=True)
+    h.port('bottom', 'rj45', 'eth', 3, -8.8, -10, 'eth0', 'rj45')
+    h.port('bottom', 'rj45', 'eth', 4, 9.4, -10, 'eth1', 'rj45')
+    return _hooked(sku, h)
 
 
 def ltap():
-    # LtAP LTE7 kit: ETH1, USB, two SIM slots, reset and signal LEDs on the left; mark and model on the right.
+    # Official kit sheet front view at 300 dpi: the 170 mm body spans 1556 px
+    # (scale_factor=0.10925 mm/px), placing ETH1 15.8 mm left of centre and
+    # 7.3 mm below the front-face centre. LTE/WLAN are internal radios, not
+    # external connectors, so their anchors are explicitly virtual.
     brand = {'logo': (26, 9.0, 6.0), 'title': (26, -3.5, 3.2, 'l'), 'line': (26, -8.5, 77)}
-    extras = [('usb', -40, -8, 'USB', -15.2), ('sim', -22, -8, 'SIM1', -15.2), ('sim', -6, -8, 'SIM2', -15.2),
-              ('reset', 9, -8, 'RST', -15.2),
-              ('led-green', -62, 9, 'PWR', 4.8), ('led-off', -54, 9, 'USER', 4.8), ('led-off', -46, 9, 'LTE', 4.8),
-              ('led-off', -38, 9, '', 0), ('led-off', -30, 9, '', 0)]
-    return _ap('ltap-lte7', 'mikrotik', 170, 40, 162, 'LtAP LTE7', [(-62, -8)], brand, extras, chamfer=5.0)
+    extras = [('usb', -38.0, -7.3, 'USB', -14.0),
+              ('sim', 21.5, 3.0, '', 0), ('sim', 21.5, -1.0, '', 0), ('sim', 21.5, -5.0, '', 0),
+              ('reset', -48.5, -4.0, '', 0),
+              ('led-green', -39.0, 6.0, 'PWR', 4.8), ('led-off', -32.0, 6.0, 'USER', 4.8),
+              ('led-off', -25.0, 6.0, 'LTE', 4.8)]
+    sku = _ap('ltap-lte7', 'mikrotik', 170, 40, 162, 'LtAP LTE7', [(-15.8, -7.3)], brand, extras, chamfer=5.0)
+    h = Hooks()
+    h.port('top', 'radio', 'wifi', 1, 0, 0, 'lte1', virtual=True)
+    h.port('top', 'radio', 'wifi', 2, 0, 0, 'wlan1', virtual=True)
+    h.port('front', 'rj45', 'eth', 3, -15.8, -7.3, 'ether1', 'rj45')
+    return _hooked(sku, h)
 
 
 def _modular_shelf(prefix, skin, W, H, L, model, slots, service_start=1, rear_frus=None):
@@ -2609,16 +2630,23 @@ def juniper_mx301():
 
 
 def mikrotik_e50ug():
-    # Desktop / wall, 113 x 89 x 28 mm. Five GbE RJ45 (ether1 takes passive PoE-in) and one USB-A; DC jack, reset and mode on the rear
-    # (positions UNVERIFIED). No microSD slot, passive cooling, no FRUs.
+    # Desktop / wall, 113 x 89 x 28 mm. Official datasheet front photo:
+    # scale_factor=0.06377 mm/px (113 mm / 1772 px). Five GbE RJ45 centres are
+    # x=-13.3, 0.7, 14.9, 29.0, 43.0 mm; the row sits 1.3 mm below centre.
+    # Power, reset, PWR LED and USB-A sit left of the port row on the same face.
     brand = {'logo': (-52, 10.2, 4.4), 'title': (52, 10.2, 3.0, 'r'), 'line': None}
+    eth = [(-13.3, -1.3), (0.7, -1.3), (14.9, -1.3), (29.0, -1.3), (43.0, -1.3)]
     sku = _rack('mikrotik-e50ug', 'mikrotik', 113, 28, 89, 'E50UG', [
-        ('rj45', _grid(5, -27, pitch=13.5, rows=1, z=-1), 1)], brand=brand, extras=[('usb', 43, -1, 'USB', -9.5)])
-    sku['front'].append(('text', -27, -11.5, 'PoE IN', 1.0, 'c', 'ink_dim'))
-    return sku | {'ears': False, 'screws': False,
-                  'rear': [('text', -30, 6.5, 'DC 12-28V', 1.2, 'c', 'ink'), ('text', 18, 6.5, 'RESET', 1.2, 'c', 'ink'),
-                           ('text', 36, 6.5, 'MODE', 1.2, 'c', 'ink')],
-                  'rear_parts': [('dc', -30, -1), ('reset', 18, -1), ('button', 36, -1)]}
+        ('rj45', eth, 1)], brand=brand,
+        extras=[('dc', -46.9, -1.0, '', 0), ('reset', -37.4, -3.8, '', 0),
+                ('led-green', -32.3, -4.6, 'PWR', -9.2), ('usb', -24.6, -4.2, 'USB', -9.2)])
+    sku['front'] += [('text', -46.9, 8.0, 'POWER', 2.1, 'c', 'ink'),
+                     ('text', -31.2, -9.8, 'PWR', 1.2, 'c', 'ink_dim'),
+                     ('text', -19.2, -9.8, 'PoE IN', 1.0, 'c', 'ink_dim')]
+    h = Hooks().run('front', 'rj45', 'eth', 1, eth, [f'ether{i}' for i in range(1, 6)], 'rj45')
+    return _hooked(sku | {'ears': False, 'screws': False,
+                          'rear': [('text', 30, 6.5, 'MODE', 1.2, 'c', 'ink')],
+                          'rear_parts': [('button', 30, -1)]}, h)
 
 
 def paloalto_pa560():

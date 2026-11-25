@@ -276,6 +276,8 @@
     {
       "id": "mikrotik-ltap-lte7-fwa",
       "display_name": "MikroTik LtAP LTE7 kit (Fixed Wireless / Small Cell)",
+      "fidelity": "verified",
+      "sku": "LtAP-2HnD&R11e-LTE7",
       "vendor": "MikroTik",
       "vendor_options": [
         "MikroTik"
@@ -287,7 +289,9 @@
         "lte",
         "small-cell",
         "budget",
-        "rural"
+        "rural",
+        "routeros7",
+        "minipcie"
       ],
       "icon": {
         "name": "cell-site-small",
@@ -344,7 +348,20 @@
       },
       "physical": {
         "ru": 0,
-        "form_factor": "outdoor-cpe"
+        "form_factor": "outdoor-cpe",
+        "width_mm": 170,
+        "depth_mm": 162,
+        "height_mm": 40,
+        "cooling": "passive",
+        "usb_ports": 1,
+        "dc_jacks": 1
+      },
+      "required_fans": 0,
+      "capacity": {
+        "module_slots": 2,
+        "minipcie_slots": 2,
+        "sim_slots": 3,
+        "usb_ports": 1
       },
       "radio": {
         "generation": "4G LTE Cat-7 + Wi-Fi",
@@ -356,6 +373,16 @@
           "status": "V",
           "source": "https://mikrotik.com/product/ltap_lte7_kit",
           "note": "Outdoor IP54 unit, 170 x 162 x 40 mm (0 RU)."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/LtAPLTE7kit_260139.pdf",
+          "note": "Datasheet dimensions 170 x 162 x 40 mm."
+        },
+        "dimension_axis_mapping": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/LtAPLTE7kit_260139.pdf",
+          "note": "Official front view fixes 170 mm width and 40 mm body height; 162 mm is the remaining orthographic depth."
         },
         "port_inventory": {
           "status": "V",
@@ -381,9 +408,24 @@
           "status": "V",
           "source": "https://mikrotik.com/product/ltap_lte7_kit",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "connector_offsets": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/LtAPLTE7kit_260139.pdf",
+          "note": "Official 300 dpi front view: 170 mm body width spans 1556 px, scale_factor=0.10925 mm/px. ETH1 centre is 15.8 mm left of body centre and 7.3 mm below its front-face centre."
+        },
+        "capacity": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/ltap_lte7_kit",
+          "note": "Two MiniPCIe slots, three MiniSIM slots and one USB-A port; internal slot positions are not published."
+        },
+        "software": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/ltap_lte7_kit",
+          "note": "RouterOS v7, license level 4, in the router/outdoor-CPE role. The pack keeps its routeros/forgeos simulation keys and routeros:7 emulation image."
         }
       },
-      "datasheet_note": "FWA/small-cell budget untuk last-mile rural; bukan macro RAN."
+      "datasheet_note": "LtAP-2HnD&R11e-LTE7: 170 x 162 x 40 mm RouterOS v7 outdoor CPE/router, 1 x GbE with passive PoE-in, LTE Cat-7, 2.4 GHz Wi-Fi 4, GPS, USB-A, three MiniSIM slots, two MiniPCIe slots, external 24 V adapter and passive cooling; not a macro RAN."
     },
     {
       "id": "benetel-ran650",
