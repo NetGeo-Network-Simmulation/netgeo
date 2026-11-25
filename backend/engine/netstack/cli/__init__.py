@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING
 
 from engine.netstack.addr import parse_ip_interface6
 from engine.netstack.cli import cfgsim
+from engine.netstack.cli import completion as completion_mod
 from engine.netstack.cli.dialects import Dialect, for_nos
 from engine.netstack.device import Device, Host
 from engine.netstack.protocols.bgp import uptime_text
@@ -69,6 +70,10 @@ class CliSession:
     @property
     def display_now(self) -> float:
         return self.net.now + getattr(self.net, "display_offset", 0.0)
+
+    def complete(self, line: str, cursor: int, trigger: str = "tab") -> dict:
+        """Return context candidates without executing or mutating the CLI."""
+        return completion_mod.complete(self, line, cursor, trigger).as_dict()
 
     # ----- entry point ---------------------------------------------------------
     def execute(self, line: str) -> str:

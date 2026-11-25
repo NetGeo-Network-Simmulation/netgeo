@@ -95,6 +95,11 @@ class Settings(BaseSettings):
     EMUL_PTY_MAX_SECONDS: int = 3600
     EMUL_PTY_MAX_BUFFER_BYTES: int = 65536
 
+    # Opt-in Telnet bridge for simulated device consoles. It binds ephemeral
+    # ports on 127.0.0.1 only and has no authentication, like a local GNS3/EVE
+    # console port. Keep it off unless the desktop user explicitly enables it.
+    NETGEO_TELNET_CONSOLE: bool = False
+
     # Security headers
     ENABLE_HSTS: bool = False
 

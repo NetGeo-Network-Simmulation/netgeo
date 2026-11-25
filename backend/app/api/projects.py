@@ -94,11 +94,13 @@ async def get_project(project_id: str, r: Annotated[MemoryRepository, Depends(re
 async def delete_project(project_id: str, r: Annotated[MemoryRepository, Depends(repo)]):
     from app.services.emul_lab import get_emul_lab_manager
     from app.services.netlab import get_lab_manager, get_lab_run_manager
+    from app.services.telnet_console import get_telnet_console_manager
     try:
         await r.delete_project(project_id)
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc
     await get_emul_lab_manager().destroy(project_id)
+    await get_telnet_console_manager().close_project(project_id)
     get_lab_run_manager().discard(project_id)  # stop a running Play
     get_lab_manager().invalidate(project_id)
 

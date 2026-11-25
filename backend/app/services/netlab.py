@@ -81,16 +81,11 @@ import re
 import threading
 import time
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import lru_cache, partial
 from ipaddress import IPv4Address, IPv4Network, IPv6Address, IPv6Network
 
-from fastapi.concurrency import run_in_threadpool
-
-from app.exceptions.base import SeekUnavailable
-from app.models import Topology, project_capabilities
-from app.models.schemas import NODE_UI_ONLY_FIELDS
-from app.services.events import get_bus
 from engine.netstack import Network
 from engine.netstack.cli import CliSession
 from engine.netstack.device import Device, Host, L3Device
@@ -110,6 +105,12 @@ from engine.netstack.routing import (
     Router,
 )
 from engine.netstack.switching import Switch
+from fastapi.concurrency import run_in_threadpool
+
+from app.exceptions.base import SeekUnavailable
+from app.models import Topology, project_capabilities
+from app.models.schemas import NODE_UI_ONLY_FIELDS
+from app.services.events import get_bus
 
 logger = logging.getLogger("netgeo.netlab")
 
@@ -796,6 +797,7 @@ class LabManager:
         self._labs: dict[str, Lab] = {}
         self._last_used: dict[str, float] = {}
         self._locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
+        self._close_listeners: list[Callable[[str], None]] = []
 
     def lock(self, project_id: str) -> threading.Lock:
         """Per-project lock guarding Lab/Network mutation (F62).
@@ -883,6 +885,19 @@ class LabManager:
     def invalidate(self, project_id: str) -> None:
         self._labs.pop(project_id, None)
         self._last_used.pop(project_id, None)  # a running Play rebuilds from the store (M02); Stop/delete discard it
+        self._notify_closed(project_id)
+
+    def on_close(self, callback: Callable[[str], None]) -> None:
+        """Register a synchronous hook; async owners should schedule their cleanup."""
+        if callback not in self._close_listeners:
+            self._close_listeners.append(callback)
+
+    def _notify_closed(self, project_id: str) -> None:
+        for callback in self._close_listeners:
+            try:
+                callback(project_id)
+            except Exception:
+                logger.exception("lab close listener failed for %s", project_id)
 
     def _evict_idle(self, keep: str) -> None:
         """Drop labs nobody touched for _LAB_IDLE_TTL_S (a settled 10-router lab is ~70 MB)."""
@@ -893,6 +908,7 @@ class LabManager:
             if pid != keep and now - ts > _LAB_IDLE_TTL_S and not (run and run.state == "running"):
                 self._labs.pop(pid, None)
                 self._last_used.pop(pid, None)
+                self._notify_closed(pid)
 
     def peek(self, project_id: str) -> Lab | None:
         return self._labs.get(project_id)

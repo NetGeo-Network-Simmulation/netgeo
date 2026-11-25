@@ -9,6 +9,7 @@ Smoke: python -c "from app.main import app; print('netgeo backend imports OK')"
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -414,7 +415,10 @@ async def lifespan(_: FastAPI):
     configure_logging()
     _init_admin_from_settings()
     from app.services.emul_lab import EmulationLeaseUnavailable, get_emul_lab_manager
+    from app.services.telnet_console import get_telnet_console_manager
     manager = get_emul_lab_manager()
+    telnet = get_telnet_console_manager()
+    telnet.attach_loop(asyncio.get_running_loop())
     try:
         await manager.reconcile_stale()
     except EmulationLeaseUnavailable as exc:
@@ -426,6 +430,7 @@ async def lifespan(_: FastAPI):
     try:
         yield
     finally:
+        await telnet.close_all()
         await manager.shutdown_all()
         get_repo().flush()
         logger.info("NetGeo backend shutting down.")
