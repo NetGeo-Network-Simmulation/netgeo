@@ -5,8 +5,8 @@ machine-readable reason) and capacity violations; ``revision`` hashes exactly th
 depends on, so ``confirm`` can refuse a plan that went stale. Power and heat reuse
 ``rack_power.node_power``, so unknown or UNVERIFIED wattage is never counted, only reported.
 
-Order: candidates are sorted by (role rank, RU span, node id); each takes the lowest free RU span of
-the first rack (by name, then id) that fits it within the rack's power and heat ceilings.
+Order: power equipment first, then (role rank, RU span, node id); each takes the lowest free RU span
+of the first rack (by name, then id) that fits it within the rack's power and heat ceilings.
 """
 from __future__ import annotations
 
@@ -38,6 +38,25 @@ def node_ru(node: Node, device: DeviceType | None) -> int | None:
 def _load_w(node: Node, device: DeviceType | None, catalog: Catalog, unknown: list) -> float:
     row = node_power(node, device, catalog, unknown)
     return row["max_w"] or row["typical_w"]
+
+
+def _power_display(device: DeviceType | None) -> tuple[float | None, str]:
+    """Claimed chassis draw for UI display; the verified/counted value stays in ``watts``."""
+    if device is None:
+        return None, "unknown"
+    claimed = max(
+        (v for v in (device.power_watts_max, device.power_watts_idle) if isinstance(v, (int, float))),
+        default=None,
+    )
+    if claimed is None:
+        return None, "not-published"
+    provenance = device.power_provenance or {}
+    statuses = {provenance.get("typical_w"), provenance.get("max_w")}
+    return float(claimed), "unverified" if "UNVERIFIED" in statuses else "verified"
+
+
+def _power_first(node: Node, device: DeviceType | None) -> bool:
+    return bool(device and (device.category == "power" or device.power_source or device.battery))
 
 
 def _fits(rack: Rack, node: Node) -> bool:
@@ -82,7 +101,8 @@ def plan(nodes: list[Node], racks: list[Rack], devices: dict[str, DeviceType], c
     for n in candidates:
         dev = devices.get(n.device_type_id or "")
         rows.append((n, dev, node_ru(n, dev)))
-    rows.sort(key=lambda t: (ROLE_ORDER.index(t[0].kind) if t[0].kind in ROLE_ORDER else len(ROLE_ORDER),
+    rows.sort(key=lambda t: (0 if _power_first(t[0], t[1]) else 1,
+                             ROLE_ORDER.index(t[0].kind) if t[0].kind in ROLE_ORDER else len(ROLE_ORDER),
                              t[2] or 0, t[0].id))
 
     placements, rejected, violations = [], [], []
@@ -122,7 +142,9 @@ def plan(nodes: list[Node], racks: list[Rack], devices: dict[str, DeviceType], c
         rack, start = placed
         used[rack.id].update(range(start, start + ru))
         power[rack.id] += watts
-        placements.append({**base, "rack_id": rack.id, "rack": rack.name, "ru_start": start, "ru_span": ru, "watts": watts})
+        power_w, power_status = _power_display(dev)
+        placements.append({**base, "rack_id": rack.id, "rack": rack.name, "ru_start": start, "ru_span": ru,
+                           "watts": watts, "power_w": power_w, "power_status": power_status})
 
     for rack in targets:   # racks already over a ceiling before any placement
         for kind, cap in (("power", rack.power_capacity_w), ("heat", rack.heat_capacity_w)):
@@ -130,7 +152,7 @@ def plan(nodes: list[Node], racks: list[Rack], devices: dict[str, DeviceType], c
                 violations.append({"rack_id": rack.id, "rack": rack.name, "kind": kind, "capacity_w": cap,
                                    "projected_w": round(baseline[rack.id], 3)})
     return {
-        "order": ["role", "ru", "id"],
+        "order": ["power", "role", "ru", "id"],
         "placements": placements,
         "rejected": rejected,
         "capacity_violations": violations,

@@ -380,7 +380,8 @@ for _name, _face, _accent, _aspect, _light in (
         'font': 'arialbd', 'logo': _name, 'logo_aspect': _aspect,
     }
 
-ATLAS_W = 1024          # compact vendor atlas; still ~2.3 px/mm on a 445 mm faceplate
+ATLAS_W = 1024          # compact vendor atlas; dense 1U faces opt into a higher atlased resolution
+ATLAS_PAD = 24          # keep mip levels from blending silkscreen between front/rear/top regions
 TOP_PX_PER_MM = 1.5     # the top plate is only seen obliquely, so it gets less texture
 
 
@@ -390,9 +391,11 @@ def atlas(sku):
     s = aw / sku['W']
     fh = math.ceil(sku['H'] * s)
     tw, th = round(sku['W'] * TOP_PX_PER_MM), round(sku['L'] * TOP_PX_PER_MM)
-    height = -(-(2 * fh + th) // 4) * 4
+    height = -(-(2 * fh + th + 3 * ATLAS_PAD) // 4) * 4
     return {'size': (aw, height), 's': s,
-            'front': (0, 0, aw, fh), 'rear': (0, fh, aw, fh), 'top': (0, 2 * fh, tw, th)}
+            'front': (0, ATLAS_PAD, aw, fh),
+            'rear': (0, 2 * ATLAS_PAD + fh, aw, fh),
+            'top': (0, 3 * ATLAS_PAD + 2 * fh, tw, th)}
 
 
 def _uv(sku, region, a, b):
@@ -528,7 +531,7 @@ def ccr2116():
     for name, z, palette, _ in leds:
         h.led('front', f'led_sys_{name}', 87.0, z, 1.9, 1.9, palette=palette)
     h.btn('front', 'btn_mode', 69.2, -9.0, action='mode', travel_mm=.9, latch='momentary', w_mm=4.4, h_mm=4.4)
-    return {'prefix': 'ccr2116', 'skin': 'mikrotik', 'W': W, 'H': H, 'L': L,
+    return {'prefix': 'ccr2116', 'skin': 'mikrotik', 'W': W, 'H': H, 'L': L, 'atlas_w': 4096,
             'sfp': sfp, 'eth': eth, 'silk': silk, 'front': front, 'rear': rear, 'top': top, 'hooks': h.items, 'hook_leds': True, 'vent_geo': zig,
             'rear_psu_x': (-192.7, -114.4), 'fan_x': (0.0, 39.2, 79.2, 119.3)}
 
@@ -767,6 +770,7 @@ def ccr2004():
     sku = _rack('ccr2004', 'mikrotik', 443, 44, 224, 'CCR2004-1G-12S+2XS', [
         ('sfp', _grid(12, -178.9, pitch=19.65, rows=1, z=-9.8), 1), ('sfp28', [(-199.9, -9.6), (-199.9, 5.1)], 13),
         ('rj45', [(63.7, -9.6)], 1)], 70, extras=extras)
+    sku['atlas_w'] = 4096
     # Hooks, pack order: ether1 (1), sfp-sfpplus1..12 (2..13), sfp28-1..2 (14..15); the second RJ45 is the serial console (no pack port).
     # Rear: PSU module size, hot-swap and fans are unpublished, so no rear anchors or hooks are emitted.
     h = Hooks().port('front', 'rj45', 'eth', 1, *sku['ports']['rj45'][0], 'ether1', 'rj45')
@@ -3262,10 +3266,11 @@ def _eaton(prefix, model, sub, outlets, inlet, W, H, L, ebm=None, card=False, lo
         return (kind, -values[0], *values[1:])
 
     rparts = [mirror_rear(part) for part in rparts]
-    return _pwr(prefix, 'eaton', W, H, L, model, sub, logo,
-                front=[('frame', -W / 2 + 4, -H / 2 + 4, W / 2 - 4, H / 2 - 4, .45, 'ink_dim')],
-                rear=[('text', -165, 36, 'OUTPUT', 1.5, 'c', 'ink')],
-                fparts=[], rparts=rparts, **({'ebm': ebm} if ebm else {}))
+    sku = _pwr(prefix, 'eaton', W, H, L, model, sub, logo,
+               front=[('frame', -W / 2 + 4, -H / 2 + 4, W / 2 - 4, H / 2 - 4, .45, 'ink_dim')],
+               rear=[('text', -165, 36, 'OUTPUT', 1.5, 'c', 'ink')],
+               fparts=[], rparts=rparts, **({'ebm': ebm} if ebm else {}))
+    return sku | {'atlas_w': 4096}
 
 
 def eaton_5px1500():

@@ -16,6 +16,8 @@ import re
 import pytest
 
 from app.api import device_types as dt
+from app.services.ifnames import pattern_base
+from app.services.modules import blank_node
 
 
 @pytest.fixture(autouse=True)
@@ -269,6 +271,25 @@ def _all_pack_devices():
     }
 
 
+def test_every_multi_port_pack_pattern_expands_to_distinct_names():
+    devices = _all_pack_devices()
+    for device_id, device in devices.items():
+        for port in device.get("ports", []):
+            count = int(port.get("count") or 1)
+            if count <= 1:
+                continue
+            pattern = port["pattern"]
+            assert "{n}" in pattern, (device_id, pattern, count)
+            base = int(port.get("base", pattern_base(pattern)))
+            names = [pattern.format(n=base + i) for i in range(count)]
+            assert len(set(names)) == count, (device_id, pattern, names)
+
+    udm = dt._device_json_to_type("routers", devices["ubiquiti-udm-pro"])
+    assert [iface.name for iface in blank_node(udm).interfaces] == [
+        *(f"LAN{i}" for i in range(1, 9)), "WAN", "SFP+LAN", "SFP+WAN",
+    ]
+
+
 def test_pack_batch7_values_assets_and_primary_provenance():
     devices = _all_pack_devices()
     expected = {
@@ -443,7 +464,8 @@ def test_batch4_successor_and_new_skus_match_their_provenance():
                               ("HundredGigE1/0/{n}", 8, "qsfp", 100000),
                               ("M-GigabitEthernet0/0/0", 1, "eth", 1000)], []),
         "netapp-aff-a90": (4, 2434, 3209, None,
-                           [("mgmt-{a|b}", 2, "eth", 1000), ("cluster-ha-{n}", 4, "eth", 100000)], []),
+                           [("mgmt-a", 1, "eth", 1000), ("mgmt-b", 1, "eth", 1000),
+                            ("cluster-ha-{n}", 4, "eth", 100000)], []),
         "ibm-flashsystem-5600": (1, 661, None, "2x1500W redundant", [("iscsi{n}", 4, "eth", 25000)], []),
     }
     for device_id, (ru, typical, max_w, psu, port_list, aux_list) in expected.items():

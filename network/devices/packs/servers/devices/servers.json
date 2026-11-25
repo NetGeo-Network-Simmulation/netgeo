@@ -889,7 +889,8 @@
       "default_mode": "sim",
       "emulation": {"available": false, "image": null, "ram_mb": null},
       "ports": [
-        {"pattern": "mgmt-{a|b}", "count": 2, "type": "eth", "speed_mbps": 1000, "role": "mgmt"},
+        {"pattern": "mgmt-a", "count": 1, "type": "eth", "speed_mbps": 1000, "role": "mgmt"},
+        {"pattern": "mgmt-b", "count": 1, "type": "eth", "speed_mbps": 1000, "role": "mgmt"},
         {"pattern": "cluster-ha-{n}", "count": 4, "type": "eth", "speed_mbps": 100000, "role": "cluster-ha"}
       ],
       "power": {"typical_w": 2434, "max_w": 3209, "psu": "redundant hot-swappable", "feed": "AC or DC; do not mix input types"},

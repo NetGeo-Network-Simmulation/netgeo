@@ -69,7 +69,13 @@ export function AutoRackPreviewDialog({
                 <span className="min-w-32 flex-1 font-medium text-fg/85">{item.name}</span>
                 <span className="text-fg/55">{item.kind}</span>
                 <span className="tabular-nums text-fg/70">{item.rack}, {span(item.ru_start, item.ru_span)}</span>
-                <span className="tabular-nums text-fg/45">{item.watts > 0 ? `${item.watts} W` : 'power unknown'}</span>
+                <span className="tabular-nums text-fg/45">
+                  {item.watts > 0
+                    ? `${item.watts} W`
+                    : item.power_w != null
+                      ? `${item.power_w} W (${item.power_status ?? 'unverified'})`
+                      : item.power_status === 'not-published' ? 'power not published' : 'power unknown'}
+                </span>
               </div>
             ))}
           </div>

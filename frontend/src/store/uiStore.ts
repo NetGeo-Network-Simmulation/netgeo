@@ -1,13 +1,15 @@
 /**
  * UI store — global, app-wide UI state that isn't graph or window geometry:
  * theme mode, simulation state, and the currently-open project id.
- * Persists theme to localStorage; everything else is session state.
+ * Persists theme and the Plant animation preference to localStorage;
+ * everything else is session state.
  */
 import { create } from 'zustand';
 import { applyTheme, type ThemeMode } from '@/theme/tokens';
 import type { SimState } from '@/api/types';
 
 const THEME_KEY = 'netgeo.theme';
+const PLANT_ANIMATE_KEY = 'netgeo.plantAnimate';
 
 export type ViewMode = 'projects' | 'topology' | 'map' | 'twin' | 'rf' | 'fiber' | 'edu' | 'plant' | 'config' | 'problems' | 'reports';
 
@@ -88,8 +90,18 @@ export function initialTheme(): ThemeMode {
   return 'dark';
 }
 
+/** Plant animation is opt-in: the render scheduler must stay idle by default. */
+export function initialPlantAnimate(): boolean {
+  try {
+    return localStorage.getItem(PLANT_ANIMATE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
 interface UiState {
   theme: ThemeMode;
+  plantAnimate: boolean;
   simState: SimState;
   simSpeed: number;
   /** Latest engine virtual-clock time (seconds), from sim.tick telemetry. */
@@ -115,6 +127,7 @@ interface UiState {
   focusNodeId: string | null;
 
   setTheme: (mode: ThemeMode) => void;
+  setPlantAnimate: (animate: boolean) => void;
   /** Toggle Dark ↔ Light. */
   toggleTheme: () => void;
   setSimState: (s: SimState) => void;
@@ -147,6 +160,7 @@ export const drawerMax = (viewportHeight = typeof window === 'undefined' ? 900 :
 
 export const useUiStore = create<UiState>((set, get) => ({
   theme: initialTheme(),
+  plantAnimate: initialPlantAnimate(),
   simState: 'idle',
   simSpeed: 1,
   simTime: 0,
@@ -170,6 +184,10 @@ export const useUiStore = create<UiState>((set, get) => ({
   },
   toggleTheme: () => {
     get().setTheme(get().theme === 'dark' ? 'light' : 'dark');
+  },
+  setPlantAnimate: (plantAnimate) => {
+    try { localStorage.setItem(PLANT_ANIMATE_KEY, String(plantAnimate)); } catch { /* not persisted */ }
+    set({ plantAnimate });
   },
   setSimState: (simState) => set({ simState }),
   setSimSpeed: (simSpeed) => set({ simSpeed }),
