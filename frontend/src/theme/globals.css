@@ -143,6 +143,16 @@ html.native-shell body {
   }
 }
 
+/* During real canvas motion, sample the animated WebGL surface once instead
+   of blurring it through every glass layer. The media-query half applies the
+   same opaque fallback permanently for users who ask for less transparency. */
+:root[data-interacting] :is(.glass, .glass-strong, [class*="backdrop-blur"]),
+:root[data-reduced-transparency] :is(.glass, .glass-strong, [class*="backdrop-blur"]) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: var(--ng-panel, #1f1e1d) !important;
+}
+
 /* ---- Scrollbars (thin, theme-friendly) ------------------------------------ */
 @layer utilities {
   .ng-scroll {

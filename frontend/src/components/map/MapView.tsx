@@ -20,6 +20,7 @@
  */
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { beginInteraction, endInteraction } from '@/hooks/useInteractionQuality';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {
   MapLibreMap,
@@ -370,6 +371,10 @@ function GlobeBasemap({
         return token ? { url, headers: { Authorization: `Bearer ${token}` } } : undefined;
       },
     });
+    const onMoveStart = () => beginInteraction('map');
+    const onMoveEnd = () => endInteraction('map');
+    map.on('movestart', onMoveStart);
+    map.on('moveend', onMoveEnd);
     map.addControl(new NavigationControl({ showCompass: false }), 'bottom-right');
     map.addControl(new AttributionControl({ compact: true }), 'bottom-left');
     map.once('load', () => {
@@ -401,6 +406,9 @@ function GlobeBasemap({
     return () => {
       ro.disconnect();
       if (timer) clearTimeout(timer);
+      map.off('movestart', onMoveStart);
+      map.off('moveend', onMoveEnd);
+      endInteraction('map');
       readyRef.current = false;
       onMapChange(null);
       map.remove();

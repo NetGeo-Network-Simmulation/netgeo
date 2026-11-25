@@ -23,11 +23,11 @@ import {
   getNodesBounds,
   MiniMap,
   Panel,
+  useNodesState,
   type Connection,
   type Edge,
   type FitViewOptions,
   type Node,
-  type NodeChange,
   type OnNodeDrag,
   type NodeMouseHandler,
   type ReactFlowInstance,
@@ -60,6 +60,8 @@ import { mediaForIfaceTypes } from '@/lib/cableMedia';
 import { candidatePorts, portCompatibility, type CableChoice } from '@/lib/cablePorts';
 import { topologyEdgeVisual } from '@/lib/topologyEdgeStyle';
 import { applyRePort, planRePort, rePortErrorMessage, useRePortUndo, type AppliedRePort } from '@/lib/cableSync';
+import { beginInteraction, endInteraction } from '@/hooks/useInteractionQuality';
+import { commitDraggedNodePositions } from './nodeDragCommit';
 import type { AnnotationKind, Cable, CableMedia, IfaceType, Interface, LinkModel, NodeModel, Topology } from '@/api/types';
 import { cn } from '@/lib/cn';
 
@@ -285,6 +287,12 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     }));
     return [...annotations, ...networkRfNodes];
   }, [annotationsMap, networkRfNodes, selectedAnnotationId]);
+  const [flowNodes, setFlowNodes, onFlowNodesChange] = useNodesState<Node<FlowNodeData>>(rfNodes);
+  const nodeDraggingRef = useRef(false);
+  useEffect(() => {
+    if (!nodeDraggingRef.current) setFlowNodes(rfNodes);
+  }, [rfNodes, setFlowNodes]);
+  const [viewportMoving, setViewportMoving] = useState(false);
 
   // Follow-the-packet animation (NG-CAP-04 MVP): latest fresh pulse per link.
   const pulses = useLabStore((s) => s.pulses);
@@ -357,36 +365,37 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   }, [linksMap, nodesMap, cableByLink, pulseByLink, overlays, protoActive, routing, selectedLinkId]);
   const [hoverEdgeId, setHoverEdgeId] = useState<string | null>(null);
 
-  /* --- Node drag: local move now, persist on drag-stop --------------------- */
-  const onNodesChange = useCallback(
-    (changes: NodeChange[]) => {
-      for (const c of changes) {
-        if (c.type === 'position' && c.position) {
-          const annotation = annotationsMap.get(c.id);
-          if (annotation) {
-            if (annotation.x !== c.position.x || annotation.y !== c.position.y) {
-              updateAnnotation(c.id, { x: c.position.x, y: c.position.y });
-            }
-          }
-          else moveNode(c.id, c.position.x, c.position.y);
-        } else if (c.type === 'dimensions' && c.dimensions && annotationsMap.has(c.id)) {
-          const { width, height } = c.dimensions;
-          const annotation = annotationsMap.get(c.id);
-          if (annotation && (annotation.width !== width || annotation.height !== height)) {
-            updateAnnotation(c.id, { width, height });
-          }
-        }
-      }
-    },
-    [annotationsMap, moveNode, updateAnnotation],
-  );
+  /* --- Node drag: React Flow owns the live positions; persist on stop ------ */
+  const onNodeDragStart: OnNodeDrag<Node<FlowNodeData>> = useCallback(() => {
+    nodeDraggingRef.current = true;
+    beginInteraction('topology-node');
+  }, []);
 
-  const onNodeDragStop: OnNodeDrag<Node<FlowNodeData>> = useCallback((_e, node) => {
-    if (annotationsMap.has(node.id)) return;
-    void nodesApi
-      .move(node.id, node.position.x, node.position.y)
-      .catch(() => toast.error('Failed to save the new position — it may revert on reload.'));
-  }, [annotationsMap, toast]);
+  const onNodeDragStop: OnNodeDrag<Node<FlowNodeData>> = useCallback((_e, node, draggedNodes) => {
+    nodeDraggingRef.current = false;
+    endInteraction('topology-node');
+    commitDraggedNodePositions({
+      nodes: draggedNodes.length > 0 ? draggedNodes : [node],
+      annotations: annotationsMap,
+      moveNode,
+      updateAnnotation,
+      persist: (id, x, y) => nodesApi.move(id, x, y),
+      onError: () => toast.error('Failed to save the new position — it may revert on reload.'),
+    });
+  }, [annotationsMap, moveNode, toast, updateAnnotation]);
+
+  const onViewportMoveStart = useCallback(() => {
+    setViewportMoving(true);
+    beginInteraction('topology');
+  }, []);
+  const onViewportMoveEnd = useCallback(() => {
+    setViewportMoving(false);
+    endInteraction('topology');
+  }, []);
+  useEffect(() => () => {
+    endInteraction('topology');
+    endInteraction('topology-node');
+  }, []);
 
   /* --- Auto-layout (E3): explicit, destructive, never runs on its own ------ */
   // Rewrites x,y for every node via the same move path drag-stop already uses
@@ -855,12 +864,15 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           // clicked event's device into view (design §6.4).
           setCenterOn((x, y) => centerIn(x, y, 1.2));
         }}
-        nodes={rfNodes}
+        nodes={flowNodes}
         edges={rfEdges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
-        onNodesChange={onNodesChange}
+        onNodesChange={onFlowNodesChange}
+        onNodeDragStart={onNodeDragStart}
         onNodeDragStop={onNodeDragStop}
+        onMoveStart={onViewportMoveStart}
+        onMoveEnd={onViewportMoveEnd}
         onNodeClick={onSelectionNode}
         onConnect={onConnect}
         onReconnect={onReconnect}
@@ -893,7 +905,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         defaultEdgeOptions={{ type: 'pulse', reconnectable: true }}
       >
         <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--ng-border)" />
-        <LinkLabels edges={rfEdges} activeId={hoverEdgeId ?? selectedLinkId} />
+        <LinkLabels edges={rfEdges} activeId={hoverEdgeId ?? selectedLinkId} moving={viewportMoving} />
         <Controls
           position="bottom-right"
           style={{ marginRight: 15 + spot.dockRight, marginBottom: 15 + spot.dockBottom + (miniOpen ? spot.lift : 0) }}

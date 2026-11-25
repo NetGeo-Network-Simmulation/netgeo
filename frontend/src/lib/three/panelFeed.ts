@@ -5,7 +5,7 @@ import type { PanelSource } from '@/api/panelState';
 export const FEED_MAX_NODES = 400;
 export const FEED_POLL_MS = 500;
 
-export function startPanelFeed(inst: DeviceInstancer, source: PanelSource): () => void {
+export function startPanelFeed(inst: DeviceInstancer, source: PanelSource, onUpdate?: () => void): () => void {
   let key = '';
   let unsub: (() => void) | null = null;
   let stopped = false;
@@ -18,9 +18,17 @@ export function startPanelFeed(inst: DeviceInstancer, source: PanelSource): () =
     if (!ids.length) return;
     try {
       const snap = await source.snapshot(ids);
-      if (!stopped && key === next) inst.applyStates(snap.nodes);
+      if (!stopped && key === next) {
+        inst.applyStates(snap.nodes);
+        onUpdate?.();
+      }
     } catch { /* no panel endpoint yet: LEDs stay off, nothing else breaks */ }
-    if (!stopped && key === next) unsub = source.subscribe(ids, (d) => inst.applyStates(d.nodes));
+    if (!stopped && key === next) {
+      unsub = source.subscribe(ids, (d) => {
+        inst.applyStates(d.nodes);
+        onUpdate?.();
+      });
+    }
   };
   const timer = setInterval(() => void sync(), FEED_POLL_MS);
   void sync();
