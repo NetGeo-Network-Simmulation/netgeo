@@ -37,6 +37,8 @@ import { useToast } from '@/components/ui/Toast';
 import { Select } from '@/components/ui/Select';
 import { Search, Plus, X, Waypoints, Cable as CableIcon, Undo2, Maximize, Map as MapIcon } from 'lucide-react';
 import { DeviceNode, STATUS_LABEL, type DeviceNodeData } from './DeviceNode';
+import { AnnotationNode, type AnnotationNodeData } from './AnnotationNode';
+import { annotationRows, createAnnotation } from './annotationLogic';
 import { PulseEdge } from './PulseEdge';
 import { ConnectionLine } from './ConnectionLine';
 import { LinkLabels } from './LinkLabels';
@@ -58,7 +60,7 @@ import { mediaForIfaceTypes } from '@/lib/cableMedia';
 import { candidatePorts, portCompatibility, type CableChoice } from '@/lib/cablePorts';
 import { topologyEdgeVisual } from '@/lib/topologyEdgeStyle';
 import { applyRePort, planRePort, rePortErrorMessage, useRePortUndo, type AppliedRePort } from '@/lib/cableSync';
-import type { Cable, CableMedia, IfaceType, Interface, LinkModel, NodeModel, Topology } from '@/api/types';
+import type { AnnotationKind, Cable, CableMedia, IfaceType, Interface, LinkModel, NodeModel, Topology } from '@/api/types';
 import { cn } from '@/lib/cn';
 
 // Fit shrinks to show every node down to this floor (names get small, but nothing is hidden under a panel); below it Fit pans (RC7 M13, RC8 N17, RC9 N17).
@@ -68,20 +70,31 @@ const MINIMAP_BOX = { w: 148, h: 100 };
 const NODE_W = 144;
 const NODE_H = 96;
 const MINIMAP_NODE = 'rgb(var(--ng-fg-rgb) / 0.6)';
-const nodeTypes = { device: DeviceNode };
+const nodeTypes = { device: DeviceNode, annotation: AnnotationNode };
 const edgeTypes = { pulse: PulseEdge };
 
 type CableStart = { nodeId: string; port: Interface };
 type PortTarget = { nodeId: string; phase: 'source' | 'target'; replace?: LinkModel };
+type FlowNodeData = DeviceNodeData | AnnotationNodeData;
+
+function annotationToolKind(tool: string): AnnotationKind | null {
+  return tool === 'rectangle' || tool === 'ellipse' || tool === 'text' ? tool : null;
+}
 
 export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = {}) {
-  const rfRef = useRef<ReactFlowInstance<Node<DeviceNodeData>, Edge> | null>(null);
+  const rfRef = useRef<ReactFlowInstance<Node<FlowNodeData>, Edge> | null>(null);
   const queryClient = useQueryClient();
   const nodesMap = useTopologyStore((s) => s.nodes);
   const linksMap = useTopologyStore((s) => s.links);
+  const annotationsMap = useTopologyStore((s) => s.annotations);
+  const annotationRevision = useTopologyStore((s) => s.annotationRevision);
   const selectedNodeId = useTopologyStore((s) => s.selectedNodeId);
   const selectedLinkId = useTopologyStore((s) => s.selectedLinkId);
+  const selectedAnnotationId = useTopologyStore((s) => s.selectedAnnotationId);
   const moveNode = useTopologyStore((s) => s.moveNode);
+  const upsertAnnotation = useTopologyStore((s) => s.upsertAnnotation);
+  const updateAnnotation = useTopologyStore((s) => s.updateAnnotation);
+  const removeAnnotation = useTopologyStore((s) => s.removeAnnotation);
   const upsertLink = useTopologyStore((s) => s.upsertLink);
   const upsertNode = useTopologyStore((s) => s.upsertNode);
   const removeNode = useTopologyStore((s) => s.removeNode);
@@ -177,6 +190,23 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   const [suppressInitialFit] = useState(() => Boolean(useUiStore.getState().focusNodeId));
   // Failed mutations (auto-cable, delete, re-port) surface as transient toasts (#29).
   const toast = useToast();
+  // Annotation drag/resize produces a burst of local updates. Persist the full
+  // validated list once that settles; revision 0 is the loaded server snapshot.
+  const pendingAnnotationSave = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (!projectId || annotationRevision === 0) return;
+    const save = () => {
+      pendingAnnotationSave.current = null;
+      void projectsApi
+        .updateAnnotations(projectId, annotationRows(useTopologyStore.getState().annotations))
+        .catch(() => toast.error('Failed to save annotations — changes may revert on reload.'));
+    };
+    pendingAnnotationSave.current = save;
+    const timer = window.setTimeout(save, 250);
+    return () => window.clearTimeout(timer);
+  }, [annotationRevision, projectId, toast]);
+  // Leaving the canvas (tab or project switch) inside the debounce still saves.
+  useEffect(() => () => pendingAnnotationSave.current?.(), [projectId]);
   // QA-visual #2: themed replacement for window.confirm — set by auto-layout
   // and delete to describe the pending action, consumed by one <ConfirmDialog>
   // rendered below the canvas.
@@ -205,7 +235,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   // While the sim runs, a powered node the API still reports 'stopped' is up (RC6 N06); down/errored states pass through.
   const effStatus = (n: NodeModel): NodeModel['status'] => (simState === 'running' && n.status === 'stopped' && n.power_state !== 'off' ? 'running' : n.status);
   // Project store Maps -> React Flow nodes/edges (memoized by identity).
-  const rfNodes: Node<DeviceNodeData>[] = useMemo(
+  const networkRfNodes: Node<DeviceNodeData>[] = useMemo(
     () =>
       Array.from(nodesMap.values()).map((n) => {
         const member = protoActive && nodeInOverlay(n, overlays);
@@ -217,6 +247,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           // size it draws nothing: an empty box (QA F10). Real size still comes from measuring.
           initialWidth: NODE_W,
           initialHeight: NODE_H,
+          zIndex: 20,
           selected: n.id === selectedNodeId,
           ariaLabel: `${n.name}, ${n.kind}, ${STATUS_LABEL[effStatus(n)]}`,
           data: {
@@ -237,6 +268,23 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
       }),
     [nodesMap, selectedNodeId, overlays, protoActive, simState],
   );
+
+  const rfNodes: Node<FlowNodeData>[] = useMemo(() => {
+    const annotations = Array.from(annotationsMap.values(), (annotation) => ({
+      id: annotation.id,
+      type: 'annotation' as const,
+      position: { x: annotation.x, y: annotation.y },
+      width: annotation.width,
+      height: annotation.height,
+      initialWidth: annotation.width,
+      initialHeight: annotation.height,
+      zIndex: 0,
+      selected: annotation.id === selectedAnnotationId,
+      ariaLabel: `${annotation.kind} annotation${annotation.label ? `: ${annotation.label}` : ''}`,
+      data: { annotation },
+    }));
+    return [...annotations, ...networkRfNodes];
+  }, [annotationsMap, networkRfNodes, selectedAnnotationId]);
 
   // Follow-the-packet animation (NG-CAP-04 MVP): latest fresh pulse per link.
   const pulses = useLabStore((s) => s.pulses);
@@ -274,6 +322,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           source,
           target,
           type: 'pulse',
+          zIndex: 10,
           // Controlled edges: selection must come from the store or the selected styling never shows (F09).
           selected: l.id === selectedLinkId,
           // Accessible name instead of the link UUID (F20).
@@ -313,18 +362,31 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     (changes: NodeChange[]) => {
       for (const c of changes) {
         if (c.type === 'position' && c.position) {
-          moveNode(c.id, c.position.x, c.position.y);
+          const annotation = annotationsMap.get(c.id);
+          if (annotation) {
+            if (annotation.x !== c.position.x || annotation.y !== c.position.y) {
+              updateAnnotation(c.id, { x: c.position.x, y: c.position.y });
+            }
+          }
+          else moveNode(c.id, c.position.x, c.position.y);
+        } else if (c.type === 'dimensions' && c.dimensions && annotationsMap.has(c.id)) {
+          const { width, height } = c.dimensions;
+          const annotation = annotationsMap.get(c.id);
+          if (annotation && (annotation.width !== width || annotation.height !== height)) {
+            updateAnnotation(c.id, { width, height });
+          }
         }
       }
     },
-    [moveNode],
+    [annotationsMap, moveNode, updateAnnotation],
   );
 
-  const onNodeDragStop: OnNodeDrag<Node<DeviceNodeData>> = useCallback((_e, node) => {
+  const onNodeDragStop: OnNodeDrag<Node<FlowNodeData>> = useCallback((_e, node) => {
+    if (annotationsMap.has(node.id)) return;
     void nodesApi
       .move(node.id, node.position.x, node.position.y)
       .catch(() => toast.error('Failed to save the new position — it may revert on reload.'));
-  }, []);
+  }, [annotationsMap, toast]);
 
   /* --- Auto-layout (E3): explicit, destructive, never runs on its own ------ */
   // Rewrites x,y for every node via the same move path drag-stop already uses
@@ -353,8 +415,12 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     });
   }, [nodesMap, linksMap, moveNode]);
 
-  const onSelectionNode: NodeMouseHandler<Node<DeviceNodeData>> = useCallback(
+  const onSelectionNode: NodeMouseHandler<Node<FlowNodeData>> = useCallback(
     (e, node) => {
+      if (node.type === 'annotation') {
+        if (tool !== 'link') select({ annotationId: node.id });
+        return;
+      }
       if (tool !== 'link') {
         select({ nodeId: node.id });
         return;
@@ -439,11 +505,28 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     [linksMap, removeLink],
   );
 
+  const deleteAnnotation = useCallback(
+    (id: string) => {
+      const annotation = annotationsMap.get(id);
+      if (!annotation) return;
+      const name = annotation.label.trim() || `${annotation.kind[0]?.toUpperCase()}${annotation.kind.slice(1)}`;
+      setConfirmRequest({
+        title: `Delete "${name}"?`,
+        message: "This can't be undone.",
+        confirmLabel: 'Delete',
+        danger: true,
+        onConfirm: () => removeAnnotation(id),
+      });
+    },
+    [annotationsMap, removeAnnotation],
+  );
+
   // Shared by the toolbar button, the Inspector's delete button, and the
   // Delete/Backspace key below — one entry point, one confirm/error path.
   useEffect(() => {
     const run = () => {
-      if (selectedNodeId) deleteNode(selectedNodeId);
+      if (selectedAnnotationId) deleteAnnotation(selectedAnnotationId);
+      else if (selectedNodeId) deleteNode(selectedNodeId);
       else if (selectedLinkId) deleteLink(selectedLinkId);
     };
     setDeleteSelected(run);
@@ -453,7 +536,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
       const el = e.target as HTMLElement | null;
       // Never hijack Delete/Backspace while typing (Inspector's hostname field etc).
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
-      if (!selectedNodeId && !selectedLinkId) return;
+      if (!selectedNodeId && !selectedLinkId && !selectedAnnotationId) return;
       e.preventDefault();
       run();
     };
@@ -462,7 +545,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
       setDeleteSelected(null);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [selectedNodeId, selectedLinkId, deleteNode, deleteLink, setDeleteSelected]);
+  }, [selectedNodeId, selectedLinkId, selectedAnnotationId, deleteNode, deleteLink, deleteAnnotation, setDeleteSelected]);
 
   const attachPhysicalCable = useCallback(
     (link: LinkModel, plannedMedia?: CableMedia | null) => {
@@ -649,10 +732,26 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
       // Only the empty pane, not a node/edge/control, opens the picker.
       const el = e.target as HTMLElement;
       if (!el.classList.contains('react-flow__pane') || !rfRef.current) return;
+      if (annotationToolKind(tool)) return;
       const pos = rfRef.current.screenToFlowPosition({ x: e.clientX, y: e.clientY });
       openPicker(pos);
     },
-    [openPicker],
+    [openPicker, tool],
+  );
+
+  const onPaneClick = useCallback(
+    (e: React.MouseEvent) => {
+      const kind = annotationToolKind(tool);
+      if (!kind || !rfRef.current) {
+        select({ nodeId: null, linkId: null });
+        return;
+      }
+      const pos = rfRef.current.screenToFlowPosition({ x: e.clientX, y: e.clientY });
+      const annotation = createAnnotation(kind, pos.x, pos.y);
+      upsertAnnotation(annotation);
+      select({ annotationId: annotation.id });
+    },
+    [select, tool, upsertAnnotation],
   );
 
   useEffect(() => {
@@ -723,7 +822,13 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   }, [cableStart]);
 
   return (
-    <div ref={wrapRef} className={cn('h-full w-full', tool === 'link' && 'ng-link-mode')} onDragOver={onDragOver} onDrop={onDrop} onDoubleClick={onDoubleClick}>
+    <div
+      ref={wrapRef}
+      className={cn('h-full w-full', tool === 'link' && 'ng-link-mode', annotationToolKind(tool) && 'cursor-crosshair')}
+      onDragOver={onDragOver}
+      onDrop={onDrop}
+      onDoubleClick={onDoubleClick}
+    >
       <ReactFlow
         onInit={(inst) => {
           rfRef.current = inst;
@@ -759,7 +864,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         onNodeClick={onSelectionNode}
         onConnect={onConnect}
         onReconnect={onReconnect}
-        onPaneClick={() => select({ nodeId: null, linkId: null })}
+        onPaneClick={onPaneClick}
         onEdgeClick={(_e, edge) => select({ linkId: edge.id })}
         onEdgeMouseEnter={(_e, edge) => setHoverEdgeId(edge.id)}
         onEdgeMouseLeave={() => setHoverEdgeId(null)}
@@ -777,6 +882,8 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         // override the focus-node setCenter (BUG-08).
         fitView={!suppressInitialFit}
         fitViewOptions={initialFit}
+        zoomOnDoubleClick={false}
+        elevateNodesOnSelect={false}
         snapToGrid
         snapGrid={[16, 16]}
         minZoom={0.2}
@@ -857,14 +964,14 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             )}
             <div className="flex items-start gap-2">
               <CanvasToolbar
-                nodes={rfNodes.length}
+                nodes={nodesMap.size}
                 allNodes={nodesMap}
                 onLocate={locateNode}
                 onAddDevice={() => openPicker()}
               />
               <button
                 onClick={onAutoLayout}
-                disabled={rfNodes.length === 0}
+                disabled={nodesMap.size === 0}
                 title="Auto-layout (hierarki) — repositions every node, cannot be undone"
                 aria-label="Auto-layout hierarchy"
                 className="glass flex shrink-0 items-center gap-1.5 rounded-lg border border-fg/10 px-2.5 py-1.5 text-xs font-medium text-fg/70 shadow-glass hover:bg-fg/10 hover:text-fg/90 disabled:pointer-events-none disabled:opacity-40"

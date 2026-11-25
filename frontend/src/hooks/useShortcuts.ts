@@ -39,8 +39,12 @@ export function useShortcuts() {
       if (e.key === 'Escape') {
         if (ui.activeModal) return ui.closeModal();
         const t = useTopologyStore.getState();
-        if (t.selectedNodeId || t.selectedLinkId) t.select({ nodeId: null, linkId: null });
-        else if (topo.tool === 'link') topo.setTool('select'); // RC7 M07: nothing left to cancel -> leave Link mode
+        if (topo.tool !== 'select') {
+          t.select({ nodeId: null, linkId: null, annotationId: null });
+          topo.setTool('select');
+        } else if (t.selectedNodeId || t.selectedLinkId || t.selectedAnnotationId) {
+          t.select({ nodeId: null, linkId: null, annotationId: null });
+        }
         if (topo.inspectorPinned) topo.togglePin();
         return;
       }

@@ -27,6 +27,7 @@ from app.core.config import get_settings
 from app.core.fileio import write_private_text
 from app.models import (
     Activity,
+    Annotation,
     Cable,
     ConfigArtifact,
     FiberPath,
@@ -367,11 +368,19 @@ class MemoryRepository:
             proj = proj.model_copy(update={"mode": derived})
         topo = Topology(
             project=proj, nodes=nodes, links=links,
-            sites=sites, racks=racks, cables=cables,
+            annotations=proj.annotations, sites=sites, racks=racks, cables=cables,
         )
         # Fold cable physics (propagation delay + over-length errors, NG-PH-03)
         # into the links so every consumer — view, sim, lab — is consistent.
         return apply_power(apply_physical(topo))
+
+    async def update_annotations(self, pid: str, annotations: list[Annotation]) -> list[Annotation]:
+        """Replace the project's decorative canvas objects as one validated list."""
+        async with self._lock:
+            project = await self.get_project(pid)
+            self._projects[pid] = project.model_copy(update={"annotations": annotations})
+            self._save()
+            return annotations
 
     # --- nodes --------------------------------------------------------------
     async def get_node(self, nid: str) -> Node:

@@ -32,6 +32,7 @@ import type {
   Site,
   SiteCreate,
   SiteUpdate,
+  Annotation,
   Topology,
 } from './types';
 import {
@@ -220,6 +221,10 @@ export const projectsApi = {
   remove: (id: string) => http.delete(`/projects/${id}`).then(() => undefined),
   topology: (id: string) =>
     http.get<Topology>(`/projects/${id}/topology`).then((r) => r.data),
+  updateAnnotations: (id: string, annotations: Annotation[]) =>
+    http
+      .put<Annotation[]>(`/projects/${id}/annotations`, { annotations })
+      .then((r) => r.data),
   /** Export the project as an NG-WS-03 archive envelope (used to capture an
    *  activity's initial/answer network in the Education author flow). */
   archive: (id: string) =>

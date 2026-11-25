@@ -139,7 +139,8 @@ def _console_config(node):
 
 
 def _fingerprint(topo: Topology) -> str:
-    blob = topo.model_dump_json(exclude={"nodes": {"__all__": NODE_UI_ONLY_FIELDS}})
+    # canvas annotations are decoration: moving one must not rebuild the lab
+    blob = topo.model_dump_json(exclude={"nodes": {"__all__": NODE_UI_ONLY_FIELDS}, "annotations": True, "project": {"annotations"}})
     return hashlib.sha256(blob.encode()).hexdigest()
 
 

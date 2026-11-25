@@ -60,6 +60,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from app.exceptions.base import Conflict
 from app.models import (
     Activity,
+    Annotation,
     Cable,
     ConfigArtifact,
     FiberPath,
@@ -94,6 +95,7 @@ class ProjectRow(Base):
     version: Mapped[int] = mapped_column(Integer, default=1)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     mode: Mapped[str] = mapped_column(String(16), default="pure-sim")
+    annotations: Mapped[list] = mapped_column(JSON, default=list)
 
 
 class NodeRow(Base):
@@ -422,8 +424,16 @@ class PostgresRepository:
             proj = proj.model_copy(update={"mode": derived})
         return apply_power(apply_physical(Topology(
             project=proj, nodes=data["nodes"], links=data["links"],
-            sites=data["sites"], racks=data["racks"], cables=data["cables"],
+            annotations=proj.annotations, sites=data["sites"], racks=data["racks"], cables=data["cables"],
         )))
+
+    async def update_annotations(self, pid: str, annotations: list[Annotation]) -> list[Annotation]:
+        async with self._txn() as s:
+            row = await s.get(ProjectRow, pid)
+            if row is None:
+                raise NotFound(pid)
+            row.annotations = [item.model_dump(mode="json") for item in annotations]
+        return annotations
 
     # --- nodes --------------------------------------------------------------
     async def get_node(self, nid: str) -> Node:

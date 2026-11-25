@@ -7,8 +7,9 @@ import type { Topology } from '@/api/types';
 export function useTopologySnapshot(topology: Topology | undefined, load: (t: Topology) => void): void {
   const nodes = topology?.nodes;
   const links = topology?.links;
+  const annotations = topology?.annotations;
   useEffect(() => {
     if (topology) load(topology);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nodes, links, load]);
+  }, [nodes, links, annotations, load]);
 }

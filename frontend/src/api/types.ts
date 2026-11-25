@@ -187,6 +187,7 @@ export interface Project {
   topology_ref: string;
   created_at: string;
   mode?: 'pure-sim' | 'pure-emul' | 'mixed';
+  annotations?: Annotation[];
 }
 
 export interface ConfigApplyResult {
@@ -218,11 +219,30 @@ export interface ConfigArtifact {
   generated_at: string;
 }
 
+export type AnnotationKind = 'rectangle' | 'ellipse' | 'text';
+export type AnnotationColor = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info';
+export type AnnotationFontSize = 'small' | 'medium' | 'large';
+
+/** Decorative canvas object. It is intentionally not a NodeModel. */
+export interface Annotation {
+  id: string;
+  kind: AnnotationKind;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  label: string;
+  color: AnnotationColor;
+  font_size: AnnotationFontSize;
+}
+
 /** Full graph payload from GET /api/projects/{id}/topology and /ws/topology.
  *  Physical-plant arrays (NG-PH-01/02) are empty for purely logical projects. */
 export interface Topology {
+  project?: Project;
   nodes: NodeModel[];
   links: LinkModel[];
+  annotations?: Annotation[];
   sites?: Site[];
   racks?: Rack[];
   cables?: Cable[];

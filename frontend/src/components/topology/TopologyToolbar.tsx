@@ -12,7 +12,7 @@
  * this used to borrow `CHROME_INSET`'s 136px meant for chrome the rail
  * actually floats over, leaving a dead gap at the left edge for no reason).
  */
-import { MousePointer2, Spline, Plus, Trash2 } from 'lucide-react';
+import { Circle, MousePointer2, Spline, Plus, Square, Trash2, Type } from 'lucide-react';
 import { useTopoUiStore } from '@/store/topoUiStore';
 import { useTopologyStore } from '@/store/topologyStore';
 import { LegendPopover } from './LegendPopover';
@@ -26,8 +26,15 @@ export function TopologyToolbar() {
   const deleteSelected = useTopoUiStore((s) => s.deleteSelected);
   const selectedNodeId = useTopologyStore((s) => s.selectedNodeId);
   const selectedLinkId = useTopologyStore((s) => s.selectedLinkId);
-  const hasSelection = Boolean(selectedNodeId || selectedLinkId);
-  const deleteLabel = selectedNodeId ? 'Delete device' : selectedLinkId ? 'Delete link' : 'Delete';
+  const selectedAnnotationId = useTopologyStore((s) => s.selectedAnnotationId);
+  const hasSelection = Boolean(selectedNodeId || selectedLinkId || selectedAnnotationId);
+  const deleteLabel = selectedNodeId
+    ? 'Delete device'
+    : selectedLinkId
+      ? 'Delete link'
+      : selectedAnnotationId
+        ? 'Delete annotation'
+        : 'Delete';
 
   return (
     <div data-occupant data-canvas-cover data-topo-toolbar className={cn('pointer-events-auto absolute bottom-4 left-4 flex items-center gap-1', zc.workspace)}>
@@ -46,6 +53,9 @@ export function TopologyToolbar() {
 
         <ToolButton active={tool === 'select'} onClick={() => setTool('select')} icon={MousePointer2} label="Select" hint="Select (V)" />
         <ToolButton active={tool === 'link'} onClick={() => setTool('link')} icon={Spline} label="Link" hint="Link mode (L) — drag between device ports" />
+        <ToolButton active={tool === 'rectangle'} onClick={() => setTool('rectangle')} icon={Square} label="Rectangle" hint="Rectangle zone — click canvas to place, Esc to cancel" />
+        <ToolButton active={tool === 'ellipse'} onClick={() => setTool('ellipse')} icon={Circle} label="Ellipse" hint="Ellipse zone — click canvas to place, Esc to cancel" />
+        <ToolButton active={tool === 'text'} onClick={() => setTool('text')} icon={Type} label="Text" hint="Text label — click canvas to place, Esc to cancel" />
 
         <span className="mx-0.5 h-6 w-px bg-fg/10" aria-hidden />
 
