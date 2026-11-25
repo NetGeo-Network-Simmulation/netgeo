@@ -1290,6 +1290,7 @@
     },
     {
       "id": "ufispace-s9600-72xc",
+      "fidelity": "verified",
       "display_name": "UfiSpace S9600-72XC",
       "vendor": "UfiSpace",
       "vendor_options": [
@@ -1320,14 +1321,62 @@
       },
       "ports": [
         {
-          "pattern": "0-63",
-          "count": 64,
+          "pattern": "0",
+          "count": 1,
           "type": "sfp28",
           "speed_mbps": 25000
         },
         {
-          "pattern": "64-71",
-          "count": 8,
+          "pattern": "{n}",
+          "count": 63,
+          "type": "sfp28",
+          "speed_mbps": 25000
+        },
+        {
+          "pattern": "64",
+          "count": 1,
+          "type": "qsfp",
+          "speed_mbps": 100000
+        },
+        {
+          "pattern": "65",
+          "count": 1,
+          "type": "qsfp",
+          "speed_mbps": 100000
+        },
+        {
+          "pattern": "66",
+          "count": 1,
+          "type": "qsfp",
+          "speed_mbps": 100000
+        },
+        {
+          "pattern": "67",
+          "count": 1,
+          "type": "qsfp",
+          "speed_mbps": 100000
+        },
+        {
+          "pattern": "68",
+          "count": 1,
+          "type": "qsfp",
+          "speed_mbps": 100000
+        },
+        {
+          "pattern": "69",
+          "count": 1,
+          "type": "qsfp",
+          "speed_mbps": 100000
+        },
+        {
+          "pattern": "70",
+          "count": 1,
+          "type": "qsfp",
+          "speed_mbps": 100000
+        },
+        {
+          "pattern": "71",
+          "count": 1,
           "type": "qsfp",
           "speed_mbps": 100000
         }
@@ -1340,7 +1389,11 @@
       },
       "physical": {
         "ru": 2,
-        "form_factor": "2U rackmount, 436x609.6x87.7mm, berat 15,19kg tanpa FRU"
+        "form_factor": "2U rackmount",
+        "width_mm": 436,
+        "depth_mm": 609.6,
+        "height_mm": 87.7,
+        "weight_g": 15190
       },
       "slots": [
         {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"]},

@@ -1392,6 +1392,7 @@
     },
     {
       "id": "fortinet-fortigate-700g-ngfw",
+      "fidelity": "verified",
       "display_name": "FortiGate 700G (NGFW)",
       "vendor": "Fortinet",
       "vendor_options": [
@@ -1898,6 +1899,7 @@
     },
     {
       "id": "paloalto-pa560-ngfw",
+      "fidelity": "verified",
       "display_name": "Palo Alto PA-560 (NGFW)",
       "vendor": "Palo Alto Networks",
       "vendor_options": [
@@ -2036,6 +2038,7 @@
     },
     {
       "id": "fortinet-fortigate-900g-ngfw",
+      "fidelity": "verified",
       "display_name": "FortiGate 900G (NGFW)",
       "vendor": "Fortinet",
       "vendor_options": [

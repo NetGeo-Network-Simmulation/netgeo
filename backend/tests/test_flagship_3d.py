@@ -33,6 +33,15 @@ FLAGSHIP = {
     "servers:hpe-dl380-gen12-8sff": ("hpe/dl380-gen12-8sff.glb", {"power"}, 0),
     # C-3D13c substitute (8 Nov): official labelled front+rear brochure photos measured
     "switches:mikrotik-crs326-l3": ("mikrotik/crs326-24s-2q.glb", set(), 0),
+    # Batch 1 (25 Nov): hooks and positions measured on labelled vendor panels.
+    "firewalls:fortinet-fortigate-900g-ngfw": ("fortinet/fg-900g.glb", set(), 0),
+    "firewalls:fortinet-fortigate-700g-ngfw": ("fortinet/fg-700g.glb", set(), 0),
+    "firewalls:paloalto-pa560-ngfw": ("paloalto/pa-560.glb", set(), 0),
+    "switches:netgear-m4300-52g-poe-plus": ("netgear/m4300-52g-poe-plus.glb", set(), 0),
+    "switches:juniper-ex4400-48p": ("juniper/ex4400-48p.glb", set(), 0),
+    "routers:ufispace-s9600-72xc": ("ufispace/s9600-72xc.glb", set(), 0),
+    "switches:celestica-es1500-48": ("celestica/es1500-48.glb", set(), 0),
+    "switches:celestica-ds5000": ("celestica/ds5000.glb", set(), 0),
 }
 
 
