@@ -6,6 +6,8 @@
 import type { ConnectionLineComponentProps } from '@xyflow/react';
 
 export function ConnectionLine({ fromX, fromY, toX, toY }: ConnectionLineComponentProps) {
+  // React Flow can report the pointer before the source handle has a measurable position.
+  if (![fromX, fromY, toX, toY].every(Number.isFinite)) return null;
   return (
     <g>
       <path

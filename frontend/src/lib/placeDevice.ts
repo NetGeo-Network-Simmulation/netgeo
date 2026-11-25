@@ -85,8 +85,8 @@ export function freeSpot(
   const taken = Array.from(nodes);
   const b = center.bounds;
   const at = (dx: number, dy: number) => ({ x: Math.round(center.x - NODE_W / 2 + dx), y: Math.round(center.y - NODE_H / 2 + dy) });
-  const clear = (p: { x: number; y: number }, tight: boolean) =>
-    (!b || (p.x >= b.x0 && p.y >= b.y0 && p.x + NODE_W <= b.x1 && p.y + NODE_H <= b.y1)) &&
+  const clear = (p: { x: number; y: number }, tight: boolean, inside = true) =>
+    (!inside || !b || (p.x >= b.x0 && p.y >= b.y0 && p.x + NODE_W <= b.x1 && p.y + NODE_H <= b.y1)) &&
     !(center.avoid ?? []).some((r) => p.x < r.x1 + 8 && p.x + NODE_W > r.x0 - 8 && p.y < r.y1 + 8 && p.y + NODE_H > r.y0 - 8) &&
     !(center.segments ?? []).some((sg) => segHits(sg, p.x - 4, p.y - 4, p.x + NODE_W + 4, p.y + NODE_H + 4)) &&
     taken.every((n) => (tight ? Math.abs(n.x - p.x) >= NODE_W + 16 || Math.abs(n.y - p.y) >= NODE_H + 16 : Math.abs(n.x - p.x) >= STEP_X - 20 || Math.abs(n.y - p.y) >= STEP_Y - 20));
@@ -99,16 +99,21 @@ export function freeSpot(
     const sorted = [...cells].sort((p, q) => Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1]));
     for (const [dx, dy] of sorted) if (clear(at(dx, dy), tight)) return at(dx, dy);
   }
-  // shortcut: no free spot in view (very dense) -> the centre of the usable bounds, never the bare canvas origin under the rail.
+  // A crowded view may have no complete node box left: continue outward rather than stacking on an occupied node.
+  for (const [dx, dy] of coarse) if (clear(at(dx, dy), false, false)) return at(dx, dy);
+  // Extremely dense project: the centre of the usable bounds, never the bare canvas origin under the rail.
   const fallbackX = b ? Math.min(Math.max(center.x - NODE_W / 2, b.x0), Math.max(b.x0, b.x1 - NODE_W)) : center.x - NODE_W / 2;
   const fallbackY = b ? Math.min(Math.max(center.y - NODE_H / 2, b.y0), Math.max(b.y0, b.y1 - NODE_H)) : center.y - NODE_H / 2;
   return { x: Math.round(fallbackX), y: Math.round(fallbackY) };
 }
 
+/** Ignore case and the punctuation vendors vary in model names ("UDM Pro" / "UDM-Pro"). */
+export const normalizeDeviceSearch = (value: string): string => value.toLowerCase().replace(/[^a-z0-9]+/g, '');
+
 /** Vendor/model/SKU/id match for the Add palette's pack catalog (F3). */
 export function packMatches(dt: DeviceType, query: string): boolean {
-  const q = query.trim().toLowerCase();
-  return !!q && [dt.vendor, dt.name, dt.sku, dt.id].some((f) => f?.toLowerCase().includes(q));
+  const q = normalizeDeviceSearch(query);
+  return !!q && [dt.vendor, dt.name, dt.sku, dt.id].some((f) => f && normalizeDeviceSearch(f).includes(q));
 }
 
 const PACK_KINDS = new Set<string>(['router', 'switch', 'host', 'ap', 'cpe', 'olt', 'firewall', 'server', 'cloud']);

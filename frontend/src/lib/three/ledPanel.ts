@@ -82,9 +82,10 @@ export class LedPanel {
     const o = (row * LED_W + index) * 4;
     this.data[o] = t[0]; this.data[o + 1] = t[1]; this.data[o + 2] = t[2]; this.data[o + 3] = hash(row, index);
   }
-  /** Re-upload only the rows touched since the last call. */
+  /** Re-upload the small RGBA table. A multi-row update range becomes one oversized WebGL sub-image in QtWebEngine. */
   markRows(first: number, last: number) {
-    this.texture.addUpdateRange(first * LED_W * 4, (last - first + 1) * LED_W * 4);
+    if (first < 0 || last < first || last >= this.rows) return;
+    this.texture.clearUpdateRanges();
     this.texture.needsUpdate = true;
   }
 

@@ -378,6 +378,61 @@ _BY_NOS: dict[str, Dialect] = {
     "srl": SrlDialect(),
 }
 
+_VENDOR_ALIASES = {
+    "arista-eos": "eos",
+    "cisco-ios": "ios",
+    "cisco-ios-xe": "ios",
+    "ios-xe": "ios",
+    "iosxe": "ios",
+    "cisco-ios-xr": "iosxr",
+    "ios-xr": "iosxr",
+    "cisco-nx-os": "nxos",
+    "cisco-nxos": "nxos",
+    "juniper-junos": "junos",
+    "huawei-vrp": "vrp",
+    "nokia-sr-os": "sros",
+    "nokia-sros": "sros",
+    "sr-os": "sros",
+    "nokia-sr-linux": "srl",
+    "mikrotik-routeros": "routeros",
+    "arubaos-switch": "ios",
+    "fastiron": "ios",
+    "rgos": "ios",
+    "ios-ap": "ios",
+    "cumulus": "frr",
+    "sonic": "frr",
+}
+_DIALECT_LABELS = {
+    "iosxe": "Cisco IOS-XE",
+    "iosxr": "Cisco IOS-XR",
+    "nxos": "Cisco NX-OS",
+    "eos": "Arista EOS",
+    "junos": "Juniper JunOS",
+    "vrp": "Huawei VRP",
+    "sros": "Nokia SR OS",
+    "srl": "Nokia SR Linux",
+    "routeros": "MikroTik RouterOS",
+    "mikrotik": "MikroTik RouterOS",
+    "zxros": "ZTE ZXROS",
+    "cisco": "Cisco-like",
+}
+
 
 def for_nos(nos: str) -> Dialect:
-    return _BY_NOS.get(nos, CISCO)
+    return _BY_NOS.get(canonical_nos(nos), CISCO)
+
+
+def canonical_nos(nos: str) -> str:
+    key = nos.strip().lower().replace("_", "-")
+    return _VENDOR_ALIASES.get(key, key)
+
+
+def dialect_banner(nos: str) -> str:
+    """Human-readable console banner; unsupported vendor CLIs never masquerade as native."""
+    key = nos.strip().lower().replace("_", "-")
+    target = canonical_nos(nos)
+    if target in _BY_NOS:
+        return f"{_DIALECT_LABELS[_BY_NOS[target].name]} dialect"
+    if key in ("frr", "cumulus", "sonic"):
+        return "FRRouting command format"
+    return f"generic NetGeo OS dialect (native {nos} CLI unavailable)"

@@ -39,8 +39,10 @@ export function rimDistance(b: Pick<IconBox, 'hw' | 'hh' | 'round'>, u: P): numb
 }
 
 const unit = (a: P, b: P): P => {
-  const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-  return { x: (b.x - a.x) / l, y: (b.y - a.y) / l };
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const l = Math.hypot(dx, dy);
+  // Coincident/stacked nodes have no direction. A fixed rightward fallback keeps every derived SVG number finite.
+  return l > 1e-9 ? { x: dx / l, y: dy / l } : { x: 1, y: 0 };
 };
 
 export interface LinkGeometry {

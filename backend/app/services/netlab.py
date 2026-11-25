@@ -853,9 +853,8 @@ class LabManager:
         if not project_capabilities(topo.project.mode)["seek"]:
             mode = topo.project.mode
             raise SeekUnavailable(
-                f"mode={mode}: tidak ada kernel DES tunggal / sim-time per "
-                "subgraph untuk node ter-emulasi, journal replay tidak "
-                "berlaku."
+                f"mode={mode}: emulated nodes have no single DES kernel or "
+                "simulation-time subgraph, so journal replay is unavailable."
             )
         lab = self.get(topo)
         target_seq = max(0, min(target_seq, lab.net.kernel.dispatched))

@@ -627,7 +627,7 @@ async def test_ru_collision_on_placement_is_rejected(client):
         f"/api/nodes/{b['id']}", json={"rack_id": rack["id"], "ru_start": 11, "ru_span": 2}
     )
     assert rejected.status_code == 409, rejected.text
-    assert "bentrok" in rejected.json()["error"]["message"]
+    assert "conflicts with" in rejected.json()["error"]["message"]
 
     unchanged = (await client.get(f"/api/nodes/{b['id']}")).json()
     assert unchanged["rack_id"] is None
@@ -646,7 +646,7 @@ async def test_ru_out_of_range_is_rejected(client):
         f"/api/nodes/{node['id']}", json={"rack_id": rack["id"], "ru_start": 9, "ru_span": 4}
     )
     assert rejected.status_code == 422, rejected.text
-    assert "tidak muat" in rejected.json()["error"]["message"]
+    assert "does not fit rack" in rejected.json()["error"]["message"]
 
 
 async def test_link_survives_node_move_between_racks(client):

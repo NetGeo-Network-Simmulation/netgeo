@@ -38,4 +38,13 @@ describe('fitViewport', () => {
     expect(v.x + 100 * v.zoom).toBe(100); // bounds' left edge on the left inset
     expect(v.y + 100 * v.zoom).toBe(50); // bounds' top edge on the top inset
   });
+  it('fits below the old 0.35 floor when the dock leaves only a narrow but usable strip (N-10)', () => {
+    const i = coverInsets({ left: 0, top: 0, right: 980, bottom: 340 }, [box(696, 12, 284, 328), box(116, 288, 420, 52)]);
+    const v = fitViewport({ x: 0, y: 0, width: 800, height: 800 }, { width: 980, height: 340 }, i, 0.2);
+    expect(v.zoom).toBeLessThan(0.35);
+    expect(v.x).toBeGreaterThanOrEqual(i.left - 0.01);
+    expect(v.y).toBeGreaterThanOrEqual(i.top - 0.01);
+    expect(v.x + 800 * v.zoom).toBeLessThanOrEqual(980 - i.right + 0.01);
+    expect(v.y + 800 * v.zoom).toBeLessThanOrEqual(340 - i.bottom + 0.01);
+  });
 });

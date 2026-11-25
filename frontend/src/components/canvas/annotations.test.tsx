@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ReactFlowProvider } from '@xyflow/react';
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Annotation, LinkModel, NodeModel, Topology } from '@/api/types';
 import { useTopologyStore } from '@/store/topologyStore';
@@ -123,5 +124,26 @@ describe('canvas annotations', () => {
     expect(html).toContain('DMZ');
     expect(html).toContain('data-annotation-kind="rectangle"');
     expect(html).toContain('--ng-accent');
+    expect(html).toContain('text-lg');
+  });
+
+  it('renders text borderless/transparent and keeps the swatch row gapless (N-11)', () => {
+    const text = createAnnotation('text', 10, 10, 't2');
+    const html = renderToStaticMarkup(
+      <ReactFlowProvider>
+        <AnnotationNode
+          {...({
+            id: 't2', type: 'annotation', data: { annotation: text }, selected: false, draggable: true,
+            selectable: true, deletable: true, dragging: false, zIndex: 0, isConnectable: false,
+            positionAbsoluteX: 10, positionAbsoluteY: 10,
+          } as unknown as React.ComponentProps<typeof AnnotationNode>)}
+        />
+      </ReactFlowProvider>,
+    );
+    expect(html).toContain('border:none');
+    expect(html).toContain('background:transparent');
+    const inspector = readFileSync('src/components/topology/AnnotationInspector.tsx', 'utf8');
+    expect(inspector).toContain('inline-flex overflow-hidden rounded-full');
+    expect(inspector).not.toContain('flex flex-wrap gap-2');
   });
 });
