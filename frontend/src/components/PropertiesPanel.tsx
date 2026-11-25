@@ -16,6 +16,7 @@ import { nodesApi, configsApi, deviceTypesApi, physicalApi } from '@/api/client'
 import { CloudUplink } from '@/components/CloudUplink';
 import { Select } from '@/components/ui/Select';
 import { DeviceIcon } from '@/components/canvas/DeviceIcon';
+import { DeviceName } from '@/components/ui/DeviceName';
 import { networkIconKind } from '@/components/icons/NetworkDeviceIcon';
 import { semantic } from '@/theme/tokens';
 import { frontPortList } from '@/components/rack/DeviceFaceplate';
@@ -211,7 +212,7 @@ export function PropertiesPanel() {
           />
         </div>
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-fg/90">{node.name}</p>
+          <DeviceName name={node.name} className="text-sm font-medium text-fg/90" />
           <p className="text-[10px] text-fg/40">
             {node.kind} &middot; {node.nos}
           </p>

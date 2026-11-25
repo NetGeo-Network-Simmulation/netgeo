@@ -27,6 +27,15 @@ describe.each(['dark', 'light'] as const)('%s earth theme AA contrast', (mode) =
     expect(ratio(hex(t['--ng-accent-fg']), acc)).toBeGreaterThanOrEqual(4.5);
     expect(ratio(acc, hex(t['--ng-panel']))).toBeGreaterThanOrEqual(4.5);
   });
+  it('informational ledger text and 55%-fg control outlines meet AA / 3:1 (UI-08)', () => {
+    for (const g of grounds) expect(ratio(hex(t['--ng-info']), g)).toBeGreaterThanOrEqual(4.5);
+    const fg = ch(t['--ng-fg-rgb']);
+    for (const bgHex of [t['--ng-bg-1'], t['--ng-panel'], t['--ng-panel-2']]) {
+      const bg = hex(bgHex);
+      const border = fg.map((v, i) => Math.round(v * 0.55 + (bg[i] ?? 0) * 0.45));
+      expect(ratio(border, bg)).toBeGreaterThanOrEqual(3);
+    }
+  });
 });
 
 describe('dark theme is calm, not glaring', () => {

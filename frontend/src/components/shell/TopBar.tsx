@@ -23,6 +23,7 @@ import { GROUPS, isGroupActive, activateMember, type RailMember } from '@/compon
 import { useWindowChrome, WindowButtons } from '@/components/shell/NativeTitleBar';
 import { cn } from '@/lib/cn';
 import { Popover } from '@/components/ui/Popover';
+import { commandPaletteHint, isLocalNativeAccount } from '@/lib/platformChrome';
 
 /** Stops a mousedown from bubbling to the header's native-chrome drag
  * handler — the "no-drag on interactive elements" half of the drag contract
@@ -150,7 +151,9 @@ export function TopBar({ projectName, conn }: TopBarProps) {
   const projectId = useUiStore((s) => s.projectId);
   const dirty = useTopologyStore((s) => s.dirty);
   const username = useAuthStore((s) => s.username);
+  const nativeSessionReady = useAuthStore((s) => s.nativeSessionReady);
   const logout = useAuthStore((s) => s.logout);
+  const localDesktopAccount = isLocalNativeAccount(nativeSessionReady, username);
   const [clock, setClock] = useState(() => new Date());
   const userMenuRef = useRef<HTMLDivElement>(null);
 
@@ -219,7 +222,7 @@ export function TopBar({ projectName, conn }: TopBarProps) {
         >
           <Search className="h-3.5 w-3.5 shrink-0" />
           <span className="hidden flex-1 truncate xl:inline">Search…</span>
-          <kbd className="hidden shrink-0 rounded border border-fg/15 px-1.5 py-0.5 font-mono text-[10px] 2xl:inline">⌘K</kbd>
+          <kbd className="hidden shrink-0 rounded border border-fg/15 px-1.5 py-0.5 font-mono text-[10px] 2xl:inline">{commandPaletteHint()}</kbd>
         </button>
 
         <SimulationBar />
@@ -291,17 +294,21 @@ export function TopBar({ projectName, conn }: TopBarProps) {
             <Popover anchorRef={userMenuRef} onClose={closeModal} className="min-w-[160px]">
               <div className="border-b border-fg/10 px-3 py-2">
                 <p className="text-xs font-medium text-fg/80">{username}</p>
-                <p className="text-[10px] text-fg/40">Local account</p>
+                <p className="text-[10px] text-fg/40">{localDesktopAccount ? 'Desktop session' : 'Local account'}</p>
               </div>
-              <button
-                onClick={() => {
-                  closeModal();
-                  logout();
-                }}
-                className="flex w-full items-center gap-2 px-3 py-2 text-xs text-danger/80 hover:bg-danger/10 hover:text-danger"
-              >
-                <LogOut className="h-3.5 w-3.5" /> Sign out
-              </button>
+              {localDesktopAccount ? (
+                <p className="px-3 py-2 text-[10px] text-fg/45">Managed by this desktop</p>
+              ) : (
+                <button
+                  onClick={() => {
+                    closeModal();
+                    logout();
+                  }}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-xs text-danger/80 hover:bg-danger/10 hover:text-danger"
+                >
+                  <LogOut className="h-3.5 w-3.5" /> Sign out
+                </button>
+              )}
             </Popover>
           )}
         </div>

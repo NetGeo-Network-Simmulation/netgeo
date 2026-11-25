@@ -28,6 +28,7 @@ import type { NodeModel } from '@/api/types';
 import { geocode, type GeoResult } from '@/services/geocodeService';
 import { cn } from '@/lib/cn';
 import { zc } from '@/theme/z';
+import { commandPaletteHint } from '@/lib/platformChrome';
 
 interface Command {
   id: string;
@@ -263,7 +264,7 @@ export function CommandPalette() {
           />
           </label>
           <kbd className="hidden shrink-0 rounded border border-fg/15 px-1.5 py-0.5 font-mono text-[10px] text-fg/40 sm:inline">
-            ⌘K
+            {commandPaletteHint()}
           </kbd>
         </div>
 

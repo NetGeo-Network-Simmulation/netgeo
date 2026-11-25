@@ -49,6 +49,8 @@ export interface LinkGeometry {
   tx: number;
   ty: number;
   path: string;
+  /** Quadratic control point for a curved link, or null for a straight one. */
+  control: P | null;
   /** Point halfway along the drawn link. */
   mid: P;
   /** Unit direction the cable leaves the source / target icon. */
@@ -69,10 +71,29 @@ export function linkGeometry(a: IconBox, b: IconBox, bend = 0): LinkGeometry {
   const r = (v: number) => +v.toFixed(2);
   const path = bend ? `M${r(sx)},${r(sy)} Q${r(q.x)},${r(q.y)} ${r(tx)},${r(ty)}` : `M${r(sx)},${r(sy)} L${r(tx)},${r(ty)}`;
   const mid = bend ? { x: 0.25 * sx + 0.5 * q.x + 0.25 * tx, y: 0.25 * sy + 0.5 * q.y + 0.25 * ty } : { x: (sx + tx) / 2, y: (sy + ty) / 2 };
-  return { sx, sy, tx, ty, path, mid, su, tu, len: Math.hypot(tx - sx, ty - sy) };
+  return { sx, sy, tx, ty, path, control: bend ? q : null, mid, su, tu, len: Math.hypot(tx - sx, ty - sy) };
 }
 
 /** Geometry of a rendered edge from its two internal nodes. */
 export function edgeGeometry(source: InternalNode<Node>, target: InternalNode<Node>, bend = 0): LinkGeometry {
   return linkGeometry(iconBox(source), iconBox(target), bend);
+}
+
+/** Points along the cable path, including its actual quadratic curve when bent. */
+export function linkSamples(g: Pick<LinkGeometry, 'sx' | 'sy' | 'tx' | 'ty' | 'control'>, step = 4): P[] {
+  const steps = Math.max(2, Math.ceil(Math.hypot(g.tx - g.sx, g.ty - g.sy) / step));
+  const out: P[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    if (g.control) {
+      const u = 1 - t;
+      out.push({
+        x: u * u * g.sx + 2 * u * t * g.control.x + t * t * g.tx,
+        y: u * u * g.sy + 2 * u * t * g.control.y + t * t * g.ty,
+      });
+    } else {
+      out.push({ x: g.sx + (g.tx - g.sx) * t, y: g.sy + (g.ty - g.sy) * t });
+    }
+  }
+  return out;
 }

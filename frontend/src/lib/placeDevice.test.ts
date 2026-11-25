@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { freeSpot, packLabel, packMatches, placePackDevice } from './placeDevice';
+import { freeSpot, packLabel, packMatches, placementCenter, placePackDevice } from './placeDevice';
 import { coverInsets } from '@/components/canvas/viewInsets';
 import { nodesApi } from '@/api/client';
 import type { DeviceType } from '@/api/client';
@@ -66,6 +66,22 @@ describe('freeSpot bounds (R05)', () => {
     const placed: { x: number; y: number }[] = [];
     for (let i = 0; i < 7; i++) placed.push(freeSpot({ x: 500, y: 350, bounds }, placed));
     for (const p of placed) expect(p.y >= 100 && p.x >= 100 && p.x + 144 <= 900 && p.y + 120 <= 600).toBe(true);
+  });
+});
+
+describe('palette placement (UI-11)', () => {
+  it('anchors near the visible cluster and never falls back under the left rail', () => {
+    const bounds = { x0: 116, y0: 80, x1: 900, y1: 600 };
+    const nodes = [{ x: 300, y: 220 }, { x: 520, y: 300 }];
+    const center = placementCenter(nodes, { x: 500, y: 340, bounds });
+    expect(center.x).toBeGreaterThan(400);
+    expect(center.y).toBeGreaterThan(240);
+    expect(center.x).toBeGreaterThanOrEqual(bounds.x0 + 72);
+    expect(center.x).toBeLessThanOrEqual(bounds.x1 - 72);
+
+    const fallback = freeSpot({ x: 400, y: 300, bounds, avoid: [{ x0: 24, y0: 140, x1: 100, y1: 600 }] }, []);
+    expect(fallback.x).toBeGreaterThanOrEqual(bounds.x0);
+    expect(fallback.x + 144).toBeLessThanOrEqual(bounds.x1);
   });
 });
 

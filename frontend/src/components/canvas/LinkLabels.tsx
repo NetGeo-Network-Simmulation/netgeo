@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { ViewportPortal, useStore, type Edge, type InternalNode, type Node } from '@xyflow/react';
-import { edgeGeometry, iconBox, ICON_TOP, DISC_R } from './floatingEdge';
+import { edgeGeometry, iconBox, linkSamples, ICON_TOP, DISC_R } from './floatingEdge';
 import { shortPort, showEdgeDetail } from './edgeRouting';
 import { placeBeside, textWidth, type Box } from './labelPlacement';
 import type { PulseEdgeData } from './PulseEdge';
@@ -72,20 +72,22 @@ export function LinkLabels({ edges, activeId, moving }: { edges: Edge[]; activeI
     for (const n of nodeLookup.values()) {
       if (n.measured.width && inView(n.internals.positionAbsolute)) taken.push(...nodeBoxes(n));
     }
-    // Other cables are obstacles too: a label must not sit on a neighbouring cable (RC12 UI-03). 4 px cells along the chord; the
-    // label's own cable stays clear because labels sit `gap` (4 px) off their line. shortcut: chords not curves, skipped above 40 links (cost grows with links x length).
+    // Other cables are obstacles too: a label must not sit on a neighbouring cable (RC12 UI-03). Sample the rendered
+    // quadratic path, not its chord, so curved links are covered too. The label's own cable stays clear because labels
+    // sit `gap` (4 px) off their line. shortcut: skipped above 40 links (cost grows with links x length).
     if (detail && edges.length <= 40) {
       for (const e of edges) {
         const s = nodeLookup.get(e.source), t = nodeLookup.get(e.target);
         if (!s?.measured.width || !t?.measured.width) continue;
         const g = edgeGeometry(s, t, ((e.data ?? {}) as PulseEdgeData).bend ?? 0);
-        const n = Math.ceil(Math.hypot(g.tx - g.sx, g.ty - g.sy) / 4);
-        for (let i = 1; i < n; i++) cables.push({ id: e.id, box: { x: g.sx + ((g.tx - g.sx) * i) / n - 2, y: g.sy + ((g.ty - g.sy) * i) / n - 2, w: 4, h: 4 } });
+        for (const p of linkSamples(g)) cables.push({ id: e.id, box: { x: p.x - 2, y: p.y - 2, w: 4, h: 4 } });
       }
     }
     const out: Placed[] = [];
     let tip: { e: Edge; g: ReturnType<typeof edgeGeometry> } | null = null;
-    for (const e of edges) {
+    // The hovered/selected link claims its label spots first; later, unselected labels hide when they cannot fit.
+    const ordered = activeId ? [...edges].sort((a, b) => Number(b.id === activeId) - Number(a.id === activeId)) : edges;
+    for (const e of ordered) {
       const s = nodeLookup.get(e.source), t = nodeLookup.get(e.target);
       if (!s?.measured.width || !t?.measured.width) continue;
       const data = (e.data ?? {}) as PulseEdgeData;
@@ -97,7 +99,7 @@ export function LinkLabels({ edges, activeId, moving }: { edges: Edge[]; activeI
         if (!text || !inView(end)) continue;
         const label = shortPort(text);
         const box = placeBeside(end, u, textWidth(label, PORT_PX), PORT_H, [...taken, ...cables.filter((c) => c.id !== e.id).map((c) => c.box)], {
-          steps: [6, 14, 24, 36, 50, 66, 84, 104],
+          steps: [6, 14, 24, 36, 50, 66, 84, 104, 130, 160],
           gap: 4,
           anchor: 'end',
           maxAlong: g.len / 2 - 2,

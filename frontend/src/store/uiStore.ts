@@ -142,7 +142,8 @@ interface UiState {
 }
 
 /** Tallest the docked drawer may get: header (56) + status bar (28) + a 340 px canvas stay visible, so zoom controls and toolbar never end up clipped (RC12 UI-04). */
-export const drawerMax = () => Math.max(160, Math.min(720, (typeof window === 'undefined' ? 900 : window.innerHeight) - 424));
+export const drawerMax = (viewportHeight = typeof window === 'undefined' ? 900 : window.innerHeight) =>
+  Math.max(160, Math.min(720, viewportHeight - 424));
 
 export const useUiStore = create<UiState>((set, get) => ({
   theme: initialTheme(),

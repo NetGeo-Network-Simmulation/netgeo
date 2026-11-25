@@ -31,6 +31,8 @@ import { ConfirmDialog } from '@/components/shell/ConfirmDialog';
 import { cn } from '@/lib/cn';
 
 type Target = { kind: 'slot'; id: string } | { kind: 'cage'; id: string };
+/** Plant's left action column ends at 436px; leave the same 12px gutter as every other panel. */
+export const HARDWARE_PANEL_LEFT = 448;
 
 const errorCopy: Record<string, string> = {
   host_incompatible: 'This part is locked to another vendor or model.',
@@ -197,7 +199,10 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
   return (
     <aside
       aria-label="Device physical hardware"
-      className="glass-strong absolute right-3 top-[76px] z-20 flex max-h-[calc(100%-152px)] w-[820px] max-w-[calc(100%-24px)] flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg"
+      data-occupant
+      data-panel="plant-hardware"
+      style={{ left: HARDWARE_PANEL_LEFT }}
+      className="glass-strong absolute right-3 top-[76px] z-20 flex max-h-[calc(100%-152px)] max-w-[820px] flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg"
     >
       <header className="flex items-center gap-3 border-b border-fg/10 px-4 py-3">
         <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-fg/10 text-fg"><Boxes className="size-4.5" /></div>

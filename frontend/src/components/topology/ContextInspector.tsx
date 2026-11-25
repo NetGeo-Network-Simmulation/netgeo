@@ -7,17 +7,17 @@
  */
 import { useEffect, useState } from 'react';
 import { Pin, PinOff, Trash2, X } from 'lucide-react';
-import { clampRect, type Rect } from '@/lib/dockLayout';
+import { clampRect, NARROW_PANEL_PX, type Rect } from '@/lib/dockLayout';
 import { PropertiesPanel } from '@/components/PropertiesPanel';
 import { AnnotationInspector } from './AnnotationInspector';
 import { useTopologyStore } from '@/store/topologyStore';
 import { useTopoUiStore } from '@/store/topoUiStore';
 import { cn } from '@/lib/cn';
-import { CollapseToggle, clearOfOverlays, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
+import { CollapseToggle, clearOfOverlays, DockToggle, FloatingWindow, overlayElementsFor, useDock } from '@/components/ui/FloatingWindow';
 import { zc } from '@/theme/z';
 
 /** Below this width a docked inspector would swallow the topology (RC5 R04): it floats, narrow, instead. */
-export const NARROW_PX = 1024;
+export const NARROW_PX = NARROW_PANEL_PX;
 // A docked bottom Console owns the lower band (--ng-dock-bottom): a floating inspector stops above it so it never hides the ledger columns (RC7 M08).
 const dockPx = () => parseInt(document.documentElement.style.getPropertyValue('--ng-dock-bottom'), 10) || 0;
 const narrowRect = (): Rect => clearOfOverlays(clampRect({ x: window.innerWidth - 292, y: 72, w: 280, h: Math.max(200, Math.min(420, window.innerHeight - 160 - dockPx())) }, window.innerWidth, window.innerHeight));
@@ -47,9 +47,41 @@ export function ContextInspector() {
 
   const hasSelection = Boolean(selectedNodeId || selectedLinkId || selectedAnnotation);
   const visible = hasSelection || pinned;
+  const floatNarrow = narrow && dock.mode === 'docked';
+  useEffect(() => {
+    if (!visible || !floatNarrow) return;
+    let raf = 0;
+    let ro: ResizeObserver | null = null;
+    const refit = () => {
+      raf = 0;
+      const obstacles = overlayElementsFor('inspector');
+      if (ro) {
+        ro.disconnect();
+        for (const el of obstacles) ro.observe(el);
+      }
+      setNRect((current) => {
+        const wanted = { ...current, h: Math.max(200, Math.min(420, window.innerHeight - 160 - dockPx())) };
+        const next = clearOfOverlays(wanted, obstacles);
+        return next.x === current.x && next.y === current.y && next.w === current.w && next.h === current.h ? current : next;
+      });
+    };
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(refit); };
+    ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
+    const mo = new MutationObserver(schedule);
+    mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'data-collapsed', 'data-docked'] });
+    window.addEventListener('resize', schedule);
+    const timer = window.setTimeout(schedule, 250);
+    schedule();
+    return () => {
+      mo.disconnect();
+      ro?.disconnect();
+      window.removeEventListener('resize', schedule);
+      window.clearTimeout(timer);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [floatNarrow, visible]);
   if (!visible) return null;
 
-  const floatNarrow = narrow && dock.mode === 'docked'; // not persisted: the saved dock choice returns when the window widens
   const isFloating = dock.mode === 'floating' || floatNarrow;
   const close = () => {
     select({ nodeId: null, linkId: null });
