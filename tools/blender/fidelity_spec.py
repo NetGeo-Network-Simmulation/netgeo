@@ -1349,7 +1349,7 @@ def ubiquiti_udm_pro():
                   'rear': [('text', 160, 12.4, 'AC IN', 1.5, 'c', 'ink'), ('text', 125, 12.4, 'RPS', 1.5, 'c', 'ink'),
                            ('vents', -190, -16, 100, 16, 6, 3.0, 'slot')],
                   'rear_parts': [('iec', 160, 0), ('rps', 125, 0)]}
-    h = Hooks().run('front', 'rj45', 'eth', 1, lan, ['LAN1-8'] * 8, 'rj45')
+    h = Hooks().run('front', 'rj45', 'eth', 1, lan, [f'LAN{i}' for i in range(1, 9)], 'rj45')
     h.port('front', 'rj45', 'eth', 9, *wan, 'WAN', 'rj45', role='wan')
     h.run('front', 'sfp', 'sfp', 10, [sfp_lan, sfp_wan], ['SFP+LAN', 'SFP+WAN'], 'sfp', cage='sfp+')
     h.items.append({'t': 'empty', 'name': 'scr_main', 'plane': 'front', 'x': -205, 'z': 0,

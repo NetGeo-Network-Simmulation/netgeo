@@ -15,7 +15,7 @@ from the front-panel centre (+X right, +Z up).
 ## Ports
 | Ordinal | Pack ifname | Connector | Position (x, z) mm | Status | position_source |
 |---|---|---|---|---|---|
-| 1-8 | LAN1-8 | 8 x RJ45 LAN, two rows | columns x=-95.6,-79.7,-64.1,-48.2; rows z=+6.8/-6.8 | count/type/order V; positions V-by-image | derived-from-official-image: https://dl.ui.com/qsg/UDM-Pro/image/UDM-Pro_Front_Callouts.png; scale_factor=0.6633 mm/px |
+| 1-8 | LAN1 .. LAN8 | 8 x RJ45 LAN, two rows | columns x=-95.6,-79.7,-64.1,-48.2; rows z=+6.8/-6.8 | count/type/order V; positions V-by-image | derived-from-official-image: https://dl.ui.com/qsg/UDM-Pro/image/UDM-Pro_Front_Callouts.png; scale_factor=0.6633 mm/px |
 | 9 | WAN | RJ45 Internet | (174.1, -5.7) | count/type V; position V-by-image | same official front panel; scale_factor=0.6633 mm/px |
 | 10 | SFP+LAN | SFP+ LAN (lower cage, printed 11) | (192.4, -7.9) | count/type V; position/numbering V-by-image | same official front panel; scale_factor=0.6633 mm/px |
 | 11 | SFP+WAN | SFP+ Internet (upper cage, printed 10) | (192.4, +7.6) | count/type V; position/numbering V-by-image | same official front panel; scale_factor=0.6633 mm/px |

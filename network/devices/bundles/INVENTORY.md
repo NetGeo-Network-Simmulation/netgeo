@@ -4,7 +4,7 @@
      `--check` fails when stale. -->
 
 - Vendors: **103** (distinct brands after alias normalisation)
-- Vendor devices: 170; vendor modules: 265; device GLB coverage 166/170; non-vendor items excluded: 3 devices, 0 modules
+- Vendor devices: 170; vendor modules: 266; device GLB coverage 166/170; non-vendor items excluded: 3 devices, 0 modules
 - Packs scanned: cell-site, firewalls, modules, olt, onu, optical-transport, passive, power, routers, servers, switches, wireless-ap
 
 Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existing file; `rights_note` = every pack holding the vendor carries one; `TM` = devices whose asset is `trademark_pending`; `NOS` = non-forgeos `nos` ids declared by the vendor's devices, `*` = the id is a `config-gen/targets.yaml` row.
@@ -70,7 +70,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | juniper | Juniper | 4 | 16 | 4/4 | 12/16 | yes | 4 | junos* |
 | lenovo | Lenovo | 1 | 14 | 1/1 | 11/14 | yes | 1 | linux |
 | mavenir | Mavenir | 1 | 0 | 1/1 | 0/0 | yes | 1 | ran-os |
-| mikrotik | MikroTik | 8 | 10 | 8/8 | 10/10 | yes | 8 | routeros*, swos |
+| mikrotik | MikroTik | 8 | 11 | 8/8 | 11/11 | yes | 8 | routeros*, swos |
 | mimosa | Mimosa | 1 | 0 | 1/1 | 0/0 | yes | 1 | mimosa-os |
 | moxa | Moxa | 2 | 4 | 2/2 | 4/4 | yes | 2 | moxa-edr, mx-nos |
 | netapp | NetApp | 1 | 2 | 1/1 | 2/2 | yes | 1 | ontap |

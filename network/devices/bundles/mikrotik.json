@@ -37,6 +37,9 @@
       }
     },
     "modules": {
+      "modules:K-79": {
+        "glb": "/3d/brands/mikrotik/k79-rackmount.glb"
+      },
       "modules:S+31DLC10D": {
         "glb": "/3d/modules/xcvr-sfp-lc.glb"
       },
@@ -132,6 +135,7 @@
     }
   ],
   "modules": [
+    "modules:K-79",
     "modules:S+31DLC10D",
     "modules:S+85DLC03D",
     "modules:S+RJ10",
