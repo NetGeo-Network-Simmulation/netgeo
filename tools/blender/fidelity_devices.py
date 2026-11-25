@@ -232,6 +232,8 @@ def _extras(front, items):
             fx.socket(front, x, z, 10, 9, ring='rubber', depth=5)
         elif kind == 'reset':
             fx.reset_pinhole(front, x, z)
+        elif kind == 'dc':
+            front.m.frustum('nickel-dark', 'bore', x, front.y, z, 4.8, 3.2, .1, front.side, n=16)
         elif kind in ('sfp', 'sfp28'):
             fx.sfp_cage(front, x, z)
         elif kind == 'sim':
@@ -446,7 +448,8 @@ def _build_rollout(key, out):
         # on the real units; the visible rim is clean. Pocket: open at the base, ports on its -y wall, cable exits down.
         count = len(sku.get('ports', {}).get('rj45', ())) or 2
         pk_w, pk_d, pk_h = 18 * count + 8, 20.0, min(15.0, hz * 2 - dome - 4)
-        pk_y1 = min(rx, ry) * .18
+        pk_yc = sku.get('port_panel_y', min(rx, ry) * .08)
+        pk_y1 = min(0.0, pk_yc + pk_d / 2)
         pk_y0 = pk_y1 - pk_d
         pocket = fx.ccw(fx.rect_poly(0, (pk_y0 + pk_y1) / 2, pk_w, pk_d))
         m.fill('shell', [ring, pocket], -hz, -1, spec.swatch_uv('ear-white'), plane='z')
@@ -460,8 +463,10 @@ def _build_rollout(key, out):
         port_y, port_z = pk_y0 + .6, -hz + pk_h / 2
         port_panel = fx.Panel(m, port_y, 1, spec.swatch_uv('ear-white'), pk_w, pk_h, chamfer=0)
         port_panel.outer = fx.rect_poly(0, port_z, pk_w, pk_h)
+        port_points = list(sku.get('ports', {}).get('rj45', ()))
         for i in range(count):
-            fx.rj45(port_panel, (i - (count - 1) / 2) * 18, port_z, leds=('led-off', 'led-off'))
+            x = port_points[i][0] if i < len(port_points) else (i - (count - 1) / 2) * 18
+            fx.rj45(port_panel, x, port_z, leds=None if sku.get('hook_leds') else ('led-off', 'led-off'))
         # mounting plate as a ring around the pocket (the plate's centre opening clears the cable)
         r_in, r_out = min(rx, ry) * .30, min(rx, ry) * .52
         plate = [(r_out * math.cos(2 * math.pi * i / 48), r_out * math.sin(2 * math.pi * i / 48)) for i in range(48)]
@@ -481,9 +486,11 @@ def _build_rollout(key, out):
         for item in sku.get('hooks', ()):  # round APs: anchors only (top = radios/ring, ports = underside pocket wall)
             if item['plane'] == 'top':
                 m.empty(item['name'], item['x'], item['z'], hz, **item['extras'], plane='top')
+            elif item['t'] == 'led':
+                m.led_quad(item['name'], port_panel, item['x'], port_z + 3.99, item['w'], item['h'], item['sw'],
+                           plane='bottom', **item['extras'])
             else:
-                k = item['extras'].get('ordinal', 1) - 1
-                m.empty(item['name'], (k - (count - 1) / 2) * 18, port_y, port_z, **item['extras'], plane='bottom')
+                m.empty(item['name'], item['x'], port_y, port_z, **item['extras'], plane='bottom')
         objs = m.finish(fx.make_materials(sku['prefix'], sku['skin']))
         fx.export(objs, out)
         return objs

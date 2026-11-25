@@ -85,6 +85,14 @@ def test_no_made_up_100g_dr4_name():
     assert CAT["QSFP-100G-DR"].pmd == "100GBASE-DR" and CAT["QSFP-100G-DR"].lanes == 1
 
 
+def test_mikrotik_k79_rack_kit_is_catalogued_for_rb5009():
+    kit = CAT["K-79"]
+    assert kit.category == "rack-accessory"
+    assert kit.compatible_hosts == ["device:mikrotik-rb5009ug-s-in"]
+    manifest = json.loads((dt._PACKS_DIR / "modules/manifest.json").read_text(encoding="utf-8"))
+    assert manifest["assets"]["module:K-79"]["body"] == "/3d/brands/mikrotik/k79-rackmount.glb"
+
+
 # --- Cisco C8235-E-G2: NIM slot ----------------------------------------------------
 def test_c8235_nim_catalogue_and_ports():
     node = build("cisco-c8235-e-g2-access")

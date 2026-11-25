@@ -23,7 +23,7 @@
   },
   "provenance": [
     {"source": "NetGeo Blender-built MikroTik LtAP LTE7 kit chassis", "note": "Geometry authored for NetGeo; no vendor mesh, photo or texture. The vendor logo is a separate hideable mesh (trademark_pending)."},
-    {"scope": "mikrotik-ltap-lte7-fwa", "source": "https://mikrotik.com/product/ltap_lte7_kit", "note": "V for dimensions, LTE/Wi-Fi/Ethernet inventory and power. Exact visible offsets, edge assignment and colours are UNVERIFIED."},
+    {"scope": "mikrotik-ltap-lte7-fwa", "source": "https://cdn.mikrotik.com/web-assets/product_files/LtAPLTE7kit_260139.pdf", "note": "V for 170 x 162 x 40 mm, RouterOS v7, LTE Cat-7/Wi-Fi 4/Ethernet inventory, external 24 V power, passive cooling, three MiniSIM slots and two MiniPCIe slots. The official front view measures ETH1 at scale_factor 0.10925 mm/px. LTE/WLAN are integrated radios with virtual anchors and no physical-position claim; console, GPS and colour offsets remain UNVERIFIED."},
     {"source": "NetGeo Blender-built Baicells Neutrino430 chassis", "note": "Geometry authored for NetGeo; no vendor mesh, logo, photo or texture."},
     {"scope": "baicells-neutrino430", "source": "https://www.baicells.com/hubfs/Neutrino430%20eNB%20Data%20Sheet-BaiBLQ_5.0.x-01-1.pdf", "note": "V for dimensions, weight, radio characteristics and maximum power."},
     {"scope": "baicells-neutrino430", "source": "https://www.baicells.com/hubfs/Baicells%20Neutrino430%20Indoor%20eNB%20Installation%20Guide-BaiBLQ_5.0.x-01-1.pdf", "note": "V for interface/LED order and mounting; edge orientation, cooling interpretation and exact offsets remain UNVERIFIED."},

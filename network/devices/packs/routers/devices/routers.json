@@ -749,6 +749,17 @@
         }
       },
       "datasheet_note": "RB5009 body 220x125x22mm, 7x1G + 1x2.5G + 1xSFP+ and USB-A: https://mikrotik.com/product/rb5009ug_s_in (V). K-79 supports up to four units in 1U: https://mikrotik.com/product/rb5009_mount and https://cdn.mikrotik.com/web-assets/product_files/K79_230513.pdf (V). Bracket thickness, holes and port pitch are proportional visual art, not measured dimensions."
+      ,
+      "verified_accessories": [
+        {
+          "sku": "K-79",
+          "kind": "rack-mount accessory kit",
+          "metadata_only": false,
+          "dimensional_mesh": true,
+          "asset": "/3d/brands/mikrotik/k79-rackmount.glb",
+          "source": "https://mikrotik.com/product/rb5009_mount"
+        }
+      ]
     },
     {
       "id": "cisco-c8235-e-g2-access",
@@ -2146,6 +2157,8 @@
     {
       "id": "mikrotik-e50ug",
       "display_name": "MikroTik hEX refresh E50UG",
+      "fidelity": "verified",
+      "sku": "E50UG",
       "vendor": "MikroTik",
       "vendor_options": [
         "MikroTik"
@@ -2158,7 +2171,9 @@
         "hex",
         "e50ug",
         "desktop",
-        "5x-gbe"
+        "5x-gbe",
+        "routeros7",
+        "switch-chip-en7523"
       ],
       "icon": {
         "name": "router-edge",
@@ -2216,9 +2231,9 @@
           "note": "MikroTik comparison sheet: 113 x 89 x 28 mm."
         },
         "dimension_axis_mapping": {
-          "status": "UNVERIFIED",
-          "source": "https://mikrotik.com/product/hex_2024",
-          "note": "R-IND4 lists the envelope as W x D x H like the RB750Gr3 record; the MikroTik page was not read for axis labels. Not V."
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/E50UG_241013.pdf",
+          "note": "The official front view shows the 113 mm wide front face and 28 mm body height; the 89 mm value is the orthographic body depth. Dimensions are the vendor table 113 x 89 x 28 mm."
         },
         "form_factor": {
           "status": "V",
@@ -2258,7 +2273,7 @@
         "controls": {
           "status": "V",
           "source": "https://manual.mikrotik.com/hardware/hex-refresh/",
-          "note": "Reset and mode buttons are present; exact positions are UNVERIFIED."
+          "note": "Reset and mode buttons are present. The reset position is read from the official datasheet front view; the mode button is on the rear and its exact offset is not measured."
         },
         "weight": {
           "status": "UNVERIFIED",
@@ -2271,9 +2286,14 @@
           "note": "The supplied adapter's part number is not published."
         },
         "connector_offsets": {
-          "status": "UNVERIFIED",
-          "source": "https://manual.mikrotik.com/hardware/hex-refresh/",
-          "note": "Dimensioned port, USB, DC-jack and LED offsets are unpublished; panel placement would be a visual guess."
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/E50UG_241013.pdf",
+          "note": "Official front photograph measured at native 1957 x 1035 px: front-face span x=90..1861 px = 1772 px maps to 113 mm, scale_factor=0.06377 mm/px. RJ45 opening centres x=767.5, 986.5, 1209, 1429.5 and 1649 px map to x=-13.3, 0.7, 14.9, 29.0 and 43.0 mm about x=975.5 px."
+        },
+        "software": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/hex_2024",
+          "note": "RouterOS v7, license level 4. EN7523 is the Ethernet switch chip; the product remains a router, not a switch-only SKU. The pack keeps its routeros/forgeos simulation keys and routeros:7 emulation image."
         },
         "lifecycle": {
           "status": "V",
@@ -2281,7 +2301,7 @@
           "note": "Current exact refresh of the RB750Gr3; the vendor comparison sheet names RB750Gr3 as the predecessor."
         }
       },
-      "datasheet_note": "hEX refresh E50UG: five GbE ports, USB-A, DC jack plus passive PoE-in, passive cooling, no microSD (MikroTik product page, manual and comparison sheet). Converted from R-IND4 2026-10-17; chassis GLB added (GLB-IND2)."
+      "datasheet_note": "E50UG hEX refresh: 113 x 89 x 28 mm router, RouterOS v7, EN7523 Ethernet switch chip, five GbE RJ45, USB-A, external 24 V adapter plus DC jack/passive PoE-in, passive cooling, no microSD or removable PSU/fan. Official front photo measured for panel positions (verified)."
     }
   ],
   "_notes": "Migrated from network/devices/library/routers.json (v1) — ids stay bare here, the loader (backend/app/api/device_types.py) prefixes with 'routers:' when merging into the registry. capabilities_ref dropped (no capabilities.md consumer exists). snmp_oids left absent — the loader's _device_json_to_type() already falls back to the generic IF-MIB set (_IF_MIB_OIDS) when a device has none."

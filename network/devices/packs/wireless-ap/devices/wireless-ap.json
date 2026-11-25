@@ -358,6 +358,8 @@
     {
       "id": "mikrotik-cap-ax-wifi6",
       "display_name": "MikroTik cAP ax (Wi-Fi 6 budget)",
+      "fidelity": "verified",
+      "sku": "cAPGi-5HaxD2HaxD",
       "vendor": "MikroTik",
       "vendor_options": [
         "MikroTik"
@@ -368,7 +370,9 @@
         "wifi6",
         "budget",
         "isp",
-        "capsman"
+        "capsman",
+        "routeros7",
+        "switch-chip-ipq6010"
       ],
       "icon": {
         "name": "ap-wifi",
@@ -425,26 +429,42 @@
         "feed": "PoE"
       },
       "power_supply": {
-        "kind": "poe",
+        "kind": "external-adapter",
         "count": 1,
         "input": "poe",
         "redundant": false,
-        "note": "PoE-in 802.3af/at 18-57 V or DC jack; a 48 V 0.95 A adapter is included."
+        "note": "No internal PSU or fan. PoE-in 802.3af/at 18-57 V or the included 48 V 0.95 A external adapter and Gigabit PoE injector; DC-jack range is also 18-57 V."
       },
       "physical": {
         "ru": 0,
-        "form_factor": "ceiling-mount"
+        "form_factor": "ceiling-mount",
+        "width_mm": 228,
+        "depth_mm": 228,
+        "height_mm": 48,
+        "cooling": "passive",
+        "dc_jacks": 1
       },
+      "required_fans": 0,
       "field_provenance": {
         "ru": {
           "status": "V",
           "source": "https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf",
           "note": "Ceiling-mount access point, 228 x 48 mm (0 RU)."
         },
-        "port_inventory": {
-          "status": "UNVERIFIED",
+        "dimensions": {
+          "status": "V",
           "source": "https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf",
-          "note": "corrected 2026-10-10 from 1 Ethernet port to 2 x Gigabit Ethernet (eth0 PoE-in, eth1 passive PoE-out); source (V): ether1 PoE-in, ether2 passive PoE-out: https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf. Still unverified and left as is: radio speeds 574 / 1200 Mbps are not published by vendor."
+          "note": "Datasheet dimensions 228 x 48 mm."
+        },
+        "dimension_axis_mapping": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf",
+          "note": "Official square-on top view fixes the 228 mm circular diameter; the 48 mm value is the body height/thickness."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf",
+          "note": "Two 1G Ethernet ports: ether1/PoE-in and ether2/passive PoE-out. Count and connectors are V. The pack's 574/1200 Mbps per-radio max rates are not published in this datasheet and remain UNVERIFIED."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
@@ -459,15 +479,30 @@
         "psu": {
           "status": "V",
           "source": "https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf",
-          "note": "PoE-in 802.3af/at 18-57 V or DC jack; 48 V 0.95 A adapter included."
+          "note": "PoE-in 802.3af/at 18-57 V or DC jack; 48 V 0.95 A external adapter and Gigabit PoE injector included. No internal PSU or fan."
         },
         "power_supply": {
           "status": "V",
           "source": "https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "connector_offsets": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/rb_images/2249_hi_res.png",
+          "note": "Official underside view measured at 2500 x 2500 px. The 228 mm rim projects to a 4449.22 px major axis, scale_factor=0.05124 mm/px. RJ45 opening centres x=1086.5 and 1441.5 px about rim centre x=1258.77 px give x=-8.8 and +9.4 mm; corrected perspective places the row 42.2 mm from the rim centre."
+        },
+        "controls": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf",
+          "note": "The centre mode button is visible in the official top and underside views; it can be reassigned to a RouterOS script."
+        },
+        "software": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf",
+          "note": "RouterOS v7, license level 4. IPQ-6010 is the switch/wireless SoC; the product role is a CAPsMAN-capable ceiling AP, not a router SKU. The pack keeps its routeros/forgeos simulation keys and routeros:7 emulation image."
         }
       },
-      "datasheet_note": "cAP ax: Wi-Fi 6 budget, CAPsMAN-managed; cocok deployment ISP/hotspot."
+      "datasheet_note": "cAPGi-5HaxD2HaxD: 228 mm diameter x 48 mm RouterOS v7 ceiling AP, 2 x 1G RJ45 (PoE-in and passive PoE-out), Wi-Fi 6 2.4/5 GHz, internal antennas, external 48 V adapter/injector, passive cooling and centre mode button."
     },
     {
       "id": "grandstream-gwn7660",

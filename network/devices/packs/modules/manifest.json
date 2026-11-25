@@ -6,7 +6,7 @@
     "modules"
   ],
   "device_count": 0,
-  "module_count": 247,
+  "module_count": 248,
   "assets": {
     "module:A9K-24X10GE-1G-SE": {"body": "/3d/modules/a9k-24x10ge-1g-se.glb"},
     "module:A9K-4X100GE-QSFP28": {"body": "/3d/modules/a9k-4x100ge-qsfp28.glb"},
@@ -29,6 +29,7 @@
     "module:CAB-SPWR-30CM": {"body": "/3d/modules/cab-spwr-30cm.glb"},
     "module:CAB-SPWR-150CM": {"body": "/3d/modules/cab-spwr-150cm.glb"},
     "module:S+RJ10": {"body": "/3d/modules/mikrotik-splusrj10.glb"},
+    "module:K-79": {"body": "/3d/brands/mikrotik/k79-rackmount.glb"},
     "module:OS6560-BP-PX": {"body": "/3d/modules/os6560-bp-px.glb"},
     "module:JPSU-1600-C-AC-AFO": {"body": "/3d/modules/jpsu-1600-c-ac-afo.glb"},
     "module:EX4400-EM-4S": {"body": "/3d/modules/ex4400-em-4s.glb"},

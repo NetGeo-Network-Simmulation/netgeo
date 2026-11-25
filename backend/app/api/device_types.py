@@ -141,9 +141,9 @@ class DeviceType(BaseModel):
     evidence_tier: Literal["V", "Mixed", "Unverified", "Core"] = "Core"
     # "unknown" unless the pack states it (`lifecycle_status` backed by a V `field_provenance.lifecycle`).
     lifecycle_status: Literal["current", "eos", "unknown"] = "unknown"
-    # 3D model fidelity (C-3D13): "verified" only when the pack says so (the device passed the full blender-for-3d-devices
-    # checklist, evidence in network/devices/evidence/); every other device is a "preview" model with no identical-to-hardware claim.
-    fidelity: Literal["preview", "verified"] = "preview"
+    # 3D model fidelity: verified = dimensions/inventory and positions measured from an official image;
+    # spec-verified = dimensions/inventory from the SKU page and positions from a measured same-family sibling.
+    fidelity: Literal["preview", "verified", "spec-verified"] = "preview"
     # C-3D13d: how a verified port layout was confirmed (vendor figure, or >=2 independent third-party sources); badge stays "verified"
     verification_tier: Literal["vendor", "third-party"] = "vendor"
     placement: Literal["indoor", "outdoor"] = "indoor"
@@ -354,7 +354,7 @@ def _device_json_to_type(pack_id: str, dev: dict, manifest: dict | None = None) 
         power_supply=dev["power_supply"] if isinstance(dev.get("power_supply"), dict) else None,
         evidence_tier=_evidence_tier(dev),
         lifecycle_status=_lifecycle(dev),
-        fidelity="verified" if dev.get("fidelity") == "verified" else "preview",
+        fidelity=dev.get("fidelity") if dev.get("fidelity") in ("verified", "spec-verified") else "preview",
         verification_tier="third-party" if dev.get("verification_tier") == "third-party" else "vendor",
         placement=_placement(dev),
         l3_capable=bool({"l3", "l3-lite", "layer3"} & set(dev.get("tags") or ())) or str(dev.get("subcategory", "")).endswith("l3"),

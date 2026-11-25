@@ -1,0 +1,26 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "K-79",
+      "display_name": "MikroTik RB5009/L009 rackmount kit K-79",
+      "vendor": "MikroTik",
+      "category": "rack-accessory",
+      "compatible_hosts": [
+        "device:mikrotik-rb5009ug-s-in"
+      ],
+      "field_provenance": {
+        "identity_compatibility": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/rb5009_mount",
+          "note": "MikroTik identifies K-79 as the RB5009/L009 kit and states that four indoor units fit one 1U rack space."
+        },
+        "visual_geometry": {
+          "status": "V",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/K79_230513.pdf",
+          "note": "The assembly sheet establishes the two side brackets and EIA rack width; the tracked GLB models the brackets and device-mount anchors."
+        }
+      }
+    }
+  ]
+}
