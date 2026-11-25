@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ConfigWorkspace } from './ConfigWorkspace';
+import { ToastProvider } from '@/components/ui/Toast';
 import { useUiStore } from '@/store/uiStore';
 import { useTopologyStore } from '@/store/topologyStore';
 
@@ -11,6 +12,7 @@ const api = vi.hoisted(() => ({
   nodes: [{ id: 'n1', name: 'r1', kind: 'router', nos: 'frr', mode: 'emul', config_ref: 'a1' }],
   artifacts: [{ id: 'a1', node_id: 'n1', vendor: 'frr', format: 'cli', content: 'hostname r1' }],
   apply: vi.fn(),
+  download: vi.fn(),
 }));
 vi.mock('@/api/client', () => ({
   projectsApi: {
@@ -21,7 +23,7 @@ vi.mock('@/api/client', () => ({
     forNode: async () => api.artifacts,
     diff: async () => ({ changed: false }),
     exportProject: async () => ({ configs: {} }),
-    downloadProjectConfigs: vi.fn(),
+    downloadProjectConfigs: (...args: unknown[]) => api.download(...args),
     apply: (...args: unknown[]) => api.apply(...args),
   },
 }));
@@ -36,7 +38,11 @@ async function mount() {
   root = createRoot(container);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () => {
-    root.render(<QueryClientProvider client={client}><ConfigWorkspace /></QueryClientProvider>);
+    root.render(
+      <QueryClientProvider client={client}>
+        <ToastProvider><ConfigWorkspace /></ToastProvider>
+      </QueryClientProvider>,
+    );
   });
   for (let i = 0; i < 10 && container.textContent?.includes('Loading'); i++) {
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
@@ -49,11 +55,34 @@ beforeEach(() => {
   api.nodes = [{ id: 'n1', name: 'r1', kind: 'router', nos: 'frr', mode: 'emul', config_ref: 'a1' }];
   api.artifacts = [{ id: 'a1', node_id: 'n1', vendor: 'frr', format: 'cli', content: 'hostname r1' }];
   api.apply.mockReset().mockResolvedValue({ project_id: 'p1', node_id: 'n1', artifact_id: 'a1' });
+  api.download.mockReset().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: vi.fn().mockResolvedValue(undefined) },
+  });
   useUiStore.setState({ projectId: 'p1', viewMode: 'config', drawerOpen: false });
 });
 afterEach(() => { act(() => root.unmount()); container.remove(); });
 
 describe('Config Center emulated apply', () => {
+  it('reports copy success/failure and export initiation with toasts', async () => {
+    await mount();
+    const button = (label: string) => Array.from(container.querySelectorAll('button'))
+      .find((b) => b.textContent?.includes(label)) as HTMLButtonElement;
+
+    await act(async () => { button('Copy').click(); await Promise.resolve(); });
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('hostname r1');
+    expect(container.querySelector('[data-toast="success"]')?.textContent).toContain('Copied');
+
+    vi.mocked(navigator.clipboard.writeText).mockRejectedValueOnce(new Error('denied'));
+    await act(async () => { button('Copy').click(); await Promise.resolve(); });
+    expect(container.querySelector('[data-toast="error"]')?.textContent).toContain('Copy failed');
+
+    await act(async () => { button('Export vendor config').click(); await Promise.resolve(); });
+    expect(api.download).toHaveBeenCalledWith('p1', undefined);
+    expect(container.textContent).toContain('Vendor config download started');
+  });
+
   it.each(['dark', 'light'] as const)('applies once and opens the existing console in %s', async (theme) => {
     useUiStore.getState().setTheme(theme);
     const button = await mount();

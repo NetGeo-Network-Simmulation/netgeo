@@ -119,6 +119,63 @@ def test_try_webview_falls_back_when_backend_start_fails(monkeypatch, capsys):
     assert "webkit2gtk4.1" in capsys.readouterr().err
 
 
+def test_qt_feature_permission_uses_policy_enums_for_clipboard_and_media():
+    class Policy:
+        PermissionGrantedByUser = object()
+        PermissionDeniedByUser = object()
+
+    class Feature:
+        MediaAudioCapture = object()
+        MediaVideoCapture = object()
+        MediaAudioVideoCapture = object()
+        ClipboardSanitizedWrite = object()
+        ClipboardReadWrite = object()
+        Notifications = object()
+
+    class Page:
+        def __init__(self):
+            self.calls = []
+
+        def setFeaturePermission(self, url, feature, decision):
+            self.calls.append((url, feature, decision))
+
+    page = Page()
+    for feature in (
+        Feature.ClipboardSanitizedWrite,
+        Feature.ClipboardReadWrite,
+        Feature.MediaAudioCapture,
+        Feature.MediaVideoCapture,
+        Feature.MediaAudioVideoCapture,
+    ):
+        assert launcher._apply_qt_feature_permission(
+            page, "http://127.0.0.1", feature, Policy, Feature, lambda *_: None
+        )
+    assert launcher._apply_qt_feature_permission(
+        page, "http://127.0.0.1", Feature.Notifications, Policy, Feature, lambda *_: None
+    )
+    assert [call[2] for call in page.calls] == [Policy.PermissionGrantedByUser] * 5 + [
+        Policy.PermissionDeniedByUser
+    ]
+
+    class MissingFeature:
+        pass
+
+    # members missing from this Qt build: the request is still answered (denied), never left hanging
+    assert launcher._apply_qt_feature_permission(
+        page, "http://127.0.0.1", Feature.Notifications, Policy, MissingFeature, lambda *_: None
+    )
+    assert page.calls[-1][2] is Policy.PermissionDeniedByUser
+
+
+def test_webview_downloads_are_enabled_for_native_window():
+    class Webview:
+        settings = {"ALLOW_DOWNLOADS": False}
+
+    fake = Webview()
+    assert launcher._enable_webview_downloads(fake, lambda *_: None)
+    assert fake.settings["ALLOW_DOWNLOADS"] is True
+
+
 def test_main_version_flag_prints_and_exits_without_serving(monkeypatch, capsys):
     """`netgeo --version` must not bind a port or start uvicorn."""
     monkeypatch.setattr(sys, "argv", ["netgeo", "--version"])

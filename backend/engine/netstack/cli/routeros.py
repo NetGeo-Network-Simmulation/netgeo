@@ -41,6 +41,7 @@ from ipaddress import IPv4Address, IPv4Interface, IPv4Network, ip_address
 from typing import TYPE_CHECKING
 
 from engine.netstack.cli.runcfg import RunningConfig
+from engine.netstack.protocols.bgp import default_router_id
 from engine.netstack.protocols.ospf import OspfProcess
 from engine.netstack.routing import Route, Router
 
@@ -245,8 +246,11 @@ def _cfg_rows(rc: RunningConfig, path: tuple[str, ...], m: Menu) -> list[Row]:
     rows = []
     for i, ln in enumerate(rc.lines):
         p = _parse_line(ln)
-        if p and p[0] == path and p[1] == want:
+        template_set = path == ("routing", "bgp", "template") and p and p[1] == "set" and len(p[3]) == 1
+        if p and p[0] == path and (p[1] == want or template_set):
             st = {k: unq(v) for k, v in p[2]}
+            if template_set:
+                st = {"name": unq(p[3][0]), **st}
             rows.append(Row(st, flags="X" if st.get("disabled") in _YES else "", line=i))
     return rows
 
@@ -330,16 +334,26 @@ def _ident_rows(s: CliSession, cfg: list[Row]) -> list[Row]:
 
 
 def _ospf_instance_rows(s: CliSession, cfg: list[Row]) -> list[Row]:
+    proc = next((p for p in getattr(s.device, "processes", []) if getattr(p, "proto", "") == "ospf"), None)
+    effective_rid = proc.router_id if proc is not None else default_router_id(s.device)
     for row in cfg:
         # RouterOS defaults an OSPF instance to v2.  Show the effective
-        # value even when it was omitted from the add command.
+        # values even when they were omitted from the add command.
         row.props.setdefault("version", "2")
+        row.props.setdefault("router-id", effective_rid)
     return cfg
+
+
+def _bgp_template_rows(s: CliSession, cfg: list[Row]) -> list[Row]:
+    """RouterOS 7 ships one undeletable template named ``default``."""
+    default = next((r for r in cfg if r.stored.get("name") == "default"), Row({"name": "default"}))
+    return [default, *(r for r in cfg if r is not default)]
 
 
 _EXT = {("system", "identity"): _ident_rows, ("ip", "address"): _addr_rows, ("ip", "route"): _route_rows, ("interface",): _if_rows,
         ("interface", "ethernet"): _if_rows,
-        ("routing", "ospf", "instance"): _ospf_instance_rows}
+        ("routing", "ospf", "instance"): _ospf_instance_rows,
+        ("routing", "bgp", "template"): _bgp_template_rows}
 
 
 def rows_of(s: CliSession, path: tuple[str, ...]) -> list[Row]:
@@ -704,7 +718,12 @@ def _add(s: CliSession, path: tuple[str, ...], m: Menu, args: list[tuple[str, in
 
 def _materialize(s: CliSession, path: tuple[str, ...], rows: list[Row], r: Row) -> None:
     """A row that exists only in the sim becomes a config line the first time it is edited."""
-    r.line = _insert(s.runcfg, rows, path, f"/{' '.join(path)} add " + " ".join(_fmt(k, v) for k, v in r.stored.items()))
+    if path == ("routing", "bgp", "template") and r.stored.get("name") == "default":
+        vals = [_fmt(k, v) for k, v in r.stored.items() if k != "name"]
+        line = f"/routing bgp template set default{' ' if vals else ''}{' '.join(vals)}"
+    else:
+        line = f"/{' '.join(path)} add " + " ".join(_fmt(k, v) for k, v in r.stored.items())
+    r.line = _insert(s.runcfg, rows, path, line)
 
 
 def _split_args(m: Menu, verb: str, args: list[tuple[str, int]]) -> tuple[str | None, list[tuple[str, int]]]:
@@ -748,6 +767,11 @@ def _mutate(s: CliSession, path: tuple[str, ...], m: Menu, verb: str, args: list
         old = dict(r.stored)
         if r.line is None:
             _materialize(s, path, rows, r)
+        elif path == ("routing", "bgp", "template") and r.stored.get("name") == "default":
+            parsed = _parse_line(rc.lines[r.line])
+            if parsed and parsed[1] == "add":
+                vals = [_fmt(k, v) for k, v in parsed[2] if k != "name"]
+                rc.lines[r.line] = f"/routing bgp template set default{' ' if vals else ''}{' '.join(vals)}"
         _edit(rc, r.line, dict(changes))
         r.stored = {k: unq(v) for k, v in _parse_line(rc.lines[r.line])[2]}   # type: ignore[index]
         _resync(s, path, old, r.stored)
@@ -833,7 +857,11 @@ def _ping(s: CliSession, args: list[tuple[str, int]]) -> str:
         return f"failure: {exc}\n"
     d = rep.as_dict()
     out = ["  SEQ HOST                                     SIZE TTL TIME       STATUS"]
-    out += [f"{n:>5} {dst!s:<40} {56:>4} {64:>3} {_ms(r)}" for n, r in enumerate(d["rtts_ms"])]
+    ttls = d.get("reply_ttls") or [64] * len(d["rtts_ms"])
+    out += [
+        f"{n:>5} {dst!s:<40} {56:>4} {ttl:>3} {_ms(r)}"
+        for n, (r, ttl) in enumerate(zip(d["rtts_ms"], ttls))
+    ]
     out += [f"{n:>5} {dst!s:<40}                 timeout" for n in range(len(d["rtts_ms"]), d["sent"])]
     tail = f"    sent={d['sent']} received={d['received']} packet-loss={d['loss_pct']:.0f}%"
     if d["min_ms"] is not None:

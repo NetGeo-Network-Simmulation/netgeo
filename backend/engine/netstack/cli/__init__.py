@@ -478,6 +478,37 @@ class CliSession:
                     f"{uptime_text(p['up_since'], self.display_now):<8} {p['state']:<13} {p['prefixes_received']}"
                 )
             return "\n".join(rows) + "\n"
+        if dev.nos == "frr" and low.startswith("show ip bgp neighbors "):
+            proc = self._proc("bgp")
+            if proc is None:
+                return "% BGP is not running\n"
+            words = low.split()
+            try:
+                peer_ip = IPv4Address(words[4])
+            except (IndexError, ValueError):
+                return "% No such neighbor\n"
+            summary = next((r for r in proc.summary_rows() if r["neighbor"] == str(peer_ip)), None)
+            if summary is None:
+                return "% No such neighbor\n"
+            peer = proc.peers[peer_ip]
+            link = "external" if peer.remote_asn != proc.asn else "internal"
+            up = uptime_text(summary["up_since"], self.display_now)
+            return (
+                f"BGP neighbor is {peer_ip}, remote AS {peer.remote_asn}, local AS {proc.asn}, {link} link\n"
+                f"  BGP version 4, remote router ID {peer.router_id or 'unknown'}\n"
+                f"  BGP state = {summary['state'].capitalize()}, up for {up}\n"
+                f"  Last read 00:00:00, Last write 00:00:00\n"
+                "  Neighbor capabilities:\n"
+                "    4 Byte AS: advertised and received\n"
+                "    Route refresh: advertised and received\n"
+                "  Message statistics:\n"
+                "                         Inq outq  Up/Down State       PfxRcd PfxAcc\n"
+                f"    {peer_ip!s:<20} {0:>3} {0:>4} {up:>7} {summary['state'].capitalize():<11} "
+                f"{summary['prefixes_received']:<6} {summary['prefixes_received']}\n"
+                "  For address family: IPv4 Unicast\n"
+                f"  {summary['prefixes_received']} accepted prefixes\n"
+                f"  Message received: {summary['msgs_in']}, sent: {summary['msgs_out']}\n"
+            )
         if low.startswith(("show etherchannel", "show lacp")):
             from engine.netstack.lag import LagInterface
 

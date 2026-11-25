@@ -30,6 +30,7 @@ import { useTopologyStore } from '@/store/topologyStore';
 import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
 import { Select } from '@/components/ui/Select';
 import { HScrollToolbar } from '@/components/shell/HScrollToolbar';
+import { useToast } from '@/components/ui/Toast';
 import { cn } from '@/lib/cn';
 import { isEmulatedRouterNos } from '@/lib/emulNos';
 import { kindLabel } from '@/components/icons/NetworkDeviceIcon';
@@ -79,6 +80,7 @@ export function ConfigWorkspace() {
   const setViewMode = useUiStore((s) => s.setViewMode);
   const setDrawerTab = useUiStore((s) => s.setDrawerTab);
   const selectNode = useTopologyStore((s) => s.select);
+  const toast = useToast();
   const [tab, setTab] = useState<Tab>('running');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [vendor, setVendor] = useState('');
@@ -174,11 +176,25 @@ export function ConfigWorkspace() {
   const exportText = selected ? exportQ.data?.configs[selected.name] ?? '' : '';
   const copyText = tab === 'running' ? runningText : tab === 'diff' ? diffQ.data?.diff ?? '' : exportText;
 
-  const copy = () => {
+  const copy = async () => {
     if (!copyText) return;
-    void navigator.clipboard.writeText(copyText);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1200);
+    try {
+      await navigator.clipboard.writeText(copyText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1200);
+      toast.success('Copied');
+    } catch {
+      toast.error('Copy failed. Clipboard access was denied.');
+    }
+  };
+
+  const exportConfigs = async () => {
+    try {
+      await configsApi.downloadProjectConfigs(projectId, vendor || undefined);
+      toast.success('Vendor config download started');
+    } catch {
+      toast.error('Export failed. Try again.');
+    }
   };
 
   return (
@@ -249,7 +265,7 @@ export function ConfigWorkspace() {
           {/* Primary actions stay pinned: at narrow widths the scroll chevron used to cover them (RC12 UI-07). */}
           <div className="flex shrink-0 items-center gap-3">
   <button
-    onClick={copy}
+    onClick={() => void copy()}
     disabled={!copyText}
     className="flex shrink-0 items-center gap-2 rounded-full border border-fg/10 px-3 py-1.5 text-xs font-medium text-fg/85 transition-colors hover:bg-fg/5 disabled:opacity-40"
   >
@@ -257,7 +273,7 @@ export function ConfigWorkspace() {
     Copy
   </button>
   <button
-    onClick={() => configsApi.downloadProjectConfigs(projectId, vendor || undefined)}
+    onClick={() => void exportConfigs()}
     className="flex shrink-0 items-center gap-2 rounded-full bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-soft"
   >
     <Download className="h-4 w-4" aria-hidden />

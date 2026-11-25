@@ -38,6 +38,7 @@ class PingReport:
     received: int = 0
     errors: list[str] = field(default_factory=list)
     rtts_ms: list[float] = field(default_factory=list)
+    reply_ttls: list[int] = field(default_factory=list)
     _sent_at: dict[int, float] = field(default_factory=dict)
     done: bool = False
 
@@ -56,6 +57,7 @@ class PingReport:
             "received": self.received,
             "loss_pct": self.loss_pct,
             "rtts_ms": [round(r, 3) for r in rtts],
+            "reply_ttls": list(self.reply_ttls),
             "min_ms": round(min(rtts), 3) if rtts else None,
             "avg_ms": round(sum(rtts) / len(rtts), 3) if rtts else None,
             "max_ms": round(max(rtts), 3) if rtts else None,
@@ -272,6 +274,7 @@ class Network:
             if sent_at is not None:
                 rep.received += 1
                 rep.rtts_ms.append((self.now - sent_at) * 1000.0)
+                rep.reply_ttls.append(int(getattr(pkt, "ttl", getattr(pkt, "hop_limit", 64))))
                 if rep.received + len(rep.errors) >= rep.sent:
                     rep.done = True
             return
