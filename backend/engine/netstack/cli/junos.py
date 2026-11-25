@@ -1084,7 +1084,7 @@ _RT_PROTOS = ("bgp", "direct", "isis", "local", "ospf", "rip", "static")
 
 
 def _age(s: CliSession) -> str:
-    t = int(s.net.now)
+    t = int(s.display_now)
     return f"{t // 3600:02d}:{t % 3600 // 60:02d}:{t % 60:02d}"
 
 

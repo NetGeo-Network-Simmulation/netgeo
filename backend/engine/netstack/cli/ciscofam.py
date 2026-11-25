@@ -366,5 +366,5 @@ def route_rows(s: CliSession, vrf: str | None = None) -> list[dict]:
 
 
 def uptime(s: CliSession) -> str:
-    t = int(s.net.now)
+    t = int(s.display_now)
     return f"{t // 3600:02d}:{t % 3600 // 60:02d}:{t % 60:02d}"
