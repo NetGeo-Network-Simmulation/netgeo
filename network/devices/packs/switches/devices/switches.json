@@ -2973,13 +2973,6 @@
         "psu": "2+2 hot-swap 2000 W",
         "feed": "AC 100-240 V or DC 180-300 V"
       },
-      "power_supply": {
-        "kind": "hot-swap-bays-unmodelled",
-        "count": 4,
-        "input": "ac-hvdc",
-        "redundant": true,
-        "note": "2+2 redundant, four hot-swappable 2000 W bays, 100-240 VAC auto-ranging 47-63 Hz or 180-300 VDC; part numbers and physical bay layout are not published, so no bays or modules are modelled."
-      },
       "slots": [
         {
           "id": "psu1",
@@ -3081,10 +3074,19 @@
           "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls_datasheet_DS5000.pdf",
           "note": "DS5000 datasheet on celestica.com: \"2+2 redundant, hot swappable 2000W PSUs\", 100-240VAC auto-ranging 47-63Hz or 180-300VDC. Promoted 2026-10-25."
         },
-        "power_supply": {
+        "psu_slots": {
           "status": "V",
-          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls_datasheet_DS5000.pdf",
-          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/celestica-documentation-portal/DS5000_installation_guide_v1.pdf",
+          "note": "Installation guide page 6, Figure 2: four hot-swap 2000 W PSU bays (PSU1-4) at the rear; evidence network/devices/evidence/celestica-ds5000.md."
+        },
+        "psu_default": {
+          "status": "UNVERIFIED",
+          "note": "No PSU or blank part numbers are published, so no default module is modelled in the bays."
+        },
+        "hot_swappable": {
+          "status": "V",
+          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/celestica-documentation-portal/DS5000_installation_guide_v1.pdf",
+          "note": "Installation guide: PSU and fan modules are hot-swappable FRUs."
         },
         "cooling": {
           "status": "V",
@@ -3174,13 +3176,6 @@
         "psu": "1+1 hot-swap",
         "feed": "AC"
       },
-      "power_supply": {
-        "kind": "hot-swap-bays-unmodelled",
-        "count": 2,
-        "input": "ac",
-        "redundant": true,
-        "note": "1+1 hot-swappable AC supplies with 0:1 / 1:1 operating modes; the wattage and part numbers are not published, so no bays or modules are modelled."
-      },
       "slots": [
         {
           "id": "psu1",
@@ -3215,6 +3210,20 @@
         "usb_ports": 2
       },
       "field_provenance": {
+        "psu_slots": {
+          "status": "V",
+          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls__datasheet_ES1500.pdf",
+          "note": "PSU bays modelled from the vendor source; evidence network/devices/evidence/celestica-es1500-48.md (3D batch 1)."
+        },
+        "psu_default": {
+          "status": "UNVERIFIED",
+          "note": "No PSU or blank part number is modelled for these bays; see the evidence file."
+        },
+        "hot_swappable": {
+          "status": "V",
+          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls__datasheet_ES1500.pdf",
+          "note": "Hot-swap FRUs per the vendor source; evidence network/devices/evidence/celestica-es1500-48.md (3D batch 1)."
+        },
         "dimensions": {
           "status": "V",
           "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls__datasheet_ES1500.pdf",
@@ -3249,11 +3258,6 @@
           "status": "V",
           "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls__datasheet_ES1500.pdf",
           "note": "1+1 hot-swappable AC supplies, 0:1 / 1:1 modes (datasheet p.1); the rating is not published."
-        },
-        "power_supply": {
-          "status": "V",
-          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls__datasheet_ES1500.pdf",
-          "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
         },
         "cooling": {
           "status": "V",
