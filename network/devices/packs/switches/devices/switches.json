@@ -1211,6 +1211,7 @@
     },
     {
       "id": "netgear-m4300-52g-poe-plus",
+      "fidelity": "verified",
       "display_name": "Netgear M4300-52G-PoE+ (GSM4352PA)",
       "vendor": "Netgear",
       "vendor_options": [
@@ -2910,6 +2911,7 @@
     },
     {
       "id": "celestica-ds5000",
+      "fidelity": "verified",
       "display_name": "Celestica DS5000 (64x800G Spine)",
       "vendor": "Celestica",
       "vendor_options": [
@@ -2978,6 +2980,64 @@
         "redundant": true,
         "note": "2+2 redundant, four hot-swappable 2000 W bays, 100-240 VAC auto-ranging 47-63 Hz or 180-300 VDC; part numbers and physical bay layout are not published, so no bays or modules are modelled."
       },
+      "slots": [
+        {
+          "id": "psu1",
+          "slot_type": "psu",
+          "position": "rear",
+          "group": "power",
+          "hot_swappable": true,
+          "accepts": ["psu"]
+        },
+        {
+          "id": "psu2",
+          "slot_type": "psu",
+          "position": "rear",
+          "group": "power",
+          "hot_swappable": true,
+          "accepts": ["psu"]
+        },
+        {
+          "id": "psu3",
+          "slot_type": "psu",
+          "position": "rear",
+          "group": "power",
+          "hot_swappable": true,
+          "accepts": ["psu"]
+        },
+        {
+          "id": "psu4",
+          "slot_type": "psu",
+          "position": "rear",
+          "group": "power",
+          "hot_swappable": true,
+          "accepts": ["psu"]
+        },
+        {
+          "id": "fan1",
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "hot_swappable": true,
+          "accepts": ["fan"]
+        },
+        {
+          "id": "fan2",
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "hot_swappable": true,
+          "accepts": ["fan"]
+        },
+        {
+          "id": "fan3",
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "hot_swappable": true,
+          "accepts": ["fan"]
+        }
+      ],
       "physical": {
         "ru": 2,
         "form_factor": "2U-rackmount, 438.5x750x87mm",
@@ -3056,6 +3116,7 @@
     },
     {
       "id": "celestica-es1500-48",
+      "fidelity": "verified",
       "display_name": "Celestica ES1500-48 (48x2.5G Access)",
       "vendor": "Celestica",
       "vendor_options": [
@@ -3120,6 +3181,28 @@
         "redundant": true,
         "note": "1+1 hot-swappable AC supplies with 0:1 / 1:1 operating modes; the wattage and part numbers are not published, so no bays or modules are modelled."
       },
+      "slots": [
+        {
+          "id": "psu1",
+          "slot_type": "psu",
+          "position": "rear",
+          "group": "power",
+          "hot_swappable": true,
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "psu2",
+          "slot_type": "psu",
+          "position": "rear",
+          "group": "power",
+          "hot_swappable": true,
+          "accepts": [
+            "psu"
+          ]
+        }
+      ],
       "physical": {
         "ru": 1,
         "form_factor": "1U-fixed, 438.2x395.6x43.4mm",
@@ -4419,6 +4502,7 @@
     },
     {
       "id": "juniper-ex4400-48p",
+      "fidelity": "verified",
       "display_name": "Juniper EX4400-48P (48-port PoE-bt Access Switch)",
       "vendor": "Juniper",
       "vendor_options": [
@@ -4451,16 +4535,31 @@
       },
       "ports": [
         {
-          "pattern": "ge-0/0/{n}",
-          "count": 48,
+          "pattern": "ge-0/0/0",
+          "count": 1,
           "type": "eth",
           "speed_mbps": 1000,
           "poe": true,
           "role": "access"
         },
         {
-          "pattern": "et-0/0/{n}",
-          "count": 2,
+          "pattern": "ge-0/0/{n}",
+          "count": 47,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "poe": true,
+          "role": "access"
+        },
+        {
+          "pattern": "et-0/0/0",
+          "count": 1,
+          "type": "qsfp",
+          "speed_mbps": 100000,
+          "role": "uplink"
+        },
+        {
+          "pattern": "et-0/0/1",
+          "count": 1,
           "type": "qsfp",
           "speed_mbps": 100000,
           "role": "uplink"

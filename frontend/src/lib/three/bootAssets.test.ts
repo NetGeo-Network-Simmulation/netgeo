@@ -392,7 +392,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     },
     {
       slug: 'celestica-ds5000', family: 'chassis-celestica-ds5000', pack: 'switches', h: 0.087, l: 0.750,
-      bays: ['psu_bay_1', 'psu_bay_2', 'psu_bay_3', 'psu_bay_4', ...Array.from({ length: 5 }, (_, i) => `fan_bay_${i + 1}`)],
+      bays: ['psu_bay_1', 'psu_bay_2', 'psu_bay_3', 'psu_bay_4', ...Array.from({ length: 3 }, (_, i) => `fan_bay_${i + 1}`)],
     },
     { slug: 'celestica-es1500-48', family: 'chassis-celestica-es1500-48', pack: 'switches', h: 0.0434, l: 0.3956, bays: ['psu_bay_1', 'psu_bay_2'] },
     {
