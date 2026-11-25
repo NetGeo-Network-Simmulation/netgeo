@@ -1101,11 +1101,11 @@ def _control_fascia(p, x, z, w, h, screen_w, screen_h):
     p.m.wall('cavity-wall', screen, top, back, inward=True)
     p.m.fill('detail', [screen], back, p.side, 'card-slot')
     # Screen content is an authored status cue, not copied vendor artwork.
-    display_y = p.inn(1.75)
-    p.m.box('led-blue', (x, display_y, screen_z), (screen_w - 5, .28, screen_h - 5), skip=p.back)
+    display_y = p.inn(1.72)
+    p.m.box('led-blue', (x, display_y, screen_z), (screen_w - 2.4, .22, screen_h - 2.4), skip=p.back)
     for dz, width in ((6.0, .54), (1.5, .72), (-3.0, .43)):
-        p.m.box('usb-white', (x - screen_w * .07, p.inn(1.55), screen_z + dz),
-                (screen_w * width, .16, 1.2), skip=p.back)
+        p.m.box('usb-white', (x - screen_w * .07, p.inn(1.54), screen_z + dz),
+                (screen_w * width, .14, 1.3), skip=p.back)
     key_y = p.inn(.08)
     pitch = min(13.0, (w - 24.0) / 4)
     for i in range(5):

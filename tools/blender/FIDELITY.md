@@ -24,8 +24,10 @@ only generated labels and vent patterns. Each logo is a generated transparent
 PNG on a separate object and material named `logo`, so the runtime can hide it.
 Any manifest entry using one must set `trademark_pending: true`; its pack rights
 notice must say permission is pending and that the logo is outside Apache-2.0.
-Vendor atlases are capped at 1024 px wide. Repeated primitive faces are merged
-by material, so each chassis exports as one primitive per skin layer.
+Vendor atlases default to 1024 px wide; dense 1U faces with small silkscreen may
+opt into 4096 px, and panel regions carry a 24 px gutter so mip levels do not
+blend rear/top art into the front. Repeated primitive faces are merged by
+material, so each chassis exports as one primitive per skin layer.
 
 Rear FRUs are separate GLBs under `public/3d/modules/`. A host exposes empty
 nodes named `psu_bay_<n>` / `fan_bay_<n>` at the exterior bay face; every FRU's

@@ -131,8 +131,10 @@ def _ordinal(name: str) -> int:
     return max(last - 1, 0) if _ONE_BASED.fullmatch(name) else last
 
 
-def pattern_base(pat: str) -> int:
+def pattern_base(pat: str, explicit: object = None) -> int:
     """First ``{n}`` of a pack port pattern that declares no ``base``: 0 for slot-0 paths and Linux ``eth``, else 1."""
+    if explicit is not None:
+        return int(explicit)
     return 0 if re.match(r"[A-Za-z0-9-]*?0/|eth\{n\}", pat) else 1
 
 
@@ -152,7 +154,7 @@ def pack_port_names(ports: list[dict] | None, nos: str) -> list[tuple[str, int]]
     for p in ports or []:
         pat, count = p.get("pattern", ""), int(p.get("count") or 1)
         if "{n}" in pat:
-            base = pattern_base(pat)
+            base = pattern_base(pat, p.get("base"))
             cand = [pat.format(n=base + i) for i in range(count)]
         else:
             cand = [pat] * (count == 1)

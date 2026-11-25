@@ -331,7 +331,11 @@ export interface AutoRackPlacement {
   rack: string;
   ru_start: number;
   ru_span: number;
+  /** Verified watts counted toward the rack totals. */
   watts: number;
+  /** Best pack figure for display, even when provenance keeps it out of totals. */
+  power_w?: number | null;
+  power_status?: 'verified' | 'unverified' | 'not-published' | 'unknown';
 }
 export interface AutoRackRejection {
   node_id: string;

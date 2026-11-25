@@ -3,9 +3,9 @@
  * only physical-plant renderer now (the old 2D elevation panel is deleted;
  * this owns rack/site creation too, moved over from that panel).
  *
- * Owns one WebGL renderer and one orthographic camera on a fixed POV
- * (permintaan Surya: az 7° / elev 4° / scale 1.40 — see POV below): no
- * perspective convergence, no user-adjustable zoom/elevation. The scene
+ * Owns one WebGL renderer and one orthographic camera. The POV stays
+ * orthographic at az 7° / elev 4°; users can zoom toward the cursor and pan
+ * around the rack without changing that fixed elevation. The scene
  * graph itself lives in lib/three/rack3d; the translation from the
  * project's real topology into that scene graph's input lives in
  * lib/three/plantAdapter (NG-PH3D P1).
@@ -25,7 +25,7 @@
 import { HotSwapAnimator, diffMounts } from '@/lib/three/hotSwapAnim';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Boxes, Cable, DoorClosed, Move, Plus, Server, SlidersHorizontal, Tag, Undo2, X, Zap } from 'lucide-react';
+import { AlertTriangle, Boxes, Cable, DoorClosed, Move, Plus, RotateCcw, Server, SlidersHorizontal, Tag, Undo2, X, Zap } from 'lucide-react';
 import * as THREE from 'three';
 import type { Interface, NodeKind, Rack, Topology } from '@/api/types';
 import { autoRackApi, deviceTypesApi, linksApi, modulesApi, nodesApi, physicalApi, projectsApi, type ApiError, type AutoRackPreview, type DeviceType } from '@/api/client';
@@ -48,7 +48,9 @@ import { loadAssetFamilies, loadBrandAssets } from '@/lib/three/bootAssets';
 import { loadRackAssets } from '@/lib/three/rackAssets';
 import { loadModuleAssets } from '@/lib/three/moduleAssets';
 import { createRackRenderScheduler, rackPixelRatio } from '@/lib/three/rackRenderScheduler';
+import { panCameraByPixels, zoomCameraAtCursor, type RackCameraPose } from '@/lib/three/rackCamera';
 import { beginInteraction, endInteraction } from '@/hooks/useInteractionQuality';
+import { plantToolbarLayout } from '@/lib/dockLayout';
 import { mountElevationM, structureSpecFor } from '@/lib/three/outdoorPlacement';
 import { RackDevicePicker } from './RackDevicePicker';
 import { UnrackedDevicesPanel } from './UnrackedDevicesPanel';
@@ -107,8 +109,8 @@ function webglAvailable(): boolean {
   }
 }
 
-// Fixed POV (permintaan Surya): azimuth 7°, elevation 4° — no free camera,
-// no user-adjustable zoom/elevation. `dist` is the camera's fixed physical
+// Fixed POV (permintaan Surya): azimuth 7°, elevation 4°. Zoom and pan change
+// the look-at point and orthographic span, not the viewing angle. `dist` is the camera's fixed physical
 // distance from the rack; `span` (the frustum half-height input to
 // spanFor()) is what "scale" means here. 1.05 (was 1.4): frustumSpan()
 // already returns the exact-fit half-height for the rack itself (2026-09-04
@@ -128,7 +130,7 @@ const RACK_SIZES = [10, 12, 18, 24, 36, 42, 48];
 
 type Mode = 'cable' | 'adddev' | null;
 type Face = 'front' | 'back';
-type CameraPose = { az: number; span: number; cx: number; cy: number };
+type CameraPose = RackCameraPose;
 
 /** Null means "follow the viewed site"; an empty string is an intentional
  *  choice of the no-site bucket. Keeping those states distinct prevents a
@@ -156,6 +158,8 @@ const KIND_BY_ICON: Record<string, NodeKind> = {
 
 export function Rack3DElevationPanel() {
   const projectId = useUiStore((s) => s.projectId);
+  const anim = useUiStore((s) => s.plantAnimate);
+  const setPlantAnimate = useUiStore((s) => s.setPlantAnimate);
   const queryClient = useQueryClient();
   const hostRef = useRef<HTMLDivElement>(null);
   const builtRef = useRef<BuiltScene | null>(null);
@@ -169,7 +173,7 @@ export function Rack3DElevationPanel() {
   const requestRender = useCallback(() => requestRenderRef.current(), []);
   // mutable view state the render loop reads every frame — deliberately not
   // React state: a 60 fps camera must not re-render the component tree.
-  const view = useRef({ az: POV.az, anim: true, doors: false, labels: false, sel: null as string | null, zoomed: false, focusRack: '', focusY: null as number | null });
+  const view = useRef({ az: POV.az, anim: false, doors: false, labels: false, sel: null as string | null, zoomed: false, focusRack: '', focusY: null as number | null });
   // Real per-bay rack height in metres, keyed by rack id, from the backend's
   // `ru_height` — NOT the enclosure mesh's height (RACK_SPECS is a fixed
   // 42U shell regardless of the real rack). Camera framing (spanFor/
@@ -190,6 +194,13 @@ export function Rack3DElevationPanel() {
   // black canvas with no error (QA 2026-08-31's "blank frame", root-caused
   // and closed here — the POV lock alone did not fix it, this did).
   const [webglError, setWebglError] = useState(() => !webglAvailable());
+  const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
+  const toolbarLayout = plantToolbarLayout(viewportWidth);
+  useEffect(() => {
+    const onResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   // Asset families load lazily for the current scene; toggling this state
   // rebuilds once the requested connector/cage/chassis packages are cached.
   const [assetsLoaded, setAssetsLoaded] = useState(false);
@@ -352,7 +363,6 @@ export function Rack3DElevationPanel() {
   const [mode, setMode] = useState<Mode>(null);
   const [doors, setDoors] = useState(false);
   const [labels, setLabels] = useState(false);
-  const [anim, setAnim] = useState(true);
   const [enclosuresOpen, setEnclosuresOpen] = useState(false);
   const [hardwareOpen, setHardwareOpen] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
@@ -635,6 +645,12 @@ export function Rack3DElevationPanel() {
     startY: number;
     moved: boolean;
   } | null>(null);
+  const cameraDragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    startPose: CameraPose;
+  } | null>(null);
 
   /** Frustum half-height the shot needs — the exact-fit arithmetic lives in
    *  plantAdapter's frustumSpan() (pure, unit-tested); this just supplies
@@ -766,6 +782,29 @@ export function Rack3DElevationPanel() {
     cameraTweenRef.current = requestAnimationFrame(step);
   }, [applyCameraPose, cameraTarget]);
 
+  const zoomCameraAt = useCallback((ndc: { x: number; y: number }, factor: number) => {
+    const pose = cameraPoseRef.current, host = hostRef.current;
+    if (!pose || !host) return;
+    cancelAnimationFrame(cameraTweenRef.current);
+    const aspect = (host.clientWidth || 1) / (host.clientHeight || 1);
+    const maxSpan = spanFor(POV.span, false);
+    applyCameraPose(zoomCameraAtCursor(pose, ndc, factor, aspect, POV.elev, 0.08, maxSpan));
+  }, [applyCameraPose, spanFor]);
+
+  const resetCamera = useCallback(() => {
+    view.current.az = POV.az;
+    view.current.zoomed = false;
+    view.current.focusRack = '';
+    view.current.focusY = null;
+    setFace('front');
+    setMode(null);
+    setSel(null);
+    setPick(null);
+    tweenCamera();
+    requestRender();
+    setStatus('View reset');
+  }, [requestRender, tweenCamera]);
+
   /* ─── renderer lifecycle: one canvas for the panel's whole life ────────── */
   useEffect(() => {
     const host = hostRef.current;
@@ -828,7 +867,7 @@ export function Rack3DElevationPanel() {
       const built = builtRef.current;
       if (!built) return 'none';
       if (view.current.anim && (built.registry.fans.length > 0 || built.registry.packets.length > 0)) return 'full';
-      return built.registry.instancer.hasBlinkingLeds() ? 'slow' : 'none';
+      return view.current.anim && built.registry.instancer.hasBlinkingLeds() ? 'slow' : 'none';
     });
     requestRenderRef.current = scheduler.invalidate;
 
@@ -953,8 +992,9 @@ export function Rack3DElevationPanel() {
 
   /* ─── one smooth transition for face, work zoom and device focus ───────── */
   useEffect(() => {
-    // RC4 F13: Cable Mode keeps the rack view steady (it used to dive to mid-rack, leaving the devices off-frame).
-    const on = mode === 'adddev';
+    // A selected device stays framed while Cable Mode is active.
+    const selectedFocus = mode === 'cable' && sel != null && builtRef.current?.registry.devices[sel] != null;
+    const on = mode === 'adddev' || selectedFocus;
     view.current.az = face === 'back' ? POV.az + Math.PI : POV.az;
     view.current.zoomed = on;
     if (!view.current.focusRack || !builtRef.current?.registry.racks[view.current.focusRack]) {
@@ -1133,6 +1173,19 @@ export function Rack3DElevationPanel() {
       const built = builtRef.current;
       if (!built) return;
       beginInteraction('rack');
+      if ((e.button === 1 || e.button === 2 || (e.button === 0 && e.shiftKey)) && cameraPoseRef.current) {
+        e.preventDefault();
+        cancelAnimationFrame(cameraTweenRef.current);
+        cameraDragRef.current = {
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          startPose: { ...cameraPoseRef.current },
+        };
+        canvas.setPointerCapture?.(e.pointerId);
+        canvas.style.cursor = 'grabbing';
+        return;
+      }
       requestRender();
       const hits = raycastFromEvent(e);
       if (mode === 'cable') {
@@ -1160,6 +1213,23 @@ export function Rack3DElevationPanel() {
     };
 
     const onMove = (e: PointerEvent) => {
+      const cameraDrag = cameraDragRef.current;
+      if (cameraDrag) {
+        e.preventDefault();
+        const host = hostRef.current;
+        if (!host) return;
+        const aspect = (host.clientWidth || 1) / (host.clientHeight || 1);
+        applyCameraPose(panCameraByPixels(
+          cameraDrag.startPose,
+          e.clientX - cameraDrag.startX,
+          e.clientY - cameraDrag.startY,
+          host.clientWidth || 1,
+          host.clientHeight || 1,
+          aspect,
+          POV.elev,
+        ));
+        return;
+      }
       requestRender();
       const cableDrag = cableDragRef.current;
       if (cableDrag) {
@@ -1234,12 +1304,22 @@ export function Rack3DElevationPanel() {
       if (!device) return;
       view.current.focusRack = device.rackKey;
       view.current.focusY = 0.055 + (device.def.u - 1 + device.def.h / 2) * U;
+      view.current.zoomed = true;
       selectDevice(devId);
       setMode('cable');
       setPick(null);
+      tweenCamera();
     };
 
     const onUp = (e: PointerEvent) => {
+      if (cameraDragRef.current) {
+        cameraDragRef.current = null;
+        endInteraction('rack');
+        if (canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+        canvas.style.cursor = '';
+        requestRender();
+        return;
+      }
       endInteraction('rack');
       requestRender();
       const cableDrag = cableDragRef.current;
@@ -1359,6 +1439,13 @@ export function Rack3DElevationPanel() {
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const editing = target?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName ?? '');
+      if (!editing && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === '+' || e.key === '=' || e.key === '-' || e.key === '_')) {
+        e.preventDefault();
+        zoomCameraAt({ x: 0, y: 0 }, e.key === '-' || e.key === '_' ? 1.12 : 0.88);
+        return;
+      }
       if (e.key === 'Escape') {
         endInteraction('rack');
         cableDragRef.current = null;
@@ -1368,26 +1455,41 @@ export function Rack3DElevationPanel() {
       }
     };
     const onCancel = () => {
+      cameraDragRef.current = null;
+      canvas.style.cursor = '';
       endInteraction('rack');
       cancelDrag();
       requestRender();
     };
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const r = canvas.getBoundingClientRect();
+      zoomCameraAt({
+        x: ((e.clientX - r.left) / Math.max(1, r.width)) * 2 - 1,
+        y: -((e.clientY - r.top) / Math.max(1, r.height)) * 2 + 1,
+      }, e.deltaY > 0 ? 1.1 : 0.9);
+    };
+    const onContextMenu = (e: MouseEvent) => e.preventDefault();
 
     canvas.addEventListener('pointerdown', onDown);
     canvas.addEventListener('pointermove', onMove);
     canvas.addEventListener('pointerup', onUp);
     canvas.addEventListener('pointercancel', onCancel);
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    canvas.addEventListener('contextmenu', onContextMenu);
     window.addEventListener('keydown', onKeyDown);
     return () => {
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);
       canvas.removeEventListener('pointercancel', onCancel);
+      canvas.removeEventListener('wheel', onWheel);
+      canvas.removeEventListener('contextmenu', onContextMenu);
       window.removeEventListener('keydown', onKeyDown);
       endInteraction('rack');
       clearGhost();
     };
-  }, [mode, handlePortPick, handleAddDevice, selectDevice, adapted, rePortPhysicalCable, requestPanelAction, requestRender]);
+  }, [mode, handlePortPick, handleAddDevice, selectDevice, adapted, rePortPhysicalCable, requestPanelAction, requestRender, applyCameraPose, zoomCameraAt, tweenCamera]);
 
   /* ─── live front-panel state (LEDs / screens): subscribe to the devices drawn in detail ─────────────────────── */
   useEffect(() => {
@@ -1451,7 +1553,10 @@ export function Rack3DElevationPanel() {
         </div>
       )}
 
-      <div className="pointer-events-none absolute bottom-12 left-[136px] top-3 z-10 flex w-[300px] flex-col items-start gap-2">
+      <div
+        className="ng-scroll pointer-events-auto absolute bottom-12 top-3 z-10 flex flex-col items-start gap-2 overflow-y-auto pr-1"
+        style={toolbarLayout}
+      >
         {/* Select popovers remain outside the scrollable action strip so they
             cannot be clipped; action-only buttons use the shared toolbar. */}
         <div className="glass-strong pointer-events-auto grid w-full grid-cols-2 items-center gap-1.5 rounded-xl p-2 shadow-glass">
@@ -1551,8 +1656,22 @@ export function Rack3DElevationPanel() {
           <button type="button" className={cn(btn(labels), 'shrink-0')} onClick={() => setLabels((v) => !v)}>
             <Tag className="size-3.5" /> Label
           </button>
-          <button type="button" className={cn(btn(anim), 'shrink-0')} onClick={() => setAnim((v) => !v)}>
+          <button
+            type="button"
+            className={cn(btn(anim), 'shrink-0')}
+            onClick={() => setPlantAnimate(!anim)}
+            aria-pressed={anim}
+            title="Animate fans and packets at 30 fps"
+          >
             <Zap className="size-3.5" /> Animate
+          </button>
+          <button
+            type="button"
+            className={cn(btn(false), 'shrink-0')}
+            onClick={resetCamera}
+            title="Reset zoom and pan (mouse wheel to zoom, middle/right-drag or Shift-drag to pan)"
+          >
+            <RotateCcw className="size-3.5" /> Reset view
           </button>
                     <button type="button" className={cn(btn(mode === 'cable'), 'shrink-0')} onClick={() => toggleMode('cable')} title="Create a real patch cable">
             <Cable className="size-3.5" /> Cable Mode

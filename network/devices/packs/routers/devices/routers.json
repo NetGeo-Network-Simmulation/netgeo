@@ -1112,25 +1112,29 @@
       },
       "ports": [
         {
-          "pattern": "P1-P2",
+          "pattern": "P{n}",
+          "base": 1,
           "count": 2,
           "type": "sfp",
           "speed_mbps": 10000
         },
         {
-          "pattern": "P3-P4",
+          "pattern": "P{n}",
+          "base": 3,
           "count": 2,
           "type": "eth",
           "speed_mbps": 2500
         },
         {
-          "pattern": "P5-P8",
+          "pattern": "P{n}",
+          "base": 5,
           "count": 4,
           "type": "eth",
           "speed_mbps": 1000
         },
         {
-          "pattern": "P9-P12",
+          "pattern": "P{n}",
+          "base": 9,
           "count": 4,
           "type": "eth",
           "speed_mbps": 1000
@@ -1218,7 +1222,8 @@
       },
       "ports": [
         {
-          "pattern": "Port1-2",
+          "pattern": "Port{n}",
+          "base": 1,
           "count": 2,
           "type": "sfp",
           "speed_mbps": 10000
@@ -1230,7 +1235,8 @@
           "speed_mbps": 1000
         },
         {
-          "pattern": "Port4-11",
+          "pattern": "Port{n}",
+          "base": 4,
           "count": 8,
           "type": "eth",
           "speed_mbps": 1000
@@ -1491,7 +1497,8 @@
       },
       "ports": [
         {
-          "pattern": "1-40",
+          "pattern": "{n}",
+          "base": 1,
           "count": 40,
           "type": "qsfp",
           "speed_mbps": 100000
@@ -1600,7 +1607,8 @@
       },
       "ports": [
         {
-          "pattern": "LAN1-8",
+          "pattern": "LAN{n}",
+          "base": 1,
           "count": 8,
           "type": "eth",
           "speed_mbps": 1000

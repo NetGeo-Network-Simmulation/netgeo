@@ -14,6 +14,13 @@ export const SNAP = 16;
 export const effectiveDockMode = (mode: DockMode, viewportWidth: number): DockMode =>
   viewportWidth < NARROW_PANEL_PX ? 'docked' : mode;
 
+/** Plant controls keep their own column clear of the rack on the same narrow-screen rule. */
+export function plantToolbarLayout(viewportWidth: number): { left: number; width: number } {
+  return effectiveDockMode('floating', viewportWidth) === 'docked'
+    ? { left: 96, width: 236 }
+    : { left: 136, width: 300 };
+}
+
 /** Keep the window inside the viewport: size within [min, viewport], origin so no edge leaves it. */
 export function clampRect(r: Rect, vw: number, vh: number): Rect {
   const w = Math.min(Math.max(r.w, Math.min(MIN_W, vw)), vw);

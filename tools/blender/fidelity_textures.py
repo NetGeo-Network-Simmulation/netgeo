@@ -163,7 +163,12 @@ def face_atlas(sku):
               'ink_dark': (24, 24, 26), 'sticker': spec.PALETTE['sticker'][0],
               'face': skin['face'], 'face_inset': tuple(round(c * .72) for c in skin['face']),
               'card': tuple(min(255, c + 20) for c in skin['face'])}
-    img = Image.new('RGB', spec.atlas(sku)['size'])
+    atlas = spec.atlas(sku)
+    img = Image.new('RGB', atlas['size'], skin['face'])
+    draw = ImageDraw.Draw(img)
+    for region, base in (('front', skin['face']), ('rear', skin['rear']), ('top', skin['top'])):
+        x, y, w, h = atlas[region]
+        draw.rectangle((0, y - spec.ATLAS_PAD, atlas['size'][0] - 1, y + h + spec.ATLAS_PAD - 1), fill=base)
     for region, base, mirror in (('front', skin['face'], False), ('rear', skin['rear'], True), ('top', skin['top'], False)):
         plate = Plate(sku, region, base, skin['brushed'] if region != 'top' else 0, mirror)
         plate.draw(sku[region], skin, colors)

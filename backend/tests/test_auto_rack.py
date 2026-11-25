@@ -18,7 +18,13 @@ def device(did, ru, watts, kind="switch"):
 
 
 DEVICES = {d.id: d for d in (device("t:sw1", 1, 60), device("t:sw2", 2, 100), device("t:rtr", 1, 40, "router"),
-                             device("t:ap", 0, 10, "ap"), device("t:unk", 1, None))}
+                             device("t:ap", 0, 10, "ap"), device("t:unk", 1, None),
+                             DeviceType(id="t:ups", name="UPS", category="power", physical={"ru": 2},
+                                        power_watts_idle=80, power_watts_max=100, power_provenance=PROV,
+                                        power_source={"kind": "ups"}, icon="switch"),
+                             DeviceType(id="t:preview", name="Preview", physical={"ru": 1},
+                                        power_watts_idle=45, power_watts_max=90, icon="switch",
+                                        power_provenance={"typical_w": "UNVERIFIED", "max_w": "UNVERIFIED"}))}
 
 
 @pytest.fixture(autouse=True)
@@ -87,6 +93,16 @@ def test_unknown_power_is_reported_not_counted():
     out = run([n("u", dev="t:unk"), n("nodev", "server")], [rk("r1", power_capacity_w=1)])
     assert [p["node_id"] for p in out["placements"]] == ["u", "nodev"] and out["racks"][0]["power_w"] == 0.0
     assert out["unknown_power"] == ["nodev", "u"]
+
+
+def test_power_gear_is_placed_at_the_bottom_and_claim_is_available_for_display():
+    out = run([n("rt", "router", "t:rtr"), n("ups", "switch", "t:ups"), n("preview", dev="t:preview")], [rk("r1")])
+    assert [(p["node_id"], p["ru_start"], p["ru_span"]) for p in out["placements"]] == [
+        ("ups", 1, 2), ("rt", 3, 1), ("preview", 4, 1),
+    ]
+    preview = next(p for p in out["placements"] if p["node_id"] == "preview")
+    assert (preview["watts"], preview["power_w"], preview["power_status"]) == (0.0, 90.0, "unverified")
+    assert out["order"] == ["power", "role", "ru", "id"]
 
 
 def test_rack_already_over_its_ceiling_is_a_violation():

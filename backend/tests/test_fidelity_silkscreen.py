@@ -51,3 +51,19 @@ def test_ccr2116_has_groups_and_single_ethernet_row():
     eth_g = next(g for g in sku['silk'] if g['name'] == 'gigabit-ethernet')
     sfp_g = next(g for g in sku['silk'] if g['name'] == 'sfp+')
     assert eth_g['bbox'][0] > sfp_g['bbox'][2]  # the groups do not overlap
+
+
+def test_dense_faceplates_use_padded_high_resolution_atlases_and_9px_keeps_its_screen():
+    for key in ('ccr2116', 'ccr2004'):
+        sku = spec.SKUS[key]()
+        atlas = spec.atlas(sku)
+        assert sku['atlas_w'] >= 4096
+        for upper, lower in (('front', 'rear'), ('rear', 'top')):
+            x, y, w, h = atlas[upper]
+            assert atlas[lower][1] >= y + h + spec.ATLAS_PAD
+
+    ups = spec.SKUS['eaton-9px3000irt2u']()
+    assert ups['atlas_w'] >= 4096
+    screen = next(item for item in ups['hooks'] if item['name'] == 'scr_main')
+    assert screen['extras']['px'] == [128, 64]
+    assert screen['extras']['w_mm'] >= 50 and screen['extras']['h_mm'] >= 30

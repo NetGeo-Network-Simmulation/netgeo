@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  RACK_ANIMATION_FRAME_MS,
   createRackRenderScheduler,
   rackPixelRatio,
   type RackAnimationMode,
 } from './rackRenderScheduler';
+import { initialPlantAnimate } from '@/store/uiStore';
 
 let frames: Map<number, FrameRequestCallback>;
 let nextFrame: number;
@@ -71,6 +73,23 @@ describe('rack render scheduling', () => {
     expect(renderer).toHaveBeenCalledTimes(5);
     vi.advanceTimersByTime(1_000);
     expect(renderer).toHaveBeenCalledTimes(5);
+    scheduler.dispose();
+  });
+
+  it('defaults Plant animation off and caps an enabled loop at 30 fps', () => {
+    localStorage.clear();
+    expect(initialPlantAnimate()).toBe(false);
+
+    const renderer = vi.fn();
+    const scheduler = createRackRenderScheduler(renderer, () => 'full');
+    scheduler.invalidate();
+    runFrame(16);
+    expect(renderer).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(1_000);
+    expect(renderer.mock.calls.length).toBeGreaterThanOrEqual(30);
+    expect(renderer.mock.calls.length).toBeLessThanOrEqual(31);
+    expect(RACK_ANIMATION_FRAME_MS).toBeCloseTo(33.333, 3);
     scheduler.dispose();
   });
 });
