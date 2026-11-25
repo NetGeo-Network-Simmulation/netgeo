@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends
 from app.api.deps import repo, translate_not_found
 from app.core.config import storagehub_enabled
 from app.exceptions.base import ValidationError
-from app.models import Project, ProjectCreate, Topology, project_capabilities
+from app.models import Annotation, AnnotationsUpdate, Project, ProjectCreate, Topology, project_capabilities
 from app.services import archive as archive_svc
 from app.services import storagehub_client
 from app.store import MemoryRepository
@@ -43,6 +43,7 @@ async def import_archive(body: dict, r: Annotated[MemoryRepository, Depends(repo
     parsed = archive_svc.parse_archive(body)  # raises ValidationError -> 422
     src = parsed["project"]
     project = await r.create_project(src.name, src.description)
+    await r.update_annotations(project.id, src.annotations)
     try:
         remapped = archive_svc.remap(parsed, project.id)
         for site in remapped["sites"]:
@@ -118,6 +119,19 @@ async def get_topology(project_id: str, r: Annotated[MemoryRepository, Depends(r
             n.model_copy(update={"status": NodeStatus.running}) if n.status == NodeStatus.stopped and n.power_state != "off" else n
             for n in topo.nodes]})
     return topo
+
+
+@router.put("/projects/{project_id}/annotations", response_model=list[Annotation])
+async def update_annotations(
+    project_id: str,
+    body: AnnotationsUpdate,
+    r: Annotated[MemoryRepository, Depends(repo)],
+):
+    """Replace canvas annotations; Pydantic bounds lengths, geometry and palette enum."""
+    try:
+        return await r.update_annotations(project_id, body.annotations)
+    except StoreNotFound as exc:
+        raise translate_not_found(exc) from exc
 
 
 @router.get("/projects/{project_id}/archive")

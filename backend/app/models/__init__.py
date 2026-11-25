@@ -4,6 +4,11 @@ from __future__ import annotations
 from app.models.schemas import (  # noqa: F401
     Activity,
     ActivityCreate,
+    Annotation,
+    AnnotationColor,
+    AnnotationFontSize,
+    AnnotationKind,
+    AnnotationsUpdate,
     BomItem,
     Cable,
     CableCreate,

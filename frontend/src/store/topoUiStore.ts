@@ -9,7 +9,7 @@ import { create } from 'zustand';
 import { DEFAULT_EDGE_ROUTING, type EdgeRouting } from '@/components/canvas/edgeRouting';
 import { useUiStore } from './uiStore';
 
-export type TopoTool = 'select' | 'link' | 'group';
+export type TopoTool = 'select' | 'link' | 'group' | 'rectangle' | 'ellipse' | 'text';
 
 /** Canvas protocol/layer overlays (design §6.1) — client-side highlight only. */
 export type OverlayKey = 'ospf' | 'bgp' | 'vlan' | 'l3';

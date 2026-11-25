@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { Pin, PinOff, Trash2, X } from 'lucide-react';
 import { clampRect, type Rect } from '@/lib/dockLayout';
 import { PropertiesPanel } from '@/components/PropertiesPanel';
+import { AnnotationInspector } from './AnnotationInspector';
 import { useTopologyStore } from '@/store/topologyStore';
 import { useTopoUiStore } from '@/store/topoUiStore';
 import { cn } from '@/lib/cn';
@@ -31,6 +32,9 @@ export function ContextInspector() {
   }, []);
   const selectedNodeId = useTopologyStore((s) => s.selectedNodeId);
   const selectedLinkId = useTopologyStore((s) => s.selectedLinkId);
+  const selectedAnnotation = useTopologyStore((s) =>
+    s.selectedAnnotationId ? s.annotations.get(s.selectedAnnotationId) : undefined,
+  );
   const select = useTopologyStore((s) => s.select);
   const pinned = useTopoUiStore((s) => s.inspectorPinned);
   const togglePin = useTopoUiStore((s) => s.togglePin);
@@ -41,7 +45,7 @@ export function ContextInspector() {
     rect: { x: Math.max(0, window.innerWidth - 400), y: 96, w: 360, h: Math.max(200, Math.min(520, window.innerHeight - 140 - dockPx())) },
   });
 
-  const hasSelection = Boolean(selectedNodeId || selectedLinkId);
+  const hasSelection = Boolean(selectedNodeId || selectedLinkId || selectedAnnotation);
   const visible = hasSelection || pinned;
   if (!visible) return null;
 
@@ -60,8 +64,8 @@ export function ContextInspector() {
           {hasSelection && (
             <button
               onClick={() => deleteSelected?.()}
-              aria-label={selectedNodeId ? 'Delete device' : 'Delete link'}
-              title={selectedNodeId ? 'Delete device' : 'Delete link'}
+              aria-label={selectedNodeId ? 'Delete device' : selectedAnnotation ? 'Delete annotation' : 'Delete link'}
+              title={selectedNodeId ? 'Delete device' : selectedAnnotation ? 'Delete annotation' : 'Delete link'}
               className="grid h-6 w-6 place-items-center rounded text-fg/50 transition-colors hover:bg-danger/10 hover:text-danger"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -92,7 +96,7 @@ export function ContextInspector() {
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-hidden">
-        <PropertiesPanel />
+        {selectedAnnotation ? <AnnotationInspector annotation={selectedAnnotation} /> : <PropertiesPanel />}
       </div>
     </>
   );

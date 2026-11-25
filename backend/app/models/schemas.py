@@ -124,6 +124,29 @@ class LinkStatus(str, Enum):
     unknown = "unknown"
 
 
+class AnnotationKind(str, Enum):
+    rectangle = "rectangle"
+    ellipse = "ellipse"
+    text = "text"
+
+
+class AnnotationColor(str, Enum):
+    """Theme-token identifiers only; the frontend resolves these to its palette."""
+
+    neutral = "neutral"
+    accent = "accent"
+    success = "success"
+    warning = "warning"
+    danger = "danger"
+    info = "info"
+
+
+class AnnotationFontSize(str, Enum):
+    small = "small"
+    medium = "medium"
+    large = "large"
+
+
 class ConfigFormat(str, Enum):
     cli = "cli"
     netconf = "netconf"
@@ -344,6 +367,31 @@ class LinkUpdate(_Base):
     status: LinkStatus | None = None
 
 
+class Annotation(_Base):
+    """A decorative canvas object, deliberately separate from the network graph."""
+
+    id: str = Field(min_length=1, max_length=64)
+    kind: AnnotationKind
+    x: float = Field(ge=-100_000, le=100_000)
+    y: float = Field(ge=-100_000, le=100_000)
+    width: float = Field(ge=40, le=10_000)
+    height: float = Field(ge=24, le=10_000)
+    label: str = Field(default="", max_length=160)
+    color: AnnotationColor = AnnotationColor.neutral
+    font_size: AnnotationFontSize = AnnotationFontSize.medium
+
+
+class AnnotationsUpdate(_Base):
+    annotations: list[Annotation] = Field(default_factory=list, max_length=500)
+
+    @model_validator(mode="after")
+    def _unique_ids(self):
+        ids = [item.id for item in self.annotations]
+        if len(ids) != len(set(ids)):
+            raise ValueError("annotation ids must be unique")
+        return self
+
+
 class Project(_Base):
     id: str
     name: str
@@ -354,6 +402,8 @@ class Project(_Base):
     # existing project) | "pure-emul" | "mixed". Drives seek/grading-exact
     # capability gating once emulation lands (see engine/emulation/kinds.py).
     mode: Literal["pure-sim", "pure-emul", "mixed"] = "pure-sim"
+    # Project-owned canvas decoration. Missing on old projects -> empty list.
+    annotations: list[Annotation] = Field(default_factory=list)
 
 
 def derive_project_mode(nodes: list[Node]) -> Literal["pure-sim", "pure-emul", "mixed"]:
@@ -655,6 +705,9 @@ class Topology(_Base):
     project: Project
     nodes: list[Node] = Field(default_factory=list)
     links: list[Link] = Field(default_factory=list)
+    # Canvas notes/zones. Kept out of nodes/links so network consumers see the
+    # same graph they saw before this feature existed.
+    annotations: list[Annotation] = Field(default_factory=list)
     # Physical plant (NG-PH-01/02); empty for purely logical projects.
     sites: list[Site] = Field(default_factory=list)
     racks: list[Rack] = Field(default_factory=list)

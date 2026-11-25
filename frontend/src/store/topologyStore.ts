@@ -7,13 +7,16 @@
  * is a design target, so array scans on every tick are avoided).
  */
 import { create } from 'zustand';
-import type { LinkModel, NodeModel, Topology, TopologyEvent } from '@/api/types';
+import type { Annotation, LinkModel, NodeModel, Topology, TopologyEvent } from '@/api/types';
 
 interface TopologyState {
   nodes: Map<string, NodeModel>;
   links: Map<string, LinkModel>;
+  annotations: Map<string, Annotation>;
   selectedNodeId: string | null;
   selectedLinkId: string | null;
+  selectedAnnotationId: string | null;
+  annotationRevision: number;
   dirty: boolean; // unsaved local edits
 
   // selectors
@@ -27,8 +30,15 @@ interface TopologyState {
   upsertLink: (link: LinkModel) => void;
   removeNode: (id: string) => void;
   removeLink: (id: string) => void;
+  upsertAnnotation: (annotation: Annotation) => void;
+  updateAnnotation: (id: string, patch: Partial<Annotation>) => void;
+  removeAnnotation: (id: string) => void;
   moveNode: (id: string, x: number, y: number) => void;
-  select: (sel: { nodeId?: string | null; linkId?: string | null }) => void;
+  select: (sel: {
+    nodeId?: string | null;
+    linkId?: string | null;
+    annotationId?: string | null;
+  }) => void;
 
   /** Apply a realtime event from the server channel. */
   applyEvent: (ev: TopologyEvent) => void;
@@ -37,8 +47,11 @@ interface TopologyState {
 export const useTopologyStore = create<TopologyState>((set, get) => ({
   nodes: new Map(),
   links: new Map(),
+  annotations: new Map(),
   selectedNodeId: null,
   selectedLinkId: null,
+  selectedAnnotationId: null,
+  annotationRevision: 0,
   dirty: false,
 
   nodeList: () => Array.from(get().nodes.values()),
@@ -52,6 +65,8 @@ export const useTopologyStore = create<TopologyState>((set, get) => ({
     set(() => ({
       nodes: new Map(topology.nodes.map((n) => [n.id, n])),
       links: new Map(topology.links.map((l) => [l.id, l])),
+      annotations: new Map((topology.annotations ?? []).map((a) => [a.id, a])),
+      annotationRevision: 0,
       dirty: false,
     })),
 
@@ -95,6 +110,35 @@ export const useTopologyStore = create<TopologyState>((set, get) => ({
       return { links, dirty: true, selectedLinkId: s.selectedLinkId === id ? null : s.selectedLinkId };
     }),
 
+  upsertAnnotation: (annotation) =>
+    set((s) => {
+      const annotations = new Map(s.annotations);
+      annotations.set(annotation.id, annotation);
+      return { annotations, annotationRevision: s.annotationRevision + 1, dirty: true };
+    }),
+
+  updateAnnotation: (id, patch) =>
+    set((s) => {
+      const current = s.annotations.get(id);
+      if (!current) return {};
+      const annotations = new Map(s.annotations);
+      annotations.set(id, { ...current, ...patch });
+      return { annotations, annotationRevision: s.annotationRevision + 1, dirty: true };
+    }),
+
+  removeAnnotation: (id) =>
+    set((s) => {
+      if (!s.annotations.has(id)) return {};
+      const annotations = new Map(s.annotations);
+      annotations.delete(id);
+      return {
+        annotations,
+        annotationRevision: s.annotationRevision + 1,
+        dirty: true,
+        selectedAnnotationId: s.selectedAnnotationId === id ? null : s.selectedAnnotationId,
+      };
+    }),
+
   moveNode: (id, x, y) =>
     set((s) => {
       const node = s.nodes.get(id);
@@ -104,10 +148,11 @@ export const useTopologyStore = create<TopologyState>((set, get) => ({
       return { nodes, dirty: true };
     }),
 
-  select: ({ nodeId, linkId }) =>
+  select: ({ nodeId, linkId, annotationId }) =>
     set(() => ({
       selectedNodeId: nodeId ?? null,
       selectedLinkId: linkId ?? null,
+      selectedAnnotationId: annotationId ?? null,
     })),
 
   applyEvent: (ev) =>
@@ -117,6 +162,8 @@ export const useTopologyStore = create<TopologyState>((set, get) => ({
           return {
             nodes: new Map(ev.topology.nodes.map((n) => [n.id, n])),
             links: new Map(ev.topology.links.map((l) => [l.id, l])),
+            annotations: new Map((ev.topology.annotations ?? []).map((a) => [a.id, a])),
+            annotationRevision: 0,
           };
         case 'node.updated': {
           const nodes = new Map(s.nodes);
