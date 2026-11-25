@@ -860,6 +860,7 @@ OP = _pats([
     ("show interfaces brief", "ifaces", "*"), ("show interfaces descriptions", "idesc", "*"),
     ("show route", "route", "*"), ("show route table <t>", "route", "*"), ("show route protocol <p>", "route", "*"),
     ("show route <pfx>", "route", "*"),
+    ("show ospf overview", "ospf_overview", "*"), ("show ospf interface", "ospf_iface", "*"),
     ("show ospf neighbor", "ospf_nbr", "*"), ("show ospf <rest...>", "ghost", "*"),
     ("show bgp summary", "bgp_sum", "*"), ("show bgp <rest...>", "ghost", "*"),
     ("show isis adjacency", "isis_adj", "*"), ("show isis <rest...>", "ghost", "*"),
@@ -1192,6 +1193,52 @@ def h_ospf_nbr(s, w):
     return "\n".join(out) + "\n"
 
 
+def _junos_area(area: int) -> str:
+    return str(ip_address(area))
+
+
+def h_ospf_overview(s, w):
+    proc = s._proc("ospf")
+    if proc is None:
+        return "OSPF instance is not running\n"
+    areas = proc.my_areas()
+    out = [
+        "Instance: master",
+        f"  Router ID: {proc.router_id}",
+        "  Route table index: 0",
+        f"  Number of areas: {len(areas)}",
+    ]
+    for area in areas:
+        ifaces = [i for i in proc._enabled_ifaces() if proc.iface_area(i.name) == area]
+        passive = getattr(proc, "passive", set())
+        out += [
+            f"  Area: {_junos_area(area)}",
+            f"    Number of interfaces: {len(ifaces)}",
+            f"    Active interfaces: {sum(i.is_up for i in ifaces)}",
+            f"    Passive interfaces: {sum(i.name in passive for i in ifaces)}",
+            f"    Area Border Router: {'yes' if proc.is_abr else 'no'}",
+        ]
+    return "\n".join(out) + "\n"
+
+
+def h_ospf_iface(s, w):
+    proc = s._proc("ospf")
+    if proc is None:
+        return "OSPF instance is not running\n"
+    dr = {r["iface"]: r for r in proc.dr_rows()}
+    out = [f"{'Interface':<21}{'State':<13}{'Area':<12}{'DR ID':<16}{'BDR ID':<16}Nbrs"]
+    for iface in proc._enabled_ifaces():
+        state = dr.get(iface.name)
+        nbrs = sum(1 for n in proc.neighbors.values() if n.iface_name == iface.name)
+        out.append(
+            f"{_lif(iface.name):<21}{'DR' if state and state['state'] == 'dr' else 'PointToPoint':<13}"
+            f"{_junos_area(proc.iface_area(iface.name)):<12}"
+            f"{state['dr'] if state and state['dr'] else '0.0.0.0':<16}"
+            f"{state['bdr'] if state and state['bdr'] else '0.0.0.0':<16}{nbrs}"
+        )
+    return "\n".join(out) + "\n"
+
+
 _BGP_STATE = {"established": "Establ", "open-sent": "OpenSent", "open-confirm": "OpenConfirm"}
 
 
@@ -1331,8 +1378,9 @@ def h_ping(s, w):
     if rapid:
         out.append("!" * d["received"] + "." * (d["sent"] - d["received"]))
     else:
-        out += [f"{size + 8} bytes from {dst}: icmp_seq={n} ttl=64 time={ms:.3f} ms"
-                for n, ms in enumerate(d["rtts_ms"])]
+        ttls = d.get("reply_ttls") or [64] * len(d["rtts_ms"])
+        out += [f"{size + 8} bytes from {dst}: icmp_seq={n} ttl={ttl} time={ms:.3f} ms"
+                for n, (ms, ttl) in enumerate(zip(d["rtts_ms"], ttls))]
         out += [f"Request timeout for icmp_seq {n}" for n in range(d["received"], d["sent"])]
     out += ["", f"--- {dst} ping statistics ---",
             (f"{d['sent']} packets transmitted, {d['received']} packets received, "

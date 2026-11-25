@@ -1344,6 +1344,85 @@ def _start_gui_watchdog(interval: float = 0.25) -> None:
     threading.Thread(target=loop, daemon=True, name="gui-watchdog").start()
 
 
+_qt_permission_warning_logged = False
+
+
+def _warn_qt_permission_once(message: str, log=_log) -> None:
+    global _qt_permission_warning_logged
+    if _qt_permission_warning_logged:
+        return
+    _qt_permission_warning_logged = True
+    try:
+        log("WARNING", message)
+    except Exception:  # noqa: BLE001 - diagnostics must never break startup
+        pass
+
+
+def _apply_qt_feature_permission(
+    page, url, feature, permission_policy, feature_enum, log=_log
+) -> bool:
+    """Answer QtWebEngine's feature request with its enum policy type.
+
+    pywebview 6.2.1 passes integer ``1``/``2`` here. PySide6 6.11's
+    ``setFeaturePermission`` requires ``QWebEnginePage.PermissionPolicy``,
+    which raises TypeError before the clipboard promise can resolve.
+    """
+    try:
+        names = ("MediaAudioCapture", "MediaVideoCapture", "MediaAudioVideoCapture",
+                 "ClipboardSanitizedWrite", "ClipboardReadWrite")
+        # an enum member missing in this Qt build must not leave the request unanswered
+        granted = {getattr(feature_enum, n) for n in names if hasattr(feature_enum, n)}
+        decision = (
+            permission_policy.PermissionGrantedByUser
+            if feature in granted
+            else permission_policy.PermissionDeniedByUser
+        )
+        page.setFeaturePermission(url, feature, decision)
+    except (AttributeError, TypeError) as exc:
+        _warn_qt_permission_once(f"Qt feature-permission patch unavailable: {exc}", log)
+        return False
+    return True
+
+
+def _install_qt_permission_policy(log=_log, platform_name: str | None = None) -> bool:
+    """Replace pywebview's broken Qt permission handler before the window starts."""
+    target = sys.platform if platform_name is None else platform_name
+    if not (target.startswith("linux") or target == "win32"):
+        return False
+    if os.environ.get("PYWEBVIEW_GUI", "qt").lower() != "qt":
+        return False
+    try:
+        from webview.platforms import qt as qt_backend
+
+        page_type = qt_backend.QWebPage
+
+        def on_feature_permission_requested(self, url, feature):
+            return _apply_qt_feature_permission(
+                self,
+                url,
+                feature,
+                page_type.PermissionPolicy,
+                page_type.Feature,
+                log,
+            )
+
+        qt_backend.BrowserView.WebPage.onFeaturePermissionRequested = on_feature_permission_requested
+    except Exception as exc:  # noqa: BLE001 - an unavailable patch must not stop startup
+        _warn_qt_permission_once(f"Qt feature-permission patch unavailable: {exc}", log)
+        return False
+    return True
+
+
+def _enable_webview_downloads(webview, log=_log) -> bool:
+    """Let the native webview handle blob/anchor downloads via its save dialog."""
+    try:
+        webview.settings["ALLOW_DOWNLOADS"] = True
+    except (AttributeError, KeyError, TypeError) as exc:
+        _warn_qt_permission_once(f"webview downloads unavailable: {exc}", log)
+        return False
+    return True
+
+
 def _try_webview(url: str, control_path: Path | None = None) -> bool:
     """Open `url` in a native window (pywebview/WebKitGTK). Blocks on this
     (main) thread until the window closes; returns True if it ran that way.
@@ -1427,6 +1506,8 @@ def _try_webview(url: str, control_path: Path | None = None) -> bool:
         import webview
 
         _patch_pywebview_no_eval()
+        _enable_webview_downloads(webview)
+        _install_qt_permission_policy()
     except ImportError as exc:
         print(_webview_unavailable(exc), file=sys.stderr)
         return False

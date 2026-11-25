@@ -124,8 +124,8 @@ def _loopback(name: str) -> bool:
     return low.startswith(("lo", "loopback"))
 
 
-def _default_router_id(router: Router, *, active_only: bool = False) -> str:
-    """IOS/FRR-style automatic BGP Router ID.
+def default_router_id(router: Router, *, active_only: bool = False) -> str:
+    """IOS/FRR-style automatic protocol Router ID.
 
     Prefer the highest address on any loopback; otherwise use the highest
     address on an operational interface.  The active-only pass happens when
@@ -146,6 +146,9 @@ def _default_router_id(router: Router, *, active_only: bool = False) -> str:
         for address in iface.ips
     ]
     return str(max(loopbacks or usable, default=IPv4Address("0.0.0.0")))
+
+
+_default_router_id = default_router_id  # backwards-compatible private name
 
 
 # --- route attributes ----------------------------------------------------------
@@ -448,7 +451,7 @@ class BgpProcess:
         self.router = router
         self.asn = asn
         self._configured_router_id = router_id or None
-        self.router_id = router_id or _default_router_id(router)
+        self.router_id = router_id or default_router_id(router)
         # Pre-session retry cadence (ConnectRetryTimer, RFC 4271 §8). The
         # post-Established KEEPALIVE cadence is *not* this value — per
         # §4.4 it is always negotiated Hold Time / 3.
@@ -541,7 +544,7 @@ class BgpProcess:
         if self._configured_router_id is None:
             # Links are attached by now, so an automatic ID can exclude
             # addressed-but-down physical ports as IOS/FRR do.
-            self.router_id = _default_router_id(self.router, active_only=True)
+            self.router_id = default_router_id(self.router, active_only=True)
         self._started = True
         for peer in self.peers.values():
             self._begin_connect(net, peer)

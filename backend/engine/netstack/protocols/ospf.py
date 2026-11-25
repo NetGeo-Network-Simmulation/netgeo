@@ -79,6 +79,7 @@ from typing import TYPE_CHECKING
 from engine.events import EventType, SimEvent
 from engine.netstack.frames import ETH_IPV4, PROTO_OSPF, EthernetFrame, Ipv4Packet
 from engine.netstack.iface import Interface
+from engine.netstack.protocols.bgp import default_router_id
 from engine.netstack.routing import Route, Router
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -343,7 +344,8 @@ class OspfProcess:
         redistribute: dict[str, dict] | None = None,
     ) -> None:
         self.router = router
-        self.router_id = router_id or self._pick_router_id()
+        self._configured_router_id = router_id or None
+        self.router_id = router_id or default_router_id(router)
         self.hello_interval = hello_interval
         self.dead_interval = dead_interval if dead_interval is not None else hello_interval * 4
         self.iface_names = ifaces  # None = all L3 interfaces
@@ -375,8 +377,7 @@ class OspfProcess:
         router.processes.append(self)
 
     def _pick_router_id(self) -> str:
-        ips = self.router.all_ips()
-        return str(max(i.ip for i in ips)) if ips else self.router.name
+        return default_router_id(self.router)
 
     @staticmethod
     def _parse_redistribute(redistribute: dict[str, dict] | None) -> dict[str, tuple[int, int]]:
@@ -431,6 +432,8 @@ class OspfProcess:
     def start(self, net: Network) -> None:
         if self._started:
             return
+        if self._configured_router_id is None:
+            self.router_id = default_router_id(self.router, active_only=True)
         self._started = True
         for iface in self._enabled_ifaces():
             if self._is_lan_iface(iface):
