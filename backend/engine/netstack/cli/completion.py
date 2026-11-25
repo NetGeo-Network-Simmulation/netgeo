@@ -147,7 +147,8 @@ def _patterns(
     interface_slots: bool = False,
 ) -> Completion:
     start, _end, context, _prefix = _word_span(line, cursor)
-    if context and s.mode.startswith("config") and context[0].lower() == "no":
+    negated = bool(context and s.mode.startswith("config") and context[0].lower() == "no")
+    if negated:
         context = context[1:]
     try:
         cands, _canon = _walk(pats, context)
@@ -158,11 +159,11 @@ def _patterns(
         token = _slot(p, len(context))
         if token is None:
             continue
-        if token == "<if>" and interface_slots:
+        if token in ("<if>", "<ifraw>") and interface_slots:
             items.update(s.device.interfaces)
         elif token[0] != "<":
             items.add(token)
-    if not context and s.mode.startswith("config"):
+    if not negated and not context and s.mode.startswith("config"):
         items.add("no")
     # A unique option whose pattern has no further token is complete as typed.
     has_more = any(
@@ -249,6 +250,15 @@ def _junos_schema(
 
 def _junos(s: CliSession, line: str, cursor: int, trigger: str) -> Completion:
     start, _end, context, prefix = _word_span(line, cursor)
+    pipe_at = None
+    quoted = False
+    for i, char in enumerate(line[:start]):
+        if char == '"':
+            quoted = not quoted
+        elif char == "|" and not quoted:
+            pipe_at = i
+    if pipe_at is not None and not line[pipe_at + 1 : start].split():
+        return _result(line, cursor, list(junos._PIPES), trigger=trigger)
     if s.mode != "config":
         return _patterns(
             s, line, cursor, junos.OP, trigger=trigger, interface_slots=True
@@ -269,7 +279,20 @@ def _junos(s: CliSession, line: str, cursor: int, trigger: str) -> Completion:
 
 
 def _routeros(s: CliSession, line: str, cursor: int, trigger: str) -> Completion:
-    start, _end, context, prefix = _word_span(line, cursor)
+    start, end, context, prefix = _word_span(line, cursor)
+    key, sep, value = prefix.partition("=")
+    if sep and key.lower() in ("interface", "default-name"):
+        answer = _result(value, len(value), list(s.device.interfaces), trigger=trigger)
+        value_at = start + len(key) + 1
+        return Completion(
+            value_at + answer.replace_start,
+            end,
+            answer.insert_text,
+            answer.items,
+            answer.help_text,
+        )
+    if context and context[-1].lower() in ("interface=", "default-name="):
+        return _result(line, cursor, list(s.device.interfaces), trigger=trigger)
     path = () if context and context[0].startswith("/") else tuple(
         s.menu.lstrip("/").split() if s.menu else ()
     )

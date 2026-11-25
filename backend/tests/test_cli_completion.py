@@ -55,6 +55,48 @@ def test_frr_vtysh_uses_the_generic_cisco_completion_tree():
     assert s.complete("interface eth", 12)["items"] == ["eth0", "eth1"]
 
 
+def test_interface_completion_uses_live_names_in_each_supported_tree():
+    ios = _session("ios")
+    ios.execute("enable")
+    ios.execute("configure terminal")
+    assert ios.complete("interface eth", 13)["items"] == ["eth0", "eth1"]
+
+    junos = _session("junos")
+    assert junos.complete("show interfaces eth", 19)["items"] == ["eth0", "eth1"]
+    junos.execute("configure")
+    assert junos.complete("set interfaces eth", 18)["items"] == ["eth0", "eth1"]
+
+    routeros = _session("routeros")
+    line = "/ip address add interface=eth"
+    answer = routeros.complete(line, len(line))
+    assert answer["items"] == ["eth0", "eth1"]
+    assert answer["replace_start"] == line.index("eth")
+    find = "/interface ethernet set [ find default-name=eth"
+    assert routeros.complete(find, len(find))["items"] == ["eth0", "eth1"]
+
+    frr = _session("frr")
+    frr.execute("enable")
+    frr.execute("configure terminal")
+    assert frr.complete("interface eth", 13)["items"] == ["eth0", "eth1"]
+
+
+def test_junos_pipe_completion_only_offers_implemented_filters():
+    s = _session("junos")
+    assert s.complete("show route | ", 13, "question")["items"] == [
+        "compare",
+        "count",
+        "display",
+        "except",
+        "find",
+        "last",
+        "match",
+        "no-more",
+    ]
+    assert s.complete("show route | m", 14)["insert_text"] == "match "
+    assert s.complete("show route | z", 14)["items"] == []
+    assert s.complete("show route | match ", 20)["items"] == []
+
+
 def test_junos_operational_config_hierarchy_and_question_help():
     s = _session("junos")
     assert s.complete("sh", 2)["insert_text"] == "show "
