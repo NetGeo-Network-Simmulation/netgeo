@@ -1560,8 +1560,92 @@ def h_route(s, c):
     return "\n".join(out) + "\n"
 
 
+def _route_detail(s, rows: list[dict], wanted: IPv4Network) -> str:
+    """IOS ``show ip route <prefix>`` single-entry detail, not the full legend."""
+    matches = [
+        row for row in rows
+        if IPv4Network(row["prefix"]) == wanted
+    ]
+    if not matches:
+        return f"% {wanted} not in table\n"
+    bgp = s._proc("bgp")
+    bgp_name = f"bgp {bgp.asn}" if bgp is not None else "bgp"
+    names = {
+        "connected": "connected",
+        "local": "local",
+        "static": "static",
+        "ospf": "ospf 1",
+        "ebgp": bgp_name,
+        "ibgp": bgp_name,
+        "isis": "isis",
+        "rip": "rip",
+    }
+    out = [f"Routing entry for {wanted}"]
+    for row in matches:
+        name = names.get(row["source"], row["source"])
+        suffix = " (connected, via interface)" if row["source"] in ("connected", "local") else ""
+        out.append(
+            f'  Known via "{name}", distance {row["ad"]}, metric {row["metric"]}{suffix}'
+        )
+        out.append("  Routing Descriptor Blocks:")
+        if row["source"] in ("connected", "local") or (
+            row["next_hop"] is None and row["iface"]
+        ):
+            out.append(f"  * directly connected, via {row['iface']}")
+        else:
+            via = row["next_hop"] or row["iface"] or ""
+            out.append(f"  * {via}")
+        out.append("      Route metric is "
+                   f"{row['metric']}, traffic share count is 1")
+    return "\n".join(out) + "\n"
+
+
 def h_route_q(s, c):
-    return h_route(s, c)
+    dev = s.device
+    if not isinstance(dev, Router):
+        return _no_l3(s) if isinstance(dev, Switch) else "% This device does not route\n"
+    rows = [dict(r) for r in dev.route_table_rows()]
+    for iface in dev.interfaces.values():
+        rows += [
+            {
+                "prefix": f"{address.ip}/32",
+                "next_hop": None,
+                "iface": iface.name,
+                "source": "local",
+                "ad": 0,
+                "metric": 0,
+            }
+            for address in iface.ips
+        ]
+    query = c.w[3:]
+    try:
+        if len(query) == 2:
+            wanted = IPv4Network(f"{query[0]}/{query[1]}", strict=False)
+        elif len(query) == 1 and "/" in query[0]:
+            wanted = IPv4Network(query[0], strict=False)
+        else:
+            address = IPv4Address(query[0])
+            matched = [
+                row for row in rows
+                if address in IPv4Network(row["prefix"])
+            ]
+            longest = max(
+                (IPv4Network(row["prefix"]).prefixlen for row in matched),
+                default=None,
+            )
+            row = next(
+                (
+                    row for row in matched
+                    if IPv4Network(row["prefix"]).prefixlen == longest
+                ),
+                None,
+            )
+            if row is None:
+                return f"% {address} not in table\n"
+            wanted = IPv4Network(row["prefix"])
+    except (IndexError, ValueError):
+        raise Bad(3) from None
+    return _route_detail(s, rows, wanted)
 
 
 def _major(net: IPv4Network) -> IPv4Network:

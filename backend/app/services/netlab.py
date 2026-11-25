@@ -726,6 +726,59 @@ class Lab:
             self._set_link_qos(args["link_id"], args["qos"])
 
 
+def _carry_bgp_runtime(old_lab: Lab, new_lab: Lab) -> None:
+    """Keep BGP message counters and session age across a mid-run rebuild.
+
+    The rebuilt lab necessarily replays OPEN/KEEPALIVE, but those packets are
+    recovery traffic from NetGeo's topology edit rather than a user-visible
+    BGP flap.  Preserve the last displayed counters and shift the new
+    Established timestamp onto the old session's timeline.
+    """
+    old_devices = {
+        device.node_id or device.name: device
+        for device in old_lab.net.devices.values()
+    }
+    for new_device in new_lab.net.devices.values():
+        old_device = old_devices.get(new_device.node_id or new_device.name)
+        if old_device is None:
+            continue
+        old_procs = [
+            proc for proc in getattr(old_device, "processes", [])
+            if getattr(proc, "proto", "") == "bgp"
+        ]
+        for new_proc in getattr(new_device, "processes", []):
+            if getattr(new_proc, "proto", "") != "bgp":
+                continue
+            old_proc = next(
+                (proc for proc in old_procs if proc.asn == new_proc.asn),
+                None,
+            )
+            if old_proc is None:
+                continue
+            for peer_ip, new_peer in new_proc.peers.items():
+                old_peer = old_proc.peers.get(peer_ip)
+                if old_peer is None or old_peer.remote_asn != new_peer.remote_asn:
+                    continue
+                new_peer.msgs_in += max(0, old_peer.msgs_in - new_peer.msgs_in)
+                new_peer.msgs_out += max(0, old_peer.msgs_out - new_peer.msgs_out)
+                old_up = (
+                    old_peer.transitions[-1][0]
+                    if old_peer.state == "established" and old_peer.transitions
+                    else None
+                )
+                new_up = (
+                    new_peer.transitions[-1][0]
+                    if new_peer.state == "established" and new_peer.transitions
+                    else None
+                )
+                if old_up is not None and new_up is not None:
+                    shift = old_up - new_up
+                    new_peer.transitions = [
+                        (when + shift, state)
+                        for when, state in new_peer.transitions
+                    ]
+
+
 class LabManager:
     """At most one live lab per project, invalidated by topology fingerprint.
 
@@ -915,6 +968,7 @@ class _LabRun:
         """Move onto a rebuilt lab; the reported clock carries on from where it was."""
         if lab is not self.lab:
             reported = self.now
+            _carry_bgp_runtime(self.lab, lab)
             self.offset, self.lab, self.base = reported - lab.net.now, lab, None
             lab.net.display_offset = self.offset
 

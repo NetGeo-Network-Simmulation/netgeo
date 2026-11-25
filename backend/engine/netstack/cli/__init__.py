@@ -656,9 +656,18 @@ class CliSession:
             return "\n".join(rows) + "\n" if len(rows) > 1 else ""
         if low == "/routing ospf neighbor print":
             proc = self._proc("ospf")
-            rows = ["#  INSTANCE  AREA  ADDRESS      ROUTER-ID    STATE"]
-            for n, nb in enumerate(proc.neighbor_rows() if proc else []):
-                rows.append(f"{n}  {getattr(proc, 'instance_name', None) or 'default'}  {nb['area']}  {nb['ip']:<12} {nb['router_id']:<12} {nb['state']}")
+            neighbors = proc.neighbor_rows() if proc else []
+            heading = (
+                f"{'#':<2} {'INSTANCE':<8} {'AREA':<4}   "
+                f"{'ADDRESS':<14} {'ROUTER-ID':<14} STATE"
+            )
+            rows = [heading]
+            for n, nb in enumerate(neighbors):
+                instance = getattr(proc, "instance_name", None) or "default"
+                rows.append(
+                    f"{n:<2} {instance:<8} {nb['area']!s:<4}   "
+                    f"{nb['ip']:<14} {nb['router_id']:<14} {nb['state']}"
+                )
             return "\n".join(rows) + "\n" if len(rows) > 1 else ""
         if low == "/ip arp print":
             rows = ["#  ADDRESS         MAC-ADDRESS          INTERFACE"]

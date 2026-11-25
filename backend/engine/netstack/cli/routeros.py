@@ -329,8 +329,17 @@ def _ident_rows(s: CliSession, cfg: list[Row]) -> list[Row]:
     return cfg or [Row({"name": s.device.name})]
 
 
+def _ospf_instance_rows(s: CliSession, cfg: list[Row]) -> list[Row]:
+    for row in cfg:
+        # RouterOS defaults an OSPF instance to v2.  Show the effective
+        # value even when it was omitted from the add command.
+        row.props.setdefault("version", "2")
+    return cfg
+
+
 _EXT = {("system", "identity"): _ident_rows, ("ip", "address"): _addr_rows, ("ip", "route"): _route_rows, ("interface",): _if_rows,
-        ("interface", "ethernet"): _if_rows}
+        ("interface", "ethernet"): _if_rows,
+        ("routing", "ospf", "instance"): _ospf_instance_rows}
 
 
 def rows_of(s: CliSession, path: tuple[str, ...]) -> list[Row]:
