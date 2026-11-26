@@ -8,7 +8,7 @@ from the panel centre (+X right, +Z up).
 ## Chassis
 | Item | Value | Status | Source | position_source |
 |---|---|---|---|---|
-| Body W x D x H | 447 x 470 x 43.7 mm | V | https://apps.juniper.net/hct/product/MX204/hwspecs (17.6 in chassis width, 18.5 in depth, 1.72 in height) | n/a (dimension) |
+| W x D x H | 447 x 470 x 43.7 mm | V | https://apps.juniper.net/hct/product/MX204/hwspecs (17.6 in chassis width, 18.5 in depth, 1.72 in height) | n/a (dimension) |
 | Mounting width | 482.6 mm / 19 in with rack ears | V | https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf | n/a (dimension) |
 
 ## Ports

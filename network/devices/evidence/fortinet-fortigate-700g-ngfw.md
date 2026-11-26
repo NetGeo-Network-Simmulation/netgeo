@@ -7,7 +7,7 @@ Status key: V = vendor-primary source read; UNVERIFIED = not established by the 
 ## Chassis
 | Item | Value | Status | Source | position_source |
 |---|---|---|---|---|
-| H x W x D | 44.45 x 432 x 342 mm | V | https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-700g-series.pdf | n/a (dimension) |
+| W x D x H | 432 x 342 x 44.45 mm | V | https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-700g-series.pdf | n/a (dimension) |
 | Axis mapping | 432 mm width, 342 mm depth, 44.45 mm height | V | same datasheet, dimensions and power table | n/a (dimension) |
 | Form | 1RU, EIA or non-EIA rack mounting | V | same | n/a |
 | GLB envelope | 342.0 mm depth, 44.45 mm height | V (matches pack) | local GLB accessor bounds | n/a |

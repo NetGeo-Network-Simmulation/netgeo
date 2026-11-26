@@ -7,7 +7,7 @@ Status key: V = vendor-primary source read; UNVERIFIED = not established by the 
 ## Chassis
 | Item | Value | Status | Source | position_source |
 |---|---|---|---|---|
-| H x W x D | 43.7 x 441.7 x 399 mm without modules | V | https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf | n/a (dimension) |
+| W x D x H | 441.7 x 399 x 43.7 mm without modules | V | https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf | n/a (dimension) |
 | Installed depth | 430 mm with one PSU and one fan module | V | same hardware guide, Table 21 | n/a (dimension) |
 | Form | 1RU fixed switch | V | same | n/a |
 | GLB envelope | 399.0 mm bare-chassis depth, 43.7 mm height | V (matches pack) | local GLB accessor bounds | n/a |

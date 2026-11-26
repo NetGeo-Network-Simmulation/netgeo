@@ -19,9 +19,11 @@ import glb_logo_prune as prune  # noqa: E402
 from app.services.panel import BUTTONS  # noqa: E402
 
 EVIDENCE = bvp.ROOT / "network/devices/evidence"
-# pack port `type` -> standard connector; wifi / fiber-port / mini-dp have no standard cage or jack claim.
+# Pack port `type` -> standard connector. Integrated wifi/LTE radios are virtual
+# anchors rather than physical connectors, so they have no cage/jack requirement.
 STANDARD_TYPES = {"eth", "sfp", "sfp+", "sfp28", "qsfp", "console", "usb", "c13", "c20", "lc", "voice", "gpon"}
 STANDARD_CAGES = {"sfp+", "sfp28", "qsfp+", "qsfp28", "qsfp-dd", "osfp"}
+VIRTUAL_RADIO_TYPES = {"wifi", "lte"}
 PHYSICAL_KEY = re.compile(r"dimension|port_inventory|power|weight|psu|fan|form_factor", re.I)
 ARRANGEMENT_KEY = re.compile(r"arrangement|position|offset|led|brand_art", re.I)  # layout art cues, not physical values
 
@@ -106,7 +108,8 @@ def _check_hooks(dev: dict, nodes: dict[str, dict], text: str, modules: set[str]
 
 def _check_ports_standard(dev: dict) -> list[str]:
     return [f"port {p['pattern']}: type {p['type']} has no standard cage/jack" for p in dev.get("ports", [])
-            if p["type"] not in STANDARD_TYPES or (p.get("cage") and p["cage"] not in STANDARD_CAGES)]
+            if p["type"] not in VIRTUAL_RADIO_TYPES
+            and (p["type"] not in STANDARD_TYPES or (p.get("cage") and p["cage"] not in STANDARD_CAGES))]
 
 
 def _check_provenance(dev: dict) -> list[str]:

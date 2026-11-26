@@ -9,7 +9,7 @@ from the circular body centre.
 ## Chassis
 | Item | Value | Status | Source | position_source |
 |---|---|---|---|---|
-| Diameter x height | 228 x 48 mm | V | https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf | square-on official top view fixes the circular diameter; 48 mm is body thickness |
+| W x D x H | 228 x 228 x 48 mm | V | https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf | circular footprint: the published 228 mm diameter sets both width and depth; 48 mm is body thickness |
 | Form / cooling | ceiling AP, internal antennas, passive, no rack ears | V | https://mikrotik.com/product/cap_ax | n/a |
 | Software / role | RouterOS v7; CAPsMAN-capable AP with IPQ-6010 SoC | V | same source | n/a |
 

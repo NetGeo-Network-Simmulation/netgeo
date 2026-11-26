@@ -7,7 +7,7 @@ Status key: V = vendor-primary source read; UNVERIFIED = not established by the 
 ## Chassis
 | Item | Value | Status | Source | position_source |
 |---|---|---|---|---|
-| H x W x D | 44.2 x 330.2 x 307.3 mm | V | https://docs.paloaltonetworks.com/hardware/pa-500-hardware-reference/pa-500-series-firewall-specifications/pa-500-series-firewall-physical-specifications | n/a (dimension) |
+| W x D x H | 330.2 x 307.3 x 44.2 mm | V | https://docs.paloaltonetworks.com/hardware/pa-500-hardware-reference/pa-500-series-firewall-specifications/pa-500-series-firewall-physical-specifications | n/a (dimension) |
 | Axis mapping | 330.2 mm width, 307.3 mm depth, 44.2 mm height | V | same hardware reference | n/a (dimension) |
 | Form | 1RU, tray-mounted | V | same | n/a |
 | GLB envelope | 307.3 mm depth, 44.2 mm height | V (matches pack) | local GLB accessor bounds | n/a |

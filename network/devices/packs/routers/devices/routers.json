@@ -1412,7 +1412,7 @@
       ],
       "power": {
         "typical_w": 328,
-        "max_w": null,
+        "max_w": 705,
         "psu": "1+1 hot-swap redundant, capacity 1300W (AC atau DC)",
         "feed": "AC 100-240V ATAU DC -48V (dua model PSU AC/DC terpisah)"
       },
@@ -1449,9 +1449,9 @@
           "note": "328 W comes from the official datasheet cited by the research (no direct datasheet URL given); the installation guide is the section's primary link."
         },
         "power_max_w": {
-          "status": "UNVERIFIED",
+          "status": "V",
           "source": "https://www.ufispace.com/files/1g/UfiSpace-S9600-72XC-Hardware-Installation-Guide.pdf",
-          "note": "Research lists max_w as UNVERIFIED; pack leaves it null."
+          "note": "Hardware Installation Guide: maximum system consumption is 705 W for the DC version and 685 W for the AC version; the higher variant value is recorded."
         },
         "psu": {
           "status": "V",
