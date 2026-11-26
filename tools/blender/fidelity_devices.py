@@ -80,12 +80,15 @@ def _finish(m, sku, front, rear, out, names=None, anchors=(), shift_z=0.0):
     mats = fx.make_materials(sku['prefix'], sku['skin'])
     objs = m.finish(mats, names)
     for anchor_spec in anchors:
-        name, location, *scale = anchor_spec
+        name, location, *metadata = anchor_spec
         anchor = bpy.data.objects.new(name, None)
         anchor.empty_display_type = 'PLAIN_AXES'
         anchor.location = Vector(location) * .001
-        if scale:
-            anchor.scale = Vector(scale[0])
+        if metadata and not isinstance(metadata[0], dict):
+            anchor.scale = Vector(metadata.pop(0))
+        if metadata:
+            for key, value in metadata[0].items():
+                anchor[key] = value
         bpy.context.scene.collection.objects.link(anchor)
         objs.append(anchor)
     if shift_z:  # recentres a body that hangs a cord boot below it, so the GLB origin stays the bbox centre
@@ -697,16 +700,32 @@ def build_asr9006(out):
         fx.fan_tray(front, x, 161, 130, 82, 34.0, blades=7)
     for i, x in enumerate((-165.0, -55.0, 55.0, 165.0), 1):
         fx.psu_module(front, x, -198, 100, 30, 2.5)
-    anchors += [(name, (x, f0 + .1, z)) for name, x, z in sku.get('front_anchors', ())]
+    envelopes = {
+        **{f'slot_lc{i}': (380.0, 34.0, 90.0) for i in range(4)},
+        **{f'slot_rsp{i}': (380.0, 34.0, 90.0) for i in range(2)},
+        **{f'psu_bay_{i}': (100.0, 30.0, 2.5) for i in range(1, 5)},
+        **{f'fan_bay_{i}': (130.0, 82.0, 34.0) for i in range(1, 3)},
+    }
+    anchors += [
+        (name, (x, f0 + .1, z),
+         dict(zip(('w_mm', 'h_mm', 'depth_mm'), envelopes[name]), plane='front'))
+        for name, x, z in sku.get('front_anchors', ())
+    ]
     fx.logo(front, sku)
     for p in (front, rear):
         p.build()
     _emit_hooks(m, sku, front, rear)
     objs = m.finish(fx.make_materials(sku['prefix'], sku['skin']))
-    for name, location in anchors:
+    for anchor_spec in anchors:
+        name, location, *metadata = anchor_spec
         anchor = bpy.data.objects.new(name, None)
         anchor.empty_display_type = 'PLAIN_AXES'
         anchor.location = Vector(location) * .001
+        if metadata and not isinstance(metadata[0], dict):
+            anchor.scale = Vector(metadata.pop(0))
+        if metadata:
+            for key, value in metadata[0].items():
+                anchor[key] = value
         bpy.context.scene.collection.objects.link(anchor)
         objs.append(anchor)
     fx.export(objs, out)
@@ -731,24 +750,40 @@ def build_stacked_olt(key, out):
         m.box('blank-plate', (x, f0 + 2.1, z), (w - 2.0, 1.2, h - 2.0), skip='-y')
         for edge_x in (x - w / 2 + 4.0, x + w / 2 - 4.0):
             m.box('drive-handle', (edge_x, f0 - .7, z), (2.8, 2.0, h * .58), skip='-y')
-        anchors.append((f'slot_{slot_id}', (x, f0 + .1, z)))
+        base_w, base_h = sku.get('module_bases', {}).get(
+            slot_id, sku.get('module_base', (w, h)))
+        anchors.append((
+            f'slot_{slot_id}', (x, f0 + .1, z),
+            (w / base_w, 1, h / base_h),
+            {'w_mm': w, 'h_mm': h, 'depth_mm': 120.0, 'plane': 'front'},
+        ))
     for kind, x, z in sku.get('port_draws', ()):
         fx.sfp_cage(front, x, z)
     for i, (x, z) in enumerate(sku.get('rear_frus', {}).get('psu', ()), 1):
-        rear.hole(fx.rect_poly(x, z, *sku.get('psu_wh', (48, 34))))
-        anchors.append((f'psu_bay_{i}', (x, r0, z)))
+        w, h = sku.get('psu_wh', (48, 34))
+        rear.hole(fx.rect_poly(x, z, w, h))
+        anchors.append((f'psu_bay_{i}', (x, r0, z),
+                        {'w_mm': w, 'h_mm': h, 'depth_mm': 120.0, 'plane': 'rear'}))
     for i, (x, z) in enumerate(sku.get('rear_frus', {}).get('fan', ()), 1):
-        rear.hole(fx.rect_poly(x, z, *sku.get('fan_wh', (70, 34))))
-        anchors.append((f'fan_bay_{i}', (x, r0, z)))
+        w, h = sku.get('fan_wh', (70, 34))
+        rear.hole(fx.rect_poly(x, z, w, h))
+        anchors.append((f'fan_bay_{i}', (x, r0, z),
+                        {'w_mm': w, 'h_mm': h, 'depth_mm': 11.0, 'plane': 'rear'}))
     _extras(front, sku.get('extras', ()))
     for panel in (front, rear):
         panel.build()
     _emit_hooks(m, sku, front, rear)
     objs = m.finish(fx.make_materials(sku['prefix'], sku['skin']))
-    for name, location in anchors:
+    for anchor_spec in anchors:
+        name, location, *metadata = anchor_spec
         anchor = bpy.data.objects.new(name, None)
         anchor.empty_display_type = 'PLAIN_AXES'
         anchor.location = Vector(location) * .001
+        if metadata and not isinstance(metadata[0], dict):
+            anchor.scale = Vector(metadata.pop(0))
+        if metadata:
+            for key, value in metadata[0].items():
+                anchor[key] = value
         bpy.context.scene.collection.objects.link(anchor)
         objs.append(anchor)
     fx.export(objs, out)
@@ -1571,9 +1606,9 @@ MODULE_BUILDERS = {
     'pan-pa-5500-pwr-2700-ac': ('psu', 66, 56, 220, True),
     'pan-pa-5500-pwr-2000-dc': ('psu', 66, 56, 220, False),
     'pan-pa-fan-2ru-a': ('fan', 40, 56, 17, False),
-    'a9k-24x10ge-1g-se': ('board', {'label': 'A9K-24X10GE-1G-SE', 'width': 60, 'height': 288, 'depth': 90, 'ports': [('sfp', 24)]}),
-    'a9k-4x100ge-qsfp28': ('board', {'label': 'A9K-4X100GE-QSFP28', 'width': 60, 'height': 288, 'depth': 90, 'ports': [('qsfp', 4)]}),
-    'a9k-rsp5-se': ('board', {'label': 'A9K-RSP5-SE', 'width': 60, 'height': 288, 'depth': 90, 'ports': [('rj45', 2)]}),
+    'a9k-24x10ge-1g-se': ('board', {'label': 'A9K-24X10GE-1G-SE', 'width': 380, 'height': 34, 'depth': 90, 'ports': [('sfp', 24)]}),
+    'a9k-4x100ge-qsfp28': ('board', {'label': 'A9K-4X100GE-QSFP28', 'width': 380, 'height': 34, 'depth': 90, 'ports': [('qsfp', 4)]}),
+    'a9k-rsp5-se': ('board', {'label': 'A9K-RSP5-SE', 'width': 380, 'height': 34, 'depth': 90, 'ports': [('rj45', 2)]}),
     'c-nim-wan-2x': ('board', {'label': 'C-NIM-WAN-2X', 'width': 100, 'height': 34, 'depth': 100, 'ports': [('sfp', 2)]}),
     'c-nim-wan-4s': ('board', {'label': 'C-NIM-WAN-4S', 'width': 100, 'height': 34, 'depth': 100, 'ports': [('sfp', 4)]}),
     'c-nim-1m': ('board', {'label': 'C-NIM-1M', 'width': 100, 'height': 34, 'depth': 100, 'ports': [('rj45', 1)]}),
@@ -1592,7 +1627,7 @@ MODULE_BUILDERS = {
 _OLT_MODULE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
                                'network', 'devices', 'packs', 'modules', 'modules')
 _OLT_BOARD_FILES = {
-    'huawei-ma5800-boards.json': ('huawei', 38, 229.9, 120),
+    'huawei-ma5800-boards.json': ('huawei', 342, 22, 120),
     'zte-zxa10-c620-boards.json': ('zte', 82, 54.1, 100),
     'nokia-lightspan-fx-boards.json': ('nokia', 23, 588.5, 120),
     'vsol-v5600x7-boards.json': ('huawei', 38, 232.7, 120),
@@ -1628,6 +1663,21 @@ for _filename, (_skin, _width, _height, _depth) in _OLT_BOARD_FILES.items():
                     'depth': _module_depth, 'ports': _olt_ports(_module_spec), 'skin': _skin,
                 })
 
+# MA5800 cards are inserted into the horizontal shelf rows. The earlier
+# vertical 38 x 229.9 mm envelope predated the measured X7/X2 row layouts.
+MODULE_BUILDERS['h901mpsc'] = ('board', {
+    'label': 'H901MPSC', 'width': 154, 'height': 24, 'depth': 120,
+    'ports': [('sfp', 4)], 'skin': 'huawei',
+})
+for _key, _label, _kind, _width, _height, _depth in (
+    ('h901pila', 'H901PILA', 'psu', 48, 34, 120),
+    ('h901pisa', 'H901PISA', 'psu', 48, 34, 120),
+    ('h901pisb', 'H901PISB', 'psu', 48, 34, 120),
+    ('h901fmma', 'H901FMMA', 'fan', 90, 34, 14),
+    ('h901fmsa', 'H901FMSA', 'fan', 70, 34, 14),
+):
+    MODULE_BUILDERS[_key] = (_kind, _width, _height, _depth, False)
+
 # The SMCA's console connector is a visual service connector, not a logical
 # Ethernet interface. Preserve both official RJ-45 faces without inventing a
 # second network port in the module catalog.
@@ -1659,8 +1709,8 @@ for _filename, (_psu_w, _fan_w, _height, _depth) in {
             )
 
 MODULE_BUILDERS.update({
-    'ma5800-x7-blank': ('board', {'label': '', 'width': 38, 'height': 229.9, 'depth': 5, 'ports': [], 'skin': 'huawei'}),
-    'ma5800-x2-blank': ('board', {'label': '', 'width': 82, 'height': 54.1, 'depth': 5, 'ports': [], 'skin': 'huawei'}),
+    'ma5800-x7-blank': ('board', {'label': '', 'width': 342, 'height': 22, 'depth': 5, 'ports': [], 'skin': 'huawei'}),
+    'ma5800-x2-blank': ('board', {'label': '', 'width': 342, 'height': 22, 'depth': 5, 'ports': [], 'skin': 'huawei'}),
     'c620-blank': ('board', {'label': '', 'width': 82, 'height': 54.1, 'depth': 5, 'ports': [], 'skin': 'zte'}),
     'lightspan-fx16-blank': ('board', {'label': '', 'width': 23, 'height': 588.5, 'depth': 5, 'ports': [], 'skin': 'nokia'}),
     # RC4 round 3: filler panels for the empty VSOL / Raisecom card rows (slot envelopes from fidelity_spec). VSOL PDX701

@@ -77,3 +77,9 @@ def test_dense_faceplates_use_padded_high_resolution_atlases_and_9px_keeps_its_s
     screen = next(item for item in ups['hooks'] if item['name'] == 'scr_main')
     assert screen['extras']['px'] == [128, 64]
     assert screen['extras']['w_mm'] >= 50 and screen['extras']['h_mm'] >= 30
+
+
+def test_batch4_faceplates_use_high_resolution_atlases():
+    for key in ('c8235', 'c9500', 'asr9006', 'c9166', 'cisco-n93180yc-fx3',
+                'huawei-s5735', 'huawei-ma5800-x7', 'huawei-ma5800-x2'):
+        assert spec.SKUS[key]()['atlas_w'] >= 4096

@@ -679,6 +679,7 @@ def c8235():
     h.run('front', 'sfp', 'sfp', 3, sfpp,
           [f'GigabitEthernet0/0/{i}-sfp' for i in range(1, 3)], 'sfp', cage='sfp+')
     h.led('front', 'led_sys_status', -205, 15.0, 1.8, 1.8, palette='led-green')
+    sku['atlas_w'] = 4096
     return _hooked(sku, h)
 
 
@@ -699,6 +700,7 @@ def c9500():
     sku['rear_frus'] = {'psu': [(-165.0, 0.0), (-82.0, 0.0)], 'fan': [(95.0, 0.0)]}
     sku['psu_wh'] = (76.0, 34.0)
     sku['fan_wh'] = (170.0, 34.0)
+    sku['atlas_w'] = 4096
     return _hooked(sku, h)
 
 
@@ -756,6 +758,7 @@ def asr9006():
         + [(f'fan_bay_{i + 1}', -119.0 + i * 125.0, 161.0) for i in range(2)]
     )
     sku['bays'] = []
+    sku['atlas_w'] = 4096
     return _hooked(sku, h)
 
 
@@ -896,6 +899,7 @@ def c9166():
     for ordinal, name in enumerate(('radio-2g4', 'radio-5g', 'radio-6g'), 1):
         h.port('top', 'radio', 'wifi', ordinal, 0, 0, name, virtual=True)
     h.port('front', 'rj45', 'eth', 4, -9.4, -7.0, 'eth0', 'rj45', poe='poe-in')
+    sku['atlas_w'] = 4096
     return _hooked(sku, h)
 
 
@@ -988,11 +992,13 @@ def huawei_ma5800_x7():
     sku = _rack('huawei-ma5800-x7', 'huawei', 442, 263.9, 268.7, 'MA5800-X7', [], 0, brand={
         'logo': (-190, 101, 5.5), 'title': (-158, 101, 3.2, 'l'), 'line': None})
     sku['module_slots'] = slots
+    sku['module_base'] = (342, 22)
     sku['port_draws'] = ([('sfp', x, z) for x, z in gpon + xgs + ctl1 + ctl2])
     sku['rear_frus'] = {'psu': [(-80, 0), (80, 0)], 'fan': [(0, 0)]}
     sku['psu_wh'] = (48, 34)
     sku['fan_wh'] = (90, 34)
     sku['bay_depth'] = 10
+    sku['atlas_w'] = 4096
     return _hooked(sku, h)
 
 
@@ -1018,11 +1024,14 @@ def huawei_ma5800_x2():
     sku = _rack('huawei-ma5800-x2', 'huawei', 442, 88.1, 268.7, 'MA5800-X2', [], 0, brand={
         'logo': (-198, 24, 4.4), 'title': (-174, 24, 2.8, 'l'), 'line': None})
     sku['module_slots'] = slots
+    sku['module_base'] = (342, 22)
+    sku['module_bases'] = {'ctl1': (154, 24), 'ctl2': (154, 24)}
     sku['port_draws'] = ([('sfp', x, z) for x, z in gpon + xgs + ctl1 + ctl2])
     sku['rear_frus'] = {'psu': [(0, 0)], 'fan': [(86, 0)]}
     sku['psu_wh'] = (48, 34)
     sku['fan_wh'] = (70, 34)
     sku['bay_depth'] = 10
+    sku['atlas_w'] = 4096
     return _hooked(sku, h)
 
 
@@ -1053,6 +1062,7 @@ def huawei_s5735():
                     [f'GigabitEthernet1/0/{i}' for i in range(1, 49)], 'rj45')
     h.run('front', 'sfp', 'sfp', 49, sfp,
           [f'GigabitEthernet1/0/{i}' for i in range(49, 53)], 'sfp', cage='sfp')
+    sku['atlas_w'] = 4096
     return _hooked(sku, h)
 
 
@@ -2440,6 +2450,7 @@ def cisco_n93180yc_fx3():
           [f'Ethernet1/{i}' for i in range(49, 55)], 'sfp', cage='qsfp28')
     h.port('rear', 'rj45', 'eth', 55, -45, 0, 'mgmt0', 'rj45', role='mgmt')
     h.led('front', 'led_sys_status', -211, 15.0, 1.8, 1.8, palette='led-green')
+    sku['atlas_w'] = 4096
     return _hooked(sku, h)
 
 
