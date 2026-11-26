@@ -314,13 +314,12 @@ def build(key, out):
         if s['channels']:
             P.box('shell', 'dark', (sx * (fw - 30.0), chan_y, RAIL_Z0 + rail_h / 2), (40.0, 40.0, rail_h), bevel=2.5)
 
-    # roof with real cable openings + brush halves that leave a 6 mm gap
+    # roof with real cable openings + brush halves that leave an 18 mm cable gap
     holes = []
     if s['roof'] == 'apc':
-        # first slot = the aperture rack3d.ts routes every roof-exit cable through; the rest are its authored brush slots
-        slots = [(w / 2 - 130, -(d / 2 - 200), 210, 110), (-(w / 2 - 130), -(d / 2 - 200), 175, 60),
-                 (w / 2 - 130, 20, 175, 60), (-(w / 2 - 130), 20, 175, 60), (0, 20, 167, 79),
-                 (w / 2 - 130, d / 2 - 160, 167, 79), (-60, d / 2 - 160, 245, 79)]
+        # Rear-corner brush entries. Slot zero is the aperture rack3d.ts routes
+        # every top-exit cable through; Blender -Y is the runtime +Z front.
+        slots = [(w / 2 - 160, d / 2 - 200, 240, 130), (-(w / 2 - 160), d / 2 - 200, 240, 130)]
         holes = slots
     else:  # 'strips': side cable entry via brush strips across the entire depth
         holes = [(sx * (w / 2 - 130), 0, 210, 2 * door_in - 120) for sx in (-1, 1)]
@@ -338,11 +337,14 @@ def build(key, out):
         P.box('shell', 'dark', (cx, cy, h - 1.2 + .3), (sw, sd, .6))
     for i, (cx, cy, ww, dd) in enumerate(holes):
         along_x = ww >= dd
+        gap = 18.0                                      # central brush gap: clears a routed data bundle
         for sgn in (-1, 1):
             if along_x:
-                P.box('shell', 'dark', (cx, cy + sgn * (dd / 4 + 1.5), h - 12), (ww - 4, dd / 2 - 3, 10), bevel=1.2)
+                P.box('shell', 'dark', (cx, cy + sgn * (dd / 4 + gap / 4), h - 12),
+                      (ww - 4, (dd - gap) / 2, 10), bevel=1.2)
             else:
-                P.box('shell', 'dark', (cx + sgn * (ww / 4 + 1.5), cy, h - 12), (ww / 2 - 3, dd - 4, 10), bevel=1.2)
+                P.box('shell', 'dark', (cx + sgn * (ww / 4 + gap / 4), cy, h - 12),
+                      ((ww - gap) / 2, dd - 4, 10), bevel=1.2)
 
     # side panels (V: removable, locking); Rittal ships without side panels. Latch hardware stays inside the w envelope.
     if s['sides']:

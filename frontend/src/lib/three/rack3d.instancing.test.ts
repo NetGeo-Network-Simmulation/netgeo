@@ -63,7 +63,7 @@ function countMeshes(root: THREE.Object3D) {
 describe('rj45/lc boot instancing (NG-PH3D 3a)', () => {
   it('requests only the connector/cage families present in the scene', () => {
     const families = assetFamiliesForScene(sceneOpts());
-    expect(families).toEqual(new Set(['cage-sfp', 'rj45', 'lc', 'sfp-lc']));
+    expect(families).toEqual(new Set(['cage-sfp', 'rj45', 'lc', 'sfp-lc', 'strain-relief']));
     expect(families.has('tower-monopole')).toBe(false);
     expect(families.has('qsfp-dac')).toBe(false);
   });
@@ -141,6 +141,13 @@ describe('rj45/lc boot instancing (NG-PH3D 3a)', () => {
       const pullLoop = built.root.getObjectByName('boot-instanced-qsfp-pull-loop') as THREE.InstancedMesh;
       expect(pullLoop.count).toBe(1);
       expect(built.registry.fineDetail).toContain(pullLoop);
+      const latch = built.root.getObjectByName('data-connector-latch-instanced') as THREE.InstancedMesh;
+      expect(latch.count).toBe(1);
+      latch.geometry.computeBoundingBox();
+      const latchSize = latch.geometry.boundingBox!.getSize(new THREE.Vector3());
+      expect(latchSize.x).toBeCloseTo(0.009, 5);
+      expect(latchSize.y).toBeCloseTo(0.007, 5);
+      expect(latchSize.z).toBeCloseTo(0.0018, 5);
       expect(built.root.getObjectByName('power-plugs-c13')).toBeTruthy();
     } finally { disposeScene(built); }
   });

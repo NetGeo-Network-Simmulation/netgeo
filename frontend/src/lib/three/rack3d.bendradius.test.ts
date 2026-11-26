@@ -112,11 +112,8 @@ describe('minimum bend-radius invariant (NG-PH3D 3a)', () => {
     }
   });
 
-  // NG-PH3D 3e known defect, not fixed this slice (same repro/root cause as
-  // the no-intersection it.skip in rack3d.test.ts — the fix isn't purely
-  // geometric here either, the tray-stub tail's elbow turn falls a few mm
-  // short of cat6a's 51mm minimum on this same top/side-exit pairing).
-  // Skipped rather than deleted so the repro isn't lost.
+  // RC17: external top/side exits now use the same exact filleted centerline
+  // and grommet alignment as in-scene runs.
   it('external link (other endpoint off-scene) stays within its own minBendM, top and side exits', () => {
     const opts: BuildOptions = {
       racks: [
