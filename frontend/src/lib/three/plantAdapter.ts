@@ -476,6 +476,19 @@ export function cableLengthUpdatesForNode(
  *  shares it instead of a second copy. Returns null when the hit is too far
  *  from every rack's centre line (`tolerance`, metres) to sensibly belong to
  *  one — matches `handleAddDevice`'s own 0.45 m default. */
+export const RACK_RAIL_BASE_Y = 0.055;
+
+/** EIA-310 rack units are fixed 44.45 mm boundaries. Snap by containment,
+ *  with a tiny epsilon so a ray that lands exactly on a rail hole does not
+ *  flicker into the previous U through floating-point error. */
+export function rackUnitAtY(
+  y: number,
+  baseY = RACK_RAIL_BASE_Y,
+  unitHeight = U,
+): number {
+  return Math.floor((y - baseY + 1e-9) / unitHeight) + 1;
+}
+
 export function resolveDropTarget(
   rackXs: { key: string; x: number }[],
   hit: { x: number; y: number },
@@ -489,7 +502,7 @@ export function resolveDropTarget(
     if (d < bd) { bd = d; best = r; }
   }
   if (bd >= tolerance) return null;
-  return { rackKey: best.key, ru: Math.floor((hit.y - 0.055) / U) + 1 };
+  return { rackKey: best.key, ru: rackUnitAtY(hit.y) };
 }
 
 /** Outdoor-placement vocabulary (NG-PH3D, keputusan Surya 2026-09-06): a
@@ -524,16 +537,77 @@ export function canPlaceDevice(
   excludeId?: string,
   formFactor?: string,
 ): boolean {
-  if (!canRackMount(formFactor)) return false;
-  if (ru < 1 || ru + span - 1 > ruHeight) return false;
+  return placementVerdict(bays, rackKey, ru, span, ruHeight, excludeId, formFactor).valid;
+}
+
+export type PlacementProblem =
+  | 'free'
+  | 'not-rackmount'
+  | 'unknown-rack'
+  | 'invalid-span'
+  | 'outside'
+  | 'too-tall'
+  | 'occupied';
+
+/** One drag target verdict shared by the ghost colour, U-range tooltip and
+ *  drop gate. `occupied` and `too-tall` stay distinct: both are red, but the
+ *  UI must say which rule blocked the placement before a PATCH is sent. */
+export function placementVerdict(
+  bays: RackBay[],
+  rackKey: string,
+  ru: number,
+  span: number,
+  ruHeight: number,
+  excludeId?: string,
+  formFactor?: string,
+): {
+  valid: boolean;
+  problem: PlacementProblem;
+  reason: string;
+  ruStart: number;
+  ruEnd: number;
+} {
+  const ruStart = ru;
+  const ruEnd = ru + Math.max(1, span) - 1;
+  if (!canRackMount(formFactor)) {
+    return { valid: false, problem: 'not-rackmount', reason: `Not rackmount hardware (${formFactor})`, ruStart, ruEnd };
+  }
+  if (!Number.isInteger(span) || span < 1) {
+    return { valid: false, problem: 'invalid-span', reason: `Invalid ${span}U device span`, ruStart, ruEnd };
+  }
   const bay = bays.find((b) => b.key === rackKey);
-  if (!bay) return false;
-  const lo = ru, hi = ru + span - 1;
-  return !bay.devices.some((d) => {
-    if (d.id === excludeId) return false;
-    const oLo = d.u, oHi = d.u + d.h - 1;
-    return lo <= oHi && oLo <= hi;
+  if (!bay) {
+    return { valid: false, problem: 'unknown-rack', reason: 'Not over a rack', ruStart, ruEnd };
+  }
+  if (ru < 1 || ruEnd > ruHeight) {
+    const tooTallAtTop = ru >= 1 && ru <= ruHeight && ruEnd > ruHeight;
+    return {
+      valid: false,
+      problem: tooTallAtTop ? 'too-tall' : 'outside',
+      reason: tooTallAtTop
+        ? `${span}U does not fit above this rack's top rail`
+        : 'Outside the rack rails',
+      ruStart,
+      ruEnd,
+    };
+  }
+  const overlap = bay.devices.find((device) => {
+    if (device.id === excludeId) return false;
+    const oLo = device.u;
+    const oHi = device.u + device.h - 1;
+    return ruStart <= oHi && oLo <= ruEnd;
   });
+  if (overlap) {
+    const oHi = overlap.u + overlap.h - 1;
+    return {
+      valid: false,
+      problem: 'occupied',
+      reason: `Occupied by ${overlap.brand} ${overlap.model} (U${overlap.u}${oHi > overlap.u ? `-${oHi}` : ''})`,
+      ruStart,
+      ruEnd,
+    };
+  }
+  return { valid: true, problem: 'free', reason: 'Free', ruStart, ruEnd };
 }
 
 /** What a released drag should do: commit a PATCH, or send nothing at all.

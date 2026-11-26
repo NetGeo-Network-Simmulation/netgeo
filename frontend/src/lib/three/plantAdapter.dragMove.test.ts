@@ -7,7 +7,14 @@
  * ("pembatalan = nol perubahan terkirim").
  */
 import { describe, expect, it } from 'vitest';
-import { canPlaceDevice, dropDecision, resolveDropTarget } from './plantAdapter';
+import {
+  canPlaceDevice,
+  dropDecision,
+  placementVerdict,
+  rackUnitAtY,
+  RACK_RAIL_BASE_Y,
+  resolveDropTarget,
+} from './plantAdapter';
 import { U, type DeviceDef, type RackBay } from './rack3d';
 
 function dev(id: string, u: number, h = 1): DeviceDef {
@@ -18,6 +25,15 @@ function bay(key: string, devices: DeviceDef[]): RackBay {
 }
 
 describe('resolveDropTarget', () => {
+  it('snaps every EIA-310 U boundary to exactly one rack unit', () => {
+    for (let index = 0; index < 42; index++) {
+      const bottom = RACK_RAIL_BASE_Y + index * U;
+      expect(rackUnitAtY(bottom + U * 0.001)).toBe(index + 1);
+      expect(rackUnitAtY(bottom + U * 0.999)).toBe(index + 1);
+      if (index > 0 && index < 41) expect(rackUnitAtY(bottom)).toBe(index + 1);
+    }
+  });
+
   it('picks the nearest rack by x-distance', () => {
     const racks = [{ key: 'a', x: 0 }, { key: 'b', x: 1 }];
     expect(resolveDropTarget(racks, { x: 0.9, y: 0.055 })?.rackKey).toBe('b');
@@ -68,6 +84,34 @@ describe('canPlaceDevice', () => {
 
   it('rejects an unknown rack', () => {
     expect(canPlaceDevice(bays, 'missing', 1, 1, 42)).toBe(false);
+  });
+});
+
+describe('placementVerdict', () => {
+  const bays = [bay('a', [dev('neighbor', 5, 10)])];
+
+  it('reports an occupied U range and why the red ghost cannot drop', () => {
+    expect(placementVerdict(bays, 'a', 8, 2, 42)).toMatchObject({
+      valid: false,
+      problem: 'occupied',
+      ruStart: 8,
+      ruEnd: 9,
+    });
+  });
+
+  it('distinguishes a chassis too tall for the remaining top rails', () => {
+    expect(placementVerdict(bays, 'a', 40, 4, 42)).toMatchObject({
+      valid: false,
+      problem: 'too-tall',
+      ruStart: 40,
+      ruEnd: 43,
+    });
+    expect(placementVerdict(bays, 'a', 20, 2, 42)).toMatchObject({
+      valid: true,
+      problem: 'free',
+      ruStart: 20,
+      ruEnd: 21,
+    });
   });
 });
 

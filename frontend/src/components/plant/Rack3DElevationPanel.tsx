@@ -27,7 +27,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Boxes, Cable, DoorClosed, Move, Plus, RotateCcw, Server, SlidersHorizontal, Tag, Undo2, X, Zap, ZoomIn, ZoomOut } from 'lucide-react';
 import * as THREE from 'three';
-import type { Interface, NodeKind, Rack, Topology } from '@/api/types';
+import type { Cable as CableModel, Interface, NodeKind, NodeModel, Rack, Topology } from '@/api/types';
 import { autoRackApi, deviceTypesApi, linksApi, modulesApi, nodesApi, physicalApi, powerFeedsApi, projectsApi, type ApiError, type AutoRackPreview, type DeviceType } from '@/api/client';
 import { useUiStore } from '@/store/uiStore';
 import { useTopologyStore } from '@/store/topologyStore';
@@ -71,10 +71,24 @@ import {
   ENCLOSURE_KEYS,
   frameCenterY,
   frustumSpan,
+  placementVerdict,
+  RACK_RAIL_BASE_Y,
   racksForSite,
   resolveDropTarget,
   deviceLabel,
 } from '@/lib/three/plantAdapter';
+import {
+  beginConnectorDrag,
+  cancelConnectorDrag,
+  connectorTargetVerdict,
+  finishConnectorDrag,
+  missingConnectorVerdict,
+  moveConnectorDrag,
+  updateConnectorTarget,
+  type CableEndSource,
+  type ConnectorDragState,
+  type ConnectorTarget,
+} from '@/lib/three/rackCableDrag';
 import {
   applyDoors,
   applyLabels,
@@ -95,6 +109,7 @@ import {
   RACK_SPECS,
   U,
   type BuiltScene,
+  type CableEntry,
   type LinkDef,
   type RackBay,
 } from '@/lib/three/rack3d';
@@ -134,6 +149,7 @@ const RACK_SIZES = [10, 12, 18, 24, 36, 42, 48];
 type Mode = 'cable' | 'adddev' | null;
 type Face = 'front' | 'back';
 type CameraPose = RackCameraPose;
+type HoverTip = { x: number; y: number; text: string; tone?: 'neutral' | 'ok' | 'danger' };
 
 /** Null means "follow the viewed site"; an empty string is an intentional
  *  choice of the no-site bucket. Keeping those states distinct prevents a
@@ -388,9 +404,16 @@ export function Rack3DElevationPanel() {
     () => (sel ? (topoQ.data?.nodes ?? []).find((n) => n.id === sel) ?? null : null),
     [sel, topoQ.data],
   );
+  const [keyboardRackId, setKeyboardRackId] = useState('');
+  const [keyboardRu, setKeyboardRu] = useState('');
   const selFidelity = fidelityBadge(
     selNode?.device_type_id ? deviceTypesById.get(selNode.device_type_id)?.fidelity : undefined,
   );
+  useEffect(() => {
+    if (!selNode) return;
+    setKeyboardRackId(selNode.rack_id ?? viewRacks[0]?.id ?? '');
+    setKeyboardRu(selNode.ru_start == null ? '' : String(selNode.ru_start));
+  }, [selNode?.id, selNode?.rack_id, selNode?.ru_start, viewRacks]);
   const [pick, setPick] = useState<{ devId: string; portIx: number } | null>(null);
   const [status, setStatus] = useState('Click a device in the scene');
   const [error, setError] = useState<string | null>(null);
@@ -398,7 +421,8 @@ export function Rack3DElevationPanel() {
   const rememberRePort = useRePortUndo((s) => s.remember);
   const clearRePort = useRePortUndo((s) => s.clear);
   const [autoRackPreview, setAutoRackPreview] = useState<AutoRackPreview | null>(null);
-  const [buttonTip, setButtonTip] = useState<{ x: number; y: number; text: string } | null>(null);
+  const [hoverTip, setHoverTip] = useState<HoverTip | null>(null);
+  const [dragHint, setDragHint] = useState<HoverTip | null>(null);
   const [pendingPanel, setPendingPanel] = useState<{ dev: string; button: PanelButton } | null>(null);
   const panelSourceRef = useRef<ReturnType<typeof createPanelSource> | null>(null);
   const postPanelAction = async (dev: string, button: PanelButton) => {
@@ -511,24 +535,33 @@ export function Rack3DElevationPanel() {
       setError('Start dragging from a port that already has a cable.');
       return;
     }
-    if (topology.links.some((item) => item.id !== link.id && (item.a_iface === targetIfaceId || item.b_iface === targetIfaceId))) {
-      setError('The target port is already used by another link.');
-      return;
-    }
     const ifaceById = new Map(topology.nodes.flatMap((node) => node.interfaces.map((iface) => [iface.id, iface] as const)));
     const movedEnd = link.a_iface === startIfaceId ? 'a' : 'b';
-    const fixedPort = ifaceById.get(movedEnd === 'a' ? link.b_iface : link.a_iface);
+    const fixedIfaceId = movedEnd === 'a' ? link.b_iface : link.a_iface;
+    const fixedPort = ifaceById.get(fixedIfaceId);
     const targetPort = ifaceById.get(targetIfaceId);
     if (!fixedPort || !targetPort) {
       setError('The cable interface changed. Reload the topology and try again.');
       return;
     }
-    const compatibility = portCompatibility(fixedPort, targetPort, 'auto');
+    if (
+      (targetPort.peer_link_id != null && targetPort.peer_link_id !== link.id)
+      || topology.links.some((item) =>
+        item.id !== link.id && (item.a_iface === targetIfaceId || item.b_iface === targetIfaceId))
+    ) {
+      setError('The target port is already used by another link.');
+      return;
+    }
+    if (targetIfaceId === fixedIfaceId) {
+      setError('The other end of this cable is already plugged there.');
+      return;
+    }
+    const cable = (topology.cables ?? []).find((item) => item.link_id === link.id) ?? null;
+    const compatibility = portCompatibility(fixedPort, targetPort, cable?.media ?? 'auto');
     if (!compatibility.ok) {
       setError(compatibility.reason);
       return;
     }
-    const cable = (topology.cables ?? []).find((item) => item.link_id === link.id) ?? null;
     const plan = planRePort(
       link, movedEnd, fixedPort, targetPort, cable, lengthM, true,
     );
@@ -645,6 +678,39 @@ export function Rack3DElevationPanel() {
     onError: (e) => setError((e as unknown as ApiError).message || 'Could not move the device.'),
   });
 
+  const keyboardMoveSpan = selNode?.device_type_id
+    ? deviceTypesById.get(selNode.device_type_id)?.physical?.ru ?? selNode.ru_span ?? 1
+    : selNode?.ru_span ?? 1;
+  const keyboardMoveTarget = viewRacks.find((rack) => rack.id === keyboardRackId);
+  const keyboardMoveRu = Number.parseInt(keyboardRu, 10);
+  const keyboardMoveVerdict = selNode && keyboardMoveTarget && Number.isFinite(keyboardMoveRu)
+    ? placementVerdict(
+        bays,
+        keyboardMoveTarget.id,
+        keyboardMoveRu,
+        keyboardMoveSpan,
+        keyboardMoveTarget.ru_height ?? 42,
+        selNode.id,
+        selNode.device_type_id
+          ? deviceTypesById.get(selNode.device_type_id)?.physical?.form_factor
+          : undefined,
+      )
+    : null;
+  const commitKeyboardMove = useCallback(() => {
+    if (!selNode || !keyboardMoveTarget || !keyboardMoveVerdict?.valid) return;
+    if (selNode.rack_id === keyboardMoveTarget.id && selNode.ru_start === keyboardMoveRu) {
+      setStatus('That device is already at that rack U.');
+      return;
+    }
+    setStatus(`Moving ${selNode.name} to U${keyboardMoveRu}…`);
+    moveDevice.mutate({
+      nodeId: selNode.id,
+      rackId: keyboardMoveTarget.id,
+      ruStart: keyboardMoveRu,
+      ruSpan: keyboardMoveSpan,
+    });
+  }, [selNode, keyboardMoveTarget, keyboardMoveVerdict, keyboardMoveRu, keyboardMoveSpan, moveDevice]);
+
   // "Latest" ref (permintaan Surya, slice C: drag straight in the 3D view,
   // no more 2D elevation mode) — the pointer handlers below are attached
   // once and read this every event instead of being re-subscribed whenever
@@ -654,6 +720,7 @@ export function Rack3DElevationPanel() {
   dragCtxRef.current = { bays, viewRacks, moveDevice, rackLabel, deviceTypesById };
   const currentSelNode = useRef(selNode);
   currentSelNode.current = selNode;
+  const trayDragStarterRef = useRef<((node: NodeModel, event: PointerEvent) => void) | null>(null);
 
   /** In-flight drag gesture (pointerdown on a placed device through
    *  pointerup/Escape) — a ref, not state: it's read every pointermove and
@@ -661,22 +728,18 @@ export function Rack3DElevationPanel() {
    *  showing the candidate slot; null until the pointer has actually moved
    *  past the click threshold (so a plain click never grows one). */
   const dragRef = useRef<{
+    source: 'scene' | 'tray';
     devId: string;
     span: number;
-    origin: { rackKey: string; ru: number };
+    origin: { rackKey: string; ru: number } | null;
+    formFactor?: string;
     startX: number;
     startY: number;
     moved: boolean;
     ghost: THREE.Mesh | null;
     target: { rackKey: string; ru: number } | null;
   } | null>(null);
-  const cableDragRef = useRef<{
-    devId: string;
-    portIx: number;
-    startX: number;
-    startY: number;
-    moved: boolean;
-  } | null>(null);
+  const cableDragRef = useRef<ConnectorDragState>({ phase: 'idle' });
   const cameraDragRef = useRef<{
     pointerId: number;
     startX: number;
@@ -1185,6 +1248,186 @@ export function Rack3DElevationPanel() {
       return ray.intersectObjects([builtRef.current!.root], true);
     };
 
+    const pointerNdc = (e: PointerEvent) => {
+      const r = canvas.getBoundingClientRect();
+      return new THREE.Vector2(
+        ((e.clientX - r.left) / r.width) * 2 - 1,
+        -((e.clientY - r.top) / r.height) * 2 + 1,
+      );
+    };
+    const pointerOnPortPlane = (e: PointerEvent, z: number): THREE.Vector3 | null => {
+      ray.setFromCamera(pointerNdc(e), cam);
+      const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -z);
+      return ray.ray.intersectPlane(plane, new THREE.Vector3());
+    };
+
+    const ifaceById = new Map(
+      (topoQ.data?.nodes ?? []).flatMap((node) =>
+        node.interfaces.map((iface) => [iface.id, iface] as const)),
+    );
+    const cableById = new Map<string, CableModel>(
+      (topoQ.data?.cables ?? []).map((cable): [string, CableModel] => [cable.id, cable]),
+    );
+    const linkById = new Map((topoQ.data?.links ?? []).map((link) => [link.id, link]));
+
+    /** The connector is at the same world point as its port. Screen-space
+     *  proximity picks it reliably even when the small GLB plug is behind a
+     *  cage lip; cable endpoints have no extra picks-only meshes. */
+    const cableEndAtPointer = (e: PointerEvent): { source: CableEndSource; point: THREE.Vector3 } | null => {
+      const built = builtRef.current;
+      if (!built || !adapted) return null;
+      const r = canvas.getBoundingClientRect();
+      let best: { source: CableEndSource; point: THREE.Vector3; distance: number } | null = null;
+      for (const [cableIndex, entry] of built.registry.cables.entries()) {
+        const cableId = adapted.cableIds[cableIndex];
+        if (!cableId || !entry.meta.ends) continue;
+        const linkDef = adapted.links[cableIndex];
+        const cable = cableById.get(cableId);
+        const link = cable ? linkById.get(cable.link_id) : undefined;
+        if (!linkDef || !cable || !link) continue;
+        for (const [endIndex, end] of entry.meta.ends.entries()) {
+          if (!end) continue;
+          const point = devicePortWorld(built.registry, end.dev, end.port);
+          if (!point) continue;
+          const projected = point.clone().project(cam);
+          const sx = ((projected.x + 1) / 2) * r.width + r.left;
+          const sy = ((1 - projected.y) / 2) * r.height + r.top;
+          const distance = Math.hypot(e.clientX - sx, e.clientY - sy);
+          if (distance > 13 || (best && distance >= best.distance)) continue;
+          const sourceEnd = endIndex as 0 | 1;
+          const fixed = sourceEnd === 0 ? linkDef.b : linkDef.a;
+          const ifaceId = sourceEnd === 0 ? link.a_iface : link.b_iface;
+          const fixedIfaceId = sourceEnd === 0 ? link.b_iface : link.a_iface;
+          best = {
+            point,
+            distance,
+            source: {
+              cableId,
+              linkId: link.id,
+              end: sourceEnd,
+              devId: end.dev,
+              port: end.port,
+              fixedDevId: fixed[0],
+              fixedPort: fixed[1],
+              ifaceId,
+              fixedIfaceId,
+              media: cable.media,
+            },
+          };
+        }
+      }
+      return best ? { source: best.source, point: best.point } : null;
+    };
+
+    const targetAtPointer = (e: PointerEvent, source: CableEndSource): {
+      target: ConnectorTarget;
+      verdict: ReturnType<typeof connectorTargetVerdict>;
+      point: THREE.Vector3;
+    } | null => {
+      const built = builtRef.current;
+      if (!built) return null;
+      const hit = raycastFromEvent(e).map(hitPort).find((item) => item != null);
+      if (!hit) return null;
+      const ifaceId = adapted?.ifaceByDevPort.get(`${hit.dev}:${hit.port}`);
+      if (!ifaceId) {
+        const point = devicePortWorld(built.registry, hit.dev, hit.port);
+        if (!point) return null;
+        return {
+          target: { devId: hit.dev, port: hit.port, ifaceId: '' },
+          verdict: missingConnectorVerdict('This connector has no cabled interface'),
+          point,
+        };
+      }
+      const targetPort = ifaceById.get(ifaceId);
+      const fixedPort = ifaceById.get(source.fixedIfaceId);
+      const point = devicePortWorld(built.registry, hit.dev, hit.port);
+      if (!targetPort || !point) return null;
+      const occupiedByOtherLink = (
+        targetPort.peer_link_id != null && targetPort.peer_link_id !== source.linkId
+      ) || (topoQ.data?.links ?? []).some((link) =>
+        link.id !== source.linkId && (link.a_iface === ifaceId || link.b_iface === ifaceId));
+      return {
+        target: { devId: hit.dev, port: hit.port, ifaceId },
+        verdict: connectorTargetVerdict({ source, target: targetPort, fixedPort, occupiedByOtherLink }),
+        point,
+      };
+    };
+
+    const connectorRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.017, 0.0026, 8, 24),
+      new THREE.MeshBasicMaterial({
+        color: 0x67e8f9, transparent: true, opacity: 0.95,
+        depthTest: false, depthWrite: false,
+      }),
+    );
+    connectorRing.name = 'cable-connector-highlight';
+    connectorRing.renderOrder = 1001;
+    connectorRing.visible = false;
+    scene.add(connectorRing);
+    const connectorMat = connectorRing.material as THREE.MeshBasicMaterial;
+    const cameraZSign = Math.sign(cam.position.z) || 1;
+    const showConnector = (point: THREE.Vector3, color: number) => {
+      connectorRing.position.copy(point);
+      connectorRing.position.z += cameraZSign * 0.006;
+      connectorMat.color.setHex(color);
+      connectorRing.visible = true;
+      requestRender();
+    };
+    const hideConnector = () => {
+      if (!connectorRing.visible) return;
+      connectorRing.visible = false;
+      requestRender();
+    };
+
+    let hiddenCable: CableEntry | null = null;
+    let looseCable: THREE.Mesh | null = null;
+    const looseMaterial = new THREE.MeshBasicMaterial({
+      color: 0x67e8f9, transparent: true, opacity: 0.92,
+      depthTest: false, depthWrite: false,
+    });
+    const hideOriginalCable = (entry: CableEntry) => {
+      if (hiddenCable) restoreOriginalCable();
+      hiddenCable = entry;
+      for (const object of [entry.mesh, ...entry.parts, ...entry.serviceLoops]) object.visible = false;
+    };
+    const restoreOriginalCable = () => {
+      if (!hiddenCable) return;
+      for (const object of [hiddenCable.mesh, ...hiddenCable.parts, ...hiddenCable.serviceLoops]) object.visible = true;
+      hiddenCable = null;
+    };
+    const clearLooseCable = () => {
+      if (!looseCable) return;
+      scene.remove(looseCable);
+      looseCable.geometry.dispose();
+      looseCable = null;
+    };
+    const showLooseCable = (source: CableEndSource, fixed: THREE.Vector3, pointer: THREE.Vector3) => {
+      const entry = builtRef.current?.registry.cables.find((_cable, index) =>
+        adapted?.cableIds[index] === source.cableId);
+      if (!entry) return;
+      if (!hiddenCable) {
+        hideOriginalCable(entry);
+        looseMaterial.color.setHex(MEDIA[entry.mediaKey]?.jacket ?? 0x67e8f9);
+      }
+      clearLooseCable();
+      const mid = fixed.clone().lerp(pointer, 0.5);
+      mid.z += cameraZSign * Math.max(0.035, fixed.distanceTo(pointer) * 0.12);
+      const curve = new THREE.CatmullRomCurve3([fixed, mid, pointer], false, 'centripetal');
+      looseCable = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 32, Math.max(0.0025, entry.radiusM), 6, false),
+        looseMaterial,
+      );
+      looseCable.name = 'cable-loose-end-preview';
+      looseCable.renderOrder = 1000;
+      scene.add(looseCable);
+      requestRender();
+    };
+    const resetCableVisual = () => {
+      clearLooseCable();
+      restoreOriginalCable();
+      hideConnector();
+    };
+
     /** Drop the ghost preview mesh, if the current gesture ever grew one
      *  (a plain click never does — see the `moved` threshold below). */
     const clearGhost = () => {
@@ -1193,13 +1436,173 @@ export function Rack3DElevationPanel() {
       scene.remove(g);
       g.geometry.dispose();
       (g.material as THREE.Material).dispose();
+      dragRef.current!.ghost = null;
     };
 
-    /** RU-move drag (permintaan Surya, slice C): pointerdown on a placed
-     *  device arms a candidate; only real pointer movement past a small
-     *  threshold turns it into a drag (so a plain click still just
-     *  selects). Cable Mode / Tambah perangkat own the pointer instead when
-     *  `mode !== null`, so this never starts there. */
+    const ensureGhost = () => {
+      const cand = dragRef.current;
+      if (!cand || cand.ghost) return cand?.ghost ?? null;
+      const ghost = new THREE.Mesh(
+        new THREE.BoxGeometry(0.46, cand.span * U - 0.0015, 0.02),
+        new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.5, depthTest: false }),
+      );
+      ghost.name = 'device-move-ghost';
+      ghost.visible = false;
+      ghost.renderOrder = 999;
+      scene.add(ghost);
+      cand.ghost = ghost;
+      return ghost;
+    };
+
+    const updateDeviceAtPointer = (e: PointerEvent) => {
+      const cand = dragRef.current;
+      const built = builtRef.current;
+      if (!cand || !built) return;
+      if (!cand.moved && Math.hypot(e.clientX - cand.startX, e.clientY - cand.startY) < 4) return;
+      cand.moved = true;
+      const ghost = ensureGhost();
+      if (!ghost) return;
+      const pt = raycastFromEvent(e)[0]?.point;
+      const rackXs = Object.entries(built.registry.racks).map(([key, value]) => ({ key, x: value.x }));
+      const target = pt ? resolveDropTarget(rackXs, { x: pt.x, y: pt.y }) : null;
+      cand.target = target;
+      if (!target) {
+        ghost.visible = false;
+        const r = canvas.getBoundingClientRect();
+        setDragHint({ x: e.clientX - r.left, y: e.clientY - r.top, text: 'Drop on a rack · Esc cancels', tone: 'neutral' });
+        setStatus('Release inside a rack to move, Esc to cancel');
+        requestRender();
+        return;
+      }
+      const { bays: curBays, viewRacks: curRacks, rackLabel: curLabel } = dragCtxRef.current;
+      const rackObj = curRacks.find((rack) => rack.id === target.rackKey);
+      const ruHeight = rackObj?.ru_height ?? 42;
+      const verdict = placementVerdict(
+        curBays,
+        target.rackKey,
+        target.ru,
+        cand.span,
+        ruHeight,
+        cand.source === 'scene' ? cand.devId : undefined,
+        cand.formFactor,
+      );
+      const rackEntry = built.registry.racks[target.rackKey]!;
+      ghost.position.set(
+        rackEntry.x,
+        RACK_RAIL_BASE_Y + (target.ru - 1) * U + (cand.span * U) / 2,
+        rackEntry.d / 2 - 0.088 + 0.012,
+      );
+      (ghost.material as THREE.MeshBasicMaterial).color.setHex(verdict.valid ? 0x22c55e : 0xef4444);
+      ghost.visible = true;
+      const range = `U${verdict.ruStart}${verdict.ruEnd > verdict.ruStart ? `–U${verdict.ruEnd}` : ''}`;
+      const text = `${range} · ${verdict.valid ? 'Free — release to move' : verdict.reason}`;
+      const r = canvas.getBoundingClientRect();
+      setDragHint({
+        x: e.clientX - r.left,
+        y: e.clientY - r.top,
+        text,
+        tone: verdict.valid ? 'ok' : 'danger',
+      });
+      setStatus(`${verdict.valid ? 'Release' : 'Blocked'}: ${rackObj ? curLabel(rackObj) : target.rackKey} ${range} — ${verdict.reason}`);
+      requestRender();
+    };
+
+    const cableFixedPoint = (source: CableEndSource) => {
+      const built = builtRef.current;
+      return built ? devicePortWorld(built.registry, source.fixedDevId, source.fixedPort) : null;
+    };
+
+    const updateCableAtPointer = (e: PointerEvent, allowArm = true) => {
+      const state = cableDragRef.current;
+      if (state.phase === 'idle') return;
+      const targetInfo = targetAtPointer(e, state.source);
+      let next: ConnectorDragState = state;
+      if (state.phase === 'armed' && allowArm) {
+        next = moveConnectorDrag(state, { x: e.clientX, y: e.clientY }, targetInfo?.target ?? null, targetInfo?.verdict ?? null);
+        if (next.phase === 'loose') {
+          beginInteraction('rack');
+          setStatus('Cable unplugged — drop on a compatible free port, or Esc to cancel');
+        }
+      } else if (state.phase === 'loose') {
+        next = updateConnectorTarget(state, targetInfo?.target ?? null, targetInfo?.verdict ?? null);
+      }
+      cableDragRef.current = next;
+      if (next.phase !== 'loose') return;
+      const fixed = cableFixedPoint(next.source);
+      if (!fixed) return;
+      const pointer = targetInfo?.point
+        ?? pointerOnPortPlane(e, fixed.z)
+        ?? fixed.clone().add(new THREE.Vector3(0.08, 0.04, 0.04));
+      showLooseCable(next.source, fixed, pointer);
+      const r = canvas.getBoundingClientRect();
+      if (targetInfo) {
+        showConnector(
+          targetInfo.point,
+          next.verdict?.status === 'compatible' ? 0x22c55e : next.verdict?.status === 'original' ? 0x94a3b8 : 0xef4444,
+        );
+        setHoverTip({
+          x: e.clientX - r.left,
+          y: e.clientY - r.top,
+          text: next.verdict?.reason ?? missingConnectorVerdict().reason,
+          tone: next.verdict?.color === 'green' ? 'ok' : next.verdict?.color === 'red' ? 'danger' : 'neutral',
+        });
+      } else {
+        hideConnector();
+        setHoverTip({
+          x: e.clientX - r.left,
+          y: e.clientY - r.top,
+          text: 'Loose end — drop on a port or release to cancel',
+          tone: 'neutral',
+        });
+      }
+      requestRender();
+    };
+
+    const vertexEvent = (e: PointerEvent) => {
+      const r = canvas.getBoundingClientRect();
+      return {
+        inside: e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom,
+        x: e.clientX - r.left,
+        y: e.clientY - r.top,
+        width: r.width,
+        height: r.height,
+      };
+    };
+
+    let autoPanFrame = 0;
+    let lastPointer: PointerEvent | null = null;
+    const stopAutoPan = () => {
+      cancelAnimationFrame(autoPanFrame);
+      autoPanFrame = 0;
+      lastPointer = null;
+    };
+    const autoPanStep = () => {
+      autoPanFrame = 0;
+      const e = lastPointer;
+      const pose = cameraPoseRef.current;
+      if (!e || !pose || (!dragRef.current?.moved && cableDragRef.current.phase !== 'loose')) return;
+      const p = vertexEvent(e);
+      const edge = Math.min(54, Math.max(28, Math.min(p.width, p.height) * 0.1));
+      let dx = 0, dy = 0;
+      if (p.x < edge) dx = (edge - p.x) / edge * 8;
+      else if (p.x > p.width - edge) dx = -(p.x - (p.width - edge)) / edge * 8;
+      if (p.y < edge) dy = -(edge - p.y) / edge * 8;
+      else if (p.y > p.height - edge) dy = (p.y - (p.height - edge)) / edge * 8;
+      if (Math.abs(dx) + Math.abs(dy) < 0.2) return;
+      const aspect = (p.width || 1) / (p.height || 1);
+      applyCameraPose(panCameraByPixels(pose, dx, dy, p.width || 1, p.height || 1, aspect, POV.elev));
+      if (cableDragRef.current.phase !== 'idle') updateCableAtPointer(e, false);
+      else updateDeviceAtPointer(e);
+      requestRender();
+      autoPanFrame = requestAnimationFrame(autoPanStep);
+    };
+    const scheduleAutoPan = () => {
+      if (autoPanFrame || (!dragRef.current?.moved && cableDragRef.current.phase !== 'loose')) return;
+      autoPanFrame = requestAnimationFrame(autoPanStep);
+    };
+
+    /** Press on a device (including its ports) arms a move. Cable ends take
+     *  precedence because they sit on top of a device port. */
     const onDown = (e: PointerEvent) => {
       if (dragCtxRef.current.moveDevice.isPending) return;
       const built = builtRef.current;
@@ -1219,29 +1622,61 @@ export function Rack3DElevationPanel() {
         return;
       }
       requestRender();
-      const hits = raycastFromEvent(e);
-      if (mode === 'cable') {
-        const port = hits.map(hitPort).find((item) => item != null);
-        if (port) {
-          cableDragRef.current = {
-            devId: port.dev, portIx: port.port,
-            startX: e.clientX, startY: e.clientY, moved: false,
-          };
+      if (e.button !== 0) return;
+      if (mode !== 'adddev') {
+        const cableEnd = cableEndAtPointer(e);
+        if (cableEnd) {
+          e.preventDefault();
+          cableDragRef.current = beginConnectorDrag(cableEnd.source, { x: e.clientX, y: e.clientY });
+          canvas.setPointerCapture?.(e.pointerId);
+          canvas.style.cursor = 'grabbing';
+          setHoverTip(null);
+          return;
         }
-        return;
       }
       if (mode !== null) return;
-      const picked = hits.find((h) => hitPort(h) != null || h.object.userData?.dev !== undefined || instancedDev(h) != null);
-      if (picked && hitPort(picked)) return;
+      const hits = raycastFromEvent(e);
       if (hitButton(hits)) return;
       const devId = hitDevice(hits);
       if (!devId) return;
       const entry = built.registry.devices[devId];
       if (!entry) return;
       dragRef.current = {
-        devId, span: entry.def.h, origin: { rackKey: entry.rackKey, ru: entry.def.u },
+        source: 'scene', devId, span: entry.def.h,
+        origin: { rackKey: entry.rackKey, ru: entry.def.u },
         startX: e.clientX, startY: e.clientY, moved: false, ghost: null, target: null,
       };
+      canvas.setPointerCapture?.(e.pointerId);
+    };
+
+    trayDragStarterRef.current = (node, event) => {
+      const built = builtRef.current;
+      if (!built || event.button !== 0) return;
+      const pack = node.device_type_id
+        ? dragCtxRef.current.deviceTypesById.get(node.device_type_id)
+        : undefined;
+      const formFactor = pack?.physical?.form_factor;
+      if (!canRackMount(formFactor)) {
+        setError(`${node.name} is not rackmount hardware (${formFactor}).`);
+        return;
+      }
+      setMode(null);
+      setPick(null);
+      dragRef.current = {
+        source: 'tray',
+        devId: node.id,
+        span: pack?.physical?.ru ?? node.ru_span ?? 1,
+        origin: null,
+        formFactor,
+        startX: event.clientX,
+        startY: event.clientY,
+        moved: false,
+        ghost: null,
+        target: null,
+      };
+      beginInteraction('rack');
+      canvas.setPointerCapture?.(event.pointerId);
+      setStatus(`Drag ${node.name} onto a rack U`);
     };
 
     const onMove = (e: PointerEvent) => {
@@ -1262,73 +1697,52 @@ export function Rack3DElevationPanel() {
         ));
         return;
       }
+      const active = dragRef.current || cableDragRef.current.phase !== 'idle';
+      if (!active && e.target !== canvas) return;
+      lastPointer = e;
       requestRender();
-      const cableDrag = cableDragRef.current;
-      if (cableDrag) {
-        if (!cableDrag.moved && Math.hypot(e.clientX - cableDrag.startX, e.clientY - cableDrag.startY) >= 4) {
-          cableDrag.moved = true;
-          setStatus('Drag the cable end to the target port, then release');
-        }
+      if (cableDragRef.current.phase !== 'idle') {
+        updateCableAtPointer(e);
+        scheduleAutoPan();
         return;
       }
-      const cand = dragRef.current;
+      if (dragRef.current) {
+        updateDeviceAtPointer(e);
+        scheduleAutoPan();
+        return;
+      }
       const built = builtRef.current;
-      if (!cand || !built) {
-        // hover: pointer cursor + tooltip over a front-panel button (only the nearest hit counts)
-        const btn = built && mode === null ? hitButton(raycastFromEvent(e)) : null;
-        canvas.style.cursor = btn ? 'pointer' : '';
-        const r = canvas.getBoundingClientRect();
-        setButtonTip(btn ? { x: e.clientX - r.left, y: e.clientY - r.top, text: BUTTON_LABEL[btn.action] ?? btn.action } : null);
-        return;
+      if (!built) return;
+      if (mode !== 'adddev') {
+        const cableEnd = cableEndAtPointer(e);
+        if (cableEnd) {
+          showConnector(cableEnd.point, 0x67e8f9);
+          canvas.style.cursor = 'grab';
+          const r = canvas.getBoundingClientRect();
+          setHoverTip({
+            x: e.clientX - r.left,
+            y: e.clientY - r.top,
+            text: 'Drag this connector to unplug it',
+            tone: 'neutral',
+          });
+          return;
+        }
       }
-      if (!cand.moved) {
-        if (Math.hypot(e.clientX - cand.startX, e.clientY - cand.startY) < 4) return;
-        cand.moved = true;
-        const ghost = new THREE.Mesh(
-          new THREE.BoxGeometry(0.46, cand.span * U - 0.0015, 0.02),
-          new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.55, depthTest: false }),
-        );
-        ghost.visible = false;
-        ghost.renderOrder = 999;
-        scene.add(ghost);
-        cand.ghost = ghost;
-      }
-      const pt = raycastFromEvent(e)[0]?.point;
-      const rackXs = Object.entries(built.registry.racks)
-        .map(([key, v]) => ({ key, x: v.x }));
-      const target = pt ? resolveDropTarget(rackXs, { x: pt.x, y: pt.y }) : null;
-      cand.target = target;
-      const ghost = cand.ghost!;
-      if (!target) {
-        ghost.visible = false;
-        setStatus('Release inside a rack to move, Esc to cancel');
-        return;
-      }
-      const { bays: curBays, viewRacks: curRacks, rackLabel: curLabel } = dragCtxRef.current;
-      const rackObj = curRacks.find((r) => r.id === target.rackKey);
-      const ruHeight = rackObj?.ru_height ?? 42;
-      const valid = canPlaceDevice(curBays, target.rackKey, target.ru, cand.span, ruHeight, cand.devId);
-      const rackEntry = built.registry.racks[target.rackKey]!;
-      ghost.position.set(
-        rackEntry.x,
-        0.055 + (target.ru - 1) * U + (cand.span * U) / 2,
-        rackEntry.d / 2 - 0.088 + 0.012,
-      );
-      (ghost.material as THREE.MeshBasicMaterial).color.setHex(valid ? 0x22c55e : 0xef4444);
-      ghost.visible = true;
-      const lo = target.ru, hi = target.ru + cand.span - 1;
-      setStatus(
-        `${valid ? 'Release' : 'Does not fit / taken'}: ${rackObj ? curLabel(rackObj) : target.rackKey} U${lo}${hi > lo ? `-${hi}` : ''}`,
-      );
+      hideConnector();
+      const btn = mode === null ? hitButton(raycastFromEvent(e)) : null;
+      canvas.style.cursor = btn ? 'pointer' : '';
+      const r = canvas.getBoundingClientRect();
+      setHoverTip(btn ? { x: e.clientX - r.left, y: e.clientY - r.top, text: BUTTON_LABEL[btn.action] ?? btn.action } : null);
     };
 
     /** Cancel an in-flight drag with zero requests sent — used for Escape
      *  and a pointercancel (e.g. a touch gesture interrupted mid-drag). */
     const cancelDrag = () => {
-      if (!dragRef.current?.moved) { dragRef.current = null; return; }
+      const hadDrag = !!dragRef.current;
       clearGhost();
       dragRef.current = null;
-      setStatus('Cancelled — nothing was sent');
+      setDragHint(null);
+      if (hadDrag) setStatus('Cancelled — nothing was sent');
     };
 
     const focusDevice = (devId: string) => {
@@ -1344,6 +1758,12 @@ export function Rack3DElevationPanel() {
     };
 
     const onUp = (e: PointerEvent) => {
+      const ownsPointer = !!cameraDragRef.current
+        || cableDragRef.current.phase !== 'idle'
+        || dragRef.current != null
+        || e.target === canvas;
+      if (!ownsPointer) return;
+      stopAutoPan();
       if (cameraDragRef.current) {
         cameraDragRef.current = null;
         endInteraction('rack');
@@ -1354,38 +1774,75 @@ export function Rack3DElevationPanel() {
       }
       endInteraction('rack');
       requestRender();
-      const cableDrag = cableDragRef.current;
-      cableDragRef.current = null;
-      if (mode === 'cable' && cableDrag?.moved) {
-        const built = builtRef.current;
-        const target = built ? raycastFromEvent(e).map(hitPort).find((item) => item != null) : null;
-        if (!built || !target || (target.dev === cableDrag.devId && target.port === cableDrag.portIx)) {
-          setStatus('Re-port cancelled, release on another port.');
-          return;
+      const cableStateBeforeDrop = cableDragRef.current;
+      if (cableStateBeforeDrop.phase !== 'idle') {
+        let cableState: ConnectorDragState = cableStateBeforeDrop;
+        if (cableState.phase === 'armed') {
+          const targetInfo = targetAtPointer(e, cableState.source);
+          cableState = moveConnectorDrag(
+            cableState,
+            { x: e.clientX, y: e.clientY },
+            targetInfo?.target ?? null,
+            targetInfo?.verdict ?? null,
+          );
+        } else {
+          const targetInfo = targetAtPointer(e, cableState.source);
+          cableState = updateConnectorTarget(cableState, targetInfo?.target ?? null, targetInfo?.verdict ?? null);
         }
-        const startIface = adapted?.ifaceByDevPort.get(`${cableDrag.devId}:${cableDrag.portIx}`);
-        const targetIface = adapted?.ifaceByDevPort.get(`${target.dev}:${target.port}`);
-        const startPoint = devicePortWorld(built.registry, cableDrag.devId, cableDrag.portIx);
-        const targetPoint = devicePortWorld(built.registry, target.dev, target.port);
-        if (!startIface || !targetIface) {
-          setError('This port has no real interface to move.');
-          return;
+        const action = finishConnectorDrag(cableState);
+        cableDragRef.current = cancelConnectorDrag();
+        resetCableVisual();
+        setHoverTip(null);
+        setDragHint(null);
+        canvas.style.cursor = '';
+        if (canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+        if (action.action === 'plug') {
+          const built = builtRef.current;
+          const fixedPoint = devicePortWorld(built!.registry, action.source.fixedDevId, action.source.fixedPort);
+          const targetPoint = built ? devicePortWorld(built.registry, action.target.devId, action.target.port) : null;
+          const lengthM = stockLength(fixedPoint && targetPoint ? fixedPoint.distanceTo(targetPoint) : 1);
+          void rePortPhysicalCable(action.source.ifaceId, action.target.ifaceId, lengthM);
+        } else if (cableState.phase === 'loose') {
+          setStatus('Cable move cancelled — snapped back, nothing was sent');
+        } else {
+          setStatus('Cable end picked up and released — nothing was sent');
         }
-        const lengthM = stockLength(startPoint && targetPoint ? startPoint.distanceTo(targetPoint) : 1);
-        void rePortPhysicalCable(startIface, targetIface, lengthM);
         return;
       }
       const cand = dragRef.current;
+      if (cand && !cand.moved && cand.source === 'tray') {
+        dragRef.current = null;
+        setDragHint(null);
+        canvas.style.cursor = '';
+        if (canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+        return;
+      }
       if (cand?.moved) {
+        updateDeviceAtPointer(e);
         clearGhost();
         dragRef.current = null;
+        setDragHint(null);
+        canvas.style.cursor = '';
+        if (canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
         const { bays: curBays, viewRacks: curRacks, moveDevice: curMove } = dragCtxRef.current;
         const ruHeightByRack = Object.fromEntries(curRacks.map((r) => [r.id, r.ru_height || 42]));
-        const decision = dropDecision(cand.target, cand.span, ruHeightByRack, curBays, cand.origin, cand.devId);
-        if (decision.commit) {
-          curMove.mutate({ nodeId: cand.devId, rackId: decision.rackId, ruStart: decision.ruStart, ruSpan: cand.span });
+        if (cand.source === 'scene' && cand.origin) {
+          const decision = dropDecision(cand.target, cand.span, ruHeightByRack, curBays, cand.origin, cand.devId);
+          if (decision.commit) {
+            curMove.mutate({ nodeId: cand.devId, rackId: decision.rackId, ruStart: decision.ruStart, ruSpan: cand.span });
+          } else {
+            setStatus('Cancelled — nothing was sent');
+          }
         } else {
-          setStatus('Cancelled — nothing was sent');
+          const rackObj = cand.target ? curRacks.find((rack) => rack.id === cand.target!.rackKey) : undefined;
+          const verdict = cand.target && rackObj
+            ? placementVerdict(curBays, cand.target.rackKey, cand.target.ru, cand.span, rackObj.ru_height || 42, undefined, cand.formFactor)
+            : null;
+          if (cand.target && verdict?.valid) {
+            curMove.mutate({ nodeId: cand.devId, rackId: cand.target.rackKey, ruStart: cand.target.ru, ruSpan: cand.span });
+          } else {
+            setStatus(verdict?.reason ?? 'Drop cancelled — nothing was sent');
+          }
         }
         return;
       }
@@ -1422,8 +1879,6 @@ export function Rack3DElevationPanel() {
         }
         return;
       }
-      const picked = hits.find((h) => hitPort(h) != null || h.object.userData?.dev !== undefined || instancedDev(h) != null);
-      if (picked && hitPort(picked)) return;
       const button = hitButton(hits);
       if (button) { requestPanelAction(button.dev, button.action); return; }
       const devId = hitDevice(hits);
@@ -1480,18 +1935,25 @@ export function Rack3DElevationPanel() {
         return;
       }
       if (e.key === 'Escape') {
+        stopAutoPan();
         endInteraction('rack');
-        cableDragRef.current = null;
+        cableDragRef.current = cancelConnectorDrag();
+        resetCableVisual();
         cancelDrag();
+        setHoverTip(null);
         setMode(null);
         setPick(null);
       }
     };
     const onCancel = () => {
+      stopAutoPan();
       cameraDragRef.current = null;
       canvas.style.cursor = '';
       endInteraction('rack');
+      cableDragRef.current = cancelConnectorDrag();
+      resetCableVisual();
       cancelDrag();
+      setHoverTip(null);
       requestRender();
     };
     const onWheel = (e: WheelEvent) => {
@@ -1505,22 +1967,29 @@ export function Rack3DElevationPanel() {
     const onContextMenu = (e: MouseEvent) => e.preventDefault();
 
     canvas.addEventListener('pointerdown', onDown);
-    canvas.addEventListener('pointermove', onMove);
-    canvas.addEventListener('pointerup', onUp);
-    canvas.addEventListener('pointercancel', onCancel);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
     canvas.addEventListener('wheel', onWheel, { passive: false });
     canvas.addEventListener('contextmenu', onContextMenu);
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      stopAutoPan();
       canvas.removeEventListener('pointerdown', onDown);
-      canvas.removeEventListener('pointermove', onMove);
-      canvas.removeEventListener('pointerup', onUp);
-      canvas.removeEventListener('pointercancel', onCancel);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
       canvas.removeEventListener('wheel', onWheel);
       canvas.removeEventListener('contextmenu', onContextMenu);
       window.removeEventListener('keydown', onKeyDown);
+      trayDragStarterRef.current = null;
       endInteraction('rack');
       clearGhost();
+      resetCableVisual();
+      scene.remove(connectorRing);
+      connectorRing.geometry.dispose();
+      connectorMat.dispose();
+      looseMaterial.dispose();
     };
   }, [mode, handlePortPick, handleAddDevice, selectDevice, adapted, rePortPhysicalCable, requestPanelAction, requestRender, applyCameraPose, zoomCameraAt, tweenCamera]);
 
@@ -1780,8 +2249,8 @@ export function Rack3DElevationPanel() {
 
       {/* Unplaced tray (NG-PH3D P3): a node with no rack, or a rack but no RU
           start, has nothing to click on in the scene — list it here instead
-          of losing it silently. Clicking one arms the "Pindahkan" bar below,
-          the exact same place-a-device path P2 already shipped. */}
+          of losing it silently. Buttons are keyboard-focusable and are also
+          pointer-drag sources for the same snapped rack ghost as scene moves. */}
       {unplaced.length > 0 && (
         <div className="glass pointer-events-auto flex max-w-full flex-wrap items-center gap-1.5 rounded-xl px-3 py-2 text-xs shadow-glass">
           <span className="text-fg-muted">Unracked ({unplaced.length})</span>
@@ -1790,8 +2259,17 @@ export function Rack3DElevationPanel() {
               key={n.id}
               type="button"
               onClick={() => selectFromTray(n.id, n.name)}
+              onFocus={() => selectFromTray(n.id, n.name)}
+              onPointerDown={(e) => {
+                selectFromTray(n.id, n.name);
+                const node = (topoQ.data?.nodes ?? []).find((candidate) => candidate.id === n.id);
+                if (node) trayDragStarterRef.current?.(node, e.nativeEvent);
+              }}
+              aria-pressed={sel === n.id}
+              aria-label={`${n.name}. Press Enter to select, or drag into a rack.`}
+              title="Drag into a rack, or press Enter to select for keyboard placement"
               className={cn(
-                'rounded px-2 py-0.5 text-[11px]',
+                'rounded px-2 py-0.5 text-[11px] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg/70',
                 sel === n.id
                   ? 'bg-fg/10 text-fg ring-1 ring-fg/40'
                   : 'bg-fg/10 text-fg/70 hover:bg-fg/20',
@@ -1815,12 +2293,9 @@ export function Rack3DElevationPanel() {
         </div>
       )}
 
-      {/* Perangkat terpilih (permintaan Surya, slice C): tidak ada lagi
-          dropdown rak + input U + tombol — pindah RU/rak sekarang langsung
-          drag di scene (pointerdown+drag pada perangkat, lepas di slot
-          tujuan; Esc atau lepas di luar rak = batal, nol request terkirim).
-          Node dari tray Unplaced (tanpa mesh, tak bisa di-drag) tetap pakai
-          klik-untuk-tempatkan, sama seperti sebelumnya. */}
+      {/* Pointer users move in the scene; this compact rack/U form is the
+          keyboard fallback once a device is selected from the focusable tray
+          or the scene. Invalid targets remain disabled with their reason. */}
       {selNode && (
         <div className="glass pointer-events-auto flex max-w-xl flex-wrap items-center gap-2 rounded-xl px-3 py-2 text-xs shadow-glass">
           <Move className="size-3.5 text-fg-muted" />
@@ -1838,6 +2313,47 @@ export function Rack3DElevationPanel() {
               ? 'Drag the device in the scene to move it'
               : 'Click an empty U in a rack to place it'}
           </span>
+          {viewRacks.length > 0 && (
+            <div className="flex min-w-0 flex-1 items-center gap-1.5" aria-label={`Keyboard placement for ${selNode.name}`}>
+              <Select
+                aria-label={`Destination rack for ${selNode.name}`}
+                value={keyboardRackId}
+                onChange={setKeyboardRackId}
+                className="w-28"
+                options={viewRacks.map((rack) => ({ value: rack.id, label: rackLabel(rack) }))}
+              />
+              <input
+                type="number"
+                min={1}
+                max={keyboardMoveTarget?.ru_height ?? 48}
+                value={keyboardRu}
+                onChange={(event) => setKeyboardRu(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    commitKeyboardMove();
+                  }
+                }}
+                aria-label={`Target rack unit for ${selNode.name}`}
+                placeholder="U"
+                className="w-16 rounded-md border border-fg/15 bg-panel px-2 py-1.5 text-xs text-fg outline-none focus-visible:border-fg/50 focus-visible:ring-2 focus-visible:ring-fg/40"
+              />
+              <button
+                type="button"
+                onClick={commitKeyboardMove}
+                disabled={!keyboardMoveVerdict?.valid || moveDevice.isPending}
+                title={keyboardMoveVerdict?.reason}
+                className="rounded-md border border-fg/15 px-2 py-1.5 text-xs text-fg hover:bg-fg/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg/70 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Move
+              </button>
+              {keyboardMoveVerdict && !keyboardMoveVerdict.valid && (
+                <span role="status" className="min-w-0 truncate text-danger" title={keyboardMoveVerdict.reason}>
+                  {keyboardMoveVerdict.reason}
+                </span>
+              )}
+            </div>
+          )}
         </div>
       )}
       </div>
@@ -1883,13 +2399,34 @@ export function Rack3DElevationPanel() {
         />
       )}
 
-      {buttonTip && (
+      {hoverTip && (
         <div
           role="tooltip"
-          className="glass pointer-events-none absolute z-20 rounded-md px-2 py-1 text-[11px] text-fg shadow-glass"
-          style={{ left: buttonTip.x + 12, top: buttonTip.y + 12 }}
+          className={cn(
+            'glass pointer-events-none absolute z-20 max-w-64 rounded-md px-2 py-1 text-[11px] shadow-glass',
+            hoverTip.tone === 'danger' ? 'border border-danger/40 text-danger'
+              : hoverTip.tone === 'ok' ? 'border border-success/40 text-[var(--ng-success)]'
+                : 'text-fg',
+          )}
+          style={{ left: hoverTip.x + 12, top: hoverTip.y + 12 }}
         >
-          {buttonTip.text}
+          {hoverTip.text}
+        </div>
+      )}
+
+      {dragHint && (
+        <div
+          role="status"
+          data-testid="rack-drag-hint"
+          className={cn(
+            'glass pointer-events-none absolute z-30 rounded-md border px-2 py-1 text-[11px] font-medium shadow-glass',
+            dragHint.tone === 'danger' ? 'border-danger/50 text-danger'
+              : dragHint.tone === 'ok' ? 'border-success/50 text-[var(--ng-success)]'
+                : 'border-fg/25 text-fg',
+          )}
+          style={{ left: dragHint.x + 14, top: dragHint.y + 14 }}
+        >
+          {dragHint.text}
         </div>
       )}
 
@@ -1919,7 +2456,7 @@ export function Rack3DElevationPanel() {
 
       {/* status bar + legend */}
       <div className="glass pointer-events-auto absolute inset-x-3 bottom-3 z-10 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl px-3 py-2 text-[11px] text-fg-muted shadow-glass">
-        <span className="text-fg">{status}</span>
+        <span className="text-fg" role="status" aria-live="polite">{status}</span>
         {/* NG-PH3D P3: watts/BTU for exactly the two racks shown — same
             nodeWatts()/wattsToBtu() the 2D panel's per-site rollup uses. */}
         <span className="flex items-center gap-1 text-[var(--ng-warning)]">

@@ -346,6 +346,9 @@ export interface CableMeta {
   devs: string[];
   live: boolean;
   media: string;
+  /** Rendered data-cable ends in curve order. Null for the outside-scene end
+   *  of an external run; power cables omit this entirely. */
+  ends?: [CableEndDef | null, CableEndDef | null];
   /** Purchased/installed cable length. Longer-than-route stock is dressed
    *  into a service loop on the overhead tray instead of vanishing. */
   stockLengthM?: number;
@@ -361,6 +364,11 @@ export interface CableMeta {
     polarity?: '-48V' | '+RTN';
     inferred: boolean;
   };
+}
+
+export interface CableEndDef {
+  dev: string;
+  port: number;
 }
 
 export interface RackEntry {
@@ -2566,6 +2574,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       const len = addCable(curve, l.m, {
         name: end[0] + ':' + end[1] + ' → luar scene',
         devs: [end[0]], live: l.live, media: l.m,
+        ends: aPresent ? [{ dev: l.a[0], port: l.a[1] }, null] : [null, { dev: l.b[0], port: l.b[1] }],
         stockLengthM: l.cable?.stockLengthM,
       }, true, [endpointType, undefined],
       [endpoint, undefined], cableProfile);
@@ -2607,6 +2616,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     const len = addCable(curve, l.m, {
       name: l.a[0] + ':' + l.a[1] + '→' + l.b[0] + ':' + l.b[1],
       devs: [l.a[0], l.b[0]], live: l.live, media: l.m,
+      ends: [{ dev: l.a[0], port: l.a[1] }, { dev: l.b[0], port: l.b[1] }],
       stockLengthM: l.cable?.stockLengthM,
     }, false, endpointTypes,
     l.endpoints, cableProfile);
