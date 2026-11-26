@@ -17,10 +17,10 @@
       "default_mode": "sim",
       "emulation": { "available": false, "image": null, "ram_mb": null },
       "ports": [
-        {"pattern": "gpon0/1/{n}", "count": 16, "type": "gpon", "speed_mbps": 2488, "pon_standard": "GPON"},
-        {"pattern": "xgs0/2/{n}", "count": 8, "type": "gpon", "speed_mbps": 9953, "pon_standard": "XGS-PON"},
-        {"pattern": "10ge0/8/{n}", "count": 4, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"},
-        {"pattern": "10ge0/9/{n}", "count": 4, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"}
+        {"pattern": "gpon0/1/{n}", "count": 16, "base": 0, "type": "gpon", "speed_mbps": 2488, "pon_standard": "GPON"},
+        {"pattern": "xgs0/2/{n}", "count": 8, "base": 0, "type": "gpon", "speed_mbps": 9953, "pon_standard": "XGS-PON"},
+        {"pattern": "10ge0/8/{n}", "count": 4, "base": 0, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"},
+        {"pattern": "10ge0/9/{n}", "count": 4, "base": 0, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"}
       ],
       "snmp_oids": {
         "sysUpTime": "1.3.6.1.2.1.1.3.0",
@@ -146,10 +146,10 @@
       "default_mode": "sim",
       "emulation": { "available": false, "image": null, "ram_mb": null },
       "ports": [
-        {"pattern": "gpon0/1/{n}", "count": 16, "type": "gpon", "speed_mbps": 2488, "pon_standard": "GPON"},
-        {"pattern": "xgs0/2/{n}", "count": 8, "type": "gpon", "speed_mbps": 9953, "pon_standard": "XGS-PON"},
-        {"pattern": "10ge0/3/{n}", "count": 4, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"},
-        {"pattern": "10ge0/4/{n}", "count": 4, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"}
+        {"pattern": "gpon0/1/{n}", "count": 16, "base": 0, "type": "gpon", "speed_mbps": 2488, "pon_standard": "GPON"},
+        {"pattern": "xgs0/2/{n}", "count": 8, "base": 0, "type": "gpon", "speed_mbps": 9953, "pon_standard": "XGS-PON"},
+        {"pattern": "10ge0/3/{n}", "count": 4, "base": 0, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"},
+        {"pattern": "10ge0/4/{n}", "count": 4, "base": 0, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"}
       ],
       "slots": [
         {"id": "svc1", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "1", "default_module": "H901GPHF", "hot_swappable": true},
@@ -533,7 +533,7 @@
       "default_mode": "sim",
       "emulation": { "available": false, "image": null, "ram_mb": null },
       "ports": [
-        {"pattern": "gpon0/1/{n}", "count": 16, "type": "gpon", "speed_mbps": 2488, "pon_standard": "GPON"},
+        {"pattern": "gpon0/1/{n}", "count": 16, "base": 0, "type": "gpon", "speed_mbps": 2488, "pon_standard": "GPON"},
         {"pattern": "xge0/5/{n}", "count": 8, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"},
         {"pattern": "ce0/5/{n}", "count": 1, "type": "qsfp", "speed_mbps": 100000, "cage": "qsfp28"}
       ],

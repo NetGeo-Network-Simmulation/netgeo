@@ -12,7 +12,6 @@ import pytest
 
 from app.api import device_types as dt
 from app.services.device_pack_archive import check_device
-from app.services.ifnames import pattern_base
 from app.services.panel import BUTTONS
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -95,8 +94,7 @@ def _nodes(rel: str) -> dict[str, dict]:
 def _pack_ifnames(dev: dict) -> list[str]:
     out: list[str] = []
     for p in dev.get("ports", []):
-        # same base rule the app uses when it creates interfaces (0 for slot-0 paths and eth, else 1)
-        pattern, count, base = p["pattern"], p.get("count", 1), pattern_base(p["pattern"], p.get("base"))
+        pattern, count, base = p["pattern"], p.get("count", 1), p.get("base", 1)
         out += [pattern.format(n=base + i) for i in range(count)] if "{n}" in pattern else [pattern] * count
     return out
 
