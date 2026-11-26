@@ -21,6 +21,8 @@ function AnnotationNodeImpl({ id, data, selected }: NodeProps<AnnotationFlowNode
   const updateAnnotation = useTopologyStore((s) => s.updateAnnotation);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(annotation.label);
+  const [keepAspect, setKeepAspect] = useState(false);
+  const [liveSize, setLiveSize] = useState<{ w: number; h: number } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const token = annotationToken(annotation.color);
 
@@ -33,6 +35,20 @@ function AnnotationNodeImpl({ id, data, selected }: NodeProps<AnnotationFlowNode
     inputRef.current?.focus();
     inputRef.current?.select();
   }, [editing]);
+
+  useEffect(() => {
+    if (!selected) {
+      setKeepAspect(false);
+      return;
+    }
+    const sync = (event: KeyboardEvent) => setKeepAspect(event.shiftKey);
+    window.addEventListener('keydown', sync);
+    window.addEventListener('keyup', sync);
+    return () => {
+      window.removeEventListener('keydown', sync);
+      window.removeEventListener('keyup', sync);
+    };
+  }, [selected]);
 
   const commit = () => {
     const label = draft.trim().slice(0, 160);
@@ -58,10 +74,25 @@ function AnnotationNodeImpl({ id, data, selected }: NodeProps<AnnotationFlowNode
         minHeight={24}
         maxWidth={10_000}
         maxHeight={10_000}
+        keepAspectRatio={keepAspect}
+        autoScale
         color="var(--ng-primary)"
         handleClassName="!border-[var(--ng-panel)]"
+        handleStyle={{
+          width: 12,
+          height: 12,
+          border: '2px solid var(--ng-panel)',
+          borderRadius: 3,
+          backgroundColor: 'var(--ng-primary)',
+          boxShadow: '0 0 0 1px var(--ng-primary), 0 2px 6px rgb(0 0 0 / 0.35)',
+          zIndex: 20,
+        }}
         lineClassName="!border-[var(--ng-primary)]"
-        onResize={(_event, params) => {
+        lineStyle={{ borderWidth: 2, opacity: 0.95 }}
+        onResizeStart={(event) => setKeepAspect(Boolean(event.sourceEvent?.shiftKey))}
+        onResize={(event, params) => {
+          setKeepAspect(Boolean(event.sourceEvent?.shiftKey));
+          setLiveSize({ w: params.width, h: params.height });
           updateAnnotation(id, {
             x: params.x,
             y: params.y,
@@ -69,7 +100,16 @@ function AnnotationNodeImpl({ id, data, selected }: NodeProps<AnnotationFlowNode
             height: params.height,
           });
         }}
+        onResizeEnd={() => setLiveSize(null)}
       />
+      {liveSize && (
+        <div
+          data-annotation-resize-size
+          className="pointer-events-none absolute bottom-2 left-1/2 z-30 -translate-x-1/2 rounded-md border border-fg/20 bg-panel px-2 py-0.5 font-mono text-[10px] text-fg shadow-glass"
+        >
+          {Math.round(liveSize.w)} × {Math.round(liveSize.h)}
+        </div>
+      )}
       <div
         data-annotation-kind={annotation.kind}
         className={[

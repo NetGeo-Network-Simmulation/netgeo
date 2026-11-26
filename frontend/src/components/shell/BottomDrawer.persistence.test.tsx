@@ -56,4 +56,22 @@ describe('BottomDrawer diagnostics persistence (UI-15)', () => {
     expect(host.querySelector<HTMLInputElement>('input[aria-label="Display filter"]')?.value).toBe('icmp');
     act(() => root.unmount());
   });
+
+  it('hides a closed drawer without unmounting its console body', async () => {
+    useUiStore.setState({ drawerOpen: true, drawerTab: 'console' });
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    await act(async () => root.render(<BottomDrawer />));
+    const body = host.querySelector('[data-dock-panel-body="console"]');
+    expect(body?.textContent).toContain('console body');
+
+    await act(async () => useUiStore.getState().setDrawerOpen(false));
+    expect(host.querySelector('[data-dock-panel-body="console"]')).toBe(body);
+    expect(body?.closest('[data-docked="bottom"]')?.classList.contains('hidden')).toBe(true);
+
+    await act(async () => useUiStore.getState().setDrawerOpen(true));
+    expect(host.querySelector('[data-dock-panel-body="console"]')?.textContent).toContain('console body');
+    act(() => root.unmount());
+  });
 });

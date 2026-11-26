@@ -29,6 +29,7 @@ import { DevicePreview3D } from '@/components/library/DevicePreview3D';
 import { chassisFamilyForType } from '@/lib/three/bootAssets';
 import { ConfirmDialog } from '@/components/shell/ConfirmDialog';
 import { cn } from '@/lib/cn';
+import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
 
 type Target = { kind: 'slot'; id: string } | { kind: 'cage'; id: string };
 /** Plant's left action column ends at 436px; leave the same 12px gutter as every other panel. */
@@ -87,6 +88,15 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
   const [message, setMessage] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [pendingRemove, setPendingRemove] = useState<{ target: Target; part: string } | null>(null);
+  const dock = useDock('plant-hardware', {
+    mode: 'docked',
+    rect: {
+      x: HARDWARE_PANEL_LEFT,
+      y: 76,
+      w: Math.max(280, Math.min(820, window.innerWidth - HARDWARE_PANEL_LEFT - 12)),
+      h: Math.max(300, Math.min(760, window.innerHeight - 152)),
+    },
+  });
   useEffect(() => {
     setTarget(null);
     setShowAll(false);
@@ -196,23 +206,21 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
 
   const staticParts = [...new Map(slotFits.flatMap((query) => query.data ?? []).map((row) => [row.module.part, row.module] as const)).values()];
 
-  return (
-    <aside
-      aria-label="Device physical hardware"
-      data-occupant
-      data-panel="plant-hardware"
-      style={{ left: HARDWARE_PANEL_LEFT }}
-      className="glass-strong absolute right-3 top-[76px] z-20 flex max-h-[calc(100%-152px)] max-w-[820px] flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg"
-    >
-      <header className="flex items-center gap-3 border-b border-fg/10 px-4 py-3">
+  const content = (
+    <>
+      <header data-dock-drag className="flex items-center gap-3 border-b border-fg/10 px-4 py-3">
         <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-fg/10 text-fg"><Boxes className="size-4.5" /></div>
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold text-fg">Device hardware</h2>
           <p className="truncate text-[11px] text-fg/50">{node ? `${node.name}, ${deviceType?.name ?? node.device_type_id ?? 'custom device'}` : 'Select a device to manage modules'}</p>
         </div>
-        <button type="button" onClick={onClose} aria-label="Close modules panel" className="grid size-11 place-items-center rounded-lg text-fg/55 hover:bg-fg/10 hover:text-fg">
-          <X className="size-4" />
-        </button>
+        <div className="flex items-center gap-1">
+          {dock.mode === 'floating' && <CollapseToggle collapsed={dock.collapsed} onChange={dock.setCollapsed} />}
+          <DockToggle mode={dock.mode} onChange={dock.setMode} edge="right" />
+          <button type="button" onClick={onClose} aria-label="Close modules panel" className="grid size-9 place-items-center rounded-lg text-fg/55 hover:bg-fg/10 hover:text-fg">
+            <X className="size-4" />
+          </button>
+        </div>
       </header>
 
       <div className="ng-scroll min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
@@ -356,6 +364,33 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
           onCancel={() => setPendingRemove(null)}
         />
       )}
+    </>
+  );
+
+  if (dock.mode === 'floating') {
+    return (
+      <FloatingWindow
+        label="Device hardware"
+        rect={dock.rect}
+        onRect={dock.setRect}
+        collapsed={dock.collapsed}
+        onClose={onClose}
+        panel="plant-hardware"
+      >
+        {content}
+      </FloatingWindow>
+    );
+  }
+  return (
+    <aside
+      aria-label="Device physical hardware"
+      data-occupant
+      data-panel="plant-hardware"
+      data-docked="right"
+      style={{ left: HARDWARE_PANEL_LEFT }}
+      className="glass-strong absolute right-3 top-[76px] z-20 flex max-h-[calc(100%-152px)] max-w-[820px] flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg"
+    >
+      {content}
     </aside>
   );
 }

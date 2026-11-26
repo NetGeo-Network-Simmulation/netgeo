@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import io
 import logging
+import zipfile
+from datetime import datetime
 from typing import Annotated
+from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 
 from app.api.deps import repo, translate_not_found
 from app.exceptions.base import AppException
@@ -29,6 +33,12 @@ class ConfigGenFailed(AppException):
 class ConfigApplyFailed(AppException):
     status_code = 422
     code = "CONFIG_APPLY_FAILED"
+
+
+def _content_disposition(filename: str) -> str:
+    """HTTP-safe attachment header, with the exact UTF-8 name for current browsers."""
+    fallback = "".join(ch if ch.isascii() and ch not in '\\";' else "_" for ch in filename)
+    return f"attachment; filename=\"{fallback}\"; filename*=UTF-8''{quote(filename, safe='')}"
 
 
 @router.post("/projects/{project_id}/nodes/{node_id}/configs/{artifact_id}/apply")
@@ -119,6 +129,32 @@ async def node_config_diff(
     }
 
 
+@router.get("/nodes/{node_id}/config/download")
+async def download_node_config(
+    node_id: str,
+    r: Annotated[MemoryRepository, Depends(repo)],
+    vendor: str | None = Query(None),
+) -> Response:
+    """Download one device's rendered config under a vendor-standard filename."""
+    try:
+        node = await r.get_node(node_id)
+    except StoreNotFound as exc:
+        raise translate_not_found(exc) from exc
+    if vendor is not None and configgen._TEMPLATE_MAP.get(vendor.lower()) is None:
+        raise ConfigGenFailed(f"no template for vendor '{vendor}'")
+    target = configgen.vendor_for(node, vendor)
+    try:
+        content = configgen.live_config(node, target)
+    except configgen.ConfigGenError as exc:
+        raise ConfigGenFailed(str(exc)) from exc
+    filename = configgen.config_filename(node.name, target)
+    return Response(
+        content=content.encode("utf-8"),
+        media_type="text/plain; charset=utf-8",
+        headers={"Content-Disposition": _content_disposition(filename)},
+    )
+
+
 @router.get("/projects/{project_id}/configs/export")
 async def export_project_configs(
     project_id: str,
@@ -138,3 +174,33 @@ async def export_project_configs(
         "vendor": vendor.lower() if vendor else "native",
         "configs": configgen.export_project(topo.nodes, vendor),
     }
+
+
+@router.get("/projects/{project_id}/configs/download")
+async def download_project_configs(
+    project_id: str,
+    r: Annotated[MemoryRepository, Depends(repo)],
+    vendor: str | None = Query(None),
+) -> Response:
+    """Download a project as a ZIP of per-device, vendor-standard config files."""
+    try:
+        topo = await r.topology(project_id)
+    except StoreNotFound as exc:
+        raise translate_not_found(exc) from exc
+    if vendor is not None and configgen._TEMPLATE_MAP.get(vendor.lower()) is None:
+        raise ConfigGenFailed(f"no template for vendor '{vendor}'")
+    configs = configgen.export_project(topo.nodes, vendor)
+    nodes = {node.name: node for node in topo.nodes}
+    now = datetime.now().astimezone()
+    stamp = now.strftime("%Y%m%d-%H%M")
+    archive = io.BytesIO()
+    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for name, content in configs.items():
+            target = configgen.vendor_for(nodes[name], vendor)
+            zf.writestr(configgen.config_filename(name, target, now), content)
+    filename = f"{configgen.filename_part(topo.project.name, 'project')}-configs-{stamp}.zip"
+    return Response(
+        content=archive.getvalue(),
+        media_type="application/zip",
+        headers={"Content-Disposition": _content_disposition(filename)},
+    )

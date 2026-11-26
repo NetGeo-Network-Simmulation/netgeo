@@ -10,6 +10,8 @@ import { linksApi, twinApi, type ApiError } from '@/api/client';
 import { useUiStore } from '@/store/uiStore';
 import { useTopologyStore } from '@/store/topologyStore';
 import { zc } from '@/theme/z';
+import { cn } from '@/lib/cn';
+import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
 import type { LinkProposal } from './twinLogic';
 
 export function LinkInferencePanel({
@@ -26,6 +28,10 @@ export function LinkInferencePanel({
   const projectId = useUiStore((s) => s.projectId);
   const queryClient = useQueryClient();
   const total = resolved + proposals.length;
+  const dock = useDock('twin-link-inference', {
+    mode: 'docked',
+    rect: { x: window.innerWidth - 372, y: 72, w: 360, h: Math.max(240, Math.min(560, window.innerHeight - 160)) },
+  });
 
   // QA-visual #3: apply the created link to the shared topology store the
   // instant the backend confirms it, instead of only invalidating the query —
@@ -51,19 +57,20 @@ export function LinkInferencePanel({
 
   const acceptErr = accept.error as ApiError | null;
 
-  return (
-    <aside
-      aria-label="Link inference"
-      className={`panel absolute right-0 top-0 ${zc.workspace} flex h-full w-[360px] max-w-[85vw] flex-col border-l border-fg/10 shadow-glass-lg`}
-    >
-      <header className="flex shrink-0 items-center justify-between border-b border-fg/10 px-4 py-3">
+  const body = (
+    <>
+      <header data-dock-drag className="flex shrink-0 items-center justify-between border-b border-fg/10 px-4 py-3">
         <div className="flex items-center gap-2">
           <Link2 className="h-4 w-4 text-fg" />
           <h2 className="text-sm font-semibold text-fg/90">Link Inference</h2>
         </div>
-        <span className="rounded-full bg-fg/10 px-2 py-0.5 text-[11px] font-medium text-fg/60">
-          {resolved} of {total} resolved
-        </span>
+        <div className="flex items-center gap-1">
+          <span className="rounded-full bg-fg/10 px-2 py-0.5 text-[11px] font-medium text-fg/60">
+            {resolved} of {total} resolved
+          </span>
+          {dock.mode === 'floating' && <CollapseToggle collapsed={dock.collapsed} onChange={dock.setCollapsed} />}
+          <DockToggle mode={dock.mode} onChange={dock.setMode} edge="right" />
+        </div>
       </header>
 
       <div className="border-b border-fg/10 p-3">
@@ -137,6 +144,31 @@ export function LinkInferencePanel({
           </ul>
         )}
       </div>
+    </>
+  );
+
+  if (dock.mode === 'floating') {
+    return (
+      <FloatingWindow
+        label="Link inference"
+        rect={dock.rect}
+        onRect={dock.setRect}
+        collapsed={dock.collapsed}
+        panel="twin-link-inference"
+      >
+        {body}
+      </FloatingWindow>
+    );
+  }
+
+  return (
+    <aside
+      aria-label="Link inference"
+      data-occupant
+      data-docked="right"
+      className={cn('panel absolute right-0 top-0', zc.workspace, 'flex h-full w-[360px] max-w-[85vw] flex-col border-l border-fg/10 shadow-glass-lg')}
+    >
+      {body}
     </aside>
   );
 }

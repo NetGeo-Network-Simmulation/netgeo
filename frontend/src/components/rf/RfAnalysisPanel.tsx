@@ -16,7 +16,9 @@ import { useMapStore } from '@/store/mapStore';
 import { useTopologyStore } from '@/store/topologyStore';
 import { useRfStore, RF_ANT_GAIN_DBI, type RfTab, type RfMode, type PtmpCpeInput } from '@/store/rfStore';
 import { zc } from '@/theme/z';
+import { cn } from '@/lib/cn';
 import { ProfileChart, TerrainSourceNotice, type ChartPoint } from '@/components/map/ProfileChart';
+import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
 import {
   marginStatus,
   reliabilityPct,
@@ -786,26 +788,30 @@ export function RfAnalysisPanel() {
   const endpointCount = useTopologyStore(
     (s) => s.nodeList().filter((n) => n.kind === 'ap' && n.lat != null && n.lon != null).length,
   );
+  const dock = useDock('rf-planning', {
+    mode: 'docked',
+    rect: { x: window.innerWidth - 392, y: 72, w: 380, h: Math.max(240, Math.min(640, window.innerHeight - 160)) },
+  });
 
-  return (
-    <aside
-      role="region"
-      aria-label="RF Planning"
-      className={`glass-strong pointer-events-auto absolute right-0 top-0 ${zc.workspace} flex h-full w-[380px] max-w-[85vw] flex-col border-l border-fg/12 shadow-glass-lg`}
-    >
+  const body = (
+    <>
       {/* Header */}
-      <div className="flex items-center gap-2 border-b border-fg/10 px-4 py-3">
+      <div data-dock-drag className="flex items-center gap-2 border-b border-fg/10 px-4 py-3">
         <RadioTower className="h-4 w-4 text-fg" />
         <h2 className="text-sm font-semibold text-fg/85">RF Planning</h2>
-        {mode === 'ptp' && (
-          <button
-            onClick={clear}
-            aria-label="Clear analysis"
-            className="ml-auto grid h-6 w-6 place-items-center rounded text-fg/50 hover:bg-fg/10 hover:text-fg"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
+        <div className="ml-auto flex items-center gap-1">
+          {mode === 'ptp' && (
+            <button
+              onClick={clear}
+              aria-label="Clear analysis"
+              className="grid h-6 w-6 place-items-center rounded text-fg/50 hover:bg-fg/10 hover:text-fg"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+          {dock.mode === 'floating' && <CollapseToggle collapsed={dock.collapsed} onChange={dock.setCollapsed} />}
+          <DockToggle mode={dock.mode} onChange={dock.setMode} edge="right" />
+        </div>
       </div>
 
       {/* Mode selector */}
@@ -874,6 +880,31 @@ export function RfAnalysisPanel() {
           <FresnelTab res={result} />
         )}
       </div>
+    </>
+  );
+
+  if (dock.mode === 'floating') {
+    return (
+      <FloatingWindow
+        label="RF planning"
+        rect={dock.rect}
+        onRect={dock.setRect}
+        collapsed={dock.collapsed}
+        panel="rf-planning"
+      >
+        {body}
+      </FloatingWindow>
+    );
+  }
+  return (
+    <aside
+      role="region"
+      aria-label="RF Planning"
+      data-occupant
+      data-docked="right"
+      className={cn('glass-strong pointer-events-auto absolute right-0 top-0', zc.workspace, 'flex h-full w-[380px] max-w-[85vw] flex-col border-l border-fg/12 shadow-glass-lg')}
+    >
+      {body}
     </aside>
   );
 }

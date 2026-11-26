@@ -36,6 +36,36 @@ describe('dock toggle', () => {
     expect(el.querySelector('[data-floating-window]')).toBeNull();
     root.unmount();
   });
+
+  it('allows a floating window to move onto an existing window without being relocated', async () => {
+    localStorage.clear();
+    function MoveProbe() {
+      const d = useDock('free-move', { mode: 'docked', rect: { x: 10, y: 10, w: 300, h: 200 } });
+      return (
+        <>
+          <DockToggle mode={d.mode} onChange={d.setMode} edge="right" />
+          <button onClick={() => d.setRect({ x: 120, y: 90, w: 300, h: 200 })}>move</button>
+          {d.mode === 'floating' && <FloatingWindow label="Free" rect={d.rect} onRect={d.setRect}><div data-dock-drag>hdr</div></FloatingWindow>}
+        </>
+      );
+    }
+    const obstacle = document.createElement('div');
+    obstacle.setAttribute('data-floating-window', '');
+    obstacle.setAttribute('data-dock-panel', 'other');
+    obstacle.getBoundingClientRect = () => ({ left: 80, top: 60, right: 500, bottom: 360, width: 420, height: 300, x: 80, y: 60, toJSON() {} }) as DOMRect;
+    document.body.appendChild(obstacle);
+    const el = document.createElement('div');
+    document.body.appendChild(el);
+    const root = createRoot(el);
+    await act(async () => root.render(<MoveProbe />));
+    const buttons = () => el.querySelectorAll<HTMLButtonElement>('button');
+    await act(async () => buttons()[0]!.click());
+    await act(async () => buttons()[1]!.click());
+    expect(el.querySelector<HTMLElement>('[data-floating-window]')!.style.left).toBe('120px');
+    expect(el.querySelector<HTMLElement>('[data-floating-window]')!.style.top).toBe('90px');
+    act(() => root.unmount());
+    obstacle.remove();
+  });
 });
 
 describe('window controls', () => {

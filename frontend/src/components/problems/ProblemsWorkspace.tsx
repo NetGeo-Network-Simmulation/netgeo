@@ -37,6 +37,7 @@ import type { Topology, NodeModel } from '@/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
 import { cn } from '@/lib/cn';
+import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
 
 type Severity = 'critical' | 'warning' | 'info';
 
@@ -206,6 +207,10 @@ export function ProblemsWorkspace() {
   const [filter, setFilter] = useState<Severity | 'all'>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [acks, setAcks] = useState<Set<string>>(() => (projectId ? getAcks(projectId) : new Set()));
+  const dock = useDock('problems-inspector', {
+    mode: 'docked',
+    rect: { x: window.innerWidth - 356, y: 76, w: 340, h: Math.max(240, Math.min(680, window.innerHeight - 164)) },
+  });
 
   const { data: topo, isLoading } = useQuery({
     queryKey: ['topology', projectId],
@@ -275,12 +280,35 @@ export function ProblemsWorkspace() {
     );
   }
 
+  const inspectorBody = (
+    <>
+      <div data-dock-drag className="flex shrink-0 items-center justify-between border-b border-fg/10 px-4 py-2.5">
+        <span className="text-xs font-semibold text-fg/80">Problem inspector</span>
+        <div className="flex items-center gap-1">
+          {dock.mode === 'floating' && <CollapseToggle collapsed={dock.collapsed} onChange={dock.setCollapsed} />}
+          <DockToggle mode={dock.mode} onChange={dock.setMode} edge="right" />
+        </div>
+      </div>
+      {selected ? (
+        <Inspector
+          problem={selected}
+          acked={acks.has(selected.id)}
+          onAck={() => ack(selected.id)}
+          onOpenTopology={() => openInTopology(selected.nodeId)}
+        />
+      ) : (
+        <div className="grid min-h-0 flex-1 place-items-center p-6 text-center">
+          <div className="max-w-[15rem] space-y-2 text-fg/40">
+            <ShieldCheck className="mx-auto h-8 w-8" aria-hidden />
+            <p className="text-xs leading-relaxed">Select a problem to see its evidence and suggested actions.</p>
+          </div>
+        </div>
+      )}
+    </>
+  );
+
   return (
-    <div
-      className="absolute inset-0 flex gap-3 bg-surface p-3 pl-[116px]"
-      role="region"
-      aria-label="Problem Center"
-    >
+    <div className="absolute inset-0 flex gap-3 bg-surface p-3 pl-[116px]" role="region" aria-label="Problem Center">
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-fg/15 bg-panel shadow-glass">
         <div className="flex min-h-14 shrink-0 items-center border-b border-fg/10 px-3">
           <div className="flex max-w-full flex-wrap items-center gap-2">
@@ -384,25 +412,25 @@ export function ProblemsWorkspace() {
           </div>
       </main>
 
-        {/* Inspector is a separate floating panel, like Maps/Config tools,
-            rather than a full-height slab fused to the table. */}
-        <aside className="flex w-72 shrink-0 flex-col overflow-hidden rounded-xl border border-fg/15 bg-panel shadow-glass lg:w-[340px]">
-          {selected ? (
-            <Inspector
-              problem={selected}
-              acked={acks.has(selected.id)}
-              onAck={() => ack(selected.id)}
-              onOpenTopology={() => openInTopology(selected.nodeId)}
-            />
-          ) : (
-            <div className="grid h-full place-items-center p-6 text-center">
-              <div className="max-w-[15rem] space-y-2 text-fg/40">
-                <ShieldCheck className="mx-auto h-8 w-8" aria-hidden />
-                <p className="text-xs leading-relaxed">Select a problem to see its evidence and suggested actions.</p>
-              </div>
-            </div>
-          )}
+      {dock.mode === 'floating' ? (
+        <FloatingWindow
+          label="Problem inspector"
+          rect={dock.rect}
+          onRect={dock.setRect}
+          collapsed={dock.collapsed}
+          panel="problems-inspector"
+        >
+          {inspectorBody}
+        </FloatingWindow>
+      ) : (
+        <aside
+          data-occupant
+          data-docked="right"
+          className="flex w-72 shrink-0 flex-col overflow-hidden rounded-xl border border-fg/15 bg-panel shadow-glass lg:w-[340px]"
+        >
+          {inspectorBody}
         </aside>
+      )}
     </div>
   );
 }

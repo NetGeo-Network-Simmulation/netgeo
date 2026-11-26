@@ -2,14 +2,15 @@
  * Dock/float mechanism shared by Inspector and Console drawer.
  * `useDock` holds mode + rect + collapsed (cached per panel per user in localStorage, which prefsSync mirrors to
  * the server's /api/ui-prefs); `FloatingWindow` is the in-app control window: drag by the title bar (any child
- * marked `data-dock-drag`), resize from 4 edges + 4 corners, collapse to the title bar, raise on click, stay
- * inside the viewport and snap to its edges. `DockToggle` / `CollapseToggle` are the title-bar buttons.
+ * marked `data-dock-drag`), resize from 4 edges + 4 corners, collapse to the title bar, raise on click, and stay
+ * inside the viewport. Moving is intentionally free: windows may overlap rather than swapping around each other.
+ * `DockToggle` / `CollapseToggle` are the title-bar buttons.
  * Keyboard: the window is a tab stop; Alt+arrows move, Alt+Shift+arrows resize, Esc calls `onClose`.
  * Focus moves into the window when it opens and returns to the opener when it closes.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { PanelBottom, PanelRight, AppWindow, Minus, Maximize2 } from 'lucide-react';
-import { clampRect, loadDock, MIN_H, MIN_W, pickSpot, resizeRect, saveDock, snapMove, type DockMode, type DockState, type Rect } from '@/lib/dockLayout';
+import { clampRect, loadDock, MIN_H, MIN_W, pickSpot, resizeRect, saveDock, type DockMode, type DockState, type Rect } from '@/lib/dockLayout';
 import { cn } from '@/lib/cn';
 import { zc } from '@/theme/z';
 
@@ -89,8 +90,8 @@ export function clearOfOverlays(rect: Rect, others: Element[] = overlayElementsF
 export function useDock(panel: string, fallback: DockState) {
   const [state, setState] = useState<DockState>(() => {
     const s = loadDock(panel, fallback);
-    // Restored floating panels also re-measure: a saved rect can be stale after the window or its neighbours changed.
-    return s.mode === 'floating' ? { ...s, rect: clearOfOverlays(s.rect, overlayElementsFor(panel)) } : s;
+    // Restored windows keep their saved overlap; only clamp stale geometry into the current viewport.
+    return s.mode === 'floating' ? { ...s, rect: clampRect(s.rect, vp().w, vp().h) } : s;
   });
   // Always write against the latest state so two quick changes (mode then rect) never clobber each other.
   const ref = useRef(state);
@@ -104,51 +105,14 @@ export function useDock(panel: string, fallback: DockState) {
     },
     [panel],
   );
-  useEffect(() => {
-    if (state.mode !== 'floating' || state.collapsed) return;
-    let raf = 0;
-    let ro: ResizeObserver | null = null;
-    const refit = () => {
-      raf = 0;
-      const obstacles = overlayElementsFor(panel);
-      if (ro) {
-        ro.disconnect();
-        for (const el of obstacles) ro.observe(el);
-      }
-      const next = clearOfOverlays(ref.current.rect, obstacles);
-      const current = ref.current.rect;
-      if (next.x !== current.x || next.y !== current.y || next.w !== current.w || next.h !== current.h) update({ rect: next });
-    };
-    const schedule = () => { if (!raf) raf = requestAnimationFrame(refit); };
-    ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
-    const mo = new MutationObserver(schedule);
-    mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'data-collapsed', 'data-docked'] });
-    window.addEventListener('resize', schedule);
-    const timer = window.setTimeout(schedule, 250);
-    schedule();
-    return () => {
-      mo.disconnect();
-      ro?.disconnect();
-      window.removeEventListener('resize', schedule);
-      window.clearTimeout(timer);
-      if (raf) cancelAnimationFrame(raf);
-    };
-  }, [panel, state.collapsed, state.mode, update]);
   return {
     mode: state.mode,
     rect: state.rect,
     collapsed: state.collapsed === true,
     setMode: (mode: DockMode) => {
       update(mode === 'floating' ? { mode, rect: clearOfOverlays(ref.current.rect, overlayElementsFor(panel)) } : { mode });
-      // Leaving the dock moves the toolbar back to its corner: measure again once that has painted (RC9 M08).
-      if (mode === 'floating') setTimeout(() => {
-        if (ref.current.mode === 'floating') update({ rect: clearOfOverlays(ref.current.rect, overlayElementsFor(panel)) });
-      }, 250);
     },
-    setRect: (rect: Rect) => {
-      const next = clampRect(rect, vp().w, vp().h);
-      update({ rect: ref.current.mode === 'floating' ? clearOfOverlays(next, overlayElementsFor(panel)) : next });
-    },
+    setRect: (rect: Rect) => update({ rect: clampRect(rect, vp().w, vp().h) }),
     setCollapsed: (collapsed: boolean) => update({ collapsed }),
   };
 }
@@ -157,20 +121,20 @@ let topZ = 0;
 
 const EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'] as const;
 const EDGE_CLASS: Record<(typeof EDGES)[number], string> = {
-  n: 'inset-x-3 top-0 h-1.5 cursor-ns-resize',
-  s: 'inset-x-3 bottom-0 h-1.5 cursor-ns-resize',
-  e: 'inset-y-3 right-0 w-1.5 cursor-ew-resize',
-  w: 'inset-y-3 left-0 w-1.5 cursor-ew-resize',
-  ne: 'right-0 top-0 h-3 w-3 cursor-nesw-resize',
-  nw: 'left-0 top-0 h-3 w-3 cursor-nwse-resize',
-  se: 'bottom-0 right-0 h-3 w-3 cursor-nwse-resize',
-  sw: 'bottom-0 left-0 h-3 w-3 cursor-nesw-resize',
+  n: 'inset-x-3 top-0 h-2.5 cursor-ns-resize',
+  s: 'inset-x-3 bottom-0 h-2.5 cursor-ns-resize',
+  e: 'inset-y-3 right-0 w-2.5 cursor-ew-resize',
+  w: 'inset-y-3 left-0 w-2.5 cursor-ew-resize',
+  ne: 'right-0 top-0 h-3.5 w-3.5 cursor-nesw-resize',
+  nw: 'left-0 top-0 h-3.5 w-3.5 cursor-nwse-resize',
+  se: 'bottom-0 right-0 h-3.5 w-3.5 cursor-nwse-resize',
+  sw: 'bottom-0 left-0 h-3.5 w-3.5 cursor-nesw-resize',
 };
 
 export function FloatingWindow({
   label, rect, onRect, collapsed = false, onClose, panel, children,
 }: { label: string; rect: Rect; onRect: (r: Rect) => void; collapsed?: boolean; onClose?: () => void; /** dock id, so other panels can tell this window from their own */ panel?: string; children: ReactNode }) {
-  const [z, setZ] = useState(0);
+  const [z, setZ] = useState(() => ++topZ);
   const root = useRef<HTMLElement>(null);
   const drag = useRef<{ edge: string; px: number; py: number; r: Rect } | null>(null);
   const [live, setLive] = useState<Rect | null>(null);
@@ -204,7 +168,7 @@ export function FloatingWindow({
     const d = drag.current;
     if (!d) return;
     const dx = e.clientX - d.px, dy = e.clientY - d.py;
-    setLive(d.edge === 'move' ? snapMove({ ...d.r, x: d.r.x + dx, y: d.r.y + dy }, vp().w, vp().h) : resizeRect(d.r, d.edge, dx, dy, vp().w, vp().h));
+    setLive(d.edge === 'move' ? clampRect({ ...d.r, x: d.r.x + dx, y: d.r.y + dy }, vp().w, vp().h) : resizeRect(d.r, d.edge, dx, dy, vp().w, vp().h));
   };
   const end = () => {
     if (drag.current && live) onRect(live);
@@ -218,7 +182,7 @@ export function FloatingWindow({
     const step = 24;
     const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
     const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
-    onRect(e.shiftKey ? { ...shown, w: shown.w + dx, h: shown.h + dy } : snapMove({ ...shown, x: shown.x + dx, y: shown.y + dy }, vp().w, vp().h));
+    onRect(e.shiftKey ? { ...shown, w: shown.w + dx, h: shown.h + dy } : clampRect({ ...shown, x: shown.x + dx, y: shown.y + dy }, vp().w, vp().h));
   };
 
   return (

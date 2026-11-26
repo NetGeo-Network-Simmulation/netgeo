@@ -1048,6 +1048,28 @@ export interface ProjectConfigExport {
   vendor: string;
   configs: Record<string, string>;
 }
+
+function attachmentName(disposition: string | undefined, fallback: string): string {
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition ?? '')?.[1];
+  if (encoded) {
+    try {
+      return decodeURIComponent(encoded);
+    } catch {
+      /* fall through to the plain filename */
+    }
+  }
+  return /filename="?([^";]+)"?/i.exec(disposition ?? '')?.[1] || fallback;
+}
+
+function saveDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export const configsApi = {
   apply: (projectId: string, nodeId: string, artifactId: string) =>
     http.post<ConfigApplyResult>(`/projects/${encodeURIComponent(projectId)}/nodes/${encodeURIComponent(nodeId)}/configs/${encodeURIComponent(artifactId)}/apply`).then((r) => r.data),
@@ -1075,20 +1097,21 @@ export const configsApi = {
         params: { vendor: vendor || undefined },
       })
       .then((r) => r.data),
-  /** Download the whole-project export as one `.cfg` text file, device by device.
-   *  ponytail: single concatenated file (no zip dep); split per-device only if asked. */
+  /** Download one device under the backend's vendor-specific filename. */
+  downloadNodeConfig: async (nodeId: string, vendor?: string) => {
+    const res = await http.get<Blob>(`/nodes/${encodeURIComponent(nodeId)}/config/download`, {
+      params: { vendor: vendor || undefined },
+      responseType: 'blob',
+    });
+    saveDownload(res.data, attachmentName(res.headers['content-disposition'], 'device-config.cfg'));
+  },
+  /** Download a project as a ZIP of per-device, vendor-specific config files. */
   downloadProjectConfigs: async (projectId: string, vendor?: string) => {
-    const { configs, vendor: v } = await configsApi.exportProject(projectId, vendor);
-    const text =
-      Object.entries(configs)
-        .map(([name, cfg]) => `! ===== ${name} =====\n${cfg}`)
-        .join('\n\n') || '! no configs generated\n';
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `netgeo-${projectId.slice(0, 8)}-${v}.cfg`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const res = await http.get<Blob>(`/projects/${encodeURIComponent(projectId)}/configs/download`, {
+      params: { vendor: vendor || undefined },
+      responseType: 'blob',
+    });
+    saveDownload(res.data, attachmentName(res.headers['content-disposition'], 'project-configs.zip'));
   },
 };
 

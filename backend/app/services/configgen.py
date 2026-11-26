@@ -18,6 +18,7 @@ from __future__ import annotations
 import difflib
 import re
 import sys
+from datetime import datetime
 from functools import cache, lru_cache
 from ipaddress import ip_address, ip_interface, ip_network
 from pathlib import Path
@@ -56,6 +57,25 @@ _TEMPLATE_MAP: dict[str, str] = {
     "vrp": "huawei_vrp.j2",
     # ZTE ZXROS — Cisco-like CLI, interface/IP/OSPF only (fidelity: shape)
     "zxr-os": "zte_zxros.j2",
+}
+
+# These are the formats accepted by each vendor's own configuration tools.
+# SRL/SR OS templates currently render CLI, not JSON, so they use .conf.
+_EXTENSIONS: dict[str, str] = {
+    "routeros": ".rsc",
+    "ios": ".cfg",
+    "iosxr": ".cfg",
+    "nxos": ".cfg",
+    "junos": ".conf",
+    "eos": ".cfg",
+    "vyos": ".conf",
+    "frr": ".conf",
+    "vrp": ".cfg",
+    "srl": ".conf",
+    "sros": ".cfg",
+    "bird": ".conf",
+    "forgeos": ".cfg",
+    "zxr-os": ".cfg",
 }
 
 
@@ -369,6 +389,25 @@ def export_project(nodes: list[Node], vendor: str | None) -> dict[str, str]:
         except ConfigGenError:
             continue
     return out
+
+
+def config_extension(vendor: str) -> str:
+    """Extension accepted by the target NOS configuration tool."""
+    return _EXTENSIONS.get(vendor.lower(), ".cfg")
+
+
+def filename_part(text: str, fallback: str) -> str:
+    """Cross-platform-safe filename component without changing readable vendor names."""
+    clean = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "-", text.strip())
+    clean = re.sub(r"\s+", "-", clean).strip(" .-")
+    return (clean[:96].rstrip(" .-") or fallback)
+
+
+def config_filename(hostname: str, vendor: str, when: datetime | None = None) -> str:
+    """``<hostname>-<nos>-<YYYYMMDD-HHMM>.<vendor-extension>``."""
+    stamp = (when or datetime.now().astimezone()).strftime("%Y%m%d-%H%M")
+    nos = filename_part(vendor.lower(), "device")
+    return f"{filename_part(hostname, 'device')}-{nos}-{stamp}{config_extension(nos)}"
 
 
 def live_config(node: Node, vendor: str | None = None, version: str | None = None) -> str:

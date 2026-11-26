@@ -58,6 +58,7 @@ import { ModuleHardwarePanel } from './ModuleHardwarePanel';
 import { AutoRackPreviewDialog } from './AutoRackPreviewDialog';
 import { fidelityBadge, plantZoomFactor } from './plantControls';
 import { Select } from '@/components/ui/Select';
+import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
 import {
   adaptTopology,
   cableLengthUpdatesForNode,
@@ -1818,62 +1819,12 @@ export function Rack3DElevationPanel() {
           dropdowns inserted between warnings and the scene. Direct buttons
           avoid listbox popovers covering the warning/unplaced stack. */}
       {enclosuresOpen && viewRacks.length > 0 && (
-        <section
-          id="rack-enclosure-panel"
-          aria-label="Rack enclosure profiles"
-          className="glass-strong absolute top-3 right-3 z-20 flex max-h-[calc(100%-96px)] w-[340px] flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg"
-        >
-          <div className="flex items-center justify-between border-b border-fg/10 px-3 py-2.5">
-            <div>
-              <h2 className="text-sm font-medium text-fg">Rack enclosures</h2>
-              <p className="text-[11px] text-fg/50">Choose a verified enclosure profile per rack.</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setEnclosuresOpen(false)}
-              aria-label="Close enclosure panel"
-              className="grid size-8 place-items-center rounded-lg text-fg/55 transition-colors hover:bg-fg/8 hover:text-fg"
-            >
-              <X className="size-4" aria-hidden />
-            </button>
-          </div>
-          <div className="ng-scroll min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
-            {viewRacks.map((rack) => {
-              const value = rack.enclosure_profile ?? DEFAULT_ENCLOSURE;
-              const options = ENCLOSURE_KEYS.filter((key) => key !== 'cpi' || value === 'cpi');
-              return (
-                <fieldset key={rack.id} className="rounded-lg border border-fg/10 bg-surface/70 p-2.5">
-                  <legend className="max-w-full truncate px-1 text-xs font-medium text-fg" title={rack.name}>
-                    {rack.name}
-                  </legend>
-                  <div className="mt-1 grid grid-cols-2 gap-1" role="group" aria-label={`Enclosure profile for ${rack.name}`}>
-                    {options.map((key) => {
-                      const active = key === value;
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          aria-pressed={active}
-                          title={RACK_SPECS[key]!.label}
-                          disabled={updateEnclosure.isPending}
-                          onClick={() => updateEnclosure.mutate({ rackId: rack.id, profile: key })}
-                          className={cn(
-                            'truncate rounded-md border px-2 py-1.5 text-left text-[11px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-fg/60 disabled:opacity-40',
-                            active
-                              ? 'border-fg/40 bg-fg/10 text-fg'
-                              : 'border-fg/10 text-fg/60 hover:bg-fg/8 hover:text-fg',
-                          )}
-                        >
-                          {RACK_SPECS[key]!.label.replace(/ \d+U.*/, '')}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </fieldset>
-              );
-            })}
-          </div>
-        </section>
+        <RackEnclosurePanel
+          racks={viewRacks}
+          busy={updateEnclosure.isPending}
+          onUpdate={(rackId, profile) => updateEnclosure.mutate({ rackId, profile })}
+          onClose={() => setEnclosuresOpen(false)}
+        />
       )}
 
       {hardwareOpen && projectId && (
@@ -1961,5 +1912,106 @@ export function Rack3DElevationPanel() {
         </div>
       </div>
     </div>
+  );
+}
+
+function RackEnclosurePanel({
+  racks,
+  busy,
+  onUpdate,
+  onClose,
+}: {
+  racks: Rack[];
+  busy: boolean;
+  onUpdate: (rackId: string, profile: string) => void;
+  onClose: () => void;
+}) {
+  const dock = useDock('plant-enclosures', {
+    mode: 'docked',
+    rect: { x: window.innerWidth - 352, y: 72, w: 340, h: Math.max(240, Math.min(640, window.innerHeight - 160)) },
+  });
+  const body = (
+    <>
+      <div data-dock-drag className="flex items-center justify-between border-b border-fg/10 px-3 py-2.5">
+        <div>
+          <h2 className="text-sm font-medium text-fg">Rack enclosures</h2>
+          <p className="text-[11px] text-fg/50">Choose a verified enclosure profile per rack.</p>
+        </div>
+        <div className="flex items-center gap-1">
+          {dock.mode === 'floating' && <CollapseToggle collapsed={dock.collapsed} onChange={dock.setCollapsed} />}
+          <DockToggle mode={dock.mode} onChange={dock.setMode} edge="right" />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close enclosure panel"
+            className="grid size-8 place-items-center rounded-lg text-fg/55 transition-colors hover:bg-fg/8 hover:text-fg"
+          >
+            <X className="size-4" aria-hidden />
+          </button>
+        </div>
+      </div>
+      <div className="ng-scroll min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+        {racks.map((rack) => {
+          const value = rack.enclosure_profile ?? DEFAULT_ENCLOSURE;
+          const options = ENCLOSURE_KEYS.filter((key) => key !== 'cpi' || value === 'cpi');
+          return (
+            <fieldset key={rack.id} className="rounded-lg border border-fg/10 bg-surface/70 p-2.5">
+              <legend className="max-w-full truncate px-1 text-xs font-medium text-fg" title={rack.name}>
+                {rack.name}
+              </legend>
+              <div className="mt-1 grid grid-cols-2 gap-1" role="group" aria-label={`Enclosure profile for ${rack.name}`}>
+                {options.map((key) => {
+                  const active = key === value;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={active}
+                      title={RACK_SPECS[key]!.label}
+                      disabled={busy}
+                      onClick={() => onUpdate(rack.id, key)}
+                      className={cn(
+                        'truncate rounded-md border px-2 py-1.5 text-left text-[11px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-fg/60 disabled:opacity-40',
+                        active
+                          ? 'border-fg/40 bg-fg/10 text-fg'
+                          : 'border-fg/10 text-fg/60 hover:bg-fg/8 hover:text-fg',
+                      )}
+                    >
+                      {RACK_SPECS[key]!.label.replace(/ \d+U.*/, '')}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+          );
+        })}
+      </div>
+    </>
+  );
+
+  if (dock.mode === 'floating') {
+    return (
+      <FloatingWindow
+        label="Rack enclosures"
+        rect={dock.rect}
+        onRect={dock.setRect}
+        collapsed={dock.collapsed}
+        onClose={onClose}
+        panel="plant-enclosures"
+      >
+        {body}
+      </FloatingWindow>
+    );
+  }
+  return (
+    <section
+      id="rack-enclosure-panel"
+      aria-label="Rack enclosure profiles"
+      data-occupant
+      data-docked="right"
+      className="glass-strong absolute right-3 top-3 z-20 flex max-h-[calc(100%-96px)] w-[340px] flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg"
+    >
+      {body}
+    </section>
   );
 }
