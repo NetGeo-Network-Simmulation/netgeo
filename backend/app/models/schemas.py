@@ -531,6 +531,7 @@ class Site(_Base):
 RackEnclosureProfile = Literal[
     "apc", "dell", "hpe", "vertiv", "eaton", "rittal", "cpi", "outdoor-nema"
 ]
+RackPowerDomain = Literal["ac", "dc", "mixed"]
 
 
 class Rack(_Base):
@@ -549,6 +550,9 @@ class Rack(_Base):
     # wattage (every electrical watt ends up as heat); BTU/h = W x 3.412.
     power_capacity_w: float | None = Field(None, gt=0)
     heat_capacity_w: float | None = Field(None, gt=0)
+    # Electrical distribution inside this rack. AC is the v1.3 default; a
+    # DC plant placed in the rack upgrades the effective domain to DC.
+    power_domain: RackPowerDomain = "ac"
 
 
 class CableTransceiver(_Base):
@@ -614,6 +618,7 @@ class RackCreate(_Base):
     enclosure_profile: RackEnclosureProfile | None = None
     power_capacity_w: float | None = Field(None, gt=0)
     heat_capacity_w: float | None = Field(None, gt=0)
+    power_domain: RackPowerDomain = "ac"
 
 
 class RackUpdate(_Base):
@@ -622,6 +627,7 @@ class RackUpdate(_Base):
     enclosure_profile: RackEnclosureProfile | None = None
     power_capacity_w: float | None = Field(None, gt=0)
     heat_capacity_w: float | None = Field(None, gt=0)
+    power_domain: RackPowerDomain | None = None
 
 
 class CableCreate(_Base):
@@ -669,6 +675,9 @@ class _FeedEnds(_Base):
     to_inlet: str | None = None
     side: PowerSide = "A"
     phase: PowerPhase | None = None
+    power_type: Literal["ac", "dc"] | None = None
+    circuit_id: str | None = None
+    breaker_rating_a: float | None = Field(None, gt=0)
     label: str = ""
 
     @model_validator(mode="after")
@@ -698,6 +707,9 @@ class PowerFeedUpdate(_Base):
     to_inlet: str | None = None
     side: PowerSide | None = None
     phase: PowerPhase | None = None
+    power_type: Literal["ac", "dc"] | None = None
+    circuit_id: str | None = None
+    breaker_rating_a: float | None = Field(None, gt=0)
     label: str | None = None
 
 

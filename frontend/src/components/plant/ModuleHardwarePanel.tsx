@@ -501,13 +501,20 @@ function PowerCard({ rack, query }: { rack: Rack; query: { data?: RackPowerRepor
   const report = query.data;
   if (query.isLoading) return <div className="h-20 animate-pulse motion-reduce:animate-none rounded-lg bg-fg/5" />;
   if (query.isError || !report) return <p className="rounded-lg border border-danger/20 p-3 text-xs text-danger">{rack.name}: power data unavailable.</p>;
+  const domain = report.power_domain ?? rack.power_domain ?? 'ac';
+  const domainLabel = domain === 'dc' ? 'DC · -48 V' : domain.toUpperCase();
   return (
     <article className="rounded-lg border border-fg/12 bg-fg/5 p-3">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2"><Server className="size-4 text-fg/45" /><div><h4 className="text-xs font-medium text-fg/85">{rack.name}</h4><p className="text-[10px] text-fg/40">{report.node_count} devices</p></div></div>
+        <div className="flex items-center gap-2"><Server className="size-4 text-fg/45" /><div><h4 className="text-xs font-medium text-fg/85">{rack.name}</h4><p className="text-[10px] text-fg/40">{report.node_count} devices · {domainLabel}</p></div></div>
         {report.redundancy.insufficient > 0 ? <span className="flex items-center gap-1 text-[10px] text-danger"><AlertTriangle className="size-3" />Insufficient PSU</span> : <span className="flex items-center gap-1 text-[10px] text-success"><CheckCircle2 className="size-3" />{report.redundancy.redundant} redundant</span>}
         {(report.redundancy.off ?? 0) > 0 ? <span className="flex items-center gap-1 text-[10px] text-danger"><AlertTriangle className="size-3" />{report.redundancy.off} no power</span> : null}
       </div>
+      {(report.power_domain_mismatches?.length ?? 0) > 0 && (
+        <div role="alert" className="mt-2 rounded-md border border-danger/25 bg-danger/8 p-2 text-[10px] text-danger">
+          {report.power_domain_mismatches!.map((item) => <p key={`${item.node_id}-${item.psu_slot}`}>{item.message}. No power connection was made.</p>)}
+        </div>
+      )}
       <div className="mt-3 grid grid-cols-2 gap-2 font-mono tabular-nums">
         <div className="rounded-md bg-recess/35 p-2"><p className="text-[10px] text-fg/40">Typical</p><p className="mt-0.5 text-sm text-fg/85">{report.totals.typical_w} W</p><p className="text-[10px] text-fg/45">{report.totals.typical_btu_h} BTU/h</p></div>
         <div className="rounded-md bg-recess/35 p-2"><p className="text-[10px] text-fg/40">Maximum</p><p className="mt-0.5 text-sm text-fg/85">{report.totals.max_w} W</p><p className="text-[10px] text-fg/45">{report.totals.max_btu_h} BTU/h</p></div>

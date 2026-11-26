@@ -20,6 +20,8 @@ from app.services.power_graph import (
     AB_IMBALANCE_WARN_PCT,
     BASES,
     analyze,
+    psu_inlets,
+    rack_power_domain,
     simulate_failure,
     source_context,
 )
@@ -242,6 +244,25 @@ def rack_power(rack: Rack, nodes: list[Node], devices: dict[str, DeviceType], ca
     unknown: list[dict] = []
     warnings: list[dict] = []
     mine = sorted((n for n in nodes if n.rack_id == rack.id), key=lambda n: (n.ru_start or 0, n.name))
+    domain = rack_power_domain(rack, list(nodes), devices)
+    has_plant = domain == "dc" and rack.power_domain != "dc"
+    mismatches = []
+    if domain in ("ac", "dc"):
+        for n in mine:
+            device = devices.get(n.device_type_id or "")
+            if device is None or getattr(device, "power_source", None):
+                continue
+            for inlet in psu_inlets(n, device, catalog):
+                if inlet.get("domain") and inlet["domain"] != domain:
+                    article = "an" if domain == "ac" else "a"
+                    mismatches.append({
+                        "node_id": n.id, "node": n.name, "psu_slot": inlet["slot"],
+                        "part": inlet.get("part"), "psu_domain": inlet["domain"],
+                        "rack_domain": domain,
+                        "message": f"{n.name}'s PSU bay '{inlet['slot']}' is {inlet['domain'].upper()}-only "
+                                   f"but {rack.name} is {article} {domain.upper()} rack",
+                    })
+    warnings.extend({"code": "power_domain_mismatch", **row} for row in mismatches)
     ids = {n.id for n in mine}
     source = {n.id for n in mine if getattr(devices.get(n.device_type_id or ""), "power_source", None)}
     done = {n.id: node_power(n, devices.get(n.device_type_id or ""), catalog, unknown) for n in mine if n.id not in source}
@@ -300,6 +321,9 @@ def rack_power(rack: Rack, nodes: list[Node], devices: dict[str, DeviceType], ca
         "unknown": unknown,
         "unknown_count": len(unknown),
         "feeds_mode": "graph" if graph else "legacy",
+        "power_domain": domain,
+        "power_domain_source": "rectifier-in-rack" if has_plant else "configured",
+        "power_domain_mismatches": mismatches,
     }
     load = max_w or typical
     out["headroom"] = {"power": _headroom("power", rack.power_capacity_w, load, warnings),

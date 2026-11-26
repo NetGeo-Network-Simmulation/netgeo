@@ -17,8 +17,9 @@ def device(did, typical=None, max_w=None, prov=None, psu_slots=0):
                       power_provenance=prov, slots=slots or None)
 
 
-def mod(part, category="nic-pcie", power=None, status="V"):
+def mod(part, category="nic-pcie", power=None, status="V", **extra):
     return ModuleType.model_validate({"part": part, "category": category, "power": power,
+                                      **extra,
                                       "field_provenance": {"power": {"status": status, "source": "x"}}})
 
 
@@ -106,6 +107,31 @@ def test_only_nodes_in_the_rack_count_and_summary():
     assert out["redundancy"]["redundant"] == 1 and out["totals"]["psu_capacity_w"] == 1700.0
 
 
+def test_rack_domain_defaults_ac_and_rectifier_plant_selects_dc():
+    sw = device("a:sw", 10, 20, psu_slots=2)
+    assert rack_power(RACK, [node("n", "a:sw")], {"a:sw": sw}, CAT)["power_domain"] == "ac"
+    plant = DeviceType(id="a:plant", name="plant", power_source={"kind": "rectifier-plant", "rated_w": 3000})
+    dc = Rack(id="r1", project_id="p", name="R1")
+    out = rack_power(dc, [node("rt", "a:plant"), node("n", "a:sw")], {"a:sw": sw, "a:plant": plant}, CAT)
+    assert out["power_domain"] == "dc" and out["power_domain_source"] == "rectifier-in-rack"
+    explicit = Rack(id="r1", project_id="p", name="R1", power_domain="dc")
+    assert rack_power(explicit, [node("n", "a:sw")], {"a:sw": sw}, CAT)["power_domain"] == "dc"
+
+
+def test_dc_psu_in_ac_rack_is_reported_not_silently_connected():
+    sw = device("a:sw", 10, 20, psu_slots=1)
+    cat = {**CAT, "PSU-DC": mod("PSU-DC", "psu", {"rated_w": 800}, input="dc", inlet_type="dc-ring-lug")}
+    n = node("n", "a:sw", [InstalledModule(part="PSU-DC", slot_id="psu1", occupies=["psu1"])])
+    out = rack_power(RACK, [n], {"a:sw": sw}, cat)
+    assert out["power_domain"] == "ac"
+    assert out["power_domain_mismatches"] == [{
+        "node_id": "n", "node": "n", "psu_slot": "psu1", "part": "PSU-DC",
+        "psu_domain": "dc", "rack_domain": "ac",
+        "message": "n's PSU bay 'psu1' is DC-only but R1 is an AC rack",
+    }]
+    assert out["warnings"] == [{"code": "power_domain_mismatch", **out["power_domain_mismatches"][0]}]
+
+
 def test_default_modules_count_while_installed_is_untouched():
     d = DeviceType(id="a:sw", name="sw", power_watts_idle=10, power_watts_max=20,
                    slots=[{"id": "psu1", "slot_type": "psu", "accepts": ["psu"], "default_module": "PSU-700"},
@@ -121,6 +147,9 @@ async def test_rack_power_endpoint(client, monkeypatch):
     monkeypatch.setattr(dt, "_load_enabled_pack_modules", lambda: [{**m.model_dump(), "pack_id": "t"} for m in CAT.values()])
     pid = (await client.post("/api/projects", json={"name": "m"})).json()["id"]
     rack = (await client.post("/api/racks", json={"project_id": pid, "name": "R1"})).json()
+    assert rack["power_domain"] == "ac"
+    dc = await client.patch(f"/api/racks/{rack['id']}", json={"power_domain": "dc"})
+    assert dc.status_code == 200 and dc.json()["power_domain"] == "dc"
     nid = (await client.post("/api/nodes", json={"project_id": pid, "name": "sw1", "device_type_id": "lab:sw"})).json()["id"]
     placed = await client.patch(f"/api/nodes/{nid}", json={"rack_id": rack["id"], "ru_start": 1, "ru_span": 1})
     assert placed.status_code == 200, placed.text
@@ -128,6 +157,7 @@ async def test_rack_power_endpoint(client, monkeypatch):
         r = await client.post(f"/api/nodes/{nid}/modules", json={"part": "PSU-700"})
         assert r.status_code == 201, r.text
     out = (await client.get(f"/api/racks/{rack['id']}/power")).json()
+    assert (out["power_domain"], out["power_domain_source"]) == ("dc", "configured")
     assert out["totals"]["typical_w"] == 100.0 and out["totals"]["max_btu_h"] == round(300 * 3.412, 1)
     assert out["nodes"][0]["psu"]["status"] == "redundant" and out["nodes"][0]["psu"]["capacity_w"] == 1400.0
     third = await client.post(f"/api/nodes/{nid}/modules", json={"part": "PSU-700"})

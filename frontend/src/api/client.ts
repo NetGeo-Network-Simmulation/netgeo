@@ -22,6 +22,7 @@ import type {
   LinkModel,
   NodeModel,
   PlantReport,
+  PowerFeed,
   Project,
   Rack,
   RackCreate,
@@ -1155,6 +1156,15 @@ export interface DeviceType {
   /** Physical expansion bays. null means the device is fixed-configuration. */
   slots?: DeviceSlot[] | null;
   power_provenance?: Record<string, string> | null;
+  /** Pack power-source block for UPS/PDU/rectifier plant/inverter nodes. */
+  power_source?: {
+    kind?: string;
+    rated_w?: number | null;
+    outlets?: { type: string; count?: number; bank?: string }[] | null;
+    inlets?: { type: string; count?: number }[] | null;
+  } | null;
+  /** Fixed/non-modular supply metadata. */
+  power_supply?: { kind?: string; count?: number; input?: 'ac' | 'dc' | 'hvdc' | 'ac-hvdc'; rated_w?: number | null } | null;
   /** Server-derived (UX-BE). Absent on an older backend; the library then shows neutral defaults. */
   evidence_tier?: 'V' | 'Mixed' | 'Unverified' | 'Core';
   lifecycle_status?: 'current' | 'eos' | 'unknown';
@@ -1191,6 +1201,9 @@ export interface ModuleType {
   lanes?: number | null;
   speed_mbps?: number | null;
   airflow?: string | null;
+  input?: 'ac' | 'dc' | 'hvdc' | 'ac-hvdc' | null;
+  inlet_type?: 'iec-c14' | 'iec-c20' | 'dc-ring-lug' | 'dc-fork-lug' | 'dc-two-hole-lug' | 'dc-terminal-block' | 'anderson' | null;
+  input_voltage?: { nominal_v?: number | null; min_v?: number | null; max_v?: number | null } | null;
   ports: { pattern?: string; count?: number; type?: string; speed_mbps?: number; cage?: string }[];
   power?: { typical_w?: number | null; max_w?: number | null; rated_w?: number | null } | null;
   field_provenance: Record<string, { status?: string; source?: string; note?: string }>;
@@ -1240,7 +1253,19 @@ export interface RackPowerReport {
   nodes: { node_id: string; name: string; typical_w: number; max_w: number; psu: { status: string; capacity_w: number | null; load_w: number | null; n_plus_1: boolean | null; two_n: boolean | null } }[];
   unknown: { node_id?: string; node?: string; item?: string; field: string; reason: string; claimed_w?: number }[];
   unknown_count: number;
+  power_domain?: 'ac' | 'dc' | 'mixed';
+  power_domain_source?: string;
+  power_domain_mismatches?: {
+    node_id: string; node: string; psu_slot: string; part?: string | null;
+    psu_domain: 'ac' | 'dc'; rack_domain: 'ac' | 'dc'; message: string;
+  }[];
+  warnings?: { code: string; message?: string; node?: string }[];
 }
+
+export const powerFeedsApi = {
+  list: (projectId: string) =>
+    http.get<PowerFeed[]>('/power-feeds', { params: { project_id: projectId } }).then((r) => r.data),
+};
 
 export interface DeviceTypeCreate {
   name: string;

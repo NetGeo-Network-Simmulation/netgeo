@@ -85,6 +85,7 @@ from app.models.schemas import (  # noqa: F401
     Rack,
     RackCreate,
     RackEnclosureProfile,
+    RackPowerDomain,
     RackUpdate,
     Radio,
     RadioCandidate,

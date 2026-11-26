@@ -24,7 +24,7 @@ from app.api.deps import repo, translate_not_found
 from app.api.modules import load_catalog
 from app.exceptions.base import ValidationError
 from app.models import PowerFeed, PowerFeedCreate, PowerFeedUpdate
-from app.services.power_graph import validate_feed
+from app.services.power_graph import feed_power_type, validate_feed
 from app.services.rack_power import project_failure, project_view
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
@@ -33,18 +33,24 @@ from app.utils.ids import new_id
 router = APIRouter(tags=["power"])
 
 
-async def _check(r: MemoryRepository, feed: PowerFeed) -> None:
+async def _check(r: MemoryRepository, feed: PowerFeed) -> PowerFeed:
     """Validate ``feed`` against the rest of its project (everything but itself)."""
-    nodes = {n.id: n for n in (await r.topology(feed.project_id)).nodes}
+    topo = await r.topology(feed.project_id)
+    nodes = {n.id: n for n in topo.nodes}
     others = [f for f in await r.list_power_feeds(feed.project_id) if f.id != feed.id]
-    validate_feed(feed, nodes, dt.device_index(), others)
+    devices = dt.device_index()
+    catalog = load_catalog()
+    validate_feed(feed, nodes, devices, others, racks=topo.racks, catalog=catalog)
+    domain = feed_power_type(feed, devices.get(nodes[feed.from_node_id].device_type_id or "") if feed.from_node_id else None,
+                             devices.get(nodes[feed.to_node_id].device_type_id or ""), nodes, catalog)
+    return feed if feed.power_type is not None or domain is None else feed.model_copy(update={"power_type": domain})
 
 
 @router.post("/power-feeds", response_model=PowerFeed, status_code=201)
 async def create_power_feed(body: PowerFeedCreate, r: Annotated[MemoryRepository, Depends(repo)]):
     feed = PowerFeed(id=new_id(), **body.model_dump())
     try:
-        await _check(r, feed)
+        feed = await _check(r, feed)
         return await r.add_power_feed(feed)
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc
@@ -68,7 +74,10 @@ async def update_power_feed(feed_id: str, patch: PowerFeedUpdate, r: Annotated[M
     try:
         feed = await r.get_power_feed(feed_id)
         changes = patch.model_dump(exclude_unset=True)
-        await _check(r, PowerFeed.model_validate({**feed.model_dump(), **{k: v for k, v in changes.items() if v is not None}}))
+        checked = await _check(r, PowerFeed.model_validate(
+            {**feed.model_dump(), **{k: v for k, v in changes.items() if v is not None}}))
+        if "power_type" not in changes and checked.power_type is not None:
+            changes["power_type"] = checked.power_type
         return await r.update_power_feed(feed_id, changes)
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc

@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from app.exceptions.base import Conflict, NotFound, ValidationError
-from app.models import Node, PowerFeed
+from app.models import Node, PowerFeed, Rack
 from app.services.modules import Catalog, effective_installed
 from app.services.power_source import runtime, source_heat, source_input
 
@@ -35,8 +35,78 @@ def _psu_capacity(device: DeviceType | None) -> int | None:
     return len(_psu_slots(device)) or (device.power_supply or {}).get("count")
 
 
+def _is_dc_plant(device: DeviceType | None) -> bool:
+    ps = _ps(device)
+    return bool(ps and str(ps.get("kind", "")).startswith("rectifier"))
+
+
+def rack_power_domain(rack: Rack, nodes: list[Node], devices: dict[str, DeviceType]) -> str:
+    """Effective v1.3 domain of one rack.
+
+    A rectifier/DC plant physically installed in the rack makes it DC even if
+    the rack still carries the legacy AC default. An explicit mixed rack stays
+    mixed; otherwise the persisted choice (AC by default) wins.
+    """
+    if rack.power_domain == "mixed":
+        return "mixed"
+    mine = (n for n in nodes if n.rack_id == rack.id)
+    if any(_is_dc_plant(devices.get(n.device_type_id or "")) for n in mine):
+        return "dc"
+    return rack.power_domain
+
+
+def _input_domain(value: str | None) -> str | None:
+    return "dc" if value == "dc" else "ac" if value in ("ac", "ac-hvdc") else None
+
+
+def psu_inlets(node: Node, device: DeviceType | None, catalog: Catalog | None) -> list[dict]:
+    """Installed/default PSU inlets for one consumer.
+
+    The module catalogue is the authority for ``input`` / ``inlet_type``. A
+    fixed-supply device falls back to its pack ``power_supply`` block. Unknown
+    metadata stays unknown so callers report it instead of inventing a cord.
+    """
+    if not device:
+        return []
+    slots = _psu_slots(device)
+    installed = effective_installed(node, device, catalog) if catalog is not None else []
+    by_slot = {r.slot_id: r.part for r in installed if r.slot_id}
+    out = []
+    for slot in slots:
+        part = by_slot.get(slot)
+        module = catalog.get(part) if catalog is not None and part else None
+        if module is not None and module.category == "psu":
+            out.append({"slot": slot, "part": module.part, "domain": _input_domain(module.input),
+                        "inlet": module.inlet_type, "input": module.input})
+    if out:
+        return out
+    fixed = device.power_supply or {}
+    domain = _input_domain(fixed.get("input"))
+    if domain and int(fixed.get("count") or 0) > 0:
+        for i in range(int(fixed["count"])):
+            out.append({"slot": f"fixed{i + 1}", "part": None, "domain": domain, "inlet": None,
+                        "input": fixed.get("input")})
+    return out
+
+
+def psu_inlet_for_slot(node: Node, device: DeviceType | None, catalog: Catalog | None,
+                       slot: str | None) -> dict | None:
+    rows = psu_inlets(node, device, catalog)
+    if slot is not None:
+        return next((row for row in rows if row["slot"] == slot), None)
+    return rows[0] if len(rows) == 1 else None
+
+
+def _rack_map(racks: list[Rack] | dict[str, Rack] | None) -> dict[str, Rack]:
+    if racks is None:
+        return {}
+    return racks if isinstance(racks, dict) else {rack.id: rack for rack in racks}
+
+
 # --- connector compatibility ----------------------------------------------------------------------------------------
 _IEC_ACCEPTS = {"c13": {"c14"}, "c19": {"c20", "c14"}, "c13|c19": {"c14", "c20"}}   # outlet class -> inlet classes
+_DC_BREAKER_ACCEPTS = {"dc-ring-lug", "dc-fork-lug", "dc-two-hole-lug", "dc-terminal-block"}
+_DC_BUSBAR_ACCEPTS = {"dc-ring-lug", "dc-two-hole-lug"}
 
 
 def _norm(token: str) -> tuple[str, str] | None:
@@ -78,7 +148,15 @@ def connector_compat(outlet: str, inlet: str) -> bool | None:
         return o[1][:-1] == i[1][:-1] or (o[1] == "nema-5-20r" and i[1] == "nema-5-15p")
     if o[0] == "60309":
         return o[1] == i[1]
-    return True
+    # Telecom DC terminals are not interchangeable merely because both names
+    # start with ``dc-``. Legacy generic bus tokens stay unverified.
+    if o[1] in ("dc-48v", "dc") or i[1] in ("dc-48v", "dc"):
+        return True
+    if o[1] in ("dc-breaker-load", "dc-fuse-load", "dc-breaker", "dc-fuse"):
+        return i[1] in _DC_BREAKER_ACCEPTS
+    if o[1] in ("dc-busbar", "dc-busbar-stud"):
+        return i[1] in _DC_BUSBAR_ACCEPTS
+    return None
 
 
 def _same(a: str | None, b: str | None) -> bool:
@@ -89,11 +167,34 @@ def _only(types: set[str]) -> str | None:
     return next(iter(types)) if len(types) == 1 else None
 
 
-def feed_connectors(feed: PowerFeed, source: DeviceType | None, target: DeviceType | None) -> tuple[str | None, str | None]:
+def feed_connectors(feed: PowerFeed, source: DeviceType | None, target: DeviceType | None,
+                    nodes: dict[str, Node] | None = None, catalog: Catalog | None = None) -> tuple[str | None, str | None]:
     """The outlet / inlet connector types of a feed: the explicit field, else the device's only type of that kind."""
     out = feed.from_outlet or _only({o["type"] for o in (_ps(source) or {}).get("outlets") or []})
-    inp = feed.to_inlet or _only({i["type"] for i in (_ps(target) or {}).get("inlets") or []})
+    pin = psu_inlet_for_slot(nodes[feed.to_node_id], target, catalog, feed.to_psu) if nodes and feed.to_node_id in nodes else None
+    inp = feed.to_inlet or (pin or {}).get("inlet") or _only({i["type"] for i in (_ps(target) or {}).get("inlets") or []})
     return out, inp
+
+
+def feed_power_type(feed: PowerFeed, source: DeviceType | None, target: DeviceType | None,
+                    nodes: dict[str, Node], catalog: Catalog | None) -> str | None:
+    """AC or DC carried by one feed, preferring the PSU module's declared input."""
+    if feed.power_type:
+        return feed.power_type
+    pin = psu_inlet_for_slot(nodes[feed.to_node_id], target, catalog, feed.to_psu) if feed.to_node_id in nodes else None
+    if pin and pin.get("domain"):
+        return pin["domain"]
+    source_types = {o["type"] for o in (_ps(source) or {}).get("outlets") or []}
+    if source_types and all(t.startswith("dc-") for t in source_types):
+        return "dc"
+    if source_types and all(not t.startswith("dc-") for t in source_types):
+        return "ac"
+    out, inp = feed_connectors(feed, source, target, nodes, catalog)
+    if (out and out.startswith("dc-")) or (inp and inp.startswith("dc-")):
+        return "dc"
+    if out or inp:
+        return "ac"
+    return None
 
 
 # --- validation -----------------------------------------------------------------------------------------------------
@@ -107,7 +208,9 @@ def _reachable(start: str, edges: dict[str, set[str]]) -> set[str]:
     return seen
 
 
-def validate_feed(feed: PowerFeed, nodes: dict[str, Node], devices: dict[str, DeviceType], others: list[PowerFeed]) -> dict:
+def validate_feed(feed: PowerFeed, nodes: dict[str, Node], devices: dict[str, DeviceType], others: list[PowerFeed],
+                  *, racks: list[Rack] | dict[str, Rack] | None = None,
+                  catalog: Catalog | None = None) -> dict:
     """Raise a coded error when ``feed`` cannot exist next to ``others`` (every feed of the project except ``feed`` itself).
 
     Codes: ``unknown_node`` 404 | ``not_a_power_source`` ``unknown_outlet`` ``unknown_outlet_group`` ``unknown_inlet``
@@ -180,7 +283,39 @@ def validate_feed(feed: PowerFeed, nodes: dict[str, Node], devices: dict[str, De
         if cap is not None and len(mine) + 1 > cap:
             raise Conflict(f"{target.name} has {cap} power supply(ies), all already fed", code="inlets_exceeded")
 
-    out, inp = feed_connectors(feed, sdev, tdev)
+    # A feed has one electrical domain. The target PSU is authoritative for a
+    # consumer; the source outlet is a second check so an AC breaker cannot be
+    # relabelled as a DC feed (or vice versa).
+    pin = psu_inlet_for_slot(target, tdev, catalog, feed.to_psu) if target and tps is None else None
+    psu_domain = pin.get("domain") if pin else None
+    source_types = {o["type"] for o in (_ps(sdev) or {}).get("outlets") or []}
+    source_domain = "dc" if source_types and all(t.startswith("dc-") for t in source_types) else \
+        "ac" if source_types and all(not t.startswith("dc-") for t in source_types) else None
+    if psu_domain and feed.power_type and feed.power_type != psu_domain:
+        slot = f" PSU bay '{feed.to_psu}'" if feed.to_psu else " PSU"
+        raise ValidationError(
+            f"{target.name}'s{slot} is {psu_domain.upper()}-only and cannot accept an "
+            f"{feed.power_type.upper()} power feed", code="power_domain_mismatch")
+    if source_domain and feed.power_type and source_domain != feed.power_type:
+        raise ValidationError(
+            f"{source.name} supplies {source_domain.upper()} power, not {feed.power_type.upper()}",
+            code="power_domain_mismatch")
+
+    if target.rack_id:
+        rack = _rack_map(racks).get(target.rack_id)
+        if rack and tps is None:
+            domain = rack_power_domain(rack, list(nodes.values()), devices)
+            bad = [row for row in psu_inlets(target, tdev, catalog)
+                   if row["domain"] and domain in ("ac", "dc") and row["domain"] != domain]
+            if bad:
+                row = pin if pin in bad else bad[0]
+                slot = f" PSU bay '{row['slot']}'" if row.get("slot") else " PSU"
+                article = "an" if domain == "ac" else "a"
+                raise ValidationError(
+                    f"{target.name}'s{slot} is {row['domain'].upper()}-only and cannot operate in "
+                    f"{rack.name}, which is {article} {domain.upper()} rack", code="power_domain_mismatch")
+
+    out, inp = feed_connectors(feed, sdev, tdev, nodes, catalog)
     verdict = connector_compat(out, inp) if out and inp else None
     if verdict is False:
         raise ValidationError(f"a '{out}' outlet does not mate with a '{inp}' inlet", code="connector_mismatch")
@@ -368,9 +503,11 @@ def analyze(nodes: dict[str, Node], feeds: list[PowerFeed], devices: dict[str, D
 
     feeds_out = {}
     for f in feeds:
-        o, i = feed_connectors(f, dev.get(f.from_node_id), dev.get(f.to_node_id))
+        o, i = feed_connectors(f, dev.get(f.from_node_id), dev.get(f.to_node_id), nodes, catalog)
         live = [u.id for u in usable(f.to_node_id)]
         feeds_out[f.id] = {"id": f.id, "from": _src(f), "to": f.to_node_id, "side": f.side, "phase": f.phase,
+                           "power_type": feed_power_type(f, dev.get(f.from_node_id), dev.get(f.to_node_id), nodes, catalog),
+                           "circuit_id": f.circuit_id, "breaker_rating_a": f.breaker_rating_a,
                            "state": "failed" if f.id in f_feeds else "dead" if state[_src(f)] == "dead" else
                            "standby" if f.id in live[1:] and _policy(dev[f.to_node_id]) == "active-standby" else
                            "live" if f.id in live else "idle",

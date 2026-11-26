@@ -4,9 +4,11 @@ from __future__ import annotations
 import pytest
 
 from app.api import device_types as dt
+from app.api.device_types import DeviceType
 from app.exceptions.base import AppException
-from app.models import PowerFeed
+from app.models import InstalledModule, PowerFeed, Rack
 from app.services.power_graph import connector_compat, validate_feed
+from app.services.modules import ModuleType
 from tests.power_graph_support import PROJECT, devices, feed, node, pdu, server, ups
 
 DEVS = devices(ups(), ups("p:ups2"), pdu(), server(), server("p:one", psus=1))
@@ -37,6 +39,95 @@ def refused(f, ns, others=()):
 ])
 def test_connector_compat(outlet, inlet, verdict):
     assert connector_compat(outlet, inlet) is verdict
+
+
+def test_dc_connector_families_must_match_the_psu_inlet():
+    assert connector_compat("dc-breaker-load", "dc-ring-lug") is True
+    assert connector_compat("dc-busbar", "dc-ring-lug") is True
+    assert connector_compat("dc-breaker-load", "iec-c14") is False
+
+
+def test_feed_domain_must_match_installed_psu_and_rack():
+    ac_rack = Rack(id="r1", project_id=PROJECT, name="AC rack")
+    ac_pdu = pdu()
+    srv = server("p:srv", psus=2)
+    dc_psu = ModuleType.model_validate({
+        "part": "PSU-DC", "category": "psu", "input": "dc", "inlet_type": "dc-ring-lug",
+        "power": {"rated_w": 800}, "field_provenance": {},
+    })
+    ns = nodes(node("pd", "p:pdu", ru=3), node("s", "p:srv", ru=5, psus=2))
+    ns["s"] = ns["s"].model_copy(update={"installed_modules": [
+        InstalledModule(part="PSU-DC", slot_id="psu1", occupies=["psu1"]),
+    ]})
+    with pytest.raises(AppException) as exc:
+        validate_feed(
+            feed("f", "pd", "s", to_psu="psu1"), ns,
+            devices(ac_pdu, srv), [], racks=[ac_rack], catalog={"PSU-DC": dc_psu},
+        )
+    assert exc.value.code == "power_domain_mismatch"
+    assert "is DC-only and cannot operate in AC rack" in exc.value.message
+
+    dc_shelf = DeviceType(id="p:dc", name="DC shelf", category="power", power_source={
+        "kind": "rectifier-plant", "outlets": [{"type": "dc-breaker-load", "count": 4}],
+    })
+    ac_psu = ModuleType.model_validate({
+        "part": "PSU-AC", "category": "psu", "input": "ac", "inlet_type": "iec-c14",
+        "power": {"rated_w": 800}, "field_provenance": {},
+    })
+    ns["rt"] = node("rt", "p:dc", ru=1)
+    ns["s"] = ns["s"].model_copy(update={"installed_modules": [
+        InstalledModule(part="PSU-AC", slot_id="psu1", occupies=["psu1"]),
+    ]})
+    dc_rack = Rack(id="r1", project_id=PROJECT, name="DC rack", power_domain="dc")
+    with pytest.raises(AppException) as exc:
+        validate_feed(
+            feed("f", "rt", "s", to_psu="psu1"), ns,
+            devices(ac_pdu, srv, dc_shelf), [], racks=[dc_rack], catalog={"PSU-AC": ac_psu},
+        )
+    assert exc.value.code == "power_domain_mismatch"
+    assert "is AC-only and cannot operate in DC rack" in exc.value.message
+
+
+def test_feed_source_connector_matches_the_installed_psu_inlet():
+    srv = server("p:srv", psus=1)
+    source = pdu(outlets=[{"type": "iec-c13", "count": 1}, {"type": "iec-c19", "count": 1}])
+    ac_psu = ModuleType.model_validate({
+        "part": "PSU-C20", "category": "psu", "input": "ac", "inlet_type": "iec-c20",
+        "power": {"rated_w": 1200}, "field_provenance": {},
+    })
+    ns = nodes(node("pd", "p:pdu", ru=3), node("s", "p:srv", ru=5, psus=1))
+    ns["s"] = ns["s"].model_copy(update={"installed_modules": [
+        InstalledModule(part="PSU-C20", slot_id="psu1", occupies=["psu1"]),
+    ]})
+    rack = Rack(id="r1", project_id=PROJECT, name="AC rack")
+    with pytest.raises(AppException) as exc:
+        validate_feed(feed("f", "pd", "s", to_psu="psu1", from_outlet="iec-c13"), ns,
+                      devices(source, srv), [], racks=[rack], catalog={"PSU-C20": ac_psu})
+    assert exc.value.code == "connector_mismatch"
+    assert validate_feed(feed("g", "pd", "s", to_psu="psu1", from_outlet="iec-c19"), ns,
+                         devices(source, srv), [], racks=[rack], catalog={"PSU-C20": ac_psu}) == {
+        "compat": "ok", "outlet": "iec-c19", "inlet": "iec-c20",
+    }
+
+
+def test_dc_breaker_to_ring_lug_is_accepted_in_a_dc_rack():
+    srv = server("p:srv", psus=1)
+    plant = DeviceType(id="p:dc", name="DC plant", category="power", power_source={
+        "kind": "rectifier-plant", "outlets": [{"type": "dc-breaker-load", "count": 4}],
+    })
+    dc_psu = ModuleType.model_validate({
+        "part": "PSU-DC", "category": "psu", "input": "dc", "inlet_type": "dc-ring-lug",
+        "power": {"rated_w": 800}, "field_provenance": {},
+    })
+    ns = nodes(node("rt", "p:dc", ru=1), node("s", "p:srv", ru=3, psus=1))
+    ns["s"] = ns["s"].model_copy(update={"installed_modules": [
+        InstalledModule(part="PSU-DC", slot_id="psu1", occupies=["psu1"]),
+    ]})
+    rack = Rack(id="r1", project_id=PROJECT, name="DC rack")
+    assert validate_feed(feed("f", "rt", "s", to_psu="psu1"), ns,
+                         devices(plant, srv), [], racks=[rack], catalog={"PSU-DC": dc_psu}) == {
+        "compat": "ok", "outlet": "dc-breaker-load", "inlet": "dc-ring-lug",
+    }
 
 
 def test_c13_into_c20_is_refused_and_the_mating_pair_is_accepted():
@@ -138,6 +229,33 @@ async def test_feed_crud_api(client, monkeypatch):
     assert missing.status_code == 404 and missing.json()["error"]["code"] == "unknown_node"
     assert (await client.delete(f"/api/power-feeds/{fid}")).json() == {"deleted": fid}
     assert (await client.get(f"/api/power-feeds/{fid}")).status_code == 404
+
+
+async def test_api_refuses_dc_psu_feed_in_an_ac_rack(client, monkeypatch):
+    srv = server("p:srv", psus=1)
+    p = pdu()
+    dc_psu = ModuleType.model_validate({
+        "part": "PSU-DC", "category": "psu", "input": "dc", "inlet_type": "dc-ring-lug",
+        "power": {"rated_w": 800}, "field_provenance": {},
+    })
+    monkeypatch.setattr(dt, "_load_enabled_pack_devices", lambda: [srv, p])
+    monkeypatch.setattr(dt, "_load_enabled_pack_modules", lambda: [{**dc_psu.model_dump(), "pack_id": "t"}])
+    pid = (await client.post("/api/projects", json={"name": "pwr"})).json()["id"]
+    rack = (await client.post("/api/racks", json={"project_id": pid, "name": "AC rack"})).json()
+    srv_id = (await client.post("/api/nodes", json={"project_id": pid, "name": "srv", "device_type_id": "p:srv"})).json()["id"]
+    pdu_id = (await client.post("/api/nodes", json={"project_id": pid, "name": "pdu", "device_type_id": "p:pdu"})).json()["id"]
+    placed = await client.patch(f"/api/nodes/{srv_id}", json={"rack_id": rack["id"], "ru_start": 3, "ru_span": 1})
+    assert placed.status_code == 200, placed.text
+    installed = await client.post(f"/api/nodes/{srv_id}/modules", json={"part": "PSU-DC", "slot_id": "psu1"})
+    assert installed.status_code == 201, installed.text
+    bad = await client.post("/api/power-feeds", json={
+        "project_id": pid, "from_node_id": pdu_id, "from_outlet": "iec-c13",
+        "to_node_id": srv_id, "to_psu": "psu1",
+    })
+    assert bad.status_code == 422
+    assert bad.json()["error"]["code"] == "power_domain_mismatch"
+    assert "DC-only" in bad.json()["error"]["message"] and "AC rack" in bad.json()["error"]["message"]
+    assert (await client.get("/api/power-feeds", params={"project_id": pid})).json() == []
 
 
 async def test_node_delete_drops_its_feeds_and_the_archive_round_trips_them(client, monkeypatch):

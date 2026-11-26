@@ -28,7 +28,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { AlertTriangle, Boxes, Cable, DoorClosed, Move, Plus, RotateCcw, Server, SlidersHorizontal, Tag, Undo2, X, Zap, ZoomIn, ZoomOut } from 'lucide-react';
 import * as THREE from 'three';
 import type { Interface, NodeKind, Rack, Topology } from '@/api/types';
-import { autoRackApi, deviceTypesApi, linksApi, modulesApi, nodesApi, physicalApi, projectsApi, type ApiError, type AutoRackPreview, type DeviceType } from '@/api/client';
+import { autoRackApi, deviceTypesApi, linksApi, modulesApi, nodesApi, physicalApi, powerFeedsApi, projectsApi, type ApiError, type AutoRackPreview, type DeviceType } from '@/api/client';
 import { useUiStore } from '@/store/uiStore';
 import { useTopologyStore } from '@/store/topologyStore';
 import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
@@ -67,6 +67,7 @@ import {
   canRackMount,
   DEFAULT_ENCLOSURE,
   dropDecision,
+  effectiveRackPowerDomain,
   ENCLOSURE_KEYS,
   frameCenterY,
   frustumSpan,
@@ -156,6 +157,7 @@ const KIND_BY_ICON: Record<string, NodeKind> = {
   // NodeKind has no passive values. Catalog identity/device_class drive rack
   // rendering; `switch` is only the persisted topology container.
   patch: 'switch', odf: 'switch', duct: 'switch', pdu: 'switch',
+  'rectifier-plant': 'switch', rectifier: 'switch', inverter: 'switch',
 };
 
 export function Rack3DElevationPanel() {
@@ -236,6 +238,20 @@ export function Rack3DElevationPanel() {
     () => new Map((deviceTypesQ.data ?? []).map((dt) => [dt.id, dt])),
     [deviceTypesQ.data],
   );
+  const modulesQ = useQuery({
+    queryKey: ['module-types'],
+    queryFn: () => modulesApi.list(),
+    staleTime: Infinity,
+  });
+  const modulesById = useMemo(
+    () => new Map((modulesQ.data ?? []).map((module) => [module.part, module])),
+    [modulesQ.data],
+  );
+  const powerFeedsQ = useQuery({
+    queryKey: ['power-feeds', projectId],
+    queryFn: () => powerFeedsApi.list(projectId!),
+    enabled: !!projectId,
+  });
   // Q1: catalog entries the Add Device picker may offer — real rack-mount
   // candidates only (same canRackMount gate the drag-in-from-tray flow
   // already enforces) with a resolvable NodeKind (KIND_BY_ICON above),
@@ -299,8 +315,8 @@ export function Rack3DElevationPanel() {
     return `${r.name}, ${siteName ?? r.id.slice(0, 6)}`;
   }, [racks, siteNameById]);
   const adapted = useMemo(
-    () => (topoQ.data ? adaptTopology(topoQ.data, viewRackIds, deviceTypesById) : null),
-    [topoQ.data, viewRackIds, deviceTypesById],
+    () => (topoQ.data ? adaptTopology(topoQ.data, viewRackIds, deviceTypesById, modulesById, powerFeedsQ.data ?? []) : null),
+    [topoQ.data, viewRackIds, deviceTypesById, modulesById, powerFeedsQ.data],
   );
   useEffect(() => {
     if (!adapted) return;
@@ -433,6 +449,17 @@ export function Rack3DElevationPanel() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['topology', projectId] }),
     onError: () => setError('Could not save the enclosure profile.'),
   });
+  const updatePowerDomain = useMutation({
+    mutationFn: (v: { rackId: string; domain: 'ac' | 'dc' }) =>
+      physicalApi.updateRack(v.rackId, { power_domain: v.domain }),
+    onSuccess: () => invalidate(),
+    onError: () => setError('Could not save the rack power domain.'),
+  });
+  const rackDomains = useMemo(
+    () => new Map(viewRacks.map((rack) =>
+      [rack.id, effectiveRackPowerDomain(rack, topoQ.data?.nodes ?? [], deviceTypesById)] as const)),
+    [viewRacks, topoQ.data?.nodes, deviceTypesById],
+  );
 
   // Cable Mode (NG-PH3D P2): a patched port pair becomes a real logical link
   // plus the physical cable that realizes it — same POST /links + POST
@@ -1821,8 +1848,10 @@ export function Rack3DElevationPanel() {
       {enclosuresOpen && viewRacks.length > 0 && (
         <RackEnclosurePanel
           racks={viewRacks}
-          busy={updateEnclosure.isPending}
+          domains={rackDomains}
+          busy={updateEnclosure.isPending || updatePowerDomain.isPending}
           onUpdate={(rackId, profile) => updateEnclosure.mutate({ rackId, profile })}
+          onDomainUpdate={(rackId, domain) => updatePowerDomain.mutate({ rackId, domain })}
           onClose={() => setEnclosuresOpen(false)}
         />
       )}
@@ -1917,13 +1946,17 @@ export function Rack3DElevationPanel() {
 
 function RackEnclosurePanel({
   racks,
+  domains,
   busy,
   onUpdate,
+  onDomainUpdate,
   onClose,
 }: {
   racks: Rack[];
+  domains: Map<string, 'ac' | 'dc' | 'mixed'>;
   busy: boolean;
   onUpdate: (rackId: string, profile: string) => void;
+  onDomainUpdate: (rackId: string, domain: 'ac' | 'dc') => void;
   onClose: () => void;
 }) {
   const dock = useDock('plant-enclosures', {
@@ -1934,8 +1967,8 @@ function RackEnclosurePanel({
     <>
       <div data-dock-drag className="flex items-center justify-between border-b border-fg/10 px-3 py-2.5">
         <div>
-          <h2 className="text-sm font-medium text-fg">Rack enclosures</h2>
-          <p className="text-[11px] text-fg/50">Choose a verified enclosure profile per rack.</p>
+          <h2 className="text-sm font-medium text-fg">Rack hardware</h2>
+          <p className="text-[11px] text-fg/50">Choose an enclosure and electrical domain per rack.</p>
         </div>
         <div className="flex items-center gap-1">
           {dock.mode === 'floating' && <CollapseToggle collapsed={dock.collapsed} onChange={dock.setCollapsed} />}
@@ -1981,6 +2014,26 @@ function RackEnclosurePanel({
                     </button>
                   );
                 })}
+              </div>
+              <div className="mt-2 flex items-center gap-1" role="group" aria-label={`Power domain for ${rack.name}`}>
+                <span className="mr-auto text-[10px] text-fg/45">Power</span>
+                {(['ac', 'dc'] as const).map((domain) => (
+                  <button
+                    key={domain}
+                    type="button"
+                    aria-pressed={(domains.get(rack.id) ?? 'ac') === domain}
+                    disabled={busy}
+                    onClick={() => onDomainUpdate(rack.id, domain)}
+                    className={cn(
+                      'rounded-md border px-2 py-1 text-[10px] uppercase tracking-wide transition-colors disabled:opacity-40',
+                      (domains.get(rack.id) ?? 'ac') === domain
+                        ? 'border-fg/40 bg-fg/10 text-fg'
+                        : 'border-fg/10 text-fg/55 hover:bg-fg/8 hover:text-fg',
+                    )}
+                  >
+                    {domain}
+                  </button>
+                ))}
               </div>
             </fieldset>
           );
