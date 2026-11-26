@@ -192,7 +192,7 @@ async def test_confirm_is_all_or_nothing(client):
     assert (r.status_code, r.json()["error"]["code"]) == (422, "invalid_placement")
     assert (await client.get("/api/nodes/n-sw")).json()["rack_id"] is None
     too_high = await client.post(f"/api/projects/{pid}/auto-rack/confirm", json={"revision": rev, "placements": [
-        {"node_id": "n-sw", "rack_id": rack["id"], "ru_start": 4, "ru_span": 2}]})
+        {"node_id": "n-sw", "rack_id": rack["id"], "ru_start": 5}]})
     assert too_high.status_code == 422
     unknown = await client.post(f"/api/projects/{pid}/auto-rack/confirm", json={"revision": rev, "placements": [
         {"node_id": "ghost", "rack_id": rack["id"], "ru_start": 1}]})
