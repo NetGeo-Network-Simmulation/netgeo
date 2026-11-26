@@ -136,6 +136,24 @@ def test_eaton_power_connectors_and_screen():
     assert nodes["scr_main"]["kind"] == "lcm"
 
 
+def test_udm_pro_has_eight_front_rj45_hooks_at_evidence_positions():
+    doc = _glb(FLAGSHIP["routers:ubiquiti-udm-pro"][0])
+    ports = sorted(
+        (n for n in doc["nodes"] if n.get("name", "").startswith("port_") and n.get("extras", {}).get("ifname", "").startswith("LAN")),
+        key=lambda n: n["extras"]["ordinal"],
+    )
+    assert len(ports) == 8
+    expected = [
+        (float(x) / 1000, float(z) / 1000)
+        for x in (-95.6, -79.7, -64.1, -48.2)
+        for z in (6.8, -6.8)
+    ]
+    for port, (x, y) in zip(ports, expected):
+        assert port["extras"]["plane"] == "front"
+        assert abs(port["translation"][0] - x) <= 0.0015
+        assert abs(port["translation"][1] - y) <= 0.0015
+
+
 @pytest.mark.parametrize("key", FLAGSHIP)
 def test_glb_depth_matches_pack(key):
     """Chassis bbox (accessor min/max, metres) vs the pack's V dimensions; the C9300 pack depth is the assembled one (bare chassis + PSU)."""

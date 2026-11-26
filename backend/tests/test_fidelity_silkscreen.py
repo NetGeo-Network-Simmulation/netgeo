@@ -53,6 +53,16 @@ def test_ccr2116_has_groups_and_single_ethernet_row():
     assert eth_g['bbox'][0] > sfp_g['bbox'][2]  # the groups do not overlap
 
 
+def test_ccr2116_roof_has_no_chevron_cutouts_or_cross_atlas_bleed():
+    sku = spec.SKUS['ccr2116']()
+    assert not sku.get('vent_geo')
+    assert all(item[0] != 'zigzag' for item in sku['front'])
+    atlas = spec.atlas(sku)
+    front, rear, top = atlas['front'], atlas['rear'], atlas['top']
+    assert rear[1] >= front[1] + front[3] + spec.ATLAS_PAD
+    assert top[1] >= rear[1] + rear[3] + spec.ATLAS_PAD
+
+
 def test_dense_faceplates_use_padded_high_resolution_atlases_and_9px_keeps_its_screen():
     for key in ('ccr2116', 'ccr2004'):
         sku = spec.SKUS[key]()

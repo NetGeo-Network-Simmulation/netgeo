@@ -33,6 +33,14 @@ describe('ScreenAtlas', () => {
     expect(a.update(1000 + 2 * REDRAW_MS)).toBe(0);
   });
 
+  it('draws a live panel snapshot immediately after an empty on-demand render', () => {
+    const a = new ScreenAtlas();
+    a.assign(['ups']);
+    expect(a.update(1000)).toBe(0);
+    a.setLines('ups', ['UPS-A', 'LOAD 12%', 'INPUT MAINS'], 'lcm');
+    expect(a.update(1001)).toBe(1);
+  });
+
   it('a device without a slot (far / over the cap) is never drawn', () => {
     const a = new ScreenAtlas();
     a.assign(['x']);

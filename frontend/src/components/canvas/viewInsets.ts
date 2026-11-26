@@ -17,6 +17,9 @@ export interface Insets {
   left: number;
 }
 
+/** Full-graph fit may shrink below the pre-RC15 readability floor so a dock never leaves rows outside its reserved viewport. */
+export const FIT_MIN_ZOOM = 0.12;
+
 export function coverInsets(canvas: Rect, covers: Rect[], gap = 16): Insets {
   const out: Insets = { top: gap, right: gap, bottom: gap, left: gap };
   const cw = canvas.right - canvas.left, ch = canvas.bottom - canvas.top;

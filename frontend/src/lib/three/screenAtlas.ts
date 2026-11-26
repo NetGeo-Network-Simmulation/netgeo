@@ -70,6 +70,10 @@ export class ScreenAtlas {
     if (!lines) { this.lines.delete(dev); return; }
     const cur = this.lines.get(dev);
     if (cur) { cur.lines = lines; cur.kind = kind ?? cur.kind; } else this.lines.set(dev, { kind, lines, drawn: '' });
+    // A panel snapshot can arrive between two on-demand render ticks. Bypass the
+    // 500 ms animation throttle once so the very next render uploads that state
+    // instead of leaving the LCD on its black standby tile until another event.
+    this.last = -Infinity;
   }
   /** Draw changed tiles, at most once per REDRAW_MS. Returns how many tiles were redrawn. */
   update(nowMs: number): number {
