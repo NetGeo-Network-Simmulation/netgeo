@@ -109,17 +109,7 @@ describe('rack3d no-intersection invariant (NG-PH3D P4)', () => {
     }
   });
 
-  // NG-PH3D P4 known defect (not fixed in this slice, tracked for follow-up):
-  // a cross-rack link between a side-exit rack and a rear-exit rack, to a
-  // port near the panel edge close to the top of a 42U rack, can graze the
-  // destination rack's mounting rail/side-panel/front-plate by a few mm
-  // during the tray-climb transition. Two similar cases in this same suite
-  // (same-rack top-exit, rear-exit single-rack) were found and fixed by
-  // routing one axis (x or z) at a time instead of jumping both together;
-  // this specific side+rear cross-rack combination still has at least one
-  // more such diagonal jump this slice's time budget didn't cover. Skipped
-  // rather than deleted so the repro isn't lost — see docs/qa/plant-3d-qa-2026-08-29.md.
-  it.skip('cross-rack: mixed exit kinds (side + rear) force a tray climb on both ends', () => {
+  it('cross-rack: mixed exit kinds (side + rear) force a tray climb on both ends', () => {
     const opts: BuildOptions = {
       racks: [
         { key: 'A', enclosure: 'vertiv', devices: [dev('a-fw', 1, 1, 'fw', 8, 'rj45'), dev('a-sw', 30, 1, 'switch', 24, 'rj45')] }, // side exit

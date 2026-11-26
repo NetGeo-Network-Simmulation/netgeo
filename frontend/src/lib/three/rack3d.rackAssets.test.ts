@@ -108,6 +108,22 @@ describe('rack GLB shells', () => {
     }
   });
 
+  it('APC has usable brush openings at both rear roof corners', async () => {
+    await loadRackAssets(['apc'], nodeFetch);
+    const entries = getRackAsset('apc')!.children.filter((o) => o.name.startsWith('roof_entry_'));
+    expect(entries.length).toBeGreaterThanOrEqual(2);
+    const right = entries.find((o) => o.name === 'roof_entry_0')!;
+    const left = entries.find((o) => o.name === 'roof_entry_1')!;
+    expect(right.position.x).toBeGreaterThan(0);
+    expect(left.position.x).toBeLessThan(0);
+    expect(Math.abs(right.position.x + left.position.x)).toBeLessThan(1e-6);
+    for (const entry of [right, left]) {
+      expect(entry.position.z).toBeLessThan(0);
+      expect(Number(entry.userData.w_mm)).toBeGreaterThanOrEqual(240);
+      expect(Number(entry.userData.d_mm)).toBeGreaterThanOrEqual(130);
+    }
+  });
+
   it('doors register as pivots, open outward, and toggle on click', async () => {
     await loadRackAssets(['apc'], nodeFetch);
     const built = buildScene(scene());

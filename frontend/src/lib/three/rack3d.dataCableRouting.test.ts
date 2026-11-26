@@ -1,0 +1,140 @@
+import { readFile } from 'node:fs/promises';
+import { beforeAll, describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { glbFile } from './testGlbPath';
+import { applyDoors, buildScene, disposeScene, type BuildOptions, type DeviceDef, type LinkDef } from './rack3d';
+import { loadRackAssets } from './rackAssets';
+
+async function nodeFetch(url: string): Promise<ArrayBuffer> {
+  const buf = await readFile(glbFile(url));
+  return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+}
+
+function dev(id: string, u: number, kind: DeviceDef['kind'], ports: number, ptype: DeviceDef['ptype']): DeviceDef {
+  return {
+    id, u, h: 1, kind, brand: 'Test', model: 'TST-1',
+    accent: 0x847e75, chassis: 0x1c1c1a, ports, ptype,
+  };
+}
+
+const link = (a: [string, number], b: [string, number], m = 'cat6a'): LinkDef =>
+  ({ a, b, m, live: true });
+
+function fixture(): BuildOptions {
+  return {
+    racks: [
+      {
+        key: 'A', enclosure: 'apc',
+        devices: [
+          dev('a-patch', 2, 'patch', 24, 'rj45'),
+          dev('a-rj45', 3, 'switch', 24, 'rj45'),
+          dev('a-fiber', 16, 'switch', 24, 'lc'),
+          dev('a-top', 40, 'switch', 8, 'qsfp28'),
+        ],
+      },
+      { key: 'B', enclosure: 'apc', devices: [dev('b-sw', 8, 'switch', 24, 'rj45')] },
+    ],
+    links: [
+      link(['a-patch', 0], ['a-rj45', 0]),
+      link(['a-rj45', 2], ['a-top', 0], 'om4'),
+      link(['a-rj45', 4], ['b-sw', 4]),
+      link(['a-top', 1], ['outside', 0], 'dac'),
+    ],
+  };
+}
+
+function deviceBoxes(built: ReturnType<typeof buildScene>, radius: number) {
+  const owners = new Map<string, THREE.Box3>();
+  built.root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh) || typeof obj.userData.dev !== 'string') return;
+    if (!['chassis', 'front-plate', 'rear-plate', 'rack-ear'].includes(obj.name)) return;
+    const box = new THREE.Box3().setFromObject(obj).expandByScalar(radius + 0.0005);
+    const prior = owners.get(obj.userData.dev);
+    if (prior) prior.union(box); else owners.set(obj.userData.dev, box);
+  });
+  return owners;
+}
+
+describe('RC17 routed data-cable centerlines', () => {
+  beforeAll(() => loadRackAssets(['apc'], nodeFetch));
+
+  it('never enters a device envelope and keeps one full bend radius straight from each port', () => {
+    const built = buildScene(fixture());
+    applyDoors(built.registry, true);
+    built.root.updateMatrixWorld(true);
+    try {
+      const cables = built.registry.cables.filter((c) => !c.mediaKey.startsWith('pwr'));
+      expect(cables).toHaveLength(4);
+      for (const cable of cables) {
+        expect(cable.routePoints?.length).toBeGreaterThan(32);
+        const points = cable.routePoints!;
+        const boxes = deviceBoxes(built, cable.radiusM);
+        const start = points[0]!, end = points[points.length - 1]!;
+        const violations: string[] = [];
+        for (const point of points) {
+          if (point.distanceTo(start) < 0.012 || point.distanceTo(end) < 0.012) continue;
+          for (const [id, box] of boxes) {
+            if (box.containsPoint(point)) {
+              violations.push(`${cable.meta.name} inside ${id} at ${point.toArray().map((v) => v.toFixed(4)).join(',')} box ${box.min.toArray().map((v) => v.toFixed(4)).join(',')}..${box.max.toArray().map((v) => v.toFixed(4)).join(',')}`);
+            }
+          }
+        }
+        expect(violations).toEqual([]);
+
+        const straight = cable.minBendM!;
+        const atStart = cable.curve.getPointAt(Math.min(1, straight / cable.length));
+        const atEnd = cable.curve.getPointAt(Math.max(0, 1 - straight / cable.length));
+        const portProbes: [THREE.Vector3, THREE.Vector3][] = [[atStart, start]];
+        if (cable.meta.devs.length === 2) portProbes.push([atEnd, end]);
+        for (const [probe, port] of portProbes) {
+          expect(Math.abs(probe.x - port.x), cable.meta.name).toBeLessThan(1e-6);
+          expect(Math.abs(probe.y - port.y), cable.meta.name).toBeLessThan(1e-6);
+        }
+      }
+    } finally {
+      disposeScene(built);
+    }
+  });
+
+  it('crosses the rack roof only along the authored rear-corner grommet and rises vertically', async () => {
+    await loadRackAssets(['apc'], nodeFetch);
+    const built = buildScene(fixture());
+    try {
+      const rack = built.registry.racks.A!;
+      const cable = built.registry.cables.find((c) => c.mediaKey === 'dac')!;
+      const entry = rack.group.getObjectByName('roof_entry_0')!;
+      expect(entry).toBeDefined();
+      const centre = entry.getWorldPosition(new THREE.Vector3());
+      expect(centre.z).toBeLessThan(0);
+      const halfW = Number(entry.userData.w_mm) / 2000;
+      const halfD = Number(entry.userData.d_mm) / 2000;
+      const roofY = rack.h;
+      let below = cable.curve.getPointAt(0);
+      let above = cable.curve.getPointAt(1);
+      for (let i = 0; i <= 1000; i++) {
+        const p = cable.curve.getPointAt(i / 1000);
+        if (p.y <= roofY - 0.005) below = p;
+        if (p.y >= roofY + 0.005) {
+          above = p;
+          break;
+        }
+      }
+      for (const p of [below, above]) {
+        expect(Math.abs(p.x - centre.x)).toBeLessThan(halfW);
+        expect(Math.abs(p.z - centre.z)).toBeLessThan(halfD);
+      }
+      expect(Math.abs(above.x - below.x)).toBeLessThan(1e-4);
+      expect(Math.abs(above.z - below.z)).toBeLessThan(1e-4);
+      const roofHits: THREE.Intersection[] = [];
+      new THREE.Raycaster(
+        new THREE.Vector3(centre.x, rack.h + 0.2, centre.z),
+        new THREE.Vector3(0, -1, 0),
+      ).intersectObject(rack.group, true).forEach((hit) => {
+        if (hit.point.y > rack.h - 0.025) roofHits.push(hit);
+      });
+      expect(roofHits).toEqual([]);
+    } finally {
+      disposeScene(built);
+    }
+  });
+});
