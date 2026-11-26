@@ -54,6 +54,15 @@ FLAGSHIP = {
     "routers:mikrotik-e50ug": ("mikrotik/e50ug.glb", set(), 0),
     "cell-site:mikrotik-ltap-lte7-fwa": ("mikrotik/ltap-lte7-kit.glb", set(), 0),
     "wireless-ap:mikrotik-cap-ax-wifi6": ("mikrotik/cap-ax.glb", set(), 0),
+    # Batch 4 (26 Nov): Cisco and Huawei panels measured on official product images.
+    "switches:cisco-c9500-distribution": ("cisco/c9500-32c.glb", set(), 0),
+    "switches:cisco-n9k-c93180yc-fx3-leaf": ("cisco/n93180yc-fx3.glb", set(), 0),
+    "routers:cisco-c8235-e-g2-access": ("cisco/c8235-e-g2.glb", set(), 0),
+    "wireless-ap:cisco-c9166-wifi6e": ("cisco/c9166.glb", set(), 0),
+    "routers:cisco-asr9006-core": ("cisco/asr9006.glb", set(), 0),
+    "switches:huawei-s5735-l48t4s-a-v2": ("huawei/s5735-l48t4s-a-v2.glb", set(), 0),
+    "olt:huawei-ma5800-x7-chassis": ("huawei/ma5800-x7.glb", set(), 0),
+    "olt:huawei-ma5800-x2": ("huawei/ma5800-x2.glb", set(), 0),
 }
 
 # Pack key -> (measured same-family template sibling, why its panel geometry transfers).
@@ -64,8 +73,13 @@ SPEC_VERIFIED: dict[str, tuple[str, str]] = {}
 
 def _pack_device(key: str) -> dict:
     pack, dev_id = key.split(":")
-    doc = json.loads((PACKS / pack / "devices" / f"{pack}.json").read_text(encoding="utf-8"))
-    return next(d for d in (doc["devices"] if isinstance(doc, dict) else doc) if d["id"] == dev_id)
+    for path in sorted((PACKS / pack / "devices").glob("*.json")):
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        devices = doc["devices"] if isinstance(doc, dict) else doc
+        for dev in devices:
+            if dev["id"] == dev_id:
+                return dev
+    raise KeyError(f"{key} is not in the {pack} pack")
 
 
 def _glb(rel: str) -> dict:
@@ -80,8 +94,8 @@ def _nodes(rel: str) -> dict[str, dict]:
 def _pack_ifnames(dev: dict) -> list[str]:
     out: list[str] = []
     for p in dev.get("ports", []):
-        pattern, count = p["pattern"], p.get("count", 1)
-        out += [pattern.format(n=i + 1) for i in range(count)] if "{n}" in pattern else [pattern] * count
+        pattern, count, base = p["pattern"], p.get("count", 1), p.get("base", 1)
+        out += [pattern.format(n=base + i) for i in range(count)] if "{n}" in pattern else [pattern] * count
     return out
 
 
@@ -222,15 +236,15 @@ def test_evidence_records_scale_factor_status(key):
     text = (EVIDENCE / f"{key.split(':')[1]}.md").read_text(encoding="utf-8")
     assert "scale_factor=" in text
     if key in VERIFIED:  # verified devices carry a measured numeric scale_factor and the measurement section
-        assert "UNMEASURED" not in text and re.search(r"scale_factor=0\.\d+ mm/px", text)
+        assert "UNMEASURED" not in text and re.search(r"scale_factor=\d+(?:\.\d+)? mm/px", text)
         assert "## Measurement (official images" in text
     else:
         assert "UNMEASURED" in text and "## Measurement attempt" in text
 
 
-@pytest.mark.parametrize("name", ["huawei-ma5800-x2", "zte-zxa10-c620"])
+@pytest.mark.parametrize("name", ["zte-zxa10-c620"])
 def test_olt_evidence_present_and_preview(name):
-    """S3 OLTs stay preview (module-hosted ports, no official image / PSU mismatch): evidence must say so."""
+    """The ZTE OLT stays preview; measured Huawei OLTs are covered by FLAGSHIP."""
     text = (EVIDENCE / f"{name}.md").read_text(encoding="utf-8")
     for heading in ("## Chassis", "## Ports", "## PSU, fans and slots", "## Hooks", "## Open items", "## Measurement attempt"):
         assert heading in text

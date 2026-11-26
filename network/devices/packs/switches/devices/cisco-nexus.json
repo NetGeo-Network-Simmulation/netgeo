@@ -6,6 +6,7 @@
       "id": "cisco-n9k-c93180yc-fx3-leaf",
       "display_name": "Cisco Nexus 93180YC-FX3 (N9K-C93180YC-FX3, NX-OS)",
       "vendor": "Cisco",
+      "fidelity": "verified",
       "vendor_options": [
         "Cisco"
       ],
@@ -167,6 +168,11 @@
           "status": "V",
           "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_n93xxx_system_specs.html",
           "note": "1.72 x 17.3 x 19.5 in = 4.4 x 43.9 x 49.6 cm (H x W x D), 21 lb (9.52 kg) chassis without power supplies or fans; the data sheet prints depth as 19.6 in (49.6 cm)."
+        },
+        "port_positions": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide.pdf",
+          "note": "Hardware Installation Guide front-panel drawing, measured with scale_factor=0.6307 mm/px from the 439 mm body. Ports 1-48 are odd/even in 24 SFP28 columns, then ports 49-54 are odd/even in three QSFP28 columns."
         },
         "ru": {
           "status": "V",

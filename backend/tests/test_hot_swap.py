@@ -37,7 +37,10 @@ EVIDENCE_DEVICES = {  # every V=true row of memory-vault/research/hot-swap-evide
     "netgear-m4300-52g-poe-plus", "juniper-ex4400-48p",
     # Cisco hardware overview: "Replace one fan module or one power supply module during operations"; Nokia 7220 IXR-D data sheet Table 1:
     # hot-swappable power supplies and fan modules "Yes".
-    "cisco-n9k-c93180yc-fx3-leaf", "nokia-7220-ixr-d3l-leaf"}
+    "cisco-n9k-c93180yc-fx3-leaf", "nokia-7220-ixr-d3l-leaf",
+    # Cisco ASR 9006 V2 power modules and fan trays; Huawei MA5800 control,
+    # service, power and fan boards are all listed as hot-swappable.
+    "cisco-asr9006-core", "cisco-c9500-distribution", "huawei-ma5800-x7-chassis", "huawei-ma5800-x2"}
 
 
 def slot(sid, **kw):
@@ -104,7 +107,7 @@ def test_pack_data_comes_only_from_the_v_rows():
     assert "r1s1" not in marked["lenovo-sr650-v4"] and "ocp1" not in marked["lenovo-sr650-v4"]
     assert "nm" not in marked["cisco-c9300-48p-access"]
     assert marked["juniper-ex4400-48p"] == {"psu1": True, "psu2": True, "fan1": True, "fan2": True, "em": True}
-    assert sum(len(v) for v in marked.values()) == 128  # previous 105 plus 6 Cisco N93180YC-FX3 and 8 Nokia 7220 IXR-D3L PSU/fan slots, plus 7 DS5000 and 2 ES1500-48 (3D batch 1)
+    assert sum(len(v) for v in marked.values()) == 156  # batch 4 adds ASR 9006 (6), C9500 (3) and MA5800-X7/X2 board, PSU and fan slots (19)
 
 
 # --- API -----------------------------------------------------------------------

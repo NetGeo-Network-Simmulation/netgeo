@@ -337,6 +337,7 @@
       "id": "cisco-c9500-distribution",
       "display_name": "Cisco Catalyst 9500-32C (Distribution L3)",
       "vendor": "Cisco",
+      "fidelity": "verified",
       "vendor_options": [
         "Cisco"
       ],
@@ -368,7 +369,8 @@
           "pattern": "HundredGigE1/0/{n}",
           "count": 32,
           "type": "qsfp",
-          "speed_mbps": 100000
+          "speed_mbps": 100000,
+          "note": "32 logical 40/100GE ports in 16 QSFP28 2x1 carrier positions; each printed ordinal appears under its half of the measured carrier pair."
         }
       ],
       "power": {
@@ -379,11 +381,18 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed",
+        "width_mm": 444.5,
+        "depth_mm": 538.5,
+        "height_mm": 43.9,
+        "fans": 5,
+        "fan_trays": 1,
+        "airflow": "front-to-back"
       },
       "slots": [
-        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "default_module": "C9K-PWR-1600WAC-R", "accepts": ["psu"]},
-        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]}
+        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "hot_swappable": true, "default_module": "C9K-PWR-1600WAC-R", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "hot_swappable": true, "accepts": ["psu"]},
+        {"id": "fan1", "slot_type": "fan", "position": "rear", "group": "cooling", "hot_swappable": true, "accepts": ["fan"]}
       ],
       "field_provenance": {
         "ru": {
@@ -394,7 +403,17 @@
         "port_inventory": {
           "status": "V",
           "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
-          "note": "32 x 100G QSFP28 (also 40G); no native 1G/10G/25G ports."
+          "note": "32 x 100G QSFP28 (also 40G), printed 1-32 in the official Figure 3; no native 1G/10G/25G ports."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
+          "note": "444.5 x 538.5 x 43.9 mm (W x D x H), current data sheet Table 10."
+        },
+        "port_positions": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.docx/_jcr_content/renditions/nb-06-cat9500-ser-data-sheet-cte-en_2.png",
+          "note": "Official Figure 3 front image, 1800 x 176 px; scale_factor=0.2527 mm/px from the 444.5 mm body. The 32 printed ordinals were used as x centres in one row."
         },
         "power_typical_w": {
           "status": "UNVERIFIED",
@@ -415,6 +434,16 @@
           "status": "V",
           "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
           "note": "Dual 1+1 redundant power supplies (AC or DC); with a single PSU it must sit in bay 1. Rear placement is not stated on the cited pages (kept for the 3D anchors, UNVERIFIED)."
+        },
+        "hot_swappable": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
+          "note": "Two 1+1 power supplies and the fan tray are field-replaceable; the data sheet describes fan-tray OIR."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
+          "note": "C9500-32C uses one C9K-T2-FANTRAY containing five variable-speed fans."
         },
         "psu_default": {
           "status": "UNVERIFIED",
@@ -1950,6 +1979,7 @@
       "id": "huawei-s5735-l48t4s-a-v2",
       "display_name": "Huawei CloudEngine S5735-L48T4S-A-V2 (48GE + 4SFP access switch)",
       "vendor": "Huawei",
+      "fidelity": "verified",
       "vendor_options": [
         "Huawei"
       ],
@@ -1984,6 +2014,7 @@
         {
           "pattern": "GigabitEthernet1/0/{n}",
           "count": 48,
+          "base": 1,
           "type": "eth",
           "speed_mbps": 1000,
           "poe": false,
@@ -1993,6 +2024,7 @@
         {
           "pattern": "GigabitEthernet1/0/{n}",
           "count": 4,
+          "base": 49,
           "type": "sfp",
           "speed_mbps": 1000,
           "role": "uplink",
@@ -2054,19 +2086,19 @@
           "note": "Numbered top to bottom then left to right, starting from 1/0/1."
         },
         "port_ordinal_to_cell_mapping": {
-          "status": "UNVERIFIED",
+      "status": "V",
           "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/884016b/port-numbering-conventions",
-          "note": "Column-by-column reading of the rule (1 top, 2 bottom, 3 top...); the doc draws no per-port numbers for this SKU."
+      "note": "Official front image confirms 24 columns in four six-column banks and two rows; Huawei's numbering rule maps odd ordinals to the upper row and even ordinals to the lower row."
         },
         "sfp_port_numbers": {
-          "status": "UNVERIFIED",
-          "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/884016b/port-numbering-conventions",
-          "note": "GE1/0/49..52 derived from the rule, not quoted."
+      "status": "V",
+      "source": "https://e.huawei.com/marketingcloud/pep/asset/20000001/Material/3806582b8d6846818d595b690a272f06/M3T1A590N1221517521435349002/Huawei%20CloudEngine%20S5735-L-V2%20Series%20Switches%20Datasheet.pdf",
+      "note": "The exact-SKU front image shows four SFP cages after RJ45 ports 1-48; applying Huawei's numbering rule gives 49-52."
         },
         "port_pitch_and_offsets": {
-          "status": "UNVERIFIED",
-          "source": "https://support.huawei.com/enterprise/en/doc/EDOC1100277349/268e53f4/s5735-l48t4s-a-v2-98012033",
-          "note": "Proportional visual cue only."
+        "status": "V",
+        "source": "https://e.huawei.com/marketingcloud/pep/asset/20000001/Material/3806582b8d6846818d595b690a272f06/M3T1A590N1221517521435349002/Huawei%20CloudEngine%20S5735-L-V2%20Series%20Switches%20Datasheet.pdf",
+        "note": "Exact-SKU front image on the S5735-L-V2 datasheet, 383 x 63 px; scale_factor=1.231 mm/px from the 442 mm body. Four RJ45 banks of six two-row columns and one 2x2 SFP bank were measured."
         },
         "led_names": {
           "status": "V",
