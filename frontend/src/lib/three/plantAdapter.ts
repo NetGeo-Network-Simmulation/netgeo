@@ -153,14 +153,15 @@ function adaptRackDevices(
 
   for (const node of nodes) {
     if (node.rack_id !== rack.id) continue;
-    const span = node.ru_span ?? 1;
+    const pack = node.device_type_id ? deviceTypesById?.get(node.device_type_id) : undefined;
+    const packedSpan = pack?.physical?.ru;
+    const span = typeof packedSpan === 'number' && packedSpan >= 1 ? packedSpan : node.ru_span ?? 1;
     const start = node.ru_start;
     if (start == null || span < 1 || start < 1 || start + span - 1 > rack.ru_height) continue;
     const cells = Array.from({ length: span }, (_, i) => start + i);
     if (cells.some((c) => occupied.has(c))) continue; // colliding placement — skip, don't crash
     for (const c of cells) occupied.add(c);
 
-    const pack = node.device_type_id ? deviceTypesById?.get(node.device_type_id) : undefined;
     const dt = resolveDeviceType(node.nos, node.kind, node.interfaces, pack);
     const chassisAsset = pack?.chassis_asset?.includes(':')
       ? pack.chassis_asset as `${string}:${string}`

@@ -12,7 +12,7 @@ from app.api.deps import repo, translate_not_found
 from app.exceptions.base import ValidationError
 from app.models import Node, NodeCreate, NodeKind, NodePower, NodeUpdate, Nos
 from app.services import notify
-from app.services.auto_rack import rack_placement_refusal
+from app.services.auto_rack import pack_ru_span, rack_placement_refusal
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
 from app.utils.ids import new_id
@@ -91,7 +91,7 @@ async def update_node(
     node_id: str, patch: NodeUpdate, r: Annotated[MemoryRepository, Depends(repo)]
 ):
     fields = patch.model_dump(exclude_unset=True)
-    if {"rack_id", "ru_start", "ru_span"} & fields.keys():
+    if {"rack_id", "ru_start", "ru_span", "device_type_id"} & fields.keys():
         try:
             current = await r.get_node(node_id)
         except StoreNotFound as exc:
@@ -104,6 +104,11 @@ async def update_node(
             refusal = rack_placement_refusal(device, current.name)
             if refusal:
                 raise ValidationError(refusal, code="not_rackmountable")
+            # RU span is physical device identity, not a client placement hint.
+            # Older clients (and map deployment) sent 1 for every SKU; deriving
+            # it here also keeps overlap validation honest for tall chassis.
+            if (span := pack_ru_span(device)) is not None:
+                fields["ru_span"] = span
     if "nos" in fields or "nos_type" in fields:  # validate the pair as it will be stored
         try:
             current = await r.get_node(node_id)

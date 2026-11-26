@@ -476,7 +476,7 @@ class MemoryRepository:
                                 from app.exceptions.base import Conflict
                                 raise Conflict(
                                     f"RU {lo}-{hi} conflicts with {other.name!r} "
-                                    f"(U{o_lo}-{o_hi}) in rack {rack.name!r}"
+                                    f"(U{o_lo}-U{o_hi}) in rack {rack.name!r}"
                                 )
 
             if "interfaces" in filtered:  # PATCH bodies carry plain dicts; model_copy would store them raw
@@ -517,7 +517,7 @@ class MemoryRepository:
                 elif rack.site_id and node.site_id and node.site_id != rack.site_id:
                     problems.append(f"{node.name}: belongs to another site than rack {rack.name!r}")
                 elif clash := next((o for o in used[rack.id] if lo <= o[1] and o[0] <= hi), None):
-                    problems.append(f"{node.name}: RU {lo}-{hi} clashes with {clash[2]!r} (U{clash[0]}-{clash[1]}) in {rack.name!r}")
+                    problems.append(f"{node.name}: RU {lo}-{hi} clashes with {clash[2]!r} (U{clash[0]}-U{clash[1]}) in {rack.name!r}")
                 else:
                     used[rack.id].append((lo, hi, node.name))
                     staged.append((node, rack, p))

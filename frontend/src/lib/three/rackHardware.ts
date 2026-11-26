@@ -19,6 +19,11 @@ export const EIA_HOLE_SQUARE_M = 0.0095;
 /** Rail zone starts this far above the floor (rack3d buildRack). */
 export const RAIL_BASE_M = 0.055;
 
+/** Nominal EIA envelope for a device placed at `u` for `h` rack units. */
+export function rackUnitYRange(u: number, h: number): [number, number] {
+  return [RAIL_BASE_M + (u - 1) * U_M, RAIL_BASE_M + (u + h - 1) * U_M];
+}
+
 /** Y (rack-local metres) of the three hole centres of unit `u` (1 = bottom). */
 export function eiaHoleYs(u: number): number[] {
   return EIA_HOLE_OFFSETS_M.map((o) => RAIL_BASE_M + (u - 1) * U_M + o);
