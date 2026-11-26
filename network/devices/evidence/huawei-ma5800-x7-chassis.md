@@ -13,10 +13,10 @@ Status key: V = vendor-primary source read; UNVERIFIED = authored visual cue. `f
 ## Ports
 | Ordinal | Pack ifname | Connector | Standard | Position (x, z) mm | Status | position_source |
 |---|---|---|---|---|---|---|
-| 1-16 | gpon0/1/1 .. gpon0/1/16 | H901GPHF 16x GPON SFP cages | SFP-family opening; GPON type V | one row in svc1, x=-141.0 .. +141.0, z=70.0 | count/type V; default assembly V; positions measured | derived-from-official-image: https://e-file.huawei.com/marketingcloud/pep/asset/2000000101/images/products/optical-access/ma5800/overview-3.png (848 x 450 px); scale_factor=1.30 mm/px from the 442 mm body |
-| 17-24 | xgs0/2/1 .. xgs0/2/8 | H901TWED 8x XGS-PON SFP cages | SFP-family opening; XGS-PON type V | one row in svc2, x=-126.0 .. +126.0, z=46.0 | count/type V; default assembly V; positions measured | same official image |
-| 25-28 | 10ge0/8/1 .. 10ge0/8/4 | H901MPLB uplink SFP+ 4x | SFP-family opening; 10GE type V | ctl1 row, x=-119.0 .. -59.0, z=-98.0 | count/type V; positions measured | same official image |
-| 29-32 | 10ge0/9/1 .. 10ge0/9/4 | H901MPLB uplink SFP+ 4x | SFP-family opening; 10GE type V | ctl2 row, x=-119.0 .. -59.0, z=-120.0 | count/type V; positions measured | same official image |
+| 1-16 | gpon0/1/0 .. gpon0/1/15 | H901GPHF 16x GPON SFP cages | SFP-family opening; GPON type V | one row in svc1, x=-141.0 .. +141.0, z=70.0 | count/type V; default assembly V; positions measured | derived-from-official-image: https://e-file.huawei.com/marketingcloud/pep/asset/2000000101/images/products/optical-access/ma5800/overview-3.png (848 x 450 px); scale_factor=1.30 mm/px from the 442 mm body |
+| 17-24 | xgs0/2/0 .. xgs0/2/7 | H901TWED 8x XGS-PON SFP cages | SFP-family opening; XGS-PON type V | one row in svc2, x=-126.0 .. +126.0, z=46.0 | count/type V; default assembly V; positions measured | same official image |
+| 25-28 | 10ge0/8/0 .. 10ge0/8/3 | H901MPLB uplink SFP+ 4x | SFP-family opening; 10GE type V | ctl1 row, x=-119.0 .. -59.0, z=-98.0 | count/type V; positions measured | same official image |
+| 29-32 | 10ge0/9/0 .. 10ge0/9/3 | H901MPLB uplink SFP+ 4x | SFP-family opening; 10GE type V | ctl2 row, x=-119.0 .. -59.0, z=-120.0 | count/type V; positions measured | same official image |
 
 The pack keeps its representative default assembly: two H901MPLB control boards, H901GPHF in svc1, H901TWED in svc2, H901PILA in both power slots and H901FMMA fan. It does not claim a standard factory population.
 
@@ -42,3 +42,4 @@ IEC 482.6 mm and ETSI 535 mm mounting ears are official chassis options. No desk
 
 ## Measurement (official images, 26 Nov 2026)
 The official X7 front image was stored at `.v14-data/datasheets/batch4/ma5800/overview-3.png` (ignored). The single top universal row, seven stacked service rows and two bottom control rows were measured against the V 442 x 263.9 mm front envelope. Horizontal tolerance about +/-1.5 mm and row-position tolerance about +/-1.2 mm.
+- Port numbering is 0-based as on the device CLI (Huawei frame/slot/port, e.g. `interface gpon 0/1` port 0-15); corrected by the leader on 26 Nov.

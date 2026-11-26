@@ -978,13 +978,13 @@ def huawei_ma5800_x7():
     ctl1 = [(round(-119 + 20.0 * i, 1), -98.0) for i in range(4)]
     ctl2 = [(round(-119 + 20.0 * i, 1), -120.0) for i in range(4)]
     h = Hooks().run('front', 'sfp', 'gpon', 1, gpon,
-                    [f'gpon0/1/{i}' for i in range(1, 17)], 'sfp', slot='slot_svc1', cage='sfp')
+                    [f'gpon0/1/{i}' for i in range(0, 16)], 'sfp', slot='slot_svc1', cage='sfp')
     h.run('front', 'sfp', 'gpon', 17, xgs,
-          [f'xgs0/2/{i}' for i in range(1, 9)], 'sfp', slot='slot_svc2', cage='sfp+')
+          [f'xgs0/2/{i}' for i in range(0, 8)], 'sfp', slot='slot_svc2', cage='sfp+')
     h.run('front', 'sfp', 'sfp', 25, ctl1,
-          [f'10ge0/8/{i}' for i in range(1, 5)], 'sfp', slot='slot_ctl1', cage='sfp+')
+          [f'10ge0/8/{i}' for i in range(0, 4)], 'sfp', slot='slot_ctl1', cage='sfp+')
     h.run('front', 'sfp', 'sfp', 29, ctl2,
-          [f'10ge0/9/{i}' for i in range(1, 5)], 'sfp', slot='slot_ctl2', cage='sfp+')
+          [f'10ge0/9/{i}' for i in range(0, 4)], 'sfp', slot='slot_ctl2', cage='sfp+')
     sku = _rack('huawei-ma5800-x7', 'huawei', 442, 263.9, 268.7, 'MA5800-X7', [], 0, brand={
         'logo': (-190, 101, 5.5), 'title': (-158, 101, 3.2, 'l'), 'line': None})
     sku['module_slots'] = slots
@@ -1008,13 +1008,13 @@ def huawei_ma5800_x2():
     ctl1 = [(round(-145 + 24.0 * i, 1), 24.0) for i in range(4)]
     ctl2 = [(round(15 + 24.0 * i, 1), 24.0) for i in range(4)]
     h = Hooks().run('front', 'sfp', 'gpon', 1, gpon,
-                    [f'gpon0/1/{i}' for i in range(1, 17)], 'sfp', slot='slot_svc1', cage='sfp')
+                    [f'gpon0/1/{i}' for i in range(0, 16)], 'sfp', slot='slot_svc1', cage='sfp')
     h.run('front', 'sfp', 'gpon', 17, xgs,
-          [f'xgs0/2/{i}' for i in range(1, 9)], 'sfp', slot='slot_svc2', cage='sfp+')
+          [f'xgs0/2/{i}' for i in range(0, 8)], 'sfp', slot='slot_svc2', cage='sfp+')
     h.run('front', 'sfp', 'sfp', 25, ctl1,
-          [f'10ge0/3/{i}' for i in range(1, 5)], 'sfp', slot='slot_ctl1', cage='sfp+')
+          [f'10ge0/3/{i}' for i in range(0, 4)], 'sfp', slot='slot_ctl1', cage='sfp+')
     h.run('front', 'sfp', 'sfp', 29, ctl2,
-          [f'10ge0/4/{i}' for i in range(1, 5)], 'sfp', slot='slot_ctl2', cage='sfp+')
+          [f'10ge0/4/{i}' for i in range(0, 4)], 'sfp', slot='slot_ctl2', cage='sfp+')
     sku = _rack('huawei-ma5800-x2', 'huawei', 442, 88.1, 268.7, 'MA5800-X2', [], 0, brand={
         'logo': (-198, 24, 4.4), 'title': (-174, 24, 2.8, 'l'), 'line': None})
     sku['module_slots'] = slots
