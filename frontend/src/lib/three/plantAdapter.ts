@@ -12,8 +12,8 @@
  * order in which a device type's real front-panel slots line up with
  * `node.interfaces`. That order is exactly what rack3d expects.
  */
-import type { Cable, CableMedia, LinkModel, NodeKind, NodeModel, Rack, Topology } from '@/api/types';
-import type { DeviceType as CatalogEntry } from '@/api/client';
+import type { Cable, CableMedia, LinkModel, NodeKind, NodeModel, PowerFeed, Rack, Topology } from '@/api/types';
+import type { DeviceType as CatalogEntry, ModuleType } from '@/api/client';
 import { frontPortFractions, frontPortList } from '@/components/rack/DeviceFaceplate';
 import { DEVICE_TYPES, resolveDeviceType, type PortType as CatalogPortType } from '@/components/rack/deviceTypes';
 import { chassisFamilyForDeviceSlug } from './bootAssets';
@@ -28,6 +28,8 @@ import {
   type DeviceKind,
   type LinkDef,
   type PortType,
+  type PowerInletDef,
+  type RackPowerDomain,
   type RackBay,
   type Registry,
 } from './rack3d';
@@ -138,6 +140,73 @@ function devicePortGroups(
   return groups;
 }
 
+/** A rack's effective domain. A rectifier/DC plant in the rack selects DC;
+ *  otherwise the saved choice (AC by default) wins. */
+export function effectiveRackPowerDomain(
+  rack: Rack,
+  nodes: readonly NodeModel[],
+  deviceTypesById?: Map<string, CatalogEntry>,
+): RackPowerDomain {
+  if (rack.power_domain === 'mixed') return 'mixed';
+  const hasPlant = nodes.some((node) => node.rack_id === rack.id
+    && deviceTypesById?.get(node.device_type_id ?? '')?.power_source?.kind?.startsWith('rectifier'));
+  return hasPlant ? 'dc' : rack.power_domain === 'dc' ? 'dc' : 'ac';
+}
+
+function powerInletsForNode(
+  node: NodeModel,
+  pack: CatalogEntry | undefined,
+  modulesById?: Map<string, ModuleType>,
+  feeds: readonly PowerFeed[] = [],
+): PowerInletDef[] | undefined {
+  const psuSlots = (pack?.slots ?? []).filter((slot) => slot.accepts.includes('psu'));
+  const feedBySlot = new Map(feeds.filter((feed) => feed.to_node_id === node.id && feed.to_psu)
+    .map((feed) => [feed.to_psu!, feed]));
+  if (psuSlots.length > 0) {
+    if (node.installed_modules === null || node.installed_modules === undefined) {
+      if (!psuSlots.some((slot) => slot.default_module)) return [];
+    }
+    if (node.installed_modules?.length === 0) return [];
+    const rows = psuSlots.flatMap((slot, index): PowerInletDef[] => {
+      const part = node.installed_modules === null || node.installed_modules === undefined
+        ? slot.default_module ?? undefined
+        : node.installed_modules.find((module) => module.slot_id === slot.id)?.part;
+      if (!part) return [];
+      const module = modulesById?.get(part);
+      const input = module?.input ?? pack?.power_supply?.input;
+      const domain = input === 'dc' ? 'dc' : input === 'ac' || input === 'ac-hvdc' ? 'ac' : null;
+      if (!domain) return [];
+      const inferredInlet = !module?.inlet_type;
+      const inletType = module?.inlet_type ?? (domain === 'dc' ? 'dc-ring-lug' : 'iec-c14');
+      const feed = feedBySlot.get(slot.id);
+      return [{
+        slotId: slot.id, domain, inletType, part,
+        side: feed?.side ?? (index % 2 === 0 ? 'A' : 'B'),
+        feedId: feed?.id, circuitId: feed?.circuit_id ?? undefined,
+        inferred: inferredInlet || !feed,
+      }];
+    });
+    return rows;
+  }
+  const fixed = pack?.power_supply;
+  if (fixed?.input && fixed.count) {
+    const domain = fixed.input === 'dc' ? 'dc' : fixed.input === 'ac' || fixed.input === 'ac-hvdc' ? 'ac' : null;
+    if (!domain) return undefined;
+    return Array.from({ length: fixed.count }, (_, index) => {
+      const slotId = `fixed${index + 1}`;
+      const feed = feedBySlot.get(slotId);
+      return {
+        slotId, domain,
+        inletType: domain === 'dc' ? 'dc-ring-lug' : 'iec-c14',
+        side: feed?.side ?? (index % 2 === 0 ? 'A' : 'B'),
+        feedId: feed?.id, circuitId: feed?.circuit_id ?? undefined,
+        inferred: true,
+      };
+    });
+  }
+  return undefined;
+}
+
 /** One rack's placed devices, plus the port ordinal each of its interfaces
  *  landed on (needed to resolve LinkDef port indices below). Nodes with an
  *  invalid or RU-colliding placement are skipped, not thrown. */
@@ -145,6 +214,8 @@ function adaptRackDevices(
   rack: Rack,
   nodes: NodeModel[],
   deviceTypesById?: Map<string, CatalogEntry>,
+  modulesById?: Map<string, ModuleType>,
+  powerFeeds: readonly PowerFeed[] = [],
 ): { devices: DeviceDef[]; ordinals: Map<string, number>; ifaceByDevPort: Map<string, string> } {
   const devices: DeviceDef[] = [];
   const ordinals = new Map<string, number>();
@@ -163,6 +234,7 @@ function adaptRackDevices(
     for (const c of cells) occupied.add(c);
 
     const dt = resolveDeviceType(node.nos, node.kind, node.interfaces, pack);
+    const powerInlets = powerInletsForNode(node, pack, modulesById, powerFeeds);
     const chassisAsset = pack?.chassis_asset?.includes(':')
       ? pack.chassis_asset as `${string}:${string}`
       : chassisFamilyForDeviceSlug(dt.slug);
@@ -207,7 +279,8 @@ function adaptRackDevices(
       id: node.id,
       u: start,
       h: span,
-      kind: (pack?.device_class && PASSIVE_KIND_BY_CLASS[pack.device_class])
+      kind: (pack?.power_source?.kind?.startsWith('rectifier') ? 'rectifier' as const : undefined)
+        || (pack?.device_class && PASSIVE_KIND_BY_CLASS[pack.device_class])
         || KIND_MAP[node.kind] || 'switch',
       brand: dt.brand.label,
       model: dt.model,
@@ -231,6 +304,7 @@ function adaptRackDevices(
       chassisAsset,
       hasLcd: dt.front.hasLcd,
       moduleMounts,
+      powerInlets,
       bayLeds,
     });
   }
@@ -270,6 +344,10 @@ export function adaptTopology(
   /** N4: caller's already-fetched /device-types list, keyed by id — resolves
    *  each node's `device_type_id` to real pack port data for its faceplate. */
   deviceTypesById?: Map<string, CatalogEntry>,
+  /** Installed/default PSU metadata (`input`, `inlet_type`) from `/module-types`. */
+  modulesById?: Map<string, ModuleType>,
+  /** Saved power edges, used to preserve the A/B side and circuit identity. */
+  powerFeeds: readonly PowerFeed[] = [],
 ): (BuildOptions & { ifaceByDevPort: Map<string, string>; cableIds: string[] }) | null {
   const allRacks = topology.racks ?? [];
   const rackById = new Map(allRacks.map((r) => [r.id, r]));
@@ -287,8 +365,12 @@ export function adaptTopology(
   const devIdToKey = new Map<string, string>();
   const ifaceByDevPort = new Map<string, string>();
   for (const rack of shown) {
-    const { devices, ordinals, ifaceByDevPort: devPorts } = adaptRackDevices(rack, nodes, deviceTypesById);
-    bays.push({ key: rack.id, enclosure: rack.enclosure_profile ?? DEFAULT_ENCLOSURE, devices, ruHeight: rack.ru_height });
+    const { devices, ordinals, ifaceByDevPort: devPorts } =
+      adaptRackDevices(rack, nodes, deviceTypesById, modulesById, powerFeeds);
+    bays.push({
+      key: rack.id, enclosure: rack.enclosure_profile ?? DEFAULT_ENCLOSURE, devices, ruHeight: rack.ru_height,
+      powerDomain: effectiveRackPowerDomain(rack, nodes, deviceTypesById),
+    });
     for (const d of devices) devIdToKey.set(d.id, rack.id);
     for (const [ifaceId, ordinal] of ordinals) ordinalsByIface.set(ifaceId, ordinal);
     for (const [key, ifaceId] of devPorts) ifaceByDevPort.set(key, ifaceId);

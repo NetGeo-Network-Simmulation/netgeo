@@ -382,6 +382,26 @@ export interface Rack {
   /** Enclosure look for the 2.5D view (NG-PH3D P1). Keys mirror
    *  `RACK_SPECS` in lib/three/rack3d.ts; null => renderer's default. */
   enclosure_profile?: string | null;
+  /** Electrical distribution domain. Missing on older backends means AC. */
+  power_domain?: 'ac' | 'dc' | 'mixed' | null;
+}
+
+export interface PowerFeed {
+  id: string;
+  project_id: string;
+  from_node_id: string | null;
+  from_utility: string | null;
+  from_outlet: string | null;
+  from_outlet_group: string | null;
+  to_node_id: string;
+  to_psu: string | null;
+  to_inlet: string | null;
+  side: 'A' | 'B';
+  phase: 'L1' | 'L2' | 'L3' | '3P' | null;
+  power_type: 'ac' | 'dc' | null;
+  circuit_id: string | null;
+  breaker_rating_a: number | null;
+  label: string;
 }
 
 /** A physical run realizing a logical link (NG-PH-02). `length_m` feeds
@@ -437,11 +457,13 @@ export interface RackCreate {
   name: string;
   ru_height?: number;
   enclosure_profile?: string | null;
+  power_domain?: 'ac' | 'dc' | 'mixed';
 }
 
 /** PATCH body — every field optional, only provided keys are applied. */
 export interface RackUpdate {
   enclosure_profile?: string | null;
+  power_domain?: 'ac' | 'dc' | 'mixed';
 }
 
 export interface CableCreate {

@@ -12,7 +12,7 @@ topology, config-gen and emulation see them with no further wiring.
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -48,6 +48,12 @@ class ModuleType(BaseModel):
     lanes: int | None = None               # PCIe lanes of a card (optical lanes, informational, for cage modules)
     speed_mbps: int | None = None          # cage modules
     airflow: str | None = None             # fans
+    input: Literal["ac", "dc", "hvdc", "ac-hvdc"] | None = None
+    inlet_type: Literal[
+        "iec-c14", "iec-c20", "dc-ring-lug", "dc-fork-lug",
+        "dc-two-hole-lug", "dc-terminal-block", "anderson",
+    ] | None = None
+    input_voltage: dict | None = None
     ports: list[dict] = Field(default_factory=list)
     power: dict | None = None
     battery: dict | None = None            # battery-module: chemistry, nominal_v, strings (MODULES.md "Power sources")

@@ -72,8 +72,10 @@ describe('rack power cords', () => {
     try {
       const meshes = new Set(built.registry.cables.filter((c) => c.mediaKey.startsWith('pwr')).map((c) => c.mesh));
       expect(meshes.size).toBe(2);
-      const plugs = built.root.getObjectByName('power-plugs-c13') as THREE.InstancedMesh;
-      expect(plugs.count).toBe(6 * 2);
+      const equipmentPlugs = built.root.getObjectByName('power-plugs-c13') as THREE.InstancedMesh;
+      const pduPlugs = built.root.getObjectByName('power-plugs-c14') as THREE.InstancedMesh;
+      expect(equipmentPlugs.count).toBe(6);
+      expect(pduPlugs.count).toBe(6);
     } finally { disposeScene(built); }
   });
 
@@ -98,9 +100,78 @@ describe('rack power cords', () => {
       const cords = built.registry.cables.filter((c) => c.meta.devs[0] === 'big');
       expect(cords).toHaveLength(2);
       for (const c of cords) { expect(c.radiusM).toBe(0.005); expect(c.minBendM).toBe(0.05); }
-      expect((built.root.getObjectByName('power-plugs-c19') as THREE.InstancedMesh).count).toBe(4);
+      expect((built.root.getObjectByName('power-plugs-c19') as THREE.InstancedMesh).count).toBe(2);
+      expect((built.root.getObjectByName('power-plugs-c20') as THREE.InstancedMesh).count).toBe(2);
       expect(built.root.getObjectByName('power-plugs-c13')).toBeTruthy();
-      expect(built.registry.devices.big!.group.getObjectByName('iec-c20-inlet')).toBeTruthy();
+      expect(built.root.getObjectByName('power-plugs-c14')).toBeTruthy();
+      expect(built.registry.devices.big!.group.getObjectByName('iec-c20-inlet-psu1')).toBeTruthy();
+      expect(cords.every((c) => c.meta.power?.connector === 'c19' && c.meta.power.sourceConnector === 'c20')).toBe(true);
+    } finally { disposeScene(built); }
+  });
+
+  it('uses the installed inlet count instead of chassis height', () => {
+    const f = fixture();
+    f.racks[0]!.devices.push({ ...dev('one', 14, 2, 'server'), powerInlets: [{
+      slotId: 'psu1', domain: 'ac', inletType: 'iec-c14', side: 'A', inferred: false,
+    }] });
+    const built = buildScene(f);
+    try {
+      expect(built.registry.cables.filter((c) => c.meta.devs[0] === 'one')).toHaveLength(1);
+      expect(built.registry.cables.find((c) => c.meta.devs[0] === 'one')!.meta.power?.psuSlot).toBe('psu1');
+    } finally { disposeScene(built); }
+  });
+
+  it('draws a paired DC route with ring lugs and no IEC hardware or AC PDU', () => {
+    const f = fixture();
+    f.racks[0] = {
+      ...f.racks[0]!,
+      powerDomain: 'dc',
+      devices: [{
+        ...dev('dc-sw', 2, 1, 'switch'),
+        powerInlets: [
+          { slotId: 'psu1', domain: 'dc', inletType: 'dc-ring-lug', side: 'A', circuitId: 'DC-1', inferred: false },
+          { slotId: 'psu2', domain: 'dc', inletType: 'dc-ring-lug', side: 'B', circuitId: 'DC-2', inferred: false },
+        ],
+      }],
+    };
+    const built = buildScene(f);
+    built.root.updateMatrixWorld(true);
+    try {
+      const cords = built.registry.cables.filter((c) => c.meta.devs[0] === 'dc-sw');
+      expect(cords).toHaveLength(4);
+      expect(cords.map((c) => c.meta.power?.polarity).sort()).toEqual(['+RTN', '+RTN', '-48V', '-48V']);
+      expect(new Set(cords.map((c) => c.mediaKey))).toEqual(new Set(['pwrDC', 'pwrDCrtn']));
+      expect((built.root.getObjectByName('power-lugs-dc') as THREE.InstancedMesh).count).toBe(8);
+      expect(built.root.getObjectByName('pdu-vertical')).toBeUndefined();
+      expect(built.root.getObjectByName('dc-distribution-panel')).toBeTruthy();
+      expect(built.root.getObjectByName('dc-breaker-rows')).toBeTruthy();
+      for (const name of ['power-plugs-c13', 'power-plugs-c14', 'power-plugs-c19', 'power-plugs-c20']) {
+        expect(built.root.getObjectByName(name)).toBeUndefined();
+      }
+      const boxes = Object.values(built.registry.devices).map((d) => {
+        const chassis = d.group.getObjectByName('chassis')!;
+        return new THREE.Box3().setFromObject(chassis).expandByScalar(-0.001);
+      });
+      for (const c of cords) {
+        for (let i = 1; i <= 200; i++) {
+          expect(boxes.some((box) => box.containsPoint(c.curve.getPointAt(i / 200))), `${c.meta.name} @${i}`).toBe(false);
+        }
+      }
+    } finally { disposeScene(built); }
+  });
+
+  it('shows rectifier hardware in a DC rack', () => {
+    const built = buildScene({
+      racks: [{
+        key: 'dc', enclosure: 'apc', powerDomain: 'dc',
+        devices: [dev('plant', 1, 2, 'rectifier')],
+      }],
+      links: [],
+    });
+    try {
+      expect(built.registry.devices.plant!.group.getObjectByName('rectifier-modules-merged-plant')).toBeTruthy();
+      expect(built.registry.devices.plant!.group.getObjectByName('dc-rectifier-busbar')).toBeTruthy();
+      expect(built.registry.racks.dc!.group.getObjectByName('dc-distribution-panel')).toBeTruthy();
     } finally { disposeScene(built); }
   });
 });

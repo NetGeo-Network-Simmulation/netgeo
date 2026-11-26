@@ -31,6 +31,8 @@ export const CABLE_SPEC: Record<string, CableSpec> = {
   aoc: { cls: 'twinax', odM: 0.0035, bendFactor: 5 },
   pwrA: { cls: 'power', odM: 0.0076, bendFactor: 5 },
   pwrB: { cls: 'power', odM: 0.0076, bendFactor: 5 },
+  pwrDC: { cls: 'power', odM: 0.0076, bendFactor: 5 },
+  pwrDCrtn: { cls: 'power', odM: 0.0076, bendFactor: 5 },
 };
 
 /** Smallest bend radius (m) the class allows for `mediaKey`; undefined when unknown. */

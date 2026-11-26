@@ -150,6 +150,10 @@ export const MEDIA: Record<string, MediaSpec> = {
   // beside the monochrome UI. 5xOD bend for 7.6 mm OD H05VV-F = 0.038 m.
   pwrA: { label: 'Power C13/C14, feed A', jacket: 0xb23a30, boot: 0xb23a30, r: 0.0042, minBendM: 0.038 },
   pwrB: { label: 'Power C13/C14, feed B', jacket: 0x3a64c8, boot: 0x3a64c8, r: 0.0042, minBendM: 0.038 },
+  // Telecom DC uses paired -48 V / return leads. Black negative + red return
+  // follows Juniper's QFX5120 example; labels, not colour, remain authority.
+  pwrDC: { label: 'DC -48 V lead', jacket: 0x171717, boot: 0x171717, r: 0.0042, minBendM: 0.038 },
+  pwrDCrtn: { label: 'DC +RTN lead', jacket: 0xa5322b, boot: 0xa5322b, r: 0.0042, minBendM: 0.038 },
 };
 
 /** Official cable profiles used by routing, tube radius and strain relief.
@@ -246,7 +250,23 @@ export function resolveCableProfile(
 }
 
 export type PortType = 'rj45' | 'sfp28' | 'qsfp28' | 'bay' | 'lc' | 'pon' | 'mpo' | 'fxs';
-export type DeviceKind = 'odf' | 'patch' | 'duct' | 'pdu' | 'switch' | 'fw' | 'server' | 'olt';
+export type DeviceKind = 'odf' | 'patch' | 'duct' | 'pdu' | 'switch' | 'fw' | 'server' | 'olt' | 'rectifier';
+export type RackPowerDomain = 'ac' | 'dc' | 'mixed';
+export type PowerInletType = 'iec-c14' | 'iec-c20' | 'dc-ring-lug' | 'dc-fork-lug' |
+  'dc-two-hole-lug' | 'dc-terminal-block' | 'anderson';
+
+/** One installed/default PSU inlet. The adapter resolves this from the module
+ *  catalogue; legacy fixtures may omit it. */
+export interface PowerInletDef {
+  slotId: string;
+  domain: 'ac' | 'dc';
+  inletType: PowerInletType;
+  part?: string;
+  side?: 'A' | 'B';
+  feedId?: string;
+  circuitId?: string;
+  inferred?: boolean;
+}
 
 export interface DeviceDef {
   id: string;
@@ -288,6 +308,9 @@ export interface DeviceDef {
   moduleMounts?: { slotId: string; part: string }[];
   /** Rear power inlet: C14 (10 A, default) or C20 (16 A, takes a C19 cord). */
   powerInlet?: 'c14' | 'c20';
+  /** Actual installed/default PSU inlets. Empty means a modular chassis with
+   *  no supply fitted; undefined keeps the legacy heuristic used by fixtures. */
+  powerInlets?: PowerInletDef[];
   /** PSU/fan bay LED colour from the backend power model (hot-swap). */
   bayLeds?: { slotId: string; state: 'off' | 'amber' | 'green' }[];
 }
@@ -326,6 +349,18 @@ export interface CableMeta {
   /** Purchased/installed cable length. Longer-than-route stock is dressed
    *  into a service loop on the overhead tray instead of vanishing. */
   stockLengthM?: number;
+  /** Power-specific traceability for rear cabling diagnostics. */
+  power?: {
+    domain: 'ac' | 'dc';
+    side: 'A' | 'B';
+    psuSlot: string;
+    connector: string;
+    sourceConnector: string;
+    circuitId?: string;
+    feedId?: string;
+    polarity?: '-48V' | '+RTN';
+    inferred: boolean;
+  };
 }
 
 export interface RackEntry {
@@ -743,9 +778,8 @@ export function filletPolyline(pts: THREE.Vector3[], r: number): THREE.Vector3[]
 }
 
 /** One power cord: straight pig-tail out of the inlet (-z), filleted bends
- *  (radius 1.12 x minBend), a gravity
- *  droop on the free span behind the chassis (depth from catenarySpan, shrunk
- *  until the bends still fit) and a straight final run into the PDU outlet.
+ *  (radius 1.12 x minBend), a short outward branch into the rear vertical
+ *  manager and a straight final run into the PDU/DC panel.
  *  Everything lies at z <= inlet.z, i.e. behind the chassis rear face. */
 export function powerCordCurve(
   inlet: THREE.Vector3, laneX: number, sweepZ: number, endZ: number, minBend: number,
@@ -754,14 +788,7 @@ export function powerCordCurve(
   const c1 = new THREE.Vector3(inlet.x, inlet.y, sweepZ);
   const c2 = new THREE.Vector3(laneX, inlet.y, sweepZ);
   const e = new THREE.Vector3(laneX, inlet.y, endZ);
-  const full = -catenarySpan(c1, c2, minBend, 2)[1]!.y + c1.y;
-  let dense: THREE.Vector3[] | null = null;
-  // 0.065 keeps the droop above the rack's base frame (the U1 cord otherwise dips into it)
-  for (let s = Math.min(0.06, full, Math.max(0, inlet.y - 0.065)), k = 0; k < 8 && s > 0.004 && !dense; k++, s *= 0.75) {
-    const d = c1.clone().lerp(c2, 0.5); d.y -= s;
-    dense = filletPolyline([inlet, c1, d, c2, e], r);
-  }
-  dense ??= filletPolyline([inlet, c1, c2, e], r) ?? [inlet, c1, c2, e];
+  const dense = filletPolyline([inlet, c1, c2, e], r) ?? [inlet, c1, c2, e];
   // spline fidelity: no span longer than 1.5 mm, so straight legs stay straight and arcs keep their radius
   const pts: THREE.Vector3[] = [];
   dense.forEach((p, i) => {
@@ -794,6 +821,51 @@ function c13PlugGeometry(odRadius: number, wide = 1, deep = 1): THREE.BufferGeom
   return merged;
 }
 
+/** Simple ring lug: an eye, barrel and conductor tail, with the cable axis on
+ *  local Y like the IEC plug geometry so the same endpoint transform applies. */
+function ringLugGeometry(odRadius: number): THREE.BufferGeometry {
+  const ring = new THREE.TorusGeometry(0.0065, 0.0017, 6, 14);
+  ring.rotateX(Math.PI / 2);
+  const neck = new THREE.CylinderGeometry(0.0028, 0.0035, 0.014, 8).toNonIndexed();
+  neck.translate(0, 0.015, 0);
+  const barrel = new THREE.CylinderGeometry(odRadius * 1.08, odRadius * 1.08, 0.012, 8).toNonIndexed();
+  barrel.translate(0, 0.027, 0);
+  const merged = mergeGeometries([ring.toNonIndexed(), neck, barrel], false)!;
+  ring.dispose(); neck.dispose(); barrel.dispose();
+  return merged;
+}
+
+/** PSU inlets for legacy fixtures: real DeviceDefs carry the adapter-resolved
+ *  list; only incomplete fixture data falls back to the old count heuristic. */
+export function powerInletsForDevice(def: DeviceDef): PowerInletDef[] {
+  if (def.powerInlets !== undefined) return def.powerInlets;
+  if (!['server', 'switch', 'fw', 'olt'].includes(def.kind)) return [];
+  const count = def.kind === 'server' || def.h >= 2 ? 2 : 1;
+  return Array.from({ length: count }, (_, i) => ({
+    slotId: `psu${i + 1}`,
+    domain: 'ac' as const,
+    inletType: def.powerInlet === 'c20' ? 'iec-c20' as const : 'iec-c14' as const,
+    side: count > 1 ? (i === 0 ? 'A' as const : 'B' as const) : 'A' as const,
+    inferred: true,
+  }));
+}
+
+function powerInletSlots(def: DeviceDef, panelW: number, h: number) {
+  const inlets = powerInletsForDevice(def);
+  return inlets.map((inlet, i) => {
+    const sameSide = inlets.filter((x) => (x.side ?? 'A') === (inlet.side ?? 'A'));
+    const rank = sameSide.indexOf(inlet);
+    return {
+      inlet,
+      // Keep enough horizontal run for the cable's bend radius between the
+      // PSU inlet and the rear 0U channel; the PSU bodies still clear centre.
+      x: (inlet.side === 'B' ? -1 : 1) * Math.min(0.125, panelW / 2 - 0.062),
+      y: sameSide.length > 1 ? (rank - (sameSide.length - 1) / 2) * h * 0.42 : 0,
+      index: i,
+    };
+  });
+}
+
 /* ─── Scene builder ──────────────────────────────────────────────────────── */
 
 /** One real, user-created rack bay. `key` is the caller's stable id for it
@@ -808,6 +880,8 @@ export interface RackBay {
    *  profile's own U count, the built mesh follows this instead (Slice F).
    *  Undefined/omitted keeps the profile's own U count (existing fixtures). */
   ruHeight?: number;
+  /** Effective electrical domain. Missing keeps the legacy AC default. */
+  powerDomain?: RackPowerDomain;
 }
 
 /** The current site's own tower/mast (Slice 6) — `{family, scale}` as
@@ -1056,7 +1130,8 @@ export function buildScene(opts: BuildOptions): BuiltScene {
   };
 
   /* ─── Enclosure ───────────────────────────────────────────────────────── */
-  function buildRack(key: string, specKey: string, x: number, ruHeight?: number, devices: readonly DeviceDef[] = []) {
+  function buildRack(key: string, specKey: string, x: number, ruHeight?: number,
+                     devices: readonly DeviceDef[] = [], powerDomain: RackPowerDomain = 'ac') {
     const s = deriveSpec(specKey, ruHeight);
     const w = s.w / 1000, d = s.d / 1000, h = s.h / 1000;
     const g = new THREE.Group();
@@ -1251,20 +1326,47 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         }
       }
     }
-    // 0U PDUs in the rear channels: feed A at +x, feed B at -x, each with a
-    // C19 block and C13 rows (rackHardware.pduOutlets; counts UNVERIFIED).
-    // NG-PH3D P4: bodies and outlets are two merged meshes, not 2 + 20 draws.
-    const pduH = h * 0.78, pduBottom = h * 0.5 - pduH / 2;
-    const pduBodies: THREE.BufferGeometry[] = [];
-    const outletGeos: THREE.BufferGeometry[] = [];
-    for (const sx of [1, -1]) {
-      pduBodies.push(boxGeo(0.052, pduH, 0.05, sx * (w / 2 - 0.05), h * 0.5, -d / 2 + 0.1));
-      for (const o of pduOutlets(pduH)) {
-        outletGeos.push(boxGeo(o.w, o.h, 0.006, sx * (w / 2 - 0.05), pduBottom + o.y, -d / 2 + 0.075));
+    // Rear-side distribution follows the rack's electrical domain: two 0U AC
+    // PDUs (A at +x / B at -x), or a DC breaker/busbar panel. Mixed racks get
+    // both, each on its own labelled lane.
+    if (powerDomain === 'ac' || powerDomain === 'mixed') {
+      const pduH = h * 0.78, pduBottom = h * 0.5 - pduH / 2;
+      const pduBodies: THREE.BufferGeometry[] = [];
+      const outletGeos: THREE.BufferGeometry[] = [];
+      for (const sx of [1, -1]) {
+        pduBodies.push(boxGeo(0.052, pduH, 0.05, sx * (w / 2 - 0.05), h * 0.5, -d / 2 + 0.1));
+        for (const o of pduOutlets(pduH)) {
+          outletGeos.push(boxGeo(o.w, o.h, 0.006, sx * (w / 2 - 0.05), pduBottom + o.y, -d / 2 + 0.075));
+        }
+      }
+      g.add(mergeParts('pdu-vertical', mats.pdu, pduBodies));
+      g.add(mergeParts('pdu-outlets-merged', mats.panelDark, outletGeos));
+    }
+    if (powerDomain === 'dc' || powerDomain === 'mixed') {
+      const dcH = Math.min(h * 0.68, 1.5), dcY = h * 0.5;
+      const dcX = powerDomain === 'mixed' ? 0 : w / 2 - 0.058;
+      g.add(mergeParts('dc-distribution-panel', mats.pdu, [
+        boxGeo(0.088, dcH, 0.064, dcX, dcY, -d / 2 + 0.102),
+      ]));
+      const breakerGeos: THREE.BufferGeometry[] = [];
+      for (let y = dcY - dcH / 2 + 0.035; y < dcY + dcH / 2 - 0.02; y += 0.042) {
+        breakerGeos.push(boxGeo(0.052, 0.018, 0.006, dcX, y, -d / 2 + 0.067));
+      }
+      g.add(mergeParts('dc-breaker-rows', mats.panelDark, breakerGeos));
+      const busMat = track(mat('dc-busbar', 0xb6743f, { roughness: 0.36, metalness: 0.72 }));
+      g.add(mergeParts('dc-busbar', busMat, [
+        boxGeo(0.012, dcH - 0.035, 0.005, dcX - 0.027, dcY, -d / 2 + 0.064),
+        boxGeo(0.012, dcH - 0.035, 0.005, dcX + 0.027, dcY, -d / 2 + 0.064),
+      ]));
+      if (!devices.some((device) => device.kind === 'rectifier')) {
+        const entry = box(0.16, 0.07, 0.018, mats.pdu, 'dc-plant-entry');
+        entry.position.set(-w / 2 + 0.105, h - 0.09, -d / 2 + 0.055);
+        const cap = box(0.13, 0.014, 0.004, mats.panelDark, 'dc-plant-entry-caption');
+        cap.position.set(0, 0, -0.011);
+        entry.add(cap);
+        g.add(entry);
       }
     }
-    g.add(mergeParts('pdu-vertical', mats.pdu, pduBodies));
-    g.add(mergeParts('pdu-outlets-merged', mats.panelDark, outletGeos));
     if (!shell) {
       // Rear-corner brush grommets. Their central cable gap is sized for a
       // data-cord bundle; the old 3mm slit visually pinched every cable.
@@ -1749,32 +1851,52 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     rearPlate.userData.dev = def.id;
     rearPlate.visible = !visualChassis;
     g.add(rearPlate);
-    if (!visualChassis && rackMounted && (def.kind === 'server' || def.kind === 'switch' || def.kind === 'olt')) {
-      const psus = def.h >= 2 ? 2 : def.kind === 'server' ? 2 : 1;
-      for (let i = 0; i < psus; i++) {
+    if (!visualChassis && rackMounted && powerInletsForDevice(def).length) {
+      const inletSlots = powerInletSlots(def, panelW, h);
+      for (const { inlet: powerInlet, x, y } of inletSlots) {
         const psu = box(0.096, h * (def.h >= 2 ? 0.42 : 0.76), 0.01, mats.bezel, 'psu-module');
-        psu.position.set(panelW / 2 - 0.062, def.h >= 2 ? (i ? -h * 0.24 : h * 0.24) : 0, rearZ - 0.005);
+        psu.name = 'psu-module-' + powerInlet.slotId;
+        psu.position.set(x, y, rearZ - 0.005);
         psu.userData.dev = def.id;
         g.add(psu);
-        // C14 / C20 inlet: a dark pocket just proud of the PSU face (the cord's plug
-        // body is seated inside, so the recess reads from the opening). C20 ~1.4x
-        // wider than C14, UNVERIFIED (research 2026-11-08).
-        const c20 = def.powerInlet === 'c20';
-        const inlet = c20
-          ? box(0.0266, 0.019, 0.003, mats.port, 'iec-c20-inlet')
-          : box(0.019, 0.014, 0.003, mats.port, 'iec-c14-inlet');
-        inlet.position.set(panelW / 2 - 0.062, psu.position.y - h * 0.1, rearZ - 0.0115);
-        g.add(inlet);
+        if (powerInlet.domain === 'ac') {
+          // C14/C20 socket on the PSU; the cord's source end is the opposite
+          // C13/C19 coupler at the PDU.
+          const c20 = powerInlet.inletType === 'iec-c20';
+          const inlet = c20
+            ? box(0.0266, 0.019, 0.003, mats.port, 'iec-c20-inlet')
+            : box(0.019, 0.014, 0.003, mats.port, 'iec-c14-inlet');
+          inlet.name = c20 ? `iec-c20-inlet-${powerInlet.slotId}` : `iec-c14-inlet-${powerInlet.slotId}`;
+          inlet.position.set(x, y - h * 0.1, rearZ - 0.0115);
+          inlet.userData.dev = def.id;
+          inlet.userData.psuSlot = powerInlet.slotId;
+          g.add(inlet);
+        } else {
+          // -48 V PSU terminals: a dark terminal block and two studs. The
+          // paired conductors start here and terminate in ring lugs.
+          const block = box(0.038, 0.017, 0.008, mats.port, `dc-terminal-${powerInlet.slotId}`);
+          block.position.set(x, y - h * 0.08, rearZ - 0.01);
+          block.userData.dev = def.id;
+          g.add(block);
+          for (const [dx, name] of [[-0.007, 'dc-neg-terminal'], [0.007, 'dc-return-terminal']] as const) {
+            const stud = new THREE.Mesh(track(new THREE.CylinderGeometry(0.0022, 0.0022, 0.008, 10)), mats.handle);
+            stud.rotation.x = Math.PI / 2;
+            stud.name = `${name}-${powerInlet.slotId}`;
+            stud.position.set(x + dx, y - h * 0.08, rearZ - 0.016);
+            stud.userData.dev = def.id;
+            g.add(stud);
+          }
+        }
         const clip = box(0.026, 0.0025, 0.004, mats.handle, 'psu-clip');
-        clip.position.set(panelW / 2 - 0.062, psu.position.y + h * 0.22, rearZ - 0.012);
+        clip.position.set(x, y + h * 0.22, rearZ - 0.012);
         g.add(clip);
         const psuLed = new THREE.Mesh(track(new THREE.CylinderGeometry(0.0018, 0.0018, 0.003, 10)), mats.ledOn);
         psuLed.rotation.x = Math.PI / 2;
         psuLed.name = 'psu-led';
-        psuLed.position.set(panelW / 2 - 0.03, psu.position.y, rearZ - 0.008);
+        psuLed.position.set(x + 0.032, y, rearZ - 0.008);
         g.add(psuLed);
         const psuHandle = box(0.03, 0.006, 0.006, mats.handle, 'psu-handle');
-        psuHandle.position.set(panelW / 2 - 0.062, psu.position.y - h * 0.28, rearZ - 0.012);
+        psuHandle.position.set(x, y - h * 0.28, rearZ - 0.012);
         g.add(psuHandle);
       }
       // rear mgmt/console ports + exhaust grille: 11 identical-material
@@ -1788,6 +1910,20 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         rearVentGeos.push(boxGeo(0.014, h * 0.5, 0.003, -panelW / 2 + 0.13 + i * 0.019, h * 0.06, rearZ - 0.003));
       }
       g.add(mergeParts('rear-vents-merged-' + def.id, mats.port, rearVentGeos));
+    }
+    if (!visualChassis && rackMounted && def.kind === 'rectifier') {
+      // Compact rectifier plant: slots on the left, -48 V busbar on the
+      // right. The adjacent DC distribution panel is rack hardware.
+      const modules: THREE.BufferGeometry[] = [];
+      for (let i = 0; i < 4; i++) {
+        modules.push(boxGeo(0.072, Math.max(0.018, h * 0.55), 0.008,
+          -panelW / 2 + 0.108 + i * 0.083, 0, rearZ - 0.01));
+      }
+      g.add(mergeParts('rectifier-modules-merged-' + def.id, mats.bezel, modules));
+      const busMat = track(mat('rectifier-bus-' + def.id, 0xb6743f, { roughness: 0.35, metalness: 0.75 }));
+      g.add(box(0.018, h * 0.72, 0.008, busMat, 'dc-rectifier-busbar'));
+      g.getObjectByName('dc-rectifier-busbar')!.position.set(panelW / 2 - 0.05, 0, rearZ - 0.012);
+      g.userData.powerRole = 'rectifier-shelf';
     }
 
     // rear fans (they spin)
@@ -2346,7 +2482,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
   bays.forEach((b, i) => {
     const x = rawX[i]! - rowOffset;
     xOf.set(b.key, x);
-    root.add(buildRack(b.key, b.enclosure, x, b.ruHeight, b.devices));
+    root.add(buildRack(b.key, b.enclosure, x, b.ruHeight, b.devices, b.powerDomain ?? 'ac'));
   });
   for (const b of bays) {
     for (const def of b.devices) registry.racks[b.key]!.group.add(buildDevice(def, b.key));
@@ -2482,54 +2618,103 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     sprite.userData.keyRun = !same; // cross-rack runs are the ones worth naming
   }
 
-  // Power cords: one per PSU inlet (servers and 2U+ devices: PSU1 -> feed A,
-  // PSU2 -> feed B; other devices one inlet, feeds alternating). All cords of
-  // one rack+feed are merged into ONE mesh; plugs are one InstancedMesh.
+  // Power cords are derived from the installed/default PSU inlets. AC cords
+  // stay on the PSU's A/B side and end at the matching 0U PDU; DC PSUs get a
+  // paired -48 V/return route to the breaker panel and ring lugs. Meshes are
+  // merged per rack/media/connector and all plugs/lugs are instanced.
   const POWER_STOCK_M = [0.6, 1, 1.5, 2, 3]; // common stock lengths (research §3)
-  const plugs: { pos: THREE.Vector3; quat: THREE.Quaternion; color: THREE.Color; c19: boolean }[] = [];
+  const plugs: { pos: THREE.Vector3; quat: THREE.Quaternion; color: THREE.Color;
+    kind: 'iec-c13' | 'iec-c19' | 'iec-c14' | 'iec-c20' }[] = [];
+  const lugs: { pos: THREE.Vector3; quat: THREE.Quaternion; color: THREE.Color; radius: number }[] = [];
   const C19_R = 0.005, C19_BEND = 0.05; // SJT 12/3 ~10 mm OD, 5xOD (UNVERIFIED OD)
   for (const b of bays) {
     const rack = registry.racks[b.key]!;
-    const groups = new Map<string, { feed: string; geoms: THREE.BufferGeometry[]; cords: Omit<CableEntry, 'mesh'>[] }>();
-    b.devices.filter((d) => d.kind === 'server' || d.kind === 'switch').forEach((def, i) => {
+    const groups = new Map<string, { feed: string; connector: string;
+      geoms: THREE.BufferGeometry[]; cords: Omit<CableEntry, 'mesh'>[] }>();
+    b.devices.forEach((def) => {
       const d = registry.devices[def.id];
       if (!d) return;
       const heuristicDepth = def.kind === 'server' ? Math.min(0.72, rack.d - 0.18) : 0.42;
       const depth = def.bodyDepthM != null ? Math.min(def.bodyDepthM, Math.max(0.05, rack.d - 0.18)) : heuristicDepth;
       const rearZ = rack.d / 2 - 0.09 - depth;
-      const y = d.group.position.y;
-      const laneOff = rack.w / 2 - 0.05 - 0.042; // clear of the 52 mm PDU body
+      const rackMounted = def.rackMounted !== false;
+      const panelW = rackMounted ? PANEL_W : def.bodyWidthM ?? CHASSIS_BODY_W;
+      const h = def.h * U - 0.0015;
+      const slots = powerInletSlots(def, panelW, h);
+      // PDU/DC-panel centreline. The inlet runs into this rear vertical
+      // channel before turning toward the distribution face.
+      // Stay just inboard of the 50 mm rear accessory upright while still
+      // terminating on the PDU/DC-panel face.
+      const laneOff = Math.max(0.13, rack.w / 2 - 0.07);
       const sweepZ = -rack.d / 2 + 0.04; // behind every rail/channel hazard (NG-PH3D P4)
-      const endZ = -rack.d / 2 + 0.075 + 0.008; // PDU outlet strip face
-      const psus = def.kind === 'server' || def.h >= 2 ? 2 : 1;
-      const dx = Math.min(0.12, (def.bodyWidthM ?? CHASSIS_BODY_W) * 0.27);
-      for (let j = 0; j < psus; j++) {
-        const feed = (psus === 2 ? j : i) % 2 === 0 ? 'pwrA' : 'pwrB';
-        const inletX = psus === 2 ? rack.x + (j === 0 ? dx : -dx) : rack.x - dx;
-        // feed A runs down the +x rear channel to PDU A, feed B down -x to PDU B
-        const laneX = rack.x + (feed === 'pwrA' ? laneOff : -laneOff);
-        const c19 = def.powerInlet === 'c20';
-        const minBend = c19 ? C19_BEND : MEDIA[feed]!.minBendM!;
-        const curve = powerCordCurve(new THREE.Vector3(inletX, y, rearZ), laneX, sweepZ, endZ, minBend);
-        const r = c19 ? C19_R : MEDIA[feed]!.r;
+      const endZ = -rack.d / 2 + 0.075 + 0.008; // distribution face
+      const rackDomain = b.powerDomain ?? 'ac';
+      const add = (inlet: PowerInletDef, media: string, connector: string, curve: THREE.Curve<THREE.Vector3>,
+                   r: number, minBend: number, sourceConnector: string, polarity?: '-48V' | '+RTN') => {
         const len = curve.getLength();
         const geo = new THREE.TubeGeometry(curve, Math.min(160, Math.max(24, Math.ceil(len / 0.012))), r, 8, false);
         const stock = POWER_STOCK_M.find((m) => m >= len) ?? Math.ceil(len);
-        const g = groups.get(b.key + feed) ?? { feed, geoms: [], cords: [] };
-        groups.set(b.key + feed, g);
+        const key = `${b.key}:${media}:${connector}`;
+        const g = groups.get(key) ?? { feed: media, connector, geoms: [], cords: [] };
+        groups.set(key, g);
         g.geoms.push(geo);
+        const suffix = polarity ? `-${polarity === '-48V' ? 'neg' : 'rtn'}` : '';
         g.cords.push({
-          parts: [], serviceLoops: [], curve, mediaKey: feed, length: len, profileKey: feed, radiusM: r,
+          parts: [], serviceLoops: [], curve, mediaKey: media, length: len, profileKey: media, radiusM: r,
           minBendM: minBend, serviceLoopAllowed: false, stockLengthM: stock, excessLengthM: stock - len,
-          meta: { name: 'power-' + def.id + '-psu' + (j + 1), devs: [def.id], live: false, media: feed, stockLengthM: stock },
+          meta: {
+            name: `power-${def.id}-${inlet.slotId}${suffix}`, devs: [def.id], live: false, media, stockLengthM: stock,
+            power: {
+              domain: inlet.domain, side: inlet.side ?? 'A', psuSlot: inlet.slotId,
+              connector, sourceConnector, circuitId: inlet.circuitId, feedId: inlet.feedId,
+              polarity, inferred: inlet.inferred ?? !inlet.feedId,
+            },
+          },
         });
-        const color = mats.media[feed]!.bt.color;
-        for (const t of [0, 1]) {
-          const dir = curve.getTangentAt(t).normalize();
+      };
+      for (const { inlet, x, y } of slots) {
+        if (rackDomain !== 'mixed' && rackDomain !== inlet.domain) continue; // no silent cross-domain cord
+        const side = inlet.side ?? 'A';
+        const start = new THREE.Vector3(rack.x + x, d.group.position.y + y - (inlet.domain === 'ac' ? h * 0.1 : h * 0.08), rearZ - 0.014);
+        if (inlet.domain === 'ac') {
+          const feed = side === 'B' ? 'pwrB' : 'pwrA';
+          const c19 = inlet.inletType === 'iec-c20';
+          const connector = c19 ? 'c19' : 'c13';
+          const sourceConnector = c19 ? 'c20' : 'c14';
+          const laneX = rack.x + (side === 'A' ? laneOff : -laneOff);
+          const minBend = c19 ? C19_BEND : MEDIA[feed]!.minBendM!;
+          const curve = powerCordCurve(start, laneX, sweepZ, endZ, minBend);
+          const r = c19 ? C19_R : MEDIA[feed]!.r;
+          add(inlet, feed, connector, curve, r, minBend, sourceConnector);
+          const color = mats.media[feed]!.bt.color;
+          const startDir = curve.getTangentAt(0).normalize();
+          const endDir = curve.getTangentAt(1).normalize().negate();
           plugs.push({
-            pos: curve.getPointAt(t), color, c19,
-            quat: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), t === 0 ? dir : dir.negate()),
+            pos: curve.getPointAt(0), color, kind: c19 ? 'iec-c19' : 'iec-c13',
+            quat: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), startDir),
+          }, {
+            pos: curve.getPointAt(1), color, kind: c19 ? 'iec-c20' : 'iec-c14',
+            quat: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), endDir),
           });
+        } else {
+          const panelX = rack.x + (rackDomain === 'mixed' ? 0 : laneOff);
+          for (const [k, media, polarity] of [[0, 'pwrDC', '-48V'], [1, 'pwrDCrtn', '+RTN']] as const) {
+            const off = k === 0 ? -0.007 : 0.007;
+            const leadStart = start.clone().add(new THREE.Vector3(off, k === 0 ? 0.004 : -0.004, 0));
+            const laneX = panelX + (k === 0 ? -0.012 : 0.012);
+            const minBend = MEDIA[media]!.minBendM!;
+            const base = powerCordCurve(leadStart, laneX, sweepZ, endZ, minBend);
+            const curve = new THREE.CatmullRomCurve3(base.getSpacedPoints(80), false, 'centripetal');
+            add(inlet, media, inlet.inletType, curve, MEDIA[media]!.r, minBend, 'dc-breaker-load', polarity);
+            const color = mats.media[media]!.bt.color;
+            for (const [t, sign] of [[0, 1], [1, -1]] as const) {
+              const dir = curve.getTangentAt(t).normalize().multiplyScalar(sign);
+              lugs.push({
+                pos: curve.getPointAt(t), color, radius: MEDIA[media]!.r,
+                quat: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir),
+              });
+            }
+          }
         }
       }
     });
@@ -2537,7 +2722,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       const pair = mats.media[g.feed]!;
       const mesh = new THREE.Mesh(track(mergeGeometries(g.geoms, false)!), pair.jk);
       g.geoms.forEach((x) => x.dispose());
-      mesh.name = 'power-cords-' + b.key + '-' + g.feed;
+      mesh.name = 'power-cords-' + b.key + '-' + g.feed + '-' + g.connector;
       mesh.userData.litMaterial = pair.jk;
       mesh.userData.dimMaterial = pair.jkDim;
       mesh.userData.link = g.cords[0]!.meta;
@@ -2546,13 +2731,28 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     }
   }
   const plugMat = plugs.length ? track(mat('power-plug', 0xffffff, { roughness: 0.85, metalness: 0, vertexColors: true })) : null;
-  for (const c19 of [false, true]) {
-    const list = plugs.filter((p) => p.c19 === c19);
+  for (const kind of ['iec-c13', 'iec-c19', 'iec-c14', 'iec-c20'] as const) {
+    const list = plugs.filter((p) => p.kind === kind);
     if (!list.length) continue;
-    const im = new THREE.InstancedMesh(track(c19 ? c13PlugGeometry(C19_R, 1.4, 1.3) : c13PlugGeometry(MEDIA.pwrA!.r)), plugMat!, list.length);
-    im.name = c19 ? 'power-plugs-c19' : 'power-plugs-c13';
+    const c19 = kind === 'iec-c19' || kind === 'iec-c20';
+    const source = kind === 'iec-c14' || kind === 'iec-c20';
+    const im = new THREE.InstancedMesh(track(c13PlugGeometry(
+      c19 ? C19_R : MEDIA.pwrA!.r,
+      c19 ? (source ? 1.25 : 1.4) : 1,
+      c19 ? (source ? 1.05 : 1.3) : (source ? 0.78 : 1),
+    )), plugMat!, list.length);
+    im.name = `power-plugs-${kind.replace('iec-', '')}`;
     const m4 = new THREE.Matrix4();
     list.forEach((p, k) => { m4.compose(p.pos, p.quat, new THREE.Vector3(1, 1, 1)); im.setMatrixAt(k, m4); im.setColorAt(k, p.color); });
+    root.add(im);
+    registry.fineDetail.push(im);
+  }
+  if (lugs.length) {
+    const lugMat = track(mat('power-lug', 0xffffff, { roughness: 0.3, metalness: 0.78, vertexColors: true }));
+    const im = new THREE.InstancedMesh(track(ringLugGeometry(MEDIA.pwrDC!.r)), lugMat, lugs.length);
+    im.name = 'power-lugs-dc';
+    const m4 = new THREE.Matrix4();
+    lugs.forEach((lug, i) => { m4.compose(lug.pos, lug.quat, new THREE.Vector3(1, 1, 1)); im.setMatrixAt(i, m4); im.setColorAt(i, lug.color); });
     root.add(im);
     registry.fineDetail.push(im);
   }
