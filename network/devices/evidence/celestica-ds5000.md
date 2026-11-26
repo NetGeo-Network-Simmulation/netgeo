@@ -7,7 +7,7 @@ Status key: V = vendor-primary source read; UNVERIFIED = not established by the 
 ## Chassis
 | Item | Value | Status | Source | position_source |
 |---|---|---|---|---|
-| H x W x D | 87 x 438.5 x 750 mm | V | https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls_datasheet_DS5000.pdf | n/a (dimension) |
+| W x D x H | 438.5 x 750 x 87 mm | V | https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls_datasheet_DS5000.pdf | n/a (dimension) |
 | Form | 2RU rack-mount | V | same datasheet | n/a (dimension) |
 | GLB envelope | 750.0 mm depth, 87.0 mm height | V (matches pack) | local GLB accessor bounds | n/a |
 

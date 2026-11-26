@@ -45,7 +45,11 @@ def test_ports_evidence_helper_detects_order_mismatch_and_count_gap():
     assert qc._check_evidence({**dev, "physical": {"width_mm": 9, "depth_mm": 2, "height_mm": 3}}, ev)
 
 
-@pytest.mark.parametrize("ptype,cage,ok", [("eth", None, True), ("sfp", "sfp+", True), ("wifi", None, False), ("sfp", "weird", False)])
+@pytest.mark.parametrize(
+    "ptype,cage,ok",
+    [("eth", None, True), ("sfp", "sfp+", True), ("wifi", None, True), ("lte", None, True),
+     ("eth", "weird", False), ("unknown-connector", None, False)],
+)
 def test_port_types_must_map_to_standard_cage(ptype, cage, ok):
     dev = {"ports": [{"pattern": "p", "type": ptype, **({"cage": cage} if cage else {})}]}
     assert (qc._check_ports_standard(dev) == []) is ok

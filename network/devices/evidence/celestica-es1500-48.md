@@ -7,7 +7,7 @@ Status key: V = vendor-primary source read; UNVERIFIED = not established by the 
 ## Chassis
 | Item | Value | Status | Source | position_source |
 |---|---|---|---|---|
-| H x W x D | 43.4 x 438.2 x 395.6 mm | V | https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls__datasheet_ES1500.pdf | n/a (dimension) |
+| W x D x H | 438.2 x 395.6 x 43.4 mm | V | https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls__datasheet_ES1500.pdf | n/a (dimension) |
 | Form | 1RU | V | same datasheet | n/a (dimension) |
 | GLB envelope | 395.6 mm depth, 43.4 mm height | V (matches pack) | local GLB accessor bounds | n/a |
 
