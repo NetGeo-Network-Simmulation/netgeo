@@ -122,6 +122,7 @@
       "id": "cisco-c9166-wifi6e",
       "display_name": "Cisco Catalyst 9166 (Wi-Fi 6E)",
       "vendor": "Cisco",
+      "fidelity": "verified",
       "vendor_options": [
         "Cisco"
       ],
@@ -196,13 +197,27 @@
       },
       "physical": {
         "ru": 0,
-        "form_factor": "ceiling-mount"
+        "form_factor": "ceiling-mount",
+        "width_mm": 241.3,
+        "depth_mm": 241.3,
+        "height_mm": 56.9,
+        "fans": 0
       },
       "field_provenance": {
         "ru": {
           "status": "V",
           "source": "https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9166-series-access-points/catalyst-9166-series-access-points-ds.html",
           "note": "Ceiling-mount access point, 241.3 x 241.3 x 56.9 mm (0 RU)."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9166-series-access-points/catalyst-9166-series-access-points-ds.html",
+          "note": "Catalyst 9166I: 241.3 x 241.3 x 56.9 mm (W x L x H). Pack depth is the 241.3 mm plan dimension viewed along the mounting axis."
+        },
+        "port_positions": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/wireless/access_point/cw916x/cw9166/install-guide/b-hig-cw9166i/hardware-features.html",
+          "note": "Official underside hardware figure 357831.jpg, 857 x 600 px; scale_factor=0.2936 mm/px from the 241.3 mm body. The 5GbE RJ45 and console/DC group centres were measured; radio connectors are virtual and share the top centre."
         },
         "port_inventory": {
           "status": "UNVERIFIED",

@@ -661,63 +661,102 @@ def _divider(x, h=19.0):
 
 
 def c8235():
-    # 1U-modular: console/USB/LED cluster, 2x 2.5GE RJ45, 2x SFP+, one NIM and one PIM cover (Cisco 8200 datasheet).
+    # Cisco 8200 data-sheet Figure 1 (1043 x 347 px): the 438.2 mm body
+    # spans about 955 px => 0.4588 mm/px. The two RJ45 centres are at
+    # x=203.5/248.5 px and the two SFP+ cage centres at x=310/376 px.
+    rj45 = [(-147.3, 0.0), (-126.6, 0.0)]
+    sfpp = [(-98.4, 0.0), (-68.1, 0.0)]
     extras = [('console', -205, 8.2, 'CON', 15.7), ('usb', -189, 8.2, 'USB', 15.7), ('usbc', -174, 8.2, 'USB-C', 15.7),
               ('reset', -162, 8.2, 'RST', 15.7),
               ('led-green', -205, -8.2, 'SYS', -13.6), ('led-green', -197, -8.2, 'ACT', -13.6),
               ('led-off', -189, -8.2, 'ALM', -13.6), ('led-green', -181, -8.2, 'PWR', -13.6)]
-    notes = [_divider(-153), ('text', -121, 13.2, '2.5GE', 1.4, 'c', 'ink_dim'), ('text', -79, 13.2, 'SFP+', 1.4, 'c', 'ink_dim')]
-    return _rack('c8235-e-g2', 'cisco', 438.2, 43.9, 300, 'C8235-E-G2', [
-        ('rj45', [(-130, 0), (-112, 0)], 0), ('sfp', [(-88, 0), (-70, 0)], 0)], 140,
+    notes = [_divider(-153), ('text', -137, 13.2, '2.5GE', 1.4, 'c', 'ink_dim'), ('text', -83, 13.2, 'SFP+', 1.4, 'c', 'ink_dim')]
+    sku = _rack('c8235-e-g2', 'cisco', 438.2, 43.9, 300, 'C8235-E-G2', [
+        ('rj45', rj45, 0), ('sfp', sfpp, 0)], 140,
         extras=extras, notes=notes, bays=[('nim', -10, 0, 100, 34, 'NIM 0/1'), ('pim', 80, 0, 56, 34, 'PIM 0/2')])
+    h = Hooks().run('front', 'rj45', 'eth', 1, rj45,
+                    [f'TwoPointFiveGigE0/0/{i}' for i in range(1, 3)], 'rj45')
+    h.run('front', 'sfp', 'sfp', 3, sfpp,
+          [f'GigabitEthernet0/0/{i}-sfp' for i in range(1, 3)], 'sfp', cage='sfp+')
+    h.led('front', 'led_sys_status', -205, 15.0, 1.8, 1.8, palette='led-green')
+    return _hooked(sku, h)
 
 
 def c9500():
-    extras = [('led-green', 130, -14.4, '', 0), ('led-green', 138, -14.4, '', 0), ('led-off', 146, -14.4, '', 0),
-              ('rj45', 166, -14.4, 'MGMT', -20.6), ('console', 181, -14.4, 'CON', -20.6), ('usb', 197, -14.4, 'USB', -20.6)]
-    return _rack('c9500-32c', 'cisco', 444.5, 43.9, 538.5, 'Catalyst 9500-32C',
-                 [('qsfp', _grid(32, -196, 92), 1)], 125, extras=extras)
+    # Official data-sheet Figure 3 (1800 x 176): chassis 444.5 mm spans about
+    # 1759 px => scale_factor 0.2527 mm/px. The sixteen carrier columns run
+    # x=247..1722 px; odd/even ordinals occupy the upper/lower cage in each.
+    xs = [round((x - 915.0) * (444.5 / 1759), 1) for x in (247, 345, 444, 542, 641, 739, 838, 936, 1035, 1133, 1232, 1330, 1429, 1527, 1626, 1722)]
+    qsfp = _two_row(xs)
+    extras = [('led-green', -206, -14.4, '', 0), ('led-green', -198, -14.4, '', 0), ('led-off', -190, -14.4, '', 0),
+              ('rj45', -177, -14.4, 'MGMT', -20.6), ('console', -162, -14.4, 'CON', -20.6), ('usb', -146, -14.4, 'USB', -20.6)]
+    sku = _rack('c9500-32c', 'cisco', 444.5, 43.9, 538.5, 'Catalyst 9500-32C',
+                [('qsfp', qsfp, 1)], -207, extras=extras)
+    h = Hooks().run('front', 'qsfp', 'qsfp', 1, qsfp,
+                    [f'HundredGigE1/0/{i}' for i in range(1, 33)],
+                    leds='sfp', cage='qsfp28')
+    h.led('front', 'led_sys_status', -180.5, 13.0, 1.8, 1.8, palette='led-green')
+    sku['rear_frus'] = {'psu': [(-165.0, 0.0), (-82.0, 0.0)], 'fan': [(95.0, 0.0)]}
+    sku['psu_wh'] = (76.0, 34.0)
+    sku['fan_wh'] = (170.0, 34.0)
+    return _hooked(sku, h)
 
 
 def _asr_cards():
-    names = ('RSP0', 'RSP1', 'LC0', 'LC1', 'LC2', 'LC3')
-    return [('rsp' if i < 2 else 'lc24' if i == 2 else 'blank', -160 + 64 * i, n) for i, n in enumerate(names)]
+    # Official Figure 19 orders slot 5 at the top through slot 0 at the bottom:
+    # LC3, LC2, LC1, LC0, RSP1, RSP0. Row pitch is about 40 mm on the
+    # 441 mm front; the drawing is not manufacturing CAD.
+    return [
+        ('lc-blank', 0, 40, 'SLOT 5 / LC3'),
+        ('lc-blank', 0, 0, 'SLOT 4 / LC2'),
+        ('lc-blank', 0, -40, 'SLOT 3 / LC1'),
+        ('lc24', 0, -80, 'SLOT 2 / LC0'),
+        ('rsp', 0, -120, 'SLOT 1 / RSP1'),
+        ('rsp', 0, -160, 'SLOT 0 / RSP0'),
+    ]
 
 
 def asr9006():
-    """10RU modular chassis: fan-tray band, six vertical card slots (2 RSP + 4 line cards, left to right) in a cage,
-    air-filter band. Ports come from the installed modules (A9K-RSP5-SE x2, A9K-24X10GE-1G-SE in LC0; LC1-3 empty)."""
-    sku = _rack('asr9006', 'cisco', 444.5, 441, 738, 'ASR 9006', [], 0, brand={
+    """10RU modular chassis: two fan trays, four line-card and two RSP slots,
+    stacked as Cisco's ASR 9006 slot-ID drawing. LC0 carries the default
+    24x10GE card; both RSP5 cards expose two management RJ45 ports."""
+    sku = _rack('asr9006', 'cisco', 444.5, 441, 559, 'ASR 9006', [], 0, brand={
         'logo': (-196, -188, 13.0), 'title': (-150, -188, 5.5, 'l'), 'line': (-150, -197, 10)})
     front = sku['front']
     cards = _asr_cards()
-    for kind, cx, name in cards:
-        front += [('rect', cx - 30, -144, cx + 30, 144, 'card'), ('text', cx, -126, name, 2.2, 'c', 'ink')]
+    for kind, cx, cz, name in cards:
+        front += [('rect', cx - 190, cz - 17, cx + 190, cz + 17, 'card'),
+                  ('text', cx, cz, name, 2.0, 'c', 'ink')]
         if kind == 'rsp':
-            front += [('text', cx, 126, 'RSP5-SE', 1.9, 'c', 'ink')]
-            for i, label in enumerate(('MGMT0', 'MGMT1', 'CON', 'AUX')):
-                front.append(('text', cx + 19, 100 - 15 * i, label, 1.1, 'c', 'ink_dim'))
-            front += [('text', cx + 19, 40, 'USB', 1.1, 'c', 'ink_dim')]
-            for i, label in enumerate(('PWR', 'ACT', 'ALM', 'SYNC')):
-                front.append(('text', cx - 16 + i * 10.7, 9, label, 1.0, 'c', 'ink_dim'))
+            for i, label in enumerate(('MGMT0', 'MGMT1')):
+                front.append(('text', -172 + i * 20, cz + 10, label, 1.1, 'c', 'ink_dim'))
         elif kind == 'lc24':
-            front += [('text', cx, 126, 'A9K-24X10GE', 1.7, 'c', 'ink')]
-            for r in range(12):
-                for c in (0, 1):
-                    front.append(('text', cx + (-22 if c == 0 else 22), 106 - 19 * r, str(2 * r + c), 1.2, 'c', 'ink'))
+            front.append(('text', 0, cz + 24, 'A9K-24X10GE-1G-SE', 1.6, 'c', 'ink_dim'))
         else:
-            front += [('vents', cx - 22, -108, cx + 22, 108, 6, 3.0, 'slot'), ('text', cx, 126, 'FILLER', 1.5, 'c', 'ink_dim')]
-    front += [('vents', -190, 164, 190, 210, 6, 3.0, 'slot'),
-              ('vents', 40, -214, 195, -166, 6, 3.0, 'slot'), ('text', 40, -160, 'AIR FILTER', 1.6, 'l', 'ink_dim')]
-    # Pack (V): one power tray with 4 PSU modules and 2 fan trays, all REAR. Module sizes are unpublished, so only the
-    # bay anchors are emitted (rear x/z authored); the old front 'FAN TRAY' label contradicted the pack and is gone.
-    sku['rear_anchors'] = [(f'psu_bay_{i + 1}', -150 + 100 * i, 170) for i in range(4)] + \
-        [(f'fan_bay_{i + 1}', -100 + 200 * i, -100) for i in range(2)]
-    sku['rear'] = [('text', -200, 195, 'POWER TRAY 1-4', 1.8, 'l', 'ink_dim'), ('text', -200, -70, 'FAN TRAY 1-2', 1.8, 'l', 'ink_dim'),
-                   ('line', -210, 140, 210, 140, .6, 'ink_dim'), ('line', -210, -130, 210, -130, .6, 'ink_dim')]
+            front += [('vents', -175, cz - 11, 175, cz + 11, 8, 2.8, 'slot'), ('text', 0, cz, 'FILLER', 1.5, 'c', 'ink_dim')]
+    front += [('vents', -190, 118, -48, 204, 7, 3.0, 'slot'), ('vents', -42, 118, 55, 204, 7, 3.0, 'slot'),
+              ('text', -119, 111, 'FAN TRAY A', 1.8, 'c', 'ink_dim'), ('text', 6, 111, 'FAN TRAY B', 1.8, 'c', 'ink_dim'),
+              ('text', 100, 155, 'AIR EXHAUST', 1.7, 'c', 'ink_dim')]
+    line_ports = [(round(-163 + i * 14.2, 1), -80) for i in range(24)]
+    rsp0 = [(-172.0, -160), (-152.0, -160)]
+    rsp1 = [(-172.0, -120), (-152.0, -120)]
+    h = Hooks().run('front', 'sfp', 'sfp', 1, line_ports,
+                    [f'TenGigE0/0/0/{i}' for i in range(24)], 'sfp', cage='sfp+', slot='slot_lc0')
+    h.run('front', 'rj45', 'eth', 25, rsp0,
+          [f'MgmtEth0/RSP0/CPU0/{i}' for i in range(2)], 'rj45', slot='slot_rsp0')
+    h.run('front', 'rj45', 'eth', 27, rsp1,
+          [f'MgmtEth0/RSP1/CPU0/{i}' for i in range(2)], 'rj45', slot='slot_rsp1')
     sku['cards'] = cards
+    sku['line_ports'] = line_ports
+    sku['rsp_ports'] = {'rsp0': rsp0, 'rsp1': rsp1}
+    sku['front_anchors'] = (
+        [('slot_lc0', 0, -80), ('slot_lc1', 0, -40), ('slot_lc2', 0, 0), ('slot_lc3', 0, 40),
+         ('slot_rsp0', 0, -160), ('slot_rsp1', 0, -120)]
+        + [(f'psu_bay_{i + 1}', -165.0 + i * 110.0, -198.0) for i in range(4)]
+        + [(f'fan_bay_{i + 1}', -119.0 + i * 125.0, 161.0) for i in range(2)]
+    )
     sku['bays'] = []
-    return sku
+    return _hooked(sku, h)
 
 
 def _qfx_sfp():
@@ -845,12 +884,19 @@ def _ap(prefix, skin, W, H, L, model, ports, brand, extras=(), notes=(), chamfer
 
 
 def c9166():
-    # Ceiling AP (underside shown on the front plate): mGig PoE port, console RJ45, status LED, reset, vented grille.
+    # Official underside image 357831.jpg (857 x 600): the 241.3 mm body
+    # spans 822 px => scale_factor 0.2936 mm/px. The 5GbE RJ45 is 9.4 mm
+    # left of the body centre; the console/DC cluster is right of it.
     brand = {'logo': (-100, 12.0, 6.5), 'title': (-100, 1.0, 3.6, 'l'), 'line': (-100, -4.0, 20)}
-    extras = [('console', 38, -7, 'CON', 2.0), ('led-green', 94, 11, 'STATUS', 5.0), ('reset', 94, -11, 'RST', -17.0)]
-    return _ap('c9166', 'cisco', 241.3, 56.9, 241.3, 'Catalyst 9166', [(62, -7)], brand, extras,
-               notes=[('text', 62, 2.0, 'MGIG', 1.4, 'c', 'ink_dim')],
-               vents=[('vents', -108, -24, -20, -9, 5, 2.4, 'slot')], chamfer=14.0)
+    extras = [('console', 13.0, -7.0, 'CON', 2.0), ('led-green', 94, 11, 'STATUS', 5.0), ('reset', -32.0, -7.0, 'RST', -17.0)]
+    sku = _ap('c9166', 'cisco', 241.3, 56.9, 241.3, 'Catalyst 9166', [(-9.4, -7.0)], brand, extras,
+              notes=[('text', -9.4, 2.0, 'MGIG/PoE', 1.4, 'c', 'ink_dim')],
+              vents=[('vents', -108, -24, -20, -9, 5, 2.4, 'slot')], chamfer=14.0)
+    h = Hooks()
+    for ordinal, name in enumerate(('radio-2g4', 'radio-5g', 'radio-6g'), 1):
+        h.port('top', 'radio', 'wifi', ordinal, 0, 0, name, virtual=True)
+    h.port('front', 'rj45', 'eth', 4, -9.4, -7.0, 'eth0', 'rj45', poe='poe-in')
+    return _hooked(sku, h)
 
 
 def cap_ax():
@@ -921,19 +967,63 @@ def huawei_bbu5900():
 
 
 def huawei_ma5800_x7():
-    return _olt_shelf(
-        'huawei-ma5800-x7', 'huawei', 442, 263.9, 268.7, 'MA5800-X7',
-        ('gpio', 'svc1', 'svc2', 'svc3', 'svc4', 'svc5', 'svc6', 'svc7', 'ctl1', 'ctl2'), 38,
-        rear_frus={'psu': [-80, 80], 'fan': [0]},
-    )
+    # Official MA5800-X7 front image (848 x 450): 1.30 mm/px from the
+    # 442 mm body. Slot 0 is one row, service slots 1-7 are seven stacked
+    # rows, then control slots 8-9 are the two bottom rows.
+    slots = [('gpio', 0, 101, 342, 22)]
+    slots += [(f'svc{i}', 0, 70 - 24 * (i - 1), 342, 22) for i in range(1, 8)]
+    slots += [('ctl1', 0, -98, 342, 22), ('ctl2', 0, -120, 342, 22)]
+    gpon = [(round(-141.0 + 18.8 * i, 1), 70.0) for i in range(16)]
+    xgs = [(round(-126.0 + 36.0 * i, 1), 46.0) for i in range(8)]
+    ctl1 = [(round(-119 + 20.0 * i, 1), -98.0) for i in range(4)]
+    ctl2 = [(round(-119 + 20.0 * i, 1), -120.0) for i in range(4)]
+    h = Hooks().run('front', 'sfp', 'gpon', 1, gpon,
+                    [f'gpon0/1/{i}' for i in range(1, 17)], 'sfp', slot='slot_svc1', cage='sfp')
+    h.run('front', 'sfp', 'gpon', 17, xgs,
+          [f'xgs0/2/{i}' for i in range(1, 9)], 'sfp', slot='slot_svc2', cage='sfp+')
+    h.run('front', 'sfp', 'sfp', 25, ctl1,
+          [f'10ge0/8/{i}' for i in range(1, 5)], 'sfp', slot='slot_ctl1', cage='sfp+')
+    h.run('front', 'sfp', 'sfp', 29, ctl2,
+          [f'10ge0/9/{i}' for i in range(1, 5)], 'sfp', slot='slot_ctl2', cage='sfp+')
+    sku = _rack('huawei-ma5800-x7', 'huawei', 442, 263.9, 268.7, 'MA5800-X7', [], 0, brand={
+        'logo': (-190, 101, 5.5), 'title': (-158, 101, 3.2, 'l'), 'line': None})
+    sku['module_slots'] = slots
+    sku['port_draws'] = ([('sfp', x, z) for x, z in gpon + xgs + ctl1 + ctl2])
+    sku['rear_frus'] = {'psu': [(-80, 0), (80, 0)], 'fan': [(0, 0)]}
+    sku['psu_wh'] = (48, 34)
+    sku['fan_wh'] = (90, 34)
+    sku['bay_depth'] = 10
+    return _hooked(sku, h)
 
 
 def huawei_ma5800_x2():
-    return _olt_shelf(
-        'huawei-ma5800-x2', 'huawei', 442, 88.1, 268.7, 'MA5800-X2',
-        ('svc1', 'svc2', 'ctl1', 'ctl2'), 82,
-        rear_frus={'psu': [0], 'fan': [86]}, module_base=(38, 229.9),
-    )
+    # Official MA5800-X2 front image: control slots 3-4 are side by side on
+    # the upper row; service slots 1-2 are two stacked lower rows. The
+    # service boards use the same H901GPHF/H901TWED face geometry as X7,
+    # while this compact chassis has a different 2U slot arrangement.
+    slots = [('ctl1', -91, 24, 154, 24), ('ctl2', 69, 24, 154, 24),
+             ('svc1', -20, -7, 390, 22), ('svc2', -20, -33, 390, 22)]
+    gpon = [(round(-141.0 + 18.8 * i, 1), -7.0) for i in range(16)]
+    xgs = [(round(-144.0 + 41.1 * i, 1), -33.0) for i in range(8)]
+    ctl1 = [(round(-145 + 24.0 * i, 1), 24.0) for i in range(4)]
+    ctl2 = [(round(15 + 24.0 * i, 1), 24.0) for i in range(4)]
+    h = Hooks().run('front', 'sfp', 'gpon', 1, gpon,
+                    [f'gpon0/1/{i}' for i in range(1, 17)], 'sfp', slot='slot_svc1', cage='sfp')
+    h.run('front', 'sfp', 'gpon', 17, xgs,
+          [f'xgs0/2/{i}' for i in range(1, 9)], 'sfp', slot='slot_svc2', cage='sfp+')
+    h.run('front', 'sfp', 'sfp', 25, ctl1,
+          [f'10ge0/3/{i}' for i in range(1, 5)], 'sfp', slot='slot_ctl1', cage='sfp+')
+    h.run('front', 'sfp', 'sfp', 29, ctl2,
+          [f'10ge0/4/{i}' for i in range(1, 5)], 'sfp', slot='slot_ctl2', cage='sfp+')
+    sku = _rack('huawei-ma5800-x2', 'huawei', 442, 88.1, 268.7, 'MA5800-X2', [], 0, brand={
+        'logo': (-198, 24, 4.4), 'title': (-174, 24, 2.8, 'l'), 'line': None})
+    sku['module_slots'] = slots
+    sku['port_draws'] = ([('sfp', x, z) for x, z in gpon + xgs + ctl1 + ctl2])
+    sku['rear_frus'] = {'psu': [(0, 0)], 'fan': [(86, 0)]}
+    sku['psu_wh'] = (48, 34)
+    sku['fan_wh'] = (70, 34)
+    sku['bay_depth'] = 10
+    return _hooked(sku, h)
 
 
 def huawei_ne40e():
@@ -944,11 +1034,26 @@ def huawei_ne40e():
 
 
 def huawei_s5735():
-    extras = [('console', 170, -8, 'CON', -15), ('led-green', 190, 8, 'SYS', 3),
-              ('led-off', 200, 8, 'MST', 3)]
-    return _rack('huawei-s5735', 'huawei', 442, 43.6, 220, 'CloudEngine S5735-L48T4S-A-V2', [
-        ('rj45', _grid(48, -195, 108), 1), ('sfp', _grid(4, 130, pitch=18), 49)], 0,
+    # Exact-SKU datasheet image hw-001.jpg (383 x 63): 442 mm body spans
+    # about 359 px => 1.231 mm/px. Four RJ45 banks of six columns and one
+    # 2x2 SFP bank are visible; odd/even rows follow Huawei's numbering rule.
+    cols = (15, 27, 39, 51, 63, 75, 92, 104, 117, 129, 141, 153,
+            170, 182, 194, 206, 218, 230, 248, 260, 272, 284, 296, 308)
+    xs = [round((x - 190.0) * (442 / 359), 1) for x in cols]
+    rj45 = _two_row(xs)
+    sfp = _two_row([round((x - 190.0) * (442 / 359), 1) for x in (326, 343)])
+    extras = [('console', 202, -8, 'CON', -15), ('led-green', 209, 8, 'SYS', 3),
+              ('led-off', 209, -8, 'MST', -15)]
+    # The fixed rear inlet ring projects 0.12 mm beyond the panel plane; use a
+    # 219.88 mm source shell so the assembled GLB preserves the published 220 mm.
+    sku = _rack('huawei-s5735', 'huawei', 442, 43.6, 219.88, 'CloudEngine S5735-L48T4S-A-V2', [
+        ('rj45', rj45, 1), ('sfp', sfp, 49)], 0,
         strip=True, extras=extras)
+    h = Hooks().run('front', 'rj45', 'eth', 1, rj45,
+                    [f'GigabitEthernet1/0/{i}' for i in range(1, 49)], 'rj45')
+    h.run('front', 'sfp', 'sfp', 49, sfp,
+          [f'GigabitEthernet1/0/{i}' for i in range(49, 53)], 'sfp', cage='sfp')
+    return _hooked(sku, h)
 
 
 def huawei_eg8145():
@@ -2314,18 +2419,28 @@ def ericsson_baseband_6648():
 
 
 def cisco_n93180yc_fx3():
-    # 1RU, 439 x 44 x 496 mm (Cisco N9300-FX3 data sheet / hardware guide: 43.9 x 4.4 x 49.6 cm), two PSU and four fan modules.
-    # V: 48 SFP28 + 6 QSFP28 on the front, PSUs / fans / management RJ45 / RS-232 console on the back, fan slots numbered 1 (left) to 4 (right).
-    # Every x/z offset, the PSU-left / fan-right order, the unmodelled USB and timing connectors are authored cues (UNVERIFIED).
-    sfp, qsfp = _grid(48, -190, pitch=12.6), _grid(6, 134, pitch=24)
+    # Hardware Installation Guide front drawing (715 x 164 px): the 439 mm
+    # body spans x=4..700 px => scale_factor=0.6307 mm/px. Twenty-four
+    # SFP28 columns use two rows, and three QSFP28 columns use two rows.
+    cols = [40.5 + 22.5 * i for i in range(12)] + [318.0 + 23.0 * i for i in range(12)]
+    xs = [round((x - 352.0) * (439 / 696), 1) for x in cols]
+    sfp = _two_row(xs)
+    qsfp = _two_row([round((x - 352.0) * (439 / 696), 1) for x in (599, 635, 671)])
     extras = [('led-green', -211, 8.2, '', 0), ('led-off', -211, -8.2, '', 0)]
-    return _r5_rack('cisco-n93180yc-fx3', 'cisco', 439, 44, 496, 'N9K-C93180YC-FX3',
-                    [('sfp28', sfp, 1), ('qsfp', qsfp, 49)], extras, 2, 4) | {
+    sku = _r5_rack('cisco-n93180yc-fx3', 'cisco', 439, 44, 496, 'N9K-C93180YC-FX3',
+                   [('sfp28', sfp, 1), ('qsfp', qsfp, 49)], extras, 2, 4) | {
         'rear_ports': {'rj45': [(-45, 0), (-20, 0)]}, 'bay_depth': 14,
         'rear_frus': {'psu': [-176.5, -100.5], 'fan': [71.5, 113.5, 155.5, 197.5]},  # fan 1 is the left-most (Cisco overview)
         'rear': [('text', -176.5, 19.4, 'PSU 1', 1.5, 'c', 'ink'), ('text', -100.5, 19.4, 'PSU 2', 1.5, 'c', 'ink'),
                  ('text', -45, 11, 'MGMT', 1.3, 'c', 'ink'), ('text', -20, 11, 'CON', 1.3, 'c', 'ink')]
                 + [('text', 71.5 + 42 * i, 19.4, f'FAN {i + 1}', 1.3, 'c', 'ink') for i in range(4)]}
+    h = Hooks().run('front', 'sfp28', 'sfp28', 1, sfp,
+                    [f'Ethernet1/{i}' for i in range(1, 49)], 'sfp', cage='sfp28')
+    h.run('front', 'qsfp', 'qsfp', 49, qsfp,
+          [f'Ethernet1/{i}' for i in range(49, 55)], 'sfp', cage='qsfp28')
+    h.port('rear', 'rj45', 'eth', 55, -45, 0, 'mgmt0', 'rj45', role='mgmt')
+    h.led('front', 'led_sys_status', -211, 15.0, 1.8, 1.8, palette='led-green')
+    return _hooked(sku, h)
 
 
 def nokia_ixr_d3l():

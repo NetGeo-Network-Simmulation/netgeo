@@ -7,6 +7,7 @@
       "id": "huawei-ma5800-x7-chassis",
       "display_name": "Huawei MA5800-X7 (OLT Chassis GPON/XGS-PON)",
       "vendor": "Huawei",
+      "fidelity": "verified",
       "vendor_options": ["Huawei"],
       "kind": "olt",
       "subcategory": "chassis",
@@ -16,10 +17,10 @@
       "default_mode": "sim",
       "emulation": { "available": false, "image": null, "ram_mb": null },
       "ports": [
-        {"pattern": "gpon0/1/{n}", "count": 16, "type": "gpon", "speed_mbps": 2488, "pon_standard": "GPON"},
-        {"pattern": "xgs0/2/{n}", "count": 8, "type": "gpon", "speed_mbps": 9953, "pon_standard": "XGS-PON"},
-        {"pattern": "10ge0/8/{n}", "count": 4, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"},
-        {"pattern": "10ge0/9/{n}", "count": 4, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"}
+        {"pattern": "gpon0/1/{n}", "count": 16, "base": 1, "type": "gpon", "speed_mbps": 2488, "pon_standard": "GPON"},
+        {"pattern": "xgs0/2/{n}", "count": 8, "base": 1, "type": "gpon", "speed_mbps": 9953, "pon_standard": "XGS-PON"},
+        {"pattern": "10ge0/8/{n}", "count": 4, "base": 1, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"},
+        {"pattern": "10ge0/9/{n}", "count": 4, "base": 1, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"}
       ],
       "snmp_oids": {
         "sysUpTime": "1.3.6.1.2.1.1.3.0",
@@ -27,7 +28,18 @@
         "ifHCInOctets": "1.3.6.1.2.1.31.1.1.1.6"
       },
       "power": { "typical_w": 1200, "max_w": 3000, "psu": "redundant-dc", "feed": "DC-48V" },
-      "physical": { "ru": 6, "form_factor": "modular-chassis", "service_slots": 7 },
+      "physical": {
+        "ru": 6,
+        "form_factor": "modular-chassis",
+        "service_slots": 7,
+        "width_mm": 442,
+        "depth_mm": 268.7,
+        "height_mm": 263.9,
+        "width_with_iec_ears_mm": 482.6,
+        "width_with_etsi_ears_mm": 535,
+        "weight_g_max": 26000,
+        "rack_ears": "IEC 482.6mm / ETSI 535mm optional"
+      },
       "ftth": {
         "pon_ports_per_board": 16,
         "max_pon_boards": 7,
@@ -37,25 +49,35 @@
         "tx_power_dbm": { "gpon_class_b+": 3.0, "xgs_n1": 4.0 }
       },
       "slots": [
-        {"id": "gpio", "slot_type": "universal-interface", "group": "gpio", "accepts": ["linecard"], "form_factor": "MA5800-GPIO", "name_prefix": "0"},
-        {"id": "svc1", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "1", "default_module": "H901GPHF"},
-        {"id": "svc2", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "2", "default_module": "H901TWED"},
-        {"id": "svc3", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "3"},
-        {"id": "svc4", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "4"},
-        {"id": "svc5", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "5"},
-        {"id": "svc6", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "6"},
-        {"id": "svc7", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "7"},
-        {"id": "ctl1", "slot_type": "control", "group": "control", "accepts": ["rsp"], "form_factor": "MA5800-CTRL", "name_prefix": "8", "default_module": "H901MPLB"},
-        {"id": "ctl2", "slot_type": "control", "group": "control", "accepts": ["rsp"], "form_factor": "MA5800-CTRL", "name_prefix": "9", "default_module": "H901MPLB"},
-        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"], "name_prefix": "10", "default_module": "H901PILA"},
-        {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"], "name_prefix": "11", "default_module": "H901PILA"},
-        {"id": "fan1", "slot_type": "fan", "group": "cooling", "accepts": ["fan"], "default_module": "H901FMMA"}
+        {"id": "gpio", "slot_type": "universal-interface", "group": "gpio", "accepts": ["linecard"], "form_factor": "MA5800-GPIO", "name_prefix": "0", "hot_swappable": true},
+        {"id": "svc1", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "1", "default_module": "H901GPHF", "hot_swappable": true},
+        {"id": "svc2", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "2", "default_module": "H901TWED", "hot_swappable": true},
+        {"id": "svc3", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "3", "hot_swappable": true},
+        {"id": "svc4", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "4", "hot_swappable": true},
+        {"id": "svc5", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "5", "hot_swappable": true},
+        {"id": "svc6", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "6", "hot_swappable": true},
+        {"id": "svc7", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "7", "hot_swappable": true},
+        {"id": "ctl1", "slot_type": "control", "group": "control", "accepts": ["rsp"], "form_factor": "MA5800-CTRL", "name_prefix": "8", "default_module": "H901MPLB", "hot_swappable": true},
+        {"id": "ctl2", "slot_type": "control", "group": "control", "accepts": ["rsp"], "form_factor": "MA5800-CTRL", "name_prefix": "9", "default_module": "H901MPLB", "hot_swappable": true},
+        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"], "name_prefix": "10", "default_module": "H901PILA", "hot_swappable": true},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"], "name_prefix": "11", "default_module": "H901PILA", "hot_swappable": true},
+        {"id": "fan1", "slot_type": "fan", "group": "cooling", "accepts": ["fan"], "default_module": "H901FMMA", "hot_swappable": true}
       ],
       "field_provenance": {
         "ru": {
           "status": "V",
           "source": "https://e.huawei.com/en/products/optical-access/ma5800",
           "note": "corrected 2026-10-10 from 8 RU to 6 RU; source height 263.9 mm (V) = about 6 RU (the page does not state 6U for X7): https://e.huawei.com/en/products/optical-access/ma5800."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "442 x 268.7 x 263.9 mm (W x D x H) excluding mounting ears; IEC ears 482.6 mm, ETSI ears 535 mm; maximum weight 26 kg."
+        },
+        "port_positions": {
+          "status": "V",
+          "source": "https://e-file.huawei.com/marketingcloud/pep/asset/2000000101/images/products/optical-access/ma5800/overview-3.png",
+          "note": "Official MA5800-X7 front image, 848 x 450 px. Slot 0 is the top row, slots 1-7 are seven stacked service rows, and slots 8-9 are the bottom two control rows; each board's connector bank positions were measured."
         },
         "port_inventory": {
           "status": "V",
@@ -77,6 +99,11 @@
           "source": "https://e.huawei.com/en/products/optical-access/ma5800",
           "note": "Dual backup DC power boards (slots 10, 11), operating range -38.4 to -72 V DC, nominal -48/-60 V, maximum input current 40 A."
         },
+        "hot_swappable": {
+          "status": "V",
+          "source": "https://e.huawei.com/cn/products/optical-access/ma5800",
+          "note": "Huawei lists control, service, power and fan boards as supporting hot swap."
+        },
         "psu_slots": {
           "status": "V",
           "source": "https://e.huawei.com/en/products/optical-access/ma5800",
@@ -90,7 +117,7 @@
         "slots": {
           "status": "V",
           "source": "https://e.huawei.com/en/products/optical-access/ma5800",
-          "note": "Shelf slot map from the Huawei MA5800 page as cited by the pack: universal interface board slot 0, service or upstream interface boards slots 1-7, control boards slots 8-9, power boards slots 10-11. slots[] are declared in slot-number order; the physical left-to-right / top-to-bottom arrangement of the X7 is not published (UNVERIFIED)."
+          "note": "Shelf slot map: universal interface board slot 0, service or upstream interface boards slots 1-7, control boards slots 8-9, power boards slots 10-11. The official front image shows slot 0 above seven stacked service rows and slots 8-9 as the bottom two rows."
         },
         "fan_slots": {
           "status": "UNVERIFIED",
@@ -109,6 +136,7 @@
       "id": "huawei-ma5800-x2",
       "display_name": "Huawei SmartAX MA5800-X2 (Compact OLT Chassis)",
       "vendor": "Huawei",
+      "fidelity": "verified",
       "vendor_options": ["Huawei"],
       "kind": "olt",
       "subcategory": "olt-chassis-compact",
@@ -118,18 +146,18 @@
       "default_mode": "sim",
       "emulation": { "available": false, "image": null, "ram_mb": null },
       "ports": [
-        {"pattern": "gpon0/1/{n}", "count": 16, "type": "gpon", "speed_mbps": 2488, "pon_standard": "GPON"},
-        {"pattern": "xgs0/2/{n}", "count": 8, "type": "gpon", "speed_mbps": 9953, "pon_standard": "XGS-PON"},
-        {"pattern": "10ge0/3/{n}", "count": 4, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"},
-        {"pattern": "10ge0/4/{n}", "count": 4, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"}
+        {"pattern": "gpon0/1/{n}", "count": 16, "base": 1, "type": "gpon", "speed_mbps": 2488, "pon_standard": "GPON"},
+        {"pattern": "xgs0/2/{n}", "count": 8, "base": 1, "type": "gpon", "speed_mbps": 9953, "pon_standard": "XGS-PON"},
+        {"pattern": "10ge0/3/{n}", "count": 4, "base": 1, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"},
+        {"pattern": "10ge0/4/{n}", "count": 4, "base": 1, "type": "sfp", "speed_mbps": 10000, "cage": "sfp+"}
       ],
       "slots": [
-        {"id": "svc1", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "1", "default_module": "H901GPHF"},
-        {"id": "svc2", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "2", "default_module": "H901TWED"},
-        {"id": "ctl1", "slot_type": "control", "group": "control", "accepts": ["rsp"], "form_factor": "MA5800-CTRL", "name_prefix": "3", "default_module": "H901MPSC"},
-        {"id": "ctl2", "slot_type": "control", "group": "control", "accepts": ["rsp"], "form_factor": "MA5800-CTRL", "name_prefix": "4", "default_module": "H901MPSC"},
-        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"], "name_prefix": "0"},
-        {"id": "fan1", "slot_type": "fan", "group": "cooling", "accepts": ["fan"], "default_module": "H901FMSA"}
+        {"id": "svc1", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "1", "default_module": "H901GPHF", "hot_swappable": true},
+        {"id": "svc2", "slot_type": "service", "group": "service", "accepts": ["pon-board", "linecard"], "form_factor": "MA5800-SVC", "name_prefix": "2", "default_module": "H901TWED", "hot_swappable": true},
+        {"id": "ctl1", "slot_type": "control", "group": "control", "accepts": ["rsp"], "form_factor": "MA5800-CTRL", "name_prefix": "3", "default_module": "H901MPSC", "hot_swappable": true},
+        {"id": "ctl2", "slot_type": "control", "group": "control", "accepts": ["rsp"], "form_factor": "MA5800-CTRL", "name_prefix": "4", "default_module": "H901MPSC", "hot_swappable": true},
+        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"], "name_prefix": "0", "hot_swappable": true},
+        {"id": "fan1", "slot_type": "fan", "group": "cooling", "accepts": ["fan"], "default_module": "H901FMSA", "hot_swappable": true}
       ],
       "capacity": {
         "gpon_family_ports_max": 32,
@@ -161,13 +189,22 @@
         "slot_identities": { "status": "V", "source": "https://e.huawei.com/en/products/optical-access/ma5800" },
         "capacity": { "status": "V", "source": "https://e.huawei.com/en/products/optical-access/ma5800" },
         "input_current_voltage": { "status": "V", "source": "https://e.huawei.com/en/products/optical-access/ma5800" },
-        "card_layout": { "status": "UNVERIFIED", "source": "https://e.huawei.com/en/products/optical-access/ma5800" },
+        "card_layout": {
+          "status": "V",
+          "source": "https://e-file.huawei.com/marketingcloud/pep/asset/2000000101/images/products/optical-access/ma5800/overview-2.png",
+          "note": "Official MA5800-X2 front image, 848 x 450 px: control slots 3 and 4 occupy the upper row side by side; service slots 1 and 2 are the two lower rows. Connector banks were measured within those card faces."
+        },
         "leds": { "status": "UNVERIFIED", "source": "https://e.huawei.com/en/products/optical-access/ma5800" },
         "wattage": { "status": "UNVERIFIED", "source": "https://e.huawei.com/en/products/optical-access/ma5800" },
         "slots": {
           "status": "V",
           "source": "https://e.huawei.com/en/products/optical-access/ma5800",
-          "note": "Slot map from the Huawei MA5800 page (previously the legacy slot map in this entry): control slots 3-4, service or upstream slots 1-2, power slot 0, no universal interface board. slots[] are in slot-number order; the physical arrangement is not published (see card_layout)."
+          "note": "Slot map: control slots 3-4, service or upstream slots 1-2, power slot 0, no universal interface board. The official front image shows the two control cards side by side above the two stacked service cards."
+        },
+        "hot_swappable": {
+          "status": "V",
+          "source": "https://e.huawei.com/cn/products/optical-access/ma5800",
+          "note": "Huawei lists control, service, power and fan boards as supporting hot swap."
         },
         "psu_slots": {
           "status": "V",

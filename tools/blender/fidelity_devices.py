@@ -593,6 +593,9 @@ def _build_rollout(key, out):
         if kind == 'nim':
             front.hole(fx.rect_poly(x, z, w, h, chamfer=.8))
             anchors.append(('slot_nim0', (x, f0 + .1, z)))
+        elif kind == 'pim':
+            front.hole(fx.rect_poly(x, z, w, h, chamfer=.8))
+            anchors.append(('slot_pim0', (x, f0 + .1, z)))
         elif kind == 'card' and bay_index not in bay_faces:
             # RC4 round 3: a card bay is a board set 3 mm into the shelf with ejector levers, captive screws and two
             # status LEDs (all inside the envelope), not a flush painted blank.
@@ -668,25 +671,79 @@ def _build_rollout(key, out):
 
 
 def build_asr9006(out):
-    """ASR 9006: fan-tray band, a recessed card cage holding two RSPs and four line-card slots, air-filter band.
-    Cards are real panels set 4 mm behind the plate: ejector levers, RJ45/USB on the RSPs, 24 SFP+ on LC0."""
+    """ASR 9006: Cisco Figure 19 slot order, bottom RSPs, LC0 with 24 SFP+,
+    and the two fan trays / four-module power shelf measured from the overview."""
     sku = spec.asr9006()
     m = fx.Model(sku['prefix'], sku)
-    f0, r0 = -sku['L'] / 2, sku['L'] / 2
+    # Recess the card plane by the 3 mm SFP face protrusion so the installed
+    # line card, not a disconnected connector, sets the published 559 mm extent.
+    f0, r0 = -sku['L'] / 2 + 3.0, sku['L'] / 2
     front, rear = _chassis(m, sku, f0, r0)
     _ears(m, sku, f0, spec.SKINS['cisco']['ear'])
-    fx.socket(front, 0, 0, 396, 304, depth=90)
-    slot_ids = ('rsp0', 'rsp1', 'lc0', 'lc1', 'lc2', 'lc3')
     anchors = []
-    for slot_id, (_, cx, _) in zip(slot_ids, sku['cards']):
-        # Flush guide rails remain part of the chassis; cards mount independently.
-        for z in (147, -147):
-            m.box('nickel-dark', (cx, f0 + 2.8, z), (58, 5.6, 4), skip='+y')
-        anchors.append((f'slot_{slot_id}', (cx, f0 + .1, 0)))
-    anchors += [(name, (x, r0, z)) for name, x, z in sku.get('rear_anchors', ())]  # PSU / fan tray bays (V count, mm authored)
+    for kind, cx, cz, _name in sku['cards']:
+        for z in (cz - 15, cz + 15):
+            m.box('nickel-dark', (cx, f0 + 2.8, z), (380, 5.6, 2), skip='+y')
+        if kind in ('lc24', 'rsp'):
+            for edge_x in (-188, 188):
+                m.box('drive-handle', (edge_x, f0 - .8, cz), (3.0, 2.0, 20), skip='-y')
+            fx.led(fx.Plane(m, f0 - .3, -1), 181, cz + 10, 'led-green', r=.9, proud=.2)
+    for x, z in sku['line_ports']:
+        fx.sfp_cage(front, x, z, populated='lc')
+    for points in sku['rsp_ports'].values():
+        for x, z in points:
+            fx.rj45(front, x, z)
+    for i, x in enumerate((-119.0, 6.0), 1):
+        fx.fan_tray(front, x, 161, 130, 82, 34.0, blades=7)
+    for i, x in enumerate((-165.0, -55.0, 55.0, 165.0), 1):
+        fx.psu_module(front, x, -198, 100, 30, 2.5)
+    anchors += [(name, (x, f0 + .1, z)) for name, x, z in sku.get('front_anchors', ())]
     fx.logo(front, sku)
     for p in (front, rear):
         p.build()
+    _emit_hooks(m, sku, front, rear)
+    objs = m.finish(fx.make_materials(sku['prefix'], sku['skin']))
+    for name, location in anchors:
+        anchor = bpy.data.objects.new(name, None)
+        anchor.empty_display_type = 'PLAIN_AXES'
+        anchor.location = Vector(location) * .001
+        bpy.context.scene.collection.objects.link(anchor)
+        objs.append(anchor)
+    fx.export(objs, out)
+    return objs
+
+
+def build_stacked_olt(key, out):
+    """MA5800 X7/X2 shelf using the measured horizontal card-row layout.
+
+    PON and uplink ports are hosted on the declared default boards, so their
+    hooks sit on those board faces rather than inventing fixed chassis ports.
+    """
+    sku = spec.SKUS[key]()
+    m = fx.Model(sku['prefix'], sku)
+    f0, r0 = -sku['L'] / 2 + 1.7, sku['L'] / 2
+    front, rear = _chassis(m, sku, f0, r0)
+    if sku['W'] < 480:
+        _ears(m, sku, f0, spec.SKINS[sku['skin']]['ear'])
+    anchors = []
+    for slot_id, x, z, w, h in sku['module_slots']:
+        front.hole(fx.rect_poly(x, z, w, h, chamfer=.6))
+        m.box('blank-plate', (x, f0 + 2.1, z), (w - 2.0, 1.2, h - 2.0), skip='-y')
+        for edge_x in (x - w / 2 + 4.0, x + w / 2 - 4.0):
+            m.box('drive-handle', (edge_x, f0 - .7, z), (2.8, 2.0, h * .58), skip='-y')
+        anchors.append((f'slot_{slot_id}', (x, f0 + .1, z)))
+    for kind, x, z in sku.get('port_draws', ()):
+        fx.sfp_cage(front, x, z)
+    for i, (x, z) in enumerate(sku.get('rear_frus', {}).get('psu', ()), 1):
+        rear.hole(fx.rect_poly(x, z, *sku.get('psu_wh', (48, 34))))
+        anchors.append((f'psu_bay_{i}', (x, r0, z)))
+    for i, (x, z) in enumerate(sku.get('rear_frus', {}).get('fan', ()), 1):
+        rear.hole(fx.rect_poly(x, z, *sku.get('fan_wh', (70, 34))))
+        anchors.append((f'fan_bay_{i}', (x, r0, z)))
+    _extras(front, sku.get('extras', ()))
+    for panel in (front, rear):
+        panel.build()
+    _emit_hooks(m, sku, front, rear)
     objs = m.finish(fx.make_materials(sku['prefix'], sku['skin']))
     for name, location in anchors:
         anchor = bpy.data.objects.new(name, None)
@@ -1193,8 +1250,8 @@ BUILDERS = {
     'ltap': (_rollout('ltap'), os.path.join('brands', 'mikrotik', 'ltap-lte7-kit.glb')),
     'icx7850': (build_icx7850, os.path.join('brands', 'ruckus', 'icx7850-32q.glb')),
     'huawei-bbu5900': (_rollout('huawei-bbu5900'), os.path.join('brands', 'huawei', 'bbu5900.glb')),
-    'huawei-ma5800-x7': (_rollout('huawei-ma5800-x7'), os.path.join('brands', 'huawei', 'ma5800-x7.glb')),
-    'huawei-ma5800-x2': (_rollout('huawei-ma5800-x2'), os.path.join('brands', 'huawei', 'ma5800-x2.glb')),
+    'huawei-ma5800-x7': (lambda out: build_stacked_olt('huawei-ma5800-x7', out), os.path.join('brands', 'huawei', 'ma5800-x7.glb')),
+    'huawei-ma5800-x2': (lambda out: build_stacked_olt('huawei-ma5800-x2', out), os.path.join('brands', 'huawei', 'ma5800-x2.glb')),
     'huawei-ne40e': (_rollout('huawei-ne40e'), os.path.join('brands', 'huawei', 'ne40e-m2k.glb')),
     'huawei-s5735': (_rollout('huawei-s5735'), os.path.join('brands', 'huawei', 's5735-l48t4s-a-v2.glb')),
     'huawei-eg8145': (_rollout('huawei-eg8145'), os.path.join('brands', 'huawei', 'eg8145x6-10.glb')),

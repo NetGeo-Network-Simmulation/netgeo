@@ -6,6 +6,7 @@
       "id": "cisco-asr9006-core",
       "display_name": "Cisco ASR 9006 (IOS-XR)",
       "vendor": "Cisco",
+      "fidelity": "verified",
       "vendor_options": [
         "Cisco"
       ],
@@ -37,6 +38,7 @@
         {
           "pattern": "TenGigE0/0/0/{n}",
           "count": 24,
+          "base": 0,
           "type": "sfp",
           "cage": "sfp+",
           "speed_mbps": 10000
@@ -44,12 +46,14 @@
         {
           "pattern": "MgmtEth0/RSP0/CPU0/{n}",
           "count": 2,
+          "base": 0,
           "type": "eth",
           "speed_mbps": 1000
         },
         {
           "pattern": "MgmtEth0/RSP1/CPU0/{n}",
           "count": 2,
+          "base": 0,
           "type": "eth",
           "speed_mbps": 1000
         }
@@ -63,8 +67,12 @@
       "physical": {
         "ru": 10,
         "form_factor": "modular-chassis",
+        "width_mm": 444.5,
+        "depth_mm": 559,
+        "height_mm": 441,
         "line_card_slots": 4,
-        "rsp_slots": 2
+        "rsp_slots": 2,
+        "fans": 12
       },
       "slots": [
         {"id": "lc0", "slot_type": "line-card", "position": "front", "form_factor": "ASR9K-LC", "name_prefix": "0/0", "accepts": ["linecard"], "default_module": "A9K-24X10GE-1G-SE"},
@@ -73,12 +81,12 @@
         {"id": "lc3", "slot_type": "line-card", "position": "front", "form_factor": "ASR9K-LC", "name_prefix": "0/3", "accepts": ["linecard"]},
         {"id": "rsp0", "slot_type": "rsp", "position": "front", "form_factor": "ASR9K-RSP", "name_prefix": "0/RSP0", "accepts": ["rsp"], "default_module": "A9K-RSP5-SE"},
         {"id": "rsp1", "slot_type": "rsp", "position": "front", "form_factor": "ASR9K-RSP", "name_prefix": "0/RSP1", "accepts": ["rsp"], "default_module": "A9K-RSP5-SE"},
-        {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]},
-        {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]},
-        {"id": "psu3", "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]},
-        {"id": "psu4", "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]},
-        {"id": "fan1", "slot_type": "fan", "position": "rear", "group": "cooling", "accepts": ["fan"]},
-        {"id": "fan2", "slot_type": "fan", "position": "rear", "group": "cooling", "accepts": ["fan"]}
+        {"id": "psu1", "slot_type": "psu", "position": "front", "group": "power", "hot_swappable": true, "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "position": "front", "group": "power", "hot_swappable": true, "accepts": ["psu"]},
+        {"id": "psu3", "slot_type": "psu", "position": "front", "group": "power", "hot_swappable": true, "accepts": ["psu"]},
+        {"id": "psu4", "slot_type": "psu", "position": "front", "group": "power", "hot_swappable": true, "accepts": ["psu"]},
+        {"id": "fan1", "slot_type": "fan", "position": "front", "group": "cooling", "hot_swappable": true, "accepts": ["fan"]},
+        {"id": "fan2", "slot_type": "fan", "position": "front", "group": "cooling", "hot_swappable": true, "accepts": ["fan"]}
       ],
       "field_provenance": {
         "slots": {
@@ -90,6 +98,16 @@
           "status": "V",
           "source": "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/data_sheet_c78-501767.html",
           "note": "Datasheet: height 17.50 in (444.5 mm) = 10 RU; chassis has 4 line-card slots + 2 RSP slots (6 physical slots; modelled separately as physical.line_card_slots 4 / rsp_slots 2 and in slots[]: lc0-lc3, rsp0-rsp1)."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/iosxr/asr9000/hardware-install/overview-reference/b-asr9k-overview-reference-guide.pdf",
+          "note": "444.5 mm rack front, 441 mm chassis height and 559 mm chassis depth (22.0 in); cable-management/front-cover protrusions are excluded."
+        },
+        "port_positions": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/iosxr/asr9000/hardware-install/overview-reference/b-asr9k-overview-reference-guide.pdf",
+          "note": "ASR 9006 slot-ID drawing gives slots 0-1 as RSP0/RSP1 and slots 2-5 as line cards 0-3. The installed A9K-24X10GE-1G-SE front figure gives 24 SFP+ cages; the RSP5 front figure clusters two management RJ45 ports. Positions were measured from the official drawings."
         },
         "port_inventory": {
           "status": "UNVERIFIED",
@@ -115,6 +133,11 @@
           "status": "V",
           "source": "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/data_sheet_c78-501767.html",
           "note": "One power tray with up to 4 hot-swap modules (V2 bundles ASR-9006-AC-V2 / ASR-9006-DC-V2: 3 kW AC or 2.1 kW DC; the V1 bundles up to 3 modules are end of sale); AC 200-240 V, DC -40 to -72 V."
+        },
+        "hot_swappable": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/iosxr/asr9000/hardware-install/overview-reference/b-asr9k-overview-reference-guide.pdf",
+          "note": "Power modules are hot-swappable in the ASR 9006 power tray; the two fan trays are field-replaceable."
         },
         "psu_slots": {
           "status": "V",
@@ -765,6 +788,7 @@
       "id": "cisco-c8235-e-g2-access",
       "display_name": "Cisco C8235-E-G2 Secure Router (IOS-XE)",
       "vendor": "Cisco",
+      "fidelity": "verified",
       "vendor_options": [
         "Cisco"
       ],
@@ -794,12 +818,14 @@
         {
           "pattern": "TwoPointFiveGigE0/0/{n}",
           "count": 2,
+          "base": 1,
           "type": "eth",
           "speed_mbps": 2500
         },
         {
           "pattern": "GigabitEthernet0/0/{n}-sfp",
           "count": 2,
+          "base": 1,
           "type": "sfp",
           "speed_mbps": 10000,
           "cage": "sfp+"
@@ -821,7 +847,13 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-modular"
+        "form_factor": "1U-modular",
+        "width_mm": 438.2,
+        "depth_mm": 300,
+        "height_mm": 43.9,
+        "fans": 2,
+        "optional_fans": 1,
+        "airflow": "front-to-back"
       },
       "slots": [
         {"id": "nim0", "slot_type": "nim", "position": "front", "form_factor": "NIM", "name_prefix": "0/1", "accepts": ["nim"]},
@@ -837,6 +869,16 @@
           "status": "V",
           "source": "https://www.cisco.com/c/dam/en/us/products/collateral/routers/secure-routers/8200-series-secure-routers-ds.pdf",
           "note": "Current datasheet: 1 RU and 438.2 x 300 x 43.9 mm W x D x H. C8235-E-G2 replaces the C8200-1N-4T lead because Cisco EOL15955 now names C8235-E-G2 as its migration product."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/dam/en/us/products/collateral/routers/secure-routers/8200-series-secure-routers-ds.pdf",
+          "note": "438.2 x 300 x 43.9 mm (W x D x H), current data sheet."
+        },
+        "port_positions": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/dam/en/us/products/collateral/routers/secure-routers/8200-series-secure-routers-ds.pdf",
+          "note": "Official Figure 1 front view, scale_factor=0.4588 mm/px from the 438.2 mm body; two 2.5GE RJ45 centres and two SFP+ cage centres measured from the labelled callouts."
         },
         "port_inventory": {
           "status": "V",

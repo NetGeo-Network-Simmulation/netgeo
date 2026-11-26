@@ -173,10 +173,9 @@ def test_ma5800_x2_uses_only_primary_per_field_provenance():
     x2 = next(item for item in source["devices"] if item["id"] == "huawei-ma5800-x2")
     fields = x2["field_provenance"]
     assert {item["status"] for item in fields.values()} <= {"V", "V(2nd)", "UNVERIFIED"}
-    assert {item["source"] for item in fields.values()} == {
-        "https://e.huawei.com/en/products/optical-access/ma5800"
-    }
-    assert fields["card_layout"]["status"] == "UNVERIFIED"
+    assert all(item["source"].startswith(("https://e.huawei.com/", "https://e-file.huawei.com/"))
+               for item in fields.values())
+    assert fields["card_layout"]["status"] == "V"
     assert fields["leds"]["status"] == "UNVERIFIED"
     manifest = next(pack for pack in dt.list_packs() if pack["id"] == "olt")
     assert manifest["assets"]["chassis-huawei-ma5800-x2"]["body"] == (
@@ -191,9 +190,10 @@ def test_s5735_v2_pack_entry_has_per_field_provenance_and_exact_envelope():
     assert {item["status"] for item in fields.values()} <= {"V", "V(2nd)", "UNVERIFIED"}
     assert all(item["source"].startswith(("https://support.huawei.com/", "https://e.huawei.com/"))
                for item in fields.values())
-    for name in ("led_order", "fan_position", "port_pitch_and_offsets", "rack_ears",
-                 "port_ordinal_to_cell_mapping", "sfp_port_numbers"):
+    for name in ("led_order", "fan_position", "rack_ears"):
         assert fields[name]["status"] == "UNVERIFIED"
+    for name in ("port_pitch_and_offsets", "port_ordinal_to_cell_mapping", "sfp_port_numbers"):
+        assert fields[name]["status"] == "V"
     assert fields["port_numbering_rule"]["status"] == "V"
     assert [(p["type"], p["count"]) for p in entry["ports"]] == [("eth", 48), ("sfp", 4)]
 
