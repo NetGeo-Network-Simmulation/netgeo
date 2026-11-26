@@ -15,6 +15,7 @@ import { Layers, ChevronRight, X, Lock, WifiOff } from 'lucide-react';
 import { useMapStore } from '@/store/mapStore';
 import { GIS_GROUPS, GIS_LAYERS, type GisLayerGroup } from '@/config/gisLayers';
 import { cn } from '@/lib/cn';
+import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
 
 export function GisLayerPanel() {
   const open = useMapStore((s) => s.gisPanelOpen);
@@ -22,6 +23,10 @@ export function GisLayerPanel() {
   const gisLayers = useMapStore((s) => s.gisLayers);
   const toggleLayer = useMapStore((s) => s.toggleGisLayer);
   const setOpacity = useMapStore((s) => s.setGisLayerOpacity);
+  const dock = useDock('map-gis-layers', {
+    mode: 'docked',
+    rect: { x: window.innerWidth - 336, y: 96, w: 320, h: Math.max(260, Math.min(620, window.innerHeight - 184)) },
+  });
 
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(GIS_GROUPS.map((g) => [g.group, g.collapsed])),
@@ -64,30 +69,29 @@ export function GisLayerPanel() {
 
   const layersFor = (group: GisLayerGroup) => GIS_LAYERS.filter((l) => l.group === group);
 
-  return (
-    <aside
-      role="region"
-      aria-label="GIS layers"
-      className="pointer-events-auto w-72 animate-fade-in"
+  const body = (
+    <div
+      ref={panelRef}
+      style={dock.mode === 'docked' ? { maxHeight: maxHeight ?? undefined } : undefined}
+      className="glass-strong flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg"
     >
-      <div
-        ref={panelRef}
-        style={{ maxHeight: maxHeight ?? undefined }}
-        className="glass-strong flex max-h-[70vh] flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg"
-      >
         {/* Header */}
-        <div className="flex items-center gap-2 border-b border-fg/10 px-3 py-2">
+        <div data-dock-drag className="flex items-center gap-2 border-b border-fg/10 px-3 py-2">
           <Layers className="h-4 w-4 text-fg" />
           <h2 className="text-xs font-medium text-fg/70">
             GIS Layers
           </h2>
-          <button
-            onClick={() => togglePanel(false)}
-            aria-label="Close layer panel"
-            className="ml-auto grid h-6 w-6 place-items-center rounded text-fg/50 hover:bg-fg/10 hover:text-fg"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
+          <div className="ml-auto flex items-center gap-1">
+            {dock.mode === 'floating' && <CollapseToggle collapsed={dock.collapsed} onChange={dock.setCollapsed} />}
+            <DockToggle mode={dock.mode} onChange={dock.setMode} edge="right" />
+            <button
+              onClick={() => togglePanel(false)}
+              aria-label="Close layer panel"
+              className="grid h-6 w-6 place-items-center rounded text-fg/50 hover:bg-fg/10 hover:text-fg"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
 
         {/* Layer tree */}
@@ -194,7 +198,32 @@ export function GisLayerPanel() {
         <p className="border-t border-fg/10 px-3 py-1.5 text-[9px] text-fg/30">
           Layers stack above the basemap. Disabled rows await a data provider.
         </p>
-      </div>
+    </div>
+  );
+
+  if (dock.mode === 'floating') {
+    return (
+      <FloatingWindow
+        label="GIS layers"
+        rect={dock.rect}
+        onRect={dock.setRect}
+        collapsed={dock.collapsed}
+        onClose={() => togglePanel(false)}
+        panel="map-gis-layers"
+      >
+        {body}
+      </FloatingWindow>
+    );
+  }
+  return (
+    <aside
+      role="region"
+      aria-label="GIS layers"
+      data-occupant
+      data-docked="right"
+      className="pointer-events-auto w-72 animate-fade-in"
+    >
+      {body}
     </aside>
   );
 }

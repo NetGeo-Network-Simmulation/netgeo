@@ -11,6 +11,7 @@ import { zc } from '@/theme/z';
 import { useFiberStore } from '@/store/fiberStore';
 import { useUiStore } from '@/store/uiStore';
 import { fiberApi, type BomItem, type LossBudget } from '@/api/client';
+import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
 import { GPON_LABEL, fmtKm } from './fiberLogic';
 
 function Row({ label, value, strong, tone }: { label: string; value: string; strong?: boolean; tone?: 'ok' | 'bad' }) {
@@ -136,6 +137,10 @@ export function FiberBudgetPanel() {
   const bomOpen = useUiStore((s) => s.activeModal === 'fiberDetail');
   const [bom, setBom] = useState<BomItem[] | null>(null);
   const [actErr, setActErr] = useState<string | null>(null);
+  const dock = useDock('fiber-budget', {
+    mode: 'docked',
+    rect: { x: window.innerWidth - 392, y: 72, w: 380, h: Math.max(240, Math.min(620, window.innerHeight - 160)) },
+  });
 
   async function openBom() {
     if (!projectId) return;
@@ -162,13 +167,9 @@ export function FiberBudgetPanel() {
     }
   }
 
-  return (
-    <aside
-      role="region"
-      aria-label="Optical Budget"
-      className={cn('glass-strong pointer-events-auto absolute right-0 top-0 flex h-full w-[380px] max-w-[85vw] flex-col border-l border-fg/12 shadow-glass-lg', zc.workspace)}
-    >
-      <div className="flex items-center gap-2 border-b border-fg/10 px-4 py-3">
+  const body = (
+    <>
+      <div data-dock-drag className="flex items-center gap-2 border-b border-fg/10 px-4 py-3">
         <Cable className="h-4 w-4 text-fg" />
         <h2 className="truncate text-sm font-semibold text-fg/85">{path ? path.name : 'Optical Budget'}</h2>
         {path && (
@@ -176,6 +177,10 @@ export function FiberBudgetPanel() {
             {GPON_LABEL[path.gpon_class]}
           </span>
         )}
+        <div className={cn('flex items-center gap-1', !path && 'ml-auto')}>
+          {dock.mode === 'floating' && <CollapseToggle collapsed={dock.collapsed} onChange={dock.setCollapsed} />}
+          <DockToggle mode={dock.mode} onChange={dock.setMode} edge="right" />
+        </div>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
@@ -220,6 +225,31 @@ export function FiberBudgetPanel() {
       {actErr && <p className="px-4 pb-2 text-[11px] text-danger">{actErr}</p>}
 
       {bomOpen && <BomModal items={bom} error={actErr} onClose={() => useUiStore.getState().closeModal()} />}
+    </>
+  );
+
+  if (dock.mode === 'floating') {
+    return (
+      <FloatingWindow
+        label="Optical budget"
+        rect={dock.rect}
+        onRect={dock.setRect}
+        collapsed={dock.collapsed}
+        panel="fiber-budget"
+      >
+        {body}
+      </FloatingWindow>
+    );
+  }
+  return (
+    <aside
+      role="region"
+      aria-label="Optical Budget"
+      data-occupant
+      data-docked="right"
+      className={cn('glass-strong pointer-events-auto absolute right-0 top-0 flex h-full w-[380px] max-w-[85vw] flex-col border-l border-fg/12 shadow-glass-lg', zc.workspace)}
+    >
+      {body}
     </aside>
   );
 }

@@ -35,6 +35,7 @@ import { cn } from '@/lib/cn';
 import { DeviceName } from '@/components/ui/DeviceName';
 import { isEmulatedRouterNos } from '@/lib/emulNos';
 import { kindLabel } from '@/components/icons/NetworkDeviceIcon';
+import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
 
 type Tab = 'running' | 'diff' | 'export';
 
@@ -87,6 +88,10 @@ export function ConfigWorkspace() {
   const [vendor, setVendor] = useState('');
   const [copied, setCopied] = useState(false);
   const [applyState, setApplyState] = useState<{ key: string; version: number; status: 'applying' | 'applied' | 'failed'; error?: string } | null>(null);
+  const devicesDock = useDock('config-devices', {
+    mode: 'docked',
+    rect: { x: window.innerWidth - 312, y: 76, w: 296, h: Math.max(240, Math.min(620, window.innerHeight - 164)) },
+  });
   const applying = useRef(false);
   const selectionKey = useRef('');
   const selectionVersion = useRef(0);
@@ -198,6 +203,37 @@ export function ConfigWorkspace() {
       toast.error('Export failed. Try again.');
     }
   };
+
+  const devicesBody = (
+    <>
+      <div data-dock-drag className="border-b border-fg/10 p-3">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-fg/85">Devices</span>
+          <span className="mr-auto rounded-full bg-fg/8 px-2 py-0.5 text-[10px] text-fg/60">{nodes.length}</span>
+          {devicesDock.mode === 'floating' && (
+            <CollapseToggle collapsed={devicesDock.collapsed} onChange={devicesDock.setCollapsed} />
+          )}
+          <DockToggle mode={devicesDock.mode} onChange={devicesDock.setMode} edge="right" />
+        </div>
+      </div>
+      <div className="ng-scroll flex-1 overflow-y-auto p-1.5" role="listbox" aria-label="Devices">
+        {isLoading ? (
+          <p className="p-3 text-xs text-fg/40">Loading devices…</p>
+        ) : nodes.length === 0 ? (
+          <p className="p-3 text-xs text-fg/60">This project has no devices yet.</p>
+        ) : (
+          nodes.map((n) => (
+            <DeviceRow
+              key={n.id}
+              node={n}
+              active={n.id === nodeId}
+              onSelect={() => setSelectedId(n.id)}
+            />
+          ))
+        )}
+      </div>
+    </>
+  );
 
   return (
     <div className="absolute inset-0 flex gap-3 bg-surface p-3 pl-[116px] font-sans">
@@ -322,32 +358,25 @@ export function ConfigWorkspace() {
 
       {/* Device inspector lives on the right so the editor remains the visual
           anchor and the centered NavigationRail never obscures device names. */}
-      <aside className="flex w-56 shrink-0 flex-col overflow-hidden rounded-xl border border-fg/15 bg-panel shadow-glass lg:w-[296px]">
-        <div className="border-b border-fg/10 p-3">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-xs font-semibold text-fg/85">Devices</span>
-            <span className="rounded-full bg-fg/8 px-2 py-0.5 text-[10px] text-fg/60">{nodes.length}</span>
-          </div>
-        </div>
-        <div className="ng-scroll flex-1 overflow-y-auto p-1.5" role="listbox" aria-label="Devices">
-          {isLoading ? (
-            <p className="p-3 text-xs text-fg/40">Loading devices…</p>
-          ) : nodes.length === 0 ? (
-            <p className="p-3 text-xs text-fg/60">
-              This project has no devices yet.
-            </p>
-          ) : (
-            nodes.map((n) => (
-              <DeviceRow
-                key={n.id}
-                node={n}
-                active={n.id === nodeId}
-                onSelect={() => setSelectedId(n.id)}
-              />
-            ))
-          )}
-        </div>
-      </aside>
+      {devicesDock.mode === 'floating' ? (
+        <FloatingWindow
+          label="Config devices"
+          rect={devicesDock.rect}
+          onRect={devicesDock.setRect}
+          collapsed={devicesDock.collapsed}
+          panel="config-devices"
+        >
+          {devicesBody}
+        </FloatingWindow>
+      ) : (
+        <aside
+          data-occupant
+          data-docked="right"
+          className="flex w-56 shrink-0 flex-col overflow-hidden rounded-xl border border-fg/15 bg-panel shadow-glass lg:w-[296px]"
+        >
+          {devicesBody}
+        </aside>
+      )}
     </div>
   );
 }

@@ -30,6 +30,7 @@ import { useUiStore } from '@/store/uiStore';
 import { useAuthStore } from '@/store/authStore';
 import { cn } from '@/lib/cn';
 import { zc } from '@/theme/z';
+import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
 import {
   checkLabel,
   checkStatuses,
@@ -53,6 +54,10 @@ export function ActivityStudentPanel() {
   const submit = useEduStore((s) => s.submit);
   const toBrowse = useEduStore((s) => s.toBrowse);
   const username = useAuthStore((s) => s.username);
+  const dock = useDock('edu-objectives', {
+    mode: 'docked',
+    rect: { x: 16, y: 120, w: 340, h: Math.max(300, Math.min(720, window.innerHeight - 200)) },
+  });
 
   const [student, setStudent] = useState(username ?? '');
   useEffect(() => {
@@ -109,6 +114,62 @@ export function ActivityStudentPanel() {
     void submit(student, elapsedSeconds(startedAt));
   };
 
+  const objectives = (
+    <>
+      <header data-dock-drag className="flex items-start gap-2 border-b border-fg/10 px-4 py-3">
+        <div className="min-w-0 flex-1">
+          <span className="mb-1 inline-block rounded bg-fg/8 px-2 py-0.5 text-[10px] font-medium text-fg/55">
+            Lab
+          </span>
+          <h2 className="truncate text-base font-semibold text-fg/90">{activity.name}</h2>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          {dock.mode === 'floating' && <CollapseToggle collapsed={dock.collapsed} onChange={dock.setCollapsed} />}
+          <DockToggle mode={dock.mode} onChange={dock.setMode} edge="right" />
+          <button
+            onClick={toBrowse}
+            aria-label="Leave activity"
+            className="grid h-6 w-6 place-items-center rounded text-fg/50 hover:bg-fg/10 hover:text-fg"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      </header>
+
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto ng-scroll px-4 py-4">
+        {activity.instructions?.trim() && (
+          <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-fg/70">
+            {activity.instructions}
+          </p>
+        )}
+
+        <div>
+          <h3 className="mb-3 text-[11px] font-medium text-fg/50">
+            Objectives
+          </h3>
+          {checks.length === 0 ? (
+            <p className="text-[13px] leading-relaxed text-fg/45">
+              This activity has no grading checks — read the instructions and submit when done.
+            </p>
+          ) : (
+            <ul className="space-y-4">
+              {checks.map((c, i) => (
+                <ObjectiveItem
+                  key={i}
+                  label={checkLabel(c, i)}
+                  status={statuses[i]!}
+                  reason={liveReport?.items[i]?.reason}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      <FeedbackCard statuses={statuses} report={liveReport} graded={!!liveReport} started={started} />
+    </>
+  );
+
   return (
     <>
       {/* Timer chip (top-right) — only when timed. */}
@@ -138,58 +199,27 @@ export function ActivityStudentPanel() {
       {/* Objectives dock (left, per PNG). top-36 clears the canvas's own
           top-left column (mode bar + overlay chips + toolbar row, now
           stacked together — see TopologyCanvas topLeftExtra). */}
-      <aside
-        aria-label="Objectives"
-        className={cn('glass-strong pointer-events-auto absolute left-3 top-36 bottom-16 flex w-[340px] max-w-[calc(100vw-5rem)] flex-col rounded-2xl border border-fg/12 shadow-glass-lg', zc.workspace)}
-      >
-        <header className="flex items-start gap-2 border-b border-fg/10 px-4 py-3">
-          <div className="min-w-0 flex-1">
-            <span className="mb-1 inline-block rounded bg-fg/8 px-2 py-0.5 text-[10px] font-medium text-fg/55">
-              Lab
-            </span>
-            <h2 className="truncate text-base font-semibold text-fg/90">{activity.name}</h2>
-          </div>
-          <button
-            onClick={toBrowse}
-            aria-label="Leave activity"
-            className="grid h-6 w-6 shrink-0 place-items-center rounded text-fg/50 hover:bg-fg/10 hover:text-fg"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </header>
-
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto ng-scroll px-4 py-4">
-          {activity.instructions?.trim() && (
-            <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-fg/70">
-              {activity.instructions}
-            </p>
-          )}
-
-          <div>
-            <h3 className="mb-3 text-[11px] font-medium text-fg/50">
-              Objectives
-            </h3>
-            {checks.length === 0 ? (
-              <p className="text-[13px] leading-relaxed text-fg/45">
-                This activity has no grading checks — read the instructions and submit when done.
-              </p>
-            ) : (
-              <ul className="space-y-4">
-                {checks.map((c, i) => (
-                  <ObjectiveItem
-                    key={i}
-                    label={checkLabel(c, i)}
-                    status={statuses[i]!}
-                    reason={liveReport?.items[i]?.reason}
-                  />
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
-
-        <FeedbackCard statuses={statuses} report={liveReport} graded={!!liveReport} started={started} />
-      </aside>
+      {dock.mode === 'floating' ? (
+        <FloatingWindow
+          label="Objectives"
+          rect={dock.rect}
+          onRect={dock.setRect}
+          collapsed={dock.collapsed}
+          onClose={toBrowse}
+          panel="edu-objectives"
+        >
+          {objectives}
+        </FloatingWindow>
+      ) : (
+        <aside
+          aria-label="Objectives"
+          data-occupant
+          data-docked="left"
+          className={cn('glass-strong pointer-events-auto absolute left-3 top-36 bottom-16 flex w-[340px] max-w-[calc(100vw-5rem)] flex-col rounded-2xl border border-fg/12 shadow-glass-lg', zc.workspace)}
+        >
+          {objectives}
+        </aside>
+      )}
 
       {/* Control bar (bottom): status chips + score + actions. */}
       <div className={cn('pointer-events-auto absolute bottom-3 left-3 right-3', zc.workspace)}>

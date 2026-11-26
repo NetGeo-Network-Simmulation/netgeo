@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useEduStore } from '@/store/eduStore';
 import { zc } from '@/theme/z';
+import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
 import { CheckListEditor } from './CheckListEditor';
 
 function isCaptured(env: Record<string, unknown> | undefined): boolean {
@@ -32,26 +33,28 @@ export function ActivityAuthorPanel() {
   const captureNetwork = useEduStore((s) => s.captureNetwork);
   const saveActivity = useEduStore((s) => s.saveActivity);
   const toBrowse = useEduStore((s) => s.toBrowse);
+  const dock = useDock('edu-author', {
+    mode: 'docked',
+    rect: { x: 16, y: 120, w: 360, h: Math.max(320, Math.min(760, window.innerHeight - 168)) },
+  });
 
   const minutes = draft.time_limit_s != null ? Math.round(draft.time_limit_s / 60) : '';
 
-  return (
-    <aside
-      aria-label="Author activity"
-      // top-36 clears the canvas's own top-left column (mode bar + overlay
-      // chips + toolbar row, now stacked together — see TopologyCanvas
-      // topLeftExtra), not just the mode bar alone.
-      className={`glass-strong pointer-events-auto absolute left-3 top-36 bottom-3 ${zc.workspace} flex w-[360px] max-w-[calc(100vw-5rem)] flex-col rounded-2xl border border-fg/12 shadow-glass-lg`}
-    >
-      <header className="flex items-center gap-2 border-b border-fg/10 px-4 py-3">
+  const content = (
+    <>
+      <header data-dock-drag className="flex items-center gap-2 border-b border-fg/10 px-4 py-3">
         <h2 className="text-sm font-semibold text-fg/90">Author activity</h2>
-        <button
-          onClick={toBrowse}
-          aria-label="Close author"
-          className="ml-auto grid h-6 w-6 place-items-center rounded text-fg/50 hover:bg-fg/10 hover:text-fg"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        <div className="ml-auto flex items-center gap-1">
+          {dock.mode === 'floating' && <CollapseToggle collapsed={dock.collapsed} onChange={dock.setCollapsed} />}
+          <DockToggle mode={dock.mode} onChange={dock.setMode} edge="right" />
+          <button
+            onClick={toBrowse}
+            aria-label="Close author"
+            className="grid h-6 w-6 place-items-center rounded text-fg/50 hover:bg-fg/10 hover:text-fg"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
       </header>
 
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto ng-scroll px-4 py-4">
@@ -126,6 +129,34 @@ export function ActivityAuthorPanel() {
           Save activity
         </button>
       </footer>
+    </>
+  );
+
+  if (dock.mode === 'floating') {
+    return (
+      <FloatingWindow
+        label="Author activity"
+        rect={dock.rect}
+        onRect={dock.setRect}
+        collapsed={dock.collapsed}
+        onClose={toBrowse}
+        panel="edu-author"
+      >
+        {content}
+      </FloatingWindow>
+    );
+  }
+  return (
+    <aside
+      aria-label="Author activity"
+      // top-36 clears the canvas's own top-left column (mode bar + overlay
+      // chips + toolbar row, now stacked together — see TopologyCanvas
+      // topLeftExtra), not just the mode bar alone.
+      data-occupant
+      data-docked="left"
+      className={`glass-strong pointer-events-auto absolute left-3 top-36 bottom-3 ${zc.workspace} flex w-[360px] max-w-[calc(100vw-5rem)] flex-col rounded-2xl border border-fg/12 shadow-glass-lg`}
+    >
+      {content}
     </aside>
   );
 }

@@ -113,9 +113,42 @@ def test_routeros_menu_verb_and_property_completion():
     s = _session("routeros")
     assert s.complete("/ip a", 5)["items"] == ["address", "arp"]
     assert s.complete("/ip address ad", 14)["insert_text"] == "add "
-    assert s.complete("/ip address add int", 19)["insert_text"] == "interface "
+    assert s.complete("/ip address add int", 19)["insert_text"] == "interface="
     help_ = s.complete("/ip address ", 12, "question")
     assert "add" in help_["items"] and "set" in help_["items"]
+
+
+def test_routeros_tab_completes_argument_names_with_equals():
+    s = _session("routeros")
+    assert s.complete("/ip address add addr", 18)["insert_text"] == "address="
+    assert s.complete("/ip address add interf", 20)["insert_text"] == "interface="
+    line = "/ip address add address=10.0.0.1 interf"
+    assert s.complete(line, len(line))["insert_text"] == "interface="
+
+
+def test_routeros_values_complete_after_equals():
+    s = _session("routeros")
+    line = "/ip address add address=10.0.0.1 interface=eth"
+    assert s.complete(line, len(line))["items"] == ["eth0", "eth1"]
+    disabled = "/ip address add address=10.0.0.2 interface=eth0 disabled=y"
+    assert s.complete(disabled, len(disabled))["insert_text"] == "yes "
+    passive = "/routing ospf interface-template add area=backbone interfaces=eth0 passive="
+    assert s.complete(passive, len(passive), "question")["items"] == ["no", "yes"]
+
+
+def test_routeros_question_lists_argument_names_across_modelled_menus():
+    s = _session("routeros")
+    cases = {
+        "/interface bridge add ": ("name=", "vlan-filtering="),
+        "/ip route add ": ("dst-address=", "gateway="),
+        "/routing ospf instance add ": ("name=", "router-id="),
+        "/routing bgp connection add ": ("instance=", "remote.address="),
+    }
+    for line, expected in cases.items():
+        answer = s.complete(line, len(line), "question")
+        assert answer["insert_text"] == ""
+        assert all(item in answer["items"] for item in expected), (line, answer["items"])
+        assert all(item.endswith("=") for item in answer["items"])
 
 
 def test_completion_does_not_change_mode_stack_or_prompt():

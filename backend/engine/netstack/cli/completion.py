@@ -281,8 +281,21 @@ def _junos(s: CliSession, line: str, cursor: int, trigger: str) -> Completion:
 def _routeros(s: CliSession, line: str, cursor: int, trigger: str) -> Completion:
     start, end, context, prefix = _word_span(line, cursor)
     key, sep, value = prefix.partition("=")
-    if sep and key.lower() in ("interface", "default-name"):
-        answer = _result(value, len(value), list(s.device.interfaces), trigger=trigger)
+    interface_args = {
+        "bridge", "default-name", "in-interface", "interface", "interfaces",
+        "out-interface", "vrf-interface",
+    }
+    yes_no_args = {
+        "always-compare-med", "arp-inspection", "dhcp-snooping", "disabled",
+        "fast-forward", "igmp-snooping", "ignore-as-path-len", "ip-source-guard",
+        "mrvp", "multicast-querier", "multicast-router", "multipath",
+        "no-summaries", "passive", "ra-guard", "suppress-hw-offload", "use-bfd",
+        "vlan-filtering",
+    }
+    if sep and key.lower() in interface_args:
+        virtual = routeros._virtual_names(s) if s.runcfg is not None else set()
+        names = sorted({*s.device.interfaces, *virtual})
+        answer = _result(value, len(value), names, trigger=trigger)
         value_at = start + len(key) + 1
         return Completion(
             value_at + answer.replace_start,
@@ -291,8 +304,16 @@ def _routeros(s: CliSession, line: str, cursor: int, trigger: str) -> Completion
             answer.items,
             answer.help_text,
         )
-    if context and context[-1].lower() in ("interface=", "default-name="):
-        return _result(line, cursor, list(s.device.interfaces), trigger=trigger)
+    if sep and key.lower() in yes_no_args:
+        answer = _result(value, len(value), ["no", "yes"], trigger=trigger)
+        value_at = start + len(key) + 1
+        return Completion(
+            value_at + answer.replace_start,
+            end,
+            answer.insert_text,
+            answer.items,
+            answer.help_text,
+        )
     path = () if context and context[0].startswith("/") else tuple(
         s.menu.lstrip("/").split() if s.menu else ()
     )
@@ -321,6 +342,9 @@ def _routeros(s: CliSession, line: str, cursor: int, trigger: str) -> Completion
             candidates = ["count-only", "detail", "where"]
         if verb[0] == "export":
             candidates = ["terse", "verbose"]
+        if verb[0] in ("add", "set"):
+            candidates = [f"{prop}=" for prop in candidates]
+            return _result(line, cursor, candidates, trigger=trigger, append_space=False)
         return _result(line, cursor, candidates, trigger=trigger)
     menus, commands = routeros._children(path)
     return _result(line, cursor, menus + commands, trigger=trigger)

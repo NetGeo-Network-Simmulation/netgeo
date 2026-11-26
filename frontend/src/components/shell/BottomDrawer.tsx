@@ -82,8 +82,6 @@ export function BottomDrawer() {
     return () => { document.documentElement.style.removeProperty('--ng-dock-bottom'); };
   }, [inset]);
 
-  if (!open) return null;
-
   const content = (
     <>
       {/* tab strip */}
@@ -116,7 +114,13 @@ export function BottomDrawer() {
 
       {/* body — one panel per tab, rendered 1:1 */}
       <div className="min-h-0 flex-1 overflow-hidden">
-        {tab === 'console' && <ConsolePanel />}
+        <div
+          data-dock-panel-body="console"
+          aria-hidden={tab !== 'console'}
+          className={cn('h-full', tab !== 'console' && 'hidden')}
+        >
+          <ConsolePanel />
+        </div>
         {diagnosticsMounted && (
           <div
             data-dock-panel-body="diagnostics"
@@ -134,9 +138,11 @@ export function BottomDrawer() {
 
   if (floating) {
     return (
-      <FloatingWindow label="Console drawer" rect={dock.rect} onRect={dock.setRect} collapsed={dock.collapsed} onClose={() => setDrawerOpen(false)} panel="console-drawer">
-        {content}
-      </FloatingWindow>
+      <div className={cn(!open && 'hidden')} aria-hidden={!open}>
+        <FloatingWindow label="Console drawer" rect={dock.rect} onRect={dock.setRect} collapsed={dock.collapsed} onClose={() => setDrawerOpen(false)} panel="console-drawer">
+          {content}
+        </FloatingWindow>
+      </div>
     );
   }
 
@@ -145,8 +151,10 @@ export function BottomDrawer() {
       aria-label="Diagnostics drawer"
       data-occupant
       data-docked="bottom"
+      aria-hidden={!open}
       className={cn(
         'glass-strong pointer-events-auto absolute inset-x-0 bottom-0 flex flex-col border-t border-fg/15 shadow-glass-lg',
+        !open && 'hidden',
         zc.drawer,
       )}
       style={{ height }}

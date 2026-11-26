@@ -51,8 +51,14 @@ function terminalTheme() {
 /** Drawer tab: the console of the node selected on the canvas. */
 export function ConsolePanel() {
   const nodeId = useTopologyStore((s) => s.selectedNodeId);
-  const node = useTopologyStore((s) => (s.selectedNodeId ? s.nodes.get(s.selectedNodeId) : null));
-  if (!nodeId) {
+  // Closing the Inspector clears the canvas selection. Keep this terminal
+  // bound to its last device so that action never disposes xterm or its scrollback.
+  const [consoleNodeId, setConsoleNodeId] = useState(nodeId);
+  useEffect(() => {
+    if (nodeId) setConsoleNodeId(nodeId);
+  }, [nodeId]);
+  const node = useTopologyStore((s) => (consoleNodeId ? s.nodes.get(consoleNodeId) : null));
+  if (!consoleNodeId) {
     return (
       <div className="grid h-full place-items-center text-center text-fg/40">
         <div className="space-y-2">
@@ -64,7 +70,7 @@ export function ConsolePanel() {
     );
   }
   const unavailable = node?.mode === 'emul' ? emulUnavailable(node.nos, 'console') : null;
-  return <ConsoleView nodeId={nodeId} name={node?.name ?? nodeId} unavailable={unavailable} />;
+  return <ConsoleView nodeId={consoleNodeId} name={node?.name ?? consoleNodeId} unavailable={unavailable} />;
 }
 
 /** Per-node output history so a remount (dock/float) does not blank the session. */
@@ -82,7 +88,6 @@ export function ConsoleView({
   unavailable?: string | null;
   popout?: boolean;
 }) {
-  const projectId = useUiStore((s) => s.projectId);
   const theme = useUiStore((s) => s.theme);
   const { getPrompt, subscribe, state, send, complete, ptyState, openPty, sendPtyInput, resizePty } = useConsoleChannel(nodeId);
   const [vendor, setVendor] = useState('native');
@@ -230,11 +235,10 @@ export function ConsoleView({
   };
 
   const doExport = async () => {
-    if (!projectId) return;
     setBusy('export');
     setErr(null);
     try {
-      await configsApi.downloadProjectConfigs(projectId, vendor === 'native' ? undefined : vendor);
+      await configsApi.downloadNodeConfig(nodeId, vendor === 'native' ? undefined : vendor);
     } catch (e) {
       setErr((e as { message?: string })?.message ?? 'Export failed');
     } finally {
@@ -275,8 +279,8 @@ export function ConsoleView({
           <button
             type="button"
             onClick={doExport}
-            disabled={busy !== null || !projectId}
-            aria-label="Export all project configs"
+            disabled={busy !== null}
+            aria-label="Export this device config"
             className="flex h-7 items-center gap-1 rounded px-1.5 text-[11px] text-fg/70 hover:bg-fg/10 disabled:opacity-40"
           >
             <Download className="h-3.5 w-3.5" /> Export
