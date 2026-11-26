@@ -6,7 +6,7 @@
  *  - deployAt:        create a real backend node + link + optional rack placement
  *  - ensureRackPlacement: find/create site+rack, place node in first free RU
  */
-import { nodesApi, linksApi, physicalApi, projectsApi } from '@/api/client';
+import { deviceTypesApi, nodesApi, linksApi, physicalApi, projectsApi } from '@/api/client';
 import type { NodeModel } from '@/api/types';
 import type { NodeKind } from '@/api/types';
 import { useTopologyStore } from '@/store/topologyStore';
@@ -112,18 +112,30 @@ export async function ensureRackPlacement(projectId: string, node: NodeModel): P
     });
   }
 
+  const catalog = await deviceTypesApi.list();
+  const spanOf = (item: NodeModel): number => {
+    const packed = item.device_type_id
+      ? catalog.find((device) => device.id === item.device_type_id)?.physical?.ru
+      : undefined;
+    return typeof packed === 'number' && packed >= 1 ? packed : item.ru_span ?? 1;
+  };
+
   // Find the lowest free RU by scanning already-placed nodes in this rack
   const placed = topo.nodes.filter((n) => n.rack_id === rack!.id && n.ru_start != null);
   const used = new Set<number>();
   for (const n of placed) {
-    for (let ru = n.ru_start!; ru < n.ru_start! + (n.ru_span ?? 1); ru++) used.add(ru);
+    for (let ru = n.ru_start!; ru < n.ru_start! + spanOf(n); ru++) used.add(ru);
   }
 
+  const span = spanOf(node);
   let ru = 1;
-  while (used.has(ru) && ru <= rack.ru_height) ru++;
+  while (ru + span - 1 <= rack.ru_height
+    && Array.from({ length: span }, (_, i) => ru + i).some((cell) => used.has(cell))) ru++;
   const ruStart = ru <= rack.ru_height ? ru : 1; // fallback: pack from top
 
-  await nodesApi.update(node.id, { rack_id: rack.id, ru_start: ruStart, ru_span: 1 });
+  // The API derives RU span from the device pack. An explicit 1 here used to
+  // shrink every tall chassis before overlap validation ran.
+  await nodesApi.update(node.id, { rack_id: rack.id, ru_start: ruStart });
 }
 
 /**

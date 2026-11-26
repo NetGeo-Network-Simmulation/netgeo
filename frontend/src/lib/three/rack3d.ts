@@ -17,7 +17,10 @@ import { getModuleAsset, moduleAnchor } from './moduleAssets';
 import { getRackAsset } from './rackAssets';
 import { R1_PORT_ANCHORS } from './r1Anchors';
 import { DeviceInstancer, LARGE_SCENE, type LodView } from './deviceInstancing';
-import { EIA_HOLE_OFFSETS_M, EIA_HOLE_SQUARE_M, U_M, managerGeometry, mountHardware, pduOutlets, pickManagerSlots } from './rackHardware';
+import {
+  EIA_HOLE_OFFSETS_M, EIA_HOLE_SQUARE_M, U_M, managerGeometry, mountHardware, pduOutlets, pickManagerSlots,
+  rackUnitYRange,
+} from './rackHardware';
 import { applyFinish } from './surfaceDetail';
 
 /* ─── Real-world geometry (EIA-310): 1U = 44.45 mm, 19" panel = 482.6 mm ─── */
@@ -514,13 +517,71 @@ function faceTexture(def: DeviceDef, rear: boolean) {
     ctx.font = '600 20px monospace';
     ctx.fillText('PSU 1', 742, 40);
   } else {
+    if (def.chassisAsset === 'chassis-cisco-asr9006') {
+      // Figure 19 front order, top to bottom: two fan trays, LC3..LC0,
+      // RSP1/RSP0, then the four-module power shelf.
+      const left = 112, right = 912, cardH = cvs.height * 0.085;
+      const cards = [
+        ['SLOT 5 / LC3', 'FILLER'], ['SLOT 4 / LC2', 'FILLER'], ['SLOT 3 / LC1', 'FILLER'],
+        ['SLOT 2 / LC0', 'A9K-24X10GE-1G-SE'], ['SLOT 1 / RSP1', 'A9K-RSP5-SE'],
+        ['SLOT 0 / RSP0', 'A9K-RSP5-SE'],
+      ] as const;
+      const firstY = cvs.height * 0.34;
+      cards.forEach(([slot, detail], row) => {
+        const y = firstY + row * (cardH + 4);
+        ctx.fillStyle = 'rgba(18,20,22,0.88)';
+        ctx.fillRect(left, y, right - left, cardH);
+        ctx.strokeStyle = 'rgba(245,245,240,0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(left, y, right - left, cardH);
+        ctx.fillStyle = ink;
+        ctx.font = '600 12px monospace';
+        ctx.fillText(slot, left + 8, y + 16);
+        ctx.fillText(detail, left + 150, y + 16);
+        if (row === 3) {
+          for (let port = 0; port < 24; port++) {
+            const px = left + 360 + port * 16;
+            ctx.fillStyle = 'rgba(0,0,0,0.9)';
+            ctx.fillRect(px, y + cardH * 0.48, 11, cardH * 0.32);
+            ctx.strokeStyle = 'rgba(245,245,240,0.55)';
+            ctx.strokeRect(px, y + cardH * 0.48, 11, cardH * 0.32);
+          }
+        } else if (row >= 4) {
+          for (let port = 0; port < 2; port++) {
+            const px = left + 360 + port * 18;
+            ctx.fillStyle = 'rgba(0,0,0,0.9)';
+            ctx.fillRect(px, y + cardH * 0.38, 13, cardH * 0.44);
+          }
+        }
+      });
+      for (const x of [cvs.width * 0.29, cvs.width * 0.55]) {
+        ctx.fillStyle = 'rgba(8,9,10,0.8)';
+        ctx.fillRect(x, cvs.height * 0.12, cvs.width * 0.18, cvs.height * 0.12);
+        ctx.strokeStyle = 'rgba(245,245,240,0.38)';
+        ctx.strokeRect(x, cvs.height * 0.12, cvs.width * 0.18, cvs.height * 0.12);
+      }
+      for (let bay = 0; bay < 4; bay++) {
+        const bw = cvs.width * 0.16;
+        ctx.fillStyle = 'rgba(8,9,10,0.78)';
+        ctx.fillRect(112 + bay * (bw + 18), cvs.height * 0.91, bw, cvs.height * 0.06);
+      }
+      ctx.fillStyle = ink;
+      ctx.font = '700 20px system-ui, sans-serif';
+      ctx.fillText('CISCO', 112, 26);
+      ctx.font = '600 16px monospace';
+      ctx.fillText('ASR 9006', 220, 26);
+      ctx.fillText('FAN TRAY A', cvs.width * 0.31, cvs.height * 0.105);
+      ctx.fillText('FAN TRAY B', cvs.width * 0.57, cvs.height * 0.105);
+      ctx.fillText('POWER', 112, cvs.height * 0.90);
+    }
     // port field outlines: roughly where the 3D cages sit (decorative — the
     // real geometry in buildDevice()/portLayout() is the source of truth).
     // Walks the same left-to-right port groups so a multi-family device
     // (e.g. 48× RJ45 + 8× SFP+) doesn't paint one giant fake RJ45 block.
     const groups = portGroupsOf(def);
     const n = groups.reduce((s, gr) => s + gr.count, 0);
-    if (n) {
+    const ma5800X7 = def.chassisAsset === 'chassis-huawei-ma5800-x7';
+    if (n && def.chassisAsset !== 'chassis-cisco-asr9006') {
       const usableTotal = cvs.width * 0.79;
       let x0 = cvs.width * 0.115;
       let i = 0;
@@ -547,7 +608,7 @@ function faceTexture(def: DeviceDef, rear: boolean) {
           ctx.strokeStyle = pale ? 'rgba(250,249,245,0.85)' : 'rgba(250,249,245,0.28)';
           ctx.lineWidth = 2;
           ctx.strokeRect(px - 1, py - 1, pw + 2, ph + 2);
-          if (i % 2 === 0) {
+          if (ma5800X7 || i % 2 === 0) {
             ctx.fillStyle = ink;
             ctx.font = '600 13px monospace';
             ctx.fillText(String(i + 1), px + 1, py + ph + 15);
@@ -557,12 +618,16 @@ function faceTexture(def: DeviceDef, rear: boolean) {
         x0 += groupW;
       }
     }
-    // brand + model, left of the port field
-    ctx.fillStyle = ink;
-    ctx.font = '700 ' + Math.round(uPx * 0.2) + 'px system-ui, sans-serif';
-    ctx.fillText(def.brand.toUpperCase(), 30, midY - uPx * 0.1);
-    ctx.font = '500 ' + Math.round(uPx * 0.15) + 'px monospace';
-    ctx.fillText(def.model.replace(/^.*?(?= )/, '').trim() || def.model, 30, midY + uPx * 0.14);
+    // brand + model; X7 has a dense one-row field, so keep its identification
+    // in the header band instead of letting it cover ports 1-3.
+    if (def.chassisAsset !== 'chassis-cisco-asr9006') {
+      ctx.fillStyle = ink;
+      ctx.font = '700 ' + Math.round(uPx * 0.2) + 'px system-ui, sans-serif';
+      ctx.fillText(def.brand.toUpperCase(), 30, ma5800X7 ? midY - uPx * 0.72 : midY - uPx * 0.1);
+      ctx.font = '500 ' + Math.round(uPx * 0.15) + 'px monospace';
+      ctx.fillText(def.model.replace(/^.*?(?= )/, '').trim() || def.model, 30,
+        ma5800X7 ? midY - uPx * 0.5 : midY + uPx * 0.14);
+    }
     if (def.kind === 'server') {
       // drive-bay carriers as artwork, not geometry
       const bays = def.h >= 2 ? 8 : 10;
@@ -1302,7 +1367,8 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     // world Y this device's group lands at (set on `g` at the end, computed
     // here too since NG-PH3D 3b's scene-level cage InstancedMesh needs each
     // port's world position while devices are still being built).
-    const devY = 0.055 + (def.u - 1 + def.h) * U - (def.h * U) / 2;
+    const [unitLo, unitHi] = rackUnitYRange(def.u, def.h);
+    const devY = (unitLo + unitHi) / 2;
     const heuristicDepth = def.kind === 'server' ? Math.min(0.72, rack.d - 0.18) : def.kind === 'switch' ? 0.42 : 0.16;
     // Real per-SKU depth (§8.1), clamped so a deep-but-real chassis (e.g.
     // Dell R740's 737.5mm) never pokes out of a shallow enclosure profile —

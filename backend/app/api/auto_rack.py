@@ -78,7 +78,15 @@ async def confirm(project_id: str, body: ConfirmRequest, r: Annotated[MemoryRepo
             raise Conflict("the topology or racks changed since the preview; preview again",
                            code="stale_revision")
 
-    applied = await r.place_nodes(project_id, [p.model_dump() for p in body.placements], guard)
+    placements = []
+    for p in body.placements:
+        placement = p.model_dump()
+        node = r._nodes.get(p.node_id)
+        device = devices.get(node.device_type_id or "") if node else None
+        if (span := auto_rack.pack_ru_span(device)) is not None:
+            placement["ru_span"] = span
+        placements.append(placement)
+    applied = await r.place_nodes(project_id, placements, guard)
     for node in applied:
         await notify.node_changed(r, node)
     return {"project_id": project_id, "revision": current(),

@@ -336,6 +336,7 @@
     {
       "id": "cisco-c9500-distribution",
       "display_name": "Cisco Catalyst 9500-32C (Distribution L3)",
+      "sku": "C9500-32C",
       "vendor": "Cisco",
       "fidelity": "verified",
       "vendor_options": [

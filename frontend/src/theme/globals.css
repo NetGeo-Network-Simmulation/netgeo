@@ -321,11 +321,13 @@ html[data-kbd] .react-flow__edge:focus-visible .react-flow__edge-path {
 body:has([aria-modal='true']) .react-flow__minimap {
   visibility: hidden;
 }
-/* Theme-aware viewport mask: recessed tint + hairline outline of the view. */
+/* React Flow stretches its two-subpath mask into a wide frame around the
+   viewport. Suppress that paint; the element border below is the single 1 px
+   theme-token frame. */
 .react-flow__minimap-mask {
-  fill: rgb(var(--ng-recess-rgb) / 0.28);
-  stroke: rgb(var(--ng-fg-rgb) / 0.18);
-  stroke-width: 1;
+  fill: none;
+  stroke: none;
+  stroke-width: 0;
 }
 
 /* ---- MapLibre GL map overrides --------------------------------------------- */

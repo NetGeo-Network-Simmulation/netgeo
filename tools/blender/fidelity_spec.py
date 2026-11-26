@@ -1459,6 +1459,11 @@ def ubiquiti_udm_pro():
                 brand={'logo': (150, 13, 5.6), 'title': (150, 3, 2.8, 'l'), 'line': None},
                 extras=extras, notes=notes, bays=[('hdd', 10, 0, 132, 30, 'HDD')])
     sku = sku | {'screws': False, 'ports': {'rj45': lan + [wan], 'sfp': [sfp_lan, sfp_wan]},
+                  # Keep the drawn cages independently countable in the GLB; the
+                  # eight LAN hooks alone previously hid a stale six-cage mesh.
+                  'named_port_parts': {
+                      'rj45': [f'lan_rj45_cage_{i:02d}' for i in range(1, 9)] + ['wan_rj45_cage'],
+                  },
                   'rear': [('text', 160, 12.4, 'AC IN', 1.5, 'c', 'ink'), ('text', 125, 12.4, 'RPS', 1.5, 'c', 'ink'),
                            ('vents', -190, -16, 100, 16, 6, 3.0, 'slot')],
                   'rear_parts': [('iec', 160, 0), ('rps', 125, 0)]}

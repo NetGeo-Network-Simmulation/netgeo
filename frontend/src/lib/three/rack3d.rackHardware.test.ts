@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { buildScene, disposeScene, type DeviceDef } from './rack3d';
-import { EIA_HOLE_OFFSETS_M, U_M, eiaHoleYs, mountHoleYs, pduOutlets, pickManagerSlots } from './rackHardware';
+import {
+  EIA_HOLE_OFFSETS_M, RAIL_BASE_M, U_M, eiaHoleYs, mountHoleYs, pduOutlets, pickManagerSlots, rackUnitYRange,
+} from './rackHardware';
 
 const dev = (id: string, u: number, h = 1): DeviceDef =>
   ({ id, u, h, kind: 'switch', brand: 'T', model: 'T', accent: 0x847e75, chassis: 0x1c1c1a, ports: 8, ptype: 'rj45' });
@@ -57,6 +59,31 @@ describe('rack scene hardware', () => {
       const m = (b.root.getObjectByName('side-panels-merged') as THREE.Mesh).material as THREE.MeshStandardMaterial;
       expect(m.alphaTest).toBeGreaterThan(0);
       expect(m.map).toBeTruthy();
+    } finally { disposeScene(b); }
+  });
+  it('places every device on its EIA U envelope without intersecting neighbours or rails', () => {
+    const devices = [dev('a', 1), dev('b', 2), dev('c', 4, 2), dev('d', 7, 3)];
+    const b = buildScene({ racks: [{ key: 'r', enclosure: 'apc', devices, ruHeight: 42 }], links: [] });
+    try {
+      const ranges: [number, number][] = [];
+      for (const d of devices) {
+        const [lo, hi] = rackUnitYRange(d.u, d.h);
+        const group = b.root.getObjectByName(`device-${d.id}`)!;
+        expect(group.position.y - (hi - lo) / 2).toBeCloseTo(lo, 6);
+        expect(group.position.y + (hi - lo) / 2).toBeCloseTo(hi, 6);
+
+        const chassis = new THREE.Box3().setFromObject(group.getObjectByName('chassis')!);
+        expect(chassis.min.y).toBeGreaterThanOrEqual(lo);
+        expect(chassis.max.y).toBeLessThanOrEqual(hi);
+        expect(chassis.max.y - chassis.min.y).toBeCloseTo(d.h * U_M - 0.0015, 5);
+        expect(chassis.max.x).toBeLessThan(0.4651 / 2 - 0.011); // clear of the EIA rail face
+        ranges.push([chassis.min.y, chassis.max.y]);
+      }
+      for (let a = 0; a < ranges.length; a++) for (let c = a + 1; c < ranges.length; c++) {
+        const [a0, a1] = ranges[a]!, [c0, c1] = ranges[c]!;
+        expect(a0 >= c1 || c0 >= a1).toBe(true);
+      }
+      expect(RAIL_BASE_M + (1 - 1) * U_M).toBeCloseTo(rackUnitYRange(1, 1)[0], 12);
     } finally { disposeScene(b); }
   });
 });

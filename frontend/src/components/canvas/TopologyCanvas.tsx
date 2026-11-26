@@ -1025,13 +1025,15 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             pannable
             zoomable
             position="top-left"
+            maskColor="transparent"
+            maskStrokeColor="transparent"
             nodeStrokeWidth={0}
             nodeBorderRadius={3}
             offsetScale={4}
             nodeColor={() => MINIMAP_NODE}
             style={{ width: MINIMAP_BOX.w, height: MINIMAP_BOX.h, margin: 0, left: spot.x, top: spot.y }}
             aria-label="Topology overview"
-            className="!rounded-lg !bg-surface backdrop-blur"
+            className="!rounded-lg !bg-surface"
           />
         )}
       </ReactFlow>

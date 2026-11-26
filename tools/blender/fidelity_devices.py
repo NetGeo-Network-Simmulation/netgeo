@@ -245,8 +245,12 @@ def _extras(front, items):
 
 def _ports(panel, groups, populated=None):
     populated = populated or {}
+    named = panel.m.sku.get('named_port_parts', {})
     for kind, points in groups.items():
-        for x, z in points:
+        for index, (x, z) in enumerate(points):
+            tag = index < len(named.get(kind, ()))
+            if tag:
+                panel.m.begin_group()
             if kind == 'rj45':
                 fx.rj45(panel, x, z, leds=None if panel.m.sku.get('hook_leds') else ('led-off', 'led-off'))
             elif kind == 'voice':
@@ -261,6 +265,8 @@ def _ports(panel, groups, populated=None):
                 fx.qsfp_cage(panel, x, z, 20.8, 11.6, populated=populated.get(kind))
             else:
                 fx.qsfp_cage(panel, x, z, populated=populated.get(kind))
+            if tag:
+                panel.m.end_group(index + 1)
 
 
 def _factory_card_regions(m, front, sku):

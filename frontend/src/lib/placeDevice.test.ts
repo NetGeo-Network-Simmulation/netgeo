@@ -15,6 +15,10 @@ describe('packMatches', () => {
     expect(packMatches(udm, 'UDM Pro')).toBe(true);
     expect(packMatches(udm, 'udm-pro')).toBe(true);
   });
+  it('matches the C9500-32C SKU when the palette label says Catalyst 9500-32C', () => {
+    const c9500 = { id: 'switches:cisco-c9500-distribution', name: 'Cisco Catalyst 9500-32C (Distribution L3)', vendor: 'Cisco', sku: 'C9500-32C' } as DeviceType;
+    expect(packMatches(c9500, 'C9500-32C')).toBe(true);
+  });
   it('rejects empty and unrelated queries', () => {
     expect(packMatches(c9300, '  ')).toBe(false);
     expect(packMatches(c9300, 'mikrotik')).toBe(false);

@@ -73,6 +73,8 @@ class Model:
     def __init__(self, prefix, sku):
         self.prefix, self.sku, self.meshes, self.part = prefix, sku, {}, None
         self.empties, self.leds = [], []  # interaction hooks: named empties + LED quads (see FIDELITY.md)
+        self.vertex_groups = []  # drawn geometry groups, tagged as `_CAGEIDX` for visual regression
+        self._group_start = {}
         for obj in list(bpy.data.objects):
             bpy.data.objects.remove(obj, do_unlink=True)
         for mesh in list(bpy.data.meshes):
@@ -166,6 +168,17 @@ class Model:
         self.leds.append((pts, sw, Vector((0, p.side, 0))))
         self.empty(name, x, y, z, led_index=idx, w_mm=w, h_mm=h, **extras)
 
+    def begin_group(self):
+        """Remember each material bucket's vertex cursor before drawing one part group."""
+        self._group_start = {key: len(bm.verts) for key, bm in self.meshes.items()}
+
+    def end_group(self, index):
+        """Tag vertices added since begin_group, allowing merged geometry to remain countable."""
+        for key, bm in self.meshes.items():
+            start = self._group_start.get(key, 0)
+            if len(bm.verts) > start:
+                self.vertex_groups.append((key, start, len(bm.verts), index))
+
     # ─── export ──────────────────────────────────────────────────────────────
     def finish(self, materials, names=None):
         """Create one scene object per (material, part), scaled to metres. Returns the objects."""
@@ -182,6 +195,18 @@ class Model:
             bm.verts.ensure_lookup_table()
             for i, v in enumerate(bm.verts):
                 v[layer] = float(i // 4)
+        group_layers = {}
+        group_ranges = {}
+        for key, start, end, index in self.vertex_groups:
+            group_ranges.setdefault(key, []).append((start, end, index))
+        for key, ranges in group_ranges.items():
+            bm = self.meshes[key]
+            layer = group_layers[key] = bm.verts.layers.float.new('_CAGEIDX')
+            for vertex_index, vertex in enumerate(bm.verts):
+                for start, end, index in ranges:
+                    if start <= vertex_index < end:
+                        vertex[layer] = float(index)
+                        break
         for (mat, part), bm in self.meshes.items():
             bmesh.ops.scale(bm, vec=(.001, .001, .001), verts=bm.verts)
             name = part or (names or {}).get(mat) or f'{self.prefix}-{mat}'

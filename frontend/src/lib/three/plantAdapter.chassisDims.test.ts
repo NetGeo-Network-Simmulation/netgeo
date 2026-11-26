@@ -62,6 +62,16 @@ describe('plantAdapter — per-SKU chassis dimensions (§8.1)', () => {
     expect(device.bodyDepthM).toBeCloseTo(0.135, 5);
     expect(device.chassisAsset).toBe('chassis-rittal-pdu-7955-255');
   });
+  it('takes a tall device RU span from its pack instead of trusting a stale node value', () => {
+    const mounted = { ...node('x7', 'vrp', 1), kind: 'olt' as const, device_type_id: 'olt:huawei-ma5800-x7-chassis' };
+    const catalog: CatalogEntry = {
+      id: 'olt:huawei-ma5800-x7-chassis', name: 'Huawei MA5800-X7', category: 'fiber', icon: 'olt',
+      description: '', builtin: true, vendor: 'Huawei', physical: { ru: 6, form_factor: 'olt-chassis-6u' },
+    };
+    const topology: Topology = { nodes: [mounted], links: [], racks: [rack] };
+    const adapted = adaptTopology(topology, ['r1'], new Map([[catalog.id, catalog]]))!;
+    expect(adapted.racks[0]!.devices[0]!.h).toBe(6);
+  });
   it('a model with verified chassisMm (MikroTik CRS317) gets real body dims and no approximate marker', () => {
     const topology: Topology = { nodes: [node('n1', 'routeros', 1)], links: [], racks: [rack] };
     const adapted = adaptTopology(topology, ['r1'])!;
