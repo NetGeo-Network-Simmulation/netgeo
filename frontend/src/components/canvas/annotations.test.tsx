@@ -127,7 +127,7 @@ describe('canvas annotations', () => {
     expect(html).toContain('text-lg');
   });
 
-  it('renders text borderless/transparent and keeps the swatch row gapless (N-11)', () => {
+  it('renders text borderless/transparent and separates the fill label from its gapless swatches (N-11/N-19)', () => {
     const text = createAnnotation('text', 10, 10, 't2');
     const html = renderToStaticMarkup(
       <ReactFlowProvider>
@@ -143,7 +143,7 @@ describe('canvas annotations', () => {
     expect(html).toContain('border:none');
     expect(html).toContain('background:transparent');
     const inspector = readFileSync('src/components/topology/AnnotationInspector.tsx', 'utf8');
-    expect(inspector).toContain('inline-flex overflow-hidden rounded-full');
-    expect(inspector).not.toContain('flex flex-wrap gap-2');
+    expect(inspector).toContain('flex flex-wrap items-center gap-x-3 gap-y-2');
+    expect(inspector).toContain('inline-flex shrink-0 overflow-hidden rounded-full');
   });
 });

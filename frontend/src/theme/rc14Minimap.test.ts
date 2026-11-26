@@ -2,8 +2,13 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 describe('RC14 minimap frame (N-15)', () => {
-  it('uses a one-pixel theme token border in both themes', () => {
+  it('uses only a one-pixel theme token border in both themes', () => {
     const css = readFileSync('src/theme/globals.css', 'utf8');
-    expect(css).toMatch(/\.react-flow__minimap\s*\{[^}]*border:\s*1px solid var\(--ng-border\)\s*!important/s);
+    const rule = css.match(/\.react-flow__minimap\s*\{([^}]*)\}/s)?.[1] ?? '';
+    expect(rule).toMatch(/border:\s*1px solid var\(--ng-border\)\s*!important/);
+    expect(rule).toMatch(/box-shadow:\s*none\s*!important/);
+    expect(rule).toMatch(/outline:\s*none\s*!important/);
+    expect(rule).toMatch(/padding:\s*0\s*!important/);
+    expect(css).toMatch(/\.react-flow__minimap-mask\s*\{[^}]*stroke-width:\s*1\s*;/s);
   });
 });

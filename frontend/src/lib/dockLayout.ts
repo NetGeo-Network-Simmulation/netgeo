@@ -7,12 +7,25 @@ export const MIN_W = 280;
 export const MIN_H = 160;
 /** Below this width side panels become narrow / the bottom drawer stays docked. */
 export const NARROW_PANEL_PX = 1024;
+/** Shell rows outside the workspace and the minimum share it must keep below a dock. */
+export const TOP_BAR_H = 56;
+export const STATUS_BAR_H = 28;
+export const MIN_WORKSPACE_FRACTION = 0.5;
 /** Window edges within this many px of a viewport edge stick to it. */
 export const SNAP = 16;
 
 /** Narrow viewports reserve canvas space by keeping the shared bottom drawer docked. */
 export const effectiveDockMode = (mode: DockMode, viewportWidth: number): DockMode =>
   viewportWidth < NARROW_PANEL_PX ? 'docked' : mode;
+
+/** Maximum dock height that leaves the workspace at least half of its shell height at 980x700 and below. */
+export function drawerMaxHeight(viewportHeight: number, viewportWidth: number): number {
+  const workspaceHeight = Math.max(0, viewportHeight - TOP_BAR_H - STATUS_BAR_H);
+  const narrowCap = viewportWidth < NARROW_PANEL_PX
+    ? Math.floor(workspaceHeight * (1 - MIN_WORKSPACE_FRACTION))
+    : 720;
+  return Math.max(MIN_H, Math.min(narrowCap, viewportHeight - TOP_BAR_H - STATUS_BAR_H - 340));
+}
 
 /** Plant controls keep their own column clear of the rack on the same narrow-screen rule. */
 export function plantToolbarLayout(viewportWidth: number): { left: number; width: number } {

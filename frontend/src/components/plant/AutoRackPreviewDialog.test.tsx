@@ -66,4 +66,22 @@ describe('AutoRackPreviewDialog', () => {
     expect(confirm.disabled).toBe(true);
     expect(container.textContent).toContain('AP-3 is not rack equipment');
   });
+
+  it('labels unpublished power without printing zero watts and excludes it from the rack total', () => {
+    mount({
+      preview: {
+        ...preview,
+        placements: [{ node_id: 'n5', name: 'DS5000', kind: 'switch', rack_id: 'r1', rack: 'Rack A', ru_start: 1, ru_span: 2, watts: 0, power_w: null, power_status: 'not-published' }],
+        rejected: [],
+        capacity_violations: [],
+        racks: [{ ...preview.racks[0]!, power_w: 0 }],
+        unknown_power: ['n5'],
+      },
+    });
+    const text = container.textContent ?? '';
+    expect(text).toContain('power not published');
+    expect(text).toContain('no verified load counted');
+    expect(text).toContain('Power is unknown or unverified for DS5000');
+    expect(text).not.toMatch(/0 W counted/);
+  });
 });

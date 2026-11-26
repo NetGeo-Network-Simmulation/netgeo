@@ -43,7 +43,7 @@ import { PulseEdge } from './PulseEdge';
 import { ConnectionLine } from './ConnectionLine';
 import { LinkLabels } from './LinkLabels';
 import { avoidNodes, parallelBends } from './edgeRouting';
-import { fitViewport, overlayRects, viewInsets } from './viewInsets';
+import { FIT_MIN_ZOOM, fitViewport, overlayRects, viewInsets } from './viewInsets';
 import { OverlayChips } from './OverlayChips';
 import { hierarchyLayout } from './hierarchyLayout';
 import { PortPopover } from '@/components/topology/PortPopover';
@@ -66,7 +66,6 @@ import type { AnnotationKind, Cable, CableMedia, IfaceType, Interface, LinkModel
 import { cn } from '@/lib/cn';
 
 // Match React Flow's own floor so a narrow canvas can still fit every node clear of the reserved panels (N-10).
-const FIT_MIN_ZOOM = 0.2;
 const MINIMAP_BOX = { w: 148, h: 100 };
 // DeviceNode footprint: w-[144px], 60px icon + name/caption lines.
 const NODE_W = 144;
@@ -910,7 +909,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         elevateNodesOnSelect={false}
         snapToGrid
         snapGrid={[16, 16]}
-        minZoom={0.2}
+        minZoom={0.1}
         maxZoom={2.5}
         onlyRenderVisibleElements
         proOptions={{ hideAttribution: true }}
@@ -1032,7 +1031,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             nodeColor={() => MINIMAP_NODE}
             style={{ width: MINIMAP_BOX.w, height: MINIMAP_BOX.h, margin: 0, left: spot.x, top: spot.y }}
             aria-label="Topology overview"
-            className="!rounded-lg !bg-surface !shadow-glass backdrop-blur"
+            className="!rounded-lg !bg-surface backdrop-blur"
           />
         )}
       </ReactFlow>

@@ -32,7 +32,8 @@ logger = logging.getLogger(__name__)
 _bearer = HTTPBearer(auto_error=False)
 
 
-def repo() -> MemoryRepository:
+async def repo() -> MemoryRepository:
+    """Async dependency keeps repository lookup out of AnyIO's worker-thread pool."""
     return get_repo()
 
 

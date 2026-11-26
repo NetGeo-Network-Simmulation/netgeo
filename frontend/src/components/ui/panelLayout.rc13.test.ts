@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearOfOverlays } from './FloatingWindow';
-import { effectiveDockMode, plantToolbarLayout } from '@/lib/dockLayout';
+import { effectiveDockMode, plantToolbarLayout, drawerMaxHeight } from '@/lib/dockLayout';
 import { drawerMax } from '@/store/uiStore';
 
 const box = (left: number, top: number, width: number, height: number) => {
@@ -32,8 +32,11 @@ describe('RC13 panel layout rule', () => {
 
   it('keeps a 980x700 Inspector + drawer layout docked with a usable canvas band (UI-10)', () => {
     expect(effectiveDockMode('floating', 980)).toBe('docked');
-    expect(drawerMax(700)).toBe(276);
-    expect(700 - 56 - 28 - drawerMax(700)).toBeGreaterThanOrEqual(300);
+    const drawer = drawerMaxHeight(700, 980);
+    expect(drawer).toBe(276);
+    expect(drawerMax(700, 980)).toBe(drawer);
+    const workspace = 700 - 56 - 28;
+    expect(workspace - drawer).toBeGreaterThanOrEqual(workspace * 0.5);
   });
 
   it('keeps the Plant toolbar clear of the rack column at 980px (N-09)', () => {

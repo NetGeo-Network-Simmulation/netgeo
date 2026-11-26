@@ -5,6 +5,7 @@
  * everything else is session state.
  */
 import { create } from 'zustand';
+import { drawerMaxHeight } from '@/lib/dockLayout';
 import { applyTheme, type ThemeMode } from '@/theme/tokens';
 import type { SimState } from '@/api/types';
 
@@ -155,8 +156,10 @@ interface UiState {
 }
 
 /** Tallest the docked drawer may get: header (56) + status bar (28) + a 340 px canvas stay visible, so zoom controls and toolbar never end up clipped (RC12 UI-04). */
-export const drawerMax = (viewportHeight = typeof window === 'undefined' ? 900 : window.innerHeight) =>
-  Math.max(160, Math.min(720, viewportHeight - 424));
+export const drawerMax = (
+  viewportHeight = typeof window === 'undefined' ? 900 : window.innerHeight,
+  viewportWidth = typeof window === 'undefined' ? 1440 : window.innerWidth,
+) => drawerMaxHeight(viewportHeight, viewportWidth);
 
 export const useUiStore = create<UiState>((set, get) => ({
   theme: initialTheme(),

@@ -28,6 +28,7 @@ export function AutoRackPreviewDialog({
 
   const names = new Map(preview.placements.map((item) => [item.node_id, item.name]));
   const count = preview.placements.length;
+  const unknown = new Set(preview.unknown_power);
 
   return (
     <div className="absolute inset-0 z-50 grid place-items-center bg-recess/70 p-6 backdrop-blur-sm" role="presentation">
@@ -55,7 +56,11 @@ export function AutoRackPreviewDialog({
               <div key={rack.rack_id} className="rounded-xl border border-fg/10 bg-recess/30 p-3">
                 <p className="text-xs font-medium text-fg/85">{rack.name}</p>
                 <p className="mt-1 text-[11px] tabular-nums text-fg/55">
-                  {rack.ru_used}/{rack.ru_height} RU after placement, {rack.power_w} W{rack.power_capacity_w != null ? ` of ${rack.power_capacity_w} W` : ''}
+                  {rack.ru_used}/{rack.ru_height} RU after placement, {rack.power_w > 0
+                    ? `${rack.power_w} W counted`
+                    : preview.placements.some((item) => item.rack_id === rack.rack_id && unknown.has(item.node_id))
+                      ? 'no verified load counted'
+                      : '0 W counted'}{rack.power_capacity_w != null ? ` of ${rack.power_capacity_w} W` : ''}
                   {rack.heat_capacity_w != null ? `, heat ceiling ${rack.heat_capacity_w} W` : ''}
                 </p>
               </div>
@@ -74,7 +79,7 @@ export function AutoRackPreviewDialog({
                     ? `${item.watts} W`
                     : item.power_w != null
                       ? `${item.power_w} W (${item.power_status ?? 'unverified'})`
-                      : item.power_status === 'not-published' ? 'power not published' : 'power unknown'}
+                      : item.power_status === 'not-published' ? 'power not published' : 'power unknown (not counted)'}
                 </span>
               </div>
             ))}

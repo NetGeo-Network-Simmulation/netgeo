@@ -38,9 +38,9 @@ export function AnnotationInspector({ annotation }: { annotation: Annotation }) 
         />
       </label>
 
-      <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className="text-xs font-medium text-fg/60">Fill colour</span>
-        <div className="inline-flex overflow-hidden rounded-full border border-fg/15">
+        <div className="inline-flex shrink-0 overflow-hidden rounded-full border border-fg/15">
           {ANNOTATION_COLORS.map((color) => {
             const active = annotation.color === color;
             const token = annotationToken(color);

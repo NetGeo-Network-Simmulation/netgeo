@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coverInsets, fitViewport } from './viewInsets';
+import { coverInsets, FIT_MIN_ZOOM, fitViewport } from './viewInsets';
 
 const canvas = { left: 0, top: 56, right: 1440, bottom: 880 };
 const box = (left: number, top: number, w: number, h: number) => ({ left, top, right: left + w, bottom: top + h });
@@ -40,7 +40,7 @@ describe('fitViewport', () => {
   });
   it('fits below the old 0.35 floor when the dock leaves only a narrow but usable strip (N-10)', () => {
     const i = coverInsets({ left: 0, top: 0, right: 980, bottom: 340 }, [box(696, 12, 284, 328), box(116, 288, 420, 52)]);
-    const v = fitViewport({ x: 0, y: 0, width: 800, height: 800 }, { width: 980, height: 340 }, i, 0.2);
+    const v = fitViewport({ x: 0, y: 0, width: 800, height: 800 }, { width: 980, height: 340 }, i, FIT_MIN_ZOOM);
     expect(v.zoom).toBeLessThan(0.35);
     expect(v.x).toBeGreaterThanOrEqual(i.left - 0.01);
     expect(v.y).toBeGreaterThanOrEqual(i.top - 0.01);

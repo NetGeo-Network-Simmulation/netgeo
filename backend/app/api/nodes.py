@@ -9,8 +9,10 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.deps import repo, translate_not_found
+from app.exceptions.base import ValidationError
 from app.models import Node, NodeCreate, NodeKind, NodePower, NodeUpdate, Nos
 from app.services import notify
+from app.services.auto_rack import rack_placement_refusal
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
 from app.utils.ids import new_id
@@ -89,6 +91,19 @@ async def update_node(
     node_id: str, patch: NodeUpdate, r: Annotated[MemoryRepository, Depends(repo)]
 ):
     fields = patch.model_dump(exclude_unset=True)
+    if {"rack_id", "ru_start", "ru_span"} & fields.keys():
+        try:
+            current = await r.get_node(node_id)
+        except StoreNotFound as exc:
+            raise translate_not_found(exc) from exc
+        target_rack = fields["rack_id"] if "rack_id" in fields else current.rack_id
+        if target_rack is not None:
+            from app.api.device_types import device_index
+
+            device = device_index().get(fields.get("device_type_id") or current.device_type_id or "")
+            refusal = rack_placement_refusal(device, current.name)
+            if refusal:
+                raise ValidationError(refusal, code="not_rackmountable")
     if "nos" in fields or "nos_type" in fields:  # validate the pair as it will be stored
         try:
             current = await r.get_node(node_id)

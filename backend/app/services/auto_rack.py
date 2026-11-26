@@ -23,11 +23,29 @@ if TYPE_CHECKING:  # pragma: no cover
 
 ROLE_ORDER = ("router", "firewall", "olt", "switch", "server")   # top of the rack first
 RACKMOUNT_KINDS = frozenset(ROLE_ORDER)
+NON_RACK_FORM_FACTORS = frozenset({"pole-mount", "wall-mount", "strand-mount", "ceiling-mount"})
+
+
+def is_rackable_form_factor(form_factor: str | None) -> bool:
+    """Whether the pack's physical form factor is compatible with a 19-inch rack."""
+    if not form_factor:
+        return True
+    return not form_factor.startswith("outdoor-") and form_factor not in NON_RACK_FORM_FACTORS
+
+
+def rack_placement_refusal(device: "DeviceType | None", node_name: str) -> str | None:
+    """Human-readable reason a catalog device cannot enter a rack, or None when it can."""
+    form_factor = (device.physical or {}).get("form_factor") if device else None
+    if is_rackable_form_factor(form_factor):
+        return None
+    return f"{device.name if device else node_name} is not rack equipment ({form_factor})"
 
 
 def node_ru(node: Node, device: DeviceType | None) -> int | None:
     """RU span to reserve, or None when the node is not rack equipment."""
     if node.mount is not None:
+        return None
+    if device is not None and not is_rackable_form_factor((device.physical or {}).get("form_factor")):
         return None
     ru = (device.physical or {}).get("ru") if device else None
     if isinstance(ru, int) and not isinstance(ru, bool):

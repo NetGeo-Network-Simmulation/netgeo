@@ -25,7 +25,7 @@
 import { HotSwapAnimator, diffMounts } from '@/lib/three/hotSwapAnim';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Boxes, Cable, DoorClosed, Move, Plus, RotateCcw, Server, SlidersHorizontal, Tag, Undo2, X, Zap } from 'lucide-react';
+import { AlertTriangle, Boxes, Cable, DoorClosed, Move, Plus, RotateCcw, Server, SlidersHorizontal, Tag, Undo2, X, Zap, ZoomIn, ZoomOut } from 'lucide-react';
 import * as THREE from 'three';
 import type { Interface, NodeKind, Rack, Topology } from '@/api/types';
 import { autoRackApi, deviceTypesApi, linksApi, modulesApi, nodesApi, physicalApi, projectsApi, type ApiError, type AutoRackPreview, type DeviceType } from '@/api/client';
@@ -56,6 +56,7 @@ import { RackDevicePicker } from './RackDevicePicker';
 import { UnrackedDevicesPanel } from './UnrackedDevicesPanel';
 import { ModuleHardwarePanel } from './ModuleHardwarePanel';
 import { AutoRackPreviewDialog } from './AutoRackPreviewDialog';
+import { fidelityBadge, plantZoomFactor } from './plantControls';
 import { Select } from '@/components/ui/Select';
 import {
   adaptTopology,
@@ -369,6 +370,9 @@ export function Rack3DElevationPanel() {
   const selNode = useMemo(
     () => (sel ? (topoQ.data?.nodes ?? []).find((n) => n.id === sel) ?? null : null),
     [sel, topoQ.data],
+  );
+  const selFidelity = fidelityBadge(
+    selNode?.device_type_id ? deviceTypesById.get(selNode.device_type_id)?.fidelity : undefined,
   );
   const [pick, setPick] = useState<{ devId: string; portIx: number } | null>(null);
   const [status, setStatus] = useState('Click a device in the scene');
@@ -1441,9 +1445,10 @@ export function Rack3DElevationPanel() {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const editing = target?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName ?? '');
-      if (!editing && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === '+' || e.key === '=' || e.key === '-' || e.key === '_')) {
+      const zoomFactor = editing ? null : plantZoomFactor(e);
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && zoomFactor != null) {
         e.preventDefault();
-        zoomCameraAt({ x: 0, y: 0 }, e.key === '-' || e.key === '_' ? 1.12 : 0.88);
+        zoomCameraAt({ x: 0, y: 0 }, zoomFactor);
         return;
       }
       if (e.key === 'Escape') {
@@ -1667,6 +1672,24 @@ export function Rack3DElevationPanel() {
           </button>
           <button
             type="button"
+            className={cn(btn(false), 'shrink-0 px-2')}
+            onClick={() => zoomCameraAt({ x: 0, y: 0 }, 0.88)}
+            title="Zoom in"
+            aria-label="Zoom in"
+          >
+            <ZoomIn className="size-3.5" />
+          </button>
+          <button
+            type="button"
+            className={cn(btn(false), 'shrink-0 px-2')}
+            onClick={() => zoomCameraAt({ x: 0, y: 0 }, 1.12)}
+            title="Zoom out"
+            aria-label="Zoom out"
+          >
+            <ZoomOut className="size-3.5" />
+          </button>
+          <button
+            type="button"
             className={cn(btn(false), 'shrink-0')}
             onClick={resetCamera}
             title="Reset zoom and pan (mouse wheel to zoom, middle/right-drag or Shift-drag to pan)"
@@ -1774,6 +1797,14 @@ export function Rack3DElevationPanel() {
         <div className="glass pointer-events-auto flex max-w-xl flex-wrap items-center gap-2 rounded-xl px-3 py-2 text-xs shadow-glass">
           <Move className="size-3.5 text-fg-muted" />
           <span className="text-fg">{selNode.name}</span>
+          {selFidelity && (
+            <span
+              className="rounded-full border border-fg/15 bg-fg/5 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-fg/65"
+              title={`3D fidelity: ${selFidelity}`}
+            >
+              {selFidelity}
+            </span>
+          )}
           <span className="text-fg-muted">
             {selNode.rack_id
               ? 'Drag the device in the scene to move it'
@@ -1912,7 +1943,9 @@ export function Rack3DElevationPanel() {
         {/* NG-PH3D P3: watts/BTU for exactly the two racks shown — same
             nodeWatts()/wattsToBtu() the 2D panel's per-site rollup uses. */}
         <span className="flex items-center gap-1 text-[var(--ng-warning)]">
-          <Zap size={12} /> {shownWatts} W, {wattsToBtu(shownWatts)} BTU/hr
+          <Zap size={12} /> {shownWatts > 0
+            ? `${shownWatts} W, ${wattsToBtu(shownWatts)} BTU/hr`
+            : 'Power not published; unknown load excluded'}
         </span>
         <span className="ml-auto">{deviceCount} devices, {links.length} cables</span>
         <div className="flex flex-wrap items-center gap-2">

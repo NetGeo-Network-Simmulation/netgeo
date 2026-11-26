@@ -508,8 +508,6 @@ def ccr2116():
     _numbers(front, sfp, zoff=15.5, slit_w=0, size=1.5)
     _group(front, silk, 'gigabit-ethernet', eth, 'GIGABIT ETHERNET', side=1, ph=9.0, pad=1.0)
     _group(front, silk, 'sfp+', sfp, side=-1, vertical=True, ph=9.0, pad=1.6)
-    zx0, zx1 = min(x for x, _ in eth) - 6.0, max(x for x, _ in eth) + 6.0  # chevron vent band above the jacks (official front)
-    zig = [('zigzag', zx0, zx1, 2.2, 8.4, int((zx1 - zx0) / 7.0), 1.1, 2.0)]
     front += [('text', 45.4, 13.6, 'CONSOLE', 1.4, 'c', 'ink_dim'), ('text', 45.4, -17.2, 'ETH/BOOT', 1.4, 'c', 'ink_dim'),
               ('text', 60.1, -17.2, 'USB', 1.4, 'c', 'ink_dim'), ('text', 69.2, -17.2, 'MODE', 1.3, 'c', 'ink_dim'),
               ('text', 79.0, -17.2, 'RESET', 1.3, 'c', 'ink_dim')]
@@ -532,7 +530,7 @@ def ccr2116():
         h.led('front', f'led_sys_{name}', 87.0, z, 1.9, 1.9, palette=palette)
     h.btn('front', 'btn_mode', 69.2, -9.0, action='mode', travel_mm=.9, latch='momentary', w_mm=4.4, h_mm=4.4)
     return {'prefix': 'ccr2116', 'skin': 'mikrotik', 'W': W, 'H': H, 'L': L, 'atlas_w': 4096,
-            'sfp': sfp, 'eth': eth, 'silk': silk, 'front': front, 'rear': rear, 'top': top, 'hooks': h.items, 'hook_leds': True, 'vent_geo': zig,
+            'sfp': sfp, 'eth': eth, 'silk': silk, 'front': front, 'rear': rear, 'top': top, 'hooks': h.items, 'hook_leds': True,
             'rear_psu_x': (-192.7, -114.4), 'fan_x': (0.0, 39.2, 79.2, 119.3)}
 
 
