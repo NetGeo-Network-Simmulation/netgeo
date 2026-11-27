@@ -1457,8 +1457,9 @@ def ubiquiti_udm_pro():
               ('text', sfp_wan[0], 17.0, '10', 1.25, 'c', 'ink')]
     sku = _rack('ubiquiti-udm-pro', 'ubiquiti', 442.4, 43.7, 285.6, 'UDM-Pro', [],
                 brand={'logo': (150, 13, 5.6), 'title': (150, 3, 2.8, 'l'), 'line': None},
-                extras=extras, notes=notes, bays=[('hdd', 10, 0, 132, 30, 'HDD')])
-    sku = sku | {'screws': False, 'ports': {'rj45': lan + [wan], 'sfp': [sfp_lan, sfp_wan]},
+                # HDD bay must stay clear of LAN7/8 (x -48.2 +-6): the old 132 mm bay swallowed their holes (RC18 F-01)
+                extras=extras, notes=notes, bays=[('hdd', 24, 0, 96, 30, 'HDD')])
+    sku = sku | {'atlas_w': 4096, 'screws': False, 'ports': {'rj45': lan + [wan], 'sfp': [sfp_lan, sfp_wan]},
                   # Keep the drawn cages independently countable in the GLB; the
                   # eight LAN hooks alone previously hid a stale six-cage mesh.
                   'named_port_parts': {

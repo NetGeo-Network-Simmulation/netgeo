@@ -81,7 +81,8 @@ describe('RC17 routed data-cable centerlines', () => {
         }
         expect(violations).toEqual([]);
 
-        const straight = cable.minBendM!;
+        // A closed front door caps the lane depth (RC18 F-02), so a stiff cable keeps only its 4 mm fillet margin straight
+        const straight = Math.min(cable.minBendM! * 0.5, 0.004);
         const atStart = cable.curve.getPointAt(Math.min(1, straight / cable.length));
         const atEnd = cable.curve.getPointAt(Math.max(0, 1 - straight / cable.length));
         const portProbes: [THREE.Vector3, THREE.Vector3][] = [[atStart, start]];
@@ -94,6 +95,22 @@ describe('RC17 routed data-cable centerlines', () => {
     } finally {
       disposeScene(built);
     }
+  });
+
+  it('keeps every data cable behind the closed front door plane (RC18 F-02)', () => {
+    const built = buildScene(fixture());
+    applyDoors(built.registry, true);
+    built.root.updateMatrixWorld(true);
+    try {
+      const door = built.root.getObjectByName('door_front');
+      expect(door).toBeTruthy();
+      const doorBox = new THREE.Box3().setFromObject(door!);
+      // stiff cables (bend radius > 30 mm) cannot turn inside the door clearance at all: they keep their fillet instead
+      for (const cable of built.registry.cables.filter((c) => !c.mediaKey.startsWith('pwr') && c.minBendM! <= 0.03)) {
+        const frontMost = Math.max(...cable.routePoints!.map((p) => p.z));
+        expect(frontMost + cable.radiusM, cable.meta.name).toBeLessThan(doorBox.min.z);
+      }
+    } finally { disposeScene(built); }
   });
 
   it('crosses the rack roof only along the authored rear-corner grommet and rises vertically', async () => {

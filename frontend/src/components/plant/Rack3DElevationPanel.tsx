@@ -1422,6 +1422,10 @@ export function Rack3DElevationPanel() {
       scene.add(looseCable);
       requestRender();
     };
+    /** Pointer position in the rack plane: the first mesh hit, or (empty rack interior has no mesh to hit) the mid-depth
+     *  plane. Without the fallback a drop between the rails read as "Drop on a rack" / cancelled (RC18 F-04). */
+    const dropPoint = (e: PointerEvent): THREE.Vector3 | null =>
+      raycastFromEvent(e)[0]?.point ?? pointerOnPortPlane(e, 0);
     const resetCableVisual = () => {
       clearLooseCable();
       restoreOriginalCable();
@@ -1462,7 +1466,7 @@ export function Rack3DElevationPanel() {
       cand.moved = true;
       const ghost = ensureGhost();
       if (!ghost) return;
-      const pt = raycastFromEvent(e)[0]?.point;
+      const pt = dropPoint(e);
       const rackXs = Object.entries(built.registry.racks).map(([key, value]) => ({ key, x: value.x }));
       const target = pt ? resolveDropTarget(rackXs, { x: pt.x, y: pt.y }) : null;
       cand.target = target;
@@ -1866,16 +1870,16 @@ export function Rack3DElevationPanel() {
         return;
       }
       if (mode === 'adddev') {
-        const any = hits[0];
+        const any = dropPoint(e);
         if (!any) return;
         let best: string | null = null, bd = Infinity;
         for (const [k, rk] of Object.entries(built.registry.racks)) {
-          const dx = Math.abs(any.point.x - rk.x);
+          const dx = Math.abs(any.x - rk.x);
           if (dx < bd) { bd = dx; best = k; }
         }
         if (best && bd < 0.45) {
           const r = canvas.getBoundingClientRect();
-          handleAddDevice(best, any.point.y, { x: e.clientX - r.left, y: e.clientY - r.top });
+          handleAddDevice(best, any.y, { x: e.clientX - r.left, y: e.clientY - r.top });
         }
         return;
       }
@@ -1896,10 +1900,11 @@ export function Rack3DElevationPanel() {
       // No device under the click — an unplaced tray selection (no mesh of
       // its own to drag) places on a plain click instead (NG-PH3D P3 flow,
       // now click-to-place since the rack/RU dropdown it used is gone).
-      if (currentSelNode.current && currentSelNode.current.rack_id == null && hits[0]) {
+      const clickPt = dropPoint(e);
+      if (currentSelNode.current && currentSelNode.current.rack_id == null && clickPt) {
         const rackXs = Object.entries(built.registry.racks)
           .map(([key, v]) => ({ key, x: v.x }));
-        const target = resolveDropTarget(rackXs, { x: hits[0].point.x, y: hits[0].point.y });
+        const target = resolveDropTarget(rackXs, { x: clickPt.x, y: clickPt.y });
         const { bays: curBays, viewRacks: curRacks, moveDevice: curMove, deviceTypesById: curTypes } = dragCtxRef.current;
         const rackObj = target ? curRacks.find((r) => r.id === target.rackKey) : undefined;
         const span = currentSelNode.current.ru_span ?? 1;
@@ -2228,6 +2233,19 @@ export function Rack3DElevationPanel() {
       {topoQ.isError && (
         <div className="pointer-events-auto flex items-center gap-1.5 rounded-xl border border-danger/25 bg-panel px-3 py-2 text-xs text-danger shadow-glass">
           <AlertTriangle size={13} /> Could not load the project topology.
+        </div>
+      )}
+
+      {rackPowerQs.some((q) => (q.data?.power_domain_mismatches?.length ?? 0) > 0) && (
+        <div role="status" className="pointer-events-auto max-w-xl rounded-xl border border-warning/30 bg-panel px-3 py-2 text-xs text-fg/80 shadow-glass">
+          <div className="flex items-center gap-1 font-medium text-[var(--ng-warning)]">
+            <AlertTriangle size={13} /> Power domain mismatch (PSU vs rack): no power cord was drawn
+          </div>
+          <ul className="mt-1 space-y-0.5 pl-5">
+            {rackPowerQs.flatMap((q) => q.data?.power_domain_mismatches ?? []).map((m) => (
+              <li key={`${m.node_id}-${m.psu_slot}`} className="list-disc text-fg/70">{m.message}</li>
+            ))}
+          </ul>
         </div>
       )}
 

@@ -763,8 +763,12 @@ def build_stacked_olt(key, out):
             (w / base_w, 1, h / base_h),
             {'w_mm': w, 'h_mm': h, 'depth_mm': 120.0, 'plane': 'front'},
         ))
+    # Port cages sit on the default boards, i.e. inside the slot holes above. Cutting them into the (built) face plate
+    # made nested overlapping holes that the tessellator filled solid, and a deep cavity would end on the blank board
+    # plate; so draw them proud on an unbuilt panel with a shallow cavity that stays in front of that plate (RC18 F-06).
+    cage_panel = fx.Panel(m, f0, -1, lambda x, y, z: (0, 0), sku['W'], sku['H'], outset=1.8)
     for kind, x, z in sku.get('port_draws', ()):
-        fx.sfp_cage(front, x, z)
+        fx.sfp_cage(cage_panel, x, z, depth=1.0, lite=True)
     for i, (x, z) in enumerate(sku.get('rear_frus', {}).get('psu', ()), 1):
         w, h = sku.get('psu_wh', (48, 34))
         rear.hole(fx.rect_poly(x, z, w, h))

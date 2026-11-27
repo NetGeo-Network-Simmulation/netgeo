@@ -454,7 +454,8 @@ function makeMaterials() {
     ledOn: mat('led-green', 0x27c28b, { emissive: 0x27c28b, emissiveIntensity: 0.9, roughness: 0.4 }),
     ledAmber: mat('led-amber', 0xf5a623, { emissive: 0xf5a623, emissiveIntensity: 0.8, roughness: 0.4 }),
     fan: mat('fan-blade', 0x2a2a28, { roughness: 0.6 }),
-    pdu: mat('pdu-body', 0x1a1a1c, { roughness: 0.6, metalness: 0.3 }),
+    // light grey on purpose: the old near-black body vanished against the dark rack interior (RC18 F-03)
+    pdu: mat('pdu-body', 0x8c9199, { roughness: 0.55, metalness: 0.35 }),
     velcro: mat('velcro-strap', 0x101010, { roughness: 0.9, metalness: 0.05 }),
     bezel: mat('server-bezel', 0x4a4a4e, { roughness: 0.55, metalness: 0.3 }),
     plugShell: mat('plug-housing', 0x121214, { roughness: 0.42, metalness: 0.18 }),
@@ -1348,7 +1349,12 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         }
       }
       g.add(mergeParts('pdu-vertical', mats.pdu, pduBodies));
-      g.add(mergeParts('pdu-outlets-merged', mats.panelDark, outletGeos));
+      g.add(mergeParts('pdu-outlets-merged', mats.port, outletGeos));
+      for (const sx of [1, -1]) { // feed-coloured end cap: A red at +x, B blue at -x
+        const cap = box(0.058, 0.03, 0.056, mats.media[sx > 0 ? 'pwrA' : 'pwrB']!.jk, 'pdu-feed-cap-' + (sx > 0 ? 'a' : 'b'));
+        cap.position.set(sx * (w / 2 - 0.05), pduBottom + pduH + 0.015, -d / 2 + 0.1);
+        g.add(cap);
+      }
     }
     if (powerDomain === 'dc' || powerDomain === 'mixed') {
       const dcH = Math.min(h * 0.68, 1.5), dcY = h * 0.5;
@@ -1360,7 +1366,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       for (let y = dcY - dcH / 2 + 0.035; y < dcY + dcH / 2 - 0.02; y += 0.042) {
         breakerGeos.push(boxGeo(0.052, 0.018, 0.006, dcX, y, -d / 2 + 0.067));
       }
-      g.add(mergeParts('dc-breaker-rows', mats.panelDark, breakerGeos));
+      g.add(mergeParts('dc-breaker-rows', mats.port, breakerGeos));
       const busMat = track(mat('dc-busbar', 0xb6743f, { roughness: 0.36, metalness: 0.72 }));
       g.add(mergeParts('dc-busbar', busMat, [
         boxGeo(0.012, dcH - 0.035, 0.005, dcX - 0.027, dcY, -d / 2 + 0.064),
@@ -2042,7 +2048,12 @@ export function buildScene(opts: BuildOptions): BuiltScene {
    *  lead before the corner fillet, which itself consumes 1.02R. */
   function laneZ(rack: RackEntry, minBend: number) {
     const faceZ = rack.d / 2 - 0.088;
-    return faceZ + minBend * 2.08;
+    // A closed Blender front door sits only ~5 cm ahead of the faceplates: keep the lane (plus cable radius) behind
+    // its inner face instead of letting the run poke through the perforation (RC18 F-02).
+    const hinge = rack.group.getObjectByName('door_front');
+    const doorLimit = hinge ? hinge.position.z - 0.0105 - 0.004 : Infinity;
+    // never below what the corner fillet itself needs (1.02R + 4 mm): a too-stiff cable pokes the door rather than kinking
+    return Math.max(Math.min(faceZ + minBend * 2.08, doorLimit), faceZ + minBend * 1.02 + 0.004);
   }
 
   /** Remove duplicate/collinear control points before exact corner filleting. */
