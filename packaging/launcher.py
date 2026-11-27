@@ -1668,7 +1668,7 @@ def _run_webview_in_subprocess(url: str, control_path: Path | None = None, force
     child dies; this (parent) process — and the uvicorn thread it's about
     to start — is untouched and can fall back to the browser normally.
     """
-    child_args = ["--window-child", url]
+    child_args = ["--window-child", "-"]  # url (carries secrets) goes over stdin, never argv
     if control_path is not None:
         child_args.extend(["--control-file", str(control_path)])
     ready_path = shell_contract.ready_marker_path(control_path) if control_path is not None else None
@@ -1676,9 +1676,12 @@ def _run_webview_in_subprocess(url: str, control_path: Path | None = None, force
         started = time.monotonic()
         child = subprocess.Popen(
             _relaunch_argv() + child_args,
+            stdin=subprocess.PIPE,
             stderr=subprocess.PIPE,
             env={**os.environ, "NETGEO_GL": "sw"} if force_sw else None,
         )
+        child.stdin.write(url.encode() + b"\n")
+        child.stdin.close()
     except OSError as exc:
         print(_webview_unavailable(exc), file=sys.stderr)
         return False
@@ -1866,6 +1869,8 @@ def main() -> None:
             if os.getppid() == 1:
                 sys.exit(1)
         url = args[args.index("--window-child") + 1]
+        if url == "-":
+            url = sys.stdin.readline().strip()
         control_path = None
         if "--control-file" in args:
             control_path = Path(args[args.index("--control-file") + 1])

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import inspect
 import os
 import socket
 import sys
@@ -686,6 +687,20 @@ def test_run_webview_in_subprocess_false_and_no_raise_on_sigabrt(monkeypatch, ca
     ok = launcher._run_webview_in_subprocess("http://127.0.0.1:1")
     assert ok is False
     assert "SIGABRT" in capsys.readouterr().err
+
+
+def test_window_child_url_travels_on_stdin_not_argv(monkeypatch):
+    import io
+
+    got = {}
+    monkeypatch.setattr(sys, "argv", ["netgeo", "--window-child", "-"])
+    monkeypatch.setattr(sys, "stdin", io.StringIO("http://secret?token=t&native=n\n"))
+    monkeypatch.setattr(launcher, "_try_webview", lambda url, control_path=None: got.setdefault("u", url) and True)
+    with pytest.raises(SystemExit):
+        launcher.main()
+    assert got["u"] == "http://secret?token=t&native=n"
+    popen_src = inspect.getsource(launcher._run_webview_in_subprocess)
+    assert '"--window-child", url' not in popen_src
 
 
 def test_window_child_flag_runs_try_webview_and_exits(monkeypatch):
