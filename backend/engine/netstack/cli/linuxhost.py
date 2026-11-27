@@ -103,6 +103,12 @@ def start(s: CliSession) -> None:
     fs.mkfile("/var/log/syslog", "")
 
 
+def legacy_mode_line(line: str) -> bool:
+    """``enable`` / ``configure terminal``: the generic console's way into host config (ip default-gateway, tcp listen, ...)."""
+    w = line.lower().split()
+    return w == ["enable"] or (w[:1] in (["configure"], ["conf"]) and w[1:] in ([], ["terminal"], ["t"]))
+
+
 def prompt(s: CliSession) -> str:
     hs = s.hs
     cwd = "~" if hs.cwd == hs.home else "~" + hs.cwd[len(hs.home):] if hs.cwd.startswith(hs.home + "/") else hs.cwd

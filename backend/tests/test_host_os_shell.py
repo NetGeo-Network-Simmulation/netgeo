@@ -80,6 +80,12 @@ def test_linux_still_takes_the_generic_console_spellings(lin):
     lin.device.default_gateway = None
     assert lin.execute("ip default-gateway 192.168.1.1") == "" and lin.device.default_gateway == IPv4Address("192.168.1.1")
     assert "eth0" in lin.execute("show ip interface brief")
+    lin.execute("enable")
+    lin.execute("configure terminal")
+    assert lin.prompt == "h1(config)#"
+    lin.execute("tcp listen 8080")
+    lin.execute("end")
+    assert 8080 in lin.device.tcp_listen_ports and lin.prompt == "user@h1:~$"
 
 
 def test_linux_traceroute_and_unknown_command(lin):

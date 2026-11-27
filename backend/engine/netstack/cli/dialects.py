@@ -363,16 +363,17 @@ class SrlDialect(Dialect):
 
 
 # =============================== simulated host OS ================================
-class LinuxHostDialect(Dialect):
-    """Host node with ``os == "linux"``: Ubuntu-style bash over the sim (:mod:`.linuxhost`)."""
+class LinuxHostDialect(CiscoDialect):
+    """Host node with ``os == "linux"``: Ubuntu-style bash over the sim (:mod:`.linuxhost`). Subclasses the Cisco-like
+    dialect only so ``enable`` / ``configure terminal`` (the generic console older projects and tests use on hosts) keep working."""
 
     name = "linux-host"
 
     def prompt(self, s: CliSession) -> str:
-        return linuxhost.prompt(s)
+        return CiscoDialect.prompt(self, s) if s.mode.startswith("config") else linuxhost.prompt(s)
 
     def run(self, s: CliSession, line: str) -> str:
-        return linuxhost.run(s, line)
+        return s._cisco(line) if s.mode.startswith("config") or linuxhost.legacy_mode_line(line) else linuxhost.run(s, line)
 
     def start(self, s: CliSession) -> None:
         linuxhost.start(s)
