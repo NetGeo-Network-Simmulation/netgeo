@@ -588,6 +588,7 @@ class Host(L3Device):
     ) -> None:
         super().__init__(name, node_id, nos, mode)
         self.default_gateway: IPv4Address | None = None
+        self.os: str | None = None   # "linux" | "windows": the app layer sets it; None keeps the generic console
         self.default_gateway6: IPv6Address | None = None
         self._gateway6_iface: str | None = None   # iface the RA arrived on
         self.dns_server: IPv4Address | None = None

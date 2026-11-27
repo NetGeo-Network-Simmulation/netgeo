@@ -130,9 +130,9 @@ async def test_lab_cli_show_and_ping(client):
     assert out["prompt"] == "r1>"
 
     resp2 = await client.post(
-        f"/api/lab/{pid}/cli", json={"node": "h1", "command": "ping 192.168.2.10 2"}
+        f"/api/lab/{pid}/cli", json={"node": "h1", "command": "ping -c 2 192.168.2.10"}
     )
-    assert "Success rate 100% (2/2)" in resp2.json()["output"]
+    assert "2 packets transmitted, 2 received, 0% packet loss" in resp2.json()["output"]   # hosts default to the Linux shell
 
 
 async def test_lab_captures_and_tables(client):

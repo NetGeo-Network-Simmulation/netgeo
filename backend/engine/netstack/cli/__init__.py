@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING
 from engine.netstack.addr import parse_ip_interface6
 from engine.netstack.cli import cfgsim
 from engine.netstack.cli import completion as completion_mod
-from engine.netstack.cli.dialects import Dialect, for_nos
+from engine.netstack.cli.dialects import Dialect, for_device
 from engine.netstack.device import Device, Host
 from engine.netstack.protocols.bgp import uptime_text
 from engine.netstack.routing import Router
@@ -48,7 +48,7 @@ class CliSession:
     def __init__(self, net: Network, device: Device) -> None:
         self.net = net
         self.device = device
-        self.dialect: Dialect = for_nos(device.nos)
+        self.dialect: Dialect = for_device(device)
         # cisco: exec | priv | config | config-if | config-sub; junos: oper | config;
         # vrp: user | system; sros: oper | candidate; srl: running | candidate; routeros: (menu path instead)
         self.mode = {"junos": "oper", "vrp": "user", "sros": "oper", "srl": "running"}.get(self.dialect.name, "exec")

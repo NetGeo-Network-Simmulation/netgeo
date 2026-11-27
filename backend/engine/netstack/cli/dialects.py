@@ -33,7 +33,7 @@ from __future__ import annotations
 import difflib
 from typing import TYPE_CHECKING
 
-from engine.netstack.cli import eos, iosxe, iosxr, junos, nxos, routeros, srl, sros, vrp
+from engine.netstack.cli import eos, iosxe, iosxr, junos, linuxhost, nxos, routeros, srl, sros, vrp, winhost
 
 if TYPE_CHECKING:  # pragma: no cover
     from engine.netstack.cli import CliSession
@@ -360,6 +360,45 @@ class SrlDialect(Dialect):
 
     def start(self, s: CliSession) -> None:
         srl.start(s)
+
+
+# =============================== simulated host OS ================================
+class LinuxHostDialect(Dialect):
+    """Host node with ``os == "linux"``: Ubuntu-style bash over the sim (:mod:`.linuxhost`)."""
+
+    name = "linux-host"
+
+    def prompt(self, s: CliSession) -> str:
+        return linuxhost.prompt(s)
+
+    def run(self, s: CliSession, line: str) -> str:
+        return linuxhost.run(s, line)
+
+    def start(self, s: CliSession) -> None:
+        linuxhost.start(s)
+
+
+class WindowsHostDialect(Dialect):
+    """Host node with ``os == "windows"``: cmd.exe over the sim (:mod:`.winhost`)."""
+
+    name = "windows-host"
+
+    def prompt(self, s: CliSession) -> str:
+        return winhost.prompt(s)
+
+    def run(self, s: CliSession, line: str) -> str:
+        return winhost.run(s, line)
+
+    def start(self, s: CliSession) -> None:
+        winhost.start(s)
+
+
+_HOST_OS: dict[str, Dialect] = {"linux": LinuxHostDialect(), "windows": WindowsHostDialect()}
+
+
+def for_device(dev) -> Dialect:
+    """A host with an operating system gets its shell; everything else follows the NOS."""
+    return _HOST_OS.get(getattr(dev, "os", None) or "") or for_nos(dev.nos)
 
 
 # =============================== registry ========================================

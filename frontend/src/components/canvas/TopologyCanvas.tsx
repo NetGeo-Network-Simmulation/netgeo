@@ -269,6 +269,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             name: n.name,
             kind: n.kind,
             nos: n.nos,
+            os: n.os,
             mode: n.mode,
             status: effStatus(n),
             ip: mgmtIp(n),
@@ -504,7 +505,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     try {
       const n = d.node;
       const body: Partial<NodeModel> & { nos_type?: string | null } = {
-        project_id: n.project_id, name: n.name, kind: n.kind, nos: n.nos, nos_type: (n as { nos_type?: string | null }).nos_type, mode: n.mode, x: n.x, y: n.y,
+        project_id: n.project_id, name: n.name, kind: n.kind, nos: n.nos, os: n.os, nos_type: (n as { nos_type?: string | null }).nos_type, mode: n.mode, x: n.x, y: n.y,
         lat: n.lat, lon: n.lon, radio: n.radio, site_id: n.site_id, intent: n.intent, device_type_id: n.device_type_id, mount: n.mount,
         interfaces: n.interfaces.map((i) => ({ ...i, peer_link_id: null })),
       };

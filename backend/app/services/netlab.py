@@ -171,6 +171,7 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
             dev = Firewall(n.name, node_id=n.id, nos=str(n.nos), mode=mode)
         elif kind in _HOST_KINDS:
             dev = Host(n.name, node_id=n.id, nos=str(n.nos), mode=mode)
+            dev.os = n.os   # picks the simulated Linux/Windows shell for the console
         else:  # router and anything router-like
             dev = Router(n.name, node_id=n.id, nos=str(n.nos), mode=mode)
         net.add_device(dev)

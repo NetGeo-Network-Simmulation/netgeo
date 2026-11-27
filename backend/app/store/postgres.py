@@ -108,6 +108,7 @@ class NodeRow(Base):
     kind: Mapped[str] = mapped_column(String(32))
     nos: Mapped[str] = mapped_column(String(32))
     nos_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    os: Mapped[str] = mapped_column(String(16), default="linux", server_default="linux")
     mode: Mapped[str] = mapped_column(String(8))
     x: Mapped[float] = mapped_column(Float, default=0.0)
     y: Mapped[float] = mapped_column(Float, default=0.0)
