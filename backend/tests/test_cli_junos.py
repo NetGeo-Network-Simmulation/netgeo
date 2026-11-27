@@ -784,3 +784,23 @@ def test_rich_render_replays_without_a_rejection_and_round_trips_both_ways():
     for verb, flat in junos._curly_ops("\n".join(junos._curly(root))):
         junos._apply(via_curly, verb, flat, [0] * len(flat), [], 0)
     assert via_set == root == via_curly
+
+
+def test_console_bgp_group_starts_a_real_speaker_and_peers_with_routeros():
+    """F-09: `set protocols bgp group` used to be accepted and never run (peer stuck Idle, InPkt 0)."""
+    net = Network(seed=3)
+    j = net.add_device(Router("J", nos="junos"))
+    r = net.add_device(Router("R", nos="routeros"))
+    net.connect("l", net.add_iface(j, "ge-0/0/0", ["10.0.1.2/30"]), net.add_iface(r, "ether1", ["10.0.1.1/30"]))
+    net.start()
+    sj, sr = CliSession(net, j), CliSession(net, r)
+    for c in ("configure", "set routing-options autonomous-system 65004", "set routing-options router-id 4.4.4.4",
+              "set protocols bgp group g1 type external", "set protocols bgp group g1 peer-as 65001",
+              "set protocols bgp group g1 neighbor 10.0.1.1", "commit"):
+        sj.execute(c)
+    sr.execute("/routing bgp connection add name=j instance=default as=65001 remote.address=10.0.1.2 remote.as=65004 router-id=1.1.1.1")
+    net.run(until=net.now + 40)
+    sj.execute("exit")
+    out = sj.execute("show bgp summary")
+    assert "Establ" in out, out
+    assert next(iter(next(p for p in r.processes if p.proto == "bgp").peers.values())).state == "established"

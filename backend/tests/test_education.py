@@ -304,3 +304,11 @@ async def test_import_malformed_envelope_422(client):
 async def test_export_and_csv_unknown_activity_404(client):
     assert (await client.get("/api/activities/deadbeef/export")).status_code == 404
     assert (await client.get("/api/activities/deadbeef/results.csv")).status_code == 404
+
+
+async def test_results_csv_neutralises_formula_student_names(client):
+    pid = await _build_project(client, with_vlan=True)
+    aid = await _make_timed_activity(client, _checks(), time_limit_s=300)
+    await client.post(f"/api/activities/{aid}/submit", json={"project_id": pid, "student": "=HYPERLINK(\"http://x\")", "elapsed_s": 1.0})
+    rows = list(csv.reader(io.StringIO((await client.get(f"/api/activities/{aid}/results.csv")).text)))
+    assert rows[1][0].startswith("'=")

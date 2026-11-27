@@ -72,3 +72,9 @@ def test_reference_files_follow_schema():
         for mode in doc["modes"].values():
             for n in mode["children"]:
                 walk(n)
+
+
+def test_pack_combo_sfp_suffix_is_not_written_into_ios_config():
+    from app.services.ifnames import native_name
+
+    assert native_name("GigabitEthernet0/0/1-sfp", "ios") == "GigabitEthernet0/0/1"

@@ -39,6 +39,11 @@ class GradeRequest(BaseModel):
     project_id: str
 
 
+def _csv_safe(v: str) -> str:
+    """Neutralise spreadsheet formulas in student-supplied cells (RC18 L5)."""
+    return "'" + v if v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
+
+
 @router.post("/activities", response_model=Activity, status_code=201)
 async def create_activity(
     body: ActivityCreate, r: Annotated[MemoryRepository, Depends(repo)]
@@ -149,7 +154,7 @@ async def export_results_csv(
     for g in results:
         w.writerow(
             [
-                g.student,
+                _csv_safe(g.student),
                 g.score_pct,
                 g.earned_weight,
                 g.total_weight,

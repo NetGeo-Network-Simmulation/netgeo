@@ -13,9 +13,9 @@ from __future__ import annotations
 from contextvars import ContextVar
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 
 def _now() -> datetime:
@@ -25,6 +25,11 @@ def _now() -> datetime:
 # Set only while loading stored state: unknown fields (written by a newer release) are dropped
 # instead of rejected, so a rollback does not make the whole store unreadable (audit #6).
 IGNORE_UNKNOWN_FIELDS: ContextVar[bool] = ContextVar("netgeo_ignore_unknown_fields", default=False)
+
+
+# Names/descriptions end up in state.json, exports and reports: bound them (RC18 L6).
+Name = Annotated[str, StringConstraints(max_length=200)]
+Text = Annotated[str, StringConstraints(max_length=4000)]
 
 
 class _Base(BaseModel):
@@ -157,7 +162,7 @@ class ConfigFormat(str, Enum):
 class Interface(_Base):
     id: str
     node_id: str
-    name: str
+    name: Name
     type: IfaceType = IfaceType.eth
     ip: list[str] = Field(default_factory=list)
     mac: str | None = None
@@ -235,7 +240,7 @@ class NodePower(_Base):
 class Node(_Base):
     id: str
     project_id: str
-    name: str
+    name: Name
     kind: NodeKind = NodeKind.router
     nos: Nos = Nos.forgeos
     # Hardware variant of the NOS, as containerlab's `type`: for srl the chassis (ixr-d3l, ixr-6e, ...,
@@ -293,7 +298,7 @@ NODE_UI_ONLY_FIELDS = frozenset(
 
 class NodeCreate(_Base):
     project_id: str
-    name: str
+    name: Name
     kind: NodeKind = NodeKind.router
     nos: Nos = Nos.forgeos
     nos_type: str | None = None
@@ -311,7 +316,7 @@ class NodeCreate(_Base):
 
 
 class NodeUpdate(_Base):
-    name: str | None = None
+    name: Name | None = None
     nos: Nos | None = None
     nos_type: str | None = None
     mode: NodeMode | None = None
@@ -394,8 +399,8 @@ class AnnotationsUpdate(_Base):
 
 class Project(_Base):
     id: str
-    name: str
-    description: str = ""
+    name: Name
+    description: Text = ""
     version: int = 1
     created_at: datetime = Field(default_factory=_now)
     # NG-SIM-08 / N-1: "pure-sim" (default, backward compatible with every
@@ -436,8 +441,8 @@ def project_capabilities(mode: str) -> dict[str, bool]:
 
 
 class ProjectCreate(_Base):
-    name: str
-    description: str = ""
+    name: Name
+    description: Text = ""
 
 
 # --- physical plant (NG-PH-01/02) -------------------------------------------
@@ -488,7 +493,7 @@ class Site(_Base):
 
     id: str
     project_id: str
-    name: str
+    name: Name
     region: str = ""
     lat: float | None = Field(None, ge=-90, le=90)
     lon: float | None = Field(None, ge=-180, le=180)
@@ -541,7 +546,7 @@ class Rack(_Base):
     id: str
     project_id: str
     site_id: str | None = None
-    name: str
+    name: Name
     ru_height: int = 42
     # Enclosure profile for the 2.5D view (NG-PH3D P1). None => renderer picks
     # a generic default; existing racks predate this field and load as None.
@@ -587,7 +592,7 @@ class Cable(_Base):
 
 class SiteCreate(_Base):
     project_id: str
-    name: str
+    name: Name
     region: str = ""
     lat: float | None = Field(None, ge=-90, le=90)
     lon: float | None = Field(None, ge=-180, le=180)
@@ -600,7 +605,7 @@ class SiteCreate(_Base):
 class SiteUpdate(_Base):
     """PATCH body — every field optional, only provided keys are applied."""
 
-    name: str | None = None
+    name: Name | None = None
     region: str | None = None
     lat: float | None = Field(None, ge=-90, le=90)
     lon: float | None = Field(None, ge=-180, le=180)
@@ -613,7 +618,7 @@ class SiteUpdate(_Base):
 class RackCreate(_Base):
     project_id: str
     site_id: str | None = None
-    name: str
+    name: Name
     ru_height: int = 42
     enclosure_profile: RackEnclosureProfile | None = None
     power_capacity_w: float | None = Field(None, gt=0)
@@ -735,7 +740,7 @@ class ScenarioStep(_Base):
 class Scenario(_Base):
     id: str
     project_id: str
-    name: str
+    name: Name
     steps: list[ScenarioStep] = Field(default_factory=list)
     expected_outcomes: list[str] = Field(default_factory=list)
 
@@ -800,7 +805,7 @@ class Activity(_Base):
     elements locked for the student, and the grading checks (NG-EDU-02)."""
 
     id: str
-    name: str
+    name: Name
     instructions: str = ""                          # markdown, multi-step
     initial: dict = Field(default_factory=dict)     # archive envelope
     answer: dict = Field(default_factory=dict)      # archive envelope
@@ -812,7 +817,7 @@ class Activity(_Base):
 
 
 class ActivityCreate(_Base):
-    name: str
+    name: Name
     instructions: str = ""
     initial: dict = Field(default_factory=dict)
     answer: dict = Field(default_factory=dict)
@@ -905,20 +910,20 @@ class FiberPath(_Base):
 
     id: str
     project_id: str
-    name: str
+    name: Name
     gpon_class: GponClass = GponClass.c_plus
     elements: list[FiberElement] = Field(default_factory=list)
 
 
 class FiberPathCreate(_Base):
     project_id: str
-    name: str
+    name: Name
     gpon_class: GponClass = GponClass.c_plus
     elements: list[FiberElement] = Field(default_factory=list)
 
 
 class FiberPathUpdate(_Base):
-    name: str | None = None
+    name: Name | None = None
     gpon_class: GponClass | None = None
     elements: list[FiberElement] | None = None
 
@@ -1016,9 +1021,9 @@ class CoverageResult(_Base):
 class PropagationParam(_Base):
     """One tunable parameter a propagation model exposes."""
 
-    name: str
+    name: Name
     default: object
-    description: str = ""
+    description: Text = ""
     options: list[str] = Field(default_factory=list)
 
 
@@ -1026,7 +1031,7 @@ class PropagationModelInfo(_Base):
     """Registry metadata for a single propagation model."""
 
     id: str
-    name: str
+    name: Name
     freq_min_mhz: float
     freq_max_mhz: float
     dist_min_m: float
@@ -1360,7 +1365,7 @@ class RadioCandidate(_Base):
     device-types library carries no RF/price specs, so candidates are supplied by
     the caller; wiring specs into that library is a follow-up."""
 
-    name: str
+    name: Name
     tx_power_dbm: float
     antenna_gain_dbi: float
     rx_sensitivity_dbm: float
@@ -1389,7 +1394,7 @@ class ProductSelectRequest(_Base):
 
 
 class ProductSelectItem(_Base):
-    name: str
+    name: Name
     rssi_dbm: float
     margin_db: float                   # rssi - rx sensitivity
     predicted_throughput_mbps: float
@@ -1429,7 +1434,7 @@ class RfStudy(_Base):
     id: str
     project_id: str
     kind: RfStudyKind
-    name: str = ""
+    name: Name = ""
     request: dict = Field(default_factory=dict)
     result: dict = Field(default_factory=dict)
     created_at: datetime = Field(default_factory=_now)
@@ -1438,7 +1443,7 @@ class RfStudy(_Base):
 class RfStudyCreate(_Base):
     project_id: str
     kind: RfStudyKind
-    name: str = ""
+    name: Name = ""
     request: dict = Field(default_factory=dict)
     result: dict = Field(default_factory=dict)
 

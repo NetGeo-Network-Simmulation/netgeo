@@ -19,7 +19,7 @@
  *    left, removed lines right, with gap rows — the faithful split of a unified
  *    diff, not two independently stored full configs.
  */
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Check, Copy, Download, FileCode2, Router, Network, Server, Cpu, TerminalSquare, Loader2, AlertCircle } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -35,7 +35,7 @@ import { cn } from '@/lib/cn';
 import { DeviceName } from '@/components/ui/DeviceName';
 import { isEmulatedRouterNos } from '@/lib/emulNos';
 import { kindLabel } from '@/components/icons/NetworkDeviceIcon';
-import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
+import { clearOfOverlays, CollapseToggle, DockToggle, FloatingWindow, overlayElementsFor, useDock } from '@/components/ui/FloatingWindow';
 
 type Tab = 'running' | 'diff' | 'export';
 
@@ -92,6 +92,11 @@ export function ConfigWorkspace() {
     mode: 'docked',
     rect: { x: window.innerWidth - 312, y: 76, w: 296, h: Math.max(240, Math.min(620, window.innerHeight - 164)) },
   });
+  // A floating Devices window restored from storage must not cover the Export button row (RC18 F-08).
+  useEffect(() => {
+    if (devicesDock.mode === 'floating') devicesDock.setRect(clearOfOverlays(devicesDock.rect, overlayElementsFor('config-devices')));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const applying = useRef(false);
   const selectionKey = useRef('');
   const selectionVersion = useRef(0);
@@ -239,7 +244,7 @@ export function ConfigWorkspace() {
     <div className="absolute inset-0 flex gap-3 bg-surface p-3 pl-[116px] font-sans">
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-fg/15 bg-panel shadow-glass">
         {/* Toolbar + tabs */}
-        <div className="flex min-h-14 shrink-0 items-center gap-3 border-b border-fg/10 bg-panel px-3">
+        <div data-topo-toolbar className="flex min-h-14 shrink-0 items-center gap-3 border-b border-fg/10 bg-panel px-3">
           <div className="flex shrink-0 gap-1 rounded-full border border-fg/10 bg-surface p-1 text-xs font-medium" role="tablist" aria-label="Config views">
             {(['running', 'diff', 'export'] as const).map((t) => (
               <button

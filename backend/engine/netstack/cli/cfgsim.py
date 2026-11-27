@@ -196,6 +196,38 @@ def parse_bgp(lines: list[str]) -> dict | None:
     return out if out["asn"] else None
 
 
+def parse_junos_bgp(lines: list[str]) -> dict | None:
+    """Same shape as :func:`parse_bgp` from ``set routing-options autonomous-system`` + ``set protocols bgp group G ...`` lines.
+    shortcut: networks stay empty (Junos advertises through export policies, not modelled), add when policy-statement is simulated."""
+    out: dict = {"asn": None, "router_id": None, "neighbors": {}, "networks": [], "connected": False}
+    groups: dict[str, dict] = {}
+    for raw in lines:
+        w = raw.split()
+        try:
+            if w[:3] == ["set", "routing-options", "autonomous-system"]:
+                out["asn"] = int(w[3])
+            elif w[:3] == ["set", "routing-options", "router-id"]:
+                out["router_id"] = str(IPv4Address(w[3]))
+            elif w[:4] == ["set", "protocols", "bgp", "group"] and len(w) >= 6:
+                g = groups.setdefault(w[4], {"type": None, "peer-as": None, "nbrs": {}})
+                if w[5] == "type":
+                    g["type"] = w[6]
+                elif w[5] == "peer-as":
+                    g["peer-as"] = int(w[6])
+                elif w[5] == "neighbor" and len(w) >= 7:
+                    g["nbrs"].setdefault(IPv4Address(w[6]), None)
+                    if w[7:8] == ["peer-as"]:
+                        g["nbrs"][IPv4Address(w[6])] = int(w[8])
+        except (ValueError, IndexError):
+            continue
+    for g in groups.values():
+        for ip, ras in g["nbrs"].items():
+            ras = ras or g["peer-as"] or (out["asn"] if g["type"] == "internal" else None)
+            if ras and out["asn"]:
+                out["neighbors"][ip] = ras
+    return out if out["asn"] and out["neighbors"] else None
+
+
 def stop_bgp(proc: BgpProcess, net) -> None:
     """Take a console-removed/replaced speaker down: Cease to every peer, drop its routes, leave the router."""
     for ip in list(proc.peers):
@@ -260,8 +292,7 @@ def sync(s: CliSession) -> None:
         _sync_loopbacks(s)
     if not isinstance(dev, Router) or dev.nos not in _NOS:
         return
-    if dev.nos != "junos":
-        apply_bgp(s, parse_bgp(rc.lines))
+    apply_bgp(s, parse_junos_bgp(rc.lines) if dev.nos == "junos" else parse_bgp(rc.lines))
     cfg = parse_junos(rc.lines) if dev.nos == "junos" else parse_ospf(rc.lines)
     cur = next((p for p in dev.processes if p.proto == "ospf"), None)
     if cfg is None:

@@ -99,6 +99,21 @@ def test_host_check_covers_websocket_upgrade(monkeypatch):
     assert exc.value.code == 1008
 
 
+def test_websocket_origin_must_be_an_allowed_host(monkeypatch):
+    monkeypatch.setenv("NETGEO_ALLOWED_HOSTS", "127.0.0.1:8123")
+    client = TestClient(app, raise_server_exceptions=False, base_url="http://127.0.0.1:8123")
+    with pytest.raises(WebSocketDisconnect) as exc, client.websocket_connect("/ws/topology", headers={"Origin": "http://evil.com"}):
+        pass
+    assert exc.value.code == 1008
+
+
+async def test_native_cors_reflects_only_the_engines_own_origin(monkeypatch, anon):
+    monkeypatch.setenv("NETGEO_ALLOWED_HOSTS", "127.0.0.1:8123,localhost:8123")
+    for origin, ok in (("http://127.0.0.1:8123", True), ("http://127.0.0.1:1234", False)):
+        r = await anon.get("/api/health", headers={"Host": "127.0.0.1:8123", "Origin": origin})
+        assert (r.headers.get("access-control-allow-origin") == origin) is ok, origin
+
+
 # ---- One-time setup token ----------------------------------------------------
 
 async def _fresh_install(monkeypatch):
