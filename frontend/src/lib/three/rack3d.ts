@@ -2048,7 +2048,12 @@ export function buildScene(opts: BuildOptions): BuiltScene {
    *  lead before the corner fillet, which itself consumes 1.02R. */
   function laneZ(rack: RackEntry, minBend: number) {
     const faceZ = rack.d / 2 - 0.088;
-    return faceZ + minBend * 2.08;
+    // A closed Blender front door sits only ~5 cm ahead of the faceplates: keep the lane (plus cable radius) behind
+    // its inner face instead of letting the run poke through the perforation (RC18 F-02).
+    const hinge = rack.group.getObjectByName('door_front');
+    const doorLimit = hinge ? hinge.position.z - 0.0105 - 0.004 : Infinity;
+    // never below what the corner fillet itself needs (1.02R + 4 mm): a too-stiff cable pokes the door rather than kinking
+    return Math.max(Math.min(faceZ + minBend * 2.08, doorLimit), faceZ + minBend * 1.02 + 0.004);
   }
 
   /** Remove duplicate/collinear control points before exact corner filleting. */
