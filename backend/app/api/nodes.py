@@ -62,6 +62,7 @@ async def create_node(body: NodeCreate, r: Annotated[MemoryRepository, Depends(r
         kind=kind,
         nos=nos,
         nos_type=body.nos_type,
+        os=body.os,
         mode=body.mode,
         x=body.x,
         y=body.y,

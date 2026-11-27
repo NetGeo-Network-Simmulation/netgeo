@@ -93,12 +93,16 @@ export interface Radio {
   height_agl_m: number;
 }
 
+export type HostOS = 'linux' | 'windows';
+
 export interface NodeModel {
   id: string;
   project_id: string;
   name: string;
   kind: NodeKind;
   nos: Nos;
+  /** Host/server operating system (simulated shell). Absent on old payloads = linux. */
+  os?: HostOS;
   mode: NodeMode;
   x: number;
   y: number;

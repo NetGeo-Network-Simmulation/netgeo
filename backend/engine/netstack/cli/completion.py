@@ -412,6 +412,10 @@ def _complete(s: CliSession, line: str, cursor: int, trigger: str) -> Completion
     if "\n" in line or "\r" in line:
         raise ValueError("completion accepts one line")
     name = s.dialect.name
+    if name in ("linux-host", "windows-host"):    # simulated host shells: tables in hostcomp
+        from engine.netstack.cli import hostcomp
+
+        return hostcomp.complete(s, line, cursor, trigger)
     if name == "iosxe":
         return _ios(s, line, cursor, trigger)
     if name == "junos":

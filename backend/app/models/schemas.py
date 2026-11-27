@@ -231,6 +231,7 @@ class NodeMount(_Base):
 
 
 PowerState = Literal["on", "off"]
+HostOS = Literal["linux", "windows"]
 
 
 class NodePower(_Base):
@@ -246,6 +247,8 @@ class Node(_Base):
     # Hardware variant of the NOS, as containerlab's `type`: for srl the chassis (ixr-d3l, ixr-6e, ...,
     # engine.emulation.kinds.SRL_CHASSIS). None = the NOS default. Decides which config the box accepts.
     nos_type: str | None = None
+    # Operating system of a host/server node (simulated shell); other kinds ignore it. Old projects load as linux.
+    os: HostOS = "linux"
     mode: NodeMode = NodeMode.sim
     x: float = 0.0
     y: float = 0.0
@@ -302,6 +305,7 @@ class NodeCreate(_Base):
     kind: NodeKind = NodeKind.router
     nos: Nos = Nos.forgeos
     nos_type: str | None = None
+    os: HostOS = "linux"
     mode: NodeMode = NodeMode.sim
     x: float = 0.0
     y: float = 0.0
@@ -319,6 +323,7 @@ class NodeUpdate(_Base):
     name: Name | None = None
     nos: Nos | None = None
     nos_type: str | None = None
+    os: HostOS | None = None
     mode: NodeMode | None = None
     x: float | None = None
     y: float | None = None

@@ -8,7 +8,7 @@
  */
 import { memo } from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
-import type { NodeKind, NodeMode, NodeStatus, Nos } from '@/api/types';
+import type { HostOS, NodeKind, NodeMode, NodeStatus, Nos } from '@/api/types';
 import type { NetworkIconKind } from '@/components/icons/NetworkDeviceIcon';
 import { cn } from '@/lib/cn';
 import { DeviceIcon } from './DeviceIcon';
@@ -32,6 +32,8 @@ export interface DeviceNodeData extends Record<string, unknown> {
   icon?: string;
   iconKind?: NetworkIconKind;
   vendorBadge?: string;
+  /** Host/server operating system, shown in the tooltip caption. */
+  os?: HostOS;
 }
 
 /** Status → badge dot color (theme-aware semantic tokens). */
@@ -67,6 +69,10 @@ const KIND_LABEL: Record<NodeKind, string> = {
 export const kindCaption = (d: Pick<DeviceNodeData, 'vendorBadge' | 'kind' | 'mode'>) =>
   [d.vendorBadge || KIND_LABEL[d.kind], d.mode === 'emul' ? 'emul' : ''].filter(Boolean).join(', ');
 
+/** Tooltip suffix: the operating system of a host/server ("" for everything else). */
+export const osLabel = (d: Pick<DeviceNodeData, 'kind' | 'os'>) =>
+  (d.kind === 'host' || d.kind === 'server') && d.os ? ` — ${d.os === 'windows' ? 'Windows' : 'Linux'}` : '';
+
 const SIDES = [
   ['top', Position.Top],
   ['right', Position.Right],
@@ -80,7 +86,7 @@ function DeviceNodeImpl({ data, selected }: NodeProps) {
 
   return (
     // `title` is safe: ui/TooltipLayer swaps it for a themed tooltip (native ones paint as a black box in the desktop webview).
-    <div title={`${d.name} — ${caption}`} className={cn('group relative flex w-[144px] flex-col items-center gap-0.5 px-1 py-1', d.dim && 'opacity-60 grayscale')}>
+    <div title={`${d.name} — ${caption}${osLabel(d)}`} className={cn('group relative flex w-[144px] flex-col items-center gap-0.5 px-1 py-1', d.dim && 'opacity-60 grayscale')}>
       <span
         className={cn(
           'ng-node-disc relative grid h-[72px] w-[72px] place-items-center rounded-[20px] text-fg/85 transition-shadow duration-fast',

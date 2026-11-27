@@ -21,7 +21,7 @@ import { networkIconKind } from '@/components/icons/NetworkDeviceIcon';
 import { semantic } from '@/theme/tokens';
 import { frontPortList } from '@/components/rack/DeviceFaceplate';
 import { PortStrip, PoeBudget, LinksTable, ConfigTabs } from '@/components/DeviceConsoleSections';
-import type { Interface, NodeMode, Nos } from '@/api/types';
+import type { HostOS, Interface, NodeMode, Nos } from '@/api/types';
 
 const BUILTIN_NOS: { value: string; label: string }[] = [
   { value: 'forgeos', label: 'NetGeo OS' },
@@ -229,6 +229,21 @@ export function PropertiesPanel() {
           className="w-full"
         />
       </Field>
+
+      {(node.kind === 'host' || node.kind === 'server') && (
+        <Field label="Operating system">
+          <Select
+            aria-label="Operating system"
+            value={node.os ?? 'linux'}
+            onChange={(v) => patch({ os: v as HostOS })}
+            options={[
+              { value: 'linux', label: 'Linux (Debian/Ubuntu)' },
+              { value: 'windows', label: 'Windows' },
+            ]}
+            className="w-full"
+          />
+        </Field>
+      )}
 
       <Field label="Hostname">
         <input
