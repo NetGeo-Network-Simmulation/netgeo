@@ -69,3 +69,11 @@ describe('console line editor', () => {
     expect(editLine(NEW_LINE, '\x1b[Z', P).s.cmd).toBe('');
   });
 });
+
+describe('help key inside a chunk', () => {
+  it('treats a trailing ? in a typed chunk as the help key', () => {
+    const r = editLine(NEW_LINE, '/ip address add ?', 'r>');
+    expect(r.complete).toBe('question');
+    expect(r.s.cmd).toBe('/ip address add ');
+  });
+});

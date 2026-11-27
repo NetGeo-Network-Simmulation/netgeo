@@ -136,11 +136,13 @@ def _setup_diagnostics(role: str):
         return log
     try:
         directory = _state_dir()
-        directory.mkdir(parents=True, exist_ok=True)
+        directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         handler = RotatingFileHandler(
             directory / "netgeo.log", maxBytes=_LOG_MAX_BYTES, backupCount=_LOG_BACKUPS, encoding="utf-8"
         )
         _fault_file = open(directory / "netgeo-fault.log", "a", buffering=1, encoding="utf-8")  # noqa: SIM115
+        for f in (directory / "netgeo.log", directory / "netgeo-fault.log"):  # request lines + local paths: owner only (RC18 L4)
+            f.chmod(0o600)
     except OSError:
         return log
     handler.setFormatter(logging.Formatter(f"%(asctime)s %(levelname)s {role}[{os.getpid()}] %(message)s"))
@@ -200,6 +202,7 @@ def _load_or_create_secret_key() -> str:
 
 def _ensure_secret_key() -> None:
     """Must run before app.core.config is first imported (settings are cached)."""
+    os.environ.setdefault("ENVIRONMENT", "production")  # no /docs or /openapi.json in the packaged app (RC18 L3)
     current = os.environ.get("SECRET_KEY", "")
     weak = current.lower().startswith(("change-me", "ganti-dengan"))
     if len(current) < _MIN_SECRET_KEY_LENGTH or weak:
@@ -1668,7 +1671,7 @@ def _run_webview_in_subprocess(url: str, control_path: Path | None = None, force
     child dies; this (parent) process — and the uvicorn thread it's about
     to start — is untouched and can fall back to the browser normally.
     """
-    child_args = ["--window-child", url]
+    child_args = ["--window-child", "-"]  # url (carries secrets) goes over stdin, never argv
     if control_path is not None:
         child_args.extend(["--control-file", str(control_path)])
     ready_path = shell_contract.ready_marker_path(control_path) if control_path is not None else None
@@ -1676,9 +1679,12 @@ def _run_webview_in_subprocess(url: str, control_path: Path | None = None, force
         started = time.monotonic()
         child = subprocess.Popen(
             _relaunch_argv() + child_args,
+            stdin=subprocess.PIPE,
             stderr=subprocess.PIPE,
             env={**os.environ, "NETGEO_GL": "sw"} if force_sw else None,
         )
+        child.stdin.write(url.encode() + b"\n")
+        child.stdin.close()
     except OSError as exc:
         print(_webview_unavailable(exc), file=sys.stderr)
         return False
@@ -1866,6 +1872,8 @@ def main() -> None:
             if os.getppid() == 1:
                 sys.exit(1)
         url = args[args.index("--window-child") + 1]
+        if url == "-":
+            url = sys.stdin.readline().strip()
         control_path = None
         if "--control-file" in args:
             control_path = Path(args[args.index("--control-file") + 1])

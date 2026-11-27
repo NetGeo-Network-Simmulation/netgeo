@@ -174,6 +174,8 @@ def native_name(name: str, nos: str, speed: int = 1000,
         zero, more = _LOOPBACKS[nos]
         n = int(m[1] or 0)
         return zero if n == 0 else more.format(n=n)
+    if name.endswith("-sfp") and _NATIVE[nos].fullmatch(name[:-4]):  # pack combo-port label, not a NOS name
+        return name[:-4]
     if _NATIVE[nos].fullmatch(name) or not _PHYSICAL_SRC.fullmatch(name):
         return name
     n = _ordinal(name)

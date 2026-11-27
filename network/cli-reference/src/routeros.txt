@@ -1,0 +1,310 @@
+@dialect routeros
+@mode root
+@src https://help.mikrotik.com/docs/
+ping | send ICMP echo requests
+  address=ip-or-host | target host
+  count=int:1-4294967295 | number of probes
+  interval=duration | delay between probes
+  size=int:28-65535 | packet size in bytes
+  ttl=int:1-255 | IP TTL
+  interface=interface | egress interface
+export | dump the configuration as commands
+  compact | only non-default settings
+  terse | one line per command
+  verbose | include defaults
+  file=string | write to a file
+ip | IPv4 settings
+  address | interface IPv4 addresses {list}
+    =address=ipv4-prefix | address with prefix length, e.g. 192.168.88.1/24
+    =interface=interface | interface the address lives on
+    =network=ipv4 | network address
+    =netmask=ipv4 | netmask when address has no prefix
+    =broadcast=ipv4 | broadcast address
+    =comment=string | free text
+    =disabled=enum:yes,no | disable the entry
+  route | static and learned routes {list}
+    =dst-address=ipv4-prefix | destination prefix
+    =gateway=ip-or-interface | next hop address or interface
+    =distance=int:1-255 | administrative distance
+    =scope=int:0-255 | route scope
+    =target-scope=int:0-255 | scope used to resolve the gateway
+    =routing-table=string | routing table name
+    =pref-src=ipv4 | preferred source address
+    =check-gateway=enum:ping,arp,bfd | gateway liveness check
+    =blackhole=enum:yes,no | silently drop matching traffic
+    =vrf-interface=interface | VRF interface for the next hop
+    =suppress-hw-offload=enum:yes,no | keep route out of hardware
+    =comment=string | free text
+    =disabled=enum:yes,no | disable the entry
+  vrf | virtual routing instances {list}
+    =name=string | VRF name
+    =interfaces=interface-list | member interfaces
+    =comment=string | free text
+    =disabled=enum:yes,no | disable the entry
+  arp | ARP table {list}
+    =address=ipv4 | host address
+    =mac-address=mac | hardware address
+    =interface=interface | interface
+    =comment=string | free text
+  pool | address pools {list}
+    =name=string | pool name
+    =ranges=ip-ranges | address ranges
+  dns | DNS client and cache
+    set | change DNS settings
+      servers=ip-list | upstream resolvers
+      allow-remote-requests=enum:yes,no | act as a resolver for clients
+    print | show DNS settings
+  service | management services
+    print | list services
+    set | change a service
+      numbers=item-ref | service name
+      port=int:1-65535 | listen port
+      disabled=enum:yes,no | disable the service
+  firewall | packet filtering
+    address-list | named address sets {list}
+      =list=string | list name
+      =address=ip-or-prefix | member address
+      =timeout=duration | expire after
+      =comment=string | free text
+    filter | filter rules {list}
+      =chain=enum:input,forward,output | chain
+      =action=enum:accept,drop,reject,jump,log,passthrough,return,fasttrack-connection,tarpit | verdict
+      =src-address=ip-or-prefix | source match
+      =dst-address=ip-or-prefix | destination match
+      =protocol=enum:tcp,udp,icmp,ospf,gre,ipsec-esp,vrrp | IP protocol
+      =dst-port=port-list | destination ports
+      =src-port=port-list | source ports
+      =in-interface=interface | ingress interface
+      =out-interface=interface | egress interface
+      =connection-state=enum:new,established,related,invalid,untracked | conntrack state
+      =comment=string | free text
+    nat | NAT rules {list}
+      =chain=enum:srcnat,dstnat | chain
+      =action=enum:masquerade,src-nat,dst-nat,netmap,redirect,accept,jump | verdict
+      =out-interface=interface | egress interface
+      =in-interface=interface | ingress interface
+      =to-addresses=ip-range | translated address
+      =to-ports=port-range | translated ports
+      =comment=string | free text
+  dhcp-server | DHCP server {list}
+    =name=string | server name
+    =interface=interface | serving interface
+    =address-pool=string | pool to lease from
+    =lease-time=duration | lease length
+    network | DHCP network options {list}
+      =address=ipv4-prefix | served network
+      =gateway=ipv4 | default gateway
+      =dns-server=ip-list | resolvers handed out
+ipv6 | IPv6 settings
+  address | interface IPv6 addresses {list}
+    =address=ipv6-prefix | address with prefix length
+    =interface=interface | interface
+    =advertise=enum:yes,no | advertise in RA
+    =comment=string | free text
+  route | IPv6 routes {list}
+    =dst-address=ipv6-prefix | destination prefix
+    =gateway=ipv6-or-interface | next hop
+    =distance=int:1-255 | administrative distance
+  neighbor | neighbor table
+    print | show entries
+interface | network interfaces
+  print | list all interfaces
+    detail | full property listing
+    terse | one line per entry
+  set | change an interface
+    numbers=item-ref | interface name or id
+    name=string | new name
+    disabled=enum:yes,no | disable the interface
+    comment=string | free text
+    mtu=int:68-65535 | MTU
+    arp=enum:enabled,disabled,proxy-arp,reply-only | ARP mode
+  enable | enable an interface
+    numbers=item-ref | interface name or id
+  disable | disable an interface
+    numbers=item-ref | interface name or id
+  ethernet | Ethernet ports
+    print | list ports
+    set | change a port
+      numbers=item-ref | port name or id
+      mtu=int:68-65535 | MTU
+      arp=enum:enabled,disabled,proxy-arp,reply-only | ARP mode
+      disabled=enum:yes,no | disable the port
+      comment=string | free text
+      name=string | new name
+  bridge | software bridges {list}
+    =name=string | bridge name
+    =vlan-filtering=enum:yes,no | enable VLAN filtering
+    =protocol-mode=enum:none,rstp,mstp | spanning tree mode
+    =mtu=int:68-65535 | MTU
+    =arp=enum:enabled,disabled,proxy-arp,reply-only | ARP mode
+    =igmp-snooping=enum:yes,no | IGMP snooping
+    =fast-forward=enum:yes,no | fast path forwarding
+    =ageing-time=duration | MAC aging time
+    =priority=hex:0-FFFF | STP priority
+    =pvid=int:1-4094 | default VLAN id
+    =frame-types=enum:admit-all,admit-only-untagged-and-priority-tagged,admit-only-vlan-tagged | accepted frames
+    =ingress-filtering=enum:yes,no | drop frames for unknown VLANs
+    =dhcp-snooping=enum:yes,no | DHCP snooping
+    =comment=string | free text
+    port | bridge ports {list}
+      =bridge=interface | bridge
+      =interface=interface | member interface
+      =pvid=int:1-4094 | port VLAN id
+      =frame-types=enum:admit-all,admit-only-untagged-and-priority-tagged,admit-only-vlan-tagged | accepted frames
+      =ingress-filtering=enum:yes,no | drop frames for unknown VLANs
+      =edge=enum:auto,no,no-discover,yes,yes-discover | STP edge port
+      =comment=string | free text
+    vlan | bridge VLAN table {list}
+      =bridge=interface | bridge
+      =vlan-ids=vlan-id-list | VLAN ids
+      =tagged=interface-list | tagged ports
+      =untagged=interface-list | untagged ports
+      =comment=string | free text
+  vlan | VLAN sub-interfaces {list}
+    =name=string | interface name
+    =vlan-id=int:1-4094 | VLAN id
+    =interface=interface | parent interface
+    =mtu=int:68-65535 | MTU
+  vxlan | VXLAN tunnels {list}
+    =name=string | interface name
+    =vni=int:1-16777215 | network identifier
+    =interface=interface | egress interface
+    =port=int:1-65535 | UDP port
+  vrrp | VRRP groups {list}
+    =name=string | interface name
+    =interface=interface | parent interface
+    =vrid=int:1-255 | virtual router id
+    =priority=int:1-254 | election priority
+    =interval=duration | advertisement interval
+    =preemption-mode=enum:yes,no | preempt lower priority master
+  bonding | link aggregation {list}
+    =name=string | interface name
+    =slaves=interface-list | member ports
+    =mode=enum:802.3ad,active-backup,balance-rr,balance-xor,broadcast,balance-tlb,balance-alb | bonding mode
+  wireguard | WireGuard tunnels {list}
+    =name=string | interface name
+    =listen-port=int:1-65535 | UDP listen port
+    =mtu=int:68-65535 | MTU
+routing | dynamic routing
+  ospf | OSPF
+    instance | OSPF instances {list}
+      =name=string | instance name
+      =version=enum:2,3 | OSPF version
+      =vrf=string | VRF
+      =router-id=ipv4 | router id
+      =originate-default=enum:always,if-installed,never | default route origination
+      =redistribute=redist-list | redistributed sources
+      =routing-table=string | routing table
+      =in-filter-chain=string | inbound filter chain
+      =out-filter-chain=string | outbound filter chain
+    area | OSPF areas {list}
+      =name=string | area name
+      =instance=string | owning instance
+      =area-id=ipv4 | area id
+      =type=enum:default,stub,nssa | area type
+      =no-summaries=enum:yes,no | suppress summary LSAs
+      =default-cost=int:0-16777215 | default route cost in stub areas
+    interface-template | interfaces and networks per area {list}
+      =area=string | area name
+      =interfaces=interface-list | matching interfaces
+      =networks=ip-prefix-list | matching networks
+      =type=enum:broadcast,nbma,ptp,ptmp,ptp-unnumbered | network type
+      =cost=int:1-65535 | interface cost
+      =priority=int:0-255 | DR priority
+      =hello-interval=duration | hello interval
+      =dead-interval=duration | dead interval
+      =passive=enum:yes,no | no adjacencies
+      =auth=enum:md5,sha1,sha256,sha384,sha512,simple | authentication
+      =auth-key=string | authentication key
+      =use-bfd=enum:yes,no | BFD liveness
+    neighbor | adjacencies
+      print | show neighbors
+    lsa | link state database
+      print | show LSAs
+  bgp | BGP
+    instance | BGP instances {list}
+      =name=string | instance name
+      =as=int:1-4294967295 | local AS number
+      =router-id=ipv4 | router id
+      =vrf=string | VRF
+      =routing-table=string | routing table
+      =cluster-id=ipv4 | route reflector cluster
+      =multipath=enum:yes,no | ECMP
+      =always-compare-med=enum:yes,no | compare MED across ASes
+      =ignore-as-path-len=enum:yes,no | ignore AS path length
+    connection | BGP peerings {list}
+      =name=string | connection name
+      =instance=string | BGP instance
+      =remote.address=ip-or-prefix | peer address
+      =remote.as=int:1-4294967295 | peer AS
+      =remote.port=int:1-65535 | peer TCP port
+      =local.address=ip | local address
+      =local.role=enum:ebgp,ibgp,ibgp-rr,ibgp-rr-client,ebgp-customer,ebgp-peer,ebgp-provider,ebgp-rs,ebgp-rs-client | peering role
+      =templates=string | inherit from template
+      =hold-time=duration | hold time
+      =keepalive-time=duration | keepalive time
+      =multihop=enum:yes,no | eBGP multihop
+      =use-bfd=enum:yes,no | BFD liveness
+      =tcp-md5-key=string | TCP MD5 key
+      =afi=afi-list | address families
+      =output.network=string | address list to originate
+      =output.redistribute=redist-list | redistributed sources
+      =output.default-originate=enum:always,if-installed,never | default route origination
+      =output.filter-chain=string | outbound filter chain
+      =input.filter=string | inbound filter chain
+      =listen=enum:yes,no | accept incoming sessions
+      =connect=enum:yes,no | initiate sessions
+    template | peering templates {list}
+      =name=string | template name
+      =as=int:1-4294967295 | local AS number
+      =afi=afi-list | address families
+      =hold-time=duration | hold time
+    session | established sessions
+      print | show sessions
+    vpn | VPN route targets {list}
+      =name=string | VPN name
+      =route-distinguisher=rd | route distinguisher
+      =vrf=string | VRF
+      =import.route-targets=rt-list | imported targets
+      =export.route-targets=rt-list | exported targets
+  filter | routing filter rules
+    rule | filter rule {list}
+      =chain=string | chain name
+      =rule=string | rule body
+  table | routing tables {list}
+    =name=string | table name
+    =fib=enum:yes,no | install into the FIB
+system | system settings
+  identity | device name
+    set | change the name
+      name=string | identity
+    print | show identity
+  resource | CPU, memory, uptime
+    print | show resources
+  clock | date and time
+    print | show clock
+    set | change clock
+      time-zone-name=string | zone name
+  reboot | restart the router
+  backup | configuration backups
+    save | write a backup file
+      name=string | file name
+  reset-configuration | wipe configuration
+  package | installed packages
+    print | list packages
+queue | traffic shaping
+  simple | per-target queues {list}
+    =name=string | queue name
+    =target=ip-or-prefix-list | matched targets
+    =max-limit=rate | upload/download limit
+tool | diagnostics
+  traceroute | trace the path to a host
+    address=ip-or-host | target host
+  ping | ICMP echo
+    address=ip-or-host | target host
+  bandwidth-test | throughput test
+    address=ip-or-host | target host
+user | local users {list}
+  =name=string | user name
+  =password=string | password
+  =group=enum:read,write,full | permission group

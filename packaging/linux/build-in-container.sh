@@ -60,6 +60,7 @@ podman run --rm --network=host \
     -v "$REPO_ROOT/config-gen/templates:/repo-ro/config-gen/templates:ro,Z" \
     -v "$REPO_ROOT/config-gen/targets.yaml:/repo-ro/config-gen/targets.yaml:ro,Z" \
     -v "$REPO_ROOT/network/devices:/repo-ro/network/devices:ro,Z" \
+    -v "$REPO_ROOT/network/cli-reference:/repo-ro/network/cli-reference:ro,Z" \
     -v "$REPO_ROOT/packaging:/repo-ro/packaging:ro,Z" \
     -v "$REPO_ROOT/frontend/dist:/repo-ro/frontend/dist:ro,Z" \
     -v "$OUT_DIR:/out:Z" \
@@ -93,6 +94,7 @@ podman run --rm --network=host \
         cp -r /repo-ro/config-gen/templates /work/config-gen/templates
         cp /repo-ro/config-gen/targets.yaml /work/config-gen/targets.yaml
         cp -r /repo-ro/network/devices /work/network/devices
+        cp -r /repo-ro/network/cli-reference /work/network/cli-reference
         cp -r /repo-ro/packaging /work/packaging
         cp -r /repo-ro/frontend/dist /work/frontend/dist
         # PyInstaller silently drops a module that fails to compile (e.g. 3.12-only

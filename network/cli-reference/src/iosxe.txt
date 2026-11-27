@@ -1,0 +1,408 @@
+@dialect iosxe
+@mode exec
+@src https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html
+enable | enter privileged mode
+show | display system state
+  version | software and hardware summary
+  clock | system date and time
+  ip | IPv4 information
+    interface | interface IP status
+      brief | one line per interface
+    route | routing table
+      <prefix:ipv4-or-prefix> | show routes for a destination
+      connected | connected routes
+      static | static routes
+      ospf | OSPF routes
+      bgp | BGP routes
+      summary | route counts per protocol
+      vrf | routing table of a VRF
+        <vrf:vrf-name> | VRF name
+    ospf | OSPF information
+      neighbor | adjacency table
+      interface | OSPF interface settings
+      database | link state database
+      border-routers | ABR/ASBR table
+    bgp | BGP information
+      summary | peer summary
+      neighbors | peer detail
+      <prefix:ipv4-prefix> | one prefix
+    protocols | running routing protocols
+    arp | ARP table
+    access-lists | IPv4 ACLs
+    nat | NAT information
+      translations | active translations
+      statistics | counters
+    dhcp | DHCP information
+      binding | leases
+    vrf | VRF summary
+    igmp | IGMP information
+    eigrp | EIGRP information
+  ipv6 | IPv6 information
+    interface | IPv6 interface status
+    route | IPv6 routing table
+    neighbors | IPv6 neighbor table
+    ospf | OSPFv3 information
+  interfaces | interface detail
+    <interface:interface> | one interface
+    status | port status table
+    trunk | trunk ports
+    switchport | switching mode of ports
+    description | interface descriptions
+  arp | ARP table
+  vlan | VLAN database
+    brief | one line per VLAN
+    id | one VLAN
+      <vlan-id:int:1-4094> | VLAN id
+  mac | MAC tables
+    address-table | learned addresses
+  spanning-tree | spanning tree state
+    summary | per-mode summary
+    vlan | one VLAN
+      <vlan-id:int:1-4094> | VLAN id
+  etherchannel | port-channel state
+    summary | one line per channel
+  cdp | CDP information
+    neighbors | discovered neighbors
+  lldp | LLDP information
+    neighbors | discovered neighbors
+  logging | log buffer
+  inventory | installed hardware
+  users | logged in users
+  processes | process list
+    cpu | CPU usage
+  memory | memory usage
+  environment | power, fans, temperature
+  standby | HSRP state
+    brief | one line per group
+  vrrp | VRRP state
+    brief | one line per group
+  access-lists | ACL contents
+  ntp | NTP state
+    status | synchronisation status
+    associations | peers
+  snmp | SNMP state
+  bfd | BFD sessions
+    neighbors | session table
+  mpls | MPLS information
+    ldp | LDP state
+      neighbor | LDP sessions
+    forwarding-table | label forwarding table
+  track | object tracking
+  policy-map | QoS policy maps
+  class-map | QoS class maps
+  crypto | crypto state
+    isakmp | IKE SAs
+    ipsec | IPsec SAs
+ping | send ICMP echo
+  <destination:ipv4-or-host> | target
+    repeat | probe count
+      <count:int:1-2147483647> | probes
+    size | packet size
+      <bytes:int:36-18024> | bytes
+    source | source address or interface
+      <source:ipv4-or-interface> | source
+traceroute | trace the route to a host
+  <destination:ipv4-or-host> | target
+terminal | terminal line settings
+  length | lines per page
+    <lines:int:0-512> | lines, 0 disables paging
+  monitor | copy log messages to this session
+telnet | open a Telnet session
+  <destination:ipv4-or-host> | target
+ssh | open an SSH session
+  -l | login name
+    <user:string> | user name
+      <destination:ipv4-or-host> | target
+exit | leave the session
+logout | leave the session
+@mode priv extends exec
+show | display system state
+  running-config | active configuration
+    interface | one interface block
+      <interface:interface> | interface name
+    | | filter output
+  startup-config | saved configuration
+  flash: | flash file system
+disable | return to user mode
+configure | enter configuration mode
+  terminal | configure from the terminal
+write | save the configuration
+  memory | write to startup-config
+copy | copy a file or configuration
+  running-config | source running-config
+    startup-config | destination startup-config
+  startup-config | source startup-config
+    running-config | destination running-config
+reload | restart the device
+clear | reset counters and tables
+  ip | IPv4 tables
+    route | routing table
+      * | all routes
+    ospf | OSPF process
+      process | restart the process
+    bgp | BGP sessions
+      * | all sessions
+      <neighbor:ipv4> | one neighbor
+    arp-cache | ARP cache
+    nat | NAT tables
+      translation | translations
+        * | all entries
+  arp-cache | ARP cache
+  counters | interface counters
+  mac | MAC tables
+    address-table | learned addresses
+      dynamic | dynamic entries
+  logging | log buffer
+debug | enable debugging output
+undebug | disable debugging output
+  all | all debugging
+@mode config
+@src https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html
+hostname | set the device name
+  <name:string> | name
+interface | select an interface to configure
+  <interface:interface> | interface name
+  range | configure several interfaces
+    <interfaces:interface-range> | interface range
+  vlan | VLAN interface
+    <vlan-id:int:1-4094> | VLAN id
+  loopback | loopback interface
+    <number:int:0-2147483647> | loopback number
+  port-channel | port-channel interface
+    <number:int:1-128> | channel number
+ip | IPv4 global settings
+  route | static route
+    <prefix:ipv4> | destination network
+      <mask:ipv4-mask> | network mask
+        <next-hop:ipv4-or-interface> | next hop
+          <distance:int:1-255> | administrative distance
+  routing | enable IPv4 routing
+  default-gateway | gateway for non-routing devices
+    <gateway:ipv4> | gateway address
+  domain-name | default domain
+    <domain:string> | domain name
+  name-server | DNS server
+    <server:ipv4> | resolver address
+  access-list | named IPv4 ACL
+    standard | standard ACL
+      <name:string> | ACL name
+    extended | extended ACL
+      <name:string> | ACL name
+  prefix-list | prefix list
+    <name:string> | list name
+  dhcp | DHCP settings
+    pool | address pool
+      <name:string> | pool name
+    excluded-address | addresses not leased
+      <low:ipv4> | first address
+  nat | NAT settings
+    inside | inside translation
+      source | translate source addresses
+        list | match an ACL
+          <acl:string> | ACL name or number
+            interface | translate to an interface address
+              <interface:interface> | interface name
+                overload | PAT
+        static | static mapping
+          <inside-local:ipv4> | inside local
+            <inside-global:ipv4> | inside global
+    pool | NAT address pool
+      <name:string> | pool name
+  vrf | define a VRF
+    <name:string> | VRF name
+  cef | Cisco Express Forwarding
+  ssh | SSH settings
+    version | protocol version
+      <version:enum:1,2> | version
+  domain-lookup | DNS lookups for typos
+ipv6 | IPv6 global settings
+  route | IPv6 static route
+    <prefix:ipv6-prefix> | destination prefix
+      <next-hop:ipv6-or-interface> | next hop
+  unicast-routing | enable IPv6 routing
+router | start a routing process
+  ospf | OSPF
+    <process-id:int:1-65535> | process id
+      vrf | run in a VRF
+        <name:string> | VRF name
+  bgp | BGP
+    <asn:int:1-4294967295> | local AS number
+  eigrp | EIGRP
+    <asn:int:1-65535> | AS number
+  rip | RIP
+vlan | define a VLAN
+  <vlan-id:int:1-4094> | VLAN id
+vrf | VRF definition
+  definition | create a VRF
+    <name:string> | VRF name
+access-list | numbered ACL
+  <number:int:1-2699> | ACL number
+    permit | allow matching traffic
+    deny | drop matching traffic
+    remark | comment
+route-map | route policy
+  <name:string> | map name
+    permit | permit clause
+      <sequence:int:1-65535> | sequence
+    deny | deny clause
+      <sequence:int:1-65535> | sequence
+spanning-tree | spanning tree settings
+  mode | protocol mode
+    <mode:enum:pvst,rapid-pvst,mst> | mode
+  vlan | per-VLAN settings
+    <vlan-id:int:1-4094> | VLAN id
+      priority | bridge priority
+        <priority:int:0-61440> | priority
+username | local user
+  <name:string> | user name
+    privilege | privilege level
+      <level:int:0-15> | level
+    secret | hashed password
+      <password:string> | password
+enable | enable password
+  secret | hashed enable password
+    <password:string> | password
+service | system services
+  password-encryption | encrypt stored passwords
+line | terminal line
+  console | console line
+    <number:int:0-0> | line number
+  vty | virtual terminals
+    <first:int:0-98> | first line
+      <last:int:0-98> | last line
+banner | login banner
+  motd | message of the day
+    <delimiter:string> | delimiter and text
+logging | logging settings
+  host | syslog server
+    <server:ipv4> | server address
+  buffered | local buffer
+    <bytes:int:4096-2147483647> | size
+ntp | NTP settings
+  server | NTP server
+    <server:ipv4-or-host> | server
+snmp-server | SNMP settings
+  community | community string
+    <name:string> | community
+      ro | read-only
+      rw | read-write
+  location | location text
+    <text:string> | location
+clock | system clock
+  timezone | time zone
+    <name:string> | zone name
+      <hours:int:-23-23> | offset hours
+crypto | crypto configuration
+  key | key management
+    generate | create keys
+      rsa | RSA keys
+cdp | CDP settings
+  run | enable CDP globally
+lldp | LLDP settings
+  run | enable LLDP globally
+no | negate a command
+  <command:line> | command to remove
+exit | leave this mode
+end | return to privileged mode
+do | run an exec command
+  <command:line> | exec command
+@mode config-if extends config
+description | interface description
+  <text:line> | text
+ip | IPv4 interface settings
+  address | interface address
+    <address:ipv4> | address
+      <mask:ipv4-mask> | network mask
+        secondary | additional address
+    dhcp | obtain via DHCP
+  ospf | OSPF interface settings
+    cost | interface cost
+      <cost:int:1-65535> | cost
+    priority | DR priority
+      <priority:int:0-255> | priority
+    hello-interval | hello interval
+      <seconds:int:1-65535> | seconds
+    dead-interval | dead interval
+      <seconds:int:1-65535> | seconds
+    network | network type
+      <type:enum:broadcast,non-broadcast,point-to-point,point-to-multipoint> | type
+    authentication | authentication type
+    <process-id:int:1-65535> | process id
+      area | area membership
+        <area:ipv4-or-int> | area id
+  helper-address | relay DHCP/UDP broadcasts
+    <server:ipv4> | server address
+  access-group | apply an ACL
+    <acl:string> | ACL name or number
+      in | inbound
+      out | outbound
+  nat | NAT direction
+    inside | inside interface
+    outside | outside interface
+  proxy-arp | answer ARP for other hosts
+  mtu | IP MTU
+    <bytes:int:68-9216> | bytes
+  vrf | VRF membership
+    forwarding | bind to a VRF
+      <name:string> | VRF name
+  directed-broadcast | forward directed broadcasts
+ipv6 | IPv6 interface settings
+  address | IPv6 address
+    <address:ipv6-prefix> | address with prefix length
+  enable | enable IPv6 without an address
+shutdown | disable the interface
+speed | port speed
+  <speed:enum:10,100,1000,auto> | Mbit/s
+duplex | duplex mode
+  <mode:enum:auto,full,half> | mode
+mtu | interface MTU
+  <bytes:int:64-9216> | bytes
+bandwidth | informational bandwidth
+  <kbps:int:1-10000000> | kbit/s
+switchport | Layer 2 settings
+  mode | switching mode
+    access | untagged access port
+    trunk | 802.1Q trunk
+  access | access port settings
+    vlan | access VLAN
+      <vlan-id:int:1-4094> | VLAN id
+  trunk | trunk port settings
+    allowed | allowed VLANs
+      vlan | VLAN list
+        <vlans:vlan-list> | VLAN list
+        add | add to the list
+          <vlans:vlan-list> | VLANs
+        remove | remove from the list
+          <vlans:vlan-list> | VLANs
+    native | native VLAN
+      vlan | VLAN id
+        <vlan-id:int:1-4094> | VLAN id
+    encapsulation | trunk encapsulation
+      dot1q | 802.1Q
+  nonegotiate | disable DTP
+  port-security | port security
+channel-group | join a port-channel
+  <number:int:1-128> | channel number
+    mode | negotiation mode
+      <mode:enum:active,passive,on,auto,desirable> | mode
+encapsulation | sub-interface encapsulation
+  dot1q | 802.1Q
+    <vlan-id:int:1-4094> | VLAN id
+standby | HSRP
+  <group:int:0-4095> | group number
+    ip | virtual address
+      <address:ipv4> | address
+    priority | priority
+      <priority:int:0-255> | priority
+    preempt | preempt lower priority
+spanning-tree | spanning tree interface settings
+  portfast | edge port
+  bpduguard | BPDU guard
+    enable | enable
+  cost | port cost
+    <cost:int:1-200000000> | cost
+cdp | CDP interface settings
+  enable | enable CDP
+lldp | LLDP interface settings
+  transmit | send LLDPDUs
+  receive | accept LLDPDUs

@@ -13,8 +13,10 @@ import asyncio
 import json
 import logging
 import os
+import re
 from contextlib import asynccontextmanager
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -248,7 +250,10 @@ class HostCheckMiddleware:
                     if key == b"host":
                         host = value.decode("latin-1")
                         break
-                if not _host_allowed(host, allowed):
+                # A browser WebSocket always sends Origin: it must name an allowed host too (RC18 L1).
+                origin = next((v.decode("latin-1") for k, v in scope.get("headers", []) if k == b"origin"), "")
+                bad_origin = scope["type"] == "websocket" and bool(origin) and not _host_allowed(urlsplit(origin).netloc, allowed)
+                if bad_origin or not _host_allowed(host, allowed):
                     if scope["type"] == "websocket":
                         await receive()  # websocket.connect
                         await send({"type": "websocket.close", "code": 1008})
@@ -261,6 +266,21 @@ class HostCheckMiddleware:
                         await send({"type": "http.response.body", "body": _HOST_REJECTED})
                     return
         await self.app(scope, receive, send)
+
+
+class _NativeCORS(CORSMiddleware):
+    """CORS whose loopback-regex origins must also match the engine's own host:port when the engine
+    is a native one (every allowed host is loopback), so another local web app cannot read responses (RC18 L2)."""
+
+    def is_allowed_origin(self, origin: str) -> bool:
+        if not super().is_allowed_origin(origin):
+            return False
+        allowed = _allowed_hosts()
+        if origin in self.allow_origins or not allowed or "*" in allowed:
+            return True
+        if not all(re.fullmatch(r"(127\.0\.0\.1|localhost|\[::1\])(:\d+)?", h) for h in allowed):
+            return True  # remote/server profile: the regex exists for a native shell calling it
+        return _host_allowed(urlsplit(origin).netloc, allowed)
 
 
 # ---------------------------------------------------------------------------
@@ -462,7 +482,7 @@ def create_app() -> FastAPI:
 
     # RB-09: tightened CORS — explicit methods and headers instead of wildcards
     app.add_middleware(
-        CORSMiddleware,
+        _NativeCORS,
         allow_origins=settings.cors_origins_list,
         allow_origin_regex=settings.NATIVE_CORS_ORIGIN_REGEX or None,
         allow_credentials=True,

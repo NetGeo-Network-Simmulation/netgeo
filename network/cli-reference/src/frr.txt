@@ -1,0 +1,441 @@
+@dialect frr
+@mode exec
+@src https://docs.frrouting.org/en/latest/basic.html
+enable | enter privileged mode
+show | display system state
+  version | FRR version
+  running-config | active configuration
+  ip | IPv4 information
+    route | routing table
+      <prefix:ipv4-or-prefix> | one destination
+      connected | connected routes
+      static | static routes
+      ospf | OSPF routes
+      bgp | BGP routes
+      summary | route counts
+      vrf | one VRF
+        <vrf:vrf-name> | VRF name
+    ospf | OSPF information
+      neighbor | adjacency table
+      interface | OSPF interfaces
+      database | link state database
+      route | OSPF routing table
+      border-routers | ABR/ASBR table
+    bgp | BGP information
+      summary | peer summary
+      neighbors | peer detail
+      <prefix:ipv4-prefix> | one prefix
+    interface | interface IP status
+      brief | one line per interface
+    prefix-list | prefix lists
+    protocol | route-map bindings per protocol
+    forwarding | forwarding state
+  ipv6 | IPv6 information
+    route | IPv6 routing table
+    ospf6 | OSPFv3 information
+      neighbor | adjacency table
+    neighbors | IPv6 neighbor table
+  bgp | BGP information
+    summary | peer summary
+    ipv4 | IPv4 family
+      unicast | unicast table
+        summary | peer summary
+    ipv6 | IPv6 family
+      unicast | unicast table
+        summary | peer summary
+    neighbors | peer detail
+    l2vpn | EVPN
+      evpn | EVPN tables
+  interface | interface state
+    brief | one line per interface
+    <interface:interface> | one interface
+  interfaces | interface state
+  arp | ARP table
+  route-map | route maps
+  isis | IS-IS information
+    neighbor | adjacencies
+    database | link state database
+  bfd | BFD state
+    peers | sessions
+  mpls | MPLS information
+    ldp | LDP state
+    table | label table
+  vrf | VRF table
+  evpn | EVPN state
+    vni | VNIs
+  logging | logging settings
+  memory | memory usage
+  thread | scheduler statistics
+ping | send ICMP echo
+  <destination:ipv4-or-host> | target
+traceroute | trace the route
+  <destination:ipv4-or-host> | target
+terminal | terminal settings
+  length | lines per page
+    <lines:int:0-512> | lines
+configure | enter configuration mode
+  terminal | configure from the terminal
+write | save configuration
+  memory | write to the config file
+copy | copy configuration
+  running-config | source
+    startup-config | destination
+clear | reset state
+  ip | IPv4 state
+    route | routes
+    ospf | OSPF process
+      process | restart
+    bgp | BGP sessions
+      * | all sessions
+      <neighbor:ipv4> | one peer
+  bgp | BGP sessions
+    * | all sessions
+    <neighbor:ipv4> | one peer
+exit | leave this mode
+disable | return to user mode
+@mode config
+@src https://docs.frrouting.org/en/latest/basic.html
+hostname | device name
+  <name:string> | name
+interface | select an interface
+  <interface:interface> | interface name
+    vrf | in a VRF
+      <vrf:vrf-name> | VRF name
+router | start a routing process
+  ospf | OSPFv2
+    vrf | in a VRF
+      <vrf:vrf-name> | VRF name
+    <instance:int:1-65535> | instance id
+  ospf6 | OSPFv3
+  bgp | BGP
+    <asn:int:1-4294967295> | local AS number
+      vrf | in a VRF
+        <vrf:vrf-name> | VRF name
+      view | BGP view
+        <name:string> | view name
+  isis | IS-IS
+    <tag:string> | area tag
+  rip | RIP
+  ripng | RIPng
+  eigrp | EIGRP
+    <asn:int:1-65535> | AS number
+  babel | Babel
+  bfd | BFD
+  openfabric | OpenFabric
+    <tag:string> | area tag
+  pim | PIM
+  ldp | LDP
+ip | IPv4 global settings
+  route | static route
+    <prefix:ipv4-prefix> | destination
+      <next-hop:ipv4-or-interface> | next hop
+        <distance:int:1-255> | administrative distance
+        vrf | in a VRF
+          <vrf:vrf-name> | VRF name
+        blackhole | silently drop
+  prefix-list | prefix list
+    <name:string> | list name
+      seq | sequence
+        <seq:int:1-4294967295> | number
+      permit | permit a prefix
+        <prefix:ipv4-prefix> | prefix
+      deny | deny a prefix
+        <prefix:ipv4-prefix> | prefix
+  protocol | route-map binding
+    <protocol:enum:bgp,ospf,rip,isis,static,connected> | protocol
+      route-map | map to apply
+        <name:string> | map name
+  forwarding | enable IPv4 forwarding
+  as-path | AS path list
+    access-list | AS path ACL
+      <name:string> | name
+  community-list | community list
+    standard | standard
+      <name:string> | name
+    expanded | regex
+      <name:string> | name
+ipv6 | IPv6 global settings
+  route | IPv6 static route
+    <prefix:ipv6-prefix> | destination
+      <next-hop:ipv6-or-interface> | next hop
+  forwarding | enable IPv6 forwarding
+  prefix-list | IPv6 prefix list
+    <name:string> | list name
+route-map | route policy
+  <name:string> | map name
+    permit | permit clause
+      <sequence:int:1-65535> | sequence
+    deny | deny clause
+      <sequence:int:1-65535> | sequence
+access-list | numbered ACL
+  <name:string> | ACL name
+    permit | permit
+    deny | deny
+    remark | comment
+vrf | VRF
+  <name:vrf-name> | VRF name
+    vni | VNI mapping
+      <vni:int:1-16777215> | VNI
+log | logging
+  file | log to a file
+    <path:string> | file name
+  syslog | log to syslog
+    <level:enum:emergencies,alerts,critical,errors,warnings,notifications,informational,debugging> | level
+debug | enable debugging
+  ospf | OSPF debugging
+  bgp | BGP debugging
+    updates | UPDATE messages
+    neighbor-events | peer events
+service | system services
+  integrated-vtysh-config | single configuration file
+password | VTY password
+  <password:string> | password
+enable | enable password
+  password | enable password
+    <password:string> | password
+no | negate a command
+  <command:line> | command to remove
+exit | leave this mode
+end | return to privileged mode
+@mode config-if extends config
+description | interface description
+  <text:line> | text
+ip | IPv4 interface settings
+  address | interface address
+    <address:ipv4-prefix> | address with prefix length
+  ospf | OSPF interface settings
+    area | area membership
+      <area:ipv4-or-int> | area id
+    cost | interface cost
+      <cost:int:1-65535> | cost
+    priority | DR priority
+      <priority:int:0-255> | priority
+    hello-interval | hello interval
+      <seconds:int:1-65535> | seconds
+    dead-interval | dead interval
+      <seconds:int:1-65535> | seconds
+    network | network type
+      broadcast | broadcast
+      point-to-point | point to point
+      point-to-multipoint | point to multipoint
+      non-broadcast | NBMA
+    passive | no adjacencies
+    authentication | authentication
+      message-digest | MD5
+    message-digest-key | MD5 key
+      <key-id:int:1-255> | key id
+        md5 | MD5 key text
+          <key:string> | key
+    mtu-ignore | ignore MTU mismatch
+  router | enable a routing protocol here
+    isis | IS-IS
+      <tag:string> | area tag
+  irdp | ICMP router discovery
+ipv6 | IPv6 interface settings
+  address | interface address
+    <address:ipv6-prefix> | address with prefix length
+  ospf6 | OSPFv3 interface settings
+    area | area membership
+      <area:ipv4-or-int> | area id
+    cost | interface cost
+      <cost:int:1-65535> | cost
+  nd | neighbor discovery
+    suppress-ra | stop router advertisements
+shutdown | disable the interface
+bandwidth | informational bandwidth
+  <mbps:int:1-100000> | Mbit/s
+link-detect | follow link state
+multicast | multicast flag
+mtu | interface MTU
+  <bytes:int:68-65535> | bytes
+isis | IS-IS interface settings
+  circuit-type | level
+    level-1 | level 1
+    level-2-only | level 2 only
+  metric | metric
+    <metric:int:1-16777215> | metric
+  network | network type
+    point-to-point | point to point
+mpls | MPLS interface settings
+  enable | enable MPLS
+@mode config-router-ospf
+@src https://docs.frrouting.org/en/latest/ospfd.html
+ospf | OSPF settings
+  router-id | router id
+    <router-id:ipv4> | address
+  rfc1583compatibility | RFC 1583 compatibility
+  abr-type | ABR behaviour
+    <type:enum:cisco,ibm,shortcut,standard> | type
+  opaque-lsa | enable opaque LSAs
+router-id | router id
+  <router-id:ipv4> | address
+network | enable OSPF on a network
+  <prefix:ipv4-prefix> | network
+    area | area membership
+      <area:ipv4-or-int> | area id
+passive-interface | no adjacencies on an interface
+  <interface:interface-or-default> | interface name
+area | area options
+  <area:ipv4-or-int> | area id
+    stub | stub area
+      no-summary | totally stubby
+    nssa | not-so-stubby area
+      no-summary | totally NSSA
+    range | summarise prefixes
+      <prefix:ipv4-prefix> | range
+        cost | advertised cost
+          <cost:int:0-16777215> | cost
+        not-advertise | suppress
+    virtual-link | virtual link
+      <router-id:ipv4> | peer router id
+    authentication | area authentication
+      message-digest | MD5
+    shortcut | shortcut mode
+    export-list | export filter
+      <name:string> | access list
+    import-list | import filter
+      <name:string> | access list
+    filter-list | prefix filter
+      <name:string> | prefix list
+        in | inbound
+        out | outbound
+redistribute | import routes from another protocol
+  <protocol:enum:kernel,connected,static,rip,isis,bgp,babel,eigrp,table> | source protocol
+    metric | metric
+      <metric:int:0-16777214> | metric
+    metric-type | external metric type
+      <type:enum:1,2> | type
+    route-map | policy
+      <name:string> | map name
+default-information | default route origination
+  originate | advertise a default route
+    always | even without one
+    metric | metric
+      <metric:int:0-16777214> | metric
+    metric-type | external metric type
+      <type:enum:1,2> | type
+    route-map | policy
+      <name:string> | map name
+auto-cost | cost derivation
+  reference-bandwidth | reference
+    <mbps:int:1-4294967> | Mbit/s
+timers | protocol timers
+  throttle | SPF and LSA throttling
+    spf | SPF delay
+      <delay:int:0-600000> | initial delay ms
+        <holdtime:int:0-600000> | hold time ms
+          <max-wait:int:0-600000> | max wait ms
+maximum-paths | ECMP limit
+  <paths:int:1-64> | paths
+distance | administrative distance
+  <distance:int:1-255> | distance
+  ospf | per route type
+    intra-area | intra-area
+      <distance:int:1-255> | distance
+    inter-area | inter-area
+      <distance:int:1-255> | distance
+    external | external
+      <distance:int:1-255> | distance
+log-adjacency-changes | log neighbor changes
+  detail | include every state
+neighbor | NBMA neighbor
+  <address:ipv4> | neighbor address
+capability | feature flags
+  opaque | opaque LSAs
+@mode config-router-bgp
+@src https://docs.frrouting.org/en/latest/bgp.html
+bgp | BGP-wide settings
+  router-id | router id
+    <router-id:ipv4> | address
+  always-compare-med | compare MED across ASes
+  bestpath | best path selection
+    as-path | AS path rules
+      multipath-relax | allow ECMP across ASes
+      ignore | skip AS path length
+    compare-routerid | compare router ids
+    med | MED rules
+      missing-as-worst | missing MED is worst
+  cluster-id | route reflector cluster
+    <cluster-id:ipv4> | cluster id
+  default | default values
+    local-preference | default local preference
+      <value:int:0-4294967295> | value
+  log-neighbor-changes | log peer state changes
+  graceful-restart | graceful restart
+  suppress-duplicates | suppress duplicate updates
+  ebgp-requires-policy | require policy on eBGP
+  network | import-check
+    import-check | require IGP match
+neighbor | peer configuration
+  <peer:ip-or-peer-group> | peer address or group name
+    remote-as | peer AS
+      <asn:int:1-4294967295> | AS number
+      internal | same AS
+      external | different AS
+    peer-group | join or define a peer group
+      <name:string> | group name
+    description | peer description
+      <text:line> | text
+    update-source | source address or interface
+      <source:ip-or-interface> | source
+    ebgp-multihop | eBGP multihop
+      <ttl:int:1-255> | hops
+    password | MD5 password
+      <password:string> | password
+    timers | peer timers
+      <keepalive:int:0-65535> | keepalive seconds
+        <hold:int:0-65535> | hold seconds
+    shutdown | administratively shut the peer
+    passive | do not initiate sessions
+    activate | enable this peer in the address family
+    next-hop-self | rewrite next hop
+    route-reflector-client | reflect routes to this peer
+    soft-reconfiguration | keep unmodified routes
+      inbound | inbound
+    route-map | apply a policy
+      <name:string> | map name
+        in | inbound
+        out | outbound
+    prefix-list | apply a prefix list
+      <name:string> | list name
+        in | inbound
+        out | outbound
+    send-community | send communities
+      both | standard and extended
+      extended | extended
+      large | large
+    maximum-prefix | prefix limit
+      <count:int:1-4294967295> | count
+    bfd | BFD liveness
+    default-originate | advertise a default route
+    allowas-in | accept own AS in the path
+    remove-private-AS | strip private AS numbers
+network | originate a prefix
+  <prefix:ipv4-prefix> | prefix
+address-family | address family
+  ipv4 | IPv4
+    unicast | unicast
+    vpn | VPNv4
+    labeled-unicast | labelled unicast
+  ipv6 | IPv6
+    unicast | unicast
+  l2vpn | Layer 2 VPN
+    evpn | EVPN
+redistribute | import routes from another protocol
+  <protocol:enum:kernel,connected,static,ospf,rip,isis,babel,eigrp,table> | source protocol
+    route-map | policy
+      <name:string> | map name
+    metric | metric
+      <metric:int:0-4294967295> | metric
+maximum-paths | ECMP limit
+  <paths:int:1-256> | paths
+  ibgp | iBGP ECMP
+    <paths:int:1-256> | paths
+aggregate-address | summary route
+  <prefix:ipv4-prefix> | prefix
+    summary-only | suppress more-specifics
+    as-set | include AS set
+timers | global timers
+  bgp | keepalive and hold
+    <keepalive:int:0-65535> | keepalive seconds
+      <hold:int:0-65535> | hold seconds

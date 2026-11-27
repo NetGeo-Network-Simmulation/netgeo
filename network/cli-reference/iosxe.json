@@ -1,0 +1,2598 @@
+{
+ "schema": 1,
+ "dialect": "iosxe",
+ "modes": {
+  "exec": {
+   "children": [
+    {
+     "name": "enable",
+     "kind": "keyword",
+     "help": "enter privileged mode",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html"
+    },
+    {
+     "name": "show",
+     "kind": "keyword",
+     "help": "display system state",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "version",
+       "kind": "keyword",
+       "help": "software and hardware summary"
+      },
+      {
+       "name": "clock",
+       "kind": "keyword",
+       "help": "system date and time"
+      },
+      {
+       "name": "ip",
+       "kind": "keyword",
+       "help": "IPv4 information",
+       "children": [
+        {
+         "name": "interface",
+         "kind": "keyword",
+         "help": "interface IP status",
+         "children": [
+          {
+           "name": "brief",
+           "kind": "keyword",
+           "help": "one line per interface"
+          }
+         ]
+        },
+        {
+         "name": "route",
+         "kind": "keyword",
+         "help": "routing table",
+         "children": [
+          {
+           "name": "prefix",
+           "kind": "arg",
+           "type": "ipv4-or-prefix",
+           "help": "show routes for a destination"
+          },
+          {
+           "name": "connected",
+           "kind": "keyword",
+           "help": "connected routes"
+          },
+          {
+           "name": "static",
+           "kind": "keyword",
+           "help": "static routes"
+          },
+          {
+           "name": "ospf",
+           "kind": "keyword",
+           "help": "OSPF routes"
+          },
+          {
+           "name": "bgp",
+           "kind": "keyword",
+           "help": "BGP routes"
+          },
+          {
+           "name": "summary",
+           "kind": "keyword",
+           "help": "route counts per protocol"
+          },
+          {
+           "name": "vrf",
+           "kind": "keyword",
+           "help": "routing table of a VRF",
+           "children": [
+            {
+             "name": "vrf",
+             "kind": "arg",
+             "type": "vrf-name",
+             "help": "VRF name"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "ospf",
+         "kind": "keyword",
+         "help": "OSPF information",
+         "children": [
+          {
+           "name": "neighbor",
+           "kind": "keyword",
+           "help": "adjacency table"
+          },
+          {
+           "name": "interface",
+           "kind": "keyword",
+           "help": "OSPF interface settings"
+          },
+          {
+           "name": "database",
+           "kind": "keyword",
+           "help": "link state database"
+          },
+          {
+           "name": "border-routers",
+           "kind": "keyword",
+           "help": "ABR/ASBR table"
+          }
+         ]
+        },
+        {
+         "name": "bgp",
+         "kind": "keyword",
+         "help": "BGP information",
+         "children": [
+          {
+           "name": "summary",
+           "kind": "keyword",
+           "help": "peer summary"
+          },
+          {
+           "name": "neighbors",
+           "kind": "keyword",
+           "help": "peer detail"
+          },
+          {
+           "name": "prefix",
+           "kind": "arg",
+           "type": "ipv4-prefix",
+           "help": "one prefix"
+          }
+         ]
+        },
+        {
+         "name": "protocols",
+         "kind": "keyword",
+         "help": "running routing protocols"
+        },
+        {
+         "name": "arp",
+         "kind": "keyword",
+         "help": "ARP table"
+        },
+        {
+         "name": "access-lists",
+         "kind": "keyword",
+         "help": "IPv4 ACLs"
+        },
+        {
+         "name": "nat",
+         "kind": "keyword",
+         "help": "NAT information",
+         "children": [
+          {
+           "name": "translations",
+           "kind": "keyword",
+           "help": "active translations"
+          },
+          {
+           "name": "statistics",
+           "kind": "keyword",
+           "help": "counters"
+          }
+         ]
+        },
+        {
+         "name": "dhcp",
+         "kind": "keyword",
+         "help": "DHCP information",
+         "children": [
+          {
+           "name": "binding",
+           "kind": "keyword",
+           "help": "leases"
+          }
+         ]
+        },
+        {
+         "name": "vrf",
+         "kind": "keyword",
+         "help": "VRF summary"
+        },
+        {
+         "name": "igmp",
+         "kind": "keyword",
+         "help": "IGMP information"
+        },
+        {
+         "name": "eigrp",
+         "kind": "keyword",
+         "help": "EIGRP information"
+        }
+       ]
+      },
+      {
+       "name": "ipv6",
+       "kind": "keyword",
+       "help": "IPv6 information",
+       "children": [
+        {
+         "name": "interface",
+         "kind": "keyword",
+         "help": "IPv6 interface status"
+        },
+        {
+         "name": "route",
+         "kind": "keyword",
+         "help": "IPv6 routing table"
+        },
+        {
+         "name": "neighbors",
+         "kind": "keyword",
+         "help": "IPv6 neighbor table"
+        },
+        {
+         "name": "ospf",
+         "kind": "keyword",
+         "help": "OSPFv3 information"
+        }
+       ]
+      },
+      {
+       "name": "interfaces",
+       "kind": "keyword",
+       "help": "interface detail",
+       "children": [
+        {
+         "name": "interface",
+         "kind": "arg",
+         "type": "interface",
+         "help": "one interface"
+        },
+        {
+         "name": "status",
+         "kind": "keyword",
+         "help": "port status table"
+        },
+        {
+         "name": "trunk",
+         "kind": "keyword",
+         "help": "trunk ports"
+        },
+        {
+         "name": "switchport",
+         "kind": "keyword",
+         "help": "switching mode of ports"
+        },
+        {
+         "name": "description",
+         "kind": "keyword",
+         "help": "interface descriptions"
+        }
+       ]
+      },
+      {
+       "name": "arp",
+       "kind": "keyword",
+       "help": "ARP table"
+      },
+      {
+       "name": "vlan",
+       "kind": "keyword",
+       "help": "VLAN database",
+       "children": [
+        {
+         "name": "brief",
+         "kind": "keyword",
+         "help": "one line per VLAN"
+        },
+        {
+         "name": "id",
+         "kind": "keyword",
+         "help": "one VLAN",
+         "children": [
+          {
+           "name": "vlan-id",
+           "kind": "arg",
+           "type": "int:1-4094",
+           "help": "VLAN id"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "mac",
+       "kind": "keyword",
+       "help": "MAC tables",
+       "children": [
+        {
+         "name": "address-table",
+         "kind": "keyword",
+         "help": "learned addresses"
+        }
+       ]
+      },
+      {
+       "name": "spanning-tree",
+       "kind": "keyword",
+       "help": "spanning tree state",
+       "children": [
+        {
+         "name": "summary",
+         "kind": "keyword",
+         "help": "per-mode summary"
+        },
+        {
+         "name": "vlan",
+         "kind": "keyword",
+         "help": "one VLAN",
+         "children": [
+          {
+           "name": "vlan-id",
+           "kind": "arg",
+           "type": "int:1-4094",
+           "help": "VLAN id"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "etherchannel",
+       "kind": "keyword",
+       "help": "port-channel state",
+       "children": [
+        {
+         "name": "summary",
+         "kind": "keyword",
+         "help": "one line per channel"
+        }
+       ]
+      },
+      {
+       "name": "cdp",
+       "kind": "keyword",
+       "help": "CDP information",
+       "children": [
+        {
+         "name": "neighbors",
+         "kind": "keyword",
+         "help": "discovered neighbors"
+        }
+       ]
+      },
+      {
+       "name": "lldp",
+       "kind": "keyword",
+       "help": "LLDP information",
+       "children": [
+        {
+         "name": "neighbors",
+         "kind": "keyword",
+         "help": "discovered neighbors"
+        }
+       ]
+      },
+      {
+       "name": "logging",
+       "kind": "keyword",
+       "help": "log buffer"
+      },
+      {
+       "name": "inventory",
+       "kind": "keyword",
+       "help": "installed hardware"
+      },
+      {
+       "name": "users",
+       "kind": "keyword",
+       "help": "logged in users"
+      },
+      {
+       "name": "processes",
+       "kind": "keyword",
+       "help": "process list",
+       "children": [
+        {
+         "name": "cpu",
+         "kind": "keyword",
+         "help": "CPU usage"
+        }
+       ]
+      },
+      {
+       "name": "memory",
+       "kind": "keyword",
+       "help": "memory usage"
+      },
+      {
+       "name": "environment",
+       "kind": "keyword",
+       "help": "power, fans, temperature"
+      },
+      {
+       "name": "standby",
+       "kind": "keyword",
+       "help": "HSRP state",
+       "children": [
+        {
+         "name": "brief",
+         "kind": "keyword",
+         "help": "one line per group"
+        }
+       ]
+      },
+      {
+       "name": "vrrp",
+       "kind": "keyword",
+       "help": "VRRP state",
+       "children": [
+        {
+         "name": "brief",
+         "kind": "keyword",
+         "help": "one line per group"
+        }
+       ]
+      },
+      {
+       "name": "access-lists",
+       "kind": "keyword",
+       "help": "ACL contents"
+      },
+      {
+       "name": "ntp",
+       "kind": "keyword",
+       "help": "NTP state",
+       "children": [
+        {
+         "name": "status",
+         "kind": "keyword",
+         "help": "synchronisation status"
+        },
+        {
+         "name": "associations",
+         "kind": "keyword",
+         "help": "peers"
+        }
+       ]
+      },
+      {
+       "name": "snmp",
+       "kind": "keyword",
+       "help": "SNMP state"
+      },
+      {
+       "name": "bfd",
+       "kind": "keyword",
+       "help": "BFD sessions",
+       "children": [
+        {
+         "name": "neighbors",
+         "kind": "keyword",
+         "help": "session table"
+        }
+       ]
+      },
+      {
+       "name": "mpls",
+       "kind": "keyword",
+       "help": "MPLS information",
+       "children": [
+        {
+         "name": "ldp",
+         "kind": "keyword",
+         "help": "LDP state",
+         "children": [
+          {
+           "name": "neighbor",
+           "kind": "keyword",
+           "help": "LDP sessions"
+          }
+         ]
+        },
+        {
+         "name": "forwarding-table",
+         "kind": "keyword",
+         "help": "label forwarding table"
+        }
+       ]
+      },
+      {
+       "name": "track",
+       "kind": "keyword",
+       "help": "object tracking"
+      },
+      {
+       "name": "policy-map",
+       "kind": "keyword",
+       "help": "QoS policy maps"
+      },
+      {
+       "name": "class-map",
+       "kind": "keyword",
+       "help": "QoS class maps"
+      },
+      {
+       "name": "crypto",
+       "kind": "keyword",
+       "help": "crypto state",
+       "children": [
+        {
+         "name": "isakmp",
+         "kind": "keyword",
+         "help": "IKE SAs"
+        },
+        {
+         "name": "ipsec",
+         "kind": "keyword",
+         "help": "IPsec SAs"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ping",
+     "kind": "keyword",
+     "help": "send ICMP echo",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "destination",
+       "kind": "arg",
+       "type": "ipv4-or-host",
+       "help": "target",
+       "children": [
+        {
+         "name": "repeat",
+         "kind": "keyword",
+         "help": "probe count",
+         "children": [
+          {
+           "name": "count",
+           "kind": "arg",
+           "type": "int:1-2147483647",
+           "help": "probes"
+          }
+         ]
+        },
+        {
+         "name": "size",
+         "kind": "keyword",
+         "help": "packet size",
+         "children": [
+          {
+           "name": "bytes",
+           "kind": "arg",
+           "type": "int:36-18024",
+           "help": "bytes"
+          }
+         ]
+        },
+        {
+         "name": "source",
+         "kind": "keyword",
+         "help": "source address or interface",
+         "children": [
+          {
+           "name": "source",
+           "kind": "arg",
+           "type": "ipv4-or-interface",
+           "help": "source"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "traceroute",
+     "kind": "keyword",
+     "help": "trace the route to a host",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "destination",
+       "kind": "arg",
+       "type": "ipv4-or-host",
+       "help": "target"
+      }
+     ]
+    },
+    {
+     "name": "terminal",
+     "kind": "keyword",
+     "help": "terminal line settings",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "length",
+       "kind": "keyword",
+       "help": "lines per page",
+       "children": [
+        {
+         "name": "lines",
+         "kind": "arg",
+         "type": "int:0-512",
+         "help": "lines, 0 disables paging"
+        }
+       ]
+      },
+      {
+       "name": "monitor",
+       "kind": "keyword",
+       "help": "copy log messages to this session"
+      }
+     ]
+    },
+    {
+     "name": "telnet",
+     "kind": "keyword",
+     "help": "open a Telnet session",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "destination",
+       "kind": "arg",
+       "type": "ipv4-or-host",
+       "help": "target"
+      }
+     ]
+    },
+    {
+     "name": "ssh",
+     "kind": "keyword",
+     "help": "open an SSH session",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "-l",
+       "kind": "keyword",
+       "help": "login name",
+       "children": [
+        {
+         "name": "user",
+         "kind": "arg",
+         "type": "string",
+         "help": "user name",
+         "children": [
+          {
+           "name": "destination",
+           "kind": "arg",
+           "type": "ipv4-or-host",
+           "help": "target"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "exit",
+     "kind": "keyword",
+     "help": "leave the session",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html"
+    },
+    {
+     "name": "logout",
+     "kind": "keyword",
+     "help": "leave the session",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html"
+    }
+   ]
+  },
+  "priv": {
+   "children": [
+    {
+     "name": "show",
+     "kind": "keyword",
+     "help": "display system state",
+     "children": [
+      {
+       "name": "running-config",
+       "kind": "keyword",
+       "help": "active configuration",
+       "children": [
+        {
+         "name": "interface",
+         "kind": "keyword",
+         "help": "one interface block",
+         "children": [
+          {
+           "name": "interface",
+           "kind": "arg",
+           "type": "interface",
+           "help": "interface name"
+          }
+         ]
+        },
+        {
+         "name": "|",
+         "kind": "keyword",
+         "help": "filter output"
+        }
+       ]
+      },
+      {
+       "name": "startup-config",
+       "kind": "keyword",
+       "help": "saved configuration"
+      },
+      {
+       "name": "flash:",
+       "kind": "keyword",
+       "help": "flash file system"
+      }
+     ]
+    },
+    {
+     "name": "disable",
+     "kind": "keyword",
+     "help": "return to user mode"
+    },
+    {
+     "name": "configure",
+     "kind": "keyword",
+     "help": "enter configuration mode",
+     "children": [
+      {
+       "name": "terminal",
+       "kind": "keyword",
+       "help": "configure from the terminal"
+      }
+     ]
+    },
+    {
+     "name": "write",
+     "kind": "keyword",
+     "help": "save the configuration",
+     "children": [
+      {
+       "name": "memory",
+       "kind": "keyword",
+       "help": "write to startup-config"
+      }
+     ]
+    },
+    {
+     "name": "copy",
+     "kind": "keyword",
+     "help": "copy a file or configuration",
+     "children": [
+      {
+       "name": "running-config",
+       "kind": "keyword",
+       "help": "source running-config",
+       "children": [
+        {
+         "name": "startup-config",
+         "kind": "keyword",
+         "help": "destination startup-config"
+        }
+       ]
+      },
+      {
+       "name": "startup-config",
+       "kind": "keyword",
+       "help": "source startup-config",
+       "children": [
+        {
+         "name": "running-config",
+         "kind": "keyword",
+         "help": "destination running-config"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "reload",
+     "kind": "keyword",
+     "help": "restart the device"
+    },
+    {
+     "name": "clear",
+     "kind": "keyword",
+     "help": "reset counters and tables",
+     "children": [
+      {
+       "name": "ip",
+       "kind": "keyword",
+       "help": "IPv4 tables",
+       "children": [
+        {
+         "name": "route",
+         "kind": "keyword",
+         "help": "routing table",
+         "children": [
+          {
+           "name": "*",
+           "kind": "keyword",
+           "help": "all routes"
+          }
+         ]
+        },
+        {
+         "name": "ospf",
+         "kind": "keyword",
+         "help": "OSPF process",
+         "children": [
+          {
+           "name": "process",
+           "kind": "keyword",
+           "help": "restart the process"
+          }
+         ]
+        },
+        {
+         "name": "bgp",
+         "kind": "keyword",
+         "help": "BGP sessions",
+         "children": [
+          {
+           "name": "*",
+           "kind": "keyword",
+           "help": "all sessions"
+          },
+          {
+           "name": "neighbor",
+           "kind": "arg",
+           "type": "ipv4",
+           "help": "one neighbor"
+          }
+         ]
+        },
+        {
+         "name": "arp-cache",
+         "kind": "keyword",
+         "help": "ARP cache"
+        },
+        {
+         "name": "nat",
+         "kind": "keyword",
+         "help": "NAT tables",
+         "children": [
+          {
+           "name": "translation",
+           "kind": "keyword",
+           "help": "translations",
+           "children": [
+            {
+             "name": "*",
+             "kind": "keyword",
+             "help": "all entries"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "arp-cache",
+       "kind": "keyword",
+       "help": "ARP cache"
+      },
+      {
+       "name": "counters",
+       "kind": "keyword",
+       "help": "interface counters"
+      },
+      {
+       "name": "mac",
+       "kind": "keyword",
+       "help": "MAC tables",
+       "children": [
+        {
+         "name": "address-table",
+         "kind": "keyword",
+         "help": "learned addresses",
+         "children": [
+          {
+           "name": "dynamic",
+           "kind": "keyword",
+           "help": "dynamic entries"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "logging",
+       "kind": "keyword",
+       "help": "log buffer"
+      }
+     ]
+    },
+    {
+     "name": "debug",
+     "kind": "keyword",
+     "help": "enable debugging output"
+    },
+    {
+     "name": "undebug",
+     "kind": "keyword",
+     "help": "disable debugging output",
+     "children": [
+      {
+       "name": "all",
+       "kind": "keyword",
+       "help": "all debugging"
+      }
+     ]
+    }
+   ],
+   "extends": "exec"
+  },
+  "config": {
+   "children": [
+    {
+     "name": "hostname",
+     "kind": "keyword",
+     "help": "set the device name",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "name",
+       "kind": "arg",
+       "type": "string",
+       "help": "name"
+      }
+     ]
+    },
+    {
+     "name": "interface",
+     "kind": "keyword",
+     "help": "select an interface to configure",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "interface",
+       "kind": "arg",
+       "type": "interface",
+       "help": "interface name"
+      },
+      {
+       "name": "range",
+       "kind": "keyword",
+       "help": "configure several interfaces",
+       "children": [
+        {
+         "name": "interfaces",
+         "kind": "arg",
+         "type": "interface-range",
+         "help": "interface range"
+        }
+       ]
+      },
+      {
+       "name": "vlan",
+       "kind": "keyword",
+       "help": "VLAN interface",
+       "children": [
+        {
+         "name": "vlan-id",
+         "kind": "arg",
+         "type": "int:1-4094",
+         "help": "VLAN id"
+        }
+       ]
+      },
+      {
+       "name": "loopback",
+       "kind": "keyword",
+       "help": "loopback interface",
+       "children": [
+        {
+         "name": "number",
+         "kind": "arg",
+         "type": "int:0-2147483647",
+         "help": "loopback number"
+        }
+       ]
+      },
+      {
+       "name": "port-channel",
+       "kind": "keyword",
+       "help": "port-channel interface",
+       "children": [
+        {
+         "name": "number",
+         "kind": "arg",
+         "type": "int:1-128",
+         "help": "channel number"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ip",
+     "kind": "keyword",
+     "help": "IPv4 global settings",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "route",
+       "kind": "keyword",
+       "help": "static route",
+       "children": [
+        {
+         "name": "prefix",
+         "kind": "arg",
+         "type": "ipv4",
+         "help": "destination network",
+         "children": [
+          {
+           "name": "mask",
+           "kind": "arg",
+           "type": "ipv4-mask",
+           "help": "network mask",
+           "children": [
+            {
+             "name": "next-hop",
+             "kind": "arg",
+             "type": "ipv4-or-interface",
+             "help": "next hop",
+             "children": [
+              {
+               "name": "distance",
+               "kind": "arg",
+               "type": "int:1-255",
+               "help": "administrative distance"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "routing",
+       "kind": "keyword",
+       "help": "enable IPv4 routing"
+      },
+      {
+       "name": "default-gateway",
+       "kind": "keyword",
+       "help": "gateway for non-routing devices",
+       "children": [
+        {
+         "name": "gateway",
+         "kind": "arg",
+         "type": "ipv4",
+         "help": "gateway address"
+        }
+       ]
+      },
+      {
+       "name": "domain-name",
+       "kind": "keyword",
+       "help": "default domain",
+       "children": [
+        {
+         "name": "domain",
+         "kind": "arg",
+         "type": "string",
+         "help": "domain name"
+        }
+       ]
+      },
+      {
+       "name": "name-server",
+       "kind": "keyword",
+       "help": "DNS server",
+       "children": [
+        {
+         "name": "server",
+         "kind": "arg",
+         "type": "ipv4",
+         "help": "resolver address"
+        }
+       ]
+      },
+      {
+       "name": "access-list",
+       "kind": "keyword",
+       "help": "named IPv4 ACL",
+       "children": [
+        {
+         "name": "standard",
+         "kind": "keyword",
+         "help": "standard ACL",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "ACL name"
+          }
+         ]
+        },
+        {
+         "name": "extended",
+         "kind": "keyword",
+         "help": "extended ACL",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "ACL name"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "prefix-list",
+       "kind": "keyword",
+       "help": "prefix list",
+       "children": [
+        {
+         "name": "name",
+         "kind": "arg",
+         "type": "string",
+         "help": "list name"
+        }
+       ]
+      },
+      {
+       "name": "dhcp",
+       "kind": "keyword",
+       "help": "DHCP settings",
+       "children": [
+        {
+         "name": "pool",
+         "kind": "keyword",
+         "help": "address pool",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "pool name"
+          }
+         ]
+        },
+        {
+         "name": "excluded-address",
+         "kind": "keyword",
+         "help": "addresses not leased",
+         "children": [
+          {
+           "name": "low",
+           "kind": "arg",
+           "type": "ipv4",
+           "help": "first address"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "nat",
+       "kind": "keyword",
+       "help": "NAT settings",
+       "children": [
+        {
+         "name": "inside",
+         "kind": "keyword",
+         "help": "inside translation",
+         "children": [
+          {
+           "name": "source",
+           "kind": "keyword",
+           "help": "translate source addresses",
+           "children": [
+            {
+             "name": "list",
+             "kind": "keyword",
+             "help": "match an ACL",
+             "children": [
+              {
+               "name": "acl",
+               "kind": "arg",
+               "type": "string",
+               "help": "ACL name or number",
+               "children": [
+                {
+                 "name": "interface",
+                 "kind": "keyword",
+                 "help": "translate to an interface address",
+                 "children": [
+                  {
+                   "name": "interface",
+                   "kind": "arg",
+                   "type": "interface",
+                   "help": "interface name",
+                   "children": [
+                    {
+                     "name": "overload",
+                     "kind": "keyword",
+                     "help": "PAT"
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            },
+            {
+             "name": "static",
+             "kind": "keyword",
+             "help": "static mapping",
+             "children": [
+              {
+               "name": "inside-local",
+               "kind": "arg",
+               "type": "ipv4",
+               "help": "inside local",
+               "children": [
+                {
+                 "name": "inside-global",
+                 "kind": "arg",
+                 "type": "ipv4",
+                 "help": "inside global"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "pool",
+         "kind": "keyword",
+         "help": "NAT address pool",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "pool name"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "vrf",
+       "kind": "keyword",
+       "help": "define a VRF",
+       "children": [
+        {
+         "name": "name",
+         "kind": "arg",
+         "type": "string",
+         "help": "VRF name"
+        }
+       ]
+      },
+      {
+       "name": "cef",
+       "kind": "keyword",
+       "help": "Cisco Express Forwarding"
+      },
+      {
+       "name": "ssh",
+       "kind": "keyword",
+       "help": "SSH settings",
+       "children": [
+        {
+         "name": "version",
+         "kind": "keyword",
+         "help": "protocol version",
+         "children": [
+          {
+           "name": "version",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "1",
+            "2"
+           ],
+           "help": "version"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "domain-lookup",
+       "kind": "keyword",
+       "help": "DNS lookups for typos"
+      }
+     ]
+    },
+    {
+     "name": "ipv6",
+     "kind": "keyword",
+     "help": "IPv6 global settings",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "route",
+       "kind": "keyword",
+       "help": "IPv6 static route",
+       "children": [
+        {
+         "name": "prefix",
+         "kind": "arg",
+         "type": "ipv6-prefix",
+         "help": "destination prefix",
+         "children": [
+          {
+           "name": "next-hop",
+           "kind": "arg",
+           "type": "ipv6-or-interface",
+           "help": "next hop"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "unicast-routing",
+       "kind": "keyword",
+       "help": "enable IPv6 routing"
+      }
+     ]
+    },
+    {
+     "name": "router",
+     "kind": "keyword",
+     "help": "start a routing process",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "ospf",
+       "kind": "keyword",
+       "help": "OSPF",
+       "children": [
+        {
+         "name": "process-id",
+         "kind": "arg",
+         "type": "int:1-65535",
+         "help": "process id",
+         "children": [
+          {
+           "name": "vrf",
+           "kind": "keyword",
+           "help": "run in a VRF",
+           "children": [
+            {
+             "name": "name",
+             "kind": "arg",
+             "type": "string",
+             "help": "VRF name"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "bgp",
+       "kind": "keyword",
+       "help": "BGP",
+       "children": [
+        {
+         "name": "asn",
+         "kind": "arg",
+         "type": "int:1-4294967295",
+         "help": "local AS number"
+        }
+       ]
+      },
+      {
+       "name": "eigrp",
+       "kind": "keyword",
+       "help": "EIGRP",
+       "children": [
+        {
+         "name": "asn",
+         "kind": "arg",
+         "type": "int:1-65535",
+         "help": "AS number"
+        }
+       ]
+      },
+      {
+       "name": "rip",
+       "kind": "keyword",
+       "help": "RIP"
+      }
+     ]
+    },
+    {
+     "name": "vlan",
+     "kind": "keyword",
+     "help": "define a VLAN",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "vlan-id",
+       "kind": "arg",
+       "type": "int:1-4094",
+       "help": "VLAN id"
+      }
+     ]
+    },
+    {
+     "name": "vrf",
+     "kind": "keyword",
+     "help": "VRF definition",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "definition",
+       "kind": "keyword",
+       "help": "create a VRF",
+       "children": [
+        {
+         "name": "name",
+         "kind": "arg",
+         "type": "string",
+         "help": "VRF name"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "access-list",
+     "kind": "keyword",
+     "help": "numbered ACL",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "number",
+       "kind": "arg",
+       "type": "int:1-2699",
+       "help": "ACL number",
+       "children": [
+        {
+         "name": "permit",
+         "kind": "keyword",
+         "help": "allow matching traffic"
+        },
+        {
+         "name": "deny",
+         "kind": "keyword",
+         "help": "drop matching traffic"
+        },
+        {
+         "name": "remark",
+         "kind": "keyword",
+         "help": "comment"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "route-map",
+     "kind": "keyword",
+     "help": "route policy",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "name",
+       "kind": "arg",
+       "type": "string",
+       "help": "map name",
+       "children": [
+        {
+         "name": "permit",
+         "kind": "keyword",
+         "help": "permit clause",
+         "children": [
+          {
+           "name": "sequence",
+           "kind": "arg",
+           "type": "int:1-65535",
+           "help": "sequence"
+          }
+         ]
+        },
+        {
+         "name": "deny",
+         "kind": "keyword",
+         "help": "deny clause",
+         "children": [
+          {
+           "name": "sequence",
+           "kind": "arg",
+           "type": "int:1-65535",
+           "help": "sequence"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "spanning-tree",
+     "kind": "keyword",
+     "help": "spanning tree settings",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "mode",
+       "kind": "keyword",
+       "help": "protocol mode",
+       "children": [
+        {
+         "name": "mode",
+         "kind": "arg",
+         "type": "enum",
+         "enum": [
+          "pvst",
+          "rapid-pvst",
+          "mst"
+         ],
+         "help": "mode"
+        }
+       ]
+      },
+      {
+       "name": "vlan",
+       "kind": "keyword",
+       "help": "per-VLAN settings",
+       "children": [
+        {
+         "name": "vlan-id",
+         "kind": "arg",
+         "type": "int:1-4094",
+         "help": "VLAN id",
+         "children": [
+          {
+           "name": "priority",
+           "kind": "keyword",
+           "help": "bridge priority",
+           "children": [
+            {
+             "name": "priority",
+             "kind": "arg",
+             "type": "int:0-61440",
+             "help": "priority"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "username",
+     "kind": "keyword",
+     "help": "local user",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "name",
+       "kind": "arg",
+       "type": "string",
+       "help": "user name",
+       "children": [
+        {
+         "name": "privilege",
+         "kind": "keyword",
+         "help": "privilege level",
+         "children": [
+          {
+           "name": "level",
+           "kind": "arg",
+           "type": "int:0-15",
+           "help": "level"
+          }
+         ]
+        },
+        {
+         "name": "secret",
+         "kind": "keyword",
+         "help": "hashed password",
+         "children": [
+          {
+           "name": "password",
+           "kind": "arg",
+           "type": "string",
+           "help": "password"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "enable",
+     "kind": "keyword",
+     "help": "enable password",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "secret",
+       "kind": "keyword",
+       "help": "hashed enable password",
+       "children": [
+        {
+         "name": "password",
+         "kind": "arg",
+         "type": "string",
+         "help": "password"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "service",
+     "kind": "keyword",
+     "help": "system services",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "password-encryption",
+       "kind": "keyword",
+       "help": "encrypt stored passwords"
+      }
+     ]
+    },
+    {
+     "name": "line",
+     "kind": "keyword",
+     "help": "terminal line",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "console",
+       "kind": "keyword",
+       "help": "console line",
+       "children": [
+        {
+         "name": "number",
+         "kind": "arg",
+         "type": "int:0-0",
+         "help": "line number"
+        }
+       ]
+      },
+      {
+       "name": "vty",
+       "kind": "keyword",
+       "help": "virtual terminals",
+       "children": [
+        {
+         "name": "first",
+         "kind": "arg",
+         "type": "int:0-98",
+         "help": "first line",
+         "children": [
+          {
+           "name": "last",
+           "kind": "arg",
+           "type": "int:0-98",
+           "help": "last line"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "banner",
+     "kind": "keyword",
+     "help": "login banner",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "motd",
+       "kind": "keyword",
+       "help": "message of the day",
+       "children": [
+        {
+         "name": "delimiter",
+         "kind": "arg",
+         "type": "string",
+         "help": "delimiter and text"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "logging",
+     "kind": "keyword",
+     "help": "logging settings",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "host",
+       "kind": "keyword",
+       "help": "syslog server",
+       "children": [
+        {
+         "name": "server",
+         "kind": "arg",
+         "type": "ipv4",
+         "help": "server address"
+        }
+       ]
+      },
+      {
+       "name": "buffered",
+       "kind": "keyword",
+       "help": "local buffer",
+       "children": [
+        {
+         "name": "bytes",
+         "kind": "arg",
+         "type": "int:4096-2147483647",
+         "help": "size"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ntp",
+     "kind": "keyword",
+     "help": "NTP settings",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "server",
+       "kind": "keyword",
+       "help": "NTP server",
+       "children": [
+        {
+         "name": "server",
+         "kind": "arg",
+         "type": "ipv4-or-host",
+         "help": "server"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "snmp-server",
+     "kind": "keyword",
+     "help": "SNMP settings",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "community",
+       "kind": "keyword",
+       "help": "community string",
+       "children": [
+        {
+         "name": "name",
+         "kind": "arg",
+         "type": "string",
+         "help": "community",
+         "children": [
+          {
+           "name": "ro",
+           "kind": "keyword",
+           "help": "read-only"
+          },
+          {
+           "name": "rw",
+           "kind": "keyword",
+           "help": "read-write"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "location",
+       "kind": "keyword",
+       "help": "location text",
+       "children": [
+        {
+         "name": "text",
+         "kind": "arg",
+         "type": "string",
+         "help": "location"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "clock",
+     "kind": "keyword",
+     "help": "system clock",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "timezone",
+       "kind": "keyword",
+       "help": "time zone",
+       "children": [
+        {
+         "name": "name",
+         "kind": "arg",
+         "type": "string",
+         "help": "zone name",
+         "children": [
+          {
+           "name": "hours",
+           "kind": "arg",
+           "type": "int:-23-23",
+           "help": "offset hours"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "crypto",
+     "kind": "keyword",
+     "help": "crypto configuration",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "key",
+       "kind": "keyword",
+       "help": "key management",
+       "children": [
+        {
+         "name": "generate",
+         "kind": "keyword",
+         "help": "create keys",
+         "children": [
+          {
+           "name": "rsa",
+           "kind": "keyword",
+           "help": "RSA keys"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "cdp",
+     "kind": "keyword",
+     "help": "CDP settings",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "run",
+       "kind": "keyword",
+       "help": "enable CDP globally"
+      }
+     ]
+    },
+    {
+     "name": "lldp",
+     "kind": "keyword",
+     "help": "LLDP settings",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "run",
+       "kind": "keyword",
+       "help": "enable LLDP globally"
+      }
+     ]
+    },
+    {
+     "name": "no",
+     "kind": "keyword",
+     "help": "negate a command",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "command",
+       "kind": "arg",
+       "type": "line",
+       "help": "command to remove"
+      }
+     ]
+    },
+    {
+     "name": "exit",
+     "kind": "keyword",
+     "help": "leave this mode",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html"
+    },
+    {
+     "name": "end",
+     "kind": "keyword",
+     "help": "return to privileged mode",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html"
+    },
+    {
+     "name": "do",
+     "kind": "keyword",
+     "help": "run an exec command",
+     "source_url": "https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xe-17/products-command-reference-list.html",
+     "children": [
+      {
+       "name": "command",
+       "kind": "arg",
+       "type": "line",
+       "help": "exec command"
+      }
+     ]
+    }
+   ]
+  },
+  "config-if": {
+   "children": [
+    {
+     "name": "description",
+     "kind": "keyword",
+     "help": "interface description",
+     "children": [
+      {
+       "name": "text",
+       "kind": "arg",
+       "type": "line",
+       "help": "text"
+      }
+     ]
+    },
+    {
+     "name": "ip",
+     "kind": "keyword",
+     "help": "IPv4 interface settings",
+     "children": [
+      {
+       "name": "address",
+       "kind": "keyword",
+       "help": "interface address",
+       "children": [
+        {
+         "name": "address",
+         "kind": "arg",
+         "type": "ipv4",
+         "help": "address",
+         "children": [
+          {
+           "name": "mask",
+           "kind": "arg",
+           "type": "ipv4-mask",
+           "help": "network mask",
+           "children": [
+            {
+             "name": "secondary",
+             "kind": "keyword",
+             "help": "additional address"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "dhcp",
+         "kind": "keyword",
+         "help": "obtain via DHCP"
+        }
+       ]
+      },
+      {
+       "name": "ospf",
+       "kind": "keyword",
+       "help": "OSPF interface settings",
+       "children": [
+        {
+         "name": "cost",
+         "kind": "keyword",
+         "help": "interface cost",
+         "children": [
+          {
+           "name": "cost",
+           "kind": "arg",
+           "type": "int:1-65535",
+           "help": "cost"
+          }
+         ]
+        },
+        {
+         "name": "priority",
+         "kind": "keyword",
+         "help": "DR priority",
+         "children": [
+          {
+           "name": "priority",
+           "kind": "arg",
+           "type": "int:0-255",
+           "help": "priority"
+          }
+         ]
+        },
+        {
+         "name": "hello-interval",
+         "kind": "keyword",
+         "help": "hello interval",
+         "children": [
+          {
+           "name": "seconds",
+           "kind": "arg",
+           "type": "int:1-65535",
+           "help": "seconds"
+          }
+         ]
+        },
+        {
+         "name": "dead-interval",
+         "kind": "keyword",
+         "help": "dead interval",
+         "children": [
+          {
+           "name": "seconds",
+           "kind": "arg",
+           "type": "int:1-65535",
+           "help": "seconds"
+          }
+         ]
+        },
+        {
+         "name": "network",
+         "kind": "keyword",
+         "help": "network type",
+         "children": [
+          {
+           "name": "type",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "broadcast",
+            "non-broadcast",
+            "point-to-point",
+            "point-to-multipoint"
+           ],
+           "help": "type"
+          }
+         ]
+        },
+        {
+         "name": "authentication",
+         "kind": "keyword",
+         "help": "authentication type"
+        },
+        {
+         "name": "process-id",
+         "kind": "arg",
+         "type": "int:1-65535",
+         "help": "process id",
+         "children": [
+          {
+           "name": "area",
+           "kind": "keyword",
+           "help": "area membership",
+           "children": [
+            {
+             "name": "area",
+             "kind": "arg",
+             "type": "ipv4-or-int",
+             "help": "area id"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "helper-address",
+       "kind": "keyword",
+       "help": "relay DHCP/UDP broadcasts",
+       "children": [
+        {
+         "name": "server",
+         "kind": "arg",
+         "type": "ipv4",
+         "help": "server address"
+        }
+       ]
+      },
+      {
+       "name": "access-group",
+       "kind": "keyword",
+       "help": "apply an ACL",
+       "children": [
+        {
+         "name": "acl",
+         "kind": "arg",
+         "type": "string",
+         "help": "ACL name or number",
+         "children": [
+          {
+           "name": "in",
+           "kind": "keyword",
+           "help": "inbound"
+          },
+          {
+           "name": "out",
+           "kind": "keyword",
+           "help": "outbound"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "nat",
+       "kind": "keyword",
+       "help": "NAT direction",
+       "children": [
+        {
+         "name": "inside",
+         "kind": "keyword",
+         "help": "inside interface"
+        },
+        {
+         "name": "outside",
+         "kind": "keyword",
+         "help": "outside interface"
+        }
+       ]
+      },
+      {
+       "name": "proxy-arp",
+       "kind": "keyword",
+       "help": "answer ARP for other hosts"
+      },
+      {
+       "name": "mtu",
+       "kind": "keyword",
+       "help": "IP MTU",
+       "children": [
+        {
+         "name": "bytes",
+         "kind": "arg",
+         "type": "int:68-9216",
+         "help": "bytes"
+        }
+       ]
+      },
+      {
+       "name": "vrf",
+       "kind": "keyword",
+       "help": "VRF membership",
+       "children": [
+        {
+         "name": "forwarding",
+         "kind": "keyword",
+         "help": "bind to a VRF",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "VRF name"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "directed-broadcast",
+       "kind": "keyword",
+       "help": "forward directed broadcasts"
+      }
+     ]
+    },
+    {
+     "name": "ipv6",
+     "kind": "keyword",
+     "help": "IPv6 interface settings",
+     "children": [
+      {
+       "name": "address",
+       "kind": "keyword",
+       "help": "IPv6 address",
+       "children": [
+        {
+         "name": "address",
+         "kind": "arg",
+         "type": "ipv6-prefix",
+         "help": "address with prefix length"
+        }
+       ]
+      },
+      {
+       "name": "enable",
+       "kind": "keyword",
+       "help": "enable IPv6 without an address"
+      }
+     ]
+    },
+    {
+     "name": "shutdown",
+     "kind": "keyword",
+     "help": "disable the interface"
+    },
+    {
+     "name": "speed",
+     "kind": "keyword",
+     "help": "port speed",
+     "children": [
+      {
+       "name": "speed",
+       "kind": "arg",
+       "type": "enum",
+       "enum": [
+        "10",
+        "100",
+        "1000",
+        "auto"
+       ],
+       "help": "Mbit/s"
+      }
+     ]
+    },
+    {
+     "name": "duplex",
+     "kind": "keyword",
+     "help": "duplex mode",
+     "children": [
+      {
+       "name": "mode",
+       "kind": "arg",
+       "type": "enum",
+       "enum": [
+        "auto",
+        "full",
+        "half"
+       ],
+       "help": "mode"
+      }
+     ]
+    },
+    {
+     "name": "mtu",
+     "kind": "keyword",
+     "help": "interface MTU",
+     "children": [
+      {
+       "name": "bytes",
+       "kind": "arg",
+       "type": "int:64-9216",
+       "help": "bytes"
+      }
+     ]
+    },
+    {
+     "name": "bandwidth",
+     "kind": "keyword",
+     "help": "informational bandwidth",
+     "children": [
+      {
+       "name": "kbps",
+       "kind": "arg",
+       "type": "int:1-10000000",
+       "help": "kbit/s"
+      }
+     ]
+    },
+    {
+     "name": "switchport",
+     "kind": "keyword",
+     "help": "Layer 2 settings",
+     "children": [
+      {
+       "name": "mode",
+       "kind": "keyword",
+       "help": "switching mode",
+       "children": [
+        {
+         "name": "access",
+         "kind": "keyword",
+         "help": "untagged access port"
+        },
+        {
+         "name": "trunk",
+         "kind": "keyword",
+         "help": "802.1Q trunk"
+        }
+       ]
+      },
+      {
+       "name": "access",
+       "kind": "keyword",
+       "help": "access port settings",
+       "children": [
+        {
+         "name": "vlan",
+         "kind": "keyword",
+         "help": "access VLAN",
+         "children": [
+          {
+           "name": "vlan-id",
+           "kind": "arg",
+           "type": "int:1-4094",
+           "help": "VLAN id"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "trunk",
+       "kind": "keyword",
+       "help": "trunk port settings",
+       "children": [
+        {
+         "name": "allowed",
+         "kind": "keyword",
+         "help": "allowed VLANs",
+         "children": [
+          {
+           "name": "vlan",
+           "kind": "keyword",
+           "help": "VLAN list",
+           "children": [
+            {
+             "name": "vlans",
+             "kind": "arg",
+             "type": "vlan-list",
+             "help": "VLAN list"
+            },
+            {
+             "name": "add",
+             "kind": "keyword",
+             "help": "add to the list",
+             "children": [
+              {
+               "name": "vlans",
+               "kind": "arg",
+               "type": "vlan-list",
+               "help": "VLANs"
+              }
+             ]
+            },
+            {
+             "name": "remove",
+             "kind": "keyword",
+             "help": "remove from the list",
+             "children": [
+              {
+               "name": "vlans",
+               "kind": "arg",
+               "type": "vlan-list",
+               "help": "VLANs"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "native",
+         "kind": "keyword",
+         "help": "native VLAN",
+         "children": [
+          {
+           "name": "vlan",
+           "kind": "keyword",
+           "help": "VLAN id",
+           "children": [
+            {
+             "name": "vlan-id",
+             "kind": "arg",
+             "type": "int:1-4094",
+             "help": "VLAN id"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "encapsulation",
+         "kind": "keyword",
+         "help": "trunk encapsulation",
+         "children": [
+          {
+           "name": "dot1q",
+           "kind": "keyword",
+           "help": "802.1Q"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "nonegotiate",
+       "kind": "keyword",
+       "help": "disable DTP"
+      },
+      {
+       "name": "port-security",
+       "kind": "keyword",
+       "help": "port security"
+      }
+     ]
+    },
+    {
+     "name": "channel-group",
+     "kind": "keyword",
+     "help": "join a port-channel",
+     "children": [
+      {
+       "name": "number",
+       "kind": "arg",
+       "type": "int:1-128",
+       "help": "channel number",
+       "children": [
+        {
+         "name": "mode",
+         "kind": "keyword",
+         "help": "negotiation mode",
+         "children": [
+          {
+           "name": "mode",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "active",
+            "passive",
+            "on",
+            "auto",
+            "desirable"
+           ],
+           "help": "mode"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "encapsulation",
+     "kind": "keyword",
+     "help": "sub-interface encapsulation",
+     "children": [
+      {
+       "name": "dot1q",
+       "kind": "keyword",
+       "help": "802.1Q",
+       "children": [
+        {
+         "name": "vlan-id",
+         "kind": "arg",
+         "type": "int:1-4094",
+         "help": "VLAN id"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "standby",
+     "kind": "keyword",
+     "help": "HSRP",
+     "children": [
+      {
+       "name": "group",
+       "kind": "arg",
+       "type": "int:0-4095",
+       "help": "group number",
+       "children": [
+        {
+         "name": "ip",
+         "kind": "keyword",
+         "help": "virtual address",
+         "children": [
+          {
+           "name": "address",
+           "kind": "arg",
+           "type": "ipv4",
+           "help": "address"
+          }
+         ]
+        },
+        {
+         "name": "priority",
+         "kind": "keyword",
+         "help": "priority",
+         "children": [
+          {
+           "name": "priority",
+           "kind": "arg",
+           "type": "int:0-255",
+           "help": "priority"
+          }
+         ]
+        },
+        {
+         "name": "preempt",
+         "kind": "keyword",
+         "help": "preempt lower priority"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "spanning-tree",
+     "kind": "keyword",
+     "help": "spanning tree interface settings",
+     "children": [
+      {
+       "name": "portfast",
+       "kind": "keyword",
+       "help": "edge port"
+      },
+      {
+       "name": "bpduguard",
+       "kind": "keyword",
+       "help": "BPDU guard",
+       "children": [
+        {
+         "name": "enable",
+         "kind": "keyword",
+         "help": "enable"
+        }
+       ]
+      },
+      {
+       "name": "cost",
+       "kind": "keyword",
+       "help": "port cost",
+       "children": [
+        {
+         "name": "cost",
+         "kind": "arg",
+         "type": "int:1-200000000",
+         "help": "cost"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "cdp",
+     "kind": "keyword",
+     "help": "CDP interface settings",
+     "children": [
+      {
+       "name": "enable",
+       "kind": "keyword",
+       "help": "enable CDP"
+      }
+     ]
+    },
+    {
+     "name": "lldp",
+     "kind": "keyword",
+     "help": "LLDP interface settings",
+     "children": [
+      {
+       "name": "transmit",
+       "kind": "keyword",
+       "help": "send LLDPDUs"
+      },
+      {
+       "name": "receive",
+       "kind": "keyword",
+       "help": "accept LLDPDUs"
+      }
+     ]
+    }
+   ],
+   "extends": "config"
+  }
+ }
+}

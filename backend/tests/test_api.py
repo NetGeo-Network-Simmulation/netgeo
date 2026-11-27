@@ -207,3 +207,7 @@ async def test_link_refuses_copper_to_sfp_and_node_endpoint_wires_first_free_por
     assert ok.status_code == 201, ok.text
     ccr = (await client.get(f"/api/nodes/{ccr['id']}")).json()
     assert [i["name"] for i in ccr["interfaces"] if i["peer_link_id"]] == ["ether1"]
+
+
+async def test_project_name_length_is_bounded(client):
+    assert (await client.post("/api/projects", json={"name": "x" * 300_000})).status_code == 422

@@ -28,7 +28,7 @@ def test_ios_tab_unique_prefix_ambiguity_and_context_help():
     assert ambiguous["items"] == ["igmp", "interface"]
 
     help_ = s.complete("show ", 5, "question")
-    assert "  ip\n" in help_["help_text"]
+    assert "  ip " in help_["help_text"]
     assert "interfaces" in help_["items"]
     assert s.prompt == "R1>"
 
