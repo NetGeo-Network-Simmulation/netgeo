@@ -1,0 +1,2814 @@
+{
+ "schema": 1,
+ "dialect": "frr",
+ "modes": {
+  "exec": {
+   "children": [
+    {
+     "name": "enable",
+     "kind": "keyword",
+     "help": "enter privileged mode",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html"
+    },
+    {
+     "name": "show",
+     "kind": "keyword",
+     "help": "display system state",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html",
+     "children": [
+      {
+       "name": "version",
+       "kind": "keyword",
+       "help": "FRR version"
+      },
+      {
+       "name": "running-config",
+       "kind": "keyword",
+       "help": "active configuration"
+      },
+      {
+       "name": "ip",
+       "kind": "keyword",
+       "help": "IPv4 information",
+       "children": [
+        {
+         "name": "route",
+         "kind": "keyword",
+         "help": "routing table",
+         "children": [
+          {
+           "name": "prefix",
+           "kind": "arg",
+           "type": "ipv4-or-prefix",
+           "help": "one destination"
+          },
+          {
+           "name": "connected",
+           "kind": "keyword",
+           "help": "connected routes"
+          },
+          {
+           "name": "static",
+           "kind": "keyword",
+           "help": "static routes"
+          },
+          {
+           "name": "ospf",
+           "kind": "keyword",
+           "help": "OSPF routes"
+          },
+          {
+           "name": "bgp",
+           "kind": "keyword",
+           "help": "BGP routes"
+          },
+          {
+           "name": "summary",
+           "kind": "keyword",
+           "help": "route counts"
+          },
+          {
+           "name": "vrf",
+           "kind": "keyword",
+           "help": "one VRF",
+           "children": [
+            {
+             "name": "vrf",
+             "kind": "arg",
+             "type": "vrf-name",
+             "help": "VRF name"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "ospf",
+         "kind": "keyword",
+         "help": "OSPF information",
+         "children": [
+          {
+           "name": "neighbor",
+           "kind": "keyword",
+           "help": "adjacency table"
+          },
+          {
+           "name": "interface",
+           "kind": "keyword",
+           "help": "OSPF interfaces"
+          },
+          {
+           "name": "database",
+           "kind": "keyword",
+           "help": "link state database"
+          },
+          {
+           "name": "route",
+           "kind": "keyword",
+           "help": "OSPF routing table"
+          },
+          {
+           "name": "border-routers",
+           "kind": "keyword",
+           "help": "ABR/ASBR table"
+          }
+         ]
+        },
+        {
+         "name": "bgp",
+         "kind": "keyword",
+         "help": "BGP information",
+         "children": [
+          {
+           "name": "summary",
+           "kind": "keyword",
+           "help": "peer summary"
+          },
+          {
+           "name": "neighbors",
+           "kind": "keyword",
+           "help": "peer detail"
+          },
+          {
+           "name": "prefix",
+           "kind": "arg",
+           "type": "ipv4-prefix",
+           "help": "one prefix"
+          }
+         ]
+        },
+        {
+         "name": "interface",
+         "kind": "keyword",
+         "help": "interface IP status",
+         "children": [
+          {
+           "name": "brief",
+           "kind": "keyword",
+           "help": "one line per interface"
+          }
+         ]
+        },
+        {
+         "name": "prefix-list",
+         "kind": "keyword",
+         "help": "prefix lists"
+        },
+        {
+         "name": "protocol",
+         "kind": "keyword",
+         "help": "route-map bindings per protocol"
+        },
+        {
+         "name": "forwarding",
+         "kind": "keyword",
+         "help": "forwarding state"
+        }
+       ]
+      },
+      {
+       "name": "ipv6",
+       "kind": "keyword",
+       "help": "IPv6 information",
+       "children": [
+        {
+         "name": "route",
+         "kind": "keyword",
+         "help": "IPv6 routing table"
+        },
+        {
+         "name": "ospf6",
+         "kind": "keyword",
+         "help": "OSPFv3 information",
+         "children": [
+          {
+           "name": "neighbor",
+           "kind": "keyword",
+           "help": "adjacency table"
+          }
+         ]
+        },
+        {
+         "name": "neighbors",
+         "kind": "keyword",
+         "help": "IPv6 neighbor table"
+        }
+       ]
+      },
+      {
+       "name": "bgp",
+       "kind": "keyword",
+       "help": "BGP information",
+       "children": [
+        {
+         "name": "summary",
+         "kind": "keyword",
+         "help": "peer summary"
+        },
+        {
+         "name": "ipv4",
+         "kind": "keyword",
+         "help": "IPv4 family",
+         "children": [
+          {
+           "name": "unicast",
+           "kind": "keyword",
+           "help": "unicast table",
+           "children": [
+            {
+             "name": "summary",
+             "kind": "keyword",
+             "help": "peer summary"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "ipv6",
+         "kind": "keyword",
+         "help": "IPv6 family",
+         "children": [
+          {
+           "name": "unicast",
+           "kind": "keyword",
+           "help": "unicast table",
+           "children": [
+            {
+             "name": "summary",
+             "kind": "keyword",
+             "help": "peer summary"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "neighbors",
+         "kind": "keyword",
+         "help": "peer detail"
+        },
+        {
+         "name": "l2vpn",
+         "kind": "keyword",
+         "help": "EVPN",
+         "children": [
+          {
+           "name": "evpn",
+           "kind": "keyword",
+           "help": "EVPN tables"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "interface",
+       "kind": "keyword",
+       "help": "interface state",
+       "children": [
+        {
+         "name": "brief",
+         "kind": "keyword",
+         "help": "one line per interface"
+        },
+        {
+         "name": "interface",
+         "kind": "arg",
+         "type": "interface",
+         "help": "one interface"
+        }
+       ]
+      },
+      {
+       "name": "interfaces",
+       "kind": "keyword",
+       "help": "interface state"
+      },
+      {
+       "name": "arp",
+       "kind": "keyword",
+       "help": "ARP table"
+      },
+      {
+       "name": "route-map",
+       "kind": "keyword",
+       "help": "route maps"
+      },
+      {
+       "name": "isis",
+       "kind": "keyword",
+       "help": "IS-IS information",
+       "children": [
+        {
+         "name": "neighbor",
+         "kind": "keyword",
+         "help": "adjacencies"
+        },
+        {
+         "name": "database",
+         "kind": "keyword",
+         "help": "link state database"
+        }
+       ]
+      },
+      {
+       "name": "bfd",
+       "kind": "keyword",
+       "help": "BFD state",
+       "children": [
+        {
+         "name": "peers",
+         "kind": "keyword",
+         "help": "sessions"
+        }
+       ]
+      },
+      {
+       "name": "mpls",
+       "kind": "keyword",
+       "help": "MPLS information",
+       "children": [
+        {
+         "name": "ldp",
+         "kind": "keyword",
+         "help": "LDP state"
+        },
+        {
+         "name": "table",
+         "kind": "keyword",
+         "help": "label table"
+        }
+       ]
+      },
+      {
+       "name": "vrf",
+       "kind": "keyword",
+       "help": "VRF table"
+      },
+      {
+       "name": "evpn",
+       "kind": "keyword",
+       "help": "EVPN state",
+       "children": [
+        {
+         "name": "vni",
+         "kind": "keyword",
+         "help": "VNIs"
+        }
+       ]
+      },
+      {
+       "name": "logging",
+       "kind": "keyword",
+       "help": "logging settings"
+      },
+      {
+       "name": "memory",
+       "kind": "keyword",
+       "help": "memory usage"
+      },
+      {
+       "name": "thread",
+       "kind": "keyword",
+       "help": "scheduler statistics"
+      }
+     ]
+    },
+    {
+     "name": "ping",
+     "kind": "keyword",
+     "help": "send ICMP echo",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html",
+     "children": [
+      {
+       "name": "destination",
+       "kind": "arg",
+       "type": "ipv4-or-host",
+       "help": "target"
+      }
+     ]
+    },
+    {
+     "name": "traceroute",
+     "kind": "keyword",
+     "help": "trace the route",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html",
+     "children": [
+      {
+       "name": "destination",
+       "kind": "arg",
+       "type": "ipv4-or-host",
+       "help": "target"
+      }
+     ]
+    },
+    {
+     "name": "terminal",
+     "kind": "keyword",
+     "help": "terminal settings",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html",
+     "children": [
+      {
+       "name": "length",
+       "kind": "keyword",
+       "help": "lines per page",
+       "children": [
+        {
+         "name": "lines",
+         "kind": "arg",
+         "type": "int:0-512",
+         "help": "lines"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "configure",
+     "kind": "keyword",
+     "help": "enter configuration mode",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html",
+     "children": [
+      {
+       "name": "terminal",
+       "kind": "keyword",
+       "help": "configure from the terminal"
+      }
+     ]
+    },
+    {
+     "name": "write",
+     "kind": "keyword",
+     "help": "save configuration",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html",
+     "children": [
+      {
+       "name": "memory",
+       "kind": "keyword",
+       "help": "write to the config file"
+      }
+     ]
+    },
+    {
+     "name": "copy",
+     "kind": "keyword",
+     "help": "copy configuration",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html",
+     "children": [
+      {
+       "name": "running-config",
+       "kind": "keyword",
+       "help": "source",
+       "children": [
+        {
+         "name": "startup-config",
+         "kind": "keyword",
+         "help": "destination"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "clear",
+     "kind": "keyword",
+     "help": "reset state",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html",
+     "children": [
+      {
+       "name": "ip",
+       "kind": "keyword",
+       "help": "IPv4 state",
+       "children": [
+        {
+         "name": "route",
+         "kind": "keyword",
+         "help": "routes"
+        },
+        {
+         "name": "ospf",
+         "kind": "keyword",
+         "help": "OSPF process",
+         "children": [
+          {
+           "name": "process",
+           "kind": "keyword",
+           "help": "restart"
+          }
+         ]
+        },
+        {
+         "name": "bgp",
+         "kind": "keyword",
+         "help": "BGP sessions",
+         "children": [
+          {
+           "name": "*",
+           "kind": "keyword",
+           "help": "all sessions"
+          },
+          {
+           "name": "neighbor",
+           "kind": "arg",
+           "type": "ipv4",
+           "help": "one peer"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "bgp",
+       "kind": "keyword",
+       "help": "BGP sessions",
+       "children": [
+        {
+         "name": "*",
+         "kind": "keyword",
+         "help": "all sessions"
+        },
+        {
+         "name": "neighbor",
+         "kind": "arg",
+         "type": "ipv4",
+         "help": "one peer"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "exit",
+     "kind": "keyword",
+     "help": "leave this mode",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html"
+    },
+    {
+     "name": "disable",
+     "kind": "keyword",
+     "help": "return to user mode",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html"
+    }
+   ]
+  },
+  "config": {
+   "children": [
+    {
+     "name": "hostname",
+     "kind": "keyword",
+     "help": "device name",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html",
+     "children": [
+      {
+       "name": "name",
+       "kind": "arg",
+       "type": "string",
+       "help": "name"
+      }
+     ]
+    },
+    {
+     "name": "interface",
+     "kind": "keyword",
+     "help": "select an interface",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html",
+     "children": [
+      {
+       "name": "interface",
+       "kind": "arg",
+       "type": "interface",
+       "help": "interface name",
+       "children": [
+        {
+         "name": "vrf",
+         "kind": "keyword",
+         "help": "in a VRF",
+         "children": [
+          {
+           "name": "vrf",
+           "kind": "arg",
+           "type": "vrf-name",
+           "help": "VRF name"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "router",
+     "kind": "keyword",
+     "help": "start a routing process",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html",
+     "children": [
+      {
+       "name": "ospf",
+       "kind": "keyword",
+       "help": "OSPFv2",
+       "children": [
+        {
+         "name": "vrf",
+         "kind": "keyword",
+         "help": "in a VRF",
+         "children": [
+          {
+           "name": "vrf",
+           "kind": "arg",
+           "type": "vrf-name",
+           "help": "VRF name"
+          }
+         ]
+        },
+        {
+         "name": "instance",
+         "kind": "arg",
+         "type": "int:1-65535",
+         "help": "instance id"
+        }
+       ]
+      },
+      {
+       "name": "ospf6",
+       "kind": "keyword",
+       "help": "OSPFv3"
+      },
+      {
+       "name": "bgp",
+       "kind": "keyword",
+       "help": "BGP",
+       "children": [
+        {
+         "name": "asn",
+         "kind": "arg",
+         "type": "int:1-4294967295",
+         "help": "local AS number",
+         "children": [
+          {
+           "name": "vrf",
+           "kind": "keyword",
+           "help": "in a VRF",
+           "children": [
+            {
+             "name": "vrf",
+             "kind": "arg",
+             "type": "vrf-name",
+             "help": "VRF name"
+            }
+           ]
+          },
+          {
+           "name": "view",
+           "kind": "keyword",
+           "help": "BGP view",
+           "children": [
+            {
+             "name": "name",
+             "kind": "arg",
+             "type": "string",
+             "help": "view name"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "isis",
+       "kind": "keyword",
+       "help": "IS-IS",
+       "children": [
+        {
+         "name": "tag",
+         "kind": "arg",
+         "type": "string",
+         "help": "area tag"
+        }
+       ]
+      },
+      {
+       "name": "rip",
+       "kind": "keyword",
+       "help": "RIP"
+      },
+      {
+       "name": "ripng",
+       "kind": "keyword",
+       "help": "RIPng"
+      },
+      {
+       "name": "eigrp",
+       "kind": "keyword",
+       "help": "EIGRP",
+       "children": [
+        {
+         "name": "asn",
+         "kind": "arg",
+         "type": "int:1-65535",
+         "help": "AS number"
+        }
+       ]
+      },
+      {
+       "name": "babel",
+       "kind": "keyword",
+       "help": "Babel"
+      },
+      {
+       "name": "bfd",
+       "kind": "keyword",
+       "help": "BFD"
+      },
+      {
+       "name": "openfabric",
+       "kind": "keyword",
+       "help": "OpenFabric",
+       "children": [
+        {
+         "name": "tag",
+         "kind": "arg",
+         "type": "string",
+         "help": "area tag"
+        }
+       ]
+      },
+      {
+       "name": "pim",
+       "kind": "keyword",
+       "help": "PIM"
+      },
+      {
+       "name": "ldp",
+       "kind": "keyword",
+       "help": "LDP"
+      }
+     ]
+    },
+    {
+     "name": "ip",
+     "kind": "keyword",
+     "help": "IPv4 global settings",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html",
+     "children": [
+      {
+       "name": "route",
+       "kind": "keyword",
+       "help": "static route",
+       "children": [
+        {
+         "name": "prefix",
+         "kind": "arg",
+         "type": "ipv4-prefix",
+         "help": "destination",
+         "children": [
+          {
+           "name": "next-hop",
+           "kind": "arg",
+           "type": "ipv4-or-interface",
+           "help": "next hop",
+           "children": [
+            {
+             "name": "distance",
+             "kind": "arg",
+             "type": "int:1-255",
+             "help": "administrative distance"
+            },
+            {
+             "name": "vrf",
+             "kind": "keyword",
+             "help": "in a VRF",
+             "children": [
+              {
+               "name": "vrf",
+               "kind": "arg",
+               "type": "vrf-name",
+               "help": "VRF name"
+              }
+             ]
+            },
+            {
+             "name": "blackhole",
+             "kind": "keyword",
+             "help": "silently drop"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "prefix-list",
+       "kind": "keyword",
+       "help": "prefix list",
+       "children": [
+        {
+         "name": "name",
+         "kind": "arg",
+         "type": "string",
+         "help": "list name",
+         "children": [
+          {
+           "name": "seq",
+           "kind": "keyword",
+           "help": "sequence",
+           "children": [
+            {
+             "name": "seq",
+             "kind": "arg",
+             "type": "int:1-4294967295",
+             "help": "number"
+            }
+           ]
+          },
+          {
+           "name": "permit",
+           "kind": "keyword",
+           "help": "permit a prefix",
+           "children": [
+            {
+             "name": "prefix",
+             "kind": "arg",
+             "type": "ipv4-prefix",
+             "help": "prefix"
+            }
+           ]
+          },
+          {
+           "name": "deny",
+           "kind": "keyword",
+           "help": "deny a prefix",
+           "children": [
+            {
+             "name": "prefix",
+             "kind": "arg",
+             "type": "ipv4-prefix",
+             "help": "prefix"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "protocol",
+       "kind": "keyword",
+       "help": "route-map binding",
+       "children": [
+        {
+         "name": "protocol",
+         "kind": "arg",
+         "type": "enum",
+         "enum": [
+          "bgp",
+          "ospf",
+          "rip",
+          "isis",
+          "static",
+          "connected"
+         ],
+         "help": "protocol",
+         "children": [
+          {
+           "name": "route-map",
+           "kind": "keyword",
+           "help": "map to apply",
+           "children": [
+            {
+             "name": "name",
+             "kind": "arg",
+             "type": "string",
+             "help": "map name"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "forwarding",
+       "kind": "keyword",
+       "help": "enable IPv4 forwarding"
+      },
+      {
+       "name": "as-path",
+       "kind": "keyword",
+       "help": "AS path list",
+       "children": [
+        {
+         "name": "access-list",
+         "kind": "keyword",
+         "help": "AS path ACL",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "name"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "community-list",
+       "kind": "keyword",
+       "help": "community list",
+       "children": [
+        {
+         "name": "standard",
+         "kind": "keyword",
+         "help": "standard",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "name"
+          }
+         ]
+        },
+        {
+         "name": "expanded",
+         "kind": "keyword",
+         "help": "regex",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "name"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ipv6",
+     "kind": "keyword",
+     "help": "IPv6 global settings",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html",
+     "children": [
+      {
+       "name": "route",
+       "kind": "keyword",
+       "help": "IPv6 static route",
+       "children": [
+        {
+         "name": "prefix",
+         "kind": "arg",
+         "type": "ipv6-prefix",
+         "help": "destination",
+         "children": [
+          {
+           "name": "next-hop",
+           "kind": "arg",
+           "type": "ipv6-or-interface",
+           "help": "next hop"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "forwarding",
+       "kind": "keyword",
+       "help": "enable IPv6 forwarding"
+      },
+      {
+       "name": "prefix-list",
+       "kind": "keyword",
+       "help": "IPv6 prefix list",
+       "children": [
+        {
+         "name": "name",
+         "kind": "arg",
+         "type": "string",
+         "help": "list name"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "route-map",
+     "kind": "keyword",
+     "help": "route policy",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html",
+     "children": [
+      {
+       "name": "name",
+       "kind": "arg",
+       "type": "string",
+       "help": "map name",
+       "children": [
+        {
+         "name": "permit",
+         "kind": "keyword",
+         "help": "permit clause",
+         "children": [
+          {
+           "name": "sequence",
+           "kind": "arg",
+           "type": "int:1-65535",
+           "help": "sequence"
+          }
+         ]
+        },
+        {
+         "name": "deny",
+         "kind": "keyword",
+         "help": "deny clause",
+         "children": [
+          {
+           "name": "sequence",
+           "kind": "arg",
+           "type": "int:1-65535",
+           "help": "sequence"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "access-list",
+     "kind": "keyword",
+     "help": "numbered ACL",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html",
+     "children": [
+      {
+       "name": "name",
+       "kind": "arg",
+       "type": "string",
+       "help": "ACL name",
+       "children": [
+        {
+         "name": "permit",
+         "kind": "keyword",
+         "help": "permit"
+        },
+        {
+         "name": "deny",
+         "kind": "keyword",
+         "help": "deny"
+        },
+        {
+         "name": "remark",
+         "kind": "keyword",
+         "help": "comment"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "vrf",
+     "kind": "keyword",
+     "help": "VRF",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html",
+     "children": [
+      {
+       "name": "name",
+       "kind": "arg",
+       "type": "vrf-name",
+       "help": "VRF name",
+       "children": [
+        {
+         "name": "vni",
+         "kind": "keyword",
+         "help": "VNI mapping",
+         "children": [
+          {
+           "name": "vni",
+           "kind": "arg",
+           "type": "int:1-16777215",
+           "help": "VNI"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "log",
+     "kind": "keyword",
+     "help": "logging",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html",
+     "children": [
+      {
+       "name": "file",
+       "kind": "keyword",
+       "help": "log to a file",
+       "children": [
+        {
+         "name": "path",
+         "kind": "arg",
+         "type": "string",
+         "help": "file name"
+        }
+       ]
+      },
+      {
+       "name": "syslog",
+       "kind": "keyword",
+       "help": "log to syslog",
+       "children": [
+        {
+         "name": "level",
+         "kind": "arg",
+         "type": "enum",
+         "enum": [
+          "emergencies",
+          "alerts",
+          "critical",
+          "errors",
+          "warnings",
+          "notifications",
+          "informational",
+          "debugging"
+         ],
+         "help": "level"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "debug",
+     "kind": "keyword",
+     "help": "enable debugging",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html",
+     "children": [
+      {
+       "name": "ospf",
+       "kind": "keyword",
+       "help": "OSPF debugging"
+      },
+      {
+       "name": "bgp",
+       "kind": "keyword",
+       "help": "BGP debugging",
+       "children": [
+        {
+         "name": "updates",
+         "kind": "keyword",
+         "help": "UPDATE messages"
+        },
+        {
+         "name": "neighbor-events",
+         "kind": "keyword",
+         "help": "peer events"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "service",
+     "kind": "keyword",
+     "help": "system services",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html",
+     "children": [
+      {
+       "name": "integrated-vtysh-config",
+       "kind": "keyword",
+       "help": "single configuration file"
+      }
+     ]
+    },
+    {
+     "name": "password",
+     "kind": "keyword",
+     "help": "VTY password",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html",
+     "children": [
+      {
+       "name": "password",
+       "kind": "arg",
+       "type": "string",
+       "help": "password"
+      }
+     ]
+    },
+    {
+     "name": "enable",
+     "kind": "keyword",
+     "help": "enable password",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html",
+     "children": [
+      {
+       "name": "password",
+       "kind": "keyword",
+       "help": "enable password",
+       "children": [
+        {
+         "name": "password",
+         "kind": "arg",
+         "type": "string",
+         "help": "password"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "no",
+     "kind": "keyword",
+     "help": "negate a command",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html",
+     "children": [
+      {
+       "name": "command",
+       "kind": "arg",
+       "type": "line",
+       "help": "command to remove"
+      }
+     ]
+    },
+    {
+     "name": "exit",
+     "kind": "keyword",
+     "help": "leave this mode",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html"
+    },
+    {
+     "name": "end",
+     "kind": "keyword",
+     "help": "return to privileged mode",
+     "source_url": "https://docs.frrouting.org/en/latest/basic.html"
+    }
+   ]
+  },
+  "config-if": {
+   "children": [
+    {
+     "name": "description",
+     "kind": "keyword",
+     "help": "interface description",
+     "children": [
+      {
+       "name": "text",
+       "kind": "arg",
+       "type": "line",
+       "help": "text"
+      }
+     ]
+    },
+    {
+     "name": "ip",
+     "kind": "keyword",
+     "help": "IPv4 interface settings",
+     "children": [
+      {
+       "name": "address",
+       "kind": "keyword",
+       "help": "interface address",
+       "children": [
+        {
+         "name": "address",
+         "kind": "arg",
+         "type": "ipv4-prefix",
+         "help": "address with prefix length"
+        }
+       ]
+      },
+      {
+       "name": "ospf",
+       "kind": "keyword",
+       "help": "OSPF interface settings",
+       "children": [
+        {
+         "name": "area",
+         "kind": "keyword",
+         "help": "area membership",
+         "children": [
+          {
+           "name": "area",
+           "kind": "arg",
+           "type": "ipv4-or-int",
+           "help": "area id"
+          }
+         ]
+        },
+        {
+         "name": "cost",
+         "kind": "keyword",
+         "help": "interface cost",
+         "children": [
+          {
+           "name": "cost",
+           "kind": "arg",
+           "type": "int:1-65535",
+           "help": "cost"
+          }
+         ]
+        },
+        {
+         "name": "priority",
+         "kind": "keyword",
+         "help": "DR priority",
+         "children": [
+          {
+           "name": "priority",
+           "kind": "arg",
+           "type": "int:0-255",
+           "help": "priority"
+          }
+         ]
+        },
+        {
+         "name": "hello-interval",
+         "kind": "keyword",
+         "help": "hello interval",
+         "children": [
+          {
+           "name": "seconds",
+           "kind": "arg",
+           "type": "int:1-65535",
+           "help": "seconds"
+          }
+         ]
+        },
+        {
+         "name": "dead-interval",
+         "kind": "keyword",
+         "help": "dead interval",
+         "children": [
+          {
+           "name": "seconds",
+           "kind": "arg",
+           "type": "int:1-65535",
+           "help": "seconds"
+          }
+         ]
+        },
+        {
+         "name": "network",
+         "kind": "keyword",
+         "help": "network type",
+         "children": [
+          {
+           "name": "broadcast",
+           "kind": "keyword",
+           "help": "broadcast"
+          },
+          {
+           "name": "point-to-point",
+           "kind": "keyword",
+           "help": "point to point"
+          },
+          {
+           "name": "point-to-multipoint",
+           "kind": "keyword",
+           "help": "point to multipoint"
+          },
+          {
+           "name": "non-broadcast",
+           "kind": "keyword",
+           "help": "NBMA"
+          }
+         ]
+        },
+        {
+         "name": "passive",
+         "kind": "keyword",
+         "help": "no adjacencies"
+        },
+        {
+         "name": "authentication",
+         "kind": "keyword",
+         "help": "authentication",
+         "children": [
+          {
+           "name": "message-digest",
+           "kind": "keyword",
+           "help": "MD5"
+          }
+         ]
+        },
+        {
+         "name": "message-digest-key",
+         "kind": "keyword",
+         "help": "MD5 key",
+         "children": [
+          {
+           "name": "key-id",
+           "kind": "arg",
+           "type": "int:1-255",
+           "help": "key id",
+           "children": [
+            {
+             "name": "md5",
+             "kind": "keyword",
+             "help": "MD5 key text",
+             "children": [
+              {
+               "name": "key",
+               "kind": "arg",
+               "type": "string",
+               "help": "key"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "mtu-ignore",
+         "kind": "keyword",
+         "help": "ignore MTU mismatch"
+        }
+       ]
+      },
+      {
+       "name": "router",
+       "kind": "keyword",
+       "help": "enable a routing protocol here",
+       "children": [
+        {
+         "name": "isis",
+         "kind": "keyword",
+         "help": "IS-IS",
+         "children": [
+          {
+           "name": "tag",
+           "kind": "arg",
+           "type": "string",
+           "help": "area tag"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "irdp",
+       "kind": "keyword",
+       "help": "ICMP router discovery"
+      }
+     ]
+    },
+    {
+     "name": "ipv6",
+     "kind": "keyword",
+     "help": "IPv6 interface settings",
+     "children": [
+      {
+       "name": "address",
+       "kind": "keyword",
+       "help": "interface address",
+       "children": [
+        {
+         "name": "address",
+         "kind": "arg",
+         "type": "ipv6-prefix",
+         "help": "address with prefix length"
+        }
+       ]
+      },
+      {
+       "name": "ospf6",
+       "kind": "keyword",
+       "help": "OSPFv3 interface settings",
+       "children": [
+        {
+         "name": "area",
+         "kind": "keyword",
+         "help": "area membership",
+         "children": [
+          {
+           "name": "area",
+           "kind": "arg",
+           "type": "ipv4-or-int",
+           "help": "area id"
+          }
+         ]
+        },
+        {
+         "name": "cost",
+         "kind": "keyword",
+         "help": "interface cost",
+         "children": [
+          {
+           "name": "cost",
+           "kind": "arg",
+           "type": "int:1-65535",
+           "help": "cost"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "nd",
+       "kind": "keyword",
+       "help": "neighbor discovery",
+       "children": [
+        {
+         "name": "suppress-ra",
+         "kind": "keyword",
+         "help": "stop router advertisements"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "shutdown",
+     "kind": "keyword",
+     "help": "disable the interface"
+    },
+    {
+     "name": "bandwidth",
+     "kind": "keyword",
+     "help": "informational bandwidth",
+     "children": [
+      {
+       "name": "mbps",
+       "kind": "arg",
+       "type": "int:1-100000",
+       "help": "Mbit/s"
+      }
+     ]
+    },
+    {
+     "name": "link-detect",
+     "kind": "keyword",
+     "help": "follow link state"
+    },
+    {
+     "name": "multicast",
+     "kind": "keyword",
+     "help": "multicast flag"
+    },
+    {
+     "name": "mtu",
+     "kind": "keyword",
+     "help": "interface MTU",
+     "children": [
+      {
+       "name": "bytes",
+       "kind": "arg",
+       "type": "int:68-65535",
+       "help": "bytes"
+      }
+     ]
+    },
+    {
+     "name": "isis",
+     "kind": "keyword",
+     "help": "IS-IS interface settings",
+     "children": [
+      {
+       "name": "circuit-type",
+       "kind": "keyword",
+       "help": "level",
+       "children": [
+        {
+         "name": "level-1",
+         "kind": "keyword",
+         "help": "level 1"
+        },
+        {
+         "name": "level-2-only",
+         "kind": "keyword",
+         "help": "level 2 only"
+        }
+       ]
+      },
+      {
+       "name": "metric",
+       "kind": "keyword",
+       "help": "metric",
+       "children": [
+        {
+         "name": "metric",
+         "kind": "arg",
+         "type": "int:1-16777215",
+         "help": "metric"
+        }
+       ]
+      },
+      {
+       "name": "network",
+       "kind": "keyword",
+       "help": "network type",
+       "children": [
+        {
+         "name": "point-to-point",
+         "kind": "keyword",
+         "help": "point to point"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "mpls",
+     "kind": "keyword",
+     "help": "MPLS interface settings",
+     "children": [
+      {
+       "name": "enable",
+       "kind": "keyword",
+       "help": "enable MPLS"
+      }
+     ]
+    }
+   ],
+   "extends": "config"
+  },
+  "config-router-ospf": {
+   "children": [
+    {
+     "name": "ospf",
+     "kind": "keyword",
+     "help": "OSPF settings",
+     "source_url": "https://docs.frrouting.org/en/latest/ospfd.html",
+     "children": [
+      {
+       "name": "router-id",
+       "kind": "keyword",
+       "help": "router id",
+       "children": [
+        {
+         "name": "router-id",
+         "kind": "arg",
+         "type": "ipv4",
+         "help": "address"
+        }
+       ]
+      },
+      {
+       "name": "rfc1583compatibility",
+       "kind": "keyword",
+       "help": "RFC 1583 compatibility"
+      },
+      {
+       "name": "abr-type",
+       "kind": "keyword",
+       "help": "ABR behaviour",
+       "children": [
+        {
+         "name": "type",
+         "kind": "arg",
+         "type": "enum",
+         "enum": [
+          "cisco",
+          "ibm",
+          "shortcut",
+          "standard"
+         ],
+         "help": "type"
+        }
+       ]
+      },
+      {
+       "name": "opaque-lsa",
+       "kind": "keyword",
+       "help": "enable opaque LSAs"
+      }
+     ]
+    },
+    {
+     "name": "router-id",
+     "kind": "keyword",
+     "help": "router id",
+     "source_url": "https://docs.frrouting.org/en/latest/ospfd.html",
+     "children": [
+      {
+       "name": "router-id",
+       "kind": "arg",
+       "type": "ipv4",
+       "help": "address"
+      }
+     ]
+    },
+    {
+     "name": "network",
+     "kind": "keyword",
+     "help": "enable OSPF on a network",
+     "source_url": "https://docs.frrouting.org/en/latest/ospfd.html",
+     "children": [
+      {
+       "name": "prefix",
+       "kind": "arg",
+       "type": "ipv4-prefix",
+       "help": "network",
+       "children": [
+        {
+         "name": "area",
+         "kind": "keyword",
+         "help": "area membership",
+         "children": [
+          {
+           "name": "area",
+           "kind": "arg",
+           "type": "ipv4-or-int",
+           "help": "area id"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "passive-interface",
+     "kind": "keyword",
+     "help": "no adjacencies on an interface",
+     "source_url": "https://docs.frrouting.org/en/latest/ospfd.html",
+     "children": [
+      {
+       "name": "interface",
+       "kind": "arg",
+       "type": "interface-or-default",
+       "help": "interface name"
+      }
+     ]
+    },
+    {
+     "name": "area",
+     "kind": "keyword",
+     "help": "area options",
+     "source_url": "https://docs.frrouting.org/en/latest/ospfd.html",
+     "children": [
+      {
+       "name": "area",
+       "kind": "arg",
+       "type": "ipv4-or-int",
+       "help": "area id",
+       "children": [
+        {
+         "name": "stub",
+         "kind": "keyword",
+         "help": "stub area",
+         "children": [
+          {
+           "name": "no-summary",
+           "kind": "keyword",
+           "help": "totally stubby"
+          }
+         ]
+        },
+        {
+         "name": "nssa",
+         "kind": "keyword",
+         "help": "not-so-stubby area",
+         "children": [
+          {
+           "name": "no-summary",
+           "kind": "keyword",
+           "help": "totally NSSA"
+          }
+         ]
+        },
+        {
+         "name": "range",
+         "kind": "keyword",
+         "help": "summarise prefixes",
+         "children": [
+          {
+           "name": "prefix",
+           "kind": "arg",
+           "type": "ipv4-prefix",
+           "help": "range",
+           "children": [
+            {
+             "name": "cost",
+             "kind": "keyword",
+             "help": "advertised cost",
+             "children": [
+              {
+               "name": "cost",
+               "kind": "arg",
+               "type": "int:0-16777215",
+               "help": "cost"
+              }
+             ]
+            },
+            {
+             "name": "not-advertise",
+             "kind": "keyword",
+             "help": "suppress"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "virtual-link",
+         "kind": "keyword",
+         "help": "virtual link",
+         "children": [
+          {
+           "name": "router-id",
+           "kind": "arg",
+           "type": "ipv4",
+           "help": "peer router id"
+          }
+         ]
+        },
+        {
+         "name": "authentication",
+         "kind": "keyword",
+         "help": "area authentication",
+         "children": [
+          {
+           "name": "message-digest",
+           "kind": "keyword",
+           "help": "MD5"
+          }
+         ]
+        },
+        {
+         "name": "shortcut",
+         "kind": "keyword",
+         "help": "shortcut mode"
+        },
+        {
+         "name": "export-list",
+         "kind": "keyword",
+         "help": "export filter",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "access list"
+          }
+         ]
+        },
+        {
+         "name": "import-list",
+         "kind": "keyword",
+         "help": "import filter",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "access list"
+          }
+         ]
+        },
+        {
+         "name": "filter-list",
+         "kind": "keyword",
+         "help": "prefix filter",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "prefix list",
+           "children": [
+            {
+             "name": "in",
+             "kind": "keyword",
+             "help": "inbound"
+            },
+            {
+             "name": "out",
+             "kind": "keyword",
+             "help": "outbound"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "redistribute",
+     "kind": "keyword",
+     "help": "import routes from another protocol",
+     "source_url": "https://docs.frrouting.org/en/latest/ospfd.html",
+     "children": [
+      {
+       "name": "protocol",
+       "kind": "arg",
+       "type": "enum",
+       "enum": [
+        "kernel",
+        "connected",
+        "static",
+        "rip",
+        "isis",
+        "bgp",
+        "babel",
+        "eigrp",
+        "table"
+       ],
+       "help": "source protocol",
+       "children": [
+        {
+         "name": "metric",
+         "kind": "keyword",
+         "help": "metric",
+         "children": [
+          {
+           "name": "metric",
+           "kind": "arg",
+           "type": "int:0-16777214",
+           "help": "metric"
+          }
+         ]
+        },
+        {
+         "name": "metric-type",
+         "kind": "keyword",
+         "help": "external metric type",
+         "children": [
+          {
+           "name": "type",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "1",
+            "2"
+           ],
+           "help": "type"
+          }
+         ]
+        },
+        {
+         "name": "route-map",
+         "kind": "keyword",
+         "help": "policy",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "map name"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "default-information",
+     "kind": "keyword",
+     "help": "default route origination",
+     "source_url": "https://docs.frrouting.org/en/latest/ospfd.html",
+     "children": [
+      {
+       "name": "originate",
+       "kind": "keyword",
+       "help": "advertise a default route",
+       "children": [
+        {
+         "name": "always",
+         "kind": "keyword",
+         "help": "even without one"
+        },
+        {
+         "name": "metric",
+         "kind": "keyword",
+         "help": "metric",
+         "children": [
+          {
+           "name": "metric",
+           "kind": "arg",
+           "type": "int:0-16777214",
+           "help": "metric"
+          }
+         ]
+        },
+        {
+         "name": "metric-type",
+         "kind": "keyword",
+         "help": "external metric type",
+         "children": [
+          {
+           "name": "type",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "1",
+            "2"
+           ],
+           "help": "type"
+          }
+         ]
+        },
+        {
+         "name": "route-map",
+         "kind": "keyword",
+         "help": "policy",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "map name"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "auto-cost",
+     "kind": "keyword",
+     "help": "cost derivation",
+     "source_url": "https://docs.frrouting.org/en/latest/ospfd.html",
+     "children": [
+      {
+       "name": "reference-bandwidth",
+       "kind": "keyword",
+       "help": "reference",
+       "children": [
+        {
+         "name": "mbps",
+         "kind": "arg",
+         "type": "int:1-4294967",
+         "help": "Mbit/s"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "timers",
+     "kind": "keyword",
+     "help": "protocol timers",
+     "source_url": "https://docs.frrouting.org/en/latest/ospfd.html",
+     "children": [
+      {
+       "name": "throttle",
+       "kind": "keyword",
+       "help": "SPF and LSA throttling",
+       "children": [
+        {
+         "name": "spf",
+         "kind": "keyword",
+         "help": "SPF delay",
+         "children": [
+          {
+           "name": "delay",
+           "kind": "arg",
+           "type": "int:0-600000",
+           "help": "initial delay ms",
+           "children": [
+            {
+             "name": "holdtime",
+             "kind": "arg",
+             "type": "int:0-600000",
+             "help": "hold time ms",
+             "children": [
+              {
+               "name": "max-wait",
+               "kind": "arg",
+               "type": "int:0-600000",
+               "help": "max wait ms"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "maximum-paths",
+     "kind": "keyword",
+     "help": "ECMP limit",
+     "source_url": "https://docs.frrouting.org/en/latest/ospfd.html",
+     "children": [
+      {
+       "name": "paths",
+       "kind": "arg",
+       "type": "int:1-64",
+       "help": "paths"
+      }
+     ]
+    },
+    {
+     "name": "distance",
+     "kind": "keyword",
+     "help": "administrative distance",
+     "source_url": "https://docs.frrouting.org/en/latest/ospfd.html",
+     "children": [
+      {
+       "name": "distance",
+       "kind": "arg",
+       "type": "int:1-255",
+       "help": "distance"
+      },
+      {
+       "name": "ospf",
+       "kind": "keyword",
+       "help": "per route type",
+       "children": [
+        {
+         "name": "intra-area",
+         "kind": "keyword",
+         "help": "intra-area",
+         "children": [
+          {
+           "name": "distance",
+           "kind": "arg",
+           "type": "int:1-255",
+           "help": "distance"
+          }
+         ]
+        },
+        {
+         "name": "inter-area",
+         "kind": "keyword",
+         "help": "inter-area",
+         "children": [
+          {
+           "name": "distance",
+           "kind": "arg",
+           "type": "int:1-255",
+           "help": "distance"
+          }
+         ]
+        },
+        {
+         "name": "external",
+         "kind": "keyword",
+         "help": "external",
+         "children": [
+          {
+           "name": "distance",
+           "kind": "arg",
+           "type": "int:1-255",
+           "help": "distance"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "log-adjacency-changes",
+     "kind": "keyword",
+     "help": "log neighbor changes",
+     "source_url": "https://docs.frrouting.org/en/latest/ospfd.html",
+     "children": [
+      {
+       "name": "detail",
+       "kind": "keyword",
+       "help": "include every state"
+      }
+     ]
+    },
+    {
+     "name": "neighbor",
+     "kind": "keyword",
+     "help": "NBMA neighbor",
+     "source_url": "https://docs.frrouting.org/en/latest/ospfd.html",
+     "children": [
+      {
+       "name": "address",
+       "kind": "arg",
+       "type": "ipv4",
+       "help": "neighbor address"
+      }
+     ]
+    },
+    {
+     "name": "capability",
+     "kind": "keyword",
+     "help": "feature flags",
+     "source_url": "https://docs.frrouting.org/en/latest/ospfd.html",
+     "children": [
+      {
+       "name": "opaque",
+       "kind": "keyword",
+       "help": "opaque LSAs"
+      }
+     ]
+    }
+   ]
+  },
+  "config-router-bgp": {
+   "children": [
+    {
+     "name": "bgp",
+     "kind": "keyword",
+     "help": "BGP-wide settings",
+     "source_url": "https://docs.frrouting.org/en/latest/bgp.html",
+     "children": [
+      {
+       "name": "router-id",
+       "kind": "keyword",
+       "help": "router id",
+       "children": [
+        {
+         "name": "router-id",
+         "kind": "arg",
+         "type": "ipv4",
+         "help": "address"
+        }
+       ]
+      },
+      {
+       "name": "always-compare-med",
+       "kind": "keyword",
+       "help": "compare MED across ASes"
+      },
+      {
+       "name": "bestpath",
+       "kind": "keyword",
+       "help": "best path selection",
+       "children": [
+        {
+         "name": "as-path",
+         "kind": "keyword",
+         "help": "AS path rules",
+         "children": [
+          {
+           "name": "multipath-relax",
+           "kind": "keyword",
+           "help": "allow ECMP across ASes"
+          },
+          {
+           "name": "ignore",
+           "kind": "keyword",
+           "help": "skip AS path length"
+          }
+         ]
+        },
+        {
+         "name": "compare-routerid",
+         "kind": "keyword",
+         "help": "compare router ids"
+        },
+        {
+         "name": "med",
+         "kind": "keyword",
+         "help": "MED rules",
+         "children": [
+          {
+           "name": "missing-as-worst",
+           "kind": "keyword",
+           "help": "missing MED is worst"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "cluster-id",
+       "kind": "keyword",
+       "help": "route reflector cluster",
+       "children": [
+        {
+         "name": "cluster-id",
+         "kind": "arg",
+         "type": "ipv4",
+         "help": "cluster id"
+        }
+       ]
+      },
+      {
+       "name": "default",
+       "kind": "keyword",
+       "help": "default values",
+       "children": [
+        {
+         "name": "local-preference",
+         "kind": "keyword",
+         "help": "default local preference",
+         "children": [
+          {
+           "name": "value",
+           "kind": "arg",
+           "type": "int:0-4294967295",
+           "help": "value"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "log-neighbor-changes",
+       "kind": "keyword",
+       "help": "log peer state changes"
+      },
+      {
+       "name": "graceful-restart",
+       "kind": "keyword",
+       "help": "graceful restart"
+      },
+      {
+       "name": "suppress-duplicates",
+       "kind": "keyword",
+       "help": "suppress duplicate updates"
+      },
+      {
+       "name": "ebgp-requires-policy",
+       "kind": "keyword",
+       "help": "require policy on eBGP"
+      },
+      {
+       "name": "network",
+       "kind": "keyword",
+       "help": "import-check",
+       "children": [
+        {
+         "name": "import-check",
+         "kind": "keyword",
+         "help": "require IGP match"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "neighbor",
+     "kind": "keyword",
+     "help": "peer configuration",
+     "source_url": "https://docs.frrouting.org/en/latest/bgp.html",
+     "children": [
+      {
+       "name": "peer",
+       "kind": "arg",
+       "type": "ip-or-peer-group",
+       "help": "peer address or group name",
+       "children": [
+        {
+         "name": "remote-as",
+         "kind": "keyword",
+         "help": "peer AS",
+         "children": [
+          {
+           "name": "asn",
+           "kind": "arg",
+           "type": "int:1-4294967295",
+           "help": "AS number"
+          },
+          {
+           "name": "internal",
+           "kind": "keyword",
+           "help": "same AS"
+          },
+          {
+           "name": "external",
+           "kind": "keyword",
+           "help": "different AS"
+          }
+         ]
+        },
+        {
+         "name": "peer-group",
+         "kind": "keyword",
+         "help": "join or define a peer group",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "group name"
+          }
+         ]
+        },
+        {
+         "name": "description",
+         "kind": "keyword",
+         "help": "peer description",
+         "children": [
+          {
+           "name": "text",
+           "kind": "arg",
+           "type": "line",
+           "help": "text"
+          }
+         ]
+        },
+        {
+         "name": "update-source",
+         "kind": "keyword",
+         "help": "source address or interface",
+         "children": [
+          {
+           "name": "source",
+           "kind": "arg",
+           "type": "ip-or-interface",
+           "help": "source"
+          }
+         ]
+        },
+        {
+         "name": "ebgp-multihop",
+         "kind": "keyword",
+         "help": "eBGP multihop",
+         "children": [
+          {
+           "name": "ttl",
+           "kind": "arg",
+           "type": "int:1-255",
+           "help": "hops"
+          }
+         ]
+        },
+        {
+         "name": "password",
+         "kind": "keyword",
+         "help": "MD5 password",
+         "children": [
+          {
+           "name": "password",
+           "kind": "arg",
+           "type": "string",
+           "help": "password"
+          }
+         ]
+        },
+        {
+         "name": "timers",
+         "kind": "keyword",
+         "help": "peer timers",
+         "children": [
+          {
+           "name": "keepalive",
+           "kind": "arg",
+           "type": "int:0-65535",
+           "help": "keepalive seconds",
+           "children": [
+            {
+             "name": "hold",
+             "kind": "arg",
+             "type": "int:0-65535",
+             "help": "hold seconds"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "shutdown",
+         "kind": "keyword",
+         "help": "administratively shut the peer"
+        },
+        {
+         "name": "passive",
+         "kind": "keyword",
+         "help": "do not initiate sessions"
+        },
+        {
+         "name": "activate",
+         "kind": "keyword",
+         "help": "enable this peer in the address family"
+        },
+        {
+         "name": "next-hop-self",
+         "kind": "keyword",
+         "help": "rewrite next hop"
+        },
+        {
+         "name": "route-reflector-client",
+         "kind": "keyword",
+         "help": "reflect routes to this peer"
+        },
+        {
+         "name": "soft-reconfiguration",
+         "kind": "keyword",
+         "help": "keep unmodified routes",
+         "children": [
+          {
+           "name": "inbound",
+           "kind": "keyword",
+           "help": "inbound"
+          }
+         ]
+        },
+        {
+         "name": "route-map",
+         "kind": "keyword",
+         "help": "apply a policy",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "map name",
+           "children": [
+            {
+             "name": "in",
+             "kind": "keyword",
+             "help": "inbound"
+            },
+            {
+             "name": "out",
+             "kind": "keyword",
+             "help": "outbound"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "prefix-list",
+         "kind": "keyword",
+         "help": "apply a prefix list",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "list name",
+           "children": [
+            {
+             "name": "in",
+             "kind": "keyword",
+             "help": "inbound"
+            },
+            {
+             "name": "out",
+             "kind": "keyword",
+             "help": "outbound"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "send-community",
+         "kind": "keyword",
+         "help": "send communities",
+         "children": [
+          {
+           "name": "both",
+           "kind": "keyword",
+           "help": "standard and extended"
+          },
+          {
+           "name": "extended",
+           "kind": "keyword",
+           "help": "extended"
+          },
+          {
+           "name": "large",
+           "kind": "keyword",
+           "help": "large"
+          }
+         ]
+        },
+        {
+         "name": "maximum-prefix",
+         "kind": "keyword",
+         "help": "prefix limit",
+         "children": [
+          {
+           "name": "count",
+           "kind": "arg",
+           "type": "int:1-4294967295",
+           "help": "count"
+          }
+         ]
+        },
+        {
+         "name": "bfd",
+         "kind": "keyword",
+         "help": "BFD liveness"
+        },
+        {
+         "name": "default-originate",
+         "kind": "keyword",
+         "help": "advertise a default route"
+        },
+        {
+         "name": "allowas-in",
+         "kind": "keyword",
+         "help": "accept own AS in the path"
+        },
+        {
+         "name": "remove-private-AS",
+         "kind": "keyword",
+         "help": "strip private AS numbers"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "network",
+     "kind": "keyword",
+     "help": "originate a prefix",
+     "source_url": "https://docs.frrouting.org/en/latest/bgp.html",
+     "children": [
+      {
+       "name": "prefix",
+       "kind": "arg",
+       "type": "ipv4-prefix",
+       "help": "prefix"
+      }
+     ]
+    },
+    {
+     "name": "address-family",
+     "kind": "keyword",
+     "help": "address family",
+     "source_url": "https://docs.frrouting.org/en/latest/bgp.html",
+     "children": [
+      {
+       "name": "ipv4",
+       "kind": "keyword",
+       "help": "IPv4",
+       "children": [
+        {
+         "name": "unicast",
+         "kind": "keyword",
+         "help": "unicast"
+        },
+        {
+         "name": "vpn",
+         "kind": "keyword",
+         "help": "VPNv4"
+        },
+        {
+         "name": "labeled-unicast",
+         "kind": "keyword",
+         "help": "labelled unicast"
+        }
+       ]
+      },
+      {
+       "name": "ipv6",
+       "kind": "keyword",
+       "help": "IPv6",
+       "children": [
+        {
+         "name": "unicast",
+         "kind": "keyword",
+         "help": "unicast"
+        }
+       ]
+      },
+      {
+       "name": "l2vpn",
+       "kind": "keyword",
+       "help": "Layer 2 VPN",
+       "children": [
+        {
+         "name": "evpn",
+         "kind": "keyword",
+         "help": "EVPN"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "redistribute",
+     "kind": "keyword",
+     "help": "import routes from another protocol",
+     "source_url": "https://docs.frrouting.org/en/latest/bgp.html",
+     "children": [
+      {
+       "name": "protocol",
+       "kind": "arg",
+       "type": "enum",
+       "enum": [
+        "kernel",
+        "connected",
+        "static",
+        "ospf",
+        "rip",
+        "isis",
+        "babel",
+        "eigrp",
+        "table"
+       ],
+       "help": "source protocol",
+       "children": [
+        {
+         "name": "route-map",
+         "kind": "keyword",
+         "help": "policy",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "map name"
+          }
+         ]
+        },
+        {
+         "name": "metric",
+         "kind": "keyword",
+         "help": "metric",
+         "children": [
+          {
+           "name": "metric",
+           "kind": "arg",
+           "type": "int:0-4294967295",
+           "help": "metric"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "maximum-paths",
+     "kind": "keyword",
+     "help": "ECMP limit",
+     "source_url": "https://docs.frrouting.org/en/latest/bgp.html",
+     "children": [
+      {
+       "name": "paths",
+       "kind": "arg",
+       "type": "int:1-256",
+       "help": "paths"
+      },
+      {
+       "name": "ibgp",
+       "kind": "keyword",
+       "help": "iBGP ECMP",
+       "children": [
+        {
+         "name": "paths",
+         "kind": "arg",
+         "type": "int:1-256",
+         "help": "paths"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "aggregate-address",
+     "kind": "keyword",
+     "help": "summary route",
+     "source_url": "https://docs.frrouting.org/en/latest/bgp.html",
+     "children": [
+      {
+       "name": "prefix",
+       "kind": "arg",
+       "type": "ipv4-prefix",
+       "help": "prefix",
+       "children": [
+        {
+         "name": "summary-only",
+         "kind": "keyword",
+         "help": "suppress more-specifics"
+        },
+        {
+         "name": "as-set",
+         "kind": "keyword",
+         "help": "include AS set"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "timers",
+     "kind": "keyword",
+     "help": "global timers",
+     "source_url": "https://docs.frrouting.org/en/latest/bgp.html",
+     "children": [
+      {
+       "name": "bgp",
+       "kind": "keyword",
+       "help": "keepalive and hold",
+       "children": [
+        {
+         "name": "keepalive",
+         "kind": "arg",
+         "type": "int:0-65535",
+         "help": "keepalive seconds",
+         "children": [
+          {
+           "name": "hold",
+           "kind": "arg",
+           "type": "int:0-65535",
+           "help": "hold seconds"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

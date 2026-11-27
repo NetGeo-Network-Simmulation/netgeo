@@ -1,0 +1,74 @@
+"""Per-vendor CLI reference trees feed `?` help and flag commands the simulator lacks."""
+from __future__ import annotations
+
+import json
+
+from engine.netstack.cli import refdata
+from engine.netstack.cli.refdata import _DIR
+from tests.test_cli_completion import _session
+
+
+def _help(nos: str, line: str, *pre: str) -> str:
+    s = _session(nos)
+    for cmd in pre:
+        s.execute(cmd)
+    return s.complete(line, len(line), "question")["help_text"]
+
+
+def test_routeros_question_lists_argument_names_with_help():
+    text = _help("routeros", "/ip address add ")
+    for arg in ("address=", "interface=", "network=", "comment=", "disabled="):
+        assert f"  {arg}" in text
+    assert "address with prefix length" in text
+
+
+def test_routeros_tab_expands_argument_name():
+    answer = _session("routeros").complete("/ip address add addr", 20, "tab")
+    assert answer["insert_text"] == "address="
+
+
+def test_routeros_unsimulated_menu_is_marked():
+    text = _help("routeros", "/ip firewall ")
+    assert any(ln.strip().startswith("filter") and "(not simulated)" in ln for ln in text.splitlines())
+    assert not any(ln.strip().startswith("address-list") and "(not simulated)" in ln for ln in text.splitlines())
+
+
+def test_ios_show_question_has_help_and_flags_unsimulated():
+    text = _help("ios", "show ")
+    assert "  ip " in text and "IPv4 information" in text
+    assert "(not simulated)" in text
+
+
+def test_junos_set_interfaces_question_keeps_interface_names():
+    text = _help("junos", "set interfaces ", "configure")
+    assert "eth0" in text and "eth1" in text
+
+
+def test_junos_config_tree_reaches_family_inet():
+    nodes = refdata.children("junos", "config", ["set", "interfaces", "ge-0/0/0", "unit", "0", "family"])
+    assert {"inet", "inet6"} <= {n["name"] for n in nodes}
+    assert refdata.children("junos", "config", ["delete", "protocols", "ospf"])
+
+
+def test_frr_router_ospf_subcommands():
+    names = {n["name"] for n in refdata.children("frr", "config-router-ospf", [])}
+    assert {"router-id", "network", "passive-interface", "area", "redistribute"} <= names
+    assert "vrf" in _help("frr", "router ospf ", "enable", "configure terminal")
+
+
+def test_unknown_path_leaves_help_untouched():
+    assert refdata.children("iosxe", "exec", ["show", "nonsense-word"]) is None
+    assert "(not simulated)" not in _help("ios", "show nonsense-word ")
+
+
+def test_reference_files_follow_schema():
+    def walk(n):
+        assert n["kind"] in ("keyword", "arg") and n["name"]
+        for c in n.get("children", []):
+            walk(c)
+    for name in ("routeros", "iosxe", "junos", "frr"):
+        doc = json.loads((_DIR / f"{name}.json").read_text())
+        assert doc["schema"] == 1 and doc["dialect"] == name
+        for mode in doc["modes"].values():
+            for n in mode["children"]:
+                walk(n)

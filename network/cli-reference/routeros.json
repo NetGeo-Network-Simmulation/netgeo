@@ -1,0 +1,6914 @@
+{
+ "schema": 1,
+ "dialect": "routeros",
+ "modes": {
+  "root": {
+   "children": [
+    {
+     "name": "ping",
+     "kind": "keyword",
+     "help": "send ICMP echo requests",
+     "source_url": "https://help.mikrotik.com/docs/",
+     "children": [
+      {
+       "name": "address",
+       "kind": "arg",
+       "type": "ip-or-host",
+       "help": "target host"
+      },
+      {
+       "name": "count",
+       "kind": "arg",
+       "type": "int:1-4294967295",
+       "help": "number of probes"
+      },
+      {
+       "name": "interval",
+       "kind": "arg",
+       "type": "duration",
+       "help": "delay between probes"
+      },
+      {
+       "name": "size",
+       "kind": "arg",
+       "type": "int:28-65535",
+       "help": "packet size in bytes"
+      },
+      {
+       "name": "ttl",
+       "kind": "arg",
+       "type": "int:1-255",
+       "help": "IP TTL"
+      },
+      {
+       "name": "interface",
+       "kind": "arg",
+       "type": "interface",
+       "help": "egress interface"
+      }
+     ]
+    },
+    {
+     "name": "export",
+     "kind": "keyword",
+     "help": "dump the configuration as commands",
+     "source_url": "https://help.mikrotik.com/docs/",
+     "children": [
+      {
+       "name": "compact",
+       "kind": "keyword",
+       "help": "only non-default settings"
+      },
+      {
+       "name": "terse",
+       "kind": "keyword",
+       "help": "one line per command"
+      },
+      {
+       "name": "verbose",
+       "kind": "keyword",
+       "help": "include defaults"
+      },
+      {
+       "name": "file",
+       "kind": "arg",
+       "type": "string",
+       "help": "write to a file"
+      }
+     ]
+    },
+    {
+     "name": "ip",
+     "kind": "keyword",
+     "help": "IPv4 settings",
+     "source_url": "https://help.mikrotik.com/docs/",
+     "children": [
+      {
+       "name": "address",
+       "kind": "keyword",
+       "help": "interface IPv4 addresses",
+       "children": [
+        {
+         "name": "add",
+         "kind": "keyword",
+         "help": "create an entry",
+         "children": [
+          {
+           "name": "address",
+           "kind": "arg",
+           "type": "ipv4-prefix",
+           "help": "address with prefix length, e.g. 192.168.88.1/24"
+          },
+          {
+           "name": "interface",
+           "kind": "arg",
+           "type": "interface",
+           "help": "interface the address lives on"
+          },
+          {
+           "name": "network",
+           "kind": "arg",
+           "type": "ipv4",
+           "help": "network address"
+          },
+          {
+           "name": "netmask",
+           "kind": "arg",
+           "type": "ipv4",
+           "help": "netmask when address has no prefix"
+          },
+          {
+           "name": "broadcast",
+           "kind": "arg",
+           "type": "ipv4",
+           "help": "broadcast address"
+          },
+          {
+           "name": "comment",
+           "kind": "arg",
+           "type": "string",
+           "help": "free text"
+          },
+          {
+           "name": "disabled",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "disable the entry"
+          }
+         ]
+        },
+        {
+         "name": "set",
+         "kind": "keyword",
+         "help": "change an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          },
+          {
+           "name": "address",
+           "kind": "arg",
+           "type": "ipv4-prefix",
+           "help": "address with prefix length, e.g. 192.168.88.1/24"
+          },
+          {
+           "name": "interface",
+           "kind": "arg",
+           "type": "interface",
+           "help": "interface the address lives on"
+          },
+          {
+           "name": "network",
+           "kind": "arg",
+           "type": "ipv4",
+           "help": "network address"
+          },
+          {
+           "name": "netmask",
+           "kind": "arg",
+           "type": "ipv4",
+           "help": "netmask when address has no prefix"
+          },
+          {
+           "name": "broadcast",
+           "kind": "arg",
+           "type": "ipv4",
+           "help": "broadcast address"
+          },
+          {
+           "name": "comment",
+           "kind": "arg",
+           "type": "string",
+           "help": "free text"
+          },
+          {
+           "name": "disabled",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "disable the entry"
+          }
+         ]
+        },
+        {
+         "name": "remove",
+         "kind": "keyword",
+         "help": "delete an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "enable",
+         "kind": "keyword",
+         "help": "enable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "disable",
+         "kind": "keyword",
+         "help": "disable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "comment",
+         "kind": "keyword",
+         "help": "set an entry comment",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "print",
+         "kind": "keyword",
+         "help": "show entries",
+         "children": [
+          {
+           "name": "detail",
+           "kind": "keyword",
+           "help": "full property listing"
+          },
+          {
+           "name": "count-only",
+           "kind": "keyword",
+           "help": "only the entry count"
+          },
+          {
+           "name": "terse",
+           "kind": "keyword",
+           "help": "one line per entry"
+          },
+          {
+           "name": "where",
+           "kind": "keyword",
+           "help": "filter by property"
+          },
+          {
+           "name": "as-value",
+           "kind": "keyword",
+           "help": "machine-readable output"
+          }
+         ]
+        },
+        {
+         "name": "export",
+         "kind": "keyword",
+         "help": "dump the menu as commands"
+        }
+       ]
+      },
+      {
+       "name": "route",
+       "kind": "keyword",
+       "help": "static and learned routes",
+       "children": [
+        {
+         "name": "add",
+         "kind": "keyword",
+         "help": "create an entry",
+         "children": [
+          {
+           "name": "dst-address",
+           "kind": "arg",
+           "type": "ipv4-prefix",
+           "help": "destination prefix"
+          },
+          {
+           "name": "gateway",
+           "kind": "arg",
+           "type": "ip-or-interface",
+           "help": "next hop address or interface"
+          },
+          {
+           "name": "distance",
+           "kind": "arg",
+           "type": "int:1-255",
+           "help": "administrative distance"
+          },
+          {
+           "name": "scope",
+           "kind": "arg",
+           "type": "int:0-255",
+           "help": "route scope"
+          },
+          {
+           "name": "target-scope",
+           "kind": "arg",
+           "type": "int:0-255",
+           "help": "scope used to resolve the gateway"
+          },
+          {
+           "name": "routing-table",
+           "kind": "arg",
+           "type": "string",
+           "help": "routing table name"
+          },
+          {
+           "name": "pref-src",
+           "kind": "arg",
+           "type": "ipv4",
+           "help": "preferred source address"
+          },
+          {
+           "name": "check-gateway",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "ping",
+            "arp",
+            "bfd"
+           ],
+           "help": "gateway liveness check"
+          },
+          {
+           "name": "blackhole",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "silently drop matching traffic"
+          },
+          {
+           "name": "vrf-interface",
+           "kind": "arg",
+           "type": "interface",
+           "help": "VRF interface for the next hop"
+          },
+          {
+           "name": "suppress-hw-offload",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "keep route out of hardware"
+          },
+          {
+           "name": "comment",
+           "kind": "arg",
+           "type": "string",
+           "help": "free text"
+          },
+          {
+           "name": "disabled",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "disable the entry"
+          }
+         ]
+        },
+        {
+         "name": "set",
+         "kind": "keyword",
+         "help": "change an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          },
+          {
+           "name": "dst-address",
+           "kind": "arg",
+           "type": "ipv4-prefix",
+           "help": "destination prefix"
+          },
+          {
+           "name": "gateway",
+           "kind": "arg",
+           "type": "ip-or-interface",
+           "help": "next hop address or interface"
+          },
+          {
+           "name": "distance",
+           "kind": "arg",
+           "type": "int:1-255",
+           "help": "administrative distance"
+          },
+          {
+           "name": "scope",
+           "kind": "arg",
+           "type": "int:0-255",
+           "help": "route scope"
+          },
+          {
+           "name": "target-scope",
+           "kind": "arg",
+           "type": "int:0-255",
+           "help": "scope used to resolve the gateway"
+          },
+          {
+           "name": "routing-table",
+           "kind": "arg",
+           "type": "string",
+           "help": "routing table name"
+          },
+          {
+           "name": "pref-src",
+           "kind": "arg",
+           "type": "ipv4",
+           "help": "preferred source address"
+          },
+          {
+           "name": "check-gateway",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "ping",
+            "arp",
+            "bfd"
+           ],
+           "help": "gateway liveness check"
+          },
+          {
+           "name": "blackhole",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "silently drop matching traffic"
+          },
+          {
+           "name": "vrf-interface",
+           "kind": "arg",
+           "type": "interface",
+           "help": "VRF interface for the next hop"
+          },
+          {
+           "name": "suppress-hw-offload",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "keep route out of hardware"
+          },
+          {
+           "name": "comment",
+           "kind": "arg",
+           "type": "string",
+           "help": "free text"
+          },
+          {
+           "name": "disabled",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "disable the entry"
+          }
+         ]
+        },
+        {
+         "name": "remove",
+         "kind": "keyword",
+         "help": "delete an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "enable",
+         "kind": "keyword",
+         "help": "enable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "disable",
+         "kind": "keyword",
+         "help": "disable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "comment",
+         "kind": "keyword",
+         "help": "set an entry comment",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "print",
+         "kind": "keyword",
+         "help": "show entries",
+         "children": [
+          {
+           "name": "detail",
+           "kind": "keyword",
+           "help": "full property listing"
+          },
+          {
+           "name": "count-only",
+           "kind": "keyword",
+           "help": "only the entry count"
+          },
+          {
+           "name": "terse",
+           "kind": "keyword",
+           "help": "one line per entry"
+          },
+          {
+           "name": "where",
+           "kind": "keyword",
+           "help": "filter by property"
+          },
+          {
+           "name": "as-value",
+           "kind": "keyword",
+           "help": "machine-readable output"
+          }
+         ]
+        },
+        {
+         "name": "export",
+         "kind": "keyword",
+         "help": "dump the menu as commands"
+        }
+       ]
+      },
+      {
+       "name": "vrf",
+       "kind": "keyword",
+       "help": "virtual routing instances",
+       "children": [
+        {
+         "name": "add",
+         "kind": "keyword",
+         "help": "create an entry",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "VRF name"
+          },
+          {
+           "name": "interfaces",
+           "kind": "arg",
+           "type": "interface-list",
+           "help": "member interfaces"
+          },
+          {
+           "name": "comment",
+           "kind": "arg",
+           "type": "string",
+           "help": "free text"
+          },
+          {
+           "name": "disabled",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "disable the entry"
+          }
+         ]
+        },
+        {
+         "name": "set",
+         "kind": "keyword",
+         "help": "change an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          },
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "VRF name"
+          },
+          {
+           "name": "interfaces",
+           "kind": "arg",
+           "type": "interface-list",
+           "help": "member interfaces"
+          },
+          {
+           "name": "comment",
+           "kind": "arg",
+           "type": "string",
+           "help": "free text"
+          },
+          {
+           "name": "disabled",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "disable the entry"
+          }
+         ]
+        },
+        {
+         "name": "remove",
+         "kind": "keyword",
+         "help": "delete an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "enable",
+         "kind": "keyword",
+         "help": "enable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "disable",
+         "kind": "keyword",
+         "help": "disable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "comment",
+         "kind": "keyword",
+         "help": "set an entry comment",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "print",
+         "kind": "keyword",
+         "help": "show entries",
+         "children": [
+          {
+           "name": "detail",
+           "kind": "keyword",
+           "help": "full property listing"
+          },
+          {
+           "name": "count-only",
+           "kind": "keyword",
+           "help": "only the entry count"
+          },
+          {
+           "name": "terse",
+           "kind": "keyword",
+           "help": "one line per entry"
+          },
+          {
+           "name": "where",
+           "kind": "keyword",
+           "help": "filter by property"
+          },
+          {
+           "name": "as-value",
+           "kind": "keyword",
+           "help": "machine-readable output"
+          }
+         ]
+        },
+        {
+         "name": "export",
+         "kind": "keyword",
+         "help": "dump the menu as commands"
+        }
+       ]
+      },
+      {
+       "name": "arp",
+       "kind": "keyword",
+       "help": "ARP table",
+       "children": [
+        {
+         "name": "add",
+         "kind": "keyword",
+         "help": "create an entry",
+         "children": [
+          {
+           "name": "address",
+           "kind": "arg",
+           "type": "ipv4",
+           "help": "host address"
+          },
+          {
+           "name": "mac-address",
+           "kind": "arg",
+           "type": "mac",
+           "help": "hardware address"
+          },
+          {
+           "name": "interface",
+           "kind": "arg",
+           "type": "interface",
+           "help": "interface"
+          },
+          {
+           "name": "comment",
+           "kind": "arg",
+           "type": "string",
+           "help": "free text"
+          }
+         ]
+        },
+        {
+         "name": "set",
+         "kind": "keyword",
+         "help": "change an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          },
+          {
+           "name": "address",
+           "kind": "arg",
+           "type": "ipv4",
+           "help": "host address"
+          },
+          {
+           "name": "mac-address",
+           "kind": "arg",
+           "type": "mac",
+           "help": "hardware address"
+          },
+          {
+           "name": "interface",
+           "kind": "arg",
+           "type": "interface",
+           "help": "interface"
+          },
+          {
+           "name": "comment",
+           "kind": "arg",
+           "type": "string",
+           "help": "free text"
+          }
+         ]
+        },
+        {
+         "name": "remove",
+         "kind": "keyword",
+         "help": "delete an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "enable",
+         "kind": "keyword",
+         "help": "enable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "disable",
+         "kind": "keyword",
+         "help": "disable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "comment",
+         "kind": "keyword",
+         "help": "set an entry comment",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "print",
+         "kind": "keyword",
+         "help": "show entries",
+         "children": [
+          {
+           "name": "detail",
+           "kind": "keyword",
+           "help": "full property listing"
+          },
+          {
+           "name": "count-only",
+           "kind": "keyword",
+           "help": "only the entry count"
+          },
+          {
+           "name": "terse",
+           "kind": "keyword",
+           "help": "one line per entry"
+          },
+          {
+           "name": "where",
+           "kind": "keyword",
+           "help": "filter by property"
+          },
+          {
+           "name": "as-value",
+           "kind": "keyword",
+           "help": "machine-readable output"
+          }
+         ]
+        },
+        {
+         "name": "export",
+         "kind": "keyword",
+         "help": "dump the menu as commands"
+        }
+       ]
+      },
+      {
+       "name": "pool",
+       "kind": "keyword",
+       "help": "address pools",
+       "children": [
+        {
+         "name": "add",
+         "kind": "keyword",
+         "help": "create an entry",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "pool name"
+          },
+          {
+           "name": "ranges",
+           "kind": "arg",
+           "type": "ip-ranges",
+           "help": "address ranges"
+          }
+         ]
+        },
+        {
+         "name": "set",
+         "kind": "keyword",
+         "help": "change an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          },
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "pool name"
+          },
+          {
+           "name": "ranges",
+           "kind": "arg",
+           "type": "ip-ranges",
+           "help": "address ranges"
+          }
+         ]
+        },
+        {
+         "name": "remove",
+         "kind": "keyword",
+         "help": "delete an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "enable",
+         "kind": "keyword",
+         "help": "enable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "disable",
+         "kind": "keyword",
+         "help": "disable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "comment",
+         "kind": "keyword",
+         "help": "set an entry comment",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "print",
+         "kind": "keyword",
+         "help": "show entries",
+         "children": [
+          {
+           "name": "detail",
+           "kind": "keyword",
+           "help": "full property listing"
+          },
+          {
+           "name": "count-only",
+           "kind": "keyword",
+           "help": "only the entry count"
+          },
+          {
+           "name": "terse",
+           "kind": "keyword",
+           "help": "one line per entry"
+          },
+          {
+           "name": "where",
+           "kind": "keyword",
+           "help": "filter by property"
+          },
+          {
+           "name": "as-value",
+           "kind": "keyword",
+           "help": "machine-readable output"
+          }
+         ]
+        },
+        {
+         "name": "export",
+         "kind": "keyword",
+         "help": "dump the menu as commands"
+        }
+       ]
+      },
+      {
+       "name": "dns",
+       "kind": "keyword",
+       "help": "DNS client and cache",
+       "children": [
+        {
+         "name": "set",
+         "kind": "keyword",
+         "help": "change DNS settings",
+         "children": [
+          {
+           "name": "servers",
+           "kind": "arg",
+           "type": "ip-list",
+           "help": "upstream resolvers"
+          },
+          {
+           "name": "allow-remote-requests",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "act as a resolver for clients"
+          }
+         ]
+        },
+        {
+         "name": "print",
+         "kind": "keyword",
+         "help": "show DNS settings"
+        }
+       ]
+      },
+      {
+       "name": "service",
+       "kind": "keyword",
+       "help": "management services",
+       "children": [
+        {
+         "name": "print",
+         "kind": "keyword",
+         "help": "list services"
+        },
+        {
+         "name": "set",
+         "kind": "keyword",
+         "help": "change a service",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "service name"
+          },
+          {
+           "name": "port",
+           "kind": "arg",
+           "type": "int:1-65535",
+           "help": "listen port"
+          },
+          {
+           "name": "disabled",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "disable the service"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "firewall",
+       "kind": "keyword",
+       "help": "packet filtering",
+       "children": [
+        {
+         "name": "address-list",
+         "kind": "keyword",
+         "help": "named address sets",
+         "children": [
+          {
+           "name": "add",
+           "kind": "keyword",
+           "help": "create an entry",
+           "children": [
+            {
+             "name": "list",
+             "kind": "arg",
+             "type": "string",
+             "help": "list name"
+            },
+            {
+             "name": "address",
+             "kind": "arg",
+             "type": "ip-or-prefix",
+             "help": "member address"
+            },
+            {
+             "name": "timeout",
+             "kind": "arg",
+             "type": "duration",
+             "help": "expire after"
+            },
+            {
+             "name": "comment",
+             "kind": "arg",
+             "type": "string",
+             "help": "free text"
+            }
+           ]
+          },
+          {
+           "name": "set",
+           "kind": "keyword",
+           "help": "change an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            },
+            {
+             "name": "list",
+             "kind": "arg",
+             "type": "string",
+             "help": "list name"
+            },
+            {
+             "name": "address",
+             "kind": "arg",
+             "type": "ip-or-prefix",
+             "help": "member address"
+            },
+            {
+             "name": "timeout",
+             "kind": "arg",
+             "type": "duration",
+             "help": "expire after"
+            },
+            {
+             "name": "comment",
+             "kind": "arg",
+             "type": "string",
+             "help": "free text"
+            }
+           ]
+          },
+          {
+           "name": "remove",
+           "kind": "keyword",
+           "help": "delete an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "enable",
+           "kind": "keyword",
+           "help": "enable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "disable",
+           "kind": "keyword",
+           "help": "disable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "comment",
+           "kind": "keyword",
+           "help": "set an entry comment",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "print",
+           "kind": "keyword",
+           "help": "show entries",
+           "children": [
+            {
+             "name": "detail",
+             "kind": "keyword",
+             "help": "full property listing"
+            },
+            {
+             "name": "count-only",
+             "kind": "keyword",
+             "help": "only the entry count"
+            },
+            {
+             "name": "terse",
+             "kind": "keyword",
+             "help": "one line per entry"
+            },
+            {
+             "name": "where",
+             "kind": "keyword",
+             "help": "filter by property"
+            },
+            {
+             "name": "as-value",
+             "kind": "keyword",
+             "help": "machine-readable output"
+            }
+           ]
+          },
+          {
+           "name": "export",
+           "kind": "keyword",
+           "help": "dump the menu as commands"
+          }
+         ]
+        },
+        {
+         "name": "filter",
+         "kind": "keyword",
+         "help": "filter rules",
+         "children": [
+          {
+           "name": "add",
+           "kind": "keyword",
+           "help": "create an entry",
+           "children": [
+            {
+             "name": "chain",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "input",
+              "forward",
+              "output"
+             ],
+             "help": "chain"
+            },
+            {
+             "name": "action",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "accept",
+              "drop",
+              "reject",
+              "jump",
+              "log",
+              "passthrough",
+              "return",
+              "fasttrack-connection",
+              "tarpit"
+             ],
+             "help": "verdict"
+            },
+            {
+             "name": "src-address",
+             "kind": "arg",
+             "type": "ip-or-prefix",
+             "help": "source match"
+            },
+            {
+             "name": "dst-address",
+             "kind": "arg",
+             "type": "ip-or-prefix",
+             "help": "destination match"
+            },
+            {
+             "name": "protocol",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "tcp",
+              "udp",
+              "icmp",
+              "ospf",
+              "gre",
+              "ipsec-esp",
+              "vrrp"
+             ],
+             "help": "IP protocol"
+            },
+            {
+             "name": "dst-port",
+             "kind": "arg",
+             "type": "port-list",
+             "help": "destination ports"
+            },
+            {
+             "name": "src-port",
+             "kind": "arg",
+             "type": "port-list",
+             "help": "source ports"
+            },
+            {
+             "name": "in-interface",
+             "kind": "arg",
+             "type": "interface",
+             "help": "ingress interface"
+            },
+            {
+             "name": "out-interface",
+             "kind": "arg",
+             "type": "interface",
+             "help": "egress interface"
+            },
+            {
+             "name": "connection-state",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "new",
+              "established",
+              "related",
+              "invalid",
+              "untracked"
+             ],
+             "help": "conntrack state"
+            },
+            {
+             "name": "comment",
+             "kind": "arg",
+             "type": "string",
+             "help": "free text"
+            }
+           ]
+          },
+          {
+           "name": "set",
+           "kind": "keyword",
+           "help": "change an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            },
+            {
+             "name": "chain",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "input",
+              "forward",
+              "output"
+             ],
+             "help": "chain"
+            },
+            {
+             "name": "action",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "accept",
+              "drop",
+              "reject",
+              "jump",
+              "log",
+              "passthrough",
+              "return",
+              "fasttrack-connection",
+              "tarpit"
+             ],
+             "help": "verdict"
+            },
+            {
+             "name": "src-address",
+             "kind": "arg",
+             "type": "ip-or-prefix",
+             "help": "source match"
+            },
+            {
+             "name": "dst-address",
+             "kind": "arg",
+             "type": "ip-or-prefix",
+             "help": "destination match"
+            },
+            {
+             "name": "protocol",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "tcp",
+              "udp",
+              "icmp",
+              "ospf",
+              "gre",
+              "ipsec-esp",
+              "vrrp"
+             ],
+             "help": "IP protocol"
+            },
+            {
+             "name": "dst-port",
+             "kind": "arg",
+             "type": "port-list",
+             "help": "destination ports"
+            },
+            {
+             "name": "src-port",
+             "kind": "arg",
+             "type": "port-list",
+             "help": "source ports"
+            },
+            {
+             "name": "in-interface",
+             "kind": "arg",
+             "type": "interface",
+             "help": "ingress interface"
+            },
+            {
+             "name": "out-interface",
+             "kind": "arg",
+             "type": "interface",
+             "help": "egress interface"
+            },
+            {
+             "name": "connection-state",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "new",
+              "established",
+              "related",
+              "invalid",
+              "untracked"
+             ],
+             "help": "conntrack state"
+            },
+            {
+             "name": "comment",
+             "kind": "arg",
+             "type": "string",
+             "help": "free text"
+            }
+           ]
+          },
+          {
+           "name": "remove",
+           "kind": "keyword",
+           "help": "delete an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "enable",
+           "kind": "keyword",
+           "help": "enable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "disable",
+           "kind": "keyword",
+           "help": "disable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "comment",
+           "kind": "keyword",
+           "help": "set an entry comment",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "print",
+           "kind": "keyword",
+           "help": "show entries",
+           "children": [
+            {
+             "name": "detail",
+             "kind": "keyword",
+             "help": "full property listing"
+            },
+            {
+             "name": "count-only",
+             "kind": "keyword",
+             "help": "only the entry count"
+            },
+            {
+             "name": "terse",
+             "kind": "keyword",
+             "help": "one line per entry"
+            },
+            {
+             "name": "where",
+             "kind": "keyword",
+             "help": "filter by property"
+            },
+            {
+             "name": "as-value",
+             "kind": "keyword",
+             "help": "machine-readable output"
+            }
+           ]
+          },
+          {
+           "name": "export",
+           "kind": "keyword",
+           "help": "dump the menu as commands"
+          }
+         ]
+        },
+        {
+         "name": "nat",
+         "kind": "keyword",
+         "help": "NAT rules",
+         "children": [
+          {
+           "name": "add",
+           "kind": "keyword",
+           "help": "create an entry",
+           "children": [
+            {
+             "name": "chain",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "srcnat",
+              "dstnat"
+             ],
+             "help": "chain"
+            },
+            {
+             "name": "action",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "masquerade",
+              "src-nat",
+              "dst-nat",
+              "netmap",
+              "redirect",
+              "accept",
+              "jump"
+             ],
+             "help": "verdict"
+            },
+            {
+             "name": "out-interface",
+             "kind": "arg",
+             "type": "interface",
+             "help": "egress interface"
+            },
+            {
+             "name": "in-interface",
+             "kind": "arg",
+             "type": "interface",
+             "help": "ingress interface"
+            },
+            {
+             "name": "to-addresses",
+             "kind": "arg",
+             "type": "ip-range",
+             "help": "translated address"
+            },
+            {
+             "name": "to-ports",
+             "kind": "arg",
+             "type": "port-range",
+             "help": "translated ports"
+            },
+            {
+             "name": "comment",
+             "kind": "arg",
+             "type": "string",
+             "help": "free text"
+            }
+           ]
+          },
+          {
+           "name": "set",
+           "kind": "keyword",
+           "help": "change an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            },
+            {
+             "name": "chain",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "srcnat",
+              "dstnat"
+             ],
+             "help": "chain"
+            },
+            {
+             "name": "action",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "masquerade",
+              "src-nat",
+              "dst-nat",
+              "netmap",
+              "redirect",
+              "accept",
+              "jump"
+             ],
+             "help": "verdict"
+            },
+            {
+             "name": "out-interface",
+             "kind": "arg",
+             "type": "interface",
+             "help": "egress interface"
+            },
+            {
+             "name": "in-interface",
+             "kind": "arg",
+             "type": "interface",
+             "help": "ingress interface"
+            },
+            {
+             "name": "to-addresses",
+             "kind": "arg",
+             "type": "ip-range",
+             "help": "translated address"
+            },
+            {
+             "name": "to-ports",
+             "kind": "arg",
+             "type": "port-range",
+             "help": "translated ports"
+            },
+            {
+             "name": "comment",
+             "kind": "arg",
+             "type": "string",
+             "help": "free text"
+            }
+           ]
+          },
+          {
+           "name": "remove",
+           "kind": "keyword",
+           "help": "delete an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "enable",
+           "kind": "keyword",
+           "help": "enable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "disable",
+           "kind": "keyword",
+           "help": "disable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "comment",
+           "kind": "keyword",
+           "help": "set an entry comment",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "print",
+           "kind": "keyword",
+           "help": "show entries",
+           "children": [
+            {
+             "name": "detail",
+             "kind": "keyword",
+             "help": "full property listing"
+            },
+            {
+             "name": "count-only",
+             "kind": "keyword",
+             "help": "only the entry count"
+            },
+            {
+             "name": "terse",
+             "kind": "keyword",
+             "help": "one line per entry"
+            },
+            {
+             "name": "where",
+             "kind": "keyword",
+             "help": "filter by property"
+            },
+            {
+             "name": "as-value",
+             "kind": "keyword",
+             "help": "machine-readable output"
+            }
+           ]
+          },
+          {
+           "name": "export",
+           "kind": "keyword",
+           "help": "dump the menu as commands"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "dhcp-server",
+       "kind": "keyword",
+       "help": "DHCP server",
+       "children": [
+        {
+         "name": "network",
+         "kind": "keyword",
+         "help": "DHCP network options",
+         "children": [
+          {
+           "name": "add",
+           "kind": "keyword",
+           "help": "create an entry",
+           "children": [
+            {
+             "name": "address",
+             "kind": "arg",
+             "type": "ipv4-prefix",
+             "help": "served network"
+            },
+            {
+             "name": "gateway",
+             "kind": "arg",
+             "type": "ipv4",
+             "help": "default gateway"
+            },
+            {
+             "name": "dns-server",
+             "kind": "arg",
+             "type": "ip-list",
+             "help": "resolvers handed out"
+            }
+           ]
+          },
+          {
+           "name": "set",
+           "kind": "keyword",
+           "help": "change an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            },
+            {
+             "name": "address",
+             "kind": "arg",
+             "type": "ipv4-prefix",
+             "help": "served network"
+            },
+            {
+             "name": "gateway",
+             "kind": "arg",
+             "type": "ipv4",
+             "help": "default gateway"
+            },
+            {
+             "name": "dns-server",
+             "kind": "arg",
+             "type": "ip-list",
+             "help": "resolvers handed out"
+            }
+           ]
+          },
+          {
+           "name": "remove",
+           "kind": "keyword",
+           "help": "delete an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "enable",
+           "kind": "keyword",
+           "help": "enable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "disable",
+           "kind": "keyword",
+           "help": "disable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "comment",
+           "kind": "keyword",
+           "help": "set an entry comment",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "print",
+           "kind": "keyword",
+           "help": "show entries",
+           "children": [
+            {
+             "name": "detail",
+             "kind": "keyword",
+             "help": "full property listing"
+            },
+            {
+             "name": "count-only",
+             "kind": "keyword",
+             "help": "only the entry count"
+            },
+            {
+             "name": "terse",
+             "kind": "keyword",
+             "help": "one line per entry"
+            },
+            {
+             "name": "where",
+             "kind": "keyword",
+             "help": "filter by property"
+            },
+            {
+             "name": "as-value",
+             "kind": "keyword",
+             "help": "machine-readable output"
+            }
+           ]
+          },
+          {
+           "name": "export",
+           "kind": "keyword",
+           "help": "dump the menu as commands"
+          }
+         ]
+        },
+        {
+         "name": "add",
+         "kind": "keyword",
+         "help": "create an entry",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "server name"
+          },
+          {
+           "name": "interface",
+           "kind": "arg",
+           "type": "interface",
+           "help": "serving interface"
+          },
+          {
+           "name": "address-pool",
+           "kind": "arg",
+           "type": "string",
+           "help": "pool to lease from"
+          },
+          {
+           "name": "lease-time",
+           "kind": "arg",
+           "type": "duration",
+           "help": "lease length"
+          }
+         ]
+        },
+        {
+         "name": "set",
+         "kind": "keyword",
+         "help": "change an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          },
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "server name"
+          },
+          {
+           "name": "interface",
+           "kind": "arg",
+           "type": "interface",
+           "help": "serving interface"
+          },
+          {
+           "name": "address-pool",
+           "kind": "arg",
+           "type": "string",
+           "help": "pool to lease from"
+          },
+          {
+           "name": "lease-time",
+           "kind": "arg",
+           "type": "duration",
+           "help": "lease length"
+          }
+         ]
+        },
+        {
+         "name": "remove",
+         "kind": "keyword",
+         "help": "delete an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "enable",
+         "kind": "keyword",
+         "help": "enable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "disable",
+         "kind": "keyword",
+         "help": "disable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "comment",
+         "kind": "keyword",
+         "help": "set an entry comment",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "print",
+         "kind": "keyword",
+         "help": "show entries",
+         "children": [
+          {
+           "name": "detail",
+           "kind": "keyword",
+           "help": "full property listing"
+          },
+          {
+           "name": "count-only",
+           "kind": "keyword",
+           "help": "only the entry count"
+          },
+          {
+           "name": "terse",
+           "kind": "keyword",
+           "help": "one line per entry"
+          },
+          {
+           "name": "where",
+           "kind": "keyword",
+           "help": "filter by property"
+          },
+          {
+           "name": "as-value",
+           "kind": "keyword",
+           "help": "machine-readable output"
+          }
+         ]
+        },
+        {
+         "name": "export",
+         "kind": "keyword",
+         "help": "dump the menu as commands"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ipv6",
+     "kind": "keyword",
+     "help": "IPv6 settings",
+     "source_url": "https://help.mikrotik.com/docs/",
+     "children": [
+      {
+       "name": "address",
+       "kind": "keyword",
+       "help": "interface IPv6 addresses",
+       "children": [
+        {
+         "name": "add",
+         "kind": "keyword",
+         "help": "create an entry",
+         "children": [
+          {
+           "name": "address",
+           "kind": "arg",
+           "type": "ipv6-prefix",
+           "help": "address with prefix length"
+          },
+          {
+           "name": "interface",
+           "kind": "arg",
+           "type": "interface",
+           "help": "interface"
+          },
+          {
+           "name": "advertise",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "advertise in RA"
+          },
+          {
+           "name": "comment",
+           "kind": "arg",
+           "type": "string",
+           "help": "free text"
+          }
+         ]
+        },
+        {
+         "name": "set",
+         "kind": "keyword",
+         "help": "change an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          },
+          {
+           "name": "address",
+           "kind": "arg",
+           "type": "ipv6-prefix",
+           "help": "address with prefix length"
+          },
+          {
+           "name": "interface",
+           "kind": "arg",
+           "type": "interface",
+           "help": "interface"
+          },
+          {
+           "name": "advertise",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "advertise in RA"
+          },
+          {
+           "name": "comment",
+           "kind": "arg",
+           "type": "string",
+           "help": "free text"
+          }
+         ]
+        },
+        {
+         "name": "remove",
+         "kind": "keyword",
+         "help": "delete an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "enable",
+         "kind": "keyword",
+         "help": "enable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "disable",
+         "kind": "keyword",
+         "help": "disable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "comment",
+         "kind": "keyword",
+         "help": "set an entry comment",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "print",
+         "kind": "keyword",
+         "help": "show entries",
+         "children": [
+          {
+           "name": "detail",
+           "kind": "keyword",
+           "help": "full property listing"
+          },
+          {
+           "name": "count-only",
+           "kind": "keyword",
+           "help": "only the entry count"
+          },
+          {
+           "name": "terse",
+           "kind": "keyword",
+           "help": "one line per entry"
+          },
+          {
+           "name": "where",
+           "kind": "keyword",
+           "help": "filter by property"
+          },
+          {
+           "name": "as-value",
+           "kind": "keyword",
+           "help": "machine-readable output"
+          }
+         ]
+        },
+        {
+         "name": "export",
+         "kind": "keyword",
+         "help": "dump the menu as commands"
+        }
+       ]
+      },
+      {
+       "name": "route",
+       "kind": "keyword",
+       "help": "IPv6 routes",
+       "children": [
+        {
+         "name": "add",
+         "kind": "keyword",
+         "help": "create an entry",
+         "children": [
+          {
+           "name": "dst-address",
+           "kind": "arg",
+           "type": "ipv6-prefix",
+           "help": "destination prefix"
+          },
+          {
+           "name": "gateway",
+           "kind": "arg",
+           "type": "ipv6-or-interface",
+           "help": "next hop"
+          },
+          {
+           "name": "distance",
+           "kind": "arg",
+           "type": "int:1-255",
+           "help": "administrative distance"
+          }
+         ]
+        },
+        {
+         "name": "set",
+         "kind": "keyword",
+         "help": "change an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          },
+          {
+           "name": "dst-address",
+           "kind": "arg",
+           "type": "ipv6-prefix",
+           "help": "destination prefix"
+          },
+          {
+           "name": "gateway",
+           "kind": "arg",
+           "type": "ipv6-or-interface",
+           "help": "next hop"
+          },
+          {
+           "name": "distance",
+           "kind": "arg",
+           "type": "int:1-255",
+           "help": "administrative distance"
+          }
+         ]
+        },
+        {
+         "name": "remove",
+         "kind": "keyword",
+         "help": "delete an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "enable",
+         "kind": "keyword",
+         "help": "enable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "disable",
+         "kind": "keyword",
+         "help": "disable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "comment",
+         "kind": "keyword",
+         "help": "set an entry comment",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "print",
+         "kind": "keyword",
+         "help": "show entries",
+         "children": [
+          {
+           "name": "detail",
+           "kind": "keyword",
+           "help": "full property listing"
+          },
+          {
+           "name": "count-only",
+           "kind": "keyword",
+           "help": "only the entry count"
+          },
+          {
+           "name": "terse",
+           "kind": "keyword",
+           "help": "one line per entry"
+          },
+          {
+           "name": "where",
+           "kind": "keyword",
+           "help": "filter by property"
+          },
+          {
+           "name": "as-value",
+           "kind": "keyword",
+           "help": "machine-readable output"
+          }
+         ]
+        },
+        {
+         "name": "export",
+         "kind": "keyword",
+         "help": "dump the menu as commands"
+        }
+       ]
+      },
+      {
+       "name": "neighbor",
+       "kind": "keyword",
+       "help": "neighbor table",
+       "children": [
+        {
+         "name": "print",
+         "kind": "keyword",
+         "help": "show entries"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "interface",
+     "kind": "keyword",
+     "help": "network interfaces",
+     "source_url": "https://help.mikrotik.com/docs/",
+     "children": [
+      {
+       "name": "print",
+       "kind": "keyword",
+       "help": "list all interfaces",
+       "children": [
+        {
+         "name": "detail",
+         "kind": "keyword",
+         "help": "full property listing"
+        },
+        {
+         "name": "terse",
+         "kind": "keyword",
+         "help": "one line per entry"
+        }
+       ]
+      },
+      {
+       "name": "set",
+       "kind": "keyword",
+       "help": "change an interface",
+       "children": [
+        {
+         "name": "numbers",
+         "kind": "arg",
+         "type": "item-ref",
+         "help": "interface name or id"
+        },
+        {
+         "name": "name",
+         "kind": "arg",
+         "type": "string",
+         "help": "new name"
+        },
+        {
+         "name": "disabled",
+         "kind": "arg",
+         "type": "enum",
+         "enum": [
+          "yes",
+          "no"
+         ],
+         "help": "disable the interface"
+        },
+        {
+         "name": "comment",
+         "kind": "arg",
+         "type": "string",
+         "help": "free text"
+        },
+        {
+         "name": "mtu",
+         "kind": "arg",
+         "type": "int:68-65535",
+         "help": "MTU"
+        },
+        {
+         "name": "arp",
+         "kind": "arg",
+         "type": "enum",
+         "enum": [
+          "enabled",
+          "disabled",
+          "proxy-arp",
+          "reply-only"
+         ],
+         "help": "ARP mode"
+        }
+       ]
+      },
+      {
+       "name": "enable",
+       "kind": "keyword",
+       "help": "enable an interface",
+       "children": [
+        {
+         "name": "numbers",
+         "kind": "arg",
+         "type": "item-ref",
+         "help": "interface name or id"
+        }
+       ]
+      },
+      {
+       "name": "disable",
+       "kind": "keyword",
+       "help": "disable an interface",
+       "children": [
+        {
+         "name": "numbers",
+         "kind": "arg",
+         "type": "item-ref",
+         "help": "interface name or id"
+        }
+       ]
+      },
+      {
+       "name": "ethernet",
+       "kind": "keyword",
+       "help": "Ethernet ports",
+       "children": [
+        {
+         "name": "print",
+         "kind": "keyword",
+         "help": "list ports"
+        },
+        {
+         "name": "set",
+         "kind": "keyword",
+         "help": "change a port",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "port name or id"
+          },
+          {
+           "name": "mtu",
+           "kind": "arg",
+           "type": "int:68-65535",
+           "help": "MTU"
+          },
+          {
+           "name": "arp",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "enabled",
+            "disabled",
+            "proxy-arp",
+            "reply-only"
+           ],
+           "help": "ARP mode"
+          },
+          {
+           "name": "disabled",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "disable the port"
+          },
+          {
+           "name": "comment",
+           "kind": "arg",
+           "type": "string",
+           "help": "free text"
+          },
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "new name"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "bridge",
+       "kind": "keyword",
+       "help": "software bridges",
+       "children": [
+        {
+         "name": "port",
+         "kind": "keyword",
+         "help": "bridge ports",
+         "children": [
+          {
+           "name": "add",
+           "kind": "keyword",
+           "help": "create an entry",
+           "children": [
+            {
+             "name": "bridge",
+             "kind": "arg",
+             "type": "interface",
+             "help": "bridge"
+            },
+            {
+             "name": "interface",
+             "kind": "arg",
+             "type": "interface",
+             "help": "member interface"
+            },
+            {
+             "name": "pvid",
+             "kind": "arg",
+             "type": "int:1-4094",
+             "help": "port VLAN id"
+            },
+            {
+             "name": "frame-types",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "admit-all",
+              "admit-only-untagged-and-priority-tagged",
+              "admit-only-vlan-tagged"
+             ],
+             "help": "accepted frames"
+            },
+            {
+             "name": "ingress-filtering",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "drop frames for unknown VLANs"
+            },
+            {
+             "name": "edge",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "auto",
+              "no",
+              "no-discover",
+              "yes",
+              "yes-discover"
+             ],
+             "help": "STP edge port"
+            },
+            {
+             "name": "comment",
+             "kind": "arg",
+             "type": "string",
+             "help": "free text"
+            }
+           ]
+          },
+          {
+           "name": "set",
+           "kind": "keyword",
+           "help": "change an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            },
+            {
+             "name": "bridge",
+             "kind": "arg",
+             "type": "interface",
+             "help": "bridge"
+            },
+            {
+             "name": "interface",
+             "kind": "arg",
+             "type": "interface",
+             "help": "member interface"
+            },
+            {
+             "name": "pvid",
+             "kind": "arg",
+             "type": "int:1-4094",
+             "help": "port VLAN id"
+            },
+            {
+             "name": "frame-types",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "admit-all",
+              "admit-only-untagged-and-priority-tagged",
+              "admit-only-vlan-tagged"
+             ],
+             "help": "accepted frames"
+            },
+            {
+             "name": "ingress-filtering",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "drop frames for unknown VLANs"
+            },
+            {
+             "name": "edge",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "auto",
+              "no",
+              "no-discover",
+              "yes",
+              "yes-discover"
+             ],
+             "help": "STP edge port"
+            },
+            {
+             "name": "comment",
+             "kind": "arg",
+             "type": "string",
+             "help": "free text"
+            }
+           ]
+          },
+          {
+           "name": "remove",
+           "kind": "keyword",
+           "help": "delete an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "enable",
+           "kind": "keyword",
+           "help": "enable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "disable",
+           "kind": "keyword",
+           "help": "disable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "comment",
+           "kind": "keyword",
+           "help": "set an entry comment",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "print",
+           "kind": "keyword",
+           "help": "show entries",
+           "children": [
+            {
+             "name": "detail",
+             "kind": "keyword",
+             "help": "full property listing"
+            },
+            {
+             "name": "count-only",
+             "kind": "keyword",
+             "help": "only the entry count"
+            },
+            {
+             "name": "terse",
+             "kind": "keyword",
+             "help": "one line per entry"
+            },
+            {
+             "name": "where",
+             "kind": "keyword",
+             "help": "filter by property"
+            },
+            {
+             "name": "as-value",
+             "kind": "keyword",
+             "help": "machine-readable output"
+            }
+           ]
+          },
+          {
+           "name": "export",
+           "kind": "keyword",
+           "help": "dump the menu as commands"
+          }
+         ]
+        },
+        {
+         "name": "vlan",
+         "kind": "keyword",
+         "help": "bridge VLAN table",
+         "children": [
+          {
+           "name": "add",
+           "kind": "keyword",
+           "help": "create an entry",
+           "children": [
+            {
+             "name": "bridge",
+             "kind": "arg",
+             "type": "interface",
+             "help": "bridge"
+            },
+            {
+             "name": "vlan-ids",
+             "kind": "arg",
+             "type": "vlan-id-list",
+             "help": "VLAN ids"
+            },
+            {
+             "name": "tagged",
+             "kind": "arg",
+             "type": "interface-list",
+             "help": "tagged ports"
+            },
+            {
+             "name": "untagged",
+             "kind": "arg",
+             "type": "interface-list",
+             "help": "untagged ports"
+            },
+            {
+             "name": "comment",
+             "kind": "arg",
+             "type": "string",
+             "help": "free text"
+            }
+           ]
+          },
+          {
+           "name": "set",
+           "kind": "keyword",
+           "help": "change an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            },
+            {
+             "name": "bridge",
+             "kind": "arg",
+             "type": "interface",
+             "help": "bridge"
+            },
+            {
+             "name": "vlan-ids",
+             "kind": "arg",
+             "type": "vlan-id-list",
+             "help": "VLAN ids"
+            },
+            {
+             "name": "tagged",
+             "kind": "arg",
+             "type": "interface-list",
+             "help": "tagged ports"
+            },
+            {
+             "name": "untagged",
+             "kind": "arg",
+             "type": "interface-list",
+             "help": "untagged ports"
+            },
+            {
+             "name": "comment",
+             "kind": "arg",
+             "type": "string",
+             "help": "free text"
+            }
+           ]
+          },
+          {
+           "name": "remove",
+           "kind": "keyword",
+           "help": "delete an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "enable",
+           "kind": "keyword",
+           "help": "enable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "disable",
+           "kind": "keyword",
+           "help": "disable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "comment",
+           "kind": "keyword",
+           "help": "set an entry comment",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "print",
+           "kind": "keyword",
+           "help": "show entries",
+           "children": [
+            {
+             "name": "detail",
+             "kind": "keyword",
+             "help": "full property listing"
+            },
+            {
+             "name": "count-only",
+             "kind": "keyword",
+             "help": "only the entry count"
+            },
+            {
+             "name": "terse",
+             "kind": "keyword",
+             "help": "one line per entry"
+            },
+            {
+             "name": "where",
+             "kind": "keyword",
+             "help": "filter by property"
+            },
+            {
+             "name": "as-value",
+             "kind": "keyword",
+             "help": "machine-readable output"
+            }
+           ]
+          },
+          {
+           "name": "export",
+           "kind": "keyword",
+           "help": "dump the menu as commands"
+          }
+         ]
+        },
+        {
+         "name": "add",
+         "kind": "keyword",
+         "help": "create an entry",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "bridge name"
+          },
+          {
+           "name": "vlan-filtering",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "enable VLAN filtering"
+          },
+          {
+           "name": "protocol-mode",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "none",
+            "rstp",
+            "mstp"
+           ],
+           "help": "spanning tree mode"
+          },
+          {
+           "name": "mtu",
+           "kind": "arg",
+           "type": "int:68-65535",
+           "help": "MTU"
+          },
+          {
+           "name": "arp",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "enabled",
+            "disabled",
+            "proxy-arp",
+            "reply-only"
+           ],
+           "help": "ARP mode"
+          },
+          {
+           "name": "igmp-snooping",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "IGMP snooping"
+          },
+          {
+           "name": "fast-forward",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "fast path forwarding"
+          },
+          {
+           "name": "ageing-time",
+           "kind": "arg",
+           "type": "duration",
+           "help": "MAC aging time"
+          },
+          {
+           "name": "priority",
+           "kind": "arg",
+           "type": "hex:0-FFFF",
+           "help": "STP priority"
+          },
+          {
+           "name": "pvid",
+           "kind": "arg",
+           "type": "int:1-4094",
+           "help": "default VLAN id"
+          },
+          {
+           "name": "frame-types",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "admit-all",
+            "admit-only-untagged-and-priority-tagged",
+            "admit-only-vlan-tagged"
+           ],
+           "help": "accepted frames"
+          },
+          {
+           "name": "ingress-filtering",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "drop frames for unknown VLANs"
+          },
+          {
+           "name": "dhcp-snooping",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "DHCP snooping"
+          },
+          {
+           "name": "comment",
+           "kind": "arg",
+           "type": "string",
+           "help": "free text"
+          }
+         ]
+        },
+        {
+         "name": "set",
+         "kind": "keyword",
+         "help": "change an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          },
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "bridge name"
+          },
+          {
+           "name": "vlan-filtering",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "enable VLAN filtering"
+          },
+          {
+           "name": "protocol-mode",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "none",
+            "rstp",
+            "mstp"
+           ],
+           "help": "spanning tree mode"
+          },
+          {
+           "name": "mtu",
+           "kind": "arg",
+           "type": "int:68-65535",
+           "help": "MTU"
+          },
+          {
+           "name": "arp",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "enabled",
+            "disabled",
+            "proxy-arp",
+            "reply-only"
+           ],
+           "help": "ARP mode"
+          },
+          {
+           "name": "igmp-snooping",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "IGMP snooping"
+          },
+          {
+           "name": "fast-forward",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "fast path forwarding"
+          },
+          {
+           "name": "ageing-time",
+           "kind": "arg",
+           "type": "duration",
+           "help": "MAC aging time"
+          },
+          {
+           "name": "priority",
+           "kind": "arg",
+           "type": "hex:0-FFFF",
+           "help": "STP priority"
+          },
+          {
+           "name": "pvid",
+           "kind": "arg",
+           "type": "int:1-4094",
+           "help": "default VLAN id"
+          },
+          {
+           "name": "frame-types",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "admit-all",
+            "admit-only-untagged-and-priority-tagged",
+            "admit-only-vlan-tagged"
+           ],
+           "help": "accepted frames"
+          },
+          {
+           "name": "ingress-filtering",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "drop frames for unknown VLANs"
+          },
+          {
+           "name": "dhcp-snooping",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "DHCP snooping"
+          },
+          {
+           "name": "comment",
+           "kind": "arg",
+           "type": "string",
+           "help": "free text"
+          }
+         ]
+        },
+        {
+         "name": "remove",
+         "kind": "keyword",
+         "help": "delete an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "enable",
+         "kind": "keyword",
+         "help": "enable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "disable",
+         "kind": "keyword",
+         "help": "disable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "comment",
+         "kind": "keyword",
+         "help": "set an entry comment",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "print",
+         "kind": "keyword",
+         "help": "show entries",
+         "children": [
+          {
+           "name": "detail",
+           "kind": "keyword",
+           "help": "full property listing"
+          },
+          {
+           "name": "count-only",
+           "kind": "keyword",
+           "help": "only the entry count"
+          },
+          {
+           "name": "terse",
+           "kind": "keyword",
+           "help": "one line per entry"
+          },
+          {
+           "name": "where",
+           "kind": "keyword",
+           "help": "filter by property"
+          },
+          {
+           "name": "as-value",
+           "kind": "keyword",
+           "help": "machine-readable output"
+          }
+         ]
+        },
+        {
+         "name": "export",
+         "kind": "keyword",
+         "help": "dump the menu as commands"
+        }
+       ]
+      },
+      {
+       "name": "vlan",
+       "kind": "keyword",
+       "help": "VLAN sub-interfaces",
+       "children": [
+        {
+         "name": "add",
+         "kind": "keyword",
+         "help": "create an entry",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "interface name"
+          },
+          {
+           "name": "vlan-id",
+           "kind": "arg",
+           "type": "int:1-4094",
+           "help": "VLAN id"
+          },
+          {
+           "name": "interface",
+           "kind": "arg",
+           "type": "interface",
+           "help": "parent interface"
+          },
+          {
+           "name": "mtu",
+           "kind": "arg",
+           "type": "int:68-65535",
+           "help": "MTU"
+          }
+         ]
+        },
+        {
+         "name": "set",
+         "kind": "keyword",
+         "help": "change an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          },
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "interface name"
+          },
+          {
+           "name": "vlan-id",
+           "kind": "arg",
+           "type": "int:1-4094",
+           "help": "VLAN id"
+          },
+          {
+           "name": "interface",
+           "kind": "arg",
+           "type": "interface",
+           "help": "parent interface"
+          },
+          {
+           "name": "mtu",
+           "kind": "arg",
+           "type": "int:68-65535",
+           "help": "MTU"
+          }
+         ]
+        },
+        {
+         "name": "remove",
+         "kind": "keyword",
+         "help": "delete an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "enable",
+         "kind": "keyword",
+         "help": "enable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "disable",
+         "kind": "keyword",
+         "help": "disable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "comment",
+         "kind": "keyword",
+         "help": "set an entry comment",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "print",
+         "kind": "keyword",
+         "help": "show entries",
+         "children": [
+          {
+           "name": "detail",
+           "kind": "keyword",
+           "help": "full property listing"
+          },
+          {
+           "name": "count-only",
+           "kind": "keyword",
+           "help": "only the entry count"
+          },
+          {
+           "name": "terse",
+           "kind": "keyword",
+           "help": "one line per entry"
+          },
+          {
+           "name": "where",
+           "kind": "keyword",
+           "help": "filter by property"
+          },
+          {
+           "name": "as-value",
+           "kind": "keyword",
+           "help": "machine-readable output"
+          }
+         ]
+        },
+        {
+         "name": "export",
+         "kind": "keyword",
+         "help": "dump the menu as commands"
+        }
+       ]
+      },
+      {
+       "name": "vxlan",
+       "kind": "keyword",
+       "help": "VXLAN tunnels",
+       "children": [
+        {
+         "name": "add",
+         "kind": "keyword",
+         "help": "create an entry",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "interface name"
+          },
+          {
+           "name": "vni",
+           "kind": "arg",
+           "type": "int:1-16777215",
+           "help": "network identifier"
+          },
+          {
+           "name": "interface",
+           "kind": "arg",
+           "type": "interface",
+           "help": "egress interface"
+          },
+          {
+           "name": "port",
+           "kind": "arg",
+           "type": "int:1-65535",
+           "help": "UDP port"
+          }
+         ]
+        },
+        {
+         "name": "set",
+         "kind": "keyword",
+         "help": "change an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          },
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "interface name"
+          },
+          {
+           "name": "vni",
+           "kind": "arg",
+           "type": "int:1-16777215",
+           "help": "network identifier"
+          },
+          {
+           "name": "interface",
+           "kind": "arg",
+           "type": "interface",
+           "help": "egress interface"
+          },
+          {
+           "name": "port",
+           "kind": "arg",
+           "type": "int:1-65535",
+           "help": "UDP port"
+          }
+         ]
+        },
+        {
+         "name": "remove",
+         "kind": "keyword",
+         "help": "delete an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "enable",
+         "kind": "keyword",
+         "help": "enable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "disable",
+         "kind": "keyword",
+         "help": "disable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "comment",
+         "kind": "keyword",
+         "help": "set an entry comment",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "print",
+         "kind": "keyword",
+         "help": "show entries",
+         "children": [
+          {
+           "name": "detail",
+           "kind": "keyword",
+           "help": "full property listing"
+          },
+          {
+           "name": "count-only",
+           "kind": "keyword",
+           "help": "only the entry count"
+          },
+          {
+           "name": "terse",
+           "kind": "keyword",
+           "help": "one line per entry"
+          },
+          {
+           "name": "where",
+           "kind": "keyword",
+           "help": "filter by property"
+          },
+          {
+           "name": "as-value",
+           "kind": "keyword",
+           "help": "machine-readable output"
+          }
+         ]
+        },
+        {
+         "name": "export",
+         "kind": "keyword",
+         "help": "dump the menu as commands"
+        }
+       ]
+      },
+      {
+       "name": "vrrp",
+       "kind": "keyword",
+       "help": "VRRP groups",
+       "children": [
+        {
+         "name": "add",
+         "kind": "keyword",
+         "help": "create an entry",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "interface name"
+          },
+          {
+           "name": "interface",
+           "kind": "arg",
+           "type": "interface",
+           "help": "parent interface"
+          },
+          {
+           "name": "vrid",
+           "kind": "arg",
+           "type": "int:1-255",
+           "help": "virtual router id"
+          },
+          {
+           "name": "priority",
+           "kind": "arg",
+           "type": "int:1-254",
+           "help": "election priority"
+          },
+          {
+           "name": "interval",
+           "kind": "arg",
+           "type": "duration",
+           "help": "advertisement interval"
+          },
+          {
+           "name": "preemption-mode",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "preempt lower priority master"
+          }
+         ]
+        },
+        {
+         "name": "set",
+         "kind": "keyword",
+         "help": "change an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          },
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "interface name"
+          },
+          {
+           "name": "interface",
+           "kind": "arg",
+           "type": "interface",
+           "help": "parent interface"
+          },
+          {
+           "name": "vrid",
+           "kind": "arg",
+           "type": "int:1-255",
+           "help": "virtual router id"
+          },
+          {
+           "name": "priority",
+           "kind": "arg",
+           "type": "int:1-254",
+           "help": "election priority"
+          },
+          {
+           "name": "interval",
+           "kind": "arg",
+           "type": "duration",
+           "help": "advertisement interval"
+          },
+          {
+           "name": "preemption-mode",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "preempt lower priority master"
+          }
+         ]
+        },
+        {
+         "name": "remove",
+         "kind": "keyword",
+         "help": "delete an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "enable",
+         "kind": "keyword",
+         "help": "enable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "disable",
+         "kind": "keyword",
+         "help": "disable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "comment",
+         "kind": "keyword",
+         "help": "set an entry comment",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "print",
+         "kind": "keyword",
+         "help": "show entries",
+         "children": [
+          {
+           "name": "detail",
+           "kind": "keyword",
+           "help": "full property listing"
+          },
+          {
+           "name": "count-only",
+           "kind": "keyword",
+           "help": "only the entry count"
+          },
+          {
+           "name": "terse",
+           "kind": "keyword",
+           "help": "one line per entry"
+          },
+          {
+           "name": "where",
+           "kind": "keyword",
+           "help": "filter by property"
+          },
+          {
+           "name": "as-value",
+           "kind": "keyword",
+           "help": "machine-readable output"
+          }
+         ]
+        },
+        {
+         "name": "export",
+         "kind": "keyword",
+         "help": "dump the menu as commands"
+        }
+       ]
+      },
+      {
+       "name": "bonding",
+       "kind": "keyword",
+       "help": "link aggregation",
+       "children": [
+        {
+         "name": "add",
+         "kind": "keyword",
+         "help": "create an entry",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "interface name"
+          },
+          {
+           "name": "slaves",
+           "kind": "arg",
+           "type": "interface-list",
+           "help": "member ports"
+          },
+          {
+           "name": "mode",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "802.3ad",
+            "active-backup",
+            "balance-rr",
+            "balance-xor",
+            "broadcast",
+            "balance-tlb",
+            "balance-alb"
+           ],
+           "help": "bonding mode"
+          }
+         ]
+        },
+        {
+         "name": "set",
+         "kind": "keyword",
+         "help": "change an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          },
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "interface name"
+          },
+          {
+           "name": "slaves",
+           "kind": "arg",
+           "type": "interface-list",
+           "help": "member ports"
+          },
+          {
+           "name": "mode",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "802.3ad",
+            "active-backup",
+            "balance-rr",
+            "balance-xor",
+            "broadcast",
+            "balance-tlb",
+            "balance-alb"
+           ],
+           "help": "bonding mode"
+          }
+         ]
+        },
+        {
+         "name": "remove",
+         "kind": "keyword",
+         "help": "delete an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "enable",
+         "kind": "keyword",
+         "help": "enable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "disable",
+         "kind": "keyword",
+         "help": "disable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "comment",
+         "kind": "keyword",
+         "help": "set an entry comment",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "print",
+         "kind": "keyword",
+         "help": "show entries",
+         "children": [
+          {
+           "name": "detail",
+           "kind": "keyword",
+           "help": "full property listing"
+          },
+          {
+           "name": "count-only",
+           "kind": "keyword",
+           "help": "only the entry count"
+          },
+          {
+           "name": "terse",
+           "kind": "keyword",
+           "help": "one line per entry"
+          },
+          {
+           "name": "where",
+           "kind": "keyword",
+           "help": "filter by property"
+          },
+          {
+           "name": "as-value",
+           "kind": "keyword",
+           "help": "machine-readable output"
+          }
+         ]
+        },
+        {
+         "name": "export",
+         "kind": "keyword",
+         "help": "dump the menu as commands"
+        }
+       ]
+      },
+      {
+       "name": "wireguard",
+       "kind": "keyword",
+       "help": "WireGuard tunnels",
+       "children": [
+        {
+         "name": "add",
+         "kind": "keyword",
+         "help": "create an entry",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "interface name"
+          },
+          {
+           "name": "listen-port",
+           "kind": "arg",
+           "type": "int:1-65535",
+           "help": "UDP listen port"
+          },
+          {
+           "name": "mtu",
+           "kind": "arg",
+           "type": "int:68-65535",
+           "help": "MTU"
+          }
+         ]
+        },
+        {
+         "name": "set",
+         "kind": "keyword",
+         "help": "change an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          },
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "interface name"
+          },
+          {
+           "name": "listen-port",
+           "kind": "arg",
+           "type": "int:1-65535",
+           "help": "UDP listen port"
+          },
+          {
+           "name": "mtu",
+           "kind": "arg",
+           "type": "int:68-65535",
+           "help": "MTU"
+          }
+         ]
+        },
+        {
+         "name": "remove",
+         "kind": "keyword",
+         "help": "delete an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "enable",
+         "kind": "keyword",
+         "help": "enable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "disable",
+         "kind": "keyword",
+         "help": "disable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "comment",
+         "kind": "keyword",
+         "help": "set an entry comment",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "print",
+         "kind": "keyword",
+         "help": "show entries",
+         "children": [
+          {
+           "name": "detail",
+           "kind": "keyword",
+           "help": "full property listing"
+          },
+          {
+           "name": "count-only",
+           "kind": "keyword",
+           "help": "only the entry count"
+          },
+          {
+           "name": "terse",
+           "kind": "keyword",
+           "help": "one line per entry"
+          },
+          {
+           "name": "where",
+           "kind": "keyword",
+           "help": "filter by property"
+          },
+          {
+           "name": "as-value",
+           "kind": "keyword",
+           "help": "machine-readable output"
+          }
+         ]
+        },
+        {
+         "name": "export",
+         "kind": "keyword",
+         "help": "dump the menu as commands"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "routing",
+     "kind": "keyword",
+     "help": "dynamic routing",
+     "source_url": "https://help.mikrotik.com/docs/",
+     "children": [
+      {
+       "name": "ospf",
+       "kind": "keyword",
+       "help": "OSPF",
+       "children": [
+        {
+         "name": "instance",
+         "kind": "keyword",
+         "help": "OSPF instances",
+         "children": [
+          {
+           "name": "add",
+           "kind": "keyword",
+           "help": "create an entry",
+           "children": [
+            {
+             "name": "name",
+             "kind": "arg",
+             "type": "string",
+             "help": "instance name"
+            },
+            {
+             "name": "version",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "2",
+              "3"
+             ],
+             "help": "OSPF version"
+            },
+            {
+             "name": "vrf",
+             "kind": "arg",
+             "type": "string",
+             "help": "VRF"
+            },
+            {
+             "name": "router-id",
+             "kind": "arg",
+             "type": "ipv4",
+             "help": "router id"
+            },
+            {
+             "name": "originate-default",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "always",
+              "if-installed",
+              "never"
+             ],
+             "help": "default route origination"
+            },
+            {
+             "name": "redistribute",
+             "kind": "arg",
+             "type": "redist-list",
+             "help": "redistributed sources"
+            },
+            {
+             "name": "routing-table",
+             "kind": "arg",
+             "type": "string",
+             "help": "routing table"
+            },
+            {
+             "name": "in-filter-chain",
+             "kind": "arg",
+             "type": "string",
+             "help": "inbound filter chain"
+            },
+            {
+             "name": "out-filter-chain",
+             "kind": "arg",
+             "type": "string",
+             "help": "outbound filter chain"
+            }
+           ]
+          },
+          {
+           "name": "set",
+           "kind": "keyword",
+           "help": "change an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            },
+            {
+             "name": "name",
+             "kind": "arg",
+             "type": "string",
+             "help": "instance name"
+            },
+            {
+             "name": "version",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "2",
+              "3"
+             ],
+             "help": "OSPF version"
+            },
+            {
+             "name": "vrf",
+             "kind": "arg",
+             "type": "string",
+             "help": "VRF"
+            },
+            {
+             "name": "router-id",
+             "kind": "arg",
+             "type": "ipv4",
+             "help": "router id"
+            },
+            {
+             "name": "originate-default",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "always",
+              "if-installed",
+              "never"
+             ],
+             "help": "default route origination"
+            },
+            {
+             "name": "redistribute",
+             "kind": "arg",
+             "type": "redist-list",
+             "help": "redistributed sources"
+            },
+            {
+             "name": "routing-table",
+             "kind": "arg",
+             "type": "string",
+             "help": "routing table"
+            },
+            {
+             "name": "in-filter-chain",
+             "kind": "arg",
+             "type": "string",
+             "help": "inbound filter chain"
+            },
+            {
+             "name": "out-filter-chain",
+             "kind": "arg",
+             "type": "string",
+             "help": "outbound filter chain"
+            }
+           ]
+          },
+          {
+           "name": "remove",
+           "kind": "keyword",
+           "help": "delete an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "enable",
+           "kind": "keyword",
+           "help": "enable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "disable",
+           "kind": "keyword",
+           "help": "disable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "comment",
+           "kind": "keyword",
+           "help": "set an entry comment",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "print",
+           "kind": "keyword",
+           "help": "show entries",
+           "children": [
+            {
+             "name": "detail",
+             "kind": "keyword",
+             "help": "full property listing"
+            },
+            {
+             "name": "count-only",
+             "kind": "keyword",
+             "help": "only the entry count"
+            },
+            {
+             "name": "terse",
+             "kind": "keyword",
+             "help": "one line per entry"
+            },
+            {
+             "name": "where",
+             "kind": "keyword",
+             "help": "filter by property"
+            },
+            {
+             "name": "as-value",
+             "kind": "keyword",
+             "help": "machine-readable output"
+            }
+           ]
+          },
+          {
+           "name": "export",
+           "kind": "keyword",
+           "help": "dump the menu as commands"
+          }
+         ]
+        },
+        {
+         "name": "area",
+         "kind": "keyword",
+         "help": "OSPF areas",
+         "children": [
+          {
+           "name": "add",
+           "kind": "keyword",
+           "help": "create an entry",
+           "children": [
+            {
+             "name": "name",
+             "kind": "arg",
+             "type": "string",
+             "help": "area name"
+            },
+            {
+             "name": "instance",
+             "kind": "arg",
+             "type": "string",
+             "help": "owning instance"
+            },
+            {
+             "name": "area-id",
+             "kind": "arg",
+             "type": "ipv4",
+             "help": "area id"
+            },
+            {
+             "name": "type",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "default",
+              "stub",
+              "nssa"
+             ],
+             "help": "area type"
+            },
+            {
+             "name": "no-summaries",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "suppress summary LSAs"
+            },
+            {
+             "name": "default-cost",
+             "kind": "arg",
+             "type": "int:0-16777215",
+             "help": "default route cost in stub areas"
+            }
+           ]
+          },
+          {
+           "name": "set",
+           "kind": "keyword",
+           "help": "change an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            },
+            {
+             "name": "name",
+             "kind": "arg",
+             "type": "string",
+             "help": "area name"
+            },
+            {
+             "name": "instance",
+             "kind": "arg",
+             "type": "string",
+             "help": "owning instance"
+            },
+            {
+             "name": "area-id",
+             "kind": "arg",
+             "type": "ipv4",
+             "help": "area id"
+            },
+            {
+             "name": "type",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "default",
+              "stub",
+              "nssa"
+             ],
+             "help": "area type"
+            },
+            {
+             "name": "no-summaries",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "suppress summary LSAs"
+            },
+            {
+             "name": "default-cost",
+             "kind": "arg",
+             "type": "int:0-16777215",
+             "help": "default route cost in stub areas"
+            }
+           ]
+          },
+          {
+           "name": "remove",
+           "kind": "keyword",
+           "help": "delete an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "enable",
+           "kind": "keyword",
+           "help": "enable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "disable",
+           "kind": "keyword",
+           "help": "disable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "comment",
+           "kind": "keyword",
+           "help": "set an entry comment",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "print",
+           "kind": "keyword",
+           "help": "show entries",
+           "children": [
+            {
+             "name": "detail",
+             "kind": "keyword",
+             "help": "full property listing"
+            },
+            {
+             "name": "count-only",
+             "kind": "keyword",
+             "help": "only the entry count"
+            },
+            {
+             "name": "terse",
+             "kind": "keyword",
+             "help": "one line per entry"
+            },
+            {
+             "name": "where",
+             "kind": "keyword",
+             "help": "filter by property"
+            },
+            {
+             "name": "as-value",
+             "kind": "keyword",
+             "help": "machine-readable output"
+            }
+           ]
+          },
+          {
+           "name": "export",
+           "kind": "keyword",
+           "help": "dump the menu as commands"
+          }
+         ]
+        },
+        {
+         "name": "interface-template",
+         "kind": "keyword",
+         "help": "interfaces and networks per area",
+         "children": [
+          {
+           "name": "add",
+           "kind": "keyword",
+           "help": "create an entry",
+           "children": [
+            {
+             "name": "area",
+             "kind": "arg",
+             "type": "string",
+             "help": "area name"
+            },
+            {
+             "name": "interfaces",
+             "kind": "arg",
+             "type": "interface-list",
+             "help": "matching interfaces"
+            },
+            {
+             "name": "networks",
+             "kind": "arg",
+             "type": "ip-prefix-list",
+             "help": "matching networks"
+            },
+            {
+             "name": "type",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "broadcast",
+              "nbma",
+              "ptp",
+              "ptmp",
+              "ptp-unnumbered"
+             ],
+             "help": "network type"
+            },
+            {
+             "name": "cost",
+             "kind": "arg",
+             "type": "int:1-65535",
+             "help": "interface cost"
+            },
+            {
+             "name": "priority",
+             "kind": "arg",
+             "type": "int:0-255",
+             "help": "DR priority"
+            },
+            {
+             "name": "hello-interval",
+             "kind": "arg",
+             "type": "duration",
+             "help": "hello interval"
+            },
+            {
+             "name": "dead-interval",
+             "kind": "arg",
+             "type": "duration",
+             "help": "dead interval"
+            },
+            {
+             "name": "passive",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "no adjacencies"
+            },
+            {
+             "name": "auth",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "md5",
+              "sha1",
+              "sha256",
+              "sha384",
+              "sha512",
+              "simple"
+             ],
+             "help": "authentication"
+            },
+            {
+             "name": "auth-key",
+             "kind": "arg",
+             "type": "string",
+             "help": "authentication key"
+            },
+            {
+             "name": "use-bfd",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "BFD liveness"
+            }
+           ]
+          },
+          {
+           "name": "set",
+           "kind": "keyword",
+           "help": "change an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            },
+            {
+             "name": "area",
+             "kind": "arg",
+             "type": "string",
+             "help": "area name"
+            },
+            {
+             "name": "interfaces",
+             "kind": "arg",
+             "type": "interface-list",
+             "help": "matching interfaces"
+            },
+            {
+             "name": "networks",
+             "kind": "arg",
+             "type": "ip-prefix-list",
+             "help": "matching networks"
+            },
+            {
+             "name": "type",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "broadcast",
+              "nbma",
+              "ptp",
+              "ptmp",
+              "ptp-unnumbered"
+             ],
+             "help": "network type"
+            },
+            {
+             "name": "cost",
+             "kind": "arg",
+             "type": "int:1-65535",
+             "help": "interface cost"
+            },
+            {
+             "name": "priority",
+             "kind": "arg",
+             "type": "int:0-255",
+             "help": "DR priority"
+            },
+            {
+             "name": "hello-interval",
+             "kind": "arg",
+             "type": "duration",
+             "help": "hello interval"
+            },
+            {
+             "name": "dead-interval",
+             "kind": "arg",
+             "type": "duration",
+             "help": "dead interval"
+            },
+            {
+             "name": "passive",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "no adjacencies"
+            },
+            {
+             "name": "auth",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "md5",
+              "sha1",
+              "sha256",
+              "sha384",
+              "sha512",
+              "simple"
+             ],
+             "help": "authentication"
+            },
+            {
+             "name": "auth-key",
+             "kind": "arg",
+             "type": "string",
+             "help": "authentication key"
+            },
+            {
+             "name": "use-bfd",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "BFD liveness"
+            }
+           ]
+          },
+          {
+           "name": "remove",
+           "kind": "keyword",
+           "help": "delete an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "enable",
+           "kind": "keyword",
+           "help": "enable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "disable",
+           "kind": "keyword",
+           "help": "disable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "comment",
+           "kind": "keyword",
+           "help": "set an entry comment",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "print",
+           "kind": "keyword",
+           "help": "show entries",
+           "children": [
+            {
+             "name": "detail",
+             "kind": "keyword",
+             "help": "full property listing"
+            },
+            {
+             "name": "count-only",
+             "kind": "keyword",
+             "help": "only the entry count"
+            },
+            {
+             "name": "terse",
+             "kind": "keyword",
+             "help": "one line per entry"
+            },
+            {
+             "name": "where",
+             "kind": "keyword",
+             "help": "filter by property"
+            },
+            {
+             "name": "as-value",
+             "kind": "keyword",
+             "help": "machine-readable output"
+            }
+           ]
+          },
+          {
+           "name": "export",
+           "kind": "keyword",
+           "help": "dump the menu as commands"
+          }
+         ]
+        },
+        {
+         "name": "neighbor",
+         "kind": "keyword",
+         "help": "adjacencies",
+         "children": [
+          {
+           "name": "print",
+           "kind": "keyword",
+           "help": "show neighbors"
+          }
+         ]
+        },
+        {
+         "name": "lsa",
+         "kind": "keyword",
+         "help": "link state database",
+         "children": [
+          {
+           "name": "print",
+           "kind": "keyword",
+           "help": "show LSAs"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "bgp",
+       "kind": "keyword",
+       "help": "BGP",
+       "children": [
+        {
+         "name": "instance",
+         "kind": "keyword",
+         "help": "BGP instances",
+         "children": [
+          {
+           "name": "add",
+           "kind": "keyword",
+           "help": "create an entry",
+           "children": [
+            {
+             "name": "name",
+             "kind": "arg",
+             "type": "string",
+             "help": "instance name"
+            },
+            {
+             "name": "as",
+             "kind": "arg",
+             "type": "int:1-4294967295",
+             "help": "local AS number"
+            },
+            {
+             "name": "router-id",
+             "kind": "arg",
+             "type": "ipv4",
+             "help": "router id"
+            },
+            {
+             "name": "vrf",
+             "kind": "arg",
+             "type": "string",
+             "help": "VRF"
+            },
+            {
+             "name": "routing-table",
+             "kind": "arg",
+             "type": "string",
+             "help": "routing table"
+            },
+            {
+             "name": "cluster-id",
+             "kind": "arg",
+             "type": "ipv4",
+             "help": "route reflector cluster"
+            },
+            {
+             "name": "multipath",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "ECMP"
+            },
+            {
+             "name": "always-compare-med",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "compare MED across ASes"
+            },
+            {
+             "name": "ignore-as-path-len",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "ignore AS path length"
+            }
+           ]
+          },
+          {
+           "name": "set",
+           "kind": "keyword",
+           "help": "change an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            },
+            {
+             "name": "name",
+             "kind": "arg",
+             "type": "string",
+             "help": "instance name"
+            },
+            {
+             "name": "as",
+             "kind": "arg",
+             "type": "int:1-4294967295",
+             "help": "local AS number"
+            },
+            {
+             "name": "router-id",
+             "kind": "arg",
+             "type": "ipv4",
+             "help": "router id"
+            },
+            {
+             "name": "vrf",
+             "kind": "arg",
+             "type": "string",
+             "help": "VRF"
+            },
+            {
+             "name": "routing-table",
+             "kind": "arg",
+             "type": "string",
+             "help": "routing table"
+            },
+            {
+             "name": "cluster-id",
+             "kind": "arg",
+             "type": "ipv4",
+             "help": "route reflector cluster"
+            },
+            {
+             "name": "multipath",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "ECMP"
+            },
+            {
+             "name": "always-compare-med",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "compare MED across ASes"
+            },
+            {
+             "name": "ignore-as-path-len",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "ignore AS path length"
+            }
+           ]
+          },
+          {
+           "name": "remove",
+           "kind": "keyword",
+           "help": "delete an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "enable",
+           "kind": "keyword",
+           "help": "enable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "disable",
+           "kind": "keyword",
+           "help": "disable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "comment",
+           "kind": "keyword",
+           "help": "set an entry comment",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "print",
+           "kind": "keyword",
+           "help": "show entries",
+           "children": [
+            {
+             "name": "detail",
+             "kind": "keyword",
+             "help": "full property listing"
+            },
+            {
+             "name": "count-only",
+             "kind": "keyword",
+             "help": "only the entry count"
+            },
+            {
+             "name": "terse",
+             "kind": "keyword",
+             "help": "one line per entry"
+            },
+            {
+             "name": "where",
+             "kind": "keyword",
+             "help": "filter by property"
+            },
+            {
+             "name": "as-value",
+             "kind": "keyword",
+             "help": "machine-readable output"
+            }
+           ]
+          },
+          {
+           "name": "export",
+           "kind": "keyword",
+           "help": "dump the menu as commands"
+          }
+         ]
+        },
+        {
+         "name": "connection",
+         "kind": "keyword",
+         "help": "BGP peerings",
+         "children": [
+          {
+           "name": "add",
+           "kind": "keyword",
+           "help": "create an entry",
+           "children": [
+            {
+             "name": "name",
+             "kind": "arg",
+             "type": "string",
+             "help": "connection name"
+            },
+            {
+             "name": "instance",
+             "kind": "arg",
+             "type": "string",
+             "help": "BGP instance"
+            },
+            {
+             "name": "remote.address",
+             "kind": "arg",
+             "type": "ip-or-prefix",
+             "help": "peer address"
+            },
+            {
+             "name": "remote.as",
+             "kind": "arg",
+             "type": "int:1-4294967295",
+             "help": "peer AS"
+            },
+            {
+             "name": "remote.port",
+             "kind": "arg",
+             "type": "int:1-65535",
+             "help": "peer TCP port"
+            },
+            {
+             "name": "local.address",
+             "kind": "arg",
+             "type": "ip",
+             "help": "local address"
+            },
+            {
+             "name": "local.role",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "ebgp",
+              "ibgp",
+              "ibgp-rr",
+              "ibgp-rr-client",
+              "ebgp-customer",
+              "ebgp-peer",
+              "ebgp-provider",
+              "ebgp-rs",
+              "ebgp-rs-client"
+             ],
+             "help": "peering role"
+            },
+            {
+             "name": "templates",
+             "kind": "arg",
+             "type": "string",
+             "help": "inherit from template"
+            },
+            {
+             "name": "hold-time",
+             "kind": "arg",
+             "type": "duration",
+             "help": "hold time"
+            },
+            {
+             "name": "keepalive-time",
+             "kind": "arg",
+             "type": "duration",
+             "help": "keepalive time"
+            },
+            {
+             "name": "multihop",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "eBGP multihop"
+            },
+            {
+             "name": "use-bfd",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "BFD liveness"
+            },
+            {
+             "name": "tcp-md5-key",
+             "kind": "arg",
+             "type": "string",
+             "help": "TCP MD5 key"
+            },
+            {
+             "name": "afi",
+             "kind": "arg",
+             "type": "afi-list",
+             "help": "address families"
+            },
+            {
+             "name": "output.network",
+             "kind": "arg",
+             "type": "string",
+             "help": "address list to originate"
+            },
+            {
+             "name": "output.redistribute",
+             "kind": "arg",
+             "type": "redist-list",
+             "help": "redistributed sources"
+            },
+            {
+             "name": "output.default-originate",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "always",
+              "if-installed",
+              "never"
+             ],
+             "help": "default route origination"
+            },
+            {
+             "name": "output.filter-chain",
+             "kind": "arg",
+             "type": "string",
+             "help": "outbound filter chain"
+            },
+            {
+             "name": "input.filter",
+             "kind": "arg",
+             "type": "string",
+             "help": "inbound filter chain"
+            },
+            {
+             "name": "listen",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "accept incoming sessions"
+            },
+            {
+             "name": "connect",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "initiate sessions"
+            }
+           ]
+          },
+          {
+           "name": "set",
+           "kind": "keyword",
+           "help": "change an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            },
+            {
+             "name": "name",
+             "kind": "arg",
+             "type": "string",
+             "help": "connection name"
+            },
+            {
+             "name": "instance",
+             "kind": "arg",
+             "type": "string",
+             "help": "BGP instance"
+            },
+            {
+             "name": "remote.address",
+             "kind": "arg",
+             "type": "ip-or-prefix",
+             "help": "peer address"
+            },
+            {
+             "name": "remote.as",
+             "kind": "arg",
+             "type": "int:1-4294967295",
+             "help": "peer AS"
+            },
+            {
+             "name": "remote.port",
+             "kind": "arg",
+             "type": "int:1-65535",
+             "help": "peer TCP port"
+            },
+            {
+             "name": "local.address",
+             "kind": "arg",
+             "type": "ip",
+             "help": "local address"
+            },
+            {
+             "name": "local.role",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "ebgp",
+              "ibgp",
+              "ibgp-rr",
+              "ibgp-rr-client",
+              "ebgp-customer",
+              "ebgp-peer",
+              "ebgp-provider",
+              "ebgp-rs",
+              "ebgp-rs-client"
+             ],
+             "help": "peering role"
+            },
+            {
+             "name": "templates",
+             "kind": "arg",
+             "type": "string",
+             "help": "inherit from template"
+            },
+            {
+             "name": "hold-time",
+             "kind": "arg",
+             "type": "duration",
+             "help": "hold time"
+            },
+            {
+             "name": "keepalive-time",
+             "kind": "arg",
+             "type": "duration",
+             "help": "keepalive time"
+            },
+            {
+             "name": "multihop",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "eBGP multihop"
+            },
+            {
+             "name": "use-bfd",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "BFD liveness"
+            },
+            {
+             "name": "tcp-md5-key",
+             "kind": "arg",
+             "type": "string",
+             "help": "TCP MD5 key"
+            },
+            {
+             "name": "afi",
+             "kind": "arg",
+             "type": "afi-list",
+             "help": "address families"
+            },
+            {
+             "name": "output.network",
+             "kind": "arg",
+             "type": "string",
+             "help": "address list to originate"
+            },
+            {
+             "name": "output.redistribute",
+             "kind": "arg",
+             "type": "redist-list",
+             "help": "redistributed sources"
+            },
+            {
+             "name": "output.default-originate",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "always",
+              "if-installed",
+              "never"
+             ],
+             "help": "default route origination"
+            },
+            {
+             "name": "output.filter-chain",
+             "kind": "arg",
+             "type": "string",
+             "help": "outbound filter chain"
+            },
+            {
+             "name": "input.filter",
+             "kind": "arg",
+             "type": "string",
+             "help": "inbound filter chain"
+            },
+            {
+             "name": "listen",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "accept incoming sessions"
+            },
+            {
+             "name": "connect",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "initiate sessions"
+            }
+           ]
+          },
+          {
+           "name": "remove",
+           "kind": "keyword",
+           "help": "delete an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "enable",
+           "kind": "keyword",
+           "help": "enable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "disable",
+           "kind": "keyword",
+           "help": "disable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "comment",
+           "kind": "keyword",
+           "help": "set an entry comment",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "print",
+           "kind": "keyword",
+           "help": "show entries",
+           "children": [
+            {
+             "name": "detail",
+             "kind": "keyword",
+             "help": "full property listing"
+            },
+            {
+             "name": "count-only",
+             "kind": "keyword",
+             "help": "only the entry count"
+            },
+            {
+             "name": "terse",
+             "kind": "keyword",
+             "help": "one line per entry"
+            },
+            {
+             "name": "where",
+             "kind": "keyword",
+             "help": "filter by property"
+            },
+            {
+             "name": "as-value",
+             "kind": "keyword",
+             "help": "machine-readable output"
+            }
+           ]
+          },
+          {
+           "name": "export",
+           "kind": "keyword",
+           "help": "dump the menu as commands"
+          }
+         ]
+        },
+        {
+         "name": "template",
+         "kind": "keyword",
+         "help": "peering templates",
+         "children": [
+          {
+           "name": "add",
+           "kind": "keyword",
+           "help": "create an entry",
+           "children": [
+            {
+             "name": "name",
+             "kind": "arg",
+             "type": "string",
+             "help": "template name"
+            },
+            {
+             "name": "as",
+             "kind": "arg",
+             "type": "int:1-4294967295",
+             "help": "local AS number"
+            },
+            {
+             "name": "afi",
+             "kind": "arg",
+             "type": "afi-list",
+             "help": "address families"
+            },
+            {
+             "name": "hold-time",
+             "kind": "arg",
+             "type": "duration",
+             "help": "hold time"
+            }
+           ]
+          },
+          {
+           "name": "set",
+           "kind": "keyword",
+           "help": "change an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            },
+            {
+             "name": "name",
+             "kind": "arg",
+             "type": "string",
+             "help": "template name"
+            },
+            {
+             "name": "as",
+             "kind": "arg",
+             "type": "int:1-4294967295",
+             "help": "local AS number"
+            },
+            {
+             "name": "afi",
+             "kind": "arg",
+             "type": "afi-list",
+             "help": "address families"
+            },
+            {
+             "name": "hold-time",
+             "kind": "arg",
+             "type": "duration",
+             "help": "hold time"
+            }
+           ]
+          },
+          {
+           "name": "remove",
+           "kind": "keyword",
+           "help": "delete an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "enable",
+           "kind": "keyword",
+           "help": "enable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "disable",
+           "kind": "keyword",
+           "help": "disable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "comment",
+           "kind": "keyword",
+           "help": "set an entry comment",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "print",
+           "kind": "keyword",
+           "help": "show entries",
+           "children": [
+            {
+             "name": "detail",
+             "kind": "keyword",
+             "help": "full property listing"
+            },
+            {
+             "name": "count-only",
+             "kind": "keyword",
+             "help": "only the entry count"
+            },
+            {
+             "name": "terse",
+             "kind": "keyword",
+             "help": "one line per entry"
+            },
+            {
+             "name": "where",
+             "kind": "keyword",
+             "help": "filter by property"
+            },
+            {
+             "name": "as-value",
+             "kind": "keyword",
+             "help": "machine-readable output"
+            }
+           ]
+          },
+          {
+           "name": "export",
+           "kind": "keyword",
+           "help": "dump the menu as commands"
+          }
+         ]
+        },
+        {
+         "name": "session",
+         "kind": "keyword",
+         "help": "established sessions",
+         "children": [
+          {
+           "name": "print",
+           "kind": "keyword",
+           "help": "show sessions"
+          }
+         ]
+        },
+        {
+         "name": "vpn",
+         "kind": "keyword",
+         "help": "VPN route targets",
+         "children": [
+          {
+           "name": "add",
+           "kind": "keyword",
+           "help": "create an entry",
+           "children": [
+            {
+             "name": "name",
+             "kind": "arg",
+             "type": "string",
+             "help": "VPN name"
+            },
+            {
+             "name": "route-distinguisher",
+             "kind": "arg",
+             "type": "rd",
+             "help": "route distinguisher"
+            },
+            {
+             "name": "vrf",
+             "kind": "arg",
+             "type": "string",
+             "help": "VRF"
+            },
+            {
+             "name": "import.route-targets",
+             "kind": "arg",
+             "type": "rt-list",
+             "help": "imported targets"
+            },
+            {
+             "name": "export.route-targets",
+             "kind": "arg",
+             "type": "rt-list",
+             "help": "exported targets"
+            }
+           ]
+          },
+          {
+           "name": "set",
+           "kind": "keyword",
+           "help": "change an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            },
+            {
+             "name": "name",
+             "kind": "arg",
+             "type": "string",
+             "help": "VPN name"
+            },
+            {
+             "name": "route-distinguisher",
+             "kind": "arg",
+             "type": "rd",
+             "help": "route distinguisher"
+            },
+            {
+             "name": "vrf",
+             "kind": "arg",
+             "type": "string",
+             "help": "VRF"
+            },
+            {
+             "name": "import.route-targets",
+             "kind": "arg",
+             "type": "rt-list",
+             "help": "imported targets"
+            },
+            {
+             "name": "export.route-targets",
+             "kind": "arg",
+             "type": "rt-list",
+             "help": "exported targets"
+            }
+           ]
+          },
+          {
+           "name": "remove",
+           "kind": "keyword",
+           "help": "delete an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "enable",
+           "kind": "keyword",
+           "help": "enable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "disable",
+           "kind": "keyword",
+           "help": "disable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "comment",
+           "kind": "keyword",
+           "help": "set an entry comment",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "print",
+           "kind": "keyword",
+           "help": "show entries",
+           "children": [
+            {
+             "name": "detail",
+             "kind": "keyword",
+             "help": "full property listing"
+            },
+            {
+             "name": "count-only",
+             "kind": "keyword",
+             "help": "only the entry count"
+            },
+            {
+             "name": "terse",
+             "kind": "keyword",
+             "help": "one line per entry"
+            },
+            {
+             "name": "where",
+             "kind": "keyword",
+             "help": "filter by property"
+            },
+            {
+             "name": "as-value",
+             "kind": "keyword",
+             "help": "machine-readable output"
+            }
+           ]
+          },
+          {
+           "name": "export",
+           "kind": "keyword",
+           "help": "dump the menu as commands"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "filter",
+       "kind": "keyword",
+       "help": "routing filter rules",
+       "children": [
+        {
+         "name": "rule",
+         "kind": "keyword",
+         "help": "filter rule",
+         "children": [
+          {
+           "name": "add",
+           "kind": "keyword",
+           "help": "create an entry",
+           "children": [
+            {
+             "name": "chain",
+             "kind": "arg",
+             "type": "string",
+             "help": "chain name"
+            },
+            {
+             "name": "rule",
+             "kind": "arg",
+             "type": "string",
+             "help": "rule body"
+            }
+           ]
+          },
+          {
+           "name": "set",
+           "kind": "keyword",
+           "help": "change an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            },
+            {
+             "name": "chain",
+             "kind": "arg",
+             "type": "string",
+             "help": "chain name"
+            },
+            {
+             "name": "rule",
+             "kind": "arg",
+             "type": "string",
+             "help": "rule body"
+            }
+           ]
+          },
+          {
+           "name": "remove",
+           "kind": "keyword",
+           "help": "delete an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "enable",
+           "kind": "keyword",
+           "help": "enable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "disable",
+           "kind": "keyword",
+           "help": "disable an entry",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "comment",
+           "kind": "keyword",
+           "help": "set an entry comment",
+           "children": [
+            {
+             "name": "numbers",
+             "kind": "arg",
+             "type": "item-ref",
+             "help": "entry numbers, ids or [ find ... ]"
+            }
+           ]
+          },
+          {
+           "name": "print",
+           "kind": "keyword",
+           "help": "show entries",
+           "children": [
+            {
+             "name": "detail",
+             "kind": "keyword",
+             "help": "full property listing"
+            },
+            {
+             "name": "count-only",
+             "kind": "keyword",
+             "help": "only the entry count"
+            },
+            {
+             "name": "terse",
+             "kind": "keyword",
+             "help": "one line per entry"
+            },
+            {
+             "name": "where",
+             "kind": "keyword",
+             "help": "filter by property"
+            },
+            {
+             "name": "as-value",
+             "kind": "keyword",
+             "help": "machine-readable output"
+            }
+           ]
+          },
+          {
+           "name": "export",
+           "kind": "keyword",
+           "help": "dump the menu as commands"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "table",
+       "kind": "keyword",
+       "help": "routing tables",
+       "children": [
+        {
+         "name": "add",
+         "kind": "keyword",
+         "help": "create an entry",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "table name"
+          },
+          {
+           "name": "fib",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "install into the FIB"
+          }
+         ]
+        },
+        {
+         "name": "set",
+         "kind": "keyword",
+         "help": "change an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          },
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "table name"
+          },
+          {
+           "name": "fib",
+           "kind": "arg",
+           "type": "enum",
+           "enum": [
+            "yes",
+            "no"
+           ],
+           "help": "install into the FIB"
+          }
+         ]
+        },
+        {
+         "name": "remove",
+         "kind": "keyword",
+         "help": "delete an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "enable",
+         "kind": "keyword",
+         "help": "enable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "disable",
+         "kind": "keyword",
+         "help": "disable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "comment",
+         "kind": "keyword",
+         "help": "set an entry comment",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "print",
+         "kind": "keyword",
+         "help": "show entries",
+         "children": [
+          {
+           "name": "detail",
+           "kind": "keyword",
+           "help": "full property listing"
+          },
+          {
+           "name": "count-only",
+           "kind": "keyword",
+           "help": "only the entry count"
+          },
+          {
+           "name": "terse",
+           "kind": "keyword",
+           "help": "one line per entry"
+          },
+          {
+           "name": "where",
+           "kind": "keyword",
+           "help": "filter by property"
+          },
+          {
+           "name": "as-value",
+           "kind": "keyword",
+           "help": "machine-readable output"
+          }
+         ]
+        },
+        {
+         "name": "export",
+         "kind": "keyword",
+         "help": "dump the menu as commands"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "system",
+     "kind": "keyword",
+     "help": "system settings",
+     "source_url": "https://help.mikrotik.com/docs/",
+     "children": [
+      {
+       "name": "identity",
+       "kind": "keyword",
+       "help": "device name",
+       "children": [
+        {
+         "name": "set",
+         "kind": "keyword",
+         "help": "change the name",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "identity"
+          }
+         ]
+        },
+        {
+         "name": "print",
+         "kind": "keyword",
+         "help": "show identity"
+        }
+       ]
+      },
+      {
+       "name": "resource",
+       "kind": "keyword",
+       "help": "CPU, memory, uptime",
+       "children": [
+        {
+         "name": "print",
+         "kind": "keyword",
+         "help": "show resources"
+        }
+       ]
+      },
+      {
+       "name": "clock",
+       "kind": "keyword",
+       "help": "date and time",
+       "children": [
+        {
+         "name": "print",
+         "kind": "keyword",
+         "help": "show clock"
+        },
+        {
+         "name": "set",
+         "kind": "keyword",
+         "help": "change clock",
+         "children": [
+          {
+           "name": "time-zone-name",
+           "kind": "arg",
+           "type": "string",
+           "help": "zone name"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "reboot",
+       "kind": "keyword",
+       "help": "restart the router"
+      },
+      {
+       "name": "backup",
+       "kind": "keyword",
+       "help": "configuration backups",
+       "children": [
+        {
+         "name": "save",
+         "kind": "keyword",
+         "help": "write a backup file",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "file name"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "reset-configuration",
+       "kind": "keyword",
+       "help": "wipe configuration"
+      },
+      {
+       "name": "package",
+       "kind": "keyword",
+       "help": "installed packages",
+       "children": [
+        {
+         "name": "print",
+         "kind": "keyword",
+         "help": "list packages"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "queue",
+     "kind": "keyword",
+     "help": "traffic shaping",
+     "source_url": "https://help.mikrotik.com/docs/",
+     "children": [
+      {
+       "name": "simple",
+       "kind": "keyword",
+       "help": "per-target queues",
+       "children": [
+        {
+         "name": "add",
+         "kind": "keyword",
+         "help": "create an entry",
+         "children": [
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "queue name"
+          },
+          {
+           "name": "target",
+           "kind": "arg",
+           "type": "ip-or-prefix-list",
+           "help": "matched targets"
+          },
+          {
+           "name": "max-limit",
+           "kind": "arg",
+           "type": "rate",
+           "help": "upload/download limit"
+          }
+         ]
+        },
+        {
+         "name": "set",
+         "kind": "keyword",
+         "help": "change an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          },
+          {
+           "name": "name",
+           "kind": "arg",
+           "type": "string",
+           "help": "queue name"
+          },
+          {
+           "name": "target",
+           "kind": "arg",
+           "type": "ip-or-prefix-list",
+           "help": "matched targets"
+          },
+          {
+           "name": "max-limit",
+           "kind": "arg",
+           "type": "rate",
+           "help": "upload/download limit"
+          }
+         ]
+        },
+        {
+         "name": "remove",
+         "kind": "keyword",
+         "help": "delete an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "enable",
+         "kind": "keyword",
+         "help": "enable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "disable",
+         "kind": "keyword",
+         "help": "disable an entry",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "comment",
+         "kind": "keyword",
+         "help": "set an entry comment",
+         "children": [
+          {
+           "name": "numbers",
+           "kind": "arg",
+           "type": "item-ref",
+           "help": "entry numbers, ids or [ find ... ]"
+          }
+         ]
+        },
+        {
+         "name": "print",
+         "kind": "keyword",
+         "help": "show entries",
+         "children": [
+          {
+           "name": "detail",
+           "kind": "keyword",
+           "help": "full property listing"
+          },
+          {
+           "name": "count-only",
+           "kind": "keyword",
+           "help": "only the entry count"
+          },
+          {
+           "name": "terse",
+           "kind": "keyword",
+           "help": "one line per entry"
+          },
+          {
+           "name": "where",
+           "kind": "keyword",
+           "help": "filter by property"
+          },
+          {
+           "name": "as-value",
+           "kind": "keyword",
+           "help": "machine-readable output"
+          }
+         ]
+        },
+        {
+         "name": "export",
+         "kind": "keyword",
+         "help": "dump the menu as commands"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "tool",
+     "kind": "keyword",
+     "help": "diagnostics",
+     "source_url": "https://help.mikrotik.com/docs/",
+     "children": [
+      {
+       "name": "traceroute",
+       "kind": "keyword",
+       "help": "trace the path to a host",
+       "children": [
+        {
+         "name": "address",
+         "kind": "arg",
+         "type": "ip-or-host",
+         "help": "target host"
+        }
+       ]
+      },
+      {
+       "name": "ping",
+       "kind": "keyword",
+       "help": "ICMP echo",
+       "children": [
+        {
+         "name": "address",
+         "kind": "arg",
+         "type": "ip-or-host",
+         "help": "target host"
+        }
+       ]
+      },
+      {
+       "name": "bandwidth-test",
+       "kind": "keyword",
+       "help": "throughput test",
+       "children": [
+        {
+         "name": "address",
+         "kind": "arg",
+         "type": "ip-or-host",
+         "help": "target host"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "user",
+     "kind": "keyword",
+     "help": "local users",
+     "source_url": "https://help.mikrotik.com/docs/",
+     "children": [
+      {
+       "name": "add",
+       "kind": "keyword",
+       "help": "create an entry",
+       "children": [
+        {
+         "name": "name",
+         "kind": "arg",
+         "type": "string",
+         "help": "user name"
+        },
+        {
+         "name": "password",
+         "kind": "arg",
+         "type": "string",
+         "help": "password"
+        },
+        {
+         "name": "group",
+         "kind": "arg",
+         "type": "enum",
+         "enum": [
+          "read",
+          "write",
+          "full"
+         ],
+         "help": "permission group"
+        }
+       ]
+      },
+      {
+       "name": "set",
+       "kind": "keyword",
+       "help": "change an entry",
+       "children": [
+        {
+         "name": "numbers",
+         "kind": "arg",
+         "type": "item-ref",
+         "help": "entry numbers, ids or [ find ... ]"
+        },
+        {
+         "name": "name",
+         "kind": "arg",
+         "type": "string",
+         "help": "user name"
+        },
+        {
+         "name": "password",
+         "kind": "arg",
+         "type": "string",
+         "help": "password"
+        },
+        {
+         "name": "group",
+         "kind": "arg",
+         "type": "enum",
+         "enum": [
+          "read",
+          "write",
+          "full"
+         ],
+         "help": "permission group"
+        }
+       ]
+      },
+      {
+       "name": "remove",
+       "kind": "keyword",
+       "help": "delete an entry",
+       "children": [
+        {
+         "name": "numbers",
+         "kind": "arg",
+         "type": "item-ref",
+         "help": "entry numbers, ids or [ find ... ]"
+        }
+       ]
+      },
+      {
+       "name": "enable",
+       "kind": "keyword",
+       "help": "enable an entry",
+       "children": [
+        {
+         "name": "numbers",
+         "kind": "arg",
+         "type": "item-ref",
+         "help": "entry numbers, ids or [ find ... ]"
+        }
+       ]
+      },
+      {
+       "name": "disable",
+       "kind": "keyword",
+       "help": "disable an entry",
+       "children": [
+        {
+         "name": "numbers",
+         "kind": "arg",
+         "type": "item-ref",
+         "help": "entry numbers, ids or [ find ... ]"
+        }
+       ]
+      },
+      {
+       "name": "comment",
+       "kind": "keyword",
+       "help": "set an entry comment",
+       "children": [
+        {
+         "name": "numbers",
+         "kind": "arg",
+         "type": "item-ref",
+         "help": "entry numbers, ids or [ find ... ]"
+        }
+       ]
+      },
+      {
+       "name": "print",
+       "kind": "keyword",
+       "help": "show entries",
+       "children": [
+        {
+         "name": "detail",
+         "kind": "keyword",
+         "help": "full property listing"
+        },
+        {
+         "name": "count-only",
+         "kind": "keyword",
+         "help": "only the entry count"
+        },
+        {
+         "name": "terse",
+         "kind": "keyword",
+         "help": "one line per entry"
+        },
+        {
+         "name": "where",
+         "kind": "keyword",
+         "help": "filter by property"
+        },
+        {
+         "name": "as-value",
+         "kind": "keyword",
+         "help": "machine-readable output"
+        }
+       ]
+      },
+      {
+       "name": "export",
+       "kind": "keyword",
+       "help": "dump the menu as commands"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

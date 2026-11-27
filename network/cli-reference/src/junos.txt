@@ -1,0 +1,469 @@
+@dialect junos
+@mode oper
+@src https://www.juniper.net/documentation/
+show | display system state
+  version | software version
+  interfaces | interface state
+    terse | one line per interface
+    brief | short detail
+    extensive | full detail
+    <interface:interface> | one interface
+  route | routing tables
+    <prefix:ipv4-or-ipv6-prefix> | one destination
+    protocol | routes of one protocol
+      <protocol:enum:direct,local,static,ospf,bgp,isis,rip,aggregate> | protocol
+    table | one routing table
+      <table:string> | table name
+    summary | route counts
+    terse | one line per route
+  ospf | OSPF state
+    neighbor | adjacency table
+    interface | OSPF interfaces
+    database | link state database
+    overview | process summary
+    route | OSPF routes
+  bgp | BGP state
+    summary | peer summary
+    neighbor | peer detail
+      <neighbor:ip> | one peer
+    group | peer groups
+  arp | ARP table
+    no-resolve | skip name lookups
+  configuration | candidate or active configuration
+    <path:line> | hierarchy path
+  system | system information
+    uptime | boot time and load
+    storage | file system usage
+    users | logged in users
+    alarms | system alarms
+  chassis | hardware state
+    hardware | installed parts
+    environment | power, fans, temperature
+    routing-engine | RE status
+  lldp | LLDP state
+    neighbors | discovered neighbors
+  bfd | BFD state
+    session | session table
+  vlans | VLAN table
+  ethernet-switching | Layer 2 state
+    table | MAC table
+  log | log file
+    <file:string> | file name
+  mpls | MPLS state
+    lsp | label-switched paths
+  policy | routing policies
+  firewall | firewall counters
+  security | security state
+  vrrp | VRRP state
+    brief | one line per group
+ping | send ICMP echo
+  <destination:ip-or-host> | target
+    count | probe count
+      <count:int:1-2000000000> | probes
+    size | payload size
+      <bytes:int:0-65468> | bytes
+    source | source address
+      <source:ip> | address
+    routing-instance | VRF or instance
+      <name:string> | instance name
+    rapid | send quickly
+    no-resolve | do not resolve names
+traceroute | trace the route
+  <destination:ip-or-host> | target
+    no-resolve | do not resolve names
+configure | enter configuration mode
+  exclusive | lock the candidate
+  private | private candidate copy
+request | system operations
+  system | system actions
+    reboot | restart
+    halt | shut down
+    zeroize | erase configuration
+    software | software management
+      add | install a package
+clear | reset counters and state
+  interfaces | interface counters
+    statistics | counters
+  ospf | OSPF state
+    neighbor | adjacencies
+  bgp | BGP state
+    neighbor | sessions
+  arp | ARP table
+  log | clear a log
+monitor | live output
+  traffic | packet capture
+    interface | capture interface
+      <interface:interface> | interface name
+  interface | live counters
+    <interface:interface> | interface name
+file | file operations
+  list | list files
+  show | display a file
+    <file:string> | path
+quit | leave the session
+exit | leave the session
+set | set CLI properties
+  cli | CLI behaviour
+    screen-length | lines per page
+      <lines:int:0-100000> | lines, 0 disables paging
+    timestamp | print timestamps
+@mode config
+@src https://www.juniper.net/documentation/
+set | add or change a statement
+  system | system settings
+    host-name | device name
+      <name:string> | name
+    domain-name | DNS domain
+      <domain:string> | domain
+    name-server | resolver
+      <address:ip> | address
+    time-zone | zone
+      <zone:string> | zone name
+    root-authentication | root password
+      plain-text-password | enter a password
+      encrypted-password | hashed password
+        <hash:string> | hash
+    login | user accounts
+      user | user definition
+        <name:string> | user name
+          class | permission class
+            <class:enum:super-user,operator,read-only,unauthorized> | class
+          authentication | credentials
+            encrypted-password | hashed password
+              <hash:string> | hash
+            plain-text-password | enter a password
+    services | management services
+      ssh | SSH server
+      telnet | Telnet server
+      netconf | NETCONF
+        ssh | NETCONF over SSH
+      web-management | web UI
+    ntp | NTP
+      server | NTP server
+        <address:ip-or-host> | server
+    syslog | system logging
+      host | remote log host
+        <address:ip-or-host> | host
+      file | local log file
+        <name:string> | file name
+  interfaces | interface settings
+    <interface:interface> | interface name
+      description | description
+        <text:string> | text
+      disable | administratively disable
+      mtu | MTU
+        <bytes:int:256-9192> | bytes
+      vlan-tagging | enable 802.1Q tags
+      speed | port speed
+        <speed:enum:10m,100m,1g,10g,25g,40g,100g> | speed
+      gigether-options | Ethernet options
+        802.3ad | join an aggregate
+          <aggregate:interface> | ae interface
+      aggregated-ether-options | LAG options
+        lacp | LACP
+          active | initiate LACP
+          passive | wait for LACP
+      unit | logical interface
+        <unit:int:0-16385> | unit number
+          description | description
+            <text:string> | text
+          vlan-id | VLAN id
+            <vlan-id:int:1-4094> | VLAN id
+          disable | disable the unit
+          family | protocol family
+            inet | IPv4
+              address | interface address
+                <prefix:ipv4-prefix> | address with prefix length
+                  primary | preferred source
+                  preferred | preferred on the subnet
+                  vrrp-group | VRRP group
+                    <group:int:0-255> | group id
+                      virtual-address | virtual IP
+                        <address:ipv4> | address
+                      priority | priority
+                        <priority:int:1-255> | priority
+              filter | apply a firewall filter
+                input | inbound
+                  <filter:string> | filter name
+                output | outbound
+                  <filter:string> | filter name
+              dhcp | DHCP client
+            inet6 | IPv6
+              address | interface address
+                <prefix:ipv6-prefix> | address with prefix length
+            iso | IS-IS
+            mpls | MPLS
+            ethernet-switching | Layer 2 switching
+              interface-mode | port mode
+                <mode:enum:access,trunk> | mode
+              vlan | VLAN membership
+                members | member VLANs
+                  <vlans:string> | VLAN names or ids
+  routing-options | routing settings
+    router-id | router id
+      <router-id:ipv4> | address
+    autonomous-system | local AS
+      <asn:int:1-4294967295> | AS number
+    static | static routes
+      route | one route
+        <prefix:ip-prefix> | destination
+          next-hop | next hop
+            <next-hop:ip> | address
+          discard | drop silently
+          reject | drop and reply unreachable
+          preference | route preference
+            <preference:int:0-4294967295> | preference
+          qualified-next-hop | next hop with its own preference
+            <next-hop:ip> | address
+    forwarding-table | forwarding table options
+      export | load-balance policy
+        <policy:string> | policy name
+    rib | routing table
+      <name:string> | table name
+  protocols | routing protocols
+    ospf | OSPF
+      area | area
+        <area:ipv4-or-int> | area id
+          interface | interface in the area
+            <interface:interface> | interface name
+              metric | interface cost
+                <metric:int:1-65535> | cost
+              priority | DR priority
+                <priority:int:0-255> | priority
+              passive | no adjacencies
+              hello-interval | hello interval
+                <seconds:int:1-255> | seconds
+              dead-interval | dead interval
+                <seconds:int:1-65535> | seconds
+              interface-type | network type
+                <type:enum:p2p,nbma,p2mp> | type
+              authentication | authentication
+                md5 | MD5
+                  <key-id:int:0-255> | key id
+          stub | stub area
+            default-metric | default route cost
+              <metric:int:1-16777215> | cost
+            no-summaries | totally stubby
+          nssa | not-so-stubby area
+          area-range | summarise prefixes
+            <prefix:ipv4-prefix> | range
+      reference-bandwidth | cost reference
+        <bandwidth:string> | e.g. 100g
+      export | redistribution policy
+        <policy:string> | policy name
+      import | import policy
+        <policy:string> | policy name
+    ospf3 | OSPFv3
+      realm | address family realm
+        <realm:enum:ipv4-unicast,ipv6-unicast> | realm
+    bgp | BGP
+      group | peer group
+        <name:string> | group name
+          type | session type
+            <type:enum:internal,external> | type
+          peer-as | remote AS
+            <asn:int:1-4294967295> | AS number
+          local-address | source address
+            <address:ip> | address
+          neighbor | peer
+            <address:ip> | peer address
+              description | peer description
+                <text:string> | text
+              peer-as | remote AS
+                <asn:int:1-4294967295> | AS number
+              authentication-key | MD5 key
+                <key:string> | key
+          import | inbound policy
+            <policy:string> | policy name
+          export | outbound policy
+            <policy:string> | policy name
+          family | address family
+            inet | IPv4
+              unicast | unicast
+            inet6 | IPv6
+              unicast | unicast
+          multihop | eBGP multihop
+            ttl | hop limit
+              <ttl:int:1-255> | ttl
+          hold-time | hold time
+            <seconds:int:3-65535> | seconds
+          cluster | route reflector cluster id
+            <cluster-id:ipv4> | cluster id
+          multipath | ECMP
+          bfd-liveness-detection | BFD
+            minimum-interval | probe interval
+              <ms:int:1-255000> | milliseconds
+      local-as | local AS override
+        <asn:int:1-4294967295> | AS number
+    isis | IS-IS
+      interface | IS-IS interface
+        <interface:interface> | interface name
+    lldp | LLDP
+      interface | LLDP interface
+        <interface:interface-or-all> | interface name
+    rstp | rapid spanning tree
+      bridge-priority | priority
+        <priority:int:0-61440> | priority
+      interface | port
+        <interface:interface> | interface name
+          edge | edge port
+    mpls | MPLS
+      interface | MPLS interface
+        <interface:interface> | interface name
+    ldp | LDP
+      interface | LDP interface
+        <interface:interface> | interface name
+    bfd | BFD options
+  policy-options | routing policy
+    policy-statement | policy
+      <name:string> | policy name
+        term | policy term
+          <name:string> | term name
+            from | match conditions
+              protocol | route source
+                <protocol:enum:direct,static,ospf,bgp,isis,local> | protocol
+              route-filter | prefix filter
+                <prefix:ip-prefix> | prefix
+                  exact | exactly this prefix
+                  orlonger | prefix and longer
+                  longer | longer prefixes
+                  upto | up to a length
+                    <length:string> | e.g. /24
+              prefix-list | named prefix list
+                <name:string> | list name
+              neighbor | peer address
+                <address:ip> | address
+              community | community match
+                <name:string> | community name
+            then | actions
+              accept | accept the route
+              reject | reject the route
+              next | continue with next policy
+              local-preference | set local preference
+                <value:int:0-4294967295> | value
+              metric | set MED
+                <value:int:0-4294967295> | value
+              community | modify communities
+                add | add a community
+                  <name:string> | community name
+                set | replace communities
+                  <name:string> | community name
+              next-hop | set next hop
+                self | this router
+                <address:ip> | address
+    prefix-list | named prefixes
+      <name:string> | list name
+        <prefix:ip-prefix> | prefix
+    community | named community
+      <name:string> | community name
+        members | community values
+          <value:string> | e.g. 65000:100
+  firewall | stateless filters
+    family | address family
+      inet | IPv4
+        filter | filter
+          <name:string> | filter name
+            term | filter term
+              <name:string> | term name
+                from | match conditions
+                  source-address | source match
+                    <prefix:ipv4-prefix> | prefix
+                  destination-address | destination match
+                    <prefix:ipv4-prefix> | prefix
+                  protocol | IP protocol
+                    <protocol:string> | name or number
+                  destination-port | destination port
+                    <port:string> | name or number
+                then | actions
+                  accept | permit
+                  discard | drop silently
+                  reject | drop and reply
+                  count | count matches
+                    <name:string> | counter name
+      inet6 | IPv6
+        filter | filter
+          <name:string> | filter name
+  vlans | VLAN definitions
+    <name:string> | VLAN name
+      vlan-id | VLAN id
+        <vlan-id:int:1-4094> | VLAN id
+      l3-interface | IRB interface
+        <interface:interface> | e.g. irb.100
+      description | description
+        <text:string> | text
+  routing-instances | VRFs and instances
+    <name:string> | instance name
+      instance-type | instance type
+        <type:enum:virtual-router,vrf,virtual-switch,forwarding> | type
+      interface | member interface
+        <interface:interface> | interface name
+      route-distinguisher | route distinguisher
+        <rd:string> | e.g. 65000:1
+      vrf-target | route target
+        <target:string> | e.g. target:65000:1
+      routing-options | per-instance routing
+        static | static routes
+          route | one route
+            <prefix:ip-prefix> | destination
+              next-hop | next hop
+                <next-hop:ip> | address
+  security | security features
+    zones | security zones
+      security-zone | zone
+        <name:string> | zone name
+    policies | zone policies
+  snmp | SNMP
+    community | community
+      <name:string> | community name
+        authorization | access level
+          <access:enum:read-only,read-write> | access
+  chassis | chassis options
+    aggregated-devices | LAG device count
+      ethernet | Ethernet LAGs
+        device-count | number of ae interfaces
+          <count:int:1-128> | count
+@alias set -> delete,activate,deactivate
+show | display the candidate configuration
+  <path:line> | hierarchy path
+  | | filter output
+edit | move to a hierarchy level
+  <path:line> | hierarchy path
+top | return to the top level
+up | move up one level
+  <levels:int:1-32> | levels
+exit | leave the current level
+  configuration-mode | leave configuration mode
+commit | activate the candidate
+  check | validate only
+  confirmed | auto-rollback unless confirmed
+    <minutes:int:1-65535> | minutes
+  and-quit | commit then leave
+  comment | commit log message
+    <text:string> | message
+rollback | restore a previous configuration
+  <number:int:0-49> | rollback index
+compare | diff candidate and active
+  rollback | against a rollback
+    <number:int:0-49> | rollback index
+load | load a configuration file
+  merge | merge into the candidate
+    <file:string> | path
+  override | replace the candidate
+    <file:string> | path
+  set | load set commands
+    terminal | paste from the terminal
+save | save the candidate to a file
+  <file:string> | path
+run | run an operational command
+  <command:line> | operational command
+status | users editing the configuration
+rename | rename a statement
+  <path:line> | old name
+insert | change ordering
+  <path:line> | statement to move
+copy | duplicate a statement
+  <path:line> | statement to copy
+wildcard | wildcard delete
+  delete | delete matches
+    <path:line> | pattern
+quit | leave configuration mode

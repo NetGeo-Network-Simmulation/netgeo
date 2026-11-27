@@ -20,7 +20,8 @@ ICONS = REPO_ROOT / "packaging" / "icons"
 datas = [(str(BACKEND / "app"), "app"), (str(ICONS), "icons")]
 datas += [(str(REPO_ROOT / "config-gen" / "templates"), "config-gen/templates"),
           (str(REPO_ROOT / "config-gen" / "targets.yaml"), "config-gen"),
-          (str(REPO_ROOT / "network" / "devices"), "network/devices")]
+          (str(REPO_ROOT / "network" / "devices"), "network/devices"),
+          (str(REPO_ROOT / "network" / "cli-reference"), "network/cli-reference")]
 if FRONTEND_DIST.is_dir():
     datas.append((str(FRONTEND_DIST), "frontend_dist"))
 

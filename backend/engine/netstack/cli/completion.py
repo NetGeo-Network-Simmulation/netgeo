@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from engine.netstack.cli import iosxe, junos, routeros
+from engine.netstack.cli import iosxe, junos, refdata, routeros
 from engine.netstack.cli.iosxe import Err, _pats, _slot, _walk
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -350,8 +350,63 @@ def _routeros(s: CliSession, line: str, cursor: int, trigger: str) -> Completion
     return _result(line, cursor, menus + commands, trigger=trigger)
 
 
+def _describe(s: CliSession, line: str, cursor: int, answer: Completion) -> Completion:
+    """Add reference help to a ``?`` answer and list real-NOS commands the simulator lacks."""
+    name = s.dialect.name
+    dialect = {"iosxe": "iosxe", "junos": "junos", "mikrotik": "routeros"}.get(name) or (
+        "frr" if s.device.nos == "frr" else "")
+    if not dialect:
+        return answer
+    _start, _end, context, prefix = _word_span(line, cursor)
+    if name == "mikrotik":
+        if "=" in prefix or "|" in context:
+            return answer
+        if not (context and context[0].startswith("/")) and s.menu:
+            context = s.menu.lstrip("/").split() + context
+        context = [c for chunk in context for c in chunk.split("/") if c and "=" not in c]
+        mode = "root"
+    elif name == "junos":
+        if "|" in context or (s.mode == "config" and s.j.edit):
+            return answer
+        mode = s.mode
+    else:
+        mode = s.mode
+        if mode.startswith("config") and context and context[0].lower() == "no":
+            context = context[1:]
+    nodes = refdata.children(dialect, mode, context)
+    if not nodes:
+        return answer
+    ref = {}
+    for n in nodes:
+        if n["kind"] == "keyword":
+            ref[n["name"]] = n.get("help", "")
+        elif name == "mikrotik" and n["name"] != "numbers":
+            ref[n["name"] + "="] = n.get("help", "")
+    ref = {k: v for k, v in ref.items() if k.lower().startswith(prefix.lower())}
+    have = {item.lower() for item in answer.items}
+    lines = answer.help_text.splitlines()
+    rows = [ln.strip() for ln in lines if ln.startswith("  ")]
+    extra = [k for k in sorted(ref) if k.lower() not in have]
+    if not rows and not extra:
+        return answer
+    width = min(24, max([len(k) for k in ref] + [len(r) for r in rows], default=0))
+    out = [ln for ln in lines if not ln.startswith("  ")] or ["Possible completions:"]
+    for key in rows:
+        text = ref.get(key, "")
+        out.append(f"  {key:<{width}}  {text}".rstrip() if text else f"  {key}")
+    for key in extra:
+        out.append(f"  {key:<{width}}  {ref[key]} (not simulated)".rstrip())
+    return Completion(answer.replace_start, answer.replace_end, answer.insert_text, answer.items,
+                      "\n".join(out) + "\n")
+
+
 def complete(s: CliSession, line: str, cursor: int, trigger: str) -> Completion:
     """Complete ``line`` at ``cursor`` without changing console state."""
+    answer = _complete(s, line, cursor, trigger)
+    return _describe(s, line, cursor, answer) if trigger == "question" else answer
+
+
+def _complete(s: CliSession, line: str, cursor: int, trigger: str) -> Completion:
     if trigger not in ("tab", "question", "double_tab"):
         raise ValueError("invalid completion trigger")
     if "\n" in line or "\r" in line:
