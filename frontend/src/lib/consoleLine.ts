@@ -108,8 +108,11 @@ export function editLine(s: LineState, data: string, prompt: string): LineResult
       return { s, out: '', complete: 'question' };
   }
   if (data.startsWith('\x1b')) return { s, out: '' };
-  const text = data.replace(/[\x00-\x1f\x7f]/g, '');
-  return text
-    ? set(s.cmd.slice(0, s.cursor) + text + s.cmd.slice(s.cursor), s.cursor + text.length, -1, '')
-    : { s, out: '' };
+  let text = data.replace(/[\x00-\x1f\x7f]/g, '');
+  // A typed/pasted chunk ending in `?` (e.g. "/ip address add ?") is the help key, not literal text.
+  const ask = text.length > 1 && text.endsWith('?');
+  if (ask) text = text.slice(0, -1);
+  if (!text) return { s, out: '' };
+  const r = set(s.cmd.slice(0, s.cursor) + text + s.cmd.slice(s.cursor), s.cursor + text.length, -1, '');
+  return ask ? { ...r, complete: 'question' } : r;
 }
