@@ -11,10 +11,11 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 
 export type Finish = 'powder' | 'brushed';
 
-/** GLB material names are `<sku>-<layer>`; painted shells/faceplates get powder coat, bare metal parts brushed. */
+/** GLB material names are `<sku>-<layer>`; painted shells get powder coat, bare metal parts brushed. `-face` carries the printed
+ *  silkscreen atlas: the orange-peel noise/bump scratched its labels and speckled the plate (RC18 F-06), so it stays clean. */
 export function finishFor(name: string): Finish | null {
   if (/-(nickel|steel-bare|handle|latch|mount)$/.test(name)) return 'brushed';
-  if (/-(steel|face|panel|coat|case|cover|bezel|shell|lid|rear|top|main|dark)$/.test(name)) return 'powder';
+  if (/-(steel|panel|coat|case|cover|bezel|shell|lid|rear|top|main|dark)$/.test(name)) return 'powder';
   return null;
 }
 

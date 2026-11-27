@@ -92,6 +92,17 @@ describe('rack power cords', () => {
     } finally { disposeScene(built); }
   });
 
+  it('PDU body is light enough to read on the dark rack interior and carries A/B caps (RC18 F-03)', () => {
+    const built = buildScene(fixture());
+    try {
+      const pdu = built.root.getObjectByName('pdu-vertical') as THREE.Mesh;
+      const { r, g, b } = (pdu.material as THREE.MeshStandardMaterial).color;
+      expect(0.2126 * r + 0.7152 * g + 0.0722 * b).toBeGreaterThan(0.15);
+      expect(built.root.getObjectByName('pdu-feed-cap-a')).toBeTruthy();
+      expect(built.root.getObjectByName('pdu-feed-cap-b')).toBeTruthy();
+    } finally { disposeScene(built); }
+  });
+
   it('a C20-inlet device gets a C19 cord: fatter, 5xOD bend, own plug instances, wider inlet', () => {
     const f = fixture();
     f.racks[0]!.devices.push({ ...dev('big', 12, 2, 'server'), powerInlet: 'c20' });

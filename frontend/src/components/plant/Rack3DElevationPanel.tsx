@@ -2231,6 +2231,19 @@ export function Rack3DElevationPanel() {
         </div>
       )}
 
+      {rackPowerQs.some((q) => (q.data?.power_domain_mismatches?.length ?? 0) > 0) && (
+        <div role="status" className="pointer-events-auto max-w-xl rounded-xl border border-warning/30 bg-panel px-3 py-2 text-xs text-fg/80 shadow-glass">
+          <div className="flex items-center gap-1 font-medium text-[var(--ng-warning)]">
+            <AlertTriangle size={13} /> Power domain mismatch (PSU vs rack): no power cord was drawn
+          </div>
+          <ul className="mt-1 space-y-0.5 pl-5">
+            {rackPowerQs.flatMap((q) => q.data?.power_domain_mismatches ?? []).map((m) => (
+              <li key={`${m.node_id}-${m.psu_slot}`} className="list-disc text-fg/70">{m.message}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {/* NG-PH3D P3: over-length banner (GET /plant, over_length flag). */}
       {overLength.length > 0 && (
         <div className="pointer-events-auto max-w-xl rounded-xl border border-warning/30 bg-panel px-3 py-2 text-xs text-fg/80 shadow-glass">
