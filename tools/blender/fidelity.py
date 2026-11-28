@@ -250,6 +250,38 @@ class Plane:
         return '+y -y'
 
 
+def _separate_holes(holes, web=.3):
+    """Pull partly overlapping hole loops apart along the smaller overlap axis (vertex clamp at the mid line, `web` mm
+    left between them): triangle_fill reads overlapping loops as even-odd and leaves a skin over the shared strip, which
+    covered port hooks. A loop inside another one (cages drawn in a card slot) is dropped: the slot is already open and an
+    inner loop would re-fill an island there. Returns the surviving loops."""
+    def bb(h):
+        return [min(a for a, _ in h), min(b for _, b in h), max(a for a, _ in h), max(b for _, b in h)]
+    boxes = [bb(h) for h in holes]
+    inside = set()
+    for i in range(len(holes)):
+        for j in range(len(holes)):
+            a, b = boxes[i], boxes[j]
+            if i != j and j not in inside and a[0] >= b[0] and a[1] >= b[1] and a[2] <= b[2] and a[3] <= b[3] and (a != b or i > j):
+                inside.add(i)
+    holes = [h for i, h in enumerate(holes) if i not in inside]
+    boxes = [bb(h) for h in holes]
+    for i in range(len(holes)):
+        for j in range(i + 1, len(holes)):
+            a, b = boxes[i], boxes[j]
+            ox, oz = min(a[2], b[2]) - max(a[0], b[0]), min(a[3], b[3]) - max(a[1], b[1])
+            if ox <= 0 or oz <= 0:
+                continue
+            k = 0 if ox <= oz else 1
+            (lo, hi) = (i, j) if a[k] + a[k + 2] <= b[k] + b[k + 2] else (j, i)
+            mid = (min(boxes[lo][k + 2], boxes[hi][k + 2]) + max(boxes[lo][k], boxes[hi][k])) / 2
+            for idx, cut, side in ((lo, mid - web / 2, -1), (hi, mid + web / 2, 1)):
+                holes[idx][:] = [tuple(min(v, cut) if (side < 0 and n == k) else max(v, cut) if (side > 0 and n == k) else v
+                                       for n, v in enumerate(pt)) for pt in holes[idx]]
+                boxes[idx] = bb(holes[idx])
+    return holes
+
+
 class Panel(Plane):
     """A front or rear plate: collects holes, then builds the textured plate and its skirt."""
 
@@ -264,7 +296,8 @@ class Panel(Plane):
 
     def build(self):
         outer = self.outer
-        self.m.fill('face', [outer] + self.holes, self.y, self.side, self.uv)
+        holes = _separate_holes(self.holes)
+        self.m.fill('face', [outer] + holes, self.y, self.side, self.uv)
         for (x0, z0), (x1, z1) in zip(outer, outer[1:] + outer[:1]):
             dx, dz = x1 - x0, z1 - z0
             self.m.quad('psu-body', [(x0, self.y, z0), (x1, self.y, z1),

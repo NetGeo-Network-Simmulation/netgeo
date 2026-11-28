@@ -42,3 +42,6 @@ Connector-standard drawings remain UNVERIFIED; port inventory and placement are 
 
 ## Measurement (official images, 25 Nov 2026)
 Installation-guide page 6 was rendered at 500 dpi. The front shell spans 3462 px for the V 438.2 mm width (`scale_factor=0.1266 mm/px`); Figure 5 gives the 48-port layout and Figure 6 the rear supplies/fans. Tolerance is about +/-0.7 mm in X and +/-1.0 mm in Z.
+
+## 3D hole fix (RC19 follow-up)
+Console and USB-C moved to x=192 and the four LEDs to x=202..217 (offsets UNVERIFIED; they overlapped the SFP28 cages at x=164); the brand strip sits higher so it no longer touches the top jack row.

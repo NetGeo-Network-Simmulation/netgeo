@@ -37,3 +37,6 @@ This is a 19-inch rack switch rather than a desktop SKU, so no separate vendor r
 
 ## Measurement (official images, 26 Nov 2026)
 The exact-SKU front raster was extracted from the official S5735-L-V2 datasheet and stored at `.v14-data/datasheets/batch4/s5735/hw-001.jpg` (ignored). Four banks of six two-row RJ45 columns and one 2x2 SFP bank are visible. Horizontal tolerance about +/-0.7 mm; vertical about +/-1.5 mm.
+
+## 3D hole fix (RC19 follow-up)
+The RJ45 columns are scaled 2 % (column 1 at x=-208, column 24 unchanged at +145.3) so the first jack stays inside the -221 mm panel edge (measured pitch +-1 mm).
