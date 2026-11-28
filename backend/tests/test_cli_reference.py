@@ -99,3 +99,11 @@ def test_ios_router_ospf_question_lists_only_router_commands():
     items = s.complete("", 0, "question")["items"]
     assert {"network", "router-id", "exit"} <= set(items)
     assert not {"service", "username", "vlan", "vrf", "line", "snmp-server"} & set(items)
+
+
+def test_ios_brief_hides_unused_combo_sfp_twin():
+    s = _session("ios")
+    s.net.add_iface(s.device, "eth0-sfp", [])
+    s.execute("enable")
+    out = s.execute("show ip interface brief")
+    assert "eth0-sfp" not in out and "eth0 " in out

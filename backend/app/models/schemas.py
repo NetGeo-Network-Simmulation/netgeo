@@ -28,7 +28,8 @@ IGNORE_UNKNOWN_FIELDS: ContextVar[bool] = ContextVar("netgeo_ignore_unknown_fiel
 
 
 # Names/descriptions end up in state.json, exports and reports: bound them (RC18 L6).
-Name = Annotated[str, StringConstraints(max_length=200)]
+# No control characters: a newline in a name would inject a line into CLI/config exports (R19-18).
+Name = Annotated[str, StringConstraints(max_length=200, pattern=r"^[^\x00-\x1f\x7f]*$")]
 Text = Annotated[str, StringConstraints(max_length=4000)]
 
 

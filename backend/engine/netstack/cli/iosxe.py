@@ -1435,7 +1435,11 @@ def h_write(s, c):
 def _view(s: CliSession) -> list[dict]:
     """Interfaces for brief views: the sim's, then ones only the running config declares."""
     rows = []
-    for i in s.device.interfaces.values():
+    ifs = s.device.interfaces
+    for i in ifs.values():
+        # an unused combo-port ``-sfp`` twin is the same IOS interface as its copper base (R19-13)
+        if i.name.endswith("-sfp") and i.name[:-4] in ifs and i.attachment is None:
+            continue
         loop = i.name.lower().startswith("loopback")
         up = i.enabled if loop else i.is_up
         rows.append({"name": i.name, "ip": str(i.ips[0].ip) if i.ips else None,

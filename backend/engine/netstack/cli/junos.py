@@ -82,13 +82,14 @@ import copy
 import re
 import statistics
 from dataclasses import dataclass, field
-from ipaddress import IPv4Interface, IPv4Network, ip_address, ip_network
+from ipaddress import IPv4Address, IPv4Interface, IPv4Network, ip_address, ip_network
 from typing import TYPE_CHECKING
 
 from engine.netstack.addr import parse_ip_interface6
 from engine.netstack.cli import acl6
 from engine.netstack.cli.iosxe import Err, _pats, _resolve, _slot, _walk
 from engine.netstack.cli.runcfg import RunningConfig
+from engine.netstack.protocols.bgp import uptime_text
 from engine.netstack.routing import Route, Router
 from engine.netstack.switching import Switch
 
@@ -862,7 +863,8 @@ OP = _pats([
     ("show route <pfx>", "route", "*"),
     ("show ospf overview", "ospf_overview", "*"), ("show ospf interface", "ospf_iface", "*"),
     ("show ospf neighbor", "ospf_nbr", "*"), ("show ospf <rest...>", "ghost", "*"),
-    ("show bgp summary", "bgp_sum", "*"), ("show bgp <rest...>", "ghost", "*"),
+    ("show bgp summary", "bgp_sum", "*"), ("show bgp neighbor", "bgp_nbr", "*"), ("show bgp neighbor <peer>", "bgp_nbr", "*"),
+    ("show bgp <rest...>", "ghost", "*"),
     ("show isis adjacency", "isis_adj", "*"), ("show isis <rest...>", "ghost", "*"),
     ("show vlans", "vlans", "*"), ("show version", "version", "*"), ("show arp", "arp", "*"),
     ("show arp no-resolve", "arp", "*"), ("show lldp neighbors", "lldp", "*"),
@@ -1249,9 +1251,11 @@ def h_bgp_sum(s, w):
     if proc is None and not groups:
         return "error: BGP is not running\n"
     if proc is not None:
-        peers = [(p["neighbor"], p["remote_as"], p["state"], p["prefixes_received"]) for p in proc.summary_rows()]
+        rows = proc.summary_rows()
+        peers = [(p["neighbor"], p["remote_as"], p["state"], p["prefixes_received"]) for p in rows]
+        stats = {p["neighbor"]: (p["msgs_in"], p["msgs_out"], uptime_text(p["up_since"], s.display_now, "00:00:00")) for p in rows}
     else:
-        peers = []
+        peers, stats = [], {}
         for _g, g in groups:
             asn = next((k[1] for k, _c in _kids(g, "peer-as")), None)
             for k, nb in _kids(g, "neighbor"):
@@ -1268,10 +1272,31 @@ def h_bgp_sum(s, w):
            f"{'Peer':<24}{'AS':>7} {'InPkt':>10} {'OutPkt':>10} {'OutQ':>6} {'Flaps':>5} {'Last Up/Dwn':>11} State|#Active/Received/Accepted/Damped..."]
     for nb, ras, st, pfx in peers:
         state = _BGP_STATE.get(str(st), str(st).capitalize())
-        out.append(f"{nb:<24}{ras:>7} {0:>10} {0:>10} {0:>6} {0:>5} {'00:00:00':>11} {state}")
+        mi, mo, upt = stats.get(nb, (0, 0, "00:00:00"))
+        out.append(f"{nb:<24}{ras:>7} {mi:>10} {mo:>10} {0:>6} {0:>5} {upt:>11} {state}")
         if str(st) == "established":
             out.append(f"  inet.0: {pfx}/{pfx}/{pfx}/0")
     return "\n".join(out) + "\n"
+
+
+def h_bgp_nbr(s, w):
+    proc = s._proc("bgp")
+    if proc is None:
+        return "error: BGP is not running\n"
+    out = []
+    for r in proc.summary_rows():
+        if len(w) > 3 and w[3] != r["neighbor"]:
+            continue
+        peer = proc.peers[IPv4Address(r["neighbor"])]
+        kind = "External" if peer.remote_asn != proc.asn else "Internal"
+        up = uptime_text(r["up_since"], s.display_now, "00:00:00")
+        out += [f"Peer: {r['neighbor']}+179 AS {r['remote_as']}   Local: {proc.router_id}+0 AS {proc.asn}",
+                f"  Type: {kind}    State: {str(r['state']).capitalize()}    Flags: <>",
+                f"  Last State: Idle    Last Event: RecvKeepAlive    Last Error: None",
+                f"  Peer ID: {peer.router_id or '0.0.0.0'}    Up Time: {up}",
+                f"  Received prefixes: {r['prefixes_received']}",
+                f"  Input messages:  Total {r['msgs_in']}", f"  Output messages: Total {r['msgs_out']}", ""]
+    return "\n".join(out) + "\n" if out else "error: peer not found\n"
 
 
 def h_isis_adj(s, w):

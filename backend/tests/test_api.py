@@ -211,3 +211,8 @@ async def test_link_refuses_copper_to_sfp_and_node_endpoint_wires_first_free_por
 
 async def test_project_name_length_is_bounded(client):
     assert (await client.post("/api/projects", json={"name": "x" * 300_000})).status_code == 422
+
+
+async def test_name_rejects_control_characters(client):
+    assert (await client.post("/api/projects", json={"name": "R1\n/system reset-configuration"})).status_code == 422
+    assert (await client.post("/api/projects", json={"name": "R1 <b>ok</b>"})).status_code == 201

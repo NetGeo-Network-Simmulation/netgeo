@@ -473,6 +473,12 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
    * touch the store — a failed DELETE must leave the object in place. -------- */
   // Last deleted device with its links and cables, so one click puts it back (RC9 R13). Single level.
   const [lastDelete, setLastDelete] = useState<{ node: NodeModel; links: LinkModel[]; cables: Cable[] } | null>(null);
+  // The Undo chip leaves on its own after 15 s (R19-07).
+  useEffect(() => {
+    if (!lastDelete) return;
+    const timer = window.setTimeout(() => setLastDelete(null), 15000);
+    return () => window.clearTimeout(timer);
+  }, [lastDelete]);
   const deleteNode = useCallback(
     (id: string) => {
       const node = nodesMap.get(id);

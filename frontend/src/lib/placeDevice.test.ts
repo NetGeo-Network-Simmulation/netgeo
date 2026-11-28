@@ -29,6 +29,7 @@ describe('packLabel', () => {
   it('drops vendor, brackets and spaces so the hostname is console-safe', () => {
     expect(packLabel({ name: 'Cisco Catalyst 9300-48P (IOS-XE)', vendor: 'Cisco' } as DeviceType)).toBe('Catalyst 9300-48P');
     expect(packLabel({ name: 'MikroTik CCR2116-12G-4S+', vendor: 'MikroTik' } as DeviceType)).toBe('CCR2116-12G-4S+');
+    expect(packLabel({ name: 'Eaton 9PX 9PX3000RT (online UPS)', vendor: 'Eaton' } as DeviceType)).toBe('9PX3000RT');
   });
 });
 
