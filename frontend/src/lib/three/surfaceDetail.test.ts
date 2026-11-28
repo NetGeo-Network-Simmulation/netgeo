@@ -18,9 +18,10 @@ describe('finishFor', () => {
       const mats = new Map<string, THREE.Material>();
       built.root.traverse((o) => {
         const m = o as THREE.Mesh;
-        if (m.isMesh && ['front-plate', 'designation-label'].includes(m.name)) mats.set(m.name, m.material as THREE.Material);
+        if (m.isMesh && m.name === 'front-plate') mats.set(m.name, m.material as THREE.Material);
+        expect(m.name).not.toBe('designation-label');
       });
-      expect(mats.size).toBe(2);
+      expect(mats.size).toBe(1);
       for (const m of mats.values()) expect(m.userData.ngFinish).toBeUndefined();
       const tex = (mats.get('front-plate') as THREE.MeshStandardMaterial).map;
       expect(tex?.anisotropy).toBeGreaterThanOrEqual(16);

@@ -642,10 +642,10 @@ function faceTexture(def: DeviceDef, rear: boolean) {
       const pitch = H * 0.128, bayH = pitch - 8;
       for (let k = -3; k <= 3; k++) {
         const y0 = midY + k * pitch - bayH / 2;
-        ctx.fillStyle = 'rgba(6,7,8,0.5)';
+        ctx.fillStyle = 'rgba(2,3,4,0.92)';
         ctx.fillRect(W * 0.095, y0, W * 0.81, bayH);
-        ctx.strokeStyle = 'rgba(250,249,245,0.3)';
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(250,249,245,0.75)';
+        ctx.lineWidth = 3;
         ctx.strokeRect(W * 0.095, y0, W * 0.81, bayH);
         ctx.fillStyle = 'rgba(250,249,245,0.4)';
         for (const lx of [W * 0.1, W * 0.893]) ctx.fillRect(lx, y0 + bayH * 0.3, 6, bayH * 0.4);
@@ -1742,10 +1742,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     const stripe = box(0.006, h * 0.7, 0.003, track(mat('accent-' + def.id, def.accent, { roughness: 0.4 })), 'brand-stripe');
     stripe.position.set(-panelW / 2 + 0.014, 0, faceZ + 0.001);
     g.add(stripe);
-    // white designation label, as on every real panel
-    const labelStrip = box(panelW * 0.34, h * 0.16, 0.0025, mats.label, 'designation-label');
-    labelStrip.position.set(-panelW / 2 + 0.09 + panelW * 0.17, h * 0.34, faceZ + 0.002);
-    g.add(labelStrip);
+    // (no blank designation plate: it read as an untextured cream slab on every face, RC20 R19-02)
 
     // status LEDs
     for (let i = 0; i < 2; i++) {

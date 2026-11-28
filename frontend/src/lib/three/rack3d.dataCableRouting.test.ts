@@ -55,6 +55,40 @@ function deviceBoxes(built: ReturnType<typeof buildScene>, radius: number) {
   return owners;
 }
 
+function faceViolations(built: ReturnType<typeof buildScene>, expectedCables: number): string[] {
+      // face rectangle (front view), shrunk by 12 mm: a seam run sits <= 7 mm off the device edge plus the tube radius
+      const faces = Object.entries(built.registry.devices).map(([id, d]) => {
+        const c = d.group.getWorldPosition(new THREE.Vector3());
+        return { id, cx: c.x, faceZ: d.faceZ, x: 0.2413 - 0.012, lo: c.y - d.def.h * 0.04445 / 2 + 0.012, hi: c.y + d.def.h * 0.04445 / 2 - 0.012 };
+      });
+      const cables = built.registry.cables.filter((c) => !c.mediaKey.startsWith('pwr'));
+      expect(cables.length).toBe(expectedCables);
+      const LEAD = 0.14; // straight lead + the climb to the seam, measured along the cable from its own port
+      const violations: string[] = [];
+      for (const cable of cables) {
+        const pts = cable.routePoints!;
+        const ends = cable.meta.ends ?? [];
+        let along = 0;
+        const total = cable.length;
+        pts.forEach((pt, i) => {
+          if (i) along += pt.distanceTo(pts[i - 1]!);
+          for (const f of faces) {
+            const inside = pt.z > f.faceZ && Math.abs(pt.x - f.cx) < f.x && pt.y > f.lo && pt.y < f.hi;
+            if (!inside) continue;
+            const own = ends.some((e) => e?.dev === f.id);
+            const fromOwnPort = own && (along < LEAD || total - along < LEAD);
+            if (!fromOwnPort) violations.push(`${cable.meta.name} over ${f.id} at ${pt.toArray().map((v) => v.toFixed(3)).join(',')}`);
+          }
+        });
+        // installed slack never sits inside any chassis
+        for (const loop of cable.serviceLoops) {
+          const lb = new THREE.Box3().setFromObject(loop);
+          for (const [id, box] of deviceBoxes(built, 0)) if (lb.intersectsBox(box)) violations.push(`${loop.name} inside ${id}`);
+        }
+      }
+      return violations;
+}
+
 describe('RC17 routed data-cable centerlines', () => {
   beforeAll(() => loadRackAssets(['apc'], nodeFetch));
 
@@ -104,38 +138,20 @@ describe('RC17 routed data-cable centerlines', () => {
     applyDoors(built.registry, true);
     built.root.updateMatrixWorld(true);
     try {
-      // face rectangle (front view), shrunk by 12 mm: a seam run sits <= 7 mm off the device edge plus the tube radius
-      const faces = Object.entries(built.registry.devices).map(([id, d]) => {
-        const c = d.group.getWorldPosition(new THREE.Vector3());
-        return { id, cx: c.x, faceZ: d.faceZ, x: 0.2413 - 0.012, lo: c.y - d.def.h * 0.04445 / 2 + 0.012, hi: c.y + d.def.h * 0.04445 / 2 - 0.012 };
-      });
-      const cables = built.registry.cables.filter((c) => !c.mediaKey.startsWith('pwr'));
-      expect(cables.length).toBe(5);
-      const LEAD = 0.14; // straight lead + the climb to the seam, measured along the cable from its own port
-      const violations: string[] = [];
-      for (const cable of cables) {
-        const pts = cable.routePoints!;
-        const ends = cable.meta.ends ?? [];
-        let along = 0;
-        const total = cable.length;
-        pts.forEach((pt, i) => {
-          if (i) along += pt.distanceTo(pts[i - 1]!);
-          for (const f of faces) {
-            const inside = pt.z > f.faceZ && Math.abs(pt.x - f.cx) < f.x && pt.y > f.lo && pt.y < f.hi;
-            if (!inside) continue;
-            const own = ends.some((e) => e?.dev === f.id);
-            const fromOwnPort = own && (along < LEAD || total - along < LEAD);
-            if (!fromOwnPort) violations.push(`${cable.meta.name} over ${f.id} at ${pt.toArray().map((v) => v.toFixed(3)).join(',')}`);
-          }
-        });
-        // installed slack never sits inside any chassis
-        for (const loop of cable.serviceLoops) {
-          const lb = new THREE.Box3().setFromObject(loop);
-          for (const [id, box] of deviceBoxes(built, 0)) if (lb.intersectsBox(box)) violations.push(`${loop.name} inside ${id}`);
-        }
-      }
+      const violations = faceViolations(built, 5);
       expect(violations).toEqual([]);
     } finally { disposeScene(built); }
+  });
+
+  it('1U neighbours (UDM-Pro style, ports mid-face): data cables still never run across a face (RC20 R19-01)', () => {
+    const udm = (id: string, u: number) => dev(id, u, 'router', 10, 'rj45');
+    const built = buildScene({
+      racks: [{ key: 'A', enclosure: 'apc', devices: [udm('u1', 10), udm('u2', 11), dev('u3', 20, 'switch', 24, 'rj45'), udm('u4', 12)] }],
+      links: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => link(['u2', i], i % 2 ? ['u3', i] : ['u4', i], ['cat6a', 'dac', 'om4'][i % 3])).concat(link(['u2', 8], ['outside', 0]), link(['u2', 9], ['u1', 9])),
+    });
+    applyDoors(built.registry, true);
+    built.root.updateMatrixWorld(true);
+    try { expect(faceViolations(built, 10)).toEqual([]); } finally { disposeScene(built); }
   });
 
   it('keeps every data cable behind the closed front door plane (RC18 F-02)', () => {
