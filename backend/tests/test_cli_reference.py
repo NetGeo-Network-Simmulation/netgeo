@@ -107,3 +107,10 @@ def test_ios_brief_hides_unused_combo_sfp_twin():
     s.execute("enable")
     out = s.execute("show ip interface brief")
     assert "eth0-sfp" not in out and "eth0 " in out
+
+
+def test_routeros_question_uses_dash_format_for_every_argument():
+    text = _help("routeros", "/routing bgp connection add ")
+    rows = [ln for ln in text.splitlines() if ln.startswith("  ") and "=" in ln]
+    assert rows and all(" -- " in ln for ln in rows)
+    assert "remote.ttl=" in text

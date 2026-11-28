@@ -126,6 +126,8 @@ def test_linux_filesystem_everyday_commands(lin):
     assert lin.execute("cp lab/a.txt lab/b.txt") == "" and lin.execute("ls lab") == "a.txt  b.txt\n"
     lin.execute("mv lab/b.txt lab/c.txt")
     assert "total" in lin.execute("ls -l lab") and "c.txt" in lin.execute("ls -l lab")
+    rows = lin.execute("ls -la lab").splitlines()   # R19-19: . and .. listed
+    assert rows[1].endswith(" .") and rows[2].endswith(" ..")
     assert lin.execute("rm lab") == "rm: cannot remove 'lab': Is a directory\n"
     assert lin.execute("rm -r lab") == "" and "lab" not in lin.execute("ls")
     assert lin.execute("whoami") == "user\n" and lin.execute("uname -a").startswith("Linux h1 5.15.0")
@@ -255,3 +257,14 @@ async def test_console_api_serves_the_os_shell(client):
     assert gw["output"] == " OK!\n"
     stored = {n["name"]: n for n in (await client.get(f"/api/projects/{pid}/topology")).json()["nodes"]}["pc2"]
     assert stored["intent"]["gateway"] == "10.0.0.2"           # console edit written back like the other dialects
+
+
+def test_ws_banner_for_host_names_its_shell_not_the_nos_dialect():
+    from types import SimpleNamespace
+
+    from app.api.ws import _banner_dialect
+
+    host = SimpleNamespace(kind="host", os="windows", nos="forgeos", device_type_id=None)
+    assert _banner_dialect(host) == "windows host shell"
+    router = SimpleNamespace(kind="router", os="linux", nos="forgeos", device_type_id=None)
+    assert "host shell" not in _banner_dialect(router)

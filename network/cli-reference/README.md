@@ -25,7 +25,7 @@ node = { "name": str, "kind": "keyword" | "arg", "type": str?, "enum": [str]?,
 - `extends`: the mode inherits the children of another mode (recursive merge by name).
 - `source_url` is set on top-level nodes only; it names the documentation family the subtree was written from.
 - Mode names follow the simulator session: IOS/FRR `exec`, `priv`, `config`, `config-if` (FRR also
-  `config-router-ospf`, `config-router-bgp`, not yet tracked by the session); Junos `oper`, `config`;
+  `config-router-ospf`, `config-router-bgp`, tracked by the session); Junos `oper`, `config`;
   RouterOS `root` (menus as nested keywords, `/ip/address` equals `/ip address`).
 
 ## Coverage

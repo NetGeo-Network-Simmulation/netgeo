@@ -5510,6 +5510,89 @@
               "no"
              ],
              "help": "initiate sessions"
+            },
+            {
+             "name": "router-id",
+             "kind": "arg",
+             "type": "ipv4",
+             "help": "router id sent in OPEN"
+            },
+            {
+             "name": "vrf",
+             "kind": "arg",
+             "type": "string",
+             "help": "VRF the session runs in"
+            },
+            {
+             "name": "routing-table",
+             "kind": "arg",
+             "type": "string",
+             "help": "routing table for received routes"
+            },
+            {
+             "name": "remote.ttl",
+             "kind": "arg",
+             "type": "int:1-255",
+             "help": "TTL of packets to the peer"
+            },
+            {
+             "name": "remote.allowed-as",
+             "kind": "arg",
+             "type": "int:0-10",
+             "help": "accept own AS in received AS path this many times"
+            },
+            {
+             "name": "output.remove-private-as",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "strip private AS numbers from advertised paths"
+            },
+            {
+             "name": "output.as-override",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "replace the peer AS in the path with the local AS"
+            },
+            {
+             "name": "output.default-prepend",
+             "kind": "arg",
+             "type": "int:0-16",
+             "help": "prepend the local AS this many times"
+            },
+            {
+             "name": "nexthop-choice",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "default",
+              "force-self",
+              "propagate"
+             ],
+             "help": "next hop selection"
+            },
+            {
+             "name": "comment",
+             "kind": "arg",
+             "type": "string",
+             "help": "free-text note"
+            },
+            {
+             "name": "disabled",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "disable the entry"
             }
            ]
           },
@@ -5681,6 +5764,89 @@
               "no"
              ],
              "help": "initiate sessions"
+            },
+            {
+             "name": "router-id",
+             "kind": "arg",
+             "type": "ipv4",
+             "help": "router id sent in OPEN"
+            },
+            {
+             "name": "vrf",
+             "kind": "arg",
+             "type": "string",
+             "help": "VRF the session runs in"
+            },
+            {
+             "name": "routing-table",
+             "kind": "arg",
+             "type": "string",
+             "help": "routing table for received routes"
+            },
+            {
+             "name": "remote.ttl",
+             "kind": "arg",
+             "type": "int:1-255",
+             "help": "TTL of packets to the peer"
+            },
+            {
+             "name": "remote.allowed-as",
+             "kind": "arg",
+             "type": "int:0-10",
+             "help": "accept own AS in received AS path this many times"
+            },
+            {
+             "name": "output.remove-private-as",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "strip private AS numbers from advertised paths"
+            },
+            {
+             "name": "output.as-override",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "replace the peer AS in the path with the local AS"
+            },
+            {
+             "name": "output.default-prepend",
+             "kind": "arg",
+             "type": "int:0-16",
+             "help": "prepend the local AS this many times"
+            },
+            {
+             "name": "nexthop-choice",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "default",
+              "force-self",
+              "propagate"
+             ],
+             "help": "next hop selection"
+            },
+            {
+             "name": "comment",
+             "kind": "arg",
+             "type": "string",
+             "help": "free-text note"
+            },
+            {
+             "name": "disabled",
+             "kind": "arg",
+             "type": "enum",
+             "enum": [
+              "yes",
+              "no"
+             ],
+             "help": "disable the entry"
             }
            ]
           },

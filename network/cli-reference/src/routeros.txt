@@ -254,6 +254,17 @@ routing | dynamic routing
       =input.filter=string | inbound filter chain
       =listen=enum:yes,no | accept incoming sessions
       =connect=enum:yes,no | initiate sessions
+      =router-id=ipv4 | router id sent in OPEN
+      =vrf=string | VRF the session runs in
+      =routing-table=string | routing table for received routes
+      =remote.ttl=int:1-255 | TTL of packets to the peer
+      =remote.allowed-as=int:0-10 | accept own AS in received AS path this many times
+      =output.remove-private-as=enum:yes,no | strip private AS numbers from advertised paths
+      =output.as-override=enum:yes,no | replace the peer AS in the path with the local AS
+      =output.default-prepend=int:0-16 | prepend the local AS this many times
+      =nexthop-choice=enum:default,force-self,propagate | next hop selection
+      =comment=string | free-text note
+      =disabled=enum:yes,no | disable the entry
     template | peering templates {list}
       =name=string | template name
       =as=int:1-4294967295 | local AS number

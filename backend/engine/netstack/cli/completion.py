@@ -404,11 +404,13 @@ def _describe(s: CliSession, line: str, cursor: int, answer: Completion) -> Comp
         return answer
     width = min(24, max([len(k) for k in ref] + [len(r) for r in rows], default=0))
     out = [ln for ln in lines if not ln.startswith("  ")] or ["Possible completions:"]
+    ros = name == "mikrotik"   # RouterOS prints `name -- description`; an argument we have no text for gets its own words
+    sep = " -- " if ros else "  "
     for key in rows:
-        text = ref.get(key, "")
-        out.append(f"  {key:<{width}}  {text}".rstrip() if text else f"  {key}")
+        text = ref.get(key, "") or (key.rstrip("=").replace(".", " ").replace("-", " ") if ros and key.endswith("=") else "")
+        out.append(f"  {key:<{width}}{sep}{text}".rstrip() if text else f"  {key}")
     for key in extra:
-        out.append(f"  {key:<{width}}  {ref[key]} (not simulated)".rstrip())
+        out.append(f"  {key:<{width}}{sep}{ref[key]} (not simulated)".rstrip())
     return Completion(answer.replace_start, answer.replace_end, answer.insert_text, answer.items,
                       "\n".join(out) + "\n")
 

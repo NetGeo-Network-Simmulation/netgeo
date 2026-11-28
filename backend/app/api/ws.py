@@ -38,6 +38,9 @@ router = APIRouter()
 
 def _banner_dialect(node) -> str:
     """Use the pack's vendor NOS for the generic-fallback notice when the API enum stores forgeos."""
+    host_os = str(getattr(node.os, "value", node.os) or "")
+    if str(getattr(node.kind, "value", node.kind)) == "host" and host_os in ("linux", "windows"):  # a host with an OS runs that shell, not the NOS dialect (R19-11)
+        return f"{host_os} host shell"
     if str(node.nos) != "forgeos" or not node.device_type_id:
         return dialect_banner(str(node.nos))
     from app.api.device_types import device_index
