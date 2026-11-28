@@ -2051,9 +2051,22 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     // A closed Blender front door sits only ~5 cm ahead of the faceplates: keep the lane (plus cable radius) behind
     // its inner face instead of letting the run poke through the perforation (RC18 F-02).
     const hinge = rack.group.getObjectByName('door_front');
-    const doorLimit = hinge ? hinge.position.z - 0.0105 - 0.004 : Infinity;
-    // never below what the corner fillet itself needs (1.02R + 4 mm): a too-stiff cable pokes the door rather than kinking
-    return Math.max(Math.min(faceZ + minBend * 2.08, doorLimit), faceZ + minBend * 1.02 + 0.004);
+    let doorLimit = Infinity;
+    if (hinge) {
+      // inner face of the closed door = frontmost-back mesh edge (Rittal's door reaches 19 mm behind its hinge, APC's 10 mm)
+      let inner = hinge.position.z - 0.0105;
+      hinge.traverse((o) => {
+        const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
+        if (!g || o.parent !== hinge) return;
+        g.computeBoundingBox();
+        inner = Math.min(inner, hinge.position.z + o.position.z + g.boundingBox!.min.z * o.scale.z);
+      });
+      doorLimit = inner - 0.0045;
+    }
+    // never below what the corner fillet itself needs (1.02R); a 4 mm straight lead on top while the door leaves room.
+    // A stiff cable (coax, 50 mm) that cannot afford the lead keeps the bare fillet instead of poking the door.
+    const fillet = faceZ + minBend * 1.02;
+    return Math.max(Math.min(faceZ + minBend * 2.08, doorLimit), fillet + Math.min(0.004, Math.max(0, doorLimit - fillet)));
   }
 
   /** Remove duplicate/collinear control points before exact corner filleting. */

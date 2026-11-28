@@ -81,7 +81,7 @@ describe('RC17 routed data-cable centerlines', () => {
         }
         expect(violations).toEqual([]);
 
-        // A closed front door caps the lane depth (RC18 F-02), so a stiff cable keeps only its 4 mm fillet margin straight
+        // A closed front door caps the lane depth (RC18 F-02): a stiff cable may keep less than the 4 mm straight lead
         const straight = Math.min(cable.minBendM! * 0.5, 0.004);
         const atStart = cable.curve.getPointAt(Math.min(1, straight / cable.length));
         const atEnd = cable.curve.getPointAt(Math.max(0, 1 - straight / cable.length));
@@ -98,15 +98,19 @@ describe('RC17 routed data-cable centerlines', () => {
   });
 
   it('keeps every data cable behind the closed front door plane (RC18 F-02)', () => {
-    const built = buildScene(fixture());
+    const opts = fixture();
+    // 50 mm-radius coax: the stiffest medium must also stay inside (it keeps the bare fillet, no extra straight lead)
+    opts.links.push(link(['a-rj45', 6], ['a-patch', 6], 'coax'), link(['a-rj45', 8], ['outside', 0], 'coax'));
+    const built = buildScene(opts);
     applyDoors(built.registry, true);
     built.root.updateMatrixWorld(true);
     try {
       const door = built.root.getObjectByName('door_front');
       expect(door).toBeTruthy();
       const doorBox = new THREE.Box3().setFromObject(door!);
-      // stiff cables (bend radius > 30 mm) cannot turn inside the door clearance at all: they keep their fillet instead
-      for (const cable of built.registry.cables.filter((c) => !c.mediaKey.startsWith('pwr') && c.minBendM! <= 0.03)) {
+      const cables = built.registry.cables.filter((c) => !c.mediaKey.startsWith('pwr'));
+      expect(cables.some((c) => c.minBendM! > 0.03)).toBe(true);
+      for (const cable of cables) {
         const frontMost = Math.max(...cable.routePoints!.map((p) => p.z));
         expect(frontMost + cable.radiusM, cable.meta.name).toBeLessThan(doorBox.min.z);
       }
