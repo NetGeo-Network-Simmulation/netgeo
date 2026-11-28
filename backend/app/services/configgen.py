@@ -252,6 +252,7 @@ def _context(node: Node, version: str, vendor: str | None = None) -> dict:
         "vrf_ifaces": sorted(in_vrf),
         "hostname": node.name,
         "kind": node.kind,
+        "host_os": str(getattr(node.os, "value", node.os)) if str(getattr(node.kind, "value", node.kind)) == "host" else None,
         "nos": node.nos,
         "target_version": version,
         "interfaces": interfaces,

@@ -100,3 +100,9 @@ def test_frr_skips_empty_link_interface_that_frr_does_not_persist():
     rendered = configgen.render(node, "frr")
     assert "hostname pe1\n" in rendered
     assert "interface eth0" not in rendered
+
+
+def test_forgeos_export_records_host_os():
+    host = _pe_node().model_copy(update={"kind": "host", "os": "windows"})
+    assert "  os: windows" in configgen.build_artifact(host, requested_vendor=None).content
+    assert "  os:" not in configgen.build_artifact(_pe_node(), requested_vendor=None).content

@@ -7,6 +7,9 @@
 system:
   hostname: {{ hostname }}
   role: {{ kind }}
+{% if host_os %}
+  os: {{ host_os }}
+{% endif %}
 interfaces:
 {% for if in interfaces %}
   - name: {{ if.name }}

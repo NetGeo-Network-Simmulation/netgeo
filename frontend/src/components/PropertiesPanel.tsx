@@ -214,7 +214,7 @@ export function PropertiesPanel() {
         <div className="min-w-0">
           <DeviceName name={node.name} className="text-sm font-medium text-fg/90" />
           <p className="text-[10px] text-fg/40">
-            {node.kind} &middot; {node.nos}
+            {(selectedDeviceType && !selectedDeviceType.builtin && selectedDeviceType.icon) || node.kind} &middot; {node.nos}
           </p>
         </div>
       </div>
@@ -351,7 +351,7 @@ export function PropertiesPanel() {
       {node.kind === 'cloud' && <CloudUplink node={node} patch={patch} />}
 
       <PortStrip ports={ports} />
-      <PoeBudget node={node} deviceType={selectedDeviceType} />
+      {node.kind !== 'host' && selectedDeviceType?.icon !== 'ups' && <PoeBudget node={node} deviceType={selectedDeviceType} />}
       <LinksTable node={node} links={links} nodesById={nodesById} />
       <ConfigTabs node={node} ports={ports} patchInterface={patchInterface} />
 
