@@ -635,11 +635,12 @@ def _fail(s: CliSession, e: Err, line: str, offs: list[int], base: int, shift: i
     return _invalid(s, base + offs[e.idx + shift])
 
 
-def _pats_for(s: CliSession, priv: bool) -> list[Pat]:
+def _pats_for(s: CliSession, priv: bool, listing: bool = False) -> list[Pat]:
     if s.mode in ("exec", "priv"):
         return [p for p in EXEC if priv or "user" in p.ctxs]
     k = _kind(s)
-    return [p for p in CFG if p.ctxs & {k, "*"} or ("g" in p.ctxs)]
+    # dispatch falls through to global commands from a sub-mode; `?`/Tab list only the sub-mode's own (R19-16)
+    return [p for p in CFG if p.ctxs & {k, "*"} or ("g" in p.ctxs and not (listing and k != "g"))]
 
 
 def _dispatch(s: CliSession, line: str, base: int, pats: list[Pat], cfg: bool) -> str:
@@ -700,7 +701,7 @@ def _shape_fallback(s: CliSession, stmt: str) -> str | None:
 
 def _help(s: CliSession, text: str) -> str:
     priv = s.mode != "exec"
-    pats = _pats_for(s, priv)
+    pats = _pats_for(s, priv, listing=True)
     words = text.split()
     partial = "" if not text or text[-1].isspace() else words.pop()
     try:
