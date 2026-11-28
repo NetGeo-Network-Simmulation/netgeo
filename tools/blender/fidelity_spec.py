@@ -1048,7 +1048,9 @@ def huawei_s5735():
     # 2x2 SFP bank are visible; odd/even rows follow Huawei's numbering rule.
     cols = (15, 27, 39, 51, 63, 75, 92, 104, 117, 129, 141, 153,
             170, 182, 194, 206, 218, 230, 248, 260, 272, 284, 296, 308)
-    xs = [round((x - 190.0) * (442 / 359), 1) for x in cols]
+    # the 442/359 scale put column 1 at x=-215.5, its jack past the -221 mm panel edge (plate stayed closed over ports 1-2):
+    # squeeze the RJ45 banks 2 % so column 1 sits at -208 and column 24 stays at +145.3 (measured pitch +-1 mm)
+    xs = [round(-208.0 + (x - 15) * (145.3 + 208.0) / (308 - 15), 1) for x in cols]
     rj45 = _two_row(xs)
     sfp = _two_row([round((x - 190.0) * (442 / 359), 1) for x in (326, 343)])
     extras = [('console', 202, -8, 'CON', -15), ('led-green', 209, 8, 'SYS', 3),
@@ -1412,10 +1414,11 @@ def paloalto_pa5550():
     sfp28 = [(round((x - xc) * xscale, 1), z) for x in sfp_x for z in zs]
     qsfp = [(round((x - xc) * xscale, 1), z) for x in qsfp_x for z in zs]
     qdd = [(round((x - xc) * xscale, 1), z) for x in qdd_x for z in zs]
-    extras = _status_leds(184, ((-37, -41.5), (-49, -53.5)), (('PWR', 'STS', 'HA', 'TMP'), ('ALM', 'FAN', 'PS1', 'PS2')), pitch=5.0)
-    extras += [('rj45n', 135, -34.9, 'CON', -39.0), ('rj45', 143, -34.9, 'MGT', -39.0),
-               ('rj45', 151, -34.9, 'HA1', -39.0), ('usb', 159, -34.9, 'USB', -39.0),
-               ('micro', 167, -34.9, 'C', -39.0)]
+    # control cluster right of the QSFP-DD columns (x >= 188) so no connector hole overlaps a data cage (offsets UNVERIFIED)
+    extras = _status_leds(188, ((-10, -14.5), (-20, -24.5)), (('PWR', 'STS', 'HA', 'TMP'), ('ALM', 'FAN', 'PS1', 'PS2')), pitch=6.0)
+    extras += [('rj45n', 189, -34.9, 'CON', -39.0), ('rj45', 203, -34.9, 'MGT', -39.0),
+               ('rj45', 189, -50.8, 'HA1', -55.0), ('usb', 202.5, -50.8, 'USB', -55.0),
+               ('micro', 214, -50.8, 'C', -55.0)]
     front = [('logo', 'paloalto', -185, 44, 9.0), ('text', -185, 27, 'PA-5550', 6.0, 'l', 'ink'),
              ('line', -185, 20, 45, 20, .45, 'accent'), ('text', -185, 12, 'Next-Generation Firewall', 2.4, 'l', 'ink_dim'),
              ('text', -154, -28.0, 'SFP28 1-16', 1.4, 'l', 'ink_dim'), ('text', -28, -28.0, 'QSFP28 17-32', 1.4, 'l', 'ink_dim'),
@@ -2557,7 +2560,9 @@ def fortinet_fg700g():
     sfpp = _two_row((84.8, 99.0), 7.3)
     sfp28 = _two_row((128.2, 143.5), 7.3)
     ha_mgmt = (-135.2, 7.3)
-    extras = [('rj45n', -157.8, 7.3, 'CONSOLE', 15.7), ('usb', -181.1, 7.3, 'USB', 15.7),
+    # HA/MGMT jacks were hooked but never drawn: the plate stayed closed over hooks 33/34
+    extras = [('rj45', *ha_mgmt, 'HA', 15.7), ('rj45', ha_mgmt[0], -7.3, 'MGMT', -15.7),
+              ('rj45n', -157.8, 7.3, 'CONSOLE', 15.7), ('usb', -181.1, 7.3, 'USB', 15.7),
               ('usb', -172.7, 7.3, 'USB', 15.7), ('led-green', -197, -7.3, 'STATUS', -13.6),
               ('led-off', -188, -7.3, 'ALARM', -13.6), ('led-off', -179, -7.3, 'HA', -13.6),
               ('led-green', -170, -7.3, 'POWER', -13.6), ('button', 205, 7.3, '', 15.7)]
@@ -2695,13 +2700,14 @@ def celestica_es1500():
     sfp28 = _two_row((146.7, 160.4), 7.0)
     mgmt = (176.6, -7.0)
     combo_sfp = (176.6, 7.0)
-    extras = [('rj45n', 164, -7.0, 'CONSOLE', -15.0), ('usbc', 164, 7.0, 'USB-C', 15.7),
+    # console/USB-C sit right of the OOB pair (offsets UNVERIFIED): at x=164 they overlapped the SFP28 cages
+    extras = [('rj45n', 192, -7.0, 'CONSOLE', -15.0), ('usbc', 192, 7.0, 'USB-C', 15.7),
               ('rj45', *mgmt, 'MGMT', -15.0), ('sfp', *combo_sfp, 'OOB SFP', 15.7),
-              ('led-green', 200, 13.0, 'PWR', 8.8), ('led-green', 207, 13.0, 'FAN', 8.8),
-              ('led-off', 214, 13.0, 'ALM', 8.8), ('led-green', 221, 13.0, 'STAT', 8.8)]
+              ('led-green', 202, 13.0, 'PWR', 8.8), ('led-green', 207, 13.0, 'FAN', 8.8),
+              ('led-off', 212, 13.0, 'ALM', 8.8), ('led-green', 217, 13.0, 'STAT', 8.8)]
     notes = [_divider(-110), _divider(-28), _divider(56), ('text', -65, 15.2, '2.5GBASE-T', 1.4, 'c', 'ink_dim'),
              ('text', 153.5, 15.2, 'SFP28', 1.4, 'c', 'ink_dim')]
-    brand = {'logo': (-196, 12.2, 5.4), 'title': (-169, 12.2, 3.4, 'l'), 'line': None}
+    brand = {'logo': (-196, 16.2, 5.4), 'title': (-169, 16.2, 3.4, 'l'), 'line': None}
     fans = [-160.0, -103.0, -46.0, 11.0]
     sku = _rack('celestica-es1500', 'celestica', 438.2, 43.4, 395.6, 'ES1500-48', [
         ('rj45', groups[0], 1), ('rj45', groups[1], 13), ('rj45', groups[2], 25),
@@ -2819,7 +2825,9 @@ def fortinet_fg900g():
     sfp28 = _two_row((131.0, 146.1), 7.3)
     ha = (-135.2, 7.3)
     mgmt = (-135.2, -7.3)
-    extras = [('rj45n', -157.8, 7.3, 'CONSOLE', 15.7), ('usb', -181.1, 7.3, 'USB', 15.7),
+    # HA/MGMT jacks were hooked but never drawn: the plate stayed closed over hooks 33/34
+    extras = [('rj45', *ha, 'HA', 15.7), ('rj45', *mgmt, 'MGMT', -15.7),
+              ('rj45n', -157.8, 7.3, 'CONSOLE', 15.7), ('usb', -181.1, 7.3, 'USB', 15.7),
               ('usb', -172.7, 7.3, 'USB', 15.7), ('led-green', -197, -7.3, 'STATUS', -13.6),
               ('led-off', -188, -7.3, 'ALARM', -13.6), ('led-off', -179, -7.3, 'HA', -13.6),
               ('led-green', -170, -7.3, 'POWER', -13.6)]

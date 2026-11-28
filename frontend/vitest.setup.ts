@@ -15,6 +15,7 @@ const stubCtx = {
   fill: noop,
   stroke: noop,
   roundRect: noop,
+  scale: noop,
   measureText: () => ({ width: 0 }),
 } as unknown as CanvasRenderingContext2D;
 

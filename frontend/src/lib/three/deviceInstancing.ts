@@ -418,6 +418,7 @@ export class DeviceInstancer {
         _b.compose(_v.set(0, 0, flip ? -0.0004 : 0.0004), _q.setFromAxisAngle(_y, flip), _s.set(sc.size[0], sc.size[1], 1));
         _q.identity();
         _a.multiplyMatrices(e.world, sc.rel).multiply(_b); this.screens.setMatrixAt(k, _a);
+        this.atlas.ensureIdle(d, slots.get(d) ?? 0, sc.kind);
         const uv = slotUv(slots.get(d) ?? 0);
         this.screenUv.setXYZW(k, uv[0], uv[1], uv[2], uv[3]);
         k++;

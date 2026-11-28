@@ -22,7 +22,7 @@ describe('bend radius per cable type', () => {
 });
 
 describe('routing through the vertical manager', () => {
-  it('an intra-rack run climbs inside the rack-side manager channel', () => {
+  it('an intra-rack run climbs inside the nearest rack-side manager channel (left or right of the rails)', () => {
     const b = buildScene({
       racks: [{ key: 'A', enclosure: 'apc', devices: [dev('lo', 3), dev('hi', 30)] }],
       links: [{ a: ['lo', 0], b: ['hi', 0], m: 'cat6a', live: true }],
@@ -33,7 +33,7 @@ describe('routing through the vertical manager', () => {
       const chan = rack.x + rack.w / 2 - 0.037;
       const cable = b.registry.cables.find((c) => !c.mediaKey.startsWith('pwr'))!;
       const inChan: THREE.Vector3[] = [];
-      for (let i = 0; i <= 200; i++) { const p = cable.curve.getPointAt(i / 200); if (Math.abs(p.x - chan) < 0.03) inChan.push(p); }
+      for (let i = 0; i <= 200; i++) { const p = cable.curve.getPointAt(i / 200); if (Math.abs(p.x - chan) < 0.03 || Math.abs(p.x - (2 * rack.x - chan)) < 0.03) inChan.push(p); }
       const ys = inChan.map((p) => p.y);
       expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(0.5); // most of the 27 U climb is inside the channel
     } finally { disposeScene(b); }

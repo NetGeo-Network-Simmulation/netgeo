@@ -81,7 +81,7 @@ describe('RC17 routed data-cable centerlines', () => {
         }
         expect(violations).toEqual([]);
 
-        // A closed front door caps the lane depth (RC18 F-02), so a stiff cable keeps only its 4 mm fillet margin straight
+        // A closed front door caps the lane depth (RC18 F-02): a stiff cable may keep less than the 4 mm straight lead
         const straight = Math.min(cable.minBendM! * 0.5, 0.004);
         const atStart = cable.curve.getPointAt(Math.min(1, straight / cable.length));
         const atEnd = cable.curve.getPointAt(Math.max(0, 1 - straight / cable.length));
@@ -97,16 +97,61 @@ describe('RC17 routed data-cable centerlines', () => {
     }
   });
 
+  it('never runs a cable across a faceplate: only the lead from its own port is over a face, loops stay out of chassis (RC19 R19-01)', () => {
+    const opts = fixture();
+    opts.links.push({ ...link(['a-rj45', 10], ['b-sw', 10], 'dac'), cable: { profileKey: 'fs-q28-pc05', stockLengthM: 15 } });
+    const built = buildScene(opts);
+    applyDoors(built.registry, true);
+    built.root.updateMatrixWorld(true);
+    try {
+      // face rectangle (front view), shrunk by 12 mm: a seam run sits <= 7 mm off the device edge plus the tube radius
+      const faces = Object.entries(built.registry.devices).map(([id, d]) => {
+        const c = d.group.getWorldPosition(new THREE.Vector3());
+        return { id, cx: c.x, faceZ: d.faceZ, x: 0.2413 - 0.012, lo: c.y - d.def.h * 0.04445 / 2 + 0.012, hi: c.y + d.def.h * 0.04445 / 2 - 0.012 };
+      });
+      const cables = built.registry.cables.filter((c) => !c.mediaKey.startsWith('pwr'));
+      expect(cables.length).toBe(5);
+      const LEAD = 0.14; // straight lead + the climb to the seam, measured along the cable from its own port
+      const violations: string[] = [];
+      for (const cable of cables) {
+        const pts = cable.routePoints!;
+        const ends = cable.meta.ends ?? [];
+        let along = 0;
+        const total = cable.length;
+        pts.forEach((pt, i) => {
+          if (i) along += pt.distanceTo(pts[i - 1]!);
+          for (const f of faces) {
+            const inside = pt.z > f.faceZ && Math.abs(pt.x - f.cx) < f.x && pt.y > f.lo && pt.y < f.hi;
+            if (!inside) continue;
+            const own = ends.some((e) => e?.dev === f.id);
+            const fromOwnPort = own && (along < LEAD || total - along < LEAD);
+            if (!fromOwnPort) violations.push(`${cable.meta.name} over ${f.id} at ${pt.toArray().map((v) => v.toFixed(3)).join(',')}`);
+          }
+        });
+        // installed slack never sits inside any chassis
+        for (const loop of cable.serviceLoops) {
+          const lb = new THREE.Box3().setFromObject(loop);
+          for (const [id, box] of deviceBoxes(built, 0)) if (lb.intersectsBox(box)) violations.push(`${loop.name} inside ${id}`);
+        }
+      }
+      expect(violations).toEqual([]);
+    } finally { disposeScene(built); }
+  });
+
   it('keeps every data cable behind the closed front door plane (RC18 F-02)', () => {
-    const built = buildScene(fixture());
+    const opts = fixture();
+    // 50 mm-radius coax: the stiffest medium must also stay inside (it keeps the bare fillet, no extra straight lead)
+    opts.links.push(link(['a-rj45', 6], ['a-patch', 6], 'coax'), link(['a-rj45', 8], ['outside', 0], 'coax'));
+    const built = buildScene(opts);
     applyDoors(built.registry, true);
     built.root.updateMatrixWorld(true);
     try {
       const door = built.root.getObjectByName('door_front');
       expect(door).toBeTruthy();
       const doorBox = new THREE.Box3().setFromObject(door!);
-      // stiff cables (bend radius > 30 mm) cannot turn inside the door clearance at all: they keep their fillet instead
-      for (const cable of built.registry.cables.filter((c) => !c.mediaKey.startsWith('pwr') && c.minBendM! <= 0.03)) {
+      const cables = built.registry.cables.filter((c) => !c.mediaKey.startsWith('pwr'));
+      expect(cables.some((c) => c.minBendM! > 0.03)).toBe(true);
+      for (const cable of cables) {
         const frontMost = Math.max(...cable.routePoints!.map((p) => p.z));
         expect(frontMost + cable.radiusM, cable.meta.name).toBeLessThan(doorBox.min.z);
       }

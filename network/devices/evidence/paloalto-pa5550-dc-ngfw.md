@@ -44,3 +44,6 @@ The PA-5500 hardware-reference front figure is 1864 x 893 px. Its panel outline 
 109.5, 168.5, 226.0, 284.5, 388.0, 465.0, 607.0, 684.0, 795.0, 908.0, 1050.0, 1127.5, 1272.0, 1349.0,
 1449.5, 1508.5, 1566.0 and 1624.5 px. Rear fan and PSU centres were measured from the official rear figure. The old
 specification placed the data ports near the upper half and grouped PSUs in a 2x2 block; both were replaced.
+
+## 3D hole fix (RC19 follow-up)
+The CON/MGT/HA1/USB/micro cluster and the status LEDs moved to x >= 188 (rows z=-34.9/-50.8 and LEDs above); their offsets are UNVERIFIED and previously overlapped the QSFP-DD cages.
