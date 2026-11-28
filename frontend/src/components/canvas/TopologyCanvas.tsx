@@ -121,10 +121,12 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     return { padding: { top: px(i.top), right: px(i.right), bottom: px(i.bottom), left: px(i.left) }, maxZoom: 1, minZoom: FIT_MIN_ZOOM };
   }, []);
   /** Fit the whole graph into the visible rect (canvas minus rail/toolbars/dock), holding the readable zoom floor (RC8 N17). */
+  const autoFit = useRef(true); // the view is still the one fit chose: a resize (console drawer open/close) refits it (R19-03)
   const fitAll = useCallback((duration = 400) => {
     const inst = rfRef.current, el = wrapRef.current;
     const nodes = inst?.getNodes() ?? [];
     if (!inst || !el || !nodes.length) return;
+    autoFit.current = true;
     const v = fitViewport(getNodesBounds(nodes), el.getBoundingClientRect(), viewInsets(el), FIT_MIN_ZOOM);
     void inst.setViewport(v, { duration });
   }, []);
@@ -160,6 +162,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   const centerIn = useCallback((x: number, y: number, zoom: number, duration = 400) => {
     const inst = rfRef.current, el = wrapRef.current;
     if (!inst) return;
+    autoFit.current = false;
     if (!el) return void inst.setCenter(x, y, { zoom, duration });
     const r = el.getBoundingClientRect(), i = viewInsets(el);
     void inst.setViewport({ zoom, x: i.left + (r.width - i.left - i.right) / 2 - x * zoom, y: i.top + (r.height - i.top - i.bottom) / 2 - y * zoom }, { duration });
@@ -398,7 +401,8 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     });
   }, [annotationsMap, moveNode, toast, updateAnnotation]);
 
-  const onViewportMoveStart = useCallback(() => {
+  const onViewportMoveStart = useCallback((e: unknown) => {
+    if (e) autoFit.current = false; // a user pan/zoom (programmatic moves pass no event)
     setViewportMoving(true);
     beginInteraction('topology');
   }, []);
@@ -469,6 +473,12 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
    * touch the store — a failed DELETE must leave the object in place. -------- */
   // Last deleted device with its links and cables, so one click puts it back (RC9 R13). Single level.
   const [lastDelete, setLastDelete] = useState<{ node: NodeModel; links: LinkModel[]; cables: Cable[] } | null>(null);
+  // The Undo chip leaves on its own after 15 s (R19-07).
+  useEffect(() => {
+    if (!lastDelete) return;
+    const timer = window.setTimeout(() => setLastDelete(null), 15000);
+    return () => window.clearTimeout(timer);
+  }, [lastDelete]);
   const deleteNode = useCallback(
     (id: string) => {
       const node = nodesMap.get(id);
@@ -822,6 +832,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         const inst = rfRef.current, n = selectedRef.current;
         if (!inst) return;
         syncViewCenter();
+        if (autoFit.current) { fitAll(300); return; }
         const { x, y, zoom } = inst.getViewport(), w = el.clientWidth, h = el.clientHeight, i = viewInsets(el);
         // A resize (dock opened/grown, window narrowed) that leaves any node under the toolbar, chips or a panel refits the whole graph (RC12 UI-04/UI-10).
         const c = el.getBoundingClientRect(), over = overlayRects(el);

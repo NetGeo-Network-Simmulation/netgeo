@@ -54,7 +54,8 @@ function SubNavStrip() {
   const viewMode = useUiStore((s) => s.viewMode);
   const activeModal = useUiStore((s) => s.activeModal);
 
-  const group = GROUPS.find((g) => isGroupActive(g, viewMode));
+  // The map has no siblings of its own: keep the Design sections (Topology/Plant/Config) one click away (R19-10).
+  const group = GROUPS.find((g) => isGroupActive(g, viewMode) && (g.members.length > 1 || viewMode !== 'map')) ?? (viewMode === 'map' ? GROUPS.find((g) => g.key === 'design') : undefined);
   if (!group || group.members.length < 2) return null;
 
   const isMemberActive = (m: RailMember): boolean => ('view' in m ? viewMode === m.view : activeModal === 'scenarios');
@@ -108,6 +109,8 @@ function OverflowMenu({ online, conn, theme, toggleTheme, projectId, openModal }
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
+  const viewMode = useUiStore((s) => s.viewMode);
+  useEffect(() => setOpen(false), [viewMode]); // switching workspace dismisses the menu (R19-08)
   const item = 'flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-fg/80 hover:bg-fg/10 disabled:opacity-40';
   return (
     <div className="relative lg:hidden" ref={ref}>

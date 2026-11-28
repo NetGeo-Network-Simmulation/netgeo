@@ -20,8 +20,8 @@ if TYPE_CHECKING:  # pragma: no cover
     from engine.netstack.cli import CliSession
     from engine.netstack.iface import Interface
 
-BOOT = datetime(2026, 11, 28, 9, 0, 0)
 BOOT_AGE_S = 300          # every host booted five minutes before simulated t=0
+BOOT = datetime.now().replace(microsecond=0) - timedelta(seconds=BOOT_AGE_S)  # follows the system clock (R19-19)
 
 
 # =============================== filesystem ======================================

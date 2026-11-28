@@ -58,6 +58,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from app.exceptions.base import Conflict
+from app.models.schemas import IGNORE_UNKNOWN_FIELDS
 from app.models import (
     Activity,
     Annotation,
@@ -249,8 +250,16 @@ def _row(row_cls, model):
     return row_cls(**values)
 
 
+def _loading(model_cls, data):
+    token = IGNORE_UNKNOWN_FIELDS.set(True)
+    try:
+        return model_cls.model_validate(data)
+    finally:
+        IGNORE_UNKNOWN_FIELDS.reset(token)
+
+
 def _out(model_cls, row):
-    return model_cls.model_validate({c.name: getattr(row, c.name) for c in row.__table__.columns})
+    return _loading(model_cls, {c.name: getattr(row, c.name) for c in row.__table__.columns})
 
 
 def _doc(row_cls, model, **keys):
@@ -277,7 +286,7 @@ def _doc_row(model):
 
 
 def _doc_out(model_cls, row):
-    return model_cls.model_validate(row.data)
+    return _loading(model_cls, row.data)
 
 
 def _project_out(row: ProjectRow) -> Project:

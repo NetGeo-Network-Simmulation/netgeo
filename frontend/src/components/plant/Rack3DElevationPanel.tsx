@@ -2021,7 +2021,7 @@ export function Rack3DElevationPanel() {
 
   const deviceCount = bays.reduce((n, b) => n + b.devices.length, 0);
   const btn = (on: boolean) =>
-    `flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs transition ${
+    `flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs transition ${
       on ? 'bg-fg/10 text-fg ring-1 ring-fg/40' : 'text-fg-muted hover:bg-fg/5 hover:text-fg'
     }`;
 
@@ -2090,13 +2090,6 @@ export function Rack3DElevationPanel() {
           placeholder="New rack name"
           aria-label="New rack name"
           className="col-span-2 w-full shrink-0 rounded-lg border border-fg/15 bg-panel px-2 py-1.5 text-xs text-fg outline-none placeholder:text-fg/55 focus:border-fg/40"
-        />
-        <Select
-          aria-label="New rack site"
-          value={newRackSite}
-          onChange={setNewRackSiteOverride}
-          className="w-full"
-          options={[{ value: '', label: '(no site)' }, ...sites.map((s) => ({ value: s.id, label: s.name }))]}
         />
         <Select
           aria-label="Rack height"

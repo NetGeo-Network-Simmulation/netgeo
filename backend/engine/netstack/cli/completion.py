@@ -181,7 +181,20 @@ def _patterns(
     )
 
 
+def _frr_mode(s: CliSession) -> str:
+    """refdata mode of an FRR session: router sub-blocks are ``config-router-<proto>``."""
+    head = s.stack[0][1].split() if s.mode == "config-sub" and s.stack else []
+    return f"config-router-{head[1]}" if head[:1] == ["router"] and len(head) > 1 else s.mode
+
+
 def _frr(s: CliSession, line: str, cursor: int, trigger: str) -> Completion:
+    mode = _frr_mode(s)
+    if mode.startswith("config-router-"):
+        _start, _end, context, _prefix = _word_span(line, cursor)
+        if context and context[0].lower() == "no":
+            context = context[1:]
+        names = [n["name"] for n in refdata.children("frr", mode, context) or [] if n["kind"] == "keyword"]
+        return _result(line, cursor, names + ([] if context else ["exit", "end", "no"]), trigger=trigger)
     if s.mode in ("exec", "priv"):
         pats = [p for p in _FRR_EXEC if s.mode != "exec" or "user" in p.ctxs]
         return _patterns(s, line, cursor, pats, trigger=trigger, interface_slots=True)
@@ -190,7 +203,7 @@ def _frr(s: CliSession, line: str, cursor: int, trigger: str) -> Completion:
 
 
 def _ios(s: CliSession, line: str, cursor: int, trigger: str) -> Completion:
-    pats = iosxe._pats_for(s, s.mode != "exec")
+    pats = iosxe._pats_for(s, s.mode != "exec", listing=True)
     start, _end, context, _prefix = _word_span(line, cursor)
     help_text = ""
     if trigger == "question":
@@ -370,7 +383,7 @@ def _describe(s: CliSession, line: str, cursor: int, answer: Completion) -> Comp
             return answer
         mode = s.mode
     else:
-        mode = s.mode
+        mode = _frr_mode(s) if dialect == "frr" else s.mode
         if mode.startswith("config") and context and context[0].lower() == "no":
             context = context[1:]
     nodes = refdata.children(dialect, mode, context)
@@ -391,11 +404,13 @@ def _describe(s: CliSession, line: str, cursor: int, answer: Completion) -> Comp
         return answer
     width = min(24, max([len(k) for k in ref] + [len(r) for r in rows], default=0))
     out = [ln for ln in lines if not ln.startswith("  ")] or ["Possible completions:"]
+    ros = name == "mikrotik"   # RouterOS prints `name -- description`; an argument we have no text for gets its own words
+    sep = " -- " if ros else "  "
     for key in rows:
-        text = ref.get(key, "")
-        out.append(f"  {key:<{width}}  {text}".rstrip() if text else f"  {key}")
+        text = ref.get(key, "") or (key.rstrip("=").replace(".", " ").replace("-", " ") if ros and key.endswith("=") else "")
+        out.append(f"  {key:<{width}}{sep}{text}".rstrip() if text else f"  {key}")
     for key in extra:
-        out.append(f"  {key:<{width}}  {ref[key]} (not simulated)".rstrip())
+        out.append(f"  {key:<{width}}{sep}{ref[key]} (not simulated)".rstrip())
     return Completion(answer.replace_start, answer.replace_end, answer.insert_text, answer.items,
                       "\n".join(out) + "\n")
 

@@ -120,7 +120,9 @@ const PACK_KINDS = new Set<string>(['router', 'switch', 'host', 'ap', 'cpe', 'ol
 
 /** Short hostname base: model without the vendor word or "(OS)" suffix. */
 export function packLabel(dt: DeviceType): string {
-  const model = dt.name.replace(/\([^)]*\)/g, '').trim();
+  const words = dt.name.replace(/\([^)]*\)/g, '').trim().split(/\s+/);
+  // "9PX 9PX3000RT": a series word the next word already starts with is dropped (R19-06)
+  const model = words.filter((w, i) => !words[i + 1]?.toLowerCase().startsWith(w.toLowerCase())).join(' ');
   const v = dt.vendor?.toLowerCase();
   return v && model.toLowerCase().startsWith(v) ? model.slice(v.length).trim() || model : model;
 }

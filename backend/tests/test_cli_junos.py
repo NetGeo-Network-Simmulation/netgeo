@@ -563,6 +563,9 @@ def test_show_ospf_and_bgp_over_live_processes():
     row = next(ln for ln in bgp.splitlines() if ln.startswith("10.0.0.2"))
     assert row.split()[1] == "65001" and row.split()[-1] == "Establ"
     assert "  inet.0: 1/1/1/0" in bgp
+    assert int(row.split()[2]) > 0 and int(row.split()[3]) > 0 and row.split()[-2] != "00:00:00"   # R19-12
+    nbr = s.execute("show bgp neighbor 10.0.0.2")
+    assert "Peer: 10.0.0.2+179 AS 65001" in nbr and "State: Established" in nbr
     assert "198.51.100.0/24" in s.execute("show route")
     assert "[BGP/170]" in s.execute("show route protocol bgp")
     assert s.execute("sh route protocol b").count("198.51.100.0/24") == 1

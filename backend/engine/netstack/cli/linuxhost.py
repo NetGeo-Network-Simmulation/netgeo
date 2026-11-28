@@ -776,6 +776,8 @@ def c_ls(s, a, inp):
         ents = hs.fs.children(p) if e[1] is None else [(e[0].rsplit("/", 1)[-1], False, len(e[1]), e[2])]
         if "a" not in flags:
             ents = [x for x in ents if not x[0].startswith(".")] if e[1] is None else ents
+        elif e[1] is None:
+            ents = [(".", True, 0, e[2]), ("..", True, 0, hs.fs.get(hs.fs.parent(p))[2]), *ents]
         if "l" in flags:
             lines = [f"{'d' if d else '-'}{'rwxr-xr-x' if d else 'rw-r--r--'} {2 if d else 1} {'root' if p.startswith(('/etc', '/root', '/var', '/usr')) else 'user'} "
                      f"{'root' if p.startswith(('/etc', '/root', '/var', '/usr')) else 'user'} {4096 if d else n:>5} {t:%b %e %H:%M} {name}\n" for name, d, n, t in ents]

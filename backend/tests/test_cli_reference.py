@@ -78,3 +78,39 @@ def test_pack_combo_sfp_suffix_is_not_written_into_ios_config():
     from app.services.ifnames import native_name
 
     assert native_name("GigabitEthernet0/0/1-sfp", "ios") == "GigabitEthernet0/0/1"
+
+
+def test_frr_router_ospf_mode_lists_router_commands():
+    from tests.test_cli_runcfg import _session as _rc_session
+
+    s, _render = _rc_session("frr")
+    for cmd in ("enable", "configure terminal", "router ospf"):
+        s.execute(cmd)
+    items = s.complete("", 0, "question")["items"]
+    assert {"network", "router-id", "area", "passive-interface", "redistribute", "exit"} <= set(items)
+    assert "hostname" not in items
+    assert s.complete("net", 3)["insert_text"] == "network "
+
+
+def test_ios_router_ospf_question_lists_only_router_commands():
+    s = _session("ios")
+    for cmd in ("enable", "configure terminal", "router ospf 1"):
+        s.execute(cmd)
+    items = s.complete("", 0, "question")["items"]
+    assert {"network", "router-id", "exit"} <= set(items)
+    assert not {"service", "username", "vlan", "vrf", "line", "snmp-server"} & set(items)
+
+
+def test_ios_brief_hides_unused_combo_sfp_twin():
+    s = _session("ios")
+    s.net.add_iface(s.device, "eth0-sfp", [])
+    s.execute("enable")
+    out = s.execute("show ip interface brief")
+    assert "eth0-sfp" not in out and "eth0 " in out
+
+
+def test_routeros_question_uses_dash_format_for_every_argument():
+    text = _help("routeros", "/routing bgp connection add ")
+    rows = [ln for ln in text.splitlines() if ln.startswith("  ") and "=" in ln]
+    assert rows and all(" -- " in ln for ln in rows)
+    assert "remote.ttl=" in text
