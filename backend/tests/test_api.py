@@ -216,3 +216,22 @@ async def test_project_name_length_is_bounded(client):
 async def test_name_rejects_control_characters(client):
     assert (await client.post("/api/projects", json={"name": "R1\n/system reset-configuration"})).status_code == 422
     assert (await client.post("/api/projects", json={"name": "R1 <b>ok</b>"})).status_code == 201
+
+
+def test_stored_bad_name_heals_on_load_but_api_input_is_strict():
+    # Pre-RC19 state may hold control chars / >200 chars: load heals, API rejects (R19-18).
+    import pydantic
+    from app.models.schemas import IGNORE_UNKNOWN_FIELDS, Project
+
+    token = IGNORE_UNKNOWN_FIELDS.set(True)
+    try:
+        p = Project.model_validate({"id": "p1", "name": "R1\n/system reset\t" + "x" * 300})
+    finally:
+        IGNORE_UNKNOWN_FIELDS.reset(token)
+    assert "\n" not in p.name and len(p.name) == 200
+    try:
+        Project.model_validate({"id": "p1", "name": "R1\nboom"})
+    except pydantic.ValidationError:
+        pass
+    else:
+        raise AssertionError("control char accepted on input")

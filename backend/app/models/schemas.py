@@ -10,12 +10,13 @@ Field names MUST match across all four. `extra="forbid"` is deliberate
 """
 from __future__ import annotations
 
+import re
 from contextvars import ContextVar
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, model_validator
 
 
 def _now() -> datetime:
@@ -29,8 +30,19 @@ IGNORE_UNKNOWN_FIELDS: ContextVar[bool] = ContextVar("netgeo_ignore_unknown_fiel
 
 # Names/descriptions end up in state.json, exports and reports: bound them (RC18 L6).
 # No control characters: a newline in a name would inject a line into CLI/config exports (R19-18).
-Name = Annotated[str, StringConstraints(max_length=200, pattern=r"^[^\x00-\x1f\x7f]*$")]
-Text = Annotated[str, StringConstraints(max_length=4000)]
+_CTRL = re.compile(r"[\x00-\x1f\x7f]")
+
+
+def _heal_stored_name(v):
+    # Records saved before RC18/RC19 may hold long or control-char names; heal them on load
+    # instead of hiding the record. API input stays strict.
+    if isinstance(v, str) and IGNORE_UNKNOWN_FIELDS.get():
+        return _CTRL.sub(" ", v)[:200]
+    return v
+
+
+Name = Annotated[str, BeforeValidator(_heal_stored_name), StringConstraints(max_length=200, pattern=r"^[^\x00-\x1f\x7f]*$")]
+Text = Annotated[str, BeforeValidator(lambda v: v[:4000] if isinstance(v, str) and IGNORE_UNKNOWN_FIELDS.get() else v), StringConstraints(max_length=4000)]
 
 
 class _Base(BaseModel):
