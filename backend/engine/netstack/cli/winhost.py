@@ -253,7 +253,9 @@ def c_ping(s, a, inp):
         return f"Ping request could not find host {dest}. Please check the name and try again.\n"
     label = f"{dest} [{ip}]" if dest != str(ip) else str(ip)
     out = f"\nPinging {label} with {size} bytes of data:\n"
-    rep = hostsh.probe_ping(s, ip, count)
+    rep = None if ip.is_loopback else hostsh.probe_ping(s, ip, count)
+    if rep is None and ip.is_loopback:   # the host's own stack answers 127/8 (RC20 N-02)
+        rep = {"sent": count, "received": count, "rtts_ms": [0.0] * count, "reply_ttls": [128] * count, "errors": []}
     if rep is None:
         return out + "PING: transmit failed. General failure.\n" * count + f"\nPing statistics for {ip}:\n    Packets: Sent = {count}, Received = 0, Lost = {count} (100% loss),\n"
     ttls = rep["reply_ttls"]

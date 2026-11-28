@@ -144,7 +144,7 @@ describe('RC17 routed data-cable centerlines', () => {
   });
 
   it('1U neighbours (UDM-Pro style, ports mid-face): data cables still never run across a face (RC20 R19-01)', () => {
-    const udm = (id: string, u: number) => dev(id, u, 'router', 10, 'rj45');
+    const udm = (id: string, u: number) => dev(id, u, 'switch', 10, 'rj45');
     const built = buildScene({
       racks: [{ key: 'A', enclosure: 'apc', devices: [udm('u1', 10), udm('u2', 11), dev('u3', 20, 'switch', 24, 'rj45'), udm('u4', 12)] }],
       links: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => link(['u2', i], i % 2 ? ['u3', i] : ['u4', i], ['cat6a', 'dac', 'om4'][i % 3])).concat(link(['u2', 8], ['outside', 0]), link(['u2', 9], ['u1', 9])),

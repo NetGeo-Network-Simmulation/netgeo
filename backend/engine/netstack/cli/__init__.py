@@ -51,7 +51,10 @@ class CliSession:
         self.dialect: Dialect = for_device(device)
         # cisco: exec | priv | config | config-if | config-sub; junos: oper | config;
         # vrp: user | system; sros: oper | candidate; srl: running | candidate; routeros: (menu path instead)
+        # vtysh (FRR) starts in the privileged context, so `configure terminal` works without `enable` (RC20 N-03)
         self.mode = {"junos": "oper", "vrp": "user", "sros": "oper", "srl": "running"}.get(self.dialect.name, "exec")
+        if device.nos == "frr":
+            self.mode = "priv"
         self.current_iface: str | None = None
         self.stack: list[tuple[int, str]] = []   # open config blocks (indent, header)
         self.menu = ""                            # RouterOS current menu path

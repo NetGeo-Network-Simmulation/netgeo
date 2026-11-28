@@ -114,3 +114,11 @@ def test_routeros_question_uses_dash_format_for_every_argument():
     rows = [ln for ln in text.splitlines() if ln.startswith("  ") and "=" in ln]
     assert rows and all(" -- " in ln for ln in rows)
     assert "remote.ttl=" in text
+
+
+def test_frr_console_accepts_configure_terminal_without_enable():
+    from tests.test_cli_runcfg import _session as _rc_session
+
+    s, _render = _rc_session("frr")
+    assert "Invalid" not in s.execute("configure terminal") and s.mode == "config"
+
