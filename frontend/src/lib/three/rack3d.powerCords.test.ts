@@ -156,6 +156,10 @@ describe('rack power cords', () => {
       expect(built.root.getObjectByName('pdu-vertical')).toBeUndefined();
       expect(built.root.getObjectByName('dc-distribution-panel')).toBeTruthy();
       expect(built.root.getObjectByName('dc-breaker-rows')).toBeTruthy();
+      // RC19 R19-15: default DC rack carries a generic rectifier shelf (4 modules) and labelled breakers
+      expect(built.root.getObjectByName('dc-rectifier-shelf')).toBeTruthy();
+      expect(built.root.getObjectByName('dc-rectifier-modules')).toBeTruthy();
+      expect(built.root.getObjectByName('dc-breaker-labels')).toBeTruthy();
       for (const name of ['power-plugs-c13', 'power-plugs-c14', 'power-plugs-c19', 'power-plugs-c20']) {
         expect(built.root.getObjectByName(name)).toBeUndefined();
       }

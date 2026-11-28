@@ -1367,12 +1367,34 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         breakerGeos.push(boxGeo(0.052, 0.018, 0.006, dcX, y, -d / 2 + 0.067));
       }
       g.add(mergeParts('dc-breaker-rows', mats.port, breakerGeos));
+      // printed circuit labels beside every breaker (generic, no vendor mark)
+      const labelGeos: THREE.BufferGeometry[] = [];
+      for (let y = dcY - dcH / 2 + 0.035; y < dcY + dcH / 2 - 0.02; y += 0.042) {
+        labelGeos.push(boxGeo(0.012, 0.007, 0.0015, dcX, y + 0.016, -d / 2 + 0.0665));
+      }
+      g.add(mergeParts('dc-breaker-labels', mats.handle, labelGeos));
       const busMat = track(mat('dc-busbar', 0xb6743f, { roughness: 0.36, metalness: 0.72 }));
       g.add(mergeParts('dc-busbar', busMat, [
         boxGeo(0.012, dcH - 0.035, 0.005, dcX - 0.027, dcY, -d / 2 + 0.064),
         boxGeo(0.012, dcH - 0.035, 0.005, dcX + 0.027, dcY, -d / 2 + 0.064),
       ]));
-      if (!devices.some((device) => device.kind === 'rectifier')) {
+      if (powerDomain === 'dc' && !devices.some((device) => device.kind === 'rectifier')) {
+        // RC19 R19-15: generic -48 V rectifier shelf (2U, four hot-swap modules) above the breaker run, rack-rear side
+        const shelfRight = dcX - 0.054, shelfW = Math.min(0.4, shelfRight + w / 2 - 0.06), shelfX = shelfRight - shelfW / 2, shelfY = h - 0.5, shelfH = 2 * U - 0.004;
+        const shelf = box(shelfW, shelfH, 0.06, mats.pdu, 'dc-rectifier-shelf');
+        shelf.position.set(shelfX, shelfY, -d / 2 + 0.1);
+        g.add(shelf);
+        const modGeos: THREE.BufferGeometry[] = [], ledGeos: THREE.BufferGeometry[] = [], gripGeos: THREE.BufferGeometry[] = [];
+        const modW = (shelfW - 0.03) / 4;
+        for (let i = 0; i < 4; i++) {
+          const mx = shelfX - shelfW / 2 + 0.015 + modW * (i + 0.5);
+          modGeos.push(boxGeo(modW - 0.008, shelfH - 0.014, 0.006, mx, shelfY, -d / 2 + 0.067));
+          ledGeos.push(boxGeo(0.005, 0.005, 0.002, mx - modW * 0.28, shelfY + shelfH * 0.3, -d / 2 + 0.0635));
+          gripGeos.push(boxGeo(modW * 0.5, 0.008, 0.008, mx, shelfY - shelfH * 0.3, -d / 2 + 0.0625));
+        }
+        g.add(mergeParts('dc-rectifier-modules', mats.bezel, modGeos));
+        g.add(mergeParts('dc-rectifier-module-leds', mats.ledOn, ledGeos));
+        g.add(mergeParts('dc-rectifier-module-grips', mats.handle, gripGeos));
         const entry = box(0.16, 0.07, 0.018, mats.pdu, 'dc-plant-entry');
         entry.position.set(-w / 2 + 0.105, h - 0.09, -d / 2 + 0.055);
         const cap = box(0.13, 0.014, 0.004, mats.panelDark, 'dc-plant-entry-caption');
