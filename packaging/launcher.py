@@ -137,6 +137,7 @@ def _setup_diagnostics(role: str):
     try:
         directory = _state_dir()
         directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+        directory.chmod(0o700)  # an older install left 0775: tighten on upgrade (RC19 R19-17)
         handler = RotatingFileHandler(
             directory / "netgeo.log", maxBytes=_LOG_MAX_BYTES, backupCount=_LOG_BACKUPS, encoding="utf-8"
         )

@@ -409,6 +409,10 @@ async def ws_console(
             )
     except WebSocketDisconnect:
         return
+    except RuntimeError as exc:
+        # The peer vanished mid-handshake/send: Starlette raises RuntimeError, not a disconnect (R19-17).
+        if "not connected" not in str(exc) and "close message" not in str(exc):
+            raise
 
 
 # ---------------------------------------------------------------------------
