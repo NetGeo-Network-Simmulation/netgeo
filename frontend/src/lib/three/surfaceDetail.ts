@@ -36,7 +36,7 @@ const FIELD: Record<Finish, string> = {
   brushed: 'ngNoise(vNgPos * vec3(18.0, 1600.0, 1600.0)) - 0.5',
 };
 const AMP: Record<Finish, { rough: number; tint: number; bump: number }> = {
-  powder: { rough: 0.16, tint: 0.035, bump: 0.0004 }, // bump = height amplitude in metres (exaggerated)
+  powder: { rough: 0.1, tint: 0.02, bump: 0.00012 }, // bump = height amplitude in metres (exaggerated)
   brushed: { rough: 0.22, tint: 0.05, bump: 0.0002 },
 };
 
@@ -82,7 +82,7 @@ export function upliftScene(root: THREE.Object3D): void {
       const f = finishFor(mat.name);
       if (f) applyFinish(mat, f);
       const map = (mat as THREE.MeshStandardMaterial).map;
-      if (map && map.anisotropy < 8) { map.anisotropy = 8; map.needsUpdate = true; } // silkscreen stays readable off-axis
+      if (map && map.anisotropy < 16) { map.anisotropy = 16; map.needsUpdate = true; } // silkscreen stays readable off-axis
     }
   });
 }

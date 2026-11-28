@@ -340,7 +340,7 @@ export function invalidatePackAssetRegistry(): void {
 function getPackAssetRegistry() {
   packAssetRegistry ??= devicePacksApi.list().then((packs) => Object.assign({}, ...packs
     .filter((pack) => pack.enabled)
-    .map((pack) => pack.assets ?? {}))).catch(() => ({}));
+    .map((pack) => pack.assets ?? {}))).catch(() => { packAssetRegistry = undefined; return {}; }); // a failed fetch must not pin every pack GLB to the procedural fallback for the session
   return packAssetRegistry;
 }
 

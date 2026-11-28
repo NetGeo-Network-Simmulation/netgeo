@@ -44,10 +44,35 @@ export class ScreenAtlas {
     this.drawStandby();
   }
   private drawStandby() {
-    const [u, v] = slotUv(0);
+    this.drawIdle(0, undefined);
+    this.texture.needsUpdate = true;
+  }
+  /** Static front-panel state (header bar, menu rows, READY + status LED) so a screen without live lines is a lit LCD, never blank. */
+  private drawIdle(slot: number, kind?: string) {
+    const st = stylOf(kind), c = this.ctx;
+    const [u, v] = slotUv(slot);
     const x = u * ATLAS_PX, y = (1 - v) * ATLAS_PX - TILE_H;
-    this.ctx.fillStyle = '#05070a';
-    this.ctx.fillRect(x, y, TILE_W, TILE_H);
+    c.fillStyle = st.bg;
+    c.fillRect(x, y, TILE_W, TILE_H);
+    c.fillStyle = st.fg;
+    c.globalAlpha = 0.3;
+    c.fillRect(x + 8, y + 8, TILE_W - 16, 14);
+    c.globalAlpha = 0.5;
+    [150, 112, 184].forEach((w, i) => c.fillRect(x + 12, y + 36 + i * 22, w, 8));
+    c.globalAlpha = 0.9;
+    c.font = st.font;
+    c.textBaseline = 'top';
+    c.fillText('READY', x + 12, y + TILE_H - 26);
+    c.fillRect(x + TILE_W - 24, y + TILE_H - 22, 10, 10);
+    c.globalAlpha = 1;
+  }
+  private idleSlot = new Map<string, number>();
+  /** Draw the idle tile for `dev` once per slot assignment while it has no live lines. */
+  ensureIdle(dev: string, slot: number, kind?: string) {
+    if (slot <= 0 || this.lines.has(dev) || this.idleSlot.get(dev) === slot) return;
+    for (const [d, s] of this.idleSlot) if (s === slot) this.idleSlot.delete(d);
+    this.idleSlot.set(dev, slot);
+    this.drawIdle(slot, kind);
     this.texture.needsUpdate = true;
   }
   /** Give the first MAX_LIVE devices (nearest first) a slot 1..MAX_LIVE; everyone else gets 0. Slots are sticky per device. */
@@ -67,7 +92,8 @@ export class ScreenAtlas {
     return keep;
   }
   setLines(dev: string, lines: string[] | null, kind?: string) {
-    if (!lines) { this.lines.delete(dev); return; }
+    if (!lines) { this.lines.delete(dev); this.idleSlot.delete(dev); return; }
+    this.idleSlot.delete(dev);
     const cur = this.lines.get(dev);
     if (cur) { cur.lines = lines; cur.kind = kind ?? cur.kind; } else this.lines.set(dev, { kind, lines, drawn: '' });
     // A panel snapshot can arrive between two on-demand render ticks. Bypass the

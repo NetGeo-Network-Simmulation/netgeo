@@ -461,6 +461,8 @@ function makeMaterials() {
     plugShell: mat('plug-housing', 0x121214, { roughness: 0.42, metalness: 0.18 }),
     plugClip: mat('plug-latch', 0xc9cdd4, { roughness: 0.32, metalness: 0.55 }),
     handle: mat('bay-handle', 0x76767c, { roughness: 0.4, metalness: 0.5 }),
+    // printed plates (designation / breaker labels): flat, never given the brushed finish (it smeared them, RC19 R19-02)
+    label: mat('plate-label', 0xd9d6cf, { roughness: 0.6, metalness: 0 }),
   };
   // media jackets/boots live in their own map: one entry per MEDIA key, so a
   // lookup by media string cannot collide with a named part material.
@@ -534,26 +536,31 @@ function themeRgba(cssVar: string, alpha: number, fallback = '148,163,184'): str
 
 function faceTexture(def: DeviceDef, rear: boolean) {
   const uPx = 96;
+  // RC19 R19-02: the canvas is painted in a 1024 x (96 per U) logical space but rasterised 2x (1x for very tall chassis) so
+  // port numbers and brand text stay legible at rack zoom; all geometry below uses the logical W/H.
+  const SS = def.h > 8 ? 1 : 2;
+  const W = 1024, H = uPx * def.h;
   const cvs = document.createElement('canvas');
-  cvs.width = 1024;
-  cvs.height = uPx * def.h;
+  cvs.width = W * SS;
+  cvs.height = H * SS;
   const ctx = cvs.getContext('2d')!;
+  ctx.scale(SS, SS);
   const pale = def.kind === 'patch' || def.kind === 'odf' || def.kind === 'duct';
   const base = pale ? '#8C8C90' : def.chassis === 0xe6e3db ? '#D8D5CD' : '#2A2A2C';
   const ink = pale || def.chassis === 0xe6e3db ? 'rgba(20,20,19,0.75)' : 'rgba(250,249,245,0.62)';
   ctx.fillStyle = base;
-  ctx.fillRect(0, 0, cvs.width, cvs.height);
+  ctx.fillRect(0, 0, W, H);
   // brushed horizontal grain
-  for (let y = 0; y < cvs.height; y += 3) {
+  for (let y = 0; y < H; y += 3) {
     ctx.fillStyle = 'rgba(255,255,255,' + (y % 6 ? 0.012 : 0.028) + ')';
-    ctx.fillRect(0, y, cvs.width, 1.4);
+    ctx.fillRect(0, y, W, 1.4);
   }
-  const midY = cvs.height / 2;
+  const midY = H / 2;
   if (rear) {
     // exhaust honeycomb + PSU bays
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
     for (let x = 210; x < 700; x += 13) {
-      for (let y = 16; y < cvs.height - 16; y += 13) {
+      for (let y = 16; y < H - 16; y += 13) {
         ctx.beginPath();
         ctx.arc(x + (Math.floor(y / 13) % 2 ? 6 : 0), y, 4.1, 0, 7);
         ctx.fill();
@@ -561,7 +568,7 @@ function faceTexture(def: DeviceDef, rear: boolean) {
     }
     ctx.strokeStyle = 'rgba(0,0,0,0.5)';
     ctx.lineWidth = 2;
-    ctx.strokeRect(720, 12, 260, cvs.height - 24);
+    ctx.strokeRect(720, 12, 260, H - 24);
     ctx.fillStyle = ink;
     ctx.font = '600 20px monospace';
     ctx.fillText('PSU 1', 742, 40);
@@ -569,13 +576,13 @@ function faceTexture(def: DeviceDef, rear: boolean) {
     if (def.chassisAsset === 'chassis-cisco-asr9006') {
       // Figure 19 front order, top to bottom: two fan trays, LC3..LC0,
       // RSP1/RSP0, then the four-module power shelf.
-      const left = 112, right = 912, cardH = cvs.height * 0.085;
+      const left = 112, right = 912, cardH = H * 0.085;
       const cards = [
         ['SLOT 5 / LC3', 'FILLER'], ['SLOT 4 / LC2', 'FILLER'], ['SLOT 3 / LC1', 'FILLER'],
         ['SLOT 2 / LC0', 'A9K-24X10GE-1G-SE'], ['SLOT 1 / RSP1', 'A9K-RSP5-SE'],
         ['SLOT 0 / RSP0', 'A9K-RSP5-SE'],
       ] as const;
-      const firstY = cvs.height * 0.34;
+      const firstY = H * 0.34;
       cards.forEach(([slot, detail], row) => {
         const y = firstY + row * (cardH + 4);
         ctx.fillStyle = 'rgba(18,20,22,0.88)';
@@ -603,25 +610,25 @@ function faceTexture(def: DeviceDef, rear: boolean) {
           }
         }
       });
-      for (const x of [cvs.width * 0.29, cvs.width * 0.55]) {
+      for (const x of [W * 0.29, W * 0.55]) {
         ctx.fillStyle = 'rgba(8,9,10,0.8)';
-        ctx.fillRect(x, cvs.height * 0.12, cvs.width * 0.18, cvs.height * 0.12);
+        ctx.fillRect(x, H * 0.12, W * 0.18, H * 0.12);
         ctx.strokeStyle = 'rgba(245,245,240,0.38)';
-        ctx.strokeRect(x, cvs.height * 0.12, cvs.width * 0.18, cvs.height * 0.12);
+        ctx.strokeRect(x, H * 0.12, W * 0.18, H * 0.12);
       }
       for (let bay = 0; bay < 4; bay++) {
-        const bw = cvs.width * 0.16;
+        const bw = W * 0.16;
         ctx.fillStyle = 'rgba(8,9,10,0.78)';
-        ctx.fillRect(112 + bay * (bw + 18), cvs.height * 0.91, bw, cvs.height * 0.06);
+        ctx.fillRect(112 + bay * (bw + 18), H * 0.91, bw, H * 0.06);
       }
       ctx.fillStyle = ink;
       ctx.font = '700 20px system-ui, sans-serif';
       ctx.fillText('CISCO', 112, 26);
       ctx.font = '600 16px monospace';
       ctx.fillText('ASR 9006', 220, 26);
-      ctx.fillText('FAN TRAY A', cvs.width * 0.31, cvs.height * 0.105);
-      ctx.fillText('FAN TRAY B', cvs.width * 0.57, cvs.height * 0.105);
-      ctx.fillText('POWER', 112, cvs.height * 0.90);
+      ctx.fillText('FAN TRAY A', W * 0.31, H * 0.105);
+      ctx.fillText('FAN TRAY B', W * 0.57, H * 0.105);
+      ctx.fillText('POWER', 112, H * 0.90);
     }
     // port field outlines: roughly where the 3D cages sit (decorative — the
     // real geometry in buildDevice()/portLayout() is the source of truth).
@@ -630,9 +637,23 @@ function faceTexture(def: DeviceDef, rear: boolean) {
     const groups = portGroupsOf(def);
     const n = groups.reduce((s, gr) => s + gr.count, 0);
     const ma5800X7 = def.chassisAsset === 'chassis-huawei-ma5800-x7';
+    if (ma5800X7) {
+      // seven horizontal service-board cages (the 32-port row sits in the middle one), each a recessed slot with latches
+      const pitch = H * 0.128, bayH = pitch - 8;
+      for (let k = -3; k <= 3; k++) {
+        const y0 = midY + k * pitch - bayH / 2;
+        ctx.fillStyle = 'rgba(6,7,8,0.5)';
+        ctx.fillRect(W * 0.095, y0, W * 0.81, bayH);
+        ctx.strokeStyle = 'rgba(250,249,245,0.3)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(W * 0.095, y0, W * 0.81, bayH);
+        ctx.fillStyle = 'rgba(250,249,245,0.4)';
+        for (const lx of [W * 0.1, W * 0.893]) ctx.fillRect(lx, y0 + bayH * 0.3, 6, bayH * 0.4);
+      }
+    }
     if (n && def.chassisAsset !== 'chassis-cisco-asr9006') {
-      const usableTotal = cvs.width * 0.79;
-      let x0 = cvs.width * 0.115;
+      const usableTotal = W * 0.79;
+      let x0 = W * 0.115;
       let i = 0;
       for (const grp of groups) {
         const gn = grp.count;
@@ -642,7 +663,7 @@ function faceTexture(def: DeviceDef, rear: boolean) {
         const bankOf = grp.type === 'rj45' ? 6 : 4;
         const banks = Math.ceil(perRow / bankOf);
         const groupW = usableTotal * (gn / n);
-        const gap = banks > 1 ? cvs.width * 0.0115 : 0;
+        const gap = banks > 1 ? W * 0.0115 : 0;
         const pitch = (groupW - gap * (banks - 1)) / perRow;
         for (let k = 0; k < gn; k++) {
           const r = Math.floor(k / perRow);
@@ -672,24 +693,24 @@ function faceTexture(def: DeviceDef, rear: boolean) {
     if (def.chassisAsset !== 'chassis-cisco-asr9006') {
       ctx.fillStyle = ink;
       ctx.font = '700 ' + Math.round(uPx * 0.2) + 'px system-ui, sans-serif';
-      ctx.fillText(def.brand.toUpperCase(), 30, ma5800X7 ? midY - uPx * 0.72 : midY - uPx * 0.1);
+      ctx.fillText(def.brand.toUpperCase(), 30, ma5800X7 ? uPx * 0.3 : midY - uPx * 0.1);
       ctx.font = '500 ' + Math.round(uPx * 0.15) + 'px monospace';
-      ctx.fillText(def.model.replace(/^.*?(?= )/, '').trim() || def.model, 30,
-        ma5800X7 ? midY - uPx * 0.5 : midY + uPx * 0.14);
+      ctx.fillText(def.model.replace(/^.*?(?= )/, '').trim() || def.model, ma5800X7 ? 190 : 30,
+        ma5800X7 ? uPx * 0.3 : midY + uPx * 0.14);
     }
     if (def.kind === 'server') {
       // drive-bay carriers as artwork, not geometry
       const bays = def.h >= 2 ? 8 : 10;
-      const bw = (cvs.width - 160) / bays;
+      const bw = (W - 160) / bays;
       for (let i = 0; i < bays; i++) {
         const bx = 80 + i * bw;
         ctx.fillStyle = 'rgba(255,255,255,0.1)';
-        ctx.fillRect(bx + 3, 14, bw - 8, cvs.height - 28);
+        ctx.fillRect(bx + 3, 14, bw - 8, H - 28);
         ctx.strokeStyle = 'rgba(0,0,0,0.45)';
         ctx.lineWidth = 2;
-        ctx.strokeRect(bx + 3, 14, bw - 8, cvs.height - 28);
+        ctx.strokeRect(bx + 3, 14, bw - 8, H - 28);
         ctx.fillStyle = 'rgba(0,0,0,0.35)';
-        ctx.fillRect(bx + 7, 22, 7, cvs.height - 44);
+        ctx.fillRect(bx + 7, 22, 7, H - 44);
       }
     }
     if (def.generic) {
@@ -701,19 +722,19 @@ function faceTexture(def: DeviceDef, rear: boolean) {
       // verified chassis.
       ctx.fillStyle = themeRgba('--ng-fg-rgb', 0.5);
       const dash = 18, gap = 10, bw = 4;
-      for (let x = 6; x < cvs.width - 6; x += dash + gap) {
-        ctx.fillRect(x, 6, Math.min(dash, cvs.width - 6 - x), bw);
-        ctx.fillRect(x, cvs.height - 6 - bw, Math.min(dash, cvs.width - 6 - x), bw);
+      for (let x = 6; x < W - 6; x += dash + gap) {
+        ctx.fillRect(x, 6, Math.min(dash, W - 6 - x), bw);
+        ctx.fillRect(x, H - 6 - bw, Math.min(dash, W - 6 - x), bw);
       }
-      for (let y = 6; y < cvs.height - 6; y += dash + gap) {
-        ctx.fillRect(6, y, bw, Math.min(dash, cvs.height - 6 - y));
-        ctx.fillRect(cvs.width - 6 - bw, y, bw, Math.min(dash, cvs.height - 6 - y));
+      for (let y = 6; y < H - 6; y += dash + gap) {
+        ctx.fillRect(6, y, bw, Math.min(dash, H - 6 - y));
+        ctx.fillRect(W - 6 - bw, y, bw, Math.min(dash, H - 6 - y));
       }
     }
   }
   const tex = new THREE.CanvasTexture(cvs);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.anisotropy = 16;
   return tex;
 }
 
@@ -1372,7 +1393,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       for (let y = dcY - dcH / 2 + 0.035; y < dcY + dcH / 2 - 0.02; y += 0.042) {
         labelGeos.push(boxGeo(0.012, 0.007, 0.0015, dcX, y + 0.016, -d / 2 + 0.0665));
       }
-      g.add(mergeParts('dc-breaker-labels', mats.handle, labelGeos));
+      g.add(mergeParts('dc-breaker-labels', mats.label, labelGeos));
       const busMat = track(mat('dc-busbar', 0xb6743f, { roughness: 0.36, metalness: 0.72 }));
       g.add(mergeParts('dc-busbar', busMat, [
         boxGeo(0.012, dcH - 0.035, 0.005, dcX - 0.027, dcY, -d / 2 + 0.064),
@@ -1710,8 +1731,8 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       const make = () => { m.map = track(faceTexture(def, rear)); m.needsUpdate = true; };
       if (deferTextures) lazyTextures.push(make); else make();
     };
+    // the printed plate stays clean: orange-peel noise on a texture-mapped face read as grain and smeared its labels (RC19 R19-02)
     const faceMat = track(mat('face-' + def.id, 0xffffff, { roughness: 0.52, metalness: 0.28 }));
-    applyFinish(faceMat, 'powder');
     setMap(faceMat, false);
     const plate = box(panelW - 0.006, h - 0.0018, 0.003, faceMat, 'front-plate');
     plate.position.set(0, 0, faceZ - 0.0005);
@@ -1722,7 +1743,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     stripe.position.set(-panelW / 2 + 0.014, 0, faceZ + 0.001);
     g.add(stripe);
     // white designation label, as on every real panel
-    const labelStrip = box(panelW * 0.34, h * 0.16, 0.0025, mats.handle, 'designation-label');
+    const labelStrip = box(panelW * 0.34, h * 0.16, 0.0025, mats.label, 'designation-label');
     labelStrip.position.set(-panelW / 2 + 0.09 + panelW * 0.17, h * 0.34, faceZ + 0.002);
     g.add(labelStrip);
 

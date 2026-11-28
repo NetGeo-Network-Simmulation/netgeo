@@ -47,4 +47,17 @@ describe('ScreenAtlas', () => {
     a.setLines('ghost', ['nope']);
     expect(a.update(5000)).toBe(0);
   });
+
+  it('draws a static idle LCD (not a blank tile) once per slot while a device has no live lines (RC19 R19-02)', () => {
+    const a = new ScreenAtlas();
+    const v0 = a.texture.version;
+    a.ensureIdle('udm', 1, 'lcd');
+    expect(a.texture.version).toBeGreaterThan(v0);
+    const v1 = a.texture.version;
+    a.ensureIdle('udm', 1, 'lcd');
+    expect(a.texture.version).toBe(v1); // same slot: nothing to redraw
+    a.setLines('udm', ['live']);
+    a.ensureIdle('udm', 1, 'lcd');
+    expect(a.texture.version).toBe(v1); // live lines own the tile
+  });
 });
