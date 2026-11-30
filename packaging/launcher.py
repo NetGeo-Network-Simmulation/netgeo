@@ -1408,6 +1408,23 @@ def _apply_qt_feature_permission(
     return True
 
 
+def _handle_qt_download(download, ask_save_path, log=_log) -> bool:
+    """Qt6 QWebEngineDownloadRequest API (pywebview still calls the removed setPath)."""
+    try:
+        name = os.path.basename(download.downloadFileName() or "") or "download"
+        chosen = ask_save_path(os.path.join(download.downloadDirectory() or "", name))
+        if not chosen:
+            download.cancel()
+            return False
+        download.setDownloadDirectory(os.path.dirname(chosen))
+        download.setDownloadFileName(os.path.basename(chosen))
+        download.accept()
+    except Exception as exc:  # noqa: BLE001 - a failed save must not crash the UI thread
+        _warn_qt_permission_once(f"Qt download failed: {exc}", log)
+        return False
+    return True
+
+
 def _install_qt_permission_policy(log=_log, platform_name: str | None = None) -> bool:
     """Replace pywebview's broken Qt permission handler before the window starts."""
     target = sys.platform if platform_name is None else platform_name
@@ -1430,6 +1447,15 @@ def _install_qt_permission_policy(log=_log, platform_name: str | None = None) ->
                 log,
             )
 
+        def on_download_requested(self, download):
+            def ask(default):
+                from qtpy.QtWidgets import QFileDialog
+
+                return QFileDialog.getSaveFileName(self, "Save", default)[0]
+
+            _handle_qt_download(download, ask, log)
+
+        qt_backend.BrowserView.on_download_requested = on_download_requested
         qt_backend.BrowserView.WebPage.onFeaturePermissionRequested = on_feature_permission_requested
         qt_backend.BrowserView.WebPage.acceptNavigationRequest = (
             lambda self, url, nav_type, is_main_frame: _accept_qt_navigation(url, is_main_frame)
