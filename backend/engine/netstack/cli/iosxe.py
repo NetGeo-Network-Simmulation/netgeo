@@ -1537,6 +1537,8 @@ def h_route(s, c):
         if code == "S" and net.prefixlen == 0:
             code = "S*"
             gw = r["next_hop"] or gw
+        elif code == "O" and net.prefixlen == 0:  # an OSPF default is an external (Type-5) one here
+            code, gw = "O*E2", r["next_hop"] or gw
         ents.append((code, net, r))
     ents.sort(key=lambda e: (int(e[1].network_address), e[1].prefixlen))
     out = [head + _LEGEND, f"Gateway of last resort is {gw} to network 0.0.0.0" if gw else

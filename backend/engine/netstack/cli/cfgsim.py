@@ -35,7 +35,7 @@ def _net(addr: str, mask: str | None) -> IPv4Network:
 
 def parse_ospf(lines: list[str]) -> dict | None:
     """``{"router_id", "nets": [(IPv4Network, area)], "hello", "dead", "iface_timers"}`` or None without ``router ospf``."""
-    out: dict = {"router_id": None, "nets": [], "hello": None, "dead": None, "passive": set()}
+    out: dict = {"router_id": None, "nets": [], "hello": None, "dead": None, "passive": set(), "default": None}
     on, ctx = False, ""
     for raw in lines:
         st = raw.strip()
@@ -55,6 +55,9 @@ def parse_ospf(lines: list[str]) -> dict | None:
                     out["nets"].append((_net(w[1], w[2] if a == 3 else None), _area(w[a + 1])))
                 elif w[0] == "passive-interface":
                     out["passive"].add(w[-1])
+                elif w[:2] == ["default-information", "originate"]:
+                    out["default"] = ("always" in w, int(w[w.index("metric") + 1]) if "metric" in w else 1,
+                                      int(w[w.index("metric-type") + 1]) if "metric-type" in w else 2)
             elif ctx.startswith("interface ") and w[:2] == ["ip", "ospf"] and len(w) == 4 and w[2] in ("hello-interval", "dead-interval"):
                 out["hello" if w[2][0] == "h" else "dead"] = float(w[3])
         except ValueError:
@@ -333,7 +336,8 @@ def sync(s: CliSession) -> None:
     joined |= {n: a for n, a in cfg.get("ifaces", {}).items() if n in dev.interfaces}
     hello = cfg["hello"] or 10.0
     dead = cfg["dead"] or hello * 4
-    if cur is not None and (cur.router_id == (cfg["router_id"] or cur.router_id) and cur.areas == joined
+    default = cfg.get("default")
+    if cur is not None and (cur.router_id == (cfg["router_id"] or cur.router_id) and cur.areas == joined and cur.default_info == default
                             and (cur.hello_interval, cur.dead_interval) == (hello, dead)
                             and set(cur.iface_names or ()) == set(joined)):
         return
@@ -342,6 +346,7 @@ def sync(s: CliSession) -> None:
     proc = OspfProcess(dev, router_id=cfg["router_id"], hello_interval=hello, dead_interval=dead, ifaces=list(joined), areas=joined)
     if cur is not None:
         proc.replace(cur)
+    proc.default_info = default
     proc.from_cli = True
     proc.passive = cfg["passive"]  # recorded only; the engine still sends hellos
     if s.net._started:
