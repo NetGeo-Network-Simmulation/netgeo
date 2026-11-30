@@ -48,6 +48,7 @@ export function editLine(s: LineState, data: string, prompt: string): LineResult
   });
   const submit = (raw: string): LineResult => {
     const command = raw.trim();
+    if (command.endsWith('?')) return { s, out: '', complete: 'question' }; // a help key never runs the line
     const history = command && s.history[s.history.length - 1] !== command ? [...s.history, command] : s.history;
     return {
       s: { cmd: '', cursor: 0, history, idx: -1, draft: '' },

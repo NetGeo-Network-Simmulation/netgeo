@@ -76,4 +76,9 @@ describe('help key inside a chunk', () => {
     expect(r.complete).toBe('question');
     expect(r.s.cmd).toBe('/ip address add ');
   });
+  it('never submits a line that ends in ? (help key, not Enter)', () => {
+    const r = editLine({ ...NEW_LINE, cmd: 'ip nat ?', cursor: 8 }, '\r', 'r>');
+    expect(r.run).toBeUndefined();
+    expect(r.complete).toBe('question');
+  });
 });
