@@ -10,8 +10,9 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.deps import repo, translate_not_found
 from app.exceptions.base import ValidationError
-from app.models import Node, NodeCreate, NodeKind, NodePower, NodeUpdate, Nos
+from app.models import IfaceType, Interface, Node, NodeCreate, NodeKind, NodePower, NodeUpdate, Nos
 from app.services import notify
+from app.services.ifnames import native_name
 from app.services.auto_rack import pack_ru_span, rack_placement_refusal
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
@@ -27,6 +28,15 @@ def _check_nos_type(nos, nos_type) -> None:
         check_nos_type(str(nos), nos_type)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+_GENERIC_PORTS = [(IfaceType.eth, 1_000)] * 8 + [(IfaceType.sfp, 10_000)] * 4 + [(IfaceType.qsfp, 100_000)] * 2
+
+
+def _generic_ports(nid: str, nos: str) -> list[Interface]:
+    """8x1G + 4x10G SFP+ + 2x100G QSFP28, named the way the node's NOS names ports (Ethernet1.. on EOS, ge-0/0/0 on Junos)."""
+    return [Interface(id=new_id(), node_id=nid, name=native_name(f"eth{n}", nos, speed), type=t, speed=speed)
+            for n, (t, speed) in enumerate(_GENERIC_PORTS)]
 
 
 @router.post("/nodes", response_model=Node, status_code=201)
@@ -47,6 +57,8 @@ async def create_node(body: NodeCreate, r: Annotated[MemoryRepository, Depends(r
 
         dev = device_index().get(body.device_type_id)
     kind, nos, name = body.kind, body.nos, body.name
+    if body.seed_ports and not dev and not ifaces and kind in (NodeKind.router, NodeKind.switch):
+        ifaces = _generic_ports(nid, str(nos))  # a palette router/switch is cabled to SFP+/QSFP gear too (F-15)
     if dev:
         if not ifaces:
             ifaces = [i.model_copy(update={"id": new_id(), "node_id": nid}) for i in blank_node(dev, load_catalog()).interfaces]

@@ -272,7 +272,7 @@ export const mapsApi = {
 
 /* ------------------------------- Nodes ----------------------------------- */
 export const nodesApi = {
-  create: (body: Partial<NodeModel>) => http.post<NodeModel>('/nodes', body).then((r) => r.data),
+  create: (body: Partial<NodeModel> & { seed_ports?: boolean }) => http.post<NodeModel>('/nodes', body).then((r) => r.data),
   update: (id: string, patch: Partial<NodeModel>) =>
     http.patch<NodeModel>(`/nodes/${id}`, patch).then((r) => r.data),
   remove: (id: string) => http.delete(`/nodes/${id}`).then(() => undefined),
