@@ -46,7 +46,7 @@ import { createPanelSource, type PanelButton } from '@/api/panelState';
 import { ConfirmDialog } from '@/components/shell/ConfirmDialog';
 import { loadAssetFamilies, loadBrandAssets } from '@/lib/three/bootAssets';
 import { loadRackAssets } from '@/lib/three/rackAssets';
-import { loadModuleAssets } from '@/lib/three/moduleAssets';
+import { emptyModuleFor, loadModuleAssets } from '@/lib/three/moduleAssets';
 import { createRackRenderScheduler, rackPixelRatio } from '@/lib/three/rackRenderScheduler';
 import { panCameraByPixels, zoomCameraAtCursor, type RackCameraPose } from '@/lib/three/rackCamera';
 import { beginInteraction, endInteraction } from '@/hooks/useInteractionQuality';
@@ -342,7 +342,10 @@ export function Rack3DElevationPanel() {
       rack.devices.flatMap((device) => device.rackMounted && device.chassisAsset === 'chassis-mikrotik-rb5009-k79'
         ? [device.chassisAsset] : [])));
     const moduleParts = adapted.racks.flatMap((rack) =>
-      rack.devices.flatMap((device) => device.moduleMounts?.map((mount) => mount.part) ?? []));
+      rack.devices.flatMap((device) => device.moduleMounts?.flatMap((mount) => {
+        const filler = emptyModuleFor(device.chassisAsset, mount.slotId); // shown when the board's own GLB is not installed
+        return filler ? [mount.part, filler] : [mount.part];
+      }) ?? []));
     let live = true;
     Promise.all([
       loadAssetFamilies(assetFamiliesForScene(adapted)),

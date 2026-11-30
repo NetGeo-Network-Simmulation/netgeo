@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { getBootGeometry, getVisualChassis, type AssetFamily, type BootFamily, type CageFamily, type ChassisFamily, type StructureFamily } from './bootAssets';
-import { getModuleAsset, moduleAnchor } from './moduleAssets';
+import { emptyModuleFor, getModuleAsset, moduleAnchor } from './moduleAssets';
 import { getRackAsset } from './rackAssets';
 import { R1_PORT_ANCHORS } from './r1Anchors';
 import { DeviceInstancer, LARGE_SCENE, type LodView } from './deviceInstancing';
@@ -1578,15 +1578,19 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       for (const mount of def.moduleMounts ?? []) {
         const anchorName = moduleAnchor(mount.slotId);
         const anchor = anchorName ? visualChassis.getObjectByName(anchorName) : undefined;
-        const asset = getModuleAsset(mount.part);
+        // A default board whose GLB is not installed (its module pack is off) shows the chassis filler, never an open
+        // slot hole that reads as a blank cream plate with no cages (RC20 R19-02).
+        const fallback = emptyModuleFor(def.chassisAsset, mount.slotId);
+        const part = getModuleAsset(mount.part) || !fallback ? mount.part : fallback;
+        const asset = getModuleAsset(part);
         if (anchor && asset) {
           // empty marker keeps the node addressable (`module-<slot>-<part>`); the module meshes are instanced
           const marker = new THREE.Group();
-          marker.name = `module-${mount.slotId}-${mount.part}`;
+          marker.name = `module-${mount.slotId}-${part}`;
           marker.userData.dev = def.id;
           marker.userData.slot = mount.slotId;
           body.add(marker);
-          instModules.push({ slotId: mount.slotId, part: mount.part, asset, anchorName: anchorName! });
+          instModules.push({ slotId: mount.slotId, part, asset, anchorName: anchorName! });
         }
       }
     }
