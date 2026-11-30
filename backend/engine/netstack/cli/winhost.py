@@ -381,7 +381,12 @@ def _show_config(s: CliSession, name: str, i) -> str:
 @cmd("netsh")
 def c_netsh(s, a, inp):
     dev = s.device
-    w = [x for x in a if x]
+    w: list[str] = []
+    for x in (x for x in a if x):  # the tokenizer splits name="Ethernet" into `name=` + `Ethernet`: join them again
+        if w and w[-1].endswith("="):
+            w[-1] += x
+        else:
+            w.append(x)
     low = [x.lower() for x in w]
     if low[:1] not in (["interface"],) or len(low) < 2:
         return HELP["netsh"]
