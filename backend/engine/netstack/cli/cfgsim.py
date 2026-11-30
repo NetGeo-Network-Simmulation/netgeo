@@ -159,6 +159,34 @@ def _sync_loopbacks(s: CliSession) -> None:
                 dev.sync_connected_routes()
 
 
+def _sync_svis(s: CliSession) -> None:
+    """``interface VlanN`` blocks on a multilayer switch become SVIs (block-style Cisco-like configs)."""
+    from engine.netstack.l3switch import L3Switch, svi_vlan
+
+    dev = s.device
+    if not isinstance(dev, L3Switch):
+        return
+    want: dict[str, tuple[list[IPv4Interface], bool]] = {}
+    name = None
+    for raw in s.runcfg.lines:
+        w = raw.split()
+        if not raw.startswith(" "):
+            name = w[1] if w[:1] == ["interface"] and len(w) == 2 and svi_vlan(w[1]) else None
+            if name:
+                want[name] = ([], True)
+        elif name and w[:2] == ["ip", "address"] and len(w) >= 3:
+            try:
+                want[name][0].append(IPv4Interface(w[2] if "/" in w[2] else f"{w[2]}/{w[3]}"))
+            except (ValueError, IndexError):
+                continue
+        elif name and w == ["shutdown"]:
+            want[name] = (want[name][0], False)
+    for name, (ips, enabled) in want.items():
+        svi = dev.ensure_svi(s.net, svi_vlan(name), name)
+        svi.ips, svi.enabled = ips, enabled
+    dev.sync_connected_routes()
+
+
 def _classful(addr: str) -> IPv4Network:
     first = int(addr.split(".")[0])
     return IPv4Network(f"{addr}/{8 if first < 128 else 16 if first < 192 else 24}", strict=False)
@@ -290,6 +318,8 @@ def sync(s: CliSession) -> None:
         _sync_lags(s)
     if dev.nos in ("ios", "frr", "junos"):
         _sync_loopbacks(s)
+    if dev.nos in ("ios", "eos", "nxos"):
+        _sync_svis(s)
     if not isinstance(dev, Router) or dev.nos not in _NOS:
         return
     apply_bgp(s, parse_junos_bgp(rc.lines) if dev.nos == "junos" else parse_bgp(rc.lines))

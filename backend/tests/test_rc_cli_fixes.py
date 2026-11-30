@@ -40,4 +40,4 @@ async def test_l2_switch_l3_commands_name_the_missing_ip_routing(client):
     assert "ip routing" in before and "does not route" not in before
     await _cli(client, pid, "SW1", "configure terminal", "ip routing", "end")
     after = await _cli(client, pid, "SW1", "show ip route", "ping 10.0.0.1")
-    assert "not simulated" in after and "does not route" not in after
+    assert "not simulated" not in after and "does not route" not in after and "Gateway of last resort" in after

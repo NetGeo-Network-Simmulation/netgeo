@@ -1,0 +1,98 @@
+"""Multilayer switch: 802.1Q bridging on switchports plus routed SVIs (``interface VlanN``).
+
+A port holding an IP address is a routed port (``no switchport``); every other physical port is a
+switchport that bridges its VLAN. An :class:`SviInterface` is the router's leg into one VLAN: it receives
+the frames the bridge delivers to the SVI MAC / broadcast and transmits back into the bridge.
+"""
+from __future__ import annotations
+
+import re
+from typing import TYPE_CHECKING
+
+from engine.netstack.frames import BpduFrame, EthernetFrame
+from engine.netstack.iface import Interface
+from engine.netstack.routing import Router
+from engine.netstack.switching import Switch
+
+if TYPE_CHECKING:
+    from engine.netstack.network import Network
+
+_SVI = re.compile(r"(?i)vlan(\d+)")
+
+
+def svi_vlan(name: str) -> int | None:
+    m = _SVI.fullmatch(name)
+    return int(m[1]) if m else None
+
+
+class SviInterface(Interface):
+    """Switched virtual interface: up while a switchport of its VLAN is up."""
+
+    @property
+    def vlan(self) -> int:
+        return svi_vlan(self.name) or 1
+
+    @property
+    def is_up(self) -> bool:
+        return self.enabled and any(
+            not isinstance(p, SviInterface) and p.is_up and p.vlan_allows(self.vlan) and not self.device.is_routed(p)
+            for p in self.device.interfaces.values()
+        )
+
+    def transmit(self, net: Network, frame: EthernetFrame) -> None:
+        if not self.is_up or isinstance(frame.payload, BpduFrame):
+            return
+        self.device.svi_tx(net, self, frame)
+
+
+class L3Switch(Router, Switch):
+    kind = "switch"
+
+    @property
+    def bridge_mac(self) -> str:
+        macs = sorted(str(i.mac) for i in self.interfaces.values() if not isinstance(i, SviInterface))
+        return macs[0] if macs else "00:00:00:00:00:00"
+
+    @staticmethod
+    def is_routed(iface: Interface) -> bool:
+        return bool(iface.ips or iface.ips6) and not isinstance(iface, SviInterface)
+
+    def ensure_svi(self, net: Network, vlan: int, name: str | None = None) -> SviInterface:
+        name = name or f"Vlan{vlan}"
+        cur = self.interfaces.get(name)
+        if isinstance(cur, SviInterface):
+            return cur
+        svi = SviInterface(name=name, device=self, mac=net.new_mac())
+        return self.add_interface(svi)  # type: ignore[return-value]
+
+    def on_frame(self, net: Network, iface: Interface, frame: EthernetFrame) -> None:
+        if isinstance(iface, SviInterface) or self.is_routed(iface) or iface.name in self.vxlan_ports:
+            Router.on_frame(self, net, iface, frame)
+        else:
+            Switch.on_frame(self, net, iface, frame)
+
+    def _svi_rx(self, net: Network, frame: EthernetFrame, vlan: int) -> bool:
+        svi = next((i for n, i in self.interfaces.items() if isinstance(i, SviInterface) and i.vlan == vlan and i.enabled), None)
+        if svi is None:
+            return False
+        if frame.dst_mac == svi.mac or frame.dst_mac in self.mac_aliases:
+            Router.on_frame(self, net, svi, frame)
+            return True
+        if frame.is_broadcast or frame.dst_mac.is_multicast:
+            Router.on_frame(self, net, svi, frame.clone())
+        return False
+
+    def svi_tx(self, net: Network, svi: SviInterface, frame: EthernetFrame) -> None:
+        vlan = svi.vlan
+        frame.vlan = None
+        out = None
+        if not frame.is_broadcast and not frame.dst_mac.is_multicast:
+            out = self.interfaces.get(self.mac_table.get((vlan, str(frame.dst_mac)), ""))
+        if out is not None and out.is_up and out.stp_state == "forwarding" and out.vlan_allows(vlan):
+            self._egress(net, out, frame, vlan)
+            return
+        for p in self.interfaces.values():  # unknown unicast / broadcast: flood the VLAN's switchports
+            if (isinstance(p, SviInterface) or self.is_routed(p) or p.lag_parent is not None or not p.is_up
+                    or p.stp_state != "forwarding" or not p.vlan_allows(vlan)):
+                continue
+            self._egress(net, p, frame.clone(), vlan)

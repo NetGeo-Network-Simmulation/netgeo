@@ -888,6 +888,8 @@ def h_interface(s, c):
     s.current_iface = name if name in s.device.interfaces else None
     _put(s, f"interface {name}", header=True)
     s.dialect.sync(s)
+    cfgsim.sync(s)  # an `interface VlanN` block creates the SVI now
+    s.current_iface = name if name in s.device.interfaces else None
     return ""
 
 
@@ -1497,7 +1499,7 @@ def h_interfaces(s, c):
 
 def h_route(s, c):
     dev = s.device
-    if not isinstance(dev, Router):
+    if not isinstance(dev, Router) or _l3_off(s):
         return _no_l3(s) if isinstance(dev, Switch) else "% This device does not route\n"
     only = c.w[3] if c.pat.h == "route" and len(c.w) == 4 else None  # show ip route ospf|connected|static
     vrf = c.w[4] if c.pat.h == "route" and len(c.w) > 4 else None
@@ -1607,7 +1609,7 @@ def _route_detail(s, rows: list[dict], wanted: IPv4Network) -> str:
 
 def h_route_q(s, c):
     dev = s.device
-    if not isinstance(dev, Router):
+    if not isinstance(dev, Router) or _l3_off(s):
         return _no_l3(s) if isinstance(dev, Switch) else "% This device does not route\n"
     rows = [dict(r) for r in dev.route_table_rows()]
     for iface in dev.interfaces.values():
@@ -1745,7 +1747,7 @@ def h_showvlan(s, c):
     ports: dict[int, list[str]] = {}
     if isinstance(dev, Switch):
         for i in dev.interfaces.values():
-            if i.vlan_mode == "access":
+            if i.vlan_mode == "access" and not i.name.lower().startswith("vlan") and not (isinstance(dev, Router) and i.ips):
                 ports.setdefault(i.access_vlan, []).append(_short(i.name))
     for v in ports:
         names.setdefault(v, None)
@@ -1843,16 +1845,22 @@ def _dst(s: CliSession, tok: str):
         return getattr(s.device, "dns_cache", {}).get(tok)
 
 
+def _l3_off(s: CliSession) -> bool:
+    """True on a switch without a routing engine, or a multilayer switch before `ip routing`."""
+    dev = s.device
+    return isinstance(dev, Switch) and (not isinstance(dev, Router) or not any(ln.strip() == "ip routing" for ln in s.runcfg.lines))
+
+
 def _no_l3(s: CliSession) -> str:
     """A switch model has no L3 engine: say which IOS-XE prerequisite is missing, or that forwarding is not simulated."""
     if any(ln.strip() == "ip routing" for ln in s.runcfg.lines):
-        return ("% Layer-3 forwarding is not simulated on switch models (routed ports and SVIs are kept in the "
-                "config only); use a router for routed paths\n")
+        return ("% Layer-3 forwarding is not simulated on this switch model (routed ports and SVIs are kept in the "
+                "config only); use a multilayer switch or a router for routed paths\n")
     return "% IP routing is not enabled; enter 'ip routing' in global configuration mode first\n"
 
 
 def h_ping(s, c):
-    if isinstance(s.device, Switch):
+    if _l3_off(s):
         return _no_l3(s)
     i = 2 if c.w[1] in ("ip", "ipv6") else 1
     dst = _dst(s, c.w[i])
@@ -1892,7 +1900,7 @@ def h_ping(s, c):
 
 
 def h_trace(s, c):
-    if isinstance(s.device, Switch):
+    if _l3_off(s):
         return _no_l3(s)
     dst = _dst(s, c.w[2 if c.w[1] == "ip" else 1])
     if dst is None:

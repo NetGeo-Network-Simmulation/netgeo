@@ -105,6 +105,8 @@ from engine.netstack.routing import (
     Router,
 )
 from engine.netstack.switching import Switch
+from engine.netstack.addr import parse_ip_interface
+from engine.netstack.l3switch import L3Switch, svi_vlan
 from fastapi.concurrency import run_in_threadpool
 
 from app.exceptions.base import SeekUnavailable
@@ -154,7 +156,7 @@ def _routes_ip(n) -> bool:
     from app.api.device_types import device_index
 
     dt = device_index().get(n.device_type_id or "")
-    return str(n.kind) == "switch" and bool(dt and dt.l3_capable) and any(i.ip for i in n.interfaces)
+    return str(n.kind) == "switch" and bool(dt and dt.l3_capable)
 
 
 def build_network(topo: Topology, seed: int = 0) -> Network:
@@ -165,8 +167,10 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
     for n in topo.nodes:
         kind = str(n.kind)
         mode = str(n.mode)
-        if kind in _L2_KINDS and not _routes_ip(n):
-            dev: Device = Switch(n.name, node_id=n.id, nos=str(n.nos), mode=mode)
+        if kind == "switch" and _routes_ip(n):
+            dev: Device = L3Switch(n.name, node_id=n.id, nos=str(n.nos), mode=mode)
+        elif kind in _L2_KINDS:
+            dev = Switch(n.name, node_id=n.id, nos=str(n.nos), mode=mode)
         elif kind == "firewall":
             dev = Firewall(n.name, node_id=n.id, nos=str(n.nos), mode=mode)
         elif kind in _HOST_KINDS:
@@ -202,6 +206,9 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
             iface_owner[i.id] = (n.id, i.name)
         for v in intent.get("virtual_ifaces") or []:  # console-made loopbacks/bridges (cliwriteback, N04)
             if isinstance(v, dict) and v.get("name") and v["name"] not in dev.interfaces:
+                if isinstance(dev, L3Switch) and svi_vlan(str(v["name"])):
+                    dev.ensure_svi(net, svi_vlan(str(v["name"])), str(v["name"])).ips = [parse_ip_interface(str(x)) for x in v.get("ip") or [] if ":" not in str(x)]
+                    continue
                 net.add_iface(dev, str(v["name"]), [str(x) for x in v.get("ip") or []]).virtual = True
 
         _apply_intent(net, dev, intent)
@@ -1008,6 +1015,10 @@ class LabRunManager:
 
     def __init__(self) -> None:
         self._runs: dict[str, _LabRun] = {}
+        self._locks: dict[str, asyncio.Lock] = {}  # Play/Stop of one project run in request order (F-03)
+
+    def _lock(self, project_id: str) -> asyncio.Lock:
+        return self._locks.setdefault(project_id, asyncio.Lock())
 
     def _publish(self, run: _LabRun) -> None:
         try:
@@ -1062,6 +1073,10 @@ class LabRunManager:
         return get_lab_manager().call_locked(run.project_id, work)
 
     async def start(self, topo: Topology, speed: float = 1.0) -> dict:
+        async with self._lock(topo.project.id):
+            return await self._start(topo, speed)
+
+    async def _start(self, topo: Topology, speed: float) -> dict:
         pid = topo.project.id
         await self._cancel(pid)
         lab = await run_in_threadpool(get_lab_manager().get, topo)
@@ -1151,9 +1166,13 @@ class LabRunManager:
         self._publish(run)
         return run.status()
 
-    async def stop(self, project_id: str) -> dict:
-        await self._cancel(project_id)
-        get_lab_manager().invalidate(project_id)  # the next Play rebuilds from the stored config with the clock at 0
+    async def stop(self, project_id: str, before=None) -> dict:
+        """``before``: async teardown (emulation, telnet) that must finish inside the same Stop, ahead of a later Play."""
+        async with self._lock(project_id):
+            if before is not None:
+                await before()
+            await self._cancel(project_id)
+            get_lab_manager().invalidate(project_id)  # the next Play rebuilds from the stored config with the clock at 0
         return {"project_id": project_id, "state": "idle", "sim_time": 0.0, "metrics": {}}
 
     def discard(self, project_id: str) -> asyncio.Task | None:
