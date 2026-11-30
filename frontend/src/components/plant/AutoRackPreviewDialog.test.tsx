@@ -84,4 +84,10 @@ describe('AutoRackPreviewDialog', () => {
     expect(text).toContain('Power is unknown or unverified for DS5000');
     expect(text).not.toMatch(/0 W counted/);
   });
+  it('labels a placement by the shared device type, not the plan role (R19-14)', () => {
+    mount({ typeOf: (id) => (id === 'n2' ? 'ups' : undefined) });
+    const text = container.textContent ?? '';
+    expect(text).toContain('ups');
+    expect(text).toContain('router');
+  });
 });

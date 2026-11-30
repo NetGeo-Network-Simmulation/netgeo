@@ -56,6 +56,7 @@ import { RackDevicePicker } from './RackDevicePicker';
 import { UnrackedDevicesPanel } from './UnrackedDevicesPanel';
 import { ModuleHardwarePanel } from './ModuleHardwarePanel';
 import { AutoRackPreviewDialog } from './AutoRackPreviewDialog';
+import { nodeTypeLabel } from '@/components/icons/NetworkDeviceIcon';
 import { fidelityBadge, plantZoomFactor } from './plantControls';
 import { Select } from '@/components/ui/Select';
 import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
@@ -2463,6 +2464,7 @@ export function Rack3DElevationPanel() {
           preview={autoRackPreview}
           notice={autoRackNotice}
           busy={autoRackBusy}
+          typeOf={(id) => { const n = topoQ.data?.nodes.find((x) => x.id === id); return n && nodeTypeLabel(n, deviceTypesById.get(n.device_type_id ?? '')); }}
           onConfirm={confirmAutoRack}
           onClose={() => { if (!autoRackBusy) { setAutoRackPreview(null); setAutoRackNotice(null); } }}
         />

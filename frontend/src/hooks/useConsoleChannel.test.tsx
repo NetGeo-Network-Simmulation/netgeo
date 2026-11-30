@@ -149,4 +149,26 @@ describe('useConsoleChannel banner', () => {
     expect(out.filter((l) => l.includes('console'))).toHaveLength(1);
     act(() => root2.unmount());
   });
+
+  it('reconnects on a host OS switch and wipes the old shell scrollback (R19-11)', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    const out: string[] = [];
+    const first = (os: string) => function Harness() {
+      const session = useConsoleChannel('node-os', os);
+      useEffect(() => session.subscribe((c, k) => out.push(`${k}:${c}`)), []);
+      return null;
+    };
+    const Linux = first('linux');
+    await act(async () => root.render(<Linux />));
+    const before = channel;
+    act(() => before.emit({ type: 'banner', text: '[linux host shell]\n', prompt: 'u$ ' }));
+    const Windows = first('windows');
+    await act(async () => root.render(<Windows />));
+    expect(channel).not.toBe(before); // new channel = the new shell greets
+    act(() => channel.emit({ type: 'banner', text: '[windows host shell]\n', prompt: 'C:\\> ' }));
+    expect(out).toEqual(['text:[linux host shell]\n', 'reset:', 'text:[windows host shell]\n']);
+    act(() => root.unmount());
+  });
 });

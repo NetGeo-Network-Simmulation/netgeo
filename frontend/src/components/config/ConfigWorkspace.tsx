@@ -23,7 +23,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Check, Copy, Download, FileCode2, Router, Network, Server, Cpu, TerminalSquare, Loader2, AlertCircle } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { projectsApi, configsApi } from '@/api/client';
+import { projectsApi, configsApi, deviceTypesApi } from '@/api/client';
 import type { NodeModel, Nos, NodeKind } from '@/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { useTopologyStore } from '@/store/topologyStore';
@@ -34,7 +34,7 @@ import { useToast } from '@/components/ui/Toast';
 import { cn } from '@/lib/cn';
 import { DeviceName } from '@/components/ui/DeviceName';
 import { isEmulatedRouterNos } from '@/lib/emulNos';
-import { kindLabel } from '@/components/icons/NetworkDeviceIcon';
+import { nodeTypeLabel } from '@/components/icons/NetworkDeviceIcon';
 import { clearOfOverlays, CollapseToggle, DockToggle, FloatingWindow, overlayElementsFor, useDock } from '@/components/ui/FloatingWindow';
 
 type Tab = 'running' | 'diff' | 'export';
@@ -388,6 +388,8 @@ export function ConfigWorkspace() {
 
 function DeviceRow({ node, active, onSelect }: { node: NodeModel; active: boolean; onSelect: () => void }) {
   const Icon = kindIcon(node.kind);
+  const { data: deviceTypes } = useQuery({ queryKey: ['device-types'], queryFn: () => deviceTypesApi.list(), staleTime: Infinity });
+  const deviceType = deviceTypes?.find((dt) => dt.id === node.device_type_id);
   return (
     <button
       role="option"
@@ -405,7 +407,7 @@ function DeviceRow({ node, active, onSelect }: { node: NodeModel; active: boolea
       <span className="min-w-0 flex-1">
         <DeviceName name={node.name} className={cn('text-xs font-medium', active ? 'text-fg' : 'text-fg/70')} />
         <span className="mt-0.5 block truncate text-[11px] text-fg/45">
-          {NOS_LABEL[node.nos]}, {kindLabel(node)}
+          {NOS_LABEL[node.nos]}, {nodeTypeLabel(node, deviceType)}
         </span>
       </span>
     </button>

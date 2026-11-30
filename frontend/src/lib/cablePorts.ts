@@ -34,6 +34,14 @@ export function portCompatibility(a: Interface, b: Interface, choice: CableChoic
   return { ok: true, reason: `${picked}, ${Math.min(a.speed, b.speed)} Mbps`, media: picked, linkType };
 }
 
+/** An unused `-sfp` twin of a copper port in the same slot (`TwoPointFiveGigE0/0/1` + `GigabitEthernet0/0/1-sfp`): one physical port, not a second choice (R19-13). */
+export function isComboTwin(p: Interface, all: Interface[]): boolean {
+  if (!p.name.endsWith('-sfp') || p.peer_link_id != null) return false;
+  const slot = (n: string) => /(\d+(?:\/\d+)*)$/.exec(n)?.[1];
+  const base = p.name.slice(0, -4);
+  return all.some((o) => !o.name.endsWith('-sfp') && (o.name === base || (slot(base) !== undefined && slot(o.name) === slot(base))));
+}
+
 /** The node's ports, plus "Auto-provision ethN" (id = node id: the backend mints the port) when none is free (RC8 N03). */
 export function candidatePorts(interfaces: Interface[], nodeId: string): Interface[] {
   if (interfaces.some((i) => i.peer_link_id == null && i.type !== 'wifi')) return interfaces;
