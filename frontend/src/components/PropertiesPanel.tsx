@@ -214,7 +214,7 @@ export function PropertiesPanel() {
         <div className="min-w-0">
           <DeviceName name={node.name} className="text-sm font-medium text-fg/90" />
           <p className="text-[10px] text-fg/40">
-            {(selectedDeviceType && !selectedDeviceType.builtin && selectedDeviceType.icon) || node.kind} &middot; {node.nos}
+            {(selectedDeviceType && (!selectedDeviceType.builtin || selectedDeviceType.icon === 'ups') && selectedDeviceType.icon) || node.kind} &middot; {node.nos}
           </p>
         </div>
       </div>

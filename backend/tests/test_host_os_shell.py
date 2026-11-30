@@ -268,3 +268,8 @@ def test_ws_banner_for_host_names_its_shell_not_the_nos_dialect():
     assert _banner_dialect(host) == "windows host shell"
     router = SimpleNamespace(kind="router", os="linux", nos="forgeos", device_type_id=None)
     assert "host shell" not in _banner_dialect(router)
+
+
+def test_windows_ping_loopback_replies(win):
+    out = win.execute("ping -n 2 127.0.0.1")
+    assert "General failure" not in out and "Reply from 127.0.0.1" in out and "0% loss" in out

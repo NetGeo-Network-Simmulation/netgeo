@@ -58,4 +58,12 @@ describe('PortPopover', () => {
     expect(host.textContent).toContain('Used by link to CCR2004 ether1');
     useTopologyStore.setState({ nodes: new Map(), links: new Map() });
   });
+  it('hides an unused combo-port -sfp twin next to its copper base (R19-13)', () => {
+    host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+    act(() => root!.render(<PortPopover node={node([iface('Gi0/0/1', 'eth'), iface('Gi0/0/1-sfp', 'sfp'), iface('Gi0/0/2', 'eth')])} choice="auto" onPick={() => {}} onClose={() => {}} />));
+    expect(host.textContent).toContain('Gi0/0/1');
+    expect(host.textContent).not.toContain('Gi0/0/1-sfp');
+  });
 });
