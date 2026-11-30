@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Cable, Check, CircleOff, X } from 'lucide-react';
 import type { Interface, NodeModel } from '@/api/types';
-import { candidatePorts, portCompatibility, type CableChoice } from '@/lib/cablePorts';
+import { candidatePorts, isComboTwin, portCompatibility, type CableChoice } from '@/lib/cablePorts';
 import { cn } from '@/lib/cn';
 import { useTopologyStore } from '@/store/topologyStore';
 
@@ -33,8 +33,8 @@ export function PortPopover({
   onPick: (port: Interface) => void;
   onClose: () => void;
 }) {
-  // an unused combo-port `-sfp` twin is the same physical port as its copper base: not a second choice (RC20 R19-13)
-  const ports = candidatePorts(node.interfaces, node.id).filter((p) => !(p.name.endsWith('-sfp') && p.peer_link_id == null && node.interfaces.some((o) => o.name === p.name.slice(0, -4))));
+  // an unused combo-port `-sfp` twin is the same physical port as its copper base: not a second choice (R19-13)
+  const ports = candidatePorts(node.interfaces, node.id).filter((p) => !isComboTwin(p, node.interfaces));
   // Esc cancels the picker (RC5 R14); capture phase so the global handler does not also drop the selection.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

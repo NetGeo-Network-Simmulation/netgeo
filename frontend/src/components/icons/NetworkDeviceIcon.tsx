@@ -27,6 +27,11 @@ export const NETWORK_ICON_KINDS: NetworkIconKind[] = ['router', 'switch-l2', 'sw
 const isTower = (node: Pick<NodeModel, 'intent'>) => node.intent?.map_role === 'tower';
 /** Kind word for popups and headers: a Map tower is kind 'ap' on the wire but reads "tower" (RC9 N14). */
 export const kindLabel = (node: Pick<NodeModel, 'kind' | 'intent'>): string => (isTower(node) ? 'tower' : node.kind);
+/** Device type word shared by Inspector, Config Center and Auto-rack: a pack/UPS product reads by its icon ("ups"), not its wire kind "switch" (R19-14). */
+export const nodeTypeLabel = (
+  node: Pick<NodeModel, 'kind' | 'intent'>,
+  deviceType?: { icon?: string | null; builtin?: boolean } | null,
+): string => (deviceType?.icon && (!deviceType.builtin || deviceType.icon === 'ups') ? deviceType.icon : kindLabel(node));
 
 export function networkIconKind(node: Pick<NodeModel, 'kind' | 'name' | 'device_type_id'> & Pick<Partial<NodeModel>, 'intent'>): NetworkIconKind {
   if (isTower(node)) return 'tower';

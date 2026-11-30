@@ -17,7 +17,7 @@ import { CloudUplink } from '@/components/CloudUplink';
 import { Select } from '@/components/ui/Select';
 import { DeviceIcon } from '@/components/canvas/DeviceIcon';
 import { DeviceName } from '@/components/ui/DeviceName';
-import { networkIconKind } from '@/components/icons/NetworkDeviceIcon';
+import { networkIconKind, nodeTypeLabel } from '@/components/icons/NetworkDeviceIcon';
 import { semantic } from '@/theme/tokens';
 import { frontPortList } from '@/components/rack/DeviceFaceplate';
 import { PortStrip, PoeBudget, LinksTable, ConfigTabs } from '@/components/DeviceConsoleSections';
@@ -214,7 +214,7 @@ export function PropertiesPanel() {
         <div className="min-w-0">
           <DeviceName name={node.name} className="text-sm font-medium text-fg/90" />
           <p className="text-[10px] text-fg/40">
-            {(selectedDeviceType && (!selectedDeviceType.builtin || selectedDeviceType.icon === 'ups') && selectedDeviceType.icon) || node.kind} &middot; {node.nos}
+            {nodeTypeLabel(node, selectedDeviceType)} &middot; {node.nos}
           </p>
         </div>
       </div>

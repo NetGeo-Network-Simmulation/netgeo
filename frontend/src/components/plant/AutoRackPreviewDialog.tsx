@@ -8,6 +8,7 @@ export function AutoRackPreviewDialog({
   preview,
   notice,
   busy,
+  typeOf,
   onConfirm,
   onClose,
 }: {
@@ -15,6 +16,8 @@ export function AutoRackPreviewDialog({
   /** Why the previous confirm was refused (stale revision, invalid placement). */
   notice?: string | null;
   busy: boolean;
+  /** Device type word for a node (shared Inspector helper); falls back to the plan's role. */
+  typeOf?: (nodeId: string) => string | undefined;
   onConfirm: () => void;
   onClose: () => void;
 }) {
@@ -72,7 +75,7 @@ export function AutoRackPreviewDialog({
             ) : preview.placements.map((item) => (
               <div key={item.node_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-fg/8 px-4 py-3 text-xs last:border-0">
                 <span className="min-w-32 flex-1 font-medium text-fg/85">{item.name}</span>
-                <span className="text-fg/55">{item.kind}</span>
+                <span className="text-fg/55">{typeOf?.(item.node_id) ?? item.kind}</span>
                 <span className="tabular-nums text-fg/70">{item.rack}, {span(item.ru_start, item.ru_span)}</span>
                 <span className="tabular-nums text-fg/45">
                   {item.watts > 0

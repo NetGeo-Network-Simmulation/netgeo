@@ -56,6 +56,7 @@ import { RackDevicePicker } from './RackDevicePicker';
 import { UnrackedDevicesPanel } from './UnrackedDevicesPanel';
 import { ModuleHardwarePanel } from './ModuleHardwarePanel';
 import { AutoRackPreviewDialog } from './AutoRackPreviewDialog';
+import { nodeTypeLabel } from '@/components/icons/NetworkDeviceIcon';
 import { fidelityBadge, plantZoomFactor } from './plantControls';
 import { Select } from '@/components/ui/Select';
 import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
@@ -216,6 +217,7 @@ export function Rack3DElevationPanel() {
   const [webglError, setWebglError] = useState(() => !webglAvailable());
   const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
   const toolbarLayout = plantToolbarLayout(viewportWidth);
+  const narrowToolbar = toolbarLayout.width < 300; // 980 px: compact buttons, no horizontal scroll (R19-09)
   useEffect(() => {
     const onResize = () => setViewportWidth(window.innerWidth);
     window.addEventListener('resize', onResize);
@@ -2024,7 +2026,7 @@ export function Rack3DElevationPanel() {
 
   const deviceCount = bays.reduce((n, b) => n + b.devices.length, 0);
   const btn = (on: boolean) =>
-    `flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs transition ${
+    `flex min-w-0 items-center gap-1.5 whitespace-nowrap rounded-md ${narrowToolbar ? 'px-2 py-1' : 'px-2.5 py-1.5'} text-xs transition ${
       on ? 'bg-fg/10 text-fg ring-1 ring-fg/40' : 'text-fg-muted hover:bg-fg/5 hover:text-fg'
     }`;
 
@@ -2064,7 +2066,7 @@ export function Rack3DElevationPanel() {
       )}
 
       <div
-        className="ng-scroll pointer-events-auto absolute bottom-12 top-3 z-10 flex flex-col items-start gap-2 overflow-y-auto pr-1"
+        className="ng-scroll pointer-events-auto absolute bottom-12 top-3 z-10 flex flex-col items-start gap-2 overflow-y-auto overflow-x-hidden pr-1"
         style={toolbarLayout}
       >
         {/* Select popovers remain outside the scrollable action strip so they
@@ -2147,9 +2149,10 @@ export function Rack3DElevationPanel() {
             onClick={() => { setHardwareOpen((open) => !open); setEnclosuresOpen(false); }}
             aria-expanded={hardwareOpen}
             aria-controls="rack-hardware-panel"
+            aria-label="Modules & power"
             title={selNode ? `Manage modules for ${selNode.name}` : 'Select a device to manage its modules'}
           >
-            <Boxes className="size-3.5" /> Modules & power
+            <Boxes className="size-3.5 shrink-0" /> {narrowToolbar ? 'Modules' : 'Modules & power'}
           </button>
                     <button type="button" className={cn(btn(face === 'front'), 'shrink-0')} onClick={() => setFace('front')}>Front</button>
           <button type="button" className={cn(btn(face === 'back'), 'shrink-0')} onClick={() => setFace('back')}>Back</button>
@@ -2463,6 +2466,7 @@ export function Rack3DElevationPanel() {
           preview={autoRackPreview}
           notice={autoRackNotice}
           busy={autoRackBusy}
+          typeOf={(id) => { const n = topoQ.data?.nodes.find((x) => x.id === id); return n && nodeTypeLabel(n, deviceTypesById.get(n.device_type_id ?? '')); }}
           onConfirm={confirmAutoRack}
           onClose={() => { if (!autoRackBusy) { setAutoRackPreview(null); setAutoRackNotice(null); } }}
         />

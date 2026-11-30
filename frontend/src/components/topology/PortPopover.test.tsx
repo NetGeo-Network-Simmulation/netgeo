@@ -66,4 +66,12 @@ describe('PortPopover', () => {
     expect(host.textContent).toContain('Gi0/0/1');
     expect(host.textContent).not.toContain('Gi0/0/1-sfp');
   });
+  it('hides a combo twin whose copper base has another speed name (C8235, R19-13)', () => {
+    host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+    act(() => root!.render(<PortPopover node={node([iface('TwoPointFiveGigE0/0/1', 'eth'), iface('GigabitEthernet0/0/1-sfp', 'sfp'), iface('GigabitEthernet0/0/3-sfp', 'sfp')])} choice="auto" onPick={() => {}} onClose={() => {}} />));
+    expect(host.textContent).not.toContain('GigabitEthernet0/0/1-sfp');
+    expect(host.textContent).toContain('GigabitEthernet0/0/3-sfp'); // no copper sibling: a real SFP cage
+  });
 });

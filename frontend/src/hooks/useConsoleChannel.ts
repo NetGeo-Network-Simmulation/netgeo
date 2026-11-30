@@ -8,8 +8,8 @@ import { consoleChannel } from '@/api/ws';
 import type { ConnState } from '@/api/ws';
 import type { ConsoleEvent } from '@/api/types';
 
-/** 'stream' = raw PTY bytes (ANSI intact), 'text' = line-mode text, 'prompt' = prompt changed. */
-export type ConsoleChunkKind = 'stream' | 'text' | 'prompt';
+/** 'stream' = raw PTY bytes (ANSI intact), 'text' = line-mode text, 'prompt' = prompt changed, 'reset' = banner changed (host OS switched): wipe scrollback. */
+export type ConsoleChunkKind = 'stream' | 'text' | 'prompt' | 'reset';
 export type ConsoleListener = (chunk: string, kind: ConsoleChunkKind) => void;
 export interface ConsoleCompletion {
   request_id: string;
@@ -38,7 +38,7 @@ export interface ConsoleSession {
 /** Maps node -> the banner text printed; a changed banner (host OS switched) prints again (RC20 R19-11). */
 const greetedNodes = new Map<string, string>();
 
-export function useConsoleChannel(nodeId: string | null): ConsoleSession {
+export function useConsoleChannel(nodeId: string | null, os?: string): ConsoleSession {
   const listeners = useRef(new Set<ConsoleListener>());
   const pending = useRef(new Map<string, {
     resolve: (answer: ConsoleCompletion) => void;
@@ -87,7 +87,9 @@ export function useConsoleChannel(nodeId: string | null): ConsoleSession {
         // reports failures via `error`; both are plain text to display.
         if (ev.type === 'banner' && ev.prompt) promptRef.current = ev.prompt;
         // every auto-reconnect is greeted again: print the banner once per console (R14)
-        if (ev.type === 'error' || greetedNodes.get(nodeId) !== ev.text) emit(ev.text, 'text');
+        const seen = greetedNodes.get(nodeId);
+        if (ev.type === 'banner' && seen !== undefined && seen !== ev.text) emit('', 'reset');
+        if (ev.type === 'error' || seen !== ev.text) emit(ev.text, 'text');
         if (ev.type === 'banner') greetedNodes.set(nodeId, ev.text);
         if (ev.type === 'banner') setPtyState(ev.pty ? 'available' : 'command');
       } else if (ev.type === 'prompt') {
@@ -121,7 +123,7 @@ export function useConsoleChannel(nodeId: string | null): ConsoleSession {
       channel.close();
       channelRef.current = null;
     };
-  }, [nodeId]);
+  }, [nodeId, os]); // a host OS switch reconnects so the new shell greets (R19-11)
 
   const send = useCallback((cmd: string) => {
     channelRef.current?.send({ type: 'input', data: cmd });

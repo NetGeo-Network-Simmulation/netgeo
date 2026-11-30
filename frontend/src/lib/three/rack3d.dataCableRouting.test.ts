@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { glbFile } from './testGlbPath';
 import { applyDoors, buildScene, disposeScene, type BuildOptions, type DeviceDef, type LinkDef } from './rack3d';
 import { loadRackAssets } from './rackAssets';
+import { loadBrandAssets } from './bootAssets';
 
 async function nodeFetch(url: string): Promise<ArrayBuffer> {
   const buf = await readFile(glbFile(url));
@@ -152,6 +153,23 @@ describe('RC17 routed data-cable centerlines', () => {
     applyDoors(built.registry, true);
     built.root.updateMatrixWorld(true);
     try { expect(faceViolations(built, 10)).toEqual([]); } finally { disposeScene(built); }
+  });
+
+  it('real UDM-Pro (1U, ports at face mid-height) next to other devices: no segment over its face but the own-port lead (RC21 R19-01: cat6a/dac/om4 seam runs, never the legacy port-height run)', async () => {
+    await loadBrandAssets(['chassis-ubiquiti-udm-pro'], nodeFetch, new Set());
+    const udm: DeviceDef = {
+      ...dev('udm', 10, 'switch', 11, 'rj45'), model: 'UDM-Pro', brand: 'Ubiquiti', chassisAsset: 'chassis-ubiquiti-udm-pro',
+      bodyWidthM: 0.442, bodyDepthM: 0.2,
+    };
+    const built = buildScene({
+      racks: [{ key: 'A', enclosure: 'apc', devices: [dev('below', 9, 'switch', 24, 'rj45'), udm, dev('above', 11, 'switch', 24, 'rj45'), dev('far', 20, 'switch', 24, 'rj45')] }],
+      links: [link(['udm', 0], ['above', 3]), link(['udm', 3], ['below', 5], 'dac'), link(['udm', 6], ['far', 7], 'om4'), link(['udm', 9], ['above', 9], 'dac'), link(['udm', 10], ['far', 2], 'om4'), link(['udm', 8], ['below', 12], 'cat6a')],
+    });
+    applyDoors(built.registry, true);
+    built.root.updateMatrixWorld(true);
+    try {
+      expect(faceViolations(built, 6)).toEqual([]);
+    } finally { disposeScene(built); }
   });
 
   it('keeps every data cable behind the closed front door plane (RC18 F-02)', () => {

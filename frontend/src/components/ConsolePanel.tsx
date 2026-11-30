@@ -89,7 +89,8 @@ export function ConsoleView({
   popout?: boolean;
 }) {
   const theme = useUiStore((s) => s.theme);
-  const { getPrompt, subscribe, state, send, complete, ptyState, openPty, sendPtyInput, resizePty } = useConsoleChannel(nodeId);
+  const hostOs = useTopologyStore((s) => s.nodes.get(nodeId)?.os);
+  const { getPrompt, subscribe, state, send, complete, ptyState, openPty, sendPtyInput, resizePty } = useConsoleChannel(nodeId, hostOs);
   const [vendor, setVendor] = useState('native');
   const [diff, setDiff] = useState<ConfigDiff | null>(null);
   const [busy, setBusy] = useState<null | 'diff' | 'export'>(null);
@@ -148,6 +149,12 @@ export function ConsoleView({
     const norm = (t: string) => t.replace(/(?<!\r)\n/g, '\r\n');
     let disposed = false;
     const off = subscribe((chunk, kind) => {
+      if (kind === 'reset') { // banner changed (host OS switched): drop the old shell's scrollback
+        HISTORY.delete(nodeId);
+        term.reset();
+        lineRef.current = NEW_LINE;
+        return;
+      }
       if (kind === 'stream') return void put(chunk);
       if (live.current.ptyState === 'open') return void (kind === 'text' && put(norm(chunk)));
       if (kind === 'text') {
