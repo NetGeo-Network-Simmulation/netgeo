@@ -648,6 +648,7 @@ class DhcpPool:
     lease_s: int = 86400
     leases: dict[str, IPv4Address] = field(default_factory=dict)  # mac -> ip
     lease_seq: dict[str, int] = field(default_factory=dict)  # mac -> expiry-timer epoch (sequence-guard)
+    from_cli: bool = False       # built by a console `dhcp` config: replaced wholesale on the next sync
 
     def allocate(self, mac: str) -> IPv4Address | None:
         if mac in self.leases:

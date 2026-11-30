@@ -284,6 +284,10 @@ CFG = _pats([
     ("route-map <name> deny <seq?>", "rmap", "g"),
     ("ip domain-lookup", "cfg", "g"), ("ip domain name <n?>", "cfg", "g"), ("ip domain-name <n?>", "cfg", "g"),
     ("ip cef", "cfg", "g"), ("ip routing", "cfg", "g"), ("ip classless", "cfg", "g"),
+    ("ip nat inside", "cfg", "if"), ("ip nat outside", "cfg", "if"), ("ip nat <rest...>", "natsrc", "g"), ("ip dhcp pool <name?>", "dhcppool", "g"),
+    ("ip dhcp excluded-address <rest...>", "cfg", "g"),
+    ("network <rest...>", "cfg", "dhcp"), ("default-router <rest...>", "cfg", "dhcp"),
+    ("dns-server <rest...>", "cfg", "dhcp"), ("lease <rest...>", "cfg", "dhcp"), ("domain-name <rest...>", "cfg", "dhcp"),
     ("ip name-server <rest...>", "cfg", "g"), ("ip ssh <rest...>", "cfg", "g"), ("ip http <rest...>", "cfg", "g"),
     ("ipv6 unicast-routing", "cfg", "g"), ("ipv6 cef", "cfg", "g"),
     *[(f"{k} <rest...>", "cfg", "g") for k in _GLOBAL_GEN],
@@ -385,6 +389,8 @@ def _kind(s: CliSession) -> str:
         return "acl-std" if h[2:3] == ["standard"] else "acl-ext"
     if h[:2] == ["ipv6", "access-list"]:
         return "acl6"
+    if h[:3] == ["ip", "dhcp", "pool"]:
+        return "dhcp"
     return {"vrf": "vrf", "vlan": "vlan", "line": "line", "route-map": "rmap"}.get(h[0], "other")
 
 
@@ -393,7 +399,7 @@ def sub_name(s: CliSession) -> str:
     if k in ("ospf", "bgp", "isis", "eigrp", "rip"):
         return "router"
     return {"if": "if", "bgp-af": "router-af", "vrf": "vrf", "vrf-af": "vrf-af", "vlan": "vlan", "line": "line",
-            "acl-std": "std-nacl", "acl-ext": "ext-nacl", "acl6": "ipv6-acl", "rmap": "route-map"}.get(k) or s.stack[-1][1].split()[0]
+            "dhcp": "dhcp", "acl-std": "std-nacl", "acl-ext": "ext-nacl", "acl6": "ipv6-acl", "rmap": "route-map"}.get(k) or s.stack[-1][1].split()[0]
 
 
 def _canon_if(s: CliSession, tok: str) -> str | None:
@@ -935,6 +941,33 @@ def h_vlan(s, c):
         return _negate(s, f"vlan {c.w[1]}")
     _put(s, f"vlan {c.w[1]}", header=True)
     s.dialect.sync(s)
+    return ""
+
+
+def h_dhcppool(s, c):
+    if len(c.w) < 4:
+        raise Incomplete
+    if c.neg:
+        return _negate(s, f"ip dhcp pool {c.w[3]}")
+    _put(s, f"ip dhcp pool {c.w[3]}", header=True)
+    s.dialect.sync(s)
+    return ""
+
+
+def h_natsrc(s, c):
+    """`ip nat inside source list ACL interface IF overload` names its outside port; other forms are kept as written."""
+    w = list(c.w)
+    if not c.neg and w[2:4] == ["inside", "source"] and "interface" in w[4:]:
+        at = w.index("interface", 4) + 1
+        if at >= len(w):
+            raise Incomplete
+        name = _canon_if(s, w[at])
+        if name is None:
+            raise Bad(at)
+        w[at] = name
+    if c.neg:
+        return _negate(s, " ".join(w))
+    _put(s, " ".join(w))
     return ""
 
 

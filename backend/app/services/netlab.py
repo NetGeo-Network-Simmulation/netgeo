@@ -485,6 +485,8 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
                     gateway=IPv4Address(pool["gateway"]),
                     dns=IPv4Address(pool["dns"]) if pool.get("dns") else None,
                     lease_s=int(pool.get("lease_s", 86400)),
+                    range_start=int(pool.get("range_start", 10)),
+                    range_end=int(pool.get("range_end", 250)),
                 )
             )
         except (KeyError, ValueError) as exc:
