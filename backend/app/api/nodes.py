@@ -67,6 +67,9 @@ async def create_node(body: NodeCreate, r: Annotated[MemoryRepository, Depends(r
         if "nos" not in body.model_fields_set or nos == Nos.forgeos:
             nos = next((Nos(canonical_nos(n)) for n in dev.nos or [] if canonical_nos(n) in Nos._value2member_map_), nos)
         name = re.sub(r"[^A-Za-z0-9._-]", "", name) or name  # hostnames carry no spaces/brackets/'+'
+    else:
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 ._-]*", name):  # exported as the config hostname (F-24)
+            raise ValidationError("a device name may only hold letters, digits, space, '.', '_' and '-'", code="bad_node_name")
     node = Node(
         id=nid,
         project_id=body.project_id,

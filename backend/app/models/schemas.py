@@ -316,7 +316,7 @@ NODE_UI_ONLY_FIELDS = frozenset(
 
 class NodeCreate(_Base):
     project_id: str
-    name: NodeName
+    name: Name  # a pack node's catalog title is sanitised by the endpoint; any other name is checked there against NodeName
     kind: NodeKind = NodeKind.router
     nos: Nos = Nos.forgeos
     nos_type: str | None = None
