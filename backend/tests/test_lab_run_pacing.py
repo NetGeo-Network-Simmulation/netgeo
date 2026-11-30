@@ -88,3 +88,27 @@ async def test_idle_labs_are_evicted(client, monkeypatch):
     mgr._last_used[p1] -= netlab._LAB_IDLE_TTL_S + 1
     mgr.get(await _topo(get_repo(), p2))
     assert mgr.peek(p1) is None and mgr.peek(p2) is not None
+
+
+async def test_stop_then_play_in_quick_succession_keeps_the_clock_moving(client):
+    """RC22 F-03: a Play queued behind a slow Stop must not be discarded by that Stop (UI running, clock frozen)."""
+    from app.api.lab import _topo
+    from app.store import get_repo
+
+    pid = await _ospf_triangle_line(client)
+    mgr = get_lab_run_manager()
+    topo = await _topo(get_repo(), pid)
+    await mgr.start(topo, 10)
+    await asyncio.sleep(0.3)
+
+    async def slow_teardown():
+        await asyncio.sleep(0.3)  # emulation / telnet teardown still running when Play arrives
+
+    stop = asyncio.ensure_future(mgr.stop(pid, before=slow_teardown))
+    await asyncio.sleep(0.05)
+    await mgr.start(topo, 10)
+    await stop
+    await asyncio.sleep(1.0)
+    status = mgr.status(pid)
+    assert status["state"] == "running" and status["sim_time"] > 1.0, status
+    assert mgr._runs[pid].lab is get_lab_manager().peek(pid)
