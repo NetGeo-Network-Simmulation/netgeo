@@ -266,6 +266,8 @@ export interface PowerInletDef {
   feedId?: string;
   circuitId?: string;
   inferred?: boolean;
+  /** Wall-wart / brick supply: the cord to the PDU ends in this AC adapter, the device itself takes DC. */
+  adapter?: boolean;
 }
 
 export interface DeviceDef {
@@ -468,7 +470,7 @@ function makeMaterials() {
   // lookup by media string cannot collide with a named part material.
   const media: Record<string, { jk: THREE.MeshStandardMaterial; jkDim: THREE.MeshStandardMaterial; bt: THREE.MeshStandardMaterial }> = {};
   for (const [k, spec] of Object.entries(MEDIA)) {
-    const jacket = mat('jacket-' + k, spec.jacket, { roughness: 0.88, metalness: 0 });
+    const jacket = mat('jacket-' + k, spec.jacket, { roughness: 0.66, metalness: 0 }); // matte PVC/LSZH, a soft sheen not chalk
     media[k] = {
       jk: jacket,
       jkDim: jacket.clone(),
@@ -2409,7 +2411,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     selectedProfile?: CableProfile,
   ) {
     const profile = selectedProfile ?? resolveCableProfile(mediaKey, endpointTypes, curve.getLength());
-    const geo = track(new THREE.TubeGeometry(curve as THREE.Curve<THREE.Vector3> & { getPointAt: (t: number) => THREE.Vector3 }, 140, profile.radiusM, 8, false));
+    const geo = track(new THREE.TubeGeometry(curve as THREE.Curve<THREE.Vector3> & { getPointAt: (t: number) => THREE.Vector3 }, 140, profile.radiusM, 10, false));
     const pair = mats.media[mediaKey]!;
     const mesh = new THREE.Mesh(geo, pair.jk);
     mesh.userData.litMaterial = pair.jk;
@@ -2533,11 +2535,11 @@ export function buildScene(opts: BuildOptions): BuiltScene {
             color: connectorVariantColor(endpoints?.[endIndex]?.vendor, pair.bt.color),
           });
         }
-        const bootOut = fam === 'rj45' ? 0.041
+        const bootOut = fam === 'rj45' ? 0.0225
           : fam === 'lc' ? 0.043
             : fam.startsWith('qsfp-') ? 0.010
               : 0.006;
-        const bootLength = fam === 'rj45' ? 0.020
+        const bootLength = fam === 'rj45' ? 0.0297
           : fam === 'lc' ? 0.014
             : fam.startsWith('qsfp-') ? 0.018 : 0.014;
         bootInstances['strain-relief'].push({
@@ -2866,6 +2868,13 @@ export function buildScene(opts: BuildOptions): BuiltScene {
           const color = mats.media[feed]!.bt.color;
           const startDir = curve.getTangentAt(0).normalize();
           const endDir = curve.getTangentAt(1).normalize().negate();
+          if (inlet.adapter) { // external AC adapter brick (typ. 75 x 40 x 30 mm) sitting on the cord a hand's length behind the device
+            const brick = new THREE.Mesh(track(new THREE.BoxGeometry(0.03, 0.075, 0.04)), mats.plugShell);
+            brick.name = 'power-adapter-brick';
+            brick.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), startDir);
+            brick.position.copy(curve.getPointAt(Math.min(0.2, 0.14 / curve.getLength()))).addScaledVector(startDir, 0.0375);
+            root.add(brick);
+          }
           plugs.push({
             pos: curve.getPointAt(0), color, kind: c19 ? 'iec-c19' : 'iec-c13',
             quat: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), startDir),
@@ -2948,14 +2957,16 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     if (!list.length) continue;
     const geo = getBootGeometry(fam);
     if (!geo) continue;
-    const bootMat = track(mat('boot-instanced-' + fam, 0xffffff, { roughness: 0.45, metalness: 0.12 }));
+    // a GLB with COLOR_0 (RJ45 plug: clear body, gold contacts) keeps its own colours; the media tint rides on the boot instance
+    const own = !!geo.getAttribute('color');
+    const bootMat = track(mat('boot-instanced-' + fam, 0xffffff, { roughness: own ? 0.34 : 0.45, metalness: 0.12, vertexColors: own }));
     const im = new THREE.InstancedMesh(geo, bootMat, list.length);
     im.name = 'boot-instanced-' + fam;
     const m4 = new THREE.Matrix4();
     list.forEach((it, i) => {
       m4.compose(it.pos, it.quat, it.scale ?? ONE);
       im.setMatrixAt(i, m4);
-      im.setColorAt(i, it.color);
+      if (!own) im.setColorAt(i, it.color);
     });
     im.instanceMatrix.needsUpdate = true;
     if (im.instanceColor) im.instanceColor.needsUpdate = true;

@@ -82,6 +82,8 @@ def psu_inlets(node: Node, device: DeviceType | None, catalog: Catalog | None) -
         return out
     fixed = device.power_supply or {}
     domain = _input_domain(fixed.get("input"))
+    if fixed.get("kind") == "external-adapter":
+        domain = "ac"  # wall-wart/brick: its mains side plugs into the rack PDU; the DC input stays inside the brick
     if domain and int(fixed.get("count") or 0) > 0:
         for i in range(int(fixed["count"])):
             out.append({"slot": f"fixed{i + 1}", "part": None, "domain": domain, "inlet": None,

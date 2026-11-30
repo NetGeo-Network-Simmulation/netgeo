@@ -187,3 +187,11 @@ def test_unpublished_chassis_max_is_bounded_by_the_installed_psu_rating():
     assert (published["max_w"], published["max_basis"]) == (200.0, "published")
     bare = run([node("n1", "a:c9300", [])], [d])["nodes"][0]              # no PSU rating to bound it: still unknown
     assert bare["max_w"] == 0.0
+
+
+def test_external_adapter_dc_device_is_ac_side_no_mismatch():
+    hexd = DeviceType(id="a:hex", name="hex", power_supply={"kind": "external-adapter", "count": 1, "input": "dc"})
+    out = rack_power(RACK, [node("h", "a:hex")], {"a:hex": hexd}, CAT)
+    assert out["power_domain_mismatches"] == []
+    bare = DeviceType(id="a:dc", name="dc", power_supply={"kind": "fixed", "count": 1, "input": "dc"})
+    assert len(rack_power(RACK, [node("d", "a:dc")], {"a:dc": bare}, CAT)["power_domain_mismatches"]) == 1

@@ -50,9 +50,11 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     const rBox = rj45.boundingBox!;
     const rSize = new THREE.Vector3();
     rBox.getSize(rSize);
-    // Molex drawing: 13.8mm max overmould and 52.2mm overall length.
-    expect(rSize.x).toBeCloseTo(0.0138, 3);
-    expect(rSize.y).toBeCloseTo(0.0522, 3);
+    // Molex drawing: 52.2mm overall = clear plug body (11.68mm mating width, 12.8mm shoulder, 22.8mm long) +
+    // the cable-coloured boot (connector-strain-relief.glb, 29.7mm, 13.8mm at the plug end for a 4mm-radius cable).
+    expect(rSize.x).toBeCloseTo(0.0128, 3);
+    expect(rSize.y).toBeCloseTo(0.0228, 3);
+    expect(rj45.getAttribute('color')).toBeDefined(); // own colours: clear body, gold contacts
     expect(rBox.max.y).toBeCloseTo(0, 3); // tip at the local origin
 
     const lc = getBootGeometry('lc')!;
