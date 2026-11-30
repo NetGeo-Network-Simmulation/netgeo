@@ -168,6 +168,32 @@ def test_qt_feature_permission_uses_policy_enums_for_clipboard_and_media():
     assert page.calls[-1][2] is Policy.PermissionDeniedByUser
 
 
+def test_qt_shell_stays_on_loopback():
+    opened = []
+    for url in ("http://127.0.0.1:5183/topology", "http://localhost/x", "http://[::1]:9/", "blob:http://127.0.0.1/1", "data:text/html,x"):
+        assert launcher._accept_qt_navigation(url, True, opened.append)
+    assert not launcher._accept_qt_navigation("https://evil.example/", True, opened.append)
+    assert not launcher._accept_qt_navigation("http://127.0.0.1.evil.example/", False, opened.append)
+    assert opened == ["https://evil.example/"]  # only top-level off-host links go to the system browser
+
+    class Policy:
+        PermissionGrantedByUser = object()
+        PermissionDeniedByUser = object()
+
+    class Feature:
+        ClipboardReadWrite = object()
+
+    class Page:
+        decision = None
+
+        def setFeaturePermission(self, url, feature, decision):
+            self.decision = decision
+
+    page = Page()
+    launcher._apply_qt_feature_permission(page, "https://evil.example", Feature.ClipboardReadWrite, Policy, Feature, lambda *_: None)
+    assert page.decision is Policy.PermissionDeniedByUser
+
+
 def test_webview_downloads_are_enabled_for_native_window():
     class Webview:
         settings = {"ALLOW_DOWNLOADS": False}

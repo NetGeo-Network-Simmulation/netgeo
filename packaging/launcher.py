@@ -1362,6 +1362,26 @@ def _warn_qt_permission_once(message: str, log=_log) -> None:
         pass
 
 
+_LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+
+def _is_local_url(url) -> bool:
+    """The shell only ever serves its UI from loopback (local and remote modes)."""
+    parts = urlsplit(url.toString() if hasattr(url, "toString") else str(url))
+    if parts.scheme in ("data", "blob", "about"):
+        return True
+    return parts.scheme in ("http", "https") and parts.hostname in _LOOPBACK_HOSTS
+
+
+def _accept_qt_navigation(url, is_main_frame, open_external=webbrowser.open) -> bool:
+    """Keep the shell on loopback: an off-host top-level link opens in the system browser."""
+    if _is_local_url(url):
+        return True
+    if is_main_frame:
+        open_external(url.toString() if hasattr(url, "toString") else str(url))
+    return False
+
+
 def _apply_qt_feature_permission(
     page, url, feature, permission_policy, feature_enum, log=_log
 ) -> bool:
@@ -1378,7 +1398,7 @@ def _apply_qt_feature_permission(
         granted = {getattr(feature_enum, n) for n in names if hasattr(feature_enum, n)}
         decision = (
             permission_policy.PermissionGrantedByUser
-            if feature in granted
+            if feature in granted and _is_local_url(url)
             else permission_policy.PermissionDeniedByUser
         )
         page.setFeaturePermission(url, feature, decision)
@@ -1411,6 +1431,9 @@ def _install_qt_permission_policy(log=_log, platform_name: str | None = None) ->
             )
 
         qt_backend.BrowserView.WebPage.onFeaturePermissionRequested = on_feature_permission_requested
+        qt_backend.BrowserView.WebPage.acceptNavigationRequest = (
+            lambda self, url, nav_type, is_main_frame: _accept_qt_navigation(url, is_main_frame)
+        )
     except Exception as exc:  # noqa: BLE001 - an unavailable patch must not stop startup
         _warn_qt_permission_once(f"Qt feature-permission patch unavailable: {exc}", log)
         return False
