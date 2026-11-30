@@ -325,6 +325,7 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-huawei-ups5000-e-120k-fm',
 ]);
 let packAssetRegistry: Promise<Record<string, { body: string; rackmountAccessory?: string }>> | undefined;
+let packAssetRegistryAt = 0;
 const dynamicFamilies = new Set<ChassisFamily>();
 export function invalidatePackAssetRegistry(): void {
   packAssetRegistry = undefined;
@@ -338,6 +339,7 @@ export function invalidatePackAssetRegistry(): void {
   dynamicFamilies.clear();
 }
 function getPackAssetRegistry() {
+  if (!packAssetRegistry) packAssetRegistryAt = Date.now();
   packAssetRegistry ??= devicePacksApi.list().then((packs) => Object.assign({}, ...packs
     .filter((pack) => pack.enabled)
     .map((pack) => pack.assets ?? {}))).catch(() => { packAssetRegistry = undefined; return {}; }); // a failed fetch must not pin every pack GLB to the procedural fallback for the session
@@ -590,7 +592,15 @@ export function loadBrandAssets(
 ): Promise<void> {
   const requested = [...new Set(families)];
   const registry = requested.some((family) => !BRAND_URLS[family])
-    ? getPackAssetRegistry() : Promise.resolve({} as Record<string, { body: string; rackmountAccessory?: string }>);
+    ? getPackAssetRegistry().then((assets) => {
+      // A registry read before the packs were enabled stays empty for the session and silently pins every pack chassis
+      // (MA5800...) to the procedural fallback: when a family is missing, re-read it at most every 10 s.
+      const missing = requested.some((family) => !BRAND_URLS[family] && !assets[family] && !visualCache[family] && !cache[family]);
+      if (!missing || Date.now() - packAssetRegistryAt < 10_000) return assets;
+      packAssetRegistry = undefined;
+      return getPackAssetRegistry();
+    })
+    : Promise.resolve({} as Record<string, { body: string; rackmountAccessory?: string }>);
   return registry.then((packAssets) => Promise.all(requested.map((fam) => {
     const source = BRAND_URLS[fam] ?? packAssets[fam];
     if (!source) return Promise.resolve();

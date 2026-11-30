@@ -50,7 +50,7 @@ beforeAll(async () => {
   'chassis-ruijie-rg-nbr6215-e',
   'chassis-baicells-neutrino430',
 ], nodeFetch, new Set(['chassis-mikrotik-rb5009-k79']));
-  await loadModuleAssets(['PWR-C1-715WAC-P', 'PWR-C1-BLANK', 'FAN-T2', 'C9300-NM-8X'], nodeFetch);
+  await loadModuleAssets(['PWR-C1-715WAC-P', 'PWR-C1-BLANK', 'FAN-T2', 'C9300-NM-8X', 'MA5800-X2-BLANK'], nodeFetch);
 });
 
 function build(device: DeviceDef) {
@@ -95,6 +95,19 @@ describe('rack3d Blender chassis envelope', () => {
       expect(Object.keys(built.registry.devices['ma5800-x2']!.portRefs)).toHaveLength(0);
       expect(built.root.getObjectByName('port-hit-instanced')).toBeFalsy();
       expect(built.root.getObjectByName('front-plate')).toBeFalsy();
+    } finally { disposeScene(built); }
+  });
+
+  it('seats the chassis filler in a slot whose default board GLB is not installed (no open cream hole, RC20 R19-02)', () => {
+    const built = build({
+      ...base, id: 'ma5800-x2f', h: 2, kind: 'olt', brand: 'Huawei',
+      model: 'SmartAX MA5800-X2', chassisAsset: 'chassis-huawei-ma5800-x2',
+      bodyWidthM: 0.442, bodyDepthM: 0.2687, ports: 0,
+      moduleMounts: [{ slotId: 'svc1', part: 'H901GPHF-NOT-INSTALLED' }],
+    });
+    try {
+      expect(built.root.getObjectByName('module-svc1-MA5800-X2-BLANK')).toBeTruthy();
+      expect(built.root.getObjectByName('module-svc1-H901GPHF-NOT-INSTALLED')).toBeFalsy();
     } finally { disposeScene(built); }
   });
 
