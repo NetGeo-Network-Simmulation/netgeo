@@ -64,7 +64,8 @@ function faceViolations(built: ReturnType<typeof buildScene>, expectedCables: nu
       });
       const cables = built.registry.cables.filter((c) => !c.mediaKey.startsWith('pwr'));
       expect(cables.length).toBe(expectedCables);
-      const LEAD = 0.14; // straight lead + the climb to the seam, measured along the cable from its own port
+      // straight lead + the climb to the seam, measured along the cable from its own port; coax (50 mm bend) leads further forward
+      const LEAD = (c: { mediaKey: string }) => (c.mediaKey === 'coax' ? 0.3 : 0.14);
       const violations: string[] = [];
       for (const cable of cables) {
         const pts = cable.routePoints!;
@@ -77,7 +78,7 @@ function faceViolations(built: ReturnType<typeof buildScene>, expectedCables: nu
             const inside = pt.z > f.faceZ && Math.abs(pt.x - f.cx) < f.x && pt.y > f.lo && pt.y < f.hi;
             if (!inside) continue;
             const own = ends.some((e) => e?.dev === f.id);
-            const fromOwnPort = own && (along < LEAD || total - along < LEAD);
+            const fromOwnPort = own && (along < LEAD(cable) || total - along < LEAD(cable));
             if (!fromOwnPort) violations.push(`${cable.meta.name} over ${f.id} at ${pt.toArray().map((v) => v.toFixed(3)).join(',')}`);
           }
         });
@@ -153,6 +154,17 @@ describe('RC17 routed data-cable centerlines', () => {
     applyDoors(built.registry, true);
     built.root.updateMatrixWorld(true);
     try { expect(faceViolations(built, 10)).toEqual([]); } finally { disposeScene(built); }
+  });
+
+  it('coax (50 mm bend) between adjacent 1U devices rises to the seam in the y-z plane, never across a face (RC22 R19-01)', () => {
+    const udm = (id: string, u: number) => dev(id, u, 'switch', 10, 'rj45');
+    const built = buildScene({
+      racks: [{ key: 'A', enclosure: 'apc', devices: [udm('c1', 10), udm('c2', 11), udm('c3', 12)] }],
+      links: [link(['c1', 0], ['c2', 1], 'coax'), link(['c2', 4], ['c3', 5], 'coax'), link(['c1', 7], ['c3', 8], 'coax')],
+    });
+    applyDoors(built.registry, true);
+    built.root.updateMatrixWorld(true);
+    try { expect(faceViolations(built, 3)).toEqual([]); } finally { disposeScene(built); }
   });
 
   it('real UDM-Pro (1U, ports at face mid-height) next to other devices: no segment over its face but the own-port lead (RC21 R19-01: cat6a/dac/om4 seam runs, never the legacy port-height run)', async () => {

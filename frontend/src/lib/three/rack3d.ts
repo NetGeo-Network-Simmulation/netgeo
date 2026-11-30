@@ -2182,17 +2182,32 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         new THREE.Vector3(p.x + dir * dx, seamY, lz), new THREE.Vector3(lx, seamY, lz),
       ];
     }
-    return null;
+    // Stiff cable (coax): a 90-degree climb would need a vertical leg >= R, more than a 1U seam offers. Rise in the y-z plane
+    // instead: forward, a shallow diagonal up/down to the seam height, forward again, then turn toward the lane. Takes the
+    // forward depth it needs and so may poke past a closed door, which beats running over the faceplates.
+    if (room < R * 2.1) return null;
+    let best: THREE.Vector3[] | null = null;
+    for (let deg = 6; deg <= 60; deg += 2) {
+      const phi = deg * Math.PI / 180, tl = R * Math.tan(phi / 2);
+      if (d / Math.sin(phi) < tl * 2.02) continue;
+      const zA = p.z + tl + 0.003, zB = zA + d / Math.tan(phi), zC = Math.max(lz, zB + R + tl + 0.002);
+      if (best && zC >= best[best.length - 1]!.z) continue;
+      best = [
+        p.clone(), new THREE.Vector3(p.x, p.y, zA), new THREE.Vector3(p.x, seamY, zB),
+        new THREE.Vector3(p.x, seamY, zC), new THREE.Vector3(lx, seamY, zC),
+      ];
+    }
+    return best;
   }
 
   /** Port → one bend radius forward → front vertical-manager lane. */
   function channelLeg(
-    p: THREE.Vector3, rack: RackEntry, managerX: number, n: number, minBend: number, up?: boolean,
+    p: THREE.Vector3, rack: RackEntry, managerX: number, n: number, minBend: number, up?: boolean, lzAdd = 0,
   ) {
-    const lx = laneX(managerX, n), lz = laneZ(rack, minBend);
+    const lx = laneX(managerX, n), lz = laneZ(rack, minBend) + lzAdd;
     const seam = seamOn ? seamLeg(p, rack, lx, lz, n, minBend, up) : null;
     return {
-      lx, lz,
+      lx, lz: seam ? seam[seam.length - 1]!.z : lz,
       points: seam ?? [
         p.clone(),
         new THREE.Vector3(p.x, p.y, lz),
@@ -2293,6 +2308,22 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       for (const [ua, ub] of [[pa, pb], [pa, !pb], [!pa, pb], [!pa, !pb]] as const) {
         const pts = build(ua, ub);
         if (filletPolyline(cleanRoutePoints(pts), Math.max(0.004, minBend * 1.02))) return routedCurve(pts, minBend);
+      }
+      // Stiff cable between close seams: no vertical bridge fits in the lane, so U-turn outward in the x-z plane with the
+      // B end on a lane 2R further forward (may poke past a closed door; better than crossing faces).
+      const R = Math.max(0.004, minBend * 1.02);
+      for (const [ua, ub] of [[pa, pb], [pa, !pb], [!pa, pb], [!pa, !pb]] as const) {
+        const legA = channelLeg(a, exitA.rack, side, laneA, minBend, ua);
+        const zA = legA.lz;
+        let legB = channelLeg(b, exitB.rack, side, laneB, minBend, ub);
+        legB = channelLeg(b, exitB.rack, side, laneB, minBend, ub, Math.max(0, zA + R * 2.1 - legB.lz));
+        const yA = legA.points[legA.points.length - 1]!.y, yB = legB.points[legB.points.length - 1]!.y;
+        const ox = legA.lx + (Math.sign(legA.lx - exitA.rack.x) || 1) * R * 1.1;
+        const pts = [
+          ...legA.points, new THREE.Vector3(ox, yA, zA), new THREE.Vector3(ox, yB, legB.lz),
+          ...legB.points.slice().reverse(),
+        ];
+        if (filletPolyline(cleanRoutePoints(pts), R)) return routedCurve(pts, minBend);
       }
       throw SEAM_FAIL;
     }

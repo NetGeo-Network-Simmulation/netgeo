@@ -763,6 +763,20 @@ def build_stacked_olt(key, out):
             (w / base_w, 1, h / base_h),
             {'w_mm': w, 'h_mm': h, 'depth_mm': 120.0, 'plane': 'front'},
         ))
+    if sku['W'] > 400 and len(sku['module_slots']) > 4:
+        # Horizontal card guides between the slot rows plus ejector latch caps on each board (RC21 R19-02).
+        zs = sorted((z for _, _, z, _, _ in sku['module_slots']), reverse=True)
+        for hi, lo in zip(zs, zs[1:]):
+            m.box('nickel', (0, f0 + .6, (hi + lo) / 2), (sku['W'] - 12.0, 1.4, 1.1), skip='-y')
+        for slot_id, x, z, w, h in sku['module_slots']:
+            for edge_x in (x - w / 2 + 1.0, x + w / 2 - 1.0):
+                m.box('nickel', (edge_x, f0 - .9, z), (5.0, 1.6, h * .8), skip='-y')
+        # Right side: fan tray vents and the two H901PILA DC power-board plates, per the evidence table.
+        top, bot = zs[0] + 11.0, zs[-1] - 11.0
+        for i in range(5):
+            m.box('cavity', (190.0, f0 + .4, top - 4.0 - i * 3.0), (28.0, .5, 1.2), skip='-y')
+        for dx in (-16.0, 16.0):
+            m.box('nickel', (190.0 + dx, f0 + .4, bot + 4.0), (24.0, .6, 5.0), skip='-y')
     # Port cages sit on the default boards, i.e. inside the slot holes above. Cutting them into the (built) face plate
     # made nested overlapping holes that the tessellator filled solid, and a deep cavity would end on the blank board
     # plate; so draw them proud on an unbuilt panel with a shallow cavity that stays in front of that plate (RC18 F-06).
@@ -1215,6 +1229,12 @@ def _control_fascia(p, x, z, w, h, screen_w, screen_h):
     for dz, width in ((6.0, .54), (1.5, .72), (-3.0, .43)):
         p.m.box('usb-white', (x - screen_w * .07, p.inn(1.54), screen_z + dz),
                 (screen_w * width, .14, 1.3), skip=p.back)
+    # Pale bezel rim around the dark LCD window so the control module reads on the dark fascia (RC21 R19-02).
+    for dz in (-1, 1):
+        p.m.box('nickel', (x, p.inn(.06), z + dz * (h / 2 - 1.2)), (w - 4.0, .08, 1.6), skip=p.back)
+    # Four status LEDs (on-line / on-battery / alarm / bypass) right of the screen; the LED mapping is an authored cue.
+    for i, sw in enumerate(('led-green', 'led-amber', 'led-red', 'led-green')):
+        p.m.box(sw, (x + screen_w / 2 + 6.0, p.inn(.1), screen_z + 9.0 - i * 6.0), (3.0, .14, 3.0), skip=p.back)
     key_y = p.inn(.08)
     pitch = min(13.0, (w - 24.0) / 4)
     for i in range(5):
