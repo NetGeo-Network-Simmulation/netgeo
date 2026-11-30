@@ -338,10 +338,14 @@ def view(s: CliSession, virtual: tuple[str, ...]) -> list[dict]:
     rows, seen = [], set()
     names = [(i.name, i) for i in dev.interfaces.values()]
     names += [(ln.split(None, 1)[1], None) for ln in rc.lines if ln.startswith("interface ")]
+    slot = lambda n: (m := re.search(r"(\d+(?:/\d+)*)$", n)) and m[1]  # noqa: E731
     for name, i in names:
         if name.lower() in seen:
             continue
         seen.add(name.lower())
+        if (name.endswith("-sfp") and i is not None and i.attachment is None and  # unused combo twin of a copper port: one physical port (F-18)
+                any(not o.endswith("-sfp") and (o == name[:-4] or slot(o) == slot(name[:-4])) for o, _ in names)):
+            continue
         blk = _iface_block(rc, name) or []
         stmts = [b.strip() for b in blk[1:]]
         virt = name.lower().startswith(tuple(v.lower() for v in virtual))
