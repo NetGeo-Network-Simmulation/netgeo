@@ -1544,7 +1544,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     // here too since NG-PH3D 3b's scene-level cage InstancedMesh needs each
     // port's world position while devices are still being built).
     const [unitLo, unitHi] = rackUnitYRange(def.u, def.h);
-    const devY = (unitLo + unitHi) / 2;
+    let devY = (unitLo + unitHi) / 2;
     const heuristicDepth = def.kind === 'server' ? Math.min(0.72, rack.d - 0.18) : def.kind === 'switch' ? 0.42 : 0.16;
     // Real per-SKU depth (§8.1), clamped so a deep-but-real chassis (e.g.
     // Dell R740's 737.5mm) never pokes out of a shallow enclosure profile —
@@ -1588,6 +1588,24 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     body.position.set(0, 0, rack.d / 2 - 0.09 - depth / 2);
     body.userData.dev = def.id;
     g.add(body);
+    if (!rackMounted) {
+      // RC22 F-10: a desk/wall unit never floats in the bay. It stands on a 1U cantilever shelf screwed to the front rails
+      // (2 mm plate, 12 mm front lip, ears on the mounting holes), so the device's own bottom sits on the plate.
+      const bodyH = visualChassis ? new THREE.Box3().setFromObject(visualChassis.updateMatrixWorld(true) ?? visualChassis).getSize(new THREE.Vector3()).y : h;
+      const plate = 0.002, shelfD = Math.min(0.35, rack.d - 0.25), fz = rack.d / 2 - 0.088;
+      devY = unitLo + plate + Math.min(bodyH, h) / 2;
+      const y0 = unitLo - devY, innerW = MOUNT_W - 0.03;
+      const shelf = mergeParts('desk-shelf', mats.tray, [
+        boxGeo(innerW, plate, shelfD, 0, y0 + plate / 2, fz - shelfD / 2),
+        boxGeo(innerW, 0.012, 0.0015, 0, y0 + 0.006, fz - 0.001),
+        ...[-1, 1].flatMap((sx) => [
+          boxGeo(0.018, def.h * U - 0.002, 0.0015, sx * (MOUNT_W / 2 + 0.002), y0 + (def.h * U) / 2, fz + 0.0008),
+          boxGeo(0.0015, 0.03, shelfD - 0.02, sx * innerW / 2, y0 + 0.015, fz - shelfD / 2),
+        ]),
+      ]);
+      shelf.userData.dev = def.id;
+      g.add(shelf);
+    }
     let instModules: { slotId: string; part: string; asset: THREE.Object3D; anchorName: string }[] = [];
     if (visualChassis) {
       for (const mount of def.moduleMounts ?? []) {

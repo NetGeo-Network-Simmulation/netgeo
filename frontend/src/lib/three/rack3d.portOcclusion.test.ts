@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { beforeAll, describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import { glbFile } from './testGlbPath';
 import { applyDoors, buildScene, disposeScene, type BuiltScene, type DeviceDef, type LinkDef } from './rack3d';
 import { loadRackAssets } from './rackAssets';
@@ -116,6 +117,24 @@ describe('RC23 F-08 strict cable routing: sideways only in a channel, never over
     try {
       expect(portOcclusions(built)).toEqual([]);
       expect(portHeightRuns(built)).toEqual([]);
+    } finally { disposeScene(built); }
+  });
+});
+
+describe('RC22 F-10 desk units', () => {
+  it('a desk/wall unit stands on a 1U rail shelf instead of floating in the bay', () => {
+    const built = buildScene({ racks: [{ key: 'A', enclosure: 'apc', devices: [dev('hex', 11, [{ type: 'rj45', count: 5 }], {
+      rackMounted: false, bodyWidthM: 0.113, bodyDepthM: 0.089,
+    })] }], links: [] });
+    built.root.updateMatrixWorld(true);
+    try {
+      const g = built.registry.devices.hex!.group;
+      const shelf = g.getObjectByName('desk-shelf')!;
+      expect(shelf).toBeTruthy();
+      const sb = new THREE.Box3().setFromObject(shelf);
+      expect(sb.max.x - sb.min.x).toBeGreaterThan(0.465); // ears reach both 19-inch mounting-hole lines
+      const body = new THREE.Box3().setFromObject(g.getObjectByName('chassis')!); // procedural envelope (no GLB in node)
+      expect(Math.abs(body.min.y - (sb.min.y + 0.002))).toBeLessThan(0.001); // resting on the 2 mm plate
     } finally { disposeScene(built); }
   });
 });
