@@ -129,10 +129,10 @@ export const MEDIA: Record<string, MediaSpec> = {
   os2apc: { label: 'OS2 single-mode, LC/APC', jacket: 0xd4ae2e, boot: 0x2e8f4e, r: 0.0017, minBendM: 0.02 },
   om3: { label: 'OM3 multimode, aqua', jacket: 0x3aa5a0, boot: 0x3aa5a0, r: 0.0017, minBendM: 0.03 },
   om4: { label: 'OM4 multimode, violet', jacket: 0xae7bc6, boot: 0xae7bc6, r: 0.0017, minBendM: 0.03 },
-  // Cat6A is a 6.8mm copper cord. The installed floor is 4xOD (TIA-568.2-D),
+  // Cat6A patch cord, 6.0 mm OD (RC23). The installed floor is 4xOD (TIA-568.2-D),
   // not a 51mm/15xOD cable-manager allowance; the latter made a legal
   // faceplate-to-side-manager turn geometrically impossible inside a 19" bay.
-  cat6a: { label: 'Cat6A horizontal, blue', jacket: 0x3f68bd, boot: 0x3f68bd, r: 0.0034, minBendM: 0.0272 },
+  cat6a: { label: 'Cat6A horizontal, blue', jacket: 0x3f68bd, boot: 0x3f68bd, r: 0.003, minBendM: 0.024 },
   // Runtime refines DAC by endpoint family/stock length below. This base is
   // FS SFP-10G-AC01's maximum documented 6.0mm OD / 5xOD bend.
   dac: { label: 'DAC twinax 25/100G, black', jacket: 0x16150f, boot: 0x2a2a26, r: 0.003, minBendM: 0.03 },
@@ -343,6 +343,17 @@ function connectorFamilyForEndpoint(
   return undefined;
 }
 
+/** Rigid length (m) a plugged connector holds straight out of the faceplate before its cable may bend: plug body plus
+ *  boot (and the transceiver's protrusion past the cage for module families). Authored from the plug models. */
+export function connectorLeadM(fam: BootFamily | undefined): number {
+  if (!fam) return 0.035;
+  if (fam === 'rj45') return 0.03;
+  if (fam === 'sfp-lc') return 0.055;
+  if (fam.startsWith('qsfp-')) return 0.045;
+  if (fam.startsWith('sfp-')) return 0.035;
+  return 0.045; // lc, mpo
+}
+
 export interface CableMeta {
   name: string;
   devs: string[];
@@ -388,6 +399,8 @@ export interface DeviceEntry {
   group: THREE.Group;
   rackKey: string;
   portRefs: Record<number, THREE.Vector3>;
+  /** Port opening size (local w, h) per port index: the front-view rect a cable must never cover (F-08 test). */
+  portSizes: Record<number, THREE.Vector2>;
   faceZ: number;
 }
 
@@ -799,7 +812,7 @@ export function filletPolyline(pts: THREE.Vector3[], r: number): THREE.Vector3[]
     const n = d2.clone().addScaledVector(d1, -d1.dot(d2)).normalize();
     const t1 = pts[i]!.clone().addScaledVector(d1, -t);
     const c = t1.clone().addScaledVector(n, r);
-    const steps = Math.max(2, Math.ceil((theta * r) / 0.0015));
+    const steps = Math.max(2, Math.ceil((theta * r) / 0.0006)); // fine chords: a sampled arc must not read tighter than r
     for (let k = 0; k <= steps; k++) {
       const phi = (theta * k) / steps;
       out.push(c.clone().addScaledVector(n, -r * Math.cos(phi)).addScaledVector(d1, r * Math.sin(phi)));
@@ -1604,6 +1617,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       // data-driven interface list.
       const faceZ = rack.d / 2 - 0.088;
       const portRefs: Record<number, THREE.Vector3> = {};
+      const portSizes: Record<number, THREE.Vector2> = {};
       const anchors: { x: number; y: number; w: number; h: number }[] = [];
       if (def.chassisAsset && R1_PORT_ANCHORS[def.chassisAsset]) {
         for (const [x, y, w, h] of R1_PORT_ANCHORS[def.chassisAsset]!) anchors.push({ x, y, w, h });
@@ -1702,6 +1716,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         const anchor = anchors[i]!;
         portLocal.set([anchor.x, anchor.y, faceZ + 0.003, anchor.w, anchor.h, 0.002], i * 6);
         portRefs[i] = new THREE.Vector3(anchor.x, anchor.y, faceZ + 0.001);
+        portSizes[i] = new THREE.Vector2(anchor.w, anchor.h);
       }
       registry.instancer.addGlb({
         dev: def.id, skuKey: `${def.chassisAsset}|${rackMounted}`, source: visualChassis, node: body,
@@ -1717,7 +1732,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         },
       });
       g.position.y = devY;
-      registry.devices[def.id] = { def, group: g, rackKey, portRefs, faceZ };
+      registry.devices[def.id] = { def, group: g, rackKey, portRefs, portSizes, faceZ };
       return g;
     }
     // Rack ears only belong to real rackmount-width equipment. A desktop ONU
@@ -1772,6 +1787,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     // ports / drive bays / duct fingers
     const ports = portLayout(def, panelW);
     const portRefs: Record<number, THREE.Vector3> = {};
+    const portSizes: Record<number, THREE.Vector2> = {};
     for (const p of ports) {
       // aspect ratios follow the real connector families
       const geoms: Record<string, { w: number; h: number }> = {
@@ -1872,6 +1888,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         });
       }
       portRefs[p.i] = new THREE.Vector3(p.x, p.y, faceZ + 0.001);
+      portSizes[p.i] = new THREE.Vector2(pw, ph);
     }
     if (rackMounted && (def.kind === 'switch' || def.kind === 'fw' || def.kind === 'olt')) {
       // bezel lip + louvred intake beside the port field
@@ -2013,7 +2030,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     }
 
     g.position.y = devY;
-    registry.devices[def.id] = { def, group: g, rackKey, portRefs, faceZ };
+    registry.devices[def.id] = { def, group: g, rackKey, portRefs, portSizes, faceZ };
     // Large plants collapse far/off-screen procedural devices into one shared impostor per model (see DeviceInstancer).
     let cost = 0;
     g.traverse((o) => { if ((o as THREE.Mesh).isMesh) cost++; });
@@ -2090,31 +2107,6 @@ export function buildScene(opts: BuildOptions): BuiltScene {
   const laneX = (managerX: number, n: number) =>
     managerX + ((n % LANE_WRAP) - (LANE_WRAP - 1) / 2) * LANE_PITCH;
 
-  /** Front manager depth. 2.08R leaves more than one full radius of straight
-   *  lead before the corner fillet, which itself consumes 1.02R. */
-  function laneZ(rack: RackEntry, minBend: number) {
-    const faceZ = rack.d / 2 - 0.088;
-    // A closed Blender front door sits only ~5 cm ahead of the faceplates: keep the lane (plus cable radius) behind
-    // its inner face instead of letting the run poke through the perforation (RC18 F-02).
-    const hinge = rack.group.getObjectByName('door_front');
-    let doorLimit = Infinity;
-    if (hinge) {
-      // inner face of the closed door = frontmost-back mesh edge (Rittal's door reaches 19 mm behind its hinge, APC's 10 mm)
-      let inner = hinge.position.z - 0.0105;
-      hinge.traverse((o) => {
-        const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
-        if (!g || o.parent !== hinge) return;
-        g.computeBoundingBox();
-        inner = Math.min(inner, hinge.position.z + o.position.z + g.boundingBox!.min.z * o.scale.z);
-      });
-      doorLimit = inner - 0.0045;
-    }
-    // never below what the corner fillet itself needs (1.02R); a 4 mm straight lead on top while the door leaves room.
-    // A stiff cable (coax, 50 mm) that cannot afford the lead keeps the bare fillet instead of poking the door.
-    const fillet = faceZ + minBend * 1.02;
-    return Math.max(Math.min(faceZ + minBend * 2.08, doorLimit), fillet + Math.min(0.004, Math.max(0, doorLimit - fillet)));
-  }
-
   /** Remove duplicate/collinear control points before exact corner filleting. */
   function cleanRoutePoints(input: readonly THREE.Vector3[]) {
     const out: THREE.Vector3[] = [];
@@ -2136,21 +2128,28 @@ export function buildScene(opts: BuildOptions): BuiltScene {
 
   /** Exact filleted centerline. CurvePath keeps every straight leg straight and
    *  every sampled arc at the requested radius; there is no Catmull overshoot
-   *  that can put a smoothed curve back inside a device envelope. */
+   *  that can put a smoothed curve back inside a device envelope. A route whose
+   *  corners cannot all take the radius keeps its sharp corners rather than
+   *  changing path (the callers try every bend-safe variant first). */
+  // 4 % over the floor: a sampled arc reads ~2 % tight, never under the media's own minimum
+  const bendR = (minBend: number) => Math.max(0.004, minBend * 1.04);
   function routedCurve(input: readonly THREE.Vector3[], minBend: number) {
     const clean = cleanRoutePoints(input);
-    const radius = Math.max(0.004, minBend * 1.02);
-    const dense = filletPolyline(clean, radius) ?? (seamOn ? (() => { throw SEAM_FAIL; })() : clean);
+    const radius = bendR(minBend);
+    const dense = filletPolyline(clean, radius) ?? clean;
     const path = new THREE.CurvePath<THREE.Vector3>();
     for (let i = 1; i < dense.length; i++) path.add(new THREE.LineCurve3(dense[i - 1]!, dense[i]!));
     return path;
   }
+  const fits = (pts: readonly THREE.Vector3[], minBend: number) =>
+    !!filletPolyline(cleanRoutePoints(pts), bendR(minBend));
 
-  // RC19 R19-01: a data cable never runs across a faceplate. It leaves its port straight forward, climbs (diagonal bend)
-  // to the nearest device seam, runs along that seam in front of the rack and drops into the side vertical manager.
-  // `seamOn` is cleared only for a route whose bends cannot fit (retried once with the legacy port-height run).
-  let seamOn = true;
-  const SEAM_FAIL = new Error('seam route does not fit');
+  // RC23 F-08 (strict): a data cable never runs sideways at port height. It leaves its port straight for the rigid
+  // length of its connector, rises/drops in the y-z plane (so, seen from the front, it moves only vertically over its
+  // own device) into the channel beside that device — the middle of a free U when there is one, else the seam between
+  // two devices — runs sideways ONLY in that channel and turns into the side vertical manager.
+  let routeLead = 0.04;
+  let routeRadius = 0.003;
   const spanCache = new Map<RackEntry, { lo: number; hi: number }[]>();
   function deviceSpanAt(rack: RackEntry, y: number) {
     let spans = spanCache.get(rack);
@@ -2166,66 +2165,53 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     }
     return spans.find((s) => y >= s.lo - 1e-4 && y <= s.hi + 1e-4);
   }
+  const portUp = (rack: RackEntry, p: THREE.Vector3) => {
+    const sp = deviceSpanAt(rack, p.y);
+    return !sp || p.y >= (sp.lo + sp.hi) / 2 - 0.002; // top row / single row climbs, bottom row drops
+  };
 
-  /** Port → straight lead → diagonal to the nearest seam → seam run to the lane. Null when no bend-safe diagonal fits. */
-  function seamLeg(p: THREE.Vector3, rack: RackEntry, lx: number, lz: number, n: number, minBend: number, upOverride?: boolean) {
+  /** Port -> connector lead -> y-z rise/drop to the channel -> channel run to the lane at `lx`. */
+  function seamLeg(p: THREE.Vector3, rack: RackEntry, lx: number, n: number, minBend: number, up: boolean, zMin = -Infinity) {
+    const R = bendR(minBend);
     const span = deviceSpanAt(rack, p.y);
-    if (!span) return null;
-    const R = Math.max(0.004, minBend * 1.02);
-    const up = upOverride ?? p.y >= (span.lo + span.hi) / 2 - 0.002; // top row / single row climbs, bottom row drops; labels sit below ports
-    const seamY = (up ? span.hi : span.lo) + ((n % 3) - 1) * 0.007;
-    const d = Math.abs(seamY - p.y), dir = Math.sign(lx - p.x) || 1, room = Math.abs(lx - p.x);
-    if (d < 0.004) return null;
-    for (let deg = 88; deg >= 6; deg -= 2) {
-      const phi = deg * Math.PI / 180, L = d / Math.sin(phi), tl = R * Math.tan(phi / 2), dx = L * Math.cos(phi);
-      if (L < (R + tl) * 1.01 || room - dx < (R + tl) * 1.01) continue;
-      return [
-        p.clone(), new THREE.Vector3(p.x, p.y, lz),
-        new THREE.Vector3(p.x + dir * dx, seamY, lz), new THREE.Vector3(lx, seamY, lz),
-      ];
+    let y = p.y, tight = false;
+    if (span) {
+      const s = up ? 1 : -1, edge = up ? span.hi : span.lo;
+      if (deviceSpanAt(rack, edge + s * U * 0.5)) { y = edge; tight = true; } // device seam: stack in depth, not height
+      else y = edge + s * (routeRadius * 1.6 + 0.0015 + (n % 3) * routeRadius * 2.3); // free U: hug the device edge, stack in height
     }
-    // Stiff cable (coax): a 90-degree climb would need a vertical leg >= R, more than a 1U seam offers. Rise in the y-z plane
-    // instead: forward, a shallow diagonal up/down to the seam height, forward again, then turn toward the lane. Takes the
-    // forward depth it needs and so may poke past a closed door, which beats running over the faceplates.
-    if (room < R * 2.1) return null;
-    let best: THREE.Vector3[] | null = null;
-    for (let deg = 6; deg <= 60; deg += 2) {
-      const phi = deg * Math.PI / 180, tl = R * Math.tan(phi / 2);
-      if (d / Math.sin(phi) < tl * 2.02) continue;
-      const zA = p.z + tl + 0.003, zB = zA + d / Math.tan(phi), zC = Math.max(lz, zB + R + tl + 0.002);
-      if (best && zC >= best[best.length - 1]!.z) continue;
-      best = [
-        p.clone(), new THREE.Vector3(p.x, p.y, zA), new THREE.Vector3(p.x, seamY, zB),
-        new THREE.Vector3(p.x, seamY, zC), new THREE.Vector3(lx, seamY, zC),
-      ];
+    // Seen from the front the cable only moves vertically over its own device: a y-z S-bend (two equal corners) lifts
+    // it to the channel height, it runs straight on for one radius and only then turns 90 degrees into the channel.
+    const z1 = p.z + routeLead, ady = Math.abs(y - p.y);
+    let dz = 0, tl = 0;
+    if (ady > 1e-4) {
+      for (let deg = 89; deg >= 4; deg -= 1) {
+        const phi = deg * Math.PI / 180, t = R * Math.tan(phi / 2);
+        if (ady / Math.sin(phi) >= 2.04 * t && routeLead >= t * 1.02) { dz = ady / Math.tan(phi); tl = t; break; }
+      }
     }
-    return best;
-  }
-
-  /** Port → one bend radius forward → front vertical-manager lane. */
-  function channelLeg(
-    p: THREE.Vector3, rack: RackEntry, managerX: number, n: number, minBend: number, up?: boolean, lzAdd = 0,
-  ) {
-    const lx = laneX(managerX, n), lz = laneZ(rack, minBend) + lzAdd;
-    const seam = seamOn ? seamLeg(p, rack, lx, lz, n, minBend, up) : null;
+    const z3 = Math.max(z1 + dz + (tl + R) * 1.02 + (tight ? (n % 3) * routeRadius * 2.3 : 0), zMin);
     return {
-      lx, lz: seam ? seam[seam.length - 1]!.z : lz,
-      points: seam ?? [
-        p.clone(),
-        new THREE.Vector3(p.x, p.y, lz),
-        new THREE.Vector3(lx, p.y, lz),
+      y, lx, lz: z3,
+      points: [
+        p.clone(), new THREE.Vector3(p.x, p.y, z1), new THREE.Vector3(p.x, y, z1 + dz),
+        new THREE.Vector3(p.x, y, z3), new THREE.Vector3(lx, y, z3),
       ],
     };
   }
 
-  /** Run `build` with seam routing; if a bend cannot fit, rebuild once with the legacy port-height run. */
-  function withSeamFallback<T>(build: () => T): T {
-    seamOn = true;
-    try { return build(); } catch (e) {
-      if (e !== SEAM_FAIL) throw e;
-      seamOn = false;
-      try { return build(); } finally { seamOn = true; }
-    }
+  /** The side manager (near one first) whose lane leaves room for both corners of the channel run. */
+  function managerSides(rack: RackEntry, chan: number, x: number, minBend: number) {
+    const near = x < rack.x ? 2 * rack.x - chan : chan, far = 2 * rack.x - near;
+    const R = bendR(minBend);
+    return Math.abs(near - x) >= 2.1 * R ? [near, far] : [far, near];
+  }
+
+  /** Port -> channel -> front vertical-manager lane. */
+  function channelLeg(
+    p: THREE.Vector3, rack: RackEntry, managerX: number, n: number, minBend: number, up?: boolean, zMin = -Infinity,
+  ) {
+    return seamLeg(p, rack, laneX(managerX, n), n, minBend, up ?? portUp(rack, p), zMin);
   }
 
   /** A-side of a tray run: manager climb, grommet alignment, then a vertical
@@ -2235,25 +2221,29 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     p: THREE.Vector3, rack: RackEntry, managerX: number, n: number,
     exit: ExitRef, minBend: number, trayY: number,
   ) {
-    const leg = channelLeg(p, rack, managerX, n, minBend);
-    const pts = [...leg.points];
     const rad = Math.max(0.004, minBend);
+    let leg = channelLeg(p, rack, managerX, n, minBend);
+    for (const side of managerSides(rack, managerX, p.x, minBend)) {
+      leg = channelLeg(p, rack, side, n, minBend);
+      if (fits([...leg.points, new THREE.Vector3(leg.lx, rack.h - 0.04, leg.lz)], minBend)) break;
+    }
+    const pts = [...leg.points];
     let landingX = exit.p.x;
     const transferFloor = exit.kind === 'top' ? rack.h - 0.18 : exit.p.y;
     const transferY = Math.min(
       rack.h - 0.04,
-      Math.max(p.y, transferFloor, p.y + rad * 3),
+      Math.max(leg.y, transferFloor, leg.y + rad * 3),
     );
+    // the turn toward the grommet must finish below the roof so the rise through it stays vertical
+    const climbY = Math.max(leg.y, Math.min(transferY, rack.h - 0.04, rack.h - 0.008 - bendR(minBend)));
     if (exit.kind === 'top') {
       // At the manager x the lane is clear of every device ear. Move rearward
       // above the PDU top, align with the grommet centre, then climb vertically.
-      const climbY = Math.max(p.y, Math.min(transferY, rack.h - 0.04));
       pts.push(new THREE.Vector3(leg.lx, climbY, leg.lz));
       pts.push(new THREE.Vector3(leg.lx, climbY, exit.p.z));
       pts.push(new THREE.Vector3(exit.p.x, climbY, exit.p.z));
       pts.push(new THREE.Vector3(exit.p.x, trayY - 0.04, exit.p.z));
     } else {
-      const climbY = Math.max(p.y, Math.min(transferY, rack.h - 0.04));
       const out = Math.sign(exit.p.x - rack.x) || 1;
       const sideRunX = exit.kind === 'side'
         ? exit.p.x + out * Math.max(0.02, rad * 1.4)
@@ -2270,66 +2260,61 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     };
   }
 
-  /** Same-rack run. Short neighbours get a bend-safe manager loop instead of
-   *  sharing an under-radius vertical edge between two 90-degree corners. */
+  /** Same-rack run: both ends drop/climb into their channels; one shared channel is a direct seam run, otherwise the
+   *  run meets in the side vertical manager (bend-safe bridge loop for close channels). */
   function cableCurve(
     a: THREE.Vector3, b: THREE.Vector3, chanA: number, _chanB: number, _trayY: number,
     sameRack: boolean, laneA: number, laneB: number, exitA: ExitRef, exitB: ExitRef, runIx = 0,
     minBend = 0.02, _faceplateClearance = 0,
   ) {
     if (!sameRack) return crossRackCurve(a, b, chanA, _chanB, exitA, exitB, laneA, laneB, runIx, minBend, _trayY);
-    // nearest side manager (left/right of the rails) for a same-rack run
-    const side = seamOn && (a.x + b.x) / 2 < exitA.rack.x ? 2 * exitA.rack.x - chanA : chanA;
-    const rad = Math.max(0.004, minBend);
-    const build = (upA?: boolean, upB?: boolean) => {
-      const legA = channelLeg(a, exitA.rack, side, laneA, minBend, upA);
-      const legB = channelLeg(b, exitB.rack, side, laneB, minBend, upB);
-      const pts = [...legA.points];
-      const yA = legA.points[legA.points.length - 1]!.y, yB = legB.points[legB.points.length - 1]!.y;
-      const dy = Math.abs(yA - yB);
-      if (dy >= rad * (seamOn ? 2.1 : 4)) {
-        pts.push(new THREE.Vector3(legA.lx, yB, legA.lz));
-      } else {
-        const above = Math.max(yA, yB) + rad * 2.2;
-        const below = Math.min(yA, yB) - rad * 2.2;
-        const bridgeY = above < exitA.rack.h - 0.05 ? above : below;
-        const innerZ = legA.lz - Math.max(0.045, rad * 2.5);
-        pts.push(new THREE.Vector3(legA.lx, bridgeY, legA.lz));
-        pts.push(new THREE.Vector3(legA.lx, bridgeY, innerZ));
-        pts.push(new THREE.Vector3(legB.lx, bridgeY, innerZ));
-        pts.push(new THREE.Vector3(legB.lx, yB, innerZ));
-        pts.push(new THREE.Vector3(legB.lx, yB, legB.lz));
-      }
-      pts.push(...legB.points.slice().reverse().slice(1));
-      return pts;
-    };
-    if (seamOn) {
-      // adjacent devices: pick the climb/drop combination whose seams leave a bend-safe vertical between them
-      const dirOf = (p: THREE.Vector3) => { const sp = deviceSpanAt(exitA.rack, p.y); return !sp || p.y >= (sp.lo + sp.hi) / 2 - 0.002; };
-      const pa = dirOf(a), pb = dirOf(b);
-      for (const [ua, ub] of [[pa, pb], [pa, !pb], [!pa, pb], [!pa, !pb]] as const) {
-        const pts = build(ua, ub);
-        if (filletPolyline(cleanRoutePoints(pts), Math.max(0.004, minBend * 1.02))) return routedCurve(pts, minBend);
-      }
-      // Stiff cable between close seams: no vertical bridge fits in the lane, so U-turn outward in the x-z plane with the
-      // B end on a lane 2R further forward (may poke past a closed door; better than crossing faces).
-      const R = Math.max(0.004, minBend * 1.02);
-      for (const [ua, ub] of [[pa, pb], [pa, !pb], [!pa, pb], [!pa, !pb]] as const) {
-        const legA = channelLeg(a, exitA.rack, side, laneA, minBend, ua);
-        const zA = legA.lz;
-        let legB = channelLeg(b, exitB.rack, side, laneB, minBend, ub);
-        legB = channelLeg(b, exitB.rack, side, laneB, minBend, ub, Math.max(0, zA + R * 2.1 - legB.lz));
-        const yA = legA.points[legA.points.length - 1]!.y, yB = legB.points[legB.points.length - 1]!.y;
-        const ox = legA.lx + (Math.sign(legA.lx - exitA.rack.x) || 1) * R * 1.1;
-        const pts = [
-          ...legA.points, new THREE.Vector3(ox, yA, zA), new THREE.Vector3(ox, yB, legB.lz),
+    const rack = exitA.rack;
+    const R = bendR(minBend);
+    const pa = portUp(rack, a), pb = portUp(rack, b);
+    const combos = [[pa, pb], [pa, !pb], [!pa, pb], [!pa, !pb]] as const;
+    const candidates: THREE.Vector3[][] = [];
+    for (const side of managerSides(rack, chanA, (a.x + b.x) / 2, minBend)) {
+      for (const [ua, ub] of combos) {
+        let legA = channelLeg(a, rack, side, laneA, minBend, ua);
+        let legB = channelLeg(b, rack, side, laneB, minBend, ub);
+        const z = Math.max(legA.lz, legB.lz);
+        legA = channelLeg(a, rack, side, laneA, minBend, ua, z);
+        legB = channelLeg(b, rack, side, laneB, minBend, ub, z);
+        if (Math.abs(legA.y - legB.y) < 1e-4) {
+          // same channel: run straight along it, never out to the manager and back
+          candidates.push([...legA.points.slice(0, 4), ...legB.points.slice(0, 4).reverse()]);
+          // ports too close for two corners: a flat loop in the channel, B's channel run one loop further forward
+          const legB2 = channelLeg(b, rack, side, laneB, minBend, ub, z + R * 2.2);
+          const s = Math.sign(side - a.x) || 1, ox = (s > 0 ? Math.max(a.x, b.x) : Math.min(a.x, b.x)) + s * R * 2.2;
+          candidates.push([
+            ...legA.points.slice(0, 4), new THREE.Vector3(ox, legA.y, z), new THREE.Vector3(ox, legA.y, legB2.lz),
+            ...legB2.points.slice(0, 4).reverse(),
+          ]);
+          continue;
+        }
+        const dy = Math.abs(legA.y - legB.y);
+        if (dy >= R * 2.1) {
+          candidates.push([...legA.points, ...legB.points.slice().reverse()]);
+          continue;
+        }
+        // close channels: bridge above/below behind the lane, or U-turn outward with the B end one loop further forward
+        const above = Math.max(legA.y, legB.y) + R * 2.2, below = Math.min(legA.y, legB.y) - R * 2.2;
+        const bridgeY = above < rack.h - 0.05 ? above : below;
+        const innerZ = z - Math.max(0.045, R * 2.5);
+        candidates.push([
+          ...legA.points, new THREE.Vector3(legA.lx, bridgeY, z), new THREE.Vector3(legA.lx, bridgeY, innerZ),
+          new THREE.Vector3(legB.lx, bridgeY, innerZ), new THREE.Vector3(legB.lx, legB.y, innerZ),
           ...legB.points.slice().reverse(),
-        ];
-        if (filletPolyline(cleanRoutePoints(pts), R)) return routedCurve(pts, minBend);
+        ]);
+        const legB2 = channelLeg(b, rack, side, laneB, minBend, ub, z + R * 2.1);
+        const ox = legA.lx + (Math.sign(legA.lx - rack.x) || 1) * R * 1.1;
+        candidates.push([
+          ...legA.points, new THREE.Vector3(ox, legA.y, z), new THREE.Vector3(ox, legB2.y, legB2.lz),
+          ...legB2.points.slice().reverse(),
+        ]);
       }
-      throw SEAM_FAIL;
     }
-    return routedCurve(build(), minBend);
+    return routedCurve(candidates.find((pts) => fits(pts, minBend)) ?? candidates[0]!, minBend);
   }
 
   /** Cross-rack / tray run. Both ends rise through their own exit to tray
@@ -2729,7 +2714,8 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       const key = rackOf(end[0])!;
       const ln = laneOrder.get(key + ':' + i) ?? nextLane(key);
       const routeIndex = crossIx++;
-      const route = (profile: CableProfile) => withSeamFallback(() => externalCableCurve(
+      const leadE = connectorLeadM(connectorFamilyForEndpoint(l.m, endpointType, endpoint));
+      const route = (profile: CableProfile) => (routeLead = Math.max(leadE, profile.faceplateClearanceM ?? 0), routeRadius = profile.radiusM, externalCableCurve(
         p, chanOf.get(key)!, trayY - 0.03, ln,
         exitPoint(registry.racks[key]!), registry.racks[key]!, routeIndex,
         profile.minBendM ?? 0.02, profile.faceplateClearanceM ?? 0,
@@ -2772,8 +2758,9 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     const lnA = laneOrder.get(ka + ':' + i) ?? nextLane(ka);
     const lnB = same ? lnA : (laneOrder.get(kb + ':' + i) ?? nextLane(kb));
     const routeIndex = same ? 0 : crossIx++;
+    const leadAB = Math.max(...[0, 1].map((e) => connectorLeadM(connectorFamilyForEndpoint(l.m, endpointTypes[e], l.endpoints?.[e]))));
     const route = (profile: CableProfile): THREE.Curve<THREE.Vector3> =>
-      withSeamFallback(() => cableCurve(a, b, cA, cB, trayY - 0.03, same, lnA, lnB,
+      (routeLead = Math.max(leadAB, profile.faceplateClearanceM ?? 0), routeRadius = profile.radiusM, cableCurve(a, b, cA, cB, trayY - 0.03, same, lnA, lnB,
         exitPoint(registry.racks[ka]!), exitPoint(registry.racks[kb]!), routeIndex,
         profile.minBendM ?? 0.02, profile.faceplateClearanceM ?? 0));
     let curve = route(cableProfile);

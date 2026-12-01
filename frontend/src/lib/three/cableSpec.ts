@@ -15,9 +15,9 @@ export interface CableSpec {
 }
 
 /** copper UTP 4xOD (TIA-568.2-D), fibre patch cord 10xOD, twinax/AOC 5xOD (vendor
- *  datasheets), power 5xOD. Cat6A OD ~6.8 mm; 2.0 mm per fibre leg; coax RG-58 class 5 mm. */
+ *  datasheets), power 5xOD. Cat6A patch cord OD 6.0 mm (RC23: the 6.8 mm horizontal-cable figure read as a thick tube); 2.0 mm per fibre leg; coax RG-58 class 5 mm. */
 export const CABLE_SPEC: Record<string, CableSpec> = {
-  cat6a: { cls: 'copper', odM: 0.0068, bendFactor: 4 },
+  cat6a: { cls: 'copper', odM: 0.006, bendFactor: 4 },
   cat6a_xc: { cls: 'copper', odM: 0.0068, bendFactor: 4 },
   cat6a_oob: { cls: 'copper', odM: 0.006, bendFactor: 4 },
   coax: { cls: 'copper', odM: 0.008, bendFactor: 4 },
