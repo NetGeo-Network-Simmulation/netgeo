@@ -25,6 +25,8 @@ import { frontPortList } from '@/components/rack/DeviceFaceplate';
 import { PortStrip, PoeBudget, LinksTable, ConfigTabs } from '@/components/DeviceConsoleSections';
 import type { HostOS, Interface, NodeMode, Nos } from '@/api/types';
 
+const HOSTNAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/;
+
 const BUILTIN_NOS: { value: string; label: string }[] = [
   { value: 'forgeos', label: 'NetGeo OS' },
   { value: 'ios', label: 'Cisco IOS' },
@@ -261,7 +263,16 @@ export function PropertiesPanel() {
           aria-label="Hostname"
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           onChange={(e) => setName(e.target.value)}
-          onBlur={() => name !== node.name && patch({ name })}
+          onBlur={() => {
+            if (name === node.name) return;
+            // Same rule the API enforces: the name is the exported `hostname` (F-24).
+            if (!HOSTNAME_RE.test(name)) {
+              setPatchError('Hostname: letters, digits, ".", "-" or "_", up to 63 characters, starting with a letter or digit.');
+              setName(node.name);
+              return;
+            }
+            patch({ name });
+          }}
           className="w-full rounded-md border border-fg/10 bg-recess/20 px-2 py-1.5 text-sm text-fg/90 outline-none transition-colors focus:border-fg/50"
         />
       </Field>

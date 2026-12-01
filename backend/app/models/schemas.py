@@ -335,8 +335,12 @@ class NodeCreate(_Base):
     mount: NodeMount | None = None
 
 
+# A rename becomes the `hostname` line of every exported config: RFC 1123 label characters only (F-24).
+Hostname = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$")]
+
+
 class NodeUpdate(_Base):
-    name: Name | None = None
+    name: Hostname | None = None
     nos: Nos | None = None
     nos_type: str | None = None
     os: HostOS | None = None
