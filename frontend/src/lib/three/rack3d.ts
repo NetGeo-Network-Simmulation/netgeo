@@ -542,6 +542,66 @@ function portGroupsOf(def: DeviceDef): { type: PortType; count: number }[] {
  *  canvas 2D doesn't understand `var()`, so this is the one spot that reads
  *  the live cascade instead of hardcoding a colour. Falls back to a neutral
  *  grey outside a browser (tests). */
+function portLayout(def: DeviceDef, panelW: number) {
+  const groups = portGroupsOf(def);
+  const total = groups.reduce((s, gr) => s + gr.count, 0);
+  if (!total) return [] as { i: number; ptype: PortType; row: number; bank: number; x: number; y: number; w: number }[];
+  const marginFor = (t: PortType) => (t === 'bay' ? 0.12 : 0.155); // room for LEDs + uplinks
+  const margin = Math.min(panelW * 0.35, Math.max(...groups.map((gr) => marginFor(gr.type))));
+  const usableTotal = panelW - margin;
+  const out: { i: number; ptype: PortType; row: number; bank: number; x: number; y: number; w: number }[] = [];
+  let i = 0;
+  let x0 = -panelW / 2 + Math.min(0.085, panelW * 0.2);
+  for (const grp of groups) {
+    const n = grp.count;
+    const ptype = grp.type;
+    const twoRow = (ptype === 'rj45' && n >= 20) || (ptype === 'bay' && def.h >= 2);
+    const bankOf = ptype === 'rj45' ? 6 : ptype === 'bay' ? 0 : 4;
+    const rows = twoRow ? 2 : 1;
+    const perRow = Math.ceil(n / rows);
+    const banks = bankOf ? Math.ceil(perRow / bankOf) : 1;
+    const groupW = usableTotal * (n / total);
+    const gap = banks > 1 ? 0.0055 : 0;
+    const pitch = (groupW - gap * (banks - 1)) / perRow;
+    for (let k = 0; k < n; k++) {
+      const r = Math.floor(k / perRow), c = k % perRow;
+      const bank = bankOf ? Math.floor(c / bankOf) : 0;
+      const rowY = rows === 1
+        ? ptype === 'bay' ? 0 : def.h * U * 0.04
+        : r === 0 ? def.h * U * 0.21 : -def.h * U * 0.2;
+      out.push({
+        i, ptype, row: r, bank,
+        x: x0 + c * pitch + pitch / 2 + bank * gap,
+        y: rowY,
+        w: Math.min(pitch * 0.78, ptype === 'rj45' ? 0.0115 : 0.0135),
+      });
+      i++;
+    }
+    x0 += groupW;
+  }
+  return out;
+}
+
+/** Front opening (w, h) of one port: aspect ratios follow the real connector families; `pw` is the layout pitch cap. */
+function portOpening(ptype: PortType, pw: number, h: number): { w: number; h: number } {
+  const geoms: Record<string, { w: number; h: number }> = {
+    rj45: { w: Math.min(pw, 0.0125), h: h * 0.3 },
+    sfp28: { w: Math.min(pw, 0.0145), h: h * 0.2 },
+    qsfp28: { w: Math.min(pw, 0.0165), h: h * 0.23 },
+    bay: { w: pw, h: h * 0.3 },
+    lc: { w: Math.min(pw, 0.0092), h: h * 0.17 },
+    pon: { w: Math.min(pw, 0.0088), h: h * 0.16 },
+    mpo: { w: Math.min(pw, 0.0135), h: h * 0.15 },
+    // RJ-11 6P voice jack — narrower/shorter than the 8P8C rj45 row
+    // above by the real opening ratio (9.85/11.68 width, 6.60/8.75
+    // height; see tools/blender/build_assets.py build_rj11_cage() for
+    // the sourced numbers), so it reads as a visibly smaller connector
+    // even in the pre-asset-load fallback box.
+    fxs: { w: Math.min(pw, 0.0105), h: h * 0.226 },
+  };
+  return geoms[ptype] ?? { w: pw, h: h * 0.28 };
+}
+
 function themeRgba(cssVar: string, alpha: number, fallback = '148,163,184'): string {
   const triplet = typeof document !== 'undefined'
     ? getComputedStyle(document.documentElement).getPropertyValue(cssVar).trim()
@@ -666,7 +726,29 @@ function faceTexture(def: DeviceDef, rear: boolean) {
         for (const lx of [W * 0.1, W * 0.893]) ctx.fillRect(lx, y0 + bayH * 0.3, 6, bayH * 0.4);
       }
     }
-    if (n && def.chassisAsset !== 'chassis-cisco-asr9006') {
+    if (n && !def.chassisAsset) {
+      // RC22 F-09: each opening is painted exactly where portLayout() puts its 3D cage, at that cage's own size, so a
+      // generic chassis reads as a real port field instead of a few wide black blocks.
+      const panelW = def.rackMounted === false ? def.bodyWidthM ?? CHASSIS_BODY_W : PANEL_W, hM = def.h * U - 0.0015;
+      const dense = n > 16;
+      for (const p of portLayout(def, panelW)) {
+        const o = portOpening(p.ptype, p.w, hM);
+        const pw = (o.w / panelW) * W, ph = (o.h / hM) * H;
+        const px = (p.x / panelW + 0.5) * W - pw / 2, py = (0.5 - p.y / hM) * H - ph / 2;
+        ctx.fillStyle = 'rgba(0,0,0,0.85)';
+        ctx.fillRect(px - 3, py - 3, pw + 6, ph + 6);
+        ctx.strokeStyle = pale ? 'rgba(250,249,245,0.85)' : 'rgba(250,249,245,0.3)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(px - 4, py - 4, pw + 8, ph + 8);
+        if (!dense || p.i % 2 === 0) {
+          ctx.fillStyle = ink;
+          ctx.font = '600 13px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(p.i + 1), px + pw / 2, p.row === 0 && p.y > 0.004 ? py - 8 : py + ph + 16); // top row labels above
+          ctx.textAlign = 'left';
+        }
+      }
+    } else if (n && def.chassisAsset !== 'chassis-cisco-asr9006') {
       const usableTotal = W * 0.79;
       let x0 = W * 0.115;
       let i = 0;
@@ -1493,46 +1575,6 @@ export function buildScene(opts: BuildOptions): BuiltScene {
    *  slice proportional to its own port count, so a device with several
    *  real port families (e.g. 48× RJ45 + 8× SFP+ uplinks) draws each family
    *  with its own connector geometry instead of one uniform block. */
-  function portLayout(def: DeviceDef, panelW: number) {
-    const groups = portGroupsOf(def);
-    const total = groups.reduce((s, gr) => s + gr.count, 0);
-    if (!total) return [] as { i: number; ptype: PortType; row: number; bank: number; x: number; y: number; w: number }[];
-    const marginFor = (t: PortType) => (t === 'bay' ? 0.12 : 0.155); // room for LEDs + uplinks
-    const margin = Math.min(panelW * 0.35, Math.max(...groups.map((gr) => marginFor(gr.type))));
-    const usableTotal = panelW - margin;
-    const out: { i: number; ptype: PortType; row: number; bank: number; x: number; y: number; w: number }[] = [];
-    let i = 0;
-    let x0 = -panelW / 2 + Math.min(0.085, panelW * 0.2);
-    for (const grp of groups) {
-      const n = grp.count;
-      const ptype = grp.type;
-      const twoRow = (ptype === 'rj45' && n >= 20) || (ptype === 'bay' && def.h >= 2);
-      const bankOf = ptype === 'rj45' ? 6 : ptype === 'bay' ? 0 : 4;
-      const rows = twoRow ? 2 : 1;
-      const perRow = Math.ceil(n / rows);
-      const banks = bankOf ? Math.ceil(perRow / bankOf) : 1;
-      const groupW = usableTotal * (n / total);
-      const gap = banks > 1 ? 0.0055 : 0;
-      const pitch = (groupW - gap * (banks - 1)) / perRow;
-      for (let k = 0; k < n; k++) {
-        const r = Math.floor(k / perRow), c = k % perRow;
-        const bank = bankOf ? Math.floor(c / bankOf) : 0;
-        const rowY = rows === 1
-          ? ptype === 'bay' ? 0 : def.h * U * 0.04
-          : r === 0 ? def.h * U * 0.21 : -def.h * U * 0.2;
-        out.push({
-          i, ptype, row: r, bank,
-          x: x0 + c * pitch + pitch / 2 + bank * gap,
-          y: rowY,
-          w: Math.min(pitch * 0.78, ptype === 'rj45' ? 0.0115 : 0.0135),
-        });
-        i++;
-      }
-      x0 += groupW;
-    }
-    return out;
-  }
-
   const deferTextures = opts.racks.reduce((n, b) => n + b.devices.length, 0) > LARGE_SCENE;
 
   function buildDevice(def: DeviceDef, rackKey: string) {
@@ -1807,24 +1849,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     const portRefs: Record<number, THREE.Vector3> = {};
     const portSizes: Record<number, THREE.Vector2> = {};
     for (const p of ports) {
-      // aspect ratios follow the real connector families
-      const geoms: Record<string, { w: number; h: number }> = {
-        rj45: { w: Math.min(p.w, 0.0125), h: h * 0.3 },
-        sfp28: { w: Math.min(p.w, 0.0145), h: h * 0.2 },
-        qsfp28: { w: Math.min(p.w, 0.0165), h: h * 0.23 },
-        bay: { w: p.w, h: h * 0.3 },
-        lc: { w: Math.min(p.w, 0.0092), h: h * 0.17 },
-        pon: { w: Math.min(p.w, 0.0088), h: h * 0.16 },
-        mpo: { w: Math.min(p.w, 0.0135), h: h * 0.15 },
-        // RJ-11 6P voice jack — narrower/shorter than the 8P8C rj45 row
-        // above by the real opening ratio (9.85/11.68 width, 6.60/8.75
-        // height; see tools/blender/build_assets.py build_rj11_cage() for
-        // the sourced numbers), so it reads as a visibly smaller connector
-        // even in the pre-asset-load fallback box.
-        fxs: { w: Math.min(p.w, 0.0105), h: h * 0.226 },
-      };
-      const geo = geoms[p.ptype] ?? { w: p.w, h: h * 0.28 };
-      const pw = geo.w, ph = geo.h;
+      const { w: pw, h: ph } = portOpening(p.ptype, p.w, h);
       // NG-PH3D 3b: real SFP/QSFP/RJ11 cage geometry, once loaded, replaces
       // the procedural box+lip with a queued InstancedMesh transform — no
       // per-port mesh at all, so this branch adds nothing to `g` and skips
@@ -1893,7 +1918,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       }
       if (p.ptype === 'rj45') {
         portDetailInstances['keystone'].push({
-          pos: new THREE.Vector3(rack.x + p.x, devY + p.y, faceZ - 0.0002),
+          pos: new THREE.Vector3(rack.x + p.x, devY + p.y, faceZ - 0.0019), // rim only: its face sits 0.3 mm behind the dark jack opening
           quat: IDENTITY_QUAT, scale: new THREE.Vector3(pw * 1.16, ph * 1.22, 0.004),
           dev: def.id, port: p.i,
         });

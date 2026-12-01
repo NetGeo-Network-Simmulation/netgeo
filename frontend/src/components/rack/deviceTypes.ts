@@ -4822,5 +4822,8 @@ export function resolveDeviceType(
     const s = scoreMatch(c, nos, kind, ifaces);
     if (s > bestScore) { best = c; bestScore = s; }
   }
+  // RC22 F-09: a node whose own ports are far from every seed's (palette EOS switch seeded 8x1G + 4xSFP+ + 2xQSFP28)
+  // is not that SKU; drawing it as a 32-port spine labelled with that model is false, so it gets the generic chassis.
+  if (ifaces?.length && bestScore - scoreMatch(best, nos, kind) < 4) return genericFor(nos, kind);
   return best;
 }

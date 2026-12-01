@@ -215,7 +215,7 @@ describe('Led color union — purple/yellow (batch router 2026-09-06)', () => {
 
 describe('Juniper QFX5120-48Y chassis LEDs (docs/design/24-DEVICE-PHYSICAL-SPEC.md §10)', () => {
   it('renders the 4 chassis LEDs (ALM/SYS/MST/ID) on the rear face, not the front', () => {
-    const n = node('sw-qfx5120', 'junos', 8);
+    const n = node('sw-qfx5120', 'junos', 0); // no interfaces: an 8-port node is not a QFX5120-48Y (RC22 F-09 seed match)
     const frontHtml = renderToStaticMarkup(<DeviceFaceplate node={n} span={1} face="front" />);
     const rearHtml = renderToStaticMarkup(<DeviceFaceplate node={n} span={1} face="back" />);
 
