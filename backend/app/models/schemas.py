@@ -15,6 +15,7 @@ from contextvars import ContextVar
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Annotated, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, model_validator
 
@@ -313,6 +314,8 @@ NODE_UI_ONLY_FIELDS = frozenset(
 
 
 class NodeCreate(_Base):
+    # Undo of a delete recreates the node under its old id so links, history and panels still resolve (F-07).
+    id: UUID | None = None
     project_id: str
     name: Name
     kind: NodeKind = NodeKind.router
@@ -368,6 +371,7 @@ class Link(_Base):
 
 
 class LinkCreate(_Base):
+    id: UUID | None = None  # undo/redo restores a deleted link under its old id (F-07)
     project_id: str
     a_iface: str
     b_iface: str

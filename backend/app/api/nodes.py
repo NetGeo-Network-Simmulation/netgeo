@@ -9,7 +9,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.deps import repo, translate_not_found
-from app.exceptions.base import ValidationError
+from app.exceptions.base import Conflict, ValidationError
 from app.models import Node, NodeCreate, NodeKind, NodePower, NodeUpdate, Nos
 from app.services import notify
 from app.services.auto_rack import pack_ru_span, rack_placement_refusal
@@ -29,10 +29,20 @@ def _check_nos_type(nos, nos_type) -> None:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
+async def _exists(get, oid: str) -> bool:
+    try:
+        await get(oid)
+    except StoreNotFound:
+        return False
+    return True
+
+
 @router.post("/nodes", response_model=Node, status_code=201)
 async def create_node(body: NodeCreate, r: Annotated[MemoryRepository, Depends(repo)]):
     _check_nos_type(body.nos, body.nos_type)
-    nid = new_id()
+    nid = str(body.id) if body.id else new_id()
+    if body.id and await _exists(r.get_node, nid):
+        raise Conflict(f"node {nid} already exists")
     ifaces = [
         i if i.id else i.model_copy(update={"id": new_id(), "node_id": nid})
         for i in body.interfaces

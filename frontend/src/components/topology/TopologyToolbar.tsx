@@ -12,9 +12,11 @@
  * this used to borrow `CHROME_INSET`'s 136px meant for chrome the rail
  * actually floats over, leaving a dead gap at the left edge for no reason).
  */
-import { Circle, MousePointer2, Spline, Plus, Square, Trash2, Type } from 'lucide-react';
+import { Circle, MousePointer2, Redo2, Spline, Plus, Square, Trash2, Type, Undo2 } from 'lucide-react';
 import { useTopoUiStore } from '@/store/topoUiStore';
 import { useTopologyStore } from '@/store/topologyStore';
+import { useHistoryStore } from '@/store/historyStore';
+import { useUiStore } from '@/store/uiStore';
 import { LegendPopover } from './LegendPopover';
 import { cn } from '@/lib/cn';
 import { zc } from '@/theme/z';
@@ -27,6 +29,12 @@ export function TopologyToolbar() {
   const selectedNodeId = useTopologyStore((s) => s.selectedNodeId);
   const selectedLinkId = useTopologyStore((s) => s.selectedLinkId);
   const selectedAnnotationId = useTopologyStore((s) => s.selectedAnnotationId);
+  const projectId = useUiStore((s) => s.projectId);
+  const undoLabel = useHistoryStore((s) => (s.projectId === projectId ? s.past[s.past.length - 1]?.label : undefined));
+  const redoLabel = useHistoryStore((s) => (s.projectId === projectId ? s.future[s.future.length - 1]?.label : undefined));
+  const busy = useHistoryStore((s) => s.busy);
+  const undo = useHistoryStore((s) => s.undo);
+  const redo = useHistoryStore((s) => s.redo);
   const hasSelection = Boolean(selectedNodeId || selectedLinkId || selectedAnnotationId);
   const deleteLabel = selectedNodeId
     ? 'Delete device'
@@ -75,6 +83,9 @@ export function TopologyToolbar() {
           <span className="hidden lg:inline">Delete</span>
         </button>
 
+        <ToolButton active={false} onClick={() => void undo()} disabled={!undoLabel || busy} icon={Undo2} label="Undo" compact hint={undoLabel ? `Undo ${undoLabel} (Ctrl+Z)` : 'Nothing to undo'} />
+        <ToolButton active={false} onClick={() => void redo()} disabled={!redoLabel || busy} icon={Redo2} label="Redo" compact hint={redoLabel ? `Redo ${redoLabel} (Ctrl+Shift+Z)` : 'Nothing to redo'} />
+
         <span className="mx-0.5 h-6 w-px bg-fg/10" aria-hidden />
 
         <LegendPopover />
@@ -90,6 +101,7 @@ function ToolButton({
   label,
   hint,
   disabled,
+  compact,
 }: {
   active: boolean;
   onClick: () => void;
@@ -97,6 +109,8 @@ function ToolButton({
   label: string;
   hint: string;
   disabled?: boolean;
+  /** Icon only at every width (the dock already carries six labels). */
+  compact?: boolean;
 }) {
   return (
     <button
@@ -113,7 +127,7 @@ function ToolButton({
       )}
     >
       <Icon className="h-4 w-4" />
-      <span className="hidden lg:inline">{label}</span>
+      {!compact && <span className="hidden lg:inline">{label}</span>}
     </button>
   );
 }

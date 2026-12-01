@@ -4,6 +4,7 @@
  *
  *   Ctrl/⌘+K  command palette      A  add device      L  link mode
  *   V  select mode                 F  fit canvas       Esc  cancel / close
+ *   Ctrl/⌘+Z undo, Ctrl/⌘+Shift+Z or Ctrl+Y redo (canvas edits, F-07)
  *
  * Single-key tool shortcuts (A/L/V/F) apply only in the topology workspace.
  */
@@ -11,6 +12,7 @@ import { useEffect } from 'react';
 import { useUiStore } from '@/store/uiStore';
 import { useTopoUiStore } from '@/store/topoUiStore';
 import { useTopologyStore } from '@/store/topologyStore';
+import { useHistoryStore } from '@/store/historyStore';
 
 function isTypingTarget(el: EventTarget | null): boolean {
   const node = el as HTMLElement | null;
@@ -46,6 +48,16 @@ export function useShortcuts() {
           t.select({ nodeId: null, linkId: null, annotationId: null });
         }
         if (topo.inspectorPinned) topo.togglePin();
+        return;
+      }
+
+      // Undo/redo: the canvas only, never in a field or the console (their own Ctrl+Z edits text).
+      const k = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (k === 'z' || k === 'y')) {
+        if (isTypingTarget(e.target) || ui.activeModal || ui.viewMode !== 'topology') return;
+        e.preventDefault();
+        const h = useHistoryStore.getState();
+        void (k === 'z' && !e.shiftKey ? h.undo() : h.redo());
         return;
       }
 

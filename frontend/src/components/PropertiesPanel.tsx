@@ -13,6 +13,8 @@ import { useNosStore } from '@/store/nosStore';
 import { useIconStore } from '@/store/iconStore';
 import { useUiStore } from '@/store/uiStore';
 import { nodesApi, configsApi, deviceTypesApi, physicalApi } from '@/api/client';
+import { patchNodeNow } from '@/lib/canvasEdits';
+import { recordEdit } from '@/store/historyStore';
 import { CloudUplink } from '@/components/CloudUplink';
 import { Select } from '@/components/ui/Select';
 import { DeviceIcon } from '@/components/canvas/DeviceIcon';
@@ -140,6 +142,14 @@ export function PropertiesPanel() {
 
   const patch = (p: Partial<typeof node>) => {
     const updated = { ...node, ...p };
+    const before = Object.fromEntries(Object.keys(p).map((k) => [k, node[k as keyof typeof node] ?? null])) as Partial<typeof node>;
+    const keys = Object.keys(p).sort().join(',');
+    recordEdit(node.project_id, {
+      label: 'name' in p ? `Rename ${node.name}` : `Edit ${node.name}`,
+      key: `node:${node.id}:${keys}`,
+      undo: () => patchNodeNow(node.id, before),
+      redo: () => patchNodeNow(node.id, p),
+    });
     upsertNode(updated);
     setPatchError(null);
     void nodesApi.update(node.id, p).catch((e) => {
