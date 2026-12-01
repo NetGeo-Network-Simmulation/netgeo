@@ -875,6 +875,51 @@ export function catenarySpan(p0: THREE.Vector3, p1: THREE.Vector3, minRadius: nu
 /** Round every interior corner of `pts` with a circular fillet of radius `r`.
  *  Returns the dense path, or null when a leg is too short to hold both
  *  neighbouring tangent lengths (a fillet that small would break `r`). */
+/** True when every interior corner of `pts` can take a radius-`r` fillet (filletPolyline's own leg check, no arcs built). */
+export function filletFits(pts: THREE.Vector3[], r: number): boolean {
+  let prevTl = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const leg = pts[i]!.distanceTo(pts[i - 1]!);
+    let tl = 0;
+    if (i < pts.length - 1) {
+      const d1 = pts[i]!.clone().sub(pts[i - 1]!).normalize(), d2 = pts[i + 1]!.clone().sub(pts[i]!).normalize();
+      tl = r * Math.tan(Math.acos(THREE.MathUtils.clamp(d1.dot(d2), -1, 1)) / 2);
+    }
+    if (prevTl + tl > leg + 1e-9) return false;
+    prevTl = tl;
+  }
+  return true;
+}
+
+/** Exact circular arc (centre c, start radius vector -n, sweep theta in the d1/n plane) as a curve segment. */
+class ArcCurve3 extends THREE.Curve<THREE.Vector3> {
+  constructor(private c: THREE.Vector3, private n: THREE.Vector3, private d1: THREE.Vector3, private r: number, private theta: number) { super(); }
+  override getPoint(t: number, out = new THREE.Vector3()) {
+    const phi = this.theta * t;
+    return out.copy(this.c).addScaledVector(this.n, -this.r * Math.cos(phi)).addScaledVector(this.d1, this.r * Math.sin(phi));
+  }
+}
+
+/** filletPolyline as a curve: straight legs plus exact arcs (few segments, true radius when sampled), or null. */
+export function filletPath(pts: THREE.Vector3[], r: number): THREE.CurvePath<THREE.Vector3> | null {
+  if (!filletFits(pts, r)) return null;
+  const path = new THREE.CurvePath<THREE.Vector3>();
+  let from = pts[0]!.clone();
+  for (let i = 1; i < pts.length - 1; i++) {
+    const d1 = pts[i]!.clone().sub(pts[i - 1]!).normalize(), d2 = pts[i + 1]!.clone().sub(pts[i]!).normalize();
+    const theta = Math.acos(THREE.MathUtils.clamp(d1.dot(d2), -1, 1));
+    if (theta < 1e-4) continue;
+    const t1 = pts[i]!.clone().addScaledVector(d1, -r * Math.tan(theta / 2));
+    const n = d2.clone().addScaledVector(d1, -d1.dot(d2)).normalize();
+    if (from.distanceToSquared(t1) > 1e-12) path.add(new THREE.LineCurve3(from, t1));
+    const arc = new ArcCurve3(t1.clone().addScaledVector(n, r), n, d1, r, theta);
+    path.add(arc);
+    from = arc.getPoint(1);
+  }
+  path.add(new THREE.LineCurve3(from, pts[pts.length - 1]!.clone()));
+  return path;
+}
+
 export function filletPolyline(pts: THREE.Vector3[], r: number): THREE.Vector3[] | null {
   const out: THREE.Vector3[] = [pts[0]!.clone()];
   const tl: number[] = [0];
@@ -894,7 +939,7 @@ export function filletPolyline(pts: THREE.Vector3[], r: number): THREE.Vector3[]
     const n = d2.clone().addScaledVector(d1, -d1.dot(d2)).normalize();
     const t1 = pts[i]!.clone().addScaledVector(d1, -t);
     const c = t1.clone().addScaledVector(n, r);
-    const steps = Math.max(2, Math.ceil((theta * r) / 0.0006)); // fine chords: a sampled arc must not read tighter than r
+    const steps = Math.max(2, Math.ceil((theta * r) / 0.0015));
     for (let k = 0; k <= steps; k++) {
       const phi = (theta * k) / steps;
       out.push(c.clone().addScaledVector(n, -r * Math.cos(phi)).addScaledVector(d1, r * Math.sin(phi)));
@@ -2192,13 +2237,14 @@ export function buildScene(opts: BuildOptions): BuiltScene {
   function routedCurve(input: readonly THREE.Vector3[], minBend: number) {
     const clean = cleanRoutePoints(input);
     const radius = bendR(minBend);
-    const dense = filletPolyline(clean, radius) ?? clean;
+    const exact = filletPath(clean, radius);
+    if (exact) return exact;
     const path = new THREE.CurvePath<THREE.Vector3>();
-    for (let i = 1; i < dense.length; i++) path.add(new THREE.LineCurve3(dense[i - 1]!, dense[i]!));
+    for (let i = 1; i < clean.length; i++) path.add(new THREE.LineCurve3(clean[i - 1]!, clean[i]!));
     return path;
   }
   const fits = (pts: readonly THREE.Vector3[], minBend: number) =>
-    !!filletPolyline(cleanRoutePoints(pts), bendR(minBend));
+    filletFits(cleanRoutePoints(pts), bendR(minBend));
 
   // RC23 F-08 (strict): a data cable never runs sideways at port height. It leaves its port straight for the rigid
   // length of its connector, rises/drops in the y-z plane (so, seen from the front, it moves only vertically over its
