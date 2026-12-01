@@ -61,9 +61,9 @@ export function TopologyToolbar() {
 
         <ToolButton active={tool === 'select'} onClick={() => setTool('select')} icon={MousePointer2} label="Select" hint="Select (V)" />
         <ToolButton active={tool === 'link'} onClick={() => setTool('link')} icon={Spline} label="Link" hint="Link mode (L) — drag between device ports" />
-        <ToolButton active={tool === 'rectangle'} onClick={() => setTool('rectangle')} icon={Square} label="Rectangle" hint="Rectangle zone — click canvas to place, Esc to cancel" />
-        <ToolButton active={tool === 'ellipse'} onClick={() => setTool('ellipse')} icon={Circle} label="Ellipse" hint="Ellipse zone — click canvas to place, Esc to cancel" />
-        <ToolButton active={tool === 'text'} onClick={() => setTool('text')} icon={Type} label="Text" hint="Text label — click canvas to place, Esc to cancel" />
+        <ToolButton active={tool === 'rectangle'} onClick={() => setTool('rectangle')} icon={Square} label="Rectangle" hint="Rectangle zone — drag on the canvas to draw (click for default size), Esc to cancel" />
+        <ToolButton active={tool === 'ellipse'} onClick={() => setTool('ellipse')} icon={Circle} label="Ellipse" hint="Ellipse zone — drag on the canvas to draw (click for default size), Esc to cancel" />
+        <ToolButton active={tool === 'text'} onClick={() => setTool('text')} icon={Type} label="Text" hint="Text label — click or drag on the canvas to place, Esc to cancel" />
 
         <span className="mx-0.5 h-6 w-px bg-fg/10" aria-hidden />
 

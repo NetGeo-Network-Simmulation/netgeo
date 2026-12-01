@@ -114,10 +114,12 @@ function AnnotationNodeImpl({ id, data, selected }: NodeProps<AnnotationFlowNode
         data-annotation-kind={annotation.kind}
         className={[
           'flex h-full w-full items-center justify-center overflow-hidden px-3 text-center',
-          annotation.kind === 'ellipse' ? 'rounded-full' : annotation.kind === 'rectangle' ? 'rounded-lg' : 'rounded-md',
+          annotation.kind === 'rectangle' ? 'rounded-lg' : annotation.kind === 'text' ? 'rounded-md' : '',
           selected ? 'shadow-[0_0_0_2px_var(--ng-primary)]' : '',
         ].join(' ')}
         style={{
+          // 50% of each side is a true ellipse; rounded-full (9999px) drew a pill (F-13)
+          borderRadius: annotation.kind === 'ellipse' ? '50%' : undefined,
           border: annotation.kind === 'text' ? 'none' : `1.5px solid ${token}`,
           background: annotation.kind === 'text' ? 'transparent' : `color-mix(in srgb, ${token} 14%, transparent)`,
           color: 'var(--ng-fg)',

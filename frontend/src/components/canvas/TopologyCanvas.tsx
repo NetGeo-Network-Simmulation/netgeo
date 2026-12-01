@@ -774,20 +774,41 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     [openPicker, tool],
   );
 
-  const onPaneClick = useCallback(
-    (e: React.MouseEvent) => {
-      const kind = annotationToolKind(tool);
-      if (!kind || !rfRef.current) {
-        select({ nodeId: null, linkId: null });
-        return;
-      }
-      const pos = rfRef.current.screenToFlowPosition({ x: e.clientX, y: e.clientY });
-      const annotation = createAnnotation(kind, pos.x, pos.y);
+  const onPaneClick = useCallback(() => {
+    // Shape tools place on pointer-up (drawShape), the click that follows must not clear that selection.
+    if (!annotationToolKind(tool)) select({ nodeId: null, linkId: null });
+  }, [select, tool]);
+
+  /* --- Shape tools: drag on the pane draws the box, a plain click drops the default size (F-12) --- */
+  const [draw, setDraw] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+  const setTool = useTopoUiStore((s) => s.setTool);
+  const onDrawStart = useCallback((e: React.PointerEvent) => {
+    const kind = annotationToolKind(tool), inst = rfRef.current;
+    if (!kind || !inst || e.button !== 0 || !(e.target as HTMLElement).classList.contains('react-flow__pane')) return;
+    const el = e.currentTarget as HTMLElement;
+    const r = el.getBoundingClientRect();
+    el.setPointerCapture(e.pointerId);
+    const box = { x0: e.clientX - r.left, y0: e.clientY - r.top, x1: e.clientX - r.left, y1: e.clientY - r.top };
+    setDraw(box);
+    const move = (ev: PointerEvent) => { box.x1 = ev.clientX - r.left; box.y1 = ev.clientY - r.top; setDraw({ ...box }); };
+    const up = (ev: PointerEvent) => {
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      setDraw(null);
+      const a = inst.screenToFlowPosition({ x: r.left + box.x0, y: r.top + box.y0 });
+      const b = inst.screenToFlowPosition({ x: ev.clientX, y: ev.clientY });
+      const dragged = Math.abs(ev.clientX - r.left - box.x0) > 6 || Math.abs(ev.clientY - r.top - box.y0) > 6;
+      const shape = createAnnotation(kind, a.x, a.y);
+      const annotation = dragged
+        ? { ...shape, x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.max(40, Math.abs(b.x - a.x)), height: Math.max(24, Math.abs(b.y - a.y)) }
+        : shape;
       upsertAnnotation(annotation);
       select({ annotationId: annotation.id });
-    },
-    [select, tool, upsertAnnotation],
-  );
+      setTool('select');
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+  }, [tool, upsertAnnotation, select, setTool]);
 
   useEffect(() => {
     if (tool === 'link') return;
@@ -861,7 +882,8 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   return (
     <div
       ref={wrapRef}
-      className={cn('h-full w-full', tool === 'link' && 'ng-link-mode', annotationToolKind(tool) && 'cursor-crosshair')}
+      onPointerDown={onDrawStart}
+      className={cn('relative h-full w-full', tool === 'link' && 'ng-link-mode', annotationToolKind(tool) && 'cursor-crosshair')}
       onDragOver={onDragOver}
       onDrop={onDrop}
       onDoubleClick={onDoubleClick}
@@ -912,6 +934,8 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         fitView={!suppressInitialFit}
         fitViewOptions={initialFit}
         zoomOnDoubleClick={false}
+        // A shape tool owns the left-drag (draw); panning stays on the middle/right button meanwhile.
+        panOnDrag={annotationToolKind(tool) ? [1, 2] : true}
         elevateNodesOnSelect={false}
         snapToGrid
         snapGrid={[16, 16]}
@@ -1043,6 +1067,29 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           />
         )}
       </ReactFlow>
+      {nodesMap.size === 0 && annotationsMap.size === 0 && !topologyQ.isLoading && (
+        // Empty canvas: one clear first step instead of a blank grid (F-26).
+        <div className="pointer-events-none absolute inset-0 z-[4] grid place-items-center">
+          <div className="pointer-events-auto flex flex-col items-center gap-2 text-center">
+            <p className="text-sm font-medium text-fg/80">This canvas is empty</p>
+            <p className="max-w-xs text-xs text-fg/50">Add a device, then cable devices with the Link tool (L).</p>
+            <button
+              type="button"
+              onClick={() => openPicker()}
+              className="mt-1 flex min-h-9 items-center gap-1.5 rounded-full bg-accent px-4 text-xs font-medium text-accent-fg hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/60"
+            >
+              <Plus className="size-4" aria-hidden /> Add first device
+            </button>
+          </div>
+        </div>
+      )}
+      {draw && (
+        <div
+          aria-hidden
+          className={cn('pointer-events-none absolute z-[5] border-[1.5px] border-dashed border-[var(--ng-primary)] bg-[var(--ng-primary)]/10', tool === 'ellipse' ? 'rounded-[50%]' : 'rounded-lg')}
+          style={{ left: Math.min(draw.x0, draw.x1), top: Math.min(draw.y0, draw.y1), width: Math.abs(draw.x1 - draw.x0), height: Math.abs(draw.y1 - draw.y0) }}
+        />
+      )}
       {confirmRequest && (
         <ConfirmDialog
           title={confirmRequest.title}
