@@ -154,7 +154,8 @@ function place(
   const { x, y } = pos ?? freeSpot({ ...view, segments: edgeSegments(nodes, useTopologyStore.getState().links.values()) }, nodes.values());
 
   const tempId = `tmp-node-${Date.now()}`;
-  const base = tpl.label.replace(/[^A-Za-z0-9._-]/g, '');
+  // Spaces become '-' so "SmartAX MA5800-X2" reads SmartAX-MA5800-X2-1, not SmartAXMA5800-X2-1 (F-25).
+  const base = tpl.label.trim().replace(/\s+/g, '-').replace(/[^A-Za-z0-9._-]/g, '');
   const draft: NodeModel = {
     id: tempId,
     project_id: projectId,
