@@ -64,7 +64,7 @@ export function ConsolePanel() {
         <div className="space-y-2">
           <TerminalSquare className="mx-auto h-8 w-8" />
           <p className="text-sm">No device console open</p>
-          <p className="text-xs">Select a node, then open the Console tab in the drawer.</p>
+          <p className="text-xs">Select a device to open its console here.</p>
         </div>
       </div>
     );

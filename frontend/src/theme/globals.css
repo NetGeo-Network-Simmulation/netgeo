@@ -313,6 +313,10 @@ html[data-kbd] .react-flow__edge:focus-visible .react-flow__edge-path {
 [data-floating-window][data-collapsed='true'] > :not([data-dock-drag]):not([data-grip]) {
   display: none;
 }
+/* The title bar of a floating window says it can be dragged (F-20); its buttons and tabs keep their own cursor. */
+[data-floating-window] [data-dock-drag] {
+  cursor: move;
+}
 /* Floating windows sit on top of icons and shadows: opaque panel surface so nothing shows through (light theme glass, RC7 M08). */
 [data-floating-window] {
   background: var(--ng-panel);
