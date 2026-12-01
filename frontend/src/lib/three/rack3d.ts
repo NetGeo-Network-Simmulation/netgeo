@@ -125,10 +125,10 @@ export interface CableProfile {
 // Cat6A/coax use the doc's own numbers directly (no range to pick from, or
 // the single value given).
 export const MEDIA: Record<string, MediaSpec> = {
-  os2: { label: 'OS2 single-mode, LC/UPC', jacket: 0xd4ae2e, boot: 0x2f68b8, r: 0.0017, minBendM: 0.02 },
-  os2apc: { label: 'OS2 single-mode, LC/APC', jacket: 0xd4ae2e, boot: 0x2e8f4e, r: 0.0017, minBendM: 0.02 },
-  om3: { label: 'OM3 multimode, aqua', jacket: 0x3aa5a0, boot: 0x3aa5a0, r: 0.0017, minBendM: 0.03 },
-  om4: { label: 'OM4 multimode, violet', jacket: 0xae7bc6, boot: 0xae7bc6, r: 0.0017, minBendM: 0.03 },
+  os2: { label: 'OS2 single-mode, LC/UPC', jacket: 0xd4ae2e, boot: 0x2f68b8, r: 0.002, minBendM: 0.02 },
+  os2apc: { label: 'OS2 single-mode, LC/APC', jacket: 0xd4ae2e, boot: 0x2e8f4e, r: 0.002, minBendM: 0.02 },
+  om3: { label: 'OM3 multimode, aqua', jacket: 0x3aa5a0, boot: 0x3aa5a0, r: 0.002, minBendM: 0.03 },
+  om4: { label: 'OM4 multimode, violet', jacket: 0xae7bc6, boot: 0xae7bc6, r: 0.002, minBendM: 0.03 },
   // Cat6A patch cord, 6.0 mm OD (RC23). The installed floor is 4xOD (TIA-568.2-D),
   // not a 51mm/15xOD cable-manager allowance; the latter made a legal
   // faceplate-to-side-manager turn geometrically impossible inside a 19" bay.
@@ -138,7 +138,7 @@ export const MEDIA: Record<string, MediaSpec> = {
   dac: { label: 'DAC twinax 25/100G, black', jacket: 0x16150f, boot: 0x2a2a26, r: 0.003, minBendM: 0.03 },
   coax: { label: 'Coax 50Ω, black', jacket: 0x16150f, boot: 0x1a1a1c, r: 0.004, minBendM: 0.05 },
   // DEAD CODE — P6: no backend CableMedia counterpart today.
-  om5: { label: 'OM5 wideband, lime', jacket: 0x8fb024, boot: 0x8fb024, r: 0.0017, minBendM: 0.03 },
+  om5: { label: 'OM5 wideband, lime', jacket: 0x8fb024, boot: 0x8fb024, r: 0.002, minBendM: 0.03 },
   mpo: { label: 'MPO/MTP trunk 12F', jacket: 0x36c6c0, boot: 0x15171b, r: 0.0032, minBendM: 0.03 },
   cat6a_xc: { label: 'Cat6A cross-connect, orange', jacket: 0xc4672e, boot: 0xc4672e, r: 0.0034, minBendM: 0.0272 },
   cat6a_oob: { label: 'Cat6A mgmt / OOB, green', jacket: 0x3f9a7b, boot: 0x3f9a7b, r: 0.003, minBendM: 0.024 },
@@ -902,6 +902,19 @@ export function filletPolyline(pts: THREE.Vector3[], r: number): THREE.Vector3[]
   }
   out.push(pts[pts.length - 1]!.clone());
   return out;
+}
+
+/** Duplex fibre patch cords are a zip cord: two 2.0 mm legs side by side, not one round tube. */
+const ZIP_CORD = new Set(['os2', 'os2apc', 'om3', 'om4', 'om5']);
+export function zipCordGeometry(curve: THREE.Curve<THREE.Vector3>, segs: number, legR: number): THREE.BufferGeometry {
+  const frames = curve.computeFrenetFrames(segs, false);
+  const legs = [-1, 1].map((side) => {
+    const pts = Array.from({ length: segs + 1 }, (_, i) => curve.getPointAt(i / segs).addScaledVector(frames.binormals[i]!, side * legR));
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), segs, legR * 0.97, 6, false);
+  });
+  const zip = mergeGeometries(legs, false)!;
+  legs.forEach((g) => g.dispose());
+  return zip;
 }
 
 /** One power cord: straight pig-tail out of the inlet (-z), filleted bends
@@ -2439,7 +2452,9 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     selectedProfile?: CableProfile,
   ) {
     const profile = selectedProfile ?? resolveCableProfile(mediaKey, endpointTypes, curve.getLength());
-    const geo = track(new THREE.TubeGeometry(curve as THREE.Curve<THREE.Vector3> & { getPointAt: (t: number) => THREE.Vector3 }, 140, profile.radiusM, 10, false));
+    const geo = track(ZIP_CORD.has(mediaKey)
+      ? zipCordGeometry(curve, 140, profile.radiusM / 2)
+      : new THREE.TubeGeometry(curve as THREE.Curve<THREE.Vector3> & { getPointAt: (t: number) => THREE.Vector3 }, 140, profile.radiusM, 10, false));
     const pair = mats.media[mediaKey]!;
     const mesh = new THREE.Mesh(geo, pair.jk);
     mesh.userData.litMaterial = pair.jk;
