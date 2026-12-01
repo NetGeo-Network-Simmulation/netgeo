@@ -11,4 +11,11 @@ describe('deriveValidationIssues (RC8 N05)', () => {
     const links = [{ id: 'l1', a_iface: 'a1', b_iface: 'b1' } as LinkModel];
     expect(deriveValidationIssues(nodes, links).map((i) => i.id)).toEqual(['noip:a1', 'noip:b1']);
   });
+
+  it('does not ask layer-2 ports (switch, OLT/ONU, PON) for an address (F-23)', () => {
+    const sw = { ...node('sw', [iface('s1', 'l1')]), kind: 'switch' as const };
+    const olt = { ...node('olt', [{ ...iface('o1', 'l2'), type: 'gpon' as const }]), kind: 'olt' as const };
+    const links = [{ id: 'l1', a_iface: 's1', b_iface: 'r1' }, { id: 'l2', a_iface: 'o1', b_iface: 'r1' }] as LinkModel[];
+    expect(deriveValidationIssues([sw, olt, node('r', [iface('r1', 'l1')])], links).map((i) => i.id)).toEqual(['noip:r1']);
+  });
 });

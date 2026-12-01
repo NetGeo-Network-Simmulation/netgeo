@@ -116,6 +116,8 @@ export function isImported(node: NodeModel): boolean {
  * Cheap lint over the twin: cabled interfaces with no IP, and imported devices with no
  * links yet. Deliberately conservative — false positives erode trust.
  */
+const L2_KINDS = new Set<string>(['switch', 'olt', 'onu', 'ap']);
+
 export function deriveValidationIssues(nodes: NodeModel[], links: LinkModel[]): ValidationIssue[] {
   const wiredNodes = new Set<string>();
   const ifaceOwner = new Map<string, string>();
@@ -134,6 +136,8 @@ export function deriveValidationIssues(nodes: NodeModel[], links: LinkModel[]): 
   for (const n of nodes) {
     for (const i of n.interfaces) {
       // An empty, unlinked port is normal (RC8 N05); only a cabled port without an address is worth a warning.
+      // Switch, OLT/ONU and AP ports and PON ports forward at layer 2: no address is the normal case there (F-23).
+      if (L2_KINDS.has(n.kind) || i.type === 'gpon') continue;
       if (i.ip.length === 0 && (i.peer_link_id != null || linkedIfaces.has(i.id))) {
         issues.push({
           id: `noip:${i.id}`,
