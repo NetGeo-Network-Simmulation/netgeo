@@ -307,7 +307,18 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   const [flowNodes, setFlowNodes, onFlowNodesChange] = useNodesState<Node<FlowNodeData>>(rfNodes);
   const nodeDraggingRef = useRef(false);
   useEffect(() => {
-    if (!nodeDraggingRef.current) setFlowNodes(rfNodes);
+    if (nodeDraggingRef.current) return;
+    // Carry React Flow's measurement over to the rebuilt node objects. Without `measured` RF drops the handle bounds and
+    // re-measures every node on any store change (a status tick, a rename): a hidden/repaint cycle each time (F-11),
+    // and a re-measure that lands while the canvas is hidden or zero-sized never recovers, so every edge stays unrendered
+    // until the canvas remounts (F-14).
+    setFlowNodes((current) => {
+      const measured = new Map(current.map((n) => [n.id, n.measured]));
+      return rfNodes.map((n) => {
+        const m = measured.get(n.id);
+        return m?.width && m.height ? { ...n, measured: m } : n;
+      });
+    });
   }, [rfNodes, setFlowNodes]);
   const [viewportMoving, setViewportMoving] = useState(false);
 

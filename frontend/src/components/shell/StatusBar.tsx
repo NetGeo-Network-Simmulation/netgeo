@@ -24,7 +24,9 @@ const DRAWER_TOGGLES: { tab: DrawerTab; label: string; icon: LucideIcon }[] = [
 
 export function StatusBar({ conn }: { conn: ConnState }) {
   const simState = useUiStore((s) => s.simState);
-  const simTime = useUiStore((s) => s.simTime);
+  // While running, whole seconds: the readout then changes once a second instead of on every 4 Hz sim.tick, and each
+  // change costs a full native-window composite (~4 % of a core per update/s in QtWebEngine, F-11). Paused shows 2 dp.
+  const simTime = useUiStore((s) => (s.simState === 'running' ? Math.floor(s.simTime) : s.simTime));
   const viewMode = useUiStore((s) => s.viewMode);
   const drawerOpen = useUiStore((s) => s.drawerOpen);
   const drawerTab = useUiStore((s) => s.drawerTab);
@@ -83,7 +85,7 @@ export function StatusBar({ conn }: { conn: ConnState }) {
           <AlertTriangle className="h-3 w-3" /> {dropped} dropped
         </button>
       )}
-      <span className="hidden tabular-nums lg:inline">t = {simTime.toFixed(2)}s</span>
+      <span className="hidden tabular-nums lg:inline">t = {simState === 'running' ? simTime : simTime.toFixed(2)}s</span>
       <span className={cn('tabular-nums', online ? 'text-success' : 'text-warning')}>{online ? 'online' : conn}</span>
     </footer>
   );

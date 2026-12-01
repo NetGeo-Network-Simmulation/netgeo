@@ -14,7 +14,12 @@ const SPEEDS = [0.5, 1, 2, 4, 8];
 const SPEED_OPTIONS = SPEEDS.map((s) => ({ value: String(s), label: `${s}×` }));
 
 export function SimulationBar() {
-  const { simState, simSpeed, setSimState, setSimSpeed, projectId } = useUiStore();
+  // Field selectors, not the whole store: sim.tick rewrites simTime 4x a second (F-11).
+  const simState = useUiStore((s) => s.simState);
+  const simSpeed = useUiStore((s) => s.simSpeed);
+  const setSimState = useUiStore((s) => s.setSimState);
+  const setSimSpeed = useUiStore((s) => s.setSimSpeed);
+  const projectId = useUiStore((s) => s.projectId);
 
   const guarded = (nextState: typeof simState, fn: () => Promise<unknown>) => {
     if (!projectId) return;
