@@ -35,22 +35,22 @@ const STEPS: Step[] = [
     icon: Network,
     title: 'Welcome to NetGeo',
     description:
-      'NetGeo is a browser-based network simulation platform. Design, simulate, and generate configs for complex network topologies — all without physical hardware.',
+      'NetGeo is a network simulation platform. Design, simulate, and generate configs for complex network topologies — all without physical hardware.',
     hint: 'Let\'s take a quick tour of the interface.',
   },
   {
     icon: PanelRightOpen,
-    title: 'Device Palette',
+    title: 'Add devices',
     description:
-      'The Device Palette (left panel) lists all available device templates grouped by category: routers, switches, firewalls, hosts, and more.',
-    hint: 'Drag any device card onto the Topology canvas to place it.',
+      'Press Add (or A) in the bottom toolbar and type a vendor or model: generic routers, switches and hosts plus real models from the device packs.',
+    hint: 'Double-click an empty spot on the canvas to add a device right there.',
   },
   {
     icon: Network,
     title: 'Topology Canvas',
     description:
-      'The Topology canvas is your network workspace. Place devices, draw links between them by dragging from one port handle to another, and pan/zoom freely.',
-    hint: 'Right-click a node to delete it or open its console.',
+      'The Topology canvas is your network workspace. To cable two devices pick the Link tool (L), click device A and choose a port, then click device B and choose its port.',
+    hint: 'Made a mistake? Ctrl+Z undoes it, Ctrl+Shift+Z redoes it.',
   },
   {
     icon: SlidersHorizontal,
