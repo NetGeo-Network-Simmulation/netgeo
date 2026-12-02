@@ -75,6 +75,7 @@ export function DevicePreview3D({ family, label, fidelity }: { family?: string |
       disposed = true;
       cancelAnimationFrame(frame);
       observer?.disconnect();
+      renderer?.forceContextLoss(); // free the GPU context now, not at a later GC (F-11)
       renderer?.dispose();
       renderer?.domElement.remove();
     };

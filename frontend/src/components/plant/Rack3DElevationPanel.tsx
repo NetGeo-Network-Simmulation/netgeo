@@ -991,6 +991,9 @@ export function Rack3DElevationPanel() {
       if (builtRef.current) disposeScene(builtRef.current);
       builtRef.current = null;
       scene.environment?.dispose();
+      // Free the WebGL context now: dispose() alone leaves it (and its GPU buffers) to a later GC, so every visit to
+      // the Plant workspace stacked another context in the renderer and GPU process (F-11).
+      renderer.forceContextLoss();
       renderer.dispose();
       renderer.domElement.remove();
       rendererRef.current = null;

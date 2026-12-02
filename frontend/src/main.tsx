@@ -6,7 +6,8 @@
  */
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { queryClient } from '@/lib/queryClient';
 import App from './App';
 import ConsoleWindow from './ConsoleWindow';
 import { consoleNodeIdFromPath } from '@/lib/consolePopout';
@@ -14,15 +15,6 @@ import { ToastProvider } from '@/components/ui/Toast';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import './theme/globals.css';
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      refetchOnWindowFocus: false,
-      staleTime: 30_000,
-      retry: 1,
-    },
-  },
-});
 
 const popoutNodeId = consoleNodeIdFromPath(window.location.pathname);
 const rootEl = document.getElementById('root');

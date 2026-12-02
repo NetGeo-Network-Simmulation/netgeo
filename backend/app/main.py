@@ -486,7 +486,7 @@ def create_app() -> FastAPI:
         allow_origins=settings.cors_origins_list,
         allow_origin_regex=settings.NATIVE_CORS_ORIGIN_REGEX or None,
         allow_credentials=True,
-        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],  # PUT: annotations, ui-prefs, update settings (remote shell is cross-origin)
         allow_headers=["Authorization", "Content-Type", "X-API-Key", "X-Request-ID"],
     )
 

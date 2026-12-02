@@ -8,6 +8,8 @@
  */
 import { create } from 'zustand';
 import type { Annotation, LinkModel, NodeModel, Topology, TopologyEvent } from '@/api/types';
+import { recordEdit } from '@/store/historyStore';
+import { useUiStore } from '@/store/uiStore';
 
 interface TopologyState {
   nodes: Map<string, NodeModel>;
@@ -33,6 +35,8 @@ interface TopologyState {
   upsertAnnotation: (annotation: Annotation) => void;
   updateAnnotation: (id: string, patch: Partial<Annotation>) => void;
   removeAnnotation: (id: string) => void;
+  /** Replace every annotation (undo/redo); saved like any edit, never recorded. */
+  setAnnotations: (annotations: Map<string, Annotation>) => void;
   moveNode: (id: string, x: number, y: number) => void;
   select: (sel: {
     nodeId?: string | null;
@@ -114,6 +118,7 @@ export const useTopologyStore = create<TopologyState>((set, get) => ({
     set((s) => {
       const annotations = new Map(s.annotations);
       annotations.set(annotation.id, annotation);
+      recordAnnotations(s.annotations.has(annotation.id) ? 'Edit annotation' : 'Add annotation', s.annotations, annotations, annotation.id);
       return { annotations, annotationRevision: s.annotationRevision + 1, dirty: true };
     }),
 
@@ -123,6 +128,7 @@ export const useTopologyStore = create<TopologyState>((set, get) => ({
       if (!current) return {};
       const annotations = new Map(s.annotations);
       annotations.set(id, { ...current, ...patch });
+      recordAnnotations('Edit annotation', s.annotations, annotations, id);
       return { annotations, annotationRevision: s.annotationRevision + 1, dirty: true };
     }),
 
@@ -131,6 +137,7 @@ export const useTopologyStore = create<TopologyState>((set, get) => ({
       if (!s.annotations.has(id)) return {};
       const annotations = new Map(s.annotations);
       annotations.delete(id);
+      recordAnnotations('Delete annotation', s.annotations, annotations);
       return {
         annotations,
         annotationRevision: s.annotationRevision + 1,
@@ -138,6 +145,14 @@ export const useTopologyStore = create<TopologyState>((set, get) => ({
         selectedAnnotationId: s.selectedAnnotationId === id ? null : s.selectedAnnotationId,
       };
     }),
+
+  setAnnotations: (annotations) =>
+    set((s) => ({
+      annotations,
+      annotationRevision: s.annotationRevision + 1,
+      dirty: true,
+      selectedAnnotationId: s.selectedAnnotationId && annotations.has(s.selectedAnnotationId) ? s.selectedAnnotationId : null,
+    })),
 
   moveNode: (id, x, y) =>
     set((s) => {
@@ -220,3 +235,9 @@ export const useTopologyStore = create<TopologyState>((set, get) => ({
       }
     }),
 }));
+
+/** Annotations persist as one list, so a step back is the whole list before the edit (F-07). */
+function recordAnnotations(label: string, before: Map<string, Annotation>, after: Map<string, Annotation>, key?: string) {
+  const apply = (m: Map<string, Annotation>) => () => useTopologyStore.getState().setAnnotations(m);
+  recordEdit(useUiStore.getState().projectId, { label, undo: apply(before), redo: apply(after), key: key && `ann:${key}` });
+}

@@ -121,7 +121,7 @@ let topZ = 0;
 
 const EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'] as const;
 const EDGE_CLASS: Record<(typeof EDGES)[number], string> = {
-  n: 'inset-x-3 top-0 h-2.5 cursor-ns-resize',
+  n: 'inset-x-3 top-0 h-1.5 cursor-ns-resize', // thin: the grab handle sits right under it
   s: 'inset-x-3 bottom-0 h-2.5 cursor-ns-resize',
   e: 'inset-y-3 right-0 w-2.5 cursor-ew-resize',
   w: 'inset-y-3 left-0 w-2.5 cursor-ew-resize',
@@ -209,6 +209,10 @@ export function FloatingWindow({
       )}
       style={{ left: shown.x, top: shown.y, width: shown.w, ...(collapsed ? {} : { height: shown.h }), zIndex: 300 + z }}
     >
+      {/* A visible grab handle: the title bar is mostly tabs and buttons, leaving no obvious place to drag from (F-20). */}
+      <div data-dock-drag title={`Drag to move ${label}`} className="flex h-3 shrink-0 cursor-grab items-end justify-center active:cursor-grabbing">
+        <span aria-hidden className="h-1 w-10 rounded-full bg-fg/25" />
+      </div>
       {children}
       {!collapsed &&
         EDGES.map((edge) => (

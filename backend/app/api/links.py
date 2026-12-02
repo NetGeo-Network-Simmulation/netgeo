@@ -78,7 +78,13 @@ def _check_media(nodes, refs, link_type: str) -> None:
 
 @router.post("/links", response_model=Link, status_code=201)
 async def create_link(body: LinkCreate, r: Annotated[MemoryRepository, Depends(repo)]):
-    link_id = new_id()
+    link_id = str(body.id) if body.id else new_id()
+    if body.id:
+        try:
+            await r.get_link(link_id)
+            raise Conflict(f"link {link_id} already exists")
+        except StoreNotFound:
+            pass
     nodes = (await r.topology(body.project_id)).nodes
     known = {x for n in nodes for x in (n.id, *(i.id for i in n.interfaces))}
     by_name = {n.name: n.id for n in nodes}  # frontend fallback: a node *name* means "a new port on it"
@@ -92,7 +98,7 @@ async def create_link(body: LinkCreate, r: Annotated[MemoryRepository, Depends(r
     _check_media(nodes, refs, str(body.type))
     def build(all_nodes: dict):
         updated: dict = {}
-        payload = body.model_dump()
+        payload = body.model_dump(exclude={"id"})
         payload["a_iface"] = _resolve_endpoint(all_nodes, updated, body.project_id, body.a_iface, link_id)
         payload["b_iface"] = _resolve_endpoint(all_nodes, updated, body.project_id, body.b_iface, link_id)
         return Link(id=link_id, **payload), updated

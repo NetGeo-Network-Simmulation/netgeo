@@ -9,6 +9,8 @@ import { useTopologyStore } from '@/store/topologyStore';
 import { useTopoUiStore } from '@/store/topoUiStore';
 import { NOTIFY_ERROR_EVENT } from '@/components/ui/Toast';
 import { nodesApi } from '@/api/client';
+import { nodeEntry } from '@/lib/canvasEdits';
+import { recordEdit } from '@/store/historyStore';
 import { deviceByKey } from '@/data/deviceCatalog';
 import type { NodeModel, NodeKind, Nos } from '@/api/types';
 import type { DeviceType } from '@/api/client';
@@ -152,7 +154,8 @@ function place(
   const { x, y } = pos ?? freeSpot({ ...view, segments: edgeSegments(nodes, useTopologyStore.getState().links.values()) }, nodes.values());
 
   const tempId = `tmp-node-${Date.now()}`;
-  const base = tpl.label.replace(/[^A-Za-z0-9._-]/g, '');
+  // Spaces become '-' so "SmartAX MA5800-X2" reads SmartAX-MA5800-X2-1, not SmartAXMA5800-X2-1 (F-25).
+  const base = tpl.label.trim().replace(/\s+/g, '-').replace(/[^A-Za-z0-9._-]/g, '');
   const draft: NodeModel = {
     id: tempId,
     project_id: projectId,
@@ -174,6 +177,7 @@ function place(
       removeNode(tempId);
       upsertNode(real);
       select({ nodeId: real.id });
+      recordEdit(projectId, nodeEntry(`Add ${real.name}`, { node: real, links: [], cables: [] }, true));
     })
     .catch((err) => {
       // The node was never stored: drop the optimistic copy and say so, never a phantom node.
