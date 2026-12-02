@@ -771,9 +771,12 @@ async def lab_run_step(project_id: str, r: Annotated[MemoryRepository, Depends(r
 async def lab_run_stop(project_id: str):
     from app.services.emul_lab import get_emul_lab_manager
     from app.services.telnet_console import get_telnet_console_manager
-    await get_emul_lab_manager().destroy(project_id)
-    await get_telnet_console_manager().close_project(project_id)
-    return await netlab.get_lab_run_manager().stop(project_id)
+
+    async def teardown() -> None:
+        await get_emul_lab_manager().destroy(project_id)
+        await get_telnet_console_manager().close_project(project_id)
+
+    return await netlab.get_lab_run_manager().stop(project_id, before=teardown)
 
 
 @router.get("/{project_id}/run/status")

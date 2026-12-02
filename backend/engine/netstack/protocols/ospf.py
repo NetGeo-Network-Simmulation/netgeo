@@ -351,6 +351,8 @@ class OspfProcess:
         self.iface_names = ifaces  # None = all L3 interfaces
         self.areas = {k: int(v) for k, v in (areas or {}).items()}  # iface -> area
         self.default_originate = default_originate
+        # `default-information originate [always] [metric M] [metric-type T]`: (always, metric, metric_type) or None
+        self.default_info: tuple[bool, int, int] | None = None
         self.priorities = {k: int(v) for k, v in (priorities or {}).items()}  # iface -> priority
         # source ("static"|"connected"|...) -> (metric, metric_type 1|2)
         self.redistribute = self._parse_redistribute(redistribute)
@@ -464,6 +466,8 @@ class OspfProcess:
         # interval instead of needing an explicit restart.
         if self.router.powered_on:
             self._resume_ifaces(net)
+            if self.default_info is not None:
+                self._originate_external_lsas(net)  # follows a default route appearing/vanishing
             self._expire_neighbors(net)
             self._send_hellos(net)
         net.scheduler.schedule_after(
@@ -873,6 +877,10 @@ class OspfProcess:
             cfg = self.redistribute.get(route.source)
             if cfg is not None:
                 wanted[str(route.prefix)] = cfg
+        if self.default_info is not None:  # a Type-5 default, from a non-OSPF default route unless `always`
+            always, metric, mtype = self.default_info
+            if always or any(r.prefix.prefixlen == 0 and r.source not in ("ospf", "connected") for r in self.router.routes):
+                wanted.setdefault("0.0.0.0/0", (metric, mtype))
 
         for prefix, (metric, mtype) in wanted.items():
             current = self._my_externals.get(prefix)

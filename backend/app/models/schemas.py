@@ -42,6 +42,8 @@ def _heal_stored_name(v):
 
 
 Name = Annotated[str, BeforeValidator(_heal_stored_name), StringConstraints(max_length=200, pattern=r"^[^\x00-\x1f\x7f]*$")]
+# A device name is exported as the config `hostname`: letters, digits, dot, hyphen, underscore and spaces (pack names), not markup.
+NodeName = Annotated[str, StringConstraints(min_length=1, max_length=200, pattern=r"^[A-Za-z0-9][A-Za-z0-9 ._-]*$")]
 Text = Annotated[str, BeforeValidator(lambda v: v[:4000] if isinstance(v, str) and IGNORE_UNKNOWN_FIELDS.get() else v), StringConstraints(max_length=4000)]
 
 
@@ -314,7 +316,7 @@ NODE_UI_ONLY_FIELDS = frozenset(
 
 class NodeCreate(_Base):
     project_id: str
-    name: Name
+    name: Name  # a pack node's catalog title is sanitised by the endpoint; any other name is checked there against NodeName
     kind: NodeKind = NodeKind.router
     nos: Nos = Nos.forgeos
     nos_type: str | None = None
@@ -330,10 +332,11 @@ class NodeCreate(_Base):
     intent: dict | None = None
     device_type_id: str | None = None
     mount: NodeMount | None = None
+    seed_ports: bool = False  # palette router/switch without a device type: start with the generic 8x1G + 4xSFP+ + 2xQSFP28 port set
 
 
 class NodeUpdate(_Base):
-    name: Name | None = None
+    name: NodeName | None = None
     nos: Nos | None = None
     nos_type: str | None = None
     os: HostOS | None = None

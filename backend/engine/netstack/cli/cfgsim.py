@@ -35,7 +35,7 @@ def _net(addr: str, mask: str | None) -> IPv4Network:
 
 def parse_ospf(lines: list[str]) -> dict | None:
     """``{"router_id", "nets": [(IPv4Network, area)], "hello", "dead", "iface_timers"}`` or None without ``router ospf``."""
-    out: dict = {"router_id": None, "nets": [], "hello": None, "dead": None, "passive": set()}
+    out: dict = {"router_id": None, "nets": [], "hello": None, "dead": None, "passive": set(), "default": None}
     on, ctx = False, ""
     for raw in lines:
         st = raw.strip()
@@ -55,6 +55,9 @@ def parse_ospf(lines: list[str]) -> dict | None:
                     out["nets"].append((_net(w[1], w[2] if a == 3 else None), _area(w[a + 1])))
                 elif w[0] == "passive-interface":
                     out["passive"].add(w[-1])
+                elif w[:2] == ["default-information", "originate"]:
+                    out["default"] = ("always" in w, int(w[w.index("metric") + 1]) if "metric" in w else 1,
+                                      int(w[w.index("metric-type") + 1]) if "metric-type" in w else 2)
             elif ctx.startswith("interface ") and w[:2] == ["ip", "ospf"] and len(w) == 4 and w[2] in ("hello-interval", "dead-interval"):
                 out["hello" if w[2][0] == "h" else "dead"] = float(w[3])
         except ValueError:
@@ -157,6 +160,77 @@ def _sync_loopbacks(s: CliSession) -> None:
             ifc.ips = ips
             if isinstance(dev, Router):
                 dev.sync_connected_routes()
+
+
+def _sync_svis(s: CliSession) -> None:
+    """``interface VlanN`` blocks on a multilayer switch become SVIs (block-style Cisco-like configs)."""
+    from engine.netstack.l3switch import L3Switch, svi_vlan
+
+    dev = s.device
+    if not isinstance(dev, L3Switch):
+        return
+    want: dict[str, tuple[list[IPv4Interface], bool]] = {}
+    name = None
+    for raw in s.runcfg.lines:
+        w = raw.split()
+        if not raw.startswith(" "):
+            name = w[1] if w[:1] == ["interface"] and len(w) == 2 and svi_vlan(w[1]) else None
+            if name:
+                want[name] = ([], True)
+        elif name and w[:2] == ["ip", "address"] and len(w) >= 3:
+            try:
+                want[name][0].append(IPv4Interface(w[2] if "/" in w[2] else f"{w[2]}/{w[3]}"))
+            except (ValueError, IndexError):
+                continue
+        elif name and w == ["shutdown"]:
+            want[name] = (want[name][0], False)
+    for name, (ips, enabled) in want.items():
+        svi = dev.ensure_svi(s.net, svi_vlan(name), name)
+        svi.ips, svi.enabled = ips, enabled
+    dev.sync_connected_routes()
+
+
+def _sync_nat_dhcp_ios(s: CliSession) -> None:
+    """IOS `ip nat inside/outside` + `ip nat inside source ... interface X overload` -> PAT on X; `ip dhcp pool` -> DHCP pools.
+    shortcut: PAT ignores the ACL (every inside port is translated), upgrade with ACL-aware NAT."""
+    from engine.netstack.routing import DhcpPool
+
+    dev = s.device
+    if not isinstance(dev, Router):
+        return
+    out, inside, port, excluded = None, [], None, []
+    pools: dict[str, dict] = {}
+    pool = None
+    for raw in s.runcfg.lines:
+        w = raw.split()
+        if not raw.startswith(" "):
+            port = w[1] if w[:1] == ["interface"] and len(w) == 2 else None
+            pool = pools.setdefault(w[3], {}) if w[:3] == ["ip", "dhcp", "pool"] and len(w) == 4 else None
+            if w[:4] == ["ip", "nat", "inside", "source"] and "interface" in w[4:] and w[-1] == "overload":
+                out = w[w.index("interface", 4) + 1]
+            elif w[:3] == ["ip", "dhcp", "excluded-address"] and len(w) in (4, 5):
+                excluded.append((w[3], w[-1]))
+        elif port and w[:3] == ["ip", "nat", "inside"] and len(w) == 3:
+            inside.append(port)
+        elif pool is not None and w:
+            pool[w[0]] = w[1:]
+    if out in dev.interfaces:
+        dev.enable_nat([n for n in inside if n != out and n in dev.interfaces], out)
+    else:
+        dev.nat_inside, dev.nat_outside = set(), None
+    dev.dhcp_pools = [p for p in dev.dhcp_pools if not p.from_cli]
+    for cfg in pools.values():
+        try:
+            net = IPv4Network((cfg["network"][0], cfg["network"][1]), strict=False)
+            gw = IPv4Address(cfg["default-router"][0]) if cfg.get("default-router") else net.network_address + 1
+            dns = IPv4Address(cfg["dns-server"][0]) if cfg.get("dns-server") else None
+        except (KeyError, IndexError, ValueError):
+            continue
+        p = DhcpPool(network=net, gateway=gw, dns=dns, from_cli=True)
+        for lo, hi in excluded:  # the pool starts after the excluded block that sits at its start
+            if IPv4Address(lo) in net and IPv4Address(hi) in net and int(IPv4Address(lo)) - int(net.network_address) <= p.range_start:
+                p.range_start = max(p.range_start, int(IPv4Address(hi)) - int(net.network_address) + 1)
+        dev.add_dhcp_pool(p)
 
 
 def _classful(addr: str) -> IPv4Network:
@@ -290,6 +364,10 @@ def sync(s: CliSession) -> None:
         _sync_lags(s)
     if dev.nos in ("ios", "frr", "junos"):
         _sync_loopbacks(s)
+    if dev.nos in ("ios", "eos", "nxos"):
+        _sync_svis(s)
+    if dev.nos == "ios":
+        _sync_nat_dhcp_ios(s)
     if not isinstance(dev, Router) or dev.nos not in _NOS:
         return
     apply_bgp(s, parse_junos_bgp(rc.lines) if dev.nos == "junos" else parse_bgp(rc.lines))
@@ -303,7 +381,8 @@ def sync(s: CliSession) -> None:
     joined |= {n: a for n, a in cfg.get("ifaces", {}).items() if n in dev.interfaces}
     hello = cfg["hello"] or 10.0
     dead = cfg["dead"] or hello * 4
-    if cur is not None and (cur.router_id == (cfg["router_id"] or cur.router_id) and cur.areas == joined
+    default = cfg.get("default")
+    if cur is not None and (cur.router_id == (cfg["router_id"] or cur.router_id) and cur.areas == joined and cur.default_info == default
                             and (cur.hello_interval, cur.dead_interval) == (hello, dead)
                             and set(cur.iface_names or ()) == set(joined)):
         return
@@ -312,6 +391,7 @@ def sync(s: CliSession) -> None:
     proc = OspfProcess(dev, router_id=cfg["router_id"], hello_interval=hello, dead_interval=dead, ifaces=list(joined), areas=joined)
     if cur is not None:
         proc.replace(cur)
+    proc.default_info = default
     proc.from_cli = True
     proc.passive = cfg["passive"]  # recorded only; the engine still sends hellos
     if s.net._started:

@@ -42,6 +42,18 @@ describe('placePackDevice', () => {
   });
 });
 
+describe('placeDevice generic ports (RC22 F-15)', () => {
+  it('asks the backend for the generic port set on a palette router, not on a pack device', async () => {
+    const { placeDevice } = await import('./placeDevice');
+    const create = vi.spyOn(nodesApi, 'create').mockReturnValue(new Promise(() => {}));
+    create.mockClear();
+    placeDevice('p1', 'core-router');
+    expect(create.mock.calls[0]![0]).toMatchObject({ kind: 'router', seed_ports: true });
+    placePackDevice('p1', { id: 'switches:x', name: 'X 1', vendor: 'X', icon: 'switch' } as unknown as DeviceType);
+    expect(create.mock.calls[1]![0]).not.toHaveProperty('seed_ports');
+  });
+});
+
 describe('placeDevice failure', () => {
   it('removes the optimistic node and raises an error notice when create fails', async () => {
     const { placeDevice } = await import('./placeDevice');

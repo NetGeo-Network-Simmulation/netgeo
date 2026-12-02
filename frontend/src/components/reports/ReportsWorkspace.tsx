@@ -117,7 +117,7 @@ export function ReportsWorkspace() {
     a.href = url;
     a.download = `netgeo-${selected}-${projectId.slice(0, 8)}.html`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60_000); // native Qt fetches the blob after click()
   };
 
   const activeMeta = REPORTS.find((r) => r.id === selected)!;

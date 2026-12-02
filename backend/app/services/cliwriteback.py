@@ -81,6 +81,17 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
             intent["ospf"] = ospf
         elif (intent.get("ospf") or {}).get("enabled"):
             del intent["ospf"]
+        nat = {"inside": sorted(dev.nat_inside), "outside": dev.nat_outside} if dev.nat_outside else None
+        if nat and {k: v for k, v in (intent.get("nat") or {}).items() if k in nat} != nat:
+            intent["nat"] = {**(intent.get("nat") or {}), **nat}  # console PAT survives a rebuild (F-05); port_forwards kept
+        elif not nat and intent.get("nat"):
+            del intent["nat"]
+        pools = [{"network": str(p.network), "gateway": str(p.gateway), **({"dns": str(p.dns)} if p.dns else {}),
+                  "lease_s": p.lease_s, "range_start": p.range_start, "range_end": p.range_end} for p in dev.dhcp_pools]
+        if pools != ((intent.get("dhcp_server") or {}).get("pools") or []):
+            intent["dhcp_server"] = {**(intent.get("dhcp_server") or {}), "pools": pools}
+            if not pools:
+                del intent["dhcp_server"]
         if (bgp := _bgp(dev, intent.get("bgp") or {})) is not None:
             intent["bgp"] = bgp
         elif (intent.get("bgp") or {}).get("asn") and not any(p.proto == "bgp" for p in dev.processes):

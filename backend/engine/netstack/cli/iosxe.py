@@ -284,6 +284,10 @@ CFG = _pats([
     ("route-map <name> deny <seq?>", "rmap", "g"),
     ("ip domain-lookup", "cfg", "g"), ("ip domain name <n?>", "cfg", "g"), ("ip domain-name <n?>", "cfg", "g"),
     ("ip cef", "cfg", "g"), ("ip routing", "cfg", "g"), ("ip classless", "cfg", "g"),
+    ("ip nat inside", "cfg", "if"), ("ip nat outside", "cfg", "if"), ("ip nat <rest...>", "natsrc", "g"), ("ip dhcp pool <name?>", "dhcppool", "g"),
+    ("ip dhcp excluded-address <rest...>", "cfg", "g"),
+    ("network <rest...>", "cfg", "dhcp"), ("default-router <rest...>", "cfg", "dhcp"),
+    ("dns-server <rest...>", "cfg", "dhcp"), ("lease <rest...>", "cfg", "dhcp"), ("domain-name <rest...>", "cfg", "dhcp"),
     ("ip name-server <rest...>", "cfg", "g"), ("ip ssh <rest...>", "cfg", "g"), ("ip http <rest...>", "cfg", "g"),
     ("ipv6 unicast-routing", "cfg", "g"), ("ipv6 cef", "cfg", "g"),
     *[(f"{k} <rest...>", "cfg", "g") for k in _GLOBAL_GEN],
@@ -385,6 +389,8 @@ def _kind(s: CliSession) -> str:
         return "acl-std" if h[2:3] == ["standard"] else "acl-ext"
     if h[:2] == ["ipv6", "access-list"]:
         return "acl6"
+    if h[:3] == ["ip", "dhcp", "pool"]:
+        return "dhcp"
     return {"vrf": "vrf", "vlan": "vlan", "line": "line", "route-map": "rmap"}.get(h[0], "other")
 
 
@@ -393,7 +399,7 @@ def sub_name(s: CliSession) -> str:
     if k in ("ospf", "bgp", "isis", "eigrp", "rip"):
         return "router"
     return {"if": "if", "bgp-af": "router-af", "vrf": "vrf", "vrf-af": "vrf-af", "vlan": "vlan", "line": "line",
-            "acl-std": "std-nacl", "acl-ext": "ext-nacl", "acl6": "ipv6-acl", "rmap": "route-map"}.get(k) or s.stack[-1][1].split()[0]
+            "dhcp": "dhcp", "acl-std": "std-nacl", "acl-ext": "ext-nacl", "acl6": "ipv6-acl", "rmap": "route-map"}.get(k) or s.stack[-1][1].split()[0]
 
 
 def _canon_if(s: CliSession, tok: str) -> str | None:
@@ -888,6 +894,8 @@ def h_interface(s, c):
     s.current_iface = name if name in s.device.interfaces else None
     _put(s, f"interface {name}", header=True)
     s.dialect.sync(s)
+    cfgsim.sync(s)  # an `interface VlanN` block creates the SVI now
+    s.current_iface = name if name in s.device.interfaces else None
     return ""
 
 
@@ -933,6 +941,33 @@ def h_vlan(s, c):
         return _negate(s, f"vlan {c.w[1]}")
     _put(s, f"vlan {c.w[1]}", header=True)
     s.dialect.sync(s)
+    return ""
+
+
+def h_dhcppool(s, c):
+    if len(c.w) < 4:
+        raise Incomplete
+    if c.neg:
+        return _negate(s, f"ip dhcp pool {c.w[3]}")
+    _put(s, f"ip dhcp pool {c.w[3]}", header=True)
+    s.dialect.sync(s)
+    return ""
+
+
+def h_natsrc(s, c):
+    """`ip nat inside source list ACL interface IF overload` names its outside port; other forms are kept as written."""
+    w = list(c.w)
+    if not c.neg and w[2:4] == ["inside", "source"] and "interface" in w[4:]:
+        at = w.index("interface", 4) + 1
+        if at >= len(w):
+            raise Incomplete
+        name = _canon_if(s, w[at])
+        if name is None:
+            raise Bad(at)
+        w[at] = name
+    if c.neg:
+        return _negate(s, " ".join(w))
+    _put(s, " ".join(w))
     return ""
 
 
@@ -1497,7 +1532,7 @@ def h_interfaces(s, c):
 
 def h_route(s, c):
     dev = s.device
-    if not isinstance(dev, Router):
+    if not isinstance(dev, Router) or _l3_off(s):
         return _no_l3(s) if isinstance(dev, Switch) else "% This device does not route\n"
     only = c.w[3] if c.pat.h == "route" and len(c.w) == 4 else None  # show ip route ospf|connected|static
     vrf = c.w[4] if c.pat.h == "route" and len(c.w) > 4 else None
@@ -1535,6 +1570,8 @@ def h_route(s, c):
         if code == "S" and net.prefixlen == 0:
             code = "S*"
             gw = r["next_hop"] or gw
+        elif code == "O" and net.prefixlen == 0:  # an OSPF default is an external (Type-5) one here
+            code, gw = "O*E2", r["next_hop"] or gw
         ents.append((code, net, r))
     ents.sort(key=lambda e: (int(e[1].network_address), e[1].prefixlen))
     out = [head + _LEGEND, f"Gateway of last resort is {gw} to network 0.0.0.0" if gw else
@@ -1607,7 +1644,7 @@ def _route_detail(s, rows: list[dict], wanted: IPv4Network) -> str:
 
 def h_route_q(s, c):
     dev = s.device
-    if not isinstance(dev, Router):
+    if not isinstance(dev, Router) or _l3_off(s):
         return _no_l3(s) if isinstance(dev, Switch) else "% This device does not route\n"
     rows = [dict(r) for r in dev.route_table_rows()]
     for iface in dev.interfaces.values():
@@ -1745,7 +1782,7 @@ def h_showvlan(s, c):
     ports: dict[int, list[str]] = {}
     if isinstance(dev, Switch):
         for i in dev.interfaces.values():
-            if i.vlan_mode == "access":
+            if i.vlan_mode == "access" and not i.name.lower().startswith("vlan") and not (isinstance(dev, Router) and i.ips):
                 ports.setdefault(i.access_vlan, []).append(_short(i.name))
     for v in ports:
         names.setdefault(v, None)
@@ -1843,16 +1880,22 @@ def _dst(s: CliSession, tok: str):
         return getattr(s.device, "dns_cache", {}).get(tok)
 
 
+def _l3_off(s: CliSession) -> bool:
+    """True on a switch without a routing engine, or a multilayer switch before `ip routing`."""
+    dev = s.device
+    return isinstance(dev, Switch) and (not isinstance(dev, Router) or not any(ln.strip() == "ip routing" for ln in s.runcfg.lines))
+
+
 def _no_l3(s: CliSession) -> str:
     """A switch model has no L3 engine: say which IOS-XE prerequisite is missing, or that forwarding is not simulated."""
     if any(ln.strip() == "ip routing" for ln in s.runcfg.lines):
-        return ("% Layer-3 forwarding is not simulated on switch models (routed ports and SVIs are kept in the "
-                "config only); use a router for routed paths\n")
+        return ("% Layer-3 forwarding is not simulated on this switch model (routed ports and SVIs are kept in the "
+                "config only); use a multilayer switch or a router for routed paths\n")
     return "% IP routing is not enabled; enter 'ip routing' in global configuration mode first\n"
 
 
 def h_ping(s, c):
-    if isinstance(s.device, Switch):
+    if _l3_off(s):
         return _no_l3(s)
     i = 2 if c.w[1] in ("ip", "ipv6") else 1
     dst = _dst(s, c.w[i])
@@ -1892,7 +1935,7 @@ def h_ping(s, c):
 
 
 def h_trace(s, c):
-    if isinstance(s.device, Switch):
+    if _l3_off(s):
         return _no_l3(s)
     dst = _dst(s, c.w[2 if c.w[1] == "ip" else 1])
     if dst is None:

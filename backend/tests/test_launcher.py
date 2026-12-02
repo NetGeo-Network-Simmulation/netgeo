@@ -194,6 +194,43 @@ def test_qt_shell_stays_on_loopback():
     assert page.decision is Policy.PermissionDeniedByUser
 
 
+class _Download:
+    def __init__(self):
+        self.calls = []
+
+    def downloadFileName(self):
+        return "R1-routeros.rsc"
+
+    def downloadDirectory(self):
+        return "/home/u/Downloads"
+
+    def setDownloadDirectory(self, d):
+        self.calls.append(("dir", d))
+
+    def setDownloadFileName(self, n):
+        self.calls.append(("name", n))
+
+    def accept(self):
+        self.calls.append("accept")
+
+    def cancel(self):
+        self.calls.append("cancel")
+
+
+def test_qt_download_uses_qt6_api_and_keeps_vendor_filename():
+    d = _Download()
+    seen = []
+    assert launcher._handle_qt_download(d, lambda p: seen.append(p) or "/tmp/x/R1-routeros.rsc", lambda *_: None)
+    assert seen == ["/home/u/Downloads/R1-routeros.rsc"]
+    assert d.calls == [("dir", "/tmp/x"), ("name", "R1-routeros.rsc"), "accept"]
+
+
+def test_qt_download_cancelled_dialog_cancels_request():
+    d = _Download()
+    assert not launcher._handle_qt_download(d, lambda p: "", lambda *_: None)
+    assert d.calls == ["cancel"]
+
+
 def test_webview_downloads_are_enabled_for_native_window():
     class Webview:
         settings = {"ALLOW_DOWNLOADS": False}

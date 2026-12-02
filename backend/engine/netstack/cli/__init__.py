@@ -90,6 +90,8 @@ class CliSession:
         if not line:
             return ""
         try:
+            if line.endswith("?") and self.dialect.name == "mikrotik":  # help key: never executes (F-04)
+                return self.complete(line[:-1], len(line) - 1, "question")["help_text"]
             out = self.dialect.run(self, line)
             cfgsim.sync(self)
             return out

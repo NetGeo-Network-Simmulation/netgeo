@@ -545,6 +545,9 @@ class Switch(Device):
             net.record_drop("stp_blocked")
             return
 
+        if self._svi_rx(net, frame, vlan):
+            return
+
         # Forward.
         dst = str(frame.dst_mac)
         if not frame.is_broadcast and not MacAddr(dst).is_multicast:
@@ -565,6 +568,10 @@ class Switch(Device):
             if out.stp_state != "forwarding" or not out.vlan_allows(vlan):
                 continue
             self._egress(net, out, frame.clone(), vlan)
+
+    def _svi_rx(self, net: Network, frame: EthernetFrame, vlan: int) -> bool:
+        """Hook for a multilayer switch: True when ``frame`` was consumed by the VLAN's SVI."""
+        return False
 
     @staticmethod
     def _egress(net: Network, out: Interface, frame: EthernetFrame, vlan: int) -> None:

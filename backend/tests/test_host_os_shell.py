@@ -188,6 +188,12 @@ def test_windows_tracert_unknown_command_and_case_insensitive(win):
     assert win.execute("HostName") == "h2\n"
 
 
+def test_windows_netsh_name_equals_quoted_adapter(win):
+    """RC22 F-16: `name="Ethernet"` (quotes kept by the tokenizer) names the adapter like the unquoted form."""
+    assert win.execute('netsh interface ip set address name="Ethernet" static 192.168.2.78 255.255.255.0 192.168.2.1') == ""
+    assert "192.168.2.78" in win.execute('netsh interface ip show config name="Ethernet"')
+
+
 def test_windows_netsh_set_address_route_arp(win):
     assert win.execute('netsh interface ip set address "Ethernet" static 192.168.2.77 255.255.255.0 192.168.2.1') == ""
     assert str(win.device.interfaces["eth0"].ips[0]) == "192.168.2.77/24"

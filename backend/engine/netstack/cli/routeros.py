@@ -99,6 +99,14 @@ MENUS: dict[tuple[str, ...], Menu] = {
                         "scope target-scope vrf-interface suppress-hw-offload", "dst-address gateway distance"),
     ("ip", "vrf"): _m("list", "name interfaces", "name interfaces", "name interfaces"),
     ("ip", "firewall", "address-list"): _m("list", None, "list address"),
+    ("ip", "firewall", "nat"): _m(
+        "list", "chain action src-address dst-address src-address-list dst-address-list in-interface out-interface "
+        "in-interface-list out-interface-list protocol src-port dst-port to-addresses to-ports log log-prefix "
+        "connection-state place-before", "chain action out-interface src-address"),
+    ("ip", "pool"): _m("list", "name ranges next-pool", "name ranges"),
+    ("ip", "dhcp-server"): _m("list", "name interface address-pool lease-time authoritative add-arp use-radius",
+                              "name interface address-pool lease-time"),
+    ("ip", "dhcp-server", "network"): _m("list", "address gateway dns-server netmask domain", "address gateway dns-server"),
     ("ip", "arp"): _m("view"),
     ("interface",): _m("iface", "disabled comment mtu arp", "name type actual-mtu mac-address"),
     ("interface", "ethernet"): _m("iface", "disabled comment mtu arp", "name type actual-mtu mac-address"),
@@ -149,10 +157,11 @@ _ALL_VERBS = frozenset(v for vs in _VERBS.values() for v in vs) | {"traceroute"}
 _NODES = {p[:n] for p in MENUS for n in range(1, len(p) + 1)} | {("tool",)}
 _ORDER = tuple(" ".join(p) for p in (  # where a new menu lands: config-gen's template order
     ("system", "identity"), ("interface", "bridge"), ("interface", "bridge", "vlan"), ("interface", "vlan"),
-    ("ip", "address"), ("ip", "vrf"), ("interface", "vxlan"), ("interface", "bridge", "port"),
+    ("ip", "address"), ("ip", "pool"), ("ip", "dhcp-server"), ("ip", "dhcp-server", "network"),
+    ("ip", "vrf"), ("interface", "vxlan"), ("interface", "bridge", "port"),
     ("routing", "ospf", "instance"), ("routing", "ospf", "area"), ("routing", "ospf", "interface-template"),
     ("ip", "firewall", "address-list"), ("routing", "bgp", "instance"), ("routing", "bgp", "template"),
-    ("routing", "bgp", "connection"), ("routing", "bgp", "vpn"), ("ip", "route"), ("interface", "vrrp"),
+    ("routing", "bgp", "connection"), ("routing", "bgp", "vpn"), ("ip", "firewall", "nat"), ("ip", "route"), ("interface", "vrrp"),
     ("interface", "ethernet")))
 _YES = ("yes", "true")
 _ROUTE_CODE = {"connected": "c", "static": "s", "ospf": "o", "isis": "i", "ebgp": "b", "ibgp": "b",
@@ -605,7 +614,51 @@ def _sync_bgp(s: CliSession) -> None:
     cfgsim.apply_bgp(s, cfg if cfg["asn"] else None)
 
 
+def _sync_nat_dhcp(s: CliSession) -> None:
+    """`/ip firewall nat` masquerade/srcnat rows -> the router's PAT (every other addressed port is inside);
+    `/ip dhcp-server` + `network` + `/ip pool` rows -> DHCP pools served on the bound port.
+    shortcut: one outside port and no src-address matching (the engine's NAT44 is per outside port), upgrade with ACL-aware NAT."""
+    from engine.netstack.routing import DhcpPool
+
+    dev = s.device
+    if not isinstance(dev, Router):
+        return
+    rows = lambda *path: [r.stored for r in _cfg_rows(s.runcfg, path, MENUS[path]) if not r.off]  # noqa: E731
+    out = next((n["out-interface"] for n in rows("ip", "firewall", "nat")
+                if n.get("chain") == "srcnat" and n.get("action") in ("masquerade", "src-nat") and n.get("out-interface") in dev.interfaces), None)
+    if out:
+        dev.enable_nat([n for n, i in dev.interfaces.items() if n != out and i.ips], out)
+    else:
+        dev.nat_inside, dev.nat_outside = set(), None
+    pools = {p.get("name"): p.get("ranges", "") for p in rows("ip", "pool")}
+    nets = rows("ip", "dhcp-server", "network")
+    dev.dhcp_pools = [p for p in dev.dhcp_pools if not getattr(p, "from_cli", False)]
+    for srv in rows("ip", "dhcp-server"):
+        ifc = dev.interfaces.get(srv.get("interface", ""))
+        if ifc is None or not ifc.ips:
+            continue
+        net = ifc.ips[0].network
+        nrow = next((n for n in nets if _ip4_net(n.get("address")) == net), {})
+        gw, dns = _ip4(nrow.get("gateway")), _ip4((nrow.get("dns-server") or "").split(",")[0])
+        pool = DhcpPool(network=net, gateway=gw.ip if gw else ifc.ips[0].ip, dns=dns.ip if dns else None)
+        lo, _, hi = pools.get(srv.get("address-pool"), "").split(",")[0].partition("-")
+        base = int(net.network_address)
+        if _ip4(lo) and _ip4(hi):
+            pool.range_start, pool.range_end = int(_ip4(lo).ip) - base, int(_ip4(hi).ip) - base
+        pool.from_cli = True
+        dev.add_dhcp_pool(pool)
+
+
+def _ip4_net(text: str | None):
+    try:
+        return IPv4Network(text or "", strict=False)
+    except ValueError:
+        return None
+
+
 def _resync(s: CliSession, path: tuple[str, ...], old: dict | None, new: dict | None) -> None:
+    if path[:2] in (("ip", "firewall"), ("ip", "pool"), ("ip", "dhcp-server")) and path != ("ip", "firewall", "address-list"):
+        return _sync_nat_dhcp(s)
     if path[:2] == ("routing", "ospf"):
         return _sync_ospf(s)
     if path[:2] == ("routing", "bgp"):

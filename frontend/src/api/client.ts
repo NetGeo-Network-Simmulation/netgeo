@@ -272,7 +272,7 @@ export const mapsApi = {
 
 /* ------------------------------- Nodes ----------------------------------- */
 export const nodesApi = {
-  create: (body: Partial<NodeModel>) => http.post<NodeModel>('/nodes', body).then((r) => r.data),
+  create: (body: Partial<NodeModel> & { seed_ports?: boolean }) => http.post<NodeModel>('/nodes', body).then((r) => r.data),
   update: (id: string, patch: Partial<NodeModel>) =>
     http.patch<NodeModel>(`/nodes/${id}`, patch).then((r) => r.data),
   remove: (id: string) => http.delete(`/nodes/${id}`).then(() => undefined),
@@ -442,7 +442,7 @@ export const educationApi = {
     a.href = url;
     a.download = `activity-${activityId}-results.csv`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60_000); // native Qt fetches the blob after click()
   },
 };
 
@@ -642,7 +642,7 @@ export const labApi = {
     a.href = url;
     a.download = `netgeo-${projectId.slice(0, 8)}.pcapng`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60_000); // native Qt fetches the blob after click()
   },
   tables: (projectId: string, nodeRef: string) =>
     http
@@ -1068,7 +1068,7 @@ function saveDownload(blob: Blob, filename: string): void {
   a.href = url;
   a.download = filename;
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 60_000); // native Qt fetches the blob after click()
 }
 
 export const configsApi = {

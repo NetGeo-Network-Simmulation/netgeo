@@ -169,7 +169,7 @@ function place(
   upsertNode(draft);
   select({ nodeId: tempId });
   void nodesApi
-    .create({ project_id: projectId, name: draft.name, kind: draft.kind, ...(backendPicksNos ? {} : { nos: draft.nos }), mode: 'sim', x, y, device_type_id: deviceTypeId })
+    .create({ project_id: projectId, name: draft.name, kind: draft.kind, ...(backendPicksNos ? {} : { nos: draft.nos }), mode: 'sim', x, y, device_type_id: deviceTypeId, ...(deviceTypeId ? {} : { seed_ports: true }) })
     .then((real) => {
       removeNode(tempId);
       upsertNode(real);

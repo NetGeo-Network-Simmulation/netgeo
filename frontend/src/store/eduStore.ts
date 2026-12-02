@@ -253,7 +253,7 @@ export const useEduStore = create<EduState>((set, get) => ({
       a.href = url;
       a.download = `${name.replace(/[^\w.-]+/g, '_')}.netgeo-lab`;
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 60_000); // native Qt fetches the blob after click()
     } catch (err) {
       set({ error: errMsg(err, 'Could not export the activity.') });
     }
