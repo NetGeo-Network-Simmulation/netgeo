@@ -184,9 +184,11 @@ describe('RC17 routed data-cable centerlines', () => {
     } finally { disposeScene(built); }
   });
 
-  it('keeps every data cable behind the closed front door plane (RC18 F-02)', () => {
+  // RC23 F-08 supersedes the RC18 F-02 "behind the closed door" plane: a plug's rigid length (30-55 mm) plus a >= 4xOD
+  // (10xOD fibre) S-bend into the channel needs 85-115 mm in front of the faceplate; the closed door sits 57 mm ahead.
+  // Every data run may therefore stand out past the closed door by at most 0.1 m (the RC22 coax rule, now for all media).
+  it('keeps every data cable within 0.1 m of the closed front door plane (RC18 F-02 / RC23 F-08)', () => {
     const opts = fixture();
-    // 50 mm-radius coax: the stiffest medium must also stay inside (it keeps the bare fillet, no extra straight lead)
     opts.links.push(link(['a-rj45', 6], ['a-patch', 6], 'coax'), link(['a-rj45', 8], ['outside', 0], 'coax'));
     const built = buildScene(opts);
     applyDoors(built.registry, true);
@@ -198,8 +200,8 @@ describe('RC17 routed data-cable centerlines', () => {
       const cables = built.registry.cables.filter((c) => !c.mediaKey.startsWith('pwr'));
       expect(cables.some((c) => c.minBendM! > 0.03)).toBe(true);
       for (const cable of cables) {
-        const frontMost = Math.max(...cable.routePoints!.map((p) => p.z));
-        expect(frontMost + cable.radiusM, cable.meta.name).toBeLessThan(doorBox.min.z);
+        const frontMost = Math.max(...cable.routePoints!.map((p) => p.z)) + cable.radiusM;
+        expect(frontMost, cable.meta.name).toBeLessThan(doorBox.min.z + 0.1 + (cable.faceplateClearanceM ?? 0)); // + a QSFP DAC's datasheet straight lead
       }
     } finally { disposeScene(built); }
   });

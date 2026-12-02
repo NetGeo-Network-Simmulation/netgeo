@@ -190,7 +190,9 @@ function powerInletsForNode(
   }
   const fixed = pack?.power_supply;
   if (fixed?.input && fixed.count) {
-    const domain = fixed.input === 'dc' ? 'dc' : fixed.input === 'ac' || fixed.input === 'ac-hvdc' ? 'ac' : null;
+    // External AC adapter (wall-wart/brick): its mains side plugs into the PDU, even when the device input is DC.
+    const domain = fixed.kind === 'external-adapter' ? 'ac'
+      : fixed.input === 'dc' ? 'dc' : fixed.input === 'ac' || fixed.input === 'ac-hvdc' ? 'ac' : null;
     if (!domain) return undefined;
     return Array.from({ length: fixed.count }, (_, index) => {
       const slotId = `fixed${index + 1}`;
@@ -201,6 +203,7 @@ function powerInletsForNode(
         side: feed?.side ?? (index % 2 === 0 ? 'A' : 'B'),
         feedId: feed?.id, circuitId: feed?.circuit_id ?? undefined,
         inferred: true,
+        ...(fixed.kind === 'external-adapter' ? { adapter: true } : {}),
       };
     });
   }

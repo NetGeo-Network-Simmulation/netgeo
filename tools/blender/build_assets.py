@@ -223,8 +223,18 @@ def export_glb(obj, filename):
         export_format='GLB',
         export_apply=True,
         export_yup=True,
+        export_vertex_color='ACTIVE' if obj.data.color_attributes else 'NONE',
+        export_active_vertex_color_when_no_material=True,
     )
     print('wrote', path)
+
+
+def paint_vc(obj, rgb):
+    """Flat linear vertex colour (COLOR_0): the viewer multiplies it by the per-instance tint, so white = tintable."""
+    attr = obj.data.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
+    attr.data.foreach_set('color', [*rgb, 1.0] * len(attr.data))
+    obj.data.color_attributes.active_color = attr
+    return obj
 
 
 def painted_box(name, dims, centre, material, rgb, metallic=0.0):
@@ -429,15 +439,22 @@ def render_rb5009_preview():
 # https://www.molex.com/content/dam/molex/molex-dot-com/products/automated/
 # en-us/salesdrawingpdf/130/130047/1300478008_sd.pdf
 def build_rj45():
+    """Clear RJ45 plug (8P8C, 11.68 mm mating width) with gold contacts and a sloped latch, vertex-coloured so the
+    cable-coloured boot (connector-strain-relief.glb, tinted per instance) is the only part that takes the media colour.
+    Tip at the origin, body towards -Z; the latch is on +Y (the bottom of a rack port), contacts on -Y."""
     clear_scene()
-    body = box('rj45-body', 0.01168, 0.00875, 0.01625, 0.0)
-    tab = box('rj45-latch-tab', 0.0068, 0.0042, 0.006, -0.004)
-    tab.location.y += 0.006  # sits proud on the +Y face, near the tip
-    bpy.ops.object.transform_apply(location=True)
-    overmould = box('rj45-overmould', 0.0138, 0.0138, 0.02995, -0.01625)
-    relief = frustum('rj45-cable-entry', 0.0069, 0.00325, 0.006, -0.0462)
-    obj = join([body, tab, overmould, relief], 'rj45-connector')
-    add_material(obj, 'rj45-housing', (0.07, 0.07, 0.075))
+    CLEAR, GOLD = (0.38, 0.41, 0.45), (0.62, 0.36, 0.05)
+    parts = [paint_vc(box('rj45-body', 0.01168, 0.00875, 0.0170, 0.0), CLEAR)]
+    for i in range(8):
+        parts.append(paint_vc(cube_at('rj45-contact', 0.0009, 0.0004, 0.0125, (i - 3.5) * 0.00102, -0.00455, -0.0095), GOLD))
+    tab = box('rj45-latch-tab', 0.0070, 0.0022, 0.0125, -0.0030)
+    tab.location.y += 0.00545
+    tab.rotation_euler = (math.radians(-9), 0, 0)
+    bpy.ops.object.transform_apply(location=True, rotation=True)
+    parts.append(paint_vc(tab, CLEAR))
+    parts.append(paint_vc(box('rj45-shoulder', 0.0128, 0.0104, 0.0058, -0.0170), CLEAR))
+    obj = join(parts, 'rj45-connector')
+    add_material(obj, 'rj45-housing', (0.38, 0.41, 0.45))
     export_glb(obj, 'boot-rj45.glb')
 
 
@@ -552,9 +569,32 @@ def build_sfp_rj45():
 
 
 def build_strain_relief():
-    """Unit strain relief; rack3d scales radial axes to official cable OD/2."""
+    """Unit bell-shaped boot (no vertex colour, so rack3d tints it with the cable colour): radius 1.7 at the plug end (Z=0) easing to
+    1.0 at the cable end (Z=-1); rack3d scales the radial axes to the cable radius and Z to the boot length."""
     clear_scene()
-    relief = frustum('unit-strain-relief', 1.35, 1.0, 1.0, 0.0, sides=12)
+    import bmesh
+    sides, rings = 16, 12
+    bm = bmesh.new()
+    loops = []
+    for k in range(rings + 1):
+        t = k / rings
+        r = 1.0 + 0.7 * (1 - t) ** 1.8
+        loops.append([bm.verts.new((r * math.cos(2 * math.pi * i / sides), r * math.sin(2 * math.pi * i / sides), -t))
+                      for i in range(sides)])
+    for k in range(rings):
+        for i in range(sides):
+            bm.faces.new((loops[k][i], loops[k][(i + 1) % sides], loops[k + 1][(i + 1) % sides], loops[k + 1][i]))
+    bm.faces.new(loops[0][::-1])
+    mesh = bpy.data.meshes.new('unit-strain-relief')
+    bm.to_mesh(mesh)
+    bm.free()
+    relief = bpy.data.objects.new('unit-strain-relief', mesh)
+    bpy.context.collection.objects.link(relief)
+    bpy.context.view_layer.objects.active = relief
+    mesh.polygons.foreach_set('use_smooth', [True] * len(mesh.polygons))
+    mesh.update()
+    bmesh_fix = bmesh.new(); bmesh_fix.from_mesh(mesh); bmesh.ops.recalc_face_normals(bmesh_fix, faces=bmesh_fix.faces)
+    bmesh_fix.to_mesh(mesh); bmesh_fix.free()
     add_material(relief, 'strain-relief-neutral', (0.10, 0.10, 0.11))
     export_glb(relief, 'connector-strain-relief.glb')
 
@@ -2341,6 +2381,7 @@ if __name__ == '__main__':
                     fast.setdefault(os.path.splitext(os.path.basename(rel.strip("'")))[0], current)
         # f-string paths are invisible to the scan above: map those stems to their builder by hand
         fast.update({stem: build_passive_assets for stem in ('panduit-dp246x88tgy', 'panduit-dp48688tgy')})
+        fast.update({'boot-rj45': build_rj45, 'connector-strain-relief': build_strain_relief})
         fast.update({'corning-cch-01u': build_corning_cch_01u, 'hubersuhner-lisa-1u-right': build_hubersuhner_lisa_1u,
                      'rittal-pdu-7955-255': build_rittal_pdu_7955_255})
         if EXPORT_ONLY <= set(fast):

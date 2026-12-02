@@ -16,7 +16,7 @@ describe('bend radius per cable type', () => {
   });
   it('fibre is held to 10xOD, copper to 4xOD', () => {
     expect(bendFloorM('os2')).toBeCloseTo(0.02, 6);
-    expect(bendFloorM('cat6a')).toBeCloseTo(0.0272, 6);
+    expect(bendFloorM('cat6a')).toBeCloseTo(0.024, 6);
     expect(CABLE_SPEC.dac!.cls).toBe('twinax');
   });
 });

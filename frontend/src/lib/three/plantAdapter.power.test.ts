@@ -83,4 +83,14 @@ describe('rack power adapter', () => {
       domain: 'dc', inletType: 'dc-ring-lug', slotId: 'psu1',
     });
   });
+
+  it('treats an external-adapter DC device as AC-side so the brick cord goes to the PDU', () => {
+    const hex: CatalogEntry = {
+      id: 'test:hex', name: 'hEX', category: 'wired', icon: 'router', description: '', builtin: true,
+      physical: { ru: 1 }, power_supply: { kind: 'external-adapter', count: 1, input: 'dc' },
+    };
+    const topology: Topology = { nodes: [node('hex', hex.id)], links: [], racks: [rack] };
+    const adapted = adaptTopology(topology, ['r1'], new Map([[hex.id, hex]]))!;
+    expect(adapted.racks[0]!.devices[0]!.powerInlets![0]).toMatchObject({ slotId: 'fixed1', domain: 'ac', adapter: true });
+  });
 });
