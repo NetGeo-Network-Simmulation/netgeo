@@ -5,7 +5,6 @@ and sends its descriptor back over a socketpair. Nothing is created on the host:
 """
 from __future__ import annotations
 
-import os
 import shutil
 import socket
 import subprocess

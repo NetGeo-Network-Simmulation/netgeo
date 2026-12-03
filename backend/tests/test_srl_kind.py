@@ -413,7 +413,7 @@ def test_unsafe_config_is_refused_before_touching_the_container():
 def test_native_port_name_maps_to_the_linux_interface_sr_linux_looks_for(native, linux):
     assert srl_port_name(native) == linux
     assert KINDS["srl"].port_name is srl_port_name
-    assert all(spec.port_name is None for name, spec in KINDS.items() if name != "srl")
+    assert all(spec.port_name is None for name, spec in KINDS.items() if name not in ("srl", "eos"))
 
 
 @pytest.mark.parametrize("name", ["eth0", "system0", "lo1", "GigabitEthernet0/0", "ethernet-1", "ethernet-1/x"])

@@ -1,0 +1,40 @@
+# Virtual machine nodes (QEMU/KVM and Dynamips)
+
+A device with mode `emul` can run the network operating system image **you** supply. NetGeo ships, downloads, copies and
+exports no image and no licence. Add the file in Settings, Network OS, "Add image" (full path, kind), accept the vendor's
+licence, then choose it in the device's Properties.
+
+## Needs
+
+Linux, `qemu-system-x86_64`, `qemu-img`, access to `/dev/kvm` (group `kvm`), `bubblewrap` (recommended for QEMU, required
+for Dynamips), `util-linux` (`prlimit`, `nsenter`). Without them, or on Windows and macOS, NetGeo explains what is missing
+and everything else works as before.
+
+## Settings (environment)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `NETGEO_VM` | `auto` | `auto`: only in the native desktop window. `on`: also on a server. `off`: never |
+| `NETGEO_VM_IMAGE_DIR` | empty | The only folder images may come from. **Required when `NETGEO_VM=on` on a server**, where any signed-in user can start VMs and could otherwise attach any file the server can read |
+| `NETGEO_VM_STORE` | `~/.local/share/netgeo/vms` | Saved disks (qcow2 overlays, Dynamips NVRAM) |
+| `EMUL_VM_MAX`, `EMUL_VM_RAM_MB`, `EMUL_VM_VCPUS`, `EMUL_VM_DISK_GB` | 8, 0, 0, 20 | Per user: running VMs, total RAM (0 = 60 % of the computer), CPUs per VM (0 = all; twice that in total), saved disks |
+| `EMUL_VM_RAM_RESERVE_MB` | 512 | Kept free, checked before every start |
+
+## How it is isolated
+
+- One process per VM, as the user, own process group, argv lists only. With bubblewrap: no network, no home directory,
+  only the image (read-only), the VM's disk folder and its runtime folder are visible.
+- QEMU runs with `-nodefaults`, `-no-user-config` and its seccomp sandbox. No SLIRP, bridge, tap, VNC or file sharing.
+- NICs, console and QMP are unix sockets in a 0700 runtime folder. Links are a table inside NetGeo.
+- Your image is opened read-only under a qcow2 overlay. It must be a plain file, raw (with a boot sector), qcow2 or a
+  single-file VMDK, with no backing, data or parent file and no encryption. If the file changes it must be added again.
+- A VM linked to a *container* can reach whatever that container can: podman gives each container a NATed `eth0`.
+
+## Limits
+
+- VM to VM: works. VM to FRR, BIRD or VyOS container: works through a tap named `vm0`, `vm1`, ... in the container (give it
+  its address there). VM to SR Linux, cEOS or OVS containers: not yet. VM to simulated devices: not possible, the simulator
+  has no packet-to-bytes codec and runs on its own clock.
+- Link bandwidth, delay and loss are not applied to VM links; link up/down is. VM captures take the frames inside NetGeo.
+- Deleting a device keeps its saved disk (a delete can be undone); erase disks in Properties.
+- Dynamips is untested with a real router image. Idle-PC search drives Dynamips' own monitor.

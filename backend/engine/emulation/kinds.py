@@ -38,6 +38,18 @@ def srl_port_name(name: str) -> str:
     return "e" + "-".join(g for g in m.groups() if g)
 
 
+_EOS_PORT = re.compile(r"Ethernet(\d+(?:/\d+){0,2})")
+
+
+def eos_port_name(name: str) -> str:
+    """Linux interface cEOS-lab maps to a data port with INTFTYPE=eth: ``Ethernet1`` -> ``eth1``,
+    ``Ethernet1/1`` -> ``eth1_1`` (containerlab kinds/ceos page; UNVERIFIED live)."""
+    m = _EOS_PORT.fullmatch(name)
+    if not m:
+        raise ValueError(f"Arista EOS data port must be named Ethernet<n>, got {name!r}")
+    return "eth" + m[1].replace("/", "_")
+
+
 SRL_TOPOLOGY_PATH = "/tmp/topology.yml"  # where sr_linux reads its chassis definition (containerlab mounts it there)
 SRL_LICENSE_PATH = "/opt/srlinux/etc/license.key"  # where sr_linux reads a Nokia licence (containerlab nodes/srl)
 SRL_DEFAULT_TYPE = "ixr-d3l"  # what the image runs when no topology file is given (measured: "7220 IXR-D3L")
@@ -157,6 +169,7 @@ class KindSpec:
     command: tuple[str, ...] = ()  # container start command, when the image's own CMD is not enough
     env: dict[str, str] = field(default_factory=dict)
     user: str | None = None  # "uid:gid" the container runs as
+    start_after_links: bool = False  # the NOS only sees the ports that exist when it boots
     port_name: Callable[[str], str] | None = None  # native port name -> in-container Linux interface name; None = podman's ethN
 
     @property
@@ -169,6 +182,9 @@ class KindSpec:
         extra = [self.oneshot_flag, command] if self.oneshot_flag else command.split()
         return [*self.console_cmd, *extra]
 
+
+_CEOS_ENV = {"CEOS": "1", "EOS_PLATFORM": "ceoslab", "container": "docker", "ETBA": "1", "INTFTYPE": "eth",
+             "SKIP_ZEROTOUCH_BARRIER_IN_SYSDBINIT": "1", "MAPETH0": "1", "MGMT_INTF": "eth0"}
 
 KINDS: dict[str, KindSpec] = {
     "frr": KindSpec(
@@ -253,6 +269,24 @@ KINDS: dict[str, KindSpec] = {
         },
         boot_timeout_s=300.0,
         port_name=srl_port_name,
+    ),
+    # Arista cEOS-lab: bring-your-own-image only, like srl. Environment and start command are containerlab's
+    # cEOS node (kinds/ceos page); it maps eth0 to Management0 and counts its ports once, at boot.
+    # UNTESTED: never run here, no image was available. mem_limit_mb is a guess (Arista states no container figure).
+    "eos": KindSpec(
+        image="",
+        license_class="eula",
+        bundlable=False,
+        mem_limit_mb=1536,
+        console_cmd=("Cli", "-p", "15"),
+        oneshot_flag="-c",
+        push_strategy="eos-cli",
+        privileged=True,
+        env=_CEOS_ENV,
+        command=("/sbin/init", *(f"systemd.setenv={k}={v}" for k, v in _CEOS_ENV.items())),
+        boot_timeout_s=180.0,
+        start_after_links=True,
+        port_name=eos_port_name,
     ),
 }
 

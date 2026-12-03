@@ -13,7 +13,14 @@ from engine.emulation.vm_images import (
     resolve_path,
     still_same,
 )
-from tests.vm_fakes import FAKE_IMG, ios_image, program, qcow2_image, raw_image, vmdk_image
+from tests.vm_fakes import (
+    FAKE_IMG,
+    ios_image,
+    program,
+    qcow2_image,
+    raw_image,
+    vmdk_image,
+)
 
 
 @pytest.fixture

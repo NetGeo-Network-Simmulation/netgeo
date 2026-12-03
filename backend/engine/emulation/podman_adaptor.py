@@ -64,6 +64,8 @@ _VYOS_LINE = r"(set|delete) [^\x00-\x1f$`;&|<>\\(){}\"!]*"
 # (`bash`, `quit`, `commit`): only flat `set /` / `delete /` lines pass, with no control
 # characters, pipes or shell metacharacters (parentheses and brackets are fine in descriptions).
 _SRL_LINE = r"(set|delete) /[^\x00-\x1f$`;&|<>\\]*"
+# EOS config lines that run programs rather than configure the switch.
+_EOS_REFUSED = re.compile(r"\s*(bash|python|event-handler|daemon|exec|schedule|run|trigger|action)\b", re.IGNORECASE)
 SRL_CLI = "/opt/srlinux/bin/sr_cli"  # absolute path, as containerlab calls it
 # sr_cli does not always come back: live, one `commit now` in five applied the config and then never
 # returned (candidate session left open), so every sr_cli run is bounded by coreutils `timeout`.
@@ -326,6 +328,7 @@ class PodmanAdaptor(EmulationAdaptor):
         self._ram_budget_mb = ram_budget_mb
         self._lease_guard = lease_guard
         self._srl_links: set[str] = set()  # link ids with an SR Linux endpoint; see _tx_off_links
+        self._deferred: list = []  # containers created but started only once their links exist
         self._srl_ready: set[str] = set()  # container ids already seen ready: each later port skips the probes
         self._labels = {"netgeo.managed": "true"}
         self.capture_enabled = False
@@ -426,7 +429,10 @@ class PodmanAdaptor(EmulationAdaptor):
         )
         if kind == "srl" and device.nos_type:  # the chassis; no file = the image's own default
             self._put_file(container, SRL_TOPOLOGY_PATH, srl_topology(device.nos_type, device.node_id))
-        container.start()
+        if spec.start_after_links:
+            self._deferred.append(container)
+        else:
+            container.start()
         container.reload()
         return EmulatedNodeHandle(
             node_id=device.node_id,
@@ -436,6 +442,11 @@ class PodmanAdaptor(EmulationAdaptor):
             else EmulationStatus.PROVISIONING,
             meta={"name": name, "kind": kind},
         )
+
+    async def start_deferred(self) -> None:
+        """Start the nodes that had to wait for their links (``KindSpec.start_after_links``)."""
+        while self._deferred:
+            await asyncio.to_thread(self._deferred.pop(0).start)
 
     @staticmethod
     def _put_file(container, path: str, text: str) -> None:
@@ -877,6 +888,32 @@ class PodmanAdaptor(EmulationAdaptor):
             raise
         return {"applied": True, "validated": True}
 
+    @push_strategy("eos-cli")
+    def _push_eos(self, node_id: str, container, config: str) -> dict:
+        """Merge the lines into the running config with ``copy file: running-config``, then save.
+        UNTESTED on a live cEOS: commands per Arista's CLI guide."""
+        lines = [ln.rstrip() for ln in config.splitlines() if ln.strip()]
+        if not lines or any(_EOS_REFUSED.match(ln) or any(ord(c) < 32 for c in ln) for ln in lines):
+            raise ValueError("EOS configuration accepts only configuration lines (no shell or script commands)")
+        cli = list(KINDS["eos"].console_cmd)
+        for _ in range(int(KINDS["eos"].boot_timeout_s / 2)):
+            if self._exec(container, [*cli, "-c", "show version"])[0] == 0:
+                break
+            time.sleep(2)
+        else:
+            raise RuntimeError("EOS did not finish booting")
+        staged = f"/tmp/.netgeo-{uuid.uuid4().hex}.cfg"
+        try:
+            self._put_file(container, staged, "\n".join(lines) + "\n")
+            code, out = self._exec(container, [*cli, "-c", f"copy file:{staged} running-config"])
+            if code or re.search(r"(?m)^\s*(%|>.*(invalid|incomplete))", out, re.IGNORECASE):
+                raise RuntimeError("EOS rejected configuration")
+            if self._exec(container, [*cli, "-c", "write memory"])[0]:
+                raise RuntimeError("EOS could not save the configuration")
+            return {"applied": True, "saved": True}
+        finally:
+            self._exec(container, ["rm", "-f", staged])
+
     async def command(self, node_id: str, command: str) -> str:
         return await asyncio.to_thread(self._command, node_id, command)
 
@@ -957,7 +994,8 @@ class PodmanAdaptor(EmulationAdaptor):
             return
         # Hot-plug only once SR Linux is up: ports present while it boots crash its datapath
         # (sr_xdp_lc SRL_ASSERT in pkt_buf.c, live-proved); ports added afterwards are picked up.
-        await asyncio.to_thread(self._srl_wait_ready, container)
+        if (container.labels or {}).get("netgeo.kind") == "srl":
+            await asyncio.to_thread(self._srl_wait_ready, container)
         response = self._get_client().api.post(
             f"/networks/{network.name}/connect",
             data=json.dumps({"container": container.id, "static_ips": [ip], "interface_name": linux_name}),

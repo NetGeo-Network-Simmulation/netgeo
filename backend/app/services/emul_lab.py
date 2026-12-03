@@ -1,4 +1,4 @@
-"""Persistent NOS containers (FRR, BIRD, OVS, VyOS, SR Linux) for one active pure-emulation project lab."""
+"""Persistent NOS containers (FRR, BIRD, OVS, VyOS, SR Linux, cEOS) for one active pure-emulation project lab."""
 from __future__ import annotations
 
 import asyncio
@@ -331,6 +331,8 @@ class EmulLabManager:
                     InterfaceModel(id=b.id, node_id=b_node.id, name=b_name),
                     **({"segment_addresses": members} if members else {}),
                 )
+            if any(KINDS[str(n.nos)].start_after_links for n in topo.nodes if str(n.nos) in KINDS):
+                await adaptor.start_deferred()
         except QuotaExceeded as exc:
             await self._destroy(pid)
             raise EmulQuotaExceeded(str(exc)) from exc
