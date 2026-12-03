@@ -23,11 +23,14 @@ import socket
 import subprocess
 import time
 import tty
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from engine.emulation.adaptor import EmulatedNodeHandle, EmulationAdaptor, EmulationStatus
+from engine.emulation.adaptor import (
+    EmulatedNodeHandle,
+    EmulationAdaptor,
+    EmulationStatus,
+)
 from engine.emulation.vm_images import ImageFacts, run_tool, still_same
 from engine.emulation.vm_kinds import VM_KINDS, dynamips_layout
 from engine.emulation.vm_relay import PCAP_HEADER, Capture, PortKey, Relay
@@ -65,6 +68,8 @@ class VmSpec:
     slots: list[str | None] = field(default_factory=list)
     wics: list[str] = field(default_factory=list)
     idle_pc: str | None = None
+    owner: str = ""
+    max_file_bytes: int = 0  # largest file the VM may write (0 = no limit)
 
 
 @dataclass(slots=True)
@@ -75,8 +80,7 @@ class Vm:
     run_dir: Path
     ports: int
     argv: list[str]
-    error: str = ""
-    stopping: bool = False
+    started: float = field(default_factory=time.monotonic)
 
 
 def vm_id(node_id: str) -> str:
@@ -99,7 +103,7 @@ def start_ticks(pid: int) -> str | None:
 
 def _bwrap_works(path: str) -> bool:
     with contextlib.suppress(OSError, subprocess.SubprocessError):
-        return subprocess.run([path, "--unshare-all", "--die-with-parent", "--ro-bind", "/", "/", "true"],  # noqa: S603
+        return subprocess.run([path, "--unshare-all", "--die-with-parent", "--ro-bind", "/", "/", "true"],
                               capture_output=True, timeout=10, check=False).returncode == 0
     return False
 
@@ -130,8 +134,7 @@ def bwrap_argv(bwrap: str, argv: list[str], ro: list[str], rw: list[str], chdir:
 
 
 def available_mb() -> int | None:
-    with contextlib.suppress(OSError, ValueError, StopIteration):
-        with open("/proc/meminfo") as fh:
+    with contextlib.suppress(OSError, ValueError, StopIteration), open("/proc/meminfo") as fh:
             return int(next(line for line in fh if line.startswith("MemAvailable:")).split()[1]) // 1024
     return None
 
@@ -148,14 +151,12 @@ class VmAdaptor(EmulationAdaptor):
     binary = ""
 
     def __init__(self, run_root: Path, data_root: Path, relay: Relay, binary: str | None = None,
-                 max_disk_bytes: int = 0, bwrap: str | None = None) -> None:
+                 bwrap: str | None = None) -> None:
         self.run_root, self.data_root, self.relay = run_root, data_root, relay
         self.program = binary or shutil.which(self.binary)
-        self.max_disk_bytes = max_disk_bytes
         self.bwrap = bwrap
         self.vms: dict[str, Vm] = {}
         self._specs: dict[str, VmSpec] = {}
-        self.on_exit: Callable[[str], None] | None = None
 
     # --- paths ---------------------------------------------------------------------------------
     def data_dir(self, node_id: str) -> Path:
@@ -236,7 +237,7 @@ class VmAdaptor(EmulationAdaptor):
                     raise VmError("this device has a saved disk made from another image (or the image file changed); "
                                   "erase the saved disk first", "VM_DISK_MISMATCH")
         self.prepare_disk(node_id, spec, data)
-        meta.write_text(json.dumps({"image": spec.image.identity, "node": node_id}))
+        meta.write_text(json.dumps({"image": spec.image.identity, "node": node_id, "owner": spec.owner}))
         meta.chmod(0o600)
 
     def _wrap(self, argv: list[str], spec: VmSpec, run: Path, data: Path) -> list[str]:
@@ -250,12 +251,12 @@ class VmAdaptor(EmulationAdaptor):
         full = self._wrap(argv, spec, run, data)
         prlimit = shutil.which("prlimit")
         if prlimit:
-            limit = f"--fsize={self.max_disk_bytes}" if self.max_disk_bytes else "--fsize"
-            full = [prlimit, "--core=0", *([limit] if self.max_disk_bytes else []), "--", *full]
+            limit = [f"--fsize={spec.max_file_bytes}"] if spec.max_file_bytes else []
+            full = [prlimit, "--core=0", *limit, "--", *full]
         err = os.open(run / "err", os.O_CREAT | os.O_RDWR | os.O_CLOEXEC | os.O_NOFOLLOW, 0o600)
         try:
             # restore_signals=False keeps SIGXFSZ ignored, so the disk limit is a write error, not a crash.
-            proc = subprocess.Popen(full, stdin=stdio if stdio is not None else subprocess.DEVNULL,  # noqa: S603
+            proc = subprocess.Popen(full, stdin=stdio if stdio is not None else subprocess.DEVNULL,
                                     stdout=stdio if stdio is not None else err, stderr=err if stdio is None else stdio,
                                     cwd=data, env={"PATH": "/usr/bin:/bin", "TERM": "xterm", "LANG": "C"},
                                     start_new_session=True, close_fds=True, restore_signals=False)
@@ -294,7 +295,6 @@ class VmAdaptor(EmulationAdaptor):
         vm = self.vms.get(node_id)
         if vm is None:
             return
-        vm.stopping = True
         await self._graceful(vm)
         await asyncio.to_thread(self._kill, node_id)
 
@@ -471,9 +471,8 @@ class QemuAdaptor(VmAdaptor):
                "sata": ["-device", "ich9-ahci,id=ahci0", "-device", "ide-hd,drive=disk0,bus=ahci0.0,bootindex=1"]}
         argv += bus[spec.disk_bus]
         for nic in range(spec.nics):
-            argv += ["-netdev", f"dgram,id=n{nic},local.type=unix,local.path={run}/n{nic}.v,"
-                                f"remote.type=unix,remote.path={run}/n{nic}.r",
-                     "-device", f"{spec.nic_model},netdev=n{nic},id=nic{nic},mac={node_mac(node_id, nic)},romfile="]
+            ends = f"local.type=unix,local.path={run}/n{nic}.v,remote.type=unix,remote.path={run}/n{nic}.r"
+            argv += ["-netdev", f"dgram,id=n{nic},{ends}", "-device", f"{spec.nic_model},netdev=n{nic},id=nic{nic},mac={node_mac(node_id, nic)},romfile="]
         return argv
 
     async def _wait_console(self, vm: Vm) -> None:
@@ -608,14 +607,14 @@ class DynamipsAdaptor(VmAdaptor):
 
 
 # --- crash recovery -------------------------------------------------------------------------------
-def reap_orphans(run_root: Path) -> int:
-    """Kill VMs a crashed NetGeo left behind. A process is only touched when its pid *and* start time match
+def reap_orphans(run_root: Path, keep: frozenset[str] = frozenset()) -> int:
+    """Kill VMs a crashed NetGeo left behind (``keep``: our own live ones). A process is only touched when its pid *and* start time match
     what we recorded and it still names the runtime folder in its command line."""
     count = 0
     if not run_root.is_dir() or run_root.is_symlink() or run_root.stat().st_uid != os.getuid():
         return 0
     for run in run_root.iterdir():
-        if not re.fullmatch(r"[0-9a-f]{12}", run.name) or run.is_symlink():
+        if not re.fullmatch(r"[0-9a-f]{12}", run.name) or run.is_symlink() or run.name in keep:
             continue
         with contextlib.suppress(OSError, ValueError, KeyError, TypeError):
             record = json.loads((run / "pid").read_text())
@@ -629,4 +628,4 @@ def reap_orphans(run_root: Path) -> int:
 
 
 __all__ = ["PCAP_HEADER", "DynamipsAdaptor", "QemuAdaptor", "SerialExec", "Vm", "VmAdaptor", "VmError", "VmSpec",
-           "available_mb", "bwrap_argv", "bwrap_path", "reap_orphans"]
+           "available_mb", "bwrap_argv", "bwrap_path", "reap_orphans", "vm_id"]

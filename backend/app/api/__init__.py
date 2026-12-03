@@ -40,6 +40,7 @@ from app.api import (
     twin,
     ui_prefs,
     update,
+    vms,
     wireless,
 )
 from app.api.deps import get_current_user
@@ -80,3 +81,4 @@ api_router.include_router(education.router, dependencies=_require_auth)   # NG-E
 api_router.include_router(maps.router, dependencies=_require_auth)   # OFFLINE-MAP-1
 api_router.include_router(admin.router, dependencies=_require_auth)   # N-7
 api_router.include_router(emulation_images.router, dependencies=_require_auth)   # BYOI
+api_router.include_router(vms.router, dependencies=_require_auth)                # VM nodes

@@ -18,9 +18,20 @@ from app.models.schemas import NODE_UI_ONLY_FIELDS
 from app.services import wireless as wsvc
 from app.services.events import get_bus
 from app.services.netlab import get_lab_manager
-from app.store import MemoryRepository, NotFound
+from app.store import MemoryRepository, NotFound, get_repo
 
 logger = logging.getLogger("netgeo.notify")
+
+
+async def _sync_vms(repo: MemoryRepository, project_id: str) -> None:
+    """Running VMs follow the topology (cables, deleted or powered-off devices) without a restart."""
+    from app.services.vm_lab import get_vm_lab
+    try:
+        await get_vm_lab().sync(await repo.topology(project_id))
+    except NotFound:
+        await get_vm_lab().stop_project(project_id)
+    except Exception:  # pragma: no cover - never fail the user's edit
+        logger.exception("VM sync failed for %s", project_id)
 
 
 async def _publish_plan(repo: MemoryRepository, project_id: str) -> None:
@@ -41,6 +52,7 @@ async def node_changed(repo: MemoryRepository, node: Node, fields: set[str] | No
         from app.services.emul_lab import get_emul_lab_manager
         await get_emul_lab_manager().destroy(node.project_id)
         get_lab_manager().invalidate(node.project_id)  # stops a Play on the stale lab
+        await _sync_vms(repo, node.project_id)
     try:
         get_bus().publish(
             {"type": "node.updated", "node": node.model_dump(mode="json")},
@@ -57,6 +69,7 @@ async def node_removed(repo: MemoryRepository, project_id: str, node_id: str) ->
     from app.services.emul_lab import get_emul_lab_manager
     await get_emul_lab_manager().destroy(project_id)
     get_lab_manager().invalidate(project_id)
+    await _sync_vms(repo, project_id)
     try:
         get_bus().publish(
             {"type": "node.deleted", "node_id": node_id}, project_id
@@ -70,6 +83,7 @@ async def link_changed(repo: MemoryRepository, link: Link) -> None:
     from app.services.emul_lab import get_emul_lab_manager
     await get_emul_lab_manager().destroy(link.project_id)
     get_lab_manager().invalidate(link.project_id)
+    await _sync_vms(repo, link.project_id)
     try:
         get_bus().publish(
             {"type": "link.updated", "link": link.model_dump(mode="json")},
@@ -84,6 +98,7 @@ async def link_removed(project_id: str | None, link_id: str) -> None:
         from app.services.emul_lab import get_emul_lab_manager
         await get_emul_lab_manager().destroy(project_id)
         get_lab_manager().invalidate(project_id)
+        await _sync_vms(get_repo(), project_id)
     try:
         get_bus().publish({"type": "link.deleted", "link_id": link_id}, project_id)
     except Exception:  # pragma: no cover

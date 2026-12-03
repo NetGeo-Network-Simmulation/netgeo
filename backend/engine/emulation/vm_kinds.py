@@ -48,8 +48,8 @@ class VmKind:
         return [*fixed, *(last.format(n=self.first + i) for i in range(count - len(fixed)))]
 
 
-_JUNOS = dict(engine="qemu", nos="junos", ram_mb=5120, vcpus=4, nics=11, ports=("fxp0", "ge-0/0/{n}"), nested=True,
-              vendor_url="https://www.juniper.net/us/en/dm/vjunos-labs.html")
+_JUNOS = {"engine": "qemu", "nos": "junos", "ram_mb": 5120, "vcpus": 4, "nics": 11, "ports": ("fxp0", "ge-0/0/{n}"),
+          "nested": True, "vendor_url": "https://www.juniper.net/us/en/dm/vjunos-labs.html"}
 
 VM_KINDS: dict[str, VmKind] = {
     "qemu": VmKind("Generic QEMU VM", "qemu", "forgeos", 1024, ports=("eth{n}",)),
@@ -57,9 +57,14 @@ VM_KINDS: dict[str, VmKind] = {
     # doc: RAM >= 256 MB for RouterOS 7, recommended 1024 MiB; virtio/e1000/vmxnet3 NICs; IDE/SATA/virtio disks.
     # Port naming ether1.. is the RouterOS default.
     "chr": VmKind("MikroTik RouterOS CHR", "qemu", "routeros", 1024, nics=8, ports=("ether{n}",), first=1,
-                  vendor_url="https://mikrotik.com/download",
+                  vendor_url="https://help.mikrotik.com/docs/spaces/ROS/pages/18350234/Cloud+Hosted+Router+CHR",
                   doc="https://help.mikrotik.com/docs/spaces/ROS/pages/18350234/Cloud+Hosted+Router+CHR",
                   verified=True, note="Without a licence each interface uploads at 1 Mbit/s."),
+    # Measured: RouterOS 7.24.7 x86 installed disk boots to its serial login with IDE + e1000 (a virtio disk is
+    # refused by its own installer: no hardware id).
+    "routeros-x86": VmKind("MikroTik RouterOS x86", "qemu", "routeros", 512, nic_model="e1000", nics=4, disk_bus="ide",
+                           ports=("ether{n}",), first=1, vendor_url="https://help.mikrotik.com/docs/spaces/ROS/pages/18350234/Cloud+Hosted+Router+CHR", verified=True,
+                           note="Runs for 24 hours without a licence."),
     # doc (search result of the KVM deployment guide): 5 GB and four cores minimum, VT-x.
     # UNVERIFIED: the NIC order (first NIC = fxp0, then ge-0/0/0..) is the common lab recipe, not read on that page.
     "vjunos-switch": VmKind("Juniper vJunos-switch", doc="https://www.juniper.net/documentation/us/en/software/vjunos/"
@@ -69,7 +74,7 @@ VM_KINDS: dict[str, VmKind] = {
     # UNVERIFIED: Arista's page could not be read; values are the usual lab ones.
     "veos": VmKind("Arista vEOS-lab", "qemu", "eos", 2048, vcpus=2, nic_model="e1000", nics=9, disk_bus="ide",
                    ports=("Management1", "Ethernet{n}"), first=1,
-                   vendor_url="https://www.arista.com/en/support/software-download"),
+                   vendor_url="https://www.arista.com/en/support"),
     # doc: permanent trial = 1 CPU, 2 GB, 3 interfaces. UNVERIFIED: virtio and the port1.. naming order.
     "fortigate": VmKind("Fortinet FortiGate-VM", "qemu", "forgeos", 2048, nics=3, ports=("port{n}",), first=1,
                         vendor_url="https://support.fortinet.com/",

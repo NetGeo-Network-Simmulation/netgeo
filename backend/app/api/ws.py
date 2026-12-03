@@ -28,6 +28,7 @@ from app.services import panel as panel_service
 from app.services import wireless as wsvc
 from app.services.emul_lab import get_emul_lab_manager
 from app.services.events import get_bus
+from app.services.vm_lab import VmRefused
 from app.store import NotFound, get_repo
 from engine.netstack.cli.dialects import canonical_nos, dialect_banner
 
@@ -229,6 +230,8 @@ async def _run_pty(ws: WebSocket, repo, node, msg: dict, pty_ok: bool) -> None:
             raise ValueError("node no longer belongs to project")
         session = await get_emul_lab_manager().open_pty(topo, node.id, *_term_size(msg))
     except Conflict as exc:
+        return await refuse(exc.message)
+    except VmRefused as exc:  # our own plain text: stopped, not yours
         return await refuse(exc.message)
     except Exception as exc:  # noqa: BLE001 - podman/socket/lease trouble must degrade, never crash the console
         logger.warning("PTY open failed for node=%s: %s", node.id, type(exc).__name__)

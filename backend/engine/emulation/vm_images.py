@@ -32,11 +32,11 @@ class ImageFacts:
     fmt: str  # raw | qcow2 | vmdk | ios
     size: int
     virtual_size: int
-    identity: str  # dev:inode:size:mtime; a changed file must be added again
+    identity: str  # inode:size:mtime (no device number: it changes between boots); a changed file must be added again
 
 
 def _identity(st: os.stat_result) -> str:
-    return f"{st.st_dev}:{st.st_ino}:{st.st_size}:{st.st_mtime_ns}"
+    return f"{st.st_ino}:{st.st_size}:{st.st_mtime_ns}"
 
 
 def resolve_path(path: str, image_dir: str = "", forbidden: tuple[str, ...] = ()) -> tuple[str, os.stat_result]:
@@ -119,7 +119,7 @@ def run_tool(argv: list[str], timeout: float = 30, pass_fds: tuple[int, ...] = (
     """Run a helper (argv list, no shell) with CPU/memory limits; returns stdout or raises RuntimeError."""
     limits = [shutil.which("prlimit") or "", "--as=2147483648", "--cpu=60", "--"]
     try:
-        done = subprocess.run([*(limits if limits[0] else []), *argv], capture_output=True, timeout=timeout,  # noqa: S603
+        done = subprocess.run([*(limits if limits[0] else []), *argv], capture_output=True, timeout=timeout,
                               stdin=subprocess.DEVNULL, pass_fds=pass_fds, check=False)
     except FileNotFoundError:
         raise RuntimeError(f"{os.path.basename(argv[0])} is not installed") from None
