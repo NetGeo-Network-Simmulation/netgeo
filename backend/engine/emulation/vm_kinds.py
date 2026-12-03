@@ -108,7 +108,8 @@ class DynamipsPlatform:
     wics: tuple[str, ...] = ()
 
 
-# Built-in slot-0 modules per chassis are the GNS3 defaults; UNVERIFIED against a running image.
+# Built-in slot-0 modules: the real dynamips 0.2.23 opened exactly these Ethernet ports for every platform and most
+# chassis (run with a stub file, no router image).
 PLATFORMS: dict[str, DynamipsPlatform] = {
     "c1700": DynamipsPlatform("1700", 1, (), {"1710": "C1710-MB-1FE-1E", **dict.fromkeys(
         ("1720", "1721", "1750", "1751", "1760"), "C1700-MB-1ETH")}, "1720", ("WIC-1T", "WIC-2T", "WIC-1ENET")),
@@ -133,7 +134,6 @@ for _p, _ram in (("c1700", 128), ("c2600", 128), ("c2691", 192), ("c3600", 192),
                           "about/legal/cloud-and-software/end_user_license_agreement.html",
                           note="You need your own licence for the image; NetGeo has only tested this with a stand-in.")
 
-WIC_ETH = {"WIC-1ENET": 1}
 _IDLE_PC = re.compile(r"0x[0-9a-f]{8,16}")
 
 

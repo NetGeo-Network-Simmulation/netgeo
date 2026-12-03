@@ -339,6 +339,13 @@ async def test_dynamips_argv_console_nvram_and_idle_pc(rig):
     assert rig.dyn.running("r1")
 
 
+def test_dynamips_c7200_names_its_io_card(rig):
+    ios = check_ios(str(ios_image(rig.tmp / "i")))
+    argv = rig.dyn.build_argv("r", rig.spec(kind="c7200", image=ios, slots=[None, "PA-4E"]), rig.run, rig.tmp)
+    assert argv[argv.index("-p") + 1] == "0:0:C7200-IO-FE" and "1:0:PA-4E" in argv
+    assert sum(a == "-s" for a in argv) == 5
+
+
 async def test_dynamips_without_a_sandbox_is_refused(rig):
     rig.dyn.bwrap = None
     with pytest.raises(VmError, match="bubblewrap"):

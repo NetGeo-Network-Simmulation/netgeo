@@ -250,7 +250,7 @@ class VmAdaptor(EmulationAdaptor):
 
     def _check_meta_and_disk(self, node_id: str, spec: VmSpec, data: Path) -> None:
         meta = self._meta(node_id)
-        if meta.exists():
+        if self.name == "qemu" and meta.exists():  # an overlay is worthless on another base; NVRAM is not
             with contextlib.suppress(ValueError, OSError):
                 old = json.loads(meta.read_text()).get("image")
                 if old and old != spec.image.identity:
@@ -592,7 +592,8 @@ class DynamipsAdaptor(VmAdaptor):
         if spec.idle_pc:
             argv += ["--idle-pc", spec.idle_pc]
         for slot, module in modules:
-            if not (slot == 0 and module == plat.chassis[chassis]):  # the built-in one is there already
+            # The built-in module is there already, except the c7200's I/O card (measured with dynamips 0.2.23).
+            if not (slot == 0 and module == plat.chassis[chassis]) or spec.kind == "c7200":
                 argv += ["-p", f"{slot}:0:{module}"]
         for i, wic in enumerate(wics):  # WIC sub-slots are 16, 32, 48 (dynamips numbering)
             argv += ["-p", f"0:{16 * (i + 1)}:{wic}"]
