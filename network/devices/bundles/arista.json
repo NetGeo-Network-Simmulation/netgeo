@@ -93,7 +93,7 @@
   "nos_profile": {
     "targets": [
       {
-        "byoi_kind": null,
+        "byoi_kind": "eos",
         "dialect_id": "eos",
         "dialect_level": "deep",
         "nos_id": "eos",
