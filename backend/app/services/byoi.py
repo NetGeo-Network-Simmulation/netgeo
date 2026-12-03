@@ -95,6 +95,8 @@ def check_vm_image(kind: str, path: str) -> ImageFacts:
         return check_disk(path, shutil.which("qemu-img"), settings.NETGEO_VM_IMAGE_DIR, own, wrap=sandboxed)
     except ImageRejected as exc:
         raise ByoiRefused(str(exc), code="VM_IMAGE_REJECTED") from None
+    except OSError:  # its text would carry the full path
+        raise ByoiRefused("the image file could not be read", code="VM_IMAGE_REJECTED") from None
 
 
 def lookup_image(ref: str) -> tuple[str, str]:

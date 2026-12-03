@@ -194,10 +194,10 @@ class VmLab:
         """(node id, owner, bytes) of every saved disk."""
         out = []
         root = self.data_root()
-        for path in sorted(root.iterdir()) if root.is_dir() else []:
+        for path in sorted(root.glob("*.json")) if root.is_dir() else []:
             try:
-                meta = json.loads((path / "vm.json").read_text())
-                out.append((str(meta["node"]), str(meta.get("owner", "")), _tree_bytes(path)))
+                meta = json.loads(path.read_text())
+                out.append((str(meta["node"]), str(meta.get("owner", "")), _tree_bytes(path.with_suffix(""))))
             except (OSError, ValueError, KeyError):
                 continue
         return out
@@ -256,9 +256,9 @@ class VmLab:
                 self._drop(node_id)
                 self._errors[node_id] = str(exc)
                 raise VmRefused(str(exc), code=exc.code) from None
-            except OSError as exc:
+            except OSError:
                 self._drop(node_id)
-                raise VmRefused("The VM could not be started.", code="VM_FAILED") from exc
+                raise VmRefused("The VM could not be started.", code="VM_FAILED") from None
             byoi.audit.info("vm.start user=%s kind=%s vm=%s", user, v.kind, vm_id(node_id))
         await self.sync(topo)
         return self.status(topo, node_id)
@@ -314,6 +314,7 @@ class VmLab:
         if node_id in self._live():
             raise VmRefused("Stop the VM before erasing its disk.", code="VM_RUNNING")
         await asyncio.to_thread(shutil.rmtree, self.data_root() / vm_id(node_id), True)
+        (self.data_root() / f"{vm_id(node_id)}.json").unlink(missing_ok=True)
 
     async def stop_project(self, project_id: str) -> None:
         for node_id in [n for n, p in self._project.items() if p == project_id]:

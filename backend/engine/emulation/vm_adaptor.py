@@ -19,6 +19,7 @@ import re
 import shutil
 import signal
 import socket
+import stat
 import subprocess
 import time
 from dataclasses import dataclass, field
@@ -38,7 +39,6 @@ from engine.netstack.device import Device
 logger = logging.getLogger(__name__)
 
 DISK_NAME = "disk.qcow2"
-META_NAME = "vm.json"
 CONSOLE_WAIT_S = 5.0
 SANDBOX = "on,obsolete=deny,elevateprivileges=deny,spawn=deny,resourcecontrol=deny"
 
@@ -97,6 +97,20 @@ def start_ticks(pid: int) -> str | None:
         return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[19]
     except (OSError, IndexError):
         return None
+
+
+def connect_socket(path: Path) -> socket.socket:
+    """Connect to a VM's own socket; never through a link it may have planted."""
+    if not stat.S_ISSOCK(path.lstat().st_mode):
+        raise OSError("not a socket")
+    sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        sock.settimeout(3)
+        sock.connect(str(path))
+    except OSError:
+        sock.close()
+        raise
+    return sock
 
 
 def _bwrap_works(path: str) -> bool:
@@ -163,6 +177,13 @@ class VmAdaptor(EmulationAdaptor):
     def run_dir(self, node_id: str) -> Path:
         return self.run_root / vm_id(node_id)
 
+    # What NetGeo itself reads later lives beside those folders, where the VM process cannot write or plant a link.
+    def _meta(self, node_id: str) -> Path:
+        return self.data_root / f"{vm_id(node_id)}.json"
+
+    def _record(self, node_id: str, what: str) -> Path:
+        return self.run_root / f"{vm_id(node_id)}.{what}"
+
     @staticmethod
     def _private(path: Path) -> Path:
         path.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -207,6 +228,7 @@ class VmAdaptor(EmulationAdaptor):
         if not still_same(spec.image.path, spec.image.identity):
             raise VmError("the image file was moved or changed after it was added; add it again", "VM_IMAGE_CHANGED")
         self._forget(node_id)
+        self._private(self.data_root)
         data = self._private(self.data_dir(node_id))
         await asyncio.to_thread(self._check_meta_and_disk, node_id, spec, data)
         self._private(self.run_root)
@@ -227,7 +249,7 @@ class VmAdaptor(EmulationAdaptor):
                                   meta={"kind": spec.kind})
 
     def _check_meta_and_disk(self, node_id: str, spec: VmSpec, data: Path) -> None:
-        meta = data / META_NAME
+        meta = self._meta(node_id)
         if meta.exists():
             with contextlib.suppress(ValueError, OSError):
                 old = json.loads(meta.read_text()).get("image")
@@ -235,8 +257,13 @@ class VmAdaptor(EmulationAdaptor):
                     raise VmError("this device has a saved disk made from another image (or the image file changed); "
                                   "erase the saved disk first", "VM_DISK_MISMATCH")
         self.prepare_disk(node_id, spec, data)
-        meta.write_text(json.dumps({"image": spec.image.identity, "node": node_id, "owner": spec.owner}))
-        meta.chmod(0o600)
+        self._write(meta, {"image": spec.image.identity, "node": node_id, "owner": spec.owner})
+
+    @staticmethod
+    def _write(path: Path, data: dict) -> None:
+        fd = os.open(path, os.O_CREAT | os.O_WRONLY | os.O_TRUNC | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+        with os.fdopen(fd, "w") as fh:
+            json.dump(data, fh)
 
     def _wrap(self, argv: list[str], spec: VmSpec, run: Path, data: Path) -> list[str]:
         if not self.bwrap:
@@ -251,7 +278,7 @@ class VmAdaptor(EmulationAdaptor):
         if prlimit:
             limit = [f"--fsize={spec.max_file_bytes}"] if spec.max_file_bytes else []
             full = [prlimit, "--core=0", *limit, "--", *full]
-        err = os.open(run / "err", os.O_CREAT | os.O_RDWR | os.O_CLOEXEC | os.O_NOFOLLOW, 0o600)
+        err = os.open(self._record(node_id, "err"), os.O_CREAT | os.O_RDWR | os.O_TRUNC | os.O_CLOEXEC | os.O_NOFOLLOW, 0o600)
         try:
             # restore_signals=False keeps SIGXFSZ ignored, so the disk limit is a write error, not a crash.
             proc = subprocess.Popen(full, stdin=stdio if stdio is not None else subprocess.DEVNULL,
@@ -265,7 +292,7 @@ class VmAdaptor(EmulationAdaptor):
             if stdio is not None:
                 os.close(stdio)
         vm = self.vms[node_id] = Vm(node_id, spec, proc, run, ports, argv)
-        (run / "pid").write_text(json.dumps({"pid": proc.pid, "start": start_ticks(proc.pid)}))
+        self._write(self._record(node_id, "pid"), {"pid": proc.pid, "start": start_ticks(proc.pid)})
         if extra is not None:
             self.relay.add_console(node_id, extra, strip=b"\x1d")
         logger.info("vm started kind=%s vm=%s", spec.kind, vm_id(node_id))
@@ -278,7 +305,7 @@ class VmAdaptor(EmulationAdaptor):
         """Why a VM process ended, in plain words."""
         tail = ""
         with contextlib.suppress(OSError):
-            tail = (vm.run_dir / "err").read_bytes()[-4000:].decode(errors="replace")
+            tail = self._record(vm.node_id, "err").read_bytes()[-4000:].decode(errors="replace")
         tail += self.relay.console_text(vm.node_id)[-2000:].decode(errors="replace") if self.name == "dynamips" else ""
         low = tail.lower()
         if "/dev/kvm" in low or "kvm" in low and ("permission denied" in low or "no such file" in low):
@@ -318,6 +345,8 @@ class VmAdaptor(EmulationAdaptor):
         for key in [k for k in self.relay.ports if k[0] == node_id]:
             self.relay.remove_port(key)
         shutil.rmtree(self.run_dir(node_id), ignore_errors=True)
+        for what in ("pid", "err"):
+            self._record(node_id, what).unlink(missing_ok=True)
 
     async def destroy(self, node_id: str) -> None:
         """Stop the VM. Its saved disk stays (deleting a device can be undone); see :meth:`erase_disk`."""
@@ -327,6 +356,7 @@ class VmAdaptor(EmulationAdaptor):
         if self.running(node_id):
             raise VmError("stop the VM before erasing its disk", "VM_RUNNING")
         shutil.rmtree(self.data_dir(node_id), ignore_errors=True)
+        self._meta(node_id).unlink(missing_ok=True)
 
     async def reload(self, node_id: str) -> None:
         if not self.running(node_id):
@@ -480,11 +510,9 @@ class QemuAdaptor(VmAdaptor):
         while time.monotonic() < deadline:
             if vm.proc.poll() is not None:
                 raise self.failure(vm)
-            sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
             try:
-                sock.connect(str(vm.run_dir / "con"))
+                sock = connect_socket(vm.run_dir / "con")
             except OSError:
-                sock.close()
                 await asyncio.sleep(0.05)
                 continue
             self.relay.add_console(vm.node_id, sock.detach())
@@ -493,9 +521,8 @@ class QemuAdaptor(VmAdaptor):
 
     def qmp(self, vm: Vm, command: str, **arguments) -> dict:
         """One QMP command. Never user text: ``command`` and arguments come from this module."""
-        with contextlib.closing(socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)) as sock:
+        with contextlib.closing(connect_socket(vm.run_dir / "qmp")) as sock:
             sock.settimeout(3)
-            sock.connect(str(vm.run_dir / "qmp"))
             with sock.makefile("rw", encoding="utf-8") as fh:
                 fh.readline()  # greeting
                 for body in ({"execute": "qmp_capabilities"}, {"execute": command, "arguments": arguments}):
@@ -616,17 +643,21 @@ def reap_orphans(run_root: Path, keep: frozenset[str] = frozenset()) -> int:
     count = 0
     if not run_root.is_dir() or run_root.is_symlink() or run_root.stat().st_uid != os.getuid():
         return 0
-    for run in run_root.iterdir():
-        if not re.fullmatch(r"[0-9a-f]{12}", run.name) or run.is_symlink() or run.name in keep:
+    for record_path in run_root.glob("*.pid"):
+        name = record_path.stem
+        if not re.fullmatch(r"[0-9a-f]{12}", name) or record_path.is_symlink() or name in keep:
             continue
+        run = run_root / name
         with contextlib.suppress(OSError, ValueError, KeyError, TypeError):
-            record = json.loads((run / "pid").read_text())
+            record = json.loads(record_path.read_text())
             pid = int(record["pid"])
             if pid > 1 and record["start"] and start_ticks(pid) == record["start"] and (
                     str(run).encode() in Path(f"/proc/{pid}/cmdline").read_bytes()):
                 os.killpg(pid, signal.SIGKILL)
                 count += 1
         shutil.rmtree(run, ignore_errors=True)
+        for what in ("pid", "err"):
+            (run_root / f"{name}.{what}").unlink(missing_ok=True)
     return count
 
 

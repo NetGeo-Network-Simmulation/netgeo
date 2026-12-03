@@ -12,6 +12,7 @@ import errno
 import os
 import selectors
 import socket
+import stat
 import struct
 import threading
 import time
@@ -42,6 +43,7 @@ class Capture:
 class Port:
     def __init__(self, sock: socket.socket | None = None, remote: str = "", fd: int = -1) -> None:
         self.sock, self.remote, self.fd = sock, remote, fd
+        self.connected = False
         self.peer: Port | None = None
         self.capture: Capture | None = None
         self.rx = self.tx = self.drops = 0  # rx = frames the VM sent
@@ -54,7 +56,12 @@ class Port:
 
     def send(self, frame: bytes) -> None:
         try:
-            self.sock.sendto(frame, self.remote) if self.sock else os.write(self.fd, frame)
+            if self.sock and not self.connected:  # pinned to the VM's own socket: a link planted later is not followed
+                if not stat.S_ISSOCK(os.lstat(self.remote).st_mode):
+                    raise OSError("not a socket")
+                self.sock.connect(self.remote)
+                self.connected = True
+            self.sock.send(frame) if self.sock else os.write(self.fd, frame)
             self.tx += 1
         except OSError:  # peer not up yet, or its queue is full: Ethernet drops
             self.drops += 1

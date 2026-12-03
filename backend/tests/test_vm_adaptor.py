@@ -211,7 +211,8 @@ async def test_a_guest_that_ignores_shutdown_is_killed(rig, monkeypatch):
 ])
 async def test_start_failures_are_plain(rig, stderr, code):
     data = rig.qemu.data_dir("n1")
-    data.mkdir(parents=True, mode=0o700)
+    data.parent.mkdir(mode=0o700)
+    data.mkdir(mode=0o700)
     (data / "fail").write_text(stderr)
     with pytest.raises(VmError) as err:
         await rig.start()
@@ -269,16 +270,12 @@ async def test_orphans_are_killed_and_strangers_are_not(rig):
     orphan = rig.qemu.vms["n1"].proc
     stranger = subprocess.Popen(["sleep", "60"], start_new_session=True)
     try:
-        fake = rig.run / "0123456789ab"
-        fake.mkdir()
-        (fake / "pid").write_text(json.dumps({"pid": stranger.pid, "start": start_ticks(stranger.pid)}))  # not our command
-        reused = rig.run / "ba9876543210"
-        reused.mkdir()
-        (reused / "pid").write_text(json.dumps({"pid": stranger.pid, "start": "1"}))  # pid reused by someone else
-        for junk in ("{", json.dumps({"pid": 1, "start": "x"}), json.dumps([])):
-            d = rig.run / f"{abs(hash(junk)) % 16**12:012x}"
-            d.mkdir(exist_ok=True)
-            (d / "pid").write_text(junk)
+        for name, record in (
+            ("0123456789ab", json.dumps({"pid": stranger.pid, "start": start_ticks(stranger.pid)})),  # not our command
+            ("ba9876543210", json.dumps({"pid": stranger.pid, "start": "1"})),  # pid reused by someone else
+            ("000000000001", "{"), ("000000000002", json.dumps({"pid": 1, "start": "x"})), ("000000000003", "[]"),
+        ):
+            (rig.run / f"{name}.pid").write_text(record)
         assert reap_orphans(rig.run, frozenset({vm_id("n1")})) == 0  # live ones of this process are kept
         assert orphan.poll() is None
         assert reap_orphans(rig.run) == 1
@@ -287,6 +284,28 @@ async def test_orphans_are_killed_and_strangers_are_not(rig):
     finally:
         stranger.kill()
         stranger.wait()
+
+
+async def test_links_planted_by_a_vm_are_not_followed(rig):
+    """A compromised VM process can write its own folders: nothing NetGeo writes or connects to may follow that."""
+    await rig.start()
+    victim = rig.tmp / "victim"
+    victim.write_text("mine")
+    for folder in (rig.qemu.run_dir("n1"), rig.qemu.data_dir("n1")):
+        for name in ("pid", "err", "vm.json", "x.json"):
+            (folder / name).symlink_to(victim)
+    (rig.qemu.run_dir("n1") / "qmp").unlink()
+    (rig.qemu.run_dir("n1") / "qmp").symlink_to(rig.qemu.run_dir("n1") / "con")
+    with pytest.raises(OSError, match="not a socket"):
+        rig.qemu.qmp(rig.qemu.vms["n1"], "quit")
+    port = rig.relay.ports[("n1", 0)]
+    os.unlink(port.remote)
+    os.symlink("/run/systemd/notify", port.remote)
+    port.send(b"x" * 64)
+    assert (port.tx, port.drops) == (0, 1)
+    await rig.qemu.stop("n1")
+    await rig.start()
+    assert victim.read_text() == "mine"
 
 
 def test_reap_without_a_runtime_folder(tmp_path):
