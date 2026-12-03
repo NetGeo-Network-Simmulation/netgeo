@@ -254,6 +254,36 @@ class NodePower(_Base):
     state: PowerState
 
 
+class VmConfig(_Base):
+    """The virtual machine behind a ``mode="emul"`` node (QEMU or Dynamips, user's own image).
+    ``image`` is a BYOI registry row id, never a path, so a project export carries no file location."""
+
+    kind: str = Field(max_length=32)  # engine.emulation.vm_kinds.VM_KINDS
+    image: str | None = Field(default=None, max_length=64)
+    ram_mb: int = Field(ge=32, le=131072)
+    vcpus: int = Field(default=1, ge=1, le=64)
+    nic_model: Literal["virtio-net-pci", "e1000", "vmxnet3", "rtl8139"] = "virtio-net-pci"
+    nics: int = Field(default=4, ge=0, le=16)
+    disk_bus: Literal["virtio", "ide", "sata"] = "virtio"
+    # Dynamips only
+    chassis: str | None = Field(default=None, max_length=16)
+    slots: list[str | None] = Field(default_factory=list, max_length=7)
+    wics: list[str] = Field(default_factory=list, max_length=3)
+    idle_pc: str | None = None
+
+    @model_validator(mode="after")
+    def _known(self):
+        from engine.emulation.vm_kinds import VM_KINDS, dynamips_layout, valid_idle_pc
+
+        if self.kind not in VM_KINDS:
+            raise ValueError(f"unknown VM kind {self.kind!r}")
+        if VM_KINDS[self.kind].engine == "dynamips":
+            dynamips_layout(self.kind, self.chassis, self.slots, self.wics)
+        if self.idle_pc is not None and not valid_idle_pc(self.idle_pc):
+            raise ValueError("idle-PC must look like 0x60a1b2c3")
+        return self
+
+
 class Node(_Base):
     id: str
     project_id: str
@@ -297,6 +327,8 @@ class Node(_Base):
     # plain map/canvas placement); existing nodes predate this field and
     # load as None.
     mount: NodeMount | None = None
+    # Real NOS in a virtual machine; used only with mode="emul". None = simulated or container node.
+    vm: VmConfig | None = None
     # Installed slot modules + cage transceivers. None = never touched, the
     # device's `default_module` slots apply (services/modules.py); [] = explicitly
     # empty. Written only by the modules API, so NodeCreate/NodeUpdate omit it.
@@ -335,6 +367,7 @@ class NodeCreate(_Base):
     intent: dict | None = None
     device_type_id: str | None = None
     mount: NodeMount | None = None
+    vm: VmConfig | None = None
     seed_ports: bool = False  # palette router/switch without a device type: start with the generic 8x1G + 4xSFP+ + 2xQSFP28 port set
 
 
@@ -358,6 +391,7 @@ class NodeUpdate(_Base):
     intent: dict | None = None
     device_type_id: str | None = None
     mount: NodeMount | None = None
+    vm: VmConfig | None = None
 
 
 class Link(_Base):
