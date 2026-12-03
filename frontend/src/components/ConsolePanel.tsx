@@ -20,6 +20,7 @@ import { configsApi, type ConfigDiff } from '@/api/client';
 import { cn } from '@/lib/cn';
 import { Select } from '@/components/ui/Select';
 import { emulUnavailable } from '@/lib/emulNos';
+import { useVm } from '@/hooks/useVm';
 import { applyCompletion, editLine, NEW_LINE, promptText, redraw, type LineState } from '@/lib/consoleLine';
 import { popOutConsole } from '@/lib/consolePopout';
 import { applyTheme } from '@/theme/tokens';
@@ -69,8 +70,32 @@ export function ConsolePanel() {
       </div>
     );
   }
+  if (node && node.mode === 'emul' && node.vm) return <VmConsole nodeId={consoleNodeId} name={node.name} />;
   const unavailable = node?.mode === 'emul' ? emulUnavailable(node.nos, 'console') : null;
   return <ConsoleView nodeId={consoleNodeId} name={node?.name ?? consoleNodeId} unavailable={unavailable} />;
+}
+
+/** A VM's serial console: the terminal while it runs, a start button otherwise. */
+function VmConsole({ nodeId, name }: { nodeId: string; name: string }) {
+  const { status, act, busy, error } = useVm(nodeId);
+  if (status?.state === 'running') return <ConsoleView key={`${nodeId}:${status.boot}`} nodeId={nodeId} name={name} />;
+  return (
+    <div className="grid h-full place-items-center text-center text-fg/60">
+      <div className="max-w-md space-y-2 px-4">
+        <TerminalSquare className="mx-auto h-8 w-8 text-fg/40" />
+        <p className="text-sm">{status?.state === 'failed' ? `${name} has stopped` : `${name} is switched off`}</p>
+        {(error ?? status?.error) && <p role="alert" className="text-xs text-danger">{error ?? status?.error}</p>}
+        <button
+          type="button"
+          disabled={busy || !status}
+          onClick={() => act('start')}
+          className="rounded-md bg-accent px-3 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-soft disabled:opacity-45"
+        >
+          {busy ? 'Starting…' : 'Start virtual machine'}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 /** Per-node output history so a remount (dock/float) does not blank the session. */

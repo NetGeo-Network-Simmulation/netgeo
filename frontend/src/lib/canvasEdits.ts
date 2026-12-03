@@ -79,7 +79,7 @@ export async function restoreNode({ node: n, links, cables }: NodeSnapshot): Pro
   let node = await nodesApi.create({
     id: n.id, project_id: n.project_id, name: n.name, kind: n.kind, nos: n.nos, os: n.os,
     nos_type: (n as { nos_type?: string | null }).nos_type, mode: n.mode, x: n.x, y: n.y, lat: n.lat, lon: n.lon,
-    radio: n.radio, site_id: n.site_id, intent: n.intent, device_type_id: n.device_type_id, mount: n.mount,
+    radio: n.radio, site_id: n.site_id, intent: n.intent, device_type_id: n.device_type_id, mount: n.mount, vm: n.vm,
     interfaces: n.interfaces.map((i) => ({ ...i, peer_link_id: null })),
   } as Partial<NodeModel>);
   if (n.rack_id) node = await nodesApi.update(n.id, { rack_id: n.rack_id, ru_start: n.ru_start, ru_span: n.ru_span });

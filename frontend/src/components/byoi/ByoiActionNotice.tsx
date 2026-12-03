@@ -8,7 +8,7 @@ type ByoiIssue = 'BYOI_IMAGE_REQUIRED' | 'BYOI_ACK_REQUIRED';
 const copy: Record<ByoiIssue, { title: string; body: string }> = {
   BYOI_IMAGE_REQUIRED: {
     title: 'This NOS needs an image',
-    body: 'Load the licensed image into podman yourself, then register it in My images.',
+    body: 'Add an image you obtained yourself in My images, then choose it for the device.',
   },
   BYOI_ACK_REQUIRED: {
     title: 'This NOS needs EULA acknowledgment',

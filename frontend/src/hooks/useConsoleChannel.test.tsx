@@ -107,6 +107,33 @@ describe('useConsoleChannel PTY negotiation', () => {
     await act(async () => root.unmount());
   });
 
+  it('starts a VM console on a clean screen, because the server replays it', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    const out: string[] = [];
+    let session: ConsoleSession | undefined;
+    function Harness() {
+      session = useConsoleChannel('node-vm');
+      useEffect(() => session!.subscribe((c, k) => out.push(`${k}:${c}`)), []);
+      return null;
+    }
+    await act(async () => root.render(<Harness />));
+    act(() => {
+      channel.emitState('open');
+      channel.emit({ type: 'banner', text: 'r1\n', prompt: '', pty: true, vm: true });
+    });
+    act(() => session!.openPty(80, 24));
+    act(() => {
+      channel.emit({ type: 'pty_open', ok: true });
+      channel.emit({ type: 'output', text: 'login: ' });
+    });
+    expect(out.slice(-2)).toEqual(['reset:', 'stream:login: ']);
+    act(() => channel.emit({ type: 'pty_closed', reason: 'session ended' }));
+    expect(out.at(-1)).toContain('console closed: session ended');
+    await act(async () => root.unmount());
+  });
+
   it('sends pty_close before a live terminal channel is torn down', async () => {
     const host = document.createElement('div');
     document.body.append(host);

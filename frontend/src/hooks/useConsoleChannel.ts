@@ -54,6 +54,7 @@ export function useConsoleChannel(nodeId: string | null, os?: string): ConsoleSe
     listeners.current.add(fn);
     return () => void listeners.current.delete(fn);
   }, []);
+  const replays = useRef(false); // a VM console replays its screen on every open
   const ptyStateRef = useRef<ConsoleSession['ptyState']>('command');
   ptyStateRef.current = ptyState;
 
@@ -91,18 +92,20 @@ export function useConsoleChannel(nodeId: string | null, os?: string): ConsoleSe
         if (ev.type === 'banner' && seen !== undefined && seen !== ev.text) emit('', 'reset');
         if (ev.type === 'error' || seen !== ev.text) emit(ev.text, 'text');
         if (ev.type === 'banner') greetedNodes.set(nodeId, ev.text);
+        if (ev.type === 'banner') replays.current = ev.vm === true;
         if (ev.type === 'banner') setPtyState(ev.pty ? 'available' : 'command');
       } else if (ev.type === 'prompt') {
         setPrompt(ev.prompt);
       } else if (ev.type === 'closed') {
         emit(`\n[session closed${ev.reason ? `: ${ev.reason}` : ''}]`, 'text');
       } else if (ev.type === 'pty_open') {
+        if (replays.current) emit('', 'reset'); // before the replay arrives
         setPtyState('open');
       } else if (ev.type === 'pty_error') {
-        emit(`\n[PTY unavailable: ${ev.reason}; using command mode]`, 'text');
+        emit(replays.current ? `\n[${ev.reason}]` : `\n[PTY unavailable: ${ev.reason}; using command mode]`, 'text');
         setPtyState('command');
       } else if (ev.type === 'pty_closed') {
-        emit(`\n[PTY closed${ev.reason ? `: ${ev.reason}` : ''}; using command mode]`, 'text');
+        emit(replays.current ? `\n[console closed${ev.reason ? `: ${ev.reason}` : ''}]` : `\n[PTY closed${ev.reason ? `: ${ev.reason}` : ''}; using command mode]`, 'text');
         setPtyState('command');
       }
     });

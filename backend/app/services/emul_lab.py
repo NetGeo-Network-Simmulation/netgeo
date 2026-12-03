@@ -80,6 +80,8 @@ class EmulQuotaExceeded(SimulationError):
 
 
 CAPTURE_IO_GRACE_SECONDS = 5
+VM_VIEWERS = 4  # consoles open at once on one VM
+VM_CONSOLE_SECONDS = 24 * 3600
 OVS_UNSUPPORTED = "console/capture not supported for ovs nodes yet"
 BIRD_CAPTURE_UNSUPPORTED = "capture not supported for bird nodes: the capture image is FRR-only"
 
@@ -238,7 +240,7 @@ class EmulLabManager:
 
     async def _destroy(self, project_id: str) -> None:
         for (pid, nid), pty in list(self._ptys.items()):
-            if pid == project_id and not get_vm_lab().is_live(nid):  # a VM outlives container lab rebuilds
+            if pid == project_id and not get_vm_lab().is_live(nid.split("#")[0]):  # a VM outlives container lab rebuilds
                 pty.close()
         for capture_id, session in list(self._captures.items()):
             if session.project_id == project_id and session.vm_adaptor is None:
@@ -564,20 +566,23 @@ class EmulLabManager:
         pid = topo.project.id
         async with self._lock(pid):
             key = (pid, node_id)
-            if _vm_node(topo, node_id):
-                if key in self._ptys:
-                    raise Conflict("an interactive console is already open for this node")
+            settings = get_settings()
+            idle = settings.EMUL_PTY_IDLE_TIMEOUT_S
+            longest = settings.EMUL_PTY_MAX_SECONDS
+            if _vm_node(topo, node_id):  # a serial line: several viewers, no process to pin
+                if sum(k[0] == pid and k[1].split("#")[0] == node_id for k in self._ptys) >= VM_VIEWERS:
+                    raise Conflict("this console is already open in several windows; close one first")
+                key = (pid, f"{node_id}#{uuid.uuid4().hex}")
                 exe = get_vm_lab().open_console(topo, node_id)
+                idle = longest = VM_CONSOLE_SECONDS
             else:
                 self._require_routing(topo, node_id, "console")
                 adaptor = await self._get(topo)  # first: a rebuild closes a stale session
                 if key in self._ptys:
                     raise Conflict("an interactive console is already open for this node")
                 exe = await adaptor.open_pty(node_id, cols, rows)
-            settings = get_settings()
             session = PtySession(
-                exe, settings.EMUL_PTY_IDLE_TIMEOUT_S, settings.EMUL_PTY_MAX_SECONDS,
-                settings.EMUL_PTY_MAX_BUFFER_BYTES,
+                exe, idle, longest, settings.EMUL_PTY_MAX_BUFFER_BYTES,
                 on_close=lambda s: self._ptys.pop(key, None) if self._ptys.get(key) is s else None,
             )
             self._ptys[key] = session

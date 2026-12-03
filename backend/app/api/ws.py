@@ -28,7 +28,7 @@ from app.services import panel as panel_service
 from app.services import wireless as wsvc
 from app.services.emul_lab import get_emul_lab_manager
 from app.services.events import get_bus
-from app.services.vm_lab import VmRefused
+from app.services.vm_lab import VmRefused, is_vm
 from app.store import NotFound, get_repo
 from engine.netstack.cli.dialects import canonical_nos, dialect_banner
 
@@ -313,9 +313,11 @@ async def ws_console(
         await ws.send_json(
             {
                 "type": "banner",
-                "text": f"{node.name} ({node.nos}) console — NetGeo [{_banner_dialect(node)}]\nType ? for help.\n",
-                "prompt": prompt,
+                "text": f"{node.name} — virtual machine console\n" if is_vm(node)
+                else f"{node.name} ({node.nos}) console — NetGeo [{_banner_dialect(node)}]\nType ? for help.\n",
+                "prompt": "" if is_vm(node) else prompt,
                 "pty": pty_ok,
+                **({"vm": True} if is_vm(node) else {}),  # its console replays the screen on every open
             }
         )
 

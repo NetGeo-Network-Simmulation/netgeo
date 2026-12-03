@@ -35,6 +35,7 @@ import type {
   SiteUpdate,
   Annotation,
   Topology,
+  VmConfig,
 } from './types';
 import {
   isEnvelope,
@@ -1411,6 +1412,77 @@ export const emulationImagesApi = {
         url,
       })
       .then((r) => r.data),
+  forget: (id: string) => http.delete(`/emulation/images/${encodeURIComponent(id)}`).then(() => undefined),
+};
+
+/* --------------------------- Virtual machines ---------------------------- */
+export interface VmKind {
+  key: string;
+  label: string;
+  engine: 'qemu' | 'dynamips';
+  nos: string;
+  ram_mb: number;
+  vcpus: number;
+  nic_model: VmConfig['nic_model'];
+  nics: number;
+  disk_bus: VmConfig['disk_bus'];
+  vendor_url: string;
+  doc: string;
+  verified: boolean;
+  note: string;
+  chassis?: { name: string; slots: number; slot0: string | null }[];
+  default_chassis?: string;
+  modules?: string[];
+  wics?: string[];
+}
+
+export interface VmHost {
+  enabled: boolean;
+  reason: string | null;
+  kinds: VmKind[];
+  qemu?: boolean;
+  kvm?: 'ok' | 'denied' | 'missing';
+  dynamips?: boolean;
+  sandbox?: boolean;
+  free_ram_mb?: number | null;
+  limits?: { vms: number; ram_mb: number; vcpus: number; disk_mb: number; host_ram_mb: number };
+  usage?: { vms: number; ram_mb: number; vcpus: number; disk_mb: number };
+  disks?: { node_id: string; mb: number; running: boolean }[];
+}
+
+export interface VmStatus {
+  node_id: string;
+  state: 'stopped' | 'running' | 'failed';
+  error: string | null;
+  boot: number | null;
+  disk_mb: number;
+  rss_mb: number | null;
+  mine: boolean;
+  ports: {
+    nic: number;
+    name: string;
+    interface_id: string | null;
+    interface: string | null;
+    peer: string | null;
+    connected: boolean;
+    why: string | null;
+    rx: number;
+    tx: number;
+    drops: number;
+  }[];
+}
+
+export const vmApi = {
+  host: () => http.get<VmHost>('/emulation/vms').then((r) => r.data),
+  status: (nodeId: string) => http.get<VmStatus>(`/nodes/${nodeId}/vm`).then((r) => r.data),
+  action: (nodeId: string, action: 'start' | 'stop' | 'reload') =>
+    // A guest may take 10 s to shut down cleanly before it is stopped.
+    http.post<VmStatus>(`/nodes/${nodeId}/vm/${action}`, undefined, { timeout: 60_000 }).then((r) => r.data),
+  idlePc: (nodeId: string) =>
+    http
+      .post<{ candidates: { value: string; count: number }[] }>(`/nodes/${nodeId}/vm/idle-pc`, undefined, { timeout: 60_000 })
+      .then((r) => r.data.candidates),
+  eraseDisk: (nodeId: string) => http.delete(`/emulation/vms/${nodeId}/disk`).then(() => undefined),
 };
 
 /* --------------------------- Host system / NICs -------------------------- */

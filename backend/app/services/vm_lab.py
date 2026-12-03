@@ -356,6 +356,7 @@ class VmLab:
         node = self._node(topo, node_id)
         adaptor = self._live().get(node_id)
         state, error, rss = "stopped", self._errors.get(node_id), None
+        boot = adaptor.vms[node_id].proc.pid if adaptor else None
         if adaptor is not None:
             if adaptor.running(node_id):
                 state, error, rss = "running", None, _group_rss_mb(adaptor.vms[node_id].proc.pid)
@@ -384,7 +385,7 @@ class VmLab:
         disk = next((b for n, _, b in self.disks() if n == node_id), 0)
         owner = self._owner.get(node_id)
         return {"node_id": node_id, "state": state, "error": error, "ports": ports, "disk_mb": round(disk / (1 << 20), 1),
-                "rss_mb": rss, "mine": owner is None or owner == byoi.acting_user.get()}
+                "rss_mb": rss, "boot": boot, "mine": owner is None or owner == byoi.acting_user.get()}
 
     def host(self, user: str) -> dict:
         """Everything the UI needs to offer (or explain) VMs on this computer."""
