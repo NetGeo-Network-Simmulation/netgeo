@@ -18,6 +18,7 @@ from app.core.native_session import native_session_enabled
 from app.exceptions.base import NotFound, SimulationError
 from app.models import LinkStatus, Node, NodeMode, Topology
 from app.services import byoi
+from engine.emulation.netns_tap import TapFailed, open_tap
 from engine.emulation.vm_adaptor import (
     DynamipsAdaptor,
     QemuAdaptor,
@@ -31,7 +32,7 @@ from engine.emulation.vm_adaptor import (
     vm_id,
 )
 from engine.emulation.vm_kinds import VM_KINDS, port_names
-from engine.emulation.vm_relay import Relay
+from engine.emulation.vm_relay import PortKey, Relay
 from engine.netstack.device import Device
 
 OVERHEAD_MB = 150  # QEMU's own memory beside the guest RAM (about 60-120 MB measured on RouterOS)
@@ -116,9 +117,12 @@ class VmLab:
         self.relay = Relay()
         self._adaptors: dict[str, VmAdaptor] = {}
         self._lock = asyncio.Lock()
+        self._sync_lock = asyncio.Lock()
         self._owner: dict[str, str] = {}  # node id -> user who started it
         self._project: dict[str, str] = {}
         self._errors: dict[str, str] = {}
+        self._taps: dict[str, tuple[str, int, str]] = {}  # container interface id -> (project, container pid, tap name)
+        self._tap_errors: dict[str, str] = {}
 
     # --- wiring --------------------------------------------------------------------------------
     @staticmethod
@@ -147,7 +151,7 @@ class VmLab:
         return node_id in self._live()
 
     def has_project(self, project_id: str) -> bool:
-        return project_id in self._project.values()
+        return project_id in self._project.values() or any(t[0] == project_id for t in self._taps.values())
 
     def reap(self) -> int:
         """Kill VMs left by a crash; called with the emulation lease held."""
@@ -314,6 +318,8 @@ class VmLab:
     async def stop_project(self, project_id: str) -> None:
         for node_id in [n for n, p in self._project.items() if p == project_id]:
             await self._stop(node_id)
+        for iface_id in [i for i, t in self._taps.items() if t[0] == project_id]:
+            self._untap(iface_id)
 
     async def shutdown_all(self) -> None:
         await asyncio.gather(*(self._stop(n) for n in list(self._live())), return_exceptions=True)
@@ -321,9 +327,13 @@ class VmLab:
     # --- links ---------------------------------------------------------------------------------
     async def sync(self, topo: Topology) -> None:
         """Bring running VMs in line with the project: stop removed ones, plug and unplug cables."""
+        async with self._sync_lock:
+            await self._sync(topo)
+
+    async def _sync(self, topo: Topology) -> None:
         pid = topo.project.id
         mine = {n for n, p in self._project.items() if p == pid}
-        if not mine:
+        if not mine and not any(t[0] == pid for t in self._taps.values()):
             return
         nodes = {n.id: n for n in topo.nodes}
         for node_id in list(mine):
@@ -334,15 +344,59 @@ class VmLab:
         live = self._live()
         owner = {i.id: n.id for n in topo.nodes for i in n.interfaces}
         maps = {n: nic_map(nodes[n]) for n in mine if n in live}
-        pairs = []
+        pairs, wanted = [], set()
         for link in topo.links:
             if link.status != LinkStatus.up:
                 continue
             ends = [(owner.get(i), maps.get(owner.get(i), {}).get(i)) for i in (link.a_iface, link.b_iface)]
             if all(nic is not None for _, nic in ends):
                 pairs.append((ends[0], ends[1]))
+            elif any(nic is not None for _, nic in ends):
+                vm_end, iface_id = (ends[0], link.b_iface) if ends[0][1] is not None else (ends[1], link.a_iface)
+                peer = nodes.get(owner.get(iface_id, ""))
+                if peer and peer.mode == NodeMode.emul and not is_vm(peer):
+                    wanted.add(iface_id)
+                    if key := await asyncio.to_thread(self._tap, pid, peer, iface_id):
+                        pairs.append((vm_end, key))
+        for iface_id in [i for i, t in self._taps.items() if t[0] == pid and i not in wanted]:
+            self._untap(iface_id)
         self.relay.set_links(pairs, mine)
         await asyncio.to_thread(self._carriers, [n for n in maps])
+
+    def _tap(self, project_id: str, node: Node, iface_id: str) -> PortKey | None:
+        """The relay port of a container interface, made on first use (and again after the container restarts)."""
+        from app.services.emul_lab import get_emul_lab_manager
+
+        lab = get_emul_lab_manager().container_lab(project_id)
+        if lab is None or node.id not in lab[1]:
+            self._untap(iface_id)
+            self._tap_errors[iface_id] = f"{node.name} (container) is not running; open its console to start it"
+            return None
+        try:
+            pid = lab[0].netns_pid(node.id)
+        except Exception:  # noqa: BLE001 - podman, ownership or kind: the cable just stays out
+            self._untap(iface_id)
+            self._tap_errors[iface_id] = f"a {node.nos} container cannot be linked to a VM yet"
+            return None
+        key = (f"tap:{iface_id}", 0)
+        known = self._taps.get(iface_id)
+        if known and known[1] == pid and key in self.relay.ports:
+            return key
+        self._untap(iface_id)
+        used = {t[2] for t in self._taps.values() if t[1] == pid}
+        name = next(f"vm{n}" for n in range(len(used) + 1) if f"vm{n}" not in used)  # podman owns the ethN names
+        try:
+            self.relay.add_tap(key, open_tap(pid, name))
+        except (TapFailed, OSError) as exc:
+            self._tap_errors[iface_id] = str(exc) if isinstance(exc, TapFailed) else "the container is gone"
+            return None
+        self._taps[iface_id] = (project_id, pid, name)
+        self._tap_errors.pop(iface_id, None)
+        return key
+
+    def _untap(self, iface_id: str) -> None:
+        self._taps.pop(iface_id, None)
+        self.relay.remove_port((f"tap:{iface_id}", 0))
 
     def _carriers(self, node_ids: list[str]) -> None:
         live = self._live()
@@ -372,11 +426,13 @@ class VmLab:
             iface = ifaces.get(by_nic.get(nic, ""))
             peer = peers.get(ends.get(iface.id, "")) if iface else None
             port = self.relay.ports.get((node_id, nic))
-            why = None
-            if peer is not None and not (port and port.peer):
+            why, peer_iface = None, ends.get(iface.id) if iface else None
+            if peer_iface in self._taps and port and port.peer:
+                why = f"in {peer.name} this link is interface {self._taps[peer_iface][2]}"
+            elif peer is not None and not (port and port.peer):
                 why = (f"{peer.name} is simulated; traffic between a VM and a simulated device is not possible yet"
                        if peer.mode != NodeMode.emul else
-                       f"{peer.name} runs in a container; VM to container links are not possible yet"
+                       (self._tap_errors.get(peer_iface) if state == "running" else None)
                        if not is_vm(peer) else f"{peer.name} is stopped, or the link is down" if state == "running" else None)
             ports.append({"nic": nic, "name": name, "interface_id": iface.id if iface else None,
                           "interface": iface.name if iface else None, "peer": peer.name if peer else None,

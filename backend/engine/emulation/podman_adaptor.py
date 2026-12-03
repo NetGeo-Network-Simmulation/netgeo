@@ -892,6 +892,13 @@ class PodmanAdaptor(EmulationAdaptor):
             raise RuntimeError(f"{kind.upper()} console command failed")
         return output
 
+    def netns_pid(self, node_id: str) -> int:
+        """Host pid whose network namespace is this node's, for a VM link (tap). Routing kinds that take any
+        interface name only: SR Linux and OVS attach their ports themselves."""
+        kinds = tuple(k for k in routing_kinds() if not KINDS[k].port_name)
+        container = self._owned_container(node_id, kind=kinds)
+        return int(((container.attrs or {}).get("State") or {}).get("Pid") or 0)
+
     async def open_pty(self, node_id: str, cols: int = 80, rows: int = 24) -> PtyExec:
         """Interactive ``vtysh`` (``birdc`` for bird) on a real PTY, behind the same lease/ownership checks."""
         def open_() -> PtyExec:

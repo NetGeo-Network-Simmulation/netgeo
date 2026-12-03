@@ -254,7 +254,7 @@ export function VmPanel({ node, patch }: { node: NodeModel; patch: (p: Partial<N
                 <li key={p.nic}>
                   <span className="font-mono text-fg/80">{p.name}</span> = {p.interface}
                   {p.peer && `, to ${p.peer}${p.connected ? ' (connected)' : ''}`}
-                  {p.why && <span className="block text-warning">{p.why}</span>}
+                  {p.why && <span className={`block ${p.connected ? 'text-fg/50' : 'text-warning'}`}>{p.why}</span>}
                 </li>
               ))}
             </ul>

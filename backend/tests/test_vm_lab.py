@@ -429,3 +429,76 @@ async def test_sim_nodes_are_unchanged_by_the_field(client):
     assert patched.json()["vm"]["kind"] == "chr"
     assert (await client.patch(f"/api/nodes/{node['id']}", json={"vm": None})).json()["vm"] is None
     assert json.dumps(node)
+
+
+async def test_vm_to_container_link_is_a_tap_that_follows_the_container(client, vms, monkeypatch):
+    import socket
+
+    pid = await project(client)
+    img = (await add_image(client, raw_image(vms.images / "a"))).json()["id"]
+    a = await vm_node(client, pid, "a", img)
+    frr = (await client.post("/api/nodes", json={
+        "project_id": pid, "name": "frr", "nos": "frr", "mode": "emul",
+        "interfaces": [{"id": "f0", "node_id": "", "name": "eth1"}]})).json()["id"]
+    link = (await client.post("/api/links", json={"project_id": pid, "a_iface": "a-i0", "b_iface": "f0"})).json()["id"]
+
+    async def port():
+        return (await client.get(f"/api/nodes/{a}/vm")).json()["ports"][0]
+
+    class Adaptor:
+        pid = 100
+
+        def netns_pid(self, node_id):
+            if self.pid is None:
+                raise PermissionError("ownership")
+            return self.pid
+
+    adaptor, ends, opened = Adaptor(), [], []
+
+    def tap(container_pid, name):
+        ours, theirs = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+        opened.append((container_pid, name))
+        ends.append(theirs)
+        return ours.detach()
+
+    monkeypatch.setattr(vm_lab, "open_tap", tap)
+    manager = emul_lab.get_emul_lab_manager()
+    await call(client, a, "start")
+    assert "not running" in (await port())["why"]
+    monkeypatch.setattr(manager, "container_lab", lambda p: (adaptor, [frr]))
+    from app.store import get_repo
+
+    await vms.sync(await get_repo().topology(pid))
+    await vms.sync(await get_repo().topology(pid))  # the same container keeps its tap
+    assert opened == [(100, "vm0")]
+    assert (await port())["connected"] and "interface vm0" in (await port())["why"]
+    vms.relay.send_console(a, b"send")
+    ends[0].settimeout(3)
+    assert len(await asyncio.to_thread(ends[0].recv, 2000)) == 64
+    ends[0].send(b"\xff" * 12 + b"\x08\x00" + b"x" * 50)
+    for _ in range(60):
+        if b"frame:64" in vms.relay.console_text(a):
+            break
+        await asyncio.sleep(0.05)
+    assert b"frame:64" in vms.relay.console_text(a)
+    adaptor.pid = 200  # container rebuilt
+    await vms.sync(await get_repo().topology(pid))
+    assert opened[-1] == (200, "vm0")
+    adaptor.pid = None  # e.g. a kind that attaches its own ports
+    await vms.sync(await get_repo().topology(pid))
+    assert "cannot be linked" in (await port())["why"] and not vms.relay.linked((a, 0))
+    adaptor.pid = 300
+    await vms.sync(await get_repo().topology(pid))
+    assert vms.relay.linked((a, 0))
+    await client.delete(f"/api/links/{link}")
+    assert not vms._taps and not vms.relay.linked((a, 0))
+    for end in ends:
+        end.close()
+
+
+async def test_tap_helper_refuses_bad_input():
+    from engine.emulation.netns_tap import TapFailed, open_tap
+
+    for pid, name in ((1, "vm0"), (os.getpid(), "a b"), (os.getpid(), "x" * 16), (os.getpid(), "-x"), (2**22 + 5, "vm0")):
+        with pytest.raises(TapFailed):
+            open_tap(pid, name)

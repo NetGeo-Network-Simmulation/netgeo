@@ -136,7 +136,7 @@ describe('ByoiImagesPanel', () => {
     await act(async () => { input(path, '/home/me/chr.img'); });
     await act(async () => { form.requestSubmit(); await new Promise((r) => setTimeout(r, 10)); });
     expect((document.querySelector('input[type="url"]') as HTMLInputElement).value).toBe('https://vendor.example/chr');
-    expect((document.querySelector('textarea') as HTMLTextAreaElement).value).toContain('I have a licence to use it');
+    expect((document.querySelector('textarea') as HTMLTextAreaElement).value).toContain('I accept that licence (vendor page: https://vendor.example/chr)');
   });
 
   it('removes an image from the list only after confirmation', async () => {

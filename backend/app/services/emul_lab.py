@@ -274,7 +274,7 @@ class EmulLabManager:
         return byoi.get_registry().resolve(byoi.acting_user.get(), kinds) if kinds else {}
 
     async def _get(self, topo: Topology) -> PodmanAdaptor:
-        topo = _containers(topo)
+        full, topo = topo, _containers(topo)
         check_l3vpn_chassis(topo)  # pure, so it fails before the lease / podman are touched
         images = self._byoi_images(topo)
         if not self._holds_lease():
@@ -340,7 +340,13 @@ class EmulLabManager:
         except Exception:
             await self._destroy(pid)
             raise
+        await get_vm_lab().sync(full)  # plug running VMs into the new containers
         return adaptor
+
+    def container_lab(self, project_id: str) -> tuple[PodmanAdaptor, list[str]] | None:
+        """The project's running container lab: (adaptor, node ids)."""
+        lab = self._labs.get(project_id)
+        return (lab[1], lab[2]) if lab else None
 
     @staticmethod
     def _port_name(node, iface) -> str:

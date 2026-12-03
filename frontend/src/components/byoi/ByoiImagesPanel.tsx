@@ -33,7 +33,7 @@ const copy = {
   remove: 'Remove',
   removeTitle: 'Remove this image from the list?',
   removeBody: 'Devices that use it cannot start until you choose another image. The file on your computer is not touched.',
-  statement: (label: string, url: string) => `I obtained this ${label} image myself. I have a licence to use it and I accept the vendor's terms${url ? ` published at ${url}` : ''}. NetGeo did not supply this image.`,
+  statement: (label: string, url: string) => `I obtained this ${label} image myself. I may use it under the vendor's licence and I accept that licence${url ? ` (vendor page: ${url})` : ''}. NetGeo did not supply this image.`,
   cancel: 'Cancel',
   imageRef: 'Local image reference',
   imageHint: 'A tag, ID, or digest already present in podman.',
@@ -51,6 +51,7 @@ const copy = {
   acknowledged: 'EULA acknowledged',
   dialogTitle: 'Vendor EULA acknowledgment',
   dialogIntro: 'Paste the exact vendor EULA text you reviewed and link its official HTTPS page.',
+  vmIntro: 'Read the licence on the vendor\'s official page. Keep the statement below, or replace it with the exact licence text.',
   eulaText: 'EULA text',
   eulaUrl: 'Official EULA page',
   openOfficial: 'Open official EULA page',
@@ -106,7 +107,7 @@ export function ByoiImagesPanel() {
 
   return (
     <section className="space-y-3" aria-labelledby="byoi-images-heading">
-      <div className="flex items-start justify-between gap-4 pr-8">
+      <div className="space-y-2 pr-8">
         <div>
           <h3 id="byoi-images-heading" className="text-[11px] font-medium text-fg/45">
             {copy.title}
@@ -114,7 +115,7 @@ export function ByoiImagesPanel() {
           <p className="mt-1 text-xs text-fg/55">{copy.intro}</p>
           <p className="mt-0.5 text-xs font-medium text-fg/75">{copy.policy}</p>
         </div>
-        <div className="flex shrink-0 flex-col gap-1.5 sm:flex-row">
+        <div className="flex flex-wrap gap-1.5">
         {host?.enabled && (
           <button
             type="button"
@@ -318,7 +319,7 @@ function EulaDialog({ image, host, onClose }: { image: EmulationImage; host?: Vm
             <p className="mt-1 text-xs text-fg/55">{image.kind}, {image.image_ref}</p>
           </div>
         </div>
-        <p className="mt-4 text-sm text-fg/70">{copy.dialogIntro}</p>
+        <p className="mt-4 text-sm text-fg/70">{vmKind ? copy.vmIntro : copy.dialogIntro}</p>
         <p className="mt-1 text-xs font-medium text-fg/75">{copy.policy}</p>
 
         <label className="mt-4 block text-xs font-medium text-fg/75">
