@@ -26,6 +26,8 @@ logger = logging.getLogger("netgeo.notify")
 async def _sync_vms(repo: MemoryRepository, project_id: str) -> None:
     """Running VMs follow the topology (cables, deleted or powered-off devices) without a restart."""
     from app.services.vm_lab import get_vm_lab
+    if not get_vm_lab().has_project(project_id):
+        return
     try:
         await get_vm_lab().sync(await repo.topology(project_id))
     except NotFound:

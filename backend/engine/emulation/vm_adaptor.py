@@ -15,14 +15,12 @@ import hashlib
 import json
 import logging
 import os
-import pty
 import re
 import shutil
 import signal
 import socket
 import subprocess
 import time
-import tty
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -409,7 +407,9 @@ class SerialExec:
         return None
 
     def exit_code(self) -> int | None:
-        return self._proc.poll()
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            return self._proc.wait(1)  # the console closes a moment before the process ends
+        return None
 
 
 # --- QEMU -----------------------------------------------------------------------------------------
@@ -574,6 +574,9 @@ class DynamipsAdaptor(VmAdaptor):
         return [*argv, spec.image.path]
 
     def _stdio(self):
+        import pty  # POSIX only: this module must import everywhere
+        import tty
+
         master, slave = pty.openpty()
         tty.setraw(slave)
         return slave, master

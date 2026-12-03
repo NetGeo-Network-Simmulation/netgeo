@@ -146,6 +146,9 @@ class VmLab:
     def is_live(self, node_id: str) -> bool:
         return node_id in self._live()
 
+    def has_project(self, project_id: str) -> bool:
+        return project_id in self._project.values()
+
     def reap(self) -> int:
         """Kill VMs left by a crash; called with the emulation lease held."""
         if not sys.platform.startswith("linux"):
