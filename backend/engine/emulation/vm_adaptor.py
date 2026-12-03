@@ -30,7 +30,7 @@ from engine.emulation.adaptor import (
     EmulationAdaptor,
     EmulationStatus,
 )
-from engine.emulation.vm_images import ImageFacts, run_tool, still_same
+from engine.emulation.vm_images import CLEAN_ENV, ImageFacts, run_tool, still_same
 from engine.emulation.vm_kinds import VM_KINDS, dynamips_layout
 from engine.emulation.vm_relay import PCAP_HEADER, Capture, PortKey, Relay
 from engine.model import InterfaceModel, LinkModel
@@ -116,7 +116,7 @@ def connect_socket(path: Path) -> socket.socket:
 def _bwrap_works(path: str) -> bool:
     with contextlib.suppress(OSError, subprocess.SubprocessError):
         return subprocess.run([path, "--unshare-all", "--die-with-parent", "--ro-bind", "/", "/", "true"],
-                              capture_output=True, timeout=10, check=False).returncode == 0
+                              capture_output=True, timeout=10, env=CLEAN_ENV, check=False).returncode == 0
     return False
 
 
@@ -283,7 +283,7 @@ class VmAdaptor(EmulationAdaptor):
             # restore_signals=False keeps SIGXFSZ ignored, so the disk limit is a write error, not a crash.
             proc = subprocess.Popen(full, stdin=stdio if stdio is not None else subprocess.DEVNULL,
                                     stdout=stdio if stdio is not None else err, stderr=err if stdio is None else stdio,
-                                    cwd=data, env={"PATH": "/usr/bin:/bin", "TERM": "xterm", "LANG": "C"},
+                                    cwd=data, env=CLEAN_ENV,
                                     start_new_session=True, close_fds=True, restore_signals=False)
         except OSError as exc:
             raise VmError(f"{self.binary} could not be started", "VM_BINARY_MISSING") from exc

@@ -16,6 +16,8 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+# Host programs get a plain environment: a packaged app's own library path must not reach them.
+CLEAN_ENV = {"PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "TERM": "xterm", "LANG": "C"}
 FORMATS = ("raw", "qcow2", "vmdk")
 MAX_VIRTUAL_SIZE = 256 << 30
 MAX_IOS_SIZE = 512 << 20
@@ -115,12 +117,12 @@ def sniff(fh, name: str) -> str:
     return "raw"
 
 
-def run_tool(argv: list[str], timeout: float = 30, pass_fds: tuple[int, ...] = ()) -> str:
+def run_tool(argv: list[str], timeout: float = 30) -> str:
     """Run a helper (argv list, no shell) with CPU/memory limits; returns stdout or raises RuntimeError."""
     limits = [shutil.which("prlimit") or "", "--as=2147483648", "--cpu=60", "--"]
     try:
         done = subprocess.run([*(limits if limits[0] else []), *argv], capture_output=True, timeout=timeout,
-                              stdin=subprocess.DEVNULL, pass_fds=pass_fds, check=False)
+                              stdin=subprocess.DEVNULL, env=CLEAN_ENV, check=False)
     except FileNotFoundError:
         raise RuntimeError(f"{os.path.basename(argv[0])} is not installed") from None
     except subprocess.TimeoutExpired:

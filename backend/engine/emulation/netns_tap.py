@@ -10,6 +10,8 @@ import socket
 import subprocess
 import sys
 
+from engine.emulation.vm_images import CLEAN_ENV
+
 _HELPER = r"""
 import fcntl, os, socket, struct, sys
 sock, name = socket.socket(fileno=int(sys.argv[1])), sys.argv[2].encode()
@@ -45,7 +47,7 @@ def open_tap(pid: int, name: str) -> int:
             subprocess.run([nsenter, "--preserve-credentials", "-U", "-n", "-t", str(pid), "--",
                             python, "-I", "-c", _HELPER, str(theirs.fileno()), name],
                            pass_fds=(theirs.fileno(),), stdin=subprocess.DEVNULL, capture_output=True, timeout=10,
-                           check=True)
+                           env=CLEAN_ENV, check=True)
             fds = socket.recv_fds(ours, 1, 1)[1]
         except (OSError, subprocess.SubprocessError):
             raise TapFailed("the container's network could not be joined") from None
