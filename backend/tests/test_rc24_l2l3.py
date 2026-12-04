@@ -341,3 +341,26 @@ async def test_n01_sfp_port_runs_under_its_ios_name(client):
         assert "-sfp" not in text, text
         heads = [ln for ln in text.splitlines() if ln.startswith("interface ")]
         assert len(heads) == len(set(heads)) and "interface GigabitEthernet0/0/1" in heads, heads
+
+
+# --- N-22: `interface range` applies every line to every member -------------------------------------------------
+
+async def test_n22_interface_range_applies_to_all_members(client):
+    lab = await _lab(client)
+    await lab.node("sw", C9300)
+    await lab.node("sw2", C9300)
+    await lab.link("sw", "GigabitEthernet1/0/9", "sw2", "GigabitEthernet1/0/9")
+    await lab.link("sw", "GigabitEthernet1/0/11", "sw2", "GigabitEthernet1/0/11")
+    await lab.cli("sw", "enable", "configure terminal", "interface range GigabitEthernet1/0/5 - 8",
+                  "description RANGE-TEST", "switchport access vlan 77", "end")
+    for p in (5, 6, 7, 8):
+        rc = await lab.cli("sw", f"show running-config interface GigabitEthernet1/0/{p}", ok=False)
+        assert "description RANGE-TEST" in rc and "switchport access vlan 77" in rc, rc
+    assert "Gi1/0/8" in (await lab.cli("sw", "show vlan brief")).split("77   VLAN0077")[1]
+    for sw in ("sw", "sw2"):
+        out = await lab.cli(sw, "enable", "configure terminal", "interface range Gi1/0/9 , Gi1/0/11", ok=False)
+        assert "(config-if-range)#" in (await client.post(f"/api/lab/{lab.pid}/cli", json={"node": sw, "command": ""})).json()["prompt"], out
+        await lab.cli(sw, "channel-group 1 mode active", "end")
+    await lab.restart()
+    summary = await lab.cli("sw", "enable", "show etherchannel summary", ok=False)
+    assert "Po1(SU)" in summary and "1/0/9(P)" in summary and "1/0/11(P)" in summary, summary

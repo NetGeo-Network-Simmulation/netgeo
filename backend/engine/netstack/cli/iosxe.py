@@ -268,7 +268,7 @@ _AFS = ["ipv4", "ipv4 unicast", "ipv4 multicast", "ipv4 vrf <name>", "ipv6", "ip
 CFG = _pats([
     ("exit", "exit", "*"), ("end", "end", "*"), ("do <rest...>", "do", "*"),
     ("hostname <name?>", "hostname", "g"),
-    ("interface <ifraw> <n?>", "interface", "g"),
+    ("interface <ifraw> <n?>", "interface", "g"), ("interface range <rest...>", "interface", "g"),
     ("router ospf <pid?> <rest...>", "router", "g"), ("router bgp <asn?>", "router", "g"),
     ("router isis <rest...>", "router", "g"), ("router eigrp <rest...>", "router", "g"),
     ("router rip", "router", "g"),
@@ -396,6 +396,8 @@ def _kind(s: CliSession) -> str:
 
 def sub_name(s: CliSession) -> str:
     k = _kind(s)
+    if k == "if" and getattr(s, "if_range", None):
+        return "if-range"
     if k in ("ospf", "bgp", "isis", "eigrp", "rip"):
         return "router"
     return {"if": "if", "bgp-af": "router-af", "vrf": "vrf", "vrf-af": "vrf-af", "vlan": "vlan", "line": "line",
@@ -726,6 +728,27 @@ def _help(s: CliSession, text: str) -> str:
     return "".join(f"  {r}\n" for r in sorted(rows))
 
 
+def _range_run(s: CliSession, line: str) -> str:
+    """``interface range``: the line runs on every member, as IOS does; a line that leaves the interface (exit, end,
+    a global command) runs once and ends the range."""
+    members, out = s.if_range, None
+    for m in members:
+        s.stack.clear()
+        _put(s, f"interface {m}", header=True)
+        s.current_iface = m if m in s.device.interfaces else None
+        res = _dispatch(s, line, 0, _pats_for(s, True), cfg=True)
+        out = res if out is None else out
+        if not (s.stack and s.stack[-1][1] == f"interface {m}"):
+            s.if_range = None
+            return out
+        cfgsim.sync(s)
+    s.stack.clear()
+    _put(s, f"interface {members[0]}", header=True)  # the prompt stays on the range
+    s.dialect.sync(s)
+    s.current_iface = members[0]
+    return out or ""
+
+
 def run(s: CliSession, line: str) -> str:
     line = line.strip()
     if line in ("^Z", "\x1a"):
@@ -737,7 +760,10 @@ def run(s: CliSession, line: str) -> str:
             return _help(s, line[:-1])
         if s.mode in ("exec", "priv"):
             return _exec(s, line, 0, s.mode == "priv")
-        out = _dispatch(s, line, 0, _pats_for(s, True), cfg=True)
+        if getattr(s, "if_range", None) and s.stack and s.stack[-1][1] == f"interface {s.if_range[0]}":
+            out = _range_run(s, line)
+        else:
+            out = _dispatch(s, line, 0, _pats_for(s, True), cfg=True)
         acl6.sync_cisco(s, "traffic-filter", nd_permit=True)
         return out
     except CliErr as e:
@@ -884,9 +910,34 @@ def h_desc(s, c):
     return ""
 
 
+def _if_range(s: CliSession, text: str) -> list[str]:
+    """``Gi1/0/5 - 8 , Gi1/0/11`` -> canonical member names (N-22)."""
+    out = []
+    for part in text.split(","):
+        part = part.strip()
+        m = re.fullmatch(r"(.*?)(\d+)\s*-\s*(\d+)", part)
+        toks = [f"{m[1]}{n}" for n in range(int(m[2]), int(m[3]) + 1)] if m else [part]
+        for t in toks:
+            name = _canon_if(s, t.replace(" ", ""))
+            if not t or name is None or name not in s.device.interfaces:
+                raise Bad(2)
+            out.append(name)
+    return out
+
+
 def h_interface(s, c):
     if len(c.w) < 2:
         raise Incomplete
+    s.if_range = None
+    if c.w[1].lower() == "range" and not c.neg:
+        if len(c.w) < 3:
+            raise Incomplete
+        members = _if_range(s, " ".join(c.w[2:]))
+        _put(s, f"interface {members[0]}", header=True)  # every following line is replayed on each member (run)
+        s.dialect.sync(s)
+        s.current_iface = members[0]
+        s.if_range = members
+        return ""
     tok = c.w[1] + (c.w[2] if len(c.w) > 2 else "")
     name = _canon_if(s, tok)
     if name is None:
