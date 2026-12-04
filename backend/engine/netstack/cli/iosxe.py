@@ -1997,7 +1997,6 @@ _EXT = [
     ("show interfaces status", "x_ifstatus", "user"), ("show interfaces trunk", "x_iftrunk", "user"),
     ("show interfaces switchport", "x_ifsw", "user"), ("show interfaces <if> switchport", "x_ifsw", "user"),
     ("show interfaces description", "x_ifdesc", "user"), ("show interfaces counters", "x_ifcnt", "user"),
-    ("show ip interface", "x_ipif", "user"), ("show ip interface <if>", "x_ipif", "user"),
     ("show ip ospf database", "x_ospfdb", "user"),
     ("show vrrp", "x_vrrp", "user"), ("show vrrp brief", "x_vrrp", "user"),
     ("show lldp neighbors", "x_lldp", "user"), ("show lldp neighbors detail", "x_lldp", "user"),

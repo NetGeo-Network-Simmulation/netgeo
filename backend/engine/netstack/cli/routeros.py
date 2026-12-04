@@ -1044,6 +1044,8 @@ def _dispatch(s: CliSession, path: tuple[str, ...], verb: str, args: list[tuple[
         if m.kind == "view" or (m.sim_print and not args):
             return s._mikrotik("/" + " ".join(path) + " print")
         return render(path, m, rows_of(s, path), [t for t, _ in args])
+    if path in rosext.NOT_SIMULATED and verb != "export":   # refused, never accepted with no effect (RC24 coordination)
+        raise Ros(f"failure: /{' '.join(path)} is not simulated in NetGeo; a rule here would have no effect on traffic")
     if verb == "add":
         return _add(s, path, m, args)
     if verb == "remove":

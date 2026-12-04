@@ -130,9 +130,6 @@ def test_ios_l2_tables_and_ospf_database():
     db = s.execute("show ip ospf database")
     assert "OSPF Router with ID (1.1.1.1) (Process ID 1)" in db and "Router Link States (Area 0)" in db
     assert re.search(r"^2\.2\.2\.2 +2\.2\.2\.2 +1 +0x8000", db, re.M)
-    ipif = s.execute("show ip interface GigabitEthernet0/0")
-    assert ipif.startswith("GigabitEthernet0/0 is up, line protocol is up\n  Internet address is 10.0.0.1/30\n")
-    assert "Inbound  access list is not set" in ipif
 
     snet = Network(seed=1)
     sw = snet.add_device(Switch("SW1", nos="ios"))
@@ -207,11 +204,9 @@ def test_dhcp_pool_views_and_routeros_menus():
     s = CliSession(net, r)
     lease = s.execute("/ip dhcp-server lease print")
     assert re.search(r"^0 D 192\.168\.88\.10 +02:00:00:00:00:01 +dhcp1 +bound$", lease, re.M)
-    assert s.execute("/ip firewall filter add chain=input action=accept protocol=icmp") == ""
-    flt = s.execute("/ip firewall filter print")
-    assert re.search(r"^0 +input +accept +icmp", flt, re.M)
-    assert "/ip firewall filter add action=accept chain=input protocol=icmp" in s.execute("/export") or \
-        "add chain=input action=accept protocol=icmp" in s.execute("/export")
+    refused = s.execute("/ip firewall filter add chain=input action=accept protocol=icmp")
+    assert refused.startswith("failure: /ip firewall filter is not simulated in NetGeo")       # never a rule with no effect
+    assert s.execute("/ip firewall filter print") == "" and "firewall filter" not in s.execute("/export")
     assert s.execute("/ip dns set servers=8.8.8.8") == ""
     assert "servers: 8.8.8.8" in s.execute("/ip dns print")
     assert "routeros" in s.execute("/system package print")

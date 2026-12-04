@@ -3,8 +3,10 @@ views, system/tool basics. Menu and column names from help.mikrotik.com (Firewal
 OSPF, System pages); facts only.
 
 List menus are config-backed like the rest of :mod:`.routeros` (``add``/``set``/``remove``/``print``/``export`` edit the
-running-config lines). Views read the live sim. shortcut: firewall filter/mangle/raw rules are kept and exported but not
-enforced on forwarded packets, upgrade when the router's filter hook takes RouterOS chains.
+running-config lines). Views read the live sim. Menus whose only purpose is a forwarding effect the sim does not model
+(firewall filter/mangle/raw, queue tree, routing filters, bonding/GRE/WireGuard, netwatch, DHCP client) print an empty list
+and refuse add/set/remove with a clear "not simulated" failure instead of accepting a rule that does nothing.
+shortcut: refusal until the router's ACL path takes RouterOS chains, then wire filter into it.
 """
 from __future__ import annotations
 
@@ -172,6 +174,17 @@ def v_file(s: CliSession, args) -> str:
     return _table("", ["NAME", "TYPE", "SIZE", "CREATION-TIME"], [["flash", "disk", "", ""], ["flash/skins", "directory", "", ""]])
 
 
+NOT_SIMULATED = frozenset({
+    ("ip", "firewall", "filter"), ("ip", "firewall", "mangle"), ("ip", "firewall", "raw"), ("queue", "tree"),
+    ("routing", "filter", "rule"), ("interface", "bonding"), ("interface", "gre"), ("interface", "wireguard"),
+    ("tool", "netwatch"), ("ip", "dhcp-client"),
+})
+
+
+def v_empty(s: CliSession, args) -> str:
+    return ""
+
+
 VIEWS = {
     ("ip", "dhcp-server", "lease"): v_lease, ("routing", "route"): v_route, ("routing", "bgp", "advertisements"): v_bgp_adv,
     ("routing", "ospf", "lsa"): v_lsa, ("ip", "firewall", "connection"): v_conn, ("ip", "dns"): v_dns,
@@ -180,3 +193,4 @@ VIEWS = {
     ("system", "routerboard"): v_rb, ("system", "history"): v_history, ("system", "license"): v_license,
     ("user",): v_user, ("log",): v_log, ("file",): v_file,
 }
+VIEWS.update(dict.fromkeys(NOT_SIMULATED, v_empty))
