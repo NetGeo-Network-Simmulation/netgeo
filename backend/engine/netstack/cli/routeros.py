@@ -40,6 +40,7 @@ from dataclasses import dataclass, field
 from ipaddress import IPv4Address, IPv4Interface, IPv4Network, ip_address
 from typing import TYPE_CHECKING
 
+from engine.netstack.cli import rosext
 from engine.netstack.cli.runcfg import RunningConfig
 from engine.netstack.protocols.bgp import default_router_id
 from engine.netstack.protocols.ospf import OspfProcess
@@ -146,6 +147,7 @@ MENUS: dict[tuple[str, ...], Menu] = {
     ("queue",): _m("view"),
     ("queue", "simple"): _m("view"),
 }
+MENUS.update(rosext._menus())   # RC24 N-17 item 10: firewall filter, DNS, DHCP client/leases, routing views
 _ROOT_CMDS = ("ping", "export")
 _VERBS = {
     "list": ("add", "set", "remove", "enable", "disable", "comment", "print", "export"),
@@ -961,7 +963,7 @@ def _children(path: tuple[str, ...]) -> tuple[list[str], list[str]]:
     """(sub-menu names, command names) at ``path``."""
     menus = sorted({p[len(path)] for p in _NODES if len(p) > len(path) and p[: len(path)] == path})
     m = MENUS.get(path)
-    cmds = list(_VERBS[m.kind]) if m else ["traceroute"] if path == ("tool",) else list(_ROOT_CMDS) if not path else ["export"]
+    cmds = list(_VERBS[m.kind]) if m else ["traceroute", "ping"] if path == ("tool",) else list(_ROOT_CMDS) if not path else ["export"]
     return menus, cmds
 
 
@@ -1037,6 +1039,8 @@ def _dispatch(s: CliSession, path: tuple[str, ...], verb: str, args: list[tuple[
         return _export(rc, path)
     m = MENUS[path]
     if verb == "print":
+        if path in rosext.VIEWS:   # RC24 N-17 item 10 / N-14: sim-backed views
+            return rosext.VIEWS[path](s, [t for t, _ in args])
         if m.kind == "view" or (m.sim_print and not args):
             return s._mikrotik("/" + " ".join(path) + " print")
         return render(path, m, rows_of(s, path), [t for t, _ in args])

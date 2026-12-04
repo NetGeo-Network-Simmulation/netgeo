@@ -388,11 +388,23 @@ class CliSession:
             for r in vx.vtep_rows():
                 rows.append(f"{r['vni']:<7} {r['remote_vtep']}")
             return "\n".join(rows) + "\n"
+        if low in ("show ip bgp", "show bgp ipv4 unicast", "show bgp ipv4", "show bgp"):  # RC24 N-09 (FRR vtysh)
+            return vshow.ios_bgp_table(self, flavor="frr").replace("% BGP not active", "% BGP instance not found")
+        if low.startswith(("show ip bgp neighbors ", "show bgp ipv4 unicast neighbors ")) and low.endswith(("advertised-routes", "received-routes", "routes")):
+            if self._proc("bgp") is None:
+                return "% BGP instance not found\n"
+            adj = vshow.bgp_adj(self, low.split()[-2], out=low.endswith("advertised-routes"))
+            return "% No such neighbor or address family\n" if adj is None else (vshow.ios_bgp_table(self, adj, flavor="frr") if adj else "")
         if low.startswith("show ip route"):
             if not isinstance(dev, Router):
                 return "% This device does not route\n"
+            only = low.split()[3] if len(low.split()) == 4 else None   # show ip route bgp|ospf|connected|static (N-09)
+            want = {"bgp": ("ebgp", "ibgp"), "connected": ("connected",), "static": ("static",), "ospf": ("ospf",),
+                    "isis": ("isis",), "rip": ("rip",), "kernel": ()}.get(only or "", None)
             rows = ["Codes: C - connected, S - static, O - OSPF, i - IS-IS, B - BGP\n"]
             for r in dev.route_table_rows():
+                if want is not None and r["source"] not in want:
+                    continue
                 code = _SOURCE_CODE.get(r["source"], "?")
                 via = f"via {r['next_hop']}" if r["next_hop"] else "directly connected"
                 dev_part = f", {r['iface']}" if r["iface"] else ""
