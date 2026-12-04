@@ -1,0 +1,548 @@
+"""First-lab CLIs for FortiOS, PAN-OS and VyOS (RC24 N-05): modes, config/commit, interfaces, static routes, system, ping.
+
+Grammar and output shapes from the public references (docs.fortinet.com FortiOS CLI reference: ``config``/``edit``/``set``/
+``next``/``end``, ``get system status``, ``get router info routing-table all``, ``execute ping``; docs.paloaltonetworks.com
+PAN-OS CLI quick start: operational ``>`` vs configuration ``#``, ``set network interface ethernet ... layer3 ip``,
+``set network virtual-router ... static-route``, ``commit``, ``show system info``; docs.vyos.io: ``configure``, ``set``/
+``delete``, ``commit``/``save``, ``show interfaces``). Facts only, shape replicas over the sim.
+
+Each dialect keeps the configuration as set-style token lists (FortiOS: ``config`` path + ``edit`` key + ``set`` key);
+a commit (FortiOS ``next``/``end``; PAN-OS/VyOS ``commit``) pushes interface addresses, static routes and the hostname
+into the sim. Anything else is stored and shown, not simulated.
+shortcut: policies/zones/NAT/VPN are stored text only (a FortiGate/PA forwards like a router here), upgrade with the
+firewall policy engine.
+"""
+from __future__ import annotations
+
+import re
+from ipaddress import IPv4Address, IPv4Interface, IPv4Network
+from typing import TYPE_CHECKING
+
+from engine.netstack.cli import vshow
+from engine.netstack.routing import Route, Router
+
+if TYPE_CHECKING:  # pragma: no cover
+    from engine.netstack.cli import CliSession
+
+
+# =============================== shared sim effects ================================
+def _host(s: CliSession) -> str:
+    return getattr(s, "fw_host", None) or s.device.name
+
+
+def _set_ip(s: CliSession, ifname: str, cidr: str | None) -> str | None:
+    i = s.device.interfaces.get(ifname)
+    if i is None:
+        return f"interface {ifname} not found"
+    try:
+        i.ips = [IPv4Interface(cidr)] if cidr else []
+    except ValueError as e:
+        return str(e)
+    if isinstance(s.device, Router):
+        s.device.sync_connected_routes()
+    return None
+
+
+def _set_static(s: CliSession, key: str, dst: str | None, gw: str | None, dev: str | None) -> str | None:
+    """Replace the static route this CLI entry (``key``) installed; ``dst=None`` only removes it."""
+    d = s.device
+    if not isinstance(d, Router):
+        return "this device does not route"
+    mine = s.__dict__.setdefault("fw_routes", {})
+    old = mine.pop(key, None)
+    if old is not None:
+        d.routes = [r for r in d.routes if r is not old]
+    if dst is None:
+        return None
+    try:
+        r = Route(IPv4Network(dst, strict=False), IPv4Address(gw) if gw else None, dev, "static")
+    except ValueError as e:
+        return str(e)
+    mine[key] = r
+    d.routes.append(r)
+    return None
+
+
+def _ping(s: CliSession, dst: str, count: int = 5) -> dict | None:
+    try:
+        return s.net.ping(s.device.name, IPv4Address(dst), count=count).as_dict()
+    except ValueError:
+        return None
+
+
+def _linux_ping(dst: str, d: dict | None, head: str) -> str:
+    if d is None:
+        return f"ping: {dst}: Name or service not known\n" if head != "fortios" else "Unable to resolve hostname.\n"
+    out = [f"PING {dst} ({dst}): 56 data bytes" if head == "fortios" else f"PING {dst} ({dst}) 56(84) bytes of data."]
+    out += [f"64 bytes from {dst}: icmp_seq={n} ttl=64 time={r:.1f} ms" for n, r in enumerate(d["rtts_ms"], 0 if head == "fortios" else 1)]
+    out += ["", f"--- {dst} ping statistics ---",
+            f"{d['sent']} packets transmitted, {d['received']} packets received, {d['loss_pct']:.0f}% packet loss"]
+    if d["min_ms"] is not None:
+        out.append(f"round-trip min/avg/max = {d['min_ms']:.1f}/{d['avg_ms']:.1f}/{d['max_ms']:.1f} ms")
+    return "\n".join(out) + "\n"
+
+
+def _trace(s: CliSession, dst: str) -> str:
+    try:
+        tr = s.net.traceroute(s.device.name, IPv4Address(dst)).as_dict()
+    except ValueError:
+        return f"traceroute: unknown host {dst}\n"
+    out = [f"traceroute to {dst} ({dst}), 30 hops max, 60 byte packets"]
+    for h in tr["hops"]:
+        out.append(f" {h['hop']}  {h['address']}  {h['rtt_ms']:.3f} ms" if h["address"] else f" {h['hop']}  * * *")
+    return "\n".join(out) + "\n"
+
+
+def _routes(s: CliSession) -> list[dict]:
+    d = s.device
+    return d.route_table_rows() if isinstance(d, Router) else []
+
+
+# =============================== FortiOS ===========================================
+def fg_start(s: CliSession) -> None:
+    s.fg_path, s.fg_edit = [], None
+    s.fg_cfg = {}      # (path, key) -> {attr: value}
+
+
+def fg_prompt(s: CliSession) -> str:
+    if s.fg_edit is not None:
+        return f"{_host(s)} ({s.fg_edit}) # "
+    if s.fg_path:
+        return f"{_host(s)} ({s.fg_path[-1]}) # "
+    return f"{_host(s)} # "
+
+
+_FG_TABLES = {("system", "interface"), ("router", "static"), ("firewall", "policy"), ("firewall", "address"),
+              ("system", "dns"), ("system", "global"), ("router", "ospf"), ("router", "bgp"), ("system", "admin"),
+              ("firewall", "vip"), ("system", "zone"), ("system", "dhcp", "server")}
+_FG_SINGLE = {("system", "global"), ("system", "dns"), ("router", "ospf"), ("router", "bgp")}
+
+
+def _fg_err(word: str) -> str:
+    return f"command parse error before '{word}'\nCommand fail. Return code -61\n"
+
+
+def fg_run(s: CliSession, line: str) -> str:
+    w = line.split()
+    if s.fg_path:
+        return _fg_cfg(s, line, w)
+    if w[0] == "config":
+        path = tuple(w[1:])
+        if path not in _FG_TABLES:
+            return _fg_err(w[-1])
+        s.fg_path = list(path)
+        if path in _FG_SINGLE:
+            s.fg_edit = None
+        return ""
+    low = " ".join(w).lower()
+    if low == "get system status":
+        return (f"Version: FortiGate-{vshow.model_name(s).replace('FortiGate ', '').split()[0]} v7.4.4,build2662 (simulated)\n"
+                f"Serial-Number: FG{__import__("zlib").crc32(s.device.name.encode()) % 10**10:010d}\nHostname: {_host(s)}\nOperation Mode: NAT\n"
+                f"Current virtual domain: root\nMax number of virtual domains: 10\nVirtual domain configuration: disable\n"
+                f"System time: {vshow.clock_text(s, 'unix')}\nLast reboot reason: power cycle\n")
+    if low in ("get system interface", "get system interface physical"):
+        out = []
+        for i in s.device.interfaces.values():
+            ip = f"{i.ips[0].ip} {i.ips[0].netmask}" if i.ips else "0.0.0.0 0.0.0.0"
+            out.append(f"== [ {i.name} ]\nname: {i.name}   mode: static    ip: {ip}   status: {'up' if i.enabled else 'down'}    "
+                       f"netbios-forward: disable    type: physical   link-status: {'up' if i.is_up else 'down'}")
+        return "\n".join(out) + "\n"
+    if w[:2] == ["show", "full-configuration"]:
+        w, low = ["show", *w[2:]], " ".join(["show", *w[2:]]).lower()
+    if low.startswith("show system interface"):
+        return _fg_show(s, ("system", "interface"), w[3] if len(w) > 3 and w[0] == "show" else None)
+    if low.startswith("show router static"):
+        return _fg_show(s, ("router", "static"))
+    if w[0] in ("show", "get") and len(w) >= 3 and tuple(w[1:3]) in {p[:2] for p in _FG_TABLES} and not low.startswith(("get router info", "get system performance")):
+        return _fg_show(s, tuple(w[1:3]))
+    if low in ("get router info routing-table all", "get router info routing-table details"):
+        out = ["Codes: K - kernel, C - connected, S - static, R - RIP, B - BGP", "       O - OSPF, IA - OSPF inter area", "",
+               "Routing table for VRF=0"]
+        code = {"connected": "C", "static": "S", "ospf": "O", "ebgp": "B", "ibgp": "B", "rip": "R"}
+        for r in _routes(s):
+            c = code.get(r["source"], "K") + ("*" if r["prefix"] == "0.0.0.0/0" else "")
+            if r["next_hop"]:
+                out.append(f"{c:<8}{r['prefix']} [{r['ad']}/{r['metric']}] via {r['next_hop']}, {r['iface'] or ''}")
+            else:
+                out.append(f"{c:<8}{r['prefix']} is directly connected, {r['iface']}")
+        return "\n".join(out) + "\n"
+    if low == "get router info bgp summary":
+        p = s._proc("bgp")
+        return "" if p is None else s._cisco_show("show ip bgp summary")
+    if low == "get router info ospf neighbor":
+        return "" if s._proc("ospf") is None else s._cisco_show("show ip ospf neighbor")
+    if low == "get system performance status":
+        return ("CPU states: 0% user 0% system 0% nice 100% idle 0% iowait 0% irq 0% softirq\n"
+                "Memory: 8000000k total, 1200000k used (15.0%), 6800000k free (85.0%)\n"
+                f"Uptime: {vshow.uptime(s) // 86400} days,  {vshow.uptime(s) % 86400 // 3600} hours,  {vshow.uptime(s) % 3600 // 60} minutes\n")
+    if low.startswith("diagnose sys session list"):
+        return f"total session {len(s.device.nat_rows()) if hasattr(s.device, 'nat_rows') else 0}\n"
+    if low.startswith("get hardware nic ") and len(w) == 4:
+        i = s.device.interfaces.get(w[3])
+        if i is None:
+            return _fg_err(w[3])
+        return f"Name: {i.name}\nCurrent_HWaddr: {i.mac}\nLink: {'up' if i.is_up else 'down'}\nSpeed: {vshow.speed_mbps(i)}Mbps\nDuplex: Full\n"
+    if w[0] == "execute" and len(w) >= 3 and w[1] == "ping":
+        return _linux_ping(w[2], _ping(s, w[2]), "fortios")
+    if w[0] == "execute" and len(w) >= 3 and w[1] == "traceroute":
+        return _trace(s, w[2])
+    if w[0] in ("get", "show", "execute", "diagnose", "config"):
+        return _fg_err(w[min(1, len(w) - 1)] if len(w) > 1 else w[0])
+    return "Unknown action 0\n"
+
+
+def _fg_cfg(s: CliSession, line: str, w: list[str]) -> str:
+    path = tuple(s.fg_path)
+    if w[0] == "end":
+        s.fg_path, s.fg_edit = [], None
+        return ""
+    if w[0] == "abort":
+        s.fg_path, s.fg_edit = [], None
+        return ""
+    if w[0] == "edit" and len(w) == 2 and path not in _FG_SINGLE:
+        if path == ("system", "interface") and w[1].strip('"') not in s.device.interfaces:
+            return f"entry not found in datasource\n\nvalue parse error before '{w[1]}'\nCommand fail. Return code -3\n"
+        s.fg_edit = w[1].strip('"')
+        s.fg_cfg.setdefault((path, s.fg_edit), {})
+        return ""
+    if w[0] == "next" and s.fg_edit is not None:
+        err = _fg_apply(s, path, s.fg_edit)
+        s.fg_edit = None
+        return err
+    if w[0] in ("set", "unset", "append") and len(w) >= 2 and (s.fg_edit is not None or path in _FG_SINGLE):
+        key = (path, s.fg_edit if path not in _FG_SINGLE else "")
+        ent = s.fg_cfg.setdefault(key, {})
+        if w[0] == "unset":
+            ent.pop(w[1], None)
+        elif len(w) < 3:
+            return "Command fail. Return code -61\n"
+        else:
+            ent[w[1]] = " ".join(w[2:]) if w[0] == "set" else (ent.get(w[1], "") + " " + " ".join(w[2:])).strip()
+        if path in _FG_SINGLE:
+            return _fg_apply(s, path, "")
+        return ""
+    if w[0] == "show":
+        return _fg_show(s, path, s.fg_edit)
+    if w[0] == "get" and s.fg_edit is not None:
+        ent = s.fg_cfg.get((path, s.fg_edit), {})
+        return "".join(f"{k:<20}: {v}\n" for k, v in ent.items())
+    if w[0] == "delete" and len(w) == 2:
+        s.fg_cfg.pop((path, w[1]), None)
+        if path == ("router", "static"):
+            _set_static(s, w[1], None, None, None)
+        return ""
+    return _fg_err(w[0])
+
+
+def _fg_apply(s: CliSession, path: tuple, key: str) -> str:
+    ent = s.fg_cfg.get((path, key), {})
+    if path == ("system", "interface") and "ip" in ent:
+        parts = ent["ip"].split()
+        cidr = parts[0] if "/" in parts[0] else f"{parts[0]}/{parts[1]}" if len(parts) > 1 else None
+        if cidr is None or (err := _set_ip(s, key, cidr)):
+            return "value parse error before 'ip'\nCommand fail. Return code -651\n"
+        if ent.get("status") == "down":
+            s.device.interfaces[key].enabled = False
+    if path == ("router", "static"):
+        dst = ent.get("dst", "0.0.0.0 0.0.0.0").split()
+        net = dst[0] if "/" in dst[0] else f"{dst[0]}/{dst[1] if len(dst) > 1 else '0.0.0.0'}"
+        if _set_static(s, key, net, ent.get("gateway"), ent.get("device", "").strip('"') or None):
+            return "Command fail. Return code -651\n"
+    if path == ("system", "global") and "hostname" in ent:
+        s.fw_host = ent["hostname"].strip('"')
+    return ""
+
+
+def _fg_show(s: CliSession, path: tuple, only: str | None = None) -> str:
+    out = [f"config {' '.join(path)}"]
+    if path in _FG_SINGLE:
+        out += [f"    set {k} {v}" for k, v in s.fg_cfg.get((path, ""), {}).items()]
+    else:
+        keys = [k for (p, k) in s.fg_cfg if p == path and only in (None, k)]
+        if path == ("system", "interface"):
+            keys = [n for n in s.device.interfaces if only in (None, n)]
+        for k in keys:
+            ent = dict(s.fg_cfg.get((path, k), {}))
+            if path == ("system", "interface"):
+                i = s.device.interfaces[k]
+                if i.ips:
+                    ent["ip"] = f"{i.ips[0].ip} {i.ips[0].netmask}"
+                ent.setdefault("vdom", '"root"')
+                ent.setdefault("type", "physical")
+            out.append(f"    edit {k if k.isdigit() else repr(k).replace(chr(39), chr(34))}")
+            out += [f"        set {a} {v}" for a, v in ent.items()]
+            out.append("    next")
+    out.append("end")
+    return "\n".join(out) + "\n"
+
+
+# =============================== PAN-OS ============================================
+def pa_start(s: CliSession) -> None:
+    s.pa_run, s.pa_cand, s.pa_jobs = [], None, 1
+
+
+def pa_prompt(s: CliSession) -> str:
+    return f"admin@{_host(s)}{'#' if s.pa_cand is not None else '>'} "
+
+
+def pa_run(s: CliSession, line: str) -> str:
+    w = line.split()
+    low = " ".join(w)
+    if s.pa_cand is not None:
+        if w[0] == "exit" or w[0] == "quit":
+            dirty = s.pa_cand != s.pa_run   # shortcut: no y/n prompt, uncommitted changes are discarded
+            s.pa_cand = None
+            return ("Discarding uncommitted changes\n" if dirty else "") + "Exiting configuration mode\n"
+        if w[0] == "set" and len(w) >= 3:
+            s.pa_cand = [c for c in s.pa_cand if not _pa_same(c, w[1:])] + [w[1:]]
+            return ""
+        if w[0] == "delete" and len(w) >= 2:
+            s.pa_cand = [c for c in s.pa_cand if c[: len(w) - 1] != w[1:]]
+            return ""
+        if w[0] == "commit":
+            s.pa_jobs += 1
+            _pa_apply(s, s.pa_cand)
+            s.pa_run = [list(c) for c in s.pa_cand]
+            return (f"Commit job {s.pa_jobs} is in progress. Use Ctrl+C to return to command prompt\n"
+                    "..........55%.....100%\nConfiguration committed successfully\n")
+        if w[0] == "show":
+            return _pa_tree([c for c in s.pa_cand if c[: len(w) - 1] == w[1:]])
+        if w[0] == "run" and len(w) > 1:
+            return _pa_op(s, w[1:], " ".join(w[1:]))
+        if w[0] in ("edit", "up", "top"):
+            return "[edit]\n"
+        return "Unknown command: " + w[0] + "\n[edit]\n"
+    if low == "configure":
+        s.pa_cand = [list(c) for c in s.pa_run]
+        return "Entering configuration mode\n[edit]\n"
+    return _pa_op(s, w, low)
+
+
+def _pa_same(a: list[str], b: list[str]) -> bool:
+    """Single-valued leaves are replaced (hostname, ip of the same interface, nexthop of the same route)."""
+    return len(a) == len(b) and a[:-1] == b[:-1]
+
+
+def _pa_apply(s: CliSession, cfg: list[list[str]]) -> None:
+    for c in cfg:
+        if c[:3] == ["deviceconfig", "system", "hostname"] and len(c) == 4:
+            s.fw_host = c[3]
+        if c[:3] == ["network", "interface", "ethernet"] and len(c) >= 7 and c[4:6] == ["layer3", "ip"]:
+            _set_ip(s, c[3], c[6])
+        if c[:2] == ["network", "virtual-router"] and "static-route" in c:
+            i = c.index("static-route")
+            name, rest = c[i + 1], c[i + 2:]
+            kv = dict(zip(rest[::1], rest[1:]))
+            dst = kv.get("destination")
+            gw = kv.get("ip-address")
+            if dst:
+                ent = getattr(s, "pa_routes", {})
+                ent.setdefault(name, {}).update({k: v for k, v in (("dst", dst), ("gw", gw), ("dev", kv.get("interface"))) if v})
+                s.pa_routes = ent
+    for name, r in getattr(s, "pa_routes", {}).items():
+        if r.get("dst"):
+            _set_static(s, name, r["dst"], r.get("gw"), r.get("dev"))
+
+
+def _pa_tree(cfg: list[list[str]]) -> str:
+    tree: dict = {}
+    for c in cfg:
+        node = tree
+        for t in c[:-1]:
+            node = node.setdefault(t, {})
+        node[c[-1]] = None
+    out: list[str] = []
+
+    def walk(n: dict, d: int) -> None:
+        for k, v in n.items():
+            if isinstance(v, dict) and len(v) == 1 and next(iter(v.values())) is None:
+                out.append(f"{'  ' * d}{k} {next(iter(v))};")
+            elif isinstance(v, dict):
+                out.append(f"{'  ' * d}{k} {{")
+                walk(v, d + 1)
+                out.append(f"{'  ' * d}}}")
+            else:
+                out.append(f"{'  ' * d}{k};")
+    walk(tree, 0)
+    return "\n".join(out) + "\n[edit]\n" if out else "[edit]\n"
+
+
+def _pa_op(s: CliSession, w: list[str], low: str) -> str:
+    if low == "show system info":
+        mgmt = next((i for i in s.device.interfaces.values() if i.ips), None)
+        return (f"hostname: {_host(s)}\nip-address: {mgmt.ips[0].ip if mgmt else 'unknown'}\n"
+                f"netmask: {mgmt.ips[0].netmask if mgmt else 'unknown'}\nmodel: {vshow.model_name(s).split()[2] if len(vshow.model_name(s).split()) > 2 else 'PA'}\n"
+                f"serial: 0{__import__("zlib").crc32(s.device.name.encode()) % 10**11:011d}\nsw-version: 11.1.0 (simulated)\n"
+                f"uptime: {vshow.uptime(s) // 86400} days, {vshow.uptime(s) % 86400 // 3600}:{vshow.uptime(s) % 3600 // 60:02d}:{vshow.uptime(s) % 60:02d}\n"
+                "operational-mode: normal\n")
+    if low in ("show interface all", "show interface hardware", "show interface logical"):
+        out = ["total configured hardware interfaces: " + str(len(s.device.interfaces)), "",
+               "name                    id    speed/duplex/state            mac address", "-" * 80]
+        out += [f"{i.name:<23} {n + 16:<5} {('ukn/ukn/' + ('up' if i.is_up else 'down')):<29} {i.mac}" for n, i in enumerate(s.device.interfaces.values())]
+        out += ["", "name                id    vsys zone             forwarding               tag    address", "-" * 80]
+        out += [f"{i.name:<19} {n + 16:<5} 1    {'':<16} {'vr:default' if i.ips else 'N/A':<24} 0      {i.ips[0] if i.ips else 'N/A'}"
+                for n, i in enumerate(s.device.interfaces.values())]
+        return "\n".join(out) + "\n"
+    if len(w) == 3 and w[:2] == ["show", "interface"]:
+        i = s.device.interfaces.get(w[2])
+        if i is None:
+            return "Server error : interface name not found\n"
+        return (f"--------------------------------------------------------------------------------\nName: {i.name}, ID: 16\n"
+                f"Link status:\n  Runtime link speed/duplex/state: {vshow.speed_mbps(i) or 'unknown'}/full/{'up' if i.is_up else 'down'}\n"
+                f"MAC address:\n  Port MAC address {i.mac}\nOperation mode: layer3\nVirtual router default\n"
+                f"Interface IP address: {i.ips[0] if i.ips else 'N/A'}\n")
+    if low in ("show routing route", "show routing route type static", "show routing fib"):
+        out = ["flags: A:active, ?:loose, C:connect, H:host, S:static, ~:internal, R:rip, O:ospf, B:bgp,",
+               "       Oi:ospf intra-area, Oo:ospf inter-area, O1:ospf ext-type-1, O2:ospf ext-type-2, E:ecmp, M:multicast", "",
+               "VIRTUAL ROUTER: default (id 1)", "  ==========", "destination                                 nexthop                                 metric flags      age   interface          next-AS"]
+        flag = {"connected": "A C", "static": "A S", "ospf": "A Oi", "ebgp": "A B", "ibgp": "A B", "rip": "A R"}
+        for r in _routes(s):
+            if "static" in low and r["source"] != "static":
+                continue
+            out.append(f"{r['prefix']:<43} {r['next_hop'] or (r['iface'] and '0.0.0.0') or '':<39} {r['metric']:<6} {flag.get(r['source'], 'A ~'):<10} {'':<5} {r['iface'] or '':<18}")
+        return "\n".join(out) + f"\ntotal routes shown: {len(_routes(s))}\n"
+    if low == "show routing summary":
+        rows = _routes(s)
+        return f"VIRTUAL ROUTER: default (id 1)\n  ==========\n  Route Table:\n    All Routes:          {len(rows)}\n    Active Routes:       {len(rows)}\n"
+    if low.startswith("show routing protocol bgp"):
+        return "" if s._proc("bgp") is None else s._cisco_show("show ip bgp summary")
+    if w[:2] == ["ping", "host"] and len(w) >= 3:
+        return _linux_ping(w[2], _ping(s, w[2]), "panos")
+    if w[:2] == ["traceroute", "host"] and len(w) >= 3:
+        return _trace(s, w[2])
+    if low == "show clock":
+        return vshow.clock_text(s, "unix") + "\n"
+    if low.startswith("show session all"):
+        return "--------------------------------------------------------------------------------\nNo Active Sessions\n"
+    if low.startswith("show arp"):
+        rows = sorted(getattr(s.device, "arp_table", {}).items())
+        return ("maximum of entries supported :      2500\ndefault timeout:                     1800 seconds\n"
+                f"total ARP entries in table :        {len(rows)}\n\ninterface         ip address      hw address        port              status   ttl\n"
+                "--------------------------------------------------------------------------------\n"
+                + "".join(f"{ifn:<17} {ip!s:<15} {mac!s:<17} {ifn:<17} c        1800\n" for ip, (mac, ifn) in rows))
+    if low == "show jobs all":
+        return "Enqueued              Dequeued           ID  PositionInQ                              Type                         Status Result Completed\n" + \
+            "".join(f"{'':<21} {'':<18} {n:<3} {'':<40} Commit                       FIN    OK     {vshow.clock_text(s, 'unix')}\n" for n in range(2, s.pa_jobs + 1))
+    if low == "show config running":
+        return _pa_tree(s.pa_run).replace("[edit]\n", "")
+    if w[0] in ("exit", "quit"):
+        return ""
+    return f"Unknown command: {w[0] if w[0] not in ('show', 'ping', 'traceroute', 'request', 'clear', 'test', 'debug') else ' '.join(w[:2])}\n"
+
+
+# =============================== VyOS ==============================================
+def vy_start(s: CliSession) -> None:
+    s.vy_run, s.vy_cand = [], None
+    for i in s.device.interfaces.values():
+        for ip in i.ips:
+            s.vy_run.append(["interfaces", "ethernet" if i.name.startswith("eth") else "loopback", i.name, "address", str(ip)])
+    s.vy_run.append(["system", "host-name", s.device.name])
+
+
+def vy_prompt(s: CliSession) -> str:
+    return f"vyos@{_host(s)}{'# ' if s.vy_cand is not None else ':~$ '}"
+
+
+def vy_run(s: CliSession, line: str) -> str:
+    w = line.split()
+    if s.vy_cand is not None:
+        if w[0] == "set" and len(w) >= 3:
+            if w[1] not in ("interfaces", "protocols", "system", "service", "firewall", "nat", "policy", "vrf", "high-availability", "vpn"):
+                return f"\n  Configuration path: [{w[1]}] is not valid\n  Set failed\n\n"
+            if not any(c == w[1:] for c in s.vy_cand):
+                multi = w[1:3] == ["interfaces", "ethernet"] and "address" in w
+                s.vy_cand = [c for c in s.vy_cand if multi or not _pa_same(c, w[1:])] + [w[1:]]
+            return ""
+        if w[0] == "delete" and len(w) >= 2:
+            n = len(s.vy_cand)
+            s.vy_cand = [c for c in s.vy_cand if c[: len(w) - 1] != w[1:]]
+            return "" if len(s.vy_cand) != n else "\n  Nothing to delete (the specified node does not exist)\n\n"
+        if w[0] == "commit":
+            if s.vy_cand == s.vy_run:
+                return "No configuration changes to commit\n"
+            _vy_apply(s, s.vy_run, s.vy_cand)
+            s.vy_run = [list(c) for c in s.vy_cand]
+            return ""
+        if w[0] == "save":
+            s.device.startup_config = _pa_tree(s.vy_run).replace("[edit]\n", "")
+            return "Saving configuration to '/config/config.boot'...\nDone\n"
+        if w[0] == "compare":
+            add = [c for c in s.vy_cand if c not in s.vy_run]
+            rem = [c for c in s.vy_run if c not in s.vy_cand]
+            return "".join(f"+ {' '.join(c)}\n" for c in add) + "".join(f"- {' '.join(c)}\n" for c in rem) + "[edit]\n"
+        if w[0] == "show":
+            return _pa_tree([c for c in s.vy_cand if c[: len(w) - 1] == w[1:]])
+        if w[0] in ("exit", "quit"):
+            if s.vy_cand != s.vy_run and w[1:] != ["discard"]:
+                return "Cannot exit: configuration modified.\nUse 'exit discard' to discard the changes and exit.\n[edit]\n"
+            s.vy_cand = None
+            return "exit\n"
+        if w[0] == "run" and len(w) > 1:
+            return _vy_op(s, w[1:])
+        return f"\n  Invalid command: [{w[0]}]\n\n"
+    if w[0] in ("configure", "conf"):
+        s.vy_cand = [list(c) for c in s.vy_run]
+        return "[edit]\n"
+    return _vy_op(s, w)
+
+
+def _vy_apply(s: CliSession, old: list[list[str]], new: list[list[str]]) -> None:
+    for c in old:
+        if c not in new and c[:1] == ["interfaces"] and "address" in c:
+            _set_ip(s, c[2], None)
+    for c in new:
+        if c[:1] == ["interfaces"] and len(c) == 5 and c[3] == "address":
+            i = s.device.interfaces.get(c[2])
+            if i is not None and c[4] != "dhcp":
+                try:
+                    ip = IPv4Interface(c[4])
+                except ValueError:
+                    continue
+                if ip not in i.ips:
+                    i.ips = [*i.ips, ip]
+                    if isinstance(s.device, Router):
+                        s.device.sync_connected_routes()
+        if c[:3] == ["system", "host-name"] or (c[:2] == ["system", "host-name"] and len(c) == 3):
+            s.fw_host = c[2]
+        if c[:3] == ["protocols", "static", "route"] and len(c) >= 6 and c[4] == "next-hop":
+            _set_static(s, c[3], c[3], c[5], None)
+
+
+def _vy_op(s: CliSession, w: list[str]) -> str:
+    low = " ".join(w)
+    if low == "show interfaces":
+        out = ["Codes: S - State, L - Link, u - Up, D - Down, A - Admin Down", "Interface    IP Address           S/L  Description",
+               "---------    ----------           ---  -----------"]
+        for i in s.device.interfaces.values():
+            sl = ("u" if i.enabled else "A") + "/" + ("u" if i.is_up else "D")
+            out.append(f"{i.name:<12} {str(i.ips[0]) if i.ips else '-':<20} {sl:<4} {vshow.iface_desc(s, i.name)}")
+            out += [f"{'':<12} {ip!s:<20}" for ip in i.ips[1:]]
+        return "\n".join(out) + "\n"
+    if len(w) == 4 and w[:2] == ["show", "interfaces"]:
+        i = s.device.interfaces.get(w[3])
+        if i is None:
+            return f"\n  Invalid value: [{w[3]}]\n\n"
+        return (f"{i.name}: <BROADCAST,MULTICAST,{'UP,LOWER_UP' if i.is_up else 'DOWN'}> mtu 1500 state {'UP' if i.is_up else 'DOWN'}\n"
+                f"    link/ether {i.mac} brd ff:ff:ff:ff:ff:ff\n" + "".join(f"    inet {ip} scope global {i.name}\n" for ip in i.ips)
+                + f"\n    RX:  bytes  packets\n    {i.counters.rx_bytes:>11} {i.counters.rx_frames:>8}\n    TX:  bytes  packets\n    {i.counters.tx_bytes:>11} {i.counters.tx_frames:>8}\n")
+    if low in ("show configuration", "show configuration commands"):
+        if low.endswith("commands"):
+            return "".join(f"set {' '.join(c)}\n" for c in s.vy_run)
+        return _pa_tree(s.vy_run).replace("[edit]\n", "")
+    if low == "show version":
+        return f"Version:          VyOS 1.4.0 (simulated)\nRelease train:    sagitta\nHostname:         {_host(s)}\nUptime:           {vshow.duration(vshow.uptime(s))}\n"
+    if low == "show system uptime":
+        return f" {vshow.clock_text(s, 'junos')[11:19]} up {vshow.duration(vshow.uptime(s))},  1 user,  load average: 0.00, 0.00, 0.00\n"
+    if low in ("show log", "show log tail"):
+        return f"{vshow.clock_text(s, 'junos')} {_host(s)} systemd[1]: Started VyOS commit daemon.\n"
+    if w[0] == "ping" and len(w) >= 2:
+        n = int(w[w.index("count") + 1]) if "count" in w[:-1] and w[w.index("count") + 1].isdigit() else 5
+        return _linux_ping(w[1], _ping(s, w[1], n), "vyos")
+    if w[0] == "traceroute" and len(w) >= 2:
+        return _trace(s, w[1])
+    if w[0] == "show" and len(w) > 1:   # FRR-backed tables (show ip route|bgp|ospf, show arp) are vtysh on a real VyOS
+        out = s._cisco_show(low)
+        return out if not out.startswith("% Invalid show") else f"\n  Invalid command: show [{w[1]}]\n\n"
+    if w[0] == "exit":
+        return ""
+    return f"\n  Invalid command: [{w[0]}]\n\n"

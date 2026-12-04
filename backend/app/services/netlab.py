@@ -141,6 +141,15 @@ def _console_config(node):
     return rc
 
 
+def _vendor_cli_nos(device_type_id: str) -> str | None:
+    """The pack's first vendor NOS outside the API enum that has a console dialect (fortios, panos)."""
+    from app.api.device_types import device_index
+    from engine.netstack.cli.dialects import _BY_NOS, canonical_nos
+
+    dt = device_index().get(device_type_id)
+    return next((canonical_nos(str(x)) for x in (dt.nos if dt else []) if canonical_nos(str(x)) in ("fortios", "panos")), None)
+
+
 def _fingerprint(topo: Topology) -> str:
     # canvas annotations are decoration: moving one must not rebuild the lab
     blob = topo.model_dump_json(exclude={"nodes": {"__all__": NODE_UI_ONLY_FIELDS}, "annotations": True, "project": {"annotations"}})
@@ -179,6 +188,8 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
         else:  # router and anything router-like
             dev = Router(n.name, node_id=n.id, nos=str(n.nos), mode=mode)
         net.add_device(dev)
+        if str(n.nos) == "forgeos" and n.device_type_id:   # a FortiGate/PA stored as forgeos still gets its vendor CLI (RC24 N-05)
+            dev.cli_nos = _vendor_cli_nos(n.device_type_id)
         if str(n.nos) in _CONSOLE_CONFIG_NOS:
             dev.config_source = partial(_console_config, n)
 

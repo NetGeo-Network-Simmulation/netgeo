@@ -33,7 +33,7 @@ from __future__ import annotations
 import difflib
 from typing import TYPE_CHECKING
 
-from engine.netstack.cli import eos, iosxe, iosxr, junos, linuxhost, nxos, routeros, srl, sros, vrp, winhost
+from engine.netstack.cli import eos, fwcli, iosxe, iosxr, junos, linuxhost, nxos, routeros, srl, sros, vrp, winhost
 
 if TYPE_CHECKING:  # pragma: no cover
     from engine.netstack.cli import CliSession
@@ -394,12 +394,29 @@ class WindowsHostDialect(Dialect):
         winhost.start(s)
 
 
+class _FwDialect(Dialect):
+    """FortiOS / PAN-OS / VyOS first-lab CLI (:mod:`.fwcli`, RC24 N-05)."""
+
+    def __init__(self, name: str, key: str) -> None:
+        self.name, self._k = name, key
+
+    def prompt(self, s: CliSession) -> str:
+        return getattr(fwcli, f"{self._k}_prompt")(s)
+
+    def run(self, s: CliSession, line: str) -> str:
+        line = line.strip()
+        return getattr(fwcli, f"{self._k}_run")(s, line) if line and not line.startswith("#") else ""
+
+    def start(self, s: CliSession) -> None:
+        getattr(fwcli, f"{self._k}_start")(s)
+
+
 _HOST_OS: dict[str, Dialect] = {"linux": LinuxHostDialect(), "windows": WindowsHostDialect()}
 
 
 def for_device(dev) -> Dialect:
     """A host with an operating system gets its shell; everything else follows the NOS."""
-    return _HOST_OS.get(getattr(dev, "os", None) or "") or for_nos(dev.nos)
+    return _HOST_OS.get(getattr(dev, "os", None) or "") or for_nos(getattr(dev, "cli_nos", None) or dev.nos)
 
 
 # =============================== registry ========================================
@@ -416,6 +433,9 @@ _BY_NOS: dict[str, Dialect] = {
     "zxr-os": ZxrosDialect(),
     "sros": SrosDialect(),
     "srl": SrlDialect(),
+    "fortios": _FwDialect("fortios", "fg"),
+    "panos": _FwDialect("panos", "pa"),
+    "vyos": _FwDialect("vyos", "vy"),
 }
 
 _VENDOR_ALIASES = {
@@ -454,6 +474,9 @@ _DIALECT_LABELS = {
     "routeros": "MikroTik RouterOS",
     "mikrotik": "MikroTik RouterOS",
     "zxros": "ZTE ZXROS",
+    "fortios": "Fortinet FortiOS",
+    "panos": "Palo Alto PAN-OS",
+    "vyos": "VyOS",
     "cisco": "Cisco-like",
 }
 
