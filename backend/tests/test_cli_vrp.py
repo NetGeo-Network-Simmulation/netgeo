@@ -192,7 +192,7 @@ def test_user_view_refuses_config(lab):
 def test_commands_the_emulator_does_not_have_say_so(lab):
     s = lab[0]
     assert s.execute("reboot") == "Info: reboot is not implemented in the NetGeo console.\n"
-    assert s.execute("display cpu-usage").startswith("Info: display cpu-usage is not implemented")
+    assert s.execute("display cpu-usage").startswith("CPU Usage Stat. Cycle: 60 (Second)\n")   # RC24 N-17: now answers
 
 
 def test_help_lists_keywords(lab):

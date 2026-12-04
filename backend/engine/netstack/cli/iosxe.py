@@ -1413,17 +1413,26 @@ def h_iproute(s, c):
         net = IPv4Network(f"{args[0]}/{args[1]}")
     except ValueError:
         return "% Inconsistent address and mask\n"
+    opts: list[str] = []   # trailing [tag N] [name WORD] [permanent] [track N] (RC24 N-28)
+    for k in range(2, len(args)):
+        if args[k] in ("name", "tag", "permanent", "track"):
+            args, opts = args[:k], args[k:]
+            break
+    if opts and opts[-1] in ("name", "tag", "track"):
+        raise Incomplete
     nh = ifname = None
     if len(args) > 2:
         nh = _ipv4(args[2])
-        if nh is None and (ifname := _canon_if(s, args[2])) is None:
+        if nh is None and args[2].lower() == "null0":
+            ifname = "Null0"
+        elif nh is None and (ifname := _canon_if(s, args[2])) is None:
             raise Bad(i + 2)
     if len(args) > 3 and not (args[3].isdigit() and 1 <= int(args[3]) <= 255):
         raise Bad(i + 3)
     if vrf and not _vrf_known(s, vrf):
         return f"% IP routing table VRF {vrf} does not exist. Create first\n"
     table = dev.vrfs.get(vrf) if vrf and isinstance(dev, Router) else dev if isinstance(dev, Router) else None
-    if table is not None:
+    if table is not None and ifname != "Null0":   # shortcut: a Null0 discard route is kept in the config only
         same = [r for r in table.routes if r.source == "static" and r.prefix == net]
         if c.neg:
             gone = [r for r in same if (nh is None and ifname is None) or (nh and r.next_hop == nh)
@@ -1436,7 +1445,7 @@ def h_iproute(s, c):
             else:
                 table.routes.append(r)
     stmt = " ".join(["ip route", *([f"vrf {vrf}"] if vrf else []), args[0], args[1],
-                     *([ifname or args[2]] if len(args) > 2 else []), *args[3:]])
+                     *([ifname or args[2]] if len(args) > 2 else []), *args[3:], *opts])
     return _negate(s, stmt) if c.neg else (_put(s, stmt) or "")
 
 
@@ -1616,7 +1625,7 @@ def h_route(s, c):
             raise Bad(3) from None
     ents, gw = [], None
     for r in rows:
-        if only and r["source"] != only:
+        if only and r["source"] not in {"bgp": ("ebgp", "ibgp"), "connected": ("connected", "local")}.get(only, (only,)):
             continue
         net = IPv4Network(r["prefix"])
         code = "L" if r["source"] == "local" else _CODE.get(r["source"], "?")
@@ -2038,3 +2047,294 @@ def start(s: CliSession) -> None:
 
 
 HANDLERS = {k[2:]: v for k, v in globals().items() if k.startswith("h_") and callable(v)}
+
+
+# =============================== RC24 N-17/N-09/N-14: common show / clear ==========================
+# Rows go in front of EXEC so they win over the older ``<rest...>`` ghost rows (``_resolve`` takes the first done row).
+from engine.netstack.cli import vshow as _vs  # noqa: E402
+
+_EXT = [
+    ("show ip bgp", "x_bgp", "user"), ("show ip bgp <addr>", "x_bgp_pfx", "user"),
+    ("show bgp ipv4 unicast", "x_bgp", "user"), ("show bgp ipv4 unicast <addr>", "x_bgp_pfx", "user"),
+    ("show ip bgp neighbors", "x_bgp_nbr", "user"), ("show ip bgp neighbors <peer>", "x_bgp_nbr", "user"),
+    ("show ip bgp neighbors <peer> advertised-routes", "x_bgp_adj", "user"),
+    ("show ip bgp neighbors <peer> received-routes", "x_bgp_adj", "user"),
+    ("show ip bgp neighbors <peer> routes", "x_bgp_adj", "user"),
+    ("show bgp ipv4 unicast neighbors <peer> advertised-routes", "x_bgp_adj", "user"),
+    ("show ip route bgp", "route", "user"), ("show ip route isis", "route", "user"), ("show ip route rip", "route", "user"),
+    ("show mac address-table", "x_mac", "user"), ("show mac address-table dynamic", "x_mac", "user"),
+    ("show mac address-table count", "x_mac", "user"), ("show mac address-table vlan <id>", "x_mac", "user"),
+    ("show mac address-table interface <if>", "x_mac", "user"), ("show mac address-table dynamic vlan <id>", "x_mac", "user"),
+    ("show spanning-tree", "x_stp", "user"), ("show spanning-tree vlan <id>", "x_stp", "user"),
+    ("show spanning-tree summary", "x_stp_sum", "user"), ("show spanning-tree detail", "x_stp", "user"),
+    ("show interfaces status", "x_ifstatus", "user"), ("show interfaces trunk", "x_iftrunk", "user"),
+    ("show interfaces switchport", "x_ifsw", "user"), ("show interfaces <if> switchport", "x_ifsw", "user"),
+    ("show interfaces description", "x_ifdesc", "user"), ("show interfaces counters", "x_ifcnt", "user"),
+    ("show ip ospf database", "x_ospfdb", "user"),
+    ("show vrrp", "x_vrrp", "user"), ("show vrrp brief", "x_vrrp", "user"),
+    ("show lldp neighbors", "x_lldp", "user"), ("show lldp neighbors detail", "x_lldp", "user"),
+    ("show clock", "x_clock", "user"), ("show logging", "x_logging", "user"), ("show inventory", "x_inventory", "user"),
+    ("show environment <rest...>", "x_env", "user"), ("show processes <rest...>", "x_proc", "user"),
+    ("show users", "x_users", "user"), ("show ntp status", "x_ntp", "user"), ("show ntp associations", "x_ntp", "user"),
+    ("show snmp", "x_snmp", "user"), ("show ip dhcp pool", "x_dhcppool", "user"), ("show ip dhcp pool <name>", "x_dhcppool", "user"),
+    ("show power inline", "x_poe", "user"), ("show vtp status", "x_vtp", "user"), ("show port-security", "x_portsec", "user"),
+    ("show ip nat statistics", "x_natstat", "user"), ("show debugging", "noop", "user"), ("show bfd neighbors", "noop", "user"),
+    ("show ip prefix-list", "x_plist", "user"), ("show ip prefix-list <name>", "x_plist", "user"),
+    ("show route-map", "x_rmap", "user"), ("show route-map <name>", "x_rmap", "user"),
+    ("clear ip bgp <peer>", "x_clrbgp", "priv"), ("clear ip bgp <peer> soft <rest...>", "x_clrbgp", "priv"),
+    ("clear counters", "x_clrcnt", "priv"), ("clear counters <if>", "x_clrcnt", "priv"),
+    ("clear arp-cache", "x_clrarp", "priv"), ("clear mac address-table dynamic", "x_clrmac", "priv"),
+    ("clear ip ospf process", "x_clrospf", "priv"),
+]
+EXEC[:0] = _pats(_EXT)
+CFG[:0] = _pats([
+    ("ip prefix-list <name> <rest...>", "x_plistcfg", "g"),
+    ("ip dhcp snooping <rest...>", "cfg", "g"), ("ip dhcp snooping", "cfg", "g"), ("ip arp inspection <rest...>", "cfg", "g"),
+    ("vtp <rest...>", "cfg", "g"), ("errdisable <rest...>", "cfg", "g"), ("mls <rest...>", "cfg", "g"),
+    ("version <n>", "cfg", "rip"), ("network <rest...>", "cfg", "rip"), ("passive-interface <rest...>", "cfg", "rip"),
+    ("no auto-summary", "cfg", "rip"), ("auto-summary", "cfg", "rip"), ("redistribute <rest...>", "cfg", "rip"),
+    ("default-information <rest...>", "cfg", "rip"),
+])
+
+
+def _arg(c, i: int) -> str | None:
+    return c.w[i] if len(c.w) > i else None
+
+
+def h_x_bgp(s, c):
+    return _vs.ios_bgp_table(s)
+
+
+def h_x_bgp_pfx(s, c):
+    return _vs.ios_bgp_prefix(s, c.w[-1])
+
+
+def h_x_bgp_nbr(s, c):
+    i = 4 if c.w[1] == "ip" else 5
+    return _vs.ios_bgp_neighbors(s, _arg(c, i))
+
+
+def h_x_bgp_adj(s, c):
+    kind, peer = c.w[-1], c.w[-2]
+    if _vs.proc(s, "bgp") is None:
+        return "% BGP not active\n"
+    if kind == "received-routes":   # needs soft-reconfiguration inbound on the device
+        if not any(ln.strip() == f"neighbor {peer} soft-reconfiguration inbound" for ln in s.runcfg.lines):
+            return f"% Inbound soft reconfiguration not enabled on {peer}\n"
+    rows = _vs.bgp_adj(s, peer, out=kind == "advertised-routes")
+    if rows is None:
+        return "% No such neighbor or address family\n"
+    if not rows:
+        return ""
+    return _vs.ios_bgp_table(s, rows) + f"\nTotal number of prefixes {len(rows)} \n"
+
+
+def h_x_mac(s, c):
+    if "count" in c.w:
+        return _vs.ios_mac_table(s, count=True)
+    out = _vs.ios_mac_table(s)
+    if "vlan" in c.w or "interface" in c.w:
+        want = c.w[-1]
+        keep = [ln for ln in out.splitlines() if not re.match(r"\s*\d+\s", ln)
+                or (ln.split()[0] == want if "vlan" in c.w else ln.split()[-1] == _vs._short(want))]
+        return "\n".join(keep) + "\n"
+    return out
+
+
+def _stp_mode(s) -> str:
+    m = next((ln.split()[2] for ln in s.runcfg.lines if re.fullmatch(r"spanning-tree mode \S+", ln)), "rapid-pvst")
+    return {"rapid-pvst": "rstp", "pvst": "ieee", "mst": "mstp"}.get(m, m), m
+
+
+def h_x_stp(s, c):
+    vlan = int(c.w[3]) if c.w[2:3] == ["vlan"] and c.w[3].isdigit() else None
+    return _vs.ios_stp(s, vlan, _stp_mode(s)[0])
+
+
+def h_x_stp_sum(s, c):
+    return _vs.ios_stp_summary(s, _stp_mode(s)[1])
+
+
+def h_x_ifstatus(s, c):
+    return _vs.ios_if_status(s)
+
+
+def h_x_iftrunk(s, c):
+    return _vs.ios_if_trunk(s)
+
+
+def h_x_ifsw(s, c):
+    return _vs.ios_if_switchport(s, c.w[2] if c.w[2] != "switchport" else None)
+
+
+def h_x_ifdesc(s, c):
+    return _vs.ios_if_desc(s)
+
+
+def h_x_ifcnt(s, c):
+    return _vs.ios_if_counters(s)
+
+
+def h_x_ipif(s, c):
+    out = _vs.ios_ip_interface(s, _arg(c, 3))
+    if out is None:
+        raise Bad(3)
+    return out
+
+
+def h_x_ospfdb(s, c):
+    return _vs.ios_ospf_database(s)
+
+
+def h_x_vrrp(s, c):
+    return _vs.ios_vrrp(s, brief=c.w[-1] == "brief")
+
+
+def h_x_lldp(s, c):
+    if not _vs.lldp_enabled(s, default=False):
+        return "% LLDP is not enabled\n"
+    return _vs.ios_lldp(s)
+
+
+def h_x_clock(s, c):
+    return _vs.ios_clock(s)
+
+
+def h_x_logging(s, c):
+    return _vs.ios_logging(s)
+
+
+def h_x_inventory(s, c):
+    return _vs.ios_inventory(s)
+
+
+def h_x_env(s, c):
+    return _vs.ios_environment(s)
+
+
+def h_x_proc(s, c):
+    return _vs.ios_processes(s)
+
+
+def h_x_users(s, c):
+    return _vs.ios_users(s)
+
+
+def h_x_ntp(s, c):
+    return _vs.ios_ntp_status(s)
+
+
+def h_x_snmp(s, c):
+    return _vs.ios_snmp(s)
+
+
+def h_x_dhcppool(s, c):
+    return _vs.ios_dhcp_pool(s)
+
+
+def h_x_poe(s, c):
+    return _vs.ios_power_inline(s)
+
+
+def h_x_vtp(s, c):
+    return _vs.ios_vtp(s)
+
+
+def h_x_portsec(s, c):
+    return _vs.ios_port_security(s)
+
+
+def h_x_natstat(s, c):
+    return _vs.ios_nat_stats(s)
+
+
+def h_x_plist(s, c):
+    want = _arg(c, 3)
+    out, seen = [], set()
+    for ln in s.runcfg.lines:
+        m = re.fullmatch(r"ip prefix-list (\S+) (seq \d+ .*)", ln)
+        if m and want in (None, m[1]):
+            if m[1] not in seen:
+                seen.add(m[1])
+                n = sum(1 for x in s.runcfg.lines if x.startswith(f"ip prefix-list {m[1]} "))
+                out.append(f"ip prefix-list {m[1]}: {n} entries")
+            out.append(f"   {m[2]}")
+    return "\n".join(out) + "\n" if out else ""
+
+
+def h_x_rmap(s, c):
+    want = _arg(c, 2)
+    out = []
+    rc = s.runcfg
+    for i, ln in enumerate(rc.lines):
+        m = re.fullmatch(r"route-map (\S+) (permit|deny) (\d+)", ln)
+        if not m or want not in (None, m[1]):
+            continue
+        body = [rc.lines[j].strip() for j in range(i + 1, _block_end(rc, i) + 1)]
+        out += [f"route-map {m[1]}, {m[2]}, sequence {m[3]}", "  Match clauses:",
+                *[f"    {b.split(None, 1)[1]}" for b in body if b.startswith("match ")], "  Set clauses:",
+                *[f"    {b.split(None, 1)[1]}" for b in body if b.startswith("set ")], "  Policy routing matches: 0 packets, 0 bytes"]
+    return "\n".join(out) + "\n" if out else ""
+
+
+def h_x_plistcfg(s, c):
+    """``ip prefix-list NAME [seq N] permit|deny P [ge X] [le Y]``; IOS numbers a missing seq in steps of 5."""
+    name, rest = c.w[2], c.w[3:]
+    if c.neg:
+        if not rest:
+            _del(s, f"ip prefix-list {name}")
+            return ""
+        return _negate(s, " ".join(c.w))
+    if rest[:1] == ["description"]:
+        _put(s, " ".join(c.w))
+        return ""
+    if rest[:1] != ["seq"]:
+        have = [int(m[1]) for ln in s.runcfg.lines if (m := re.fullmatch(rf"ip prefix-list {re.escape(name)} seq (\d+) .*", ln))]
+        rest = ["seq", str(max(have, default=0) + 5), *rest]
+    if len(rest) < 4:
+        raise Incomplete
+    if not rest[1].isdigit():
+        raise Bad(4)
+    if rest[2] not in ("permit", "deny"):
+        raise Bad(5 if c.w[3] == "seq" else 3)
+    try:
+        net = IPv4Network(rest[3])
+    except ValueError:
+        return "% Invalid prefix range for " + rest[3] + ", make sure: len < ge-value <= le-value\n"
+    opts = rest[4:]
+    vals = dict(zip(opts[::2], opts[1::2]))
+    if set(vals) - {"ge", "le"} or len(opts) % 2 or not all(v.isdigit() and 0 < int(v) <= 32 for v in vals.values()):
+        raise Bad(len(c.w) - 1)
+    ge, le = int(vals.get("ge", 0)), int(vals.get("le", 0))
+    if (ge and ge <= net.prefixlen) or (le and le < max(ge, net.prefixlen)):
+        return f"% Invalid prefix range for {net}, make sure: len < ge-value <= le-value\n"
+    stmt = f"ip prefix-list {name} seq {rest[1]} {rest[2]} {net}" + "".join(f" {k} {vals[k]}" for k in ("ge", "le") if k in vals)
+    _del(s, f"ip prefix-list {name} seq {rest[1]}")
+    _put(s, stmt)
+    return ""
+
+
+def h_x_clrbgp(s, c):
+    return _vs.clear_bgp(s, soft="soft" in c.w)
+
+
+def h_x_clrcnt(s, c):
+    _vs.clear_counters(s)
+    return ""
+
+
+def h_x_clrarp(s, c):
+    getattr(s.device, "arp_table", {}).clear()
+    return ""
+
+
+def h_x_clrmac(s, c):
+    getattr(s.device, "mac_table", {}).clear()
+    return ""
+
+
+def h_x_clrospf(s, c):
+    return "Reset ALL OSPF processes? [no]: \n% OSPF process reset is not simulated; adjacencies are kept\n"
+
+
+HANDLERS.update({k[2:]: v for k, v in globals().items() if k.startswith("h_x_") and callable(v)})

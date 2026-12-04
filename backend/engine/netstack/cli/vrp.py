@@ -1690,3 +1690,229 @@ def start(s: CliSession) -> None:
 
 
 HANDLERS = {k[2:]: v for k, v in globals().items() if k.startswith("h_") and callable(v)}
+
+
+# =============================== RC24 N-17: common display commands over vshow =====================
+from engine.netstack.cli import vshow as _vs  # noqa: E402
+
+CMDS[:0] = _pats([
+    ("display bgp routing-table", "x_bgp", _ANY), ("display bgp routing-table peer <peer> advertised-routes", "x_bgpadj", _ANY),
+    ("display bgp routing-table peer <peer> received-routes", "x_bgpadj", _ANY),
+    ("display mac-address", "x_mac", _ANY), ("display mac-address dynamic", "x_mac", _ANY),
+    ("display stp", "x_stp", _ANY), ("display stp brief", "x_stpb", _ANY), ("display eth-trunk", "x_trunk", _ANY),
+    ("display eth-trunk <n>", "x_trunk", _ANY), ("display ospf lsdb", "x_lsdb", _ANY), ("display ospf brief", "x_ospfb", _ANY),
+    ("display vrrp", "x_vrrp", _ANY), ("display vrrp brief", "x_vrrp", _ANY),
+    ("display clock", "x_clock", _ANY), ("display interface brief", "x_ifbrief", _ANY),
+    ("display interface description", "x_ifdesc", _ANY), ("display port vlan", "x_portvlan", _ANY),
+    ("display ip pool", "x_pool", _ANY), ("display cpu-usage", "x_cpu", _ANY), ("display memory-usage", "x_mem", _ANY),
+    ("display users", "x_users", _ANY), ("display device", "x_device", _ANY), ("display esn", "x_esn", _ANY),
+    ("display logbuffer", "x_log", _ANY), ("display startup", "x_startup", _ANY),
+    ("display ntp status", "x_ntp", _ANY), ("display snmp-agent sys-info", "x_snmp", _ANY),
+    ("mode lacp-static", "cfg", "if"), ("mode lacp", "cfg", "if"), ("mode manual load-balance", "cfg", "if"),
+    ("stp <rest...>", "cfg", "g if"),
+])
+
+
+def _vrp_if(name: str) -> str:
+    return name.replace("GigabitEthernet", "GE").replace("XGigabitEthernet", "XGE")
+
+
+def h_x_bgp(s, c):
+    p, rows = _vs.bgp_paths(s)
+    if p is None:
+        return ""
+    return _vrp_bgp(p, rows)
+
+
+def _vrp_bgp(p, rows) -> str:
+    out = ["", f" BGP Local router ID is {p.router_id}",
+           " Status codes: * - valid, > - best, d - damped, x - best external, a - add path,",
+           "               h - history,  i - internal, s - suppressed, S - Stale",
+           "               Origin : i - IGP, e - EGP, ? - incomplete", "", "",
+           f" Total Number of Routes: {len(rows)}",
+           "        Network            NextHop        MED        LocPrf    PrefVal Path/Ogn", ""]
+    for r in rows:
+        flags = "*" + (">" if r["best"] else " ") + ("i" if r["ibgp"] else " ")
+        path = " ".join(str(a) for a in r["path"])
+        out.append(f" {flags:<6} {str(r['prefix']):<18} {r['nh']:<14} {r['med']:<10} {r['lp'] if r['lp'] is not None else '':<9} "
+                   f"{r['weight'] if not r['local'] else 0:<7} {path + ' ' if path else ''}{_vs.origin_code(r['origin'])}")
+    return "\n".join(out) + "\n"
+
+
+def h_x_bgpadj(s, c):
+    p = _vs.proc(s, "bgp")
+    rows = _vs.bgp_adj(s, c.w[4], out=c.w[-1] == "advertised-routes") if p else None
+    if rows is None:
+        return "Error: The peer does not exist.\n" if p else ""
+    return _vrp_bgp(p, rows)
+
+
+def h_x_mac(s, c):
+    rows = _vs.mac_rows(s)
+    if rows is None:
+        return "Error: The device does not support the MAC address table.\n"
+    out = ["-------------------------------------------------------------------------------",
+           "MAC Address    VLAN/VSI/BD                       Learned-From        Type", 
+           "-------------------------------------------------------------------------------"]
+    for r in rows:
+        h = re.sub(r"[^0-9a-f]", "", str(r["mac"]).lower())
+        out.append(f"{h[0:4]}-{h[4:8]}-{h[8:12]} {str(r['vlan']) + '/-/-':<33} {_vrp_if(r['port']):<19} dynamic")
+    out += ["-------------------------------------------------------------------------------", f"Total items displayed = {len(rows)}"]
+    return "\n".join(out) + "\n"
+
+
+def h_x_stp(s, c):
+    st = _vs.stp(s)
+    if st is None:
+        return "Info: STP is not supported on this device.\n"
+    if not st["enabled"]:
+        return "Protocol Status   :Disabled\n"
+    return "\n".join([
+        "-------[CIST Global Info][Mode MSTP]-------",
+        f"CIST Bridge         :{st['prio']}.{st['mac'].replace(':', '')[:4]}-{st['mac'].replace(':', '')[4:8]}-{st['mac'].replace(':', '')[8:]}",
+        "Config Times        :Hello 2s MaxAge 20s FwDly 15s MaxHop 20",
+        f"CIST Root/ERPC      :{st['root_prio']}.{st['root_mac'].replace(':', '')} / {st['cost']}",
+        f"CIST RegRoot/IRPC   :{st['prio']}.{st['mac'].replace(':', '')} / 0",
+        f"CIST RootPortId     :{('128.' + str(next(r['num'] for r in st['ports'] if r['role'] == 'root'))) if st['root_port'] else '0.0'}",
+    ]) + "\n"
+
+
+def h_x_stpb(s, c):
+    st = _vs.stp(s)
+    if st is None:
+        return "Info: STP is not supported on this device.\n"
+    role = {"root": "ROOT", "designated": "DESI", "alternate": "ALTE", "backup": "BACK", "blocked": "ALTE"}
+    state = {"forwarding": "FORWARDING", "blocking": "DISCARDING", "learning": "LEARNING", "listening": "DISCARDING"}
+    out = [" MSTID  Port                        Role  STP State     Protection"]
+    out += [f"    0   {r['name']:<27} {role.get(r['role'], 'DESI'):<5} {state.get(r['state'], 'FORWARDING'):<13} NONE" for r in st["ports"]]
+    return "\n".join(out) + "\n"
+
+
+def h_x_trunk(s, c):
+    ls = _vs.lags(s)
+    out = []
+    for lag in ls:
+        r = lag.status_row(s.net.now)
+        out += [f"{lag.name}'s state information is:",
+                f"{'Local: ' if lag.mode != 'static' else ''}WorkingMode: {'LACP' if lag.mode != 'static' else 'NORMAL'}"
+                "      Hash arithmetic: According to SIP-XOR-DIP",
+                f"Least Active-linknumber: 1  Max Bandwidth-affected-linknumber: 8",
+                f"Operate status: {'up' if lag.is_up else 'down'}        Number Of Up Port In Trunk: {sum(1 for m in r['members'] if m['bundled'])}",
+                "--------------------------------------------------------------------------------",
+                "PortName                      Status      Weight",
+                *[f"{m['name']:<29} {'Up' if m['bundled'] else 'Down':<11} 1" for m in r["members"]], ""]
+    return "\n".join(out) + "\n" if out else ""
+
+
+def h_x_lsdb(s, c):
+    db = _vs.lsdb(s)
+    if db is None:
+        return ""
+    p = _vs.proc(s, "ospf")
+    names = {1: "Router", 2: "Network", 3: "Sum-Net", 4: "Sum-Asbr", 5: "External"}
+    out = ["", f"\t OSPF Process 1 with Router ID {p.router_id}", "\t\t Link State Database ", ""]
+    for area, rows in db.items():
+        out += [f"\t\t         Area: {_vs.IPv4Address(area)}",
+                " Type      LinkState ID    AdvRouter          Age  Len   Sequence   Metric"]
+        out += [f" {names[r['type']]:<9} {r['lsid']:<15} {r['adv']:<15} {1:>6}  {36:<4}  {_vs.seqhex(r['seq'])[2:]:<10} {r.get('metric', 0)}"
+                for r in rows if r["type"] != 5]
+    return "\n".join(out) + "\n"
+
+
+def h_x_ospfb(s, c):
+    p = _vs.proc(s, "ospf")
+    return "" if p is None else f"\n\t OSPF Process 1 with Router ID {p.router_id}\n\t\t OSPF Protocol Information\n\n RouterID: {p.router_id}         Border Router: {'AREA' if p.is_abr else ''}\n"
+
+
+def h_x_vrrp(s, c):
+    rows = _vs.vrrp_rows(s)
+    if not rows:
+        return "Info: The VRRP does not exist.\n"
+    out = ["VRID  State        Interface                Type     Virtual IP", "----------------------------------------------------------------"]
+    out += [f"{r['vrid']:<5} {r['state'].capitalize():<12} {r['iface']:<24} Normal   {r['vip']}" for r in rows]
+    return "\n".join(out) + "\n"
+
+
+def h_x_clock(s, c):
+    return _vs.clock_text(s, "vrp") + "\n"
+
+
+def h_x_ifbrief(s, c):
+    out = ["PHY: Physical", "*down: administratively down", "(l): loopback", "(s): spoofing", "(b): BFD down",
+           "InUti/OutUti: input utility rate/output utility rate",
+           "Interface                     PHY      Protocol  InUti OutUti   inErrors  outErrors"]
+    for i in s.device.interfaces.values():
+        phy = "up" if i.is_up else ("*down" if not i.enabled else "down")
+        out.append(f"{i.name:<29} {phy:<8} {'up' if i.is_up else 'down':<9} 0%    0%            0          0")
+    return "\n".join(out) + "\n"
+
+
+def h_x_ifdesc(s, c):
+    out = ["PHY: Physical", "*down: administratively down", "Interface                     PHY     Protocol Description"]
+    out += [f"{i.name:<29} {'up' if i.is_up else 'down':<7} {'up' if i.is_up else 'down':<8} {_vs.iface_desc(s, i.name)}" for i in s.device.interfaces.values()]
+    return "\n".join(out) + "\n"
+
+
+def h_x_portvlan(s, c):
+    out = ["Port                    Link Type    PVID  Trunk VLAN List", "-------------------------------------------------------------------------------"]
+    for i in _vs.ports(s):
+        lt = "trunk" if i.vlan_mode == "trunk" else "access"
+        out.append(f"{i.name:<23} {lt:<12} {i.native_vlan if lt == 'trunk' else i.access_vlan:<5} "
+                   f"{('-' if lt == 'access' else _vs._vlist(i.trunk_vlans).replace(',', ' '))}")
+    return "\n".join(out) + "\n"
+
+
+def h_x_pool(s, c):
+    pools = _vs.dhcp_pools(s)
+    if not pools:
+        return ""
+    out = ["-----------------------------------------------------------------------------",
+           "  Pool-name      : (simulated)", f"  Pool-No        : 0", " -----------------------------------------------------------------------------",
+           "  Pool-name                     Total  Used  Idle(Expired)  Conflict  Disabled"]
+    for n, p in enumerate(pools):
+        total = p.range_end - p.range_start + 1
+        out.append(f"  pool{n:<25} {total:>6} {len(p.leases):>5} {total - len(p.leases):>8}(0)  {0:>8}  {0:>8}")
+    return "\n".join(out) + "\n"
+
+
+def h_x_cpu(s, c):
+    return f"CPU Usage Stat. Cycle: 60 (Second)\nCPU Usage            : 1% Max: 5%\nCPU Usage Stat. Time : {_vs.clock_text(s, 'junos')}\n"
+
+
+def h_x_mem(s, c):
+    return "Memory utilization statistics at (simulated)\nSystem Total Memory Is: 1073741824 bytes\nTotal Memory Used Is: 268435456 bytes\nMemory Using Percentage Is: 25%\n"
+
+
+def h_x_users(s, c):
+    return "  User-Intf    Delay    Type   Network Address     AuthenStatus    AuthorcmdFlag\n+ 0   CON 0   00:00:00                                pass\n"
+
+
+def h_x_device(s, c):
+    return (f"{_vs.model_name(s)}'s Device status:\n-------------------------------------------------------------------------------\n"
+            "Slot  Sub  Type                   Online    Power    Register     Status   Role\n"
+            "-------------------------------------------------------------------------------\n"
+            "0     -    NetGeo simulated       Present   PowerOn  Registered   Normal   Master\n")
+
+
+def h_x_esn(s, c):
+    return f"ESN of master: NG{__import__('zlib').crc32(s.device.name.encode()):010d}\n"
+
+
+def h_x_log(s, c):
+    return "Logging buffer configuration and contents : enabled\nAllowed max buffer size : 1024\nActual buffer size : 512\nChannel number : 4 , Channel name : logbuffer\n"
+
+
+def h_x_startup(s, c):
+    return ("MainBoard:\n  Configured startup system software:        flash:/simulated.cc\n"
+            "  Startup saved-configuration file:           " + ("flash:/vrpcfg.zip\n" if getattr(s.device, "startup_config", None) else "NULL\n"))
+
+
+def h_x_ntp(s, c):
+    return " clock status: unsynchronized\n clock stratum: 16\n reference clock ID: none\n"
+
+
+def h_x_snmp(s, c):
+    return "Info: The SNMP agent is disabled.\n"
+
+
+HANDLERS.update({k[2:]: v for k, v in globals().items() if k.startswith("h_x_") and callable(v)})

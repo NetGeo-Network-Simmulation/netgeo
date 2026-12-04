@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyCompletion, editLine, NEW_LINE, redraw, type LineState } from './consoleLine';
+import { applyCompletion, editLine, NEW_LINE, PasteQueue, redraw, type LineState } from './consoleLine';
 
 const P = '[admin@R1] >';
 const type = (s: LineState, ...keys: string[]) => keys.reduce((st, k) => editLine(st, k, P).s, s);
@@ -80,5 +80,32 @@ describe('help key inside a chunk', () => {
     const r = editLine({ ...NEW_LINE, cmd: 'ip nat ?', cursor: 8 }, '\r', 'r>');
     expect(r.run).toBeUndefined();
     expect(r.complete).toBe('question');
+  });
+});
+
+describe('pasted block (N-12)', () => {
+  it('releases one line per device answer and keeps the unfinished tail', () => {
+    const q = new PasteQueue();
+    expect(PasteQueue.isBlock('\r')).toBe(false);
+    expect(PasteQueue.isBlock('show ver')).toBe(false);
+    expect(PasteQueue.isBlock('a\rb')).toBe(true);
+    q.add('conf t\r\n\thostname R1\rin');
+    expect(q.next()).toEqual({ text: 'conf t', last: false });
+    q.sent();
+    expect(q.next()).toBeUndefined();
+    q.answered();
+    expect(q.next()).toEqual({ text: ' hostname R1', last: false });
+    expect(q.next()).toEqual({ text: 'in', last: true });
+    expect(q.active).toBe(false);
+  });
+
+  it('drops everything on interrupt', () => {
+    const q = new PasteQueue();
+    q.add('a\rb\r');
+    q.next();
+    q.sent();
+    q.clear();
+    expect(q.active).toBe(false);
+    expect(q.next()).toBeUndefined();
   });
 });
