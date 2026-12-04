@@ -55,14 +55,17 @@ class SviInterface(Interface):
 class L3Switch(Router, Switch):
     kind = "switch"
 
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.routed_ports: set[str] = set()  # `no switchport` ports: routed even before they get an address (N-02)
+
     @property
     def bridge_mac(self) -> str:
         macs = sorted(str(i.mac) for i in self.interfaces.values() if not isinstance(i, SviInterface))
         return macs[0] if macs else "00:00:00:00:00:00"
 
-    @staticmethod
-    def is_routed(iface: Interface) -> bool:
-        return bool(iface.ips or iface.ips6) and not isinstance(iface, SviInterface)
+    def is_routed(self, iface: Interface) -> bool:
+        return not isinstance(iface, SviInterface) and (bool(iface.ips or iface.ips6) or iface.name in self.routed_ports)
 
     def ensure_svi(self, net: Network, vlan: int, name: str | None = None) -> SviInterface:
         name = name or f"Vlan{vlan}"

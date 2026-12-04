@@ -1276,8 +1276,8 @@ _CODE = {"connected": "C", "static": "S", "ospf": "O", "isis": "I L2", "ebgp": "
 
 def h_route(s, c):
     dev = s.device
-    if not isinstance(dev, Router):
-        return "! IP routing not enabled\n"
+    if not isinstance(dev, Router) or (isinstance(dev, Switch) and "ip routing" not in s.runcfg.lines):
+        return "! IP routing not enabled\n"  # EOS ships `no ip routing` (N-02)
     vrf = c.w[4] if len(c.w) > 4 else None
     if vrf:
         if not _vrf_known(s, vrf):
@@ -1353,8 +1353,9 @@ def _vlan_table(s: CliSession) -> dict[int, tuple[str, list[str]]]:
             names[int(m[1])] = st.split(None, 1)[1]
     ports: dict[int, list[str]] = {}
     if isinstance(dev, Switch):
-        for i in dev.interfaces.values():
-            if i.vlan_mode == "access":
+        routed = getattr(dev, "is_routed", lambda _i: False)
+        for i in dev.interfaces.values():  # switchports only: not routed ports, SVIs, loopbacks or LAG members (N-02)
+            if i.vlan_mode == "access" and not (i.virtual or i.broadcast or i.lag_parent is not None or routed(i)):
                 ports.setdefault(i.access_vlan, []).append(i.name)
     for v in ports:
         names.setdefault(v, None)

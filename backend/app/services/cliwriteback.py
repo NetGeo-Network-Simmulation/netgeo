@@ -50,6 +50,8 @@ def _vlan(i) -> dict | None:
     """``intent.vlans`` entry for a switchport (None = default access VLAN 1)."""
     if isinstance(i, SviInterface) or i.virtual:
         return None
+    if i.name in getattr(i.device, "routed_ports", ()):
+        return {"mode": "routed"}  # `no switchport` without an address yet
     if i.vlan_mode == "trunk":
         return {"mode": "trunk", **({"allowed": sorted(i.trunk_vlans)} if i.trunk_vlans is not None else {}),
                 **({"native": i.native_vlan} if i.native_vlan != 1 else {})}

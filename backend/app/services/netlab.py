@@ -237,6 +237,10 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
 def _apply_vlan(iface, vcfg) -> None:
     if not isinstance(vcfg, dict):
         return
+    if vcfg.get("mode") == "routed":
+        if isinstance(iface.device, L3Switch):
+            iface.device.routed_ports.add(iface.name)
+        return
     iface.vlan_mode = str(vcfg.get("mode", "access"))
     if "vlan" in vcfg:
         iface.access_vlan = int(vcfg["vlan"])

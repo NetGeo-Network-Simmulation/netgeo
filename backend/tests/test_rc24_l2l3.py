@@ -54,7 +54,7 @@ class Lab:
             assert resp.status_code == 200, resp.text
             o = resp.json()["output"]
             if ok:
-                assert not o.lstrip().startswith(("%", "!", "bad command", "syntax error")), (node, line, o)
+                assert not o.lstrip().startswith(("%", "^", "!", "bad command", "syntax error")), (node, line, o)
             out += o
         return out
 
@@ -173,4 +173,51 @@ async def test_n35_c9300_ospf_advertises_svi_and_installs_routes(client):
     assert {r[0] for r in rows} >= {"Vl50", "Gi1/0/1"} or {r[0] for r in rows} >= {"Vlan50", "GigabitEthernet1/0/1"}, brief
     await lab.restart()
     await _ospf_converged(lab)
+
+
+# --- N-02: Arista EOS 7050 as an L3 leaf: routed ports, SVI, OSPF, BGP -------------------------------------------
+
+async def test_n02_eos_routed_ports_svi_ospf_bgp(client):
+    lab = await _lab(client)
+    await lab.node("leaf1", EOS7050)
+    await lab.node("leaf2", EOS7050)
+    await lab.node("h1", kind="host", intent={"gateway": "10.10.10.1"},
+                   interfaces=[{"id": "", "node_id": "", "name": "eth0", "type": "sfp28", "ip": ["10.10.10.11/24"]}])
+    await lab.link("leaf1", "Ethernet1", "leaf2", "Ethernet1")
+    await lab.link("leaf1", "Ethernet2", "leaf2", "Ethernet2")
+    await lab.link("h1", "eth0", "leaf1", "Ethernet3")
+    await lab.cli("leaf1", "enable", "configure", "no ip routing", "end")  # config-gen ships `ip routing`; prove the gate
+    assert "IP routing not enabled" in await lab.cli("leaf1", "show ip route", ok=False)
+    for n, me, lo in (("leaf1", "10.23.0.1/30", "1.1.1.1/32"), ("leaf2", "10.23.0.2/30", "2.2.2.2/32")):
+        await lab.cli(n, "enable", "configure", "ip routing",
+                      "interface Ethernet1", "no switchport", f"ip address {me}", "exit",
+                      "interface Ethernet2", "no switchport", "exit",
+                      "interface Loopback0", f"ip address {lo}", "exit",
+                      "router ospf 1", f"router-id {lo[:-3]}", "network 10.23.0.0/30 area 0.0.0.0",
+                      f"network {lo} area 0.0.0.0", "network 10.10.10.0/24 area 0.0.0.0", "exit",
+                      "router bgp 6500" + n[-1], f"router-id {lo[:-3]}",
+                      f"neighbor {'10.23.0.2' if n == 'leaf1' else '10.23.0.1'} remote-as 6500{'2' if n == 'leaf1' else '1'}",
+                      "end")
+    await lab.cli("leaf1", "configure", "vlan 10", "exit", "interface Ethernet3", "switchport access vlan 10", "exit",
+                  "interface Vlan10", "ip address 10.10.10.1/24", "exit",
+                  "router bgp 65001", "network 10.10.10.0/24", "end")
+
+    async def check():
+        for _ in range(8):
+            await lab.ping("h1", "10.23.0.2", count=5)
+        assert "FULL" in await lab.cli("leaf1", "show ip ospf neighbor")
+        r2 = await lab.cli("leaf2", "show ip route")
+        assert any(ln.split()[:1] == ["O"] and "1.1.1.1/32" in ln for ln in r2.splitlines()), r2
+        assert any(ln.split()[:1] == ["O"] and "10.10.10.0/24" in ln for ln in r2.splitlines()), r2
+        bgp = await lab.cli("leaf2", "show ip bgp summary")
+        assert "Estab" in bgp and bgp.split()[-2:] == ["1", "1"], bgp
+        assert await lab.ping("h1", "2.2.2.2") == 3
+        vlan = await lab.cli("leaf1", "show vlan")
+        ports = {p.strip(",") for ln in vlan.splitlines()[2:] for p in ln.split()[3:]}
+        assert not {"Et1", "Et2", "Lo0", "Vl10"} & ports, vlan  # routed ports do not bridge
+        assert "Et3" in next(ln for ln in vlan.splitlines() if ln.startswith("10 ")), vlan
+
+    await check()
+    await lab.restart()
+    await check()
 

@@ -18,7 +18,7 @@ from engine.netstack.routing import Router
 if TYPE_CHECKING:  # pragma: no cover
     from engine.netstack.cli import CliSession
 
-_NOS = ("ios", "frr", "junos")
+_NOS = ("ios", "frr", "junos", "eos")
 _HEAD = re.compile(r"router ospf(?: \d+)?")
 
 
@@ -171,13 +171,17 @@ def _sync_svis(s: CliSession) -> None:
     if not isinstance(dev, L3Switch):
         return
     want: dict[str, tuple[list[IPv4Interface], bool]] = {}
-    name = None
+    routed: set[str] = set()
+    name = port = None
     for raw in s.runcfg.lines:
         w = raw.split()
         if not raw.startswith(" "):
             name = w[1] if w[:1] == ["interface"] and len(w) == 2 and svi_vlan(w[1]) else None
+            port = w[1] if w[:1] == ["interface"] and len(w) == 2 else None
             if name:
                 want[name] = ([], True)
+        elif port and w == ["no", "switchport"]:
+            routed.add(port)
         elif name and w[:2] == ["ip", "address"] and len(w) >= 3:
             try:
                 want[name][0].append(IPv4Interface(w[2] if "/" in w[2] else f"{w[2]}/{w[3]}"))
@@ -188,6 +192,7 @@ def _sync_svis(s: CliSession) -> None:
     for name, (ips, enabled) in want.items():
         svi = dev.ensure_svi(s.net, svi_vlan(name), name)
         svi.ips, svi.enabled = ips, enabled
+    dev.routed_ports = {n for n in routed if n in dev.interfaces}  # a routed port stops bridging (N-02)
     dev.sync_connected_routes()
 
 
@@ -256,8 +261,8 @@ def parse_bgp(lines: list[str]) -> dict | None:
         if not ctx.startswith("router bgp "):
             continue
         try:
-            if w[:2] == ["bgp", "router-id"]:
-                out["router_id"] = str(IPv4Address(w[2]))
+            if w[:2] == ["bgp", "router-id"] or w[:1] == ["router-id"]:  # EOS: `router-id` inside `router bgp`
+                out["router_id"] = str(IPv4Address(w[-1]))
             elif w[0] == "neighbor" and w[2:3] == ["remote-as"] and len(w) == 4:
                 ras = out["asn"] if w[3] == "internal" else int(w[3])
                 out["neighbors"][IPv4Address(w[1])] = ras
@@ -363,7 +368,7 @@ def sync(s: CliSession) -> None:
     s.sim_text = rc.text()
     if dev.nos == "ios":
         _sync_lags(s)
-    if dev.nos in ("ios", "frr", "junos"):
+    if dev.nos in ("ios", "frr", "junos", "eos"):
         _sync_loopbacks(s)
     if dev.nos in ("ios", "eos", "nxos"):
         _sync_svis(s)
