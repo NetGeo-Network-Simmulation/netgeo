@@ -10,8 +10,10 @@ from ipaddress import ip_interface
 
 from app.models import Node
 from engine.netstack.device import Device, Host
+from engine.netstack.l3switch import SviInterface
 from engine.netstack.lag import LagInterface
 from engine.netstack.routing import Router
+from engine.netstack.switching import Switch
 
 
 def _ospf(dev: Router, old: dict) -> dict | None:
@@ -44,6 +46,18 @@ def _bgp(dev: Router, old: dict) -> dict | None:
             "networks": [str(n) for n, _c, _o in proc.networks]}
 
 
+def _vlan(i) -> dict | None:
+    """``intent.vlans`` entry for a switchport (None = default access VLAN 1)."""
+    if isinstance(i, SviInterface) or i.virtual:
+        return None
+    if i.name in getattr(i.device, "routed_ports", ()):
+        return {"mode": "routed"}  # `no switchport` without an address yet
+    if i.vlan_mode == "trunk":
+        return {"mode": "trunk", **({"allowed": sorted(i.trunk_vlans)} if i.trunk_vlans is not None else {}),
+                **({"native": i.native_vlan} if i.native_vlan != 1 else {})}
+    return {"mode": "access", "vlan": i.access_vlan} if i.access_vlan != 1 else None
+
+
 def node_patch(node: Node, dev: Device, session=None) -> dict | None:
     """``{"interfaces": [...], "intent": {...}}`` when the device differs from the stored node, else None.
 
@@ -51,17 +65,21 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
     statements the sim does not model (policies, filters, ...) survive a restart in ``show running-config``."""
     patch: dict = {}
     ifaces, changed = [], False
+    alias = getattr(dev, "iface_alias", {})  # pack `X-sfp` ports run as `X` in the lab (N-01)
     for i in node.interfaces:
-        live = dev.interfaces.get(i.name)
+        live = dev.interfaces.get(alias.get(i.name, i.name))
         ips = [str(x) for x in (*live.ips, *getattr(live, "ips6", ()))] if live is not None else i.ip
-        changed |= ips != list(i.ip)
-        ifaces.append(i.model_copy(update={"ip": ips}) if ips != list(i.ip) else i)
+        upd = {"ip": ips} if ips != list(i.ip) else {}
+        if live is not None and live.enabled != i.admin_enabled:  # console `shutdown` survives a rebuild (N-30)
+            upd["admin_enabled"] = live.enabled
+        changed |= bool(upd)
+        ifaces.append(i.model_copy(update=upd) if upd else i)
     if changed:
         patch["interfaces"] = ifaces
     intent = dict(node.intent or {})
-    stored = {i.name for i in node.interfaces}
-    virt = [{"name": n, "ip": [str(x) for x in (*i.ips, *getattr(i, "ips6", ()))]} for n, i in dev.interfaces.items()
-            if n not in stored and i.attachment is None and not isinstance(i, LagInterface)]
+    stored = {alias.get(i.name, i.name) for i in node.interfaces}
+    virt = [{"name": n, "ip": [str(x) for x in (*i.ips, *getattr(i, "ips6", ()))], **({} if i.enabled else {"shutdown": True})}
+            for n, i in dev.interfaces.items() if n not in stored and i.attachment is None and not isinstance(i, LagInterface)]
     if virt != (intent.get("virtual_ifaces") or []):
         intent["virtual_ifaces"] = virt  # console loopbacks/bridges are rebuilt from here after a restart (N04)
         if not virt:
@@ -72,6 +90,12 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
         intent["lag"] = lags  # a console-built port-channel is rebuilt from here after a restart
         if not lags:
             del intent["lag"]
+    if isinstance(dev, Switch):
+        vlans = {n: v for n, i in dev.interfaces.items() if (v := _vlan(i)) is not None}
+        if vlans != (intent.get("vlans") or {}):
+            intent["vlans"] = vlans  # access/trunk/native are rebuilt from here after Stop/Play or a restart (N-30)
+            if not vlans:
+                del intent["vlans"]
     if isinstance(dev, Router):
         routes = [{"prefix": str(r.prefix), "next_hop": str(r.next_hop)} for r in dev.routes
                   if r.source == "static" and r.next_hop is not None]

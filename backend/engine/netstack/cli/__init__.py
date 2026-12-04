@@ -18,7 +18,7 @@ from ipaddress import IPv4Address, IPv4Interface, IPv4Network, ip_address
 from typing import TYPE_CHECKING
 
 from engine.netstack.addr import parse_ip_interface6
-from engine.netstack.cli import cfgsim
+from engine.netstack.cli import acl4, cfgsim
 from engine.netstack.cli import completion as completion_mod
 from engine.netstack.cli.dialects import Dialect, for_device
 from engine.netstack.device import Device, Host
@@ -94,6 +94,8 @@ class CliSession:
                 return self.complete(line[:-1], len(line) - 1, "question")["help_text"]
             out = self.dialect.run(self, line)
             cfgsim.sync(self)
+            if self.device.nos in ("ios", "eos", "nxos"):
+                out += acl4.sync(self)  # every line, after acl6.sync_cisco rewrote the IPv6 tables
             return out
         except Exception as exc:  # noqa: BLE001 - never crash the console REPL
             return f"% error: {exc}\n"

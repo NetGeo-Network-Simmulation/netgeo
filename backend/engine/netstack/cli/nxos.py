@@ -256,6 +256,8 @@ def _key(stmt: str) -> str | None:
     st = stmt.removeprefix("no ")
     if st.endswith(" secondary") or st.startswith("ip route "):
         return None
+    if m := re.fullmatch(r"(ip|ipv6) access-group \S+ (in|out)", st):
+        return f"{m[1]} access-group {m[2]}"  # one list per direction (N-20)
     if st == "switchport":
         return "switchport"
     for k in _SINGLE:
@@ -974,7 +976,14 @@ def h_ipaddr(s, c):
     return ""
 
 
-_SHARED = ("noop", "ghost", "cfg", "hostname", "desc", "shut", "vname", "rid", "rd", "swmode", "swaccess", "swnative",
+def h_cfg(s, c):
+    """IPv4 ACLs have no NX-OS grammar here yet: refuse them instead of storing a filter that never filters (N-20)."""
+    if not c.neg and len(c.w) > 1 and c.w[0] == "ip" and c.w[1].startswith(("access-l", "access-g")):
+        return "% NetGeo: IPv4 ACLs are not simulated on the NX-OS console yet; the command was not applied\n"
+    return iosxe.h_cfg(s, c)
+
+
+_SHARED = ("noop", "ghost", "hostname", "desc", "shut", "vname", "rid", "rd", "swmode", "swaccess", "swnative",
            "swtrunk", "vlan", "mtu")
 FAM.handlers.update({
     **{n: getattr(iosxe, "h_" + n) for n in _SHARED},

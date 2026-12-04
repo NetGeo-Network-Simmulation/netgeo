@@ -90,7 +90,7 @@ from ipaddress import (
 from typing import TYPE_CHECKING
 
 from engine.netstack.addr import parse_ip_interface6
-from engine.netstack.cli import acl6, cfgsim
+from engine.netstack.cli import acl4, acl6, cfgsim
 from engine.netstack.cli.runcfg import RunningConfig, Shape
 from engine.netstack.protocols.bgp import uptime_text
 from engine.netstack.routing import Route, Router
@@ -228,7 +228,7 @@ EXEC = _pats([
     *[(f"show {g} <rest...>", "ghost", "user") for g in _GHOST_SHOW],
     *[(f"show ip {g} <rest...>", "ghost", "user") for g in _GHOST_SHOW_IP],
     ("show ip bgp <rest...>", "ghost", "user"), ("show ip ospf <rest...>", "ghost", "user"),
-    ("show ip interface <rest...>", "ghost", "user"), ("show interfaces <if> <rest...>", "ghost", "user"),
+    ("show ip interface <rest...>", "showipif", "user"), ("show interfaces <if> <rest...>", "ghost", "user"),
     *[(f"show interfaces {k} <rest...>", "ghost", "user")
       for k in _words("status trunk description switchport counters")],
 ])
@@ -268,7 +268,7 @@ _AFS = ["ipv4", "ipv4 unicast", "ipv4 multicast", "ipv4 vrf <name>", "ipv6", "ip
 CFG = _pats([
     ("exit", "exit", "*"), ("end", "end", "*"), ("do <rest...>", "do", "*"),
     ("hostname <name?>", "hostname", "g"),
-    ("interface <ifraw> <n?>", "interface", "g"),
+    ("interface <ifraw> <n?>", "interface", "g"), ("interface range <rest...>", "interface", "g"),
     ("router ospf <pid?> <rest...>", "router", "g"), ("router bgp <asn?>", "router", "g"),
     ("router isis <rest...>", "router", "g"), ("router eigrp <rest...>", "router", "g"),
     ("router rip", "router", "g"),
@@ -396,6 +396,8 @@ def _kind(s: CliSession) -> str:
 
 def sub_name(s: CliSession) -> str:
     k = _kind(s)
+    if k == "if" and getattr(s, "if_range", None):
+        return "if-range"
     if k in ("ospf", "bgp", "isis", "eigrp", "rip"):
         return "router"
     return {"if": "if", "bgp-af": "router-af", "vrf": "vrf", "vrf-af": "vrf-af", "vlan": "vlan", "line": "line",
@@ -500,6 +502,8 @@ def _key(stmt: str) -> str | None:
         return f"neighbor {m[1]} {m[2]}" if m[2] in _NBR_KEYED else None
     if st.endswith(" secondary"):
         return None
+    if m := re.fullmatch(r"(ip access-group|ipv6 traffic-filter) \S+ (in|out)", st):
+        return f"{m[1]} {m[2]}"  # a second `ip access-group X in` replaces the first (N-20)
     for k in _SINGLE:
         if st == k or st.startswith(k + " "):
             return k
@@ -724,6 +728,27 @@ def _help(s: CliSession, text: str) -> str:
     return "".join(f"  {r}\n" for r in sorted(rows))
 
 
+def _range_run(s: CliSession, line: str) -> str:
+    """``interface range``: the line runs on every member, as IOS does; a line that leaves the interface (exit, end,
+    a global command) runs once and ends the range."""
+    members, out = s.if_range, None
+    for m in members:
+        s.stack.clear()
+        _put(s, f"interface {m}", header=True)
+        s.current_iface = m if m in s.device.interfaces else None
+        res = _dispatch(s, line, 0, _pats_for(s, True), cfg=True)
+        out = res if out is None else out
+        if not (s.stack and s.stack[-1][1] == f"interface {m}"):
+            s.if_range = None
+            return out
+        cfgsim.sync(s)
+    s.stack.clear()
+    _put(s, f"interface {members[0]}", header=True)  # the prompt stays on the range
+    s.dialect.sync(s)
+    s.current_iface = members[0]
+    return out or ""
+
+
 def run(s: CliSession, line: str) -> str:
     line = line.strip()
     if line in ("^Z", "\x1a"):
@@ -735,7 +760,10 @@ def run(s: CliSession, line: str) -> str:
             return _help(s, line[:-1])
         if s.mode in ("exec", "priv"):
             return _exec(s, line, 0, s.mode == "priv")
-        out = _dispatch(s, line, 0, _pats_for(s, True), cfg=True)
+        if getattr(s, "if_range", None) and s.stack and s.stack[-1][1] == f"interface {s.if_range[0]}":
+            out = _range_run(s, line)
+        else:
+            out = _dispatch(s, line, 0, _pats_for(s, True), cfg=True)
         acl6.sync_cisco(s, "traffic-filter", nd_permit=True)
         return out
     except CliErr as e:
@@ -882,9 +910,34 @@ def h_desc(s, c):
     return ""
 
 
+def _if_range(s: CliSession, text: str) -> list[str]:
+    """``Gi1/0/5 - 8 , Gi1/0/11`` -> canonical member names (N-22)."""
+    out = []
+    for part in text.split(","):
+        part = part.strip()
+        m = re.fullmatch(r"(.*?)(\d+)\s*-\s*(\d+)", part)
+        toks = [f"{m[1]}{n}" for n in range(int(m[2]), int(m[3]) + 1)] if m else [part]
+        for t in toks:
+            name = _canon_if(s, t.replace(" ", ""))
+            if not t or name is None or name not in s.device.interfaces:
+                raise Bad(2)
+            out.append(name)
+    return out
+
+
 def h_interface(s, c):
     if len(c.w) < 2:
         raise Incomplete
+    s.if_range = None
+    if c.w[1].lower() == "range" and not c.neg:
+        if len(c.w) < 3:
+            raise Incomplete
+        members = _if_range(s, " ".join(c.w[2:]))
+        _put(s, f"interface {members[0]}", header=True)  # every following line is replayed on each member (run)
+        s.dialect.sync(s)
+        s.current_iface = members[0]
+        s.if_range = members
+        return ""
     tok = c.w[1] + (c.w[2] if len(c.w) > 2 else "")
     name = _canon_if(s, tok)
     if name is None:
@@ -1616,7 +1669,7 @@ def _route_detail(s, rows: list[dict], wanted: IPv4Network) -> str:
         "connected": "connected",
         "local": "local",
         "static": "static",
-        "ospf": "ospf 1",
+        "ospf": f"ospf {getattr(s._proc('ospf'), 'pid', '1')}",
         "ebgp": bgp_name,
         "ibgp": bgp_name,
         "isis": "isis",
@@ -1736,7 +1789,7 @@ def h_ip_protocols(s, c):
     if proc is None:
         return "*** IP Routing is NSF aware ***\n"
     nets = [f"    {i.ips[0].network} area {proc.iface_area(i.name)}" for i in proc._enabled_ifaces() if i.ips]
-    return "\n".join(['Routing Protocol is "ospf 1"', f"  Router ID {proc.router_id}", "  Routing for Networks:", *nets,
+    return "\n".join([f'Routing Protocol is "ospf {getattr(proc, "pid", "1")}"', f"  Router ID {proc.router_id}", "  Routing for Networks:", *nets,
                       "  Routing Information Sources:", "    Gateway         Distance      Last Update",
                       *[f"    {n['router_id']:<15} 110" for n in proc.neighbor_rows()]]) + "\n"
 
@@ -1837,6 +1890,25 @@ def h_cdp(s, c):
     return "\n".join(out) + "\n"
 
 
+def h_showipif(s, c):
+    """``show ip interface [IF]``: state, address, MTU and the applied ACLs (N-20); other IOS lines not simulated."""
+    want = c.w[3:]
+    name = _canon_if(s, "".join(want)) if want else None
+    if want and (name is None or name not in s.device.interfaces):
+        raise Bad(3)
+    out = []
+    for i in [s.device.interfaces[name]] if name else s.device.interfaces.values():
+        up = i.is_up or (i.virtual and i.enabled)
+        state = "up" if up else "administratively down" if not i.enabled else "down"
+        acl_in, acl_out = acl4.bound(s.device, i.name)
+        out += [f"{i.name} is {state}, line protocol is {'up' if up else 'down'}",
+                f"  Internet address is {i.ips[0]}" if i.ips else "  Internet protocol processing disabled"]
+        if i.ips:
+            out += [f"  MTU is {i.attachment.mtu if i.attachment else 1500} bytes",
+                    f"  Outgoing access list is {acl_out or 'not set'}", f"  Inbound  access list is {acl_in or 'not set'}"]
+    return "\n".join(out) + "\n"
+
+
 def h_acls(s, c):
     rc = s.runcfg
     blocks: list[tuple[str, str, list[str]]] = []   # (kind, name, entries)
@@ -1866,7 +1938,8 @@ def h_acls(s, c):
             if kind == "IPv6":   # IOS prints the IPv6 sequence number last
                 out.append(f"    {' '.join(e.split()[1:]) if first.isdigit() else e} sequence {seq}")
             else:
-                out.append(f"    {e if first.isdigit() else f'{seq} {e}'}")
+                hits = acl4.matches(s.device, name, e)
+                out.append(f"    {e if first.isdigit() else f'{seq} {e}'}" + (f" ({hits} matches)" if hits else ""))
     return "\n".join(out) + "\n" if out else ""
 
 

@@ -98,7 +98,7 @@ def _activity(lab, nid: str, name: str, now: float) -> int:
     if lab is None:
         return 0
     dev = lab.net.devices_by_id.get(nid)
-    ifc = dev.interfaces.get(name) if dev else None
+    ifc = dev.interfaces.get(getattr(dev, "iface_alias", {}).get(name, name)) if dev else None
     if ifc is None:
         return 0
     frames = ifc.counters.rx_frames + ifc.counters.tx_frames

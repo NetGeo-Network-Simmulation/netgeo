@@ -18,7 +18,7 @@ from engine.netstack.routing import Router
 if TYPE_CHECKING:  # pragma: no cover
     from engine.netstack.cli import CliSession
 
-_NOS = ("ios", "frr", "junos")
+_NOS = ("ios", "frr", "junos", "eos")
 _HEAD = re.compile(r"router ospf(?: \d+)?")
 
 
@@ -43,7 +43,8 @@ def parse_ospf(lines: list[str]) -> dict | None:
             continue
         if not raw.startswith(" "):
             ctx = st
-            on = on or bool(_HEAD.fullmatch(st))
+            if _HEAD.fullmatch(st):
+                on, out["pid"] = True, out.get("pid") or (st.split()[2:] or ["1"])[0]
             continue
         w = st.split()
         try:
@@ -170,13 +171,17 @@ def _sync_svis(s: CliSession) -> None:
     if not isinstance(dev, L3Switch):
         return
     want: dict[str, tuple[list[IPv4Interface], bool]] = {}
-    name = None
+    routed: set[str] = set()
+    name = port = None
     for raw in s.runcfg.lines:
         w = raw.split()
         if not raw.startswith(" "):
             name = w[1] if w[:1] == ["interface"] and len(w) == 2 and svi_vlan(w[1]) else None
+            port = w[1] if w[:1] == ["interface"] and len(w) == 2 else None
             if name:
                 want[name] = ([], True)
+        elif port and w == ["no", "switchport"]:
+            routed.add(port)
         elif name and w[:2] == ["ip", "address"] and len(w) >= 3:
             try:
                 want[name][0].append(IPv4Interface(w[2] if "/" in w[2] else f"{w[2]}/{w[3]}"))
@@ -187,6 +192,7 @@ def _sync_svis(s: CliSession) -> None:
     for name, (ips, enabled) in want.items():
         svi = dev.ensure_svi(s.net, svi_vlan(name), name)
         svi.ips, svi.enabled = ips, enabled
+    dev.routed_ports = {n for n in routed if n in dev.interfaces}  # a routed port stops bridging (N-02)
     dev.sync_connected_routes()
 
 
@@ -255,8 +261,8 @@ def parse_bgp(lines: list[str]) -> dict | None:
         if not ctx.startswith("router bgp "):
             continue
         try:
-            if w[:2] == ["bgp", "router-id"]:
-                out["router_id"] = str(IPv4Address(w[2]))
+            if w[:2] == ["bgp", "router-id"] or w[:1] == ["router-id"]:  # EOS: `router-id` inside `router bgp`
+                out["router_id"] = str(IPv4Address(w[-1]))
             elif w[0] == "neighbor" and w[2:3] == ["remote-as"] and len(w) == 4:
                 ras = out["asn"] if w[3] == "internal" else int(w[3])
                 out["neighbors"][IPv4Address(w[1])] = ras
@@ -362,7 +368,7 @@ def sync(s: CliSession) -> None:
     s.sim_text = rc.text()
     if dev.nos == "ios":
         _sync_lags(s)
-    if dev.nos in ("ios", "frr", "junos"):
+    if dev.nos in ("ios", "frr", "junos", "eos"):
         _sync_loopbacks(s)
     if dev.nos in ("ios", "eos", "nxos"):
         _sync_svis(s)
@@ -382,6 +388,8 @@ def sync(s: CliSession) -> None:
     hello = cfg["hello"] or 10.0
     dead = cfg["dead"] or hello * 4
     default = cfg.get("default")
+    if cur is not None and getattr(cur, "pid", "1") != (cfg.get("pid") or "1"):
+        cur.pid = cfg.get("pid") or "1"
     if cur is not None and (cur.router_id == (cfg["router_id"] or cur.router_id) and cur.areas == joined and cur.default_info == default
                             and (cur.hello_interval, cur.dead_interval) == (hello, dead)
                             and set(cur.iface_names or ()) == set(joined)):
@@ -394,6 +402,7 @@ def sync(s: CliSession) -> None:
     proc.default_info = default
     proc.from_cli = True
     proc.passive = cfg["passive"]  # recorded only; the engine still sends hellos
+    proc.pid = cfg.get("pid") or "1"  # the configured process id, shown by `show ip ospf ...` (N-35)
     if s.net._started:
         proc.start(s.net)
 
@@ -401,7 +410,7 @@ def sync(s: CliSession) -> None:
 def ospf_summary(proc, ios: bool) -> str:
     """``show ip ospf`` over the live process (shape replica, not device-exact)."""
     areas = proc.my_areas()
-    head = (f' Routing Process "ospf 1" with ID {proc.router_id}' if ios else f" OSPF Routing Process, Router ID: {proc.router_id}")
+    head = (f' Routing Process "ospf {getattr(proc, "pid", "1")}" with ID {proc.router_id}' if ios else f" OSPF Routing Process, Router ID: {proc.router_id}")
     out = [head, f" Number of areas in this router is {len(areas)}", f" Hello interval {proc.hello_interval:g}s, Dead interval {proc.dead_interval:g}s"]
     for a in areas:
         ifs = [i.name for i in proc._enabled_ifaces() if proc.iface_area(i.name) == a]
@@ -418,7 +427,7 @@ def ospf_interfaces(proc, brief: bool) -> str:
         out = ["Interface    PID   Area            IP Address/Mask    Cost  State Nbrs F/C"]
         for i, a, d in rows:
             n = sum(1 for x in proc.neighbors.values() if x.iface_name == i.name)
-            out.append(f"{i.name:<12} 1     {a:<15} {str(i.ip) if i.ip else '-':<18} {proc._iface_cost(i):<5} "
+            out.append(f"{i.name:<12} {getattr(proc, 'pid', '1'):<5} {a:<15} {str(i.ip) if i.ip else '-':<18} {proc._iface_cost(i):<5} "
                        f"{(d['state'].upper() if d else 'P2P'):<5} {full(i)}/{n}")
         return "\n".join(out) + "\n"
     out = []

@@ -86,7 +86,7 @@ from ipaddress import IPv4Address, IPv4Interface, IPv4Network, ip_address, ip_ne
 from typing import TYPE_CHECKING
 
 from engine.netstack.addr import parse_ip_interface6
-from engine.netstack.cli import acl6
+from engine.netstack.cli import acl4, acl6
 from engine.netstack.cli.iosxe import Err, _pats, _resolve, _slot, _walk
 from engine.netstack.cli.runcfg import RunningConfig
 from engine.netstack.protocols.bgp import uptime_text
@@ -1765,12 +1765,14 @@ def _facts(root: N) -> dict[str, set]:
     return f
 
 
-def _filters6(root: N) -> tuple[dict, dict]:
-    """``firewall family inet6 filter`` bound by ``family inet6 filter input|output`` -> (acl6_in, acl6_out)."""
+def _filters6(root: N, family: str = "inet6") -> tuple[dict, dict]:
+    """``firewall family inet6 filter`` bound by ``family inet6 filter input|output`` -> (acl6_in, acl6_out).
+    ``family="inet"``: the IPv4 filters, same shape (RC23 N-20)."""
     filters: dict[str, list] = {}
+    term_rules = acl6.junos_term if family == "inet6" else acl4.junos_term
     for _, fw in _kids(root, "firewall"):
         for fk, fam in _kids(fw, "family"):
-            if fk[1:] != ("inet6",) or fam.inactive:
+            if fk[1:] != (family,) or fam.inactive:
                 continue
             for (_f, name), flt in _kids(fam, "filter"):
                 rules = []
@@ -1783,7 +1785,7 @@ def _filters6(root: N) -> tuple[dict, dict]:
                             frm.setdefault(k[0], []).extend(k[1:])
                     then = {k[0] for _k, tn in _kids(term, "then") for k in tn.kids}
                     action = "deny" if then & {"discard", "reject"} else "permit"
-                    rules += acl6.junos_term(frm, action)
+                    rules += term_rules(frm, action)
                 filters[name] = rules
     acl_in: dict[str, list] = {}
     acl_out: dict[str, list] = {}
@@ -1791,7 +1793,7 @@ def _filters6(root: N) -> tuple[dict, dict]:
         for (ifname, *_r), ic in ifs.kids.items():
             for u, un in _units(ic):
                 for fk, fam in _kids(un, "family"):
-                    if u != "0" or fk[1:] != ("inet6",):
+                    if u != "0" or fk[1:] != (family,):
                         continue
                     for _k, fl in _kids(fam, "filter"):
                         for d, *name in fl.kids:
@@ -1800,11 +1802,21 @@ def _filters6(root: N) -> tuple[dict, dict]:
     return acl_in, acl_out
 
 
+def sim_filters(dev, root: N) -> None:
+    """Committed inet / inet6 firewall filters -> the device's ACL tables (also replayed on a lab rebuild)."""
+    if not isinstance(dev, Router):
+        return
+    dev.acl6_in, dev.acl6_out = _filters6(root)
+    acl_in, acl_out = _filters6(root, "inet")
+    tables = (("in", acl_in), ("out", acl_out))
+    acl4.apply(dev, {f"{d}:{i}": [(f"#{k}", r) for k, r in enumerate(rules)] for d, t in tables for i, rules in t.items()},
+               [(i, f"{d}:{i}", d) for d, t in tables for i in t])
+
+
 def _sim(s: CliSession, old: N, new: N) -> None:
     """Push the difference between two active configurations into the simulator."""
     dev, a, b = s.device, _facts(old), _facts(new)
-    if isinstance(dev, Router):
-        dev.acl6_in, dev.acl6_out = _filters6(new)
+    sim_filters(dev, new)
     ifs = dev.interfaces
     for name, addr in a["addr"] - b["addr"]:
         if name in ifs:
