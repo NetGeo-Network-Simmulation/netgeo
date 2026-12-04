@@ -364,3 +364,26 @@ async def test_n22_interface_range_applies_to_all_members(client):
     await lab.restart()
     summary = await lab.cli("sw", "enable", "show etherchannel summary", ok=False)
     assert "Po1(SU)" in summary and "1/0/9(P)" in summary and "1/0/11(P)" in summary, summary
+
+
+# --- N-08 / N-07: shutdown on one end drops the carrier on the peer; OSPF reconverges ----------------------------
+
+async def test_n08_peer_shutdown_drops_carrier_and_ospf_reconverges(client):
+    lab = await _lab(client)
+    for n in ("r1", "r2"):
+        await lab.node(n, C8235)
+    await lab.link("r1", "TwoPointFiveGigE0/0/1", "r2", "TwoPointFiveGigE0/0/1")
+    for n, ip, lo in (("r1", "10.0.0.1", "1.1.1.1"), ("r2", "10.0.0.2", "2.2.2.2")):
+        await lab.cli(n, "enable", "configure terminal", "interface TwoPointFiveGigE0/0/1",
+                      f"ip address {ip} 255.255.255.252", "no shutdown", "exit", "interface Loopback0",
+                      f"ip address {lo} 255.255.255.255", "exit", "router ospf 1", "network 0.0.0.0 255.255.255.255 area 0", "end")
+    await lab.cli("r2", "ping 10.0.0.1 repeat 50", ok=False)
+    assert "O        1.1.1.1" in await lab.cli("r2", "show ip route")
+    await lab.cli("r1", "configure terminal", "interface TwoPointFiveGigE0/0/1", "shutdown", "end")
+    row = next(ln for ln in (await lab.cli("r2", "show ip interface brief")).splitlines() if ln.startswith("TwoPointFiveGigE0/0/1"))
+    assert row.split()[-2:] == ["down", "down"], row
+    await lab.cli("r2", "ping 2.2.2.2 repeat 60", ok=False)  # advance past the dead interval
+    assert "1.1.1.1" not in await lab.cli("r2", "show ip route")
+    await lab.cli("r1", "configure terminal", "interface TwoPointFiveGigE0/0/1", "no shutdown", "end")
+    await lab.cli("r2", "ping 2.2.2.2 repeat 60", ok=False)
+    assert "O        1.1.1.1" in await lab.cli("r2", "show ip route")

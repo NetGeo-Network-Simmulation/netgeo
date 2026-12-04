@@ -240,11 +240,9 @@ class Interface:
     def is_up(self) -> bool:
         if self.virtual and self.attachment is None:
             return self.enabled and bool(self.ips or self.ips6)
-        return (
-            self.enabled
-            and self.attachment is not None
-            and self.attachment.up
-        )
+        att = self.attachment
+        # an admin-down peer drops the carrier on this end too (N-08)
+        return self.enabled and att is not None and att.up and att.peer(self).enabled
 
     def peer(self) -> Interface | None:
         return self.attachment.peer(self) if self.attachment else None
