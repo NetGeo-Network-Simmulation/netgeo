@@ -117,3 +117,48 @@ export function editLine(s: LineState, data: string, prompt: string): LineResult
   const r = set(s.cmd.slice(0, s.cursor) + text + s.cmd.slice(s.cursor), s.cursor + text.length, -1, '');
   return ask ? { ...r, complete: 'question' } : r;
 }
+
+/**
+ * A pasted block runs one line at a time, like a terminal on a serial line: the next line is
+ * released when the device answered the previous one (N-12). Text after the last newline stays on the edit line.
+ */
+export class PasteQueue {
+  private buf = '';
+  private waiting = false;
+
+  get active() {
+    return this.waiting || this.buf !== '';
+  }
+
+  /** Text holding a line break is a paste; a lone Enter is a key. */
+  static isBlock(data: string) {
+    return data.length > 1 && !data.startsWith('\x1b') && /[\r\n]/.test(data);
+  }
+
+  add(data: string) {
+    this.buf += data;
+  }
+
+  /** The device answered: the next line may run. */
+  answered() {
+    this.waiting = false;
+  }
+
+  clear() {
+    this.buf = '';
+    this.waiting = false;
+  }
+
+  /** Next full line, or the unfinished tail (`last`); undefined while waiting or empty. */
+  next(): { text: string; last: boolean } | undefined {
+    if (this.waiting || !this.buf) return undefined;
+    const m = /\r\n|\r|\n/.exec(this.buf);
+    const text = (m ? this.buf.slice(0, m.index) : this.buf).replace(/\t/g, ' ').replace(/[\x00-\x1f\x7f]/g, '');
+    this.buf = m ? this.buf.slice(m.index + m[0].length) : '';
+    return { text, last: !m };
+  }
+
+  sent() {
+    this.waiting = true;
+  }
+}
