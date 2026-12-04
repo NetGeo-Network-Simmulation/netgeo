@@ -334,7 +334,8 @@ def test_operational_errors(lab):
     assert s.execute("show ospf neighbor") == "OSPF instance is not running\n"
     assert s.execute("show bgp summary").startswith("Threading mode")        # configured, not running
     assert s.execute("request system reboot") == "error: request is not implemented in the NetGeo console.\n"
-    assert s.execute("show chassis hardware") == "error: show chassis is not implemented in the NetGeo console.\n"
+    assert s.execute("show chassis hardware").startswith("Hardware inventory:\nItem ")   # RC24 N-17
+    assert s.execute("show chassis fpc") == "error: show chassis is not implemented in the NetGeo console.\n"
 
 
 def test_configuration_errors(lab):

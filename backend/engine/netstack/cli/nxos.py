@@ -981,3 +981,117 @@ FAM.handlers.update({
     "switchport": eos.h_switchport, "ghost_ospf": iosxe.h_ghost, "ghost_bgp": iosxe.h_ghost,
     **{k[2:]: v for k, v in globals().items() if k.startswith("h_") and callable(v)},
 })
+
+
+# =============================== RC24 N-17: common show commands over vshow ==========================
+from engine.netstack.cli import vshow as _vs  # noqa: E402
+
+EXEC[:0] = _pats([
+    ("show interface", "x_nxif", "u"), ("show interface status", "x_nxstatus", "u"),
+    ("show ip bgp", "x_nxbgp", "u"), ("show bgp ipv4 unicast", "x_nxbgp", "u"), ("show ip bgp <addr>", "x_nxbgp_pfx", "u"),
+    ("show ip bgp neighbors", "x_nxbgp_nbr", "u"), ("show ip bgp neighbors <peer>", "x_nxbgp_nbr", "u"),
+    ("show ip bgp neighbors <peer> advertised-routes", "x_nxbgp_adj", "u"), ("show ip bgp neighbors <peer> routes", "x_nxbgp_adj", "u"),
+    ("show mac address-table", "x_mac", "u"), ("show mac address-table dynamic", "x_mac", "u"),
+    ("show spanning-tree", "x_stp", "u"), ("show spanning-tree vlan <id>", "x_stp", "u"), ("show spanning-tree summary", "x_stp_sum", "u"),
+    ("show interface trunk", "x_iftrunk", "u"), ("show interface switchport", "x_ifsw", "u"), ("show interface description", "x_ifdesc", "u"),
+    ("show interface counters", "x_ifcnt", "u"),
+    ("show port-channel summary", "x_nxpo", "u"), ("show lacp neighbor", "x_nxlacp", "u"),
+    ("show ip ospf database", "x_nxospfdb", "u"), ("show ip ospf neighbors", "show_ospf", "u"), ("show ip ospf", "x_nxospf", "u"),
+    ("show vrrp", "x_nxvrrp", "u"), ("show vrrp brief", "x_nxvrrp", "u"), ("show vpc", "x_vpc", "u"), ("show vpc brief", "x_vpc", "u"),
+    ("show nve peers", "x_nve", "u"), ("show lldp neighbors", "x_nxlldp", "u"), ("show cdp neighbors", "x_cdp", "u"),
+    ("show clock", "x_clock", "u"), ("show logging", "x_logging", "u"), ("show inventory", "x_inventory", "u"),
+    ("show environment <rest...>", "x_env", "u"), ("show processes <rest...>", "x_proc", "u"), ("show users", "x_users", "u"),
+    ("show ntp peer-status", "x_ntp", "u"), ("show ntp status", "x_ntp", "u"), ("show snmp", "x_snmp", "u"),
+    ("show ip interface <if>", "x_ipif", "u"), ("show module", "x_module", "u"), ("show system resources", "x_sysres", "u"),
+    ("show ip route summary", "x_rsum", "u"), ("show ip access-lists", "x_acls", "u"), ("show ip prefix-list", "x_plist", "u"),
+    ("show route-map", "x_rmap", "u"), ("clear counters", "x_clrcnt", "u"),
+    ("clear ip bgp <peer>", "x_clrbgp", "u"), ("clear ip bgp <peer> soft <rest...>", "x_clrbgp", "u"),
+])
+CFG[:0] = _pats([("spanning-tree <rest...>", "cfg", "g")])
+NEEDS.update({"x_nxbgp": "bgp", "x_nxbgp_pfx": "bgp", "x_nxbgp_nbr": "bgp", "x_nxbgp_adj": "bgp", "x_nxospfdb": "ospf",
+              "x_nxospf": "ospf", "x_nxvrrp": "vrrp", "x_nxlacp": "lacp", "x_vpc": "vpc", "x_nxlldp": "lldp"})
+if "lldp" not in FEATURES:
+    FEATURES = (*FEATURES, "lldp")
+
+
+def h_x_nxif(s, c):
+    return iosxe.h_interfaces(s, c)
+
+
+def h_x_nxstatus(s, c):
+    return _vs.ios_if_status(s, nx=True)
+
+
+def h_x_nxbgp(s, c):
+    return _vs.nxos_bgp_table(s)
+
+
+def h_x_nxbgp_pfx(s, c):
+    return _vs.ios_bgp_prefix(s, c.w[-1])
+
+
+def h_x_nxbgp_nbr(s, c):
+    return _vs.ios_bgp_neighbors(s, c.w[4] if len(c.w) > 4 else None)
+
+
+def h_x_nxbgp_adj(s, c):
+    rows = _vs.bgp_adj(s, c.w[4], out=c.w[-1] == "advertised-routes")
+    return "% No such neighbor\n" if rows is None else _vs.nxos_bgp_table(s, rows)
+
+
+def h_x_nxpo(s, c):
+    return _vs.nxos_portchannel(s, s.net.now)
+
+
+def h_x_nxlacp(s, c):
+    return iosxe.cfgsim.ios_lacp_neighbor(s.device, s.net.now)
+
+
+def h_x_nxospfdb(s, c):
+    return _vs.ios_ospf_database(s, nx=True)
+
+
+def h_x_nxospf(s, c):
+    return iosxe.h_ospf_sum(s, c) or ""
+
+
+def h_x_nxvrrp(s, c):
+    return _vs.ios_vrrp(s, brief=True)
+
+
+def h_x_vpc(s, c):
+    return "vPC domain id                     : not configured\n% vPC is not configured\n" if not any(
+        ln.startswith("vpc domain") for ln in s.runcfg.lines) else "vPC domain id                     : 1\nPeer status                       : peer link not configured\n"
+
+
+def h_x_nve(s, c):
+    return s._cisco_show("show nve peers") if s._proc("vxlan") else ""
+
+
+def h_x_nxlldp(s, c):
+    return _vs.ios_lldp(s, nx=True)
+
+
+def h_x_cdp(s, c):
+    return iosxe.h_cdp(s, c)
+
+
+def h_x_module(s, c):
+    return (f"Mod Ports             Module-Type                      Model           Status\n"
+            f"--- ----- ----------------------------------- --------------------- ---------\n"
+            f"1   {len(_vs.ports(s)):<5} {_vs.model_name(s)[:35]:<35} {'N9K-NETGEO':<21} active *\n")
+
+
+def h_x_sysres(s, c):
+    return ("Load average:   1 minute: 0.10   5 minutes: 0.10   15 minutes: 0.10\nProcesses:   400 total, 1 running\n"
+            "CPU states  :   1.00% user,   1.00% kernel,   98.00% idle\n")
+
+
+def h_x_acls(s, c):
+    return iosxe.h_acls(s, c)
+
+
+HANDLERS_RC24 = {k[2:]: v for k, v in globals().items() if k.startswith("h_x_") and callable(v)}
+FAM.handlers.update({k: v for k, v in iosxe.HANDLERS.items() if k.startswith("x_")})
+FAM.handlers.update(HANDLERS_RC24)
+FAM.handlers.update({"x_rsum": eos.h_x_rsum})

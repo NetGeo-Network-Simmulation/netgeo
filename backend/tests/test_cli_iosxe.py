@@ -600,8 +600,9 @@ def test_other_sim_tables_still_answer(lab):
     s = _priv(lab[0])
     assert s.execute("show mpls forwarding-table").startswith("Local")
     assert s.execute("show ip nat translations").startswith("Proto")
-    assert s.execute("show clock") == "% show clock is not implemented in the NetGeo console\n"
-    assert s.execute("clear counters") == "% clear is not implemented in the NetGeo console\n"
+    assert re.fullmatch(r"\*\d\d:\d\d:\d\d\.\d{3} UTC \w{3} \w{3} \d+ \d{4}\n", s.execute("show clock"))
+    assert s.execute("clear counters") == ""   # RC24 N-17: counters really reset
+    assert s.execute("reload") == "% reload is not implemented in the NetGeo console\n"
     assert s.execute("terminal length 0") == ""
 
 
@@ -761,8 +762,13 @@ def test_switch_console_shows_the_mac_table_and_stp():
     net.ping("PE1", "10.0.12.2", count=1)
     c = CliSession(net, sw)
     assert c.prompt == "SW1>"
-    assert c.execute("show mac address-table").startswith("Vlan")
-    assert "Bridge ID" in c.execute("show spanning-tree")
+    sw.mac_table[(1, "aa:bb:cc:00:00:01")] = "GigabitEthernet1/0/1"   # a learned station
+    mac = c.execute("show mac address-table")
+    assert mac.startswith("          Mac Address Table") and re.search(r"^ +1 +\w{4}\.\w{4}\.\w{4} +DYNAMIC +Gi1/0/1$", mac, re.M)
+    assert "aabb.cc00.0001" in mac and mac.endswith("Total Mac Addresses for this criterion: 1\n")
+    stp = c.execute("show spanning-tree")
+    assert stp.startswith("VLAN0001\n  Spanning tree enabled protocol rstp") and "Bridge ID  Priority    32769" in stp
+    assert re.search(r"^Gi1/0/1 +Desg FWD 20000 +128\.1 ", stp, re.M)
 
 
 def test_show_running_config_needs_enable_and_ospf_interface_lists_all(lab):   # RC7 M14

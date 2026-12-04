@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING
 from engine.netstack.addr import parse_ip_interface6
 from engine.netstack.cli import cfgsim
 from engine.netstack.cli import completion as completion_mod
+from engine.netstack.cli import vshow
 from engine.netstack.cli.dialects import Dialect, for_device
 from engine.netstack.device import Device, Host
 from engine.netstack.protocols.bgp import uptime_text
@@ -90,10 +91,11 @@ class CliSession:
         if not line:
             return ""
         try:
-            if line.endswith("?") and self.dialect.name == "mikrotik":  # help key: never executes (F-04)
+            if line.endswith("?") and self.dialect.name in ("mikrotik", "junos"):  # help key: never executes (F-04, N-04)
                 return self.complete(line[:-1], len(line) - 1, "question")["help_text"]
             out = self.dialect.run(self, line)
             cfgsim.sync(self)
+            vshow.sync_plists(self)
             return out
         except Exception as exc:  # noqa: BLE001 - never crash the console REPL
             return f"% error: {exc}\n"
