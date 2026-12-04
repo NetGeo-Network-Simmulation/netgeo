@@ -336,6 +336,7 @@ class AclRule:
     dst_port: int | None = None
     icmp_type: int | None = None                # matches IcmpMessage/Icmpv6Message.type
     src_port: int | None = None
+    hits: int = field(default=0, compare=False)  # `show access-lists` "(N matches)"
 
     def matches(self, pkt: Ipv4Packet | Ipv6Packet) -> bool:
         # ``proto`` is a name ("tcp") or a protocol / RFC 8200 §3 Next Header number ("6")
@@ -1212,6 +1213,7 @@ class Router(L3Device):
             return False
         for rule in rules:
             if rule.matches(pkt):
+                rule.hits += 1
                 return rule.action == "permit"
         return False  # implicit deny at the end of a configured ACL
 

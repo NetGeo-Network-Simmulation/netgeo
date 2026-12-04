@@ -221,3 +221,97 @@ async def test_n02_eos_routed_ports_svi_ospf_bgp(client):
     await lab.restart()
     await check()
 
+
+# --- N-20: IOS-XE / EOS ACLs are enforced on routed ports and SVIs, counted, replaced, and survive a rebuild -------
+
+async def _acl_lab(client, router_type=C8235, r_if="TwoPointFiveGigE0/0/1"):
+    lab = await _lab(client)
+    await lab.node("sw", C9300)
+    await lab.node("r1", router_type)
+    await lab.host("h10", "10.10.10.11/24", "10.10.10.1")
+    await lab.host("h20", "10.20.20.11/24", "10.20.20.1")
+    await lab.link("h10", "eth0", "sw", "GigabitEthernet1/0/1")
+    await lab.link("h20", "eth0", "sw", "GigabitEthernet1/0/2")
+    await lab.link("sw", "GigabitEthernet1/0/3", "r1", r_if)
+    await lab.cli("sw", "enable", "configure terminal", "ip routing", "vlan 10", "exit", "vlan 20", "exit",
+                  "interface GigabitEthernet1/0/1", "switchport access vlan 10", "exit",
+                  "interface GigabitEthernet1/0/2", "switchport access vlan 20", "exit",
+                  "interface Vlan10", "ip address 10.10.10.1 255.255.255.0", "exit",
+                  "interface Vlan20", "ip address 10.20.20.1 255.255.255.0", "exit",
+                  "interface GigabitEthernet1/0/3", "no switchport", "ip address 10.0.0.1 255.255.255.252", "exit",
+                  "ip route 1.1.1.1 255.255.255.255 10.0.0.2", "end")
+    await lab.cli("r1", "enable", "configure terminal", f"interface {r_if}", "ip address 10.0.0.2 255.255.255.252",
+                  "no shutdown", "exit", "interface Loopback0", "ip address 1.1.1.1 255.255.255.255", "exit",
+                  "ip route 10.0.0.0 255.0.0.0 10.0.0.1", "end")
+    return lab
+
+
+async def test_n20_ios_acl_on_svi_and_routed_port(client):
+    lab = await _acl_lab(client)
+    assert await lab.ping("h10", "10.20.20.11") == 3 and await lab.ping("h10", "1.1.1.1") == 3
+    # SVI inbound: only HTTP permitted, implicit deny drops ICMP
+    await lab.cli("sw", "configure terminal", "ip access-list extended A1", "permit tcp any any eq 80", "exit",
+                  "ip access-list extended NO20", "deny ip any 10.20.20.0 0.0.0.255", "permit ip any any", "exit",
+                  "interface Vlan10", "ip access-group A1 in", "end")
+    assert await lab.ping("h10", "10.20.20.11") == 0
+    await lab.cli("sw", "configure terminal", "interface Vlan10", "ip access-group NO20 in", "end")
+    rc = await lab.cli("sw", "show running-config interface Vlan10")
+    assert "ip access-group NO20 in" in rc and "A1" not in rc, rc  # the second access-group replaces the first
+    assert await lab.ping("h10", "10.20.20.11") == 0 and await lab.ping("h10", "1.1.1.1") == 3
+    acls = await lab.cli("sw", "show access-lists NO20")
+    assert "(3 matches)" in acls and "deny ip any 10.20.20.0 0.0.0.255" in acls, acls
+    ipif = await lab.cli("sw", "show ip interface Vlan10")
+    assert "Inbound  access list is NO20" in ipif and "Outgoing access list is not set" in ipif, ipif
+    # routed port, inbound, on the router: numbered extended ACL (an outbound list skips router-originated replies)
+    await lab.cli("r1", "configure terminal", "access-list 101 deny icmp host 10.10.10.11 any",
+                  "access-list 101 permit ip any any", "interface TwoPointFiveGigE0/0/1", "ip access-group 101 in", "end")
+    assert await lab.ping("h10", "1.1.1.1") == 0 and await lab.ping("h20", "1.1.1.1") == 3
+    assert "(3 matches)" in await lab.cli("r1", "show ip access-lists 101")
+    note = await lab.cli("r1", "configure terminal", "ip access-list extended X", "permit tcp any any range 1 9", "end", ok=False)
+    assert "not simulated" in note, note
+    await lab.restart()  # Stop/Play: enforced from the stored running-config
+    assert await lab.ping("h10", "10.20.20.11") == 0 and await lab.ping("h10", "1.1.1.1") == 0
+    assert await lab.ping("h20", "1.1.1.1") == 3
+    await lab.cli("sw", "enable", "configure terminal", "interface Vlan10", "no ip access-group NO20 in", "end")
+    assert await lab.ping("h10", "10.20.20.11") == 3
+
+
+async def test_n20_eos_and_junos_filters_are_enforced(client):
+    lab = await _lab(client)
+    await lab.node("leaf", EOS7050)
+    await lab.node("mx", "routers:juniper-mx204-edge")
+    await lab.node("h1", kind="host", intent={"gateway": "10.1.0.1"},
+                   interfaces=[{"id": "", "node_id": "", "name": "eth0", "type": "sfp28", "ip": ["10.1.0.10/24"]}])
+    await lab.link("h1", "eth0", "leaf", "Ethernet3")
+    await lab.link("leaf", "Ethernet1", "mx", "xe-0/1/0")
+    await lab.cli("leaf", "enable", "configure", "interface Ethernet3", "no switchport", "ip address 10.1.0.1/24", "exit",
+                  "interface Ethernet1", "no switchport", "ip address 10.23.0.1/30", "exit",
+                  "ip route 9.9.9.9/32 10.23.0.2", "end")
+    await lab.cli("mx", "configure", "set interfaces xe-0/1/0 unit 0 family inet address 10.23.0.2/30",
+                  "set interfaces lo0 unit 0 family inet address 9.9.9.9/32",
+                  "set routing-options static route 10.1.0.0/24 next-hop 10.23.0.1", "commit and-quit")
+    assert await lab.ping("h1", "9.9.9.9") == 3
+    await lab.cli("mx", "configure", "set firewall family inet filter F term t1 from protocol icmp",
+                  "set firewall family inet filter F term t1 then discard", "set firewall family inet filter F term t2 then accept",
+                  "set interfaces xe-0/1/0 unit 0 family inet filter input F", "commit and-quit")
+    assert await lab.ping("h1", "9.9.9.9") == 0
+    await lab.restart()
+    assert await lab.ping("h1", "9.9.9.9") == 0  # the committed filter is rebuilt from the stored config
+    await lab.cli("mx", "configure", "delete interfaces xe-0/1/0 unit 0 family inet filter", "commit and-quit")
+    assert await lab.ping("h1", "9.9.9.9") == 3
+    await lab.cli("leaf", "enable", "configure", "ip access-list NOICMP", "10 deny icmp any any", "20 permit ip any any", "exit",
+                  "interface Ethernet3", "ip access-group NOICMP in", "end")
+    assert await lab.ping("h1", "9.9.9.9") == 0
+    await lab.restart()
+    assert await lab.ping("h1", "9.9.9.9") == 0
+
+
+async def test_n20_unsimulated_acl_commands_say_so(client):
+    lab = await _lab(client)
+    await lab.node("nx", kind="switch", nos="nxos", interfaces=[{"id": "", "node_id": "", "name": "Ethernet1/1", "type": "eth"}])
+    await lab.node("hw", kind="router", nos="vrp", interfaces=[{"id": "", "node_id": "", "name": "GigabitEthernet0/0/1", "type": "eth"}])
+    assert "not simulated" in await lab.cli("nx", "configure terminal", "ip access-list A", ok=False)
+    assert "ip access-list A" not in await lab.cli("nx", "end", "show running-config", ok=False)
+    out = await lab.cli("hw", "system-view", "interface GigabitEthernet0/0/1", "traffic-filter inbound acl 3000", ok=False)
+    assert "does not simulate" in out, out
+

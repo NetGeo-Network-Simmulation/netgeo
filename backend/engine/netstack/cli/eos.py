@@ -323,6 +323,8 @@ def _key(stmt: str) -> str | None:
         return f"neighbor {m[1]} {m[2]}" if m[2] in _NBR_KEYED else None
     if st.endswith(" secondary") or st.startswith("ip routing vrf"):
         return None
+    if m := re.fullmatch(r"(ip|ipv6) access-group \S+ (in|out)", st):
+        return f"{m[1]} access-group {m[2]}"  # one list per direction (N-20)
     if st == "switchport":
         return "switchport"
     if re.fullmatch(r"vrf \S+", st):

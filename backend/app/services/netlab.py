@@ -590,6 +590,28 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
         dev.qos_marking = list(qos_marking)
 
 
+def _replay_console_filters(lab: Lab, topo: Topology) -> None:
+    """ACLs live only in the stored console text (``intent.console_config``): re-derive them on the rebuilt lab, or a
+    Stop/Play or restart would forward what the running-config denies (N-20)."""
+    from engine.netstack.cli import acl4, acl6
+
+    for n in topo.nodes:
+        nos = str(n.nos)
+        if nos not in ("ios", "eos", "nxos", "junos") or not (n.intent or {}).get("console_config"):
+            continue
+        s = lab.session_for(n.id)
+        if s is None or s.runcfg is None:
+            continue
+        if nos == "junos":
+            from engine.netstack.cli import junos
+
+            junos.sim_filters(s.device, s.j.active)
+            continue
+        if nos != "nxos":
+            acl6.sync_cisco(s, "traffic-filter" if nos == "ios" else "access-group", nd_permit=nos == "ios")
+        acl4.sync(s)
+
+
 def _settle_time(net: Network) -> float:
     """Sim-seconds to run at build so protocols converge before first use."""
     has_bgp = has_ospf = has_vrrp = has_isis = has_mpls = has_evpn = False
@@ -855,6 +877,7 @@ class LabManager:
         net = build_network(topo, seed=seed)
         net.start()
         lab = Lab(project_id=pid, fingerprint=fp, net=net, seed=seed)
+        _replay_console_filters(lab, topo)
         lab.do_run(until=net.now + _settle_time(net))
         self._labs[pid] = lab
         self._last_used[pid] = time.monotonic()
@@ -894,6 +917,7 @@ class LabManager:
             seed=lab.seed,
             _recording=False,
         )
+        _replay_console_filters(replayed, topo)
         kept: list[dict] = []
         for entry in lab.journal:
             if entry["seq_before"] >= target_seq:

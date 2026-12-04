@@ -90,7 +90,7 @@ from ipaddress import (
 from typing import TYPE_CHECKING
 
 from engine.netstack.addr import parse_ip_interface6
-from engine.netstack.cli import acl6, cfgsim
+from engine.netstack.cli import acl4, acl6, cfgsim
 from engine.netstack.cli.runcfg import RunningConfig, Shape
 from engine.netstack.protocols.bgp import uptime_text
 from engine.netstack.routing import Route, Router
@@ -228,7 +228,7 @@ EXEC = _pats([
     *[(f"show {g} <rest...>", "ghost", "user") for g in _GHOST_SHOW],
     *[(f"show ip {g} <rest...>", "ghost", "user") for g in _GHOST_SHOW_IP],
     ("show ip bgp <rest...>", "ghost", "user"), ("show ip ospf <rest...>", "ghost", "user"),
-    ("show ip interface <rest...>", "ghost", "user"), ("show interfaces <if> <rest...>", "ghost", "user"),
+    ("show ip interface <rest...>", "showipif", "user"), ("show interfaces <if> <rest...>", "ghost", "user"),
     *[(f"show interfaces {k} <rest...>", "ghost", "user")
       for k in _words("status trunk description switchport counters")],
 ])
@@ -500,6 +500,8 @@ def _key(stmt: str) -> str | None:
         return f"neighbor {m[1]} {m[2]}" if m[2] in _NBR_KEYED else None
     if st.endswith(" secondary"):
         return None
+    if m := re.fullmatch(r"(ip access-group|ipv6 traffic-filter) \S+ (in|out)", st):
+        return f"{m[1]} {m[2]}"  # a second `ip access-group X in` replaces the first (N-20)
     for k in _SINGLE:
         if st == k or st.startswith(k + " "):
             return k
@@ -1837,6 +1839,25 @@ def h_cdp(s, c):
     return "\n".join(out) + "\n"
 
 
+def h_showipif(s, c):
+    """``show ip interface [IF]``: state, address, MTU and the applied ACLs (N-20); other IOS lines not simulated."""
+    want = c.w[3:]
+    name = _canon_if(s, "".join(want)) if want else None
+    if want and (name is None or name not in s.device.interfaces):
+        raise Bad(3)
+    out = []
+    for i in [s.device.interfaces[name]] if name else s.device.interfaces.values():
+        up = i.is_up or (i.virtual and i.enabled)
+        state = "up" if up else "administratively down" if not i.enabled else "down"
+        acl_in, acl_out = acl4.bound(s.device, i.name)
+        out += [f"{i.name} is {state}, line protocol is {'up' if up else 'down'}",
+                f"  Internet address is {i.ips[0]}" if i.ips else "  Internet protocol processing disabled"]
+        if i.ips:
+            out += [f"  MTU is {i.attachment.mtu if i.attachment else 1500} bytes",
+                    f"  Outgoing access list is {acl_out or 'not set'}", f"  Inbound  access list is {acl_in or 'not set'}"]
+    return "\n".join(out) + "\n"
+
+
 def h_acls(s, c):
     rc = s.runcfg
     blocks: list[tuple[str, str, list[str]]] = []   # (kind, name, entries)
@@ -1866,7 +1887,8 @@ def h_acls(s, c):
             if kind == "IPv6":   # IOS prints the IPv6 sequence number last
                 out.append(f"    {' '.join(e.split()[1:]) if first.isdigit() else e} sequence {seq}")
             else:
-                out.append(f"    {e if first.isdigit() else f'{seq} {e}'}")
+                hits = acl4.matches(s.device, name, e)
+                out.append(f"    {e if first.isdigit() else f'{seq} {e}'}" + (f" ({hits} matches)" if hits else ""))
     return "\n".join(out) + "\n" if out else ""
 
 
