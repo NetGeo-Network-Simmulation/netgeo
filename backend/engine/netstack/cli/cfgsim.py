@@ -43,7 +43,8 @@ def parse_ospf(lines: list[str]) -> dict | None:
             continue
         if not raw.startswith(" "):
             ctx = st
-            on = on or bool(_HEAD.fullmatch(st))
+            if _HEAD.fullmatch(st):
+                on, out["pid"] = True, out.get("pid") or (st.split()[2:] or ["1"])[0]
             continue
         w = st.split()
         try:
@@ -382,6 +383,8 @@ def sync(s: CliSession) -> None:
     hello = cfg["hello"] or 10.0
     dead = cfg["dead"] or hello * 4
     default = cfg.get("default")
+    if cur is not None and getattr(cur, "pid", "1") != (cfg.get("pid") or "1"):
+        cur.pid = cfg.get("pid") or "1"
     if cur is not None and (cur.router_id == (cfg["router_id"] or cur.router_id) and cur.areas == joined and cur.default_info == default
                             and (cur.hello_interval, cur.dead_interval) == (hello, dead)
                             and set(cur.iface_names or ()) == set(joined)):
@@ -394,6 +397,7 @@ def sync(s: CliSession) -> None:
     proc.default_info = default
     proc.from_cli = True
     proc.passive = cfg["passive"]  # recorded only; the engine still sends hellos
+    proc.pid = cfg.get("pid") or "1"  # the configured process id, shown by `show ip ospf ...` (N-35)
     if s.net._started:
         proc.start(s.net)
 
@@ -401,7 +405,7 @@ def sync(s: CliSession) -> None:
 def ospf_summary(proc, ios: bool) -> str:
     """``show ip ospf`` over the live process (shape replica, not device-exact)."""
     areas = proc.my_areas()
-    head = (f' Routing Process "ospf 1" with ID {proc.router_id}' if ios else f" OSPF Routing Process, Router ID: {proc.router_id}")
+    head = (f' Routing Process "ospf {getattr(proc, "pid", "1")}" with ID {proc.router_id}' if ios else f" OSPF Routing Process, Router ID: {proc.router_id}")
     out = [head, f" Number of areas in this router is {len(areas)}", f" Hello interval {proc.hello_interval:g}s, Dead interval {proc.dead_interval:g}s"]
     for a in areas:
         ifs = [i.name for i in proc._enabled_ifaces() if proc.iface_area(i.name) == a]
@@ -418,7 +422,7 @@ def ospf_interfaces(proc, brief: bool) -> str:
         out = ["Interface    PID   Area            IP Address/Mask    Cost  State Nbrs F/C"]
         for i, a, d in rows:
             n = sum(1 for x in proc.neighbors.values() if x.iface_name == i.name)
-            out.append(f"{i.name:<12} 1     {a:<15} {str(i.ip) if i.ip else '-':<18} {proc._iface_cost(i):<5} "
+            out.append(f"{i.name:<12} {getattr(proc, 'pid', '1'):<5} {a:<15} {str(i.ip) if i.ip else '-':<18} {proc._iface_cost(i):<5} "
                        f"{(d['state'].upper() if d else 'P2P'):<5} {full(i)}/{n}")
         return "\n".join(out) + "\n"
     out = []

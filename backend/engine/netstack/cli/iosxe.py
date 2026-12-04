@@ -1616,7 +1616,7 @@ def _route_detail(s, rows: list[dict], wanted: IPv4Network) -> str:
         "connected": "connected",
         "local": "local",
         "static": "static",
-        "ospf": "ospf 1",
+        "ospf": f"ospf {getattr(s._proc('ospf'), 'pid', '1')}",
         "ebgp": bgp_name,
         "ibgp": bgp_name,
         "isis": "isis",
@@ -1736,7 +1736,7 @@ def h_ip_protocols(s, c):
     if proc is None:
         return "*** IP Routing is NSF aware ***\n"
     nets = [f"    {i.ips[0].network} area {proc.iface_area(i.name)}" for i in proc._enabled_ifaces() if i.ips]
-    return "\n".join(['Routing Protocol is "ospf 1"', f"  Router ID {proc.router_id}", "  Routing for Networks:", *nets,
+    return "\n".join([f'Routing Protocol is "ospf {getattr(proc, "pid", "1")}"', f"  Router ID {proc.router_id}", "  Routing for Networks:", *nets,
                       "  Routing Information Sources:", "    Gateway         Distance      Last Update",
                       *[f"    {n['router_id']:<15} 110" for n in proc.neighbor_rows()]]) + "\n"
 

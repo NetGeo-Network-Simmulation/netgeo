@@ -249,6 +249,19 @@ class Interface:
     def peer(self) -> Interface | None:
         return self.attachment.peer(self) if self.attachment else None
 
+    broadcast = False  # an SVI is a LAN leg by construction (l3switch.SviInterface)
+
+    def on_lan(self) -> bool:
+        """Broadcast segment (OSPF DR / IS-IS DIS) vs point-to-point wire, inferred from topology: an SVI, or a
+        cable to a bridging switchport. A multilayer switch's routed port (``no switchport``) is a wire (N-35)."""
+        if self.broadcast:
+            return True
+        peer = self.peer()
+        if peer is None:
+            return False
+        dev = peer.device
+        return dev.kind == "switch" and not (hasattr(dev, "is_routed") and dev.is_routed(peer))
+
     # ----- VLAN helpers ----------------------------------------------------
     def vlan_allows(self, vlan: int) -> bool:
         if self.vlan_mode == "access":

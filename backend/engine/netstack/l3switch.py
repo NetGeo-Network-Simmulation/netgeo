@@ -20,6 +20,11 @@ if TYPE_CHECKING:
 _SVI = re.compile(r"(?i)vlan(\d+)")
 
 
+def _mcast(mac: str) -> bool:
+    """I/G bit; protocol frames (OSPF/VRRP hellos) carry plain ``str`` MACs, not :class:`MacAddr`."""
+    return bool(int(mac[:2], 16) & 1)
+
+
 def svi_vlan(name: str) -> int | None:
     m = _SVI.fullmatch(name)
     return int(m[1]) if m else None
@@ -27,6 +32,8 @@ def svi_vlan(name: str) -> int | None:
 
 class SviInterface(Interface):
     """Switched virtual interface: up while a switchport of its VLAN is up."""
+
+    broadcast = True
 
     @property
     def vlan(self) -> int:
@@ -78,7 +85,7 @@ class L3Switch(Router, Switch):
         if frame.dst_mac == svi.mac or frame.dst_mac in self.mac_aliases:
             Router.on_frame(self, net, svi, frame)
             return True
-        if frame.is_broadcast or frame.dst_mac.is_multicast:
+        if frame.is_broadcast or _mcast(frame.dst_mac):
             Router.on_frame(self, net, svi, frame.clone())
         return False
 
@@ -86,7 +93,7 @@ class L3Switch(Router, Switch):
         vlan = svi.vlan
         frame.vlan = None
         out = None
-        if not frame.is_broadcast and not frame.dst_mac.is_multicast:
+        if not frame.is_broadcast and not _mcast(frame.dst_mac):
             out = self.interfaces.get(self.mac_table.get((vlan, str(frame.dst_mac)), ""))
         if out is not None and out.is_up and out.stp_state == "forwarding" and out.vlan_allows(vlan):
             self._egress(net, out, frame, vlan)

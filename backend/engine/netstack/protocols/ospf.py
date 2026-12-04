@@ -407,8 +407,7 @@ class OspfProcess:
         the peer is a Switch (several routers can share the segment) or a
         direct router-router link (peer.device.kind == "router"). Same
         detection ``isis.py``'s ``_is_lan_iface`` uses; keep both in sync."""
-        peer = iface.peer()
-        return peer is not None and peer.device.kind == "switch"
+        return iface.on_lan()
 
     def my_areas(self) -> list[int]:
         return sorted({self.iface_area(i.name) for i in self._enabled_ifaces()})

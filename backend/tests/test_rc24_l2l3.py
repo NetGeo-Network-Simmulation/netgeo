@@ -1,0 +1,176 @@
+"""RC24 (QA RC23): L2/L3 console state must survive a lab rebuild, and accepted commands must take effect.
+
+Every test drives the same path as the UI console (``POST /api/lab/{pid}/cli`` -> CliSession -> cliwriteback),
+then rebuilds the lab from the stored topology the way Stop/Play and an app restart do.
+"""
+from __future__ import annotations
+
+import pytest
+
+from app.services.netlab import get_lab_manager
+
+C9300 = "switches:cisco-c9300-48p-access"
+EOS7050 = "switches:arista-7050sx3-48yc8c-leaf"
+C8235 = "routers:cisco-c8235-e-g2-access"
+
+
+@pytest.fixture(autouse=True)
+def _fresh_labs():
+    get_lab_manager()._labs.clear()
+    yield
+    get_lab_manager()._labs.clear()
+
+
+class Lab:
+    def __init__(self, client, pid):
+        self.c, self.pid, self.nodes = client, pid, {}
+
+    async def node(self, name, device_type_id=None, **kw):
+        body = {"project_id": self.pid, "name": name, **kw}
+        if device_type_id:
+            body["device_type_id"] = device_type_id
+        resp = await self.c.post("/api/nodes", json=body)
+        assert resp.status_code == 201, resp.text
+        self.nodes[name] = resp.json()
+        return self.nodes[name]
+
+    async def host(self, name, cidr, gw=None):
+        return await self.node(name, kind="host", intent={"gateway": gw} if gw else {},
+                               interfaces=[{"id": "", "node_id": "", "name": "eth0", "type": "eth", "ip": [cidr]}])
+
+    def iface(self, node, name):
+        return next(i["id"] for i in self.nodes[node]["interfaces"] if i["name"] == name)
+
+    async def link(self, a, ai, b, bi):
+        resp = await self.c.post("/api/links", json={"project_id": self.pid, "a_iface": self.iface(a, ai),
+                                                     "b_iface": self.iface(b, bi), "type": "copper"})
+        assert resp.status_code == 201, resp.text
+        return resp.json()
+
+    async def cli(self, node, *lines, ok=True):
+        out = ""
+        for line in lines:
+            resp = await self.c.post(f"/api/lab/{self.pid}/cli", json={"node": node, "command": line})
+            assert resp.status_code == 200, resp.text
+            o = resp.json()["output"]
+            if ok:
+                assert not o.lstrip().startswith(("%", "!", "bad command", "syntax error")), (node, line, o)
+            out += o
+        return out
+
+    async def ping(self, src, dst, count=3):
+        resp = await self.c.post(f"/api/lab/{self.pid}/ping", json={"src": src, "dst": dst, "count": count})
+        assert resp.status_code == 200, resp.text
+        return resp.json()["received"]
+
+    async def restart(self):
+        """Stop/Play or an app restart: the lab is thrown away and rebuilt from the stored topology."""
+        resp = await self.c.post(f"/api/lab/{self.pid}/rebuild")
+        assert resp.status_code < 300, resp.text
+        get_lab_manager()._labs.clear()
+
+
+async def _lab(client, name="rc24"):
+    pid = (await client.post("/api/projects", json={"name": name})).json()["id"]
+    return Lab(client, pid)
+
+
+# --- N-30: VLAN access / trunk / SVI state after Stop/Play and restart -------------------------------------------
+
+async def _vlan_state(lab):
+    brief = await lab.cli("sw", "show vlan brief")
+    v10 = next((ln for ln in brief.splitlines() if ln.startswith("10 ")), "")
+    svi = next((ln for ln in (await lab.cli("sw", "show ip interface brief")).splitlines() if ln.startswith("Vlan10")), "")
+    return v10, svi.split()[-2:], await lab.ping("h1", "10.10.10.1"), await lab.ping("h1", "10.10.10.12")
+
+
+async def test_n30_c9300_access_vlan_and_svi_survive_rebuild(client):
+    lab = await _lab(client)
+    await lab.node("sw", C9300)
+    await lab.host("h1", "10.10.10.11/24", "10.10.10.1")
+    await lab.host("h2", "10.10.10.12/24", "10.10.10.1")
+    await lab.link("h1", "eth0", "sw", "GigabitEthernet1/0/1")
+    await lab.link("h2", "eth0", "sw", "GigabitEthernet1/0/2")
+    await lab.cli("sw", "enable", "configure terminal", "ip routing", "vlan 10", "exit",
+                  "interface GigabitEthernet1/0/1", "switchport mode access", "switchport access vlan 10", "exit",
+                  "interface GigabitEthernet1/0/2", "switchport mode access", "switchport access vlan 10", "exit",
+                  "interface GigabitEthernet1/0/3", "shutdown", "exit",
+                  "interface Vlan10", "ip address 10.10.10.1 255.255.255.0", "no shutdown", "end")
+    before = await _vlan_state(lab)
+    assert "Gi1/0/1" in before[0] and "Gi1/0/2" in before[0], before
+    assert before[1:] == (["up", "up"], 3, 3), before
+    for _ in range(2):  # Stop/Play, then a second restart from the store
+        await lab.restart()
+        assert await _vlan_state(lab) == before
+        assert "administratively down" in await lab.cli("sw", "show ip interface brief | include 1/0/3")
+
+
+async def test_n30_eos_trunk_to_c9300_survives_rebuild(client):
+    lab = await _lab(client)
+    await lab.node("sw", C9300)
+    await lab.node("eos", kind="switch", nos="eos",  # copper ports: the C9300-48P has no SFP28 uplink to cable
+                   interfaces=[{"id": "", "node_id": "", "name": f"Ethernet{n}", "type": "eth"} for n in (1, 2)])
+    await lab.host("h1", "10.10.10.11/24", "10.10.10.1")
+    await lab.host("h2", "10.10.10.12/24", "10.10.10.1")
+    await lab.link("h1", "eth0", "sw", "GigabitEthernet1/0/1")
+    await lab.link("sw", "GigabitEthernet1/0/2", "eos", "Ethernet1")
+    await lab.link("h2", "eth0", "eos", "Ethernet2")
+    await lab.cli("sw", "enable", "configure terminal", "vlan 10", "exit",
+                  "interface GigabitEthernet1/0/1", "switchport mode access", "switchport access vlan 10", "exit",
+                  "interface GigabitEthernet1/0/2", "switchport mode trunk", "switchport trunk allowed vlan 10", "exit",
+                  "interface Vlan10", "ip address 10.10.10.1 255.255.255.0", "no shutdown", "end")
+    await lab.cli("eos", "enable", "configure terminal", "vlan 10", "exit",
+                  "interface Ethernet1", "switchport mode trunk", "switchport trunk allowed vlan 10", "exit",
+                  "interface Ethernet2", "switchport access vlan 10", "end")
+    before = await _vlan_state(lab)
+    eos_before = await lab.cli("eos", "show vlan")
+    assert "Et2" in next(ln for ln in eos_before.splitlines() if ln.startswith("10 ")), eos_before
+    assert before[1:] == (["up", "up"], 3, 3), before
+    await lab.restart()
+    assert await _vlan_state(lab) == before
+    assert await lab.cli("eos", "show vlan") == eos_before
+
+
+# --- N-35: OSPF on a C9300 L3 switch exchanges routes for SVI and routed-port networks ----------------------------
+
+async def _l3sw_ospf_lab(client):
+    lab = await _lab(client)
+    await lab.node("sw", C9300)
+    await lab.node("r1", C8235)
+    await lab.host("h50", "172.20.50.10/24", "172.20.50.1")
+    await lab.link("h50", "eth0", "sw", "GigabitEthernet1/0/5")
+    await lab.link("sw", "GigabitEthernet1/0/1", "r1", "TwoPointFiveGigE0/0/1")
+    await lab.cli("sw", "enable", "configure terminal", "ip routing", "vlan 50", "exit",
+                  "interface GigabitEthernet1/0/5", "switchport mode access", "switchport access vlan 50", "exit",
+                  "interface Vlan50", "ip address 172.20.50.1 255.255.255.0", "no shutdown", "exit",
+                  "interface GigabitEthernet1/0/1", "no switchport", "ip address 10.20.0.1 255.255.255.252", "no shutdown", "exit",
+                  "router ospf 10", "network 10.20.0.0 0.0.0.3 area 0", "network 172.20.50.0 0.0.0.255 area 0", "end")
+    await lab.cli("r1", "enable", "configure terminal",
+                  "interface TwoPointFiveGigE0/0/1", "ip address 10.20.0.2 255.255.255.252", "no shutdown", "exit",
+                  "interface Loopback0", "ip address 9.9.9.9 255.255.255.255", "exit",
+                  "router ospf 1", "network 10.20.0.0 0.0.0.3 area 0", "network 9.9.9.9 0.0.0.0 area 0", "end")
+    return lab
+
+
+async def _ospf_converged(lab):
+    await lab.cli("sw", "ping 10.20.0.2", ok=False)  # advance the sim past dead/hello + SPF
+    for _ in range(8):
+        await lab.ping("h50", "10.20.0.2", count=5)
+    sw_routes = await lab.cli("sw", "show ip route")
+    r1_routes = await lab.cli("r1", "show ip route")
+    assert "FULL" in await lab.cli("sw", "show ip ospf neighbor")
+    assert any(ln.lstrip().startswith("O") and "9.9.9.9" in ln for ln in sw_routes.splitlines()), sw_routes
+    assert any(ln.lstrip().startswith("O") and "172.20.50.0" in ln for ln in r1_routes.splitlines()), r1_routes
+    assert await lab.ping("h50", "9.9.9.9") == 3
+
+
+async def test_n35_c9300_ospf_advertises_svi_and_installs_routes(client):
+    lab = await _l3sw_ospf_lab(client)
+    await _ospf_converged(lab)
+    brief = await lab.cli("sw", "show ip ospf interface brief")
+    rows = [ln.split() for ln in brief.splitlines()[1:] if ln.strip()]
+    assert rows and all(r[1] == "10" for r in rows), brief
+    assert {r[0] for r in rows} >= {"Vl50", "Gi1/0/1"} or {r[0] for r in rows} >= {"Vlan50", "GigabitEthernet1/0/1"}, brief
+    await lab.restart()
+    await _ospf_converged(lab)
+

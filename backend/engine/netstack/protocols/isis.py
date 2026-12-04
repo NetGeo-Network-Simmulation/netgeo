@@ -159,8 +159,7 @@ class IsisProcess:
         no DIS. ponytail: no explicit network-type config knob (real IS-IS
         has one) — inferred from topology instead, since this repo's link
         model already tells a broadcast segment apart from a P2P wire."""
-        peer = iface.peer()
-        return peer is not None and peer.device.kind == "switch"
+        return iface.on_lan()
 
     def _enabled_ifaces(self) -> list[Interface]:
         out = []
