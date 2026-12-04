@@ -194,24 +194,24 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
                     iface.mac = MacAddr(i.mac)
                 except ValueError:
                     pass
-            vcfg = vlans.get(i.name)
-            if isinstance(vcfg, dict):
-                iface.vlan_mode = str(vcfg.get("mode", "access"))
-                if "vlan" in vcfg:
-                    iface.access_vlan = int(vcfg["vlan"])
-                if isinstance(vcfg.get("allowed"), list):
-                    iface.trunk_vlans = {int(v) for v in vcfg["allowed"]}
-                if "native" in vcfg:
-                    iface.native_vlan = int(vcfg["native"])
+            iface.enabled = i.admin_enabled  # console `shutdown` is stored here (cliwriteback, N-30)
+            _apply_vlan(iface, vlans.get(i.name))
             iface_owner[i.id] = (n.id, i.name)
         for v in intent.get("virtual_ifaces") or []:  # console-made loopbacks/bridges (cliwriteback, N04)
             if isinstance(v, dict) and v.get("name") and v["name"] not in dev.interfaces:
                 if isinstance(dev, L3Switch) and svi_vlan(str(v["name"])):
-                    dev.ensure_svi(net, svi_vlan(str(v["name"])), str(v["name"])).ips = [parse_ip_interface(str(x)) for x in v.get("ip") or [] if ":" not in str(x)]
-                    continue
-                net.add_iface(dev, str(v["name"]), [str(x) for x in v.get("ip") or []]).virtual = True
+                    vif = dev.ensure_svi(net, svi_vlan(str(v["name"])), str(v["name"]))
+                    vif.ips = [parse_ip_interface(str(x)) for x in v.get("ip") or [] if ":" not in str(x)]
+                else:
+                    vif = net.add_iface(dev, str(v["name"]), [str(x) for x in v.get("ip") or []])
+                    vif.virtual = True
+                vif.enabled = not v.get("shutdown")
 
         _apply_intent(net, dev, intent)
+        stored = {i.name for i in n.interfaces}
+        for name, vcfg in vlans.items():  # port-channels exist only after _apply_intent built them
+            if name not in stored and name in dev.interfaces:
+                _apply_vlan(dev.interfaces[name], vcfg)
 
     unpowered = {n.id for n in topo.nodes if n.power_state == "off"}  # a dead chassis carries nothing
     for l in topo.links:
@@ -232,6 +232,18 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
             kind=str(l.type),
         )
     return net
+
+
+def _apply_vlan(iface, vcfg) -> None:
+    if not isinstance(vcfg, dict):
+        return
+    iface.vlan_mode = str(vcfg.get("mode", "access"))
+    if "vlan" in vcfg:
+        iface.access_vlan = int(vcfg["vlan"])
+    if isinstance(vcfg.get("allowed"), list):
+        iface.trunk_vlans = {int(v) for v in vcfg["allowed"]}
+    if "native" in vcfg:
+        iface.native_vlan = int(vcfg["native"])
 
 
 def _resolve_iface(net: Network, owner: dict, ref: str):
