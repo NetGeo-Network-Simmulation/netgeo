@@ -433,6 +433,12 @@ def _pa_op(s: CliSession, w: list[str], low: str) -> str:
 # =============================== VyOS ==============================================
 def vy_start(s: CliSession) -> None:
     s.vy_run, s.vy_cand = [], None
+    if s.runcfg is not None:   # config-gen's set-command render is the running config
+        s.vy_run = [[w.strip("'") for w in ln.split()[1:]] for ln in s.runcfg.lines if ln.startswith("set ")]
+        host = next((c[2] for c in s.vy_run if c[:2] == ["system", "host-name"] and len(c) == 3), None)
+        if host:
+            s.fw_host = host
+        return
     for i in s.device.interfaces.values():
         for ip in i.ips:
             s.vy_run.append(["interfaces", "ethernet" if i.name.startswith("eth") else "loopback", i.name, "address", str(ip)])

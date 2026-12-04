@@ -27,8 +27,8 @@
     "targets": [
       {
         "byoi_kind": null,
-        "dialect_id": "cisco",
-        "dialect_level": "fallback",
+        "dialect_id": "vyos",
+        "dialect_level": "prompt",
         "nos_id": "vyos",
         "oracle_level": "batfish",
         "template_id": "vyos.j2"
