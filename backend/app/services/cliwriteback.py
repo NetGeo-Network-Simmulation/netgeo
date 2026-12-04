@@ -65,8 +65,9 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
     statements the sim does not model (policies, filters, ...) survive a restart in ``show running-config``."""
     patch: dict = {}
     ifaces, changed = [], False
+    alias = getattr(dev, "iface_alias", {})  # pack `X-sfp` ports run as `X` in the lab (N-01)
     for i in node.interfaces:
-        live = dev.interfaces.get(i.name)
+        live = dev.interfaces.get(alias.get(i.name, i.name))
         ips = [str(x) for x in (*live.ips, *getattr(live, "ips6", ()))] if live is not None else i.ip
         upd = {"ip": ips} if ips != list(i.ip) else {}
         if live is not None and live.enabled != i.admin_enabled:  # console `shutdown` survives a rebuild (N-30)
@@ -76,7 +77,7 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
     if changed:
         patch["interfaces"] = ifaces
     intent = dict(node.intent or {})
-    stored = {i.name for i in node.interfaces}
+    stored = {alias.get(i.name, i.name) for i in node.interfaces}
     virt = [{"name": n, "ip": [str(x) for x in (*i.ips, *getattr(i, "ips6", ()))], **({} if i.enabled else {"shutdown": True})}
             for n, i in dev.interfaces.items() if n not in stored and i.attachment is None and not isinstance(i, LagInterface)]
     if virt != (intent.get("virtual_ifaces") or []):

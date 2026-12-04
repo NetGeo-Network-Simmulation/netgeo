@@ -113,6 +113,7 @@ from app.exceptions.base import SeekUnavailable
 from app.models import Topology, project_capabilities
 from app.models.schemas import NODE_UI_ONLY_FIELDS
 from app.services.events import get_bus
+from app.services.ifnames import sim_name
 
 logger = logging.getLogger("netgeo.netlab")
 
@@ -184,8 +185,13 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
 
         intent = n.intent or {}
         vlans = intent.get("vlans") or {}
+        siblings = {i.name for i in n.interfaces}
+        dev.iface_alias = {}  # stored pack name -> lab name, where they differ (N-01)
         for i in n.interfaces:
-            iface = net.add_iface(dev, i.name, list(i.ip))
+            name = sim_name(i.name, str(n.nos), siblings)
+            if name != i.name:
+                dev.iface_alias[i.name] = name
+            iface = net.add_iface(dev, name, list(i.ip))
             iface.wants_cable = True
             if i.mac:
                 try:
@@ -195,8 +201,8 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
                 except ValueError:
                     pass
             iface.enabled = i.admin_enabled  # console `shutdown` is stored here (cliwriteback, N-30)
-            _apply_vlan(iface, vlans.get(i.name))
-            iface_owner[i.id] = (n.id, i.name)
+            _apply_vlan(iface, vlans.get(name, vlans.get(i.name)))
+            iface_owner[i.id] = (n.id, name)
         for v in intent.get("virtual_ifaces") or []:  # console-made loopbacks/bridges (cliwriteback, N04)
             if isinstance(v, dict) and v.get("name") and v["name"] not in dev.interfaces:
                 if isinstance(dev, L3Switch) and svi_vlan(str(v["name"])):
@@ -208,7 +214,7 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
                 vif.enabled = not v.get("shutdown")
 
         _apply_intent(net, dev, intent)
-        stored = {i.name for i in n.interfaces}
+        stored = {dev.iface_alias.get(i.name, i.name) for i in n.interfaces}
         for name, vcfg in vlans.items():  # port-channels exist only after _apply_intent built them
             if name not in stored and name in dev.interfaces:
                 _apply_vlan(dev.interfaces[name], vcfg)

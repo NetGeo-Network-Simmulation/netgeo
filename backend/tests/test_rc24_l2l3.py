@@ -315,3 +315,29 @@ async def test_n20_unsimulated_acl_commands_say_so(client):
     out = await lab.cli("hw", "system-view", "interface GigabitEthernet0/0/1", "traffic-filter inbound acl 3000", ok=False)
     assert "does not simulate" in out, out
 
+
+# --- N-01 / N-32 / F-18: one IOS name per port, no `-sfp` twin in tables or exported config --------------------------
+
+async def test_n01_sfp_port_runs_under_its_ios_name(client):
+    lab = await _lab(client)
+    await lab.node("r1", C8235)
+    await lab.node("r2", C8235)
+    await lab.link("r1", "GigabitEthernet0/0/1-sfp", "r2", "GigabitEthernet0/0/1-sfp")
+    brief = await lab.cli("r1", "enable", "show ip interface brief")
+    names = [ln.split()[0] for ln in brief.splitlines()[1:] if ln.strip()]
+    assert len(names) == len(set(names)) and not any(n.endswith("-sfp") for n in names), brief
+    assert "GigabitEthernet0/0/1" in names, brief
+    for r, ip in (("r1", "10.12.0.1"), ("r2", "10.12.0.2")):
+        await lab.cli(r, "enable", "configure terminal", "interface GigabitEthernet0/0/1",
+                      f"ip address {ip} 255.255.255.252", "no shutdown", "ip nat outside", "end")
+    up = next(ln for ln in (await lab.cli("r1", "show ip interface brief")).splitlines() if ln.startswith("GigabitEthernet0/0/1 "))
+    assert up.split()[1] == "10.12.0.1" and up.split()[-2:] == ["up", "up"], up
+    assert "!!!!!" in await lab.cli("r1", "ping 10.12.0.2", ok=False)
+    await lab.restart()
+    assert "!!!!!" in await lab.cli("r1", "enable", "ping 10.12.0.2", ok=False)
+    rc = await lab.cli("r1", "show running-config", ok=False)
+    exported = (await client.get(f"/api/nodes/{lab.nodes['r1']['id']}/config/download")).text
+    for text in (rc, exported):
+        assert "-sfp" not in text, text
+        heads = [ln for ln in text.splitlines() if ln.startswith("interface ")]
+        assert len(heads) == len(set(heads)) and "interface GigabitEthernet0/0/1" in heads, heads
