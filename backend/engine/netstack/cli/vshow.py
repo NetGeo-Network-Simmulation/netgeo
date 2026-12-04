@@ -653,7 +653,7 @@ def ios_logging(s: CliSession) -> str:
 def ios_inventory(s: CliSession) -> str:
     d = s.device
     return (f'NAME: "Chassis", DESCR: "{model_name(s)} (NetGeo simulated chassis)"\n'
-            f"PID: {model_name(s).split()[0]:<18}, VID: V01  , SN: NG{abs(hash(d.name)) % 10**8:08d}\n\n")
+            f"PID: {model_name(s).split()[0]:<18}, VID: V01  , SN: NG{__import__("zlib").crc32(d.name.encode()) % 10**8:08d}\n\n")
 
 
 def ios_users(s: CliSession) -> str:
@@ -839,6 +839,8 @@ def eos_bgp_table(s: CliSession, rows: list[dict] | None = None) -> str:
 
 def nxos_bgp_table(s: CliSession, rows: list[dict] | None = None) -> str:
     p, all_rows = bgp_paths(s)
+    if p is None:
+        return ""
     rows = all_rows if rows is None else rows
     out = ["BGP routing table information for VRF default, address family IPv4 Unicast",
            f"BGP table version is {len(all_rows) + 1}, Local Router ID is {p.router_id}",
