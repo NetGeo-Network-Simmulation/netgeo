@@ -1,6 +1,6 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AxiosError, type AxiosAdapter } from 'axios';
 import { http } from '@/api/client';
 import { ENGINE_UNREACHABLE, useSaveStatus } from '@/store/saveStatusStore';
@@ -37,6 +37,23 @@ describe('T-08 failed saves are visible', () => {
     await act(async () => { (banner()!.querySelector('button') as HTMLButtonElement).click(); });
     await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
     expect(banner()).toBeNull();
+  });
+
+  it('a write the disk refuses after the answer (debounced drag save) is caught by the follow-up health check', async () => {
+    vi.useFakeTimers();
+    try {
+      mount();
+      http.defaults.adapter = async (cfg) => ({
+        data: cfg.url === '/health' ? { store: { last_save_ok: false, error: 'OSError: No space left on device' } } : {},
+        status: 200, statusText: 'OK', headers: {}, config: cfg,
+      });
+      await act(async () => { await http.patch('/nodes/x', { x: 1 }); });
+      expect(banner()).toBeNull();
+      await act(async () => { await vi.advanceTimersByTimeAsync(1600); });
+      expect(banner()?.textContent).toContain('No space left');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('a write the engine never answered is flagged too', async () => {

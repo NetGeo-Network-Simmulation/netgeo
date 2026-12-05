@@ -103,11 +103,26 @@ http.interceptors.request.use((config) => {
  *  - bare payloads → passed through verbatim (tolerant migration).
  */
 const isWrite = (method?: string) => Boolean(method) && !['get', 'head', 'options'].includes(method!.toLowerCase());
+// High-rate edits (drags, renames) are written ~1 s after their answer, so ask /health once the burst has settled.
+let saveCheck: ReturnType<typeof setTimeout> | undefined;
+function checkSaveSoon() {
+  clearTimeout(saveCheck);
+  saveCheck = setTimeout(() => {
+    void http.get<{ store?: { last_save_ok: boolean; error: string | null } }>('/health').then((r) => {
+      const st = r.data?.store, status = useSaveStatus.getState();
+      if (st && !st.last_save_ok) status.setError(st.error ?? 'unknown error');
+      else if (st && status.error !== ENGINE_UNREACHABLE) status.setError(null);
+    }).catch(() => undefined);
+  }, 1500);
+}
 
 http.interceptors.response.use(
   (res) => {
     // T-08: every write answer says whether the state reached disk (header present = it did not).
-    if (isWrite(res.config?.method)) useSaveStatus.getState().setError((res.headers?.['x-netgeo-save-error'] as string | undefined) || null);
+    if (isWrite(res.config?.method)) {
+      useSaveStatus.getState().setError((res.headers?.['x-netgeo-save-error'] as string | undefined) || null);
+      checkSaveSoon();
+    }
     if (isEnvelope(res.data)) {
       const env = res.data;
       if (env.success === false) {
