@@ -63,6 +63,11 @@ class VrrpProcess:
     priority: int = 100
     adv_interval: float = 1.0
     preempt: bool = True
+    # "hsrp": the same election run under Cisco HSRP names (Active/Standby, 0000.0c07.acXX / v2 0000.0c9f.fXXX).
+    # shortcut: HSRP hellos ride the VRRP advert frame (proto 112) and only the active router sends them; upgrade
+    # when a lab needs HSRP on the wire (UDP 1985) or standby hellos.
+    kind: str = "vrrp"
+    hsrp_version: int = 1
 
     proto: str = field(default="vrrp", init=False)
     state: str = field(default="init", init=False)   # init|backup|master
@@ -71,6 +76,7 @@ class VrrpProcess:
 
     def __post_init__(self) -> None:
         self.vip = IPv4Address(self.vip)
+        self.configured_priority = self.priority  # what the operator typed; the address owner runs at 255
         # Address owner (VIP configured on the interface) always wins.
         iface = self.router.interfaces.get(self.iface_name)
         if iface is not None and iface.has_ip(self.vip):
@@ -88,7 +94,25 @@ class VrrpProcess:
 
     @property
     def vmac(self) -> MacAddr:
+        if self.kind == "hsrp":
+            return MacAddr(f"00:00:0c:9f:f{self.vrid >> 8 & 0xF:x}:{self.vrid & 0xFF:02x}" if self.hsrp_version == 2
+                           else f"00:00:0c:07:ac:{self.vrid & 0xFF:02x}")
         return virtual_mac(self.vrid)
+
+    def _iface_up(self) -> bool:
+        i = self._iface()
+        return i is not None and i.is_up
+
+    def stop(self, net: Network) -> None:
+        """Console removed the group: resign (priority 0 advert) if master, drop the VIP, leave the router."""
+        if self.state == "master":
+            self._send_advert(net, priority=0)
+            self.router.mac_aliases.discard(str(self.vmac))
+            self.router.ip_aliases.discard(self.vip)
+        self._timer_seq += 1
+        self.state = "init"
+        if self in self.router.processes:
+            self.router.processes.remove(self)
 
     def _iface(self) -> Interface | None:
         return self.router.interfaces.get(self.iface_name)
@@ -149,8 +173,23 @@ class VrrpProcess:
             ),
         )
 
+    def _go_init(self, net: Network) -> None:
+        """The group's interface lost carrier / was shut: no VIP here until it comes back (Init state)."""
+        if self.state == "master":
+            self.router.mac_aliases.discard(str(self.vmac))
+            self.router.ip_aliases.discard(self.vip)
+        if self.state != "init":
+            self._log(net, "init")
+        self._arm_master_down(net, self.adv_interval)  # poll for the interface coming back
+
     def _master_down_fired(self, net: Network, seq: int) -> None:
         if seq != self._timer_seq or self.state == "master":
+            return
+        if not self._iface_up():
+            self._go_init(net)
+            return
+        if self.state == "init":
+            self._enter_backup(net)
             return
         if not self.router.powered_on:
             # Still off — don't claim mastership (and transmit) blind; keep
@@ -172,6 +211,9 @@ class VrrpProcess:
 
     def _advert_tick(self, net: Network) -> None:
         if self.state != "master":
+            return
+        if not self._iface_up():
+            self._go_init(net)
             return
         if self.router.powered_on:
             self._send_advert(net)
@@ -280,4 +322,7 @@ class VrrpProcess:
             "adv_interval": self.adv_interval,
             "preempt": self.preempt,
             "vmac": str(self.vmac),
+            "kind": self.kind,
+            "since": self.transitions[-1][0] if self.transitions else 0.0,
+            "changes": len(self.transitions),
         }

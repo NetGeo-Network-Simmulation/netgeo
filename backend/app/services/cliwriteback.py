@@ -117,6 +117,14 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
             intent["dhcp_server"] = {**(intent.get("dhcp_server") or {}), "pools": pools}
             if not pools:
                 del intent["dhcp_server"]
+        fhrp = [v for v in intent.get("vrrp") or [] if not v.get("console")] + [
+            {"iface": p.iface_name, "vrid": p.vrid, "vip": str(p.vip), "priority": p.configured_priority, "preempt": p.preempt,
+             "adv_interval": p.adv_interval, "kind": p.kind, "hsrp_version": p.hsrp_version, "console": True}
+            for p in dev.processes if p.proto == "vrrp" and getattr(p, "from_cli", False)]
+        if fhrp != (intent.get("vrrp") or []):
+            intent["vrrp"] = fhrp  # console HSRP/VRRP groups are rebuilt from here (N-26)
+            if not fhrp:
+                del intent["vrrp"]
         if (bgp := _bgp(dev, intent.get("bgp") or {})) is not None:
             intent["bgp"] = bgp
         elif (intent.get("bgp") or {}).get("asn") and not any(p.proto == "bgp" for p in dev.processes):

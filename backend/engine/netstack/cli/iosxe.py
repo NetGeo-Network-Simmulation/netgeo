@@ -190,8 +190,8 @@ _GHOST_SHOW = _words(
 _GHOST_SHOW_IP = _words("cef dhcp eigrp igmp protocols rip rsvp sla ssh traffic-export")
 _PASS_SHOW = [   # existing sim tables, rendered by the generic Cisco table code
     "show ip nat translations", "show mpls forwarding-table", "show ip ospf database opaque-area",
-    "show isis neighbors", "show clns neighbors", "show isis database", "show standby brief",
-    "show vrrp brief", "show ip dhcp binding", "show tcp brief",
+    "show isis neighbors", "show clns neighbors", "show isis database",
+    "show ip dhcp binding", "show tcp brief",
     "show spanning-tree", "show mac address-table", "show ipv6 route", "show ipv6 neighbors",
     "show ipv6 interface brief", "show bgp evpn", "show nve peers", "show segment-routing sid-database",
 ]
@@ -2072,6 +2072,7 @@ _EXT = [
     ("show interfaces description", "x_ifdesc", "user"), ("show interfaces counters", "x_ifcnt", "user"),
     ("show ip ospf database", "x_ospfdb", "user"),
     ("show vrrp", "x_vrrp", "user"), ("show vrrp brief", "x_vrrp", "user"),
+    ("show standby", "x_standby", "user"), ("show standby brief", "x_standby", "user"),
     ("show lldp neighbors", "x_lldp", "user"), ("show lldp neighbors detail", "x_lldp", "user"),
     ("show clock", "x_clock", "user"), ("show logging", "x_logging", "user"), ("show inventory", "x_inventory", "user"),
     ("show environment <rest...>", "x_env", "user"), ("show processes <rest...>", "x_proc", "user"),
@@ -2188,6 +2189,10 @@ def h_x_ospfdb(s, c):
 
 def h_x_vrrp(s, c):
     return _vs.ios_vrrp(s, brief=c.w[-1] == "brief")
+
+
+def h_x_standby(s, c):
+    return _vs.ios_standby(s, brief=c.w[-1] == "brief")
 
 
 def h_x_lldp(s, c):

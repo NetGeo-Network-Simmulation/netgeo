@@ -663,7 +663,31 @@ def _ip4_net(text: str | None):
         return None
 
 
+def _sync_vrrp(s: CliSession) -> None:
+    """``/interface vrrp`` rows + the ``/ip address`` on each VRRP interface (the VIP) -> VRRP groups (RC23 N-26)."""
+    from engine.netstack.cli import cfgsim
+
+    if not isinstance(s.device, Router):
+        return
+    on = lambda path: [r.stored for r in _cfg_rows(s.runcfg, path, MENUS[path]) if not r.off]  # noqa: E731
+    addrs = on(("ip", "address"))
+    want = {}
+    for n, r in enumerate(on(("interface", "vrrp")), 1):
+        name = r.get("name") or f"vrrp{n}"
+        vip = next((_ip4(a.get("address")) for a in addrs if a.get("interface") == name), None)
+        try:
+            if vip is not None and r.get("interface"):
+                want[(r["interface"], int(r.get("vrid", 1)), "vrrp")] = {
+                    "vip": str(vip.ip), "priority": int(r.get("priority", 100)),
+                    "preempt": r.get("preemption-mode", "yes") in _YES, "version": 1}
+        except ValueError:
+            continue
+    cfgsim.apply_fhrp(s, want)
+
+
 def _resync(s: CliSession, path: tuple[str, ...], old: dict | None, new: dict | None) -> None:
+    if path == ("interface", "vrrp"):
+        return _sync_vrrp(s)
     if path[:2] in (("ip", "firewall"), ("ip", "pool"), ("ip", "dhcp-server")) and path != ("ip", "firewall", "address-list"):
         return _sync_nat_dhcp(s)
     if path[:2] == ("routing", "ospf"):
@@ -677,6 +701,7 @@ def _resync(s: CliSession, path: tuple[str, ...], old: dict | None, new: dict | 
     if path == ("ip", "address"):
         _sync_ospf(s)  # a template given by `networks=` follows the port addresses
         _sync_bgp(s)   # output.redistribute=connected follows them too
+        _sync_vrrp(s)  # an address on a VRRP interface is its virtual IP
 
 
 # =============================== item commands ==================================
@@ -703,7 +728,8 @@ def _virtual_names(s: CliSession) -> set[str]:
     out = set()
     for path in (("interface", "bridge"), ("interface", "vlan")):
         out |= {r.stored["name"] for r in _cfg_rows(s.runcfg, path, MENUS[path]) if r.stored.get("name")}
-    return out
+    vr = ("interface", "vrrp")
+    return out | {r.stored.get("name") or f"vrrp{n}" for n, r in enumerate(_cfg_rows(s.runcfg, vr, MENUS[vr]), 1)}
 
 
 def _check(s: CliSession, path: tuple[str, ...], p: dict[str, str]) -> None:

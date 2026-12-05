@@ -10,10 +10,10 @@ MX204 = "routers:juniper-mx204-edge"
 CCR = "routers:mikrotik-ccr2004-1g-12s-2xs"
 
 
-async def _run(lab, rounds=6):
-    """Advance the sim: each lab ping steps simulated time."""
-    for _ in range(rounds):
-        await lab.cli(next(iter(lab.nodes)), "ping 127.0.0.1", ok=False)
+async def _run(lab, seconds=30):
+    """Advance simulated time (the UI's Play)."""
+    resp = await lab.c.post(f"/api/lab/{lab.pid}/step", json={"duration": seconds * 3})
+    assert resp.status_code == 200, resp.text
 
 
 # --- N-23: iBGP route reflector (RFC 4456) --------------------------------------------------------------------
@@ -106,3 +106,105 @@ async def test_n24_junos_export_policy_advertises_own_prefixes(client):
     await check()
     await lab.restart()
     await check()
+
+
+# --- N-26: HSRP (IOS) / VRRP (IOS, Junos) election, virtual IP, preempt, failover -----------------------------
+
+async def _fhrp_lab(client, r2_type=C8235, r2_if="GigabitEthernet0/0/1-sfp"):
+    lab = await _lab(client)
+    await lab.node("sw", C9300)
+    await lab.node("r1", C8235)
+    await lab.node("r2", r2_type)
+    await lab.host("h1", "192.168.100.50/24", "192.168.100.1")
+    await lab.link("r1", "TwoPointFiveGigE0/0/1", "sw", "GigabitEthernet1/0/1")
+    await lab.link("r2", r2_if, "sw", "GigabitEthernet1/0/2") if r2_type == C8235 else None
+    await lab.link("h1", "eth0", "sw", "GigabitEthernet1/0/3")
+    return lab
+
+
+async def test_n26_hsrp_election_vip_failover_and_preempt(client):
+    lab = await _fhrp_lab(client, r2_if="TwoPointFiveGigE0/0/1")
+    for n, me, prio in (("r1", "192.168.100.2", 110), ("r2", "192.168.100.3", 100)):
+        await lab.cli(n, "enable", "configure terminal", "interface TwoPointFiveGigE0/0/1",
+                      f"ip address {me} 255.255.255.0", "no shutdown", "standby 1 ip 192.168.100.1",
+                      f"standby 1 priority {prio}", "standby 1 preempt", "end")
+
+    async def active_is(name, other_state="Standby"):
+        await _run(lab, 8)
+        brief = await lab.cli(name, "show standby brief")
+        row = brief.splitlines()[-1].split()
+        assert row[:6] == ["Tw0/0/1", "1", "110" if name == "r1" else "100", "P", "Active", "local"] and row[-1] == "192.168.100.1", brief
+        other = "r2" if name == "r1" else "r1"
+        assert f"State is {other_state}" in await lab.cli(other, "show standby"), other
+        assert await lab.ping("h1", "192.168.100.1") == 3
+
+    await active_is("r1")
+    detail = await lab.cli("r1", "show standby")
+    assert "Active virtual MAC address is 0000.0c07.ac01" in detail and "Standby router is 192.168.100.3, priority 100" in detail, detail
+    assert "% VRRP is not running" not in detail
+    await lab.cli("r1", "configure terminal", "interface TwoPointFiveGigE0/0/1", "shutdown", "end")
+    await active_is("r2", other_state="Init")
+    await lab.cli("r1", "configure terminal", "interface TwoPointFiveGigE0/0/1", "no shutdown", "end")
+    await active_is("r1")  # preempt: the higher priority router takes the VIP back
+    await lab.restart()
+    await active_is("r1")
+
+
+async def test_n26_vrrp_between_ios_and_junos(client):
+    lab = await _lab(client)
+    await lab.node("sw", C9300)
+    await lab.node("r1", C8235)
+    await lab.node("j", MX204)
+    await lab.host("h1", "192.168.100.50/24", "192.168.100.1")
+    await lab.link("r1", "TwoPointFiveGigE0/0/1", "sw", "GigabitEthernet1/0/1")
+    await lab.link("h1", "eth0", "sw", "GigabitEthernet1/0/3")
+    sfp = next(i["name"] for i in lab.nodes["sw"]["interfaces"] if "Ten" in i["name"] or "sfp" in i["name"].lower())
+    await lab.link("j", "xe-0/1/0", "sw", sfp)
+    await lab.cli("r1", "enable", "configure terminal", "interface TwoPointFiveGigE0/0/1",
+                  "ip address 192.168.100.2 255.255.255.0", "no shutdown", "vrrp 1 ip 192.168.100.1", "vrrp 1 priority 90", "end")
+    await lab.cli("j", "configure", "set interfaces xe-0/1/0 unit 0 family inet address 192.168.100.3/24 vrrp-group 1 virtual-address 192.168.100.1",
+                  "set interfaces xe-0/1/0 unit 0 family inet address 192.168.100.3/24 vrrp-group 1 priority 120", "commit", "exit")
+
+    async def check():
+        await _run(lab, 8)
+        assert "Backup" in await lab.cli("r1", "show vrrp brief") and "192.168.100.3" in await lab.cli("r1", "show vrrp brief")
+        assert "master" in await lab.cli("j", "show vrrp")
+        assert await lab.ping("h1", "192.168.100.1") == 3
+        assert (await lab.cli("r1", "show standby brief", ok=False)).count("192.168.100.1") == 0  # VRRP is not HSRP
+
+    await check()
+    await lab.restart()
+    await check()
+
+
+async def test_n26_vrrp_between_eos_and_routeros(client):
+    lab = await _lab(client)
+    await lab.node("sw", C9300)
+    await lab.node("e", "switches:arista-7050sx3-48yc8c-leaf")
+    await lab.node("m", CCR)
+    await lab.host("h1", "192.168.100.50/24", "192.168.100.1")
+    await lab.link("m", "ether1", "sw", "GigabitEthernet1/0/1")
+    await lab.link("h1", "eth0", "sw", "GigabitEthernet1/0/3")
+    sfp = next(i["name"] for i in lab.nodes["sw"]["interfaces"] if "Ten" in i["name"] or "sfp" in i["name"].lower())
+    await lab.link("e", "Ethernet1", "sw", sfp)
+    await lab.cli("e", "enable", "configure", "interface Ethernet1", "no switchport", "ip address 192.168.100.2/24",
+                  "vrrp 1 ipv4 192.168.100.1", "vrrp 1 priority-level 200", "end")
+    await lab.cli("m", "/ip address add address=192.168.100.3/24 interface=ether1",
+                  "/interface vrrp add interface=ether1 vrid=1 priority=150",
+                  "/ip address add address=192.168.100.1/32 interface=vrrp1")
+
+    async def check():
+        await _run(lab, 8)
+        assert "Master" in await lab.cli("e", "show vrrp brief")
+        ros = await lab.cli("m", "/interface vrrp print")
+        assert "backup" in ros.lower(), ros
+        assert await lab.ping("h1", "192.168.100.1") == 3
+
+    await check()
+    await lab.cli("e", "configure", "interface Ethernet1", "shutdown", "end")
+    await _run(lab, 8)
+    assert "master" in (await lab.cli("m", "/interface vrrp print")).lower()
+    assert await lab.ping("h1", "192.168.100.1") == 3
+    await lab.restart()
+    await _run(lab, 8)
+    assert "master" in (await lab.cli("m", "/interface vrrp print")).lower()

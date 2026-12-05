@@ -177,8 +177,27 @@ def seqhex(seq: int) -> str:
     return f"0x{(0x80000000 + seq) & 0xFFFFFFFF:08X}"
 
 
-def vrrp_rows(s: CliSession) -> list[dict]:
-    return [p.status_row() for p in getattr(s.device, "processes", []) if getattr(p, "proto", "") == "vrrp"]
+def vrrp_rows(s: CliSession, kind: str | None = None) -> list[dict]:
+    """Every HSRP/VRRP group on this device (``kind`` filters), plus the elected peer addresses seen on its segment."""
+    rows = []
+    for p in getattr(s.device, "processes", []):
+        if getattr(p, "proto", "") != "vrrp" or (kind and p.kind != kind):
+            continue
+        r = p.status_row()
+        me = p._iface()
+        r["addr"] = str(me.ip.ip) if me is not None and me.ip else "unknown"
+        peers = [(q, q._iface()) for d in s.net.devices.values() if d is not s.device
+                 for q in getattr(d, "processes", []) if getattr(q, "proto", "") == "vrrp" and q.kind == p.kind
+                 and q.vrid == p.vrid and q.vip == p.vip]
+        peers = [(q, i) for q, i in peers if i is not None and i.ip is not None and i.is_up]
+        master = next((i for q, i in peers if q.state == "master"), None)
+        backup = next(((q, i) for q, i in peers if q.state == "backup"), None)
+        r["master_addr"] = r["addr"] if p.state == "master" else str(master.ip.ip) if master else "unknown"
+        r["standby_addr"] = (str(backup[1].ip.ip) if backup else "unknown") if p.state == "master" else (
+            "local" if p.state == "backup" else "unknown")
+        r["standby_prio"] = backup[0].priority if backup and p.state == "master" else None
+        rows.append(r)
+    return rows
 
 
 def cabled_neighbors(s: CliSession) -> list[tuple]:
@@ -366,7 +385,7 @@ def _cisco_mac(m: object) -> str:
     return f"{h[0:4]}.{h[4:8]}.{h[8:12]}" if len(h) == 12 else str(m)
 
 
-_ABBR = (("TenGigabitEthernet", "Te"), ("TwentyFiveGigE", "Twe"), ("FortyGigabitEthernet", "Fo"),
+_ABBR = (("TenGigabitEthernet", "Te"), ("TwentyFiveGigE", "Twe"), ("TwoPointFiveGigE", "Tw"), ("FortyGigabitEthernet", "Fo"),
          ("HundredGigE", "Hu"), ("GigabitEthernet", "Gi"), ("FastEthernet", "Fa"), ("Port-channel", "Po"),
          ("Ethernet", "Eth"))
 
@@ -558,8 +577,40 @@ def ios_ospf_database(s: CliSession, nx: bool = False) -> str:
     return "\n".join(out) + "\n"
 
 
+_HSRP_STATE = {"master": "Active", "backup": "Standby", "init": "Init"}
+
+
+def ios_standby(s: CliSession, brief: bool) -> str:
+    """IOS ``show standby [brief]`` over the live HSRP groups (RC23 N-26)."""
+    rows = vrrp_rows(s, "hsrp")
+    if brief:
+        out = ["                     P indicates configured to preempt.", "                     |",
+               "Interface   Grp  Pri P State   Active          Standby         Virtual IP"]
+        for r in rows:
+            act = "local" if r["state"] == "master" else r["master_addr"]
+            out.append(f"{_short(r['iface']):<11} {r['vrid']:<4} {r['priority']:<3} {'P' if r['preempt'] else ' '} "
+                       f"{_HSRP_STATE[r['state']]:<7} {act:<15} {r['standby_addr']:<15} {r['vip']}")
+        return "\n".join(out) + "\n"
+    out = []
+    for r in rows:
+        st = _HSRP_STATE[r["state"]]
+        out += [f"{r['iface']} - Group {r['vrid']}" + (" (version 2)" if r["vmac"].startswith("00:00:0c:9f") else ""),
+                f"  State is {st}", f"    {r['changes']} state change{'s' if r['changes'] != 1 else ''}, last state change "
+                f"{(t := int(s.net.now - r['since'])) // 3600:02d}:{t // 60 % 60:02d}:{t % 60:02d}", f"  Virtual IP address is {r['vip']}",
+                f"  Active virtual MAC address is {_cisco_mac(r['vmac']) if r['state'] != 'init' else 'unknown'}"
+                + (" (MAC In Use)" if r["state"] == "master" else ""),
+                f"    Local virtual MAC address is {_cisco_mac(r['vmac'])} (v{2 if r['vmac'].startswith('00:00:0c:9f') else 1} default)",
+                "  Hello time 3 sec, hold time 10 sec",
+                f"  Preemption {'enabled' if r['preempt'] else 'disabled'}",
+                f"  Active router is {'local' if r['state'] == 'master' else r['master_addr']}",
+                f"  Standby router is {r['standby_addr']}" + (f", priority {r['standby_prio']}" if r["standby_prio"] is not None else ""),
+                f"  Priority {r['priority']} (configured {r['priority']})",
+                f'  Group name is "hsrp-{_short(r["iface"])}-{r["vrid"]}" (default)', ""]
+    return "\n".join(out) + "\n" if out else ""
+
+
 def ios_vrrp(s: CliSession, brief: bool) -> str:
-    rows = vrrp_rows(s)
+    rows = vrrp_rows(s, "vrrp")
     if not rows:
         return ""
     if brief:
@@ -567,11 +618,12 @@ def ios_vrrp(s: CliSession, brief: bool) -> str:
         for r in rows:
             out.append(f"{_short(r['iface']):<18} {r['vrid']:<3} {r['priority']:<3} {int(r['adv_interval'] * 1000):<5} "
                        f"{'Y' if r['priority'] == 255 else 'N':<3} {'Y' if r['preempt'] else 'N':<3} {r['state'].capitalize():<7} "
-                       f"{'local' if r['state'] == 'master' else '-':<15} {r['vip']}")
+                       f"{r['master_addr']:<15} {r['vip']}")
         return "\n".join(out) + "\n"
     out = []
     for r in rows:
         out += [f"{r['iface']} - Group {r['vrid']}", f"  State is {r['state'].capitalize()}", f"  Virtual IP address is {r['vip']}",
+                f"  Master Router is {'local' if r['state'] == 'master' else r['master_addr']}",
                 f"  Virtual MAC address is {_cisco_mac(r['vmac'])}", f"  Advertisement interval is {r['adv_interval']:.3f} sec",
                 f"  Preemption {'enabled' if r['preempt'] else 'disabled'}", f"  Priority is {r['priority']}", ""]
     return "\n".join(out) + "\n"

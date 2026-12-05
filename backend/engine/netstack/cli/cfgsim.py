@@ -443,6 +443,94 @@ def apply_bgp(s: CliSession, cfg: dict | None) -> None:
         cur.start(net)
 
 
+def parse_fhrp(lines: list[str], junos: bool) -> dict[tuple[str, int, str], dict]:
+    """HSRP / VRRP groups typed in the console -> ``{(iface, group, kind): {"vip", "priority", "preempt", "version"}}``.
+
+    IOS/EOS interface lines: ``standby [N] ip|priority|preempt``, ``standby version 2``, ``vrrp N ip|ipv4 X``,
+    ``vrrp N priority|priority-level P``, ``[no] vrrp N preempt``. Junos: ``set interfaces IF unit 0 family inet address A
+    vrrp-group N virtual-address|priority|preempt|no-preempt``. HSRP does not preempt unless told to; VRRP does."""
+    out: dict[tuple[str, int, str], dict] = {}
+    hsrp_v2: set[str] = set()
+    port = None
+
+    def grp(ifn: str, n: int, kind: str) -> dict:
+        return out.setdefault((ifn, n, kind), {"vip": None, "priority": 100, "preempt": kind == "vrrp", "version": 1})
+
+    for raw in lines:
+        w = raw.split()
+        try:
+            if junos:
+                if w[:2] == ["set", "interfaces"] and "vrrp-group" in w and w[3:5] == ["unit", "0"]:
+                    i = w.index("vrrp-group")
+                    g, rest = grp(w[2], int(w[i + 1]), "vrrp"), w[i + 2:]
+                    if rest[:1] == ["virtual-address"]:
+                        g["vip"] = str(IPv4Address(rest[1]))
+                    elif rest[:1] == ["priority"]:
+                        g["priority"] = int(rest[1])
+                    elif rest[:1] in (["preempt"], ["no-preempt"]):
+                        g["preempt"] = rest[0] == "preempt"
+                continue
+            if not raw.startswith(" "):
+                port = w[1] if w[:1] == ["interface"] and len(w) == 2 else None
+                continue
+            if port is None:
+                continue
+            neg = w[:1] == ["no"]
+            w = w[1:] if neg else w
+            if w[:1] == ["standby"] and len(w) >= 2:
+                if w[1] == "version":
+                    (hsrp_v2.discard if neg or w[2:3] != ["2"] else hsrp_v2.add)(port)
+                    continue
+                n, rest = (int(w[1]), w[2:]) if w[1].isdigit() else (0, w[1:])
+                kind = "hsrp"
+            elif w[:1] == ["vrrp"] and len(w) >= 3 and w[1].isdigit():
+                n, rest, kind = int(w[1]), w[2:], "vrrp"
+            else:
+                continue
+            g = grp(port, n, kind)
+            if rest[:1] in (["ip"], ["ipv4"]) and len(rest) >= 2 and not neg:
+                g["vip"] = str(IPv4Address(rest[1]))
+            elif rest[:1] in (["priority"], ["priority-level"]) and len(rest) >= 2:
+                g["priority"] = 100 if neg else int(rest[1])
+            elif rest[:1] == ["preempt"]:
+                g["preempt"] = not neg
+        except (ValueError, IndexError):
+            continue
+    for (ifn, _n, kind), g in out.items():
+        if kind == "hsrp" and ifn in hsrp_v2:
+            g["version"] = 2
+    return {k: v for k, v in out.items() if v["vip"]}
+
+
+def _sync_fhrp(s: CliSession) -> None:
+    """Make the device's console-built HSRP/VRRP groups match the running config (RC23 N-26)."""
+    from engine.netstack.protocols.vrrp import VrrpProcess
+
+    if isinstance(s.device, Router):
+        apply_fhrp(s, parse_fhrp(s.runcfg.lines, s.device.nos == "junos"))
+
+
+def apply_fhrp(s: CliSession, want: dict[tuple[str, int, str], dict]) -> None:
+    from engine.netstack.protocols.vrrp import VrrpProcess
+
+    dev, net = s.device, s.net
+    procs = [p for p in dev.processes if p.proto == "vrrp" and getattr(p, "from_cli", False)]
+    have = {(p.iface_name, p.vrid, p.kind): {"vip": str(p.vip), "priority": p.configured_priority, "preempt": p.preempt,
+                                             "version": p.hsrp_version} for p in procs}
+    if have == {k: v for k, v in want.items() if k[0] in dev.interfaces}:
+        return
+    for p in procs:
+        p.stop(net)
+    for (ifn, n, kind), g in want.items():
+        if ifn not in dev.interfaces:
+            continue
+        p = VrrpProcess(dev, iface_name=ifn, vrid=n, vip=IPv4Address(g["vip"]), priority=g["priority"], preempt=g["preempt"],
+                        adv_interval=3.0 if kind == "hsrp" else 1.0, kind=kind, hsrp_version=g["version"])
+        p.from_cli = True
+        if net._started:
+            p.start(net)
+
+
 def sync(s: CliSession) -> None:
     dev, rc = s.device, s.runcfg
     if rc is None or rc.text() == s.sim_text:
@@ -456,6 +544,8 @@ def sync(s: CliSession) -> None:
         _sync_svis(s)
     if dev.nos == "ios":
         _sync_nat_dhcp_ios(s)
+    if dev.nos in ("ios", "eos", "junos"):
+        _sync_fhrp(s)
     if not isinstance(dev, Router) or dev.nos not in _NOS:
         return
     bgp = parse_junos_bgp(rc.lines) if dev.nos == "junos" else parse_bgp(rc.lines)

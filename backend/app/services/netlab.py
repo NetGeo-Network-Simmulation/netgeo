@@ -352,7 +352,9 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
                 priority=int(v.get("priority", 100)),
                 adv_interval=float(v.get("adv_interval", 1.0)),
                 preempt=bool(v.get("preempt", True)),
-            )
+                kind=str(v.get("kind", "vrrp")),
+                hsrp_version=int(v.get("hsrp_version", 1)),
+            ).from_cli = bool(v.get("console"))
         except (KeyError, ValueError) as exc:
             logger.warning("%s: bad vrrp config %r: %s", dev.name, v, exc)
 
