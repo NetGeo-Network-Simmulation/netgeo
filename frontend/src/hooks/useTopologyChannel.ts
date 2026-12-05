@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 import { topologyChannel } from '@/api/ws';
+import { simApi } from '@/api/client';
 import type { ConnState } from '@/api/ws';
 import { useTopologyStore } from '@/store/topologyStore';
 import { useUiStore } from '@/store/uiStore';
@@ -29,6 +30,11 @@ export function useTopologyChannel(enabled: boolean, projectId?: string | null):
     });
     const offState = channel.onState(setState);
     channel.connect();
+    // Ticks only arrive while a run is live: read where this project's run stands now (RC24 T-02).
+    void simApi.status(projectId).then((st: { state?: string; sim_time?: number; metrics?: Record<string, number> }) => {
+      if (useUiStore.getState().projectId !== projectId) return;
+      if (st.state === 'running' || st.state === 'paused') applySimTick(st.sim_time ?? 0, st.metrics, st.state);
+    }).catch(() => undefined);
     return () => {
       offMsg();
       offState();
