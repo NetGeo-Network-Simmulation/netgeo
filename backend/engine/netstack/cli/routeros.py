@@ -598,15 +598,20 @@ def _sync_bgp(s: CliSession) -> None:
         return
     on = lambda leaf: [r.stored for r in _cfg_rows(s.runcfg, ("routing", "bgp", leaf), MENUS[("routing", "bgp", leaf)]) if not r.off]  # noqa: E731
     inst, tmpl = on("instance"), {t.get("name"): t for t in on("template")}
-    cfg: dict = {"asn": None, "router_id": None, "neighbors": {}, "networks": [], "connected": False}
+    cfg: dict = {"asn": None, "router_id": None, "neighbors": {}, "networks": [], "connected": False, "opts": {},
+                 "cluster_id": (inst[0].get("cluster-id") if inst else None) or None}
     for c in on("connection"):
         base = tmpl.get((c.get("templates") or "default").split(",")[0], {})
         asn = c.get("as") or base.get("as") or (inst[0].get("as") if inst else None)
         try:
-            cfg["neighbors"][IPv4Address(c["remote.address"].split("/")[0])] = int(c["remote.as"])
+            ip = IPv4Address(c["remote.address"].split("/")[0])
+            cfg["neighbors"][ip] = int(c["remote.as"])
             cfg["asn"] = cfg["asn"] or int(asn)
         except (KeyError, TypeError, ValueError):
             continue
+        # local.role=ibgp-rr: this side reflects to the peer (a client); nexthop-choice=force-self sets next-hop-self
+        cfg["opts"][ip] = {f for f, on_ in (("rr_client", c.get("local.role") == "ibgp-rr"),
+                                            ("next_hop_self_all", (c.get("nexthop-choice") or base.get("nexthop-choice")) == "force-self")) if on_}
         cfg["router_id"] = cfg["router_id"] or c.get("router-id") or base.get("router-id")
         red = (c.get("output.redistribute") or base.get("output.redistribute") or "").split(",")
         cfg["connected"] |= "connected" in red

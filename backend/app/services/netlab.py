@@ -435,6 +435,7 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
             keepalive_interval=float(bgp_cfg.get("keepalive", 30.0)),
             ebgp_requires_policy=bool(bgp_cfg.get("ebgp_requires_policy", False)),
         )
+        proc.cluster_id = bgp_cfg.get("cluster_id") or None
         proc.from_cli = bool(bgp_cfg.get("console"))  # the console edits/removes its peers after a rebuild (R02)
         rmaps: dict[str, RouteMap] = {}
         for name, entries in (bgp_cfg.get("route_maps") or {}).items():
@@ -457,6 +458,7 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
                     route_map_in=rmaps.get(rm_in, RouteMap()) if rm_in else None,
                     route_map_out=rmaps.get(rm_out, RouteMap()) if rm_out else None,
                 )
+                proc.peers[IPv4Address(nb["ip"])].next_hop_self_all = bool(nb.get("next_hop_self_all", False))
             except (KeyError, ValueError) as exc:
                 logger.warning("%s: bad bgp neighbor %r: %s", dev.name, nb, exc)
         # networks: "10.0.0.0/24" or {"prefix": ..., "communities": [...]}

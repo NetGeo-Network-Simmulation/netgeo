@@ -245,8 +245,9 @@ def _classful(addr: str) -> IPv4Network:
 
 
 def parse_bgp(lines: list[str]) -> dict | None:
-    """``{"asn", "router_id", "neighbors": {ip: asn}, "networks": [IPv4Network], "connected": bool}`` from ``router bgp``."""
-    out: dict = {"asn": None, "router_id": None, "neighbors": {}, "networks": [], "connected": False}
+    """``{"asn", "router_id", "neighbors": {ip: asn}, "networks": [IPv4Network], "connected": bool, "opts": {ip: {flag}},
+    "cluster_id"}`` from ``router bgp``."""
+    out: dict = {"asn": None, "router_id": None, "neighbors": {}, "networks": [], "connected": False, "opts": {}, "cluster_id": None}
     ctx = ""
     for raw in lines:
         st = raw.strip()
@@ -266,6 +267,11 @@ def parse_bgp(lines: list[str]) -> dict | None:
             elif w[0] == "neighbor" and w[2:3] == ["remote-as"] and len(w) == 4:
                 ras = out["asn"] if w[3] == "internal" else int(w[3])
                 out["neighbors"][IPv4Address(w[1])] = ras
+            elif w[0] == "neighbor" and len(w) >= 3 and w[2] in ("route-reflector-client", "next-hop-self"):
+                flag = "rr_client" if w[2][0] == "r" else "next_hop_self_all" if w[3:4] == ["all"] else "next_hop_self"
+                out["opts"].setdefault(IPv4Address(w[1]), set()).add(flag)
+            elif w[:2] == ["bgp", "cluster-id"] and len(w) == 3:
+                out["cluster_id"] = str(IPv4Address(int(w[2]) if w[2].isdigit() else w[2]))
             elif w[0] == "network" and len(w) >= 2:
                 out["networks"].append(IPv4Network(w[1]) if "/" in w[1] else
                                        IPv4Network(f"{w[1]}/{w[3]}") if w[2:3] == ["mask"] else _classful(w[1]))
@@ -278,19 +284,37 @@ def parse_bgp(lines: list[str]) -> dict | None:
 
 def parse_junos_bgp(lines: list[str]) -> dict | None:
     """Same shape as :func:`parse_bgp` from ``set routing-options autonomous-system`` + ``set protocols bgp group G ...`` lines.
-    shortcut: networks stay empty (Junos advertises through export policies, not modelled), add when policy-statement is simulated."""
-    out: dict = {"asn": None, "router_id": None, "neighbors": {}, "networks": [], "connected": False}
+    ``set protocols bgp group G cluster X`` makes every neighbor of G a route-reflector client with CLUSTER_ID X.
+    ``export`` lists the group export policies' terms (see :func:`junos_export`); networks stay empty here."""
+    out: dict = {"asn": None, "router_id": None, "neighbors": {}, "networks": [], "connected": False, "opts": {}, "cluster_id": None}
     groups: dict[str, dict] = {}
+    policies: dict[str, dict[str, dict]] = {}  # name -> term -> {"proto", "filters", "then"}
+    discard: list[IPv4Network] = []
     for raw in lines:
         w = raw.split()
         try:
-            if w[:3] == ["set", "routing-options", "autonomous-system"]:
+            if w[:3] == ["set", "policy-options", "policy-statement"] and len(w) >= 6:
+                term, rest = (w[5], w[6:]) if w[4] == "term" else ("", w[4:])
+                t = policies.setdefault(w[3], {}).setdefault(term, {"proto": set(), "filters": [], "then": None})
+                if rest[:2] == ["from", "protocol"] and len(rest) >= 3:
+                    t["proto"].update(x.strip("[]") for x in rest[2:] if x.strip("[]"))
+                elif rest[:2] == ["from", "route-filter"] and len(rest) >= 4:
+                    t["filters"].append((IPv4Network(rest[2], strict=False), rest[3], rest[4:]))
+                elif rest[:1] == ["then"] and rest[1:2] in (["accept"], ["reject"]):
+                    t["then"] = rest[1]
+            elif w[:4] == ["set", "routing-options", "static", "route"] and w[5:6] in (["discard"], ["reject"]):
+                discard.append(IPv4Network(w[4], strict=False))
+            elif w[:3] == ["set", "routing-options", "autonomous-system"]:
                 out["asn"] = int(w[3])
             elif w[:3] == ["set", "routing-options", "router-id"]:
                 out["router_id"] = str(IPv4Address(w[3]))
             elif w[:4] == ["set", "protocols", "bgp", "group"] and len(w) >= 6:
-                g = groups.setdefault(w[4], {"type": None, "peer-as": None, "nbrs": {}})
-                if w[5] == "type":
+                g = groups.setdefault(w[4], {"type": None, "peer-as": None, "nbrs": {}, "cluster": None, "export": []})
+                if w[5] == "export":
+                    g["export"] += [x.strip("[]") for x in w[6:] if x.strip("[]")]
+                elif w[5] == "cluster":
+                    g["cluster"] = str(IPv4Address(w[6]))
+                elif w[5] == "type":
                     g["type"] = w[6]
                 elif w[5] == "peer-as":
                     g["peer-as"] = int(w[6])
@@ -305,7 +329,53 @@ def parse_junos_bgp(lines: list[str]) -> dict | None:
             ras = ras or g["peer-as"] or (out["asn"] if g["type"] == "internal" else None)
             if ras and out["asn"]:
                 out["neighbors"][ip] = ras
+                if g["cluster"]:
+                    out["opts"].setdefault(ip, set()).add("rr_client")
+                    out["cluster_id"] = g["cluster"]
+    # shortcut: one export result for the whole speaker (the engine has one network list, not per-group Adj-RIB-Out policy)
+    out["export"] = [t for g in groups.values() for name in g["export"] for t in policies.get(name, {}).values()]
+    out["discard"] = discard
     return out if out["asn"] and out["neighbors"] else None
+
+
+_JUNOS_PROTO = {"direct": "connected", "static": "static", "ospf": "ospf", "isis": "isis", "rip": "rip"}
+
+
+def _rf_match(p: IPv4Network, flt: IPv4Network, how: str, arg: list[str]) -> bool:
+    """Junos route-filter match types: exact / orlonger / longer / upto /N / prefix-length-range /A-/B."""
+    if not p.subnet_of(flt):
+        return False
+    if how == "exact":
+        return p == flt
+    if how == "orlonger":
+        return True
+    if how == "longer":
+        return p.prefixlen > flt.prefixlen
+    if how == "upto" and arg:
+        return p.prefixlen <= int(arg[0].lstrip("/"))
+    if how == "prefix-length-range" and arg:
+        lo, hi = (int(x) for x in arg[0].lstrip("/").split("-/"))
+        return lo <= p.prefixlen <= hi
+    return False
+
+
+def junos_export(dev: Router, terms: list[dict], discard: list[IPv4Network]) -> list[IPv4Network]:
+    """Non-BGP active routes an export policy accepts (Junos has no ``network`` statement: an export policy that accepts
+    direct/static/IGP routes is how it originates prefixes). Terms run in order; first accept/reject wins."""
+    cands = [(r.prefix, r.source) for r in dev.routes if r.source in _JUNOS_PROTO.values()] + [(p, "static") for p in discard]
+    out: list[IPv4Network] = []
+    for prefix, src in cands:
+        for t in terms:
+            if t["then"] is None:
+                continue
+            if t["proto"] and src not in {_JUNOS_PROTO.get(x) for x in t["proto"]}:
+                continue
+            if t["filters"] and not any(_rf_match(prefix, f, how, arg) for f, how, arg in t["filters"]):
+                continue
+            if t["then"] == "accept" and prefix not in out:
+                out.append(prefix)
+            break
+    return out
 
 
 def stop_bgp(proc: BgpProcess, net) -> None:
@@ -346,6 +416,18 @@ def apply_bgp(s: CliSession, cfg: dict | None) -> None:
         cur.add_neighbor(ip, ras)
         if cur._started:
             cur._begin_connect(net, cur.peers[ip])
+    changed = mine and cur.cluster_id != cfg.get("cluster_id")
+    cur.cluster_id = cfg.get("cluster_id") if mine else cfg.get("cluster_id") or cur.cluster_id
+    for ip in cfg["neighbors"]:
+        flags, peer = cfg.get("opts", {}).get(ip, set()), cur.peers[ip]
+        new = ("rr_client" in flags, "next_hop_self" in flags or "next_hop_self_all" in flags, "next_hop_self_all" in flags)
+        if not mine:  # intent.bgp flags stay; the console only adds
+            new = tuple(a or b for a, b in zip(new, (peer.rr_client, peer.next_hop_self, peer.next_hop_self_all)))
+        if (peer.rr_client, peer.next_hop_self, peer.next_hop_self_all) != new:
+            peer.rr_client, peer.next_hop_self, peer.next_hop_self_all = new
+            changed = True
+    if changed and cur._started:
+        cur._advertise_all(net)
     nets = list(dict.fromkeys(cfg["networks"]))
     if cfg["connected"]:
         nets += [i.network for ifc in dev.interfaces.values() if not ifc.uncabled for i in ifc.ips if i.network not in nets]
@@ -376,7 +458,10 @@ def sync(s: CliSession) -> None:
         _sync_nat_dhcp_ios(s)
     if not isinstance(dev, Router) or dev.nos not in _NOS:
         return
-    apply_bgp(s, parse_junos_bgp(rc.lines) if dev.nos == "junos" else parse_bgp(rc.lines))
+    bgp = parse_junos_bgp(rc.lines) if dev.nos == "junos" else parse_bgp(rc.lines)
+    if bgp and dev.nos == "junos":
+        bgp["networks"] = junos_export(dev, bgp.pop("export"), bgp.pop("discard"))
+    apply_bgp(s, bgp)
     cfg = parse_junos(rc.lines) if dev.nos == "junos" else parse_ospf(rc.lines)
     cur = next((p for p in dev.processes if p.proto == "ospf"), None)
     if cfg is None:

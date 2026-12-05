@@ -45,7 +45,8 @@ def bgp_paths(s: CliSession) -> tuple[object | None, list[dict]]:
             win = prefix not in local and prefix in best and best[prefix][1] == peer.ip
             rows.append({"prefix": prefix, "nh": a.next_hop, "med": a.med, "lp": a.local_pref if ibgp else None,
                          "weight": 0, "path": a.as_path, "origin": a.origin, "best": win, "peer": str(peer.ip),
-                         "ibgp": ibgp, "local": False})
+                         "ibgp": ibgp, "local": False, "originator": a.originator if a.cluster_list else "",
+                         "cluster": a.cluster_list, "rr_client": peer.rr_client})
     rows.sort(key=lambda r: (int(r["prefix"].network_address), r["prefix"].prefixlen, not r["best"]))
     return p, rows
 
@@ -313,6 +314,8 @@ def ios_bgp_prefix(s: CliSession, text: str) -> str:
         out.append(f"      Origin {'IGP' if r['origin'] == 'igp' else r['origin']}, metric {r['med']}, localpref {r['lp'] or 100}, "
                    f"{'weight 32768, ' if r['local'] else ''}valid, {'internal' if r['ibgp'] else 'sourced, local' if r['local'] else 'external'}"
                    f"{', best' if r['best'] else ''}")
+        if r.get("cluster"):  # RFC 4456 attributes on a reflected path
+            out.append(f"      Originator: {r['originator']}, Cluster list: {', '.join(r['cluster'])}")
     return "\n".join(out) + "\n"
 
 
