@@ -45,6 +45,7 @@ import {
 } from './envelope';
 import { getToken, notifyUnauthorized, renewSession } from './token';
 import { runtimeApiBase } from '@/config/runtimeProfile';
+import { ENGINE_UNREACHABLE, useSaveStatus } from '@/store/saveStatusStore';
 
 export const API_BASE = runtimeApiBase();
 
@@ -101,8 +102,12 @@ http.interceptors.request.use((config) => {
  *    untouched.
  *  - bare payloads → passed through verbatim (tolerant migration).
  */
+const isWrite = (method?: string) => Boolean(method) && !['get', 'head', 'options'].includes(method!.toLowerCase());
+
 http.interceptors.response.use(
   (res) => {
+    // T-08: every write answer says whether the state reached disk (header present = it did not).
+    if (isWrite(res.config?.method)) useSaveStatus.getState().setError((res.headers?.['x-netgeo-save-error'] as string | undefined) || null);
     if (isEnvelope(res.data)) {
       const env = res.data;
       if (env.success === false) {
@@ -123,6 +128,10 @@ http.interceptors.response.use(
   async (err: AxiosError<{ detail?: unknown; error?: ApiErrorBody; message?: string }>) => {
     const data = err.response?.data;
     const envError = data?.error;
+    if (isWrite(err.config?.method)) {
+      if (err.response) useSaveStatus.getState().setError((err.response.headers?.['x-netgeo-save-error'] as string | undefined) || null);
+      else if (err.code !== 'ECONNABORTED' && err.code !== 'ERR_CANCELED') useSaveStatus.getState().setError(ENGINE_UNREACHABLE);
+    }
     // A 401 on an authenticated request means the session is dead (expired or
     // revoked) — tear it down so the app falls back to the login screen. We
     // only fire when a token was actually attached, so a failed login attempt
@@ -1427,7 +1436,11 @@ export const prefsApi = {
 };
 
 export interface BackendHealth { version: string; channel?: string }
-export const healthApi = { get: () => http.get<BackendHealth>('/health').then((r) => r.data) };
+export const healthApi = {
+  get: () => http.get<BackendHealth>('/health').then((r) => r.data),
+  /** Retry the state write now (T-08 banner). */
+  retrySave: () => http.post<{ last_save_ok: boolean; error: string | null }>('/system/save').then((r) => r.data),
+};
 
 /* ----------------------------- Self-update ------------------------------- */
 export interface UpdateCheck {
