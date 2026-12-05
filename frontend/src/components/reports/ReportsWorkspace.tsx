@@ -38,6 +38,7 @@ import { fiberApi } from '@/api/client';
 import { useUiStore } from '@/store/uiStore';
 import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
 import { cn } from '@/lib/cn';
+import { useToast } from '@/components/ui/Toast';
 
 type ReportId = 'bom' | 'summary' | 'linkBudget' | 'rfCoverage';
 
@@ -82,6 +83,7 @@ const REPORTS: ReportType[] = [
 export function ReportsWorkspace() {
   const projectId = useUiStore((s) => s.projectId);
   const [selected, setSelected] = useState<ReportId>('bom');
+  const toast = useToast();
 
   const bomQ = useQuery({
     queryKey: ['bom', projectId],
@@ -118,6 +120,16 @@ export function ReportsWorkspace() {
     a.download = `netgeo-${selected}-${projectId.slice(0, 8)}.html`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 60_000); // native Qt fetches the blob after click()
+  };
+
+  // window.print() does nothing in the native QtWebEngine window (RC23 T-12): the launcher renders the same HTML
+  // to a PDF file through its js_api; a browser keeps its own print dialog (Save as PDF).
+  const downloadPdf = async () => {
+    const html = selected === 'summary' ? reportQ.data : bomToHtml(bomQ.data ?? []);
+    const api = (window as unknown as { pywebview?: { api?: { save_pdf?: (html: string, name: string) => Promise<boolean> } } }).pywebview?.api;
+    if (!api) return window.print();
+    const ok = html && api.save_pdf ? await api.save_pdf(html, `netgeo-${selected}-${projectId.slice(0, 8)}.pdf`).catch(() => false) : false;
+    if (!ok) toast.error('PDF export is not available in this window. Use HTML and print it from a browser.');
   };
 
   const activeMeta = REPORTS.find((r) => r.id === selected)!;
@@ -159,7 +171,7 @@ export function ReportsWorkspace() {
           </span>
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => void downloadPdf()}
             disabled={!canDownload}
             className="flex items-center gap-1.5 rounded-full border border-fg/10 px-3 py-1.5 text-xs font-medium text-fg/80 transition-colors hover:bg-fg/5 disabled:opacity-40"
           >

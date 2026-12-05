@@ -1756,3 +1756,54 @@ def test_console_popout_reclaims_native_session_and_dies_with_main(monkeypatch):
     assert bridge.open_console("//evil") is False
     bridge.close_popouts()
     assert created[-1] == "destroyed"
+
+
+def test_report_pdf_renders_html_offscreen_and_prints_to_the_chosen_path(monkeypatch, tmp_path):
+    """RC23 T-12: window.print() is a no-op in QtWebEngine; the bridge prints the report HTML to a PDF file."""
+    import types
+
+    events = []
+
+    class Signal:
+        def __init__(self):
+            self.slots = []
+
+        def connect(self, fn):
+            self.slots.append(fn)
+
+        def emit(self, *a):
+            for fn in self.slots:
+                fn(*a)
+
+    class Page:
+        def __init__(self, parent):
+            self.loadFinished, self.pdfPrintingFinished = Signal(), Signal()
+
+        def setHtml(self, html, base):
+            events.append(("html", html))
+            self.loadFinished.emit(True)
+
+        def printToPdf(self, path):
+            events.append(("pdf", path))
+            self.pdfPrintingFinished.emit(path, True)
+
+        def deleteLater(self):
+            events.append(("freed",))
+
+    chosen = str(tmp_path / "bom")
+    dialog = types.SimpleNamespace(getSaveFileName=lambda *a: (chosen, "PDF (*.pdf)"))
+    monkeypatch.setitem(sys.modules, "PySide6", types.ModuleType("PySide6"))
+    monkeypatch.setitem(sys.modules, "PySide6.QtCore", types.SimpleNamespace(QUrl=lambda u: u))
+    monkeypatch.setitem(sys.modules, "PySide6.QtWebEngineCore", types.SimpleNamespace(QWebEnginePage=Page))
+    monkeypatch.setitem(sys.modules, "PySide6.QtWidgets", types.SimpleNamespace(QFileDialog=dialog, QApplication=types.SimpleNamespace(instance=lambda: None)))
+    bridge = launcher._WindowBridge(None)
+    monkeypatch.setattr(bridge, "_is_qt", lambda: True)
+    monkeypatch.setattr(bridge, "_native", lambda: None)
+    monkeypatch.setattr(bridge, "_run_on_gui_thread", lambda callback: callback())
+
+    assert bridge.save_pdf("<h1>BOM</h1>", "../netgeo-bom.pdf") is True
+    assert events == [("html", "<h1>BOM</h1>"), ("pdf", chosen + ".pdf"), ("freed",)]
+    assert bridge._pdf_pages == []
+    assert bridge.save_pdf("", "x.pdf") is False
+    monkeypatch.setattr(bridge, "_is_qt", lambda: False)
+    assert bridge.save_pdf("<p>x</p>") is False  # not Qt: the UI falls back / explains

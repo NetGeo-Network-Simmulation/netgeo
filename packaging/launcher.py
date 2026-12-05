@@ -831,6 +831,39 @@ class _WindowBridge:
         self._origin = origin  # engine origin, so pop-outs only ever load our own UI
         self._native_secret = native_secret  # per-start launcher claim, re-presented by each pop-out
         self._popouts: list = []
+        self._pdf_pages: list = []  # off-screen pages kept alive until their PDF is written
+
+    def save_pdf(self, html: str, name: str = "netgeo-report.pdf") -> bool:
+        """Report "PDF" (RC23 T-12): window.print() is a no-op in QtWebEngine, so render the report HTML in an
+        off-screen page and printToPdf it to a path the user picks. False = not available here (the UI then tells why)."""
+        if not self._is_qt() or not isinstance(html, str) or not html or len(html) > 1_900_000:  # setHtml caps at 2 MB
+            return False
+        name = os.path.basename(str(name or "netgeo-report.pdf")) or "netgeo-report.pdf"
+
+        def run() -> None:
+            from PySide6.QtCore import QUrl
+            from PySide6.QtWebEngineCore import QWebEnginePage
+            from PySide6.QtWidgets import QApplication, QFileDialog
+
+            path = QFileDialog.getSaveFileName(self._native(), "Save PDF", os.path.join(os.path.expanduser("~"), name), "PDF (*.pdf)")[0]
+            if not path:
+                return
+            if not path.lower().endswith(".pdf"):
+                path += ".pdf"
+            page = QWebEnginePage(QApplication.instance())
+            self._pdf_pages.append(page)
+
+            def done(*_args) -> None:
+                if page in self._pdf_pages:
+                    self._pdf_pages.remove(page)
+                page.deleteLater()
+
+            page.pdfPrintingFinished.connect(done)
+            page.loadFinished.connect(lambda ok: page.printToPdf(path) if ok else done())
+            page.setHtml(html, QUrl("about:blank"))
+
+        self._run_on_gui_thread(run)
+        return True
 
     def open_console(self, path: str) -> bool:
         """Pop a device console (`/console/<id>?...`) into a real second OS window.
