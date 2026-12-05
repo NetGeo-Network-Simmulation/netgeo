@@ -32,6 +32,7 @@ export function ContextInspector() {
   }, []);
   const selectedNodeId = useTopologyStore((s) => s.selectedNodeId);
   const selectedLinkId = useTopologyStore((s) => s.selectedLinkId);
+  const multi = useTopologyStore((s) => (s.selectedNodeIds.length > 1 ? s.selectedNodeIds : null));
   const selectedAnnotation = useTopologyStore((s) =>
     s.selectedAnnotationId ? s.annotations.get(s.selectedAnnotationId) : undefined,
   );
@@ -45,7 +46,7 @@ export function ContextInspector() {
     rect: { x: Math.max(0, window.innerWidth - 400), y: 96, w: 360, h: Math.max(200, Math.min(520, window.innerHeight - 140 - dockPx())) },
   });
 
-  const hasSelection = Boolean(selectedNodeId || selectedLinkId || selectedAnnotation);
+  const hasSelection = Boolean(selectedNodeId || selectedLinkId || selectedAnnotation || multi);
   const visible = hasSelection || pinned;
   const floatNarrow = narrow && dock.mode === 'docked';
   useEffect(() => {
@@ -96,8 +97,8 @@ export function ContextInspector() {
           {hasSelection && (
             <button
               onClick={() => deleteSelected?.()}
-              aria-label={selectedNodeId ? 'Delete device' : selectedAnnotation ? 'Delete annotation' : 'Delete link'}
-              title={selectedNodeId ? 'Delete device' : selectedAnnotation ? 'Delete annotation' : 'Delete link'}
+              aria-label={multi ? `Delete ${multi.length} devices` : selectedNodeId ? 'Delete device' : selectedAnnotation ? 'Delete annotation' : 'Delete link'}
+              title={multi ? `Delete ${multi.length} devices` : selectedNodeId ? 'Delete device' : selectedAnnotation ? 'Delete annotation' : 'Delete link'}
               className="grid h-6 w-6 place-items-center rounded text-fg/50 transition-colors hover:bg-danger/10 hover:text-danger"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -128,7 +129,7 @@ export function ContextInspector() {
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-hidden">
-        {selectedAnnotation ? <AnnotationInspector annotation={selectedAnnotation} /> : <PropertiesPanel />}
+        {multi ? <MultiSelection ids={multi} onDelete={() => deleteSelected?.()} /> : selectedAnnotation ? <AnnotationInspector annotation={selectedAnnotation} /> : <PropertiesPanel />}
       </div>
     </>
   );
@@ -157,5 +158,29 @@ export function ContextInspector() {
     >
       {body}
     </aside>
+  );
+}
+
+/** T-11: several devices selected (box, Shift/Ctrl+click, Ctrl+A): say how many and what can be done with them. */
+function MultiSelection({ ids, onDelete }: { ids: string[]; onDelete: () => void }) {
+  const nodes = useTopologyStore((s) => s.nodes);
+  const names = ids.flatMap((id) => nodes.get(id)?.name ?? []);
+  const shown = names.slice(0, 12);
+  return (
+    <div className="flex h-full flex-col gap-3 overflow-auto p-3 text-xs ng-scroll">
+      <p className="text-sm font-semibold text-fg" aria-live="polite">{ids.length} devices selected</p>
+      <ul className="flex flex-wrap gap-1">
+        {shown.map((n) => <li key={n} className="rounded border border-fg/15 px-1.5 py-0.5 text-fg/80">{n}</li>)}
+        {names.length > shown.length && <li className="px-1.5 py-0.5 text-fg/60">and {names.length - shown.length} more</li>}
+      </ul>
+      <p className="leading-5 text-fg/70">Drag any of them to move all. Ctrl+C copies, Ctrl+D duplicates them with the links between them; right-click for more.</p>
+      <button
+        type="button"
+        onClick={onDelete}
+        className="flex min-h-8 items-center justify-center gap-1.5 rounded-lg border border-danger/50 px-3 font-medium text-danger hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/60"
+      >
+        <Trash2 className="size-3.5" aria-hidden /> Delete {ids.length} devices
+      </button>
+    </div>
   );
 }

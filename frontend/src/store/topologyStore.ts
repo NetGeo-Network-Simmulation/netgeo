@@ -16,6 +16,8 @@ interface TopologyState {
   links: Map<string, LinkModel>;
   annotations: Map<string, Annotation>;
   selectedNodeId: string | null;
+  /** Every selected device (box/Shift/Ctrl+A); selectedNodeId is set only when exactly one is (T-11). */
+  selectedNodeIds: string[];
   selectedLinkId: string | null;
   selectedAnnotationId: string | null;
   annotationRevision: number;
@@ -43,6 +45,8 @@ interface TopologyState {
     linkId?: string | null;
     annotationId?: string | null;
   }) => void;
+  /** Select several devices at once (no link/annotation). */
+  selectNodes: (ids: string[]) => void;
 
   /** Apply a realtime event from the server channel. */
   applyEvent: (ev: TopologyEvent) => void;
@@ -53,6 +57,7 @@ export const useTopologyStore = create<TopologyState>((set, get) => ({
   links: new Map(),
   annotations: new Map(),
   selectedNodeId: null,
+  selectedNodeIds: [],
   selectedLinkId: null,
   selectedAnnotationId: null,
   annotationRevision: 0,
@@ -104,6 +109,7 @@ export const useTopologyStore = create<TopologyState>((set, get) => ({
         links,
         dirty: true,
         selectedNodeId: s.selectedNodeId === id ? null : s.selectedNodeId,
+        selectedNodeIds: s.selectedNodeIds.includes(id) ? s.selectedNodeIds.filter((x) => x !== id) : s.selectedNodeIds,
       };
     }),
 
@@ -166,9 +172,17 @@ export const useTopologyStore = create<TopologyState>((set, get) => ({
   select: ({ nodeId, linkId, annotationId }) =>
     set(() => ({
       selectedNodeId: nodeId ?? null,
+      selectedNodeIds: nodeId ? [nodeId] : [],
       selectedLinkId: linkId ?? null,
       selectedAnnotationId: annotationId ?? null,
     })),
+
+  selectNodes: (ids) =>
+    set((s) => {
+      const same = ids.length === s.selectedNodeIds.length && ids.every((id) => s.selectedNodeIds.includes(id));
+      if (same && !s.selectedLinkId && !s.selectedAnnotationId) return {};
+      return { selectedNodeIds: ids, selectedNodeId: ids.length === 1 ? ids[0] : null, selectedLinkId: null, selectedAnnotationId: null };
+    }),
 
   applyEvent: (ev) =>
     set((s) => {
@@ -200,6 +214,7 @@ export const useTopologyStore = create<TopologyState>((set, get) => ({
             nodes,
             links,
             selectedNodeId: s.selectedNodeId === ev.node_id ? null : s.selectedNodeId,
+            selectedNodeIds: s.selectedNodeIds.includes(ev.node_id) ? s.selectedNodeIds.filter((x) => x !== ev.node_id) : s.selectedNodeIds,
           };
         }
         case 'node.status': {

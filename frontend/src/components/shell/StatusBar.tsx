@@ -36,11 +36,12 @@ export function StatusBar({ conn }: { conn: ConnState }) {
   const linkCount = useTopologyStore((s) => s.links.size);
   const selectedNode = useTopologyStore((s) => s.selectedNode());
   const selectedLinkId = useTopologyStore((s) => s.selectedLinkId);
+  const selectedCount = useTopologyStore((s) => s.selectedNodeIds.length);
   const dropped = useUiStore((s) => s.simMetrics?.dropped ?? 0);
 
   const online = conn === 'open';
   const drawerHosted = viewMode === 'topology' || viewMode === 'map';
-  const selection = selectedNode ? selectedNode.name : selectedLinkId ? 'Link selected' : 'No selection';
+  const selection = selectedCount > 1 ? `${selectedCount} devices selected` : selectedNode ? selectedNode.name : selectedLinkId ? 'Link selected' : 'No selection';
 
   return (
     <footer className="panel flex h-6 shrink-0 items-center gap-4 border-t border-fg/10 px-3 text-[11px] text-fg/50">

@@ -23,12 +23,14 @@ import {
   getNodesBounds,
   MiniMap,
   Panel,
+  SelectionMode,
   useNodesState,
   type Connection,
   type Edge,
   type FitViewOptions,
   type Node,
   type OnNodeDrag,
+  type OnSelectionChangeFunc,
   type NodeMouseHandler,
   type ReactFlowInstance,
 } from '@xyflow/react';
@@ -55,7 +57,8 @@ import { useUiStore } from '@/store/uiStore';
 import { useLabStore } from '@/store/labStore';
 import { routingOf, useTopoUiStore, type OverlayKey } from '@/store/topoUiStore';
 import { nodesApi, linksApi, physicalApi, projectsApi } from '@/api/client';
-import { deleteLinkNow, deleteNodeNow, linkEntry, moveNodesNow, nodeEntry, nodeSnapshot, type Position } from '@/lib/canvasEdits';
+import { copyNodes, deleteLinkNow, deleteNodeNow, deleteNodesNow, linkEntry, moveNodesNow, nodeEntry, nodesEntry, nodeSnapshot, pasteClip, type CanvasClip, type Position } from '@/lib/canvasEdits';
+import { CanvasContextMenu, type CanvasMenu } from './CanvasContextMenu';
 import { recordEdit, useHistoryStore } from '@/store/historyStore';
 import { placeDevice } from '@/lib/placeDevice';
 import { mediaForIfaceTypes } from '@/lib/cableMedia';
@@ -80,6 +83,15 @@ type CableStart = { nodeId: string; port: Interface };
 type PortTarget = { nodeId: string; phase: 'source' | 'target'; replace?: LinkModel };
 type FlowNodeData = DeviceNodeData | AnnotationNodeData;
 
+// Ctrl+C holds devices across projects for this window; each paste lands one step further down-right (T-01).
+let clipboard: CanvasClip | null = null;
+let pasteCount = 0;
+const PASTE_STEP = 48;
+const isTyping = (el: EventTarget | null) => {
+  const t = el as HTMLElement | null;
+  return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+};
+
 function annotationToolKind(tool: string): AnnotationKind | null {
   return tool === 'rectangle' || tool === 'ellipse' || tool === 'text' ? tool : null;
 }
@@ -92,6 +104,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   const annotationsMap = useTopologyStore((s) => s.annotations);
   const annotationRevision = useTopologyStore((s) => s.annotationRevision);
   const selectedNodeId = useTopologyStore((s) => s.selectedNodeId);
+  const selectedNodeIds = useTopologyStore((s) => s.selectedNodeIds);
   const selectedLinkId = useTopologyStore((s) => s.selectedLinkId);
   const selectedAnnotationId = useTopologyStore((s) => s.selectedAnnotationId);
   const moveNode = useTopologyStore((s) => s.moveNode);
@@ -253,6 +266,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   // While the sim runs, a powered node the API still reports 'stopped' is up (RC6 N06); down/errored states pass through.
   const effStatus = (n: NodeModel): NodeModel['status'] => (simState === 'running' && n.status === 'stopped' && n.power_state !== 'off' ? 'running' : n.status);
   // Project store Maps -> React Flow nodes/edges (memoized by identity).
+  const selectedSet = useMemo(() => new Set(selectedNodeIds), [selectedNodeIds]);
   const networkRfNodes: Node<DeviceNodeData>[] = useMemo(
     () =>
       Array.from(nodesMap.values()).map((n) => {
@@ -266,7 +280,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           initialWidth: NODE_W,
           initialHeight: NODE_H,
           zIndex: 20,
-          selected: n.id === selectedNodeId,
+          selected: selectedSet.has(n.id),
           ariaLabel: `${n.name}, ${n.kind}, ${STATUS_LABEL[effStatus(n)]}`,
           data: {
             name: n.name,
@@ -285,7 +299,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           },
         };
       }),
-    [nodesMap, selectedNodeId, overlays, protoActive, simState],
+    [nodesMap, selectedSet, overlays, protoActive, simState],
   );
 
   const rfNodes: Node<FlowNodeData>[] = useMemo(() => {
@@ -392,6 +406,13 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
       });
   }, [linksMap, nodesMap, cableByLink, pulseByLink, overlays, protoActive, routing, selectedLinkId]);
   const [hoverEdgeId, setHoverEdgeId] = useState<string | null>(null);
+  /** Box select (Shift+drag), Ctrl/Shift+click: React Flow owns the gesture, the store follows (T-11). */
+  const onSelectionChange: OnSelectionChangeFunc = useCallback(({ nodes }) => {
+    if (useTopoUiStore.getState().tool === 'link') return;
+    const ids = nodes.filter((n) => n.type === 'device').map((n) => n.id);
+    const s = useTopologyStore.getState();
+    if (ids.length > 1 || s.selectedNodeIds.length > 1) s.selectNodes(ids);
+  }, []);
 
   /* --- Node drag: React Flow owns the live positions; persist on stop ------ */
   const dragStart = useRef<Position[]>([]);
@@ -486,7 +507,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         return;
       }
       if (tool !== 'link') {
-        select({ nodeId: node.id });
+        if (!(e.shiftKey || e.ctrlKey || e.metaKey)) select({ nodeId: node.id });
         return;
       }
       // Link mode never selects: drop the DOM focus so :focus-visible cannot paint a ring the store does not know (RC8 N09).
@@ -535,6 +556,72 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     [nodesMap, projectId],
   );
 
+  // T-11: box/Shift/Ctrl+A selections delete together, one confirm and one undo step.
+  const deleteNodes = useCallback(
+    (ids: string[]) => {
+      const snaps = ids.flatMap((id) => nodeSnapshot(id) ?? []);
+      if (snaps.length === 0) return;
+      const linkCount = new Set(snaps.flatMap((s) => s.links.map((l) => l.id))).size;
+      setConfirmRequest({
+        title: `Delete ${snaps.length} devices?`,
+        message: `${linkCount > 0 ? `Their ${linkCount} connected link${linkCount === 1 ? '' : 's'} will be deleted too. ` : ''}Undo with Ctrl+Z.`,
+        confirmLabel: `Delete ${snaps.length}`,
+        danger: true,
+        onConfirm: () => {
+          void (async () => {
+            const gone: typeof snaps = [];
+            try {
+              for (const snap of snaps) {
+                await deleteNodesNow([snap.node.id]);
+                gone.push(snap);
+              }
+            } catch {
+              toast.error(`Deleted ${gone.length} of ${snaps.length} devices; "${snaps[gone.length]?.node.name}" could not be removed — try again.`);
+            }
+            if (gone.length === 0) return;
+            const label = `Delete ${gone.length} devices`;
+            recordEdit(projectId, nodesEntry(label, gone, false));
+            setLastDelete(label);
+          })();
+        },
+      });
+    },
+    [projectId],
+  );
+
+  /* --- Copy / paste / duplicate / select all (T-01): same history as every other canvas edit --- */
+  const pasteFrom = useCallback(async (clip: CanvasClip, offset: number, verb: 'Paste' | 'Duplicate') => {
+    if (!projectId) return;
+    try {
+      const snaps = await pasteClip(clip, projectId, offset);
+      recordEdit(projectId, nodesEntry(snaps.length === 1 ? `${verb} ${snaps[0]?.node.name}` : `${verb} ${snaps.length} devices`, snaps, true));
+      useTopologyStore.getState().selectNodes(snaps.map((s) => s.node.id));
+    } catch (err) {
+      toast.error(`${verb} failed: ${(err as { message?: string } | null)?.message ?? 'unknown error'}. Nothing was added.`);
+    }
+  }, [projectId]);
+  const copySelection = useCallback((ids: string[]) => {
+    const clip = copyNodes(ids);
+    if (!clip) return false;
+    clipboard = clip;
+    pasteCount = 0;
+    toast.info(`Copied ${clip.nodes.length === 1 ? clip.nodes[0]?.name : `${clip.nodes.length} devices`}${clip.links.length ? ` and ${clip.links.length} link${clip.links.length === 1 ? '' : 's'} between them` : ''}. Ctrl+V pastes.`);
+    return true;
+  }, []);
+  // One step is at least ~40 screen px, so a copy zoomed far out does not land on top of its original.
+  const pasteStep = () => Math.max(PASTE_STEP, Math.round(40 / (rfRef.current?.getZoom() ?? 1)));
+  const pasteClipboard = useCallback(() => {
+    if (clipboard) void pasteFrom(clipboard, pasteStep() * ++pasteCount, 'Paste');
+  }, [pasteFrom]);
+  const duplicate = useCallback((ids: string[]) => {
+    const clip = copyNodes(ids);
+    if (clip) void pasteFrom(clip, pasteStep(), 'Duplicate');
+  }, [pasteFrom]);
+  const selectAll = useCallback(() => {
+    useTopoUiStore.getState().setTool('select');
+    useTopologyStore.getState().selectNodes(Array.from(useTopologyStore.getState().nodes.keys()));
+  }, []);
+
   const deleteLink = useCallback(
     (id: string) => {
       const link = linksMap.get(id);
@@ -560,17 +647,26 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   useEffect(() => {
     const run = () => {
       if (selectedAnnotationId) deleteAnnotation(selectedAnnotationId);
+      else if (selectedNodeIds.length > 1) deleteNodes(selectedNodeIds);
       else if (selectedNodeId) deleteNode(selectedNodeId);
       else if (selectedLinkId) deleteLink(selectedLinkId);
     };
     setDeleteSelected(run);
 
     const onKeyDown = (e: KeyboardEvent) => {
+      // Never hijack keys while typing (Inspector's hostname field, the console etc) or over a modal.
+      if (isTyping(e.target) || useUiStore.getState().activeModal) return;
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
+        const k = e.key.toLowerCase();
+        if (k === 'a') { e.preventDefault(); selectAll(); }
+        // A text selection elsewhere in the window keeps the browser's own copy.
+        else if (k === 'c' && selectedNodeIds.length > 0 && !window.getSelection()?.toString()) { if (copySelection(selectedNodeIds)) e.preventDefault(); }
+        else if (k === 'v' && clipboard) { e.preventDefault(); pasteClipboard(); }
+        else if (k === 'd' && selectedNodeIds.length > 0) { e.preventDefault(); duplicate(selectedNodeIds); }
+        return;
+      }
       if (e.key !== 'Delete' && e.key !== 'Backspace') return;
-      const el = e.target as HTMLElement | null;
-      // Never hijack Delete/Backspace while typing (Inspector's hostname field etc).
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
-      if (!selectedNodeId && !selectedLinkId && !selectedAnnotationId) return;
+      if (!selectedNodeIds.length && !selectedLinkId && !selectedAnnotationId) return;
       e.preventDefault();
       run();
     };
@@ -579,7 +675,71 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
       setDeleteSelected(null);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [selectedNodeId, selectedLinkId, selectedAnnotationId, deleteNode, deleteLink, deleteAnnotation, setDeleteSelected]);
+  }, [selectedNodeId, selectedNodeIds, selectedLinkId, selectedAnnotationId, deleteNode, deleteNodes, deleteLink, deleteAnnotation, setDeleteSelected, selectAll, copySelection, pasteClipboard, duplicate]);
+
+  /* --- Right-click menus (T-01): device, link, empty canvas --------------- */
+  const [menu, setMenu] = useState<CanvasMenu | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  const menuAt = (e: { clientX: number; clientY: number }) => {
+    const r = wrapRef.current?.getBoundingClientRect();
+    return { x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0) };
+  };
+  const onNodeContextMenu: NodeMouseHandler<Node<FlowNodeData>> = useCallback((e, node) => {
+    e.preventDefault();
+    if (node.type === 'annotation') {
+      select({ annotationId: node.id });
+      setMenu({ ...menuAt(e), title: 'Shape', items: [{ label: 'Delete', hint: 'Del', danger: true, onSelect: () => deleteAnnotation(node.id) }] });
+      return;
+    }
+    const s = useTopologyStore.getState();
+    const many = s.selectedNodeIds.length > 1 && s.selectedNodeIds.includes(node.id);
+    const ids = many ? s.selectedNodeIds : [node.id];
+    if (!many) select({ nodeId: node.id });
+    const single = [
+      { label: 'Open console', onSelect: () => { select({ nodeId: node.id }); useUiStore.getState().setDrawerTab('console'); } },
+      { label: 'Rename…', onSelect: () => { select({ nodeId: node.id }); window.setTimeout(() => document.querySelector<HTMLInputElement>('input[aria-label="Hostname"]')?.select(), 150); } },
+    ];
+    setMenu({
+      ...menuAt(e),
+      title: many ? `${ids.length} devices selected` : s.nodes.get(node.id)?.name,
+      items: [
+        ...(many ? [] : single),
+        { label: 'Copy', hint: 'Ctrl+C', onSelect: () => void copySelection(ids) },
+        { label: 'Duplicate', hint: 'Ctrl+D', onSelect: () => duplicate(ids) },
+        { label: many ? `Delete ${ids.length} devices` : 'Delete', hint: 'Del', danger: true, onSelect: () => (many ? deleteNodes(ids) : deleteNode(node.id)) },
+      ],
+    });
+  }, [select, deleteAnnotation, copySelection, duplicate, deleteNodes, deleteNode]);
+  const onEdgeContextMenu = useCallback((e: React.MouseEvent, edge: Edge) => {
+    e.preventDefault();
+    select({ linkId: edge.id });
+    setMenu({
+      ...menuAt(e),
+      title: 'Link',
+      items: [
+        { label: 'Edit in Inspector', onSelect: () => select({ linkId: edge.id }) },
+        { label: 'Delete link', hint: 'Del', danger: true, onSelect: () => deleteLink(edge.id) },
+      ],
+    });
+  }, [select, deleteLink]);
+  const onPaneContextMenu = useCallback((e: React.MouseEvent | MouseEvent) => {
+    e.preventDefault();
+    const at = rfRef.current?.screenToFlowPosition({ x: e.clientX, y: e.clientY });
+    setMenu({
+      ...menuAt(e),
+      items: [
+        { label: 'Add device here…', hint: 'A', onSelect: () => openPicker(at) },
+        { label: clipboard ? `Paste ${clipboard.nodes.length === 1 ? clipboard.nodes[0]?.name : `${clipboard.nodes.length} devices`}` : 'Paste', hint: 'Ctrl+V', disabled: !clipboard, onSelect: pasteClipboard },
+        { label: 'Select all', hint: 'Ctrl+A', disabled: nodesMap.size === 0, onSelect: selectAll },
+        { label: 'Fit view', hint: 'F', disabled: nodesMap.size === 0, onSelect: () => fitAll() },
+      ],
+    });
+  }, [openPicker, pasteClipboard, selectAll, fitAll, nodesMap.size]);
+  const onSelectionContextMenu = useCallback((e: React.MouseEvent, nodes: Node<FlowNodeData>[]) => {
+    const first = nodes.find((n) => n.type === 'device');
+    if (first) onNodeContextMenu(e, first);
+    else e.preventDefault();
+  }, [onNodeContextMenu]);
 
   const attachPhysicalCable = useCallback(
     (link: LinkModel, plannedMedia?: CableMedia | null) => {
@@ -916,6 +1076,14 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         onConnect={onConnect}
         onReconnect={onReconnect}
         onPaneClick={onPaneClick}
+        onSelectionChange={onSelectionChange}
+        // Shift+drag boxes the devices it touches, not only those fully inside it (T-01); Ctrl/Shift+click adds one.
+        selectionMode={SelectionMode.Partial}
+        multiSelectionKeyCode={['Control', 'Meta', 'Shift']}
+        onNodeContextMenu={onNodeContextMenu}
+        onEdgeContextMenu={onEdgeContextMenu}
+        onPaneContextMenu={onPaneContextMenu}
+        onSelectionContextMenu={onSelectionContextMenu}
         onEdgeClick={(_e, edge) => select({ linkId: edge.id })}
         onEdgeMouseEnter={(_e, edge) => setHoverEdgeId(edge.id)}
         onEdgeMouseLeave={() => setHoverEdgeId(null)}
@@ -1090,6 +1258,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           style={{ left: Math.min(draw.x0, draw.x1), top: Math.min(draw.y0, draw.y1), width: Math.abs(draw.x1 - draw.x0), height: Math.abs(draw.y1 - draw.y0) }}
         />
       )}
+      {menu && <CanvasContextMenu menu={menu} onClose={closeMenu} />}
       {confirmRequest && (
         <ConfirmDialog
           title={confirmRequest.title}
