@@ -196,3 +196,15 @@ async def test_archive_carries_fiber_paths_and_rf_studies(client):
     (rf,) = await repo.list_rf_studies(new_pid)
     assert fp.name == "OLT-1" and fp.id != "fp1" and fp.elements[0].length_m == 500
     assert rf.name == "A-B" and rf.id != "rf1" and rf.result == {"loss_db": 90.5}
+
+
+async def test_import_next_to_the_original_is_named_imported(client):
+    """RC23 N-16: two identical project cards after import; the copy says what it is."""
+    orig = await _build_project(client)
+    archive = (await client.get(f"/api/projects/{orig['pid']}/archive")).json()
+    base = archive["project"]["name"]
+    first = (await client.post("/api/projects/import", json=archive)).json()["name"]
+    second = (await client.post("/api/projects/import", json=archive)).json()["name"]
+    assert (first, second) == (f"{base} (imported)", f"{base} (imported 2)")
+    archive["project"]["name"] = "Fresh name"
+    assert (await client.post("/api/projects/import", json=archive)).json()["name"] == "Fresh name"
