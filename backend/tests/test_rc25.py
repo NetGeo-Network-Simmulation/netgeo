@@ -212,3 +212,35 @@ async def test_n65_ios_ospf_interface_cost_timers_and_md5(client):
                   "ip ospf message-digest-key 1 md5 SECRET", "end")
     await _step(lab, 30)
     assert _nbrs(await lab.cli("r1", "show ip ospf neighbor")) == {"2.2.2.2", "3.3.3.3"}
+
+
+# --- N-70: Play on a lab with nothing configured keeps running; config typed afterwards converges ----------------
+
+async def test_n70_play_first_then_configure_converges(client):
+    import asyncio
+
+    from app.services.netlab import get_lab_run_manager
+
+    lab = await _lab(client)
+    await lab.node("r1", C8235)
+    await lab.node("r2", C8235)
+    await lab.link("r1", "GigabitEthernet0/0/1-sfp", "r2", "GigabitEthernet0/0/1-sfp")
+    resp = await lab.c.post(f"/api/lab/{lab.pid}/run", params={"speed": 100})
+    assert resp.status_code == 200, resp.text
+    try:
+        await asyncio.sleep(0.5)
+        st = (await lab.c.get(f"/api/lab/{lab.pid}/run/status")).json()
+        st = st.get("data", st)
+        assert st["state"] == "running" and st["sim_time"] > 0, st  # alive with nothing queued, the clock runs
+        for n, ip, rid in (("r1", "10.0.12.1", 1), ("r2", "10.0.12.2", 2)):
+            await lab.cli(n, "enable", "configure terminal", *_ios_if("GigabitEthernet0/0/1", ip),
+                          "router ospf 1", f"router-id {rid}.{rid}.{rid}.{rid}", "network 10.0.12.0 0.0.0.3 area 0", "end")
+        for _ in range(40):  # ~60 sim-s at 100x: hello 10 s, so FULL well before
+            await asyncio.sleep(0.1)
+            if _nbrs(await lab.cli("r1", "show ip ospf neighbor")) == {"2.2.2.2"}:
+                break
+        assert _nbrs(await lab.cli("r1", "show ip ospf neighbor")) == {"2.2.2.2"}
+        st = (await lab.c.get(f"/api/lab/{lab.pid}/run/status")).json()
+        assert st.get("data", st)["state"] == "running"
+    finally:
+        await get_lab_run_manager().stop(lab.pid)

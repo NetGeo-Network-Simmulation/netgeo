@@ -206,7 +206,10 @@ class Network:
     def run(self, until: float | None = None, max_events: int | None = 500_000) -> int:
         """Drain events synchronously. Returns events dispatched."""
         self.start()
-        return self.kernel.step(until=until, max_events=max_events).dispatched
+        n = self.kernel.step(until=until, max_events=max_events).dispatched
+        if until is not None and not self.kernel.pending and self.now < until:
+            self.scheduler.now = until  # an idle lab's clock still runs to the horizon; later config starts from there (N-70)
+        return n
 
     def run_for(self, duration: float, max_events: int | None = 500_000) -> int:
         return self.run(until=self.now + duration, max_events=max_events)

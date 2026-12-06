@@ -1228,7 +1228,7 @@ class LabRunManager:
                 if n < 0 and not await self._rebuild(run):
                     run.stopped = True
                 self._publish(run)
-                if run.stopped or not run.lab.net.kernel.pending:  # dropped, or nothing left queued
+                if run.stopped:  # an empty queue is not the end: Play keeps the lab alive until Stop (N-70)
                     break
                 await asyncio.sleep(0 if n >= _LAB_TICK_BATCH else _LAB_PACE_S)  # caught up -> wait
             run.state = "stopped" if run.stopped else "completed"
